@@ -10,6 +10,7 @@ import {
 import { useEffect } from "react";
 import { DirectoryBreadcrumbs } from "#renderer/features/browser/directory-breadcrumbs.tsx";
 import {
+  directoryKey,
   parseDirectorySearch,
   toDirectory,
   toDirectorySearch,
@@ -21,8 +22,9 @@ import { layoutPreference } from "#renderer/features/browser/layout-preference.t
 import { LayoutSwitcher } from "#renderer/features/browser/layout-switcher.tsx";
 import { layouts } from "#renderer/features/browser/layouts/registry.ts";
 import { NewEntryMenu } from "#renderer/features/browser/naming/new-entry-menu.tsx";
+import { PanelView } from "#renderer/features/browser/panel/panel-view.tsx";
 import { useFoldersAhead } from "#renderer/features/browser/use-folders-ahead.ts";
-import { hiddenFiles } from "#renderer/features/settings/files.ts";
+import { hiddenFiles, visibleEntries } from "#renderer/features/settings/files.ts";
 import { PageError } from "#renderer/features/shell/page-error.tsx";
 import { PageHeader } from "#renderer/features/shell/page-header.tsx";
 import { FileViewer } from "#renderer/features/viewer/file-viewer.tsx";
@@ -56,24 +58,22 @@ function Browser() {
   const { data: listing, error, isFetching } = useSuspenseQuery(queries.entries(projectId, directory));
   const preference = layoutPreference(projectId);
   const layout = useStore(preference);
+  const Layout = layouts[layout].component;
   const showHidden = useStore(hiddenFiles) === "show";
-  const entries = showHidden ? listing.entries : listing.entries.filter((entry) => !entry.hidden);
+  const entries = visibleEntries(listing, showHidden);
   useEffect(() => subscriptions.entries(projectId), [subscriptions, projectId]);
-
-  const directoryKey = directory ? entryKey(directory) : "";
 
   const showFile = (shown: EntryRef) => {
     if (directory) void navigate({ search: toFileSearch(directory, shown), replace: true, state: true });
   };
-  const openFile = (opened: EntryRef, composing?: string) => {
-    if (directory)
-      void navigate({ search: toFileSearch(directory, opened), state: { fromDirectory: true, composing } });
-  };
+  const openFile = (folder: EntryRef, opened: EntryRef, composing?: string) =>
+    void navigate({ search: toFileSearch(folder, opened), state: { fromDirectory: true, composing } });
+  const openFolder = (folder: EntryRef | null) => void navigate({ search: toDirectorySearch(folder) });
   const onOpen = (entry: Entry) => {
-    if (entry.kind === "directory") void navigate({ search: toDirectorySearch(entry.ref) });
-    else if (entry.kind === "file") openFile(entry.ref);
+    if (entry.kind === "directory") openFolder(entry.ref);
+    else if (entry.kind === "file" && directory) openFile(directory, entry.ref);
   };
-  const onCompose = (created: EntryRef) => openFile(created, entryKey(created));
+  const onCompose = (folder: EntryRef, created: EntryRef) => openFile(folder, created, entryKey(created));
   const preloadFolder = (folder: EntryRef) =>
     router.preloadRoute({
       to: "/p/$projectId",
@@ -101,7 +101,7 @@ function Browser() {
                 projectId={projectId}
                 directory={directory}
                 entries={listing.entries}
-                onCompose={onCompose}
+                onCompose={(created) => onCompose(directory, created)}
               />
             ) : null}
             <AddMountButton projectId={projectId} />
@@ -111,17 +111,30 @@ function Browser() {
       >
         <DirectoryBreadcrumbs project={project} trail={listing.trail} />
       </PageHeader>
-      <DirectoryView
-        key={directoryKey}
-        projectId={projectId}
-        directory={directory}
-        entries={entries}
-        layout={layout}
-        shown={file}
-        onOpen={onOpen}
-        onCompose={onCompose}
-        onIntent={prefetch}
-      />
+      {Layout ? (
+        <DirectoryView
+          key={directoryKey(directory)}
+          projectId={projectId}
+          directory={directory}
+          entries={entries}
+          layout={Layout}
+          shown={file}
+          onOpen={onOpen}
+          onCompose={onCompose}
+          onIntent={prefetch}
+        />
+      ) : (
+        <PanelView
+          projectId={projectId}
+          projectName={project.name}
+          directory={directory}
+          trail={listing.trail}
+          shown={file}
+          onNavigate={openFolder}
+          onOpenFile={openFile}
+          onCompose={onCompose}
+        />
+      )}
       {directory && file ? (
         <FileViewer
           projectId={projectId}
