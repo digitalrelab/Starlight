@@ -3,6 +3,7 @@ import { Select as BaseSelect } from "@base-ui/react";
 import type { ReactElement, ReactNode } from "react";
 import { cn } from "cn";
 import { Icon } from "./icon.tsx";
+import { useFullscreenElement } from "./fullscreen.ts";
 import { popupSurface } from "./popup.ts";
 
 interface RootProps<Value extends string> {
@@ -31,7 +32,7 @@ const Trigger = ({ id, render, children }: TriggerProps) => (
 );
 
 const Popup = ({ children }: { readonly children: ReactNode }) => (
-  <BaseSelect.Portal>
+  <BaseSelect.Portal container={useFullscreenElement()}>
     <BaseSelect.Positioner className="z-overlay outline-none">
       <BaseSelect.Popup className={cn(popupSurface, "min-w-(--anchor-width) p-1.5")}>
         <BaseSelect.List>{children}</BaseSelect.List>

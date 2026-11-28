@@ -3,6 +3,7 @@ import { ArrowLeft01Icon } from "@hugeicons-pro/core-stroke-rounded";
 import { AlertDialog } from "@base-ui/react";
 import { cn } from "cn";
 import type { ComponentProps } from "react";
+import { useFullscreenElement } from "./fullscreen.ts";
 import { dialogBackdrop, dialogPopup, dialogRow, dialogRows, dialogViewport } from "./dialog.ts";
 import { HoldButton } from "./hold-button.tsx";
 import { Icon } from "./icon.tsx";
@@ -29,7 +30,7 @@ export const ConfirmDialog = ({
   finalFocus,
 }: ConfirmDialogProps) => (
   <AlertDialog.Root open={open} onOpenChange={onOpenChange}>
-    <AlertDialog.Portal>
+    <AlertDialog.Portal container={useFullscreenElement()}>
       <AlertDialog.Backdrop className={dialogBackdrop} />
       <AlertDialog.Viewport className={dialogViewport}>
         <AlertDialog.Popup className={cn(dialogPopup, "w-120")} finalFocus={finalFocus}>

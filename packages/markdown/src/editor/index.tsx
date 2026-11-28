@@ -5,7 +5,9 @@ import { followingLinks } from "./following.ts";
 import { type Variant, variants, writing } from "./writing.ts";
 
 export { INSERTIONS, type Insertion, type InsertionName, insert, insertionMatches } from "./insertions.ts";
-export { insertLink, type MentionHosts, mentionChips } from "./mentions.ts";
+export { embedPreviews } from "./embeds.ts";
+export type { HostedLink, LinkHosts } from "./hosted-links.ts";
+export { insertLink, mentionChips } from "./mentions.ts";
 export { type ActiveTrigger, type TriggerSource, type TriggerStore, useTrigger } from "./trigger.ts";
 
 export interface MarkdownEditorProps extends EditorProps {
