@@ -6,39 +6,45 @@ import { AUDIO_EXTENSIONS, readAudioHeader } from "./audio/index.ts";
 import { IMAGE_EXTENSIONS, readImageDimensions } from "./images/index.ts";
 import { readVideoHeader, VIDEO_EXTENSIONS } from "./videos/index.ts";
 
-const extensionOf = (entry: SourceEntry) => extname(entry.id).toLowerCase();
+type Read<A> = (entry: SourceEntry) => Promise<A | null>;
 
-const isReadable = (entry: SourceEntry, extensions: ReadonlySet<string>) =>
-  entry.kind === "file" && entry.size > 0 && extensions.has(extensionOf(entry));
+interface Format {
+  readonly extensions: ReadonlySet<string>;
+  readonly dimensions: Read<Dimensions>;
+  readonly duration?: Read<number>;
+}
 
-const probe = <A>(read: () => Promise<A | null>) =>
-  Effect.tryPromise(read).pipe(
-    Effect.orElseSucceed(() => null),
-    Effect.map(Option.fromNullishOr),
-  );
+const FORMATS: ReadonlyArray<Format> = [
+  { extensions: IMAGE_EXTENSIONS, dimensions: ({ id, size }) => readImageDimensions(id, size) },
+  {
+    extensions: VIDEO_EXTENSIONS,
+    dimensions: async ({ id, size }) => (await readVideoHeader(id, size))?.dimensions ?? null,
+    duration: async ({ id, size }) => (await readVideoHeader(id, size))?.duration ?? null,
+  },
+  {
+    extensions: AUDIO_EXTENSIONS,
+    dimensions: async ({ id }) => (await readAudioHeader(id)).cover,
+    duration: async ({ id }) => (await readAudioHeader(id)).duration,
+  },
+];
 
-export const dimensionsExtractor: Extractor<Dimensions> = {
-  version: 2,
-  accepts: (entry) =>
-    isReadable(entry, IMAGE_EXTENSIONS) ||
-    isReadable(entry, VIDEO_EXTENSIONS) ||
-    isReadable(entry, AUDIO_EXTENSIONS),
-  extract: (entry) =>
-    probe(async () => {
-      const extension = extensionOf(entry);
-      if (IMAGE_EXTENSIONS.has(extension)) return readImageDimensions(entry.id, entry.size);
-      if (AUDIO_EXTENSIONS.has(extension)) return (await readAudioHeader(entry.id)).cover;
-      return (await readVideoHeader(entry.id, entry.size))?.dimensions ?? null;
-    }),
+const readerOf = <A>(entry: SourceEntry, select: (format: Format) => Read<A> | undefined) => {
+  if (entry.kind !== "file" || entry.size === 0) return undefined;
+  const extension = extname(entry.id).toLowerCase();
+  const format = FORMATS.find(({ extensions }) => extensions.has(extension));
+  return format && select(format);
 };
 
-export const durationExtractor: Extractor<number> = {
-  version: 2,
-  accepts: (entry) => isReadable(entry, VIDEO_EXTENSIONS) || isReadable(entry, AUDIO_EXTENSIONS),
+const extractor = <A>(version: number, select: (format: Format) => Read<A> | undefined): Extractor<A> => ({
+  version,
+  accepts: (entry) => readerOf(entry, select) !== undefined,
   extract: (entry) =>
-    probe(async () =>
-      AUDIO_EXTENSIONS.has(extensionOf(entry))
-        ? (await readAudioHeader(entry.id)).duration
-        : ((await readVideoHeader(entry.id, entry.size))?.duration ?? null),
+    Effect.tryPromise(async () => (await readerOf(entry, select)?.(entry)) ?? null).pipe(
+      Effect.orElseSucceed(() => null),
+      Effect.map(Option.fromNullishOr),
     ),
-};
+});
+
+export const dimensionsExtractor = extractor(2, (format) => format.dimensions);
+
+export const durationExtractor = extractor(2, (format) => format.duration);
