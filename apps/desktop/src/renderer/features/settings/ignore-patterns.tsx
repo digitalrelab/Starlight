@@ -1,5 +1,5 @@
 import { DEFAULT_IGNORE_PATTERNS, isIgnorePattern } from "@starlight/client";
-import { Button, Collapsible, Item } from "@starlight/ui";
+import { Button, Collapsible, Item, ScrollArea } from "@starlight/ui";
 import { useMutation, useSuspenseQuery } from "@tanstack/react-query";
 import { useState } from "react";
 import { useStarlight } from "#renderer/lib/context.ts";
@@ -23,31 +23,36 @@ export const IgnorePatterns = () => {
 
   return (
     <Item.List>
-      <Collapsible.Root>
-        <Item.Root render={<Collapsible.Trigger />} className="w-full cursor-interactive text-left">
+      <Collapsible.Root className="-mx-4">
+        <Item.Root
+          render={<Collapsible.Trigger />}
+          className="w-full cursor-interactive px-4 text-left transition-colors hover:bg-neutral-subtle-hovered focus-visible:ring-inset focus-ring"
+        >
           <Item.Content>
-            <Item.Title>Ignored</Item.Title>
-            <Item.Description>Left out of search</Item.Description>
+            <Item.Title>Excluded from search</Item.Title>
+            <Item.Description>Files and folders with these names</Item.Description>
           </Item.Content>
-          <span className="flex items-center gap-2 text-sm text-subtle">
-            {saved.length} names
+          <span className="flex items-center gap-2 text-subtle tabular-nums">
+            {saved.length}
             <Collapsible.Indicator />
           </span>
         </Item.Root>
-        <Collapsible.Panel className="-mx-4">
-          <textarea
-            aria-label="Ignored names"
-            value={draft}
-            spellCheck={false}
-            onChange={(event) => setDraft(event.target.value)}
-            onBlur={() => {
-              if (invalid.length === 0) save(linesOf(draft));
-            }}
-            className="block field-sizing-content w-full resize-none border-y border-default bg-surface-sunken px-4 py-3 font-mono text-sm leading-6 outline-none"
-          />
+        <Collapsible.Panel>
+          <ScrollArea className="max-h-48 border-y border-default bg-surface-sunken">
+            <textarea
+              aria-label="Excluded from search"
+              value={draft}
+              spellCheck={false}
+              onChange={(event) => setDraft(event.target.value)}
+              onBlur={() => {
+                if (invalid.length === 0) save(linesOf(draft));
+              }}
+              className="block field-sizing-content w-full resize-none px-4 py-3 font-mono text-sm leading-6 outline-none"
+            />
+          </ScrollArea>
           <div className="flex h-11 items-center justify-between gap-4 px-4 text-sm">
             {invalid.length > 0 ? (
-              <span className="truncate text-danger">Names can’t contain “/”: {invalid.join(", ")}</span>
+              <span className="truncate text-danger">Can’t contain “/”: {invalid.join(", ")}</span>
             ) : (
               <span className="text-subtle">One per line · * and ? match anything</span>
             )}

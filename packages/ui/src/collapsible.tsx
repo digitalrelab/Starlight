@@ -1,4 +1,4 @@
-import { ArrowDown01Icon } from "@hugeicons-pro/core-stroke-rounded";
+import { ArrowRight01Icon } from "@hugeicons-pro/core-stroke-rounded";
 import { Collapsible as BaseCollapsible } from "@base-ui/react";
 import { cn } from "cn";
 import type { ComponentProps } from "react";
@@ -28,8 +28,8 @@ const Panel = ({ className, ...props }: PanelProps) => (
 
 const Indicator = () => (
   <Icon
-    icon={ArrowDown01Icon}
-    className="text-subtle transition-transform duration-200 group-data-[panel-open]:rotate-180"
+    icon={ArrowRight01Icon}
+    className="text-subtle transition-transform duration-200 group-data-[panel-open]:rotate-90"
   />
 );
 
