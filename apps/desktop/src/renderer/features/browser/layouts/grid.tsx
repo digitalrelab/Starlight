@@ -1,6 +1,5 @@
 import { type Entry, type EntryRef, entryKey, type Media } from "@starlight/client";
 import { ScrollArea } from "@starlight/ui";
-import { useSuspenseQuery } from "@tanstack/react-query";
 import { useVirtualizer } from "@tanstack/react-virtual";
 import { useEffect, useLayoutEffect, useRef } from "react";
 import { useStarlight } from "#renderer/lib/context.ts";
@@ -13,6 +12,7 @@ import { DraftChip, FolderChip, TILE_CHROME, TILE_INSET, Tile, tilePreviewUrl } 
 import { draftOf, fieldFor } from "./naming-slot.ts";
 import type { LayoutProps } from "./types.ts";
 import { usePreviewsAhead } from "#renderer/features/files/use-preview.ts";
+import { useSuspenseDirectoryMedia } from "#renderer/features/browser/directory-media.ts";
 
 const TARGET_ROW_HEIGHT = 200;
 const MAX_ROW_HEIGHT = 320;
@@ -26,8 +26,6 @@ const MIN_ASPECT = 0.5;
 const MAX_ASPECT = 3;
 const ICON_TILE_ASPECT = 1;
 
-const indexByKey = (media: ReadonlyArray<Media>) => new Map(media.map((item) => [entryKey(item.ref), item]));
-
 const leadingFolders = (entries: ReadonlyArray<Entry>) => {
   let count = 0;
   while (entries[count]?.kind === "directory") count++;
@@ -38,13 +36,12 @@ const aspectOf = (media: Media | undefined) =>
   media ? Math.min(MAX_ASPECT, Math.max(MIN_ASPECT, media.width / media.height)) : ICON_TILE_ASPECT;
 
 const useMedia = (projectId: string, directory: EntryRef | null, entries: ReadonlyArray<Entry>) => {
-  const { queries, subscriptions } = useStarlight();
-  const { data } = useSuspenseQuery(queries.media(projectId, directory));
+  const { subscriptions } = useStarlight();
+  const byKey = useSuspenseDirectoryMedia(projectId, directory);
   useEffect(
     () => (directory ? subscriptions.media(projectId, directory) : undefined),
     [subscriptions, projectId, directory],
   );
-  const byKey = indexByKey(data);
   return { byKey, aspects: Float64Array.from(entries, (entry) => aspectOf(byKey.get(entryKey(entry.ref)))) };
 };
 

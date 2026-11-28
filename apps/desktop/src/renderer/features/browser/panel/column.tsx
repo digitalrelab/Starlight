@@ -3,7 +3,9 @@ import { type Entry, type EntryRef, entryKey } from "@starlight/client";
 import { Card, cn, Icon, ScrollArea } from "@starlight/ui";
 import { useVirtualizer } from "@tanstack/react-virtual";
 import { type KeyboardEvent, type MouseEvent, memo, type ReactElement, useLayoutEffect, useRef } from "react";
+import { EntryIcon } from "#renderer/features/files/entry-icon.tsx";
 import { KindIcon, itemKindOf } from "#renderer/features/files/kind-icon.tsx";
+import { useDirectoryMedia } from "#renderer/features/browser/directory-media.ts";
 import {
   isPlain,
   itemIndexAt,
@@ -67,7 +69,9 @@ export const Column = memo(
     const { place, role, openKey } = column;
     const draft = draftOf(naming);
     const isCurrent = role === "current";
-    const { entries, isError } = useColumnEntries(projectId, place.directory, useSettled(defers));
+    const settled = useSettled(defers);
+    const { entries, isError } = useColumnEntries(projectId, place.directory, settled);
+    const media = useDirectoryMedia(projectId, place.directory, settled);
     const viewportRef = useRef<HTMLDivElement>(null);
     const virtualizer = useVirtualizer({
       count: entries?.length ?? 0,
@@ -149,6 +153,7 @@ export const Column = memo(
                       index={item.index}
                       start={item.start}
                       entry={entry}
+                      token={media?.get(key)?.token ?? null}
                       field={fieldFor(naming, key)}
                       isOpen={key === openKey}
                       selection={selection}
@@ -182,12 +187,13 @@ interface RowProps {
   readonly index: number;
   readonly start: number;
   readonly entry: Entry;
+  readonly token: string | null;
   readonly field: ReactElement | undefined;
   readonly isOpen: boolean;
   readonly selection: SelectionStore;
 }
 
-const Row = memo(({ index, start, entry, field, isOpen, selection }: RowProps) => {
+const Row = memo(({ index, start, entry, token, field, isOpen, selection }: RowProps) => {
   const selected = useIsSelected(selection, selectionId(entry));
   return (
     <div
@@ -207,7 +213,7 @@ const Row = memo(({ index, start, entry, field, isOpen, selection }: RowProps) =
       )}
       style={{ height: ROW_HEIGHT, transform: `translateY(${start}px)` }}
     >
-      <KindIcon kind={itemKindOf(entry)} className="shrink-0" />
+      <EntryIcon kind={itemKindOf(entry)} token={token} className="shrink-0" />
       {field ?? <span className="min-w-0 flex-1 truncate">{entry.name}</span>}
       {entry.kind === "directory" ? (
         <Icon icon={ArrowRight01Icon} size={14} className="shrink-0 text-subtlest" />
