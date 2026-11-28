@@ -127,6 +127,8 @@ export const createClient = (ports: PortSources) => {
       providers: () => host((c) => c.ListAgentProviders()),
       prepare: () => host((c) => c.PrepareAgentProviders()),
       install: (provider: AgentProviderId) => host((c) => c.InstallAgentProvider({ provider })),
+      signIn: (provider: AgentProviderId) => host((c) => c.SignInAgentProvider({ provider })),
+      cancelSetup: (provider: AgentProviderId) => host((c) => c.CancelAgentProviderSetup({ provider })),
       usage: () => host((c) => c.GetAgentUsage()),
       watchUsage: (onUsage: (usage: ReadonlyArray<AgentProviderUsage>) => void) =>
         watch("Agent usage", (c) => c.WatchAgentUsage(), onUsage),

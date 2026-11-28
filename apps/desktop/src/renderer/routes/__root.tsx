@@ -2,7 +2,6 @@ import { Interface } from "@starlight/ui";
 import { createRootRouteWithContext, Outlet } from "@tanstack/react-router";
 import { useEffect } from "react";
 import { CommandPalette } from "#renderer/features/command-palette/command-palette.tsx";
-import { useMouseHistory } from "#renderer/features/history/use-mouse-history.ts";
 import {
   colorScheme,
   cursor,
@@ -22,7 +21,6 @@ const Root = () => {
   useNativeColorScheme();
   useChatAppearance();
   useWindowReady();
-  useMouseHistory();
   useHiddenFilesToggle();
   return (
     <Interface.Root colorScheme={useStore(colorScheme)} pointerCursors={useStore(cursor) === "pointer"}>

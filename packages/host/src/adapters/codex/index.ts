@@ -7,7 +7,7 @@ import {
 } from "@starlight/core";
 import { Cause, Effect, Option, Queue, Stream } from "effect";
 import { AGENT_INSTRUCTIONS, asError, capitalized, effortLabel, readStatus } from "#adapters/agent.ts";
-import { makeInstall } from "#adapters/installer.ts";
+import { makeSetup } from "#adapters/setup.ts";
 import type { Inbound } from "./app-server.ts";
 import { type Connection, findExecutable, makeConnector } from "./connection.ts";
 import { answerToolCalls, threadTools, toolEventOf } from "./tools.ts";
@@ -130,7 +130,6 @@ export const makeCodexDriver = (workingDirectory: string): AgentProviderDriver =
 
   const status = readStatus({
     findExecutable,
-    signInCommand: "codex login",
     account: () =>
       Effect.tryPromise({
         try: () => connect().then(({ server }) => server.request<CodexAccount>("account/read", {})),
@@ -154,10 +153,14 @@ export const makeCodexDriver = (workingDirectory: string): AgentProviderDriver =
   return {
     name: "Codex",
     status,
-    install: makeInstall({
-      url: "https://chatgpt.com/codex/install.sh",
-      shell: "/bin/sh",
-      env: { CODEX_NON_INTERACTIVE: "1" },
+    ...makeSetup({
+      findExecutable,
+      installer: {
+        url: "https://chatgpt.com/codex/install.sh",
+        shell: "/bin/sh",
+        env: { CODEX_NON_INTERACTIVE: "1" },
+      },
+      signIn: ["login"],
     }),
     models: Effect.tryPromise(() => connect().then(listModels)).pipe(
       Effect.map((models) =>

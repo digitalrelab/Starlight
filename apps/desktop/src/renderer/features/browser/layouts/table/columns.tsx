@@ -1,0 +1,147 @@
+import type { Entry } from "@starlight/client";
+import type { Resizable } from "@starlight/ui";
+import type { ReactElement, ReactNode } from "react";
+import { EntryIcon } from "#renderer/features/files/entry-icon.tsx";
+import { EntryName } from "#renderer/features/files/entry-name.tsx";
+import { itemKindOf, kindLabelOf } from "#renderer/features/files/kind-icon.tsx";
+import type { SortField } from "#renderer/features/browser/sorting.ts";
+import { formatDate, formatSize } from "#renderer/lib/format.ts";
+import { defineStored, json } from "#renderer/lib/storage.ts";
+import { useStore } from "#renderer/lib/store.ts";
+
+const MAX_WIDTH = 640;
+
+interface CellContext {
+  readonly token: string | null;
+  readonly field: ReactElement | undefined;
+}
+
+interface ColumnDefinition {
+  readonly label: string;
+  readonly width: number;
+  readonly min: number;
+  readonly align?: "end" | undefined;
+  readonly sort?: SortField;
+  readonly pinned?: true;
+  readonly render: (entry: Entry, context: CellContext) => ReactNode;
+}
+
+const DETAIL = "truncate text-subtle tabular-nums";
+
+const definitions = {
+  name: {
+    label: "Name",
+    width: 320,
+    min: 160,
+    sort: "name",
+    pinned: true,
+    render: (entry, { token, field }) => (
+      <>
+        <EntryIcon kind={itemKindOf(entry)} token={token} />
+        {field ?? <EntryName name={entry.name} />}
+      </>
+    ),
+  },
+  kind: {
+    label: "Kind",
+    width: 128,
+    min: 64,
+    render: (entry) => <span className={DETAIL}>{kindLabelOf(itemKindOf(entry))}</span>,
+  },
+  size: {
+    label: "Size",
+    width: 96,
+    min: 64,
+    align: "end",
+    sort: "size",
+    render: (entry) => (
+      <span className={DETAIL}>{entry.kind === "directory" ? "—" : formatSize(entry.size)}</span>
+    ),
+  },
+  modified: {
+    label: "Modified",
+    width: 176,
+    min: 64,
+    sort: "modified",
+    render: (entry) => <span className={DETAIL}>{formatDate(entry.modifiedAt)}</span>,
+  },
+} satisfies Record<string, ColumnDefinition>;
+
+export type ColumnKey = keyof typeof definitions;
+
+export const columnDefinitions: Readonly<Record<ColumnKey, ColumnDefinition>> = definitions;
+
+const columnKeys = Object.keys(definitions) as ReadonlyArray<ColumnKey>;
+
+export const optionalColumns = columnKeys.filter((key) => !columnDefinitions[key].pinned);
+
+interface ColumnState {
+  readonly hidden: ReadonlyArray<ColumnKey>;
+  readonly widths: Readonly<Partial<Record<ColumnKey, number>>>;
+}
+
+const DEFAULT_STATE: ColumnState = { hidden: ["kind"], widths: {} };
+
+const isOptional = (value: unknown): value is ColumnKey => optionalColumns.some((key) => key === value);
+
+const isKey = (value: unknown): value is ColumnKey => columnKeys.some((key) => key === value);
+
+const toColumnState = (value: unknown): ColumnState => {
+  if (typeof value !== "object" || value === null) return DEFAULT_STATE;
+  const { hidden, widths } = value as Record<string, unknown>;
+  return {
+    hidden: Array.isArray(hidden) ? hidden.filter(isOptional) : DEFAULT_STATE.hidden,
+    widths:
+      typeof widths === "object" && widths !== null
+        ? Object.fromEntries(
+            Object.entries(widths).filter(([key, width]) => isKey(key) && typeof width === "number"),
+          )
+        : {},
+  };
+};
+
+const columnState = defineStored("table.columns", json(toColumnState), DEFAULT_STATE);
+
+const resize = (key: ColumnKey, width: number | null) => {
+  const { widths, ...state } = columnState.get();
+  const { [key]: _reset, ...kept } = widths;
+  columnState.set({ ...state, widths: width === null ? kept : { ...kept, [key]: width } });
+};
+
+export const toggleColumn = (key: ColumnKey) => {
+  const { hidden, ...state } = columnState.get();
+  columnState.set({
+    ...state,
+    hidden: hidden.includes(key) ? hidden.filter((each) => each !== key) : [...hidden, key],
+  });
+};
+
+export interface TableColumn extends ColumnDefinition {
+  readonly key: ColumnKey;
+  readonly resize: Resizable;
+}
+
+const columnOf = (key: ColumnKey, stored: number | undefined): TableColumn => {
+  const definition = columnDefinitions[key];
+  const width = Math.min(MAX_WIDTH, Math.max(definition.min, stored ?? definition.width));
+  return {
+    ...definition,
+    key,
+    width,
+    resize: {
+      label: `Resize ${definition.label} column`,
+      size: width,
+      min: definition.min,
+      max: MAX_WIDTH,
+      onResize: (width) => resize(key, width),
+      onReset: () => resize(key, null),
+    },
+  };
+};
+
+export const useTableColumns = () => {
+  const { hidden, widths } = useStore(columnState);
+  return columnKeys.filter((key) => !hidden.includes(key)).map((key) => columnOf(key, widths[key]));
+};
+
+export const useHiddenColumns = () => useStore(columnState).hidden;

@@ -1,10 +1,10 @@
 import { mediaTypeOf } from "@starlight/contracts";
-import { type CustomScheme, nativeImage, screen } from "electron";
+import type { CustomScheme } from "electron";
 import { fitRenditionSize, RENDITION_SCHEME } from "#shared/renditions.ts";
 import { appData } from "./app-data.ts";
-import { readCover } from "./covers.ts";
 import { type LocalFile, serveLocalFiles } from "./local-files.ts";
 import { createRenditionCache, type RenditionCache } from "./rendition-cache.ts";
+import { readStill } from "./stills.ts";
 
 const JPEG_QUALITY = 85;
 const CACHE_LIMIT_BYTES = 2 * 1000 ** 3;
@@ -15,8 +15,6 @@ export const renditionScheme: CustomScheme = {
   privileges: { standard: true, secure: true },
 };
 
-const isAudio = (absolute: string) => mediaTypeOf(absolute)?.startsWith("audio/") ?? false;
-
 export const renditionTypeOf = (absolute: string) => {
   const type = mediaTypeOf(absolute) ?? "";
   return OPAQUE_TYPES.has(type) || type.startsWith("video/") || type.startsWith("audio/")
@@ -24,14 +22,9 @@ export const renditionTypeOf = (absolute: string) => {
     : "image/png";
 };
 
-const thumbnail = (absolute: string, pixels: number) => {
-  const points = Math.ceil(pixels / screen.getPrimaryDisplay().scaleFactor);
-  return nativeImage.createThumbnailFromPath(absolute, { width: points, height: points });
-};
-
 const render = async (absolute: string, pixels: number) => {
-  const image = await (isAudio(absolute) ? readCover(absolute, pixels) : thumbnail(absolute, pixels));
-  if (!image || image.isEmpty()) return null;
+  const image = await readStill(absolute, pixels);
+  if (!image) return null;
   return new Uint8Array(
     renditionTypeOf(absolute) === "image/jpeg" ? image.toJPEG(JPEG_QUALITY) : image.toPNG(),
   );

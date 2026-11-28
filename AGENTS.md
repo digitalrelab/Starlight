@@ -15,6 +15,10 @@
 - Commits and PR titles follow Conventional Commits: `type(scope): summary`.
 - Don't add yourself as co-author.
 
+## Packaging
+
+- The desktop app's `dependencies` ship unbundled, as source, into the installed app. Only modules that can't be bundled, like native addons, belong there; everything else goes in `devDependencies`.
+
 ## Releases
 
 - Never replace the macOS signing certificate: installed apps reject updates signed by any other.

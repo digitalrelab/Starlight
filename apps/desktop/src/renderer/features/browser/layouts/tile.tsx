@@ -6,6 +6,7 @@ import { memo, type ReactElement, type ReactNode } from "react";
 import { renditionUrl } from "#shared/renditions.ts";
 import { placeholderUrl } from "#renderer/lib/placeholder.ts";
 import { reveal } from "#renderer/lib/reveal.ts";
+import { EntryName } from "#renderer/features/files/entry-name.tsx";
 import { KindIcon, itemKindOf } from "#renderer/features/files/kind-icon.tsx";
 import { type ItemHandlers, useItem } from "./events.ts";
 import { useRendition } from "#renderer/features/files/use-rendition.ts";
@@ -66,7 +67,7 @@ export const FolderChip = memo(({ index, entry, left, width, height, field, ...h
       style={{ left, width, height }}
     >
       <KindIcon kind="folder" />
-      {field ?? <span className="truncate">{entry.name}</span>}
+      {field ?? <EntryName name={entry.name} />}
     </div>
   );
 });
@@ -125,7 +126,7 @@ export const Tile = memo(
         </div>
         <div className="flex shrink-0 items-center gap-1.5 px-1 text-sm" style={{ height: CAPTION_HEIGHT }}>
           <KindIcon kind={kind} size={14} />
-          {field ?? <span className="min-w-0 truncate">{entry.name}</span>}
+          {field ?? <EntryName name={entry.name} />}
         </div>
       </div>
     );

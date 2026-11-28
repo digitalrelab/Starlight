@@ -71,6 +71,11 @@ export const makePool = (open: (resume: string | undefined) => Promise<Session>)
       if (parked.size > MAX_PARKED && oldest !== undefined) unpark(oldest)?.close();
     },
     forget: (id: string) => unpark(id)?.close(),
+    discardSpare: () =>
+      void takeSpare()?.then(
+        (session) => session.close(),
+        () => {},
+      ),
   };
 };
 

@@ -173,6 +173,19 @@ const cacheProject = (queryClient: QueryClient, queries: Queries, project: Proje
   });
 };
 
+const providerSetup = (
+  queryClient: QueryClient,
+  queries: Queries,
+  step: string,
+  provider: AgentProviderId,
+  run: (provider: AgentProviderId) => Promise<void>,
+) =>
+  mutationOptions({
+    mutationKey: [step, provider],
+    mutationFn: () => run(provider),
+    onSettled: () => queryClient.invalidateQueries(queries.agentProviders()),
+  });
+
 const createMutations = (client: StarlightClient, queryClient: QueryClient, queries: Queries) => ({
   pickDirectory: () => mutationOptions({ mutationFn: () => client.shell.pickDirectory() }),
 
@@ -225,11 +238,13 @@ const createMutations = (client: StarlightClient, queryClient: QueryClient, quer
   prepareAgentProviders: () => mutationOptions({ mutationFn: () => client.agents.prepare() }),
 
   installAgentProvider: (provider: AgentProviderId) =>
-    mutationOptions({
-      mutationKey: ["installAgentProvider", provider],
-      mutationFn: () => client.agents.install(provider),
-      onSettled: () => queryClient.invalidateQueries(queries.agentProviders()),
-    }),
+    providerSetup(queryClient, queries, "installAgentProvider", provider, client.agents.install),
+
+  signInAgentProvider: (provider: AgentProviderId) =>
+    providerSetup(queryClient, queries, "signInAgentProvider", provider, client.agents.signIn),
+
+  cancelAgentProviderSetup: () =>
+    mutationOptions({ mutationFn: (provider: AgentProviderId) => client.agents.cancelSetup(provider) }),
 
   renameChat: () =>
     mutationOptions({

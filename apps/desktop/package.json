@@ -1,6 +1,6 @@
 {
   "name": "@starlight/desktop",
-  "version": "0.6.0",
+  "version": "0.8.0",
   "private": true,
   "type": "module",
   "main": "./out/main/index.js",
@@ -16,13 +16,13 @@
     "package": "electron-vite build && electron-builder"
   },
   "dependencies": {
-    "@parcel/watcher": "catalog:",
-    "@starlight/color": "workspace:*"
+    "@parcel/watcher": "catalog:"
   },
   "devDependencies": {
     "@hugeicons-pro/core-solid-rounded": "catalog:",
     "@hugeicons-pro/core-stroke-rounded": "catalog:",
     "@starlight/client": "workspace:*",
+    "@starlight/color": "workspace:*",
     "@starlight/contracts": "workspace:*",
     "@starlight/editor": "workspace:*",
     "@starlight/host": "workspace:*",

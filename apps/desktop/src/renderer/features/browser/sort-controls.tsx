@@ -68,7 +68,7 @@ export const SortMenu = ({ projectId }: { readonly projectId: string }) => {
 interface SortHeaderProps {
   readonly projectId: string;
   readonly field: SortField;
-  readonly align?: "end";
+  readonly align?: "end" | undefined;
 }
 
 export const SortHeader = ({ projectId, field, align }: SortHeaderProps) => {
@@ -80,8 +80,8 @@ export const SortHeader = ({ projectId, field, align }: SortHeaderProps) => {
       type="button"
       onClick={() => setSorting({ field, direction: active ? OPPOSITE[direction] : direction })}
       className={cn(
-        "group/sort flex min-w-0 items-center gap-1 rounded-sm text-left focus-ring hover:text-default",
-        align === "end" && "flex-row-reverse justify-self-end",
+        "group/sort -mx-1.5 flex h-6 min-w-0 items-center gap-1 rounded-md px-1.5 text-left focus-ring hover:bg-neutral-subtle-hovered hover:text-default",
+        align === "end" && "flex-row-reverse",
         active && "text-default",
       )}
     >

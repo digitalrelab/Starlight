@@ -22,7 +22,7 @@ const ROTATED_ORIENTATIONS = new Set([5, 6, 7, 8]);
 const READ_STEPS = [64 * 1024, 1024 * 1024] as const;
 const EXIF_ITEM_LIMIT = 64 * 1024;
 
-const measure = (bytes: Uint8Array) => {
+export const measureImage = (bytes: Uint8Array) => {
   try {
     const { width, height, orientation, type } = imageSize(bytes);
     return width && height ? { width, height, orientation, type } : null;
@@ -44,7 +44,7 @@ export const readImageDimensions = async (path: string, size: number): Promise<D
   try {
     for (const step of READ_STEPS) {
       const header = await readRange(handle, 0, Math.min(step, size));
-      const measured = measure(header);
+      const measured = measureImage(header);
       if (measured) {
         const orientation =
           measured.type && HEIF_TYPES.has(measured.type) && (measured.orientation ?? 1) === 1

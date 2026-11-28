@@ -1,5 +1,6 @@
 import type { PixelSample } from "@starlight/contracts";
-import { nativeImage, screen } from "electron";
+import { nativeImage } from "electron";
+import { readStill } from "./stills.ts";
 
 const SAMPLE_EDGE = 100;
 const OPAQUE = 255;
@@ -18,10 +19,9 @@ const toRgba = (bgra: Buffer) => {
 };
 
 export const samplePixels = async (path: string): Promise<PixelSample | null> => {
-  const points = Math.ceil(SAMPLE_EDGE / screen.getPrimaryDisplay().scaleFactor);
-  const thumbnail = await nativeImage.createThumbnailFromPath(path, { width: points, height: points });
-  if (thumbnail.isEmpty()) return null;
-  const pixels = nativeImage.createFromBuffer(thumbnail.toPNG());
+  const still = await readStill(path, SAMPLE_EDGE);
+  if (!still) return null;
+  const pixels = nativeImage.createFromBuffer(still.toPNG());
   const natural = pixels.getSize();
   const fit = Math.min(1, SAMPLE_EDGE / Math.max(natural.width, natural.height));
   const image = pixels.resize({

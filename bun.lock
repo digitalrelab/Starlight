@@ -10,15 +10,15 @@
     },
     "apps/desktop": {
       "name": "@starlight/desktop",
-      "version": "0.6.0",
+      "version": "0.8.0",
       "dependencies": {
         "@parcel/watcher": "catalog:",
-        "@starlight/color": "workspace:*",
       },
       "devDependencies": {
         "@hugeicons-pro/core-solid-rounded": "catalog:",
         "@hugeicons-pro/core-stroke-rounded": "catalog:",
         "@starlight/client": "workspace:*",
+        "@starlight/color": "workspace:*",
         "@starlight/contracts": "workspace:*",
         "@starlight/editor": "workspace:*",
         "@starlight/host": "workspace:*",
@@ -107,6 +107,7 @@
         "@starlight/core": "workspace:*",
         "effect": "catalog:",
         "image-size": "catalog:",
+        "music-metadata": "catalog:",
         "unpdf": "catalog:",
         "zod": "catalog:",
       },

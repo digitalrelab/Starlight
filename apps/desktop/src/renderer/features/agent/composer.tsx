@@ -8,6 +8,7 @@ import { useMentions } from "#renderer/features/references/use-mentions.tsx";
 import { type Store, useStore } from "#renderer/lib/store.ts";
 
 const STOP_ICON_SIZE = 12;
+const STOP_SHORTCUT = ["Escape"];
 
 interface Props {
   readonly projectId: string | null;
@@ -77,6 +78,7 @@ export const Composer = ({
             extensions={mentions.extension}
             onChange={(read) => draft.set(read())}
             onSubmit={submit}
+            onCancel={onStop}
             onFollowLink={followLink}
           />
         </ScrollArea>
@@ -88,6 +90,7 @@ export const Composer = ({
               type="button"
               icon={<Icon icon={StopIcon} size={STOP_ICON_SIZE} />}
               label="Stop"
+              shortcut={STOP_SHORTCUT}
               className="bg-danger text-danger highlighted:bg-danger-hovered not-aria-pressed:highlighted:text-danger"
               onClick={onStop}
             />

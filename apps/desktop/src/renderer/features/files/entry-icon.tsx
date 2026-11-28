@@ -2,7 +2,7 @@ import { renditionUrl } from "#shared/renditions.ts";
 import { type ItemKind, KindIcon } from "./kind-icon.tsx";
 import { useRendition } from "./use-rendition.ts";
 
-const RENDITION_KINDS = new Set<ItemKind>(["image", "video"]);
+const RENDITION_KINDS = new Set<ItemKind>(["image", "video", "audio"]);
 
 interface EntryIconProps {
   readonly kind: ItemKind;
