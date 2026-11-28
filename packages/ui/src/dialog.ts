@@ -1,21 +1,4 @@
 import { cn } from "cn";
-import { scaleMotion } from "./popup.ts";
-
-const timing = "duration-200 data-[ending-style]:duration-150 data-[ending-style]:ease-in";
-
-export const dialogBackdrop = cn(
-  "fixed inset-0 z-overlay bg-blanket transition-opacity data-[ending-style]:opacity-0 data-[starting-style]:opacity-0",
-  timing,
-);
-
-export const dialogViewport =
-  "fixed inset-0 z-overlay flex flex-col items-center p-4 before:max-h-[clamp(0rem,12vh_-_1rem,7rem)] before:grow after:grow";
-
-export const dialogPopup = cn(
-  "flex max-w-full flex-col overflow-hidden rounded-xl bg-surface-overlay shadow-overlay outline-none",
-  scaleMotion,
-  timing,
-);
 
 export const dialogRows =
   "flex flex-col gap-0.5 px-[calc(var(--spacing-dialog)-var(--spacing-dialog-row))] pb-2";
