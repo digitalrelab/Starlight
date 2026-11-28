@@ -15,6 +15,7 @@ import { EntryIcon } from "#renderer/features/files/entry-icon.tsx";
 import { entryLink } from "#renderer/features/files/entry-link.ts";
 import { itemKindOf, KindIcon } from "#renderer/features/files/kind-icon.tsx";
 import { useStarlight } from "#renderer/lib/context.ts";
+import { fittedSize } from "#renderer/lib/fitted-size.ts";
 import { Audio, Picture, Video } from "./media.tsx";
 import { embeddedPictureUrl, mediaPresentationOf } from "./presentation.ts";
 
@@ -56,21 +57,14 @@ interface FrameProps {
   readonly children: ReactNode;
 }
 
-const Frame = ({ dimensions, maxWidth, children }: FrameProps) => {
-  const { width, height } = dimensions ?? UNKNOWN_DIMENSIONS;
-  return (
-    <div
-      className="relative overflow-hidden rounded-md"
-      style={{
-        aspectRatio: `${width} / ${height}`,
-        width: `min(100%, ${(MAX_HEIGHT * width) / height}px)`,
-        maxWidth,
-      }}
-    >
-      {children}
-    </div>
-  );
-};
+const Frame = ({ dimensions, maxWidth, children }: FrameProps) => (
+  <div
+    className="relative overflow-hidden rounded-md"
+    style={{ ...fittedSize(dimensions ?? UNKNOWN_DIMENSIONS, MAX_HEIGHT), maxWidth }}
+  >
+    {children}
+  </div>
+);
 
 const LinkedPreview = ({ entry, label }: { readonly entry: LinkedEntry; readonly label: string }) => {
   const { source, location } = entry;
