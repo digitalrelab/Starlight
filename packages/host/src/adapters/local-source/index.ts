@@ -25,10 +25,10 @@ import {
 } from "@starlight/core";
 import { Effect, Schema } from "effect";
 import type { Desktop } from "#adapters/desktop.ts";
+import { isWithin } from "#adapters/fs/is-within.ts";
+import { kindOf } from "#adapters/fs/kind-of.ts";
+import { readRange } from "#adapters/fs/read-range.ts";
 import { dimensionsExtractor, durationExtractor } from "./extractors.ts";
-import { isWithin } from "./is-within.ts";
-import { kindOf } from "./kind-of.ts";
-import { readRange } from "./read-range.ts";
 import { sourceKeyOf } from "#source-key.ts";
 import { sourceError, toSourceError } from "./source-error.ts";
 

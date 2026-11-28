@@ -2,7 +2,7 @@ import { GitBranchIcon } from "@hugeicons-pro/core-stroke-rounded";
 import type { EntryRef, Repository } from "@starlight/client";
 import { Icon, Popover, PopoverContent, PopoverTrigger } from "@starlight/ui";
 import { useQuery } from "@tanstack/react-query";
-import { useEffect, useEffectEvent, useState } from "react";
+import { useEffect, useState } from "react";
 import { useStarlight } from "#renderer/lib/context.ts";
 import { formatNumber } from "#renderer/lib/format.ts";
 import { RepositoryDetails } from "./repository-details.tsx";
@@ -23,8 +23,7 @@ export const RepositoryButton = ({ projectId, directory }: Props) => {
   const { queries, subscriptions } = useStarlight();
   const { data: repository } = useQuery(queries.repository(projectId, directory));
   const [open, setOpen] = useState(false);
-  const subscribe = useEffectEvent(() => subscriptions.repository(projectId, directory));
-  useEffect(() => subscribe(), []);
+  useEffect(() => subscriptions.repository(projectId, directory), [subscriptions, projectId, directory]);
   if (!repository) return null;
 
   const label = labelOf(repository);

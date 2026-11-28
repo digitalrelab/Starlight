@@ -89,7 +89,15 @@ export class Repositories extends Context.Service<
       const trustChanges = yield* PubSub.unbounded<RepositoryId>();
 
       const follow = (ref: EntryRef) =>
-        sourceWatch.changes(ref).pipe(Stream.catch(() => Stream.make(resync)));
+        sourceWatch
+          .changes(ref)
+          .pipe(
+            Stream.catch((error) =>
+              Stream.fromEffect(
+                Effect.as(Effect.logWarning("Repository changes aren't being followed", ref, error), resync),
+              ),
+            ),
+          );
 
       const checkouts = yield* RcMap.make({
         idleTimeToLive: IDLE,

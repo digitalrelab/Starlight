@@ -6,9 +6,9 @@ import { EntryId, type RepositoryHead, RepositoryId } from "@starlight/contracts
 import { type LocatedRepository, type RepositoryDriver, RepositoryFailed } from "@starlight/core";
 import { Effect, Option } from "effect";
 import { completeOutput } from "#adapters/command.ts";
-import { isWithin } from "#adapters/local-source/is-within.ts";
-import { kindOf } from "#adapters/local-source/kind-of.ts";
-import { readRange } from "#adapters/local-source/read-range.ts";
+import { isWithin } from "#adapters/fs/is-within.ts";
+import { kindOf } from "#adapters/fs/kind-of.ts";
+import { readRange } from "#adapters/fs/read-range.ts";
 import { parseChanges } from "./changes.ts";
 import { findExecutable } from "./executable.ts";
 
