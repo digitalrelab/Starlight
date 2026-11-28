@@ -23,10 +23,11 @@ export interface AudioHeader {
 
 export const readAudioHeader = async (path: string): Promise<AudioHeader> => {
   const { common, format } = await parseFile(path, { skipPostHeaders: true });
+  const { duration } = format;
   const picture = selectCover(common.picture);
   const cover = picture && measureImage(picture.data);
   return {
     cover: cover ? { width: cover.width, height: cover.height } : null,
-    duration: format.duration ?? null,
+    duration: duration !== undefined && Number.isFinite(duration) ? duration : null,
   };
 };
