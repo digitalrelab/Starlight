@@ -29,6 +29,10 @@
   scroll-margin-top: 8rem;
 }
 
+.pdfViewer .annotationLayer .linkAnnotation:not(.pushButton) > a {
+  @apply cursor-pointer;
+}
+
 .pdfViewer .annotationLayer .linkAnnotation > a:hover {
   @apply rounded-xs bg-selected opacity-100;
 }
