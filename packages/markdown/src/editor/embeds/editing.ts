@@ -59,32 +59,47 @@ export const embedActions =
     };
   };
 
-const insertionIn = ({ changes }: Transaction, blocks: ReadonlyArray<EmbedLine>) => {
-  const inserted: Array<{ readonly block: EmbedLine; readonly at: number; readonly text: Text }> = [];
-  let isElsewhere = false;
-  changes.iterChanges((fromA, toA, fromB, _toB, text) => {
-    const block = fromA === toA ? embedAround(blocks, fromA) : undefined;
-    if (block) inserted.push({ block, at: fromB, text });
-    else isElsewhere = true;
-  });
-  return isElsewhere || inserted.length !== 1 ? undefined : inserted[0];
+const addsText = (transaction: Transaction) =>
+  transaction.isUserEvent("move.drop") ||
+  (transaction.isUserEvent("input") && !IN_PLACE.some((event) => transaction.isUserEvent(event)));
+
+interface Change {
+  readonly from: number;
+  readonly to: number;
+  readonly insert: Text;
+  readonly insertedAt: number;
+}
+
+const changesIn = ({ changes }: Transaction) => {
+  const found: Array<Change> = [];
+  changes.iterChanges((from, to, insertedAt, _end, insert) => found.push({ from, to, insert, insertedAt }));
+  return found;
+};
+
+const withOwnLine = (text: Text) => {
+  if (text.lines > 1 && text.line(1).length === 0) return { insert: text, lead: 0 };
+  const endsLine = text.lines > 1 && text.line(text.lines).length === 0;
+  const body = endsLine ? text.slice(0, text.length - LINE_BREAK.length) : text;
+  return { insert: LINE_BREAK.append(body), lead: LINE_BREAK.length };
 };
 
 export const embedEditing = (field: EmbedsField) => {
   const insertBelow = (transaction: Transaction): Transaction | TransactionSpec => {
-    const isText =
-      transaction.isUserEvent("input") && !IN_PLACE.some((event) => transaction.isUserEvent(event));
-    const insertion = isText && insertionIn(transaction, transaction.startState.field(field).blocks);
-    if (!insertion) return transaction;
-    const { block, at, text } = insertion;
-    const startsLine = text.lines > 1 && text.line(1).length === 0;
-    const endsLine = text.lines > 1 && text.line(text.lines).length === 0;
-    const body = endsLine && !startsLine ? text.slice(0, text.length - LINE_BREAK.length) : text;
-    const insert = startsLine ? body : LINE_BREAK.append(body);
-    const caret = transaction.newSelection.main.head - at + (startsLine ? 0 : LINE_BREAK.length);
+    if (!addsText(transaction)) return transaction;
+    const { newSelection, startState } = transaction;
+    const { blocks } = startState.field(field);
+    const changes = changesIn(transaction);
+    const added = changes.find(({ from, to }) => from === to && embedAround(blocks, from));
+    const block = added && embedAround(blocks, added.from);
+    if (!block) return transaction;
+    const { insert, lead } = withOwnLine(added.insert);
+    const caret = Math.min(newSelection.main.head - added.insertedAt + lead, insert.length);
+    const redirected = startState.changes(
+      changes.map((change) => (change === added ? { from: block.to, insert } : change)),
+    );
     return {
-      changes: { from: block.to, insert },
-      selection: { anchor: block.to + Math.min(caret, insert.length) },
+      changes: redirected,
+      selection: { anchor: redirected.mapPos(block.to, 1) - insert.length + caret },
       scrollIntoView: true,
       userEvent: transaction.annotation(Transaction.userEvent) ?? "input",
     };
