@@ -20,7 +20,7 @@ import { pictureUrl, presentationOf } from "./presentation.ts";
 import { StatusSlot } from "./status-slot.ts";
 
 const PLACEHOLDER_PIXELS = 512;
-const POSTER_PIXELS = 1024;
+const COVER_PIXELS = 1024;
 
 const fill = "absolute inset-0 size-full object-contain";
 
@@ -79,7 +79,7 @@ const Video = ({ source }: { readonly source: FileSource }) => (
   <MediaPlayer.Video
     src={fileUrl(source.token)}
     settings={playerSettings}
-    poster={previewUrl(source.token, POSTER_PIXELS)}
+    poster={previewUrl(source.token, COVER_PIXELS)}
     autoPlay
     hasPageShortcuts
     failure={playbackFailure("video")}
@@ -90,7 +90,7 @@ const Video = ({ source }: { readonly source: FileSource }) => (
 const Audio = ({ source }: { readonly source: FileSource }) => (
   <MediaPlayer.Audio
     src={fileUrl(source.token)}
-    artwork={previewUrl(source.token, POSTER_PIXELS)}
+    cover={previewUrl(source.token, COVER_PIXELS)}
     settings={playerSettings}
     autoPlay
     hasPageShortcuts

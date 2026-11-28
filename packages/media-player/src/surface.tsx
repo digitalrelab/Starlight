@@ -35,11 +35,10 @@ export const VideoSurface = ({ poster }: { readonly poster: string | undefined }
 
 const VISUALIZER_BARS = 15;
 
-type Cover = "loading" | "shown" | "missing";
-
-export const AudioSurface = ({ artwork }: { readonly artwork: string | undefined }) => {
+export const AudioSurface = ({ cover }: { readonly cover: string | undefined }) => {
   const { src, media, state, attachMedia, togglePlayback } = usePlayer();
-  const [cover, setCover] = useState<Cover>(artwork ? "loading" : "missing");
+  const [loaded, setLoaded] = useState<string>();
+  const [failed, setFailed] = useState<string>();
   const visualizer = (className: string) =>
     media && !state.failed ? (
       <Visualizer media={media} active={!state.paused} bars={VISUALIZER_BARS} className={className} />
@@ -47,26 +46,26 @@ export const AudioSurface = ({ artwork }: { readonly artwork: string | undefined
   return (
     <>
       <div className="absolute inset-0 flex items-center justify-center p-6 pb-24" onClick={togglePlayback}>
-        {cover !== "missing" ? (
+        {cover !== undefined && cover !== failed ? (
           <div
             className={cn(
               "relative motion-safe:transition-[scale,opacity] motion-safe:duration-500 motion-safe:ease-out",
-              cover === "loading" && "opacity-0",
+              cover !== loaded && "opacity-0",
               state.paused && "scale-94",
             )}
           >
             <img
-              src={artwork}
+              src={cover}
               alt=""
               draggable={false}
               className="absolute inset-0 size-full scale-110 opacity-60 blur-2xl"
             />
             <img
-              src={artwork}
+              src={cover}
               alt=""
               draggable={false}
-              onLoad={() => setCover("shown")}
-              onError={() => setCover("missing")}
+              onLoad={() => setLoaded(cover)}
+              onError={() => setFailed(cover)}
               className="relative size-72 rounded-lg object-cover shadow-overlay"
             />
             {visualizer("absolute top-full left-0 mt-8 h-12 w-full gap-2 text-default")}

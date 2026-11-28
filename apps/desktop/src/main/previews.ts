@@ -15,13 +15,11 @@ export const previewScheme: CustomScheme = {
   privileges: { standard: true, secure: true },
 };
 
-const typeOf = (absolute: string) => mediaTypeOf(absolute) ?? "";
-
-const isAudio = (absolute: string) => typeOf(absolute).startsWith("audio/");
+const isAudio = (absolute: string) => mediaTypeOf(absolute)?.startsWith("audio/") ?? false;
 
 const isOpaque = (absolute: string) => {
-  const type = typeOf(absolute);
-  return OPAQUE_TYPES.has(type) || type.startsWith("video/") || type.startsWith("audio/");
+  const type = mediaTypeOf(absolute) ?? "";
+  return OPAQUE_TYPES.has(type) || type.startsWith("video/") || isAudio(absolute);
 };
 
 const thumbnail = (absolute: string, pixels: number) => {
