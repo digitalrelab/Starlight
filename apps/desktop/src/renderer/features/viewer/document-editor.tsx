@@ -5,7 +5,9 @@ import { useSlashCommands } from "#renderer/features/editor/slash-commands.tsx";
 import { useFollowLink } from "#renderer/features/references/use-follow-link.ts";
 import { useMentions } from "#renderer/features/references/use-mentions.tsx";
 
-interface Props extends Omit<MarkdownEditorProps, "extensions" | "variant" | "onFollowLink"> {
+const PLACEHOLDER = "Start writing, or type / for commands…";
+
+interface Props extends Omit<MarkdownEditorProps, "extensions" | "variant" | "placeholder" | "onFollowLink"> {
   readonly projectId: string;
   readonly file: EntryRef;
 }
@@ -21,6 +23,7 @@ export const DocumentEditor = ({ projectId, file, ...props }: Props) => {
       {find.element}
       <MarkdownEditor
         {...props}
+        placeholder={PLACEHOLDER}
         extensions={[slash.extension, mentions.extension, find.extension]}
         onFollowLink={followLink}
       />

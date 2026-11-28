@@ -23,7 +23,7 @@ const settingsOf = (label: string, editable: boolean, placeholder: string | unde
   EditorView.contentAttributes.of({ "aria-label": label }),
   EditorView.editable.of(editable),
   EditorState.readOnly.of(!editable),
-  placeholder ? placeholderText(placeholder) : [],
+  editable && placeholder ? placeholderText(placeholder) : [],
 ];
 
 const isLocal = (transaction: Transaction) =>
