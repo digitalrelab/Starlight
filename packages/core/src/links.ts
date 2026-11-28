@@ -7,7 +7,7 @@ import {
   MAX_TEXT_BYTES,
   type Project,
 } from "@starlight/contracts";
-import { destinationsIn, replaceDestinations } from "@starlight/markdown-syntax";
+import { type Destination, destinationsIn, replaceDestinations } from "@starlight/markdown-syntax";
 import {
   Array as Arr,
   Context,
@@ -20,10 +20,11 @@ import {
   Semaphore,
   Stream,
 } from "effect";
+import { EntryIndex } from "./entry-index.ts";
 import { Files } from "./files.ts";
 import { CurrentActor, EntryStore, versionOf } from "./ports.ts";
 import { ownerOf, Projects, statIfExists } from "./projects.ts";
-import { type Relocation, trackRelocations } from "./relocations.ts";
+import { type MovedLink, type Relocation, trackRelocations } from "./relocations.ts";
 import { decodeLossless, decodeText } from "./text.ts";
 
 const MARKDOWN: Condition = { _tag: "Kind", kinds: ["markdown"] };
@@ -48,18 +49,22 @@ export class Links extends Context.Service<
   static readonly layer = Layer.effect(Links)(
     Effect.gen(function* () {
       const store = yield* EntryStore;
+      const index = yield* EntryIndex;
       const projects = yield* Projects;
       const files = yield* Files;
       const lock = yield* Semaphore.make(1);
       const pending = yield* Queue.unbounded<Followed>();
       const updates = yield* PubSub.unbounded<LinkUpdate>();
 
-      const exists = (ref: EntryRef) =>
-        projects.driverFor(ref.source).pipe(
-          Effect.flatMap((driver) => statIfExists(driver, ref)),
-          Effect.map(Option.isSome),
-          Effect.orElseSucceed(() => false),
-        );
+      const locate = Effect.fnUntraced(
+        function* ({ before, after }: MovedLink) {
+          const driver = yield* projects.driverFor(after.source);
+          if (Option.isSome(yield* statIfExists(driver, after))) return after;
+          const moved = yield* index.findMoved(driver, before);
+          return Option.isSome(moved) ? { source: before.source, id: moved.value } : undefined;
+        },
+        Effect.orElseSucceed(() => undefined),
+      );
 
       const plan = Effect.fnUntraced(function* (
         tracked: Tracked,
@@ -75,11 +80,13 @@ export class Links extends Context.Service<
         const mayChange = tracked.mayChange(driver, document, yield* decodeText(bytes));
         const decoded = mayChange ? yield* decodeLossless(bytes) : undefined;
         if (!decoded) return undefined;
-        const moved = destinationsIn(decoded.text).flatMap((destination) => {
+        const replacements: Array<Destination> = [];
+        for (const destination of destinationsIn(decoded.text)) {
           const link = tracked.movedLink(driver, document, destination.url);
-          return link ? [{ ...destination, ...link }] : [];
-        });
-        const replacements = yield* Effect.filter(moved, ({ target }) => exists(target));
+          const target = link && (yield* locate(link));
+          const url = target && link.urlTo(target);
+          if (url) replacements.push({ ...destination, url });
+        }
         if (replacements.length === 0) return undefined;
         const content = yield* decoded.encode(replaceDestinations(decoded.text, replacements));
         return {

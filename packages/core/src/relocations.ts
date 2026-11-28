@@ -11,9 +11,13 @@ export interface Relocation {
   readonly to: EntryRef;
 }
 
-export interface MovedLink {
-  readonly target: EntryRef;
-  readonly url: string;
+interface Link {
+  readonly before: EntryRef;
+  readonly urlTo: (target: EntryRef) => string | undefined;
+}
+
+export interface MovedLink extends Link {
+  readonly after: EntryRef;
 }
 
 const normalized = (id: EntryId) => EntryId.make(id.normalize("NFC"));
@@ -34,6 +38,11 @@ const landmarkOf = ({ driver, from }: Relocation) => {
     "",
   );
 };
+
+const unlessAt =
+  (current: EntryId, urlTo: (target: EntryRef) => string) =>
+  (target: EntryRef): string | undefined =>
+    isSame(target.id, current) ? undefined : urlTo(target);
 
 const restyled = (url: string, path: string, moved: string) => {
   const lead = path.startsWith("./") && !moved.startsWith(".") ? "./" : "";
@@ -61,29 +70,37 @@ export const trackRelocations = (relocations: ReadonlyArray<Relocation>) => {
     );
   };
 
+  const linkOf = (driver: SourceDriver, document: EntryRef, url: string): Link | undefined => {
+    const link = linkTargetOf(url);
+    switch (link?._tag) {
+      case "Entry":
+        return {
+          before: link.ref,
+          urlTo: unlessAt(link.ref.id, (ref) => referenceUrl({ _tag: "Entry", ref })),
+        };
+      case "Path": {
+        const directory = driver.parent(document.id);
+        const directoryBefore = driver.parent(before(document).id);
+        return {
+          before: { ...document, id: driver.resolve(directoryBefore, link.path) },
+          urlTo: unlessAt(driver.resolve(directory, link.path), ({ id }) =>
+            restyled(url, link.path, driver.relative(directory, id)),
+          ),
+        };
+      }
+      default:
+        return undefined;
+    }
+  };
+
   return {
     now,
     mayChange,
     movedLink: (driver: SourceDriver, document: EntryRef, url: string): MovedLink | undefined => {
-      const link = linkTargetOf(url);
-      switch (link?._tag) {
-        case "Entry": {
-          const target = now(link.ref);
-          return isSame(target.id, link.ref.id)
-            ? undefined
-            : { target, url: referenceUrl({ _tag: "Entry", ref: target }) };
-        }
-        case "Path": {
-          const directory = driver.parent(document.id);
-          const directoryBefore = driver.parent(before(document).id);
-          const target = now({ ...document, id: driver.resolve(directoryBefore, link.path) });
-          return isSame(target.id, driver.resolve(directory, link.path))
-            ? undefined
-            : { target, url: restyled(url, link.path, driver.relative(directory, target.id)) };
-        }
-        default:
-          return undefined;
-      }
+      const link = linkOf(driver, document, url);
+      if (!link) return undefined;
+      const after = now(link.before);
+      return link.urlTo(after) === undefined ? undefined : { ...link, after };
     },
   };
 };
