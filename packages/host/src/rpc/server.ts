@@ -96,6 +96,8 @@ const HandlersLive = HostRpcs.toLayer(
       RenameChat: ({ chatId, title }) => chats.rename(chatId, title),
       StopReply: ({ chatId }) => chats.stop(chatId),
       DeleteChats: ({ chatIds }) => chats.remove(chatIds),
+      MarkChatRead: ({ chatId }) => chats.markRead(chatId),
+      WatchChats: () => chats.listChanges,
       WatchChat: ({ chatId }) => chats.watch(chatId),
     });
   }),
