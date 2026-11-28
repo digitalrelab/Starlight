@@ -1,5 +1,23 @@
 # Changelog
 
+## [0.12.0](https://github.com/digitalrelab/Starlight/compare/v0.11.0...v0.12.0) (2026-11-28)
+
+
+### Features
+
+* **favorites:** follow moves and renames made outside Starlight ([#196](https://github.com/digitalrelab/Starlight/issues/196)) ([bef5d12](https://github.com/digitalrelab/Starlight/commit/bef5d12554d00d149308a0c9671bb2fcc2090cde))
+* **projects:** treat a project with one folder as that folder ([#194](https://github.com/digitalrelab/Starlight/issues/194)) ([bde60c1](https://github.com/digitalrelab/Starlight/commit/bde60c13d21e56887df7012d52116ad7eb484061))
+* **ui:** always show a hand cursor over text links ([#204](https://github.com/digitalrelab/Starlight/issues/204)) ([025735a](https://github.com/digitalrelab/Starlight/commit/025735a47358c6dbbec731ffc0824b974099906d))
+* **updates:** show everything new since your version ([#201](https://github.com/digitalrelab/Starlight/issues/201)) ([337add8](https://github.com/digitalrelab/Starlight/commit/337add878c35b1c3f4fc6aebd110fdf7f0ceb783))
+
+
+### Bug Fixes
+
+* **agent:** make the agent card's Set up a plain link ([#203](https://github.com/digitalrelab/Starlight/issues/203)) ([23eb370](https://github.com/digitalrelab/Starlight/commit/23eb370082440e81c59da08924d23bd426658409))
+* **desktop:** keep working when the computer goes offline ([#200](https://github.com/digitalrelab/Starlight/issues/200)) ([176315b](https://github.com/digitalrelab/Starlight/commit/176315bef2412799418a4d698724aa7c128e1fec))
+* **markdown:** open chips with ⌘-click wherever they wrap and match their cursor to the click ([#209](https://github.com/digitalrelab/Starlight/issues/209)) ([9db72a2](https://github.com/digitalrelab/Starlight/commit/9db72a24b8e973c38859837e79aec6cee8deccb6))
+* **updates:** show the right status while an update downloads ([#207](https://github.com/digitalrelab/Starlight/issues/207)) ([7c3b3ec](https://github.com/digitalrelab/Starlight/commit/7c3b3ec84cc257a1b98456628a4007b4eedbff92))
+
 ## [0.11.0](https://github.com/digitalrelab/Starlight/compare/v0.10.0...v0.11.0) (2026-11-28)
 
 

@@ -366,7 +366,23 @@ export const migrations = Migrator.fromRecord({
       )
     `;
   }),
-  "0024_trusted_repositories": Effect.gen(function* () {
+  "0024_favorite_identities": Effect.gen(function* () {
+    const sql = yield* SqlClient.SqlClient;
+    yield* sql`ALTER TABLE favorites ADD COLUMN created_at REAL`;
+    yield* sql`
+      UPDATE favorites SET created_at = coalesce(
+        (
+          SELECT entries.created_at FROM entries
+          WHERE entries.source = favorites.source AND entries.id = favorites.entry AND entries.key = favorites.key
+        ),
+        0
+      )
+      WHERE entry IS NOT NULL
+    `;
+    yield* sql`DROP INDEX entries_by_key`;
+    yield* sql`CREATE INDEX entries_by_key ON entries (source, key)`;
+  }),
+  "0025_trusted_repositories": Effect.gen(function* () {
     const sql = yield* SqlClient.SqlClient;
     yield* sql`CREATE TABLE trusted_repositories (id TEXT PRIMARY KEY) WITHOUT ROWID`;
   }),

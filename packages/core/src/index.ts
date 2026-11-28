@@ -7,7 +7,7 @@ import { Catalog } from "./catalog.ts";
 import { CatalogerLive } from "./cataloger.ts";
 import { Chats } from "./chats.ts";
 import { Entries } from "./entries.ts";
-import { Favorites } from "./favorites.ts";
+import { FavoriteFollowerLive, Favorites } from "./favorites.ts";
 import { Files } from "./files.ts";
 import { IndexerLive } from "./indexer.ts";
 import { MediaLibrary } from "./media.ts";
@@ -42,6 +42,7 @@ export const CoreLive = Layer.mergeAll(
   UsageSamplerLive,
   IndexerLive,
   CatalogerLive,
+  FavoriteFollowerLive,
 ).pipe(
   Layer.provideMerge(Usage.layer),
   Layer.provideMerge(Chats.layer.pipe(Layer.provide(AgentTools.layer))),

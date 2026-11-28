@@ -112,10 +112,15 @@ const decorationsOf = (
   return builder.finish();
 };
 
+export const chipPosition = (view: EditorView, { target }: MouseEvent) => {
+  const chip = target instanceof Element && target.closest(`.${CHIP}`);
+  return chip ? view.posAtDOM(chip) : undefined;
+};
+
 const plainPress = (event: MouseEvent) => event.button === 0 && !event.metaKey && !event.ctrlKey;
 
 export const mentionChips = (recognizes: (url: string) => boolean) => {
-  const hosts = createLinkHosts();
+  const hosts = createLinkHosts<HostedLink>();
 
   class Chips {
     placed: ReadonlyArray<Placed>;
@@ -144,9 +149,8 @@ export const mentionChips = (recognizes: (url: string) => boolean) => {
     }
 
     pressed(event: MouseEvent) {
-      const host = event.target instanceof Element && event.target.closest(`.${CHIP}`);
-      if (!host || !plainPress(event) || !this.view.state.facet(EditorView.editable)) return undefined;
-      const from = this.view.posAtDOM(host);
+      if (!plainPress(event) || !this.view.state.facet(EditorView.editable)) return undefined;
+      const from = chipPosition(this.view, event);
       return this.placed.find((each) => each.from === from);
     }
 

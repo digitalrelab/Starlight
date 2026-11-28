@@ -5,7 +5,14 @@ import { followingLinks } from "./following.ts";
 import { type Variant, variants, writing } from "./writing.ts";
 
 export { INSERTIONS, type Insertion, type InsertionName, insert, insertionMatches } from "./insertions.ts";
-export { EMBED_OPENER, embedPreviews, insertEmbed } from "./embeds.ts";
+export {
+  EMBED_CONTROLS,
+  EMBED_OPENER,
+  embedBlocks,
+  type EmbedLink,
+  insertEmbed,
+  isOnEmbedControls,
+} from "./embeds/index.ts";
 export type { HostedLink, LinkHosts } from "./hosted-links.ts";
 export { insertLink, mentionChips } from "./mentions.ts";
 export { type ActiveTrigger, type TriggerSource, type TriggerStore, useTrigger } from "./trigger.ts";
