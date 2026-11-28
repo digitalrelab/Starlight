@@ -42,7 +42,7 @@ export const useFind = ({ engine, enabled, tally, onClose }: FindOptions): Findi
   ]);
 
   return {
-    open,
+    open: enabled && open,
     focusRequest,
     text,
     tally: text === "" ? undefined : tally,

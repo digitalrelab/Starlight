@@ -8,6 +8,7 @@ import {
 import {
   Button,
   cn,
+  FloatingBar,
   IconButton,
   Popover,
   PopoverContent,
@@ -155,10 +156,10 @@ export const Controls = ({ media, isVisible, onScrubChange, onMenuOpenChange, re
   const { state, isVideo } = usePlayer();
   const showsVisualizer = usePlayerSetting("visualizer");
   return (
-    <div
+    <FloatingBar
       ref={ref}
       className={cn(
-        "absolute inset-x-4 bottom-4 mx-auto flex max-w-5xl items-center gap-1 rounded-xl border border-default bg-surface-overlay p-1.5 shadow-overlay",
+        "inset-x-4 mx-auto max-w-5xl",
         "transition-[opacity,translate] duration-300 ease-out",
         !isVisible && "pointer-events-none translate-y-4 opacity-0",
       )}
@@ -186,6 +187,6 @@ export const Controls = ({ media, isVisible, onScrubChange, onMenuOpenChange, re
       <Volume media={media} />
       <Settings media={media} onOpenChange={onMenuOpenChange} />
       {isVideo ? <Fullscreen /> : null}
-    </div>
+    </FloatingBar>
   );
 };

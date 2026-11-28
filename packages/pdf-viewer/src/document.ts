@@ -30,10 +30,11 @@ export const openPdf = ({ url, assetsUrl, password, onLocked }: PdfSource): Open
   const painter = new Worker(new URL("pdfjs-dist/build/pdf.renderer.min.mjs", import.meta.url), {
     type: "module",
   });
+  const failure = Promise.withResolvers<never>();
   let task: PDFDocumentLoadingTask | undefined;
 
   const load = async () => {
-    const range = await openRanges(url, closed.signal);
+    const range = await openRanges(url, closed.signal, failure.reject);
     closed.signal.throwIfAborted();
     GlobalWorkerOptions.rendererPorts = [painter];
     task = getDocument({
@@ -50,7 +51,7 @@ export const openPdf = ({ url, assetsUrl, password, onLocked }: PdfSource): Open
     });
     task.onPassword = (unlock: (password: string) => void, reason: number) =>
       onLocked(unlock, reason === PasswordResponses.INCORRECT_PASSWORD);
-    return task.promise;
+    return Promise.race([task.promise, failure.promise]);
   };
 
   return {
@@ -61,9 +62,8 @@ export const openPdf = ({ url, assetsUrl, password, onLocked }: PdfSource): Open
         parser.terminate();
         painter.terminate();
       };
-      setTimeout(stop, CLOSE_TIMEOUT_MS);
-      if (task) task.destroy().then(stop, stop);
-      else stop();
+      const timeout = new Promise((resolve) => setTimeout(resolve, CLOSE_TIMEOUT_MS));
+      Promise.race([task?.destroy(), timeout]).then(stop, stop);
     },
   };
 };

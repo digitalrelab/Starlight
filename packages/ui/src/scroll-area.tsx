@@ -24,6 +24,7 @@ export interface ScrollAreaProps extends Omit<ComponentProps<typeof BaseScrollAr
   readonly viewportClassName?: string;
   readonly contentClassName?: string;
   readonly contentRef?: Ref<HTMLDivElement>;
+  readonly fade?: boolean;
   readonly fadeInset?: number;
 }
 
@@ -33,6 +34,7 @@ export const ScrollArea = ({
   viewportClassName,
   contentClassName,
   contentRef,
+  fade = true,
   fadeInset,
   children,
   ...props
@@ -41,7 +43,7 @@ export const ScrollArea = ({
   return (
     <BaseScrollArea.Root className={cn("relative flex min-h-0 flex-col", className)}>
       <BaseScrollArea.Viewport
-        className={cn("min-h-0 flex-1 overscroll-contain outline-none", axis.fade, viewportClassName)}
+        className={cn("min-h-0 flex-1 overscroll-contain outline-none", fade && axis.fade, viewportClassName)}
         style={
           fadeInset === undefined ? undefined : ({ "--scroll-fade-inset": `${fadeInset}px` } as CSSProperties)
         }

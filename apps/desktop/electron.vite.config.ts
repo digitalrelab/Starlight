@@ -1,5 +1,5 @@
 import { execSync } from "node:child_process";
-import { readdir, readFile } from "node:fs/promises";
+import { glob, readFile } from "node:fs/promises";
 import { createRequire } from "node:module";
 import { dirname, join, resolve } from "node:path";
 import tailwindcss from "@tailwindcss/vite";
@@ -36,6 +36,8 @@ const devInstanceLabel = (): Plugin => ({
   },
 });
 
+const PDF_ASSET_FILES = ["{cmaps,iccs,standard_fonts}/*", "wasm/!(quickjs*)", "web/images/annotation-*"];
+
 const pdfAssets = (): Plugin => {
   const viewer = createRequire(require.resolve("@starlight/pdf-viewer"));
   const pdfjs = dirname(viewer.resolve("pdfjs-dist/package.json"));
@@ -49,11 +51,9 @@ const pdfAssets = (): Plugin => {
       });
     },
     async generateBundle() {
-      for (const directory of ["cmaps", "iccs", "standard_fonts", "wasm", "web/images"]) {
-        for (const name of await readdir(join(pdfjs, directory))) {
-          const source = await readFile(join(pdfjs, directory, name));
-          this.emitFile({ type: "asset", fileName: `${PDF_ASSETS}/${directory}/${name}`, source });
-        }
+      for await (const file of glob(PDF_ASSET_FILES, { cwd: pdfjs })) {
+        const source = await readFile(join(pdfjs, file));
+        this.emitFile({ type: "asset", fileName: `${PDF_ASSETS}/${file}`, source });
       }
     },
   };

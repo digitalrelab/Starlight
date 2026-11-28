@@ -11,14 +11,11 @@ const readRange = async (url: string, begin: number, end: number, signal: AbortS
   };
 };
 
-export const openRanges = async (url: string, signal: AbortSignal) => {
+export const openRanges = async (url: string, signal: AbortSignal, onError: (error: unknown) => void) => {
   const head = await readRange(url, 0, HEAD_BYTES, signal);
   const ranges = new PDFDataRangeTransport(head.total, head.bytes);
   ranges.requestDataRange = (begin, end) => {
-    readRange(url, begin, end, signal).then(
-      ({ bytes }) => ranges.onDataRange(begin, bytes),
-      () => undefined,
-    );
+    readRange(url, begin, end, signal).then(({ bytes }) => ranges.onDataRange(begin, bytes), onError);
   };
   return ranges;
 };

@@ -65,8 +65,9 @@ export const PdfViewer = ({ url, assetsUrl, failure, className }: Props) => {
       <ScrollArea
         ref={container}
         orientation="both"
+        fade={false}
         className="h-full"
-        viewportClassName="absolute inset-0 mask-none"
+        viewportClassName="absolute inset-0"
       >
         <div ref={pages} className="pdfViewer" />
       </ScrollArea>

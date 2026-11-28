@@ -1,5 +1,5 @@
 import { Add01Icon, MinusSignIcon } from "@hugeicons-pro/core-stroke-rounded";
-import { Button, IconButton, Tooltip, useShortcuts } from "@starlight/ui";
+import { Button, FloatingBar, IconButton, Separator, Tooltip, useShortcuts } from "@starlight/ui";
 import { useState } from "react";
 import type { PdfPosition } from "./engine.ts";
 
@@ -62,12 +62,12 @@ export const Controls = ({
     { shortcut: ZOOM_TO_FIT_SHORTCUT, run: onZoomToFit },
   ]);
   return (
-    <div className="absolute bottom-4 left-1/2 flex -translate-x-1/2 items-center gap-1 rounded-xl border border-default bg-surface-overlay p-1.5 whitespace-nowrap text-subtle tabular-nums shadow-overlay">
+    <FloatingBar className="left-1/2 -translate-x-1/2 whitespace-nowrap text-subtle tabular-nums">
       <span className="flex items-center gap-1.5 px-1.5">
         <PageField page={page} pageCount={pageCount} onGoToPage={onGoToPage} onDismiss={onDismiss} />
         of {pageCount}
       </span>
-      <span aria-hidden className="mx-1 h-5 border-l border-default" />
+      <Separator />
       <IconButton label="Zoom out" icon={MinusSignIcon} shortcut={ZOOM_OUT_SHORTCUT} onClick={onZoomOut} />
       <Tooltip label="Zoom to fit" shortcut={ZOOM_TO_FIT_SHORTCUT}>
         <Button onClick={onZoomToFit} className="w-14 justify-center px-0">
@@ -75,6 +75,6 @@ export const Controls = ({
         </Button>
       </Tooltip>
       <IconButton label="Zoom in" icon={Add01Icon} shortcut={ZOOM_IN_SHORTCUT} onClick={onZoomIn} />
-    </div>
+    </FloatingBar>
   );
 };
