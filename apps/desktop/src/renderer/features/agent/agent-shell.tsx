@@ -1,5 +1,4 @@
 import { ArrowLeft01Icon, MessageAdd01Icon } from "@hugeicons-pro/core-stroke-rounded";
-import type { Chat } from "@starlight/client";
 import { IconButton, NavItem, NavSection } from "@starlight/ui";
 import { useSuspenseQuery } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
@@ -7,13 +6,12 @@ import type { ReactNode } from "react";
 import { AppShell } from "#renderer/features/shell/app-shell.tsx";
 import { useStarlight } from "#renderer/lib/context.ts";
 import { formatRecency } from "#renderer/lib/format.ts";
-import { ChatItem } from "./chat-item.tsx";
-
-const byRecency = (chats: ReadonlyArray<Chat>) => Map.groupBy(chats, (chat) => formatRecency(chat.updatedAt));
+import { ListedChat, listedKey, useChatList } from "./chat-list.tsx";
 
 const AgentSidebar = () => {
   const { queries } = useStarlight();
   const { data: chats } = useSuspenseQuery(queries.chats(null));
+  const listed = useChatList(chats, null);
 
   return (
     <>
@@ -25,10 +23,10 @@ const AgentSidebar = () => {
           New chat
         </NavItem>
       </div>
-      {[...byRecency(chats)].map(([recency, group]) => (
+      {[...Map.groupBy(listed, ({ at }) => formatRecency(at))].map(([recency, group]) => (
         <NavSection key={recency} title={recency}>
-          {group.map((chat) => (
-            <ChatItem key={chat.id} chat={chat} />
+          {group.map((each) => (
+            <ListedChat key={listedKey(each)} listed={each} />
           ))}
         </NavSection>
       ))}

@@ -1,13 +1,67 @@
 import { useSyncExternalStore } from "react";
-import { anyString, defineStoredFamily } from "#renderer/lib/storage.ts";
+import { anyString, defineStored, defineStoredFamily, json } from "#renderer/lib/storage.ts";
+import { type Store, useStore } from "#renderer/lib/store.ts";
 
-const drafts = defineStoredFamily((scope) => `chat-draft.${scope}`, anyString, "");
+export interface DraftChat {
+  readonly id: string;
+  readonly projectId: string | null;
+  readonly createdAt: number;
+}
 
-export const chatDraft = (chatId: string) => drafts(chatId);
+const isDraftChat = (value: unknown): value is DraftChat => {
+  if (typeof value !== "object" || value === null) return false;
+  const { id, projectId, createdAt } = value as Record<string, unknown>;
+  return (
+    typeof id === "string" &&
+    (typeof projectId === "string" || projectId === null) &&
+    typeof createdAt === "number"
+  );
+};
 
-export const newChatDraft = (projectId: string | null) => drafts(`new.${projectId ?? "agent"}`);
+const NO_DRAFT_CHATS: ReadonlyArray<DraftChat> = [];
+
+const draftChats = defineStored(
+  "chat-drafts",
+  json((value) => (Array.isArray(value) ? value.filter(isDraftChat) : NO_DRAFT_CHATS)),
+  NO_DRAFT_CHATS,
+);
+
+export const chatDraft = defineStoredFamily((chatId) => `chat-draft.${chatId}`, anyString, "");
+
+const isBlank = (text: string) => text.trim() === "";
 
 export const useHasDraft = (chatId: string) => {
   const { subscribe, get } = chatDraft(chatId);
-  return useSyncExternalStore(subscribe, () => get().trim() !== "");
+  return useSyncExternalStore(subscribe, () => !isBlank(get()));
+};
+
+export const useDraftTitle = (chatId: string) => {
+  const { subscribe, get } = chatDraft(chatId);
+  return useSyncExternalStore(subscribe, () => get().trim().split("\n", 1)[0] ?? "");
+};
+
+export const useDraftChats = (projectId: string | null) =>
+  useStore(draftChats).filter((draft) => draft.projectId === projectId);
+
+const remember = (draft: DraftChat) => {
+  const current = draftChats.get();
+  if (!current.some(({ id }) => id === draft.id)) draftChats.set([...current, draft]);
+};
+
+export const discardDraftChat = (id: string) => {
+  chatDraft(id).set("");
+  const rest = draftChats.get().filter((draft) => draft.id !== id);
+  draftChats.set(rest.length > 0 ? rest : NO_DRAFT_CHATS);
+};
+
+export const draftChatText = (id: string, projectId: string | null): Store<string> => {
+  const text = chatDraft(id);
+  return {
+    ...text,
+    set: (next) => {
+      if (isBlank(next)) return discardDraftChat(id);
+      text.set(next);
+      remember({ id, projectId, createdAt: Date.now() });
+    },
+  };
 };

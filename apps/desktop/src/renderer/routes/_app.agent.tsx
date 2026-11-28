@@ -1,8 +1,10 @@
 import { createFileRoute } from "@tanstack/react-router";
+import { parseNewChatSearch } from "#renderer/features/agent/chat-links.ts";
 import { NewChat } from "#renderer/features/agent/new-chat.tsx";
 import { usePrepareAgentProviders } from "#renderer/features/agent/use-prepare-agent-providers.ts";
 
 export const Route = createFileRoute("/_app/agent")({
+  validateSearch: parseNewChatSearch,
   loader: ({ context: { queryClient, queries } }) =>
     Promise.all([
       queryClient.ensureQueryData(queries.chats(null)),
@@ -12,6 +14,7 @@ export const Route = createFileRoute("/_app/agent")({
 });
 
 function Agent() {
+  const { draft } = Route.useSearch();
   usePrepareAgentProviders();
-  return <NewChat projectId={null} />;
+  return <NewChat key={draft} project={null} draft={draft} />;
 }
