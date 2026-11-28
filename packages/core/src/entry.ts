@@ -1,6 +1,5 @@
-import type { Entry, EntryId, FileId, SourceId } from "@starlight/contracts";
-import { Effect, Option } from "effect";
-import type { SourceDriver, SourceEntry } from "./ports.ts";
+import type { Entry, FileId, SourceId } from "@starlight/contracts";
+import type { SourceEntry } from "./ports.ts";
 
 export const toEntry = (
   source: SourceId,
@@ -17,8 +16,3 @@ export const toEntry = (
   modifiedAt,
   hidden,
 });
-
-export const statCanonical = (driver: SourceDriver, id: EntryId) =>
-  Effect.map(Effect.all([driver.canonicalize(id), driver.stat(id)]), ([canonical, found]) =>
-    canonical === id ? Option.some(found) : Option.none(),
-  );
