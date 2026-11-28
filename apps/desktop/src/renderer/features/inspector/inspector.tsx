@@ -100,7 +100,10 @@ interface Props {
 
 export const Inspector = ({ projectId, directory, entry }: Props) => {
   const { queries } = useStarlight();
-  const { data: details } = useQuery(queries.fileDetails(projectId, directory, entry.ref));
+  const { data: details } = useQuery({
+    ...queries.fileDetails(projectId, directory, entry.ref),
+    placeholderData: (previous) => (previous?.fileId === entry.fileId ? previous : undefined),
+  });
   return (
     <ScrollArea className="[container-type:inline-size]">
       {details ? (

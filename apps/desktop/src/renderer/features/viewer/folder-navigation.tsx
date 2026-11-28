@@ -94,7 +94,11 @@ export const FolderNavigation = ({
               onPointerEnter={selected ? undefined : () => onIntent(entry)}
               onClick={selected ? undefined : () => onShow(entry.ref)}
             >
-              <EntryIcon kind={itemKindOf(entry)} token={media?.get(key)?.token ?? null} size={ICON_SIZE} />
+              <EntryIcon
+                kind={itemKindOf(entry)}
+                token={media?.get(entry.fileId)?.token ?? null}
+                size={ICON_SIZE}
+              />
               <EntryName name={entry.name} />
             </li>
           );

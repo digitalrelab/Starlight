@@ -174,7 +174,7 @@ export const Column = memo(
                       index={item.index}
                       start={item.start}
                       entry={entry}
-                      token={media?.get(key)?.token ?? null}
+                      token={media?.get(entry.fileId)?.token ?? null}
                       field={fieldFor(naming, key)}
                       isOpen={key === openKey}
                       selection={selection}

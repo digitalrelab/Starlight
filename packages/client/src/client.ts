@@ -17,11 +17,13 @@ import {
 } from "@starlight/contracts";
 import { Context, Effect, Layer, ManagedRuntime, Stream } from "effect";
 import { RpcClient, type RpcClientError } from "effect/rpc";
-import type { LinkBase } from "./refs.ts";
+import type { EntryTarget, LinkBase, LinkedEntry } from "./refs.ts";
 import { layerProtocolPort } from "./transport.ts";
 
 type HostClient = RpcClient.FromGroup<typeof HostRpcs, RpcClientError.RpcClientError>;
 type ShellClient = RpcClient.FromGroup<typeof ShellRpcs, RpcClientError.RpcClientError>;
+
+const unavailable = () => Effect.succeed(null);
 
 class Host extends Context.Service<Host, HostClient>()("@starlight/client/Host") {}
 class Shell extends Context.Service<Shell, ShellClient>()("@starlight/client/Shell") {}
@@ -107,6 +109,30 @@ export const createClient = (ports: PortSources) => {
       searchColor: (color: ColorQuery, projectId: string | null, includeHidden: boolean) =>
         host((c) => c.SearchColor({ color, projectId: optionalId(projectId), includeHidden })),
       resolve: (base: LinkBase, path: string) => host((c) => c.ResolveLink({ base: linkBase(base), path })),
+      load: (base: LinkBase, target: EntryTarget) =>
+        host((c) =>
+          Effect.gen(function* () {
+            const ref =
+              target._tag === "Entry"
+                ? target.ref
+                : yield* c.ResolveLink({ base: linkBase(base), path: target.path });
+            const location = yield* c.LocateEntry({ ref });
+            const source =
+              location.kind === "file" && location.project !== null
+                ? yield* c.GetFileSource({ projectId: location.project, file: ref })
+                : null;
+            return { ref, location, source } satisfies LinkedEntry;
+          }).pipe(
+            Effect.catchTags({
+              NotAFile: unavailable,
+              OutsideProject: unavailable,
+              ProjectNotFound: unavailable,
+              SourceUnavailable: unavailable,
+              SourceError: unavailable,
+              PathNotFound: unavailable,
+            }),
+          ),
+        ),
     },
     media: {
       list: (projectId: string, directory: EntryRef | null) =>

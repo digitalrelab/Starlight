@@ -1,6 +1,6 @@
 import { type CreatableKind, type Entry, type EntryRef, entryKey } from "@starlight/client";
 import { useEffect } from "react";
-import type { NameDraft } from "#renderer/features/files/name-field.tsx";
+import { type NameDraft, renameDraft } from "#renderer/features/files/name-field.tsx";
 import { defineStore, useStore } from "#renderer/lib/store.ts";
 
 export type Naming = { readonly key: number; readonly directory: string } & NameDraft;
@@ -17,14 +17,7 @@ export const startCreating = (
 ) => store.set({ key: ++started, directory: entryKey(directory), target: null, kind, name, problem });
 
 export const startRenaming = (directory: EntryRef, entry: Entry) =>
-  store.set({
-    key: ++started,
-    directory: entryKey(directory),
-    target: entry.ref,
-    kind: entry.kind,
-    name: entry.name,
-    problem: null,
-  });
+  store.set({ key: ++started, directory: entryKey(directory), ...renameDraft(entry) });
 
 export const endNaming = (naming: Naming) => {
   if (store.get() === naming) store.set(null);

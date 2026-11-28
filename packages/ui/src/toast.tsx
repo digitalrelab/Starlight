@@ -2,6 +2,7 @@ import { Cancel01Icon } from "@hugeicons-pro/core-stroke-rounded";
 import { Toast } from "@base-ui/react";
 import { cn } from "cn";
 import { Button } from "./button.tsx";
+import { useFullscreenElement } from "./fullscreen.ts";
 import { IconButton } from "./icon-button.tsx";
 
 export const toasts = Toast.createToastManager();
@@ -58,7 +59,7 @@ const Stack = () =>
 
 export const Toaster = () => (
   <Toast.Provider toastManager={toasts}>
-    <Toast.Portal>
+    <Toast.Portal container={useFullscreenElement()}>
       <Toast.Viewport className="fixed right-4 bottom-4 z-toast w-[min(24rem,calc(100vw_-_2rem))]">
         <Stack />
       </Toast.Viewport>

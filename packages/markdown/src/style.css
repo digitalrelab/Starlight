@@ -207,6 +207,16 @@
   @apply ring-2 ring-selected;
 }
 
+.markdown-editor .md-embed {
+  @apply font-sans text-base select-none;
+  white-space: normal;
+  cursor: default;
+}
+
+.markdown-editor .md-embed:empty {
+  height: var(--md-embed-reserved);
+}
+
 body .cm-tooltip.md-trigger {
   @apply border-none bg-transparent;
 }

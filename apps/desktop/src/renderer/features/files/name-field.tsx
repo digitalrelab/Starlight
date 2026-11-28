@@ -3,12 +3,17 @@ import { cn, Tooltip } from "@starlight/ui";
 import { useMutation } from "@tanstack/react-query";
 import { type SyntheticEvent, useRef, useState } from "react";
 import { useStarlight } from "#renderer/lib/context.ts";
-import { splitName } from "./entry-name.tsx";
+import { NAME_TEXT, splitName } from "./entry-name.tsx";
 
 export type NameDraft = { readonly name: string; readonly problem: string | null } & (
   | { readonly target: null; readonly kind: CreatableKind }
   | { readonly target: EntryRef; readonly kind: Entry["kind"] }
 );
+
+export type FinalFocus = (field: HTMLInputElement) => HTMLElement | null | undefined;
+
+export const renameDraft = ({ ref, kind, name }: Entry) =>
+  ({ target: ref, kind, name, problem: null }) satisfies NameDraft;
 
 const stopPropagation = (event: SyntheticEvent) => event.stopPropagation();
 
@@ -21,10 +26,11 @@ interface Props {
   readonly draft: NameDraft;
   readonly className?: string;
   readonly onNamed?: (ref: EntryRef) => void;
-  readonly onEnd: (field: HTMLInputElement | null) => void;
+  readonly onEnd: () => void;
+  readonly finalFocus?: FinalFocus | undefined;
 }
 
-export const NameField = ({ projectId, directory, draft, className, onNamed, onEnd }: Props) => {
+export const NameField = ({ projectId, directory, draft, className, onNamed, onEnd, finalFocus }: Props) => {
   const { mutations } = useStarlight();
   const save = useMutation(mutations.nameEntry());
   const [name, setName] = useState(draft.name);
@@ -39,7 +45,9 @@ export const NameField = ({ projectId, directory, draft, className, onNamed, onE
 
   const end = () => {
     ended.current = true;
-    onEnd(ref.current);
+    const field = ref.current;
+    if (field && field === document.activeElement) finalFocus?.(field)?.focus({ preventScroll: true });
+    onEnd();
   };
 
   const commit = () => {
@@ -82,7 +90,7 @@ export const NameField = ({ projectId, directory, draft, className, onNamed, onE
         onDoubleClick={stopPropagation}
         onPointerDown={stopPropagation}
         onContextMenu={stopPropagation}
-        className={cn("min-w-0 flex-1 bg-transparent outline-none", className)}
+        className={cn("min-w-0 flex-1 bg-transparent outline-none", NAME_TEXT, className)}
       />
     </Tooltip>
   );
