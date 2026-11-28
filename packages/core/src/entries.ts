@@ -3,7 +3,6 @@ import {
   type DirectoryError,
   type Entry,
   type EntryChange,
-  EntryExists,
   type EntryRef,
   type FileId,
   InvalidName,
@@ -44,11 +43,6 @@ const toEntry = (
 
 const isValidName = (name: string) =>
   name.trim() !== "" && name !== "." && name !== ".." && !/[/\\\0]/.test(name);
-
-const failIfTaken = (name: string) =>
-  Effect.mapError((error: SourceError) =>
-    error.reason === "AlreadyExists" ? new EntryExists({ name }) : error,
-  );
 
 const resync: EntryChange = { _tag: "Resync" };
 
@@ -140,7 +134,7 @@ export class Entries extends Context.Service<
         create: Effect.fn("Entries.create")(function* (projectId, requested, name, kind) {
           if (!isValidName(name)) return yield* new InvalidName({ name });
           const { driver, directory } = yield* projects.locateDirectory(projectId, requested);
-          const created = yield* driver.create(directory.id, name, kind).pipe(failIfTaken(name));
+          const created = yield* driver.create(directory.id, name, kind);
           const ref = { source: directory.source, id: created.id };
           yield* audit.record({
             actor: yield* CurrentActor,
@@ -157,7 +151,7 @@ export class Entries extends Context.Service<
             source: requested.source,
             id: driver.parent(requested.id),
           });
-          const renamed = yield* driver.rename(requested.id, name).pipe(failIfTaken(name));
+          const renamed = yield* driver.rename(requested.id, name);
           const ref = { source: requested.source, id: renamed.id };
           yield* audit.record({
             actor: yield* CurrentActor,

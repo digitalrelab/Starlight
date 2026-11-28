@@ -125,13 +125,5 @@ export class InvalidName extends Schema.TaggedError<InvalidName>()("InvalidName"
   }
 }
 
-export class EntryExists extends Schema.TaggedError<EntryExists>()("EntryExists", {
-  name: Schema.String,
-}) {
-  override get message() {
-    return `${quoted(this.name)} already exists.`;
-  }
-}
-
-export const NamingError = Schema.Union([...DirectoryError.members, InvalidName, EntryExists]);
+export const NamingError = Schema.Union([...DirectoryError.members, InvalidName]);
 export type NamingError = typeof NamingError.Type;
