@@ -13,15 +13,15 @@ export const AgentProviderStatus = Schema.Union([
     version: Schema.optionalKey(Schema.String),
   }),
   Schema.TaggedStruct("NotInstalled", {}),
-  Schema.TaggedStruct("SignedOut", { signInCommand: Schema.String }),
+  Schema.TaggedStruct("SignedOut", {}),
   Schema.TaggedStruct("Failed", { message: Schema.String }),
 ]);
 export type AgentProviderStatus = typeof AgentProviderStatus.Type;
 
-export class ProviderInstallFailed extends Schema.TaggedError<ProviderInstallFailed>()(
-  "ProviderInstallFailed",
-  { provider: AgentProviderId, reason: Schema.String },
-) {
+export class ProviderSetupFailed extends Schema.TaggedError<ProviderSetupFailed>()("ProviderSetupFailed", {
+  provider: AgentProviderId,
+  reason: Schema.String,
+}) {
   override get message() {
     return this.reason;
   }

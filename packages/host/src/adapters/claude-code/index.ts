@@ -3,7 +3,7 @@ import type { AgentProviderDriver } from "@starlight/core";
 import { Effect, Option, Schema } from "effect";
 import { capitalized, readStatus } from "#adapters/agent.ts";
 import { findCommand, output } from "#adapters/cli.ts";
-import { makeInstall } from "#adapters/installer.ts";
+import { makeSetup } from "#adapters/setup.ts";
 import { makeModels } from "./models.ts";
 import { makePool } from "./pool.ts";
 import { respond } from "./respond.ts";
@@ -22,7 +22,6 @@ const AuthStatus = Schema.fromJsonString(
 
 const status = readStatus({
   findExecutable,
-  signInCommand: "claude auth login",
   account: (executable) =>
     output(executable, ["auth", "status", "--json"]).pipe(
       Effect.flatMap(Schema.decodeUnknownEffect(AuthStatus)),
@@ -37,8 +36,6 @@ const status = readStatus({
     ),
 });
 
-const install = makeInstall({ url: "https://claude.ai/install.sh", shell: "/bin/bash" });
-
 export const makeClaudeCodeDriver = (workingDirectory: string): AgentProviderDriver => {
   const pool = makePool(async (resume) => {
     const executable = await Effect.runPromise(findExecutable);
@@ -51,7 +48,12 @@ export const makeClaudeCodeDriver = (workingDirectory: string): AgentProviderDri
     models: makeModels(pool),
     usage: makeUsage(pool),
     prepare: Effect.sync(() => void pool.prepare().catch(() => {})),
-    install,
+    ...makeSetup({
+      findExecutable,
+      installer: { url: "https://claude.ai/install.sh", shell: "/bin/bash" },
+      signIn: ["auth", "login"],
+      onSetUp: pool.discardSpare,
+    }),
     forget: (session) =>
       Effect.sync(() => pool.forget(session)).pipe(
         Effect.andThen(Effect.tryPromise(() => deleteSession(session, { dir: workingDirectory }))),

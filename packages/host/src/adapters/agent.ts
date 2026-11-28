@@ -19,17 +19,12 @@ type AgentAccount = Omit<Extract<AgentProviderStatus, { _tag: "Ready" }>, "_tag"
 
 interface StatusSource {
   readonly findExecutable: Effect.Effect<Option.Option<string>>;
-  readonly signInCommand: string;
   readonly account: (
     executable: string,
   ) => Effect.Effect<AgentAccount | undefined, { readonly message: string }>;
 }
 
-export const readStatus = ({
-  findExecutable,
-  signInCommand,
-  account,
-}: StatusSource): Effect.Effect<AgentProviderStatus> =>
+export const readStatus = ({ findExecutable, account }: StatusSource): Effect.Effect<AgentProviderStatus> =>
   Effect.gen(function* () {
     const executable = yield* findExecutable;
     if (Option.isNone(executable)) return { _tag: "NotInstalled" } as const;
@@ -37,7 +32,7 @@ export const readStatus = ({
       [output(executable.value, ["--version"]), account(executable.value)],
       { concurrency: "unbounded" },
     );
-    if (!signedIn) return { _tag: "SignedOut", signInCommand } as const;
+    if (!signedIn) return { _tag: "SignedOut" } as const;
     return { _tag: "Ready", version: VERSION.exec(version)?.[0] ?? version, ...signedIn } as const;
   }).pipe(Effect.catch((error) => Effect.succeed({ _tag: "Failed", message: error.message } as const)));
 
