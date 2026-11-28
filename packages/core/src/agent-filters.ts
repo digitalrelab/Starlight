@@ -1,11 +1,11 @@
 import {
   colorNamed,
   type Condition,
-  type EntryField,
   ItemKind,
   PROPERTIES,
   type PropertyDefinition,
   PropertyKey,
+  type RangeField,
 } from "@starlight/contracts";
 import { Array as Arr, Duration, Record, Schema } from "effect";
 
@@ -28,7 +28,7 @@ const Amount = Schema.Struct({
 });
 type Amount = typeof Amount.Type;
 
-const PROPERTY_FILTERS = {
+const FILTER_BY_TYPE = {
   text: Schema.String,
   number: Amount,
   checkbox: Schema.Literal(true),
@@ -36,7 +36,7 @@ const PROPERTY_FILTERS = {
 
 const propertyFilter = ({ label, type, unit }: PropertyDefinition) =>
   Schema.optionalKey(
-    PROPERTY_FILTERS[type].annotate({ description: unit ? `${label} in ${unit}.` : `${label}.` }),
+    FILTER_BY_TYPE[type].annotate({ description: unit ? `${label} in ${unit}.` : `${label}.` }),
   );
 
 const period = (description: string) =>
@@ -74,20 +74,20 @@ export const AgentFilters = Schema.Struct({
 export type AgentFilters = typeof AgentFilters.Type;
 
 type Period = NonNullable<AgentFilters["modified"]>;
-type PropertyFilters = NonNullable<AgentFilters["properties"]>;
+type PropertyFilter = NonNullable<AgentFilters["properties"]>[PropertyKey];
 
-const range = (field: EntryField | PropertyKey, { min, max }: Amount): Condition => ({
+const range = (field: RangeField, { min, max }: Amount): Condition => ({
   _tag: "Range",
   field,
   min: min ?? null,
   max: max ?? null,
 });
 
-const amountOf = (field: EntryField | PropertyKey, amount: Amount = {}): ReadonlyArray<Condition> =>
+const whereAmount = (field: RangeField, amount: Amount = {}): ReadonlyArray<Condition> =>
   amount.min === undefined && amount.max === undefined ? [] : [range(field, amount)];
 
-const periodOf = (
-  field: EntryField,
+const wherePeriod = (
+  field: RangeField,
   { days, since, before }: Period = {},
   now: number,
 ): ReadonlyArray<Condition> => {
@@ -99,10 +99,13 @@ const periodOf = (
   ];
 };
 
-const propertyOf = (field: PropertyKey, filter: PropertyFilters[PropertyKey]): ReadonlyArray<Condition> => {
+const whereProperty = (field: PropertyKey, filter: PropertyFilter): ReadonlyArray<Condition> => {
   if (filter === true) return [{ _tag: "Equals", field, value: true }];
-  if (typeof filter === "string") return filter === "" ? [] : [{ _tag: "Contains", field, text: filter }];
-  return amountOf(field, filter);
+  if (typeof filter === "string") {
+    const text = filter.trim();
+    return text === "" ? [] : [{ _tag: "Contains", field, text }];
+  }
+  return whereAmount(field, filter);
 };
 
 export const conditionOf = (filters: AgentFilters, now: number): Condition | null => {
@@ -110,11 +113,11 @@ export const conditionOf = (filters: AgentFilters, now: number): Condition | nul
   const color = filters.color === undefined ? null : colorNamed(filters.color);
   const conditions: ReadonlyArray<Condition> = [
     ...(Arr.isReadonlyArrayNonEmpty(kinds) ? [{ _tag: "Kind" as const, kinds }] : []),
-    ...amountOf("size", filters.size),
-    ...periodOf("createdAt", filters.created, now),
-    ...periodOf("modifiedAt", filters.modified, now),
+    ...whereAmount("size", filters.size),
+    ...wherePeriod("createdAt", filters.created, now),
+    ...wherePeriod("modifiedAt", filters.modified, now),
     ...(color ? [{ _tag: "Color" as const, color: color.query }] : []),
-    ...PropertyKey.literals.flatMap((key) => propertyOf(key, properties[key])),
+    ...PropertyKey.literals.flatMap((key) => whereProperty(key, properties[key])),
   ];
   return Arr.isReadonlyArrayNonEmpty(conditions) ? { _tag: "And", conditions } : null;
 };

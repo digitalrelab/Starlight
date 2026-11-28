@@ -103,27 +103,24 @@ const tool = <A>(
   input: Schema.Codec<A, unknown>,
   title: (projectId: ProjectId, input: A) => Effect.Effect<string>,
   use: (projectId: ProjectId, input: A) => Effect.Effect<AgentToolResult, { readonly message: string }>,
-) => ({
-  name,
-  description,
-  parameters: Schema.toJsonSchemaDocument(input, STRICT).schema,
-  call: (projectId: ProjectId, raw: unknown) =>
-    Schema.decodeUnknownEffect(
-      input,
-      STRICT,
-    )(raw).pipe(
-      Effect.flatMap((decoded) => use(projectId, decoded)),
-      Effect.catch((error) => Effect.succeed(text(error.message, true))),
-    ),
-  title: (projectId: ProjectId, raw: unknown) =>
-    Schema.decodeUnknownEffect(
-      input,
-      STRICT,
-    )(raw).pipe(
-      Effect.flatMap((decoded) => title(projectId, decoded)),
-      Effect.option,
-    ),
-});
+) => {
+  const decode = Schema.decodeUnknownEffect(input, STRICT);
+  return {
+    name,
+    description,
+    parameters: Schema.toJsonSchemaDocument(input, STRICT).schema,
+    call: (projectId: ProjectId, raw: unknown) =>
+      decode(raw).pipe(
+        Effect.flatMap((decoded) => use(projectId, decoded)),
+        Effect.catch((error) => Effect.succeed(text(error.message, true))),
+      ),
+    title: (projectId: ProjectId, raw: unknown) =>
+      decode(raw).pipe(
+        Effect.flatMap((decoded) => title(projectId, decoded)),
+        Effect.option,
+      ),
+  };
+};
 
 const Line = Schema.Int.check(Schema.isGreaterThanOrEqualTo(1));
 

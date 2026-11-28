@@ -18,7 +18,9 @@ import { formatDate, formatNumber, formatSize } from "#renderer/lib/format.ts";
 import { definePanel, type Panel, usePanel } from "#renderer/lib/panel.ts";
 import { CARD_BODY, DetailsCard, InspectorCards } from "./cards.tsx";
 
-type CardGroup = Exclude<PropertyGroup, "media">;
+const DETAILS_GROUP = "media" satisfies PropertyGroup;
+
+type CardGroup = Exclude<PropertyGroup, typeof DETAILS_GROUP>;
 
 const CARDS: Readonly<Record<CardGroup, { readonly label: string; readonly panel: Panel }>> = {
   pixels: { label: "Pixels", panel: definePanel("inspector.pixels") },
@@ -88,7 +90,7 @@ const FileDetailsCard = ({ entry, directoryName, details }: FileDetailsCardProps
       </Details.Row>
     ) : null}
     {details.properties.map((property) =>
-      groupOf(property.key) === "media" ? (
+      groupOf(property.key) === DETAILS_GROUP ? (
         <Details.Row key={property.key} label={PROPERTIES[property.key].label}>
           {formatProperty(property)}
         </Details.Row>
@@ -124,7 +126,9 @@ export const Inspector = ({ projectId, directory, directoryName, entry }: Props)
         <>
           <FileDetailsCard entry={entry} directoryName={directoryName} details={details} />
           {[...Map.groupBy(details.properties, ({ key }) => groupOf(key))].map(([group, properties]) =>
-            group === "media" ? null : <PropertyCard key={group} group={group} properties={properties} />,
+            group === DETAILS_GROUP ? null : (
+              <PropertyCard key={group} group={group} properties={properties} />
+            ),
           )}
         </>
       ) : null}

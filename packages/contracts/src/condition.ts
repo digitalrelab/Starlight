@@ -3,13 +3,13 @@ import { ColorQuery } from "./color.ts";
 import { ItemKind } from "./file-types.ts";
 import { PropertyKey, PropertyValue } from "./property.ts";
 
-export const EntryField = Schema.Literals(["size", "createdAt", "modifiedAt"]);
-export type EntryField = typeof EntryField.Type;
+export const RangeField = Schema.Union([Schema.Literals(["size", "createdAt", "modifiedAt"]), PropertyKey]);
+export type RangeField = typeof RangeField.Type;
 
 const Criterion = Schema.TaggedUnion({
   Kind: { kinds: Schema.NonEmptyArray(ItemKind) },
   Range: {
-    field: Schema.Union([EntryField, PropertyKey]),
+    field: RangeField,
     min: Schema.NullOr(Schema.Finite),
     max: Schema.NullOr(Schema.Finite),
   },

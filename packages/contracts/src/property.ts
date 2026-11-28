@@ -1,13 +1,9 @@
 import { Schema, Struct } from "effect";
 
-export type PropertyType = "text" | "number" | "checkbox";
-
-export type PropertyUnit = "pixels" | "seconds";
-
 export interface PropertyDefinition {
   readonly label: string;
-  readonly type: PropertyType;
-  readonly unit?: PropertyUnit;
+  readonly type: "text" | "number" | "checkbox";
+  readonly unit?: "pixels" | "seconds";
 }
 
 const DEFINITIONS = {
