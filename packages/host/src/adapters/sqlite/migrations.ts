@@ -263,4 +263,8 @@ export const migrations = Migrator.fromRecord({
       WHERE kind = 'file' AND ignored = 0 AND concealed = 0
     `;
   }),
+  "0018_project_icons": Effect.gen(function* () {
+    const sql = yield* SqlClient.SqlClient;
+    yield* sql`ALTER TABLE projects ADD COLUMN icon TEXT`;
+  }),
 });

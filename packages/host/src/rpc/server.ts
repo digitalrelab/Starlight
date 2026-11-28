@@ -30,6 +30,7 @@ const HandlersLive = HostRpcs.toLayer(
       ListProjects: () => projects.list,
       GetProject: ({ projectId }) => projects.get(projectId),
       RenameProject: ({ projectId, name }) => projects.rename(projectId, name),
+      SetProjectIcon: ({ projectId, icon }) => projects.setIcon(projectId, icon),
       DeleteProject: ({ projectId }) => projects.remove(projectId),
       AddMount: ({ projectId, root }) => projects.addMount(projectId, root),
       RemoveMount: ({ projectId, root }) => projects.removeMount(projectId, root),

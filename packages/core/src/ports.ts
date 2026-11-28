@@ -24,6 +24,7 @@ import type {
   Property,
   SampleFailed,
   Project,
+  ProjectIcon,
   ProjectId,
   UsagePeak,
 } from "@starlight/contracts";
@@ -234,6 +235,7 @@ export class ProjectStore extends Context.Service<
       readonly mounts: ReadonlyArray<Mount>;
     }) => Effect.Effect<Project>;
     readonly rename: (id: ProjectId, name: string) => Effect.Effect<void>;
+    readonly setIcon: (id: ProjectId, icon: ProjectIcon) => Effect.Effect<void>;
     readonly remove: (id: ProjectId) => Effect.Effect<void>;
     readonly addMount: (id: ProjectId, mount: Mount) => Effect.Effect<void>;
     readonly removeMount: (id: ProjectId, root: EntryRef) => Effect.Effect<void>;

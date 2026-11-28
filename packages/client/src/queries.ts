@@ -12,6 +12,7 @@ import type {
   Listing,
   ModelChoice,
   Project,
+  ProjectIcon,
   UpdaterState,
 } from "@starlight/contracts";
 import type { StarlightClient } from "./client.ts";
@@ -235,6 +236,21 @@ const createMutations = (client: StarlightClient, queryClient: QueryClient, quer
     mutationOptions({
       mutationFn: ({ projectId, name }: { readonly projectId: string; readonly name: string }) =>
         client.projects.rename(projectId, name),
+      onSuccess: (project) => cacheProject(queryClient, queries, project),
+    }),
+
+  setProjectIcon: () =>
+    mutationOptions({
+      mutationFn: ({ projectId, icon }: { readonly projectId: string; readonly icon: ProjectIcon }) =>
+        client.projects.setIcon(projectId, icon),
+      onMutate: ({ projectId, icon }) => {
+        const previous = queryClient.getQueryData(queries.project(projectId).queryKey);
+        if (previous) cacheProject(queryClient, queries, { ...previous, icon });
+        return previous;
+      },
+      onError: (_error, _input, previous) => {
+        if (previous) cacheProject(queryClient, queries, previous);
+      },
       onSuccess: (project) => cacheProject(queryClient, queries, project),
     }),
 

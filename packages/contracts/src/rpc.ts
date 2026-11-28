@@ -20,7 +20,7 @@ import { IgnorePattern } from "./ignore.ts";
 import { FileDetails, FileSource, FileVersion, Media, MediaUpdate } from "./media.ts";
 import { ReferenceMatch } from "./search.ts";
 import { UpdaterState } from "./update.ts";
-import { Project } from "./project.ts";
+import { Project, ProjectIcon } from "./project.ts";
 
 const DirectoryRequest = { projectId: ProjectId, directory: Schema.NullOr(EntryRef) };
 
@@ -40,6 +40,11 @@ export class HostRpcs extends RpcGroup.make(
   }),
   Rpc.make("RenameProject", {
     payload: { projectId: ProjectId, name: Schema.NonEmptyString },
+    success: Project,
+    error: ProjectNotFound,
+  }),
+  Rpc.make("SetProjectIcon", {
+    payload: { projectId: ProjectId, icon: ProjectIcon },
     success: Project,
     error: ProjectNotFound,
   }),

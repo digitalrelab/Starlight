@@ -10,6 +10,7 @@ import {
   HostRpcs,
   type ModelChoice,
   ShellRpcs,
+  type ProjectIcon,
   type ProjectId,
 } from "@starlight/contracts";
 import { Context, Effect, Layer, ManagedRuntime, Stream } from "effect";
@@ -59,6 +60,8 @@ export const createClient = (ports: PortSources) => {
       get: (projectId: string) => host((c) => c.GetProject({ projectId: id(projectId) })),
       rename: (projectId: string, name: string) =>
         host((c) => c.RenameProject({ projectId: id(projectId), name })),
+      setIcon: (projectId: string, icon: ProjectIcon) =>
+        host((c) => c.SetProjectIcon({ projectId: id(projectId), icon })),
       remove: (projectId: string) => host((c) => c.DeleteProject({ projectId: id(projectId) })),
       addMount: (projectId: string, root: EntryRef) =>
         host((c) => c.AddMount({ projectId: id(projectId), root })),
