@@ -19,7 +19,7 @@ const isAudio = (absolute: string) => mediaTypeOf(absolute)?.startsWith("audio/"
 
 export const renditionTypeOf = (absolute: string) => {
   const type = mediaTypeOf(absolute) ?? "";
-  return OPAQUE_TYPES.has(type) || type.startsWith("video/") || isAudio(absolute)
+  return OPAQUE_TYPES.has(type) || type.startsWith("video/") || type.startsWith("audio/")
     ? "image/jpeg"
     : "image/png";
 };
