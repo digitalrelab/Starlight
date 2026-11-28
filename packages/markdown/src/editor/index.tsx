@@ -3,6 +3,7 @@ import { EditorView, placeholder as placeholderText } from "@codemirror/view";
 import { cn } from "cn";
 import { useEffect, useEffectEvent, useRef, useState } from "react";
 import { changeBetween } from "#change.ts";
+import { followingLinks } from "./links.ts";
 import { submitOnEnter, type Variant, variants, writing } from "./writing.ts";
 
 export { INSERTIONS, type Insertion, type InsertionName, insert, insertionMatches } from "./insertions.ts";
@@ -20,6 +21,7 @@ export interface MarkdownEditorProps {
   readonly className?: string;
   readonly onChange?: (read: () => string) => void;
   readonly onSubmit?: () => void;
+  readonly onFollowLink?: (url: string) => void;
 }
 
 const settingsOf = (label: string, editable: boolean, placeholder: string | undefined) => [
@@ -43,6 +45,7 @@ export const MarkdownEditor = ({
   className,
   onChange,
   onSubmit,
+  onFollowLink,
 }: MarkdownEditorProps) => {
   const host = useRef<HTMLDivElement>(null);
   const view = useRef<EditorView>(null);
@@ -56,10 +59,12 @@ export const MarkdownEditor = ({
     autoFocus,
     extensions,
     submits: onSubmit !== undefined,
+    follows: onFollowLink !== undefined,
   });
   const [settings] = useState(() => new Compartment());
   const changed = useEffectEvent((read: () => string) => onChange?.(read));
   const submitted = useEffectEvent(() => onSubmit?.());
+  const followed = useEffectEvent((url: string) => onFollowLink?.(url));
 
   useEffect(() => {
     if (!host.current) return;
@@ -72,6 +77,7 @@ export const MarkdownEditor = ({
           variants[initial.variant],
           initial.extensions,
           initial.submits ? submitOnEnter(submitted) : [],
+          initial.follows ? followingLinks(followed) : [],
           settings.of(settingsOf(initial.label, initial.editable, initial.placeholder)),
           EditorView.updateListener.of((update) => {
             if (update.transactions.some(isLocal)) changed(() => update.state.sliceDoc());
