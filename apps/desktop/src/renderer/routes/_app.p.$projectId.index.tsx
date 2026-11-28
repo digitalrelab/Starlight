@@ -26,6 +26,7 @@ import { useListedEntries } from "#renderer/features/browser/listed-entries.ts";
 import { SortMenu } from "#renderer/features/browser/sort-controls.tsx";
 import { layouts } from "#renderer/features/browser/layouts/registry.ts";
 import { DragLayer } from "#renderer/features/browser/moving/drag-layer.tsx";
+import { hasOneFolder } from "#renderer/features/browser/path.ts";
 import { PanelView } from "#renderer/features/browser/panel/panel-view.tsx";
 import { useFoldersAhead } from "#renderer/features/browser/use-folders-ahead.ts";
 import { FavoriteButton } from "#renderer/features/favorites/favorite-controls.tsx";
@@ -41,16 +42,14 @@ export const Route = createFileRoute("/_app/p/$projectId/")({
   loaderDeps: ({ search }) => ({ directory: toDirectory(search) }),
   loader: async ({ context, params, deps }) => {
     const { queryClient, queries } = context;
-    if (!deps.directory) {
-      const { mounts } = await queryClient.ensureQueryData(queries.project(params.projectId));
-      if (mounts.length === 1) {
-        const { entries } = await queryClient.fetchQuery({
-          ...queries.entries(params.projectId, null),
-          staleTime: 0,
-        });
-        const root = entries.find(({ kind }) => kind === "directory");
-        if (root) throw redirect({ ...directoryLink(params.projectId, root.ref), replace: true });
-      }
+    if (
+      !deps.directory &&
+      hasOneFolder(await queryClient.ensureQueryData(queries.project(params.projectId)))
+    ) {
+      const topLevel = queries.entries(params.projectId, null);
+      const { entries } = await queryClient.fetchQuery({ ...topLevel, staleTime: 0 });
+      const root = entries.find(({ kind }) => kind === "directory");
+      if (root) throw redirect({ ...directoryLink(params.projectId, root.ref), replace: true });
     }
     await Promise.all([
       queryClient.ensureQueryData(queries.entries(params.projectId, deps.directory)),

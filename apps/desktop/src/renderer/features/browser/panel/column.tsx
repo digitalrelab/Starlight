@@ -26,7 +26,7 @@ import {
   dropTargetStyle,
 } from "#renderer/features/browser/moving/marks.ts";
 import { type ReadScope, useTrailTarget, useTransfer } from "#renderer/features/browser/moving/transfer.ts";
-import type { Place } from "#renderer/features/browser/path.ts";
+import type { PathStep, Place } from "#renderer/features/browser/path.ts";
 import { useLatest } from "#renderer/lib/use-latest.ts";
 import { useColumnEntries } from "./entries.ts";
 import { useSettled } from "./use-settled.ts";
@@ -39,8 +39,7 @@ export type ColumnRole = "ancestor" | "current" | "revealed";
 
 export interface PanelColumn {
   readonly depth: number;
-  readonly name: string;
-  readonly place: Place;
+  readonly place: PathStep;
   readonly role: ColumnRole;
   readonly openKey: string | undefined;
 }
@@ -128,7 +127,7 @@ export const Column = memo(
         <ScrollArea
           ref={viewportRef}
           role="listbox"
-          aria-label={column.name}
+          aria-label={place.name}
           aria-multiselectable={isCurrent}
           tabIndex={isCurrent ? 0 : -1}
           className="flex-1"

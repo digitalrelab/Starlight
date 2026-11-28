@@ -45,31 +45,19 @@ interface Intent {
 
 const columnsOf = (
   path: ReadonlyArray<PathStep>,
-  at: Place,
-  revealed: Entry | undefined,
-): ReadonlyArray<PanelColumn> => [
-  ...path.map((step, depth): PanelColumn => {
+  revealed: PathStep | undefined,
+): ReadonlyArray<PanelColumn> => {
+  const current = path.length - 1;
+  return [...path, ...(revealed ? [revealed] : [])].map((place, depth) => {
     const next = path[depth + 1];
     return {
       depth,
-      name: step.name,
-      place: step,
-      role: next ? "ancestor" : "current",
+      place,
+      role: depth === current ? "current" : depth < current ? "ancestor" : "revealed",
       openKey: next && directoryKey(next.directory),
     };
-  }),
-  ...(revealed
-    ? [
-        {
-          depth: path.length,
-          name: revealed.name,
-          place: childOf(at, revealed),
-          role: "revealed" as const,
-          openKey: undefined,
-        },
-      ]
-    : []),
-];
+  });
+};
 
 const useStableControls = (controls: PanelControls): PanelControls => {
   const latest = useLatest(controls);
@@ -130,7 +118,7 @@ export const PanelView = ({ project, directory, trail, shown, onNavigate, onOpen
   const preview =
     sole?.kind === "file" && at.directory ? { entry: sole, directory: at.directory } : undefined;
   const path = pathOf(project, at.trail);
-  const columns = columnsOf(path, at, revealed);
+  const columns = columnsOf(path, revealed && childOf(at, revealed));
 
   const previewKey = preview ? directoryKey(preview.directory) : "";
   const subscribeMedia = useEffectEvent(() =>
