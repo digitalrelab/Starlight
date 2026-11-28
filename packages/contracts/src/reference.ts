@@ -11,30 +11,46 @@ export const Reference = Schema.Union([
 export type Reference = typeof Reference.Type;
 
 const SCHEME = "starchive:";
-const REFERENCE_URL = /^starchive:(entry|chat)\/(.+)$/;
+const ANY_SCHEME = /^[a-z][a-z\d+.-]*:/i;
+const UNSAFE_IN_URL = /[\t\n\r ()<>%#?\\]/g;
+const REFERENCE_URL = /^starchive:(?:entry\/([^/]+)\/(.+)|chat\/([^/]+))$/;
 const decodeReference = Schema.decodeUnknownOption(Reference);
 
-export const referenceUrl = (reference: Reference) =>
-  reference._tag === "Entry"
-    ? `${SCHEME}entry/${encodeURIComponent(reference.ref.source)}/${encodeURIComponent(reference.ref.id)}`
-    : `${SCHEME}chat/${encodeURIComponent(reference.id)}`;
-
-const segmentsOf = (path: string) => {
+const decode = (text: string) => {
   try {
-    return path.split("/").map(decodeURIComponent);
+    return decodeURIComponent(text);
   } catch {
-    return [];
+    return undefined;
   }
 };
 
+const percentEncode = (char: string) => `%${char.charCodeAt(0).toString(16).toUpperCase().padStart(2, "0")}`;
+
+const encodePath = (path: string) => path.replace(UNSAFE_IN_URL, percentEncode);
+
+export const relativeUrlOf = (path: string) => {
+  const url = encodePath(path);
+  return ANY_SCHEME.test(url) ? `./${url}` : url;
+};
+
+export const relativePathOf = (url: string) => {
+  if (ANY_SCHEME.test(url) || url.startsWith("/")) return undefined;
+  const [path = ""] = url.split(/[?#]/, 1);
+  return path === "" ? undefined : (decode(path) ?? path);
+};
+
+export const referenceUrl = (reference: Reference) =>
+  reference._tag === "Entry"
+    ? `${SCHEME}entry/${encodeURIComponent(reference.ref.source)}/${encodePath(reference.ref.id)}`
+    : `${SCHEME}chat/${encodeURIComponent(reference.id)}`;
+
 export const referenceOf = (url: string): Reference | undefined => {
-  const [, kind, path = ""] = REFERENCE_URL.exec(url) ?? [];
-  const segments = segmentsOf(path);
+  const [, source, id, chat] = REFERENCE_URL.exec(url) ?? [];
   const candidate =
-    kind === "entry" && segments.length === 2
-      ? { _tag: "Entry", ref: { source: segments[0], id: segments[1] } }
-      : kind === "chat" && segments.length === 1
-        ? { _tag: "Chat", id: segments[0] }
+    source !== undefined && id !== undefined
+      ? { _tag: "Entry", ref: { source: decode(source), id: decode(id) } }
+      : chat !== undefined
+        ? { _tag: "Chat", id: decode(chat) }
         : undefined;
   return Option.getOrUndefined(decodeReference(candidate));
 };
