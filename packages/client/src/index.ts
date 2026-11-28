@@ -22,6 +22,7 @@ export type {
   GitHubStatus,
   GitStatus,
   ItemKind,
+  KnownRepository,
   LinkTarget,
   LocatedEntry,
   Listing,

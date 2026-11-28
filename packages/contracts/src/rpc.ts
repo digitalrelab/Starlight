@@ -39,7 +39,13 @@ import { GitHubDeviceCode, GitHubStatus, GitSetupFailed, GitStatus } from "./git
 import { EntryRef, ProjectId, SourceKey } from "./ids.ts";
 import { IgnorePattern } from "./ignore.ts";
 import { FileDetails, FileSource, FileVersion, Media, MediaUpdate } from "./media.ts";
-import { Repository, RepositoryId, RepositoryOption, TrustedRepository } from "./repository.ts";
+import {
+  KnownRepository,
+  Repository,
+  RepositoryId,
+  RepositoryOption,
+  TrustedRepository,
+} from "./repository.ts";
 import { EntryMatch, ReferenceMatch, SearchQuery } from "./search.ts";
 import { UpdateChanges, UpdaterState } from "./update.ts";
 import { Project, ProjectIcon } from "./project.ts";
@@ -237,8 +243,8 @@ export class HostRpcs extends RpcGroup.make(
     success: Schema.Array(RepositoryOption),
     error: ProjectNotFound,
   }),
-  Rpc.make("ListTrustedRepositories", {
-    success: Schema.Array(TrustedRepository),
+  Rpc.make("ListRepositories", {
+    success: Schema.Array(KnownRepository),
   }),
   Rpc.make("TrustRepository", {
     payload: { repository: TrustedRepository },

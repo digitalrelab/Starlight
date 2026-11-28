@@ -1,10 +1,10 @@
 import { FolderGit2Icon, Tick02Icon } from "@hugeicons-pro/core-stroke-rounded";
 import { type ChatRepository, entryKey, entryName, type RepositoryOption } from "@starlight/client";
 import { Button, Icon, Popover, PopoverContent, PopoverTrigger, ScrollArea } from "@starlight/ui";
-import { useMutation, useQuery } from "@tanstack/react-query";
+import { useQuery } from "@tanstack/react-query";
 import { useState } from "react";
 import { useStarlight } from "#renderer/lib/context.ts";
-import { TrustNotice } from "./trust-notice.tsx";
+import { TurnOnGit } from "./turn-on-git.tsx";
 
 interface Props {
   readonly projectId: string;
@@ -19,9 +19,8 @@ const keyOf = ({ id, folder }: ChatRepository) => `${id} ${entryKey(folder)}`;
 const isSame = (a: ChatRepository, b: ChatRepository) => keyOf(a) === keyOf(b);
 
 export const RepositoryPicker = ({ projectId, value, onChange }: Props) => {
-  const { queries, mutations } = useStarlight();
+  const { queries } = useStarlight();
   const { data: options = [] } = useQuery(queries.repositoryOptions(projectId));
-  const trust = useMutation(mutations.trustRepository());
   const [asking, setAsking] = useState<RepositoryOption | null>(null);
 
   const choices: ReadonlyArray<Choice> = [
@@ -64,58 +63,43 @@ export const RepositoryPicker = ({ projectId, value, onChange }: Props) => {
           </Button>
         }
       />
-      <PopoverContent side="top" align="start" aria-label="Repositories" className="w-80 gap-3">
+      <PopoverContent
+        side="top"
+        align="start"
+        aria-label="Repositories"
+        className={asking ? "w-80 gap-3" : "w-64 p-1.5"}
+      >
         {asking ? (
-          <>
-            <span className="truncate font-medium">{asking.name}</span>
-            <TrustNotice purpose="let the agent read its Git" />
-            <div className="flex justify-end gap-1">
-              <Button onClick={() => setAsking(null)}>Cancel</Button>
-              <Button
-                intent="secondary"
-                disabled={trust.isPending}
-                onClick={() => {
-                  const { id, name, root } = asking;
-                  trust.mutate(
-                    { id, name, root },
-                    {
-                      onSuccess: () => {
-                        add(asking);
-                        setAsking(null);
-                      },
-                    },
-                  );
-                }}
-              >
-                Trust
-              </Button>
-            </div>
-          </>
+          <TurnOnGit
+            repository={asking}
+            onCancel={() => setAsking(null)}
+            onTurnedOn={() => {
+              add(asking);
+              setAsking(null);
+            }}
+          />
         ) : (
-          <>
-            <span className="text-sm text-subtle">Let the agent read Git in</span>
-            <ScrollArea className="-mx-2">
-              {choices.map((choice) => (
-                <button
-                  key={keyOf(choice)}
-                  type="button"
-                  role="checkbox"
-                  aria-checked={chosen.includes(choice)}
-                  onClick={() => toggle(choice)}
-                  className="flex min-h-8 w-full items-center gap-2 rounded-md px-2 text-left focus-visible:ring-inset focus-ring highlighted:bg-neutral-subtle-hovered"
-                >
-                  <Icon icon={FolderGit2Icon} className="text-subtle" />
-                  <span title={choice.folder.id} className="min-w-0 truncate">
-                    {choice.name}
-                  </span>
-                  <span className="ml-auto flex shrink-0 items-center gap-2 text-sm text-subtlest">
-                    {choice.trusted === false ? "Not trusted" : null}
-                    {chosen.includes(choice) ? <Icon icon={Tick02Icon} className="text-subtle" /> : null}
-                  </span>
-                </button>
-              ))}
-            </ScrollArea>
-          </>
+          <ScrollArea>
+            {choices.map((choice) => (
+              <button
+                key={keyOf(choice)}
+                type="button"
+                role="checkbox"
+                aria-checked={chosen.includes(choice)}
+                onClick={() => toggle(choice)}
+                className="flex min-h-8 w-full items-center gap-2 rounded-md px-2 text-left focus-visible:ring-inset focus-ring highlighted:bg-neutral-subtle-hovered"
+              >
+                <Icon icon={FolderGit2Icon} className="text-subtle" />
+                <span title={choice.folder.id} className="min-w-0 truncate">
+                  {choice.name}
+                </span>
+                <span className="ml-auto flex shrink-0 items-center gap-2 text-sm text-subtlest">
+                  {choice.trusted === false ? "Git is off" : null}
+                  {chosen.includes(choice) ? <Icon icon={Tick02Icon} className="text-subtle" /> : null}
+                </span>
+              </button>
+            ))}
+          </ScrollArea>
         )}
       </PopoverContent>
     </Popover>

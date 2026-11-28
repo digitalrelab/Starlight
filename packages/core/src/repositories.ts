@@ -3,6 +3,7 @@ import {
   type DirectoryError,
   type EntryId,
   type EntryRef,
+  type KnownRepository,
   mountNameOf,
   type ProjectId,
   type ProjectNotFound,
@@ -99,7 +100,7 @@ export class Repositories extends Context.Service<
       projectId: ProjectId,
       repository: ChatRepository,
     ) => Effect.Effect<OpenedRepository, DirectoryError | RepositoryFailed>;
-    readonly trusted: Effect.Effect<ReadonlyArray<TrustedRepository>>;
+    readonly known: Effect.Effect<ReadonlyArray<KnownRepository>>;
     readonly trust: (repository: TrustedRepository) => Effect.Effect<void, never, CurrentActor>;
     readonly distrust: (id: RepositoryId) => Effect.Effect<void, never, CurrentActor>;
   }
@@ -275,7 +276,12 @@ export class Repositories extends Context.Service<
             Effect.flatMap(store.has(id), (trusted) =>
               trusted
                 ? use
-                : Effect.fail(new RepositoryFailed({ message: "The user doesn't trust this repository." })),
+                : Effect.fail(
+                    new RepositoryFailed({
+                      message:
+                        "Git is off for this repository. The user can turn it on in Settings › Repositories.",
+                    }),
+                  ),
             );
           return {
             name,
@@ -288,7 +294,19 @@ export class Repositories extends Context.Service<
             log: (ref, limit) => whenTrusted(repositories.log(repository, ref.id, limit)),
           };
         }),
-        trusted: store.list,
+        known: Effect.gen(function* () {
+          const trusted = yield* store.list;
+          const folders = (yield* projects.list).flatMap(({ id, mounts }) =>
+            mounts.map(({ root }) => ({ projectId: id, root })),
+          );
+          const found = yield* Effect.forEach(folders, ({ projectId, root }) => optionAt(projectId, root), {
+            concurrency: OPTION_CONCURRENCY,
+          });
+          return Arr.dedupeWith(
+            [...trusted.map((repository) => ({ ...repository, trusted: true })), ...Arr.getSomes(found)],
+            (a, b) => a.id === b.id,
+          ).sort((a, b) => a.name.localeCompare(b.name) || a.root.id.localeCompare(b.root.id));
+        }).pipe(Effect.withSpan("Repositories.known")),
         trust: Effect.fn("Repositories.trust")(function* (repository) {
           yield* store.add(repository);
           yield* recordDecision("TrustRepository", repository.id);

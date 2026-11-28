@@ -1,17 +1,14 @@
 import { FolderGit2Icon } from "@hugeicons-pro/core-stroke-rounded";
-import type { TrustedRepository } from "@starlight/client";
-import { Button, Icon, Item } from "@starlight/ui";
+import type { KnownRepository } from "@starlight/client";
+import { Icon, Item, Switch } from "@starlight/ui";
 import { useMutation } from "@tanstack/react-query";
 import { Location } from "#renderer/features/files/location.tsx";
 import { useStarlight } from "#renderer/lib/context.ts";
 
-export const TrustedRepositoryRow = ({
-  repository: { id, name, root },
-}: {
-  readonly repository: TrustedRepository;
-}) => {
+export const RepositoryRow = ({ repository }: { readonly repository: KnownRepository }) => {
   const { mutations } = useStarlight();
-  const distrust = useMutation(mutations.distrustRepository());
+  const { mutate, isPending } = useMutation(mutations.setRepositoryTrusted());
+  const { name, root, trusted } = repository;
   return (
     <Item.Root>
       <Item.Main>
@@ -23,14 +20,12 @@ export const TrustedRepositoryRow = ({
           <Location path={root.id} />
         </Item.Content>
       </Item.Main>
-      <Button
-        intent="secondary"
-        aria-label={`Stop trusting ${name}`}
-        disabled={distrust.isPending}
-        onClick={() => distrust.mutate(id)}
-      >
-        Stop trusting
-      </Button>
+      <Switch
+        aria-label={`Git for ${name}`}
+        checked={trusted}
+        disabled={isPending}
+        onCheckedChange={(checked) => mutate({ repository, trusted: checked })}
+      />
     </Item.Root>
   );
 };

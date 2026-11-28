@@ -191,7 +191,7 @@ export const createClient = (ports: PortSources) => {
       ) =>
         watch("Repository", (c) => c.WatchRepository({ projectId: id(projectId), directory }), onRepository),
       options: (projectId: string) => host((c) => c.ListRepositoryOptions({ projectId: id(projectId) })),
-      trusted: () => host((c) => c.ListTrustedRepositories()),
+      known: () => host((c) => c.ListRepositories()),
       trust: (repository: TrustedRepository) => host((c) => c.TrustRepository({ repository })),
       distrust: (repositoryId: RepositoryId) => host((c) => c.DistrustRepository({ repositoryId })),
     },

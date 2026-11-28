@@ -1,34 +1,35 @@
 import { Item } from "@starlight/ui";
 import { useSuspenseQuery } from "@tanstack/react-query";
 import { createFileRoute } from "@tanstack/react-router";
-import { TrustedRepositoryRow } from "#renderer/features/repositories/trusted-repository-row.tsx";
+import { GIT_WARNING } from "#renderer/features/repositories/git-warning.ts";
+import { RepositoryRow } from "#renderer/features/repositories/repository-row.tsx";
 import { SettingsPage } from "#renderer/features/settings/settings-page.tsx";
 import { useStarlight } from "#renderer/lib/context.ts";
 
 export const Route = createFileRoute("/settings/repositories")({
-  loader: ({ context: { queryClient, queries } }) => queryClient.query(queries.trustedRepositories()),
+  loader: ({ context: { queryClient, queries } }) => queryClient.query(queries.repositories()),
   component: Repositories,
 });
 
 function Repositories() {
   const { queries } = useStarlight();
-  const { data: repositories } = useSuspenseQuery(queries.trustedRepositories());
+  const { data: repositories } = useSuspenseQuery(queries.repositories());
 
   return (
     <SettingsPage title="Repositories">
       {repositories.length > 0 ? (
-        <Item.Group title="Trusted">
+        <>
+          <p className="px-4 text-subtle">
+            Turn on Git to see what changed in a repository and let agents read its history. {GIT_WARNING}
+          </p>
           <Item.List>
             {repositories.map((repository) => (
-              <TrustedRepositoryRow key={repository.id} repository={repository} />
+              <RepositoryRow key={repository.id} repository={repository} />
             ))}
           </Item.List>
-        </Item.Group>
+        </>
       ) : (
-        <p className="px-4 text-subtle">
-          You haven’t trusted any repositories. To trust one, open a folder in it, then click its name in the
-          bottom bar.
-        </p>
+        <p className="px-4 text-subtle">No repositories yet. Project folders that use Git show up here.</p>
       )}
     </SettingsPage>
   );

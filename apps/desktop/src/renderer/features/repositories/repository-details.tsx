@@ -5,7 +5,7 @@ import { Link } from "@tanstack/react-router";
 import { locationLink } from "#renderer/features/navigation/entry-links.ts";
 import { useStarlight } from "#renderer/lib/context.ts";
 import { formatNumber } from "#renderer/lib/format.ts";
-import { TrustNotice } from "./trust-notice.tsx";
+import { GIT_WARNING } from "./git-warning.ts";
 
 const TYPES = {
   added: { label: "Added", className: "text-success" },
@@ -52,7 +52,7 @@ interface Props {
 const Status = ({ repository: { status }, onNavigate }: Props) => {
   switch (status._tag) {
     case "Untrusted":
-      return <TrustNotice purpose="see what changed" />;
+      return <p className="text-sm text-subtle">Turn on Git to see what changed. {GIT_WARNING}</p>;
     case "Checking":
       return <p className="text-sm text-subtle">Checking for changes…</p>;
     case "Failed":
@@ -74,9 +74,8 @@ const Status = ({ repository: { status }, onNavigate }: Props) => {
 
 export const RepositoryDetails = ({ repository, onNavigate }: Props) => {
   const { mutations } = useStarlight();
-  const trust = useMutation(mutations.trustRepository());
-  const distrust = useMutation(mutations.distrustRepository());
-  const { id, name, root, limitedTo, status } = repository;
+  const { mutate, isPending } = useMutation(mutations.setRepositoryTrusted());
+  const { name, limitedTo, status } = repository;
   const trusted = status._tag !== "Untrusted";
 
   return (
@@ -91,10 +90,10 @@ export const RepositoryDetails = ({ repository, onNavigate }: Props) => {
       <div className="flex justify-end">
         <Button
           intent={trusted ? "ghost" : "secondary"}
-          disabled={trust.isPending || distrust.isPending}
-          onClick={() => (trusted ? distrust.mutate(id) : trust.mutate({ id, name, root }))}
+          disabled={isPending}
+          onClick={() => mutate({ repository, trusted: !trusted })}
         >
-          {trusted ? "Stop trusting" : "Trust"}
+          {trusted ? "Turn off Git" : "Turn on Git"}
         </Button>
       </div>
     </>

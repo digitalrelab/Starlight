@@ -22,7 +22,6 @@ import {
   type Project,
   type ProjectIcon,
   type Repository,
-  type RepositoryId,
   type TrustedRepository,
   type Reference,
   type SearchQuery,
@@ -192,8 +191,12 @@ const createQueries = (client: StarlightClient) => ({
       refetchOnWindowFocus: true,
     }),
 
-  trustedRepositories: () =>
-    queryOptions({ queryKey: ["trustedRepositories"], queryFn: () => client.repositories.trusted() }),
+  repositories: () =>
+    queryOptions({
+      queryKey: ["repositories"],
+      queryFn: () => client.repositories.known(),
+      staleTime: 0,
+    }),
 
   git: () =>
     queryOptions({
@@ -277,12 +280,6 @@ const providerSetup = (
     onSettled: () => queryClient.invalidateQueries(queries.agentProviders()),
   });
 
-const invalidateTrust = (queryClient: QueryClient, queries: Queries) =>
-  Promise.all([
-    queryClient.invalidateQueries(queries.trustedRepositories()),
-    queryClient.invalidateQueries({ queryKey: repositoryOptionsKey }),
-  ]);
-
 const createMutations = (client: StarlightClient, queryClient: QueryClient, queries: Queries) => ({
   pickDirectory: () => mutationOptions({ mutationFn: () => client.shell.pickDirectory() }),
 
@@ -354,16 +351,21 @@ const createMutations = (client: StarlightClient, queryClient: QueryClient, quer
   cancelAgentProviderSetup: () =>
     mutationOptions({ mutationFn: (provider: AgentProviderId) => client.agents.cancelSetup(provider) }),
 
-  trustRepository: () =>
+  setRepositoryTrusted: () =>
     mutationOptions({
-      mutationFn: (repository: TrustedRepository) => client.repositories.trust(repository),
-      onSuccess: () => invalidateTrust(queryClient, queries),
-    }),
-
-  distrustRepository: () =>
-    mutationOptions({
-      mutationFn: (id: RepositoryId) => client.repositories.distrust(id),
-      onSuccess: () => invalidateTrust(queryClient, queries),
+      mutationFn: ({
+        repository: { id, name, root },
+        trusted,
+      }: {
+        readonly repository: TrustedRepository;
+        readonly trusted: boolean;
+      }) => (trusted ? client.repositories.trust({ id, name, root }) : client.repositories.distrust(id)),
+      onSuccess: (_, { repository: { id }, trusted }) => {
+        queryClient.setQueryData(queries.repositories().queryKey, (known) =>
+          known?.map((repository) => (repository.id === id ? { ...repository, trusted } : repository)),
+        );
+        return queryClient.invalidateQueries({ queryKey: repositoryOptionsKey });
+      },
     }),
 
   installGit: () => mutationOptions({ mutationKey: ["installGit"], mutationFn: () => client.git.install() }),
