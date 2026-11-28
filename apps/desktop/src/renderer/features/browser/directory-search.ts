@@ -6,7 +6,9 @@ export interface DirectorySearch {
   readonly file?: string;
 }
 
-export const parseDirectorySearch = (search: Record<string, unknown>): DirectorySearch => {
+export const parseDirectorySearch = (search: {
+  readonly [Key in keyof DirectorySearch]?: unknown;
+}): DirectorySearch => {
   const { source, entry, file } = search;
   if (typeof source !== "string" || typeof entry !== "string") return {};
   return typeof file === "string" ? { source, entry, file } : { source, entry };

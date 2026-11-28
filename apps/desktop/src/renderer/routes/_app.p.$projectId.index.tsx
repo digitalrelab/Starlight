@@ -29,8 +29,18 @@ import { PageError } from "#renderer/features/shell/page-error.tsx";
 import { PageHeader } from "#renderer/features/shell/page-header.tsx";
 import { FileViewer } from "#renderer/features/viewer/file-viewer.tsx";
 import { AddMountButton } from "#renderer/features/projects/add-mount-button.tsx";
+import { rememberDirectory } from "#renderer/features/projects/project-memory.ts";
 import { useStarlight } from "#renderer/lib/context.ts";
 import { useStore } from "#renderer/lib/store.ts";
+
+interface Browsed {
+  readonly params: { readonly projectId: string };
+  readonly loaderDeps: { readonly directory: EntryRef | null };
+}
+
+const rememberBrowsed = ({ params, loaderDeps: { directory } }: Browsed) => {
+  if (directory) rememberDirectory(params.projectId, directory);
+};
 
 export const Route = createFileRoute("/_app/p/$projectId/")({
   validateSearch: parseDirectorySearch,
@@ -42,6 +52,8 @@ export const Route = createFileRoute("/_app/p/$projectId/")({
       layouts[layoutPreference(params.projectId).get()].preload?.(context, params.projectId, deps.directory),
     ]);
   },
+  onEnter: rememberBrowsed,
+  onStay: rememberBrowsed,
   component: Browser,
   errorComponent: BrowserError,
 });
