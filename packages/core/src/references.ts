@@ -16,6 +16,8 @@ import { EntrySearch } from "./search.ts";
 
 const CHAT_LIMIT = 6;
 
+const NO_PATHS: (ref: EntryRef) => string | null = () => null;
+
 const rootsOf = (project: Project) =>
   project.mounts.map((mount): EntryMatch => ({
     ref: mount.root,
@@ -66,8 +68,6 @@ export class References extends Context.Service<
         query === ""
           ? Effect.map(projects.list, (all) => Arr.dedupeWith(all.flatMap(rootsOf), sameRef))
           : entrySearch.search(query, preferred, includeHidden);
-
-      const NO_PATHS: (ref: EntryRef) => string | null = () => null;
 
       const relativePaths = (base: LinkBase | null) => {
         if (base === null) return Effect.succeed(NO_PATHS);
