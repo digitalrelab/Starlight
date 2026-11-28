@@ -88,7 +88,7 @@ export const Composer = ({
               type="button"
               icon={<Icon icon={StopIcon} size={STOP_ICON_SIZE} />}
               label="Stop"
-              className="rounded-full bg-neutral-bold text-inverse transition-opacity highlighted:bg-neutral-bold highlighted:opacity-80 not-aria-pressed:highlighted:text-inverse"
+              className="rounded-full bg-danger text-danger highlighted:bg-danger-hovered not-aria-pressed:highlighted:text-danger"
               onClick={onStop}
             />
           ) : (
