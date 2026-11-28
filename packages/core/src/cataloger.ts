@@ -36,7 +36,7 @@ export const CatalogerLive = Layer.effectDiscard(
         if (Option.isNone(yield* Effect.option(driver.stat(directory.id)))) return;
         const dimensions = yield* catalog.directory("dimensions", driver, directory, candidates);
         const media = candidates.filter((entry) => dimensions.has(entry.id));
-        yield* catalog.directory("duration", driver, directory, media);
+        yield* catalog.directory("duration", driver, directory, candidates);
         yield* Stream.runDrain(catalog.process(driver, directory, media, SAMPLE_CONCURRENCY));
       }
       yield* store.markCataloged(source, entries, version);
