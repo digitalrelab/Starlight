@@ -1,6 +1,7 @@
-import type { EntryRef, Project } from "@starlight/client";
+import type { Project } from "@starlight/client";
 import { linkOptions } from "@tanstack/react-router";
 import {
+  directoryKey,
   type DirectorySearch,
   parseDirectorySearch,
   toDirectory,
@@ -39,13 +40,26 @@ export const forgetProject = (projectId: string) => {
   forgetPlace(projectId);
 };
 
-export const rememberDirectory = (projectId: string, directory: EntryRef) =>
-  directories(projectId).set(toDirectorySearch(directory));
-
 export const useLastDirectory = (projectId: string | null) =>
   toDirectory(useStore(projectId === null ? noDirectory : directories(projectId)));
 
-export const rememberLocation = (projectId: string, href: string) => {
-  locations(projectId).set(href);
+interface Page {
+  readonly href: string;
+  readonly search: Parameters<typeof parseDirectorySearch>[0];
+}
+
+const directoryOf = ({ search }: Page) => toDirectory(parseDirectorySearch(search));
+
+export const rememberPage = (projectId: string, page: Page) => {
+  const directory = directoryOf(page);
+  locations(projectId).set(page.href);
+  if (directory) directories(projectId).set(toDirectorySearch(directory));
   recentProjects.touch(projectId);
+};
+
+export const forgetPage = (projectId: string | null, page: Page) => {
+  for (const id of recentProjects.ids()) if (locations(id).get() === page.href) locations(id).set("");
+  if (projectId === null) return;
+  const directory = directories(projectId);
+  if (directoryKey(toDirectory(directory.get())) === directoryKey(directoryOf(page))) directory.set({});
 };

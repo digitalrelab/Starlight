@@ -1,8 +1,8 @@
 import { createClient, createQueryOptions } from "@starlight/client";
 import { focusManager, QueryClient } from "@tanstack/react-query";
-import { createHashHistory, createRouter, Navigate } from "@tanstack/react-router";
+import { createHashHistory, createRouter, Navigate, type ParsedLocation } from "@tanstack/react-router";
 import { portSources } from "./lib/ports.ts";
-import { rememberLocation } from "./features/projects/project-memory.ts";
+import { forgetPage, rememberPage } from "./features/projects/project-memory.ts";
 import { PageError } from "./features/shell/page-error.tsx";
 import { anyString, defineStored } from "./lib/storage.ts";
 import { routeTree } from "./routeTree.gen.ts";
@@ -36,6 +36,7 @@ export const router = createRouter({
   defaultPreload: "intent",
   defaultPreloadStaleTime: 0,
   defaultErrorComponent: PageError,
+  defaultOnCatch: () => forgetShownPage(),
   defaultNotFoundComponent: () => <Navigate to="/" replace />,
 });
 
@@ -49,11 +50,24 @@ const resolvedProject = () => {
   return queryClient.getQueryData(context.queries.chat(chatId).queryKey)?.chat.projectId ?? null;
 };
 
-router.subscribe("onResolved", ({ toLocation }) => {
+const loaded = ({ status }: { readonly status: string }) => status === "success";
+
+let shownPage: ParsedLocation | undefined;
+
+router.subscribe("onLoad", ({ toLocation }) => {
+  shownPage = toLocation;
+  if (!router.state.matches.every(loaded)) return;
   lastLocation.set(toLocation.href);
   const projectId = resolvedProject();
-  if (projectId !== null) rememberLocation(projectId, toLocation.href);
+  if (projectId !== null) rememberPage(projectId, toLocation);
 });
+
+const forgetShownPage = () => {
+  const layouts = router.state.matches.slice(0, -1);
+  if (!shownPage || !layouts.every(loaded)) return;
+  if (lastLocation.get() === shownPage.href) lastLocation.set("/");
+  forgetPage(resolvedProject(), shownPage);
+};
 
 declare module "@tanstack/react-router" {
   interface Register {
