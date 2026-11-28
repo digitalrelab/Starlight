@@ -9,6 +9,7 @@
 // Additionally, you should also exclude this file from your linter and/or formatter to prevent it from being checked or modified.
 
 import { Route as rootRouteImport } from './routes/__root'
+import { Route as SplatRouteImport } from './routes/$'
 import { Route as AppRouteImport } from './routes/_app'
 import { Route as SettingsRouteImport } from './routes/settings'
 import { Route as AppIndexRouteImport } from './routes/_app.index'
@@ -27,6 +28,11 @@ import { Route as SettingsProjectsProjectIdRouteImport } from './routes/settings
 import { Route as AppPProjectIdIndexRouteImport } from './routes/_app.p.$projectId.index'
 import { Route as AppPProjectIdChatsRouteImport } from './routes/_app.p.$projectId.chats'
 
+const SplatRoute = SplatRouteImport.update({
+  id: '/$',
+  path: '/$',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const AppRoute = AppRouteImport.update({
   id: '/_app',
   getParentRoute: () => rootRouteImport,
@@ -114,6 +120,7 @@ const AppPProjectIdChatsRoute = AppPProjectIdChatsRouteImport.update({
 } as any)
 
 export interface FileRoutesByFullPath {
+  '/$': typeof SplatRoute
   '/': typeof AppIndexRoute
   '/settings': typeof SettingsRouteWithChildren
   '/agent': typeof AppAgentRoute
@@ -132,6 +139,7 @@ export interface FileRoutesByFullPath {
   '/p/$projectId/': typeof AppPProjectIdIndexRoute
 }
 export interface FileRoutesByTo {
+  '/$': typeof SplatRoute
   '/agent': typeof AppAgentRoute
   '/settings/appearance': typeof SettingsAppearanceRoute
   '/settings/chat': typeof SettingsChatRoute
@@ -149,6 +157,7 @@ export interface FileRoutesByTo {
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
+  '/$': typeof SplatRoute
   '/_app': typeof AppRouteWithChildren
   '/settings': typeof SettingsRouteWithChildren
   '/_app/agent': typeof AppAgentRoute
@@ -170,6 +179,7 @@ export interface FileRoutesById {
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
   fullPaths:
+    | '/$'
     | '/'
     | '/settings'
     | '/agent'
@@ -188,6 +198,7 @@ export interface FileRouteTypes {
     | '/p/$projectId/'
   fileRoutesByTo: FileRoutesByTo
   to:
+    | '/$'
     | '/agent'
     | '/settings/appearance'
     | '/settings/chat'
@@ -204,6 +215,7 @@ export interface FileRouteTypes {
     | '/p/$projectId'
   id:
     | '__root__'
+    | '/$'
     | '/_app'
     | '/settings'
     | '/_app/agent'
@@ -224,12 +236,20 @@ export interface FileRouteTypes {
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
+  SplatRoute: typeof SplatRoute
   AppRoute: typeof AppRouteWithChildren
   SettingsRoute: typeof SettingsRouteWithChildren
 }
 
 declare module '@tanstack/react-router' {
   interface FileRoutesByPath {
+    '/$': {
+      id: '/$'
+      path: '/$'
+      fullPath: '/$'
+      preLoaderRoute: typeof SplatRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/_app': {
       id: '/_app'
       path: ''
@@ -411,6 +431,7 @@ const SettingsRouteWithChildren = SettingsRoute._addFileChildren(
 )
 
 const rootRouteChildren: RootRouteChildren = {
+  SplatRoute: SplatRoute,
   AppRoute: AppRouteWithChildren,
   SettingsRoute: SettingsRouteWithChildren,
 }

@@ -1,5 +1,5 @@
 import type { Project } from "@starlight/client";
-import { linkOptions } from "@tanstack/react-router";
+import { linkOptions, type ParsedLocation } from "@tanstack/react-router";
 import {
   directoryKey,
   type DirectorySearch,
@@ -43,10 +43,7 @@ export const forgetProject = (projectId: string) => {
 export const useLastDirectory = (projectId: string | null) =>
   toDirectory(useStore(projectId === null ? noDirectory : directories(projectId)));
 
-interface Page {
-  readonly href: string;
-  readonly search: Parameters<typeof parseDirectorySearch>[0];
-}
+type Page = Pick<ParsedLocation, "href" | "search">;
 
 const directoryOf = ({ search }: Page) => toDirectory(parseDirectorySearch(search));
 

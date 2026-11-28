@@ -1,6 +1,6 @@
 import { createClient, createQueryOptions } from "@starlight/client";
 import { focusManager, QueryClient } from "@tanstack/react-query";
-import { createHashHistory, createRouter, Navigate, type ParsedLocation } from "@tanstack/react-router";
+import { createHashHistory, createRouter, type ParsedLocation } from "@tanstack/react-router";
 import { portSources } from "./lib/ports.ts";
 import { forgetPage, rememberPage } from "./features/projects/project-memory.ts";
 import { PageError } from "./features/shell/page-error.tsx";
@@ -37,7 +37,6 @@ export const router = createRouter({
   defaultPreloadStaleTime: 0,
   defaultErrorComponent: PageError,
   defaultOnCatch: () => forgetShownPage(),
-  defaultNotFoundComponent: () => <Navigate to="/" replace />,
 });
 
 const resolvedProject = () => {
