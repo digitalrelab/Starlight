@@ -15,7 +15,6 @@ interface Props {
   readonly layout: ComponentType<LayoutProps>;
   readonly shown: EntryRef | null;
   readonly onOpen: (entry: Entry) => void;
-  readonly onCompose: (directory: EntryRef, file: EntryRef) => void;
   readonly onIntent: (entry: Entry) => void;
 }
 
@@ -26,7 +25,6 @@ export const DirectoryView = ({
   layout: Layout,
   shown,
   onOpen,
-  onCompose,
   onIntent,
 }: Props) => {
   const [selection] = useState(createSelection);
@@ -36,7 +34,7 @@ export const DirectoryView = ({
 
   const [named, setNamed] = useState<EntryRef | null>(null);
   useFollow(selection, entries, named);
-  const naming = useNamingSlot(projectId, directory, { compose: onCompose, land: setNamed });
+  const naming = useNamingSlot(projectId, directory, setNamed);
 
   const dwell = useDwell(onIntent);
   const intend = useEffectEvent((index: number) => dwell(entries[index]));
@@ -65,13 +63,7 @@ export const DirectoryView = ({
     );
 
   return directory ? (
-    <ListingActions
-      projectId={projectId}
-      directory={directory}
-      entries={entries}
-      selection={selection}
-      onCompose={(file) => onCompose(directory, file)}
-    >
+    <ListingActions projectId={projectId} directory={directory} entries={entries} selection={selection}>
       {listing}
     </ListingActions>
   ) : (

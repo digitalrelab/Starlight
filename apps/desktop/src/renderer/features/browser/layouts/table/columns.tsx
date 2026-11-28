@@ -74,14 +74,17 @@ export const columnDefinitions: Readonly<Record<ColumnKey, ColumnDefinition>> = 
 
 const columnKeys = Object.keys(definitions) as ReadonlyArray<ColumnKey>;
 
+const pinnedColumns = columnKeys.filter((key) => columnDefinitions[key].pinned);
+
 export const optionalColumns = columnKeys.filter((key) => !columnDefinitions[key].pinned);
 
 interface ColumnState {
+  readonly order: ReadonlyArray<ColumnKey>;
   readonly hidden: ReadonlyArray<ColumnKey>;
   readonly widths: Readonly<Partial<Record<ColumnKey, number>>>;
 }
 
-const DEFAULT_STATE: ColumnState = { hidden: ["kind"], widths: {} };
+const DEFAULT_STATE: ColumnState = { order: [], hidden: ["kind"], widths: {} };
 
 const isOptional = (value: unknown): value is ColumnKey => optionalColumns.some((key) => key === value);
 
@@ -89,8 +92,9 @@ const isKey = (value: unknown): value is ColumnKey => columnKeys.some((key) => k
 
 const toColumnState = (value: unknown): ColumnState => {
   if (typeof value !== "object" || value === null) return DEFAULT_STATE;
-  const { hidden, widths } = value as Record<string, unknown>;
+  const { order, hidden, widths } = value as Record<string, unknown>;
   return {
+    order: Array.isArray(order) ? order.filter(isOptional) : DEFAULT_STATE.order,
     hidden: Array.isArray(hidden) ? hidden.filter(isOptional) : DEFAULT_STATE.hidden,
     widths:
       typeof widths === "object" && widths !== null
@@ -109,6 +113,17 @@ const resize = (key: ColumnKey, width: number | null) => {
   columnState.set({ ...state, widths: width === null ? kept : { ...kept, [key]: width } });
 };
 
+const arranged = (order: ReadonlyArray<ColumnKey>) => [...new Set([...order, ...optionalColumns])];
+
+const reorder = (key: ColumnKey, target: ColumnKey) => {
+  const { order, ...state } = columnState.get();
+  const keys = arranged(order);
+  columnState.set({
+    ...state,
+    order: keys.toSpliced(keys.indexOf(key), 1).toSpliced(keys.indexOf(target), 0, key),
+  });
+};
+
 export const toggleColumn = (key: ColumnKey) => {
   const { hidden, ...state } = columnState.get();
   columnState.set({
@@ -120,9 +135,14 @@ export const toggleColumn = (key: ColumnKey) => {
 export interface TableColumn extends ColumnDefinition {
   readonly key: ColumnKey;
   readonly resize: Resizable;
+  readonly onReorder: ((target: number) => void) | undefined;
 }
 
-const columnOf = (key: ColumnKey, stored: number | undefined): TableColumn => {
+const columnOf = (
+  key: ColumnKey,
+  stored: number | undefined,
+  shown: ReadonlyArray<ColumnKey>,
+): TableColumn => {
   const definition = columnDefinitions[key];
   const width = Math.min(MAX_WIDTH, Math.max(definition.min, stored ?? definition.width));
   return {
@@ -137,12 +157,19 @@ const columnOf = (key: ColumnKey, stored: number | undefined): TableColumn => {
       onResize: (width) => resize(key, width),
       onReset: () => resize(key, null),
     },
+    onReorder: definition.pinned
+      ? undefined
+      : (index) => {
+          const target = shown[index];
+          if (target) reorder(key, target);
+        },
   };
 };
 
 export const useTableColumns = () => {
-  const { hidden, widths } = useStore(columnState);
-  return columnKeys.filter((key) => !hidden.includes(key)).map((key) => columnOf(key, widths[key]));
+  const { order, hidden, widths } = useStore(columnState);
+  const shown = [...pinnedColumns, ...arranged(order)].filter((key) => !hidden.includes(key));
+  return shown.map((key) => columnOf(key, widths[key], shown));
 };
 
 export const useHiddenColumns = () => useStore(columnState).hidden;

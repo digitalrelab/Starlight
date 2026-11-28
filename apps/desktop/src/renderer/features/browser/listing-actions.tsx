@@ -1,15 +1,18 @@
 import { Delete02Icon, PencilEdit02Icon } from "@hugeicons-pro/core-stroke-rounded";
-import type { Entry } from "@starlight/client";
+import type { Entry, EntryRef } from "@starlight/client";
 import { ContextMenu, Menu } from "@starlight/ui";
 import { type KeyboardEvent, type ReactNode, useRef, useState } from "react";
 import { itemIndexAt, listIn } from "./layouts/events.ts";
-import { type NewEntryOptions, NewEntryItems, useNewEntry } from "./naming/new-entry-menu.tsx";
+import { NewEntryItems, useNewEntry } from "./naming/new-entry.tsx";
 import { startRenaming } from "./naming/session.ts";
 import { useNamingMenu } from "./naming/use-naming-menu.ts";
 import { type SelectionStore, selectedEntries, selectionId } from "./selection.ts";
 import { TrashDialog, type Trashing } from "./trash-dialog.tsx";
 
-interface Props extends NewEntryOptions {
+interface Props {
+  readonly projectId: string;
+  readonly directory: EntryRef;
+  readonly entries: ReadonlyArray<Entry>;
   readonly selection: SelectionStore;
   readonly disabled?: boolean;
   readonly children: ReactNode;
@@ -18,10 +21,9 @@ interface Props extends NewEntryOptions {
 const isTrashKey = (event: KeyboardEvent) =>
   (event.metaKey || event.ctrlKey) && !event.altKey && !event.shiftKey && event.key === "Backspace";
 
-export const ListingActions = ({ selection, disabled, children, ...options }: Props) => {
-  const { projectId, directory, entries } = options;
+export const ListingActions = ({ projectId, directory, entries, selection, disabled, children }: Props) => {
   const { onOpenChange, finalFocus, start } = useNamingMenu();
-  const pick = useNewEntry(options);
+  const create = useNewEntry();
   const [target, setTarget] = useState<Entry | null>(null);
   const [trashing, setTrashing] = useState<Trashing>({ open: false, entries: [] });
   const listing = useRef<HTMLDivElement>(null);
@@ -65,7 +67,10 @@ export const ListingActions = ({ selection, disabled, children, ...options }: Pr
               </Menu.Item>
             </>
           ) : (
-            <NewEntryItems pick={pick} start={start} label={({ label }) => `New ${label}`} />
+            <NewEntryItems
+              pick={(blueprint) => void create({ projectId, directory, blueprint })}
+              start={start}
+            />
           )}
         </ContextMenu.Popup>
       </ContextMenu.Root>

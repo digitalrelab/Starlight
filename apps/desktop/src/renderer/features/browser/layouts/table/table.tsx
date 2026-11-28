@@ -57,7 +57,13 @@ export const TableLayout = ({
       <Table.Root columns={columns.map(({ width }) => width)} trailing={MENU_COLUMN_WIDTH}>
         <Table.Header>
           {columns.map((column, index) => (
-            <Table.HeaderCell key={column.key} column={index} align={column.align} resize={column.resize}>
+            <Table.HeaderCell
+              key={column.key}
+              column={index}
+              align={column.align}
+              resize={column.resize}
+              onReorder={column.onReorder}
+            >
               {column.sort ? (
                 <SortHeader projectId={projectId} field={column.sort} align={column.align} />
               ) : (
@@ -126,8 +132,8 @@ const Row = memo(({ columns, token, start, ...item }: RowProps) => {
       className={cn(draggedStyle, dropTargetStyle, "absolute inset-x-0 top-0", entry.hidden && "opacity-50")}
       style={{ height: ROW_HEIGHT, transform: `translateY(${start}px)` }}
     >
-      {columns.map((column) => (
-        <Table.Cell key={column.key} align={column.align}>
+      {columns.map((column, position) => (
+        <Table.Cell key={column.key} column={position} align={column.align}>
           {column.render(entry, { token, field })}
         </Table.Cell>
       ))}

@@ -21,6 +21,7 @@ import { KindIcon } from "#renderer/features/files/kind-icon.tsx";
 import { useStarlight } from "#renderer/lib/context.ts";
 import { DeleteProjectDialog } from "./delete-project-dialog.tsx";
 import { ProjectAvatar } from "./project-avatar.tsx";
+import { forgetPlace } from "./project-memory.ts";
 import { useFolderAction } from "./use-folder-action.ts";
 import { useRenameProject } from "./use-rename-project.ts";
 
@@ -104,7 +105,10 @@ const Folder = ({ projectId, mount }: { readonly projectId: string; readonly mou
         subject={mount.name}
         message="Its files aren’t deleted."
         icon={FolderRemoveIcon}
-        onConfirm={() => remove.mutate(mount.root)}
+        onConfirm={() => {
+          forgetPlace(projectId);
+          remove.mutate(mount.root);
+        }}
       />
     </Item.Root>
   );

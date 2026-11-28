@@ -11,6 +11,7 @@ import { useEffect } from "react";
 import { DirectoryBreadcrumbs } from "#renderer/features/browser/directory-breadcrumbs.tsx";
 import {
   directoryKey,
+  directoryLink,
   parseDirectorySearch,
   toDirectory,
   toDirectorySearch,
@@ -24,7 +25,6 @@ import { useListedEntries } from "#renderer/features/browser/listed-entries.ts";
 import { SortMenu } from "#renderer/features/browser/sort-controls.tsx";
 import { layouts } from "#renderer/features/browser/layouts/registry.ts";
 import { EntryMoves } from "#renderer/features/browser/moving/entry-moves.tsx";
-import { NewEntryMenu } from "#renderer/features/browser/naming/new-entry-menu.tsx";
 import { PanelView } from "#renderer/features/browser/panel/panel-view.tsx";
 import { useFoldersAhead } from "#renderer/features/browser/use-folders-ahead.ts";
 import { PageError } from "#renderer/features/shell/page-error.tsx";
@@ -79,21 +79,15 @@ function Browser() {
   const showFile = (shown: EntryRef) => {
     if (directory) void navigate({ search: toFileSearch(directory, shown), replace: true, state: true });
   };
-  const openFile = (folder: EntryRef, opened: EntryRef, composing?: string) =>
-    void navigate({ search: toFileSearch(folder, opened), state: { fromDirectory: true, composing } });
+  const openFile = (folder: EntryRef, opened: EntryRef) =>
+    void navigate({ search: toFileSearch(folder, opened), state: { fromDirectory: true } });
   const openFolder = (folder: EntryRef | null) => void navigate({ search: toDirectorySearch(folder) });
   const leaveTo = (folder: EntryRef) => void navigate({ search: toDirectorySearch(folder), replace: true });
   const onOpen = (entry: Entry) => {
     if (entry.kind === "directory") openFolder(entry.ref);
     else if (entry.kind === "file" && directory) openFile(directory, entry.ref);
   };
-  const onCompose = (folder: EntryRef, created: EntryRef) => openFile(folder, created, entryKey(created));
-  const preloadFolder = (folder: EntryRef) =>
-    router.preloadRoute({
-      to: "/p/$projectId",
-      params: { projectId },
-      search: toDirectorySearch(folder),
-    });
+  const preloadFolder = (folder: EntryRef) => router.preloadRoute(directoryLink(projectId, folder));
   const prefetch = (entry: Entry) => {
     if (entry.kind === "directory") void preloadFolder(entry.ref);
   };
@@ -110,14 +104,6 @@ function Browser() {
       <PageHeader
         actions={
           <>
-            {directory ? (
-              <NewEntryMenu
-                projectId={projectId}
-                directory={directory}
-                entries={listing.entries}
-                onCompose={(created) => onCompose(directory, created)}
-              />
-            ) : null}
             <AddMountButton projectId={projectId} />
             {layouts[layout].sortsByColumn ? null : <SortMenu projectId={projectId} />}
             <LayoutSwitcher value={layout} onChange={preference.set} />
@@ -135,7 +121,6 @@ function Browser() {
           layout={Layout}
           shown={file}
           onOpen={onOpen}
-          onCompose={onCompose}
           onIntent={prefetch}
         />
       ) : (
@@ -147,7 +132,6 @@ function Browser() {
           shown={file}
           onNavigate={openFolder}
           onOpenFile={openFile}
-          onCompose={onCompose}
         />
       )}
       <EntryMoves projectId={projectId} trail={listing.trail} onLeave={leaveTo} />
