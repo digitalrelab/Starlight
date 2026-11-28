@@ -13,10 +13,9 @@ interface Props {
   readonly projectId: string;
   readonly directory: EntryRef;
   readonly entry: Entry;
-  readonly onRenamed: (ref: EntryRef) => void;
 }
 
-export const FileTitle = ({ projectId, directory, entry, onRenamed }: Props) => {
+export const FileTitle = ({ projectId, directory, entry }: Props) => {
   const media = useDirectoryMedia(projectId, directory)?.get(entryKey(entry.ref));
   const [renaming, setRenaming] = useState(false);
   return (
@@ -28,7 +27,6 @@ export const FileTitle = ({ projectId, directory, entry, onRenamed }: Props) => 
           directory={directory}
           draft={{ target: entry.ref, kind: entry.kind, name: entry.name, problem: null }}
           className={cn(NAME, "flex-initial bg-neutral field-sizing-content")}
-          onNamed={onRenamed}
           onEnd={() => setRenaming(false)}
         />
       ) : (

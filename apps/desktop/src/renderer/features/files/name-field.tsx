@@ -20,7 +20,7 @@ interface Props {
   readonly directory: EntryRef;
   readonly draft: NameDraft;
   readonly className?: string;
-  readonly onNamed: (ref: EntryRef) => void;
+  readonly onNamed?: (ref: EntryRef) => void;
   readonly onEnd: (field: HTMLInputElement | null) => void;
 }
 
@@ -51,7 +51,7 @@ export const NameField = ({ projectId, directory, draft, className, onNamed, onE
     save.mutate(request, {
       onSuccess: (named) => {
         end();
-        onNamed(named);
+        onNamed?.(named);
       },
     });
   };

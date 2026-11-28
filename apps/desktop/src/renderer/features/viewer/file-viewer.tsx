@@ -83,24 +83,19 @@ export const FileViewer = ({
   }, [prefetch, next, previous]);
 
   const [shownAt, setShownAt] = useState(index);
+  const [shownFileId, setShownFileId] = useState(current?.fileId ?? null);
   if (index >= 0 && index !== shownAt) setShownAt(index);
+  if (current && current.fileId !== shownFileId) setShownFileId(current.fileId);
   const recover = useEffectEvent(() => {
-    const fallback = files[Math.min(shownAt, files.length - 1)];
+    const fallback =
+      files.find(({ fileId }) => fileId !== null && fileId === shownFileId) ??
+      files[Math.min(shownAt, files.length - 1)];
     if (fallback) onShow(fallback.ref);
     else onClose();
   });
-  const [rename, setRename] = useState<{ readonly from: string; readonly to: string } | null>(null);
-  const settling =
-    rename !== null &&
-    (entryKey(file) !== rename.to || files.some(({ ref }) => entryKey(ref) === rename.from));
-  if (rename && !settling) setRename(null);
   useEffect(() => {
-    if (index < 0 && !settling) recover();
-  }, [index, settling]);
-  const showRenamed = (from: EntryRef, to: EntryRef) => {
-    setRename({ from: entryKey(from), to: entryKey(to) });
-    onShow(to);
-  };
+    if (index < 0) recover();
+  }, [index]);
 
   const showPrevious = previous && (() => onShow(previous.ref));
   const showNext = next && (() => onShow(next.ref));
@@ -128,7 +123,6 @@ export const FileViewer = ({
               projectId={projectId}
               directory={directory}
               entry={current}
-              onRenamed={(to) => showRenamed(current.ref, to)}
             />
           ) : null}
           <span ref={setStatusSlot} className="flex shrink-0 items-center empty:hidden" />
