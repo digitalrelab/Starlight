@@ -1,8 +1,11 @@
 import { BrowserWindow, Menu, type MenuItemConstructorOptions } from "electron";
 import { Channel } from "#shared/channels.ts";
-import { COMMAND_PALETTE_KEY, CREATE_PALETTE_KEY } from "#shared/command-palette.ts";
-import { PROJECT_SWITCHER_KEY } from "#shared/project-switcher.ts";
-import { SETTINGS_KEY } from "#shared/settings.ts";
+import {
+  COMMAND_PALETTE_KEY,
+  CREATE_PALETTE_KEY,
+  PROJECT_SWITCHER_KEY,
+  SETTINGS_KEY,
+} from "#shared/menu-keys.ts";
 import type { ZoomStep } from "#shared/zoom.ts";
 import { historyMenu } from "./history.ts";
 

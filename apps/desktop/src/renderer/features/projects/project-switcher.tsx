@@ -5,7 +5,7 @@ import { useSuspenseQuery } from "@tanstack/react-query";
 import { useNavigate, useRouter } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
 import { Channel } from "#shared/channels.ts";
-import { PROJECT_SWITCHER_KEY } from "#shared/project-switcher.ts";
+import { PROJECT_SWITCHER_KEY } from "#shared/menu-keys.ts";
 import { useStarlight } from "#renderer/lib/context.ts";
 import { onMainMessage } from "#renderer/lib/main-messages.ts";
 import { ProjectAvatar } from "./project-avatar.tsx";
