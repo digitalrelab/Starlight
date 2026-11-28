@@ -10,7 +10,7 @@ import { useStore } from "#renderer/lib/store.ts";
 
 const MAX_WIDTH = 640;
 
-export interface CellContext {
+interface CellContext {
   readonly token: string | null;
   readonly field: ReactElement | undefined;
 }

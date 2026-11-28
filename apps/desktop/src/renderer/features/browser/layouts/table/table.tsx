@@ -20,7 +20,7 @@ import { type TableColumn, useTableColumns } from "./columns.tsx";
 
 const ROW_HEIGHT = 32;
 const GUTTER = 4;
-const TRAILING = 40;
+const MENU_COLUMN_WIDTH = 40;
 
 export const TableLayout = ({
   projectId,
@@ -56,7 +56,7 @@ export const TableLayout = ({
 
   return (
     <ScrollArea ref={scrollRef} orientation="both" fadeInset={TABLE_HEADER_HEIGHT} className="flex-1">
-      <Table.Root columns={columns.map(({ width }) => width)} trailing={TRAILING}>
+      <Table.Root columns={columns.map(({ width }) => width)} trailing={MENU_COLUMN_WIDTH}>
         <Table.Header>
           {columns.map((column, index) => (
             <Table.HeaderCell key={column.key} column={index} align={column.align} resize={column.resize}>

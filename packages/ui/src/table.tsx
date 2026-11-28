@@ -23,7 +23,7 @@ interface RootProps extends ComponentProps<"div"> {
 const Root = ({ columns, trailing = 0, className, style, ...props }: RootProps) => (
   <div
     data-table=""
-    className={cn("relative flex min-w-[calc(var(--table-width)+--spacing(4))] flex-col px-2", className)}
+    className={cn("relative min-w-[calc(var(--table-width)+--spacing(4))] px-2", className)}
     style={{ ...layoutOf(columns, trailing), ...style }}
     {...props}
   />
