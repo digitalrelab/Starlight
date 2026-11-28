@@ -1,11 +1,11 @@
 import type { Entry, EntryRef } from "@starlight/client";
 import { Details } from "@starlight/ui";
-import { type ReactNode, useDeferredValue } from "react";
+import type { ReactNode } from "react";
 import { type SelectionStore, selectionId, useSelectedIds } from "#renderer/features/browser/selection.ts";
 import { type ItemKind, KindIcon, itemKindOf, kindLabelOf } from "#renderer/features/files/kind-icon.tsx";
 import { DetailsCard, InspectorCards } from "#renderer/features/inspector/cards.tsx";
 import { formatItems, formatNumber, formatSize } from "#renderer/lib/format.ts";
-import { COVER, Pane, type PaneProps } from "./pane.tsx";
+import { COVER, DetailPane, type DetailPaneProps } from "./pane.tsx";
 import { Pile } from "./pile.tsx";
 
 const summarize = (entries: ReadonlyArray<Entry>) => {
@@ -44,7 +44,7 @@ const Summary = ({ entries }: { readonly entries: ReadonlyArray<Entry> }) => {
   );
 };
 
-interface OverviewProps extends PaneProps {
+interface OverviewProps extends DetailPaneProps {
   readonly title: string;
   readonly count?: string | undefined;
   readonly cover: ReactNode;
@@ -52,7 +52,7 @@ interface OverviewProps extends PaneProps {
 }
 
 const Overview = ({ title, count, cover, entries, ...pane }: OverviewProps) => (
-  <Pane {...pane} label={title}>
+  <DetailPane {...pane} label={title}>
     <div className={COVER}>{cover}</div>
     <p className="flex min-h-6 shrink-0 items-center gap-2 px-1">
       <span className="truncate font-medium">{title}</span>
@@ -63,10 +63,10 @@ const Overview = ({ title, count, cover, entries, ...pane }: OverviewProps) => (
         <Summary entries={entries} />
       </InspectorCards>
     ) : null}
-  </Pane>
+  </DetailPane>
 );
 
-interface Props extends PaneProps {
+interface Props extends DetailPaneProps {
   readonly projectId: string;
   readonly directory: EntryRef | null;
   readonly name: string;
@@ -75,15 +75,15 @@ interface Props extends PaneProps {
 }
 
 export const OverviewColumn = ({ projectId, directory, name, entries, selection, ...pane }: Props) => {
-  const ids = useDeferredValue(useSelectedIds(selection));
+  const ids = useSelectedIds(selection);
   const byId = new Map(entries?.map((entry) => [selectionId(entry), entry]));
   const selected = [...ids].flatMap((id) => byId.get(id) ?? []);
-  const [first, ...others] = selected;
+  const [first] = selected;
   return first ? (
     <Overview
       {...pane}
-      title={others.length > 0 ? formatItems(selected.length) : first.name}
-      cover={<Pile projectId={projectId} directory={directory} entries={selected} />}
+      title={selected.length === 1 ? first.name : formatItems(selected.length)}
+      cover={<Pile projectId={projectId} directory={directory} entries={selected} width={pane.width} />}
       entries={selected}
     />
   ) : (

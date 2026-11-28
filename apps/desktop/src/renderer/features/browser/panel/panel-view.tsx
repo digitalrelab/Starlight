@@ -20,10 +20,10 @@ import { useDwell } from "#renderer/features/browser/use-dwell.ts";
 import { useStarlight } from "#renderer/lib/context.ts";
 import { useLatest } from "#renderer/lib/use-latest.ts";
 import { Column, type PanelColumn, type PanelControls } from "./column.tsx";
+import { OverviewColumn } from "./detail/overview.tsx";
+import { PreviewColumn } from "./detail/preview.tsx";
 import { useCachedEntries, useColumnEntries } from "./entries.ts";
-import { OverviewColumn } from "./overview.tsx";
 import { childOf, parentOf, type Place, stepToward, usePlace } from "./place.ts";
-import { PreviewColumn } from "./preview.tsx";
 import { usePaneWidths } from "./widths.ts";
 
 interface Props {
@@ -200,8 +200,8 @@ export const PanelView = ({
   const columnId = (depth: number) => `${id}column-${depth}`;
   const detailId = `${id}detail`;
   const nextWidth = widths.column(at.trail.length + 1).size;
-  const reservedWidth = Math.max(nextWidth, widths.detail.size);
-  const trailingWidth = revealed ? nextWidth : widths.detail.size;
+  const detailWidth = widths.detail.size;
+  const spareWidth = Math.max(0, revealed ? detailWidth - nextWidth : nextWidth - detailWidth);
   const endRef = useRef<HTMLDivElement>(null);
   const paneAt = (key: string) => {
     const column = columns.find(({ place }) => directoryKey(place.directory) === key);
@@ -253,7 +253,7 @@ export const PanelView = ({
                 key={selectionId(preview.entry)}
                 projectId={projectId}
                 elementId={detailId}
-                width={widths.detail.size}
+                width={detailWidth}
                 directory={preview.directory}
                 entry={preview.entry}
                 defers={repeating}
@@ -265,17 +265,17 @@ export const PanelView = ({
                 key={atKey}
                 projectId={projectId}
                 elementId={detailId}
-                width={widths.detail.size}
+                width={detailWidth}
                 directory={at.directory}
                 name={at.trail.at(-1)?.name ?? projectName}
                 entries={current}
                 selection={selection}
               />
             )}
-            <ResizeHandle controls={detailId} label="Resize preview" {...widths.detail} />
+            <ResizeHandle controls={detailId} label="Resize details" {...widths.detail} />
           </>
         )}
-        <div ref={endRef} className="shrink-0" style={{ width: reservedWidth - trailingWidth }} />
+        <div ref={endRef} className="shrink-0" style={{ width: spareWidth }} />
       </ScrollArea>
       <DirectoryFooter selection={selection} total={current?.length ?? 0} />
     </div>
