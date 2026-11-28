@@ -1,6 +1,6 @@
 import { InformationCircleIcon } from "@hugeicons-pro/core-stroke-rounded";
 import type { AgentProvider } from "@starlight/client";
-import { ActionProgress, Badge, Button, cn, Icon, Item, Spinner, StatusPill } from "@starlight/ui";
+import { ActionProgress, Badge, Button, cn, Icon, Item, StatusPill } from "@starlight/ui";
 import { useMutation, useMutationState } from "@tanstack/react-query";
 import { type ReactNode, useState } from "react";
 import { useStarlight } from "#renderer/lib/context.ts";
@@ -35,12 +35,7 @@ const InstallAction = ({ provider }: { readonly provider: AgentProvider }) => {
   const { mutate } = useMutation(mutations.installAgentProvider(provider.id));
   const attempt = useLastInstall(provider);
   if (attempt?.status === "pending") {
-    return (
-      <ActionProgress>
-        <Spinner size={14} />
-        Installing…
-      </ActionProgress>
-    );
+    return <ActionProgress className="shimmer-text">Installing…</ActionProgress>;
   }
   return (
     <Button intent="secondary" onClick={() => mutate()}>

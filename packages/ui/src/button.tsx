@@ -25,6 +25,12 @@ export const Button = ({ intent = "ghost", className, ...props }: ButtonProps) =
   />
 );
 
-export const ActionProgress = ({ children }: { readonly children: ReactNode }) => (
-  <p className="flex h-control items-center gap-1.5 px-2.5 text-subtle tabular-nums">{children}</p>
+export const ActionProgress = ({
+  className,
+  children,
+}: {
+  readonly className?: string;
+  readonly children: ReactNode;
+}) => (
+  <p className={cn("flex h-control items-center px-2.5 text-subtle tabular-nums", className)}>{children}</p>
 );
