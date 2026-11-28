@@ -19,6 +19,7 @@ import { Route as SettingsAppearanceRouteImport } from './routes/settings.appear
 import { Route as SettingsChatRouteImport } from './routes/settings.chat'
 import { Route as SettingsDiskRouteImport } from './routes/settings.disk'
 import { Route as SettingsFilesRouteImport } from './routes/settings.files'
+import { Route as SettingsGitRouteImport } from './routes/settings.git'
 import { Route as SettingsProvidersRouteImport } from './routes/settings.providers'
 import { Route as SettingsUpdatesRouteImport } from './routes/settings.updates'
 import { Route as SettingsUsageRouteImport } from './routes/settings.usage'
@@ -77,6 +78,11 @@ const SettingsFilesRoute = SettingsFilesRouteImport.update({
   path: '/files',
   getParentRoute: () => SettingsRoute,
 } as any)
+const SettingsGitRoute = SettingsGitRouteImport.update({
+  id: '/git',
+  path: '/git',
+  getParentRoute: () => SettingsRoute,
+} as any)
 const SettingsProvidersRoute = SettingsProvidersRouteImport.update({
   id: '/providers',
   path: '/providers',
@@ -128,6 +134,7 @@ export interface FileRoutesByFullPath {
   '/settings/chat': typeof SettingsChatRoute
   '/settings/disk': typeof SettingsDiskRoute
   '/settings/files': typeof SettingsFilesRoute
+  '/settings/git': typeof SettingsGitRoute
   '/settings/providers': typeof SettingsProvidersRoute
   '/settings/updates': typeof SettingsUpdatesRoute
   '/settings/usage': typeof SettingsUsageRoute
@@ -146,6 +153,7 @@ export interface FileRoutesByTo {
   '/settings/chat': typeof SettingsChatRoute
   '/settings/disk': typeof SettingsDiskRoute
   '/settings/files': typeof SettingsFilesRoute
+  '/settings/git': typeof SettingsGitRoute
   '/settings/providers': typeof SettingsProvidersRoute
   '/settings/updates': typeof SettingsUpdatesRoute
   '/settings/usage': typeof SettingsUsageRoute
@@ -166,6 +174,7 @@ export interface FileRoutesById {
   '/settings/chat': typeof SettingsChatRoute
   '/settings/disk': typeof SettingsDiskRoute
   '/settings/files': typeof SettingsFilesRoute
+  '/settings/git': typeof SettingsGitRoute
   '/settings/providers': typeof SettingsProvidersRoute
   '/settings/updates': typeof SettingsUpdatesRoute
   '/settings/usage': typeof SettingsUsageRoute
@@ -187,6 +196,7 @@ export interface FileRouteTypes {
     | '/settings/chat'
     | '/settings/disk'
     | '/settings/files'
+    | '/settings/git'
     | '/settings/providers'
     | '/settings/updates'
     | '/settings/usage'
@@ -205,6 +215,7 @@ export interface FileRouteTypes {
     | '/settings/chat'
     | '/settings/disk'
     | '/settings/files'
+    | '/settings/git'
     | '/settings/providers'
     | '/settings/updates'
     | '/settings/usage'
@@ -224,6 +235,7 @@ export interface FileRouteTypes {
     | '/settings/chat'
     | '/settings/disk'
     | '/settings/files'
+    | '/settings/git'
     | '/settings/providers'
     | '/settings/updates'
     | '/settings/usage'
@@ -312,6 +324,13 @@ declare module '@tanstack/react-router' {
       path: '/files'
       fullPath: '/settings/files'
       preLoaderRoute: typeof SettingsFilesRouteImport
+      parentRoute: typeof SettingsRoute
+    }
+    '/settings/git': {
+      id: '/settings/git'
+      path: '/git'
+      fullPath: '/settings/git'
+      preLoaderRoute: typeof SettingsGitRouteImport
       parentRoute: typeof SettingsRoute
     }
     '/settings/providers': {
@@ -406,6 +425,7 @@ interface SettingsRouteChildren {
   SettingsChatRoute: typeof SettingsChatRoute
   SettingsDiskRoute: typeof SettingsDiskRoute
   SettingsFilesRoute: typeof SettingsFilesRoute
+  SettingsGitRoute: typeof SettingsGitRoute
   SettingsProvidersRoute: typeof SettingsProvidersRoute
   SettingsUpdatesRoute: typeof SettingsUpdatesRoute
   SettingsUsageRoute: typeof SettingsUsageRoute
@@ -418,6 +438,7 @@ const SettingsRouteChildren: SettingsRouteChildren = {
   SettingsChatRoute: SettingsChatRoute,
   SettingsDiskRoute: SettingsDiskRoute,
   SettingsFilesRoute: SettingsFilesRoute,
+  SettingsGitRoute: SettingsGitRoute,
   SettingsProvidersRoute: SettingsProvidersRoute,
   SettingsUpdatesRoute: SettingsUpdatesRoute,
   SettingsUsageRoute: SettingsUsageRoute,

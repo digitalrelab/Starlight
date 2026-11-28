@@ -2,6 +2,7 @@ import {
   BubbleChatIcon,
   DashboardSpeed02Icon,
   Folder01Icon,
+  GitBranchIcon,
   HardDriveIcon,
   PaintBoardIcon,
   Plug01Icon,
@@ -15,6 +16,7 @@ export const SETTINGS_SECTIONS = [
     pages: [
       { label: "Appearance", icon: PaintBoardIcon, link: linkOptions({ to: "/settings/appearance" }) },
       { label: "Files", icon: Folder01Icon, link: linkOptions({ to: "/settings/files" }) },
+      { label: "Git", icon: GitBranchIcon, link: linkOptions({ to: "/settings/git" }) },
       { label: "Disk", icon: HardDriveIcon, link: linkOptions({ to: "/settings/disk" }) },
       { label: "Updates", icon: RefreshDotIcon, link: linkOptions({ to: "/settings/updates" }) },
     ],
