@@ -93,7 +93,12 @@ export class HostRpcs extends RpcGroup.make(
     error: FileError,
   }),
   Rpc.make("SearchReferences", {
-    payload: { query: Schema.String, projectId: Schema.NullOr(ProjectId), includeHidden: Schema.Boolean },
+    payload: {
+      query: Schema.String,
+      projectId: Schema.NullOr(ProjectId),
+      includeHidden: Schema.Boolean,
+      relativeTo: Schema.NullOr(EntryRef),
+    },
     success: Schema.Array(ReferenceMatch),
   }),
   Rpc.make("LocateEntry", {
