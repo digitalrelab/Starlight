@@ -1,9 +1,7 @@
 import type { EntryRef, Project, SourceError, SourceUnavailable } from "@starlight/contracts";
 import { Context, Effect, Layer, PubSub, RcMap, Result, Stream } from "effect";
-import type { SourceChange, SourceDriver } from "./ports.ts";
+import { resync, type SourceChange, type SourceDriver } from "./ports.ts";
 import { Projects } from "./projects.ts";
-
-const resync: SourceChange = { _tag: "Resync" };
 
 const hostOf = (driver: SourceDriver, ref: EntryRef, projects: ReadonlyArray<Project>) =>
   projects

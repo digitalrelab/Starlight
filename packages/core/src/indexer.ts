@@ -2,7 +2,7 @@ import type { EntryId, EntryRef, Project } from "@starlight/contracts";
 import { Array as Arr, type Duration, Effect, Equal, FiberMap, Layer, Option, Ref, Stream } from "effect";
 import { EntryIndex } from "./entry-index.ts";
 import { type IgnoreMatcher, IgnoreRules } from "./ignore-rules.ts";
-import { CheckpointStore, type SourceChange, type SourceDriver } from "./ports.ts";
+import { CheckpointStore, resync, type SourceChange, type SourceDriver } from "./ports.ts";
 import { Projects } from "./projects.ts";
 import { SourceWatch } from "./source-watch.ts";
 
@@ -10,8 +10,6 @@ const SYNC_CONCURRENCY = 8;
 const CHANGE_BATCH = 256;
 const CHANGE_WINDOW: Duration.Input = "250 millis";
 const CHECKPOINT_INTERVAL: Duration.Input = "5 minutes";
-
-const resync: SourceChange = { _tag: "Resync" };
 
 const checkpointDue = Stream.tick(CHECKPOINT_INTERVAL).pipe(Stream.drop(1), Stream.as(resync));
 

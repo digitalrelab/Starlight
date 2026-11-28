@@ -56,6 +56,8 @@ export type SourceChange =
   | { readonly _tag: "Changed"; readonly directories: ReadonlyArray<EntryId> }
   | { readonly _tag: "Resync" };
 
+export const resync: SourceChange = { _tag: "Resync" };
+
 export interface ProbedFacts {
   readonly dimensions: Dimensions;
   readonly duration: number;

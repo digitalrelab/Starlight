@@ -16,13 +16,17 @@ import { tmpdir } from "node:os";
 import { basename, dirname, join, relative, resolve, sep } from "node:path";
 import { getEventsSince, subscribe, writeSnapshot } from "@parcel/watcher";
 import { type CreatableKind, EntryId, type EntryKind } from "@starlight/contracts";
-import type { SourceChange, SourceCrumb, SourceDriver, SourceEntry } from "@starlight/core";
+import {
+  resync,
+  type SourceChange,
+  type SourceCrumb,
+  type SourceDriver,
+  type SourceEntry,
+} from "@starlight/core";
 import { Effect, Schema } from "effect";
 import type { Desktop } from "#adapters/desktop.ts";
 import { dimensionsExtractor, durationExtractor } from "./extractors.ts";
 import { sourceError, toSourceError } from "./source-error.ts";
-
-const resync: SourceChange = { _tag: "Resync" };
 
 const kindOf = (s: Stats): EntryKind =>
   s.isDirectory() ? "directory" : s.isFile() ? "file" : s.isSymbolicLink() ? "symlink" : "other";
