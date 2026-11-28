@@ -11,7 +11,7 @@ import {
   SIZES,
   type Size,
 } from "#renderer/features/settings/appearance.ts";
-import { ChatPreview } from "#renderer/features/settings/chat-preview.tsx";
+import { ChatPreview } from "#renderer/features/agent/chat-preview.tsx";
 import { SettingsPage } from "#renderer/features/settings/settings-page.tsx";
 import { SettingsSelect } from "#renderer/features/settings/settings-select.tsx";
 import { useStore } from "#renderer/lib/store.ts";
@@ -75,7 +75,9 @@ function Appearance() {
           <Item.Root>
             <Item.Content>
               <Item.Title htmlFor="pointer-cursors">Use pointer cursors</Item.Title>
-              <Item.Description>Show a hand cursor over anything you can click</Item.Description>
+              <Item.Description>
+                Show a hand cursor over anything you can click, not just links
+              </Item.Description>
             </Item.Content>
             <Switch
               id="pointer-cursors"

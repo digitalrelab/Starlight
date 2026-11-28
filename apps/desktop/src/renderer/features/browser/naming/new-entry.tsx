@@ -2,7 +2,7 @@ import { DirectoryMissing, type EntryRef } from "@starlight/client";
 import { Menu, toastFailure } from "@starlight/ui";
 import { useMutation } from "@tanstack/react-query";
 import { useNavigate } from "@tanstack/react-router";
-import { composeLink } from "#renderer/features/browser/directory-search.ts";
+import { composeLink } from "#renderer/features/navigation/entry-links.ts";
 import { useStarlight } from "#renderer/lib/context.ts";
 import { BLUEPRINTS, type Blueprint, nameFor } from "./blueprints.ts";
 import { startCreating } from "./session.ts";
