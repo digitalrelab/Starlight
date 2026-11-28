@@ -5,10 +5,12 @@ const REASONS: Readonly<Record<string, SourceError["reason"]>> = {
   EEXIST: "AlreadyExists",
   EACCES: "PermissionDenied",
   EPERM: "PermissionDenied",
+  EROFS: "ReadOnly",
+  ENAMETOOLONG: "NameTooLong",
 };
 
-export const sourceError = (id: EntryId, reason: SourceError["reason"], message: string) =>
-  new SourceError({ entry: { source: LocalSource, id }, reason, message });
+export const sourceError = (id: EntryId, reason: SourceError["reason"], detail: string) =>
+  new SourceError({ entry: { source: LocalSource, id }, reason, detail });
 
 export const toSourceError = (id: EntryId) => (cause: unknown) => {
   const code = (cause as NodeJS.ErrnoException | undefined)?.code;
