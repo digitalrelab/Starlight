@@ -1,8 +1,9 @@
 import { Dialog } from "@base-ui/react";
 import { Cancel01Icon } from "@hugeicons-pro/core-stroke-rounded";
 import { cn } from "cn";
-import { type ReactNode, useRef } from "react";
+import { type ReactNode, useRef, useState } from "react";
 import { Card } from "./card.tsx";
+import { EscapeHandlers } from "./escape.ts";
 import { IconButton } from "./icon-button.tsx";
 import { ShortcutSurface } from "./shortcuts.ts";
 
@@ -13,12 +14,17 @@ interface RootProps {
 
 const Root = ({ onClose, children }: RootProps) => {
   const popupRef = useRef<HTMLDivElement>(null);
+  const [escapeHandlers] = useState(() => new Set<() => void>());
   return (
     <Dialog.Root
       open
       disablePointerDismissal
-      onOpenChange={(open) => {
-        if (!open) onClose();
+      onOpenChange={(open, details) => {
+        if (open) return;
+        const escape = details.reason === "escape-key" ? [...escapeHandlers].at(-1) : undefined;
+        if (!escape) return onClose();
+        details.cancel();
+        escape();
       }}
     >
       <Dialog.Portal>
@@ -28,7 +34,9 @@ const Root = ({ onClose, children }: RootProps) => {
           onKeyDown={(event) => event.preventBaseUIHandler()}
           className="fixed inset-0 z-overlay flex flex-col bg-surface-sunken outline-none"
         >
-          <ShortcutSurface value={popupRef}>{children}</ShortcutSurface>
+          <ShortcutSurface value={popupRef}>
+            <EscapeHandlers value={escapeHandlers}>{children}</EscapeHandlers>
+          </ShortcutSurface>
         </Dialog.Popup>
       </Dialog.Portal>
     </Dialog.Root>

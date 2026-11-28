@@ -5,7 +5,7 @@ import {
   Search01Icon,
 } from "@hugeicons-pro/core-stroke-rounded";
 import { type Finding, type FindStore, finding, type Tally } from "@starlight/editor/find";
-import { Icon, IconButton, useFullscreenElement, useShortcuts } from "@starlight/ui";
+import { Icon, IconButton, useEscape, useFullscreenElement, useShortcuts } from "@starlight/ui";
 import {
   type KeyboardEvent,
   type MouseEvent,
@@ -55,15 +55,11 @@ const FindBar = ({ finding }: { readonly finding: Finding }) => {
         ],
   );
 
+  useEscape(open ? finding.close : undefined);
+
   useEffect(() => {
     if (open) focus(input);
   }, [open]);
-
-  const closeOnEscape = (event: KeyboardEvent) => {
-    if (event.key !== "Escape" || event.nativeEvent.isComposing) return;
-    event.stopPropagation();
-    finding.close();
-  };
 
   const stepOnEnter = (event: KeyboardEvent) => {
     if (event.key !== "Enter" || event.nativeEvent.isComposing) return;
@@ -75,7 +71,6 @@ const FindBar = ({ finding }: { readonly finding: Finding }) => {
     <div className="pointer-events-none sticky top-0 z-10 h-0">
       <div
         inert={!open}
-        onKeyDown={closeOnEscape}
         data-closed={open ? undefined : ""}
         className="pointer-events-auto absolute top-3 right-4 flex h-9 items-center gap-1 rounded-lg bg-surface-overlay pr-1 pl-2.5 shadow-overlay transition-transform duration-200 ease-[cubic-bezier(0.32,0.72,0,1)] data-closed:-translate-y-[calc(100%+4rem)]"
       >
