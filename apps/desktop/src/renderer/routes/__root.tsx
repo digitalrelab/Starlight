@@ -11,6 +11,7 @@ import {
 } from "#renderer/features/settings/appearance.ts";
 import { useHiddenFilesToggle } from "#renderer/features/settings/files.ts";
 import { AppShell } from "#renderer/features/shell/app-shell.tsx";
+import { useReportPrompt } from "#renderer/features/shell/use-report-prompt.ts";
 import { type RouterContext, useStarlight } from "#renderer/lib/context.ts";
 import { useStore } from "#renderer/lib/store.ts";
 import { useWindowReady } from "#renderer/lib/use-window-ready.ts";
@@ -24,6 +25,7 @@ const Root = () => {
   useChatAppearance();
   useWindowReady();
   useHiddenFilesToggle();
+  useReportPrompt();
   return (
     <Interface.Root colorScheme={useStore(colorScheme)} pointerCursors={useStore(cursor) === "pointer"}>
       {onWelcome ? (

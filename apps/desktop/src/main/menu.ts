@@ -1,26 +1,27 @@
 import { BrowserWindow, Menu, type MenuItemConstructorOptions } from "electron";
 import { Channel } from "#shared/channels.ts";
+import { historyDirections } from "#shared/history.ts";
+import { PAGE_COMMANDS, type PageCommand } from "#shared/page-commands.ts";
 import { COMMAND_PALETTE_KEY, CREATE_PALETTE_KEY } from "#shared/command-palette.ts";
 import { PROJECT_SWITCHER_KEY } from "#shared/project-switcher.ts";
 import type { ZoomStep } from "#shared/zoom.ts";
-import { historyMenu } from "./history.ts";
+import { historyAvailability, historyMenu, stepHistory } from "./history.ts";
 
 const sendToFocused = (channel: string, ...args: ReadonlyArray<unknown>) =>
   BrowserWindow.getFocusedWindow()?.webContents.send(channel, ...args);
 
-const sendItem = (
-  label: string,
-  accelerator: string,
-  channel: string,
-  ...args: ReadonlyArray<unknown>
-): MenuItemConstructorOptions => ({
+const pageItem = (label: string, accelerator: string, command: PageCommand): MenuItemConstructorOptions => ({
+  id: command,
   label,
   accelerator,
-  click: () => sendToFocused(channel, ...args),
+  click: () => sendToFocused(command),
 });
 
-const zoomItem = (label: string, accelerator: string, step: ZoomStep) =>
-  sendItem(label, accelerator, Channel.zoomStep, step);
+const zoomItem = (label: string, accelerator: string, step: ZoomStep): MenuItemConstructorOptions => ({
+  label,
+  accelerator,
+  click: () => sendToFocused(Channel.zoomStep, step),
+});
 
 export const installMenu = () =>
   Menu.setApplicationMenu(
@@ -29,8 +30,8 @@ export const installMenu = () =>
       {
         label: "File",
         submenu: [
-          sendItem("New…", `CommandOrControl+${CREATE_PALETTE_KEY}`, Channel.createPalette),
-          sendItem("New Folder", `CommandOrControl+Shift+${CREATE_PALETTE_KEY}`, Channel.newFolder),
+          pageItem("New…", `CommandOrControl+${CREATE_PALETTE_KEY}`, Channel.createPalette),
+          pageItem("New Folder", `CommandOrControl+Shift+${CREATE_PALETTE_KEY}`, Channel.newFolder),
           { type: "separator" },
           { role: "close" },
         ],
@@ -39,8 +40,8 @@ export const installMenu = () =>
       {
         label: "View",
         submenu: [
-          sendItem("Command Palette…", `CommandOrControl+${COMMAND_PALETTE_KEY}`, Channel.commandPalette),
-          sendItem("Switch Project…", `CommandOrControl+${PROJECT_SWITCHER_KEY}`, Channel.projectSwitcher),
+          pageItem("Command Palette…", `CommandOrControl+${COMMAND_PALETTE_KEY}`, Channel.commandPalette),
+          pageItem("Switch Project…", `CommandOrControl+${PROJECT_SWITCHER_KEY}`, Channel.projectSwitcher),
           { type: "separator" },
           { role: "reload" },
           { role: "forceReload" },
@@ -50,7 +51,7 @@ export const installMenu = () =>
           zoomItem("Zoom In", "CommandOrControl+=", "in"),
           zoomItem("Zoom Out", "CommandOrControl+-", "out"),
           { type: "separator" },
-          sendItem("Toggle Hidden Files", "CommandOrControl+Shift+.", Channel.toggleHiddenFiles),
+          pageItem("Toggle Hidden Files", "CommandOrControl+Shift+.", Channel.toggleHiddenFiles),
           { type: "separator" },
           { role: "togglefullscreen" },
         ],
@@ -59,3 +60,39 @@ export const installMenu = () =>
       { role: "windowMenu" },
     ]),
   );
+
+const setEnabled = (id: string, enabled: boolean) => {
+  const item = Menu.getApplicationMenu()?.getMenuItemById(id);
+  if (item) item.enabled = enabled;
+};
+
+export const watchMenu = (window: BrowserWindow) => {
+  const { webContents } = window;
+  let prompting = false;
+
+  const updateMenu = () => {
+    if (!window.isFocused()) return;
+    const availability = historyAvailability(webContents);
+    for (const command of PAGE_COMMANDS) setEnabled(command, !prompting);
+    for (const direction of historyDirections) {
+      setEnabled(direction, !prompting && availability[direction]);
+    }
+  };
+  const publishHistory = () => {
+    webContents.send(Channel.history, historyAvailability(webContents));
+    updateMenu();
+  };
+
+  webContents.on("did-navigate-in-page", publishHistory);
+  webContents.ipc.on(Channel.historyRequest, publishHistory);
+  webContents.ipc.on(Channel.prompt, (_event, open: boolean) => {
+    prompting = open;
+    updateMenu();
+  });
+  window.on("focus", publishHistory);
+  window.on("swipe", (_event, direction) => {
+    if (prompting) return;
+    if (direction === "left") stepHistory(webContents, "back");
+    else if (direction === "right") stepHistory(webContents, "forward");
+  });
+};

@@ -12,6 +12,7 @@ import { byRecentCreation, type Creation, useCreations } from "#renderer/feature
 import { byRecentUse, projectDestination } from "#renderer/features/projects/project-memory.ts";
 import { ProjectAvatar } from "#renderer/features/projects/project-avatar.tsx";
 import { SETTINGS_SECTIONS } from "#renderer/features/settings/settings-pages.ts";
+import { defineLauncher } from "#renderer/features/shell/launchers.ts";
 import { useScope } from "#renderer/features/shell/use-scope.ts";
 import { useStarlight } from "#renderer/lib/context.ts";
 import { onMainMessage } from "#renderer/lib/main-messages.ts";
@@ -26,7 +27,7 @@ const RECENT_CHATS = 5;
 
 type Mode = "search" | "create";
 
-const isOpen = defineStore(false);
+const isOpen = defineLauncher("command-palette");
 const mode = defineStore<Mode>("search");
 const query = defineStore("");
 
