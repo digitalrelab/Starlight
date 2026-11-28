@@ -7,11 +7,10 @@ import { EntryIcon } from "#renderer/features/files/entry-icon.tsx";
 import { itemKindOf } from "#renderer/features/files/kind-icon.tsx";
 import { formatNumber } from "#renderer/lib/format.ts";
 import { listTarget, verticalStep } from "#renderer/lib/list-keys.ts";
-import { defineStored, oneOf } from "#renderer/lib/storage.ts";
-import { useStore } from "#renderer/lib/store.ts";
+import { definePanel, usePanel } from "#renderer/lib/panel.ts";
 import { Pager } from "./pager.tsx";
 
-const navigationPreference = defineStored("viewer.navigation", oneOf(["open", "closed"]), "open");
+const navigationPanel = definePanel("viewer.navigation");
 
 const WINDOW = 5;
 const ICON_SIZE = 20;
@@ -58,8 +57,7 @@ export const FolderNavigation = ({
   return (
     <PanelCard
       title={directoryName}
-      open={useStore(navigationPreference) === "open"}
-      onOpenChange={(open) => navigationPreference.set(open ? "open" : "closed")}
+      {...usePanel(navigationPanel)}
       aside={
         <>
           <span className="text-xs text-subtlest tabular-nums">

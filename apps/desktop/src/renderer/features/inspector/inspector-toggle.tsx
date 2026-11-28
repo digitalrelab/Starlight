@@ -1,21 +1,19 @@
 import { PanelRightIcon } from "@hugeicons-pro/core-stroke-rounded";
 import { IconButton } from "@starlight/ui";
-import { defineStored, oneOf } from "#renderer/lib/storage.ts";
-import { useStore } from "#renderer/lib/store.ts";
+import { definePanel, togglePanel, usePanel } from "#renderer/lib/panel.ts";
 
-export const inspectorPreference = defineStored("inspector", oneOf(["open", "closed"]), "open");
+export const inspectorPanel = definePanel("inspector");
 
 export const INSPECTOR_SHORTCUT = ["i"];
 
-export const toggleInspector = () =>
-  inspectorPreference.set(inspectorPreference.get() === "open" ? "closed" : "open");
+export const toggleInspector = () => togglePanel(inspectorPanel);
 
 export const InspectorToggle = () => (
   <IconButton
     label="Details"
     icon={PanelRightIcon}
     shortcut={INSPECTOR_SHORTCUT}
-    aria-pressed={useStore(inspectorPreference) === "open"}
+    aria-pressed={usePanel(inspectorPanel).open}
     onClick={toggleInspector}
   />
 );
