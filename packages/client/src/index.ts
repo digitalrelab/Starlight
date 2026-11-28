@@ -12,6 +12,7 @@ export type {
   DiskUsage,
   Draft,
   Entry,
+  EntryIdentity,
   EntryMatch,
   EntryRef,
   FileDetails,

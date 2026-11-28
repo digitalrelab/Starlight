@@ -40,6 +40,8 @@ const HandlersLive = HostRpcs.toLayer(
       CreateEntry: ({ projectId, directory, name, kind }) => entries.create(projectId, directory, name, kind),
       RenameEntry: ({ projectId, entry, sourceKey, name }) =>
         entries.rename(projectId, entry, sourceKey, name),
+      MoveEntries: ({ projectId, directory, entries: moving, into }) =>
+        entries.move(projectId, directory, moving, into),
       TrashEntries: ({ projectId, directory, names }) => entries.trash(projectId, directory, names),
       WatchEntries: ({ projectId }) => entries.watch(projectId),
       ListMedia: ({ projectId, directory }) => media.list(projectId, directory),
@@ -59,6 +61,8 @@ const HandlersLive = HostRpcs.toLayer(
       PrepareAgentProviders: () => agentProviders.prepare,
       InstallAgentProvider: ({ provider }) => agentProviders.install(provider),
       SignInAgentProvider: ({ provider }) => agentProviders.signIn(provider),
+      CheckAgentProviderUpdate: ({ provider }) => agentProviders.hasUpdate(provider),
+      UpdateAgentProvider: ({ provider }) => agentProviders.update(provider),
       CancelAgentProviderSetup: ({ provider }) => agentProviders.cancelSetup(provider),
       GetAgentUsage: () => usage.read,
       WatchAgentUsage: () => usage.reads,

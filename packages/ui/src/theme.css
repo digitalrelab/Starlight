@@ -177,6 +177,7 @@
   --background-color-surface: light-dark(var(--neutral-25), var(--dark-neutral-100));
   --background-color-surface-sunken: light-dark(var(--neutral-50), var(--dark-neutral-0));
   --background-color-surface-raised: light-dark(white, var(--dark-neutral-150));
+  --background-color-surface-control: light-dark(white, var(--dark-neutral-200));
   --background-color-surface-overlay: light-dark(white, var(--dark-neutral-200));
   --background-color-surface-overlay-raised: light-dark(white, var(--dark-neutral-250));
   --background-color-dark-ink-backdrop: light-dark(transparent, var(--dark-neutral-800));
