@@ -13,8 +13,13 @@ import {
   type ViewUpdate,
   WidgetType,
 } from "@codemirror/view";
-import { destinationOf, unescape } from "#text.ts";
-import { type Store, storeOf } from "@starlight/editor/store";
+import {
+  createLinkHosts,
+  type HostedLink,
+  inlineLinkOf,
+  type LinkHostRegistry,
+  sameLink,
+} from "./hosted-links.ts";
 
 const CHIP = "md-mention";
 
@@ -35,63 +40,34 @@ export const insertLink = (
   };
 };
 
-interface Mention {
-  readonly url: string;
-  readonly label: string;
-}
-
-interface MentionHost extends Mention {
-  readonly key: string;
-  readonly element: HTMLElement;
-}
-
-export type MentionHosts = Store<ReadonlyArray<MentionHost>>;
-
-interface Placed extends Mention {
+interface Placed extends HostedLink {
   readonly from: number;
   readonly to: number;
 }
 
-const createHosts = () => {
-  const hosts = storeOf<ReadonlyArray<MentionHost>>([]);
-  const store: MentionHosts = hosts;
-  return {
-    store,
-    mount: (element: HTMLElement, mention: Mention) =>
-      hosts.set([...hosts.get(), { ...mention, element, key: crypto.randomUUID() }]),
-    unmount: (element: HTMLElement) => hosts.set(hosts.get().filter((host) => host.element !== element)),
-  };
-};
-
-type Hosts = ReturnType<typeof createHosts>;
-
 class Chip extends WidgetType {
   constructor(
-    readonly mention: Mention,
+    readonly link: HostedLink,
     readonly selected: boolean,
-    readonly hosts: Hosts,
+    readonly hosts: LinkHostRegistry,
   ) {
     super();
   }
 
   override eq(other: Chip) {
-    return this.same(other) && other.selected === this.selected;
-  }
-
-  same({ mention }: Chip) {
-    return mention.url === this.mention.url && mention.label === this.mention.label;
+    return sameLink(other.link, this.link) && other.selected === this.selected;
   }
 
   toDOM() {
     const element = document.createElement("span");
     element.className = CHIP;
     element.toggleAttribute("data-selected", this.selected);
-    this.hosts.mount(element, this.mention);
+    this.hosts.mount(element, this.link);
     return element;
   }
 
   override updateDOM(element: HTMLElement, _view: EditorView, from: this) {
-    if (!this.same(from)) return false;
+    if (!sameLink(from.link, this.link)) return false;
     element.toggleAttribute("data-selected", this.selected);
     return true;
   }
@@ -110,14 +86,9 @@ const placedIn = (view: EditorView, recognizes: (url: string) => boolean) => {
       to,
       enter: ({ name, node }) => {
         if (name !== "Link") return;
-        const [open, close] = node.getChildren("LinkMark");
-        const target = node.getChild("URL");
-        if (!open || !close || !target || node.from < (placed.at(-1)?.to ?? 0)) return false;
-        const url = destinationOf(state.sliceDoc(target.from, target.to));
-        if (recognizes(url)) {
-          const label = unescape(state.sliceDoc(open.to, close.from));
-          placed.push({ from: node.from, to: node.to, url, label });
-        }
+        const link = inlineLinkOf(state, node);
+        if (!link || node.from < (placed.at(-1)?.to ?? 0)) return false;
+        if (recognizes(link.url)) placed.push({ ...link, from: node.from, to: node.to });
         return false;
       },
     });
@@ -128,10 +99,14 @@ const placedIn = (view: EditorView, recognizes: (url: string) => boolean) => {
 const covered = (selection: EditorSelection, { from, to }: Placed) =>
   selection.ranges.some((range) => range.from <= from && range.to >= to);
 
-const decorationsOf = (selection: EditorSelection, placed: ReadonlyArray<Placed>, hosts: Hosts) => {
+const decorationsOf = (
+  selection: EditorSelection,
+  placed: ReadonlyArray<Placed>,
+  hosts: LinkHostRegistry,
+) => {
   const builder = new RangeSetBuilder<Decoration>();
   for (const each of placed) {
-    const widget = new Chip({ url: each.url, label: each.label }, covered(selection, each), hosts);
+    const widget = new Chip(each, covered(selection, each), hosts);
     builder.add(each.from, each.to, Decoration.replace({ widget }));
   }
   return builder.finish();
@@ -140,7 +115,7 @@ const decorationsOf = (selection: EditorSelection, placed: ReadonlyArray<Placed>
 const plainPress = (event: MouseEvent) => event.button === 0 && !event.metaKey && !event.ctrlKey;
 
 export const mentionChips = (recognizes: (url: string) => boolean) => {
-  const hosts = createHosts();
+  const hosts = createLinkHosts();
 
   class Chips {
     placed: ReadonlyArray<Placed>;

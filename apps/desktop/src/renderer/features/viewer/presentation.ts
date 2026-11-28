@@ -2,22 +2,39 @@ import { type Entry, type FileSource, mediaTypeOf } from "@starlight/client";
 import { fileUrl } from "#shared/files.ts";
 import { renditionUrl } from "#shared/renditions.ts";
 
-type Presentation = "image" | "rendition" | "video" | "audio" | "markdown" | "text" | "none";
+type PicturePresentation = "image" | "rendition";
+
+type MediaPresentation = PicturePresentation | "video" | "audio";
+
+type Presentation = MediaPresentation | "markdown" | "text" | "none";
 
 const MAX_TEXT_BYTES = 16 * 1024 ** 2;
 
 const RENDITION_ONLY_TYPES = new Set(["image/heic", "image/heif", "image/tiff"]);
 
-export const presentationOf = ({ name, size }: Entry): Presentation => {
+const ANIMATED_OR_VECTOR_TYPES = new Set(["image/avif", "image/gif", "image/svg+xml", "image/webp"]);
+
+export const mediaPresentationOf = (name: string): MediaPresentation | undefined => {
   const type = mediaTypeOf(name);
-  if (type === undefined) return size > MAX_TEXT_BYTES ? "none" : "text";
-  if (type === "text/markdown") return size > MAX_TEXT_BYTES ? "none" : "markdown";
-  if (type.startsWith("video/")) return "video";
-  if (type.startsWith("audio/")) return "audio";
+  if (type?.startsWith("video/")) return "video";
+  if (type?.startsWith("audio/")) return "audio";
+  if (!type?.startsWith("image/")) return undefined;
   return RENDITION_ONLY_TYPES.has(type) ? "rendition" : "image";
+};
+
+export const presentationOf = ({ name, size }: Entry): Presentation => {
+  const media = mediaPresentationOf(name);
+  if (media) return media;
+  if (size > MAX_TEXT_BYTES) return "none";
+  return mediaTypeOf(name) === "text/markdown" ? "markdown" : "text";
 };
 
 const screenPixels = () => Math.max(window.screen.width, window.screen.height) * window.devicePixelRatio;
 
-export const pictureUrl = ({ token }: FileSource, presentation: "image" | "rendition") =>
+export const pictureUrl = ({ token }: FileSource, presentation: PicturePresentation) =>
   presentation === "image" ? fileUrl(token) : renditionUrl(token, screenPixels());
+
+export const embeddedPictureUrl = ({ token }: FileSource, name: string, width: number) =>
+  ANIMATED_OR_VECTOR_TYPES.has(mediaTypeOf(name) ?? "")
+    ? fileUrl(token)
+    : renditionUrl(token, width * window.devicePixelRatio);

@@ -1,4 +1,11 @@
-import { EntryId, EntryRef, SourceId } from "@starlight/contracts";
+import {
+  EntryId,
+  type EntryLocation,
+  EntryRef,
+  type FileSource,
+  type LinkTarget,
+  SourceId,
+} from "@starlight/contracts";
 
 export const entryRef = (source: string, id: string): EntryRef =>
   EntryRef.make({ source: SourceId.make(source), id: EntryId.make(id) });
@@ -11,3 +18,11 @@ export type LinkBase =
 
 export const linkBaseKey = (base: LinkBase) =>
   base._tag === "File" ? entryKey(base.ref) : JSON.stringify([base.id]);
+
+export type EntryTarget = Exclude<LinkTarget, { readonly _tag: "Chat" }>;
+
+export interface LinkedEntry {
+  readonly ref: EntryRef;
+  readonly location: EntryLocation;
+  readonly source: FileSource | null;
+}

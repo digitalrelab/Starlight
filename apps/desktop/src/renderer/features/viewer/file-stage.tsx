@@ -1,103 +1,19 @@
 import { type Entry, type EntryRef, type FileSource, textCodec } from "@starlight/client";
 import type { EditorProps } from "@starlight/editor";
-import { MediaPlayer } from "@starlight/media-player";
-import { cn, ScrollArea } from "@starlight/ui";
+import { ScrollArea } from "@starlight/ui";
 import { useQuery } from "@tanstack/react-query";
-import { type ReactNode, Suspense, useContext, useState } from "react";
+import { type ReactNode, Suspense, useContext } from "react";
 import { createPortal } from "react-dom";
-import { fileUrl } from "#shared/files.ts";
-import { renditionUrl } from "#shared/renditions.ts";
 import { useStarlight } from "#renderer/lib/context.ts";
-import { reveal } from "#renderer/lib/reveal.ts";
 import { FileSessionBanner } from "#renderer/features/files/file-session-banner.tsx";
-import { type ItemKind, KindIcon, itemKindOf } from "#renderer/features/files/kind-icon.tsx";
+import { itemKindOf } from "#renderer/features/files/kind-icon.tsx";
 import { UnsavedDot } from "#renderer/features/files/unsaved-dot.tsx";
 import { fileIsText } from "#renderer/features/files/file-is-text.ts";
 import { useFileSession } from "#renderer/features/files/use-file-session.ts";
 import { CodeEditor, DocumentEditor } from "./editors.ts";
-import { playerSettings } from "./player-settings.ts";
+import { Audio, Notice, Picture, Video } from "./media.tsx";
 import { pictureUrl, presentationOf } from "./presentation.ts";
 import { StatusSlot } from "./status-slot.ts";
-
-const PLACEHOLDER_PIXELS = 512;
-const COVER_PIXELS = 1024;
-
-const fill = "absolute inset-0 size-full object-contain";
-
-const Notice = ({ kind, children }: { readonly kind: ItemKind; readonly children: ReactNode }) => (
-  <div className="flex size-full flex-col items-center justify-center gap-3 text-subtle">
-    <KindIcon kind={kind} size={40} />
-    <p>{children}</p>
-  </div>
-);
-
-interface PictureProps {
-  readonly name: string;
-  readonly source: FileSource;
-  readonly presentation: "image" | "rendition";
-}
-
-const Picture = ({ name, source, presentation }: PictureProps) => {
-  const [failed, setFailed] = useState(false);
-  if (failed) return <Notice kind="image">Can’t open this image</Notice>;
-  return (
-    <div
-      className="group/fitted absolute inset-0 m-auto"
-      style={
-        source.dimensions
-          ? { maxWidth: source.dimensions.width, maxHeight: source.dimensions.height }
-          : undefined
-      }
-    >
-      <img
-        src={renditionUrl(source.token, PLACEHOLDER_PIXELS)}
-        alt=""
-        draggable={false}
-        className={cn(fill, "group-has-data-loaded/fitted:invisible")}
-      />
-      <img
-        src={pictureUrl(source, presentation)}
-        alt={name}
-        decoding="async"
-        draggable={false}
-        onLoad={reveal}
-        onError={() => setFailed(true)}
-        className={cn(fill, "invisible data-loaded:visible")}
-      />
-    </div>
-  );
-};
-
-const playbackFailure = (kind: "video" | "audio") => (
-  <>
-    <KindIcon kind={kind} size={40} />
-    <p>Can’t play this {kind}</p>
-  </>
-);
-
-const Video = ({ source }: { readonly source: FileSource }) => (
-  <MediaPlayer.Video
-    src={fileUrl(source.token)}
-    settings={playerSettings}
-    poster={renditionUrl(source.token, COVER_PIXELS)}
-    autoPlay
-    hasPageShortcuts
-    failure={playbackFailure("video")}
-    className="size-full"
-  />
-);
-
-const Audio = ({ source }: { readonly source: FileSource }) => (
-  <MediaPlayer.Audio
-    src={fileUrl(source.token)}
-    cover={renditionUrl(source.token, COVER_PIXELS)}
-    settings={playerSettings}
-    autoPlay
-    hasPageShortcuts
-    failure={playbackFailure("audio")}
-    className="size-full"
-  />
-);
 
 interface FileProps {
   readonly projectId: string;
@@ -178,11 +94,11 @@ export const FileStage = ({ projectId, directory, entry, composing }: Props) => 
   if (presentation === "none") return <Notice kind={itemKindOf(entry)}>No preview available</Notice>;
   if (source.isError) return <Notice kind={itemKindOf(entry)}>Can’t open this file</Notice>;
   if (!source.data) return null;
-  if (presentation === "video") return <Video source={source.data} />;
-  if (presentation === "audio") return <Audio source={source.data} />;
+  if (presentation === "video") return <Video source={source.data} autoPlay hasPageShortcuts />;
+  if (presentation === "audio") return <Audio source={source.data} autoPlay hasPageShortcuts />;
   if (presentation === "markdown")
     return <MarkdownFile projectId={projectId} entry={entry} source={source.data} composing={composing} />;
   if (presentation === "text")
     return <TextFile projectId={projectId} entry={entry} source={source.data} composing={composing} />;
-  return <Picture name={entry.name} source={source.data} presentation={presentation} />;
+  return <Picture name={entry.name} source={source.data} url={pictureUrl(source.data, presentation)} />;
 };
