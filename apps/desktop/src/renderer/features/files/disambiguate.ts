@@ -1,21 +1,22 @@
-export interface Placed {
-  readonly name: string;
-  readonly folders: ReadonlyArray<string>;
+import type { EntryMatch } from "@starlight/client";
+
+interface Place extends Pick<EntryMatch, "folders"> {
+  readonly entry: Pick<EntryMatch["entry"], "name">;
 }
 
-export const disambiguate = <A>(items: ReadonlyArray<A>, placeOf: (item: A) => Placed) => {
-  const depths = new Map(items.map((item) => [item, 1]));
-  const depthOf = (item: A) => depths.get(item) ?? 1;
-  const trailOf = (item: A) => placeOf(item).folders.slice(-depthOf(item)).join(" / ");
+export const disambiguate = (places: ReadonlyArray<Place>) => {
+  const depths = new Map(places.map((place) => [place, 1]));
+  const depthOf = (place: Place) => depths.get(place) ?? 1;
+  const trailOf = (place: Place) => place.folders.slice(-depthOf(place)).join(" / ");
   let ambiguous = true;
   while (ambiguous) {
     ambiguous = false;
-    const alike = Map.groupBy(items, (item) => `${placeOf(item).name}\0${trailOf(item)}`);
+    const alike = Map.groupBy(places, (place) => `${place.entry.name}\0${trailOf(place)}`);
     for (const group of alike.values()) {
       if (group.length < 2) continue;
-      for (const item of group) {
-        if (depthOf(item) >= placeOf(item).folders.length) continue;
-        depths.set(item, depthOf(item) + 1);
+      for (const place of group) {
+        if (depthOf(place) >= place.folders.length) continue;
+        depths.set(place, depthOf(place) + 1);
         ambiguous = true;
       }
     }

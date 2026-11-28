@@ -51,12 +51,10 @@ const markdownLink = (label: string, url: string) => `[${label.replace(/[[\]\\]/
 
 const linkTo = (name: string, path: string) => markdownLink(name, relativeUrlOf(path));
 
-type Item = Pick<Entry, "ref" | "name" | "kind" | "size" | "modifiedAt">;
-
-const describe = (item: Item, path: string) =>
-  item.kind === "directory"
-    ? `- ${linkTo(item.name, path)}: folder`
-    : `- ${linkTo(item.name, path)}: ${item.size} bytes, modified ${new Date(item.modifiedAt).toISOString()}`;
+const describe = (entry: Entry, path: string) =>
+  entry.kind === "directory"
+    ? `- ${linkTo(entry.name, path)}: folder`
+    : `- ${linkTo(entry.name, path)}: ${entry.size} bytes, modified ${new Date(entry.modifiedAt).toISOString()}`;
 
 const excerpt = (content: string, offset: number, limit: number, truncated: boolean) => {
   if (content === "") return text("The file is empty.");
@@ -145,11 +143,11 @@ export class AgentTools extends Context.Service<
         }
       };
 
-      const itemize = (projectId: ProjectId, items: ReadonlyArray<Item>, more: string | null) =>
+      const itemize = (projectId: ProjectId, entries: ReadonlyArray<Entry>, more: string | null) =>
         Effect.map(projects.pathsIn(projectId), (pathOf) => {
-          const lines = items.flatMap((item) => {
-            const path = pathOf(item.ref);
-            return path === null ? [] : [describe(item, path)];
+          const lines = entries.flatMap((entry) => {
+            const path = pathOf(entry.ref);
+            return path === null ? [] : [describe(entry, path)];
           });
           return text([...lines, ...(more === null ? [] : [more])].join("\n"));
         });

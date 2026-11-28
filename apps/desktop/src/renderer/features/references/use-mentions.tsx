@@ -1,7 +1,6 @@
 import { BubbleChatIcon } from "@hugeicons-pro/core-stroke-rounded";
 import {
   type Entry,
-  type EntryRef,
   type LinkBase,
   type ReferenceMatch,
   referenceUrl,
@@ -19,7 +18,7 @@ import { Icon } from "@starlight/ui";
 import { keepPreviousData, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useState, useSyncExternalStore } from "react";
 import { EntryIcon } from "#renderer/features/files/entry-icon.tsx";
-import { disambiguate, type Placed } from "#renderer/features/files/disambiguate.ts";
+import { disambiguate } from "#renderer/features/files/disambiguate.ts";
 import { itemKindOf } from "#renderer/features/files/kind-icon.tsx";
 import { hiddenFiles } from "#renderer/features/settings/files.ts";
 import { useStarlight } from "#renderer/lib/context.ts";
@@ -40,44 +39,35 @@ interface MentionScope {
   readonly relativeTo: LinkBase | null;
 }
 
-interface Place extends Placed, Pick<Entry, "kind"> {
-  readonly ref: EntryRef;
+interface Place {
+  readonly entry: Pick<Entry, "ref" | "name" | "kind">;
+  readonly folders: ReadonlyArray<string>;
   readonly token: string | null;
   readonly relativePath: string | null;
 }
 
 const placesOf = (match: ReferenceMatch): ReadonlyArray<Place> => {
   switch (match._tag) {
-    case "Entry": {
-      const { entry, folders, token, relativePath } = match;
-      return [{ ref: entry.ref, name: entry.name, kind: entry.kind, folders, token, relativePath }];
-    }
+    case "Entry":
+      return [match];
     case "Mount": {
       const { mount, projectName, relativePath } = match;
-      return [
-        {
-          ref: mount.root,
-          name: mount.name,
-          kind: "directory",
-          folders: [projectName],
-          token: null,
-          relativePath,
-        },
-      ];
+      const entry = { ref: mount.root, name: mount.name, kind: "directory" as const };
+      return [{ entry, folders: [projectName], token: null, relativePath }];
     }
     case "Chat":
       return [];
   }
 };
 
-const placeChoice = (place: Place, detail: string | undefined): MentionChoice => {
-  const { ref, name, kind, token, relativePath } = place;
+const placeChoice = ({ entry, token, relativePath }: Place, detail: string | undefined): MentionChoice => {
+  const { ref, name, kind } = entry;
   const url = relativePath === null ? referenceUrl({ _tag: "Entry", ref }) : relativeUrlOf(relativePath);
   return {
     key: url,
     url,
     group: kind === "directory" ? "Folders" : "Files",
-    leading: <EntryIcon kind={itemKindOf(place)} token={token} />,
+    leading: <EntryIcon kind={itemKindOf(entry)} token={token} />,
     label: name,
     detail,
   };
@@ -92,9 +82,9 @@ const groupRank = (choice: MentionChoice) => GROUPS.indexOf(choice.group);
 
 const choicesOf = (matches: ReadonlyArray<ReferenceMatch>) => {
   const places = matches.flatMap(placesOf);
-  const detailOf = disambiguate(places, (place) => place);
-  const named = Map.groupBy(places, ({ name }) => name);
-  const collides = ({ name }: Place) => (named.get(name)?.length ?? 0) > 1;
+  const detailOf = disambiguate(places);
+  const named = Map.groupBy(places, ({ entry }) => entry.name);
+  const collides = ({ entry }: Place) => (named.get(entry.name)?.length ?? 0) > 1;
   return [
     ...places.map((place) => placeChoice(place, collides(place) ? detailOf(place) : undefined)),
     ...matches.flatMap((match) => (match._tag === "Chat" ? [chatChoice(match)] : [])),

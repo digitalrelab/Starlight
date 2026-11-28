@@ -14,6 +14,8 @@ import { locationIn, ownerOf, Projects } from "./projects.ts";
 const FOLDER_LIMIT = 8;
 const FILE_LIMIT = 24;
 
+const entryOf = (found: FoundEntry) => toEntry(found.source, found, found.fileId);
+
 export class EntrySearch extends Context.Service<
   EntrySearch,
   {
@@ -41,18 +43,17 @@ export class EntrySearch extends Context.Service<
       const tokens = yield* FileTokens;
 
       const matchOf = (found: FoundEntry, driver: SourceDriver, candidates: ReadonlyArray<Project>) => {
-        const entry = toEntry(found.source, found, found.fileId);
+        const entry = entryOf(found);
         const owner = ownerOf(candidates, driver, entry.ref);
         if (!owner) return Option.none<EntryMatch>();
         const { project, mount } = owner;
+        const trail = driver.trail(mount.root.id, found.id);
         return Option.some<EntryMatch>({
           entry,
           location: locationIn(project, driver, entry),
-          token:
-            found.kind === "file" && found.fileId
-              ? tokens.issue(entry.ref, { ...found, fileId: found.fileId })
-              : null,
-          folders: [mount.name, ...driver.trail(mount.root.id, found.parent).map(({ name }) => name)],
+          token: entry.fileId ? tokens.issue(entry.ref, { ...found, fileId: entry.fileId }) : null,
+          folders:
+            trail.length === 0 ? [project.name] : [mount.name, ...trail.slice(0, -1).map(({ name }) => name)],
         });
       };
 
@@ -89,7 +90,7 @@ export class EntrySearch extends Context.Service<
           const { mounts } = yield* projects.get(projectId);
           const within = mounts.map(({ root }) => root);
           const found = yield* find({ text: query, group: "all", within, includeHidden: false, limit });
-          return found.map((entry) => toEntry(entry.source, entry, entry.fileId));
+          return found.map(entryOf);
         }),
         searchColor: Effect.fn("EntrySearch.searchColor")(function* (color, preferred, includeHidden) {
           return yield* matchesOf(yield* store.searchColor(color, includeHidden, FILE_LIMIT), preferred);

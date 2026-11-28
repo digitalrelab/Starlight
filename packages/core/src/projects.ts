@@ -39,11 +39,7 @@ export const ownerOf = (projects: ReadonlyArray<Project>, driver: SourceDriver, 
   return undefined;
 };
 
-export const locationIn = (
-  project: Project,
-  driver: SourceDriver,
-  { ref, kind }: Pick<Entry, "ref" | "kind">,
-): EntryLocation => ({
+export const locationIn = (project: Project, driver: SourceDriver, { ref, kind }: Entry): EntryLocation => ({
   project: project.id,
   directory: kind === "directory" ? ref : { source: ref.source, id: driver.parent(ref.id) },
 });

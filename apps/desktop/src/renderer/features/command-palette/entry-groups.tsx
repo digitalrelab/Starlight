@@ -42,10 +42,7 @@ export const useEntryGroups = (text: string, projectId: string | null): Readonly
     queries.colorSearch(color?.query ?? null, projectId, includeHidden),
   );
   if (!searching) return [];
-  const detailOf = disambiguate<EntryMatch>([...data, ...colored], ({ entry, folders }) => ({
-    name: entry.name,
-    folders,
-  }));
+  const detailOf = disambiguate([...data, ...colored]);
   const itemOf = (match: EntryMatch): CommandItem => ({
     key: JSON.stringify(match.entry.ref),
     label: match.entry.name,
