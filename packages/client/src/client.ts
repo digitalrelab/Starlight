@@ -23,7 +23,7 @@ import {
 import { Context, Effect, Layer, ManagedRuntime, Stream } from "effect";
 import { RpcClient, type RpcClientError } from "effect/rpc";
 import type { EntryTarget, LinkBase, LinkedEntry } from "./refs.ts";
-import { layerProtocolPort } from "./transport.ts";
+import { layerMessagePort } from "./transport.ts";
 
 type HostClient = RpcClient.FromGroup<typeof HostRpcs, RpcClientError.RpcClientError>;
 type ShellClient = RpcClient.FromGroup<typeof ShellRpcs, RpcClientError.RpcClientError>;
@@ -41,8 +41,8 @@ export interface PortSources {
 export const createClient = (ports: PortSources) => {
   const runtime = ManagedRuntime.make(
     Layer.mergeAll(
-      Layer.effect(Host)(RpcClient.make(HostRpcs)).pipe(Layer.provide(layerProtocolPort(ports.host))),
-      Layer.effect(Shell)(RpcClient.make(ShellRpcs)).pipe(Layer.provide(layerProtocolPort(ports.shell))),
+      Layer.effect(Host)(RpcClient.make(HostRpcs)).pipe(Layer.provide(layerMessagePort(ports.host))),
+      Layer.effect(Shell)(RpcClient.make(ShellRpcs)).pipe(Layer.provide(layerMessagePort(ports.shell))),
     ),
   );
   const host = <A, E>(f: (client: HostClient) => Effect.Effect<A, E>) => runtime.runPromise(Host.use(f));

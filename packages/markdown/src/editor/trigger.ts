@@ -1,4 +1,3 @@
-import { createStore, type ReadableStore } from "@starlight/store";
 import { syntaxTree } from "@codemirror/language";
 import {
   type EditorState,
@@ -19,6 +18,7 @@ import {
   ViewPlugin,
 } from "@codemirror/view";
 import type { SyntaxNode } from "@lezer/common";
+import { createStore, type ReadableStore } from "@starlight/store";
 import { useState } from "react";
 
 export interface TriggerSource<Choice> {

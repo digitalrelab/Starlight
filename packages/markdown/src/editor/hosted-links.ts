@@ -1,6 +1,6 @@
-import { createStore, type ReadableStore } from "@starlight/store";
 import type { EditorState } from "@codemirror/state";
 import type { SyntaxNode } from "@lezer/common";
+import { createStore, type ReadableStore } from "@starlight/store";
 import { destinationOf, unescape } from "#text.ts";
 
 export interface HostedLink {

@@ -1,3 +1,4 @@
+import { layerClientProtocol } from "@starlight/contracts";
 import { Effect, Layer, Queue, Schema } from "effect";
 import { RpcServer } from "effect/rpc";
 import type { FromClientEncoded } from "effect/rpc/RpcMessage";
@@ -50,3 +51,11 @@ export const serve = <E, R>(port: MainPortLike, server: Layer.Layer<never, E, R 
       port.on("close", () => resume(Effect.void));
     }),
   ).pipe(Effect.ensuring(Effect.sync(() => port.close())));
+
+export const layerMainPort = (acquire: () => Promise<MainPortLike>) =>
+  layerClientProtocol(async (receive) => {
+    const port = await acquire();
+    port.on("message", ({ data }) => receive(data));
+    port.start();
+    return port;
+  });

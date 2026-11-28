@@ -1,4 +1,3 @@
-import { createStore, type ReadableStore } from "@starlight/store";
 import {
   EditorSelection,
   Prec,
@@ -15,6 +14,7 @@ import {
   ViewPlugin,
   type ViewUpdate,
 } from "@codemirror/view";
+import { createStore, type ReadableStore } from "@starlight/store";
 
 const MATCH_LIMIT = 10_000;
 const COUNT_DELAY = 120;
