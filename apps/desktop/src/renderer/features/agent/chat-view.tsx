@@ -25,6 +25,7 @@ export const ChatView = ({ chatId }: { readonly chatId: string }) => {
         messages={detail.messages}
         draft={detail.draft}
         failure={detail.failure}
+        projectId={detail.chat.projectId}
         ref={transcript}
         className="mx-auto w-full max-w-2xl px-6"
       />

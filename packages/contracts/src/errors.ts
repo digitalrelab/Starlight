@@ -50,6 +50,14 @@ export class DirectoryMissing extends Schema.TaggedError<DirectoryMissing>()("Di
   }
 }
 
+export class PathNotFound extends Schema.TaggedError<PathNotFound>()("PathNotFound", {
+  path: Schema.String,
+}) {
+  override get message() {
+    return `Not found in the project: ${this.path}`;
+  }
+}
+
 export class SourceError extends Schema.TaggedError<SourceError>()("SourceError", {
   entry: EntryRef,
   reason: Schema.Literals(["NotFound", "AlreadyExists", "PermissionDenied", "Unknown"]),

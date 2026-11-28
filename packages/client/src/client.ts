@@ -80,6 +80,8 @@ export const createClient = (ports: PortSources) => {
       ignorePatterns: () => host((c) => c.GetIgnorePatterns()),
       setIgnorePatterns: (patterns: ReadonlyArray<string>) => host((c) => c.SetIgnorePatterns({ patterns })),
       resolve: (from: EntryRef, path: string) => host((c) => c.ResolveEntry({ from, path })),
+      resolvePath: (projectId: string, path: string) =>
+        host((c) => c.ResolveProjectPath({ projectId: id(projectId), path })),
     },
     references: {
       search: (

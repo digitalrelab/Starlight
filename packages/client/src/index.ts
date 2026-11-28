@@ -43,6 +43,7 @@ export {
   DirectoryMissing,
   fileKindOf,
   mediaTypeOf,
+  pathOfUrl,
   referenceOf,
   referenceUrl,
 } from "@starlight/contracts";

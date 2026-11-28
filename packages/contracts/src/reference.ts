@@ -11,18 +11,9 @@ export const Reference = Schema.Union([
 export type Reference = typeof Reference.Type;
 
 const SCHEME = "starchive:";
+const ANY_SCHEME = /^[a-z][a-z\d+.-]*:/i;
 const REFERENCE_URL = /^starchive:(?:entry\/([^/]+)\/(.+)|chat\/([^/]+))$/;
 const decodeReference = Schema.decodeUnknownOption(Reference);
-
-const encodeSegment = (segment: string) =>
-  encodeURIComponent(segment).replace(/[()]/g, (char) => `%${char.charCodeAt(0).toString(16).toUpperCase()}`);
-
-const encodePath = (path: string) => path.split("/").map(encodeSegment).join("/");
-
-export const referenceUrl = (reference: Reference) =>
-  reference._tag === "Entry"
-    ? `${SCHEME}entry/${encodeSegment(reference.ref.source)}/${encodePath(reference.ref.id)}`
-    : `${SCHEME}chat/${encodeSegment(reference.id)}`;
 
 const decode = (text: string) => {
   try {
@@ -31,6 +22,19 @@ const decode = (text: string) => {
     return undefined;
   }
 };
+
+const encodeSegment = (segment: string) =>
+  encodeURIComponent(segment).replace(/[()]/g, (char) => `%${char.charCodeAt(0).toString(16).toUpperCase()}`);
+
+export const pathUrl = (path: string) => path.split("/").map(encodeSegment).join("/");
+
+export const pathOfUrl = (url: string) =>
+  url === "" || url.startsWith("/") || ANY_SCHEME.test(url) ? undefined : decode(url);
+
+export const referenceUrl = (reference: Reference) =>
+  reference._tag === "Entry"
+    ? `${SCHEME}entry/${encodeSegment(reference.ref.source)}/${pathUrl(reference.ref.id)}`
+    : `${SCHEME}chat/${encodeSegment(reference.id)}`;
 
 export const referenceOf = (url: string): Reference | undefined => {
   const [, source, id, chat] = REFERENCE_URL.exec(url) ?? [];

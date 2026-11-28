@@ -1,5 +1,5 @@
 import { BubbleChatIcon } from "@hugeicons-pro/core-stroke-rounded";
-import { type EntryRef, referenceOf } from "@starlight/client";
+import { type EntryRef, pathOfUrl, type Reference, referenceOf } from "@starlight/client";
 import type { RenderLink } from "@starlight/markdown";
 import { cn, Icon } from "@starlight/ui";
 import { useQuery } from "@tanstack/react-query";
@@ -57,10 +57,30 @@ const EntryChip = ({ entry, label }: { readonly entry: EntryRef; readonly label:
   );
 };
 
-export const renderReference: RenderLink = ({ url, label }) => {
-  const reference = referenceOf(url);
-  if (!reference) return undefined;
-  return reference._tag === "Entry" ? (
+const PathChip = ({
+  projectId,
+  path,
+  label,
+}: {
+  readonly projectId: string;
+  readonly path: string;
+  readonly label: ReactNode;
+}) => {
+  const { queries } = useStarlight();
+  const { data: entry, isError } = useQuery(queries.projectPath(projectId, path));
+  return entry ? (
+    <EntryChip entry={entry} label={label} />
+  ) : (
+    <Chip
+      icon={<EntryIcon kind="other" token={null} size={ICON_SIZE} />}
+      label={label}
+      unresolved={isError ? "No longer exists" : undefined}
+    />
+  );
+};
+
+const referenceChip = (reference: Reference, label: ReactNode) =>
+  reference._tag === "Entry" ? (
     <EntryChip entry={reference.ref} label={label} />
   ) : (
     <Chip
@@ -69,4 +89,17 @@ export const renderReference: RenderLink = ({ url, label }) => {
       link={chatLink(reference)}
     />
   );
+
+export const renderReference: RenderLink = ({ url, label }) => {
+  const reference = referenceOf(url);
+  return reference && referenceChip(reference, label);
 };
+
+export const projectLinkRenderer =
+  (projectId: string): RenderLink =>
+  ({ url, label }) => {
+    const reference = referenceOf(url);
+    if (reference) return referenceChip(reference, label);
+    const path = pathOfUrl(url);
+    return path === undefined ? undefined : <PathChip projectId={projectId} path={path} label={label} />;
+  };
