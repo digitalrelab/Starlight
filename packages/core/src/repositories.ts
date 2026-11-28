@@ -275,7 +275,7 @@ export class Repositories extends Context.Service<
             Effect.flatMap(store.has(id), (trusted) =>
               trusted
                 ? use
-                : Effect.fail(new RepositoryFailed({ message: `The user doesn't trust ${name}.` })),
+                : Effect.fail(new RepositoryFailed({ message: "The user doesn't trust this repository." })),
             );
           return {
             name,

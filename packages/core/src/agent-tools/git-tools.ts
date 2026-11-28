@@ -1,4 +1,4 @@
-import { linkTargetOf, type RepositoryHead } from "@starlight/contracts";
+import { entryName, linkTargetOf, type RepositoryHead } from "@starlight/contracts";
 import { Array as Arr, Effect, Result, Schema } from "effect";
 import { Projects } from "#projects.ts";
 import { type OpenedRepository, Repositories } from "#repositories.ts";
@@ -50,19 +50,28 @@ export const makeGitTools = Effect.gen(function* () {
     Effect.flatMap(chosen, (list) =>
       list.length === 0
         ? Effect.fail(new ToolFailed({ message: NO_REPOSITORY }))
-        : Effect.forEach(list, (repository) => Effect.result(repositories.open(projectId, repository))),
+        : Effect.forEach(list, (repository) =>
+            repositories.open(projectId, repository).pipe(
+              Effect.mapError(
+                ({ message }) => new ToolFailed({ message: `${entryName(repository.folder)}: ${message}` }),
+              ),
+              Effect.result,
+            ),
+          ),
     );
 
   const find = Effect.fnUntraced(function* (chat: AgentChat, link: string | undefined) {
-    const [opened, failures] = Arr.partition(yield* openAll(chat), (result) => result);
-    const [first] = opened;
-    if (!first) return yield* new ToolFailed({ message: failures.map(({ message }) => message).join("\n") });
+    const results = yield* openAll(chat);
     if (link === undefined) {
-      if (opened.length === 1) return { repository: first, ref: first.folder };
-      return yield* new ToolFailed({
-        message: "This chat is working in several repositories. Pass a link to choose one.",
-      });
+      const [only, ...others] = results;
+      if (!only || others.length > 0)
+        return yield* new ToolFailed({
+          message: "This chat is working in several repositories. Pass a link to choose one.",
+        });
+      const repository = yield* Effect.fromResult(only);
+      return { repository, ref: repository.folder };
     }
+    const [opened, failures] = Arr.partition(results, (result) => result);
     const ref = yield* refOfLink(link, (path) => projects.resolvePath(chat.projectId, path));
     const repository = opened
       .filter((candidate) => candidate.contains(ref))
@@ -71,7 +80,12 @@ export const makeGitTools = Effect.gen(function* () {
         undefined,
       );
     if (!repository)
-      return yield* new ToolFailed({ message: "That isn't in a repository this chat is working in." });
+      return yield* new ToolFailed({
+        message: [
+          "That isn't in a repository this chat can read.",
+          ...failures.map(({ message }) => message),
+        ].join("\n"),
+      });
     return { repository, ref };
   });
 
@@ -84,20 +98,26 @@ export const makeGitTools = Effect.gen(function* () {
       (chat) =>
         Effect.gen(function* () {
           const pathOf = yield* projects.pathsIn(chat.projectId);
-          const reports = yield* Effect.forEach(yield* openAll(chat), (result) =>
-            Effect.gen(function* () {
-              if (Result.isFailure(result)) return result.failure.message;
-              const { name, folder, refOf, head, changes } = result.success;
-              const title = `${linkTo(name, pathOf(folder) ?? name)}${headText(yield* head)}`;
-              const { total, changes: listed } = yield* changes(CHANGE_LIMIT);
-              if (total === 0) return `${title}: no uncommitted changes.`;
-              const lines = listed.map(({ path, type }) => {
-                const linked = pathOf(refOf(path));
-                return `- ${type}: ${linked === null ? path : linkTo(path, linked)}`;
-              });
-              const more = total - listed.length;
-              return [`${title}:`, ...lines, ...(more > 0 ? [`…and ${more} more.`] : [])].join("\n");
-            }).pipe(Effect.catch(({ message }) => Effect.succeed(message))),
+          const report = Effect.fnUntraced(function* (repository: OpenedRepository) {
+            const { name, folder, refOf, head, changes } = repository;
+            const title = `${linkTo(name, pathOf(folder) ?? name)}${headText(yield* head)}`;
+            return yield* changes(CHANGE_LIMIT).pipe(
+              Effect.map(({ total, changes: listed }) => {
+                if (total === 0) return `${title}: no uncommitted changes.`;
+                const lines = listed.map(({ path, type }) => {
+                  const linked = pathOf(refOf(path));
+                  return `- ${type}: ${linked === null ? path : linkTo(path, linked)}`;
+                });
+                const more = total - listed.length;
+                return [`${title}:`, ...lines, ...(more > 0 ? [`…and ${more} more.`] : [])].join("\n");
+              }),
+              Effect.catch(({ message }) => Effect.succeed(`${title}: ${message}`)),
+            );
+          });
+          const reports = yield* Effect.forEach(
+            yield* openAll(chat),
+            Result.match({ onFailure: ({ message }) => Effect.succeed(message), onSuccess: report }),
+            { concurrency: "unbounded" },
           );
           return text(reports.join("\n\n"));
         }),

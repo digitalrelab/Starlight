@@ -108,12 +108,10 @@ export const RepositoryPicker = ({ projectId, value, onChange }: Props) => {
                   <span title={choice.folder.id} className="min-w-0 truncate">
                     {choice.name}
                   </span>
-                  {choice.trusted === false ? (
-                    <span className="ml-auto shrink-0 text-sm text-subtlest">Not trusted</span>
-                  ) : null}
-                  {chosen.includes(choice) ? (
-                    <Icon icon={Tick02Icon} className="ml-auto text-subtle" />
-                  ) : null}
+                  <span className="ml-auto flex shrink-0 items-center gap-2 text-sm text-subtlest">
+                    {choice.trusted === false ? "Not trusted" : null}
+                    {chosen.includes(choice) ? <Icon icon={Tick02Icon} className="text-subtle" /> : null}
+                  </span>
                 </button>
               ))}
             </ScrollArea>
