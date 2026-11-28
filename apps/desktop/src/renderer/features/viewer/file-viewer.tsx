@@ -1,8 +1,10 @@
 import { ArrowLeft01Icon } from "@hugeicons-pro/core-stroke-rounded";
-import type { Entry, EntryRef } from "@starlight/client";
+import { type Entry, type EntryRef, entryKey } from "@starlight/client";
 import { Button, Icon, Theater, useShortcuts } from "@starlight/ui";
 import { useEffect, useEffectEvent, useState } from "react";
-import { KindIcon, itemKindOf } from "#renderer/features/files/kind-icon.tsx";
+import { useDirectoryMedia } from "#renderer/features/files/directory-media.ts";
+import { EntryIcon } from "#renderer/features/files/entry-icon.tsx";
+import { itemKindOf } from "#renderer/features/files/kind-icon.tsx";
 import { Inspector } from "#renderer/features/inspector/inspector.tsx";
 import {
   INSPECTOR_SHORTCUT,
@@ -74,6 +76,7 @@ export const FileViewer = ({
   const [statusSlot, setStatusSlot] = useState<HTMLElement | null>(null);
   const index = files.findIndex(({ ref }) => ref.id === file.id && ref.source === file.source);
   const current = files[index];
+  const media = useDirectoryMedia(projectId, directory);
   const previous = index > 0 ? files[index - 1] : undefined;
   const next = index >= 0 ? files[index + 1] : undefined;
   const prefetch = usePrefetch(projectId, directory, inspectorOpen);
@@ -115,7 +118,10 @@ export const FileViewer = ({
         <Theater.Title>
           {current ? (
             <>
-              <KindIcon kind={itemKindOf(current)} />
+              <EntryIcon
+                kind={itemKindOf(current)}
+                token={media?.get(entryKey(current.ref))?.token ?? null}
+              />
               <span className="truncate">{current.name}</span>
             </>
           ) : null}
