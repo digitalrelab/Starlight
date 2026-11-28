@@ -34,6 +34,17 @@ const Name = ({ project }: { readonly project: Project }) => {
   );
 };
 
+const Location = ({ path }: { readonly path: string }) => {
+  const parent = path.slice(0, path.lastIndexOf("/")) || "/";
+  const cut = parent.lastIndexOf("/");
+  return (
+    <Item.Description title={path} className="flex max-w-80">
+      <span className="truncate">{parent.slice(0, cut)}</span>
+      <span className="shrink-0">{parent.slice(cut)}</span>
+    </Item.Description>
+  );
+};
+
 const Folder = ({
   projectId,
   mount,
@@ -52,7 +63,7 @@ const Folder = ({
         </Item.Media>
         <Item.Content>
           <Item.Title>{mount.name}</Item.Title>
-          <Item.Description className="truncate">{mount.root.id}</Item.Description>
+          <Location path={mount.root.id} />
         </Item.Content>
       </Item.Main>
       <Menu.Root>
