@@ -2,7 +2,7 @@ import { FolderIcon } from "@hugeicons-pro/core-stroke-rounded";
 import type { CreatableKind, Entry } from "@starlight/client";
 import type { IconProps } from "@starlight/ui";
 import { MarkdownIcon } from "#renderer/features/files/markdown-icon.ts";
-import { loadEditor } from "#renderer/features/viewer/markdown-file.ts";
+import { loadDocumentEditor } from "#renderer/features/viewer/editors.ts";
 
 const STEM = "Untitled";
 
@@ -23,7 +23,7 @@ export const BLUEPRINTS: ReadonlyArray<Blueprint> = [
     kind: "file",
     extension: ".md",
     instant: true,
-    prepare: loadEditor,
+    prepare: loadDocumentEditor,
   },
 ];
 
