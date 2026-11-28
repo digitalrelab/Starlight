@@ -414,11 +414,13 @@ const createSubscriptions = (client: StarlightClient, queryClient: QueryClient, 
               ? { ...detail, draft: applyDraftChanges(detail.draft, event.changes) }
               : detail,
           );
-        case "MessageAdded":
+        case "MessageChanged":
           void queryClient.invalidateQueries({ queryKey: chatsKey });
           return update((detail) => ({
             ...detail,
-            messages: has(detail, event.message.id) ? detail.messages : [...detail.messages, event.message],
+            messages: has(detail, event.message.id)
+              ? detail.messages.map((message) => (message.id === event.message.id ? event.message : message))
+              : [...detail.messages, event.message],
             draft: detail.draft?.id === event.message.id ? null : detail.draft,
           }));
       }
