@@ -20,11 +20,12 @@ import {
 import { DirectoryView } from "#renderer/features/browser/directory-view.tsx";
 import { layoutPreference } from "#renderer/features/browser/layout-preference.ts";
 import { LayoutSwitcher } from "#renderer/features/browser/layout-switcher.tsx";
+import { useListedEntries } from "#renderer/features/browser/listed-entries.ts";
+import { SortMenu } from "#renderer/features/browser/sort-menu.tsx";
 import { layouts } from "#renderer/features/browser/layouts/registry.ts";
 import { NewEntryMenu } from "#renderer/features/browser/naming/new-entry-menu.tsx";
 import { PanelView } from "#renderer/features/browser/panel/panel-view.tsx";
 import { useFoldersAhead } from "#renderer/features/browser/use-folders-ahead.ts";
-import { hiddenFiles, visibleEntries } from "#renderer/features/settings/files.ts";
 import { PageError } from "#renderer/features/shell/page-error.tsx";
 import { PageHeader } from "#renderer/features/shell/page-header.tsx";
 import { FileViewer } from "#renderer/features/viewer/file-viewer.tsx";
@@ -71,8 +72,7 @@ function Browser() {
   const preference = layoutPreference(projectId);
   const layout = useStore(preference);
   const Layout = layouts[layout].component;
-  const showHidden = useStore(hiddenFiles) === "show";
-  const entries = visibleEntries(listing, showHidden);
+  const entries = useListedEntries(projectId)(listing);
   useEffect(() => subscriptions.entries(projectId), [subscriptions, projectId]);
 
   const showFile = (shown: EntryRef) => {
@@ -117,6 +117,7 @@ function Browser() {
               />
             ) : null}
             <AddMountButton projectId={projectId} />
+            <SortMenu projectId={projectId} />
             <LayoutSwitcher value={layout} onChange={preference.set} />
           </>
         }

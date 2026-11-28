@@ -1,0 +1,16 @@
+import type { Listing } from "@starlight/client";
+import { hiddenFiles, visibleEntries } from "#renderer/features/settings/files.ts";
+import { useStore } from "#renderer/lib/store.ts";
+import { type Sorting, sortEntries, sortingPreference } from "./sorting.ts";
+
+const listedEntries = (listing: Listing, showHidden: boolean, sorting: Sorting) =>
+  sortEntries(visibleEntries(listing, showHidden), sorting);
+
+export const useListedEntries = (projectId: string) => {
+  const showHidden = useStore(hiddenFiles) === "show";
+  const sorting = useStore(sortingPreference(projectId));
+  return (listing: Listing) => listedEntries(listing, showHidden, sorting);
+};
+
+export const currentlyListed = (projectId: string, listing: Listing) =>
+  listedEntries(listing, hiddenFiles.get() === "show", sortingPreference(projectId).get());

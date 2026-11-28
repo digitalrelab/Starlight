@@ -1,8 +1,9 @@
+import { Tick02Icon } from "@hugeicons-pro/core-stroke-rounded";
 import { ContextMenu as BaseContextMenu, Menu as BaseMenu } from "@base-ui/react";
 import { cn } from "cn";
 import { type ComponentProps, createContext, type ReactNode, use, useRef, useState } from "react";
-import { type Glyph, renderGlyph } from "./icon.tsx";
-import { listBody, listItem } from "./list.tsx";
+import { type Glyph, Icon, renderGlyph } from "./icon.tsx";
+import { listBody, listGroupLabel, listItem } from "./list.tsx";
 import { popupSurface } from "./popup.ts";
 
 const POSITIONING = { align: "start", sideOffset: 4, collisionPadding: 8 } as const;
@@ -106,6 +107,38 @@ const Item = ({ icon, children, ...props }: ItemProps) => (
   </BaseMenu.Item>
 );
 
+const GroupLabel = ({ children }: { readonly children: ReactNode }) => (
+  <BaseMenu.GroupLabel className={cn(listGroupLabel, "group-data-[filtering]/list:hidden")}>
+    {children}
+  </BaseMenu.GroupLabel>
+);
+
+interface RadioGroupProps<Value extends string> {
+  readonly value: Value;
+  readonly onValueChange: (value: Value) => void;
+  readonly children: ReactNode;
+}
+
+const RadioGroup = <Value extends string>({ value, onValueChange, children }: RadioGroupProps<Value>) => (
+  <BaseMenu.RadioGroup value={value} onValueChange={(next: Value) => onValueChange(next)}>
+    {children}
+  </BaseMenu.RadioGroup>
+);
+
+interface RadioItemProps extends Omit<ComponentProps<typeof BaseMenu.RadioItem>, "className"> {
+  readonly icon?: Glyph;
+}
+
+const RadioItem = ({ icon, children, ...props }: RadioItemProps) => (
+  <BaseMenu.RadioItem className={cn(listItem, "data-[checked]:text-default")} {...props}>
+    {icon ? renderGlyph(icon) : null}
+    {children}
+    <BaseMenu.RadioItemIndicator className="ml-auto pl-4 text-subtle">
+      <Icon icon={Tick02Icon} />
+    </BaseMenu.RadioItemIndicator>
+  </BaseMenu.RadioItem>
+);
+
 const Separator = () => (
   <BaseMenu.Separator className="-mx-1.5 my-1.5 border-t border-default group-data-[filtering]/list:hidden" />
 );
@@ -137,5 +170,15 @@ const ContextPopup = ({ finalFocus, children }: BodyProps) => (
   </BaseContextMenu.Portal>
 );
 
-export const Menu = { Root, Trigger: BaseMenu.Trigger, Popup, Item, Separator };
+export const Menu = {
+  Root,
+  Trigger: BaseMenu.Trigger,
+  Popup,
+  Item,
+  Group: BaseMenu.Group,
+  GroupLabel,
+  RadioGroup,
+  RadioItem,
+  Separator,
+};
 export const ContextMenu = { Root: ContextRoot, Trigger: ContextTrigger, Popup: ContextPopup };
