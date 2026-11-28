@@ -3,6 +3,7 @@ import type { CustomScheme } from "electron";
 import { fitRenditionSize, RENDITION_SCHEME } from "#shared/renditions.ts";
 import { appData } from "./app-data.ts";
 import { type LocalFile, serveLocalFiles } from "./local-files.ts";
+import { locateFile } from "./locate-file.ts";
 import { createRenditionCache, type RenditionCache } from "./rendition-cache.ts";
 import { readStill } from "./stills.ts";
 
@@ -30,13 +31,11 @@ const render = async (absolute: string, pixels: number) => {
   );
 };
 
-export const readRendition = (
-  cache: RenditionCache,
-  { path, fileId, version }: LocalFile,
-  pixels: number,
-) => {
+export const readRendition = (cache: RenditionCache, file: LocalFile, pixels: number) => {
   const size = fitRenditionSize(pixels);
-  return cache.resolve(JSON.stringify([fileId, version, size]), () => render(path, size));
+  return cache.resolve(JSON.stringify([file.fileId, file.version, size]), async () =>
+    render((await locateFile(file)).path, size),
+  );
 };
 
 export const openRenditionCache = () => {

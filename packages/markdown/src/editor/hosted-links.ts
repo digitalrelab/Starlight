@@ -8,13 +8,13 @@ export interface HostedLink {
   readonly label: string;
 }
 
-interface LinkHost {
+interface LinkHost<Link extends HostedLink> {
   readonly key: string;
-  readonly link: HostedLink;
+  readonly link: Link;
   readonly element: HTMLElement;
 }
 
-export type LinkHosts = ReadableStore<ReadonlyArray<LinkHost>>;
+export type LinkHosts<Link extends HostedLink = HostedLink> = ReadableStore<ReadonlyArray<LinkHost<Link>>>;
 
 export const sameLink = (a: HostedLink, b: HostedLink) => a.url === b.url && a.label === b.label;
 
@@ -28,17 +28,17 @@ export const inlineLinkOf = (state: EditorState, node: SyntaxNode): HostedLink |
   };
 };
 
-export const createLinkHosts = () => {
-  const hosts = createStore<ReadonlyArray<LinkHost>>([]);
-  const store: LinkHosts = hosts;
+export const createLinkHosts = <Link extends HostedLink>() => {
+  const hosts = createStore<ReadonlyArray<LinkHost<Link>>>([]);
+  const store: LinkHosts<Link> = hosts;
   return {
     store,
-    mount: (element: HTMLElement, link: HostedLink) =>
+    mount: (element: HTMLElement, link: Link) =>
       hosts.set([...hosts.get(), { key: crypto.randomUUID(), link, element }]),
-    update: (element: HTMLElement, link: HostedLink) =>
+    update: (element: HTMLElement, link: Link) =>
       hosts.set(hosts.get().map((host) => (host.element === element ? { ...host, link } : host))),
     unmount: (element: HTMLElement) => hosts.set(hosts.get().filter((host) => host.element !== element)),
   };
 };
 
-export type LinkHostRegistry = ReturnType<typeof createLinkHosts>;
+export type LinkHostRegistry = ReturnType<typeof createLinkHosts<HostedLink>>;

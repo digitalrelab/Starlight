@@ -2,14 +2,13 @@ import { Tick02Icon } from "@hugeicons-pro/core-stroke-rounded";
 import { ContextMenu as BaseContextMenu, Menu as BaseMenu } from "@base-ui/react";
 import { cn } from "cn";
 import { type ComponentProps, createContext, type ReactNode, use, useRef, useState } from "react";
+import { isEditable } from "./editable.ts";
 import { type Glyph, Icon, renderGlyph } from "./icon.tsx";
 import { listBody, listGroupLabel, listItem } from "./list.tsx";
 import { useFullscreenElement } from "./fullscreen.ts";
 import { popupSurface } from "./popup.ts";
 
 const POSITIONING = { align: "start", sideOffset: 4, collisionPadding: 8 } as const;
-
-const NATIVE_MENU_OWNERS = "input, textarea, select, [contenteditable]";
 
 interface FilterState {
   readonly query: string;
@@ -169,7 +168,7 @@ const ContextRoot = ({ onOpenChangeComplete, ...props }: ComponentProps<typeof B
 const ContextTrigger = ({ onContextMenu, ...props }: ComponentProps<typeof BaseContextMenu.Trigger>) => (
   <BaseContextMenu.Trigger
     onContextMenu={(event) => {
-      if (event.target instanceof Element && event.target.closest(NATIVE_MENU_OWNERS)) {
+      if (isEditable(event.target)) {
         event.preventBaseUIHandler();
         return;
       }

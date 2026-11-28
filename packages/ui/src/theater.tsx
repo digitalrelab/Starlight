@@ -50,28 +50,21 @@ interface SlotProps {
 }
 
 const Header = ({ className, children }: SlotProps) => (
-  <header
-    className={cn(
-      "grid shrink-0 grid-cols-[minmax(max-content,1fr)_minmax(0,auto)_minmax(max-content,1fr)] items-center gap-2 pr-2",
-      className,
-    )}
-  >
-    {children}
-  </header>
+  <header className={cn("flex shrink-0 items-center gap-2 pr-2", className)}>{children}</header>
 );
 
 const Start = ({ className, children }: SlotProps) => (
-  <div className={cn("flex items-center gap-1", className)}>{children}</div>
+  <div className={cn("flex shrink-0 items-center gap-1", className)}>{children}</div>
 );
 
 const Title = ({ children }: { readonly children: ReactNode }) => (
-  <Dialog.Title className="flex min-w-0 items-center justify-center gap-2 font-medium text-default">
+  <Dialog.Title className="flex min-w-0 flex-1 items-center gap-2 font-medium text-default">
     {children}
   </Dialog.Title>
 );
 
 const End = ({ className, children }: SlotProps) => (
-  <div className={cn("flex items-center justify-end gap-1", className)}>{children}</div>
+  <div className={cn("flex shrink-0 items-center gap-1", className)}>{children}</div>
 );
 
 const Close = () => (
