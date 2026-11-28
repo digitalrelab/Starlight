@@ -217,8 +217,27 @@
 
 .markdown-editor .md-embed {
   @apply font-sans text-base select-none;
+  padding-block: 0.75rem;
   white-space: normal;
   cursor: default;
+}
+
+.markdown-editor .md-embed-line {
+  white-space: nowrap;
+}
+
+.markdown-editor .md-embed-line .md-embed {
+  display: inline-block;
+  width: 100%;
+  vertical-align: top;
+}
+
+.markdown-editor .cm-editor:focus-within .md-embed[data-selected] > * {
+  @apply ring-2 ring-selected;
+}
+
+.markdown-editor .cm-editor[data-caret-hidden] .cm-content {
+  caret-color: transparent;
 }
 
 .markdown-editor .md-embed:empty {

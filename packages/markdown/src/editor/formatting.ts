@@ -44,7 +44,7 @@ const toggle = (marker: string) => (view: EditorView) => {
           };
       }
     }),
-    { scrollIntoView: true },
+    { scrollIntoView: true, userEvent: "input" },
   );
   return true;
 };
