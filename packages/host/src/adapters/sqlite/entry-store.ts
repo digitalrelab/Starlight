@@ -4,7 +4,7 @@ import { Array as Arr, Effect, Layer, Option, Schema } from "effect";
 import { SqlClient, SqlSchema } from "effect/sql";
 import { BATCH_SIZE, batched } from "./batched.ts";
 import { matches, requirementsOf } from "./conditions.ts";
-import { wordsOf } from "./entry-words.ts";
+import { matchName, wordsOf } from "./entry-words.ts";
 import { rankedByColor } from "./swatches.ts";
 
 const Row = Schema.Struct({
@@ -42,13 +42,6 @@ const toFound = (row: typeof Found.Type): FoundEntry => ({ ...toEntry(row), sour
 const Uncataloged = Schema.Struct({ ...Row.fields, parent: EntryId, cataloged: Schema.Number });
 
 const Removed = Schema.Struct({ file_id: Schema.NullOr(FileId) });
-
-const TRIGRAM = 3;
-
-const phrase = (words: string) => `"${words.trim().replaceAll('"', '""')}"`;
-
-const successor = (text: string) =>
-  text.slice(0, -1) + String.fromCharCode(text.charCodeAt(text.length - 1) + 1);
 
 export const SqliteEntryStoreLive = Layer.effect(EntryStore)(
   Effect.gen(function* () {
@@ -99,16 +92,6 @@ export const SqliteEntryStoreLive = Layer.effect(EntryStore)(
       `,
     });
 
-    const named = (text: string) => {
-      const words = wordsOf(text);
-      return words.trim().length >= TRIGRAM
-        ? {
-            matching: sql`rowid IN (SELECT rowid FROM entry_words WHERE entry_words MATCH ${phrase(words)})`,
-            order: sql`CASE instr(words, ${words}) WHEN 1 THEN 0 WHEN 0 THEN 2 ELSE 1 END, length(name), modified_at DESC`,
-          }
-        : { matching: sql`words >= ${words} AND words < ${successor(words)}`, order: sql`words` };
-    };
-
     const inside = (roots: ReadonlyArray<typeof EntryRef.Encoded>) => sql`
       (source, parent) IN (
         WITH RECURSIVE folders (source, id) AS (
@@ -129,7 +112,7 @@ export const SqliteEntryStoreLive = Layer.effect(EntryStore)(
       }),
       Result: Found,
       execute: ({ text, where, within, includeHidden, limit }) => {
-        const name = text === "" ? null : named(text);
+        const name = text === "" ? null : matchName(sql, text);
         const required = where ? requirementsOf(where) : [];
         const ranking = name ? undefined : required.find((each) => each._tag === "Color");
         return sql`

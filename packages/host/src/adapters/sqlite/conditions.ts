@@ -1,15 +1,7 @@
-import {
-  type Condition,
-  extensionsOf,
-  FileKind,
-  type ItemKind,
-  type RangeField,
-  type Trait,
-} from "@starlight/contracts";
+import { type Condition, extensionsOf, FileKind, type ItemKind } from "@starlight/contracts";
 import type { SqlClient, Statement } from "effect/sql";
+import { withProperty } from "./properties.ts";
 import { withColor } from "./swatches.ts";
-
-type FileProperty = Trait | Extract<RangeField, "width" | "height" | "duration">;
 
 type RangeCondition = Extract<Condition, { readonly _tag: "Range" }>;
 
@@ -17,19 +9,19 @@ const KNOWN_EXTENSIONS = FileKind.literals.flatMap(extensionsOf);
 
 const isFileKind = (kind: ItemKind): kind is FileKind => kind !== "folder";
 
+const exceptFolders = (sql: SqlClient.SqlClient, matching: Statement.Fragment) =>
+  sql`(kind != 'directory' AND ${matching})`;
+
 const ofKind = (sql: SqlClient.SqlClient, kinds: ReadonlyArray<ItemKind>) => {
   const extensions = kinds.filter(isFileKind).flatMap(extensionsOf);
   return sql.or([
     ...(kinds.includes("folder") ? [sql`kind = 'directory'`] : []),
-    ...(extensions.length > 0 ? [sql`(kind != 'directory' AND extension IN ${sql.in(extensions)})`] : []),
+    ...(extensions.length > 0 ? [exceptFolders(sql, sql`extension IN ${sql.in(extensions)}`)] : []),
     ...(kinds.includes("other")
-      ? [sql`(kind != 'directory' AND extension NOT IN ${sql.in(KNOWN_EXTENSIONS)})`]
+      ? [exceptFolders(sql, sql`extension NOT IN ${sql.in(KNOWN_EXTENSIONS)}`)]
       : []),
   ]);
 };
-
-const withProperty = (sql: SqlClient.SqlClient, key: FileProperty, matching: Statement.Fragment) =>
-  sql`file_id IN (SELECT file_id FROM properties WHERE key = ${key} AND ${matching})`;
 
 const inRange = (sql: SqlClient.SqlClient, { field, min, max }: RangeCondition) => {
   const between = (column: string) =>
@@ -39,7 +31,7 @@ const inRange = (sql: SqlClient.SqlClient, { field, min, max }: RangeCondition) 
     ]);
   switch (field) {
     case "size":
-      return sql`(kind != 'directory' AND ${between("size")})`;
+      return exceptFolders(sql, between("size"));
     case "createdAt":
       return between("created_at");
     case "modifiedAt":

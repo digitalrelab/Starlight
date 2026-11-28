@@ -1,6 +1,9 @@
+import type { RangeField, Trait } from "@starlight/contracts";
 import type { FactName, StoredFact } from "@starlight/core";
 import { Effect, Record } from "effect";
-import type { SqlClient } from "effect/sql";
+import type { SqlClient, Statement } from "effect/sql";
+
+type FileProperty = Trait | Extract<RangeField, "width" | "height" | "duration">;
 
 const PROPERTIES = {
   dimensions: { key: "property.key", value: "property.value" },
@@ -12,18 +15,20 @@ type DescriptiveFact = keyof typeof PROPERTIES;
 
 const isDescriptive = (fact: FactName): fact is DescriptiveFact => Object.hasOwn(PROPERTIES, fact);
 
-const insertFrom = (sql: SqlClient.SqlClient, fact: DescriptiveFact) => {
+const insertProperties = (sql: SqlClient.SqlClient, fact: DescriptiveFact, files: Statement.Fragment) => {
   const { key, value } = PROPERTIES[fact];
   return sql`
     INSERT INTO properties (file_id, fact, key, value)
     SELECT file_id, fact, ${sql.literal(key)}, ${sql.literal(value)}
     FROM facts, json_each(facts.value) AS property
-    WHERE fact = ${fact} AND property.value IS NOT NULL
+    WHERE fact = ${fact} AND ${files} AND property.value IS NOT NULL
   `;
 };
 
 export const backfillProperties = (sql: SqlClient.SqlClient) =>
-  Effect.forEach(Record.keys(PROPERTIES), (fact) => insertFrom(sql, fact), { discard: true });
+  Effect.forEach(Record.keys(PROPERTIES), (fact) => insertProperties(sql, fact, sql`TRUE`), {
+    discard: true,
+  });
 
 export const replaceProperties = (
   sql: SqlClient.SqlClient,
@@ -31,9 +36,12 @@ export const replaceProperties = (
   facts: ReadonlyArray<StoredFact>,
 ) => {
   if (!isDescriptive(fact)) return Effect.void;
-  const replaced = sql`file_id IN ${sql.in(facts.map(({ fileId }) => fileId))}`;
+  const files = sql`file_id IN ${sql.in(facts.map(({ fileId }) => fileId))}`;
   return Effect.andThen(
-    sql`DELETE FROM properties WHERE ${replaced} AND fact = ${fact}`,
-    sql`${insertFrom(sql, fact)} AND ${replaced}`,
+    sql`DELETE FROM properties WHERE ${files} AND fact = ${fact}`,
+    insertProperties(sql, fact, files),
   );
 };
+
+export const withProperty = (sql: SqlClient.SqlClient, key: FileProperty, matching: Statement.Fragment) =>
+  sql`file_id IN (SELECT file_id FROM properties WHERE key = ${key} AND ${matching})`;

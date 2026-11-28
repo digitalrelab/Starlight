@@ -37,7 +37,7 @@ export const replaceSwatches = (sql: SqlClient.SqlClient, palettes: ReadonlyArra
     insertSwatches(sql, palettes),
   );
 
-const matchOf = (sql: SqlClient.SqlClient, query: ColorQuery) => {
+const matchColor = (sql: SqlClient.SqlClient, query: ColorQuery) => {
   if (query._tag === "Family") return { matching: sql`family = ${query.family}`, relevance: sql`1 - share` };
   const color = oklabOf(query.color);
   const span = SIMILAR_DISTANCE / LIGHTNESS_WEIGHT;
@@ -57,9 +57,9 @@ const matchOf = (sql: SqlClient.SqlClient, query: ColorQuery) => {
 };
 
 export const withColor = (sql: SqlClient.SqlClient, query: ColorQuery) =>
-  sql`file_id IN (SELECT file_id FROM swatches WHERE ${matchOf(sql, query).matching})`;
+  sql`file_id IN (SELECT file_id FROM swatches WHERE ${matchColor(sql, query).matching})`;
 
 export const rankedByColor = (sql: SqlClient.SqlClient, query: ColorQuery) => {
-  const { matching, relevance } = matchOf(sql, query);
+  const { matching, relevance } = matchColor(sql, query);
   return sql`SELECT file_id, min(${relevance}) AS relevance FROM swatches WHERE ${matching} GROUP BY file_id`;
 };
