@@ -1,7 +1,11 @@
 import { type Condition, extensionsOf, FileKind, type ItemKind } from "@starlight/contracts";
 import type { SqlClient, Statement } from "effect/sql";
 import { storable, withProperty } from "./properties.ts";
+import { inside } from "./scope.ts";
 import { withColor } from "./swatches.ts";
+
+export const visible = (sql: SqlClient.SqlClient, includeHidden: boolean) =>
+  includeHidden ? sql`ignored = 0` : sql`ignored = 0 AND concealed = 0`;
 
 type RangeCondition = Extract<Condition, { readonly _tag: "Range" }>;
 
@@ -53,6 +57,8 @@ export const matches = (sql: SqlClient.SqlClient, condition: Condition): Stateme
       return withProperty(sql, condition.field, sql`instr(lower(value), lower(${condition.text})) > 0`);
     case "Color":
       return withColor(sql, condition.color);
+    case "Folder":
+      return inside(sql, condition.folders);
     case "And":
       return sql.and(condition.conditions.map((each) => matches(sql, each)));
     case "Or":
