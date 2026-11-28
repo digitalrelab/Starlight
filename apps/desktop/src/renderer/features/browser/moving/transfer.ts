@@ -1,7 +1,7 @@
 import { draggable, dropTargetForElements } from "@atlaskit/pragmatic-drag-and-drop/adapter/element-adapter";
 import type { DropTargetRecord } from "@atlaskit/pragmatic-drag-and-drop/types";
 import { disableNativeDragPreview } from "@atlaskit/pragmatic-drag-and-drop/utils/disable-native-drag-preview";
-import { type Crumb, type Entry, type EntryRef, entryKey } from "@starlight/client";
+import { type Crumb, type Entry, type EntryIdentity, type EntryRef, entryKey } from "@starlight/client";
 import { type RefObject, useEffect, useEffectEvent, useRef } from "react";
 import { type SelectionStore, selectedEntries, selectionId } from "#renderer/features/browser/selection.ts";
 
@@ -17,7 +17,7 @@ export type ReadScope = () => ListingScope;
 
 export interface Carried {
   readonly directory: EntryRef;
-  readonly names: ReadonlyArray<string>;
+  readonly entries: ReadonlyArray<EntryIdentity>;
   readonly keys: ReadonlySet<string>;
 }
 
@@ -45,7 +45,7 @@ const carry = ({ directory, entries, selection }: ListingScope, entry: Entry): C
   const carried = selection.has(selectionId(entry)) ? selectedEntries(selection, entries) : [entry];
   return {
     directory,
-    names: carried.map(({ name }) => name),
+    entries: carried.map(({ name, sourceKey }) => ({ name, sourceKey })),
     keys: new Set(carried.map(({ ref }) => entryKey(ref))),
   };
 };

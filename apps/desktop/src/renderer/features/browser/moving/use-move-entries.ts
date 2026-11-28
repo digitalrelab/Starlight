@@ -1,4 +1,4 @@
-import type { Crumb, MoveRequest } from "@starlight/client";
+import type { Crumb, EntryIdentity, MoveRequest } from "@starlight/client";
 import { toastFailure, toasts } from "@starlight/ui";
 import { useMutation } from "@tanstack/react-query";
 import { useStarlight } from "#renderer/lib/context.ts";
@@ -9,7 +9,7 @@ export const useMoveEntries = (projectId: string) => {
   const { mutations } = useStarlight();
   const { mutateAsync } = useMutation(mutations.moveEntries(projectId));
 
-  const send = (request: MoveRequest, onMoved: (names: ReadonlyArray<string>) => void) =>
+  const send = (request: MoveRequest, onMoved: (entries: ReadonlyArray<EntryIdentity>) => void) =>
     mutateAsync(request).then(
       ({ moved, failed: [first, ...rest] }) => {
         if (moved.length > 0) onMoved(moved);
@@ -17,18 +17,18 @@ export const useMoveEntries = (projectId: string) => {
         const more = rest.length > 0 ? ` ${formatNumber(rest.length)} more couldn’t be moved.` : "";
         toastFailure(`Couldn’t move ${formatItems(rest.length + 1)}`, `${first.message}${more}`);
       },
-      (error: Error) => toastFailure(`Couldn’t move ${formatItems(request.names.length)}`, error.message),
+      (error: Error) => toastFailure(`Couldn’t move ${formatItems(request.entries.length)}`, error.message),
     );
 
-  return ({ directory, names }: Carried, { ref: into, name }: Crumb) =>
-    send({ directory, names, into }, (moved) => {
+  return ({ directory, entries }: Carried, { ref: into, name }: Crumb) =>
+    send({ directory, entries, into }, (moved) => {
       const toast = toasts.add({
         title: `Moved ${formatItems(moved.length)} to ${name}`,
         actionProps: {
           children: "Undo",
           onClick: () => {
             toasts.close(toast);
-            void send({ directory: into, names: moved, into: directory }, (restored) =>
+            void send({ directory: into, entries: moved, into: directory }, (restored) =>
               toasts.add({ title: `Moved ${formatItems(restored.length)} back` }),
             );
           },

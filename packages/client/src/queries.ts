@@ -12,11 +12,13 @@ import {
   type ChatDetail,
   type ColorQuery,
   type CreatableKind,
+  type EntryIdentity,
   type EntryRef,
   type Listing,
   type ModelChoice,
   type Project,
   type ProjectIcon,
+  type SourceKey,
   type UpdaterState,
 } from "@starlight/contracts";
 import type { StarlightClient } from "./client.ts";
@@ -27,11 +29,11 @@ export type NameRequest = {
   readonly projectId: string;
   readonly directory: EntryRef;
   readonly name: string;
-} & ({ readonly kind: CreatableKind } | { readonly entry: EntryRef });
+} & ({ readonly kind: CreatableKind } | { readonly entry: EntryRef; readonly sourceKey: SourceKey });
 
 export interface MoveRequest {
   readonly directory: EntryRef;
-  readonly names: ReadonlyArray<string>;
+  readonly entries: ReadonlyArray<EntryIdentity>;
   readonly into: EntryRef;
 }
 
@@ -331,32 +333,32 @@ const createMutations = (client: StarlightClient, queryClient: QueryClient, quer
     mutationOptions({
       mutationFn: (request: NameRequest) =>
         "entry" in request
-          ? client.entries.rename(request.projectId, request.entry, request.name)
+          ? client.entries.rename(request.projectId, request.entry, request.sourceKey, request.name)
           : client.entries.create(request.projectId, request.directory, request.name, request.kind),
-      onSuccess: (_named, { projectId, directory }) =>
-        queryClient.invalidateQueries(queries.entries(projectId, directory)),
+      onSettled: (_named, error, { projectId, directory }) => {
+        const refreshed = queryClient.invalidateQueries(queries.entries(projectId, directory));
+        return error ? undefined : refreshed;
+      },
     }),
 
   moveEntries: (projectId: string) =>
     mutationOptions({
-      mutationFn: ({ directory, names, into }: MoveRequest) =>
-        client.entries.move(projectId, directory, names, into),
-      onMutate: async ({ directory, names }) => {
+      mutationFn: ({ directory, entries, into }: MoveRequest) =>
+        client.entries.move(projectId, directory, entries, into),
+      onMutate: async ({ directory, entries }) => {
         const { queryKey } = queries.entries(projectId, directory);
         await queryClient.cancelQueries({ queryKey });
-        const moving = new Set(names);
+        const moving = new Set(entries.map(({ name }) => name));
         queryClient.setQueryData(
           queryKey,
           (listing) =>
             listing && { ...listing, entries: listing.entries.filter(({ name }) => !moving.has(name)) },
         );
       },
-      onSettled: (_outcome, _error, { directory, into }) =>
-        Promise.all(
-          [into, directory].map((changed) =>
-            queryClient.invalidateQueries(queries.entries(projectId, changed)),
-          ),
-        ),
+      onSettled: (_outcome, _error, { directory, into }) => {
+        for (const changed of [into, directory])
+          void queryClient.invalidateQueries(queries.entries(projectId, changed));
+      },
     }),
 
   trashEntries: (projectId: string, directory: EntryRef) =>

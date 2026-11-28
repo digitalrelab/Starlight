@@ -57,7 +57,7 @@ const monitorDrags = (move: (carried: Carried, into: Crumb) => void) => {
     monitorForElements({
       canMonitor: ({ source }) => carriedOf(source.data) !== undefined,
       onDragStart: ({ source: { element, data }, location }) => {
-        const count = carriedOf(data)?.names.length ?? 0;
+        const count = carriedOf(data)?.entries.length ?? 0;
         preventUnhandled.start();
         stopTracking = combine(trackPointer(location.current.input), scrollUnderPointer());
         list = listOf(element);

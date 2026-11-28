@@ -1,5 +1,5 @@
 import { randomUUID } from "node:crypto";
-import type { Stats } from "node:fs";
+import type { BigIntStats } from "node:fs";
 import {
   lstat,
   mkdir,
@@ -15,7 +15,7 @@ import {
 import { tmpdir } from "node:os";
 import { basename, dirname, join, relative, resolve, sep } from "node:path";
 import { getEventsSince, subscribe, writeSnapshot } from "@parcel/watcher";
-import { type CreatableKind, EntryId, type EntryKind } from "@starlight/contracts";
+import { type CreatableKind, EntryId, type EntryKind, SourceKey } from "@starlight/contracts";
 import {
   resync,
   type SourceChange,
@@ -29,19 +29,27 @@ import { dimensionsExtractor, durationExtractor } from "./extractors.ts";
 import { readRange } from "./read-range.ts";
 import { sourceError, toSourceError } from "./source-error.ts";
 
-const kindOf = (s: Stats): EntryKind =>
+const EXACT = { bigint: true } as const;
+const NS_PER_SECOND = 1_000_000_000n;
+const NS_PER_MS = 1_000_000;
+
+const msOf = (ns: bigint) => Number(ns / NS_PER_SECOND) * 1000 + Number(ns % NS_PER_SECOND) / NS_PER_MS;
+
+const kindOf = (s: BigIntStats): EntryKind =>
   s.isDirectory() ? "directory" : s.isFile() ? "file" : s.isSymbolicLink() ? "symlink" : "other";
 
-const toEntry = (path: string, s: Stats): SourceEntry => {
+const keyOf = ({ dev, ino }: BigIntStats) => SourceKey.make(`${dev}:${ino}`);
+
+const toEntry = (path: string, s: BigIntStats): SourceEntry => {
   const name = basename(path) || path;
   return {
     id: EntryId.make(path),
-    key: `${s.dev}:${s.ino}`,
+    key: keyOf(s),
     name,
     kind: kindOf(s),
-    size: s.size,
-    createdAt: s.birthtimeMs,
-    modifiedAt: s.mtimeMs,
+    size: Number(s.size),
+    createdAt: msOf(s.birthtimeNs),
+    modifiedAt: msOf(s.mtimeNs),
     hidden: name.startsWith("."),
   };
 };
@@ -69,7 +77,7 @@ const writeInPlace = async (path: string, content: Uint8Array) => {
     await handle.writeFile(content);
     await handle.truncate(content.byteLength);
     await handle.sync();
-    return await handle.stat();
+    return await handle.stat(EXACT);
   } finally {
     await handle.close();
   }
@@ -86,16 +94,14 @@ const readStart = async (path: string, limit: number) => {
 
 const createNew = async (path: string, kind: CreatableKind) => {
   await (kind === "directory" ? mkdir(path) : writeFile(path, "", { flag: "wx" }));
-  return stat(path);
+  return stat(path, EXACT);
 };
 
 const lstatIfPresent = (path: string) =>
-  lstat(path).catch((error: NodeJS.ErrnoException) => {
+  lstat(path, EXACT).catch((error: NodeJS.ErrnoException) => {
     if (error.code === "ENOENT") return undefined;
     throw error;
   });
-
-const sameEntry = (a: Stats, b: Stats) => a.dev === b.dev && a.ino === b.ino;
 
 const attempt = <A>(id: EntryId, task: () => Promise<A>) =>
   Effect.tryPromise({ try: task, catch: toSourceError(id) });
@@ -181,7 +187,7 @@ export const makeLocalSource = (desktop: Desktop["Service"]): SourceDriver => {
     relative: (directory, id) => relative(directory, id).split(sep).join("/") || ".",
     trail,
     stat: (id) =>
-      Effect.tryPromise({ try: () => stat(id), catch: toSourceError(id) }).pipe(
+      Effect.tryPromise({ try: () => stat(id, EXACT), catch: toSourceError(id) }).pipe(
         Effect.map((s) => toEntry(id, s)),
       ),
     list: (id) =>
@@ -191,7 +197,7 @@ export const makeLocalSource = (desktop: Desktop["Service"]): SourceDriver => {
           const entries = await Promise.all(
             names.map((name) => {
               const path = join(id, name);
-              return lstat(path).then(
+              return lstat(path, EXACT).then(
                 (s) => toEntry(path, s),
                 () => undefined,
               );
@@ -212,15 +218,18 @@ export const makeLocalSource = (desktop: Desktop["Service"]): SourceDriver => {
         Effect.map((s) => toEntry(id, s)),
       );
     },
-    move: (id, target) =>
-      Effect.all([attempt(id, () => lstat(id)), attempt(target, () => lstatIfPresent(target))]).pipe(
+    move: (id, key, target) =>
+      Effect.all([attempt(id, () => lstat(id, EXACT)), attempt(target, () => lstatIfPresent(target))]).pipe(
         Effect.filterOrFail(
-          ([entry, taken]) =>
-            taken === undefined || (dirname(id) === dirname(target) && sameEntry(entry, taken)),
+          ([entry]) => keyOf(entry) === key,
+          () => sourceError(id, "Replaced", `Replaced: ${id}`),
+        ),
+        Effect.filterOrFail(
+          ([, taken]) => taken === undefined || (dirname(id) === dirname(target) && keyOf(taken) === key),
           () => sourceError(target, "AlreadyExists", `Already exists: ${target}`),
         ),
         Effect.andThen(attempt(target, () => rename(id, target))),
-        Effect.andThen(attempt(target, () => lstat(target))),
+        Effect.andThen(attempt(target, () => lstat(target, EXACT))),
         Effect.map((s) => toEntry(target, s)),
       ),
     trash: (id) =>

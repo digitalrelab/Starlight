@@ -10,6 +10,9 @@ export type SourceId = typeof SourceId.Type;
 export const EntryId = Schema.String.pipe(Schema.brand("EntryId"));
 export type EntryId = typeof EntryId.Type;
 
+export const SourceKey = Schema.String.pipe(Schema.brand("SourceKey"));
+export type SourceKey = typeof SourceKey.Type;
+
 export const FileId = prefixedId("fil", Schema.brand("FileId"));
 export type FileId = typeof FileId.Type;
 

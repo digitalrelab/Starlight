@@ -1,4 +1,4 @@
-import { ColorQuery, EntryId, EntryKind, EntryRef, FileId, SourceId } from "@starlight/contracts";
+import { ColorQuery, EntryId, EntryKind, EntryRef, FileId, SourceId, SourceKey } from "@starlight/contracts";
 import { EntryStore, type FoundEntry, type StoredEntry, type UncatalogedEntry } from "@starlight/core";
 import { Array as Arr, Effect, Layer, Option, Schema } from "effect";
 import { SqlClient, SqlSchema } from "effect/sql";
@@ -8,7 +8,7 @@ import { colorMatches } from "./swatches.ts";
 
 const Row = Schema.Struct({
   id: EntryId,
-  key: Schema.String,
+  key: SourceKey,
   name: Schema.String,
   kind: EntryKind,
   size: Schema.Number,

@@ -6,6 +6,7 @@ import {
   type ColorQuery,
   type CreatableKind,
   type EntryChange,
+  type EntryIdentity,
   type EntryRef,
   type FileVersion,
   type MediaUpdate,
@@ -14,6 +15,7 @@ import {
   ShellRpcs,
   type ProjectIcon,
   type ProjectId,
+  type SourceKey,
 } from "@starlight/contracts";
 import { Context, Effect, Layer, ManagedRuntime, Stream } from "effect";
 import { RpcClient, type RpcClientError } from "effect/rpc";
@@ -79,10 +81,10 @@ export const createClient = (ports: PortSources) => {
         host((c) => c.ListEntries({ projectId: id(projectId), directory })),
       create: (projectId: string, directory: EntryRef, name: string, kind: CreatableKind) =>
         host((c) => c.CreateEntry({ projectId: id(projectId), directory, name, kind })),
-      rename: (projectId: string, entry: EntryRef, name: string) =>
-        host((c) => c.RenameEntry({ projectId: id(projectId), entry, name })),
-      move: (projectId: string, directory: EntryRef, names: ReadonlyArray<string>, into: EntryRef) =>
-        host((c) => c.MoveEntries({ projectId: id(projectId), directory, names, into })),
+      rename: (projectId: string, entry: EntryRef, sourceKey: SourceKey, name: string) =>
+        host((c) => c.RenameEntry({ projectId: id(projectId), entry, sourceKey, name })),
+      move: (projectId: string, directory: EntryRef, entries: ReadonlyArray<EntryIdentity>, into: EntryRef) =>
+        host((c) => c.MoveEntries({ projectId: id(projectId), directory, entries, into })),
       trash: (projectId: string, directory: EntryRef, names: ReadonlyArray<string>) =>
         host((c) => c.TrashEntries({ projectId: id(projectId), directory, names })),
       watch: (projectId: string, onChange: (change: EntryChange) => void) =>
