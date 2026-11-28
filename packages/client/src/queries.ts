@@ -145,12 +145,14 @@ const createQueries = (client: StarlightClient) => ({
       gcTime: Infinity,
       refetchOnMount: false,
       refetchOnWindowFocus: true,
+      refetchOnReconnect: "always",
     }),
 
   agentProviderHasUpdate: (provider: AgentProviderId, version: string | undefined) =>
     queryOptions({
       queryKey: ["agentProviderHasUpdate", provider, version],
       queryFn: () => client.agents.hasUpdate(provider),
+      refetchOnReconnect: "always",
     }),
 
   agentUsage: () =>
@@ -158,6 +160,7 @@ const createQueries = (client: StarlightClient) => ({
       queryKey: ["agentUsage"],
       queryFn: () => client.agents.usage(),
       refetchOnWindowFocus: true,
+      refetchOnReconnect: "always",
       refetchInterval: ({ state }) => untilNextReset(state.data),
     }),
 
@@ -176,6 +179,7 @@ const createQueries = (client: StarlightClient) => ({
       queryKey: ["gitHub"],
       queryFn: () => client.gitHub.status(),
       refetchOnWindowFocus: true,
+      refetchOnReconnect: "always",
     }),
 
   gitHubDeviceCode: () =>

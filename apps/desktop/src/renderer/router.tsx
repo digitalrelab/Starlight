@@ -8,7 +8,16 @@ import { anyString, defineStored } from "./lib/storage.ts";
 import { routeTree } from "./routeTree.gen.ts";
 
 export const queryClient = new QueryClient({
-  defaultOptions: { queries: { staleTime: 30_000, refetchOnWindowFocus: false, retry: false } },
+  defaultOptions: {
+    queries: {
+      networkMode: "always",
+      staleTime: 30_000,
+      refetchOnWindowFocus: false,
+      refetchOnReconnect: true,
+      retry: false,
+    },
+    mutations: { networkMode: "always" },
+  },
 });
 
 const FOCUS_EVENTS = ["focus", "visibilitychange"] as const;
