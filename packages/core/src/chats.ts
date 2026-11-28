@@ -294,12 +294,10 @@ export class Chats extends Context.Service<
           yield* publish(chatId, { _tag: "DraftStarted", draft });
           yield* listChanged;
         }).pipe(
-          Effect.onError(() =>
-            Effect.andThen(
-              Effect.sync(() => drafts.delete(chatId)),
-              listChanged,
-            ),
-          ),
+          Effect.onError(() => {
+            drafts.delete(chatId);
+            return listChanged;
+          }),
         );
         yield* FiberMap.run(turns, chatId, respond(stored, driver, text, model));
         return { ...stored.chat, model: model.model, effort: model.effort };
