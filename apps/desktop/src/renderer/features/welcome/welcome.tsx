@@ -30,7 +30,7 @@ export const Welcome = () => {
           {createProject.error ? <p className="text-sm text-danger">{createProject.error.message}</p> : null}
         </div>
       </div>
-      <footer className="flex h-titlebar shrink-0 items-center px-2">
+      <footer className="flex shrink-0 items-center px-2 pb-2">
         <IconButton icon={Settings01Icon} label="Settings" render={<Link to="/settings" />} />
         <UpdateButton className="ml-auto" />
       </footer>
