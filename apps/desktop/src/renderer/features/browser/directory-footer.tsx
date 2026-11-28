@@ -22,7 +22,11 @@ export const DirectoryFooter = ({
         {selected > 0 ? `${formatNumber(selected)} of ${formatNumber(total)} selected` : formatItems(total)}
       </span>
       {directory ? (
-        <RepositoryButton key={directoryKey(directory)} projectId={projectId} directory={directory} />
+        <RepositoryButton
+          key={`${projectId} ${directoryKey(directory)}`}
+          projectId={projectId}
+          directory={directory}
+        />
       ) : null}
     </footer>
   );
