@@ -19,6 +19,7 @@ export type Chat = typeof Chat.Type;
 
 export const MessagePart = Schema.Union([
   Schema.TaggedStruct("Text", { text: Schema.String }),
+  Schema.TaggedStruct("Thinking", { text: Schema.String }),
   Schema.TaggedStruct("Tool", {
     id: Schema.String,
     title: Schema.String,
@@ -46,22 +47,36 @@ export type Draft = typeof Draft.Type;
 
 export const DraftChange = Schema.Union([
   Schema.TaggedStruct("TextAppended", { text: Schema.String }),
+  Schema.TaggedStruct("ThinkingStarted", {}),
+  Schema.TaggedStruct("ThinkingAppended", { text: Schema.String }),
   Schema.TaggedStruct("ToolStarted", { id: Schema.String, title: Schema.String }),
   Schema.TaggedStruct("ToolFinished", { id: Schema.String, failed: Schema.Boolean }),
 ]);
 export type DraftChange = typeof DraftChange.Type;
+
+const append = (
+  parts: ReadonlyArray<MessagePart>,
+  tag: "Text" | "Thinking",
+  text: string,
+): ReadonlyArray<MessagePart> => {
+  if (text === "") return parts;
+  const last = parts.at(-1);
+  return last?._tag === tag
+    ? [...parts.slice(0, -1), { _tag: tag, text: last.text + text }]
+    : [...parts, { _tag: tag, text }];
+};
 
 const applyDraftChange = (
   parts: ReadonlyArray<MessagePart>,
   change: DraftChange,
 ): ReadonlyArray<MessagePart> => {
   switch (change._tag) {
-    case "TextAppended": {
-      const last = parts.at(-1);
-      return last?._tag === "Text"
-        ? [...parts.slice(0, -1), { _tag: "Text", text: last.text + change.text }]
-        : [...parts, { _tag: "Text", text: change.text }];
-    }
+    case "TextAppended":
+      return append(parts, "Text", change.text);
+    case "ThinkingStarted":
+      return parts.at(-1)?._tag === "Thinking" ? append(parts, "Thinking", "\n\n") : parts;
+    case "ThinkingAppended":
+      return append(parts, "Thinking", change.text);
     case "ToolStarted":
       return [...parts, { _tag: "Tool", id: change.id, title: change.title, status: "running" }];
     case "ToolFinished":

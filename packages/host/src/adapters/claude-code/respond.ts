@@ -4,14 +4,25 @@ import { Effect, Exit, Option, Stream } from "effect";
 import type { Pool } from "./pool.ts";
 import { toolNameOf } from "./tools.ts";
 
+const toStreamedEvent = (
+  event: Extract<SDKMessage, { readonly type: "stream_event" }>["event"],
+): AgentTurnEvent | undefined => {
+  if (event.type === "content_block_start" && event.content_block.type === "thinking") {
+    return { _tag: "ThinkingStarted" };
+  }
+  if (event.type !== "content_block_delta") return undefined;
+  if (event.delta.type === "text_delta") return { _tag: "TextAppended", text: event.delta.text };
+  if (event.delta.type === "thinking_delta") return { _tag: "ThinkingAppended", text: event.delta.thinking };
+  return undefined;
+};
+
 const toEvents = (message: SDKMessage): Stream.Stream<AgentTurnEvent, AgentTurnFailed> => {
   if (message.type === "system" && message.subtype === "init") {
     return Stream.succeed({ _tag: "SessionOpened", session: message.session_id });
   }
   if (message.type === "stream_event") {
-    return message.event.type === "content_block_delta" && message.event.delta.type === "text_delta"
-      ? Stream.succeed({ _tag: "TextAppended", text: message.event.delta.text })
-      : Stream.empty;
+    const event = toStreamedEvent(message.event);
+    return event ? Stream.succeed(event) : Stream.empty;
   }
   if (message.type === "assistant") {
     return Stream.fromIterable(
