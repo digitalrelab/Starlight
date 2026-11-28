@@ -411,6 +411,7 @@ const createMutations = (client: StarlightClient, queryClient: QueryClient, quer
 
   nameEntry: () =>
     mutationOptions({
+      mutationKey: ["nameEntry"],
       mutationFn: (request: NameRequest) =>
         "entry" in request
           ? client.entries.rename(request.projectId, request.entry, request.sourceKey, request.name)
