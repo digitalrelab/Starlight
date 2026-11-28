@@ -68,7 +68,7 @@ const inspect = async (root: string): Promise<LocatedRepository | undefined> => 
     root: EntryId.make(root),
     gitDir: EntryId.make(gitDir),
     commonDir: EntryId.make(commonDir),
-    state: [
+    metadata: [
       ...["HEAD", "index"].map((name) => join(gitDir, name)),
       ...["refs", "packed-refs", "reftable", "config", "info"].map((name) => join(commonDir, name)),
     ].map((path) => EntryId.make(path)),
@@ -93,8 +93,10 @@ const headOf = async ({ gitDir }: LocatedRepository): Promise<RepositoryHead | n
   return COMMIT.test(head) ? { _tag: "Commit", id: head.slice(0, SHORT_COMMIT) } : null;
 };
 
-const kindAt = (path: string) =>
-  orUndefined(lstat(path, { bigint: true })).then((s) => (s ? kindOf(s) : null));
+const entryAt = async (path: string) => {
+  const kind = kindOf(await lstat(path, { bigint: true }));
+  return { id: EntryId.make(kind === "symlink" ? path : await realpath(path)), kind };
+};
 
 export const makeGitRepositories: Effect.Effect<RepositoryDriver> = Effect.gen(function* () {
   const git = yield* Effect.cachedWithTTL(findExecutable, EXECUTABLE_TTL);
@@ -124,16 +126,14 @@ export const makeGitRepositories: Effect.Effect<RepositoryDriver> = Effect.gen(f
         ),
       );
       const found = parseChanges(output);
-      const changes = yield* Effect.forEach(
-        found.slice(0, limit),
-        ([path, type]) => {
-          const target = resolve(root, path);
-          return Effect.map(
-            Effect.promise(() => kindAt(target)),
-            (kind) => ({ id: EntryId.make(target), path, type, kind }),
-          );
-        },
-        { concurrency: "unbounded" },
+      const changes = yield* Effect.promise(() =>
+        Promise.all(
+          found.slice(0, limit).map(async ([path, type]) => ({
+            path,
+            type,
+            entry: (await orUndefined(entryAt(resolve(root, path)))) ?? null,
+          })),
+        ),
       );
       return { total: found.length, changes };
     }),

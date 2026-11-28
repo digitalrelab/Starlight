@@ -135,14 +135,13 @@ export interface LocatedRepository {
   readonly root: EntryId;
   readonly gitDir: EntryId;
   readonly commonDir: EntryId;
-  readonly state: ReadonlyArray<EntryId>;
+  readonly metadata: ReadonlyArray<EntryId>;
 }
 
 export interface FoundChange {
-  readonly id: EntryId;
   readonly path: string;
   readonly type: ChangeType;
-  readonly kind: EntryKind | null;
+  readonly entry: Pick<SourceEntry, "id" | "kind"> | null;
 }
 
 export interface FoundChanges {
@@ -170,14 +169,14 @@ export class RepositoryDrivers extends Context.Service<
   ReadonlyMap<SourceId, RepositoryDriver>
 >()("@starlight/core/RepositoryDrivers") {}
 
-export class RepositoryTrust extends Context.Service<
-  RepositoryTrust,
+export class RepositoryTrustStore extends Context.Service<
+  RepositoryTrustStore,
   {
     readonly has: (id: RepositoryId) => Effect.Effect<boolean>;
     readonly add: (id: RepositoryId) => Effect.Effect<void>;
     readonly remove: (id: RepositoryId) => Effect.Effect<void>;
   }
->()("@starlight/core/RepositoryTrust") {}
+>()("@starlight/core/RepositoryTrustStore") {}
 
 export class FileTokens extends Context.Service<
   FileTokens,

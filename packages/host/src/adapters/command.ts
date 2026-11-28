@@ -5,28 +5,33 @@ const STDERR_TAIL = 4096;
 
 export const COMMAND_TIMEOUT_MS = 10_000;
 
-export const output = (file: string, args: ReadonlyArray<string>) =>
+interface OutputLimits {
+  readonly timeout: number;
+  readonly maxBuffer?: number;
+}
+
+const execute = (
+  file: string,
+  args: ReadonlyArray<string>,
+  limits: OutputLimits,
+  settle: (error: Error | null, stdout: string, stderr: string) => Effect.Effect<string, Error>,
+) =>
   Effect.callback<string, Error>((resume) => {
-    const child = execFile(file, args, { timeout: COMMAND_TIMEOUT_MS }, (error, stdout) => {
-      if (error && !stdout) resume(Effect.fail(error));
-      else resume(Effect.succeed(stdout.trim()));
-    });
+    const child = execFile(file, args, limits, (...result) => resume(settle(...result)));
     return Effect.sync(() => child.kill());
   });
 
 const lastLine = (text: string) => text.trim().split("\n").at(-1)?.trim() ?? "";
 
-export const completeOutput = (
-  file: string,
-  args: ReadonlyArray<string>,
-  limits: { readonly timeout: number; readonly maxBuffer: number },
-) =>
-  Effect.callback<string, Error>((resume) => {
-    const child = execFile(file, args, limits, (error, stdout, stderr) => {
-      resume(error ? Effect.fail(new Error(lastLine(stderr))) : Effect.succeed(stdout));
-    });
-    return Effect.sync(() => child.kill());
-  });
+export const output = (file: string, args: ReadonlyArray<string>) =>
+  execute(file, args, { timeout: COMMAND_TIMEOUT_MS }, (error, stdout) =>
+    error && !stdout ? Effect.fail(error) : Effect.succeed(stdout.trim()),
+  );
+
+export const completeOutput = (file: string, args: ReadonlyArray<string>, limits: OutputLimits) =>
+  execute(file, args, limits, (error, stdout, stderr) =>
+    error ? Effect.fail(new Error(lastLine(stderr))) : Effect.succeed(stdout),
+  );
 
 export interface Command {
   readonly file: string;

@@ -1,11 +1,11 @@
-import { RepositoryTrust } from "@starlight/core";
+import { RepositoryTrustStore } from "@starlight/core";
 import { Effect, Layer } from "effect";
 import { SqlClient } from "effect/sql";
 
-export const SqliteRepositoryTrustLive = Layer.effect(RepositoryTrust)(
+export const SqliteRepositoryTrustStoreLive = Layer.effect(RepositoryTrustStore)(
   Effect.gen(function* () {
     const sql = yield* SqlClient.SqlClient;
-    return RepositoryTrust.of({
+    return RepositoryTrustStore.of({
       has: (id) =>
         sql`SELECT 1 FROM trusted_repositories WHERE id = ${id}`.pipe(
           Effect.map((rows) => rows.length > 0),

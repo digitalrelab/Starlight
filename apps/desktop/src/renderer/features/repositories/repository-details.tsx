@@ -15,10 +15,10 @@ const TYPES = {
 
 interface ChangeProps {
   readonly change: RepositoryChange;
-  readonly onOpen: () => void;
+  readonly onNavigate: () => void;
 }
 
-const Change = ({ change: { path, type, target }, onOpen }: ChangeProps) => {
+const Change = ({ change: { path, type, target }, onNavigate }: ChangeProps) => {
   const { label, className } = TYPES[type];
   const row = "flex items-baseline gap-3 rounded-md px-2 py-1 text-sm";
   const content = (
@@ -33,7 +33,7 @@ const Change = ({ change: { path, type, target }, onOpen }: ChangeProps) => {
     <Link
       {...locationLink(target, target.location)}
       state={{ fromDirectory: true }}
-      onClick={onOpen}
+      onClick={onNavigate}
       className={cn(row, "focus-ring highlighted:bg-neutral-subtle-hovered")}
     >
       {content}
@@ -67,7 +67,7 @@ const Status = ({ repository: { status }, onNavigate }: Props) => {
       return (
         <ScrollArea className="-mx-2">
           {status.changes.map((change) => (
-            <Change key={change.path} change={change} onOpen={onNavigate} />
+            <Change key={change.path} change={change} onNavigate={onNavigate} />
           ))}
           {more > 0 ? <p className="px-2 py-1 text-sm text-subtle">…and {formatNumber(more)} more.</p> : null}
         </ScrollArea>
@@ -91,17 +91,15 @@ export const RepositoryDetails = ({ repository, onNavigate }: Props) => {
         ) : null}
       </div>
       <Status repository={repository} onNavigate={onNavigate} />
-      {status._tag === "Checking" ? null : (
-        <div className="flex justify-end">
-          <Button
-            intent={trusted ? "ghost" : "secondary"}
-            disabled={setTrust.isPending}
-            onClick={() => setTrust.mutate({ id, trusted: !trusted })}
-          >
-            {trusted ? "Stop trusting" : "Trust"}
-          </Button>
-        </div>
-      )}
+      <div className="flex justify-end">
+        <Button
+          intent={trusted ? "ghost" : "secondary"}
+          disabled={setTrust.isPending}
+          onClick={() => setTrust.mutate({ id, trusted: !trusted })}
+        >
+          {trusted ? "Stop trusting" : "Trust"}
+        </Button>
+      </div>
     </>
   );
 };

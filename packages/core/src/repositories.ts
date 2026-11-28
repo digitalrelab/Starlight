@@ -6,9 +6,10 @@ import {
   type Repository,
   type RepositoryHead,
   type RepositoryId,
+  type RepositoryStatus,
   type SourceId,
 } from "@starlight/contracts";
-import { Context, type Duration, Effect, Layer, Option, PubSub, RcMap, Stream } from "effect";
+import { Context, Duration, Effect, Layer, Option, PubSub, RcMap, Stream } from "effect";
 import { IgnoreRules } from "./ignore-rules.ts";
 import {
   AuditLog,
@@ -17,7 +18,7 @@ import {
   type FoundChanges,
   type LocatedRepository,
   RepositoryDrivers,
-  RepositoryTrust,
+  RepositoryTrustStore,
   resync,
   type SourceChange,
   type SourceDriver,
@@ -26,13 +27,12 @@ import { locationIn, Projects } from "./projects.ts";
 import { SourceWatch } from "./source-watch.ts";
 
 const CHANGE_LIMIT = 500;
-const COOLDOWN: Duration.Input = "500 millis";
+const MIN_REST = Duration.millis(500);
 const IDLE: Duration.Input = "30 seconds";
 
 type CheckoutStatus =
-  | { readonly _tag: "Untrusted" | "Checking" }
-  | ({ readonly _tag: "Checked" } & FoundChanges)
-  | { readonly _tag: "Failed"; readonly message: string };
+  | Exclude<RepositoryStatus, { readonly _tag: "Checked" }>
+  | ({ readonly _tag: "Checked" } & FoundChanges);
 
 interface CheckoutState {
   readonly head: RepositoryHead | null;
@@ -46,20 +46,26 @@ interface Checkout {
 }
 
 const affects =
-  (driver: SourceDriver, { commonDir, state }: LocatedRepository) =>
+  (driver: SourceDriver, { commonDir, metadata }: LocatedRepository) =>
   (change: SourceChange) =>
     change._tag === "Resync" ||
     change.directories.some(
-      (id) => !driver.contains(commonDir, id) || state.some((path) => driver.contains(path, id)),
+      (id) => !driver.contains(commonDir, id) || metadata.some((path) => driver.contains(path, id)),
     );
 
 const refreshed = <A, E, R, E2, R2>(triggers: Stream.Stream<unknown, E, R>, load: Effect.Effect<A, E2, R2>) =>
   triggers.pipe(
     Stream.buffer({ capacity: 1, strategy: "sliding" }),
     Stream.flatMap(() =>
-      Stream.concat(Stream.fromEffect(load), Stream.fromEffectDrain(Effect.sleep(COOLDOWN))),
+      Stream.unwrap(
+        Effect.map(Effect.timed(load), ([took, loaded]) =>
+          Stream.concat(
+            Stream.make(loaded),
+            Stream.fromEffectDrain(Effect.sleep(Duration.max(took, MIN_REST))),
+          ),
+        ),
+      ),
     ),
-    Stream.changes,
   );
 
 export class Repositories extends Context.Service<
@@ -76,7 +82,7 @@ export class Repositories extends Context.Service<
     Effect.gen(function* () {
       const projects = yield* Projects;
       const drivers = yield* RepositoryDrivers;
-      const trust = yield* RepositoryTrust;
+      const trust = yield* RepositoryTrustStore;
       const rules = yield* IgnoreRules;
       const sourceWatch = yield* SourceWatch;
       const audit = yield* AuditLog;
@@ -89,32 +95,35 @@ export class Repositories extends Context.Service<
         idleTimeToLive: IDLE,
         lookup: Effect.fnUntraced(function* ({ source, scope, repository }: Checkout) {
           const states = yield* PubSub.sliding<CheckoutState>({ capacity: 1, replay: 1 });
-          const trusted = yield* PubSub.subscribe(trustChanges);
+          const decisions = yield* PubSub.subscribe(trustChanges);
           const driver = yield* projects.driverFor(source);
           const repositories = yield* Effect.fromNullishOr(drivers.get(source)).pipe(Effect.orDie);
 
-          const status = Effect.gen(function* (): Effect.fn.Return<CheckoutStatus> {
-            if (!(yield* trust.has(repository.id))) return { _tag: "Untrusted" };
-            return yield* repositories.changes(repository, scope, CHANGE_LIMIT).pipe(
-              Effect.map((found): CheckoutStatus => ({ _tag: "Checked", ...found })),
-              Effect.catch(({ message }) => Effect.succeed<CheckoutStatus>({ _tag: "Failed", message })),
-            );
-          });
+          const stateWhen = (status: Effect.Effect<CheckoutStatus>): Effect.Effect<CheckoutState> =>
+            Effect.all({
+              head: repositories.head(repository),
+              status: Effect.flatMap(trust.has(repository.id), (trusted) =>
+                trusted ? status : Effect.succeed<CheckoutStatus>({ _tag: "Untrusted" }),
+              ),
+            });
+          const checking = Effect.succeed<CheckoutStatus>({ _tag: "Checking" });
+          const checked = repositories.changes(repository, scope, CHANGE_LIMIT).pipe(
+            Effect.map((found): CheckoutStatus => ({ _tag: "Checked", ...found })),
+            Effect.catch(({ message }) => Effect.succeed<CheckoutStatus>({ _tag: "Failed", message })),
+          );
 
           const touched = Stream.filter(
             Stream.merge(follow({ source, id: scope }), follow({ source, id: repository.commonDir })),
             affects(driver, repository),
           );
-          const decided = Stream.filter(Stream.fromSubscription(trusted), (id) => id === repository.id);
+          const decided = Stream.filter(Stream.fromSubscription(decisions), (id) => id === repository.id);
 
-          yield* PubSub.publish(states, {
-            head: yield* repositories.head(repository),
-            status: { _tag: "Checking" },
-          });
-          yield* refreshed(
-            Stream.merge(touched, decided),
-            Effect.all({ head: repositories.head(repository), status }),
-          ).pipe(
+          yield* decided.pipe(
+            Stream.prepend([repository.id]),
+            Stream.switchMap(() =>
+              Stream.concat(Stream.fromEffect(stateWhen(checking)), refreshed(touched, stateWhen(checked))),
+            ),
+            Stream.changes,
             Stream.runForEach((state) => PubSub.publish(states, state)),
             Effect.forkScoped,
           );
@@ -141,10 +150,10 @@ export class Repositories extends Context.Service<
                 ),
               );
 
-              const targetOf = ({ id, kind }: FoundChange) => {
-                if (kind !== "file" && kind !== "directory") return null;
-                const ref = { source, id };
-                return { ref, kind, location: locationIn(project, driver, { ref, kind }) };
+              const targetOf = (entry: FoundChange["entry"]) => {
+                if (entry?.kind !== "file" && entry?.kind !== "directory") return null;
+                const target = { ref: { source, id: entry.id }, kind: entry.kind };
+                return { ...target, location: locationIn(project, driver, target) };
               };
 
               const observe = (repository: LocatedRepository) => {
@@ -164,10 +173,9 @@ export class Repositories extends Context.Service<
                       status._tag === "Checked"
                         ? {
                             ...status,
-                            changes: status.changes.map((change) => ({
-                              path: change.path,
-                              type: change.type,
-                              target: targetOf(change),
+                            changes: status.changes.map(({ entry, ...change }) => ({
+                              ...change,
+                              target: targetOf(entry),
                             })),
                           }
                         : status,
@@ -176,6 +184,7 @@ export class Repositories extends Context.Service<
               };
 
               return refreshed(follow(mount.root), find).pipe(
+                Stream.changes,
                 Stream.switchMap(
                   Option.match({
                     onNone: (): Stream.Stream<Repository | null, DirectoryError> => Stream.make(null),
