@@ -1,9 +1,17 @@
-import { type MouseEvent, useRef } from "react";
+import { type MouseEvent, useEffect, useRef } from "react";
 import { isPlain } from "#renderer/features/browser/layouts/events.ts";
 
 export const useDoubleClick = <Target>(onDoubleClick: (target: Target) => void) => {
   const clicked = useRef<Target>(undefined);
   const repeated = (event: MouseEvent) => (event.detail > 1 && isPlain(event) ? clicked.current : undefined);
+
+  useEffect(() => {
+    const forget = ({ detail }: globalThis.MouseEvent) => {
+      if (detail === 1) clicked.current = undefined;
+    };
+    window.addEventListener("mousedown", forget, { capture: true });
+    return () => window.removeEventListener("mousedown", forget, { capture: true });
+  }, []);
 
   return {
     remember: (target: Target) => {
@@ -11,8 +19,7 @@ export const useDoubleClick = <Target>(onDoubleClick: (target: Target) => void) 
     },
     handlers: {
       onMouseDownCapture: (event: MouseEvent) => {
-        if (event.detail === 1) clicked.current = undefined;
-        else if (repeated(event)) event.preventDefault();
+        if (repeated(event)) event.preventDefault();
       },
       onClickCapture: (event: MouseEvent) => {
         if (repeated(event)) event.stopPropagation();
