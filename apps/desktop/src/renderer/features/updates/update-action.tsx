@@ -20,7 +20,7 @@ export const UpdateAction = ({ update }: { readonly update: Update }) => {
     case "downloaded":
       return (
         <Button onClick={() => install.mutate()} disabled={install.isPending}>
-          {update.failure ? "Try again" : "Restart to update"}
+          Restart to update
         </Button>
       );
   }

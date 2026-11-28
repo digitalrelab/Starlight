@@ -1,4 +1,4 @@
-import type { Update, UpdaterState } from "@starlight/contracts";
+import type { Update, UpdateFailure, UpdaterState } from "@starlight/contracts";
 import { app, autoUpdater as nativeUpdater } from "electron";
 import electronUpdater, { type UpdateInfo } from "electron-updater";
 import { Effect, SubscriptionRef } from "effect";
@@ -50,9 +50,9 @@ export const startUpdater = () => {
     }
   };
 
-  const failInstall = (error: unknown) => {
-    log("Couldn't install the update", error);
-    patchUpdate({ failure: "install" });
+  const fail = (failure: UpdateFailure, error: unknown) => {
+    log(`Couldn't ${failure} the update`, error);
+    patchUpdate({ status: "available", progress: 0, failure });
   };
 
   let attemptedAt = 0;
@@ -76,10 +76,9 @@ export const startUpdater = () => {
     autoUpdater.autoDownload = false;
     autoUpdater.on("update-available", offer);
     autoUpdater.on("download-progress", ({ percent }) => patchUpdate({ progress: percent / 100 }));
-    autoUpdater.on("update-downloaded", () =>
-      patchUpdate({ status: "downloaded", progress: 1, failure: null }),
-    );
-    nativeUpdater.on("error", failInstall);
+    autoUpdater.on("update-downloaded", () => patchUpdate({ progress: 1 }));
+    nativeUpdater.on("update-downloaded", () => patchUpdate({ status: "downloaded" }));
+    nativeUpdater.on("error", (error) => fail("install", error));
     check(false);
     setInterval(() => check(false), CHECK_INTERVAL_MS);
     app.on("browser-window-focus", () => check(false));
@@ -92,13 +91,11 @@ export const startUpdater = () => {
       if (current().update?.status !== "available") return;
       patchUpdate({ status: "downloading", progress: 0, failure: null });
       electronUpdater.autoUpdater.downloadUpdate().catch((error) => {
-        if (current().update?.status === "downloaded") return failInstall(error);
-        log("Couldn't download the update", error);
-        patchUpdate({ status: "available", progress: 0, failure: "download" });
+        if (current().update?.status === "downloading") fail("download", error);
       });
     },
     install: () => {
-      patchUpdate({ failure: null });
+      if (current().update?.status !== "downloaded") return;
       electronUpdater.autoUpdater.quitAndInstall();
     },
   };
