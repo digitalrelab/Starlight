@@ -4,7 +4,7 @@ import { useNavigate } from "@tanstack/react-router";
 import { useState } from "react";
 import { PageHeader } from "#renderer/features/shell/page-header.tsx";
 import { useStarlight } from "#renderer/lib/context.ts";
-import { draftChatText } from "./chat-drafts.ts";
+import { chatDraft, useDraftChatOnLeave } from "./chat-drafts.ts";
 import { chatLink } from "./chat-links.ts";
 import { ModelComposer } from "./model-composer.tsx";
 
@@ -18,7 +18,8 @@ export const NewChat = ({ project, draft }: Props) => {
   const { mutations } = useStarlight();
   const start = useMutation(mutations.startChat());
   const projectId = project?.id ?? null;
-  const [text] = useState(() => draftChatText(draft ?? crypto.randomUUID(), projectId));
+  const [id] = useState(() => draft ?? crypto.randomUUID());
+  useDraftChatOnLeave(id, projectId);
 
   return (
     <>
@@ -32,7 +33,7 @@ export const NewChat = ({ project, draft }: Props) => {
       </div>
       <div className="mx-auto w-full max-w-2xl px-6 pb-6">
         <ModelComposer
-          draft={text}
+          draft={chatDraft(id)}
           placeholder="Ask Starlight…"
           onSubmit={(message, model) =>
             start.mutateAsync({ projectId, text: message, model }).then((chat) => navigate(chatLink(chat)))

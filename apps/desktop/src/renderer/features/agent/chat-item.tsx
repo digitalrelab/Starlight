@@ -1,4 +1,4 @@
-import { Delete02Icon, PencilEdit02Icon } from "@hugeicons-pro/core-stroke-rounded";
+import { Delete02Icon, PencilEdit01Icon, PencilEdit02Icon } from "@hugeicons-pro/core-stroke-rounded";
 import type { Chat } from "@starlight/client";
 import { ConfirmDialog, Menu, NavItem, RenameInput } from "@starlight/ui";
 import { useMutation } from "@tanstack/react-query";
@@ -17,7 +17,7 @@ export const ChatItem = ({ chat }: { readonly chat: Chat }) => {
   const remove = useMutation(mutations.deleteChat());
   const navigate = useNavigate();
   const { chatId } = useParams({ strict: false });
-  const hasDraft = useHasDraft(id);
+  const drafted = useHasDraft(id) && chatId !== id;
 
   if (renaming) {
     return (
@@ -48,7 +48,8 @@ export const ChatItem = ({ chat }: { readonly chat: Chat }) => {
       <NavItem
         render={<Link {...chatLink(chat)} />}
         menu={{ label: "Chat actions", items }}
-        className={hasDraft && chatId !== id ? "bg-warning" : undefined}
+        icon={drafted ? PencilEdit01Icon : undefined}
+        tone={drafted ? "warning" : "neutral"}
       >
         {title}
       </NavItem>

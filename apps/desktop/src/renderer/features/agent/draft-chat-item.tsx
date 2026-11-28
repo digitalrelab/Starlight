@@ -1,4 +1,4 @@
-import { Delete02Icon } from "@hugeicons-pro/core-stroke-rounded";
+import { Delete02Icon, PencilEdit01Icon } from "@hugeicons-pro/core-stroke-rounded";
 import { ConfirmDialog, Menu, NavItem } from "@starlight/ui";
 import { Link, useNavigate, useSearch } from "@tanstack/react-router";
 import { useState } from "react";
@@ -15,6 +15,8 @@ export const DraftChatItem = ({ draft }: { readonly draft: DraftChat }) => {
   return (
     <>
       <NavItem
+        icon={PencilEdit01Icon}
+        tone="warning"
         render={<Link {...newChatLink(projectId, id)} />}
         menu={{
           label: "Draft actions",
@@ -24,15 +26,14 @@ export const DraftChatItem = ({ draft }: { readonly draft: DraftChat }) => {
             </Menu.Item>
           ),
         }}
-        className={current ? undefined : "bg-warning"}
       >
-        {title}
+        {title || "New chat"}
       </NavItem>
       <ConfirmDialog
         open={discarding}
         onOpenChange={setDiscarding}
         action="Discard draft"
-        subject={title}
+        subject={title || "New chat"}
         message="The unsent message is discarded for good."
         icon={Delete02Icon}
         onConfirm={async () => {
