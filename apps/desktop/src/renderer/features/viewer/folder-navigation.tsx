@@ -1,5 +1,6 @@
 import { type Entry, type EntryRef, entryKey } from "@starlight/client";
 import { cn, PanelCard } from "@starlight/ui";
+import { type KeyboardEvent, useId } from "react";
 import { useDirectoryMedia } from "#renderer/features/files/directory-media.ts";
 import { EntryIcon } from "#renderer/features/files/entry-icon.tsx";
 import { itemKindOf } from "#renderer/features/files/kind-icon.tsx";
@@ -12,11 +13,18 @@ const navigationPreference = defineStored("viewer.navigation", oneOf(["open", "c
 
 const WINDOW = 5;
 const ICON_SIZE = 20;
-const ROW = "flex h-8 w-full items-center gap-2 rounded-md px-1.5 text-left";
 
 const windowAround = (files: ReadonlyArray<Entry>, index: number) => {
   const start = Math.max(0, Math.min(index - Math.floor(WINDOW / 2), files.length - WINDOW));
   return files.slice(start, start + WINDOW);
+};
+
+const targetOf = (key: string, index: number, last: number) => {
+  if (key === "ArrowUp") return Math.max(0, index - 1);
+  if (key === "ArrowDown") return Math.min(last, index + 1);
+  if (key === "Home") return 0;
+  if (key === "End") return last;
+  return undefined;
 };
 
 interface Props {
@@ -44,6 +52,15 @@ export const FolderNavigation = ({
 }: Props) => {
   const media = useDirectoryMedia(projectId, directory);
   const current = files[index];
+  const currentId = useId();
+  const onKeyDown = (event: KeyboardEvent) => {
+    if (event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return;
+    const target = targetOf(event.key, index, files.length - 1);
+    if (target === undefined) return;
+    event.preventDefault();
+    const file = files[target];
+    if (file && target !== index) onShow(file.ref);
+  };
   return (
     <PanelCard
       title={directoryName}
@@ -60,32 +77,33 @@ export const FolderNavigation = ({
         </>
       }
     >
-      <ol aria-label={directoryName} className="flex flex-col gap-0.5 px-1.5 pb-1.5">
+      <ol
+        role="listbox"
+        tabIndex={0}
+        aria-label={directoryName}
+        aria-activedescendant={currentId}
+        className="mx-1.5 mb-1.5 flex flex-col gap-0.5 rounded-md focus-ring"
+        onKeyDown={onKeyDown}
+      >
         {windowAround(files, index).map((entry) => {
           const key = entryKey(entry.ref);
-          const content = (
-            <>
+          const selected = entry === current;
+          return (
+            <li
+              key={key}
+              id={selected ? currentId : undefined}
+              role="option"
+              aria-selected={selected}
+              title={entry.name}
+              className={cn(
+                "flex h-8 items-center gap-2 rounded-md px-1.5",
+                selected ? "bg-selected text-selected" : "hover:bg-neutral-subtle-hovered",
+              )}
+              onPointerEnter={selected ? undefined : () => onIntent(entry)}
+              onClick={selected ? undefined : () => onShow(entry.ref)}
+            >
               <EntryIcon kind={itemKindOf(entry)} token={media?.get(key)?.token ?? null} size={ICON_SIZE} />
               <span className="truncate">{entry.name}</span>
-            </>
-          );
-          return (
-            <li key={key} title={entry.name}>
-              {entry === current ? (
-                <div aria-current="true" className={cn(ROW, "bg-selected text-selected")}>
-                  {content}
-                </div>
-              ) : (
-                <button
-                  type="button"
-                  className={cn(ROW, "focus-ring highlighted:bg-neutral-subtle-hovered")}
-                  onPointerEnter={() => onIntent(entry)}
-                  onFocus={() => onIntent(entry)}
-                  onClick={() => onShow(entry.ref)}
-                >
-                  {content}
-                </button>
-              )}
             </li>
           );
         })}
