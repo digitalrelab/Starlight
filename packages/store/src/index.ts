@@ -25,5 +25,11 @@ export const createStore = <Value>(initial: Value): Store<Value> => {
   };
 };
 
-export const useStore = <Value>({ subscribe, get }: ReadableStore<Value>) =>
-  useSyncExternalStore(subscribe, get);
+export function useStore<Value>(store: ReadableStore<Value>): Value;
+export function useStore<Value, Part>(store: ReadableStore<Value>, select: (value: Value) => Part): Part;
+export function useStore<Value>(
+  { subscribe, get }: ReadableStore<Value>,
+  select?: (value: Value) => unknown,
+) {
+  return useSyncExternalStore(subscribe, select ? () => select(get()) : get);
+}

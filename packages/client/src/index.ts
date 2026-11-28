@@ -16,7 +16,6 @@ export type {
   EntryRef,
   Favorite,
   FileDetails,
-  FileKind,
   FileSource,
   GitHubDeviceCode,
   GitHubStatus,

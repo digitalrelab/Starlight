@@ -1,5 +1,5 @@
 import { useStore } from "@starlight/store";
-import { useEffect, useSyncExternalStore } from "react";
+import { useEffect } from "react";
 import { anyString, defineStored, defineStoredFamily, json } from "#renderer/lib/storage.ts";
 
 export interface DraftChat {
@@ -27,15 +27,10 @@ export const chatDraft = defineStoredFamily((chatId) => `chat-draft.${chatId}`, 
 
 const isBlank = (text: string) => text.trim() === "";
 
-export const useHasDraft = (chatId: string) => {
-  const { subscribe, get } = chatDraft(chatId);
-  return useSyncExternalStore(subscribe, () => !isBlank(get()));
-};
+export const useHasDraft = (chatId: string) => useStore(chatDraft(chatId), (text) => !isBlank(text));
 
-export const useDraftTitle = (chatId: string) => {
-  const { subscribe, get } = chatDraft(chatId);
-  return useSyncExternalStore(subscribe, () => get().trim().split("\n", 1)[0] ?? "");
-};
+export const useDraftTitle = (chatId: string) =>
+  useStore(chatDraft(chatId), (text) => text.trim().split("\n", 1)[0] ?? "");
 
 export const useDraftChats = (projectId: string | null) =>
   useStore(draftChats).filter((draft) => draft.projectId === projectId);
