@@ -46,8 +46,8 @@ export const makeModels = (pool: Pool) => {
           Effect.orElseSucceed((): ReadonlyArray<AgentModel> => []),
         ),
   );
-  const forget = () => {
+  const reset = () => {
     cached = undefined;
   };
-  return { list, forget };
+  return { list, reset };
 };

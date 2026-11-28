@@ -59,9 +59,7 @@ const Row = ({
               <span className="text-sm text-subtlest tabular-nums">v{status.version}</span>
             ) : null}
           </div>
-          <Item.Description className="flex min-h-5 min-w-0 items-center gap-2">
-            {description}
-          </Item.Description>
+          <Item.Description className="flex min-h-5 items-center gap-2">{description}</Item.Description>
         </Item.Content>
       </Item.Main>
       {action}

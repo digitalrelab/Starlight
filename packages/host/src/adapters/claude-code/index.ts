@@ -60,7 +60,7 @@ export const makeClaudeCodeDriver = (workingDirectory: string): AgentProviderDri
       signIn: ["auth", "login"],
       onSetUp: () => {
         pool.closeIdle();
-        models.forget();
+        models.reset();
       },
     }),
     forget: (session) =>

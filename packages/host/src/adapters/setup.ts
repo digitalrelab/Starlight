@@ -93,7 +93,7 @@ export const makeSetup = ({ findExecutable, installer, release, signIn, onSetUp 
       catch: asError,
     });
 
-  const installed = async () => {
+  const requireExecutable = async () => {
     const executable = await Effect.runPromise(findExecutable);
     if (Option.isNone(executable)) throw new Error("Install it first.");
     return executable.value;
@@ -111,7 +111,7 @@ export const makeSetup = ({ findExecutable, installer, release, signIn, onSetUp 
       timedOut: "The installer took too long.",
     })),
     update: step(async () => ({
-      file: await installed(),
+      file: await requireExecutable(),
       args: ["update"],
       timeout: INSTALL_TIMEOUT_MS,
       timedOut: "The update took too long.",
@@ -120,7 +120,7 @@ export const makeSetup = ({ findExecutable, installer, release, signIn, onSetUp 
       },
     })),
     signIn: step(async () => ({
-      file: await installed(),
+      file: await requireExecutable(),
       args: signIn,
       timeout: SIGN_IN_TIMEOUT_MS,
       timedOut: "Sign-in timed out. Try again.",
