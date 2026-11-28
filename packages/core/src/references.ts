@@ -13,7 +13,7 @@ import type {
 } from "@starlight/contracts";
 import { Array as Arr, Context, Effect, Layer, Option } from "effect";
 import { ChatStore, EntryStore, FileTokens, type SourceEntry } from "./ports.ts";
-import { ownerOf, Projects, projectPathOf } from "./projects.ts";
+import { ownerOf, Projects } from "./projects.ts";
 import { EntrySearch } from "./search.ts";
 
 const CHAT_LIMIT = 6;
@@ -79,19 +79,7 @@ export class References extends Context.Service<
             (driver) => (ref: EntryRef) =>
               ref.source === base.ref.source ? driver.relative(driver.parent(base.ref.id), ref.id) : null,
           ).pipe(Effect.orElseSucceed(() => NO_PATHS));
-        return Effect.gen(function* () {
-          const project = yield* projects.get(base.id);
-          const sources = new Set(project.mounts.map(({ root }) => root.source));
-          const drivers = new Map(
-            yield* Effect.forEach(sources, (source) =>
-              Effect.map(projects.driverFor(source), (driver) => [source, driver] as const),
-            ),
-          );
-          return (ref: EntryRef) => {
-            const driver = drivers.get(ref.source);
-            return driver ? projectPathOf(project, driver, ref) : null;
-          };
-        }).pipe(Effect.orElseSucceed(() => NO_PATHS));
+        return projects.pathsIn(base.id).pipe(Effect.orElseSucceed(() => NO_PATHS));
       };
 
       return References.of({

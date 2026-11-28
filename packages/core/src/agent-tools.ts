@@ -1,5 +1,4 @@
 import {
-  type Entry,
   fileKindOf,
   linkTargetOf,
   mediaTypeOf,
@@ -11,8 +10,10 @@ import { Context, Data, Effect, Layer, Option, Schema, Stream } from "effect";
 import { Base64 } from "effect/encoding";
 import { Entries } from "./entries.ts";
 import { Files, type OpenedFile } from "./files.ts";
-import { type AgentToolkit, type AgentToolResult, PdfText } from "./ports.ts";
+import { type AgentToolkit, type AgentToolResult, PdfText, type SourceEntry } from "./ports.ts";
+import { Projects } from "./projects.ts";
 import { References } from "./references.ts";
+import { EntrySearch } from "./search.ts";
 
 const READ_LIMIT = 4 * 1024 * 1024;
 const IMAGE_LIMIT = 3.75 * 1024 * 1024;
@@ -22,9 +23,11 @@ const IMAGE_TYPES = new Set(["image/png", "image/jpeg", "image/gif", "image/webp
 const BINARY_PROBE = 8000;
 const LINE_LIMIT = 2000;
 const LIST_LIMIT = 500;
+const SEARCH_LIMIT = 100;
+const MARKDOWN_SYNTAX = /[!-/:-@[-`{-~]/g;
 
 const INSTRUCTIONS =
-  "This chat belongs to a project. You can read the project's files but not change them. A file or folder is linked by its path in the project, which starts with one of the project's folders, like [notes.md](Docs/notes.md). Pass the link to read_file or list_folder. Call list_folder without a link to see the project's folders. When you mention a file or folder, link to it the same way, copying the path exactly.";
+  "This chat belongs to a project. You can read the project's files but not change them. A file or folder is linked by its path in the project, which starts with one of the project's folders, like [notes.md](Docs/notes.md). Pass the link to read_file or list_folder. Call search_files to find files and folders by name, or list_folder without a link to see the project's folders. When you mention a file or folder, link to it the same way, copying the path exactly.";
 
 class ToolFailed extends Data.TaggedError("ToolFailed")<{ readonly message: string }> {}
 
@@ -40,12 +43,15 @@ const image = (mediaType: string, content: Uint8Array): AgentToolResult => ({
 
 const markdownLink = (label: string, url: string) => `[${label.replace(/[[\]\\]/g, "\\$&")}](${url})`;
 
-const linkTo = (name: string, path: string) => markdownLink(name, relativeUrlOf(path));
-
-const describe = (entry: Entry, path: string) =>
-  entry.kind === "directory"
-    ? `- ${linkTo(entry.name, path)}: folder`
-    : `- ${linkTo(entry.name, path)}: ${entry.size} bytes, modified ${new Date(entry.modifiedAt).toISOString()}`;
+const describe = (
+  { name, kind, size, modifiedAt }: Pick<SourceEntry, "name" | "kind" | "size" | "modifiedAt">,
+  path: string | null,
+) => {
+  if (path === null) return [];
+  const details =
+    kind === "directory" ? "folder" : `${size} bytes, modified ${new Date(modifiedAt).toISOString()}`;
+  return [`- ${markdownLink(name, relativeUrlOf(path))}: ${details}`];
+};
 
 const excerpt = (content: string, offset: number, limit: number, truncated: boolean) => {
   if (content === "") return text("The file is empty.");
@@ -117,7 +123,9 @@ export class AgentTools extends Context.Service<
     Effect.gen(function* () {
       const entries = yield* Entries;
       const files = yield* Files;
+      const projects = yield* Projects;
       const references = yield* References;
+      const search = yield* EntrySearch;
       const pdf = yield* PdfText;
 
       const entryOf = (projectId: ProjectId, link: string) => {
@@ -171,9 +179,36 @@ export class AgentTools extends Context.Service<
               const visible = listing.entries.filter((entry) => !entry.hidden);
               if (visible.length === 0) return text("The folder is empty.");
               const more = visible.length - LIST_LIMIT;
-              const folder = listing.trail.map(({ name }) => `${name}/`).join("");
-              const lines = visible.slice(0, LIST_LIMIT).map((entry) => describe(entry, folder + entry.name));
+              const pathOf = yield* projects.pathsIn(projectId);
+              const lines = visible
+                .slice(0, LIST_LIMIT)
+                .flatMap((entry) => describe(entry, pathOf(entry.ref)));
               return text([...lines, ...(more > 0 ? [`…and ${more} more.`] : [])].join("\n"));
+            }),
+        ),
+        tool(
+          "search_files",
+          "Find files and folders by name anywhere inside the project's folders. It doesn't search what files contain, and it leaves out hidden files and names the user excluded from search.",
+          Schema.Struct({
+            name: Schema.String.annotate({
+              description:
+                "Part of a name, without wildcards. Fewer than three characters only match the start of a name.",
+            }),
+          }),
+          (_projectId, { name }) =>
+            Effect.succeed(
+              `Searched for “${name.trim().replace(/\s+/g, " ").replace(MARKDOWN_SYNTAX, "\\$&")}”`,
+            ),
+          (projectId, { name }) =>
+            Effect.gen(function* () {
+              const found = yield* search.searchProject(projectId, name, SEARCH_LIMIT + 1);
+              if (found.length === 0) return text("Nothing found.");
+              const pathOf = yield* projects.pathsIn(projectId);
+              const lines = found.slice(0, SEARCH_LIMIT).flatMap((entry) => describe(entry, pathOf(entry)));
+              const more = found.length > SEARCH_LIMIT;
+              return text(
+                [...lines, ...(more ? ["…and more. Search for more of the name."] : [])].join("\n"),
+              );
             }),
         ),
         tool(

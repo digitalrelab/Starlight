@@ -44,7 +44,7 @@ const uniqueName = (name: string, mounts: ReadonlyArray<Mount>) => {
   return candidate;
 };
 
-export const projectPathOf = (project: Project, driver: SourceDriver, ref: EntryRef) => {
+const pathOf = (project: Project, driver: SourceDriver, ref: EntryRef) => {
   const mount = mountOf(project, driver, ref);
   if (!mount) return null;
   const below = driver.relative(mount.root.id, ref.id);
@@ -96,6 +96,7 @@ export class Projects extends Context.Service<
       id: ProjectId,
       path: string,
     ) => Effect.Effect<EntryRef, ProjectNotFound | SourceUnavailable | PathNotFound>;
+    readonly pathsIn: (id: ProjectId) => Effect.Effect<(ref: EntryRef) => string | null, ProjectNotFound>;
   }
 >()("@starlight/core/Projects") {
   static readonly layer = Layer.effect(Projects)(
@@ -258,6 +259,11 @@ export class Projects extends Context.Service<
           if (!driver.contains(mount.root.id, resolved)) return yield* new PathNotFound({ path });
           return { source: mount.root.source, id: resolved };
         }),
+        pathsIn: (id) =>
+          Effect.map(get(id), (project) => (ref) => {
+            const driver = drivers.get(ref.source);
+            return driver ? pathOf(project, driver, ref) : null;
+          }),
       });
     }),
   );
