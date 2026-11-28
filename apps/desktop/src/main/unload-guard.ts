@@ -15,10 +15,12 @@ const settleEdits = (webContents: WebContents) =>
     const finish = (stuck: number | null) => {
       clearTimeout(timeout);
       webContents.ipc.removeAllListeners(Channel.editsSettled);
+      webContents.setBackgroundThrottling(true);
       resolve(stuck);
     };
     const timeout = setTimeout(finish, SETTLE_TIMEOUT_MS, null);
     webContents.ipc.once(Channel.editsSettled, (_event, stuck: number) => finish(stuck));
+    webContents.setBackgroundThrottling(false);
     webContents.send(Channel.settleEdits);
   });
 
