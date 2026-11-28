@@ -3,6 +3,6 @@ import { Actor } from "./actor.ts";
 
 export const HostChannel = Schema.Union([
   Schema.TaggedStruct("Client", { actor: Actor }),
-  Schema.TaggedStruct("Imaging", {}),
+  Schema.TaggedStruct("Desktop", {}),
 ]);
 export type HostChannel = typeof HostChannel.Type;

@@ -69,7 +69,11 @@ export const itemIndexAt = (target: EventTarget) => {
   return item ? Number(item.dataset["index"]) : null;
 };
 
-export const listOf = (element: Element) => element.closest<HTMLElement>("[role=listbox]");
+const LIST = "[role=listbox]";
+
+export const listOf = (element: Element) => element.closest<HTMLElement>(LIST);
+
+export const listIn = (container: Element) => container.querySelector<HTMLElement>(LIST);
 
 export const listProps = (list: ListHandlers, step: Step) => ({
   tabIndex: 0,

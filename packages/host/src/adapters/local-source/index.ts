@@ -5,7 +5,7 @@ import { subscribe } from "@parcel/watcher";
 import { type CreatableKind, EntryId, type EntryKind } from "@starlight/contracts";
 import type { SourceChange, SourceCrumb, SourceDriver, SourceEntry } from "@starlight/core";
 import { Effect } from "effect";
-import type { Imaging } from "#adapters/imaging.ts";
+import type { Desktop } from "#adapters/desktop.ts";
 import { dimensionsExtractor, durationExtractor } from "./extractors.ts";
 import { sourceError, toSourceError } from "./source-error.ts";
 
@@ -92,7 +92,7 @@ const watch = (root: EntryId, onChange: (change: SourceChange) => void) =>
     (subscription) => Effect.ignore(Effect.tryPromise(() => subscription.unsubscribe())),
   ).pipe(Effect.asVoid);
 
-export const makeLocalSource = (imaging: Imaging["Service"]): SourceDriver => {
+export const makeLocalSource = (desktop: Desktop["Service"]): SourceDriver => {
   return {
     canonicalize: (id) =>
       Effect.tryPromise({ try: () => realpath(id), catch: toSourceError(id) }).pipe(
@@ -145,8 +145,10 @@ export const makeLocalSource = (imaging: Imaging["Service"]): SourceDriver => {
         Effect.map((s) => toEntry(target, s)),
       );
     },
+    trash: (id) =>
+      desktop.trash(id).pipe(Effect.mapError(({ message }) => sourceError(id, "Unknown", message))),
     watch,
     extractors: { dimensions: dimensionsExtractor, duration: durationExtractor },
-    sample: (entry) => imaging.sample(entry.id),
+    sample: (entry) => desktop.sample(entry.id),
   };
 };
