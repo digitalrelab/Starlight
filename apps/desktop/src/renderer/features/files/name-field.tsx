@@ -10,6 +10,8 @@ export type NameDraft = { readonly name: string; readonly problem: string | null
   | { readonly target: EntryRef; readonly kind: Entry["kind"] }
 );
 
+export type FinalFocus = (field: HTMLInputElement) => HTMLElement | null | undefined;
+
 export const renameDraft = ({ ref, kind, name }: Entry) =>
   ({ target: ref, kind, name, problem: null }) satisfies NameDraft;
 
@@ -17,8 +19,6 @@ const stopPropagation = (event: SyntheticEvent) => event.stopPropagation();
 
 const selectName = (input: HTMLInputElement, stem: boolean) =>
   input.setSelectionRange(0, (stem ? splitName(input.value).stem : input.value).length);
-
-export type FinalFocus = (field: HTMLInputElement) => HTMLElement | null | undefined;
 
 interface Props {
   readonly projectId: string;
