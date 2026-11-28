@@ -17,7 +17,7 @@ export const UpdateAction = ({ update }: { readonly update: Update }) => {
       );
     case "downloading":
       return <ActionProgress>Downloading… {Math.round(update.progress * 100)}%</ActionProgress>;
-    case "downloaded":
+    case "ready":
       return (
         <Button onClick={() => install.mutate()} disabled={install.isPending}>
           Restart to update

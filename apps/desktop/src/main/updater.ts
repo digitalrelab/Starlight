@@ -30,7 +30,7 @@ export const startUpdater = () => {
 
   const hasStartedDownload = () => {
     const status = current().update?.status;
-    return status === "downloading" || status === "downloaded";
+    return status === "downloading" || status === "ready";
   };
 
   const loadChanges = async (version: string) => {
@@ -52,7 +52,7 @@ export const startUpdater = () => {
 
   const fail = (failure: UpdateFailure, error: unknown) => {
     log(`Couldn't ${failure} the update`, error);
-    patchUpdate({ status: "available", progress: 0, failure });
+    patchUpdate({ status: "available", failure });
   };
 
   let attemptedAt = 0;
@@ -77,7 +77,7 @@ export const startUpdater = () => {
     autoUpdater.on("update-available", offer);
     autoUpdater.on("download-progress", ({ percent }) => patchUpdate({ progress: percent / 100 }));
     autoUpdater.on("update-downloaded", () => patchUpdate({ progress: 1 }));
-    nativeUpdater.on("update-downloaded", () => patchUpdate({ status: "downloaded" }));
+    nativeUpdater.on("update-downloaded", () => patchUpdate({ status: "ready", failure: null }));
     nativeUpdater.on("error", (error) => fail("install", error));
     check(false);
     setInterval(() => check(false), CHECK_INTERVAL_MS);
@@ -95,7 +95,7 @@ export const startUpdater = () => {
       });
     },
     install: () => {
-      if (current().update?.status !== "downloaded") return;
+      if (current().update?.status !== "ready") return;
       electronUpdater.autoUpdater.quitAndInstall();
     },
   };
