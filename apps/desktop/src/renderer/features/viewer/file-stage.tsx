@@ -16,13 +16,13 @@ import { Pdf } from "./pdf.tsx";
 import { coverUrl, pictureUrl, presentationOf } from "./presentation.ts";
 import { StatusSlot } from "./status-slot.ts";
 
-type EditedFile = ReturnType<typeof useFileSession<string>>;
+type Editing = ReturnType<typeof useFileSession<string>>;
 
 interface FileProps {
   readonly projectId: string;
   readonly entry: Entry;
   readonly source: FileSource;
-  readonly edited: EditedFile;
+  readonly editing: Editing;
   readonly composing: boolean;
 }
 
@@ -33,7 +33,7 @@ interface DocumentFileProps extends FileProps {
 }
 
 interface OpenDocumentProps extends Pick<DocumentFileProps, "composing" | "children"> {
-  readonly session: EditedFile["session"];
+  readonly session: Editing["session"];
   readonly document: FileDocument<string>;
 }
 
@@ -48,8 +48,8 @@ const OpenDocument = ({ session, document, composing, children }: OpenDocumentPr
   });
 };
 
-const DocumentFile = ({ entry, source, edited, composing, children }: DocumentFileProps) => {
-  const { session, document, status } = edited;
+const DocumentFile = ({ entry, source, editing, composing, children }: DocumentFileProps) => {
+  const { session, document, status } = editing;
   useEffect(() => session.receive(source), [session, source]);
   if (!document)
     return status === "failed" ? <Notice kind={itemKindOf(entry)}>Can’t open this file</Notice> : null;
@@ -101,9 +101,9 @@ const FileContent = ({
   projectId,
   directory,
   entry,
-  edited,
+  editing,
   composing,
-}: Props & { readonly edited: EditedFile }) => {
+}: Props & { readonly editing: Editing }) => {
   const presentation = presentationOf(entry);
   const { source, isError } = useFileSource(projectId, directory, entry, presentation !== "none");
   if (presentation === "none") return <Notice kind={itemKindOf(entry)}>No preview available</Notice>;
@@ -119,26 +119,26 @@ const FileContent = ({
         directory={directory}
         entry={entry}
         source={source}
-        edited={edited}
+        editing={editing}
         composing={composing}
       />
     );
   if (presentation === "text")
     return (
-      <TextFile projectId={projectId} entry={entry} source={source} edited={edited} composing={composing} />
+      <TextFile projectId={projectId} entry={entry} source={source} editing={editing} composing={composing} />
     );
   return <Picture name={entry.name} source={source} url={pictureUrl(source, presentation)} />;
 };
 
 export const FileStage = (props: Props) => {
   const { projectId, entry } = props;
-  const edited = useFileSession(projectId, entry.ref, textCodec);
-  const { session, document, status, unsaved } = edited;
+  const editing = useFileSession(projectId, entry.ref, textCodec);
+  const { session, document, status, unsaved } = editing;
   return (
     <>
       {document ? <FileSessionBanner status={status} session={session} /> : null}
       <StatusSlot.Fill>{unsaved ? <UnsavedDot /> : null}</StatusSlot.Fill>
-      <FileContent key={splitName(entry.name).extension.toLowerCase()} {...props} edited={edited} />
+      <FileContent key={splitName(entry.name).extension.toLowerCase()} {...props} editing={editing} />
     </>
   );
 };
