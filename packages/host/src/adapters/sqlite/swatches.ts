@@ -52,7 +52,7 @@ const matchOf = (sql: SqlClient.SqlClient, query: ColorQuery) => {
       AND a * a + b * b ${sql.literal(isNeutral(color) ? "<" : ">=")} ${NEUTRAL_CHROMA ** 2}
       AND ${distance} <= ${SIMILAR_DISTANCE ** 2}
     `,
-    relevance: sql`${distance} / ${SIMILAR_DISTANCE ** 2} + 1 - share`,
+    relevance: sql`(${distance}) / ${SIMILAR_DISTANCE ** 2} + 1 - share`,
   };
 };
 
