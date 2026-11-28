@@ -1,11 +1,10 @@
 import { type Entry, type EntryRef, entryKey, type Media } from "@starlight/client";
 import { Card } from "@starlight/ui";
-import { useQuery } from "@tanstack/react-query";
 import { previewUrl } from "#shared/previews.ts";
 import { Inspector } from "#renderer/features/inspector/inspector.tsx";
 import { KindIcon, itemKindOf } from "#renderer/features/files/kind-icon.tsx";
-import { useStarlight } from "#renderer/lib/context.ts";
 import { placeholderUrl } from "#renderer/lib/placeholder.ts";
+import { useDirectoryMedia } from "#renderer/features/browser/directory-media.ts";
 import { useSettled } from "./use-settled.ts";
 
 const STILL_MAX_HEIGHT = 420;
@@ -56,12 +55,7 @@ interface Props {
 }
 
 export const PreviewColumn = ({ projectId, elementId, width, directory, entry, defers, onOpen }: Props) => {
-  const { queries } = useStarlight();
-  const key = entryKey(entry.ref);
-  const { data: media } = useQuery({
-    ...queries.media(projectId, directory),
-    select: (list) => list.find((item) => entryKey(item.ref) === key),
-  });
+  const media = useDirectoryMedia(projectId, directory)?.get(entryKey(entry.ref));
   const settled = useSettled(defers);
   return (
     <Card

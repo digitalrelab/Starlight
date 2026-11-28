@@ -1,12 +1,15 @@
 import { randomUUID } from "node:crypto";
-import { Mount, type Project, ProjectId } from "@starlight/contracts";
+import { DEFAULT_PROJECT_ICON, Mount, type Project, ProjectIcon, ProjectId } from "@starlight/contracts";
 import { ProjectStore } from "@starlight/core";
 import { Effect, Layer, Option, Schema } from "effect";
 import { SqlClient, SqlSchema } from "effect/sql";
 
+const IconJson = Schema.fromJsonString(ProjectIcon);
+
 const Row = Schema.Struct({
   id: ProjectId,
   name: Schema.String,
+  icon: Schema.NullOr(IconJson),
   created_at: Schema.Number,
   mounts: Schema.fromJsonString(Schema.Array(Mount)),
 });
@@ -14,6 +17,7 @@ const Row = Schema.Struct({
 const toProject = (row: typeof Row.Type): Project => ({
   id: row.id,
   name: row.name,
+  icon: row.icon ?? DEFAULT_PROJECT_ICON,
   createdAt: row.created_at,
   mounts: row.mounts,
 });
@@ -23,7 +27,7 @@ export const SqliteProjectStoreLive = Layer.effect(ProjectStore)(
     const sql = yield* SqlClient.SqlClient;
 
     const select = sql`
-      SELECT p.id, p.name, p.created_at, (
+      SELECT p.id, p.name, p.icon, p.created_at, (
         SELECT json_group_array(
           json_object('root', json_object('source', m.source, 'id', m.root), 'name', m.name)
           ORDER BY m.position
@@ -70,6 +74,11 @@ export const SqliteProjectStoreLive = Layer.effect(ProjectStore)(
       },
       rename: (id, name) =>
         sql`UPDATE projects SET name = ${name} WHERE id = ${id}`.pipe(Effect.asVoid, Effect.orDie),
+      setIcon: (id, icon) =>
+        sql`UPDATE projects SET icon = ${Schema.encodeSync(IconJson)(icon)} WHERE id = ${id}`.pipe(
+          Effect.asVoid,
+          Effect.orDie,
+        ),
       remove: (id) =>
         sql
           .withTransaction(

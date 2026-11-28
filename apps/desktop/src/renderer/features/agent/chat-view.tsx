@@ -32,6 +32,7 @@ export const ChatView = ({ chatId }: { readonly chatId: string }) => {
       />
       <div className="mx-auto w-full max-w-2xl px-6 pb-6">
         <ModelComposer
+          projectId={detail.chat.projectId}
           chat={detail.chat}
           draft={chatDraft(chatId)}
           placeholder="Reply…"

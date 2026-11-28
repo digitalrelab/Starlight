@@ -1,4 +1,5 @@
 export * from "./avatar.tsx";
+export * from "./avatar-picker.tsx";
 export * from "./badge.tsx";
 export * from "./breadcrumbs.tsx";
 export * from "./button.tsx";

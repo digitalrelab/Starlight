@@ -10,6 +10,12 @@ export const Reference = Schema.Union([
 ]);
 export type Reference = typeof Reference.Type;
 
+export const LinkBase = Schema.Union([
+  Schema.TaggedStruct("File", { ref: EntryRef }),
+  Schema.TaggedStruct("Project", { id: ProjectId }),
+]);
+export type LinkBase = typeof LinkBase.Type;
+
 const SCHEME = "starchive:";
 const ANY_SCHEME = /^[a-z][a-z\d+.-]*:/i;
 const UNSAFE_IN_URL = /[\t\n\r ()<>%#?\\]/g;

@@ -3,7 +3,7 @@ import { Rpc, RpcGroup } from "effect/rpc";
 import { AgentProvider, AgentProviderUsage, ModelChoice, UsageHistory } from "./agent.ts";
 import { Chat, ChatBusy, ChatDetail, ChatEvent, ChatId, ChatNotFound, ModelUnavailable } from "./chat.ts";
 import { DiskUsage } from "./disk.ts";
-import { EntryLocation } from "./reference.ts";
+import { EntryLocation, LinkBase } from "./reference.ts";
 import { CreatableKind, EntryChange, Listing } from "./entry.ts";
 import {
   DirectoryError,
@@ -21,7 +21,7 @@ import { IgnorePattern } from "./ignore.ts";
 import { FileDetails, FileSource, FileVersion, Media, MediaUpdate } from "./media.ts";
 import { ColorQuery, EntryMatch, ReferenceMatch } from "./search.ts";
 import { UpdaterState } from "./update.ts";
-import { Project } from "./project.ts";
+import { Project, ProjectIcon } from "./project.ts";
 
 const DirectoryRequest = { projectId: ProjectId, directory: Schema.NullOr(EntryRef) };
 
@@ -41,6 +41,11 @@ export class HostRpcs extends RpcGroup.make(
   }),
   Rpc.make("RenameProject", {
     payload: { projectId: ProjectId, name: Schema.NonEmptyString },
+    success: Project,
+    error: ProjectNotFound,
+  }),
+  Rpc.make("SetProjectIcon", {
+    payload: { projectId: ProjectId, icon: ProjectIcon },
     success: Project,
     error: ProjectNotFound,
   }),
@@ -98,7 +103,7 @@ export class HostRpcs extends RpcGroup.make(
       query: Schema.String,
       projectId: Schema.NullOr(ProjectId),
       includeHidden: Schema.Boolean,
-      relativeTo: Schema.NullOr(EntryRef),
+      relativeTo: Schema.NullOr(LinkBase),
     },
     success: Schema.Array(ReferenceMatch),
   }),

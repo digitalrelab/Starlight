@@ -33,6 +33,7 @@ export const NewChat = ({ project, draftId }: Props) => {
       </div>
       <div className="mx-auto w-full max-w-2xl px-6 pb-6">
         <ModelComposer
+          projectId={projectId}
           draft={chatDraft(id)}
           placeholder="Ask Starlight…"
           onSubmit={(message, model) =>

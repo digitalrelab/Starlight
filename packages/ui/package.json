@@ -11,13 +11,17 @@
     "@fontsource-variable/geist": "catalog:",
     "@fontsource-variable/geist-mono": "catalog:",
     "@fontsource-variable/literata": "catalog:",
+    "@hugeicons-pro/core-solid-rounded": "catalog:",
     "@hugeicons-pro/core-stroke-rounded": "catalog:",
     "@hugeicons/react": "catalog:",
     "cn": "catalog:",
+    "emojibase-data": "catalog:",
+    "frimousse": "catalog:",
     "match-sorter": "catalog:"
   },
   "devDependencies": {
-    "@types/react": "catalog:"
+    "@types/react": "catalog:",
+    "emojibase": "catalog:"
   },
   "peerDependencies": {
     "react": "catalog:"

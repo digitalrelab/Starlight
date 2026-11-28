@@ -15,11 +15,12 @@ import {
   type Listing,
   type ModelChoice,
   type Project,
+  type ProjectIcon,
   type UpdaterState,
 } from "@starlight/contracts";
 import type { StarlightClient } from "./client.ts";
 import { createFileSession, type FileSessionOptions } from "./file-session.ts";
-import { entryKey } from "./refs.ts";
+import { entryKey, type LinkBase, linkBaseKey } from "./refs.ts";
 
 export type NameRequest = { readonly name: string } & (
   | { readonly kind: CreatableKind }
@@ -97,10 +98,10 @@ const createQueries = (client: StarlightClient) => ({
     query: string,
     projectId: string | null,
     includeHidden: boolean,
-    relativeTo: EntryRef | null = null,
+    relativeTo: LinkBase | null = null,
   ) =>
     queryOptions({
-      queryKey: ["referenceSearch", query, projectId, includeHidden, relativeTo && entryKey(relativeTo)],
+      queryKey: ["referenceSearch", query, projectId, includeHidden, relativeTo && linkBaseKey(relativeTo)],
       queryFn: () => client.references.search(query, projectId, includeHidden, relativeTo),
       staleTime: 0,
     }),
@@ -251,6 +252,21 @@ const createMutations = (client: StarlightClient, queryClient: QueryClient, quer
     mutationOptions({
       mutationFn: ({ projectId, name }: { readonly projectId: string; readonly name: string }) =>
         client.projects.rename(projectId, name),
+      onSuccess: (project) => cacheProject(queryClient, queries, project),
+    }),
+
+  setProjectIcon: () =>
+    mutationOptions({
+      mutationFn: ({ projectId, icon }: { readonly projectId: string; readonly icon: ProjectIcon }) =>
+        client.projects.setIcon(projectId, icon),
+      onMutate: ({ projectId, icon }) => {
+        const previous = queryClient.getQueryData(queries.project(projectId).queryKey);
+        if (previous) cacheProject(queryClient, queries, { ...previous, icon });
+        return previous;
+      },
+      onError: (_error, _input, previous) => {
+        if (previous) cacheProject(queryClient, queries, previous);
+      },
       onSuccess: (project) => cacheProject(queryClient, queries, project),
     }),
 
