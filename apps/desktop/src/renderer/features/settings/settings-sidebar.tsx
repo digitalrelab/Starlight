@@ -2,7 +2,7 @@ import { ArrowLeft01Icon } from "@hugeicons-pro/core-stroke-rounded";
 import { IconButton, NavItem, NavSection } from "@starlight/ui";
 import { useSuspenseQuery } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
-import { ProjectMark } from "#renderer/features/projects/project-mark.tsx";
+import { ProjectAvatar } from "#renderer/features/projects/project-avatar.tsx";
 import { useStarlight } from "#renderer/lib/context.ts";
 import { SETTINGS_SECTIONS } from "./settings-pages.ts";
 
@@ -15,7 +15,7 @@ const ProjectsSection = () => {
       {projects.map((project) => (
         <NavItem
           key={project.id}
-          icon={<ProjectMark project={project} />}
+          icon={<ProjectAvatar project={project} />}
           render={<Link to="/settings/projects/$projectId" params={{ projectId: project.id }} />}
         >
           {project.name}

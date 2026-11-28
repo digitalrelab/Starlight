@@ -13,7 +13,7 @@ import { Channel } from "#shared/channels.ts";
 import { COMMAND_PALETTE_KEY } from "#shared/command-palette.ts";
 import { chatLink, newChatLink } from "#renderer/features/agent/chat-links.ts";
 import { byRecentUse, projectDestination } from "#renderer/features/projects/project-memory.ts";
-import { ProjectMark } from "#renderer/features/projects/project-mark.tsx";
+import { ProjectAvatar } from "#renderer/features/projects/project-avatar.tsx";
 import { useCreateProject } from "#renderer/features/projects/use-create-project.ts";
 import { SETTINGS_SECTIONS } from "#renderer/features/settings/settings-pages.ts";
 import { useStarlight } from "#renderer/lib/context.ts";
@@ -65,7 +65,7 @@ const Palette = ({ createProject }: { readonly createProject: () => void }) => {
   const projectItems = byRecentUse(projects).map((candidate): CommandItem => ({
     key: candidate.id,
     label: candidate.name,
-    leading: <ProjectMark project={candidate} />,
+    leading: <ProjectAvatar project={candidate} />,
     run: () => navigate(projectDestination(candidate.id)),
   }));
 

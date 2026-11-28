@@ -8,7 +8,7 @@ import { Channel } from "#shared/channels.ts";
 import { PROJECT_SWITCHER_KEY } from "#shared/project-switcher.ts";
 import { useStarlight } from "#renderer/lib/context.ts";
 import { onMainMessage } from "#renderer/lib/main-messages.ts";
-import { ProjectMark } from "./project-mark.tsx";
+import { ProjectAvatar } from "./project-avatar.tsx";
 import { byRecentUse, projectDestination } from "./project-memory.ts";
 import type { CreateProject } from "./use-create-project.ts";
 
@@ -39,14 +39,14 @@ export const ProjectSwitcher = ({ project, createProject }: Props) => {
     >
       <Menu.Trigger
         render={
-          <IconButton icon={<ProjectMark project={project} />} label="Switch Project" shortcut={SHORTCUT} />
+          <IconButton icon={<ProjectAvatar project={project} />} label="Switch Project" shortcut={SHORTCUT} />
         }
       />
       <Menu.Popup>
         {byRecentUse(projects).map((candidate) => (
           <Menu.Item
             key={candidate.id}
-            icon={<ProjectMark project={candidate} />}
+            icon={<ProjectAvatar project={candidate} />}
             data-project-id={candidate.id}
             onClick={() => void navigate(projectDestination(candidate.id))}
           >
