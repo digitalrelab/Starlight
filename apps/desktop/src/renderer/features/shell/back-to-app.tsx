@@ -4,6 +4,12 @@ import { Link } from "@tanstack/react-router";
 
 const LABEL = "Back to app";
 
+export const BackToAppLink = () => (
+  <Link to="/" className="text-link hover:underline">
+    {LABEL}
+  </Link>
+);
+
 export const BackToAppNavItem = () => (
   <NavItem icon={ArrowLeft01Icon} render={<Link to="/" />}>
     {LABEL}
