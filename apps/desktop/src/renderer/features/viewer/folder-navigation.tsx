@@ -60,7 +60,7 @@ export const FolderNavigation = ({
         </>
       }
     >
-      <ol aria-label={directoryName} className="flex flex-col px-1.5 pb-1.5">
+      <ol aria-label={directoryName} className="flex flex-col gap-0.5 px-1.5 pb-1.5">
         {windowAround(files, index).map((entry) => {
           const key = entryKey(entry.ref);
           const content = (
