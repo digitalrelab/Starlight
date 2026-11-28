@@ -22,6 +22,7 @@ import {
   type ProjectIcon,
   type Repository,
   type RepositoryId,
+  type TrustedRepository,
   type Reference,
   type SearchQuery,
   type SourceKey,
@@ -175,6 +176,9 @@ const createQueries = (client: StarlightClient) => ({
       queryFn: skipToken,
     }),
 
+  trustedRepositories: () =>
+    queryOptions({ queryKey: ["trustedRepositories"], queryFn: () => client.repositories.trusted() }),
+
   git: () =>
     queryOptions({
       queryKey: ["git"],
@@ -312,10 +316,16 @@ const createMutations = (client: StarlightClient, queryClient: QueryClient, quer
   cancelAgentProviderSetup: () =>
     mutationOptions({ mutationFn: (provider: AgentProviderId) => client.agents.cancelSetup(provider) }),
 
-  setRepositoryTrust: () =>
+  trustRepository: () =>
     mutationOptions({
-      mutationFn: ({ id, trusted }: { readonly id: RepositoryId; readonly trusted: boolean }) =>
-        client.repositories.setTrusted(id, trusted),
+      mutationFn: (repository: TrustedRepository) => client.repositories.trust(repository),
+      onSuccess: () => queryClient.invalidateQueries(queries.trustedRepositories()),
+    }),
+
+  distrustRepository: () =>
+    mutationOptions({
+      mutationFn: (id: RepositoryId) => client.repositories.distrust(id),
+      onSuccess: () => queryClient.invalidateQueries(queries.trustedRepositories()),
     }),
 
   installGit: () => mutationOptions({ mutationKey: ["installGit"], mutationFn: () => client.git.install() }),

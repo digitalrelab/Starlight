@@ -18,6 +18,7 @@ import {
   type ProjectId,
   type Repository,
   type RepositoryId,
+  type TrustedRepository,
   type Reference,
   type SearchQuery,
   type SourceKey,
@@ -188,8 +189,9 @@ export const createClient = (ports: PortSources) => {
         onRepository: (repository: Repository | null) => void,
       ) =>
         watch("Repository", (c) => c.WatchRepository({ projectId: id(projectId), directory }), onRepository),
-      setTrusted: (repository: RepositoryId, trusted: boolean) =>
-        host((c) => c.SetRepositoryTrust({ repository, trusted })),
+      trusted: () => host((c) => c.ListTrustedRepositories()),
+      trust: (repository: TrustedRepository) => host((c) => c.TrustRepository({ repository })),
+      distrust: (repositoryId: RepositoryId) => host((c) => c.DistrustRepository({ repositoryId })),
     },
     git: {
       status: () => host((c) => c.GetGitStatus()),

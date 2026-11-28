@@ -78,8 +78,9 @@ const Status = ({ repository: { status }, onNavigate }: Props) => {
 
 export const RepositoryDetails = ({ repository, onNavigate }: Props) => {
   const { mutations } = useStarlight();
-  const setTrust = useMutation(mutations.setRepositoryTrust());
-  const { id, name, limitedTo, status } = repository;
+  const trust = useMutation(mutations.trustRepository());
+  const distrust = useMutation(mutations.distrustRepository());
+  const { id, name, root, limitedTo, status } = repository;
   const trusted = status._tag !== "Untrusted";
 
   return (
@@ -94,8 +95,8 @@ export const RepositoryDetails = ({ repository, onNavigate }: Props) => {
       <div className="flex justify-end">
         <Button
           intent={trusted ? "ghost" : "secondary"}
-          disabled={setTrust.isPending}
-          onClick={() => setTrust.mutate({ id, trusted: !trusted })}
+          disabled={trust.isPending || distrust.isPending}
+          onClick={() => (trusted ? distrust.mutate(id) : trust.mutate({ id, name, root }))}
         >
           {trusted ? "Stop trusting" : "Trust"}
         </Button>
