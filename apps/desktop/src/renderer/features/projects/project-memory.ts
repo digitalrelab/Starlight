@@ -1,10 +1,18 @@
-import type { Project } from "@starlight/client";
+import { type EntryRef, entryRef, type Project } from "@starlight/client";
 import { linkOptions } from "@tanstack/react-router";
-import { anyString, defineStored, defineStoredFamily } from "#renderer/lib/storage.ts";
+import { anyString, defineStored, defineStoredFamily, json } from "#renderer/lib/storage.ts";
 
 const SEPARATOR = ",";
 
 const locations = defineStoredFamily((projectId) => `project-location.${projectId}`, anyString, "");
+const directories = defineStoredFamily(
+  (projectId) => `project-directory.${projectId}`,
+  json((value): EntryRef | null => {
+    const { source, id } = (value ?? {}) as Record<string, unknown>;
+    return typeof source === "string" && typeof id === "string" ? entryRef(source, id) : null;
+  }),
+  null,
+);
 const recent = defineStored("recent-projects", anyString, "");
 
 const recentIds = () => recent.get().split(SEPARATOR).filter(Boolean);
@@ -28,7 +36,13 @@ export const byRecentUse = (projects: ReadonlyArray<Project>) => {
 export const forgetProject = (projectId: string) => {
   setRecent(recentIds().filter((id) => id !== projectId));
   locations(projectId).set("");
+  directories(projectId).set(null);
 };
+
+export const lastDirectory = directories;
+
+export const rememberDirectory = (projectId: string, directory: EntryRef) =>
+  directories(projectId).set(directory);
 
 export const rememberLocation = (projectId: string, href: string) => {
   locations(projectId).set(href);
