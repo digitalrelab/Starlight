@@ -24,6 +24,8 @@ const MODIFIERS = {
   Shift: "shiftKey",
 } as const satisfies Record<string, keyof KeyboardEvent>;
 
+const FLAGS = Object.entries(MODIFIERS);
+
 const NAMED: Readonly<Record<string, string>> = { Space: " " };
 
 const KEY_CONSUMERS =
@@ -36,7 +38,7 @@ const matches = (shortcut: Shortcut, event: KeyboardEvent) => {
   return (
     key !== undefined &&
     (NAMED[key] ?? key).toLowerCase() === event.key.toLowerCase() &&
-    Object.entries(MODIFIERS).every(([token, flag]) => shortcut.includes(token) === event[flag])
+    FLAGS.every(([token, flag]) => shortcut.includes(token) === event[flag])
   );
 };
 
@@ -61,12 +63,10 @@ const dispatch = (event: KeyboardEvent) => {
 
 export const useShortcuts = (bindings: ReadonlyArray<ShortcutBinding>, scope?: ShortcutScope) => {
   const handle = useEffectEvent((event: KeyboardEvent) => {
-    const run = bindings.find(
-      (binding) => binding.run && matches(binding.shortcut, event) && reaches(binding.shortcut, event),
-    )?.run;
-    if (!run) return false;
+    const binding = bindings.find(({ shortcut }) => matches(shortcut, event) && reaches(shortcut, event));
+    if (!binding) return false;
     event.preventDefault();
-    run();
+    binding.run?.();
     return true;
   });
 
