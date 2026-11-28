@@ -18,6 +18,7 @@ import { fileBytes } from "#renderer/features/files/file-bytes.ts";
 import { fileIsText } from "#renderer/features/files/file-is-text.ts";
 import { loadCodeEditor, loadDocumentEditor } from "./editors.ts";
 import { NEXT_SHORTCUT, Pager, PREVIOUS_SHORTCUT } from "./pager.tsx";
+import { loadPdfViewer } from "./pdf-viewer.ts";
 import { pictureUrl, presentationOf } from "./presentation.ts";
 import { StatusSlot } from "./status-slot.ts";
 
@@ -50,6 +51,7 @@ const usePrefetch = (projectId: string, directory: EntryRef, details: boolean) =
             void loadCodeEditor().then(({ preloadLanguage }) => preloadLanguage(entry.name));
             return queryClient.prefetchQuery(fileBytes(source));
           });
+        if (presentation === "pdf") void loadPdfViewer();
         if (presentation === "image" || presentation === "rendition")
           new Image().src = pictureUrl(source, presentation);
       },

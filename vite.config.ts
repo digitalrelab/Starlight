@@ -108,6 +108,10 @@ export default defineConfig({
         ),
       },
       {
+        files: ["packages/pdf-viewer/**"],
+        rules: forbid("@starlight/*", "!@starlight/ui", ...nonUi),
+      },
+      {
         files: ["packages/ui/**", "packages/editor/**"],
         rules: forbid("@starlight/*", ...nonUi),
       },
@@ -146,6 +150,7 @@ export default defineConfig({
           "packages/ui/**",
           "packages/editor/**",
           "packages/markdown/**",
+          "packages/pdf-viewer/**",
         ],
         plugins: ["react"],
         rules: reactRules,

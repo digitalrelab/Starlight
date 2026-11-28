@@ -11,6 +11,7 @@ import { fileIsText } from "#renderer/features/files/file-is-text.ts";
 import { useFileSession } from "#renderer/features/files/use-file-session.ts";
 import { CodeEditor, DocumentEditor } from "./editors.ts";
 import { Audio, Notice, Picture, Video } from "./media.tsx";
+import { Pdf } from "./pdf.tsx";
 import { coverUrl, pictureUrl, presentationOf } from "./presentation.ts";
 import { StatusSlot } from "./status-slot.ts";
 
@@ -95,6 +96,7 @@ export const FileStage = ({ projectId, directory, entry, composing }: Props) => 
   if (presentation === "video") return <Video source={source.data} autoPlay hasPageShortcuts />;
   if (presentation === "audio")
     return <Audio source={source.data} cover={coverUrl(source.data)} autoPlay hasPageShortcuts />;
+  if (presentation === "pdf") return <Pdf source={source.data} />;
   if (presentation === "markdown")
     return <MarkdownFile projectId={projectId} entry={entry} source={source.data} composing={composing} />;
   if (presentation === "text")

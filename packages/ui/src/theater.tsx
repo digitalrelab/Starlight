@@ -5,6 +5,7 @@ import { type ReactNode, useRef, useState } from "react";
 import { Card } from "./card.tsx";
 import { EscapeHandlers } from "./escape.ts";
 import { IconButton } from "./icon-button.tsx";
+import { Separator } from "./separator.tsx";
 import { ShortcutSurface } from "./shortcuts.ts";
 
 interface RootProps {
@@ -72,8 +73,6 @@ const Title = ({ children }: { readonly children: ReactNode }) => (
 const End = ({ className, children }: SlotProps) => (
   <div className={cn("flex items-center justify-end gap-1", className)}>{children}</div>
 );
-
-const Separator = () => <span aria-hidden className="mx-1 h-5 border-l border-default" />;
 
 const Close = () => (
   <Dialog.Close render={<IconButton label="Close" icon={Cancel01Icon} shortcut={["Escape"]} />} />
