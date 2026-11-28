@@ -22,7 +22,8 @@ import {
   type Project,
   type ProjectIcon,
   type Repository,
-  type TrustedRepository,
+  type GitSetting,
+  type RepositoryId,
   type Reference,
   type SearchQuery,
   type SourceKey,
@@ -57,8 +58,6 @@ const linksKey = ["links"] as const;
 const linkedEntryKey = [...linksKey, "linked"] as const;
 
 const chatsKey = ["chats"] as const;
-
-const repositoryOptionsKey = ["repositoryOptions"] as const;
 
 const untilNextReset = (usage: ReadonlyArray<AgentProviderUsage> | undefined) => {
   const now = Date.now();
@@ -185,17 +184,10 @@ const createQueries = (client: StarlightClient) => ({
 
   repositoryOptions: (projectId: string) =>
     queryOptions({
-      queryKey: [...repositoryOptionsKey, projectId],
+      queryKey: ["repositoryOptions", projectId],
       queryFn: () => client.repositories.options(projectId),
       staleTime: 0,
       refetchOnWindowFocus: true,
-    }),
-
-  repositories: () =>
-    queryOptions({
-      queryKey: ["repositories"],
-      queryFn: () => client.repositories.known(),
-      staleTime: 0,
     }),
 
   git: () =>
@@ -351,21 +343,20 @@ const createMutations = (client: StarlightClient, queryClient: QueryClient, quer
   cancelAgentProviderSetup: () =>
     mutationOptions({ mutationFn: (provider: AgentProviderId) => client.agents.cancelSetup(provider) }),
 
-  setRepositoryTrusted: () =>
+  allowGitSettings: () =>
     mutationOptions({
       mutationFn: ({
-        repository: { id, name, root },
-        trusted,
+        repositoryId,
+        settings,
       }: {
-        readonly repository: TrustedRepository;
-        readonly trusted: boolean;
-      }) => (trusted ? client.repositories.trust({ id, name, root }) : client.repositories.distrust(id)),
-      onSuccess: (_, { repository: { id }, trusted }) => {
-        queryClient.setQueryData(queries.repositories().queryKey, (known) =>
-          known?.map((repository) => (repository.id === id ? { ...repository, trusted } : repository)),
-        );
-        return queryClient.invalidateQueries({ queryKey: repositoryOptionsKey });
-      },
+        readonly repositoryId: RepositoryId;
+        readonly settings: ReadonlyArray<GitSetting>;
+      }) => client.repositories.allowSettings(repositoryId, settings),
+    }),
+
+  revokeGitSettings: () =>
+    mutationOptions({
+      mutationFn: (repositoryId: RepositoryId) => client.repositories.revokeSettings(repositoryId),
     }),
 
   installGit: () => mutationOptions({ mutationKey: ["installGit"], mutationFn: () => client.git.install() }),

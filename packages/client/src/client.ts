@@ -19,7 +19,7 @@ import {
   type ProjectId,
   type Repository,
   type RepositoryId,
-  type TrustedRepository,
+  type GitSetting,
   type Reference,
   type SearchQuery,
   type SourceKey,
@@ -191,9 +191,9 @@ export const createClient = (ports: PortSources) => {
       ) =>
         watch("Repository", (c) => c.WatchRepository({ projectId: id(projectId), directory }), onRepository),
       options: (projectId: string) => host((c) => c.ListRepositoryOptions({ projectId: id(projectId) })),
-      known: () => host((c) => c.ListRepositories()),
-      trust: (repository: TrustedRepository) => host((c) => c.TrustRepository({ repository })),
-      distrust: (repositoryId: RepositoryId) => host((c) => c.DistrustRepository({ repositoryId })),
+      allowSettings: (repositoryId: RepositoryId, settings: ReadonlyArray<GitSetting>) =>
+        host((c) => c.AllowGitSettings({ repositoryId, settings })),
+      revokeSettings: (repositoryId: RepositoryId) => host((c) => c.RevokeGitSettings({ repositoryId })),
     },
     git: {
       status: () => host((c) => c.GetGitStatus()),

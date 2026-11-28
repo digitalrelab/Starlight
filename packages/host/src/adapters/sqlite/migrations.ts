@@ -490,4 +490,16 @@ export const migrations = Migrator.fromRecord({
       ) WITHOUT ROWID
     `;
   }),
+  "0031_allowed_git_settings": Effect.gen(function* () {
+    const sql = yield* SqlClient.SqlClient;
+    yield* sql`DROP TABLE trusted_repositories`;
+    yield* sql`
+      CREATE TABLE allowed_git_settings (
+        repository_id TEXT NOT NULL,
+        key TEXT NOT NULL,
+        value TEXT NOT NULL,
+        PRIMARY KEY (repository_id, key, value)
+      ) WITHOUT ROWID
+    `;
+  }),
 });

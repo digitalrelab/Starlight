@@ -1,26 +1,30 @@
 import { FolderGit2Icon } from "@hugeicons-pro/core-stroke-rounded";
-import { type ChatRepository, entryName, type TrustedRepository } from "@starlight/client";
+import { type ChatRepository, entryName, type GitSetting, type Repository } from "@starlight/client";
 import { Button, Icon, Popover, PopoverContent, PopoverTrigger } from "@starlight/ui";
 import { useState } from "react";
 import { headLabel } from "./head-label.ts";
-import { TurnOnGit } from "./turn-on-git.tsx";
+import { ReviewSettings } from "./review-settings.tsx";
 import { useRepository } from "./use-repository.ts";
 
-const TurnOnButton = ({ repository }: { readonly repository: TrustedRepository }) => {
+interface ReviewButtonProps {
+  readonly repository: Repository;
+  readonly settings: ReadonlyArray<GitSetting>;
+}
+
+const ReviewButton = ({ repository, settings }: ReviewButtonProps) => {
   const [open, setOpen] = useState(false);
-  const close = () => setOpen(false);
-  const label = `Turn on Git for ${repository.name}`;
+  const label = `Review ${repository.name}’s settings`;
   return (
     <Popover open={open} onOpenChange={setOpen}>
       <PopoverTrigger
         render={
           <Button intent="secondary" aria-label={label} className="shrink-0">
-            Turn on
+            Review
           </Button>
         }
       />
       <PopoverContent align="end" aria-label={label} className="w-80 gap-3">
-        <TurnOnGit repository={repository} onCancel={close} onTurnedOn={close} />
+        <ReviewSettings repository={repository} settings={settings} onCancel={() => setOpen(false)} />
       </PopoverContent>
     </Popover>
   );
@@ -34,12 +38,12 @@ interface Props {
 export const WorkingRepository = ({ projectId, repository: { id, folder } }: Props) => {
   const repository = useRepository(projectId, folder);
   const found = repository?.id === id ? repository : null;
-  const off = found?.status._tag === "Untrusted";
+  const blocked = found?.status._tag === "Blocked" ? found.status : null;
 
   const detail = () => {
     if (repository === undefined) return null;
     if (!found) return "Can’t find this repository";
-    return off ? "Git is off" : headLabel(found);
+    return blocked ? "Needs your OK" : headLabel(found);
   };
 
   return (
@@ -49,7 +53,7 @@ export const WorkingRepository = ({ projectId, repository: { id, folder } }: Pro
         <span className="truncate">{found?.name ?? entryName(folder)}</span>
         <span className="min-h-5 truncate text-sm text-subtle">{detail()}</span>
       </div>
-      {found && off ? <TurnOnButton repository={found} /> : null}
+      {found && blocked ? <ReviewButton repository={found} settings={blocked.settings} /> : null}
     </div>
   );
 };

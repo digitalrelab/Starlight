@@ -2,12 +2,13 @@ import { constants } from "node:fs";
 import { lstat, open, realpath, stat } from "node:fs/promises";
 import { homedir } from "node:os";
 import { dirname, join, resolve } from "node:path";
-import { EntryId, type RepositoryHead, RepositoryId } from "@starlight/contracts";
+import { EntryId, type GitSetting, type RepositoryHead, RepositoryId } from "@starlight/contracts";
 import {
   type LocatedRepository,
   type RepositoryDriver,
   RepositoryFailed,
   repositoryGone,
+  SettingsBlocked,
 } from "@starlight/core";
 import { Effect, Option } from "effect";
 import { completeOutput } from "#adapters/command.ts";
@@ -16,6 +17,7 @@ import { kindOf } from "#adapters/fs/kind-of.ts";
 import { readRange } from "#adapters/fs/read-range.ts";
 import { parseChanges } from "./changes.ts";
 import { findExecutable } from "./executable.ts";
+import { LIST_SETTINGS, unsafeSettings } from "./settings.ts";
 
 const POINTER_LIMIT = 4096;
 const SHORT_COMMIT = 7;
@@ -27,7 +29,14 @@ const BRANCH = /^ref: refs\/heads\/(.+)$/;
 const COMMIT = /^[0-9a-f]{40,64}$/;
 const REFTABLE_BRANCH = ".invalid";
 
-const SAFE = ["--no-optional-locks", "--literal-pathspecs", "-c", "core.fsmonitor=false"];
+const SAFE = [
+  "--no-optional-locks",
+  "--literal-pathspecs",
+  "-c",
+  "core.fsmonitor=false",
+  "-c",
+  "core.hooksPath=/dev/null",
+];
 const STATUS = [
   "status",
   "--porcelain=v2",
@@ -115,6 +124,7 @@ export const makeGitRepositories: Effect.Effect<RepositoryDriver> = Effect.gen(f
 
   const run = Effect.fnUntraced(function* (
     { id, root, gitDir }: LocatedRepository,
+    allowed: ReadonlyArray<GitSetting>,
     args: ReadonlyArray<string>,
     path: EntryId,
   ) {
@@ -125,22 +135,21 @@ export const makeGitRepositories: Effect.Effect<RepositoryDriver> = Effect.gen(f
       });
     const current = yield* Effect.promise(() => orUndefined(inspect(root)));
     if (current?.id !== id || current.gitDir !== gitDir) return yield* repositoryGone();
-    return yield* completeOutput(
-      executable.value,
-      [
-        `--git-dir=${gitDir}`,
-        `--work-tree=${root}`,
-        ...SAFE,
-        ...args,
-        "--",
-        ...(path === root ? [] : [path]),
-      ],
-      GIT_LIMITS,
-    ).pipe(
-      Effect.mapError(
-        ({ message }) => new RepositoryFailed({ message: message || "Git couldn’t read this repository." }),
-      ),
+    const invoke = (...command: ReadonlyArray<string>) =>
+      completeOutput(
+        executable.value,
+        [`--git-dir=${gitDir}`, `--work-tree=${root}`, ...SAFE, ...command],
+        GIT_LIMITS,
+      ).pipe(
+        Effect.mapError(
+          ({ message }) => new RepositoryFailed({ message: message || "Git couldn’t read this repository." }),
+        ),
+      );
+    const settings = unsafeSettings(yield* invoke(...LIST_SETTINGS)).filter(
+      ({ key, value }) => !allowed.some((setting) => setting.key === key && setting.value === value),
     );
+    if (settings.length > 0) return yield* new SettingsBlocked({ settings });
+    return yield* invoke(...args, "--", ...(path === root ? [] : [path]));
   });
 
   return {
@@ -150,8 +159,8 @@ export const makeGitRepositories: Effect.Effect<RepositoryDriver> = Effect.gen(f
         Option.fromNullishOr,
       ),
     head: (repository) => Effect.promise(() => headOf(repository).catch(() => null)),
-    changes: Effect.fnUntraced(function* (repository, scope, limit) {
-      const found = parseChanges(yield* run(repository, STATUS, scope));
+    changes: Effect.fnUntraced(function* (repository, allowed, scope, limit) {
+      const found = parseChanges(yield* run(repository, allowed, STATUS, scope));
       const changes = yield* Effect.promise(() =>
         Promise.all(
           found.slice(0, limit).map(async ([path, type]) => ({
@@ -163,10 +172,10 @@ export const makeGitRepositories: Effect.Effect<RepositoryDriver> = Effect.gen(f
       );
       return { total: found.length, changes };
     }),
-    diff: (repository, path, commit) =>
-      run(repository, commit === null ? DIFF : [...SHOW, `${commit}^{commit}`], path),
-    log: (repository, path, limit) =>
-      Effect.map(run(repository, [...LOG, `--max-count=${limit}`], path), (output) =>
+    diff: (repository, allowed, path, commit) =>
+      run(repository, allowed, commit === null ? DIFF : [...SHOW, `${commit}^{commit}`], path),
+    log: (repository, allowed, path, limit) =>
+      Effect.map(run(repository, allowed, [...LOG, `--max-count=${limit}`], path), (output) =>
         output
           .split("\n")
           .filter((line) => line !== "")

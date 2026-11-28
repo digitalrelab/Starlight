@@ -22,37 +22,31 @@ export const RepositoryChange = Schema.Struct({
 });
 export type RepositoryChange = typeof RepositoryChange.Type;
 
+export const GitSetting = Schema.Struct({ key: Schema.String, value: Schema.String });
+export type GitSetting = typeof GitSetting.Type;
+
 export const RepositoryStatus = Schema.Union([
-  Schema.TaggedStruct("Untrusted", {}),
+  Schema.TaggedStruct("Blocked", { settings: Schema.Array(GitSetting) }),
   Schema.TaggedStruct("Checking", {}),
   Schema.TaggedStruct("Checked", { total: Schema.Number, changes: Schema.Array(RepositoryChange) }),
   Schema.TaggedStruct("Failed", { message: Schema.String }),
 ]);
 export type RepositoryStatus = typeof RepositoryStatus.Type;
 
-export const TrustedRepository = Schema.Struct({
+export const RepositoryOption = Schema.Struct({
   id: RepositoryId,
   name: Schema.String,
   root: EntryRef,
-});
-export type TrustedRepository = typeof TrustedRepository.Type;
-
-export const KnownRepository = Schema.Struct({
-  ...TrustedRepository.fields,
-  trusted: Schema.Boolean,
-});
-export type KnownRepository = typeof KnownRepository.Type;
-
-export const RepositoryOption = Schema.Struct({
-  ...KnownRepository.fields,
   folder: EntryRef,
 });
 export type RepositoryOption = typeof RepositoryOption.Type;
 
 export const Repository = Schema.Struct({
-  ...TrustedRepository.fields,
+  id: RepositoryId,
+  name: Schema.String,
   head: Schema.NullOr(RepositoryHead),
   limitedTo: Schema.NullOr(Schema.String),
+  hasAllowedSettings: Schema.Boolean,
   status: RepositoryStatus,
 });
 export type Repository = typeof Repository.Type;

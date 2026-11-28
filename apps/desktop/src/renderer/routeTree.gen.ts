@@ -21,7 +21,6 @@ import { Route as SettingsConnectionsRouteImport } from './routes/settings.conne
 import { Route as SettingsDiskRouteImport } from './routes/settings.disk'
 import { Route as SettingsFilesRouteImport } from './routes/settings.files'
 import { Route as SettingsProvidersRouteImport } from './routes/settings.providers'
-import { Route as SettingsRepositoriesRouteImport } from './routes/settings.repositories'
 import { Route as SettingsUpdatesRouteImport } from './routes/settings.updates'
 import { Route as SettingsUsageRouteImport } from './routes/settings.usage'
 import { Route as AppChatsChatIdRouteImport } from './routes/_app.chats.$chatId'
@@ -89,11 +88,6 @@ const SettingsProvidersRoute = SettingsProvidersRouteImport.update({
   path: '/providers',
   getParentRoute: () => SettingsRoute,
 } as any)
-const SettingsRepositoriesRoute = SettingsRepositoriesRouteImport.update({
-  id: '/repositories',
-  path: '/repositories',
-  getParentRoute: () => SettingsRoute,
-} as any)
 const SettingsUpdatesRoute = SettingsUpdatesRouteImport.update({
   id: '/updates',
   path: '/updates',
@@ -142,7 +136,6 @@ export interface FileRoutesByFullPath {
   '/settings/disk': typeof SettingsDiskRoute
   '/settings/files': typeof SettingsFilesRoute
   '/settings/providers': typeof SettingsProvidersRoute
-  '/settings/repositories': typeof SettingsRepositoriesRoute
   '/settings/updates': typeof SettingsUpdatesRoute
   '/settings/usage': typeof SettingsUsageRoute
   '/settings/': typeof SettingsIndexRoute
@@ -162,7 +155,6 @@ export interface FileRoutesByTo {
   '/settings/disk': typeof SettingsDiskRoute
   '/settings/files': typeof SettingsFilesRoute
   '/settings/providers': typeof SettingsProvidersRoute
-  '/settings/repositories': typeof SettingsRepositoriesRoute
   '/settings/updates': typeof SettingsUpdatesRoute
   '/settings/usage': typeof SettingsUsageRoute
   '/settings': typeof SettingsIndexRoute
@@ -184,7 +176,6 @@ export interface FileRoutesById {
   '/settings/disk': typeof SettingsDiskRoute
   '/settings/files': typeof SettingsFilesRoute
   '/settings/providers': typeof SettingsProvidersRoute
-  '/settings/repositories': typeof SettingsRepositoriesRoute
   '/settings/updates': typeof SettingsUpdatesRoute
   '/settings/usage': typeof SettingsUsageRoute
   '/settings/': typeof SettingsIndexRoute
@@ -207,7 +198,6 @@ export interface FileRouteTypes {
     | '/settings/disk'
     | '/settings/files'
     | '/settings/providers'
-    | '/settings/repositories'
     | '/settings/updates'
     | '/settings/usage'
     | '/settings/'
@@ -227,7 +217,6 @@ export interface FileRouteTypes {
     | '/settings/disk'
     | '/settings/files'
     | '/settings/providers'
-    | '/settings/repositories'
     | '/settings/updates'
     | '/settings/usage'
     | '/settings'
@@ -248,7 +237,6 @@ export interface FileRouteTypes {
     | '/settings/disk'
     | '/settings/files'
     | '/settings/providers'
-    | '/settings/repositories'
     | '/settings/updates'
     | '/settings/usage'
     | '/settings/'
@@ -352,13 +340,6 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof SettingsProvidersRouteImport
       parentRoute: typeof SettingsRoute
     }
-    '/settings/repositories': {
-      id: '/settings/repositories'
-      path: '/repositories'
-      fullPath: '/settings/repositories'
-      preLoaderRoute: typeof SettingsRepositoriesRouteImport
-      parentRoute: typeof SettingsRoute
-    }
     '/settings/updates': {
       id: '/settings/updates'
       path: '/updates'
@@ -446,7 +427,6 @@ interface SettingsRouteChildren {
   SettingsDiskRoute: typeof SettingsDiskRoute
   SettingsFilesRoute: typeof SettingsFilesRoute
   SettingsProvidersRoute: typeof SettingsProvidersRoute
-  SettingsRepositoriesRoute: typeof SettingsRepositoriesRoute
   SettingsUpdatesRoute: typeof SettingsUpdatesRoute
   SettingsUsageRoute: typeof SettingsUsageRoute
   SettingsIndexRoute: typeof SettingsIndexRoute
@@ -460,7 +440,6 @@ const SettingsRouteChildren: SettingsRouteChildren = {
   SettingsDiskRoute: SettingsDiskRoute,
   SettingsFilesRoute: SettingsFilesRoute,
   SettingsProvidersRoute: SettingsProvidersRoute,
-  SettingsRepositoriesRoute: SettingsRepositoriesRoute,
   SettingsUpdatesRoute: SettingsUpdatesRoute,
   SettingsUsageRoute: SettingsUsageRoute,
   SettingsIndexRoute: SettingsIndexRoute,
