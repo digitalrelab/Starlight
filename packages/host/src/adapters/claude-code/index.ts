@@ -52,6 +52,7 @@ export const makeClaudeCodeDriver = (workingDirectory: string): AgentProviderDri
       findExecutable,
       installer: { url: "https://claude.ai/install.sh", shell: "/bin/bash" },
       signIn: ["auth", "login"],
+      onSetUp: pool.discardSpare,
     }),
     forget: (session) =>
       Effect.sync(() => pool.forget(session)).pipe(

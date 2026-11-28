@@ -16,6 +16,7 @@ interface Setup {
     readonly env?: Readonly<Record<string, string>>;
   };
   readonly signIn: ReadonlyArray<string>;
+  readonly onSetUp?: () => void;
 }
 
 interface Command {
@@ -32,7 +33,7 @@ const download = async (url: string) => {
   return response.text();
 };
 
-export const makeSetup = ({ findExecutable, installer, signIn }: Setup) => {
+export const makeSetup = ({ findExecutable, installer, signIn, onSetUp }: Setup) => {
   let running: Promise<void> | undefined;
   let child: ChildProcess | undefined;
   let cancelled = false;
@@ -62,7 +63,9 @@ export const makeSetup = ({ findExecutable, installer, signIn }: Setup) => {
   const perform = async (prepare: () => Promise<Command>) => {
     cancelled = false;
     const command = await prepare();
-    if (!cancelled) await execute(command);
+    if (cancelled) return;
+    await execute(command);
+    if (!cancelled) onSetUp?.();
   };
 
   const step = (prepare: () => Promise<Command>) =>
