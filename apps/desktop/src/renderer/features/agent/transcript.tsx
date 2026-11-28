@@ -20,7 +20,6 @@ export interface TranscriptHandle {
 interface Props {
   readonly messages: ReadonlyArray<ChatMessage>;
   readonly draft: Draft | null;
-  readonly failure: string | null;
   readonly projectId: string | null;
   readonly className: string;
   readonly ref: Ref<TranscriptHandle>;
@@ -77,20 +76,35 @@ interface ReplyProps {
   readonly renderLink: RenderLink;
 }
 
+interface ReplyPartProps {
+  readonly part: MessagePart;
+  readonly streaming: boolean;
+  readonly renderLink: RenderLink;
+}
+
+const ReplyPart = ({ part, streaming, renderLink }: ReplyPartProps) => {
+  switch (part._tag) {
+    case "Text":
+      return <TextPart text={part.text} streaming={streaming} renderLink={renderLink} />;
+    case "Tool":
+      return <ToolLine title={part.title} status={part.status} renderLink={renderLink} />;
+    case "Stopped":
+      return <p className="text-sm text-subtle">Stopped</p>;
+    case "Failed":
+      return <p className="text-sm text-danger">{part.message}</p>;
+  }
+};
+
 const Reply = ({ parts, pending, renderLink }: ReplyProps) => (
   <div className="flex flex-col gap-2">
-    {parts.map((part, index) =>
-      part._tag === "Text" ? (
-        <TextPart
-          key={`text-${index}`}
-          text={part.text}
-          streaming={pending && index === parts.length - 1}
-          renderLink={renderLink}
-        />
-      ) : (
-        <ToolLine key={part.id} title={part.title} status={part.status} renderLink={renderLink} />
-      ),
-    )}
+    {parts.map((part, index) => (
+      <ReplyPart
+        key={part._tag === "Tool" ? part.id : `${part._tag}-${index}`}
+        part={part}
+        streaming={pending && index === parts.length - 1}
+        renderLink={renderLink}
+      />
+    ))}
     {pending && isWaiting(parts) ? <p className="w-fit chat-text shimmer-text">Thinking…</p> : null}
   </div>
 );
@@ -114,32 +128,12 @@ export const Message = ({ role, parts, pending = false, renderLink = renderRefer
     <Reply parts={parts} pending={pending} renderLink={renderLink} />
   );
 
-type Row =
-  | { readonly id: string; readonly role: ChatMessage["role"]; readonly parts: ReadonlyArray<MessagePart> }
-  | { readonly id: string; readonly role: "failure"; readonly text: string };
-
-const FAILURE_ROW = "failure";
-
-interface RowContentProps {
-  readonly row: Row;
-  readonly pending: boolean;
-  readonly renderLink: RenderLink;
-}
-
-const RowContent = ({ row, pending, renderLink }: RowContentProps) =>
-  row.role === "failure" ? (
-    <p className="text-sm text-danger">{row.text}</p>
-  ) : (
-    <Message role={row.role} parts={row.parts} pending={pending} renderLink={renderLink} />
-  );
-
-export const Transcript = ({ messages, draft, failure, projectId, className, ref }: Props) => {
+export const Transcript = ({ messages, draft, projectId, className, ref }: Props) => {
   const viewport = useRef<HTMLDivElement>(null);
   const renderLink = referenceLinks(projectId).render;
-  const rows: ReadonlyArray<Row> = [
+  const rows: ReadonlyArray<Pick<ChatMessage, "id" | "role" | "parts">> = [
     ...messages,
     ...(draft ? [{ id: draft.id, role: "assistant" as const, parts: draft.parts }] : []),
-    ...(failure ? [{ id: FAILURE_ROW, role: "failure" as const, text: failure }] : []),
   ];
   const virtualizer = useVirtualizer({
     count: rows.length,
@@ -171,7 +165,12 @@ export const Transcript = ({ messages, draft, failure, projectId, className, ref
               className="absolute inset-x-0 top-0 flex flex-col"
               style={{ transform: `translateY(${row.start}px)` }}
             >
-              <RowContent row={content} pending={content.id === draft?.id} renderLink={renderLink} />
+              <Message
+                role={content.role}
+                parts={content.parts}
+                pending={content.id === draft?.id}
+                renderLink={renderLink}
+              />
             </div>
           );
         })}

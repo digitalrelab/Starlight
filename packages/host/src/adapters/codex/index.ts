@@ -189,6 +189,7 @@ export const makeCodexDriver = (workingDirectory: string): AgentProviderDriver =
             try: () => effortOf(connection, model),
             catch: AgentTurnFailed.from,
           });
+          Queue.offerUnsafe(queue, { _tag: "SessionOpened", session: threadId });
           let turnId: string | undefined;
           let finished = false;
 
@@ -211,7 +212,6 @@ export const makeCodexDriver = (workingDirectory: string): AgentProviderDriver =
               const { turn } = params as unknown as TurnCompleted;
               if (turn.status !== "completed") return fail(turn.error?.message ?? "Codex could not reply.");
               finished = true;
-              Queue.offerUnsafe(queue, { _tag: "Completed", session: Option.some(threadId) });
               Queue.endUnsafe(queue);
             }
           };
@@ -229,7 +229,7 @@ export const makeCodexDriver = (workingDirectory: string): AgentProviderDriver =
                 }
               }),
           );
-          const started = yield* Effect.tryPromise({
+          yield* Effect.tryPromise({
             try: () =>
               connection.server.request<{ turn: { id: string } }>("turn/start", {
                 threadId,
@@ -239,8 +239,12 @@ export const makeCodexDriver = (workingDirectory: string): AgentProviderDriver =
                 disabledPluginIds: connection.plugins,
               }),
             catch: AgentTurnFailed.from,
-          });
-          turnId = started.turn.id;
+          }).pipe(
+            Effect.map((started) => {
+              turnId = started.turn.id;
+            }),
+            Effect.uninterruptible,
+          );
         }),
       ),
   };
