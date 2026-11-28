@@ -13,13 +13,13 @@ export const capitalized = (value: string) => value.charAt(0).toUpperCase() + va
 
 export const effortLabel = (effort: string) => EFFORT_LABELS[effort] ?? capitalized(effort);
 
-type AgentAccount = Omit<Extract<AgentProviderStatus, { _tag: "Ready" }>, "_tag" | "version">;
-
 const failIfUnresponsive = (name: string) =>
   Effect.timeoutOrElse({
     duration: COMMAND_TIMEOUT_MS,
     orElse: () => Effect.fail(new Error(`${name} didn't respond.`)),
   });
+
+type AgentAccount = Omit<Extract<AgentProviderStatus, { _tag: "Ready" }>, "_tag" | "version">;
 
 interface StatusSource {
   readonly name: string;

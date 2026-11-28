@@ -16,8 +16,6 @@ import { type Model, type Notification, type Reply, turnIdOf } from "./protocol.
 import { answerToolCalls, threadTools } from "./tools.ts";
 import { makeUsage } from "./usage.ts";
 
-const NAME = "Codex";
-
 const decodeChannel = Schema.decodeUnknownSync(
   Schema.fromJsonString(Schema.Struct({ tag_name: Schema.String })),
 );
@@ -100,7 +98,7 @@ export const makeCodexDriver = (workingDirectory: string): AgentProviderDriver =
       ?.defaultReasoningEffort;
 
   const status = readStatus({
-    name: NAME,
+    name: "Codex",
     findExecutable,
     account: () =>
       Effect.tryPromise({
@@ -123,7 +121,7 @@ export const makeCodexDriver = (workingDirectory: string): AgentProviderDriver =
   });
 
   return {
-    name: NAME,
+    name: "Codex",
     status,
     ...makeSetup({
       findExecutable,

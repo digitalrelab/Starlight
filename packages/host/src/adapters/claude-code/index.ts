@@ -21,10 +21,8 @@ const AuthStatus = Schema.fromJsonString(
   }),
 );
 
-const NAME = "Claude Code";
-
 const status = readStatus({
-  name: NAME,
+  name: "Claude Code",
   findExecutable,
   account: (executable) =>
     output(executable, ["auth", "status", "--json"]).pipe(
@@ -48,7 +46,7 @@ export const makeClaudeCodeDriver = (workingDirectory: string): AgentProviderDri
   });
   const models = makeModels(pool);
   return {
-    name: NAME,
+    name: "Claude Code",
     status,
     models: models.list,
     usage: makeUsage(pool),
