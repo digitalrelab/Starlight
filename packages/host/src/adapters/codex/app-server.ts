@@ -44,15 +44,14 @@ export const startAppServer = (executable: string) => {
 
   const stop = (error: Error) => {
     alive = false;
+    child.kill();
     for (const waiter of pending.values()) waiter.reject(error);
     pending.clear();
     notify(fault(error.message));
   };
 
   const stopIfUnused = () => {
-    if (!retired || holds > 0 || pending.size > 0) return;
-    alive = false;
-    child.kill();
+    if (retired && holds === 0 && pending.size === 0) stop(new Error(STOPPED));
   };
 
   const answerOf = (method: string, params: unknown) => {

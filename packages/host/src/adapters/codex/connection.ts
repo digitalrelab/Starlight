@@ -30,6 +30,7 @@ export interface Connection {
   readonly isolation: Record<string, unknown>;
   readonly plugins: ReadonlyArray<string>;
   readonly threads: Set<string>;
+  readonly endedTurns: Set<string>;
 }
 
 const handshake = async (server: AppServer, workingDirectory: string): Promise<Connection> => {
@@ -46,6 +47,7 @@ const handshake = async (server: AppServer, workingDirectory: string): Promise<C
     },
     plugins: Object.keys(config.plugins ?? {}),
     threads: new Set(),
+    endedTurns: new Set(),
   };
 };
 

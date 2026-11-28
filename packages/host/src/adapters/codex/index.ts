@@ -11,7 +11,7 @@ import { asError } from "#adapters/error.ts";
 import { makeSetup } from "#adapters/setup.ts";
 import { isNewer } from "#adapters/version.ts";
 import { type Connection, findExecutable, makeConnector } from "./connection.ts";
-import { type Model, type Notification, type Reply } from "./protocol.ts";
+import { type Model, type Notification, type Reply, turnIdOf } from "./protocol.ts";
 import { answerToolCalls, threadTools } from "./tools.ts";
 import { makeUsage } from "./usage.ts";
 
@@ -185,6 +185,8 @@ export const makeCodexDriver = (workingDirectory: string): AgentProviderDriver =
 
           const onNotification = ({ method, params }: Notification) => {
             if (params.threadId !== undefined && params.threadId !== threadId) return;
+            const source = turnIdOf(params);
+            if (source !== undefined && connection.endedTurns.has(source)) return;
             switch (method) {
               case "item/agentMessage/delta":
                 return offer({ _tag: "TextAppended", text: params.delta });
@@ -221,7 +223,9 @@ export const makeCodexDriver = (workingDirectory: string): AgentProviderDriver =
             (subscriptions) =>
               Effect.sync(() => {
                 for (const unsubscribe of subscriptions) unsubscribe();
-                if (!finished && turnId !== undefined) {
+                if (turnId === undefined) return;
+                connection.endedTurns.add(turnId);
+                if (!finished) {
                   void connection.server.request("turn/interrupt", { threadId, turnId }).catch(() => {});
                 }
               }),

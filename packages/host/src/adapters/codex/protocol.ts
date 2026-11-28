@@ -86,7 +86,11 @@ export const readFailure = (error: unknown) => new Error(readRefusal(error)?.mes
 const notification = <const M extends string, const F extends Schema.Struct.Fields>(method: M, params: F) =>
   Schema.Struct({
     method: Schema.Literal(method),
-    params: Schema.Struct({ threadId: Schema.String, ...params }),
+    params: Schema.Struct({
+      threadId: Schema.String,
+      turnId: Schema.optionalKey(Schema.String),
+      ...params,
+    }),
   });
 
 const toolItem = <const F extends Schema.Struct.Fields>(fields: F) =>
@@ -104,7 +108,11 @@ const Known = Schema.Union([
   }),
   notification("error", { willRetry: Schema.Boolean, error: Failure }),
   notification("turn/completed", {
-    turn: Schema.Struct({ status: Schema.String, error: nullable(Failure) }),
+    turn: Schema.Struct({
+      id: Schema.optionalKey(Schema.String),
+      status: Schema.String,
+      error: nullable(Failure),
+    }),
   }),
 ]);
 
@@ -114,24 +122,39 @@ const REQUIRED: ReadonlySet<string> = new Set<(typeof Known.Type)["method"]>([
   "turn/completed",
 ]);
 
+interface Origin {
+  readonly threadId?: string | undefined;
+  readonly turnId?: string | undefined;
+}
+
 interface Fault {
   readonly method: "fault";
-  readonly params: { readonly threadId: string | undefined; readonly message: string };
+  readonly params: Origin & { readonly message: string };
 }
 
 export type Notification = typeof Known.Type | Fault;
 
-export const fault = (message: string, threadId?: string): Fault => ({
+export const fault = (message: string, origin: Origin = {}): Fault => ({
   method: "fault",
-  params: { threadId, message },
+  params: { ...origin, message },
 });
 
 const readKnown = reader(Known);
 const readThread = reader(Schema.Struct({ threadId: Schema.String }));
+const readTurn = reader(
+  Schema.Union([Schema.Struct({ turnId: Schema.String }), Schema.Struct({ turn: Identified })]),
+);
+
+export const turnIdOf = (params: Pick<Origin, "turnId"> & { readonly turn?: { readonly id?: string } }) =>
+  params.turn?.id ?? params.turnId;
+
+const originOf = (params: unknown): Origin => ({
+  threadId: readThread(params)?.threadId,
+  turnId: turnIdOf(readTurn(params) ?? {}),
+});
 
 export const readNotification = (method: string, params: unknown): Notification | undefined =>
-  readKnown({ method, params }) ??
-  (REQUIRED.has(method) ? fault(UNREADABLE, readThread(params)?.threadId) : undefined);
+  readKnown({ method, params }) ?? (REQUIRED.has(method) ? fault(UNREADABLE, originOf(params)) : undefined);
 
 const ToolRequest = Schema.Struct({
   method: Schema.Literal("item/tool/call"),
