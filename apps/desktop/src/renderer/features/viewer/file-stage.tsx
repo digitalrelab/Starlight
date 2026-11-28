@@ -1,14 +1,14 @@
 import { type Entry, type EntryRef, type FileSource, textCodec } from "@starlight/client";
 import type { EditorProps } from "@starlight/editor";
 import { ScrollArea } from "@starlight/ui";
-import { useQuery } from "@tanstack/react-query";
+import { keepPreviousData, useQuery } from "@tanstack/react-query";
 import { type ReactNode, Suspense } from "react";
-import { useStarlight } from "#renderer/lib/context.ts";
 import { FileSessionBanner } from "#renderer/features/files/file-session-banner.tsx";
 import { itemKindOf } from "#renderer/features/files/kind-icon.tsx";
 import { UnsavedDot } from "#renderer/features/files/unsaved-dot.tsx";
 import { fileIsText } from "#renderer/features/files/file-is-text.ts";
 import { useFileSession } from "#renderer/features/files/use-file-session.ts";
+import { useFileSource } from "#renderer/features/files/use-file-source.ts";
 import { CodeEditor, DocumentEditor } from "./editors.ts";
 import { Audio, Notice, Picture, Video } from "./media.tsx";
 import { Pdf } from "./pdf.tsx";
@@ -66,7 +66,7 @@ const MarkdownFile = ({ directory, ...props }: FileProps & { readonly directory:
 );
 
 const TextFile = (props: FileProps) => {
-  const isText = useQuery(fileIsText(props.source));
+  const isText = useQuery({ ...fileIsText(props.source), placeholderData: keepPreviousData });
   if (isText.isError) return <Notice kind={itemKindOf(props.entry)}>Can’t open this file</Notice>;
   if (isText.data === false) return <Notice kind={itemKindOf(props.entry)}>No preview available</Notice>;
   if (!isText.data) return null;
@@ -85,30 +85,25 @@ interface Props {
 }
 
 export const FileStage = ({ projectId, directory, entry, composing }: Props) => {
-  const { queries } = useStarlight();
   const presentation = presentationOf(entry);
-  const source = useQuery({
-    ...queries.fileSource(projectId, directory, entry.ref),
-    enabled: presentation !== "none",
-  });
+  const { source, isError } = useFileSource(projectId, directory, entry, presentation !== "none");
   if (presentation === "none") return <Notice kind={itemKindOf(entry)}>No preview available</Notice>;
-  if (source.isError) return <Notice kind={itemKindOf(entry)}>Can’t open this file</Notice>;
-  if (!source.data) return null;
-  if (presentation === "video") return <Video source={source.data} autoPlay hasPageShortcuts />;
+  if (!source) return isError ? <Notice kind={itemKindOf(entry)}>Can’t open this file</Notice> : null;
+  if (presentation === "video") return <Video source={source} autoPlay hasPageShortcuts />;
   if (presentation === "audio")
-    return <Audio source={source.data} cover={coverUrl(source.data)} autoPlay hasPageShortcuts />;
-  if (presentation === "pdf") return <Pdf source={source.data} />;
+    return <Audio source={source} cover={coverUrl(source)} autoPlay hasPageShortcuts />;
+  if (presentation === "pdf") return <Pdf source={source} />;
   if (presentation === "markdown")
     return (
       <MarkdownFile
         projectId={projectId}
         directory={directory}
         entry={entry}
-        source={source.data}
+        source={source}
         composing={composing}
       />
     );
   if (presentation === "text")
-    return <TextFile projectId={projectId} entry={entry} source={source.data} composing={composing} />;
-  return <Picture name={entry.name} source={source.data} url={pictureUrl(source.data, presentation)} />;
+    return <TextFile projectId={projectId} entry={entry} source={source} composing={composing} />;
+  return <Picture name={entry.name} source={source} url={pictureUrl(source, presentation)} />;
 };

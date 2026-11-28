@@ -82,10 +82,10 @@ const createQueries = (client: StarlightClient) => ({
       queryFn: () => client.media.list(projectId, directory),
     }),
 
-  fileSource: (projectId: string, directory: EntryRef, file: EntryRef) =>
+  fileSource: (projectId: string, directory: EntryRef, { ref, fileId }: Pick<Entry, "ref" | "fileId">) =>
     queryOptions({
-      queryKey: [...directoryKey(projectId), entryKey(directory), "source", entryKey(file)],
-      queryFn: () => client.files.source(projectId, file),
+      queryKey: [...directoryKey(projectId), entryKey(directory), "source", fileId, entryKey(ref)],
+      queryFn: () => client.files.source(projectId, ref),
     }),
 
   fileDetails: (projectId: string, directory: EntryRef, { ref, fileId }: Pick<Entry, "ref" | "fileId">) =>
