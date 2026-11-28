@@ -5,5 +5,3 @@ export const formatDuration = (seconds: number) => {
   const rest = String(total % 60).padStart(2, "0");
   return hours > 0 ? `${hours}:${String(minutes).padStart(2, "0")}:${rest}` : `${minutes}:${rest}`;
 };
-
-export const clamp = (value: number, min: number, max: number) => Math.min(max, Math.max(min, value));

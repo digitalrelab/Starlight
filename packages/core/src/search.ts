@@ -1,11 +1,12 @@
-import type {
-  Entry,
-  EntryMatch,
-  EntryRef,
-  Project,
-  ProjectId,
-  ProjectNotFound,
-  SearchQuery,
+import {
+  type Entry,
+  type EntryMatch,
+  type EntryRef,
+  mountNameOf,
+  type Project,
+  type ProjectId,
+  type ProjectNotFound,
+  type SearchQuery,
 } from "@starlight/contracts";
 import { Array as Arr, Context, Effect, Layer, Option } from "effect";
 import { toEntry } from "./entry.ts";
@@ -44,7 +45,9 @@ export class EntrySearch extends Context.Service<
           location: locationIn(project, driver, entry),
           token: entry.fileId ? tokens.issue(entry.ref, { ...found, fileId: entry.fileId }) : null,
           folders:
-            trail.length === 0 ? [project.name] : [mount.name, ...trail.slice(0, -1).map(({ name }) => name)],
+            trail.length === 0
+              ? [project.name]
+              : [mountNameOf(project, mount), ...trail.slice(0, -1).map(({ name }) => name)],
         });
       };
 

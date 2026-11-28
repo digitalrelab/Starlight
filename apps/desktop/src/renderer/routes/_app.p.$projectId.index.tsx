@@ -1,4 +1,12 @@
-import { DirectoryMissing, type Entry, type EntryRef, entryKey, entryReference } from "@starlight/client";
+import {
+  DirectoryMissing,
+  type Entry,
+  type EntryRef,
+  entryKey,
+  entryReference,
+  hasOneFolder,
+} from "@starlight/client";
+import { useStore } from "@starlight/store";
 import { useSuspenseQuery } from "@tanstack/react-query";
 import {
   createFileRoute,
@@ -19,6 +27,7 @@ import {
   toFileSearch,
 } from "#renderer/features/navigation/directory-search.ts";
 import { directoryLink } from "#renderer/features/navigation/entry-links.ts";
+import { folderNameOf } from "#renderer/features/navigation/folder-names.ts";
 import { DirectoryView } from "#renderer/features/browser/directory-view.tsx";
 import { layoutPreference } from "#renderer/features/browser/layout-preference.ts";
 import { LayoutSwitcher } from "#renderer/features/browser/layout-switcher.tsx";
@@ -26,7 +35,6 @@ import { useListedEntries } from "#renderer/features/browser/listed-entries.ts";
 import { SortMenu } from "#renderer/features/browser/sort-controls.tsx";
 import { layouts } from "#renderer/features/browser/layouts/registry.ts";
 import { DragLayer } from "#renderer/features/browser/moving/drag-layer.tsx";
-import { hasOneFolder } from "#renderer/features/browser/path.ts";
 import { PanelView } from "#renderer/features/browser/panel/panel-view.tsx";
 import { useFoldersAhead } from "#renderer/features/browser/use-folders-ahead.ts";
 import { FavoriteButton } from "#renderer/features/favorites/favorite-controls.tsx";
@@ -35,7 +43,6 @@ import { PageHeader } from "#renderer/features/shell/page-header.tsx";
 import { FileViewer } from "#renderer/features/viewer/file-viewer.tsx";
 import { AddMountButton } from "#renderer/features/projects/add-mount-button.tsx";
 import { useStarlight } from "#renderer/lib/context.ts";
-import { useStore } from "#renderer/lib/store.ts";
 
 export const Route = createFileRoute("/_app/p/$projectId/")({
   validateSearch: parseDirectorySearch,
@@ -70,10 +77,13 @@ function Browser() {
   const { queries, subscriptions } = useStarlight();
   const { data: project } = useSuspenseQuery(queries.project(projectId));
   const { data: listing, error, isFetching } = useSuspenseQuery(queries.entries(projectId, directory));
+  const trail = listing.trail.map((crumb) => ({ ...crumb, name: folderNameOf(project, crumb) }));
+  const directoryName = trail.at(-1)?.name ?? project.name;
   const preference = layoutPreference(projectId);
   const layout = useStore(preference);
   const Layout = layouts[layout].component;
-  const entries = useListedEntries(projectId)(listing);
+  const listed = useListedEntries(projectId);
+  const entries = listed(listing);
   useEffect(() => subscriptions.entries(projectId), [subscriptions, projectId]);
 
   const showFile = (shown: EntryRef) => {
@@ -110,13 +120,9 @@ function Browser() {
           </>
         }
       >
-        <DirectoryBreadcrumbs project={project} trail={listing.trail} />
+        <DirectoryBreadcrumbs project={project} trail={trail} />
         {directory ? (
-          <FavoriteButton
-            projectId={projectId}
-            target={entryReference(directory)}
-            name={listing.trail.at(-1)?.name ?? project.name}
-          />
+          <FavoriteButton projectId={projectId} target={entryReference(directory)} name={directoryName} />
         ) : null}
       </PageHeader>
       {Layout ? (
@@ -134,19 +140,19 @@ function Browser() {
         <PanelView
           project={project}
           directory={directory}
-          trail={listing.trail}
+          trail={trail}
           shown={file}
           onNavigate={openFolder}
           onOpenFile={openFile}
         />
       )}
-      <DragLayer projectId={projectId} trail={listing.trail} onLeave={leaveTo} />
+      <DragLayer projectId={projectId} trail={trail} onLeave={leaveTo} />
       {directory && file ? (
         <FileViewer
           projectId={projectId}
           directory={directory}
-          directoryName={listing.trail.at(-1)?.name ?? project.name}
-          entries={entries}
+          directoryName={directoryName}
+          entries={listed(listing, file)}
           file={file}
           composing={composing === entryKey(file)}
           onShow={showFile}

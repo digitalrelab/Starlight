@@ -1,6 +1,7 @@
+import { useStore } from "@starlight/store";
 import type { ResizeHandleProps } from "@starlight/ui";
+import { clamp } from "@starlight/ui";
 import { defineStored, json } from "#renderer/lib/storage.ts";
-import { useStore } from "#renderer/lib/store.ts";
 
 type PaneWidth = Pick<ResizeHandleProps, "size" | "min" | "max" | "onResize" | "onReset">;
 
@@ -25,7 +26,7 @@ const widths = defineStored("panel.widths", json(toWidths), {});
 const paneWidth = (all: Widths, slot: string, { min, max, fallback }: Bounds): PaneWidth => ({
   min,
   max,
-  size: Math.min(max, Math.max(min, all[slot] ?? fallback)),
+  size: clamp(all[slot] ?? fallback, min, max),
   onResize: (size) => widths.set({ ...widths.get(), [slot]: size }),
   onReset: () => {
     const { [slot]: _removed, ...rest } = widths.get();

@@ -20,6 +20,7 @@
     "@lezer/highlight": "catalog:",
     "@starlight/editor": "workspace:*",
     "@starlight/markdown-syntax": "workspace:*",
+    "@starlight/store": "workspace:*",
     "cn": "catalog:"
   },
   "devDependencies": {

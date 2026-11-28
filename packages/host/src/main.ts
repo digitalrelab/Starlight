@@ -8,12 +8,19 @@ import {
   HostChannel,
   LocalSource,
 } from "@starlight/contracts";
-import { AgentProviderDrivers, CoreLive, IdGenerator, SourceDrivers } from "@starlight/core";
+import {
+  AgentProviderDrivers,
+  CoreLive,
+  IdGenerator,
+  RepositoryDrivers,
+  SourceDrivers,
+} from "@starlight/core";
 import { Effect, Layer, Option, Queue, Schema } from "effect";
 import { makeClaudeCodeDriver } from "./adapters/claude-code/index.ts";
 import { makeCodexDriver } from "./adapters/codex/index.ts";
 import { FileTokensLive } from "./adapters/file-tokens.ts";
-import { GitLive } from "./adapters/git.ts";
+import { GitLive } from "./adapters/git/index.ts";
+import { makeGitRepositories } from "./adapters/git/repositories.ts";
 import { GitHubLive } from "./adapters/github.ts";
 import { PdfTextLive } from "./adapters/pdf-text.ts";
 import { RenditionsLive } from "./adapters/renditions.ts";
@@ -77,6 +84,10 @@ const AgentProviderDriversLive = Layer.succeed(AgentProviderDrivers)(
   ]),
 );
 
+const RepositoryDriversLive = Layer.effect(RepositoryDrivers)(
+  Effect.map(makeGitRepositories, (driver) => new Map([[LocalSource, driver]])),
+);
+
 const IdGeneratorLive = Layer.succeed(IdGenerator)({ next: Effect.sync(randomUUID) });
 
 const HostLive = CoreLive.pipe(
@@ -84,6 +95,7 @@ const HostLive = CoreLive.pipe(
     Layer.mergeAll(
       DesktopPortsLive,
       AgentProviderDriversLive,
+      RepositoryDriversLive,
       IdGeneratorLive,
       FileTokensLive(fileKey),
       PdfTextLive,

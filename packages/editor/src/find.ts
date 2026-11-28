@@ -14,7 +14,7 @@ import {
   ViewPlugin,
   type ViewUpdate,
 } from "@codemirror/view";
-import { type Store, storeOf } from "#store.ts";
+import { createStore, type ReadableStore } from "@starlight/store";
 
 const MATCH_LIMIT = 10_000;
 const COUNT_DELAY = 120;
@@ -43,7 +43,7 @@ interface Finding {
   readonly close: () => void;
 }
 
-export type FindStore = Store<Finding | null>;
+export type FindStore = ReadableStore<Finding | null>;
 
 interface Count {
   readonly doc: Text;
@@ -154,7 +154,7 @@ const reveal = ({ from, to }: Match) => ({
 });
 
 export const finding = () => {
-  const store = storeOf<Finding | null>(null);
+  const store = createStore<Finding | null>(null);
   let count: Count | undefined;
   let cached: { readonly doc: Text; readonly source: string } | undefined;
   let remembered = "";

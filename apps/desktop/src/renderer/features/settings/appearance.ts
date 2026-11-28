@@ -1,10 +1,10 @@
+import { useStore } from "@starlight/store";
 import { COLOR_SCHEMES } from "@starlight/ui";
 import { useEffect, useLayoutEffect } from "react";
 import { Channel } from "#shared/channels.ts";
 import type { ZoomStep } from "#shared/zoom.ts";
 import { onMainMessage } from "#renderer/lib/main-messages.ts";
 import { defineStored, oneOf } from "#renderer/lib/storage.ts";
-import { useStore } from "#renderer/lib/store.ts";
 
 export const colorScheme = defineStored("color-scheme", oneOf(COLOR_SCHEMES), "system");
 

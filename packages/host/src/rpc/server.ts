@@ -14,6 +14,7 @@ import {
   MediaLibrary,
   Projects,
   References,
+  Repositories,
   Usage,
 } from "@starlight/core";
 import { Effect, Layer } from "effect";
@@ -33,6 +34,7 @@ const HandlersLive = HostRpcs.toLayer(
     const references = yield* References;
     const entrySearch = yield* EntrySearch;
     const usage = yield* Usage;
+    const repositories = yield* Repositories;
     const git = yield* Git;
     const gitHub = yield* GitHub;
     return HostRpcs.of({
@@ -80,6 +82,8 @@ const HandlersLive = HostRpcs.toLayer(
       GetAgentUsage: () => usage.read,
       WatchAgentUsage: () => usage.reads,
       GetUsageHistory: () => usage.history,
+      WatchRepository: ({ projectId, directory }) => repositories.watch(projectId, directory),
+      SetRepositoryTrust: ({ repository, trusted }) => repositories.setTrusted(repository, trusted),
       GetGitStatus: () => git.status,
       InstallGit: () => git.install,
       GetGitHubStatus: () => gitHub.status,

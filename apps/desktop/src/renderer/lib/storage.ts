@@ -1,4 +1,4 @@
-import { defineStore, type Store } from "./store.ts";
+import { createStore, type Store } from "@starlight/store";
 
 const PREFIX = "starlight.";
 
@@ -46,7 +46,7 @@ export const defineStored = <Value>(name: string, codec: Codec<Value>, fallback:
   const key = PREFIX + name;
   const parse = (raw: string | null) => (raw === null ? undefined : codec.decode(raw)) ?? fallback;
   const unset = codec.encode(fallback);
-  const store = defineStore(parse(read(key)));
+  const store = createStore(parse(read(key)));
 
   window.addEventListener("storage", (event) => {
     if (event.key === key) store.set(parse(event.newValue));

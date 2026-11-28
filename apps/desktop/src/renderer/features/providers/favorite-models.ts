@@ -1,5 +1,5 @@
+import { useStore } from "@starlight/store";
 import { defineStored, json } from "#renderer/lib/storage.ts";
-import { useStore } from "#renderer/lib/store.ts";
 
 export interface Favorite {
   readonly provider: string;

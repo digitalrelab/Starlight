@@ -12,7 +12,6 @@ import {
 } from "#renderer/features/inspector/inspector-toggle.tsx";
 import { usePanel } from "#renderer/lib/panel.ts";
 import { useStarlight } from "#renderer/lib/context.ts";
-import { contentKey } from "./content-key.ts";
 import { FileStage } from "./file-stage.tsx";
 import { FolderNavigation } from "./folder-navigation.tsx";
 import { FileTitle } from "#renderer/features/files/file-title.tsx";
@@ -182,7 +181,7 @@ export const FileViewer = ({
           {current ? (
             <StatusSlot.Target value={statusSlot}>
               <FileStage
-                key={contentKey(current)}
+                key={current.fileId ?? entryKey(current.ref)}
                 projectId={projectId}
                 directory={directory}
                 entry={current}

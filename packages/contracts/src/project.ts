@@ -46,3 +46,8 @@ export const Project = Schema.Struct({
   mounts: Schema.Array(Mount),
 });
 export type Project = typeof Project.Type;
+
+export const hasOneFolder = ({ mounts }: Project) => mounts.length === 1;
+
+export const mountNameOf = (project: Project, mount: Mount) =>
+  hasOneFolder(project) ? project.name : mount.name;

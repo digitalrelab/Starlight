@@ -37,7 +37,7 @@ export const MainSidebar = ({ activeProjectId }: { readonly activeProjectId: str
             <FilesNavItem projectId={project.id} />
             <NewChatNavItem projectId={project.id} />
           </div>
-          <FavoritesNav projectId={project.id} />
+          <FavoritesNav project={project} />
           <ProjectChats projectId={project.id} />
         </>
       ) : (

@@ -1,6 +1,6 @@
 import { type FileHandle, open } from "node:fs/promises";
 import type { Dimensions } from "@starlight/contracts";
-import { readRange } from "#adapters/local-source/read-range.ts";
+import { readRange } from "#adapters/fs/read-range.ts";
 
 export const VIDEO_EXTENSIONS = new Set([".mp4", ".m4v", ".mov"]);
 

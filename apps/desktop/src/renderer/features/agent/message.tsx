@@ -1,10 +1,10 @@
 import { Alert02Icon, Tick02Icon } from "@hugeicons-pro/core-stroke-rounded";
 import type { ChatMessage, MessagePart } from "@starlight/client";
 import { Markdown, openLinkAsText, type RenderLink } from "@starlight/markdown";
+import { useStore } from "@starlight/store";
 import { cn, Collapsible, Icon } from "@starlight/ui";
 import { createContext, memo, use } from "react";
 import { renderReference } from "#renderer/features/references/reference-link.tsx";
-import { useStore } from "#renderer/lib/store.ts";
 import { thinking } from "./thinking.ts";
 import { useQuiet } from "./use-quiet.ts";
 import { useRevealedText } from "./use-revealed-text.ts";

@@ -1,8 +1,8 @@
+import { useStore } from "@starlight/store";
 import { Item, Switch } from "@starlight/ui";
 import { createFileRoute } from "@tanstack/react-router";
 import { thinking } from "#renderer/features/agent/thinking.ts";
 import { SettingsPage } from "#renderer/features/settings/settings-page.tsx";
-import { useStore } from "#renderer/lib/store.ts";
 
 export const Route = createFileRoute("/settings/chat")({
   component: Chat,

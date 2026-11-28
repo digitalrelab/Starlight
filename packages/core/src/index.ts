@@ -14,6 +14,7 @@ import { Links } from "./links.ts";
 import { MediaLibrary } from "./media.ts";
 import { Projects } from "./projects.ts";
 import { References } from "./references.ts";
+import { Repositories } from "./repositories.ts";
 import { EntrySearch } from "./search.ts";
 import { SourceWatch } from "./source-watch.ts";
 import { Usage, UsageSamplerLive } from "./usage.ts";
@@ -32,6 +33,7 @@ export * from "./media.ts";
 export * from "./ports.ts";
 export * from "./projects.ts";
 export * from "./references.ts";
+export * from "./repositories.ts";
 export * from "./search.ts";
 export * from "./source-watch.ts";
 export * from "./usage.ts";
@@ -49,7 +51,7 @@ export const CoreLive = Layer.mergeAll(
   Layer.provideMerge(Layer.mergeAll(Entries.layer, References.layer)),
   Layer.provideMerge(Links.layer),
   Layer.provideMerge(Files.layer),
-  Layer.provideMerge(Favorites.layer),
+  Layer.provideMerge(Layer.mergeAll(Favorites.layer, Repositories.layer)),
   Layer.provideMerge(EntrySearch.layer),
   Layer.provideMerge(Catalog.layer),
   Layer.provideMerge(SourceWatch.layer),

@@ -1,7 +1,7 @@
 import { destinationOf, unescape } from "@starlight/markdown-syntax";
 import { type EditorState, Facet } from "@codemirror/state";
 import type { SyntaxNode } from "@lezer/common";
-import { type Store, storeOf } from "@starlight/editor/store";
+import { createStore, type ReadableStore } from "@starlight/store";
 
 export interface HostedLink {
   readonly url: string;
@@ -14,7 +14,7 @@ interface LinkHost<Link extends HostedLink> {
   readonly element: HTMLElement;
 }
 
-export type LinkHosts<Link extends HostedLink = HostedLink> = Store<ReadonlyArray<LinkHost<Link>>>;
+export type LinkHosts<Link extends HostedLink = HostedLink> = ReadableStore<ReadonlyArray<LinkHost<Link>>>;
 
 const linkHosts = Facet.define<LinkHosts>();
 
@@ -37,7 +37,7 @@ export const inlineLinkOf = (state: EditorState, node: SyntaxNode): HostedLink |
 };
 
 export const createLinkHosts = <Link extends HostedLink>() => {
-  const hosts = storeOf<ReadonlyArray<LinkHost<Link>>>([]);
+  const hosts = createStore<ReadonlyArray<LinkHost<Link>>>([]);
   const store: LinkHosts<Link> = hosts;
   return {
     store,
