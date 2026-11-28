@@ -56,6 +56,7 @@ export default defineConfig({
   },
   renderer: {
     root: renderer,
+    server: { host: "127.0.0.1" },
     optimizeDeps: { include: ["@starlight/ui > @base-ui/react"] },
     build: { rolldownOptions: { input: resolve(renderer, "index.html") } },
     plugins: [
