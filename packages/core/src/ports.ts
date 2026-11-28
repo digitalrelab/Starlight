@@ -28,7 +28,7 @@ import type {
   UsagePeak,
 } from "@starlight/contracts";
 import { FileVersion } from "@starlight/contracts";
-import { Context, Data, type Effect, type Option, type Stream } from "effect";
+import { Context, Data, type Effect, type Option, type Scope, type Stream } from "effect";
 
 export interface SourceEntry {
   readonly id: EntryId;
@@ -100,7 +100,10 @@ export interface SourceDriver {
   ) => Effect.Effect<SourceEntry, SourceError>;
   readonly rename: (id: EntryId, name: string) => Effect.Effect<SourceEntry, SourceError>;
   readonly trash: (id: EntryId) => Effect.Effect<void, SourceError>;
-  readonly watch: (root: EntryId) => Stream.Stream<SourceChange, SourceError>;
+  readonly watch: (
+    root: EntryId,
+    onChange: (change: SourceChange) => void,
+  ) => Effect.Effect<void, SourceError, Scope.Scope>;
   readonly extractors: Extractors;
   readonly sample: (entry: SourceEntry) => Effect.Effect<Option.Option<PixelSample>, SampleFailed>;
 }

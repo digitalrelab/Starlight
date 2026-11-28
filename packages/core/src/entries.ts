@@ -16,10 +16,11 @@ import {
   type SourceId,
   type SourceUnavailable,
 } from "@starlight/contracts";
-import { Array as Arr, Context, Effect, Layer, Result, Stream } from "effect";
+import { Array as Arr, Context, Effect, Layer, Stream } from "effect";
 import { EntryIndex } from "./entry-index.ts";
-import { AuditLog, CurrentActor, type SourceChange, type SourceDriver, type SourceEntry } from "./ports.ts";
+import { AuditLog, CurrentActor, type SourceChange, type SourceEntry } from "./ports.ts";
 import { Projects } from "./projects.ts";
+import { SourceWatch } from "./source-watch.ts";
 
 const MAX_CHANGED_DIRECTORIES = 1024;
 
@@ -58,17 +59,14 @@ const sameMounts = (a: ReadonlyArray<Mount>, b: ReadonlyArray<Mount>) =>
   );
 
 const toChange =
-  (mount: Mount, driver: SourceDriver) =>
-  (change: SourceChange): Result.Result<EntryChange, void> => {
-    if (change._tag === "Resync" || change.directories.length > MAX_CHANGED_DIRECTORIES)
-      return Result.succeed(resync);
-    if (change.directories.length === 0) return Result.failVoid;
-    if (!change.directories.every((id) => driver.contains(mount.root.id, id))) return Result.succeed(resync);
-    return Result.succeed({
-      _tag: "Changed",
-      directories: change.directories.map((id) => ({ source: mount.root.source, id })),
-    });
-  };
+  (mount: Mount) =>
+  (change: SourceChange): EntryChange =>
+    change._tag === "Resync" || change.directories.length > MAX_CHANGED_DIRECTORIES
+      ? resync
+      : {
+          _tag: "Changed",
+          directories: change.directories.map((id) => ({ source: mount.root.source, id })),
+        };
 
 export class Entries extends Context.Service<
   Entries,
@@ -103,6 +101,7 @@ export class Entries extends Context.Service<
       const projects = yield* Projects;
       const index = yield* EntryIndex;
       const audit = yield* AuditLog;
+      const sourceWatch = yield* SourceWatch;
 
       const listMounts = Effect.fn("Entries.listMounts")(function* (projectId: ProjectId) {
         const { mounts } = yield* projects.get(projectId);
@@ -192,17 +191,9 @@ export class Entries extends Context.Service<
             Stream.map(({ mounts }) => mounts),
             Stream.changesWith(sameMounts),
             Stream.switchMap((mounts) =>
-              Effect.forEach(mounts, (mount) =>
-                projects
-                  .driverFor(mount.root.source)
-                  .pipe(
-                    Effect.map((driver) =>
-                      driver.watch(mount.root.id).pipe(Stream.filterMap(toChange(mount, driver))),
-                    ),
-                  ),
-              ).pipe(
-                Effect.map((streams) => Stream.mergeAll(streams, { concurrency: "unbounded" })),
-                Stream.unwrap,
+              Stream.mergeAll(
+                mounts.map((mount) => sourceWatch.changes(mount.root).pipe(Stream.map(toChange(mount)))),
+                { concurrency: "unbounded" },
               ),
             ),
           ),

@@ -2,9 +2,9 @@ import type { Stats } from "node:fs";
 import { lstat, mkdir, open, readdir, realpath, rename, stat, writeFile } from "node:fs/promises";
 import { basename, dirname, join, relative, resolve, sep } from "node:path";
 import { subscribe } from "@parcel/watcher";
-import { type CreatableKind, EntryId, type EntryKind, type SourceError } from "@starlight/contracts";
+import { type CreatableKind, EntryId, type EntryKind } from "@starlight/contracts";
 import type { SourceChange, SourceCrumb, SourceDriver, SourceEntry } from "@starlight/core";
-import { Effect, Queue, Stream } from "effect";
+import { Effect } from "effect";
 import type { Desktop } from "#adapters/desktop.ts";
 import { dimensionsExtractor, durationExtractor } from "./extractors.ts";
 import { sourceError, toSourceError } from "./source-error.ts";
@@ -76,24 +76,21 @@ const attempt = <A>(id: EntryId, task: () => Promise<A>) =>
 const staleDirectories = (paths: ReadonlyArray<string>) =>
   [...new Set(paths.flatMap((path) => [dirname(path), path]))].map((path) => EntryId.make(path));
 
-const watch = (root: EntryId) =>
-  Stream.callback<SourceChange, SourceError>((queue) =>
-    Effect.acquireRelease(
-      Effect.tryPromise({
-        try: () =>
-          subscribe(root, (error, events) => {
-            Queue.offerUnsafe(
-              queue,
-              error
-                ? resync
-                : { _tag: "Changed", directories: staleDirectories(events.map((event) => event.path)) },
-            );
-          }),
-        catch: toSourceError(root),
-      }),
-      (subscription) => Effect.ignore(Effect.tryPromise(() => subscription.unsubscribe())),
-    ).pipe(Effect.andThen(Queue.offer(queue, resync))),
-  );
+const watch = (root: EntryId, onChange: (change: SourceChange) => void) =>
+  Effect.acquireRelease(
+    Effect.tryPromise({
+      try: () =>
+        subscribe(root, (error, events) =>
+          onChange(
+            error
+              ? resync
+              : { _tag: "Changed", directories: staleDirectories(events.map((event) => event.path)) },
+          ),
+        ),
+      catch: toSourceError(root),
+    }),
+    (subscription) => Effect.ignore(Effect.tryPromise(() => subscription.unsubscribe())),
+  ).pipe(Effect.asVoid);
 
 export const makeLocalSource = (desktop: Desktop["Service"]): SourceDriver => {
   return {
