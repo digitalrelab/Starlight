@@ -17,6 +17,7 @@ import { chosenEntry, listIn } from "#renderer/features/browser/layouts/events.t
 import { type PathStep, pathOf, type Place } from "#renderer/features/browser/path.ts";
 import { useNamingSlot } from "#renderer/features/browser/naming/use-naming-slot.tsx";
 import { createSelection, selectionId, useFollow } from "#renderer/features/browser/selection.ts";
+import { useDoubleClick } from "#renderer/features/browser/use-double-click.ts";
 import { useDwell } from "#renderer/features/browser/use-dwell.ts";
 import { useStarlight } from "#renderer/lib/context.ts";
 import { useLatest } from "#renderer/lib/use-latest.ts";
@@ -25,7 +26,6 @@ import { OverviewColumn } from "./detail/overview.tsx";
 import { PreviewColumn } from "./detail/preview.tsx";
 import { useCachedEntries, useColumnEntries } from "./entries.ts";
 import { childOf, stepToward, usePlace } from "./place.ts";
-import { useDoubleClick } from "./use-double-click.ts";
 import { usePaneWidths } from "./widths.ts";
 
 interface Props {

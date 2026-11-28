@@ -122,7 +122,6 @@ export const NameField = ({
           else commit();
         }}
         onClick={stopPropagation}
-        onDoubleClick={stopPropagation}
         onPointerDown={stopPropagation}
         onContextMenu={stopPropagation}
         className={cn("min-w-0 flex-1 bg-transparent outline-none", NAME_TEXT, className)}
