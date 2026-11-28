@@ -18,6 +18,14 @@ export const decodeEntity = (entity: string) => {
   return isScalar ? String.fromCodePoint(code) : REPLACEMENT;
 };
 
+const OPEN_LINK = /!?\[(?:\\.|[^\\\]\n])*(?:\](?:\([^)\n]*)?)?$/;
+
+export const settledPrefix = (text: string) => {
+  const line = text.lastIndexOf("\n") + 1;
+  const open = text.slice(line).search(OPEN_LINK);
+  return open === -1 ? text : text.slice(0, line + open);
+};
+
 export const safeUrl = (url: string) => (SAFE_URL.test(url) ? url : undefined);
 
 export const relativePathOf = (url: string) => {

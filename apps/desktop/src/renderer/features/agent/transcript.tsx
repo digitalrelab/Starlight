@@ -1,5 +1,5 @@
 import type { ChatMessage, Draft } from "@starlight/client";
-import { Markdown } from "@starlight/markdown";
+import { Markdown, settledPrefix } from "@starlight/markdown";
 import { ScrollArea } from "@starlight/ui";
 import { useVirtualizer } from "@tanstack/react-virtual";
 import { type Ref, useEffect, useImperativeHandle, useRef } from "react";
@@ -24,7 +24,8 @@ interface Props {
 }
 
 const Reply = ({ text, pending }: { readonly text: string; readonly pending: boolean }) => {
-  const shown = useRevealedText(text);
+  const revealed = useRevealedText(text);
+  const shown = pending || revealed.length < text.length ? settledPrefix(revealed) : revealed;
   return pending && shown === "" ? (
     <p className="w-fit chat-text shimmer-text">Thinking…</p>
   ) : (
