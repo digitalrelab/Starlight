@@ -24,6 +24,8 @@ export const MessagePart = Schema.Union([
     title: Schema.String,
     status: Schema.Literals(["running", "done", "failed"]),
   }),
+  Schema.TaggedStruct("Stopped", {}),
+  Schema.TaggedStruct("Failed", { message: Schema.String }),
 ]);
 export type MessagePart = typeof MessagePart.Type;
 
@@ -81,7 +83,6 @@ export const ChatDetail = Schema.Struct({
   chat: Chat,
   messages: Schema.Array(ChatMessage),
   draft: Schema.NullOr(Draft),
-  failure: Schema.NullOr(Schema.String),
 });
 export type ChatDetail = typeof ChatDetail.Type;
 
@@ -94,7 +95,6 @@ export const ChatEvent = Schema.Union([
     changes: Schema.Array(DraftChange),
   }),
   Schema.TaggedStruct("MessageAdded", { message: ChatMessage }),
-  Schema.TaggedStruct("TurnFailed", { message: Schema.String }),
 ]);
 export type ChatEvent = typeof ChatEvent.Type;
 

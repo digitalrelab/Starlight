@@ -1,16 +1,19 @@
+import { StopIcon } from "@hugeicons-pro/core-solid-rounded";
 import { ArrowUp02Icon } from "@hugeicons-pro/core-stroke-rounded";
 import { MarkdownEditor } from "@starlight/markdown/editor";
-import { IconButton, ScrollArea } from "@starlight/ui";
+import { Icon, IconButton, ScrollArea } from "@starlight/ui";
 import { type ReactNode, useState } from "react";
 import { useFollowLink } from "#renderer/features/references/use-follow-link.ts";
 import { useMentions } from "#renderer/features/references/use-mentions.tsx";
 import { type Store, useStore } from "#renderer/lib/store.ts";
 
+const STOP_ICON_SIZE = 12;
+
 interface Props {
   readonly projectId: string | null;
   readonly draft: Store<string>;
   readonly placeholder: string;
-  readonly disabled?: boolean;
+  readonly onStop?: (() => void) | undefined;
   readonly autoFocus?: boolean;
   readonly actions?: ReactNode;
   readonly onSubmit: (text: string) => Promise<unknown>;
@@ -20,7 +23,7 @@ export const Composer = ({
   projectId,
   draft,
   placeholder,
-  disabled = false,
+  onStop,
   autoFocus = false,
   actions,
   onSubmit,
@@ -32,7 +35,7 @@ export const Composer = ({
   const base = projectId === null ? null : ({ _tag: "Project", id: projectId } as const);
   const mentions = useMentions({ projectId, relativeTo: base });
   const followLink = useFollowLink(base);
-  const ready = text.trim() !== "" && !disabled && !pending;
+  const ready = text.trim() !== "" && !onStop && !pending;
 
   const replace = (next: string) => {
     draft.set(next);
@@ -80,13 +83,17 @@ export const Composer = ({
         {mentions.element}
         <div className="flex items-center justify-end gap-1">
           {actions}
-          <IconButton
-            type="submit"
-            icon={ArrowUp02Icon}
-            label="Send"
-            disabled={!ready}
-            className="rounded-full"
-          />
+          {onStop ? (
+            <IconButton
+              type="button"
+              icon={<Icon icon={StopIcon} size={STOP_ICON_SIZE} />}
+              label="Stop"
+              className="bg-danger text-danger highlighted:bg-danger-hovered not-aria-pressed:highlighted:text-danger"
+              onClick={onStop}
+            />
+          ) : (
+            <IconButton type="submit" icon={ArrowUp02Icon} label="Send" disabled={!ready} />
+          )}
         </div>
       </form>
       {error ? <p className="text-sm text-danger">{error}</p> : null}
