@@ -166,161 +166,176 @@ const cacheProject = (queryClient: QueryClient, queries: Queries, project: Proje
   });
 };
 
-const createMutations = (client: StarlightClient, queryClient: QueryClient, queries: Queries) => ({
-  pickDirectory: () => mutationOptions({ mutationFn: () => client.shell.pickDirectory() }),
-
-  setIgnorePatterns: () =>
+const createMutations = (client: StarlightClient, queryClient: QueryClient, queries: Queries) => {
+  const providerSetup = (
+    step: string,
+    provider: AgentProviderId,
+    run: (provider: AgentProviderId) => Promise<void>,
+  ) =>
     mutationOptions({
-      mutationFn: (patterns: ReadonlyArray<string>) => client.entries.setIgnorePatterns(patterns),
-      onSuccess: (patterns) => queryClient.setQueryData(queries.ignorePatterns().queryKey, patterns),
-    }),
-
-  checkForUpdates: () => mutationOptions({ mutationFn: () => client.updates.check() }),
-
-  downloadUpdate: () => mutationOptions({ mutationFn: () => client.updates.download() }),
-
-  installUpdate: () => mutationOptions({ mutationFn: () => client.updates.install() }),
-
-  startChat: () =>
-    mutationOptions({
-      mutationFn: ({
-        projectId,
-        text,
-        model,
-      }: {
-        readonly projectId: string | null;
-        readonly text: string;
-        readonly model: ModelChoice;
-      }) => client.chats.start(projectId, text, model),
-      onSuccess: () => queryClient.invalidateQueries({ queryKey: chatsKey }),
-    }),
-
-  sendMessage: () =>
-    mutationOptions({
-      mutationFn: ({
-        chatId,
-        text,
-        model,
-      }: {
-        readonly chatId: string;
-        readonly text: string;
-        readonly model: ModelChoice;
-      }) => client.chats.send(chatId, text, model),
-      onSuccess: () => queryClient.invalidateQueries({ queryKey: chatsKey }),
-    }),
-
-  clearRenditions: () =>
-    mutationOptions({
-      mutationFn: () => client.disk.clearRenditions(),
-      onSettled: () => queryClient.invalidateQueries(queries.diskUsage()),
-    }),
-
-  prepareAgentProviders: () => mutationOptions({ mutationFn: () => client.agents.prepare() }),
-
-  installAgentProvider: (provider: AgentProviderId) =>
-    mutationOptions({
-      mutationKey: ["installAgentProvider", provider],
-      mutationFn: () => client.agents.install(provider),
+      mutationKey: [step, provider],
+      mutationFn: () => run(provider),
       onSettled: () => queryClient.invalidateQueries(queries.agentProviders()),
-    }),
+    });
 
-  renameChat: () =>
-    mutationOptions({
-      mutationFn: ({ chatId, title }: { readonly chatId: string; readonly title: string }) =>
-        client.chats.rename(chatId, title),
-      onSuccess: (chat) => {
-        queryClient.setQueryData(queries.chat(chat.id).queryKey, (detail) => detail && { ...detail, chat });
-        return queryClient.invalidateQueries({ queryKey: chatsKey });
-      },
-    }),
+  return {
+    pickDirectory: () => mutationOptions({ mutationFn: () => client.shell.pickDirectory() }),
 
-  stopReply: () => mutationOptions({ mutationFn: (chatId: string) => client.chats.stop(chatId) }),
-  deleteChat: () =>
-    mutationOptions({
-      mutationFn: (chatId: string) => client.chats.remove(chatId),
-      onSuccess: (_, chatId) => {
-        queryClient.removeQueries(queries.chat(chatId));
-        return queryClient.invalidateQueries({ queryKey: chatsKey });
-      },
-    }),
+    setIgnorePatterns: () =>
+      mutationOptions({
+        mutationFn: (patterns: ReadonlyArray<string>) => client.entries.setIgnorePatterns(patterns),
+        onSuccess: (patterns) => queryClient.setQueryData(queries.ignorePatterns().queryKey, patterns),
+      }),
 
-  createProject: () =>
-    mutationOptions({
-      mutationFn: (root: EntryRef) => client.projects.create(root),
-      onSuccess: (project) => cacheProject(queryClient, queries, project),
-    }),
+    checkForUpdates: () => mutationOptions({ mutationFn: () => client.updates.check() }),
 
-  renameProject: () =>
-    mutationOptions({
-      mutationFn: ({ projectId, name }: { readonly projectId: string; readonly name: string }) =>
-        client.projects.rename(projectId, name),
-      onSuccess: (project) => cacheProject(queryClient, queries, project),
-    }),
+    downloadUpdate: () => mutationOptions({ mutationFn: () => client.updates.download() }),
 
-  setProjectIcon: () =>
-    mutationOptions({
-      mutationFn: ({ projectId, icon }: { readonly projectId: string; readonly icon: ProjectIcon }) =>
-        client.projects.setIcon(projectId, icon),
-      onMutate: ({ projectId, icon }) => {
-        const previous = queryClient.getQueryData(queries.project(projectId).queryKey);
-        if (previous) cacheProject(queryClient, queries, { ...previous, icon });
-        return previous;
-      },
-      onError: (_error, _input, previous) => {
-        if (previous) cacheProject(queryClient, queries, previous);
-      },
-      onSuccess: (project) => cacheProject(queryClient, queries, project),
-    }),
+    installUpdate: () => mutationOptions({ mutationFn: () => client.updates.install() }),
 
-  deleteProject: () =>
-    mutationOptions({
-      mutationFn: (projectId: string) => client.projects.remove(projectId),
-      onSuccess: (_, projectId) => {
-        queryClient.setQueryData(queries.projects().queryKey, (list) =>
-          list?.filter(({ id }) => id !== projectId),
-        );
-        queryClient.removeQueries(queries.project(projectId));
-        queryClient.removeQueries({ queryKey: directoryKey(projectId) });
-        return Promise.all([
-          queryClient.invalidateQueries({ queryKey: chatsKey }),
-          queryClient.invalidateQueries({ queryKey: chatKey }),
-        ]);
-      },
-    }),
+    startChat: () =>
+      mutationOptions({
+        mutationFn: ({
+          projectId,
+          text,
+          model,
+        }: {
+          readonly projectId: string | null;
+          readonly text: string;
+          readonly model: ModelChoice;
+        }) => client.chats.start(projectId, text, model),
+        onSuccess: () => queryClient.invalidateQueries({ queryKey: chatsKey }),
+      }),
 
-  addMount: (projectId: string) =>
-    mutationOptions({
-      mutationFn: (root: EntryRef) => client.projects.addMount(projectId, root),
-      onSuccess: (project) => {
-        cacheProject(queryClient, queries, project);
-        return queryClient.invalidateQueries(queries.entries(projectId, null));
-      },
-    }),
+    sendMessage: () =>
+      mutationOptions({
+        mutationFn: ({
+          chatId,
+          text,
+          model,
+        }: {
+          readonly chatId: string;
+          readonly text: string;
+          readonly model: ModelChoice;
+        }) => client.chats.send(chatId, text, model),
+        onSuccess: () => queryClient.invalidateQueries({ queryKey: chatsKey }),
+      }),
 
-  nameEntry: (projectId: string, directory: EntryRef) =>
-    mutationOptions({
-      mutationFn: (request: NameRequest) =>
-        "entry" in request
-          ? client.entries.rename(projectId, request.entry, request.name)
-          : client.entries.create(projectId, directory, request.name, request.kind),
-      onSuccess: () => queryClient.invalidateQueries(queries.entries(projectId, directory)),
-    }),
+    clearRenditions: () =>
+      mutationOptions({
+        mutationFn: () => client.disk.clearRenditions(),
+        onSettled: () => queryClient.invalidateQueries(queries.diskUsage()),
+      }),
 
-  trashEntries: (projectId: string, directory: EntryRef) =>
-    mutationOptions({
-      mutationFn: (names: ReadonlyArray<string>) => client.entries.trash(projectId, directory, names),
-      onSettled: () => queryClient.invalidateQueries(queries.entries(projectId, directory)),
-    }),
+    prepareAgentProviders: () => mutationOptions({ mutationFn: () => client.agents.prepare() }),
 
-  removeMount: (projectId: string) =>
-    mutationOptions({
-      mutationFn: (root: EntryRef) => client.projects.removeMount(projectId, root),
-      onSuccess: (project) => {
-        cacheProject(queryClient, queries, project);
-        return queryClient.invalidateQueries({ queryKey: directoryKey(projectId) });
-      },
-    }),
-});
+    installAgentProvider: (provider: AgentProviderId) =>
+      providerSetup("installAgentProvider", provider, client.agents.install),
+
+    signInAgentProvider: (provider: AgentProviderId) =>
+      providerSetup("signInAgentProvider", provider, client.agents.signIn),
+
+    cancelAgentProviderSetup: () =>
+      mutationOptions({ mutationFn: (provider: AgentProviderId) => client.agents.cancelSetup(provider) }),
+
+    renameChat: () =>
+      mutationOptions({
+        mutationFn: ({ chatId, title }: { readonly chatId: string; readonly title: string }) =>
+          client.chats.rename(chatId, title),
+        onSuccess: (chat) => {
+          queryClient.setQueryData(queries.chat(chat.id).queryKey, (detail) => detail && { ...detail, chat });
+          return queryClient.invalidateQueries({ queryKey: chatsKey });
+        },
+      }),
+
+    stopReply: () => mutationOptions({ mutationFn: (chatId: string) => client.chats.stop(chatId) }),
+    deleteChat: () =>
+      mutationOptions({
+        mutationFn: (chatId: string) => client.chats.remove(chatId),
+        onSuccess: (_, chatId) => {
+          queryClient.removeQueries(queries.chat(chatId));
+          return queryClient.invalidateQueries({ queryKey: chatsKey });
+        },
+      }),
+
+    createProject: () =>
+      mutationOptions({
+        mutationFn: (root: EntryRef) => client.projects.create(root),
+        onSuccess: (project) => cacheProject(queryClient, queries, project),
+      }),
+
+    renameProject: () =>
+      mutationOptions({
+        mutationFn: ({ projectId, name }: { readonly projectId: string; readonly name: string }) =>
+          client.projects.rename(projectId, name),
+        onSuccess: (project) => cacheProject(queryClient, queries, project),
+      }),
+
+    setProjectIcon: () =>
+      mutationOptions({
+        mutationFn: ({ projectId, icon }: { readonly projectId: string; readonly icon: ProjectIcon }) =>
+          client.projects.setIcon(projectId, icon),
+        onMutate: ({ projectId, icon }) => {
+          const previous = queryClient.getQueryData(queries.project(projectId).queryKey);
+          if (previous) cacheProject(queryClient, queries, { ...previous, icon });
+          return previous;
+        },
+        onError: (_error, _input, previous) => {
+          if (previous) cacheProject(queryClient, queries, previous);
+        },
+        onSuccess: (project) => cacheProject(queryClient, queries, project),
+      }),
+
+    deleteProject: () =>
+      mutationOptions({
+        mutationFn: (projectId: string) => client.projects.remove(projectId),
+        onSuccess: (_, projectId) => {
+          queryClient.setQueryData(queries.projects().queryKey, (list) =>
+            list?.filter(({ id }) => id !== projectId),
+          );
+          queryClient.removeQueries(queries.project(projectId));
+          queryClient.removeQueries({ queryKey: directoryKey(projectId) });
+          return Promise.all([
+            queryClient.invalidateQueries({ queryKey: chatsKey }),
+            queryClient.invalidateQueries({ queryKey: chatKey }),
+          ]);
+        },
+      }),
+
+    addMount: (projectId: string) =>
+      mutationOptions({
+        mutationFn: (root: EntryRef) => client.projects.addMount(projectId, root),
+        onSuccess: (project) => {
+          cacheProject(queryClient, queries, project);
+          return queryClient.invalidateQueries(queries.entries(projectId, null));
+        },
+      }),
+
+    nameEntry: (projectId: string, directory: EntryRef) =>
+      mutationOptions({
+        mutationFn: (request: NameRequest) =>
+          "entry" in request
+            ? client.entries.rename(projectId, request.entry, request.name)
+            : client.entries.create(projectId, directory, request.name, request.kind),
+        onSuccess: () => queryClient.invalidateQueries(queries.entries(projectId, directory)),
+      }),
+
+    trashEntries: (projectId: string, directory: EntryRef) =>
+      mutationOptions({
+        mutationFn: (names: ReadonlyArray<string>) => client.entries.trash(projectId, directory, names),
+        onSettled: () => queryClient.invalidateQueries(queries.entries(projectId, directory)),
+      }),
+
+    removeMount: (projectId: string) =>
+      mutationOptions({
+        mutationFn: (root: EntryRef) => client.projects.removeMount(projectId, root),
+        onSuccess: (project) => {
+          cacheProject(queryClient, queries, project);
+          return queryClient.invalidateQueries({ queryKey: directoryKey(projectId) });
+        },
+      }),
+  };
+};
 
 const createSubscriptions = (client: StarlightClient, queryClient: QueryClient, queries: Queries) => ({
   agentUsage: () =>

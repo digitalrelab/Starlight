@@ -5,7 +5,7 @@ import {
   AgentProviderId,
   AgentProviderUsage,
   ModelChoice,
-  ProviderInstallFailed,
+  ProviderSetupFailed,
   UsageHistory,
 } from "./agent.ts";
 import { Chat, ChatBusy, ChatDetail, ChatEvent, ChatId, ChatNotFound, ModelUnavailable } from "./chat.ts";
@@ -157,7 +157,14 @@ export class HostRpcs extends RpcGroup.make(
   Rpc.make("PrepareAgentProviders"),
   Rpc.make("InstallAgentProvider", {
     payload: { provider: AgentProviderId },
-    error: ProviderInstallFailed,
+    error: ProviderSetupFailed,
+  }),
+  Rpc.make("SignInAgentProvider", {
+    payload: { provider: AgentProviderId },
+    error: ProviderSetupFailed,
+  }),
+  Rpc.make("CancelAgentProviderSetup", {
+    payload: { provider: AgentProviderId },
   }),
   Rpc.make("GetAgentUsage", {
     success: Schema.Array(AgentProviderUsage),

@@ -1,18 +1,29 @@
-import { type AgentProvider, type AgentProviderId, ProviderInstallFailed } from "@starlight/contracts";
+import { type AgentProvider, type AgentProviderId, ProviderSetupFailed } from "@starlight/contracts";
 import { Context, Effect, Layer } from "effect";
-import { AgentProviderDrivers } from "./ports.ts";
+import { type AgentProviderDriver, AgentProviderDrivers } from "./ports.ts";
 
 export class AgentProviders extends Context.Service<
   AgentProviders,
   {
     readonly list: Effect.Effect<ReadonlyArray<AgentProvider>>;
     readonly prepare: Effect.Effect<void>;
-    readonly install: (provider: AgentProviderId) => Effect.Effect<void, ProviderInstallFailed>;
+    readonly install: (provider: AgentProviderId) => Effect.Effect<void, ProviderSetupFailed>;
+    readonly signIn: (provider: AgentProviderId) => Effect.Effect<void, ProviderSetupFailed>;
+    readonly cancelSetup: (provider: AgentProviderId) => Effect.Effect<void>;
   }
 >()("@starlight/core/AgentProviders") {
   static readonly layer = Layer.effect(AgentProviders)(
     Effect.gen(function* () {
       const drivers = yield* AgentProviderDrivers;
+      const setUp = (
+        provider: AgentProviderId,
+        step: (driver: AgentProviderDriver) => Effect.Effect<void, Error>,
+      ) =>
+        Effect.fromNullishOr(drivers.get(provider)).pipe(
+          Effect.mapError(() => new Error("Starlight doesn't know this provider.")),
+          Effect.flatMap(step),
+          Effect.mapError((error) => new ProviderSetupFailed({ provider, reason: error.message })),
+        );
       return AgentProviders.of({
         list: Effect.forEach(
           drivers,
@@ -33,12 +44,9 @@ export class AgentProviders extends Context.Service<
           { concurrency: "unbounded" },
         ),
         prepare: Effect.forEach(drivers, ([, driver]) => driver.prepare, { discard: true }),
-        install: (provider) =>
-          Effect.fromNullishOr(drivers.get(provider)).pipe(
-            Effect.mapError(() => new Error("Starlight doesn't know this provider.")),
-            Effect.flatMap((driver) => driver.install),
-            Effect.mapError((error) => new ProviderInstallFailed({ provider, reason: error.message })),
-          ),
+        install: (provider) => setUp(provider, (driver) => driver.install),
+        signIn: (provider) => setUp(provider, (driver) => driver.signIn),
+        cancelSetup: (provider) => drivers.get(provider)?.cancelSetup ?? Effect.void,
       });
     }),
   );
