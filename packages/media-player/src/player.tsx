@@ -114,6 +114,8 @@ const Video = ({ poster, ...props }: Props & { readonly poster?: string }) => (
   <Player {...props} surface={<VideoSurface poster={poster} />} />
 );
 
-const Audio = (props: Props) => <Player {...props} surface={<AudioSurface />} />;
+const Audio = ({ artwork, ...props }: Props & { readonly artwork?: string }) => (
+  <Player {...props} surface={<AudioSurface artwork={artwork} />} />
+);
 
 export const MediaPlayer = { Video, Audio };

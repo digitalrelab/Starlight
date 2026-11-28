@@ -90,6 +90,7 @@ const Video = ({ source }: { readonly source: FileSource }) => (
 const Audio = ({ source }: { readonly source: FileSource }) => (
   <MediaPlayer.Audio
     src={fileUrl(source.token)}
+    artwork={previewUrl(source.token, POSTER_PIXELS)}
     settings={playerSettings}
     autoPlay
     hasPageShortcuts
