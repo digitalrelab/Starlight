@@ -14,7 +14,7 @@ import { Context, Effect, Layer, Option } from "effect";
 import { EntryIndex } from "./entry-index.ts";
 import { Catalog } from "./catalog.ts";
 import { AuditLog, CurrentActor, FileTokens, Renditions, type SourceEntry, versionOf } from "./ports.ts";
-import { type LocatedFile, Projects } from "./projects.ts";
+import { type MountedEntry, Projects } from "./projects.ts";
 
 export interface OpenedFile {
   readonly entry: SourceEntry;
@@ -45,7 +45,7 @@ export class Files extends Context.Service<
       const audit = yield* AuditLog;
       const renditions = yield* Renditions;
 
-      const bind = Effect.fnUntraced(function* ({ mount, driver, file, entry }: LocatedFile) {
+      const bind = Effect.fnUntraced(function* ({ mount, driver, ref: file, entry }: MountedEntry) {
         const folder = { source: file.source, id: driver.parent(file.id) };
         const [identified] = yield* index.bind({ mount, driver, directory: folder }, [entry]);
         if (!identified) return yield* Effect.die(new Error(`No identity bound for ${file.id}`));
@@ -83,7 +83,7 @@ export class Files extends Context.Service<
         }),
         open: Effect.fn("Files.open")(function* (projectId, requested) {
           const located = yield* projects.locateFile(projectId, requested);
-          const { driver, file, entry } = located;
+          const { driver, ref: file, entry } = located;
           const token = yield* Effect.cached(
             Effect.map(bind(located), (bound) => tokens.issue(file, bound.entry)),
           );
@@ -94,7 +94,7 @@ export class Files extends Context.Service<
           };
         }),
         write: Effect.fn("Files.write")(function* (projectId, requested, content, base) {
-          const { driver, file, entry } = yield* projects.locateFile(projectId, requested);
+          const { driver, ref: file, entry } = yield* projects.locateFile(projectId, requested);
           if (versionOf(entry) !== base) return yield* new VersionConflict({ entry: requested });
           const written = yield* driver.write(file.id, content);
           yield* audit.record({

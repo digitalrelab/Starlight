@@ -90,11 +90,21 @@ export const SqliteProjectStoreLive = Layer.effect(ProjectStore)(
           )
           .pipe(Effect.orDie),
       addMount: (id, mount) => insertMount(id, mount).pipe(Effect.asVoid, Effect.orDie),
-      removeMount: (id, root) =>
-        sql`DELETE FROM mounts WHERE project_id = ${id} AND source = ${root.source} AND root = ${root.id}`.pipe(
-          Effect.asVoid,
-          Effect.orDie,
-        ),
+      removeMount: (id, root, uncovered) =>
+        sql
+          .withTransaction(
+            Effect.gen(function* () {
+              yield* sql`
+                DELETE FROM mounts WHERE project_id = ${id} AND source = ${root.source} AND root = ${root.id}
+              `;
+              for (const ref of uncovered) {
+                yield* sql`
+                  DELETE FROM favorites WHERE project_id = ${id} AND source = ${ref.source} AND entry = ${ref.id}
+                `;
+              }
+            }),
+          )
+          .pipe(Effect.orDie),
       findById: (id) => findById(id).pipe(Effect.map(Option.map(toProject)), Effect.orDie),
       list: list(undefined).pipe(
         Effect.map((rows) => rows.map(toProject)),

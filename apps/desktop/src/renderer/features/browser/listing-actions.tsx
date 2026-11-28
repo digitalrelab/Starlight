@@ -1,7 +1,8 @@
 import { Delete02Icon, PencilEdit02Icon } from "@hugeicons-pro/core-stroke-rounded";
-import type { Entry, EntryRef } from "@starlight/client";
+import { type Entry, type EntryRef, entryReference } from "@starlight/client";
 import { ContextMenu, Menu } from "@starlight/ui";
 import { type KeyboardEvent, type ReactNode, useRef, useState } from "react";
+import { FavoriteMenuItem } from "#renderer/features/favorites/favorite-controls.tsx";
 import { itemIndexAt, listIn } from "./layouts/events.ts";
 import { NewEntryItems, useNewEntry } from "./naming/new-entry.tsx";
 import { startRenaming } from "./naming/session.ts";
@@ -61,6 +62,9 @@ export const ListingActions = ({ projectId, directory, entries, selection, disab
               <Menu.Item icon={PencilEdit02Icon} onClick={start(() => startRenaming(directory, target))}>
                 Rename
               </Menu.Item>
+              {target.kind === "file" || target.kind === "directory" ? (
+                <FavoriteMenuItem projectId={projectId} target={entryReference(target.ref)} />
+              ) : null}
               <Menu.Separator />
               <Menu.Item icon={Delete02Icon} onClick={confirmTrash}>
                 Move to Trash

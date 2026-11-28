@@ -32,6 +32,7 @@ const respond = async (absolute: string, range: string | null) => {
   const headers = new Headers({
     "accept-ranges": "bytes",
     "access-control-allow-origin": "*",
+    "access-control-expose-headers": "content-range",
     "cache-control": "max-age=31536000, immutable",
     "content-length": String(end - start + 1),
     "content-type": mediaTypeOf(absolute) ?? "application/octet-stream",

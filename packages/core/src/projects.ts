@@ -3,6 +3,7 @@ import {
   DirectoryMissing,
   type Entry,
   type EntryLocation,
+  type EntryError,
   type EntryRef,
   type FileError,
   type Mount,
@@ -22,6 +23,7 @@ import { Context, Effect, Layer, Option, PubSub, Stream } from "effect";
 import {
   AuditLog,
   CurrentActor,
+  FavoriteStore,
   ProjectStore,
   type SourceDriver,
   SourceDrivers,
@@ -39,10 +41,22 @@ export const ownerOf = (projects: ReadonlyArray<Project>, driver: SourceDriver, 
   return undefined;
 };
 
-export const locationIn = (project: Project, driver: SourceDriver, { ref, kind }: Entry): EntryLocation => ({
+export const locationIn = (
+  project: Project,
+  driver: SourceDriver,
+  { ref, kind }: Pick<Entry, "ref" | "kind">,
+): EntryLocation => ({
   project: project.id,
   directory: kind === "directory" ? ref : { source: ref.source, id: driver.parent(ref.id) },
 });
+
+export const statIfExists = (driver: SourceDriver, ref: EntryRef) =>
+  driver.stat(ref.id).pipe(
+    Effect.map(Option.some),
+    Effect.catchTag("SourceError", (error) =>
+      error.reason === "NotFound" ? Effect.succeedNone : Effect.fail(error),
+    ),
+  );
 
 const uniqueName = (name: string, mounts: ReadonlyArray<Mount>) => {
   const taken = new Set(mounts.map((mount) => mount.name));
@@ -57,10 +71,10 @@ export interface LocatedDirectory {
   readonly directory: EntryRef;
 }
 
-export interface LocatedFile {
+export interface MountedEntry {
   readonly mount: Mount;
   readonly driver: SourceDriver;
-  readonly file: EntryRef;
+  readonly ref: EntryRef;
   readonly entry: SourceEntry;
 }
 
@@ -91,7 +105,8 @@ export class Projects extends Context.Service<
       id: ProjectId,
       directory: EntryRef,
     ) => Effect.Effect<LocatedDirectory, DirectoryError>;
-    readonly locateFile: (id: ProjectId, file: EntryRef) => Effect.Effect<LocatedFile, FileError>;
+    readonly locateEntry: (id: ProjectId, entry: EntryRef) => Effect.Effect<MountedEntry, EntryError>;
+    readonly locateFile: (id: ProjectId, file: EntryRef) => Effect.Effect<MountedEntry, FileError>;
     readonly resolvePath: (
       id: ProjectId,
       path: string,
@@ -103,6 +118,7 @@ export class Projects extends Context.Service<
     Effect.gen(function* () {
       const drivers = yield* SourceDrivers;
       const store = yield* ProjectStore;
+      const favorites = yield* FavoriteStore;
       const audit = yield* AuditLog;
       const changes = yield* PubSub.unbounded<ProjectId>();
 
@@ -152,14 +168,6 @@ export class Projects extends Context.Service<
           ),
         );
 
-      const statIfExists = (driver: SourceDriver, ref: EntryRef) =>
-        driver.stat(ref.id).pipe(
-          Effect.map(Option.some),
-          Effect.catchTag("SourceError", (error) =>
-            error.reason === "NotFound" ? Effect.succeedNone : Effect.fail(error),
-          ),
-        );
-
       const isDirectory = (driver: SourceDriver, ref: EntryRef) =>
         driver.stat(ref.id).pipe(
           Effect.map((entry) => entry.kind === "directory"),
@@ -180,6 +188,27 @@ export class Projects extends Context.Service<
         ].reverse();
         const nearest = yield* Effect.findFirst(ancestors, (ref) => isDirectory(driver, ref));
         return yield* new DirectoryMissing({ entry: requested, nearest: Option.getOrNull(nearest) });
+      });
+
+      const locateEntry = Effect.fn("Projects.locateEntry")(function* (id: ProjectId, requested: EntryRef) {
+        const project = yield* get(id);
+        const driver = yield* driverFor(requested.source);
+        if (!mountOf(project, driver, requested)) return yield* new OutsideProject({ entry: requested });
+        const ref = { source: requested.source, id: yield* driver.canonicalize(requested.id) };
+        const mount = mountOf(project, driver, ref);
+        if (!mount) return yield* new OutsideProject({ entry: requested });
+        return { mount, driver, ref, entry: yield* driver.stat(ref.id) };
+      });
+
+      const uncoveredWithout = Effect.fnUntraced(function* (project: Project, root: EntryRef) {
+        const mounts = project.mounts.filter(
+          (mount) => mount.root.source !== root.source || mount.root.id !== root.id,
+        );
+        return (yield* favorites.list(project.id)).flatMap((favorite) => {
+          if (favorite._tag === "Chat") return [];
+          const driver = drivers.get(favorite.ref.source);
+          return driver && mountOf({ ...project, mounts }, driver, favorite.ref) ? [] : [favorite.ref];
+        });
       });
 
       return Projects.of({
@@ -216,8 +245,8 @@ export class Projects extends Context.Service<
           return yield* get(id);
         }),
         removeMount: Effect.fn("Projects.removeMount")(function* (id, root) {
-          yield* get(id);
-          yield* store.removeMount(id, root);
+          const project = yield* get(id);
+          yield* store.removeMount(id, root, yield* uncoveredWithout(project, root));
           yield* recordChange(id, "RemoveMount", { root });
           return yield* get(id);
         }),
@@ -238,16 +267,11 @@ export class Projects extends Context.Service<
           if (!mount) return yield* new OutsideProject({ entry: requested });
           return { mount, driver, directory };
         }),
+        locateEntry,
         locateFile: Effect.fn("Projects.locateFile")(function* (id, requested) {
-          const project = yield* get(id);
-          const driver = yield* driverFor(requested.source);
-          if (!mountOf(project, driver, requested)) return yield* new OutsideProject({ entry: requested });
-          const file = { source: requested.source, id: yield* driver.canonicalize(requested.id) };
-          const mount = mountOf(project, driver, file);
-          if (!mount) return yield* new OutsideProject({ entry: requested });
-          const entry = yield* driver.stat(file.id);
-          if (entry.kind !== "file") return yield* new NotAFile({ entry: requested });
-          return { mount, driver, file, entry };
+          const located = yield* locateEntry(id, requested);
+          if (located.entry.kind !== "file") return yield* new NotAFile({ entry: requested });
+          return located;
         }),
         resolvePath: Effect.fn("Projects.resolvePath")(function* (id, path) {
           const project = yield* get(id);

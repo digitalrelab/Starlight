@@ -32,6 +32,7 @@ import type {
   Project,
   ProjectIcon,
   ProjectId,
+  Reference,
   SearchQuery,
   UsagePeak,
 } from "@starlight/contracts";
@@ -241,11 +242,41 @@ export class ProjectStore extends Context.Service<
     readonly setIcon: (id: ProjectId, icon: ProjectIcon) => Effect.Effect<void>;
     readonly remove: (id: ProjectId) => Effect.Effect<void>;
     readonly addMount: (id: ProjectId, mount: Mount) => Effect.Effect<void>;
-    readonly removeMount: (id: ProjectId, root: EntryRef) => Effect.Effect<void>;
+    readonly removeMount: (
+      id: ProjectId,
+      root: EntryRef,
+      uncovered: ReadonlyArray<EntryRef>,
+    ) => Effect.Effect<void>;
     readonly findById: (id: ProjectId) => Effect.Effect<Option.Option<Project>>;
     readonly list: Effect.Effect<ReadonlyArray<Project>>;
   }
 >()("@starlight/core/ProjectStore") {}
+
+export type StoredFavorite =
+  | ({ readonly _tag: "Entry"; readonly ref: EntryRef } & Pick<SourceEntry, "key" | "kind">)
+  | { readonly _tag: "Chat"; readonly id: ChatId };
+
+export interface FavoriteEntry {
+  readonly projectId: ProjectId;
+  readonly ref: EntryRef;
+}
+
+export interface FavoriteRelocation extends FavoriteEntry {
+  readonly to: EntryRef;
+}
+
+export class FavoriteStore extends Context.Service<
+  FavoriteStore,
+  {
+    readonly list: (projectId: ProjectId) => Effect.Effect<ReadonlyArray<StoredFavorite>>;
+    readonly entries: Effect.Effect<ReadonlyArray<FavoriteEntry>>;
+    readonly add: (projectId: ProjectId, favorite: StoredFavorite) => Effect.Effect<void>;
+    readonly remove: (projectId: ProjectId, target: Reference) => Effect.Effect<void>;
+    readonly identify: (ref: EntryRef, found: Pick<SourceEntry, "key" | "kind">) => Effect.Effect<void>;
+    readonly relocate: (relocations: ReadonlyArray<FavoriteRelocation>) => Effect.Effect<void>;
+    readonly forget: (entries: ReadonlyArray<FavoriteEntry>) => Effect.Effect<void>;
+  }
+>()("@starlight/core/FavoriteStore") {}
 
 export interface AuditRecord {
   readonly actor: Actor;

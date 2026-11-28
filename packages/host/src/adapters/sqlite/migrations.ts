@@ -347,7 +347,27 @@ export const migrations = Migrator.fromRecord({
     yield* sql`ALTER TABLE chat_messages ADD COLUMN unfinished INTEGER NOT NULL DEFAULT 0`;
     yield* sql`CREATE INDEX chat_messages_by_unfinished ON chat_messages (id) WHERE unfinished = 1`;
   }),
-  "0023_search_filters": Effect.gen(function* () {
+  "0023_favorites": Effect.gen(function* () {
+    const sql = yield* SqlClient.SqlClient;
+    yield* sql`
+      CREATE TABLE favorites (
+        project_id TEXT NOT NULL REFERENCES projects (id) ON DELETE CASCADE,
+        position INTEGER NOT NULL,
+        chat_id TEXT REFERENCES chats (id) ON DELETE CASCADE,
+        source TEXT,
+        entry TEXT,
+        key TEXT,
+        kind TEXT,
+        UNIQUE (project_id, chat_id),
+        UNIQUE (project_id, source, entry),
+        CHECK (
+          (chat_id IS NOT NULL AND source IS NULL AND entry IS NULL AND key IS NULL AND kind IS NULL)
+          OR (chat_id IS NULL AND source IS NOT NULL AND entry IS NOT NULL AND key IS NOT NULL AND kind IS NOT NULL)
+        )
+      )
+    `;
+  }),
+  "0024_search_filters": Effect.gen(function* () {
     const sql = yield* SqlClient.SqlClient;
     yield* sql`
       ALTER TABLE entries ADD COLUMN extension TEXT GENERATED ALWAYS AS (

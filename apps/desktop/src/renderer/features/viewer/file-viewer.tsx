@@ -1,7 +1,8 @@
 import { ArrowLeft01Icon } from "@hugeicons-pro/core-stroke-rounded";
-import { type Entry, type EntryRef, entryKey } from "@starlight/client";
+import { type Entry, type EntryRef, entryKey, entryReference } from "@starlight/client";
 import { Button, Icon, Theater, useShortcuts } from "@starlight/ui";
 import { useEffect, useEffectEvent, useState } from "react";
+import { FavoriteButton } from "#renderer/features/favorites/favorite-controls.tsx";
 import { Inspector } from "#renderer/features/inspector/inspector.tsx";
 import {
   INSPECTOR_SHORTCUT,
@@ -18,6 +19,7 @@ import { fileBytes } from "#renderer/features/files/file-bytes.ts";
 import { fileIsText } from "#renderer/features/files/file-is-text.ts";
 import { loadCodeEditor, loadDocumentEditor } from "./editors.ts";
 import { NEXT_SHORTCUT, Pager, PREVIOUS_SHORTCUT } from "./pager.tsx";
+import { loadPdfViewer } from "./pdf-viewer.ts";
 import { pictureUrl, presentationOf } from "./presentation.ts";
 import { StatusSlot } from "./status-slot.ts";
 
@@ -50,6 +52,7 @@ const usePrefetch = (projectId: string, directory: EntryRef, details: boolean) =
             void loadCodeEditor().then(({ preloadLanguage }) => preloadLanguage(entry.name));
             return queryClient.prefetchQuery(fileBytes(source));
           });
+        if (presentation === "pdf") void loadPdfViewer();
         if (presentation === "image" || presentation === "rendition")
           new Image().src = pictureUrl(source, presentation);
       },
@@ -134,6 +137,14 @@ export const FileViewer = ({
               <Pager onPrevious={showPrevious} onNext={showNext} />
               <Theater.Separator />
             </>
+          ) : null}
+          {current ? (
+            <FavoriteButton
+              projectId={projectId}
+              target={entryReference(current.ref)}
+              name={current.name}
+              size="md"
+            />
           ) : null}
           <InspectorToggle />
           <Theater.Close />

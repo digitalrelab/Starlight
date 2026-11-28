@@ -1,0 +1,46 @@
+@source "./";
+
+.pdfViewer {
+  --page-border: none;
+  --page-margin: 0 auto 1rem;
+
+  contain: inline-size;
+  padding-block: 1rem 4.5rem;
+}
+
+.pdfViewer .page {
+  @apply shadow-lifted;
+}
+
+.pdfViewer .textLayer span::selection {
+  @apply bg-selection;
+}
+
+.pdfViewer .textLayer:has(.highlight) {
+  mix-blend-mode: multiply;
+}
+
+.pdfViewer .textLayer .highlight {
+  --highlight-bg-color: --alpha(var(--background-color-warning-bold) / 30%);
+  --highlight-selected-bg-color: var(--background-color-warning-bold);
+}
+
+.pdfViewer .textLayer .highlight.selected {
+  scroll-margin-top: 8rem;
+}
+
+.pdfViewer .annotationLayer .linkAnnotation > a:hover {
+  @apply rounded-xs bg-selected opacity-100;
+}
+
+.pdfViewer .annotationLayer .popup {
+  @apply rounded-md bg-surface-overlay p-2 font-sans text-sm text-default shadow-overlay outline-none;
+}
+
+.pdfViewer .annotationLayer .popup * {
+  font-size: inherit;
+}
+
+.pdfViewer .annotationLayer .popupContent {
+  @apply border-default;
+}

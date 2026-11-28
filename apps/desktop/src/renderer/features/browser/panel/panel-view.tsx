@@ -20,9 +20,10 @@ import { useDwell } from "#renderer/features/browser/use-dwell.ts";
 import { useStarlight } from "#renderer/lib/context.ts";
 import { useLatest } from "#renderer/lib/use-latest.ts";
 import { Column, type PanelColumn, type PanelControls } from "./column.tsx";
+import { OverviewColumn } from "./detail/overview.tsx";
+import { PreviewColumn } from "./detail/preview.tsx";
 import { useCachedEntries, useColumnEntries } from "./entries.ts";
 import { childOf, parentOf, type Place, stepToward, usePlace } from "./place.ts";
-import { PreviewColumn } from "./preview.tsx";
 import { usePaneWidths } from "./widths.ts";
 
 interface Props {
@@ -125,7 +126,7 @@ export const PanelView = ({
   useFollow(selection, current, shown);
   const [named, setNamed] = useState<EntryRef | null>(null);
   useFollow(selection, current, named);
-  const naming = useNamingSlot(projectId, at.directory, setNamed);
+  const naming = useNamingSlot(projectId, at.directory, current, setNamed);
 
   const soleId = useSyncExternalStore(selection.subscribe, selection.sole);
   const sole = soleId === undefined ? undefined : current?.find((entry) => selectionId(entry) === soleId);
@@ -196,29 +197,34 @@ export const PanelView = ({
     },
   });
 
+  const directoryName = at.trail.at(-1)?.name ?? projectName;
   const columnId = (depth: number) => `${id}column-${depth}`;
-  const previewId = `${id}preview`;
-  const lastPaneId = preview ? previewId : columnId(columns.length - 1);
-  const listAt = (key: string) => {
+  const detailId = `${id}detail`;
+  const detailWidth = widths.detail.size;
+  const slotWidth = Math.max(detailWidth, widths.column(at.trail.length + 1).size);
+  const slotRef = useRef<HTMLDivElement>(null);
+  const paneAt = (key: string) => {
     const column = columns.find(({ place }) => directoryKey(place.directory) === key);
-    const pane = column && document.getElementById(columnId(column.depth));
+    return column && document.getElementById(columnId(column.depth));
+  };
+  const listAt = (key: string) => {
+    const pane = paneAt(key);
     return pane && listIn(pane);
   };
-  const restoreFocus = useEffectEvent((key: string) => {
+  const onArrival = useEffectEvent((key: string) => {
+    slotRef.current?.scrollIntoView({ block: "nearest", inline: "end" });
+    paneAt(key)?.scrollIntoView({ block: "nearest", inline: "nearest" });
     if (wantsFocus.current) listAt(key)?.focus({ preventScroll: true });
     wantsFocus.current = false;
   });
-  useLayoutEffect(() => restoreFocus(atKey), [atKey]);
-  useLayoutEffect(() => {
-    document.getElementById(lastPaneId)?.scrollIntoView({ block: "nearest", inline: "end" });
-  }, [lastPaneId]);
+  useLayoutEffect(() => onArrival(atKey), [atKey]);
 
   return (
     <div ref={rootRef} className="flex min-h-0 flex-1 flex-col">
       <ScrollArea
         orientation="horizontal"
         className="flex-1"
-        viewportClassName="scroll-pr-3"
+        viewportClassName="scroll-pl-3"
         contentClassName="flex h-full p-3 pr-1"
       >
         {columns.map((column) => {
@@ -237,26 +243,48 @@ export const PanelView = ({
                 controls={controls}
               />
               <ResizeHandle controls={elementId} label="Resize column" {...width} />
+              {column.role === "current" ? (
+                <div className="relative">
+                  <div
+                    ref={slotRef}
+                    className="pointer-events-none absolute box-content h-px pr-3"
+                    style={{ width: slotWidth }}
+                  />
+                </div>
+              ) : null}
             </Fragment>
           );
         })}
-        {preview ? (
+        {revealed ? null : (
           <>
-            <PreviewColumn
-              key={selectionId(preview.entry)}
-              projectId={projectId}
-              elementId={previewId}
-              width={widths.preview.size}
-              directory={preview.directory}
-              directoryName={at.trail.at(-1)?.name ?? projectName}
-              entry={preview.entry}
-              defers={repeating}
-              onOpen={() => open(at, preview.entry)}
-              finalFocus={() => listAt(atKey)}
-            />
-            <ResizeHandle controls={previewId} label="Resize preview" {...widths.preview} />
+            {preview ? (
+              <PreviewColumn
+                key={selectionId(preview.entry)}
+                projectId={projectId}
+                elementId={detailId}
+                width={detailWidth}
+                directory={preview.directory}
+                directoryName={directoryName}
+                entry={preview.entry}
+                defers={repeating}
+                onOpen={() => open(at, preview.entry)}
+                finalFocus={() => listAt(atKey)}
+              />
+            ) : (
+              <OverviewColumn
+                key={atKey}
+                projectId={projectId}
+                elementId={detailId}
+                width={detailWidth}
+                directory={at.directory}
+                directoryName={directoryName}
+                entries={current}
+                selection={selection}
+              />
+            )}
+            <ResizeHandle controls={detailId} label="Resize details" {...widths.detail} />
           </>
-        ) : null}
+        )}
       </ScrollArea>
       <DirectoryFooter selection={selection} total={current?.length ?? 0} />
     </div>

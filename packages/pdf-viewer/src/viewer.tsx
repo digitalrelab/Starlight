@@ -1,0 +1,82 @@
+import { cn, FindBar, ScrollArea, type Tally } from "@starlight/ui";
+import { type ReactNode, type RefObject, useEffect, useLayoutEffect, useRef, useState } from "react";
+import { Controls } from "./controls.tsx";
+import { createEngine, type PdfEngine, type PdfPosition, type PdfStatus } from "./engine.ts";
+import { Unlock } from "./unlock.tsx";
+import { useFind } from "./use-find.ts";
+
+const focus = ({ current }: RefObject<HTMLElement | null>) => current?.focus({ preventScroll: true });
+
+interface Props {
+  readonly url: string;
+  readonly assetsUrl: string;
+  readonly failure: ReactNode;
+  readonly className?: string;
+}
+
+export const PdfViewer = ({ url, assetsUrl, failure, className }: Props) => {
+  const container = useRef<HTMLDivElement>(null);
+  const pages = useRef<HTMLDivElement>(null);
+  const engine = useRef<PdfEngine>(null);
+  const [status, setStatus] = useState<PdfStatus>({ kind: "loading" });
+  const [position, setPosition] = useState<PdfPosition | null>(null);
+  const [tally, setTally] = useState<Tally>();
+  const isReady = status.kind === "ready";
+  const notice =
+    status.kind === "locked" ? (
+      <Unlock rejected={status.rejected} onUnlock={status.unlock} />
+    ) : status.kind === "failed" ? (
+      failure
+    ) : null;
+  const finding = useFind({ engine, tally, onClose: () => focus(container) });
+
+  useLayoutEffect(() => {
+    if (!container.current || !pages.current) return;
+    const created = createEngine({
+      container: container.current,
+      pages: pages.current,
+      onStatus: setStatus,
+      onPosition: setPosition,
+      onTally: setTally,
+    });
+    engine.current = created;
+    return () => {
+      engine.current = null;
+      created.destroy();
+    };
+  }, []);
+
+  useEffect(() => engine.current?.open({ url, assetsUrl }), [url, assetsUrl]);
+
+  useEffect(() => {
+    if (isReady && document.activeElement?.contains(container.current)) focus(container);
+  }, [isReady]);
+
+  return (
+    <div className={cn("relative isolate overflow-hidden bg-surface-sunken", className)}>
+      {isReady ? <FindBar finding={finding} /> : null}
+      <ScrollArea
+        ref={container}
+        orientation="both"
+        fade={false}
+        className="h-full"
+        viewportClassName="absolute inset-0"
+      >
+        <div ref={pages} className="pdfViewer" />
+      </ScrollArea>
+      {isReady && position ? (
+        <Controls
+          {...position}
+          onGoToPage={(page) => engine.current?.goToPage(page)}
+          onDismiss={() => focus(container)}
+          onZoomIn={() => engine.current?.zoomIn()}
+          onZoomOut={() => engine.current?.zoomOut()}
+          onZoomToFit={() => engine.current?.zoomToFit()}
+        />
+      ) : null}
+      {notice ? (
+        <div className="absolute inset-0 flex items-center justify-center bg-surface-raised">{notice}</div>
+      ) : null}
+    </div>
+  );
+};

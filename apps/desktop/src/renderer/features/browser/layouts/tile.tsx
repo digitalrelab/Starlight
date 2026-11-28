@@ -4,7 +4,7 @@ import { formatDuration } from "@starlight/media-player";
 import { cn, Icon } from "@starlight/ui";
 import { memo, type ReactNode } from "react";
 import { renditionUrl } from "#shared/renditions.ts";
-import { placeholderUrl } from "#renderer/lib/placeholder.ts";
+import { placeholderImage } from "#renderer/lib/placeholder.ts";
 import { reveal } from "#renderer/lib/reveal.ts";
 import { EntryName } from "#renderer/features/files/entry-name.tsx";
 import { KindIcon, itemKindOf } from "#renderer/features/files/kind-icon.tsx";
@@ -154,7 +154,7 @@ const Rendition = ({ url, placeholder, transparent, visible }: RenditionProps) =
       {placeholder ? (
         <div
           className={cn("absolute inset-0 bg-cover bg-center", underImage)}
-          style={{ backgroundImage: `url(${placeholderUrl(placeholder)})` }}
+          style={{ backgroundImage: placeholderImage(placeholder) }}
         />
       ) : (
         <Icon

@@ -1,11 +1,13 @@
 import { execSync } from "node:child_process";
+import { glob, readFile } from "node:fs/promises";
 import { createRequire } from "node:module";
-import { resolve } from "node:path";
+import { dirname, join, resolve } from "node:path";
 import tailwindcss from "@tailwindcss/vite";
 import { tanstackRouter } from "@tanstack/router-plugin/vite";
 import react from "@vitejs/plugin-react";
 import { defineConfig } from "electron-vite";
 import type { Plugin } from "vite";
+import { PDF_ASSETS } from "./src/shared/pdf-assets.ts";
 
 const require = createRequire(import.meta.url);
 const root = import.meta.dirname;
@@ -33,6 +35,29 @@ const devInstanceLabel = (): Plugin => ({
     ];
   },
 });
+
+const PDF_ASSET_FILES = ["{cmaps,iccs,standard_fonts}/*", "wasm/!(quickjs*)", "web/images/annotation-*"];
+
+const pdfAssets = (): Plugin => {
+  const viewer = createRequire(require.resolve("@starlight/pdf-viewer"));
+  const pdfjs = dirname(viewer.resolve("pdfjs-dist/package.json"));
+  const route = `/${PDF_ASSETS}/`;
+  return {
+    name: "starlight:pdf-assets",
+    configureServer: ({ middlewares }) => {
+      middlewares.use((request, _response, next) => {
+        if (request.url?.startsWith(route)) request.url = `/@fs${pdfjs}/${request.url.slice(route.length)}`;
+        next();
+      });
+    },
+    async generateBundle() {
+      for await (const file of glob(PDF_ASSET_FILES, { cwd: pdfjs })) {
+        const source = await readFile(join(pdfjs, file));
+        this.emitFile({ type: "asset", fileName: `${PDF_ASSETS}/${file}`, source });
+      }
+    },
+  };
+};
 
 export default defineConfig({
   main: {
@@ -68,6 +93,7 @@ export default defineConfig({
       }),
       react({ compiler: true }),
       tailwindcss(),
+      pdfAssets(),
       devInstanceLabel(),
     ],
   },

@@ -102,6 +102,7 @@ const KIND_BY_EXTENSION: ReadonlyMap<string, FileKind> = new Map(
 );
 
 const MEDIA_TYPES: Readonly<Record<string, string>> = {
+  pdf: "application/pdf",
   aac: "audio/aac",
   flac: "audio/flac",
   m4a: "audio/mp4",

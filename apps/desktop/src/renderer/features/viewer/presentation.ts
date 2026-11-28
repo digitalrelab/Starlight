@@ -6,7 +6,7 @@ type PicturePresentation = "image" | "rendition";
 
 type MediaPresentation = PicturePresentation | "video" | "audio";
 
-type Presentation = MediaPresentation | "markdown" | "text" | "none";
+type Presentation = MediaPresentation | "pdf" | "markdown" | "text" | "none";
 
 const MAX_TEXT_BYTES = 16 * 1024 ** 2;
 
@@ -27,8 +27,10 @@ export const mediaPresentationOf = (name: string): MediaPresentation | undefined
 export const presentationOf = ({ name, size }: Entry): Presentation => {
   const media = mediaPresentationOf(name);
   if (media) return media;
+  const type = mediaTypeOf(name);
+  if (type === "application/pdf") return "pdf";
   if (size > MAX_TEXT_BYTES) return "none";
-  return mediaTypeOf(name) === "text/markdown" ? "markdown" : "text";
+  return type === "text/markdown" ? "markdown" : "text";
 };
 
 export const coverUrl = ({ token }: FileSource) => renditionUrl(token, COVER_PIXELS);
