@@ -27,6 +27,17 @@
   );
 }
 
+@utility scroll-fade-x {
+  --scroll-fade: 2rem;
+  mask-image: linear-gradient(
+    to right,
+    transparent,
+    black min(var(--scroll-fade), var(--scroll-area-overflow-x-start, 0px)),
+    black calc(100% - min(var(--scroll-fade), var(--scroll-area-overflow-x-end, 0px))),
+    transparent
+  );
+}
+
 @utility squircle {
   @apply rounded-[30%] supports-[corner-shape:squircle]:rounded-full supports-[corner-shape:squircle]:[corner-shape:squircle];
 }

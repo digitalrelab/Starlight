@@ -1,5 +1,5 @@
 import { type Crumb, type Entry, type EntryRef, entryKey } from "@starlight/client";
-import { ResizeHandle } from "@starlight/ui";
+import { ResizeHandle, ScrollArea } from "@starlight/ui";
 import {
   Fragment,
   type KeyboardEvent,
@@ -216,7 +216,12 @@ export const PanelView = ({
 
   return (
     <div ref={rootRef} className="flex min-h-0 flex-1 flex-col">
-      <div className="flex min-h-0 flex-1 scroll-pr-3 overflow-x-auto overflow-y-hidden p-3 pr-1">
+      <ScrollArea
+        orientation="horizontal"
+        className="flex-1"
+        viewportClassName="scroll-pr-3"
+        contentClassName="flex h-full p-3 pr-1"
+      >
         {columns.map((column) => {
           const elementId = columnId(column.depth);
           const width = widths.column(column.depth);
@@ -251,7 +256,7 @@ export const PanelView = ({
             <ResizeHandle controls={previewId} label="Resize preview" {...widths.preview} />
           </>
         ) : null}
-      </div>
+      </ScrollArea>
       <DirectoryFooter selection={selection} total={current?.length ?? 0} />
     </div>
   );
