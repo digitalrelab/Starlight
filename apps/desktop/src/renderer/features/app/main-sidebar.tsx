@@ -1,4 +1,4 @@
-import { FolderAddIcon, Navigation03Icon, Settings01Icon } from "@hugeicons-pro/core-stroke-rounded";
+import { FolderAddIcon, Navigation03Icon } from "@hugeicons-pro/core-stroke-rounded";
 import { IconButton, NavItem } from "@starlight/ui";
 import { useSuspenseQuery } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
@@ -6,6 +6,7 @@ import { NewChatNavItem } from "#renderer/features/agent/new-chat-nav-item.tsx";
 import { UpdateButton } from "#renderer/features/updates/update-button.tsx";
 import { ProjectSwitcher } from "#renderer/features/projects/project-switcher.tsx";
 import { useCreateProject } from "#renderer/features/projects/use-create-project.ts";
+import { SettingsButton } from "#renderer/features/shell/settings-button.tsx";
 import { Sidebar } from "#renderer/features/shell/sidebar.tsx";
 import { useStarlight } from "#renderer/lib/context.ts";
 import { FilesNavItem } from "./files-nav-item.tsx";
@@ -23,7 +24,7 @@ export const MainSidebar = ({ activeProjectId }: { readonly activeProjectId: str
       footer={
         <>
           {project ? <ProjectSwitcher project={project} createProject={createProject} /> : null}
-          <IconButton icon={Settings01Icon} label="Settings" render={<Link to="/settings" />} />
+          <SettingsButton />
           <IconButton icon={Navigation03Icon} label="Agent" render={<Link to="/agent" />} />
           <UpdateButton className="ml-auto" />
         </>
@@ -36,7 +37,7 @@ export const MainSidebar = ({ activeProjectId }: { readonly activeProjectId: str
             <FilesNavItem projectId={project.id} />
             <NewChatNavItem projectId={project.id} />
           </div>
-          <FavoritesNav projectId={project.id} />
+          <FavoritesNav project={project} />
           <ProjectChats projectId={project.id} />
         </>
       ) : (
