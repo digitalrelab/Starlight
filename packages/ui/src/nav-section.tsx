@@ -1,8 +1,18 @@
 import type { ReactNode } from "react";
+import { type NavMenu, NavMenuButton } from "./nav-menu.tsx";
 
-export const NavSection = ({ title, children }: { readonly title: string; readonly children: ReactNode }) => (
+interface Props {
+  readonly title: string;
+  readonly menu?: NavMenu | undefined;
+  readonly children: ReactNode;
+}
+
+export const NavSection = ({ title, menu, children }: Props) => (
   <section className="flex flex-col gap-px">
-    <h2 className="flex h-control items-center px-2 text-xs font-medium text-subtle">{title}</h2>
+    <div className="group/nav flex h-control items-center justify-between pr-1 pl-2">
+      <h2 className="text-xs font-medium text-subtle">{title}</h2>
+      {menu ? <NavMenuButton menu={menu} /> : null}
+    </div>
     {children}
   </section>
 );
