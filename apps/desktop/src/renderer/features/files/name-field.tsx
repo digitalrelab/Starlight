@@ -1,7 +1,7 @@
 import type { CreatableKind, Entry, EntryRef } from "@starlight/client";
 import { cn, toastFailure, Tooltip } from "@starlight/ui";
 import { useMutation } from "@tanstack/react-query";
-import { type SyntheticEvent, useRef, useState } from "react";
+import { type SyntheticEvent, useEffectEvent, useLayoutEffect, useRef, useState } from "react";
 import { useStarlight } from "#renderer/lib/context.ts";
 import { NAME_TEXT, splitName } from "./entry-name.tsx";
 
@@ -45,7 +45,6 @@ export const NameField = ({
   const save = useMutation(mutations.nameEntry());
   const [name, setName] = useState(draft.name);
   const ref = useRef<HTMLInputElement>(null);
-  const focusAfter = useRef<HTMLElement>(null);
   const ended = useRef(false);
   const failure = save.isError
     ? { name: save.variables.name, message: save.error.message }
@@ -54,10 +53,23 @@ export const NameField = ({
       : { name: draft.name, message: draft.problem };
   const problem = failure?.name === name.trim() ? failure.message : null;
 
+  const returnFocus = useEffectEvent((field: HTMLInputElement) => {
+    const next = document.activeElement === field ? finalFocus?.(field) : null;
+    if (!next) return;
+    queueMicrotask(() => {
+      const isUnclaimed = !field.isConnected && document.activeElement === document.body;
+      if (isUnclaimed) next.focus({ preventScroll: true });
+    });
+  });
+  useLayoutEffect(() => {
+    const field = ref.current;
+    return () => {
+      if (field) returnFocus(field);
+    };
+  }, []);
+
   const end = () => {
     ended.current = true;
-    const holder = ref.current ?? document.body;
-    if (document.activeElement === holder) focusAfter.current?.focus({ preventScroll: true });
     onEnd();
   };
 
@@ -97,10 +109,7 @@ export const NameField = ({
         readOnly={save.isPending}
         spellCheck={false}
         autoComplete="off"
-        onFocus={({ currentTarget }) => {
-          selectName(currentTarget, draft.kind === "file");
-          focusAfter.current = finalFocus?.(currentTarget) ?? null;
-        }}
+        onFocus={(event) => selectName(event.currentTarget, draft.kind === "file")}
         onChange={(event) => setName(event.currentTarget.value)}
         onKeyDown={(event) => {
           event.stopPropagation();
