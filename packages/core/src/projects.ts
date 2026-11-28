@@ -44,6 +44,13 @@ const uniqueName = (name: string, mounts: ReadonlyArray<Mount>) => {
   return candidate;
 };
 
+export const projectPathOf = (project: Project, driver: SourceDriver, ref: EntryRef) => {
+  const mount = mountOf(project, driver, ref);
+  if (!mount) return null;
+  const below = driver.relative(mount.root.id, ref.id);
+  return below === "." ? mount.name : `${mount.name}/${below}`;
+};
+
 export interface LocatedDirectory {
   readonly mount: Mount;
   readonly driver: SourceDriver;

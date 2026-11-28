@@ -3,7 +3,7 @@ import { Rpc, RpcGroup } from "effect/rpc";
 import { AgentProvider, AgentProviderUsage, ModelChoice, UsageHistory } from "./agent.ts";
 import { Chat, ChatBusy, ChatDetail, ChatEvent, ChatId, ChatNotFound, ModelUnavailable } from "./chat.ts";
 import { DiskUsage } from "./disk.ts";
-import { EntryLocation } from "./reference.ts";
+import { EntryLocation, LinkBase } from "./reference.ts";
 import { CreatableKind, EntryChange, Listing } from "./entry.ts";
 import {
   DirectoryError,
@@ -103,7 +103,7 @@ export class HostRpcs extends RpcGroup.make(
       query: Schema.String,
       projectId: Schema.NullOr(ProjectId),
       includeHidden: Schema.Boolean,
-      relativeTo: Schema.NullOr(EntryRef),
+      relativeTo: Schema.NullOr(LinkBase),
     },
     success: Schema.Array(ReferenceMatch),
   }),

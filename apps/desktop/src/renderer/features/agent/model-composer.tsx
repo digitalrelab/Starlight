@@ -6,6 +6,7 @@ import { NoProvider } from "#renderer/features/providers/no-provider.tsx";
 import { Composer } from "./composer.tsx";
 
 interface Props {
+  readonly projectId: string | null;
   readonly chat?: Chat;
   readonly draft: Store<string>;
   readonly placeholder: string;
@@ -13,10 +14,11 @@ interface Props {
   readonly onSubmit: (text: string, model: ModelChoice) => Promise<unknown>;
 }
 
-export const ModelComposer = ({ chat, draft, placeholder, disabled = false, onSubmit }: Props) => {
+export const ModelComposer = ({ projectId, chat, draft, placeholder, disabled = false, onSubmit }: Props) => {
   const { providers, choice, choose } = useModelChoice(chat);
   return choice ? (
     <Composer
+      projectId={projectId}
       draft={draft}
       placeholder={placeholder}
       autoFocus

@@ -16,6 +16,7 @@ import {
 } from "@starlight/contracts";
 import { Context, Effect, Layer, ManagedRuntime, Stream } from "effect";
 import { RpcClient, type RpcClientError } from "effect/rpc";
+import type { LinkBase } from "./refs.ts";
 import { layerProtocolPort } from "./transport.ts";
 
 type HostClient = RpcClient.FromGroup<typeof HostRpcs, RpcClientError.RpcClientError>;
@@ -92,10 +93,16 @@ export const createClient = (ports: PortSources) => {
         query: string,
         projectId: string | null,
         includeHidden: boolean,
-        relativeTo: EntryRef | null,
+        relativeTo: LinkBase | null,
       ) =>
         host((c) =>
-          c.SearchReferences({ query, projectId: optionalId(projectId), includeHidden, relativeTo }),
+          c.SearchReferences({
+            query,
+            projectId: optionalId(projectId),
+            includeHidden,
+            relativeTo:
+              relativeTo?._tag === "Project" ? { ...relativeTo, id: id(relativeTo.id) } : relativeTo,
+          }),
         ),
       searchColor: (color: ColorQuery, projectId: string | null, includeHidden: boolean) =>
         host((c) => c.SearchColor({ color, projectId: optionalId(projectId), includeHidden })),
