@@ -279,7 +279,11 @@ export class UsageStore extends Context.Service<
   }
 >()("@starlight/core/UsageStore") {}
 
-export class PdfUnreadable extends Data.TaggedError("PdfUnreadable")<{ readonly message: string }> {}
+export class PdfUnreadable extends Data.TaggedError("PdfUnreadable") {
+  override get message() {
+    return "Starlight can't read this PDF.";
+  }
+}
 
 export class PdfText extends Context.Service<
   PdfText,

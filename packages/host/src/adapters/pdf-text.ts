@@ -6,6 +6,6 @@ export const PdfTextLive = Layer.succeed(PdfText)({
   pages: (content) =>
     Effect.tryPromise({
       try: () => extractText(content, { mergePages: false }),
-      catch: () => new PdfUnreadable({ message: "Starlight can't read this PDF." }),
+      catch: () => new PdfUnreadable(),
     }).pipe(Effect.map(({ text }) => text)),
 });

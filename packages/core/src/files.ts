@@ -17,7 +17,7 @@ import { Catalog } from "./catalog.ts";
 import { AuditLog, CurrentActor, FileTokens, type SourceEntry, versionOf } from "./ports.ts";
 import { Projects } from "./projects.ts";
 
-export interface OpenFile {
+export interface OpenedFile {
   readonly entry: SourceEntry;
   readonly read: (limit: number) => Effect.Effect<Uint8Array, SourceError>;
   readonly thumbnail: (size: number) => Effect.Effect<Option.Option<Thumbnail>>;
@@ -28,7 +28,7 @@ export class Files extends Context.Service<
   {
     readonly source: (projectId: ProjectId, file: EntryRef) => Effect.Effect<FileSource, FileError>;
     readonly details: (projectId: ProjectId, file: EntryRef) => Effect.Effect<FileDetails, FileError>;
-    readonly open: (projectId: ProjectId, file: EntryRef) => Effect.Effect<OpenFile, FileError>;
+    readonly open: (projectId: ProjectId, file: EntryRef) => Effect.Effect<OpenedFile, FileError>;
     readonly write: (
       projectId: ProjectId,
       file: EntryRef,
