@@ -111,6 +111,7 @@ export class Files extends Context.Service<
         }),
         write: Effect.fn("Files.write")(function* (projectId, requested, content, base) {
           const { driver, ref: file, entry } = yield* projects.locateFile(projectId, requested);
+          const actor = yield* CurrentActor;
           const written = yield* oneAtATime(
             { source: file.source, key: entry.key },
             driver.stat(file.id).pipe(
@@ -119,13 +120,9 @@ export class Files extends Context.Service<
                 () => new VersionConflict({ entry: requested }),
               ),
               Effect.andThen(driver.write(file.id, content)),
+              Effect.tap(audit.record({ actor, action: "WriteFile", target: JSON.stringify(file) })),
             ),
           );
-          yield* audit.record({
-            actor: yield* CurrentActor,
-            action: "WriteFile",
-            target: JSON.stringify(file),
-          });
           return versionOf(written);
         }),
       });

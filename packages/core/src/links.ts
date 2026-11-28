@@ -57,11 +57,11 @@ export class Links extends Context.Service<
       const updates = yield* PubSub.unbounded<LinkUpdate>();
 
       const locate = Effect.fnUntraced(
-        function* ({ before, after }: MovedLink) {
-          const driver = yield* projects.driverFor(after.source);
-          if (Option.isSome(yield* statIfExists(driver, after))) return after;
-          const moved = yield* index.findMoved(driver, before);
-          return Option.isSome(moved) ? { source: before.source, id: moved.value } : undefined;
+        function* ({ from, to }: MovedLink) {
+          const driver = yield* projects.driverFor(to.source);
+          if (Option.isSome(yield* statIfExists(driver, to))) return to;
+          const moved = yield* index.findMoved(driver, from);
+          return Option.isSome(moved) ? { source: from.source, id: moved.value } : undefined;
         },
         Effect.orElseSucceed(() => undefined),
       );
@@ -77,12 +77,13 @@ export class Links extends Context.Service<
         const { entry, read } = yield* files.open(owner.project.id, document);
         if (entry.size > MAX_TEXT_BYTES) return undefined;
         const bytes = yield* read(MAX_TEXT_BYTES);
-        const mayChange = tracked.mayChange(driver, document, yield* decodeText(bytes));
+        const links = tracked.linksIn(driver, document);
+        const mayChange = links.mayChange(yield* decodeText(bytes));
         const decoded = mayChange ? yield* decodeLossless(bytes) : undefined;
         if (!decoded) return undefined;
         const replacements: Array<Destination> = [];
         for (const destination of destinationsIn(decoded.text)) {
-          const link = tracked.movedLink(driver, document, destination.url);
+          const link = links.moved(destination.url);
           const target = link && (yield* locate(link));
           const url = target && link.urlTo(target);
           if (url) replacements.push({ ...destination, url });
@@ -120,18 +121,20 @@ export class Links extends Context.Service<
         const updated: Array<number> = [];
         const failed: Array<string> = [];
 
-        const updateDocument = Effect.fnUntraced(function* (document: EntryRef) {
-          const updating = plan(tracked, owners, document).pipe(
-            Effect.orElseSucceed(() => undefined),
-            Effect.flatMap((planned) =>
-              planned ? Effect.as(planned.write, planned.links) : Effect.succeed(0),
+        const updateDocument = (document: EntryRef) =>
+          Effect.uninterruptibleMask((restore) =>
+            restore(plan(tracked, owners, document)).pipe(
+              Effect.orElseSucceed(() => undefined),
+              Effect.flatMap((planned) =>
+                planned ? Effect.as(planned.write, planned.links) : Effect.succeed(0),
+              ),
+              Effect.retry({ while: ({ _tag }) => _tag === "VersionConflict", times: RETRIES }),
+              Effect.match({
+                onSuccess: (links) => void updated.push(links),
+                onFailure: () => void failed.push(document.id.slice(document.id.lastIndexOf("/") + 1)),
+              }),
             ),
-            Effect.retry({ while: ({ _tag }) => _tag === "VersionConflict", times: RETRIES }),
           );
-          const links = yield* Effect.option(updating);
-          if (Option.isSome(links)) updated.push(links.value);
-          else failed.push(document.id.slice(document.id.lastIndexOf("/") + 1));
-        });
 
         yield* Effect.forEach(documents, updateDocument, { concurrency: CONCURRENCY, discard: true }).pipe(
           Effect.timeoutOption(TIME_LIMIT),
