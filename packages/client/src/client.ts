@@ -74,6 +74,7 @@ export const createClient = (ports: PortSources) => {
       watch: (projectId: string, onChange: (change: EntryChange) => void) =>
         watch("Entries", (c) => c.WatchEntries({ projectId: id(projectId) }), onChange),
       locate: (ref: EntryRef) => host((c) => c.LocateEntry({ ref })),
+      resolve: (from: EntryRef, path: string) => host((c) => c.ResolveEntry({ from, path })),
     },
     references: {
       search: (query: string, projectId: string | null, includeHidden: boolean) =>

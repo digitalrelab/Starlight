@@ -13,7 +13,7 @@ import {
   type ViewUpdate,
   WidgetType,
 } from "@codemirror/view";
-import { destinationOf, unescape } from "#renderer/text.ts";
+import { destinationOf, unescape } from "#text.ts";
 import { type Store, storeOf } from "./store.ts";
 
 const CHIP = "md-mention";

@@ -137,7 +137,7 @@ const DocumentFile = ({ projectId, entry, source, composing, children }: Documen
 
 const MarkdownFile = (props: FileProps) => (
   <DocumentFile {...props}>
-    {(editor) => <DocumentEditor {...editor} label={props.entry.name} />}
+    {(editor) => <DocumentEditor {...editor} file={props.entry.ref} label={props.entry.name} />}
   </DocumentFile>
 );
 

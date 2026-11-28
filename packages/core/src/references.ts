@@ -39,6 +39,10 @@ export class References extends Context.Service<
       includeHidden: boolean,
     ) => Effect.Effect<ReadonlyArray<ReferenceMatch>>;
     readonly locate: (ref: EntryRef) => Effect.Effect<EntryLocation, SourceUnavailable | SourceError>;
+    readonly resolve: (
+      from: EntryRef,
+      path: string,
+    ) => Effect.Effect<EntryRef, SourceUnavailable | SourceError>;
   }
 >()("@starlight/core/References") {
   static readonly layer = Layer.effect(References)(
@@ -85,6 +89,11 @@ export class References extends Context.Service<
             directory: entry.kind === "directory" ? ref : { source: ref.source, id: driver.parent(ref.id) },
             token: owner && entry.kind === "file" ? yield* tokenOf(ref, entry) : null,
           };
+        }),
+        resolve: Effect.fn("References.resolve")(function* (from, path) {
+          const driver = yield* projects.driverFor(from.source);
+          const id = driver.resolve(driver.parent(from.id), path);
+          return { source: from.source, id: yield* driver.canonicalize(id) };
         }),
       });
     }),

@@ -198,6 +198,11 @@
   font: inherit;
 }
 
+.markdown-editor .cm-editor[data-following-links] :is(.md-link, .md-url) {
+  cursor: pointer;
+  text-decoration: underline;
+}
+
 .markdown-editor .md-mention[data-selected] > * {
   @apply ring-2 ring-selected;
 }
