@@ -180,7 +180,6 @@ export const GridLayout = ({
                   selection,
                   scope,
                   onHover,
-                  onOpen,
                 };
                 return index < layout.folderCount ? (
                   <FolderChip key={key} {...cell} />

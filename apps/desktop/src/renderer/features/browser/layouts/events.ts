@@ -5,7 +5,7 @@ import { type Modifiers, selectionId, useIsSelected } from "#renderer/features/b
 import { listTarget, type Step } from "#renderer/lib/list-keys.ts";
 import type { LayoutProps } from "./types.ts";
 
-export type ItemHandlers = Pick<LayoutProps, "selection" | "scope" | "onHover" | "onOpen">;
+export type ItemHandlers = Pick<LayoutProps, "selection" | "scope" | "onHover">;
 
 export interface ItemProps extends ItemHandlers {
   readonly index: number;
@@ -20,7 +20,7 @@ export const modifiersOf = (event: MouseEvent): Modifiers => ({
 
 export const isPlain = (event: MouseEvent) => !event.metaKey && !event.ctrlKey && !event.shiftKey;
 
-export const useItem = ({ index, entry, field, selection, scope, onHover, onOpen }: ItemProps) => {
+export const useItem = ({ index, entry, field, selection, scope, onHover }: ItemProps) => {
   const selected = useIsSelected(selection, selectionId(entry));
   const ref = useTransfer(entry, scope, !field);
   return {
@@ -31,9 +31,6 @@ export const useItem = ({ index, entry, field, selection, scope, onHover, onOpen
       "aria-selected": selected,
       "data-index": index,
       onClick: (event: MouseEvent) => selection.select(index, modifiersOf(event)),
-      onDoubleClick: (event: MouseEvent) => {
-        if (isPlain(event)) onOpen(entry);
-      },
       onPointerEnter: () => onHover(index),
       onPointerLeave: () => onHover(null),
     },

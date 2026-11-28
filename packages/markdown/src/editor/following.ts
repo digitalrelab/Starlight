@@ -9,7 +9,8 @@ import { syntaxTree } from "@codemirror/language";
 import type { EditorState } from "@codemirror/state";
 import { type EditorView, ViewPlugin } from "@codemirror/view";
 import type { SyntaxNode } from "@lezer/common";
-import { chipPosition } from "./mentions.ts";
+import { isOnEmbedControls } from "./embeds/index.ts";
+import { hostedLinkAt } from "./hosted-links.ts";
 
 const FOLLOWING = "data-following-links";
 const URL_OWNERS = new Set(["Link", "Image", "Autolink"]);
@@ -39,10 +40,10 @@ const destinationAt = (state: EditorState, pos: number, side: -1 | 1) => {
   return undefined;
 };
 
-const pointedDestination = (view: EditorView, event: MouseEvent) => {
-  const pos = chipPosition(view, event);
-  if (pos !== undefined) return destinationAt(view.state, pos, 1);
-  const { clientX: x, clientY: y } = event;
+const pointedDestination = (view: EditorView, { target, clientX: x, clientY: y }: MouseEvent) => {
+  if (isOnEmbedControls(target)) return undefined;
+  const hosted = target instanceof Element && hostedLinkAt(view.state, target);
+  if (hosted) return hosted.url;
   const hit = view.posAndSideAtCoords({ x, y });
   const caret = hit && view.coordsAtPos(hit.pos, hit.assoc);
   if (!hit || !caret) return undefined;

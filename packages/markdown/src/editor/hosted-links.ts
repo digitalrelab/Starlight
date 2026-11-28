@@ -1,5 +1,5 @@
 import { destinationOf, unescape } from "@starlight/markdown-syntax";
-import type { EditorState } from "@codemirror/state";
+import { type EditorState, Facet } from "@codemirror/state";
 import type { SyntaxNode } from "@lezer/common";
 import { type Store, storeOf } from "@starlight/editor/store";
 
@@ -15,6 +15,14 @@ interface LinkHost<Link extends HostedLink> {
 }
 
 export type LinkHosts<Link extends HostedLink = HostedLink> = Store<ReadonlyArray<LinkHost<Link>>>;
+
+const linkHosts = Facet.define<LinkHosts>();
+
+export const hostedLinkAt = (state: EditorState, target: Element) =>
+  state
+    .facet(linkHosts)
+    .flatMap((hosts) => hosts.get())
+    .find(({ element }) => element.contains(target))?.link;
 
 export const sameLink = (a: HostedLink, b: HostedLink) => a.url === b.url && a.label === b.label;
 
@@ -33,6 +41,7 @@ export const createLinkHosts = <Link extends HostedLink>() => {
   const store: LinkHosts<Link> = hosts;
   return {
     store,
+    extension: linkHosts.of(store),
     mount: (element: HTMLElement, link: Link) =>
       hosts.set([...hosts.get(), { key: crypto.randomUUID(), link, element }]),
     update: (element: HTMLElement, link: Link) =>

@@ -107,7 +107,6 @@ export const TableLayout = ({
                 selection={selection}
                 scope={scope}
                 onHover={onHover}
-                onOpen={onOpen}
               />
             );
           })}

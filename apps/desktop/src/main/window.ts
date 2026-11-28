@@ -1,7 +1,7 @@
 import { join } from "node:path";
 import { BrowserWindow, nativeTheme, shell } from "electron";
 import { Channel } from "#shared/channels.ts";
-import { watchHistory } from "./history.ts";
+import { watchMenu } from "./menu.ts";
 
 const EXTERNAL_URL = /^(?:https?|mailto):/i;
 const READY_TIMEOUT_MS = 5000;
@@ -44,7 +44,7 @@ export const createWindow = () => {
     return { action: "deny" };
   });
   window.webContents.on("will-navigate", (event) => event.preventDefault());
-  watchHistory(window);
+  watchMenu(window);
 
   const devUrl = process.env["ELECTRON_RENDERER_URL"];
   if (devUrl) void window.loadURL(devUrl);

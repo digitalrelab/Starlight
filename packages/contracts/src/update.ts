@@ -1,6 +1,6 @@
 import { Schema } from "effect";
 
-export const UpdateStatus = Schema.Literals(["available", "downloading", "downloaded"]);
+export const UpdateStatus = Schema.Literals(["available", "downloading", "ready"]);
 export type UpdateStatus = typeof UpdateStatus.Type;
 
 export const UpdateFailure = Schema.Literals(["download", "install"]);
