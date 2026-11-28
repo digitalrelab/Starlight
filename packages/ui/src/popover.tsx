@@ -1,6 +1,7 @@
 import { Popover as BasePopover } from "@base-ui/react";
 import type { ComponentProps } from "react";
 import { cn } from "cn";
+import { useOverlayContainer } from "./overlay-container.ts";
 import { popupSurface } from "./popup.ts";
 
 export const Popover = BasePopover.Root;
@@ -15,7 +16,7 @@ export interface PopoverContentProps extends Omit<ComponentProps<typeof BasePopo
 }
 
 export const PopoverContent = ({ side, align, className, ...props }: PopoverContentProps) => (
-  <BasePopover.Portal>
+  <BasePopover.Portal container={useOverlayContainer()}>
     <BasePopover.Positioner
       side={side}
       align={align}
