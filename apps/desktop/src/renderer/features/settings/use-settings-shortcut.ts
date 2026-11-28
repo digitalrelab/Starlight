@@ -10,8 +10,9 @@ export const useSettingsShortcut = () => {
     () =>
       onMainMessage(Channel.settings, () => {
         commandPalette.isOpen.set(false);
-        const [destination] = router.getMatchedRoutes(router.latestLocation.pathname);
-        if (!destination.some(({ id }) => id === "/settings")) void router.navigate({ to: "/settings" });
+        const pending = router.state.status === "pending";
+        if (router.matchRoute({ to: "/settings" }, { fuzzy: true, pending })) return;
+        void router.navigate({ to: "/settings" });
       }),
     [router],
   );
