@@ -1,5 +1,5 @@
 import type { EntryId, EntryRef, FileId } from "@starlight/contracts";
-import { Context, type Duration, Effect, Layer, Option, Schema, Stream } from "effect";
+import { Context, type Duration, Effect, Layer, Option, Stream } from "effect";
 import { type FactFormat, probedFormats, processedFormats } from "./facts.ts";
 import {
   type IdentifiedEntry,
@@ -41,13 +41,13 @@ const freshValue = <F extends ProcessedName>(
 ): Option.Option<ProcessedFacts[F]> =>
   !found || found.value === null || !isFresh(found, entry, processors[fact].version)
     ? Option.none()
-    : Schema.decodeOption(processedFormat(fact).codec)(found.value);
+    : processedFormat(fact).decode(found.value);
 
 const byFileId = (stored: ReadonlyArray<StoredFact>) =>
   new Map<FileId, StoredFact>(stored.map((fact) => [fact.fileId, fact]));
 
 const newFact = <A>(
-  { codec, propertiesOf }: FactFormat<A>,
+  { encode, propertiesOf }: FactFormat<A>,
   entry: IdentifiedEntry,
   version: number,
   value: Option.Option<A>,
@@ -56,7 +56,7 @@ const newFact = <A>(
   size: entry.size,
   modifiedAt: entry.modifiedAt,
   version,
-  value: Option.getOrNull(Option.map(value, Schema.encodeSync(codec))),
+  value: Option.getOrNull(Option.map(value, encode)),
   properties: Option.toArray(value).flatMap(propertiesOf),
 });
 
@@ -104,14 +104,13 @@ export class Catalog extends Context.Service<
         stored: ReadonlyMap<FileId, StoredFact>,
       ) =>
         Effect.gen(function* () {
-          const decode = Schema.decodeOption(format.codec);
           const values = new Map<EntryId, A>();
           const stale: Array<IdentifiedEntry> = [];
           for (const entry of entries) {
             const known = stored.get(entry.fileId);
             if (!known || !isFresh(known, entry, extractor.version)) stale.push(entry);
             else if (known.value !== null) {
-              const decoded = decode(known.value);
+              const decoded = format.decode(known.value);
               if (Option.isSome(decoded)) values.set(entry.id, decoded.value);
               else stale.push(entry);
             }

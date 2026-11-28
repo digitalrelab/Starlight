@@ -1,8 +1,8 @@
 import type { PropertyKey, PropertyValue } from "@starlight/contracts";
 import type { FactName, NewFact } from "@starlight/core";
-import { Array as Arr, Effect } from "effect";
+import { Effect } from "effect";
 import type { SqlClient, Statement } from "effect/sql";
-import { BATCH_SIZE } from "./batched.ts";
+import { insertRows } from "./batched.ts";
 
 export const storable = (value: PropertyValue) => (typeof value === "boolean" ? Number(value) : value);
 
@@ -16,11 +16,7 @@ export const replaceProperties = (
   );
   return Effect.andThen(
     sql`DELETE FROM properties WHERE file_id IN ${sql.in(facts.map(({ fileId }) => fileId))} AND fact = ${fact}`,
-    Effect.forEach(
-      Arr.chunksOf(rows, BATCH_SIZE),
-      (batch) => sql`INSERT INTO properties ${sql.insert(batch)} ON CONFLICT DO NOTHING`,
-      { discard: true },
-    ),
+    insertRows(sql, "properties", rows),
   );
 };
 
