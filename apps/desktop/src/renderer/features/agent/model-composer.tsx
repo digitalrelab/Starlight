@@ -14,7 +14,7 @@ interface Props {
 }
 
 export const ModelComposer = ({ chat, draft, placeholder, disabled = false, onSubmit }: Props) => {
-  const { candidates, providers, choice, choose } = useModelChoice(chat);
+  const { chatProvider, providers, choice, choose } = useModelChoice(chat);
   return choice ? (
     <Composer
       draft={draft}
@@ -25,6 +25,6 @@ export const ModelComposer = ({ chat, draft, placeholder, disabled = false, onSu
       onSubmit={(text) => onSubmit(text, choice)}
     />
   ) : (
-    <NoProvider providers={candidates} />
+    <NoProvider chatProvider={chatProvider} />
   );
 };

@@ -2,6 +2,7 @@ export type {
   AgentEffort,
   AgentModel,
   AgentProvider,
+  AgentProviderStatus,
   AgentProviderUsage,
   AgentUsage,
   Chat,

@@ -10,6 +10,10 @@ import { respond } from "./respond.ts";
 import { openSession } from "./session.ts";
 import { makeUsage } from "./usage.ts";
 
+const SETUP_URL = "https://code.claude.com/docs/en/setup";
+
+const SIGN_IN_COMMAND = "claude auth login";
+
 const findExecutable = findCommand("claude", [".local/bin/claude", ".claude/local/claude"]);
 
 const AuthStatus = Schema.fromJsonString(
@@ -22,7 +26,7 @@ const AuthStatus = Schema.fromJsonString(
 
 const status: Effect.Effect<AgentProviderStatus> = Effect.gen(function* () {
   const executable = yield* findExecutable;
-  if (Option.isNone(executable)) return notInstalled;
+  if (Option.isNone(executable)) return notInstalled(SETUP_URL);
   const [version, auth] = yield* Effect.all(
     [
       output(executable.value, ["--version"]),
@@ -32,7 +36,7 @@ const status: Effect.Effect<AgentProviderStatus> = Effect.gen(function* () {
     ],
     { concurrency: "unbounded" },
   );
-  if (!auth.loggedIn) return signedOut;
+  if (!auth.loggedIn) return signedOut(SIGN_IN_COMMAND);
   return {
     _tag: "Ready",
     version: version.split(" ")[0] ?? version,

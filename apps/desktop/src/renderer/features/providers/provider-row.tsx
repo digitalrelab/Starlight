@@ -1,19 +1,10 @@
 import { InformationCircleIcon } from "@hugeicons-pro/core-stroke-rounded";
-import type { AgentProvider } from "@starlight/client";
-import { Badge, Button, cn, Icon, Item, StatusPill, type StatusTone } from "@starlight/ui";
+import type { AgentProvider, AgentProviderStatus } from "@starlight/client";
+import { Badge, Button, cn, Icon, Item, StatusPill } from "@starlight/ui";
 import { type ReactNode, useState } from "react";
 import { providerAppearance } from "./provider-appearance.ts";
-import { providerGuide } from "./provider-guides.ts";
 
 const COPIED_MS = 1500;
-
-const pills: Record<AgentProvider["status"]["_tag"], { readonly tone: StatusTone; readonly label: string }> =
-  {
-    Ready: { tone: "success", label: "Connected" },
-    NotInstalled: { tone: "neutral", label: "Not installed" },
-    SignedOut: { tone: "warning", label: "Signed out" },
-    Failed: { tone: "danger", label: "Error" },
-  };
 
 const Note = ({ children }: { readonly children: ReactNode }) => (
   <Item.Description className="flex items-center gap-1.5">
@@ -21,6 +12,28 @@ const Note = ({ children }: { readonly children: ReactNode }) => (
     <span className="min-w-0">{children}</span>
   </Item.Description>
 );
+
+const Description = ({ status }: { readonly status: AgentProviderStatus }) => {
+  switch (status._tag) {
+    case "Ready":
+      return (
+        <Item.Description className="flex min-w-0 items-center gap-2">
+          {status.account ? <span className="truncate">{status.account}</span> : null}
+          {status.plan ? <Badge>{status.plan}</Badge> : null}
+        </Item.Description>
+      );
+    case "NotInstalled":
+      return <Note>Not installed on this computer.</Note>;
+    case "SignedOut":
+      return (
+        <Note>
+          Sign in by running <code className="font-mono">{status.signInCommand}</code> in a terminal.
+        </Note>
+      );
+    case "Failed":
+      return <Note>{status.message}</Note>;
+  }
+};
 
 const CopyButton = ({ text }: { readonly text: string }) => {
   const [copied, setCopied] = useState(false);
@@ -39,11 +52,25 @@ const CopyButton = ({ text }: { readonly text: string }) => {
   );
 };
 
+const Action = ({ status }: { readonly status: AgentProviderStatus }) => {
+  switch (status._tag) {
+    case "Ready":
+      return <StatusPill tone="success">Connected</StatusPill>;
+    case "NotInstalled":
+      return (
+        <Button intent="secondary" render={<a href={status.setupUrl} target="_blank" rel="noreferrer" />}>
+          Install
+        </Button>
+      );
+    case "SignedOut":
+      return <CopyButton text={status.signInCommand} />;
+    case "Failed":
+      return <StatusPill tone="danger">Error</StatusPill>;
+  }
+};
+
 export const ProviderRow = ({ provider: { id, name, status } }: { readonly provider: AgentProvider }) => {
   const appearance = providerAppearance(id);
-  const guide = providerGuide(id);
-  const pill = pills[status._tag];
-
   return (
     <Item.Root>
       <Item.Main>
@@ -57,31 +84,10 @@ export const ProviderRow = ({ provider: { id, name, status } }: { readonly provi
               <span className="text-sm text-subtlest tabular-nums">v{status.version}</span>
             ) : null}
           </div>
-          {status._tag === "Ready" ? (
-            <Item.Description className="flex min-w-0 items-center gap-2">
-              {status.account ? <span className="truncate">{status.account}</span> : null}
-              {status.plan ? <Badge>{status.plan}</Badge> : null}
-            </Item.Description>
-          ) : status._tag === "NotInstalled" ? (
-            <Note>Not installed on this computer.</Note>
-          ) : status._tag === "SignedOut" ? (
-            <Note>
-              Sign in by running <code className="font-mono">{guide?.signIn}</code> in a terminal.
-            </Note>
-          ) : (
-            <Note>{status.message}</Note>
-          )}
+          <Description status={status} />
         </Item.Content>
       </Item.Main>
-      {status._tag === "NotInstalled" && guide ? (
-        <Button intent="secondary" render={<a href={guide.installUrl} target="_blank" rel="noreferrer" />}>
-          Install
-        </Button>
-      ) : status._tag === "SignedOut" && guide ? (
-        <CopyButton text={guide.signIn} />
-      ) : (
-        <StatusPill tone={pill.tone}>{pill.label}</StatusPill>
-      )}
+      <Action status={status} />
     </Item.Root>
   );
 };

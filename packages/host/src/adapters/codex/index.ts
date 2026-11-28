@@ -46,6 +46,10 @@ interface TurnCompleted {
   readonly turn: { readonly status: string; readonly error: { readonly message: string } | null };
 }
 
+const SETUP_URL = "https://developers.openai.com/codex/cli";
+
+const SIGN_IN_COMMAND = "codex login";
+
 const VERSIONED_SLUG = /^gpt-([\d.]+)-(.+)$/;
 
 const lineOf = (slug: string) => {
@@ -138,7 +142,7 @@ export const makeCodexDriver = (workingDirectory: string): AgentProviderDriver =
 
   const status: Effect.Effect<AgentProviderStatus> = Effect.gen(function* () {
     const executable = yield* findExecutable;
-    if (Option.isNone(executable)) return notInstalled;
+    if (Option.isNone(executable)) return notInstalled(SETUP_URL);
     const [version, { account }] = yield* Effect.all(
       [
         output(executable.value, ["--version"]),
@@ -149,7 +153,7 @@ export const makeCodexDriver = (workingDirectory: string): AgentProviderDriver =
       ],
       { concurrency: "unbounded" },
     );
-    if (!account) return signedOut;
+    if (!account) return signedOut(SIGN_IN_COMMAND);
     return {
       _tag: "Ready",
       version: version.split(" ").at(-1) ?? version,
