@@ -1,5 +1,4 @@
-import { familyNamed, HEX_COLOR, shadeNamed, shadeOf } from "@starlight/color";
-import type { ColorQuery, EntryMatch } from "@starlight/client";
+import { colorNamed, type EntryMatch } from "@starlight/client";
 import type { CommandGroup, CommandItem } from "@starlight/ui";
 import { keepPreviousData, useQuery } from "@tanstack/react-query";
 import { useNavigate } from "@tanstack/react-router";
@@ -12,26 +11,14 @@ import { useStarlight } from "#renderer/lib/context.ts";
 import { useStore } from "#renderer/lib/store.ts";
 
 const MIN_QUERY = 2;
-
-interface ColorSearch {
-  readonly label: string;
-  readonly query: ColorQuery;
-}
-
-const colorSearchOf = (text: string): ColorSearch | null => {
-  const family = familyNamed(text);
-  if (family) return { label: family, query: { _tag: "Family", family } };
-  if (HEX_COLOR.test(text)) return { label: shadeOf(text).name, query: { _tag: "Similar", color: text } };
-  const shade = shadeNamed(text);
-  return shade ? { label: shade.name, query: { _tag: "Similar", color: shade.hex } } : null;
-};
+const COLOR_LIMIT = 24;
 
 export const useEntryGroups = (text: string, projectId: string | null): ReadonlyArray<CommandGroup> => {
   const { queries } = useStarlight();
   const navigate = useNavigate();
   const includeHidden = useStore(hiddenFiles) === "show";
   const searching = text.length >= MIN_QUERY;
-  const color = colorSearchOf(text);
+  const color = colorNamed(text);
   const { data = [] } = useQuery({
     ...queries.referenceSearch(text, projectId, includeHidden),
     enabled: searching,
@@ -39,7 +26,15 @@ export const useEntryGroups = (text: string, projectId: string | null): Readonly
     select: (matches) => matches.filter((match) => match._tag === "Entry"),
   });
   const { data: colored = [] } = useQuery(
-    queries.colorSearch(color?.query ?? null, projectId, includeHidden),
+    queries.entrySearch(
+      color && {
+        text: "",
+        where: { _tag: "Color", color: color.query },
+        includeHidden,
+        limit: COLOR_LIMIT,
+      },
+      projectId,
+    ),
   );
   if (!searching) return [];
   const detailOf = disambiguate([...data, ...colored]);
@@ -56,7 +51,7 @@ export const useEntryGroups = (text: string, projectId: string | null): Readonly
   const folders = data.filter(({ entry }) => entry.kind === "directory");
   const files = data.filter(({ entry }) => entry.kind !== "directory");
   return [
-    { label: color?.label ?? "", items: colored.map(itemOf) },
+    { label: color?.name ?? "", items: colored.map(itemOf) },
     { label: "Folders", items: folders.map(itemOf) },
     { label: "Files", items: files.map(itemOf) },
   ];

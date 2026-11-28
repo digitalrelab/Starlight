@@ -15,7 +15,8 @@ import {
 import { tmpdir } from "node:os";
 import { basename, dirname, join, relative, resolve, sep } from "node:path";
 import { getEventsSince, subscribe, writeSnapshot } from "@parcel/watcher";
-import { type CreatableKind, EntryId, type EntryKind, SourceKey } from "@starlight/contracts";
+import type { SourceKey } from "@starlight/contracts";
+import { type CreatableKind, EntryId, type EntryKind } from "@starlight/contracts";
 import {
   resync,
   type SourceChange,
@@ -27,6 +28,7 @@ import { Effect, Schema } from "effect";
 import type { Desktop } from "#adapters/desktop.ts";
 import { dimensionsExtractor, durationExtractor } from "./extractors.ts";
 import { readRange } from "./read-range.ts";
+import { sourceKeyOf } from "#source-key.ts";
 import { sourceError, toSourceError } from "./source-error.ts";
 
 const EXACT = { bigint: true } as const;
@@ -38,13 +40,11 @@ const msOf = (ns: bigint) => Number(ns / NS_PER_SECOND) * 1000 + Number(ns % NS_
 const kindOf = (s: BigIntStats): EntryKind =>
   s.isDirectory() ? "directory" : s.isFile() ? "file" : s.isSymbolicLink() ? "symlink" : "other";
 
-const keyOf = ({ dev, ino }: BigIntStats) => SourceKey.make(`${dev}:${ino}`);
-
 const toEntry = (path: string, s: BigIntStats): SourceEntry => {
   const name = basename(path) || path;
   return {
     id: EntryId.make(path),
-    key: keyOf(s),
+    key: sourceKeyOf(s),
     name,
     kind: kindOf(s),
     size: Number(s.size),
@@ -109,7 +109,7 @@ const attempt = <A>(id: EntryId, task: () => Promise<A>) =>
 const ensureKey = (id: EntryId, key: SourceKey) =>
   attempt(id, () => lstat(id, EXACT)).pipe(
     Effect.filterOrFail(
-      (s) => keyOf(s) === key,
+      (s) => sourceKeyOf(s) === key,
       () => sourceError(id, "Replaced", `Replaced: ${id}`),
     ),
   );
@@ -119,7 +119,7 @@ const foldCase = (name: string) => name.normalize().toLowerCase();
 const isTaken = async (id: EntryId, key: SourceKey, target: EntryId) => {
   const found = await lstatIfPresent(target);
   if (!found) return false;
-  if (dirname(target) !== dirname(id) || keyOf(found) !== key) return true;
+  if (dirname(target) !== dirname(id) || sourceKeyOf(found) !== key) return true;
   if (found.nlink === 1n) return false;
   const others = (await readdir(dirname(id))).filter((name) => name !== basename(id));
   return others.some((name) => foldCase(name) === foldCase(basename(target)));

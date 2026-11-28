@@ -1,13 +1,13 @@
-import type { PixelSample, Property } from "@starlight/contracts";
+import type { PixelSample, Property, Trait } from "@starlight/contracts";
 import { forEachPixel, isTransparent, OPAQUE_ALPHA } from "./pixels.ts";
 
 const CHROMA_TOLERANCE = 6;
 const COLORED_SHARE = 0.01;
 
 const NAMESPACE = "pixels";
-const TRANSPARENT = "transparent";
+const TRANSPARENT: Trait = "transparent";
 
-const trait = (key: string): Property => ({ namespace: NAMESPACE, key, value: true });
+const trait = (key: Trait): Property => ({ namespace: NAMESPACE, key, value: true });
 
 export const hasTransparency = (traits: ReadonlyArray<Property>) =>
   traits.some(({ namespace, key }) => namespace === NAMESPACE && key === TRANSPARENT);

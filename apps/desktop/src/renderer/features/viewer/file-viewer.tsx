@@ -12,6 +12,7 @@ import {
 } from "#renderer/features/inspector/inspector-toggle.tsx";
 import { usePanel } from "#renderer/lib/panel.ts";
 import { useStarlight } from "#renderer/lib/context.ts";
+import { contentKey } from "./content-key.ts";
 import { FileStage } from "./file-stage.tsx";
 import { FolderNavigation } from "./folder-navigation.tsx";
 import { FileTitle } from "#renderer/features/files/file-title.tsx";
@@ -40,7 +41,7 @@ const usePrefetch = (projectId: string, directory: EntryRef, details: boolean) =
     if (details) void queryClient.prefetchQuery(queries.fileDetails(projectId, directory, entry));
     const presentation = presentationOf(entry);
     if (presentation === "none") return;
-    void queryClient.query(queries.fileSource(projectId, directory, entry.ref)).then(
+    void queryClient.query(queries.fileSource(projectId, directory, entry)).then(
       (source) => {
         if (presentation === "markdown") {
           void loadDocumentEditor();
@@ -181,7 +182,7 @@ export const FileViewer = ({
           {current ? (
             <StatusSlot.Target value={statusSlot}>
               <FileStage
-                key={current.ref.id}
+                key={contentKey(current)}
                 projectId={projectId}
                 directory={directory}
                 entry={current}
