@@ -125,18 +125,34 @@ const RadioGroup = <Value extends string>({ value, onValueChange, children }: Ra
   </BaseMenu.RadioGroup>
 );
 
+const CHECKABLE = cn(listItem, "data-[checked]:text-default");
+
+const INDICATOR = "ml-auto pl-4 text-subtle";
+
+const TICK = <Icon icon={Tick02Icon} />;
+
 interface RadioItemProps extends Omit<ComponentProps<typeof BaseMenu.RadioItem>, "className"> {
   readonly icon?: Glyph;
 }
 
 const RadioItem = ({ icon, children, ...props }: RadioItemProps) => (
-  <BaseMenu.RadioItem className={cn(listItem, "data-[checked]:text-default")} {...props}>
+  <BaseMenu.RadioItem className={CHECKABLE} {...props}>
     {icon ? renderGlyph(icon) : null}
     {children}
-    <BaseMenu.RadioItemIndicator className="ml-auto pl-4 text-subtle">
-      <Icon icon={Tick02Icon} />
-    </BaseMenu.RadioItemIndicator>
+    <BaseMenu.RadioItemIndicator className={INDICATOR}>{TICK}</BaseMenu.RadioItemIndicator>
   </BaseMenu.RadioItem>
+);
+
+interface CheckboxItemProps extends Omit<ComponentProps<typeof BaseMenu.CheckboxItem>, "className"> {
+  readonly icon?: Glyph;
+}
+
+const CheckboxItem = ({ icon, children, ...props }: CheckboxItemProps) => (
+  <BaseMenu.CheckboxItem className={CHECKABLE} {...props}>
+    {icon ? renderGlyph(icon) : null}
+    {children}
+    <BaseMenu.CheckboxItemIndicator className={INDICATOR}>{TICK}</BaseMenu.CheckboxItemIndicator>
+  </BaseMenu.CheckboxItem>
 );
 
 const Separator = () => (
@@ -179,6 +195,7 @@ export const Menu = {
   GroupLabel,
   RadioGroup,
   RadioItem,
+  CheckboxItem,
   Separator,
 };
 export const ContextMenu = { Root: ContextRoot, Trigger: ContextTrigger, Popup: ContextPopup };

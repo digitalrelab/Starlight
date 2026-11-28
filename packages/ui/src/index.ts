@@ -35,6 +35,7 @@ export * from "./skeleton.tsx";
 export * from "./status-pill.tsx";
 export * from "./swatch.tsx";
 export * from "./switch.tsx";
+export * from "./table.tsx";
 export * from "./theater.tsx";
 export * from "./toast.tsx";
 export { Tooltip } from "./tooltip.tsx";
