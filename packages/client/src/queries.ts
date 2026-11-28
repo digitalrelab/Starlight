@@ -74,6 +74,13 @@ const createQueries = (client: StarlightClient) => ({
   entryLocation: (ref: EntryRef) =>
     queryOptions({ queryKey: ["entryLocation", entryKey(ref)], queryFn: () => client.entries.locate(ref) }),
 
+  resolvedEntry: (from: EntryRef, path: string) =>
+    queryOptions({
+      queryKey: ["resolvedEntry", entryKey(from), path],
+      queryFn: () => client.entries.resolve(from, path),
+      staleTime: 0,
+    }),
+
   referenceSearch: (query: string, projectId: string | null, includeHidden: boolean) =>
     queryOptions({
       queryKey: ["referenceSearch", query, projectId, includeHidden],

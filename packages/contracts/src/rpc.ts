@@ -96,6 +96,11 @@ export class HostRpcs extends RpcGroup.make(
     success: EntryLocation,
     error: Schema.Union([SourceUnavailable, SourceError]),
   }),
+  Rpc.make("ResolveEntry", {
+    payload: { from: EntryRef, path: Schema.String },
+    success: EntryRef,
+    error: Schema.Union([SourceUnavailable, SourceError]),
+  }),
   Rpc.make("GetFileDetails", {
     payload: { projectId: ProjectId, file: EntryRef },
     success: FileDetails,

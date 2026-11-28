@@ -103,6 +103,7 @@ export const makeLocalSource = (imaging: Imaging["Service"]): SourceDriver => {
       ),
     contains: isWithin,
     parent: (id) => EntryId.make(dirname(id)),
+    resolve: (directory, path) => EntryId.make(resolve(directory, path)),
     trail,
     stat: (id) =>
       Effect.tryPromise({ try: () => stat(id), catch: toSourceError(id) }).pipe(

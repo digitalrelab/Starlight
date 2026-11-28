@@ -115,6 +115,7 @@ const MarkdownFile = ({ projectId, entry, source, composing }: MarkdownFileProps
         <Suspense fallback={null}>
           <DocumentEditor
             key={document.revision}
+            file={entry.ref}
             value={document.value}
             label={entry.name}
             editable={document.editable}
