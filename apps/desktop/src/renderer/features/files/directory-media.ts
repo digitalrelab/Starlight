@@ -10,6 +10,15 @@ export const useDirectoryMedia = (projectId: string, directory: EntryRef | null,
   return useQuery({ ...queries.media(projectId, directory), select: byKey, enabled }).data;
 };
 
+export const useEntryMedia = (projectId: string, directory: EntryRef, ref: EntryRef) => {
+  const { queries } = useStarlight();
+  const key = entryKey(ref);
+  return useQuery({
+    ...queries.media(projectId, directory),
+    select: (media) => media.find((item) => entryKey(item.ref) === key),
+  }).data;
+};
+
 export const useSuspenseDirectoryMedia = (projectId: string, directory: EntryRef | null) => {
   const { queries } = useStarlight();
   return useSuspenseQuery({ ...queries.media(projectId, directory), select: byKey }).data;

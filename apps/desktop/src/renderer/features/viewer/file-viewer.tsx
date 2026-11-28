@@ -12,8 +12,8 @@ import {
 import { usePanel } from "#renderer/lib/panel.ts";
 import { useStarlight } from "#renderer/lib/context.ts";
 import { FileStage } from "./file-stage.tsx";
-import { FileTitle } from "./file-title.tsx";
 import { FolderNavigation } from "./folder-navigation.tsx";
+import { FileTitle } from "#renderer/features/files/file-title.tsx";
 import { fileBytes } from "#renderer/features/files/file-bytes.ts";
 import { fileIsText } from "#renderer/features/files/file-is-text.ts";
 import { loadCodeEditor, loadDocumentEditor } from "./editors.ts";
@@ -123,6 +123,7 @@ export const FileViewer = ({
               projectId={projectId}
               directory={directory}
               entry={current}
+              className="app-no-drag"
             />
           ) : null}
           <span ref={setStatusSlot} className="flex shrink-0 items-center empty:hidden" />

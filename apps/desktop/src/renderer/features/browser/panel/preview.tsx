@@ -1,13 +1,12 @@
-import { type Entry, type EntryRef, entryKey, type Media } from "@starlight/client";
+import type { Entry, EntryRef, Media } from "@starlight/client";
 import { Card } from "@starlight/ui";
 import { renditionUrl } from "#shared/renditions.ts";
 import { Inspector } from "#renderer/features/inspector/inspector.tsx";
-import { EditableName } from "#renderer/features/files/editable-name.tsx";
-import { EntryIcon } from "#renderer/features/files/entry-icon.tsx";
+import { FileTitle } from "#renderer/features/files/file-title.tsx";
 import { KindIcon, itemKindOf } from "#renderer/features/files/kind-icon.tsx";
 import type { FinalFocus } from "#renderer/features/files/name-field.tsx";
 import { placeholderUrl } from "#renderer/lib/placeholder.ts";
-import { useDirectoryMedia } from "#renderer/features/files/directory-media.ts";
+import { useEntryMedia } from "#renderer/features/files/directory-media.ts";
 import { useSettled } from "./use-settled.ts";
 
 const STILL_MAX_HEIGHT = 420;
@@ -68,7 +67,7 @@ export const PreviewColumn = ({
   onOpen,
   finalFocus,
 }: Props) => {
-  const media = useDirectoryMedia(projectId, directory)?.get(entryKey(entry.ref));
+  const media = useEntryMedia(projectId, directory, entry.ref);
   const settled = useSettled(defers);
   return (
     <Card
@@ -79,10 +78,13 @@ export const PreviewColumn = ({
       className="flex h-full shrink-0 flex-col gap-3 overflow-hidden p-3"
     >
       <Still entry={entry} media={media} width={width} onOpen={onOpen} />
-      <div className="flex min-w-0 items-center gap-0.5 px-1 font-medium">
-        <EntryIcon kind={itemKindOf(entry)} token={media?.token ?? null} />
-        <EditableName projectId={projectId} directory={directory} entry={entry} finalFocus={finalFocus} />
-      </div>
+      <FileTitle
+        projectId={projectId}
+        directory={directory}
+        entry={entry}
+        className="px-1"
+        finalFocus={finalFocus}
+      />
       {settled ? <Inspector projectId={projectId} directory={directory} entry={entry} /> : null}
     </Card>
   );
