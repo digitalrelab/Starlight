@@ -15,13 +15,9 @@ import { EntryIcon } from "#renderer/features/files/entry-icon.tsx";
 import { entryLink } from "#renderer/features/navigation/entry-links.ts";
 import { itemKindOf, KindIcon } from "#renderer/features/files/kind-icon.tsx";
 import { useStarlight } from "#renderer/lib/context.ts";
-import { fittedSize } from "#renderer/lib/fitted-size.ts";
-import { Audio, Picture, Video } from "./media.tsx";
-import { embeddedPictureUrl, mediaPresentationOf } from "./presentation.ts";
-
-const PICTURE_WIDTH = 640;
-const MAX_HEIGHT = 480;
-const UNKNOWN_DIMENSIONS = { width: 16, height: 9 };
+import { embeddedPicture, embeddedSize } from "./embedded-picture.tsx";
+import { Audio, Video } from "./media.tsx";
+import { mediaPresentationOf } from "./presentation.ts";
 
 const card = "flex items-center gap-2 bg-neutral px-3 py-2";
 
@@ -65,11 +61,10 @@ const lookOf = (linked: LinkedEntry, label: string): Look => {
   const { source, entry } = linked;
   const presentation = source ? mediaPresentationOf(entry.name) : undefined;
   if (!source || !presentation) return cardOf(linked);
-  const size = fittedSize(source.dimensions ?? UNKNOWN_DIMENSIONS, MAX_HEIGHT);
   switch (presentation) {
     case "video":
       return {
-        style: size,
+        style: embeddedSize(source.dimensions),
         content: (
           <div {...controls} className="size-full">
             <Video source={source} />
@@ -87,17 +82,7 @@ const lookOf = (linked: LinkedEntry, label: string): Look => {
       };
     case "image":
     case "rendition":
-      return {
-        style: { ...size, maxWidth: source.dimensions?.width },
-        content: (
-          <Picture
-            key={source.token}
-            name={label || entry.name}
-            source={source}
-            url={embeddedPictureUrl(source, entry.name, PICTURE_WIDTH)}
-          />
-        ),
-      };
+      return embeddedPicture(entry, source, label);
   }
 };
 

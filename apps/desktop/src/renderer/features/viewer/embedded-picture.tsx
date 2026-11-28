@@ -1,0 +1,23 @@
+import type { Entry, FileSource } from "@starlight/client";
+import { fittedSize } from "#renderer/lib/fitted-size.ts";
+import { Picture } from "./media.tsx";
+import { embeddedPictureUrl } from "./presentation.ts";
+
+const PICTURE_WIDTH = 640;
+const MAX_HEIGHT = 480;
+const UNKNOWN_DIMENSIONS = { width: 16, height: 9 };
+
+export const embeddedSize = (dimensions: FileSource["dimensions"]) =>
+  fittedSize(dimensions ?? UNKNOWN_DIMENSIONS, MAX_HEIGHT);
+
+export const embeddedPicture = ({ name }: Entry, source: FileSource, label: string) => ({
+  style: { ...embeddedSize(source.dimensions), maxWidth: source.dimensions?.width },
+  content: (
+    <Picture
+      key={source.token}
+      name={label || name}
+      source={source}
+      url={embeddedPictureUrl(source, name, PICTURE_WIDTH)}
+    />
+  ),
+});
