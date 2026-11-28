@@ -1,7 +1,7 @@
 import { Message01Icon, Navigation03Icon } from "@hugeicons-pro/core-stroke-rounded";
 import type { Project } from "@starlight/client";
 import { useStore } from "@starlight/store";
-import { Command, type CommandGroup, type CommandItem, Icon } from "@starlight/ui";
+import { Command, type CommandGroup, type CommandItem, Icon, useHasChanged } from "@starlight/ui";
 import { useQueries, useQuery } from "@tanstack/react-query";
 import { useNavigate } from "@tanstack/react-router";
 import { useEffect, useEffectEvent } from "react";
@@ -55,12 +55,18 @@ const activate = (item: CommandItem) => {
   item.run();
 };
 
-const CreatePalette = ({ creations }: { readonly creations: ReadonlyArray<Creation> }) => {
+interface PaletteProps {
+  readonly creations: ReadonlyArray<Creation>;
+  readonly autoFocus: boolean;
+}
+
+const CreatePalette = ({ creations, autoFocus }: PaletteProps) => {
   const typed = useStore(commandPalette.query);
   const name = typed.trim();
   useEffect(prepareBlueprints, []);
   return (
     <Command.Root
+      autoFocus={autoFocus}
       placeholder="Type a name, then choose what to create"
       query={typed}
       onQueryChange={commandPalette.query.set}
@@ -75,7 +81,7 @@ const CreatePalette = ({ creations }: { readonly creations: ReadonlyArray<Creati
   );
 };
 
-const SearchPalette = ({ creations }: { readonly creations: ReadonlyArray<Creation> }) => {
+const SearchPalette = ({ creations, autoFocus }: PaletteProps) => {
   const { queries } = useStarlight();
   const navigate = useNavigate();
   const { projectId } = useScope();
@@ -131,12 +137,23 @@ const SearchPalette = ({ creations }: { readonly creations: ReadonlyArray<Creati
 
   return (
     <Command.Root
+      autoFocus={autoFocus}
       placeholder="Search or jump to…"
       query={typed}
       onQueryChange={commandPalette.query.set}
       groups={groups}
       onActivate={activate}
     />
+  );
+};
+
+const Palette = ({ creations }: Omit<PaletteProps, "autoFocus">) => {
+  const mode = useStore(commandPalette.mode);
+  const switched = useHasChanged(mode);
+  return mode === "create" ? (
+    <CreatePalette creations={creations} autoFocus={switched} />
+  ) : (
+    <SearchPalette creations={creations} autoFocus={switched} />
   );
 };
 
@@ -152,11 +169,7 @@ export const CommandPalette = () => {
   useEffect(() => onMainMessage(Channel.newFolder, () => createFolder()), []);
   return (
     <Command.Dialog label="Command palette" open={shown} onOpenChange={commandPalette.isOpen.set}>
-      {useStore(commandPalette.mode) === "create" ? (
-        <CreatePalette creations={creations} />
-      ) : (
-        <SearchPalette creations={creations} />
-      )}
+      <Palette creations={creations} />
     </Command.Dialog>
   );
 };

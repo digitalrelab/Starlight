@@ -36,6 +36,7 @@ const Dialog = ({ label, open, onOpenChange, children }: DialogProps) => (
 );
 
 interface RootProps {
+  readonly autoFocus: boolean;
   readonly placeholder: string;
   readonly query: string;
   readonly onQueryChange: (query: string) => void;
@@ -45,7 +46,7 @@ interface RootProps {
 
 const labelOf = (item: CommandItem) => item.label;
 
-const Root = ({ placeholder, query, onQueryChange, groups, onActivate }: RootProps) => (
+const Root = ({ autoFocus, placeholder, query, onQueryChange, groups, onActivate }: RootProps) => (
   <Autocomplete.Root
     inline
     open
@@ -60,9 +61,9 @@ const Root = ({ placeholder, query, onQueryChange, groups, onActivate }: RootPro
     itemToStringValue={labelOf}
   >
     <Autocomplete.Input
+      autoFocus={autoFocus}
       aria-label={placeholder}
       placeholder={placeholder}
-      autoFocus
       className="h-14 shrink-0 bg-transparent px-dialog text-lg outline-none placeholder:text-subtlest"
     />
     <Autocomplete.Empty className="px-dialog pb-4 text-subtlest empty:hidden">No results</Autocomplete.Empty>
