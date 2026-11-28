@@ -27,7 +27,7 @@ export const AppShell = ({ sidebar, footer, children }: Props) => (
         />
       </div>
       <ScrollArea className="flex-1">
-        <nav className="flex flex-col gap-4 px-2 pb-2">{sidebar}</nav>
+        <nav className="flex flex-col gap-4 px-2 pt-0.5 pb-2">{sidebar}</nav>
       </ScrollArea>
       {footer ? <footer className="flex shrink-0 items-center gap-1 px-2 pb-2">{footer}</footer> : null}
     </aside>
