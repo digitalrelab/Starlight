@@ -33,6 +33,8 @@ export type {
   PropertyGroup,
   Reference,
   ReferenceMatch,
+  Repository,
+  RepositoryChange,
   Update,
   UpdateChanges,
   UpdaterState,

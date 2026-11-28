@@ -1,7 +1,7 @@
 import { type FileHandle, open } from "node:fs/promises";
 import type { Dimensions } from "@starlight/contracts";
 import { imageSize } from "image-size";
-import { readRange } from "#adapters/local-source/read-range.ts";
+import { readRange } from "#adapters/fs/read-range.ts";
 import { locateHeifExif, readExifItemOrientation } from "./heif-exif.ts";
 
 export const IMAGE_EXTENSIONS = new Set([
