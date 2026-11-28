@@ -10,6 +10,7 @@ import {
   OutsideProject,
   PathNotFound,
   type Project,
+  type ProjectIcon,
   type ProjectId,
   ProjectNotFound,
   type SourceId,
@@ -62,6 +63,10 @@ export class Projects extends Context.Service<
     readonly create: (root: EntryRef) => Effect.Effect<Project, MountError, CurrentActor>;
     readonly list: Effect.Effect<ReadonlyArray<Project>>;
     readonly rename: (id: ProjectId, name: string) => Effect.Effect<Project, ProjectNotFound, CurrentActor>;
+    readonly setIcon: (
+      id: ProjectId,
+      icon: ProjectIcon,
+    ) => Effect.Effect<Project, ProjectNotFound, CurrentActor>;
     readonly remove: (id: ProjectId) => Effect.Effect<void, ProjectNotFound, CurrentActor>;
     readonly addMount: (
       id: ProjectId,
@@ -182,6 +187,12 @@ export class Projects extends Context.Service<
           yield* store.rename(id, name);
           yield* recordChange(id, "RenameProject");
           return { ...project, name };
+        }),
+        setIcon: Effect.fn("Projects.setIcon")(function* (id, icon) {
+          const project = yield* get(id);
+          yield* store.setIcon(id, icon);
+          yield* recordChange(id, "SetProjectIcon");
+          return { ...project, icon };
         }),
         remove: Effect.fn("Projects.remove")(function* (id) {
           yield* get(id);

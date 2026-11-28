@@ -337,4 +337,8 @@ export const migrations = Migrator.fromRecord({
       );
     yield* backfill("");
   }),
+  "0021_project_icons": Effect.gen(function* () {
+    const sql = yield* SqlClient.SqlClient;
+    yield* sql`ALTER TABLE projects ADD COLUMN icon TEXT`;
+  }),
 });
