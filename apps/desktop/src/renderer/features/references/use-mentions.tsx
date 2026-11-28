@@ -36,7 +36,7 @@ interface MentionChoice extends TriggerOption {
   readonly url: string;
 }
 
-export interface MentionScope {
+interface MentionScope {
   readonly projectId: string | null;
   readonly relativeTo: EntryRef | null;
 }
