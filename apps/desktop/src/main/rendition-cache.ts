@@ -12,7 +12,7 @@ const store = async (path: string, bytes: Bytes) => {
   await rename(temporary, path);
 };
 
-export const createPreviewCache = (directory: string, limitBytes: number) => {
+export const createRenditionCache = (directory: string, limitBytes: number) => {
   const pending = new Map<string, Promise<Bytes | null>>();
 
   const pathOf = (identity: string) => {
@@ -59,4 +59,4 @@ export const createPreviewCache = (directory: string, limitBytes: number) => {
   };
 };
 
-export type PreviewCache = ReturnType<typeof createPreviewCache>;
+export type RenditionCache = ReturnType<typeof createRenditionCache>;

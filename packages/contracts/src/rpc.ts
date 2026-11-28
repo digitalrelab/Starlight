@@ -221,5 +221,5 @@ export class ShellRpcs extends RpcGroup.make(
   Rpc.make("GetDiskUsage", {
     success: DiskUsage,
   }),
-  Rpc.make("ClearPreviews"),
+  Rpc.make("ClearRenditions"),
 ) {}

@@ -9,11 +9,11 @@ export const PixelSample = Schema.Struct({
 });
 export type PixelSample = typeof PixelSample.Type;
 
-export const Preview = Schema.Struct({
+export const Rendition = Schema.Struct({
   mediaType: Schema.String,
   content: Schema.Uint8Array,
 });
-export type Preview = typeof Preview.Type;
+export type Rendition = typeof Rendition.Type;
 
 export class SampleFailed extends Schema.TaggedError<SampleFailed>()("SampleFailed", {}) {}
 
@@ -27,9 +27,9 @@ export class DesktopRpcs extends RpcGroup.make(
     success: Schema.NullOr(PixelSample),
     error: SampleFailed,
   }),
-  Rpc.make("ReadPreview", {
+  Rpc.make("ReadRendition", {
     payload: { token: FileToken, size: Schema.Number },
-    success: Schema.NullOr(Preview),
+    success: Schema.NullOr(Rendition),
   }),
   Rpc.make("TrashItem", {
     payload: { path: Schema.String },

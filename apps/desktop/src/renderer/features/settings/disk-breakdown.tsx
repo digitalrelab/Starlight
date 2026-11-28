@@ -14,7 +14,7 @@ interface Part {
 
 const PARTS: ReadonlyArray<Part> = [
   {
-    key: "previews",
+    key: "renditions",
     label: "Previews",
     description: "Made from your files, safe to clear",
     fill: "bg-series-1",
@@ -62,9 +62,9 @@ const UsageBar = ({ usage, total, active, onActive }: UsageBarProps) => (
   </div>
 );
 
-const ClearPreviews = ({ bytes }: { readonly bytes: number }) => {
+const ClearRenditions = ({ bytes }: { readonly bytes: number }) => {
   const { mutations } = useStarlight();
-  const clear = useMutation(mutations.clearPreviews());
+  const clear = useMutation(mutations.clearRenditions());
   return (
     <Button intent="secondary" disabled={clear.isPending || bytes === 0} onClick={() => clear.mutate()}>
       Clear
@@ -100,7 +100,7 @@ export const DiskBreakdown = ({ usage }: { readonly usage: DiskUsage }) => {
             </Item.Content>
           </Item.Main>
           <span className="text-subtle tabular-nums">{formatSize(usage[part.key])}</span>
-          {part.key === "previews" && <ClearPreviews bytes={usage.previews} />}
+          {part.key === "renditions" && <ClearRenditions bytes={usage.renditions} />}
         </Item.Root>
       ))}
     </Item.List>

@@ -5,20 +5,20 @@ import { Effect, Layer } from "effect";
 import { RpcServer } from "effect/rpc";
 import { samplePixels } from "./imaging.ts";
 import { verifyLocalFile } from "./local-files.ts";
-import type { PreviewCache } from "./preview-cache.ts";
-import { previewTypeOf, readPreview } from "./previews.ts";
+import type { RenditionCache } from "./rendition-cache.ts";
+import { renditionTypeOf, readRendition } from "./renditions.ts";
 
-const desktopServer = (key: Buffer, previews: PreviewCache) =>
+const desktopServer = (key: Buffer, renditions: RenditionCache) =>
   RpcServer.layer(DesktopRpcs).pipe(
     Layer.provide(
       DesktopRpcs.toLayer({
         SamplePixels: ({ path }) =>
           Effect.tryPromise({ try: () => samplePixels(path), catch: () => new SampleFailed() }),
-        ReadPreview: ({ token, size }) =>
+        ReadRendition: ({ token, size }) =>
           Effect.tryPromise(async () => {
             const file = verifyLocalFile(key, token);
-            const content = file && (await readPreview(previews, file, size));
-            return file && content ? { mediaType: previewTypeOf(file.path), content } : null;
+            const content = file && (await readRendition(renditions, file, size));
+            return file && content ? { mediaType: renditionTypeOf(file.path), content } : null;
           }).pipe(Effect.orElseSucceed(() => null)),
         TrashItem: ({ path }) =>
           Effect.tryPromise({
@@ -30,5 +30,5 @@ const desktopServer = (key: Buffer, previews: PreviewCache) =>
     ),
   );
 
-export const serveDesktop = (port: MessagePortMain, key: Buffer, previews: PreviewCache) =>
-  Effect.runFork(serve(port, desktopServer(key, previews)));
+export const serveDesktop = (port: MessagePortMain, key: Buffer, renditions: RenditionCache) =>
+  Effect.runFork(serve(port, desktopServer(key, renditions)));

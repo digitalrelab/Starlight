@@ -17,7 +17,7 @@ import { Projects } from "./projects.ts";
 
 const READ_LIMIT = 4 * 1024 * 1024;
 const IMAGE_LIMIT = 3.75 * 1024 * 1024;
-const PREVIEW_SIZES = [2048, 1024];
+const RENDITION_SIZES = [2048, 1024];
 const PDF_LIMIT = 32 * 1024 * 1024;
 const IMAGE_TYPES = new Set(["image/png", "image/jpeg", "image/gif", "image/webp"]);
 const BINARY_PROBE = 8000;
@@ -68,11 +68,11 @@ const viewImage = (file: OpenedFile) =>
     const mediaType = mediaTypeOf(name);
     if (mediaType !== undefined && IMAGE_TYPES.has(mediaType) && size <= IMAGE_LIMIT)
       return image(mediaType, yield* file.read(size));
-    for (const pixels of PREVIEW_SIZES) {
-      const preview = yield* file.preview(pixels);
-      if (Option.isNone(preview)) return text("Starlight can't show this image.", true);
-      if (preview.value.content.length <= IMAGE_LIMIT)
-        return image(preview.value.mediaType, preview.value.content);
+    for (const pixels of RENDITION_SIZES) {
+      const rendition = yield* file.rendition(pixels);
+      if (Option.isNone(rendition)) return text("Starlight can't show this image.", true);
+      if (rendition.value.content.length <= IMAGE_LIMIT)
+        return image(rendition.value.mediaType, rendition.value.content);
     }
     return text("The image is too large to view.", true);
   });

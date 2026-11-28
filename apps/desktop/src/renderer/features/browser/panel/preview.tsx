@@ -1,6 +1,6 @@
 import { type Entry, type EntryRef, entryKey, type Media } from "@starlight/client";
 import { Card } from "@starlight/ui";
-import { previewUrl } from "#shared/previews.ts";
+import { renditionUrl } from "#shared/renditions.ts";
 import { Inspector } from "#renderer/features/inspector/inspector.tsx";
 import { KindIcon, itemKindOf } from "#renderer/features/files/kind-icon.tsx";
 import { placeholderUrl } from "#renderer/lib/placeholder.ts";
@@ -32,7 +32,7 @@ const Still = ({ entry, media, width, onOpen }: StillProps) => (
   >
     {media ? (
       <img
-        src={previewUrl(media.token, width * window.devicePixelRatio)}
+        src={renditionUrl(media.token, width * window.devicePixelRatio)}
         alt=""
         decoding="async"
         draggable={false}

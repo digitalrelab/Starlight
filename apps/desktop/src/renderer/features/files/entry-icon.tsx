@@ -1,8 +1,8 @@
-import { previewUrl } from "#shared/previews.ts";
+import { renditionUrl } from "#shared/renditions.ts";
 import { type ItemKind, KindIcon } from "./kind-icon.tsx";
-import { usePreview } from "./use-preview.ts";
+import { useRendition } from "./use-rendition.ts";
 
-const PREVIEWED = new Set<ItemKind>(["image", "video"]);
+const RENDERED_KINDS = new Set<ItemKind>(["image", "video"]);
 
 interface EntryIconProps {
   readonly kind: ItemKind;
@@ -10,8 +10,8 @@ interface EntryIconProps {
   readonly size?: number;
 }
 
-const PreviewIcon = ({ kind, token, size }: Required<EntryIconProps> & { readonly token: string }) => {
-  const { src } = usePreview(previewUrl(token, size * window.devicePixelRatio), true);
+const RenditionIcon = ({ kind, token, size }: Required<EntryIconProps> & { readonly token: string }) => {
+  const { src } = useRendition(renditionUrl(token, size * window.devicePixelRatio), true);
   return src ? (
     <img
       alt=""
@@ -27,8 +27,8 @@ const PreviewIcon = ({ kind, token, size }: Required<EntryIconProps> & { readonl
 };
 
 export const EntryIcon = ({ kind, token, size = 16 }: EntryIconProps) =>
-  token !== null && PREVIEWED.has(kind) ? (
-    <PreviewIcon kind={kind} token={token} size={size} />
+  token !== null && RENDERED_KINDS.has(kind) ? (
+    <RenditionIcon kind={kind} token={token} size={size} />
   ) : (
     <KindIcon kind={kind} size={size} className="shrink-0" />
   );

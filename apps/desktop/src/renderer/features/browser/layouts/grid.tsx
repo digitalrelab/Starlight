@@ -8,10 +8,10 @@ import { useRevealFocus } from "#renderer/features/browser/selection.ts";
 import { listProps, type Step } from "./events.ts";
 import { dropLeading, justify, nearestInRow, shelve, stack } from "./rows.ts";
 import { KindIcon } from "#renderer/features/files/kind-icon.tsx";
-import { DraftChip, FolderChip, TILE_CHROME, TILE_INSET, Tile, tilePreviewUrl } from "./tile.tsx";
+import { DraftChip, FolderChip, TILE_CHROME, TILE_INSET, Tile, tileRenditionUrl } from "./tile.tsx";
 import { draftOf, fieldFor } from "./naming-slot.ts";
 import type { LayoutProps } from "./types.ts";
-import { usePreviewsAhead } from "#renderer/features/files/use-preview.ts";
+import { useRenditionsAhead } from "#renderer/features/files/use-rendition.ts";
 import { useSuspenseDirectoryMedia } from "#renderer/features/browser/directory-media.ts";
 
 const TARGET_ROW_HEIGHT = 200;
@@ -79,11 +79,11 @@ const useGridLayout = (
     paddingStart,
     paddingEnd: tiles.rows.length > 0 ? GUTTER - TILE_INSET : GUTTER,
   };
-  usePreviewsAhead(
+  useRenditionsAhead(
     layout.rows.flatMap((row) =>
       entries.slice(row.start, row.end).flatMap((entry, offset) => {
         const found = byKey.get(entryKey(entry.ref));
-        return found ? [tilePreviewUrl(found, layout.width[row.start + offset] ?? 0, row.height)] : [];
+        return found ? [tileRenditionUrl(found, layout.width[row.start + offset] ?? 0, row.height)] : [];
       }),
     ),
   );
