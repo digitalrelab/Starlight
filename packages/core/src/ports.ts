@@ -151,6 +151,11 @@ export interface StoredEntry extends SourceEntry {
   readonly ignored: boolean;
 }
 
+export interface UncatalogedEntry extends StoredEntry {
+  readonly parent: EntryId;
+  readonly cataloged: number;
+}
+
 export interface FoundEntry extends StoredEntry {
   readonly source: SourceId;
   readonly parent: EntryId;
@@ -184,6 +189,17 @@ export class EntryStore extends Context.Service<
       keep: ReadonlyArray<EntryId>,
     ) => Effect.Effect<ReadonlyArray<FileId>>;
     readonly search: (query: EntryQuery) => Effect.Effect<ReadonlyArray<FoundEntry>>;
+    readonly uncataloged: (
+      source: SourceId,
+      version: number,
+      after: UncatalogedEntry | null,
+      limit: number,
+    ) => Effect.Effect<ReadonlyArray<UncatalogedEntry>>;
+    readonly markCataloged: (
+      source: SourceId,
+      entries: ReadonlyArray<StoredEntry>,
+      version: number,
+    ) => Effect.Effect<void>;
   }
 >()("@starlight/core/EntryStore") {}
 

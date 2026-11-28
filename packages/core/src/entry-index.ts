@@ -1,5 +1,5 @@
 import { type EntryId, type EntryRef, FileId, type SourceId } from "@starlight/contracts";
-import { Array as Arr, Context, Effect, Layer, Option } from "effect";
+import { Array as Arr, Context, Effect, Layer, Option, PubSub, Stream } from "effect";
 import { type IgnoreMatcher, IgnoreRules } from "./ignore-rules.ts";
 import type { LocatedDirectory } from "./projects.ts";
 import {
@@ -46,6 +46,7 @@ export class EntryIndex extends Context.Service<
     readonly forget: (source: SourceId, ids: ReadonlyArray<EntryId>) => Effect.Effect<void>;
     readonly roots: Effect.Effect<ReadonlyArray<EntryRef>>;
     readonly drop: (root: EntryRef, keep: ReadonlyArray<EntryId>) => Effect.Effect<void>;
+    readonly changes: Stream.Stream<void>;
   }
 >()("@starlight/core/EntryIndex") {
   static readonly layer = Layer.effect(EntryIndex)(
@@ -53,6 +54,7 @@ export class EntryIndex extends Context.Service<
       const store = yield* EntryStore;
       const facts = yield* FactStore;
       const rules = yield* IgnoreRules;
+      const saved = yield* PubSub.sliding<void>(1);
 
       const childrenOf = (directory: EntryRef) =>
         Effect.map(
@@ -110,8 +112,10 @@ export class EntryIndex extends Context.Service<
           const stored = known.get(entry.id);
           return !stored || !unchanged(stored, entry);
         });
-        if (changed.length > 0) yield* store.save(directory.source, directory.id, changed);
-        return changed.length > 0;
+        if (changed.length === 0) return false;
+        yield* store.save(directory.source, directory.id, changed);
+        yield* PubSub.publish(saved, undefined);
+        return true;
       });
 
       const forget = (source: SourceId, ids: ReadonlyArray<EntryId>, keep: ReadonlyArray<EntryId> = []) =>
@@ -195,6 +199,7 @@ export class EntryIndex extends Context.Service<
         forget,
         roots: store.roots,
         drop,
+        changes: Stream.fromPubSub(saved),
       });
     }),
   );

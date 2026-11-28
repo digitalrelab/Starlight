@@ -16,6 +16,8 @@ import { hasTransparency } from "./processors/traits.ts";
 import { Projects } from "./projects.ts";
 import { SourceWatch } from "./source-watch.ts";
 
+const SAMPLE_CONCURRENCY = 3;
+
 const appearanceOf = (
   placeholder: string | null = null,
   traits: ReadonlyArray<Property> = [],
@@ -59,7 +61,7 @@ export class MediaLibrary extends Context.Service<
       const processDirectory = (projectId: ProjectId, requested: EntryRef) =>
         Stream.unwrap(
           Effect.map(locate(projectId, requested), ({ driver, directory, media }) =>
-            catalog.process(driver, directory, media).pipe(
+            catalog.process(driver, directory, media, SAMPLE_CONCURRENCY).pipe(
               Stream.map((batch) =>
                 batch.flatMap(({ entry, facts }): ReadonlyArray<MediaUpdate> =>
                   facts
