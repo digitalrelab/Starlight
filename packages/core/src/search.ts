@@ -69,21 +69,23 @@ export class EntrySearch extends Context.Service<
         return Arr.getSomes(matches);
       });
 
-      const find = (query: Omit<EntryQuery, "text">, text: string) =>
-        text.trim() === "" ? Effect.succeed([]) : store.search({ ...query, text: text.trim() });
+      const find = (query: EntryQuery) => {
+        const text = query.text.trim();
+        return text === "" ? Effect.succeed([]) : store.search({ ...query, text });
+      };
 
       return EntrySearch.of({
         search: Effect.fn("EntrySearch.search")(function* (query, preferred, includeHidden) {
           const [folders, files] = yield* Effect.all([
-            find({ group: "folders", within: null, includeHidden, limit: FOLDER_LIMIT }, query),
-            find({ group: "files", within: null, includeHidden, limit: FILE_LIMIT }, query),
+            find({ text: query, group: "folders", within: null, includeHidden, limit: FOLDER_LIMIT }),
+            find({ text: query, group: "files", within: null, includeHidden, limit: FILE_LIMIT }),
           ]);
           return yield* matchesOf([...folders, ...files], preferred);
         }),
         searchProject: Effect.fn("EntrySearch.searchProject")(function* (projectId, query, limit) {
           const { mounts } = yield* projects.get(projectId);
           const within = mounts.map(({ root }) => root);
-          return yield* find({ group: "all", within, includeHidden: false, limit }, query);
+          return yield* find({ text: query, group: "all", within, includeHidden: false, limit });
         }),
         searchColor: Effect.fn("EntrySearch.searchColor")(function* (color, preferred, includeHidden) {
           return yield* matchesOf(yield* store.searchColor(color, includeHidden, FILE_LIMIT), preferred);

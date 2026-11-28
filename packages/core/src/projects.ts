@@ -44,13 +44,6 @@ const uniqueName = (name: string, mounts: ReadonlyArray<Mount>) => {
   return candidate;
 };
 
-const pathOf = (project: Project, driver: SourceDriver, ref: EntryRef) => {
-  const mount = mountOf(project, driver, ref);
-  if (!mount) return null;
-  const below = driver.relative(mount.root.id, ref.id);
-  return below === "." ? mount.name : `${mount.name}/${below}`;
-};
-
 export interface LocatedDirectory {
   readonly mount: Mount;
   readonly driver: SourceDriver;
@@ -262,7 +255,10 @@ export class Projects extends Context.Service<
         pathsIn: (id) =>
           Effect.map(get(id), (project) => (ref) => {
             const driver = drivers.get(ref.source);
-            return driver ? pathOf(project, driver, ref) : null;
+            const mount = driver && mountOf(project, driver, ref);
+            if (!mount) return null;
+            const below = driver.relative(mount.root.id, ref.id);
+            return below === "." ? mount.name : `${mount.name}/${below}`;
           }),
       });
     }),

@@ -1,4 +1,5 @@
 import {
+  type Entry,
   fileKindOf,
   linkTargetOf,
   mediaTypeOf,
@@ -10,7 +11,7 @@ import { Context, Data, Effect, Layer, Option, Schema, Stream } from "effect";
 import { Base64 } from "effect/encoding";
 import { Entries } from "./entries.ts";
 import { Files, type OpenedFile } from "./files.ts";
-import { type AgentToolkit, type AgentToolResult, PdfText, type SourceEntry } from "./ports.ts";
+import { type AgentToolkit, type AgentToolResult, PdfText } from "./ports.ts";
 import { Projects } from "./projects.ts";
 import { References } from "./references.ts";
 import { EntrySearch } from "./search.ts";
@@ -24,7 +25,6 @@ const BINARY_PROBE = 8000;
 const LINE_LIMIT = 2000;
 const LIST_LIMIT = 500;
 const SEARCH_LIMIT = 100;
-const MARKDOWN_SYNTAX = /[!-/:-@[-`{-~]/g;
 
 const INSTRUCTIONS =
   "This chat belongs to a project. You can read the project's files but not change them. A file or folder is linked by its path in the project, which starts with one of the project's folders, like [notes.md](Docs/notes.md). Pass the link to read_file or list_folder. Call search_files to find files and folders by name, or list_folder without a link to see the project's folders. When you mention a file or folder, link to it the same way, copying the path exactly.";
@@ -41,17 +41,18 @@ const image = (mediaType: string, content: Uint8Array): AgentToolResult => ({
   failed: false,
 });
 
+const plain = (value: string) =>
+  value
+    .trim()
+    .replace(/\s+/g, " ")
+    .replace(/[!-/:-@[-`{-~]/g, "\\$&");
+
 const markdownLink = (label: string, url: string) => `[${label.replace(/[[\]\\]/g, "\\$&")}](${url})`;
 
-const describe = (
-  { name, kind, size, modifiedAt }: Pick<SourceEntry, "name" | "kind" | "size" | "modifiedAt">,
-  path: string | null,
-) => {
-  if (path === null) return [];
-  const details =
-    kind === "directory" ? "folder" : `${size} bytes, modified ${new Date(modifiedAt).toISOString()}`;
-  return [`- ${markdownLink(name, relativeUrlOf(path))}: ${details}`];
-};
+type Item = Pick<Entry, "ref" | "name" | "kind" | "size" | "modifiedAt">;
+
+const describe = ({ name, kind, size, modifiedAt }: Item, path: string) =>
+  `- ${markdownLink(name, relativeUrlOf(path))}: ${kind === "directory" ? "folder" : `${size} bytes, modified ${new Date(modifiedAt).toISOString()}`}`;
 
 const excerpt = (content: string, offset: number, limit: number, truncated: boolean) => {
   if (content === "") return text("The file is empty.");
@@ -140,6 +141,15 @@ export class AgentTools extends Context.Service<
         }
       };
 
+      const itemize = (projectId: ProjectId, items: ReadonlyArray<Item>, more: string | null) =>
+        Effect.map(projects.pathsIn(projectId), (pathOf) => {
+          const lines = items.flatMap((item) => {
+            const path = pathOf(item.ref);
+            return path === null ? [] : [describe(item, path)];
+          });
+          return text([...lines, ...(more === null ? [] : [more])].join("\n"));
+        });
+
       const readPdf = (file: OpenedFile, offset: number, limit: number) =>
         Effect.gen(function* () {
           const { size } = file.entry;
@@ -179,11 +189,11 @@ export class AgentTools extends Context.Service<
               const visible = listing.entries.filter((entry) => !entry.hidden);
               if (visible.length === 0) return text("The folder is empty.");
               const more = visible.length - LIST_LIMIT;
-              const pathOf = yield* projects.pathsIn(projectId);
-              const lines = visible
-                .slice(0, LIST_LIMIT)
-                .flatMap((entry) => describe(entry, pathOf(entry.ref)));
-              return text([...lines, ...(more > 0 ? [`…and ${more} more.`] : [])].join("\n"));
+              return yield* itemize(
+                projectId,
+                visible.slice(0, LIST_LIMIT),
+                more > 0 ? `…and ${more} more.` : null,
+              );
             }),
         ),
         tool(
@@ -195,19 +205,17 @@ export class AgentTools extends Context.Service<
                 "Part of a name, without wildcards. Fewer than three characters only match the start of a name.",
             }),
           }),
-          (_projectId, { name }) =>
-            Effect.succeed(
-              `Searched for “${name.trim().replace(/\s+/g, " ").replace(MARKDOWN_SYNTAX, "\\$&")}”`,
-            ),
+          (_projectId, { name }) => Effect.succeed(`Searched for “${plain(name)}”`),
           (projectId, { name }) =>
             Effect.gen(function* () {
               const found = yield* search.searchProject(projectId, name, SEARCH_LIMIT + 1);
               if (found.length === 0) return text("Nothing found.");
-              const pathOf = yield* projects.pathsIn(projectId);
-              const lines = found.slice(0, SEARCH_LIMIT).flatMap((entry) => describe(entry, pathOf(entry)));
-              const more = found.length > SEARCH_LIMIT;
-              return text(
-                [...lines, ...(more ? ["…and more. Search for more of the name."] : [])].join("\n"),
+              return yield* itemize(
+                projectId,
+                found
+                  .slice(0, SEARCH_LIMIT)
+                  .map(({ source, id, ...entry }) => ({ ...entry, ref: { source, id } })),
+                found.length > SEARCH_LIMIT ? "…and more. Search for a longer part of the name." : null,
               );
             }),
         ),

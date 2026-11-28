@@ -48,10 +48,10 @@ const Removed = Schema.Struct({ file_id: Schema.NullOr(FileId) });
 
 const TRIGRAM = 3;
 
-const KIND_FILTERS = {
-  folders: "AND kind = 'directory'",
-  files: "AND kind != 'directory'",
-  all: "",
+const IN_GROUP = {
+  folders: "kind = 'directory'",
+  files: "kind != 'directory'",
+  all: "TRUE",
 };
 
 const phrase = (words: string) => `"${words.trim().replaceAll('"', '""')}"`;
@@ -70,7 +70,7 @@ export const SqliteEntryStoreLive = Layer.effect(EntryStore)(
       WHERE EXISTS (
         WITH RECURSIVE above (id) AS (
           SELECT folders.parent
-          UNION ALL
+          UNION
           SELECT entries.parent FROM entries JOIN above ON entries.source = folders.source AND entries.id = above.id
         )
         SELECT 1 FROM above
@@ -134,7 +134,7 @@ export const SqliteEntryStoreLive = Layer.effect(EntryStore)(
         return sql`
           WITH matched AS (
             SELECT source, parent, words, ${sql.literal(COLUMNS)} FROM entries
-            WHERE ${matching} AND ${visible(includeHidden)} ${sql.literal(KIND_FILTERS[group])}
+            WHERE ${matching} AND ${visible(includeHidden)} AND ${sql.literal(IN_GROUP[group])}
           )
           SELECT source, parent, ${sql.literal(COLUMNS)} FROM matched
           ${within ? sql`WHERE (source, parent) IN (${foldersWithin(within)})` : sql.literal("")}
