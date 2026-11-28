@@ -4,8 +4,6 @@ import { useDirectoryMedia } from "#renderer/features/files/directory-media.ts";
 import { placeholderImage } from "#renderer/lib/placeholder.ts";
 import { Thumbnail } from "./thumbnail.tsx";
 
-const THUMBNAIL_SHARE = 0.5;
-
 const FAN = [
   "rotate(0deg)",
   "translate(10%, -6%) rotate(5deg)",
@@ -34,7 +32,7 @@ export const Pile = ({ projectId, directory, entries, width }: Props) => {
           backgroundImage: placeholderImage(found?.placeholder),
         }}
       >
-        <Thumbnail entry={entry} media={found} width={width * THUMBNAIL_SHARE} className="object-cover" />
+        <Thumbnail entry={entry} media={found} width={width} className="object-cover" />
       </div>
     );
   });

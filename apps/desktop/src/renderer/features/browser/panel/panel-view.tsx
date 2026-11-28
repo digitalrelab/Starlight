@@ -199,10 +199,9 @@ export const PanelView = ({
 
   const columnId = (depth: number) => `${id}column-${depth}`;
   const detailId = `${id}detail`;
-  const nextWidth = widths.column(at.trail.length + 1).size;
   const detailWidth = widths.detail.size;
-  const spareWidth = Math.max(0, revealed ? detailWidth - nextWidth : nextWidth - detailWidth);
-  const endRef = useRef<HTMLDivElement>(null);
+  const slotWidth = Math.max(detailWidth, widths.column(at.trail.length + 1).size);
+  const slotRef = useRef<HTMLDivElement>(null);
   const paneAt = (key: string) => {
     const column = columns.find(({ place }) => directoryKey(place.directory) === key);
     return column && document.getElementById(columnId(column.depth));
@@ -212,7 +211,7 @@ export const PanelView = ({
     return pane && listIn(pane);
   };
   const onArrival = useEffectEvent((key: string) => {
-    endRef.current?.scrollIntoView({ block: "nearest", inline: "end" });
+    slotRef.current?.scrollIntoView({ block: "nearest", inline: "end" });
     paneAt(key)?.scrollIntoView({ block: "nearest", inline: "nearest" });
     if (wantsFocus.current) listAt(key)?.focus({ preventScroll: true });
     wantsFocus.current = false;
@@ -224,7 +223,7 @@ export const PanelView = ({
       <ScrollArea
         orientation="horizontal"
         className="flex-1"
-        viewportClassName="scroll-pr-1 scroll-pl-3"
+        viewportClassName="scroll-pl-3"
         contentClassName="flex h-full p-3 pr-1"
       >
         {columns.map((column) => {
@@ -243,6 +242,15 @@ export const PanelView = ({
                 controls={controls}
               />
               <ResizeHandle controls={elementId} label="Resize column" {...width} />
+              {column.role === "current" ? (
+                <div className="relative">
+                  <div
+                    ref={slotRef}
+                    className="pointer-events-none absolute box-content h-px pr-3"
+                    style={{ width: slotWidth }}
+                  />
+                </div>
+              ) : null}
             </Fragment>
           );
         })}
@@ -275,7 +283,6 @@ export const PanelView = ({
             <ResizeHandle controls={detailId} label="Resize details" {...widths.detail} />
           </>
         )}
-        <div ref={endRef} className="shrink-0" style={{ width: spareWidth }} />
       </ScrollArea>
       <DirectoryFooter selection={selection} total={current?.length ?? 0} />
     </div>
