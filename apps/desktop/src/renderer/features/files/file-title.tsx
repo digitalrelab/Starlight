@@ -7,7 +7,7 @@ import { EntryName } from "./entry-name.tsx";
 import { itemKindOf } from "./kind-icon.tsx";
 import { type FinalFocus, NameField, renameDraft } from "./name-field.tsx";
 
-const NAME = "min-w-0 rounded-md px-1.5 py-0.5";
+const NAME_BOX = "min-w-0 rounded-md px-1.5 py-0.5";
 
 interface Props {
   readonly projectId: string;
@@ -28,7 +28,7 @@ export const FileTitle = ({ projectId, directory, entry, className, finalFocus }
           projectId={projectId}
           directory={directory}
           draft={{ ...renameDraft(entry), name: initialName }}
-          className={cn(NAME, "flex-initial bg-neutral field-sizing-content")}
+          className={cn(NAME_BOX, "flex-initial bg-neutral field-sizing-content")}
           onEnd={() => setInitialName(null)}
           finalFocus={finalFocus}
         />
@@ -37,7 +37,7 @@ export const FileTitle = ({ projectId, directory, entry, className, finalFocus }
           type="button"
           title={`Rename ${entry.name}`}
           onClick={() => setInitialName(entry.name)}
-          className={cn(NAME, "flex cursor-text focus-ring hover:bg-neutral-subtle-hovered")}
+          className={cn(NAME_BOX, "flex cursor-text focus-ring hover:bg-neutral-subtle-hovered")}
         >
           <EntryName name={entry.name} />
         </button>
