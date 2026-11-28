@@ -8,7 +8,6 @@ import { type ChatListItem, useOpenChatItemId } from "./chat-items.ts";
 import { useConfirmDeleteChats } from "./delete-chats.tsx";
 import { DraftChatItem } from "./draft-chat-item.tsx";
 import { type RowSelectionOptions, useRowSelection } from "./row-selection.tsx";
-import { SelectionActions } from "./selection-actions.tsx";
 
 interface RowProps extends Omit<RowSelectionOptions, "id"> {
   readonly item: ChatListItem;
@@ -55,44 +54,41 @@ export const ChatList = ({ projectId, items, titleOf }: Props) => {
   const sections = [...Map.groupBy(items.entries(), ([, item]) => titleOf(item))];
 
   return (
-    <>
-      <div className="contents" onKeyDown={onKeyDown}>
-        {sections.map(([title, rows]) => (
-          <NavSection
-            key={title}
-            title={title}
-            menu={{
-              label: `${title} actions`,
-              items: (
-                <>
-                  <Menu.Item
-                    icon={CheckmarkCircle02Icon}
-                    onClick={() => selection.replace(rows.map(([, { id }]) => id))}
-                  >
-                    Select All
-                  </Menu.Item>
-                  <Menu.Separator />
-                  <Menu.Item icon={Delete02Icon} onClick={() => confirmDelete(rows.map(([, item]) => item))}>
-                    Delete All
-                  </Menu.Item>
-                </>
-              ),
-            }}
-          >
-            {rows.map(([index, item]) => (
-              <Row
-                key={item.id}
-                item={item}
-                index={index}
-                openId={openId}
-                selection={selection}
-                onDelete={confirmDeleteSelected}
-              />
-            ))}
-          </NavSection>
-        ))}
-      </div>
-      <SelectionActions selection={selection} onKeyDown={onKeyDown} onDelete={confirmDeleteSelected} />
-    </>
+    <div className="contents" onKeyDown={onKeyDown}>
+      {sections.map(([title, rows]) => (
+        <NavSection
+          key={title}
+          title={title}
+          menu={{
+            label: `${title} actions`,
+            items: (
+              <>
+                <Menu.Item
+                  icon={CheckmarkCircle02Icon}
+                  onClick={() => selection.replace(rows.map(([, { id }]) => id))}
+                >
+                  Select All
+                </Menu.Item>
+                <Menu.Separator />
+                <Menu.Item icon={Delete02Icon} onClick={() => confirmDelete(rows.map(([, item]) => item))}>
+                  Delete All
+                </Menu.Item>
+              </>
+            ),
+          }}
+        >
+          {rows.map(([index, item]) => (
+            <Row
+              key={item.id}
+              item={item}
+              index={index}
+              openId={openId}
+              selection={selection}
+              onDelete={confirmDeleteSelected}
+            />
+          ))}
+        </NavSection>
+      ))}
+    </div>
   );
 };

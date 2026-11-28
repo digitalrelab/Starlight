@@ -1,17 +1,17 @@
 import { CheckmarkCircle02Icon, Delete02Icon } from "@hugeicons-pro/core-stroke-rounded";
 import { Menu } from "@starlight/ui";
-import type { MouseEvent, ReactNode } from "react";
+import { type MouseEvent, type ReactNode, useSyncExternalStore } from "react";
 import { formatNumber } from "#renderer/lib/format.ts";
 import {
   isPlain,
+  type Modifiers,
   modifiersOf,
   type SelectionStore,
-  useIsSelected,
   useSelectedCount,
 } from "#renderer/lib/selection.ts";
 
 export interface RowSelection {
-  readonly selected: boolean;
+  readonly selected: boolean | undefined;
   readonly onClick: (event: MouseEvent) => void;
   readonly menuFor: (items: ReactNode) => ReactNode;
 }
@@ -24,19 +24,17 @@ export interface RowSelectionOptions {
   readonly onDelete: () => void;
 }
 
-interface RowMenuProps extends Pick<RowSelectionOptions, "selection" | "index" | "onDelete"> {
-  readonly selected: boolean;
+interface RowMenuProps extends Pick<RowSelectionOptions, "selection" | "onDelete"> {
+  readonly selected: boolean | undefined;
+  readonly onToggle: () => void;
   readonly children: ReactNode;
 }
 
-const RowMenu = ({ selection, index, selected, onDelete, children }: RowMenuProps) => {
+const RowMenu = ({ selection, selected, onToggle, onDelete, children }: RowMenuProps) => {
   const count = useSelectedCount(selection);
   return (
     <>
-      <Menu.Item
-        icon={CheckmarkCircle02Icon}
-        onClick={() => selection.select(index, { toggle: true, extend: false })}
-      >
+      <Menu.Item icon={CheckmarkCircle02Icon} onClick={onToggle}>
         {selected ? "Deselect" : "Select"}
       </Menu.Item>
       {selected && count > 1 ? (
@@ -60,16 +58,27 @@ export const useRowSelection = ({
   openId,
   onDelete,
 }: RowSelectionOptions): RowSelection => {
-  const selected = useIsSelected(selection, id);
+  const selected = useSyncExternalStore(selection.subscribe, () =>
+    selection.selectedCount() === 0 ? undefined : selection.has(id),
+  );
+  const select = (modifiers: Modifiers) => {
+    if (selection.selectedCount() === 0 && openId !== undefined && openId !== id) selection.follow(openId);
+    selection.select(index, modifiers);
+  };
   return {
     selected,
     onClick: (event) => {
       if (isPlain(event)) return selection.clear();
       event.preventDefault();
-      selection.select(index, modifiersOf(event), selection.selectedCount() === 0 ? openId : undefined);
+      select(modifiersOf(event));
     },
     menuFor: (items) => (
-      <RowMenu selection={selection} index={index} selected={selected} onDelete={onDelete}>
+      <RowMenu
+        selection={selection}
+        selected={selected}
+        onToggle={() => select({ toggle: true, extend: false })}
+        onDelete={onDelete}
+      >
         {items}
       </RowMenu>
     ),

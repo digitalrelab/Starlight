@@ -51,13 +51,13 @@ export const createSelection = () => {
       if (ids.length === state.ids.size && anchor === state.anchor && focus === state.focus) return;
       commit({ ids: new Set(ids), anchor, focus });
     },
-    select: (index: number, { toggle, extend }: Modifiers, from = state.anchor) => {
+    select: (index: number, { toggle, extend }: Modifiers) => {
       const id = items[index];
       if (id === undefined) return;
-      const anchor = from === undefined ? undefined : positions.get(from);
+      const anchor = state.anchor === undefined ? undefined : positions.get(state.anchor);
       if (extend && anchor !== undefined) {
         const range = items.slice(Math.min(anchor, index), Math.max(anchor, index) + 1);
-        commit({ ids: new Set(toggle ? [...state.ids, ...range] : range), anchor: from, focus: id });
+        commit({ ids: new Set(toggle ? [...state.ids, ...range] : range), anchor: state.anchor, focus: id });
       } else if (toggle) {
         const ids = new Set(state.ids);
         if (!ids.delete(id)) ids.add(id);

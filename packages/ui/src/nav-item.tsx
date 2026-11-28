@@ -1,7 +1,6 @@
-import { Tick02Icon } from "@hugeicons-pro/core-stroke-rounded";
 import { mergeProps, useRender } from "@base-ui/react";
 import { cn } from "cn";
-import { type Glyph, Icon, renderGlyph } from "./icon.tsx";
+import { type Glyph, renderGlyph } from "./icon.tsx";
 import { ContextMenu } from "./menu.tsx";
 import { type NavMenu, NavMenuButton } from "./nav-menu.tsx";
 
@@ -23,26 +22,37 @@ const tones = {
   },
 } as const;
 
-const SELECTED = "bg-neutral pr-14 highlighted:bg-neutral-hovered group-engaged/nav:bg-neutral-hovered";
+const SELECTED = "bg-selected highlighted:bg-selected-hovered group-engaged/nav:bg-selected-hovered";
+
+const CURRENT = cn(
+  "aria-[current=page]:bg-selected aria-[current=page]:text-selected",
+  "aria-[current=page]:highlighted:bg-selected-hovered aria-[current=page]:group-engaged/nav:bg-selected-hovered",
+);
+
+const CURRENT_UNSELECTED = cn(
+  "aria-[current=page]:bg-neutral",
+  "aria-[current=page]:highlighted:bg-neutral-hovered aria-[current=page]:group-engaged/nav:bg-neutral-hovered",
+);
 
 const NavItemControl = ({
   icon,
   tone = "neutral",
+  selected,
   render,
   className,
   children,
   ...props
-}: Omit<NavItemProps, "menu" | "selected">) =>
+}: Omit<NavItemProps, "menu">) =>
   useRender({
     render,
     defaultTagName: "button",
     props: mergeProps<"button">(
       {
+        "aria-description": selected ? "Selected" : undefined,
         className: cn(
           "group flex h-8 w-full items-center gap-2 rounded-md px-2 text-base text-default focus-ring disabled:opacity-50",
-          tones[tone].item,
-          "aria-[current=page]:bg-selected aria-[current=page]:text-selected",
-          "aria-[current=page]:highlighted:bg-selected-hovered aria-[current=page]:group-engaged/nav:bg-selected-hovered",
+          selected ? SELECTED : tones[tone].item,
+          selected === false ? CURRENT_UNSELECTED : CURRENT,
           className,
         ),
         children: (
@@ -60,23 +70,12 @@ const NavItemControl = ({
     ),
   });
 
-export const NavItem = ({ menu, selected = false, className, ...props }: NavItemProps) =>
+export const NavItem = ({ menu, className, ...props }: NavItemProps) =>
   menu ? (
     <ContextMenu.Root>
       <div className="group/nav relative">
-        <ContextMenu.Trigger
-          render={<NavItemControl className={cn(selected ? SELECTED : "pr-8", className)} {...props} />}
-        />
-        {selected ? (
-          <span
-            role="img"
-            aria-label="Selected"
-            className="pointer-events-none absolute inset-y-0 right-2 my-auto grid size-4 place-items-center rounded-full bg-selected-bold text-inverse"
-          >
-            <Icon icon={Tick02Icon} size={10} strokeWidth={2.5} />
-          </span>
-        ) : null}
-        <NavMenuButton menu={menu} className={cn("absolute inset-y-0", selected ? "right-7" : "right-1")} />
+        <ContextMenu.Trigger render={<NavItemControl className={cn("pr-8", className)} {...props} />} />
+        <NavMenuButton menu={menu} className="absolute inset-y-0 right-1" />
       </div>
       <ContextMenu.Popup>{menu.items}</ContextMenu.Popup>
     </ContextMenu.Root>
