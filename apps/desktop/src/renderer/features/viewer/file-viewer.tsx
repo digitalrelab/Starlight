@@ -2,9 +2,6 @@ import { ArrowLeft01Icon } from "@hugeicons-pro/core-stroke-rounded";
 import { type Entry, type EntryRef, entryKey } from "@starlight/client";
 import { Button, Icon, Theater, useShortcuts } from "@starlight/ui";
 import { useEffect, useEffectEvent, useState } from "react";
-import { useDirectoryMedia } from "#renderer/features/files/directory-media.ts";
-import { EntryIcon } from "#renderer/features/files/entry-icon.tsx";
-import { itemKindOf } from "#renderer/features/files/kind-icon.tsx";
 import { Inspector } from "#renderer/features/inspector/inspector.tsx";
 import {
   INSPECTOR_SHORTCUT,
@@ -15,6 +12,7 @@ import {
 import { useStore } from "#renderer/lib/store.ts";
 import { useStarlight } from "#renderer/lib/context.ts";
 import { FileStage } from "./file-stage.tsx";
+import { FileTitle } from "./file-title.tsx";
 import { FolderNavigation } from "./folder-navigation.tsx";
 import { fileBytes } from "#renderer/features/files/file-bytes.ts";
 import { fileIsText } from "#renderer/features/files/file-is-text.ts";
@@ -60,19 +58,6 @@ const usePrefetch = (projectId: string, directory: EntryRef, details: boolean) =
   };
 };
 
-const TitleIcon = ({
-  projectId,
-  directory,
-  entry,
-}: {
-  readonly projectId: string;
-  readonly directory: EntryRef;
-  readonly entry: Entry;
-}) => {
-  const media = useDirectoryMedia(projectId, directory)?.get(entryKey(entry.ref));
-  return <EntryIcon kind={itemKindOf(entry)} token={media?.token ?? null} />;
-};
-
 export const FileViewer = ({
   projectId,
   directory,
@@ -98,9 +83,13 @@ export const FileViewer = ({
   }, [prefetch, next, previous]);
 
   const [shownAt, setShownAt] = useState(index);
+  const [shownFileId, setShownFileId] = useState(current?.fileId ?? null);
   if (index >= 0 && index !== shownAt) setShownAt(index);
+  if (current && current.fileId !== shownFileId) setShownFileId(current.fileId);
   const recover = useEffectEvent(() => {
-    const fallback = files[Math.min(shownAt, files.length - 1)];
+    const fallback =
+      files.find(({ fileId }) => fileId !== null && fileId === shownFileId) ??
+      files[Math.min(shownAt, files.length - 1)];
     if (fallback) onShow(fallback.ref);
     else onClose();
   });
@@ -129,10 +118,12 @@ export const FileViewer = ({
         </Theater.Start>
         <Theater.Title>
           {current ? (
-            <>
-              <TitleIcon projectId={projectId} directory={directory} entry={current} />
-              <span className="truncate">{current.name}</span>
-            </>
+            <FileTitle
+              key={entryKey(current.ref)}
+              projectId={projectId}
+              directory={directory}
+              entry={current}
+            />
           ) : null}
           <span ref={setStatusSlot} className="flex shrink-0 items-center empty:hidden" />
         </Theater.Title>
