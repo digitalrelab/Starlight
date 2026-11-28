@@ -1,4 +1,5 @@
 import { createContext, type RefObject, use, useEffect, useEffectEvent } from "react";
+import { isEditable } from "./editable.ts";
 import type { Shortcut } from "./kbd.tsx";
 
 export interface ShortcutBinding {
@@ -28,8 +29,8 @@ const FLAGS = Object.entries(MODIFIERS);
 
 const NAMED: Readonly<Record<string, string>> = { Space: " " };
 
-const KEY_CONSUMERS =
-  'input, textarea, select, [role="menu"], [role="menuitem"], [role="menuitemcheckbox"], [role="menuitemradio"], [role="option"]';
+const MENUS =
+  '[role="menu"], [role="menuitem"], [role="menuitemcheckbox"], [role="menuitemradio"], [role="option"]';
 
 export const ShortcutSurface = createContext<RefObject<Element | null>>({
   current: document.documentElement,
@@ -47,8 +48,7 @@ const matches = (shortcut: Shortcut, event: KeyboardEvent) => {
 };
 
 const consumesKeys = (target: EventTarget | null) =>
-  target instanceof Element &&
-  ((target instanceof HTMLElement && target.isContentEditable) || target.closest(KEY_CONSUMERS) !== null);
+  isEditable(target) || (target instanceof Element && target.closest(MENUS) !== null);
 
 const reaches = (shortcut: Shortcut, event: KeyboardEvent) =>
   shortcut.some((token) => token !== "Shift" && token in MODIFIERS) || !consumesKeys(event.target);

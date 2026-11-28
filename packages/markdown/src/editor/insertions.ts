@@ -1,5 +1,5 @@
 import type { EditorState, TransactionSpec } from "@codemirror/state";
-import { EMBED_OPENER } from "./embeds.ts";
+import { EMBED_OPENER } from "./embeds/lines.ts";
 
 type Markup = (lineBreak: string) => readonly [before: string, after: string];
 
