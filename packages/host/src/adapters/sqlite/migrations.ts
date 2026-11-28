@@ -1,6 +1,9 @@
+import type { FileId } from "@starlight/contracts";
 import { Effect } from "effect";
-import { Migrator, SqlClient } from "effect/sql";
+import { Migrator, SqlClient, type SqlError } from "effect/sql";
+import { BATCH_SIZE } from "./batched.ts";
 import { wordsOf } from "./entry-words.ts";
+import { insertSwatches } from "./swatches.ts";
 
 export const migrations = Migrator.fromRecord({
   "0001_init": Effect.gen(function* () {
@@ -298,5 +301,40 @@ export const migrations = Migrator.fromRecord({
       UPDATE chat_messages SET parts = json_array(json_object('_tag', 'Text', 'text', text)) WHERE text != ''
     `;
     yield* sql`ALTER TABLE chat_messages DROP COLUMN text`;
+  }),
+  "0020_swatches": Effect.gen(function* () {
+    const sql = yield* SqlClient.SqlClient;
+    yield* sql`
+      CREATE TABLE swatches (
+        file_id TEXT NOT NULL,
+        color TEXT NOT NULL,
+        share REAL NOT NULL,
+        family TEXT NOT NULL,
+        l REAL NOT NULL,
+        a REAL NOT NULL,
+        b REAL NOT NULL
+      )
+    `;
+    yield* sql`CREATE INDEX swatches_by_file ON swatches (file_id)`;
+    yield* sql`CREATE INDEX swatches_by_family ON swatches (family)`;
+    yield* sql`CREATE INDEX swatches_by_lightness ON swatches (l)`;
+    const backfill = (after: string): Effect.Effect<void, SqlError.SqlError> =>
+      Effect.flatMap(
+        sql<{ readonly file_id: FileId; readonly value: string }>`
+          SELECT file_id, value FROM facts
+          WHERE fact = 'palette' AND value IS NOT NULL AND file_id > ${after}
+          ORDER BY file_id
+          LIMIT ${BATCH_SIZE}
+        `,
+        (palettes) => {
+          const last = palettes.at(-1);
+          if (!last) return Effect.void;
+          return insertSwatches(
+            sql,
+            palettes.map(({ file_id, value }) => ({ fileId: file_id, value })),
+          ).pipe(Effect.andThen(backfill(last.file_id)));
+        },
+      );
+    yield* backfill("");
   }),
 });

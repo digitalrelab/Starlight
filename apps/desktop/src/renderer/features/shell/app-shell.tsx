@@ -23,7 +23,7 @@ export const AppShell = ({ sidebar, footer, children }: Props) => (
             label="Search"
             icon={Search01Icon}
             shortcut={COMMAND_PALETTE_SHORTCUT}
-            onClick={openCommandPalette}
+            onClick={() => openCommandPalette()}
           />
         </div>
       </div>

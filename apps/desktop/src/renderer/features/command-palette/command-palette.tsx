@@ -8,7 +8,6 @@ import type { Project } from "@starlight/client";
 import { Command, type CommandGroup, type CommandItem, Icon } from "@starlight/ui";
 import { useQueries, useQuery } from "@tanstack/react-query";
 import { useNavigate, useParams } from "@tanstack/react-router";
-import { useState } from "react";
 import { Channel } from "#shared/channels.ts";
 import { COMMAND_PALETTE_KEY } from "#shared/command-palette.ts";
 import { chatLink, newChatLink } from "#renderer/features/agent/chat-links.ts";
@@ -26,10 +25,14 @@ export const COMMAND_PALETTE_SHORTCUT = ["Meta", COMMAND_PALETTE_KEY];
 const RECENT_CHATS = 5;
 
 const isOpen = defineStore(false);
+const query = defineStore("");
 
-onMainMessage(Channel.commandPalette, () => isOpen.set(!isOpen.get()));
+export const openCommandPalette = (text = "") => {
+  query.set(text);
+  isOpen.set(true);
+};
 
-export const openCommandPalette = () => isOpen.set(true);
+onMainMessage(Channel.commandPalette, () => (isOpen.get() ? isOpen.set(false) : openCommandPalette()));
 
 const useChatItems = (projects: ReadonlyArray<Project>): ReadonlyArray<CommandItem> => {
   const { queries } = useStarlight();
@@ -55,8 +58,8 @@ const Palette = ({ createProject }: { readonly createProject: () => void }) => {
   const { queries } = useStarlight();
   const navigate = useNavigate();
   const { projectId } = useParams({ strict: false });
-  const [query, setQuery] = useState("");
-  const text = query.trim();
+  const typed = useStore(query);
+  const text = typed.trim();
   const projects = useQuery(queries.projects()).data ?? [];
   const project = projects.find(({ id }) => id === projectId);
   const chats = useChatItems(projects);
@@ -119,8 +122,8 @@ const Palette = ({ createProject }: { readonly createProject: () => void }) => {
   return (
     <Command.Root
       placeholder="Search or jump to…"
-      query={query}
-      onQueryChange={setQuery}
+      query={typed}
+      onQueryChange={query.set}
       groups={groups}
       onActivate={(item) => {
         isOpen.set(false);

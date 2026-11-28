@@ -19,7 +19,7 @@ import {
 import { EntryRef, ProjectId } from "./ids.ts";
 import { IgnorePattern } from "./ignore.ts";
 import { FileDetails, FileSource, FileVersion, Media, MediaUpdate } from "./media.ts";
-import { ReferenceMatch } from "./search.ts";
+import { ColorQuery, EntryMatch, ReferenceMatch } from "./search.ts";
 import { UpdaterState } from "./update.ts";
 import { Project } from "./project.ts";
 
@@ -101,6 +101,10 @@ export class HostRpcs extends RpcGroup.make(
       relativeTo: Schema.NullOr(EntryRef),
     },
     success: Schema.Array(ReferenceMatch),
+  }),
+  Rpc.make("SearchColor", {
+    payload: { color: ColorQuery, projectId: Schema.NullOr(ProjectId), includeHidden: Schema.Boolean },
+    success: Schema.Array(EntryMatch),
   }),
   Rpc.make("LocateEntry", {
     payload: { ref: EntryRef },

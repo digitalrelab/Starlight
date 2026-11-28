@@ -1,4 +1,5 @@
-import type { EntryMatch, EntryReferenceMatch } from "@starlight/client";
+import { familyNamed, HEX_COLOR, shadeNamed, shadeOf } from "@starlight/color";
+import type { ColorQuery, EntryMatch, EntryReferenceMatch } from "@starlight/client";
 import type { CommandGroup, CommandItem } from "@starlight/ui";
 import { keepPreviousData, useQuery } from "@tanstack/react-query";
 import { useNavigate } from "@tanstack/react-router";
@@ -12,18 +13,36 @@ import { useStore } from "#renderer/lib/store.ts";
 
 const MIN_QUERY = 2;
 
+interface ColorSearch {
+  readonly label: string;
+  readonly query: ColorQuery;
+}
+
+const colorSearchOf = (text: string): ColorSearch | null => {
+  const family = familyNamed(text);
+  if (family) return { label: family, query: { _tag: "Family", family } };
+  if (HEX_COLOR.test(text)) return { label: shadeOf(text).name, query: { _tag: "Similar", color: text } };
+  const shade = shadeNamed(text);
+  return shade ? { label: shade.name, query: { _tag: "Similar", color: shade.hex } } : null;
+};
+
 export const useEntryGroups = (text: string, projectId: string | null): ReadonlyArray<CommandGroup> => {
   const { queries } = useStarlight();
   const navigate = useNavigate();
+  const includeHidden = useStore(hiddenFiles) === "show";
   const searching = text.length >= MIN_QUERY;
+  const color = colorSearchOf(text);
   const { data = [] } = useQuery({
-    ...queries.referenceSearch(text, projectId, useStore(hiddenFiles) === "show"),
+    ...queries.referenceSearch(text, projectId, includeHidden),
     enabled: searching,
     placeholderData: keepPreviousData,
     select: (matches) => matches.filter((match): match is EntryReferenceMatch => match._tag === "Entry"),
   });
+  const { data: colored = [] } = useQuery(
+    queries.colorSearch(color?.query ?? null, projectId, includeHidden),
+  );
   if (!searching) return [];
-  const detailOf = disambiguate(data);
+  const detailOf = disambiguate([...data, ...colored]);
   const itemOf = (match: EntryMatch): CommandItem => ({
     key: JSON.stringify(match.ref),
     label: match.location.name,
@@ -37,6 +56,7 @@ export const useEntryGroups = (text: string, projectId: string | null): Readonly
   const folders = data.filter(({ location }) => location.kind === "directory");
   const files = data.filter(({ location }) => location.kind !== "directory");
   return [
+    { label: color?.label ?? "", items: colored.map(itemOf) },
     { label: "Folders", items: folders.map(itemOf) },
     { label: "Files", items: files.map(itemOf) },
   ];
