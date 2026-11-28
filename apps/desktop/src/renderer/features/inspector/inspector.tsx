@@ -86,7 +86,7 @@ export const Inspector = ({ projectId, directory, entry }: Props) => {
   const { queries } = useStarlight();
   const { data: details } = useQuery(queries.fileDetails(projectId, directory, entry.ref));
   return (
-    <ScrollArea className="flex-1 [container-type:inline-size]">
+    <ScrollArea className="[container-type:inline-size]">
       {details ? (
         <div className="flex flex-col gap-2">
           <DetailsCard details={details} />
