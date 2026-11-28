@@ -6,13 +6,13 @@ const AXES = {
   vertical: {
     fade: "scroll-fade-y",
     content: { minWidth: 0 },
-    scrollbar: "w-1 justify-center",
+    scrollbar: "w-1",
     thumb: "w-full",
   },
   horizontal: {
     fade: "scroll-fade-x",
     content: undefined,
-    scrollbar: "h-1 flex-col justify-center",
+    scrollbar: "h-1 flex-col",
     thumb: "h-full",
   },
 };
@@ -48,7 +48,7 @@ export const ScrollArea = ({
       <BaseScrollArea.Scrollbar
         orientation={orientation}
         className={cn(
-          "m-1 flex opacity-0 transition-opacity data-[hovering]:opacity-100 data-[scrolling]:opacity-100",
+          "m-1 flex justify-center opacity-0 transition-opacity data-[hovering]:opacity-100 data-[scrolling]:opacity-100",
           axis.scrollbar,
         )}
       >
