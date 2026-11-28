@@ -29,13 +29,13 @@ interface Match {
   readonly to: number;
 }
 
-export interface Tally {
+interface Tally {
   readonly total: number;
   readonly current: number | undefined;
   readonly capped: boolean;
 }
 
-export interface Finding {
+interface Finding {
   readonly open: boolean;
   readonly focusRequest: number;
   readonly text: string;

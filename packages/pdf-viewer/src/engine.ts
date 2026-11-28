@@ -1,5 +1,5 @@
 import type { Tally } from "@starlight/ui";
-import { AnnotationEditorType, AnnotationMode, PasswordResponses } from "pdfjs-dist";
+import { AnnotationEditorType, AnnotationMode } from "pdfjs-dist";
 import {
   EventBus,
   LinkTarget,
@@ -9,6 +9,7 @@ import {
 } from "pdfjs-dist/web/pdf_viewer.mjs";
 import { type OpenPdf, openPdf, type PdfSource } from "./document.ts";
 import { createFind } from "./find.ts";
+import "./pdfjs.css";
 
 const FIT = "auto";
 const PINCH_SENSITIVITY = 0.01;
@@ -113,11 +114,11 @@ export const createEngine = ({ container, pages, onStatus, onPosition, onTally }
       const pdf = openPdf({
         ...source,
         password,
-        onLocked: (unlock, reason) => {
+        onLocked: (unlock, rejected) => {
           if (cancelled) return;
           onStatus({
             kind: "locked",
-            rejected: reason === PasswordResponses.INCORRECT_PASSWORD,
+            rejected,
             unlock: (typed) => {
               password = typed;
               unlock(typed);
@@ -137,13 +138,19 @@ export const createEngine = ({ container, pages, onStatus, onPosition, onTally }
         () => {
           if (cancelled) return;
           pdf.close();
-          if (!shown) onStatus({ kind: "failed" });
+          onStatus({ kind: shown ? "ready" : "failed" });
         },
       );
       return () => {
         cancelled = true;
         if (shown !== pdf) pdf.close();
       };
+    },
+    selectedLine: () => {
+      const selection = document.getSelection();
+      if (!selection || !pages.contains(selection.anchorNode)) return "";
+      const text = selection.toString().trim();
+      return text.includes("\n") ? "" : text;
     },
     goToPage: (page: number) => {
       viewer.currentPageNumber = Math.max(1, Math.min(viewer.pagesCount, page));

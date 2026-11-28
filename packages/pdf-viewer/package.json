@@ -2,9 +2,6 @@
   "name": "@starlight/pdf-viewer",
   "private": true,
   "type": "module",
-  "imports": {
-    "#*": "./src/*"
-  },
   "exports": {
     ".": "./src/index.ts",
     "./style.css": "./src/style.css"
@@ -12,7 +9,6 @@
   "dependencies": {
     "@hugeicons-pro/core-stroke-rounded": "catalog:",
     "@starlight/ui": "workspace:*",
-    "cn": "catalog:",
     "pdfjs-dist": "catalog:"
   },
   "devDependencies": {

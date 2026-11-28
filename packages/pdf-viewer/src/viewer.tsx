@@ -10,11 +10,11 @@ const focus = ({ current }: RefObject<HTMLElement | null>) => current?.focus({ p
 interface Props {
   readonly url: string;
   readonly assetsUrl: string;
-  readonly failure?: ReactNode;
+  readonly failure: ReactNode;
   readonly className?: string;
 }
 
-export const PdfViewer = ({ url, assetsUrl, failure = "This file can’t be opened", className }: Props) => {
+export const PdfViewer = ({ url, assetsUrl, failure, className }: Props) => {
   const container = useRef<HTMLDivElement>(null);
   const pages = useRef<HTMLDivElement>(null);
   const engine = useRef<PdfEngine>(null);
@@ -22,6 +22,12 @@ export const PdfViewer = ({ url, assetsUrl, failure = "This file can’t be open
   const [position, setPosition] = useState<PdfPosition | null>(null);
   const [tally, setTally] = useState<Tally>();
   const isReady = status.kind === "ready";
+  const notice =
+    status.kind === "locked" ? (
+      <Unlock rejected={status.rejected} onUnlock={status.unlock} />
+    ) : status.kind === "failed" ? (
+      failure
+    ) : null;
   const finding = useFind({ engine, enabled: isReady, tally, onClose: () => focus(container) });
 
   useEffect(() => {
@@ -62,7 +68,7 @@ export const PdfViewer = ({ url, assetsUrl, failure = "This file can’t be open
         className="h-full"
         viewportClassName="absolute inset-0 mask-none"
       >
-        <div ref={pages} className="pdf-pages" />
+        <div ref={pages} className="pdfViewer" />
       </ScrollArea>
       {isReady && position ? (
         <Controls
@@ -74,14 +80,8 @@ export const PdfViewer = ({ url, assetsUrl, failure = "This file can’t be open
           onZoomToFit={() => engine.current?.zoomToFit()}
         />
       ) : null}
-      {status.kind === "locked" || status.kind === "failed" ? (
-        <div className="absolute inset-0 flex flex-col items-center justify-center gap-3 bg-surface-raised text-subtle">
-          {status.kind === "locked" ? (
-            <Unlock rejected={status.rejected} onUnlock={status.unlock} />
-          ) : (
-            failure
-          )}
-        </div>
+      {notice ? (
+        <div className="absolute inset-0 flex items-center justify-center bg-surface-raised">{notice}</div>
       ) : null}
     </div>
   );

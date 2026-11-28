@@ -1,6 +1,7 @@
 import {
   getDocument,
   GlobalWorkerOptions,
+  PasswordResponses,
   type PDFDocumentLoadingTask,
   type PDFDocumentProxy,
   PDFWorker,
@@ -13,7 +14,7 @@ export interface PdfSource {
   readonly url: string;
   readonly assetsUrl: string;
   readonly password: string | undefined;
-  readonly onLocked: (unlock: (password: string) => void, reason: number) => void;
+  readonly onLocked: (unlock: (password: string) => void, rejected: boolean) => void;
 }
 
 export interface OpenPdf {
@@ -47,7 +48,8 @@ export const openPdf = ({ url, assetsUrl, password, onLocked }: PdfSource): Open
       standardFontDataUrl: `${assetsUrl}standard_fonts/`,
       wasmUrl: `${assetsUrl}wasm/`,
     });
-    task.onPassword = onLocked;
+    task.onPassword = (unlock: (password: string) => void, reason: number) =>
+      onLocked(unlock, reason === PasswordResponses.INCORRECT_PASSWORD);
     return task.promise;
   };
 

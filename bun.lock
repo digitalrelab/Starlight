@@ -158,7 +158,6 @@
       "dependencies": {
         "@hugeicons-pro/core-stroke-rounded": "catalog:",
         "@starlight/ui": "workspace:*",
-        "cn": "catalog:",
         "pdfjs-dist": "catalog:",
       },
       "devDependencies": {

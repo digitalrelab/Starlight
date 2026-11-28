@@ -1,195 +1,46 @@
 @source "./";
 
-.pdf-pages {
-  width: max-content;
-  min-width: 100%;
-  padding: 1rem 0 4.5rem;
+.pdfViewer {
+  --page-border: none;
+  --page-margin: 0 auto 1rem;
+
+  contain: inline-size;
+  padding-block: 1rem 4.5rem;
 }
 
-.pdf-pages .page {
-  --user-unit: 1;
-  --total-scale-factor: calc(var(--scale-factor) * var(--user-unit));
-  --scale-round-x: 1px;
-  --scale-round-y: 1px;
-
+.pdfViewer .page {
   @apply shadow-lifted;
-  position: relative;
-  margin: 0 auto 1rem;
-  direction: ltr;
-  background: white;
 }
 
-.pdf-pages .canvasWrapper {
-  width: 100%;
-  height: 100%;
-  overflow: hidden;
-}
-
-.pdf-pages .canvasWrapper canvas {
-  position: absolute;
-  inset: 0;
-  display: block;
-  width: 100%;
-  height: 100%;
-  contain: content;
-}
-
-.pdf-pages .canvasWrapper canvas.detailView {
-  image-rendering: pixelated;
-}
-
-.pdf-pages [data-main-rotation="90"] {
-  transform: rotate(90deg) translateY(-100%);
-}
-
-.pdf-pages [data-main-rotation="180"] {
-  transform: rotate(180deg) translate(-100%, -100%);
-}
-
-.pdf-pages [data-main-rotation="270"] {
-  transform: rotate(270deg) translateX(-100%);
-}
-
-.pdf-pages .textLayer {
-  --min-font-size: 1;
-  --text-scale-factor: calc(var(--total-scale-factor) * var(--min-font-size));
-  --min-font-size-inv: calc(1 / var(--min-font-size));
-
-  position: absolute;
-  inset: 0;
-  z-index: 0;
-  overflow: clip;
-  color-scheme: only light;
-  line-height: 1;
-  text-align: initial;
-  text-size-adjust: none;
-  transform-origin: 0 0;
-}
-
-.pdf-pages .textLayer :is(span, br) {
-  position: absolute;
-  color: transparent;
-  white-space: pre;
-  cursor: text;
-  user-select: text;
-  transform-origin: 0 0;
-}
-
-.pdf-pages .textLayer > :not(.markedContent),
-.pdf-pages .textLayer .markedContent span:not(.markedContent) {
-  --font-height: 0;
-  --scale-x: 1;
-  --rotate: 0deg;
-
-  z-index: 1;
-  font-size: calc(var(--text-scale-factor) * var(--font-height));
-  transform: rotate(var(--rotate)) scaleX(var(--scale-x)) scale(var(--min-font-size-inv));
-}
-
-.pdf-pages .textLayer .markedContent {
-  display: contents;
-}
-
-.pdf-pages .textLayer span[role="img"] {
-  cursor: default;
-  user-select: none;
-}
-
-.pdf-pages .textLayer ::selection {
+.pdfViewer .textLayer span::selection {
   @apply bg-selection;
 }
 
-.pdf-pages .textLayer br::selection {
-  background: transparent;
-}
-
-.pdf-pages .textLayer .endOfContent {
-  position: absolute;
-  inset: 100% 0 0;
-  z-index: 0;
-  display: block;
-  cursor: default;
-  user-select: none;
-}
-
-.pdf-pages .textLayer.selecting .endOfContent {
-  top: 0;
-}
-
-.pdf-pages .textLayer:has(.highlight) {
+.pdfViewer .textLayer:has(.highlight) {
   mix-blend-mode: multiply;
 }
 
-.pdf-pages .textLayer .highlight {
-  @apply rounded-xs bg-warning-bold/30;
+.pdfViewer .textLayer .highlight {
+  --highlight-bg-color: --alpha(var(--background-color-warning-bold) / 30%);
+  --highlight-selected-bg-color: var(--background-color-warning-bold);
 }
 
-.pdf-pages .textLayer .highlight.appended {
-  position: initial;
-}
-
-.pdf-pages .textLayer .highlight.selected {
-  @apply bg-warning-bold;
+.pdfViewer .textLayer .highlight.selected {
   scroll-margin-top: 8rem;
 }
 
-.pdf-pages .annotationLayer {
-  position: absolute;
-  top: 0;
-  left: 0;
-  color-scheme: only light;
-  pointer-events: none;
-  transform-origin: 0 0;
+.pdfViewer .annotationLayer .linkAnnotation > a:hover {
+  @apply rounded-xs bg-selected opacity-100;
 }
 
-.pdf-pages .annotationLayer section {
-  position: absolute;
-  box-sizing: border-box;
-  pointer-events: auto;
-  text-align: initial;
-  transform-origin: 0 0;
+.pdfViewer .annotationLayer .popup {
+  @apply rounded-md bg-surface-overlay p-2 font-sans text-sm text-default shadow-overlay outline-none;
 }
 
-.pdf-pages .textLayer.selecting ~ .annotationLayer section {
-  pointer-events: none;
+.pdfViewer .annotationLayer .popup * {
+  font-size: inherit;
 }
 
-.pdf-pages .annotationLayer .linkAnnotation > a {
-  position: absolute;
-  inset: 0;
-}
-
-.pdf-pages .annotationLayer .linkAnnotation > a:hover {
-  @apply rounded-xs bg-selected;
-}
-
-.pdf-pages .annotationLayer .textAnnotation img {
-  position: absolute;
-  inset: 0;
-  width: 100%;
-  height: 100%;
-}
-
-.pdf-pages .annotationLayer .popupTriggerArea {
-  @apply cursor-interactive;
-}
-
-.pdf-pages .annotationLayer .popupAnnotation {
-  position: absolute;
-  width: max-content;
-  max-width: 45%;
-  pointer-events: none;
-}
-
-.pdf-pages .annotationLayer .popup {
-  @apply rounded-md bg-surface-overlay p-2 text-sm text-default shadow-overlay select-text;
-  pointer-events: auto;
-}
-
-.pdf-pages .annotationLayer .popup .title {
-  @apply font-semibold;
-}
-
-.pdf-pages .annotationLayer .popup .popupDate {
-  @apply text-subtle;
+.pdfViewer .annotationLayer .popupContent {
+  @apply border-default;
 }

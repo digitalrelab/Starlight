@@ -9,11 +9,6 @@ interface FindOptions {
   readonly onClose: () => void;
 }
 
-const selectedLine = () => {
-  const selected = document.getSelection()?.toString().trim() ?? "";
-  return selected.includes("\n") ? "" : selected;
-};
-
 export const useFind = ({ engine, enabled, tally, onClose }: FindOptions): Finding => {
   const [open, setOpen] = useState(false);
   const [focusRequest, setFocusRequest] = useState(0);
@@ -37,14 +32,11 @@ export const useFind = ({ engine, enabled, tally, onClose }: FindOptions): Findi
     setFocusRequest(focusRequest + 1);
     if (open) return;
     setOpen(true);
-    find(selectedLine() || text);
+    find(engine.current?.selectedLine() || text);
   };
 
   useShortcuts([
-    {
-      shortcut: ["Meta", "f"],
-      run: enabled ? show : undefined,
-    },
+    { shortcut: ["Meta", "f"], run: enabled ? show : undefined },
     { shortcut: ["Meta", "g"], run: next },
     { shortcut: ["Shift", "Meta", "g"], run: previous },
   ]);
@@ -53,15 +45,14 @@ export const useFind = ({ engine, enabled, tally, onClose }: FindOptions): Findi
     open,
     focusRequest,
     text,
-    tally: open && text !== "" ? tally : undefined,
+    tally: text === "" ? undefined : tally,
     find,
     next,
     previous,
     close,
     handleKey: ({ key, shiftKey }) => {
-      if (key === "Escape") close();
-      else if (key === "Enter") step(shiftKey ? -1 : 1);
-      else return false;
+      if (key !== "Enter") return false;
+      step(shiftKey ? -1 : 1);
       return true;
     },
   };
