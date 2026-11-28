@@ -18,6 +18,7 @@ import {
   type ProjectId,
   type Repository,
   type RepositoryId,
+  type TrustedRepository,
   type Reference,
   type SearchQuery,
   type SourceKey,
@@ -188,8 +189,9 @@ export const createClient = (ports: PortSources) => {
         onRepository: (repository: Repository | null) => void,
       ) =>
         watch("Repository", (c) => c.WatchRepository({ projectId: id(projectId), directory }), onRepository),
-      setTrusted: (repository: RepositoryId, trusted: boolean) =>
-        host((c) => c.SetRepositoryTrust({ repository, trusted })),
+      trusted: () => host((c) => c.ListTrustedRepositories()),
+      trust: (repository: TrustedRepository) => host((c) => c.TrustRepository({ repository })),
+      distrust: (repositoryId: RepositoryId) => host((c) => c.DistrustRepository({ repositoryId })),
     },
     git: {
       status: () => host((c) => c.GetGitStatus()),
@@ -211,7 +213,7 @@ export const createClient = (ports: PortSources) => {
         host((c) => c.SendMessage({ chatId: chat(chatId), text, model })),
       rename: (chatId: string, title: string) => host((c) => c.RenameChat({ chatId: chat(chatId), title })),
       stop: (chatId: string) => host((c) => c.StopReply({ chatId: chat(chatId) })),
-      remove: (chatId: string) => host((c) => c.DeleteChat({ chatId: chat(chatId) })),
+      remove: (chatIds: ReadonlyArray<string>) => host((c) => c.DeleteChats({ chatIds: chatIds.map(chat) })),
       watch: (chatId: string, onEvent: (event: ChatEvent) => void) =>
         watch("Chat", (c) => c.WatchChat({ chatId: chat(chatId) }), onEvent),
     },
@@ -227,6 +229,7 @@ export const createClient = (ports: PortSources) => {
       check: () => shell((c) => c.CheckForUpdates()),
       download: () => shell((c) => c.DownloadUpdate()),
       install: () => shell((c) => c.InstallUpdate()),
+      changes: (since: string) => shell((c) => c.GetUpdateChanges({ since })),
     },
   };
 };

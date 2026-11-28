@@ -9,6 +9,7 @@ import {
   type RepositoryId,
   type RepositoryStatus,
   type SourceId,
+  type TrustedRepository,
 } from "@starlight/contracts";
 import { Context, Duration, Effect, Layer, Option, PubSub, RcMap, Stream } from "effect";
 import { IgnoreRules } from "./ignore-rules.ts";
@@ -76,18 +77,25 @@ export class Repositories extends Context.Service<
       projectId: ProjectId,
       directory: EntryRef,
     ) => Stream.Stream<Repository | null, DirectoryError>;
-    readonly setTrusted: (id: RepositoryId, trusted: boolean) => Effect.Effect<void, never, CurrentActor>;
+    readonly trusted: Effect.Effect<ReadonlyArray<TrustedRepository>>;
+    readonly trust: (repository: TrustedRepository) => Effect.Effect<void, never, CurrentActor>;
+    readonly distrust: (id: RepositoryId) => Effect.Effect<void, never, CurrentActor>;
   }
 >()("@starlight/core/Repositories") {
   static readonly layer = Layer.effect(Repositories)(
     Effect.gen(function* () {
       const projects = yield* Projects;
       const drivers = yield* RepositoryDrivers;
-      const trust = yield* RepositoryTrustStore;
+      const store = yield* RepositoryTrustStore;
       const rules = yield* IgnoreRules;
       const sourceWatch = yield* SourceWatch;
       const audit = yield* AuditLog;
       const trustChanges = yield* PubSub.unbounded<RepositoryId>();
+
+      const recordDecision = Effect.fnUntraced(function* (action: string, id: RepositoryId) {
+        yield* audit.record({ actor: yield* CurrentActor, action, target: id });
+        yield* PubSub.publish(trustChanges, id);
+      });
 
       const checkouts = yield* RcMap.make({
         idleTimeToLive: IDLE,
@@ -100,7 +108,7 @@ export class Repositories extends Context.Service<
           const stateWhen = (status: Effect.Effect<CheckoutStatus>): Effect.Effect<CheckoutState> =>
             Effect.all({
               head: repositories.head(repository),
-              status: Effect.flatMap(trust.has(repository.id), (trusted) =>
+              status: Effect.flatMap(store.has(repository.id), (trusted) =>
                 trusted ? status : Effect.succeed<CheckoutStatus>({ _tag: "Untrusted" }),
               ),
             });
@@ -169,6 +177,7 @@ export class Repositories extends Context.Service<
                   Stream.map(({ head, status }): Repository => ({
                     id,
                     name,
+                    root: { source, id: root },
                     head,
                     limitedTo: whole ? null : mountNameOf(project, mount),
                     status:
@@ -196,14 +205,14 @@ export class Repositories extends Context.Service<
               );
             }),
           ),
-        setTrusted: Effect.fn("Repositories.setTrusted")(function* (id, trusted) {
-          yield* trusted ? trust.add(id) : trust.remove(id);
-          yield* audit.record({
-            actor: yield* CurrentActor,
-            action: trusted ? "TrustRepository" : "DistrustRepository",
-            target: id,
-          });
-          yield* PubSub.publish(trustChanges, id);
+        trusted: store.list,
+        trust: Effect.fn("Repositories.trust")(function* (repository) {
+          yield* store.add(repository);
+          yield* recordDecision("TrustRepository", repository.id);
+        }),
+        distrust: Effect.fn("Repositories.distrust")(function* (id) {
+          yield* store.remove(id);
+          yield* recordDecision("DistrustRepository", id);
         }),
       });
     }),

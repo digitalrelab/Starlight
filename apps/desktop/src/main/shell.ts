@@ -23,6 +23,7 @@ const ShellServerLive = (window: BrowserWindow, updater: Updater, renditions: Re
         CheckForUpdates: () => Effect.sync(updater.check),
         DownloadUpdate: () => Effect.sync(updater.download),
         InstallUpdate: () => Effect.sync(updater.install),
+        GetUpdateChanges: ({ since }) => Effect.promise(() => updater.changes(since)),
         GetDiskUsage: () => Effect.promise(measureAppData),
         ClearRenditions: () => Effect.promise(renditions.clear),
       }),

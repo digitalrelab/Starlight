@@ -30,9 +30,15 @@ export const RepositoryStatus = Schema.Union([
 ]);
 export type RepositoryStatus = typeof RepositoryStatus.Type;
 
-export const Repository = Schema.Struct({
+export const TrustedRepository = Schema.Struct({
   id: RepositoryId,
   name: Schema.String,
+  root: EntryRef,
+});
+export type TrustedRepository = typeof TrustedRepository.Type;
+
+export const Repository = Schema.Struct({
+  ...TrustedRepository.fields,
   head: Schema.NullOr(RepositoryHead),
   limitedTo: Schema.NullOr(Schema.String),
   status: RepositoryStatus,

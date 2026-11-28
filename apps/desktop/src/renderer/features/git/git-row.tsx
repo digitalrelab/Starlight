@@ -1,4 +1,3 @@
-import { GitBranchIcon } from "@hugeicons-pro/core-stroke-rounded";
 import type { GitStatus } from "@starlight/client";
 import { StatusPill } from "@starlight/ui";
 import {
@@ -9,8 +8,9 @@ import {
   ConnectionSetupRow,
 } from "#renderer/features/settings/connection-row.tsx";
 import { useStarlight } from "#renderer/lib/context.ts";
+import { GitIcon } from "./git-icon.ts";
 
-const connection = { icon: GitBranchIcon, tile: "bg-neutral text-default", name: "Git" };
+const connection = { icon: GitIcon, tile: "bg-neutral text-default", name: "Git" };
 
 export const GitRow = ({ status }: { readonly status: GitStatus | undefined }) => {
   const { mutations } = useStarlight();
