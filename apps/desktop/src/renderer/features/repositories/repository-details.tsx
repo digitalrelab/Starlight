@@ -52,7 +52,7 @@ interface Props {
 const Status = ({ repository: { status }, onNavigate }: Props) => {
   switch (status._tag) {
     case "Untrusted":
-      return <p className="text-sm text-subtle">Turn on Git to see what changed. {GIT_WARNING}</p>;
+      return <p className="text-sm text-subtle">{GIT_WARNING}</p>;
     case "Checking":
       return <p className="text-sm text-subtle">Checking for changes…</p>;
     case "Failed":

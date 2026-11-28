@@ -10,14 +10,16 @@ export const PopoverTrigger = BasePopover.Trigger;
 type PositionerProps = ComponentProps<typeof BasePopover.Positioner>;
 
 export interface PopoverContentProps extends Omit<ComponentProps<typeof BasePopover.Popup>, "className"> {
+  readonly anchor?: PositionerProps["anchor"];
   readonly side?: PositionerProps["side"];
   readonly align?: PositionerProps["align"];
   readonly className?: string;
 }
 
-export const PopoverContent = ({ side, align, className, ...props }: PopoverContentProps) => (
+export const PopoverContent = ({ anchor, side, align, className, ...props }: PopoverContentProps) => (
   <BasePopover.Portal container={useFullscreenElement()}>
     <BasePopover.Positioner
+      anchor={anchor}
       side={side}
       align={align}
       sideOffset={6}
