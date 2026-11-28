@@ -5,6 +5,7 @@ import { useEffect, useRef } from "react";
 import { PageError } from "#renderer/features/shell/page-error.tsx";
 import { PageHeader } from "#renderer/features/shell/page-header.tsx";
 import { useStarlight } from "#renderer/lib/context.ts";
+import { chatDraft } from "./chat-drafts.ts";
 import { newChatLink } from "./chat-links.ts";
 import { ModelComposer } from "./model-composer.tsx";
 import { Transcript, type TranscriptHandle } from "./transcript.tsx";
@@ -32,6 +33,7 @@ export const ChatView = ({ chatId }: { readonly chatId: string }) => {
       <div className="mx-auto w-full max-w-2xl px-6 pb-6">
         <ModelComposer
           chat={detail.chat}
+          draft={chatDraft(chatId)}
           placeholder="Reply…"
           disabled={detail.draft !== null}
           onSubmit={(text, model) => {

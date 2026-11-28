@@ -20,7 +20,6 @@ import {
 import { processedNames, processSample, processors } from "./processors/index.ts";
 
 const EXTRACT_CONCURRENCY = 32;
-const SAMPLE_CONCURRENCY = 3;
 const BATCH_SIZE = 24;
 const BATCH_WINDOW: Duration.Input = "300 millis";
 
@@ -98,7 +97,9 @@ export class Catalog extends Context.Service<
       driver: SourceDriver,
       directory: EntryRef,
       entries: ReadonlyArray<IdentifiedEntry>,
+      concurrency: number,
     ) => Stream.Stream<ReadonlyArray<Processed>>;
+    readonly versionOf: (driver: SourceDriver) => number;
   }
 >()("@starlight/core/Catalog") {
   static readonly layer = Layer.effect(Catalog)(
@@ -201,7 +202,7 @@ export class Catalog extends Context.Service<
           Effect.map(store.find(fact, entry.fileId), (found) =>
             freshValue(fact, entry, Option.getOrUndefined(found)),
           ),
-        process: (driver, directory, entries) =>
+        process: (driver, directory, entries, concurrency) =>
           Stream.unwrap(
             Effect.gen(function* () {
               const known = new Map<ProcessedName, ReadonlyMap<FileId, StoredFact>>();
@@ -227,7 +228,7 @@ export class Catalog extends Context.Service<
                       })),
                       Effect.option,
                     ),
-                  { concurrency: SAMPLE_CONCURRENCY },
+                  { concurrency },
                 ),
                 Stream.filter(Option.isSome),
                 Stream.map((processed) => processed.value),
@@ -240,6 +241,11 @@ export class Catalog extends Context.Service<
                 ),
               );
             }),
+          ),
+        versionOf: (driver) =>
+          [...Object.values(driver.extractors), ...Object.values(processors)].reduce(
+            (total, { version }) => total + version,
+            0,
           ),
       });
     }),

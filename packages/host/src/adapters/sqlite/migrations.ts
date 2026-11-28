@@ -243,4 +243,24 @@ export const migrations = Migrator.fromRecord({
     yield* sql`CREATE INDEX usage_samples_by_window ON usage_samples (resets_at, provider, label, at)`;
     yield* sql`CREATE INDEX usage_samples_by_age ON usage_samples (at)`;
   }),
+  "0016_checkpoints": Effect.gen(function* () {
+    const sql = yield* SqlClient.SqlClient;
+    yield* sql`
+      CREATE TABLE checkpoints (
+        source TEXT NOT NULL,
+        root TEXT NOT NULL,
+        token TEXT NOT NULL,
+        patterns TEXT NOT NULL,
+        PRIMARY KEY (source, root)
+      )
+    `;
+  }),
+  "0017_cataloged": Effect.gen(function* () {
+    const sql = yield* SqlClient.SqlClient;
+    yield* sql`ALTER TABLE entries ADD COLUMN cataloged INTEGER NOT NULL DEFAULT 0`;
+    yield* sql`
+      CREATE INDEX entries_by_catalog ON entries (source, cataloged, parent, id)
+      WHERE kind = 'file' AND ignored = 0 AND concealed = 0
+    `;
+  }),
 });

@@ -1,8 +1,7 @@
-import type { IconSvgElement } from "@hugeicons/react";
 import { ContextMenu as BaseContextMenu, Menu as BaseMenu } from "@base-ui/react";
 import { cn } from "cn";
 import { type ComponentProps, createContext, type ReactNode, use, useRef, useState } from "react";
-import { Icon } from "./icon.tsx";
+import { type Glyph, renderGlyph } from "./icon.tsx";
 import { listBody, listItem } from "./list.tsx";
 import { popupSurface } from "./popup.ts";
 
@@ -18,19 +17,17 @@ interface FilterState {
 
 const FilterContext = createContext<FilterState>({ query: "", width: null, lock: () => {} });
 
-type OpenChange<Details> = (open: boolean, details: Details) => void;
+type Settle = (onOpenChangeComplete?: (open: boolean) => void) => (open: boolean) => void;
 
-type Track = <Details>(onOpenChange?: OpenChange<Details>) => OpenChange<Details>;
-
-const Filter = ({ children }: { readonly children: (track: Track) => ReactNode }) => {
+const Filter = ({ children }: { readonly children: (settle: Settle) => ReactNode }) => {
   const [query, setQuery] = useState("");
   const [width, setWidth] = useState<number | null>(null);
-  const track: Track = (onOpenChange) => (open, details) => {
-    if (open) {
+  const settle: Settle = (onOpenChangeComplete) => (open) => {
+    if (!open) {
       setQuery("");
       setWidth(null);
     }
-    onOpenChange?.(open, details);
+    onOpenChangeComplete?.(open);
   };
   return (
     <BaseMenu.FilterProvider
@@ -41,7 +38,7 @@ const Filter = ({ children }: { readonly children: (track: Track) => ReactNode }
       }}
     >
       <FilterContext value={{ query, width, lock: (next) => setWidth((current) => current ?? next) }}>
-        {children(track)}
+        {children(settle)}
       </FilterContext>
     </BaseMenu.FilterProvider>
   );
@@ -82,8 +79,12 @@ const Body = ({ finalFocus, children }: BodyProps) => {
   );
 };
 
-const Root = ({ onOpenChange, ...props }: ComponentProps<typeof BaseMenu.Root>) => (
-  <Filter>{(track) => <BaseMenu.Root modal={false} onOpenChange={track(onOpenChange)} {...props} />}</Filter>
+const Root = ({ onOpenChangeComplete, ...props }: ComponentProps<typeof BaseMenu.Root>) => (
+  <Filter>
+    {(settle) => (
+      <BaseMenu.Root modal={false} onOpenChangeComplete={settle(onOpenChangeComplete)} {...props} />
+    )}
+  </Filter>
 );
 
 const Popup = ({ finalFocus, children }: BodyProps) => (
@@ -95,12 +96,12 @@ const Popup = ({ finalFocus, children }: BodyProps) => (
 );
 
 interface ItemProps extends Omit<ComponentProps<typeof BaseMenu.Item>, "className"> {
-  readonly icon: IconSvgElement;
+  readonly icon: Glyph;
 }
 
 const Item = ({ icon, children, ...props }: ItemProps) => (
   <BaseMenu.Item className={listItem} {...props}>
-    <Icon icon={icon} />
+    {renderGlyph(icon)}
     {children}
   </BaseMenu.Item>
 );
@@ -109,8 +110,10 @@ const Separator = () => (
   <BaseMenu.Separator className="-mx-1.5 my-1.5 border-t border-default group-data-[filtering]/list:hidden" />
 );
 
-const ContextRoot = ({ onOpenChange, ...props }: ComponentProps<typeof BaseContextMenu.Root>) => (
-  <Filter>{(track) => <BaseContextMenu.Root onOpenChange={track(onOpenChange)} {...props} />}</Filter>
+const ContextRoot = ({ onOpenChangeComplete, ...props }: ComponentProps<typeof BaseContextMenu.Root>) => (
+  <Filter>
+    {(settle) => <BaseContextMenu.Root onOpenChangeComplete={settle(onOpenChangeComplete)} {...props} />}
+  </Filter>
 );
 
 const ContextTrigger = ({ onContextMenu, ...props }: ComponentProps<typeof BaseContextMenu.Trigger>) => (

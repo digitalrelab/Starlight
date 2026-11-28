@@ -253,6 +253,10 @@
     var(--color-amber-50),
     color-mix(in oklab, var(--dark-yellow-500) 14%, transparent)
   );
+  --background-color-warning-hovered: light-dark(
+    var(--color-amber-100),
+    color-mix(in oklab, var(--dark-yellow-500) 24%, transparent)
+  );
   --background-color-warning-bold: light-dark(var(--color-amber-500), var(--dark-yellow-500));
 
   --text-color-default: light-dark(var(--neutral-900), var(--dark-neutral-800));

@@ -4,6 +4,7 @@ import { AgentProviders } from "./agents.ts";
 import { EntryIndex } from "./entry-index.ts";
 import { IgnoreRules } from "./ignore-rules.ts";
 import { Catalog } from "./catalog.ts";
+import { CatalogerLive } from "./cataloger.ts";
 import { Chats } from "./chats.ts";
 import { Entries } from "./entries.ts";
 import { Files } from "./files.ts";
@@ -37,6 +38,7 @@ export const CoreLive = Layer.mergeAll(
   UsageSamplerLive,
   References.layer,
   IndexerLive,
+  CatalogerLive,
 ).pipe(
   Layer.provideMerge(Usage.layer),
   Layer.provideMerge(Chats.layer.pipe(Layer.provide(AgentTools.layer))),

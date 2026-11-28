@@ -2,6 +2,7 @@ import { SqliteClient, SqliteMigrator } from "@effect/sql-sqlite-node";
 import { Layer } from "effect";
 import { SqliteAuditLogLive } from "./audit-log.ts";
 import { SqliteChatStoreLive } from "./chat-store.ts";
+import { SqliteCheckpointStoreLive } from "./checkpoint-store.ts";
 import { SqliteEntryStoreLive } from "./entry-store.ts";
 import { SqliteFactStoreLive } from "./fact-store.ts";
 import { SqliteIgnoreStoreLive } from "./ignore-store.ts";
@@ -17,6 +18,7 @@ export const SqliteLive = (filename: string) => {
     SqliteChatStoreLive,
     SqliteFactStoreLive,
     SqliteEntryStoreLive,
+    SqliteCheckpointStoreLive,
     SqliteIgnoreStoreLive,
     SqliteAuditLogLive,
     SqliteUsageStoreLive,

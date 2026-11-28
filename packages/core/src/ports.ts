@@ -56,6 +56,8 @@ export type SourceChange =
   | { readonly _tag: "Changed"; readonly directories: ReadonlyArray<EntryId> }
   | { readonly _tag: "Resync" };
 
+export const resync: SourceChange = { _tag: "Resync" };
+
 export interface ProbedFacts {
   readonly dimensions: Dimensions;
   readonly duration: number;
@@ -106,6 +108,8 @@ export interface SourceDriver {
     root: EntryId,
     onChange: (change: SourceChange) => void,
   ) => Effect.Effect<void, SourceError, Scope.Scope>;
+  readonly checkpoint: (root: EntryId) => Effect.Effect<string, SourceError>;
+  readonly changesSince: (root: EntryId, token: string) => Effect.Effect<SourceChange>;
   readonly extractors: Extractors;
   readonly sample: (entry: SourceEntry) => Effect.Effect<Option.Option<PixelSample>, SampleFailed>;
 }
@@ -147,6 +151,11 @@ export interface StoredEntry extends SourceEntry {
   readonly ignored: boolean;
 }
 
+export interface UncatalogedEntry extends StoredEntry {
+  readonly parent: EntryId;
+  readonly cataloged: number;
+}
+
 export interface FoundEntry extends StoredEntry {
   readonly source: SourceId;
   readonly parent: EntryId;
@@ -180,6 +189,17 @@ export class EntryStore extends Context.Service<
       keep: ReadonlyArray<EntryId>,
     ) => Effect.Effect<ReadonlyArray<FileId>>;
     readonly search: (query: EntryQuery) => Effect.Effect<ReadonlyArray<FoundEntry>>;
+    readonly uncataloged: (
+      source: SourceId,
+      version: number,
+      after: UncatalogedEntry | null,
+      limit: number,
+    ) => Effect.Effect<ReadonlyArray<UncatalogedEntry>>;
+    readonly markCataloged: (
+      source: SourceId,
+      entries: ReadonlyArray<StoredEntry>,
+      version: number,
+    ) => Effect.Effect<void>;
   }
 >()("@starlight/core/EntryStore") {}
 
@@ -190,6 +210,21 @@ export class IgnoreStore extends Context.Service<
     readonly save: (patterns: ReadonlyArray<IgnorePattern>) => Effect.Effect<void>;
   }
 >()("@starlight/core/IgnoreStore") {}
+
+export interface Checkpoint {
+  readonly token: string;
+  readonly patterns: ReadonlyArray<IgnorePattern>;
+}
+
+export class CheckpointStore extends Context.Service<
+  CheckpointStore,
+  {
+    readonly roots: Effect.Effect<ReadonlyArray<EntryRef>>;
+    readonly get: (root: EntryRef) => Effect.Effect<Option.Option<Checkpoint>>;
+    readonly save: (root: EntryRef, checkpoint: Checkpoint) => Effect.Effect<void>;
+    readonly remove: (root: EntryRef) => Effect.Effect<void>;
+  }
+>()("@starlight/core/CheckpointStore") {}
 
 export class ProjectStore extends Context.Service<
   ProjectStore,
