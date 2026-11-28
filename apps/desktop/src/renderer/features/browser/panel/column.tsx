@@ -5,7 +5,7 @@ import { useVirtualizer } from "@tanstack/react-virtual";
 import { type KeyboardEvent, type MouseEvent, memo, type ReactElement, useLayoutEffect, useRef } from "react";
 import { EntryIcon } from "#renderer/features/files/entry-icon.tsx";
 import { KindIcon, itemKindOf } from "#renderer/features/files/kind-icon.tsx";
-import { useDirectoryMedia } from "#renderer/features/browser/directory-media.ts";
+import { useDirectoryMedia } from "#renderer/features/files/directory-media.ts";
 import {
   isPlain,
   itemIndexAt,

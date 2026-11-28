@@ -3,7 +3,7 @@ import { IconButton } from "@starlight/ui";
 import { defineStored, oneOf } from "#renderer/lib/storage.ts";
 import { useStore } from "#renderer/lib/store.ts";
 
-export const inspectorPreference = defineStored("inspector", oneOf(["open", "closed"]), "closed");
+export const inspectorPreference = defineStored("inspector", oneOf(["open", "closed"]), "open");
 
 export const INSPECTOR_SHORTCUT = ["i"];
 

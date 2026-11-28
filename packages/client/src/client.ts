@@ -140,6 +140,7 @@ export const createClient = (ports: PortSources) => {
       send: (chatId: string, text: string, model: ModelChoice) =>
         host((c) => c.SendMessage({ chatId: chat(chatId), text, model })),
       rename: (chatId: string, title: string) => host((c) => c.RenameChat({ chatId: chat(chatId), title })),
+      stop: (chatId: string) => host((c) => c.StopReply({ chatId: chat(chatId) })),
       remove: (chatId: string) => host((c) => c.DeleteChat({ chatId: chat(chatId) })),
       watch: (chatId: string, onEvent: (event: ChatEvent) => void) =>
         watch("Chat", (c) => c.WatchChat({ chatId: chat(chatId) }), onEvent),

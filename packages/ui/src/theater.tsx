@@ -72,7 +72,7 @@ const Close = () => (
 const Body = ({ aside, children }: { readonly aside?: ReactNode; readonly children: ReactNode }) => (
   <div className="flex min-h-0 flex-1">
     {children}
-    {aside ? <div className="mr-2 mb-2 flex w-72 shrink-0 flex-col">{aside}</div> : null}
+    {aside ? <div className="mr-2 mb-2 flex w-72 shrink-0 flex-col gap-2">{aside}</div> : null}
   </div>
 );
 

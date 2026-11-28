@@ -65,6 +65,7 @@ const HandlersLive = HostRpcs.toLayer(
       StartChat: ({ projectId, text, model }) => chats.start(projectId, text, model),
       SendMessage: ({ chatId, text, model }) => chats.send(chatId, text, model),
       RenameChat: ({ chatId, title }) => chats.rename(chatId, title),
+      StopReply: ({ chatId }) => chats.stop(chatId),
       DeleteChat: ({ chatId }) => chats.remove(chatId),
       WatchChat: ({ chatId }) => chats.watch(chatId),
     });

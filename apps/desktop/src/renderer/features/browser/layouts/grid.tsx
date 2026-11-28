@@ -12,7 +12,7 @@ import { DraftChip, FolderChip, TILE_CHROME, TILE_INSET, Tile, tileRenditionUrl 
 import { draftOf, fieldFor } from "./naming-slot.ts";
 import type { LayoutProps } from "./types.ts";
 import { useRenditionsAhead } from "#renderer/features/files/use-rendition.ts";
-import { useSuspenseDirectoryMedia } from "#renderer/features/browser/directory-media.ts";
+import { useSuspenseDirectoryMedia } from "#renderer/features/files/directory-media.ts";
 
 const TARGET_ROW_HEIGHT = 200;
 const MAX_ROW_HEIGHT = 320;

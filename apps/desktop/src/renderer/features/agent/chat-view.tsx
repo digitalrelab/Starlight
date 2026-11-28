@@ -15,6 +15,7 @@ export const ChatView = ({ chatId }: { readonly chatId: string }) => {
   useEffect(() => subscriptions.chat(chatId), [subscriptions, chatId]);
   const { data: detail } = useSuspenseQuery(queries.chat(chatId));
   const send = useMutation(mutations.sendMessage());
+  const stop = useMutation(mutations.stopReply());
   const transcript = useRef<TranscriptHandle>(null);
 
   return (
@@ -25,7 +26,6 @@ export const ChatView = ({ chatId }: { readonly chatId: string }) => {
       <Transcript
         messages={detail.messages}
         draft={detail.draft}
-        failure={detail.failure}
         projectId={detail.chat.projectId}
         ref={transcript}
         className="mx-auto w-full max-w-2xl px-6"
@@ -36,7 +36,7 @@ export const ChatView = ({ chatId }: { readonly chatId: string }) => {
           chat={detail.chat}
           draft={chatDraft(chatId)}
           placeholder="Reply…"
-          disabled={detail.draft !== null}
+          onStop={detail.draft === null ? undefined : () => stop.mutate(chatId)}
           onSubmit={(text, model) => {
             transcript.current?.scrollToEnd();
             return send.mutateAsync({ chatId, text, model });

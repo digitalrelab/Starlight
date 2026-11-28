@@ -195,6 +195,10 @@ export class HostRpcs extends RpcGroup.make(
     success: Chat,
     error: ChatNotFound,
   }),
+  Rpc.make("StopReply", {
+    payload: { chatId: ChatId },
+    error: ChatNotFound,
+  }),
   Rpc.make("DeleteChat", {
     payload: { chatId: ChatId },
     error: ChatNotFound,

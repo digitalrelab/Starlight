@@ -233,6 +233,7 @@ const createMutations = (client: StarlightClient, queryClient: QueryClient, quer
       },
     }),
 
+  stopReply: () => mutationOptions({ mutationFn: (chatId: string) => client.chats.stop(chatId) }),
   deleteChat: () =>
     mutationOptions({
       mutationFn: (chatId: string) => client.chats.remove(chatId),
@@ -339,7 +340,7 @@ const createSubscriptions = (client: StarlightClient, queryClient: QueryClient, 
           return queryClient.setQueryData(queryKey, event.detail);
         case "DraftStarted":
           return update((detail) =>
-            has(detail, event.draft.id) ? detail : { ...detail, draft: event.draft, failure: null },
+            has(detail, event.draft.id) ? detail : { ...detail, draft: event.draft },
           );
         case "DraftChanged":
           return update((detail) =>
@@ -354,8 +355,6 @@ const createSubscriptions = (client: StarlightClient, queryClient: QueryClient, 
             messages: has(detail, event.message.id) ? detail.messages : [...detail.messages, event.message],
             draft: detail.draft?.id === event.message.id ? null : detail.draft,
           }));
-        case "TurnFailed":
-          return update((detail) => ({ ...detail, draft: null, failure: event.message }));
       }
     });
   },

@@ -5,7 +5,7 @@ import { memo, type ReactElement, useRef } from "react";
 import { formatDate, formatSize } from "#renderer/lib/format.ts";
 import { EntryIcon } from "#renderer/features/files/entry-icon.tsx";
 import { KindIcon, itemKindOf } from "#renderer/features/files/kind-icon.tsx";
-import { useDirectoryMedia } from "#renderer/features/browser/directory-media.ts";
+import { useDirectoryMedia } from "#renderer/features/files/directory-media.ts";
 import { useRevealFocus } from "#renderer/features/browser/selection.ts";
 import { type ItemHandlers, listProps, useItem, verticalStep } from "./events.ts";
 import { draftOf, fieldFor } from "./naming-slot.ts";
