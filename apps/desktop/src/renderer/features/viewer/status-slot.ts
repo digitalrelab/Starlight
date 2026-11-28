@@ -1,3 +1,3 @@
-import { createContext } from "react";
+import { defineSlot } from "#renderer/lib/slot.tsx";
 
-export const StatusSlot = createContext<HTMLElement | null>(null);
+export const StatusSlot = defineSlot();

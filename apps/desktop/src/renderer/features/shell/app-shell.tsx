@@ -41,7 +41,7 @@ export const AppShell = ({ children }: { readonly children: ReactNode }) => {
         className="my-2 mr-2 flex min-w-0 flex-1 flex-col overflow-hidden"
       >
         <PageHeaderHost leading={<HistoryControls />}>
-          <SidebarSlot value={sidebar}>{children}</SidebarSlot>
+          <SidebarSlot.Target value={sidebar}>{children}</SidebarSlot.Target>
         </PageHeaderHost>
       </Card>
     </div>

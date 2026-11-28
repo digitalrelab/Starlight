@@ -163,7 +163,7 @@ export const FileViewer = ({
       >
         <Theater.Stage>
           {current ? (
-            <StatusSlot value={statusSlot}>
+            <StatusSlot.Target value={statusSlot}>
               <FileStage
                 key={current.ref.id}
                 projectId={projectId}
@@ -171,7 +171,7 @@ export const FileViewer = ({
                 entry={current}
                 composing={composing}
               />
-            </StatusSlot>
+            </StatusSlot.Target>
           ) : null}
         </Theater.Stage>
       </Theater.Body>

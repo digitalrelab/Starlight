@@ -3,6 +3,7 @@ import { focusManager, QueryClient } from "@tanstack/react-query";
 import { createHashHistory, createRouter, Navigate } from "@tanstack/react-router";
 import { portSources } from "./lib/ports.ts";
 import { rememberLocation } from "./features/projects/project-memory.ts";
+import { PageError } from "./features/shell/page-error.tsx";
 import { anyString, defineStored } from "./lib/storage.ts";
 import { routeTree } from "./routeTree.gen.ts";
 
@@ -34,6 +35,7 @@ export const router = createRouter({
   context,
   defaultPreload: "intent",
   defaultPreloadStaleTime: 0,
+  defaultErrorComponent: PageError,
   defaultNotFoundComponent: () => <Navigate to="/" replace />,
 });
 

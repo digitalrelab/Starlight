@@ -1,8 +1,8 @@
-import { ArrowLeft01Icon } from "@hugeicons-pro/core-stroke-rounded";
-import { IconButton, NavItem, NavSection } from "@starlight/ui";
+import { NavItem, NavSection } from "@starlight/ui";
 import { useSuspenseQuery } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
 import { ProjectAvatar } from "#renderer/features/projects/project-avatar.tsx";
+import { BackToAppButton, BackToAppNavItem } from "#renderer/features/shell/back-to-app.tsx";
 import { Sidebar } from "#renderer/features/shell/sidebar.tsx";
 import { useStarlight } from "#renderer/lib/context.ts";
 import { SETTINGS_SECTIONS } from "./settings-pages.ts";
@@ -27,10 +27,8 @@ const ProjectsSection = () => {
 };
 
 export const SettingsSidebar = () => (
-  <Sidebar footer={<IconButton icon={ArrowLeft01Icon} label="Back to app" render={<Link to="/" />} />}>
-    <NavItem icon={ArrowLeft01Icon} render={<Link to="/" />}>
-      Back to app
-    </NavItem>
+  <Sidebar footer={<BackToAppButton />}>
+    <BackToAppNavItem />
     {SETTINGS_SECTIONS.map(({ title, pages }) => (
       <NavSection key={title} title={title}>
         {pages.map(({ label, icon, link }) => (
