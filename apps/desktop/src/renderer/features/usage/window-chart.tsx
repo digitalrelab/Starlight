@@ -1,8 +1,8 @@
 import type { UsagePoint, UsageSeries } from "@starlight/client";
-import { type PointerEvent, useRef, useState } from "react";
+import { type PointerEvent, useState } from "react";
 import { formatDayTime, formatWeekday } from "#renderer/lib/format.ts";
-import { useElementWidth } from "#renderer/lib/use-element-width.ts";
 import {
+  ChartFrame,
   ChartTooltip,
   type Inset,
   PercentGrid,
@@ -121,10 +121,7 @@ interface Props extends SeriesProps {
   readonly now: number;
 }
 
-export const WindowChart = ({ resetsAt, durationMs, series, colorOf, now }: Props) => {
-  const ref = useRef<HTMLDivElement>(null);
-  const width = useElementWidth(ref);
-
+const Plot = ({ resetsAt, durationMs, series, colorOf, now, width }: Props & { readonly width: number }) => {
   const start = resetsAt - durationMs;
   const span = width - INSET.left - INSET.right;
   const scale: TimeScale = {
@@ -154,98 +151,94 @@ export const WindowChart = ({ resetsAt, durationMs, series, colorOf, now }: Prop
   );
 
   return (
-    <div ref={ref} className="relative" style={{ height: HEIGHT }}>
-      {width > 0 ? (
-        <>
-          <svg width={width} height={HEIGHT} className="overflow-visible">
-            <PercentGrid scale={scale} />
-            {dayLabels(scale).map(({ x, text }) => (
-              <text
-                key={x}
-                x={x}
-                y={HEIGHT - 6}
-                textAnchor="middle"
-                className="fill-(--text-color-subtlest) text-xs"
-              >
-                {text}
-              </text>
-            ))}
-            <line
-              x1={scale.x(scale.start)}
-              y1={scale.y(0)}
-              x2={scale.x(resetsAt)}
-              y2={scale.y(FULL_PERCENT)}
-              className="stroke-(--text-color-subtlest)"
-              strokeDasharray="2 4"
-              strokeLinecap="round"
+    <>
+      <svg width={width} height={HEIGHT} className="overflow-visible">
+        <PercentGrid scale={scale} />
+        {dayLabels(scale).map(({ x, text }) => (
+          <text
+            key={x}
+            x={x}
+            y={HEIGHT - 6}
+            textAnchor="middle"
+            className="fill-(--text-color-subtlest) text-xs"
+          >
+            {text}
+          </text>
+        ))}
+        <line
+          x1={scale.x(scale.start)}
+          y1={scale.y(0)}
+          x2={scale.x(resetsAt)}
+          y2={scale.y(FULL_PERCENT)}
+          className="stroke-(--text-color-subtlest)"
+          strokeDasharray="2 4"
+          strokeLinecap="round"
+        />
+        <line
+          x1={scale.x(now)}
+          x2={scale.x(now)}
+          y1={INSET.top}
+          y2={HEIGHT - INSET.bottom}
+          className="stroke-(--border-color-input)"
+        />
+        {only?.first && only.last ? (
+          <path
+            d={`${only.path}L${scale.x(only.last.at)} ${scale.y(0)}L${scale.x(only.first.at)} ${scale.y(0)}Z`}
+            fill={colorOf(only.label)}
+            opacity={0.1}
+          />
+        ) : null}
+        {lines.map(({ label, path }) => (
+          <path
+            key={label}
+            d={path}
+            fill="none"
+            stroke={colorOf(label)}
+            strokeWidth={2}
+            strokeLinejoin="round"
+            strokeLinecap="round"
+          />
+        ))}
+        {lines.map(({ label, last }) =>
+          last ? (
+            <circle
+              key={label}
+              cx={scale.x(last.at)}
+              cy={scale.y(last.usedPercent)}
+              r={4}
+              fill={colorOf(label)}
+              strokeWidth={2}
+              className="stroke-(--background-color-surface-raised)"
             />
-            <line
-              x1={scale.x(now)}
-              x2={scale.x(now)}
-              y1={INSET.top}
-              y2={HEIGHT - INSET.bottom}
-              className="stroke-(--border-color-input)"
-            />
-            {only?.first && only.last ? (
-              <path
-                d={`${only.path}L${scale.x(only.last.at)} ${scale.y(0)}L${scale.x(only.first.at)} ${scale.y(0)}Z`}
-                fill={colorOf(only.label)}
-                opacity={0.1}
-              />
-            ) : null}
-            {lines.map(({ label, path }) => (
-              <path
-                key={label}
-                d={path}
-                fill="none"
-                stroke={colorOf(label)}
-                strokeWidth={2}
-                strokeLinejoin="round"
-                strokeLinecap="round"
-              />
-            ))}
-            {lines.map(({ label, last }) =>
-              last ? (
-                <circle
-                  key={label}
-                  cx={scale.x(last.at)}
-                  cy={scale.y(last.usedPercent)}
-                  r={4}
-                  fill={colorOf(label)}
-                  strokeWidth={2}
-                  className="stroke-(--background-color-surface-raised)"
-                />
-              ) : null,
-            )}
-            {ends.map(({ x, y, text }) => (
-              <text
-                key={`${y}${text}`}
-                x={x + 9}
-                y={y}
-                dy="0.32em"
-                className="fill-(--text-color-default) text-xs tabular-nums"
-              >
-                {text}
-              </text>
-            ))}
-          </svg>
-          <Crosshair scale={scale} series={series} colorOf={colorOf} />
-        </>
-      ) : null}
-    </div>
+          ) : null,
+        )}
+        {ends.map(({ x, y, text }) => (
+          <text
+            key={`${y}${text}`}
+            x={x + 9}
+            y={y}
+            dy="0.32em"
+            className="fill-(--text-color-default) text-xs tabular-nums"
+          >
+            {text}
+          </text>
+        ))}
+      </svg>
+      <Crosshair scale={scale} series={series} colorOf={colorOf} />
+    </>
   );
 };
 
-export const WindowChartSkeleton = () => {
-  const ref = useRef<HTMLDivElement>(null);
-  const width = useElementWidth(ref);
-  return (
-    <div ref={ref} style={{ height: HEIGHT }}>
-      {width > 0 ? (
-        <svg width={width} height={HEIGHT} className="overflow-visible">
-          <PercentGrid scale={percentScale(width, HEIGHT, INSET)} />
-        </svg>
-      ) : null}
-    </div>
-  );
-};
+export const WindowChart = (props: Props) => (
+  <ChartFrame height={HEIGHT}>{(width) => <Plot {...props} width={width} />}</ChartFrame>
+);
+
+export const WindowChartSkeleton = () => (
+  <ChartFrame height={HEIGHT}>
+    {(width) => (
+      <svg width={width} height={HEIGHT} className="overflow-visible">
+        <PercentGrid scale={percentScale(width, HEIGHT, INSET)} />
+      </svg>
+    )}
+  </ChartFrame>
+);

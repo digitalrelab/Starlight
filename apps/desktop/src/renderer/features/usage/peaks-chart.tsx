@@ -1,8 +1,7 @@
 import { cn } from "@starlight/ui";
-import { useRef, useState } from "react";
+import { useState } from "react";
 import { formatDay } from "#renderer/lib/format.ts";
-import { useElementWidth } from "#renderer/lib/use-element-width.ts";
-import { ChartTooltip, type Inset, PercentGrid, percentScale, TooltipRow } from "./chart.tsx";
+import { ChartFrame, ChartTooltip, type Inset, PercentGrid, percentScale, TooltipRow } from "./chart.tsx";
 import { FULL_PERCENT } from "./pace.ts";
 
 const HEIGHT = 136;
@@ -72,55 +71,53 @@ const Hover = ({
   );
 };
 
-export const PeaksChart = ({ columns, labels, colorOf }: Props) => {
-  const ref = useRef<HTMLDivElement>(null);
-  const width = useElementWidth(ref);
+const Plot = ({ columns, labels, colorOf, width }: Props & { readonly width: number }) => {
   const scale = percentScale(width, HEIGHT, INSET);
   const band = (width - INSET.left - INSET.right) / Math.max(columns.length, 1);
   const group = labels.length * BAR_WIDTH + (labels.length - 1) * BAR_GAP;
 
   return (
-    <div ref={ref} className="relative" style={{ height: HEIGHT }}>
-      {width > 0 ? (
-        <>
-          <svg width={width} height={HEIGHT} className="overflow-visible">
-            <PercentGrid scale={scale} />
-            {columns.map(({ start, peaks, current }, index) => {
-              const center = INSET.left + band * (index + 0.5);
-              return (
-                <g key={start} opacity={current ? 0.5 : 1}>
-                  {labels.map((label, position) => {
-                    const percent = Math.min(peaks.get(label) ?? 0, FULL_PERCENT);
-                    const x = center - group / 2 + position * (BAR_WIDTH + BAR_GAP);
-                    return percent > 0 ? (
-                      <g key={label}>
-                        <path d={barPath(x, scale.y(percent), scale.y(0))} fill={colorOf(label)} />
-                        {percent === FULL_PERCENT ? (
-                          <circle
-                            cx={x + BAR_WIDTH / 2}
-                            cy={scale.y(FULL_PERCENT) - LIMIT_MARK_OFFSET}
-                            r={2.5}
-                            className="fill-(--text-color-danger)"
-                          />
-                        ) : null}
-                      </g>
-                    ) : null;
-                  })}
-                  <text
-                    x={center}
-                    y={HEIGHT - 6}
-                    textAnchor="middle"
-                    className="fill-(--text-color-subtlest) text-xs"
-                  >
-                    {formatDay(start)}
-                  </text>
-                </g>
-              );
-            })}
-          </svg>
-          <Hover columns={columns} labels={labels} colorOf={colorOf} band={band} width={width} />
-        </>
-      ) : null}
-    </div>
+    <>
+      <svg width={width} height={HEIGHT} className="overflow-visible">
+        <PercentGrid scale={scale} />
+        {columns.map(({ start, peaks, current }, index) => {
+          const center = INSET.left + band * (index + 0.5);
+          return (
+            <g key={start} opacity={current ? 0.5 : 1}>
+              {labels.map((label, position) => {
+                const percent = Math.min(peaks.get(label) ?? 0, FULL_PERCENT);
+                const x = center - group / 2 + position * (BAR_WIDTH + BAR_GAP);
+                return percent > 0 ? (
+                  <g key={label}>
+                    <path d={barPath(x, scale.y(percent), scale.y(0))} fill={colorOf(label)} />
+                    {percent === FULL_PERCENT ? (
+                      <circle
+                        cx={x + BAR_WIDTH / 2}
+                        cy={scale.y(FULL_PERCENT) - LIMIT_MARK_OFFSET}
+                        r={2.5}
+                        className="fill-(--text-color-danger)"
+                      />
+                    ) : null}
+                  </g>
+                ) : null;
+              })}
+              <text
+                x={center}
+                y={HEIGHT - 6}
+                textAnchor="middle"
+                className="fill-(--text-color-subtlest) text-xs"
+              >
+                {formatDay(start)}
+              </text>
+            </g>
+          );
+        })}
+      </svg>
+      <Hover columns={columns} labels={labels} colorOf={colorOf} band={band} width={width} />
+    </>
   );
 };
+
+export const PeaksChart = (props: Props) => (
+  <ChartFrame height={HEIGHT}>{(width) => <Plot {...props} width={width} />}</ChartFrame>
+);

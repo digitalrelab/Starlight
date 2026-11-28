@@ -1,4 +1,5 @@
-import type { ReactNode } from "react";
+import { type ReactNode, useRef } from "react";
+import { useElementWidth } from "#renderer/lib/use-element-width.ts";
 import { FULL_PERCENT } from "./pace.ts";
 
 const SERIES_COLORS = ["var(--background-color-series-1)", "var(--background-color-series-2)"];
@@ -48,6 +49,22 @@ export const PercentGrid = ({ scale: { width, inset, y } }: { readonly scale: Pe
       </text>
     </g>
   ));
+
+export const ChartFrame = ({
+  height,
+  children,
+}: {
+  readonly height: number;
+  readonly children: (width: number) => ReactNode;
+}) => {
+  const ref = useRef<HTMLDivElement>(null);
+  const width = useElementWidth(ref);
+  return (
+    <div ref={ref} className="relative" style={{ height }}>
+      {width > 0 ? children(width) : null}
+    </div>
+  );
+};
 
 export const Swatch = ({ color }: { readonly color: string }) => (
   <span className="size-2 shrink-0 rounded-xs" style={{ background: color }} />
