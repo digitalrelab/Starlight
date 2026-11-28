@@ -5,6 +5,7 @@ import { useDirectoryMedia } from "#renderer/features/files/directory-media.ts";
 import { EntryIcon } from "#renderer/features/files/entry-icon.tsx";
 import { itemKindOf } from "#renderer/features/files/kind-icon.tsx";
 import { formatNumber } from "#renderer/lib/format.ts";
+import { listTarget, verticalStep } from "#renderer/lib/list-keys.ts";
 import { defineStored, oneOf } from "#renderer/lib/storage.ts";
 import { useStore } from "#renderer/lib/store.ts";
 import { Pager } from "./pager.tsx";
@@ -17,14 +18,6 @@ const ICON_SIZE = 20;
 const windowAround = (files: ReadonlyArray<Entry>, index: number) => {
   const start = Math.max(0, Math.min(index - Math.floor(WINDOW / 2), files.length - WINDOW));
   return files.slice(start, start + WINDOW);
-};
-
-const targetOf = (key: string, index: number, last: number) => {
-  if (key === "ArrowUp") return Math.max(0, index - 1);
-  if (key === "ArrowDown") return Math.min(last, index + 1);
-  if (key === "Home") return 0;
-  if (key === "End") return last;
-  return undefined;
 };
 
 interface Props {
@@ -55,7 +48,7 @@ export const FolderNavigation = ({
   const currentId = useId();
   const onKeyDown = (event: KeyboardEvent) => {
     if (event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return;
-    const target = targetOf(event.key, index, files.length - 1);
+    const target = listTarget(event.key, index, files.length - 1, verticalStep);
     if (target === undefined) return;
     event.preventDefault();
     const file = files[target];
