@@ -109,7 +109,7 @@ export const ChatEvent = Schema.Union([
     revision: Schema.Number,
     changes: Schema.Array(DraftChange),
   }),
-  Schema.TaggedStruct("MessageAdded", { message: ChatMessage }),
+  Schema.TaggedStruct("MessageChanged", { message: ChatMessage }),
 ]);
 export type ChatEvent = typeof ChatEvent.Type;
 
