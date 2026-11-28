@@ -19,6 +19,7 @@ export * from "./project.ts";
 export * from "./property.ts";
 export * from "./location.ts";
 export * from "./reference.ts";
+export * from "./repository.ts";
 export * from "./rpc.ts";
 export * from "./search.ts";
 export * from "./update.ts";

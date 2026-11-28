@@ -82,7 +82,8 @@ function Browser() {
   const preference = layoutPreference(projectId);
   const layout = useStore(preference);
   const Layout = layouts[layout].component;
-  const entries = useListedEntries(projectId)(listing);
+  const listed = useListedEntries(projectId);
+  const entries = listed(listing);
   useEffect(() => subscriptions.entries(projectId), [subscriptions, projectId]);
 
   const showFile = (shown: EntryRef) => {
@@ -151,7 +152,7 @@ function Browser() {
           projectId={projectId}
           directory={directory}
           directoryName={directoryName}
-          entries={entries}
+          entries={listed(listing, file)}
           file={file}
           composing={composing === entryKey(file)}
           onShow={showFile}

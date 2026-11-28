@@ -20,6 +20,8 @@ import {
   type ModelChoice,
   type Project,
   type ProjectIcon,
+  type Repository,
+  type RepositoryId,
   type Reference,
   type SearchQuery,
   type SourceKey,
@@ -167,6 +169,12 @@ const createQueries = (client: StarlightClient) => ({
   usageHistory: () =>
     queryOptions({ queryKey: ["usageHistory"], queryFn: () => client.agents.usageHistory() }),
 
+  repository: (projectId: string, directory: EntryRef) =>
+    queryOptions<Repository | null>({
+      queryKey: ["repository", projectId, entryKey(directory)],
+      queryFn: skipToken,
+    }),
+
   git: () =>
     queryOptions({
       queryKey: ["git"],
@@ -303,6 +311,12 @@ const createMutations = (client: StarlightClient, queryClient: QueryClient, quer
 
   cancelAgentProviderSetup: () =>
     mutationOptions({ mutationFn: (provider: AgentProviderId) => client.agents.cancelSetup(provider) }),
+
+  setRepositoryTrust: () =>
+    mutationOptions({
+      mutationFn: ({ id, trusted }: { readonly id: RepositoryId; readonly trusted: boolean }) =>
+        client.repositories.setTrusted(id, trusted),
+    }),
 
   installGit: () => mutationOptions({ mutationKey: ["installGit"], mutationFn: () => client.git.install() }),
 
@@ -518,6 +532,10 @@ const createSubscriptions = (client: StarlightClient, queryClient: QueryClient, 
       stop();
     };
   },
+  repository: (projectId: string, directory: EntryRef) =>
+    client.repositories.watch(projectId, directory, (repository) =>
+      queryClient.setQueryData(queries.repository(projectId, directory).queryKey, repository),
+    ),
   media: (projectId: string, directory: EntryRef) =>
     client.media.process(projectId, directory, (updates) => {
       const byFileId = new Map(updates.map((update) => [update.fileId, update]));

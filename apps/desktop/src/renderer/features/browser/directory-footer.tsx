@@ -1,17 +1,29 @@
+import type { EntryRef } from "@starlight/client";
+import { directoryKey } from "#renderer/features/navigation/directory-search.ts";
+import { RepositoryButton } from "#renderer/features/repositories/repository-button.tsx";
 import { formatItems, formatNumber } from "#renderer/lib/format.ts";
 import { type SelectionStore, useSelectedCount } from "./selection.ts";
 
 export const DirectoryFooter = ({
+  projectId,
+  directory,
   selection,
   total,
 }: {
+  readonly projectId: string;
+  readonly directory: EntryRef | null;
   readonly selection: SelectionStore;
   readonly total: number;
 }) => {
   const selected = useSelectedCount(selection);
   return (
-    <footer className="border-t border-default px-4 py-1 text-xs text-subtle tabular-nums">
-      {selected > 0 ? `${formatNumber(selected)} of ${formatNumber(total)} selected` : formatItems(total)}
+    <footer className="flex items-center justify-between gap-4 border-t border-default px-4 py-1 text-xs text-subtle tabular-nums">
+      <span className="shrink-0">
+        {selected > 0 ? `${formatNumber(selected)} of ${formatNumber(total)} selected` : formatItems(total)}
+      </span>
+      {directory ? (
+        <RepositoryButton key={directoryKey(directory)} projectId={projectId} directory={directory} />
+      ) : null}
     </footer>
   );
 };
