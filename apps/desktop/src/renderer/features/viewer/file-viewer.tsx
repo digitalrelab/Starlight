@@ -13,13 +13,13 @@ import {
 import { useStore } from "#renderer/lib/store.ts";
 import { useStarlight } from "#renderer/lib/context.ts";
 import { FileStage } from "./file-stage.tsx";
+import { FolderNavigation } from "./folder-navigation.tsx";
 import { fileBytes } from "#renderer/features/files/file-bytes.ts";
 import { fileIsText } from "#renderer/features/files/file-is-text.ts";
 import { loadCodeEditor, loadDocumentEditor } from "./editors.ts";
 import { NEXT_SHORTCUT, Pager, PREVIOUS_SHORTCUT } from "./pager.tsx";
 import { pictureUrl, presentationOf } from "./presentation.ts";
 import { StatusSlot } from "./status-slot.ts";
-import { UpNext } from "./up-next.tsx";
 
 interface Props {
   readonly projectId: string;
@@ -32,39 +32,30 @@ interface Props {
   readonly onClose: () => void;
 }
 
-const usePrefetch = (
-  projectId: string,
-  directory: EntryRef,
-  previous: Entry | undefined,
-  next: Entry | undefined,
-  details: boolean,
-) => {
+const usePrefetch = (projectId: string, directory: EntryRef, details: boolean) => {
   const { queryClient, queries } = useStarlight();
-  useEffect(() => {
-    for (const entry of [next, previous]) {
-      if (!entry) continue;
-      if (details) void queryClient.prefetchQuery(queries.fileDetails(projectId, directory, entry.ref));
-      const presentation = presentationOf(entry);
-      if (presentation === "none") continue;
-      void queryClient.query(queries.fileSource(projectId, directory, entry.ref)).then(
-        (source) => {
-          if (presentation === "markdown") {
-            void loadDocumentEditor();
+  return (entry: Entry) => {
+    if (details) void queryClient.prefetchQuery(queries.fileDetails(projectId, directory, entry.ref));
+    const presentation = presentationOf(entry);
+    if (presentation === "none") return;
+    void queryClient.query(queries.fileSource(projectId, directory, entry.ref)).then(
+      (source) => {
+        if (presentation === "markdown") {
+          void loadDocumentEditor();
+          return queryClient.prefetchQuery(fileBytes(source));
+        }
+        if (presentation === "text")
+          return queryClient.query(fileIsText(source)).then((isText) => {
+            if (!isText) return;
+            void loadCodeEditor().then(({ preloadLanguage }) => preloadLanguage(entry.name));
             return queryClient.prefetchQuery(fileBytes(source));
-          }
-          if (presentation === "text")
-            return queryClient.query(fileIsText(source)).then((isText) => {
-              if (!isText) return;
-              void loadCodeEditor().then(({ preloadLanguage }) => preloadLanguage(entry.name));
-              return queryClient.prefetchQuery(fileBytes(source));
-            });
-          if (presentation === "image" || presentation === "rendition")
-            new Image().src = pictureUrl(source, presentation);
-        },
-        () => undefined,
-      );
-    }
-  }, [queryClient, queries, projectId, directory, previous, next, details]);
+          });
+        if (presentation === "image" || presentation === "rendition")
+          new Image().src = pictureUrl(source, presentation);
+      },
+      () => undefined,
+    );
+  };
 };
 
 export const FileViewer = ({
@@ -85,7 +76,11 @@ export const FileViewer = ({
   const current = files[index];
   const previous = index > 0 ? files[index - 1] : undefined;
   const next = index >= 0 ? files[index + 1] : undefined;
-  usePrefetch(projectId, directory, previous, next, inspectorOpen);
+  const prefetch = usePrefetch(projectId, directory, inspectorOpen);
+  useEffect(() => {
+    if (next) prefetch(next);
+    if (previous) prefetch(previous);
+  }, [prefetch, next, previous]);
 
   const [shownAt, setShownAt] = useState(index);
   if (index >= 0 && index !== shownAt) setShownAt(index);
@@ -143,14 +138,16 @@ export const FileViewer = ({
             <>
               <Inspector projectId={projectId} directory={directory} entry={inspected} />
               {sequenced ? (
-                <UpNext
+                <FolderNavigation
                   projectId={projectId}
                   directory={directory}
                   directoryName={directoryName}
                   files={files}
                   index={index}
-                  pager={<Pager onPrevious={showPrevious} onNext={showNext} size="sm" />}
+                  onPrevious={showPrevious}
+                  onNext={showNext}
                   onShow={onShow}
+                  onIntent={prefetch}
                 />
               ) : null}
             </>

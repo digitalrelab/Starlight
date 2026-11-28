@@ -39,7 +39,7 @@ export const relativeUrlOf = (path: string) => {
   return ANY_SCHEME.test(url) ? `./${url}` : url;
 };
 
-export const relativePathOf = (url: string) => {
+const relativePathOf = (url: string) => {
   if (ANY_SCHEME.test(url) || url.startsWith("/")) return undefined;
   const [path = ""] = url.split(/[?#]/, 1);
   return path === "" ? undefined : (decode(path) ?? path);
@@ -50,7 +50,7 @@ export const referenceUrl = (reference: Reference) =>
     ? `${SCHEME}entry/${encodeURIComponent(reference.ref.source)}/${encodePath(reference.ref.id)}`
     : `${SCHEME}chat/${encodeURIComponent(reference.id)}`;
 
-export const referenceOf = (url: string): Reference | undefined => {
+const referenceOf = (url: string): Reference | undefined => {
   const [, source, id, chat] = REFERENCE_URL.exec(url) ?? [];
   const candidate =
     source !== undefined && id !== undefined
@@ -69,3 +69,12 @@ export const EntryLocation = Schema.Struct({
   token: Schema.NullOr(FileToken),
 });
 export type EntryLocation = typeof EntryLocation.Type;
+
+export type LinkTarget = Reference | { readonly _tag: "Path"; readonly path: string };
+
+export const linkTargetOf = (url: string): LinkTarget | undefined => {
+  const reference = referenceOf(url);
+  if (reference) return reference;
+  const path = relativePathOf(url);
+  return path === undefined ? undefined : { _tag: "Path", path };
+};

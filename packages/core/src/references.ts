@@ -3,8 +3,10 @@ import type {
   EntryMatch,
   EntryRef,
   LinkBase,
+  PathNotFound,
   Project,
   ProjectId,
+  ProjectNotFound,
   ReferenceMatch,
   SourceError,
   SourceUnavailable,
@@ -44,9 +46,9 @@ export class References extends Context.Service<
     ) => Effect.Effect<ReadonlyArray<ReferenceMatch>>;
     readonly locate: (ref: EntryRef) => Effect.Effect<EntryLocation, SourceUnavailable | SourceError>;
     readonly resolve: (
-      from: EntryRef,
+      base: LinkBase,
       path: string,
-    ) => Effect.Effect<EntryRef, SourceUnavailable | SourceError>;
+    ) => Effect.Effect<EntryRef, ProjectNotFound | SourceUnavailable | SourceError | PathNotFound>;
   }
 >()("@starlight/core/References") {
   static readonly layer = Layer.effect(References)(
@@ -125,10 +127,16 @@ export class References extends Context.Service<
             token: owner && entry.kind === "file" ? yield* tokenOf(ref, entry) : null,
           };
         }),
-        resolve: Effect.fn("References.resolve")(function* (from, path) {
-          const driver = yield* projects.driverFor(from.source);
-          const id = driver.resolve(driver.parent(from.id), path);
-          return { source: from.source, id: yield* driver.canonicalize(id) };
+        resolve: Effect.fn("References.resolve")(function* (base, path) {
+          const resolved =
+            base._tag === "Project"
+              ? yield* projects.resolvePath(base.id, path)
+              : yield* Effect.map(projects.driverFor(base.ref.source), (driver) => ({
+                  source: base.ref.source,
+                  id: driver.resolve(driver.parent(base.ref.id), path),
+                }));
+          const driver = yield* projects.driverFor(resolved.source);
+          return { source: resolved.source, id: yield* driver.canonicalize(resolved.id) };
         }),
       });
     }),

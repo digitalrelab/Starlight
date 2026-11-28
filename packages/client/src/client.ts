@@ -54,6 +54,7 @@ export const createClient = (ports: PortSources) => {
   const id = (projectId: string) => projectId as ProjectId;
   const optionalId = (projectId: string | null) => projectId as ProjectId | null;
   const chat = (chatId: string) => chatId as ChatId;
+  const linkBase = (base: LinkBase) => (base._tag === "Project" ? { ...base, id: id(base.id) } : base);
 
   return {
     projects: {
@@ -69,8 +70,6 @@ export const createClient = (ports: PortSources) => {
         host((c) => c.AddMount({ projectId: id(projectId), root })),
       removeMount: (projectId: string, root: EntryRef) =>
         host((c) => c.RemoveMount({ projectId: id(projectId), root })),
-      resolvePath: (projectId: string, path: string) =>
-        host((c) => c.ResolveProjectPath({ projectId: id(projectId), path })),
     },
     entries: {
       list: (projectId: string, directory: EntryRef | null) =>
@@ -86,7 +85,6 @@ export const createClient = (ports: PortSources) => {
       locate: (ref: EntryRef) => host((c) => c.LocateEntry({ ref })),
       ignorePatterns: () => host((c) => c.GetIgnorePatterns()),
       setIgnorePatterns: (patterns: ReadonlyArray<string>) => host((c) => c.SetIgnorePatterns({ patterns })),
-      resolve: (from: EntryRef, path: string) => host((c) => c.ResolveEntry({ from, path })),
     },
     references: {
       search: (
@@ -100,12 +98,12 @@ export const createClient = (ports: PortSources) => {
             query,
             projectId: optionalId(projectId),
             includeHidden,
-            relativeTo:
-              relativeTo?._tag === "Project" ? { ...relativeTo, id: id(relativeTo.id) } : relativeTo,
+            relativeTo: relativeTo && linkBase(relativeTo),
           }),
         ),
       searchColor: (color: ColorQuery, projectId: string | null, includeHidden: boolean) =>
         host((c) => c.SearchColor({ color, projectId: optionalId(projectId), includeHidden })),
+      resolve: (base: LinkBase, path: string) => host((c) => c.ResolveLink({ base: linkBase(base), path })),
     },
     media: {
       list: (projectId: string, directory: EntryRef | null) =>
