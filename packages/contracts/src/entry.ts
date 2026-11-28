@@ -1,5 +1,5 @@
 import { Schema } from "effect";
-import { EntryRef, FileId } from "./ids.ts";
+import { EntryRef, FileId, SourceKey } from "./ids.ts";
 
 export const EntryKind = Schema.Literals(["file", "directory", "symlink", "other"]);
 export type EntryKind = typeof EntryKind.Type;
@@ -9,6 +9,7 @@ export type CreatableKind = typeof CreatableKind.Type;
 
 export const Entry = Schema.Struct({
   ref: EntryRef,
+  sourceKey: SourceKey,
   fileId: Schema.NullOr(FileId),
   name: Schema.String,
   kind: EntryKind,

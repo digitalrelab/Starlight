@@ -17,6 +17,7 @@ import {
   type ModelChoice,
   type Project,
   type ProjectIcon,
+  type SourceKey,
   type UpdaterState,
 } from "@starlight/contracts";
 import type { StarlightClient } from "./client.ts";
@@ -27,7 +28,7 @@ export type NameRequest = {
   readonly projectId: string;
   readonly directory: EntryRef;
   readonly name: string;
-} & ({ readonly kind: CreatableKind } | { readonly entry: EntryRef });
+} & ({ readonly kind: CreatableKind } | { readonly entry: EntryRef; readonly sourceKey: SourceKey });
 
 const directoryKey = (projectId: string) => ["directory", projectId] as const;
 
@@ -325,9 +326,9 @@ const createMutations = (client: StarlightClient, queryClient: QueryClient, quer
     mutationOptions({
       mutationFn: (request: NameRequest) =>
         "entry" in request
-          ? client.entries.rename(request.projectId, request.entry, request.name)
+          ? client.entries.rename(request.projectId, request.entry, request.sourceKey, request.name)
           : client.entries.create(request.projectId, request.directory, request.name, request.kind),
-      onSuccess: (_named, { projectId, directory }) =>
+      onSettled: (_named, _error, { projectId, directory }) =>
         queryClient.invalidateQueries(queries.entries(projectId, directory)),
     }),
 

@@ -15,7 +15,7 @@ import {
 import { tmpdir } from "node:os";
 import { basename, dirname, join, relative, resolve, sep } from "node:path";
 import { getEventsSince, subscribe, writeSnapshot } from "@parcel/watcher";
-import { type CreatableKind, EntryId, type EntryKind } from "@starlight/contracts";
+import { type CreatableKind, EntryId, type EntryKind, SourceKey } from "@starlight/contracts";
 import {
   resync,
   type SourceChange,
@@ -32,11 +32,13 @@ import { sourceError, toSourceError } from "./source-error.ts";
 const kindOf = (s: Stats): EntryKind =>
   s.isDirectory() ? "directory" : s.isFile() ? "file" : s.isSymbolicLink() ? "symlink" : "other";
 
+const keyOf = ({ dev, ino }: Stats) => SourceKey.make(`${dev}:${ino}`);
+
 const toEntry = (path: string, s: Stats): SourceEntry => {
   const name = basename(path) || path;
   return {
     id: EntryId.make(path),
-    key: `${s.dev}:${s.ino}`,
+    key: keyOf(s),
     name,
     kind: kindOf(s),
     size: s.size,
@@ -94,8 +96,6 @@ const lstatIfPresent = (path: string) =>
     if (error.code === "ENOENT") return undefined;
     throw error;
   });
-
-const sameEntry = (a: Stats, b: Stats) => a.dev === b.dev && a.ino === b.ino;
 
 const attempt = <A>(id: EntryId, task: () => Promise<A>) =>
   Effect.tryPromise({ try: task, catch: toSourceError(id) });
@@ -212,11 +212,15 @@ export const makeLocalSource = (desktop: Desktop["Service"]): SourceDriver => {
         Effect.map((s) => toEntry(id, s)),
       );
     },
-    rename: (id, name) => {
+    rename: (id, key, name) => {
       const target = EntryId.make(join(dirname(id), name));
       return Effect.all([attempt(id, () => lstat(id)), attempt(target, () => lstatIfPresent(target))]).pipe(
         Effect.filterOrFail(
-          ([entry, taken]) => taken === undefined || sameEntry(entry, taken),
+          ([entry]) => keyOf(entry) === key,
+          () => sourceError(id, "Replaced", `Replaced: ${id}`),
+        ),
+        Effect.filterOrFail(
+          ([, taken]) => taken === undefined || keyOf(taken) === key,
           () => sourceError(target, "AlreadyExists", `Already exists: ${target}`),
         ),
         Effect.andThen(attempt(target, () => rename(id, target))),

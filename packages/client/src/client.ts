@@ -13,6 +13,7 @@ import {
   type ModelChoice,
   ShellRpcs,
   type ProjectIcon,
+  type SourceKey,
   type ProjectId,
 } from "@starlight/contracts";
 import { Context, Effect, Layer, ManagedRuntime, Stream } from "effect";
@@ -79,8 +80,8 @@ export const createClient = (ports: PortSources) => {
         host((c) => c.ListEntries({ projectId: id(projectId), directory })),
       create: (projectId: string, directory: EntryRef, name: string, kind: CreatableKind) =>
         host((c) => c.CreateEntry({ projectId: id(projectId), directory, name, kind })),
-      rename: (projectId: string, entry: EntryRef, name: string) =>
-        host((c) => c.RenameEntry({ projectId: id(projectId), entry, name })),
+      rename: (projectId: string, entry: EntryRef, sourceKey: SourceKey, name: string) =>
+        host((c) => c.RenameEntry({ projectId: id(projectId), entry, sourceKey, name })),
       trash: (projectId: string, directory: EntryRef, names: ReadonlyArray<string>) =>
         host((c) => c.TrashEntries({ projectId: id(projectId), directory, names })),
       watch: (projectId: string, onChange: (change: EntryChange) => void) =>
