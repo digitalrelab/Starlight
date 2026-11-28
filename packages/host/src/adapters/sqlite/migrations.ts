@@ -478,7 +478,13 @@ export const migrations = Migrator.fromRecord({
     `;
     yield* sql`CREATE INDEX former_paths_by_file ON former_paths (file_id)`;
   }),
-  "0030_sort_names": Effect.gen(function* () {
+  "0030_chat_status": Effect.gen(function* () {
+    const sql = yield* SqlClient.SqlClient;
+    yield* sql`ALTER TABLE chats ADD COLUMN status TEXT NOT NULL DEFAULT 'idle'`;
+    yield* sql`DROP INDEX chats_by_project`;
+    yield* sql`CREATE INDEX chats_by_project ON chats (project_id, created_at)`;
+  }),
+  "0031_sort_names": Effect.gen(function* () {
     const sql = yield* SqlClient.SqlClient;
     yield* sql`ALTER TABLE entries ADD COLUMN sort_name TEXT NOT NULL DEFAULT ''`;
     const backfill = (after: number): Effect.Effect<void, SqlError.SqlError> =>

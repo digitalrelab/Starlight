@@ -17,6 +17,15 @@ export const Chat = Schema.Struct({
 });
 export type Chat = typeof Chat.Type;
 
+export const SettledChatStatus = Schema.Literals(["idle", "unread", "failed"]);
+export type SettledChatStatus = typeof SettledChatStatus.Type;
+
+export const ChatStatus = Schema.Literals(["replying", ...SettledChatStatus.literals]);
+export type ChatStatus = typeof ChatStatus.Type;
+
+export const ChatSummary = Schema.Struct({ ...Chat.fields, status: ChatStatus });
+export type ChatSummary = typeof ChatSummary.Type;
+
 export const MessagePart = Schema.Union([
   Schema.TaggedStruct("Text", { text: Schema.String }),
   Schema.TaggedStruct("Thinking", { text: Schema.String }),

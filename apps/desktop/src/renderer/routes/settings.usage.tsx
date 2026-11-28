@@ -7,9 +7,8 @@ import { SettingsPage } from "#renderer/features/settings/settings-page.tsx";
 import { ProviderHistory } from "#renderer/features/usage/provider-history.tsx";
 import { ProviderUsage } from "#renderer/features/usage/provider-usage.tsx";
 import { useStarlight } from "#renderer/lib/context.ts";
+import { MINUTE_MS } from "#renderer/lib/format.ts";
 import { useNow } from "#renderer/lib/use-now.ts";
-
-const TICK_MS = 60 * 1000;
 
 type View = "now" | "history";
 
@@ -32,7 +31,7 @@ function Usage() {
     ...queries.usageHistory(),
     enabled: view === "history",
   });
-  const now = useNow(TICK_MS);
+  const now = useNow(MINUTE_MS);
 
   return (
     <SettingsPage
