@@ -1,4 +1,11 @@
-import { type Entry, fileKindOf, mediaTypeOf, type ProjectId, referenceUrl } from "@starlight/contracts";
+import {
+  type Entry,
+  fileKindOf,
+  mediaTypeOf,
+  PathNotFound,
+  type ProjectId,
+  referenceUrl,
+} from "@starlight/contracts";
 import { Clock, Effect, Option, Schema, Stream } from "effect";
 import { Base64 } from "effect/encoding";
 import { Entries } from "#entries.ts";
@@ -81,8 +88,14 @@ export const makeFileTools = Effect.gen(function* () {
   const search = yield* EntrySearch;
   const pdf = yield* PdfText;
 
+  const resolveInside = Effect.fnUntraced(function* (projectId: ProjectId, path: string) {
+    const ref = yield* references.resolve({ _tag: "Project", id: projectId }, path);
+    const pathOf = yield* projects.pathsIn(projectId);
+    return pathOf(ref) === null ? yield* new PathNotFound({ path }) : ref;
+  });
+
   const entryOf = (projectId: ProjectId, link: string) =>
-    refOfLink(link, (path) => references.resolve({ _tag: "Project", id: projectId }, path));
+    refOfLink(link, (path) => resolveInside(projectId, path));
 
   const itemize = (projectId: ProjectId, entries: ReadonlyArray<Entry>, more: string | null) =>
     Effect.map(projects.pathsIn(projectId), (pathOf) => {
@@ -106,7 +119,7 @@ export const makeFileTools = Effect.gen(function* () {
   const linked = (projectId: ProjectId, link: string, fallback: string) =>
     Effect.gen(function* () {
       const ref = yield* entryOf(projectId, link);
-      const { entry } = yield* references.locate(ref);
+      const { entry } = yield* projects.locateEntry(projectId, ref);
       return markdownLink(entry.name, referenceUrl({ _tag: "Entry", ref }));
     }).pipe(Effect.orElseSucceed(() => fallback));
 
