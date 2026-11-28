@@ -6,7 +6,7 @@ import { useQuery } from "@tanstack/react-query";
 import { type ReactNode, Suspense, useContext, useState } from "react";
 import { createPortal } from "react-dom";
 import { fileUrl } from "#shared/files.ts";
-import { previewUrl } from "#shared/previews.ts";
+import { renditionUrl } from "#shared/renditions.ts";
 import { useStarlight } from "#renderer/lib/context.ts";
 import { reveal } from "#renderer/lib/reveal.ts";
 import { FileSessionBanner } from "#renderer/features/files/file-session-banner.tsx";
@@ -34,7 +34,7 @@ const Notice = ({ kind, children }: { readonly kind: ItemKind; readonly children
 interface PictureProps {
   readonly name: string;
   readonly source: FileSource;
-  readonly presentation: "image" | "preview";
+  readonly presentation: "image" | "rendition";
 }
 
 const Picture = ({ name, source, presentation }: PictureProps) => {
@@ -50,7 +50,7 @@ const Picture = ({ name, source, presentation }: PictureProps) => {
       }
     >
       <img
-        src={previewUrl(source.token, PLACEHOLDER_PIXELS)}
+        src={renditionUrl(source.token, PLACEHOLDER_PIXELS)}
         alt=""
         draggable={false}
         className={cn(fill, "group-has-data-loaded/fitted:invisible")}
@@ -79,7 +79,7 @@ const Video = ({ source }: { readonly source: FileSource }) => (
   <MediaPlayer.Video
     src={fileUrl(source.token)}
     settings={playerSettings}
-    poster={previewUrl(source.token, COVER_PIXELS)}
+    poster={renditionUrl(source.token, COVER_PIXELS)}
     autoPlay
     hasPageShortcuts
     failure={playbackFailure("video")}
@@ -90,7 +90,7 @@ const Video = ({ source }: { readonly source: FileSource }) => (
 const Audio = ({ source }: { readonly source: FileSource }) => (
   <MediaPlayer.Audio
     src={fileUrl(source.token)}
-    cover={previewUrl(source.token, COVER_PIXELS)}
+    cover={renditionUrl(source.token, COVER_PIXELS)}
     settings={playerSettings}
     autoPlay
     hasPageShortcuts

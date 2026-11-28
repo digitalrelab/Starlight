@@ -1,4 +1,4 @@
-import { ArrowLeft01Icon, MessageAdd01Icon } from "@hugeicons-pro/core-stroke-rounded";
+import { ArrowLeft01Icon } from "@hugeicons-pro/core-stroke-rounded";
 import { IconButton, NavItem, NavSection } from "@starlight/ui";
 import { useSuspenseQuery } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
@@ -7,6 +7,7 @@ import { AppShell } from "#renderer/features/shell/app-shell.tsx";
 import { useStarlight } from "#renderer/lib/context.ts";
 import { formatRecency } from "#renderer/lib/format.ts";
 import { useChatItems } from "./chat-items.tsx";
+import { NewChatNavItem } from "./new-chat-nav-item.tsx";
 
 const AgentSidebar = () => {
   const { queries } = useStarlight();
@@ -19,9 +20,7 @@ const AgentSidebar = () => {
         <NavItem icon={ArrowLeft01Icon} render={<Link to="/" />}>
           Back to app
         </NavItem>
-        <NavItem icon={MessageAdd01Icon} render={<Link to="/agent" activeOptions={{ exact: true }} />}>
-          New chat
-        </NavItem>
+        <NewChatNavItem projectId={null} />
       </div>
       {[...Map.groupBy(items, ({ at }) => formatRecency(at))].map(([recency, group]) => (
         <NavSection key={recency} title={recency}>

@@ -4,10 +4,10 @@ import { type BrowserWindow, dialog, type MessagePortMain } from "electron";
 import { Effect, Layer } from "effect";
 import { RpcServer } from "effect/rpc";
 import { measureAppData } from "./app-data.ts";
-import type { PreviewCache } from "./preview-cache.ts";
+import type { RenditionCache } from "./rendition-cache.ts";
 import type { Updater } from "./updater.ts";
 
-const ShellServerLive = (window: BrowserWindow, updater: Updater, previews: PreviewCache) =>
+const ShellServerLive = (window: BrowserWindow, updater: Updater, renditions: RenditionCache) =>
   RpcServer.layer(ShellRpcs).pipe(
     Layer.provide(
       ShellRpcs.toLayer({
@@ -24,7 +24,7 @@ const ShellServerLive = (window: BrowserWindow, updater: Updater, previews: Prev
         DownloadUpdate: () => Effect.sync(updater.download),
         InstallUpdate: () => Effect.sync(updater.install),
         GetDiskUsage: () => Effect.promise(measureAppData),
-        ClearPreviews: () => Effect.promise(previews.clear),
+        ClearRenditions: () => Effect.promise(renditions.clear),
       }),
     ),
   );
@@ -33,5 +33,5 @@ export const serveShell = (
   port: MessagePortMain,
   window: BrowserWindow,
   updater: Updater,
-  previews: PreviewCache,
-) => Effect.runFork(serve(port, ShellServerLive(window, updater, previews)));
+  renditions: RenditionCache,
+) => Effect.runFork(serve(port, ShellServerLive(window, updater, renditions)));

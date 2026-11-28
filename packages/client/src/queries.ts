@@ -6,6 +6,7 @@ import {
   skipToken,
 } from "@tanstack/react-query";
 import {
+  type AgentProviderId,
   type AgentProviderUsage,
   applyDraftChanges,
   type ChatDetail,
@@ -208,13 +209,20 @@ const createMutations = (client: StarlightClient, queryClient: QueryClient, quer
       onSuccess: () => queryClient.invalidateQueries({ queryKey: chatsKey }),
     }),
 
-  clearPreviews: () =>
+  clearRenditions: () =>
     mutationOptions({
-      mutationFn: () => client.disk.clearPreviews(),
+      mutationFn: () => client.disk.clearRenditions(),
       onSettled: () => queryClient.invalidateQueries(queries.diskUsage()),
     }),
 
   prepareAgentProviders: () => mutationOptions({ mutationFn: () => client.agents.prepare() }),
+
+  installAgentProvider: (provider: AgentProviderId) =>
+    mutationOptions({
+      mutationKey: ["installAgentProvider", provider],
+      mutationFn: () => client.agents.install(provider),
+      onSettled: () => queryClient.invalidateQueries(queries.agentProviders()),
+    }),
 
   renameChat: () =>
     mutationOptions({

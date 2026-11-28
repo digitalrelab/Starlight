@@ -1,19 +1,51 @@
 import { InformationCircleIcon } from "@hugeicons-pro/core-stroke-rounded";
-import type { AgentProvider, AgentProviderStatus } from "@starlight/client";
-import { Badge, Button, cn, Icon, Item, StatusPill } from "@starlight/ui";
+import type { AgentProvider } from "@starlight/client";
+import { ActionProgress, Badge, Button, cn, Icon, Item, StatusPill } from "@starlight/ui";
+import { useMutation, useMutationState } from "@tanstack/react-query";
 import { type ReactNode, useState } from "react";
+import { useStarlight } from "#renderer/lib/context.ts";
 import { providerAppearance } from "./provider-appearance.ts";
 
 const COPIED_MS = 1500;
 
-const Note = ({ children }: { readonly children: ReactNode }) => (
-  <Item.Description className="flex items-center gap-1.5">
+const Note = ({ className, children }: { readonly className?: string; readonly children: ReactNode }) => (
+  <Item.Description className={cn("flex items-center gap-1.5", className)}>
     <Icon icon={InformationCircleIcon} size={14} className="shrink-0" />
     <span className="min-w-0">{children}</span>
   </Item.Description>
 );
 
-const Description = ({ status }: { readonly status: AgentProviderStatus }) => {
+const useLastInstall = ({ id }: AgentProvider) => {
+  const { mutations } = useStarlight();
+  const { mutationKey } = mutations.installAgentProvider(id);
+  return useMutationState({ filters: { mutationKey }, select: ({ state }) => state }).at(-1);
+};
+
+const NotInstalledNote = ({ provider }: { readonly provider: AgentProvider }) => {
+  const attempt = useLastInstall(provider);
+  return attempt?.status === "error" ? (
+    <Note className="text-danger">{attempt.error?.message}</Note>
+  ) : (
+    <Note>Not installed on this computer.</Note>
+  );
+};
+
+const InstallAction = ({ provider }: { readonly provider: AgentProvider }) => {
+  const { mutations } = useStarlight();
+  const { mutate } = useMutation(mutations.installAgentProvider(provider.id));
+  const attempt = useLastInstall(provider);
+  if (attempt?.status === "pending") {
+    return <ActionProgress className="shimmer-text">Installing…</ActionProgress>;
+  }
+  return (
+    <Button intent="secondary" onClick={() => mutate()}>
+      {attempt?.status === "error" ? "Try again" : "Install"}
+    </Button>
+  );
+};
+
+const Description = ({ provider }: { readonly provider: AgentProvider }) => {
+  const { status } = provider;
   switch (status._tag) {
     case "Ready":
       return (
@@ -23,7 +55,7 @@ const Description = ({ status }: { readonly status: AgentProviderStatus }) => {
         </Item.Description>
       );
     case "NotInstalled":
-      return <Note>Not installed on this computer.</Note>;
+      return <NotInstalledNote provider={provider} />;
     case "SignedOut":
       return (
         <Note>
@@ -52,16 +84,13 @@ const CopyButton = ({ text }: { readonly text: string }) => {
   );
 };
 
-const Action = ({ status }: { readonly status: AgentProviderStatus }) => {
+const Action = ({ provider }: { readonly provider: AgentProvider }) => {
+  const { status } = provider;
   switch (status._tag) {
     case "Ready":
       return <StatusPill tone="success">Connected</StatusPill>;
     case "NotInstalled":
-      return (
-        <Button intent="secondary" render={<a href={status.setupUrl} target="_blank" rel="noreferrer" />}>
-          Install
-        </Button>
-      );
+      return <InstallAction provider={provider} />;
     case "SignedOut":
       return <CopyButton text={status.signInCommand} />;
     case "Failed":
@@ -69,7 +98,8 @@ const Action = ({ status }: { readonly status: AgentProviderStatus }) => {
   }
 };
 
-export const ProviderRow = ({ provider: { id, name, status } }: { readonly provider: AgentProvider }) => {
+export const ProviderRow = ({ provider }: { readonly provider: AgentProvider }) => {
+  const { id, name, status } = provider;
   const appearance = providerAppearance(id);
   return (
     <Item.Root>
@@ -84,10 +114,10 @@ export const ProviderRow = ({ provider: { id, name, status } }: { readonly provi
               <span className="text-sm text-subtlest tabular-nums">v{status.version}</span>
             ) : null}
           </div>
-          <Description status={status} />
+          <Description provider={provider} />
         </Item.Content>
       </Item.Main>
-      <Action status={status} />
+      <Action provider={provider} />
     </Item.Root>
   );
 };

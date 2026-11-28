@@ -1,6 +1,13 @@
 import { Schema } from "effect";
 import { Rpc, RpcGroup } from "effect/rpc";
-import { AgentProvider, AgentProviderUsage, ModelChoice, UsageHistory } from "./agent.ts";
+import {
+  AgentProvider,
+  AgentProviderId,
+  AgentProviderUsage,
+  ModelChoice,
+  ProviderInstallFailed,
+  UsageHistory,
+} from "./agent.ts";
 import { Chat, ChatBusy, ChatDetail, ChatEvent, ChatId, ChatNotFound, ModelUnavailable } from "./chat.ts";
 import { DiskUsage } from "./disk.ts";
 import { EntryLocation, LinkBase } from "./reference.ts";
@@ -148,6 +155,10 @@ export class HostRpcs extends RpcGroup.make(
     success: Schema.Array(AgentProvider),
   }),
   Rpc.make("PrepareAgentProviders"),
+  Rpc.make("InstallAgentProvider", {
+    payload: { provider: AgentProviderId },
+    error: ProviderInstallFailed,
+  }),
   Rpc.make("GetAgentUsage", {
     success: Schema.Array(AgentProviderUsage),
   }),
@@ -220,5 +231,5 @@ export class ShellRpcs extends RpcGroup.make(
   Rpc.make("GetDiskUsage", {
     success: DiskUsage,
   }),
-  Rpc.make("ClearPreviews"),
+  Rpc.make("ClearRenditions"),
 ) {}

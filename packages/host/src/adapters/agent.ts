@@ -19,7 +19,6 @@ type AgentAccount = Omit<Extract<AgentProviderStatus, { _tag: "Ready" }>, "_tag"
 
 interface StatusSource {
   readonly findExecutable: Effect.Effect<Option.Option<string>>;
-  readonly setupUrl: string;
   readonly signInCommand: string;
   readonly account: (
     executable: string,
@@ -28,13 +27,12 @@ interface StatusSource {
 
 export const readStatus = ({
   findExecutable,
-  setupUrl,
   signInCommand,
   account,
 }: StatusSource): Effect.Effect<AgentProviderStatus> =>
   Effect.gen(function* () {
     const executable = yield* findExecutable;
-    if (Option.isNone(executable)) return { _tag: "NotInstalled", setupUrl } as const;
+    if (Option.isNone(executable)) return { _tag: "NotInstalled" } as const;
     const [version, signedIn] = yield* Effect.all(
       [output(executable.value, ["--version"]), account(executable.value)],
       { concurrency: "unbounded" },

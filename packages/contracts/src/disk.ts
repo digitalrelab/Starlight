@@ -1,7 +1,7 @@
 import { Schema } from "effect";
 
 export const DiskUsage = Schema.Struct({
-  previews: Schema.Number,
+  renditions: Schema.Number,
   library: Schema.Number,
   other: Schema.Number,
 });

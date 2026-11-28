@@ -7,6 +7,7 @@ import { EntryIcon } from "#renderer/features/files/entry-icon.tsx";
 import { KindIcon, itemKindOf } from "#renderer/features/files/kind-icon.tsx";
 import { useDirectoryMedia } from "#renderer/features/files/directory-media.ts";
 import { useRevealFocus } from "#renderer/features/browser/selection.ts";
+import { SortHeader } from "#renderer/features/browser/sort-controls.tsx";
 import { type ItemHandlers, listProps, useItem } from "./events.ts";
 import { verticalStep } from "#renderer/lib/list-keys.ts";
 import { draftOf, fieldFor } from "./naming-slot.ts";
@@ -44,9 +45,9 @@ export const TableLayout = ({
   return (
     <div className="flex min-h-0 flex-1 flex-col">
       <div className={cn(COLUMNS, "border-b border-default px-4 py-1.5 text-xs font-medium text-subtle")}>
-        <span>Name</span>
-        <span className="text-right">Size</span>
-        <span>Modified</span>
+        <SortHeader projectId={projectId} field="name" />
+        <SortHeader projectId={projectId} field="size" align="end" />
+        <SortHeader projectId={projectId} field="modified" />
       </div>
       <ScrollArea
         ref={scrollRef}

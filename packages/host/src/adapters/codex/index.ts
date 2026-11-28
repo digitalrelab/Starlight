@@ -7,6 +7,7 @@ import {
 } from "@starlight/core";
 import { Cause, Effect, Option, Queue, Stream } from "effect";
 import { AGENT_INSTRUCTIONS, asError, capitalized, effortLabel, readStatus } from "#adapters/agent.ts";
+import { makeInstall } from "#adapters/installer.ts";
 import type { Inbound } from "./app-server.ts";
 import { type Connection, findExecutable, makeConnector } from "./connection.ts";
 import { answerToolCalls, threadTools, toolEventOf } from "./tools.ts";
@@ -129,7 +130,6 @@ export const makeCodexDriver = (workingDirectory: string): AgentProviderDriver =
 
   const status = readStatus({
     findExecutable,
-    setupUrl: "https://developers.openai.com/codex/cli",
     signInCommand: "codex login",
     account: () =>
       Effect.tryPromise({
@@ -154,6 +154,11 @@ export const makeCodexDriver = (workingDirectory: string): AgentProviderDriver =
   return {
     name: "Codex",
     status,
+    install: makeInstall({
+      url: "https://chatgpt.com/codex/install.sh",
+      shell: "/bin/sh",
+      env: { CODEX_NON_INTERACTIVE: "1" },
+    }),
     models: Effect.tryPromise(() => connect().then(listModels)).pipe(
       Effect.map((models) =>
         models.map((model): AgentModel => ({

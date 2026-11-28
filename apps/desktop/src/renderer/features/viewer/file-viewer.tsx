@@ -1,8 +1,10 @@
 import { ArrowLeft01Icon } from "@hugeicons-pro/core-stroke-rounded";
-import type { Entry, EntryRef } from "@starlight/client";
+import { type Entry, type EntryRef, entryKey } from "@starlight/client";
 import { Button, Icon, Theater, useShortcuts } from "@starlight/ui";
 import { useEffect, useEffectEvent, useState } from "react";
-import { KindIcon, itemKindOf } from "#renderer/features/files/kind-icon.tsx";
+import { useDirectoryMedia } from "#renderer/features/files/directory-media.ts";
+import { EntryIcon } from "#renderer/features/files/entry-icon.tsx";
+import { itemKindOf } from "#renderer/features/files/kind-icon.tsx";
 import { Inspector } from "#renderer/features/inspector/inspector.tsx";
 import {
   INSPECTOR_SHORTCUT,
@@ -50,12 +52,25 @@ const usePrefetch = (projectId: string, directory: EntryRef, details: boolean) =
             void loadCodeEditor().then(({ preloadLanguage }) => preloadLanguage(entry.name));
             return queryClient.prefetchQuery(fileBytes(source));
           });
-        if (presentation === "image" || presentation === "preview")
+        if (presentation === "image" || presentation === "rendition")
           new Image().src = pictureUrl(source, presentation);
       },
       () => undefined,
     );
   };
+};
+
+const TitleIcon = ({
+  projectId,
+  directory,
+  entry,
+}: {
+  readonly projectId: string;
+  readonly directory: EntryRef;
+  readonly entry: Entry;
+}) => {
+  const media = useDirectoryMedia(projectId, directory)?.get(entryKey(entry.ref));
+  return <EntryIcon kind={itemKindOf(entry)} token={media?.token ?? null} />;
 };
 
 export const FileViewer = ({
@@ -115,7 +130,7 @@ export const FileViewer = ({
         <Theater.Title>
           {current ? (
             <>
-              <KindIcon kind={itemKindOf(current)} />
+              <TitleIcon projectId={projectId} directory={directory} entry={current} />
               <span className="truncate">{current.name}</span>
             </>
           ) : null}

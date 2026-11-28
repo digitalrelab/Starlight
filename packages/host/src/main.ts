@@ -14,7 +14,7 @@ import { makeClaudeCodeDriver } from "./adapters/claude-code/index.ts";
 import { makeCodexDriver } from "./adapters/codex/index.ts";
 import { FileTokensLive } from "./adapters/file-tokens.ts";
 import { PdfTextLive } from "./adapters/pdf-text.ts";
-import { PreviewsLive } from "./adapters/previews.ts";
+import { RenditionsLive } from "./adapters/renditions.ts";
 import { Desktop, DesktopLive } from "./adapters/desktop.ts";
 import { makeLocalSource } from "./adapters/local-source/index.ts";
 import { SqliteLive } from "./adapters/sqlite/index.ts";
@@ -64,7 +64,7 @@ const SourceDriversLive = Layer.effect(SourceDrivers)(
   }),
 );
 
-const DesktopPortsLive = Layer.mergeAll(SourceDriversLive, PreviewsLive).pipe(
+const DesktopPortsLive = Layer.mergeAll(SourceDriversLive, RenditionsLive).pipe(
   Layer.provide(DesktopLive(() => desktopPort.promise)),
 );
 

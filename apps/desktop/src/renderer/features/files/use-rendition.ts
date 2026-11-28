@@ -4,7 +4,7 @@ import { createWorkQueue, Priority, type Work } from "#renderer/lib/work-queue.t
 const CONCURRENCY = 3;
 const LOADED_LIMIT = 4096;
 
-const previews = createWorkQueue(CONCURRENCY);
+const renditions = createWorkQueue(CONCURRENCY);
 
 const loaded = new Set<string>();
 
@@ -27,21 +27,21 @@ const load = (url: string): Work => ({
     }),
 });
 
-export const usePreview = (url: string, visible: boolean) => {
+export const useRendition = (url: string, visible: boolean) => {
   const [shown, setShown] = useState(() => (loaded.has(url) ? url : undefined));
   const [instant] = useState(shown !== undefined);
   const ready = shown === url || loaded.has(url);
   useEffect(() => {
     if (ready) return;
-    return previews.request(load(url), visible ? Priority.visible : Priority.nearby, (succeeded) =>
+    return renditions.request(load(url), visible ? Priority.visible : Priority.nearby, (succeeded) =>
       setShown(succeeded ? url : undefined),
     );
   }, [url, visible, ready]);
   return { src: ready ? url : shown, instant };
 };
 
-export const usePreviewsAhead = (urls: ReadonlyArray<string>) =>
+export const useRenditionsAhead = (urls: ReadonlyArray<string>) =>
   useEffect(
-    () => previews.requestAll(urls.filter((url) => !loaded.has(url)).map(load), Priority.background),
+    () => renditions.requestAll(urls.filter((url) => !loaded.has(url)).map(load), Priority.background),
     [urls],
   );

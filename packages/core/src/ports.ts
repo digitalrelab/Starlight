@@ -24,7 +24,7 @@ import type {
   PixelSample,
   Property,
   SampleFailed,
-  Preview,
+  Rendition,
   Project,
   ProjectIcon,
   ProjectId,
@@ -286,10 +286,10 @@ export class UsageStore extends Context.Service<
   }
 >()("@starlight/core/UsageStore") {}
 
-export class Previews extends Context.Service<
-  Previews,
-  { readonly read: (token: FileToken, size: number) => Effect.Effect<Option.Option<Preview>> }
->()("@starlight/core/Previews") {}
+export class Renditions extends Context.Service<
+  Renditions,
+  { readonly read: (token: FileToken, size: number) => Effect.Effect<Option.Option<Rendition>> }
+>()("@starlight/core/Renditions") {}
 
 export class PdfUnreadable extends Data.TaggedError("PdfUnreadable") {
   override get message() {
@@ -350,6 +350,7 @@ export interface AgentProviderDriver {
   readonly models: Effect.Effect<ReadonlyArray<AgentModel>>;
   readonly usage: Effect.Effect<AgentUsage>;
   readonly prepare: Effect.Effect<void>;
+  readonly install: Effect.Effect<void, Error>;
   readonly forget: (session: string) => Effect.Effect<void>;
   readonly respond: (input: AgentTurnInput) => Stream.Stream<AgentTurnEvent, AgentTurnFailed>;
 }

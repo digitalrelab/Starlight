@@ -1,4 +1,5 @@
 import {
+  type AgentProviderId,
   type AgentProviderUsage,
   type ChatEvent,
   type ChatId,
@@ -125,6 +126,7 @@ export const createClient = (ports: PortSources) => {
     agents: {
       providers: () => host((c) => c.ListAgentProviders()),
       prepare: () => host((c) => c.PrepareAgentProviders()),
+      install: (provider: AgentProviderId) => host((c) => c.InstallAgentProvider({ provider })),
       usage: () => host((c) => c.GetAgentUsage()),
       watchUsage: (onUsage: (usage: ReadonlyArray<AgentProviderUsage>) => void) =>
         watch("Agent usage", (c) => c.WatchAgentUsage(), onUsage),
@@ -148,7 +150,7 @@ export const createClient = (ports: PortSources) => {
     },
     disk: {
       usage: () => shell((c) => c.GetDiskUsage()),
-      clearPreviews: () => shell((c) => c.ClearPreviews()),
+      clearRenditions: () => shell((c) => c.ClearRenditions()),
     },
     updates: {
       watch: () => shell((c) => Stream.toAsyncIterableEffect(c.WatchUpdater())),
