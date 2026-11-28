@@ -50,8 +50,14 @@ const main = async () => {
 
   createWindow();
 
-  app.on("activate", () => {
+  const ensureWindow = () => {
     if (BrowserWindow.getAllWindows().length === 0) createWindow();
+  };
+  app.on("activate", ensureWindow);
+  app.on("second-instance", () => {
+    ensureWindow();
+    for (const window of BrowserWindow.getAllWindows()) if (window.isMinimized()) window.restore();
+    app.focus({ steal: true });
   });
   app.on("window-all-closed", () => {
     if (process.platform !== "darwin") app.quit();
@@ -59,4 +65,5 @@ const main = async () => {
   app.on("will-quit", host.stop);
 };
 
-void main();
+if (app.requestSingleInstanceLock()) void main();
+else app.quit();
