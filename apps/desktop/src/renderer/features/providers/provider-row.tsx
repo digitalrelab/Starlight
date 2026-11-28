@@ -23,17 +23,17 @@ const steps = {
     mutation: "updateAgentProvider",
     action: "Update",
     progress: "Updating…",
-    progressNote: "This can take a minute.",
+    progressNote: null,
   },
 } as const;
 
 type Step = keyof typeof steps;
 
 const Note = ({ className, children }: { readonly className?: string; readonly children: ReactNode }) => (
-  <Item.Description className={cn("flex items-center gap-1.5", className)}>
+  <span className={cn("flex min-w-0 items-center gap-1.5", className)}>
     <Icon icon={InformationCircleIcon} size={14} className="shrink-0" />
     <span className="min-w-0">{children}</span>
-  </Item.Description>
+  </span>
 );
 
 const Row = ({
@@ -59,7 +59,9 @@ const Row = ({
               <span className="text-sm text-subtlest tabular-nums">v{status.version}</span>
             ) : null}
           </div>
-          {description}
+          <Item.Description className="flex min-h-5 min-w-0 items-center gap-2">
+            {description}
+          </Item.Description>
         </Item.Content>
       </Item.Main>
       {action}
@@ -94,7 +96,7 @@ const SetupRow = ({
       description={
         failed ? (
           <Note className="text-danger">{attempt.error?.message}</Note>
-        ) : busy ? (
+        ) : busy && progressNote ? (
           <Note>{progressNote}</Note>
         ) : (
           description
@@ -126,10 +128,10 @@ const ReadyRow = ({
   const { queries } = useStarlight();
   const { data: hasUpdate } = useQuery(queries.agentProviderHasUpdate(provider.id, status.version));
   const description = (
-    <Item.Description className="flex min-w-0 items-center gap-2">
+    <>
       {status.account ? <span className="truncate">{status.account}</span> : null}
       {status.plan ? <Badge>{status.plan}</Badge> : null}
-    </Item.Description>
+    </>
   );
   return hasUpdate ? (
     <SetupRow provider={provider} step="Ready" description={description} />
