@@ -24,6 +24,7 @@ import { LayoutSwitcher } from "#renderer/features/browser/layout-switcher.tsx";
 import { useListedEntries } from "#renderer/features/browser/listed-entries.ts";
 import { SortMenu } from "#renderer/features/browser/sort-controls.tsx";
 import { layouts } from "#renderer/features/browser/layouts/registry.ts";
+import { DragLayer } from "#renderer/features/browser/moving/drag-layer.tsx";
 import { PanelView } from "#renderer/features/browser/panel/panel-view.tsx";
 import { useFoldersAhead } from "#renderer/features/browser/use-folders-ahead.ts";
 import { PageError } from "#renderer/features/shell/page-error.tsx";
@@ -81,6 +82,7 @@ function Browser() {
   const openFile = (folder: EntryRef, opened: EntryRef) =>
     void navigate({ search: toFileSearch(folder, opened), state: { fromDirectory: true } });
   const openFolder = (folder: EntryRef | null) => void navigate({ search: toDirectorySearch(folder) });
+  const leaveTo = (folder: EntryRef) => void navigate({ search: toDirectorySearch(folder), replace: true });
   const onOpen = (entry: Entry) => {
     if (entry.kind === "directory") openFolder(entry.ref);
     else if (entry.kind === "file" && directory) openFile(directory, entry.ref);
@@ -132,6 +134,7 @@ function Browser() {
           onOpenFile={openFile}
         />
       )}
+      <DragLayer projectId={projectId} trail={listing.trail} onLeave={leaveTo} />
       {directory && file ? (
         <FileViewer
           projectId={projectId}

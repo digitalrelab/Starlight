@@ -12,6 +12,7 @@ import {
   type ChatDetail,
   type ColorQuery,
   type CreatableKind,
+  type EntryIdentity,
   type EntryRef,
   type Listing,
   type ModelChoice,
@@ -29,6 +30,12 @@ export type NameRequest = {
   readonly directory: EntryRef;
   readonly name: string;
 } & ({ readonly kind: CreatableKind } | { readonly entry: EntryRef; readonly sourceKey: SourceKey });
+
+export interface MoveRequest {
+  readonly directory: EntryRef;
+  readonly entries: ReadonlyArray<EntryIdentity>;
+  readonly into: EntryRef;
+}
 
 const directoryKey = (projectId: string) => ["directory", projectId] as const;
 
@@ -331,6 +338,26 @@ const createMutations = (client: StarlightClient, queryClient: QueryClient, quer
       onSettled: (_named, error, { projectId, directory }) => {
         const refreshed = queryClient.invalidateQueries(queries.entries(projectId, directory));
         return error ? undefined : refreshed;
+      },
+    }),
+
+  moveEntries: (projectId: string) =>
+    mutationOptions({
+      mutationFn: ({ directory, entries, into }: MoveRequest) =>
+        client.entries.move(projectId, directory, entries, into),
+      onMutate: async ({ directory, entries }) => {
+        const { queryKey } = queries.entries(projectId, directory);
+        await queryClient.cancelQueries({ queryKey });
+        const moving = new Set(entries.map(({ name }) => name));
+        queryClient.setQueryData(
+          queryKey,
+          (listing) =>
+            listing && { ...listing, entries: listing.entries.filter(({ name }) => !moving.has(name)) },
+        );
+      },
+      onSettled: (_outcome, _error, { directory, into }) => {
+        for (const changed of [into, directory])
+          void queryClient.invalidateQueries(queries.entries(projectId, changed));
       },
     }),
 

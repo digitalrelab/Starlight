@@ -7,6 +7,7 @@ const REASONS: Readonly<Record<string, SourceError["reason"]>> = {
   EPERM: "PermissionDenied",
   EROFS: "ReadOnly",
   ENAMETOOLONG: "NameTooLong",
+  EXDEV: "DifferentDisk",
 };
 
 export const sourceError = (id: EntryId, reason: SourceError["reason"], detail: string) =>

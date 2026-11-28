@@ -1,4 +1,5 @@
 import { Schema } from "effect";
+import { SourceError } from "./errors.ts";
 import { EntryRef, FileId, SourceKey } from "./ids.ts";
 
 export const EntryKind = Schema.Literals(["file", "directory", "symlink", "other"]);
@@ -24,6 +25,15 @@ export type Crumb = typeof Crumb.Type;
 
 export const Listing = Schema.Struct({ trail: Schema.Array(Crumb), entries: Schema.Array(Entry) });
 export type Listing = typeof Listing.Type;
+
+export const EntryIdentity = Schema.Struct({ name: Schema.NonEmptyString, sourceKey: SourceKey });
+export type EntryIdentity = typeof EntryIdentity.Type;
+
+export const MoveOutcome = Schema.Struct({
+  moved: Schema.Array(EntryIdentity),
+  failed: Schema.Array(SourceError),
+});
+export type MoveOutcome = typeof MoveOutcome.Type;
 
 export const EntryChange = Schema.Union([
   Schema.TaggedStruct("Changed", { directories: Schema.Array(EntryRef) }),

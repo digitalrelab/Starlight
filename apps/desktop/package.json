@@ -19,6 +19,7 @@
     "@parcel/watcher": "catalog:"
   },
   "devDependencies": {
+    "@atlaskit/pragmatic-drag-and-drop": "catalog:",
     "@hugeicons-pro/core-solid-rounded": "catalog:",
     "@hugeicons-pro/core-stroke-rounded": "catalog:",
     "@starlight/client": "workspace:*",
