@@ -8,6 +8,6 @@ export const NewChatNavItem = ({ projectId }: { readonly projectId: string | nul
     icon={MessageAdd01Icon}
     render={<Link {...newChatLink(projectId)} activeOptions={{ exact: true }} />}
   >
-    New chat
+    New Chat
   </NavItem>
 );

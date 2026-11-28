@@ -21,17 +21,20 @@ import {
 } from "@starlight/contracts";
 import type { StarlightClient } from "./client.ts";
 import { createFileSession, type FileSessionOptions } from "./file-session.ts";
-import { entryKey, type LinkBase, linkBaseKey } from "./refs.ts";
+import { entryKey, type EntryTarget, type LinkBase, linkBaseKey } from "./refs.ts";
 
-export type NameRequest = { readonly name: string } & (
-  | { readonly kind: CreatableKind }
-  | { readonly entry: EntryRef }
-);
+export type NameRequest = {
+  readonly projectId: string;
+  readonly directory: EntryRef;
+  readonly name: string;
+} & ({ readonly kind: CreatableKind } | { readonly entry: EntryRef });
 
 const directoryKey = (projectId: string) => ["directory", projectId] as const;
 
 const listingKey = (projectId: string, directory: string | null, facet: "entries" | "media") =>
   [...directoryKey(projectId), directory, facet] as const;
+
+const linkedEntryKey = ["linkedEntry"] as const;
 
 const chatsKey = ["chats"] as const;
 
@@ -86,6 +89,12 @@ const createQueries = (client: StarlightClient) => ({
     queryOptions({
       queryKey: ["resolvedEntry", linkBaseKey(base), path],
       queryFn: () => client.references.resolve(base, path),
+    }),
+
+  linkedEntry: (base: LinkBase, target: EntryTarget) =>
+    queryOptions({
+      queryKey: [...linkedEntryKey, linkBaseKey(base), target],
+      queryFn: () => client.references.load(base, target),
     }),
 
   referenceSearch: (
@@ -312,13 +321,14 @@ const createMutations = (client: StarlightClient, queryClient: QueryClient, quer
       },
     }),
 
-  nameEntry: (projectId: string, directory: EntryRef) =>
+  nameEntry: () =>
     mutationOptions({
       mutationFn: (request: NameRequest) =>
         "entry" in request
-          ? client.entries.rename(projectId, request.entry, request.name)
-          : client.entries.create(projectId, directory, request.name, request.kind),
-      onSuccess: () => queryClient.invalidateQueries(queries.entries(projectId, directory)),
+          ? client.entries.rename(request.projectId, request.entry, request.name)
+          : client.entries.create(request.projectId, request.directory, request.name, request.kind),
+      onSuccess: (_named, { projectId, directory }) =>
+        queryClient.invalidateQueries(queries.entries(projectId, directory)),
     }),
 
   trashEntries: (projectId: string, directory: EntryRef) =>
@@ -390,6 +400,7 @@ const createSubscriptions = (client: StarlightClient, queryClient: QueryClient, 
     }),
   entries: (projectId: string) =>
     client.entries.watch(projectId, (change) => {
+      void queryClient.invalidateQueries({ queryKey: linkedEntryKey });
       if (change._tag === "Resync") {
         void queryClient.invalidateQueries({ queryKey: directoryKey(projectId) });
         return;

@@ -1,5 +1,6 @@
 import { cn } from "cn";
 import type { KeyboardEvent, PointerEvent } from "react";
+import { trackDrag } from "./drag.ts";
 
 const STEP = 16;
 const COARSE_STEP = 64;
@@ -25,23 +26,22 @@ export const useResize = (
     const handle = event.currentTarget;
     const startX = event.clientX;
     let next = size;
-    handle.setPointerCapture(event.pointerId);
-    handle.dataset["dragging"] = "";
-    document.documentElement.style.cursor = "col-resize";
 
-    const move = (moved: globalThis.PointerEvent) => {
-      next = clamp(size + moved.clientX - startX);
-      preview(next, handle);
-    };
-    const end = () => {
-      handle.removeEventListener("pointermove", move);
-      handle.removeEventListener("lostpointercapture", end);
-      delete handle.dataset["dragging"];
-      document.documentElement.style.cursor = "";
-      if (next !== size) onResize(next);
-    };
-    handle.addEventListener("pointermove", move);
-    handle.addEventListener("lostpointercapture", end);
+    trackDrag(event, {
+      cursor: "col-resize",
+      onStart: () => {
+        handle.dataset["dragging"] = "";
+      },
+      onMove: (clientX) => {
+        next = clamp(size + clientX - startX);
+        preview(next, handle);
+      },
+      onEnd: (committed) => {
+        delete handle.dataset["dragging"];
+        if (!committed) preview(size, handle);
+        else if (next !== size) onResize(next);
+      },
+    });
   };
 
   const onKeyDown = (event: KeyboardEvent) => {
