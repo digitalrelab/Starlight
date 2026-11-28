@@ -1,5 +1,7 @@
 import type { Entry } from "@starlight/client";
+import { useStore } from "@starlight/store";
 import type { Resizable } from "@starlight/ui";
+import { clamp } from "@starlight/ui";
 import type { ReactElement, ReactNode } from "react";
 import { EntryIcon } from "#renderer/features/files/entry-icon.tsx";
 import { EntryName } from "#renderer/features/files/entry-name.tsx";
@@ -8,7 +10,6 @@ import { dragLabel } from "#renderer/features/browser/moving/marks.ts";
 import type { SortField } from "#renderer/features/browser/sorting.ts";
 import { formatDate, formatSize } from "#renderer/lib/format.ts";
 import { defineStored, json } from "#renderer/lib/storage.ts";
-import { useStore } from "#renderer/lib/store.ts";
 
 const MAX_WIDTH = 640;
 
@@ -144,7 +145,7 @@ const columnOf = (
   shown: ReadonlyArray<ColumnKey>,
 ): TableColumn => {
   const definition = columnDefinitions[key];
-  const width = Math.min(MAX_WIDTH, Math.max(definition.min, stored ?? definition.width));
+  const width = clamp(stored ?? definition.width, definition.min, MAX_WIDTH);
   return {
     ...definition,
     key,

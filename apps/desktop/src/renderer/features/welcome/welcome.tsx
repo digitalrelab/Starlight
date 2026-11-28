@@ -1,7 +1,7 @@
-import { FolderAddIcon, Settings01Icon } from "@hugeicons-pro/core-stroke-rounded";
-import { Button, Icon, IconButton } from "@starlight/ui";
-import { Link } from "@tanstack/react-router";
+import { FolderAddIcon } from "@hugeicons-pro/core-stroke-rounded";
+import { Button, Icon } from "@starlight/ui";
 import { useCreateProject } from "#renderer/features/projects/use-create-project.ts";
+import { SettingsButton } from "#renderer/features/shell/settings-button.tsx";
 import { UpdateButton } from "#renderer/features/updates/update-button.tsx";
 import logo from "#build/icon.svg?url";
 
@@ -31,7 +31,7 @@ export const Welcome = () => {
         </div>
       </div>
       <footer className="flex shrink-0 items-center px-2 pb-2">
-        <IconButton icon={Settings01Icon} label="Settings" render={<Link to="/settings" />} />
+        <SettingsButton />
         <UpdateButton className="ml-auto" />
       </footer>
     </main>

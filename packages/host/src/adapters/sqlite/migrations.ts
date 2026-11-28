@@ -408,4 +408,8 @@ export const migrations = Migrator.fromRecord({
     yield* backfillProperties(sql);
     yield* sql`CREATE INDEX properties_by_value ON properties (key, value)`;
   }),
+  "0026_trusted_repositories": Effect.gen(function* () {
+    const sql = yield* SqlClient.SqlClient;
+    yield* sql`CREATE TABLE trusted_repositories (id TEXT PRIMARY KEY) WITHOUT ROWID`;
+  }),
 });

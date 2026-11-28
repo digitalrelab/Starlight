@@ -1,5 +1,6 @@
 import { Message01Icon, Navigation03Icon } from "@hugeicons-pro/core-stroke-rounded";
 import type { Project } from "@starlight/client";
+import { useStore } from "@starlight/store";
 import { Command, type CommandGroup, type CommandItem, Icon } from "@starlight/ui";
 import { useQueries, useQuery } from "@tanstack/react-query";
 import { useNavigate } from "@tanstack/react-router";
@@ -16,7 +17,6 @@ import { closeOverlays } from "#renderer/features/navigation/launchers.ts";
 import { useScope } from "#renderer/features/navigation/use-scope.ts";
 import { useStarlight } from "#renderer/lib/context.ts";
 import { onMainMessage } from "#renderer/lib/main-messages.ts";
-import { useStore } from "#renderer/lib/store.ts";
 import { useEntryGroups } from "./entry-groups.tsx";
 import { useFavoriteItems } from "./favorite-items.tsx";
 
@@ -82,8 +82,9 @@ const SearchPalette = ({ creations }: { readonly creations: ReadonlyArray<Creati
   const typed = useStore(commandPalette.query);
   const text = typed.trim();
   const projects = useQuery(queries.projects()).data ?? [];
+  const project = projects.find(({ id }) => id === projectId);
   const allChats = useChatItems(projects);
-  const favorites = useFavoriteItems(projectId, allChats);
+  const favorites = useFavoriteItems(project, allChats);
   const favoriteKeys = new Set(favorites.items.map(({ key }) => key));
   const chats = allChats.filter(({ key }) => !favoriteKeys.has(key));
   const entries = useEntryGroups(text, projectId);

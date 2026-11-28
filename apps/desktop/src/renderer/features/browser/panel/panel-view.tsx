@@ -17,6 +17,7 @@ import { chosenEntry, listIn } from "#renderer/features/browser/layouts/events.t
 import { type PathStep, pathOf, type Place } from "#renderer/features/browser/path.ts";
 import { useNamingSlot } from "#renderer/features/browser/naming/use-naming-slot.tsx";
 import { createSelection, selectionId, useFollow } from "#renderer/features/browser/selection.ts";
+import { useDoubleClick } from "#renderer/features/browser/use-double-click.ts";
 import { useDwell } from "#renderer/features/browser/use-dwell.ts";
 import { useStarlight } from "#renderer/lib/context.ts";
 import { useLatest } from "#renderer/lib/use-latest.ts";
@@ -157,8 +158,11 @@ export const PanelView = ({ project, directory, trail, shown, onNavigate, onOpen
     else if (entry.kind === "file" && place.directory) onOpenFile(place.directory, entry.ref);
   };
 
+  const doubleClick = useDoubleClick<Intent>(({ place, entry }) => open(place, entry));
+
   const controls = useStableControls({
     pick: (column, index, entry, modifiers) => {
+      doubleClick.remember({ place: column.place, entry });
       setRepeating(false);
       if (column.role === "current") selection.select(index, modifiers);
       else move(column.place, { key: entryKey(entry.ref) });
@@ -205,7 +209,7 @@ export const PanelView = ({ project, directory, trail, shown, onNavigate, onOpen
   useLayoutEffect(() => onArrival(atKey), [atKey]);
 
   return (
-    <div ref={rootRef} className="flex min-h-0 flex-1 flex-col">
+    <div ref={rootRef} {...doubleClick.handlers} className="flex min-h-0 flex-1 flex-col">
       <ScrollArea
         orientation="horizontal"
         className="flex-1"
@@ -271,7 +275,12 @@ export const PanelView = ({ project, directory, trail, shown, onNavigate, onOpen
           </>
         )}
       </ScrollArea>
-      <DirectoryFooter selection={selection} total={current?.length ?? 0} />
+      <DirectoryFooter
+        projectId={projectId}
+        directory={at.directory}
+        selection={selection}
+        total={current?.length ?? 0}
+      />
     </div>
   );
 };

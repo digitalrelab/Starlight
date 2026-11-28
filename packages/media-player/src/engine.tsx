@@ -1,5 +1,6 @@
+import { useStore } from "@starlight/store";
 import { type ShortcutBinding, useFullscreenElement, useShortcuts } from "@starlight/ui";
-import { type ComponentProps, createContext, use, useEffect, useState, useSyncExternalStore } from "react";
+import { type ComponentProps, createContext, use, useEffect, useState } from "react";
 import { type Acknowledgement, createEcho } from "./echo.tsx";
 import { levelOf, play, seekBy, setVolume, toggle, toggleMute, useMediaSnapshot } from "./media.ts";
 import { applySettings, type PlayerSettings, type PlayerSettingsStore, recordSettings } from "./settings.ts";
@@ -126,7 +127,7 @@ export const usePlayer = () => {
 
 export const usePlayerSetting = <Key extends keyof PlayerSettings>(key: Key) => {
   const { settings } = usePlayer();
-  return useSyncExternalStore(settings.subscribe, () => settings.get()[key]);
+  return useStore(settings, (current) => current[key]);
 };
 
 export const PlayerFrame = ({

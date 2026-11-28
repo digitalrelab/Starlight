@@ -4,6 +4,7 @@ import { useQuery } from "@tanstack/react-query";
 import { useNavigate } from "@tanstack/react-router";
 import { chatDraft } from "#renderer/features/agent/chat-drafts.ts";
 import { newChatLink } from "#renderer/features/navigation/chat-links.ts";
+import { folderNameOf } from "#renderer/features/navigation/folder-names.ts";
 import { directoryLink } from "#renderer/features/navigation/entry-links.ts";
 import { BLUEPRINTS } from "#renderer/features/browser/naming/blueprints.ts";
 import { useNewEntry } from "#renderer/features/browser/naming/new-entry.tsx";
@@ -43,10 +44,10 @@ export const useCreations = (shown: boolean): ReadonlyArray<Creation> => {
     select: (projects) => projects.find(({ id }) => id === projectId),
   });
   const directory = useLastDirectory(projectId) ?? project?.mounts[0]?.root ?? null;
-  const { data: directoryName } = useQuery({
+  const { data: folder } = useQuery({
     ...queries.entries(project?.id ?? "", directory),
     enabled: shown && project !== undefined && directory !== null,
-    select: ({ trail }) => trail.at(-1)?.name,
+    select: ({ trail }) => trail.at(-1),
   });
   const createProject = useCreateProject();
   const newEntry = useNewEntry();
@@ -57,7 +58,7 @@ export const useCreations = (shown: boolean): ReadonlyArray<Creation> => {
           key: blueprint.key,
           label: blueprint.label,
           icon: blueprint.icon,
-          detail: directoryName,
+          detail: folder && folderNameOf(project, folder),
           create: (name) =>
             void navigate(directoryLink(project.id, directory)).then(() =>
               newEntry({ projectId: project.id, directory, blueprint, typed: name }),

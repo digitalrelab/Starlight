@@ -1,6 +1,6 @@
 {
   "name": "@starlight/desktop",
-  "version": "0.12.0",
+  "version": "0.13.0",
   "private": true,
   "type": "module",
   "main": "./out/main/index.js",
@@ -31,6 +31,7 @@
     "@starlight/markdown": "workspace:*",
     "@starlight/media-player": "workspace:*",
     "@starlight/pdf-viewer": "workspace:*",
+    "@starlight/store": "workspace:*",
     "@starlight/ui": "workspace:*",
     "@tailwindcss/vite": "catalog:",
     "@tanstack/react-query": "catalog:",

@@ -74,7 +74,7 @@ const higherLayers = (...paths: string[]) => ({
 
 const featureLayers = [
   ["editor", "files", "history", "navigation", "shell", "updates"],
-  ["favorites", "inspector", "projects", "references"],
+  ["favorites", "inspector", "projects", "references", "repositories"],
   ["settings", "viewer", "welcome"],
   ["browser", "git", "providers"],
   ["agent", "usage"],
@@ -165,12 +165,18 @@ export default defineConfig({
         rules: forbid("@starlight/*", "!@starlight/ui", ...nonUi),
       },
       {
-        files: ["packages/ui/**", "packages/editor/**"],
-        rules: forbid("@starlight/*", ...nonUi),
+        files: ["packages/ui/**", "packages/editor/**", "packages/store/**"],
+        rules: forbid("@starlight/*", "!@starlight/store", ...nonUi),
       },
       {
         files: ["packages/markdown/**"],
-        rules: forbid("@starlight/*", "!@starlight/editor", "!@starlight/editor/*", ...nonUi),
+        rules: forbid(
+          "@starlight/*",
+          "!@starlight/editor",
+          "!@starlight/editor/*",
+          "!@starlight/store",
+          ...nonUi,
+        ),
       },
       {
         files: ["apps/desktop/src/main/**", "apps/desktop/src/preload/**"],
@@ -199,6 +205,7 @@ export default defineConfig({
           "packages/editor/**",
           "packages/markdown/**",
           "packages/pdf-viewer/**",
+          "packages/store/**",
         ],
         plugins: ["react"],
         rules: reactRules,

@@ -20,6 +20,7 @@
     "@lezer/highlight": "catalog:",
     "@lezer/markdown": "catalog:",
     "@starlight/editor": "workspace:*",
+    "@starlight/store": "workspace:*",
     "cn": "catalog:",
     "decode-named-character-reference": "catalog:"
   },

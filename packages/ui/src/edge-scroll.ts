@@ -1,3 +1,5 @@
+import { clamp } from "./clamp.ts";
+
 const EDGE = 64;
 const PIXELS_PER_MS = 1.5;
 const MAX_FRAME_MS = 32;
@@ -36,7 +38,7 @@ const scrolls = (element: Element, axis: Axis) => {
 const scrollerOf = (element: Element | null, axis: Axis): Element | null =>
   !element || scrolls(element, axis) ? element : scrollerOf(element.parentElement, axis);
 
-const pull = (distance: number) => Math.min(1, Math.max(0, 1 - distance / EDGE)) ** 2;
+const pull = (distance: number) => clamp(1 - distance / EDGE, 0, 1) ** 2;
 
 const createScroll = (axis: Axis) => {
   const { start, end, offset } = AXES[axis];

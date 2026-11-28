@@ -1,7 +1,7 @@
+import { createStore, type Store } from "@starlight/store";
 import { closePopups } from "@starlight/ui";
-import { defineStore, type Store } from "#renderer/lib/store.ts";
 
-const opened = defineStore<symbol | null>(null);
+const opened = createStore<symbol | null>(null);
 
 export const closeOverlays = () => {
   closePopups();
