@@ -1,4 +1,5 @@
-import { type Entry, type EntryRef, type FileDocument, type FileSource, textCodec } from "@starlight/client";
+import { type Entry, type EntryRef, type FileSource, textCodec } from "@starlight/client";
+import type { EditorProps } from "@starlight/editor";
 import { MediaPlayer } from "@starlight/media-player";
 import { cn, ScrollArea } from "@starlight/ui";
 import { useQuery } from "@tanstack/react-query";
@@ -104,11 +105,13 @@ interface FileProps {
   readonly composing: boolean;
 }
 
+type BoundEditorProps = Pick<EditorProps, "value" | "editable" | "autoFocus" | "onChange" | "className">;
+
 interface DocumentFileProps extends FileProps {
-  readonly children: (document: FileDocument<string>, onChange: (read: () => string) => void) => ReactNode;
+  readonly children: (editor: BoundEditorProps) => ReactNode;
 }
 
-const DocumentFile = ({ projectId, entry, source, children }: DocumentFileProps) => {
+const DocumentFile = ({ projectId, entry, source, composing, children }: DocumentFileProps) => {
   const { session, document, status, unsaved } = useFileSession(projectId, entry.ref, source, textCodec);
   const statusSlot = useContext(StatusSlot);
   if (!document)
@@ -118,7 +121,15 @@ const DocumentFile = ({ projectId, entry, source, children }: DocumentFileProps)
       <FileSessionBanner status={status} session={session} />
       {unsaved && statusSlot ? createPortal(<UnsavedDot />, statusSlot) : null}
       <ScrollArea className="h-full" contentClassName="flex min-h-full flex-col">
-        <Suspense fallback={null}>{children(document, session.edit)}</Suspense>
+        <Suspense key={document.revision} fallback={null}>
+          {children({
+            value: document.value,
+            editable: document.editable,
+            autoFocus: composing && document.editable,
+            onChange: session.edit,
+            className: "flex-1",
+          })}
+        </Suspense>
       </ScrollArea>
     </>
   );
@@ -126,17 +137,7 @@ const DocumentFile = ({ projectId, entry, source, children }: DocumentFileProps)
 
 const MarkdownFile = (props: FileProps) => (
   <DocumentFile {...props}>
-    {(document, onChange) => (
-      <DocumentEditor
-        key={document.revision}
-        value={document.value}
-        label={props.entry.name}
-        editable={document.editable}
-        autoFocus={props.composing && document.editable}
-        onChange={onChange}
-        className="flex-1"
-      />
-    )}
+    {(editor) => <DocumentEditor {...editor} label={props.entry.name} />}
   </DocumentFile>
 );
 
@@ -147,17 +148,7 @@ const TextFile = (props: FileProps) => {
   if (!isText.data) return null;
   return (
     <DocumentFile {...props}>
-      {(document, onChange) => (
-        <CodeEditor
-          key={document.revision}
-          value={document.value}
-          fileName={props.entry.name}
-          editable={document.editable}
-          autoFocus={props.composing && document.editable}
-          onChange={onChange}
-          className="flex-1"
-        />
-      )}
+      {(editor) => <CodeEditor {...editor} fileName={props.entry.name} />}
     </DocumentFile>
   );
 };
