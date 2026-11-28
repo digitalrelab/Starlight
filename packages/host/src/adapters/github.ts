@@ -24,6 +24,7 @@ const LOGIN = /^HTTP\/\S+ 200\b[^]*\n\r?\n(\S+)$/;
 
 const findExecutable = findCommand("gh", [`${HOME_BIN}/gh`]);
 
+const SIGNED_OUT: GitHubStatus = { _tag: "SignedOut" };
 const UNREACHABLE: GitHubStatus = {
   _tag: "Failed",
   message: "Couldn’t check your GitHub account. Check your connection and refresh.",
@@ -33,14 +34,12 @@ const status: Effect.Effect<GitHubStatus> = Effect.gen(function* () {
   const executable = yield* findExecutable;
   if (Option.isNone(executable)) return { _tag: "NotInstalled" } as const;
   const response = yield* output(executable.value, GET_LOGIN);
-  if (UNAUTHORIZED.test(response)) return { _tag: "SignedOut" } as const;
+  if (UNAUTHORIZED.test(response)) return SIGNED_OUT;
   const account = LOGIN.exec(response)?.[1];
   return account === undefined ? UNREACHABLE : ({ _tag: "Ready", account } as const);
 }).pipe(
   Effect.catch((error) =>
-    Effect.succeed(
-      "code" in error && error.code === SIGN_IN_REQUIRED ? ({ _tag: "SignedOut" } as const) : UNREACHABLE,
-    ),
+    Effect.succeed("code" in error && error.code === SIGN_IN_REQUIRED ? SIGNED_OUT : UNREACHABLE),
   ),
 );
 

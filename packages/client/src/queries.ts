@@ -301,9 +301,9 @@ const createMutations = (client: StarlightClient, queryClient: QueryClient, quer
       mutationKey: ["signInGitHub"],
       mutationFn: () =>
         client.gitHub.signIn((code) => queryClient.setQueryData(queries.gitHubDeviceCode().queryKey, code)),
-      onSettled: () => {
+      onSettled: async () => {
+        await queryClient.invalidateQueries(queries.gitHub());
         queryClient.setQueryData(queries.gitHubDeviceCode().queryKey, null);
-        return queryClient.invalidateQueries(queries.gitHub());
       },
     }),
 
