@@ -1,3 +1,4 @@
+import { COLOR_FAMILIES } from "@starlight/color";
 import { Schema } from "effect";
 import { ChatId } from "./chat.ts";
 import { EntryRef } from "./ids.ts";
@@ -16,3 +17,9 @@ export const ReferenceMatch = Schema.Union([
 ]);
 export type ReferenceMatch = typeof ReferenceMatch.Type;
 export type EntryReferenceMatch = Extract<ReferenceMatch, { readonly _tag: "Entry" }>;
+
+export const ColorQuery = Schema.Union([
+  Schema.TaggedStruct("Similar", { color: Schema.String.check(Schema.isPattern(/^#[0-9a-f]{6}$/i)) }),
+  Schema.TaggedStruct("Family", { family: Schema.Literals(COLOR_FAMILIES) }),
+]);
+export type ColorQuery = typeof ColorQuery.Type;

@@ -1,7 +1,9 @@
 import type { Entry, EntryRef, FileDetails, Property } from "@starlight/client";
+import { shadeOf } from "@starlight/color";
 import { Badge, Card, Details, ScrollArea, Swatch, Tooltip } from "@starlight/ui";
 import { formatDuration } from "@starlight/media-player";
 import { useQuery } from "@tanstack/react-query";
+import { openCommandPalette } from "#renderer/features/command-palette/command-palette.tsx";
 import { useStarlight } from "#renderer/lib/context.ts";
 import { formatDate, formatSize } from "#renderer/lib/format.ts";
 
@@ -19,11 +21,21 @@ const numberFormat = new Intl.NumberFormat();
 
 const Palette = ({ palette }: Pick<FileDetails, "palette">) => (
   <div className="flex items-center gap-1">
-    {palette.map((swatch) => (
-      <Tooltip key={swatch.color} label={`${swatch.color} · ${shareFormat.format(swatch.share)}`}>
-        <Swatch color={swatch.color} />
-      </Tooltip>
-    ))}
+    {palette.map(({ color, share }) => {
+      const { name } = shadeOf(color);
+      return (
+        <Tooltip key={color} label={`${name} · ${shareFormat.format(share)}`}>
+          <button
+            type="button"
+            aria-label={`Find ${name.toLowerCase()} files`}
+            className="cursor-interactive rounded-sm focus-ring"
+            onClick={() => openCommandPalette(name)}
+          >
+            <Swatch color={color} />
+          </button>
+        </Tooltip>
+      );
+    })}
   </div>
 );
 

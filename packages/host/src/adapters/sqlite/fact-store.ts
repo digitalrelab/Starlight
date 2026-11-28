@@ -3,6 +3,7 @@ import { FactStore, type StoredFact } from "@starlight/core";
 import { Array as Arr, Effect, Layer, Option, Schema } from "effect";
 import { SqlClient, SqlSchema } from "effect/sql";
 import { batched } from "./batched.ts";
+import { swatchRowsOf } from "./swatches.ts";
 
 const Row = Schema.Struct({
   file_id: FileId,
@@ -50,28 +51,38 @@ export const SqliteFactStoreLive = Layer.effect(FactStore)(
         ),
       find: (fact, fileId) => find({ fact, fileId }).pipe(Effect.map(Option.map(toFact)), Effect.orDie),
       save: (fact, facts) =>
-        inBatches(
-          facts,
-          (batch) => sql`
-            INSERT INTO facts ${sql.insert(
-              Arr.map(batch, (stored) => ({
-                file_id: stored.fileId,
-                fact,
-                size: stored.size,
-                modified_at: stored.modifiedAt,
-                version: stored.version,
-                value: stored.value,
-              })),
-            )}
-            ON CONFLICT (file_id, fact) DO UPDATE SET
-              size = excluded.size,
-              modified_at = excluded.modified_at,
-              version = excluded.version,
-              value = excluded.value
-          `,
+        inBatches(facts, (batch) =>
+          Effect.gen(function* () {
+            yield* sql`
+              INSERT INTO facts ${sql.insert(
+                Arr.map(batch, (stored) => ({
+                  file_id: stored.fileId,
+                  fact,
+                  size: stored.size,
+                  modified_at: stored.modifiedAt,
+                  version: stored.version,
+                  value: stored.value,
+                })),
+              )}
+              ON CONFLICT (file_id, fact) DO UPDATE SET
+                size = excluded.size,
+                modified_at = excluded.modified_at,
+                version = excluded.version,
+                value = excluded.value
+            `;
+            if (fact !== "palette") return;
+            yield* sql`DELETE FROM swatches WHERE file_id IN ${sql.in(batch.map(({ fileId }) => fileId))}`;
+            const swatches = batch.flatMap(({ fileId, value }) => swatchRowsOf(fileId, value));
+            if (Arr.isArrayNonEmpty(swatches)) yield* sql`INSERT INTO swatches ${sql.insert(swatches)}`;
+          }),
         ),
       remove: (fileIds) =>
-        inBatches(fileIds, (batch) => sql`DELETE FROM facts WHERE file_id IN ${sql.in(batch)}`),
+        inBatches(fileIds, (batch) =>
+          Effect.all([
+            sql`DELETE FROM facts WHERE file_id IN ${sql.in(batch)}`,
+            sql`DELETE FROM swatches WHERE file_id IN ${sql.in(batch)}`,
+          ]),
+        ),
     });
   }),
 );

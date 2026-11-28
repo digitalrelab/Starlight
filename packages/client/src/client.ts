@@ -5,6 +5,7 @@ import {
   type CreatableKind,
   type EntryChange,
   type EntryRef,
+  type ColorQuery,
   type FileVersion,
   type MediaUpdate,
   HostRpcs,
@@ -91,6 +92,8 @@ export const createClient = (ports: PortSources) => {
         host((c) =>
           c.SearchReferences({ query, projectId: optionalId(projectId), includeHidden, relativeTo }),
         ),
+      searchColor: (color: ColorQuery, projectId: string | null, includeHidden: boolean) =>
+        host((c) => c.SearchColor({ color, projectId: optionalId(projectId), includeHidden })),
     },
     media: {
       list: (projectId: string, directory: EntryRef | null) =>

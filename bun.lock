@@ -13,6 +13,7 @@
       "version": "0.5.0",
       "dependencies": {
         "@parcel/watcher": "catalog:",
+        "@starlight/color": "workspace:*",
       },
       "devDependencies": {
         "@hugeicons-pro/core-solid-rounded": "catalog:",
@@ -54,9 +55,13 @@
         "effect": "catalog:",
       },
     },
+    "packages/color": {
+      "name": "@starlight/color",
+    },
     "packages/contracts": {
       "name": "@starlight/contracts",
       "dependencies": {
+        "@starlight/color": "workspace:*",
         "effect": "catalog:",
       },
     },
@@ -96,6 +101,7 @@
         "@effect/sql-sqlite-node": "catalog:",
         "@modelcontextprotocol/sdk": "catalog:",
         "@parcel/watcher": "catalog:",
+        "@starlight/color": "workspace:*",
         "@starlight/contracts": "workspace:*",
         "@starlight/core": "workspace:*",
         "effect": "catalog:",
@@ -661,6 +667,8 @@
     "@stablelib/base64": ["@stablelib/base64@1.0.1", "", {}, "sha512-1bnPQqSxSuc3Ii6MhBysoWCg58j97aUjuCSZrGSmDxNqtytIi0k8utUenAwTZN4V5mXXYGsVUI9zeBqy+jBOSQ=="],
 
     "@starlight/client": ["@starlight/client@workspace:packages/client"],
+
+    "@starlight/color": ["@starlight/color@workspace:packages/color"],
 
     "@starlight/contracts": ["@starlight/contracts@workspace:packages/contracts"],
 

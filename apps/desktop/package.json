@@ -16,7 +16,8 @@
     "package": "electron-vite build && electron-builder"
   },
   "dependencies": {
-    "@parcel/watcher": "catalog:"
+    "@parcel/watcher": "catalog:",
+    "@starlight/color": "workspace:*"
   },
   "devDependencies": {
     "@hugeicons-pro/core-solid-rounded": "catalog:",

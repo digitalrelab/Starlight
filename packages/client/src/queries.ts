@@ -3,10 +3,12 @@ import {
   mutationOptions,
   queryOptions,
   type QueryClient,
+  skipToken,
 } from "@tanstack/react-query";
 import type {
   AgentProviderUsage,
   ChatDetail,
+  ColorQuery,
   CreatableKind,
   EntryRef,
   Listing,
@@ -93,6 +95,13 @@ const createQueries = (client: StarlightClient) => ({
     queryOptions({
       queryKey: ["referenceSearch", query, projectId, includeHidden, relativeTo && entryKey(relativeTo)],
       queryFn: () => client.references.search(query, projectId, includeHidden, relativeTo),
+      staleTime: 0,
+    }),
+
+  colorSearch: (color: ColorQuery | null, projectId: string | null, includeHidden: boolean) =>
+    queryOptions({
+      queryKey: ["colorSearch", color, projectId, includeHidden],
+      queryFn: color ? () => client.references.searchColor(color, projectId, includeHidden) : skipToken,
       staleTime: 0,
     }),
 

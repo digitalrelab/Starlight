@@ -1,5 +1,6 @@
 import type {
   Actor,
+  ColorQuery,
   AgentProviderId,
   AgentModel,
   AgentProviderStatus,
@@ -189,6 +190,11 @@ export class EntryStore extends Context.Service<
       keep: ReadonlyArray<EntryId>,
     ) => Effect.Effect<ReadonlyArray<FileId>>;
     readonly search: (query: EntryQuery) => Effect.Effect<ReadonlyArray<FoundEntry>>;
+    readonly searchColor: (
+      color: ColorQuery,
+      includeHidden: boolean,
+      limit: number,
+    ) => Effect.Effect<ReadonlyArray<FoundEntry>>;
     readonly uncataloged: (
       source: SourceId,
       version: number,

@@ -1,9 +1,10 @@
-import { EntryId, EntryKind, FileId, SourceId } from "@starlight/contracts";
+import { ColorQuery, EntryId, EntryKind, FileId, SourceId } from "@starlight/contracts";
 import { EntryStore, type StoredEntry, type UncatalogedEntry } from "@starlight/core";
 import { Array as Arr, Effect, Layer, Option, Schema } from "effect";
 import { SqlClient, SqlSchema } from "effect/sql";
 import { BATCH_SIZE, batched } from "./batched.ts";
 import { wordsOf } from "./entry-words.ts";
+import { colorMatches } from "./swatches.ts";
 
 const Row = Schema.Struct({
   id: EntryId,
@@ -130,6 +131,18 @@ export const SqliteEntryStoreLive = Layer.effect(EntryStore)(
       `,
     });
 
+    const searchColor = SqlSchema.findAll({
+      Request: Schema.Struct({ color: ColorQuery, includeHidden: Schema.Boolean, limit: Schema.Number }),
+      Result: Found,
+      execute: ({ color, includeHidden, limit }) => sql`
+        SELECT source, parent, ${sql.literal(COLUMNS)}
+        FROM entries JOIN (${colorMatches(sql, color)}) AS matched USING (file_id)
+        WHERE ignored = 0 ${includeHidden ? sql.literal("") : sql`AND concealed = 0`}
+        ORDER BY matched.relevance
+        LIMIT ${limit}
+      `,
+    });
+
     const remove = SqlSchema.findAll({
       Request: Schema.Struct({
         source: Schema.String,
@@ -226,6 +239,13 @@ export const SqliteEntryStoreLive = Layer.effect(EntryStore)(
         ),
       search: ({ text, ...query }) =>
         search({ ...query, words: wordsOf(text) }).pipe(
+          Effect.map((rows) =>
+            rows.map((row) => ({ ...toEntry(row), source: row.source, parent: row.parent })),
+          ),
+          Effect.orDie,
+        ),
+      searchColor: (color, includeHidden, limit) =>
+        searchColor({ color, includeHidden, limit }).pipe(
           Effect.map((rows) =>
             rows.map((row) => ({ ...toEntry(row), source: row.source, parent: row.parent })),
           ),
