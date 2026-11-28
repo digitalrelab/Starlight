@@ -14,10 +14,9 @@ import {
   type TriggerOption,
 } from "#renderer/features/editor/trigger-menu.tsx";
 import { useDirectoryMedia } from "#renderer/features/files/directory-media.ts";
-import { EntryIcon } from "#renderer/features/files/entry-icon.tsx";
-import { itemKindOf } from "#renderer/features/files/kind-icon.tsx";
 import {
   entryChoices,
+  entryOption,
   isEntryMatch,
   useReferenceSearch,
 } from "#renderer/features/references/reference-search.tsx";
@@ -62,16 +61,10 @@ const useNearbyChoices = (query: string, scope: EmbedScope) => {
   return files
     .filter(({ name }) => name.toLowerCase().includes(typed))
     .slice(0, NEARBY_LIMIT)
-    .map((entry): EmbedChoice => {
-      const url = relativeUrlOf(entry.name);
-      return {
-        key: url,
-        url,
-        group: "In this folder",
-        leading: <EntryIcon kind={itemKindOf(entry)} token={media?.get(entry.fileId)?.token ?? null} />,
-        label: entry.name,
-      };
-    });
+    .map((entry): EmbedChoice => ({
+      ...entryOption(relativeUrlOf(entry.name), entry, media?.get(entry.fileId)?.token ?? null),
+      group: "In this folder",
+    }));
 };
 
 const useEmbedChoices = (query: string, scope: EmbedScope): Resolution<EmbedChoice> => {

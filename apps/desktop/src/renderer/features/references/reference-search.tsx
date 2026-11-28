@@ -1,4 +1,5 @@
 import {
+  type Entry,
   type EntryReferenceMatch,
   type LinkBase,
   type ReferenceMatch,
@@ -29,18 +30,18 @@ export const isEntryMatch = (match: ReferenceMatch): match is EntryReferenceMatc
 const urlOf = ({ ref, relativePath }: EntryReferenceMatch) =>
   relativePath === null ? referenceUrl({ _tag: "Entry", ref }) : relativeUrlOf(relativePath);
 
-const entryChoice = (match: EntryReferenceMatch, detail: string | undefined): EntryChoice => {
-  const url = urlOf(match);
-  const { name, kind, token } = match.location;
-  return {
-    key: url,
-    url,
-    group: kind === "directory" ? "Folders" : "Files",
-    leading: <EntryIcon kind={itemKindOf(match.location)} token={token} />,
-    label: name,
-    detail,
-  };
-};
+export const entryOption = (url: string, entry: Pick<Entry, "kind" | "name">, token: string | null) => ({
+  key: url,
+  url,
+  leading: <EntryIcon kind={itemKindOf(entry)} token={token} />,
+  label: entry.name,
+});
+
+const entryChoice = (match: EntryReferenceMatch, detail: string | undefined): EntryChoice => ({
+  ...entryOption(urlOf(match), match.location, match.location.token),
+  group: match.location.kind === "directory" ? "Folders" : "Files",
+  detail,
+});
 
 export const entryChoices = (matches: ReadonlyArray<EntryReferenceMatch>) => {
   const detailOf = disambiguate(matches);
