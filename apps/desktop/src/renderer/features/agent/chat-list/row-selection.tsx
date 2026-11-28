@@ -17,31 +17,37 @@ export interface RowSelection {
   readonly menuFor: (items: ReactNode) => ReactNode;
 }
 
-export interface RowSelectionOptions {
-  readonly selection: SelectionStore;
-  readonly id: string;
-  readonly index: number;
-  readonly openId: string | undefined;
-  readonly onDelete: () => void;
+export interface RowActions {
+  readonly select: (id: string, modifiers: Modifiers) => void;
+  readonly deleteSelected: () => void;
 }
 
-interface RowMenuProps extends Pick<RowSelectionOptions, "selection" | "onDelete"> {
+export interface RowSelectionOptions {
+  readonly selection: SelectionStore;
+  readonly actions: RowActions;
+  readonly open: boolean;
+}
+
+interface RowMenuProps extends Omit<RowSelectionOptions, "open"> {
+  readonly id: string;
   readonly selected: boolean | undefined;
-  readonly onToggle: () => void;
   readonly children: ReactNode;
 }
 
-const RowMenu = ({ selection, selected, onToggle, onDelete, children }: RowMenuProps) => {
+const RowMenu = ({ selection, actions, id, selected, children }: RowMenuProps) => {
   const count = useSelectedCount(selection);
   return (
     <>
-      <Menu.Item icon={CheckmarkCircle02Icon} onClick={onToggle}>
+      <Menu.Item
+        icon={CheckmarkCircle02Icon}
+        onClick={() => actions.select(id, { toggle: true, extend: false })}
+      >
         {selected ? "Deselect" : "Select"}
       </Menu.Item>
       {selected && count > 1 ? (
         <>
           <Menu.Separator />
-          <Menu.Item icon={Delete02Icon} onClick={onDelete}>
+          <Menu.Item icon={Delete02Icon} onClick={actions.deleteSelected}>
             {`Delete ${formatNumber(count)} Selected`}
           </Menu.Item>
         </>
@@ -52,34 +58,23 @@ const RowMenu = ({ selection, selected, onToggle, onDelete, children }: RowMenuP
   );
 };
 
-export const useRowSelection = ({
-  selection,
-  id,
-  index,
-  openId,
-  onDelete,
-}: RowSelectionOptions): RowSelection => {
-  const selected = useStore(selection, ({ ids }) => (ids.size === 0 ? undefined : ids.has(id)));
-  const select = (modifiers: Modifiers) => {
-    const joining = openId === id ? undefined : openId;
-    if (joining !== undefined && selection.selectedCount() === 0) selection.follow(joining);
-    selection.select(index, modifiers);
-    if (joining !== undefined && selection.selectedCount() === 1 && selection.has(joining)) selection.clear();
-  };
+export const useRowSelection = (
+  id: string,
+  { selection, actions, open }: RowSelectionOptions,
+): RowSelection => {
+  const selected = useStore(
+    selection,
+    ({ ids }) => ids.has(id) || (open && ids.size > 0 ? false : undefined),
+  );
   return {
     selected,
     onClick: (event) => {
       if (isPlain(event)) return selection.clear();
       event.preventDefault();
-      select(modifiersOf(event));
+      actions.select(id, modifiersOf(event));
     },
     menuFor: (items) => (
-      <RowMenu
-        selection={selection}
-        selected={selected}
-        onToggle={() => select({ toggle: true, extend: false })}
-        onDelete={onDelete}
-      >
+      <RowMenu selection={selection} actions={actions} id={id} selected={selected}>
         {items}
       </RowMenu>
     ),

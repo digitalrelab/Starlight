@@ -16,6 +16,7 @@ import {
   ChatId,
   ChatNotFound,
   ChatRepository,
+  ChatSummary,
   ModelUnavailable,
 } from "./chat.ts";
 import { DiskUsage } from "./disk.ts";
@@ -263,7 +264,7 @@ export class HostRpcs extends RpcGroup.make(
   Rpc.make("CancelGitHubSetup"),
   Rpc.make("ListChats", {
     payload: { projectId: Schema.NullOr(ProjectId) },
-    success: Schema.Array(Chat),
+    success: Schema.Array(ChatSummary),
   }),
   Rpc.make("GetChat", {
     payload: { chatId: ChatId },
@@ -305,6 +306,13 @@ export class HostRpcs extends RpcGroup.make(
   Rpc.make("DeleteChats", {
     payload: { chatIds: Schema.Array(ChatId) },
     success: Schema.Array(ChatId),
+  }),
+  Rpc.make("MarkChatRead", {
+    payload: { chatId: ChatId },
+  }),
+  Rpc.make("WatchChats", {
+    success: Schema.Void,
+    stream: true,
   }),
   Rpc.make("WatchChat", {
     payload: { chatId: ChatId },

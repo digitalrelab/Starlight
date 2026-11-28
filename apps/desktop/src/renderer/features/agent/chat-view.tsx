@@ -10,6 +10,7 @@ import { newChatLink } from "#renderer/features/navigation/chat-links.ts";
 import { useStarlight } from "#renderer/lib/context.ts";
 import { chatDraft } from "./chat-drafts.ts";
 import { ChatPanel } from "./chat-panel.tsx";
+import { useMarkRead } from "./chat-status.ts";
 import { ModelComposer } from "./model-composer.tsx";
 import { Transcript, type TranscriptHandle } from "./transcript.tsx";
 
@@ -23,6 +24,7 @@ export const ChatView = ({ chatId }: { readonly chatId: string }) => {
   const { repositories } = detail;
   const { id, projectId, title } = detail.chat;
   const transcript = useRef<TranscriptHandle>(null);
+  useMarkRead(id, projectId);
 
   return (
     <>

@@ -6,6 +6,8 @@ export type {
   Chat,
   ChatMessage,
   ChatRepository,
+  ChatStatus,
+  ChatSummary,
   CreatableKind,
   Crumb,
   DiskUsage,

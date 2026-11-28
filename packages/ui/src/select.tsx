@@ -5,6 +5,7 @@ import { cn } from "cn";
 import { Icon } from "./icon.tsx";
 import { useFullscreenElement } from "./fullscreen.ts";
 import { popupSurface } from "./popup.ts";
+import { PopupScope, ScopedPopup } from "./popup-scope.tsx";
 
 interface RootProps<Value extends string> {
   readonly value: Value;
@@ -13,9 +14,17 @@ interface RootProps<Value extends string> {
 }
 
 const Root = <Value extends string>({ value, onValueChange, children }: RootProps<Value>) => (
-  <BaseSelect.Root<Value> value={value} onValueChange={(next) => next !== null && onValueChange(next)}>
-    {children}
-  </BaseSelect.Root>
+  <PopupScope>
+    {(actionsRef) => (
+      <BaseSelect.Root<Value>
+        actionsRef={actionsRef}
+        value={value}
+        onValueChange={(next) => next !== null && onValueChange(next)}
+      >
+        {children}
+      </BaseSelect.Root>
+    )}
+  </PopupScope>
 );
 
 interface TriggerProps {
@@ -33,6 +42,7 @@ const Trigger = ({ id, render, children }: TriggerProps) => (
 
 const Popup = ({ children }: { readonly children: ReactNode }) => (
   <BaseSelect.Portal container={useFullscreenElement()}>
+    <ScopedPopup />
     <BaseSelect.Positioner className="z-overlay outline-none">
       <BaseSelect.Popup className={cn(popupSurface, "min-w-(--anchor-width) p-1.5")}>
         <BaseSelect.List>{children}</BaseSelect.List>

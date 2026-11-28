@@ -1,13 +1,15 @@
-import type { Chat } from "@starlight/client";
+import type { ChatSummary } from "@starlight/client";
 import { useParams, useSearch } from "@tanstack/react-router";
 import { type DraftChat, useDraftChats } from "#renderer/features/agent/chat-drafts.ts";
 
 export type ChatListItem =
-  | { readonly kind: "chat"; readonly id: string; readonly at: number; readonly chat: Chat }
+  | { readonly kind: "chat"; readonly id: string; readonly at: number; readonly chat: ChatSummary }
   | { readonly kind: "draft"; readonly id: string; readonly at: number; readonly draft: DraftChat };
 
+export const byRecent = (a: ChatListItem, b: ChatListItem) => b.at - a.at;
+
 export const useChatItems = (
-  chats: ReadonlyArray<Chat>,
+  chats: ReadonlyArray<ChatSummary>,
   projectId: string | null,
 ): ReadonlyArray<ChatListItem> =>
   [
@@ -18,7 +20,7 @@ export const useChatItems = (
       at: draft.createdAt,
       draft,
     })),
-  ].toSorted((a, b) => b.at - a.at);
+  ].toSorted(byRecent);
 
 export const useOpenChatItemId = () => {
   const { chatId } = useParams({ strict: false });

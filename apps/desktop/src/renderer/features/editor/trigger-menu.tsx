@@ -8,6 +8,7 @@ import {
   listGroupLabel,
   listItem,
   listPopup,
+  OpenPopup,
   ScrollArea,
 } from "@starlight/ui";
 import { type ReactElement, type ReactNode, useLayoutEffect } from "react";
@@ -52,6 +53,7 @@ export const TriggerMenu = <Choice extends TriggerOption>({
   );
   return createPortal(
     <div className={listPopup}>
+      <OpenPopup close={active.dismiss} />
       <ScrollArea className="max-h-80">
         <div role="listbox" className={listBody}>
           {[...groups].map(([group, options]) => (

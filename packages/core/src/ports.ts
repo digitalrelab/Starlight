@@ -5,6 +5,8 @@ import type {
   AgentProviderStatus,
   AgentUsage,
   ChatMessage,
+  ChatSummary,
+  SettledChatStatus,
   Chat,
   ChatId,
   ChatRepository,
@@ -503,7 +505,7 @@ export interface UnfinishedReply {
 export class ChatStore extends Context.Service<
   ChatStore,
   {
-    readonly list: (projectId: ProjectId | null) => Effect.Effect<ReadonlyArray<Chat>>;
+    readonly list: (projectId: ProjectId | null) => Effect.Effect<ReadonlyArray<ChatSummary>>;
     readonly search: (query: string, limit: number) => Effect.Effect<ReadonlyArray<Chat>>;
     readonly find: (id: ChatId) => Effect.Effect<Option.Option<StoredChat>>;
     readonly messages: (id: ChatId) => Effect.Effect<ReadonlyArray<ChatMessage>>;
@@ -518,7 +520,8 @@ export class ChatStore extends Context.Service<
       id: ChatId,
       repositories: ReadonlyArray<ChatRepository>,
     ) => Effect.Effect<void>;
-    readonly append: (id: ChatId, message: ChatMessage) => Effect.Effect<void>;
+    readonly append: (id: ChatId, message: ChatMessage, status: SettledChatStatus) => Effect.Effect<void>;
+    readonly markRead: (id: ChatId) => Effect.Effect<void>;
     readonly saveUnfinished: (id: ChatId, reply: ChatMessage) => Effect.Effect<void>;
     readonly unfinished: Effect.Effect<ReadonlyArray<UnfinishedReply>>;
     readonly saveSession: (id: ChatId, session: string) => Effect.Effect<void>;

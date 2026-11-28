@@ -1,26 +1,46 @@
 import { CheckmarkCircle02Icon, Delete02Icon } from "@hugeicons-pro/core-stroke-rounded";
-import { isEditable, Menu, NavSection } from "@starlight/ui";
+import type { ChatSummary } from "@starlight/client";
+import { isEditable, Menu, NavHeading } from "@starlight/ui";
 import { useRouter } from "@tanstack/react-router";
-import { type KeyboardEvent, useEffect, useLayoutEffect, useState } from "react";
+import { type KeyboardEvent, memo, useEffect, useLayoutEffect, useRef, useState } from "react";
+import type { DraftChat } from "#renderer/features/agent/chat-drafts.ts";
+import { formatAge, MINUTE_MS } from "#renderer/lib/format.ts";
 import { isDeleteKey } from "#renderer/lib/list-keys.ts";
 import { createSelection, onSelectionKey } from "#renderer/lib/selection.ts";
+import { glideId, useGlide } from "#renderer/lib/use-glide.ts";
+import { useLatest } from "#renderer/lib/use-latest.ts";
+import { useNow } from "#renderer/lib/use-now.ts";
 import { ChatItem } from "./chat-item.tsx";
 import { type ChatListItem, useOpenChatItemId } from "./chat-items.ts";
 import { useConfirmDeleteChats } from "./delete-chats.tsx";
 import { DraftChatItem } from "./draft-chat-item.tsx";
-import { type RowSelectionOptions, useRowSelection } from "./row-selection.tsx";
+import { type RowActions, type RowSelectionOptions, useRowSelection } from "./row-selection.tsx";
+import { useHeldOrder } from "./use-held-order.ts";
 
-interface RowProps extends Omit<RowSelectionOptions, "id"> {
-  readonly item: ChatListItem;
+interface ChatRowProps extends RowSelectionOptions {
+  readonly chat: ChatSummary;
+  readonly age: string;
 }
 
-const Row = ({ item, ...options }: RowProps) => {
-  const rowSelection = useRowSelection({ ...options, id: item.id });
-  return item.kind === "chat" ? (
-    <ChatItem chat={item.chat} rowSelection={rowSelection} />
-  ) : (
-    <DraftChatItem draft={item.draft} rowSelection={rowSelection} />
-  );
+const ChatRow = memo(({ chat, age, ...options }: ChatRowProps) => (
+  <ChatItem chat={chat} age={age} rowSelection={useRowSelection(chat.id, options)} />
+));
+
+interface DraftRowProps extends RowSelectionOptions {
+  readonly draft: DraftChat;
+}
+
+const DraftRow = memo(({ draft, ...options }: DraftRowProps) => (
+  <DraftChatItem draft={draft} rowSelection={useRowSelection(draft.id, options)} />
+));
+
+const useStableActions = (actions: RowActions): RowActions => {
+  const latest = useLatest(actions);
+  const [stable] = useState<RowActions>(() => ({
+    select: (...args) => latest().select(...args),
+    deleteSelected: () => latest().deleteSelected(),
+  }));
+  return stable;
 };
 
 interface Props {
@@ -29,8 +49,12 @@ interface Props {
   readonly titleOf: (item: ChatListItem) => string;
 }
 
-export const ChatList = ({ projectId, items, titleOf }: Props) => {
+export const ChatList = ({ projectId, items: latest, titleOf }: Props) => {
   const [selection] = useState(createSelection);
+  const { ordered: items, onPointerOver } = useHeldOrder(latest, selection);
+  const now = useNow(MINUTE_MS);
+  const list = useRef<HTMLDivElement>(null);
+  useGlide(list);
   const confirmDeleteChats = useConfirmDeleteChats();
   const openId = useOpenChatItemId();
   const ids = items.map(({ id }) => id);
@@ -50,7 +74,17 @@ export const ChatList = ({ projectId, items, titleOf }: Props) => {
       targets.filter((item) => item.kind === kind).map(({ id }) => id);
     confirmDeleteChats({ projectId, chats: idsOf("chat"), drafts: idsOf("draft") });
   };
-  const confirmDeleteSelected = () => confirmDelete(items.filter(({ id }) => selection.has(id)));
+
+  const actions = useStableActions({
+    select: (id, modifiers) => {
+      const joining = openId === id ? undefined : openId;
+      if (joining !== undefined && selection.selectedCount() === 0) selection.follow(joining);
+      selection.select(ids.indexOf(id), modifiers);
+      if (joining !== undefined && selection.selectedCount() === 1 && selection.has(joining))
+        selection.clear();
+    },
+    deleteSelected: () => confirmDelete(items.filter(({ id }) => selection.has(id))),
+  });
 
   const onKeyDown = (event: KeyboardEvent) => {
     const { currentTarget, target } = event;
@@ -58,47 +92,62 @@ export const ChatList = ({ projectId, items, titleOf }: Props) => {
     if (onSelectionKey(event, selection)) return;
     if (!isDeleteKey(event) || selection.selectedCount() === 0) return;
     event.preventDefault();
-    confirmDeleteSelected();
+    actions.deleteSelected();
   };
 
-  const sections = [...Map.groupBy(items.entries(), ([, item]) => titleOf(item))];
+  const sections = [...Map.groupBy(items, titleOf)];
 
   return (
-    <div className="contents" onKeyDown={onKeyDown}>
-      {sections.map(([title, rows]) => (
-        <NavSection
-          key={title}
+    <div
+      ref={list}
+      className="relative flex flex-col gap-px empty:hidden"
+      onKeyDown={onKeyDown}
+      onPointerOver={onPointerOver}
+    >
+      {sections.flatMap(([title, rows]) => [
+        <NavHeading
+          key={`heading:${title}`}
           title={title}
+          className="not-first:mt-3.75"
           menu={{
             label: `${title} actions`,
             items: (
               <>
                 <Menu.Item
                   icon={CheckmarkCircle02Icon}
-                  onClick={() => selection.replace(rows.map(([, { id }]) => id))}
+                  onClick={() => selection.replace(rows.map(({ id }) => id))}
                 >
                   Select All
                 </Menu.Item>
                 <Menu.Separator />
-                <Menu.Item icon={Delete02Icon} onClick={() => confirmDelete(rows.map(([, item]) => item))}>
+                <Menu.Item icon={Delete02Icon} onClick={() => confirmDelete(rows)}>
                   Delete All
                 </Menu.Item>
               </>
             ),
           }}
-        >
-          {rows.map(([index, item]) => (
-            <Row
-              key={item.id}
-              item={item}
-              index={index}
-              openId={openId}
-              selection={selection}
-              onDelete={confirmDeleteSelected}
-            />
-          ))}
-        </NavSection>
-      ))}
+        />,
+        ...rows.map((item) => (
+          <div key={item.id} {...glideId(item.id)}>
+            {item.kind === "chat" ? (
+              <ChatRow
+                chat={item.chat}
+                age={formatAge(now - item.chat.updatedAt)}
+                selection={selection}
+                actions={actions}
+                open={item.id === openId}
+              />
+            ) : (
+              <DraftRow
+                draft={item.draft}
+                selection={selection}
+                actions={actions}
+                open={item.id === openId}
+              />
+            )}
+          </div>
+        )),
+      ])}
     </div>
   );
 };
