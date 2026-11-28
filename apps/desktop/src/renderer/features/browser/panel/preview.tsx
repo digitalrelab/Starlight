@@ -4,7 +4,7 @@ import { previewUrl } from "#shared/previews.ts";
 import { Inspector } from "#renderer/features/inspector/inspector.tsx";
 import { KindIcon, itemKindOf } from "#renderer/features/files/kind-icon.tsx";
 import { placeholderUrl } from "#renderer/lib/placeholder.ts";
-import { useDirectoryMedia } from "#renderer/features/browser/directory-media.ts";
+import { useDirectoryMedia } from "#renderer/features/files/directory-media.ts";
 import { useSettled } from "./use-settled.ts";
 
 const STILL_MAX_HEIGHT = 420;

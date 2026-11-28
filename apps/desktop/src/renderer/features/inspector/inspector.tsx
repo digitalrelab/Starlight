@@ -5,7 +5,7 @@ import { formatDuration } from "@starlight/media-player";
 import { useQuery } from "@tanstack/react-query";
 import { openCommandPalette } from "#renderer/features/command-palette/command-palette.tsx";
 import { useStarlight } from "#renderer/lib/context.ts";
-import { formatDate, formatSize } from "#renderer/lib/format.ts";
+import { formatDate, formatNumber, formatSize } from "#renderer/lib/format.ts";
 
 const NAMESPACE_LABELS: Readonly<Record<Property["namespace"], string>> = { pixels: "Pixels" };
 
@@ -17,7 +17,6 @@ const PROPERTY_LABELS: Readonly<Record<string, string>> = {
 const propertyName = ({ namespace, key }: Property) => `${namespace}.${key}`;
 
 const shareFormat = new Intl.NumberFormat(undefined, { style: "percent", maximumFractionDigits: 0 });
-const numberFormat = new Intl.NumberFormat();
 
 const Palette = ({ palette }: Pick<FileDetails, "palette">) => (
   <div className="flex items-center gap-1">
@@ -60,7 +59,7 @@ const DetailsCard = ({ details }: { readonly details: FileDetails }) => (
     <Details.Row label="Size">{formatSize(details.size)}</Details.Row>
     {details.dimensions ? (
       <Details.Row label="Dimensions">
-        {numberFormat.format(details.dimensions.width)} × {numberFormat.format(details.dimensions.height)}
+        {formatNumber(details.dimensions.width)} × {formatNumber(details.dimensions.height)}
       </Details.Row>
     ) : null}
     {details.duration === null ? null : (

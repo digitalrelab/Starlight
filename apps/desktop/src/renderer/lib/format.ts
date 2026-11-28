@@ -1,6 +1,9 @@
+const numberFormat = new Intl.NumberFormat();
 const sizeFormat = new Intl.NumberFormat(undefined, { maximumFractionDigits: 1 });
 const dateFormat = new Intl.DateTimeFormat(undefined, { dateStyle: "medium", timeStyle: "short" });
 const units = ["B", "KB", "MB", "GB", "TB"] as const;
+
+export const formatNumber = (value: number) => numberFormat.format(value);
 
 export const formatSize = (bytes: number) => {
   let value = bytes;
