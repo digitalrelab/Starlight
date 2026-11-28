@@ -1,7 +1,7 @@
+import { createStore } from "@starlight/store";
 import { Channel } from "#shared/channels.ts";
 import { COMMAND_PALETTE_KEY, CREATE_PALETTE_KEY } from "#shared/command-palette.ts";
 import { onMainMessage } from "#renderer/lib/main-messages.ts";
-import { defineStore } from "#renderer/lib/store.ts";
 
 export const COMMAND_PALETTE_SHORTCUT = ["Meta", COMMAND_PALETTE_KEY];
 export const CREATE_PALETTE_SHORTCUT = ["Meta", CREATE_PALETTE_KEY];
@@ -9,9 +9,9 @@ export const CREATE_PALETTE_SHORTCUT = ["Meta", CREATE_PALETTE_KEY];
 type Mode = "search" | "create";
 
 export const commandPalette = {
-  isOpen: defineStore(false),
-  mode: defineStore<Mode>("search"),
-  query: defineStore(""),
+  isOpen: createStore(false),
+  mode: createStore<Mode>("search"),
+  query: createStore(""),
 };
 
 const open = (mode: Mode, text: string) => {

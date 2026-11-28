@@ -1,5 +1,6 @@
 import { familyNamed, HEX_COLOR, shadeNamed, shadeOf } from "@starlight/color";
 import type { ColorQuery, EntryMatch } from "@starlight/client";
+import { useStore } from "@starlight/store";
 import type { CommandGroup, CommandItem } from "@starlight/ui";
 import { keepPreviousData, useQuery } from "@tanstack/react-query";
 import { useNavigate } from "@tanstack/react-router";
@@ -9,7 +10,6 @@ import { EntryIcon } from "#renderer/features/files/entry-icon.tsx";
 import { itemKindOf } from "#renderer/features/files/kind-icon.tsx";
 import { hiddenFiles } from "#renderer/features/files/hidden-files.ts";
 import { useStarlight } from "#renderer/lib/context.ts";
-import { useStore } from "#renderer/lib/store.ts";
 
 const MIN_QUERY = 2;
 

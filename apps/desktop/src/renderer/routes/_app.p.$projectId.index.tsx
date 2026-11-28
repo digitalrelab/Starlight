@@ -1,4 +1,5 @@
 import { DirectoryMissing, type Entry, type EntryRef, entryKey, entryReference } from "@starlight/client";
+import { useStore } from "@starlight/store";
 import { useSuspenseQuery } from "@tanstack/react-query";
 import {
   createFileRoute,
@@ -35,7 +36,6 @@ import { PageHeader } from "#renderer/features/shell/page-header.tsx";
 import { FileViewer } from "#renderer/features/viewer/file-viewer.tsx";
 import { AddMountButton } from "#renderer/features/projects/add-mount-button.tsx";
 import { useStarlight } from "#renderer/lib/context.ts";
-import { useStore } from "#renderer/lib/store.ts";
 
 export const Route = createFileRoute("/_app/p/$projectId/")({
   validateSearch: parseDirectorySearch,

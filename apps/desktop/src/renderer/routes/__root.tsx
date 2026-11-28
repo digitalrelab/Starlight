@@ -1,3 +1,4 @@
+import { useStore } from "@starlight/store";
 import { Interface } from "@starlight/ui";
 import { createRootRouteWithContext, Outlet, useMatch } from "@tanstack/react-router";
 import { useEffect } from "react";
@@ -12,7 +13,6 @@ import {
 import { useHiddenFilesToggle } from "#renderer/features/files/hidden-files.ts";
 import { AppShell } from "#renderer/features/app/app-shell.tsx";
 import { type RouterContext, useStarlight } from "#renderer/lib/context.ts";
-import { useStore } from "#renderer/lib/store.ts";
 import { useWindowReady } from "#renderer/lib/use-window-ready.ts";
 
 const Root = () => {

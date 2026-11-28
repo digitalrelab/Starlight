@@ -1,6 +1,6 @@
+import { useStore } from "@starlight/store";
 import { useEffect, useSyncExternalStore } from "react";
 import { anyString, defineStored, defineStoredFamily, json } from "#renderer/lib/storage.ts";
-import { useStore } from "#renderer/lib/store.ts";
 
 export interface DraftChat {
   readonly id: string;

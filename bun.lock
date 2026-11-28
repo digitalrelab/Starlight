@@ -26,6 +26,7 @@
         "@starlight/markdown": "workspace:*",
         "@starlight/media-player": "workspace:*",
         "@starlight/pdf-viewer": "workspace:*",
+        "@starlight/store": "workspace:*",
         "@starlight/ui": "workspace:*",
         "@tailwindcss/vite": "catalog:",
         "@tanstack/react-query": "catalog:",
@@ -86,6 +87,7 @@
         "@codemirror/state": "catalog:",
         "@codemirror/view": "catalog:",
         "@lezer/highlight": "catalog:",
+        "@starlight/store": "workspace:*",
         "cn": "catalog:",
       },
       "devDependencies": {
@@ -129,6 +131,7 @@
         "@lezer/highlight": "catalog:",
         "@lezer/markdown": "catalog:",
         "@starlight/editor": "workspace:*",
+        "@starlight/store": "workspace:*",
         "cn": "catalog:",
         "decode-named-character-reference": "catalog:",
       },
@@ -144,6 +147,7 @@
       "dependencies": {
         "@hugeicons-pro/core-solid-rounded": "catalog:",
         "@hugeicons-pro/core-stroke-rounded": "catalog:",
+        "@starlight/store": "workspace:*",
         "@starlight/ui": "workspace:*",
         "cn": "catalog:",
       },
@@ -161,6 +165,15 @@
         "@starlight/ui": "workspace:*",
         "pdfjs-dist": "catalog:",
       },
+      "devDependencies": {
+        "@types/react": "catalog:",
+      },
+      "peerDependencies": {
+        "react": "catalog:",
+      },
+    },
+    "packages/store": {
+      "name": "@starlight/store",
       "devDependencies": {
         "@types/react": "catalog:",
       },
@@ -743,6 +756,8 @@
     "@starlight/media-player": ["@starlight/media-player@workspace:packages/media-player"],
 
     "@starlight/pdf-viewer": ["@starlight/pdf-viewer@workspace:packages/pdf-viewer"],
+
+    "@starlight/store": ["@starlight/store@workspace:packages/store"],
 
     "@starlight/ui": ["@starlight/ui@workspace:packages/ui"],
 

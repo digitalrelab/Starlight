@@ -1,6 +1,6 @@
+import { createStore, type ReadableStore } from "@starlight/store";
 import type { EditorState } from "@codemirror/state";
 import type { SyntaxNode } from "@lezer/common";
-import { type Store, storeOf } from "@starlight/editor/store";
 import { destinationOf, unescape } from "#text.ts";
 
 export interface HostedLink {
@@ -14,7 +14,7 @@ interface LinkHost {
   readonly element: HTMLElement;
 }
 
-export type LinkHosts = Store<ReadonlyArray<LinkHost>>;
+export type LinkHosts = ReadableStore<ReadonlyArray<LinkHost>>;
 
 export const sameLink = (a: HostedLink, b: HostedLink) => a.url === b.url && a.label === b.label;
 
@@ -29,7 +29,7 @@ export const inlineLinkOf = (state: EditorState, node: SyntaxNode): HostedLink |
 };
 
 export const createLinkHosts = () => {
-  const hosts = storeOf<ReadonlyArray<LinkHost>>([]);
+  const hosts = createStore<ReadonlyArray<LinkHost>>([]);
   const store: LinkHosts = hosts;
   return {
     store,

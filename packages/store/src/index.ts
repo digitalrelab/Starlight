@@ -1,7 +1,12 @@
-export interface Store<Value> {
+import { useSyncExternalStore } from "react";
+
+export interface ReadableStore<Value> {
   readonly get: () => Value;
-  readonly set: (value: Value) => void;
   readonly subscribe: (listener: () => void) => () => void;
+}
+
+export interface Store<Value> extends ReadableStore<Value> {
+  readonly set: (next: Value) => void;
 }
 
 export const createStore = <Value>(initial: Value): Store<Value> => {
@@ -19,3 +24,6 @@ export const createStore = <Value>(initial: Value): Store<Value> => {
     },
   };
 };
+
+export const useStore = <Value>({ subscribe, get }: ReadableStore<Value>) =>
+  useSyncExternalStore(subscribe, get);

@@ -1,13 +1,13 @@
 import { type CreatableKind, type Entry, type EntryRef, entryKey } from "@starlight/client";
+import { createStore, useStore } from "@starlight/store";
 import { useIsMutating } from "@tanstack/react-query";
 import { useEffect } from "react";
 import { type NameDraft, renameDraft } from "#renderer/features/files/name-field.tsx";
 import { useStarlight } from "#renderer/lib/context.ts";
-import { defineStore, useStore } from "#renderer/lib/store.ts";
 
 export type Naming = { readonly key: number; readonly directory: string } & NameDraft;
 
-const store = defineStore<Naming | null>(null);
+const store = createStore<Naming | null>(null);
 
 let started = 0;
 

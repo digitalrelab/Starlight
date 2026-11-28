@@ -1,5 +1,6 @@
 import { Message01Icon, Navigation03Icon } from "@hugeicons-pro/core-stroke-rounded";
 import type { Project } from "@starlight/client";
+import { useStore } from "@starlight/store";
 import { Command, type CommandGroup, type CommandItem, Icon } from "@starlight/ui";
 import { useQueries, useQuery } from "@tanstack/react-query";
 import { useNavigate } from "@tanstack/react-router";
@@ -15,7 +16,6 @@ import { commandPalette } from "#renderer/features/navigation/command-palette.ts
 import { useScope } from "#renderer/features/navigation/use-scope.ts";
 import { useStarlight } from "#renderer/lib/context.ts";
 import { onMainMessage } from "#renderer/lib/main-messages.ts";
-import { useStore } from "#renderer/lib/store.ts";
 import { useEntryGroups } from "./entry-groups.tsx";
 import { useFavoriteItems } from "./favorite-items.tsx";
 

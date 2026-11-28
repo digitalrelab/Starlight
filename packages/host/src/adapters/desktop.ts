@@ -1,6 +1,7 @@
 import {
   DesktopRpcs,
   type FileToken,
+  layerClientProtocol,
   type PixelSample,
   type Rendition,
   SampleFailed,
@@ -8,7 +9,7 @@ import {
 } from "@starlight/contracts";
 import { Context, Effect, Layer, Option } from "effect";
 import { RpcClient } from "effect/rpc";
-import { layerClientProtocol, type MainPortLike } from "#rpc/transport.ts";
+import type { MainPortLike } from "#rpc/transport.ts";
 
 export class Desktop extends Context.Service<
   Desktop,
@@ -19,7 +20,7 @@ export class Desktop extends Context.Service<
   }
 >()("@starlight/host/Desktop") {}
 
-export const DesktopLive = (port: () => Promise<MainPortLike>) =>
+export const DesktopLive = (acquire: () => Promise<MainPortLike>) =>
   Layer.effect(Desktop)(
     Effect.map(RpcClient.make(DesktopRpcs), (client) =>
       Desktop.of({
@@ -37,4 +38,13 @@ export const DesktopLive = (port: () => Promise<MainPortLike>) =>
           client.TrashItem({ path }).pipe(Effect.mapError(({ message }) => new TrashFailed({ message }))),
       }),
     ),
-  ).pipe(Layer.provide(layerClientProtocol(port)));
+  ).pipe(
+    Layer.provide(
+      layerClientProtocol(async (receive) => {
+        const port = await acquire();
+        port.on("message", ({ data }) => receive(data));
+        port.start();
+        return port;
+      }),
+    ),
+  );
