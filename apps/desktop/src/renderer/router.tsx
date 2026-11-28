@@ -2,8 +2,7 @@ import { createClient, createQueryOptions } from "@starlight/client";
 import { focusManager, QueryClient } from "@tanstack/react-query";
 import { createHashHistory, createRouter, Navigate } from "@tanstack/react-router";
 import { portSources } from "./lib/ports.ts";
-import { toDirectory } from "./features/browser/directory-search.ts";
-import { rememberDirectory, rememberLocation } from "./features/projects/project-memory.ts";
+import { rememberLocation } from "./features/projects/project-memory.ts";
 import { anyString, defineStored } from "./lib/storage.ts";
 import { routeTree } from "./routeTree.gen.ts";
 
@@ -48,20 +47,10 @@ const resolvedProject = () => {
   return queryClient.getQueryData(context.queries.chat(chatId).queryKey)?.chat.projectId ?? null;
 };
 
-const browsedDirectory = () => {
-  for (const match of router.state.matches) {
-    if (match.routeId === "/_app/p/$projectId/") return toDirectory(match.search);
-  }
-  return null;
-};
-
 router.subscribe("onResolved", ({ toLocation }) => {
   lastLocation.set(toLocation.href);
   const projectId = resolvedProject();
-  if (projectId === null) return;
-  rememberLocation(projectId, toLocation.href);
-  const directory = browsedDirectory();
-  if (directory) rememberDirectory(projectId, directory);
+  if (projectId !== null) rememberLocation(projectId, toLocation.href);
 });
 
 declare module "@tanstack/react-router" {
