@@ -227,6 +227,7 @@ export const createClient = (ports: PortSources) => {
       check: () => shell((c) => c.CheckForUpdates()),
       download: () => shell((c) => c.DownloadUpdate()),
       install: () => shell((c) => c.InstallUpdate()),
+      changes: (since: string) => shell((c) => c.GetUpdateChanges({ since })),
     },
   };
 };
