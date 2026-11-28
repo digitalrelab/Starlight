@@ -2,7 +2,7 @@ import type { Repository, RepositoryChange } from "@starlight/client";
 import { Button, cn, ScrollArea } from "@starlight/ui";
 import { useMutation } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
-import { locationLink } from "#renderer/features/files/entry-link.ts";
+import { locationLink } from "#renderer/features/navigation/entry-links.ts";
 import { useStarlight } from "#renderer/lib/context.ts";
 import { formatNumber } from "#renderer/lib/format.ts";
 
