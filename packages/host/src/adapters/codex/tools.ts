@@ -3,7 +3,6 @@ import { Effect, Option } from "effect";
 import type { Answerer, Inbound } from "./app-server.ts";
 
 interface DynamicToolCall {
-  readonly type: "dynamicToolCall";
   readonly id: string;
   readonly tool: string;
   readonly arguments: unknown;
@@ -12,8 +11,9 @@ interface DynamicToolCall {
 }
 
 export const toolEventOf = ({ method, params }: Inbound): AgentTurnEvent | undefined => {
-  const call = params["item"] as DynamicToolCall | undefined;
-  if (call?.type !== "dynamicToolCall") return undefined;
+  const item = params["item"] as { readonly type: string } | undefined;
+  if (item?.type !== "dynamicToolCall") return undefined;
+  const call = item as unknown as DynamicToolCall;
   if (method === "item/started") {
     return { _tag: "ToolStarted", id: call.id, name: call.tool, input: call.arguments };
   }

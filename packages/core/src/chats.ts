@@ -57,7 +57,7 @@ const changeOf = (
   toolkit: Option.Option<AgentToolkit>,
 ): Effect.Effect<DraftChange> => {
   switch (event._tag) {
-    case "TextDelta":
+    case "TextAppended":
       return Effect.succeed({ _tag: "TextAppended", text: event.text });
     case "ToolStarted":
       return Effect.map(

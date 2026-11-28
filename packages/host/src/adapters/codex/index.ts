@@ -207,7 +207,7 @@ export const makeCodexDriver = (workingDirectory: string): AgentProviderDriver =
             if (toolEvent) {
               Queue.offerUnsafe(queue, toolEvent);
             } else if (method === "item/agentMessage/delta") {
-              Queue.offerUnsafe(queue, { _tag: "TextDelta", text: String(params["delta"]) });
+              Queue.offerUnsafe(queue, { _tag: "TextAppended", text: String(params["delta"]) });
             } else if (method === "error" && params["willRetry"] === false) {
               fail((params["error"] as { message: string }).message);
             } else if (method === "turn/completed") {

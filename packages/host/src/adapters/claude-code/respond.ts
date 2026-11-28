@@ -5,10 +5,9 @@ import type { Pool } from "./pool.ts";
 import { toolNameOf } from "./tools.ts";
 
 const toEvents = (message: SDKMessage): Stream.Stream<AgentTurnEvent, AgentTurnFailed> => {
-  if ("parent_tool_use_id" in message && message.parent_tool_use_id !== null) return Stream.empty;
   if (message.type === "stream_event") {
     return message.event.type === "content_block_delta" && message.event.delta.type === "text_delta"
-      ? Stream.succeed({ _tag: "TextDelta", text: message.event.delta.text })
+      ? Stream.succeed({ _tag: "TextAppended", text: message.event.delta.text })
       : Stream.empty;
   }
   if (message.type === "assistant") {
