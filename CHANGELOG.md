@@ -1,5 +1,22 @@
 # Changelog
 
+## [0.10.0](https://github.com/digitalrelab/Starlight/compare/v0.9.0...v0.10.0) (2026-11-28)
+
+
+### Features
+
+* **browser:** keep the panel's columns still while the selection changes ([#182](https://github.com/digitalrelab/Starlight/issues/182)) ([b2c1fe9](https://github.com/digitalrelab/Starlight/commit/b2c1fe92684e2a611745c3570a18ca9ce4ce55f6))
+* **favorites:** favorite files, folders and chats in the sidebar ([#180](https://github.com/digitalrelab/Starlight/issues/180)) ([0c984b8](https://github.com/digitalrelab/Starlight/commit/0c984b8169b905520523c0acf0722dcd4aad956d))
+* **git:** check Git and connect GitHub from Settings › Git ([#173](https://github.com/digitalrelab/Starlight/issues/173)) ([9bf5ae5](https://github.com/digitalrelab/Starlight/commit/9bf5ae5c832c3e2f730d14bd4073e2dbce28caac))
+* **projects:** open a new project inside its folder ([#190](https://github.com/digitalrelab/Starlight/issues/190)) ([f6f8547](https://github.com/digitalrelab/Starlight/commit/f6f85477f0d27e591c76f538b245e40aa48505ba))
+* **viewer:** read PDFs in the viewer ([#170](https://github.com/digitalrelab/Starlight/issues/170)) ([bbbfbf8](https://github.com/digitalrelab/Starlight/commit/bbbfbf8dced5809f26def7a44c4d357f71e4a3a2))
+
+
+### Bug Fixes
+
+* **browser:** finish a rename even if its row disappears before it's saved ([#187](https://github.com/digitalrelab/Starlight/issues/187)) ([8a8791e](https://github.com/digitalrelab/Starlight/commit/8a8791ef5e5820d8c3611e5ea1582856aa6c3ba2))
+* **shell:** remember only pages that open and forget them when they fail ([#185](https://github.com/digitalrelab/Starlight/issues/185)) ([56cbd3f](https://github.com/digitalrelab/Starlight/commit/56cbd3f9a8c377f538c7f075751dd85247f6769f))
+
 ## [0.9.0](https://github.com/digitalrelab/Starlight/compare/v0.8.0...v0.9.0) (2026-11-28)
 
 
