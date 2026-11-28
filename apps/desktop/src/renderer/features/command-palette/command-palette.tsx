@@ -13,6 +13,7 @@ import { byRecentUse, projectDestination } from "#renderer/features/projects/pro
 import { ProjectAvatar } from "#renderer/features/projects/project-avatar.tsx";
 import { SETTINGS_SECTIONS } from "#renderer/features/settings/settings-pages.ts";
 import { commandPalette } from "#renderer/features/navigation/command-palette.ts";
+import { closeLauncher } from "#renderer/features/navigation/launchers.ts";
 import { useScope } from "#renderer/features/navigation/use-scope.ts";
 import { useStarlight } from "#renderer/lib/context.ts";
 import { onMainMessage } from "#renderer/lib/main-messages.ts";
@@ -144,7 +145,7 @@ export const CommandPalette = () => {
   const createFolder = useEffectEvent(() => {
     const folder = creations.find(({ key }) => key === FOLDER.key);
     if (!folder) return;
-    commandPalette.isOpen.set(false);
+    closeLauncher();
     folder.create("");
   });
   useEffect(() => onMainMessage(Channel.newFolder, () => createFolder()), []);

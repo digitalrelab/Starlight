@@ -1,11 +1,13 @@
 import { FolderAddIcon, Settings02Icon, Tick02Icon } from "@hugeicons-pro/core-stroke-rounded";
 import type { Project } from "@starlight/client";
+import { useStore } from "@starlight/store";
 import { Icon, IconButton, Menu } from "@starlight/ui";
 import { useSuspenseQuery } from "@tanstack/react-query";
 import { useNavigate, useRouter } from "@tanstack/react-router";
-import { useEffect, useState } from "react";
+import { useEffect } from "react";
 import { Channel } from "#shared/channels.ts";
 import { PROJECT_SWITCHER_KEY } from "#shared/project-switcher.ts";
+import { defineLauncher } from "#renderer/features/navigation/launchers.ts";
 import { useStarlight } from "#renderer/lib/context.ts";
 import { onMainMessage } from "#renderer/lib/main-messages.ts";
 import { ProjectAvatar } from "./project-avatar.tsx";
@@ -13,6 +15,8 @@ import { byRecentUse, projectDestination } from "./project-memory.ts";
 import type { CreateProject } from "./use-create-project.ts";
 
 const SHORTCUT = ["Meta", PROJECT_SWITCHER_KEY];
+
+const isOpen = defineLauncher();
 
 interface Props {
   readonly project: Project;
@@ -22,16 +26,21 @@ interface Props {
 export const ProjectSwitcher = ({ project, createProject }: Props) => {
   const { queries } = useStarlight();
   const { data: projects } = useSuspenseQuery(queries.projects());
-  const [open, setOpen] = useState(false);
   const navigate = useNavigate();
   const router = useRouter();
 
-  useEffect(() => onMainMessage(Channel.projectSwitcher, () => setOpen((current) => !current)), []);
+  useEffect(() => {
+    const stop = onMainMessage(Channel.projectSwitcher, () => isOpen.set(!isOpen.get()));
+    return () => {
+      stop();
+      isOpen.set(false);
+    };
+  }, []);
 
   return (
     <Menu.Root
-      open={open}
-      onOpenChange={setOpen}
+      open={useStore(isOpen)}
+      onOpenChange={isOpen.set}
       onItemHighlighted={(item) => {
         const projectId = item?.dataset["projectId"];
         if (projectId) void router.preloadRoute(projectDestination(projectId));
