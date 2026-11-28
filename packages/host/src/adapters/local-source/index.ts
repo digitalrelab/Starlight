@@ -1,10 +1,23 @@
+import { randomUUID } from "node:crypto";
 import type { Stats } from "node:fs";
-import { lstat, mkdir, open, readdir, realpath, rename, stat, writeFile } from "node:fs/promises";
+import {
+  lstat,
+  mkdir,
+  open,
+  readdir,
+  readFile,
+  realpath,
+  rename,
+  rm,
+  stat,
+  writeFile,
+} from "node:fs/promises";
+import { tmpdir } from "node:os";
 import { basename, dirname, join, relative, resolve, sep } from "node:path";
-import { subscribe } from "@parcel/watcher";
+import { getEventsSince, subscribe, writeSnapshot } from "@parcel/watcher";
 import { type CreatableKind, EntryId, type EntryKind } from "@starlight/contracts";
 import type { SourceChange, SourceCrumb, SourceDriver, SourceEntry } from "@starlight/core";
-import { Effect } from "effect";
+import { Effect, Schema } from "effect";
 import type { Desktop } from "#adapters/desktop.ts";
 import { dimensionsExtractor, durationExtractor } from "./extractors.ts";
 import { sourceError, toSourceError } from "./source-error.ts";
@@ -73,8 +86,55 @@ const sameEntry = (a: Stats, b: Stats) => a.dev === b.dev && a.ino === b.ino;
 const attempt = <A>(id: EntryId, task: () => Promise<A>) =>
   Effect.tryPromise({ try: task, catch: toSourceError(id) });
 
-const staleDirectories = (paths: ReadonlyArray<string>) =>
-  [...new Set(paths.flatMap((path) => [dirname(path), path]))].map((path) => EntryId.make(path));
+const changed = (root: string, paths: ReadonlyArray<string>): SourceChange => ({
+  _tag: "Changed",
+  directories: [...new Set(paths.flatMap((path) => [dirname(path), path]))]
+    .filter((path) => isWithin(root, path))
+    .map((path) => EntryId.make(path)),
+});
+
+const Token = Schema.fromJsonString(Schema.Struct({ identity: Schema.String, snapshot: Schema.String }));
+const encodeToken = Schema.encodeSync(Token);
+const decodeToken = Schema.decodeUnknownSync(Token);
+
+const identityOf = async (root: string) => {
+  const { ino, birthtimeMs } = await stat(root);
+  return `${ino}:${birthtimeMs}`;
+};
+
+const withSnapshot = async <A>(use: (path: string) => Promise<A>) => {
+  const path = join(tmpdir(), `starlight-snapshot-${randomUUID()}`);
+  try {
+    return await use(path);
+  } finally {
+    await rm(path, { force: true });
+  }
+};
+
+const checkpoint = (root: EntryId) =>
+  attempt(root, async () =>
+    encodeToken({
+      identity: await identityOf(root),
+      snapshot: await withSnapshot(async (path) => {
+        await writeSnapshot(root, path);
+        return readFile(path, "utf8");
+      }),
+    }),
+  );
+
+const changesSince = (root: EntryId, token: string) =>
+  Effect.tryPromise(async () => {
+    const { identity, snapshot } = decodeToken(token);
+    if (identity !== (await identityOf(root))) return resync;
+    const events = await withSnapshot(async (path) => {
+      await writeFile(path, snapshot);
+      return getEventsSince(root, path);
+    });
+    return changed(
+      root,
+      events.map((event) => event.path),
+    );
+  }).pipe(Effect.orElseSucceed(() => resync));
 
 const watch = (root: EntryId, onChange: (change: SourceChange) => void) =>
   Effect.acquireRelease(
@@ -84,7 +144,10 @@ const watch = (root: EntryId, onChange: (change: SourceChange) => void) =>
           onChange(
             error
               ? resync
-              : { _tag: "Changed", directories: staleDirectories(events.map((event) => event.path)) },
+              : changed(
+                  root,
+                  events.map((event) => event.path),
+                ),
           ),
         ),
       catch: toSourceError(root),
@@ -149,6 +212,8 @@ export const makeLocalSource = (desktop: Desktop["Service"]): SourceDriver => {
     trash: (id) =>
       desktop.trash(id).pipe(Effect.mapError(({ message }) => sourceError(id, "Unknown", message))),
     watch,
+    checkpoint,
+    changesSince,
     extractors: { dimensions: dimensionsExtractor, duration: durationExtractor },
     sample: (entry) => desktop.sample(entry.id),
   };

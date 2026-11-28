@@ -5,7 +5,7 @@ import { SqlClient, SqlSchema } from "effect/sql";
 
 const KEY = "ignore-patterns";
 
-const Patterns = Schema.fromJsonString(Schema.Array(IgnorePattern));
+export const Patterns = Schema.fromJsonString(Schema.Array(IgnorePattern));
 
 export const SqliteIgnoreStoreLive = Layer.effect(IgnoreStore)(
   Effect.gen(function* () {

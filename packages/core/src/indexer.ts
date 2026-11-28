@@ -1,14 +1,19 @@
 import type { EntryId, EntryRef, Project } from "@starlight/contracts";
-import { Array as Arr, type Duration, Effect, FiberMap, Layer, Ref, Stream } from "effect";
+import { Array as Arr, type Duration, Effect, Equal, FiberMap, Layer, Option, Ref, Stream } from "effect";
 import { EntryIndex } from "./entry-index.ts";
 import { type IgnoreMatcher, IgnoreRules } from "./ignore-rules.ts";
-import type { SourceChange, SourceDriver } from "./ports.ts";
+import { CheckpointStore, type SourceChange, type SourceDriver } from "./ports.ts";
 import { Projects } from "./projects.ts";
 import { SourceWatch } from "./source-watch.ts";
 
 const SYNC_CONCURRENCY = 8;
 const CHANGE_BATCH = 256;
 const CHANGE_WINDOW: Duration.Input = "250 millis";
+const CHECKPOINT_INTERVAL: Duration.Input = "5 minutes";
+
+const resync: SourceChange = { _tag: "Resync" };
+
+const checkpointDue = Stream.tick(CHECKPOINT_INTERVAL).pipe(Stream.drop(1), Stream.as(resync));
 
 interface Root {
   readonly ref: EntryRef;
@@ -36,6 +41,7 @@ export const IndexerLive = Layer.effectDiscard(
     const index = yield* EntryIndex;
     const rules = yield* IgnoreRules;
     const sourceWatch = yield* SourceWatch;
+    const checkpoints = yield* CheckpointStore;
     const fibers = yield* FiberMap.make<string>();
     const active = yield* Ref.make<ReadonlyArray<EntryRef>>([]);
 
@@ -61,15 +67,33 @@ export const IndexerLive = Layer.effectDiscard(
       yield* index.forget(root.ref.source, missing);
     });
 
+    const reconcileChanges = (root: Root, changes: ReadonlyArray<SourceChange>) =>
+      Effect.flatMap(rules.matcher, (ignores) =>
+        reconcile(root, changedDirectories(root, ignores, changes), false),
+      );
+
+    const catchUp = Effect.fnUntraced(function* (root: Root) {
+      const patterns = yield* rules.patterns;
+      const next = yield* Effect.option(root.driver.checkpoint(root.ref.id));
+      const saved = Option.filter(yield* checkpoints.get(root.ref), (checkpoint) =>
+        Equal.equals(checkpoint.patterns, patterns),
+      );
+      const missed = Option.isSome(saved)
+        ? yield* root.driver.changesSince(root.ref.id, saved.value.token)
+        : resync;
+      yield* missed._tag === "Resync"
+        ? reconcile(root, [root.ref.id], true)
+        : reconcileChanges(root, [missed]);
+      if (Option.isSome(next)) yield* checkpoints.save(root.ref, { token: next.value, patterns });
+    });
+
     const follow = (root: Root) =>
-      sourceWatch.changes(root.ref).pipe(
+      Stream.merge(sourceWatch.changes(root.ref), checkpointDue).pipe(
         Stream.groupedWithin(CHANGE_BATCH, CHANGE_WINDOW),
         Stream.runForEach((changes) =>
           changes.some((change) => change._tag === "Resync")
-            ? reconcile(root, [root.ref.id], true)
-            : Effect.flatMap(rules.matcher, (ignores) =>
-                reconcile(root, changedDirectories(root, ignores, changes), false),
-              ),
+            ? catchUp(root)
+            : reconcileChanges(root, changes),
         ),
         Effect.catchCause((cause) => Effect.logWarning("Indexing stopped", root.ref, cause)),
       );
@@ -105,6 +129,7 @@ export const IndexerLive = Layer.effectDiscard(
       for (const [key, root] of current) {
         if (next.has(key)) continue;
         yield* FiberMap.remove(fibers, key);
+        yield* checkpoints.remove(root.ref);
         if (remaining.some((other) => covers(other, root))) continue;
         yield* index.drop(
           root.ref,
@@ -117,7 +142,7 @@ export const IndexerLive = Layer.effectDiscard(
       return next;
     });
 
-    const indexed = yield* resolve(yield* index.roots);
+    const indexed = yield* resolve([...(yield* index.roots), ...(yield* checkpoints.roots)]);
 
     yield* Stream.merge(
       Stream.map(projects.watchAll, (all) => ({ all, restart: false })),
