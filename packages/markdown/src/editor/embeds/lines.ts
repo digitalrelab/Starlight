@@ -100,22 +100,18 @@ const textAtIn = (
   return !main.empty && lines.some(isInside) ? start : undefined;
 };
 
-export const embedsField = (recognizes: (url: string) => boolean): EmbedsField => {
-  const embedsIn = (
-    state: EditorState,
-    openings: ReadonlyArray<number>,
-    lines: ReadonlyArray<EmbedLine>,
-    shown?: number,
-  ): Embeds => {
-    const textAt = textAtIn(state, lines, shown);
-    return {
-      openings,
-      lines,
-      textAt,
-      blocks: lines.filter(({ from, fillsLine }) => fillsLine && from !== textAt),
-    };
-  };
+const embedsOf = (
+  openings: ReadonlyArray<number>,
+  lines: ReadonlyArray<EmbedLine>,
+  textAt: number | undefined,
+): Embeds => ({
+  openings,
+  lines,
+  textAt,
+  blocks: lines.filter(({ from, fillsLine }) => fillsLine && from !== textAt),
+});
 
+export const embedsField = (recognizes: (url: string) => boolean): EmbedsField => {
   const linesIn = (state: EditorState, openings: ReadonlyArray<number>) =>
     openings.flatMap((opening) => {
       const line = embedAt(state, opening);
@@ -125,7 +121,8 @@ export const embedsField = (recognizes: (url: string) => boolean): EmbedsField =
   return StateField.define<Embeds>({
     create: (state) => {
       const openings = openingsIn(state.doc, 0, state.doc.length);
-      return embedsIn(state, openings, linesIn(state, openings));
+      const lines = linesIn(state, openings);
+      return embedsOf(openings, lines, textAtIn(state, lines, undefined));
     },
     update: (embeds, transaction) => {
       const { changes, docChanged, selection, startState, state } = transaction;
@@ -134,8 +131,8 @@ export const embedsField = (recognizes: (url: string) => boolean): EmbedsField =
       const openings = docChanged ? openingsAfter(embeds.openings, transaction) : embeds.openings;
       const lines = isStale ? linesIn(state, openings) : embeds.lines;
       const shown = embeds.textAt === undefined ? undefined : changes.mapPos(embeds.textAt, -1);
-      const isUnchanged = !isStale && textAtIn(state, lines, shown) === embeds.textAt;
-      return isUnchanged ? embeds : embedsIn(state, openings, lines, shown);
+      const textAt = textAtIn(state, lines, shown);
+      return isStale || textAt !== embeds.textAt ? embedsOf(openings, lines, textAt) : embeds;
     },
   });
 };

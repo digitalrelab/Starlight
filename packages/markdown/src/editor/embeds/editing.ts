@@ -6,9 +6,13 @@ import type { ActionsOf } from "./widget.ts";
 type Direction = -1 | 1;
 
 const COMPOSITION_KEY = 229;
+const IN_PLACE = ["input.type.compose", "input.indent", "input.copyline"];
 const LINE_BREAK = Text.of(["", ""]);
 
 const bind = (keys: ReadonlyArray<string>, run: Command) => keys.map((key) => ({ key, run }));
+
+const isPlainPress = ({ button, altKey, ctrlKey, metaKey, shiftKey }: MouseEvent) =>
+  button === 0 && !altKey && !ctrlKey && !metaKey && !shiftKey;
 
 const moveTo = (view: EditorView, anchor: number) => {
   view.dispatch({ selection: { anchor }, scrollIntoView: true });
@@ -55,30 +59,32 @@ export const embedActions =
     };
   };
 
-const insertionIn = ({ changes }: Transaction, block: EmbedLine) => {
-  const inserted: Array<{ readonly at: number; readonly text: Text }> = [];
+const insertionIn = ({ changes }: Transaction, blocks: ReadonlyArray<EmbedLine>) => {
+  const inserted: Array<{ readonly block: EmbedLine; readonly at: number; readonly text: Text }> = [];
   let isElsewhere = false;
   changes.iterChanges((fromA, toA, fromB, _toB, text) => {
-    if (fromA === toA && block.from <= fromA && toA <= block.to) inserted.push({ at: fromB, text });
+    const block = fromA === toA ? embedAround(blocks, fromA) : undefined;
+    if (block) inserted.push({ block, at: fromB, text });
     else isElsewhere = true;
   });
   return isElsewhere || inserted.length !== 1 ? undefined : inserted[0];
 };
 
 export const embedEditing = (field: EmbedsField) => {
-  const typedBelow = (transaction: Transaction): Transaction | TransactionSpec => {
-    if (!transaction.isUserEvent("input") || transaction.isUserEvent("input.type.compose"))
-      return transaction;
-    const block = caretBlock(transaction.startState, field);
-    const insertion = block && insertionIn(transaction, block);
+  const insertBelow = (transaction: Transaction): Transaction | TransactionSpec => {
+    const isText =
+      transaction.isUserEvent("input") && !IN_PLACE.some((event) => transaction.isUserEvent(event));
+    const insertion = isText && insertionIn(transaction, transaction.startState.field(field).blocks);
     if (!insertion) return transaction;
-    const { at, text } = insertion;
+    const { block, at, text } = insertion;
     const startsLine = text.lines > 1 && text.line(1).length === 0;
-    const insert = startsLine ? text : LINE_BREAK.append(text);
-    const offset = transaction.newSelection.main.head - at + insert.length - text.length;
+    const endsLine = text.lines > 1 && text.line(text.lines).length === 0;
+    const body = endsLine && !startsLine ? text.slice(0, text.length - LINE_BREAK.length) : text;
+    const insert = startsLine ? body : LINE_BREAK.append(body);
+    const caret = transaction.newSelection.main.head - at + (startsLine ? 0 : LINE_BREAK.length);
     return {
       changes: { from: block.to, insert },
-      selection: { anchor: block.to + offset },
+      selection: { anchor: block.to + Math.min(caret, insert.length) },
       scrollIntoView: true,
       userEvent: transaction.annotation(Transaction.userEvent) ?? "input",
     };
@@ -136,9 +142,10 @@ export const embedEditing = (field: EmbedsField) => {
         ...bind(["ArrowRight", "Ctrl-f"], leave(1)),
         ...bind(["ArrowUp", "Ctrl-p"], step(-1)),
         ...bind(["ArrowDown", "Ctrl-n"], step(1)),
+        ...bind(["Ctrl-t"], ({ state }) => caretBlock(state, field) !== undefined),
       ]),
     ),
-    EditorState.transactionFilter.of(typedBelow),
+    EditorState.transactionFilter.of(insertBelow),
     EditorView.domEventHandlers({
       keydown: ({ keyCode }, view) => {
         const block = keyCode === COMPOSITION_KEY ? caretBlock(view.state, field) : undefined;
@@ -150,7 +157,7 @@ export const embedEditing = (field: EmbedsField) => {
         const end = state.doc.length;
         const last = embedAround(state.field(field).blocks, end);
         const isBelow = event.clientY > view.documentTop + view.lineBlockAt(end).bottom;
-        if (!last || !isBelow || event.button !== 0 || !state.facet(EditorView.editable)) return false;
+        if (!last || !isBelow || !isPlainPress(event) || !state.facet(EditorView.editable)) return false;
         event.preventDefault();
         view.focus();
         return openLine(view, last, 1);

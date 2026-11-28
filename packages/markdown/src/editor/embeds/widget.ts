@@ -12,7 +12,7 @@ export interface EmbedActions {
   readonly remove: () => void;
 }
 
-export interface EmbedLink extends HostedLink, Omit<EmbedActions, "select"> {
+export interface EmbedLink extends HostedLink, EmbedActions {
   readonly editor: HTMLElement;
 }
 
@@ -37,30 +37,31 @@ export const createEmbedHosts = (actionsOf: ActionsOf) => {
     }
   });
 
-  const linkOf = (view: EditorView, element: HTMLElement, { url, label }: HostedLink): EmbedLink => {
-    const { editText, remove } = actionsOf(view, element);
-    return { url, label, editText, remove, editor: view.contentDOM };
-  };
+  const embedOf = (view: EditorView, element: HTMLElement, link: HostedLink): EmbedLink => ({
+    ...link,
+    ...actionsOf(view, element),
+    editor: view.contentDOM,
+  });
 
   return {
     store: links.store,
     heightOf,
     mount: (view: EditorView, element: HTMLElement, link: HostedLink) => {
-      const { select, remove } = actionsOf(view, element);
+      const embed = embedOf(view, element, link);
       element.style.setProperty("--md-embed-reserved", `${heightOf(link.url)}px`);
       element.addEventListener("mousedown", ({ button, target }) => {
-        if (button === 2 || isOnEmbedControls(target)) select();
+        if (button === 2 || isOnEmbedControls(target)) embed.select();
       });
       element.addEventListener("keydown", (event) => {
         if (!ERASERS.has(event.key) || event.target instanceof HTMLInputElement) return;
         event.preventDefault();
-        remove();
+        embed.remove();
       });
       resizes.observe(element);
-      links.mount(element, linkOf(view, element, link));
+      links.mount(element, embed);
     },
     update: (view: EditorView, element: HTMLElement, link: HostedLink) =>
-      links.update(element, linkOf(view, element, link)),
+      links.update(element, embedOf(view, element, link)),
     unmount: (element: HTMLElement) => {
       resizes.unobserve(element);
       links.unmount(element);
