@@ -5,6 +5,7 @@ import { cn, Icon, ScrollArea } from "@starlight/ui";
 import { useVirtualizer } from "@tanstack/react-virtual";
 import { memo, type Ref, useEffect, useImperativeHandle, useRef } from "react";
 import { referenceLinks, renderReference } from "#renderer/features/references/reference-link.tsx";
+import { useQuiet } from "./use-quiet.ts";
 import { useRevealedText } from "./use-revealed-text.ts";
 
 const ESTIMATED_MESSAGE_HEIGHT = 120;
@@ -12,6 +13,7 @@ const MESSAGE_GAP = 24;
 const EDGE_SPACE = 32;
 const AT_END_WITHIN_PX = 48;
 const STATUS_ICON_SIZE = 14;
+const QUIET_MS = 800;
 
 export interface TranscriptHandle {
   readonly scrollToEnd: () => void;
@@ -65,9 +67,11 @@ const ToolLine = memo(({ title, status, renderLink }: ToolLineProps) => (
   </div>
 ));
 
-const isWaiting = (parts: ReadonlyArray<MessagePart>) => {
+const Thinking = ({ parts }: { readonly parts: ReadonlyArray<MessagePart> }) => {
   const last = parts.at(-1);
-  return last === undefined || (last._tag === "Tool" && last.status !== "running");
+  const quiet = useQuiet(last, QUIET_MS);
+  const waiting = last === undefined || (last._tag === "Tool" ? last.status !== "running" : quiet);
+  return waiting ? <p className="w-fit chat-text shimmer-text">Thinking…</p> : null;
 };
 
 interface ReplyProps {
@@ -105,7 +109,7 @@ const Reply = ({ parts, pending, renderLink }: ReplyProps) => (
         renderLink={renderLink}
       />
     ))}
-    {pending && isWaiting(parts) ? <p className="w-fit chat-text shimmer-text">Thinking…</p> : null}
+    {pending ? <Thinking parts={parts} /> : null}
   </div>
 );
 

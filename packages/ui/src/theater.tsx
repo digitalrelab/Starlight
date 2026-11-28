@@ -24,6 +24,7 @@ const Root = ({ onClose, children }: RootProps) => {
         <Dialog.Popup
           ref={popupRef}
           initialFocus={popupRef}
+          onKeyDown={(event) => event.preventBaseUIHandler()}
           className="fixed inset-0 z-overlay flex flex-col bg-surface-sunken outline-none"
         >
           {children}

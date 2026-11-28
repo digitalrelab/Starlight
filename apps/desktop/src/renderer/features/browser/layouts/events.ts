@@ -1,14 +1,10 @@
 import type { Entry } from "@starlight/client";
 import type { KeyboardEvent, MouseEvent } from "react";
 import { type Modifiers, selectionId, useIsSelected } from "#renderer/features/browser/selection.ts";
+import { listTarget, type Step } from "#renderer/lib/list-keys.ts";
 import type { LayoutProps } from "./types.ts";
 
 export type ItemHandlers = Pick<LayoutProps, "selection" | "onHover" | "onOpen">;
-
-export type Step = (from: number, key: string) => number | undefined;
-
-export const verticalStep: Step = (from, key) =>
-  key === "ArrowDown" ? from + 1 : key === "ArrowUp" ? from - 1 : undefined;
 
 export const modifiersOf = (event: MouseEvent): Modifiers => ({
   toggle: event.metaKey || event.ctrlKey,
@@ -35,13 +31,6 @@ export const useItem = (index: number, entry: Entry, { selection, onHover, onOpe
   };
 };
 
-const targetOf = (key: string, from: number, last: number, step: Step) => {
-  if (key === "Home") return 0;
-  if (key === "End") return last;
-  if (from < 0) return step(0, key) === undefined ? undefined : 0;
-  return step(from, key);
-};
-
 type ListHandlers = Pick<LayoutProps, "entries" | "selection" | "onOpen">;
 
 export const chosenEntry = ({ entries, selection }: Pick<ListHandlers, "entries" | "selection">) => {
@@ -62,9 +51,8 @@ export const onListKey = (event: KeyboardEvent, list: ListHandlers, step: Step) 
     if (mod || event.altKey) return;
     const from = selection.focusIndex();
     const last = selection.itemCount() - 1;
-    const target = targetOf(event.key, from, last, step);
-    if (target === undefined) return;
-    const to = Math.max(0, Math.min(last, target));
+    const to = listTarget(event.key, from, last, step);
+    if (to === undefined) return;
     if (to !== from) selection.select(to, { toggle: false, extend: event.shiftKey });
   }
   event.preventDefault();
