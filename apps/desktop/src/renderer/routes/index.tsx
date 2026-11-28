@@ -1,0 +1,11 @@
+import { createFileRoute, redirect } from "@tanstack/react-router";
+import { byRecentUse, projectDestination } from "#renderer/features/projects/project-memory.ts";
+import { Welcome } from "#renderer/features/welcome/welcome.tsx";
+
+export const Route = createFileRoute("/")({
+  loader: async ({ context: { queryClient, queries } }) => {
+    const [project] = byRecentUse(await queryClient.ensureQueryData(queries.projects()));
+    if (project) throw redirect({ ...projectDestination(project.id), replace: true });
+  },
+  component: Welcome,
+});

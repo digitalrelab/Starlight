@@ -1,5 +1,5 @@
 import { Interface } from "@starlight/ui";
-import { createRootRouteWithContext, Outlet } from "@tanstack/react-router";
+import { createRootRouteWithContext, Outlet, useMatch } from "@tanstack/react-router";
 import { useEffect } from "react";
 import { CommandPalette } from "#renderer/features/command-palette/command-palette.tsx";
 import {
@@ -17,6 +17,8 @@ import { useWindowReady } from "#renderer/lib/use-window-ready.ts";
 
 const Root = () => {
   const { subscriptions } = useStarlight();
+  const welcoming =
+    useMatch({ from: "/", shouldThrow: false, select: ({ status }) => status !== "error" }) === true;
   useEffect(() => subscriptions.agentUsage(), [subscriptions]);
   useInterfaceZoom();
   useNativeColorScheme();
@@ -25,9 +27,13 @@ const Root = () => {
   useHiddenFilesToggle();
   return (
     <Interface.Root colorScheme={useStore(colorScheme)} pointerCursors={useStore(cursor) === "pointer"}>
-      <AppShell>
+      {welcoming ? (
         <Outlet />
-      </AppShell>
+      ) : (
+        <AppShell>
+          <Outlet />
+        </AppShell>
+      )}
       <CommandPalette />
     </Interface.Root>
   );
