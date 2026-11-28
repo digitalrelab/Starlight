@@ -82,7 +82,7 @@ export const PreviewColumn = ({
         projectId={projectId}
         directory={directory}
         entry={entry}
-        className="px-1"
+        className="px-1 font-medium"
         finalFocus={finalFocus}
       />
       {settled ? <Inspector projectId={projectId} directory={directory} entry={entry} /> : null}

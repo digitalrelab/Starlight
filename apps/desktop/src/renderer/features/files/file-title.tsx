@@ -21,7 +21,7 @@ export const FileTitle = ({ projectId, directory, entry, className, finalFocus }
   const media = useEntryMedia(projectId, directory, entry.ref);
   const [initialName, setInitialName] = useState<string | null>(null);
   return (
-    <span className={cn("flex min-w-0 items-center gap-0.5 font-medium", className)}>
+    <span className={cn("flex min-w-0 items-center gap-0.5", className)}>
       <EntryIcon kind={itemKindOf(entry)} token={media?.token ?? null} />
       {initialName !== null ? (
         <NameField
