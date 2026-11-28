@@ -119,21 +119,13 @@ export const FileViewer = ({
         </Theater.Start>
         <Theater.Title>
           {current ? (
-            <>
-              <FileTitle
-                key={entryKey(current.ref)}
-                projectId={projectId}
-                directory={directory}
-                entry={current}
-                className="app-no-drag"
-              />
-              <FavoriteButton
-                projectId={projectId}
-                target={entryReference(current.ref)}
-                name={current.name}
-                className="app-no-drag"
-              />
-            </>
+            <FileTitle
+              key={entryKey(current.ref)}
+              projectId={projectId}
+              directory={directory}
+              entry={current}
+              className="app-no-drag"
+            />
           ) : null}
           <span ref={setStatusSlot} className="flex shrink-0 items-center empty:hidden" />
         </Theater.Title>
@@ -143,6 +135,14 @@ export const FileViewer = ({
               <Pager onPrevious={showPrevious} onNext={showNext} />
               <Theater.Separator />
             </>
+          ) : null}
+          {current ? (
+            <FavoriteButton
+              projectId={projectId}
+              target={entryReference(current.ref)}
+              name={current.name}
+              size="md"
+            />
           ) : null}
           <InspectorToggle />
           <Theater.Close />

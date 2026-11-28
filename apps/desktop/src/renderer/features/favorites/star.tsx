@@ -1,29 +1,30 @@
 import { StarIcon as StarFilledIcon } from "@hugeicons-pro/core-solid-rounded";
-import { StarIcon } from "@hugeicons-pro/core-stroke-rounded";
-import { cn, Icon, IconButton } from "@starlight/ui";
+import { StarIcon, StarOffIcon } from "@hugeicons-pro/core-stroke-rounded";
+import { cn, Icon, IconButton, type IconButtonProps } from "@starlight/ui";
 
-export const favoriteLabel = (starred: boolean) => (starred ? "Remove from favorites" : "Add to favorites");
+const STAR_SIZE = 14;
 
-export const Star = ({ starred }: { readonly starred: boolean }) => (
-  <Icon icon={starred ? StarFilledIcon : StarIcon} className={starred ? "text-favorite" : undefined} />
-);
+export const favoriteAction = (starred: boolean) =>
+  starred
+    ? { label: "Remove from favorites", icon: StarOffIcon }
+    : { label: "Add to favorites", icon: StarIcon };
 
-interface Props {
+export interface StarButtonProps extends Pick<IconButtonProps, "size"> {
   readonly name: string;
   readonly starred: boolean;
   readonly onToggle: () => void;
   readonly className?: string | undefined;
 }
 
-export const StarButton = ({ name, starred, onToggle, className }: Props) => (
+export const StarButton = ({ name, starred, onToggle, size = "sm", className }: StarButtonProps) => (
   <IconButton
-    icon={StarIcon}
-    pressedIcon={StarFilledIcon}
-    label={favoriteLabel(starred)}
+    icon={<Icon icon={StarIcon} size={STAR_SIZE} />}
+    pressedIcon={<Icon icon={StarFilledIcon} size={STAR_SIZE} />}
+    label={favoriteAction(starred).label}
     aria-label={starred ? `Remove ${name} from favorites` : `Add ${name} to favorites`}
     aria-pressed={starred}
     onClick={onToggle}
-    size="sm"
+    size={size}
     className={cn("shrink-0 aria-pressed:text-favorite", className)}
   />
 );

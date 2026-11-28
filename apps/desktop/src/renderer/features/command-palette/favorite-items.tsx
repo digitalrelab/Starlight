@@ -1,8 +1,8 @@
 import { referenceUrl } from "@starlight/client";
-import type { CommandItem } from "@starlight/ui";
+import { type CommandItem, Icon } from "@starlight/ui";
 import { useNavigate } from "@tanstack/react-router";
 import { useFavorites } from "#renderer/features/favorites/favorites.ts";
-import { favoriteLabel, Star } from "#renderer/features/favorites/star.tsx";
+import { favoriteAction } from "#renderer/features/favorites/star.tsx";
 import { projectEntryLink } from "#renderer/features/files/entry-link.ts";
 import { itemKindOf, KindIcon } from "#renderer/features/files/kind-icon.tsx";
 import { useShownReference } from "#renderer/features/references/shown-references.ts";
@@ -35,14 +35,14 @@ export const useFavoriteItems = (
   });
   if (!shown) return { items, actions: [] };
 
-  const starred = isFavorite(shown);
+  const { label, icon } = favoriteAction(isFavorite(shown));
   return {
     items,
     actions: [
       {
         key: "favorite",
-        label: favoriteLabel(starred),
-        leading: <Star starred={starred} />,
+        label,
+        leading: <Icon icon={icon} />,
         run: () => toggle(shown),
       },
     ],

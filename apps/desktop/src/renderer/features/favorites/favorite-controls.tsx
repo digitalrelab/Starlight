@@ -1,36 +1,26 @@
 import type { Reference } from "@starlight/client";
 import { Menu } from "@starlight/ui";
 import { useFavorites } from "./favorites.ts";
-import { favoriteLabel, Star, StarButton } from "./star.tsx";
+import { favoriteAction, StarButton, type StarButtonProps } from "./star.tsx";
 
 interface Props {
   readonly projectId: string;
   readonly target: Reference;
 }
 
-interface ButtonProps extends Props {
-  readonly name: string;
-  readonly className?: string;
-}
+type ButtonProps = Props & Omit<StarButtonProps, "starred" | "onToggle">;
 
-export const FavoriteButton = ({ projectId, target, name, className }: ButtonProps) => {
+export const FavoriteButton = ({ projectId, target, ...star }: ButtonProps) => {
   const { isFavorite, toggle } = useFavorites(projectId);
-  return (
-    <StarButton
-      name={name}
-      starred={isFavorite(target)}
-      onToggle={() => toggle(target)}
-      className={className}
-    />
-  );
+  return <StarButton {...star} starred={isFavorite(target)} onToggle={() => toggle(target)} />;
 };
 
 export const FavoriteMenuItem = ({ projectId, target }: Props) => {
   const { isFavorite, toggle } = useFavorites(projectId);
-  const starred = isFavorite(target);
+  const { label, icon } = favoriteAction(isFavorite(target));
   return (
-    <Menu.Item icon={<Star starred={starred} />} onClick={() => toggle(target)}>
-      {favoriteLabel(starred)}
+    <Menu.Item icon={icon} onClick={() => toggle(target)}>
+      {label}
     </Menu.Item>
   );
 };
