@@ -1,5 +1,19 @@
 # Changelog
 
+## [0.11.0](https://github.com/digitalrelab/Starlight/compare/v0.10.0...v0.11.0) (2026-11-28)
+
+
+### Features
+
+* **desktop:** allow only one copy of the app per data folder ([#189](https://github.com/digitalrelab/Starlight/issues/189)) ([5a2a8c4](https://github.com/digitalrelab/Starlight/commit/5a2a8c4dd7897f77f2b4019f110e1c4f5f8f93b5))
+* **markdown:** embed a file from the slash menu or by typing ![ ([#186](https://github.com/digitalrelab/Starlight/issues/186)) ([e275ee4](https://github.com/digitalrelab/Starlight/commit/e275ee41a0562fa4aae699e8cb7b388bcb227269))
+
+
+### Bug Fixes
+
+* **browser:** end a rename when its item leaves the folder ([#191](https://github.com/digitalrelab/Starlight/issues/191)) ([b78e2de](https://github.com/digitalrelab/Starlight/commit/b78e2de51345e8d3cecb5cd22e80c14f1f0cdb94))
+* **release:** publish releases only after their files are uploaded ([#192](https://github.com/digitalrelab/Starlight/issues/192)) ([8ebc9d1](https://github.com/digitalrelab/Starlight/commit/8ebc9d18c109b3a39428d2d5240cb02090d42b46))
+
 ## [0.10.0](https://github.com/digitalrelab/Starlight/compare/v0.9.0...v0.10.0) (2026-11-28)
 
 
