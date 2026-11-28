@@ -6,7 +6,6 @@ import {
   type EntryRef,
   type EntryId,
   type EntryIdentity,
-  type FileId,
   InvalidMove,
   InvalidName,
   type Listing,
@@ -17,13 +16,14 @@ import {
   type ProjectId,
   type ProjectNotFound,
   type SourceError,
-  type SourceId,
   type SourceKey,
   type SourceUnavailable,
+  type TrashOutcome,
 } from "@starlight/contracts";
 import { Array as Arr, Context, Effect, Layer, Stream } from "effect";
+import { toEntry } from "./entry.ts";
 import { EntryIndex } from "./entry-index.ts";
-import { AuditLog, CurrentActor, type SourceChange, type SourceDriver, type SourceEntry } from "./ports.ts";
+import { AuditLog, CurrentActor, type SourceChange, type SourceDriver } from "./ports.ts";
 import { Projects } from "./projects.ts";
 import { SourceWatch } from "./source-watch.ts";
 
@@ -36,17 +36,6 @@ const byKindThenName = (a: Entry, b: Entry) => {
   const bDir = b.kind === "directory" ? 0 : 1;
   return aDir - bDir || collator.compare(a.name, b.name);
 };
-
-const toEntry = (
-  source: SourceId,
-  { id, key, createdAt: _createdAt, ...entry }: SourceEntry,
-  fileId: FileId | null,
-): Entry => ({
-  ...entry,
-  ref: { source, id },
-  sourceKey: key,
-  fileId,
-});
 
 const isValidName = (name: string) =>
   name.trim() !== "" && name !== "." && name !== ".." && !/[/\\\0]/.test(name);
@@ -98,7 +87,7 @@ export class Entries extends Context.Service<
       projectId: ProjectId,
       directory: EntryRef,
       entries: ReadonlyArray<EntryIdentity>,
-    ) => Effect.Effect<void, NamingError, CurrentActor>;
+    ) => Effect.Effect<TrashOutcome, NamingError, CurrentActor>;
     readonly watch: (
       projectId: ProjectId,
     ) => Stream.Stream<EntryChange, ProjectNotFound | SourceUnavailable | SourceError>;
@@ -217,16 +206,14 @@ export class Entries extends Context.Service<
         trash: Effect.fn("Entries.trash")(function* (projectId, requested, entries) {
           const { driver, located } = yield* locateEntries(projectId, requested, entries);
           const actor = yield* CurrentActor;
-          yield* Effect.forEach(
-            located,
-            ({ ref, sourceKey }) =>
-              driver
-                .trash(ref.id, sourceKey)
-                .pipe(
-                  Effect.andThen(audit.record({ actor, action: "TrashEntry", target: JSON.stringify(ref) })),
-                ),
-            { discard: true },
+          const [, failed] = yield* Effect.partition(located, ({ ref, sourceKey }) =>
+            driver
+              .trash(ref.id, sourceKey)
+              .pipe(
+                Effect.andThen(audit.record({ actor, action: "TrashEntry", target: JSON.stringify(ref) })),
+              ),
           );
+          return { failed };
         }),
 
         watch: (projectId) =>

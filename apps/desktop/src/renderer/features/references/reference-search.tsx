@@ -1,6 +1,5 @@
 import {
   type Entry,
-  type EntryReferenceMatch,
   type LinkBase,
   type ReferenceMatch,
   referenceUrl,
@@ -25,9 +24,30 @@ export interface EntryChoice extends TriggerOption {
   readonly url: string;
 }
 
-export const isEntryMatch = (match: ReferenceMatch): match is EntryReferenceMatch => match._tag === "Entry";
+interface EntryCandidate {
+  readonly entry: Pick<Entry, "ref" | "name" | "kind">;
+  readonly folders: ReadonlyArray<string>;
+  readonly token: string | null;
+  readonly relativePath: string | null;
+}
 
-const urlOf = ({ ref, relativePath }: EntryReferenceMatch) =>
+const candidatesOf = (match: ReferenceMatch): ReadonlyArray<EntryCandidate> => {
+  switch (match._tag) {
+    case "Entry":
+      return [match];
+    case "Mount": {
+      const { mount, projectName, relativePath } = match;
+      const entry = { ref: mount.root, name: mount.name, kind: "directory" as const };
+      return [{ entry, folders: [projectName], token: null, relativePath }];
+    }
+    case "Chat":
+      return [];
+  }
+};
+
+export const entryCandidates = (matches: ReadonlyArray<ReferenceMatch>) => matches.flatMap(candidatesOf);
+
+const urlOf = ({ entry: { ref }, relativePath }: EntryCandidate) =>
   relativePath === null ? referenceUrl({ _tag: "Entry", ref }) : relativeUrlOf(relativePath);
 
 export const entryOption = (url: string, entry: Pick<Entry, "kind" | "name">, token: string | null) => ({
@@ -37,17 +57,19 @@ export const entryOption = (url: string, entry: Pick<Entry, "kind" | "name">, to
   label: entry.name,
 });
 
-const entryChoice = (match: EntryReferenceMatch, detail: string | undefined): EntryChoice => ({
-  ...entryOption(urlOf(match), match.location, match.location.token),
-  group: match.location.kind === "directory" ? "Folders" : "Files",
+const entryChoice = (candidate: EntryCandidate, detail: string | undefined): EntryChoice => ({
+  ...entryOption(urlOf(candidate), candidate.entry, candidate.token),
+  group: candidate.entry.kind === "directory" ? "Folders" : "Files",
   detail,
 });
 
-export const entryChoices = (matches: ReadonlyArray<EntryReferenceMatch>) => {
-  const detailOf = disambiguate(matches);
-  const named = Map.groupBy(matches, ({ location }) => location.name);
-  const collides = (match: EntryReferenceMatch) => (named.get(match.location.name)?.length ?? 0) > 1;
-  return matches.map((match) => entryChoice(match, collides(match) ? detailOf(match) : undefined));
+export const entryChoices = (candidates: ReadonlyArray<EntryCandidate>) => {
+  const detailOf = disambiguate(candidates);
+  const named = Map.groupBy(candidates, ({ entry }) => entry.name);
+  const collides = ({ entry }: EntryCandidate) => (named.get(entry.name)?.length ?? 0) > 1;
+  return candidates.map((candidate) =>
+    entryChoice(candidate, collides(candidate) ? detailOf(candidate) : undefined),
+  );
 };
 
 export const useReferenceSearch = (query: string, { projectId, relativeTo }: ReferenceScope) => {

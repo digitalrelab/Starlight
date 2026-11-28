@@ -4,7 +4,6 @@ import {
   type FileError,
   type FileSource,
   type FileVersion,
-  mediaTypeOf,
   type Rendition,
   type ProjectId,
   type SourceError,
@@ -50,7 +49,7 @@ export class Files extends Context.Service<
         const folder = { source: file.source, id: driver.parent(file.id) };
         const [identified] = yield* index.bind({ mount, driver, directory: folder }, [entry]);
         if (!identified) return yield* Effect.die(new Error(`No identity bound for ${file.id}`));
-        return { driver, file, folder, entry: identified };
+        return { driver, file, entry: identified };
       });
 
       const identify = (projectId: ProjectId, requested: EntryRef) =>
@@ -67,9 +66,8 @@ export class Files extends Context.Service<
           };
         }),
         details: Effect.fn("Files.details")(function* (projectId, requested) {
-          const { driver, folder, entry } = yield* identify(projectId, requested);
-          const [parent, dimensions, duration, palette, traits] = yield* Effect.all([
-            driver.stat(folder.id),
+          const { driver, entry } = yield* identify(projectId, requested);
+          const [dimensions, duration, palette, traits] = yield* Effect.all([
             catalog.entry("dimensions", driver, entry),
             catalog.entry("duration", driver, entry),
             catalog.processedEntry("palette", entry),
@@ -77,11 +75,6 @@ export class Files extends Context.Service<
           ]);
           return {
             fileId: entry.fileId,
-            folderName: parent.name,
-            size: entry.size,
-            createdAt: entry.createdAt,
-            modifiedAt: entry.modifiedAt,
-            mediaType: mediaTypeOf(entry.name) ?? null,
             dimensions: Option.getOrNull(dimensions),
             duration: Option.getOrNull(duration),
             palette: Option.getOrElse(palette, () => []),

@@ -15,9 +15,9 @@ import {
 } from "#renderer/features/editor/trigger-menu.tsx";
 import { useDirectoryMedia } from "#renderer/features/files/directory-media.ts";
 import {
+  entryCandidates,
   entryChoices,
   entryOption,
-  isEntryMatch,
   useReferenceSearch,
 } from "#renderer/features/references/reference-search.tsx";
 import { hiddenFiles } from "#renderer/features/settings/files.ts";
@@ -76,9 +76,9 @@ const useEmbedChoices = (query: string, scope: EmbedScope): Resolution<EmbedChoi
   });
   const listed = new Set(nearby.map(({ key }) => key));
   const found = entryChoices(
-    matches
-      .filter(isEntryMatch)
-      .filter(({ ref, location }) => location.kind === "file" && entryKey(ref) !== entryKey(file)),
+    entryCandidates(matches).filter(
+      ({ entry }) => entry.kind === "file" && entryKey(entry.ref) !== entryKey(file),
+    ),
   );
   return { choices: [...nearby, ...found.filter(({ key }) => !listed.has(key))], settled };
 };

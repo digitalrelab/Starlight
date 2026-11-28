@@ -1,8 +1,6 @@
 import { Option, Schema } from "effect";
 import { ChatId } from "./chat.ts";
-import { EntryKind } from "./entry.ts";
 import { EntryRef, ProjectId } from "./ids.ts";
-import { FileToken } from "./media.ts";
 
 export const Reference = Schema.Union([
   Schema.TaggedStruct("Entry", { ref: EntryRef }),
@@ -60,15 +58,6 @@ const referenceOf = (url: string): Reference | undefined => {
         : undefined;
   return Option.getOrUndefined(decodeReference(candidate));
 };
-
-export const EntryLocation = Schema.Struct({
-  name: Schema.String,
-  kind: EntryKind,
-  project: Schema.NullOr(ProjectId),
-  directory: EntryRef,
-  token: Schema.NullOr(FileToken),
-});
-export type EntryLocation = typeof EntryLocation.Type;
 
 export type LinkTarget = Reference | { readonly _tag: "Path"; readonly path: string };
 

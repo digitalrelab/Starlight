@@ -15,6 +15,7 @@ export const Entry = Schema.Struct({
   name: Schema.String,
   kind: EntryKind,
   size: Schema.Number,
+  createdAt: Schema.Number,
   modifiedAt: Schema.Number,
   hidden: Schema.Boolean,
 });
@@ -34,6 +35,9 @@ export const MoveOutcome = Schema.Struct({
   failed: Schema.Array(SourceError),
 });
 export type MoveOutcome = typeof MoveOutcome.Type;
+
+export const TrashOutcome = Schema.Struct({ failed: Schema.Array(SourceError) });
+export type TrashOutcome = typeof TrashOutcome.Type;
 
 export const EntryChange = Schema.Union([
   Schema.TaggedStruct("Changed", { directories: Schema.Array(EntryRef) }),

@@ -13,7 +13,12 @@ import { useState } from "react";
 import { hiddenFiles } from "#renderer/features/settings/files.ts";
 import { useStarlight } from "#renderer/lib/context.ts";
 import { referenceLinks } from "./reference-link.tsx";
-import { entryChoices, isEntryMatch, type ReferenceScope, useReferenceSearch } from "./reference-search.tsx";
+import {
+  entryCandidates,
+  entryChoices,
+  type ReferenceScope,
+  useReferenceSearch,
+} from "./reference-search.tsx";
 import { LinkPortals } from "#renderer/features/editor/link-portals.tsx";
 import {
   OpenTrigger,
@@ -38,7 +43,7 @@ const groupRank = (choice: MentionChoice) => GROUPS.indexOf(choice.group);
 
 const choicesOf = (matches: ReadonlyArray<ReferenceMatch>): ReadonlyArray<MentionChoice> =>
   [
-    ...entryChoices(matches.filter(isEntryMatch)),
+    ...entryChoices(entryCandidates(matches)),
     ...matches.flatMap((match) => (match._tag === "Chat" ? [chatChoice(match)] : [])),
   ].toSorted((a, b) => groupRank(a) - groupRank(b));
 

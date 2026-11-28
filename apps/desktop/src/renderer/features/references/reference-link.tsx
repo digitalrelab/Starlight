@@ -41,19 +41,19 @@ const MISSING = "No longer exists";
 
 const EntryChip = ({ entry, label }: { readonly entry: EntryRef; readonly label: ReactNode }) => {
   const { queries } = useStarlight();
-  const { data: location, isError } = useQuery(queries.entryLocation(entry));
+  const { data: located, isError } = useQuery(queries.locatedEntry(entry));
   return (
     <Chip
       icon={
         <EntryIcon
-          kind={location ? itemKindOf(location) : "other"}
-          token={location?.token ?? null}
+          kind={located ? itemKindOf(located.entry) : "other"}
+          token={located?.token ?? null}
           size={ICON_SIZE}
         />
       }
       label={label}
-      link={location && entryLink(entry, location)}
-      unresolved={isError ? MISSING : location?.project === null ? "Not in a project" : undefined}
+      link={located && entryLink(located)}
+      unresolved={isError ? MISSING : located?.location === null ? "Not in a project" : undefined}
     />
   );
 };
