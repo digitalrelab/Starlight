@@ -1,20 +1,19 @@
 import { spawn } from "node:child_process";
 import { createInterface } from "node:readline";
+import { Option } from "effect";
+import {
+  type Method,
+  type Notification,
+  type Reply,
+  type ToolRequest,
+  readFailure,
+  readMessage,
+  readNotification,
+  readReply,
+  readToolRequest,
+} from "./protocol.ts";
 
-interface Message {
-  readonly id?: number;
-  readonly method?: string;
-  readonly params?: unknown;
-  readonly result?: unknown;
-  readonly error?: { readonly message: string };
-}
-
-export interface Inbound {
-  readonly method: string;
-  readonly params: { readonly threadId?: string } & Record<string, unknown>;
-}
-
-export type Answerer = (request: Inbound) => Promise<unknown> | undefined;
+export type Answerer = (request: ToolRequest) => Promise<unknown> | undefined;
 
 const subscribe =
   <A>(subscribers: Set<A>) =>
@@ -25,18 +24,13 @@ const subscribe =
     };
   };
 
-const parse = (line: string): Message | undefined => {
-  try {
-    return JSON.parse(line) as Message;
-  } catch {
-    return undefined;
-  }
-};
-
-export const connectAppServer = async (executable: string) => {
+export const startAppServer = (executable: string) => {
   const child = spawn(executable, ["app-server"], { stdio: ["pipe", "pipe", "ignore"] });
-  const pending = new Map<number, { resolve: (result: unknown) => void; reject: (error: Error) => void }>();
-  const listeners = new Set<(notification: Inbound) => void>();
+  const pending = new Map<
+    number | string,
+    { resolve: (result: unknown) => void; reject: (error: Error) => void }
+  >();
+  const listeners = new Set<(notification: Notification) => void>();
   const answerers = new Set<Answerer>();
   let next = 0;
   let alive = true;
@@ -57,7 +51,9 @@ export const connectAppServer = async (executable: string) => {
     child.kill();
   };
 
-  const answerOf = (request: Inbound) => {
+  const answerOf = (method: string, params: unknown) => {
+    const request = Option.getOrUndefined(readToolRequest({ method, params }));
+    if (!request) return undefined;
     for (const answerer of answerers) {
       const answer = answerer(request);
       if (answer) return answer;
@@ -70,24 +66,24 @@ export const connectAppServer = async (executable: string) => {
   child.stdin.on("error", stop);
 
   createInterface({ input: child.stdout }).on("line", (line) => {
-    const message = parse(line);
+    const message = Option.getOrUndefined(readMessage(line));
     if (!message) return;
-    if (message.method === undefined) {
-      const waiter = message.id === undefined ? undefined : pending.get(message.id);
-      if (!waiter || message.id === undefined) return;
-      pending.delete(message.id);
-      if (message.error) waiter.reject(new Error(message.error.message));
-      else waiter.resolve(message.result);
+    const { id, method, params, result, error } = message;
+    if (method === undefined) {
+      const waiter = id === undefined ? undefined : pending.get(id);
+      if (!waiter || id === undefined) return;
+      pending.delete(id);
+      if (error) waiter.reject(readFailure(error));
+      else waiter.resolve(result);
       stopIfUnused();
       return;
     }
-    const inbound = { method: message.method, params: (message.params ?? {}) as Inbound["params"] };
-    if (message.id === undefined) {
-      for (const listener of listeners) listener(inbound);
+    if (id === undefined) {
+      const notification = readNotification(method, params);
+      if (notification) for (const listener of listeners) listener(notification);
       return;
     }
-    const { id } = message;
-    const answer = answerOf(inbound);
+    const answer = answerOf(method, params);
     if (!answer) {
       send({ id, error: { code: -32601, message: "Starlight does not handle this request." } });
       return;
@@ -98,21 +94,24 @@ export const connectAppServer = async (executable: string) => {
     );
   });
 
-  const request = <A>(method: string, params: unknown) =>
-    new Promise<A>((resolve, reject) => {
+  const request = async <M extends Method>(method: M, params: unknown): Promise<Reply<M>> => {
+    const result = await new Promise<unknown>((resolve, reject) => {
       if (!alive) return reject(new Error("Codex stopped."));
       const id = next++;
-      pending.set(id, { resolve: (result) => resolve(result as A), reject });
+      pending.set(id, { resolve, reject });
       send({ id, method, params });
     });
-
-  await request("initialize", {
-    clientInfo: { name: "starlight", title: "Starlight", version: "1" },
-    capabilities: { experimentalApi: true },
-  });
-  send({ method: "initialized" });
+    return readReply(method, result);
+  };
 
   return {
+    initialize: async () => {
+      await request("initialize", {
+        clientInfo: { name: "starlight", title: "Starlight", version: "1" },
+        capabilities: { experimentalApi: true },
+      });
+      send({ method: "initialized" });
+    },
     request,
     listen: subscribe(listeners),
     answer: subscribe(answerers),
@@ -133,4 +132,4 @@ export const connectAppServer = async (executable: string) => {
   };
 };
 
-export type AppServer = Awaited<ReturnType<typeof connectAppServer>>;
+export type AppServer = ReturnType<typeof startAppServer>;

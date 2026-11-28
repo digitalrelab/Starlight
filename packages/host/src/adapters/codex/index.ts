@@ -10,35 +10,10 @@ import { AGENT_INSTRUCTIONS, capitalized, effortLabel, readStatus } from "#adapt
 import { asError } from "#adapters/error.ts";
 import { makeSetup } from "#adapters/setup.ts";
 import { isNewer } from "#adapters/version.ts";
-import type { Inbound } from "./app-server.ts";
 import { type Connection, findExecutable, makeConnector } from "./connection.ts";
-import { answerToolCalls, threadTools, toolEventOf } from "./tools.ts";
+import { type Model, type Notification, type Reply, UNREADABLE } from "./protocol.ts";
+import { answerToolCalls, threadTools } from "./tools.ts";
 import { makeUsage } from "./usage.ts";
-
-interface CodexModel {
-  readonly model: string;
-  readonly displayName: string;
-  readonly hidden: boolean;
-  readonly supportedReasoningEfforts: ReadonlyArray<{ readonly reasoningEffort: string }>;
-  readonly defaultReasoningEffort: string;
-  readonly upgrade: string | null;
-}
-
-interface CodexAccount {
-  readonly account: {
-    readonly type: string;
-    readonly email?: string | null;
-    readonly planType?: string;
-  } | null;
-}
-
-interface Opened {
-  readonly thread: { readonly id: string };
-}
-
-interface TurnCompleted {
-  readonly turn: { readonly status: string; readonly error: { readonly message: string } | null };
-}
 
 const decodeChannel = Schema.decodeUnknownSync(
   Schema.fromJsonString(Schema.Struct({ tag_name: Schema.String })),
@@ -51,7 +26,7 @@ const lineOf = (slug: string) => {
   return match?.[1] && match[2] ? { family: match[2], version: match[1] } : undefined;
 };
 
-const isLegacy = (model: CodexModel, catalog: ReadonlyArray<CodexModel>) => {
+const isLegacy = (model: Model, catalog: ReadonlyArray<Model>) => {
   if (model.upgrade !== null) return true;
   const line = lineOf(model.model);
   return (
@@ -63,7 +38,7 @@ const isLegacy = (model: CodexModel, catalog: ReadonlyArray<CodexModel>) => {
   );
 };
 
-const catalogs = new WeakMap<Connection, Promise<ReadonlyArray<CodexModel>>>();
+const catalogs = new WeakMap<Connection, Promise<ReadonlyArray<Model>>>();
 
 const listModels = (connection: Connection) => {
   const known = catalogs.get(connection);
@@ -75,15 +50,10 @@ const listModels = (connection: Connection) => {
 };
 
 const fetchModels = async ({ server }: Connection) => {
-  const models: Array<CodexModel> = [];
+  const models: Array<Model> = [];
   let cursor: string | null = null;
   do {
-    const page: { data: ReadonlyArray<CodexModel>; nextCursor: string | null } = await server.request(
-      "model/list",
-      {
-        cursor,
-      },
-    );
+    const page: Reply<"model/list"> = await server.request("model/list", { cursor });
     models.push(...page.data);
     cursor = page.nextCursor;
   } while (cursor !== null);
@@ -111,12 +81,12 @@ export const makeCodexDriver = (workingDirectory: string): AgentProviderDriver =
     if (Option.isSome(session) && connection.threads.has(session.value)) return session.value;
     const params = thread(connection, model);
     const { thread: opened } = await (Option.isSome(session)
-      ? connection.server.request<Opened>("thread/resume", {
+      ? connection.server.request("thread/resume", {
           ...params,
           threadId: session.value,
           excludeTurns: true,
         })
-      : connection.server.request<Opened>("thread/start", { ...params, ...threadTools(toolkit) }));
+      : connection.server.request("thread/start", { ...params, ...threadTools(toolkit) }));
     connection.threads.add(opened.id);
     return opened.id;
   };
@@ -130,7 +100,7 @@ export const makeCodexDriver = (workingDirectory: string): AgentProviderDriver =
     findExecutable,
     account: () =>
       Effect.tryPromise({
-        try: () => connect().then(({ server }) => server.request<CodexAccount>("account/read", {})),
+        try: () => connect().then(({ server }) => server.request("account/read", {})),
         catch: asError,
       }).pipe(
         Effect.map(({ account }) =>
@@ -204,34 +174,42 @@ export const makeCodexDriver = (workingDirectory: string): AgentProviderDriver =
             try: () => effortOf(connection, model),
             catch: AgentTurnFailed.from,
           });
-          Queue.offerUnsafe(queue, { _tag: "SessionOpened", session: threadId });
           let turnId: string | undefined;
           let finished = false;
 
-          const fail = (message: string) => {
-            finished = true;
+          const offer = (event: AgentTurnEvent) => Queue.offerUnsafe(queue, event);
+          const fail = (message: string) =>
             Queue.failCauseUnsafe(queue, Cause.fail(new AgentTurnFailed({ message })));
-          };
 
-          const onNotification = (notification: Inbound) => {
-            const { method, params } = notification;
-            if (params.threadId !== threadId) return;
-            const toolEvent = toolEventOf(notification);
-            if (toolEvent) {
-              Queue.offerUnsafe(queue, toolEvent);
-            } else if (method === "item/agentMessage/delta") {
-              Queue.offerUnsafe(queue, { _tag: "TextAppended", text: String(params["delta"]) });
-            } else if (method === "item/reasoning/summaryPartAdded") {
-              Queue.offerUnsafe(queue, { _tag: "ThinkingStarted" });
-            } else if (method === "item/reasoning/summaryTextDelta") {
-              Queue.offerUnsafe(queue, { _tag: "ThinkingAppended", text: String(params["delta"]) });
-            } else if (method === "error" && params["willRetry"] === false) {
-              fail((params["error"] as { message: string }).message);
-            } else if (method === "turn/completed") {
-              const { turn } = params as unknown as TurnCompleted;
-              if (turn.status !== "completed") return fail(turn.error?.message ?? "Codex could not reply.");
-              finished = true;
-              Queue.endUnsafe(queue);
+          offer({ _tag: "SessionOpened", session: threadId });
+
+          const onNotification = ({ method, params }: Notification) => {
+            if (params.threadId !== undefined && params.threadId !== threadId) return;
+            switch (method) {
+              case "item/agentMessage/delta":
+                return offer({ _tag: "TextAppended", text: params.delta });
+              case "item/reasoning/summaryPartAdded":
+                return offer({ _tag: "ThinkingStarted" });
+              case "item/reasoning/summaryTextDelta":
+                return offer({ _tag: "ThinkingAppended", text: params.delta });
+              case "item/started": {
+                const { id, tool, arguments: input } = params.item;
+                return offer({ _tag: "ToolStarted", id, name: tool, input });
+              }
+              case "item/completed": {
+                const { id, status, success } = params.item;
+                return offer({ _tag: "ToolFinished", id, failed: status === "failed" || success === false });
+              }
+              case "error":
+                if (params.willRetry) return;
+                finished = true;
+                return fail(params.error.message);
+              case "turn/completed":
+                finished = true;
+                if (params.turn.status === "completed") return Queue.endUnsafe(queue);
+                return fail(params.turn.error?.message ?? "Codex could not reply.");
+              case "unreadable":
+                return fail(UNREADABLE);
             }
           };
 
@@ -250,7 +228,7 @@ export const makeCodexDriver = (workingDirectory: string): AgentProviderDriver =
           );
           yield* Effect.tryPromise({
             try: () =>
-              connection.server.request<{ turn: { id: string } }>("turn/start", {
+              connection.server.request("turn/start", {
                 threadId,
                 input: [{ type: "text", text: prompt, text_elements: [] }],
                 model: model.model,
