@@ -1,6 +1,5 @@
 import type {
   Actor,
-  ColorQuery,
   AgentProviderId,
   AgentModel,
   AgentProviderStatus,
@@ -8,6 +7,7 @@ import type {
   ChatMessage,
   Chat,
   ChatId,
+  ColorQuery,
   CreatableKind,
   Dimensions,
   EntryId,

@@ -1,14 +1,20 @@
 import { isNeutral, LIGHTNESS_WEIGHT, NEUTRAL_CHROMA, oklabOf, shadeOf } from "@starlight/color";
 import { type ColorQuery, type FileId, Palette } from "@starlight/contracts";
-import { Option, Schema } from "effect";
+import { Array as Arr, Effect, Option, Schema } from "effect";
 import type { SqlClient } from "effect/sql";
+import { BATCH_SIZE } from "./batched.ts";
 
 const SIMILAR_DISTANCE = 0.06;
 
 const decodePalette = Schema.decodeUnknownOption(Schema.fromJsonString(Palette));
 
-export const swatchRowsOf = (fileId: FileId, palette: string | null) =>
-  Option.getOrElse(palette === null ? Option.none() : decodePalette(palette), (): Palette => []).map(
+interface PaletteFact {
+  readonly fileId: FileId;
+  readonly value: string | null;
+}
+
+const swatchRowsOf = ({ fileId, value }: PaletteFact) =>
+  (value === null ? [] : Option.getOrElse(decodePalette(value), (): Palette => [])).map(
     ({ color, share }) => ({
       file_id: fileId,
       color,
@@ -16,6 +22,13 @@ export const swatchRowsOf = (fileId: FileId, palette: string | null) =>
       family: shadeOf(color).family,
       ...oklabOf(color),
     }),
+  );
+
+export const insertSwatches = (sql: SqlClient.SqlClient, palettes: ReadonlyArray<PaletteFact>) =>
+  Effect.forEach(
+    Arr.chunksOf(palettes.flatMap(swatchRowsOf), BATCH_SIZE),
+    (rows) => sql`INSERT INTO swatches ${sql.insert(rows)}`,
+    { discard: true },
   );
 
 export const colorMatches = (sql: SqlClient.SqlClient, query: ColorQuery) => {

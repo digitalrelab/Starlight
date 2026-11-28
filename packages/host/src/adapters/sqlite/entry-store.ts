@@ -1,5 +1,5 @@
 import { ColorQuery, EntryId, EntryKind, FileId, SourceId } from "@starlight/contracts";
-import { EntryStore, type StoredEntry, type UncatalogedEntry } from "@starlight/core";
+import { EntryStore, type FoundEntry, type StoredEntry, type UncatalogedEntry } from "@starlight/core";
 import { Array as Arr, Effect, Layer, Option, Schema } from "effect";
 import { SqlClient, SqlSchema } from "effect/sql";
 import { BATCH_SIZE, batched } from "./batched.ts";
@@ -36,6 +36,12 @@ const toEntry = (row: typeof Row.Type): StoredEntry => ({
 
 const Found = Schema.Struct({ ...Row.fields, source: SourceId, parent: EntryId });
 
+const toFound = (row: typeof Found.Type): FoundEntry => ({
+  ...toEntry(row),
+  source: row.source,
+  parent: row.parent,
+});
+
 const Uncataloged = Schema.Struct({ ...Row.fields, parent: EntryId, cataloged: Schema.Number });
 
 const Removed = Schema.Struct({ file_id: Schema.NullOr(FileId) });
@@ -50,6 +56,9 @@ const successor = (text: string) =>
 export const SqliteEntryStoreLive = Layer.effect(EntryStore)(
   Effect.gen(function* () {
     const sql = yield* SqlClient.SqlClient;
+    const visible = (includeHidden: boolean) =>
+      includeHidden ? sql`ignored = 0` : sql`ignored = 0 AND concealed = 0`;
+
     const inBatches = batched(sql);
 
     const roots = SqlSchema.findAll({
@@ -93,9 +102,7 @@ export const SqliteEntryStoreLive = Layer.effect(EntryStore)(
       }),
       Result: Found,
       execute: ({ words, group, includeHidden, limit }) => {
-        const filters = sql`AND ignored = 0 ${group === "folders" ? sql`AND kind = 'directory'` : sql`AND kind != 'directory'`} ${
-          includeHidden ? sql.literal("") : sql`AND concealed = 0`
-        }`;
+        const filters = sql`AND ${visible(includeHidden)} ${group === "folders" ? sql`AND kind = 'directory'` : sql`AND kind != 'directory'`}`;
         return words.trim().length >= TRIGRAM
           ? sql`
               SELECT source, parent, ${sql.literal(COLUMNS)} FROM entries
@@ -137,7 +144,7 @@ export const SqliteEntryStoreLive = Layer.effect(EntryStore)(
       execute: ({ color, includeHidden, limit }) => sql`
         SELECT source, parent, ${sql.literal(COLUMNS)}
         FROM entries JOIN (${colorMatches(sql, color)}) AS matched USING (file_id)
-        WHERE ignored = 0 ${includeHidden ? sql.literal("") : sql`AND concealed = 0`}
+        WHERE ${visible(includeHidden)}
         ORDER BY matched.relevance
         LIMIT ${limit}
       `,
@@ -238,19 +245,9 @@ export const SqliteEntryStoreLive = Layer.effect(EntryStore)(
           }),
         ),
       search: ({ text, ...query }) =>
-        search({ ...query, words: wordsOf(text) }).pipe(
-          Effect.map((rows) =>
-            rows.map((row) => ({ ...toEntry(row), source: row.source, parent: row.parent })),
-          ),
-          Effect.orDie,
-        ),
+        search({ ...query, words: wordsOf(text) }).pipe(Effect.map(Arr.map(toFound)), Effect.orDie),
       searchColor: (color, includeHidden, limit) =>
-        searchColor({ color, includeHidden, limit }).pipe(
-          Effect.map((rows) =>
-            rows.map((row) => ({ ...toEntry(row), source: row.source, parent: row.parent })),
-          ),
-          Effect.orDie,
-        ),
+        searchColor({ color, includeHidden, limit }).pipe(Effect.map(Arr.map(toFound)), Effect.orDie),
       remove: (source, ids, keep) =>
         sql
           .withTransaction(

@@ -1,9 +1,9 @@
 import type { FileId } from "@starlight/contracts";
-import { Array as Arr, Effect } from "effect";
+import { Effect } from "effect";
 import { Migrator, SqlClient, type SqlError } from "effect/sql";
 import { BATCH_SIZE } from "./batched.ts";
 import { wordsOf } from "./entry-words.ts";
-import { swatchRowsOf } from "./swatches.ts";
+import { insertSwatches } from "./swatches.ts";
 
 export const migrations = Migrator.fromRecord({
   "0001_init": Effect.gen(function* () {
@@ -329,13 +329,9 @@ export const migrations = Migrator.fromRecord({
         (palettes) => {
           const last = palettes.at(-1);
           if (!last) return Effect.void;
-          return Effect.forEach(
-            Arr.chunksOf(
-              palettes.flatMap(({ file_id, value }) => swatchRowsOf(file_id, value)),
-              BATCH_SIZE,
-            ),
-            (rows) => sql`INSERT INTO swatches ${sql.insert(rows)}`,
-            { discard: true },
+          return insertSwatches(
+            sql,
+            palettes.map(({ file_id, value }) => ({ fileId: file_id, value })),
           ).pipe(Effect.andThen(backfill(last.file_id)));
         },
       );
