@@ -21,13 +21,13 @@ import { useDoubleClick } from "#renderer/features/browser/use-double-click.ts";
 import { useDwell } from "#renderer/features/browser/use-dwell.ts";
 import { useStarlight } from "#renderer/lib/context.ts";
 import { useLatest } from "#renderer/lib/use-latest.ts";
+import { createSelection } from "#renderer/lib/selection.ts";
 import { Column, type PanelColumn, type PanelControls } from "./column.tsx";
 import { OverviewColumn } from "./detail/overview.tsx";
 import { PreviewColumn } from "./detail/preview.tsx";
 import { useCachedEntries, useColumnEntries } from "./entries.ts";
 import { childOf, stepToward, usePlace } from "./place.ts";
 import { usePaneWidths } from "./widths.ts";
-import { createSelection } from "#renderer/lib/selection.ts";
 
 interface Props {
   readonly project: Project;

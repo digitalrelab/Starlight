@@ -4,6 +4,7 @@ import { useVirtualizer } from "@tanstack/react-virtual";
 import { useEffect, useLayoutEffect, useRef } from "react";
 import { useStarlight } from "#renderer/lib/context.ts";
 import { useElementWidth } from "#renderer/lib/use-element-width.ts";
+import { useRevealFocus } from "#renderer/lib/selection.ts";
 import { listProps } from "./events.ts";
 import type { Step } from "#renderer/lib/list-keys.ts";
 import { dropLeading, justify, nearestInRow, shelve, stack } from "./rows.ts";
@@ -13,7 +14,6 @@ import { draftOf, fieldFor } from "./naming-slot.ts";
 import type { LayoutProps } from "./types.ts";
 import { useRenditionsAhead } from "#renderer/features/files/use-rendition.ts";
 import { useSuspenseDirectoryMedia } from "#renderer/features/files/directory-media.ts";
-import { useRevealFocus } from "#renderer/lib/selection.ts";
 
 const TARGET_ROW_HEIGHT = 200;
 const MAX_ROW_HEIGHT = 320;

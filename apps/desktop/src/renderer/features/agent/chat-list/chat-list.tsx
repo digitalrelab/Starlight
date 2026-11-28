@@ -1,21 +1,23 @@
 import { CheckmarkCircle02Icon, Delete02Icon } from "@hugeicons-pro/core-stroke-rounded";
-import { Menu, NavSection } from "@starlight/ui";
+import { isEditable, Menu, NavSection } from "@starlight/ui";
 import { type KeyboardEvent, useLayoutEffect, useState } from "react";
 import { createSelection, isDeleteKey, onSelectionKey } from "#renderer/lib/selection.ts";
 import { ChatItem } from "./chat-item.tsx";
 import { type ChatListItem, useOpenChatItemId } from "./chat-items.ts";
-import { SelectionActions, useRowSelection } from "./chat-selection.tsx";
+import { type RowSelectionOptions, SelectionActions, useRowSelection } from "./chat-selection.tsx";
 import { DeleteChatsDialog, NOT_DELETING } from "./delete-chats-dialog.tsx";
 import { DraftChatItem } from "./draft-chat-item.tsx";
 
-type RowProps = Omit<Parameters<typeof useRowSelection>[0], "id"> & { readonly item: ChatListItem };
+interface RowProps extends Omit<RowSelectionOptions, "id"> {
+  readonly item: ChatListItem;
+}
 
-const Row = ({ item, ...props }: RowProps) => {
-  const selection = useRowSelection({ ...props, id: item.id });
+const Row = ({ item, ...options }: RowProps) => {
+  const rowSelection = useRowSelection({ ...options, id: item.id });
   return item.kind === "chat" ? (
-    <ChatItem chat={item.chat} selection={selection} />
+    <ChatItem chat={item.chat} rowSelection={rowSelection} />
   ) : (
-    <DraftChatItem draft={item.draft} selection={selection} />
+    <DraftChatItem draft={item.draft} rowSelection={rowSelection} />
   );
 };
 
@@ -39,15 +41,15 @@ export const ChatList = ({ projectId, items, titleOf }: Props) => {
       targets.filter((item) => item.kind === kind).map(({ id }) => id);
     setDeleting({ open: true, chats: idsOf("chat"), drafts: idsOf("draft") });
   };
-  const deleteSelected = () => confirmDelete(items.filter(({ id }) => selection.has(id)));
+  const confirmDeleteSelected = () => confirmDelete(items.filter(({ id }) => selection.has(id)));
 
   const onKeyDown = (event: KeyboardEvent) => {
     const { currentTarget, target } = event;
-    if (!(target instanceof Element) || !currentTarget.contains(target) || target.closest("input")) return;
+    if (!(target instanceof Node) || !currentTarget.contains(target) || isEditable(target)) return;
     if (onSelectionKey(event, selection)) return;
     if (!isDeleteKey(event) || selection.selectedCount() === 0) return;
     event.preventDefault();
-    deleteSelected();
+    confirmDeleteSelected();
   };
 
   const sections = [...Map.groupBy(items.entries(), ([, item]) => titleOf(item))];
@@ -65,11 +67,7 @@ export const ChatList = ({ projectId, items, titleOf }: Props) => {
                 <>
                   <Menu.Item
                     icon={CheckmarkCircle02Icon}
-                    onClick={() => {
-                      const [first] = rows[0] ?? [-1];
-                      selection.select(first, { toggle: false, extend: false });
-                      selection.select(first + rows.length - 1, { toggle: false, extend: true });
-                    }}
+                    onClick={() => selection.replace(rows.map(([, { id }]) => id))}
                   >
                     Select All
                   </Menu.Item>
@@ -88,13 +86,13 @@ export const ChatList = ({ projectId, items, titleOf }: Props) => {
                 index={index}
                 openIndex={openIndex}
                 selection={selection}
-                onDelete={deleteSelected}
+                onDelete={confirmDeleteSelected}
               />
             ))}
           </NavSection>
         ))}
       </div>
-      <SelectionActions selection={selection} onKeyDown={onKeyDown} onDelete={deleteSelected} />
+      <SelectionActions selection={selection} onKeyDown={onKeyDown} onDelete={confirmDeleteSelected} />
       <DeleteChatsDialog
         projectId={projectId}
         deleting={deleting}

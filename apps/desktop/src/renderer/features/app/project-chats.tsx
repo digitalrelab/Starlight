@@ -1,7 +1,7 @@
 import { chatReference } from "@starlight/client";
 import { useSuspenseQuery } from "@tanstack/react-query";
-import { useChatItems } from "#renderer/features/agent/chat-items.ts";
-import { ChatList } from "#renderer/features/agent/chat-list.tsx";
+import { useChatItems } from "#renderer/features/agent/chat-list/chat-items.ts";
+import { ChatList } from "#renderer/features/agent/chat-list/chat-list.tsx";
 import { useFavorites } from "#renderer/features/favorites/favorites.ts";
 import { useStarlight } from "#renderer/lib/context.ts";
 

@@ -8,6 +8,7 @@ import {
   useLayoutEffect,
   useState,
 } from "react";
+import { createSelection } from "#renderer/lib/selection.ts";
 import { DirectoryFooter } from "./directory-footer.tsx";
 import { itemIndexAt } from "./layouts/events.ts";
 import type { LayoutProps } from "./layouts/types.ts";
@@ -17,7 +18,6 @@ import { useNamingSlot } from "./naming/use-naming-slot.tsx";
 import { selectionId, useFollow } from "./selection.ts";
 import { useDoubleClick } from "./use-double-click.ts";
 import { useDwell } from "./use-dwell.ts";
-import { createSelection } from "#renderer/lib/selection.ts";
 
 interface Props {
   readonly projectId: string;

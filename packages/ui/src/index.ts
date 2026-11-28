@@ -11,6 +11,7 @@ export * from "./command.tsx";
 export * from "./confirm-dialog.tsx";
 export * from "./details.tsx";
 export * from "./edge-scroll.ts";
+export { isEditable } from "./editable.ts";
 export * from "./find-bar.tsx";
 export * from "./floating-bar.tsx";
 export * from "./fullscreen.ts";

@@ -14,14 +14,16 @@ export interface NavItemProps extends useRender.ComponentProps<"button"> {
 
 const tones = {
   neutral: {
-    item: "highlighted:bg-neutral-subtle-hovered group-engaged/nav-item:bg-neutral-subtle-hovered",
+    item: "highlighted:bg-neutral-subtle-hovered group-engaged/nav:bg-neutral-subtle-hovered",
     icon: "text-subtle group-highlighted:text-inherit",
   },
   warning: {
-    item: "bg-warning highlighted:bg-warning-hovered group-engaged/nav-item:bg-warning-hovered",
+    item: "bg-warning highlighted:bg-warning-hovered group-engaged/nav:bg-warning-hovered",
     icon: "text-warning",
   },
 } as const;
+
+const SELECTED = "bg-neutral pr-14 highlighted:bg-neutral-hovered group-engaged/nav:bg-neutral-hovered";
 
 const NavItemControl = ({
   icon,
@@ -40,7 +42,7 @@ const NavItemControl = ({
           "group flex h-8 w-full items-center gap-2 rounded-md px-2 text-base text-default focus-ring disabled:opacity-50",
           tones[tone].item,
           "aria-[current=page]:bg-selected aria-[current=page]:text-selected",
-          "aria-[current=page]:highlighted:bg-selected-hovered aria-[current=page]:group-engaged/nav-item:bg-selected-hovered",
+          "aria-[current=page]:highlighted:bg-selected-hovered aria-[current=page]:group-engaged/nav:bg-selected-hovered",
           className,
         ),
         children: (
@@ -61,14 +63,9 @@ const NavItemControl = ({
 export const NavItem = ({ menu, selected = false, className, ...props }: NavItemProps) =>
   menu ? (
     <ContextMenu.Root>
-      <div className="group/nav-item relative">
+      <div className="group/nav relative">
         <ContextMenu.Trigger
-          render={
-            <NavItemControl
-              className={cn(selected ? "bg-neutral pr-14 highlighted:bg-neutral-hovered" : "pr-8", className)}
-              {...props}
-            />
-          }
+          render={<NavItemControl className={cn(selected ? SELECTED : "pr-8", className)} {...props} />}
         />
         {selected ? (
           <span
@@ -79,14 +76,7 @@ export const NavItem = ({ menu, selected = false, className, ...props }: NavItem
             <Icon icon={Tick02Icon} size={10} strokeWidth={2.5} />
           </span>
         ) : null}
-        <div
-          className={cn(
-            "absolute inset-y-0 flex items-center opacity-0 group-focus-within/nav-item:opacity-100 group-hover/nav-item:opacity-100 group-engaged/nav-item:opacity-100",
-            selected ? "right-7" : "right-1",
-          )}
-        >
-          <NavMenuButton {...menu} />
-        </div>
+        <NavMenuButton menu={menu} className={cn("absolute inset-y-0", selected ? "right-7" : "right-1")} />
       </div>
       <ContextMenu.Popup>{menu.items}</ContextMenu.Popup>
     </ContextMenu.Root>

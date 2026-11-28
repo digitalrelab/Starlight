@@ -3,13 +3,13 @@ import { type Entry, type EntryRef, entryReference } from "@starlight/client";
 import { ContextMenu, Menu } from "@starlight/ui";
 import { type ReactNode, useRef, useState } from "react";
 import { FavoriteMenuItem } from "#renderer/features/favorites/favorite-controls.tsx";
+import { isDeleteKey, type SelectionStore } from "#renderer/lib/selection.ts";
 import { itemIndexAt, listIn } from "./layouts/events.ts";
 import { NewEntryItems, useNewEntry } from "./naming/new-entry.tsx";
 import { startRenaming } from "./naming/session.ts";
 import { useNamingMenu } from "./naming/use-naming-menu.ts";
 import { selectedEntries, selectionId } from "./selection.ts";
 import { TrashDialog, type Trashing } from "./trash-dialog.tsx";
-import { isDeleteKey, type SelectionStore } from "#renderer/lib/selection.ts";
 
 interface Props {
   readonly projectId: string;

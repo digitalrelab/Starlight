@@ -1,7 +1,7 @@
 import type { Entry, EntryRef } from "@starlight/client";
 import type { ReadScope } from "#renderer/features/browser/moving/transfer.ts";
-import type { NamingSlot } from "./naming-slot.ts";
 import type { SelectionStore } from "#renderer/lib/selection.ts";
+import type { NamingSlot } from "./naming-slot.ts";
 
 export interface LayoutProps {
   readonly projectId: string;

@@ -5,7 +5,7 @@ import { useNavigate } from "@tanstack/react-router";
 import { newChatLink } from "#renderer/features/navigation/chat-links.ts";
 import { useStarlight } from "#renderer/lib/context.ts";
 import { formatCount } from "#renderer/lib/format.ts";
-import { chatDraft, discardDraftChat } from "./chat-drafts.ts";
+import { chatDraft, discardDraftChat } from "#renderer/features/agent/chat-drafts.ts";
 import { useOpenChatItemId } from "./chat-items.ts";
 
 export interface Deleting {
@@ -22,6 +22,9 @@ interface Props {
   readonly deleting: Deleting;
   readonly onOpenChange: (open: boolean) => void;
 }
+
+const toastUndeleted = (count: number, reason: string) =>
+  toastFailure(`Couldn’t delete ${formatCount(count, "chat")}`, reason);
 
 const wordingOf = (chats: number, drafts: number) => {
   if (chats === 0) {
@@ -58,13 +61,12 @@ export const DeleteChatsDialog = ({
   const openId = useOpenChatItemId();
   const remove = useMutation({
     ...mutations.deleteChats(),
-    onSuccess: ({ deleted, failed }) => {
+    onSuccess: (deleted, requested) => {
       for (const id of deleted) chatDraft(id).set("");
-      if (failed.length > 0) {
-        toastFailure(`Couldn’t delete ${formatCount(failed.length, "chat")}`, "Try deleting again.");
-      }
+      const undeleted = requested.length - deleted.length;
+      if (undeleted > 0) toastUndeleted(undeleted, "Try deleting again.");
     },
-    onError: (error) => toastFailure("Couldn’t delete chats", error.message),
+    onError: (error, requested) => toastUndeleted(requested.length, error.message),
   });
   const counts = [
     ...(chats.length > 0 ? [formatCount(chats.length, "chat")] : []),

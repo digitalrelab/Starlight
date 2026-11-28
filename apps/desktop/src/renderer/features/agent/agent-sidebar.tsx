@@ -3,8 +3,8 @@ import { BackToAppButton, BackToAppNavItem } from "#renderer/features/shell/back
 import { Sidebar } from "#renderer/features/shell/sidebar.tsx";
 import { useStarlight } from "#renderer/lib/context.ts";
 import { formatRecency } from "#renderer/lib/format.ts";
-import { useChatItems } from "./chat-items.ts";
-import { ChatList } from "./chat-list.tsx";
+import { useChatItems } from "./chat-list/chat-items.ts";
+import { ChatList } from "./chat-list/chat-list.tsx";
 import { NewChatNavItem } from "./new-chat-nav-item.tsx";
 
 export const AgentSidebar = () => {

@@ -63,6 +63,7 @@ export const createSelection = () => {
         commit({ ids, anchor: id, focus: id });
       } else commit(only(id));
     },
+    replace: (ids: ReadonlyArray<string>) => commit({ ids: new Set(ids), anchor: ids[0], focus: ids.at(-1) }),
     selectAll: () => {
       if (state.ids.size < items.length) commit({ ...state, ids: new Set(items) });
     },

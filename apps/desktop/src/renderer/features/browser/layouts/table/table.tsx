@@ -11,9 +11,9 @@ import { draggedStyle, dropTargetStyle } from "#renderer/features/browser/moving
 import { ROW_GAP } from "#renderer/features/browser/layouts/list-row.ts";
 import { draftOf, fieldFor } from "#renderer/features/browser/layouts/naming-slot.ts";
 import type { LayoutProps } from "#renderer/features/browser/layouts/types.ts";
+import { useRevealFocus } from "#renderer/lib/selection.ts";
 import { ColumnMenu } from "./column-menu.tsx";
 import { type TableColumn, useTableColumns } from "./columns.tsx";
-import { useRevealFocus } from "#renderer/lib/selection.ts";
 
 const ROW_HEIGHT = 32;
 const GUTTER = 4;

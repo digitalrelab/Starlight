@@ -3,16 +3,16 @@ import { Menu, NavItem } from "@starlight/ui";
 import { Link } from "@tanstack/react-router";
 import { useState } from "react";
 import { newChatLink } from "#renderer/features/navigation/chat-links.ts";
-import { type DraftChat, useDraftTitle } from "./chat-drafts.ts";
+import { type DraftChat, useDraftTitle } from "#renderer/features/agent/chat-drafts.ts";
 import type { RowSelection } from "./chat-selection.tsx";
 import { DeleteChatsDialog } from "./delete-chats-dialog.tsx";
 
 interface Props {
   readonly draft: DraftChat;
-  readonly selection: RowSelection;
+  readonly rowSelection: RowSelection;
 }
 
-export const DraftChatItem = ({ draft, selection }: Props) => {
+export const DraftChatItem = ({ draft, rowSelection }: Props) => {
   const { id, projectId } = draft;
   const [discarding, setDiscarding] = useState(false);
   const title = useDraftTitle(id) || "New Chat";
@@ -25,7 +25,7 @@ export const DraftChatItem = ({ draft, selection }: Props) => {
         render={<Link {...newChatLink(projectId, id)} />}
         menu={{
           label: "Draft actions",
-          items: selection.menuFor(
+          items: rowSelection.menuFor(
             <>
               <Menu.Separator />
               <Menu.Item icon={Delete02Icon} onClick={() => setDiscarding(true)}>
@@ -34,8 +34,8 @@ export const DraftChatItem = ({ draft, selection }: Props) => {
             </>,
           ),
         }}
-        selected={selection.selected}
-        onClick={selection.onClick}
+        selected={rowSelection.selected}
+        onClick={rowSelection.onClick}
       >
         {title}
       </NavItem>

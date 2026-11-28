@@ -113,9 +113,6 @@ export const ChatEvent = Schema.Union([
 ]);
 export type ChatEvent = typeof ChatEvent.Type;
 
-export const DeleteChatsOutcome = Schema.Struct({ failed: Schema.Array(ChatId) });
-export type DeleteChatsOutcome = typeof DeleteChatsOutcome.Type;
-
 export class ChatNotFound extends Schema.TaggedError<ChatNotFound>()("ChatNotFound", {
   chatId: ChatId,
 }) {

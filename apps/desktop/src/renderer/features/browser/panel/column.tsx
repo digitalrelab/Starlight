@@ -22,8 +22,6 @@ import {
 import { type ReadScope, useTrailTarget, useTransfer } from "#renderer/features/browser/moving/transfer.ts";
 import type { PathStep, Place } from "#renderer/features/browser/path.ts";
 import { useLatest } from "#renderer/lib/use-latest.ts";
-import { useColumnEntries } from "./entries.ts";
-import { useSettled } from "./use-settled.ts";
 import {
   type Modifiers,
   modifiersOf,
@@ -31,6 +29,8 @@ import {
   useIsSelected,
   useRevealFocus,
 } from "#renderer/lib/selection.ts";
+import { useColumnEntries } from "./entries.ts";
+import { useSettled } from "./use-settled.ts";
 
 const ROW_HEIGHT = 28;
 const PADDING = 6;

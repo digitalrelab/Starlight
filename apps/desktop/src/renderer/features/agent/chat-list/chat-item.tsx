@@ -7,17 +7,17 @@ import { useState } from "react";
 import { FavoriteMenuItem } from "#renderer/features/favorites/favorite-controls.tsx";
 import { chatLink } from "#renderer/features/navigation/chat-links.ts";
 import { useStarlight } from "#renderer/lib/context.ts";
-import { useHasDraft } from "./chat-drafts.ts";
+import { useHasDraft } from "#renderer/features/agent/chat-drafts.ts";
 import type { RowSelection } from "./chat-selection.tsx";
 import { DeleteChatsDialog } from "./delete-chats-dialog.tsx";
 
 interface Props {
   readonly chat: Chat;
   readonly icon?: Glyph;
-  readonly selection?: RowSelection;
+  readonly rowSelection?: RowSelection;
 }
 
-export const ChatItem = ({ chat, icon, selection }: Props) => {
+export const ChatItem = ({ chat, icon, rowSelection }: Props) => {
   const { id, projectId, title } = chat;
   const [renaming, setRenaming] = useState(false);
   const [deleting, setDeleting] = useState(false);
@@ -55,9 +55,9 @@ export const ChatItem = ({ chat, icon, selection }: Props) => {
     <>
       <NavItem
         render={<Link {...chatLink(chat)} />}
-        menu={{ label: "Chat actions", items: selection ? selection.menuFor(items) : items }}
-        selected={selection?.selected}
-        onClick={selection?.onClick}
+        menu={{ label: "Chat actions", items: rowSelection?.menuFor(items) ?? items }}
+        selected={rowSelection?.selected}
+        onClick={rowSelection?.onClick}
         icon={drafted ? PencilEdit01Icon : icon}
         tone={drafted ? "warning" : "neutral"}
       >

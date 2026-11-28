@@ -3,8 +3,8 @@ import type { KeyboardEvent, MouseEvent, ReactElement } from "react";
 import { useTransfer } from "#renderer/features/browser/moving/transfer.ts";
 import { selectionId } from "#renderer/features/browser/selection.ts";
 import { listTarget, type Step } from "#renderer/lib/list-keys.ts";
-import type { LayoutProps } from "./types.ts";
 import { isPlain, modifiersOf, onSelectionKey, useIsSelected } from "#renderer/lib/selection.ts";
+import type { LayoutProps } from "./types.ts";
 
 export type ItemHandlers = Pick<LayoutProps, "selection" | "scope" | "onHover">;
 

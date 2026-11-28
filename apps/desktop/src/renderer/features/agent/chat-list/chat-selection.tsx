@@ -17,7 +17,7 @@ export interface RowSelection {
   readonly menuFor: (items: ReactNode) => ReactNode;
 }
 
-interface RowProps {
+export interface RowSelectionOptions {
   readonly selection: SelectionStore;
   readonly id: string;
   readonly index: number;
@@ -25,7 +25,7 @@ interface RowProps {
   readonly onDelete: () => void;
 }
 
-interface RowMenuProps extends Pick<RowProps, "selection" | "index" | "onDelete"> {
+interface RowMenuProps extends Pick<RowSelectionOptions, "selection" | "index" | "onDelete"> {
   readonly selected: boolean;
   readonly children: ReactNode;
 }
@@ -54,7 +54,13 @@ const RowMenu = ({ selection, index, selected, onDelete, children }: RowMenuProp
   );
 };
 
-export const useRowSelection = ({ selection, id, index, openIndex, onDelete }: RowProps): RowSelection => {
+export const useRowSelection = ({
+  selection,
+  id,
+  index,
+  openIndex,
+  onDelete,
+}: RowSelectionOptions): RowSelection => {
   const selected = useIsSelected(selection, id);
   return {
     selected,

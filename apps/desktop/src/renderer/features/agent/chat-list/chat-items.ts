@@ -1,6 +1,6 @@
 import type { Chat } from "@starlight/client";
 import { useParams, useSearch } from "@tanstack/react-router";
-import { type DraftChat, useDraftChats } from "./chat-drafts.ts";
+import { type DraftChat, useDraftChats } from "#renderer/features/agent/chat-drafts.ts";
 
 export type ChatListItem =
   | { readonly kind: "chat"; readonly id: string; readonly at: number; readonly chat: Chat }
