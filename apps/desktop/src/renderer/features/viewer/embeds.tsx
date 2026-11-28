@@ -12,7 +12,7 @@ import { useNavigate } from "@tanstack/react-router";
 import { type CSSProperties, type MouseEvent, type ReactNode, useState } from "react";
 import { LinkPortals } from "#renderer/features/editor/link-portals.tsx";
 import { EntryIcon } from "#renderer/features/files/entry-icon.tsx";
-import { entryLink } from "#renderer/features/files/entry-link.ts";
+import { entryLink } from "#renderer/features/navigation/entry-links.ts";
 import { itemKindOf, KindIcon } from "#renderer/features/files/kind-icon.tsx";
 import { useStarlight } from "#renderer/lib/context.ts";
 import { fittedSize } from "#renderer/lib/fitted-size.ts";

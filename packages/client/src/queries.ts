@@ -145,12 +145,14 @@ const createQueries = (client: StarlightClient) => ({
       gcTime: Infinity,
       refetchOnMount: false,
       refetchOnWindowFocus: true,
+      networkMode: "online",
     }),
 
   agentProviderHasUpdate: (provider: AgentProviderId, version: string | undefined) =>
     queryOptions({
       queryKey: ["agentProviderHasUpdate", provider, version],
       queryFn: () => client.agents.hasUpdate(provider),
+      networkMode: "online",
     }),
 
   agentUsage: () =>
@@ -158,6 +160,7 @@ const createQueries = (client: StarlightClient) => ({
       queryKey: ["agentUsage"],
       queryFn: () => client.agents.usage(),
       refetchOnWindowFocus: true,
+      networkMode: "online",
       refetchInterval: ({ state }) => untilNextReset(state.data),
     }),
 
@@ -176,6 +179,7 @@ const createQueries = (client: StarlightClient) => ({
       queryKey: ["gitHub"],
       queryFn: () => client.gitHub.status(),
       refetchOnWindowFocus: true,
+      networkMode: "online",
     }),
 
   gitHubDeviceCode: () =>
@@ -411,6 +415,7 @@ const createMutations = (client: StarlightClient, queryClient: QueryClient, quer
 
   nameEntry: () =>
     mutationOptions({
+      mutationKey: ["nameEntry"],
       mutationFn: (request: NameRequest) =>
         "entry" in request
           ? client.entries.rename(request.projectId, request.entry, request.sourceKey, request.name)

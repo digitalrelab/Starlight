@@ -8,21 +8,23 @@ const intents = {
     "border border-input bg-surface-control text-default shadow-xs highlighted:wash-neutral-subtle-hovered",
 } as const;
 
+type Intent = keyof typeof intents;
+
+export const buttonStyle = (intent: Intent, className?: string) =>
+  cn(
+    "inline-flex h-control items-center gap-1.5 rounded-md px-2.5 text-base select-none",
+    "transition-colors focus-ring data-[disabled]:opacity-50",
+    intents[intent],
+    className,
+  );
+
 export interface ButtonProps extends Omit<ComponentProps<typeof BaseButton>, "className"> {
-  readonly intent?: keyof typeof intents;
+  readonly intent?: Intent;
   readonly className?: string;
 }
 
 export const Button = ({ intent = "ghost", className, ...props }: ButtonProps) => (
-  <BaseButton
-    className={cn(
-      "inline-flex h-control items-center gap-1.5 rounded-md px-2.5 text-base select-none",
-      "transition-colors focus-ring data-[disabled]:opacity-50",
-      intents[intent],
-      className,
-    )}
-    {...props}
-  />
+  <BaseButton className={buttonStyle(intent, className)} {...props} />
 );
 
 export const ActionProgress = ({

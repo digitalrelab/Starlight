@@ -1,7 +1,7 @@
 import { type Favorite, type Reference, referenceUrl } from "@starlight/client";
 import { toasts } from "@starlight/ui";
 import { useMutation, useQuery } from "@tanstack/react-query";
-import { useBrowsedReferences } from "#renderer/features/references/shown-references.ts";
+import { useBrowsedReferences } from "#renderer/features/navigation/shown-references.ts";
 import { useStarlight } from "#renderer/lib/context.ts";
 
 const NONE: ReadonlyArray<Favorite> = [];

@@ -1,6 +1,6 @@
 import { Item, Switch } from "@starlight/ui";
 import { createFileRoute } from "@tanstack/react-router";
-import { hiddenFiles } from "#renderer/features/settings/files.ts";
+import { hiddenFiles } from "#renderer/features/files/hidden-files.ts";
 import { IgnorePatterns } from "#renderer/features/settings/ignore-patterns.tsx";
 import { SettingsPage } from "#renderer/features/settings/settings-page.tsx";
 import { useStore } from "#renderer/lib/store.ts";
