@@ -24,7 +24,7 @@ import type {
   PixelSample,
   Property,
   SampleFailed,
-  Preview,
+  Rendition,
   Project,
   ProjectIcon,
   ProjectId,
@@ -286,10 +286,10 @@ export class UsageStore extends Context.Service<
   }
 >()("@starlight/core/UsageStore") {}
 
-export class Previews extends Context.Service<
-  Previews,
-  { readonly read: (token: FileToken, size: number) => Effect.Effect<Option.Option<Preview>> }
->()("@starlight/core/Previews") {}
+export class Renditions extends Context.Service<
+  Renditions,
+  { readonly read: (token: FileToken, size: number) => Effect.Effect<Option.Option<Rendition>> }
+>()("@starlight/core/Renditions") {}
 
 export class PdfUnreadable extends Data.TaggedError("PdfUnreadable") {
   override get message() {

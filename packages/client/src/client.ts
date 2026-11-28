@@ -148,7 +148,7 @@ export const createClient = (ports: PortSources) => {
     },
     disk: {
       usage: () => shell((c) => c.GetDiskUsage()),
-      clearPreviews: () => shell((c) => c.ClearPreviews()),
+      clearRenditions: () => shell((c) => c.ClearRenditions()),
     },
     updates: {
       watch: () => shell((c) => Stream.toAsyncIterableEffect(c.WatchUpdater())),

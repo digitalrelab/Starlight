@@ -50,7 +50,7 @@ const usePrefetch = (projectId: string, directory: EntryRef, details: boolean) =
             void loadCodeEditor().then(({ preloadLanguage }) => preloadLanguage(entry.name));
             return queryClient.prefetchQuery(fileBytes(source));
           });
-        if (presentation === "image" || presentation === "preview")
+        if (presentation === "image" || presentation === "rendition")
           new Image().src = pictureUrl(source, presentation);
       },
       () => undefined,

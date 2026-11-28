@@ -5,7 +5,7 @@ import {
   type FileSource,
   type FileVersion,
   mediaTypeOf,
-  type Preview,
+  type Rendition,
   type ProjectId,
   type SourceError,
   VersionConflict,
@@ -14,13 +14,13 @@ import {
 import { Context, Effect, Layer, Option } from "effect";
 import { EntryIndex } from "./entry-index.ts";
 import { Catalog } from "./catalog.ts";
-import { AuditLog, CurrentActor, FileTokens, Previews, type SourceEntry, versionOf } from "./ports.ts";
+import { AuditLog, CurrentActor, FileTokens, Renditions, type SourceEntry, versionOf } from "./ports.ts";
 import { type LocatedFile, Projects } from "./projects.ts";
 
 export interface OpenedFile {
   readonly entry: SourceEntry;
   readonly read: (limit: number) => Effect.Effect<Uint8Array, SourceError>;
-  readonly preview: (size: number) => Effect.Effect<Option.Option<Preview>>;
+  readonly rendition: (size: number) => Effect.Effect<Option.Option<Rendition>>;
 }
 
 export class Files extends Context.Service<
@@ -44,7 +44,7 @@ export class Files extends Context.Service<
       const catalog = yield* Catalog;
       const index = yield* EntryIndex;
       const audit = yield* AuditLog;
-      const previews = yield* Previews;
+      const renditions = yield* Renditions;
 
       const bind = Effect.fnUntraced(function* ({ mount, driver, file, entry }: LocatedFile) {
         const folder = { source: file.source, id: driver.parent(file.id) };
@@ -97,7 +97,7 @@ export class Files extends Context.Service<
           return {
             entry,
             read: (limit) => driver.read(file.id, Math.min(limit, entry.size)),
-            preview: (size) => Effect.flatMap(token, (issued) => previews.read(issued, size)),
+            rendition: (size) => Effect.flatMap(token, (issued) => renditions.read(issued, size)),
           };
         }),
         write: Effect.fn("Files.write")(function* (projectId, requested, content, base) {

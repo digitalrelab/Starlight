@@ -208,9 +208,9 @@ const createMutations = (client: StarlightClient, queryClient: QueryClient, quer
       onSuccess: () => queryClient.invalidateQueries({ queryKey: chatsKey }),
     }),
 
-  clearPreviews: () =>
+  clearRenditions: () =>
     mutationOptions({
-      mutationFn: () => client.disk.clearPreviews(),
+      mutationFn: () => client.disk.clearRenditions(),
       onSettled: () => queryClient.invalidateQueries(queries.diskUsage()),
     }),
 

@@ -3,19 +3,19 @@ import type { Entry, Media } from "@starlight/client";
 import { formatDuration } from "@starlight/media-player";
 import { cn, Icon } from "@starlight/ui";
 import { memo, type ReactElement, type ReactNode } from "react";
-import { previewUrl } from "#shared/previews.ts";
+import { renditionUrl } from "#shared/renditions.ts";
 import { placeholderUrl } from "#renderer/lib/placeholder.ts";
 import { reveal } from "#renderer/lib/reveal.ts";
 import { KindIcon, itemKindOf } from "#renderer/features/files/kind-icon.tsx";
 import { type ItemHandlers, useItem } from "./events.ts";
-import { usePreview } from "#renderer/features/files/use-preview.ts";
+import { useRendition } from "#renderer/features/files/use-rendition.ts";
 
 export const TILE_INSET = 4;
 const CAPTION_HEIGHT = 28;
 export const TILE_CHROME = { width: TILE_INSET * 2, height: TILE_INSET * 2 + CAPTION_HEIGHT };
 
-export const tilePreviewUrl = (media: Media, width: number, height: number) =>
-  previewUrl(
+export const tileRenditionUrl = (media: Media, width: number, height: number) =>
+  renditionUrl(
     media.token,
     Math.max(width - TILE_CHROME.width, height - TILE_CHROME.height) * window.devicePixelRatio,
   );
@@ -89,7 +89,7 @@ export const Tile = memo(
       >
         <div
           className={cn(
-            "group/preview relative min-h-0 flex-1 overflow-hidden rounded-md bg-surface-sunken outline-2 outline-offset-2",
+            "group/rendition relative min-h-0 flex-1 overflow-hidden rounded-md bg-surface-sunken outline-2 outline-offset-2",
             selected
               ? "outline-(--border-color-selected) group-hover:outline-(--border-color-selected-hovered)"
               : "outline-transparent group-hover:outline-(--text-color-subtlest)",
@@ -97,8 +97,8 @@ export const Tile = memo(
         >
           {media ? (
             <>
-              <Preview
-                url={tilePreviewUrl(media, width, height)}
+              <Rendition
+                url={tileRenditionUrl(media, width, height)}
                 placeholder={media.placeholder}
                 transparent={media.transparent}
                 visible={visible}
@@ -132,7 +132,7 @@ export const Tile = memo(
   },
 );
 
-interface PreviewProps {
+interface RenditionProps {
   readonly url: string;
   readonly placeholder: string | null;
   readonly transparent: boolean;
@@ -140,10 +140,10 @@ interface PreviewProps {
 }
 
 const fade = "transition-opacity duration-150";
-const underImage = cn(fade, "group-has-data-loaded/preview:opacity-0");
+const underImage = cn(fade, "group-has-data-loaded/rendition:opacity-0");
 
-const Preview = ({ url, placeholder, transparent, visible }: PreviewProps) => {
-  const { src, instant } = usePreview(url, visible);
+const Rendition = ({ url, placeholder, transparent, visible }: RenditionProps) => {
+  const { src, instant } = useRendition(url, visible);
   return (
     <>
       {placeholder ? (
