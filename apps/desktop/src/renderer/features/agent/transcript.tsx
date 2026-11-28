@@ -1,10 +1,10 @@
 import { Alert02Icon, Tick02Icon } from "@hugeicons-pro/core-stroke-rounded";
 import type { ChatMessage, Draft, MessagePart } from "@starlight/client";
-import { Markdown } from "@starlight/markdown";
+import { Markdown, openLinkAsText, type RenderLink } from "@starlight/markdown";
 import { cn, Icon, ScrollArea, Spinner } from "@starlight/ui";
 import { useVirtualizer } from "@tanstack/react-virtual";
 import { memo, type Ref, useEffect, useImperativeHandle, useRef } from "react";
-import { renderReference } from "#renderer/features/references/reference-link.tsx";
+import { projectLinkRenderer, renderReference } from "#renderer/features/references/reference-link.tsx";
 import { useRevealedText } from "./use-revealed-text.ts";
 
 const ESTIMATED_MESSAGE_HEIGHT = 120;
@@ -21,19 +21,24 @@ interface Props {
   readonly messages: ReadonlyArray<ChatMessage>;
   readonly draft: Draft | null;
   readonly failure: string | null;
+  readonly projectId: string | null;
   readonly className: string;
   readonly ref: Ref<TranscriptHandle>;
 }
 
 type ToolPart = Extract<MessagePart, { readonly _tag: "Tool" }>;
 
-const TextPart = memo(({ text }: { readonly text: string }) => (
-  <Markdown
-    value={useRevealedText(text)}
-    renderLink={renderReference}
-    className="chat-text whitespace-pre-line"
-  />
-));
+interface TextPartProps {
+  readonly text: string;
+  readonly streaming: boolean;
+  readonly renderLink: RenderLink;
+}
+
+const TextPart = memo(({ text, streaming, renderLink }: TextPartProps) => {
+  const revealed = useRevealedText(text);
+  const shown = streaming || revealed.length < text.length ? openLinkAsText(revealed) : revealed;
+  return <Markdown value={shown} renderLink={renderLink} className="chat-text whitespace-pre-line" />;
+});
 
 const ToolStatusIcon = ({ status }: Pick<ToolPart, "status">) =>
   status === "running" ? (
@@ -46,14 +51,18 @@ const ToolStatusIcon = ({ status }: Pick<ToolPart, "status">) =>
     />
   );
 
-const ToolLine = memo(({ title, status }: Pick<ToolPart, "title" | "status">) => (
+interface ToolLineProps extends Pick<ToolPart, "title" | "status"> {
+  readonly renderLink: RenderLink;
+}
+
+const ToolLine = memo(({ title, status, renderLink }: ToolLineProps) => (
   <div className="flex items-center gap-2 text-subtle">
     <span className="flex size-4 shrink-0 items-center justify-center">
       <ToolStatusIcon status={status} />
     </span>
     <Markdown
       value={title}
-      renderLink={renderReference}
+      renderLink={renderLink}
       className={cn("min-w-0 chat-text", status === "running" && "shimmer-text")}
     />
   </div>
@@ -64,19 +73,24 @@ const isWaiting = (parts: ReadonlyArray<MessagePart>) => {
   return last === undefined || (last._tag === "Tool" && last.status !== "running");
 };
 
-const Reply = ({
-  parts,
-  pending,
-}: {
+interface ReplyProps {
   readonly parts: ReadonlyArray<MessagePart>;
   readonly pending: boolean;
-}) => (
+  readonly renderLink: RenderLink;
+}
+
+const Reply = ({ parts, pending, renderLink }: ReplyProps) => (
   <div className="flex flex-col gap-2">
     {parts.map((part, index) =>
       part._tag === "Text" ? (
-        <TextPart key={`text-${index}`} text={part.text} />
+        <TextPart
+          key={`text-${index}`}
+          text={part.text}
+          streaming={pending && index === parts.length - 1}
+          renderLink={renderLink}
+        />
       ) : (
-        <ToolLine key={part.id} title={part.title} status={part.status} />
+        <ToolLine key={part.id} title={part.title} status={part.status} renderLink={renderLink} />
       ),
     )}
     {pending && isWaiting(parts) ? <p className="w-fit chat-text shimmer-text">Thinking…</p> : null}
@@ -86,19 +100,20 @@ const Reply = ({
 const textOf = (parts: ReadonlyArray<MessagePart>) =>
   parts.flatMap((part) => (part._tag === "Text" ? [part.text] : [])).join("\n\n");
 
-export const Message = ({
-  role,
-  parts,
-  pending = false,
-}: Pick<ChatMessage, "role" | "parts"> & { readonly pending?: boolean }) =>
+interface MessageProps extends Pick<ChatMessage, "role" | "parts"> {
+  readonly pending?: boolean;
+  readonly renderLink?: RenderLink;
+}
+
+export const Message = ({ role, parts, pending = false, renderLink = renderReference }: MessageProps) =>
   role === "user" ? (
     <Markdown
       value={textOf(parts)}
-      renderLink={renderReference}
+      renderLink={renderLink}
       className="max-w-[80%] self-end rounded-lg bg-neutral px-3 py-2 chat-text whitespace-pre-line"
     />
   ) : (
-    <Reply parts={parts} pending={pending} />
+    <Reply parts={parts} pending={pending} renderLink={renderLink} />
   );
 
 type Row =
@@ -107,15 +122,22 @@ type Row =
 
 const FAILURE_ROW = "failure";
 
-const RowContent = ({ row, pending }: { readonly row: Row; readonly pending: boolean }) =>
+interface RowContentProps {
+  readonly row: Row;
+  readonly pending: boolean;
+  readonly renderLink: RenderLink;
+}
+
+const RowContent = ({ row, pending, renderLink }: RowContentProps) =>
   row.role === "failure" ? (
     <p className="text-sm text-danger">{row.text}</p>
   ) : (
-    <Message role={row.role} parts={row.parts} pending={pending} />
+    <Message role={row.role} parts={row.parts} pending={pending} renderLink={renderLink} />
   );
 
-export const Transcript = ({ messages, draft, failure, className, ref }: Props) => {
+export const Transcript = ({ messages, draft, failure, projectId, className, ref }: Props) => {
   const viewport = useRef<HTMLDivElement>(null);
+  const renderLink = projectId === null ? renderReference : projectLinkRenderer(projectId);
   const rows: ReadonlyArray<Row> = [
     ...messages,
     ...(draft ? [{ id: draft.id, role: "assistant" as const, parts: draft.parts }] : []),
@@ -151,7 +173,7 @@ export const Transcript = ({ messages, draft, failure, className, ref }: Props) 
               className="absolute inset-x-0 top-0 flex flex-col"
               style={{ transform: `translateY(${row.start}px)` }}
             >
-              <RowContent row={content} pending={content.id === draft?.id} />
+              <RowContent row={content} pending={content.id === draft?.id} renderLink={renderLink} />
             </div>
           );
         })}

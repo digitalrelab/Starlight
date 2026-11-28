@@ -1,5 +1,5 @@
-import { type EntryRef, referenceOf } from "@starlight/client";
-import { relativePathOf, safeUrl } from "@starlight/markdown";
+import { type EntryRef, referenceOf, relativePathOf } from "@starlight/client";
+import { safeUrl } from "@starlight/markdown";
 import { useMutation } from "@tanstack/react-query";
 import { useNavigate } from "@tanstack/react-router";
 import { chatLink } from "#renderer/features/agent/chat-links.ts";

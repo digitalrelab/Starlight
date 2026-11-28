@@ -1,10 +1,11 @@
 import {
   type Entry,
-  type EntryRef,
   mediaTypeOf,
   type ProjectId,
   referenceOf,
   referenceUrl,
+  relativePathOf,
+  relativeUrlOf,
 } from "@starlight/contracts";
 import { Context, Data, Effect, Layer, Schema, Stream } from "effect";
 import { Base64 } from "effect/encoding";
@@ -21,7 +22,7 @@ const LINE_LIMIT = 2000;
 const LIST_LIMIT = 500;
 
 const INSTRUCTIONS =
-  "This chat belongs to a project. You can read the project's files but not change them. A link like [notes.md](starchive:entry/…) points to a file or folder in it: pass the link to read_file or list_folder. Call list_folder without a link to see the project's folders. When you mention a file or folder, link to it the same way.";
+  "This chat belongs to a project. You can read the project's files but not change them. A file or folder is linked by its path in the project, which starts with one of the project's folders, like [notes.md](Docs/notes.md). Pass the link to read_file or list_folder. Call list_folder without a link to see the project's folders. When you mention a file or folder, link to it the same way, copying the path exactly.";
 
 class ToolFailed extends Data.TaggedError("ToolFailed")<{ readonly message: string }> {}
 
@@ -30,20 +31,14 @@ const text = (value: string, failed = false): AgentToolResult => ({
   failed,
 });
 
-const linkTo = (name: string, ref: EntryRef) =>
-  `[${name.replace(/[[\]\\]/g, "\\$&")}](${referenceUrl({ _tag: "Entry", ref })})`;
+const markdownLink = (label: string, url: string) => `[${label.replace(/[[\]\\]/g, "\\$&")}](${url})`;
 
-const entryOf = (link: string) => {
-  const reference = referenceOf(link);
-  return reference?._tag === "Entry"
-    ? Effect.succeed(reference.ref)
-    : Effect.fail(new ToolFailed({ message: `Not a link to a file or folder: ${link}` }));
-};
+const linkTo = (name: string, path: string) => markdownLink(name, relativeUrlOf(path));
 
-const describe = (entry: Entry) =>
+const describe = (entry: Entry, path: string) =>
   entry.kind === "directory"
-    ? `- ${linkTo(entry.name, entry.ref)}: folder`
-    : `- ${linkTo(entry.name, entry.ref)}: ${entry.size} bytes, modified ${new Date(entry.modifiedAt).toISOString()}`;
+    ? `- ${linkTo(entry.name, path)}: folder`
+    : `- ${linkTo(entry.name, path)}: ${entry.size} bytes, modified ${new Date(entry.modifiedAt).toISOString()}`;
 
 const excerpt = (content: string, offset: number, limit: number, truncated: boolean) => {
   if (content === "") return text("The file is empty.");
@@ -63,7 +58,7 @@ const tool = <A>(
   name: string,
   description: string,
   input: Schema.Codec<A, unknown>,
-  title: (input: A) => Effect.Effect<string, { readonly message: string }>,
+  title: (projectId: ProjectId, input: A) => Effect.Effect<string>,
   use: (projectId: ProjectId, input: A) => Effect.Effect<AgentToolResult, { readonly message: string }>,
 ) => ({
   name,
@@ -74,7 +69,11 @@ const tool = <A>(
       Effect.flatMap((decoded) => use(projectId, decoded)),
       Effect.catch((error) => Effect.succeed(text(error.message, true))),
     ),
-  title: (raw: unknown) => Schema.decodeUnknownEffect(input)(raw).pipe(Effect.flatMap(title), Effect.option),
+  title: (projectId: ProjectId, raw: unknown) =>
+    Schema.decodeUnknownEffect(input)(raw).pipe(
+      Effect.flatMap((decoded) => title(projectId, decoded)),
+      Effect.option,
+    ),
 });
 
 const Line = Schema.Int.check(Schema.isGreaterThanOrEqualTo(1));
@@ -89,14 +88,22 @@ export class AgentTools extends Context.Service<
       const files = yield* Files;
       const projects = yield* Projects;
 
-      const linked = (link: string, fallback: string) =>
-        Effect.flatMap(entryOf(link), (ref) =>
-          projects.driverFor(ref.source).pipe(
-            Effect.flatMap((driver) => driver.stat(ref.id)),
-            Effect.map((entry) => linkTo(entry.name, ref)),
-            Effect.orElseSucceed(() => fallback),
-          ),
-        );
+      const entryOf = (projectId: ProjectId, link: string) => {
+        const reference = referenceOf(link);
+        if (reference?._tag === "Entry") return Effect.succeed(reference.ref);
+        const path = relativePathOf(link);
+        return path === undefined
+          ? Effect.fail(new ToolFailed({ message: `Not a link to a file or folder: ${link}` }))
+          : projects.resolvePath(projectId, path);
+      };
+
+      const linked = (projectId: ProjectId, link: string, fallback: string) =>
+        Effect.gen(function* () {
+          const ref = yield* entryOf(projectId, link);
+          const driver = yield* projects.driverFor(ref.source);
+          const entry = yield* driver.stat(ref.id);
+          return markdownLink(entry.name, referenceUrl({ _tag: "Entry", ref }));
+        }).pipe(Effect.orElseSucceed(() => fallback));
 
       const tools = [
         tool(
@@ -105,23 +112,23 @@ export class AgentTools extends Context.Service<
           Schema.Struct({
             link: Schema.optionalKey(
               Schema.String.annotate({
-                description:
-                  "A starchive:entry link to a folder. Leave it out to list the project's folders.",
+                description: "A link to a folder. Leave it out to list the project's folders.",
               }),
             ),
           }),
-          ({ link }) =>
+          (projectId, { link }) =>
             link === undefined
               ? Effect.succeed("Listed the project’s folders")
-              : Effect.map(linked(link, "a folder"), (folder) => `Listed ${folder}`),
+              : Effect.map(linked(projectId, link, "a folder"), (folder) => `Listed ${folder}`),
           (projectId, { link }) =>
             Effect.gen(function* () {
-              const directory = link === undefined ? null : yield* entryOf(link);
+              const directory = link === undefined ? null : yield* entryOf(projectId, link);
               const listing = yield* entries.list(projectId, directory);
               const visible = listing.entries.filter((entry) => !entry.hidden);
               if (visible.length === 0) return text("The folder is empty.");
               const more = visible.length - LIST_LIMIT;
-              const lines = visible.slice(0, LIST_LIMIT).map(describe);
+              const folder = listing.trail.map(({ name }) => `${name}/`).join("");
+              const lines = visible.slice(0, LIST_LIMIT).map((entry) => describe(entry, folder + entry.name));
               return text([...lines, ...(more > 0 ? [`…and ${more} more.`] : [])].join("\n"));
             }),
         ),
@@ -129,7 +136,7 @@ export class AgentTools extends Context.Service<
           "read_file",
           `Read a text file or view an image (PNG, JPEG, GIF or WebP) in the project. Text comes back ${LINE_LIMIT} lines at a time.`,
           Schema.Struct({
-            link: Schema.String.annotate({ description: "A starchive:entry link to a file." }),
+            link: Schema.String.annotate({ description: "A link to a file." }),
             offset: Schema.optionalKey(
               Line.annotate({ description: "The line to start at, counting from 1." }),
             ),
@@ -137,13 +144,17 @@ export class AgentTools extends Context.Service<
               Line.annotate({ description: `How many lines to read, ${LINE_LIMIT} at most.` }),
             ),
           }),
-          ({ link, offset = 1 }) =>
-            Effect.map(linked(link, "a file"), (file) =>
+          (projectId, { link, offset = 1 }) =>
+            Effect.map(linked(projectId, link, "a file"), (file) =>
               offset === 1 ? `Read ${file}` : `Read ${file} from line ${offset}`,
             ),
           (projectId, { link, offset = 1, limit = LINE_LIMIT }) =>
             Effect.gen(function* () {
-              const { entry, content } = yield* files.read(projectId, yield* entryOf(link), READ_LIMIT);
+              const { entry, content } = yield* files.read(
+                projectId,
+                yield* entryOf(projectId, link),
+                READ_LIMIT,
+              );
               const mediaType = mediaTypeOf(entry.name);
               if (mediaType !== undefined && IMAGE_TYPES.has(mediaType)) {
                 if (entry.size > IMAGE_LIMIT)
@@ -175,7 +186,7 @@ export class AgentTools extends Context.Service<
           tools: definitions,
           call: (name, input) =>
             byName.get(name)?.call(projectId, input) ?? Effect.succeed(text(`Unknown tool: ${name}`, true)),
-          title: (name, input) => byName.get(name)?.title(input) ?? Effect.succeedNone,
+          title: (name, input) => byName.get(name)?.title(projectId, input) ?? Effect.succeedNone,
         }),
       });
     }),

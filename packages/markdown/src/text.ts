@@ -18,27 +18,15 @@ export const decodeEntity = (entity: string) => {
   return isScalar ? String.fromCodePoint(code) : REPLACEMENT;
 };
 
+const OPEN_LINK = /!?\[((?:\\.|[^\\\]\n])*)(?:\](?:\([^)\n]*)?)?$/;
+
+export const openLinkAsText = (text: string) => {
+  const line = text.lastIndexOf("\n") + 1;
+  const open = OPEN_LINK.exec(text.slice(line));
+  return open ? text.slice(0, line + open.index) + open[1] : text;
+};
+
 export const safeUrl = (url: string) => (SAFE_URL.test(url) ? url : undefined);
-
-export const relativePathOf = (url: string) => {
-  if (SCHEME.test(url) || url.startsWith("/")) return undefined;
-  const [path = ""] = url.split(/[?#]/, 1);
-  if (path === "") return undefined;
-  try {
-    return decodeURIComponent(path);
-  } catch {
-    return path;
-  }
-};
-
-const UNSAFE_IN_URL = /[\t\n\r ()<>%#?\\]/g;
-
-const percentEncode = (char: string) => `%${char.charCodeAt(0).toString(16).toUpperCase().padStart(2, "0")}`;
-
-export const relativeUrlOf = (path: string) => {
-  const url = path.replace(UNSAFE_IN_URL, percentEncode);
-  return SCHEME.test(url) ? `./${url}` : url;
-};
 
 export const autolinkUrl = (url: string) => {
   if (SCHEME.test(url)) return url;

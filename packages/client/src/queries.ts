@@ -85,6 +85,12 @@ const createQueries = (client: StarlightClient) => ({
       staleTime: 0,
     }),
 
+  projectEntry: (projectId: string, path: string) =>
+    queryOptions({
+      queryKey: ["projectEntry", projectId, path],
+      queryFn: () => client.projects.resolvePath(projectId, path),
+    }),
+
   referenceSearch: (
     query: string,
     projectId: string | null,
