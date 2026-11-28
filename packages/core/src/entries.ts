@@ -29,7 +29,7 @@ import { type LocatedDirectory, Projects } from "./projects.ts";
 import { SourceWatch } from "./source-watch.ts";
 
 const MAX_CHANGED_DIRECTORIES = 1024;
-const INDEX_SETTLE: Duration.Input = "500 millis";
+const SETTLE: Duration.Input = "500 millis";
 
 const collator = new Intl.Collator(undefined, { numeric: true, sensitivity: "base" });
 
@@ -238,7 +238,7 @@ export class Entries extends Context.Service<
             Stream.switchMap((mounts) =>
               Stream.mergeAll(
                 [
-                  index.changes.pipe(Stream.debounce(INDEX_SETTLE), Stream.as(indexed)),
+                  index.changes.pipe(Stream.debounce(SETTLE), Stream.as(indexed)),
                   ...mounts.map((mount) => sourceWatch.changes(mount.root).pipe(Stream.map(toChange(mount)))),
                 ],
                 { concurrency: "unbounded" },

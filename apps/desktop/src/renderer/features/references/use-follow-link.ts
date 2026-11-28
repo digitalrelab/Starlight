@@ -9,21 +9,23 @@ import { useStarlight } from "#renderer/lib/context.ts";
 
 const onError = (error: Error) => toastFailure("Couldn’t open the link", error.message);
 
-const useEntryNavigation = () => {
+export const useOpenEntry = () => {
   const { queries, queryClient } = useStarlight();
   const navigate = useNavigate();
-  return async (ref: EntryRef) => {
-    const link = entryLink(await queryClient.fetchQuery({ ...queries.locatedEntry(ref), staleTime: 0 }));
-    if (link) await navigate(link);
-  };
+  return (ref: EntryRef) =>
+    queryClient
+      .fetchQuery({ ...queries.locatedEntry(ref), staleTime: 0 })
+      .then((located) => {
+        const link = entryLink(located);
+        return link && navigate(link);
+      })
+      .catch(onError);
 };
-
-export const useOpenEntry = () => useMutation({ mutationFn: useEntryNavigation(), onError }).mutate;
 
 export const useFollowLink = (base: LinkBase | null = null) => {
   const { queries, queryClient } = useStarlight();
   const navigate = useNavigate();
-  const openEntry = useEntryNavigation();
+  const openEntry = useOpenEntry();
 
   const { mutate } = useMutation({
     onError,

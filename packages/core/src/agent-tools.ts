@@ -3,6 +3,7 @@ import {
   fileKindOf,
   linkTargetOf,
   mediaTypeOf,
+  PathNotFound,
   type ProjectId,
   referenceUrl,
   relativeUrlOf,
@@ -132,13 +133,19 @@ export class AgentTools extends Context.Service<
       const search = yield* EntrySearch;
       const pdf = yield* PdfText;
 
+      const resolveInside = Effect.fnUntraced(function* (projectId: ProjectId, path: string) {
+        const ref = yield* references.resolve({ _tag: "Project", id: projectId }, path);
+        const pathOf = yield* projects.pathsIn(projectId);
+        return pathOf(ref) === null ? yield* new PathNotFound({ path }) : ref;
+      });
+
       const entryOf = (projectId: ProjectId, link: string) => {
         const target = linkTargetOf(link);
         switch (target?._tag) {
           case "Entry":
             return Effect.succeed(target.ref);
           case "Path":
-            return references.resolve({ _tag: "Project", id: projectId }, target.path);
+            return resolveInside(projectId, target.path);
           default:
             return Effect.fail(new ToolFailed({ message: `Not a link to a file or folder: ${link}` }));
         }

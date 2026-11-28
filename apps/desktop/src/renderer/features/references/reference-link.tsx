@@ -25,8 +25,8 @@ const Chip = ({ icon, label, link, unresolved, onClick }: ChipProps) => {
     "inline-flex items-baseline gap-1 rounded-md px-1.5 align-baseline no-underline focus-ring [&>:is(svg,img)]:self-center",
     unresolved ? "bg-neutral-subtle text-subtlest" : "bg-neutral text-default highlighted:bg-neutral-hovered",
   );
-  return link && !unresolved ? (
-    <Link {...link} className={className} onClick={onClick}>
+  return link ? (
+    <Link {...link} title={unresolved} className={className} onClick={onClick}>
       {icon}
       {label}
     </Link>
@@ -49,7 +49,7 @@ const EntryChip = ({ entry, label }: { readonly entry: EntryRef; readonly label:
     <Chip
       onClick={(event) => {
         event.preventDefault();
-        open(entry);
+        void open(entry);
       }}
       icon={
         <EntryIcon

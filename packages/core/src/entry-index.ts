@@ -6,6 +6,7 @@ import {
   EntryStore,
   FactStore,
   type IdentifiedEntry,
+  sameIdentity,
   type SourceDriver,
   type SourceCrumb,
   type SourceEntry,
@@ -65,7 +66,7 @@ export class EntryIndex extends Context.Service<
 
       const isStillAt = (driver: SourceDriver, stored: StoredEntry) =>
         Effect.all([driver.canonicalize(stored.id), driver.stat(stored.id)]).pipe(
-          Effect.map(([id, entry]) => id === stored.id && entry.key === stored.key),
+          Effect.map(([id, entry]) => id === stored.id && sameIdentity(entry, stored)),
           Effect.orElseSucceed(() => false),
         );
 
@@ -89,7 +90,7 @@ export class EntryIndex extends Context.Service<
         const candidates = unknown.flatMap((file) => {
           const moved = elsewhere.get(file.key);
           elsewhere.delete(file.key);
-          return moved?.createdAt === file.createdAt && !listed.has(moved.id)
+          return moved && sameIdentity(moved, file) && !listed.has(moved.id)
             ? [{ file: file.id, moved }]
             : [];
         });

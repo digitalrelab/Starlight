@@ -52,6 +52,9 @@ export interface SourceEntry {
 
 export type SourceIdentity = Pick<SourceEntry, "key" | "kind" | "createdAt">;
 
+export const sameIdentity = (a: SourceIdentity, b: SourceIdentity) =>
+  a.key === b.key && a.kind === b.kind && a.createdAt === b.createdAt;
+
 export const versionOf = ({ modifiedAt, size }: SourceEntry) => FileVersion.make(`${modifiedAt}:${size}`);
 
 export interface IdentifiedEntry extends SourceEntry {
