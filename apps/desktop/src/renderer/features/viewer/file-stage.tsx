@@ -50,11 +50,7 @@ const DocumentFile = ({ projectId, entry, source, composing, children }: Documen
   );
 };
 
-interface MarkdownFileProps extends FileProps {
-  readonly directory: EntryRef;
-}
-
-const MarkdownFile = ({ directory, ...props }: MarkdownFileProps) => (
+const MarkdownFile = ({ directory, ...props }: FileProps & { readonly directory: EntryRef }) => (
   <DocumentFile {...props}>
     {(editor) => (
       <DocumentEditor

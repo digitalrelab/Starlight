@@ -68,7 +68,6 @@ const replace = (state: EditorState, from: number, to: number, before: string, a
   changes: { from, to, insert: before + after },
   selection: { anchor: from + state.toText(before).length },
   scrollIntoView: true,
-  userEvent: "input.complete",
 });
 
 export const insert = (

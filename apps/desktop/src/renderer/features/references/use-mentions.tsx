@@ -5,18 +5,22 @@ import {
   insertLink,
   mentionChips,
   type TriggerSource,
-  type TriggerStore,
   useTrigger,
 } from "@starlight/markdown/editor";
 import { Icon } from "@starlight/ui";
 import { useQueryClient } from "@tanstack/react-query";
-import { useState, useSyncExternalStore } from "react";
+import { useState } from "react";
 import { hiddenFiles } from "#renderer/features/settings/files.ts";
 import { useStarlight } from "#renderer/lib/context.ts";
 import { referenceLinks } from "./reference-link.tsx";
 import { entryChoices, isEntryMatch, type ReferenceScope, useReferenceSearch } from "./reference-search.tsx";
 import { LinkPortals } from "#renderer/features/editor/link-portals.tsx";
-import { type Resolution, TriggerMenu, type TriggerOption } from "#renderer/features/editor/trigger-menu.tsx";
+import {
+  OpenTrigger,
+  type Resolution,
+  TriggerMenu,
+  type TriggerOption,
+} from "#renderer/features/editor/trigger-menu.tsx";
 
 const GROUPS = ["Folders", "Files", "Chats"] as const;
 
@@ -43,24 +47,14 @@ const useMentionChoices = (query: string, scope: ReferenceScope): Resolution<Men
   return { choices: choicesOf(matches), settled };
 };
 
-interface OpenMentionMenuProps {
+interface MentionMenuProps {
   readonly active: ActiveTrigger<MentionChoice>;
   readonly scope: ReferenceScope;
 }
 
-const OpenMentionMenu = ({ active, scope }: OpenMentionMenuProps) => (
+const MentionMenu = ({ active, scope }: MentionMenuProps) => (
   <TriggerMenu active={active} resolution={useMentionChoices(active.query.trim(), scope)} />
 );
-
-interface MentionMenuProps {
-  readonly store: TriggerStore<MentionChoice>;
-  readonly scope: ReferenceScope;
-}
-
-const MentionMenu = ({ store, scope }: MentionMenuProps) => {
-  const active = useSyncExternalStore(store.subscribe, store.get);
-  return active && <OpenMentionMenu active={active} scope={scope} />;
-};
 
 export const useMentions = (scope: ReferenceScope) => {
   const queryClient = useQueryClient();
@@ -81,7 +75,9 @@ export const useMentions = (scope: ReferenceScope) => {
     extension,
     element: (
       <>
-        <MentionMenu store={trigger.store} scope={scope} />
+        <OpenTrigger store={trigger.store}>
+          {(active) => <MentionMenu active={active} scope={scope} />}
+        </OpenTrigger>
         <LinkPortals hosts={chips.hosts} render={links.render} />
       </>
     ),

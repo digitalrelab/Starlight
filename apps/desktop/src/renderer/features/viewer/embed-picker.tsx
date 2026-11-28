@@ -4,12 +4,15 @@ import {
   EMBED_OPENER,
   insertEmbed,
   type TriggerSource,
-  type TriggerStore,
   useTrigger,
 } from "@starlight/markdown/editor";
 import { useQuery } from "@tanstack/react-query";
-import { useSyncExternalStore } from "react";
-import { type Resolution, TriggerMenu, type TriggerOption } from "#renderer/features/editor/trigger-menu.tsx";
+import {
+  OpenTrigger,
+  type Resolution,
+  TriggerMenu,
+  type TriggerOption,
+} from "#renderer/features/editor/trigger-menu.tsx";
 import { useDirectoryMedia } from "#renderer/features/files/directory-media.ts";
 import { EntryIcon } from "#renderer/features/files/entry-icon.tsx";
 import { itemKindOf } from "#renderer/features/files/kind-icon.tsx";
@@ -42,24 +45,22 @@ const SOURCE: TriggerSource<EmbedChoice> = {
 
 const isMedia = ({ name }: Entry) => mediaPresentationOf(name) !== undefined;
 
-const mediaThenNewest = (a: Entry, b: Entry) =>
-  Number(isMedia(b)) - Number(isMedia(a)) || b.modifiedAt - a.modifiedAt;
-
-const useNearbyChoices = (query: string, { projectId, directory, file }: EmbedScope) => {
+const useNearbyFiles = ({ projectId, directory, file }: EmbedScope) => {
   const { queries } = useStarlight();
   const showHidden = useStore(hiddenFiles) === "show";
   const listing = useQuery(queries.entries(projectId, directory)).data;
-  const media = useDirectoryMedia(projectId, directory);
+  const newest = (listing?.entries ?? [])
+    .filter(({ ref, kind, hidden }) => kind === "file" && (showHidden || !hidden) && ref.id !== file.id)
+    .toSorted((a, b) => b.modifiedAt - a.modifiedAt);
+  return [...newest.filter(isMedia), ...newest.filter((entry) => !isMedia(entry))];
+};
+
+const useNearbyChoices = (query: string, scope: EmbedScope) => {
+  const files = useNearbyFiles(scope);
+  const media = useDirectoryMedia(scope.projectId, scope.directory);
   const typed = query.toLowerCase();
-  return (listing?.entries ?? [])
-    .filter(
-      ({ ref, kind, name, hidden }) =>
-        kind === "file" &&
-        (showHidden || !hidden) &&
-        entryKey(ref) !== entryKey(file) &&
-        name.toLowerCase().includes(typed),
-    )
-    .toSorted(mediaThenNewest)
+  return files
+    .filter(({ name }) => name.toLowerCase().includes(typed))
     .slice(0, NEARBY_LIMIT)
     .map((entry): EmbedChoice => {
       const url = relativeUrlOf(entry.name);
@@ -89,26 +90,21 @@ const useEmbedChoices = (query: string, scope: EmbedScope): Resolution<EmbedChoi
   return { choices: [...nearby, ...found.filter(({ key }) => !listed.has(key))], settled };
 };
 
-interface OpenEmbedMenuProps {
+interface EmbedMenuProps {
   readonly active: ActiveTrigger<EmbedChoice>;
   readonly scope: EmbedScope;
 }
 
-const OpenEmbedMenu = ({ active, scope }: OpenEmbedMenuProps) => (
+const EmbedMenu = ({ active, scope }: EmbedMenuProps) => (
   <TriggerMenu active={active} resolution={useEmbedChoices(active.query.trim(), scope)} />
 );
 
-interface EmbedMenuProps {
-  readonly store: TriggerStore<EmbedChoice>;
-  readonly scope: EmbedScope;
-}
-
-const EmbedMenu = ({ store, scope }: EmbedMenuProps) => {
-  const active = useSyncExternalStore(store.subscribe, store.get);
-  return active && <OpenEmbedMenu active={active} scope={scope} />;
-};
-
 export const useEmbedPicker = (scope: EmbedScope) => {
   const { extension, store } = useTrigger(SOURCE);
-  return { extension, element: <EmbedMenu store={store} scope={scope} /> };
+  return {
+    extension,
+    element: (
+      <OpenTrigger store={store}>{(active) => <EmbedMenu active={active} scope={scope} />}</OpenTrigger>
+    ),
+  };
 };
