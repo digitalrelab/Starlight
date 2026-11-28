@@ -82,8 +82,9 @@ const SearchPalette = ({ creations }: { readonly creations: ReadonlyArray<Creati
   const typed = useStore(commandPalette.query);
   const text = typed.trim();
   const projects = useQuery(queries.projects()).data ?? [];
+  const project = projects.find(({ id }) => id === projectId);
   const allChats = useChatItems(projects);
-  const favorites = useFavoriteItems(projectId, allChats);
+  const favorites = useFavoriteItems(project, allChats);
   const favoriteKeys = new Set(favorites.items.map(({ key }) => key));
   const chats = allChats.filter(({ key }) => !favoriteKeys.has(key));
   const entries = useEntryGroups(text, projectId);
