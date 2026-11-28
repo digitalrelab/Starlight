@@ -17,12 +17,12 @@ export interface PdfSource {
   readonly onLocked: (unlock: (password: string) => void, rejected: boolean) => void;
 }
 
-export interface OpenPdf {
+export interface PdfHandle {
   readonly document: Promise<PDFDocumentProxy>;
   readonly close: () => void;
 }
 
-export const openPdf = ({ url, assetsUrl, password, onLocked }: PdfSource): OpenPdf => {
+export const openPdf = ({ url, assetsUrl, password, onLocked }: PdfSource): PdfHandle => {
   const closed = new AbortController();
   const parser = new Worker(new URL("pdfjs-dist/build/pdf.worker.min.mjs", import.meta.url), {
     type: "module",

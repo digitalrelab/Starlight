@@ -14,7 +14,7 @@ export const useFind = ({ engine, tally, onClose }: FindOptions): Finding => {
 
   const find = (next: string) => {
     setText(next);
-    engine.current?.find.find(next);
+    engine.current?.finder.find(next);
   };
 
   return {
@@ -27,11 +27,11 @@ export const useFind = ({ engine, tally, onClose }: FindOptions): Finding => {
       find(engine.current?.selectedLine() || text);
     },
     find,
-    next: () => engine.current?.find.step(1),
-    previous: () => engine.current?.find.step(-1),
+    next: () => engine.current?.finder.step(1),
+    previous: () => engine.current?.finder.step(-1),
     close: () => {
       setOpen(false);
-      engine.current?.find.close();
+      engine.current?.finder.close();
       onClose();
     },
   };

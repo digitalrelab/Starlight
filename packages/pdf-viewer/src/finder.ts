@@ -1,5 +1,12 @@
 import type { Tally } from "@starlight/ui";
-import { type EventBus, FindState } from "pdfjs-dist/web/pdf_viewer.mjs";
+import {
+  type EventBus,
+  FindState,
+  PDFFindController,
+  type PDFLinkService,
+} from "pdfjs-dist/web/pdf_viewer.mjs";
+
+const SEARCH_DELAY_MS = 120;
 
 interface MatchesCount {
   readonly matchesCount: Tally;
@@ -9,7 +16,16 @@ interface FindProgress extends MatchesCount {
   readonly state: number;
 }
 
-export const createFind = (events: EventBus, onTally: (tally: Tally | undefined) => void) => {
+export const createFinder = (
+  events: EventBus,
+  links: PDFLinkService,
+  onTally: (tally: Tally | undefined) => void,
+) => {
+  const controller = new PDFFindController({
+    eventBus: events,
+    linkService: links,
+    delay: SEARCH_DELAY_MS,
+  });
   let query = "";
 
   const search = (options: { readonly type?: "again"; readonly findPrevious?: boolean } = {}) =>
@@ -28,6 +44,7 @@ export const createFind = (events: EventBus, onTally: (tally: Tally | undefined)
   });
 
   return {
+    controller,
     find: (text: string) => {
       query = text;
       onTally(undefined);
