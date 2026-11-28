@@ -64,7 +64,7 @@ export const makeSetup = ({ findExecutable, installer, release, signIn, onSetUp 
       catch: asError,
     });
 
-  const executable = (signal: AbortSignal) =>
+  const resolveExecutable = (signal: AbortSignal) =>
     Effect.runPromise(requireExecutable(findExecutable), { signal });
 
   const hasUpdate = checkForUpdate(findExecutable, release);
@@ -79,7 +79,7 @@ export const makeSetup = ({ findExecutable, installer, release, signIn, onSetUp 
       timedOut: "The installer took too long.",
     })),
     update: step(async (signal) => ({
-      file: await executable(signal),
+      file: await resolveExecutable(signal),
       args: ["update"],
       timeout: INSTALL_TIMEOUT_MS,
       timedOut: "The update took too long.",
@@ -89,7 +89,7 @@ export const makeSetup = ({ findExecutable, installer, release, signIn, onSetUp 
       },
     })),
     signIn: step(async (signal) => ({
-      file: await executable(signal),
+      file: await resolveExecutable(signal),
       args: signIn,
       timeout: SIGN_IN_TIMEOUT_MS,
       timedOut: "Sign-in timed out. Try again.",

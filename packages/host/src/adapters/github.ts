@@ -3,7 +3,7 @@ import { homedir } from "node:os";
 import { join } from "node:path";
 import { type GitHubDeviceCode, type GitHubStatus, GitSetupFailed } from "@starlight/contracts";
 import { GitHub } from "@starlight/core";
-import { Effect, Layer, Option, PubSub, Queue, Schema, Stream } from "effect";
+import { Effect, Layer, Option, PubSub, Queue, Stream } from "effect";
 import { findCommand, output, requireExecutable } from "./cli.ts";
 import { runCommand } from "./command.ts";
 import { asError } from "./error.ts";
@@ -16,60 +16,42 @@ const RELEASES = `https://${HOST}/cli/cli/releases`;
 const HOME_BIN = ".local/bin";
 const INSTALL_TIMEOUT = "10 minutes";
 const DEVICE_CODE = /one-time code: (\S+)\s/;
-const SIGN_IN = ["auth", "login", "--hostname", HOST, "--web", "--skip-ssh-key"];
+const SIGN_IN = ["auth", "login", "--hostname", HOST, "--web"];
+const SIGN_IN_REQUIRED = 4;
+const GET_LOGIN = ["api", "user", "--hostname", HOST, "--include", "--jq", ".login"];
+const UNAUTHORIZED = /^HTTP\/\S+ 401\b/;
+const LOGIN = /^HTTP\/\S+ 200\b[^]*\n\r?\n(\S+)$/;
 
 const findExecutable = findCommand("gh", [`${HOME_BIN}/gh`]);
 
-const AuthStatus = Schema.fromJsonString(
-  Schema.Struct({
-    hosts: Schema.Struct({
-      [HOST]: Schema.optionalKey(
-        Schema.Array(
-          Schema.Struct({
-            state: Schema.String,
-            login: Schema.optionalKey(Schema.String),
-            error: Schema.optionalKey(Schema.String),
-          }),
-        ),
-      ),
-    }),
-  }),
-);
-
-const OUTDATED: GitHubStatus = {
-  _tag: "Failed",
-  message: "Your GitHub CLI is too old. Update gh and refresh.",
-};
 const UNREACHABLE: GitHubStatus = {
   _tag: "Failed",
   message: "Couldn’t check your GitHub account. Check your connection and refresh.",
 };
 
-const readAccount = (executable: string) =>
-  output(executable, ["auth", "status", "--active", "--hostname", HOST, "--json", "hosts"]).pipe(
-    Effect.flatMap(Schema.decodeUnknownEffect(AuthStatus)),
-    Effect.map(({ hosts }) => hosts[HOST]?.[0]),
-  );
-
 const status: Effect.Effect<GitHubStatus> = Effect.gen(function* () {
   const executable = yield* findExecutable;
   if (Option.isNone(executable)) return { _tag: "NotInstalled" } as const;
-  const account = yield* readAccount(executable.value);
-  if (!account || account.error?.startsWith("HTTP 401")) return { _tag: "SignedOut" } as const;
-  if (account.state !== "success" || account.login === undefined) return UNREACHABLE;
-  return { _tag: "Ready", account: account.login } as const;
+  const response = yield* output(executable.value, GET_LOGIN);
+  if (UNAUTHORIZED.test(response)) return { _tag: "SignedOut" } as const;
+  const account = LOGIN.exec(response)?.[1];
+  return account === undefined ? UNREACHABLE : ({ _tag: "Ready", account } as const);
 }).pipe(
-  Effect.catch((error) => Effect.succeed(error.message.includes("unknown flag") ? OUTDATED : UNREACHABLE)),
+  Effect.catch((error) =>
+    Effect.succeed(
+      "code" in error && error.code === SIGN_IN_REQUIRED ? ({ _tag: "SignedOut" } as const) : UNREACHABLE,
+    ),
+  ),
 );
 
 const attempt = <A>(task: (signal: AbortSignal) => Promise<A>) =>
   Effect.tryPromise({ try: task, catch: asError });
 
 const download = <A>(task: (signal: AbortSignal) => Promise<A>) =>
-  Effect.tryPromise({
-    try: task,
-    catch: () => new Error("Couldn’t download the GitHub CLI. Check your connection and try again."),
-  });
+  Effect.mapError(
+    attempt(task),
+    () => new Error("Couldn’t download the GitHub CLI. Check your connection and try again."),
+  );
 
 const setupFailed = ({ message }: Error) => new GitSetupFailed({ reason: message });
 

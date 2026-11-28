@@ -21,7 +21,7 @@ export const isExecutable = (path: string) =>
     Effect.orElseSucceed(() => false),
   );
 
-const fromLoginShell = (name: string) =>
+export const findInLoginShell = (name: string) =>
   output(process.env["SHELL"] ?? "/bin/zsh", ["-ilc", `command -v ${name}`]).pipe(
     Effect.map((stdout) => Option.fromNullishOr(stdout.split("\n").at(-1)).pipe(Option.filter(isAbsolute))),
     Effect.orElseSucceed(() => Option.none<string>()),
@@ -36,7 +36,10 @@ export const requireExecutable = (findExecutable: Effect.Effect<Option.Option<st
     }),
   );
 
-export const findCommand = (name: string, homeLocations: ReadonlyArray<string>) =>
+export const orFind = (next: Effect.Effect<Option.Option<string>>) =>
+  Effect.flatMap((found: Option.Option<string>) => (Option.isSome(found) ? Effect.succeed(found) : next));
+
+export const findInstalled = (name: string, homeLocations: ReadonlyArray<string>) =>
   Effect.findFirst(
     [
       ...homeLocations.map((location) => join(homedir(), location)),
@@ -44,4 +47,7 @@ export const findCommand = (name: string, homeLocations: ReadonlyArray<string>) 
       `/usr/local/bin/${name}`,
     ],
     isExecutable,
-  ).pipe(Effect.flatMap((found) => (Option.isSome(found) ? Effect.succeed(found) : fromLoginShell(name))));
+  );
+
+export const findCommand = (name: string, homeLocations: ReadonlyArray<string>) =>
+  findInstalled(name, homeLocations).pipe(orFind(findInLoginShell(name)));

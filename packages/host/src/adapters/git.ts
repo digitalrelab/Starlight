@@ -2,7 +2,7 @@ import { join } from "node:path";
 import { GitSetupFailed, type GitStatus } from "@starlight/contracts";
 import { Git } from "@starlight/core";
 import { Effect, Layer, Option } from "effect";
-import { findCommand, isExecutable, output } from "./cli.ts";
+import { findInLoginShell, findInstalled, isExecutable, orFind, output } from "./cli.ts";
 import { parseVersion } from "./version.ts";
 
 const APPLE_PLACEHOLDER = "/usr/bin/git";
@@ -13,10 +13,11 @@ const findAppleGit = output(XCODE_SELECT, ["-p"]).pipe(
   Effect.orElseSucceed(() => Option.none<string>()),
 );
 
-const findExecutable = findCommand("git", []).pipe(
+const findOtherGit = findInLoginShell("git").pipe(
   Effect.map(Option.filter((path) => path !== APPLE_PLACEHOLDER)),
-  Effect.flatMap((found) => (Option.isSome(found) ? Effect.succeed(found) : findAppleGit)),
 );
+
+const findExecutable = findInstalled("git", []).pipe(orFind(findAppleGit), orFind(findOtherGit));
 
 const readSetting = (executable: string, key: string) =>
   output(executable, ["--git-dir=/dev/null", "config", "--get", key]).pipe(Effect.orElseSucceed(() => ""));
