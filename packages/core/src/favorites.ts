@@ -11,19 +11,21 @@ import {
   type SourceUnavailable,
 } from "@starlight/contracts";
 import { Array as Arr, Context, type Duration, Effect, Layer, Option, PubSub, Stream } from "effect";
+import { statCanonical } from "./entry.ts";
+import { EntryIndex } from "./entry-index.ts";
 import {
   AuditLog,
   ChatStore,
   CurrentActor,
   EntryStore,
   type FavoriteEntry,
+  type FavoriteRelocation,
   FavoriteStore,
   resync,
   type SourceDriver,
   type SourceIdentity,
   type StoredFavorite,
 } from "./ports.ts";
-import { EntryIndex } from "./entry-index.ts";
 import { locationIn, Projects, statIfExists } from "./projects.ts";
 import { SourceWatch } from "./source-watch.ts";
 
@@ -139,45 +141,40 @@ export class Favorites extends Context.Service<
           favorites.filter(({ ref }) => ref.source === source && driver.contains(id, ref.id)),
         );
 
-      const isInProject = (projectId: ProjectId, ref: EntryRef) =>
+      const isCovered = ({ projectId, to }: FavoriteRelocation) =>
         projects.pathsIn(projectId).pipe(
-          Effect.map((pathOf) => pathOf(ref) !== null),
+          Effect.map((pathOf) => pathOf(to) !== null),
           Effect.orElseSucceed(() => false),
         );
 
-      const isInPlace = Effect.fnUntraced(function* (
-        driver: SourceDriver,
-        favorite: FavoriteEntry & SourceIdentity,
-      ) {
-        if (!(yield* inspect(driver, favorite))) return false;
-        return yield* driver.canonicalize(favorite.ref.id).pipe(
+      const isCanonical = (driver: SourceDriver, id: EntryId) =>
+        driver.canonicalize(id).pipe(
           Effect.timeout(STAT_TIMEOUT),
-          Effect.map((id) => id === favorite.ref.id),
+          Effect.map((canonical) => canonical === id),
           Effect.orElseSucceed(() => true),
         );
-      });
 
       const isAt = (driver: SourceDriver, id: EntryId, identity: SourceIdentity) =>
-        Effect.all([driver.canonicalize(id), driver.stat(id)]).pipe(
+        statCanonical(driver, id).pipe(
           Effect.timeout(STAT_TIMEOUT),
-          Effect.map(([canonical, found]) => canonical === id && isSame(found, identity)),
+          Effect.map(Option.exists((found) => isSame(found, identity))),
           Effect.orElseSucceed(() => false),
         );
 
       const findMoved = Effect.fnUntraced(function* (favorite: FavoriteEntry & SourceIdentity) {
-        const { projectId, ref, key } = favorite;
+        const { projectId, ref } = favorite;
         const driver = yield* projects.driverFor(ref.source);
-        if (yield* isInPlace(driver, favorite)) return [];
-        const candidates = (yield* entries.visibleWithKey(ref.source, key)).map(({ id }) => ({
-          source: ref.source,
-          id,
+        const found = yield* inspect(driver, favorite);
+        if (found && (yield* isCanonical(driver, ref.id))) return [];
+        const identity = found ?? favorite;
+        const candidates = (yield* entries.visibleWithKey(ref.source, identity.key)).map(({ id }) => ({
+          projectId,
+          ref,
+          to: { source: ref.source, id },
         }));
-        const [to, ...others] = yield* Effect.filter(candidates, (candidate) =>
-          Effect.flatMap(isInProject(projectId, candidate), (covered) =>
-            covered ? isAt(driver, candidate.id, favorite) : Effect.succeed(false),
-          ),
-        );
-        return to && others.length === 0 ? [{ projectId, ref, to }] : [];
+        const covered = yield* Effect.filter(candidates, isCovered);
+        const matches = yield* Effect.filter(covered, ({ to }) => isAt(driver, to.id, identity));
+        return matches.length === 1 ? matches : [];
       });
 
       const sourceChanges = (projectId: ProjectId) =>
@@ -210,9 +207,7 @@ export class Favorites extends Context.Service<
             ref,
             to: { source: to.source, id: driver.resolve(to.id, driver.relative(from.id, ref.id)) },
           }));
-          yield* store.relocate(
-            yield* Effect.filter(relocations, ({ projectId, to: moved }) => isInProject(projectId, moved)),
-          );
+          yield* store.relocate(yield* Effect.filter(relocations, isCovered));
           yield* changed;
         }),
         forget: Effect.fn("Favorites.forget")(function* (driver, ref) {

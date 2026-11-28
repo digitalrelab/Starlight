@@ -19,6 +19,8 @@ const EntryColumns = Schema.Struct({
   created_at: Schema.Number,
 });
 
+const COLUMNS = "source, entry, key, kind, created_at";
+
 const Row = Schema.Union([
   Schema.Struct({ chat_id: ChatId }),
   Schema.Struct({ chat_id: Schema.Null, ...EntryColumns.fields }),
@@ -59,7 +61,7 @@ export const SqliteFavoriteStoreLive = Layer.effect(FavoriteStore)(
       Request: ProjectId,
       Result: Row,
       execute: (projectId) => sql`
-        SELECT chat_id, source, entry, key, kind, created_at FROM favorites
+        SELECT chat_id, ${sql.literal(COLUMNS)} FROM favorites
         WHERE project_id = ${projectId}
         ORDER BY position
       `,
@@ -69,7 +71,7 @@ export const SqliteFavoriteStoreLive = Layer.effect(FavoriteStore)(
       Request: Schema.Void,
       Result: EntryRow,
       execute: () => sql`
-        SELECT project_id, source, entry, key, kind, created_at FROM favorites WHERE entry IS NOT NULL
+        SELECT project_id, ${sql.literal(COLUMNS)} FROM favorites WHERE entry IS NOT NULL
       `,
     });
 
@@ -86,7 +88,7 @@ export const SqliteFavoriteStoreLive = Layer.effect(FavoriteStore)(
       add: (projectId, favorite) => {
         const { chat_id, source, entry, key, kind, created_at } = toColumns(favorite);
         return sql`
-          INSERT INTO favorites (project_id, position, chat_id, source, entry, key, kind, created_at)
+          INSERT INTO favorites (project_id, position, chat_id, ${sql.literal(COLUMNS)})
           VALUES (
             ${projectId},
             (SELECT coalesce(max(position) + 1, 0) FROM favorites WHERE project_id = ${projectId}),

@@ -1,5 +1,6 @@
 import { type EntryId, type EntryRef, FileId, type SourceId } from "@starlight/contracts";
 import { Array as Arr, Context, Effect, Layer, Option, PubSub, Stream } from "effect";
+import { statCanonical } from "./entry.ts";
 import { type IgnoreMatcher, IgnoreRules } from "./ignore-rules.ts";
 import type { LocatedDirectory } from "./projects.ts";
 import {
@@ -63,8 +64,8 @@ export class EntryIndex extends Context.Service<
         );
 
       const isStillAt = (driver: SourceDriver, stored: StoredEntry) =>
-        Effect.all([driver.canonicalize(stored.id), driver.stat(stored.id)]).pipe(
-          Effect.map(([id, entry]) => id === stored.id && entry.key === stored.key),
+        statCanonical(driver, stored.id).pipe(
+          Effect.map(Option.exists(({ key }) => key === stored.key)),
           Effect.orElseSucceed(() => false),
         );
 
