@@ -606,10 +606,9 @@ export const createQueryOptions = (client: StarlightClient, queryClient: QueryCl
     subscriptions: createSubscriptions(client, queryClient, queries),
     sessions: createEditSessions(client, (saved) => {
       const key = entryKey(saved);
-      void queryClient.invalidateQueries({
+      void queryClient.resetQueries({
         queryKey: directoriesKey,
         predicate: ({ queryKey: [, , , facet, , file] }) => facet === "source" && file === key,
-        refetchType: "none",
       });
     }),
   };

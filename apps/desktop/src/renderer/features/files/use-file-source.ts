@@ -9,8 +9,8 @@ export const useFileSource = (projectId: string, directory: EntryRef, entry: Ent
     ...queries.fileSource(projectId, directory, entry),
     enabled,
   });
-  const current = isFetching ? undefined : data;
-  const [source, setSource] = useState(current);
-  if (current && current.version !== source?.version) setSource(current);
+  const [source, setSource] = useState(data);
+  const isSettled = !source || !isFetching;
+  if (data && isSettled && data.version !== source?.version) setSource(data);
   return { source, isError };
 };

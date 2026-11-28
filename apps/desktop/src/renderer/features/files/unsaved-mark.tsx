@@ -5,6 +5,7 @@ import { UnsavedDot } from "./unsaved-dot.tsx";
 
 export const UnsavedMark = ({ entry }: { readonly entry: Entry }) => {
   const { sessions } = useStarlight();
-  const stuck = useStore(sessions.unsaved, (unsaved) => isStuck(unsaved.get(stableKey(entry))));
+  const id = stableKey(entry);
+  const stuck = useStore(sessions.unsaved, (unsaved) => isStuck(unsaved.get(id)));
   return stuck ? <UnsavedDot /> : null;
 };
