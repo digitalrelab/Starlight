@@ -9,7 +9,11 @@ import { popupSurface } from "./popup.ts";
 
 const POSITIONING = { align: "start", sideOffset: 4, collisionPadding: 8 } as const;
 
-const NATIVE_MENU_OWNERS = "input, textarea, select, [contenteditable]";
+const FIELDS = "input, textarea, select";
+
+const ownsNativeMenu = (target: EventTarget) =>
+  target instanceof Element &&
+  ((target instanceof HTMLElement && target.isContentEditable) || target.closest(FIELDS) !== null);
 
 interface FilterState {
   readonly query: string;
@@ -169,7 +173,7 @@ const ContextRoot = ({ onOpenChangeComplete, ...props }: ComponentProps<typeof B
 const ContextTrigger = ({ onContextMenu, ...props }: ComponentProps<typeof BaseContextMenu.Trigger>) => (
   <BaseContextMenu.Trigger
     onContextMenu={(event) => {
-      if (event.target instanceof Element && event.target.closest(NATIVE_MENU_OWNERS)) {
+      if (ownsNativeMenu(event.target)) {
         event.preventBaseUIHandler();
         return;
       }
