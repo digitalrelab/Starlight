@@ -267,12 +267,6 @@ export class Chats extends Context.Service<
         );
       };
 
-      const release = (id: ChatId) =>
-        Effect.andThen(
-          Effect.sync(() => drafts.delete(id)),
-          listChanged,
-        );
-
       const resume = Effect.fnUntraced(function* (id: ChatId, model: ModelChoice) {
         const stored = yield* find(id);
         if (stored.chat.provider !== model.provider) {
@@ -299,7 +293,14 @@ export class Chats extends Context.Service<
           yield* publish(chatId, { _tag: "MessageChanged", message: prompt });
           yield* publish(chatId, { _tag: "DraftStarted", draft });
           yield* listChanged;
-        }).pipe(Effect.onError(() => release(chatId)));
+        }).pipe(
+          Effect.onError(() =>
+            Effect.andThen(
+              Effect.sync(() => drafts.delete(chatId)),
+              listChanged,
+            ),
+          ),
+        );
         yield* FiberMap.run(turns, chatId, respond(stored, driver, text, model));
         return { ...stored.chat, model: model.model, effort: model.effort };
       });
