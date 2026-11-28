@@ -57,6 +57,7 @@ const HandlersLive = HostRpcs.toLayer(
       WriteFile: ({ projectId, file, content, base }) => files.write(projectId, file, content, base),
       ListAgentProviders: () => agentProviders.list,
       PrepareAgentProviders: () => agentProviders.prepare,
+      InstallAgentProvider: ({ provider }) => agentProviders.install(provider),
       GetAgentUsage: () => usage.read,
       WatchAgentUsage: () => usage.reads,
       GetUsageHistory: () => usage.history,

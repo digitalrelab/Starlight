@@ -1,4 +1,4 @@
-import type { AgentProvider } from "@starlight/contracts";
+import { type AgentProvider, type AgentProviderId, ProviderInstallFailed } from "@starlight/contracts";
 import { Context, Effect, Layer } from "effect";
 import { AgentProviderDrivers } from "./ports.ts";
 
@@ -7,6 +7,7 @@ export class AgentProviders extends Context.Service<
   {
     readonly list: Effect.Effect<ReadonlyArray<AgentProvider>>;
     readonly prepare: Effect.Effect<void>;
+    readonly install: (provider: AgentProviderId) => Effect.Effect<void, ProviderInstallFailed>;
   }
 >()("@starlight/core/AgentProviders") {
   static readonly layer = Layer.effect(AgentProviders)(
@@ -32,6 +33,12 @@ export class AgentProviders extends Context.Service<
           { concurrency: "unbounded" },
         ),
         prepare: Effect.forEach(drivers, ([, driver]) => driver.prepare, { discard: true }),
+        install: (provider) =>
+          Effect.fromNullishOr(drivers.get(provider)).pipe(
+            Effect.mapError(() => new Error("Starlight doesn't know this provider.")),
+            Effect.flatMap((driver) => driver.install),
+            Effect.mapError((error) => new ProviderInstallFailed({ provider, reason: error.message })),
+          ),
       });
     }),
   );

@@ -1,4 +1,5 @@
 import {
+  type AgentProviderId,
   type AgentProviderUsage,
   type ChatEvent,
   type ChatId,
@@ -127,6 +128,7 @@ export const createClient = (ports: PortSources) => {
     agents: {
       providers: () => host((c) => c.ListAgentProviders()),
       prepare: () => host((c) => c.PrepareAgentProviders()),
+      install: (provider: AgentProviderId) => host((c) => c.InstallAgentProvider({ provider })),
       usage: () => host((c) => c.GetAgentUsage()),
       watchUsage: (onUsage: (usage: ReadonlyArray<AgentProviderUsage>) => void) =>
         watch("Agent usage", (c) => c.WatchAgentUsage(), onUsage),

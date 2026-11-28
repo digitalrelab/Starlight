@@ -1,7 +1,9 @@
 import { InformationCircleIcon } from "@hugeicons-pro/core-stroke-rounded";
 import type { AgentProvider, AgentProviderStatus } from "@starlight/client";
-import { Badge, Button, cn, Icon, Item, StatusPill } from "@starlight/ui";
+import { Badge, Button, cn, Icon, Item, Spinner, StatusPill, toasts } from "@starlight/ui";
+import { useIsMutating, useMutation } from "@tanstack/react-query";
 import { type ReactNode, useState } from "react";
+import { useStarlight } from "#renderer/lib/context.ts";
 import { providerAppearance } from "./provider-appearance.ts";
 
 const COPIED_MS = 1500;
@@ -52,16 +54,40 @@ const CopyButton = ({ text }: { readonly text: string }) => {
   );
 };
 
-const Action = ({ status }: { readonly status: AgentProviderStatus }) => {
+const InstallButton = ({ provider }: { readonly provider: AgentProvider }) => {
+  const { mutations } = useStarlight();
+  const options = mutations.installAgentProvider(provider.id);
+  const install = useMutation({
+    ...options,
+    onError: (error) =>
+      toasts.add({
+        title: `Couldn’t install ${provider.name}`,
+        description: error.message,
+        priority: "high",
+      }),
+  });
+  const installing = useIsMutating({ mutationKey: options.mutationKey }) > 0;
+  return (
+    <Button intent="secondary" disabled={installing} onClick={() => install.mutate()}>
+      {installing ? (
+        <>
+          <Spinner size={14} />
+          Installing…
+        </>
+      ) : (
+        "Install"
+      )}
+    </Button>
+  );
+};
+
+const Action = ({ provider }: { readonly provider: AgentProvider }) => {
+  const { status } = provider;
   switch (status._tag) {
     case "Ready":
       return <StatusPill tone="success">Connected</StatusPill>;
     case "NotInstalled":
-      return (
-        <Button intent="secondary" render={<a href={status.setupUrl} target="_blank" rel="noreferrer" />}>
-          Install
-        </Button>
-      );
+      return <InstallButton provider={provider} />;
     case "SignedOut":
       return <CopyButton text={status.signInCommand} />;
     case "Failed":
@@ -69,7 +95,8 @@ const Action = ({ status }: { readonly status: AgentProviderStatus }) => {
   }
 };
 
-export const ProviderRow = ({ provider: { id, name, status } }: { readonly provider: AgentProvider }) => {
+export const ProviderRow = ({ provider }: { readonly provider: AgentProvider }) => {
+  const { id, name, status } = provider;
   const appearance = providerAppearance(id);
   return (
     <Item.Root>
@@ -87,7 +114,7 @@ export const ProviderRow = ({ provider: { id, name, status } }: { readonly provi
           <Description status={status} />
         </Item.Content>
       </Item.Main>
-      <Action status={status} />
+      <Action provider={provider} />
     </Item.Root>
   );
 };
