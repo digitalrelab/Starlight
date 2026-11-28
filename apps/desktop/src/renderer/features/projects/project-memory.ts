@@ -3,14 +3,16 @@ import { linkOptions } from "@tanstack/react-router";
 import {
   type DirectorySearch,
   parseDirectorySearch,
+  toDirectory,
   toDirectorySearch,
 } from "#renderer/features/browser/directory-search.ts";
 import { anyString, defineStored, defineStoredFamily, json } from "#renderer/lib/storage.ts";
+import { useStore } from "#renderer/lib/store.ts";
 
 const SEPARATOR = ",";
 
 const locations = defineStoredFamily((projectId) => `project-location.${projectId}`, anyString, "");
-export const lastDirectory = defineStoredFamily(
+const directories = defineStoredFamily(
   (projectId) => `project-directory.${projectId}`,
   json((value): DirectorySearch =>
     typeof value === "object" && value !== null ? parseDirectorySearch(value) : {},
@@ -40,11 +42,13 @@ export const byRecentUse = (projects: ReadonlyArray<Project>) => {
 export const forgetProject = (projectId: string) => {
   setRecent(recentIds().filter((id) => id !== projectId));
   locations(projectId).set("");
-  lastDirectory(projectId).set({});
+  directories(projectId).set({});
 };
 
 export const rememberDirectory = (projectId: string, directory: EntryRef) =>
-  lastDirectory(projectId).set(toDirectorySearch(directory));
+  directories(projectId).set(toDirectorySearch(directory));
+
+export const useLastDirectory = (projectId: string) => toDirectory(useStore(directories(projectId)));
 
 export const rememberLocation = (projectId: string, href: string) => {
   locations(projectId).set(href);
