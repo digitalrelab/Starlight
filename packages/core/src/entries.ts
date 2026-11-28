@@ -6,7 +6,6 @@ import {
   type EntryRef,
   type EntryId,
   type EntryIdentity,
-  type FileId,
   InvalidMove,
   InvalidName,
   type Listing,
@@ -17,15 +16,15 @@ import {
   type ProjectId,
   type ProjectNotFound,
   type SourceError,
-  type SourceId,
   type SourceKey,
   type SourceUnavailable,
   type TrashOutcome,
 } from "@starlight/contracts";
 import { Array as Arr, Context, Effect, Layer, Stream } from "effect";
+import { toEntry } from "./entry.ts";
 import { EntryIndex } from "./entry-index.ts";
 import { Favorites } from "./favorites.ts";
-import { AuditLog, CurrentActor, type SourceChange, type SourceDriver, type SourceEntry } from "./ports.ts";
+import { AuditLog, CurrentActor, type SourceChange, type SourceDriver } from "./ports.ts";
 import { Projects } from "./projects.ts";
 import { SourceWatch } from "./source-watch.ts";
 
@@ -38,17 +37,6 @@ const byKindThenName = (a: Entry, b: Entry) => {
   const bDir = b.kind === "directory" ? 0 : 1;
   return aDir - bDir || collator.compare(a.name, b.name);
 };
-
-const toEntry = (
-  source: SourceId,
-  { id, key, createdAt: _createdAt, ...entry }: SourceEntry,
-  fileId: FileId | null,
-): Entry => ({
-  ...entry,
-  ref: { source, id },
-  sourceKey: key,
-  fileId,
-});
 
 const isValidName = (name: string) =>
   name.trim() !== "" && name !== "." && name !== ".." && !/[/\\\0]/.test(name);

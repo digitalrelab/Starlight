@@ -1,6 +1,8 @@
 import {
   type DirectoryError,
   DirectoryMissing,
+  type Entry,
+  type EntryLocation,
   type EntryError,
   type EntryRef,
   type FileError,
@@ -39,6 +41,15 @@ export const ownerOf = (projects: ReadonlyArray<Project>, driver: SourceDriver, 
   return undefined;
 };
 
+export const locationIn = (
+  project: Project,
+  driver: SourceDriver,
+  { ref, kind }: Pick<Entry, "ref" | "kind">,
+): EntryLocation => ({
+  project: project.id,
+  directory: kind === "directory" ? ref : { source: ref.source, id: driver.parent(ref.id) },
+});
+
 export const statIfExists = (driver: SourceDriver, ref: EntryRef) =>
   driver.stat(ref.id).pipe(
     Effect.map(Option.some),
@@ -60,7 +71,7 @@ export interface LocatedDirectory {
   readonly directory: EntryRef;
 }
 
-export interface LocatedEntry {
+export interface MountedEntry {
   readonly mount: Mount;
   readonly driver: SourceDriver;
   readonly ref: EntryRef;
@@ -94,8 +105,8 @@ export class Projects extends Context.Service<
       id: ProjectId,
       directory: EntryRef,
     ) => Effect.Effect<LocatedDirectory, DirectoryError>;
-    readonly locateEntry: (id: ProjectId, entry: EntryRef) => Effect.Effect<LocatedEntry, EntryError>;
-    readonly locateFile: (id: ProjectId, file: EntryRef) => Effect.Effect<LocatedEntry, FileError>;
+    readonly locateEntry: (id: ProjectId, entry: EntryRef) => Effect.Effect<MountedEntry, EntryError>;
+    readonly locateFile: (id: ProjectId, file: EntryRef) => Effect.Effect<MountedEntry, FileError>;
     readonly resolvePath: (
       id: ProjectId,
       path: string,

@@ -1,6 +1,6 @@
 import { BubbleChatIcon } from "@hugeicons-pro/core-stroke-rounded";
 import {
-  type EntryReferenceMatch,
+  type Entry,
   type LinkBase,
   type ReferenceMatch,
   referenceUrl,
@@ -39,17 +39,38 @@ interface MentionScope {
   readonly relativeTo: LinkBase | null;
 }
 
-const urlOf = ({ ref, relativePath }: EntryReferenceMatch) =>
-  relativePath === null ? referenceUrl({ _tag: "Entry", ref }) : relativeUrlOf(relativePath);
+interface Mentionable {
+  readonly entry: Pick<Entry, "ref" | "name" | "kind">;
+  readonly folders: ReadonlyArray<string>;
+  readonly token: string | null;
+  readonly relativePath: string | null;
+}
 
-const entryChoice = (match: EntryReferenceMatch, detail: string | undefined): MentionChoice => {
-  const url = urlOf(match);
-  const { name, kind, token } = match.location;
+const mentionablesOf = (match: ReferenceMatch): ReadonlyArray<Mentionable> => {
+  switch (match._tag) {
+    case "Entry":
+      return [match];
+    case "Mount": {
+      const { mount, projectName, relativePath } = match;
+      const entry = { ref: mount.root, name: mount.name, kind: "directory" as const };
+      return [{ entry, folders: [projectName], token: null, relativePath }];
+    }
+    case "Chat":
+      return [];
+  }
+};
+
+const entryChoice = (
+  { entry, token, relativePath }: Mentionable,
+  detail: string | undefined,
+): MentionChoice => {
+  const { ref, name, kind } = entry;
+  const url = relativePath === null ? referenceUrl({ _tag: "Entry", ref }) : relativeUrlOf(relativePath);
   return {
     key: url,
     url,
     group: kind === "directory" ? "Folders" : "Files",
-    leading: <EntryIcon kind={itemKindOf(match.location)} token={token} />,
+    leading: <EntryIcon kind={itemKindOf(entry)} token={token} />,
     label: name,
     detail,
   };
@@ -63,12 +84,14 @@ const chatChoice = ({ id, title }: Extract<ReferenceMatch, { readonly _tag: "Cha
 const groupRank = (choice: MentionChoice) => GROUPS.indexOf(choice.group);
 
 const choicesOf = (matches: ReadonlyArray<ReferenceMatch>) => {
-  const entries = matches.filter((match): match is EntryReferenceMatch => match._tag === "Entry");
-  const detailOf = disambiguate(entries);
-  const named = Map.groupBy(entries, ({ location }) => location.name);
-  const collides = (match: EntryReferenceMatch) => (named.get(match.location.name)?.length ?? 0) > 1;
+  const mentionables = matches.flatMap(mentionablesOf);
+  const detailOf = disambiguate(mentionables);
+  const named = Map.groupBy(mentionables, ({ entry }) => entry.name);
+  const collides = ({ entry }: Mentionable) => (named.get(entry.name)?.length ?? 0) > 1;
   return [
-    ...entries.map((match) => entryChoice(match, collides(match) ? detailOf(match) : undefined)),
+    ...mentionables.map((mentionable) =>
+      entryChoice(mentionable, collides(mentionable) ? detailOf(mentionable) : undefined),
+    ),
     ...matches.flatMap((match) => (match._tag === "Chat" ? [chatChoice(match)] : [])),
   ].toSorted((a, b) => groupRank(a) - groupRank(b));
 };

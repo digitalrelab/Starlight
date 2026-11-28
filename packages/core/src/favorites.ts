@@ -3,7 +3,7 @@ import {
   type EntryRef,
   type Favorite,
   type FavoriteError,
-  type Mount,
+  type Project,
   type ProjectId,
   type ProjectNotFound,
   type Reference,
@@ -19,12 +19,12 @@ import {
   type SourceDriver,
   type StoredFavorite,
 } from "./ports.ts";
-import { ownerOf, Projects, statIfExists } from "./projects.ts";
+import { locationIn, ownerOf, Projects, statIfExists } from "./projects.ts";
 import { SourceWatch } from "./source-watch.ts";
 
 const STAT_TIMEOUT: Duration.Input = "1 second";
 
-const nameOf = (mounts: ReadonlyArray<Mount>, driver: SourceDriver, ref: EntryRef) =>
+const nameOf = ({ mounts }: Project, driver: SourceDriver, ref: EntryRef) =>
   mounts.find(({ root }) => root.source === ref.source && root.id === ref.id)?.name ??
   driver.trail(driver.parent(ref.id), ref.id).at(-1)?.name ??
   ref.id;
@@ -55,7 +55,7 @@ export class Favorites extends Context.Service<
       const changed = PubSub.publish(changes, undefined);
 
       const describe = Effect.fnUntraced(function* (
-        mounts: ReadonlyArray<Mount>,
+        project: Project,
         favorite: StoredFavorite,
       ): Effect.fn.Return<Favorite, SourceUnavailable> {
         if (favorite._tag === "Chat") return favorite;
@@ -71,18 +71,18 @@ export class Favorites extends Context.Service<
         return {
           _tag: "Entry",
           ref,
-          directory: { source: ref.source, id: driver.parent(ref.id) },
-          name: nameOf(mounts, driver, ref),
+          name: nameOf(project, driver, ref),
           kind,
+          location: locationIn(project, driver, { ref, kind }),
           missing: found === null,
         };
       });
 
       const list = Effect.fn("Favorites.list")(function* (projectId: ProjectId) {
-        const { mounts } = yield* projects.get(projectId);
+        const project = yield* projects.get(projectId);
         const described = yield* Effect.forEach(
           yield* store.list(projectId),
-          (favorite) => Effect.option(describe(mounts, favorite)),
+          (favorite) => Effect.option(describe(project, favorite)),
           { concurrency: "unbounded" },
         );
         return Arr.getSomes(described);

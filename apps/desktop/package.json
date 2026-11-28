@@ -5,6 +5,7 @@
   "type": "module",
   "main": "./out/main/index.js",
   "imports": {
+    "#build/*": "./build/*",
     "#*": "./src/*"
   },
   "scripts": {

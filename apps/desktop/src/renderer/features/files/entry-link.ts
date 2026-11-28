@@ -1,17 +1,16 @@
-import type { EntryLocation, EntryRef } from "@starlight/client";
+import type { Entry, EntryLocation, LocatedEntry } from "@starlight/client";
 import { linkOptions } from "@tanstack/react-router";
 import { toDirectorySearch, toFileSearch } from "#renderer/features/browser/directory-search.ts";
 
-export const projectEntryLink = (
-  projectId: string,
-  ref: EntryRef,
-  { kind, directory }: Pick<EntryLocation, "kind" | "directory">,
+export const locationLink = (
+  { ref, kind }: Pick<Entry, "ref" | "kind">,
+  { project, directory }: EntryLocation,
 ) =>
   linkOptions({
     to: "/p/$projectId",
-    params: { projectId },
+    params: { projectId: project },
     search: kind === "directory" ? toDirectorySearch(ref) : toFileSearch(directory, ref),
   });
 
-export const entryLink = (ref: EntryRef, location: EntryLocation) =>
-  location.project === null ? undefined : projectEntryLink(location.project, ref, location);
+export const entryLink = ({ entry, location }: LocatedEntry) =>
+  location ? locationLink(entry, location) : undefined;

@@ -4,7 +4,7 @@ import { NavItem, NavSection } from "@starlight/ui";
 import { useSuspenseQuery } from "@tanstack/react-query";
 import { useEffect } from "react";
 import { ChatItem } from "#renderer/features/agent/chat-item.tsx";
-import { projectEntryLink } from "#renderer/features/files/entry-link.ts";
+import { locationLink } from "#renderer/features/files/entry-link.ts";
 import { itemKindOf, KindIcon } from "#renderer/features/files/kind-icon.tsx";
 import { NavLink } from "#renderer/features/shell/nav-link.tsx";
 import { useStarlight } from "#renderer/lib/context.ts";
@@ -18,10 +18,10 @@ interface EntryItemProps {
 }
 
 const EntryItem = ({ projectId, favorite, current }: EntryItemProps) => {
-  const { ref, name, missing } = favorite;
+  const { ref, name, location, missing } = favorite;
   const destination = missing
     ? { "aria-disabled": true, title: "Can’t be found", className: "opacity-50" }
-    : { render: <NavLink {...projectEntryLink(projectId, ref, favorite)} current={current} /> };
+    : { render: <NavLink {...locationLink(favorite, location)} current={current} /> };
   return (
     <NavItem
       icon={<KindIcon kind={itemKindOf(favorite)} />}

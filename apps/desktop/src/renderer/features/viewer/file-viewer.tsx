@@ -36,7 +36,7 @@ interface Props {
 const usePrefetch = (projectId: string, directory: EntryRef, details: boolean) => {
   const { queryClient, queries } = useStarlight();
   return (entry: Entry) => {
-    if (details) void queryClient.prefetchQuery(queries.fileDetails(projectId, directory, entry.ref));
+    if (details) void queryClient.prefetchQuery(queries.fileDetails(projectId, directory, entry));
     const presentation = presentationOf(entry);
     if (presentation === "none") return;
     void queryClient.query(queries.fileSource(projectId, directory, entry.ref)).then(
@@ -165,7 +165,12 @@ export const FileViewer = ({
                   onIntent={prefetch}
                 />
               ) : null}
-              <Inspector projectId={projectId} directory={directory} entry={inspected} />
+              <Inspector
+                projectId={projectId}
+                directory={directory}
+                directoryName={directoryName}
+                entry={inspected}
+              />
             </>
           ) : null
         }

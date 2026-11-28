@@ -3,13 +3,14 @@ import { ChatId, ChatNotFound } from "./chat.ts";
 import { EntryKind } from "./entry.ts";
 import { EntryError } from "./errors.ts";
 import { EntryRef } from "./ids.ts";
+import { EntryLocation } from "./location.ts";
 
 export const Favorite = Schema.Union([
   Schema.TaggedStruct("Entry", {
     ref: EntryRef,
-    directory: EntryRef,
     name: Schema.String,
     kind: EntryKind,
+    location: EntryLocation,
     missing: Schema.Boolean,
   }),
   Schema.TaggedStruct("Chat", { id: ChatId }),
