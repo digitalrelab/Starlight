@@ -1,5 +1,5 @@
 import { useStore } from "@starlight/store";
-import { useEffect } from "react";
+import { useEffect, useEffectEvent } from "react";
 import { anyString, defineStored, defineStoredFamily, json } from "#renderer/lib/storage.ts";
 
 export interface DraftChat {
@@ -32,8 +32,9 @@ export const useHasDraft = (chatId: string) => useStore(chatDraft(chatId), (text
 export const useDraftTitle = (chatId: string) =>
   useStore(chatDraft(chatId), (text) => text.trim().split("\n", 1)[0] ?? "");
 
-export const useDraftChats = (projectId: string | null) =>
-  useStore(draftChats).filter((draft) => draft.projectId === projectId);
+export const useDraftChats = () => useStore(draftChats);
+
+export const findDraftChat = (id: string) => draftChats.get().find((draft) => draft.id === id);
 
 export const discardDraftChat = (id: string) => {
   chatDraft(id).set("");
@@ -44,16 +45,19 @@ export const discardDraftChat = (id: string) => {
 
 const keepDraftChat = (draft: DraftChat) => {
   if (isBlank(chatDraft(draft.id).get())) return discardDraftChat(draft.id);
-  const current = draftChats.get();
-  if (!current.some(({ id }) => id === draft.id)) draftChats.set([...current, draft]);
+  const others = draftChats.get().filter(({ id }) => id !== draft.id);
+  const createdAt = findDraftChat(draft.id)?.createdAt ?? draft.createdAt;
+  draftChats.set([...others, { ...draft, createdAt }]);
 };
 
-export const useKeepDraftChatOnLeave = (id: string, projectId: string | null) =>
+export const useKeepDraftChatOnLeave = (id: string, projectId: string | null) => {
+  const keep = useEffectEvent(() => keepDraftChat({ id, projectId, createdAt: Date.now() }));
   useEffect(() => {
-    const keep = () => keepDraftChat({ id, projectId, createdAt: Date.now() });
-    window.addEventListener("pagehide", keep);
+    const onLeave = () => keep();
+    window.addEventListener("pagehide", onLeave);
     return () => {
-      window.removeEventListener("pagehide", keep);
-      keep();
+      window.removeEventListener("pagehide", onLeave);
+      onLeave();
     };
-  }, [id, projectId]);
+  }, []);
+};

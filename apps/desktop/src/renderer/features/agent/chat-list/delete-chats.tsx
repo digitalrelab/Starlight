@@ -10,7 +10,6 @@ import { formatCount } from "#renderer/lib/format.ts";
 import { useOpenChatItemId } from "./chat-items.ts";
 
 interface Deletion {
-  readonly projectId: string | null;
   readonly title?: string;
   readonly chats: ReadonlyArray<string>;
   readonly drafts: ReadonlyArray<string>;
@@ -30,7 +29,7 @@ const actionOf = (chats: number, drafts: number) => {
   return chats === 1 ? "Delete chat" : "Delete chats";
 };
 
-const DeleteChatsDialog = ({ projectId, title, chats, drafts, open, onOpenChange }: Props) => {
+const DeleteChatsDialog = ({ title, chats, drafts, open, onOpenChange }: Props) => {
   const { mutations } = useStarlight();
   const navigate = useNavigate();
   const openId = useOpenChatItemId();
@@ -62,7 +61,7 @@ const DeleteChatsDialog = ({ projectId, title, chats, drafts, open, onOpenChange
       icon={Delete02Icon}
       onConfirm={async () => {
         if (openId !== undefined && (chats.includes(openId) || drafts.includes(openId))) {
-          await navigate(newChatLink(projectId));
+          await navigate(newChatLink());
         }
         for (const id of drafts) discardDraftChat(id);
         if (chats.length > 0) remove.mutate(chats);
@@ -80,7 +79,7 @@ export const useConfirmDeleteChats = () => {
 };
 
 export const DeleteChatsProvider = ({ children }: { readonly children: ReactNode }) => {
-  const [deletion, setDeletion] = useState<Deletion>({ projectId: null, chats: [], drafts: [] });
+  const [deletion, setDeletion] = useState<Deletion>({ chats: [], drafts: [] });
   const [open, setOpen] = useState(false);
   const confirm = (next: Deletion) => {
     setDeletion(next);

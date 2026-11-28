@@ -15,23 +15,25 @@ import { type ChatListItem, useOpenChatItemId } from "./chat-items.ts";
 import { useConfirmDeleteChats } from "./delete-chats.tsx";
 import { DraftChatItem } from "./draft-chat-item.tsx";
 import { type RowActions, type RowSelectionOptions, useRowSelection } from "./row-selection.tsx";
-import { useHeldOrder } from "./use-held-order.ts";
+import { type SectionOf, useHeldSections } from "./use-held-sections.ts";
 
 interface ChatRowProps extends RowSelectionOptions {
   readonly chat: ChatSummary;
   readonly age: string;
+  readonly place: string | undefined;
 }
 
-const ChatRow = memo(({ chat, age, ...options }: ChatRowProps) => (
-  <ChatItem chat={chat} age={age} rowSelection={useRowSelection(chat.id, options)} />
+const ChatRow = memo(({ chat, age, place, ...options }: ChatRowProps) => (
+  <ChatItem chat={chat} age={age} place={place} rowSelection={useRowSelection(chat.id, options)} />
 ));
 
 interface DraftRowProps extends RowSelectionOptions {
   readonly draft: DraftChat;
+  readonly place: string | undefined;
 }
 
-const DraftRow = memo(({ draft, ...options }: DraftRowProps) => (
-  <DraftChatItem draft={draft} rowSelection={useRowSelection(draft.id, options)} />
+const DraftRow = memo(({ draft, place, ...options }: DraftRowProps) => (
+  <DraftChatItem draft={draft} place={place} rowSelection={useRowSelection(draft.id, options)} />
 ));
 
 const useStableActions = (actions: RowActions): RowActions => {
@@ -44,14 +46,18 @@ const useStableActions = (actions: RowActions): RowActions => {
 };
 
 interface Props {
-  readonly projectId: string | null;
   readonly items: ReadonlyArray<ChatListItem>;
-  readonly titleOf: (item: ChatListItem) => string;
+  readonly sectionOf: SectionOf;
+  readonly firstSection?: string;
+  readonly placeOf?: (projectId: string | null) => string;
 }
 
-export const ChatList = ({ projectId, items: latest, titleOf }: Props) => {
+export const ChatList = ({ items: latest, sectionOf, firstSection, placeOf }: Props) => {
   const [selection] = useState(createSelection);
-  const { ordered: items, onPointerOver } = useHeldOrder(latest, selection);
+  const held = useHeldSections(latest, sectionOf, selection);
+  const isFirst = (title: string) => Number(title === firstSection);
+  const sections = held.sections.toSorted(([a], [b]) => isFirst(b) - isFirst(a));
+  const items = sections.flatMap(([, rows]) => rows);
   const now = useNow(MINUTE_MS);
   const list = useRef<HTMLDivElement>(null);
   useGlide(list);
@@ -72,7 +78,7 @@ export const ChatList = ({ projectId, items: latest, titleOf }: Props) => {
   const confirmDelete = (targets: ReadonlyArray<ChatListItem>) => {
     const idsOf = (kind: ChatListItem["kind"]) =>
       targets.filter((item) => item.kind === kind).map(({ id }) => id);
-    confirmDeleteChats({ projectId, chats: idsOf("chat"), drafts: idsOf("draft") });
+    confirmDeleteChats({ chats: idsOf("chat"), drafts: idsOf("draft") });
   };
 
   const actions = useStableActions({
@@ -95,14 +101,12 @@ export const ChatList = ({ projectId, items: latest, titleOf }: Props) => {
     actions.deleteSelected();
   };
 
-  const sections = [...Map.groupBy(items, titleOf)];
-
   return (
     <div
       ref={list}
       className="relative flex flex-col gap-px empty:hidden"
       onKeyDown={onKeyDown}
-      onPointerOver={onPointerOver}
+      onPointerOver={held.onPointerOver}
     >
       {sections.flatMap(([title, rows]) => [
         <NavHeading
@@ -133,6 +137,7 @@ export const ChatList = ({ projectId, items: latest, titleOf }: Props) => {
               <ChatRow
                 chat={item.chat}
                 age={formatAge(now - item.chat.updatedAt)}
+                place={placeOf?.(item.projectId)}
                 selection={selection}
                 actions={actions}
                 open={item.id === openId}
@@ -140,6 +145,7 @@ export const ChatList = ({ projectId, items: latest, titleOf }: Props) => {
             ) : (
               <DraftRow
                 draft={item.draft}
+                place={placeOf?.(item.projectId)}
                 selection={selection}
                 actions={actions}
                 open={item.id === openId}

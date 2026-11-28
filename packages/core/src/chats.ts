@@ -120,7 +120,7 @@ interface Published {
 export class Chats extends Context.Service<
   Chats,
   {
-    readonly list: (projectId: ProjectId | null) => Effect.Effect<ReadonlyArray<ChatSummary>>;
+    readonly list: Effect.Effect<ReadonlyArray<ChatSummary>>;
     readonly get: (id: ChatId) => Effect.Effect<ChatDetail, ChatNotFound>;
     readonly start: (
       projectId: ProjectId | null,
@@ -342,10 +342,9 @@ export class Chats extends Context.Service<
       }
 
       return Chats.of({
-        list: (projectId) =>
-          Effect.map(store.list(projectId), (chats) =>
-            chats.map((chat) => (drafts.has(chat.id) ? { ...chat, status: "replying" } : chat)),
-          ),
+        list: Effect.map(store.list, (chats) =>
+          chats.map((chat) => (drafts.has(chat.id) ? { ...chat, status: "replying" } : chat)),
+        ),
         get,
         start: Effect.fn("Chats.start")(function* (projectId, text, model) {
           const driver = yield* driverFor(model);

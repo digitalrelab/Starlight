@@ -11,7 +11,7 @@ import { defineLauncher } from "#renderer/features/navigation/launchers.ts";
 import { useStarlight } from "#renderer/lib/context.ts";
 import { onMainMessage } from "#renderer/lib/main-messages.ts";
 import { ProjectAvatar } from "./project-avatar.tsx";
-import { byRecentUse, projectDestination } from "./project-memory.ts";
+import { byRecentUse, enterProject, projectDestination } from "./project-memory.ts";
 import type { CreateProject } from "./use-create-project.ts";
 
 const SHORTCUT = ["Meta", PROJECT_SWITCHER_KEY];
@@ -57,7 +57,7 @@ export const ProjectSwitcher = ({ project, createProject }: Props) => {
             key={candidate.id}
             icon={<ProjectAvatar project={candidate} />}
             data-project-id={candidate.id}
-            onClick={() => void navigate(projectDestination(candidate.id))}
+            onClick={() => void navigate(enterProject(candidate.id))}
           >
             <span className="min-w-0 flex-1 truncate">{candidate.name}</span>
             {candidate.id === project.id ? <Icon icon={Tick02Icon} size={14} /> : null}

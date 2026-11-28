@@ -19,10 +19,11 @@ import type { RowSelection } from "./row-selection.tsx";
 interface Props {
   readonly chat: ChatSummary;
   readonly age?: string;
+  readonly place?: string | undefined;
   readonly rowSelection?: RowSelection;
 }
 
-export const ChatItem = ({ chat, age, rowSelection }: Props) => {
+export const ChatItem = ({ chat, age, place, rowSelection }: Props) => {
   const { id, projectId, title } = chat;
   const [renaming, setRenaming] = useState(false);
   const confirmDelete = useConfirmDeleteChats();
@@ -53,10 +54,7 @@ export const ChatItem = ({ chat, age, rowSelection }: Props) => {
       </Menu.Item>
       {projectId === null ? null : <FavoriteMenuItem projectId={projectId} target={chatReference(id)} />}
       <Menu.Separator />
-      <Menu.Item
-        icon={Delete02Icon}
-        onClick={() => confirmDelete({ projectId, title, chats: [id], drafts: [] })}
-      >
+      <Menu.Item icon={Delete02Icon} onClick={() => confirmDelete({ title, chats: [id], drafts: [] })}>
         Delete
       </Menu.Item>
     </>
@@ -69,6 +67,7 @@ export const ChatItem = ({ chat, age, rowSelection }: Props) => {
       selected={rowSelection?.selected}
       onClick={rowSelection?.onClick}
       icon={<ChatGlyph provider={chat.provider} status={status} drafted={drafted} />}
+      detail={place}
       trailing={age}
       title={modelName ? `${title}\n${modelName}` : title}
     >

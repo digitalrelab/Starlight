@@ -2,7 +2,7 @@ import { createClient, createQueryOptions } from "@starlight/client";
 import { focusManager, QueryClient } from "@tanstack/react-query";
 import { createHashHistory, createRouter, type ParsedLocation } from "@tanstack/react-router";
 import { portSources } from "./lib/ports.ts";
-import { forgetLocation, rememberLocation } from "./features/projects/project-memory.ts";
+import { forgetLocation, latestProject, rememberLocation } from "./features/projects/project-memory.ts";
 import { PageError } from "./features/shell/page-error.tsx";
 import { anyString, defineStored } from "./lib/storage.ts";
 import { routeTree } from "./routeTree.gen.ts";
@@ -55,7 +55,8 @@ const resolvedProject = () => {
   const { projectId, chatId } = params;
   if (projectId !== undefined) return projectId;
   if (chatId === undefined) return null;
-  return queryClient.getQueryData(context.queries.chat(chatId).queryKey)?.chat.projectId ?? null;
+  const owner = queryClient.getQueryData(context.queries.chat(chatId).queryKey)?.chat.projectId;
+  return owner === latestProject.get() ? (owner ?? null) : null;
 };
 
 const loaded = ({ status }: { readonly status: string }) => status === "success";

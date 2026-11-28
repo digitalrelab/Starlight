@@ -9,8 +9,9 @@ import { directoryLink } from "#renderer/features/navigation/entry-links.ts";
 import { BLUEPRINTS } from "#renderer/features/browser/naming/blueprints.ts";
 import { useNewEntry } from "#renderer/features/browser/naming/new-entry.tsx";
 import { useLastDirectory } from "#renderer/features/projects/project-memory.ts";
+import { NO_PROJECT } from "#renderer/features/projects/project-name.ts";
 import { useCreateProject } from "#renderer/features/projects/use-create-project.ts";
-import { useScope } from "#renderer/features/navigation/use-scope.ts";
+import { useScope } from "#renderer/features/projects/use-scope.ts";
 import { useStarlight } from "#renderer/lib/context.ts";
 import { defineRecents } from "#renderer/lib/recents.ts";
 
@@ -72,11 +73,11 @@ export const useCreations = (shown: boolean): ReadonlyArray<Creation> => {
       key: "chat",
       label: "Chat",
       icon: MessageAdd01Icon,
-      detail: project?.name ?? "Agent",
+      detail: project?.name ?? NO_PROJECT,
       create: (name) => {
         const draft = name === "" ? undefined : crypto.randomUUID();
         if (draft) chatDraft(draft).set(name);
-        void navigate(newChatLink(project?.id ?? null, draft));
+        void navigate(newChatLink(draft));
       },
     },
     { key: "project", label: "Project…", icon: FolderAddIcon, create: createProject.run },

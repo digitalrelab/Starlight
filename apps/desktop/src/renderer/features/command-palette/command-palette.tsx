@@ -2,19 +2,20 @@ import { Message01Icon, Navigation03Icon } from "@hugeicons-pro/core-stroke-roun
 import type { Project } from "@starlight/client";
 import { useStore } from "@starlight/store";
 import { Command, type CommandGroup, type CommandItem, Icon } from "@starlight/ui";
-import { useQueries, useQuery } from "@tanstack/react-query";
+import { useQuery } from "@tanstack/react-query";
 import { useNavigate } from "@tanstack/react-router";
 import { useEffect, useEffectEvent } from "react";
 import { Channel } from "#shared/channels.ts";
 import { chatLink } from "#renderer/features/navigation/chat-links.ts";
 import { FOLDER, prepareBlueprints } from "#renderer/features/browser/naming/blueprints.ts";
 import { byRecentCreation, type Creation, useCreations } from "#renderer/features/creation/use-creations.tsx";
-import { byRecentUse, projectDestination } from "#renderer/features/projects/project-memory.ts";
+import { byRecentUse, enterProject } from "#renderer/features/projects/project-memory.ts";
+import { projectName } from "#renderer/features/projects/project-name.ts";
 import { ProjectAvatar } from "#renderer/features/projects/project-avatar.tsx";
 import { SETTINGS_SECTIONS } from "#renderer/features/settings/settings-pages.ts";
 import { commandPalette } from "#renderer/features/navigation/command-palette.ts";
 import { closeOverlays } from "#renderer/features/navigation/launchers.ts";
-import { useScope } from "#renderer/features/navigation/use-scope.ts";
+import { useScope } from "#renderer/features/projects/use-scope.ts";
 import { useStarlight } from "#renderer/lib/context.ts";
 import { onMainMessage } from "#renderer/lib/main-messages.ts";
 import { useEntryGroups } from "./entry-groups.tsx";
@@ -33,21 +34,16 @@ const creationItem = (creation: Creation, label: string, name: string): CommandI
 const useChatItems = (projects: ReadonlyArray<Project>): ReadonlyArray<CommandItem> => {
   const { queries } = useStarlight();
   const navigate = useNavigate();
-  const names = new Map(projects.map(({ id, name }) => [id, name]));
-  return useQueries({
-    queries: [null, ...names.keys()].map((projectId) => queries.chats(projectId)),
-    combine: (results) =>
-      results
-        .flatMap(({ data }) => data ?? [])
-        .toSorted((a, b) => b.updatedAt - a.updatedAt)
-        .map((chat) => ({
-          key: chat.id,
-          label: chat.title,
-          detail: (chat.projectId && names.get(chat.projectId)) || "Agent",
-          leading: <Icon icon={Message01Icon} />,
-          run: () => navigate(chatLink(chat)),
-        })),
-  });
+  const { data: chats = [] } = useQuery(queries.chats());
+  return chats
+    .toSorted((a, b) => b.updatedAt - a.updatedAt)
+    .map((chat) => ({
+      key: chat.id,
+      label: chat.title,
+      detail: projectName(projects, chat.projectId),
+      leading: <Icon icon={Message01Icon} />,
+      run: () => navigate(chatLink(chat)),
+    }));
 };
 
 const activate = (item: CommandItem) => {
@@ -93,7 +89,7 @@ const SearchPalette = ({ creations }: { readonly creations: ReadonlyArray<Creati
     key: candidate.id,
     label: candidate.name,
     leading: <ProjectAvatar project={candidate} />,
-    run: () => navigate(projectDestination(candidate.id)),
+    run: () => navigate(enterProject(candidate.id)),
   }));
 
   const pages: ReadonlyArray<CommandItem> = [

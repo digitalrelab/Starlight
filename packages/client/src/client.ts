@@ -205,7 +205,7 @@ export const createClient = (ports: PortSources) => {
       cancelSetup: () => host((c) => c.CancelGitHubSetup()),
     },
     chats: {
-      list: (projectId: string | null) => host((c) => c.ListChats({ projectId: optionalId(projectId) })),
+      list: () => host((c) => c.ListChats()),
       get: (chatId: string) => host((c) => c.GetChat({ chatId: chat(chatId) })),
       start: (projectId: string | null, text: string, model: ModelChoice) =>
         host((c) => c.StartChat({ projectId: optionalId(projectId), text, model })),

@@ -472,7 +472,7 @@ export interface UnfinishedReply {
 export class ChatStore extends Context.Service<
   ChatStore,
   {
-    readonly list: (projectId: ProjectId | null) => Effect.Effect<ReadonlyArray<ChatSummary>>;
+    readonly list: Effect.Effect<ReadonlyArray<ChatSummary>>;
     readonly search: (query: string, limit: number) => Effect.Effect<ReadonlyArray<Chat>>;
     readonly find: (id: ChatId) => Effect.Effect<Option.Option<StoredChat>>;
     readonly messages: (id: ChatId) => Effect.Effect<ReadonlyArray<ChatMessage>>;

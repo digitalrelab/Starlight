@@ -6,7 +6,6 @@ export const Route = createFileRoute("/_app/chats/$chatId")({
   loader: async ({ context: { queryClient, queries }, params }) => {
     const { chat } = await queryClient.ensureQueryData(queries.chat(params.chatId));
     await Promise.all([
-      queryClient.ensureQueryData(queries.chats(chat.projectId)),
       chat.projectId === null ? null : queryClient.ensureQueryData(queries.favorites(chat.projectId)),
       queryClient.ensureQueryData(queries.agentProviders()),
     ]);

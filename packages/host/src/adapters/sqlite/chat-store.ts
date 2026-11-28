@@ -67,9 +67,9 @@ export const SqliteChatStoreLive = Layer.effect(ChatStore)(
     });
 
     const list = SqlSchema.findAll({
-      Request: Schema.NullOr(ProjectId),
+      Request: Schema.Void,
       Result: ChatRow,
-      execute: (projectId) => sql`SELECT * FROM chats WHERE project_id IS ${projectId} ORDER BY created_at`,
+      execute: () => sql`SELECT * FROM chats ORDER BY created_at`,
     });
 
     const findChat = SqlSchema.findOneOption({
@@ -99,11 +99,10 @@ export const SqliteChatStoreLive = Layer.effect(ChatStore)(
           Effect.map((rows) => rows.map(toChat)),
           Effect.orDie,
         ),
-      list: (projectId) =>
-        list(projectId).pipe(
-          Effect.map((rows) => rows.map((row) => ({ ...toChat(row), status: row.status }))),
-          Effect.orDie,
-        ),
+      list: list().pipe(
+        Effect.map((rows) => rows.map((row) => ({ ...toChat(row), status: row.status }))),
+        Effect.orDie,
+      ),
       find: (id) =>
         findChat(id).pipe(
           Effect.map(

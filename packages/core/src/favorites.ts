@@ -114,8 +114,9 @@ export class Favorites extends Context.Service<
           const { key, kind, createdAt } = entry;
           return { ...target, key, kind, createdAt };
         }
-        const owned = yield* chats.list(projectId);
-        if (!owned.some(({ id }) => id === target.id)) return yield* new ChatNotFound({ chatId: target.id });
+        const found = yield* chats.find(target.id);
+        if (Option.isNone(found) || found.value.chat.projectId !== projectId)
+          return yield* new ChatNotFound({ chatId: target.id });
         return target;
       });
 

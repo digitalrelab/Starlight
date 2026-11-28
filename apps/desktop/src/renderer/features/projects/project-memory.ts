@@ -27,6 +27,13 @@ export const projectDestination = (projectId: string) => {
   return { ...linkOptions({ to: "/p/$projectId", params: { projectId } }), ...(href ? { href } : {}) };
 };
 
+export const latestProject = recentProjects.latest;
+
+export const enterProject = (projectId: string) => {
+  recentProjects.touch(projectId);
+  return projectDestination(projectId);
+};
+
 export const byRecentUse = (projects: ReadonlyArray<Project>) =>
   recentProjects.sort(projects, ({ id }) => id);
 

@@ -6,6 +6,8 @@ import { FavoriteButton } from "#renderer/features/favorites/favorite-controls.t
 import { PageError } from "#renderer/features/shell/page-error.tsx";
 import { PageHeader } from "#renderer/features/shell/page-header.tsx";
 import { newChatLink } from "#renderer/features/navigation/chat-links.ts";
+import { projectName } from "#renderer/features/projects/project-name.ts";
+import { useScope } from "#renderer/features/projects/use-scope.ts";
 import { useStarlight } from "#renderer/lib/context.ts";
 import { chatDraft } from "./chat-drafts.ts";
 import { useMarkRead } from "./chat-status.ts";
@@ -20,12 +22,17 @@ export const ChatView = ({ chatId }: { readonly chatId: string }) => {
   const stop = useMutation(mutations.stopReply());
   const { id, projectId, title } = detail.chat;
   const transcript = useRef<TranscriptHandle>(null);
-  useMarkRead(id, projectId);
+  useMarkRead(id);
+  const scope = useScope();
+  const { data: projects } = useSuspenseQuery(queries.projects());
 
   return (
     <>
       <PageHeader>
         <span className="truncate font-medium">{title}</span>
+        {projectId === scope.projectId ? null : (
+          <span className="ml-2 shrink-0 text-subtle">{projectName(projects, projectId)}</span>
+        )}
         {projectId === null ? null : (
           <FavoriteButton projectId={projectId} target={chatReference(id)} name={title} className="ml-1.5" />
         )}
@@ -55,4 +62,4 @@ export const ChatView = ({ chatId }: { readonly chatId: string }) => {
 };
 
 export const ChatError = ({ error }: { readonly error: unknown }) =>
-  error instanceof ChatNotFound ? <Navigate {...newChatLink(null)} replace /> : <PageError error={error} />;
+  error instanceof ChatNotFound ? <Navigate {...newChatLink()} replace /> : <PageError error={error} />;

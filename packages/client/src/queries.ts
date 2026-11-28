@@ -56,8 +56,6 @@ const linksKey = ["links"] as const;
 
 const linkedEntryKey = [...linksKey, "linked"] as const;
 
-const chatsKey = ["chats"] as const;
-
 const untilNextReset = (usage: ReadonlyArray<AgentProviderUsage> | undefined) => {
   const now = Date.now();
   const resets = (usage ?? []).flatMap(({ usage }) =>
@@ -206,8 +204,7 @@ const createQueries = (client: StarlightClient) => ({
       gcTime: Infinity,
     }),
 
-  chats: (projectId: string | null) =>
-    queryOptions({ queryKey: [...chatsKey, projectId], queryFn: () => client.chats.list(projectId) }),
+  chats: () => queryOptions({ queryKey: ["chats"], queryFn: () => client.chats.list() }),
 
   chat: (id: string) =>
     queryOptions({
@@ -434,7 +431,7 @@ const createMutations = (client: StarlightClient, queryClient: QueryClient, quer
         queryClient.removeQueries({ queryKey: directoryKey(projectId) });
         queryClient.removeQueries(queries.favorites(projectId));
         return Promise.all([
-          queryClient.invalidateQueries({ queryKey: chatsKey }),
+          queryClient.invalidateQueries(queries.chats()),
           queryClient.invalidateQueries({ queryKey: chatKey }),
         ]);
       },
@@ -505,7 +502,7 @@ const createSubscriptions = (client: StarlightClient, queryClient: QueryClient, 
       queryClient.setQueryData(queries.agentUsage().queryKey, usage);
       void queryClient.invalidateQueries({ queryKey: queries.usageHistory().queryKey });
     }),
-  chats: () => client.chats.watchList(() => void queryClient.invalidateQueries({ queryKey: chatsKey })),
+  chats: () => client.chats.watchList(() => void queryClient.invalidateQueries(queries.chats())),
   chat: (id: string) => {
     const { queryKey } = queries.chat(id);
     const update = (change: (detail: ChatDetail) => ChatDetail) =>
