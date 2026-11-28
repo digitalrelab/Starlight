@@ -14,7 +14,7 @@ import {
   WidgetType,
 } from "@codemirror/view";
 import { destinationOf, unescape } from "#text.ts";
-import { type Store, storeOf } from "./store.ts";
+import { type Store, storeOf } from "@starlight/editor/store";
 
 const CHIP = "md-mention";
 

@@ -86,6 +86,26 @@
   @apply bg-selection;
 }
 
+.editor .cm-editor .cm-panels {
+  color: inherit;
+  background: none;
+  border: none;
+}
+
+.editor .find-panel {
+  position: absolute;
+  top: 0.75rem;
+  right: 1rem;
+}
+
+.editor .cm-editor .cm-searchMatch {
+  @apply bg-warning;
+}
+
+.editor .cm-editor .cm-searchMatch-selected {
+  @apply bg-warning-bold/50;
+}
+
 .editor .cm-editor .cm-placeholder {
   @apply text-subtlest;
 }
