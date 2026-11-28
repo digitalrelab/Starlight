@@ -2,6 +2,7 @@ import { EntryId, type EntryRef, linkTargetOf, referenceUrl, relativeUrlOf } fro
 import type { SourceDriver } from "./ports.ts";
 
 const SUFFIX = /[?#].*$/s;
+const UPWARD = /(?:\\?\.|%2e){2}/i;
 const VERBATIM = /[a-z\d]+/gi;
 
 export interface Relocation {
@@ -49,11 +50,20 @@ export const trackRelocations = (relocations: ReadonlyArray<Relocation>) => {
   const before = (ref: EntryRef) =>
     relocations.reduceRight((at, { driver, from, to }) => rebase(driver, at, to, from), ref);
 
+  const mayChange = (driver: SourceDriver, document: EntryRef, text: string) => {
+    const directory = driver.parent(document.id);
+    const directoryBefore = driver.parent(before(document).id);
+    const staysInDirectory = isSame(now({ ...document, id: directoryBefore }).id, directory);
+    return (
+      !staysInDirectory ||
+      landmarks.some((landmark) => text.includes(landmark)) ||
+      (!isSame(directoryBefore, directory) && UPWARD.test(text))
+    );
+  };
+
   return {
     now,
-    changedDirectory: (driver: SourceDriver, document: EntryRef) =>
-      driver.parent(before(document).id) !== driver.parent(document.id),
-    mayBeLinkedFrom: (text: string) => landmarks.some((landmark) => text.includes(landmark)),
+    mayChange,
     movedLink: (driver: SourceDriver, document: EntryRef, url: string): MovedLink | undefined => {
       const link = linkTargetOf(url);
       switch (link?._tag) {

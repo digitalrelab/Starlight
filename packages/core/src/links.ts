@@ -4,6 +4,7 @@ import {
   type EntryRef,
   fileKindOf,
   type LinkUpdate,
+  MAX_TEXT_BYTES,
   type Project,
 } from "@starlight/contracts";
 import { destinationsIn, replaceDestinations } from "@starlight/markdown-syntax";
@@ -26,7 +27,6 @@ import { type Relocation, trackRelocations } from "./relocations.ts";
 import { decodeLossless, decodeText } from "./text.ts";
 
 const MARKDOWN: Condition = { _tag: "Kind", kinds: ["markdown"] };
-const MAX_DOCUMENT_BYTES = 16 * 1024 ** 2;
 const CONCURRENCY = 16;
 const RETRIES = 3;
 const TIME_LIMIT: Duration.Input = "1 minute";
@@ -70,11 +70,10 @@ export class Links extends Context.Service<
         const owner = ownerOf(owners, driver, document);
         if (!owner) return undefined;
         const { entry, read } = yield* files.open(owner.project.id, document);
-        if (entry.size > MAX_DOCUMENT_BYTES) return undefined;
-        const bytes = yield* read(MAX_DOCUMENT_BYTES);
-        const isCandidate =
-          tracked.changedDirectory(driver, document) || tracked.mayBeLinkedFrom(yield* decodeText(bytes));
-        const decoded = isCandidate ? yield* decodeLossless(bytes) : undefined;
+        if (entry.size > MAX_TEXT_BYTES) return undefined;
+        const bytes = yield* read(MAX_TEXT_BYTES);
+        const mayChange = tracked.mayChange(driver, document, yield* decodeText(bytes));
+        const decoded = mayChange ? yield* decodeLossless(bytes) : undefined;
         if (!decoded) return undefined;
         const moved = destinationsIn(decoded.text).flatMap((destination) => {
           const link = tracked.movedLink(driver, document, destination.url);
@@ -118,7 +117,7 @@ export class Links extends Context.Service<
           const updating = plan(tracked, owners, document).pipe(
             Effect.orElseSucceed(() => undefined),
             Effect.flatMap((planned) =>
-              planned ? Effect.as(Effect.uninterruptible(planned.write), planned.links) : Effect.succeed(0),
+              planned ? Effect.as(planned.write, planned.links) : Effect.succeed(0),
             ),
             Effect.retry({ while: ({ _tag }) => _tag === "VersionConflict", times: RETRIES }),
           );

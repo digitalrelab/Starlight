@@ -10,6 +10,6 @@ export const toastLinkUpdate = ({ links, documents, failed, unchecked }: LinkUpd
   if (unchecked > 0)
     toastFailure(
       `Couldn’t check ${formatCount(unchecked, "document")} for links`,
-      "It took too long. Links in them to what you moved may be broken.",
+      "It took too long, so some links may be broken.",
     );
 };

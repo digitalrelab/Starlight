@@ -55,6 +55,7 @@ export {
   DirectoryMissing,
   fileKindOf,
   linkTargetOf,
+  MAX_TEXT_BYTES,
   mediaTypeOf,
   referenceUrl,
   relativeUrlOf,
