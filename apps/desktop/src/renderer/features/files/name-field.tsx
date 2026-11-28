@@ -3,7 +3,7 @@ import { cn, Tooltip } from "@starlight/ui";
 import { useMutation } from "@tanstack/react-query";
 import { type SyntheticEvent, useRef, useState } from "react";
 import { useStarlight } from "#renderer/lib/context.ts";
-import { splitName } from "./entry-name.tsx";
+import { NAME_TEXT, splitName } from "./entry-name.tsx";
 
 export type NameDraft = { readonly name: string; readonly problem: string | null } & (
   | { readonly target: null; readonly kind: CreatableKind }
@@ -91,7 +91,7 @@ export const NameField = ({ projectId, directory, draft, className, onNamed, onE
         onDoubleClick={stopPropagation}
         onPointerDown={stopPropagation}
         onContextMenu={stopPropagation}
-        className={cn("min-w-0 flex-1 bg-transparent outline-none", className)}
+        className={cn("min-w-0 flex-1 bg-transparent outline-none", NAME_TEXT, className)}
       />
     </Tooltip>
   );
