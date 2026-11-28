@@ -5,9 +5,9 @@ import {
   type FileSource,
   type FileVersion,
   mediaTypeOf,
+  type Preview,
   type ProjectId,
   type SourceError,
-  type Preview,
   VersionConflict,
   type WriteError,
 } from "@starlight/contracts";
@@ -91,11 +91,13 @@ export class Files extends Context.Service<
         open: Effect.fn("Files.open")(function* (projectId, requested) {
           const located = yield* projects.locateFile(projectId, requested);
           const { driver, file, entry } = located;
+          const token = yield* Effect.cached(
+            Effect.map(bind(located), (bound) => tokens.issue(file, bound.entry)),
+          );
           return {
             entry,
             read: (limit) => driver.read(file.id, Math.min(limit, entry.size)),
-            preview: (size) =>
-              Effect.flatMap(bind(located), (bound) => previews.read(tokens.issue(file, bound.entry), size)),
+            preview: (size) => Effect.flatMap(token, (issued) => previews.read(issued, size)),
           };
         }),
         write: Effect.fn("Files.write")(function* (projectId, requested, content, base) {

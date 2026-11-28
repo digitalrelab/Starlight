@@ -1,9 +1,9 @@
 import {
   DesktopRpcs,
-  type PixelSample,
-  SampleFailed,
   type FileToken,
+  type PixelSample,
   type Preview,
+  SampleFailed,
   TrashFailed,
 } from "@starlight/contracts";
 import { Context, Effect, Layer, Option } from "effect";
