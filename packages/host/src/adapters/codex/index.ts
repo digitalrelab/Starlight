@@ -214,6 +214,10 @@ export const makeCodexDriver = (workingDirectory: string): AgentProviderDriver =
               Queue.offerUnsafe(queue, toolEvent);
             } else if (method === "item/agentMessage/delta") {
               Queue.offerUnsafe(queue, { _tag: "TextAppended", text: String(params["delta"]) });
+            } else if (method === "item/reasoning/summaryPartAdded") {
+              Queue.offerUnsafe(queue, { _tag: "ThinkingStarted" });
+            } else if (method === "item/reasoning/summaryTextDelta") {
+              Queue.offerUnsafe(queue, { _tag: "ThinkingAppended", text: String(params["delta"]) });
             } else if (method === "error" && params["willRetry"] === false) {
               fail((params["error"] as { message: string }).message);
             } else if (method === "turn/completed") {
@@ -244,6 +248,7 @@ export const makeCodexDriver = (workingDirectory: string): AgentProviderDriver =
                 input: [{ type: "text", text: prompt, text_elements: [] }],
                 model: model.model,
                 effort,
+                summary: "concise",
                 disabledPluginIds: connection.plugins,
               }),
             catch: AgentTurnFailed.from,

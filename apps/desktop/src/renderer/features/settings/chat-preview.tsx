@@ -1,6 +1,6 @@
 import { Item } from "@starlight/ui";
 import { Composer } from "#renderer/features/agent/composer.tsx";
-import { Message } from "#renderer/features/agent/transcript.tsx";
+import { Message } from "#renderer/features/agent/message.tsx";
 import { defineStore } from "#renderer/lib/store.ts";
 
 const REPLY = `It holds **12 photos** from a weekend trip and a \`notes.md\` with the itinerary:
@@ -16,8 +16,9 @@ const draft = defineStore("");
 
 export const ChatPreview = () => (
   <Item.Panel inert className="flex flex-col gap-6 bg-surface-sunken">
-    <Message role="user" parts={[{ _tag: "Text", text: "What’s in this folder?" }]} />
+    <Message id="question" role="user" parts={[{ _tag: "Text", text: "What’s in this folder?" }]} />
     <Message
+      id="reply"
       role="assistant"
       parts={[
         { _tag: "Tool", id: "list", title: "Listed **Weekend trip**", status: "done" },

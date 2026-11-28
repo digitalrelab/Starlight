@@ -46,8 +46,8 @@ const titleFrom = (text: string) => {
 
 const appendChange = (changes: Array<DraftChange>, change: DraftChange) => {
   const last = changes.at(-1);
-  if (change._tag === "TextAppended" && last?._tag === "TextAppended") {
-    changes[changes.length - 1] = { _tag: "TextAppended", text: last.text + change.text };
+  if ((change._tag === "TextAppended" || change._tag === "ThinkingAppended") && last?._tag === change._tag) {
+    changes[changes.length - 1] = { _tag: change._tag, text: last.text + change.text };
   } else {
     changes.push(change);
   }

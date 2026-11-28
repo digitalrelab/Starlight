@@ -51,6 +51,7 @@ export const openSession = async (
       permissionMode: "dontAsk",
       settingSources: [],
       includePartialMessages: true,
+      thinking: { type: "adaptive", display: "summarized" },
       ...(resume === undefined ? {} : { resume }),
     },
   });
