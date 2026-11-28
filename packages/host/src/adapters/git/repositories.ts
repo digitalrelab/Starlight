@@ -111,7 +111,9 @@ export const makeGitRepositories: Effect.Effect<RepositoryDriver> = Effect.gen(f
     changes: Effect.fnUntraced(function* ({ id, root, gitDir }, scope, limit) {
       const executable = yield* git;
       if (Option.isNone(executable))
-        return yield* new RepositoryFailed({ message: "Git isn’t installed. Set it up in Settings › Git." });
+        return yield* new RepositoryFailed({
+          message: "Git isn’t installed. Set it up in Settings › Connections.",
+        });
       const current = yield* Effect.promise(() => orUndefined(inspect(root)));
       if (current?.id !== id || current.gitDir !== gitDir)
         return yield* new RepositoryFailed({ message: "This repository was moved, replaced or deleted." });
