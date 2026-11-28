@@ -116,9 +116,9 @@ const createQueries = (client: StarlightClient) => ({
       refetchOnWindowFocus: true,
     }),
 
-  agentProviderUpdate: (provider: AgentProviderId, version: string | undefined) =>
+  agentProviderHasUpdate: (provider: AgentProviderId, version: string | undefined) =>
     queryOptions({
-      queryKey: ["agentProviderUpdate", provider, version],
+      queryKey: ["agentProviderHasUpdate", provider, version],
       queryFn: () => client.agents.hasUpdate(provider),
     }),
 

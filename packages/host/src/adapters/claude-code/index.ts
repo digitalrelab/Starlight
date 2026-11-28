@@ -52,9 +52,9 @@ export const makeClaudeCodeDriver = (workingDirectory: string): AgentProviderDri
       findExecutable,
       installer: { url: "https://claude.ai/install.sh", shell: "/bin/bash" },
       release: {
-        installedIn: "/claude/versions/",
+        installPath: "/claude/versions/",
         url: "https://downloads.claude.ai/claude-code-releases/stable",
-        versionIn: (body) => body,
+        readVersion: (body) => body,
       },
       signIn: ["auth", "login"],
       onSetUp: pool.discardSpare,

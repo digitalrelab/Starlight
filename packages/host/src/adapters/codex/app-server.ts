@@ -43,16 +43,18 @@ export const connectAppServer = async (executable: string) => {
   let holds = 0;
   let retired = false;
 
-  const stopIfUnused = () => {
-    if (retired && holds === 0 && pending.size === 0) child.kill();
-  };
-
   const send = (message: object) => child.stdin.write(`${JSON.stringify(message)}\n`);
 
   const stop = (error: Error) => {
     alive = false;
     for (const waiter of pending.values()) waiter.reject(error);
     pending.clear();
+  };
+
+  const stopIfUnused = () => {
+    if (!retired || holds > 0 || pending.size > 0) return;
+    alive = false;
+    child.kill();
   };
 
   const answerOf = (request: Inbound) => {

@@ -6,15 +6,9 @@ import {
   AgentTurnFailed,
 } from "@starlight/core";
 import { Cause, Effect, Option, Queue, Schema, Stream } from "effect";
-import {
-  AGENT_INSTRUCTIONS,
-  asError,
-  capitalized,
-  effortLabel,
-  isNewer,
-  readStatus,
-} from "#adapters/agent.ts";
+import { AGENT_INSTRUCTIONS, asError, capitalized, effortLabel, readStatus } from "#adapters/agent.ts";
 import { makeSetup } from "#adapters/setup.ts";
+import { isNewer } from "#adapters/version.ts";
 import type { Inbound } from "./app-server.ts";
 import { type Connection, findExecutable, makeConnector } from "./connection.ts";
 import { answerToolCalls, threadTools, toolEventOf } from "./tools.ts";
@@ -53,7 +47,7 @@ const VERSIONED_SLUG = /^gpt-([\d.]+)-(.+)$/;
 
 const lineOf = (slug: string) => {
   const match = VERSIONED_SLUG.exec(slug);
-  return match?.[1] && match[2] ? { family: match[2], version: match[1].split(".").map(Number) } : undefined;
+  return match?.[1] && match[2] ? { family: match[2], version: match[1] } : undefined;
 };
 
 const isLegacy = (model: CodexModel, catalog: ReadonlyArray<CodexModel>) => {
@@ -164,9 +158,9 @@ export const makeCodexDriver = (workingDirectory: string): AgentProviderDriver =
         env: { CODEX_NON_INTERACTIVE: "1" },
       },
       release: {
-        installedIn: "/packages/standalone/",
+        installPath: "/packages/standalone/",
         url: "https://releases.openai.com/codex/channels/latest",
-        versionIn: (body) => decodeChannel(body).tag_name,
+        readVersion: (body) => decodeChannel(body).tag_name,
       },
       signIn: ["login"],
       onSetUp: retire,

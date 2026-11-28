@@ -124,7 +124,7 @@ const ReadyRow = ({
   readonly status: Extract<AgentProvider["status"], { _tag: "Ready" }>;
 }) => {
   const { queries } = useStarlight();
-  const { data: hasUpdate } = useQuery(queries.agentProviderUpdate(provider.id, status.version));
+  const { data: hasUpdate } = useQuery(queries.agentProviderHasUpdate(provider.id, status.version));
   const description = (
     <Item.Description className="flex min-w-0 items-center gap-2">
       {status.account ? <span className="truncate">{status.account}</span> : null}

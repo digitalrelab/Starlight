@@ -1,11 +1,10 @@
 import { type ChildProcess, spawn } from "node:child_process";
 import { Effect, Option } from "effect";
 import { asError } from "./agent.ts";
+import { fetchText } from "./http.ts";
 import { checkForUpdate, type Release } from "./release.ts";
 
 const INSTALL_TIMEOUT_MS = 10 * 60 * 1000;
-
-const UPDATE_TIMEOUT_MS = 10 * 60 * 1000;
 
 const SIGN_IN_TIMEOUT_MS = 5 * 60 * 1000;
 
@@ -39,15 +38,9 @@ const stopGroup = ({ pid }: ChildProcess) => {
   } catch {}
 };
 
-const download = async (url: string) => {
-  const response = await fetch(url);
-  if (!response.ok) throw new Error(`Couldn't download the installer (HTTP ${response.status}).`);
-  return response.text();
-};
-
 export const makeSetup = ({ findExecutable, installer, release, signIn, onSetUp }: Setup) => {
   let running: Promise<void> | undefined;
-  let child: ChildProcess | undefined;
+  let stopRunning: (() => void) | undefined;
   let cancelled = false;
 
   const execute = ({ file, args, env, timeout, timedOut }: Command) =>
@@ -57,8 +50,14 @@ export const makeSetup = ({ findExecutable, installer, release, signIn, onSetUp 
         stdio: ["ignore", "ignore", "pipe"],
         detached: true,
       });
-      child = spawned;
-      const timer = setTimeout(() => stopGroup(spawned), timeout);
+      const stop = () => stopGroup(spawned);
+      stopRunning = stop;
+      process.once("exit", stop);
+      let expired = false;
+      const timer = setTimeout(() => {
+        expired = true;
+        stop();
+      }, timeout);
       let stderr = "";
       spawned.stderr.setEncoding("utf8").on("data", (chunk: string) => {
         stderr = (stderr + chunk).slice(-STDERR_TAIL);
@@ -66,11 +65,12 @@ export const makeSetup = ({ findExecutable, installer, release, signIn, onSetUp 
       spawned.on("error", reject);
       spawned.on("close", (code, signal) => {
         clearTimeout(timer);
-        child = undefined;
+        process.off("exit", stop);
+        stopRunning = undefined;
         if (code === 0 || cancelled) return resolve();
-        if (signal) return reject(new Error(timedOut));
+        if (expired) return reject(new Error(timedOut));
         const reason = stderr.trim().split("\n").at(-1)?.trim();
-        reject(new Error(reason || `${file} exited with code ${code}.`));
+        reject(new Error(reason || `${file} exited with ${signal ?? `code ${code}`}.`));
       });
     });
 
@@ -105,7 +105,7 @@ export const makeSetup = ({ findExecutable, installer, release, signIn, onSetUp 
     hasUpdate,
     install: step(async () => ({
       file: installer.shell,
-      args: ["-c", await download(installer.url)],
+      args: ["-c", await fetchText(installer.url)],
       env: installer.env,
       timeout: INSTALL_TIMEOUT_MS,
       timedOut: "The installer took too long.",
@@ -113,7 +113,7 @@ export const makeSetup = ({ findExecutable, installer, release, signIn, onSetUp 
     update: step(async () => ({
       file: await installed(),
       args: ["update"],
-      timeout: UPDATE_TIMEOUT_MS,
+      timeout: INSTALL_TIMEOUT_MS,
       timedOut: "The update took too long.",
       verify: async () => {
         if (await Effect.runPromise(hasUpdate)) throw new Error("The update didn't install a newer version.");
@@ -127,7 +127,7 @@ export const makeSetup = ({ findExecutable, installer, release, signIn, onSetUp 
     })),
     cancelSetup: Effect.sync(() => {
       cancelled = true;
-      if (child) stopGroup(child);
+      stopRunning?.();
     }),
   };
 };
