@@ -255,4 +255,12 @@ export const migrations = Migrator.fromRecord({
       )
     `;
   }),
+  "0017_cataloged": Effect.gen(function* () {
+    const sql = yield* SqlClient.SqlClient;
+    yield* sql`ALTER TABLE entries ADD COLUMN cataloged INTEGER NOT NULL DEFAULT 0`;
+    yield* sql`
+      CREATE INDEX entries_by_catalog ON entries (source, cataloged, parent, id)
+      WHERE kind = 'file' AND ignored = 0 AND concealed = 0
+    `;
+  }),
 });
