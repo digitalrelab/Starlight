@@ -33,14 +33,12 @@ export const useModelChoice = (chat?: Chat) => {
   const scope = chat?.id ?? "";
   const [picked, setPicked] = useState<{ readonly scope: string; readonly choice: ModelChoice } | null>(null);
 
-  const chatProvider = chat && data.find((provider) => provider.id === chat.provider);
-  const providers = (chatProvider ? [chatProvider] : data).filter(
-    (provider) => provider.status._tag === "Ready",
-  );
+  const candidates = chat ? data.filter((provider) => provider.id === chat.provider) : data;
+  const providers = candidates.filter((provider) => provider.status._tag === "Ready");
   const wanted = picked?.scope === scope ? picked.choice : (chat ?? stored);
 
   return {
-    chatProvider,
+    chatProvider: chat && candidates[0],
     providers,
     choice: resolve(providers, wanted),
     choose: (choice: ModelChoice) => {

@@ -1,6 +1,6 @@
 import type { AgentProviderStatus, AgentUsage } from "@starlight/contracts";
-import { Effect } from "effect";
-import { COMMAND_TIMEOUT_MS } from "./cli.ts";
+import { Effect, Option } from "effect";
+import { COMMAND_TIMEOUT_MS, output } from "./cli.ts";
 
 export const AGENT_INSTRUCTIONS =
   "You are the assistant inside Starlight, a desktop file manager. Answer clearly and concisely. You can only reach the user's files through the tools Starlight gives you.";
@@ -13,14 +13,35 @@ export const effortLabel = (effort: string) => EFFORT_LABELS[effort] ?? capitali
 
 export const asError = (cause: unknown) => (cause instanceof Error ? cause : new Error(String(cause)));
 
-export const notInstalled = (setupUrl: string): AgentProviderStatus => ({ _tag: "NotInstalled", setupUrl });
+const VERSION = /\d+(?:\.\d+)+\S*/;
 
-export const signedOut = (signInCommand: string): AgentProviderStatus => ({
-  _tag: "SignedOut",
+type AgentAccount = Omit<Extract<AgentProviderStatus, { _tag: "Ready" }>, "_tag" | "version">;
+
+interface StatusSource {
+  readonly findExecutable: Effect.Effect<Option.Option<string>>;
+  readonly setupUrl: string;
+  readonly signInCommand: string;
+  readonly account: (
+    executable: string,
+  ) => Effect.Effect<AgentAccount | undefined, { readonly message: string }>;
+}
+
+export const readStatus = ({
+  findExecutable,
+  setupUrl,
   signInCommand,
-});
-
-export const failed = (message: string): AgentProviderStatus => ({ _tag: "Failed", message });
+  account,
+}: StatusSource): Effect.Effect<AgentProviderStatus> =>
+  Effect.gen(function* () {
+    const executable = yield* findExecutable;
+    if (Option.isNone(executable)) return { _tag: "NotInstalled", setupUrl } as const;
+    const [version, signedIn] = yield* Effect.all(
+      [output(executable.value, ["--version"]), account(executable.value)],
+      { concurrency: "unbounded" },
+    );
+    if (!signedIn) return { _tag: "SignedOut", signInCommand } as const;
+    return { _tag: "Ready", version: VERSION.exec(version)?.[0] ?? version, ...signedIn } as const;
+  }).pipe(Effect.catch((error) => Effect.succeed({ _tag: "Failed", message: error.message } as const)));
 
 export const unavailable = (message: string): AgentUsage => ({ _tag: "Unavailable", message });
 

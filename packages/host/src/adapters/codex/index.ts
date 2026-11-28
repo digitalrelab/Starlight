@@ -1,4 +1,4 @@
-import { type AgentModel, type AgentProviderStatus, type ModelChoice, ModelId } from "@starlight/contracts";
+import { type AgentModel, type ModelChoice, ModelId } from "@starlight/contracts";
 import {
   type AgentProviderDriver,
   type AgentToolkit,
@@ -6,16 +6,7 @@ import {
   AgentTurnFailed,
 } from "@starlight/core";
 import { Cause, Effect, Option, Queue, Stream } from "effect";
-import {
-  AGENT_INSTRUCTIONS,
-  asError,
-  capitalized,
-  effortLabel,
-  failed,
-  notInstalled,
-  signedOut,
-} from "#adapters/agent.ts";
-import { output } from "#adapters/cli.ts";
+import { AGENT_INSTRUCTIONS, asError, capitalized, effortLabel, readStatus } from "#adapters/agent.ts";
 import type { Inbound } from "./app-server.ts";
 import { type Connection, findExecutable, makeConnector } from "./connection.ts";
 import { answerToolCalls, threadTools, toolEventOf } from "./tools.ts";
@@ -45,10 +36,6 @@ interface Opened {
 interface TurnCompleted {
   readonly turn: { readonly status: string; readonly error: { readonly message: string } | null };
 }
-
-const SETUP_URL = "https://developers.openai.com/codex/cli";
-
-const SIGN_IN_COMMAND = "codex login";
 
 const VERSIONED_SLUG = /^gpt-([\d.]+)-(.+)$/;
 
@@ -140,31 +127,29 @@ export const makeCodexDriver = (workingDirectory: string): AgentProviderDriver =
     (await listModels(connection)).find((candidate) => candidate.model === model.model)
       ?.defaultReasoningEffort;
 
-  const status: Effect.Effect<AgentProviderStatus> = Effect.gen(function* () {
-    const executable = yield* findExecutable;
-    if (Option.isNone(executable)) return notInstalled(SETUP_URL);
-    const [version, { account }] = yield* Effect.all(
-      [
-        output(executable.value, ["--version"]),
-        Effect.tryPromise({
-          try: () => connect().then(({ server }) => server.request<CodexAccount>("account/read", {})),
-          catch: asError,
-        }),
-      ],
-      { concurrency: "unbounded" },
-    );
-    if (!account) return signedOut(SIGN_IN_COMMAND);
-    return {
-      _tag: "Ready",
-      version: version.split(" ").at(-1) ?? version,
-      ...(account.email ? { account: account.email } : {}),
-      ...(account.planType
-        ? { plan: capitalized(account.planType) }
-        : account.type === "apiKey"
-          ? { plan: "API key" }
-          : {}),
-    } satisfies AgentProviderStatus;
-  }).pipe(Effect.catch((error) => Effect.succeed(failed(error.message))));
+  const status = readStatus({
+    findExecutable,
+    setupUrl: "https://developers.openai.com/codex/cli",
+    signInCommand: "codex login",
+    account: () =>
+      Effect.tryPromise({
+        try: () => connect().then(({ server }) => server.request<CodexAccount>("account/read", {})),
+        catch: asError,
+      }).pipe(
+        Effect.map(({ account }) =>
+          account
+            ? {
+                ...(account.email ? { account: account.email } : {}),
+                ...(account.planType
+                  ? { plan: capitalized(account.planType) }
+                  : account.type === "apiKey"
+                    ? { plan: "API key" }
+                    : {}),
+              }
+            : undefined,
+        ),
+      ),
+  });
 
   return {
     name: "Codex",
