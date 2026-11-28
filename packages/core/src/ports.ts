@@ -31,6 +31,7 @@ import type {
   Rendition,
   RepositoryHead,
   RepositoryId,
+  TrustedRepository,
   ChangeType,
   Project,
   ProjectIcon,
@@ -174,8 +175,9 @@ export class RepositoryDrivers extends Context.Service<
 export class RepositoryTrustStore extends Context.Service<
   RepositoryTrustStore,
   {
+    readonly list: Effect.Effect<ReadonlyArray<TrustedRepository>>;
     readonly has: (id: RepositoryId) => Effect.Effect<boolean>;
-    readonly add: (id: RepositoryId) => Effect.Effect<void>;
+    readonly add: (repository: TrustedRepository) => Effect.Effect<void>;
     readonly remove: (id: RepositoryId) => Effect.Effect<void>;
   }
 >()("@starlight/core/RepositoryTrustStore") {}

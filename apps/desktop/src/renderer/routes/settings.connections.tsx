@@ -7,22 +7,22 @@ import { RefreshButton } from "#renderer/features/settings/refresh-button.tsx";
 import { SettingsPage } from "#renderer/features/settings/settings-page.tsx";
 import { useStarlight } from "#renderer/lib/context.ts";
 
-export const Route = createFileRoute("/settings/git")({
+export const Route = createFileRoute("/settings/connections")({
   loader: ({ context: { queryClient, queries } }) => {
     void queryClient.prefetchQuery(queries.git());
     void queryClient.prefetchQuery(queries.gitHub());
   },
-  component: Git,
+  component: Connections,
 });
 
-function Git() {
+function Connections() {
   const { queries } = useStarlight();
   const git = useQuery({ ...queries.git(), throwOnError: true });
   const gitHub = useQuery({ ...queries.gitHub(), throwOnError: true });
 
   return (
     <SettingsPage
-      title="Git"
+      title="Connections"
       titleActions={
         <RefreshButton
           refreshing={git.isFetching || gitHub.isFetching}
@@ -37,6 +37,15 @@ function Git() {
         <GitRow status={git.data} />
         <GitHubRow status={gitHub.data} />
       </Item.List>
+      <p className="px-4 text-xs text-subtlest">
+        <a href="https://git-scm.com/community/logos" target="_blank" rel="noreferrer">
+          Git logo
+        </a>{" "}
+        by Jason Long, recolored, under{" "}
+        <a href="https://creativecommons.org/licenses/by/3.0/" target="_blank" rel="noreferrer">
+          CC BY 3.0
+        </a>
+      </p>
     </SettingsPage>
   );
 }
