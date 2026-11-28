@@ -32,7 +32,7 @@ export const ListingActions = ({
   children,
 }: Props) => {
   const { onOpenChange, finalFocus, start } = useNamingMenu();
-  const create = useNewEntry(onCompose);
+  const create = useNewEntry();
   const [target, setTarget] = useState<Entry | null>(null);
   const [trashing, setTrashing] = useState<Trashing>({ open: false, entries: [] });
   const listing = useRef<HTMLDivElement>(null);
@@ -76,7 +76,10 @@ export const ListingActions = ({
               </Menu.Item>
             </>
           ) : (
-            <NewEntryItems pick={(blueprint) => void create(projectId, directory, blueprint)} start={start} />
+            <NewEntryItems
+              pick={(blueprint) => void create({ projectId, directory, blueprint, onCompose })}
+              start={start}
+            />
           )}
         </ContextMenu.Popup>
       </ContextMenu.Root>

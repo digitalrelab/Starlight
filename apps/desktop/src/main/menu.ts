@@ -8,11 +8,19 @@ import { historyMenu } from "./history.ts";
 const sendToFocused = (channel: string, ...args: ReadonlyArray<unknown>) =>
   BrowserWindow.getFocusedWindow()?.webContents.send(channel, ...args);
 
-const zoomItem = (label: string, accelerator: string, step: ZoomStep): MenuItemConstructorOptions => ({
+const sendItem = (
+  label: string,
+  accelerator: string,
+  channel: string,
+  ...args: ReadonlyArray<unknown>
+): MenuItemConstructorOptions => ({
   label,
   accelerator,
-  click: () => sendToFocused(Channel.zoomStep, step),
+  click: () => sendToFocused(channel, ...args),
 });
+
+const zoomItem = (label: string, accelerator: string, step: ZoomStep) =>
+  sendItem(label, accelerator, Channel.zoomStep, step);
 
 export const installMenu = () =>
   Menu.setApplicationMenu(
@@ -21,16 +29,8 @@ export const installMenu = () =>
       {
         label: "File",
         submenu: [
-          {
-            label: "New…",
-            accelerator: `CommandOrControl+${CREATE_PALETTE_KEY}`,
-            click: () => sendToFocused(Channel.createPalette),
-          },
-          {
-            label: "New Folder",
-            accelerator: `CommandOrControl+Shift+${CREATE_PALETTE_KEY}`,
-            click: () => sendToFocused(Channel.newFolder),
-          },
+          sendItem("New…", `CommandOrControl+${CREATE_PALETTE_KEY}`, Channel.createPalette),
+          sendItem("New Folder", `CommandOrControl+Shift+${CREATE_PALETTE_KEY}`, Channel.newFolder),
           { type: "separator" },
           { role: "close" },
         ],
@@ -39,16 +39,8 @@ export const installMenu = () =>
       {
         label: "View",
         submenu: [
-          {
-            label: "Command Palette…",
-            accelerator: `CommandOrControl+${COMMAND_PALETTE_KEY}`,
-            click: () => sendToFocused(Channel.commandPalette),
-          },
-          {
-            label: "Switch Project…",
-            accelerator: `CommandOrControl+${PROJECT_SWITCHER_KEY}`,
-            click: () => sendToFocused(Channel.projectSwitcher),
-          },
+          sendItem("Command Palette…", `CommandOrControl+${COMMAND_PALETTE_KEY}`, Channel.commandPalette),
+          sendItem("Switch Project…", `CommandOrControl+${PROJECT_SWITCHER_KEY}`, Channel.projectSwitcher),
           { type: "separator" },
           { role: "reload" },
           { role: "forceReload" },
@@ -58,11 +50,7 @@ export const installMenu = () =>
           zoomItem("Zoom In", "CommandOrControl+=", "in"),
           zoomItem("Zoom Out", "CommandOrControl+-", "out"),
           { type: "separator" },
-          {
-            label: "Toggle Hidden Files",
-            accelerator: "CommandOrControl+Shift+.",
-            click: () => BrowserWindow.getFocusedWindow()?.webContents.send(Channel.toggleHiddenFiles),
-          },
+          sendItem("Toggle Hidden Files", "CommandOrControl+Shift+.", Channel.toggleHiddenFiles),
           { type: "separator" },
           { role: "togglefullscreen" },
         ],

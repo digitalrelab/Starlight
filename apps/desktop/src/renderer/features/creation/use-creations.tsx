@@ -1,15 +1,15 @@
 import { FolderAddIcon, MessageAdd01Icon } from "@hugeicons-pro/core-stroke-rounded";
-import { type EntryRef, entryKey } from "@starlight/client";
 import type { IconProps } from "@starlight/ui";
 import { useQuery } from "@tanstack/react-query";
 import { useNavigate } from "@tanstack/react-router";
 import { chatDraft } from "#renderer/features/agent/chat-drafts.ts";
 import { newChatLink } from "#renderer/features/agent/chat-links.ts";
-import { directoryLink, toFileSearch } from "#renderer/features/browser/directory-search.ts";
+import { composeLink, directoryLink } from "#renderer/features/browser/directory-search.ts";
 import { BLUEPRINTS } from "#renderer/features/browser/naming/blueprints.ts";
 import { useNewEntry } from "#renderer/features/browser/naming/new-entry.tsx";
+import { useLastDirectory } from "#renderer/features/projects/project-memory.ts";
 import { useCreateProject } from "#renderer/features/projects/use-create-project.ts";
-import { useScope, useScopeDirectory } from "#renderer/features/shell/use-scope.ts";
+import { useScope } from "#renderer/features/shell/use-scope.ts";
 import { useStarlight } from "#renderer/lib/context.ts";
 import { defineRecents } from "#renderer/lib/recents.ts";
 
@@ -37,25 +37,19 @@ const tracked = (creation: Creation): Creation => ({
 export const useCreations = (): ReadonlyArray<Creation> => {
   const { queries } = useStarlight();
   const navigate = useNavigate();
-  const scope = useScope();
+  const { projectId } = useScope();
   const { data: project } = useQuery({
     ...queries.projects(),
-    select: (projects) => projects.find(({ id }) => id === scope.projectId),
+    select: (projects) => projects.find(({ id }) => id === projectId),
   });
-  const directory = useScopeDirectory(scope.projectId) ?? project?.mounts[0]?.root ?? null;
+  const directory = useLastDirectory(projectId) ?? project?.mounts[0]?.root ?? null;
   const { data: directoryName } = useQuery({
     ...queries.entries(project?.id ?? "", directory),
     enabled: project !== undefined && directory !== null,
     select: ({ trail }) => trail.at(-1)?.name,
   });
   const createProject = useCreateProject();
-  const newEntry = useNewEntry((folder: EntryRef, file: EntryRef, projectId: string) =>
-    navigate({
-      ...directoryLink(projectId, folder),
-      search: toFileSearch(folder, file),
-      state: { fromDirectory: true, composing: entryKey(file) },
-    }),
-  );
+  const newEntry = useNewEntry();
 
   const entryCreations: ReadonlyArray<Creation> =
     project && directory
@@ -66,7 +60,13 @@ export const useCreations = (): ReadonlyArray<Creation> => {
           detail: directoryName,
           create: (name) =>
             void navigate(directoryLink(project.id, directory)).then(() =>
-              newEntry(project.id, directory, blueprint, name),
+              newEntry({
+                projectId: project.id,
+                directory,
+                blueprint,
+                typed: name,
+                onCompose: (folder, file) => void navigate(composeLink(project.id, folder, file)),
+              }),
             ),
         }))
       : [];

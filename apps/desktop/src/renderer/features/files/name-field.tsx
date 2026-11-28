@@ -26,7 +26,7 @@ interface Props {
 
 export const NameField = ({ projectId, directory, draft, className, onNamed, onEnd }: Props) => {
   const { mutations } = useStarlight();
-  const save = useMutation(mutations.nameEntry(projectId, directory));
+  const save = useMutation(mutations.nameEntry());
   const [name, setName] = useState(draft.name);
   const ref = useRef<HTMLInputElement>(null);
   const ended = useRef(false);
@@ -46,9 +46,8 @@ export const NameField = ({ projectId, directory, draft, className, onNamed, onE
     const trimmed = name.trim();
     if (trimmed === "" || (draft.target !== null && trimmed === draft.name)) return end();
     if (save.isPending || problem) return;
-    const request =
-      draft.target === null ? { name: trimmed, kind: draft.kind } : { name: trimmed, entry: draft.target };
-    save.mutate(request, {
+    const base = { projectId, directory, name: trimmed };
+    save.mutate(draft.target === null ? { ...base, kind: draft.kind } : { ...base, entry: draft.target }, {
       onSuccess: (named) => {
         end();
         onNamed?.(named);

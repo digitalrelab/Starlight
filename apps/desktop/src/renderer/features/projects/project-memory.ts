@@ -29,10 +29,14 @@ export const projectDestination = (projectId: string) => {
 export const byRecentUse = (projects: ReadonlyArray<Project>) =>
   recentProjects.sort(projects, ({ id }) => id);
 
-export const forgetProject = (projectId: string) => {
-  recentProjects.forget(projectId);
+export const forgetPlace = (projectId: string) => {
   locations(projectId).set("");
   directories(projectId).set({});
+};
+
+export const forgetProject = (projectId: string) => {
+  recentProjects.forget(projectId);
+  forgetPlace(projectId);
 };
 
 export const rememberDirectory = (projectId: string, directory: EntryRef) =>

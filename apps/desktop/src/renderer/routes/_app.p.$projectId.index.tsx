@@ -10,7 +10,9 @@ import {
 import { useEffect } from "react";
 import { DirectoryBreadcrumbs } from "#renderer/features/browser/directory-breadcrumbs.tsx";
 import {
+  composeLink,
   directoryKey,
+  directoryLink,
   parseDirectorySearch,
   toDirectory,
   toDirectorySearch,
@@ -77,20 +79,16 @@ function Browser() {
   const showFile = (shown: EntryRef) => {
     if (directory) void navigate({ search: toFileSearch(directory, shown), replace: true, state: true });
   };
-  const openFile = (folder: EntryRef, opened: EntryRef, composing?: string) =>
-    void navigate({ search: toFileSearch(folder, opened), state: { fromDirectory: true, composing } });
+  const openFile = (folder: EntryRef, opened: EntryRef) =>
+    void navigate({ search: toFileSearch(folder, opened), state: { fromDirectory: true } });
   const openFolder = (folder: EntryRef | null) => void navigate({ search: toDirectorySearch(folder) });
   const onOpen = (entry: Entry) => {
     if (entry.kind === "directory") openFolder(entry.ref);
     else if (entry.kind === "file" && directory) openFile(directory, entry.ref);
   };
-  const onCompose = (folder: EntryRef, created: EntryRef) => openFile(folder, created, entryKey(created));
-  const preloadFolder = (folder: EntryRef) =>
-    router.preloadRoute({
-      to: "/p/$projectId",
-      params: { projectId },
-      search: toDirectorySearch(folder),
-    });
+  const onCompose = (folder: EntryRef, created: EntryRef) =>
+    void navigate(composeLink(projectId, folder, created));
+  const preloadFolder = (folder: EntryRef) => router.preloadRoute(directoryLink(projectId, folder));
   const prefetch = (entry: Entry) => {
     if (entry.kind === "directory") void preloadFolder(entry.ref);
   };
