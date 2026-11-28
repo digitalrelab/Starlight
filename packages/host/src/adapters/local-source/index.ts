@@ -114,13 +114,15 @@ const ensureKey = (id: EntryId, key: SourceKey) =>
     ),
   );
 
+const foldCase = (name: string) => name.normalize().toLowerCase();
+
 const isTaken = async (id: EntryId, key: SourceKey, target: EntryId) => {
-  if (target === id) return false;
   const found = await lstatIfPresent(target);
   if (!found) return false;
-  const folder = dirname(target);
-  const isSameItem = folder === dirname(id) && keyOf(found) === key;
-  return !isSameItem || (await readdir(folder)).includes(basename(target));
+  if (dirname(target) !== dirname(id) || keyOf(found) !== key) return true;
+  if (found.nlink === 1n) return false;
+  const others = (await readdir(dirname(id))).filter((name) => name !== basename(id));
+  return others.some((name) => foldCase(name) === foldCase(basename(target)));
 };
 
 const changed = (root: string, paths: ReadonlyArray<string>): SourceChange => ({
