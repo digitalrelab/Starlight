@@ -4,20 +4,23 @@ import { useFind } from "#renderer/features/editor/find.tsx";
 import { useSlashCommands } from "#renderer/features/editor/slash-commands.tsx";
 import { useFollowLink } from "#renderer/features/references/use-follow-link.ts";
 import { useMentions } from "#renderer/features/references/use-mentions.tsx";
+import { useEmbedPicker } from "./embed-picker.tsx";
 import { useEmbeds } from "./embeds.tsx";
 
 const PLACEHOLDER = "Start writing, or type / for commands…";
 
 interface Props extends Omit<MarkdownEditorProps, "extensions" | "variant" | "placeholder" | "onFollowLink"> {
   readonly projectId: string;
+  readonly directory: EntryRef;
   readonly file: EntryRef;
 }
 
-export const DocumentEditor = ({ projectId, file, ...props }: Props) => {
+export const DocumentEditor = ({ projectId, directory, file, ...props }: Props) => {
   const slash = useSlashCommands();
   const base = { _tag: "File", ref: file } as const;
   const mentions = useMentions({ projectId, relativeTo: base });
   const embeds = useEmbeds(base);
+  const embedPicker = useEmbedPicker({ projectId, directory, file });
   const find = useFind();
   const followLink = useFollowLink(base);
   return (
@@ -26,12 +29,19 @@ export const DocumentEditor = ({ projectId, file, ...props }: Props) => {
       <MarkdownEditor
         {...props}
         placeholder={PLACEHOLDER}
-        extensions={[slash.extension, mentions.extension, embeds.extension, find.extension]}
+        extensions={[
+          slash.extension,
+          mentions.extension,
+          embeds.extension,
+          embedPicker.extension,
+          find.extension,
+        ]}
         onFollowLink={followLink}
       />
       {slash.element}
       {mentions.element}
       {embeds.element}
+      {embedPicker.element}
     </>
   );
 };
