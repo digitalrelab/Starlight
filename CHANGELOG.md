@@ -1,5 +1,22 @@
 # Changelog
 
+## [0.14.0](https://github.com/digitalrelab/Starlight/compare/v0.13.0...v0.14.0) (2026-11-28)
+
+
+### Features
+
+* **agent:** select several chats to delete at once, or delete a whole section ([#215](https://github.com/digitalrelab/Starlight/issues/215)) ([7b84403](https://github.com/digitalrelab/Starlight/commit/7b84403ae7fe6a4664a86e3331af0a007faa7f72))
+* **git:** show a folder's repository, branch and changed files ([#205](https://github.com/digitalrelab/Starlight/issues/205)) ([90eae10](https://github.com/digitalrelab/Starlight/commit/90eae10c8e08fb13ae87d51c2b8065dcd23d4810))
+* **settings:** give Git its own section, with connections and trusted repositories ([#224](https://github.com/digitalrelab/Starlight/issues/224)) ([e6b3ac6](https://github.com/digitalrelab/Starlight/commit/e6b3ac6922ce94892dd7654069ab356e4d65d126))
+* **updates:** show what's new after an update ([#226](https://github.com/digitalrelab/Starlight/issues/226)) ([f7184e7](https://github.com/digitalrelab/Starlight/commit/f7184e7a4daf6bb409e0441cedcd8dbb1ab782bf))
+
+
+### Bug Fixes
+
+* **desktop:** let the window reload its page ([#220](https://github.com/digitalrelab/Starlight/issues/220)) ([07edd47](https://github.com/digitalrelab/Starlight/commit/07edd47e1486a5e1541e4c7aad45d2f0786876a8))
+* **search:** find any supported audio file by duration ([#223](https://github.com/digitalrelab/Starlight/issues/223)) ([4c8ad91](https://github.com/digitalrelab/Starlight/commit/4c8ad919f9379dcba02b09a810164a29e6caa937))
+* **viewer:** keep unsaved edits when a file's extension changes ([#216](https://github.com/digitalrelab/Starlight/issues/216)) ([b5f85c6](https://github.com/digitalrelab/Starlight/commit/b5f85c610a27633d30c22ce6d5d470780d58e7c8))
+
 ## [0.13.0](https://github.com/digitalrelab/Starlight/compare/v0.12.0...v0.13.0) (2026-11-28)
 
 
