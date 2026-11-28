@@ -10,7 +10,6 @@ import {
   type UncatalogedEntry,
 } from "./ports.ts";
 
-const VERSION = 1;
 const PAGE_SIZE = 512;
 const SAMPLE_CONCURRENCY = 1;
 const SETTLE: Duration.Input = "2 seconds";
@@ -64,7 +63,7 @@ export const CatalogerLive = Layer.effectDiscard(
       Stream.runForEach(() =>
         Effect.forEach(
           drivers,
-          ([source, driver]) => sweep(source, driver, VERSION + catalog.versionOf(driver), null),
+          ([source, driver]) => sweep(source, driver, catalog.versionOf(driver), null),
           { discard: true },
         ),
       ),

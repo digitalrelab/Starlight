@@ -16,18 +16,21 @@ export const AUDIO_EXTENSIONS = new Set([
   ".wma",
 ]);
 
-export interface AudioHeader {
-  readonly cover: Dimensions | null;
-  readonly duration: number | null;
-}
-
-export const readAudioHeader = async (path: string): Promise<AudioHeader> => {
-  const { common, format } = await parseFile(path, { skipPostHeaders: true });
-  const { duration } = format;
+export const readAudioCover = async (path: string): Promise<Dimensions | null> => {
+  const { common } = await parseFile(path, { skipPostHeaders: true });
   const picture = selectCover(common.picture);
   const cover = picture && measureImage(picture.data);
-  return {
-    cover: cover ? { width: cover.width, height: cover.height } : null,
-    duration: duration !== undefined && Number.isFinite(duration) ? duration : null,
-  };
+  return cover ? { width: cover.width, height: cover.height } : null;
 };
+
+const readDuration = async (path: string, wholeFile: boolean) => {
+  const { format } = await parseFile(path, {
+    skipPostHeaders: true,
+    skipCovers: true,
+    duration: wholeFile,
+  });
+  return format.duration && Number.isFinite(format.duration) ? format.duration : null;
+};
+
+export const readAudioDuration = async (path: string) =>
+  (await readDuration(path, false)) ?? (await readDuration(path, true));
