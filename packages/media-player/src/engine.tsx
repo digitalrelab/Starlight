@@ -1,4 +1,4 @@
-import { type Binding, useShortcuts } from "@starlight/ui";
+import { type ShortcutBinding, useShortcuts } from "@starlight/ui";
 import { cn } from "cn";
 import { type ComponentProps, createContext, use, useEffect, useState, useSyncExternalStore } from "react";
 import { type Acknowledgement, createEcho } from "./echo.tsx";
@@ -67,7 +67,7 @@ export const usePlayerEngine = ({ src, autoPlay, hasPageShortcuts, settings, onK
     acknowledge({ kind: media.paused ? "pause" : "play" });
   };
 
-  const bindings: ReadonlyArray<Binding> = media
+  const bindings: ReadonlyArray<ShortcutBinding> = media
     ? [
         { shortcut: ["Space"], run: togglePlayback },
         { shortcut: ["k"], run: togglePlayback },

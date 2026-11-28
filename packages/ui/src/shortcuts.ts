@@ -1,7 +1,7 @@
 import { useEffect, useEffectEvent } from "react";
 import type { Shortcut } from "./kbd.tsx";
 
-export interface Binding {
+export interface ShortcutBinding {
   readonly shortcut: Shortcut;
   readonly run: (() => void) | undefined;
 }
@@ -24,11 +24,9 @@ const MODIFIERS = {
   Shift: "shiftKey",
 } as const satisfies Record<string, keyof KeyboardEvent>;
 
-const COMMANDS: ReadonlyArray<string> = ["Alt", "Control", "Meta"];
-
 const NAMED: Readonly<Record<string, string>> = { Space: " " };
 
-const TYPING =
+const KEY_CONSUMERS =
   'input, textarea, select, [role="menu"], [role="menuitem"], [role="menuitemcheckbox"], [role="menuitemradio"], [role="option"]';
 
 const layers = new Set<Layer>();
@@ -42,12 +40,12 @@ const matches = (shortcut: Shortcut, event: KeyboardEvent) => {
   );
 };
 
-const isTyping = (target: EventTarget | null) =>
+const consumesKeys = (target: EventTarget | null) =>
   target instanceof Element &&
-  ((target instanceof HTMLElement && target.isContentEditable) || target.closest(TYPING) !== null);
+  ((target instanceof HTMLElement && target.isContentEditable) || target.closest(KEY_CONSUMERS) !== null);
 
 const reaches = (shortcut: Shortcut, event: KeyboardEvent) =>
-  shortcut.some((token) => COMMANDS.includes(token)) || !isTyping(event.target);
+  shortcut.some((token) => token !== "Shift" && token in MODIFIERS) || !consumesKeys(event.target);
 
 const innermostFirst = (a: Layer, b: Layer) =>
   a.element === b.element ? 0 : a.element.contains(b.element) ? 1 : -1;
@@ -61,7 +59,7 @@ const dispatch = (event: KeyboardEvent) => {
   for (const layer of [...within, ...below]) if (layer.handle(event)) return;
 };
 
-export const useShortcuts = (bindings: ReadonlyArray<Binding>, scope?: ShortcutScope) => {
+export const useShortcuts = (bindings: ReadonlyArray<ShortcutBinding>, scope?: ShortcutScope) => {
   const handle = useEffectEvent((event: KeyboardEvent) => {
     const run = bindings.find(
       (binding) => binding.run && matches(binding.shortcut, event) && reaches(binding.shortcut, event),
