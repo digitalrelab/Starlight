@@ -1,5 +1,21 @@
 # Changelog
 
+## [0.8.0](https://github.com/digitalrelab/Starlight/compare/v0.7.0...v0.8.0) (2026-11-28)
+
+
+### Features
+
+* **agent:** sign in to Claude Code and Codex from Settings › Providers ([#154](https://github.com/digitalrelab/Starlight/issues/154)) ([1adbf68](https://github.com/digitalrelab/Starlight/commit/1adbf68fc621ddc7dd97fba21026fc61e8684c12))
+* **browser:** rebuild the table with resizable, toggleable columns ([#150](https://github.com/digitalrelab/Starlight/issues/150)) ([409cdc9](https://github.com/digitalrelab/Starlight/commit/409cdc9e434ebe1d4c7c2148e299a569f1caf31f))
+* **browser:** show audio cover art in grid tiles and file icons ([#153](https://github.com/digitalrelab/Starlight/issues/153)) ([1cc023f](https://github.com/digitalrelab/Starlight/commit/1cc023fb5b95592b42035195d5858fa700c5af9f))
+* **inspector:** let the details and property cards collapse ([#156](https://github.com/digitalrelab/Starlight/issues/156)) ([83ef849](https://github.com/digitalrelab/Starlight/commit/83ef849496d0d2eb4a35b3a97c10fd8e0d879800))
+* **viewer:** rename the open file from its title and keep extensions visible in long names ([#151](https://github.com/digitalrelab/Starlight/issues/151)) ([51a84a7](https://github.com/digitalrelab/Starlight/commit/51a84a7ac7669335925ee8cf6c7d2b6e55d50fdf))
+
+
+### Bug Fixes
+
+* **desktop:** bundle @starlight/color into the main build ([#158](https://github.com/digitalrelab/Starlight/issues/158)) ([c50207c](https://github.com/digitalrelab/Starlight/commit/c50207c4f60e69f05b6396d8c3f9ef0f8ef3791b))
+
 ## [0.7.0](https://github.com/digitalrelab/Starlight/compare/v0.6.0...v0.7.0) (2026-11-28)
 
 
