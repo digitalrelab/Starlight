@@ -267,6 +267,12 @@ const createMutations = (client: StarlightClient, queryClient: QueryClient, quer
       onSuccess: () => queryClient.invalidateQueries(queries.entries(projectId, directory)),
     }),
 
+  trashEntries: (projectId: string, directory: EntryRef) =>
+    mutationOptions({
+      mutationFn: (names: ReadonlyArray<string>) => client.entries.trash(projectId, directory, names),
+      onSettled: () => queryClient.invalidateQueries(queries.entries(projectId, directory)),
+    }),
+
   removeMount: (projectId: string) =>
     mutationOptions({
       mutationFn: (root: EntryRef) => client.projects.removeMount(projectId, root),

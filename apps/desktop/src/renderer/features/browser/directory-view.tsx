@@ -2,7 +2,7 @@ import { type Entry, type EntryRef, entryKey } from "@starlight/client";
 import { Suspense, useEffect, useEffectEvent, useLayoutEffect, useRef, useState } from "react";
 import { itemKindOf } from "#renderer/features/files/kind-icon.tsx";
 import { type LayoutId, layouts } from "./layouts/registry.ts";
-import { ListingMenu } from "./listing-menu.tsx";
+import { ListingActions } from "./listing-actions.tsx";
 import { NameField } from "./naming/name-field.tsx";
 import { useNaming } from "./naming/session.ts";
 import { createSelection, type SelectionStore, selectionId, useSelectedCount } from "./selection.ts";
@@ -108,7 +108,7 @@ export const DirectoryView = ({
     );
 
   return directory ? (
-    <ListingMenu
+    <ListingActions
       projectId={projectId}
       directory={directory}
       entries={entries}
@@ -116,7 +116,7 @@ export const DirectoryView = ({
       onCompose={onCompose}
     >
       {listing}
-    </ListingMenu>
+    </ListingActions>
   ) : (
     listing
   );

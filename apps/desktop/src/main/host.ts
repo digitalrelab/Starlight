@@ -2,7 +2,7 @@ import { join } from "node:path";
 import type { Actor, HostChannel } from "@starlight/contracts";
 import { MessageChannelMain, type MessagePortMain, type UtilityProcess, utilityProcess } from "electron";
 import { appData } from "./app-data.ts";
-import { serveImaging } from "./imaging.ts";
+import { serveDesktop } from "./desktop.ts";
 
 const MIN_UPTIME_MS = 5_000;
 
@@ -22,9 +22,9 @@ export const superviseHost = (env: Readonly<Record<string, string>>, onRestart: 
   const start = () => {
     const startedAt = Date.now();
     current = fork(env);
-    const imaging = new MessageChannelMain();
-    serveImaging(imaging.port1);
-    current.postMessage({ _tag: "Imaging" } satisfies HostChannel, [imaging.port2]);
+    const desktop = new MessageChannelMain();
+    serveDesktop(desktop.port1);
+    current.postMessage({ _tag: "Desktop" } satisfies HostChannel, [desktop.port2]);
     current.once("exit", (code) => {
       if (stopping) return;
       console.error(`[host] exited with code ${code}`);
