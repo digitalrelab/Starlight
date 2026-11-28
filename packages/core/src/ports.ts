@@ -166,7 +166,8 @@ export interface FoundEntry extends StoredEntry {
 
 export interface EntryQuery {
   readonly text: string;
-  readonly group: "folders" | "files";
+  readonly group: "folders" | "files" | "all";
+  readonly within: ReadonlyArray<EntryRef> | null;
   readonly includeHidden: boolean;
   readonly limit: number;
 }

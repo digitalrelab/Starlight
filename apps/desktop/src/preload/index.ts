@@ -21,18 +21,16 @@ ipcRenderer.on(Channel.history, (_event, availability) => {
   window.postMessage({ type: Channel.history, availability }, "*");
 });
 
-ipcRenderer.on(Channel.toggleHiddenFiles, () => {
-  window.postMessage({ type: Channel.toggleHiddenFiles }, "*");
-});
-
 ipcRenderer.on(Channel.zoomStep, (_event, step) => {
   window.postMessage({ type: Channel.zoomStep, step }, "*");
 });
 
-ipcRenderer.on(Channel.commandPalette, () => {
-  window.postMessage({ type: Channel.commandPalette }, "*");
-});
-
-ipcRenderer.on(Channel.projectSwitcher, () => {
-  window.postMessage({ type: Channel.projectSwitcher }, "*");
-});
+for (const type of [
+  Channel.commandPalette,
+  Channel.createPalette,
+  Channel.newFolder,
+  Channel.projectSwitcher,
+  Channel.toggleHiddenFiles,
+]) {
+  ipcRenderer.on(type, () => window.postMessage({ type }, "*"));
+}
