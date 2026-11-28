@@ -21,7 +21,7 @@ export const useFollowLink = (from?: EntryRef) => {
       const reference = referenceOf(url);
       if (reference)
         return reference._tag === "Chat" ? navigate(chatLink(reference)) : openEntry(reference.ref);
-      const path = from && relativePathOf(url);
+      const path = relativePathOf(url);
       if (from && path) return openEntry(await queryClient.fetchQuery(queries.resolvedEntry(from, path)));
     },
   });

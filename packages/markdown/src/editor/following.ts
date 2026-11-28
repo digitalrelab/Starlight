@@ -6,7 +6,7 @@ import { autolinkTextOf, referencesOf, targetOf } from "#links.ts";
 import { autolinkUrl, destinationOf } from "#text.ts";
 
 const FOLLOWING = "data-following-links";
-const EMBEDDING = new Set(["Link", "Image", "Autolink"]);
+const URL_OWNERS = new Set(["Link", "Image", "Autolink"]);
 const MAC = navigator.platform.startsWith("Mac");
 
 const modified = (event: MouseEvent | KeyboardEvent) => (MAC ? event.metaKey : event.ctrlKey);
@@ -26,7 +26,7 @@ const destinationAt = (state: EditorState, pos: number, side: -1 | 1) => {
         const parent = node.parent?.name ?? "";
         const url = state.sliceDoc(node.from, node.to);
         if (parent === "LinkReference") return destinationOf(url);
-        if (!EMBEDDING.has(parent)) return autolinkUrl(url);
+        if (!URL_OWNERS.has(parent)) return autolinkUrl(url);
       }
     }
   }

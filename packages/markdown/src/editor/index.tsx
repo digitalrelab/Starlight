@@ -3,7 +3,7 @@ import { EditorView, placeholder as placeholderText } from "@codemirror/view";
 import { cn } from "cn";
 import { useEffect, useEffectEvent, useRef, useState } from "react";
 import { changeBetween } from "#change.ts";
-import { followingLinks } from "./links.ts";
+import { followingLinks } from "./following.ts";
 import { submitOnEnter, type Variant, variants, writing } from "./writing.ts";
 
 export { INSERTIONS, type Insertion, type InsertionName, insert, insertionMatches } from "./insertions.ts";
