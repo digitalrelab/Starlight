@@ -69,8 +69,7 @@ export const SqliteChatStoreLive = Layer.effect(ChatStore)(
     const list = SqlSchema.findAll({
       Request: Schema.NullOr(ProjectId),
       Result: ChatRow,
-      execute: (projectId) =>
-        sql`SELECT * FROM chats WHERE project_id IS ${projectId} ORDER BY updated_at DESC`,
+      execute: (projectId) => sql`SELECT * FROM chats WHERE project_id IS ${projectId} ORDER BY created_at`,
     });
 
     const findChat = SqlSchema.findOneOption({

@@ -1,6 +1,6 @@
 import { Alert02Icon, PencilEdit01Icon } from "@hugeicons-pro/core-stroke-rounded";
 import type { ChatStatus } from "@starlight/client";
-import { Icon, Spinner } from "@starlight/ui";
+import { Icon } from "@starlight/ui";
 import { providerAppearance } from "#renderer/features/providers/provider-appearance.ts";
 
 export const DraftGlyph = () => (
@@ -16,7 +16,13 @@ interface Props {
 export const ChatGlyph = ({ provider, status, drafted }: Props) => {
   switch (status) {
     case "replying":
-      return <Spinner label="Replying" className="-m-0.5 scale-75 text-brand" />;
+      return (
+        <span
+          role="img"
+          aria-label="Replying"
+          className="m-0.5 size-3 animate-spin rounded-full border-[1.5px] border-current/25 border-t-current text-brand motion-reduce:animate-none"
+        />
+      );
     case "failed":
       return <Icon icon={Alert02Icon} role="img" aria-label="Reply failed" className="text-danger" />;
     case "unread":

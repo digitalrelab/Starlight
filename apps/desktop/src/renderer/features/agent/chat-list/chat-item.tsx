@@ -1,5 +1,6 @@
 import { Delete02Icon, PencilEdit02Icon } from "@hugeicons-pro/core-stroke-rounded";
 import { chatReference, type ChatSummary } from "@starlight/client";
+import { useStore } from "@starlight/store";
 import { Menu, NavItem, RenameInput } from "@starlight/ui";
 import { useMutation } from "@tanstack/react-query";
 import { Link, useParams } from "@tanstack/react-router";
@@ -10,7 +11,7 @@ import { FavoriteMenuItem } from "#renderer/features/favorites/favorite-controls
 import { chatLink } from "#renderer/features/navigation/chat-links.ts";
 import { useModelName } from "#renderer/features/providers/use-model-name.ts";
 import { useStarlight } from "#renderer/lib/context.ts";
-import { useWindowFocused } from "#renderer/lib/use-window-focused.ts";
+import { windowFocus } from "#renderer/lib/window-focus.ts";
 import { ChatGlyph } from "./chat-glyph.tsx";
 import { useConfirmDeleteChats } from "./delete-chats.tsx";
 import type { RowSelection } from "./row-selection.tsx";
@@ -29,7 +30,7 @@ export const ChatItem = ({ chat, age, rowSelection }: Props) => {
   const rename = useMutation(mutations.renameChat());
   const open = useParams({ strict: false, select: ({ chatId }) => chatId === id });
   const drafted = useHasDraft(id) && !open;
-  const viewed = useWindowFocused() && open;
+  const viewed = useStore(windowFocus, (focused) => focused && open);
   const status = viewed && isUnseen(chat.status) ? "idle" : chat.status;
   const modelName = useModelName(chat);
 

@@ -36,7 +36,7 @@ export const formatDay = (epochMs: number) => dayFormat.format(epochMs);
 
 export const formatDayTime = (epochMs: number) => dayTimeFormat.format(epochMs);
 
-const MINUTE_MS = 60 * 1000;
+export const MINUTE_MS = 60 * 1000;
 const HOUR_MS = 60 * MINUTE_MS;
 const DAY_MS = 24 * HOUR_MS;
 

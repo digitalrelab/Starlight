@@ -1,10 +1,10 @@
 import { CheckmarkCircle02Icon, Delete02Icon } from "@hugeicons-pro/core-stroke-rounded";
 import type { ChatSummary } from "@starlight/client";
-import { isEditable, Menu, NavSection } from "@starlight/ui";
+import { isEditable, Menu, NavHeading } from "@starlight/ui";
 import { useRouter } from "@tanstack/react-router";
 import { type KeyboardEvent, memo, useEffect, useLayoutEffect, useRef, useState } from "react";
 import type { DraftChat } from "#renderer/features/agent/chat-drafts.ts";
-import { formatAge } from "#renderer/lib/format.ts";
+import { formatAge, MINUTE_MS } from "#renderer/lib/format.ts";
 import { isDeleteKey } from "#renderer/lib/list-keys.ts";
 import { createSelection, onSelectionKey } from "#renderer/lib/selection.ts";
 import { glideId, useGlide } from "#renderer/lib/use-glide.ts";
@@ -16,8 +16,6 @@ import { useConfirmDeleteChats } from "./delete-chats.tsx";
 import { DraftChatItem } from "./draft-chat-item.tsx";
 import { type RowActions, type RowSelectionOptions, useRowSelection } from "./row-selection.tsx";
 import { useHeldOrder } from "./use-held-order.ts";
-
-const AGE_TICK_MS = 60_000;
 
 interface ChatRowProps extends RowSelectionOptions {
   readonly chat: ChatSummary;
@@ -53,8 +51,8 @@ interface Props {
 
 export const ChatList = ({ projectId, items: latest, titleOf }: Props) => {
   const [selection] = useState(createSelection);
-  const { ordered: items, handlers } = useHeldOrder(latest, selection);
-  const now = useNow(AGE_TICK_MS);
+  const { ordered: items, onPointerOver } = useHeldOrder(latest, selection);
+  const now = useNow(MINUTE_MS);
   const list = useRef<HTMLDivElement>(null);
   useGlide(list);
   const confirmDeleteChats = useConfirmDeleteChats();
@@ -100,11 +98,17 @@ export const ChatList = ({ projectId, items: latest, titleOf }: Props) => {
   const sections = [...Map.groupBy(items, titleOf)];
 
   return (
-    <div ref={list} className="relative flex flex-col gap-4 empty:hidden" onKeyDown={onKeyDown} {...handlers}>
-      {sections.map(([title, rows]) => (
-        <NavSection
-          key={title}
+    <div
+      ref={list}
+      className="relative flex flex-col gap-px empty:hidden"
+      onKeyDown={onKeyDown}
+      onPointerOver={onPointerOver}
+    >
+      {sections.flatMap(([title, rows]) => [
+        <NavHeading
+          key={`heading:${title}`}
           title={title}
+          className="not-first:mt-3.75"
           menu={{
             label: `${title} actions`,
             items: (
@@ -122,29 +126,28 @@ export const ChatList = ({ projectId, items: latest, titleOf }: Props) => {
               </>
             ),
           }}
-        >
-          {rows.map((item) => (
-            <div key={item.id} {...glideId(item.id)}>
-              {item.kind === "chat" ? (
-                <ChatRow
-                  chat={item.chat}
-                  age={formatAge(now - item.chat.updatedAt)}
-                  selection={selection}
-                  actions={actions}
-                  open={item.id === openId}
-                />
-              ) : (
-                <DraftRow
-                  draft={item.draft}
-                  selection={selection}
-                  actions={actions}
-                  open={item.id === openId}
-                />
-              )}
-            </div>
-          ))}
-        </NavSection>
-      ))}
+        />,
+        ...rows.map((item) => (
+          <div key={item.id} {...glideId(item.id)}>
+            {item.kind === "chat" ? (
+              <ChatRow
+                chat={item.chat}
+                age={formatAge(now - item.chat.updatedAt)}
+                selection={selection}
+                actions={actions}
+                open={item.id === openId}
+              />
+            ) : (
+              <DraftRow
+                draft={item.draft}
+                selection={selection}
+                actions={actions}
+                open={item.id === openId}
+              />
+            )}
+          </div>
+        )),
+      ])}
     </div>
   );
 };
