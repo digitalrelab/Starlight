@@ -1,4 +1,5 @@
 import { Layer } from "effect";
+import { AgentTools } from "./agent-tools.ts";
 import { AgentProviders } from "./agents.ts";
 import { EntryIndex } from "./entry-index.ts";
 import { IgnoreRules } from "./ignore-rules.ts";
@@ -14,6 +15,7 @@ import { EntrySearch } from "./search.ts";
 import { SourceWatch } from "./source-watch.ts";
 import { Usage, UsageSamplerLive } from "./usage.ts";
 
+export * from "./agent-tools.ts";
 export * from "./agents.ts";
 export * from "./entry-index.ts";
 export * from "./ignore-rules.ts";
@@ -30,8 +32,6 @@ export * from "./source-watch.ts";
 export * from "./usage.ts";
 
 export const CoreLive = Layer.mergeAll(
-  Entries.layer,
-  Files.layer,
   MediaLibrary.layer,
   AgentProviders.layer,
   UsageSamplerLive,
@@ -39,7 +39,8 @@ export const CoreLive = Layer.mergeAll(
   IndexerLive,
 ).pipe(
   Layer.provideMerge(Usage.layer),
-  Layer.provideMerge(Chats.layer),
+  Layer.provideMerge(Chats.layer.pipe(Layer.provide(AgentTools.layer))),
+  Layer.provideMerge(Layer.mergeAll(Entries.layer, Files.layer)),
   Layer.provideMerge(EntrySearch.layer),
   Layer.provideMerge(Catalog.layer),
   Layer.provideMerge(SourceWatch.layer),
