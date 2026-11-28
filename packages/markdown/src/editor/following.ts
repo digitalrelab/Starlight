@@ -4,6 +4,7 @@ import { type EditorView, ViewPlugin } from "@codemirror/view";
 import type { SyntaxNode } from "@lezer/common";
 import { autolinkTextOf, referencesOf, targetOf } from "#links.ts";
 import { autolinkUrl, destinationOf } from "#text.ts";
+import { chipPosition } from "./mentions.ts";
 
 const FOLLOWING = "data-following-links";
 const URL_OWNERS = new Set(["Link", "Image", "Autolink"]);
@@ -33,7 +34,10 @@ const destinationAt = (state: EditorState, pos: number, side: -1 | 1) => {
   return undefined;
 };
 
-const pointedDestination = (view: EditorView, { clientX: x, clientY: y }: MouseEvent) => {
+const pointedDestination = (view: EditorView, event: MouseEvent) => {
+  const pos = chipPosition(view, event);
+  if (pos !== undefined) return destinationAt(view.state, pos, 1);
+  const { clientX: x, clientY: y } = event;
   const hit = view.posAndSideAtCoords({ x, y });
   const caret = hit && view.coordsAtPos(hit.pos, hit.assoc);
   if (!hit || !caret) return undefined;

@@ -203,6 +203,14 @@
   text-decoration: underline;
 }
 
+.markdown-editor .md-mention > * {
+  cursor: default;
+}
+
+.markdown-editor :is([data-following-links], .cm-content[contenteditable="false"]) .md-mention > a {
+  cursor: pointer;
+}
+
 .markdown-editor .md-mention[data-selected] > * {
   @apply ring-2 ring-selected;
 }
