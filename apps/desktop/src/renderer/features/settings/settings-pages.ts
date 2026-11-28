@@ -2,6 +2,7 @@ import {
   BubbleChatIcon,
   DashboardSpeed02Icon,
   Folder01Icon,
+  FolderGitIcon,
   HardDriveIcon,
   PaintBoardIcon,
   Plug01Icon,
