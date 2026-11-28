@@ -5,6 +5,7 @@ import { Inspector } from "#renderer/features/inspector/inspector.tsx";
 import { FileTitle } from "#renderer/features/files/file-title.tsx";
 import { KindIcon, itemKindOf } from "#renderer/features/files/kind-icon.tsx";
 import type { FinalFocus } from "#renderer/features/files/name-field.tsx";
+import { fittedSize } from "#renderer/lib/fitted-size.ts";
 import { placeholderUrl } from "#renderer/lib/placeholder.ts";
 import { useEntryMedia } from "#renderer/features/files/directory-media.ts";
 import { useSettled } from "./use-settled.ts";
@@ -26,8 +27,7 @@ const Still = ({ entry, media, width, onOpen }: StillProps) => (
     className="grid aspect-4/3 w-full shrink-0 cursor-zoom-in place-items-center self-center overflow-hidden rounded-md bg-surface-sunken bg-cover bg-center focus-ring"
     style={
       media && {
-        aspectRatio: `${media.width} / ${media.height}`,
-        width: `min(100%, ${(STILL_MAX_HEIGHT * media.width) / media.height}px)`,
+        ...fittedSize(media, STILL_MAX_HEIGHT),
         backgroundImage: media.placeholder ? `url(${placeholderUrl(media.placeholder)})` : undefined,
       }
     }

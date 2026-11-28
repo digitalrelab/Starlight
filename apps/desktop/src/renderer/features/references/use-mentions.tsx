@@ -6,11 +6,9 @@ import {
   referenceUrl,
   relativeUrlOf,
 } from "@starlight/client";
-import type { RenderLink } from "@starlight/markdown";
 import {
   type ActiveTrigger,
   insertLink,
-  type MentionHosts,
   mentionChips,
   type TriggerSource,
   type TriggerStore,
@@ -19,7 +17,6 @@ import {
 import { Icon } from "@starlight/ui";
 import { keepPreviousData, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useState, useSyncExternalStore } from "react";
-import { createPortal } from "react-dom";
 import { EntryIcon } from "#renderer/features/files/entry-icon.tsx";
 import { disambiguate } from "#renderer/features/files/disambiguate.ts";
 import { itemKindOf } from "#renderer/features/files/kind-icon.tsx";
@@ -27,6 +24,7 @@ import { hiddenFiles } from "#renderer/features/settings/files.ts";
 import { useStarlight } from "#renderer/lib/context.ts";
 import { useStore } from "#renderer/lib/store.ts";
 import { referenceLinks } from "./reference-link.tsx";
+import { LinkPortals } from "#renderer/features/editor/link-portals.tsx";
 import { type Resolution, TriggerMenu, type TriggerOption } from "#renderer/features/editor/trigger-menu.tsx";
 
 const GROUPS = ["Folders", "Files", "Chats"] as const;
@@ -107,16 +105,6 @@ const MentionMenu = ({ store, scope }: MentionMenuProps) => {
   return active && <OpenMentionMenu active={active} scope={scope} />;
 };
 
-interface MentionPortalsProps {
-  readonly hosts: MentionHosts;
-  readonly render: RenderLink;
-}
-
-const MentionPortals = ({ hosts, render }: MentionPortalsProps) =>
-  useSyncExternalStore(hosts.subscribe, hosts.get).map(({ key, element, url, label }) =>
-    createPortal(render({ url, label }), element, key),
-  );
-
 export const useMentions = (scope: MentionScope) => {
   const queryClient = useQueryClient();
   const { queries } = useStarlight();
@@ -137,7 +125,7 @@ export const useMentions = (scope: MentionScope) => {
     element: (
       <>
         <MentionMenu store={trigger.store} scope={scope} />
-        <MentionPortals hosts={chips.hosts} render={links.render} />
+        <LinkPortals hosts={chips.hosts} render={links.render} />
       </>
     ),
   };
