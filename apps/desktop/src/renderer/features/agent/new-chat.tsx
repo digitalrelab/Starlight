@@ -24,7 +24,7 @@ export const NewChat = ({ project, draftId }: Props) => {
   return (
     <>
       <PageHeader>
-        <span className="font-medium">New chat</span>
+        <span className="font-medium">New Chat</span>
       </PageHeader>
       <div className="flex flex-1 items-center justify-center px-6">
         <h1 className="text-center text-2xl font-medium text-default">

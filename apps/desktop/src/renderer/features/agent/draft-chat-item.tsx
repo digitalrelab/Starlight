@@ -10,7 +10,7 @@ export const DraftChatItem = ({ draft }: { readonly draft: DraftChat }) => {
   const [discarding, setDiscarding] = useState(false);
   const navigate = useNavigate();
   const current = useSearch({ strict: false, select: (search) => search.draft === id });
-  const title = useDraftTitle(id) || "New chat";
+  const title = useDraftTitle(id) || "New Chat";
 
   return (
     <>

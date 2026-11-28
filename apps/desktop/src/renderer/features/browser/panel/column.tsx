@@ -1,5 +1,5 @@
 import { ArrowRight01Icon } from "@hugeicons-pro/core-stroke-rounded";
-import { type Entry, type EntryRef, entryKey } from "@starlight/client";
+import { type Entry, entryKey } from "@starlight/client";
 import { Card, cn, Icon, ScrollArea } from "@starlight/ui";
 import { useVirtualizer } from "@tanstack/react-virtual";
 import { type KeyboardEvent, type MouseEvent, memo, type ReactElement, useLayoutEffect, useRef } from "react";
@@ -41,7 +41,6 @@ export interface PanelControls {
   readonly pick: (column: PanelColumn, index: number, entry: Entry, modifiers: Modifiers) => void;
   readonly open: (place: Place, entry: Entry) => void;
   readonly hover: (place: Place, entry: Entry | undefined) => void;
-  readonly compose: (directory: EntryRef, file: EntryRef) => void;
   readonly keyDown: (event: KeyboardEvent) => boolean;
 }
 
@@ -169,7 +168,6 @@ export const Column = memo(
         entries={entries ?? []}
         selection={selection}
         disabled={!isCurrent}
-        onCompose={(file) => controls.compose(directory, file)}
       >
         {card}
       </ListingActions>
