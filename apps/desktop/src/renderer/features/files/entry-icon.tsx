@@ -1,5 +1,6 @@
+import type { ItemKind } from "@starlight/client";
 import { renditionUrl } from "#shared/renditions.ts";
-import { type ItemKind, KindIcon } from "./kind-icon.tsx";
+import { KindIcon } from "./kind-icon.tsx";
 import { useRendition } from "./use-rendition.ts";
 
 const RENDITION_KINDS = new Set<ItemKind>(["image", "video", "audio"]);
