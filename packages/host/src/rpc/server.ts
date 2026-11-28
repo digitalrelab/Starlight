@@ -43,6 +43,7 @@ const HandlersLive = HostRpcs.toLayer(
       LocateEntry: ({ ref }) => references.locate(ref),
       GetIgnorePatterns: () => ignoreRules.patterns,
       SetIgnorePatterns: ({ patterns }) => ignoreRules.replace(patterns),
+      ResolveEntry: ({ from, path }) => references.resolve(from, path),
       GetFileDetails: ({ projectId, file }) => files.details(projectId, file),
       WriteFile: ({ projectId, file, content, base }) => files.write(projectId, file, content, base),
       ListAgentProviders: () => agentProviders.list,

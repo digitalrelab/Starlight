@@ -76,6 +76,7 @@ export const createClient = (ports: PortSources) => {
       locate: (ref: EntryRef) => host((c) => c.LocateEntry({ ref })),
       ignorePatterns: () => host((c) => c.GetIgnorePatterns()),
       setIgnorePatterns: (patterns: ReadonlyArray<string>) => host((c) => c.SetIgnorePatterns({ patterns })),
+      resolve: (from: EntryRef, path: string) => host((c) => c.ResolveEntry({ from, path })),
     },
     references: {
       search: (query: string, projectId: string | null, includeHidden: boolean) =>

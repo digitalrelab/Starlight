@@ -2,7 +2,7 @@ import { FolderIcon } from "@hugeicons-pro/core-stroke-rounded";
 import type { CreatableKind, Entry } from "@starlight/client";
 import type { IconProps } from "@starlight/ui";
 import { MarkdownIcon } from "#renderer/features/files/markdown-icon.ts";
-import { loadEditor } from "#renderer/features/viewer/markdown-file.ts";
+import { loadDocumentEditor } from "#renderer/features/viewer/editors.ts";
 
 const STEM = "Untitled";
 
@@ -11,12 +11,20 @@ export interface Blueprint {
   readonly icon: IconProps["icon"];
   readonly kind: CreatableKind;
   readonly extension: string;
+  readonly instant?: boolean;
   readonly prepare?: () => unknown;
 }
 
 export const BLUEPRINTS: ReadonlyArray<Blueprint> = [
   { label: "Folder", icon: FolderIcon, kind: "directory", extension: "" },
-  { label: "Markdown", icon: MarkdownIcon, kind: "file", extension: ".md", prepare: loadEditor },
+  {
+    label: "Markdown",
+    icon: MarkdownIcon,
+    kind: "file",
+    extension: ".md",
+    instant: true,
+    prepare: loadDocumentEditor,
+  },
 ];
 
 export const freeName = ({ extension }: Blueprint, entries: ReadonlyArray<Entry>) => {
