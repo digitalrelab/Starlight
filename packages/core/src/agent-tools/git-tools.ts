@@ -1,18 +1,21 @@
-import { type EntryRef, linkTargetOf, type ProjectId, type RepositoryHead } from "@starlight/contracts";
+import { linkTargetOf, type RepositoryHead } from "@starlight/contracts";
 import { Array as Arr, Effect, Result, Schema } from "effect";
-import { type AgentChat, linkTo, plain, text, tool, ToolFailed } from "./agent-tool.ts";
-import { Projects } from "./projects.ts";
-import { type OpenedRepository, Repositories } from "./repositories.ts";
+import { Projects } from "#projects.ts";
+import { type OpenedRepository, Repositories } from "#repositories.ts";
+import { type AgentChat, linkTo, plain, refOfLink, text, tool, ToolFailed } from "./tool.ts";
 
 const CHANGE_LIMIT = 200;
 const DIFF_LIMIT = 60_000;
 const LOG_LIMIT = 100;
 const DEFAULT_LOG_LIMIT = 20;
 
-const NO_REPOSITORY =
-  "This chat isn't working in a Git repository. The user can choose one below the message box.";
+export const GIT_INSTRUCTIONS =
+  "The user chooses which Git repositories this chat is working in, and can change them at any time. Call git_status to see them, git_diff to see what changed, and git_log to see their history. You can't change anything in Git.";
 
-const Commit = Schema.String.check(Schema.isPattern(/^[0-9a-f]{4,64}$/));
+const NO_REPOSITORY =
+  "This chat isn't working in a Git repository. The user can choose one in the message box.";
+
+const CommitId = Schema.String.check(Schema.isPattern(/^[0-9a-f]{4,64}$/));
 
 const LogLimit = Schema.Int.check(Schema.isGreaterThanOrEqualTo(1), Schema.isLessThanOrEqualTo(LOG_LIMIT));
 
@@ -34,9 +37,9 @@ const nameIn = (link: string | undefined) => {
   return path.split("/").findLast((segment) => segment !== "");
 };
 
-const titled = (action: string, link: string | undefined, whole: string) => {
+const titled = (action: string, link: string | undefined) => {
   const name = nameIn(link);
-  return Effect.succeed(`${action} ${name === undefined ? whole : `“${plain(name)}”`}`);
+  return Effect.succeed(`${action} ${name === undefined ? "the repository" : `“${plain(name)}”`}`);
 };
 
 export const makeGitTools = Effect.gen(function* () {
@@ -50,29 +53,17 @@ export const makeGitTools = Effect.gen(function* () {
         : Effect.forEach(list, (repository) => Effect.result(repositories.open(projectId, repository))),
     );
 
-  const refOf = (projectId: ProjectId, link: string) => {
-    const target = linkTargetOf(link);
-    switch (target?._tag) {
-      case "Entry":
-        return Effect.succeed(target.ref);
-      case "Path":
-        return projects.resolvePath(projectId, target.path);
-      default:
-        return Effect.fail(new ToolFailed({ message: `Not a link to a file or folder: ${link}` }));
-    }
-  };
-
   const find = Effect.fnUntraced(function* (chat: AgentChat, link: string | undefined) {
     const [opened, failures] = Arr.partition(yield* openAll(chat), (result) => result);
-    const [only] = opened;
-    if (!only) return yield* new ToolFailed({ message: failures.map(({ message }) => message).join("\n") });
+    const [first] = opened;
+    if (!first) return yield* new ToolFailed({ message: failures.map(({ message }) => message).join("\n") });
     if (link === undefined) {
-      if (opened.length === 1) return { repository: only, ref: only.folder };
+      if (opened.length === 1) return { repository: first, ref: first.folder };
       return yield* new ToolFailed({
         message: "This chat is working in several repositories. Pass a link to choose one.",
       });
     }
-    const ref: EntryRef = yield* refOf(chat.projectId, link);
+    const ref = yield* refOfLink(link, (path) => projects.resolvePath(chat.projectId, path));
     const repository = opened
       .filter((candidate) => candidate.contains(ref))
       .reduce<OpenedRepository | undefined>(
@@ -117,17 +108,13 @@ export const makeGitTools = Effect.gen(function* () {
       Schema.Struct({
         link: Link,
         commit: Schema.optionalKey(
-          Commit.annotate({
+          CommitId.annotate({
             description: "A commit's ID from git_log. Leave it out to see the uncommitted changes.",
           }),
         ),
       }),
       (_chat, { link, commit }) =>
-        titled(
-          commit === undefined ? "Read the changes in" : `Read commit ${commit} in`,
-          link,
-          "the repository",
-        ),
+        titled(commit === undefined ? "Read the changes in" : `Read commit ${commit} in`, link),
       (chat, { link, commit = null }) =>
         Effect.gen(function* () {
           const { repository, ref } = yield* find(chat, link);
@@ -149,7 +136,7 @@ export const makeGitTools = Effect.gen(function* () {
           LogLimit.annotate({ description: `How many commits to show, ${LOG_LIMIT} at most.` }),
         ),
       }),
-      (_chat, { link }) => titled("Read the history of", link, "the repository"),
+      (_chat, { link }) => titled("Read the history of", link),
       (chat, { link, limit = DEFAULT_LOG_LIMIT }) =>
         Effect.gen(function* () {
           const { repository, ref } = yield* find(chat, link);

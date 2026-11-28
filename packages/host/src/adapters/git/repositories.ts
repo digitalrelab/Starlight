@@ -3,7 +3,12 @@ import { lstat, open, realpath, stat } from "node:fs/promises";
 import { homedir } from "node:os";
 import { dirname, join, resolve } from "node:path";
 import { EntryId, type RepositoryHead, RepositoryId } from "@starlight/contracts";
-import { type LocatedRepository, type RepositoryDriver, RepositoryFailed } from "@starlight/core";
+import {
+  type LocatedRepository,
+  type RepositoryDriver,
+  RepositoryFailed,
+  repositoryGone,
+} from "@starlight/core";
 import { Effect, Option } from "effect";
 import { completeOutput } from "#adapters/command.ts";
 import { isWithin } from "#adapters/fs/is-within.ts";
@@ -38,6 +43,8 @@ const PATCH = [
   "--submodule=short",
   "--ignore-submodules=dirty",
 ];
+const DIFF = ["diff", ...PATCH, "HEAD"];
+const SHOW = ["show", "--format=", "--no-show-signature", "--diff-merges=first-parent", ...PATCH];
 const FIELD = "\x1f";
 const LOG = ["log", "--no-show-signature", "--no-patch", "--no-color", "--format=%h%x1f%an%x1f%aI%x1f%s"];
 
@@ -117,8 +124,7 @@ export const makeGitRepositories: Effect.Effect<RepositoryDriver> = Effect.gen(f
         message: "Git isn’t installed. Set it up in Settings › Connections.",
       });
     const current = yield* Effect.promise(() => orUndefined(inspect(root)));
-    if (current?.id !== id || current.gitDir !== gitDir)
-      return yield* new RepositoryFailed({ message: "This repository was moved, replaced or deleted." });
+    if (current?.id !== id || current.gitDir !== gitDir) return yield* repositoryGone();
     return yield* completeOutput(
       executable.value,
       [
@@ -132,7 +138,7 @@ export const makeGitRepositories: Effect.Effect<RepositoryDriver> = Effect.gen(f
       GIT_LIMITS,
     ).pipe(
       Effect.mapError(
-        ({ message }) => new RepositoryFailed({ message: message || "Git couldn’t check this repository." }),
+        ({ message }) => new RepositoryFailed({ message: message || "Git couldn’t read this repository." }),
       ),
     );
   });
@@ -158,20 +164,7 @@ export const makeGitRepositories: Effect.Effect<RepositoryDriver> = Effect.gen(f
       return { total: found.length, changes };
     }),
     diff: (repository, path, commit) =>
-      run(
-        repository,
-        commit === null
-          ? ["diff", ...PATCH, "HEAD"]
-          : [
-              "show",
-              "--format=",
-              "--no-show-signature",
-              "--diff-merges=first-parent",
-              ...PATCH,
-              `${commit}^{commit}`,
-            ],
-        path,
-      ),
+      run(repository, commit === null ? DIFF : [...SHOW, `${commit}^{commit}`], path),
     log: (repository, path, limit) =>
       Effect.map(run(repository, [...LOG, `--max-count=${limit}`], path), (output) =>
         output

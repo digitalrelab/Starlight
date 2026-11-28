@@ -162,6 +162,9 @@ export interface Commit {
 
 export class RepositoryFailed extends Data.TaggedError("RepositoryFailed")<{ readonly message: string }> {}
 
+export const repositoryGone = () =>
+  new RepositoryFailed({ message: "This repository was moved, replaced or deleted." });
+
 export interface RepositoryDriver {
   readonly find: (
     directory: EntryId,

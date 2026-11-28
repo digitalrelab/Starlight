@@ -25,6 +25,7 @@ import {
   type LocatedRepository,
   RepositoryDrivers,
   RepositoryFailed,
+  repositoryGone,
   RepositoryTrustStore,
   resync,
   type SourceChange,
@@ -267,10 +268,7 @@ export class Repositories extends Context.Service<
         open: Effect.fn("Repositories.open")(function* (projectId, { id, folder }) {
           const { driver, source, repositories, find, describe } = yield* locate(projectId, folder);
           const found = yield* find;
-          if (!repositories || Option.isNone(found) || found.value.id !== id)
-            return yield* new RepositoryFailed({
-              message: "This repository was moved, replaced or deleted.",
-            });
+          if (!repositories || Option.isNone(found) || found.value.id !== id) return yield* repositoryGone();
           const repository = found.value;
           const { name, scope } = describe(repository);
           const whenTrusted = <A>(use: Effect.Effect<A, RepositoryFailed>) =>

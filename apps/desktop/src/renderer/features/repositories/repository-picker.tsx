@@ -1,10 +1,9 @@
 import { FolderGit2Icon, Tick02Icon } from "@hugeicons-pro/core-stroke-rounded";
-import { type ChatRepository, entryKey, type RepositoryOption } from "@starlight/client";
+import { type ChatRepository, entryKey, entryName, type RepositoryOption } from "@starlight/client";
 import { Button, Icon, Popover, PopoverContent, PopoverTrigger, ScrollArea } from "@starlight/ui";
 import { useMutation, useQuery } from "@tanstack/react-query";
 import { useState } from "react";
 import { useStarlight } from "#renderer/lib/context.ts";
-import { folderName } from "./folder-name.ts";
 import { TrustNotice } from "./trust-notice.tsx";
 
 interface Props {
@@ -13,23 +12,23 @@ interface Props {
   readonly onChange: (repositories: ReadonlyArray<ChatRepository>) => void;
 }
 
-type Choice = ChatRepository & Pick<RepositoryOption, "name"> & { readonly option?: RepositoryOption };
+type Choice = RepositoryOption | (ChatRepository & { readonly name: string; readonly trusted?: undefined });
 
-const isSame = (a: ChatRepository, b: ChatRepository) =>
-  a.id === b.id && entryKey(a.folder) === entryKey(b.folder);
+const keyOf = ({ id, folder }: ChatRepository) => `${id} ${entryKey(folder)}`;
+
+const isSame = (a: ChatRepository, b: ChatRepository) => keyOf(a) === keyOf(b);
 
 export const RepositoryPicker = ({ projectId, value, onChange }: Props) => {
   const { queries, mutations } = useStarlight();
   const { data: options = [] } = useQuery(queries.repositoryOptions(projectId));
   const trust = useMutation(mutations.trustRepository());
-  const [open, setOpen] = useState(false);
   const [asking, setAsking] = useState<RepositoryOption | null>(null);
 
   const choices: ReadonlyArray<Choice> = [
-    ...options.map((option) => ({ id: option.id, folder: option.folder, name: option.name, option })),
+    ...options,
     ...value
       .filter((chosen) => !options.some((option) => isSame(option, chosen)))
-      .map((chosen) => ({ ...chosen, name: folderName(chosen.folder) })),
+      .map((chosen) => ({ ...chosen, name: entryName(chosen.folder) })),
   ];
   if (choices.length === 0) return null;
 
@@ -47,21 +46,19 @@ export const RepositoryPicker = ({ projectId, value, onChange }: Props) => {
 
   const toggle = (choice: Choice) => {
     if (chosen.includes(choice)) onChange(value.filter((repository) => !isSame(repository, choice)));
-    else if (choice.option?.trusted === false) setAsking(choice.option);
+    else if (choice.trusted === false) setAsking(choice);
     else add(choice);
   };
 
   return (
     <Popover
-      open={open}
-      onOpenChange={setOpen}
       onOpenChangeComplete={(opened) => {
         if (!opened) setAsking(null);
       }}
     >
       <PopoverTrigger
         render={
-          <Button type="button" className="mr-auto min-w-0 text-subtle">
+          <Button type="button" className="min-w-0 text-subtle">
             <Icon icon={FolderGit2Icon} />
             <span className="truncate">{label}</span>
           </Button>
@@ -100,7 +97,7 @@ export const RepositoryPicker = ({ projectId, value, onChange }: Props) => {
             <ScrollArea className="-mx-2">
               {choices.map((choice) => (
                 <button
-                  key={`${choice.id} ${entryKey(choice.folder)}`}
+                  key={keyOf(choice)}
                   type="button"
                   role="checkbox"
                   aria-checked={chosen.includes(choice)}
@@ -111,7 +108,7 @@ export const RepositoryPicker = ({ projectId, value, onChange }: Props) => {
                   <span title={choice.folder.id} className="min-w-0 truncate">
                     {choice.name}
                   </span>
-                  {choice.option?.trusted === false ? (
+                  {choice.trusted === false ? (
                     <span className="ml-auto shrink-0 text-sm text-subtlest">Not trusted</span>
                   ) : null}
                   {chosen.includes(choice) ? (

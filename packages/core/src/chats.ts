@@ -41,7 +41,7 @@ import {
   IdGenerator,
   type StoredChat,
 } from "./ports.ts";
-import { AgentTools } from "./agent-tools.ts";
+import { AgentTools } from "./agent-tools/agent-tools.ts";
 import { Projects } from "./projects.ts";
 
 const TITLE_LENGTH = 80;

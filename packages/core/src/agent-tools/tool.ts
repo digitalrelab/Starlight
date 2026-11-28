@@ -1,6 +1,12 @@
-import { type ChatRepository, type ProjectId, relativeUrlOf } from "@starlight/contracts";
+import {
+  type ChatRepository,
+  type EntryRef,
+  linkTargetOf,
+  type ProjectId,
+  relativeUrlOf,
+} from "@starlight/contracts";
 import { Data, Effect, Schema } from "effect";
-import type { AgentToolResult } from "./ports.ts";
+import type { AgentToolResult } from "#ports.ts";
 
 export interface AgentChat {
   readonly projectId: ProjectId;
@@ -23,6 +29,21 @@ export const plain = (value: string) =>
 export const markdownLink = (label: string, url: string) => `[${label.replace(/[[\]\\]/g, "\\$&")}](${url})`;
 
 export const linkTo = (name: string, path: string) => markdownLink(name, relativeUrlOf(path));
+
+export const refOfLink = <E>(
+  link: string,
+  resolvePath: (path: string) => Effect.Effect<EntryRef, E>,
+): Effect.Effect<EntryRef, E | ToolFailed> => {
+  const target = linkTargetOf(link);
+  switch (target?._tag) {
+    case "Entry":
+      return Effect.succeed(target.ref);
+    case "Path":
+      return resolvePath(target.path);
+    default:
+      return Effect.fail(new ToolFailed({ message: `Not a link to a file or folder: ${link}` }));
+  }
+};
 
 const STRICT = { onExcessProperty: "error" } as const;
 

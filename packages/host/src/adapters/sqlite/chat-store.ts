@@ -155,9 +155,9 @@ export const SqliteChatStoreLive = Layer.effect(ChatStore)(
                 updatedAt: now,
               };
               yield* sql`
-            INSERT INTO chats (id, project_id, provider, model, effort, title, created_at, updated_at)
-            VALUES (${chat.id}, ${projectId}, ${provider}, ${model}, ${effort}, ${title}, ${now}, ${now})
-          `;
+                INSERT INTO chats (id, project_id, provider, model, effort, title, created_at, updated_at)
+                VALUES (${chat.id}, ${projectId}, ${provider}, ${model}, ${effort}, ${title}, ${now}, ${now})
+              `;
               yield* addRepositories(chat.id, repositories);
               return chat;
             }),
