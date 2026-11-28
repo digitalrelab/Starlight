@@ -128,11 +128,15 @@ export class References extends Context.Service<
           };
         }),
         resolve: Effect.fn("References.resolve")(function* (base, path) {
-          if (base._tag === "Project") return yield* projects.resolvePath(base.id, path);
-          const { ref } = base;
-          const driver = yield* projects.driverFor(ref.source);
-          const id = driver.resolve(driver.parent(ref.id), path);
-          return { source: ref.source, id: yield* driver.canonicalize(id) };
+          const resolved =
+            base._tag === "Project"
+              ? yield* projects.resolvePath(base.id, path)
+              : yield* Effect.map(projects.driverFor(base.ref.source), (driver) => ({
+                  source: base.ref.source,
+                  id: driver.resolve(driver.parent(base.ref.id), path),
+                }));
+          const driver = yield* projects.driverFor(resolved.source);
+          return { source: resolved.source, id: yield* driver.canonicalize(resolved.id) };
         }),
       });
     }),
