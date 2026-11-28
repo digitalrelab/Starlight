@@ -13,6 +13,7 @@ import { Effect, Layer, Option, Queue, Schema } from "effect";
 import { makeClaudeCodeDriver } from "./adapters/claude-code/index.ts";
 import { makeCodexDriver } from "./adapters/codex/index.ts";
 import { FileTokensLive } from "./adapters/file-tokens.ts";
+import { PdfTextLive } from "./adapters/pdf-text.ts";
 import { Desktop, DesktopLive } from "./adapters/desktop.ts";
 import { makeLocalSource } from "./adapters/local-source/index.ts";
 import { SqliteLive } from "./adapters/sqlite/index.ts";
@@ -78,6 +79,7 @@ const HostLive = CoreLive.pipe(
       AgentProviderDriversLive,
       IdGeneratorLive,
       FileTokensLive(fileKey),
+      PdfTextLive,
       SqliteLive(databasePath),
     ),
   ),

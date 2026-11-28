@@ -6,6 +6,8 @@ import {
   type FileVersion,
   mediaTypeOf,
   type ProjectId,
+  type SourceError,
+  type Thumbnail,
   VersionConflict,
   type WriteError,
 } from "@starlight/contracts";
@@ -15,16 +17,18 @@ import { Catalog } from "./catalog.ts";
 import { AuditLog, CurrentActor, FileTokens, type SourceEntry, versionOf } from "./ports.ts";
 import { Projects } from "./projects.ts";
 
+export interface OpenFile {
+  readonly entry: SourceEntry;
+  readonly read: (limit: number) => Effect.Effect<Uint8Array, SourceError>;
+  readonly thumbnail: (size: number) => Effect.Effect<Option.Option<Thumbnail>>;
+}
+
 export class Files extends Context.Service<
   Files,
   {
     readonly source: (projectId: ProjectId, file: EntryRef) => Effect.Effect<FileSource, FileError>;
     readonly details: (projectId: ProjectId, file: EntryRef) => Effect.Effect<FileDetails, FileError>;
-    readonly read: (
-      projectId: ProjectId,
-      file: EntryRef,
-      limit: number,
-    ) => Effect.Effect<{ readonly entry: SourceEntry; readonly content: Uint8Array }, FileError>;
+    readonly open: (projectId: ProjectId, file: EntryRef) => Effect.Effect<OpenFile, FileError>;
     readonly write: (
       projectId: ProjectId,
       file: EntryRef,
@@ -81,9 +85,13 @@ export class Files extends Context.Service<
             properties: Option.getOrElse(traits, () => []),
           };
         }),
-        read: Effect.fn("Files.read")(function* (projectId, requested, limit) {
+        open: Effect.fn("Files.open")(function* (projectId, requested) {
           const { driver, file, entry } = yield* projects.locateFile(projectId, requested);
-          return { entry, content: yield* driver.read(file.id, Math.min(limit, entry.size)) };
+          return {
+            entry,
+            read: (limit) => driver.read(file.id, Math.min(limit, entry.size)),
+            thumbnail: (size) => driver.thumbnail(file.id, size),
+          };
         }),
         write: Effect.fn("Files.write")(function* (projectId, requested, content, base) {
           const { driver, file, entry } = yield* projects.locateFile(projectId, requested);

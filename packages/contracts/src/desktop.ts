@@ -8,6 +8,12 @@ export const PixelSample = Schema.Struct({
 });
 export type PixelSample = typeof PixelSample.Type;
 
+export const Thumbnail = Schema.Struct({
+  mediaType: Schema.String,
+  content: Schema.Uint8Array,
+});
+export type Thumbnail = typeof Thumbnail.Type;
+
 export class SampleFailed extends Schema.TaggedError<SampleFailed>()("SampleFailed", {}) {}
 
 export class TrashFailed extends Schema.TaggedError<TrashFailed>()("TrashFailed", {
@@ -19,6 +25,10 @@ export class DesktopRpcs extends RpcGroup.make(
     payload: { path: Schema.String },
     success: Schema.NullOr(PixelSample),
     error: SampleFailed,
+  }),
+  Rpc.make("RenderThumbnail", {
+    payload: { path: Schema.String, size: Schema.Number },
+    success: Schema.NullOr(Thumbnail),
   }),
   Rpc.make("TrashItem", {
     payload: { path: Schema.String },

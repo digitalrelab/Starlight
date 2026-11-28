@@ -3,13 +3,18 @@ import { serve } from "@starlight/host/transport";
 import { type MessagePortMain, shell } from "electron";
 import { Effect, Layer } from "effect";
 import { RpcServer } from "effect/rpc";
-import { samplePixels } from "./imaging.ts";
+import { renderThumbnail, samplePixels, thumbnailTypeOf } from "./imaging.ts";
 
 const DesktopServerLive = RpcServer.layer(DesktopRpcs).pipe(
   Layer.provide(
     DesktopRpcs.toLayer({
       SamplePixels: ({ path }) =>
         Effect.tryPromise({ try: () => samplePixels(path), catch: () => new SampleFailed() }),
+      RenderThumbnail: ({ path, size }) =>
+        Effect.tryPromise(() => renderThumbnail(path, size)).pipe(
+          Effect.map((content) => content && { mediaType: thumbnailTypeOf(path), content }),
+          Effect.orElseSucceed(() => null),
+        ),
       TrashItem: ({ path }) =>
         Effect.tryPromise({
           try: () => shell.trashItem(path),

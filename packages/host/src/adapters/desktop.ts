@@ -1,4 +1,10 @@
-import { DesktopRpcs, type PixelSample, SampleFailed, TrashFailed } from "@starlight/contracts";
+import {
+  DesktopRpcs,
+  type PixelSample,
+  SampleFailed,
+  type Thumbnail,
+  TrashFailed,
+} from "@starlight/contracts";
 import { Context, Effect, Layer, Option } from "effect";
 import { RpcClient } from "effect/rpc";
 import { layerClientProtocol, type MainPortLike } from "#rpc/transport.ts";
@@ -7,6 +13,7 @@ export class Desktop extends Context.Service<
   Desktop,
   {
     readonly sample: (path: string) => Effect.Effect<Option.Option<PixelSample>, SampleFailed>;
+    readonly thumbnail: (path: string, size: number) => Effect.Effect<Option.Option<Thumbnail>>;
     readonly trash: (path: string) => Effect.Effect<void, TrashFailed>;
   }
 >()("@starlight/host/Desktop") {}
@@ -19,6 +26,11 @@ export const DesktopLive = (port: () => Promise<MainPortLike>) =>
           client.SamplePixels({ path }).pipe(
             Effect.map(Option.fromNullishOr),
             Effect.mapError(() => new SampleFailed()),
+          ),
+        thumbnail: (path, size) =>
+          client.RenderThumbnail({ path, size }).pipe(
+            Effect.map(Option.fromNullishOr),
+            Effect.orElseSucceed(() => Option.none()),
           ),
         trash: (path) =>
           client.TrashItem({ path }).pipe(Effect.mapError(({ message }) => new TrashFailed({ message }))),

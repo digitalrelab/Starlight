@@ -21,6 +21,7 @@
     "@starlight/core": "workspace:*",
     "effect": "catalog:",
     "image-size": "catalog:",
+    "unpdf": "catalog:",
     "zod": "catalog:"
   },
   "devDependencies": {

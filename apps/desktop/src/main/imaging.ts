@@ -1,5 +1,8 @@
-import type { PixelSample } from "@starlight/contracts";
+import { mediaTypeOf, type PixelSample } from "@starlight/contracts";
 import { nativeImage, screen } from "electron";
+
+const JPEG_QUALITY = 85;
+const OPAQUE_TYPES = new Set(["image/jpeg", "image/heic", "image/heif"]);
 
 const SAMPLE_EDGE = 100;
 const OPAQUE = 255;
@@ -31,4 +34,16 @@ export const samplePixels = async (path: string): Promise<PixelSample | null> =>
   });
   const { width, height } = image.getSize();
   return { width, height, rgba: toRgba(image.toBitmap()) };
+};
+
+export const thumbnailTypeOf = (path: string) => {
+  const type = mediaTypeOf(path) ?? "";
+  return OPAQUE_TYPES.has(type) || type.startsWith("video/") ? "image/jpeg" : "image/png";
+};
+
+export const renderThumbnail = async (path: string, pixels: number) => {
+  const points = Math.ceil(pixels / screen.getPrimaryDisplay().scaleFactor);
+  const image = await nativeImage.createThumbnailFromPath(path, { width: points, height: points });
+  if (image.isEmpty()) return null;
+  return new Uint8Array(thumbnailTypeOf(path) === "image/jpeg" ? image.toJPEG(JPEG_QUALITY) : image.toPNG());
 };
