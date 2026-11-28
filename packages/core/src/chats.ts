@@ -1,7 +1,9 @@
 import {
   type AgentProviderId,
+  applyDraftChanges,
   type ChatMessage,
   type Draft,
+  type DraftChange,
   type Chat,
   ChatBusy,
   type ChatDetail,
@@ -17,6 +19,8 @@ import { Cause, Clock, Context, Effect, FiberMap, Layer, Option, PubSub, Stream 
 import {
   type AgentProviderDriver,
   AgentProviderDrivers,
+  type AgentToolkit,
+  type AgentTurnEvent,
   AuditLog,
   ChatStore,
   CurrentActor,
@@ -27,6 +31,8 @@ import { AgentTools } from "./agent-tools.ts";
 import { Projects } from "./projects.ts";
 
 const TITLE_LENGTH = 80;
+const BATCH_SIZE = 256;
+const BATCH_WINDOW = "33 millis";
 
 const INLINE_LINK = /\[((?:\\.|[^\]\\])*)\]\([^)\s]*\)/g;
 
@@ -36,6 +42,32 @@ const titleFrom = (text: string) => {
   );
   return line.length > TITLE_LENGTH ? `${line.slice(0, TITLE_LENGTH - 1)}…` : line;
 };
+
+const appendChange = (changes: Array<DraftChange>, change: DraftChange) => {
+  const last = changes.at(-1);
+  if (change._tag === "TextAppended" && last?._tag === "TextAppended") {
+    changes[changes.length - 1] = { _tag: "TextAppended", text: last.text + change.text };
+  } else {
+    changes.push(change);
+  }
+};
+
+const changeOf = (
+  event: Exclude<AgentTurnEvent, { readonly _tag: "Completed" }>,
+  toolkit: Option.Option<AgentToolkit>,
+): Effect.Effect<DraftChange> =>
+  event._tag === "ToolStarted"
+    ? Option.match(toolkit, {
+        onNone: () => Effect.succeed(Option.none<string>()),
+        onSome: ({ title }) => title(event.name, event.input),
+      }).pipe(
+        Effect.map((title): DraftChange => ({
+          _tag: "ToolStarted",
+          id: event.id,
+          title: Option.getOrElse(title, () => `Used \`${event.name}\``),
+        })),
+      )
+    : Effect.succeed(event);
 
 interface Published {
   readonly chatId: ChatId;
@@ -89,8 +121,8 @@ export class Chats extends Context.Service<
           Effect.mapError(() => new ModelUnavailable({ provider })),
         );
 
-      const message = (id: string, role: ChatMessage["role"], text: string) =>
-        Effect.map(Clock.currentTimeMillis, (createdAt): ChatMessage => ({ id, role, text, createdAt }));
+      const message = (id: string, role: ChatMessage["role"], parts: ChatMessage["parts"]) =>
+        Effect.map(Clock.currentTimeMillis, (createdAt): ChatMessage => ({ id, role, parts, createdAt }));
 
       const failureOf = (cause: Cause.Cause<unknown>) => {
         const error = Cause.squash(cause);
@@ -114,19 +146,24 @@ export class Chats extends Context.Service<
           let draft = initial;
           let session = stored.session;
           const toolkit = Option.map(Option.fromNullishOr(stored.chat.projectId), agentTools.forProject);
-          yield* driver.respond({ prompt, history: stored.messages, session, model, toolkit }).pipe(
-            Stream.runForEach((event) => {
-              if (event._tag === "Completed") {
-                session = event.session;
-                return Effect.void;
-              }
-              draft = { id: draft.id, text: draft.text + event.text };
-              drafts.set(id, draft);
-              return publish(id, { _tag: "Draft", draft });
-            }),
+          yield* driver.respond({ prompt, session, model, toolkit }).pipe(
+            Stream.groupedWithin(BATCH_SIZE, BATCH_WINDOW),
+            Stream.runForEach((events) =>
+              Effect.gen(function* () {
+                const changes: Array<DraftChange> = [];
+                for (const event of events) {
+                  if (event._tag === "Completed") session = event.session;
+                  else appendChange(changes, yield* changeOf(event, toolkit));
+                }
+                if (changes.length === 0) return;
+                draft = applyDraftChanges(draft, changes);
+                drafts.set(id, draft);
+                yield* publish(id, { _tag: "DraftChanged", id: draft.id, revision: draft.revision, changes });
+              }),
+            ),
           );
           if (Option.isSome(session)) yield* store.saveSession(id, session.value);
-          const reply = yield* message(draft.id, "assistant", draft.text);
+          const reply = yield* message(draft.id, "assistant", draft.parts);
           yield* store.append(id, reply);
           yield* settle({ _tag: "MessageAdded", message: reply });
         }).pipe(
@@ -161,11 +198,11 @@ export class Chats extends Context.Service<
         drafts.set(chatId, draft);
         failures.delete(chatId);
         yield* Effect.gen(function* () {
-          const prompt = yield* message(yield* ids.next, "user", text);
+          const prompt = yield* message(yield* ids.next, "user", [{ _tag: "Text", text }]);
           yield* store.append(chatId, prompt);
           yield* audit.record({ actor: yield* CurrentActor, action: "SendMessage", target: chatId });
           yield* publish(chatId, { _tag: "MessageAdded", message: prompt });
-          yield* publish(chatId, { _tag: "Draft", draft });
+          yield* publish(chatId, { _tag: "DraftStarted", draft });
         }).pipe(Effect.onError(() => release(chatId)));
         yield* FiberMap.run(turns, chatId, respond(stored, driver, draft, text, model));
         return { ...stored.chat, model: model.model, effort: model.effort };
@@ -185,13 +222,13 @@ export class Chats extends Context.Service<
         start: Effect.fn("Chats.start")(function* (projectId, text, model) {
           const driver = yield* driverFor(model);
           if (projectId !== null) yield* projects.get(projectId);
-          const draft: Draft = { id: yield* ids.next, text: "" };
+          const draft: Draft = { id: yield* ids.next, revision: 0, parts: [] };
           const chat = yield* store.create({ projectId, model, title: titleFrom(text) });
           return yield* deliver({ chat, messages: [], session: Option.none() }, driver, draft, text, model);
         }),
         send: Effect.fn("Chats.send")(function* (id, text, model) {
           if (drafts.has(id)) return yield* new ChatBusy({ chatId: id });
-          const draft: Draft = { id: yield* ids.next, text: "" };
+          const draft: Draft = { id: yield* ids.next, revision: 0, parts: [] };
           drafts.set(id, draft);
           const [stored, driver] = yield* resume(id, model).pipe(Effect.onError(() => release(id)));
           return yield* deliver(stored, driver, draft, text, model);

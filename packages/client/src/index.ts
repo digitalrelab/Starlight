@@ -20,6 +20,7 @@ export type {
   FileSource,
   Listing,
   Media,
+  MessagePart,
   ModelChoice,
   Mount,
   Project,
@@ -46,6 +47,8 @@ export {
   mediaTypeOf,
   referenceOf,
   referenceUrl,
+  relativePathOf,
+  relativeUrlOf,
 } from "@starlight/contracts";
 export * from "./client.ts";
 export * from "./codecs.ts";

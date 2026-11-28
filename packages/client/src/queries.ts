@@ -4,16 +4,17 @@ import {
   queryOptions,
   type QueryClient,
 } from "@tanstack/react-query";
-import type {
-  AgentProviderUsage,
-  ChatDetail,
-  CreatableKind,
-  EntryRef,
-  Listing,
-  ModelChoice,
-  Project,
-  ProjectIcon,
-  UpdaterState,
+import {
+  type AgentProviderUsage,
+  applyDraftChanges,
+  type ChatDetail,
+  type CreatableKind,
+  type EntryRef,
+  type Listing,
+  type ModelChoice,
+  type Project,
+  type ProjectIcon,
+  type UpdaterState,
 } from "@starlight/contracts";
 import type { StarlightClient } from "./client.ts";
 import { createFileSession, type FileSessionOptions } from "./file-session.ts";
@@ -83,6 +84,12 @@ const createQueries = (client: StarlightClient) => ({
       queryKey: ["resolvedEntry", entryKey(from), path],
       queryFn: () => client.entries.resolve(from, path),
       staleTime: 0,
+    }),
+
+  projectEntry: (projectId: string, path: string) =>
+    queryOptions({
+      queryKey: ["projectEntry", projectId, path],
+      queryFn: () => client.projects.resolvePath(projectId, path),
     }),
 
   referenceSearch: (
@@ -321,9 +328,15 @@ const createSubscriptions = (client: StarlightClient, queryClient: QueryClient, 
       switch (event._tag) {
         case "Snapshot":
           return queryClient.setQueryData(queryKey, event.detail);
-        case "Draft":
+        case "DraftStarted":
           return update((detail) =>
             has(detail, event.draft.id) ? detail : { ...detail, draft: event.draft, failure: null },
+          );
+        case "DraftChanged":
+          return update((detail) =>
+            detail.draft?.id === event.id && event.revision > detail.draft.revision
+              ? { ...detail, draft: applyDraftChanges(detail.draft, event.changes) }
+              : detail,
           );
         case "MessageAdded":
           void queryClient.invalidateQueries({ queryKey: chatsKey });

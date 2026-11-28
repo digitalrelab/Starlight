@@ -10,7 +10,7 @@ import { AGENT_INSTRUCTIONS, asError, capitalized, effortLabel, notReady } from 
 import { output } from "#adapters/cli.ts";
 import type { Inbound } from "./app-server.ts";
 import { type Connection, findExecutable, makeConnector } from "./connection.ts";
-import { answerToolCalls, threadTools } from "./tools.ts";
+import { answerToolCalls, threadTools, toolEventOf } from "./tools.ts";
 import { makeUsage } from "./usage.ts";
 
 interface CodexModel {
@@ -200,10 +200,14 @@ export const makeCodexDriver = (workingDirectory: string): AgentProviderDriver =
             Queue.failCauseUnsafe(queue, Cause.fail(new AgentTurnFailed({ message })));
           };
 
-          const onNotification = ({ method, params }: Inbound) => {
+          const onNotification = (notification: Inbound) => {
+            const { method, params } = notification;
             if (params.threadId !== threadId) return;
-            if (method === "item/agentMessage/delta") {
-              Queue.offerUnsafe(queue, { _tag: "TextDelta", text: String(params["delta"]) });
+            const toolEvent = toolEventOf(notification);
+            if (toolEvent) {
+              Queue.offerUnsafe(queue, toolEvent);
+            } else if (method === "item/agentMessage/delta") {
+              Queue.offerUnsafe(queue, { _tag: "TextAppended", text: String(params["delta"]) });
             } else if (method === "error" && params["willRetry"] === false) {
               fail((params["error"] as { message: string }).message);
             } else if (method === "turn/completed") {

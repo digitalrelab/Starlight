@@ -5,16 +5,15 @@ import { memo, type ReactElement, useRef } from "react";
 import { formatDate, formatSize } from "#renderer/lib/format.ts";
 import { KindIcon, itemKindOf } from "#renderer/features/files/kind-icon.tsx";
 import { useRevealFocus } from "#renderer/features/browser/selection.ts";
-import { type ItemHandlers, listProps, type Step, useItem } from "./events.ts";
+import { type ItemHandlers, listProps, useItem, verticalStep } from "./events.ts";
 import { draftOf, fieldFor } from "./naming-slot.ts";
+import { ROW_GAP } from "./list-row.ts";
 import type { LayoutProps } from "./types.ts";
 
 const ROW_HEIGHT = 26;
 const COLUMNS = "grid grid-cols-[minmax(0,1fr)_96px_168px] gap-4";
 const ROW = cn(COLUMNS, "absolute inset-x-2 items-center rounded-md px-2");
 const NAME = "flex min-w-0 items-center gap-2";
-
-const step: Step = (from, key) => (key === "ArrowDown" ? from + 1 : key === "ArrowUp" ? from - 1 : undefined);
 
 export const TableLayout = ({ entries, selection, naming, onHover, onOpen }: LayoutProps) => {
   const draft = draftOf(naming);
@@ -23,7 +22,8 @@ export const TableLayout = ({ entries, selection, naming, onHover, onOpen }: Lay
     count: entries.length,
     getScrollElement: () => scrollRef.current,
     estimateSize: () => ROW_HEIGHT,
-    paddingStart: draft ? ROW_HEIGHT : 0,
+    gap: ROW_GAP,
+    paddingStart: draft ? ROW_HEIGHT + ROW_GAP : 0,
     overscan: 16,
   });
 
@@ -36,7 +36,11 @@ export const TableLayout = ({ entries, selection, naming, onHover, onOpen }: Lay
         <span className="text-right">Size</span>
         <span>Modified</span>
       </div>
-      <ScrollArea ref={scrollRef} {...listProps({ entries, selection, onOpen }, step)} className="flex-1">
+      <ScrollArea
+        ref={scrollRef}
+        {...listProps({ entries, selection, onOpen }, verticalStep)}
+        className="flex-1"
+      >
         <div className="relative w-full" style={{ height: virtualizer.getTotalSize() }}>
           {draft ? (
             <div className={ROW} style={{ height: ROW_HEIGHT }}>

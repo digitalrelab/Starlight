@@ -5,8 +5,8 @@ import {
   type ReferenceMatch,
   referenceOf,
   referenceUrl,
+  relativeUrlOf,
 } from "@starlight/client";
-import { relativeUrlOf } from "@starlight/markdown";
 import {
   type ActiveTrigger,
   insertLink,

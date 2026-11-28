@@ -8,6 +8,7 @@ import {
   NotADirectory,
   NotAFile,
   OutsideProject,
+  PathNotFound,
   type Project,
   type ProjectIcon,
   type ProjectId,
@@ -34,6 +35,13 @@ export const ownerOf = (projects: ReadonlyArray<Project>, driver: SourceDriver, 
     if (mount) return { project, mount };
   }
   return undefined;
+};
+
+const uniqueName = (name: string, mounts: ReadonlyArray<Mount>) => {
+  const taken = new Set(mounts.map((mount) => mount.name));
+  let candidate = name;
+  for (let copy = 2; taken.has(candidate); copy += 1) candidate = `${name} ${copy}`;
+  return candidate;
 };
 
 export interface LocatedDirectory {
@@ -77,6 +85,10 @@ export class Projects extends Context.Service<
       directory: EntryRef,
     ) => Effect.Effect<LocatedDirectory, DirectoryError>;
     readonly locateFile: (id: ProjectId, file: EntryRef) => Effect.Effect<LocatedFile, FileError>;
+    readonly resolvePath: (
+      id: ProjectId,
+      path: string,
+    ) => Effect.Effect<EntryRef, ProjectNotFound | SourceUnavailable | PathNotFound>;
   }
 >()("@starlight/core/Projects") {
   static readonly layer = Layer.effect(Projects)(
@@ -188,8 +200,9 @@ export class Projects extends Context.Service<
           yield* recordChange(id, "DeleteProject");
         }),
         addMount: Effect.fn("Projects.addMount")(function* (id, root) {
-          yield* get(id);
-          const mount = yield* prepareMount(root);
+          const project = yield* get(id);
+          const prepared = yield* prepareMount(root);
+          const mount = { ...prepared, name: uniqueName(prepared.name, project.mounts) };
           yield* store.addMount(id, mount);
           yield* recordChange(id, "AddMount", { root: mount.root });
           return yield* get(id);
@@ -227,6 +240,16 @@ export class Projects extends Context.Service<
           const entry = yield* driver.stat(file.id);
           if (entry.kind !== "file") return yield* new NotAFile({ entry: requested });
           return { mount, driver, file, entry };
+        }),
+        resolvePath: Effect.fn("Projects.resolvePath")(function* (id, path) {
+          const project = yield* get(id);
+          const [name, ...rest] = path.split("/").filter((segment) => segment !== "" && segment !== ".");
+          const mount = project.mounts.find((candidate) => candidate.name === name);
+          if (!mount) return yield* new PathNotFound({ path });
+          const driver = yield* driverFor(mount.root.source);
+          const resolved = driver.resolve(mount.root.id, rest.join("/"));
+          if (!driver.contains(mount.root.id, resolved)) return yield* new PathNotFound({ path });
+          return { source: mount.root.source, id: resolved };
         }),
       });
     }),

@@ -1,5 +1,57 @@
 # Changelog
 
+## [0.6.0](https://github.com/digitalrelab/Starlight/compare/v0.5.0...v0.6.0) (2026-11-28)
+
+
+### Features
+
+* **agent:** keep unsent messages as drafts and unsent new chats as draft chats ([#115](https://github.com/digitalrelab/Starlight/issues/115)) ([dd4833c](https://github.com/digitalrelab/Starlight/commit/dd4833c34793a6e8ba87c9ab4393a13360b05594))
+* **agent:** let project chats list and read the project's files ([#112](https://github.com/digitalrelab/Starlight/issues/112)) ([c9aae75](https://github.com/digitalrelab/Starlight/commit/c9aae753c79f9cb6e91bc3eb449a884773575ed8))
+* **agent:** link project files by their path in the project ([#121](https://github.com/digitalrelab/Starlight/issues/121)) ([a51c35b](https://github.com/digitalrelab/Starlight/commit/a51c35b24b1399bfd246b509b19dc13b479b3990))
+* **browser:** add a Panel layout that browses folders in columns ([#104](https://github.com/digitalrelab/Starlight/issues/104)) ([a0c4d78](https://github.com/digitalrelab/Starlight/commit/a0c4d78c1e8fefbf31a65a5c01d548ace1f073ba))
+* **browser:** create folders and markdown files from the browser ([#95](https://github.com/digitalrelab/Starlight/issues/95)) ([bc4670f](https://github.com/digitalrelab/Starlight/commit/bc4670f7bbd0ffe96579a8e46dba1aff755b224e))
+* **browser:** create markdown files instantly and open them ready to type ([#111](https://github.com/digitalrelab/Starlight/issues/111)) ([6f768c6](https://github.com/digitalrelab/Starlight/commit/6f768c67ab8f04fe860aa72178e1c33cb44220e4))
+* **browser:** fit transparent images inside their grid tiles ([#99](https://github.com/digitalrelab/Starlight/issues/99)) ([f28f164](https://github.com/digitalrelab/Starlight/commit/f28f16480036c8e1ed215fffd27f19afb32ae177))
+* **browser:** move files and folders to the Trash, one or many, after confirming ([#114](https://github.com/digitalrelab/Starlight/issues/114)) ([b4c3cdc](https://github.com/digitalrelab/Starlight/commit/b4c3cdc7e92b4202ca45023a80fb0240c65b5cbc))
+* **browser:** rename files and folders in place ([#105](https://github.com/digitalrelab/Starlight/issues/105)) ([eb825ac](https://github.com/digitalrelab/Starlight/commit/eb825ac4b8b7e5ae01a0e86080116f4cbbc8f0ef))
+* **browser:** select multiple items with mouse and keyboard ([#94](https://github.com/digitalrelab/Starlight/issues/94)) ([b57a766](https://github.com/digitalrelab/Starlight/commit/b57a7666b1c2c5984d310a3f30e1cf357fa1bc07))
+* **desktop:** open a command palette with ⌘K to jump to projects, chats, settings and actions ([#89](https://github.com/digitalrelab/Starlight/issues/89)) ([9b53cc1](https://github.com/digitalrelab/Starlight/commit/9b53cc1203833a2a98e4740a87d6b951391871d6))
+* **desktop:** toggle hidden files with ⌘⇧. ([#85](https://github.com/digitalrelab/Starlight/issues/85)) ([fbed40c](https://github.com/digitalrelab/Starlight/commit/fbed40cbcdef1df7418834394fcbcc55f9ff2b01))
+* **editor:** find in document with ⌘F in markdown and code files ([#120](https://github.com/digitalrelab/Starlight/issues/120)) ([56e1ccd](https://github.com/digitalrelab/Starlight/commit/56e1ccdb9bc2adbb2b4feba99b503ef9c6b2c515))
+* **errors:** name files plainly in error messages and report failed trashing in a toast ([#119](https://github.com/digitalrelab/Starlight/issues/119)) ([005d376](https://github.com/digitalrelab/Starlight/commit/005d376cd74c416e6911c24b70295084fd94fdd9))
+* **index:** exclude names from search, editable in Settings → Files ([#108](https://github.com/digitalrelab/Starlight/issues/108)) ([4b595a4](https://github.com/digitalrelab/Starlight/commit/4b595a4ee8f873fd31dcc2052adc5174fd2b67d8))
+* **index:** index every mount in the background and keep it current ([#97](https://github.com/digitalrelab/Starlight/issues/97)) ([1fef630](https://github.com/digitalrelab/Starlight/commit/1fef6309e8be2927bf0b460c7fcc2e8867af55a0))
+* **markdown:** follow links with ⌘-click in the editor, including relative paths ([#113](https://github.com/digitalrelab/Starlight/issues/113)) ([db5c8d8](https://github.com/digitalrelab/Starlight/commit/db5c8d8f1179c89de27320b98a2cc4ec4f74d4f7))
+* **markdown:** mention files, folders and chats with @ in markdown files, linked by relative path ([#118](https://github.com/digitalrelab/Starlight/issues/118)) ([401ebfe](https://github.com/digitalrelab/Starlight/commit/401ebfe5b40f01246f68120475723bfaebaa01bb))
+* **markdown:** slash commands and formatting shortcuts in markdown files ([#109](https://github.com/digitalrelab/Starlight/issues/109)) ([8d8573e](https://github.com/digitalrelab/Starlight/commit/8d8573e2a0892f09bd6f433a6fd103d236afbc59))
+* **media-player:** remember volume, speed and the visualizer switch across restarts ([#100](https://github.com/digitalrelab/Starlight/issues/100)) ([59c0c32](https://github.com/digitalrelab/Starlight/commit/59c0c32f5e1c77a82d7cbfefcc60a9d55230b0a9))
+* **projects:** scope the sidebar to one project and switch from the footer ([#103](https://github.com/digitalrelab/Starlight/issues/103)) ([09b2eda](https://github.com/digitalrelab/Starlight/commit/09b2eda351e0746b98e40a5b96df5a23210b14e5))
+* **references:** mention files, folders and chats with @ in the composer ([#96](https://github.com/digitalrelab/Starlight/issues/96)) ([4344d6c](https://github.com/digitalrelab/Starlight/commit/4344d6c1e2d1013a15231e0d44cacdf831557009))
+* **references:** starchive: links to entries and chats, shown as chips ([#90](https://github.com/digitalrelab/Starlight/issues/90)) ([d1a53c4](https://github.com/digitalrelab/Starlight/commit/d1a53c492c49ee703f96059c66c7f1e0a91f78aa))
+* **search:** find files and folders by name from the command palette ([#101](https://github.com/digitalrelab/Starlight/issues/101)) ([d16a8b2](https://github.com/digitalrelab/Starlight/commit/d16a8b24092af806689b61cd0fb26d880c36a133))
+* **settings:** show AI plan usage limits on a Usage page ([#93](https://github.com/digitalrelab/Starlight/issues/93)) ([c1c6aca](https://github.com/digitalrelab/Starlight/commit/c1c6acaf85d05f95c5afcc2831d34bd960573477))
+* **usage:** record usage over time and chart it on a History view ([#106](https://github.com/digitalrelab/Starlight/issues/106)) ([df1a66f](https://github.com/digitalrelab/Starlight/commit/df1a66ff9ff32b79f309c44a926ad52e9266a265))
+* **usage:** refresh usage when a chat turn ends ([#98](https://github.com/digitalrelab/Starlight/issues/98)) ([0642e80](https://github.com/digitalrelab/Starlight/commit/0642e806f987c46b95cf1aa3fc7c83866d2e374f))
+* **viewer:** open text and code files in an editor, with MDX and SVG support ([#107](https://github.com/digitalrelab/Starlight/issues/107)) ([3e14b02](https://github.com/digitalrelab/Starlight/commit/3e14b029e1b0fb1f6527851339f654b03cd9ed61))
+
+
+### Bug Fixes
+
+* **agent:** stop Codex chats viewing images anywhere on disk ([#110](https://github.com/digitalrelab/Starlight/issues/110)) ([0f2aff0](https://github.com/digitalrelab/Starlight/commit/0f2aff0bc756af8bff6f6070c180c6ba390fe01c))
+* **browser:** stop placeholders showing through transparent previews ([#87](https://github.com/digitalrelab/Starlight/issues/87)) ([b5e319d](https://github.com/digitalrelab/Starlight/commit/b5e319d9ad3ec195cc089c3d24156438baeed8b4))
+* **ui:** follow the system appearance until a theme is applied ([#86](https://github.com/digitalrelab/Starlight/issues/86)) ([1d00b11](https://github.com/digitalrelab/Starlight/commit/1d00b11f572e981bea41eda2d8592f4453db1891))
+* **ui:** show pressed toggles as selected and favorites in the favorite color ([#92](https://github.com/digitalrelab/Starlight/issues/92)) ([93f6826](https://github.com/digitalrelab/Starlight/commit/93f6826285359a4189e2fa02d228d4d831ee0e9a))
+* **usage:** keep reading usage when recording or parsing fails ([#116](https://github.com/digitalrelab/Starlight/issues/116)) ([663d0cb](https://github.com/digitalrelab/Starlight/commit/663d0cb8be6a4f53475f8cfa80bce71daaf01c5b))
+* **viewer:** give the stage and inspector cards the raised surface ([#91](https://github.com/digitalrelab/Starlight/issues/91)) ([0059307](https://github.com/digitalrelab/Starlight/commit/0059307f986fa8f537cc7508afc4c5383bb4dd7c))
+
+
+### Performance Improvements
+
+* **catalog:** catalog every indexed photo and video in the background ([#123](https://github.com/digitalrelab/Starlight/issues/123)) ([aea9730](https://github.com/digitalrelab/Starlight/commit/aea97306dfffaf5680835b79f48df3162bbd3232))
+* **client:** read providers on app focus instead of every page ([#102](https://github.com/digitalrelab/Starlight/issues/102)) ([232a995](https://github.com/digitalrelab/Starlight/commit/232a995ff7b69f9d016e3605c3cd57f00f861ac8))
+* **index:** catch up from a saved checkpoint at startup instead of recrawling ([#122](https://github.com/digitalrelab/Starlight/issues/122)) ([9290363](https://github.com/digitalrelab/Starlight/commit/92903638cdb7b0e92fcfe317f811c550a0373aa7))
+* **watch:** share one folder watcher per mount tree ([#117](https://github.com/digitalrelab/Starlight/issues/117)) ([45fd9dd](https://github.com/digitalrelab/Starlight/commit/45fd9dd90949c5d4d269859e591bf210afd22710))
+
 ## [0.5.0](https://github.com/digitalrelab/Starlight/compare/v0.4.0...v0.5.0) (2026-11-27)
 
 
