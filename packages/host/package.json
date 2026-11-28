@@ -22,6 +22,7 @@
     "@starlight/core": "workspace:*",
     "effect": "catalog:",
     "image-size": "catalog:",
+    "music-metadata": "catalog:",
     "unpdf": "catalog:",
     "zod": "catalog:"
   },
