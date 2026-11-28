@@ -2,7 +2,7 @@ import { Delete02Icon, PencilEdit02Icon } from "@hugeicons-pro/core-stroke-round
 import type { Entry } from "@starlight/client";
 import { ContextMenu, Menu } from "@starlight/ui";
 import { type KeyboardEvent, type ReactNode, useRef, useState } from "react";
-import { itemIndexAt } from "./layouts/events.ts";
+import { itemIndexAt, listIn } from "./layouts/events.ts";
 import { type NewEntryOptions, NewEntryItems, useNewEntry } from "./naming/new-entry-menu.tsx";
 import { startRenaming } from "./naming/session.ts";
 import { useNamingMenu } from "./naming/use-naming-menu.ts";
@@ -17,7 +17,7 @@ interface Props extends NewEntryOptions {
 const isTrashKey = (event: KeyboardEvent) =>
   (event.metaKey || event.ctrlKey) && !event.altKey && !event.shiftKey && event.key === "Backspace";
 
-export const ListingMenu = ({ selection, children, ...options }: Props) => {
+export const ListingActions = ({ selection, children, ...options }: Props) => {
   const { projectId, directory, entries } = options;
   const { onOpenChange, finalFocus, start } = useNamingMenu();
   const pick = useNewEntry(options);
@@ -72,7 +72,7 @@ export const ListingMenu = ({ selection, children, ...options }: Props) => {
         directory={directory}
         trashing={trashing}
         onOpenChange={(open) => setTrashing((current) => ({ ...current, open }))}
-        finalFocus={() => listing.current?.querySelector<HTMLElement>("[role=listbox]") ?? null}
+        finalFocus={() => listing.current && listIn(listing.current)}
       />
     </>
   );
