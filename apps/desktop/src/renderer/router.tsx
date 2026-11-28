@@ -2,7 +2,7 @@ import { createClient, createQueryOptions } from "@starlight/client";
 import { focusManager, QueryClient } from "@tanstack/react-query";
 import { createHashHistory, createRouter, type ParsedLocation } from "@tanstack/react-router";
 import { portSources } from "./lib/ports.ts";
-import { forgetPage, rememberPage } from "./features/projects/project-memory.ts";
+import { forgetLocation, rememberLocation } from "./features/projects/project-memory.ts";
 import { PageError } from "./features/shell/page-error.tsx";
 import { anyString, defineStored } from "./lib/storage.ts";
 import { routeTree } from "./routeTree.gen.ts";
@@ -36,7 +36,7 @@ export const router = createRouter({
   defaultPreload: "intent",
   defaultPreloadStaleTime: 0,
   defaultErrorComponent: PageError,
-  defaultOnCatch: () => forgetShownPage(),
+  defaultOnCatch: () => forgetShownLocation(),
 });
 
 const resolvedProject = () => {
@@ -51,21 +51,21 @@ const resolvedProject = () => {
 
 const loaded = ({ status }: { readonly status: string }) => status === "success";
 
-let shownPage: ParsedLocation | undefined;
+let shownLocation: ParsedLocation | undefined;
 
 router.subscribe("onLoad", ({ toLocation }) => {
-  shownPage = toLocation;
+  shownLocation = toLocation;
   if (!router.state.matches.every(loaded)) return;
   lastLocation.set(toLocation.href);
   const projectId = resolvedProject();
-  if (projectId !== null) rememberPage(projectId, toLocation);
+  if (projectId !== null) rememberLocation(projectId, toLocation);
 });
 
-const forgetShownPage = () => {
+const forgetShownLocation = () => {
   const layouts = router.state.matches.slice(0, -1);
-  if (!shownPage || !layouts.every(loaded)) return;
-  if (lastLocation.get() === shownPage.href) lastLocation.set("/");
-  forgetPage(resolvedProject(), shownPage);
+  if (!shownLocation || !layouts.every(loaded)) return;
+  if (lastLocation.get() === shownLocation.href) lastLocation.set("/");
+  forgetLocation(resolvedProject(), shownLocation);
 };
 
 declare module "@tanstack/react-router" {

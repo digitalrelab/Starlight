@@ -43,20 +43,18 @@ export const forgetProject = (projectId: string) => {
 export const useLastDirectory = (projectId: string | null) =>
   toDirectory(useStore(projectId === null ? noDirectory : directories(projectId)));
 
-type Page = Pick<ParsedLocation, "href" | "search">;
+const directoryOf = ({ search }: ParsedLocation) => toDirectory(parseDirectorySearch(search));
 
-const directoryOf = ({ search }: Page) => toDirectory(parseDirectorySearch(search));
-
-export const rememberPage = (projectId: string, page: Page) => {
-  const directory = directoryOf(page);
-  locations(projectId).set(page.href);
+export const rememberLocation = (projectId: string, location: ParsedLocation) => {
+  const directory = directoryOf(location);
+  locations(projectId).set(location.href);
   if (directory) directories(projectId).set(toDirectorySearch(directory));
   recentProjects.touch(projectId);
 };
 
-export const forgetPage = (projectId: string | null, page: Page) => {
-  for (const id of recentProjects.ids()) if (locations(id).get() === page.href) locations(id).set("");
+export const forgetLocation = (projectId: string | null, location: ParsedLocation) => {
+  for (const id of recentProjects.ids()) if (locations(id).get() === location.href) locations(id).set("");
   if (projectId === null) return;
   const directory = directories(projectId);
-  if (directoryKey(toDirectory(directory.get())) === directoryKey(directoryOf(page))) directory.set({});
+  if (directoryKey(toDirectory(directory.get())) === directoryKey(directoryOf(location))) directory.set({});
 };
