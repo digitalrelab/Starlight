@@ -229,6 +229,14 @@ const createQueries = (client: StarlightClient) => ({
       }),
       staleTime: Infinity,
     }),
+
+  updateChanges: (since: string) =>
+    queryOptions({
+      queryKey: ["update-changes", since],
+      queryFn: since ? () => client.updates.changes(since) : skipToken,
+      staleTime: ({ state }) => (state.data ? Infinity : 0),
+      gcTime: Infinity,
+    }),
 });
 
 const cacheProject = (queryClient: QueryClient, queries: Queries, project: Project) => {
