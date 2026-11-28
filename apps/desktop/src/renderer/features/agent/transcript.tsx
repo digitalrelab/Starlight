@@ -1,10 +1,10 @@
 import { Alert02Icon, Tick02Icon } from "@hugeicons-pro/core-stroke-rounded";
 import type { ChatMessage, Draft, MessagePart } from "@starlight/client";
 import { Markdown, openLinkAsText, type RenderLink } from "@starlight/markdown";
-import { cn, Icon, ScrollArea, Spinner } from "@starlight/ui";
+import { cn, Icon, ScrollArea } from "@starlight/ui";
 import { useVirtualizer } from "@tanstack/react-virtual";
 import { memo, type Ref, useEffect, useImperativeHandle, useRef } from "react";
-import { projectLinkRenderer, renderReference } from "#renderer/features/references/reference-link.tsx";
+import { referenceLinks, renderReference } from "#renderer/features/references/reference-link.tsx";
 import { useRevealedText } from "./use-revealed-text.ts";
 
 const ESTIMATED_MESSAGE_HEIGHT = 120;
@@ -41,9 +41,7 @@ const TextPart = memo(({ text, streaming, renderLink }: TextPartProps) => {
 });
 
 const ToolStatusIcon = ({ status }: Pick<ToolPart, "status">) =>
-  status === "running" ? (
-    <Spinner size={STATUS_ICON_SIZE} />
-  ) : (
+  status === "running" ? null : (
     <Icon
       icon={status === "failed" ? Alert02Icon : Tick02Icon}
       size={STATUS_ICON_SIZE}
@@ -137,7 +135,7 @@ const RowContent = ({ row, pending, renderLink }: RowContentProps) =>
 
 export const Transcript = ({ messages, draft, failure, projectId, className, ref }: Props) => {
   const viewport = useRef<HTMLDivElement>(null);
-  const renderLink = projectId === null ? renderReference : projectLinkRenderer(projectId);
+  const renderLink = referenceLinks(projectId).render;
   const rows: ReadonlyArray<Row> = [
     ...messages,
     ...(draft ? [{ id: draft.id, role: "assistant" as const, parts: draft.parts }] : []),

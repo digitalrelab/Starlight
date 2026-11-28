@@ -7,8 +7,7 @@ import {
 import type { Project } from "@starlight/client";
 import { Command, type CommandGroup, type CommandItem, Icon } from "@starlight/ui";
 import { useQueries, useQuery } from "@tanstack/react-query";
-import { useNavigate, useParams } from "@tanstack/react-router";
-import { useState } from "react";
+import { useNavigate } from "@tanstack/react-router";
 import { Channel } from "#shared/channels.ts";
 import { COMMAND_PALETTE_KEY } from "#shared/command-palette.ts";
 import { chatLink, newChatLink } from "#renderer/features/agent/chat-links.ts";
@@ -16,6 +15,7 @@ import { byRecentUse, projectDestination } from "#renderer/features/projects/pro
 import { ProjectAvatar } from "#renderer/features/projects/project-avatar.tsx";
 import { useCreateProject } from "#renderer/features/projects/use-create-project.ts";
 import { SETTINGS_SECTIONS } from "#renderer/features/settings/settings-pages.ts";
+import { useScope } from "#renderer/features/shell/use-scope.ts";
 import { useStarlight } from "#renderer/lib/context.ts";
 import { onMainMessage } from "#renderer/lib/main-messages.ts";
 import { defineStore, useStore } from "#renderer/lib/store.ts";
@@ -26,10 +26,14 @@ export const COMMAND_PALETTE_SHORTCUT = ["Meta", COMMAND_PALETTE_KEY];
 const RECENT_CHATS = 5;
 
 const isOpen = defineStore(false);
+const query = defineStore("");
 
-onMainMessage(Channel.commandPalette, () => isOpen.set(!isOpen.get()));
+export const openCommandPalette = (text = "") => {
+  query.set(text);
+  isOpen.set(true);
+};
 
-export const openCommandPalette = () => isOpen.set(true);
+onMainMessage(Channel.commandPalette, () => (isOpen.get() ? isOpen.set(false) : openCommandPalette()));
 
 const useChatItems = (projects: ReadonlyArray<Project>): ReadonlyArray<CommandItem> => {
   const { queries } = useStarlight();
@@ -54,13 +58,13 @@ const useChatItems = (projects: ReadonlyArray<Project>): ReadonlyArray<CommandIt
 const Palette = ({ createProject }: { readonly createProject: () => void }) => {
   const { queries } = useStarlight();
   const navigate = useNavigate();
-  const { projectId } = useParams({ strict: false });
-  const [query, setQuery] = useState("");
-  const text = query.trim();
+  const { projectId } = useScope();
+  const typed = useStore(query);
+  const text = typed.trim();
   const projects = useQuery(queries.projects()).data ?? [];
   const project = projects.find(({ id }) => id === projectId);
   const chats = useChatItems(projects);
-  const entries = useEntryGroups(text, projectId ?? null);
+  const entries = useEntryGroups(text, projectId);
 
   const projectItems = byRecentUse(projects).map((candidate): CommandItem => ({
     key: candidate.id,
@@ -119,8 +123,8 @@ const Palette = ({ createProject }: { readonly createProject: () => void }) => {
   return (
     <Command.Root
       placeholder="Search or jump to…"
-      query={query}
-      onQueryChange={setQuery}
+      query={typed}
+      onQueryChange={query.set}
       groups={groups}
       onActivate={(item) => {
         isOpen.set(false);

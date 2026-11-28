@@ -7,6 +7,7 @@ import type {
   ChatMessage,
   Chat,
   ChatId,
+  ColorQuery,
   CreatableKind,
   Dimensions,
   EntryId,
@@ -25,6 +26,7 @@ import type {
   SampleFailed,
   Preview,
   Project,
+  ProjectIcon,
   ProjectId,
   UsagePeak,
 } from "@starlight/contracts";
@@ -190,6 +192,11 @@ export class EntryStore extends Context.Service<
       keep: ReadonlyArray<EntryId>,
     ) => Effect.Effect<ReadonlyArray<FileId>>;
     readonly search: (query: EntryQuery) => Effect.Effect<ReadonlyArray<FoundEntry>>;
+    readonly searchColor: (
+      color: ColorQuery,
+      includeHidden: boolean,
+      limit: number,
+    ) => Effect.Effect<ReadonlyArray<FoundEntry>>;
     readonly uncataloged: (
       source: SourceId,
       version: number,
@@ -235,6 +242,7 @@ export class ProjectStore extends Context.Service<
       readonly mounts: ReadonlyArray<Mount>;
     }) => Effect.Effect<Project>;
     readonly rename: (id: ProjectId, name: string) => Effect.Effect<void>;
+    readonly setIcon: (id: ProjectId, icon: ProjectIcon) => Effect.Effect<void>;
     readonly remove: (id: ProjectId) => Effect.Effect<void>;
     readonly addMount: (id: ProjectId, mount: Mount) => Effect.Effect<void>;
     readonly removeMount: (id: ProjectId, root: EntryRef) => Effect.Effect<void>;

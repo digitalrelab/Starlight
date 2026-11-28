@@ -7,6 +7,7 @@ import { useMentions } from "#renderer/features/references/use-mentions.tsx";
 import { type Store, useStore } from "#renderer/lib/store.ts";
 
 interface Props {
+  readonly projectId: string | null;
   readonly draft: Store<string>;
   readonly placeholder: string;
   readonly disabled?: boolean;
@@ -16,6 +17,7 @@ interface Props {
 }
 
 export const Composer = ({
+  projectId,
   draft,
   placeholder,
   disabled = false,
@@ -27,8 +29,9 @@ export const Composer = ({
   const [generation, setGeneration] = useState(0);
   const [pending, setPending] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const mentions = useMentions();
-  const followLink = useFollowLink();
+  const base = projectId === null ? null : ({ _tag: "Project", id: projectId } as const);
+  const mentions = useMentions({ projectId, relativeTo: base });
+  const followLink = useFollowLink(base);
   const ready = text.trim() !== "" && !disabled && !pending;
 
   const replace = (next: string) => {

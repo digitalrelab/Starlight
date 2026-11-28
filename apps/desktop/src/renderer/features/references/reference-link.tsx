@@ -80,27 +80,38 @@ const PathChip = ({
   );
 };
 
-const referenceChip = (reference: Reference, label: ReactNode) =>
-  reference._tag === "Entry" ? (
-    <EntryChip entry={reference.ref} label={label} />
-  ) : (
-    <Chip
-      icon={<Icon icon={BubbleChatIcon} size={ICON_SIZE} className="text-subtle" />}
-      label={label}
-      link={chatLink(reference)}
-    />
-  );
+type Target = Reference | { readonly _tag: "Path"; readonly projectId: string; readonly path: string };
 
-export const renderReference: RenderLink = ({ url, label }) => {
+const targetOf = (url: string, projectId: string | null): Target | undefined => {
   const reference = referenceOf(url);
-  return reference && referenceChip(reference, label);
+  if (reference || projectId === null) return reference;
+  const path = relativePathOf(url);
+  return path === undefined ? undefined : { _tag: "Path", projectId, path };
 };
 
-export const projectLinkRenderer =
-  (projectId: string): RenderLink =>
-  ({ url, label }) => {
-    const reference = referenceOf(url);
-    if (reference) return referenceChip(reference, label);
-    const path = relativePathOf(url);
-    return path === undefined ? undefined : <PathChip projectId={projectId} path={path} label={label} />;
-  };
+const chipOf = (target: Target, label: ReactNode) => {
+  switch (target._tag) {
+    case "Entry":
+      return <EntryChip entry={target.ref} label={label} />;
+    case "Path":
+      return <PathChip projectId={target.projectId} path={target.path} label={label} />;
+    case "Chat":
+      return (
+        <Chip
+          icon={<Icon icon={BubbleChatIcon} size={ICON_SIZE} className="text-subtle" />}
+          label={label}
+          link={chatLink(target)}
+        />
+      );
+  }
+};
+
+export const referenceLinks = (projectId: string | null) => ({
+  recognizes: (url: string) => targetOf(url, projectId) !== undefined,
+  render: (({ url, label }) => {
+    const target = targetOf(url, projectId);
+    return target && chipOf(target, label);
+  }) satisfies RenderLink,
+});
+
+export const renderReference = referenceLinks(null).render;

@@ -5,12 +5,22 @@ import {
   MoreHorizontalIcon,
 } from "@hugeicons-pro/core-stroke-rounded";
 import { entryKey, type Mount, type Project } from "@starlight/client";
-import { Button, ConfirmDialog, Icon, IconButton, Item, Menu, RenameDialog } from "@starlight/ui";
+import {
+  AvatarPicker,
+  Button,
+  ConfirmDialog,
+  Icon,
+  IconButton,
+  Item,
+  Menu,
+  RenameDialog,
+} from "@starlight/ui";
 import { useMutation } from "@tanstack/react-query";
 import { useState } from "react";
 import { KindIcon } from "#renderer/features/files/kind-icon.tsx";
 import { useStarlight } from "#renderer/lib/context.ts";
 import { DeleteProjectDialog } from "./delete-project-dialog.tsx";
+import { ProjectAvatar } from "./project-avatar.tsx";
 import { useFolderAction } from "./use-folder-action.ts";
 import { useRenameProject } from "./use-rename-project.ts";
 
@@ -30,6 +40,23 @@ const Name = ({ project }: { readonly project: Project }) => {
         value={project.name}
         onRename={rename}
       />
+    </Item.Root>
+  );
+};
+
+const IconField = ({ project }: { readonly project: Project }) => {
+  const { mutations } = useStarlight();
+  const setIcon = useMutation(mutations.setProjectIcon());
+  return (
+    <Item.Root>
+      <Item.Title>Icon</Item.Title>
+      <AvatarPicker
+        label="Change icon"
+        value={project.icon}
+        onChange={(icon) => setIcon.mutate({ projectId: project.id, icon })}
+      >
+        <ProjectAvatar project={project} size="lg" />
+      </AvatarPicker>
     </Item.Root>
   );
 };
@@ -112,6 +139,7 @@ export const ProjectSettings = ({ project }: { readonly project: Project }) => {
       <Item.Group title="General">
         <Item.List>
           <Name project={project} />
+          <IconField project={project} />
         </Item.List>
       </Item.Group>
       <Folders project={project} />

@@ -62,8 +62,21 @@ export default defineConfig({
     },
     overrides: [
       {
+        files: ["packages/color/**"],
+        rules: forbid("@starlight/*", ...nonUi, "react"),
+      },
+      {
         files: ["packages/contracts/**"],
-        rules: forbid("@starlight/*", "@effect/*", "node:*", "electron", "react", "react-dom", "@tanstack/*"),
+        rules: forbid(
+          "@starlight/*",
+          "!@starlight/color",
+          "@effect/*",
+          "node:*",
+          "electron",
+          "react",
+          "react-dom",
+          "@tanstack/*",
+        ),
       },
       {
         files: ["packages/core/**"],

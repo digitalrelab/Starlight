@@ -17,6 +17,7 @@
     "@effect/sql-sqlite-node": "catalog:",
     "@modelcontextprotocol/sdk": "catalog:",
     "@parcel/watcher": "catalog:",
+    "@starlight/color": "workspace:*",
     "@starlight/contracts": "workspace:*",
     "@starlight/core": "workspace:*",
     "effect": "catalog:",

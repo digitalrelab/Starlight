@@ -4,6 +4,7 @@ import {
   Chats,
   CurrentActor,
   Entries,
+  EntrySearch,
   Files,
   IgnoreRules,
   MediaLibrary,
@@ -24,12 +25,14 @@ const HandlersLive = HostRpcs.toLayer(
     const chats = yield* Chats;
     const ignoreRules = yield* IgnoreRules;
     const references = yield* References;
+    const entrySearch = yield* EntrySearch;
     const usage = yield* Usage;
     return HostRpcs.of({
       CreateProject: ({ root }) => projects.create(root),
       ListProjects: () => projects.list,
       GetProject: ({ projectId }) => projects.get(projectId),
       RenameProject: ({ projectId, name }) => projects.rename(projectId, name),
+      SetProjectIcon: ({ projectId, icon }) => projects.setIcon(projectId, icon),
       DeleteProject: ({ projectId }) => projects.remove(projectId),
       AddMount: ({ projectId, root }) => projects.addMount(projectId, root),
       RemoveMount: ({ projectId, root }) => projects.removeMount(projectId, root),
@@ -43,6 +46,8 @@ const HandlersLive = HostRpcs.toLayer(
       GetFileSource: ({ projectId, file }) => files.source(projectId, file),
       SearchReferences: ({ query, projectId, includeHidden, relativeTo }) =>
         references.search(query, projectId, includeHidden, relativeTo),
+      SearchColor: ({ color, projectId, includeHidden }) =>
+        entrySearch.searchColor(color, projectId, includeHidden),
       LocateEntry: ({ ref }) => references.locate(ref),
       GetIgnorePatterns: () => ignoreRules.patterns,
       SetIgnorePatterns: ({ patterns }) => ignoreRules.replace(patterns),

@@ -3,7 +3,9 @@ import { cn, ScrollArea } from "@starlight/ui";
 import { useVirtualizer } from "@tanstack/react-virtual";
 import { memo, type ReactElement, useRef } from "react";
 import { formatDate, formatSize } from "#renderer/lib/format.ts";
+import { EntryIcon } from "#renderer/features/files/entry-icon.tsx";
 import { KindIcon, itemKindOf } from "#renderer/features/files/kind-icon.tsx";
+import { useDirectoryMedia } from "#renderer/features/browser/directory-media.ts";
 import { useRevealFocus } from "#renderer/features/browser/selection.ts";
 import { type ItemHandlers, listProps, useItem, verticalStep } from "./events.ts";
 import { draftOf, fieldFor } from "./naming-slot.ts";
@@ -15,8 +17,17 @@ const COLUMNS = "grid grid-cols-[minmax(0,1fr)_96px_168px] gap-4";
 const ROW = cn(COLUMNS, "absolute inset-x-2 items-center rounded-md px-2");
 const NAME = "flex min-w-0 items-center gap-2";
 
-export const TableLayout = ({ entries, selection, naming, onHover, onOpen }: LayoutProps) => {
+export const TableLayout = ({
+  projectId,
+  directory,
+  entries,
+  selection,
+  naming,
+  onHover,
+  onOpen,
+}: LayoutProps) => {
   const draft = draftOf(naming);
+  const media = useDirectoryMedia(projectId, directory);
   const scrollRef = useRef<HTMLDivElement>(null);
   const virtualizer = useVirtualizer({
     count: entries.length,
@@ -59,6 +70,7 @@ export const TableLayout = ({ entries, selection, naming, onHover, onOpen }: Lay
                 key={key}
                 index={row.index}
                 entry={entry}
+                token={media?.get(key)?.token ?? null}
                 field={fieldFor(naming, key)}
                 start={row.start}
                 selection={selection}
@@ -76,11 +88,12 @@ export const TableLayout = ({ entries, selection, naming, onHover, onOpen }: Lay
 interface RowProps extends ItemHandlers {
   readonly index: number;
   readonly entry: Entry;
+  readonly token: string | null;
   readonly field: ReactElement | undefined;
   readonly start: number;
 }
 
-const Row = memo(({ index, entry, field, start, ...handlers }: RowProps) => {
+const Row = memo(({ index, entry, token, field, start, ...handlers }: RowProps) => {
   const { selected, props } = useItem(index, entry, handlers);
   return (
     <div
@@ -93,7 +106,7 @@ const Row = memo(({ index, entry, field, start, ...handlers }: RowProps) => {
       style={{ height: ROW_HEIGHT, transform: `translateY(${start}px)` }}
     >
       <span className={NAME}>
-        <KindIcon kind={itemKindOf(entry)} />
+        <EntryIcon kind={itemKindOf(entry)} token={token} />
         {field ?? <span className="truncate">{entry.name}</span>}
       </span>
       <span className="text-right text-subtle tabular-nums">

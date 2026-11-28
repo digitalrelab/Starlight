@@ -2,6 +2,7 @@ import {
   type AgentProviderUsage,
   type ChatEvent,
   type ChatId,
+  type ColorQuery,
   type CreatableKind,
   type EntryChange,
   type EntryRef,
@@ -10,10 +11,12 @@ import {
   HostRpcs,
   type ModelChoice,
   ShellRpcs,
+  type ProjectIcon,
   type ProjectId,
 } from "@starlight/contracts";
 import { Context, Effect, Layer, ManagedRuntime, Stream } from "effect";
 import { RpcClient, type RpcClientError } from "effect/rpc";
+import type { LinkBase } from "./refs.ts";
 import { layerProtocolPort } from "./transport.ts";
 
 type HostClient = RpcClient.FromGroup<typeof HostRpcs, RpcClientError.RpcClientError>;
@@ -59,6 +62,8 @@ export const createClient = (ports: PortSources) => {
       get: (projectId: string) => host((c) => c.GetProject({ projectId: id(projectId) })),
       rename: (projectId: string, name: string) =>
         host((c) => c.RenameProject({ projectId: id(projectId), name })),
+      setIcon: (projectId: string, icon: ProjectIcon) =>
+        host((c) => c.SetProjectIcon({ projectId: id(projectId), icon })),
       remove: (projectId: string) => host((c) => c.DeleteProject({ projectId: id(projectId) })),
       addMount: (projectId: string, root: EntryRef) =>
         host((c) => c.AddMount({ projectId: id(projectId), root })),
@@ -88,11 +93,19 @@ export const createClient = (ports: PortSources) => {
         query: string,
         projectId: string | null,
         includeHidden: boolean,
-        relativeTo: EntryRef | null,
+        relativeTo: LinkBase | null,
       ) =>
         host((c) =>
-          c.SearchReferences({ query, projectId: optionalId(projectId), includeHidden, relativeTo }),
+          c.SearchReferences({
+            query,
+            projectId: optionalId(projectId),
+            includeHidden,
+            relativeTo:
+              relativeTo?._tag === "Project" ? { ...relativeTo, id: id(relativeTo.id) } : relativeTo,
+          }),
         ),
+      searchColor: (color: ColorQuery, projectId: string | null, includeHidden: boolean) =>
+        host((c) => c.SearchColor({ color, projectId: optionalId(projectId), includeHidden })),
     },
     media: {
       list: (projectId: string, directory: EntryRef | null) =>

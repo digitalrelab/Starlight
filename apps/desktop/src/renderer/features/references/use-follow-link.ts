@@ -1,4 +1,4 @@
-import { type EntryRef, referenceOf, relativePathOf } from "@starlight/client";
+import { type EntryRef, type LinkBase, referenceOf, relativePathOf } from "@starlight/client";
 import { safeUrl } from "@starlight/markdown";
 import { useMutation } from "@tanstack/react-query";
 import { useNavigate } from "@tanstack/react-router";
@@ -6,7 +6,7 @@ import { chatLink } from "#renderer/features/agent/chat-links.ts";
 import { entryLink } from "#renderer/features/files/entry-link.ts";
 import { useStarlight } from "#renderer/lib/context.ts";
 
-export const useFollowLink = (from?: EntryRef) => {
+export const useFollowLink = (base: LinkBase | null = null) => {
   const { queries, queryClient } = useStarlight();
   const navigate = useNavigate();
 
@@ -22,7 +22,14 @@ export const useFollowLink = (from?: EntryRef) => {
       if (reference)
         return reference._tag === "Chat" ? navigate(chatLink(reference)) : openEntry(reference.ref);
       const path = relativePathOf(url);
-      if (from && path) return openEntry(await queryClient.fetchQuery(queries.resolvedEntry(from, path)));
+      if (base && path)
+        return openEntry(
+          await queryClient.fetchQuery(
+            base._tag === "File"
+              ? queries.resolvedEntry(base.ref, path)
+              : queries.projectEntry(base.id, path),
+          ),
+        );
     },
   });
   return mutate;
