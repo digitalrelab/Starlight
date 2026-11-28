@@ -5,6 +5,9 @@ import type { Pool } from "./pool.ts";
 import { toolNameOf } from "./tools.ts";
 
 const toEvents = (message: SDKMessage): Stream.Stream<AgentTurnEvent, AgentTurnFailed> => {
+  if (message.type === "system" && message.subtype === "init") {
+    return Stream.succeed({ _tag: "SessionOpened", session: message.session_id });
+  }
   if (message.type === "stream_event") {
     return message.event.type === "content_block_delta" && message.event.delta.type === "text_delta"
       ? Stream.succeed({ _tag: "TextAppended", text: message.event.delta.text })
@@ -31,10 +34,7 @@ const toEvents = (message: SDKMessage): Stream.Stream<AgentTurnEvent, AgentTurnF
           ),
     );
   }
-  if (message.type !== "result") return Stream.empty;
-  if (message.subtype === "success" && !message.is_error) {
-    return Stream.succeed({ _tag: "Completed", session: Option.some(message.session_id) });
-  }
+  if (message.type !== "result" || (message.subtype === "success" && !message.is_error)) return Stream.empty;
   const reason = message.subtype === "success" ? message.result : message.errors.join("\n");
   return Stream.fail(new AgentTurnFailed({ message: reason || "Claude Code could not reply." }));
 };

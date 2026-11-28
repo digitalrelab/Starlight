@@ -320,7 +320,7 @@ export type AgentTurnEvent =
   | { readonly _tag: "TextAppended"; readonly text: string }
   | { readonly _tag: "ToolStarted"; readonly id: string; readonly name: string; readonly input: unknown }
   | { readonly _tag: "ToolFinished"; readonly id: string; readonly failed: boolean }
-  | { readonly _tag: "Completed"; readonly session: Option.Option<string> };
+  | { readonly _tag: "SessionOpened"; readonly session: string };
 
 export class AgentTurnFailed extends Data.TaggedError("AgentTurnFailed")<{ readonly message: string }> {
   static from = (cause: unknown) =>
