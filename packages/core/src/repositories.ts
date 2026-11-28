@@ -2,6 +2,7 @@ import {
   type DirectoryError,
   type EntryId,
   type EntryRef,
+  mountNameOf,
   type ProjectId,
   type Repository,
   type RepositoryHead,
@@ -176,7 +177,7 @@ export class Repositories extends Context.Service<
                     id,
                     name,
                     head,
-                    limitedTo: whole ? null : mount.name,
+                    limitedTo: whole ? null : mountNameOf(project, mount),
                     status:
                       status._tag === "Checked"
                         ? {
