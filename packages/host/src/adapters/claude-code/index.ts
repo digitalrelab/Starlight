@@ -42,10 +42,11 @@ export const makeClaudeCodeDriver = (workingDirectory: string): AgentProviderDri
     if (Option.isNone(executable)) throw new Error("Claude Code isn't installed.");
     return openSession(executable.value, workingDirectory, resume);
   });
+  const models = makeModels(pool);
   return {
     name: "Claude Code",
     status,
-    models: makeModels(pool),
+    models: models.list,
     usage: makeUsage(pool),
     prepare: Effect.sync(() => void pool.prepare().catch(() => {})),
     ...makeSetup({
@@ -57,7 +58,10 @@ export const makeClaudeCodeDriver = (workingDirectory: string): AgentProviderDri
         readVersion: (body) => body,
       },
       signIn: ["auth", "login"],
-      onSetUp: pool.closeIdle,
+      onSetUp: () => {
+        pool.closeIdle();
+        models.forget();
+      },
     }),
     forget: (session) =>
       Effect.sync(() => pool.forget(session)).pipe(
