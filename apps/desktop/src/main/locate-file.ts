@@ -4,35 +4,40 @@ import { sourceKeyOf } from "@starlight/host/source-key";
 import type { LocalFile } from "./local-files.ts";
 
 const EXACT = { bigint: true } as const;
-const RENAMED_LIMIT = 256;
+const LOCATED_LIMIT = 4096;
 
-type Identity = Pick<LocalFile, "path" | "sourceKey">;
+type Location = Pick<LocalFile, "path" | "sourceKey">;
 
-const renamed = new Map<string, string>();
+interface Located extends Location {
+  readonly size: number;
+}
 
-const remember = (key: string, path: string) => {
-  renamed.delete(key);
-  renamed.set(key, path);
-  if (renamed.size > RENAMED_LIMIT) renamed.delete(renamed.keys().next().value as string);
+const located = new Map<string, Location>();
+const searches = new Map<string, Promise<Located>>();
+
+const inspect = async (path: string): Promise<Located> => {
+  const stats = await stat(path, EXACT);
+  return { path, sourceKey: sourceKeyOf(stats), size: Number(stats.size) };
 };
 
-const findAt = async (path: string, sourceKey: string) => {
-  const found = await stat(path, EXACT).catch(() => undefined);
-  return found && sourceKeyOf(found) === sourceKey ? { path, size: Number(found.size) } : undefined;
-};
+const inspectIfPresent = (path: string) => inspect(path).catch(() => undefined);
 
-const findBeside = async ({ path, sourceKey }: Identity) => {
+const search = async (claim: string, { path, sourceKey }: Location) => {
   const folder = dirname(path);
-  const names = await readdir(folder).catch(() => []);
-  const matches = await Promise.all(names.map((name) => findAt(join(folder, name), sourceKey)));
-  return matches.find((match) => match !== undefined);
+  const names = await readdir(folder);
+  const files = await Promise.all(names.map((name) => inspectIfPresent(join(folder, name))));
+  const found = files.find((file) => file?.sourceKey === sourceKey) ?? (await inspect(path));
+  located.set(claim, found);
+  if (located.size > LOCATED_LIMIT) located.delete(located.keys().next().value as string);
+  return found;
 };
 
-export const locateFile = async (file: Identity) => {
-  const { path, sourceKey } = file;
-  const known = await findAt(renamed.get(sourceKey) ?? path, sourceKey);
-  if (known) return known;
-  const moved = await findBeside(file);
-  if (moved) remember(sourceKey, moved.path);
-  return moved ?? { path, size: (await stat(path)).size };
+export const locateFile = async (file: Location) => {
+  const claim = `${file.sourceKey}:${file.path}`;
+  const expected = located.get(claim) ?? file;
+  const found = await inspectIfPresent(expected.path);
+  if (found?.sourceKey === expected.sourceKey) return found;
+  const running = searches.get(claim) ?? search(claim, file).finally(() => searches.delete(claim));
+  searches.set(claim, running);
+  return running;
 };
