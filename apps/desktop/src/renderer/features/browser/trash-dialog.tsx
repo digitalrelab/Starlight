@@ -4,6 +4,7 @@ import { ConfirmDialog, type ConfirmDialogProps, toastFailure } from "@starlight
 import { useMutation } from "@tanstack/react-query";
 import { useStarlight } from "#renderer/lib/context.ts";
 import { formatItems } from "#renderer/lib/format.ts";
+import { toastUnmoved } from "./toast-unmoved.ts";
 
 export interface Trashing {
   readonly open: boolean;
@@ -28,6 +29,7 @@ export const TrashDialog = ({
   const { mutations } = useStarlight();
   const trash = useMutation({
     ...mutations.trashEntries(projectId, directory),
+    onSuccess: ({ failed }) => toastUnmoved(failed, (items) => `Couldn’t move ${items} to the Trash`),
     onError: (error) => toastFailure("Couldn’t move to the Trash", error.message),
   });
   const [only] = entries;
