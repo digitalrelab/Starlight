@@ -88,17 +88,11 @@ export const Composer = ({
               type="button"
               icon={<Icon icon={StopIcon} size={STOP_ICON_SIZE} />}
               label="Stop"
-              className="rounded-full bg-danger text-danger highlighted:bg-danger-hovered not-aria-pressed:highlighted:text-danger"
+              className="bg-danger text-danger highlighted:bg-danger-hovered not-aria-pressed:highlighted:text-danger"
               onClick={onStop}
             />
           ) : (
-            <IconButton
-              type="submit"
-              icon={ArrowUp02Icon}
-              label="Send"
-              disabled={!ready}
-              className="rounded-full"
-            />
+            <IconButton type="submit" icon={ArrowUp02Icon} label="Send" disabled={!ready} />
           )}
         </div>
       </form>
