@@ -27,6 +27,15 @@ const fromLoginShell = (name: string) =>
     Effect.orElseSucceed(() => Option.none<string>()),
   );
 
+export const requireExecutable = (findExecutable: Effect.Effect<Option.Option<string>>) =>
+  Effect.flatMap(
+    findExecutable,
+    Option.match({
+      onNone: () => Effect.fail(new Error("Install it first.")),
+      onSome: Effect.succeed,
+    }),
+  );
+
 export const findCommand = (name: string, homeLocations: ReadonlyArray<string>) =>
   Effect.findFirst(
     [

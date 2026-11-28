@@ -19,10 +19,7 @@ const findExecutable = findCommand("git", []).pipe(
 );
 
 const readSetting = (executable: string, key: string) =>
-  output(executable, ["--git-dir=/dev/null", "config", "--get", key]).pipe(
-    Effect.map((value) => value || null),
-    Effect.orElseSucceed(() => null),
-  );
+  output(executable, ["--git-dir=/dev/null", "config", "--get", key]).pipe(Effect.orElseSucceed(() => ""));
 
 const status: Effect.Effect<GitStatus> = Effect.gen(function* () {
   const executable = yield* findExecutable;
@@ -35,7 +32,8 @@ const status: Effect.Effect<GitStatus> = Effect.gen(function* () {
     ],
     { concurrency: "unbounded" },
   );
-  return { _tag: "Ready", version: parseVersion(version), name, email } as const;
+  const author = name && email ? { name, email } : null;
+  return { _tag: "Ready", version: parseVersion(version), author } as const;
 }).pipe(Effect.catch((error) => Effect.succeed({ _tag: "Failed", message: error.message } as const)));
 
 export const GitLive = Layer.succeed(Git)({

@@ -1,6 +1,7 @@
 import type { AgentProviderStatus, AgentUsage } from "@starlight/contracts";
 import { Effect, Option } from "effect";
 import { COMMAND_TIMEOUT_MS, output } from "./cli.ts";
+import { asError } from "./error.ts";
 import { parseVersion } from "./version.ts";
 
 export const AGENT_INSTRUCTIONS =
@@ -11,8 +12,6 @@ const EFFORT_LABELS: Readonly<Record<string, string>> = { xhigh: "Extra High" };
 export const capitalized = (value: string) => value.charAt(0).toUpperCase() + value.slice(1);
 
 export const effortLabel = (effort: string) => EFFORT_LABELS[effort] ?? capitalized(effort);
-
-export const asError = (cause: unknown) => (cause instanceof Error ? cause : new Error(String(cause)));
 
 type AgentAccount = Omit<Extract<AgentProviderStatus, { _tag: "Ready" }>, "_tag" | "version">;
 

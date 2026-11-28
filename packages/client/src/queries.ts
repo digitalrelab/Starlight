@@ -287,12 +287,7 @@ const createMutations = (client: StarlightClient, queryClient: QueryClient, quer
   cancelAgentProviderSetup: () =>
     mutationOptions({ mutationFn: (provider: AgentProviderId) => client.agents.cancelSetup(provider) }),
 
-  installGit: () =>
-    mutationOptions({
-      mutationKey: ["installGit"],
-      mutationFn: () => client.git.install(),
-      onSettled: () => queryClient.invalidateQueries(queries.git()),
-    }),
+  installGit: () => mutationOptions({ mutationKey: ["installGit"], mutationFn: () => client.git.install() }),
 
   installGitHub: () =>
     mutationOptions({

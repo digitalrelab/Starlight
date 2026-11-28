@@ -90,7 +90,8 @@ const HostLive = CoreLive.pipe(
       SqliteLive(databasePath),
     ),
   ),
-  Layer.merge(Layer.mergeAll(GitLive, GitHubLive)),
+  Layer.merge(GitLive),
+  Layer.merge(GitHubLive),
 );
 
 const accept = ({ actor, port }: Connection) =>

@@ -1,105 +1,81 @@
 import { GithubIcon } from "@hugeicons-pro/core-solid-rounded";
 import type { GitHubDeviceCode, GitHubStatus } from "@starlight/client";
-import { ActionProgress, Button, Item, StatusPill } from "@starlight/ui";
-import { useMutation, useMutationState, useQuery } from "@tanstack/react-query";
-import { ConnectionNote, ConnectionRow } from "#renderer/features/settings/connection-row.tsx";
+import { Button, StatusPill } from "@starlight/ui";
+import { useMutation, useQuery } from "@tanstack/react-query";
+import {
+  ConnectionErrorRow,
+  ConnectionNote,
+  ConnectionRow,
+  ConnectionRowSkeleton,
+  ConnectionSetupRow,
+} from "#renderer/features/settings/connection-row.tsx";
 import { useStarlight } from "#renderer/lib/context.ts";
 
-const identity = { icon: GithubIcon, tile: "bg-neutral text-default", name: "GitHub" };
+const connection = { icon: GithubIcon, tile: "bg-neutral text-default", name: "GitHub" };
 
-const steps = {
-  NotInstalled: {
-    mutation: "installGitHub",
-    action: "Install",
-    progress: "Installing…",
-    note: "Needs the GitHub CLI, which isn’t installed.",
-    progressNote: "This can take a minute.",
-  },
-  SignedOut: {
-    mutation: "signInGitHub",
-    action: "Sign in",
-    progress: "Signing in…",
-    note: "Signed out.",
-    progressNote: "Getting a code from GitHub.",
-  },
-} as const;
+const openWithCode = ({ code, url }: GitHubDeviceCode) =>
+  navigator.clipboard.writeText(code).finally(() => window.open(url));
 
-const openWithCode = async ({ code, url }: GitHubDeviceCode) => {
-  await navigator.clipboard.writeText(code).catch(() => {});
-  window.open(url, "_blank");
-};
-
-const SetupRow = ({ step }: { readonly step: keyof typeof steps }) => {
+const SignInRow = ({ onCancel }: { readonly onCancel: () => void }) => {
   const { queries, mutations } = useStarlight();
-  const { mutation, action, progress, note, progressNote } = steps[step];
-  const options = mutations[mutation]();
-  const { mutate } = useMutation(options);
-  const cancel = useMutation(mutations.cancelGitHubSetup());
   const { data: deviceCode } = useQuery(queries.gitHubDeviceCode());
-  const attempt = useMutationState({
-    filters: { mutationKey: options.mutationKey },
-    select: ({ state }) => state,
-  }).at(-1);
-  const busy = attempt?.status === "pending";
-  const failed = attempt?.status === "error";
-
-  const description = () => {
-    if (failed) return <ConnectionNote className="text-danger">{attempt.error?.message}</ConnectionNote>;
-    if (!busy) return <ConnectionNote>{note}</ConnectionNote>;
-    if (!deviceCode) return <ConnectionNote>{progressNote}</ConnectionNote>;
-    return (
-      <ConnectionNote>
-        Enter <span className="font-mono text-default select-text">{deviceCode.code}</span> on GitHub.
-      </ConnectionNote>
-    );
-  };
-
   return (
-    <ConnectionRow
-      {...identity}
-      description={description()}
-      action={
-        busy ? (
-          <div className="flex shrink-0 items-center gap-1">
-            {deviceCode ? (
-              <Button intent="secondary" onClick={() => void openWithCode(deviceCode)}>
-                Copy code and open GitHub
-              </Button>
-            ) : (
-              <ActionProgress className="shimmer-text">{progress}</ActionProgress>
-            )}
-            <Button onClick={() => cancel.mutate()}>Cancel</Button>
-          </div>
+    <ConnectionSetupRow
+      {...connection}
+      setup={mutations.signInGitHub()}
+      action="Sign in"
+      description={<ConnectionNote>Signed out.</ConnectionNote>}
+      progress="Signing in…"
+      progressNote={
+        deviceCode ? (
+          <>
+            Enter <span className="font-mono text-default select-text">{deviceCode.code}</span> on GitHub.
+          </>
         ) : (
-          <Button intent="secondary" onClick={() => mutate()}>
-            {failed ? "Try again" : action}
-          </Button>
+          "Getting a code from GitHub."
         )
       }
+      progressAction={
+        deviceCode ? (
+          <Button intent="secondary" onClick={() => void openWithCode(deviceCode)}>
+            Copy code and open GitHub
+          </Button>
+        ) : null
+      }
+      onCancel={onCancel}
     />
   );
 };
 
-export const GitHubRow = ({ status }: { readonly status: GitHubStatus }) => {
-  switch (status._tag) {
+export const GitHubRow = ({ status }: { readonly status: GitHubStatus | undefined }) => {
+  const { mutations } = useStarlight();
+  const { mutate: cancel } = useMutation(mutations.cancelGitHubSetup());
+  switch (status?._tag) {
+    case undefined:
+      return <ConnectionRowSkeleton {...connection} />;
     case "NotInstalled":
+      return (
+        <ConnectionSetupRow
+          {...connection}
+          setup={mutations.installGitHub()}
+          action="Install"
+          description={<ConnectionNote>Needs the GitHub CLI, which isn’t installed.</ConnectionNote>}
+          progress="Installing…"
+          progressNote="This can take a minute."
+          onCancel={() => cancel()}
+        />
+      );
     case "SignedOut":
-      return <SetupRow key={status._tag} step={status._tag} />;
+      return <SignInRow onCancel={() => cancel()} />;
     case "Ready":
       return (
         <ConnectionRow
-          {...identity}
-          description={<Item.Description className="truncate">{status.account}</Item.Description>}
+          {...connection}
+          description={<span className="truncate">{status.account}</span>}
           action={<StatusPill tone="success">Connected</StatusPill>}
         />
       );
     case "Failed":
-      return (
-        <ConnectionRow
-          {...identity}
-          description={<ConnectionNote>{status.message}</ConnectionNote>}
-          action={<StatusPill tone="danger">Error</StatusPill>}
-        />
-      );
+      return <ConnectionErrorRow {...connection} message={status.message} />;
   }
 };
