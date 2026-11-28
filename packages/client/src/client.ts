@@ -118,12 +118,13 @@ export const createClient = (ports: PortSources) => {
               target._tag === "Entry"
                 ? target.ref
                 : yield* c.ResolveLink({ base: linkBase(base), path: target.path });
-            const location = yield* c.LocateEntry({ ref });
+            const located = yield* c.LocateEntry({ ref });
+            const { entry, location } = located;
             const source =
-              location.kind === "file" && location.project !== null
-                ? yield* c.GetFileSource({ projectId: location.project, file: ref })
+              entry.kind === "file" && location
+                ? yield* c.GetFileSource({ projectId: location.project, file: entry.ref })
                 : null;
-            return { ref, location, source } satisfies LinkedEntry;
+            return { ...located, source } satisfies LinkedEntry;
           }).pipe(
             Effect.catchTags({
               NotAFile: unavailable,
