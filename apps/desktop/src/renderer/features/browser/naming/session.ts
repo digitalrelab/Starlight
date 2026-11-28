@@ -19,8 +19,10 @@ export const startCreating = (
 export const startRenaming = (directory: EntryRef, entry: Entry) =>
   store.set({ key: ++started, directory: entryKey(directory), ...renameDraft(entry) });
 
+export const isNaming = (naming: Naming) => store.get() === naming;
+
 export const endNaming = (naming: Naming) => {
-  if (store.get() === naming) store.set(null);
+  if (isNaming(naming)) store.set(null);
 };
 
 export const useNaming = (directory: EntryRef | null) => {

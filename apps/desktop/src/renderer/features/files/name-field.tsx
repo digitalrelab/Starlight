@@ -27,14 +27,25 @@ interface Props {
   readonly className?: string;
   readonly onNamed?: (ref: EntryRef) => void;
   readonly onEnd: () => void;
+  readonly isCurrent?: () => boolean;
   readonly finalFocus?: FinalFocus | undefined;
 }
 
-export const NameField = ({ projectId, directory, draft, className, onNamed, onEnd, finalFocus }: Props) => {
+export const NameField = ({
+  projectId,
+  directory,
+  draft,
+  className,
+  onNamed,
+  onEnd,
+  isCurrent = () => true,
+  finalFocus,
+}: Props) => {
   const { mutations } = useStarlight();
   const save = useMutation(mutations.nameEntry());
   const [name, setName] = useState(draft.name);
   const ref = useRef<HTMLInputElement>(null);
+  const focusAfter = useRef<HTMLElement>(null);
   const ended = useRef(false);
   const failure = save.isError
     ? { name: save.variables.name, message: save.error.message }
@@ -45,8 +56,8 @@ export const NameField = ({ projectId, directory, draft, className, onNamed, onE
 
   const end = () => {
     ended.current = true;
-    const field = ref.current;
-    if (field && field === document.activeElement) finalFocus?.(field)?.focus({ preventScroll: true });
+    const focused = ref.current ?? document.body;
+    if (document.activeElement === focused) focusAfter.current?.focus({ preventScroll: true });
     onEnd();
   };
 
@@ -59,12 +70,14 @@ export const NameField = ({ projectId, directory, draft, className, onNamed, onE
       draft.target === null
         ? { ...base, kind: draft.kind }
         : { ...base, entry: draft.target, sourceKey: draft.sourceKey };
-    save.mutate(request, {
-      onSuccess: (named) => {
-        end();
+    void save.mutateAsync(request).then(
+      (named) => {
+        if (ended.current || !isCurrent()) return;
         onNamed?.(named);
+        end();
       },
-    });
+      () => undefined,
+    );
   };
 
   return (
@@ -78,7 +91,10 @@ export const NameField = ({ projectId, directory, draft, className, onNamed, onE
         readOnly={save.isPending}
         spellCheck={false}
         autoComplete="off"
-        onFocus={(event) => selectName(event.currentTarget, draft.kind === "file")}
+        onFocus={({ currentTarget }) => {
+          selectName(currentTarget, draft.kind === "file");
+          focusAfter.current = finalFocus?.(currentTarget) ?? null;
+        }}
         onChange={(event) => setName(event.currentTarget.value)}
         onKeyDown={(event) => {
           event.stopPropagation();
