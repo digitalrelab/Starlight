@@ -57,7 +57,7 @@ export const makeClaudeCodeDriver = (workingDirectory: string): AgentProviderDri
         readVersion: (body) => body,
       },
       signIn: ["auth", "login"],
-      onSetUp: pool.discardSpare,
+      onSetUp: pool.closeIdle,
     }),
     forget: (session) =>
       Effect.sync(() => pool.forget(session)).pipe(

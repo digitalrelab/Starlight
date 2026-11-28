@@ -28,17 +28,19 @@ export const makePool = (open: (resume: string | undefined) => Promise<Session>)
     return held.value;
   };
 
+  const closeSpare = () =>
+    void takeSpare()?.then(
+      (session) => session.close(),
+      () => {},
+    );
+
   const prepare = () => {
     if (spare) return spare.value;
     const session = open(undefined);
     const held = {
       value: session,
       timer: setTimeout(() => {
-        if (spare === held)
-          void takeSpare()?.then(
-            (idle) => idle.close(),
-            () => {},
-          );
+        if (spare === held) closeSpare();
       }, IDLE_MS),
     };
     spare = held;
@@ -71,11 +73,10 @@ export const makePool = (open: (resume: string | undefined) => Promise<Session>)
       if (parked.size > MAX_PARKED && oldest !== undefined) unpark(oldest)?.close();
     },
     forget: (id: string) => unpark(id)?.close(),
-    discardSpare: () =>
-      void takeSpare()?.then(
-        (session) => session.close(),
-        () => {},
-      ),
+    closeIdle: () => {
+      closeSpare();
+      for (const id of parked.keys()) unpark(id)?.close();
+    },
   };
 };
 
