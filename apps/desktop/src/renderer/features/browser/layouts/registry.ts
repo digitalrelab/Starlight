@@ -11,6 +11,7 @@ export interface LayoutDefinition {
   readonly label: string;
   readonly icon: IconProps["icon"];
   readonly component: ComponentType<LayoutProps> | null;
+  readonly sortsByColumn?: true;
   readonly preload?: (
     context: RouterContext,
     projectId: string,
@@ -19,7 +20,7 @@ export interface LayoutDefinition {
 }
 
 const definitions = {
-  table: { label: "Table", icon: ListViewIcon, component: TableLayout },
+  table: { label: "Table", icon: ListViewIcon, component: TableLayout, sortsByColumn: true },
   grid: {
     label: "Grid",
     icon: GridViewIcon,

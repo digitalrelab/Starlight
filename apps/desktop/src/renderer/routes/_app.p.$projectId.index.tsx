@@ -117,7 +117,7 @@ function Browser() {
               />
             ) : null}
             <AddMountButton projectId={projectId} />
-            <SortMenu projectId={projectId} />
+            {layouts[layout].sortsByColumn ? null : <SortMenu projectId={projectId} />}
             <LayoutSwitcher value={layout} onChange={preference.set} />
           </>
         }
