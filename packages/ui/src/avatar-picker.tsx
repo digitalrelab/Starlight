@@ -167,41 +167,39 @@ const Panel = ({ value, onChange, onPicked }: PanelProps) => {
   const names = AVATAR_ICON_NAMES.filter((name) => name.includes(query.trim().toLowerCase()));
 
   return (
-    <>
+    <EmojiPicker.Root
+      resolveEmojiData={resolveEmojiData}
+      columns={COLUMNS}
+      onEmojiSelect={({ emoji }) => pick({ _tag: "Emoji", emoji })}
+    >
+      <Header
+        kind={kind}
+        onKindChange={setKind}
+        search={
+          kind === "emoji" ? (
+            <EmojiPicker.Search {...search} />
+          ) : (
+            <input
+              {...search}
+              onKeyDown={(event) => {
+                const [first] = names;
+                if (event.key === "Enter" && first) pick({ _tag: "Icon", name: first });
+              }}
+            />
+          )
+        }
+      />
       {kind === "emoji" ? (
-        <EmojiPicker.Root
-          resolveEmojiData={resolveEmojiData}
-          columns={COLUMNS}
-          onEmojiSelect={({ emoji }) => pick({ _tag: "Emoji", emoji })}
-          className="flex flex-col"
-        >
-          <Header kind={kind} onKindChange={setKind} search={<EmojiPicker.Search {...search} />} />
-          <EmojiList />
-        </EmojiPicker.Root>
+        <EmojiList />
       ) : (
-        <>
-          <Header
-            kind={kind}
-            onKindChange={setKind}
-            search={
-              <input
-                {...search}
-                onKeyDown={(event) => {
-                  const [first] = names;
-                  if (event.key === "Enter" && first) pick({ _tag: "Icon", name: first });
-                }}
-              />
-            }
-          />
-          <IconGrid names={names} onPick={(name) => pick({ _tag: "Icon", name })} />
-        </>
+        <IconGrid names={names} onPick={(name) => pick({ _tag: "Icon", name })} />
       )}
       <Colors
         value={value.color}
         onChange={(color) => onChange({ ...value, color })}
         onRemove={value.symbol ? () => pick(null) : undefined}
       />
-    </>
+    </EmojiPicker.Root>
   );
 };
 
