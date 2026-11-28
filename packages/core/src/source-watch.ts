@@ -9,6 +9,7 @@ import {
   PubSub,
   RcMap,
   Result,
+  Schedule,
   Stream,
 } from "effect";
 import { keepRunning } from "./keep-running.ts";
@@ -51,10 +52,7 @@ export class SourceWatch extends Context.Service<
 
           const watchWhilePresent = Effect.gen(function* () {
             const found = yield* statIfExists(driver, root);
-            if (Option.isNone(found)) {
-              yield* Deferred.succeed(ready, undefined);
-              return yield* Effect.sleep(PRESENCE_INTERVAL);
-            }
+            if (Option.isNone(found)) return yield* Deferred.succeed(ready, undefined);
             const activity = yield* PubSub.subscribe(feed);
             yield* driver.watch(root.id, (change) => PubSub.publishUnsafe(feed, change));
             if (!(yield* Deferred.succeed(ready, undefined))) yield* PubSub.publish(feed, resync);
@@ -64,13 +62,13 @@ export class SourceWatch extends Context.Service<
               Stream.takeUntil((current) => !Option.exists(current, ({ key }) => key === found.value.key)),
               Stream.runDrain,
             );
-            yield* PubSub.publish(feed, resync);
+            return yield* PubSub.publish(feed, resync);
           });
 
           yield* watchWhilePresent.pipe(
             Effect.scoped,
             Effect.tapCause(() => Deferred.succeed(ready, undefined)),
-            Effect.forever,
+            Effect.repeat(Schedule.spaced(PRESENCE_INTERVAL)),
             keepRunning(`Watching ${root.id}`),
             Effect.forkScoped,
           );

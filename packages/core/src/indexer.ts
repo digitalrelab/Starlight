@@ -102,10 +102,10 @@ export const IndexerLive = Layer.effectDiscard(
             ? catchUp(root)
             : reconcileChanges(root, changes),
         ),
-        Effect.tapCause(() =>
+        keepRunning(
+          `Indexing ${root.ref.id}`,
           checkpoints.remove(root.ref).pipe(keepRunning(`Removing the checkpoint of ${root.ref.id}`)),
         ),
-        keepRunning(`Indexing ${root.ref.id}`),
       );
 
     const resolve = (refs: Iterable<EntryRef>) =>
