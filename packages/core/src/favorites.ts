@@ -21,6 +21,7 @@ import {
   type FavoriteEntry,
   FavoriteStore,
   resync,
+  sameIdentity,
   type SourceDriver,
   type SourceIdentity,
   type StoredFavorite,
@@ -30,9 +31,6 @@ import { SourceWatch } from "./source-watch.ts";
 
 const DISK_TIMEOUT: Duration.Input = "1 second";
 const SETTLE: Duration.Input = "500 millis";
-
-const isSame = (a: SourceIdentity, b: SourceIdentity) =>
-  a.key === b.key && a.kind === b.kind && a.createdAt === b.createdAt;
 
 const nameOf = ({ mounts }: Project, driver: SourceDriver, ref: EntryRef) =>
   mounts.find(({ root }) => root.source === ref.source && root.id === ref.id)?.name ??
@@ -75,7 +73,7 @@ export class Favorites extends Context.Service<
           Effect.timeout(DISK_TIMEOUT),
           Effect.orElseSucceed(() => known),
         );
-        if (found && !isSame(found, known)) yield* store.identify(ref, found);
+        if (found && !sameIdentity(found, known)) yield* store.identify(ref, found);
         return found;
       });
 
@@ -150,7 +148,7 @@ export class Favorites extends Context.Service<
       const isAt = (projectId: ProjectId, to: EntryRef, identity: SourceIdentity) =>
         projects.locateEntry(projectId, to).pipe(
           Effect.timeout(DISK_TIMEOUT),
-          Effect.map(({ ref, entry }) => ref.id === to.id && isSame(entry, identity)),
+          Effect.map(({ ref, entry }) => ref.id === to.id && sameIdentity(entry, identity)),
           Effect.orElseSucceed(() => false),
         );
 
