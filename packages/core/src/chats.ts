@@ -153,13 +153,11 @@ export class Chats extends Context.Service<
       const respond = (
         stored: StoredChat,
         driver: AgentProviderDriver,
-        initial: Draft,
         prompt: string,
         model: ModelChoice,
       ) => {
         const id = stored.chat.id;
         const toolkit = Option.map(Option.fromNullishOr(stored.chat.projectId), agentTools.forProject);
-        let draft = initial;
         return driver.respond({ prompt, session: stored.session, model, toolkit }).pipe(
           Stream.groupedWithin(BATCH_SIZE, BATCH_WINDOW),
           Stream.runForEach((events) =>
@@ -169,8 +167,9 @@ export class Chats extends Context.Service<
                 if (event._tag === "SessionOpened") yield* store.saveSession(id, event.session);
                 else appendChange(changes, yield* changeOf(event, toolkit));
               }
-              if (changes.length === 0) return;
-              draft = applyDraftChanges(draft, changes);
+              const current = drafts.get(id);
+              if (!current || changes.length === 0) return;
+              const draft = applyDraftChanges(current, changes);
               drafts.set(id, draft);
               yield* publish(id, { _tag: "DraftChanged", id: draft.id, revision: draft.revision, changes });
             }),
@@ -211,7 +210,7 @@ export class Chats extends Context.Service<
           yield* publish(chatId, { _tag: "MessageAdded", message: prompt });
           yield* publish(chatId, { _tag: "DraftStarted", draft });
         }).pipe(Effect.onError(() => release(chatId)));
-        yield* FiberMap.run(turns, chatId, respond(stored, driver, draft, text, model));
+        yield* FiberMap.run(turns, chatId, respond(stored, driver, text, model));
         return { ...stored.chat, model: model.model, effort: model.effort };
       });
 
