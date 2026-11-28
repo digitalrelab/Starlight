@@ -13,12 +13,12 @@
       "version": "0.7.0",
       "dependencies": {
         "@parcel/watcher": "catalog:",
-        "@starlight/color": "workspace:*",
       },
       "devDependencies": {
         "@hugeicons-pro/core-solid-rounded": "catalog:",
         "@hugeicons-pro/core-stroke-rounded": "catalog:",
         "@starlight/client": "workspace:*",
+        "@starlight/color": "workspace:*",
         "@starlight/contracts": "workspace:*",
         "@starlight/editor": "workspace:*",
         "@starlight/host": "workspace:*",
