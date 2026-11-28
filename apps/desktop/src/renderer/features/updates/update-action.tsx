@@ -1,5 +1,5 @@
 import type { Update } from "@starlight/client";
-import { Button } from "@starlight/ui";
+import { ActionProgress, Button } from "@starlight/ui";
 import { useMutation } from "@tanstack/react-query";
 import { useStarlight } from "#renderer/lib/context.ts";
 
@@ -16,11 +16,7 @@ export const UpdateAction = ({ update }: { readonly update: Update }) => {
         </Button>
       );
     case "downloading":
-      return (
-        <p className="flex h-control items-center px-2.5 text-subtle tabular-nums">
-          Downloading… {Math.round(update.progress * 100)}%
-        </p>
-      );
+      return <ActionProgress>Downloading… {Math.round(update.progress * 100)}%</ActionProgress>;
     case "downloaded":
       return (
         <Button onClick={() => install.mutate()} disabled={install.isPending}>
