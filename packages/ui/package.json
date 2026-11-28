@@ -14,6 +14,7 @@
     "@hugeicons-pro/core-solid-rounded": "catalog:",
     "@hugeicons-pro/core-stroke-rounded": "catalog:",
     "@hugeicons/react": "catalog:",
+    "@starlight/store": "workspace:*",
     "cn": "catalog:",
     "emojibase-data": "catalog:",
     "frimousse": "catalog:",

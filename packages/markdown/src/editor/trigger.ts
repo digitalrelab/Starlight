@@ -18,8 +18,8 @@ import {
   ViewPlugin,
 } from "@codemirror/view";
 import type { SyntaxNode } from "@lezer/common";
+import { createStore, type ReadableStore } from "@starlight/store";
 import { useState } from "react";
-import { type Store, storeOf } from "@starlight/editor/store";
 
 export interface TriggerSource<Choice> {
   readonly opener: string;
@@ -46,7 +46,7 @@ export interface ActiveTrigger<Choice> {
   readonly dismiss: () => void;
 }
 
-export type TriggerStore<Choice> = Store<ActiveTrigger<Choice> | null>;
+export type TriggerStore<Choice> = ReadableStore<ActiveTrigger<Choice> | null>;
 
 const COMPLETION = "input.complete";
 const OPENING_EVENTS = ["input.type", COMPLETION];
@@ -164,7 +164,9 @@ const createTrigger = <Choice>(source: TriggerSource<Choice>) => {
     if (choice !== undefined) choose(view, choice);
   });
 
-  const store = storeOf<{ readonly view: EditorView; readonly active: ActiveTrigger<Choice> } | null>(null);
+  const store = createStore<{ readonly view: EditorView; readonly active: ActiveTrigger<Choice> } | null>(
+    null,
+  );
 
   const activeOf = (view: EditorView, trigger: Trigger<Choice>): ActiveTrigger<Choice> => ({
     query: trigger.query,

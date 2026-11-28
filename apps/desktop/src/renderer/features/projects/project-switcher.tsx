@@ -1,5 +1,6 @@
 import { FolderAddIcon, Settings02Icon, Tick02Icon } from "@hugeicons-pro/core-stroke-rounded";
 import type { Project } from "@starlight/client";
+import { useStore } from "@starlight/store";
 import { Icon, IconButton, Menu } from "@starlight/ui";
 import { useSuspenseQuery } from "@tanstack/react-query";
 import { useNavigate, useRouter } from "@tanstack/react-router";
@@ -9,7 +10,6 @@ import { PROJECT_SWITCHER_KEY } from "#shared/menu-keys.ts";
 import { defineLauncher } from "#renderer/features/navigation/launchers.ts";
 import { useStarlight } from "#renderer/lib/context.ts";
 import { onMainMessage } from "#renderer/lib/main-messages.ts";
-import { useStore } from "#renderer/lib/store.ts";
 import { ProjectAvatar } from "./project-avatar.tsx";
 import { byRecentUse, projectDestination } from "./project-memory.ts";
 import type { CreateProject } from "./use-create-project.ts";

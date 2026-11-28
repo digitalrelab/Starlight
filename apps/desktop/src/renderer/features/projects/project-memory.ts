@@ -1,4 +1,5 @@
 import type { Project } from "@starlight/client";
+import { createStore, useStore } from "@starlight/store";
 import { linkOptions, type ParsedLocation } from "@tanstack/react-router";
 import {
   directoryKey,
@@ -9,7 +10,6 @@ import {
 } from "#renderer/features/navigation/directory-search.ts";
 import { defineRecents } from "#renderer/lib/recents.ts";
 import { anyString, defineStoredFamily, json } from "#renderer/lib/storage.ts";
-import { defineStore, useStore } from "#renderer/lib/store.ts";
 
 const locations = defineStoredFamily((projectId) => `project-location.${projectId}`, anyString, "");
 const directories = defineStoredFamily(
@@ -19,7 +19,7 @@ const directories = defineStoredFamily(
   ),
   {},
 );
-const noDirectory = defineStore<DirectorySearch>({});
+const noDirectory = createStore<DirectorySearch>({});
 const recentProjects = defineRecents("recent-projects");
 
 export const projectDestination = (projectId: string) => {

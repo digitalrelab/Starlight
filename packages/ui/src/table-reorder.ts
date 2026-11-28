@@ -1,4 +1,5 @@
 import type { CSSProperties, PointerEvent } from "react";
+import { clamp } from "./clamp.ts";
 import { trackDrag } from "./drag.ts";
 import { scrollAtEdges } from "./edge-scroll.ts";
 
@@ -56,7 +57,7 @@ export const reorderColumn = (event: PointerEvent<HTMLElement>, onReorder: (targ
 
   const follow = () => {
     const travel = pointerX - root.getBoundingClientRect().left - grip;
-    const left = Math.min(end - source.width, Math.max(start, source.left + travel));
+    const left = clamp(source.left + travel, start, end - source.width);
     const leading = left > source.left ? left + source.width : left;
     cell.style.setProperty(shiftVar(source.column), `${left - source.left}px`);
     arrange(others.filter((slot) => slot.left + slot.width / 2 < leading).length);

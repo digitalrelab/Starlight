@@ -1,5 +1,5 @@
 import type { Chat, ModelChoice } from "@starlight/client";
-import type { Store } from "#renderer/lib/store.ts";
+import type { Store } from "@starlight/store";
 import { useModelChoice } from "#renderer/features/providers/model-choice.ts";
 import { ModelPicker } from "#renderer/features/providers/model-picker.tsx";
 import { NoProvider } from "#renderer/features/providers/no-provider.tsx";

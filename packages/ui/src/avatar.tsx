@@ -1,6 +1,7 @@
 import type { IconSvgElement } from "@hugeicons/react";
+import { createStore, useStore } from "@starlight/store";
 import { cn } from "cn";
-import { type ReactNode, useEffect, useSyncExternalStore } from "react";
+import { type ReactNode, useEffect } from "react";
 import { AVATAR_ICONS } from "./avatar-icons.ts";
 import { Icon } from "./icon.tsx";
 
@@ -29,24 +30,15 @@ export const avatarFill = (color: AvatarColor) => `var(--avatar-${color})`;
 
 const avatarInk = (color: AvatarColor) => `var(--avatar-${color}-ink)`;
 
-const loaded = new Map<string, IconSvgElement>();
+const icons = createStore<ReadonlyMap<string, IconSvgElement>>(new Map());
 const loading = new Set<string>();
-const listeners = new Set<() => void>();
-
-const subscribe = (listener: () => void) => {
-  listeners.add(listener);
-  return () => listeners.delete(listener);
-};
 
 const load = (name: string) => {
   const importIcon = AVATAR_ICONS[name];
   if (!importIcon || loading.has(name)) return;
   loading.add(name);
   importIcon().then(
-    ({ default: icon }) => {
-      loaded.set(name, icon);
-      for (const listener of listeners) listener();
-    },
+    ({ default: icon }) => icons.set(new Map(icons.get()).set(name, icon)),
     () => loading.delete(name),
   );
 };
@@ -58,7 +50,7 @@ interface AvatarIconProps {
 }
 
 export const AvatarIcon = ({ name, size, fallback = null }: AvatarIconProps) => {
-  const icon = useSyncExternalStore(subscribe, () => loaded.get(name));
+  const icon = useStore(icons, (loaded) => loaded.get(name));
   useEffect(() => {
     if (!icon) load(name);
   }, [name, icon]);

@@ -1,4 +1,5 @@
 import type { ActiveTrigger, TriggerStore } from "@starlight/markdown/editor";
+import { useStore } from "@starlight/store";
 import {
   highlightable,
   ItemHint,
@@ -9,7 +10,7 @@ import {
   listPopup,
   ScrollArea,
 } from "@starlight/ui";
-import { type ReactElement, type ReactNode, useLayoutEffect, useSyncExternalStore } from "react";
+import { type ReactElement, type ReactNode, useLayoutEffect } from "react";
 import { createPortal } from "react-dom";
 
 export interface TriggerOption {
@@ -92,6 +93,6 @@ interface OpenTriggerProps<Choice> {
 }
 
 export const OpenTrigger = <Choice,>({ store, children }: OpenTriggerProps<Choice>) => {
-  const active = useSyncExternalStore(store.subscribe, store.get);
+  const active = useStore(store);
   return active && children(active);
 };
