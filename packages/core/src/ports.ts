@@ -350,6 +350,7 @@ export interface AgentProviderDriver {
   readonly models: Effect.Effect<ReadonlyArray<AgentModel>>;
   readonly usage: Effect.Effect<AgentUsage>;
   readonly prepare: Effect.Effect<void>;
+  readonly install: Effect.Effect<void, Error>;
   readonly forget: (session: string) => Effect.Effect<void>;
   readonly respond: (input: AgentTurnInput) => Stream.Stream<AgentTurnEvent, AgentTurnFailed>;
 }

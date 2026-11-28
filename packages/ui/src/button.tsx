@@ -1,5 +1,5 @@
 import { Button as BaseButton } from "@base-ui/react";
-import type { ComponentProps } from "react";
+import type { ComponentProps, ReactNode } from "react";
 import { cn } from "cn";
 
 const intents = {
@@ -23,4 +23,14 @@ export const Button = ({ intent = "ghost", className, ...props }: ButtonProps) =
     )}
     {...props}
   />
+);
+
+export const ActionProgress = ({
+  className,
+  children,
+}: {
+  readonly className?: string;
+  readonly children: ReactNode;
+}) => (
+  <p className={cn("flex h-control items-center px-2.5 text-subtle tabular-nums", className)}>{children}</p>
 );
