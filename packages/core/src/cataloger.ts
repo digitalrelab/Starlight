@@ -10,6 +10,7 @@ import {
   type UncatalogedEntry,
 } from "./ports.ts";
 
+const VERSION = 1;
 const PAGE_SIZE = 512;
 const SAMPLE_CONCURRENCY = 1;
 const SETTLE: Duration.Input = "2 seconds";
@@ -36,7 +37,7 @@ export const CatalogerLive = Layer.effectDiscard(
         if (Option.isNone(yield* Effect.option(driver.stat(directory.id)))) return;
         const dimensions = yield* catalog.directory("dimensions", driver, directory, candidates);
         const media = candidates.filter((entry) => dimensions.has(entry.id));
-        yield* catalog.directory("duration", driver, directory, media);
+        yield* catalog.directory("duration", driver, directory, candidates);
         yield* Stream.runDrain(catalog.process(driver, directory, media, SAMPLE_CONCURRENCY));
       }
       yield* store.markCataloged(source, entries, version);
@@ -63,7 +64,7 @@ export const CatalogerLive = Layer.effectDiscard(
       Stream.runForEach(() =>
         Effect.forEach(
           drivers,
-          ([source, driver]) => sweep(source, driver, catalog.versionOf(driver), null),
+          ([source, driver]) => sweep(source, driver, VERSION + catalog.versionOf(driver), null),
           { discard: true },
         ),
       ),
