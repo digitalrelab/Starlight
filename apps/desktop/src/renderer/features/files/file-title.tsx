@@ -19,24 +19,24 @@ interface Props {
 
 export const FileTitle = ({ projectId, directory, entry, className, finalFocus }: Props) => {
   const media = useEntryMedia(projectId, directory, entry);
-  const [edited, setEdited] = useState<Entry | null>(null);
+  const [editing, setEditing] = useState<Entry | null>(null);
   return (
     <span className={cn("flex min-w-0 items-center gap-0.5", className)}>
       <EntryIcon kind={itemKindOf(entry)} token={media?.token ?? null} />
-      {edited ? (
+      {editing ? (
         <NameField
           projectId={projectId}
           directory={directory}
-          draft={{ ...renameDraft(edited), target: entry.ref }}
+          draft={{ ...renameDraft(editing), target: entry.ref }}
           className={cn(NAME_BOX, "flex-initial bg-neutral field-sizing-content")}
-          onEnd={() => setEdited(null)}
+          onEnd={() => setEditing(null)}
           finalFocus={finalFocus}
         />
       ) : (
         <button
           type="button"
           title={`Rename ${entry.name}`}
-          onClick={() => setEdited(entry)}
+          onClick={() => setEditing(entry)}
           className={cn(NAME_BOX, "flex cursor-text focus-ring hover:bg-neutral-subtle-hovered")}
         >
           <EntryName name={entry.name} />

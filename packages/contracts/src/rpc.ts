@@ -81,12 +81,7 @@ export class HostRpcs extends RpcGroup.make(
     error: NamingError,
   }),
   Rpc.make("RenameEntry", {
-    payload: {
-      projectId: ProjectId,
-      entry: EntryRef,
-      sourceKey: SourceKey,
-      name: Schema.NonEmptyString,
-    },
+    payload: { projectId: ProjectId, entry: EntryRef, sourceKey: SourceKey, name: Schema.NonEmptyString },
     success: EntryRef,
     error: NamingError,
   }),

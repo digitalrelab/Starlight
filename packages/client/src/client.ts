@@ -13,8 +13,8 @@ import {
   type ModelChoice,
   ShellRpcs,
   type ProjectIcon,
-  type SourceKey,
   type ProjectId,
+  type SourceKey,
 } from "@starlight/contracts";
 import { Context, Effect, Layer, ManagedRuntime, Stream } from "effect";
 import { RpcClient, type RpcClientError } from "effect/rpc";

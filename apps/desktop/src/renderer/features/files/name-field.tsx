@@ -7,7 +7,7 @@ import { NAME_TEXT, splitName } from "./entry-name.tsx";
 
 export type NameDraft = { readonly name: string; readonly problem: string | null } & (
   | { readonly target: null; readonly kind: CreatableKind }
-  | { readonly target: EntryRef; readonly sourceKey: Entry["sourceKey"]; readonly kind: Entry["kind"] }
+  | ({ readonly target: EntryRef } & Pick<Entry, "sourceKey" | "kind">)
 );
 
 export type FinalFocus = (field: HTMLInputElement) => HTMLElement | null | undefined;
@@ -55,17 +55,16 @@ export const NameField = ({ projectId, directory, draft, className, onNamed, onE
     if (trimmed === "" || (draft.target !== null && trimmed === draft.name)) return end();
     if (save.isPending || problem) return;
     const base = { projectId, directory, name: trimmed };
-    save.mutate(
+    const request =
       draft.target === null
         ? { ...base, kind: draft.kind }
-        : { ...base, entry: draft.target, sourceKey: draft.sourceKey },
-      {
-        onSuccess: (named) => {
-          end();
-          onNamed?.(named);
-        },
+        : { ...base, entry: draft.target, sourceKey: draft.sourceKey };
+    save.mutate(request, {
+      onSuccess: (named) => {
+        end();
+        onNamed?.(named);
       },
-    );
+    });
   };
 
   return (
