@@ -1,5 +1,5 @@
 import { useRef } from "react";
-import { BLUEPRINTS } from "./blueprints.ts";
+import { prepareBlueprints } from "./blueprints.ts";
 
 export const useNamingMenu = () => {
   const started = useRef(false);
@@ -7,7 +7,7 @@ export const useNamingMenu = () => {
     onOpenChange: (open: boolean) => {
       if (!open) return;
       started.current = false;
-      for (const blueprint of BLUEPRINTS) blueprint.prepare?.();
+      prepareBlueprints();
     },
     finalFocus: () => !started.current,
     start: (begin: () => void) => () => {

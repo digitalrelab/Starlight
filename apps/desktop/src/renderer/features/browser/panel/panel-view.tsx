@@ -32,7 +32,6 @@ interface Props {
   readonly shown: EntryRef | null;
   readonly onNavigate: (directory: EntryRef | null) => void;
   readonly onOpenFile: (directory: EntryRef, file: EntryRef) => void;
-  readonly onCompose: (directory: EntryRef, file: EntryRef) => void;
 }
 
 type Landing = { readonly key: string } | "first";
@@ -76,7 +75,6 @@ const useStableControls = (controls: PanelControls): PanelControls => {
     pick: (...args) => latest.current.pick(...args),
     open: (...args) => latest.current.open(...args),
     hover: (...args) => latest.current.hover(...args),
-    compose: (...args) => latest.current.compose(...args),
     keyDown: (...args) => latest.current.keyDown(...args),
   }));
   return stable;
@@ -90,7 +88,6 @@ export const PanelView = ({
   shown,
   onNavigate,
   onOpenFile,
-  onCompose,
 }: Props) => {
   const { queryClient, queries, subscriptions } = useStarlight();
   const [selection] = useState(createSelection);
@@ -129,7 +126,7 @@ export const PanelView = ({
   useFollow(selection, current, shown);
   const [named, setNamed] = useState<EntryRef | null>(null);
   useFollow(selection, current, named);
-  const naming = useNamingSlot(projectId, at.directory, { compose: onCompose, land: setNamed });
+  const naming = useNamingSlot(projectId, at.directory, setNamed);
 
   const soleId = useSyncExternalStore(selection.subscribe, selection.sole);
   const sole = soleId === undefined ? undefined : current?.find((entry) => selectionId(entry) === soleId);
@@ -183,7 +180,6 @@ export const PanelView = ({
     },
     open,
     hover: (place, entry) => dwell(entry && { place, entry }),
-    compose: onCompose,
     keyDown: (event: KeyboardEvent) => {
       if (event.metaKey || event.ctrlKey || event.altKey) return false;
       if (event.key === "ArrowUp" || event.key === "ArrowDown") setRepeating(event.repeat);
