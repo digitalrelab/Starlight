@@ -96,7 +96,7 @@ export class Entries extends Context.Service<
       const projects = yield* Projects;
       const index = yield* EntryIndex;
       const audit = yield* AuditLog;
-      const watch = yield* SourceWatch;
+      const sourceWatch = yield* SourceWatch;
 
       const listMounts = Effect.fn("Entries.listMounts")(function* (projectId: ProjectId) {
         const { mounts } = yield* projects.get(projectId);
@@ -168,7 +168,7 @@ export class Entries extends Context.Service<
             Stream.changesWith(sameMounts),
             Stream.switchMap((mounts) =>
               Stream.mergeAll(
-                mounts.map((mount) => watch.changes(mount.root).pipe(Stream.map(toChange(mount)))),
+                mounts.map((mount) => sourceWatch.changes(mount.root).pipe(Stream.map(toChange(mount)))),
                 { concurrency: "unbounded" },
               ),
             ),

@@ -43,7 +43,7 @@ export class MediaLibrary extends Context.Service<
       const tokens = yield* FileTokens;
       const catalog = yield* Catalog;
       const index = yield* EntryIndex;
-      const watch = yield* SourceWatch;
+      const sourceWatch = yield* SourceWatch;
 
       const locate = Effect.fnUntraced(function* (projectId: ProjectId, requested: EntryRef) {
         const located = yield* projects.locateDirectory(projectId, requested);
@@ -107,7 +107,7 @@ export class MediaLibrary extends Context.Service<
             ? Stream.empty
             : Stream.unwrap(
                 Effect.map(projects.locateDirectory(projectId, requested), ({ directory }) =>
-                  watch.changes(directory).pipe(
+                  sourceWatch.changes(directory).pipe(
                     Stream.filter(touches(directory.id)),
                     Stream.switchMap(() => processDirectory(projectId, requested)),
                   ),

@@ -35,7 +35,7 @@ export const IndexerLive = Layer.effectDiscard(
     const projects = yield* Projects;
     const index = yield* EntryIndex;
     const rules = yield* IgnoreRules;
-    const watch = yield* SourceWatch;
+    const sourceWatch = yield* SourceWatch;
     const fibers = yield* FiberMap.make<string>();
     const active = yield* Ref.make<ReadonlyArray<EntryRef>>([]);
 
@@ -62,7 +62,7 @@ export const IndexerLive = Layer.effectDiscard(
     });
 
     const follow = (root: Root) =>
-      watch.changes(root.ref).pipe(
+      sourceWatch.changes(root.ref).pipe(
         Stream.groupedWithin(CHANGE_BATCH, CHANGE_WINDOW),
         Stream.runForEach((changes) =>
           changes.some((change) => change._tag === "Resync")
