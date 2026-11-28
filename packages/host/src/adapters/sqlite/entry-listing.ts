@@ -67,11 +67,11 @@ export const listEntries = Effect.fnUntraced(function* (
   const value = sql(ranking ? "relevance" : SORTS[by].value);
   const index = sql(group === "folders" ? "folders_by_parent" : SORTS[by].index);
   const scope = inside(sql, within, group === "folders" ? "find" : "check");
-  const candidates = ranking || group === "folders" ? null : yield* candidatesOf(sql, within, conditions);
-  const ordered = ranking ? joinColor(sql, ranking.color) : sql`INDEXED BY ${index}`;
+  const candidates = group === "folders" ? null : yield* candidatesOf(sql, within, conditions);
+  const ordered = candidates ? sql.literal("") : sql`INDEXED BY ${index}`;
   const rows = yield* sql`
     SELECT source, ${sql.literal(ENTRY_COLUMNS)}, ${value} AS sort_value, entries.rowid AS row
-    FROM entries ${candidates ? sql.literal("") : ordered}
+    FROM entries ${ranking ? joinColor(sql, ranking.color, candidates) : ordered}
     WHERE ${sql.and([
       ...(candidates ? [candidates] : [scope, ...conditions("check")]),
       ...(after

@@ -17,7 +17,7 @@ export const searchEntries = (
   const { ranking, others } = splitRanking(where, name === null);
   return sql`
     SELECT source, ${sql.literal(ENTRY_COLUMNS)}
-    FROM entries ${ranking ? joinColor(sql, ranking.color) : sql.literal("")}
+    FROM entries ${ranking ? joinColor(sql, ranking.color, null) : sql.literal("")}
     WHERE ${sql.and([
       visible(sql, includeHidden),
       ...(name ? [name.matching] : []),

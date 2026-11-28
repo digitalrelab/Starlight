@@ -113,16 +113,11 @@ export class EntrySearch extends Context.Service<
             store.list({ ...query, within, group, after });
           const { group, after } = cursor ?? { group: "folders", after: null };
           const page = yield* list(group, after);
-          if (group === "files" || page.next) {
-            return {
-              matches: yield* matchesOf(page.entries, projectId),
-              next: page.next && { group, after: page.next },
-            };
-          }
-          const files = yield* list("files", null);
+          const files = group === "folders" && !page.next ? yield* list("files", null) : null;
+          const { next } = files ?? page;
           return {
-            matches: yield* matchesOf([...page.entries, ...files.entries], projectId),
-            next: files.next && { group: "files", after: files.next },
+            matches: yield* matchesOf([...page.entries, ...(files?.entries ?? [])], projectId),
+            next: next && { group: files ? "files" : group, after: next },
           };
         }),
         presentProperties: Effect.fn("EntrySearch.presentProperties")(
