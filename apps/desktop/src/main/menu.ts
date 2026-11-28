@@ -70,26 +70,23 @@ export const watchMenu = (window: BrowserWindow) => {
   const { webContents } = window;
   let prompting = false;
 
-  const updateMenu = () => {
-    if (!window.isFocused()) return;
+  const update = () => {
     const availability = historyAvailability(webContents);
+    webContents.send(Channel.history, availability);
+    if (!window.isFocused()) return;
     for (const command of PAGE_COMMANDS) setEnabled(command, !prompting);
     for (const direction of historyDirections) {
       setEnabled(direction, !prompting && availability[direction]);
     }
   };
-  const publishHistory = () => {
-    webContents.send(Channel.history, historyAvailability(webContents));
-    updateMenu();
-  };
 
-  webContents.on("did-navigate-in-page", publishHistory);
-  webContents.ipc.on(Channel.historyRequest, publishHistory);
+  webContents.on("did-navigate-in-page", update);
+  webContents.ipc.on(Channel.historyRequest, update);
   webContents.ipc.on(Channel.prompt, (_event, open: boolean) => {
     prompting = open;
-    updateMenu();
+    update();
   });
-  window.on("focus", publishHistory);
+  window.on("focus", update);
   window.on("swipe", (_event, direction) => {
     if (prompting) return;
     if (direction === "left") stepHistory(webContents, "back");

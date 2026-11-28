@@ -16,7 +16,7 @@ import type { CreateProject } from "./use-create-project.ts";
 
 const SHORTCUT = ["Meta", PROJECT_SWITCHER_KEY];
 
-const isOpen = defineLauncher("project-switcher");
+const isOpen = defineLauncher();
 
 interface Props {
   readonly project: Project;
@@ -29,8 +29,13 @@ export const ProjectSwitcher = ({ project, createProject }: Props) => {
   const navigate = useNavigate();
   const router = useRouter();
 
-  useEffect(() => onMainMessage(Channel.projectSwitcher, () => isOpen.set(!isOpen.get())), []);
-  useEffect(() => () => isOpen.set(false), []);
+  useEffect(() => {
+    const stop = onMainMessage(Channel.projectSwitcher, () => isOpen.set(!isOpen.get()));
+    return () => {
+      stop();
+      isOpen.set(false);
+    };
+  }, []);
 
   return (
     <Menu.Root

@@ -27,7 +27,7 @@ const RECENT_CHATS = 5;
 
 type Mode = "search" | "create";
 
-const isOpen = defineLauncher("command-palette");
+const isOpen = defineLauncher();
 const mode = defineStore<Mode>("search");
 const query = defineStore("");
 
