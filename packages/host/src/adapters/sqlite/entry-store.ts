@@ -1,19 +1,16 @@
 import { EntryId, FileId, SourceId } from "@starlight/contracts";
-import { type EntryQuery, EntryStore, type StoredEntry, type UncatalogedEntry } from "@starlight/core";
+import { EntryStore, type StoredEntry, type UncatalogedEntry } from "@starlight/core";
 import { Array as Arr, Effect, Layer, Option, Schema } from "effect";
 import { SqlClient, SqlSchema } from "effect/sql";
 import { BATCH_SIZE, batched } from "./batched.ts";
-import { matches, requirementsOf, visible } from "./conditions.ts";
-import { makeEntryListing } from "./entry-listing.ts";
-import { ENTRY_COLUMNS, EntryRow, FoundRow, toEntry, toFound } from "./entry-rows.ts";
-import { matchName, wordsOf } from "./entry-words.ts";
-import { inside } from "./scope.ts";
+import { visible } from "./conditions.ts";
+import { listEntries, presentProperties } from "./entry-listing.ts";
+import { ENTRY_COLUMNS, EntryRow, toEntry } from "./entry-rows.ts";
+import { searchEntries } from "./entry-search.ts";
+import { wordsOf } from "./entry-words.ts";
 import { sortNameOf } from "./sort-name.ts";
-import { rankedByColor } from "./swatches.ts";
 
 const Uncataloged = Schema.Struct({ ...EntryRow.fields, parent: EntryId, cataloged: Schema.Number });
-
-const decodeFound = Schema.decodeUnknownEffect(Schema.Array(FoundRow));
 
 const Removed = Schema.Struct({ file_id: Schema.NullOr(FileId) });
 
@@ -21,7 +18,6 @@ export const SqliteEntryStoreLive = Layer.effect(EntryStore)(
   Effect.gen(function* () {
     const sql = yield* SqlClient.SqlClient;
     const inBatches = batched(sql);
-    const listing = makeEntryListing(sql);
 
     const roots = SqlSchema.findAll({
       Request: Schema.Void,
@@ -74,24 +70,6 @@ export const SqliteEntryStoreLive = Layer.effect(EntryStore)(
         WHERE source = ${source} AND key = ${key} AND ${visible(sql, false)}
       `,
     });
-
-    const search = ({ text, where, within, includeHidden, limit }: EntryQuery) => {
-      const name = text === "" ? null : matchName(sql, text);
-      const required = where ? requirementsOf(where) : [];
-      const ranking = name ? undefined : required.find((each) => each._tag === "Color");
-      return sql`
-        SELECT source, ${sql.literal(ENTRY_COLUMNS)}
-        FROM entries ${ranking ? sql`JOIN (${rankedByColor(sql, ranking.color)}) AS colored USING (file_id)` : sql.literal("")}
-        WHERE ${sql.and([
-          visible(sql, includeHidden),
-          ...(name ? [name.matching] : []),
-          ...(within ? [inside(sql, within)] : []),
-          ...required.filter((each) => each !== ranking).map((each) => matches(sql, each)),
-        ])}
-        ORDER BY ${name?.order ?? (ranking ? sql`colored.relevance` : sql`modified_at DESC`)}
-        LIMIT ${limit}
-      `.pipe(Effect.flatMap(decodeFound));
-    };
 
     const uncataloged = SqlSchema.findAll({
       Request: Schema.Struct({
@@ -227,9 +205,9 @@ export const SqliteEntryStoreLive = Layer.effect(EntryStore)(
             }
           }),
         ),
-      search: (query) => search(query).pipe(Effect.map(Arr.map(toFound)), Effect.orDie),
-      list: (query) => Effect.orDie(listing.list(query)),
-      presentProperties: (filter) => Effect.orDie(listing.presentProperties(filter)),
+      search: (query) => Effect.orDie(searchEntries(sql, query)),
+      list: (query) => Effect.orDie(listEntries(sql, query)),
+      presentProperties: (filter) => Effect.orDie(presentProperties(sql, filter)),
       remove: (source, ids, keep) =>
         sql
           .withTransaction(

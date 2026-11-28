@@ -246,8 +246,7 @@ export interface EntryFilter {
   readonly includeHidden: boolean;
 }
 
-export interface EntryListing extends EntryFilter {
-  readonly where: Condition;
+export interface EntryPageQuery extends EntryFilter {
   readonly group: EntryGroup;
   readonly sort: FilterSort | null;
   readonly after: PagePosition | null;
@@ -282,7 +281,7 @@ export class EntryStore extends Context.Service<
       keep: ReadonlyArray<EntryId>,
     ) => Effect.Effect<ReadonlyArray<FileId>>;
     readonly search: (query: EntryQuery) => Effect.Effect<ReadonlyArray<FoundEntry>>;
-    readonly list: (listing: EntryListing) => Effect.Effect<EntryPage>;
+    readonly list: (query: EntryPageQuery) => Effect.Effect<EntryPage>;
     readonly presentProperties: (filter: EntryFilter) => Effect.Effect<ReadonlyArray<PropertyKey>>;
     readonly uncataloged: (
       source: SourceId,

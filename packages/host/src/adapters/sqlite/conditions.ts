@@ -1,7 +1,7 @@
 import { type Condition, extensionsOf, FileKind, type ItemKind } from "@starlight/contracts";
 import type { SqlClient, Statement } from "effect/sql";
 import { storable, withProperty } from "./properties.ts";
-import { inside } from "./scope.ts";
+import { inside, type Use } from "./scope.ts";
 import { withColor } from "./swatches.ts";
 
 export const visible = (sql: SqlClient.SqlClient, includeHidden: boolean) =>
@@ -27,7 +27,7 @@ const ofKind = (sql: SqlClient.SqlClient, kinds: ReadonlyArray<ItemKind>) => {
   ]);
 };
 
-const inRange = (sql: SqlClient.SqlClient, { field, min, max }: RangeCondition) => {
+const inRange = (sql: SqlClient.SqlClient, { field, min, max }: RangeCondition, use: Use) => {
   const between = (column: string) =>
     sql.and([
       ...(min === null ? [] : [sql`${sql.literal(column)} >= ${min}`]),
@@ -41,32 +41,38 @@ const inRange = (sql: SqlClient.SqlClient, { field, min, max }: RangeCondition) 
     case "modifiedAt":
       return between("modified_at");
     default:
-      return withProperty(sql, field, between("value"));
+      return withProperty(sql, field, between("value"), use);
   }
 };
 
-export const matches = (sql: SqlClient.SqlClient, condition: Condition): Statement.Fragment => {
+export const matches = (sql: SqlClient.SqlClient, condition: Condition, use: Use): Statement.Fragment => {
   switch (condition._tag) {
     case "Kind":
       return ofKind(sql, condition.kinds);
     case "Range":
-      return inRange(sql, condition);
+      return inRange(sql, condition, use);
     case "Equals":
-      return withProperty(sql, condition.field, sql`value = ${storable(condition.value)}`);
+      return withProperty(sql, condition.field, sql`value = ${storable(condition.value)}`, use);
     case "Contains":
-      return withProperty(sql, condition.field, sql`instr(lower(value), lower(${condition.text})) > 0`);
+      return withProperty(sql, condition.field, sql`instr(lower(value), lower(${condition.text})) > 0`, use);
     case "Color":
-      return withColor(sql, condition.color);
+      return withColor(sql, condition.color, use);
     case "Folder":
-      return inside(sql, condition.folders);
+      return inside(sql, condition.folders, use);
     case "And":
-      return sql.and(condition.conditions.map((each) => matches(sql, each)));
+      return sql.and(condition.conditions.map((each) => matches(sql, each, use)));
     case "Or":
-      return sql.or(condition.conditions.map((each) => matches(sql, each)));
+      return sql.or(condition.conditions.map((each) => matches(sql, each, use)));
     case "Not":
-      return sql`(${matches(sql, condition.condition)}) IS NOT TRUE`;
+      return sql`(${matches(sql, condition.condition, "check")}) IS NOT TRUE`;
   }
 };
 
-export const requirementsOf = (condition: Condition): ReadonlyArray<Condition> =>
+const requirementsOf = (condition: Condition): ReadonlyArray<Condition> =>
   condition._tag === "And" ? condition.conditions.flatMap(requirementsOf) : [condition];
+
+export const splitRanking = (where: Condition | null, ranks: boolean) => {
+  const required = where ? requirementsOf(where) : [];
+  const ranking = ranks ? required.find((each) => each._tag === "Color") : undefined;
+  return { ranking, others: required.filter((each) => each !== ranking) };
+};
