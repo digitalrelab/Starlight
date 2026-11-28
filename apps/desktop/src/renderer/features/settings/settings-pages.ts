@@ -1,4 +1,5 @@
 import {
+  BubbleChatIcon,
   DashboardSpeed02Icon,
   Folder01Icon,
   HardDriveIcon,
@@ -22,6 +23,7 @@ export const SETTINGS_SECTIONS = [
     title: "AI",
     pages: [
       { label: "Providers", icon: Plug01Icon, link: linkOptions({ to: "/settings/providers" }) },
+      { label: "Chat", icon: BubbleChatIcon, link: linkOptions({ to: "/settings/chat" }) },
       { label: "Usage", icon: DashboardSpeed02Icon, link: linkOptions({ to: "/settings/usage" }) },
     ],
   },

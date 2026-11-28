@@ -12,8 +12,8 @@ import {
 import { usePanel } from "#renderer/lib/panel.ts";
 import { useStarlight } from "#renderer/lib/context.ts";
 import { FileStage } from "./file-stage.tsx";
-import { FileTitle } from "./file-title.tsx";
 import { FolderNavigation } from "./folder-navigation.tsx";
+import { FileTitle } from "#renderer/features/files/file-title.tsx";
 import { fileBytes } from "#renderer/features/files/file-bytes.ts";
 import { fileIsText } from "#renderer/features/files/file-is-text.ts";
 import { loadCodeEditor, loadDocumentEditor } from "./editors.ts";
@@ -74,8 +74,14 @@ export const FileViewer = ({
   const files = entries.filter((entry) => entry.kind === "file");
   const sequenced = files.length > 1;
   const [statusSlot, setStatusSlot] = useState<HTMLElement | null>(null);
-  const index = files.findIndex(({ ref }) => ref.id === file.id && ref.source === file.source);
+  const listedAt = files.findIndex(({ ref }) => ref.id === file.id && ref.source === file.source);
+  const [shownAt, setShownAt] = useState(listedAt);
+  const [shownFileId, setShownFileId] = useState(files[listedAt]?.fileId ?? null);
+  const index =
+    listedAt >= 0 ? listedAt : files.findIndex(({ fileId }) => fileId !== null && fileId === shownFileId);
   const current = files[index];
+  if (index >= 0 && index !== shownAt) setShownAt(index);
+  if (current && current.fileId !== shownFileId) setShownFileId(current.fileId);
   const previous = index > 0 ? files[index - 1] : undefined;
   const next = index >= 0 ? files[index + 1] : undefined;
   const prefetch = usePrefetch(projectId, directory, inspectorOpen);
@@ -84,20 +90,14 @@ export const FileViewer = ({
     if (previous) prefetch(previous);
   }, [prefetch, next, previous]);
 
-  const [shownAt, setShownAt] = useState(index);
-  const [shownFileId, setShownFileId] = useState(current?.fileId ?? null);
-  if (index >= 0 && index !== shownAt) setShownAt(index);
-  if (current && current.fileId !== shownFileId) setShownFileId(current.fileId);
-  const recover = useEffectEvent(() => {
-    const fallback =
-      files.find(({ fileId }) => fileId !== null && fileId === shownFileId) ??
-      files[Math.min(shownAt, files.length - 1)];
+  const recover = useEffectEvent((found: Entry | undefined) => {
+    const fallback = found ?? files[Math.min(shownAt, files.length - 1)];
     if (fallback) onShow(fallback.ref);
     else onClose();
   });
   useEffect(() => {
-    if (index < 0) recover();
-  }, [index]);
+    if (listedAt < 0) recover(current);
+  }, [listedAt, current]);
 
   const showPrevious = previous && (() => onShow(previous.ref));
   const showNext = next && (() => onShow(next.ref));
@@ -125,6 +125,7 @@ export const FileViewer = ({
               projectId={projectId}
               directory={directory}
               entry={current}
+              className="app-no-drag"
             />
           ) : null}
           <span ref={setStatusSlot} className="flex shrink-0 items-center empty:hidden" />
@@ -166,7 +167,7 @@ export const FileViewer = ({
           {current ? (
             <StatusSlot value={statusSlot}>
               <FileStage
-                key={file.id}
+                key={current.ref.id}
                 projectId={projectId}
                 directory={directory}
                 entry={current}

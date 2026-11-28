@@ -13,6 +13,7 @@ import {
   type ProjectNotFound,
   type SourceError,
   type SourceId,
+  type SourceKey,
   type SourceUnavailable,
 } from "@starlight/contracts";
 import { Array as Arr, Context, Effect, Layer, Stream } from "effect";
@@ -33,11 +34,12 @@ const byKindThenName = (a: Entry, b: Entry) => {
 
 const toEntry = (
   source: SourceId,
-  { id, key: _key, createdAt: _createdAt, ...entry }: SourceEntry,
+  { id, key, createdAt: _createdAt, ...entry }: SourceEntry,
   fileId: FileId | null,
 ): Entry => ({
   ...entry,
   ref: { source, id },
+  sourceKey: key,
   fileId,
 });
 
@@ -78,6 +80,7 @@ export class Entries extends Context.Service<
     readonly rename: (
       projectId: ProjectId,
       entry: EntryRef,
+      sourceKey: SourceKey,
       name: string,
     ) => Effect.Effect<EntryRef, NamingError, CurrentActor>;
     readonly trash: (
@@ -144,14 +147,14 @@ export class Entries extends Context.Service<
           return ref;
         }),
 
-        rename: Effect.fn("Entries.rename")(function* (projectId, requested, name) {
+        rename: Effect.fn("Entries.rename")(function* (projectId, requested, sourceKey, name) {
           if (!isValidName(name)) return yield* new InvalidName({ name });
           const driver = yield* projects.driverFor(requested.source);
           yield* projects.locateDirectory(projectId, {
             source: requested.source,
             id: driver.parent(requested.id),
           });
-          const renamed = yield* driver.rename(requested.id, name);
+          const renamed = yield* driver.rename(requested.id, sourceKey, name);
           const ref = { source: requested.source, id: renamed.id };
           yield* audit.record({
             actor: yield* CurrentActor,
