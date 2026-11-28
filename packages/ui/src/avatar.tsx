@@ -1,5 +1,3 @@
-import { cn } from "cn";
-
 const AVATAR_COLORS = [
   "red",
   "orange",
@@ -37,10 +35,7 @@ export const Avatar = ({ seed, label }: AvatarProps) => (
   <span
     aria-hidden
     style={{ color: `var(--avatar-${AVATAR_COLORS[hash(seed) % AVATAR_COLORS.length]}-ink)` }}
-    className={cn(
-      "inline-flex size-4 shrink-0 items-center justify-center squircle text-xs leading-none font-semibold select-none",
-      "bg-[color-mix(in_oklab,currentColor_14%,transparent)] shadow-[inset_0_0_0_1px_color-mix(in_oklab,currentColor_24%,transparent)]",
-    )}
+    className="inline-flex size-4 shrink-0 items-center justify-center squircle text-xs leading-none font-semibold select-none bg-[color-mix(in_oklab,currentColor_14%,transparent)] shadow-[inset_0_0_0_1px_color-mix(in_oklab,currentColor_24%,transparent)]"
   >
     {initial(label)}
   </span>
