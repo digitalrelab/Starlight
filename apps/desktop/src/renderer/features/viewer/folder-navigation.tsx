@@ -75,7 +75,7 @@ export const FolderNavigation = ({
         tabIndex={0}
         aria-label={directoryName}
         aria-activedescendant={currentId}
-        className="mx-1.5 mb-1.5 flex flex-col gap-0.5 rounded-md focus-ring"
+        className="mx-1.5 mt-0.5 mb-1.5 flex flex-col gap-0.5 rounded-md focus-ring"
         onKeyDown={onKeyDown}
       >
         {windowAround(files, index).map((entry) => {
