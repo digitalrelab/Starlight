@@ -1,7 +1,8 @@
 import { ArrowLeft01Icon } from "@hugeicons-pro/core-stroke-rounded";
-import { type Entry, type EntryRef, entryKey } from "@starlight/client";
+import { type Entry, type EntryRef, entryKey, entryReference } from "@starlight/client";
 import { Button, Icon, Theater, useShortcuts } from "@starlight/ui";
 import { useEffect, useEffectEvent, useState } from "react";
+import { FavoriteButton } from "#renderer/features/favorites/favorite-controls.tsx";
 import { Inspector } from "#renderer/features/inspector/inspector.tsx";
 import {
   INSPECTOR_SHORTCUT,
@@ -136,6 +137,14 @@ export const FileViewer = ({
               <Pager onPrevious={showPrevious} onNext={showNext} />
               <Theater.Separator />
             </>
+          ) : null}
+          {current ? (
+            <FavoriteButton
+              projectId={projectId}
+              target={entryReference(current.ref)}
+              name={current.name}
+              size="md"
+            />
           ) : null}
           <InspectorToggle />
           <Theater.Close />

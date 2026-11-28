@@ -17,6 +17,7 @@ import { useStarlight } from "#renderer/lib/context.ts";
 import { onMainMessage } from "#renderer/lib/main-messages.ts";
 import { defineStore, useStore } from "#renderer/lib/store.ts";
 import { useEntryGroups } from "./entry-groups.tsx";
+import { useFavoriteItems } from "./favorite-items.tsx";
 
 export const COMMAND_PALETTE_SHORTCUT = ["Meta", COMMAND_PALETTE_KEY];
 export const CREATE_PALETTE_SHORTCUT = ["Meta", CREATE_PALETTE_KEY];
@@ -104,7 +105,10 @@ const SearchPalette = ({ creations }: { readonly creations: ReadonlyArray<Creati
   const typed = useStore(query);
   const text = typed.trim();
   const projects = useQuery(queries.projects()).data ?? [];
-  const chats = useChatItems(projects);
+  const allChats = useChatItems(projects);
+  const favorites = useFavoriteItems(projectId, allChats);
+  const favoriteKeys = new Set(favorites.items.map(({ key }) => key));
+  const chats = allChats.filter(({ key }) => !favoriteKeys.has(key));
   const entries = useEntryGroups(text, projectId);
 
   const projectItems = byRecentUse(projects).map((candidate): CommandItem => ({
@@ -132,10 +136,14 @@ const SearchPalette = ({ creations }: { readonly creations: ReadonlyArray<Creati
     ),
   ];
 
-  const actions = creations.map((creation) => creationItem(creation, `New ${creation.label}`, ""));
+  const actions = [
+    ...favorites.actions,
+    ...creations.map((creation) => creationItem(creation, `New ${creation.label}`, "")),
+  ];
 
   const groups: ReadonlyArray<CommandGroup> = [
     { label: "Recent", items: text === "" ? chats.slice(0, RECENT_CHATS) : [] },
+    { label: "Favorites", items: Command.rank(favorites.items, text) },
     { label: "Projects", items: Command.rank(projectItems, text) },
     { label: "Chats", items: text === "" ? [] : Command.rank(chats, text) },
     { label: "Pages", items: Command.rank(pages, text) },

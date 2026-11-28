@@ -7,6 +7,7 @@ import { Catalog } from "./catalog.ts";
 import { CatalogerLive } from "./cataloger.ts";
 import { Chats } from "./chats.ts";
 import { Entries } from "./entries.ts";
+import { Favorites } from "./favorites.ts";
 import { Files } from "./files.ts";
 import { IndexerLive } from "./indexer.ts";
 import { MediaLibrary } from "./media.ts";
@@ -23,6 +24,7 @@ export * from "./ignore-rules.ts";
 export * from "./catalog.ts";
 export * from "./chats.ts";
 export * from "./entries.ts";
+export * from "./favorites.ts";
 export * from "./files.ts";
 export * from "./media.ts";
 export * from "./ports.ts";
@@ -42,6 +44,7 @@ export const CoreLive = Layer.mergeAll(
   Layer.provideMerge(Usage.layer),
   Layer.provideMerge(Chats.layer.pipe(Layer.provide(AgentTools.layer))),
   Layer.provideMerge(Layer.mergeAll(Entries.layer, Files.layer, References.layer)),
+  Layer.provideMerge(Favorites.layer),
   Layer.provideMerge(EntrySearch.layer),
   Layer.provideMerge(Catalog.layer),
   Layer.provideMerge(SourceWatch.layer),

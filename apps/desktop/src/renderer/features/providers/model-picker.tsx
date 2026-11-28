@@ -3,14 +3,12 @@ import {
   ArrowDown01Icon,
   ArrowRight01Icon,
   Search01Icon,
-  StarIcon,
   Tick02Icon,
 } from "@hugeicons-pro/core-stroke-rounded";
 import type { AgentEffort, AgentModel, AgentProvider, ModelChoice } from "@starlight/client";
 import {
   cn,
   Icon,
-  IconButton,
   Kbd,
   Popover,
   PopoverContent,
@@ -19,6 +17,7 @@ import {
   useShortcuts,
 } from "@starlight/ui";
 import { type ReactNode, useState } from "react";
+import { StarButton } from "#renderer/features/favorites/star.tsx";
 import { type Favorite, sameModel, useFavoriteModels } from "./favorite-models.ts";
 import { providerAppearance } from "./provider-appearance.ts";
 
@@ -75,27 +74,6 @@ const Row = ({
     </button>
     {trailing ? <span className="flex shrink-0 items-center gap-2 pr-2">{trailing}</span> : null}
   </div>
-);
-
-const Star = ({
-  model,
-  starred,
-  onToggle,
-}: {
-  readonly model: string;
-  readonly starred: boolean;
-  readonly onToggle: () => void;
-}) => (
-  <IconButton
-    icon={StarIcon}
-    pressedIcon={StarFilledIcon}
-    label={starred ? "Remove from favorites" : "Add to favorites"}
-    aria-label={starred ? `Remove ${model} from favorites` : `Add ${model} to favorites`}
-    aria-pressed={starred}
-    onClick={onToggle}
-    size="sm"
-    className="text-subtlest opacity-0 group-hover/row:opacity-100 highlighted:bg-neutral-hovered focus-visible:opacity-100 aria-pressed:text-favorite aria-pressed:opacity-100"
-  />
 );
 
 const RailButton = ({
@@ -173,10 +151,11 @@ export const ModelPicker = ({ providers, choice, onChoose }: Props) => {
   ]);
 
   const star = (entry: Entry) => (
-    <Star
-      model={entry.model.name}
+    <StarButton
+      name={entry.model.name}
       starred={isFavorite(entry.choice)}
       onToggle={() => toggle(entry.choice, kept)}
+      className="text-subtlest opacity-0 group-hover/row:opacity-100 highlighted:bg-neutral-hovered focus-visible:opacity-100 aria-pressed:opacity-100"
     />
   );
 

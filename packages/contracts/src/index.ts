@@ -6,6 +6,7 @@ export * from "./desktop.ts";
 export * from "./disk.ts";
 export * from "./entry.ts";
 export * from "./errors.ts";
+export * from "./favorite.ts";
 export * from "./file-types.ts";
 export * from "./git.ts";
 export * from "./ids.ts";

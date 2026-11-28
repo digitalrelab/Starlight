@@ -23,6 +23,7 @@ import {
 import { Array as Arr, Context, Effect, Layer, Stream } from "effect";
 import { toEntry } from "./entry.ts";
 import { EntryIndex } from "./entry-index.ts";
+import { Favorites } from "./favorites.ts";
 import { AuditLog, CurrentActor, type SourceChange, type SourceDriver } from "./ports.ts";
 import { Projects } from "./projects.ts";
 import { SourceWatch } from "./source-watch.ts";
@@ -97,6 +98,7 @@ export class Entries extends Context.Service<
     Effect.gen(function* () {
       const projects = yield* Projects;
       const index = yield* EntryIndex;
+      const favorites = yield* Favorites;
       const audit = yield* AuditLog;
       const sourceWatch = yield* SourceWatch;
 
@@ -138,6 +140,7 @@ export class Entries extends Context.Service<
         const { id, key } = yield* driver.move(from.id, sourceKey, target);
         const to = { source: from.source, id };
         yield* audit.record({ actor: yield* CurrentActor, action, target: JSON.stringify({ from, to }) });
+        yield* favorites.relocate(driver, from, to);
         return { ref: to, sourceKey: key };
       });
 
@@ -211,6 +214,7 @@ export class Entries extends Context.Service<
               .trash(ref.id, sourceKey)
               .pipe(
                 Effect.andThen(audit.record({ actor, action: "TrashEntry", target: JSON.stringify(ref) })),
+                Effect.andThen(favorites.forget(driver, ref)),
               ),
           );
           return { failed };

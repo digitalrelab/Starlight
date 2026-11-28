@@ -4,6 +4,7 @@ import { useSuspenseQuery } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
 import { NewChatNavItem } from "#renderer/features/agent/new-chat-nav-item.tsx";
 import { FilesNavItem } from "#renderer/features/browser/files-nav-item.tsx";
+import { FavoritesNav } from "#renderer/features/favorites/favorites-nav.tsx";
 import { UpdateButton } from "#renderer/features/updates/update-button.tsx";
 import { ProjectChats } from "#renderer/features/projects/project-chats.tsx";
 import { ProjectSwitcher } from "#renderer/features/projects/project-switcher.tsx";
@@ -35,6 +36,7 @@ export const MainSidebar = ({ activeProjectId }: { readonly activeProjectId: str
             <FilesNavItem projectId={project.id} />
             <NewChatNavItem projectId={project.id} />
           </div>
+          <FavoritesNav projectId={project.id} />
           <ProjectChats projectId={project.id} />
         </>
       ) : (

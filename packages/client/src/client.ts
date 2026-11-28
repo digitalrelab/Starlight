@@ -8,6 +8,7 @@ import {
   type EntryChange,
   type EntryIdentity,
   type EntryRef,
+  type Favorite,
   type FileVersion,
   type GitHubDeviceCode,
   type MediaUpdate,
@@ -16,6 +17,7 @@ import {
   ShellRpcs,
   type ProjectIcon,
   type ProjectId,
+  type Reference,
   type SourceKey,
 } from "@starlight/contracts";
 import { Context, Effect, Layer, ManagedRuntime, Stream } from "effect";
@@ -93,6 +95,15 @@ export const createClient = (ports: PortSources) => {
       locate: (ref: EntryRef) => host((c) => c.LocateEntry({ ref })),
       ignorePatterns: () => host((c) => c.GetIgnorePatterns()),
       setIgnorePatterns: (patterns: ReadonlyArray<string>) => host((c) => c.SetIgnorePatterns({ patterns })),
+    },
+    favorites: {
+      list: (projectId: string) => host((c) => c.ListFavorites({ projectId: id(projectId) })),
+      add: (projectId: string, target: Reference) =>
+        host((c) => c.AddFavorite({ projectId: id(projectId), target })),
+      remove: (projectId: string, target: Reference) =>
+        host((c) => c.RemoveFavorite({ projectId: id(projectId), target })),
+      watch: (projectId: string, onFavorites: (favorites: ReadonlyArray<Favorite>) => void) =>
+        watch("Favorites", (c) => c.WatchFavorites({ projectId: id(projectId) }), onFavorites),
     },
     references: {
       search: (

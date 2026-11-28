@@ -2,6 +2,7 @@ import { type EntryId, LocalSource, SourceError } from "@starlight/contracts";
 
 const REASONS: Readonly<Record<string, SourceError["reason"]>> = {
   ENOENT: "NotFound",
+  ENOTDIR: "NotFound",
   EEXIST: "AlreadyExists",
   EACCES: "PermissionDenied",
   EPERM: "PermissionDenied",

@@ -1,5 +1,6 @@
 import {
   experimental_streamedQuery as streamedQuery,
+  focusManager,
   mutationOptions,
   queryOptions,
   type QueryClient,
@@ -20,6 +21,7 @@ import {
   type ModelChoice,
   type Project,
   type ProjectIcon,
+  type Reference,
   type SourceKey,
   type UpdaterState,
 } from "@starlight/contracts";
@@ -94,6 +96,13 @@ const createQueries = (client: StarlightClient) => ({
 
   locatedEntry: (ref: EntryRef) =>
     queryOptions({ queryKey: ["locatedEntry", entryKey(ref)], queryFn: () => client.entries.locate(ref) }),
+
+  favorites: (projectId: string) =>
+    queryOptions({
+      queryKey: ["favorites", projectId],
+      queryFn: () => client.favorites.list(projectId),
+      staleTime: Infinity,
+    }),
 
   ignorePatterns: () =>
     queryOptions({ queryKey: ["ignorePatterns"], queryFn: () => client.entries.ignorePatterns() }),
@@ -333,6 +342,19 @@ const createMutations = (client: StarlightClient, queryClient: QueryClient, quer
       },
     }),
 
+  setFavorite: () =>
+    mutationOptions({
+      mutationFn: ({
+        projectId,
+        target,
+        favorite,
+      }: {
+        readonly projectId: string;
+        readonly target: Reference;
+        readonly favorite: boolean;
+      }) => (favorite ? client.favorites.add(projectId, target) : client.favorites.remove(projectId, target)),
+    }),
+
   createProject: () =>
     mutationOptions({
       mutationFn: (root: EntryRef) => client.projects.create(root),
@@ -370,6 +392,7 @@ const createMutations = (client: StarlightClient, queryClient: QueryClient, quer
         );
         queryClient.removeQueries(queries.project(projectId));
         queryClient.removeQueries({ queryKey: directoryKey(projectId) });
+        queryClient.removeQueries(queries.favorites(projectId));
         return Promise.all([
           queryClient.invalidateQueries({ queryKey: chatsKey }),
           queryClient.invalidateQueries({ queryKey: chatKey }),
@@ -473,6 +496,22 @@ const createSubscriptions = (client: StarlightClient, queryClient: QueryClient, 
           }));
       }
     });
+  },
+  favorites: (projectId: string) => {
+    const start = () =>
+      client.favorites.watch(projectId, (favorites) => {
+        queryClient.setQueryData(queries.favorites(projectId).queryKey, favorites);
+      });
+    let stop = start();
+    const unsubscribe = focusManager.subscribe((focused) => {
+      if (!focused) return;
+      stop();
+      stop = start();
+    });
+    return () => {
+      unsubscribe();
+      stop();
+    };
   },
   media: (projectId: string, directory: EntryRef) =>
     client.media.process(projectId, directory, (updates) => {
