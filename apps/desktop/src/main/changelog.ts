@@ -42,8 +42,8 @@ export const readChanges = (changelog: string, installed: string): UpdateChanges
 };
 
 export const fetchChanges = async (version: string, installed: string) => {
-  const response = await net.fetch(changelogUrl(version), {
-    signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS),
-  });
-  return response.ok ? readChanges(await response.text(), installed) : null;
+  const url = changelogUrl(version);
+  const response = await net.fetch(url, { signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS) });
+  if (!response.ok) throw new Error(`Couldn't download ${url} (HTTP ${response.status}).`);
+  return readChanges(await response.text(), installed);
 };
