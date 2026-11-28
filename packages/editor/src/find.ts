@@ -12,9 +12,11 @@ import { EditorSelection, type EditorState, type SelectionRange, type Text } fro
 import { EditorView, type KeyBinding, keymap, runScopeHandlers } from "@codemirror/view";
 import { type Store, storeOf } from "#store.ts";
 
-export const MATCH_LIMIT = 1000;
+const MATCH_LIMIT = 1000;
 
-const SCOPE = "search-panel";
+const PANEL = "search-panel";
+
+const ANYWHERE = `editor ${PANEL}`;
 
 interface Match {
   readonly from: number;
@@ -44,10 +46,10 @@ const reveal = ({ from, to }: Match) =>
   EditorView.scrollIntoView(EditorSelection.range(from, to), { y: "center" });
 
 const bindings: ReadonlyArray<KeyBinding> = [
-  { key: "Mod-f", run: openSearchPanel, scope: `editor ${SCOPE}` },
-  { key: "Mod-g", run: findNext, shift: findPrevious, scope: `editor ${SCOPE}`, preventDefault: true },
-  { key: "F3", run: findNext, shift: findPrevious, scope: `editor ${SCOPE}`, preventDefault: true },
-  { key: "Escape", run: closeSearchPanel, scope: `editor ${SCOPE}` },
+  { key: "Mod-f", run: openSearchPanel, scope: ANYWHERE },
+  { key: "Mod-g", run: findNext, shift: findPrevious, scope: ANYWHERE, preventDefault: true },
+  { key: "F3", run: findNext, shift: findPrevious, scope: ANYWHERE, preventDefault: true },
+  { key: "Escape", run: closeSearchPanel, scope: ANYWHERE },
 ];
 
 const firstMatchFrom = (state: EditorState, query: SearchQuery, from: number): Match | undefined => {
@@ -108,7 +110,7 @@ export const finding = () => {
       previous: () => void findPrevious(view),
       close: () => void closeSearchPanel(view),
       handleKey: (event) => {
-        if (event.key !== "Enter") return runScopeHandlers(view, event, SCOPE);
+        if (event.key !== "Enter") return runScopeHandlers(view, event, PANEL);
         (event.shiftKey ? findPrevious : findNext)(view);
         return true;
       },
