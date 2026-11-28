@@ -1,11 +1,16 @@
+import type { AgentProvider } from "@starlight/client";
+import { Button, Card } from "@starlight/ui";
 import { Link } from "@tanstack/react-router";
 
-export const NoProvider = () => (
-  <p className="rounded-xl border border-default px-4 py-3 text-subtle">
-    No model is available. Set up a provider in{" "}
-    <Link to="/settings/providers" className="text-link hover:underline">
-      Settings › Providers
-    </Link>
-    .
-  </p>
+export const NoProvider = ({ chatProvider }: { readonly chatProvider: AgentProvider | undefined }) => (
+  <Card className="flex items-center justify-between gap-4 rounded-xl p-3 pl-4">
+    <p className="text-default">
+      {chatProvider
+        ? `Set up ${chatProvider.name} to continue this chat.`
+        : "Set up an agent to start chatting."}
+    </p>
+    <Button intent="secondary" render={<Link to="/settings/providers" />}>
+      Set up
+    </Button>
+  </Card>
 );

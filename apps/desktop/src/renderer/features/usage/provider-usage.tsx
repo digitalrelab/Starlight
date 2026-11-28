@@ -12,7 +12,9 @@ interface Props {
 }
 
 const Windows = ({ provider: { status }, usage, failed, now }: Props) => {
-  if (status._tag === "NotReady") return <UsageMessage>{status.message}</UsageMessage>;
+  if (status._tag === "NotInstalled") return <UsageMessage>Not installed.</UsageMessage>;
+  if (status._tag === "SignedOut") return <UsageMessage>Signed out.</UsageMessage>;
+  if (status._tag === "Failed") return <UsageMessage>{status.message}</UsageMessage>;
   if (usage === undefined) {
     if (failed) return <UsageMessage>Couldn't check usage.</UsageMessage>;
     return Array.from({ length: SKELETON_ROWS }, (_, index) => <UsageWindowRowSkeleton key={index} />);
