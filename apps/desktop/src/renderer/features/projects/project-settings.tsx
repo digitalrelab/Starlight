@@ -4,7 +4,7 @@ import {
   FolderRemoveIcon,
   MoreHorizontalIcon,
 } from "@hugeicons-pro/core-stroke-rounded";
-import { entryKey, type Project } from "@starlight/client";
+import { entryKey, type Mount, type Project } from "@starlight/client";
 import { Button, ConfirmDialog, Icon, IconButton, Item, Menu, RenameDialog } from "@starlight/ui";
 import { useMutation } from "@tanstack/react-query";
 import { useState } from "react";
@@ -34,9 +34,11 @@ const Name = ({ project }: { readonly project: Project }) => {
   );
 };
 
+const LAST_SEGMENT = /[\\/][^\\/]*$/;
+
 const Location = ({ path }: { readonly path: string }) => {
-  const parent = path.slice(0, path.lastIndexOf("/")) || "/";
-  const cut = parent.lastIndexOf("/");
+  const parent = path.replace(LAST_SEGMENT, "") || "/";
+  const cut = Math.max(0, parent.search(LAST_SEGMENT));
   return (
     <Item.Description title={path} className="flex max-w-80">
       <span className="truncate">{parent.slice(0, cut)}</span>
@@ -45,13 +47,7 @@ const Location = ({ path }: { readonly path: string }) => {
   );
 };
 
-const Folder = ({
-  projectId,
-  mount,
-}: {
-  readonly projectId: string;
-  readonly mount: Project["mounts"][number];
-}) => {
+const Folder = ({ projectId, mount }: { readonly projectId: string; readonly mount: Mount }) => {
   const { mutations } = useStarlight();
   const remove = useMutation(mutations.removeMount(projectId));
   const [removing, setRemoving] = useState(false);
@@ -67,7 +63,7 @@ const Folder = ({
         </Item.Content>
       </Item.Main>
       <Menu.Root>
-        <Menu.Trigger render={<IconButton icon={MoreHorizontalIcon} label={`${mount.name} options`} />} />
+        <Menu.Trigger render={<IconButton icon={MoreHorizontalIcon} label="Folder actions" />} />
         <Menu.Popup>
           <Menu.Item icon={FolderRemoveIcon} onClick={() => setRemoving(true)}>
             Remove from Project…
