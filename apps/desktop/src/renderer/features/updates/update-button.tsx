@@ -11,8 +11,8 @@ import {
 import { useQuery } from "@tanstack/react-query";
 import { useStarlight } from "#renderer/lib/context.ts";
 import { UpdateAction } from "./update-action.tsx";
-import { UpdateChanges } from "./update-changes.tsx";
 import { updateStatus } from "./update-status.ts";
+import { WhatsNew } from "./whats-new.tsx";
 
 const FEATURE_LIMIT = 5;
 
@@ -54,7 +54,7 @@ export const UpdateButton = ({ className }: { readonly className?: string }) => 
       >
         {update.changes ? (
           <ScrollArea className="-mx-3" contentClassName="px-3">
-            <UpdateChanges version={update.version} changes={update.changes} featureLimit={FEATURE_LIMIT} />
+            <WhatsNew version={update.version} changes={update.changes} featureLimit={FEATURE_LIMIT} />
           </ScrollArea>
         ) : null}
         <div className="flex items-center justify-end gap-3">

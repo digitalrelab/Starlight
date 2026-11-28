@@ -58,7 +58,9 @@ export const startUpdater = () => {
     autoUpdater.autoDownload = false;
     autoUpdater.on("update-available", offer);
     autoUpdater.on("download-progress", ({ percent }) => patchUpdate({ progress: percent / 100 }));
-    autoUpdater.on("update-downloaded", () => patchUpdate({ status: "downloaded", progress: 1 }));
+    autoUpdater.on("update-downloaded", () =>
+      patchUpdate({ status: "downloaded", progress: 1, failure: null }),
+    );
     autoUpdater.on("error", () => {
       const status = current().update?.status;
       if (status === "downloading") patchUpdate({ status: "available", progress: 0, failure: "download" });

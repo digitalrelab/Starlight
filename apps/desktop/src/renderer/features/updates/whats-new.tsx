@@ -1,4 +1,4 @@
-import type { Update } from "@starlight/client";
+import type { UpdateChanges } from "@starlight/client";
 import { Markdown } from "@starlight/markdown";
 import { Collapsible } from "@starlight/ui";
 import { Link } from "@tanstack/react-router";
@@ -8,17 +8,17 @@ const ChangeList = ({ changes }: { readonly changes: ReadonlyArray<string> }) =>
   <Markdown value={changes.map((change) => `- ${change}`).join("\n")} />
 );
 
-interface UpdateChangesProps {
+interface WhatsNewProps {
   readonly version: string;
-  readonly changes: NonNullable<Update["changes"]>;
+  readonly changes: UpdateChanges;
   readonly featureLimit?: number;
 }
 
-export const UpdateChanges = ({
+export const WhatsNew = ({
   version,
   changes: { since, features, fixes },
   featureLimit = Infinity,
-}: UpdateChangesProps) => (
+}: WhatsNewProps) => (
   <section className="flex flex-col gap-3">
     <header className="flex flex-col gap-0.5">
       <h2 className="font-medium">{since ? `What's new since ${since}` : `What's new in ${version}`}</h2>
@@ -34,10 +34,9 @@ export const UpdateChanges = ({
         ) : null}
         {fixes.length > 0 ? (
           <Collapsible.Root>
-            <Collapsible.Trigger className="flex w-fit items-center gap-1 rounded-md text-subtle select-none focus-ring">
+            <Collapsible.Summary>
               {formatNumber(fixes.length)} {fixes.length === 1 ? "fix" : "fixes"}
-              <Collapsible.Indicator />
-            </Collapsible.Trigger>
+            </Collapsible.Summary>
             <Collapsible.Panel>
               <div className="pt-2">
                 <ChangeList changes={fixes} />

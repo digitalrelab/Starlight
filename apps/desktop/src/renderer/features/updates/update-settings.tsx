@@ -3,8 +3,8 @@ import { Button, cn, Icon, Item, StatusPill } from "@starlight/ui";
 import { useMutation, useQuery } from "@tanstack/react-query";
 import { useStarlight } from "#renderer/lib/context.ts";
 import { UpdateAction } from "./update-action.tsx";
-import { UpdateChanges } from "./update-changes.tsx";
 import { updateStatus } from "./update-status.ts";
+import { WhatsNew } from "./whats-new.tsx";
 
 export const UpdateSettings = () => {
   const { queries, mutations } = useStarlight();
@@ -39,7 +39,7 @@ export const UpdateSettings = () => {
       </Item.List>
       {updater.update?.changes ? (
         <Item.List className="py-4">
-          <UpdateChanges version={updater.update.version} changes={updater.update.changes} />
+          <WhatsNew version={updater.update.version} changes={updater.update.changes} />
         </Item.List>
       ) : null}
     </>
