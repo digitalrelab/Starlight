@@ -1,6 +1,11 @@
 import { Effect, Option, Schema } from "effect";
 
-export const UNREADABLE = "Codex sent a message Starlight can't read.";
+const UNREADABLE = "Codex sent a message Starlight can't read.";
+
+const reader = <S extends Schema.ConstraintDecoder<unknown>>(schema: S) => {
+  const decode = Schema.decodeUnknownOption(schema);
+  return (input: unknown) => Option.getOrUndefined(decode(input));
+};
 
 const nullable = <S extends Schema.Constraint>(schema: S) =>
   Schema.NullOr(schema).pipe(Schema.withDecodingDefaultKey(Effect.succeed(null)));
@@ -74,24 +79,28 @@ export const readReply = <M extends Method>(method: M, result: unknown): Reply<M
 
 const Failure = Schema.Struct({ message: Schema.String });
 
+const readRefusal = reader(Failure);
+
+export const readFailure = (error: unknown) => new Error(readRefusal(error)?.message ?? UNREADABLE);
+
 const notification = <const M extends string, const F extends Schema.Struct.Fields>(method: M, params: F) =>
   Schema.Struct({
     method: Schema.Literal(method),
     params: Schema.Struct({ threadId: Schema.String, ...params }),
   });
 
-const toolCall = <const F extends Schema.Struct.Fields>(fields: F) =>
+const toolItem = <const F extends Schema.Struct.Fields>(fields: F) =>
   Schema.Struct({ type: Schema.Literal("dynamicToolCall"), id: Schema.String, ...fields });
 
-const Notification = Schema.Union([
+const Known = Schema.Union([
   notification("item/agentMessage/delta", { delta: Schema.String }),
   notification("item/reasoning/summaryPartAdded", {}),
   notification("item/reasoning/summaryTextDelta", { delta: Schema.String }),
   notification("item/started", {
-    item: toolCall({ tool: Schema.String, arguments: Schema.Unknown }),
+    item: toolItem({ tool: Schema.String, arguments: Schema.Unknown }),
   }),
   notification("item/completed", {
-    item: toolCall({ status: Schema.String, success: nullable(Schema.Boolean) }),
+    item: toolItem({ status: Schema.String, success: nullable(Schema.Boolean) }),
   }),
   notification("error", { willRetry: Schema.Boolean, error: Failure }),
   notification("turn/completed", {
@@ -99,28 +108,30 @@ const Notification = Schema.Union([
   }),
 ]);
 
-const REQUIRED: ReadonlySet<string> = new Set<(typeof Notification.Type)["method"]>([
+const REQUIRED: ReadonlySet<string> = new Set<(typeof Known.Type)["method"]>([
   "item/agentMessage/delta",
   "error",
   "turn/completed",
 ]);
 
-interface Unreadable {
-  readonly method: "unreadable";
-  readonly params: { readonly threadId?: string };
+interface Fault {
+  readonly method: "fault";
+  readonly params: { readonly threadId: string | undefined; readonly message: string };
 }
 
-export type Notification = typeof Notification.Type | Unreadable;
+export type Notification = typeof Known.Type | Fault;
 
-const decodeNotification = Schema.decodeUnknownOption(Notification);
-const decodeThread = Schema.decodeUnknownOption(Schema.Struct({ threadId: Schema.String }));
+export const fault = (message: string, threadId?: string): Fault => ({
+  method: "fault",
+  params: { threadId, message },
+});
 
-export const readNotification = (method: string, params: unknown): Notification | undefined => {
-  const known = decodeNotification({ method, params });
-  if (Option.isSome(known)) return known.value;
-  if (!REQUIRED.has(method)) return undefined;
-  return { method: "unreadable", params: Option.getOrElse(decodeThread(params), () => ({})) };
-};
+const readKnown = reader(Known);
+const readThread = reader(Schema.Struct({ threadId: Schema.String }));
+
+export const readNotification = (method: string, params: unknown): Notification | undefined =>
+  readKnown({ method, params }) ??
+  (REQUIRED.has(method) ? fault(UNREADABLE, readThread(params)?.threadId) : undefined);
 
 const ToolRequest = Schema.Struct({
   method: Schema.Literal("item/tool/call"),
@@ -128,9 +139,9 @@ const ToolRequest = Schema.Struct({
 });
 export type ToolRequest = typeof ToolRequest.Type;
 
-export const readToolRequest = Schema.decodeUnknownOption(ToolRequest);
+export const readToolRequest = reader(ToolRequest);
 
-export const readMessage = Schema.decodeUnknownOption(
+export const readMessage = reader(
   Schema.fromJsonString(
     Schema.Struct({
       id: Schema.optionalKey(Schema.Union([Schema.Number, Schema.String])),
@@ -141,8 +152,3 @@ export const readMessage = Schema.decodeUnknownOption(
     }),
   ),
 );
-
-const decodeFailure = Schema.decodeUnknownOption(Failure);
-
-export const readFailure = (error: unknown) =>
-  new Error(Option.getOrElse(decodeFailure(error), () => ({ message: UNREADABLE })).message);

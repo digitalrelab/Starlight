@@ -1,17 +1,19 @@
 import { spawn } from "node:child_process";
 import { createInterface } from "node:readline";
-import { Option } from "effect";
 import {
   type Method,
   type Notification,
   type Reply,
   type ToolRequest,
+  fault,
   readFailure,
   readMessage,
   readNotification,
   readReply,
   readToolRequest,
 } from "./protocol.ts";
+
+const STOPPED = "Codex stopped.";
 
 export type Answerer = (request: ToolRequest) => Promise<unknown> | undefined;
 
@@ -26,10 +28,7 @@ const subscribe =
 
 export const startAppServer = (executable: string) => {
   const child = spawn(executable, ["app-server"], { stdio: ["pipe", "pipe", "ignore"] });
-  const pending = new Map<
-    number | string,
-    { resolve: (result: unknown) => void; reject: (error: Error) => void }
-  >();
+  const pending = new Map<number | string, PromiseWithResolvers<unknown>>();
   const listeners = new Set<(notification: Notification) => void>();
   const answerers = new Set<Answerer>();
   let next = 0;
@@ -39,10 +38,15 @@ export const startAppServer = (executable: string) => {
 
   const send = (message: object) => child.stdin.write(`${JSON.stringify(message)}\n`);
 
+  const notify = (notification: Notification) => {
+    for (const listener of listeners) listener(notification);
+  };
+
   const stop = (error: Error) => {
     alive = false;
     for (const waiter of pending.values()) waiter.reject(error);
     pending.clear();
+    notify(fault(error.message));
   };
 
   const stopIfUnused = () => {
@@ -52,7 +56,7 @@ export const startAppServer = (executable: string) => {
   };
 
   const answerOf = (method: string, params: unknown) => {
-    const request = Option.getOrUndefined(readToolRequest({ method, params }));
+    const request = readToolRequest({ method, params });
     if (!request) return undefined;
     for (const answerer of answerers) {
       const answer = answerer(request);
@@ -61,12 +65,12 @@ export const startAppServer = (executable: string) => {
     return undefined;
   };
 
-  child.on("exit", () => stop(new Error("Codex stopped.")));
+  child.on("close", () => stop(new Error(STOPPED)));
   child.on("error", stop);
-  child.stdin.on("error", stop);
+  child.stdin.on("error", () => stop(new Error(STOPPED)));
 
   createInterface({ input: child.stdout }).on("line", (line) => {
-    const message = Option.getOrUndefined(readMessage(line));
+    const message = readMessage(line);
     if (!message) return;
     const { id, method, params, result, error } = message;
     if (method === undefined) {
@@ -80,7 +84,7 @@ export const startAppServer = (executable: string) => {
     }
     if (id === undefined) {
       const notification = readNotification(method, params);
-      if (notification) for (const listener of listeners) listener(notification);
+      if (notification) notify(notification);
       return;
     }
     const answer = answerOf(method, params);
@@ -95,13 +99,12 @@ export const startAppServer = (executable: string) => {
   });
 
   const request = async <M extends Method>(method: M, params: unknown): Promise<Reply<M>> => {
-    const result = await new Promise<unknown>((resolve, reject) => {
-      if (!alive) return reject(new Error("Codex stopped."));
-      const id = next++;
-      pending.set(id, { resolve, reject });
-      send({ id, method, params });
-    });
-    return readReply(method, result);
+    if (!alive) throw new Error(STOPPED);
+    const id = next++;
+    const waiter = Promise.withResolvers<unknown>();
+    pending.set(id, waiter);
+    send({ id, method, params });
+    return readReply(method, await waiter.promise);
   };
 
   return {

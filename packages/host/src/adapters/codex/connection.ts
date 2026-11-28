@@ -32,7 +32,7 @@ export interface Connection {
   readonly threads: Set<string>;
 }
 
-const prepare = async (server: AppServer, workingDirectory: string): Promise<Connection> => {
+const handshake = async (server: AppServer, workingDirectory: string): Promise<Connection> => {
   await server.initialize();
   const { config } = await server.request("config/read", { cwd: workingDirectory });
   return {
@@ -54,7 +54,7 @@ const open = async (workingDirectory: string) => {
   if (Option.isNone(executable)) throw new Error("Codex isn't installed.");
   const server = startAppServer(executable.value);
   try {
-    return await prepare(server, workingDirectory);
+    return await handshake(server, workingDirectory);
   } catch (error) {
     server.retire();
     throw error;

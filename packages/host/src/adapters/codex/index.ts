@@ -11,7 +11,7 @@ import { asError } from "#adapters/error.ts";
 import { makeSetup } from "#adapters/setup.ts";
 import { isNewer } from "#adapters/version.ts";
 import { type Connection, findExecutable, makeConnector } from "./connection.ts";
-import { type Model, type Notification, type Reply, UNREADABLE } from "./protocol.ts";
+import { type Model, type Notification, type Reply } from "./protocol.ts";
 import { answerToolCalls, threadTools } from "./tools.ts";
 import { makeUsage } from "./usage.ts";
 
@@ -208,8 +208,8 @@ export const makeCodexDriver = (workingDirectory: string): AgentProviderDriver =
                 finished = true;
                 if (params.turn.status === "completed") return Queue.endUnsafe(queue);
                 return fail(params.turn.error?.message ?? "Codex could not reply.");
-              case "unreadable":
-                return fail(UNREADABLE);
+              case "fault":
+                return fail(params.message);
             }
           };
 
