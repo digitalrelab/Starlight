@@ -173,7 +173,7 @@ export const createClient = (ports: PortSources) => {
     },
     gitHub: {
       status: () => host((c) => c.GetGitHubStatus()),
-      install: () => host((c) => c.InstallGitHub()),
+      installCli: () => host((c) => c.InstallGitHubCli()),
       signIn: (onCode: (code: GitHubDeviceCode) => void) =>
         host((c) => Stream.runForEach(c.SignInGitHub(), (code) => Effect.sync(() => onCode(code)))),
       cancelSetup: () => host((c) => c.CancelGitHubSetup()),

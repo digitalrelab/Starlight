@@ -205,7 +205,7 @@ export class HostRpcs extends RpcGroup.make(
   Rpc.make("GetGitHubStatus", {
     success: GitHubStatus,
   }),
-  Rpc.make("InstallGitHub", {
+  Rpc.make("InstallGitHubCli", {
     error: GitSetupFailed,
   }),
   Rpc.make("SignInGitHub", {

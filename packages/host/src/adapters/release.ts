@@ -1,6 +1,6 @@
 import { realpath } from "node:fs/promises";
 import { Effect, Option } from "effect";
-import { output } from "./cli.ts";
+import { output } from "./command.ts";
 import { fetchText } from "./http.ts";
 import { isNewer, parseVersion } from "./version.ts";
 

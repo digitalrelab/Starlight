@@ -1,6 +1,6 @@
 import type { AgentProviderStatus, AgentUsage } from "@starlight/contracts";
 import { Effect, Option } from "effect";
-import { COMMAND_TIMEOUT_MS, output } from "./cli.ts";
+import { COMMAND_TIMEOUT_MS, output } from "./command.ts";
 import { asError } from "./error.ts";
 import { parseVersion } from "./version.ts";
 

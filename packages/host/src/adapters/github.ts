@@ -4,9 +4,9 @@ import { join } from "node:path";
 import { type GitHubDeviceCode, type GitHubStatus, GitSetupFailed } from "@starlight/contracts";
 import { GitHub } from "@starlight/core";
 import { Effect, Layer, Option, PubSub, Queue, Stream } from "effect";
-import { findCommand, output, requireExecutable } from "./cli.ts";
-import { runCommand } from "./command.ts";
+import { output, runCommand } from "./command.ts";
 import { asError } from "./error.ts";
+import { findCommand, requireExecutable } from "./executable.ts";
 import { fetchOk } from "./http.ts";
 import { parseVersion } from "./version.ts";
 
@@ -55,7 +55,7 @@ const download = <A>(task: (signal: AbortSignal) => Promise<A>) =>
 
 const setupFailed = ({ message }: Error) => new GitSetupFailed({ reason: message });
 
-const install = Effect.gen(function* () {
+const installCli = Effect.gen(function* () {
   const bin = join(homedir(), HOME_BIN);
   const directory = yield* Effect.acquireRelease(
     attempt(async () => {
@@ -107,7 +107,7 @@ export const GitHubLive = Layer.effect(GitHub)(
     const cancelled = Effect.scoped(Effect.flatMap(PubSub.subscribe(cancellations), PubSub.take));
     return GitHub.of({
       status,
-      install: Effect.raceFirst(install, cancelled),
+      installCli: Effect.raceFirst(installCli, cancelled),
       signIn: Stream.interruptWhen(signIn, cancelled),
       cancelSetup: Effect.asVoid(PubSub.publish(cancellations, undefined)),
     });

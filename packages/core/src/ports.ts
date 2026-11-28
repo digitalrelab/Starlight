@@ -409,7 +409,7 @@ export class GitHub extends Context.Service<
   GitHub,
   {
     readonly status: Effect.Effect<GitHubStatus>;
-    readonly install: Effect.Effect<void, GitSetupFailed>;
+    readonly installCli: Effect.Effect<void, GitSetupFailed>;
     readonly signIn: Stream.Stream<GitHubDeviceCode, GitSetupFailed>;
     readonly cancelSetup: Effect.Effect<void>;
   }

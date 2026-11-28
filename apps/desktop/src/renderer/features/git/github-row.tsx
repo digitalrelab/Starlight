@@ -57,7 +57,7 @@ export const GitHubRow = ({ status }: { readonly status: GitHubStatus | undefine
       return (
         <ConnectionSetupRow
           {...connection}
-          setup={mutations.installGitHub()}
+          setup={mutations.installGitHubCli()}
           action="Install"
           description={<ConnectionNote>Needs the GitHub CLI, which isn’t installed.</ConnectionNote>}
           progress="Installing…"

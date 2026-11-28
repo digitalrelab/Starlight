@@ -1,6 +1,18 @@
-import { type ChildProcess, spawn } from "node:child_process";
+import { type ChildProcess, execFile, spawn } from "node:child_process";
+import { Effect } from "effect";
 
 const STDERR_TAIL = 4096;
+
+export const COMMAND_TIMEOUT_MS = 10_000;
+
+export const output = (file: string, args: ReadonlyArray<string>) =>
+  Effect.callback<string, Error>((resume) => {
+    const child = execFile(file, args, { timeout: COMMAND_TIMEOUT_MS }, (error, stdout) => {
+      if (error && !stdout) resume(Effect.fail(error));
+      else resume(Effect.succeed(stdout.trim()));
+    });
+    return Effect.sync(() => child.kill());
+  });
 
 export interface Command {
   readonly file: string;

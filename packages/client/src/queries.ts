@@ -289,10 +289,10 @@ const createMutations = (client: StarlightClient, queryClient: QueryClient, quer
 
   installGit: () => mutationOptions({ mutationKey: ["installGit"], mutationFn: () => client.git.install() }),
 
-  installGitHub: () =>
+  installGitHubCli: () =>
     mutationOptions({
-      mutationKey: ["installGitHub"],
-      mutationFn: () => client.gitHub.install(),
+      mutationKey: ["installGitHubCli"],
+      mutationFn: () => client.gitHub.installCli(),
       onSettled: () => queryClient.invalidateQueries(queries.gitHub()),
     }),
 

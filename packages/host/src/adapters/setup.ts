@@ -1,7 +1,7 @@
 import { Effect, type Option } from "effect";
-import { requireExecutable } from "./cli.ts";
 import { type Command, runCommand } from "./command.ts";
 import { asError } from "./error.ts";
+import { requireExecutable } from "./executable.ts";
 import { fetchText } from "./http.ts";
 import { checkForUpdate, type Release } from "./release.ts";
 

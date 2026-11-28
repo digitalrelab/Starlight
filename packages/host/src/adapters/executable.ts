@@ -1,19 +1,8 @@
-import { execFile } from "node:child_process";
 import { access, constants } from "node:fs/promises";
 import { homedir } from "node:os";
 import { isAbsolute, join } from "node:path";
 import { Effect, Option } from "effect";
-
-export const COMMAND_TIMEOUT_MS = 10_000;
-
-export const output = (file: string, args: ReadonlyArray<string>) =>
-  Effect.callback<string, Error>((resume) => {
-    const child = execFile(file, args, { timeout: COMMAND_TIMEOUT_MS }, (error, stdout) => {
-      if (error && !stdout) resume(Effect.fail(error));
-      else resume(Effect.succeed(stdout.trim()));
-    });
-    return Effect.sync(() => child.kill());
-  });
+import { output } from "./command.ts";
 
 export const isExecutable = (path: string) =>
   Effect.tryPromise(() => access(path, constants.X_OK)).pipe(

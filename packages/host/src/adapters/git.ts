@@ -2,7 +2,8 @@ import { join } from "node:path";
 import { GitSetupFailed, type GitStatus } from "@starlight/contracts";
 import { Git } from "@starlight/core";
 import { Effect, Layer, Option } from "effect";
-import { findInLoginShell, findInstalled, isExecutable, orFind, output } from "./cli.ts";
+import { output } from "./command.ts";
+import { findInLoginShell, findInstalled, isExecutable, orFind } from "./executable.ts";
 import { parseVersion } from "./version.ts";
 
 const APPLE_PLACEHOLDER = "/usr/bin/git";
