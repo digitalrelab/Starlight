@@ -1,4 +1,4 @@
-import { useEffect, useEffectEvent } from "react";
+import { createContext, type RefObject, use, useEffect, useEffectEvent } from "react";
 import type { Shortcut } from "./kbd.tsx";
 
 export interface ShortcutBinding {
@@ -30,6 +30,10 @@ const NAMED: Readonly<Record<string, string>> = { Space: " " };
 
 const KEY_CONSUMERS =
   'input, textarea, select, [role="menu"], [role="menuitem"], [role="menuitemcheckbox"], [role="menuitemradio"], [role="option"]';
+
+export const ShortcutSurface = createContext<RefObject<Element | null>>({
+  current: document.documentElement,
+});
 
 const layers = new Set<Layer>();
 
@@ -70,10 +74,12 @@ export const useShortcuts = (bindings: ReadonlyArray<ShortcutBinding>, scope?: S
     return true;
   });
 
-  const element = scope ? scope.element : document.documentElement;
-  const page = scope?.page ?? false;
+  const surface = use(ShortcutSurface);
+  const scopeElement = scope?.element;
+  const page = scope ? (scope.page ?? false) : true;
 
   useEffect(() => {
+    const element = scopeElement === undefined ? surface.current : scopeElement;
     if (!element) return;
     const layer: Layer = { element, page, handle: (event) => handle(event) };
     if (layers.size === 0) window.addEventListener("keydown", dispatch);
@@ -82,5 +88,5 @@ export const useShortcuts = (bindings: ReadonlyArray<ShortcutBinding>, scope?: S
       layers.delete(layer);
       if (layers.size === 0) window.removeEventListener("keydown", dispatch);
     };
-  }, [element, page]);
+  }, [surface, scopeElement, page]);
 };

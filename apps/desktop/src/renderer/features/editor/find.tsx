@@ -2,11 +2,7 @@ import { type FindStore, finding } from "@starlight/editor/find";
 import { FindBar } from "@starlight/ui";
 import { useState, useSyncExternalStore } from "react";
 
-interface FindProps {
-  readonly store: FindStore;
-}
-
-const Find = ({ store }: FindProps) => {
+const Find = ({ store }: { readonly store: FindStore }) => {
   const current = useSyncExternalStore(store.subscribe, store.get);
   return current && <FindBar finding={current} />;
 };

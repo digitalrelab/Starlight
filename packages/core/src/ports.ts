@@ -107,7 +107,7 @@ export interface SourceDriver {
     kind: CreatableKind,
   ) => Effect.Effect<SourceEntry, SourceError>;
   readonly move: (id: EntryId, key: SourceKey, target: EntryId) => Effect.Effect<SourceEntry, SourceError>;
-  readonly trash: (id: EntryId) => Effect.Effect<void, SourceError>;
+  readonly trash: (id: EntryId, key: SourceKey) => Effect.Effect<void, SourceError>;
   readonly watch: (
     root: EntryId,
     onChange: (change: SourceChange) => void,
@@ -356,6 +356,8 @@ export interface AgentProviderDriver {
   readonly prepare: Effect.Effect<void>;
   readonly install: Effect.Effect<void, Error>;
   readonly signIn: Effect.Effect<void, Error>;
+  readonly hasUpdate: Effect.Effect<boolean>;
+  readonly update: Effect.Effect<void, Error>;
   readonly cancelSetup: Effect.Effect<void>;
   readonly forget: (session: string) => Effect.Effect<void>;
   readonly respond: (input: AgentTurnInput) => Stream.Stream<AgentTurnEvent, AgentTurnFailed>;

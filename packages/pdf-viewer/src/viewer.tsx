@@ -28,7 +28,7 @@ export const PdfViewer = ({ url, assetsUrl, failure, className }: Props) => {
     ) : status.kind === "failed" ? (
       failure
     ) : null;
-  const finding = useFind({ engine, enabled: isReady, tally, onClose: () => focus(container) });
+  const finding = useFind({ engine, tally, onClose: () => focus(container) });
 
   useEffect(() => {
     if (!container.current || !pages.current) return;
@@ -53,14 +53,7 @@ export const PdfViewer = ({ url, assetsUrl, failure, className }: Props) => {
   }, [isReady]);
 
   return (
-    <div
-      className={cn("relative isolate overflow-hidden bg-surface-sunken", className)}
-      onKeyDown={(event) => {
-        if (!finding.open || event.key !== "Escape") return;
-        event.stopPropagation();
-        finding.close();
-      }}
-    >
+    <div className={cn("relative isolate overflow-hidden bg-surface-sunken", className)}>
       {isReady ? <FindBar finding={finding} /> : null}
       <ScrollArea
         ref={container}

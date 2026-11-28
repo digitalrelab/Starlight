@@ -97,7 +97,7 @@ export class HostRpcs extends RpcGroup.make(
     error: MoveError,
   }),
   Rpc.make("TrashEntries", {
-    payload: { projectId: ProjectId, directory: EntryRef, names: Schema.Array(Schema.NonEmptyString) },
+    payload: { projectId: ProjectId, directory: EntryRef, entries: Schema.Array(EntryIdentity) },
     error: NamingError,
   }),
   Rpc.make("ListMedia", {
@@ -171,6 +171,14 @@ export class HostRpcs extends RpcGroup.make(
     error: ProviderSetupFailed,
   }),
   Rpc.make("SignInAgentProvider", {
+    payload: { provider: AgentProviderId },
+    error: ProviderSetupFailed,
+  }),
+  Rpc.make("CheckAgentProviderUpdate", {
+    payload: { provider: AgentProviderId },
+    success: Schema.Boolean,
+  }),
+  Rpc.make("UpdateAgentProvider", {
     payload: { provider: AgentProviderId },
     error: ProviderSetupFailed,
   }),

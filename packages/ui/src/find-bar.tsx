@@ -4,9 +4,12 @@ import {
   Cancel01Icon,
   Search01Icon,
 } from "@hugeicons-pro/core-stroke-rounded";
-import { type MouseEvent, type RefObject, useEffect, useRef } from "react";
+import { type KeyboardEvent, type MouseEvent, type RefObject, useEffect, useRef } from "react";
+import { useEscape } from "./escape.ts";
+import { useFullscreenElement } from "./fullscreen.ts";
 import { Icon } from "./icon.tsx";
 import { IconButton } from "./icon-button.tsx";
+import { useShortcuts } from "./shortcuts.ts";
 
 export interface Tally {
   readonly total: number;
@@ -16,15 +19,18 @@ export interface Tally {
 
 export interface Finding {
   readonly open: boolean;
-  readonly focusRequest: number;
   readonly text: string;
   readonly tally: Tally | undefined;
+  readonly show: () => void;
   readonly find: (text: string) => void;
   readonly next: () => void;
   readonly previous: () => void;
   readonly close: () => void;
-  readonly handleKey: (event: KeyboardEvent) => boolean;
 }
+
+const SHOW_SHORTCUT = ["Meta", "F"];
+const NEXT_SHORTCUT = ["Meta", "G"];
+const PREVIOUS_SHORTCUT = ["Shift", "Meta", "G"];
 
 const keepFocus = (event: MouseEvent) => event.preventDefault();
 
@@ -46,19 +52,43 @@ export interface FindBarProps {
 
 export const FindBar = ({ finding }: FindBarProps) => {
   const input = useRef<HTMLInputElement>(null);
-  const { open, focusRequest } = finding;
+  const { open } = finding;
   const empty = finding.tally?.total === 0;
+  const isCovered = useFullscreenElement() !== undefined;
+
+  const show = () => {
+    finding.show();
+    focus(input);
+  };
+
+  useShortcuts(
+    isCovered
+      ? []
+      : [
+          { shortcut: SHOW_SHORTCUT, run: show },
+          { shortcut: NEXT_SHORTCUT, run: finding.next },
+          { shortcut: PREVIOUS_SHORTCUT, run: finding.previous },
+        ],
+  );
+
+  useEscape(open ? finding.close : undefined);
 
   useEffect(() => {
-    if (open && focusRequest > 0) focus(input);
-  }, [open, focusRequest]);
+    if (open) focus(input);
+  }, [open]);
+
+  const stepOnEnter = (event: KeyboardEvent) => {
+    if (event.key !== "Enter" || event.nativeEvent.isComposing) return;
+    if (event.shiftKey) finding.previous();
+    else finding.next();
+  };
 
   return (
     <div className="pointer-events-none sticky top-0 z-10 h-0">
       <div
         inert={!open}
         data-closed={open ? undefined : ""}
-        className="pointer-events-auto absolute top-3 right-4 flex h-9 items-center gap-1 rounded-lg bg-surface-overlay pr-1 pl-2.5 shadow-overlay transition-[translate,opacity] duration-200 ease-[cubic-bezier(0.32,0.72,0,1)] data-closed:-translate-y-[calc(100%+1.5rem)] data-closed:opacity-0"
+        className="pointer-events-auto absolute top-3 right-4 flex h-9 items-center gap-1 rounded-lg bg-surface-overlay pr-1 pl-2.5 shadow-overlay transition-transform duration-200 ease-[cubic-bezier(0.32,0.72,0,1)] data-closed:-translate-y-[calc(100%+4rem)]"
       >
         <Icon icon={Search01Icon} className="text-subtlest" />
         <input
@@ -68,11 +98,7 @@ export const FindBar = ({ finding }: FindBarProps) => {
           aria-label="Find in document"
           spellCheck={false}
           onChange={(event) => finding.find(event.currentTarget.value)}
-          onKeyDown={(event) => {
-            if (!finding.handleKey(event.nativeEvent)) return;
-            event.preventDefault();
-            event.stopPropagation();
-          }}
+          onKeyDown={stepOnEnter}
           className="w-44 bg-transparent pl-1 text-sm outline-none placeholder:text-subtlest"
         />
         <span aria-live="polite" className="min-w-16 text-right text-xs text-subtlest tabular-nums">
@@ -82,7 +108,7 @@ export const FindBar = ({ finding }: FindBarProps) => {
           size="sm"
           icon={ArrowUp01Icon}
           label="Previous result"
-          shortcut={["Shift", "Meta", "G"]}
+          shortcut={PREVIOUS_SHORTCUT}
           disabled={empty}
           onMouseDown={keepFocus}
           onClick={finding.previous}
@@ -91,7 +117,7 @@ export const FindBar = ({ finding }: FindBarProps) => {
           size="sm"
           icon={ArrowDown01Icon}
           label="Next result"
-          shortcut={["Meta", "G"]}
+          shortcut={NEXT_SHORTCUT}
           disabled={empty}
           onMouseDown={keepFocus}
           onClick={finding.next}

@@ -34,7 +34,7 @@ const load = (pool: Pool) =>
 
 export const makeModels = (pool: Pool) => {
   let cached: ReadonlyArray<AgentModel> | undefined;
-  return Effect.suspend(() =>
+  const list = Effect.suspend(() =>
     cached
       ? Effect.succeed(cached)
       : load(pool).pipe(
@@ -46,4 +46,8 @@ export const makeModels = (pool: Pool) => {
           Effect.orElseSucceed((): ReadonlyArray<AgentModel> => []),
         ),
   );
+  const reset = () => {
+    cached = undefined;
+  };
+  return { list, reset };
 };

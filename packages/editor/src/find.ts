@@ -10,9 +10,7 @@ import {
   Decoration,
   type DecorationSet,
   EditorView,
-  type KeyBinding,
   keymap,
-  runScopeHandlers,
   ViewPlugin,
   type ViewUpdate,
 } from "@codemirror/view";
@@ -21,7 +19,6 @@ import { type Store, storeOf } from "#store.ts";
 const MATCH_LIMIT = 10_000;
 const COUNT_DELAY = 120;
 const LOOKBEHIND = 4096;
-const SCOPE = "find";
 const SPECIAL = /[.*+?^${}()|[\]\\]/g;
 
 interface Match {
@@ -37,14 +34,13 @@ interface Tally {
 
 interface Finding {
   readonly open: boolean;
-  readonly focusRequest: number;
   readonly text: string;
   readonly tally: Tally | undefined;
+  readonly show: () => void;
   readonly find: (text: string) => void;
   readonly next: () => void;
   readonly previous: () => void;
   readonly close: () => void;
-  readonly handleKey: (event: KeyboardEvent) => boolean;
 }
 
 export type FindStore = Store<Finding | null>;
@@ -162,7 +158,6 @@ export const finding = () => {
   let count: Count | undefined;
   let cached: { readonly doc: Text; readonly source: string } | undefined;
   let remembered = "";
-  let focusRequest = 0;
   let counting: ReturnType<typeof setTimeout> | undefined;
 
   const queryOf = (view: EditorView) => view.state.field(queryField);
@@ -182,14 +177,13 @@ export const finding = () => {
   const publish = (view: EditorView) =>
     store.set({
       open: queryOf(view) !== null,
-      focusRequest,
       text: queryOf(view) ?? remembered,
       tally: tallyFor(view),
+      show: () => show(view),
       find: (text) => find(view, text),
       next: () => step(view, 1),
       previous: () => step(view, -1),
       close: () => close(view),
-      handleKey: (event) => handleKey(view, event),
     });
 
   const recount = (view: EditorView, delay: number) => {
@@ -211,9 +205,9 @@ export const finding = () => {
 
   const step = (view: EditorView, direction: 1 | -1) => {
     const query = queryOf(view);
-    if (!query) return false;
+    if (!query) return;
     const { doc, selection } = view.state;
-    if (count?.doc === doc && count.text === query && count.starts.length === 0) return true;
+    if (count?.doc === doc && count.text === query && count.starts.length === 0) return;
     const pattern = patternOf(query);
     const { from, to } = selection.main;
     const match =
@@ -221,22 +215,16 @@ export const finding = () => {
         ? matchFrom(sourceOf(doc), pattern, from === to ? from : from + 1)
         : (matchBefore(doc, pattern, from) ?? matchBefore(doc, pattern, doc.length));
     if (match) view.dispatch(reveal(match));
-    return true;
   };
 
-  const open = (view: EditorView) => {
-    focusRequest++;
-    if (queryOf(view) !== null) {
-      publish(view);
-      return true;
-    }
+  const show = (view: EditorView) => {
+    if (queryOf(view) !== null) return;
     const { from, to } = view.state.selection.main;
     const selected = view.state.sliceDoc(from, to);
     const text = selected !== "" && !selected.includes("\n") ? selected : remembered;
     remembered = text;
     view.dispatch({ effects: setQuery.of(text) });
     recount(view, 0);
-    return true;
   };
 
   const close = (view: EditorView) => {
@@ -247,18 +235,6 @@ export const finding = () => {
     view.dispatch({ effects: setQuery.of(null) });
     view.focus();
     return true;
-  };
-
-  const bindings: ReadonlyArray<KeyBinding> = [
-    { key: "Mod-f", run: open, scope: `editor ${SCOPE}`, preventDefault: true },
-    { key: "Mod-g", run: (view) => step(view, 1), shift: (view) => step(view, -1), scope: `editor ${SCOPE}` },
-    { key: "F3", run: (view) => step(view, 1), shift: (view) => step(view, -1), scope: `editor ${SCOPE}` },
-    { key: "Escape", run: close, scope: `editor ${SCOPE}`, stopPropagation: true },
-  ];
-
-  const handleKey = (view: EditorView, event: KeyboardEvent) => {
-    if (event.key !== "Enter") return runScopeHandlers(view, event, SCOPE);
-    return step(view, event.shiftKey ? -1 : 1);
   };
 
   class Highlights {
@@ -287,11 +263,8 @@ export const finding = () => {
   const extension = [
     queryField,
     Prec.lowest(ViewPlugin.fromClass(Highlights, { decorations: (highlights) => highlights.decorations })),
-    keymap.of(bindings),
+    keymap.of([{ key: "Escape", run: close, stopPropagation: true }]),
   ];
 
-  return {
-    extension,
-    store: store satisfies FindStore,
-  };
+  return { extension, store: store satisfies FindStore };
 };
