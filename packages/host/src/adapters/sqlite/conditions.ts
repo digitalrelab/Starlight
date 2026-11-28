@@ -49,7 +49,7 @@ const inRange = (sql: SqlClient.SqlClient, { field, min, max }: RangeCondition) 
   }
 };
 
-export const satisfies = (sql: SqlClient.SqlClient, condition: Condition): Statement.Fragment => {
+export const matches = (sql: SqlClient.SqlClient, condition: Condition): Statement.Fragment => {
   switch (condition._tag) {
     case "Kind":
       return ofKind(sql, condition.kinds);
@@ -60,11 +60,11 @@ export const satisfies = (sql: SqlClient.SqlClient, condition: Condition): State
     case "Color":
       return withColor(sql, condition.color);
     case "And":
-      return sql.and(condition.conditions.map((each) => satisfies(sql, each)));
+      return sql.and(condition.conditions.map((each) => matches(sql, each)));
     case "Or":
-      return sql.or(condition.conditions.map((each) => satisfies(sql, each)));
+      return sql.or(condition.conditions.map((each) => matches(sql, each)));
     case "Not":
-      return sql`(${satisfies(sql, condition.condition)}) IS NOT TRUE`;
+      return sql`(${matches(sql, condition.condition)}) IS NOT TRUE`;
   }
 };
 

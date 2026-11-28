@@ -3,7 +3,7 @@ import { EntryStore, type FoundEntry, type StoredEntry, type UncatalogedEntry } 
 import { Array as Arr, Effect, Layer, Option, Schema } from "effect";
 import { SqlClient, SqlSchema } from "effect/sql";
 import { BATCH_SIZE, batched } from "./batched.ts";
-import { requirementsOf, satisfies } from "./conditions.ts";
+import { matches, requirementsOf } from "./conditions.ts";
 import { wordsOf } from "./entry-words.ts";
 import { rankedByColor } from "./swatches.ts";
 
@@ -130,7 +130,7 @@ export const SqliteEntryStoreLive = Layer.effect(EntryStore)(
             visible(includeHidden),
             ...(name ? [name.matching] : []),
             ...(within ? [inside(within)] : []),
-            ...required.filter((each) => each !== ranking).map((each) => satisfies(sql, each)),
+            ...required.filter((each) => each !== ranking).map((each) => matches(sql, each)),
           ])}
           ORDER BY ${name?.order ?? (ranking ? sql`colored.relevance` : sql`modified_at DESC`)}
           LIMIT ${limit}
