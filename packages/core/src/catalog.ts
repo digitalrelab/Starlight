@@ -1,17 +1,12 @@
-import {
-  Dimensions,
-  type EntryId,
-  type EntryRef,
-  type FileId,
-  Palette,
-  Property,
-} from "@starlight/contracts";
-import { Context, type Duration, Effect, Layer, Option, Schema, Stream } from "effect";
+import type { EntryId, EntryRef, FileId } from "@starlight/contracts";
+import { Context, type Duration, Effect, Layer, Option, Stream } from "effect";
+import { type FactFormat, probedFormats, processedFormats } from "./facts.ts";
 import {
   type IdentifiedEntry,
   type Extractor,
   type FactName,
   FactStore,
+  type NewFact,
   type ProbedFacts,
   type ProcessedFacts,
   type SourceDriver,
@@ -25,22 +20,11 @@ const BATCH_WINDOW: Duration.Input = "300 millis";
 
 type ProcessedName = keyof ProcessedFacts;
 
-const probedCodecs: { readonly [F in keyof ProbedFacts]: Schema.Codec<ProbedFacts[F], string> } = {
-  dimensions: Schema.fromJsonString(Dimensions),
-  duration: Schema.fromJsonString(Schema.Number),
-};
+const probedFormat = <F extends keyof ProbedFacts>(fact: F): FactFormat<ProbedFacts[F]> =>
+  probedFormats[fact];
 
-const processedCodecs: { readonly [F in ProcessedName]: Schema.Codec<ProcessedFacts[F], string> } = {
-  placeholder: Schema.fromJsonString(Schema.NullOr(Schema.String)),
-  palette: Schema.fromJsonString(Palette),
-  traits: Schema.fromJsonString(Schema.Array(Property)),
-};
-
-const probedCodec = <F extends keyof ProbedFacts>(fact: F): Schema.Codec<ProbedFacts[F], string> =>
-  probedCodecs[fact];
-
-const processedCodec = <F extends ProcessedName>(fact: F): Schema.Codec<ProcessedFacts[F], string> =>
-  processedCodecs[fact];
+const processedFormat = <F extends ProcessedName>(fact: F): FactFormat<ProcessedFacts[F]> =>
+  processedFormats[fact];
 
 export interface Processed {
   readonly entry: IdentifiedEntry;
@@ -57,17 +41,23 @@ const freshValue = <F extends ProcessedName>(
 ): Option.Option<ProcessedFacts[F]> =>
   !found || found.value === null || !isFresh(found, entry, processors[fact].version)
     ? Option.none()
-    : Schema.decodeOption(processedCodec(fact))(found.value);
+    : processedFormat(fact).decode(found.value);
 
 const byFileId = (stored: ReadonlyArray<StoredFact>) =>
   new Map<FileId, StoredFact>(stored.map((fact) => [fact.fileId, fact]));
 
-const storedFact = (entry: IdentifiedEntry, version: number, value: string | null): StoredFact => ({
+const newFact = <A>(
+  { encode, propertiesOf }: FactFormat<A>,
+  entry: IdentifiedEntry,
+  version: number,
+  value: Option.Option<A>,
+): NewFact => ({
   fileId: entry.fileId,
   size: entry.size,
   modifiedAt: entry.modifiedAt,
   version,
-  value,
+  value: Option.getOrNull(Option.map(value, encode)),
+  properties: Option.toArray(value).flatMap(propertiesOf),
 });
 
 export class Catalog extends Context.Service<
@@ -108,21 +98,19 @@ export class Catalog extends Context.Service<
 
       const resolve = <A>(
         fact: FactName,
-        codec: Schema.Codec<A, string>,
+        format: FactFormat<A>,
         extractor: Extractor<A>,
         entries: ReadonlyArray<IdentifiedEntry>,
         stored: ReadonlyMap<FileId, StoredFact>,
       ) =>
         Effect.gen(function* () {
-          const decode = Schema.decodeOption(codec);
-          const encode = Schema.encodeSync(codec);
           const values = new Map<EntryId, A>();
           const stale: Array<IdentifiedEntry> = [];
           for (const entry of entries) {
             const known = stored.get(entry.fileId);
             if (!known || !isFresh(known, entry, extractor.version)) stale.push(entry);
             else if (known.value !== null) {
-              const decoded = decode(known.value);
+              const decoded = format.decode(known.value);
               if (Option.isSome(decoded)) values.set(entry.id, decoded.value);
               else stale.push(entry);
             }
@@ -138,23 +126,18 @@ export class Catalog extends Context.Service<
           }
           yield* store.save(
             fact,
-            extracted.map(({ entry, value }) =>
-              storedFact(
-                entry,
-                extractor.version,
-                Option.match(value, { onNone: () => null, onSome: encode }),
-              ),
-            ),
+            extracted.map(({ entry, value }) => newFact(format, entry, extractor.version, value)),
           );
           return values;
         });
 
       const saveProcessed = <F extends ProcessedName>(fact: F, batch: ReadonlyArray<Processed>) => {
-        const encode = Schema.encodeSync(processedCodec(fact));
+        const format = processedFormat(fact);
+        const { version } = processors[fact];
         return store.save(
           fact,
           batch.map(({ entry, facts }) =>
-            storedFact(entry, processors[fact].version, facts === null ? null : encode(facts[fact])),
+            newFact(format, entry, version, facts === null ? Option.none() : Option.some(facts[fact])),
           ),
         );
       };
@@ -166,7 +149,7 @@ export class Catalog extends Context.Service<
             const stored = yield* store.inDirectory({ source: directory.source, fact }, directory.id);
             return yield* resolve(
               fact,
-              probedCodec(fact),
+              probedFormat(fact),
               extractor,
               entries.filter(extractor.accepts),
               byFileId(stored),
@@ -179,7 +162,7 @@ export class Catalog extends Context.Service<
             const stored = yield* store.find(fact, entry.fileId);
             const values = yield* resolve(
               fact,
-              probedCodec(fact),
+              probedFormat(fact),
               extractor,
               [entry],
               byFileId(Option.toArray(stored)),

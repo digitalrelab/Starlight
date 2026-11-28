@@ -15,6 +15,7 @@ import {
 import { Context, Effect, Layer, Option, RcMap, Semaphore } from "effect";
 import { EntryIndex } from "./entry-index.ts";
 import { Catalog } from "./catalog.ts";
+import { probedFormats, processedFormats } from "./facts.ts";
 import { AuditLog, CurrentActor, FileTokens, Renditions, type SourceEntry, versionOf } from "./ports.ts";
 import { type MountedEntry, Projects } from "./projects.ts";
 
@@ -89,9 +90,11 @@ export class Files extends Context.Service<
           return {
             fileId: entry.fileId,
             dimensions: Option.getOrNull(dimensions),
-            duration: Option.getOrNull(duration),
             palette: Option.getOrElse(palette, () => []),
-            properties: Option.getOrElse(traits, () => []),
+            properties: [
+              ...Option.toArray(duration).flatMap(probedFormats.duration.propertiesOf),
+              ...Option.toArray(traits).flatMap(processedFormats.traits.propertiesOf),
+            ],
           };
         }),
         open: Effect.fn("Files.open")(function* (projectId, requested) {
