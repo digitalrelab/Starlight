@@ -116,8 +116,8 @@ export const IndexerLive = Layer.effectDiscard(
         (resolved) => new Map(Arr.getSomes(resolved).map((root) => [keyOf(root.ref), root])),
       );
 
-    const rootsOf = Effect.fnUntraced(function* (all: ReadonlyArray<Project>) {
-      const covers = coverage(yield* rules.matcher);
+    const rootsOf = Effect.fnUntraced(function* (all: ReadonlyArray<Project>, ignores: IgnoreMatcher) {
+      const covers = coverage(ignores);
       const roots = yield* resolve(all.flatMap(({ mounts }) => mounts.map(({ root }) => root)));
       const candidates = [...roots.values()];
       return new Map(
@@ -125,18 +125,22 @@ export const IndexerLive = Layer.effectDiscard(
       );
     });
 
-    const indexed = yield* Ref.make<ReadonlyMap<string, Root>>(
-      yield* resolve([...(yield* index.roots), ...(yield* checkpoints.roots)]),
-    );
+    const applied = yield* Ref.make({
+      roots: yield* resolve([...(yield* index.roots), ...(yield* checkpoints.roots)]),
+      ignores: yield* rules.matcher,
+    });
 
-    const apply = Effect.fnUntraced(function* (next: ReadonlyMap<string, Root>, restart: boolean) {
-      const covers = coverage(yield* rules.matcher);
+    const apply = Effect.fnUntraced(function* (all: ReadonlyArray<Project>) {
+      const previous = yield* Ref.get(applied);
+      const ignores = yield* rules.matcher;
+      const covers = coverage(ignores);
+      const next = yield* rootsOf(all, ignores);
       const remaining = [...next.values()];
       yield* Ref.set(
         active,
         remaining.map(({ ref }) => ref),
       );
-      for (const [key, root] of yield* Ref.get(indexed)) {
+      for (const [key, root] of previous.roots) {
         if (next.has(key)) continue;
         yield* FiberMap.remove(fibers, key);
         yield* checkpoints.remove(root.ref);
@@ -147,18 +151,14 @@ export const IndexerLive = Layer.effectDiscard(
         );
       }
       for (const [key, root] of next) {
-        yield* FiberMap.run(fibers, key, { onlyIfMissing: !restart })(follow(root));
+        yield* FiberMap.run(fibers, key, { onlyIfMissing: ignores === previous.ignores })(follow(root));
       }
-      yield* Ref.set(indexed, next);
+      yield* Ref.set(applied, { roots: next, ignores });
     });
 
     yield* Stream.merge(
-      Stream.map(projects.watchAll, (all) => ({ all, restart: false })),
-      Stream.mapEffect(rules.changes, () => Effect.map(projects.list, (all) => ({ all, restart: true }))),
-    ).pipe(
-      Stream.runForEach(({ all, restart }) => Effect.flatMap(rootsOf(all), (roots) => apply(roots, restart))),
-      keepRunning("Tracking project folders"),
-      Effect.forkScoped,
-    );
+      projects.watchAll,
+      Stream.mapEffect(rules.changes, () => projects.list),
+    ).pipe(Stream.runForEach(apply), keepRunning("Tracking project folders"), Effect.forkScoped);
   }),
 );

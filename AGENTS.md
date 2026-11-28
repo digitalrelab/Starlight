@@ -18,7 +18,7 @@
 
 ## File watching
 
-- Never read file history for a folder outside the startup disk: it can miss changes, or block every watcher until the app restarts.
+- Never read file history for a folder outside the startup disk: it can miss changes, or prevent watchers from starting or stopping until the app restarts.
 
 ## Packaging
 

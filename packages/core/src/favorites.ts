@@ -12,6 +12,7 @@ import {
 } from "@starlight/contracts";
 import { Array as Arr, Context, type Duration, Effect, Layer, Option, PubSub, Stream } from "effect";
 import { EntryIndex } from "./entry-index.ts";
+import { keepRunning } from "./keep-running.ts";
 import {
   AuditLog,
   ChatStore,
@@ -24,7 +25,6 @@ import {
   type SourceIdentity,
   type StoredFavorite,
 } from "./ports.ts";
-import { keepRunning } from "./keep-running.ts";
 import { locationIn, ownerOf, Projects, statIfExists } from "./projects.ts";
 import { SourceWatch } from "./source-watch.ts";
 
