@@ -31,6 +31,8 @@ interface Command {
   readonly verify?: () => Promise<void>;
 }
 
+type Prepare = (signal: AbortSignal) => Promise<Command>;
+
 const stopGroup = ({ pid }: ChildProcess) => {
   if (pid === undefined) return;
   try {
@@ -40,10 +42,9 @@ const stopGroup = ({ pid }: ChildProcess) => {
 
 export const makeSetup = ({ findExecutable, installer, release, signIn, onSetUp }: Setup) => {
   let running: Promise<void> | undefined;
-  let stopRunning: (() => void) | undefined;
-  let cancelled = false;
+  let controller: AbortController | undefined;
 
-  const execute = ({ file, args, env, timeout, timedOut }: Command) =>
+  const execute = ({ file, args, env, timeout, timedOut }: Command, signal: AbortSignal) =>
     new Promise<void>((resolve, reject) => {
       const spawned = spawn(file, args, {
         env: { ...process.env, ...env },
@@ -51,7 +52,7 @@ export const makeSetup = ({ findExecutable, installer, release, signIn, onSetUp 
         detached: true,
       });
       const stop = () => stopGroup(spawned);
-      stopRunning = stop;
+      signal.addEventListener("abort", stop);
       process.once("exit", stop);
       let expired = false;
       const timer = setTimeout(() => {
@@ -63,28 +64,31 @@ export const makeSetup = ({ findExecutable, installer, release, signIn, onSetUp 
         stderr = (stderr + chunk).slice(-STDERR_TAIL);
       });
       spawned.on("error", reject);
-      spawned.on("close", (code, signal) => {
+      spawned.on("close", (code, killedBy) => {
         clearTimeout(timer);
         process.off("exit", stop);
-        stopRunning = undefined;
-        if (code === 0 || cancelled) return resolve();
+        signal.removeEventListener("abort", stop);
+        if (code === 0) return resolve();
         if (expired) return reject(new Error(timedOut));
         const reason = stderr.trim().split("\n").at(-1)?.trim();
-        reject(new Error(reason || `${file} exited with ${signal ?? `code ${code}`}.`));
+        reject(new Error(reason || `${file} exited with ${killedBy ?? `code ${code}`}.`));
       });
     });
 
-  const perform = async (prepare: () => Promise<Command>) => {
-    cancelled = false;
-    const command = await prepare();
-    if (cancelled) return;
-    await execute(command);
-    if (cancelled) return;
-    onSetUp?.();
-    await command.verify?.();
+  const perform = async (prepare: Prepare) => {
+    const { signal } = (controller = new AbortController());
+    try {
+      const command = await prepare(signal);
+      signal.throwIfAborted();
+      await execute(command, signal);
+      onSetUp?.();
+      await command.verify?.();
+    } catch (error) {
+      if (!signal.aborted) throw error;
+    }
   };
 
-  const step = (prepare: () => Promise<Command>) =>
+  const step = (prepare: Prepare) =>
     Effect.tryPromise({
       try: () =>
         (running ??= perform(prepare).finally(() => {
@@ -93,8 +97,8 @@ export const makeSetup = ({ findExecutable, installer, release, signIn, onSetUp 
       catch: asError,
     });
 
-  const requireExecutable = async () => {
-    const executable = await Effect.runPromise(findExecutable);
+  const requireExecutable = async (signal: AbortSignal) => {
+    const executable = await Effect.runPromise(findExecutable, { signal });
     if (Option.isNone(executable)) throw new Error("Install it first.");
     return executable.value;
   };
@@ -103,31 +107,29 @@ export const makeSetup = ({ findExecutable, installer, release, signIn, onSetUp 
 
   return {
     hasUpdate,
-    install: step(async () => ({
+    install: step(async (signal) => ({
       file: installer.shell,
-      args: ["-c", await fetchText(installer.url)],
+      args: ["-c", await fetchText(installer.url, signal)],
       env: installer.env,
       timeout: INSTALL_TIMEOUT_MS,
       timedOut: "The installer took too long.",
     })),
-    update: step(async () => ({
-      file: await requireExecutable(),
+    update: step(async (signal) => ({
+      file: await requireExecutable(signal),
       args: ["update"],
       timeout: INSTALL_TIMEOUT_MS,
       timedOut: "The update took too long.",
       verify: async () => {
-        if (await Effect.runPromise(hasUpdate)) throw new Error("The update didn't install a newer version.");
+        if (await Effect.runPromise(hasUpdate, { signal }))
+          throw new Error("The update didn't install a newer version.");
       },
     })),
-    signIn: step(async () => ({
-      file: await requireExecutable(),
+    signIn: step(async (signal) => ({
+      file: await requireExecutable(signal),
       args: signIn,
       timeout: SIGN_IN_TIMEOUT_MS,
       timedOut: "Sign-in timed out. Try again.",
     })),
-    cancelSetup: Effect.sync(() => {
-      cancelled = true;
-      stopRunning?.();
-    }),
+    cancelSetup: Effect.sync(() => controller?.abort()),
   };
 };
