@@ -1,6 +1,6 @@
 import { Item, Switch } from "@starlight/ui";
 import { createFileRoute } from "@tanstack/react-router";
-import { thinking } from "#renderer/features/settings/chat.ts";
+import { thinking } from "#renderer/features/agent/thinking.ts";
 import { SettingsPage } from "#renderer/features/settings/settings-page.tsx";
 import { useStore } from "#renderer/lib/store.ts";
 

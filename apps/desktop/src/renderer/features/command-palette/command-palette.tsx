@@ -5,46 +5,21 @@ import { useQueries, useQuery } from "@tanstack/react-query";
 import { useNavigate } from "@tanstack/react-router";
 import { useEffect, useEffectEvent } from "react";
 import { Channel } from "#shared/channels.ts";
-import { COMMAND_PALETTE_KEY, CREATE_PALETTE_KEY } from "#shared/command-palette.ts";
-import { chatLink } from "#renderer/features/agent/chat-links.ts";
+import { chatLink } from "#renderer/features/navigation/chat-links.ts";
 import { FOLDER, prepareBlueprints } from "#renderer/features/browser/naming/blueprints.ts";
 import { byRecentCreation, type Creation, useCreations } from "#renderer/features/creation/use-creations.tsx";
 import { byRecentUse, projectDestination } from "#renderer/features/projects/project-memory.ts";
 import { ProjectAvatar } from "#renderer/features/projects/project-avatar.tsx";
 import { SETTINGS_SECTIONS } from "#renderer/features/settings/settings-pages.ts";
-import { useScope } from "#renderer/features/shell/use-scope.ts";
+import { commandPalette } from "#renderer/features/navigation/command-palette.ts";
+import { useScope } from "#renderer/features/navigation/use-scope.ts";
 import { useStarlight } from "#renderer/lib/context.ts";
 import { onMainMessage } from "#renderer/lib/main-messages.ts";
-import { defineStore, useStore } from "#renderer/lib/store.ts";
+import { useStore } from "#renderer/lib/store.ts";
 import { useEntryGroups } from "./entry-groups.tsx";
 import { useFavoriteItems } from "./favorite-items.tsx";
 
-export const COMMAND_PALETTE_SHORTCUT = ["Meta", COMMAND_PALETTE_KEY];
-export const CREATE_PALETTE_SHORTCUT = ["Meta", CREATE_PALETTE_KEY];
-
 const RECENT_CHATS = 5;
-
-type Mode = "search" | "create";
-
-const isOpen = defineStore(false);
-const mode = defineStore<Mode>("search");
-const query = defineStore("");
-
-const open = (next: Mode, text: string) => {
-  if (next === "create") prepareBlueprints();
-  mode.set(next);
-  query.set(text);
-  isOpen.set(true);
-};
-
-export const openCommandPalette = (text = "") => open("search", text);
-
-export const openCreatePalette = () => open("create", "");
-
-const toggle = (next: Mode) => (isOpen.get() && mode.get() === next ? isOpen.set(false) : open(next, ""));
-
-onMainMessage(Channel.commandPalette, () => toggle("search"));
-onMainMessage(Channel.createPalette, () => toggle("create"));
 
 const creationItem = (creation: Creation, label: string, name: string): CommandItem => ({
   key: creation.key,
@@ -75,18 +50,19 @@ const useChatItems = (projects: ReadonlyArray<Project>): ReadonlyArray<CommandIt
 };
 
 const activate = (item: CommandItem) => {
-  isOpen.set(false);
+  commandPalette.isOpen.set(false);
   item.run();
 };
 
 const CreatePalette = ({ creations }: { readonly creations: ReadonlyArray<Creation> }) => {
-  const typed = useStore(query);
+  const typed = useStore(commandPalette.query);
   const name = typed.trim();
+  useEffect(prepareBlueprints, []);
   return (
     <Command.Root
       placeholder="Type a name, then choose what to create"
       query={typed}
-      onQueryChange={query.set}
+      onQueryChange={commandPalette.query.set}
       groups={[
         {
           label: "New",
@@ -102,7 +78,7 @@ const SearchPalette = ({ creations }: { readonly creations: ReadonlyArray<Creati
   const { queries } = useStarlight();
   const navigate = useNavigate();
   const { projectId } = useScope();
-  const typed = useStore(query);
+  const typed = useStore(commandPalette.query);
   const text = typed.trim();
   const projects = useQuery(queries.projects()).data ?? [];
   const allChats = useChatItems(projects);
@@ -155,7 +131,7 @@ const SearchPalette = ({ creations }: { readonly creations: ReadonlyArray<Creati
     <Command.Root
       placeholder="Search or jump to…"
       query={typed}
-      onQueryChange={query.set}
+      onQueryChange={commandPalette.query.set}
       groups={groups}
       onActivate={activate}
     />
@@ -163,18 +139,18 @@ const SearchPalette = ({ creations }: { readonly creations: ReadonlyArray<Creati
 };
 
 export const CommandPalette = () => {
-  const shown = useStore(isOpen);
+  const shown = useStore(commandPalette.isOpen);
   const creations = useCreations(shown);
   const createFolder = useEffectEvent(() => {
     const folder = creations.find(({ key }) => key === FOLDER.key);
     if (!folder) return;
-    isOpen.set(false);
+    commandPalette.isOpen.set(false);
     folder.create("");
   });
   useEffect(() => onMainMessage(Channel.newFolder, () => createFolder()), []);
   return (
-    <Command.Dialog label="Command palette" open={shown} onOpenChange={isOpen.set}>
-      {useStore(mode) === "create" ? (
+    <Command.Dialog label="Command palette" open={shown} onOpenChange={commandPalette.isOpen.set}>
+      {useStore(commandPalette.mode) === "create" ? (
         <CreatePalette creations={creations} />
       ) : (
         <SearchPalette creations={creations} />

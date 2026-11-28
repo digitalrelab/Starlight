@@ -3,9 +3,9 @@ import { useMutation } from "@tanstack/react-query";
 import { useNavigate } from "@tanstack/react-router";
 import { useState } from "react";
 import { PageHeader } from "#renderer/features/shell/page-header.tsx";
+import { chatLink } from "#renderer/features/navigation/chat-links.ts";
 import { useStarlight } from "#renderer/lib/context.ts";
 import { chatDraft, useKeepDraftChatOnLeave } from "./chat-drafts.ts";
-import { chatLink } from "./chat-links.ts";
 import { ModelComposer } from "./model-composer.tsx";
 
 interface Props {

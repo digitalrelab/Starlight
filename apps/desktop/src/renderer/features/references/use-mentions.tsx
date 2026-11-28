@@ -10,7 +10,7 @@ import {
 import { Icon } from "@starlight/ui";
 import { useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
-import { hiddenFiles } from "#renderer/features/settings/files.ts";
+import { hiddenFiles } from "#renderer/features/files/hidden-files.ts";
 import { useStarlight } from "#renderer/lib/context.ts";
 import { referenceLinks } from "./reference-link.tsx";
 import {

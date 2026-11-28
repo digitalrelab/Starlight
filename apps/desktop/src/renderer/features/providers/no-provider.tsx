@@ -1,5 +1,5 @@
 import type { AgentProvider } from "@starlight/client";
-import { Button, Card } from "@starlight/ui";
+import { buttonStyle, Card } from "@starlight/ui";
 import { Link } from "@tanstack/react-router";
 
 export const NoProvider = ({ chatProvider }: { readonly chatProvider: AgentProvider | undefined }) => (
@@ -9,8 +9,8 @@ export const NoProvider = ({ chatProvider }: { readonly chatProvider: AgentProvi
         ? `Set up ${chatProvider.name} to continue this chat.`
         : "Set up an agent to start chatting."}
     </p>
-    <Button intent="secondary" render={<Link to="/settings/providers" />}>
+    <Link to="/settings/providers" className={buttonStyle("secondary")}>
       Set up
-    </Button>
+    </Link>
   </Card>
 );

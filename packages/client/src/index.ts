@@ -36,6 +36,7 @@ export type {
   ReferenceMatch,
   Swatch,
   Update,
+  UpdateChanges,
   UpdaterState,
   UsageHistory,
   UsagePeak,

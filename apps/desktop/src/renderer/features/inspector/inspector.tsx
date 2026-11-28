@@ -3,7 +3,7 @@ import { shadeOf } from "@starlight/color";
 import { Badge, cn, Details, PanelCard, Swatch, Tooltip } from "@starlight/ui";
 import { formatDuration } from "@starlight/media-player";
 import { useQuery } from "@tanstack/react-query";
-import { openCommandPalette } from "#renderer/features/command-palette/command-palette.tsx";
+import { openCommandPalette } from "#renderer/features/navigation/command-palette.ts";
 import { useStarlight } from "#renderer/lib/context.ts";
 import { formatDate, formatNumber, formatSize } from "#renderer/lib/format.ts";
 import { definePanel, type Panel, usePanel } from "#renderer/lib/panel.ts";

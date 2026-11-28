@@ -13,6 +13,7 @@
 ## Git
 
 - Commits and PR titles follow Conventional Commits: `type(scope): summary`.
+- `feat`, `fix` and `perf` titles are release notes: describe what users will notice. Use another type for internal changes.
 - Don't add yourself as co-author.
 
 ## Packaging
