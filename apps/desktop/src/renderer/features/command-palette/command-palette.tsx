@@ -15,7 +15,7 @@ import { ProjectAvatar } from "#renderer/features/projects/project-avatar.tsx";
 import { SETTINGS_SECTIONS } from "#renderer/features/settings/settings-pages.ts";
 import { commandPalette } from "#renderer/features/navigation/command-palette.ts";
 import { closeOverlays } from "#renderer/features/navigation/launchers.ts";
-import { useScope } from "#renderer/features/projects/use-scope.ts";
+import { useCurrentProject } from "#renderer/features/projects/use-current-project.ts";
 import { useStarlight } from "#renderer/lib/context.ts";
 import { onMainMessage } from "#renderer/lib/main-messages.ts";
 import { useEntryGroups } from "./entry-groups.tsx";
@@ -74,16 +74,15 @@ const CreatePalette = ({ creations }: { readonly creations: ReadonlyArray<Creati
 const SearchPalette = ({ creations }: { readonly creations: ReadonlyArray<Creation> }) => {
   const { queries } = useStarlight();
   const navigate = useNavigate();
-  const { projectId } = useScope();
+  const project = useCurrentProject();
   const typed = useStore(commandPalette.query);
   const text = typed.trim();
   const projects = useQuery(queries.projects()).data ?? [];
-  const project = projects.find(({ id }) => id === projectId);
   const allChats = useChatItems(projects);
-  const favorites = useFavoriteItems(project, allChats);
+  const favorites = useFavoriteItems(project ?? undefined, allChats);
   const favoriteKeys = new Set(favorites.items.map(({ key }) => key));
   const chats = allChats.filter(({ key }) => !favoriteKeys.has(key));
-  const entries = useEntryGroups(text, projectId);
+  const entries = useEntryGroups(text, project?.id ?? null);
 
   const projectItems = byRecentUse(projects).map((candidate): CommandItem => ({
     key: candidate.id,

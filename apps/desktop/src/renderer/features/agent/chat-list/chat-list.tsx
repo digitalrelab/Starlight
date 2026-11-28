@@ -20,20 +20,25 @@ import { type SectionOf, useHeldSections } from "./use-held-sections.ts";
 interface ChatRowProps extends RowSelectionOptions {
   readonly chat: ChatSummary;
   readonly age: string;
-  readonly place: string | undefined;
+  readonly projectName: string | undefined;
 }
 
-const ChatRow = memo(({ chat, age, place, ...options }: ChatRowProps) => (
-  <ChatItem chat={chat} age={age} place={place} rowSelection={useRowSelection(chat.id, options)} />
+const ChatRow = memo(({ chat, age, projectName, ...options }: ChatRowProps) => (
+  <ChatItem
+    chat={chat}
+    age={age}
+    projectName={projectName}
+    rowSelection={useRowSelection(chat.id, options)}
+  />
 ));
 
 interface DraftRowProps extends RowSelectionOptions {
   readonly draft: DraftChat;
-  readonly place: string | undefined;
+  readonly projectName: string | undefined;
 }
 
-const DraftRow = memo(({ draft, place, ...options }: DraftRowProps) => (
-  <DraftChatItem draft={draft} place={place} rowSelection={useRowSelection(draft.id, options)} />
+const DraftRow = memo(({ draft, projectName, ...options }: DraftRowProps) => (
+  <DraftChatItem draft={draft} projectName={projectName} rowSelection={useRowSelection(draft.id, options)} />
 ));
 
 const useStableActions = (actions: RowActions): RowActions => {
@@ -49,10 +54,10 @@ interface Props {
   readonly items: ReadonlyArray<ChatListItem>;
   readonly sectionOf: SectionOf;
   readonly firstSection?: string;
-  readonly placeOf?: (projectId: string | null) => string;
+  readonly projectNameOf?: (projectId: string | null) => string;
 }
 
-export const ChatList = ({ items: latest, sectionOf, firstSection, placeOf }: Props) => {
+export const ChatList = ({ items: latest, sectionOf, firstSection, projectNameOf }: Props) => {
   const [selection] = useState(createSelection);
   const held = useHeldSections(latest, sectionOf, selection);
   const isFirst = (title: string) => Number(title === firstSection);
@@ -137,7 +142,7 @@ export const ChatList = ({ items: latest, sectionOf, firstSection, placeOf }: Pr
               <ChatRow
                 chat={item.chat}
                 age={formatAge(now - item.chat.updatedAt)}
-                place={placeOf?.(item.projectId)}
+                projectName={projectNameOf?.(item.projectId)}
                 selection={selection}
                 actions={actions}
                 open={item.id === openId}
@@ -145,7 +150,7 @@ export const ChatList = ({ items: latest, sectionOf, firstSection, placeOf }: Pr
             ) : (
               <DraftRow
                 draft={item.draft}
-                place={placeOf?.(item.projectId)}
+                projectName={projectNameOf?.(item.projectId)}
                 selection={selection}
                 actions={actions}
                 open={item.id === openId}

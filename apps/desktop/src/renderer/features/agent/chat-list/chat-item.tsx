@@ -6,7 +6,7 @@ import { useMutation } from "@tanstack/react-query";
 import { Link, useParams } from "@tanstack/react-router";
 import { useState } from "react";
 import { useHasDraft } from "#renderer/features/agent/chat-drafts.ts";
-import { isUnseen } from "#renderer/features/agent/chat-status.ts";
+import { isUnseen, shownStatus } from "#renderer/features/agent/chat-status.ts";
 import { FavoriteMenuItem } from "#renderer/features/favorites/favorite-controls.tsx";
 import { chatLink } from "#renderer/features/navigation/chat-links.ts";
 import { useModelName } from "#renderer/features/providers/use-model-name.ts";
@@ -19,11 +19,11 @@ import type { RowSelection } from "./row-selection.tsx";
 interface Props {
   readonly chat: ChatSummary;
   readonly age?: string;
-  readonly place?: string | undefined;
+  readonly projectName?: string | undefined;
   readonly rowSelection?: RowSelection;
 }
 
-export const ChatItem = ({ chat, age, place, rowSelection }: Props) => {
+export const ChatItem = ({ chat, age, projectName, rowSelection }: Props) => {
   const { id, projectId, title } = chat;
   const [renaming, setRenaming] = useState(false);
   const confirmDelete = useConfirmDeleteChats();
@@ -32,7 +32,7 @@ export const ChatItem = ({ chat, age, place, rowSelection }: Props) => {
   const open = useParams({ strict: false, select: ({ chatId }) => chatId === id });
   const drafted = useHasDraft(id) && !open;
   const viewed = useStore(windowFocus, (focused) => focused && open);
-  const status = viewed && isUnseen(chat.status) ? "idle" : chat.status;
+  const status = shownStatus(chat, viewed);
   const modelName = useModelName(chat);
 
   if (renaming) {
@@ -67,7 +67,7 @@ export const ChatItem = ({ chat, age, place, rowSelection }: Props) => {
       selected={rowSelection?.selected}
       onClick={rowSelection?.onClick}
       icon={<ChatGlyph provider={chat.provider} status={status} drafted={drafted} />}
-      detail={place}
+      detail={projectName}
       trailing={age}
       title={modelName ? `${title}\n${modelName}` : title}
     >

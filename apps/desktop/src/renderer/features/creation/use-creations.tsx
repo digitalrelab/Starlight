@@ -11,7 +11,7 @@ import { useNewEntry } from "#renderer/features/browser/naming/new-entry.tsx";
 import { useLastDirectory } from "#renderer/features/projects/project-memory.ts";
 import { NO_PROJECT } from "#renderer/features/projects/project-name.ts";
 import { useCreateProject } from "#renderer/features/projects/use-create-project.ts";
-import { useScope } from "#renderer/features/projects/use-scope.ts";
+import { useCurrentProject } from "#renderer/features/projects/use-current-project.ts";
 import { useStarlight } from "#renderer/lib/context.ts";
 import { defineRecents } from "#renderer/lib/recents.ts";
 
@@ -39,15 +39,11 @@ const tracked = (creation: Creation): Creation => ({
 export const useCreations = (shown: boolean): ReadonlyArray<Creation> => {
   const { queries } = useStarlight();
   const navigate = useNavigate();
-  const { projectId } = useScope();
-  const { data: project } = useQuery({
-    ...queries.projects(),
-    select: (projects) => projects.find(({ id }) => id === projectId),
-  });
-  const directory = useLastDirectory(projectId) ?? project?.mounts[0]?.root ?? null;
+  const project = useCurrentProject();
+  const directory = useLastDirectory(project?.id ?? null) ?? project?.mounts[0]?.root ?? null;
   const { data: folder } = useQuery({
     ...queries.entries(project?.id ?? "", directory),
-    enabled: shown && project !== undefined && directory !== null,
+    enabled: shown && project !== null && directory !== null,
     select: ({ trail }) => trail.at(-1),
   });
   const createProject = useCreateProject();

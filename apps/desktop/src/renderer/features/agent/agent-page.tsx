@@ -42,7 +42,7 @@ export const AgentPage = ({ draftId }: { readonly draftId: string | undefined })
             items={items}
             sectionOf={sectionOf}
             firstSection={ACTIVE}
-            placeOf={(projectId) => projectName(projects, projectId)}
+            projectNameOf={(projectId) => projectName(projects, projectId)}
           />
         </div>
       </ScrollArea>

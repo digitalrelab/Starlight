@@ -4,7 +4,7 @@ import type { ChatListItem } from "./chat-items.ts";
 
 export type SectionOf = (item: ChatListItem) => string;
 
-interface Place {
+interface Slot {
   readonly at: number;
   readonly section: string;
 }
@@ -14,15 +14,15 @@ export const useHeldSections = (
   sectionOf: SectionOf,
   selection: SelectionStore,
 ) => {
-  const placeOf = (item: ChatListItem): Place => ({ at: item.at, section: sectionOf(item) });
-  const [held, setHeld] = useState<ReadonlyMap<string, Place> | null>(null);
+  const slotOf = (item: ChatListItem): Slot => ({ at: item.at, section: sectionOf(item) });
+  const [held, setHeld] = useState<ReadonlyMap<string, Slot> | null>(null);
   const hovered = useRef(false);
   const lastInside = useRef<Event>(null);
 
   const update = useEffectEvent(() => {
     const holding = hovered.current || selection.selectedCount() > 0;
     setHeld((current) =>
-      holding ? (current ?? new Map(items.map((item) => [item.id, placeOf(item)]))) : null,
+      holding ? (current ?? new Map(items.map((item) => [item.id, slotOf(item)]))) : null,
     );
   });
 
@@ -44,12 +44,12 @@ export const useHeldSections = (
     };
   }, []);
 
-  const placed = items
-    .map((item) => ({ item, ...(held?.get(item.id) ?? placeOf(item)) }))
+  const slotted = items
+    .map((item) => ({ item, ...(held?.get(item.id) ?? slotOf(item)) }))
     .toSorted((a, b) => b.at - a.at);
 
   return {
-    sections: [...Map.groupBy(placed, ({ section }) => section)].map(
+    sections: [...Map.groupBy(slotted, ({ section }) => section)].map(
       ([title, rows]) => [title, rows.map(({ item }) => item)] as const,
     ),
     onPointerOver: ({ nativeEvent }: ReactPointerEvent) => {

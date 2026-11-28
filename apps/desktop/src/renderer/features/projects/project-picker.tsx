@@ -1,6 +1,6 @@
 import { ArrowDown01Icon, FolderOffIcon } from "@hugeicons-pro/core-stroke-rounded";
 import type { Project } from "@starlight/client";
-import { Icon, Menu } from "@starlight/ui";
+import { Icon, Menu, pickerTrigger } from "@starlight/ui";
 import { ProjectAvatar } from "./project-avatar.tsx";
 import { NO_PROJECT } from "./project-name.ts";
 
@@ -10,14 +10,12 @@ interface Props {
   readonly projects: ReadonlyArray<Project>;
   readonly value: Project | null;
   readonly onChange: (projectId: string | null) => void;
+  readonly disabled: boolean;
 }
 
-export const ProjectPicker = ({ projects, value, onChange }: Props) => (
+export const ProjectPicker = ({ projects, value, onChange, disabled }: Props) => (
   <Menu.Root>
-    <Menu.Trigger
-      type="button"
-      className="inline-flex h-control min-w-0 items-center gap-1.5 rounded-full px-2.5 text-sm text-subtle focus-ring highlighted:bg-neutral-subtle-hovered highlighted:text-default"
-    >
+    <Menu.Trigger type="button" disabled={disabled} className={pickerTrigger}>
       {value ? <ProjectAvatar project={value} /> : <Icon icon={FolderOffIcon} size={14} />}
       <span className="truncate">{value?.name ?? NO_PROJECT}</span>
       <Icon icon={ArrowDown01Icon} size={14} className="text-subtlest" />

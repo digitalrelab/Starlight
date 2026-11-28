@@ -7,7 +7,7 @@ import { PageError } from "#renderer/features/shell/page-error.tsx";
 import { PageHeader } from "#renderer/features/shell/page-header.tsx";
 import { newChatLink } from "#renderer/features/navigation/chat-links.ts";
 import { projectName } from "#renderer/features/projects/project-name.ts";
-import { useScope } from "#renderer/features/projects/use-scope.ts";
+import { useCurrentProject } from "#renderer/features/projects/use-current-project.ts";
 import { useStarlight } from "#renderer/lib/context.ts";
 import { chatDraft } from "./chat-drafts.ts";
 import { useMarkRead } from "./chat-status.ts";
@@ -23,14 +23,14 @@ export const ChatView = ({ chatId }: { readonly chatId: string }) => {
   const { id, projectId, title } = detail.chat;
   const transcript = useRef<TranscriptHandle>(null);
   useMarkRead(id);
-  const scope = useScope();
+  const currentProjectId = useCurrentProject()?.id ?? null;
   const { data: projects } = useSuspenseQuery(queries.projects());
 
   return (
     <>
       <PageHeader>
         <span className="truncate font-medium">{title}</span>
-        {projectId === scope.projectId ? null : (
+        {projectId === currentProjectId ? null : (
           <span className="ml-2 shrink-0 text-subtle">{projectName(projects, projectId)}</span>
         )}
         {projectId === null ? null : (
