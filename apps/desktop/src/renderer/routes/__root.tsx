@@ -11,6 +11,7 @@ import {
   useNativeColorScheme,
 } from "#renderer/features/settings/appearance.ts";
 import { toastLinkUpdate } from "#renderer/features/references/toast-link-update.ts";
+import { useUpdateMessage } from "#renderer/features/updates/installed-update.ts";
 import { useSettingsShortcut } from "#renderer/features/settings/use-settings-shortcut.ts";
 import { useHiddenFilesToggle } from "#renderer/features/files/hidden-files.ts";
 import { AppShell } from "#renderer/features/app/app-shell.tsx";
@@ -30,6 +31,7 @@ const Root = () => {
   useHiddenFilesToggle();
   usePromptGuard();
   useSettingsShortcut();
+  useUpdateMessage();
   return (
     <Interface.Root colorScheme={useStore(colorScheme)} pointerCursors={useStore(cursor) === "pointer"}>
       {onWelcome ? (

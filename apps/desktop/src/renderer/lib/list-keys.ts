@@ -1,3 +1,5 @@
+import type { KeyboardEvent } from "react";
+
 export type Step = (from: number, key: string) => number | undefined;
 
 export const verticalStep: Step = (from, key) =>
@@ -14,3 +16,8 @@ export const listTarget = (key: string, from: number, last: number, step: Step) 
   const target = unclampedTarget(key, from, last, step);
   return target === undefined ? undefined : Math.max(0, Math.min(last, target));
 };
+
+export const isCommand = (event: KeyboardEvent) =>
+  (event.metaKey || event.ctrlKey) && !event.altKey && !event.shiftKey;
+
+export const isDeleteKey = (event: KeyboardEvent) => isCommand(event) && event.key === "Backspace";

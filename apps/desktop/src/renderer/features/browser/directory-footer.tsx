@@ -2,7 +2,7 @@ import type { EntryRef } from "@starlight/client";
 import { directoryKey } from "#renderer/features/navigation/directory-search.ts";
 import { RepositoryButton } from "#renderer/features/repositories/repository-button.tsx";
 import { formatItems, formatNumber } from "#renderer/lib/format.ts";
-import { type SelectionStore, useSelectedCount } from "./selection.ts";
+import { type SelectionStore, useSelectedCount } from "#renderer/lib/selection.ts";
 
 export const DirectoryFooter = ({
   projectId,

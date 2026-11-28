@@ -18,6 +18,7 @@ import {
 import { useMutation } from "@tanstack/react-query";
 import { useState } from "react";
 import { KindIcon } from "#renderer/features/files/kind-icon.tsx";
+import { Location } from "#renderer/features/files/location.tsx";
 import { useStarlight } from "#renderer/lib/context.ts";
 import { DeleteProjectDialog } from "./delete-project-dialog.tsx";
 import { ProjectAvatar } from "./project-avatar.tsx";
@@ -59,19 +60,6 @@ const IconField = ({ project }: { readonly project: Project }) => {
         <ProjectAvatar project={project} size="lg" />
       </AvatarPicker>
     </Item.Root>
-  );
-};
-
-const LAST_SEGMENT = /[\\/][^\\/]*$/;
-
-const Location = ({ path }: { readonly path: string }) => {
-  const parent = path.replace(LAST_SEGMENT, "") || "/";
-  const cut = Math.max(0, parent.search(LAST_SEGMENT));
-  return (
-    <Item.Description title={path} className="flex max-w-80">
-      <span className="truncate">{parent.slice(0, cut)}</span>
-      <span className="shrink-0">{parent.slice(cut)}</span>
-    </Item.Description>
   );
 };
 

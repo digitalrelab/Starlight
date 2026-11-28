@@ -15,9 +15,9 @@ const toChange = (entry: string) => {
   return text.charAt(0).toUpperCase() + text.slice(1);
 };
 
-export const readChanges = (changelog: string, installed: string): UpdateChanges | null => {
-  const end = changelog.indexOf(`\n## [${installed}]`);
-  const since = end === -1 ? null : installed;
+export const readChanges = (changelog: string, from: string): UpdateChanges | null => {
+  const end = changelog.indexOf(`\n## [${from}]`);
+  const since = end === -1 ? null : from;
   const breaking: Array<string> = [];
   const features: Array<string> = [];
   const fixes: Array<string> = [];
@@ -41,9 +41,9 @@ export const readChanges = (changelog: string, installed: string): UpdateChanges
     : null;
 };
 
-export const fetchChanges = async (version: string, installed: string) => {
+export const fetchChanges = async (version: string, from: string) => {
   const url = changelogUrl(version);
   const response = await net.fetch(url, { signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS) });
   if (!response.ok) throw new Error(`Couldn't download ${url} (HTTP ${response.status}).`);
-  return readChanges(await response.text(), installed);
+  return readChanges(await response.text(), from);
 };

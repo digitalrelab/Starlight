@@ -452,4 +452,29 @@ export const migrations = Migrator.fromRecord({
       WHERE fact = 'traits' AND value IS NOT NULL
     `;
   }),
+  "0028_trusted_repository_locations": Effect.gen(function* () {
+    const sql = yield* SqlClient.SqlClient;
+    yield* sql`DROP TABLE trusted_repositories`;
+    yield* sql`
+      CREATE TABLE trusted_repositories (
+        id TEXT PRIMARY KEY,
+        name TEXT NOT NULL,
+        source TEXT NOT NULL,
+        root TEXT NOT NULL
+      ) WITHOUT ROWID
+    `;
+  }),
+  "0029_former_paths": Effect.gen(function* () {
+    const sql = yield* SqlClient.SqlClient;
+    yield* sql`
+      CREATE TABLE former_paths (
+        source TEXT NOT NULL,
+        id TEXT NOT NULL,
+        file_id TEXT NOT NULL,
+        created_at REAL NOT NULL,
+        PRIMARY KEY (source, id)
+      ) WITHOUT ROWID
+    `;
+    yield* sql`CREATE INDEX former_paths_by_file ON former_paths (file_id)`;
+  }),
 });

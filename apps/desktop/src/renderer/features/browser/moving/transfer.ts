@@ -3,7 +3,8 @@ import type { DropTargetRecord } from "@atlaskit/pragmatic-drag-and-drop/types";
 import { disableNativeDragPreview } from "@atlaskit/pragmatic-drag-and-drop/utils/disable-native-drag-preview";
 import { type Crumb, type Entry, type EntryIdentity, type EntryRef, entryKey } from "@starlight/client";
 import { type RefObject, useEffect, useEffectEvent, useRef } from "react";
-import { type SelectionStore, selectedEntries, selectionId } from "#renderer/features/browser/selection.ts";
+import { selectedEntries, selectionId } from "#renderer/features/browser/selection.ts";
+import type { SelectionStore } from "#renderer/lib/selection.ts";
 
 interface ListingScope {
   readonly directory: EntryRef | null;
