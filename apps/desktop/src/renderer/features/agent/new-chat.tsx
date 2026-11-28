@@ -1,25 +1,42 @@
+import type { Project } from "@starlight/client";
 import { useMutation } from "@tanstack/react-query";
 import { useNavigate } from "@tanstack/react-router";
+import { useState } from "react";
 import { PageHeader } from "#renderer/features/shell/page-header.tsx";
 import { useStarlight } from "#renderer/lib/context.ts";
+import { chatDraft, useKeepDraftChatOnLeave } from "./chat-drafts.ts";
 import { chatLink } from "./chat-links.ts";
 import { ModelComposer } from "./model-composer.tsx";
 
-export const NewChat = ({ projectId }: { readonly projectId: string | null }) => {
+interface Props {
+  readonly project: Project | null;
+  readonly draftId: string | undefined;
+}
+
+export const NewChat = ({ project, draftId }: Props) => {
   const navigate = useNavigate();
   const { mutations } = useStarlight();
   const start = useMutation(mutations.startChat());
+  const projectId = project?.id ?? null;
+  const [id] = useState(() => draftId ?? crypto.randomUUID());
+  useKeepDraftChatOnLeave(id, projectId);
 
   return (
     <>
       <PageHeader>
         <span className="font-medium">New chat</span>
       </PageHeader>
-      <div className="mx-auto w-full max-w-2xl px-6 py-16">
+      <div className="flex flex-1 items-center justify-center px-6">
+        <h1 className="text-center text-2xl font-medium text-default">
+          {project ? `What do you want to work on in ${project.name}?` : "What do you want to work on?"}
+        </h1>
+      </div>
+      <div className="mx-auto w-full max-w-2xl px-6 pb-6">
         <ModelComposer
+          draft={chatDraft(id)}
           placeholder="Ask Starlight…"
-          onSubmit={(text, model) =>
-            start.mutateAsync({ projectId, text, model }).then((chat) => navigate(chatLink(chat)))
+          onSubmit={(message, model) =>
+            start.mutateAsync({ projectId, text: message, model }).then((chat) => navigate(chatLink(chat)))
           }
         />
       </div>
