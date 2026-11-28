@@ -44,7 +44,8 @@ const submitOnEnter = (submit: () => void) =>
     ]),
   );
 
-const cancelOnEscape = (cancel: () => boolean) => Prec.highest(keymap.of([{ key: "Escape", run: cancel }]));
+const cancelOnEscape = (cancel: () => boolean) =>
+  Prec.highest(keymap.of([{ key: "Escape", run: (view) => !view.composing && cancel() }]));
 
 export const Editor = ({
   value,
