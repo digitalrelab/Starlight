@@ -328,8 +328,10 @@ const createMutations = (client: StarlightClient, queryClient: QueryClient, quer
         "entry" in request
           ? client.entries.rename(request.projectId, request.entry, request.sourceKey, request.name)
           : client.entries.create(request.projectId, request.directory, request.name, request.kind),
-      onSettled: (_named, _error, { projectId, directory }) =>
-        queryClient.invalidateQueries(queries.entries(projectId, directory)),
+      onSettled: (_named, error, { projectId, directory }) => {
+        const refreshed = queryClient.invalidateQueries(queries.entries(projectId, directory));
+        return error ? undefined : refreshed;
+      },
     }),
 
   trashEntries: (projectId: string, directory: EntryRef) =>
