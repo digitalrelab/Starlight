@@ -127,7 +127,7 @@ export const PanelView = ({
   useFollow(selection, current, shown);
   const [named, setNamed] = useState<EntryRef | null>(null);
   useFollow(selection, current, named);
-  const naming = useNamingSlot(projectId, at.directory, setNamed);
+  const naming = useNamingSlot(projectId, at.directory, current, setNamed);
 
   const soleId = useSyncExternalStore(selection.subscribe, selection.sole);
   const sole = soleId === undefined ? undefined : current?.find((entry) => selectionId(entry) === soleId);
