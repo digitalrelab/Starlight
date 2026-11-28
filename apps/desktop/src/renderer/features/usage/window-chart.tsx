@@ -1,4 +1,5 @@
 import type { UsagePoint, UsageSeries } from "@starlight/client";
+import { clamp } from "@starlight/ui";
 import { type PointerEvent, useState } from "react";
 import { formatDayTime, formatWeekday } from "#renderer/lib/format.ts";
 import {
@@ -76,7 +77,7 @@ const Crosshair = ({ scale, series, colorOf }: SeriesProps & { readonly scale: T
 
   const onPointerMove = (event: PointerEvent<HTMLDivElement>) => {
     const offset = event.clientX - event.currentTarget.getBoundingClientRect().left;
-    setAt(Math.min(Math.max(scale.at(offset), from), to));
+    setAt(clamp(scale.at(offset), from, to));
   };
 
   const x = at === null ? 0 : scale.x(at);

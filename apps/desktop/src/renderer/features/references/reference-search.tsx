@@ -5,6 +5,7 @@ import {
   referenceUrl,
   relativeUrlOf,
 } from "@starlight/client";
+import { useStore } from "@starlight/store";
 import { keepPreviousData, useQuery } from "@tanstack/react-query";
 import type { TriggerOption } from "#renderer/features/editor/trigger-menu.tsx";
 import { disambiguate } from "#renderer/features/files/disambiguate.ts";
@@ -12,7 +13,6 @@ import { EntryIcon } from "#renderer/features/files/entry-icon.tsx";
 import { itemKindOf } from "#renderer/features/files/kind-icon.tsx";
 import { hiddenFiles } from "#renderer/features/files/hidden-files.ts";
 import { useStarlight } from "#renderer/lib/context.ts";
-import { useStore } from "#renderer/lib/store.ts";
 
 export interface ReferenceScope {
   readonly projectId: string | null;

@@ -31,6 +31,7 @@
     "@starlight/markdown": "workspace:*",
     "@starlight/media-player": "workspace:*",
     "@starlight/pdf-viewer": "workspace:*",
+    "@starlight/store": "workspace:*",
     "@starlight/ui": "workspace:*",
     "@tailwindcss/vite": "catalog:",
     "@tanstack/react-query": "catalog:",

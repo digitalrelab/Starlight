@@ -1,9 +1,9 @@
 import type { AgentProvider, Chat, ModelChoice } from "@starlight/client";
+import { useStore } from "@starlight/store";
 import { useSuspenseQuery } from "@tanstack/react-query";
 import { useState } from "react";
 import { useStarlight } from "#renderer/lib/context.ts";
 import { defineStored, json } from "#renderer/lib/storage.ts";
-import { useStore } from "#renderer/lib/store.ts";
 
 interface Wanted {
   readonly provider?: string;
