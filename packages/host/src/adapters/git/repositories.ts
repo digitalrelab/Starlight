@@ -90,7 +90,7 @@ const inspect = async (root: string): Promise<LocatedRepository | undefined> => 
     gitDir: EntryId.make(gitDir),
     commonDir: EntryId.make(commonDir),
     metadata: [
-      ...["HEAD", "index"].map((name) => join(gitDir, name)),
+      ...["HEAD", "index", "config.worktree"].map((name) => join(gitDir, name)),
       ...["refs", "packed-refs", "reftable", "config", "info"].map((name) => join(commonDir, name)),
     ].map((path) => EntryId.make(path)),
   };

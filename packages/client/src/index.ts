@@ -39,7 +39,6 @@ export type {
   ReferenceMatch,
   Repository,
   RepositoryChange,
-  RepositoryOption,
   Update,
   UpdateChanges,
   UpdaterState,

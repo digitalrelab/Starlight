@@ -143,22 +143,27 @@ export class Repositories extends Context.Service<
           const driver = yield* projects.driverFor(source);
           const repositories = yield* Effect.fromNullishOr(drivers.get(source)).pipe(Effect.orDie);
 
-          const stateWith = (status: Effect.Effect<CheckoutStatus>): Effect.Effect<CheckoutState> =>
-            Effect.all({
-              head: repositories.head(repository),
-              hasAllowedSettings: Effect.map(store.allowed(repository.id), (allowed) => allowed.length > 0),
-              status,
-            });
-          const checking = Effect.succeed<CheckoutStatus>({ _tag: "Checking" });
-          const checked = Effect.flatMap(store.allowed(repository.id), (allowed) =>
-            repositories.changes(repository, allowed, scope, CHANGE_LIMIT),
-          ).pipe(
-            Effect.map((found): CheckoutStatus => ({ _tag: "Checked", ...found })),
-            Effect.catchTags({
-              SettingsBlocked: ({ settings }) =>
-                Effect.succeed<CheckoutStatus>({ _tag: "Blocked", settings }),
-              RepositoryFailed: ({ message }) => Effect.succeed<CheckoutStatus>({ _tag: "Failed", message }),
-            }),
+          const stateWith = (
+            check: (allowed: ReadonlyArray<GitSetting>) => Effect.Effect<CheckoutStatus>,
+          ): Effect.Effect<CheckoutState> =>
+            Effect.flatMap(store.allowed(repository.id), (allowed) =>
+              Effect.all({
+                head: repositories.head(repository),
+                hasAllowedSettings: Effect.succeed(allowed.length > 0),
+                status: check(allowed),
+              }),
+            );
+          const checking = stateWith(() => Effect.succeed({ _tag: "Checking" }));
+          const checked = stateWith((allowed) =>
+            repositories.changes(repository, allowed, scope, CHANGE_LIMIT).pipe(
+              Effect.map((found): CheckoutStatus => ({ _tag: "Checked", ...found })),
+              Effect.catchTags({
+                SettingsBlocked: ({ settings }) =>
+                  Effect.succeed<CheckoutStatus>({ _tag: "Blocked", settings }),
+                RepositoryFailed: ({ message }) =>
+                  Effect.succeed<CheckoutStatus>({ _tag: "Failed", message }),
+              }),
+            ),
           );
 
           const touched = Stream.filter(
@@ -169,9 +174,7 @@ export class Repositories extends Context.Service<
 
           yield* decided.pipe(
             Stream.prepend([repository.id]),
-            Stream.switchMap(() =>
-              Stream.concat(Stream.fromEffect(stateWith(checking)), refreshed(touched, stateWith(checked))),
-            ),
+            Stream.switchMap(() => Stream.concat(Stream.fromEffect(checking), refreshed(touched, checked))),
             Stream.changes,
             Stream.runForEach((state) => PubSub.publish(states, state)),
             Effect.forkScoped,
@@ -186,13 +189,14 @@ export class Repositories extends Context.Service<
         const { source } = directory;
         const repositories = drivers.get(source);
         const inMount = (id: EntryId) => driver.contains(mount.root.id, id);
-        const find = (from: EntryId) =>
+        const find = (from: EntryId, accepts = (_root: EntryId) => true) =>
           repositories
             ? Effect.flatMap(rules.matcher, (ignores) =>
                 repositories.find(
                   from,
                   (root) =>
-                    !inMount(root) || !driver.trail(mount.root.id, root).some(({ name }) => ignores(name)),
+                    accepts(root) &&
+                    (!inMount(root) || !driver.trail(mount.root.id, root).some(({ name }) => ignores(name))),
                 ),
               )
             : Effect.succeedNone;
@@ -219,7 +223,7 @@ export class Repositories extends Context.Service<
                 (yield* driver.list(directory.id))
                   .filter(({ kind }) => kind === "directory")
                   .slice(0, NESTED_LIMIT),
-                ({ id }) => find(id),
+                ({ id }) => find(id, (root) => root === id),
                 { concurrency: FIND_CONCURRENCY },
               );
           return Arr.getSomes(found).map((repository): RepositoryOption => {

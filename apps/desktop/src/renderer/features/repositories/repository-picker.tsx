@@ -1,5 +1,5 @@
 import { FolderGit2Icon, Tick02Icon } from "@hugeicons-pro/core-stroke-rounded";
-import { type ChatRepository, entryKey, entryName, type RepositoryOption } from "@starlight/client";
+import { type ChatRepository, entryKey, entryName } from "@starlight/client";
 import { Button, Icon, Popover, PopoverContent, PopoverTrigger, ScrollArea } from "@starlight/ui";
 import { useQuery } from "@tanstack/react-query";
 import { useStarlight } from "#renderer/lib/context.ts";
@@ -10,7 +10,9 @@ interface Props {
   readonly onChange: (repositories: ReadonlyArray<ChatRepository>) => void;
 }
 
-type Choice = ChatRepository & Pick<RepositoryOption, "name">;
+interface Choice extends ChatRepository {
+  readonly name: string;
+}
 
 const keyOf = ({ id, folder }: ChatRepository) => `${id} ${entryKey(folder)}`;
 
