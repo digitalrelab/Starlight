@@ -2,7 +2,6 @@ import { join } from "node:path";
 import type { Actor, HostChannel } from "@starlight/contracts";
 import { MessageChannelMain, type MessagePortMain, type UtilityProcess, utilityProcess } from "electron";
 import { appData } from "./app-data.ts";
-import { serveDesktop } from "./desktop.ts";
 
 const MIN_UPTIME_MS = 5_000;
 
@@ -15,7 +14,11 @@ const fork = (env: Readonly<Record<string, string>>) => {
   });
 };
 
-export const superviseHost = (env: Readonly<Record<string, string>>, onRestart: () => void) => {
+export const superviseHost = (
+  env: Readonly<Record<string, string>>,
+  serveDesktop: (port: MessagePortMain) => void,
+  onRestart: () => void,
+) => {
   let stopping = false;
   let current: UtilityProcess;
 

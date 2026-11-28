@@ -231,6 +231,5 @@ export const makeLocalSource = (desktop: Desktop["Service"]): SourceDriver => {
     changesSince,
     extractors: { dimensions: dimensionsExtractor, duration: durationExtractor },
     sample: (entry) => desktop.sample(entry.id),
-    thumbnail: (id, size) => desktop.thumbnail(id, size),
   };
 };

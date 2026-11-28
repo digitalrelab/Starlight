@@ -23,7 +23,7 @@ import type {
   PixelSample,
   Property,
   SampleFailed,
-  Thumbnail,
+  Preview,
   Project,
   ProjectId,
   UsagePeak,
@@ -113,7 +113,6 @@ export interface SourceDriver {
   readonly changesSince: (root: EntryId, token: string) => Effect.Effect<SourceChange>;
   readonly extractors: Extractors;
   readonly sample: (entry: SourceEntry) => Effect.Effect<Option.Option<PixelSample>, SampleFailed>;
-  readonly thumbnail: (id: EntryId, size: number) => Effect.Effect<Option.Option<Thumbnail>>;
 }
 
 export class SourceDrivers extends Context.Service<SourceDrivers, ReadonlyMap<SourceId, SourceDriver>>()(
@@ -278,6 +277,11 @@ export class UsageStore extends Context.Service<
     readonly peaks: (filter: UsageWindowFilter) => Effect.Effect<ReadonlyArray<UsagePeak>>;
   }
 >()("@starlight/core/UsageStore") {}
+
+export class Previews extends Context.Service<
+  Previews,
+  { readonly read: (token: FileToken, size: number) => Effect.Effect<Option.Option<Preview>> }
+>()("@starlight/core/Previews") {}
 
 export class PdfUnreadable extends Data.TaggedError("PdfUnreadable") {
   override get message() {

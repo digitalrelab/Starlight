@@ -14,6 +14,7 @@ import { makeClaudeCodeDriver } from "./adapters/claude-code/index.ts";
 import { makeCodexDriver } from "./adapters/codex/index.ts";
 import { FileTokensLive } from "./adapters/file-tokens.ts";
 import { PdfTextLive } from "./adapters/pdf-text.ts";
+import { PreviewsLive } from "./adapters/previews.ts";
 import { Desktop, DesktopLive } from "./adapters/desktop.ts";
 import { makeLocalSource } from "./adapters/local-source/index.ts";
 import { SqliteLive } from "./adapters/sqlite/index.ts";
@@ -61,7 +62,11 @@ const SourceDriversLive = Layer.effect(SourceDrivers)(
   Effect.gen(function* () {
     return new Map([[LocalSource, makeLocalSource(yield* Desktop)]]);
   }),
-).pipe(Layer.provide(DesktopLive(() => desktopPort.promise)));
+);
+
+const DesktopPortsLive = Layer.mergeAll(SourceDriversLive, PreviewsLive).pipe(
+  Layer.provide(DesktopLive(() => desktopPort.promise)),
+);
 
 const AgentProviderDriversLive = Layer.succeed(AgentProviderDrivers)(
   new Map([
@@ -75,7 +80,7 @@ const IdGeneratorLive = Layer.succeed(IdGenerator)({ next: Effect.sync(randomUUI
 const HostLive = CoreLive.pipe(
   Layer.provide(
     Layer.mergeAll(
-      SourceDriversLive,
+      DesktopPortsLive,
       AgentProviderDriversLive,
       IdGeneratorLive,
       FileTokensLive(fileKey),

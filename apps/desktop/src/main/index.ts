@@ -2,6 +2,7 @@ import { randomBytes } from "node:crypto";
 import { join } from "node:path";
 import { app, BrowserWindow, ipcMain, MessageChannelMain, nativeTheme, protocol } from "electron";
 import { Channel } from "#shared/channels.ts";
+import { serveDesktop } from "./desktop.ts";
 import { superviseHost } from "./host.ts";
 import { serveShell } from "./shell.ts";
 import { fileScheme, serveFiles } from "./files.ts";
@@ -23,9 +24,13 @@ const main = async () => {
   const previews = openPreviewCache();
   servePreviews(fileKey, previews);
   serveFiles(fileKey);
-  const host = superviseHost({ STARLIGHT_FILE_KEY: fileKey.toString("hex") }, () => {
-    for (const window of BrowserWindow.getAllWindows()) window.webContents.reload();
-  });
+  const host = superviseHost(
+    { STARLIGHT_FILE_KEY: fileKey.toString("hex") },
+    (port) => serveDesktop(port, fileKey, previews),
+    () => {
+      for (const window of BrowserWindow.getAllWindows()) window.webContents.reload();
+    },
+  );
   const updater = startUpdater();
 
   ipcMain.on(Channel.colorScheme, (_event, scheme: unknown) => {

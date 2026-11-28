@@ -2,9 +2,17 @@ import { LocalSource } from "@starlight/contracts";
 import { type FileClaim, verifyFileToken } from "@starlight/host/file-token";
 import { protocol } from "electron";
 
-interface LocalFile extends Omit<FileClaim, "ref"> {
+export interface LocalFile extends Omit<FileClaim, "ref"> {
   readonly path: string;
 }
+
+const localFileOf = ({ ref, ...file }: FileClaim): LocalFile | null =>
+  ref.source === LocalSource ? { ...file, path: ref.id } : null;
+
+export const verifyLocalFile = (key: Buffer, token: string) => {
+  const claim = verifyFileToken(key, token);
+  return claim && localFileOf(claim);
+};
 
 export const serveLocalFiles = (
   scheme: string,
@@ -14,7 +22,7 @@ export const serveLocalFiles = (
   protocol.handle(scheme, (request) => {
     const claim = verifyFileToken(key, new URL(request.url).pathname.slice(1));
     if (!claim) return new Response(null, { status: 403 });
-    if (claim.ref.source !== LocalSource) return new Response(null, { status: 404 });
-    const { ref, ...file } = claim;
-    return serve({ ...file, path: ref.id }, request).catch(() => new Response(null, { status: 404 }));
+    const file = localFileOf(claim);
+    if (!file) return new Response(null, { status: 404 });
+    return serve(file, request).catch(() => new Response(null, { status: 404 }));
   });
