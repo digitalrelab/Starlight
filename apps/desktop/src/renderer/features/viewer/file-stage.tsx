@@ -1,8 +1,9 @@
-import { type Entry, type EntryRef, type FileSource, textCodec } from "@starlight/client";
+import { type Entry, type EntryRef, type FileDocument, type FileSource, textCodec } from "@starlight/client";
 import type { EditorProps } from "@starlight/editor";
 import { ScrollArea } from "@starlight/ui";
 import { keepPreviousData, useQuery } from "@tanstack/react-query";
-import { type ReactNode, Suspense } from "react";
+import { type ReactNode, Suspense, useEffect, useState } from "react";
+import { splitName } from "#renderer/features/files/entry-name.tsx";
 import { FileSessionBanner } from "#renderer/features/files/file-session-banner.tsx";
 import { itemKindOf } from "#renderer/features/files/kind-icon.tsx";
 import { UnsavedDot } from "#renderer/features/files/unsaved-dot.tsx";
@@ -15,10 +16,13 @@ import { Pdf } from "./pdf.tsx";
 import { coverUrl, pictureUrl, presentationOf } from "./presentation.ts";
 import { StatusSlot } from "./status-slot.ts";
 
+type EditedFile = ReturnType<typeof useFileSession<string>>;
+
 interface FileProps {
   readonly projectId: string;
   readonly entry: Entry;
   readonly source: FileSource;
+  readonly edited: EditedFile;
   readonly composing: boolean;
 }
 
@@ -28,26 +32,35 @@ interface DocumentFileProps extends FileProps {
   readonly children: (editor: BoundEditorProps) => ReactNode;
 }
 
-const DocumentFile = ({ projectId, entry, source, composing, children }: DocumentFileProps) => {
-  const { session, document, status, unsaved } = useFileSession(projectId, entry.ref, source, textCodec);
+interface OpenDocumentProps extends Pick<DocumentFileProps, "composing" | "children"> {
+  readonly session: EditedFile["session"];
+  readonly document: FileDocument<string>;
+}
+
+const OpenDocument = ({ session, document, composing, children }: OpenDocumentProps) => {
+  const [opened] = useState(() => ({ document, value: session.current() ?? document.value }));
+  return children({
+    value: document === opened.document ? opened.value : document.value,
+    editable: document.editable,
+    autoFocus: composing && document.editable,
+    onChange: session.edit,
+    className: "flex-1",
+  });
+};
+
+const DocumentFile = ({ entry, source, edited, composing, children }: DocumentFileProps) => {
+  const { session, document, status } = edited;
+  useEffect(() => session.receive(source), [session, source]);
   if (!document)
     return status === "failed" ? <Notice kind={itemKindOf(entry)}>Can’t open this file</Notice> : null;
   return (
-    <>
-      <FileSessionBanner status={status} session={session} />
-      <StatusSlot.Fill>{unsaved ? <UnsavedDot /> : null}</StatusSlot.Fill>
-      <ScrollArea className="h-full" contentClassName="flex min-h-full flex-col">
-        <Suspense key={document.revision} fallback={null}>
-          {children({
-            value: document.value,
-            editable: document.editable,
-            autoFocus: composing && document.editable,
-            onChange: session.edit,
-            className: "flex-1",
-          })}
-        </Suspense>
-      </ScrollArea>
-    </>
+    <ScrollArea className="h-full" contentClassName="flex min-h-full flex-col">
+      <Suspense key={document.revision} fallback={null}>
+        <OpenDocument session={session} document={document} composing={composing}>
+          {children}
+        </OpenDocument>
+      </Suspense>
+    </ScrollArea>
   );
 };
 
@@ -84,7 +97,13 @@ interface Props {
   readonly composing: boolean;
 }
 
-export const FileStage = ({ projectId, directory, entry, composing }: Props) => {
+const FileContent = ({
+  projectId,
+  directory,
+  entry,
+  edited,
+  composing,
+}: Props & { readonly edited: EditedFile }) => {
   const presentation = presentationOf(entry);
   const { source, isError } = useFileSource(projectId, directory, entry, presentation !== "none");
   if (presentation === "none") return <Notice kind={itemKindOf(entry)}>No preview available</Notice>;
@@ -100,10 +119,26 @@ export const FileStage = ({ projectId, directory, entry, composing }: Props) => 
         directory={directory}
         entry={entry}
         source={source}
+        edited={edited}
         composing={composing}
       />
     );
   if (presentation === "text")
-    return <TextFile projectId={projectId} entry={entry} source={source} composing={composing} />;
+    return (
+      <TextFile projectId={projectId} entry={entry} source={source} edited={edited} composing={composing} />
+    );
   return <Picture name={entry.name} source={source} url={pictureUrl(source, presentation)} />;
+};
+
+export const FileStage = (props: Props) => {
+  const { projectId, entry } = props;
+  const edited = useFileSession(projectId, entry.ref, textCodec);
+  const { session, document, status, unsaved } = edited;
+  return (
+    <>
+      {document ? <FileSessionBanner status={status} session={session} /> : null}
+      <StatusSlot.Fill>{unsaved ? <UnsavedDot /> : null}</StatusSlot.Fill>
+      <FileContent key={splitName(entry.name).extension.toLowerCase()} {...props} edited={edited} />
+    </>
+  );
 };
