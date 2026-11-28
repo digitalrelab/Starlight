@@ -1,4 +1,4 @@
-import { ColorQuery, EntryId, EntryKind, FileId, SourceId } from "@starlight/contracts";
+import { ColorQuery, EntryId, EntryKind, EntryRef, FileId, SourceId } from "@starlight/contracts";
 import { EntryStore, type FoundEntry, type StoredEntry, type UncatalogedEntry } from "@starlight/core";
 import { Array as Arr, Effect, Layer, Option, Schema } from "effect";
 import { SqlClient, SqlSchema } from "effect/sql";
@@ -48,6 +48,12 @@ const Removed = Schema.Struct({ file_id: Schema.NullOr(FileId) });
 
 const TRIGRAM = 3;
 
+const IN_GROUP = {
+  folders: "kind = 'directory'",
+  files: "kind != 'directory'",
+  all: "TRUE",
+};
+
 const phrase = (words: string) => `"${words.trim().replaceAll('"', '""')}"`;
 
 const successor = (text: string) =>
@@ -96,26 +102,46 @@ export const SqliteEntryStoreLive = Layer.effect(EntryStore)(
     const search = SqlSchema.findAll({
       Request: Schema.Struct({
         words: Schema.String,
-        group: Schema.Literals(["folders", "files"]),
+        group: Schema.Literals(["folders", "files", "all"]),
+        within: Schema.NullOr(Schema.Array(EntryRef)),
         includeHidden: Schema.Boolean,
         limit: Schema.Number,
       }),
       Result: Found,
-      execute: ({ words, group, includeHidden, limit }) => {
-        const filters = sql`AND ${visible(includeHidden)} ${group === "folders" ? sql`AND kind = 'directory'` : sql`AND kind != 'directory'`}`;
-        return words.trim().length >= TRIGRAM
-          ? sql`
-              SELECT source, parent, ${sql.literal(COLUMNS)} FROM entries
-              WHERE rowid IN (SELECT rowid FROM entry_words WHERE entry_words MATCH ${phrase(words)}) ${filters}
-              ORDER BY CASE instr(words, ${words}) WHEN 1 THEN 0 WHEN 0 THEN 2 ELSE 1 END, length(name), modified_at DESC
-              LIMIT ${limit}
-            `
-          : sql`
-              SELECT source, parent, ${sql.literal(COLUMNS)} FROM entries
-              WHERE words >= ${words} AND words < ${successor(words)} ${filters}
-              ORDER BY words
-              LIMIT ${limit}
-            `;
+      execute: ({ words, group, within, includeHidden, limit }) => {
+        const [matching, order] =
+          words.trim().length >= TRIGRAM
+            ? [
+                sql`rowid IN (SELECT rowid FROM entry_words WHERE entry_words MATCH ${phrase(words)})`,
+                sql`CASE instr(words, ${words}) WHEN 1 THEN 0 WHEN 0 THEN 2 ELSE 1 END, length(name), modified_at DESC`,
+              ]
+            : [sql`words >= ${words} AND words < ${successor(words)}`, sql`words`];
+        const inside = sql`
+          WHERE (source, parent) IN (
+            SELECT source, parent FROM (SELECT DISTINCT source, parent FROM matched) AS folders
+            WHERE EXISTS (
+              WITH RECURSIVE above (id) AS (
+                SELECT folders.parent
+                UNION
+                SELECT entries.parent FROM entries JOIN above ON entries.source = folders.source AND entries.id = above.id
+              )
+              SELECT 1 FROM above
+              WHERE (folders.source, above.id) IN (
+                SELECT value ->> 'source', value ->> 'id' FROM json_each(${JSON.stringify(within)})
+              )
+            )
+          )
+        `;
+        return sql`
+          WITH matched AS (
+            SELECT source, parent, words, ${sql.literal(COLUMNS)} FROM entries
+            WHERE ${matching} AND ${visible(includeHidden)} AND ${sql.literal(IN_GROUP[group])}
+          )
+          SELECT source, parent, ${sql.literal(COLUMNS)} FROM matched
+          ${within ? inside : sql.literal("")}
+          ORDER BY ${order}
+          LIMIT ${limit}
+        `;
       },
     });
 
