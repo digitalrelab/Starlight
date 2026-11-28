@@ -21,6 +21,7 @@ import { useStarlight } from "#renderer/lib/context.ts";
 import { useLatest } from "#renderer/lib/use-latest.ts";
 import { Column, type PanelColumn, type PanelControls } from "./column.tsx";
 import { useCachedEntries, useColumnEntries } from "./entries.ts";
+import { OverviewColumn } from "./overview.tsx";
 import { childOf, parentOf, type Place, stepToward, usePlace } from "./place.ts";
 import { PreviewColumn } from "./preview.tsx";
 import { usePaneWidths } from "./widths.ts";
@@ -197,28 +198,33 @@ export const PanelView = ({
   });
 
   const columnId = (depth: number) => `${id}column-${depth}`;
-  const previewId = `${id}preview`;
-  const lastPaneId = preview ? previewId : columnId(columns.length - 1);
-  const listAt = (key: string) => {
+  const detailId = `${id}detail`;
+  const nextWidth = widths.column(at.trail.length + 1).size;
+  const reservedWidth = Math.max(nextWidth, widths.detail.size);
+  const trailingWidth = revealed ? nextWidth : widths.detail.size;
+  const endRef = useRef<HTMLDivElement>(null);
+  const paneAt = (key: string) => {
     const column = columns.find(({ place }) => directoryKey(place.directory) === key);
-    const pane = column && document.getElementById(columnId(column.depth));
+    return column && document.getElementById(columnId(column.depth));
+  };
+  const listAt = (key: string) => {
+    const pane = paneAt(key);
     return pane && listIn(pane);
   };
-  const restoreFocus = useEffectEvent((key: string) => {
+  const onArrival = useEffectEvent((key: string) => {
+    endRef.current?.scrollIntoView({ block: "nearest", inline: "end" });
+    paneAt(key)?.scrollIntoView({ block: "nearest", inline: "nearest" });
     if (wantsFocus.current) listAt(key)?.focus({ preventScroll: true });
     wantsFocus.current = false;
   });
-  useLayoutEffect(() => restoreFocus(atKey), [atKey]);
-  useLayoutEffect(() => {
-    document.getElementById(lastPaneId)?.scrollIntoView({ block: "nearest", inline: "end" });
-  }, [lastPaneId]);
+  useLayoutEffect(() => onArrival(atKey), [atKey]);
 
   return (
     <div ref={rootRef} className="flex min-h-0 flex-1 flex-col">
       <ScrollArea
         orientation="horizontal"
         className="flex-1"
-        viewportClassName="scroll-pr-3"
+        viewportClassName="scroll-pr-1 scroll-pl-3"
         contentClassName="flex h-full p-3 pr-1"
       >
         {columns.map((column) => {
@@ -240,22 +246,36 @@ export const PanelView = ({
             </Fragment>
           );
         })}
-        {preview ? (
+        {revealed ? null : (
           <>
-            <PreviewColumn
-              key={selectionId(preview.entry)}
-              projectId={projectId}
-              elementId={previewId}
-              width={widths.preview.size}
-              directory={preview.directory}
-              entry={preview.entry}
-              defers={repeating}
-              onOpen={() => open(at, preview.entry)}
-              finalFocus={() => listAt(atKey)}
-            />
-            <ResizeHandle controls={previewId} label="Resize preview" {...widths.preview} />
+            {preview ? (
+              <PreviewColumn
+                key={selectionId(preview.entry)}
+                projectId={projectId}
+                elementId={detailId}
+                width={widths.detail.size}
+                directory={preview.directory}
+                entry={preview.entry}
+                defers={repeating}
+                onOpen={() => open(at, preview.entry)}
+                finalFocus={() => listAt(atKey)}
+              />
+            ) : (
+              <OverviewColumn
+                key={atKey}
+                projectId={projectId}
+                elementId={detailId}
+                width={widths.detail.size}
+                directory={at.directory}
+                name={at.trail.at(-1)?.name ?? projectName}
+                entries={current}
+                selection={selection}
+              />
+            )}
+            <ResizeHandle controls={detailId} label="Resize preview" {...widths.detail} />
           </>
-        ) : null}
+        )}
+        <div ref={endRef} className="shrink-0" style={{ width: reservedWidth - trailingWidth }} />
       </ScrollArea>
       <DirectoryFooter selection={selection} total={current?.length ?? 0} />
     </div>

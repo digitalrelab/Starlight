@@ -76,6 +76,7 @@ export const createSelection = () => {
       if (!positions.has(id) || (state.focus === id && state.ids.has(id))) return;
       commit(state.ids.has(id) ? { ...state, focus: id } : only(id));
     },
+    ids: () => state.ids,
     has: (id: string) => state.ids.has(id),
     sole: () => (state.ids.size === 1 ? state.ids.values().next().value : undefined),
     selectedCount: () => state.ids.size,
@@ -91,6 +92,9 @@ export const selectedEntries = (selection: SelectionStore, entries: ReadonlyArra
 
 export const useIsSelected = (selection: SelectionStore, id: string) =>
   useSyncExternalStore(selection.subscribe, () => selection.has(id));
+
+export const useSelectedIds = (selection: SelectionStore) =>
+  useSyncExternalStore(selection.subscribe, selection.ids);
 
 export const useSelectedCount = (selection: SelectionStore) =>
   useSyncExternalStore(selection.subscribe, selection.selectedCount);
