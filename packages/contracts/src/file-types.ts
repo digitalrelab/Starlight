@@ -17,6 +17,9 @@ export const FileKind = Schema.Literals([
 ]);
 export type FileKind = typeof FileKind.Type;
 
+export const ItemKind = Schema.Literals(["folder", ...FileKind.literals]);
+export type ItemKind = typeof ItemKind.Type;
+
 const KIND_EXTENSIONS: Readonly<Record<FileKind, ReadonlyArray<string>>> = {
   image: [
     "jpg",
@@ -135,6 +138,8 @@ const extensionOf = (name: string) => {
   const dot = name.lastIndexOf(".");
   return dot <= 0 ? "" : name.slice(dot + 1).toLowerCase();
 };
+
+export const extensionsOf = (kind: FileKind) => KIND_EXTENSIONS[kind];
 
 export const fileKindOf = (name: string): FileKind => KIND_BY_EXTENSION.get(extensionOf(name)) ?? "other";
 

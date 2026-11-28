@@ -1,10 +1,11 @@
-import { ColorQuery, EntryId, EntryKind, EntryRef, FileId, SourceId, SourceKey } from "@starlight/contracts";
+import { EntryId, EntryKind, EntryRef, FileId, SearchQuery, SourceId, SourceKey } from "@starlight/contracts";
 import { EntryStore, type FoundEntry, type StoredEntry, type UncatalogedEntry } from "@starlight/core";
 import { Array as Arr, Effect, Layer, Option, Schema } from "effect";
 import { SqlClient, SqlSchema } from "effect/sql";
 import { BATCH_SIZE, batched } from "./batched.ts";
+import { requirementsOf, satisfies } from "./conditions.ts";
 import { wordsOf } from "./entry-words.ts";
-import { colorMatches } from "./swatches.ts";
+import { rankedByColor } from "./swatches.ts";
 
 const Row = Schema.Struct({
   id: EntryId,
@@ -43,12 +44,6 @@ const Uncataloged = Schema.Struct({ ...Row.fields, parent: EntryId, cataloged: S
 const Removed = Schema.Struct({ file_id: Schema.NullOr(FileId) });
 
 const TRIGRAM = 3;
-
-const IN_GROUP = {
-  folders: "kind = 'directory'",
-  files: "kind != 'directory'",
-  all: "TRUE",
-};
 
 const phrase = (words: string) => `"${words.trim().replaceAll('"', '""')}"`;
 
@@ -95,47 +90,49 @@ export const SqliteEntryStoreLive = Layer.effect(EntryStore)(
       `,
     });
 
+    const named = (text: string) => {
+      const words = wordsOf(text);
+      return words.trim().length >= TRIGRAM
+        ? {
+            matching: sql`rowid IN (SELECT rowid FROM entry_words WHERE entry_words MATCH ${phrase(words)})`,
+            order: sql`CASE instr(words, ${words}) WHEN 1 THEN 0 WHEN 0 THEN 2 ELSE 1 END, length(name), modified_at DESC`,
+          }
+        : { matching: sql`words >= ${words} AND words < ${successor(words)}`, order: sql`words` };
+    };
+
+    const inside = (roots: ReadonlyArray<typeof EntryRef.Encoded>) => sql`
+      (source, parent) IN (
+        WITH RECURSIVE folders (source, id) AS (
+          SELECT value ->> 'source', value ->> 'id' FROM json_each(${JSON.stringify(roots)})
+          UNION
+          SELECT entries.source, entries.id
+          FROM entries JOIN folders ON entries.source = folders.source AND entries.parent = folders.id
+          WHERE entries.kind = 'directory'
+        )
+        SELECT source, id FROM folders
+      )
+    `;
+
     const search = SqlSchema.findAll({
       Request: Schema.Struct({
-        words: Schema.String,
-        group: Schema.Literals(["folders", "files", "all"]),
+        ...SearchQuery.fields,
         within: Schema.NullOr(Schema.Array(EntryRef)),
-        includeHidden: Schema.Boolean,
-        limit: Schema.Number,
       }),
       Result: Found,
-      execute: ({ words, group, within, includeHidden, limit }) => {
-        const [matching, order] =
-          words.trim().length >= TRIGRAM
-            ? [
-                sql`rowid IN (SELECT rowid FROM entry_words WHERE entry_words MATCH ${phrase(words)})`,
-                sql`CASE instr(words, ${words}) WHEN 1 THEN 0 WHEN 0 THEN 2 ELSE 1 END, length(name), modified_at DESC`,
-              ]
-            : [sql`words >= ${words} AND words < ${successor(words)}`, sql`words`];
-        const inside = sql`
-          WHERE (source, parent) IN (
-            SELECT source, parent FROM (SELECT DISTINCT source, parent FROM matched) AS folders
-            WHERE EXISTS (
-              WITH RECURSIVE above (id) AS (
-                SELECT folders.parent
-                UNION
-                SELECT entries.parent FROM entries JOIN above ON entries.source = folders.source AND entries.id = above.id
-              )
-              SELECT 1 FROM above
-              WHERE (folders.source, above.id) IN (
-                SELECT value ->> 'source', value ->> 'id' FROM json_each(${JSON.stringify(within)})
-              )
-            )
-          )
-        `;
+      execute: ({ text, where, within, includeHidden, limit }) => {
+        const name = text === "" ? null : named(text);
+        const required = where ? requirementsOf(where) : [];
+        const ranking = name ? undefined : required.find((each) => each._tag === "Color");
         return sql`
-          WITH matched AS (
-            SELECT source, parent, words, ${sql.literal(COLUMNS)} FROM entries
-            WHERE ${matching} AND ${visible(includeHidden)} AND ${sql.literal(IN_GROUP[group])}
-          )
-          SELECT source, ${sql.literal(COLUMNS)} FROM matched
-          ${within ? inside : sql.literal("")}
-          ORDER BY ${order}
+          SELECT source, ${sql.literal(COLUMNS)}
+          FROM entries ${ranking ? sql`JOIN (${rankedByColor(sql, ranking.color)}) AS colored USING (file_id)` : sql.literal("")}
+          WHERE ${sql.and([
+            visible(includeHidden),
+            ...(name ? [name.matching] : []),
+            ...(within ? [inside(within)] : []),
+            ...required.filter((each) => each !== ranking).map((each) => satisfies(sql, each)),
+          ])}
+          ORDER BY ${name?.order ?? (ranking ? sql`colored.relevance` : sql`modified_at DESC`)}
           LIMIT ${limit}
         `;
       },
@@ -156,18 +153,6 @@ export const SqliteEntryStoreLive = Layer.effect(EntryStore)(
         WHERE source = ${source} AND kind = 'file' AND ignored = 0 AND concealed = 0 AND cataloged < ${version}
         ${after ? sql`AND (cataloged, parent, id) > (${after.cataloged}, ${after.parent}, ${after.id})` : sql.literal("")}
         ORDER BY cataloged, parent, id
-        LIMIT ${limit}
-      `,
-    });
-
-    const searchColor = SqlSchema.findAll({
-      Request: Schema.Struct({ color: ColorQuery, includeHidden: Schema.Boolean, limit: Schema.Number }),
-      Result: Found,
-      execute: ({ color, includeHidden, limit }) => sql`
-        SELECT source, ${sql.literal(COLUMNS)}
-        FROM entries JOIN (${colorMatches(sql, color)}) AS matched USING (file_id)
-        WHERE ${visible(includeHidden)}
-        ORDER BY matched.relevance
         LIMIT ${limit}
       `,
     });
@@ -266,10 +251,7 @@ export const SqliteEntryStoreLive = Layer.effect(EntryStore)(
             }
           }),
         ),
-      search: ({ text, ...query }) =>
-        search({ ...query, words: wordsOf(text) }).pipe(Effect.map(Arr.map(toFound)), Effect.orDie),
-      searchColor: (color, includeHidden, limit) =>
-        searchColor({ color, includeHidden, limit }).pipe(Effect.map(Arr.map(toFound)), Effect.orDie),
+      search: (query) => search(query).pipe(Effect.map(Arr.map(toFound)), Effect.orDie),
       remove: (source, ids, keep) =>
         sql
           .withTransaction(

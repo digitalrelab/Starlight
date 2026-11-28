@@ -1,4 +1,5 @@
 import type {
+  Condition,
   EntryRef,
   LinkBase,
   LocatedEntry,
@@ -17,7 +18,12 @@ import { ChatStore, EntryStore, FileTokens, type SourceEntry } from "./ports.ts"
 import { locationIn, ownerOf, Projects } from "./projects.ts";
 import { EntrySearch } from "./search.ts";
 
+const FOLDER_LIMIT = 8;
+const FILE_LIMIT = 24;
 const CHAT_LIMIT = 6;
+
+const FOLDERS: Condition = { _tag: "Kind", kinds: ["folder"] };
+const FILES: Condition = { _tag: "Not", condition: FOLDERS };
 
 const NO_PATHS: (ref: EntryRef) => string | null = () => null;
 
@@ -53,14 +59,17 @@ export class References extends Context.Service<
           Option.isSome(stored) && stored.value.key === key ? stored.value.fileId : null,
         );
 
-      const searchPlaces = (query: string, preferred: ProjectId | null, includeHidden: boolean) =>
-        query === ""
+      const searchPlaces = (text: string, preferred: ProjectId | null, includeHidden: boolean) =>
+        text === ""
           ? Effect.map(projects.list, (all) =>
               Arr.dedupeWith(all.flatMap(mountsOf), (a, b) => Equal.equals(a.mount.root, b.mount.root)),
             )
           : Effect.map(
-              entrySearch.search(query, preferred, includeHidden),
-              Arr.map((match) => ({ _tag: "Entry" as const, ...match })),
+              Effect.all([
+                entrySearch.search({ text, where: FOLDERS, includeHidden, limit: FOLDER_LIMIT }, preferred),
+                entrySearch.search({ text, where: FILES, includeHidden, limit: FILE_LIMIT }, preferred),
+              ]),
+              (groups) => groups.flat().map((match) => ({ _tag: "Entry" as const, ...match })),
             );
 
       const relativePaths = (base: LinkBase | null) => {

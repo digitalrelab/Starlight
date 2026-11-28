@@ -1,5 +1,5 @@
+import type { ItemKind } from "@starlight/client";
 import type { ReactElement } from "react";
-import type { ItemKind } from "#renderer/features/files/kind-icon.tsx";
 
 export interface NamingSlot {
   readonly entry: string | null;

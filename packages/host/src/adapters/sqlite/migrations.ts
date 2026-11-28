@@ -3,6 +3,7 @@ import { Effect } from "effect";
 import { Migrator, SqlClient, type SqlError } from "effect/sql";
 import { BATCH_SIZE } from "./batched.ts";
 import { wordsOf } from "./entry-words.ts";
+import { backfillProperties } from "./properties.ts";
 import { insertSwatches } from "./swatches.ts";
 
 export const migrations = Migrator.fromRecord({
@@ -345,5 +346,30 @@ export const migrations = Migrator.fromRecord({
     const sql = yield* SqlClient.SqlClient;
     yield* sql`ALTER TABLE chat_messages ADD COLUMN unfinished INTEGER NOT NULL DEFAULT 0`;
     yield* sql`CREATE INDEX chat_messages_by_unfinished ON chat_messages (id) WHERE unfinished = 1`;
+  }),
+  "0023_search_filters": Effect.gen(function* () {
+    const sql = yield* SqlClient.SqlClient;
+    yield* sql`
+      ALTER TABLE entries ADD COLUMN extension TEXT GENERATED ALWAYS AS (
+        CASE
+          WHEN instr(substr(name, 2), '.') > 0 THEN lower(replace(name, rtrim(name, replace(name, '.', '')), ''))
+          ELSE ''
+        END
+      ) VIRTUAL
+    `;
+    yield* sql`CREATE INDEX entries_by_extension ON entries (extension, modified_at)`;
+    yield* sql`CREATE INDEX entries_by_modified ON entries (modified_at)`;
+    yield* sql`CREATE INDEX folders_by_parent ON entries (source, parent, id) WHERE kind = 'directory'`;
+    yield* sql`
+      CREATE TABLE properties (
+        file_id TEXT NOT NULL,
+        fact TEXT NOT NULL,
+        key TEXT NOT NULL,
+        value NOT NULL,
+        PRIMARY KEY (file_id, fact, key)
+      ) WITHOUT ROWID
+    `;
+    yield* backfillProperties(sql);
+    yield* sql`CREATE INDEX properties_by_value ON properties (key, value)`;
   }),
 });

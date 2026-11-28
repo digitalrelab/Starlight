@@ -7,7 +7,6 @@ import type {
   ChatMessage,
   Chat,
   ChatId,
-  ColorQuery,
   CreatableKind,
   Dimensions,
   EntryId,
@@ -33,6 +32,7 @@ import type {
   Project,
   ProjectIcon,
   ProjectId,
+  SearchQuery,
   UsagePeak,
 } from "@starlight/contracts";
 import { FileVersion } from "@starlight/contracts";
@@ -168,12 +168,8 @@ export interface FoundEntry extends StoredEntry {
   readonly source: SourceId;
 }
 
-export interface EntryQuery {
-  readonly text: string;
-  readonly group: "folders" | "files" | "all";
+export interface EntryQuery extends SearchQuery {
   readonly within: ReadonlyArray<EntryRef> | null;
-  readonly includeHidden: boolean;
-  readonly limit: number;
 }
 
 export class EntryStore extends Context.Service<
@@ -197,11 +193,6 @@ export class EntryStore extends Context.Service<
       keep: ReadonlyArray<EntryId>,
     ) => Effect.Effect<ReadonlyArray<FileId>>;
     readonly search: (query: EntryQuery) => Effect.Effect<ReadonlyArray<FoundEntry>>;
-    readonly searchColor: (
-      color: ColorQuery,
-      includeHidden: boolean,
-      limit: number,
-    ) => Effect.Effect<ReadonlyArray<FoundEntry>>;
     readonly uncataloged: (
       source: SourceId,
       version: number,

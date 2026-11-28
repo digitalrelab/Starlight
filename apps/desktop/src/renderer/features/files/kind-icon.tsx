@@ -13,11 +13,9 @@ import {
   TextFontIcon,
   Video01Icon,
 } from "@hugeicons-pro/core-solid-rounded";
-import { type Entry, type FileKind, fileKindOf } from "@starlight/client";
+import { type Entry, fileKindOf, type ItemKind } from "@starlight/client";
 import { cn, Icon, type IconProps } from "@starlight/ui";
 import { MarkdownIcon } from "./markdown-icon.ts";
-
-export type ItemKind = "folder" | FileKind;
 
 interface KindDefinition {
   readonly label: string;
