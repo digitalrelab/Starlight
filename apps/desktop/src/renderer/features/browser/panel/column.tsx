@@ -173,7 +173,7 @@ export const Column = memo(
         entries={entries ?? []}
         selection={selection}
         disabled={!isCurrent}
-        onCompose={(file) => controls.compose(directory, file)}
+        onCompose={controls.compose}
       >
         {card}
       </ListingActions>

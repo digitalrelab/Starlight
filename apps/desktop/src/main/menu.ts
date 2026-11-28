@@ -1,6 +1,6 @@
 import { BrowserWindow, Menu, type MenuItemConstructorOptions } from "electron";
 import { Channel } from "#shared/channels.ts";
-import { COMMAND_PALETTE_KEY } from "#shared/command-palette.ts";
+import { COMMAND_PALETTE_KEY, CREATE_PALETTE_KEY } from "#shared/command-palette.ts";
 import { PROJECT_SWITCHER_KEY } from "#shared/project-switcher.ts";
 import type { ZoomStep } from "#shared/zoom.ts";
 import { historyMenu } from "./history.ts";
@@ -18,7 +18,23 @@ export const installMenu = () =>
   Menu.setApplicationMenu(
     Menu.buildFromTemplate([
       { role: "appMenu" },
-      { role: "fileMenu" },
+      {
+        label: "File",
+        submenu: [
+          {
+            label: "New…",
+            accelerator: `CommandOrControl+${CREATE_PALETTE_KEY}`,
+            click: () => sendToFocused(Channel.createPalette),
+          },
+          {
+            label: "New Folder",
+            accelerator: `CommandOrControl+Shift+${CREATE_PALETTE_KEY}`,
+            click: () => sendToFocused(Channel.newFolder),
+          },
+          { type: "separator" },
+          { role: "close" },
+        ],
+      },
       { role: "editMenu" },
       {
         label: "View",

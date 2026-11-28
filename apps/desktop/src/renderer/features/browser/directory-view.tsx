@@ -68,7 +68,7 @@ export const DirectoryView = ({
       directory={directory}
       entries={entries}
       selection={selection}
-      onCompose={(file) => onCompose(directory, file)}
+      onCompose={onCompose}
     >
       {listing}
     </ListingActions>

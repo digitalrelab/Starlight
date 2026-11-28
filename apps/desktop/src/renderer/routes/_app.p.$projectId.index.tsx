@@ -23,7 +23,6 @@ import { LayoutSwitcher } from "#renderer/features/browser/layout-switcher.tsx";
 import { useListedEntries } from "#renderer/features/browser/listed-entries.ts";
 import { SortMenu } from "#renderer/features/browser/sort-controls.tsx";
 import { layouts } from "#renderer/features/browser/layouts/registry.ts";
-import { NewEntryMenu } from "#renderer/features/browser/naming/new-entry-menu.tsx";
 import { PanelView } from "#renderer/features/browser/panel/panel-view.tsx";
 import { useFoldersAhead } from "#renderer/features/browser/use-folders-ahead.ts";
 import { PageError } from "#renderer/features/shell/page-error.tsx";
@@ -108,14 +107,6 @@ function Browser() {
       <PageHeader
         actions={
           <>
-            {directory ? (
-              <NewEntryMenu
-                projectId={projectId}
-                directory={directory}
-                entries={listing.entries}
-                onCompose={(created) => onCompose(directory, created)}
-              />
-            ) : null}
             <AddMountButton projectId={projectId} />
             {layouts[layout].sortsByColumn ? null : <SortMenu projectId={projectId} />}
             <LayoutSwitcher value={layout} onChange={preference.set} />

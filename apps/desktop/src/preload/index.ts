@@ -33,6 +33,14 @@ ipcRenderer.on(Channel.commandPalette, () => {
   window.postMessage({ type: Channel.commandPalette }, "*");
 });
 
+ipcRenderer.on(Channel.createPalette, () => {
+  window.postMessage({ type: Channel.createPalette }, "*");
+});
+
+ipcRenderer.on(Channel.newFolder, () => {
+  window.postMessage({ type: Channel.newFolder }, "*");
+});
+
 ipcRenderer.on(Channel.projectSwitcher, () => {
   window.postMessage({ type: Channel.projectSwitcher }, "*");
 });

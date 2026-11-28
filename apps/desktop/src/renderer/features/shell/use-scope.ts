@@ -16,7 +16,7 @@ export const useScope = () => {
   return { agent: onAgent || chatProjectId === null, projectId: projectId ?? chatProjectId ?? null };
 };
 
-export const useScopeDirectory = (projectId: string): EntryRef | null => {
+export const useScopeDirectory = (projectId: string | null): EntryRef | null => {
   const viewing = useMatch({
     from: "/_app/p/$projectId/",
     shouldThrow: false,

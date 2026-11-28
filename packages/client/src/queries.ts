@@ -23,6 +23,13 @@ import type { StarlightClient } from "./client.ts";
 import { createFileSession, type FileSessionOptions } from "./file-session.ts";
 import { entryKey, type LinkBase, linkBaseKey } from "./refs.ts";
 
+export interface EntryCreation {
+  readonly projectId: string;
+  readonly directory: EntryRef;
+  readonly name: string;
+  readonly kind: CreatableKind;
+}
+
 export type NameRequest = { readonly name: string } & (
   | { readonly kind: CreatableKind }
   | { readonly entry: EntryRef }
@@ -295,6 +302,14 @@ const createMutations = (client: StarlightClient, queryClient: QueryClient, quer
         cacheProject(queryClient, queries, project);
         return queryClient.invalidateQueries(queries.entries(projectId, null));
       },
+    }),
+
+  createEntry: () =>
+    mutationOptions({
+      mutationFn: ({ projectId, directory, name, kind }: EntryCreation) =>
+        client.entries.create(projectId, directory, name, kind),
+      onSuccess: (_created, { projectId, directory }) =>
+        queryClient.invalidateQueries(queries.entries(projectId, directory)),
     }),
 
   nameEntry: (projectId: string, directory: EntryRef) =>
