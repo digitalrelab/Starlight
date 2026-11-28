@@ -1,5 +1,5 @@
-import type { EntryId, SourceId } from "@starlight/contracts";
-import { type Duration, Effect, Layer, Option, Stream } from "effect";
+import type { SourceId } from "@starlight/contracts";
+import { Array as Arr, type Duration, Effect, Layer, Option, Stream } from "effect";
 import { Catalog } from "./catalog.ts";
 import { EntryIndex } from "./entry-index.ts";
 import {
@@ -17,16 +17,6 @@ const SETTLE: Duration.Input = "2 seconds";
 const isIdentified = (entry: UncatalogedEntry): entry is UncatalogedEntry & IdentifiedEntry =>
   entry.fileId !== null;
 
-const byParent = (entries: ReadonlyArray<UncatalogedEntry>) => {
-  const groups = new Map<EntryId, Array<UncatalogedEntry>>();
-  for (const entry of entries) {
-    const group = groups.get(entry.parent);
-    if (group) group.push(entry);
-    else groups.set(entry.parent, [entry]);
-  }
-  return groups;
-};
-
 export const CatalogerLive = Layer.effectDiscard(
   Effect.gen(function* () {
     const store = yield* EntryStore;
@@ -38,13 +28,12 @@ export const CatalogerLive = Layer.effectDiscard(
       source: SourceId,
       driver: SourceDriver,
       version: number,
-      parent: EntryId,
-      entries: ReadonlyArray<UncatalogedEntry>,
+      entries: Arr.NonEmptyReadonlyArray<UncatalogedEntry>,
     ) {
-      const directory = { source, id: parent };
+      const directory = { source, id: Arr.headNonEmpty(entries).parent };
       const candidates = entries.filter(isIdentified).filter(driver.extractors.dimensions.accepts);
       if (candidates.length > 0) {
-        if (Option.isNone(yield* Effect.option(driver.stat(parent)))) return;
+        if (Option.isNone(yield* Effect.option(driver.stat(directory.id)))) return;
         const dimensions = yield* catalog.directory("dimensions", driver, directory, candidates);
         const media = candidates.filter((entry) => dimensions.has(entry.id));
         yield* catalog.directory("duration", driver, directory, media);
@@ -53,29 +42,30 @@ export const CatalogerLive = Layer.effectDiscard(
       yield* store.markCataloged(source, entries, version);
     });
 
-    const sweep = Effect.fnUntraced(function* (source: SourceId, driver: SourceDriver) {
-      const version = catalog.versionOf(driver);
-      let after: UncatalogedEntry | null = null;
-      while (true) {
-        const page: ReadonlyArray<UncatalogedEntry> = yield* store.uncataloged(
-          source,
-          version,
-          after,
-          PAGE_SIZE,
-        );
+    const sweep = (
+      source: SourceId,
+      driver: SourceDriver,
+      version: number,
+      after: UncatalogedEntry | null,
+    ): Effect.Effect<void> =>
+      Effect.flatMap(store.uncataloged(source, version, after, PAGE_SIZE), (page) => {
         const last = page.at(-1);
-        if (!last) return;
-        for (const [parent, entries] of byParent(page)) {
-          yield* catalogDirectory(source, driver, version, parent, entries);
-        }
-        after = last;
-      }
-    });
+        if (!last) return Effect.void;
+        return Effect.forEach(
+          Object.values(Arr.groupBy(page, (entry) => entry.parent)),
+          (entries) => catalogDirectory(source, driver, version, entries),
+          { discard: true },
+        ).pipe(Effect.andThen(sweep(source, driver, version, last)));
+      });
 
-    yield* Stream.concat(Stream.succeed(undefined), index.updates).pipe(
+    yield* Stream.concat(Stream.succeed(undefined), index.changes).pipe(
       Stream.debounce(SETTLE),
       Stream.runForEach(() =>
-        Effect.forEach(drivers, ([source, driver]) => sweep(source, driver), { discard: true }),
+        Effect.forEach(
+          drivers,
+          ([source, driver]) => sweep(source, driver, catalog.versionOf(driver), null),
+          { discard: true },
+        ),
       ),
       Effect.catchCause((cause) => Effect.logWarning("Cataloging stopped", cause)),
       Effect.forkScoped,

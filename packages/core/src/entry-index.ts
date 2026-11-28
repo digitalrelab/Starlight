@@ -46,7 +46,7 @@ export class EntryIndex extends Context.Service<
     readonly forget: (source: SourceId, ids: ReadonlyArray<EntryId>) => Effect.Effect<void>;
     readonly roots: Effect.Effect<ReadonlyArray<EntryRef>>;
     readonly drop: (root: EntryRef, keep: ReadonlyArray<EntryId>) => Effect.Effect<void>;
-    readonly updates: Stream.Stream<void>;
+    readonly changes: Stream.Stream<void>;
   }
 >()("@starlight/core/EntryIndex") {
   static readonly layer = Layer.effect(EntryIndex)(
@@ -199,7 +199,7 @@ export class EntryIndex extends Context.Service<
         forget,
         roots: store.roots,
         drop,
-        updates: Stream.fromPubSub(saved),
+        changes: Stream.fromPubSub(saved),
       });
     }),
   );
