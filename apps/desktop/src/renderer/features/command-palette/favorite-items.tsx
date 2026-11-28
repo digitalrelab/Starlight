@@ -3,9 +3,9 @@ import { type CommandItem, Icon } from "@starlight/ui";
 import { useNavigate } from "@tanstack/react-router";
 import { useFavorites } from "#renderer/features/favorites/favorites.ts";
 import { favoriteAction } from "#renderer/features/favorites/star.tsx";
-import { locationLink } from "#renderer/features/files/entry-link.ts";
+import { locationLink } from "#renderer/features/navigation/entry-links.ts";
 import { itemKindOf, KindIcon } from "#renderer/features/files/kind-icon.tsx";
-import { useShownReference } from "#renderer/features/references/shown-references.ts";
+import { useShownReference } from "#renderer/features/navigation/shown-references.ts";
 
 interface FavoriteItems {
   readonly items: ReadonlyArray<CommandItem>;

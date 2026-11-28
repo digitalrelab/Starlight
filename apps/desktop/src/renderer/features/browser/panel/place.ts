@@ -1,6 +1,6 @@
 import { type Crumb, type Entry, type EntryRef, entryKey } from "@starlight/client";
 import { useEffectEvent, useLayoutEffect, useRef, useState } from "react";
-import { directoryKey } from "#renderer/features/browser/directory-search.ts";
+import { directoryKey } from "#renderer/features/navigation/directory-search.ts";
 import type { PathStep, Place } from "#renderer/features/browser/path.ts";
 
 export const childOf = (place: Place, { ref, name }: Entry): PathStep => ({

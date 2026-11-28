@@ -1,10 +1,10 @@
 import { RefreshDotIcon } from "@hugeicons-pro/core-stroke-rounded";
-import { Markdown } from "@starlight/markdown";
 import { Button, cn, Icon, Item, StatusPill } from "@starlight/ui";
 import { useMutation, useQuery } from "@tanstack/react-query";
 import { useStarlight } from "#renderer/lib/context.ts";
 import { UpdateAction } from "./update-action.tsx";
 import { updateStatus } from "./update-status.ts";
+import { WhatsNew } from "./whats-new.tsx";
 
 export const UpdateSettings = () => {
   const { queries, mutations } = useStarlight();
@@ -37,9 +37,9 @@ export const UpdateSettings = () => {
           )}
         </Item.Root>
       </Item.List>
-      {updater.update?.releaseNotes ? (
+      {updater.update?.changes ? (
         <Item.List className="py-4">
-          <Markdown value={updater.update.releaseNotes} />
+          <WhatsNew version={updater.update.version} changes={updater.update.changes} />
         </Item.List>
       ) : null}
     </>

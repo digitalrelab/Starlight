@@ -1,7 +1,7 @@
 import { ArrowRight01Icon } from "@hugeicons-pro/core-stroke-rounded";
 import { Collapsible as BaseCollapsible } from "@base-ui/react";
 import { cn } from "cn";
-import type { ComponentProps } from "react";
+import type { ComponentProps, ReactNode } from "react";
 import { Icon } from "./icon.tsx";
 
 interface TriggerProps extends Omit<ComponentProps<typeof BaseCollapsible.Trigger>, "className"> {
@@ -33,9 +33,17 @@ const Indicator = () => (
   />
 );
 
+const Summary = ({ children }: { readonly children: ReactNode }) => (
+  <Trigger className="flex w-fit items-center gap-1 rounded-md text-subtle select-none focus-ring">
+    {children}
+    <Indicator />
+  </Trigger>
+);
+
 export const Collapsible = {
   Root: BaseCollapsible.Root,
   Trigger,
   Panel,
   Indicator,
+  Summary,
 };

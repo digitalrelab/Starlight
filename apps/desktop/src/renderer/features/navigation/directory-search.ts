@@ -1,5 +1,4 @@
 import { type EntryRef, entryKey, entryRef } from "@starlight/client";
-import { linkOptions } from "@tanstack/react-router";
 
 export interface DirectorySearch {
   readonly source?: string;
@@ -30,14 +29,3 @@ export const toFileSearch = (directory: EntryRef, file: EntryRef): DirectorySear
   ...toDirectorySearch(directory),
   file: file.id,
 });
-
-export const directoryLink = (projectId: string, directory: EntryRef | null) =>
-  linkOptions({ to: "/p/$projectId", params: { projectId }, search: toDirectorySearch(directory) });
-
-export const composeLink = (projectId: string, directory: EntryRef, file: EntryRef) =>
-  linkOptions({
-    to: "/p/$projectId",
-    params: { projectId },
-    search: toFileSearch(directory, file),
-    state: { fromDirectory: true, composing: entryKey(file) },
-  });

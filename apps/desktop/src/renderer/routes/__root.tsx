@@ -9,8 +9,8 @@ import {
   useInterfaceZoom,
   useNativeColorScheme,
 } from "#renderer/features/settings/appearance.ts";
-import { useHiddenFilesToggle } from "#renderer/features/settings/files.ts";
-import { AppShell } from "#renderer/features/shell/app-shell.tsx";
+import { useHiddenFilesToggle } from "#renderer/features/files/hidden-files.ts";
+import { AppShell } from "#renderer/features/app/app-shell.tsx";
 import { type RouterContext, useStarlight } from "#renderer/lib/context.ts";
 import { useStore } from "#renderer/lib/store.ts";
 import { useWindowReady } from "#renderer/lib/use-window-ready.ts";
