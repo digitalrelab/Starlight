@@ -37,6 +37,7 @@ export class References extends Context.Service<
       query: string,
       preferred: ProjectId | null,
       includeHidden: boolean,
+      relativeTo: EntryRef | null,
     ) => Effect.Effect<ReadonlyArray<ReferenceMatch>>;
     readonly locate: (ref: EntryRef) => Effect.Effect<EntryLocation, SourceUnavailable | SourceError>;
     readonly resolve: (
@@ -65,15 +66,34 @@ export class References extends Context.Service<
           ? Effect.map(projects.list, (all) => Arr.dedupeWith(all.flatMap(rootsOf), sameRef))
           : entrySearch.search(query, preferred, includeHidden);
 
+      const relativePaths = (relativeTo: EntryRef | null) =>
+        relativeTo === null
+          ? Effect.succeed(() => null)
+          : Effect.map(
+              Effect.option(projects.driverFor(relativeTo.source)),
+              (driver) => (ref: EntryRef) =>
+                Option.isSome(driver) && ref.source === relativeTo.source
+                  ? driver.value.relative(driver.value.parent(relativeTo.id), ref.id)
+                  : null,
+            );
+
       return References.of({
-        search: Effect.fn("References.search")(function* (query, preferred, includeHidden) {
+        search: Effect.fn("References.search")(function* (query, preferred, includeHidden, relativeTo) {
           const text = query.trim();
-          const [entries, found] = yield* Effect.all(
-            [searchEntries(text, preferred, includeHidden), chats.search(text, CHAT_LIMIT)],
+          const [entries, found, relativePathTo] = yield* Effect.all(
+            [
+              searchEntries(text, preferred, includeHidden),
+              chats.search(text, CHAT_LIMIT),
+              relativePaths(relativeTo),
+            ],
             { concurrency: "unbounded" },
           );
           return [
-            ...entries.map((match): ReferenceMatch => ({ _tag: "Entry", ...match })),
+            ...entries.map((match): ReferenceMatch => ({
+              _tag: "Entry",
+              ...match,
+              relativePath: relativePathTo(match.ref),
+            })),
             ...found.map((chat): ReferenceMatch => ({ _tag: "Chat", id: chat.id, title: chat.title })),
           ];
         }),

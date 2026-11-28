@@ -14,6 +14,7 @@ import { Catalog } from "./catalog.ts";
 import { FileTokens, type SourceChange } from "./ports.ts";
 import { hasTransparency } from "./processors/traits.ts";
 import { Projects } from "./projects.ts";
+import { SourceWatch } from "./source-watch.ts";
 
 const appearanceOf = (
   placeholder: string | null = null,
@@ -42,6 +43,7 @@ export class MediaLibrary extends Context.Service<
       const tokens = yield* FileTokens;
       const catalog = yield* Catalog;
       const index = yield* EntryIndex;
+      const sourceWatch = yield* SourceWatch;
 
       const locate = Effect.fnUntraced(function* (projectId: ProjectId, requested: EntryRef) {
         const located = yield* projects.locateDirectory(projectId, requested);
@@ -104,8 +106,8 @@ export class MediaLibrary extends Context.Service<
           requested === null
             ? Stream.empty
             : Stream.unwrap(
-                Effect.map(projects.locateDirectory(projectId, requested), ({ mount, driver, directory }) =>
-                  driver.watch(mount.root.id).pipe(
+                Effect.map(projects.locateDirectory(projectId, requested), ({ directory }) =>
+                  sourceWatch.changes(directory).pipe(
                     Stream.filter(touches(directory.id)),
                     Stream.switchMap(() => processDirectory(projectId, requested)),
                   ),

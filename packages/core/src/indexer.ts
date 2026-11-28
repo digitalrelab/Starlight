@@ -4,6 +4,7 @@ import { EntryIndex } from "./entry-index.ts";
 import { type IgnoreMatcher, IgnoreRules } from "./ignore-rules.ts";
 import type { SourceChange, SourceDriver } from "./ports.ts";
 import { Projects } from "./projects.ts";
+import { SourceWatch } from "./source-watch.ts";
 
 const SYNC_CONCURRENCY = 8;
 const CHANGE_BATCH = 256;
@@ -16,26 +17,25 @@ interface Root {
 
 const keyOf = ({ source, id }: EntryRef) => JSON.stringify([source, id]);
 
+const buried = (ignores: IgnoreMatcher, root: Root, id: EntryId) =>
+  root.driver.trail(root.ref.id, id).some(({ name }) => ignores(name));
+
 const coverage = (ignores: IgnoreMatcher) => (outer: Root, inner: Root) =>
   outer.ref.source === inner.ref.source &&
   outer.driver.contains(outer.ref.id, inner.ref.id) &&
-  !outer.driver.trail(outer.ref.id, inner.ref.id).some(({ name }) => ignores(name));
+  !buried(ignores, outer, inner.ref.id);
 
-const changedDirectories = (root: Root, changes: ReadonlyArray<SourceChange>) => [
-  ...new Set(
-    changes.flatMap((change) =>
-      change._tag === "Changed"
-        ? change.directories.filter((id) => root.driver.contains(root.ref.id, id))
-        : [],
-    ),
-  ),
-];
+const changedDirectories = (root: Root, ignores: IgnoreMatcher, changes: ReadonlyArray<SourceChange>) =>
+  [...new Set(changes.flatMap((change) => (change._tag === "Changed" ? change.directories : [])))].filter(
+    (id) => !buried(ignores, root, id),
+  );
 
 export const IndexerLive = Layer.effectDiscard(
   Effect.gen(function* () {
     const projects = yield* Projects;
     const index = yield* EntryIndex;
     const rules = yield* IgnoreRules;
+    const sourceWatch = yield* SourceWatch;
     const fibers = yield* FiberMap.make<string>();
     const active = yield* Ref.make<ReadonlyArray<EntryRef>>([]);
 
@@ -62,12 +62,14 @@ export const IndexerLive = Layer.effectDiscard(
     });
 
     const follow = (root: Root) =>
-      root.driver.watch(root.ref.id).pipe(
+      sourceWatch.changes(root.ref).pipe(
         Stream.groupedWithin(CHANGE_BATCH, CHANGE_WINDOW),
         Stream.runForEach((changes) =>
           changes.some((change) => change._tag === "Resync")
             ? reconcile(root, [root.ref.id], true)
-            : reconcile(root, changedDirectories(root, changes), false),
+            : Effect.flatMap(rules.matcher, (ignores) =>
+                reconcile(root, changedDirectories(root, ignores, changes), false),
+              ),
         ),
         Effect.catchCause((cause) => Effect.logWarning("Indexing stopped", root.ref, cause)),
       );

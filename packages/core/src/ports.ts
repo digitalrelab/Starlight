@@ -28,7 +28,7 @@ import type {
   UsagePeak,
 } from "@starlight/contracts";
 import { FileVersion } from "@starlight/contracts";
-import { Context, Data, type Effect, type Option, type Stream } from "effect";
+import { Context, Data, type Effect, type JsonSchema, type Option, type Scope, type Stream } from "effect";
 
 export interface SourceEntry {
   readonly id: EntryId;
@@ -89,9 +89,11 @@ export interface SourceDriver {
   readonly contains: (root: EntryId, id: EntryId) => boolean;
   readonly parent: (id: EntryId) => EntryId;
   readonly resolve: (directory: EntryId, path: string) => EntryId;
+  readonly relative: (directory: EntryId, id: EntryId) => string;
   readonly trail: (root: EntryId, id: EntryId) => ReadonlyArray<SourceCrumb>;
   readonly stat: (id: EntryId) => Effect.Effect<SourceEntry, SourceError>;
   readonly list: (id: EntryId) => Effect.Effect<ReadonlyArray<SourceEntry>, SourceError>;
+  readonly read: (id: EntryId, limit: number) => Effect.Effect<Uint8Array, SourceError>;
   readonly write: (id: EntryId, content: Uint8Array) => Effect.Effect<SourceEntry, SourceError>;
   readonly create: (
     parent: EntryId,
@@ -100,7 +102,10 @@ export interface SourceDriver {
   ) => Effect.Effect<SourceEntry, SourceError>;
   readonly rename: (id: EntryId, name: string) => Effect.Effect<SourceEntry, SourceError>;
   readonly trash: (id: EntryId) => Effect.Effect<void, SourceError>;
-  readonly watch: (root: EntryId) => Stream.Stream<SourceChange, SourceError>;
+  readonly watch: (
+    root: EntryId,
+    onChange: (change: SourceChange) => void,
+  ) => Effect.Effect<void, SourceError, Scope.Scope>;
   readonly extractors: Extractors;
   readonly sample: (entry: SourceEntry) => Effect.Effect<Option.Option<PixelSample>, SampleFailed>;
 }
@@ -239,11 +244,33 @@ export class UsageStore extends Context.Service<
 
 export class CurrentActor extends Context.Service<CurrentActor, Actor>()("@starlight/core/CurrentActor") {}
 
+export type AgentToolContent =
+  | { readonly _tag: "Text"; readonly text: string }
+  | { readonly _tag: "Image"; readonly mediaType: string; readonly data: string };
+
+export interface AgentToolResult {
+  readonly content: ReadonlyArray<AgentToolContent>;
+  readonly failed: boolean;
+}
+
+export interface AgentTool {
+  readonly name: string;
+  readonly description: string;
+  readonly parameters: JsonSchema.JsonSchema;
+}
+
+export interface AgentToolkit {
+  readonly instructions: string;
+  readonly tools: ReadonlyArray<AgentTool>;
+  readonly call: (name: string, input: unknown) => Effect.Effect<AgentToolResult>;
+}
+
 export interface AgentTurnInput {
   readonly prompt: string;
   readonly history: ReadonlyArray<ChatMessage>;
   readonly session: Option.Option<string>;
   readonly model: ModelChoice;
+  readonly toolkit: Option.Option<AgentToolkit>;
 }
 
 export type AgentTurnEvent =

@@ -41,8 +41,8 @@ const HandlersLive = HostRpcs.toLayer(
       ListMedia: ({ projectId, directory }) => media.list(projectId, directory),
       ProcessMedia: ({ projectId, directory }) => media.process(projectId, directory),
       GetFileSource: ({ projectId, file }) => files.source(projectId, file),
-      SearchReferences: ({ query, projectId, includeHidden }) =>
-        references.search(query, projectId, includeHidden),
+      SearchReferences: ({ query, projectId, includeHidden, relativeTo }) =>
+        references.search(query, projectId, includeHidden, relativeTo),
       LocateEntry: ({ ref }) => references.locate(ref),
       GetIgnorePatterns: () => ignoreRules.patterns,
       SetIgnorePatterns: ({ patterns }) => ignoreRules.replace(patterns),

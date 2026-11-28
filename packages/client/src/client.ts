@@ -82,8 +82,15 @@ export const createClient = (ports: PortSources) => {
       resolve: (from: EntryRef, path: string) => host((c) => c.ResolveEntry({ from, path })),
     },
     references: {
-      search: (query: string, projectId: string | null, includeHidden: boolean) =>
-        host((c) => c.SearchReferences({ query, projectId: optionalId(projectId), includeHidden })),
+      search: (
+        query: string,
+        projectId: string | null,
+        includeHidden: boolean,
+        relativeTo: EntryRef | null,
+      ) =>
+        host((c) =>
+          c.SearchReferences({ query, projectId: optionalId(projectId), includeHidden, relativeTo }),
+        ),
     },
     media: {
       list: (projectId: string, directory: EntryRef | null) =>

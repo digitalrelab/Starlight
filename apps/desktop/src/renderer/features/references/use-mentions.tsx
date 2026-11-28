@@ -1,5 +1,12 @@
 import { BubbleChatIcon } from "@hugeicons-pro/core-stroke-rounded";
-import { type EntryReferenceMatch, type ReferenceMatch, referenceOf, referenceUrl } from "@starlight/client";
+import {
+  type EntryRef,
+  type EntryReferenceMatch,
+  type ReferenceMatch,
+  referenceOf,
+  referenceUrl,
+} from "@starlight/client";
+import { relativeUrlOf } from "@starlight/markdown";
 import {
   type ActiveTrigger,
   insertLink,
@@ -29,8 +36,18 @@ interface MentionChoice extends TriggerOption {
   readonly url: string;
 }
 
+interface MentionScope {
+  readonly projectId: string | null;
+  readonly relativeTo: EntryRef | null;
+}
+
+const UNSCOPED: MentionScope = { projectId: null, relativeTo: null };
+
+const urlOf = ({ ref, relativePath }: EntryReferenceMatch) =>
+  relativePath === null ? referenceUrl({ _tag: "Entry", ref }) : relativeUrlOf(relativePath);
+
 const entryChoice = (match: EntryReferenceMatch, detail: string | undefined): MentionChoice => {
-  const url = referenceUrl({ _tag: "Entry", ref: match.ref });
+  const url = urlOf(match);
   const { name, kind, token } = match.location;
   return {
     key: url,
@@ -60,11 +77,11 @@ const choicesOf = (matches: ReadonlyArray<ReferenceMatch>) => {
   ].toSorted((a, b) => groupRank(a) - groupRank(b));
 };
 
-const useMentionChoices = (query: string): Resolution<MentionChoice> => {
+const useMentionChoices = (query: string, scope: MentionScope): Resolution<MentionChoice> => {
   const { queries } = useStarlight();
   const includeHidden = useStore(hiddenFiles) === "show";
   const matches = useQuery({
-    ...queries.referenceSearch(query, null, includeHidden),
+    ...queries.referenceSearch(query, scope.projectId, includeHidden, scope.relativeTo),
     placeholderData: keepPreviousData,
   });
   return {
@@ -73,13 +90,23 @@ const useMentionChoices = (query: string): Resolution<MentionChoice> => {
   };
 };
 
-const OpenMentionMenu = ({ active }: { readonly active: ActiveTrigger<MentionChoice> }) => (
-  <TriggerMenu active={active} resolution={useMentionChoices(active.query.trim())} />
+interface OpenMentionMenuProps {
+  readonly active: ActiveTrigger<MentionChoice>;
+  readonly scope: MentionScope;
+}
+
+const OpenMentionMenu = ({ active, scope }: OpenMentionMenuProps) => (
+  <TriggerMenu active={active} resolution={useMentionChoices(active.query.trim(), scope)} />
 );
 
-const MentionMenu = ({ store }: { readonly store: TriggerStore<MentionChoice> }) => {
+interface MentionMenuProps {
+  readonly store: TriggerStore<MentionChoice>;
+  readonly scope: MentionScope;
+}
+
+const MentionMenu = ({ store, scope }: MentionMenuProps) => {
   const active = useSyncExternalStore(store.subscribe, store.get);
-  return active && <OpenMentionMenu active={active} />;
+  return active && <OpenMentionMenu active={active} scope={scope} />;
 };
 
 const MentionPortals = ({ hosts }: { readonly hosts: MentionHosts }) =>
@@ -87,14 +114,16 @@ const MentionPortals = ({ hosts }: { readonly hosts: MentionHosts }) =>
     createPortal(renderReference({ url, label }), element, key),
   );
 
-export const useMentions = () => {
+export const useMentions = (scope = UNSCOPED) => {
   const queryClient = useQueryClient();
   const { queries } = useStarlight();
   const [source] = useState<TriggerSource<MentionChoice>>(() => ({
     character: "@",
     apply: ({ label, url }, state, from, to) => insertLink(state, from, to, label, url),
     warm: () =>
-      void queryClient.prefetchQuery(queries.referenceSearch("", null, hiddenFiles.get() === "show")),
+      void queryClient.prefetchQuery(
+        queries.referenceSearch("", scope.projectId, hiddenFiles.get() === "show", scope.relativeTo),
+      ),
   }));
   const trigger = useTrigger(source);
   const [chips] = useState(() => mentionChips((url) => referenceOf(url) !== undefined));
@@ -103,7 +132,7 @@ export const useMentions = () => {
     extension,
     element: (
       <>
-        <MentionMenu store={trigger.store} />
+        <MentionMenu store={trigger.store} scope={scope} />
         <MentionPortals hosts={chips.hosts} />
       </>
     ),

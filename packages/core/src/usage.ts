@@ -70,8 +70,10 @@ export class Usage extends Context.Service<
           { concurrency: "unbounded" },
         );
         const at = yield* Clock.currentTimeMillis;
-        yield* store.record(samplesOf(at, usage));
-        yield* store.forget(at - RETENTION_MS);
+        yield* store.record(samplesOf(at, usage)).pipe(
+          Effect.andThen(store.forget(at - RETENTION_MS)),
+          Effect.catchDefect((defect) => Effect.logWarning("Usage could not be recorded", defect)),
+        );
         yield* PubSub.publish(reads, usage);
         return usage;
       });
