@@ -1,7 +1,7 @@
 import { Alert02Icon, Tick02Icon } from "@hugeicons-pro/core-stroke-rounded";
 import type { ChatMessage, Draft, MessagePart } from "@starlight/client";
 import { Markdown, openLinkAsText, type RenderLink } from "@starlight/markdown";
-import { cn, Icon, ScrollArea, Spinner } from "@starlight/ui";
+import { cn, Icon, ScrollArea } from "@starlight/ui";
 import { useVirtualizer } from "@tanstack/react-virtual";
 import { memo, type Ref, useEffect, useImperativeHandle, useRef } from "react";
 import { referenceLinks, renderReference } from "#renderer/features/references/reference-link.tsx";
@@ -41,9 +41,7 @@ const TextPart = memo(({ text, streaming, renderLink }: TextPartProps) => {
 });
 
 const ToolStatusIcon = ({ status }: Pick<ToolPart, "status">) =>
-  status === "running" ? (
-    <Spinner size={STATUS_ICON_SIZE} />
-  ) : (
+  status === "running" ? null : (
     <Icon
       icon={status === "failed" ? Alert02Icon : Tick02Icon}
       size={STATUS_ICON_SIZE}
