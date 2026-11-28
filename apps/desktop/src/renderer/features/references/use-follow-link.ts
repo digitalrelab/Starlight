@@ -1,21 +1,34 @@
 import { type EntryRef, type LinkBase, linkTargetOf } from "@starlight/client";
 import { safeUrl } from "@starlight/markdown";
+import { toastFailure } from "@starlight/ui";
 import { useMutation } from "@tanstack/react-query";
 import { useNavigate } from "@tanstack/react-router";
 import { chatLink } from "#renderer/features/navigation/chat-links.ts";
 import { entryLink } from "#renderer/features/navigation/entry-links.ts";
 import { useStarlight } from "#renderer/lib/context.ts";
 
+const onError = (error: Error) => toastFailure("Couldn’t open the link", error.message);
+
+export const useOpenEntry = () => {
+  const { queries, queryClient } = useStarlight();
+  const navigate = useNavigate();
+  return (ref: EntryRef) =>
+    queryClient
+      .fetchQuery({ ...queries.locatedEntry(ref), staleTime: 0 })
+      .then((located) => {
+        const link = entryLink(located);
+        return link && navigate(link);
+      })
+      .catch(onError);
+};
+
 export const useFollowLink = (base: LinkBase | null = null) => {
   const { queries, queryClient } = useStarlight();
   const navigate = useNavigate();
-
-  const openEntry = async (ref: EntryRef) => {
-    const link = entryLink(await queryClient.fetchQuery(queries.locatedEntry(ref)));
-    if (link) await navigate(link);
-  };
+  const openEntry = useOpenEntry();
 
   const { mutate } = useMutation({
+    onError,
     mutationFn: async (url: string) => {
       if (safeUrl(url)) return void window.open(url);
       const target = linkTargetOf(url);

@@ -16,7 +16,6 @@ import {
   useRouter,
   useRouterState,
 } from "@tanstack/react-router";
-import { useEffect } from "react";
 import { DirectoryBreadcrumbs } from "#renderer/features/browser/directory-breadcrumbs.tsx";
 import {
   directoryKey,
@@ -74,7 +73,7 @@ function Browser() {
   const navigate = Route.useNavigate();
   const router = useRouter();
   const composing = useRouterState({ select: ({ location }) => location.state.composing });
-  const { queries, subscriptions } = useStarlight();
+  const { queries } = useStarlight();
   const { data: project } = useSuspenseQuery(queries.project(projectId));
   const { data: listing, error, isFetching } = useSuspenseQuery(queries.entries(projectId, directory));
   const trail = listing.trail.map((crumb) => ({ ...crumb, name: folderNameOf(project, crumb) }));
@@ -84,7 +83,6 @@ function Browser() {
   const Layout = layouts[layout].component;
   const listed = useListedEntries(projectId);
   const entries = listed(listing);
-  useEffect(() => subscriptions.entries(projectId), [subscriptions, projectId]);
 
   const showFile = (shown: EntryRef) => {
     if (directory) void navigate({ search: toFileSearch(directory, shown), replace: true, state: true });
