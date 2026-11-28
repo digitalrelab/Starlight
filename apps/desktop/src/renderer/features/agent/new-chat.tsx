@@ -5,7 +5,7 @@ import { useState } from "react";
 import { PageHeader } from "#renderer/features/shell/page-header.tsx";
 import { useStarlight } from "#renderer/lib/context.ts";
 import { chatDraft, useKeepDraftChatOnLeave } from "./chat-drafts.ts";
-import { chatLink } from "./chat-links.ts";
+import { chatLink } from "#renderer/features/navigation/chat-links.ts";
 import { ModelComposer } from "./model-composer.tsx";
 
 interface Props {

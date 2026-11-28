@@ -20,7 +20,7 @@ import { useState, useSyncExternalStore } from "react";
 import { EntryIcon } from "#renderer/features/files/entry-icon.tsx";
 import { disambiguate } from "#renderer/features/files/disambiguate.ts";
 import { itemKindOf } from "#renderer/features/files/kind-icon.tsx";
-import { hiddenFiles } from "#renderer/features/settings/files.ts";
+import { hiddenFiles } from "#renderer/features/files/hidden-files.ts";
 import { useStarlight } from "#renderer/lib/context.ts";
 import { useStore } from "#renderer/lib/store.ts";
 import { referenceLinks } from "./reference-link.tsx";

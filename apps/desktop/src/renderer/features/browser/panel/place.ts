@@ -1,6 +1,6 @@
 import { type Crumb, type Entry, type EntryRef, entryKey } from "@starlight/client";
 import { useEffectEvent, useLayoutEffect, useRef, useState } from "react";
-import { directoryKey } from "#renderer/features/browser/directory-search.ts";
+import { directoryKey } from "#renderer/features/navigation/directory-search.ts";
 
 export interface Place {
   readonly directory: EntryRef | null;

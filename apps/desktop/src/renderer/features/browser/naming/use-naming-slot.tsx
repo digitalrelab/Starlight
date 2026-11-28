@@ -1,6 +1,6 @@
 import { type EntryRef, entryKey } from "@starlight/client";
 import { useNavigate } from "@tanstack/react-router";
-import { composeLink } from "#renderer/features/browser/directory-search.ts";
+import { composeLink } from "#renderer/features/navigation/directory-search.ts";
 import { itemKindOf } from "#renderer/features/files/kind-icon.tsx";
 import { NameField } from "#renderer/features/files/name-field.tsx";
 import { listOf } from "#renderer/features/browser/layouts/events.ts";

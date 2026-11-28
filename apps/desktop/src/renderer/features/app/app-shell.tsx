@@ -6,10 +6,10 @@ import {
   CREATE_PALETTE_SHORTCUT,
   openCommandPalette,
   openCreatePalette,
-} from "#renderer/features/command-palette/command-palette.tsx";
+} from "#renderer/features/navigation/palette.ts";
 import { HistoryControls } from "#renderer/features/history/history-controls.tsx";
-import { PageHeaderHost } from "./page-header.tsx";
-import { SidebarSlot } from "./sidebar.tsx";
+import { PageHeaderHost } from "#renderer/features/shell/page-header.tsx";
+import { SidebarSlot } from "#renderer/features/shell/sidebar.tsx";
 
 export const AppShell = ({ children }: { readonly children: ReactNode }) => {
   const [sidebar, setSidebar] = useState<HTMLElement | null>(null);

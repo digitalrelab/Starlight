@@ -1,5 +1,5 @@
 import { useNavigate } from "@tanstack/react-router";
-import { directoryLink } from "#renderer/features/browser/directory-search.ts";
+import { directoryLink } from "#renderer/features/navigation/directory-search.ts";
 import { useStarlight } from "#renderer/lib/context.ts";
 import { useFolderAction } from "./use-folder-action.ts";
 

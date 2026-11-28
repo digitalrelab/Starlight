@@ -3,7 +3,7 @@ import { ConfirmDialog, Menu, NavItem } from "@starlight/ui";
 import { Link, useNavigate, useSearch } from "@tanstack/react-router";
 import { useState } from "react";
 import { type DraftChat, discardDraftChat, useDraftTitle } from "./chat-drafts.ts";
-import { newChatLink } from "./chat-links.ts";
+import { newChatLink } from "#renderer/features/navigation/chat-links.ts";
 
 export const DraftChatItem = ({ draft }: { readonly draft: DraftChat }) => {
   const { id, projectId } = draft;

@@ -1,5 +1,5 @@
 import { createFileRoute } from "@tanstack/react-router";
-import { parseNewChatSearch } from "#renderer/features/agent/chat-links.ts";
+import { parseNewChatSearch } from "#renderer/features/navigation/chat-links.ts";
 import { NewChat } from "#renderer/features/agent/new-chat.tsx";
 import { usePrepareAgentProviders } from "#renderer/features/agent/use-prepare-agent-providers.ts";
 

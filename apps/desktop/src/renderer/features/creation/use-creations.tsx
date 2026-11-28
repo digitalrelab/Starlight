@@ -3,13 +3,13 @@ import type { IconProps } from "@starlight/ui";
 import { useQuery } from "@tanstack/react-query";
 import { useNavigate } from "@tanstack/react-router";
 import { chatDraft } from "#renderer/features/agent/chat-drafts.ts";
-import { newChatLink } from "#renderer/features/agent/chat-links.ts";
-import { directoryLink } from "#renderer/features/browser/directory-search.ts";
+import { newChatLink } from "#renderer/features/navigation/chat-links.ts";
+import { directoryLink } from "#renderer/features/navigation/directory-search.ts";
 import { BLUEPRINTS } from "#renderer/features/browser/naming/blueprints.ts";
 import { useNewEntry } from "#renderer/features/browser/naming/new-entry.tsx";
 import { useLastDirectory } from "#renderer/features/projects/project-memory.ts";
 import { useCreateProject } from "#renderer/features/projects/use-create-project.ts";
-import { useScope } from "#renderer/features/shell/use-scope.ts";
+import { useScope } from "#renderer/features/navigation/use-scope.ts";
 import { useStarlight } from "#renderer/lib/context.ts";
 import { defineRecents } from "#renderer/lib/recents.ts";
 

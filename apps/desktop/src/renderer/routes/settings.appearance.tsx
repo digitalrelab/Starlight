@@ -11,7 +11,7 @@ import {
   SIZES,
   type Size,
 } from "#renderer/features/settings/appearance.ts";
-import { ChatPreview } from "#renderer/features/settings/chat-preview.tsx";
+import { ChatPreview } from "#renderer/features/agent/chat-preview.tsx";
 import { SettingsPage } from "#renderer/features/settings/settings-page.tsx";
 import { SettingsSelect } from "#renderer/features/settings/settings-select.tsx";
 import { useStore } from "#renderer/lib/store.ts";

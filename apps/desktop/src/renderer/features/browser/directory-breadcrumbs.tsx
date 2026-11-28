@@ -2,7 +2,7 @@ import type { Crumb, EntryRef, Project } from "@starlight/client";
 import { Breadcrumbs } from "@starlight/ui";
 import { Link } from "@tanstack/react-router";
 import { useRef } from "react";
-import { directoryKey, toDirectorySearch } from "./directory-search.ts";
+import { directoryKey, toDirectorySearch } from "#renderer/features/navigation/directory-search.ts";
 import { dropTargetStyle } from "./moving/marks.ts";
 import { useTrailTarget } from "./moving/transfer.ts";
 

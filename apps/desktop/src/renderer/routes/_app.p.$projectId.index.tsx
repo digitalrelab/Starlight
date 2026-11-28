@@ -17,7 +17,7 @@ import {
   toDirectorySearch,
   toFile,
   toFileSearch,
-} from "#renderer/features/browser/directory-search.ts";
+} from "#renderer/features/navigation/directory-search.ts";
 import { DirectoryView } from "#renderer/features/browser/directory-view.tsx";
 import { layoutPreference } from "#renderer/features/browser/layout-preference.ts";
 import { LayoutSwitcher } from "#renderer/features/browser/layout-switcher.tsx";

@@ -6,7 +6,7 @@ import {
   parseDirectorySearch,
   toDirectory,
   toDirectorySearch,
-} from "#renderer/features/browser/directory-search.ts";
+} from "#renderer/features/navigation/directory-search.ts";
 import { defineRecents } from "#renderer/lib/recents.ts";
 import { anyString, defineStoredFamily, json } from "#renderer/lib/storage.ts";
 import { defineStore, useStore } from "#renderer/lib/store.ts";

@@ -1,6 +1,6 @@
 import { chatReference, entryReference } from "@starlight/client";
 import { useMatch, useParams } from "@tanstack/react-router";
-import { toDirectory, toFile } from "#renderer/features/browser/directory-search.ts";
+import { toDirectory, toFile } from "./directory-search.ts";
 
 export const useBrowsedReferences = () => {
   const search = useMatch({
