@@ -18,12 +18,12 @@ export const decodeEntity = (entity: string) => {
   return isScalar ? String.fromCodePoint(code) : REPLACEMENT;
 };
 
-const OPEN_LINK = /!?\[(?:\\.|[^\\\]\n])*(?:\](?:\([^)\n]*)?)?$/;
+const OPEN_LINK = /!?\[((?:\\.|[^\\\]\n])*)(?:\](?:\([^)\n]*)?)?$/;
 
-export const settledPrefix = (text: string) => {
+export const openLinkAsText = (text: string) => {
   const line = text.lastIndexOf("\n") + 1;
-  const open = text.slice(line).search(OPEN_LINK);
-  return open === -1 ? text : text.slice(0, line + open);
+  const open = OPEN_LINK.exec(text.slice(line));
+  return open ? text.slice(0, line + open.index) + open[1] : text;
 };
 
 export const safeUrl = (url: string) => (SAFE_URL.test(url) ? url : undefined);
