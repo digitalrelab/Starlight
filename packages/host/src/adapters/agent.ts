@@ -13,7 +13,11 @@ export const effortLabel = (effort: string) => EFFORT_LABELS[effort] ?? capitali
 
 export const asError = (cause: unknown) => (cause instanceof Error ? cause : new Error(String(cause)));
 
-export const notReady = (message: string): AgentProviderStatus => ({ _tag: "NotReady", message });
+export const notInstalled: AgentProviderStatus = { _tag: "NotInstalled" };
+
+export const signedOut: AgentProviderStatus = { _tag: "SignedOut" };
+
+export const failed = (message: string): AgentProviderStatus => ({ _tag: "Failed", message });
 
 export const unavailable = (message: string): AgentUsage => ({ _tag: "Unavailable", message });
 

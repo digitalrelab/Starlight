@@ -17,9 +17,17 @@ export class AgentProviders extends Context.Service<
           drivers,
           ([id, driver]) =>
             Effect.gen(function* () {
+              const { name } = driver;
               const status = yield* driver.status;
-              const models = status._tag === "Ready" ? yield* driver.models : [];
-              return { id, name: driver.name, status, models };
+              if (status._tag !== "Ready") return { id, name, status, models: [] };
+              const models = yield* driver.models;
+              if (models.length > 0) return { id, name, status, models };
+              return {
+                id,
+                name,
+                status: { _tag: "Failed", message: `${name} didn't list any models.` },
+                models,
+              };
             }),
           { concurrency: "unbounded" },
         ),

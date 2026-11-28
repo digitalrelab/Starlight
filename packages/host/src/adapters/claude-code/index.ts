@@ -2,7 +2,7 @@ import { deleteSession } from "@anthropic-ai/claude-agent-sdk";
 import type { AgentProviderStatus } from "@starlight/contracts";
 import type { AgentProviderDriver } from "@starlight/core";
 import { Effect, Option, Schema } from "effect";
-import { capitalized, notReady } from "#adapters/agent.ts";
+import { capitalized, failed, notInstalled, signedOut } from "#adapters/agent.ts";
 import { findCommand, output } from "#adapters/cli.ts";
 import { makeModels } from "./models.ts";
 import { makePool } from "./pool.ts";
@@ -22,9 +22,7 @@ const AuthStatus = Schema.fromJsonString(
 
 const status: Effect.Effect<AgentProviderStatus> = Effect.gen(function* () {
   const executable = yield* findExecutable;
-  if (Option.isNone(executable)) {
-    return notReady("Install Claude Code, then run “claude auth login” in a terminal.");
-  }
+  if (Option.isNone(executable)) return notInstalled;
   const [version, auth] = yield* Effect.all(
     [
       output(executable.value, ["--version"]),
@@ -34,14 +32,14 @@ const status: Effect.Effect<AgentProviderStatus> = Effect.gen(function* () {
     ],
     { concurrency: "unbounded" },
   );
-  if (!auth.loggedIn) return notReady("Signed out. Run “claude auth login” in a terminal.");
+  if (!auth.loggedIn) return signedOut;
   return {
     _tag: "Ready",
     version: version.split(" ")[0] ?? version,
     ...(auth.email ? { account: auth.email } : {}),
     ...(auth.subscriptionType ? { plan: capitalized(auth.subscriptionType) } : {}),
   } satisfies AgentProviderStatus;
-}).pipe(Effect.catch((error) => Effect.succeed(notReady(error.message))));
+}).pipe(Effect.catch((error) => Effect.succeed(failed(error.message))));
 
 export const makeClaudeCodeDriver = (workingDirectory: string): AgentProviderDriver => {
   const pool = makePool(async (resume) => {

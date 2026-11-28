@@ -12,7 +12,9 @@ export const AgentProviderStatus = Schema.Union([
     plan: Schema.optionalKey(Schema.String),
     version: Schema.optionalKey(Schema.String),
   }),
-  Schema.TaggedStruct("NotReady", { message: Schema.String }),
+  Schema.TaggedStruct("NotInstalled", {}),
+  Schema.TaggedStruct("SignedOut", {}),
+  Schema.TaggedStruct("Failed", { message: Schema.String }),
 ]);
 export type AgentProviderStatus = typeof AgentProviderStatus.Type;
 

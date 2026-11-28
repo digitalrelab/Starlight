@@ -6,7 +6,15 @@ import {
   AgentTurnFailed,
 } from "@starlight/core";
 import { Cause, Effect, Option, Queue, Stream } from "effect";
-import { AGENT_INSTRUCTIONS, asError, capitalized, effortLabel, notReady } from "#adapters/agent.ts";
+import {
+  AGENT_INSTRUCTIONS,
+  asError,
+  capitalized,
+  effortLabel,
+  failed,
+  notInstalled,
+  signedOut,
+} from "#adapters/agent.ts";
 import { output } from "#adapters/cli.ts";
 import type { Inbound } from "./app-server.ts";
 import { type Connection, findExecutable, makeConnector } from "./connection.ts";
@@ -130,7 +138,7 @@ export const makeCodexDriver = (workingDirectory: string): AgentProviderDriver =
 
   const status: Effect.Effect<AgentProviderStatus> = Effect.gen(function* () {
     const executable = yield* findExecutable;
-    if (Option.isNone(executable)) return notReady("Install Codex, then run “codex login” in a terminal.");
+    if (Option.isNone(executable)) return notInstalled;
     const [version, { account }] = yield* Effect.all(
       [
         output(executable.value, ["--version"]),
@@ -141,7 +149,7 @@ export const makeCodexDriver = (workingDirectory: string): AgentProviderDriver =
       ],
       { concurrency: "unbounded" },
     );
-    if (!account) return notReady("Signed out. Run “codex login” in a terminal.");
+    if (!account) return signedOut;
     return {
       _tag: "Ready",
       version: version.split(" ").at(-1) ?? version,
@@ -152,7 +160,7 @@ export const makeCodexDriver = (workingDirectory: string): AgentProviderDriver =
           ? { plan: "API key" }
           : {}),
     } satisfies AgentProviderStatus;
-  }).pipe(Effect.catch((error) => Effect.succeed(notReady(error.message))));
+  }).pipe(Effect.catch((error) => Effect.succeed(failed(error.message))));
 
   return {
     name: "Codex",
