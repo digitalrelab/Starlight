@@ -3,7 +3,7 @@ import { ScrollArea } from "@starlight/ui";
 import { useVirtualizer } from "@tanstack/react-virtual";
 import { type Ref, useEffect, useImperativeHandle, useRef, useState } from "react";
 import { referenceLinks } from "#renderer/features/references/reference-link.tsx";
-import { Message, ThoughtToggle } from "./message.tsx";
+import { Message, ThinkingToggle } from "./message.tsx";
 
 const ESTIMATED_MESSAGE_HEIGHT = 120;
 const MESSAGE_GAP = 24;
@@ -49,7 +49,7 @@ export const Transcript = ({ messages, draft, projectId, className, ref }: Props
   useEffect(() => virtualizer.scrollToEnd(), [virtualizer]);
 
   return (
-    <ThoughtToggle value={() => idle && setHeldAt(lastId)}>
+    <ThinkingToggle value={() => idle && setHeldAt(lastId)}>
       <ScrollArea className="flex-1" ref={viewport} contentClassName={className}>
         <div className="relative" style={{ height: virtualizer.getTotalSize() }}>
           {virtualizer.getVirtualItems().map((row) => {
@@ -75,6 +75,6 @@ export const Transcript = ({ messages, draft, projectId, className, ref }: Props
           })}
         </div>
       </ScrollArea>
-    </ThoughtToggle>
+    </ThinkingToggle>
   );
 };

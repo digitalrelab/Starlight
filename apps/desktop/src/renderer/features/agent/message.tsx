@@ -13,7 +13,7 @@ const STATUS_ICON_SIZE = 14;
 const QUIET_MS = 800;
 const THINKING_LABEL = "Thinking…";
 
-export const ThoughtToggle = createContext(() => {});
+export const ThinkingToggle = createContext(() => {});
 
 type ToolPart = Extract<MessagePart, { readonly _tag: "Tool" }>;
 
@@ -29,21 +29,21 @@ const TextPart = memo(({ text, streaming, renderLink }: TextPartProps) => {
   return <Markdown value={shown} renderLink={renderLink} className="chat-text whitespace-pre-line" />;
 });
 
-const openThoughts = new Set<string>();
+const openThinking = new Set<string>();
 
 interface ThinkingPartProps extends TextPartProps {
   readonly id: string;
 }
 
 const ThinkingPart = memo(({ id, text, streaming, renderLink }: ThinkingPartProps) => {
-  const onToggle = use(ThoughtToggle);
+  const onToggle = use(ThinkingToggle);
   return (
     <Collapsible.Root
-      defaultOpen={openThoughts.has(id)}
+      defaultOpen={openThinking.has(id)}
       onOpenChange={(open) => {
         onToggle();
-        if (open) openThoughts.add(id);
-        else openThoughts.delete(id);
+        if (open) openThinking.add(id);
+        else openThinking.delete(id);
       }}
     >
       <Collapsible.Trigger className="flex w-fit items-center gap-1 rounded-md text-subtle select-none focus-ring">
