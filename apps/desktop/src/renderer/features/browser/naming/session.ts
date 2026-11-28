@@ -1,19 +1,9 @@
 import { type CreatableKind, type Entry, type EntryRef, entryKey } from "@starlight/client";
 import { useEffect } from "react";
+import type { NameDraft } from "#renderer/features/files/name-field.tsx";
 import { defineStore, useStore } from "#renderer/lib/store.ts";
 
-interface Session {
-  readonly key: number;
-  readonly directory: string;
-  readonly name: string;
-  readonly problem: string | null;
-}
-
-export type Naming = Session &
-  (
-    | { readonly target: null; readonly kind: CreatableKind }
-    | { readonly target: EntryRef; readonly kind: Entry["kind"] }
-  );
+export type Naming = { readonly key: number; readonly directory: string } & NameDraft;
 
 const store = defineStore<Naming | null>(null);
 

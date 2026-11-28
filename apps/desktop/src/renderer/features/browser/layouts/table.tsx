@@ -3,6 +3,7 @@ import { cn, ScrollArea } from "@starlight/ui";
 import { useVirtualizer } from "@tanstack/react-virtual";
 import { memo, type ReactElement, useRef } from "react";
 import { formatDate, formatSize } from "#renderer/lib/format.ts";
+import { EntryName } from "#renderer/features/files/entry-name.tsx";
 import { EntryIcon } from "#renderer/features/files/entry-icon.tsx";
 import { KindIcon, itemKindOf } from "#renderer/features/files/kind-icon.tsx";
 import { useDirectoryMedia } from "#renderer/features/files/directory-media.ts";
@@ -108,7 +109,7 @@ const Row = memo(({ index, entry, token, field, start, ...handlers }: RowProps) 
     >
       <span className={NAME}>
         <EntryIcon kind={itemKindOf(entry)} token={token} />
-        {field ?? <span className="truncate">{entry.name}</span>}
+        {field ?? <EntryName name={entry.name} />}
       </span>
       <span className="text-right text-subtle tabular-nums">
         {entry.kind === "directory" ? "—" : formatSize(entry.size)}

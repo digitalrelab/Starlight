@@ -2,9 +2,6 @@ import { ArrowLeft01Icon } from "@hugeicons-pro/core-stroke-rounded";
 import { type Entry, type EntryRef, entryKey } from "@starlight/client";
 import { Button, Icon, Theater, useShortcuts } from "@starlight/ui";
 import { useEffect, useEffectEvent, useState } from "react";
-import { useDirectoryMedia } from "#renderer/features/files/directory-media.ts";
-import { EntryIcon } from "#renderer/features/files/entry-icon.tsx";
-import { itemKindOf } from "#renderer/features/files/kind-icon.tsx";
 import { Inspector } from "#renderer/features/inspector/inspector.tsx";
 import {
   INSPECTOR_SHORTCUT,
@@ -15,6 +12,7 @@ import {
 import { useStore } from "#renderer/lib/store.ts";
 import { useStarlight } from "#renderer/lib/context.ts";
 import { FileStage } from "./file-stage.tsx";
+import { FileTitle } from "./file-title.tsx";
 import { FolderNavigation } from "./folder-navigation.tsx";
 import { fileBytes } from "#renderer/features/files/file-bytes.ts";
 import { fileIsText } from "#renderer/features/files/file-is-text.ts";
@@ -60,19 +58,6 @@ const usePrefetch = (projectId: string, directory: EntryRef, details: boolean) =
   };
 };
 
-const TitleIcon = ({
-  projectId,
-  directory,
-  entry,
-}: {
-  readonly projectId: string;
-  readonly directory: EntryRef;
-  readonly entry: Entry;
-}) => {
-  const media = useDirectoryMedia(projectId, directory)?.get(entryKey(entry.ref));
-  return <EntryIcon kind={itemKindOf(entry)} token={media?.token ?? null} />;
-};
-
 export const FileViewer = ({
   projectId,
   directory,
@@ -104,9 +89,18 @@ export const FileViewer = ({
     if (fallback) onShow(fallback.ref);
     else onClose();
   });
+  const [rename, setRename] = useState<{ readonly from: string; readonly to: string } | null>(null);
+  const settling =
+    rename !== null &&
+    (entryKey(file) !== rename.to || files.some(({ ref }) => entryKey(ref) === rename.from));
+  if (rename && !settling) setRename(null);
   useEffect(() => {
-    if (index < 0) recover();
-  }, [index]);
+    if (index < 0 && !settling) recover();
+  }, [index, settling]);
+  const showRenamed = (from: EntryRef, to: EntryRef) => {
+    setRename({ from: entryKey(from), to: entryKey(to) });
+    onShow(to);
+  };
 
   const showPrevious = previous && (() => onShow(previous.ref));
   const showNext = next && (() => onShow(next.ref));
@@ -129,10 +123,13 @@ export const FileViewer = ({
         </Theater.Start>
         <Theater.Title>
           {current ? (
-            <>
-              <TitleIcon projectId={projectId} directory={directory} entry={current} />
-              <span className="truncate">{current.name}</span>
-            </>
+            <FileTitle
+              key={entryKey(current.ref)}
+              projectId={projectId}
+              directory={directory}
+              entry={current}
+              onRenamed={(to) => showRenamed(current.ref, to)}
+            />
           ) : null}
           <span ref={setStatusSlot} className="flex shrink-0 items-center empty:hidden" />
         </Theater.Title>
