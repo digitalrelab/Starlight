@@ -2,7 +2,7 @@ import { renditionUrl } from "#shared/renditions.ts";
 import { type ItemKind, KindIcon } from "./kind-icon.tsx";
 import { useRendition } from "./use-rendition.ts";
 
-const RENDERED_KINDS = new Set<ItemKind>(["image", "video"]);
+const RENDITION_KINDS = new Set<ItemKind>(["image", "video"]);
 
 interface EntryIconProps {
   readonly kind: ItemKind;
@@ -27,7 +27,7 @@ const RenditionIcon = ({ kind, token, size }: Required<EntryIconProps> & { reado
 };
 
 export const EntryIcon = ({ kind, token, size = 16 }: EntryIconProps) =>
-  token !== null && RENDERED_KINDS.has(kind) ? (
+  token !== null && RENDITION_KINDS.has(kind) ? (
     <RenditionIcon kind={kind} token={token} size={size} />
   ) : (
     <KindIcon kind={kind} size={size} className="shrink-0" />
