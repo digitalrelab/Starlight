@@ -25,7 +25,10 @@ export const useFollowLink = (base: LinkBase | null = null) => {
         case "Entry":
           return openEntry(target.ref);
         case "Path":
-          if (base) return openEntry(await queryClient.fetchQuery(queries.resolvedEntry(base, target.path)));
+          if (!base) return;
+          return openEntry(
+            await queryClient.fetchQuery({ ...queries.resolvedEntry(base, target.path), staleTime: 0 }),
+          );
       }
     },
   });

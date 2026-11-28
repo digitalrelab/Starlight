@@ -85,7 +85,6 @@ const createQueries = (client: StarlightClient) => ({
     queryOptions({
       queryKey: ["resolvedEntry", linkBaseKey(base), path],
       queryFn: () => client.references.resolve(base, path),
-      staleTime: 0,
     }),
 
   referenceSearch: (
