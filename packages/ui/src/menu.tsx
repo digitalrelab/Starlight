@@ -4,7 +4,7 @@ import { cn } from "cn";
 import { type ComponentProps, createContext, type ReactNode, use, useRef, useState } from "react";
 import { type Glyph, Icon, renderGlyph } from "./icon.tsx";
 import { listBody, listGroupLabel, listItem } from "./list.tsx";
-import { useOverlayContainer } from "./overlay-container.ts";
+import { useFullscreenElement } from "./fullscreen.ts";
 import { popupSurface } from "./popup.ts";
 
 const POSITIONING = { align: "start", sideOffset: 4, collisionPadding: 8 } as const;
@@ -90,7 +90,7 @@ const Root = ({ onOpenChangeComplete, ...props }: ComponentProps<typeof BaseMenu
 );
 
 const Popup = ({ finalFocus, children }: BodyProps) => (
-  <BaseMenu.Portal container={useOverlayContainer()}>
+  <BaseMenu.Portal container={useFullscreenElement()}>
     <BaseMenu.Positioner {...POSITIONING} className="z-overlay outline-none">
       <Body finalFocus={finalFocus}>{children}</Body>
     </BaseMenu.Positioner>
@@ -180,7 +180,7 @@ const ContextTrigger = ({ onContextMenu, ...props }: ComponentProps<typeof BaseC
 );
 
 const ContextPopup = ({ finalFocus, children }: BodyProps) => (
-  <BaseContextMenu.Portal container={useOverlayContainer()}>
+  <BaseContextMenu.Portal container={useFullscreenElement()}>
     <BaseContextMenu.Positioner {...POSITIONING} className="z-overlay outline-none">
       <Body finalFocus={finalFocus}>{children}</Body>
     </BaseContextMenu.Positioner>

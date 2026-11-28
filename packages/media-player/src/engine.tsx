@@ -1,5 +1,4 @@
-import { OverlayContainer, type ShortcutBinding, useShortcuts } from "@starlight/ui";
-import { cn } from "cn";
+import { type ShortcutBinding, useFullscreenElement, useShortcuts } from "@starlight/ui";
 import { type ComponentProps, createContext, use, useEffect, useState, useSyncExternalStore } from "react";
 import { type Acknowledgement, createEcho } from "./echo.tsx";
 import { levelOf, play, seekBy, setVolume, toggle, toggleMute, useMediaSnapshot } from "./media.ts";
@@ -9,21 +8,14 @@ import { isOccupied, statusOf } from "./status.ts";
 const SEEK_STEP = 5;
 const VOLUME_STEP = 0.1;
 
-const useFullscreen = (element: HTMLElement | null) => {
-  const [isFullscreen, setIsFullscreen] = useState(false);
-
-  useEffect(() => {
-    const sync = () => setIsFullscreen(element !== null && document.fullscreenElement === element);
-    document.addEventListener("fullscreenchange", sync);
-    return () => document.removeEventListener("fullscreenchange", sync);
-  }, [element]);
-
+const useFullscreen = () => {
+  const [frame, setFrame] = useState<HTMLElement | null>(null);
+  const isFullscreen = useFullscreenElement() === frame;
   const toggleFullscreen = () => {
-    const toggled = isFullscreen ? document.exitFullscreen() : element?.requestFullscreen();
+    const toggled = isFullscreen ? document.exitFullscreen() : frame?.requestFullscreen();
     toggled?.catch(() => {});
   };
-
-  return { isFullscreen, toggleFullscreen };
+  return { setFrame, isFullscreen, toggleFullscreen };
 };
 
 export interface EngineOptions {
@@ -39,7 +31,7 @@ export const usePlayerEngine = ({ src, autoPlay, hasPageShortcuts, settings, onK
   const [media, setMedia] = useState<HTMLMediaElement | null>(null);
   const [echo] = useState(createEcho);
   const state = useMediaSnapshot(media);
-  const { isFullscreen, toggleFullscreen } = useFullscreen(root);
+  const { setFrame, isFullscreen, toggleFullscreen } = useFullscreen();
   const status = statusOf(state);
   const isVideo = media instanceof HTMLVideoElement;
 
@@ -109,7 +101,7 @@ export const usePlayerEngine = ({ src, autoPlay, hasPageShortcuts, settings, onK
     media,
     state,
     status,
-    root,
+    setFrame,
     setRoot,
     attachMedia,
     togglePlayback,
@@ -142,15 +134,17 @@ export const PlayerFrame = ({
   children,
   ...props
 }: Omit<ComponentProps<"div">, "ref" | "tabIndex">) => {
-  const { root, setRoot, isFullscreen, hasPageShortcuts } = usePlayer();
+  const { setFrame, setRoot, hasPageShortcuts } = usePlayer();
   return (
-    <div
-      ref={setRoot}
-      tabIndex={hasPageShortcuts ? undefined : -1}
-      className={cn("@container/player relative isolate outline-none", className)}
-      {...props}
-    >
-      <OverlayContainer value={isFullscreen && root ? root : undefined}>{children}</OverlayContainer>
+    <div ref={setFrame} className={className}>
+      <div
+        ref={setRoot}
+        tabIndex={hasPageShortcuts ? undefined : -1}
+        className="@container/player relative isolate size-full outline-none"
+        {...props}
+      >
+        {children}
+      </div>
     </div>
   );
 };

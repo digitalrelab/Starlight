@@ -2,6 +2,7 @@ import { Autocomplete, Dialog as BaseDialog } from "@base-ui/react";
 import { cn } from "cn";
 import { matchSorter, rankings } from "match-sorter";
 import type { ReactNode } from "react";
+import { useFullscreenElement } from "./fullscreen.ts";
 import { dialogBackdrop, dialogOption, dialogPopup, dialogRows, dialogViewport } from "./dialog.ts";
 import { ItemHint, ItemLeading } from "./list.tsx";
 import { ScrollArea } from "./scroll-area.tsx";
@@ -28,7 +29,7 @@ interface DialogProps {
 
 const Dialog = ({ label, open, onOpenChange, children }: DialogProps) => (
   <BaseDialog.Root open={open} onOpenChange={onOpenChange}>
-    <BaseDialog.Portal>
+    <BaseDialog.Portal container={useFullscreenElement()}>
       <BaseDialog.Backdrop className={dialogBackdrop} />
       <BaseDialog.Viewport className={dialogViewport}>
         <BaseDialog.Popup aria-label={label} className={cn(dialogPopup, "w-160")}>
