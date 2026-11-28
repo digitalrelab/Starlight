@@ -1,6 +1,6 @@
 import { createStore } from "@starlight/store";
 import { Channel } from "#shared/channels.ts";
-import { COMMAND_PALETTE_KEY, CREATE_PALETTE_KEY } from "#shared/command-palette.ts";
+import { COMMAND_PALETTE_KEY, CREATE_PALETTE_KEY } from "#shared/menu-keys.ts";
 import { onMainMessage } from "#renderer/lib/main-messages.ts";
 import { defineLauncher } from "./launchers.ts";
 
