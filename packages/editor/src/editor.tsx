@@ -90,7 +90,10 @@ export const Editor = ({
       }),
     });
     view.current = editor;
-    if (initial.autoFocus) editor.focus();
+    if (initial.autoFocus) {
+      editor.focus();
+      editor.dispatch({ selection: { anchor: editor.state.doc.length }, scrollIntoView: true });
+    }
     return () => {
       view.current = null;
       editor.destroy();

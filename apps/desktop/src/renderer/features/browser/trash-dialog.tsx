@@ -1,6 +1,6 @@
 import { Delete02Icon } from "@hugeicons-pro/core-stroke-rounded";
 import type { Entry, EntryRef } from "@starlight/client";
-import { ConfirmDialog, type ConfirmDialogProps } from "@starlight/ui";
+import { ConfirmDialog, type ConfirmDialogProps, toasts } from "@starlight/ui";
 import { useMutation } from "@tanstack/react-query";
 import { useStarlight } from "#renderer/lib/context.ts";
 
@@ -25,7 +25,11 @@ export const TrashDialog = ({
   finalFocus,
 }: Props) => {
   const { mutations } = useStarlight();
-  const trash = useMutation(mutations.trashEntries(projectId, directory));
+  const trash = useMutation({
+    ...mutations.trashEntries(projectId, directory),
+    onError: (error) =>
+      toasts.add({ title: "Couldn’t move to the Trash", description: error.message, priority: "high" }),
+  });
   const [only] = entries;
   const single = entries.length === 1 && only;
   return (
