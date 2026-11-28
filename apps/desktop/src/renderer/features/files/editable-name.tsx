@@ -2,7 +2,7 @@ import type { Entry, EntryRef } from "@starlight/client";
 import { cn } from "@starlight/ui";
 import { useState } from "react";
 import { EntryName } from "./entry-name.tsx";
-import { type FinalFocus, type NameDraft, NameField, renameDraft } from "./name-field.tsx";
+import { type FinalFocus, NameField, renameDraft } from "./name-field.tsx";
 
 interface Props {
   readonly projectId: string;
@@ -13,22 +13,22 @@ interface Props {
 }
 
 export const EditableName = ({ projectId, directory, entry, className, finalFocus }: Props) => {
-  const [draft, setDraft] = useState<NameDraft | null>(null);
+  const [initialName, setInitialName] = useState<string | null>(null);
   const box = cn("min-w-0 rounded-md px-1.5 py-0.5", className);
-  return draft ? (
+  return initialName !== null ? (
     <NameField
       projectId={projectId}
       directory={directory}
-      draft={draft}
+      draft={{ ...renameDraft(entry), name: initialName }}
       className={cn(box, "flex-initial bg-neutral field-sizing-content")}
-      onEnd={() => setDraft(null)}
+      onEnd={() => setInitialName(null)}
       finalFocus={finalFocus}
     />
   ) : (
     <button
       type="button"
       title={`Rename ${entry.name}`}
-      onClick={() => setDraft(renameDraft(entry))}
+      onClick={() => setInitialName(entry.name)}
       className={cn(box, "flex cursor-text focus-ring hover:bg-neutral-subtle-hovered")}
     >
       <EntryName name={entry.name} />
