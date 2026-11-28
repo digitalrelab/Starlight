@@ -56,6 +56,7 @@ export const defineStored = <Value>(name: string, codec: Codec<Value>, fallback:
     ...store,
     set: (next) => {
       const encoded = codec.encode(next);
+      if (encoded === codec.encode(store.get())) return;
       write(key, encoded === unset ? undefined : encoded);
       store.set(next);
     },
