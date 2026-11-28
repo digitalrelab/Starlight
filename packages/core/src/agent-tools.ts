@@ -29,7 +29,7 @@ const LIST_LIMIT = 500;
 const SEARCH_LIMIT = 100;
 
 const INSTRUCTIONS =
-  "This chat belongs to a project. You can read the project's files but not change them. A file or folder is linked by its path in the project, which starts with one of the project's folders, like [notes.md](Docs/notes.md). Pass the link to read_file or list_folder. Call search_files to find files and folders, or list_folder without a link to see the project's folders. When you mention a file or folder, link to it the same way, copying the path exactly. To show the user an image from the project, put an embed like ![Logo](Docs/logo.png) on a line of its own. You don't have to read an image to show it. Show images when the user asks to see them or when seeing them helps. Only images can be embedded; link to every other kind of file. Images from the web can't be shown.";
+  "This chat belongs to a project. You can read the project's files but not change them. A file or folder is linked by its path in the project, which starts with one of the project's folders, like [notes.md](Docs/notes.md). Pass the link to read_file or list_folder. Call search_files to find files and folders, or list_folder without a link to see the project's folders. When you mention a file or folder, link to it the same way, copying the path exactly. To show the user an image from the project, embed it on a line of its own, like ![Logo](Docs/logo.png). You don't have to read it first. Show images when the user asks to see them or when seeing them helps. Link to every other kind of file; images from the web can't be shown.";
 
 class ToolFailed extends Data.TaggedError("ToolFailed")<{ readonly message: string }> {}
 

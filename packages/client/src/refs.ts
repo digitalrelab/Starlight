@@ -4,6 +4,7 @@ import {
   EntryRef,
   type FileSource,
   type LinkTarget,
+  linkTargetOf,
   type LocatedEntry,
   type Reference,
   SourceId,
@@ -26,6 +27,11 @@ export const linkBaseKey = (base: LinkBase) =>
   base._tag === "File" ? entryKey(base.ref) : JSON.stringify([base.id]);
 
 export type EntryTarget = Exclude<LinkTarget, { readonly _tag: "Chat" }>;
+
+export const entryTargetOf = (url: string): EntryTarget | undefined => {
+  const target = linkTargetOf(url);
+  return target?._tag === "Chat" ? undefined : target;
+};
 
 export interface LinkedEntry extends LocatedEntry {
   readonly source: FileSource | null;

@@ -1,4 +1,5 @@
 import type { Entry, FileSource } from "@starlight/client";
+import type { CSSProperties, ReactNode } from "react";
 import { fittedSize } from "#renderer/lib/fitted-size.ts";
 import { Picture } from "./media.tsx";
 import { embeddedPictureUrl } from "./presentation.ts";
@@ -7,11 +8,17 @@ const PICTURE_WIDTH = 640;
 const MAX_HEIGHT = 480;
 const UNKNOWN_DIMENSIONS = { width: 16, height: 9 };
 
-export const embeddedSize = (dimensions: FileSource["dimensions"]) =>
+export interface Look {
+  readonly className?: string;
+  readonly style?: CSSProperties;
+  readonly content: ReactNode;
+}
+
+export const embedSize = (dimensions: FileSource["dimensions"]) =>
   fittedSize(dimensions ?? UNKNOWN_DIMENSIONS, MAX_HEIGHT);
 
-export const embeddedPicture = ({ name }: Entry, source: FileSource, label: string) => ({
-  style: { ...embeddedSize(source.dimensions), maxWidth: source.dimensions?.width },
+export const pictureLook = ({ name }: Entry, source: FileSource, label: string): Look => ({
+  style: { ...embedSize(source.dimensions), maxWidth: source.dimensions?.width },
   content: (
     <Picture
       key={source.token}

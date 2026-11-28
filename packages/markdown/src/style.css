@@ -137,10 +137,6 @@
     @apply overflow-x-auto;
   }
 
-  .markdown [data-embed] {
-    @apply select-none;
-  }
-
   .markdown table {
     border-collapse: collapse;
     font-variant-numeric: tabular-nums;
