@@ -453,7 +453,6 @@ export class AgentProviderDrivers extends Context.Service<
 
 export interface StoredChat {
   readonly chat: Chat;
-  readonly messages: ReadonlyArray<ChatMessage>;
   readonly session: Option.Option<string>;
 }
 
@@ -468,6 +467,7 @@ export class ChatStore extends Context.Service<
     readonly list: (projectId: ProjectId | null) => Effect.Effect<ReadonlyArray<Chat>>;
     readonly search: (query: string, limit: number) => Effect.Effect<ReadonlyArray<Chat>>;
     readonly find: (id: ChatId) => Effect.Effect<Option.Option<StoredChat>>;
+    readonly messages: (id: ChatId) => Effect.Effect<ReadonlyArray<ChatMessage>>;
     readonly create: (input: {
       readonly projectId: ProjectId | null;
       readonly model: ModelChoice;

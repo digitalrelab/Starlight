@@ -351,11 +351,12 @@ const createMutations = (client: StarlightClient, queryClient: QueryClient, quer
     }),
 
   stopReply: () => mutationOptions({ mutationFn: (chatId: string) => client.chats.stop(chatId) }),
-  deleteChat: () =>
+
+  deleteChats: () =>
     mutationOptions({
-      mutationFn: (chatId: string) => client.chats.remove(chatId),
-      onSuccess: (_, chatId) => {
-        queryClient.removeQueries(queries.chat(chatId));
+      mutationFn: (chatIds: ReadonlyArray<string>) => client.chats.remove(chatIds),
+      onSettled: (deleted) => {
+        for (const id of deleted ?? []) queryClient.removeQueries(queries.chat(id));
         return queryClient.invalidateQueries({ queryKey: chatsKey });
       },
     }),

@@ -4,7 +4,7 @@ import { useVirtualizer } from "@tanstack/react-virtual";
 import { useEffect, useLayoutEffect, useRef } from "react";
 import { useStarlight } from "#renderer/lib/context.ts";
 import { useElementWidth } from "#renderer/lib/use-element-width.ts";
-import { useRevealFocus } from "#renderer/features/browser/selection.ts";
+import { useRevealFocus } from "#renderer/lib/selection.ts";
 import { listProps } from "./events.ts";
 import type { Step } from "#renderer/lib/list-keys.ts";
 import { dropLeading, justify, nearestInRow, shelve, stack } from "./rows.ts";
