@@ -1,5 +1,5 @@
 import { ArrowLeft01Icon } from "@hugeicons-pro/core-stroke-rounded";
-import { type Entry, type EntryRef, entryReference, entryKey, stableKey } from "@starlight/client";
+import { type Entry, type EntryRef, entryKey, entryReference, stableKey } from "@starlight/client";
 import { Button, Icon, Theater, useShortcuts } from "@starlight/ui";
 import { useEffect, useEffectEvent, useState } from "react";
 import { FavoriteButton } from "#renderer/features/favorites/favorite-controls.tsx";
