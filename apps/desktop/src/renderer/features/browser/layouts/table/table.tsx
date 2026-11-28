@@ -6,12 +6,8 @@ import { KindIcon } from "#renderer/features/files/kind-icon.tsx";
 import { useDirectoryMedia } from "#renderer/features/files/directory-media.ts";
 import { useRevealFocus } from "#renderer/features/browser/selection.ts";
 import { SortHeader } from "#renderer/features/browser/sort-controls.tsx";
-import {
-  type ItemHandlers,
-  listProps,
-  useItem,
-  verticalStep,
-} from "#renderer/features/browser/layouts/events.ts";
+import { type ItemHandlers, listProps, useItem } from "#renderer/features/browser/layouts/events.ts";
+import { verticalStep } from "#renderer/lib/list-keys.ts";
 import { ROW_GAP } from "#renderer/features/browser/layouts/list-row.ts";
 import { draftOf, fieldFor } from "#renderer/features/browser/layouts/naming-slot.ts";
 import type { LayoutProps } from "#renderer/features/browser/layouts/types.ts";
