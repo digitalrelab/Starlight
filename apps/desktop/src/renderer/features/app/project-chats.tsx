@@ -1,7 +1,7 @@
 import { chatReference } from "@starlight/client";
-import { NavSection } from "@starlight/ui";
 import { useSuspenseQuery } from "@tanstack/react-query";
-import { useChatItems } from "#renderer/features/agent/chat-items.tsx";
+import { useChatItems } from "#renderer/features/agent/chat-list/chat-items.ts";
+import { ChatList } from "#renderer/features/agent/chat-list/chat-list.tsx";
 import { useFavorites } from "#renderer/features/favorites/favorites.ts";
 import { useStarlight } from "#renderer/lib/context.ts";
 
@@ -14,5 +14,5 @@ export const ProjectChats = ({ projectId }: { readonly projectId: string }) => {
     projectId,
   );
 
-  return items.length > 0 ? <NavSection title="Chats">{items.map(({ item }) => item)}</NavSection> : null;
+  return <ChatList key={projectId} projectId={projectId} items={items} titleOf={() => "Chats"} />;
 };

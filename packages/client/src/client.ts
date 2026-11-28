@@ -16,6 +16,9 @@ import {
   ShellRpcs,
   type ProjectIcon,
   type ProjectId,
+  type Repository,
+  type RepositoryId,
+  type TrustedRepository,
   type Reference,
   type SearchQuery,
   type SourceKey,
@@ -179,6 +182,17 @@ export const createClient = (ports: PortSources) => {
         watch("Agent usage", (c) => c.WatchAgentUsage(), onUsage),
       usageHistory: () => host((c) => c.GetUsageHistory()),
     },
+    repositories: {
+      watch: (
+        projectId: string,
+        directory: EntryRef,
+        onRepository: (repository: Repository | null) => void,
+      ) =>
+        watch("Repository", (c) => c.WatchRepository({ projectId: id(projectId), directory }), onRepository),
+      trusted: () => host((c) => c.ListTrustedRepositories()),
+      trust: (repository: TrustedRepository) => host((c) => c.TrustRepository({ repository })),
+      distrust: (repositoryId: RepositoryId) => host((c) => c.DistrustRepository({ repositoryId })),
+    },
     git: {
       status: () => host((c) => c.GetGitStatus()),
       install: () => host((c) => c.InstallGit()),
@@ -199,7 +213,7 @@ export const createClient = (ports: PortSources) => {
         host((c) => c.SendMessage({ chatId: chat(chatId), text, model })),
       rename: (chatId: string, title: string) => host((c) => c.RenameChat({ chatId: chat(chatId), title })),
       stop: (chatId: string) => host((c) => c.StopReply({ chatId: chat(chatId) })),
-      remove: (chatId: string) => host((c) => c.DeleteChat({ chatId: chat(chatId) })),
+      remove: (chatIds: ReadonlyArray<string>) => host((c) => c.DeleteChats({ chatIds: chatIds.map(chat) })),
       watch: (chatId: string, onEvent: (event: ChatEvent) => void) =>
         watch("Chat", (c) => c.WatchChat({ chatId: chat(chatId) }), onEvent),
     },
@@ -215,6 +229,7 @@ export const createClient = (ports: PortSources) => {
       check: () => shell((c) => c.CheckForUpdates()),
       download: () => shell((c) => c.DownloadUpdate()),
       install: () => shell((c) => c.InstallUpdate()),
+      changes: (since: string) => shell((c) => c.GetUpdateChanges({ since })),
     },
   };
 };

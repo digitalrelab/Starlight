@@ -30,8 +30,9 @@ import { GitHubDeviceCode, GitHubStatus, GitSetupFailed, GitStatus } from "./git
 import { EntryRef, ProjectId, SourceKey } from "./ids.ts";
 import { IgnorePattern } from "./ignore.ts";
 import { FileDetails, FileSource, FileVersion, Media, MediaUpdate } from "./media.ts";
+import { Repository, RepositoryId, TrustedRepository } from "./repository.ts";
 import { EntryMatch, ReferenceMatch, SearchQuery } from "./search.ts";
-import { UpdaterState } from "./update.ts";
+import { UpdateChanges, UpdaterState } from "./update.ts";
 import { Project, ProjectIcon } from "./project.ts";
 
 const DirectoryRequest = { projectId: ProjectId, directory: Schema.NullOr(EntryRef) };
@@ -217,6 +218,21 @@ export class HostRpcs extends RpcGroup.make(
   Rpc.make("GetUsageHistory", {
     success: UsageHistory,
   }),
+  Rpc.make("WatchRepository", {
+    payload: { projectId: ProjectId, directory: EntryRef },
+    success: Schema.NullOr(Repository),
+    error: DirectoryError,
+    stream: true,
+  }),
+  Rpc.make("ListTrustedRepositories", {
+    success: Schema.Array(TrustedRepository),
+  }),
+  Rpc.make("TrustRepository", {
+    payload: { repository: TrustedRepository },
+  }),
+  Rpc.make("DistrustRepository", {
+    payload: { repositoryId: RepositoryId },
+  }),
   Rpc.make("GetGitStatus", {
     success: GitStatus,
   }),
@@ -271,9 +287,9 @@ export class HostRpcs extends RpcGroup.make(
     payload: { chatId: ChatId },
     error: ChatNotFound,
   }),
-  Rpc.make("DeleteChat", {
-    payload: { chatId: ChatId },
-    error: ChatNotFound,
+  Rpc.make("DeleteChats", {
+    payload: { chatIds: Schema.Array(ChatId) },
+    success: Schema.Array(ChatId),
   }),
   Rpc.make("WatchChat", {
     payload: { chatId: ChatId },
@@ -294,6 +310,10 @@ export class ShellRpcs extends RpcGroup.make(
   Rpc.make("CheckForUpdates"),
   Rpc.make("DownloadUpdate"),
   Rpc.make("InstallUpdate"),
+  Rpc.make("GetUpdateChanges", {
+    payload: { since: Schema.String },
+    success: Schema.NullOr(UpdateChanges),
+  }),
   Rpc.make("GetDiskUsage", {
     success: DiskUsage,
   }),

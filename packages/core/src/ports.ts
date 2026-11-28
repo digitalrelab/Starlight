@@ -29,6 +29,10 @@ import type {
   Property,
   SampleFailed,
   Rendition,
+  RepositoryHead,
+  RepositoryId,
+  TrustedRepository,
+  ChangeType,
   Project,
   ProjectIcon,
   ProjectId,
@@ -132,6 +136,55 @@ export class SourceDrivers extends Context.Service<SourceDrivers, ReadonlyMap<So
   "@starlight/core/SourceDrivers",
 ) {}
 
+export interface LocatedRepository {
+  readonly id: RepositoryId;
+  readonly root: EntryId;
+  readonly gitDir: EntryId;
+  readonly commonDir: EntryId;
+  readonly metadata: ReadonlyArray<EntryId>;
+}
+
+export interface FoundChange {
+  readonly path: string;
+  readonly type: ChangeType;
+  readonly entry: Pick<SourceEntry, "id" | "kind"> | null;
+}
+
+export interface FoundChanges {
+  readonly total: number;
+  readonly changes: ReadonlyArray<FoundChange>;
+}
+
+export class RepositoryFailed extends Data.TaggedError("RepositoryFailed")<{ readonly message: string }> {}
+
+export interface RepositoryDriver {
+  readonly find: (
+    directory: EntryId,
+    accepts: (root: EntryId) => boolean,
+  ) => Effect.Effect<Option.Option<LocatedRepository>>;
+  readonly head: (repository: LocatedRepository) => Effect.Effect<RepositoryHead | null>;
+  readonly changes: (
+    repository: LocatedRepository,
+    scope: EntryId,
+    limit: number,
+  ) => Effect.Effect<FoundChanges, RepositoryFailed>;
+}
+
+export class RepositoryDrivers extends Context.Service<
+  RepositoryDrivers,
+  ReadonlyMap<SourceId, RepositoryDriver>
+>()("@starlight/core/RepositoryDrivers") {}
+
+export class RepositoryTrustStore extends Context.Service<
+  RepositoryTrustStore,
+  {
+    readonly list: Effect.Effect<ReadonlyArray<TrustedRepository>>;
+    readonly has: (id: RepositoryId) => Effect.Effect<boolean>;
+    readonly add: (repository: TrustedRepository) => Effect.Effect<void>;
+    readonly remove: (id: RepositoryId) => Effect.Effect<void>;
+  }
+>()("@starlight/core/RepositoryTrustStore") {}
+
 export class FileTokens extends Context.Service<
   FileTokens,
   { readonly issue: (ref: EntryRef, entry: IdentifiedEntry) => FileToken }
@@ -145,6 +198,10 @@ export interface StoredFact {
   readonly value: string | null;
 }
 
+export interface NewFact extends StoredFact {
+  readonly properties: ReadonlyArray<Property>;
+}
+
 export interface FactScope {
   readonly source: SourceId;
   readonly fact: FactName;
@@ -155,7 +212,7 @@ export class FactStore extends Context.Service<
   {
     readonly inDirectory: (scope: FactScope, directory: EntryId) => Effect.Effect<ReadonlyArray<StoredFact>>;
     readonly find: (fact: FactName, fileId: FileId) => Effect.Effect<Option.Option<StoredFact>>;
-    readonly save: (fact: FactName, facts: ReadonlyArray<StoredFact>) => Effect.Effect<void>;
+    readonly save: (fact: FactName, facts: ReadonlyArray<NewFact>) => Effect.Effect<void>;
     readonly remove: (fileIds: ReadonlyArray<FileId>) => Effect.Effect<void>;
   }
 >()("@starlight/core/FactStore") {}
@@ -402,7 +459,6 @@ export class AgentProviderDrivers extends Context.Service<
 
 export interface StoredChat {
   readonly chat: Chat;
-  readonly messages: ReadonlyArray<ChatMessage>;
   readonly session: Option.Option<string>;
 }
 
@@ -417,6 +473,7 @@ export class ChatStore extends Context.Service<
     readonly list: (projectId: ProjectId | null) => Effect.Effect<ReadonlyArray<Chat>>;
     readonly search: (query: string, limit: number) => Effect.Effect<ReadonlyArray<Chat>>;
     readonly find: (id: ChatId) => Effect.Effect<Option.Option<StoredChat>>;
+    readonly messages: (id: ChatId) => Effect.Effect<ReadonlyArray<ChatMessage>>;
     readonly create: (input: {
       readonly projectId: ProjectId | null;
       readonly model: ModelChoice;

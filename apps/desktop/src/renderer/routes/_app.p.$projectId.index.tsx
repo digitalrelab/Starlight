@@ -81,7 +81,8 @@ function Browser() {
   const preference = layoutPreference(projectId);
   const layout = useStore(preference);
   const Layout = layouts[layout].component;
-  const entries = useListedEntries(projectId)(listing);
+  const listed = useListedEntries(projectId);
+  const entries = listed(listing);
 
   const showFile = (shown: EntryRef) => {
     if (directory) void navigate({ search: toFileSearch(directory, shown), replace: true, state: true });
@@ -149,7 +150,7 @@ function Browser() {
           projectId={projectId}
           directory={directory}
           directoryName={directoryName}
-          entries={entries}
+          entries={listed(listing, file)}
           file={file}
           composing={composing === entryKey(file)}
           onShow={showFile}

@@ -3,7 +3,7 @@ import { entryReference, type Favorite, type Project, referenceUrl } from "@star
 import { NavItem, NavSection } from "@starlight/ui";
 import { useSuspenseQuery } from "@tanstack/react-query";
 import { useEffect } from "react";
-import { ChatItem } from "#renderer/features/agent/chat-item.tsx";
+import { ChatItem } from "#renderer/features/agent/chat-list/chat-item.tsx";
 import { folderNameOf } from "#renderer/features/navigation/folder-names.ts";
 import { locationLink } from "#renderer/features/navigation/entry-links.ts";
 import { itemKindOf, KindIcon } from "#renderer/features/files/kind-icon.tsx";

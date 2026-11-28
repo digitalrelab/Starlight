@@ -33,9 +33,19 @@ export const startUpdater = () => {
     return status === "downloading" || status === "ready";
   };
 
-  const loadChanges = async (version: string) => {
-    const changes = await fetchChanges(version, installed);
-    if (changes?.since && current().update?.version === version) patchUpdate({ changes });
+  const loadChanges = async (version: string, from: string) => {
+    try {
+      const changes = await fetchChanges(version, from);
+      return changes?.since ? changes : null;
+    } catch (error) {
+      log(`Couldn't load what's new in ${version}`, error);
+      return null;
+    }
+  };
+
+  const completeChanges = async (version: string) => {
+    const changes = await loadChanges(version, installed);
+    if (changes && current().update?.version === version) patchUpdate({ changes });
   };
 
   const offer = ({ version, releaseNotes }: UpdateInfo) => {
@@ -45,9 +55,7 @@ export const startUpdater = () => {
     const changes =
       loaded ?? (typeof releaseNotes === "string" ? readChanges(releaseNotes, installed) : null);
     patch({ update: { version, changes, status: "available", progress: 0, failure: null } });
-    if (!loaded) {
-      loadChanges(version).catch((error) => log(`Couldn't load what's new in ${version}`, error));
-    }
+    if (!loaded) void completeChanges(version);
   };
 
   const fail = (failure: UpdateFailure, error: unknown) => {
@@ -98,6 +106,7 @@ export const startUpdater = () => {
       if (current().update?.status !== "ready") return;
       electronUpdater.autoUpdater.quitAndInstall();
     },
+    changes: (since: string) => loadChanges(installed, since),
   };
 };
 
