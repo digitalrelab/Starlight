@@ -12,7 +12,7 @@ export const updateStatus = ({
   if (update?.failure === "install") return { tone: "danger", label: "Install failed" };
   if (update?.status === "available") return { tone: "brand", label: `${update.version} available` };
   if (update?.status === "downloading") return { tone: "brand", label: `Downloading ${update.version}` };
-  if (update?.status === "downloaded") return { tone: "brand", label: "Ready to restart" };
+  if (update?.status === "ready") return { tone: "brand", label: "Ready to restart" };
   if (checking) return { tone: "neutral", label: "Checking…" };
   if (checkFailed) return { tone: "danger", label: "Couldn't check" };
   return { tone: "success", label: "Up to date" };

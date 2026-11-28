@@ -30,7 +30,7 @@ import { GitHubDeviceCode, GitHubStatus, GitSetupFailed, GitStatus } from "./git
 import { EntryRef, ProjectId, SourceKey } from "./ids.ts";
 import { IgnorePattern } from "./ignore.ts";
 import { FileDetails, FileSource, FileVersion, Media, MediaUpdate } from "./media.ts";
-import { ColorQuery, EntryMatch, ReferenceMatch } from "./search.ts";
+import { EntryMatch, ReferenceMatch, SearchQuery } from "./search.ts";
 import { UpdaterState } from "./update.ts";
 import { Project, ProjectIcon } from "./project.ts";
 
@@ -129,8 +129,8 @@ export class HostRpcs extends RpcGroup.make(
     },
     success: Schema.Array(ReferenceMatch),
   }),
-  Rpc.make("SearchColor", {
-    payload: { color: ColorQuery, projectId: Schema.NullOr(ProjectId), includeHidden: Schema.Boolean },
+  Rpc.make("SearchEntries", {
+    payload: { query: SearchQuery, projectId: Schema.NullOr(ProjectId) },
     success: Schema.Array(EntryMatch),
   }),
   Rpc.make("LocateEntry", {

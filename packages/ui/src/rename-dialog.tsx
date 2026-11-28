@@ -2,13 +2,11 @@ import { ArrowLeft01Icon, PencilEdit02Icon } from "@hugeicons-pro/core-stroke-ro
 import { Dialog } from "@base-ui/react";
 import { cn } from "cn";
 import { useState } from "react";
-import { useFullscreenElement } from "./fullscreen.ts";
-import { dialogBackdrop, dialogPopup, dialogRow, dialogRows, dialogViewport } from "./dialog.ts";
+import { dialogRow, dialogRows } from "./dialog.ts";
 import { Icon } from "./icon.tsx";
+import { Prompt, type PromptProps } from "./prompt.tsx";
 
-export interface RenameDialogProps {
-  readonly open: boolean;
-  readonly onOpenChange: (open: boolean) => void;
+export interface RenameDialogProps extends Pick<PromptProps, "open" | "onOpenChange"> {
   readonly noun: string;
   readonly value: string;
   readonly onRename: (name: string) => void;
@@ -53,15 +51,7 @@ const Form = ({ onOpenChange, noun, value, onRename }: Omit<RenameDialogProps, "
 };
 
 export const RenameDialog = ({ open, onOpenChange, ...props }: RenameDialogProps) => (
-  <Dialog.Root open={open} onOpenChange={onOpenChange}>
-    <Dialog.Portal container={useFullscreenElement()}>
-      <Dialog.Backdrop className={dialogBackdrop} />
-      <Dialog.Viewport className={dialogViewport}>
-        <Dialog.Popup className={cn(dialogPopup, "w-120")}>
-          <Dialog.Title className="sr-only">{`Rename ${props.noun}`}</Dialog.Title>
-          <Form onOpenChange={onOpenChange} {...props} />
-        </Dialog.Popup>
-      </Dialog.Viewport>
-    </Dialog.Portal>
-  </Dialog.Root>
+  <Prompt role="dialog" open={open} onOpenChange={onOpenChange} title={`Rename ${props.noun}`}>
+    <Form onOpenChange={onOpenChange} {...props} />
+  </Prompt>
 );

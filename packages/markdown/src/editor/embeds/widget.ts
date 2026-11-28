@@ -45,6 +45,7 @@ export const createEmbedHosts = (actionsOf: ActionsOf) => {
 
   return {
     store: links.store,
+    extension: links.extension,
     heightOf,
     mount: (view: EditorView, element: HTMLElement, link: HostedLink) => {
       const embed = embedOf(view, element, link);

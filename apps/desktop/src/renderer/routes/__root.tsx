@@ -12,6 +12,7 @@ import {
 import { useSettingsShortcut } from "#renderer/features/settings/use-settings-shortcut.ts";
 import { useHiddenFilesToggle } from "#renderer/features/files/hidden-files.ts";
 import { AppShell } from "#renderer/features/app/app-shell.tsx";
+import { usePromptGuard } from "#renderer/features/shell/use-prompt-guard.ts";
 import { type RouterContext, useStarlight } from "#renderer/lib/context.ts";
 import { useStore } from "#renderer/lib/store.ts";
 import { useWindowReady } from "#renderer/lib/use-window-ready.ts";
@@ -25,6 +26,7 @@ const Root = () => {
   useChatAppearance();
   useWindowReady();
   useHiddenFilesToggle();
+  usePromptGuard();
   useSettingsShortcut();
   return (
     <Interface.Root colorScheme={useStore(colorScheme)} pointerCursors={useStore(cursor) === "pointer"}>

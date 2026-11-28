@@ -8,6 +8,7 @@ export const Channel = {
   newFolder: "starlight:new-folder",
   ports: "starlight:ports",
   projectSwitcher: "starlight:project-switcher",
+  prompt: "starlight:prompt",
   ready: "starlight:ready",
   settings: "starlight:settings",
   toggleHiddenFiles: "starlight:toggle-hidden-files",

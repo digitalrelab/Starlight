@@ -56,8 +56,7 @@ const HandlersLive = HostRpcs.toLayer(
       GetFileSource: ({ projectId, file }) => files.source(projectId, file),
       SearchReferences: ({ query, projectId, includeHidden, relativeTo }) =>
         references.search(query, projectId, includeHidden, relativeTo),
-      SearchColor: ({ color, projectId, includeHidden }) =>
-        entrySearch.searchColor(color, projectId, includeHidden),
+      SearchEntries: ({ query, projectId }) => entrySearch.search(query, projectId),
       LocateEntry: ({ ref }) => references.locate(ref),
       GetIgnorePatterns: () => ignoreRules.patterns,
       SetIgnorePatterns: ({ patterns }) => ignoreRules.replace(patterns),

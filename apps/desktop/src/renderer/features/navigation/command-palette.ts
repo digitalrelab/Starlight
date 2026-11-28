@@ -2,6 +2,7 @@ import { Channel } from "#shared/channels.ts";
 import { COMMAND_PALETTE_KEY, CREATE_PALETTE_KEY } from "#shared/menu-keys.ts";
 import { onMainMessage } from "#renderer/lib/main-messages.ts";
 import { defineStore } from "#renderer/lib/store.ts";
+import { defineLauncher } from "./launchers.ts";
 
 export const COMMAND_PALETTE_SHORTCUT = ["Meta", COMMAND_PALETTE_KEY];
 export const CREATE_PALETTE_SHORTCUT = ["Meta", CREATE_PALETTE_KEY];
@@ -9,7 +10,7 @@ export const CREATE_PALETTE_SHORTCUT = ["Meta", CREATE_PALETTE_KEY];
 type Mode = "search" | "create";
 
 export const commandPalette = {
-  isOpen: defineStore(false),
+  isOpen: defineLauncher(),
   mode: defineStore<Mode>("search"),
   query: defineStore(""),
 };
