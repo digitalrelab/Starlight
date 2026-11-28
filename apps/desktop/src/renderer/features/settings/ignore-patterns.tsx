@@ -10,12 +10,15 @@ const linesOf = (text: string) =>
     .map((line) => line.trim())
     .filter((line) => line !== "");
 
+const DEFAULTS = DEFAULT_IGNORE_PATTERNS.join("\n");
+
 export const IgnorePatterns = () => {
   const { queries, mutations } = useStarlight();
   const { data: saved } = useSuspenseQuery(queries.ignorePatterns());
   const setPatterns = useMutation(mutations.setIgnorePatterns());
   const [draft, setDraft] = useState(() => saved.join("\n"));
-  const invalid = linesOf(draft).filter((line) => !isIgnorePattern(line));
+  const lines = linesOf(draft);
+  const invalid = lines.filter((line) => !isIgnorePattern(line));
 
   const save = (patterns: ReadonlyArray<string>) => {
     if (patterns.join("\n") !== saved.join("\n")) setPatterns.mutate(patterns);
@@ -45,7 +48,7 @@ export const IgnorePatterns = () => {
               spellCheck={false}
               onChange={(event) => setDraft(event.target.value)}
               onBlur={() => {
-                if (invalid.length === 0) save(linesOf(draft));
+                if (invalid.length === 0) save(lines);
               }}
               className="block field-sizing-content w-full resize-none px-4 py-3 font-mono text-sm leading-6 outline-none"
             />
@@ -57,8 +60,9 @@ export const IgnorePatterns = () => {
               <span className="text-subtle">One per line · * and ? match anything</span>
             )}
             <Button
+              disabled={lines.join("\n") === DEFAULTS}
               onClick={() => {
-                setDraft(DEFAULT_IGNORE_PATTERNS.join("\n"));
+                setDraft(DEFAULTS);
                 save(DEFAULT_IGNORE_PATTERNS);
               }}
             >
