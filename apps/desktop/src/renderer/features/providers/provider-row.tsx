@@ -9,17 +9,17 @@ import { providerAppearance } from "./provider-appearance.ts";
 const steps = {
   NotInstalled: {
     mutation: "installAgentProvider",
-    label: "Install",
-    running: "Installing…",
+    action: "Install",
+    progress: "Installing…",
     note: "Not installed on this computer.",
-    runningNote: "This can take a minute.",
+    progressNote: "This can take a minute.",
   },
   SignedOut: {
     mutation: "signInAgentProvider",
-    label: "Sign in",
-    running: "Signing in…",
+    action: "Sign in",
+    progress: "Signing in…",
     note: "Signed out.",
-    runningNote: "Continue in your browser.",
+    progressNote: "Continue in your browser.",
   },
 } as const;
 
@@ -65,15 +65,15 @@ const Row = ({
 
 const SetupRow = ({ provider, step }: { readonly provider: AgentProvider; readonly step: Step }) => {
   const { mutations } = useStarlight();
-  const copy = steps[step];
-  const options = mutations[copy.mutation](provider.id);
+  const { mutation, action, progress, note, progressNote } = steps[step];
+  const options = mutations[mutation](provider.id);
   const { mutate } = useMutation(options);
   const cancel = useMutation(mutations.cancelAgentProviderSetup());
   const attempt = useMutationState({
     filters: { mutationKey: options.mutationKey },
     select: ({ state }) => state,
   }).at(-1);
-  const running = attempt?.status === "pending";
+  const busy = attempt?.status === "pending";
   const failed = attempt?.status === "error";
 
   return (
@@ -83,18 +83,18 @@ const SetupRow = ({ provider, step }: { readonly provider: AgentProvider; readon
         failed ? (
           <Note className="text-danger">{attempt.error?.message}</Note>
         ) : (
-          <Note>{running ? copy.runningNote : copy.note}</Note>
+          <Note>{busy ? progressNote : note}</Note>
         )
       }
       action={
-        running ? (
+        busy ? (
           <div className="flex items-center gap-1">
-            <ActionProgress className="shimmer-text">{copy.running}</ActionProgress>
+            <ActionProgress className="shimmer-text">{progress}</ActionProgress>
             <Button onClick={() => cancel.mutate(provider.id)}>Cancel</Button>
           </div>
         ) : (
           <Button intent="secondary" onClick={() => mutate()}>
-            {failed ? "Try again" : copy.label}
+            {failed ? "Try again" : action}
           </Button>
         )
       }

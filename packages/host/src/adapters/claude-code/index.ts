@@ -36,12 +36,6 @@ const status = readStatus({
     ),
 });
 
-const setup = makeSetup({
-  findExecutable,
-  installer: { url: "https://claude.ai/install.sh", shell: "/bin/bash" },
-  signIn: ["auth", "login"],
-});
-
 export const makeClaudeCodeDriver = (workingDirectory: string): AgentProviderDriver => {
   const pool = makePool(async (resume) => {
     const executable = await Effect.runPromise(findExecutable);
@@ -54,7 +48,11 @@ export const makeClaudeCodeDriver = (workingDirectory: string): AgentProviderDri
     models: makeModels(pool),
     usage: makeUsage(pool),
     prepare: Effect.sync(() => void pool.prepare().catch(() => {})),
-    ...setup,
+    ...makeSetup({
+      findExecutable,
+      installer: { url: "https://claude.ai/install.sh", shell: "/bin/bash" },
+      signIn: ["auth", "login"],
+    }),
     forget: (session) =>
       Effect.sync(() => pool.forget(session)).pipe(
         Effect.andThen(Effect.tryPromise(() => deleteSession(session, { dir: workingDirectory }))),
