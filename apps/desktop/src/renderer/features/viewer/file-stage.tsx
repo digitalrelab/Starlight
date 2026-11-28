@@ -50,12 +50,17 @@ const DocumentFile = ({ projectId, entry, source, composing, children }: Documen
   );
 };
 
-const MarkdownFile = (props: FileProps) => (
+interface MarkdownFileProps extends FileProps {
+  readonly directory: EntryRef;
+}
+
+const MarkdownFile = ({ directory, ...props }: MarkdownFileProps) => (
   <DocumentFile {...props}>
     {(editor) => (
       <DocumentEditor
         {...editor}
         projectId={props.projectId}
+        directory={directory}
         file={props.entry.ref}
         label={props.entry.name}
       />
@@ -96,7 +101,15 @@ export const FileStage = ({ projectId, directory, entry, composing }: Props) => 
   if (presentation === "audio")
     return <Audio source={source.data} cover={coverUrl(source.data)} autoPlay hasPageShortcuts />;
   if (presentation === "markdown")
-    return <MarkdownFile projectId={projectId} entry={entry} source={source.data} composing={composing} />;
+    return (
+      <MarkdownFile
+        projectId={projectId}
+        directory={directory}
+        entry={entry}
+        source={source.data}
+        composing={composing}
+      />
+    );
   if (presentation === "text")
     return <TextFile projectId={projectId} entry={entry} source={source.data} composing={composing} />;
   return <Picture name={entry.name} source={source.data} url={pictureUrl(source.data, presentation)} />;

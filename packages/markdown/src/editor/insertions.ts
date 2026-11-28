@@ -1,4 +1,5 @@
 import type { EditorState, TransactionSpec } from "@codemirror/state";
+import { EMBED_OPENER } from "./embeds.ts";
 
 type Markup = (lineBreak: string) => readonly [before: string, after: string];
 
@@ -44,6 +45,13 @@ export const INSERTIONS = [
     placement: "paragraph",
     markup: (lineBreak) => [`---${lineBreak}`, ""],
   },
+  {
+    name: "Embed",
+    keywords: ["file", "image", "photo", "video", "audio", "media"],
+    hint: "![]()",
+    placement: "paragraph",
+    markup: () => [EMBED_OPENER, ""],
+  },
   { name: "Link", keywords: ["url"], hint: "[]()", placement: "inline", markup: () => ["[", "]()"] },
 ] as const satisfies ReadonlyArray<Insertion>;
 
@@ -60,6 +68,7 @@ const replace = (state: EditorState, from: number, to: number, before: string, a
   changes: { from, to, insert: before + after },
   selection: { anchor: from + state.toText(before).length },
   scrollIntoView: true,
+  userEvent: "input.complete",
 });
 
 export const insert = (

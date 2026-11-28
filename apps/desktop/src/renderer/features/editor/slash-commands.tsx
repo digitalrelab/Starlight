@@ -3,6 +3,7 @@ import {
   Heading01Icon,
   Heading02Icon,
   Heading03Icon,
+  Image01Icon,
   LeftToRightListBulletIcon,
   LeftToRightListNumberIcon,
   Link01Icon,
@@ -38,6 +39,7 @@ const PRESENTATIONS: Record<InsertionName, Presentation> = {
   "Code block": { group: "Blocks", leading: <Icon icon={SourceCodeIcon} /> },
   Table: { group: "Blocks", leading: <Icon icon={Table01Icon} /> },
   Divider: { group: "Blocks", leading: <Icon icon={MinusSignIcon} /> },
+  Embed: { group: "Insert", leading: <Icon icon={Image01Icon} /> },
   Link: { group: "Insert", leading: <Icon icon={Link01Icon} /> },
 };
 
@@ -54,7 +56,7 @@ const CHOICES: ReadonlyArray<SlashChoice> = INSERTIONS.map((insertion) => ({
 }));
 
 const SOURCE: TriggerSource<SlashChoice> = {
-  character: "/",
+  opener: "/",
   apply: ({ insertion }, state, from, to) => insert(insertion, state, from, to),
 };
 
