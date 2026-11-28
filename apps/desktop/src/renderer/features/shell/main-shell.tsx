@@ -29,7 +29,7 @@ export const MainShell = ({ activeProjectId, children }: Props) => {
             <p className="px-2 text-sm text-danger">{createProject.error.message}</p>
           ) : null}
           {project ? (
-            <ProjectChats project={project} />
+            <ProjectChats projectId={project.id} />
           ) : (
             <NavItem icon={FolderAddIcon} onClick={createProject.run} disabled={createProject.pending}>
               New Project…
