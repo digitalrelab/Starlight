@@ -1,6 +1,6 @@
 import { type EntryRef, entryKey, type Listing } from "@starlight/client";
+import { useStore } from "@starlight/store";
 import { hiddenFiles } from "#renderer/features/files/hidden-files.ts";
-import { useStore } from "#renderer/lib/store.ts";
 import { type Sorting, sortEntries, sortingPreference } from "./sorting.ts";
 
 const listedEntries = ({ entries }: Listing, showHidden: boolean, sorting: Sorting, opened?: EntryRef) => {

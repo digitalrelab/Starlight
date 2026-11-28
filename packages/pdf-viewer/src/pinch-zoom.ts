@@ -1,3 +1,4 @@
+import { clamp } from "@starlight/ui";
 import type { PDFViewer } from "pdfjs-dist/web/pdf_viewer.mjs";
 
 const SENSITIVITY = 0.01;
@@ -12,7 +13,7 @@ export const enablePinchZoom = (container: HTMLElement, viewer: PDFViewer) => {
     if (!event.ctrlKey) return;
     event.preventDefault();
     const { left, top } = container.getBoundingClientRect();
-    const delta = Math.max(-MAX_DELTA, Math.min(MAX_DELTA, event.deltaY));
+    const delta = clamp(event.deltaY, -MAX_DELTA, MAX_DELTA);
     pending *= Math.exp(-delta * SENSITIVITY);
     const target = viewer.currentScale * pending;
     viewer.updateScale({

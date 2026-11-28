@@ -1,5 +1,6 @@
 import { cn } from "cn";
 import type { KeyboardEvent, PointerEvent } from "react";
+import { clamp } from "./clamp.ts";
 import { trackDrag } from "./drag.ts";
 
 const STEP = 16;
@@ -18,7 +19,7 @@ export const useResize = (
   { label, size, min, max, onResize, onReset }: Resizable,
   preview: (size: number, handle: HTMLElement) => void,
 ) => {
-  const clamp = (value: number) => Math.round(Math.min(max, Math.max(min, value)));
+  const fit = (value: number) => Math.round(clamp(value, min, max));
 
   const onPointerDown = (event: PointerEvent<HTMLElement>) => {
     if (event.button !== 0) return;
@@ -33,7 +34,7 @@ export const useResize = (
         handle.dataset["dragging"] = "";
       },
       onMove: (clientX) => {
-        next = clamp(size + clientX - startX);
+        next = fit(size + clientX - startX);
         preview(next, handle);
       },
       onEnd: (committed) => {
@@ -49,7 +50,7 @@ export const useResize = (
     const next = { ArrowLeft: size - step, ArrowRight: size + step, Home: min, End: max }[event.key];
     if (next === undefined) return;
     event.preventDefault();
-    onResize(clamp(next));
+    onResize(fit(next));
   };
 
   return {

@@ -1,11 +1,11 @@
 import { StopIcon } from "@hugeicons-pro/core-solid-rounded";
 import { ArrowUp02Icon } from "@hugeicons-pro/core-stroke-rounded";
 import { MarkdownEditor } from "@starlight/markdown/editor";
+import { type Store, useStore } from "@starlight/store";
 import { Icon, IconButton, ScrollArea } from "@starlight/ui";
 import { type ReactNode, useState } from "react";
 import { useFollowLink } from "#renderer/features/references/use-follow-link.ts";
 import { useMentions } from "#renderer/features/references/use-mentions.tsx";
-import { type Store, useStore } from "#renderer/lib/store.ts";
 
 const STOP_ICON_SIZE = 12;
 const STOP_SHORTCUT = ["Escape"];

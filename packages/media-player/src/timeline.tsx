@@ -1,6 +1,7 @@
+import { clamp } from "@starlight/ui";
 import { cn } from "cn";
 import { type CSSProperties, type PointerEvent, useRef } from "react";
-import { clamp, formatDuration } from "./format.ts";
+import { formatDuration } from "./format.ts";
 import { bufferedEnd, play, progressOf, seek, seekNear, useMediaClock } from "./media.ts";
 
 const RESTING: CSSProperties = { "--played": 0, "--buffered": 0, "--hover": 0 } as CSSProperties;
