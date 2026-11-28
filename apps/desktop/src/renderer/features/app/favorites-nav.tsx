@@ -4,12 +4,12 @@ import { NavItem, NavSection } from "@starlight/ui";
 import { useSuspenseQuery } from "@tanstack/react-query";
 import { useEffect } from "react";
 import { ChatItem } from "#renderer/features/agent/chat-item.tsx";
-import { locationLink } from "#renderer/features/files/entry-link.ts";
+import { locationLink } from "#renderer/features/navigation/entry-links.ts";
 import { itemKindOf, KindIcon } from "#renderer/features/files/kind-icon.tsx";
-import { NavLink } from "#renderer/features/shell/nav-link.tsx";
+import { FavoriteMenuItem } from "#renderer/features/favorites/favorite-controls.tsx";
+import { useBrowsedFavorite, useFavorites } from "#renderer/features/favorites/favorites.ts";
 import { useStarlight } from "#renderer/lib/context.ts";
-import { FavoriteMenuItem } from "./favorite-controls.tsx";
-import { useBrowsedFavorite, useFavorites } from "./favorites.ts";
+import { NavLink } from "./nav-link.tsx";
 
 interface EntryItemProps {
   readonly projectId: string;
