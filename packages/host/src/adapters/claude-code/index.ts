@@ -51,6 +51,11 @@ export const makeClaudeCodeDriver = (workingDirectory: string): AgentProviderDri
     ...makeSetup({
       findExecutable,
       installer: { url: "https://claude.ai/install.sh", shell: "/bin/bash" },
+      release: {
+        installedIn: "/claude/versions/",
+        url: "https://downloads.claude.ai/claude-code-releases/stable",
+        versionIn: (body) => body,
+      },
       signIn: ["auth", "login"],
       onSetUp: pool.discardSpare,
     }),

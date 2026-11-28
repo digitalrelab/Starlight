@@ -1,7 +1,7 @@
 import { InformationCircleIcon } from "@hugeicons-pro/core-stroke-rounded";
 import type { AgentProvider } from "@starlight/client";
 import { ActionProgress, Badge, Button, cn, Icon, Item, StatusPill } from "@starlight/ui";
-import { useMutation, useMutationState } from "@tanstack/react-query";
+import { useMutation, useMutationState, useQuery } from "@tanstack/react-query";
 import type { ReactNode } from "react";
 import { useStarlight } from "#renderer/lib/context.ts";
 import { providerAppearance } from "./provider-appearance.ts";
@@ -11,15 +11,19 @@ const steps = {
     mutation: "installAgentProvider",
     action: "Install",
     progress: "Installing…",
-    note: "Not installed on this computer.",
     progressNote: "This can take a minute.",
   },
   SignedOut: {
     mutation: "signInAgentProvider",
     action: "Sign in",
     progress: "Signing in…",
-    note: "Signed out.",
     progressNote: "Continue in your browser.",
+  },
+  Ready: {
+    mutation: "updateAgentProvider",
+    action: "Update",
+    progress: "Updating…",
+    progressNote: "This can take a minute.",
   },
 } as const;
 
@@ -63,9 +67,17 @@ const Row = ({
   );
 };
 
-const SetupRow = ({ provider, step }: { readonly provider: AgentProvider; readonly step: Step }) => {
+const SetupRow = ({
+  provider,
+  step,
+  description,
+}: {
+  readonly provider: AgentProvider;
+  readonly step: Step;
+  readonly description: ReactNode;
+}) => {
   const { mutations } = useStarlight();
-  const { mutation, action, progress, note, progressNote } = steps[step];
+  const { mutation, action, progress, progressNote } = steps[step];
   const options = mutations[mutation](provider.id);
   const { mutate } = useMutation(options);
   const cancel = useMutation(mutations.cancelAgentProviderSetup());
@@ -82,8 +94,10 @@ const SetupRow = ({ provider, step }: { readonly provider: AgentProvider; readon
       description={
         failed ? (
           <Note className="text-danger">{attempt.error?.message}</Note>
+        ) : busy ? (
+          <Note>{progressNote}</Note>
         ) : (
-          <Note>{busy ? progressNote : note}</Note>
+          description
         )
       }
       action={
@@ -102,25 +116,47 @@ const SetupRow = ({ provider, step }: { readonly provider: AgentProvider; readon
   );
 };
 
+const ReadyRow = ({
+  provider,
+  status,
+}: {
+  readonly provider: AgentProvider;
+  readonly status: Extract<AgentProvider["status"], { _tag: "Ready" }>;
+}) => {
+  const { queries } = useStarlight();
+  const { data: hasUpdate } = useQuery(queries.agentProviderUpdate(provider.id, status.version));
+  const description = (
+    <Item.Description className="flex min-w-0 items-center gap-2">
+      {status.account ? <span className="truncate">{status.account}</span> : null}
+      {status.plan ? <Badge>{status.plan}</Badge> : null}
+    </Item.Description>
+  );
+  return hasUpdate ? (
+    <SetupRow provider={provider} step="Ready" description={description} />
+  ) : (
+    <Row
+      provider={provider}
+      description={description}
+      action={<StatusPill tone="success">Connected</StatusPill>}
+    />
+  );
+};
+
 export const ProviderRow = ({ provider }: { readonly provider: AgentProvider }) => {
   const { status } = provider;
   switch (status._tag) {
     case "NotInstalled":
-    case "SignedOut":
-      return <SetupRow provider={provider} step={status._tag} />;
-    case "Ready":
       return (
-        <Row
+        <SetupRow
           provider={provider}
-          description={
-            <Item.Description className="flex min-w-0 items-center gap-2">
-              {status.account ? <span className="truncate">{status.account}</span> : null}
-              {status.plan ? <Badge>{status.plan}</Badge> : null}
-            </Item.Description>
-          }
-          action={<StatusPill tone="success">Connected</StatusPill>}
+          step={status._tag}
+          description={<Note>Not installed on this computer.</Note>}
         />
       );
+    case "SignedOut":
+      return <SetupRow provider={provider} step={status._tag} description={<Note>Signed out.</Note>} />;
+    case "Ready":
+      return <ReadyRow provider={provider} status={status} />;
     case "Failed":
       return (
         <Row

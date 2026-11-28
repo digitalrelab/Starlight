@@ -1,8 +1,11 @@
 import { type ChildProcess, spawn } from "node:child_process";
 import { Effect, Option } from "effect";
 import { asError } from "./agent.ts";
+import { checkForUpdate, type Release } from "./release.ts";
 
 const INSTALL_TIMEOUT_MS = 10 * 60 * 1000;
+
+const UPDATE_TIMEOUT_MS = 10 * 60 * 1000;
 
 const SIGN_IN_TIMEOUT_MS = 5 * 60 * 1000;
 
@@ -15,6 +18,7 @@ interface Setup {
     readonly shell: string;
     readonly env?: Readonly<Record<string, string>>;
   };
+  readonly release: Release;
   readonly signIn: ReadonlyArray<string>;
   readonly onSetUp?: () => void;
 }
@@ -25,7 +29,15 @@ interface Command {
   readonly env?: Readonly<Record<string, string>> | undefined;
   readonly timeout: number;
   readonly timedOut: string;
+  readonly verify?: () => Promise<void>;
 }
+
+const stopGroup = ({ pid }: ChildProcess) => {
+  if (pid === undefined) return;
+  try {
+    process.kill(-pid);
+  } catch {}
+};
 
 const download = async (url: string) => {
   const response = await fetch(url);
@@ -33,7 +45,7 @@ const download = async (url: string) => {
   return response.text();
 };
 
-export const makeSetup = ({ findExecutable, installer, signIn, onSetUp }: Setup) => {
+export const makeSetup = ({ findExecutable, installer, release, signIn, onSetUp }: Setup) => {
   let running: Promise<void> | undefined;
   let child: ChildProcess | undefined;
   let cancelled = false;
@@ -43,15 +55,17 @@ export const makeSetup = ({ findExecutable, installer, signIn, onSetUp }: Setup)
       const spawned = spawn(file, args, {
         env: { ...process.env, ...env },
         stdio: ["ignore", "ignore", "pipe"],
-        timeout,
+        detached: true,
       });
       child = spawned;
+      const timer = setTimeout(() => stopGroup(spawned), timeout);
       let stderr = "";
       spawned.stderr.setEncoding("utf8").on("data", (chunk: string) => {
         stderr = (stderr + chunk).slice(-STDERR_TAIL);
       });
       spawned.on("error", reject);
       spawned.on("close", (code, signal) => {
+        clearTimeout(timer);
         child = undefined;
         if (code === 0 || cancelled) return resolve();
         if (signal) return reject(new Error(timedOut));
@@ -65,7 +79,9 @@ export const makeSetup = ({ findExecutable, installer, signIn, onSetUp }: Setup)
     const command = await prepare();
     if (cancelled) return;
     await execute(command);
-    if (!cancelled) onSetUp?.();
+    if (cancelled) return;
+    onSetUp?.();
+    await command.verify?.();
   };
 
   const step = (prepare: () => Promise<Command>) =>
@@ -77,7 +93,16 @@ export const makeSetup = ({ findExecutable, installer, signIn, onSetUp }: Setup)
       catch: asError,
     });
 
+  const installed = async () => {
+    const executable = await Effect.runPromise(findExecutable);
+    if (Option.isNone(executable)) throw new Error("Install it first.");
+    return executable.value;
+  };
+
+  const hasUpdate = checkForUpdate(findExecutable, release);
+
   return {
+    hasUpdate,
     install: step(async () => ({
       file: installer.shell,
       args: ["-c", await download(installer.url)],
@@ -85,19 +110,24 @@ export const makeSetup = ({ findExecutable, installer, signIn, onSetUp }: Setup)
       timeout: INSTALL_TIMEOUT_MS,
       timedOut: "The installer took too long.",
     })),
-    signIn: step(async () => {
-      const executable = await Effect.runPromise(findExecutable);
-      if (Option.isNone(executable)) throw new Error("Install it first.");
-      return {
-        file: executable.value,
-        args: signIn,
-        timeout: SIGN_IN_TIMEOUT_MS,
-        timedOut: "Sign-in timed out. Try again.",
-      };
-    }),
+    update: step(async () => ({
+      file: await installed(),
+      args: ["update"],
+      timeout: UPDATE_TIMEOUT_MS,
+      timedOut: "The update took too long.",
+      verify: async () => {
+        if (await Effect.runPromise(hasUpdate)) throw new Error("The update didn't install a newer version.");
+      },
+    })),
+    signIn: step(async () => ({
+      file: await installed(),
+      args: signIn,
+      timeout: SIGN_IN_TIMEOUT_MS,
+      timedOut: "Sign-in timed out. Try again.",
+    })),
     cancelSetup: Effect.sync(() => {
       cancelled = true;
-      child?.kill();
+      if (child) stopGroup(child);
     }),
   };
 };

@@ -5,8 +5,15 @@ import {
   type AgentTurnEvent,
   AgentTurnFailed,
 } from "@starlight/core";
-import { Cause, Effect, Option, Queue, Stream } from "effect";
-import { AGENT_INSTRUCTIONS, asError, capitalized, effortLabel, readStatus } from "#adapters/agent.ts";
+import { Cause, Effect, Option, Queue, Schema, Stream } from "effect";
+import {
+  AGENT_INSTRUCTIONS,
+  asError,
+  capitalized,
+  effortLabel,
+  isNewer,
+  readStatus,
+} from "#adapters/agent.ts";
 import { makeSetup } from "#adapters/setup.ts";
 import type { Inbound } from "./app-server.ts";
 import { type Connection, findExecutable, makeConnector } from "./connection.ts";
@@ -38,19 +45,15 @@ interface TurnCompleted {
   readonly turn: { readonly status: string; readonly error: { readonly message: string } | null };
 }
 
+const decodeChannel = Schema.decodeUnknownSync(
+  Schema.fromJsonString(Schema.Struct({ tag_name: Schema.String })),
+);
+
 const VERSIONED_SLUG = /^gpt-([\d.]+)-(.+)$/;
 
 const lineOf = (slug: string) => {
   const match = VERSIONED_SLUG.exec(slug);
   return match?.[1] && match[2] ? { family: match[2], version: match[1].split(".").map(Number) } : undefined;
-};
-
-const isNewer = (a: ReadonlyArray<number>, b: ReadonlyArray<number>) => {
-  for (let index = 0; index < Math.max(a.length, b.length); index++) {
-    const difference = (a[index] ?? 0) - (b[index] ?? 0);
-    if (difference !== 0) return difference > 0;
-  }
-  return false;
 };
 
 const isLegacy = (model: CodexModel, catalog: ReadonlyArray<CodexModel>) => {
@@ -93,7 +96,7 @@ const fetchModels = async ({ server }: Connection) => {
 };
 
 export const makeCodexDriver = (workingDirectory: string): AgentProviderDriver => {
-  const connect = makeConnector(workingDirectory);
+  const { connect, retire } = makeConnector(workingDirectory);
 
   const thread = (connection: Connection, model: ModelChoice) => ({
     model: model.model,
@@ -160,7 +163,13 @@ export const makeCodexDriver = (workingDirectory: string): AgentProviderDriver =
         shell: "/bin/sh",
         env: { CODEX_NON_INTERACTIVE: "1" },
       },
+      release: {
+        installedIn: "/packages/standalone/",
+        url: "https://releases.openai.com/codex/channels/latest",
+        versionIn: (body) => decodeChannel(body).tag_name,
+      },
       signIn: ["login"],
+      onSetUp: retire,
     }),
     models: Effect.tryPromise(() => connect().then(listModels)).pipe(
       Effect.map((models) =>
@@ -189,6 +198,9 @@ export const makeCodexDriver = (workingDirectory: string): AgentProviderDriver =
       Stream.callback<AgentTurnEvent, AgentTurnFailed>((queue) =>
         Effect.gen(function* () {
           const connection = yield* Effect.tryPromise({ try: connect, catch: AgentTurnFailed.from });
+          yield* Effect.acquireRelease(Effect.sync(connection.server.hold), (release) =>
+            Effect.sync(release),
+          );
           const threadId = yield* Effect.tryPromise({
             try: () => openThread(connection, session, model, toolkit),
             catch: AgentTurnFailed.from,

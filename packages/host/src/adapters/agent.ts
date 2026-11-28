@@ -15,6 +15,16 @@ export const asError = (cause: unknown) => (cause instanceof Error ? cause : new
 
 const VERSION = /\d+(?:\.\d+)+\S*/;
 
+export const versionOf = (text: string) => VERSION.exec(text)?.[0] ?? text;
+
+export const isNewer = (a: ReadonlyArray<number>, b: ReadonlyArray<number>) => {
+  for (let index = 0; index < Math.max(a.length, b.length); index++) {
+    const difference = (a[index] ?? 0) - (b[index] ?? 0);
+    if (difference !== 0) return difference > 0;
+  }
+  return false;
+};
+
 type AgentAccount = Omit<Extract<AgentProviderStatus, { _tag: "Ready" }>, "_tag" | "version">;
 
 interface StatusSource {
@@ -33,7 +43,7 @@ export const readStatus = ({ findExecutable, account }: StatusSource): Effect.Ef
       { concurrency: "unbounded" },
     );
     if (!signedIn) return { _tag: "SignedOut" } as const;
-    return { _tag: "Ready", version: VERSION.exec(version)?.[0] ?? version, ...signedIn } as const;
+    return { _tag: "Ready", version: versionOf(version), ...signedIn } as const;
   }).pipe(Effect.catch((error) => Effect.succeed({ _tag: "Failed", message: error.message } as const)));
 
 export const unavailable = (message: string): AgentUsage => ({ _tag: "Unavailable", message });
