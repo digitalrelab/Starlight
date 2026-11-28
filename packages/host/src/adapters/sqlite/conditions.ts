@@ -9,7 +9,7 @@ import {
 import type { SqlClient, Statement } from "effect/sql";
 import { withColor } from "./swatches.ts";
 
-type Property = Trait | Extract<RangeField, "width" | "height" | "duration">;
+type FileProperty = Trait | Extract<RangeField, "width" | "height" | "duration">;
 
 type RangeCondition = Extract<Condition, { readonly _tag: "Range" }>;
 
@@ -28,7 +28,7 @@ const ofKind = (sql: SqlClient.SqlClient, kinds: ReadonlyArray<ItemKind>) => {
   ]);
 };
 
-const withProperty = (sql: SqlClient.SqlClient, key: Property, matching: Statement.Fragment) =>
+const withProperty = (sql: SqlClient.SqlClient, key: FileProperty, matching: Statement.Fragment) =>
   sql`file_id IN (SELECT file_id FROM properties WHERE key = ${key} AND ${matching})`;
 
 const inRange = (sql: SqlClient.SqlClient, { field, min, max }: RangeCondition) => {
