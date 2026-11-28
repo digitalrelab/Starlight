@@ -84,7 +84,7 @@ export const reorderColumn = (event: PointerEvent<HTMLElement>, onReorder: (targ
       cell.style.transition = "none";
       cell.style.setProperty(opacityVar(source.column), "1");
       root.style.setProperty(opacityVar(source.column), LIFTED_OPACITY);
-      stopScrolling = scrollAtEdges(root, () => pointerX, follow);
+      stopScrolling = scrollAtEdges(() => ({ within: root, pointer: { x: pointerX } }), follow);
     },
     onMove: (clientX) => {
       pointerX = clientX;

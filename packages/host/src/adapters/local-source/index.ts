@@ -226,19 +226,17 @@ export const makeLocalSource = (desktop: Desktop["Service"]): SourceDriver => {
         Effect.map((s) => toEntry(id, s)),
       );
     },
-    rename: (id, key, name) => {
-      const target = EntryId.make(join(dirname(id), name));
-      return ensureKey(id, key).pipe(
+    move: (id, key, target) =>
+      ensureKey(id, key).pipe(
         Effect.andThen(attempt(target, () => lstatIfPresent(target))),
         Effect.filterOrFail(
-          (taken) => taken === undefined || keyOf(taken) === key,
+          (taken) => taken === undefined || (dirname(id) === dirname(target) && keyOf(taken) === key),
           () => sourceError(target, "AlreadyExists", `Already exists: ${target}`),
         ),
         Effect.andThen(attempt(target, () => rename(id, target))),
         Effect.andThen(attempt(target, () => lstat(target, EXACT))),
         Effect.map((s) => toEntry(target, s)),
-      );
-    },
+      ),
     trash: (id, key) =>
       ensureKey(id, key).pipe(
         Effect.andThen(

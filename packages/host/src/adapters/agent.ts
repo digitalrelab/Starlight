@@ -1,6 +1,7 @@
 import type { AgentProviderStatus, AgentUsage } from "@starlight/contracts";
 import { Effect, Option } from "effect";
 import { COMMAND_TIMEOUT_MS, output } from "./cli.ts";
+import { parseVersion } from "./version.ts";
 
 export const AGENT_INSTRUCTIONS =
   "You are the assistant inside Starlight, a desktop file manager. Answer clearly and concisely. You can only reach the user's files through the tools Starlight gives you.";
@@ -12,8 +13,6 @@ export const capitalized = (value: string) => value.charAt(0).toUpperCase() + va
 export const effortLabel = (effort: string) => EFFORT_LABELS[effort] ?? capitalized(effort);
 
 export const asError = (cause: unknown) => (cause instanceof Error ? cause : new Error(String(cause)));
-
-const VERSION = /\d+(?:\.\d+)+\S*/;
 
 type AgentAccount = Omit<Extract<AgentProviderStatus, { _tag: "Ready" }>, "_tag" | "version">;
 
@@ -33,7 +32,7 @@ export const readStatus = ({ findExecutable, account }: StatusSource): Effect.Ef
       { concurrency: "unbounded" },
     );
     if (!signedIn) return { _tag: "SignedOut" } as const;
-    return { _tag: "Ready", version: VERSION.exec(version)?.[0] ?? version, ...signedIn } as const;
+    return { _tag: "Ready", version: parseVersion(version), ...signedIn } as const;
   }).pipe(Effect.catch((error) => Effect.succeed({ _tag: "Failed", message: error.message } as const)));
 
 export const unavailable = (message: string): AgentUsage => ({ _tag: "Unavailable", message });
