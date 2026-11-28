@@ -5,5 +5,6 @@ export const Route = createFileRoute("/_app/p/$projectId")({
     Promise.all([
       queryClient.ensureQueryData(queries.project(params.projectId)),
       queryClient.ensureQueryData(queries.chats(params.projectId)),
+      queryClient.ensureQueryData(queries.favorites(params.projectId)),
     ]),
 });

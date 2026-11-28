@@ -17,6 +17,7 @@ export type {
   EntryMatch,
   EntryReferenceMatch,
   EntryRef,
+  Favorite,
   FileDetails,
   FileKind,
   FileSource,

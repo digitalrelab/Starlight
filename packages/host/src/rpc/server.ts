@@ -5,6 +5,7 @@ import {
   CurrentActor,
   Entries,
   EntrySearch,
+  Favorites,
   Files,
   IgnoreRules,
   MediaLibrary,
@@ -19,6 +20,7 @@ const HandlersLive = HostRpcs.toLayer(
   Effect.gen(function* () {
     const projects = yield* Projects;
     const entries = yield* Entries;
+    const favorites = yield* Favorites;
     const files = yield* Files;
     const media = yield* MediaLibrary;
     const agentProviders = yield* AgentProviders;
@@ -58,6 +60,10 @@ const HandlersLive = HostRpcs.toLayer(
       ResolveLink: ({ base, path }) => references.resolve(base, path),
       GetFileDetails: ({ projectId, file }) => files.details(projectId, file),
       WriteFile: ({ projectId, file, content, base }) => files.write(projectId, file, content, base),
+      ListFavorites: ({ projectId }) => favorites.list(projectId),
+      AddFavorite: ({ projectId, target }) => favorites.add(projectId, target),
+      RemoveFavorite: ({ projectId, target }) => favorites.remove(projectId, target),
+      WatchFavorites: ({ projectId }) => favorites.watch(projectId),
       ListAgentProviders: () => agentProviders.list,
       PrepareAgentProviders: () => agentProviders.prepare,
       InstallAgentProvider: ({ provider }) => agentProviders.install(provider),

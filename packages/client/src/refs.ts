@@ -4,11 +4,14 @@ import {
   EntryRef,
   type FileSource,
   type LinkTarget,
+  type Reference,
   SourceId,
 } from "@starlight/contracts";
 
 export const entryRef = (source: string, id: string): EntryRef =>
   EntryRef.make({ source: SourceId.make(source), id: EntryId.make(id) });
+
+export const entryReference = (ref: EntryRef): Reference => ({ _tag: "Entry", ref });
 
 export const entryKey = (ref: EntryRef) => JSON.stringify([ref.source, ref.id]);
 

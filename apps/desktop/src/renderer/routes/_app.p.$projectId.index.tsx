@@ -1,4 +1,4 @@
-import { DirectoryMissing, type Entry, type EntryRef, entryKey } from "@starlight/client";
+import { DirectoryMissing, type Entry, type EntryRef, entryKey, entryReference } from "@starlight/client";
 import { useSuspenseQuery } from "@tanstack/react-query";
 import {
   createFileRoute,
@@ -27,6 +27,7 @@ import { layouts } from "#renderer/features/browser/layouts/registry.ts";
 import { DragLayer } from "#renderer/features/browser/moving/drag-layer.tsx";
 import { PanelView } from "#renderer/features/browser/panel/panel-view.tsx";
 import { useFoldersAhead } from "#renderer/features/browser/use-folders-ahead.ts";
+import { FavoriteButton } from "#renderer/features/favorites/favorite-controls.tsx";
 import { PageError } from "#renderer/features/shell/page-error.tsx";
 import { PageHeader } from "#renderer/features/shell/page-header.tsx";
 import { FileViewer } from "#renderer/features/viewer/file-viewer.tsx";
@@ -111,6 +112,13 @@ function Browser() {
         }
       >
         <DirectoryBreadcrumbs project={project} trail={listing.trail} />
+        {directory ? (
+          <FavoriteButton
+            projectId={projectId}
+            target={entryReference(directory)}
+            name={listing.trail.at(-1)?.name ?? project.name}
+          />
+        ) : null}
       </PageHeader>
       {Layout ? (
         <DirectoryView

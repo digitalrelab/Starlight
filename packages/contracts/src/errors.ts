@@ -119,13 +119,10 @@ export class VersionConflict extends Schema.TaggedError<VersionConflict>()("Vers
   }
 }
 
-export const FileError = Schema.Union([
-  ProjectNotFound,
-  SourceUnavailable,
-  OutsideProject,
-  NotAFile,
-  SourceError,
-]);
+export const EntryError = Schema.Union([ProjectNotFound, SourceUnavailable, OutsideProject, SourceError]);
+export type EntryError = typeof EntryError.Type;
+
+export const FileError = Schema.Union([...EntryError.members, NotAFile]);
 export type FileError = typeof FileError.Type;
 
 export const WriteError = Schema.Union([...FileError.members, VersionConflict]);

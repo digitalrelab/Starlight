@@ -10,7 +10,7 @@ import {
 } from "./agent.ts";
 import { Chat, ChatBusy, ChatDetail, ChatEvent, ChatId, ChatNotFound, ModelUnavailable } from "./chat.ts";
 import { DiskUsage } from "./disk.ts";
-import { EntryLocation, LinkBase } from "./reference.ts";
+import { EntryLocation, LinkBase, Reference } from "./reference.ts";
 import { CreatableKind, EntryChange, EntryIdentity, Listing, MoveOutcome } from "./entry.ts";
 import {
   DirectoryError,
@@ -24,6 +24,7 @@ import {
   PathNotFound,
   ProjectNotFound,
 } from "./errors.ts";
+import { Favorite, FavoriteError } from "./favorite.ts";
 import { EntryRef, ProjectId, SourceKey } from "./ids.ts";
 import { IgnorePattern } from "./ignore.ts";
 import { FileDetails, FileSource, FileVersion, Media, MediaUpdate } from "./media.ts";
@@ -160,6 +161,24 @@ export class HostRpcs extends RpcGroup.make(
     payload: { projectId: ProjectId },
     success: EntryChange,
     error: Schema.Union([ProjectNotFound, SourceUnavailable, SourceError]),
+    stream: true,
+  }),
+  Rpc.make("ListFavorites", {
+    payload: { projectId: ProjectId },
+    success: Schema.Array(Favorite),
+    error: ProjectNotFound,
+  }),
+  Rpc.make("AddFavorite", {
+    payload: { projectId: ProjectId, target: Reference },
+    error: FavoriteError,
+  }),
+  Rpc.make("RemoveFavorite", {
+    payload: { projectId: ProjectId, target: Reference },
+  }),
+  Rpc.make("WatchFavorites", {
+    payload: { projectId: ProjectId },
+    success: Schema.Array(Favorite),
+    error: ProjectNotFound,
     stream: true,
   }),
   Rpc.make("ListAgentProviders", {

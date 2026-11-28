@@ -2,6 +2,7 @@ import { ChatNotFound } from "@starlight/client";
 import { useMutation, useSuspenseQuery } from "@tanstack/react-query";
 import { Navigate } from "@tanstack/react-router";
 import { useEffect, useRef } from "react";
+import { FavoriteButton } from "#renderer/features/favorites/favorite-controls.tsx";
 import { PageError } from "#renderer/features/shell/page-error.tsx";
 import { PageHeader } from "#renderer/features/shell/page-header.tsx";
 import { useStarlight } from "#renderer/lib/context.ts";
@@ -16,23 +17,32 @@ export const ChatView = ({ chatId }: { readonly chatId: string }) => {
   const { data: detail } = useSuspenseQuery(queries.chat(chatId));
   const send = useMutation(mutations.sendMessage());
   const stop = useMutation(mutations.stopReply());
+  const { id, projectId, title } = detail.chat;
   const transcript = useRef<TranscriptHandle>(null);
 
   return (
     <>
       <PageHeader>
-        <span className="truncate font-medium">{detail.chat.title}</span>
+        <span className="truncate font-medium">{title}</span>
+        {projectId === null ? null : (
+          <FavoriteButton
+            projectId={projectId}
+            target={{ _tag: "Chat", id }}
+            name={title}
+            className="ml-1.5"
+          />
+        )}
       </PageHeader>
       <Transcript
         messages={detail.messages}
         draft={detail.draft}
-        projectId={detail.chat.projectId}
+        projectId={projectId}
         ref={transcript}
         className="mx-auto w-full max-w-2xl px-6"
       />
       <div className="mx-auto w-full max-w-2xl px-6 pb-6">
         <ModelComposer
-          projectId={detail.chat.projectId}
+          projectId={projectId}
           chat={detail.chat}
           draft={chatDraft(chatId)}
           placeholder="Reply…"
