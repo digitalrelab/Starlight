@@ -1,8 +1,13 @@
 import { createHmac, timingSafeEqual } from "node:crypto";
-import { EntryRef, FileId, FileVersion } from "@starlight/contracts";
+import { EntryRef, FileId, FileVersion, SourceKey } from "@starlight/contracts";
 import { Option, Schema } from "effect";
 
-const FileClaim = Schema.Struct({ ref: EntryRef, fileId: FileId, version: FileVersion });
+const FileClaim = Schema.Struct({
+  ref: EntryRef,
+  sourceKey: SourceKey,
+  fileId: FileId,
+  version: FileVersion,
+});
 export type FileClaim = typeof FileClaim.Type;
 
 const ClaimJson = Schema.fromJsonString(FileClaim);

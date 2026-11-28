@@ -11,7 +11,6 @@ import {
   type AgentProviderUsage,
   applyDraftChanges,
   type ChatDetail,
-  type ColorQuery,
   type CreatableKind,
   type Entry,
   type EntryIdentity,
@@ -24,6 +23,7 @@ import {
   type Repository,
   type RepositoryId,
   type Reference,
+  type SearchQuery,
   type SourceKey,
   type UpdaterState,
 } from "@starlight/contracts";
@@ -84,10 +84,10 @@ const createQueries = (client: StarlightClient) => ({
       queryFn: () => client.media.list(projectId, directory),
     }),
 
-  fileSource: (projectId: string, directory: EntryRef, file: EntryRef) =>
+  fileSource: (projectId: string, directory: EntryRef, { ref, fileId }: Pick<Entry, "ref" | "fileId">) =>
     queryOptions({
-      queryKey: [...directoryKey(projectId), entryKey(directory), "source", entryKey(file)],
-      queryFn: () => client.files.source(projectId, file),
+      queryKey: [...directoryKey(projectId), entryKey(directory), "source", fileId, entryKey(ref)],
+      queryFn: () => client.files.source(projectId, ref),
     }),
 
   fileDetails: (projectId: string, directory: EntryRef, { ref, fileId }: Pick<Entry, "ref" | "fileId">) =>
@@ -133,10 +133,10 @@ const createQueries = (client: StarlightClient) => ({
       staleTime: 0,
     }),
 
-  colorSearch: (color: ColorQuery | null, projectId: string | null, includeHidden: boolean) =>
+  entrySearch: (query: SearchQuery | null, projectId: string | null) =>
     queryOptions({
-      queryKey: ["colorSearch", color, projectId, includeHidden],
-      queryFn: color ? () => client.references.searchColor(color, projectId, includeHidden) : skipToken,
+      queryKey: ["entrySearch", query, projectId],
+      queryFn: query ? () => client.entries.search(query, projectId) : skipToken,
       staleTime: 0,
     }),
 

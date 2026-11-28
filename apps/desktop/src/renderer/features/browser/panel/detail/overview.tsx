@@ -1,8 +1,8 @@
-import type { Entry, EntryRef } from "@starlight/client";
+import type { Entry, EntryRef, ItemKind } from "@starlight/client";
 import { Details } from "@starlight/ui";
 import type { ReactNode } from "react";
 import { type SelectionStore, selectionId, useSelectedIds } from "#renderer/features/browser/selection.ts";
-import { type ItemKind, KindIcon, itemKindOf, kindLabelOf } from "#renderer/features/files/kind-icon.tsx";
+import { KindIcon, itemKindOf, kindLabelOf } from "#renderer/features/files/kind-icon.tsx";
 import { DetailsCard, InspectorCards } from "#renderer/features/inspector/cards.tsx";
 import { formatItems, formatNumber, formatSize } from "#renderer/lib/format.ts";
 import { COVER, DetailPane, type DetailPaneProps } from "./pane.tsx";

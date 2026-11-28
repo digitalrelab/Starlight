@@ -1,10 +1,10 @@
-import type { FileSource } from "@starlight/client";
+import type { FileSource, ItemKind } from "@starlight/client";
 import { MediaPlayer } from "@starlight/media-player";
 import { cn } from "@starlight/ui";
 import { type ReactNode, useState } from "react";
 import { fileUrl } from "#shared/files.ts";
 import { renditionUrl } from "#shared/renditions.ts";
-import { type ItemKind, KindIcon } from "#renderer/features/files/kind-icon.tsx";
+import { KindIcon } from "#renderer/features/files/kind-icon.tsx";
 import { reveal } from "#renderer/lib/reveal.ts";
 import { playerSettings } from "./player-settings.ts";
 import { coverUrl } from "./presentation.ts";

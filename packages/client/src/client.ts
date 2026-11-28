@@ -3,7 +3,6 @@ import {
   type AgentProviderUsage,
   type ChatEvent,
   type ChatId,
-  type ColorQuery,
   type CreatableKind,
   type EntryChange,
   type EntryIdentity,
@@ -20,6 +19,7 @@ import {
   type Repository,
   type RepositoryId,
   type Reference,
+  type SearchQuery,
   type SourceKey,
 } from "@starlight/contracts";
 import { Context, Effect, Layer, ManagedRuntime, Stream } from "effect";
@@ -92,6 +92,8 @@ export const createClient = (ports: PortSources) => {
         host((c) => c.MoveEntries({ projectId: id(projectId), directory, entries, into })),
       trash: (projectId: string, directory: EntryRef, entries: ReadonlyArray<EntryIdentity>) =>
         host((c) => c.TrashEntries({ projectId: id(projectId), directory, entries })),
+      search: (query: SearchQuery, projectId: string | null) =>
+        host((c) => c.SearchEntries({ query, projectId: optionalId(projectId) })),
       watch: (projectId: string, onChange: (change: EntryChange) => void) =>
         watch("Entries", (c) => c.WatchEntries({ projectId: id(projectId) }), onChange),
       locate: (ref: EntryRef) => host((c) => c.LocateEntry({ ref })),
@@ -122,8 +124,6 @@ export const createClient = (ports: PortSources) => {
             relativeTo: relativeTo && linkBase(relativeTo),
           }),
         ),
-      searchColor: (color: ColorQuery, projectId: string | null, includeHidden: boolean) =>
-        host((c) => c.SearchColor({ color, projectId: optionalId(projectId), includeHidden })),
       resolve: (base: LinkBase, path: string) => host((c) => c.ResolveLink({ base: linkBase(base), path })),
       load: (base: LinkBase, target: EntryTarget) =>
         host((c) =>

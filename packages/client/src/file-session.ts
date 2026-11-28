@@ -1,6 +1,7 @@
 import { type EntryRef, type FileSource, type FileVersion, VersionConflict } from "@starlight/contracts";
 import type { StarlightClient } from "./client.ts";
 import type { Codec, Decoded } from "./codecs.ts";
+import { entryKey } from "./refs.ts";
 
 const SAVE_DELAY_MS = 500;
 
@@ -20,17 +21,17 @@ export interface FileSessionState<T> {
 
 export interface FileSessionOptions<T> {
   readonly projectId: string;
-  readonly file: EntryRef;
   readonly codec: Codec<T>;
   readonly load: (source: FileSource) => Promise<Uint8Array>;
 }
 
 export const createFileSession = <T>(
   client: StarlightClient,
-  { projectId, file, codec, load }: FileSessionOptions<T>,
+  { projectId, codec, load }: FileSessionOptions<T>,
 ) => {
   const listeners = new Set<() => void>();
   let state: FileSessionState<T> = { document: undefined, status: "loading", unsaved: false };
+  let file: EntryRef | undefined;
   let disk: FileSource | undefined;
   let base: FileVersion | undefined;
   const superseded = new Set<FileVersion>();
@@ -84,16 +85,21 @@ export const createFileSession = <T>(
     clearTimeout(timer);
     timer = undefined;
     const encode = decoded?.encode;
-    if (state.status !== "dirty" || !read || !encode || base === undefined) return;
+    const target = file;
+    if (state.status !== "dirty" || !read || !encode || !target || base === undefined) return;
     const startedAt = edits;
     update({ status: "saving" });
     try {
-      advance(await client.files.write(projectId, file, encode(read()), base));
+      advance(await client.files.write(projectId, target, encode(read()), base));
       settled = startedAt;
       update({ status: unsaved() ? "dirty" : "saved" });
       if (unsaved()) schedule();
     } catch (error) {
-      update({ status: error instanceof VersionConflict ? "conflict" : "failed" });
+      if (file === target) update({ status: error instanceof VersionConflict ? "conflict" : "failed" });
+      else {
+        update({ status: "dirty" });
+        schedule();
+      }
     }
     await reconcile();
   };
@@ -103,12 +109,23 @@ export const createFileSession = <T>(
     timer = setTimeout(save, SAVE_DELAY_MS);
   };
 
+  const retry = () => {
+    if (!unsaved()) return void reconcile();
+    update({ status: "dirty" });
+    void save();
+  };
+
   return {
     subscribe: (listener: () => void) => {
       listeners.add(listener);
       return () => listeners.delete(listener);
     },
     getSnapshot: () => state,
+    follow: (next: EntryRef) => {
+      if (file && entryKey(file) === entryKey(next)) return;
+      file = next;
+      if (state.status === "failed" || state.status === "conflict") retry();
+    },
     receive: (source: FileSource) => {
       if (superseded.has(source.version)) return;
       disk = source;
@@ -123,11 +140,7 @@ export const createFileSession = <T>(
     flush: () => {
       if (timer !== undefined) void save();
     },
-    retry: () => {
-      if (!unsaved()) return void reconcile();
-      update({ status: "dirty" });
-      void save();
-    },
+    retry,
     keepMine: () => {
       if (disk) advance(disk.version);
       update({ status: "dirty" });
