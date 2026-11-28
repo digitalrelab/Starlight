@@ -1,5 +1,5 @@
 import type { CreatableKind, Entry, EntryRef } from "@starlight/client";
-import { cn, Tooltip } from "@starlight/ui";
+import { cn, toastFailure, Tooltip } from "@starlight/ui";
 import { useMutation } from "@tanstack/react-query";
 import { type SyntheticEvent, useRef, useState } from "react";
 import { useStarlight } from "#renderer/lib/context.ts";
@@ -56,10 +56,12 @@ export const NameField = ({
 
   const end = () => {
     ended.current = true;
-    const focused = ref.current ?? document.body;
-    if (document.activeElement === focused) focusAfter.current?.focus({ preventScroll: true });
+    const holder = ref.current ?? document.body;
+    if (document.activeElement === holder) focusAfter.current?.focus({ preventScroll: true });
     onEnd();
   };
+
+  const isOpen = () => !ended.current && isCurrent();
 
   const commit = () => {
     const trimmed = name.trim();
@@ -72,11 +74,15 @@ export const NameField = ({
         : { ...base, entry: draft.target, sourceKey: draft.sourceKey };
     void save.mutateAsync(request).then(
       (named) => {
-        if (ended.current || !isCurrent()) return;
+        if (!isOpen()) return;
         onNamed?.(named);
         end();
       },
-      () => undefined,
+      (error: Error) => {
+        if (!isOpen() || ref.current) return;
+        end();
+        toastFailure("Couldn’t rename the item", error.message);
+      },
     );
   };
 
