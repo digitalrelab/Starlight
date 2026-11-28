@@ -41,7 +41,6 @@ export const useUpdateMessage = () => {
     announcedVersion.set(unannounced);
     const toast = toasts.add({
       title: `Updated to ${unannounced}`,
-      timeout: 0,
       actionProps: {
         children: "See what's new",
         onClick: () => {
