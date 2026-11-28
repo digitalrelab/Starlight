@@ -7,10 +7,11 @@ export interface Point {
 
 export const pointer = defineStore<Point>({ x: 0, y: 0 });
 
-const update = ({ clientX, clientY }: Pick<MouseEvent, "clientX" | "clientY">) =>
-  pointer.set({ x: clientX, y: clientY });
+type PointerInput = Pick<MouseEvent, "clientX" | "clientY">;
 
-export const trackPointer = (start: Parameters<typeof update>[0]) => {
+const update = ({ clientX, clientY }: PointerInput) => pointer.set({ x: clientX, y: clientY });
+
+export const trackPointer = (start: PointerInput) => {
   const tracking = new AbortController();
   update(start);
   for (const type of ["dragenter", "dragover"] as const)

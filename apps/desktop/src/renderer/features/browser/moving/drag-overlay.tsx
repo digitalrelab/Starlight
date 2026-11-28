@@ -33,6 +33,7 @@ const FAN = [
   { translate: "-6px 0", rotate: "-10deg" },
   { translate: "6px 0", rotate: "10deg" },
 ];
+const GATHERED = { translate: "0 0", rotate: "0deg" };
 const HELD_SIZE = 128;
 const LAND_SCALE = 0.5;
 const MAX_TILT = 6;
@@ -182,8 +183,8 @@ const FanCard = ({ replica, fan, landing }: FanCardProps) => {
     const card = ref.current;
     if (!card) return;
     const animation = landing
-      ? animate(card, { opacity: 0 }, SETTLE)
-      : animate(card, [{ translate: "0 0", rotate: "0deg" }, fan], LIFT);
+      ? animate(card, [fan, { ...GATHERED, opacity: 0 }], SETTLE)
+      : animate(card, [GATHERED, fan], LIFT);
     return () => animation.cancel();
   }, [ref, fan, landing]);
   return (

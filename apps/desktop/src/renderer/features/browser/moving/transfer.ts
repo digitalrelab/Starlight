@@ -95,10 +95,11 @@ export const useTransfer = (entry: Entry, scope: ReadScope, movable: boolean) =>
   useDropTarget(
     ref,
     entry.kind === "directory"
-      ? () => {
-          const { trail = [], onSpring } = scope();
-          return { folder: entry, trail: [...trail, entry], onSpring: () => onSpring?.(entry) };
-        }
+      ? () => ({
+          folder: entry,
+          trail: [...(scope().trail ?? []), entry],
+          onSpring: () => scope().onSpring?.(entry),
+        })
       : null,
   );
   return ref;
