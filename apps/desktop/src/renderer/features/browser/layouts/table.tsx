@@ -1,5 +1,5 @@
 import { type Entry, entryKey } from "@starlight/client";
-import { cn, Icon, ScrollArea } from "@starlight/ui";
+import { cn, ScrollArea } from "@starlight/ui";
 import { useVirtualizer } from "@tanstack/react-virtual";
 import { memo, type ReactElement, useRef } from "react";
 import { formatDate, formatSize } from "#renderer/lib/format.ts";
@@ -7,13 +7,7 @@ import { EntryIcon } from "#renderer/features/files/entry-icon.tsx";
 import { KindIcon, itemKindOf } from "#renderer/features/files/kind-icon.tsx";
 import { useDirectoryMedia } from "#renderer/features/browser/directory-media.ts";
 import { useRevealFocus } from "#renderer/features/browser/selection.ts";
-import {
-  clicked,
-  DIRECTION_ICONS,
-  type SortField,
-  sortFields,
-  useSorting,
-} from "#renderer/features/browser/sorting.ts";
+import { SortHeader } from "#renderer/features/browser/sort-controls.tsx";
 import { type ItemHandlers, listProps, useItem, verticalStep } from "./events.ts";
 import { draftOf, fieldFor } from "./naming-slot.ts";
 import { ROW_GAP } from "./list-row.ts";
@@ -23,30 +17,6 @@ const ROW_HEIGHT = 26;
 const COLUMNS = "grid grid-cols-[minmax(0,1fr)_96px_168px] gap-4";
 const ROW = cn(COLUMNS, "absolute inset-x-2 items-center rounded-md px-2");
 const NAME = "flex min-w-0 items-center gap-2";
-
-const SortHeader = ({ projectId, field, end }: { projectId: string; field: SortField; end?: boolean }) => {
-  const [sorting, setSorting] = useSorting(projectId);
-  const active = sorting.field === field;
-  const direction = active ? sorting.direction : sortFields[field].first;
-  return (
-    <button
-      type="button"
-      onClick={() => setSorting(clicked(sorting, field))}
-      className={cn(
-        "group/sort flex min-w-0 items-center gap-1 rounded-sm text-left focus-ring hover:text-default",
-        end && "flex-row-reverse",
-        active && "text-default",
-      )}
-    >
-      <span className="truncate">{sortFields[field].label}</span>
-      <Icon
-        icon={DIRECTION_ICONS[direction]}
-        size={12}
-        className={cn(!active && "text-subtlest opacity-0 group-hover/sort:opacity-100")}
-      />
-    </button>
-  );
-};
 
 export const TableLayout = ({
   projectId,
@@ -75,9 +45,7 @@ export const TableLayout = ({
     <div className="flex min-h-0 flex-1 flex-col">
       <div className={cn(COLUMNS, "border-b border-default px-4 py-1.5 text-xs font-medium text-subtle")}>
         <SortHeader projectId={projectId} field="name" />
-        <span className="flex justify-end">
-          <SortHeader projectId={projectId} field="size" end />
-        </span>
+        <SortHeader projectId={projectId} field="size" align="end" />
         <SortHeader projectId={projectId} field="modified" />
       </div>
       <ScrollArea

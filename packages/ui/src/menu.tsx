@@ -120,7 +120,7 @@ interface RadioGroupProps<Value extends string> {
 }
 
 const RadioGroup = <Value extends string>({ value, onValueChange, children }: RadioGroupProps<Value>) => (
-  <BaseMenu.RadioGroup value={value} onValueChange={(next: Value) => onValueChange(next)}>
+  <BaseMenu.RadioGroup value={value} onValueChange={onValueChange}>
     {children}
   </BaseMenu.RadioGroup>
 );

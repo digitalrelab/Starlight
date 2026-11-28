@@ -21,7 +21,7 @@ import { DirectoryView } from "#renderer/features/browser/directory-view.tsx";
 import { layoutPreference } from "#renderer/features/browser/layout-preference.ts";
 import { LayoutSwitcher } from "#renderer/features/browser/layout-switcher.tsx";
 import { useListedEntries } from "#renderer/features/browser/listed-entries.ts";
-import { SortMenu } from "#renderer/features/browser/sort-menu.tsx";
+import { SortMenu } from "#renderer/features/browser/sort-controls.tsx";
 import { layouts } from "#renderer/features/browser/layouts/registry.ts";
 import { NewEntryMenu } from "#renderer/features/browser/naming/new-entry-menu.tsx";
 import { PanelView } from "#renderer/features/browser/panel/panel-view.tsx";

@@ -1,4 +1,3 @@
-import { ArrowDown02Icon, ArrowUp02Icon } from "@hugeicons-pro/core-stroke-rounded";
 import type { Entry } from "@starlight/client";
 import { defineStoredFamily, json } from "#renderer/lib/storage.ts";
 import { useStore } from "#renderer/lib/store.ts";
@@ -16,7 +15,7 @@ const collator = new Intl.Collator(undefined, { numeric: true, sensitivity: "bas
 
 const byName = (a: Entry, b: Entry) => collator.compare(a.name, b.name);
 
-const definitions = {
+export const sortFields = {
   name: {
     label: "Name",
     first: "asc",
@@ -37,13 +36,9 @@ const definitions = {
   },
 } satisfies Record<string, SortFieldDefinition>;
 
-export type SortField = keyof typeof definitions;
-
-export const sortFields: Readonly<Record<SortField, SortFieldDefinition>> = definitions;
+export type SortField = keyof typeof sortFields;
 
 export const sortFieldIds = Object.keys(sortFields) as ReadonlyArray<SortField>;
-
-export const DIRECTION_ICONS = { asc: ArrowUp02Icon, desc: ArrowDown02Icon } as const;
 
 export const OPPOSITE = { asc: "desc", desc: "asc" } as const satisfies Record<SortDirection, SortDirection>;
 
@@ -53,9 +48,6 @@ export interface Sorting {
 }
 
 export const sortedBy = (field: SortField): Sorting => ({ field, direction: sortFields[field].first });
-
-export const clicked = (sorting: Sorting, field: SortField): Sorting =>
-  sorting.field === field ? { field, direction: OPPOSITE[sorting.direction] } : sortedBy(field);
 
 const DEFAULT_SORTING = sortedBy("name");
 
