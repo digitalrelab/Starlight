@@ -1,5 +1,6 @@
+import { createReadStream } from "node:fs";
 import type { Dimensions } from "@starlight/contracts";
-import { parseFile, selectCover } from "music-metadata";
+import { type IAudioMetadata, parseFile, parseStream, selectCover } from "music-metadata";
 import { measureImage } from "#adapters/local-source/images/index.ts";
 
 export const AUDIO_EXTENSIONS = new Set([
@@ -23,14 +24,18 @@ export const readAudioCover = async (path: string): Promise<Dimensions | null> =
   return cover ? { width: cover.width, height: cover.height } : null;
 };
 
-const readDuration = async (path: string, wholeFile: boolean) => {
-  const { format } = await parseFile(path, {
-    skipPostHeaders: true,
-    skipCovers: true,
-    duration: wholeFile,
-  });
-  return format.duration && Number.isFinite(format.duration) ? format.duration : null;
+const durationOf = ({ format: { duration } }: IAudioMetadata) =>
+  duration && Number.isFinite(duration) ? duration : null;
+
+const scanDuration = async (path: string) => {
+  const stream = createReadStream(path);
+  try {
+    return durationOf(await parseStream(stream, { path }, { skipCovers: true, duration: true }));
+  } finally {
+    stream.destroy();
+  }
 };
 
 export const readAudioDuration = async (path: string) =>
-  (await readDuration(path, false)) ?? (await readDuration(path, true));
+  durationOf(await parseFile(path, { skipPostHeaders: true, skipCovers: true })) ??
+  (await scanDuration(path));
