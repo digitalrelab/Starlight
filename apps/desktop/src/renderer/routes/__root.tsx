@@ -17,8 +17,7 @@ import { useWindowReady } from "#renderer/lib/use-window-ready.ts";
 
 const Root = () => {
   const { subscriptions } = useStarlight();
-  const welcoming =
-    useMatch({ from: "/", shouldThrow: false, select: ({ status }) => status !== "error" }) === true;
+  const onWelcome = useMatch({ from: "/", shouldThrow: false, select: ({ status }) => status !== "error" });
   useEffect(() => subscriptions.agentUsage(), [subscriptions]);
   useInterfaceZoom();
   useNativeColorScheme();
@@ -27,7 +26,7 @@ const Root = () => {
   useHiddenFilesToggle();
   return (
     <Interface.Root colorScheme={useStore(colorScheme)} pointerCursors={useStore(cursor) === "pointer"}>
-      {welcoming ? (
+      {onWelcome ? (
         <Outlet />
       ) : (
         <AppShell>
