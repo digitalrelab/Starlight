@@ -1,13 +1,6 @@
+import { type ShortcutBinding, useShortcuts } from "@starlight/ui";
 import { cn } from "cn";
-import {
-  type ComponentProps,
-  createContext,
-  use,
-  useEffect,
-  useEffectEvent,
-  useState,
-  useSyncExternalStore,
-} from "react";
+import { type ComponentProps, createContext, use, useEffect, useState, useSyncExternalStore } from "react";
 import { type Acknowledgement, createEcho } from "./echo.tsx";
 import { levelOf, play, seekBy, setVolume, toggle, toggleMute, useMediaSnapshot } from "./media.ts";
 import { applySettings, type PlayerSettings, type PlayerSettingsStore, recordSettings } from "./settings.ts";
@@ -15,10 +8,6 @@ import { isOccupied, statusOf } from "./status.ts";
 
 const SEEK_STEP = 5;
 const VOLUME_STEP = 0.1;
-const IGNORED_KEY_TARGETS =
-  'input, textarea, select, [contenteditable=""], [contenteditable="true"], [role="menu"], [role="menuitem"], [role="menuitemradio"], [role="option"]';
-
-export const PLAYER_ATTRIBUTE = "data-player";
 
 const useFullscreen = () => {
   const [isFullscreen, setIsFullscreen] = useState(false);
@@ -78,41 +67,43 @@ export const usePlayerEngine = ({ src, autoPlay, hasPageShortcuts, settings, onK
     acknowledge({ kind: media.paused ? "pause" : "play" });
   };
 
-  const bindings: Readonly<Record<string, () => void>> = media
-    ? {
-        " ": togglePlayback,
-        k: togglePlayback,
-        ArrowLeft: () => acknowledge({ kind: "seek", seconds: seekBy(media, -SEEK_STEP) }),
-        ArrowRight: () => acknowledge({ kind: "seek", seconds: seekBy(media, SEEK_STEP) }),
-        ArrowUp: () => acknowledge({ kind: "volume", level: setVolume(media, levelOf(media) + VOLUME_STEP) }),
-        ArrowDown: () =>
-          acknowledge({ kind: "volume", level: setVolume(media, levelOf(media) - VOLUME_STEP) }),
-        m: () => acknowledge({ kind: "volume", level: toggleMute(media) }),
-        ...(isVideo && { f: toggleFullscreen }),
-      }
-    : {};
+  const bindings: ReadonlyArray<ShortcutBinding> = media
+    ? [
+        { shortcut: ["Space"], run: togglePlayback },
+        { shortcut: ["k"], run: togglePlayback },
+        {
+          shortcut: ["ArrowLeft"],
+          run: () => acknowledge({ kind: "seek", seconds: seekBy(media, -SEEK_STEP) }),
+        },
+        {
+          shortcut: ["ArrowRight"],
+          run: () => acknowledge({ kind: "seek", seconds: seekBy(media, SEEK_STEP) }),
+        },
+        {
+          shortcut: ["ArrowUp"],
+          run: () => acknowledge({ kind: "volume", level: setVolume(media, levelOf(media) + VOLUME_STEP) }),
+        },
+        {
+          shortcut: ["ArrowDown"],
+          run: () => acknowledge({ kind: "volume", level: setVolume(media, levelOf(media) - VOLUME_STEP) }),
+        },
+        { shortcut: ["m"], run: () => acknowledge({ kind: "volume", level: toggleMute(media) }) },
+        { shortcut: ["f"], run: isVideo ? toggleFullscreen : undefined },
+      ]
+    : [];
 
-  const handleKey = (event: KeyboardEvent) => {
-    if (event.defaultPrevented || event.isComposing || event.metaKey || event.ctrlKey || event.altKey) return;
-    if (!(event.target instanceof Element) || event.target.closest(IGNORED_KEY_TARGETS)) return;
-    const run = bindings[event.key];
-    if (!run) return;
-    event.preventDefault();
-    run();
-    onKey();
-  };
-
-  const handlePageKey = useEffectEvent((event: KeyboardEvent) => {
-    const { target } = event;
-    if (root && target instanceof Node && !root.contains(target) && target.contains(root)) handleKey(event);
-  });
-
-  useEffect(() => {
-    if (!hasPageShortcuts) return;
-    const listener = (event: KeyboardEvent) => handlePageKey(event);
-    window.addEventListener("keydown", listener);
-    return () => window.removeEventListener("keydown", listener);
-  }, [hasPageShortcuts]);
+  useShortcuts(
+    bindings.map(({ shortcut, run }) => ({
+      shortcut,
+      run:
+        run &&
+        (() => {
+          run();
+          onKey();
+        }),
+    })),
+    { element: root, page: hasPageShortcuts },
+  );
 
   useEffect(() => (media ? recordSettings(media, settings) : undefined), [media, settings]);
 
@@ -126,7 +117,6 @@ export const usePlayerEngine = ({ src, autoPlay, hasPageShortcuts, settings, onK
     state,
     status,
     setRoot,
-    handleKey,
     attachMedia,
     togglePlayback,
     echo,
@@ -158,13 +148,11 @@ export const PlayerFrame = ({
   children,
   ...props
 }: Omit<ComponentProps<"div">, "ref" | "tabIndex">) => {
-  const { setRoot, handleKey, isFullscreen, hasPageShortcuts } = usePlayer();
+  const { setRoot, isFullscreen, hasPageShortcuts } = usePlayer();
   return (
     <div
       ref={setRoot}
-      {...{ [PLAYER_ATTRIBUTE]: "" }}
       tabIndex={hasPageShortcuts ? undefined : -1}
-      onKeyDown={(event) => handleKey(event.nativeEvent)}
       className={cn(
         "@container/player relative isolate outline-none",
         isFullscreen && "fixed inset-0 z-10 bg-black",
