@@ -7,8 +7,9 @@ import {
   referenceUrl,
   relativeUrlOf,
 } from "@starlight/contracts";
-import { Context, Data, Effect, Layer, Option, Schema, Stream } from "effect";
+import { Clock, Context, Data, Effect, Layer, Option, Schema, Stream } from "effect";
 import { Base64 } from "effect/encoding";
+import { AgentFilters, conditionOf } from "./agent-filters.ts";
 import { Entries } from "./entries.ts";
 import { Files, type OpenedFile } from "./files.ts";
 import { type AgentToolkit, type AgentToolResult, PdfText } from "./ports.ts";
@@ -27,7 +28,7 @@ const LIST_LIMIT = 500;
 const SEARCH_LIMIT = 100;
 
 const INSTRUCTIONS =
-  "This chat belongs to a project. You can read the project's files but not change them. A file or folder is linked by its path in the project, which starts with one of the project's folders, like [notes.md](Docs/notes.md). Pass the link to read_file or list_folder. Call search_files to find files and folders by name, or list_folder without a link to see the project's folders. When you mention a file or folder, link to it the same way, copying the path exactly.";
+  "This chat belongs to a project. You can read the project's files but not change them. A file or folder is linked by its path in the project, which starts with one of the project's folders, like [notes.md](Docs/notes.md). Pass the link to read_file or list_folder. Call search_files to find files and folders, or list_folder without a link to see the project's folders. When you mention a file or folder, link to it the same way, copying the path exactly.";
 
 class ToolFailed extends Data.TaggedError("ToolFailed")<{ readonly message: string }> {}
 
@@ -200,22 +201,35 @@ export class AgentTools extends Context.Service<
         ),
         tool(
           "search_files",
-          "Find files and folders by name anywhere inside the project's folders. It doesn't search what files contain, and it leaves out hidden files and names the user excluded from search.",
+          "Find files and folders anywhere inside the project's folders, by name, filters or both. Results match the name and every filter. A name puts the closest matches first; otherwise a color puts the strongest matches first, and any other search puts the newest first. Width, height, color and traits describe images, videos and the covers of audio files. Those filters and duration only find files Starlight has already processed. It doesn't search what files contain, and it leaves out hidden files and names the user excluded from search.",
           Schema.Struct({
-            name: Schema.String.annotate({
-              description:
-                "Part of a name, without wildcards. Fewer than three characters only match the start of a name.",
-            }),
+            name: Schema.optionalKey(
+              Schema.String.annotate({
+                description:
+                  "Part of a name, without wildcards. Fewer than three characters only match the start of a name.",
+              }),
+            ),
+            ...AgentFilters.fields,
           }),
-          (_projectId, { name }) => Effect.succeed(`Searched for “${plain(name)}”`),
-          (projectId, { name }) =>
+          (_projectId, { name = "" }) =>
+            Effect.succeed(
+              name.trim() === "" ? "Searched the project’s files" : `Searched for “${plain(name)}”`,
+            ),
+          (projectId, { name = "", ...filters }) =>
             Effect.gen(function* () {
-              const found = yield* search.searchProject(projectId, name, SEARCH_LIMIT + 1);
+              const where = conditionOf(filters, yield* Clock.currentTimeMillis);
+              if (name.trim() === "" && where === null) return text("Search by name, filters or both.", true);
+              const found = yield* search.searchProject(projectId, {
+                text: name,
+                where,
+                includeHidden: false,
+                limit: SEARCH_LIMIT + 1,
+              });
               if (found.length === 0) return text("Nothing found.");
               return yield* itemize(
                 projectId,
                 found.slice(0, SEARCH_LIMIT),
-                found.length > SEARCH_LIMIT ? "…and more. Search for a longer part of the name." : null,
+                found.length > SEARCH_LIMIT ? "…and more. Narrow the search to see them." : null,
               );
             }),
         ),

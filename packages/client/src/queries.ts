@@ -11,7 +11,6 @@ import {
   type AgentProviderUsage,
   applyDraftChanges,
   type ChatDetail,
-  type ColorQuery,
   type CreatableKind,
   type Entry,
   type EntryIdentity,
@@ -22,6 +21,7 @@ import {
   type Project,
   type ProjectIcon,
   type Reference,
+  type SearchQuery,
   type SourceKey,
   type UpdaterState,
 } from "@starlight/contracts";
@@ -131,10 +131,10 @@ const createQueries = (client: StarlightClient) => ({
       staleTime: 0,
     }),
 
-  colorSearch: (color: ColorQuery | null, projectId: string | null, includeHidden: boolean) =>
+  entrySearch: (query: SearchQuery | null, projectId: string | null) =>
     queryOptions({
-      queryKey: ["colorSearch", color, projectId, includeHidden],
-      queryFn: color ? () => client.references.searchColor(color, projectId, includeHidden) : skipToken,
+      queryKey: ["entrySearch", query, projectId],
+      queryFn: query ? () => client.entries.search(query, projectId) : skipToken,
       staleTime: 0,
     }),
 

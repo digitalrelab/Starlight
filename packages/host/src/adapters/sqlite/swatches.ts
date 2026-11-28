@@ -31,14 +31,14 @@ export const insertSwatches = (sql: SqlClient.SqlClient, palettes: ReadonlyArray
     { discard: true },
   );
 
-export const colorMatches = (sql: SqlClient.SqlClient, query: ColorQuery) => {
-  if (query._tag === "Family") {
-    return sql`
-      SELECT file_id, min(1 - share) AS relevance FROM swatches
-      WHERE family = ${query.family}
-      GROUP BY file_id
-    `;
-  }
+export const replaceSwatches = (sql: SqlClient.SqlClient, palettes: ReadonlyArray<PaletteFact>) =>
+  Effect.andThen(
+    sql`DELETE FROM swatches WHERE file_id IN ${sql.in(palettes.map(({ fileId }) => fileId))}`,
+    insertSwatches(sql, palettes),
+  );
+
+const matchColor = (sql: SqlClient.SqlClient, query: ColorQuery) => {
+  if (query._tag === "Family") return { matching: sql`family = ${query.family}`, relevance: sql`1 - share` };
   const color = oklabOf(query.color);
   const span = SIMILAR_DISTANCE / LIGHTNESS_WEIGHT;
   const distance = sql`
@@ -46,11 +46,20 @@ export const colorMatches = (sql: SqlClient.SqlClient, query: ColorQuery) => {
     + (a - ${color.a}) * (a - ${color.a})
     + (b - ${color.b}) * (b - ${color.b})
   `;
-  return sql`
-    SELECT file_id, min(${distance} / ${SIMILAR_DISTANCE ** 2} + 1 - share) AS relevance FROM swatches
-    WHERE l BETWEEN ${color.l - span} AND ${color.l + span}
+  return {
+    matching: sql`
+      l BETWEEN ${color.l - span} AND ${color.l + span}
       AND a * a + b * b ${sql.literal(isNeutral(color) ? "<" : ">=")} ${NEUTRAL_CHROMA ** 2}
       AND ${distance} <= ${SIMILAR_DISTANCE ** 2}
-    GROUP BY file_id
-  `;
+    `,
+    relevance: sql`(${distance}) / ${SIMILAR_DISTANCE ** 2} + 1 - share`,
+  };
+};
+
+export const withColor = (sql: SqlClient.SqlClient, query: ColorQuery) =>
+  sql`file_id IN (SELECT file_id FROM swatches WHERE ${matchColor(sql, query).matching})`;
+
+export const rankedByColor = (sql: SqlClient.SqlClient, query: ColorQuery) => {
+  const { matching, relevance } = matchColor(sql, query);
+  return sql`SELECT file_id, min(${relevance}) AS relevance FROM swatches WHERE ${matching} GROUP BY file_id`;
 };

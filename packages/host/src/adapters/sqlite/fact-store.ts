@@ -3,7 +3,8 @@ import { FactStore, type StoredFact } from "@starlight/core";
 import { Array as Arr, Effect, Layer, Option, Schema } from "effect";
 import { SqlClient, SqlSchema } from "effect/sql";
 import { batched } from "./batched.ts";
-import { insertSwatches } from "./swatches.ts";
+import { replaceProperties } from "./properties.ts";
+import { replaceSwatches } from "./swatches.ts";
 
 const Row = Schema.Struct({
   file_id: FileId,
@@ -70,15 +71,15 @@ export const SqliteFactStoreLive = Layer.effect(FactStore)(
                 version = excluded.version,
                 value = excluded.value
             `;
-            if (fact !== "palette") return;
-            yield* sql`DELETE FROM swatches WHERE file_id IN ${sql.in(batch.map(({ fileId }) => fileId))}`;
-            yield* insertSwatches(sql, batch);
+            yield* replaceProperties(sql, fact, batch);
+            if (fact === "palette") yield* replaceSwatches(sql, batch);
           }),
         ),
       remove: (fileIds) =>
         inBatches(fileIds, (batch) =>
           Effect.all([
             sql`DELETE FROM facts WHERE file_id IN ${sql.in(batch)}`,
+            sql`DELETE FROM properties WHERE file_id IN ${sql.in(batch)}`,
             sql`DELETE FROM swatches WHERE file_id IN ${sql.in(batch)}`,
           ]),
         ),
