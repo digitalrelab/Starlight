@@ -2,6 +2,7 @@ import { mediaTypeOf } from "@starlight/contracts";
 import { type CustomScheme, nativeImage, screen } from "electron";
 import { fitPreviewSize, PREVIEW_SCHEME } from "#shared/previews.ts";
 import { appData } from "./app-data.ts";
+import { readCover } from "./covers.ts";
 import { type LocalFile, serveLocalFiles } from "./local-files.ts";
 import { createPreviewCache, type PreviewCache } from "./preview-cache.ts";
 
@@ -14,15 +15,23 @@ export const previewScheme: CustomScheme = {
   privileges: { standard: true, secure: true },
 };
 
+const isAudio = (absolute: string) => mediaTypeOf(absolute)?.startsWith("audio/") ?? false;
+
 export const previewTypeOf = (absolute: string) => {
   const type = mediaTypeOf(absolute) ?? "";
-  return OPAQUE_TYPES.has(type) || type.startsWith("video/") ? "image/jpeg" : "image/png";
+  return OPAQUE_TYPES.has(type) || type.startsWith("video/") || isAudio(absolute)
+    ? "image/jpeg"
+    : "image/png";
+};
+
+const thumbnail = (absolute: string, pixels: number) => {
+  const points = Math.ceil(pixels / screen.getPrimaryDisplay().scaleFactor);
+  return nativeImage.createThumbnailFromPath(absolute, { width: points, height: points });
 };
 
 const render = async (absolute: string, pixels: number) => {
-  const points = Math.ceil(pixels / screen.getPrimaryDisplay().scaleFactor);
-  const image = await nativeImage.createThumbnailFromPath(absolute, { width: points, height: points });
-  if (image.isEmpty()) return null;
+  const image = await (isAudio(absolute) ? readCover(absolute, pixels) : thumbnail(absolute, pixels));
+  if (!image || image.isEmpty()) return null;
   return new Uint8Array(
     previewTypeOf(absolute) === "image/jpeg" ? image.toJPEG(JPEG_QUALITY) : image.toPNG(),
   );

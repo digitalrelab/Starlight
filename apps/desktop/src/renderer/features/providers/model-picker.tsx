@@ -16,13 +16,16 @@ import {
   PopoverContent,
   PopoverTrigger,
   ScrollArea,
+  useShortcuts,
 } from "@starlight/ui";
-import { type ReactNode, useEffect, useEffectEvent, useState } from "react";
+import { type ReactNode, useState } from "react";
 import { type Favorite, sameModel, useFavoriteModels } from "./favorite-models.ts";
 import { providerAppearance } from "./provider-appearance.ts";
 
 const FAVORITES = "favorites";
 const SHORTCUT_SLOTS = 9;
+
+const slotShortcut = (slot: number) => ["Meta", String(slot)];
 
 interface Props {
   readonly providers: ReadonlyArray<AgentProvider>;
@@ -144,18 +147,12 @@ export const ModelPicker = ({ providers, choice, onChoose }: Props) => {
   const starred = resolve(favorites);
   const slotOf = (entry: Entry) => starred.findIndex(({ choice }) => sameModel(choice, entry.choice)) + 1;
 
-  const onShortcut = useEffectEvent((event: KeyboardEvent) => {
-    const slot = Number(event.key);
-    const favorite = event.metaKey && slot >= 1 && slot <= SHORTCUT_SLOTS ? starred[slot - 1] : undefined;
-    if (!favorite) return;
-    event.preventDefault();
-    onChoose(favorite.choice);
-  });
-
-  useEffect(() => {
-    window.addEventListener("keydown", onShortcut);
-    return () => window.removeEventListener("keydown", onShortcut);
-  }, []);
+  useShortcuts(
+    starred.slice(0, SHORTCUT_SLOTS).map((favorite, index) => ({
+      shortcut: slotShortcut(index + 1),
+      run: () => onChoose(favorite.choice),
+    })),
+  );
 
   const provider = providers.find(({ id }) => id === choice.provider);
   const model = provider?.models.find(({ id }) => id === choice.model);
@@ -257,9 +254,7 @@ export const ModelPicker = ({ providers, choice, onChoose }: Props) => {
                       trailing={
                         <>
                           {star(entry)}
-                          {slot > 0 && slot <= SHORTCUT_SLOTS ? (
-                            <Kbd shortcut={["Meta", String(slot)]} />
-                          ) : null}
+                          {slot > 0 && slot <= SHORTCUT_SLOTS ? <Kbd shortcut={slotShortcut(slot)} /> : null}
                         </>
                       }
                     >

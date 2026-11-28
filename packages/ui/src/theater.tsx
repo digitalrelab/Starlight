@@ -1,17 +1,16 @@
 import { Dialog } from "@base-ui/react";
 import { Cancel01Icon } from "@hugeicons-pro/core-stroke-rounded";
 import { cn } from "cn";
-import { type KeyboardEventHandler, type ReactNode, useRef } from "react";
+import { type ReactNode, useRef } from "react";
 import { Card } from "./card.tsx";
 import { IconButton } from "./icon-button.tsx";
 
 interface RootProps {
   readonly onClose: () => void;
-  readonly onKeyDown?: KeyboardEventHandler<HTMLDivElement>;
   readonly children: ReactNode;
 }
 
-const Root = ({ onClose, onKeyDown, children }: RootProps) => {
+const Root = ({ onClose, children }: RootProps) => {
   const popupRef = useRef<HTMLDivElement>(null);
   return (
     <Dialog.Root
@@ -25,7 +24,6 @@ const Root = ({ onClose, onKeyDown, children }: RootProps) => {
         <Dialog.Popup
           ref={popupRef}
           initialFocus={popupRef}
-          onKeyDown={onKeyDown}
           className="fixed inset-0 z-overlay flex flex-col bg-surface-sunken outline-none"
         >
           {children}
