@@ -3,7 +3,7 @@ import { defineConfig } from "vite-plus";
 import type { OxlintOverride } from "vite-plus/lint";
 
 const baseUiSubpaths = { group: ["@base-ui/react/*"], message: "Import from @base-ui/react." };
-const parentPaths = { regex: "^\\.\\./", message: "Import through the package's # alias." };
+const parentPaths = { regex: "(^|/)\\.\\./", message: "Import through the package's # alias." };
 const restrictedEverywhere = [baseUiSubpaths, parentPaths];
 const manualMemoization = {
   name: "react",
@@ -49,11 +49,11 @@ const restrict = (...patterns: ImportPattern[]): OxlintOverride["rules"] => ({
   ],
 });
 
-const crossing = (...group: string[]) => ({ group, message: "Crosses a package boundary." });
+const packageBoundary = (...group: string[]) => ({ group, message: "Crosses a package boundary." });
 
-const forbid = (...group: string[]) => restrict(crossing(...group));
+const forbid = (...group: string[]) => restrict(packageBoundary(...group));
 
-const rendererCrossing = crossing(
+const rendererBoundary = packageBoundary(
   "@starlight/contracts",
   "@starlight/core",
   "@starlight/host",
@@ -64,6 +64,13 @@ const rendererCrossing = crossing(
   "node:*",
   "electron",
 );
+
+const entryPoints = ["[^/]+$", "routes/"];
+
+const higherLayers = (...paths: string[]) => ({
+  regex: `^#renderer/(${paths.join("|")})`,
+  message: "Import only from lower layers.",
+});
 
 const featureLayers = [
   ["editor", "files", "history", "navigation", "shell", "updates"],
@@ -83,13 +90,13 @@ if (unlayered.length > 0) throw new Error(`Add to featureLayers: ${unlayered.joi
 
 const featureBoundaries = featureLayers.flatMap((layer, depth): OxlintOverride[] => {
   const unreachable = featureLayers.slice(depth).flat();
-  return layer.map((feature) => ({
-    files: [`apps/desktop/src/renderer/features/${feature}/**`],
-    rules: restrict(rendererCrossing, {
-      regex: `^#renderer/features/(${unreachable.filter((name) => name !== feature).join("|")})/`,
-      message: "Import only from features in lower layers.",
-    }),
-  }));
+  return layer.map((feature) => {
+    const paths = unreachable.filter((name) => name !== feature).map((name) => `features/${name}/`);
+    return {
+      files: [`apps/desktop/src/renderer/features/${feature}/**`],
+      rules: restrict(rendererBoundary, higherLayers(...entryPoints, ...paths)),
+    };
+  });
 });
 
 export default defineConfig({
@@ -178,15 +185,12 @@ export default defineConfig({
       },
       {
         files: ["apps/desktop/src/renderer/**"],
-        rules: restrict(rendererCrossing),
+        rules: restrict(rendererBoundary),
       },
       ...featureBoundaries,
       {
         files: ["apps/desktop/src/renderer/lib/**"],
-        rules: restrict(rendererCrossing, {
-          regex: "^#renderer/(features|routes)/",
-          message: "Crosses a layer boundary.",
-        }),
+        rules: restrict(rendererBoundary, higherLayers(...entryPoints, "features/")),
       },
       {
         files: [
