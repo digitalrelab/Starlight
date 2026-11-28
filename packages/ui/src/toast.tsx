@@ -1,25 +1,21 @@
 import { Toast } from "@base-ui/react";
-import { cn } from "cn";
-import { scaleMotion } from "./popup.ts";
 
 export const toasts = Toast.createToastManager();
 
 const Stack = () =>
   Toast.useToastManager().toasts.map((toast) => (
-    <Toast.Root
-      key={toast.id}
-      toast={toast}
-      className={cn(scaleMotion, "w-90 max-w-full rounded-lg bg-surface-overlay px-4 py-3 shadow-overlay")}
-    >
-      <Toast.Title className="text-sm text-default" />
-      <Toast.Description className="text-sm text-subtle" />
+    <Toast.Root key={toast.id} toast={toast} swipeDirection={["right", "down"]} className="toast">
+      <Toast.Content className="toast-content flex flex-col gap-0.5">
+        <Toast.Title className="text-base font-medium text-default" />
+        <Toast.Description className="text-base text-subtle" />
+      </Toast.Content>
     </Toast.Root>
   ));
 
 export const Toaster = () => (
   <Toast.Provider toastManager={toasts}>
     <Toast.Portal>
-      <Toast.Viewport className="fixed inset-x-4 bottom-4 z-toast flex flex-col items-center gap-2 outline-none">
+      <Toast.Viewport className="toast-viewport">
         <Stack />
       </Toast.Viewport>
     </Toast.Portal>

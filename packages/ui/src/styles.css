@@ -1,5 +1,6 @@
 @import "./theme.css";
 @import "./appearance.css";
+@import "./toast.css";
 @source "./";
 
 @custom-variant highlighted {

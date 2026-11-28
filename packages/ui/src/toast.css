@@ -1,0 +1,87 @@
+@layer components {
+  .toast-viewport {
+    position: fixed;
+    right: 1rem;
+    bottom: 1rem;
+    z-index: var(--z-index-toast);
+    width: min(24rem, calc(100vw - 2rem));
+  }
+
+  .toast {
+    --gap: 0.5rem;
+    --peek: 0.625rem;
+    --scale: max(0, 1 - var(--toast-index) * 0.05);
+    --height: var(--toast-frontmost-height, var(--toast-height));
+    --stacked-y: calc(
+      var(--toast-swipe-movement-y) - var(--toast-index) * var(--peek) - (1 - var(--scale)) * var(--height)
+    );
+    --expanded-y: calc(
+      var(--toast-swipe-movement-y) - var(--toast-offset-y) - var(--toast-index) * var(--gap)
+    );
+    position: absolute;
+    right: 0;
+    bottom: 0;
+    left: 0;
+    z-index: calc(1000 - var(--toast-index));
+    height: var(--height);
+    transform-origin: bottom center;
+    transform: translateX(var(--toast-swipe-movement-x)) translateY(var(--stacked-y)) scale(var(--scale));
+    transition:
+      transform 0.45s cubic-bezier(0.22, 1, 0.36, 1),
+      opacity 0.45s,
+      height 0.15s;
+    user-select: none;
+    @apply rounded-lg bg-surface-overlay px-4 py-3 shadow-overlay;
+
+    &::after {
+      content: "";
+      position: absolute;
+      top: 100%;
+      left: 0;
+      width: 100%;
+      height: calc(var(--gap) + 1px);
+    }
+
+    &[data-expanded] {
+      height: var(--toast-height);
+      transform: translateX(var(--toast-swipe-movement-x)) translateY(var(--expanded-y));
+    }
+
+    &[data-starting-style],
+    &[data-ending-style]:not([data-limited], [data-swipe-direction]) {
+      transform: translateY(150%);
+    }
+
+    &[data-ending-style],
+    &[data-limited] {
+      opacity: 0;
+    }
+
+    &[data-ending-style][data-swipe-direction="right"] {
+      transform: translateX(calc(var(--toast-swipe-movement-x) + 150%)) translateY(var(--expanded-y));
+    }
+
+    &[data-ending-style][data-swipe-direction="down"] {
+      transform: translateY(calc(var(--toast-swipe-movement-y) + 150%));
+    }
+
+    @variant motion-reduce {
+      transition: opacity 0.2s;
+    }
+  }
+
+  .toast-content {
+    overflow: hidden;
+    transition: opacity 0.25s;
+
+    &[data-behind] {
+      opacity: 0;
+      pointer-events: none;
+    }
+
+    &[data-expanded] {
+      opacity: 1;
+      pointer-events: auto;
+    }
+  }
+}
