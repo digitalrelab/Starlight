@@ -5,7 +5,7 @@ import { Link } from "@tanstack/react-router";
 const LABEL = "Back to app";
 
 export const BackToAppLink = () => (
-  <Link to="/" className="text-link hover:underline">
+  <Link to="/" className="link hover:underline">
     {LABEL}
   </Link>
 );

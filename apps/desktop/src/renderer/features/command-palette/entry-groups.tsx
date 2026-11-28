@@ -2,11 +2,11 @@ import { colorNamed, type EntryMatch } from "@starlight/client";
 import type { CommandGroup, CommandItem } from "@starlight/ui";
 import { keepPreviousData, useQuery } from "@tanstack/react-query";
 import { useNavigate } from "@tanstack/react-router";
-import { entryLink } from "#renderer/features/files/entry-link.ts";
+import { entryLink } from "#renderer/features/navigation/entry-links.ts";
 import { disambiguate } from "#renderer/features/files/disambiguate.ts";
 import { EntryIcon } from "#renderer/features/files/entry-icon.tsx";
 import { itemKindOf } from "#renderer/features/files/kind-icon.tsx";
-import { hiddenFiles } from "#renderer/features/settings/files.ts";
+import { hiddenFiles } from "#renderer/features/files/hidden-files.ts";
 import { useStarlight } from "#renderer/lib/context.ts";
 import { useStore } from "#renderer/lib/store.ts";
 

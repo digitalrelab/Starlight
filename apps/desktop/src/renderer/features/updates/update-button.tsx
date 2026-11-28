@@ -1,5 +1,4 @@
 import { RefreshDotIcon } from "@hugeicons-pro/core-stroke-rounded";
-import { Markdown } from "@starlight/markdown";
 import {
   cn,
   IconButton,
@@ -13,6 +12,9 @@ import { useQuery } from "@tanstack/react-query";
 import { useStarlight } from "#renderer/lib/context.ts";
 import { UpdateAction } from "./update-action.tsx";
 import { updateStatus } from "./update-status.ts";
+import { WhatsNew } from "./whats-new.tsx";
+
+const FEATURE_LIMIT = 5;
 
 export const UpdateButton = ({ className }: { readonly className?: string }) => {
   const { queries } = useStarlight();
@@ -50,9 +52,11 @@ export const UpdateButton = ({ className }: { readonly className?: string }) => 
         aria-label={`Starlight ${update.version}`}
         className="max-h-[min(28rem,var(--available-height))] w-80 gap-3"
       >
-        <ScrollArea className="-mx-3" contentClassName="px-3">
-          <Markdown value={update.releaseNotes} />
-        </ScrollArea>
+        {update.changes ? (
+          <ScrollArea className="-mx-3" contentClassName="px-3">
+            <WhatsNew version={update.version} changes={update.changes} featureLimit={FEATURE_LIMIT} />
+          </ScrollArea>
+        ) : null}
         <div className="flex items-center justify-end gap-3">
           {update.failure ? <p className="mr-auto text-sm text-danger">{label}</p> : null}
           <UpdateAction update={update} />
