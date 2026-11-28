@@ -114,6 +114,17 @@ const ensureKey = (id: EntryId, key: SourceKey) =>
     ),
   );
 
+const foldCase = (name: string) => name.normalize().toLowerCase();
+
+const isTaken = async (id: EntryId, key: SourceKey, target: EntryId) => {
+  const found = await lstatIfPresent(target);
+  if (!found) return false;
+  if (dirname(target) !== dirname(id) || keyOf(found) !== key) return true;
+  if (found.nlink === 1n) return false;
+  const others = (await readdir(dirname(id))).filter((name) => name !== basename(id));
+  return others.some((name) => foldCase(name) === foldCase(basename(target)));
+};
+
 const changed = (root: string, paths: ReadonlyArray<string>): SourceChange => ({
   _tag: "Changed",
   directories: [...new Set(paths.flatMap((path) => [dirname(path), path]))]
@@ -228,9 +239,9 @@ export const makeLocalSource = (desktop: Desktop["Service"]): SourceDriver => {
     },
     move: (id, key, target) =>
       ensureKey(id, key).pipe(
-        Effect.andThen(attempt(target, () => lstatIfPresent(target))),
+        Effect.andThen(attempt(target, () => isTaken(id, key, target))),
         Effect.filterOrFail(
-          (taken) => taken === undefined || (dirname(id) === dirname(target) && keyOf(taken) === key),
+          (taken) => !taken,
           () => sourceError(target, "AlreadyExists", `Already exists: ${target}`),
         ),
         Effect.andThen(attempt(target, () => rename(id, target))),
