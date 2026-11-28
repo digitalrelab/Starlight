@@ -1,16 +1,14 @@
 import { type Entry, type EntryRef, entryKey } from "@starlight/client";
 import { Card } from "@starlight/ui";
 import type { ReactNode } from "react";
-import { useDirectoryMedia } from "#renderer/features/browser/directory-media.ts";
+import { useDirectoryMedia } from "#renderer/features/files/directory-media.ts";
 import { EntryIcon } from "#renderer/features/files/entry-icon.tsx";
 import { itemKindOf } from "#renderer/features/files/kind-icon.tsx";
-import { formatSize } from "#renderer/lib/format.ts";
+import { formatNumber, formatSize } from "#renderer/lib/format.ts";
 
 const LIMIT = 3;
 const ROW_HEIGHT = 44;
 const THUMBNAIL_SIZE = 28;
-
-const positionFormat = new Intl.NumberFormat();
 
 interface Props {
   readonly projectId: string;
@@ -30,7 +28,7 @@ export const UpNext = ({ projectId, directory, directoryName, files, index, page
       <header className="flex items-center gap-2 pl-1.5">
         <h2 className="mr-auto text-subtle">Up next</h2>
         <span className="text-xs text-subtlest tabular-nums">
-          {positionFormat.format(index + 1)} of {positionFormat.format(files.length)}
+          {formatNumber(index + 1)} of {formatNumber(files.length)}
         </span>
         <div className="flex">{pager}</div>
       </header>
@@ -44,7 +42,7 @@ export const UpNext = ({ projectId, directory, directoryName, files, index, page
                   <button
                     type="button"
                     title={entry.name}
-                    className="flex w-full cursor-interactive items-center gap-2.5 rounded-md px-1.5 text-left focus-ring highlighted:bg-neutral-subtle-hovered"
+                    className="flex w-full items-center gap-2.5 rounded-md px-1.5 text-left focus-ring highlighted:bg-neutral-subtle-hovered"
                     style={{ height: ROW_HEIGHT }}
                     onClick={() => onShow(entry.ref)}
                   >
@@ -63,7 +61,7 @@ export const UpNext = ({ projectId, directory, directoryName, files, index, page
             })}
           </ol>
         ) : (
-          <p className="m-auto truncate px-3 text-subtlest">End of {directoryName}</p>
+          <p className="m-auto max-w-full truncate px-3 text-subtlest">End of {directoryName}</p>
         )}
       </div>
     </Card>
