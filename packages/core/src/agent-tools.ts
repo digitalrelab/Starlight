@@ -11,7 +11,7 @@ import {
 import { Context, Data, Effect, Layer, Option, Schema, Stream } from "effect";
 import { Base64 } from "effect/encoding";
 import { Entries } from "./entries.ts";
-import { Files } from "./files.ts";
+import { Files, type OpenedFile } from "./files.ts";
 import { type AgentToolkit, type AgentToolResult, PdfText } from "./ports.ts";
 import { Projects } from "./projects.ts";
 
@@ -62,6 +62,27 @@ const excerpt = (content: string, offset: number, limit: number, truncated: bool
   return text(notes.length === 0 ? shown.join("\n") : `${shown.join("\n")}\n\n[${notes.join(" ")}]`);
 };
 
+const viewImage = (file: OpenedFile) =>
+  Effect.gen(function* () {
+    const { name, size } = file.entry;
+    const mediaType = mediaTypeOf(name);
+    if (mediaType !== undefined && IMAGE_TYPES.has(mediaType) && size <= IMAGE_LIMIT)
+      return image(mediaType, yield* file.read(size));
+    return Option.match(yield* file.thumbnail(IMAGE_EDGE), {
+      onNone: () => text("Starlight can't show this image.", true),
+      onSome: (thumbnail) => image(thumbnail.mediaType, thumbnail.content),
+    });
+  });
+
+const readText = (file: OpenedFile, offset: number, limit: number) =>
+  Effect.gen(function* () {
+    const content = yield* file.read(READ_LIMIT);
+    if (content.subarray(0, BINARY_PROBE).includes(0))
+      return text("Starlight can't read this kind of file.", true);
+    const decoded = yield* Stream.mkString(Stream.decodeText(Stream.succeed(content)));
+    return excerpt(decoded, offset, limit, file.entry.size > content.length);
+  });
+
 const tool = <A>(
   name: string,
   description: string,
@@ -105,6 +126,16 @@ export class AgentTools extends Context.Service<
           ? Effect.fail(new ToolFailed({ message: `Not a link to a file or folder: ${link}` }))
           : projects.resolvePath(projectId, path);
       };
+
+      const readPdf = (file: OpenedFile, offset: number, limit: number) =>
+        Effect.gen(function* () {
+          const { size } = file.entry;
+          if (size > PDF_LIMIT) return text(`The PDF is too large to read (${size} bytes).`, true);
+          const pages = yield* pdf.pages(yield* file.read(size));
+          if (pages.every((page) => page.trim() === "")) return text("The PDF has no text to read.", true);
+          const document = pages.map((page, index) => `Page ${index + 1}\n\n${page}`).join("\n\n");
+          return excerpt(document, offset, limit, false);
+        });
 
       const linked = (projectId: ProjectId, link: string, fallback: string) =>
         Effect.gen(function* () {
@@ -160,29 +191,14 @@ export class AgentTools extends Context.Service<
           (projectId, { link, offset = 1, limit = LINE_LIMIT }) =>
             Effect.gen(function* () {
               const file = yield* files.open(projectId, yield* entryOf(projectId, link));
-              const { name, size } = file.entry;
-              if (fileKindOf(name) === "pdf") {
-                if (size > PDF_LIMIT) return text(`The PDF is too large to read (${size} bytes).`, true);
-                const pages = yield* pdf.pages(yield* file.read(size));
-                if (pages.every((page) => page.trim() === ""))
-                  return text("The PDF has no text to read.", true);
-                const document = pages.map((page, index) => `Page ${index + 1}\n\n${page}`).join("\n\n");
-                return excerpt(document, offset, limit, false);
+              switch (fileKindOf(file.entry.name)) {
+                case "pdf":
+                  return yield* readPdf(file, offset, limit);
+                case "image":
+                  return yield* viewImage(file);
+                default:
+                  return yield* readText(file, offset, limit);
               }
-              const mediaType = mediaTypeOf(name);
-              if (mediaType?.startsWith("image/")) {
-                if (IMAGE_TYPES.has(mediaType) && size <= IMAGE_LIMIT)
-                  return image(mediaType, yield* file.read(size));
-                return Option.match(yield* file.thumbnail(IMAGE_EDGE), {
-                  onNone: () => text("Starlight can't show this image.", true),
-                  onSome: (thumbnail) => image(thumbnail.mediaType, thumbnail.content),
-                });
-              }
-              const content = yield* file.read(READ_LIMIT);
-              if (content.subarray(0, BINARY_PROBE).includes(0))
-                return text("Starlight can't read this kind of file.", true);
-              const decoded = yield* Stream.mkString(Stream.decodeText(Stream.succeed(content)));
-              return excerpt(decoded, offset, limit, size > content.length);
             }),
         ),
       ];
