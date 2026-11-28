@@ -49,7 +49,7 @@ const FindBar = ({ finding, focusRequests }: FindBarProps) => {
       <div
         inert={!open}
         data-closed={open ? undefined : ""}
-        className="pointer-events-auto absolute top-3 right-4 flex h-9 origin-top-right items-center gap-1 rounded-lg bg-surface-overlay pr-1 pl-2.5 shadow-overlay transition-[opacity,scale] duration-150 ease-out data-closed:scale-95 data-closed:opacity-0"
+        className="pointer-events-auto absolute top-3 right-4 flex h-9 items-center gap-1 rounded-lg bg-surface-overlay pr-1 pl-2.5 shadow-overlay transition-transform duration-200 ease-[cubic-bezier(0.32,0.72,0,1)] data-closed:-translate-y-[calc(100%+1.5rem)]"
       >
         <Icon icon={Search01Icon} className="text-subtlest" />
         <input
