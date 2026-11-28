@@ -9,6 +9,7 @@ import {
   useInterfaceZoom,
   useNativeColorScheme,
 } from "#renderer/features/settings/appearance.ts";
+import { useSettingsShortcut } from "#renderer/features/settings/use-settings-shortcut.ts";
 import { useHiddenFilesToggle } from "#renderer/features/files/hidden-files.ts";
 import { AppShell } from "#renderer/features/app/app-shell.tsx";
 import { usePromptGuard } from "#renderer/features/shell/use-prompt-guard.ts";
@@ -26,6 +27,7 @@ const Root = () => {
   useWindowReady();
   useHiddenFilesToggle();
   usePromptGuard();
+  useSettingsShortcut();
   return (
     <Interface.Root colorScheme={useStore(colorScheme)} pointerCursors={useStore(cursor) === "pointer"}>
       {onWelcome ? (

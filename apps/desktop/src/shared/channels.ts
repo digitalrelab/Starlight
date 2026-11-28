@@ -10,6 +10,7 @@ export const Channel = {
   projectSwitcher: "starlight:project-switcher",
   prompt: "starlight:prompt",
   ready: "starlight:ready",
+  settings: "starlight:settings",
   toggleHiddenFiles: "starlight:toggle-hidden-files",
   zoom: "starlight:zoom",
   zoomStep: "starlight:zoom-step",
