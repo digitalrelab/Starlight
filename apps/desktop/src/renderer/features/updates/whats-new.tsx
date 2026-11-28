@@ -11,18 +11,24 @@ const ChangeList = ({ changes }: { readonly changes: ReadonlyArray<string> }) =>
 interface WhatsNewProps {
   readonly version: string;
   readonly changes: UpdateChanges;
+  readonly isInstalled?: boolean;
   readonly featureLimit?: number;
 }
 
 export const WhatsNew = ({
   version,
   changes: { since, features, fixes },
+  isInstalled = false,
   featureLimit = Infinity,
 }: WhatsNewProps) => (
   <section className="flex flex-col gap-3">
     <header className="flex flex-col gap-0.5">
       <h2 className="font-medium">{since ? `What's new since ${since}` : `What's new in ${version}`}</h2>
-      {since ? <p className="text-sm text-subtle">Update to {version}</p> : null}
+      {since ? (
+        <p className="text-sm text-subtle">
+          {isInstalled ? "Updated" : "Update"} to {version}
+        </p>
+      ) : null}
     </header>
     {features.length > 0 ? (
       <>
@@ -34,7 +40,7 @@ export const WhatsNew = ({
         ) : null}
         {fixes.length > 0 ? (
           <Collapsible.Root>
-            <Collapsible.Summary>
+            <Collapsible.Summary className="-ml-1.5">
               {formatNumber(fixes.length)} {fixes.length === 1 ? "fix" : "fixes"}
             </Collapsible.Summary>
             <Collapsible.Panel>

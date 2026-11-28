@@ -47,6 +47,7 @@ const TITLE_LENGTH = 80;
 const BATCH_SIZE = 256;
 const BATCH_WINDOW = "33 millis";
 const SAVE_INTERVAL = "1 second";
+const DELETE_CONCURRENCY = 8;
 const UNSAVED = "This reply isn't saved yet. Starlight will keep trying.";
 
 const INLINE_LINK = /\[((?:\\.|[^\]\\])*)\]\([^)\s]*\)/g;
@@ -120,7 +121,9 @@ export class Chats extends Context.Service<
     ) => Effect.Effect<Chat, ChatNotFound | ChatBusy | ModelUnavailable, CurrentActor>;
     readonly rename: (id: ChatId, title: string) => Effect.Effect<Chat, ChatNotFound, CurrentActor>;
     readonly stop: (id: ChatId) => Effect.Effect<void, ChatNotFound, CurrentActor>;
-    readonly remove: (id: ChatId) => Effect.Effect<void, ChatNotFound, CurrentActor>;
+    readonly remove: (
+      ids: ReadonlyArray<ChatId>,
+    ) => Effect.Effect<ReadonlyArray<ChatId>, never, CurrentActor>;
     readonly watch: (id: ChatId) => Stream.Stream<ChatEvent, ChatNotFound>;
     readonly settledTurns: Stream.Stream<AgentProviderId>;
   }
@@ -169,6 +172,13 @@ export class Chats extends Context.Service<
           yield* publish(chatId, { _tag: "MessageChanged", message: reply });
         });
 
+      const retryUnsaved = (chatId: ChatId) =>
+        FiberMap.run(
+          retries,
+          chatId,
+          saveUnsaved(chatId).pipe(Effect.sandbox, Effect.retry(Schedule.spaced(SAVE_INTERVAL))),
+        );
+
       const finish = (chatId: ChatId, provider: AgentProviderId, ending: Ending | null) =>
         Effect.gen(function* () {
           const draft = drafts.get(chatId);
@@ -182,11 +192,7 @@ export class Chats extends Context.Service<
             unsaved.set(chatId, reply);
             yield* Effect.logError("A reply could not be saved", saved.cause);
             yield* publish(chatId, { _tag: "MessageChanged", message: withUnsavedNotice(reply) });
-            yield* FiberMap.run(
-              retries,
-              chatId,
-              saveUnsaved(chatId).pipe(Effect.sandbox, Effect.retry(Schedule.spaced(SAVE_INTERVAL))),
-            );
+            yield* retryUnsaved(chatId);
           }
           yield* PubSub.publish(settled, provider);
         }).pipe(Effect.uninterruptible);
@@ -269,15 +275,41 @@ export class Chats extends Context.Service<
       });
 
       const get = (id: ChatId) =>
-        Effect.map(find(id), ({ chat, messages }): ChatDetail => {
+        Effect.gen(function* () {
+          const { chat } = yield* find(id);
+          const messages = yield* store.messages(id);
           const reply = unsaved.get(id);
-          return {
+          const detail: ChatDetail = {
             chat,
             messages:
               reply && messages.at(-1)?.id !== reply.id ? [...messages, withUnsavedNotice(reply)] : messages,
             draft: drafts.get(id) ?? null,
           };
+          return detail;
         });
+
+      const stopTurn = Effect.fnUntraced(function* ({ id, provider }: Chat) {
+        if (!(yield* FiberMap.has(turns, id))) return false;
+        yield* FiberMap.remove(turns, id);
+        yield* finish(id, provider, { _tag: "Stopped" });
+        return true;
+      });
+
+      const removeChat = Effect.fnUntraced(function* (id: ChatId) {
+        const { chat, session } = yield* find(id);
+        yield* stopTurn(chat);
+        yield* FiberMap.remove(retries, id);
+        yield* store.remove(id).pipe(Effect.onError(() => retryUnsaved(id)));
+        drafts.delete(id);
+        unsaved.delete(id);
+        yield* audit
+          .record({ actor: yield* CurrentActor, action: "DeleteChat", target: id })
+          .pipe(Effect.ignoreCause({ log: true }));
+        const driver = drivers.get(chat.provider);
+        if (driver && Option.isSome(session)) {
+          yield* driver.forget(session.value).pipe(Effect.ignoreCause({ log: true }));
+        }
+      });
 
       for (const { chatId, reply } of yield* store.unfinished) {
         yield* store
@@ -293,7 +325,7 @@ export class Chats extends Context.Service<
           if (projectId !== null) yield* projects.get(projectId);
           const draft: Draft = { id: yield* ids.next, revision: 0, parts: [] };
           const chat = yield* store.create({ projectId, model, title: titleFrom(text) });
-          return yield* deliver({ chat, messages: [], session: Option.none() }, driver, draft, text, model);
+          return yield* deliver({ chat, session: Option.none() }, driver, draft, text, model);
         }),
         send: Effect.fn("Chats.send")(function* (id, text, model) {
           if (drafts.has(id)) return yield* new ChatBusy({ chatId: id });
@@ -310,22 +342,23 @@ export class Chats extends Context.Service<
         }),
         stop: Effect.fn("Chats.stop")(function* (id) {
           const { chat } = yield* find(id);
-          if (!(yield* FiberMap.has(turns, id))) return;
-          yield* FiberMap.remove(turns, id);
-          yield* finish(id, chat.provider, { _tag: "Stopped" });
+          if (!(yield* stopTurn(chat))) return;
           yield* audit.record({ actor: yield* CurrentActor, action: "StopReply", target: id });
         }),
-        remove: Effect.fn("Chats.remove")(function* (id) {
-          const { chat, session } = yield* find(id);
-          yield* FiberMap.remove(turns, id);
-          yield* FiberMap.remove(retries, id);
-          drafts.delete(id);
-          unsaved.delete(id);
-          yield* store.remove(id);
-          const driver = drivers.get(chat.provider);
-          if (driver && Option.isSome(session)) yield* driver.forget(session.value);
-          yield* audit.record({ actor: yield* CurrentActor, action: "DeleteChat", target: id });
-        }),
+        remove: Effect.fn("Chats.remove")((ids) =>
+          Effect.filter(
+            ids,
+            (id) =>
+              removeChat(id).pipe(
+                Effect.catchTag("ChatNotFound", () => Effect.void),
+                Effect.as(true),
+                Effect.catchDefect((defect) =>
+                  Effect.as(Effect.logError("A chat could not be deleted", defect), false),
+                ),
+              ),
+            { concurrency: DELETE_CONCURRENCY },
+          ),
+        ),
         watch: (id) =>
           Stream.unwrap(
             Effect.gen(function* () {

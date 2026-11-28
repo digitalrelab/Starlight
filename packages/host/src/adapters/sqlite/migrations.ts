@@ -452,4 +452,16 @@ export const migrations = Migrator.fromRecord({
       WHERE fact = 'traits' AND value IS NOT NULL
     `;
   }),
+  "0028_trusted_repository_locations": Effect.gen(function* () {
+    const sql = yield* SqlClient.SqlClient;
+    yield* sql`DROP TABLE trusted_repositories`;
+    yield* sql`
+      CREATE TABLE trusted_repositories (
+        id TEXT PRIMARY KEY,
+        name TEXT NOT NULL,
+        source TEXT NOT NULL,
+        root TEXT NOT NULL
+      ) WITHOUT ROWID
+    `;
+  }),
 });
