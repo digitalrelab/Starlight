@@ -45,6 +45,7 @@ const write = (key: string, value: string | undefined) => {
 export const defineStored = <Value>(name: string, codec: Codec<Value>, fallback: Value): Store<Value> => {
   const key = PREFIX + name;
   const parse = (raw: string | null) => (raw === null ? undefined : codec.decode(raw)) ?? fallback;
+  const unset = codec.encode(fallback);
   const store = defineStore(parse(read(key)));
 
   window.addEventListener("storage", (event) => {
@@ -54,7 +55,8 @@ export const defineStored = <Value>(name: string, codec: Codec<Value>, fallback:
   return {
     ...store,
     set: (next) => {
-      write(key, next === fallback ? undefined : codec.encode(next));
+      const encoded = codec.encode(next);
+      write(key, encoded === unset ? undefined : encoded);
       store.set(next);
     },
   };

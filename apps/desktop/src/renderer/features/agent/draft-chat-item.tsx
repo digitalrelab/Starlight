@@ -10,7 +10,7 @@ export const DraftChatItem = ({ draft }: { readonly draft: DraftChat }) => {
   const [discarding, setDiscarding] = useState(false);
   const navigate = useNavigate();
   const current = useSearch({ strict: false, select: (search) => search.draft === id });
-  const title = useDraftTitle(id);
+  const title = useDraftTitle(id) || "New chat";
 
   return (
     <>
@@ -27,13 +27,13 @@ export const DraftChatItem = ({ draft }: { readonly draft: DraftChat }) => {
           ),
         }}
       >
-        {title || "New chat"}
+        {title}
       </NavItem>
       <ConfirmDialog
         open={discarding}
         onOpenChange={setDiscarding}
         action="Discard draft"
-        subject={title || "New chat"}
+        subject={title}
         message="The unsent message is discarded for good."
         icon={Delete02Icon}
         onConfirm={async () => {

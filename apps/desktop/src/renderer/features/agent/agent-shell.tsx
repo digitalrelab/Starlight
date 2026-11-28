@@ -6,12 +6,12 @@ import type { ReactNode } from "react";
 import { AppShell } from "#renderer/features/shell/app-shell.tsx";
 import { useStarlight } from "#renderer/lib/context.ts";
 import { formatRecency } from "#renderer/lib/format.ts";
-import { ListedChat, listedKey, useChatList } from "./chat-list.tsx";
+import { useChatItems } from "./chat-items.tsx";
 
 const AgentSidebar = () => {
   const { queries } = useStarlight();
   const { data: chats } = useSuspenseQuery(queries.chats(null));
-  const listed = useChatList(chats, null);
+  const items = useChatItems(chats, null);
 
   return (
     <>
@@ -23,11 +23,9 @@ const AgentSidebar = () => {
           New chat
         </NavItem>
       </div>
-      {[...Map.groupBy(listed, ({ at }) => formatRecency(at))].map(([recency, group]) => (
+      {[...Map.groupBy(items, ({ at }) => formatRecency(at))].map(([recency, group]) => (
         <NavSection key={recency} title={recency}>
-          {group.map((each) => (
-            <ListedChat key={listedKey(each)} listed={each} />
-          ))}
+          {group.map(({ item }) => item)}
         </NavSection>
       ))}
     </>

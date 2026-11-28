@@ -18,13 +18,10 @@ const isDraftChat = (value: unknown): value is DraftChat => {
   );
 };
 
-const NO_DRAFT_CHATS: ReadonlyArray<DraftChat> = [];
+const toDraftChats = (value: unknown): ReadonlyArray<DraftChat> =>
+  Array.isArray(value) ? value.filter(isDraftChat) : [];
 
-const draftChats = defineStored(
-  "chat-drafts",
-  json((value) => (Array.isArray(value) ? value.filter(isDraftChat) : NO_DRAFT_CHATS)),
-  NO_DRAFT_CHATS,
-);
+const draftChats = defineStored("draft-chats", json(toDraftChats), []);
 
 export const chatDraft = defineStoredFamily((chatId) => `chat-draft.${chatId}`, anyString, "");
 
@@ -45,8 +42,7 @@ export const useDraftChats = (projectId: string | null) =>
 
 export const discardDraftChat = (id: string) => {
   chatDraft(id).set("");
-  const rest = draftChats.get().filter((draft) => draft.id !== id);
-  draftChats.set(rest.length > 0 ? rest : NO_DRAFT_CHATS);
+  draftChats.set(draftChats.get().filter((draft) => draft.id !== id));
 };
 
 const keepDraftChat = (draft: DraftChat) => {

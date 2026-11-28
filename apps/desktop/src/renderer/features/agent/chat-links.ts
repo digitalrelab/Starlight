@@ -1,7 +1,7 @@
 import type { Chat } from "@starlight/client";
 import { linkOptions } from "@tanstack/react-router";
 
-export interface NewChatSearch {
+interface NewChatSearch {
   readonly draft?: string;
 }
 
