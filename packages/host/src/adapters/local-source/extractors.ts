@@ -2,7 +2,7 @@ import { extname } from "node:path";
 import type { Dimensions } from "@starlight/contracts";
 import type { Extractor, SourceEntry } from "@starlight/core";
 import { Effect, Option } from "effect";
-import { AUDIO_EXTENSIONS, readAudioHeader } from "./audio/index.ts";
+import { AUDIO_EXTENSIONS, readAudioCover, readAudioDuration } from "./audio/index.ts";
 import { IMAGE_EXTENSIONS, readImageDimensions } from "./images/index.ts";
 import { readVideoHeader, VIDEO_EXTENSIONS } from "./videos/index.ts";
 
@@ -23,8 +23,8 @@ const FORMATS: ReadonlyArray<Format> = [
   },
   {
     extensions: AUDIO_EXTENSIONS,
-    dimensions: async ({ id }) => (await readAudioHeader(id)).cover,
-    duration: async ({ id }) => (await readAudioHeader(id)).duration,
+    dimensions: ({ id }) => readAudioCover(id),
+    duration: ({ id }) => readAudioDuration(id),
   },
 ];
 
@@ -47,4 +47,4 @@ const extractor = <A>(version: number, select: (format: Format) => Read<A> | und
 
 export const dimensionsExtractor = extractor(2, (format) => format.dimensions);
 
-export const durationExtractor = extractor(2, (format) => format.duration);
+export const durationExtractor = extractor(3, (format) => format.duration);
