@@ -109,7 +109,8 @@ interface BlockProps {
 }
 
 const Block = ({ embed, editable, look: { className, style, content }, onOpen }: BlockProps) => {
-  const open = ({ target, currentTarget }: MouseEvent) => {
+  const open = ({ target, currentTarget, defaultPrevented }: MouseEvent) => {
+    if (defaultPrevented) return;
     if (target instanceof Node && currentTarget.contains(target) && !isOnEmbedControls(target)) onOpen?.();
   };
   const items = (

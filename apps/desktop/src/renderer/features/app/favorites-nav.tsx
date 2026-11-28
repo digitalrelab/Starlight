@@ -1,9 +1,10 @@
 import { Message01Icon } from "@hugeicons-pro/core-stroke-rounded";
-import { entryReference, type Favorite, referenceUrl } from "@starlight/client";
+import { entryReference, type Favorite, type Project, referenceUrl } from "@starlight/client";
 import { NavItem, NavSection } from "@starlight/ui";
 import { useSuspenseQuery } from "@tanstack/react-query";
 import { useEffect } from "react";
 import { ChatItem } from "#renderer/features/agent/chat-list/chat-item.tsx";
+import { folderNameOf } from "#renderer/features/navigation/folder-names.ts";
 import { locationLink } from "#renderer/features/navigation/entry-links.ts";
 import { itemKindOf, KindIcon } from "#renderer/features/files/kind-icon.tsx";
 import { FavoriteMenuItem } from "#renderer/features/favorites/favorite-controls.tsx";
@@ -12,13 +13,13 @@ import { useStarlight } from "#renderer/lib/context.ts";
 import { NavLink } from "./nav-link.tsx";
 
 interface EntryItemProps {
-  readonly projectId: string;
+  readonly project: Project;
   readonly favorite: Extract<Favorite, { readonly _tag: "Entry" }>;
   readonly current: boolean;
 }
 
-const EntryItem = ({ projectId, favorite, current }: EntryItemProps) => {
-  const { ref, name, location, missing } = favorite;
+const EntryItem = ({ project, favorite, current }: EntryItemProps) => {
+  const { ref, location, missing } = favorite;
   const destination = missing
     ? { "aria-disabled": true, title: "Can’t be found", className: "opacity-50" }
     : { render: <NavLink {...locationLink(favorite, location)} current={current} /> };
@@ -27,16 +28,17 @@ const EntryItem = ({ projectId, favorite, current }: EntryItemProps) => {
       icon={<KindIcon kind={itemKindOf(favorite)} />}
       menu={{
         label: "Favorite actions",
-        items: <FavoriteMenuItem projectId={projectId} target={entryReference(ref)} />,
+        items: <FavoriteMenuItem projectId={project.id} target={entryReference(ref)} />,
       }}
       {...destination}
     >
-      {name}
+      {folderNameOf(project, favorite)}
     </NavItem>
   );
 };
 
-export const FavoritesNav = ({ projectId }: { readonly projectId: string }) => {
+export const FavoritesNav = ({ project }: { readonly project: Project }) => {
+  const projectId = project.id;
   const { queries, subscriptions } = useStarlight();
   useEffect(() => subscriptions.favorites(projectId), [subscriptions, projectId]);
   const { favorites } = useFavorites(projectId);
@@ -47,7 +49,7 @@ export const FavoritesNav = ({ projectId }: { readonly projectId: string }) => {
   const items = favorites.flatMap((favorite) => {
     const key = referenceUrl(favorite);
     return favorite._tag === "Entry"
-      ? [<EntryItem key={key} projectId={projectId} favorite={favorite} current={key === current} />]
+      ? [<EntryItem key={key} project={project} favorite={favorite} current={key === current} />]
       : chats
           .filter(({ id }) => id === favorite.id)
           .map((chat) => <ChatItem key={key} chat={chat} icon={Message01Icon} />);
