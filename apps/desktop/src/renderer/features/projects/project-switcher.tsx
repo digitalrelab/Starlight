@@ -1,23 +1,21 @@
-import {
-  FolderAddIcon,
-  FolderIcon,
-  Settings02Icon,
-  Tick02Icon,
-  UnfoldMoreIcon,
-} from "@hugeicons-pro/core-stroke-rounded";
+import { FolderAddIcon, Settings02Icon, Tick02Icon } from "@hugeicons-pro/core-stroke-rounded";
 import type { Project } from "@starlight/client";
-import { Icon, Menu } from "@starlight/ui";
+import { Icon, IconButton, Menu } from "@starlight/ui";
 import { useSuspenseQuery } from "@tanstack/react-query";
 import { useNavigate, useRouter } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
 import { Channel } from "#shared/channels.ts";
+import { PROJECT_SWITCHER_KEY } from "#shared/project-switcher.ts";
 import { useStarlight } from "#renderer/lib/context.ts";
 import { onMainMessage } from "#renderer/lib/main-messages.ts";
+import { ProjectMark } from "./project-mark.tsx";
 import { byRecentUse, projectDestination } from "./project-memory.ts";
 import type { CreateProject } from "./use-create-project.ts";
 
+const SHORTCUT = ["Meta", PROJECT_SWITCHER_KEY];
+
 interface Props {
-  readonly project: Project | undefined;
+  readonly project: Project;
   readonly createProject: CreateProject;
 }
 
@@ -39,32 +37,32 @@ export const ProjectSwitcher = ({ project, createProject }: Props) => {
         if (projectId) void router.preloadRoute(projectDestination(projectId));
       }}
     >
-      <Menu.Trigger className="flex h-8 w-full items-center gap-2 rounded-md px-2 text-left text-base text-default focus-ring highlighted:bg-neutral-subtle-hovered">
-        <Icon icon={FolderIcon} className="shrink-0 text-subtle" />
-        <span className="min-w-0 flex-1 truncate">{project?.name ?? "Choose a project"}</span>
-        <Icon icon={UnfoldMoreIcon} size={14} className="shrink-0 text-subtlest" />
-      </Menu.Trigger>
-      <Menu.Popup className="w-(--anchor-width)">
+      <Menu.Trigger
+        render={
+          <IconButton icon={<ProjectMark project={project} />} label="Switch Project" shortcut={SHORTCUT} />
+        }
+      />
+      <Menu.Popup>
         {byRecentUse(projects).map((candidate) => (
           <Menu.Item
             key={candidate.id}
-            icon={FolderIcon}
+            icon={<ProjectMark project={candidate} />}
             data-project-id={candidate.id}
             onClick={() => void navigate(projectDestination(candidate.id))}
           >
             <span className="min-w-0 flex-1 truncate">{candidate.name}</span>
-            {candidate.id === project?.id ? <Icon icon={Tick02Icon} size={14} className="shrink-0" /> : null}
+            {candidate.id === project.id ? <Icon icon={Tick02Icon} size={14} /> : null}
           </Menu.Item>
         ))}
         <Menu.Separator />
-        {project ? (
-          <Menu.Item
-            icon={Settings02Icon}
-            onClick={() => void navigate({ to: "/p/$projectId/settings", params: { projectId: project.id } })}
-          >
-            Project Settings
-          </Menu.Item>
-        ) : null}
+        <Menu.Item
+          icon={Settings02Icon}
+          onClick={() =>
+            void navigate({ to: "/settings/projects/$projectId", params: { projectId: project.id } })
+          }
+        >
+          Project Settings
+        </Menu.Item>
         <Menu.Item icon={FolderAddIcon} onClick={createProject.run} disabled={createProject.pending}>
           New Project…
         </Menu.Item>

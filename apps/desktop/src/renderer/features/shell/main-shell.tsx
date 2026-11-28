@@ -10,46 +10,43 @@ import { useCreateProject } from "#renderer/features/projects/use-create-project
 import { useStarlight } from "#renderer/lib/context.ts";
 import { AppShell } from "./app-shell.tsx";
 
-const MainSidebar = ({ activeProjectId }: { readonly activeProjectId: string | null }) => {
+interface Props {
+  readonly activeProjectId: string | null;
+  readonly children: ReactNode;
+}
+
+export const MainShell = ({ activeProjectId, children }: Props) => {
   const { queries } = useStarlight();
   const { data: projects } = useSuspenseQuery(queries.projects());
   const createProject = useCreateProject();
   const project = projects.find(({ id }) => id === activeProjectId);
 
   return (
-    <>
-      <div className="flex flex-col gap-1">
-        {projects.length > 0 ? (
-          <ProjectSwitcher project={project} createProject={createProject} />
-        ) : (
-          <NavItem icon={FolderAddIcon} onClick={createProject.run} disabled={createProject.pending}>
-            New Project…
-          </NavItem>
-        )}
-        {createProject.error ? (
-          <p className="px-2 text-sm text-danger">{createProject.error.message}</p>
-        ) : null}
-      </div>
-      {project ? <ProjectChats projectId={project.id} /> : null}
-    </>
+    <AppShell
+      sidebar={
+        <>
+          {createProject.error ? (
+            <p className="px-2 text-sm text-danger">{createProject.error.message}</p>
+          ) : null}
+          {project ? (
+            <ProjectChats project={project} />
+          ) : (
+            <NavItem icon={FolderAddIcon} onClick={createProject.run} disabled={createProject.pending}>
+              New Project…
+            </NavItem>
+          )}
+        </>
+      }
+      footer={
+        <>
+          {project ? <ProjectSwitcher project={project} createProject={createProject} /> : null}
+          <IconButton icon={Settings01Icon} label="Settings" render={<Link to="/settings" />} />
+          <IconButton icon={Navigation03Icon} label="Agent" render={<Link to="/agent" />} />
+          <UpdateButton className="ml-auto" />
+        </>
+      }
+    >
+      {children}
+    </AppShell>
   );
 };
-
-const MainSidebarFooter = () => (
-  <>
-    <IconButton icon={Settings01Icon} label="Settings" render={<Link to="/settings" />} />
-    <IconButton icon={Navigation03Icon} label="Agent" render={<Link to="/agent" />} />
-    <UpdateButton className="ml-auto" />
-  </>
-);
-
-interface Props {
-  readonly activeProjectId: string | null;
-  readonly children: ReactNode;
-}
-
-export const MainShell = ({ activeProjectId, children }: Props) => (
-  <AppShell sidebar={<MainSidebar activeProjectId={activeProjectId} />} footer={<MainSidebarFooter />}>
-    {children}
-  </AppShell>
-);

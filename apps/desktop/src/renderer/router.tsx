@@ -38,8 +38,9 @@ export const router = createRouter({
 });
 
 const resolvedProject = () => {
-  const params: { readonly projectId?: string; readonly chatId?: string } =
-    router.state.matches.at(-1)?.params ?? {};
+  const { matches } = router.state;
+  if (!matches.some(({ routeId }) => routeId === "/_app")) return null;
+  const params: { readonly projectId?: string; readonly chatId?: string } = matches.at(-1)?.params ?? {};
   const { projectId, chatId } = params;
   if (projectId !== undefined) return projectId;
   if (chatId === undefined) return null;
