@@ -1,18 +1,13 @@
 import { Popover as BasePopover } from "@base-ui/react";
-import { type ComponentProps, useRef } from "react";
+import type { ComponentProps } from "react";
 import { cn } from "cn";
 import { useFullscreenElement } from "./fullscreen.ts";
 import { popupSurface } from "./popup.ts";
-import { OpenPopup, PopupActions } from "./popups.ts";
+import { PopupScope, ScopedPopup } from "./open-popups.tsx";
 
-export const Popover = (props: ComponentProps<typeof BasePopover.Root>) => {
-  const actions = useRef<BasePopover.Root.Actions>(null);
-  return (
-    <PopupActions value={actions}>
-      <BasePopover.Root actionsRef={actions} {...props} />
-    </PopupActions>
-  );
-};
+export const Popover = (props: ComponentProps<typeof BasePopover.Root>) => (
+  <PopupScope>{(actionsRef) => <BasePopover.Root {...props} actionsRef={actionsRef} />}</PopupScope>
+);
 
 export const PopoverTrigger = BasePopover.Trigger;
 
@@ -26,7 +21,7 @@ export interface PopoverContentProps extends Omit<ComponentProps<typeof BasePopo
 
 export const PopoverContent = ({ side, align, className, ...props }: PopoverContentProps) => (
   <BasePopover.Portal container={useFullscreenElement()}>
-    <OpenPopup />
+    <ScopedPopup />
     <BasePopover.Positioner
       side={side}
       align={align}

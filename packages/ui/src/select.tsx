@@ -1,11 +1,11 @@
 import { ArrowDown01Icon, Tick02Icon } from "@hugeicons-pro/core-stroke-rounded";
 import { Select as BaseSelect } from "@base-ui/react";
-import { type ReactElement, type ReactNode, useRef } from "react";
+import type { ReactElement, ReactNode } from "react";
 import { cn } from "cn";
 import { Icon } from "./icon.tsx";
 import { useFullscreenElement } from "./fullscreen.ts";
 import { popupSurface } from "./popup.ts";
-import { OpenPopup, PopupActions } from "./popups.ts";
+import { PopupScope, ScopedPopup } from "./open-popups.tsx";
 
 interface RootProps<Value extends string> {
   readonly value: Value;
@@ -13,20 +13,19 @@ interface RootProps<Value extends string> {
   readonly children: ReactNode;
 }
 
-const Root = <Value extends string>({ value, onValueChange, children }: RootProps<Value>) => {
-  const actions = useRef<BaseSelect.Root.Actions>(null);
-  return (
-    <PopupActions value={actions}>
+const Root = <Value extends string>({ value, onValueChange, children }: RootProps<Value>) => (
+  <PopupScope>
+    {(actionsRef) => (
       <BaseSelect.Root<Value>
-        actionsRef={actions}
+        actionsRef={actionsRef}
         value={value}
         onValueChange={(next) => next !== null && onValueChange(next)}
       >
         {children}
       </BaseSelect.Root>
-    </PopupActions>
-  );
-};
+    )}
+  </PopupScope>
+);
 
 interface TriggerProps {
   readonly id?: string;
@@ -43,7 +42,7 @@ const Trigger = ({ id, render, children }: TriggerProps) => (
 
 const Popup = ({ children }: { readonly children: ReactNode }) => (
   <BaseSelect.Portal container={useFullscreenElement()}>
-    <OpenPopup />
+    <ScopedPopup />
     <BaseSelect.Positioner className="z-overlay outline-none">
       <BaseSelect.Popup className={cn(popupSurface, "min-w-(--anchor-width) p-1.5")}>
         <BaseSelect.List>{children}</BaseSelect.List>
