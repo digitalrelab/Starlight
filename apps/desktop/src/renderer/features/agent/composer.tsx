@@ -1,10 +1,13 @@
-import { ArrowUp02Icon, StopIcon } from "@hugeicons-pro/core-stroke-rounded";
+import { StopIcon } from "@hugeicons-pro/core-solid-rounded";
+import { ArrowUp02Icon } from "@hugeicons-pro/core-stroke-rounded";
 import { MarkdownEditor } from "@starlight/markdown/editor";
-import { IconButton, ScrollArea } from "@starlight/ui";
+import { Icon, IconButton, ScrollArea } from "@starlight/ui";
 import { type ReactNode, useState } from "react";
 import { useFollowLink } from "#renderer/features/references/use-follow-link.ts";
 import { useMentions } from "#renderer/features/references/use-mentions.tsx";
 import { type Store, useStore } from "#renderer/lib/store.ts";
+
+const STOP_ICON_SIZE = 12;
 
 interface Props {
   readonly projectId: string | null;
@@ -83,9 +86,9 @@ export const Composer = ({
           {onStop ? (
             <IconButton
               type="button"
-              icon={StopIcon}
+              icon={<Icon icon={StopIcon} size={STOP_ICON_SIZE} />}
               label="Stop"
-              className="rounded-full"
+              className="rounded-full bg-neutral-bold text-inverse transition-opacity highlighted:bg-neutral-bold highlighted:opacity-80 not-aria-pressed:highlighted:text-inverse"
               onClick={onStop}
             />
           ) : (
