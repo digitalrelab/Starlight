@@ -1,10 +1,10 @@
 import {
   type Entry,
   mediaTypeOf,
-  pathOfUrl,
-  pathUrl,
   type ProjectId,
   referenceOf,
+  relativePathOf,
+  relativeUrlOf,
 } from "@starlight/contracts";
 import { Context, Data, Effect, Layer, Schema, Stream } from "effect";
 import { Base64 } from "effect/encoding";
@@ -30,7 +30,8 @@ const text = (value: string, failed = false): AgentToolResult => ({
   failed,
 });
 
-const linkTo = (name: string, path: string) => `[${name.replace(/[[\]\\]/g, "\\$&")}](${pathUrl(path)})`;
+const linkTo = (name: string, path: string) =>
+  `[${name.replace(/[[\]\\]/g, "\\$&")}](${relativeUrlOf(path)})`;
 
 const describe = (entry: Entry, path: string) =>
   entry.kind === "directory"
@@ -82,7 +83,7 @@ export class AgentTools extends Context.Service<
       const entryOf = (projectId: ProjectId, link: string) => {
         const reference = referenceOf(link);
         if (reference?._tag === "Entry") return Effect.succeed(reference.ref);
-        const path = pathOfUrl(link);
+        const path = relativePathOf(link);
         return path === undefined
           ? Effect.fail(new ToolFailed({ message: `Not a link to a file or folder: ${link}` }))
           : projects.resolvePath(projectId, path);

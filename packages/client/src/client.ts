@@ -64,6 +64,8 @@ export const createClient = (ports: PortSources) => {
         host((c) => c.AddMount({ projectId: id(projectId), root })),
       removeMount: (projectId: string, root: EntryRef) =>
         host((c) => c.RemoveMount({ projectId: id(projectId), root })),
+      resolvePath: (projectId: string, path: string) =>
+        host((c) => c.ResolveProjectPath({ projectId: id(projectId), path })),
     },
     entries: {
       list: (projectId: string, directory: EntryRef | null) =>
@@ -80,8 +82,6 @@ export const createClient = (ports: PortSources) => {
       ignorePatterns: () => host((c) => c.GetIgnorePatterns()),
       setIgnorePatterns: (patterns: ReadonlyArray<string>) => host((c) => c.SetIgnorePatterns({ patterns })),
       resolve: (from: EntryRef, path: string) => host((c) => c.ResolveEntry({ from, path })),
-      resolvePath: (projectId: string, path: string) =>
-        host((c) => c.ResolveProjectPath({ projectId: id(projectId), path })),
     },
     references: {
       search: (

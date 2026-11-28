@@ -44,9 +44,10 @@ export {
   DirectoryMissing,
   fileKindOf,
   mediaTypeOf,
-  pathOfUrl,
   referenceOf,
   referenceUrl,
+  relativePathOf,
+  relativeUrlOf,
 } from "@starlight/contracts";
 export * from "./client.ts";
 export * from "./codecs.ts";

@@ -12,6 +12,7 @@ export type Reference = typeof Reference.Type;
 
 const SCHEME = "starchive:";
 const ANY_SCHEME = /^[a-z][a-z\d+.-]*:/i;
+const UNSAFE_IN_URL = /[\t\n\r ()<>%#?\\]/g;
 const REFERENCE_URL = /^starchive:(?:entry\/([^/]+)\/(.+)|chat\/([^/]+))$/;
 const decodeReference = Schema.decodeUnknownOption(Reference);
 
@@ -23,18 +24,25 @@ const decode = (text: string) => {
   }
 };
 
-const encodeSegment = (segment: string) =>
-  encodeURIComponent(segment).replace(/[()]/g, (char) => `%${char.charCodeAt(0).toString(16).toUpperCase()}`);
+const percentEncode = (char: string) => `%${char.charCodeAt(0).toString(16).toUpperCase().padStart(2, "0")}`;
 
-export const pathUrl = (path: string) => path.split("/").map(encodeSegment).join("/");
+const encodePath = (path: string) => path.replace(UNSAFE_IN_URL, percentEncode);
 
-export const pathOfUrl = (url: string) =>
-  url === "" || url.startsWith("/") || ANY_SCHEME.test(url) ? undefined : decode(url);
+export const relativeUrlOf = (path: string) => {
+  const url = encodePath(path);
+  return ANY_SCHEME.test(url) ? `./${url}` : url;
+};
+
+export const relativePathOf = (url: string) => {
+  if (ANY_SCHEME.test(url) || url.startsWith("/")) return undefined;
+  const [path = ""] = url.split(/[?#]/, 1);
+  return path === "" ? undefined : (decode(path) ?? path);
+};
 
 export const referenceUrl = (reference: Reference) =>
   reference._tag === "Entry"
-    ? `${SCHEME}entry/${encodeSegment(reference.ref.source)}/${pathUrl(reference.ref.id)}`
-    : `${SCHEME}chat/${encodeSegment(reference.id)}`;
+    ? `${SCHEME}entry/${encodeURIComponent(reference.ref.source)}/${encodePath(reference.ref.id)}`
+    : `${SCHEME}chat/${encodeURIComponent(reference.id)}`;
 
 export const referenceOf = (url: string): Reference | undefined => {
   const [, source, id, chat] = REFERENCE_URL.exec(url) ?? [];

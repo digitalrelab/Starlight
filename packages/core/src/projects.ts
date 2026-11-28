@@ -232,7 +232,7 @@ export class Projects extends Context.Service<
         }),
         resolvePath: Effect.fn("Projects.resolvePath")(function* (id, path) {
           const project = yield* get(id);
-          const [name, ...rest] = path.split("/");
+          const [name, ...rest] = path.split("/").filter((segment) => segment !== "" && segment !== ".");
           const mount = project.mounts.find((candidate) => candidate.name === name);
           if (!mount) return yield* new PathNotFound({ path });
           const driver = yield* driverFor(mount.root.source);

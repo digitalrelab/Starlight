@@ -1,5 +1,5 @@
 import { BubbleChatIcon } from "@hugeicons-pro/core-stroke-rounded";
-import { type EntryRef, pathOfUrl, type Reference, referenceOf } from "@starlight/client";
+import { type EntryRef, type Reference, referenceOf, relativePathOf } from "@starlight/client";
 import type { RenderLink } from "@starlight/markdown";
 import { cn, Icon } from "@starlight/ui";
 import { useQuery } from "@tanstack/react-query";
@@ -37,6 +37,7 @@ const Chip = ({ icon, label, link, unresolved }: ChipProps) => {
 };
 
 const ICON_SIZE = 14;
+const MISSING = "No longer exists";
 
 const EntryChip = ({ entry, label }: { readonly entry: EntryRef; readonly label: ReactNode }) => {
   const { queries } = useStarlight();
@@ -52,7 +53,7 @@ const EntryChip = ({ entry, label }: { readonly entry: EntryRef; readonly label:
       }
       label={label}
       link={location && entryLink(entry, location)}
-      unresolved={isError ? "No longer exists" : location?.project === null ? "Not in a project" : undefined}
+      unresolved={isError ? MISSING : location?.project === null ? "Not in a project" : undefined}
     />
   );
 };
@@ -67,14 +68,14 @@ const PathChip = ({
   readonly label: ReactNode;
 }) => {
   const { queries } = useStarlight();
-  const { data: entry, isError } = useQuery(queries.projectPath(projectId, path));
+  const { data: entry, isError } = useQuery(queries.projectEntry(projectId, path));
   return entry ? (
     <EntryChip entry={entry} label={label} />
   ) : (
     <Chip
       icon={<EntryIcon kind="other" token={null} size={ICON_SIZE} />}
       label={label}
-      unresolved={isError ? "No longer exists" : undefined}
+      unresolved={isError ? MISSING : undefined}
     />
   );
 };
@@ -100,6 +101,6 @@ export const projectLinkRenderer =
   ({ url, label }) => {
     const reference = referenceOf(url);
     if (reference) return referenceChip(reference, label);
-    const path = pathOfUrl(url);
+    const path = relativePathOf(url);
     return path === undefined ? undefined : <PathChip projectId={projectId} path={path} label={label} />;
   };
