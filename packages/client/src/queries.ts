@@ -12,8 +12,10 @@ import {
   type ChatDetail,
   type ColorQuery,
   type CreatableKind,
+  type Entry,
   type EntryRef,
   type Listing,
+  type MediaUpdate,
   type ModelChoice,
   type Project,
   type ProjectIcon,
@@ -74,14 +76,14 @@ const createQueries = (client: StarlightClient) => ({
       queryFn: () => client.files.source(projectId, file),
     }),
 
-  fileDetails: (projectId: string, directory: EntryRef, file: EntryRef) =>
+  fileDetails: (projectId: string, directory: EntryRef, { ref, fileId }: Pick<Entry, "ref" | "fileId">) =>
     queryOptions({
-      queryKey: [...directoryKey(projectId), entryKey(directory), "details", entryKey(file)],
-      queryFn: () => client.files.details(projectId, file),
+      queryKey: [...directoryKey(projectId), entryKey(directory), "details", entryKey(ref), fileId],
+      queryFn: () => client.files.details(projectId, ref),
     }),
 
-  entryLocation: (ref: EntryRef) =>
-    queryOptions({ queryKey: ["entryLocation", entryKey(ref)], queryFn: () => client.entries.locate(ref) }),
+  locatedEntry: (ref: EntryRef) =>
+    queryOptions({ queryKey: ["locatedEntry", entryKey(ref)], queryFn: () => client.entries.locate(ref) }),
 
   ignorePatterns: () =>
     queryOptions({ queryKey: ["ignorePatterns"], queryFn: () => client.entries.ignorePatterns() }),
@@ -389,16 +391,16 @@ const createSubscriptions = (client: StarlightClient, queryClient: QueryClient, 
   },
   media: (projectId: string, directory: EntryRef) =>
     client.media.process(projectId, directory, (updates) => {
-      const byKey = new Map(updates.map((update) => [entryKey(update.ref), update]));
+      const byFileId = new Map<string, MediaUpdate>(updates.map((update) => [update.fileId, update]));
       queryClient.setQueryData(queries.media(projectId, directory).queryKey, (media) =>
         media?.map((item) => {
-          const update = byKey.get(entryKey(item.ref));
+          const update = byFileId.get(item.fileId);
           return update ? { ...item, ...update } : item;
         }),
       );
       void queryClient.invalidateQueries({
         queryKey: [...directoryKey(projectId), entryKey(directory), "details"],
-        predicate: ({ queryKey }) => byKey.has(String(queryKey.at(-1))),
+        predicate: ({ queryKey }) => byFileId.has(String(queryKey.at(-1))),
       });
     }),
   entries: (projectId: string) =>

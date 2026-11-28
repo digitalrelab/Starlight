@@ -14,6 +14,7 @@ export const Entry = Schema.Struct({
   name: Schema.String,
   kind: EntryKind,
   size: Schema.Number,
+  createdAt: Schema.Number,
   modifiedAt: Schema.Number,
   hidden: Schema.Boolean,
 });

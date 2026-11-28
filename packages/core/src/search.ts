@@ -1,7 +1,15 @@
-import type { ColorQuery, EntryMatch, Project, ProjectId, ProjectNotFound } from "@starlight/contracts";
+import type {
+  ColorQuery,
+  Entry,
+  EntryMatch,
+  Project,
+  ProjectId,
+  ProjectNotFound,
+} from "@starlight/contracts";
 import { Array as Arr, Context, Effect, Layer, Option } from "effect";
+import { toEntry } from "./entry.ts";
 import { type EntryQuery, EntryStore, FileTokens, type FoundEntry, type SourceDriver } from "./ports.ts";
-import { ownerOf, Projects } from "./projects.ts";
+import { locationIn, ownerOf, Projects } from "./projects.ts";
 
 const FOLDER_LIMIT = 8;
 const FILE_LIMIT = 24;
@@ -18,7 +26,7 @@ export class EntrySearch extends Context.Service<
       project: ProjectId,
       query: string,
       limit: number,
-    ) => Effect.Effect<ReadonlyArray<FoundEntry>, ProjectNotFound>;
+    ) => Effect.Effect<ReadonlyArray<Entry>, ProjectNotFound>;
     readonly searchColor: (
       color: ColorQuery,
       preferred: ProjectId | null,
@@ -33,22 +41,17 @@ export class EntrySearch extends Context.Service<
       const tokens = yield* FileTokens;
 
       const matchOf = (found: FoundEntry, driver: SourceDriver, candidates: ReadonlyArray<Project>) => {
-        const ref = { source: found.source, id: found.id };
-        const owner = ownerOf(candidates, driver, ref);
+        const entry = toEntry(found.source, found, found.fileId);
+        const owner = ownerOf(candidates, driver, entry.ref);
         if (!owner) return Option.none<EntryMatch>();
         const { project, mount } = owner;
         return Option.some<EntryMatch>({
-          ref,
-          location: {
-            name: found.name,
-            kind: found.kind,
-            project: project.id,
-            directory: found.kind === "directory" ? ref : { source: found.source, id: found.parent },
-            token:
-              found.kind === "file" && found.fileId
-                ? tokens.issue(ref, { ...found, fileId: found.fileId })
-                : null,
-          },
+          entry,
+          location: locationIn(project, driver, entry),
+          token:
+            found.kind === "file" && found.fileId
+              ? tokens.issue(entry.ref, { ...found, fileId: found.fileId })
+              : null,
           folders: [mount.name, ...driver.trail(mount.root.id, found.parent).map(({ name }) => name)],
         });
       };
@@ -85,7 +88,8 @@ export class EntrySearch extends Context.Service<
         searchProject: Effect.fn("EntrySearch.searchProject")(function* (projectId, query, limit) {
           const { mounts } = yield* projects.get(projectId);
           const within = mounts.map(({ root }) => root);
-          return yield* find({ text: query, group: "all", within, includeHidden: false, limit });
+          const found = yield* find({ text: query, group: "all", within, includeHidden: false, limit });
+          return found.map((entry) => toEntry(entry.source, entry, entry.fileId));
         }),
         searchColor: Effect.fn("EntrySearch.searchColor")(function* (color, preferred, includeHidden) {
           return yield* matchesOf(yield* store.searchColor(color, includeHidden, FILE_LIMIT), preferred);

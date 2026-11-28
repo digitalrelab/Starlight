@@ -146,7 +146,7 @@ export const PanelView = ({
       entry.kind === "directory"
         ? queryClient.query(queries.entries(projectId, entry.ref))
         : entry.kind === "file" && place.directory
-          ? queryClient.query(queries.fileDetails(projectId, place.directory, entry.ref))
+          ? queryClient.query(queries.fileDetails(projectId, place.directory, entry))
           : undefined;
     void query?.catch(() => undefined);
   };
@@ -248,6 +248,7 @@ export const PanelView = ({
               elementId={previewId}
               width={widths.preview.size}
               directory={preview.directory}
+              directoryName={at.trail.at(-1)?.name ?? projectName}
               entry={preview.entry}
               defers={repeating}
               onOpen={() => open(at, preview.entry)}

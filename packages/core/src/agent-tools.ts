@@ -167,8 +167,8 @@ export class AgentTools extends Context.Service<
       const linked = (projectId: ProjectId, link: string, fallback: string) =>
         Effect.gen(function* () {
           const ref = yield* entryOf(projectId, link);
-          const { name } = yield* references.locate(ref);
-          return markdownLink(name, referenceUrl({ _tag: "Entry", ref }));
+          const { entry } = yield* references.locate(ref);
+          return markdownLink(entry.name, referenceUrl({ _tag: "Entry", ref }));
         }).pipe(Effect.orElseSucceed(() => fallback));
 
       const tools = [
@@ -216,9 +216,7 @@ export class AgentTools extends Context.Service<
               if (found.length === 0) return text("Nothing found.");
               return yield* itemize(
                 projectId,
-                found
-                  .slice(0, SEARCH_LIMIT)
-                  .map(({ source, id, ...entry }) => ({ ...entry, ref: { source, id } })),
+                found.slice(0, SEARCH_LIMIT),
                 found.length > SEARCH_LIMIT ? "…and more. Search for a longer part of the name." : null,
               );
             }),

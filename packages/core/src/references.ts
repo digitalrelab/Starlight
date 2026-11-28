@@ -1,39 +1,32 @@
 import type {
-  EntryLocation,
-  EntryMatch,
   EntryRef,
   LinkBase,
+  LocatedEntry,
+  Mount,
   PathNotFound,
   Project,
   ProjectId,
   ProjectNotFound,
   ReferenceMatch,
   SourceError,
+  SourceId,
   SourceUnavailable,
 } from "@starlight/contracts";
 import { Array as Arr, Context, Effect, Layer, Option } from "effect";
+import { toEntry } from "./entry.ts";
 import { ChatStore, EntryStore, FileTokens, type SourceEntry } from "./ports.ts";
-import { ownerOf, Projects } from "./projects.ts";
+import { locationIn, ownerOf, Projects } from "./projects.ts";
 import { EntrySearch } from "./search.ts";
 
 const CHAT_LIMIT = 6;
 
 const NO_PATHS: (ref: EntryRef) => string | null = () => null;
 
-const rootsOf = (project: Project) =>
-  project.mounts.map((mount): EntryMatch => ({
-    ref: mount.root,
-    location: {
-      name: mount.name,
-      kind: "directory",
-      project: project.id,
-      directory: mount.root,
-      token: null,
-    },
-    folders: [project.name],
-  }));
+const mountsOf = ({ name, mounts }: Project) =>
+  mounts.map((mount) => ({ _tag: "Mount" as const, mount, projectName: name }));
 
-const sameRef = (a: EntryMatch, b: EntryMatch) => a.ref.source === b.ref.source && a.ref.id === b.ref.id;
+const sameRoot = (a: { readonly mount: Mount }, b: { readonly mount: Mount }) =>
+  a.mount.root.source === b.mount.root.source && a.mount.root.id === b.mount.root.id;
 
 export class References extends Context.Service<
   References,
@@ -44,7 +37,7 @@ export class References extends Context.Service<
       includeHidden: boolean,
       relativeTo: LinkBase | null,
     ) => Effect.Effect<ReadonlyArray<ReferenceMatch>>;
-    readonly locate: (ref: EntryRef) => Effect.Effect<EntryLocation, SourceUnavailable | SourceError>;
+    readonly locate: (ref: EntryRef) => Effect.Effect<LocatedEntry, SourceUnavailable | SourceError>;
     readonly resolve: (
       base: LinkBase,
       path: string,
@@ -59,17 +52,18 @@ export class References extends Context.Service<
       const entries = yield* EntryStore;
       const tokens = yield* FileTokens;
 
-      const tokenOf = (ref: EntryRef, entry: SourceEntry) =>
-        Effect.map(entries.find(ref.source, ref.id), (stored) =>
-          Option.isSome(stored) && stored.value.fileId !== null && stored.value.key === entry.key
-            ? tokens.issue(ref, { ...entry, fileId: stored.value.fileId })
-            : null,
+      const fileIdOf = (source: SourceId, { id, key }: SourceEntry) =>
+        Effect.map(entries.find(source, id), (stored) =>
+          Option.isSome(stored) && stored.value.key === key ? stored.value.fileId : null,
         );
 
-      const searchEntries = (query: string, preferred: ProjectId | null, includeHidden: boolean) =>
+      const searchPlaces = (query: string, preferred: ProjectId | null, includeHidden: boolean) =>
         query === ""
-          ? Effect.map(projects.list, (all) => Arr.dedupeWith(all.flatMap(rootsOf), sameRef))
-          : entrySearch.search(query, preferred, includeHidden);
+          ? Effect.map(projects.list, (all) => Arr.dedupeWith(all.flatMap(mountsOf), sameRoot))
+          : Effect.map(
+              entrySearch.search(query, preferred, includeHidden),
+              Arr.map((match) => ({ _tag: "Entry" as const, ...match })),
+            );
 
       const relativePaths = (base: LinkBase | null) => {
         if (base === null) return Effect.succeed(NO_PATHS);
@@ -85,19 +79,18 @@ export class References extends Context.Service<
       return References.of({
         search: Effect.fn("References.search")(function* (query, preferred, includeHidden, relativeTo) {
           const text = query.trim();
-          const [entries, found, relativePathTo] = yield* Effect.all(
+          const [places, found, relativePathTo] = yield* Effect.all(
             [
-              searchEntries(text, preferred, includeHidden),
+              searchPlaces(text, preferred, includeHidden),
               chats.search(text, CHAT_LIMIT),
               relativePaths(relativeTo),
             ],
             { concurrency: "unbounded" },
           );
           return [
-            ...entries.map((match): ReferenceMatch => ({
-              _tag: "Entry",
-              ...match,
-              relativePath: relativePathTo(match.ref),
+            ...places.map((place): ReferenceMatch => ({
+              ...place,
+              relativePath: relativePathTo(place._tag === "Mount" ? place.mount.root : place.entry.ref),
             })),
             ...found.map((chat): ReferenceMatch => ({ _tag: "Chat", id: chat.id, title: chat.title })),
           ];
@@ -105,14 +98,14 @@ export class References extends Context.Service<
         locate: Effect.fn("References.locate")(function* (requested) {
           const driver = yield* projects.driverFor(requested.source);
           const ref = { source: requested.source, id: yield* driver.canonicalize(requested.id) };
-          const entry = yield* driver.stat(ref.id);
+          const found = yield* driver.stat(ref.id);
           const owner = ownerOf(yield* projects.list, driver, ref);
+          const fileId = owner && found.kind === "file" ? yield* fileIdOf(ref.source, found) : null;
+          const entry = toEntry(ref.source, found, fileId);
           return {
-            name: entry.name,
-            kind: entry.kind,
-            project: owner?.project.id ?? null,
-            directory: entry.kind === "directory" ? ref : { source: ref.source, id: driver.parent(ref.id) },
-            token: owner && entry.kind === "file" ? yield* tokenOf(ref, entry) : null,
+            entry,
+            location: owner ? locationIn(owner.project, driver, entry) : null,
+            token: fileId ? tokens.issue(ref, { ...found, fileId }) : null,
           };
         }),
         resolve: Effect.fn("References.resolve")(function* (base, path) {

@@ -10,7 +10,8 @@ import {
 } from "./agent.ts";
 import { Chat, ChatBusy, ChatDetail, ChatEvent, ChatId, ChatNotFound, ModelUnavailable } from "./chat.ts";
 import { DiskUsage } from "./disk.ts";
-import { EntryLocation, LinkBase } from "./reference.ts";
+import { LocatedEntry } from "./location.ts";
+import { LinkBase } from "./reference.ts";
 import { CreatableKind, EntryChange, Listing } from "./entry.ts";
 import {
   DirectoryError,
@@ -120,7 +121,7 @@ export class HostRpcs extends RpcGroup.make(
   }),
   Rpc.make("LocateEntry", {
     payload: { ref: EntryRef },
-    success: EntryLocation,
+    success: LocatedEntry,
     error: Schema.Union([SourceUnavailable, SourceError]),
   }),
   Rpc.make("GetIgnorePatterns", {
