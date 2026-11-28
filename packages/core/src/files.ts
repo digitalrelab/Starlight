@@ -5,26 +5,30 @@ import {
   type FileSource,
   type FileVersion,
   mediaTypeOf,
+  type Preview,
   type ProjectId,
+  type SourceError,
   VersionConflict,
   type WriteError,
 } from "@starlight/contracts";
 import { Context, Effect, Layer, Option } from "effect";
 import { EntryIndex } from "./entry-index.ts";
 import { Catalog } from "./catalog.ts";
-import { AuditLog, CurrentActor, FileTokens, type SourceEntry, versionOf } from "./ports.ts";
-import { Projects } from "./projects.ts";
+import { AuditLog, CurrentActor, FileTokens, Previews, type SourceEntry, versionOf } from "./ports.ts";
+import { type LocatedFile, Projects } from "./projects.ts";
+
+export interface OpenedFile {
+  readonly entry: SourceEntry;
+  readonly read: (limit: number) => Effect.Effect<Uint8Array, SourceError>;
+  readonly preview: (size: number) => Effect.Effect<Option.Option<Preview>>;
+}
 
 export class Files extends Context.Service<
   Files,
   {
     readonly source: (projectId: ProjectId, file: EntryRef) => Effect.Effect<FileSource, FileError>;
     readonly details: (projectId: ProjectId, file: EntryRef) => Effect.Effect<FileDetails, FileError>;
-    readonly read: (
-      projectId: ProjectId,
-      file: EntryRef,
-      limit: number,
-    ) => Effect.Effect<{ readonly entry: SourceEntry; readonly content: Uint8Array }, FileError>;
+    readonly open: (projectId: ProjectId, file: EntryRef) => Effect.Effect<OpenedFile, FileError>;
     readonly write: (
       projectId: ProjectId,
       file: EntryRef,
@@ -40,14 +44,17 @@ export class Files extends Context.Service<
       const catalog = yield* Catalog;
       const index = yield* EntryIndex;
       const audit = yield* AuditLog;
+      const previews = yield* Previews;
 
-      const identify = Effect.fnUntraced(function* (projectId: ProjectId, requested: EntryRef) {
-        const { mount, driver, file, entry } = yield* projects.locateFile(projectId, requested);
+      const bind = Effect.fnUntraced(function* ({ mount, driver, file, entry }: LocatedFile) {
         const folder = { source: file.source, id: driver.parent(file.id) };
         const [identified] = yield* index.bind({ mount, driver, directory: folder }, [entry]);
         if (!identified) return yield* Effect.die(new Error(`No identity bound for ${file.id}`));
         return { driver, file, folder, entry: identified };
       });
+
+      const identify = (projectId: ProjectId, requested: EntryRef) =>
+        Effect.flatMap(projects.locateFile(projectId, requested), bind);
 
       return Files.of({
         source: Effect.fn("Files.source")(function* (projectId, requested) {
@@ -81,9 +88,17 @@ export class Files extends Context.Service<
             properties: Option.getOrElse(traits, () => []),
           };
         }),
-        read: Effect.fn("Files.read")(function* (projectId, requested, limit) {
-          const { driver, file, entry } = yield* projects.locateFile(projectId, requested);
-          return { entry, content: yield* driver.read(file.id, Math.min(limit, entry.size)) };
+        open: Effect.fn("Files.open")(function* (projectId, requested) {
+          const located = yield* projects.locateFile(projectId, requested);
+          const { driver, file, entry } = located;
+          const token = yield* Effect.cached(
+            Effect.map(bind(located), (bound) => tokens.issue(file, bound.entry)),
+          );
+          return {
+            entry,
+            read: (limit) => driver.read(file.id, Math.min(limit, entry.size)),
+            preview: (size) => Effect.flatMap(token, (issued) => previews.read(issued, size)),
+          };
         }),
         write: Effect.fn("Files.write")(function* (projectId, requested, content, base) {
           const { driver, file, entry } = yield* projects.locateFile(projectId, requested);

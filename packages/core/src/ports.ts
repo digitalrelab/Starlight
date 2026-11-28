@@ -24,6 +24,7 @@ import type {
   PixelSample,
   Property,
   SampleFailed,
+  Preview,
   Project,
   ProjectIcon,
   ProjectId,
@@ -284,6 +285,22 @@ export class UsageStore extends Context.Service<
     readonly peaks: (filter: UsageWindowFilter) => Effect.Effect<ReadonlyArray<UsagePeak>>;
   }
 >()("@starlight/core/UsageStore") {}
+
+export class Previews extends Context.Service<
+  Previews,
+  { readonly read: (token: FileToken, size: number) => Effect.Effect<Option.Option<Preview>> }
+>()("@starlight/core/Previews") {}
+
+export class PdfUnreadable extends Data.TaggedError("PdfUnreadable") {
+  override get message() {
+    return "Starlight can't read this PDF.";
+  }
+}
+
+export class PdfText extends Context.Service<
+  PdfText,
+  { readonly pages: (content: Uint8Array) => Effect.Effect<ReadonlyArray<string>, PdfUnreadable> }
+>()("@starlight/core/PdfText") {}
 
 export class CurrentActor extends Context.Service<CurrentActor, Actor>()("@starlight/core/CurrentActor") {}
 

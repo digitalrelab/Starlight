@@ -3,7 +3,7 @@ import { type CustomScheme, nativeImage, screen } from "electron";
 import { fitPreviewSize, PREVIEW_SCHEME } from "#shared/previews.ts";
 import { appData } from "./app-data.ts";
 import { readCover } from "./covers.ts";
-import { serveLocalFiles } from "./local-files.ts";
+import { type LocalFile, serveLocalFiles } from "./local-files.ts";
 import { createPreviewCache, type PreviewCache } from "./preview-cache.ts";
 
 const JPEG_QUALITY = 85;
@@ -17,9 +17,11 @@ export const previewScheme: CustomScheme = {
 
 const isAudio = (absolute: string) => mediaTypeOf(absolute)?.startsWith("audio/") ?? false;
 
-const isOpaque = (absolute: string) => {
+export const previewTypeOf = (absolute: string) => {
   const type = mediaTypeOf(absolute) ?? "";
-  return OPAQUE_TYPES.has(type) || type.startsWith("video/") || isAudio(absolute);
+  return OPAQUE_TYPES.has(type) || type.startsWith("video/") || isAudio(absolute)
+    ? "image/jpeg"
+    : "image/png";
 };
 
 const thumbnail = (absolute: string, pixels: number) => {
@@ -30,7 +32,14 @@ const thumbnail = (absolute: string, pixels: number) => {
 const render = async (absolute: string, pixels: number) => {
   const image = await (isAudio(absolute) ? readCover(absolute, pixels) : thumbnail(absolute, pixels));
   if (!image || image.isEmpty()) return null;
-  return new Uint8Array(isOpaque(absolute) ? image.toJPEG(JPEG_QUALITY) : image.toPNG());
+  return new Uint8Array(
+    previewTypeOf(absolute) === "image/jpeg" ? image.toJPEG(JPEG_QUALITY) : image.toPNG(),
+  );
+};
+
+export const readPreview = (cache: PreviewCache, { path, fileId, version }: LocalFile, pixels: number) => {
+  const size = fitPreviewSize(pixels);
+  return cache.resolve(JSON.stringify([fileId, version, size]), () => render(path, size));
 };
 
 export const openPreviewCache = () => {
@@ -40,13 +49,12 @@ export const openPreviewCache = () => {
 };
 
 export const servePreviews = (key: Buffer, cache: PreviewCache) =>
-  serveLocalFiles(PREVIEW_SCHEME, key, async ({ path, fileId, version }, request) => {
-    const size = fitPreviewSize(Number(new URL(request.url).searchParams.get("size")));
-    const bytes = await cache.resolve(JSON.stringify([fileId, version, size]), () => render(path, size));
+  serveLocalFiles(PREVIEW_SCHEME, key, async (file, request) => {
+    const bytes = await readPreview(cache, file, Number(new URL(request.url).searchParams.get("size")));
     if (!bytes) return new Response(null, { status: 404 });
     return new Response(bytes, {
       headers: {
-        "content-type": isOpaque(path) ? "image/jpeg" : "image/png",
+        "content-type": previewTypeOf(file.path),
         "cache-control": "max-age=31536000, immutable",
       },
     });

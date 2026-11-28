@@ -1,5 +1,6 @@
 import { Schema } from "effect";
 import { Rpc, RpcGroup } from "effect/rpc";
+import { FileToken } from "./media.ts";
 
 export const PixelSample = Schema.Struct({
   width: Schema.Number,
@@ -7,6 +8,12 @@ export const PixelSample = Schema.Struct({
   rgba: Schema.Uint8Array,
 });
 export type PixelSample = typeof PixelSample.Type;
+
+export const Preview = Schema.Struct({
+  mediaType: Schema.String,
+  content: Schema.Uint8Array,
+});
+export type Preview = typeof Preview.Type;
 
 export class SampleFailed extends Schema.TaggedError<SampleFailed>()("SampleFailed", {}) {}
 
@@ -19,6 +26,10 @@ export class DesktopRpcs extends RpcGroup.make(
     payload: { path: Schema.String },
     success: Schema.NullOr(PixelSample),
     error: SampleFailed,
+  }),
+  Rpc.make("ReadPreview", {
+    payload: { token: FileToken, size: Schema.Number },
+    success: Schema.NullOr(Preview),
   }),
   Rpc.make("TrashItem", {
     payload: { path: Schema.String },
