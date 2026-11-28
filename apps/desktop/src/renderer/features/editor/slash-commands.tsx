@@ -3,6 +3,7 @@ import {
   Heading01Icon,
   Heading02Icon,
   Heading03Icon,
+  Image01Icon,
   LeftToRightListBulletIcon,
   LeftToRightListNumberIcon,
   Link01Icon,
@@ -18,12 +19,10 @@ import {
   insert,
   insertionMatches,
   type TriggerSource,
-  type TriggerStore,
   useTrigger,
 } from "@starlight/markdown/editor";
 import { Icon } from "@starlight/ui";
-import { useSyncExternalStore } from "react";
-import { TriggerMenu, type TriggerOption } from "./trigger-menu.tsx";
+import { OpenTrigger, TriggerMenu, type TriggerOption } from "./trigger-menu.tsx";
 
 type Presentation = Pick<TriggerOption, "group" | "leading">;
 
@@ -38,6 +37,7 @@ const PRESENTATIONS: Record<InsertionName, Presentation> = {
   "Code block": { group: "Blocks", leading: <Icon icon={SourceCodeIcon} /> },
   Table: { group: "Blocks", leading: <Icon icon={Table01Icon} /> },
   Divider: { group: "Blocks", leading: <Icon icon={MinusSignIcon} /> },
+  Embed: { group: "Insert", leading: <Icon icon={Image01Icon} /> },
   Link: { group: "Insert", leading: <Icon icon={Link01Icon} /> },
 };
 
@@ -54,26 +54,26 @@ const CHOICES: ReadonlyArray<SlashChoice> = INSERTIONS.map((insertion) => ({
 }));
 
 const SOURCE: TriggerSource<SlashChoice> = {
-  character: "/",
+  opener: "/",
   apply: ({ insertion }, state, from, to) => insert(insertion, state, from, to),
-};
-
-const SlashMenu = ({ store }: { readonly store: TriggerStore<SlashChoice> }) => {
-  const active = useSyncExternalStore(store.subscribe, store.get);
-  return (
-    active && (
-      <TriggerMenu
-        active={active}
-        resolution={{
-          choices: CHOICES.filter(({ insertion }) => insertionMatches(insertion, active.query)),
-          settled: true,
-        }}
-      />
-    )
-  );
 };
 
 export const useSlashCommands = () => {
   const { extension, store } = useTrigger(SOURCE);
-  return { extension, element: <SlashMenu store={store} /> };
+  return {
+    extension,
+    element: (
+      <OpenTrigger store={store}>
+        {(active) => (
+          <TriggerMenu
+            active={active}
+            resolution={{
+              choices: CHOICES.filter(({ insertion }) => insertionMatches(insertion, active.query)),
+              settled: true,
+            }}
+          />
+        )}
+      </OpenTrigger>
+    ),
+  };
 };

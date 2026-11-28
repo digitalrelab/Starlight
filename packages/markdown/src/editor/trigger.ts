@@ -22,7 +22,7 @@ import { useState } from "react";
 import { type Store, storeOf } from "@starlight/editor/store";
 
 export interface TriggerSource<Choice> {
-  readonly character: string;
+  readonly opener: string;
   readonly apply: (choice: Choice, state: EditorState, from: number, to: number) => TransactionSpec;
   readonly warm?: () => void;
 }
@@ -48,6 +48,9 @@ export interface ActiveTrigger<Choice> {
 
 export type TriggerStore<Choice> = Store<ActiveTrigger<Choice> | null>;
 
+const COMPLETION = "input.complete";
+const OPENING_EVENTS = ["input.type", COMPLETION];
+
 const latestIn = <Value>(tr: Transaction, type: StateEffectType<Value>, fallback: Value) => {
   const effect = tr.effects.findLast((each) => each.is(type));
   return effect ? effect.value : fallback;
@@ -71,7 +74,7 @@ const tooltipAt = (pos: number): Tooltip => ({
 });
 
 const createTrigger = <Choice>(source: TriggerSource<Choice>) => {
-  const { character } = source;
+  const { opener } = source;
   const highlighted = StateEffect.define<number>();
   const resolved = StateEffect.define<ReadonlyArray<Choice>>();
   const dismissed = StateEffect.define<null>();
@@ -79,8 +82,9 @@ const createTrigger = <Choice>(source: TriggerSource<Choice>) => {
   const openedAt = (tr: Transaction) => {
     let opened: number | null = null;
     tr.changes.iterChanges((_fromA, toA, _fromB, toB, inserted) => {
-      if (!inserted.toString().endsWith(character) || inCode(tr.startState, toA)) return;
-      const at = toB - character.length;
+      const at = toB - opener.length;
+      const completed = inserted.length > 0 && tr.state.sliceDoc(at, toB) === opener;
+      if (!completed || inCode(tr.startState, toA)) return;
       const before = tr.state.sliceDoc(at - 1, at);
       if (before === "" || /\s/.test(before)) opened = at;
     });
@@ -90,10 +94,10 @@ const createTrigger = <Choice>(source: TriggerSource<Choice>) => {
   const follow = (trigger: Trigger<Choice>, tr: Transaction): Trigger<Choice> | null => {
     const from = tr.changes.mapPos(trigger.from);
     const head = tr.state.selection.main.head;
-    const query = tr.state.sliceDoc(from + character.length, head);
+    const query = tr.state.sliceDoc(from + opener.length, head);
     const intact =
-      tr.state.sliceDoc(from, from + character.length) === character &&
-      head > from &&
+      tr.state.sliceDoc(from, from + opener.length) === opener &&
+      head >= from + opener.length &&
       tr.state.doc.lineAt(from).to >= head &&
       !/^\s/.test(query);
     if (!intact) return null;
@@ -118,7 +122,7 @@ const createTrigger = <Choice>(source: TriggerSource<Choice>) => {
     update: (trigger, tr) => {
       if (tr.effects.some((effect) => effect.is(dismissed))) return null;
       if (trigger === null) {
-        const from = tr.isUserEvent("input.type") ? openedAt(tr) : null;
+        const from = OPENING_EVENTS.some((event) => tr.isUserEvent(event)) ? openedAt(tr) : null;
         if (from === null) return null;
         return { from, query: "", choices: [], index: 0, tooltip: tooltipAt(from) };
       }
@@ -132,6 +136,7 @@ const createTrigger = <Choice>(source: TriggerSource<Choice>) => {
     if (trigger === null) return;
     view.dispatch(source.apply(choice, view.state, trigger.from, view.state.selection.main.head), {
       effects: dismissed.of(null),
+      userEvent: COMPLETION,
     });
   };
 

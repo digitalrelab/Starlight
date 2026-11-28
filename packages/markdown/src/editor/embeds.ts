@@ -5,12 +5,22 @@ import {
   StateField,
   type Text,
   type Transaction,
+  type TransactionSpec,
 } from "@codemirror/state";
 import { Decoration, type DecorationSet, EditorView, WidgetType } from "@codemirror/view";
 import { createLinkHosts, type HostedLink, inlineLinkOf, sameLink } from "./hosted-links.ts";
 
-const OPENING = "![";
+export const EMBED_OPENER = "![";
 const ESTIMATED_HEIGHT = 320;
+
+export const insertEmbed = (from: number, to: number, url: string): TransactionSpec => {
+  const embed = `${EMBED_OPENER}](${url})`;
+  return {
+    changes: { from, to, insert: embed },
+    selection: { anchor: from + embed.length },
+    scrollIntoView: true,
+  };
+};
 
 const createEmbedHosts = () => {
   const links = createLinkHosts();
@@ -81,7 +91,11 @@ class Embed extends WidgetType {
 const openingsIn = (doc: Text, from: number, to: number) => {
   const text = doc.sliceString(from, to);
   const openings: Array<number> = [];
-  for (let at = text.indexOf(OPENING); at !== -1; at = text.indexOf(OPENING, at + OPENING.length))
+  for (
+    let at = text.indexOf(EMBED_OPENER);
+    at !== -1;
+    at = text.indexOf(EMBED_OPENER, at + EMBED_OPENER.length)
+  )
     openings.push(from + at);
   return openings;
 };
@@ -94,7 +108,7 @@ const openingsAfter = (openings: ReadonlyArray<number>, { changes, newDoc }: Tra
   const kept = openings
     .map((at) => changes.mapPos(at, 1))
     .filter((at) => !touched.some(({ from, to }) => from <= at && at <= to));
-  const found = touched.flatMap(({ from, to }) => openingsIn(newDoc, from, to + OPENING.length));
+  const found = touched.flatMap(({ from, to }) => openingsIn(newDoc, from, to + EMBED_OPENER.length));
   return [...new Set([...kept, ...found])].sort((a, b) => a - b);
 };
 
