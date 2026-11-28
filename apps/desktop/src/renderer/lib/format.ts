@@ -36,7 +36,7 @@ export const formatDay = (epochMs: number) => dayFormat.format(epochMs);
 
 export const formatDayTime = (epochMs: number) => dayTimeFormat.format(epochMs);
 
-const MINUTE_MS = 60 * 1000;
+export const MINUTE_MS = 60 * 1000;
 const HOUR_MS = 60 * MINUTE_MS;
 const DAY_MS = 24 * HOUR_MS;
 
@@ -52,6 +52,19 @@ export const formatRecency = (epochMs: number) => {
   const today = new Date(now.getFullYear(), now.getMonth(), now.getDate()).getTime();
   const days = Math.ceil((today - epochMs) / DAY_MS);
   return recencies.find(([within]) => days <= within)?.[1] ?? "Older";
+};
+
+const AGE_UNITS = [
+  { suffix: "y", size: 365 * DAY_MS },
+  { suffix: "w", size: 7 * DAY_MS },
+  { suffix: "d", size: DAY_MS },
+  { suffix: "h", size: HOUR_MS },
+  { suffix: "m", size: MINUTE_MS },
+] as const;
+
+export const formatAge = (ms: number) => {
+  const unit = AGE_UNITS.find(({ size }) => ms >= size);
+  return unit ? `${Math.floor(ms / unit.size)}${unit.suffix}` : "now";
 };
 
 const SPAN_UNITS = [
