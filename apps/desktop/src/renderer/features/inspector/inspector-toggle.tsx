@@ -1,12 +1,12 @@
 import { PanelRightIcon } from "@hugeicons-pro/core-stroke-rounded";
 import { IconButton } from "@starlight/ui";
-import { definePanel, usePanel } from "#renderer/lib/panel.ts";
+import { definePanel, togglePanel, usePanel } from "#renderer/lib/panel.ts";
 
 export const inspectorPanel = definePanel("inspector");
 
 export const INSPECTOR_SHORTCUT = ["i"];
 
-export const toggleInspector = () => inspectorPanel.set(inspectorPanel.get() === "open" ? "closed" : "open");
+export const toggleInspector = () => togglePanel(inspectorPanel);
 
 export const InspectorToggle = () => (
   <IconButton
