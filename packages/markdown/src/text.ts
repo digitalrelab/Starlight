@@ -35,7 +35,10 @@ const UNSAFE_IN_URL = /[\t\n\r ()<>%#?\\]/g;
 
 const percentEncode = (char: string) => `%${char.charCodeAt(0).toString(16).toUpperCase().padStart(2, "0")}`;
 
-export const relativeUrlOf = (path: string) => path.replace(UNSAFE_IN_URL, percentEncode);
+export const relativeUrlOf = (path: string) => {
+  const url = path.replace(UNSAFE_IN_URL, percentEncode);
+  return SCHEME.test(url) ? `./${url}` : url;
+};
 
 export const autolinkUrl = (url: string) => {
   if (SCHEME.test(url)) return url;

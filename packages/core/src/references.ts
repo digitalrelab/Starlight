@@ -80,7 +80,7 @@ export class References extends Context.Service<
       return References.of({
         search: Effect.fn("References.search")(function* (query, preferred, includeHidden, relativeTo) {
           const text = query.trim();
-          const [entries, found, relativePathOf] = yield* Effect.all(
+          const [entries, found, relativePathTo] = yield* Effect.all(
             [
               searchEntries(text, preferred, includeHidden),
               chats.search(text, CHAT_LIMIT),
@@ -92,7 +92,7 @@ export class References extends Context.Service<
             ...entries.map((match): ReferenceMatch => ({
               _tag: "Entry",
               ...match,
-              relativePath: relativePathOf(match.ref),
+              relativePath: relativePathTo(match.ref),
             })),
             ...found.map((chat): ReferenceMatch => ({ _tag: "Chat", id: chat.id, title: chat.title })),
           ];
