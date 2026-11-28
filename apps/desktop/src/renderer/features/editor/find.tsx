@@ -4,15 +4,17 @@ import {
   Cancel01Icon,
   Search01Icon,
 } from "@hugeicons-pro/core-stroke-rounded";
-import {
-  type Finding,
-  type FindStore,
-  type FocusRequests,
-  finding,
-  type Tally,
-} from "@starlight/editor/find";
+import { type Finding, type FindStore, finding, type Tally } from "@starlight/editor/find";
 import { Icon, IconButton, useFullscreenElement, useShortcuts } from "@starlight/ui";
-import { type MouseEvent, type RefObject, useEffect, useRef, useState, useSyncExternalStore } from "react";
+import {
+  type KeyboardEvent,
+  type MouseEvent,
+  type RefObject,
+  useEffect,
+  useRef,
+  useState,
+  useSyncExternalStore,
+} from "react";
 
 const SHOW_SHORTCUT = ["Meta", "F"];
 const NEXT_SHORTCUT = ["Meta", "G"];
@@ -32,24 +34,24 @@ const statusOf = (tally: Tally | undefined) => {
   return tally.current === undefined ? `${tally.total} results` : `${tally.current} of ${tally.total}`;
 };
 
-interface FindBarProps {
-  readonly finding: Finding;
-  readonly focusRequests: FocusRequests;
-}
-
-const FindBar = ({ finding, focusRequests }: FindBarProps) => {
+const FindBar = ({ finding }: { readonly finding: Finding }) => {
   const input = useRef<HTMLInputElement>(null);
   const { open } = finding;
   const empty = finding.tally?.total === 0;
   const isCovered = useFullscreenElement() !== undefined;
 
+  const show = () => {
+    finding.show();
+    focus(input);
+  };
+
   useShortcuts(
     isCovered
       ? []
       : [
-          { shortcut: SHOW_SHORTCUT, run: finding.show },
-          { shortcut: NEXT_SHORTCUT, run: open ? finding.next : undefined },
-          { shortcut: PREVIOUS_SHORTCUT, run: open ? finding.previous : undefined },
+          { shortcut: SHOW_SHORTCUT, run: show },
+          { shortcut: NEXT_SHORTCUT, run: finding.next },
+          { shortcut: PREVIOUS_SHORTCUT, run: finding.previous },
         ],
   );
 
@@ -57,12 +59,23 @@ const FindBar = ({ finding, focusRequests }: FindBarProps) => {
     if (open) focus(input);
   }, [open]);
 
-  useEffect(() => focusRequests.subscribe(() => focus(input)), [focusRequests]);
+  const closeOnEscape = (event: KeyboardEvent) => {
+    if (event.key !== "Escape" || event.nativeEvent.isComposing) return;
+    event.stopPropagation();
+    finding.close();
+  };
+
+  const stepOnEnter = (event: KeyboardEvent) => {
+    if (event.key !== "Enter" || event.nativeEvent.isComposing) return;
+    if (event.shiftKey) finding.previous();
+    else finding.next();
+  };
 
   return (
     <div className="pointer-events-none sticky top-0 z-10 h-0">
       <div
         inert={!open}
+        onKeyDown={closeOnEscape}
         data-closed={open ? undefined : ""}
         className="pointer-events-auto absolute top-3 right-4 flex h-9 items-center gap-1 rounded-lg bg-surface-overlay pr-1 pl-2.5 shadow-overlay transition-transform duration-200 ease-[cubic-bezier(0.32,0.72,0,1)] data-closed:-translate-y-[calc(100%+4rem)]"
       >
@@ -74,11 +87,7 @@ const FindBar = ({ finding, focusRequests }: FindBarProps) => {
           aria-label="Find in document"
           spellCheck={false}
           onChange={(event) => finding.find(event.currentTarget.value)}
-          onKeyDown={(event) => {
-            if (!finding.handleKey(event.nativeEvent)) return;
-            event.preventDefault();
-            event.stopPropagation();
-          }}
+          onKeyDown={stepOnEnter}
           className="w-44 bg-transparent pl-1 text-sm outline-none placeholder:text-subtlest"
         />
         <span aria-live="polite" className="min-w-16 text-right text-xs text-subtlest tabular-nums">
@@ -114,17 +123,12 @@ const FindBar = ({ finding, focusRequests }: FindBarProps) => {
   );
 };
 
-interface FindProps {
-  readonly store: FindStore;
-  readonly focusRequests: FocusRequests;
-}
-
-const Find = ({ store, focusRequests }: FindProps) => {
+const Find = ({ store }: { readonly store: FindStore }) => {
   const current = useSyncExternalStore(store.subscribe, store.get);
-  return current && <FindBar finding={current} focusRequests={focusRequests} />;
+  return current && <FindBar finding={current} />;
 };
 
 export const useFind = () => {
-  const [{ extension, store, focusRequests }] = useState(finding);
-  return { extension, element: <Find store={store} focusRequests={focusRequests} /> };
+  const [{ extension, store }] = useState(finding);
+  return { extension, element: <Find store={store} /> };
 };

@@ -75,11 +75,11 @@ export const useShortcuts = (bindings: ReadonlyArray<ShortcutBinding>, scope?: S
   });
 
   const surface = use(ShortcutSurface);
-  const scoped = scope?.element;
+  const scopeElement = scope?.element;
   const page = scope ? (scope.page ?? false) : true;
 
   useEffect(() => {
-    const element = scoped === undefined ? surface.current : scoped;
+    const element = scopeElement === undefined ? surface.current : scopeElement;
     if (!element) return;
     const layer: Layer = { element, page, handle: (event) => handle(event) };
     if (layers.size === 0) window.addEventListener("keydown", dispatch);
@@ -88,5 +88,5 @@ export const useShortcuts = (bindings: ReadonlyArray<ShortcutBinding>, scope?: S
       layers.delete(layer);
       if (layers.size === 0) window.removeEventListener("keydown", dispatch);
     };
-  }, [surface, scoped, page]);
+  }, [surface, scopeElement, page]);
 };
