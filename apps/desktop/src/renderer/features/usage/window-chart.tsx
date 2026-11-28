@@ -235,3 +235,17 @@ export const WindowChart = ({ resetsAt, durationMs, series, colorOf, now }: Prop
     </div>
   );
 };
+
+export const WindowChartSkeleton = () => {
+  const ref = useRef<HTMLDivElement>(null);
+  const width = useElementWidth(ref);
+  return (
+    <div ref={ref} style={{ height: HEIGHT }}>
+      {width > 0 ? (
+        <svg width={width} height={HEIGHT} className="overflow-visible">
+          <PercentGrid scale={percentScale(width, HEIGHT, INSET)} />
+        </svg>
+      ) : null}
+    </div>
+  );
+};

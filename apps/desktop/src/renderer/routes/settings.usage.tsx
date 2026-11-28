@@ -17,7 +17,10 @@ type View = "now" | "history";
 
 export const Route = createFileRoute("/settings/usage")({
   validateSearch: (search): { view?: "history" } => (search["view"] === "history" ? { view: "history" } : {}),
-  loader: ({ context: { queryClient, queries } }) => queryClient.ensureQueryData(queries.agentProviders()),
+  loader: ({ context: { queryClient, queries } }) => {
+    void queryClient.prefetchQuery(queries.usageHistory());
+    return queryClient.ensureQueryData(queries.agentProviders());
+  },
   component: Usage,
 });
 

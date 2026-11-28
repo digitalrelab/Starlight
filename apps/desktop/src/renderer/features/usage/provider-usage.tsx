@@ -1,6 +1,8 @@
 import type { AgentProvider, AgentUsage } from "@starlight/client";
 import { ProviderSection, UsageMessage } from "./provider-section.tsx";
-import { UsageWindowRow } from "./window-row.tsx";
+import { UsageWindowRow, UsageWindowRowSkeleton } from "./window-row.tsx";
+
+const SKELETON_ROWS = 2;
 
 interface Props {
   readonly provider: AgentProvider;
@@ -10,7 +12,9 @@ interface Props {
 
 const Windows = ({ provider: { status }, usage, now }: Props) => {
   if (status._tag === "NotReady") return <UsageMessage>{status.message}</UsageMessage>;
-  if (usage === undefined) return <UsageMessage pending>Checking usage…</UsageMessage>;
+  if (usage === undefined) {
+    return Array.from({ length: SKELETON_ROWS }, (_, index) => <UsageWindowRowSkeleton key={index} />);
+  }
   if (usage._tag === "Unavailable") return <UsageMessage>{usage.message}</UsageMessage>;
   if (usage.windows.length === 0) return <UsageMessage>No usage limits reported.</UsageMessage>;
   return usage.windows.map((window) => <UsageWindowRow key={window.label} window={window} now={now} />);

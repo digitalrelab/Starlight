@@ -1,5 +1,5 @@
 import type { UsageWindow } from "@starlight/client";
-import { cn, Item, Tooltip } from "@starlight/ui";
+import { cn, Item, Skeleton, Tooltip } from "@starlight/ui";
 import { formatSpan } from "#renderer/lib/format.ts";
 import { FULL_PERCENT, type Pace, paceOf, type UsageTone } from "./pace.ts";
 
@@ -90,3 +90,22 @@ export const UsageWindowRow = ({ window, now }: { readonly window: UsageWindow; 
     </Item.Root>
   );
 };
+
+export const UsageWindowRowSkeleton = () => (
+  <Item.Root>
+    <Item.Content>
+      <Item.Title className="flex h-lh items-center">
+        <Skeleton className="h-2.5 w-20" />
+      </Item.Title>
+      <Item.Description className="flex h-lh items-center">
+        <Skeleton className="h-2 w-32" />
+      </Item.Description>
+    </Item.Content>
+    <div className="flex shrink-0 items-center gap-4">
+      <Skeleton className="h-1.5 w-36 rounded-full" />
+      <span className="flex w-10 justify-end">
+        <Skeleton className="h-2.5 w-7" />
+      </span>
+    </div>
+  </Item.Root>
+);

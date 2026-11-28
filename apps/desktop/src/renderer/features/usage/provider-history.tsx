@@ -1,12 +1,12 @@
 import type { AgentProvider, UsageHistory, UsagePeak, UsageSeries } from "@starlight/client";
-import { Item } from "@starlight/ui";
+import { Item, Skeleton } from "@starlight/ui";
 import type { ReactNode } from "react";
 import { formatSpan } from "#renderer/lib/format.ts";
 import { Legend, seriesColor } from "./chart.tsx";
 import { FULL_PERCENT } from "./pace.ts";
 import { type PeakColumn, PeaksChart } from "./peaks-chart.tsx";
 import { ProviderSection, UsageMessage } from "./provider-section.tsx";
-import { WindowChart } from "./window-chart.tsx";
+import { WindowChart, WindowChartSkeleton } from "./window-chart.tsx";
 
 const WEEK_MS = 7 * 24 * 60 * 60 * 1000;
 const COLUMNS = 8;
@@ -61,7 +61,7 @@ const Block = ({
   aside,
   children,
 }: {
-  readonly title: string;
+  readonly title: ReactNode;
   readonly aside: string | null;
   readonly children: ReactNode;
 }) => (
@@ -81,7 +81,13 @@ interface Props {
 }
 
 const Charts = ({ provider, history, now }: Props) => {
-  if (history === undefined) return <UsageMessage pending>Loading history…</UsageMessage>;
+  if (history === undefined) {
+    return (
+      <Block title={<Skeleton className="inline-block h-2.5 w-20 align-middle" />} aside={null}>
+        <WindowChartSkeleton />
+      </Block>
+    );
+  }
   const current = history.current.filter((series) => series.provider === provider.id);
   const past = history.past.filter((peak) => peak.provider === provider.id);
   if (current.length === 0 && past.length === 0) {
