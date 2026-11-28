@@ -6,9 +6,16 @@ export type UpdateStatus = typeof UpdateStatus.Type;
 export const UpdateFailure = Schema.Literals(["download", "install"]);
 export type UpdateFailure = typeof UpdateFailure.Type;
 
+export const UpdateChanges = Schema.Struct({
+  since: Schema.NullOr(Schema.String),
+  features: Schema.Array(Schema.String),
+  fixes: Schema.Array(Schema.String),
+});
+export type UpdateChanges = typeof UpdateChanges.Type;
+
 export const Update = Schema.Struct({
   version: Schema.String,
-  releaseNotes: Schema.String,
+  changes: Schema.NullOr(UpdateChanges),
   status: UpdateStatus,
   progress: Schema.Number,
   failure: Schema.NullOr(UpdateFailure),

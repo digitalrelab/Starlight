@@ -2,21 +2,16 @@ import type { Update, UpdaterState } from "@starlight/contracts";
 import { app } from "electron";
 import electronUpdater, { type UpdateInfo } from "electron-updater";
 import { Effect, SubscriptionRef } from "effect";
+import { fetchChanges, readChanges } from "./changelog.ts";
 
 const CHECK_INTERVAL_MS = 15 * 60 * 1000;
 const MIN_CHECK_GAP_MS = 5 * 60 * 1000;
 
-const toUpdate = ({ version, releaseNotes }: UpdateInfo, fields: Pick<Update, "status" | "progress">) => ({
-  version,
-  releaseNotes: typeof releaseNotes === "string" ? releaseNotes : "",
-  failure: null,
-  ...fields,
-});
-
 export const startUpdater = () => {
+  const installed = app.getVersion();
   const state = Effect.runSync(
     SubscriptionRef.make<UpdaterState>({
-      version: app.getVersion(),
+      version: installed,
       enabled: app.isPackaged,
       checking: false,
       checkFailed: false,
@@ -29,6 +24,20 @@ export const startUpdater = () => {
   const patchUpdate = (fields: Partial<Update>) => {
     const { update } = current();
     if (update) patch({ update: { ...update, ...fields } });
+  };
+
+  const loadChanges = async (version: string) => {
+    const changes = await fetchChanges(version, installed);
+    if (changes?.since && current().update?.version === version) patchUpdate({ changes });
+  };
+
+  const offer = ({ version, releaseNotes }: UpdateInfo) => {
+    const { update } = current();
+    const loaded = update?.version === version && update.changes?.since ? update.changes : null;
+    const changes =
+      loaded ?? (typeof releaseNotes === "string" ? readChanges(releaseNotes, installed) : null);
+    patch({ update: { version, changes, status: "available", progress: 0, failure: null } });
+    if (!loaded) loadChanges(version).catch(() => null);
   };
 
   let attemptedAt = 0;
@@ -47,13 +56,9 @@ export const startUpdater = () => {
   if (app.isPackaged) {
     const { autoUpdater } = electronUpdater;
     autoUpdater.autoDownload = false;
-    autoUpdater.on("update-available", (info) =>
-      patch({ update: toUpdate(info, { status: "available", progress: 0 }) }),
-    );
+    autoUpdater.on("update-available", offer);
     autoUpdater.on("download-progress", ({ percent }) => patchUpdate({ progress: percent / 100 }));
-    autoUpdater.on("update-downloaded", (info) =>
-      patch({ update: toUpdate(info, { status: "downloaded", progress: 1 }) }),
-    );
+    autoUpdater.on("update-downloaded", () => patchUpdate({ status: "downloaded", progress: 1 }));
     autoUpdater.on("error", () => {
       const status = current().update?.status;
       if (status === "downloading") patchUpdate({ status: "available", progress: 0, failure: "download" });
