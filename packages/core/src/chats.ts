@@ -275,14 +275,17 @@ export class Chats extends Context.Service<
       });
 
       const get = (id: ChatId) =>
-        Effect.map(find(id), ({ chat, messages }): ChatDetail => {
+        Effect.gen(function* () {
+          const { chat } = yield* find(id);
+          const messages = yield* store.messages(id);
           const reply = unsaved.get(id);
-          return {
+          const detail: ChatDetail = {
             chat,
             messages:
               reply && messages.at(-1)?.id !== reply.id ? [...messages, withUnsavedNotice(reply)] : messages,
             draft: drafts.get(id) ?? null,
           };
+          return detail;
         });
 
       const stopTurn = Effect.fnUntraced(function* ({ id, provider }: Chat) {
@@ -322,7 +325,7 @@ export class Chats extends Context.Service<
           if (projectId !== null) yield* projects.get(projectId);
           const draft: Draft = { id: yield* ids.next, revision: 0, parts: [] };
           const chat = yield* store.create({ projectId, model, title: titleFrom(text) });
-          return yield* deliver({ chat, messages: [], session: Option.none() }, driver, draft, text, model);
+          return yield* deliver({ chat, session: Option.none() }, driver, draft, text, model);
         }),
         send: Effect.fn("Chats.send")(function* (id, text, model) {
           if (drafts.has(id)) return yield* new ChatBusy({ chatId: id });

@@ -61,8 +61,10 @@ export const useRowSelection = ({
 }: RowSelectionOptions): RowSelection => {
   const selected = useStore(selection, ({ ids }) => (ids.size === 0 ? undefined : ids.has(id)));
   const select = (modifiers: Modifiers) => {
-    if (selection.selectedCount() === 0 && openId !== undefined && openId !== id) selection.follow(openId);
+    const joining = openId === id ? undefined : openId;
+    if (joining !== undefined && selection.selectedCount() === 0) selection.follow(joining);
     selection.select(index, modifiers);
+    if (joining !== undefined && selection.selectedCount() === 1 && selection.has(joining)) selection.clear();
   };
   return {
     selected,

@@ -1,6 +1,7 @@
 import { CheckmarkCircle02Icon, Delete02Icon } from "@hugeicons-pro/core-stroke-rounded";
 import { isEditable, Menu, NavSection } from "@starlight/ui";
-import { type KeyboardEvent, useLayoutEffect, useState } from "react";
+import { useRouter } from "@tanstack/react-router";
+import { type KeyboardEvent, useEffect, useLayoutEffect, useState } from "react";
 import { isDeleteKey } from "#renderer/lib/list-keys.ts";
 import { createSelection, onSelectionKey } from "#renderer/lib/selection.ts";
 import { ChatItem } from "./chat-item.tsx";
@@ -34,6 +35,15 @@ export const ChatList = ({ projectId, items, titleOf }: Props) => {
   const openId = useOpenChatItemId();
   const ids = items.map(({ id }) => id);
   useLayoutEffect(() => selection.setItems(ids), [selection, ids]);
+
+  const router = useRouter();
+  useEffect(
+    () =>
+      router.subscribe("onBeforeNavigate", ({ hrefChanged }) => {
+        if (hrefChanged) selection.clear();
+      }),
+    [router, selection],
+  );
 
   const confirmDelete = (targets: ReadonlyArray<ChatListItem>) => {
     const idsOf = (kind: ChatListItem["kind"]) =>
