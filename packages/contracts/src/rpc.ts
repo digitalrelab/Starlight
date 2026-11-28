@@ -25,6 +25,7 @@ import {
   PathNotFound,
   ProjectNotFound,
 } from "./errors.ts";
+import { GitHubDeviceCode, GitHubStatus, GitSetupFailed, GitStatus } from "./git.ts";
 import { EntryRef, ProjectId, SourceKey } from "./ids.ts";
 import { IgnorePattern } from "./ignore.ts";
 import { FileDetails, FileSource, FileVersion, Media, MediaUpdate } from "./media.ts";
@@ -197,6 +198,24 @@ export class HostRpcs extends RpcGroup.make(
   Rpc.make("GetUsageHistory", {
     success: UsageHistory,
   }),
+  Rpc.make("GetGitStatus", {
+    success: GitStatus,
+  }),
+  Rpc.make("InstallGit", {
+    error: GitSetupFailed,
+  }),
+  Rpc.make("GetGitHubStatus", {
+    success: GitHubStatus,
+  }),
+  Rpc.make("InstallGitHubCli", {
+    error: GitSetupFailed,
+  }),
+  Rpc.make("SignInGitHub", {
+    success: GitHubDeviceCode,
+    error: GitSetupFailed,
+    stream: true,
+  }),
+  Rpc.make("CancelGitHubSetup"),
   Rpc.make("ListChats", {
     payload: { projectId: Schema.NullOr(ProjectId) },
     success: Schema.Array(Chat),

@@ -15,6 +15,7 @@ import {
   type Entry,
   type EntryIdentity,
   type EntryRef,
+  type GitHubDeviceCode,
   type Listing,
   type ModelChoice,
   type Project,
@@ -154,6 +155,27 @@ const createQueries = (client: StarlightClient) => ({
   usageHistory: () =>
     queryOptions({ queryKey: ["usageHistory"], queryFn: () => client.agents.usageHistory() }),
 
+  git: () =>
+    queryOptions({
+      queryKey: ["git"],
+      queryFn: () => client.git.status(),
+      refetchOnWindowFocus: true,
+    }),
+
+  gitHub: () =>
+    queryOptions({
+      queryKey: ["gitHub"],
+      queryFn: () => client.gitHub.status(),
+      refetchOnWindowFocus: true,
+    }),
+
+  gitHubDeviceCode: () =>
+    queryOptions<GitHubDeviceCode | null>({
+      queryKey: ["gitHubDeviceCode"],
+      queryFn: skipToken,
+      gcTime: Infinity,
+    }),
+
   chats: (projectId: string | null) =>
     queryOptions({ queryKey: [...chatsKey, projectId], queryFn: () => client.chats.list(projectId) }),
 
@@ -268,6 +290,28 @@ const createMutations = (client: StarlightClient, queryClient: QueryClient, quer
 
   cancelAgentProviderSetup: () =>
     mutationOptions({ mutationFn: (provider: AgentProviderId) => client.agents.cancelSetup(provider) }),
+
+  installGit: () => mutationOptions({ mutationKey: ["installGit"], mutationFn: () => client.git.install() }),
+
+  installGitHubCli: () =>
+    mutationOptions({
+      mutationKey: ["installGitHubCli"],
+      mutationFn: () => client.gitHub.installCli(),
+      onSettled: () => queryClient.invalidateQueries(queries.gitHub()),
+    }),
+
+  signInGitHub: () =>
+    mutationOptions({
+      mutationKey: ["signInGitHub"],
+      mutationFn: () =>
+        client.gitHub.signIn((code) => queryClient.setQueryData(queries.gitHubDeviceCode().queryKey, code)),
+      onSettled: async () => {
+        await queryClient.invalidateQueries(queries.gitHub());
+        queryClient.setQueryData(queries.gitHubDeviceCode().queryKey, null);
+      },
+    }),
+
+  cancelGitHubSetup: () => mutationOptions({ mutationFn: () => client.gitHub.cancelSetup() }),
 
   renameChat: () =>
     mutationOptions({
