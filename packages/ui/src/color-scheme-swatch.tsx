@@ -10,7 +10,7 @@ const schemes: Record<ColorScheme, string> = {
 export const ColorSchemeSwatch = ({ scheme }: { readonly scheme: ColorScheme }) => (
   <span
     className={cn(
-      "mr-2 inline-flex h-5 items-center gap-1 rounded-md border border-default bg-surface-raised px-1.5 text-xs font-medium text-default",
+      "mr-2 inline-flex h-5 items-center gap-1 rounded-md border border-default bg-surface-control px-1.5 text-xs font-medium text-default",
       schemes[scheme],
     )}
   >

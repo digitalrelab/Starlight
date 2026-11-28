@@ -4,10 +4,15 @@ import {
   type Entry,
   type EntryChange,
   type EntryRef,
+  type EntryId,
+  type EntryIdentity,
   type FileId,
+  InvalidMove,
   InvalidName,
   type Listing,
   type Mount,
+  type MoveError,
+  type MoveOutcome,
   type NamingError,
   type ProjectId,
   type ProjectNotFound,
@@ -18,7 +23,7 @@ import {
 } from "@starlight/contracts";
 import { Array as Arr, Context, Effect, Layer, Stream } from "effect";
 import { EntryIndex } from "./entry-index.ts";
-import { AuditLog, CurrentActor, type SourceChange, type SourceEntry } from "./ports.ts";
+import { AuditLog, CurrentActor, type SourceChange, type SourceDriver, type SourceEntry } from "./ports.ts";
 import { Projects } from "./projects.ts";
 import { SourceWatch } from "./source-watch.ts";
 
@@ -83,10 +88,16 @@ export class Entries extends Context.Service<
       sourceKey: SourceKey,
       name: string,
     ) => Effect.Effect<EntryRef, NamingError, CurrentActor>;
+    readonly move: (
+      projectId: ProjectId,
+      directory: EntryRef,
+      entries: ReadonlyArray<EntryIdentity>,
+      into: EntryRef,
+    ) => Effect.Effect<MoveOutcome, MoveError, CurrentActor>;
     readonly trash: (
       projectId: ProjectId,
       directory: EntryRef,
-      names: ReadonlyArray<string>,
+      entries: ReadonlyArray<EntryIdentity>,
     ) => Effect.Effect<void, NamingError, CurrentActor>;
     readonly watch: (
       projectId: ProjectId,
@@ -110,6 +121,35 @@ export class Entries extends Context.Service<
           ),
         );
         return { trail: [], entries: Arr.getSomes(entries) };
+      });
+
+      const locateEntries = Effect.fnUntraced(function* (
+        projectId: ProjectId,
+        requested: EntryRef,
+        entries: ReadonlyArray<EntryIdentity>,
+      ) {
+        const invalid = entries.find(({ name }) => !isValidName(name));
+        if (invalid) return yield* new InvalidName({ name: invalid.name });
+        const { driver, directory } = yield* projects.locateDirectory(projectId, requested);
+        const located = entries.map(({ name, sourceKey }) => ({
+          name,
+          sourceKey,
+          ref: { source: directory.source, id: driver.resolve(directory.id, name) },
+        }));
+        return { driver, located };
+      });
+
+      const relocate = Effect.fnUntraced(function* (
+        driver: SourceDriver,
+        from: EntryRef,
+        sourceKey: SourceKey,
+        target: EntryId,
+        action: string,
+      ) {
+        const { id, key } = yield* driver.move(from.id, sourceKey, target);
+        const to = { source: from.source, id };
+        yield* audit.record({ actor: yield* CurrentActor, action, target: JSON.stringify({ from, to }) });
+        return { ref: to, sourceKey: key };
       });
 
       return Entries.of({
@@ -154,31 +194,37 @@ export class Entries extends Context.Service<
             source: requested.source,
             id: driver.parent(requested.id),
           });
-          const renamed = yield* driver.rename(requested.id, sourceKey, name);
-          const ref = { source: requested.source, id: renamed.id };
-          yield* audit.record({
-            actor: yield* CurrentActor,
-            action: "RenameEntry",
-            target: JSON.stringify({ from: requested, to: ref }),
-          });
-          return ref;
+          const target = driver.resolve(driver.parent(requested.id), name);
+          const renamed = yield* relocate(driver, requested, sourceKey, target, "RenameEntry");
+          return renamed.ref;
         }),
 
-        trash: Effect.fn("Entries.trash")(function* (projectId, requested, names) {
-          const invalid = names.find((name) => !isValidName(name));
-          if (invalid !== undefined) return yield* new InvalidName({ name: invalid });
-          const { driver, directory } = yield* projects.locateDirectory(projectId, requested);
+        move: Effect.fn("Entries.move")(function* (projectId, requested, entries, into) {
+          const { driver, located } = yield* locateEntries(projectId, requested, entries);
+          const { directory } = yield* projects.locateDirectory(projectId, into);
+          const blocked = located.find(
+            ({ ref }) => ref.source !== directory.source || driver.contains(ref.id, directory.id),
+          );
+          if (blocked) return yield* new InvalidMove({ entry: blocked.ref, into });
+          const [moved, failed] = yield* Effect.partition(located, ({ name, sourceKey, ref }) =>
+            relocate(driver, ref, sourceKey, driver.resolve(directory.id, name), "MoveEntry").pipe(
+              Effect.map((relocated) => ({ name, sourceKey: relocated.sourceKey })),
+            ),
+          );
+          return { moved, failed };
+        }),
+
+        trash: Effect.fn("Entries.trash")(function* (projectId, requested, entries) {
+          const { driver, located } = yield* locateEntries(projectId, requested, entries);
           const actor = yield* CurrentActor;
           yield* Effect.forEach(
-            names,
-            (name) => {
-              const ref = { source: directory.source, id: driver.resolve(directory.id, name) };
-              return driver
-                .trash(ref.id)
+            located,
+            ({ ref, sourceKey }) =>
+              driver
+                .trash(ref.id, sourceKey)
                 .pipe(
                   Effect.andThen(audit.record({ actor, action: "TrashEntry", target: JSON.stringify(ref) })),
-                );
-            },
+                ),
             { discard: true },
           );
         }),

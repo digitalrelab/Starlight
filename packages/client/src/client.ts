@@ -6,6 +6,7 @@ import {
   type ColorQuery,
   type CreatableKind,
   type EntryChange,
+  type EntryIdentity,
   type EntryRef,
   type FileVersion,
   type MediaUpdate,
@@ -82,8 +83,10 @@ export const createClient = (ports: PortSources) => {
         host((c) => c.CreateEntry({ projectId: id(projectId), directory, name, kind })),
       rename: (projectId: string, entry: EntryRef, sourceKey: SourceKey, name: string) =>
         host((c) => c.RenameEntry({ projectId: id(projectId), entry, sourceKey, name })),
-      trash: (projectId: string, directory: EntryRef, names: ReadonlyArray<string>) =>
-        host((c) => c.TrashEntries({ projectId: id(projectId), directory, names })),
+      move: (projectId: string, directory: EntryRef, entries: ReadonlyArray<EntryIdentity>, into: EntryRef) =>
+        host((c) => c.MoveEntries({ projectId: id(projectId), directory, entries, into })),
+      trash: (projectId: string, directory: EntryRef, entries: ReadonlyArray<EntryIdentity>) =>
+        host((c) => c.TrashEntries({ projectId: id(projectId), directory, entries })),
       watch: (projectId: string, onChange: (change: EntryChange) => void) =>
         watch("Entries", (c) => c.WatchEntries({ projectId: id(projectId) }), onChange),
       locate: (ref: EntryRef) => host((c) => c.LocateEntry({ ref })),
@@ -155,6 +158,8 @@ export const createClient = (ports: PortSources) => {
       prepare: () => host((c) => c.PrepareAgentProviders()),
       install: (provider: AgentProviderId) => host((c) => c.InstallAgentProvider({ provider })),
       signIn: (provider: AgentProviderId) => host((c) => c.SignInAgentProvider({ provider })),
+      hasUpdate: (provider: AgentProviderId) => host((c) => c.CheckAgentProviderUpdate({ provider })),
+      update: (provider: AgentProviderId) => host((c) => c.UpdateAgentProvider({ provider })),
       cancelSetup: (provider: AgentProviderId) => host((c) => c.CancelAgentProviderSetup({ provider })),
       usage: () => host((c) => c.GetAgentUsage()),
       watchUsage: (onUsage: (usage: ReadonlyArray<AgentProviderUsage>) => void) =>

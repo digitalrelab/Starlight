@@ -11,11 +11,12 @@ import {
 import { Chat, ChatBusy, ChatDetail, ChatEvent, ChatId, ChatNotFound, ModelUnavailable } from "./chat.ts";
 import { DiskUsage } from "./disk.ts";
 import { EntryLocation, LinkBase } from "./reference.ts";
-import { CreatableKind, EntryChange, Listing } from "./entry.ts";
+import { CreatableKind, EntryChange, EntryIdentity, Listing, MoveOutcome } from "./entry.ts";
 import {
   DirectoryError,
   FileError,
   MountError,
+  MoveError,
   NamingError,
   WriteError,
   SourceError,
@@ -85,8 +86,18 @@ export class HostRpcs extends RpcGroup.make(
     success: EntryRef,
     error: NamingError,
   }),
+  Rpc.make("MoveEntries", {
+    payload: {
+      projectId: ProjectId,
+      directory: EntryRef,
+      entries: Schema.Array(EntryIdentity),
+      into: EntryRef,
+    },
+    success: MoveOutcome,
+    error: MoveError,
+  }),
   Rpc.make("TrashEntries", {
-    payload: { projectId: ProjectId, directory: EntryRef, names: Schema.Array(Schema.NonEmptyString) },
+    payload: { projectId: ProjectId, directory: EntryRef, entries: Schema.Array(EntryIdentity) },
     error: NamingError,
   }),
   Rpc.make("ListMedia", {
@@ -160,6 +171,14 @@ export class HostRpcs extends RpcGroup.make(
     error: ProviderSetupFailed,
   }),
   Rpc.make("SignInAgentProvider", {
+    payload: { provider: AgentProviderId },
+    error: ProviderSetupFailed,
+  }),
+  Rpc.make("CheckAgentProviderUpdate", {
+    payload: { provider: AgentProviderId },
+    success: Schema.Boolean,
+  }),
+  Rpc.make("UpdateAgentProvider", {
     payload: { provider: AgentProviderId },
     error: ProviderSetupFailed,
   }),

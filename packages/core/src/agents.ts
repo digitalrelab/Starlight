@@ -9,6 +9,8 @@ export class AgentProviders extends Context.Service<
     readonly prepare: Effect.Effect<void>;
     readonly install: (provider: AgentProviderId) => Effect.Effect<void, ProviderSetupFailed>;
     readonly signIn: (provider: AgentProviderId) => Effect.Effect<void, ProviderSetupFailed>;
+    readonly hasUpdate: (provider: AgentProviderId) => Effect.Effect<boolean>;
+    readonly update: (provider: AgentProviderId) => Effect.Effect<void, ProviderSetupFailed>;
     readonly cancelSetup: (provider: AgentProviderId) => Effect.Effect<void>;
   }
 >()("@starlight/core/AgentProviders") {
@@ -46,6 +48,8 @@ export class AgentProviders extends Context.Service<
         prepare: Effect.forEach(drivers, ([, driver]) => driver.prepare, { discard: true }),
         install: (provider) => setUp(provider, (driver) => driver.install),
         signIn: (provider) => setUp(provider, (driver) => driver.signIn),
+        hasUpdate: (provider) => drivers.get(provider)?.hasUpdate ?? Effect.succeed(false),
+        update: (provider) => setUp(provider, (driver) => driver.update),
         cancelSetup: (provider) => drivers.get(provider)?.cancelSetup ?? Effect.void,
       });
     }),

@@ -47,6 +47,7 @@ export const trackDrag = (
   });
   listen("pointerup", () => end(true));
   listen("pointercancel", () => end(false));
+  window.addEventListener("contextmenu", () => end(false), { capture: true, signal });
   window.addEventListener(
     "keydown",
     (event) => {
