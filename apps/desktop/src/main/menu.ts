@@ -2,6 +2,7 @@ import { BrowserWindow, Menu, type MenuItemConstructorOptions } from "electron";
 import { Channel } from "#shared/channels.ts";
 import { COMMAND_PALETTE_KEY, CREATE_PALETTE_KEY } from "#shared/command-palette.ts";
 import { PROJECT_SWITCHER_KEY } from "#shared/project-switcher.ts";
+import { SETTINGS_KEY } from "#shared/settings.ts";
 import type { ZoomStep } from "#shared/zoom.ts";
 import { historyMenu } from "./history.ts";
 
@@ -25,7 +26,22 @@ const zoomItem = (label: string, accelerator: string, step: ZoomStep) =>
 export const installMenu = () =>
   Menu.setApplicationMenu(
     Menu.buildFromTemplate([
-      { role: "appMenu" },
+      {
+        role: "appMenu",
+        submenu: [
+          { role: "about" },
+          { type: "separator" },
+          sendItem("Settings…", `CommandOrControl+${SETTINGS_KEY}`, Channel.settings),
+          { type: "separator" },
+          { role: "services" },
+          { type: "separator" },
+          { role: "hide" },
+          { role: "hideOthers" },
+          { role: "unhide" },
+          { type: "separator" },
+          { role: "quit" },
+        ],
+      },
       {
         label: "File",
         submenu: [

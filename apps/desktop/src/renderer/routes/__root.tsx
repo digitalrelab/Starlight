@@ -9,6 +9,7 @@ import {
   useInterfaceZoom,
   useNativeColorScheme,
 } from "#renderer/features/settings/appearance.ts";
+import { useSettingsShortcut } from "#renderer/features/settings/use-settings-shortcut.ts";
 import { useHiddenFilesToggle } from "#renderer/features/files/hidden-files.ts";
 import { AppShell } from "#renderer/features/app/app-shell.tsx";
 import { type RouterContext, useStarlight } from "#renderer/lib/context.ts";
@@ -24,6 +25,7 @@ const Root = () => {
   useChatAppearance();
   useWindowReady();
   useHiddenFilesToggle();
+  useSettingsShortcut();
   return (
     <Interface.Root colorScheme={useStore(colorScheme)} pointerCursors={useStore(cursor) === "pointer"}>
       {onWelcome ? (

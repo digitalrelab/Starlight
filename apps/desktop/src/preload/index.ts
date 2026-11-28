@@ -30,6 +30,7 @@ for (const type of [
   Channel.createPalette,
   Channel.newFolder,
   Channel.projectSwitcher,
+  Channel.settings,
   Channel.toggleHiddenFiles,
 ]) {
   ipcRenderer.on(type, () => window.postMessage({ type }, "*"));
