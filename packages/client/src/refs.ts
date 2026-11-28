@@ -1,9 +1,9 @@
 import {
   EntryId,
-  type EntryLocation,
   EntryRef,
   type FileSource,
   type LinkTarget,
+  type LocatedEntry,
   SourceId,
 } from "@starlight/contracts";
 
@@ -21,8 +21,6 @@ export const linkBaseKey = (base: LinkBase) =>
 
 export type EntryTarget = Exclude<LinkTarget, { readonly _tag: "Chat" }>;
 
-export interface LinkedEntry {
-  readonly ref: EntryRef;
-  readonly location: EntryLocation;
+export interface LinkedEntry extends LocatedEntry {
   readonly source: FileSource | null;
 }

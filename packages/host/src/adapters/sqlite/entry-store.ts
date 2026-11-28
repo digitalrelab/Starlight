@@ -34,13 +34,9 @@ const toEntry = (row: typeof Row.Type): StoredEntry => ({
   fileId: row.file_id,
 });
 
-const Found = Schema.Struct({ ...Row.fields, source: SourceId, parent: EntryId });
+const Found = Schema.Struct({ ...Row.fields, source: SourceId });
 
-const toFound = (row: typeof Found.Type): FoundEntry => ({
-  ...toEntry(row),
-  source: row.source,
-  parent: row.parent,
-});
+const toFound = (row: typeof Found.Type): FoundEntry => ({ ...toEntry(row), source: row.source });
 
 const Uncataloged = Schema.Struct({ ...Row.fields, parent: EntryId, cataloged: Schema.Number });
 
@@ -137,7 +133,7 @@ export const SqliteEntryStoreLive = Layer.effect(EntryStore)(
             SELECT source, parent, words, ${sql.literal(COLUMNS)} FROM entries
             WHERE ${matching} AND ${visible(includeHidden)} AND ${sql.literal(IN_GROUP[group])}
           )
-          SELECT source, parent, ${sql.literal(COLUMNS)} FROM matched
+          SELECT source, ${sql.literal(COLUMNS)} FROM matched
           ${within ? inside : sql.literal("")}
           ORDER BY ${order}
           LIMIT ${limit}
@@ -168,7 +164,7 @@ export const SqliteEntryStoreLive = Layer.effect(EntryStore)(
       Request: Schema.Struct({ color: ColorQuery, includeHidden: Schema.Boolean, limit: Schema.Number }),
       Result: Found,
       execute: ({ color, includeHidden, limit }) => sql`
-        SELECT source, parent, ${sql.literal(COLUMNS)}
+        SELECT source, ${sql.literal(COLUMNS)}
         FROM entries JOIN (${colorMatches(sql, color)}) AS matched USING (file_id)
         WHERE ${visible(includeHidden)}
         ORDER BY matched.relevance

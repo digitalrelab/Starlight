@@ -12,6 +12,7 @@ import {
   type ChatDetail,
   type ColorQuery,
   type CreatableKind,
+  type Entry,
   type EntryIdentity,
   type EntryRef,
   type Listing,
@@ -41,6 +42,9 @@ const directoryKey = (projectId: string) => ["directory", projectId] as const;
 
 const listingKey = (projectId: string, directory: string | null, facet: "entries" | "media") =>
   [...directoryKey(projectId), directory, facet] as const;
+
+const detailsKey = (projectId: string, directory: EntryRef, fileId: Entry["fileId"]) =>
+  [...directoryKey(projectId), entryKey(directory), "details", fileId] as const;
 
 const linkedEntryKey = ["linkedEntry"] as const;
 
@@ -81,14 +85,14 @@ const createQueries = (client: StarlightClient) => ({
       queryFn: () => client.files.source(projectId, file),
     }),
 
-  fileDetails: (projectId: string, directory: EntryRef, file: EntryRef) =>
+  fileDetails: (projectId: string, directory: EntryRef, { ref, fileId }: Pick<Entry, "ref" | "fileId">) =>
     queryOptions({
-      queryKey: [...directoryKey(projectId), entryKey(directory), "details", entryKey(file)],
-      queryFn: () => client.files.details(projectId, file),
+      queryKey: [...detailsKey(projectId, directory, fileId), entryKey(ref)],
+      queryFn: () => client.files.details(projectId, ref),
     }),
 
-  entryLocation: (ref: EntryRef) =>
-    queryOptions({ queryKey: ["entryLocation", entryKey(ref)], queryFn: () => client.entries.locate(ref) }),
+  locatedEntry: (ref: EntryRef) =>
+    queryOptions({ queryKey: ["locatedEntry", entryKey(ref)], queryFn: () => client.entries.locate(ref) }),
 
   ignorePatterns: () =>
     queryOptions({ queryKey: ["ignorePatterns"], queryFn: () => client.entries.ignorePatterns() }),
@@ -428,17 +432,17 @@ const createSubscriptions = (client: StarlightClient, queryClient: QueryClient, 
   },
   media: (projectId: string, directory: EntryRef) =>
     client.media.process(projectId, directory, (updates) => {
-      const byKey = new Map(updates.map((update) => [entryKey(update.ref), update]));
+      const byFileId = new Map(updates.map((update) => [update.fileId, update]));
       queryClient.setQueryData(queries.media(projectId, directory).queryKey, (media) =>
         media?.map((item) => {
-          const update = byKey.get(entryKey(item.ref));
+          const update = byFileId.get(item.fileId);
           return update ? { ...item, ...update } : item;
         }),
       );
-      void queryClient.invalidateQueries({
-        queryKey: [...directoryKey(projectId), entryKey(directory), "details"],
-        predicate: ({ queryKey }) => byKey.has(String(queryKey.at(-1))),
-      });
+      for (const fileId of byFileId.keys()) {
+        const queryKey = detailsKey(projectId, directory, fileId);
+        void queryClient.cancelQueries({ queryKey }).then(() => queryClient.invalidateQueries({ queryKey }));
+      }
     }),
   entries: (projectId: string) =>
     client.entries.watch(projectId, (change) => {

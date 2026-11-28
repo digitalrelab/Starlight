@@ -37,16 +37,17 @@ const Unavailable = ({ children }: { readonly children: ReactNode }) => (
   </div>
 );
 
-const EntryCard = ({ entry: { ref, location } }: { readonly entry: LinkedEntry }) => {
-  const link = entryLink(ref, location);
-  if (!link) return <Unavailable>{location.name} isn’t in a project</Unavailable>;
+const EntryCard = ({ linked }: { readonly linked: LinkedEntry }) => {
+  const { entry, token } = linked;
+  const link = entryLink(linked);
+  if (!link) return <Unavailable>{entry.name} isn’t in a project</Unavailable>;
   return (
     <Link
       {...link}
       className={cn(card, "text-default no-underline focus-ring highlighted:bg-neutral-hovered")}
     >
-      <EntryIcon kind={itemKindOf(location)} token={location.token} />
-      <span className="truncate">{location.name}</span>
+      <EntryIcon kind={itemKindOf(entry)} token={token} />
+      <span className="truncate">{entry.name}</span>
     </Link>
   );
 };
@@ -66,10 +67,10 @@ const Frame = ({ dimensions, maxWidth, children }: FrameProps) => (
   </div>
 );
 
-const LinkedPreview = ({ entry, label }: { readonly entry: LinkedEntry; readonly label: string }) => {
-  const { source, location } = entry;
-  const presentation = source ? mediaPresentationOf(location.name) : undefined;
-  if (!source || !presentation) return <EntryCard entry={entry} />;
+const LinkedPreview = ({ linked, label }: { readonly linked: LinkedEntry; readonly label: string }) => {
+  const { source, entry } = linked;
+  const presentation = source ? mediaPresentationOf(entry.name) : undefined;
+  if (!source || !presentation) return <EntryCard linked={linked} />;
   switch (presentation) {
     case "video":
       return (
@@ -89,9 +90,9 @@ const LinkedPreview = ({ entry, label }: { readonly entry: LinkedEntry; readonly
         <Frame dimensions={source.dimensions} maxWidth={source.dimensions?.width}>
           <Picture
             key={source.token}
-            name={label || location.name}
+            name={label || entry.name}
             source={source}
-            url={embeddedPictureUrl(source, location.name, PICTURE_WIDTH)}
+            url={embeddedPictureUrl(source, entry.name, PICTURE_WIDTH)}
           />
         </Frame>
       );
@@ -106,15 +107,15 @@ interface EmbedProps {
 
 const Embed = ({ base, target, label }: EmbedProps) => {
   const { queries } = useStarlight();
-  const { data: entry, isPending } = useQuery({
+  const { data: linked, isPending } = useQuery({
     ...queries.linkedEntry(base, target),
     placeholderData: keepPreviousData,
   });
   if (isPending) return null;
   return (
     <div className="py-3">
-      {entry ? (
-        <LinkedPreview entry={entry} label={label} />
+      {linked ? (
+        <LinkedPreview linked={linked} label={label} />
       ) : (
         <Unavailable>Can’t open this file</Unavailable>
       )}

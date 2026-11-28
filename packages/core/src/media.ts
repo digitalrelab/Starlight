@@ -67,7 +67,7 @@ export class MediaLibrary extends Context.Service<
                   facts
                     ? [
                         {
-                          ref: { source: directory.source, id: entry.id },
+                          fileId: entry.fileId,
                           ...appearanceOf(facts.placeholder, facts.traits),
                         },
                       ]
@@ -91,15 +91,13 @@ export class MediaLibrary extends Context.Service<
           return media.flatMap((entry): ReadonlyArray<Media> => {
             const found = dimensions.get(entry.id);
             if (!found) return [];
-            const ref = { source: directory.source, id: entry.id };
             return [
               {
-                ref,
                 fileId: entry.fileId,
                 ...found,
                 duration: durations.get(entry.id) ?? null,
                 ...appearanceOf(placeholders.get(entry.id), traits.get(entry.id)),
-                token: tokens.issue(ref, entry),
+                token: tokens.issue({ source: directory.source, id: entry.id }, entry),
               },
             ];
           });
