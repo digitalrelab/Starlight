@@ -71,6 +71,10 @@ export class HostRpcs extends RpcGroup.make(
     success: EntryRef,
     error: NamingError,
   }),
+  Rpc.make("TrashEntries", {
+    payload: { projectId: ProjectId, entries: Schema.Array(EntryRef) },
+    error: DirectoryError,
+  }),
   Rpc.make("ListMedia", {
     payload: DirectoryRequest,
     success: Schema.Array(Media),

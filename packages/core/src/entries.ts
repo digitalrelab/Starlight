@@ -88,6 +88,10 @@ export class Entries extends Context.Service<
       entry: EntryRef,
       name: string,
     ) => Effect.Effect<EntryRef, NamingError, CurrentActor>;
+    readonly trash: (
+      projectId: ProjectId,
+      entries: ReadonlyArray<EntryRef>,
+    ) => Effect.Effect<void, DirectoryError, CurrentActor>;
     readonly watch: (
       projectId: ProjectId,
     ) => Stream.Stream<EntryChange, ProjectNotFound | SourceUnavailable | SourceError>;
@@ -109,6 +113,12 @@ export class Entries extends Context.Service<
           ),
         );
         return { trail: [], entries: Arr.getSomes(entries) };
+      });
+
+      const locateEntry = Effect.fn("Entries.locateEntry")(function* (projectId: ProjectId, ref: EntryRef) {
+        const driver = yield* projects.driverFor(ref.source);
+        yield* projects.locateDirectory(projectId, { source: ref.source, id: driver.parent(ref.id) });
+        return driver;
       });
 
       return Entries.of({
@@ -148,11 +158,7 @@ export class Entries extends Context.Service<
 
         rename: Effect.fn("Entries.rename")(function* (projectId, requested, name) {
           if (!isValidName(name)) return yield* new InvalidName({ name });
-          const driver = yield* projects.driverFor(requested.source);
-          yield* projects.locateDirectory(projectId, {
-            source: requested.source,
-            id: driver.parent(requested.id),
-          });
+          const driver = yield* locateEntry(projectId, requested);
           const renamed = yield* driver.rename(requested.id, name).pipe(failIfTaken(name));
           const ref = { source: requested.source, id: renamed.id };
           yield* audit.record({
@@ -161,6 +167,21 @@ export class Entries extends Context.Service<
             target: JSON.stringify({ from: requested, to: ref }),
           });
           return ref;
+        }),
+
+        trash: Effect.fn("Entries.trash")(function* (projectId, requested) {
+          const drivers = yield* Effect.forEach(requested, (ref) => locateEntry(projectId, ref));
+          const actor = yield* CurrentActor;
+          yield* Effect.forEach(
+            Arr.zip(drivers, requested),
+            ([driver, ref]) =>
+              driver
+                .trash(ref.id)
+                .pipe(
+                  Effect.andThen(audit.record({ actor, action: "TrashEntry", target: JSON.stringify(ref) })),
+                ),
+            { discard: true },
+          );
         }),
 
         watch: (projectId) =>

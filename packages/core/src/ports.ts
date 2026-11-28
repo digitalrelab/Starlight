@@ -97,6 +97,7 @@ export interface SourceDriver {
     kind: CreatableKind,
   ) => Effect.Effect<SourceEntry, SourceError>;
   readonly rename: (id: EntryId, name: string) => Effect.Effect<SourceEntry, SourceError>;
+  readonly trash: (id: EntryId) => Effect.Effect<void, SourceError>;
   readonly watch: (root: EntryId) => Stream.Stream<SourceChange, SourceError>;
   readonly extractors: Extractors;
   readonly sample: (entry: SourceEntry) => Effect.Effect<Option.Option<PixelSample>, SampleFailed>;
