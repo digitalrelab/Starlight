@@ -20,7 +20,7 @@ export const WorkingRepository = ({ projectId, repository: { id, folder } }: Pro
   };
 
   return (
-    <div className="flex gap-2 px-3 py-1.5">
+    <div className="flex gap-2">
       <Icon icon={FolderGit2Icon} className="mt-0.5 text-subtle" />
       <div className="flex min-w-0 flex-col">
         <span className="truncate">{found?.name ?? entryName(folder)}</span>
