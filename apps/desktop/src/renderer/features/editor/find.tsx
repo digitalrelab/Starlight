@@ -4,71 +4,112 @@ import {
   Cancel01Icon,
   Search01Icon,
 } from "@hugeicons-pro/core-stroke-rounded";
-import { type Finding, type FindStore, finding, type Tally } from "@starlight/editor/find";
+import {
+  type Finding,
+  type FindStore,
+  type FocusRequests,
+  finding,
+  type Tally,
+} from "@starlight/editor/find";
 import { Icon, IconButton } from "@starlight/ui";
-import { type MouseEvent, useDeferredValue, useState, useSyncExternalStore } from "react";
-import { createPortal } from "react-dom";
+import { type MouseEvent, type RefObject, useEffect, useRef, useState, useSyncExternalStore } from "react";
 
 const keepFocus = (event: MouseEvent) => event.preventDefault();
 
-const statusOf = ({ total, current, capped }: Tally) => {
-  if (total === 0) return "No results";
-  if (capped) return `${total}+ results`;
-  return current === undefined ? `${total} results` : `${current} of ${total}`;
+const focus = ({ current }: RefObject<HTMLInputElement | null>) => {
+  current?.focus();
+  current?.select();
 };
 
-const FindBar = ({ finding }: { readonly finding: Finding }) => {
-  const counted = useDeferredValue(finding);
-  const tally = counted.tally();
+const statusOf = (tally: Tally | undefined) => {
+  if (!tally) return null;
+  if (tally.total === 0) return "No results";
+  if (tally.capped) return `${tally.total.toLocaleString()}+ results`;
+  return tally.current === undefined ? `${tally.total} results` : `${tally.current} of ${tally.total}`;
+};
+
+interface FindBarProps {
+  readonly finding: Finding;
+  readonly focusRequests: FocusRequests;
+}
+
+const FindBar = ({ finding, focusRequests }: FindBarProps) => {
+  const input = useRef<HTMLInputElement>(null);
+  const { open } = finding;
+  const empty = finding.tally?.total === 0;
+
+  useEffect(() => {
+    if (open) focus(input);
+  }, [open]);
+
+  useEffect(() => focusRequests.subscribe(() => focus(input)), [focusRequests]);
+
   return (
-    <div className="flex h-9 items-center gap-1 rounded-lg bg-surface-overlay pr-1 pl-2.5 shadow-overlay">
-      <Icon icon={Search01Icon} className="text-subtlest" />
-      <input
-        main-field="true"
-        autoFocus
-        value={finding.text}
-        placeholder="Find"
-        aria-label="Find in document"
-        spellCheck={false}
-        onChange={(event) => finding.find(event.currentTarget.value)}
-        onFocus={(event) => event.currentTarget.select()}
-        onKeyDown={(event) => {
-          if (finding.handleKey(event.nativeEvent)) event.preventDefault();
-        }}
-        className="w-44 bg-transparent pl-1 text-sm outline-none placeholder:text-subtlest"
-      />
-      <span aria-live="polite" className="min-w-16 text-right text-xs text-subtlest tabular-nums">
-        {finding.text === "" ? null : statusOf(tally)}
-      </span>
-      <IconButton
-        size="sm"
-        icon={ArrowUp01Icon}
-        label="Previous result"
-        shortcut={["Shift", "Meta", "G"]}
-        disabled={tally.total === 0}
-        onMouseDown={keepFocus}
-        onClick={finding.previous}
-      />
-      <IconButton
-        size="sm"
-        icon={ArrowDown01Icon}
-        label="Next result"
-        shortcut={["Meta", "G"]}
-        disabled={tally.total === 0}
-        onMouseDown={keepFocus}
-        onClick={finding.next}
-      />
-      <IconButton size="sm" icon={Cancel01Icon} label="Close" shortcut={["Escape"]} onClick={finding.close} />
+    <div className="pointer-events-none sticky top-0 z-10 h-0">
+      <div
+        inert={!open}
+        data-closed={open ? undefined : ""}
+        className="pointer-events-auto absolute top-3 right-4 flex h-9 origin-top-right items-center gap-1 rounded-lg bg-surface-overlay pr-1 pl-2.5 shadow-overlay transition-[opacity,scale] duration-150 ease-out data-closed:scale-95 data-closed:opacity-0"
+      >
+        <Icon icon={Search01Icon} className="text-subtlest" />
+        <input
+          ref={input}
+          value={finding.text}
+          placeholder="Find"
+          aria-label="Find in document"
+          spellCheck={false}
+          onChange={(event) => finding.find(event.currentTarget.value)}
+          onKeyDown={(event) => {
+            if (!finding.handleKey(event.nativeEvent)) return;
+            event.preventDefault();
+            event.stopPropagation();
+          }}
+          className="w-44 bg-transparent pl-1 text-sm outline-none placeholder:text-subtlest"
+        />
+        <span aria-live="polite" className="min-w-16 text-right text-xs text-subtlest tabular-nums">
+          {statusOf(finding.tally)}
+        </span>
+        <IconButton
+          size="sm"
+          icon={ArrowUp01Icon}
+          label="Previous result"
+          shortcut={["Shift", "Meta", "G"]}
+          disabled={empty}
+          onMouseDown={keepFocus}
+          onClick={finding.previous}
+        />
+        <IconButton
+          size="sm"
+          icon={ArrowDown01Icon}
+          label="Next result"
+          shortcut={["Meta", "G"]}
+          disabled={empty}
+          onMouseDown={keepFocus}
+          onClick={finding.next}
+        />
+        <IconButton
+          size="sm"
+          icon={Cancel01Icon}
+          label="Close"
+          shortcut={["Escape"]}
+          onClick={finding.close}
+        />
+      </div>
     </div>
   );
 };
 
-const FindPortal = ({ store }: { readonly store: FindStore }) => {
-  const active = useSyncExternalStore(store.subscribe, store.get);
-  return active && createPortal(<FindBar finding={active} />, active.panel);
+interface FindProps {
+  readonly store: FindStore;
+  readonly focusRequests: FocusRequests;
+}
+
+const Find = ({ store, focusRequests }: FindProps) => {
+  const current = useSyncExternalStore(store.subscribe, store.get);
+  return current && <FindBar finding={current} focusRequests={focusRequests} />;
 };
 
 export const useFind = () => {
-  const [{ extension, store }] = useState(finding);
-  return { extension, element: <FindPortal store={store} /> };
+  const [{ extension, store, focusRequests }] = useState(finding);
+  return { extension, element: <Find store={store} focusRequests={focusRequests} /> };
 };

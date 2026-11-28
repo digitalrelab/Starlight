@@ -17,6 +17,7 @@ export const DocumentEditor = ({ projectId, file, ...props }: Props) => {
   const followLink = useFollowLink(file);
   return (
     <>
+      {find.element}
       <MarkdownEditor
         {...props}
         extensions={[slash.extension, mentions.extension, find.extension]}
@@ -24,7 +25,6 @@ export const DocumentEditor = ({ projectId, file, ...props }: Props) => {
       />
       {slash.element}
       {mentions.element}
-      {find.element}
     </>
   );
 };

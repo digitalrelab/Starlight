@@ -7,8 +7,8 @@ export const CodeFileEditor = (props: Omit<CodeEditorProps, "extensions">) => {
   const find = useFind();
   return (
     <>
-      <CodeEditor {...props} extensions={find.extension} />
       {find.element}
+      <CodeEditor {...props} extensions={find.extension} />
     </>
   );
 };

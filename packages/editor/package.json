@@ -17,7 +17,6 @@
     "@codemirror/commands": "catalog:",
     "@codemirror/language": "catalog:",
     "@codemirror/language-data": "catalog:",
-    "@codemirror/search": "catalog:",
     "@codemirror/state": "catalog:",
     "@codemirror/view": "catalog:",
     "@lezer/highlight": "catalog:",
