@@ -2,6 +2,7 @@ import { Editor, type EditorProps } from "@starlight/editor";
 import { cn } from "cn";
 import { type Variant, variants, writing } from "./writing.ts";
 
+export { INSERTIONS, type Insertion, type InsertionName, insert, insertionMatches } from "./insertions.ts";
 export { insertLink, type MentionHosts, mentionChips } from "./mentions.ts";
 export { type ActiveTrigger, type TriggerSource, type TriggerStore, useTrigger } from "./trigger.ts";
 

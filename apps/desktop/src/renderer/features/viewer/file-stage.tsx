@@ -13,7 +13,7 @@ import { type ItemKind, KindIcon, itemKindOf } from "#renderer/features/files/ki
 import { UnsavedDot } from "#renderer/features/files/unsaved-dot.tsx";
 import { fileIsText } from "#renderer/features/files/file-is-text.ts";
 import { useFileSession } from "#renderer/features/files/use-file-session.ts";
-import { CodeEditor, MarkdownEditor } from "./editors.ts";
+import { CodeEditor, DocumentEditor } from "./editors.ts";
 import { playerSettings } from "./player-settings.ts";
 import { pictureUrl, presentationOf } from "./presentation.ts";
 import { StatusSlot } from "./status-slot.ts";
@@ -101,6 +101,7 @@ interface FileProps {
   readonly projectId: string;
   readonly entry: Entry;
   readonly source: FileSource;
+  readonly composing: boolean;
 }
 
 interface DocumentFileProps extends FileProps {
@@ -126,11 +127,12 @@ const DocumentFile = ({ projectId, entry, source, children }: DocumentFileProps)
 const MarkdownFile = (props: FileProps) => (
   <DocumentFile {...props}>
     {(document, onChange) => (
-      <MarkdownEditor
+      <DocumentEditor
         key={document.revision}
         value={document.value}
         label={props.entry.name}
         editable={document.editable}
+        autoFocus={props.composing && document.editable}
         onChange={onChange}
         className="flex-1"
       />
@@ -151,6 +153,7 @@ const TextFile = (props: FileProps) => {
           value={document.value}
           fileName={props.entry.name}
           editable={document.editable}
+          autoFocus={props.composing && document.editable}
           onChange={onChange}
           className="flex-1"
         />
@@ -163,9 +166,10 @@ interface Props {
   readonly projectId: string;
   readonly directory: EntryRef;
   readonly entry: Entry;
+  readonly composing: boolean;
 }
 
-export const FileStage = ({ projectId, directory, entry }: Props) => {
+export const FileStage = ({ projectId, directory, entry, composing }: Props) => {
   const { queries } = useStarlight();
   const presentation = presentationOf(entry);
   const source = useQuery({
@@ -178,7 +182,8 @@ export const FileStage = ({ projectId, directory, entry }: Props) => {
   if (presentation === "video") return <Video source={source.data} />;
   if (presentation === "audio") return <Audio source={source.data} />;
   if (presentation === "markdown")
-    return <MarkdownFile projectId={projectId} entry={entry} source={source.data} />;
-  if (presentation === "text") return <TextFile projectId={projectId} entry={entry} source={source.data} />;
+    return <MarkdownFile projectId={projectId} entry={entry} source={source.data} composing={composing} />;
+  if (presentation === "text")
+    return <TextFile projectId={projectId} entry={entry} source={source.data} composing={composing} />;
   return <Picture name={entry.name} source={source.data} presentation={presentation} />;
 };
