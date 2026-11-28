@@ -73,6 +73,7 @@
       "dependencies": {
         "@material/material-color-utilities": "catalog:",
         "@starlight/contracts": "workspace:*",
+        "@starlight/markdown-syntax": "workspace:*",
         "effect": "catalog:",
         "thumbhash": "catalog:",
       },
@@ -127,16 +128,23 @@
         "@codemirror/view": "catalog:",
         "@lezer/common": "catalog:",
         "@lezer/highlight": "catalog:",
-        "@lezer/markdown": "catalog:",
         "@starlight/editor": "workspace:*",
+        "@starlight/markdown-syntax": "workspace:*",
         "cn": "catalog:",
-        "decode-named-character-reference": "catalog:",
       },
       "devDependencies": {
         "@types/react": "catalog:",
       },
       "peerDependencies": {
         "react": "catalog:",
+      },
+    },
+    "packages/markdown-syntax": {
+      "name": "@starlight/markdown-syntax",
+      "dependencies": {
+        "@lezer/common": "catalog:",
+        "@lezer/markdown": "catalog:",
+        "decode-named-character-reference": "catalog:",
       },
     },
     "packages/media-player": {
@@ -739,6 +747,8 @@
     "@starlight/host": ["@starlight/host@workspace:packages/host"],
 
     "@starlight/markdown": ["@starlight/markdown@workspace:packages/markdown"],
+
+    "@starlight/markdown-syntax": ["@starlight/markdown-syntax@workspace:packages/markdown-syntax"],
 
     "@starlight/media-player": ["@starlight/media-player@workspace:packages/media-player"],
 

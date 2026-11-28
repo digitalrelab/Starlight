@@ -1,7 +1,7 @@
+import { destinationOf, unescape } from "@starlight/markdown-syntax";
 import type { EditorState } from "@codemirror/state";
 import type { SyntaxNode } from "@lezer/common";
 import { type Store, storeOf } from "@starlight/editor/store";
-import { destinationOf, unescape } from "#text.ts";
 
 export interface HostedLink {
   readonly url: string;

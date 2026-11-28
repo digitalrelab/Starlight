@@ -165,12 +165,22 @@ export default defineConfig({
         rules: forbid("@starlight/*", "!@starlight/ui", ...nonUi),
       },
       {
+        files: ["packages/markdown-syntax/**"],
+        rules: forbid("@starlight/*", "react", "@codemirror/*", ...nonUi),
+      },
+      {
         files: ["packages/ui/**", "packages/editor/**"],
         rules: forbid("@starlight/*", ...nonUi),
       },
       {
         files: ["packages/markdown/**"],
-        rules: forbid("@starlight/*", "!@starlight/editor", "!@starlight/editor/*", ...nonUi),
+        rules: forbid(
+          "@starlight/*",
+          "!@starlight/editor",
+          "!@starlight/editor/*",
+          "!@starlight/markdown-syntax",
+          ...nonUi,
+        ),
       },
       {
         files: ["apps/desktop/src/main/**", "apps/desktop/src/preload/**"],

@@ -1,3 +1,4 @@
+import { extensions } from "@starlight/markdown-syntax";
 import { insertNewlineContinueMarkup, markdown } from "@codemirror/lang-markdown";
 import { Language, LanguageSupport, languageDataProp } from "@codemirror/language";
 import { languages } from "@codemirror/language-data";
@@ -5,7 +6,6 @@ import { Prec } from "@codemirror/state";
 import { EditorView, keymap } from "@codemirror/view";
 import type { NodeType } from "@lezer/common";
 import { classHighlighter, type Highlighter, tagHighlighter, tags } from "@lezer/highlight";
-import { extensions } from "#dialect.ts";
 import { formattingKeymap } from "./formatting.ts";
 import { hangingIndents } from "./hanging.ts";
 import { highlighting } from "./highlighting.ts";
