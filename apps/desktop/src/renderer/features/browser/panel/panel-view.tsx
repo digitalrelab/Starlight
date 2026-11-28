@@ -24,6 +24,7 @@ import { OverviewColumn } from "./detail/overview.tsx";
 import { PreviewColumn } from "./detail/preview.tsx";
 import { useCachedEntries, useColumnEntries } from "./entries.ts";
 import { childOf, parentOf, type Place, stepToward, usePlace } from "./place.ts";
+import { useDoubleClick } from "./use-double-click.ts";
 import { usePaneWidths } from "./widths.ts";
 
 interface Props {
@@ -172,8 +173,11 @@ export const PanelView = ({
     else if (entry.kind === "file" && place.directory) onOpenFile(place.directory, entry.ref);
   };
 
+  const doubleClick = useDoubleClick<Intent>(({ place, entry }) => open(place, entry));
+
   const controls = useStableControls({
     pick: (column, index, entry, modifiers) => {
+      doubleClick.remember({ place: column.place, entry });
       setRepeating(false);
       if (column.role === "current") selection.select(index, modifiers);
       else move(column.place, { key: entryKey(entry.ref) });
@@ -220,7 +224,7 @@ export const PanelView = ({
   useLayoutEffect(() => onArrival(atKey), [atKey]);
 
   return (
-    <div ref={rootRef} className="flex min-h-0 flex-1 flex-col">
+    <div ref={rootRef} {...doubleClick.handlers} className="flex min-h-0 flex-1 flex-col">
       <ScrollArea
         orientation="horizontal"
         className="flex-1"
