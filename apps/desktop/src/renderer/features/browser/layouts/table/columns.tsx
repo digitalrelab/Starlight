@@ -2,6 +2,7 @@ import type { Entry } from "@starlight/client";
 import type { Resizable } from "@starlight/ui";
 import type { ReactElement, ReactNode } from "react";
 import { EntryIcon } from "#renderer/features/files/entry-icon.tsx";
+import { EntryName } from "#renderer/features/files/entry-name.tsx";
 import { itemKindOf, kindLabelOf } from "#renderer/features/files/kind-icon.tsx";
 import type { SortField } from "#renderer/features/browser/sorting.ts";
 import { formatDate, formatSize } from "#renderer/lib/format.ts";
@@ -37,7 +38,7 @@ const definitions = {
     render: (entry, { token, field }) => (
       <>
         <EntryIcon kind={itemKindOf(entry)} token={token} />
-        {field ?? <span className="truncate">{entry.name}</span>}
+        {field ?? <EntryName name={entry.name} />}
       </>
     ),
   },

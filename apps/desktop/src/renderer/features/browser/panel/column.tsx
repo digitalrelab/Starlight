@@ -3,6 +3,7 @@ import { type Entry, type EntryRef, entryKey } from "@starlight/client";
 import { Card, cn, Icon, ScrollArea } from "@starlight/ui";
 import { useVirtualizer } from "@tanstack/react-virtual";
 import { type KeyboardEvent, type MouseEvent, memo, type ReactElement, useLayoutEffect, useRef } from "react";
+import { EntryName } from "#renderer/features/files/entry-name.tsx";
 import { EntryIcon } from "#renderer/features/files/entry-icon.tsx";
 import { KindIcon, itemKindOf } from "#renderer/features/files/kind-icon.tsx";
 import { useDirectoryMedia } from "#renderer/features/files/directory-media.ts";
@@ -209,7 +210,7 @@ const Row = memo(({ index, start, entry, token, field, isOpen, selection }: RowP
       style={{ height: ROW_HEIGHT, transform: `translateY(${start}px)` }}
     >
       <EntryIcon kind={itemKindOf(entry)} token={token} />
-      {field ?? <span className="min-w-0 flex-1 truncate">{entry.name}</span>}
+      {field ?? <EntryName name={entry.name} className="flex-1" />}
       {entry.kind === "directory" ? (
         <Icon icon={ArrowRight01Icon} size={14} className="shrink-0 text-subtlest" />
       ) : null}

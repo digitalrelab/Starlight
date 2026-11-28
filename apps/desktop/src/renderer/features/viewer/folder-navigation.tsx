@@ -2,6 +2,7 @@ import { type Entry, type EntryRef, entryKey } from "@starlight/client";
 import { cn, PanelCard } from "@starlight/ui";
 import { type KeyboardEvent, useId } from "react";
 import { useDirectoryMedia } from "#renderer/features/files/directory-media.ts";
+import { EntryName } from "#renderer/features/files/entry-name.tsx";
 import { EntryIcon } from "#renderer/features/files/entry-icon.tsx";
 import { itemKindOf } from "#renderer/features/files/kind-icon.tsx";
 import { formatNumber } from "#renderer/lib/format.ts";
@@ -96,7 +97,7 @@ export const FolderNavigation = ({
               onClick={selected ? undefined : () => onShow(entry.ref)}
             >
               <EntryIcon kind={itemKindOf(entry)} token={media?.get(key)?.token ?? null} size={ICON_SIZE} />
-              <span className="truncate">{entry.name}</span>
+              <EntryName name={entry.name} />
             </li>
           );
         })}

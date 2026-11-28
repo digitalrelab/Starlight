@@ -2,6 +2,7 @@ import { type Entry, type EntryRef, entryKey, type Media } from "@starlight/clie
 import { Card } from "@starlight/ui";
 import { renditionUrl } from "#shared/renditions.ts";
 import { Inspector } from "#renderer/features/inspector/inspector.tsx";
+import { EntryName } from "#renderer/features/files/entry-name.tsx";
 import { KindIcon, itemKindOf } from "#renderer/features/files/kind-icon.tsx";
 import { placeholderUrl } from "#renderer/lib/placeholder.ts";
 import { useDirectoryMedia } from "#renderer/features/files/directory-media.ts";
@@ -68,7 +69,7 @@ export const PreviewColumn = ({ projectId, elementId, width, directory, entry, d
       <Still entry={entry} media={media} width={width} onOpen={onOpen} />
       <p className="flex min-w-0 items-center gap-2 px-1 font-medium">
         <KindIcon kind={itemKindOf(entry)} className="shrink-0" />
-        <span className="truncate">{entry.name}</span>
+        <EntryName name={entry.name} />
       </p>
       {settled ? <Inspector projectId={projectId} directory={directory} entry={entry} /> : null}
     </Card>

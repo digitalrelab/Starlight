@@ -1,5 +1,38 @@
 # Changelog
 
+## [0.7.0](https://github.com/digitalrelab/Starlight/compare/v0.6.0...v0.7.0) (2026-11-28)
+
+
+### Features
+
+* **agent:** install Claude Code and Codex from Settings › Providers ([#142](https://github.com/digitalrelab/Starlight/issues/142)) ([5a2e845](https://github.com/digitalrelab/Starlight/commit/5a2e8459e79b61645c2690b3dd312aaee74b2cca))
+* **agent:** mention project files by their path in project chats ([#128](https://github.com/digitalrelab/Starlight/issues/128)) ([e7d5449](https://github.com/digitalrelab/Starlight/commit/e7d5449ea1ed48305ed51844d165b04f0ba6a4a5))
+* **agent:** read PDFs as text and view any image, shrunk to fit ([#130](https://github.com/digitalrelab/Starlight/issues/130)) ([75fcec1](https://github.com/digitalrelab/Starlight/commit/75fcec11b718a7c4c579858946f0ae4425267f5c))
+* **agent:** show the agent's tool calls in chats ([#124](https://github.com/digitalrelab/Starlight/issues/124)) ([f85fdbd](https://github.com/digitalrelab/Starlight/commit/f85fdbda3947465063bfdabd6bd3615fd0deed97))
+* **agent:** show Thinking… whenever a reply goes quiet ([#145](https://github.com/digitalrelab/Starlight/issues/145)) ([56279c8](https://github.com/digitalrelab/Starlight/commit/56279c82c69a38a3cc1fb27c311b49149e37eaf7))
+* **agent:** stop a reply and keep what was written when a turn stops or fails ([#137](https://github.com/digitalrelab/Starlight/issues/137)) ([833ab9b](https://github.com/digitalrelab/Starlight/commit/833ab9b7114c490088734f1a7b338980b84b8d92))
+* **agent:** stop a reply with Esc ([#152](https://github.com/digitalrelab/Starlight/issues/152)) ([8d81138](https://github.com/digitalrelab/Starlight/commit/8d8113852f5b98cdf35ab134a489002fbdd4e1f8))
+* **agent:** tell users which provider is missing and point them to setup ([#133](https://github.com/digitalrelab/Starlight/issues/133)) ([4fd644c](https://github.com/digitalrelab/Starlight/commit/4fd644c247ecfe79a0b91475246e39eb5644964a))
+* **browser:** show file previews in Table and Panel rows ([#129](https://github.com/digitalrelab/Starlight/issues/129)) ([5c52023](https://github.com/digitalrelab/Starlight/commit/5c520239aec1894d0c1ebd29c1193d762dbc531d))
+* **browser:** sort listings by name, size or modified date in every layout ([#140](https://github.com/digitalrelab/Starlight/issues/140)) ([1f05c3f](https://github.com/digitalrelab/Starlight/commit/1f05c3ff04fc0509bbc79096d64f5d02021767b3))
+* **color:** name palette shades and search photos by colour, matching nova ([#126](https://github.com/digitalrelab/Starlight/issues/126)) ([3aee94b](https://github.com/digitalrelab/Starlight/commit/3aee94b9a0359ea5366b17e5d86ff5002c6c8d14))
+* **projects:** choose an icon and color for each project ([#125](https://github.com/digitalrelab/Starlight/issues/125)) ([baa5aeb](https://github.com/digitalrelab/Starlight/commit/baa5aeba21b98867005b439c1d82e95bc7e08f7b))
+* **shell:** derive navigation scope in one place and remember the last folder per project ([#132](https://github.com/digitalrelab/Starlight/issues/132)) ([14c94d4](https://github.com/digitalrelab/Starlight/commit/14c94d4576e71aedefa96352714c66d1d664d71f))
+* **shell:** move history into the page header and add Files to the sidebar ([#135](https://github.com/digitalrelab/Starlight/issues/135)) ([77fdfc4](https://github.com/digitalrelab/Starlight/commit/77fdfc451b1ab084a581c137db3e8e844b2e0f15))
+* **ui:** scroll horizontally in ScrollArea and use it for the Panel's columns ([#134](https://github.com/digitalrelab/Starlight/issues/134)) ([f38c491](https://github.com/digitalrelab/Starlight/commit/f38c491ebad094e87032daa3ee596b2689c15d6c))
+* **viewer:** invite writing in empty markdown files, and hide placeholders in read-only editors ([#139](https://github.com/digitalrelab/Starlight/issues/139)) ([b171608](https://github.com/digitalrelab/Starlight/commit/b17160868d23ca083150ffea5933eafbd454a7b8))
+* **viewer:** open details by default and add an Up next card for navigating files ([#141](https://github.com/digitalrelab/Starlight/issues/141)) ([6dcc224](https://github.com/digitalrelab/Starlight/commit/6dcc2242b673565e7fbc9d39293b5236794201e4))
+* **viewer:** put folder navigation first in the sidebar and let it collapse ([#147](https://github.com/digitalrelab/Starlight/issues/147)) ([3c33d29](https://github.com/digitalrelab/Starlight/commit/3c33d2977707da1c347c7a712c8d7b95ea7757e8))
+* **viewer:** replace Up next with folder navigation under the details ([#146](https://github.com/digitalrelab/Starlight/issues/146)) ([84682ca](https://github.com/digitalrelab/Starlight/commit/84682ca5f961bf260d045163a2047005f383b821))
+* **viewer:** show embedded cover art in the audio player ([#136](https://github.com/digitalrelab/Starlight/issues/136)) ([64b8a87](https://github.com/digitalrelab/Starlight/commit/64b8a871e533158310b72074da82fbff18c40c76))
+* **viewer:** show the open file's rendition in the title ([#148](https://github.com/digitalrelab/Starlight/issues/148)) ([cb6cb1d](https://github.com/digitalrelab/Starlight/commit/cb6cb1d65101ac13a2fbd9ef0db687be991a448a))
+
+
+### Bug Fixes
+
+* **agent:** let running tool lines shimmer without a spinner ([#131](https://github.com/digitalrelab/Starlight/issues/131)) ([1152fc9](https://github.com/digitalrelab/Starlight/commit/1152fc9c09998274ffbcc1eb3eb9a5cb7cdcb953))
+* **shell:** keep the first sidebar item's focus ring from clipping ([#149](https://github.com/digitalrelab/Starlight/issues/149)) ([2c88ca1](https://github.com/digitalrelab/Starlight/commit/2c88ca138f2b569f6a8d2a2044453884db0d00cf))
+
 ## [0.6.0](https://github.com/digitalrelab/Starlight/compare/v0.5.0...v0.6.0) (2026-11-28)
 
 
