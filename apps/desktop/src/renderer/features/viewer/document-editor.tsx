@@ -1,5 +1,6 @@
 import type { EntryRef } from "@starlight/client";
 import { MarkdownEditor, type MarkdownEditorProps } from "@starlight/markdown/editor";
+import { useFind } from "#renderer/features/editor/find.tsx";
 import { useSlashCommands } from "#renderer/features/editor/slash-commands.tsx";
 import { useFollowLink } from "#renderer/features/references/use-follow-link.ts";
 import { useMentions } from "#renderer/features/references/use-mentions.tsx";
@@ -12,12 +13,14 @@ interface Props extends Omit<MarkdownEditorProps, "extensions" | "variant" | "on
 export const DocumentEditor = ({ projectId, file, ...props }: Props) => {
   const slash = useSlashCommands();
   const mentions = useMentions({ projectId, relativeTo: file });
+  const find = useFind();
   const followLink = useFollowLink(file);
   return (
     <>
+      {find.element}
       <MarkdownEditor
         {...props}
-        extensions={[slash.extension, mentions.extension]}
+        extensions={[slash.extension, mentions.extension, find.extension]}
         onFollowLink={followLink}
       />
       {slash.element}

@@ -1,5 +1,5 @@
 import { EntryId, EntryKind, FileId, SourceId } from "@starlight/contracts";
-import { EntryStore, type StoredEntry } from "@starlight/core";
+import { EntryStore, type StoredEntry, type UncatalogedEntry } from "@starlight/core";
 import { Array as Arr, Effect, Layer, Option, Schema } from "effect";
 import { SqlClient, SqlSchema } from "effect/sql";
 import { BATCH_SIZE, batched } from "./batched.ts";
@@ -34,6 +34,8 @@ const toEntry = (row: typeof Row.Type): StoredEntry => ({
 });
 
 const Found = Schema.Struct({ ...Row.fields, source: SourceId, parent: EntryId });
+
+const Uncataloged = Schema.Struct({ ...Row.fields, parent: EntryId, cataloged: Schema.Number });
 
 const Removed = Schema.Struct({ file_id: Schema.NullOr(FileId) });
 
@@ -107,6 +109,25 @@ export const SqliteEntryStoreLive = Layer.effect(EntryStore)(
               LIMIT ${limit}
             `;
       },
+    });
+
+    const uncataloged = SqlSchema.findAll({
+      Request: Schema.Struct({
+        source: Schema.String,
+        version: Schema.Number,
+        after: Schema.NullOr(
+          Schema.Struct({ cataloged: Schema.Number, parent: Schema.String, id: Schema.String }),
+        ),
+        limit: Schema.Number,
+      }),
+      Result: Uncataloged,
+      execute: ({ source, version, after, limit }) => sql`
+        SELECT parent, cataloged, ${sql.literal(COLUMNS)} FROM entries
+        WHERE source = ${source} AND kind = 'file' AND ignored = 0 AND concealed = 0 AND cataloged < ${version}
+        ${after ? sql`AND (cataloged, parent, id) > (${after.cataloged}, ${after.parent}, ${after.id})` : sql.literal("")}
+        ORDER BY cataloged, parent, id
+        LIMIT ${limit}
+      `,
     });
 
     const remove = SqlSchema.findAll({
@@ -184,7 +205,11 @@ export const SqliteEntryStoreLive = Layer.effect(EntryStore)(
                 ignored = excluded.ignored,
                 concealed = excluded.concealed,
                 words = excluded.words,
-                file_id = COALESCE(entries.file_id, excluded.file_id)
+                file_id = COALESCE(entries.file_id, excluded.file_id),
+                cataloged = CASE
+                  WHEN entries.size = excluded.size AND entries.modified_at = excluded.modified_at THEN entries.cataloged
+                  ELSE 0
+                END
             `;
             const concealing = batch.filter((entry) => entry.kind === "directory" && concealed(entry));
             if (concealing.length > 0) {
@@ -215,6 +240,28 @@ export const SqliteEntryStoreLive = Layer.effect(EntryStore)(
             Effect.map((removed) => removed.flat().flatMap(({ file_id }) => (file_id ? [file_id] : []))),
             Effect.orDie,
           ),
+      uncataloged: (source, version, after, limit) =>
+        uncataloged({ source, version, after, limit }).pipe(
+          Effect.map((rows) =>
+            rows.map((row): UncatalogedEntry => ({
+              ...toEntry(row),
+              parent: row.parent,
+              cataloged: row.cataloged,
+            })),
+          ),
+          Effect.orDie,
+        ),
+      markCataloged: (source, entries, version) =>
+        inBatches(entries, (batch) =>
+          Effect.forEach(
+            batch,
+            ({ id, size, modifiedAt }) => sql`
+              UPDATE entries SET cataloged = ${version}
+              WHERE source = ${source} AND id = ${id} AND size = ${size} AND modified_at = ${modifiedAt}
+            `,
+            { discard: true },
+          ),
+        ),
     });
   }),
 );

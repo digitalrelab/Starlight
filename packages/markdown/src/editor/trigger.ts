@@ -19,7 +19,7 @@ import {
 } from "@codemirror/view";
 import type { SyntaxNode } from "@lezer/common";
 import { useState } from "react";
-import { type Store, storeOf } from "./store.ts";
+import { type Store, storeOf } from "@starlight/editor/store";
 
 export interface TriggerSource<Choice> {
   readonly character: string;
