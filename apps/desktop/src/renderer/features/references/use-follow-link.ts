@@ -11,7 +11,7 @@ export const useFollowLink = (base: LinkBase | null = null) => {
   const navigate = useNavigate();
 
   const openEntry = async (ref: EntryRef) => {
-    const link = entryLink(ref, await queryClient.fetchQuery(queries.entryLocation(ref)));
+    const link = entryLink(await queryClient.fetchQuery(queries.locatedEntry(ref)));
     if (link) await navigate(link);
   };
 

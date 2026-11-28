@@ -39,6 +39,7 @@ const Still = ({ entry, media, width, onOpen }: StillProps) => (
 interface Props extends DetailPaneProps {
   readonly projectId: string;
   readonly directory: EntryRef;
+  readonly directoryName: string;
   readonly entry: Entry;
   readonly defers: boolean;
   readonly onOpen: () => void;
@@ -50,6 +51,7 @@ export const PreviewColumn = ({
   elementId,
   width,
   directory,
+  directoryName,
   entry,
   defers,
   onOpen,
@@ -67,7 +69,9 @@ export const PreviewColumn = ({
         className="px-1 font-medium"
         finalFocus={finalFocus}
       />
-      {settled ? <Inspector projectId={projectId} directory={directory} entry={entry} /> : null}
+      {settled ? (
+        <Inspector projectId={projectId} directory={directory} directoryName={directoryName} entry={entry} />
+      ) : null}
     </DetailPane>
   );
 };

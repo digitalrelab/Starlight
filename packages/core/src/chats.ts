@@ -16,7 +16,19 @@ import {
   type ProjectId,
   type ProjectNotFound,
 } from "@starlight/contracts";
-import { Cause, Clock, Context, Effect, FiberMap, Layer, Option, PubSub, Schedule, Stream } from "effect";
+import {
+  Cause,
+  Clock,
+  Context,
+  Effect,
+  Exit,
+  FiberMap,
+  Layer,
+  Option,
+  PubSub,
+  Schedule,
+  Stream,
+} from "effect";
 import {
   type AgentProviderDriver,
   AgentProviderDrivers,
@@ -35,6 +47,7 @@ const TITLE_LENGTH = 80;
 const BATCH_SIZE = 256;
 const BATCH_WINDOW = "33 millis";
 const SAVE_INTERVAL = "1 second";
+const UNSAVED = "This reply isn't saved yet. Starlight will keep trying.";
 
 const INLINE_LINK = /\[((?:\\.|[^\]\\])*)\]\([^)\s]*\)/g;
 
@@ -62,6 +75,11 @@ const endParts = (parts: ReadonlyArray<MessagePart>, ending: Ending | null): Rea
   ),
   ...(ending ? [ending] : []),
 ];
+
+const withUnsavedNotice = (reply: ChatMessage): ChatMessage => ({
+  ...reply,
+  parts: [...reply.parts, { _tag: "Failed", message: UNSAVED }],
+});
 
 const changeOf = (
   event: Exclude<AgentTurnEvent, { readonly _tag: "SessionOpened" }>,
@@ -119,6 +137,8 @@ export class Chats extends Context.Service<
       const settled = yield* PubSub.unbounded<AgentProviderId>();
       const turns = yield* FiberMap.make<ChatId>();
       const drafts = new Map<ChatId, Draft>();
+      const unsaved = new Map<ChatId, ChatMessage>();
+      const retries = yield* FiberMap.make<ChatId>();
 
       const publish = (chatId: ChatId, event: ChatEvent) => PubSub.publish(events, { chatId, event });
 
@@ -140,14 +160,34 @@ export class Chats extends Context.Service<
         return error instanceof Error ? error.message : String(error);
       };
 
+      const saveUnsaved = (chatId: ChatId) =>
+        Effect.gen(function* () {
+          const reply = unsaved.get(chatId);
+          if (!reply) return;
+          yield* store.append(chatId, reply);
+          unsaved.delete(chatId);
+          yield* publish(chatId, { _tag: "MessageChanged", message: reply });
+        });
+
       const finish = (chatId: ChatId, provider: AgentProviderId, ending: Ending | null) =>
         Effect.gen(function* () {
           const draft = drafts.get(chatId);
           if (!draft) return;
           const reply = yield* message(draft.id, "assistant", endParts(draft.parts, ending));
-          yield* store.append(chatId, reply);
+          const saved = yield* Effect.exit(store.append(chatId, reply));
           drafts.delete(chatId);
-          yield* publish(chatId, { _tag: "MessageAdded", message: reply });
+          if (Exit.isSuccess(saved)) {
+            yield* publish(chatId, { _tag: "MessageChanged", message: reply });
+          } else {
+            unsaved.set(chatId, reply);
+            yield* Effect.logError("A reply could not be saved", saved.cause);
+            yield* publish(chatId, { _tag: "MessageChanged", message: withUnsavedNotice(reply) });
+            yield* FiberMap.run(
+              retries,
+              chatId,
+              saveUnsaved(chatId).pipe(Effect.sandbox, Effect.retry(Schedule.spaced(SAVE_INTERVAL))),
+            );
+          }
           yield* PubSub.publish(settled, provider);
         }).pipe(Effect.uninterruptible);
 
@@ -217,10 +257,11 @@ export class Chats extends Context.Service<
         const chatId = stored.chat.id;
         drafts.set(chatId, draft);
         yield* Effect.gen(function* () {
+          yield* saveUnsaved(chatId);
           const prompt = yield* message(yield* ids.next, "user", [{ _tag: "Text", text }]);
           yield* store.append(chatId, prompt);
           yield* audit.record({ actor: yield* CurrentActor, action: "SendMessage", target: chatId });
-          yield* publish(chatId, { _tag: "MessageAdded", message: prompt });
+          yield* publish(chatId, { _tag: "MessageChanged", message: prompt });
           yield* publish(chatId, { _tag: "DraftStarted", draft });
         }).pipe(Effect.onError(() => release(chatId)));
         yield* FiberMap.run(turns, chatId, respond(stored, driver, text, model));
@@ -228,11 +269,15 @@ export class Chats extends Context.Service<
       });
 
       const get = (id: ChatId) =>
-        Effect.map(find(id), ({ chat, messages }): ChatDetail => ({
-          chat,
-          messages,
-          draft: drafts.get(id) ?? null,
-        }));
+        Effect.map(find(id), ({ chat, messages }): ChatDetail => {
+          const reply = unsaved.get(id);
+          return {
+            chat,
+            messages:
+              reply && messages.at(-1)?.id !== reply.id ? [...messages, withUnsavedNotice(reply)] : messages,
+            draft: drafts.get(id) ?? null,
+          };
+        });
 
       for (const { chatId, reply } of yield* store.unfinished) {
         yield* store
@@ -273,7 +318,9 @@ export class Chats extends Context.Service<
         remove: Effect.fn("Chats.remove")(function* (id) {
           const { chat, session } = yield* find(id);
           yield* FiberMap.remove(turns, id);
+          yield* FiberMap.remove(retries, id);
           drafts.delete(id);
+          unsaved.delete(id);
           yield* store.remove(id);
           const driver = drivers.get(chat.provider);
           if (driver && Option.isSome(session)) yield* driver.forget(session.value);

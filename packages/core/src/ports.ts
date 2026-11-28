@@ -162,7 +162,6 @@ export interface UncatalogedEntry extends StoredEntry {
 
 export interface FoundEntry extends StoredEntry {
   readonly source: SourceId;
-  readonly parent: EntryId;
 }
 
 export interface EntryQuery {

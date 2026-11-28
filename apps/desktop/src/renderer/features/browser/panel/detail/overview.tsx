@@ -69,12 +69,19 @@ const Overview = ({ title, count, cover, entries, ...pane }: OverviewProps) => (
 interface Props extends DetailPaneProps {
   readonly projectId: string;
   readonly directory: EntryRef | null;
-  readonly name: string;
+  readonly directoryName: string;
   readonly entries: ReadonlyArray<Entry> | undefined;
   readonly selection: SelectionStore;
 }
 
-export const OverviewColumn = ({ projectId, directory, name, entries, selection, ...pane }: Props) => {
+export const OverviewColumn = ({
+  projectId,
+  directory,
+  directoryName,
+  entries,
+  selection,
+  ...pane
+}: Props) => {
   const ids = useSelectedIds(selection);
   const byId = new Map(entries?.map((entry) => [selectionId(entry), entry]));
   const selected = [...ids].flatMap((id) => byId.get(id) ?? []);
@@ -89,7 +96,7 @@ export const OverviewColumn = ({ projectId, directory, name, entries, selection,
   ) : (
     <Overview
       {...pane}
-      title={name}
+      title={directoryName}
       count={entries && formatItems(entries.length)}
       cover={<KindIcon kind="folder" className="size-10" />}
       entries={entries ?? []}

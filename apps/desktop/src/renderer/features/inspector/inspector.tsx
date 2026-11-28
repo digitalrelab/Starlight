@@ -1,4 +1,4 @@
-import type { Entry, EntryRef, FileDetails, Property } from "@starlight/client";
+import { type Entry, type EntryRef, type FileDetails, mediaTypeOf, type Property } from "@starlight/client";
 import { shadeOf } from "@starlight/color";
 import { Badge, cn, Details, PanelCard, Swatch, Tooltip } from "@starlight/ui";
 import { formatDuration } from "@starlight/media-player";
@@ -64,10 +64,16 @@ const PropertyCard = ({ namespace, properties }: PropertyCardProps) => {
   );
 };
 
-const FileDetailsCard = ({ details }: { readonly details: FileDetails }) => (
+interface FileDetailsCardProps {
+  readonly entry: Entry;
+  readonly directoryName: string;
+  readonly details: FileDetails;
+}
+
+const FileDetailsCard = ({ entry, directoryName, details }: FileDetailsCardProps) => (
   <DetailsCard>
-    <Details.Row label="Kind">{details.mediaType ?? "File"}</Details.Row>
-    <Details.Row label="Size">{formatSize(details.size)}</Details.Row>
+    <Details.Row label="Kind">{mediaTypeOf(entry.name) ?? "File"}</Details.Row>
+    <Details.Row label="Size">{formatSize(entry.size)}</Details.Row>
     {details.dimensions ? (
       <Details.Row label="Dimensions">
         {formatNumber(details.dimensions.width)} × {formatNumber(details.dimensions.height)}
@@ -76,9 +82,9 @@ const FileDetailsCard = ({ details }: { readonly details: FileDetails }) => (
     {details.duration === null ? null : (
       <Details.Row label="Duration">{formatDuration(details.duration)}</Details.Row>
     )}
-    <Details.Row label="Folder">{details.folderName}</Details.Row>
-    <Details.Row label="Created">{formatDate(details.createdAt)}</Details.Row>
-    <Details.Row label="Modified">{formatDate(details.modifiedAt)}</Details.Row>
+    <Details.Row label="Folder">{directoryName}</Details.Row>
+    <Details.Row label="Created">{formatDate(entry.createdAt)}</Details.Row>
+    <Details.Row label="Modified">{formatDate(entry.modifiedAt)}</Details.Row>
     {details.palette.length > 0 ? (
       <Details.Row label="Palette">
         <Palette palette={details.palette} />
@@ -90,20 +96,21 @@ const FileDetailsCard = ({ details }: { readonly details: FileDetails }) => (
 interface Props {
   readonly projectId: string;
   readonly directory: EntryRef;
+  readonly directoryName: string;
   readonly entry: Entry;
 }
 
-export const Inspector = ({ projectId, directory, entry }: Props) => {
+export const Inspector = ({ projectId, directory, directoryName, entry }: Props) => {
   const { queries } = useStarlight();
   const { data: details } = useQuery({
-    ...queries.fileDetails(projectId, directory, entry.ref),
+    ...queries.fileDetails(projectId, directory, entry),
     placeholderData: (previous) => (previous?.fileId === entry.fileId ? previous : undefined),
   });
   return (
     <InspectorCards>
       {details ? (
         <>
-          <FileDetailsCard details={details} />
+          <FileDetailsCard entry={entry} directoryName={directoryName} details={details} />
           {[...Map.groupBy(details.properties, (property) => property.namespace)].map(
             ([namespace, properties]) => (
               <PropertyCard key={namespace} namespace={namespace} properties={properties} />

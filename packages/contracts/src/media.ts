@@ -1,5 +1,5 @@
 import { Schema } from "effect";
-import { EntryRef, FileId } from "./ids.ts";
+import { FileId } from "./ids.ts";
 import { Property } from "./property.ts";
 
 export const FileToken = Schema.String.pipe(Schema.brand("FileToken"));
@@ -33,7 +33,6 @@ export const Media = Schema.Struct({
   ...Dimensions.fields,
   duration: Schema.NullOr(Schema.Number),
   ...MediaAppearance.fields,
-  ref: EntryRef,
   fileId: FileId,
   token: FileToken,
 });
@@ -41,7 +40,7 @@ export type Media = typeof Media.Type;
 
 export const MediaUpdate = Schema.Struct({
   ...MediaAppearance.fields,
-  ref: EntryRef,
+  fileId: FileId,
 });
 export type MediaUpdate = typeof MediaUpdate.Type;
 
@@ -54,11 +53,6 @@ export type FileSource = typeof FileSource.Type;
 
 export const FileDetails = Schema.Struct({
   fileId: FileId,
-  folderName: Schema.String,
-  size: Schema.Number,
-  createdAt: Schema.Number,
-  modifiedAt: Schema.Number,
-  mediaType: Schema.NullOr(Schema.String),
   dimensions: Schema.NullOr(Dimensions),
   duration: Schema.NullOr(Schema.Number),
   palette: Palette,

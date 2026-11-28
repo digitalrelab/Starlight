@@ -1,10 +1,11 @@
 {
   "name": "@starlight/desktop",
-  "version": "0.8.0",
+  "version": "0.9.0",
   "private": true,
   "type": "module",
   "main": "./out/main/index.js",
   "imports": {
+    "#build/*": "./build/*",
     "#*": "./src/*"
   },
   "scripts": {
