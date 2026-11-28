@@ -7,14 +7,21 @@ import {
   type Rendition,
   type ProjectId,
   type SourceError,
+  type SourceId,
+  type SourceKey,
   VersionConflict,
   type WriteError,
 } from "@starlight/contracts";
-import { Context, Effect, Layer, Option } from "effect";
+import { Context, Effect, Layer, Option, RcMap, Semaphore } from "effect";
 import { EntryIndex } from "./entry-index.ts";
 import { Catalog } from "./catalog.ts";
 import { AuditLog, CurrentActor, FileTokens, Renditions, type SourceEntry, versionOf } from "./ports.ts";
 import { type MountedEntry, Projects } from "./projects.ts";
+
+interface FileIdentity {
+  readonly source: SourceId;
+  readonly key: SourceKey;
+}
 
 export interface OpenedFile {
   readonly entry: SourceEntry;
@@ -44,6 +51,12 @@ export class Files extends Context.Service<
       const index = yield* EntryIndex;
       const audit = yield* AuditLog;
       const renditions = yield* Renditions;
+      const locks = yield* RcMap.make({ lookup: (_file: FileIdentity) => Semaphore.make(1) });
+
+      const oneAtATime = <A, E, R>(file: FileIdentity, writing: Effect.Effect<A, E, R>) =>
+        Effect.scoped(
+          Effect.flatMap(RcMap.get(locks, file), (lock) => lock.withPermit(Effect.uninterruptible(writing))),
+        );
 
       const bind = Effect.fnUntraced(function* ({ mount, driver, ref: file, entry }: MountedEntry) {
         const folder = { source: file.source, id: driver.parent(file.id) };
@@ -95,8 +108,16 @@ export class Files extends Context.Service<
         }),
         write: Effect.fn("Files.write")(function* (projectId, requested, content, base) {
           const { driver, ref: file, entry } = yield* projects.locateFile(projectId, requested);
-          if (versionOf(entry) !== base) return yield* new VersionConflict({ entry: requested });
-          const written = yield* driver.write(file.id, content);
+          const written = yield* oneAtATime(
+            { source: file.source, key: entry.key },
+            driver.stat(file.id).pipe(
+              Effect.filterOrFail(
+                (current) => versionOf(current) === base,
+                () => new VersionConflict({ entry: requested }),
+              ),
+              Effect.andThen(driver.write(file.id, content)),
+            ),
+          );
           yield* audit.record({
             actor: yield* CurrentActor,
             action: "WriteFile",
