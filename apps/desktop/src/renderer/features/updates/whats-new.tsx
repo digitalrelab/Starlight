@@ -28,7 +28,7 @@ export const WhatsNew = ({
       <>
         <ChangeList changes={features.slice(0, featureLimit)} />
         {features.length > featureLimit ? (
-          <Link to="/settings/updates" className="w-fit text-link hover:underline">
+          <Link to="/settings/updates" className="link w-fit hover:underline">
             See all
           </Link>
         ) : null}

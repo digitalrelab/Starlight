@@ -75,7 +75,9 @@ function Appearance() {
           <Item.Root>
             <Item.Content>
               <Item.Title htmlFor="pointer-cursors">Use pointer cursors</Item.Title>
-              <Item.Description>Show a hand cursor over anything you can click</Item.Description>
+              <Item.Description>
+                Show a hand cursor over anything you can click, not just links
+              </Item.Description>
             </Item.Content>
             <Switch
               id="pointer-cursors"
