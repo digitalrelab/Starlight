@@ -1,22 +1,18 @@
 import type { IconSvgElement } from "@hugeicons/react";
 import { ArrowLeft01Icon } from "@hugeicons-pro/core-stroke-rounded";
-import { AlertDialog } from "@base-ui/react";
+import { Dialog } from "@base-ui/react";
 import { cn } from "cn";
-import type { ComponentProps } from "react";
 import { dialogRow, dialogRows } from "./dialog.ts";
 import { HoldButton } from "./hold-button.tsx";
 import { Icon } from "./icon.tsx";
-import { Prompt } from "./prompt.tsx";
+import { Prompt, type PromptProps } from "./prompt.tsx";
 
-export interface ConfirmDialogProps {
-  readonly open: boolean;
-  readonly onOpenChange: (open: boolean) => void;
+export interface ConfirmDialogProps extends Pick<PromptProps, "open" | "onOpenChange" | "finalFocus"> {
   readonly action: string;
   readonly subject: string;
   readonly message: string;
   readonly icon: IconSvgElement;
   readonly onConfirm: () => void;
-  readonly finalFocus?: ComponentProps<typeof AlertDialog.Popup>["finalFocus"];
 }
 
 export const ConfirmDialog = ({
@@ -35,14 +31,14 @@ export const ConfirmDialog = ({
         {subject}
       </span>
     </div>
-    <AlertDialog.Description className="flex min-h-14 items-center px-dialog text-lg">
+    <Dialog.Description className="flex min-h-14 items-center px-dialog text-lg">
       {message}
-    </AlertDialog.Description>
+    </Dialog.Description>
     <div className={dialogRows}>
-      <AlertDialog.Close autoFocus className={dialogRow}>
+      <Dialog.Close autoFocus className={dialogRow}>
         <Icon icon={ArrowLeft01Icon} className="text-subtle" />
         Cancel
-      </AlertDialog.Close>
+      </Dialog.Close>
       <HoldButton
         className={cn(dialogRow, "text-danger")}
         onConfirm={() => {

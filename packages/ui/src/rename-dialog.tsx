@@ -4,11 +4,9 @@ import { cn } from "cn";
 import { useState } from "react";
 import { dialogRow, dialogRows } from "./dialog.ts";
 import { Icon } from "./icon.tsx";
-import { Prompt } from "./prompt.tsx";
+import { Prompt, type PromptProps } from "./prompt.tsx";
 
-export interface RenameDialogProps {
-  readonly open: boolean;
-  readonly onOpenChange: (open: boolean) => void;
+export interface RenameDialogProps extends Pick<PromptProps, "open" | "onOpenChange"> {
   readonly noun: string;
   readonly value: string;
   readonly onRename: (name: string) => void;

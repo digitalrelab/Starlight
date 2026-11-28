@@ -1,8 +1,6 @@
 import { AlertDialog, Dialog } from "@base-ui/react";
-import { cn } from "cn";
-import { type ComponentProps, type ReactNode, useLayoutEffect, useSyncExternalStore } from "react";
-import { dialogBackdrop, dialogPopup, dialogViewport } from "./dialog.ts";
-import { useFullscreenElement } from "./fullscreen.ts";
+import { type ReactNode, useLayoutEffect, useSyncExternalStore } from "react";
+import { DialogFrame, type DialogFrameProps } from "./dialog-frame.tsx";
 
 let openPrompts = 0;
 const listeners = new Set<() => void>();
@@ -23,16 +21,15 @@ export const usePromptOpen = () => useSyncExternalStore(subscribe, () => openPro
 
 const ROOTS = { dialog: Dialog.Root, alertdialog: AlertDialog.Root };
 
-interface Props {
+export interface PromptProps extends Pick<DialogFrameProps, "finalFocus"> {
   readonly role: keyof typeof ROOTS;
   readonly open: boolean;
   readonly onOpenChange: (open: boolean) => void;
   readonly title: string;
-  readonly finalFocus?: ComponentProps<typeof Dialog.Popup>["finalFocus"];
   readonly children: ReactNode;
 }
 
-export const Prompt = ({ role, open, onOpenChange, title, finalFocus, children }: Props) => {
+export const Prompt = ({ role, open, onOpenChange, title, finalFocus, children }: PromptProps) => {
   const Root = ROOTS[role];
 
   useLayoutEffect(() => {
@@ -43,15 +40,10 @@ export const Prompt = ({ role, open, onOpenChange, title, finalFocus, children }
 
   return (
     <Root open={open} onOpenChange={onOpenChange}>
-      <Dialog.Portal container={useFullscreenElement()}>
-        <Dialog.Backdrop className={dialogBackdrop} />
-        <Dialog.Viewport className={dialogViewport}>
-          <Dialog.Popup className={cn(dialogPopup, "w-120")} finalFocus={finalFocus}>
-            <Dialog.Title className="sr-only">{title}</Dialog.Title>
-            {children}
-          </Dialog.Popup>
-        </Dialog.Viewport>
-      </Dialog.Portal>
+      <DialogFrame className="w-120" finalFocus={finalFocus}>
+        <Dialog.Title className="sr-only">{title}</Dialog.Title>
+        {children}
+      </DialogFrame>
     </Root>
   );
 };
