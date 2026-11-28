@@ -373,6 +373,11 @@ export interface StoredChat {
   readonly session: Option.Option<string>;
 }
 
+export interface UnfinishedReply {
+  readonly chatId: ChatId;
+  readonly reply: ChatMessage;
+}
+
 export class ChatStore extends Context.Service<
   ChatStore,
   {
@@ -385,6 +390,8 @@ export class ChatStore extends Context.Service<
       readonly title: string;
     }) => Effect.Effect<Chat>;
     readonly append: (id: ChatId, message: ChatMessage) => Effect.Effect<void>;
+    readonly saveUnfinished: (id: ChatId, reply: ChatMessage) => Effect.Effect<void>;
+    readonly unfinished: Effect.Effect<ReadonlyArray<UnfinishedReply>>;
     readonly saveSession: (id: ChatId, session: string) => Effect.Effect<void>;
     readonly saveModel: (id: ChatId, model: ModelChoice) => Effect.Effect<void>;
     readonly rename: (id: ChatId, title: string) => Effect.Effect<void>;

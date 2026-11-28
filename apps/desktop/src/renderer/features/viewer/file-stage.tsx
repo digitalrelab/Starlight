@@ -2,8 +2,7 @@ import { type Entry, type EntryRef, type FileSource, textCodec } from "@starligh
 import type { EditorProps } from "@starlight/editor";
 import { ScrollArea } from "@starlight/ui";
 import { useQuery } from "@tanstack/react-query";
-import { type ReactNode, Suspense, useContext } from "react";
-import { createPortal } from "react-dom";
+import { type ReactNode, Suspense } from "react";
 import { useStarlight } from "#renderer/lib/context.ts";
 import { FileSessionBanner } from "#renderer/features/files/file-session-banner.tsx";
 import { itemKindOf } from "#renderer/features/files/kind-icon.tsx";
@@ -30,13 +29,12 @@ interface DocumentFileProps extends FileProps {
 
 const DocumentFile = ({ projectId, entry, source, composing, children }: DocumentFileProps) => {
   const { session, document, status, unsaved } = useFileSession(projectId, entry.ref, source, textCodec);
-  const statusSlot = useContext(StatusSlot);
   if (!document)
     return status === "failed" ? <Notice kind={itemKindOf(entry)}>Can’t open this file</Notice> : null;
   return (
     <>
       <FileSessionBanner status={status} session={session} />
-      {unsaved && statusSlot ? createPortal(<UnsavedDot />, statusSlot) : null}
+      <StatusSlot.Fill>{unsaved ? <UnsavedDot /> : null}</StatusSlot.Fill>
       <ScrollArea className="h-full" contentClassName="flex min-h-full flex-col">
         <Suspense key={document.revision} fallback={null}>
           {children({

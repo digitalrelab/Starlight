@@ -1,6 +1,6 @@
 import { createFileRoute, Outlet } from "@tanstack/react-router";
-import { AgentShell } from "#renderer/features/agent/agent-shell.tsx";
-import { MainShell } from "#renderer/features/shell/main-shell.tsx";
+import { AgentSidebar } from "#renderer/features/agent/agent-sidebar.tsx";
+import { MainSidebar } from "#renderer/features/shell/main-sidebar.tsx";
 import { useScope } from "#renderer/features/shell/use-scope.ts";
 
 export const Route = createFileRoute("/_app")({
@@ -11,13 +11,10 @@ export const Route = createFileRoute("/_app")({
 function AppLayout() {
   const { agent, projectId } = useScope();
 
-  return agent ? (
-    <AgentShell>
+  return (
+    <>
+      {agent ? <AgentSidebar /> : <MainSidebar activeProjectId={projectId} />}
       <Outlet />
-    </AgentShell>
-  ) : (
-    <MainShell activeProjectId={projectId}>
-      <Outlet />
-    </MainShell>
+    </>
   );
 }

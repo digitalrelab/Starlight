@@ -12,7 +12,7 @@ import { Chat, ChatBusy, ChatDetail, ChatEvent, ChatId, ChatNotFound, ModelUnava
 import { DiskUsage } from "./disk.ts";
 import { LocatedEntry } from "./location.ts";
 import { LinkBase } from "./reference.ts";
-import { CreatableKind, EntryChange, EntryIdentity, Listing, MoveOutcome } from "./entry.ts";
+import { CreatableKind, EntryChange, EntryIdentity, Listing, MoveOutcome, TrashOutcome } from "./entry.ts";
 import {
   DirectoryError,
   FileError,
@@ -99,6 +99,7 @@ export class HostRpcs extends RpcGroup.make(
   }),
   Rpc.make("TrashEntries", {
     payload: { projectId: ProjectId, directory: EntryRef, entries: Schema.Array(EntryIdentity) },
+    success: TrashOutcome,
     error: NamingError,
   }),
   Rpc.make("ListMedia", {
