@@ -88,14 +88,14 @@ export const FileViewer = ({
     if (previous) prefetch(previous);
   }, [prefetch, next, previous]);
 
-  const recover = useEffectEvent(() => {
-    const fallback = current ?? files[Math.min(shownAt, files.length - 1)];
+  const recover = useEffectEvent((found: Entry | undefined) => {
+    const fallback = found ?? files[Math.min(shownAt, files.length - 1)];
     if (fallback) onShow(fallback.ref);
     else onClose();
   });
   useEffect(() => {
-    if (listedAt < 0) recover();
-  }, [listedAt]);
+    if (listedAt < 0) recover(current);
+  }, [listedAt, current]);
 
   const showPrevious = previous && (() => onShow(previous.ref));
   const showNext = next && (() => onShow(next.ref));
