@@ -7,7 +7,7 @@ import { type Glyph, Icon, renderGlyph } from "./icon.tsx";
 import { listBody, listGroupLabel, listItem } from "./list.tsx";
 import { useFullscreenElement } from "./fullscreen.ts";
 import { popupSurface } from "./popup.ts";
-import { PopupScope, ScopedPopup } from "./open-popups.tsx";
+import { PopupScope, ScopedPopup } from "./popup-scope.tsx";
 
 const POSITIONING = { align: "start", sideOffset: 4, collisionPadding: 8 } as const;
 

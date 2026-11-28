@@ -5,7 +5,7 @@ import { cn } from "cn";
 import { Icon } from "./icon.tsx";
 import { useFullscreenElement } from "./fullscreen.ts";
 import { popupSurface } from "./popup.ts";
-import { PopupScope, ScopedPopup } from "./open-popups.tsx";
+import { PopupScope, ScopedPopup } from "./popup-scope.tsx";
 
 interface RootProps<Value extends string> {
   readonly value: Value;

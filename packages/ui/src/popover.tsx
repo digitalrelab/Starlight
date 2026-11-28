@@ -3,7 +3,7 @@ import type { ComponentProps } from "react";
 import { cn } from "cn";
 import { useFullscreenElement } from "./fullscreen.ts";
 import { popupSurface } from "./popup.ts";
-import { PopupScope, ScopedPopup } from "./open-popups.tsx";
+import { PopupScope, ScopedPopup } from "./popup-scope.tsx";
 
 export const Popover = (props: ComponentProps<typeof BasePopover.Root>) => (
   <PopupScope>{(actionsRef) => <BasePopover.Root {...props} actionsRef={actionsRef} />}</PopupScope>
