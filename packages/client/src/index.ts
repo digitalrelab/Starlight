@@ -21,6 +21,7 @@ export type {
   Listing,
   Media,
   ModelChoice,
+  Mount,
   Project,
   Property,
   Reference,

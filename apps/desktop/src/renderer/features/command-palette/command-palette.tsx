@@ -1,6 +1,5 @@
 import {
   FolderAddIcon,
-  FolderIcon,
   Message01Icon,
   MessageAdd01Icon,
   Navigation03Icon,
@@ -13,6 +12,8 @@ import { useState } from "react";
 import { Channel } from "#shared/channels.ts";
 import { COMMAND_PALETTE_KEY } from "#shared/command-palette.ts";
 import { chatLink, newChatLink } from "#renderer/features/agent/chat-links.ts";
+import { byRecentUse, projectDestination } from "#renderer/features/projects/project-memory.ts";
+import { ProjectAvatar } from "#renderer/features/projects/project-avatar.tsx";
 import { useCreateProject } from "#renderer/features/projects/use-create-project.ts";
 import { SETTINGS_SECTIONS } from "#renderer/features/settings/settings-pages.ts";
 import { useStarlight } from "#renderer/lib/context.ts";
@@ -61,11 +62,11 @@ const Palette = ({ createProject }: { readonly createProject: () => void }) => {
   const chats = useChatItems(projects);
   const entries = useEntryGroups(text, projectId ?? null);
 
-  const projectItems = projects.map(({ id, name }): CommandItem => ({
-    key: id,
-    label: name,
-    leading: <Icon icon={FolderIcon} />,
-    run: () => navigate({ to: "/p/$projectId", params: { projectId: id } }),
+  const projectItems = byRecentUse(projects).map((candidate): CommandItem => ({
+    key: candidate.id,
+    label: candidate.name,
+    leading: <ProjectAvatar project={candidate} />,
+    run: () => navigate(projectDestination(candidate.id)),
   }));
 
   const pages: ReadonlyArray<CommandItem> = [

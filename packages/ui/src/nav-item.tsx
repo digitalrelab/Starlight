@@ -1,14 +1,13 @@
-import type { IconSvgElement } from "@hugeicons/react";
 import { MoreHorizontalIcon } from "@hugeicons-pro/core-stroke-rounded";
 import { mergeProps, useRender } from "@base-ui/react";
 import { cn } from "cn";
 import type { ReactNode } from "react";
-import { Icon } from "./icon.tsx";
+import { type Glyph, renderGlyph } from "./icon.tsx";
 import { IconButton } from "./icon-button.tsx";
 import { ContextMenu, Menu } from "./menu.tsx";
 
 export interface NavItemProps extends useRender.ComponentProps<"button"> {
-  readonly icon?: IconSvgElement | undefined;
+  readonly icon?: Glyph | undefined;
   readonly menu?: { readonly label: string; readonly items: ReactNode } | undefined;
   readonly tone?: "neutral" | "warning";
 }
@@ -48,7 +47,7 @@ const NavItemControl = ({
           <>
             {icon ? (
               <span className={cn("flex group-aria-[current=page]:text-inherit", tones[tone].icon)}>
-                <Icon icon={icon} />
+                {renderGlyph(icon)}
               </span>
             ) : null}
             <span className="min-w-0 truncate text-left">{children}</span>

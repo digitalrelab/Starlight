@@ -1,5 +1,5 @@
 import { MessageAdd01Icon } from "@hugeicons-pro/core-stroke-rounded";
-import { NavItem } from "@starlight/ui";
+import { NavItem, NavSection } from "@starlight/ui";
 import { useSuspenseQuery } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
 import { useChatItems } from "#renderer/features/agent/chat-items.tsx";
@@ -11,14 +11,14 @@ export const ProjectChats = ({ projectId }: { readonly projectId: string }) => {
   const items = useChatItems(chats, projectId);
 
   return (
-    <div className="flex flex-col gap-px pl-4">
+    <>
       <NavItem
         icon={MessageAdd01Icon}
         render={<Link to="/p/$projectId/chats" params={{ projectId }} activeOptions={{ exact: true }} />}
       >
         New chat
       </NavItem>
-      {items.map(({ item }) => item)}
-    </div>
+      {items.length > 0 ? <NavSection title="Chats">{items.map(({ item }) => item)}</NavSection> : null}
+    </>
   );
 };
