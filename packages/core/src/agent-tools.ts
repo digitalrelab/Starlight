@@ -49,10 +49,14 @@ const plain = (value: string) =>
 
 const markdownLink = (label: string, url: string) => `[${label.replace(/[[\]\\]/g, "\\$&")}](${url})`;
 
+const linkTo = (name: string, path: string) => markdownLink(name, relativeUrlOf(path));
+
 type Item = Pick<Entry, "ref" | "name" | "kind" | "size" | "modifiedAt">;
 
-const describe = ({ name, kind, size, modifiedAt }: Item, path: string) =>
-  `- ${markdownLink(name, relativeUrlOf(path))}: ${kind === "directory" ? "folder" : `${size} bytes, modified ${new Date(modifiedAt).toISOString()}`}`;
+const describe = (item: Item, path: string) =>
+  item.kind === "directory"
+    ? `- ${linkTo(item.name, path)}: folder`
+    : `- ${linkTo(item.name, path)}: ${item.size} bytes, modified ${new Date(item.modifiedAt).toISOString()}`;
 
 const excerpt = (content: string, offset: number, limit: number, truncated: boolean) => {
   if (content === "") return text("The file is empty.");

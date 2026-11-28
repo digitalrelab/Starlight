@@ -65,21 +65,6 @@ export const SqliteEntryStoreLive = Layer.effect(EntryStore)(
     const visible = (includeHidden: boolean) =>
       includeHidden ? sql`ignored = 0` : sql`ignored = 0 AND concealed = 0`;
 
-    const foldersWithin = (roots: ReadonlyArray<typeof EntryRef.Encoded>) => sql`
-      SELECT source, parent FROM (SELECT DISTINCT source, parent FROM matched) AS folders
-      WHERE EXISTS (
-        WITH RECURSIVE above (id) AS (
-          SELECT folders.parent
-          UNION
-          SELECT entries.parent FROM entries JOIN above ON entries.source = folders.source AND entries.id = above.id
-        )
-        SELECT 1 FROM above
-        WHERE (folders.source, above.id) IN (
-          SELECT value ->> 'source', value ->> 'id' FROM json_each(${JSON.stringify(roots)})
-        )
-      )
-    `;
-
     const inBatches = batched(sql);
 
     const roots = SqlSchema.findAll({
@@ -131,13 +116,29 @@ export const SqliteEntryStoreLive = Layer.effect(EntryStore)(
                 sql`CASE instr(words, ${words}) WHEN 1 THEN 0 WHEN 0 THEN 2 ELSE 1 END, length(name), modified_at DESC`,
               ]
             : [sql`words >= ${words} AND words < ${successor(words)}`, sql`words`];
+        const inside = sql`
+          WHERE (source, parent) IN (
+            SELECT source, parent FROM (SELECT DISTINCT source, parent FROM matched) AS folders
+            WHERE EXISTS (
+              WITH RECURSIVE above (id) AS (
+                SELECT folders.parent
+                UNION
+                SELECT entries.parent FROM entries JOIN above ON entries.source = folders.source AND entries.id = above.id
+              )
+              SELECT 1 FROM above
+              WHERE (folders.source, above.id) IN (
+                SELECT value ->> 'source', value ->> 'id' FROM json_each(${JSON.stringify(within)})
+              )
+            )
+          )
+        `;
         return sql`
           WITH matched AS (
             SELECT source, parent, words, ${sql.literal(COLUMNS)} FROM entries
             WHERE ${matching} AND ${visible(includeHidden)} AND ${sql.literal(IN_GROUP[group])}
           )
           SELECT source, parent, ${sql.literal(COLUMNS)} FROM matched
-          ${within ? sql`WHERE (source, parent) IN (${foldersWithin(within)})` : sql.literal("")}
+          ${within ? inside : sql.literal("")}
           ORDER BY ${order}
           LIMIT ${limit}
         `;
