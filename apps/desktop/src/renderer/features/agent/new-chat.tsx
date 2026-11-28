@@ -4,22 +4,22 @@ import { useNavigate } from "@tanstack/react-router";
 import { useState } from "react";
 import { PageHeader } from "#renderer/features/shell/page-header.tsx";
 import { useStarlight } from "#renderer/lib/context.ts";
-import { chatDraft, useDraftChatOnLeave } from "./chat-drafts.ts";
+import { chatDraft, useKeepDraftChatOnLeave } from "./chat-drafts.ts";
 import { chatLink } from "./chat-links.ts";
 import { ModelComposer } from "./model-composer.tsx";
 
 interface Props {
   readonly project: Project | null;
-  readonly draft: string | undefined;
+  readonly draftId: string | undefined;
 }
 
-export const NewChat = ({ project, draft }: Props) => {
+export const NewChat = ({ project, draftId }: Props) => {
   const navigate = useNavigate();
   const { mutations } = useStarlight();
   const start = useMutation(mutations.startChat());
   const projectId = project?.id ?? null;
-  const [id] = useState(() => draft ?? crypto.randomUUID());
-  useDraftChatOnLeave(id, projectId);
+  const [id] = useState(() => draftId ?? crypto.randomUUID());
+  useKeepDraftChatOnLeave(id, projectId);
 
   return (
     <>

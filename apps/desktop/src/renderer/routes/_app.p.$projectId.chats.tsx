@@ -17,5 +17,5 @@ function ProjectNewChat() {
   const { queries } = useStarlight();
   const { data: project } = useSuspenseQuery(queries.project(projectId));
   usePrepareAgentProviders();
-  return <NewChat key={`${projectId}/${draft}`} project={project} draft={draft} />;
+  return <NewChat key={draft ?? projectId} project={project} draftId={draft} />;
 }

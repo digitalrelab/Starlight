@@ -42,7 +42,9 @@ export const useDraftChats = (projectId: string | null) =>
 
 export const discardDraftChat = (id: string) => {
   chatDraft(id).set("");
-  draftChats.set(draftChats.get().filter((draft) => draft.id !== id));
+  const current = draftChats.get();
+  const rest = current.filter((draft) => draft.id !== id);
+  if (rest.length < current.length) draftChats.set(rest);
 };
 
 const keepDraftChat = (draft: DraftChat) => {
@@ -51,7 +53,7 @@ const keepDraftChat = (draft: DraftChat) => {
   if (!current.some(({ id }) => id === draft.id)) draftChats.set([...current, draft]);
 };
 
-export const useDraftChatOnLeave = (id: string, projectId: string | null) =>
+export const useKeepDraftChatOnLeave = (id: string, projectId: string | null) =>
   useEffect(() => {
     const keep = () => keepDraftChat({ id, projectId, createdAt: Date.now() });
     window.addEventListener("pagehide", keep);
