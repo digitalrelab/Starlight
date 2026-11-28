@@ -7,6 +7,7 @@ import { type Glyph, Icon, renderGlyph } from "./icon.tsx";
 import { listBody, listGroupLabel, listItem } from "./list.tsx";
 import { useFullscreenElement } from "./fullscreen.ts";
 import { popupSurface } from "./popup.ts";
+import { OpenPopup, PopupActions } from "./popups.ts";
 
 const POSITIONING = { align: "start", sideOffset: 4, collisionPadding: 8 } as const;
 
@@ -46,18 +47,23 @@ const Filter = ({ children }: { readonly children: (settle: Settle) => ReactNode
 };
 
 interface BodyProps {
-  readonly finalFocus?: ComponentProps<typeof BaseMenu.Popup>["finalFocus"];
+  readonly finalFocus?: (() => HTMLElement | null) | undefined;
   readonly children: ReactNode;
 }
 
 const Body = ({ finalFocus, children }: BodyProps) => {
   const filter = use(FilterContext);
+  const popup = useRef<HTMLDivElement>(null);
   const list = useRef<HTMLDivElement>(null);
+  const focusMoved = () =>
+    document.activeElement !== document.body && !popup.current?.contains(document.activeElement);
   return (
     <BaseMenu.Popup
-      finalFocus={finalFocus}
+      ref={popup}
+      finalFocus={finalFocus && (() => (focusMoved() ? false : finalFocus()))}
       className={cn(popupSurface, "flex max-h-(--available-height) min-w-48 flex-col overflow-hidden")}
     >
+      <OpenPopup />
       <BaseMenu.Input
         aria-label="Filter"
         placeholder="Filter…"
@@ -80,13 +86,23 @@ const Body = ({ finalFocus, children }: BodyProps) => {
   );
 };
 
-const Root = ({ onOpenChangeComplete, ...props }: ComponentProps<typeof BaseMenu.Root>) => (
-  <Filter>
-    {(settle) => (
-      <BaseMenu.Root modal={false} onOpenChangeComplete={settle(onOpenChangeComplete)} {...props} />
-    )}
-  </Filter>
-);
+const Root = ({ onOpenChangeComplete, ...props }: ComponentProps<typeof BaseMenu.Root>) => {
+  const actions = useRef<BaseMenu.Root.Actions>(null);
+  return (
+    <PopupActions value={actions}>
+      <Filter>
+        {(settle) => (
+          <BaseMenu.Root
+            modal={false}
+            actionsRef={actions}
+            onOpenChangeComplete={settle(onOpenChangeComplete)}
+            {...props}
+          />
+        )}
+      </Filter>
+    </PopupActions>
+  );
+};
 
 const Popup = ({ finalFocus, children }: BodyProps) => (
   <BaseMenu.Portal container={useFullscreenElement()}>
@@ -159,11 +175,22 @@ const Separator = () => (
   <BaseMenu.Separator className="-mx-1.5 my-1.5 border-t border-default group-data-[filtering]/list:hidden" />
 );
 
-const ContextRoot = ({ onOpenChangeComplete, ...props }: ComponentProps<typeof BaseContextMenu.Root>) => (
-  <Filter>
-    {(settle) => <BaseContextMenu.Root onOpenChangeComplete={settle(onOpenChangeComplete)} {...props} />}
-  </Filter>
-);
+const ContextRoot = ({ onOpenChangeComplete, ...props }: ComponentProps<typeof BaseContextMenu.Root>) => {
+  const actions = useRef<BaseContextMenu.Root.Actions>(null);
+  return (
+    <PopupActions value={actions}>
+      <Filter>
+        {(settle) => (
+          <BaseContextMenu.Root
+            actionsRef={actions}
+            onOpenChangeComplete={settle(onOpenChangeComplete)}
+            {...props}
+          />
+        )}
+      </Filter>
+    </PopupActions>
+  );
+};
 
 const ContextTrigger = ({ onContextMenu, ...props }: ComponentProps<typeof BaseContextMenu.Trigger>) => (
   <BaseContextMenu.Trigger

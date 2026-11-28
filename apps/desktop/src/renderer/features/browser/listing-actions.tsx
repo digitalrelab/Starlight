@@ -4,9 +4,9 @@ import { ContextMenu, Menu } from "@starlight/ui";
 import { type KeyboardEvent, type ReactNode, useRef, useState } from "react";
 import { FavoriteMenuItem } from "#renderer/features/favorites/favorite-controls.tsx";
 import { itemIndexAt, listIn } from "./layouts/events.ts";
+import { prepareBlueprints } from "./naming/blueprints.ts";
 import { NewEntryItems, useNewEntry } from "./naming/new-entry.tsx";
 import { startRenaming } from "./naming/session.ts";
-import { useNamingMenu } from "./naming/use-naming-menu.ts";
 import { type SelectionStore, selectedEntries, selectionId } from "./selection.ts";
 import { TrashDialog, type Trashing } from "./trash-dialog.tsx";
 
@@ -23,7 +23,6 @@ const isTrashKey = (event: KeyboardEvent) =>
   (event.metaKey || event.ctrlKey) && !event.altKey && !event.shiftKey && event.key === "Backspace";
 
 export const ListingActions = ({ projectId, directory, entries, selection, disabled, children }: Props) => {
-  const { onOpenChange, finalFocus, start } = useNamingMenu();
   const create = useNewEntry();
   const [target, setTarget] = useState<Entry | null>(null);
   const [trashing, setTrashing] = useState<Trashing>({ open: false, entries: [] });
@@ -36,7 +35,12 @@ export const ListingActions = ({ projectId, directory, entries, selection, disab
 
   return (
     <>
-      <ContextMenu.Root disabled={disabled} onOpenChange={onOpenChange}>
+      <ContextMenu.Root
+        disabled={disabled}
+        onOpenChange={(open) => {
+          if (open) prepareBlueprints();
+        }}
+      >
         <ContextMenu.Trigger
           ref={listing}
           render={<div className="contents" />}
@@ -56,10 +60,10 @@ export const ListingActions = ({ projectId, directory, entries, selection, disab
         >
           {children}
         </ContextMenu.Trigger>
-        <ContextMenu.Popup finalFocus={finalFocus}>
+        <ContextMenu.Popup>
           {target ? (
             <>
-              <Menu.Item icon={PencilEdit02Icon} onClick={start(() => startRenaming(directory, target))}>
+              <Menu.Item icon={PencilEdit02Icon} onClick={() => startRenaming(directory, target)}>
                 Rename
               </Menu.Item>
               {target.kind === "file" || target.kind === "directory" ? (
@@ -71,10 +75,7 @@ export const ListingActions = ({ projectId, directory, entries, selection, disab
               </Menu.Item>
             </>
           ) : (
-            <NewEntryItems
-              pick={(blueprint) => void create({ projectId, directory, blueprint })}
-              start={start}
-            />
+            <NewEntryItems pick={(blueprint) => void create({ projectId, directory, blueprint })} />
           )}
         </ContextMenu.Popup>
       </ContextMenu.Root>

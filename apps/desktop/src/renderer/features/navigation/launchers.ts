@@ -1,8 +1,14 @@
+import { closePopups } from "@starlight/ui";
 import { defineStore, type Store } from "#renderer/lib/store.ts";
 
 const opened = defineStore<symbol | null>(null);
 
-export const closeLauncher = () => opened.set(null);
+export const closeOverlays = () => {
+  closePopups();
+  opened.set(null);
+};
+
+window.addEventListener("popstate", closeOverlays);
 
 export const defineLauncher = (): Store<boolean> => {
   const launcher = Symbol();
@@ -11,8 +17,10 @@ export const defineLauncher = (): Store<boolean> => {
     subscribe: opened.subscribe,
     get,
     set: (open) => {
-      if (open) opened.set(launcher);
-      else if (get()) opened.set(null);
+      if (open) {
+        closePopups();
+        opened.set(launcher);
+      } else if (get()) opened.set(null);
     },
   };
 };
