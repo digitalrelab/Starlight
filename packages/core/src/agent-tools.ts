@@ -5,11 +5,12 @@ import {
   mediaTypeOf,
   type ProjectId,
   referenceUrl,
-  relativeUrlOf,
 } from "@starlight/contracts";
-import { Clock, Context, Data, Effect, Layer, Option, Schema, Stream } from "effect";
+import { Clock, Context, Effect, Layer, Option, Schema, Stream } from "effect";
 import { Base64 } from "effect/encoding";
 import { AgentFilters, conditionOf } from "./agent-filters.ts";
+import { makeGitTools } from "./agent-git-tools.ts";
+import { type AgentChat, linkTo, markdownLink, plain, text, tool, ToolFailed } from "./agent-tool.ts";
 import { Entries } from "./entries.ts";
 import { Files, type OpenedFile } from "./files.ts";
 import { type AgentToolkit, type AgentToolResult, PdfText } from "./ports.ts";
@@ -28,29 +29,12 @@ const LIST_LIMIT = 500;
 const SEARCH_LIMIT = 100;
 
 const INSTRUCTIONS =
-  "This chat belongs to a project. You can read the project's files but not change them. A file or folder is linked by its path in the project, which starts with one of the project's folders, like [notes.md](Docs/notes.md). Pass the link to read_file or list_folder. Call search_files to find files and folders, or list_folder without a link to see the project's folders. When you mention a file or folder, link to it the same way, copying the path exactly.";
-
-class ToolFailed extends Data.TaggedError("ToolFailed")<{ readonly message: string }> {}
-
-const text = (value: string, failed = false): AgentToolResult => ({
-  content: [{ _tag: "Text", text: value }],
-  failed,
-});
+  "This chat belongs to a project. You can read the project's files but not change them. A file or folder is linked by its path in the project, which starts with one of the project's folders, like [notes.md](Docs/notes.md). Pass the link to read_file or list_folder. Call search_files to find files and folders, or list_folder without a link to see the project's folders. When you mention a file or folder, link to it the same way, copying the path exactly. The user chooses which Git repositories this chat is working in, and can change them at any time. Call git_status to see them, git_diff to see what changed, and git_log to see their history. You can't change anything in Git.";
 
 const image = (mediaType: string, content: Uint8Array): AgentToolResult => ({
   content: [{ _tag: "Image", mediaType, data: Base64.encode(content) }],
   failed: false,
 });
-
-const plain = (value: string) =>
-  value
-    .trim()
-    .replace(/\s+/g, " ")
-    .replace(/[!-/:-@[-`{-~]/g, "\\$&");
-
-const markdownLink = (label: string, url: string) => `[${label.replace(/[[\]\\]/g, "\\$&")}](${url})`;
-
-const linkTo = (name: string, path: string) => markdownLink(name, relativeUrlOf(path));
 
 const describe = (entry: Entry, path: string) =>
   entry.kind === "directory"
@@ -95,38 +79,11 @@ const readText = (file: OpenedFile, offset: number, limit: number) =>
     return excerpt(decoded, offset, limit, file.entry.size > content.length);
   });
 
-const STRICT = { onExcessProperty: "error" } as const;
-
-const tool = <A>(
-  name: string,
-  description: string,
-  input: Schema.Codec<A, unknown>,
-  title: (projectId: ProjectId, input: A) => Effect.Effect<string>,
-  use: (projectId: ProjectId, input: A) => Effect.Effect<AgentToolResult, { readonly message: string }>,
-) => {
-  const decode = Schema.decodeUnknownEffect(input, STRICT);
-  return {
-    name,
-    description,
-    parameters: Schema.toJsonSchemaDocument(input, STRICT).schema,
-    call: (projectId: ProjectId, raw: unknown) =>
-      decode(raw).pipe(
-        Effect.flatMap((decoded) => use(projectId, decoded)),
-        Effect.catch((error) => Effect.succeed(text(error.message, true))),
-      ),
-    title: (projectId: ProjectId, raw: unknown) =>
-      decode(raw).pipe(
-        Effect.flatMap((decoded) => title(projectId, decoded)),
-        Effect.option,
-      ),
-  };
-};
-
 const Line = Schema.Int.check(Schema.isGreaterThanOrEqualTo(1));
 
 export class AgentTools extends Context.Service<
   AgentTools,
-  { readonly forProject: (projectId: ProjectId) => AgentToolkit }
+  { readonly forChat: (chat: AgentChat) => AgentToolkit }
 >()("@starlight/core/AgentTools") {
   static readonly layer = Layer.effect(AgentTools)(
     Effect.gen(function* () {
@@ -176,6 +133,7 @@ export class AgentTools extends Context.Service<
         }).pipe(Effect.orElseSucceed(() => fallback));
 
       const tools = [
+        ...(yield* makeGitTools),
         tool(
           "list_folder",
           "List the files and folders in one of the project's folders.",
@@ -186,11 +144,11 @@ export class AgentTools extends Context.Service<
               }),
             ),
           }),
-          (projectId, { link }) =>
+          ({ projectId }, { link }) =>
             link === undefined
               ? Effect.succeed("Listed the project’s folders")
               : Effect.map(linked(projectId, link, "a folder"), (folder) => `Listed ${folder}`),
-          (projectId, { link }) =>
+          ({ projectId }, { link }) =>
             Effect.gen(function* () {
               const directory = link === undefined ? null : yield* entryOf(projectId, link);
               const listing = yield* entries.list(projectId, directory);
@@ -216,11 +174,11 @@ export class AgentTools extends Context.Service<
             ),
             ...AgentFilters.fields,
           }),
-          (_projectId, { name = "" }) =>
+          (_chat, { name = "" }) =>
             Effect.succeed(
               name.trim() === "" ? "Searched the project’s files" : `Searched for “${plain(name)}”`,
             ),
-          (projectId, { name = "", ...filters }) =>
+          ({ projectId }, { name = "", ...filters }) =>
             Effect.gen(function* () {
               const where = conditionOf(filters, yield* Clock.currentTimeMillis);
               if (name.trim() === "" && where === null) return text("Search by name, filters or both.", true);
@@ -250,11 +208,11 @@ export class AgentTools extends Context.Service<
               Line.annotate({ description: `How many lines to read, ${LINE_LIMIT} at most.` }),
             ),
           }),
-          (projectId, { link, offset = 1 }) =>
+          ({ projectId }, { link, offset = 1 }) =>
             Effect.map(linked(projectId, link, "a file"), (file) =>
               offset === 1 ? `Read ${file}` : `Read ${file} from line ${offset}`,
             ),
-          (projectId, { link, offset = 1, limit = LINE_LIMIT }) =>
+          ({ projectId }, { link, offset = 1, limit = LINE_LIMIT }) =>
             Effect.gen(function* () {
               const file = yield* files.open(projectId, yield* entryOf(projectId, link));
               switch (fileKindOf(file.entry.name)) {
@@ -278,12 +236,12 @@ export class AgentTools extends Context.Service<
       }));
 
       return AgentTools.of({
-        forProject: (projectId) => ({
+        forChat: (chat) => ({
           instructions: INSTRUCTIONS,
           tools: definitions,
           call: (name, input) =>
-            byName.get(name)?.call(projectId, input) ?? Effect.succeed(text(`Unknown tool: ${name}`, true)),
-          title: (name, input) => byName.get(name)?.title(projectId, input) ?? Effect.succeedNone,
+            byName.get(name)?.call(chat, input) ?? Effect.succeed(text(`Unknown tool: ${name}`, true)),
+          title: (name, input) => byName.get(name)?.title(chat, input) ?? Effect.succeedNone,
         }),
       });
     }),

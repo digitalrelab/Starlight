@@ -15,26 +15,31 @@ import { findExecutable } from "./executable.ts";
 const POINTER_LIMIT = 4096;
 const SHORT_COMMIT = 7;
 const EXECUTABLE_TTL = "1 minute";
-const STATUS_LIMITS = { timeout: 30_000, maxBuffer: 64 * 1024 * 1024 };
+const GIT_LIMITS = { timeout: 30_000, maxBuffer: 64 * 1024 * 1024 };
 
 const GIT_DIR = /^gitdir: (.+)$/;
 const BRANCH = /^ref: refs\/heads\/(.+)$/;
 const COMMIT = /^[0-9a-f]{40,64}$/;
 const REFTABLE_BRANCH = ".invalid";
 
+const SAFE = ["--no-optional-locks", "--literal-pathspecs", "-c", "core.fsmonitor=false"];
 const STATUS = [
-  "--no-optional-locks",
-  "--literal-pathspecs",
-  "-c",
-  "core.fsmonitor=false",
   "status",
   "--porcelain=v2",
   "-z",
   "--no-renames",
   "--untracked-files=normal",
   "--ignore-submodules=dirty",
-  "--",
 ];
+const PATCH = [
+  "--no-ext-diff",
+  "--no-textconv",
+  "--no-color",
+  "--submodule=short",
+  "--ignore-submodules=dirty",
+];
+const FIELD = "\x1f";
+const LOG = ["log", "--no-show-signature", "--no-patch", "--no-color", "--format=%h%x1f%an%x1f%aI%x1f%s"];
 
 const orUndefined = <A>(task: Promise<A>) => task.catch(() => undefined);
 
@@ -101,6 +106,37 @@ const entryAt = async (path: string) => {
 export const makeGitRepositories: Effect.Effect<RepositoryDriver> = Effect.gen(function* () {
   const git = yield* Effect.cachedWithTTL(findExecutable, EXECUTABLE_TTL);
 
+  const run = Effect.fnUntraced(function* (
+    { id, root, gitDir }: LocatedRepository,
+    args: ReadonlyArray<string>,
+    path: EntryId,
+  ) {
+    const executable = yield* git;
+    if (Option.isNone(executable))
+      return yield* new RepositoryFailed({
+        message: "Git isn’t installed. Set it up in Settings › Connections.",
+      });
+    const current = yield* Effect.promise(() => orUndefined(inspect(root)));
+    if (current?.id !== id || current.gitDir !== gitDir)
+      return yield* new RepositoryFailed({ message: "This repository was moved, replaced or deleted." });
+    return yield* completeOutput(
+      executable.value,
+      [
+        `--git-dir=${gitDir}`,
+        `--work-tree=${root}`,
+        ...SAFE,
+        ...args,
+        "--",
+        ...(path === root ? [] : [path]),
+      ],
+      GIT_LIMITS,
+    ).pipe(
+      Effect.mapError(
+        ({ message }) => new RepositoryFailed({ message: message || "Git couldn’t check this repository." }),
+      ),
+    );
+  });
+
   return {
     find: (directory, accepts) =>
       Effect.map(
@@ -108,36 +144,43 @@ export const makeGitRepositories: Effect.Effect<RepositoryDriver> = Effect.gen(f
         Option.fromNullishOr,
       ),
     head: (repository) => Effect.promise(() => headOf(repository).catch(() => null)),
-    changes: Effect.fnUntraced(function* ({ id, root, gitDir }, scope, limit) {
-      const executable = yield* git;
-      if (Option.isNone(executable))
-        return yield* new RepositoryFailed({
-          message: "Git isn’t installed. Set it up in Settings › Connections.",
-        });
-      const current = yield* Effect.promise(() => orUndefined(inspect(root)));
-      if (current?.id !== id || current.gitDir !== gitDir)
-        return yield* new RepositoryFailed({ message: "This repository was moved, replaced or deleted." });
-      const output = yield* completeOutput(
-        executable.value,
-        [`--git-dir=${gitDir}`, `--work-tree=${root}`, ...STATUS, scope],
-        STATUS_LIMITS,
-      ).pipe(
-        Effect.mapError(
-          ({ message }) =>
-            new RepositoryFailed({ message: message || "Git couldn’t check this repository." }),
-        ),
-      );
-      const found = parseChanges(output);
+    changes: Effect.fnUntraced(function* (repository, scope, limit) {
+      const found = parseChanges(yield* run(repository, STATUS, scope));
       const changes = yield* Effect.promise(() =>
         Promise.all(
           found.slice(0, limit).map(async ([path, type]) => ({
             path,
             type,
-            entry: (await orUndefined(entryAt(resolve(root, path)))) ?? null,
+            entry: (await orUndefined(entryAt(resolve(repository.root, path)))) ?? null,
           })),
         ),
       );
       return { total: found.length, changes };
     }),
+    diff: (repository, path, commit) =>
+      run(
+        repository,
+        commit === null
+          ? ["diff", ...PATCH, "HEAD"]
+          : [
+              "show",
+              "--format=",
+              "--no-show-signature",
+              "--diff-merges=first-parent",
+              ...PATCH,
+              `${commit}^{commit}`,
+            ],
+        path,
+      ),
+    log: (repository, path, limit) =>
+      Effect.map(run(repository, [...LOG, `--max-count=${limit}`], path), (output) =>
+        output
+          .split("\n")
+          .filter((line) => line !== "")
+          .map((line) => {
+            const [id = "", author = "", date = "", ...subject] = line.split(FIELD);
+            return { id, author, date, subject: subject.join(FIELD) };
+          }),
+      ),
   };
 });

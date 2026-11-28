@@ -3,11 +3,13 @@ import { useMutation, useSuspenseQuery } from "@tanstack/react-query";
 import { Navigate } from "@tanstack/react-router";
 import { useEffect, useRef } from "react";
 import { FavoriteButton } from "#renderer/features/favorites/favorite-controls.tsx";
+import { RepositoryPicker } from "#renderer/features/repositories/repository-picker.tsx";
 import { PageError } from "#renderer/features/shell/page-error.tsx";
 import { PageHeader } from "#renderer/features/shell/page-header.tsx";
 import { newChatLink } from "#renderer/features/navigation/chat-links.ts";
 import { useStarlight } from "#renderer/lib/context.ts";
 import { chatDraft } from "./chat-drafts.ts";
+import { ChatPanel } from "./chat-panel.tsx";
 import { ModelComposer } from "./model-composer.tsx";
 import { Transcript, type TranscriptHandle } from "./transcript.tsx";
 
@@ -17,6 +19,8 @@ export const ChatView = ({ chatId }: { readonly chatId: string }) => {
   const { data: detail } = useSuspenseQuery(queries.chat(chatId));
   const send = useMutation(mutations.sendMessage());
   const stop = useMutation(mutations.stopReply());
+  const setRepositories = useMutation(mutations.setChatRepositories(chatId));
+  const { repositories } = detail;
   const { id, projectId, title } = detail.chat;
   const transcript = useRef<TranscriptHandle>(null);
 
@@ -28,25 +32,41 @@ export const ChatView = ({ chatId }: { readonly chatId: string }) => {
           <FavoriteButton projectId={projectId} target={chatReference(id)} name={title} className="ml-1.5" />
         )}
       </PageHeader>
-      <Transcript
-        messages={detail.messages}
-        draft={detail.draft}
-        projectId={projectId}
-        ref={transcript}
-        className="mx-auto w-full max-w-2xl px-6"
-      />
-      <div className="mx-auto w-full max-w-2xl px-6 pb-6">
-        <ModelComposer
-          projectId={projectId}
-          chat={detail.chat}
-          draft={chatDraft(chatId)}
-          placeholder="Reply…"
-          onStop={detail.draft === null ? undefined : () => stop.mutate(chatId)}
-          onSubmit={(text, model) => {
-            transcript.current?.scrollToEnd();
-            return send.mutateAsync({ chatId, text, model });
-          }}
-        />
+      <div className="flex min-h-0 flex-1">
+        <div className="flex min-w-0 flex-1 flex-col">
+          <Transcript
+            messages={detail.messages}
+            draft={detail.draft}
+            projectId={projectId}
+            ref={transcript}
+            className="mx-auto w-full max-w-2xl px-6"
+          />
+          <div className="mx-auto w-full max-w-2xl px-6 pb-6">
+            <ModelComposer
+              projectId={projectId}
+              chat={detail.chat}
+              draft={chatDraft(chatId)}
+              placeholder="Reply…"
+              context={
+                projectId === null ? null : (
+                  <RepositoryPicker
+                    projectId={projectId}
+                    value={repositories}
+                    onChange={setRepositories.mutate}
+                  />
+                )
+              }
+              onStop={detail.draft === null ? undefined : () => stop.mutate(chatId)}
+              onSubmit={(text, model) => {
+                transcript.current?.scrollToEnd();
+                return send.mutateAsync({ chatId, text, model });
+              }}
+            />
+          </div>
+        </div>
+        {projectId !== null && repositories.length > 0 ? (
+          <ChatPanel projectId={projectId} repositories={repositories} />
+        ) : null}
       </div>
     </>
   );

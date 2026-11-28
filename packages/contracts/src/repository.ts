@@ -37,6 +37,13 @@ export const TrustedRepository = Schema.Struct({
 });
 export type TrustedRepository = typeof TrustedRepository.Type;
 
+export const RepositoryOption = Schema.Struct({
+  ...TrustedRepository.fields,
+  folder: EntryRef,
+  trusted: Schema.Boolean,
+});
+export type RepositoryOption = typeof RepositoryOption.Type;
+
 export const Repository = Schema.Struct({
   ...TrustedRepository.fields,
   head: Schema.NullOr(RepositoryHead),

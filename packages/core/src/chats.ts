@@ -11,6 +11,7 @@ import {
   type ChatEvent,
   type ChatId,
   ChatNotFound,
+  type ChatRepository,
   type ModelChoice,
   ModelUnavailable,
   type ProjectId,
@@ -113,7 +114,12 @@ export class Chats extends Context.Service<
       projectId: ProjectId | null,
       text: string,
       model: ModelChoice,
+      repositories: ReadonlyArray<ChatRepository>,
     ) => Effect.Effect<Chat, ProjectNotFound | ModelUnavailable, CurrentActor>;
+    readonly setRepositories: (
+      id: ChatId,
+      repositories: ReadonlyArray<ChatRepository>,
+    ) => Effect.Effect<void, ChatNotFound, CurrentActor>;
     readonly send: (
       id: ChatId,
       text: string,
@@ -215,7 +221,9 @@ export class Chats extends Context.Service<
         model: ModelChoice,
       ) => {
         const id = stored.chat.id;
-        const toolkit = Option.map(Option.fromNullishOr(stored.chat.projectId), agentTools.forProject);
+        const toolkit = Option.map(Option.fromNullishOr(stored.chat.projectId), (projectId) =>
+          agentTools.forChat({ projectId, repositories: store.repositories(id) }),
+        );
         return driver.respond({ prompt, session: stored.session, model, toolkit }).pipe(
           Stream.groupedWithin(BATCH_SIZE, BATCH_WINDOW),
           Stream.runForEach((events) =>
@@ -281,6 +289,7 @@ export class Chats extends Context.Service<
           const reply = unsaved.get(id);
           const detail: ChatDetail = {
             chat,
+            repositories: yield* store.repositories(id),
             messages:
               reply && messages.at(-1)?.id !== reply.id ? [...messages, withUnsavedNotice(reply)] : messages,
             draft: drafts.get(id) ?? null,
@@ -320,11 +329,11 @@ export class Chats extends Context.Service<
       return Chats.of({
         list: store.list,
         get,
-        start: Effect.fn("Chats.start")(function* (projectId, text, model) {
+        start: Effect.fn("Chats.start")(function* (projectId, text, model, repositories) {
           const driver = yield* driverFor(model);
           if (projectId !== null) yield* projects.get(projectId);
           const draft: Draft = { id: yield* ids.next, revision: 0, parts: [] };
-          const chat = yield* store.create({ projectId, model, title: titleFrom(text) });
+          const chat = yield* store.create({ projectId, model, title: titleFrom(text), repositories });
           return yield* deliver({ chat, session: Option.none() }, driver, draft, text, model);
         }),
         send: Effect.fn("Chats.send")(function* (id, text, model) {
@@ -333,6 +342,19 @@ export class Chats extends Context.Service<
           drafts.set(id, draft);
           const [stored, driver] = yield* resume(id, model).pipe(Effect.onError(() => release(id)));
           return yield* deliver(stored, driver, draft, text, model);
+        }),
+        setRepositories: Effect.fn("Chats.setRepositories")(function* (id, repositories) {
+          yield* find(id);
+          yield* store.setRepositories(id, repositories);
+          yield* audit.record({
+            actor: yield* CurrentActor,
+            action: "SetChatRepositories",
+            target: JSON.stringify({ chatId: id, repositories }),
+          });
+          yield* publish(id, {
+            _tag: "RepositoriesChanged",
+            repositories: yield* store.repositories(id),
+          });
         }),
         rename: Effect.fn("Chats.rename")(function* (id, title) {
           const { chat } = yield* find(id);

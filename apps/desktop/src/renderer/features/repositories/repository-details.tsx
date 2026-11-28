@@ -5,6 +5,7 @@ import { Link } from "@tanstack/react-router";
 import { locationLink } from "#renderer/features/navigation/entry-links.ts";
 import { useStarlight } from "#renderer/lib/context.ts";
 import { formatNumber } from "#renderer/lib/format.ts";
+import { TrustNotice } from "./trust-notice.tsx";
 
 const TYPES = {
   added: { label: "Added", className: "text-success" },
@@ -51,12 +52,7 @@ interface Props {
 const Status = ({ repository: { status }, onNavigate }: Props) => {
   switch (status._tag) {
     case "Untrusted":
-      return (
-        <p className="text-sm text-subtle">
-          Trust this repository to see what changed. Starlight will run Git in it, which can run code from the
-          repository’s settings, so only trust it if you know where it came from.
-        </p>
-      );
+      return <TrustNotice purpose="see what changed" />;
     case "Checking":
       return <p className="text-sm text-subtle">Checking for changes…</p>;
     case "Failed":

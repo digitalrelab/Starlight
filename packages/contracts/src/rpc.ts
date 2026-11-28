@@ -8,7 +8,16 @@ import {
   ProviderSetupFailed,
   UsageHistory,
 } from "./agent.ts";
-import { Chat, ChatBusy, ChatDetail, ChatEvent, ChatId, ChatNotFound, ModelUnavailable } from "./chat.ts";
+import {
+  Chat,
+  ChatBusy,
+  ChatDetail,
+  ChatEvent,
+  ChatId,
+  ChatNotFound,
+  ChatRepository,
+  ModelUnavailable,
+} from "./chat.ts";
 import { DiskUsage } from "./disk.ts";
 import { LocatedEntry } from "./location.ts";
 import { LinkBase, Reference } from "./reference.ts";
@@ -30,7 +39,7 @@ import { GitHubDeviceCode, GitHubStatus, GitSetupFailed, GitStatus } from "./git
 import { EntryRef, ProjectId, SourceKey } from "./ids.ts";
 import { IgnorePattern } from "./ignore.ts";
 import { FileDetails, FileSource, FileVersion, Media, MediaUpdate } from "./media.ts";
-import { Repository, RepositoryId, TrustedRepository } from "./repository.ts";
+import { Repository, RepositoryId, RepositoryOption, TrustedRepository } from "./repository.ts";
 import { EntryMatch, ReferenceMatch, SearchQuery } from "./search.ts";
 import { UpdateChanges, UpdaterState } from "./update.ts";
 import { Project, ProjectIcon } from "./project.ts";
@@ -221,8 +230,12 @@ export class HostRpcs extends RpcGroup.make(
   Rpc.make("WatchRepository", {
     payload: { projectId: ProjectId, directory: EntryRef },
     success: Schema.NullOr(Repository),
-    error: DirectoryError,
     stream: true,
+  }),
+  Rpc.make("ListRepositoryOptions", {
+    payload: { projectId: ProjectId },
+    success: Schema.Array(RepositoryOption),
+    error: ProjectNotFound,
   }),
   Rpc.make("ListTrustedRepositories", {
     success: Schema.Array(TrustedRepository),
@@ -265,9 +278,14 @@ export class HostRpcs extends RpcGroup.make(
       projectId: Schema.NullOr(ProjectId),
       text: Schema.NonEmptyString,
       model: ModelChoice,
+      repositories: Schema.Array(ChatRepository),
     },
     success: Chat,
     error: Schema.Union([ProjectNotFound, ModelUnavailable]),
+  }),
+  Rpc.make("SetChatRepositories", {
+    payload: { chatId: ChatId, repositories: Schema.Array(ChatRepository) },
+    error: ChatNotFound,
   }),
   Rpc.make("SendMessage", {
     payload: {

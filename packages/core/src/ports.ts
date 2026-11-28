@@ -7,6 +7,7 @@ import type {
   ChatMessage,
   Chat,
   ChatId,
+  ChatRepository,
   CreatableKind,
   Dimensions,
   EntryId,
@@ -152,6 +153,13 @@ export interface FoundChanges {
   readonly changes: ReadonlyArray<FoundChange>;
 }
 
+export interface Commit {
+  readonly id: string;
+  readonly author: string;
+  readonly date: string;
+  readonly subject: string;
+}
+
 export class RepositoryFailed extends Data.TaggedError("RepositoryFailed")<{ readonly message: string }> {}
 
 export interface RepositoryDriver {
@@ -165,6 +173,16 @@ export interface RepositoryDriver {
     scope: EntryId,
     limit: number,
   ) => Effect.Effect<FoundChanges, RepositoryFailed>;
+  readonly diff: (
+    repository: LocatedRepository,
+    path: EntryId,
+    commit: string | null,
+  ) => Effect.Effect<string, RepositoryFailed>;
+  readonly log: (
+    repository: LocatedRepository,
+    path: EntryId,
+    limit: number,
+  ) => Effect.Effect<ReadonlyArray<Commit>, RepositoryFailed>;
 }
 
 export class RepositoryDrivers extends Context.Service<
@@ -474,7 +492,13 @@ export class ChatStore extends Context.Service<
       readonly projectId: ProjectId | null;
       readonly model: ModelChoice;
       readonly title: string;
+      readonly repositories: ReadonlyArray<ChatRepository>;
     }) => Effect.Effect<Chat>;
+    readonly repositories: (id: ChatId) => Effect.Effect<ReadonlyArray<ChatRepository>>;
+    readonly setRepositories: (
+      id: ChatId,
+      repositories: ReadonlyArray<ChatRepository>,
+    ) => Effect.Effect<void>;
     readonly append: (id: ChatId, message: ChatMessage) => Effect.Effect<void>;
     readonly saveUnfinished: (id: ChatId, reply: ChatMessage) => Effect.Effect<void>;
     readonly unfinished: Effect.Effect<ReadonlyArray<UnfinishedReply>>;

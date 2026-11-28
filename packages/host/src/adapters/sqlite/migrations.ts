@@ -464,4 +464,17 @@ export const migrations = Migrator.fromRecord({
       ) WITHOUT ROWID
     `;
   }),
+  "0029_chat_repositories": Effect.gen(function* () {
+    const sql = yield* SqlClient.SqlClient;
+    yield* sql`
+      CREATE TABLE chat_repositories (
+        chat_id TEXT NOT NULL REFERENCES chats (id) ON DELETE CASCADE,
+        repository_id TEXT NOT NULL,
+        position INTEGER NOT NULL,
+        source TEXT NOT NULL,
+        folder TEXT NOT NULL,
+        PRIMARY KEY (chat_id, repository_id)
+      ) WITHOUT ROWID
+    `;
+  }),
 });
