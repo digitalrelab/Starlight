@@ -6,6 +6,7 @@ import { useQuery } from "@tanstack/react-query";
 import { type ReactNode, Suspense, useContext, useState } from "react";
 import { createPortal } from "react-dom";
 import { fileUrl } from "#shared/files.ts";
+import { PDF_ASSETS } from "#shared/pdf-assets.ts";
 import { renditionUrl } from "#shared/renditions.ts";
 import { useStarlight } from "#renderer/lib/context.ts";
 import { reveal } from "#renderer/lib/reveal.ts";
@@ -15,12 +16,14 @@ import { UnsavedDot } from "#renderer/features/files/unsaved-dot.tsx";
 import { fileIsText } from "#renderer/features/files/file-is-text.ts";
 import { useFileSession } from "#renderer/features/files/use-file-session.ts";
 import { CodeEditor, DocumentEditor } from "./editors.ts";
+import { PdfViewer } from "./pdf-viewer.ts";
 import { playerSettings } from "./player-settings.ts";
 import { pictureUrl, presentationOf } from "./presentation.ts";
 import { StatusSlot } from "./status-slot.ts";
 
 const PLACEHOLDER_PIXELS = 512;
 const COVER_PIXELS = 1024;
+const PDF_ASSETS_URL = new URL(`${PDF_ASSETS}/`, document.baseURI).href;
 
 const fill = "absolute inset-0 size-full object-contain";
 
@@ -97,6 +100,22 @@ const Audio = ({ source }: { readonly source: FileSource }) => (
     failure={playbackFailure("audio")}
     className="size-full"
   />
+);
+
+const Pdf = ({ source }: { readonly source: FileSource }) => (
+  <Suspense fallback={null}>
+    <PdfViewer
+      url={fileUrl(source.token)}
+      assetsUrl={PDF_ASSETS_URL}
+      failure={
+        <>
+          <KindIcon kind="pdf" size={40} />
+          <p>Can’t open this PDF</p>
+        </>
+      }
+      className="size-full"
+    />
+  </Suspense>
 );
 
 interface FileProps {
@@ -180,6 +199,7 @@ export const FileStage = ({ projectId, directory, entry, composing }: Props) => 
   if (!source.data) return null;
   if (presentation === "video") return <Video source={source.data} />;
   if (presentation === "audio") return <Audio source={source.data} />;
+  if (presentation === "pdf") return <Pdf source={source.data} />;
   if (presentation === "markdown")
     return <MarkdownFile projectId={projectId} entry={entry} source={source.data} composing={composing} />;
   if (presentation === "text")

@@ -37,6 +37,7 @@ export interface Tally {
 
 export interface Finding {
   readonly open: boolean;
+  readonly focusRequest: number;
   readonly text: string;
   readonly tally: Tally | undefined;
   readonly find: (text: string) => void;
@@ -47,8 +48,6 @@ export interface Finding {
 }
 
 export type FindStore = Store<Finding | null>;
-
-export type FocusRequests = Pick<Store<number>, "subscribe">;
 
 interface Count {
   readonly doc: Text;
@@ -163,7 +162,7 @@ export const finding = () => {
   let count: Count | undefined;
   let cached: { readonly doc: Text; readonly source: string } | undefined;
   let remembered = "";
-  const focusRequests = storeOf(0);
+  let focusRequest = 0;
   let counting: ReturnType<typeof setTimeout> | undefined;
 
   const queryOf = (view: EditorView) => view.state.field(queryField);
@@ -183,6 +182,7 @@ export const finding = () => {
   const publish = (view: EditorView) =>
     store.set({
       open: queryOf(view) !== null,
+      focusRequest,
       text: queryOf(view) ?? remembered,
       tally: tallyFor(view),
       find: (text) => find(view, text),
@@ -225,7 +225,7 @@ export const finding = () => {
   };
 
   const open = (view: EditorView) => {
-    focusRequests.set(focusRequests.get() + 1);
+    focusRequest++;
     if (queryOf(view) !== null) {
       publish(view);
       return true;
@@ -293,6 +293,5 @@ export const finding = () => {
   return {
     extension,
     store: store satisfies FindStore,
-    focusRequests: focusRequests satisfies FocusRequests,
   };
 };

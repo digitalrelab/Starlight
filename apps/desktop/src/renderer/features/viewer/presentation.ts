@@ -2,7 +2,7 @@ import { type Entry, type FileSource, mediaTypeOf } from "@starlight/client";
 import { fileUrl } from "#shared/files.ts";
 import { renditionUrl } from "#shared/renditions.ts";
 
-type Presentation = "image" | "rendition" | "video" | "audio" | "markdown" | "text" | "none";
+type Presentation = "image" | "rendition" | "video" | "audio" | "pdf" | "markdown" | "text" | "none";
 
 const MAX_TEXT_BYTES = 16 * 1024 ** 2;
 
@@ -14,6 +14,7 @@ export const presentationOf = ({ name, size }: Entry): Presentation => {
   if (type === "text/markdown") return size > MAX_TEXT_BYTES ? "none" : "markdown";
   if (type.startsWith("video/")) return "video";
   if (type.startsWith("audio/")) return "audio";
+  if (type === "application/pdf") return "pdf";
   return RENDITION_ONLY_TYPES.has(type) ? "rendition" : "image";
 };
 
