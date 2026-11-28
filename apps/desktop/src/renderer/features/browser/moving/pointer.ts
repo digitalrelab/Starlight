@@ -1,11 +1,11 @@
-import { defineStore } from "#renderer/lib/store.ts";
+import { createStore } from "@starlight/store";
 
 export interface Point {
   readonly x: number;
   readonly y: number;
 }
 
-export const pointer = defineStore<Point>({ x: 0, y: 0 });
+export const pointer = createStore<Point>({ x: 0, y: 0 });
 
 type PointerInput = Pick<MouseEvent, "clientX" | "clientY">;
 

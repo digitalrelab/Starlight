@@ -1,23 +1,13 @@
 import { AlertDialog, Dialog } from "@base-ui/react";
-import { type ReactNode, useLayoutEffect, useSyncExternalStore } from "react";
+import { createStore, useStore } from "@starlight/store";
+import { type ReactNode, useLayoutEffect } from "react";
 import { DialogFrame, type DialogFrameProps } from "./dialog-frame.tsx";
 
-let openPrompts = 0;
-const listeners = new Set<() => void>();
+const openPrompts = createStore(0);
 
-const count = (change: 1 | -1) => {
-  openPrompts += change;
-  for (const listener of listeners) listener();
-};
+const count = (change: 1 | -1) => openPrompts.set(openPrompts.get() + change);
 
-const subscribe = (listener: () => void) => {
-  listeners.add(listener);
-  return () => {
-    listeners.delete(listener);
-  };
-};
-
-export const usePromptOpen = () => useSyncExternalStore(subscribe, () => openPrompts > 0);
+export const usePromptOpen = () => useStore(openPrompts, (open) => open > 0);
 
 const ROOTS = { dialog: Dialog.Root, alertdialog: AlertDialog.Root };
 

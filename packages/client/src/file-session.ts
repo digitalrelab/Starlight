@@ -121,6 +121,7 @@ export const createFileSession = <T>(
       return () => listeners.delete(listener);
     },
     getSnapshot: () => state,
+    current: () => (read ? read() : state.document?.value),
     follow: (next: EntryRef) => {
       if (file && entryKey(file) === entryKey(next)) return;
       file = next;

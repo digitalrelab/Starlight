@@ -1,8 +1,8 @@
 import { PauseIcon, PlayIcon } from "@hugeicons-pro/core-solid-rounded";
+import { createStore, useStore } from "@starlight/store";
 import { EASING, Icon, isStill } from "@starlight/ui";
-import { useEffectEvent, useLayoutEffect, useRef, useSyncExternalStore } from "react";
+import { useEffectEvent, useLayoutEffect, useRef } from "react";
 import { formatDuration } from "./format.ts";
-import { createStore } from "./store.ts";
 import { volumeIcon } from "./volume.ts";
 
 export type Acknowledgement =
@@ -103,7 +103,7 @@ const rewindToHold = (animation: Animation) => {
 };
 
 export const EchoView = ({ echo }: { readonly echo: Echo }) => {
-  const echoed = useSyncExternalStore(echo.subscribe, echo.get);
+  const echoed = useStore(echo);
   const ref = useRef<HTMLDivElement>(null);
   const animation = useRef<Animation | null>(null);
 

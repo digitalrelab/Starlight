@@ -1,5 +1,5 @@
+import { clamp } from "@starlight/ui";
 import { useEffect, useEffectEvent, useSyncExternalStore } from "react";
-import { clamp } from "./format.ts";
 
 export interface MediaSnapshot {
   readonly paused: boolean;

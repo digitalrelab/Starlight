@@ -8,7 +8,7 @@ import {
 } from "@starlight/contracts";
 import { Context, Effect, Layer, Option } from "effect";
 import { RpcClient } from "effect/rpc";
-import { layerClientProtocol, type MainPortLike } from "#rpc/transport.ts";
+import { layerMainPort, type MainPortLike } from "#rpc/transport.ts";
 
 export class Desktop extends Context.Service<
   Desktop,
@@ -37,4 +37,4 @@ export const DesktopLive = (port: () => Promise<MainPortLike>) =>
           client.TrashItem({ path }).pipe(Effect.mapError(({ message }) => new TrashFailed({ message }))),
       }),
     ),
-  ).pipe(Layer.provide(layerClientProtocol(port)));
+  ).pipe(Layer.provide(layerMainPort(port)));

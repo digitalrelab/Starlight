@@ -1,8 +1,8 @@
-import { cn, EASING, isStill } from "@starlight/ui";
+import { createStore, useStore } from "@starlight/store";
+import { clamp, cn, EASING, isStill } from "@starlight/ui";
 import { type ReactNode, type RefObject, useEffect, useLayoutEffect, useRef } from "react";
 import { createPortal } from "react-dom";
 import { formatNumber } from "#renderer/lib/format.ts";
-import { defineStore, useStore } from "#renderer/lib/store.ts";
 import { LABEL, LANDING, SOURCE } from "./marks.ts";
 import { type Point, pointer } from "./pointer.ts";
 
@@ -56,8 +56,8 @@ const FILL = "*:relative! *:inset-0! *:size-full! *:transform-none!";
 const COUNT =
   "flex h-5 min-w-5 shrink-0 items-center justify-center rounded-full bg-selected-bold px-1.5 text-xs font-medium text-inverse tabular-nums shadow-xs";
 
-const lifted = defineStore<Lifted | null>(null);
-const caption = defineStore<ReactNode>(null);
+const lifted = createStore<Lifted | null>(null);
+const caption = createStore<ReactNode>(null);
 
 let lifts = 0;
 
@@ -164,7 +164,7 @@ const useTilt = (ref: RefObject<HTMLElement | null>, held: boolean) =>
       const { x } = pointer.get();
       const speed = (x - last.x) / Math.max(now - last.at, 1);
       last = { x, at: now };
-      const target = Math.min(1, Math.max(-1, speed / FULL_TILT_SPEED)) * MAX_TILT;
+      const target = clamp(speed / FULL_TILT_SPEED, -1, 1) * MAX_TILT;
       tilt += (target - tilt) * TILT_SMOOTHING;
       card.style.rotate = `${tilt}deg`;
     });
