@@ -27,7 +27,7 @@ export const AVATAR_ICON_NAMES = Object.keys(AVATAR_ICONS);
 
 export const avatarFill = (color: AvatarColor) => `var(--avatar-${color})`;
 
-export const avatarInk = (color: AvatarColor) => `var(--avatar-${color}-ink)`;
+const avatarInk = (color: AvatarColor) => `var(--avatar-${color}-ink)`;
 
 const loaded = new Map<string, IconSvgElement>();
 const loading = new Set<string>();
