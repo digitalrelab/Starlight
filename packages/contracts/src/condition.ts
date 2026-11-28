@@ -1,15 +1,20 @@
 import { Schema } from "effect";
 import { ColorQuery } from "./color.ts";
 import { ItemKind } from "./file-types.ts";
-import { Trait } from "./property.ts";
+import { PropertyKey, PropertyValue } from "./property.ts";
 
-export const RangeField = Schema.Literals(["size", "createdAt", "modifiedAt", "width", "height", "duration"]);
-export type RangeField = typeof RangeField.Type;
+export const EntryField = Schema.Literals(["size", "createdAt", "modifiedAt"]);
+export type EntryField = typeof EntryField.Type;
 
 const Criterion = Schema.TaggedUnion({
   Kind: { kinds: Schema.NonEmptyArray(ItemKind) },
-  Range: { field: RangeField, min: Schema.NullOr(Schema.Finite), max: Schema.NullOr(Schema.Finite) },
-  Trait: { trait: Trait },
+  Range: {
+    field: Schema.Union([EntryField, PropertyKey]),
+    min: Schema.NullOr(Schema.Finite),
+    max: Schema.NullOr(Schema.Finite),
+  },
+  Equals: { field: PropertyKey, value: PropertyValue },
+  Contains: { field: PropertyKey, text: Schema.String },
   Color: { color: ColorQuery },
 });
 

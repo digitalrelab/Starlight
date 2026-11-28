@@ -142,6 +142,10 @@ export interface StoredFact {
   readonly value: string | null;
 }
 
+export interface NewFact extends StoredFact {
+  readonly properties: ReadonlyArray<Property>;
+}
+
 export interface FactScope {
   readonly source: SourceId;
   readonly fact: FactName;
@@ -152,7 +156,7 @@ export class FactStore extends Context.Service<
   {
     readonly inDirectory: (scope: FactScope, directory: EntryId) => Effect.Effect<ReadonlyArray<StoredFact>>;
     readonly find: (fact: FactName, fileId: FileId) => Effect.Effect<Option.Option<StoredFact>>;
-    readonly save: (fact: FactName, facts: ReadonlyArray<StoredFact>) => Effect.Effect<void>;
+    readonly save: (fact: FactName, facts: ReadonlyArray<NewFact>) => Effect.Effect<void>;
     readonly remove: (fileIds: ReadonlyArray<FileId>) => Effect.Effect<void>;
   }
 >()("@starlight/core/FactStore") {}

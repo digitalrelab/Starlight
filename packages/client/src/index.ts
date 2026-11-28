@@ -32,6 +32,7 @@ export type {
   Mount,
   Project,
   Property,
+  PropertyGroup,
   Reference,
   ReferenceMatch,
   Swatch,
@@ -53,8 +54,10 @@ export {
   colorNamed,
   DirectoryMissing,
   fileKindOf,
+  groupOf,
   linkTargetOf,
   mediaTypeOf,
+  PROPERTIES,
   referenceUrl,
   relativeUrlOf,
 } from "@starlight/contracts";

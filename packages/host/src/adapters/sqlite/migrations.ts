@@ -3,7 +3,6 @@ import { Effect } from "effect";
 import { Migrator, SqlClient, type SqlError } from "effect/sql";
 import { BATCH_SIZE } from "./batched.ts";
 import { wordsOf } from "./entry-words.ts";
-import { backfillProperties } from "./properties.ts";
 import { insertSwatches } from "./swatches.ts";
 
 export const migrations = Migrator.fromRecord({
@@ -405,7 +404,48 @@ export const migrations = Migrator.fromRecord({
         PRIMARY KEY (file_id, fact, key)
       ) WITHOUT ROWID
     `;
-    yield* backfillProperties(sql);
+    yield* sql`
+      INSERT INTO properties (file_id, fact, key, value)
+      SELECT
+        file_id,
+        fact,
+        CASE fact WHEN 'dimensions' THEN found.key WHEN 'duration' THEN fact ELSE found.value ->> 'key' END,
+        CASE fact WHEN 'traits' THEN found.value ->> 'value' ELSE found.value END
+      FROM facts, json_each(facts.value) AS found
+      WHERE fact IN ('dimensions', 'duration', 'traits') AND found.value IS NOT NULL
+    `;
     yield* sql`CREATE INDEX properties_by_value ON properties (key, value)`;
+  }),
+  "0026_property_keys": Effect.gen(function* () {
+    const sql = yield* SqlClient.SqlClient;
+    yield* sql`ALTER TABLE properties RENAME TO previous_properties`;
+    yield* sql`
+      CREATE TABLE properties (
+        file_id TEXT NOT NULL,
+        fact TEXT NOT NULL,
+        key TEXT NOT NULL,
+        value NOT NULL,
+        PRIMARY KEY (file_id, fact, key, value)
+      ) WITHOUT ROWID
+    `;
+    yield* sql`
+      INSERT INTO properties (file_id, fact, key, value)
+      SELECT file_id, fact, CASE fact WHEN 'traits' THEN 'pixels.' ELSE 'media.' END || key, value
+      FROM previous_properties
+    `;
+    yield* sql`DROP TABLE previous_properties`;
+    yield* sql`CREATE INDEX properties_by_value ON properties (key, value)`;
+    yield* sql`
+      UPDATE facts SET value = (
+        SELECT json_group_array(
+          json_object(
+            'key', (trait.value ->> 'namespace') || '.' || (trait.value ->> 'key'),
+            'value', json(trait.value -> 'value')
+          )
+        )
+        FROM json_each(facts.value) AS trait
+      )
+      WHERE fact = 'traits' AND value IS NOT NULL
+    `;
   }),
 });

@@ -1,6 +1,6 @@
 import { type Condition, extensionsOf, FileKind, type ItemKind } from "@starlight/contracts";
 import type { SqlClient, Statement } from "effect/sql";
-import { withProperty } from "./properties.ts";
+import { storable, withProperty } from "./properties.ts";
 import { withColor } from "./swatches.ts";
 
 type RangeCondition = Extract<Condition, { readonly _tag: "Range" }>;
@@ -47,8 +47,10 @@ export const matches = (sql: SqlClient.SqlClient, condition: Condition): Stateme
       return ofKind(sql, condition.kinds);
     case "Range":
       return inRange(sql, condition);
-    case "Trait":
-      return withProperty(sql, condition.trait, sql`value = 1`);
+    case "Equals":
+      return withProperty(sql, condition.field, sql`value = ${storable(condition.value)}`);
+    case "Contains":
+      return withProperty(sql, condition.field, sql`instr(lower(value), lower(${condition.text})) > 0`);
     case "Color":
       return withColor(sql, condition.color);
     case "And":
