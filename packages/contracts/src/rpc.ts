@@ -13,6 +13,7 @@ import {
   WriteError,
   SourceError,
   SourceUnavailable,
+  PathNotFound,
   ProjectNotFound,
 } from "./errors.ts";
 import { EntryRef, ProjectId } from "./ids.ts";
@@ -121,6 +122,11 @@ export class HostRpcs extends RpcGroup.make(
     payload: { from: EntryRef, path: Schema.String },
     success: EntryRef,
     error: Schema.Union([SourceUnavailable, SourceError]),
+  }),
+  Rpc.make("ResolveProjectPath", {
+    payload: { projectId: ProjectId, path: Schema.String },
+    success: EntryRef,
+    error: Schema.Union([ProjectNotFound, SourceUnavailable, PathNotFound]),
   }),
   Rpc.make("GetFileDetails", {
     payload: { projectId: ProjectId, file: EntryRef },

@@ -266,7 +266,35 @@ export const migrations = Migrator.fromRecord({
       WHERE kind = 'file' AND ignored = 0 AND concealed = 0
     `;
   }),
-  "0018_swatches": Effect.gen(function* () {
+  "0018_unique_mount_names": Effect.gen(function* () {
+    const sql = yield* SqlClient.SqlClient;
+    const mounts = yield* sql<{
+      readonly project_id: string;
+      readonly source: string;
+      readonly root: string;
+      readonly name: string;
+    }>`SELECT project_id, source, root, name FROM mounts ORDER BY project_id, position`;
+    for (const group of Map.groupBy(mounts, (mount) => mount.project_id).values()) {
+      const taken = new Set<string>();
+      const duplicates = group.filter((mount) => {
+        if (taken.has(mount.name)) return true;
+        taken.add(mount.name);
+        return false;
+      });
+      for (const mount of duplicates) {
+        let copy = 2;
+        while (taken.has(`${mount.name} ${copy}`)) copy += 1;
+        const name = `${mount.name} ${copy}`;
+        taken.add(name);
+        yield* sql`
+          UPDATE mounts SET name = ${name}
+          WHERE project_id = ${mount.project_id} AND source = ${mount.source} AND root = ${mount.root}
+        `;
+      }
+    }
+    yield* sql`CREATE UNIQUE INDEX mounts_by_name ON mounts (project_id, name)`;
+  }),
+  "0019_swatches": Effect.gen(function* () {
     const sql = yield* SqlClient.SqlClient;
     yield* sql`
       CREATE TABLE swatches (

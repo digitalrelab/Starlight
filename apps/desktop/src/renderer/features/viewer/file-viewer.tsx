@@ -12,6 +12,7 @@ import {
   toggleInspector,
 } from "#renderer/features/inspector/inspector-toggle.tsx";
 import { useStore } from "#renderer/lib/store.ts";
+import { isTextEntry } from "#renderer/lib/text-entry.ts";
 import { useStarlight } from "#renderer/lib/context.ts";
 import { FileStage } from "./file-stage.tsx";
 import { fileBytes } from "#renderer/features/files/file-bytes.ts";
@@ -40,8 +41,8 @@ const isKeyConsumed = (event: KeyboardEvent) =>
   event.ctrlKey ||
   event.metaKey ||
   event.shiftKey ||
-  (event.target instanceof HTMLElement &&
-    (event.target.isContentEditable || event.target.closest(`[${PLAYER_ATTRIBUTE}]`) !== null));
+  isTextEntry(event.target) ||
+  (event.target instanceof HTMLElement && event.target.closest(`[${PLAYER_ATTRIBUTE}]`) !== null);
 
 const usePrefetch = (
   projectId: string,
