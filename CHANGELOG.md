@@ -1,5 +1,24 @@
 # Changelog
 
+## [0.13.0](https://github.com/digitalrelab/Starlight/compare/v0.12.0...v0.13.0) (2026-11-28)
+
+
+### Features
+
+* **agent:** find files by type, size, date, color and more ([#206](https://github.com/digitalrelab/Starlight/issues/206)) ([a9755ed](https://github.com/digitalrelab/Starlight/commit/a9755ed946e21e15b36b1e95e998595fdbbd846b))
+* **desktop:** open Settings with ⌘, from anywhere in the app ([#212](https://github.com/digitalrelab/Starlight/issues/212)) ([4e05198](https://github.com/digitalrelab/Starlight/commit/4e05198474dd8b9e89bc275e92506adfe017b2fe))
+* **markdown:** show an embed in place of its line and treat it as one object ([#202](https://github.com/digitalrelab/Starlight/issues/202)) ([9645c8b](https://github.com/digitalrelab/Starlight/commit/9645c8bf3c0767d9a4deb2f60a93a97ed5bae88e))
+
+
+### Bug Fixes
+
+* **browser:** open the item a double-click starts on ([#199](https://github.com/digitalrelab/Starlight/issues/199)) ([e7b001e](https://github.com/digitalrelab/Starlight/commit/e7b001ea2229253abc25836db3bad087581346fd))
+* **markdown:** open embeds reliably with ⌘-click, but not from their controls ([#214](https://github.com/digitalrelab/Starlight/issues/214)) ([762e21e](https://github.com/digitalrelab/Starlight/commit/762e21ed57fbad31b1d795b08a8073c54e0f5892))
+* **projects:** show a single-folder project's name for its folder everywhere ([#217](https://github.com/digitalrelab/Starlight/issues/217)) ([3433f10](https://github.com/digitalrelab/Starlight/commit/3433f1008f32d48c6d3cc723d1217fd3df8c4d01))
+* **shell:** turn off page shortcuts while a dialog asks a question ([#198](https://github.com/digitalrelab/Starlight/issues/198)) ([94c8889](https://github.com/digitalrelab/Starlight/commit/94c888908eb5a962a828f638e3cd6d9cc7ee2b81))
+* **updates:** make "Try again" work after a failed install ([#213](https://github.com/digitalrelab/Starlight/issues/213)) ([69e2f3e](https://github.com/digitalrelab/Starlight/commit/69e2f3e9f68bba972ceb4ce5b53907ac25d489dd))
+* **viewer:** keep a file open, playing and saving when it's renamed ([#208](https://github.com/digitalrelab/Starlight/issues/208)) ([bfe6122](https://github.com/digitalrelab/Starlight/commit/bfe612260bb3f259d5529f2afe67d699ae8769aa))
+
 ## [0.12.0](https://github.com/digitalrelab/Starlight/compare/v0.11.0...v0.12.0) (2026-11-28)
 
 
