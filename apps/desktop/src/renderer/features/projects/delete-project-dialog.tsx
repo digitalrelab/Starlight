@@ -29,7 +29,7 @@ export const DeleteProjectDialog = ({ project, open, onOpenChange }: Props) => {
       onOpenChange={onOpenChange}
       action="Delete project"
       subject={project.name}
-      message="Its folders and files stay where they are, and its chats move to Agent."
+      message="Your files stay on your Mac. Its chats move to Agent."
       icon={Delete02Icon}
       onConfirm={() => void onConfirm()}
     />

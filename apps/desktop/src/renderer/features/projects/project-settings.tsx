@@ -79,7 +79,7 @@ const Folder = ({
         onOpenChange={setRemoving}
         action="Remove folder"
         subject={mount.name}
-        message="Its files stay where they are."
+        message="Its files stay on your Mac."
         icon={FolderRemoveIcon}
         onConfirm={() => remove.mutate(mount.root)}
       />
@@ -124,7 +124,7 @@ export const ProjectSettings = ({ project }: { readonly project: Project }) => {
           <Item.Root>
             <Item.Content>
               <Item.Title>Delete project</Item.Title>
-              <Item.Description>Its folders and files stay where they are</Item.Description>
+              <Item.Description>Your files stay on your Mac</Item.Description>
             </Item.Content>
             <Button intent="secondary" onClick={() => setDeleting(true)}>
               <Icon icon={Delete02Icon} />
