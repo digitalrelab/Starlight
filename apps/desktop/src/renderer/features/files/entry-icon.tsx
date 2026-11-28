@@ -1,4 +1,3 @@
-import { cn } from "@starlight/ui";
 import { previewUrl } from "#shared/previews.ts";
 import { type ItemKind, KindIcon } from "./kind-icon.tsx";
 import { usePreview } from "./use-preview.ts";
@@ -9,10 +8,9 @@ interface EntryIconProps {
   readonly kind: ItemKind;
   readonly token: string | null;
   readonly size?: number;
-  readonly className?: string;
 }
 
-const PreviewIcon = ({ kind, token, size = 16, className }: EntryIconProps & { readonly token: string }) => {
+const PreviewIcon = ({ kind, token, size }: Required<EntryIconProps> & { readonly token: string }) => {
   const { src } = usePreview(previewUrl(token, size * window.devicePixelRatio), true);
   return src ? (
     <img
@@ -21,16 +19,16 @@ const PreviewIcon = ({ kind, token, size = 16, className }: EntryIconProps & { r
       decoding="async"
       draggable={false}
       style={{ width: size, height: size }}
-      className={cn("shrink-0 rounded-xs object-cover", className)}
+      className="shrink-0 rounded-xs object-cover"
     />
   ) : (
-    <KindIcon kind={kind} size={size} className={className} />
+    <KindIcon kind={kind} size={size} className="shrink-0" />
   );
 };
 
-export const EntryIcon = ({ token, ...props }: EntryIconProps) =>
-  token !== null && PREVIEWED.has(props.kind) ? (
-    <PreviewIcon token={token} {...props} />
+export const EntryIcon = ({ kind, token, size = 16 }: EntryIconProps) =>
+  token !== null && PREVIEWED.has(kind) ? (
+    <PreviewIcon kind={kind} token={token} size={size} />
   ) : (
-    <KindIcon {...props} />
+    <KindIcon kind={kind} size={size} className="shrink-0" />
   );

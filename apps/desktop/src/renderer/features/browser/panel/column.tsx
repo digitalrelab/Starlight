@@ -213,7 +213,7 @@ const Row = memo(({ index, start, entry, token, field, isOpen, selection }: RowP
       )}
       style={{ height: ROW_HEIGHT, transform: `translateY(${start}px)` }}
     >
-      <EntryIcon kind={itemKindOf(entry)} token={token} className="shrink-0" />
+      <EntryIcon kind={itemKindOf(entry)} token={token} />
       {field ?? <span className="min-w-0 flex-1 truncate">{entry.name}</span>}
       {entry.kind === "directory" ? (
         <Icon icon={ArrowRight01Icon} size={14} className="shrink-0 text-subtlest" />
