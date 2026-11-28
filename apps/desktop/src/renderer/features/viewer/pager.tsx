@@ -1,8 +1,8 @@
 import { ArrowLeft01Icon, ArrowRight01Icon } from "@hugeicons-pro/core-stroke-rounded";
 import { IconButton, type IconButtonProps } from "@starlight/ui";
 
-export const PREVIOUS_KEY = "ArrowLeft";
-export const NEXT_KEY = "ArrowRight";
+export const PREVIOUS_SHORTCUT = ["ArrowLeft"];
+export const NEXT_SHORTCUT = ["ArrowRight"];
 
 interface Props {
   readonly onPrevious: (() => void) | undefined;
@@ -15,7 +15,7 @@ export const Pager = ({ onPrevious, onNext, size = "md" }: Props) => (
     <IconButton
       label="Previous"
       icon={ArrowLeft01Icon}
-      shortcut={[PREVIOUS_KEY]}
+      shortcut={PREVIOUS_SHORTCUT}
       size={size}
       disabled={!onPrevious}
       onClick={onPrevious}
@@ -23,7 +23,7 @@ export const Pager = ({ onPrevious, onNext, size = "md" }: Props) => (
     <IconButton
       label="Next"
       icon={ArrowRight01Icon}
-      shortcut={[NEXT_KEY]}
+      shortcut={NEXT_SHORTCUT}
       size={size}
       disabled={!onNext}
       onClick={onNext}

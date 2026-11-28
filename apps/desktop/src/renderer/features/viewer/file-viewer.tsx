@@ -1,24 +1,22 @@
 import { ArrowLeft01Icon } from "@hugeicons-pro/core-stroke-rounded";
 import type { Entry, EntryRef } from "@starlight/client";
-import { PLAYER_ATTRIBUTE } from "@starlight/media-player";
-import { Button, Icon, Theater } from "@starlight/ui";
-import { type KeyboardEvent, useEffect, useEffectEvent, useState } from "react";
+import { Button, Icon, Theater, useShortcuts } from "@starlight/ui";
+import { useEffect, useEffectEvent, useState } from "react";
 import { KindIcon, itemKindOf } from "#renderer/features/files/kind-icon.tsx";
 import { Inspector } from "#renderer/features/inspector/inspector.tsx";
 import {
-  INSPECTOR_KEY,
+  INSPECTOR_SHORTCUT,
   InspectorToggle,
   inspectorPreference,
   toggleInspector,
 } from "#renderer/features/inspector/inspector-toggle.tsx";
 import { useStore } from "#renderer/lib/store.ts";
-import { isTextEntry } from "#renderer/lib/text-entry.ts";
 import { useStarlight } from "#renderer/lib/context.ts";
 import { FileStage } from "./file-stage.tsx";
 import { fileBytes } from "#renderer/features/files/file-bytes.ts";
 import { fileIsText } from "#renderer/features/files/file-is-text.ts";
 import { loadCodeEditor, loadDocumentEditor } from "./editors.ts";
-import { NEXT_KEY, Pager, PREVIOUS_KEY } from "./pager.tsx";
+import { NEXT_SHORTCUT, Pager, PREVIOUS_SHORTCUT } from "./pager.tsx";
 import { pictureUrl, presentationOf } from "./presentation.ts";
 import { StatusSlot } from "./status-slot.ts";
 import { UpNext } from "./up-next.tsx";
@@ -33,15 +31,6 @@ interface Props {
   readonly onShow: (file: EntryRef) => void;
   readonly onClose: () => void;
 }
-
-const isKeyConsumed = (event: KeyboardEvent) =>
-  event.defaultPrevented ||
-  event.altKey ||
-  event.ctrlKey ||
-  event.metaKey ||
-  event.shiftKey ||
-  isTextEntry(event.target) ||
-  (event.target instanceof HTMLElement && event.target.closest(`[${PLAYER_ATTRIBUTE}]`) !== null);
 
 const usePrefetch = (
   projectId: string,
@@ -111,22 +100,16 @@ export const FileViewer = ({
 
   const showPrevious = previous && (() => onShow(previous.ref));
   const showNext = next && (() => onShow(next.ref));
-  const keys: Readonly<Record<string, (() => void) | undefined>> = {
-    [PREVIOUS_KEY]: showPrevious,
-    [NEXT_KEY]: showNext,
-    [INSPECTOR_KEY]: toggleInspector,
-  };
-  const onKeyDown = (event: KeyboardEvent) => {
-    const run = keys[event.key];
-    if (!run || isKeyConsumed(event)) return;
-    event.preventDefault();
-    run();
-  };
+  useShortcuts([
+    { shortcut: PREVIOUS_SHORTCUT, run: showPrevious },
+    { shortcut: NEXT_SHORTCUT, run: showNext },
+    { shortcut: INSPECTOR_SHORTCUT, run: toggleInspector },
+  ]);
 
   const inspected = inspectorOpen ? current : undefined;
 
   return (
-    <Theater.Root onClose={onClose} onKeyDown={onKeyDown}>
+    <Theater.Root onClose={onClose}>
       <Theater.Header className="h-titlebar pl-traffic-lights app-drag">
         <Theater.Start className="app-no-drag">
           <Button onClick={onClose} className="max-w-48">
