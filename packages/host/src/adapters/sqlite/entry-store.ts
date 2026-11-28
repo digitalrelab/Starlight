@@ -212,7 +212,6 @@ export const SqliteEntryStoreLive = Layer.effect(EntryStore)(
               `;
               yield* sql`DELETE FROM entries WHERE ${moved}`;
             }
-            yield* sql`DELETE FROM former_paths WHERE source = ${source} AND id IN ${ids}`;
             const [above] = yield* sql<{ readonly concealed: number }>`
               SELECT concealed FROM entries WHERE source = ${source} AND id = ${directory}
             `;
@@ -253,6 +252,13 @@ export const SqliteEntryStoreLive = Layer.effect(EntryStore)(
                   WHEN entries.size = excluded.size AND entries.modified_at = excluded.modified_at THEN entries.cataloged
                   ELSE 0
                 END
+            `;
+            yield* sql`
+              DELETE FROM former_paths
+              WHERE source = ${source} AND id IN ${ids} AND created_at <> (
+                SELECT created_at FROM entries
+                WHERE entries.source = former_paths.source AND entries.id = former_paths.id
+              )
             `;
             const concealing = batch.filter((entry) => entry.kind === "directory" && concealed(entry));
             if (concealing.length > 0) {

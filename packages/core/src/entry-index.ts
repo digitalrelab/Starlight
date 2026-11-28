@@ -1,5 +1,5 @@
 import { type EntryId, type EntryRef, FileId, type SourceId } from "@starlight/contracts";
-import { Array as Arr, Context, Effect, Layer, Option, PubSub, Stream } from "effect";
+import { Array as Arr, Context, Effect, Layer, Option, PubSub, Semaphore, Stream } from "effect";
 import { type IgnoreMatcher, IgnoreRules } from "./ignore-rules.ts";
 import type { LocatedDirectory } from "./projects.ts";
 import {
@@ -45,6 +45,7 @@ export class EntryIndex extends Context.Service<
       roots: ReadonlyArray<EntryId>,
     ) => Effect.Effect<Synced>;
     readonly findMoved: (driver: SourceDriver, from: EntryRef) => Effect.Effect<Option.Option<EntryId>>;
+    readonly whileMoving: <A, E, R>(move: Effect.Effect<A, E, R>) => Effect.Effect<A, E, R>;
     readonly forget: (source: SourceId, ids: ReadonlyArray<EntryId>) => Effect.Effect<void>;
     readonly roots: Effect.Effect<ReadonlyArray<EntryRef>>;
     readonly drop: (root: EntryRef, keep: ReadonlyArray<EntryId>) => Effect.Effect<void>;
@@ -57,6 +58,7 @@ export class EntryIndex extends Context.Service<
       const facts = yield* FactStore;
       const rules = yield* IgnoreRules;
       const saved = yield* PubSub.sliding<void>(1);
+      const moving = yield* Semaphore.make(1);
 
       const childrenOf = (directory: EntryRef) =>
         Effect.map(
@@ -168,10 +170,10 @@ export class EntryIndex extends Context.Service<
           });
         }),
         sync: Effect.fn("EntryIndex.sync")(function* (driver, directory, deep, roots) {
+          const stored = yield* childrenOf(directory);
           const listed = yield* Effect.option(driver.list(directory.id));
           if (Option.isNone(listed)) return { missing: [], subdirectories: [] };
           const kinds = new Map(listed.value.map((entry) => [entry.id, entry.kind]));
-          const stored = yield* childrenOf(directory);
           const replaced = [...stored.values()].filter((row) => (kinds.get(row.id) ?? row.kind) !== row.kind);
           yield* forget(
             directory.source,
@@ -206,7 +208,8 @@ export class EntryIndex extends Context.Service<
           if (Option.isNone(moved) || !(yield* isStillAt(driver, moved.value))) return Option.none();
           return Option.some(moved.value.id);
         }),
-        forget,
+        whileMoving: (move) => moving.withPermit(move),
+        forget: (source, ids) => moving.withPermit(forget(source, ids)),
         roots: store.roots,
         drop,
         changes: Stream.fromPubSub(saved),

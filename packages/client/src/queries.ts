@@ -54,6 +54,8 @@ const detailsKey = (projectId: string, directory: EntryRef, fileId: Entry["fileI
 
 const linksKey = ["links"] as const;
 
+const linkedEntryKey = [...linksKey, "linked"] as const;
+
 const chatsKey = ["chats"] as const;
 
 const untilNextReset = (usage: ReadonlyArray<AgentProviderUsage> | undefined) => {
@@ -121,7 +123,7 @@ const createQueries = (client: StarlightClient) => ({
 
   linkedEntry: (base: LinkBase, target: EntryTarget) =>
     queryOptions({
-      queryKey: [...linksKey, "linked", linkBaseKey(base), target],
+      queryKey: [...linkedEntryKey, linkBaseKey(base), target],
       queryFn: () => client.references.load(base, target),
     }),
 
@@ -574,8 +576,8 @@ const createSubscriptions = (client: StarlightClient, queryClient: QueryClient, 
     }),
   entries: (projectId: string) =>
     client.entries.watch(projectId, (change) => {
-      void queryClient.invalidateQueries({ queryKey: linksKey });
-      if (change._tag === "Indexed") return;
+      if (change._tag === "Indexed") return void queryClient.invalidateQueries({ queryKey: linksKey });
+      void queryClient.invalidateQueries({ queryKey: linkedEntryKey });
       if (change._tag === "Resync") {
         void queryClient.invalidateQueries({ queryKey: directoryKey(projectId) });
         return;

@@ -197,8 +197,11 @@ export class Entries extends Context.Service<
             id: driver.parent(requested.id),
           });
           const target = driver.resolve(driver.parent(requested.id), name);
-          const renamed = yield* relocate(driver, requested, sourceKey, target, "RenameEntry");
-          yield* indexMoved(parent, [renamed]);
+          const renamed = yield* index.whileMoving(
+            relocate(driver, requested, sourceKey, target, "RenameEntry").pipe(
+              Effect.tap((entry) => indexMoved(parent, [entry])),
+            ),
+          );
           return { source: requested.source, id: renamed.id };
         }),
 
@@ -210,10 +213,11 @@ export class Entries extends Context.Service<
             ({ ref }) => ref.source !== directory.source || driver.contains(ref.id, directory.id),
           );
           if (blocked) return yield* new InvalidMove({ entry: blocked.ref, into });
-          const [moved, failed] = yield* Effect.partition(located, ({ name, sourceKey, ref }) =>
-            relocate(driver, ref, sourceKey, driver.resolve(directory.id, name), "MoveEntry"),
+          const [moved, failed] = yield* index.whileMoving(
+            Effect.partition(located, ({ name, sourceKey, ref }) =>
+              relocate(driver, ref, sourceKey, driver.resolve(directory.id, name), "MoveEntry"),
+            ).pipe(Effect.tap(([relocated]) => indexMoved(destination, relocated))),
           );
-          yield* indexMoved(destination, moved);
           return { moved: moved.map(({ name, key }) => ({ name, sourceKey: key })), failed };
         }),
 

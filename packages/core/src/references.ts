@@ -15,7 +15,14 @@ import type {
 import { Array as Arr, Context, Effect, Equal, Layer, Option } from "effect";
 import { toEntry } from "./entry.ts";
 import { EntryIndex } from "./entry-index.ts";
-import { ChatStore, EntryStore, FileTokens, type SourceDriver, type SourceEntry } from "./ports.ts";
+import {
+  ChatStore,
+  EntryStore,
+  FileTokens,
+  sameIdentity,
+  type SourceDriver,
+  type SourceEntry,
+} from "./ports.ts";
 import { locationIn, ownerOf, Projects } from "./projects.ts";
 import { EntrySearch } from "./search.ts";
 
@@ -56,9 +63,9 @@ export class References extends Context.Service<
       const index = yield* EntryIndex;
       const tokens = yield* FileTokens;
 
-      const fileIdOf = (source: SourceId, { id, key }: SourceEntry) =>
-        Effect.map(entries.find(source, id), (stored) =>
-          Option.isSome(stored) && stored.value.key === key ? stored.value.fileId : null,
+      const fileIdOf = (source: SourceId, found: SourceEntry) =>
+        Effect.map(entries.find(source, found.id), (stored) =>
+          Option.isSome(stored) && sameIdentity(stored.value, found) ? stored.value.fileId : null,
         );
 
       const follow = (driver: SourceDriver, { source, id }: EntryRef) =>

@@ -178,7 +178,7 @@ export class AgentTools extends Context.Service<
       const linked = (projectId: ProjectId, link: string, fallback: string) =>
         Effect.gen(function* () {
           const ref = yield* entryOf(projectId, link);
-          const { entry } = yield* references.locate(ref);
+          const { entry } = yield* projects.locateEntry(projectId, ref);
           return markdownLink(entry.name, referenceUrl({ _tag: "Entry", ref }));
         }).pipe(Effect.orElseSucceed(() => fallback));
 
