@@ -44,6 +44,28 @@ const Summary = ({ entries }: { readonly entries: ReadonlyArray<Entry> }) => {
   );
 };
 
+interface OverviewProps extends PaneProps {
+  readonly title: string;
+  readonly count?: string | undefined;
+  readonly cover: ReactNode;
+  readonly entries: ReadonlyArray<Entry>;
+}
+
+const Overview = ({ title, count, cover, entries, ...pane }: OverviewProps) => (
+  <Pane {...pane} label={title}>
+    <div className={COVER}>{cover}</div>
+    <p className="flex min-h-6 shrink-0 items-center gap-2 px-1">
+      <span className="truncate font-medium">{title}</span>
+      {count ? <span className="ml-auto shrink-0 text-subtle tabular-nums">{count}</span> : null}
+    </p>
+    {entries.length > 0 ? (
+      <InspectorCards>
+        <Summary entries={entries} />
+      </InspectorCards>
+    ) : null}
+  </Pane>
+);
+
 interface Props extends PaneProps {
   readonly projectId: string;
   readonly directory: EntryRef | null;
@@ -52,45 +74,25 @@ interface Props extends PaneProps {
   readonly selection: SelectionStore;
 }
 
-export const OverviewColumn = ({
-  projectId,
-  directory,
-  name,
-  entries,
-  selection,
-  elementId,
-  width,
-}: Props) => {
+export const OverviewColumn = ({ projectId, directory, name, entries, selection, ...pane }: Props) => {
   const ids = useDeferredValue(useSelectedIds(selection));
   const byId = new Map(entries?.map((entry) => [selectionId(entry), entry]));
   const selected = [...ids].flatMap((id) => byId.get(id) ?? []);
-  const [only] = selected;
-
-  const view = (title: string, cover: ReactNode, shown: ReadonlyArray<Entry> | undefined, count?: string) => (
-    <Pane elementId={elementId} width={width} label={title}>
-      <div className={COVER}>{cover}</div>
-      <p className="flex min-h-6 shrink-0 items-center gap-2 px-1">
-        <span className="truncate font-medium">{title}</span>
-        {count ? <span className="ml-auto shrink-0 text-subtle tabular-nums">{count}</span> : null}
-      </p>
-      {shown && shown.length > 0 ? (
-        <InspectorCards>
-          <Summary entries={shown} />
-        </InspectorCards>
-      ) : null}
-    </Pane>
+  const [first, ...others] = selected;
+  return first ? (
+    <Overview
+      {...pane}
+      title={others.length > 0 ? formatItems(selected.length) : first.name}
+      cover={<Pile projectId={projectId} directory={directory} entries={selected} />}
+      entries={selected}
+    />
+  ) : (
+    <Overview
+      {...pane}
+      title={name}
+      count={entries && formatItems(entries.length)}
+      cover={<KindIcon kind="folder" className="size-10" />}
+      entries={entries ?? []}
+    />
   );
-
-  return only
-    ? view(
-        selected.length === 1 ? only.name : formatItems(selected.length),
-        <Pile projectId={projectId} directory={directory} entries={selected} />,
-        selected,
-      )
-    : view(
-        name,
-        <KindIcon kind="folder" className="size-10" />,
-        entries,
-        entries && formatItems(entries.length),
-      );
 };
