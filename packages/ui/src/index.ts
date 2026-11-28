@@ -30,6 +30,7 @@ export * from "./segmented-control.tsx";
 export * from "./slider.tsx";
 export * from "./spinner.tsx";
 export * from "./select.tsx";
+export * from "./shortcuts.ts";
 export * from "./skeleton.tsx";
 export * from "./status-pill.tsx";
 export * from "./swatch.tsx";
