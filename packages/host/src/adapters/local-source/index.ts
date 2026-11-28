@@ -104,6 +104,7 @@ export const makeLocalSource = (desktop: Desktop["Service"]): SourceDriver => {
     contains: isWithin,
     parent: (id) => EntryId.make(dirname(id)),
     resolve: (directory, path) => EntryId.make(resolve(directory, path)),
+    relative: (directory, id) => relative(directory, id).split(sep).join("/") || ".",
     trail,
     stat: (id) =>
       Effect.tryPromise({ try: () => stat(id), catch: toSourceError(id) }).pipe(

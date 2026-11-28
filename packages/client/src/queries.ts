@@ -84,10 +84,15 @@ const createQueries = (client: StarlightClient) => ({
       staleTime: 0,
     }),
 
-  referenceSearch: (query: string, projectId: string | null, includeHidden: boolean) =>
+  referenceSearch: (
+    query: string,
+    projectId: string | null,
+    includeHidden: boolean,
+    relativeTo: EntryRef | null = null,
+  ) =>
     queryOptions({
-      queryKey: ["referenceSearch", query, projectId, includeHidden],
-      queryFn: () => client.references.search(query, projectId, includeHidden),
+      queryKey: ["referenceSearch", query, projectId, includeHidden, relativeTo && entryKey(relativeTo)],
+      queryFn: () => client.references.search(query, projectId, includeHidden, relativeTo),
       staleTime: 0,
     }),
 

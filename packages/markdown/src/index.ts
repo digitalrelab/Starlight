@@ -1,2 +1,2 @@
 export * from "./renderer/markdown.tsx";
-export { relativePathOf, safeUrl } from "./text.ts";
+export { relativePathOf, relativeUrlOf, safeUrl } from "./text.ts";
