@@ -6,7 +6,7 @@ import type { ReactNode } from "react";
 import { entryLink } from "#renderer/features/navigation/entry-links.ts";
 import { useOpenEntry } from "#renderer/features/references/use-follow-link.ts";
 import { embedSize, pictureLook } from "#renderer/features/viewer/embed-look.tsx";
-import { mediaPresentationOf } from "#renderer/features/viewer/presentation.ts";
+import { isPicture, mediaPresentationOf } from "#renderer/features/viewer/presentation.ts";
 import { useStarlight } from "#renderer/lib/context.ts";
 
 interface Props {
@@ -24,8 +24,7 @@ const PictureEmbed = ({ base, target, label, fallback }: Props) => {
   const link = linked && entryLink(linked);
   if (!linked?.source || !link) return fallback;
   const { entry, source } = linked;
-  const presentation = mediaPresentationOf(entry.name);
-  if (presentation !== "image" && presentation !== "rendition") return fallback;
+  if (!isPicture(mediaPresentationOf(entry.name))) return fallback;
   const { style, content } = pictureLook(entry, source, label);
   return (
     <Link
