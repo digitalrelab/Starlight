@@ -19,7 +19,7 @@ import {
   type SourceDriver,
   type StoredFavorite,
 } from "./ports.ts";
-import { ownerOf, Projects } from "./projects.ts";
+import { ownerOf, Projects, statIfExists } from "./projects.ts";
 import { SourceWatch } from "./source-watch.ts";
 
 const STAT_TIMEOUT: Duration.Input = "1 second";
@@ -61,8 +61,12 @@ export class Favorites extends Context.Service<
         if (favorite._tag === "Chat") return favorite;
         const { ref } = favorite;
         const driver = yield* projects.driverFor(ref.source);
-        const found = yield* driver.stat(ref.id).pipe(Effect.timeout(STAT_TIMEOUT), Effect.option);
-        const { key, kind } = Option.getOrElse(found, () => favorite);
+        const found = yield* statIfExists(driver, ref).pipe(
+          Effect.map(Option.getOrNull),
+          Effect.timeout(STAT_TIMEOUT),
+          Effect.orElseSucceed(() => favorite),
+        );
+        const { key, kind } = found ?? favorite;
         if (key !== favorite.key || kind !== favorite.kind) yield* store.identify(ref, { key, kind });
         return {
           _tag: "Entry",
@@ -70,7 +74,7 @@ export class Favorites extends Context.Service<
           directory: { source: ref.source, id: driver.parent(ref.id) },
           name: nameOf(mounts, driver, ref),
           kind,
-          missing: Option.isNone(found),
+          missing: found === null,
         };
       });
 
@@ -92,7 +96,6 @@ export class Favorites extends Context.Service<
           const { entry } = yield* projects.locateEntry(projectId, target.ref);
           return { ...target, key: entry.key, kind: entry.kind };
         }
-        yield* projects.get(projectId);
         const owned = yield* chats.list(projectId);
         if (!owned.some(({ id }) => id === target.id)) return yield* new ChatNotFound({ chatId: target.id });
         return target;

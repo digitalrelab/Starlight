@@ -1,3 +1,4 @@
+import { chatReference } from "@starlight/client";
 import { NavSection } from "@starlight/ui";
 import { useSuspenseQuery } from "@tanstack/react-query";
 import { useChatItems } from "#renderer/features/agent/chat-items.tsx";
@@ -9,7 +10,7 @@ export const ProjectChats = ({ projectId }: { readonly projectId: string }) => {
   const { data: chats } = useSuspenseQuery(queries.chats(projectId));
   const { isFavorite } = useFavorites(projectId);
   const items = useChatItems(
-    chats.filter(({ id }) => !isFavorite({ _tag: "Chat", id })),
+    chats.filter(({ id }) => !isFavorite(chatReference(id))),
     projectId,
   );
 

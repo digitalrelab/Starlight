@@ -39,6 +39,14 @@ export const ownerOf = (projects: ReadonlyArray<Project>, driver: SourceDriver, 
   return undefined;
 };
 
+export const statIfExists = (driver: SourceDriver, ref: EntryRef) =>
+  driver.stat(ref.id).pipe(
+    Effect.map(Option.some),
+    Effect.catchTag("SourceError", (error) =>
+      error.reason === "NotFound" ? Effect.succeedNone : Effect.fail(error),
+    ),
+  );
+
 const uniqueName = (name: string, mounts: ReadonlyArray<Mount>) => {
   const taken = new Set(mounts.map((mount) => mount.name));
   let candidate = name;
@@ -146,14 +154,6 @@ export class Projects extends Context.Service<
                 Stream.mapEffect(() => load),
               ),
             ),
-          ),
-        );
-
-      const statIfExists = (driver: SourceDriver, ref: EntryRef) =>
-        driver.stat(ref.id).pipe(
-          Effect.map(Option.some),
-          Effect.catchTag("SourceError", (error) =>
-            error.reason === "NotFound" ? Effect.succeedNone : Effect.fail(error),
           ),
         );
 

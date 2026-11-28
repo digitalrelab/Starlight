@@ -1,5 +1,5 @@
 import { Delete02Icon, PencilEdit01Icon, PencilEdit02Icon } from "@hugeicons-pro/core-stroke-rounded";
-import type { Chat } from "@starlight/client";
+import { type Chat, chatReference } from "@starlight/client";
 import { ConfirmDialog, type Glyph, Menu, NavItem, RenameInput } from "@starlight/ui";
 import { useMutation } from "@tanstack/react-query";
 import { Link, useNavigate, useParams } from "@tanstack/react-router";
@@ -42,7 +42,7 @@ export const ChatItem = ({ chat, icon }: Props) => {
       <Menu.Item icon={PencilEdit02Icon} onClick={() => setRenaming(true)}>
         Rename
       </Menu.Item>
-      {projectId === null ? null : <FavoriteMenuItem projectId={projectId} target={{ _tag: "Chat", id }} />}
+      {projectId === null ? null : <FavoriteMenuItem projectId={projectId} target={chatReference(id)} />}
       <Menu.Separator />
       <Menu.Item icon={Delete02Icon} onClick={() => setDeleting(true)}>
         Delete

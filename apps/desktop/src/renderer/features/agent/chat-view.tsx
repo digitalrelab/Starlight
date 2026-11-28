@@ -1,4 +1,4 @@
-import { ChatNotFound } from "@starlight/client";
+import { ChatNotFound, chatReference } from "@starlight/client";
 import { useMutation, useSuspenseQuery } from "@tanstack/react-query";
 import { Navigate } from "@tanstack/react-router";
 import { useEffect, useRef } from "react";
@@ -25,12 +25,7 @@ export const ChatView = ({ chatId }: { readonly chatId: string }) => {
       <PageHeader>
         <span className="truncate font-medium">{title}</span>
         {projectId === null ? null : (
-          <FavoriteButton
-            projectId={projectId}
-            target={{ _tag: "Chat", id }}
-            name={title}
-            className="ml-1.5"
-          />
+          <FavoriteButton projectId={projectId} target={chatReference(id)} name={title} className="ml-1.5" />
         )}
       </PageHeader>
       <Transcript
