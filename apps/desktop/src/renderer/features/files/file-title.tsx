@@ -18,7 +18,7 @@ interface Props {
 }
 
 export const FileTitle = ({ projectId, directory, entry, className, finalFocus }: Props) => {
-  const media = useEntryMedia(projectId, directory, entry.ref);
+  const media = useEntryMedia(projectId, directory, entry);
   const [initialName, setInitialName] = useState<string | null>(null);
   return (
     <span className={cn("flex min-w-0 items-center gap-0.5", className)}>

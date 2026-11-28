@@ -38,17 +38,17 @@ const aspectOf = (media: Media | undefined) =>
 
 const useMedia = (projectId: string, directory: EntryRef | null, entries: ReadonlyArray<Entry>) => {
   const { subscriptions } = useStarlight();
-  const byKey = useSuspenseDirectoryMedia(projectId, directory);
+  const byFileId = useSuspenseDirectoryMedia(projectId, directory);
   useEffect(
     () => (directory ? subscriptions.media(projectId, directory) : undefined),
     [subscriptions, projectId, directory],
   );
-  return { byKey, aspects: Float64Array.from(entries, (entry) => aspectOf(byKey.get(entryKey(entry.ref)))) };
+  return { byFileId, aspects: Float64Array.from(entries, (entry) => aspectOf(byFileId.get(entry.fileId))) };
 };
 
 const useGridLayout = (
   entries: ReadonlyArray<Entry>,
-  { byKey, aspects }: ReturnType<typeof useMedia>,
+  { byFileId, aspects }: ReturnType<typeof useMedia>,
   width: number,
   drafting: boolean,
 ) => {
@@ -83,7 +83,7 @@ const useGridLayout = (
   useRenditionsAhead(
     layout.rows.flatMap((row) =>
       entries.slice(row.start, row.end).flatMap((entry, offset) => {
-        const found = byKey.get(entryKey(entry.ref));
+        const found = byFileId.get(entry.fileId);
         return found ? [tileRenditionUrl(found, layout.width[row.start + offset] ?? 0, row.height)] : [];
       }),
     ),
@@ -183,7 +183,7 @@ export const GridLayout = ({
                 return index < layout.folderCount ? (
                   <FolderChip key={key} {...cell} />
                 ) : (
-                  <Tile key={key} {...cell} media={media.byKey.get(key)} visible={visible} />
+                  <Tile key={key} {...cell} media={media.byFileId.get(entry.fileId)} visible={visible} />
                 );
               })}
             </div>

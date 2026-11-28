@@ -67,7 +67,7 @@ export const PreviewColumn = ({
   onOpen,
   finalFocus,
 }: Props) => {
-  const media = useEntryMedia(projectId, directory, entry.ref);
+  const media = useEntryMedia(projectId, directory, entry);
   const settled = useSettled(defers);
   return (
     <Card
