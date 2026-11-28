@@ -1,3 +1,4 @@
+export const HEX_COLOR = /^#[0-9a-f]{6}$/i;
 export const NEUTRAL_CHROMA = 0.04;
 export const LIGHTNESS_WEIGHT = 0.5;
 

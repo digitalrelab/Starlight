@@ -1,4 +1,4 @@
-import { familyNamed, shadeNamed, shadeOf } from "@starlight/color";
+import { familyNamed, HEX_COLOR, shadeNamed, shadeOf } from "@starlight/color";
 import type { ColorQuery, EntryMatch, EntryReferenceMatch } from "@starlight/client";
 import type { CommandGroup, CommandItem } from "@starlight/ui";
 import { keepPreviousData, useQuery } from "@tanstack/react-query";
@@ -12,7 +12,6 @@ import { useStarlight } from "#renderer/lib/context.ts";
 import { useStore } from "#renderer/lib/store.ts";
 
 const MIN_QUERY = 2;
-const HEX = /^#[0-9a-f]{6}$/i;
 
 interface ColorSearch {
   readonly label: string;
@@ -22,7 +21,7 @@ interface ColorSearch {
 const colorSearchOf = (text: string): ColorSearch | null => {
   const family = familyNamed(text);
   if (family) return { label: family, query: { _tag: "Family", family } };
-  if (HEX.test(text)) return { label: shadeOf(text).name, query: { _tag: "Similar", color: text } };
+  if (HEX_COLOR.test(text)) return { label: shadeOf(text).name, query: { _tag: "Similar", color: text } };
   const shade = shadeNamed(text);
   return shade ? { label: shade.name, query: { _tag: "Similar", color: shade.hex } } : null;
 };
