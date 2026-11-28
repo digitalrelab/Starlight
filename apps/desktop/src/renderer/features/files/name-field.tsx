@@ -10,6 +10,9 @@ export type NameDraft = { readonly name: string; readonly problem: string | null
   | { readonly target: EntryRef; readonly kind: Entry["kind"] }
 );
 
+export const renameDraft = ({ ref, kind, name }: Entry) =>
+  ({ target: ref, kind, name, problem: null }) satisfies NameDraft;
+
 const stopPropagation = (event: SyntheticEvent) => event.stopPropagation();
 
 const selectName = (input: HTMLInputElement, stem: boolean) =>
