@@ -6,10 +6,10 @@ import { Inspector } from "#renderer/features/inspector/inspector.tsx";
 import {
   INSPECTOR_SHORTCUT,
   InspectorToggle,
-  inspectorPreference,
+  inspectorPanel,
   toggleInspector,
 } from "#renderer/features/inspector/inspector-toggle.tsx";
-import { useStore } from "#renderer/lib/store.ts";
+import { usePanel } from "#renderer/lib/panel.ts";
 import { useStarlight } from "#renderer/lib/context.ts";
 import { FileStage } from "./file-stage.tsx";
 import { FileTitle } from "./file-title.tsx";
@@ -68,7 +68,7 @@ export const FileViewer = ({
   onShow,
   onClose,
 }: Props) => {
-  const inspectorOpen = useStore(inspectorPreference) === "open";
+  const inspectorOpen = usePanel(inspectorPanel).open;
   const files = entries.filter((entry) => entry.kind === "file");
   const sequenced = files.length > 1;
   const [statusSlot, setStatusSlot] = useState<HTMLElement | null>(null);
