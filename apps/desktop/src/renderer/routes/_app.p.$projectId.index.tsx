@@ -4,6 +4,7 @@ import {
   createFileRoute,
   type ErrorComponentProps,
   Navigate,
+  redirect,
   useRouter,
   useRouterState,
 } from "@tanstack/react-router";
@@ -25,6 +26,7 @@ import { useListedEntries } from "#renderer/features/browser/listed-entries.ts";
 import { SortMenu } from "#renderer/features/browser/sort-controls.tsx";
 import { layouts } from "#renderer/features/browser/layouts/registry.ts";
 import { DragLayer } from "#renderer/features/browser/moving/drag-layer.tsx";
+import { hasOneFolder } from "#renderer/features/browser/path.ts";
 import { PanelView } from "#renderer/features/browser/panel/panel-view.tsx";
 import { useFoldersAhead } from "#renderer/features/browser/use-folders-ahead.ts";
 import { FavoriteButton } from "#renderer/features/favorites/favorite-controls.tsx";
@@ -38,9 +40,18 @@ import { useStore } from "#renderer/lib/store.ts";
 export const Route = createFileRoute("/_app/p/$projectId/")({
   validateSearch: parseDirectorySearch,
   loaderDeps: ({ search }) => ({ directory: toDirectory(search) }),
-  loader: ({ context, params, deps }) => {
+  loader: async ({ context, params, deps }) => {
     const { queryClient, queries } = context;
-    return Promise.all([
+    if (
+      !deps.directory &&
+      hasOneFolder(await queryClient.ensureQueryData(queries.project(params.projectId)))
+    ) {
+      const topLevel = queries.entries(params.projectId, null);
+      const { entries } = await queryClient.fetchQuery({ ...topLevel, staleTime: 0 });
+      const root = entries.find(({ kind }) => kind === "directory");
+      if (root) throw redirect({ ...directoryLink(params.projectId, root.ref), replace: true });
+    }
+    await Promise.all([
       queryClient.ensureQueryData(queries.entries(params.projectId, deps.directory)),
       layouts[layoutPreference(params.projectId).get()].preload?.(context, params.projectId, deps.directory),
     ]);
@@ -121,8 +132,7 @@ function Browser() {
         />
       ) : (
         <PanelView
-          projectId={projectId}
-          projectName={project.name}
+          project={project}
           directory={directory}
           trail={listing.trail}
           shown={file}
