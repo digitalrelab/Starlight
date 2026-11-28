@@ -1,9 +1,10 @@
 import { createContext, use, useEffect, useEffectEvent } from "react";
 
-export const EscapeHandlers = createContext(new Set<() => void>());
+export const EscapeHandlers = createContext<Set<() => void> | null>(null);
 
 export const useEscape = (run: (() => void) | undefined) => {
   const handlers = use(EscapeHandlers);
+  if (handlers === null) throw new Error("useEscape needs a Theater");
   const escape = useEffectEvent(() => run?.());
   const active = run !== undefined;
 
