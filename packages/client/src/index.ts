@@ -20,6 +20,7 @@ export type {
   FileSource,
   Listing,
   Media,
+  MessagePart,
   ModelChoice,
   Mount,
   Project,

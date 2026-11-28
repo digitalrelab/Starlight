@@ -1,6 +1,27 @@
-import type { AgentToolkit, AgentToolResult } from "@starlight/core";
+import type { AgentToolkit, AgentToolResult, AgentTurnEvent } from "@starlight/core";
 import { Effect, Option } from "effect";
-import type { Answerer } from "./app-server.ts";
+import type { Answerer, Inbound } from "./app-server.ts";
+
+interface DynamicToolCall {
+  readonly id: string;
+  readonly tool: string;
+  readonly arguments: unknown;
+  readonly status: "inProgress" | "completed" | "failed";
+  readonly success: boolean | null;
+}
+
+export const toolEventOf = ({ method, params }: Inbound): AgentTurnEvent | undefined => {
+  const item = params["item"] as { readonly type: string } | undefined;
+  if (item?.type !== "dynamicToolCall") return undefined;
+  const call = item as unknown as DynamicToolCall;
+  if (method === "item/started") {
+    return { _tag: "ToolStarted", id: call.id, name: call.tool, input: call.arguments };
+  }
+  if (method === "item/completed") {
+    return { _tag: "ToolFinished", id: call.id, failed: call.status === "failed" || call.success === false };
+  }
+  return undefined;
+};
 
 const toResponse = ({ content, failed }: AgentToolResult) => ({
   success: !failed,
