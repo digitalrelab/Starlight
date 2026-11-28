@@ -6,8 +6,7 @@ import { SettingsPage } from "#renderer/features/settings/settings-page.tsx";
 import { useStarlight } from "#renderer/lib/context.ts";
 
 export const Route = createFileRoute("/settings/repositories")({
-  loader: ({ context: { queryClient, queries } }) =>
-    queryClient.ensureQueryData(queries.trustedRepositories()),
+  loader: ({ context: { queryClient, queries } }) => queryClient.query(queries.trustedRepositories()),
   component: Repositories,
 });
 
