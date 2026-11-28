@@ -56,6 +56,9 @@ export interface SourceEntry {
 
 export type SourceIdentity = Pick<SourceEntry, "key" | "kind" | "createdAt">;
 
+export const sameIdentity = (a: SourceIdentity, b: SourceIdentity) =>
+  a.key === b.key && a.kind === b.kind && a.createdAt === b.createdAt;
+
 export const versionOf = ({ modifiedAt, size }: SourceEntry) => FileVersion.make(`${modifiedAt}:${size}`);
 
 export interface IdentifiedEntry extends SourceEntry {
@@ -237,6 +240,7 @@ export class EntryStore extends Context.Service<
   {
     readonly roots: Effect.Effect<ReadonlyArray<EntryRef>>;
     readonly find: (source: SourceId, id: EntryId) => Effect.Effect<Option.Option<StoredEntry>>;
+    readonly findMoved: (source: SourceId, from: EntryId) => Effect.Effect<Option.Option<StoredEntry>>;
     readonly children: (source: SourceId, directory: EntryId) => Effect.Effect<ReadonlyArray<StoredEntry>>;
     readonly withKeys: (
       source: SourceId,
