@@ -7,7 +7,7 @@ import { changeBetween } from "./change.ts";
 
 export interface EditorProps extends Omit<
   ComponentProps<"div">,
-  "ref" | "children" | "autoFocus" | "onChange" | "onSubmit"
+  "ref" | "children" | "autoFocus" | "onChange" | "onSubmit" | "onCancel"
 > {
   readonly value: string;
   readonly label: string;
@@ -17,6 +17,7 @@ export interface EditorProps extends Omit<
   readonly autoFocus?: boolean;
   readonly onChange?: (read: () => string) => void;
   readonly onSubmit?: () => void;
+  readonly onCancel?: (() => void) | undefined;
 }
 
 const settingsOf = (label: string, editable: boolean, placeholder: string | undefined) => [
@@ -43,6 +44,8 @@ const submitOnEnter = (submit: () => void) =>
     ]),
   );
 
+const cancelOnEscape = (cancel: () => boolean) => Prec.highest(keymap.of([{ key: "Escape", run: cancel }]));
+
 export const Editor = ({
   value,
   label,
@@ -53,6 +56,7 @@ export const Editor = ({
   className,
   onChange,
   onSubmit,
+  onCancel,
   ...props
 }: EditorProps) => {
   const host = useRef<HTMLDivElement>(null);
@@ -70,6 +74,10 @@ export const Editor = ({
   const [settings] = useState(() => new Compartment());
   const changed = useEffectEvent((read: () => string) => onChange?.(read));
   const submitted = useEffectEvent(() => onSubmit?.());
+  const cancelled = useEffectEvent(() => {
+    onCancel?.();
+    return onCancel !== undefined;
+  });
 
   useEffect(() => {
     if (!host.current) return;
@@ -80,6 +88,7 @@ export const Editor = ({
         extensions: [
           initial.extensions,
           initial.submits ? submitOnEnter(submitted) : [],
+          cancelOnEscape(cancelled),
           history(),
           keymap.of([...defaultKeymap, ...historyKeymap]),
           settings.of(settingsOf(initial.label, initial.editable, initial.placeholder)),
