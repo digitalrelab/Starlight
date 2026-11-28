@@ -3,6 +3,7 @@ import { Card } from "@starlight/ui";
 import { renditionUrl } from "#shared/renditions.ts";
 import { Inspector } from "#renderer/features/inspector/inspector.tsx";
 import { EditableName } from "#renderer/features/files/editable-name.tsx";
+import type { FinalFocus } from "#renderer/features/files/name-field.tsx";
 import { EntryIcon } from "#renderer/features/files/entry-icon.tsx";
 import { KindIcon, itemKindOf } from "#renderer/features/files/kind-icon.tsx";
 import { placeholderUrl } from "#renderer/lib/placeholder.ts";
@@ -54,7 +55,7 @@ interface Props {
   readonly entry: Entry;
   readonly defers: boolean;
   readonly onOpen: () => void;
-  readonly onNameEnd: (field: HTMLInputElement | null) => void;
+  readonly finalFocus: FinalFocus;
 }
 
 export const PreviewColumn = ({
@@ -65,7 +66,7 @@ export const PreviewColumn = ({
   entry,
   defers,
   onOpen,
-  onNameEnd,
+  finalFocus,
 }: Props) => {
   const media = useDirectoryMedia(projectId, directory)?.get(entryKey(entry.ref));
   const settled = useSettled(defers);
@@ -80,7 +81,7 @@ export const PreviewColumn = ({
       <Still entry={entry} media={media} width={width} onOpen={onOpen} />
       <div className="flex min-w-0 items-center gap-0.5 px-1 font-medium">
         <EntryIcon kind={itemKindOf(entry)} token={media?.token ?? null} />
-        <EditableName projectId={projectId} directory={directory} entry={entry} onEnd={onNameEnd} />
+        <EditableName projectId={projectId} directory={directory} entry={entry} finalFocus={finalFocus} />
       </div>
       {settled ? <Inspector projectId={projectId} directory={directory} entry={entry} /> : null}
     </Card>

@@ -18,16 +18,19 @@ const stopPropagation = (event: SyntheticEvent) => event.stopPropagation();
 const selectName = (input: HTMLInputElement, stem: boolean) =>
   input.setSelectionRange(0, (stem ? splitName(input.value).stem : input.value).length);
 
+export type FinalFocus = (field: HTMLInputElement) => HTMLElement | null | undefined;
+
 interface Props {
   readonly projectId: string;
   readonly directory: EntryRef;
   readonly draft: NameDraft;
   readonly className?: string;
   readonly onNamed?: (ref: EntryRef) => void;
-  readonly onEnd: (field: HTMLInputElement | null) => void;
+  readonly onEnd: () => void;
+  readonly finalFocus?: FinalFocus | undefined;
 }
 
-export const NameField = ({ projectId, directory, draft, className, onNamed, onEnd }: Props) => {
+export const NameField = ({ projectId, directory, draft, className, onNamed, onEnd, finalFocus }: Props) => {
   const { mutations } = useStarlight();
   const save = useMutation(mutations.nameEntry(projectId, directory));
   const [name, setName] = useState(draft.name);
@@ -42,7 +45,9 @@ export const NameField = ({ projectId, directory, draft, className, onNamed, onE
 
   const end = () => {
     ended.current = true;
-    onEnd(ref.current);
+    const field = ref.current;
+    if (field && field === document.activeElement) finalFocus?.(field)?.focus({ preventScroll: true });
+    onEnd();
   };
 
   const commit = () => {

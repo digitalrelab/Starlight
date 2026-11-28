@@ -29,10 +29,8 @@ export const useNamingSlot = (
         onNamed={(ref) =>
           naming.target === null && naming.kind === "file" ? compose(directory, ref) : land(ref)
         }
-        onEnd={(field) => {
-          if (field && field === document.activeElement) listOf(field)?.focus({ preventScroll: true });
-          endNaming(naming);
-        }}
+        onEnd={() => endNaming(naming)}
+        finalFocus={listOf}
       />
     ),
   };
