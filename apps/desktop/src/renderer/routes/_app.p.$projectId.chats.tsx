@@ -9,5 +9,6 @@ export const Route = createFileRoute("/_app/p/$projectId/chats")({
 
 function ProjectNewChat() {
   usePrepareAgentProviders();
-  return <NewChat projectId={Route.useParams().projectId} />;
+  const { projectId } = Route.useParams();
+  return <NewChat key={projectId} projectId={projectId} />;
 }

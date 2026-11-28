@@ -4,8 +4,10 @@ import { IconButton, ScrollArea } from "@starlight/ui";
 import { type ReactNode, useState } from "react";
 import { useFollowLink } from "#renderer/features/references/use-follow-link.ts";
 import { useMentions } from "#renderer/features/references/use-mentions.tsx";
+import { type Store, useStore } from "#renderer/lib/store.ts";
 
 interface Props {
+  readonly draft: Store<string>;
   readonly placeholder: string;
   readonly disabled?: boolean;
   readonly autoFocus?: boolean;
@@ -13,27 +15,38 @@ interface Props {
   readonly onSubmit: (text: string) => Promise<unknown>;
 }
 
-export const Composer = ({ placeholder, disabled = false, autoFocus = false, actions, onSubmit }: Props) => {
-  const [text, setText] = useState("");
-  const [sent, setSent] = useState(0);
+export const Composer = ({
+  draft,
+  placeholder,
+  disabled = false,
+  autoFocus = false,
+  actions,
+  onSubmit,
+}: Props) => {
+  const text = useStore(draft);
+  const [generation, setGeneration] = useState(0);
   const [pending, setPending] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const mentions = useMentions();
   const followLink = useFollowLink();
   const ready = text.trim() !== "" && !disabled && !pending;
 
+  const replace = (next: string) => {
+    draft.set(next);
+    setGeneration((count) => count + 1);
+  };
+
   const submit = () => {
     if (!ready) return;
     setPending(true);
     setError(null);
+    replace("");
     onSubmit(text.trim())
-      .then(
-        () => {
-          setText("");
-          setSent((count) => count + 1);
-        },
-        (cause: unknown) => setError(cause instanceof Error ? cause.message : String(cause)),
-      )
+      .catch((cause: unknown) => {
+        const typed = draft.get();
+        replace(typed === "" ? text : `${text}\n\n${typed}`);
+        setError(cause instanceof Error ? cause.message : String(cause));
+      })
       .finally(() => setPending(false));
   };
 
@@ -48,15 +61,15 @@ export const Composer = ({ placeholder, disabled = false, autoFocus = false, act
       >
         <ScrollArea className="max-h-64 px-1">
           <MarkdownEditor
-            key={sent}
-            value=""
+            key={generation}
+            value={text}
             label="Message"
             variant="message"
             className="min-h-12 chat-text"
             placeholder={placeholder}
-            autoFocus={autoFocus || sent > 0}
+            autoFocus={autoFocus || generation > 0}
             extensions={mentions.extension}
-            onChange={(read) => setText(read())}
+            onChange={(read) => draft.set(read())}
             onSubmit={submit}
             onFollowLink={followLink}
           />

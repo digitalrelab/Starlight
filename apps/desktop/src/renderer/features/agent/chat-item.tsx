@@ -1,10 +1,11 @@
-import { Delete02Icon, PencilEdit02Icon } from "@hugeicons-pro/core-stroke-rounded";
+import { Delete02Icon, PencilEdit01Icon, PencilEdit02Icon } from "@hugeicons-pro/core-stroke-rounded";
 import type { Chat } from "@starlight/client";
 import { ConfirmDialog, Menu, NavItem, RenameInput } from "@starlight/ui";
 import { useMutation } from "@tanstack/react-query";
 import { Link, useNavigate, useParams } from "@tanstack/react-router";
 import { useState } from "react";
 import { useStarlight } from "#renderer/lib/context.ts";
+import { chatDraft, useHasDraft } from "./chat-drafts.ts";
 import { chatLink, newChatLink } from "./chat-links.ts";
 
 export const ChatItem = ({ chat }: { readonly chat: Chat }) => {
@@ -16,6 +17,7 @@ export const ChatItem = ({ chat }: { readonly chat: Chat }) => {
   const remove = useMutation(mutations.deleteChat());
   const navigate = useNavigate();
   const { chatId } = useParams({ strict: false });
+  const hasDraft = useHasDraft(id);
 
   if (renaming) {
     return (
@@ -43,7 +45,11 @@ export const ChatItem = ({ chat }: { readonly chat: Chat }) => {
 
   return (
     <>
-      <NavItem render={<Link {...chatLink(chat)} />} menu={{ label: "Chat actions", items }}>
+      <NavItem
+        icon={hasDraft && chatId !== id ? PencilEdit01Icon : undefined}
+        render={<Link {...chatLink(chat)} />}
+        menu={{ label: "Chat actions", items }}
+      >
         {title}
       </NavItem>
       <ConfirmDialog
@@ -55,7 +61,7 @@ export const ChatItem = ({ chat }: { readonly chat: Chat }) => {
         icon={Delete02Icon}
         onConfirm={async () => {
           if (chatId === id) await navigate(newChatLink(chat.projectId));
-          remove.mutate(id);
+          remove.mutate(id, { onSuccess: () => chatDraft(id).set("") });
         }}
       />
     </>
