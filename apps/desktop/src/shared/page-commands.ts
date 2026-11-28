@@ -5,6 +5,7 @@ export const PAGE_COMMANDS = [
   Channel.createPalette,
   Channel.newFolder,
   Channel.projectSwitcher,
+  Channel.settings,
   Channel.toggleHiddenFiles,
 ] as const;
 

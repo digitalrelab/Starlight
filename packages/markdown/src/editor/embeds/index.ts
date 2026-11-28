@@ -64,5 +64,5 @@ export const embedBlocks = (recognizes: (url: string) => boolean) => {
     ],
   });
 
-  return { extension: [field, drawing, embedEditing(field)], hosts: hosts.store };
+  return { extension: [field, drawing, embedEditing(field), hosts.extension], hosts: hosts.store };
 };

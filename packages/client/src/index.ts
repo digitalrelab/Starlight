@@ -58,6 +58,8 @@ export {
   linkTargetOf,
   mediaTypeOf,
   PROPERTIES,
+  hasOneFolder,
+  mountNameOf,
   referenceUrl,
   relativeUrlOf,
 } from "@starlight/contracts";
