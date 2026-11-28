@@ -201,7 +201,7 @@ export class AgentTools extends Context.Service<
         ),
         tool(
           "search_files",
-          "Find files and folders anywhere inside the project's folders, by name, filters or both. Results match the name and every filter. A name puts the closest matches first; otherwise a color puts the strongest matches first, and any other search puts the newest first. Width, height, duration, color and traits only find files Starlight has already processed. It doesn't search what files contain, and it leaves out hidden files and names the user excluded from search.",
+          "Find files and folders anywhere inside the project's folders, by name, filters or both. Results match the name and every filter. A name puts the closest matches first; otherwise a color puts the strongest matches first, and any other search puts the newest first. Width, height, color and traits describe images, videos and the covers of audio files. Those filters and duration only find files Starlight has already processed. It doesn't search what files contain, and it leaves out hidden files and names the user excluded from search.",
           Schema.Struct({
             name: Schema.optionalKey(
               Schema.String.annotate({

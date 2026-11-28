@@ -1,6 +1,5 @@
-import type { FileId } from "@starlight/contracts";
-import type { FactName } from "@starlight/core";
-import { type Array as Arr, Effect, Record } from "effect";
+import type { FactName, StoredFact } from "@starlight/core";
+import { Effect, Record } from "effect";
 import type { SqlClient } from "effect/sql";
 
 const PROPERTIES = {
@@ -29,10 +28,10 @@ export const backfillProperties = (sql: SqlClient.SqlClient) =>
 export const replaceProperties = (
   sql: SqlClient.SqlClient,
   fact: FactName,
-  fileIds: Arr.NonEmptyReadonlyArray<FileId>,
+  facts: ReadonlyArray<StoredFact>,
 ) => {
   if (!isDescriptive(fact)) return Effect.void;
-  const replaced = sql`file_id IN ${sql.in(fileIds)}`;
+  const replaced = sql`file_id IN ${sql.in(facts.map(({ fileId }) => fileId))}`;
   return Effect.andThen(
     sql`DELETE FROM properties WHERE ${replaced} AND fact = ${fact}`,
     sql`${insertFrom(sql, fact)} AND ${replaced}`,

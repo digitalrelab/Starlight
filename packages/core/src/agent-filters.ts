@@ -25,7 +25,9 @@ const amount = (description: string) =>
 const period = (description: string) =>
   Schema.optionalKey(
     Schema.Struct({
-      days: Schema.optionalKey(Schema.Finite.annotate({ description: "Only this many days back from now." })),
+      days: Schema.optionalKey(
+        Schema.Finite.annotate({ description: "How many days to look back from now." }),
+      ),
       since: date("This date or later, written as YYYY-MM-DD."),
       before: date("Earlier than this date, written as YYYY-MM-DD."),
     }).annotate({ description }),
@@ -34,15 +36,14 @@ const period = (description: string) =>
 export const AgentFilters = Schema.Struct({
   kinds: Schema.optionalKey(Schema.Array(ItemKind).annotate({ description: "Any of these kinds." })),
   size: amount("File size in bytes."),
-  width: amount("Width of an image or video in pixels."),
-  height: amount("Height of an image or video in pixels."),
+  width: amount("Width in pixels."),
+  height: amount("Height in pixels."),
   duration: amount("Length of a video or audio file in seconds."),
   created: period("When the file or folder was created."),
   modified: period("When the file or folder last changed."),
   color: Schema.optionalKey(
     Schema.String.annotate({
-      description:
-        "A color in an image or video: a common name, like red or navy, or a hex code, like #1a2a5a.",
+      description: "A common color name, like red or navy, or a hex code, like #1a2a5a.",
     }).check(
       Schema.makeFilter(
         (color) =>
@@ -52,7 +53,7 @@ export const AgentFilters = Schema.Struct({
   ),
   traits: Schema.optionalKey(
     Schema.Array(Trait).annotate({
-      description: "All of these traits. A monochrome image or video is black and white.",
+      description: "All of these traits. Monochrome means black and white.",
     }),
   ),
 });
@@ -61,43 +62,42 @@ export type AgentFilters = typeof AgentFilters.Type;
 type Amount = NonNullable<AgentFilters["size"]>;
 type Period = NonNullable<AgentFilters["modified"]>;
 
-const kindOf = (kinds: ReadonlyArray<ItemKind> = []): ReadonlyArray<Condition> =>
-  Arr.isReadonlyArrayNonEmpty(kinds) ? [{ _tag: "Kind", kinds }] : [];
+const range = (field: RangeField, { min, max }: Amount): Condition => ({
+  _tag: "Range",
+  field,
+  min: min ?? null,
+  max: max ?? null,
+});
 
-const amountOf = (field: RangeField, { min, max }: Amount = {}): ReadonlyArray<Condition> =>
-  min === undefined && max === undefined
-    ? []
-    : [{ _tag: "Range", field, min: min ?? null, max: max ?? null }];
+const amountOf = (field: RangeField, amount: Amount = {}): ReadonlyArray<Condition> =>
+  amount.min === undefined && amount.max === undefined ? [] : [range(field, amount)];
 
-const since = (field: RangeField, min: number): Condition => ({ _tag: "Range", field, min, max: null });
-
-const periodOf = (field: RangeField, period: Period = {}, now: number): ReadonlyArray<Condition> => [
-  ...(period.days === undefined ? [] : [since(field, now - Duration.toMillis(Duration.days(period.days)))]),
-  ...(period.since === undefined ? [] : [since(field, startOf(period.since).getTime())]),
-  ...(period.before === undefined
-    ? []
-    : [{ _tag: "Not" as const, condition: since(field, startOf(period.before).getTime()) }]),
-];
-
-const colorOf = (text = ""): ReadonlyArray<Condition> => {
-  const color = colorNamed(text);
-  return color ? [{ _tag: "Color", color: color.query }] : [];
+const periodOf = (
+  field: RangeField,
+  { days, since, before }: Period = {},
+  now: number,
+): ReadonlyArray<Condition> => {
+  const from = (min: number) => range(field, { min });
+  return [
+    ...(days === undefined ? [] : [from(now - Duration.toMillis(Duration.days(days)))]),
+    ...(since === undefined ? [] : [from(startOf(since).getTime())]),
+    ...(before === undefined ? [] : [{ _tag: "Not" as const, condition: from(startOf(before).getTime()) }]),
+  ];
 };
 
-const traitsOf = (traits: ReadonlyArray<Trait> = []): ReadonlyArray<Condition> =>
-  traits.map((trait) => ({ _tag: "Trait", trait }));
-
 export const conditionOf = (filters: AgentFilters, now: number): Condition | null => {
-  const conditions = [
-    ...kindOf(filters.kinds),
+  const { kinds = [], traits = [] } = filters;
+  const color = filters.color === undefined ? null : colorNamed(filters.color);
+  const conditions: ReadonlyArray<Condition> = [
+    ...(Arr.isReadonlyArrayNonEmpty(kinds) ? [{ _tag: "Kind" as const, kinds }] : []),
     ...amountOf("size", filters.size),
     ...amountOf("width", filters.width),
     ...amountOf("height", filters.height),
     ...amountOf("duration", filters.duration),
     ...periodOf("createdAt", filters.created, now),
     ...periodOf("modifiedAt", filters.modified, now),
-    ...colorOf(filters.color),
-    ...traitsOf(filters.traits),
+    ...(color ? [{ _tag: "Color" as const, color: color.query }] : []),
+    ...traits.map((trait) => ({ _tag: "Trait" as const, trait })),
   ];
   return Arr.isReadonlyArrayNonEmpty(conditions) ? { _tag: "And", conditions } : null;
 };

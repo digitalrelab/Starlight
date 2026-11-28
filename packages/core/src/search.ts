@@ -77,11 +77,8 @@ export class EntrySearch extends Context.Service<
         }),
         searchProject: Effect.fn("EntrySearch.searchProject")(function* (projectId, query) {
           const { mounts } = yield* projects.get(projectId);
-          const found = yield* find(
-            query,
-            mounts.map(({ root }) => root),
-          );
-          return found.map(entryOf);
+          const within = mounts.map(({ root }) => root);
+          return (yield* find(query, within)).map(entryOf);
         }),
       });
     }),

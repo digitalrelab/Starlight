@@ -31,7 +31,7 @@ export const insertSwatches = (sql: SqlClient.SqlClient, palettes: ReadonlyArray
     { discard: true },
   );
 
-export const replaceSwatches = (sql: SqlClient.SqlClient, palettes: Arr.NonEmptyReadonlyArray<PaletteFact>) =>
+export const replaceSwatches = (sql: SqlClient.SqlClient, palettes: ReadonlyArray<PaletteFact>) =>
   Effect.andThen(
     sql`DELETE FROM swatches WHERE file_id IN ${sql.in(palettes.map(({ fileId }) => fileId))}`,
     insertSwatches(sql, palettes),

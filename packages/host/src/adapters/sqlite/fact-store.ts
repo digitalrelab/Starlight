@@ -71,11 +71,7 @@ export const SqliteFactStoreLive = Layer.effect(FactStore)(
                 version = excluded.version,
                 value = excluded.value
             `;
-            yield* replaceProperties(
-              sql,
-              fact,
-              Arr.map(batch, ({ fileId }) => fileId),
-            );
+            yield* replaceProperties(sql, fact, batch);
             if (fact === "palette") yield* replaceSwatches(sql, batch);
           }),
         ),
