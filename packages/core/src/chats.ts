@@ -16,7 +16,7 @@ import {
   type ProjectId,
   type ProjectNotFound,
 } from "@starlight/contracts";
-import { Cause, Clock, Context, Effect, FiberMap, Layer, Option, PubSub, Stream } from "effect";
+import { Cause, Clock, Context, Effect, FiberMap, Layer, Option, PubSub, Schedule, Stream } from "effect";
 import {
   type AgentProviderDriver,
   AgentProviderDrivers,
@@ -34,6 +34,7 @@ import { Projects } from "./projects.ts";
 const TITLE_LENGTH = 80;
 const BATCH_SIZE = 256;
 const BATCH_WINDOW = "33 millis";
+const SAVE_INTERVAL = "1 second";
 
 const INLINE_LINK = /\[((?:\\.|[^\]\\])*)\]\([^)\s]*\)/g;
 
@@ -150,6 +151,17 @@ export class Chats extends Context.Service<
           yield* PubSub.publish(settled, provider);
         }).pipe(Effect.uninterruptible);
 
+      const saveWhileUnfinished = (id: ChatId) => {
+        let saved: Draft | undefined;
+        const save = Effect.gen(function* () {
+          const draft = drafts.get(id);
+          if (!draft || draft === saved) return;
+          yield* store.saveUnfinished(id, yield* message(draft.id, "assistant", draft.parts));
+          saved = draft;
+        });
+        return save.pipe(Effect.repeat(Schedule.spaced(SAVE_INTERVAL)), Effect.ensuring(save));
+      };
+
       const respond = (
         stored: StoredChat,
         driver: AgentProviderDriver,
@@ -174,6 +186,7 @@ export class Chats extends Context.Service<
               yield* publish(id, { _tag: "DraftChanged", id: draft.id, revision: draft.revision, changes });
             }),
           ),
+          Effect.raceFirst(saveWhileUnfinished(id)),
           Effect.andThen(finish(id, model.provider, null)),
           Effect.catchCause((cause) =>
             Cause.hasInterruptsOnly(cause)
@@ -220,6 +233,10 @@ export class Chats extends Context.Service<
           messages,
           draft: drafts.get(id) ?? null,
         }));
+
+      for (const { chatId, reply } of yield* store.unfinished) {
+        yield* store.append(chatId, { ...reply, parts: endParts(reply.parts, { _tag: "Stopped" }) });
+      }
 
       return Chats.of({
         list: store.list,
