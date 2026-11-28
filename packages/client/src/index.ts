@@ -10,7 +10,6 @@ export type {
   Crumb,
   DiskUsage,
   Draft,
-  DraftChange,
   Entry,
   EntryLocation,
   EntryMatch,
@@ -38,7 +37,6 @@ export type {
   UsageWindow,
 } from "@starlight/contracts";
 export {
-  applyDraftChanges,
   ClaudeCodeProvider,
   CodexProvider,
   DEFAULT_IGNORE_PATTERNS,

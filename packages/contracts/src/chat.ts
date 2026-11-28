@@ -17,12 +17,13 @@ export const Chat = Schema.Struct({
 });
 export type Chat = typeof Chat.Type;
 
-export const ToolStatus = Schema.Literals(["running", "done", "failed"]);
-export type ToolStatus = typeof ToolStatus.Type;
-
 export const MessagePart = Schema.Union([
   Schema.TaggedStruct("Text", { text: Schema.String }),
-  Schema.TaggedStruct("Tool", { id: Schema.String, title: Schema.String, status: ToolStatus }),
+  Schema.TaggedStruct("Tool", {
+    id: Schema.String,
+    title: Schema.String,
+    status: Schema.Literals(["running", "done", "failed"]),
+  }),
 ]);
 export type MessagePart = typeof MessagePart.Type;
 
@@ -34,7 +35,11 @@ export const ChatMessage = Schema.Struct({
 });
 export type ChatMessage = typeof ChatMessage.Type;
 
-export const Draft = Schema.Struct({ id: Schema.String, parts: Schema.Array(MessagePart) });
+export const Draft = Schema.Struct({
+  id: Schema.String,
+  revision: Schema.Number,
+  parts: Schema.Array(MessagePart),
+});
 export type Draft = typeof Draft.Type;
 
 export const DraftChange = Schema.Union([
@@ -68,6 +73,7 @@ const applyDraftChange = (
 
 export const applyDraftChanges = (draft: Draft, changes: ReadonlyArray<DraftChange>): Draft => ({
   id: draft.id,
+  revision: draft.revision + 1,
   parts: changes.reduce(applyDraftChange, draft.parts),
 });
 
@@ -82,7 +88,11 @@ export type ChatDetail = typeof ChatDetail.Type;
 export const ChatEvent = Schema.Union([
   Schema.TaggedStruct("Snapshot", { detail: ChatDetail }),
   Schema.TaggedStruct("DraftStarted", { draft: Draft }),
-  Schema.TaggedStruct("DraftChanged", { id: Schema.String, changes: Schema.Array(DraftChange) }),
+  Schema.TaggedStruct("DraftChanged", {
+    id: Schema.String,
+    revision: Schema.Number,
+    changes: Schema.Array(DraftChange),
+  }),
   Schema.TaggedStruct("MessageAdded", { message: ChatMessage }),
   Schema.TaggedStruct("TurnFailed", { message: Schema.String }),
 ]);

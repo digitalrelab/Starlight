@@ -312,7 +312,7 @@ const createSubscriptions = (client: StarlightClient, queryClient: QueryClient, 
           );
         case "DraftChanged":
           return update((detail) =>
-            detail.draft?.id === event.id
+            detail.draft?.id === event.id && event.revision > detail.draft.revision
               ? { ...detail, draft: applyDraftChanges(detail.draft, event.changes) }
               : detail,
           );

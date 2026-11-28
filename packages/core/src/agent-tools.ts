@@ -76,7 +76,7 @@ const tool = <A>(
       Effect.flatMap((decoded) => use(projectId, decoded)),
       Effect.catch((error) => Effect.succeed(text(error.message, true))),
     ),
-  describe: (raw: unknown) =>
+  title: (raw: unknown) =>
     Schema.decodeUnknownEffect(input)(raw).pipe(
       Effect.flatMap(title),
       Effect.orElseSucceed(() => genericToolTitle(name)),
@@ -143,9 +143,9 @@ export class AgentTools extends Context.Service<
               Line.annotate({ description: `How many lines to read, ${LINE_LIMIT} at most.` }),
             ),
           }),
-          ({ link, offset }) =>
+          ({ link, offset = 1 }) =>
             Effect.map(linked(link, "a file"), (file) =>
-              offset === undefined || offset === 1 ? `Read ${file}` : `Read ${file} from line ${offset}`,
+              offset === 1 ? `Read ${file}` : `Read ${file} from line ${offset}`,
             ),
           (projectId, { link, offset = 1, limit = LINE_LIMIT }) =>
             Effect.gen(function* () {
@@ -167,6 +167,8 @@ export class AgentTools extends Context.Service<
         ),
       ];
 
+      const byName = new Map(tools.map((candidate) => [candidate.name, candidate]));
+
       const definitions = tools.map(({ name, description, parameters }) => ({
         name,
         description,
@@ -178,11 +180,8 @@ export class AgentTools extends Context.Service<
           instructions: INSTRUCTIONS,
           tools: definitions,
           call: (name, input) =>
-            tools.find((candidate) => candidate.name === name)?.call(projectId, input) ??
-            Effect.succeed(text(`Unknown tool: ${name}`, true)),
-          describe: (name, input) =>
-            tools.find((candidate) => candidate.name === name)?.describe(input) ??
-            Effect.succeed(genericToolTitle(name)),
+            byName.get(name)?.call(projectId, input) ?? Effect.succeed(text(`Unknown tool: ${name}`, true)),
+          title: (name, input) => byName.get(name)?.title(input) ?? Effect.succeed(genericToolTitle(name)),
         }),
       });
     }),

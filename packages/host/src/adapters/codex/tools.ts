@@ -11,14 +11,9 @@ interface DynamicToolCall {
   readonly success: boolean | null;
 }
 
-const toolCallOf = (params: Inbound["params"]) => {
-  const item = params["item"] as { readonly type: string } | undefined;
-  return item?.type === "dynamicToolCall" ? (item as DynamicToolCall) : undefined;
-};
-
 export const toolEventOf = ({ method, params }: Inbound): AgentTurnEvent | undefined => {
-  const call = toolCallOf(params);
-  if (!call) return undefined;
+  const call = params["item"] as DynamicToolCall | undefined;
+  if (call?.type !== "dynamicToolCall") return undefined;
   if (method === "item/started") {
     return { _tag: "ToolStarted", id: call.id, name: call.tool, input: call.arguments };
   }

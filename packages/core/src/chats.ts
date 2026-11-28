@@ -50,7 +50,6 @@ const appendChange = (changes: Array<DraftChange>, change: DraftChange) => {
   } else {
     changes.push(change);
   }
-  return changes;
 };
 
 const changeOf = (
@@ -64,7 +63,7 @@ const changeOf = (
       return Effect.map(
         Option.match(toolkit, {
           onNone: () => Effect.succeed(genericToolTitle(event.name)),
-          onSome: ({ describe }) => describe(event.name, event.input),
+          onSome: ({ title }) => title(event.name, event.input),
         }),
         (title): DraftChange => ({ _tag: "ToolStarted", id: event.id, title }),
       );
@@ -162,7 +161,7 @@ export class Chats extends Context.Service<
                 if (changes.length === 0) return;
                 draft = applyDraftChanges(draft, changes);
                 drafts.set(id, draft);
-                yield* publish(id, { _tag: "DraftChanged", id: draft.id, changes });
+                yield* publish(id, { _tag: "DraftChanged", id: draft.id, revision: draft.revision, changes });
               }),
             ),
           );
@@ -226,13 +225,13 @@ export class Chats extends Context.Service<
         start: Effect.fn("Chats.start")(function* (projectId, text, model) {
           const driver = yield* driverFor(model);
           if (projectId !== null) yield* projects.get(projectId);
-          const draft: Draft = { id: yield* ids.next, parts: [] };
+          const draft: Draft = { id: yield* ids.next, revision: 0, parts: [] };
           const chat = yield* store.create({ projectId, model, title: titleFrom(text) });
           return yield* deliver({ chat, messages: [], session: Option.none() }, driver, draft, text, model);
         }),
         send: Effect.fn("Chats.send")(function* (id, text, model) {
           if (drafts.has(id)) return yield* new ChatBusy({ chatId: id });
-          const draft: Draft = { id: yield* ids.next, parts: [] };
+          const draft: Draft = { id: yield* ids.next, revision: 0, parts: [] };
           drafts.set(id, draft);
           const [stored, driver] = yield* resume(id, model).pipe(Effect.onError(() => release(id)));
           return yield* deliver(stored, driver, draft, text, model);
