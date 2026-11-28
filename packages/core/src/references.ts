@@ -37,8 +37,13 @@ export class References extends Context.Service<
       query: string,
       preferred: ProjectId | null,
       includeHidden: boolean,
+      relativeTo: EntryRef | null,
     ) => Effect.Effect<ReadonlyArray<ReferenceMatch>>;
     readonly locate: (ref: EntryRef) => Effect.Effect<EntryLocation, SourceUnavailable | SourceError>;
+    readonly resolve: (
+      from: EntryRef,
+      path: string,
+    ) => Effect.Effect<EntryRef, SourceUnavailable | SourceError>;
   }
 >()("@starlight/core/References") {
   static readonly layer = Layer.effect(References)(
@@ -61,15 +66,34 @@ export class References extends Context.Service<
           ? Effect.map(projects.list, (all) => Arr.dedupeWith(all.flatMap(rootsOf), sameRef))
           : entrySearch.search(query, preferred, includeHidden);
 
+      const relativePaths = (relativeTo: EntryRef | null) =>
+        relativeTo === null
+          ? Effect.succeed(() => null)
+          : Effect.map(
+              Effect.option(projects.driverFor(relativeTo.source)),
+              (driver) => (ref: EntryRef) =>
+                Option.isSome(driver) && ref.source === relativeTo.source
+                  ? driver.value.relative(driver.value.parent(relativeTo.id), ref.id)
+                  : null,
+            );
+
       return References.of({
-        search: Effect.fn("References.search")(function* (query, preferred, includeHidden) {
+        search: Effect.fn("References.search")(function* (query, preferred, includeHidden, relativeTo) {
           const text = query.trim();
-          const [entries, found] = yield* Effect.all(
-            [searchEntries(text, preferred, includeHidden), chats.search(text, CHAT_LIMIT)],
+          const [entries, found, relativePathTo] = yield* Effect.all(
+            [
+              searchEntries(text, preferred, includeHidden),
+              chats.search(text, CHAT_LIMIT),
+              relativePaths(relativeTo),
+            ],
             { concurrency: "unbounded" },
           );
           return [
-            ...entries.map((match): ReferenceMatch => ({ _tag: "Entry", ...match })),
+            ...entries.map((match): ReferenceMatch => ({
+              _tag: "Entry",
+              ...match,
+              relativePath: relativePathTo(match.ref),
+            })),
             ...found.map((chat): ReferenceMatch => ({ _tag: "Chat", id: chat.id, title: chat.title })),
           ];
         }),
@@ -85,6 +109,11 @@ export class References extends Context.Service<
             directory: entry.kind === "directory" ? ref : { source: ref.source, id: driver.parent(ref.id) },
             token: owner && entry.kind === "file" ? yield* tokenOf(ref, entry) : null,
           };
+        }),
+        resolve: Effect.fn("References.resolve")(function* (from, path) {
+          const driver = yield* projects.driverFor(from.source);
+          const id = driver.resolve(driver.parent(from.id), path);
+          return { source: from.source, id: yield* driver.canonicalize(id) };
         }),
       });
     }),

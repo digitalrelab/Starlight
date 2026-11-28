@@ -1,4 +1,3 @@
-import { defaultKeymap, history, historyKeymap } from "@codemirror/commands";
 import { insertNewlineContinueMarkup, markdown } from "@codemirror/lang-markdown";
 import { Language, LanguageSupport, languageDataProp } from "@codemirror/language";
 import { languages } from "@codemirror/language-data";
@@ -7,6 +6,7 @@ import { EditorView, keymap } from "@codemirror/view";
 import type { NodeType } from "@lezer/common";
 import { classHighlighter, type Highlighter, tagHighlighter, tags } from "@lezer/highlight";
 import { extensions } from "#dialect.ts";
+import { formattingKeymap } from "./formatting.ts";
 import { hangingIndents } from "./hanging.ts";
 import { highlighting } from "./highlighting.ts";
 import { WindowedParser } from "./windowed-parser.ts";
@@ -43,26 +43,14 @@ const markupHighlighter: Highlighter = {
 export const writing = [
   new LanguageSupport(language, support.support),
   highlighting(codeHighlighter, markupHighlighter),
-  history(),
-  keymap.of([...defaultKeymap, ...historyKeymap]),
+  keymap.of(formattingKeymap),
   EditorView.lineWrapping,
 ];
 
-export const variants = { document: hangingIndents, message: [] };
+const continueMarkupOnShiftEnter = Prec.highest(
+  keymap.of([{ key: "Shift-Enter", run: insertNewlineContinueMarkup }]),
+);
+
+export const variants = { document: hangingIndents, message: continueMarkupOnShiftEnter };
 
 export type Variant = keyof typeof variants;
-
-export const submitOnEnter = (submit: () => void) =>
-  Prec.highest(
-    keymap.of([
-      {
-        key: "Enter",
-        run: (view) => {
-          if (view.composing) return false;
-          submit();
-          return true;
-        },
-        shift: insertNewlineContinueMarkup,
-      },
-    ]),
-  );

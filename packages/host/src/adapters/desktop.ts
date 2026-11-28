@@ -1,0 +1,27 @@
+import { DesktopRpcs, type PixelSample, SampleFailed, TrashFailed } from "@starlight/contracts";
+import { Context, Effect, Layer, Option } from "effect";
+import { RpcClient } from "effect/rpc";
+import { layerClientProtocol, type MainPortLike } from "#rpc/transport.ts";
+
+export class Desktop extends Context.Service<
+  Desktop,
+  {
+    readonly sample: (path: string) => Effect.Effect<Option.Option<PixelSample>, SampleFailed>;
+    readonly trash: (path: string) => Effect.Effect<void, TrashFailed>;
+  }
+>()("@starlight/host/Desktop") {}
+
+export const DesktopLive = (port: () => Promise<MainPortLike>) =>
+  Layer.effect(Desktop)(
+    Effect.map(RpcClient.make(DesktopRpcs), (client) =>
+      Desktop.of({
+        sample: (path) =>
+          client.SamplePixels({ path }).pipe(
+            Effect.map(Option.fromNullishOr),
+            Effect.mapError(() => new SampleFailed()),
+          ),
+        trash: (path) =>
+          client.TrashItem({ path }).pipe(Effect.mapError(({ message }) => new TrashFailed({ message }))),
+      }),
+    ),
+  ).pipe(Layer.provide(layerClientProtocol(port)));

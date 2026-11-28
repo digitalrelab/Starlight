@@ -2,10 +2,10 @@ import type { Stats } from "node:fs";
 import { lstat, mkdir, open, readdir, realpath, rename, stat, writeFile } from "node:fs/promises";
 import { basename, dirname, join, relative, resolve, sep } from "node:path";
 import { subscribe } from "@parcel/watcher";
-import { type CreatableKind, EntryId, type EntryKind, type SourceError } from "@starlight/contracts";
+import { type CreatableKind, EntryId, type EntryKind } from "@starlight/contracts";
 import type { SourceChange, SourceCrumb, SourceDriver, SourceEntry } from "@starlight/core";
-import { Effect, Queue, Stream } from "effect";
-import type { Imaging } from "#adapters/imaging.ts";
+import { Effect } from "effect";
+import type { Desktop } from "#adapters/desktop.ts";
 import { dimensionsExtractor, durationExtractor } from "./extractors.ts";
 import { readRange } from "./read-range.ts";
 import { sourceError, toSourceError } from "./source-error.ts";
@@ -86,26 +86,23 @@ const attempt = <A>(id: EntryId, task: () => Promise<A>) =>
 const staleDirectories = (paths: ReadonlyArray<string>) =>
   [...new Set(paths.flatMap((path) => [dirname(path), path]))].map((path) => EntryId.make(path));
 
-const watch = (root: EntryId) =>
-  Stream.callback<SourceChange, SourceError>((queue) =>
-    Effect.acquireRelease(
-      Effect.tryPromise({
-        try: () =>
-          subscribe(root, (error, events) => {
-            Queue.offerUnsafe(
-              queue,
-              error
-                ? resync
-                : { _tag: "Changed", directories: staleDirectories(events.map((event) => event.path)) },
-            );
-          }),
-        catch: toSourceError(root),
-      }),
-      (subscription) => Effect.ignore(Effect.tryPromise(() => subscription.unsubscribe())),
-    ).pipe(Effect.andThen(Queue.offer(queue, resync))),
-  );
+const watch = (root: EntryId, onChange: (change: SourceChange) => void) =>
+  Effect.acquireRelease(
+    Effect.tryPromise({
+      try: () =>
+        subscribe(root, (error, events) =>
+          onChange(
+            error
+              ? resync
+              : { _tag: "Changed", directories: staleDirectories(events.map((event) => event.path)) },
+          ),
+        ),
+      catch: toSourceError(root),
+    }),
+    (subscription) => Effect.ignore(Effect.tryPromise(() => subscription.unsubscribe())),
+  ).pipe(Effect.asVoid);
 
-export const makeLocalSource = (imaging: Imaging["Service"]): SourceDriver => {
+export const makeLocalSource = (desktop: Desktop["Service"]): SourceDriver => {
   return {
     canonicalize: (id) =>
       Effect.tryPromise({ try: () => realpath(id), catch: toSourceError(id) }).pipe(
@@ -113,6 +110,8 @@ export const makeLocalSource = (imaging: Imaging["Service"]): SourceDriver => {
       ),
     contains: isWithin,
     parent: (id) => EntryId.make(dirname(id)),
+    resolve: (directory, path) => EntryId.make(resolve(directory, path)),
+    relative: (directory, id) => relative(directory, id).split(sep).join("/") || ".",
     trail,
     stat: (id) =>
       Effect.tryPromise({ try: () => stat(id), catch: toSourceError(id) }).pipe(
@@ -158,8 +157,10 @@ export const makeLocalSource = (imaging: Imaging["Service"]): SourceDriver => {
         Effect.map((s) => toEntry(target, s)),
       );
     },
+    trash: (id) =>
+      desktop.trash(id).pipe(Effect.mapError(({ message }) => sourceError(id, "Unknown", message))),
     watch,
     extractors: { dimensions: dimensionsExtractor, duration: durationExtractor },
-    sample: (entry) => imaging.sample(entry.id),
+    sample: (entry) => desktop.sample(entry.id),
   };
 };

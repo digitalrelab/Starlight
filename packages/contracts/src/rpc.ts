@@ -1,6 +1,6 @@
 import { Schema } from "effect";
 import { Rpc, RpcGroup } from "effect/rpc";
-import { AgentProvider, AgentProviderId, AgentProviderUsage, ModelChoice } from "./agent.ts";
+import { AgentProvider, AgentProviderUsage, ModelChoice, UsageHistory } from "./agent.ts";
 import { Chat, ChatBusy, ChatDetail, ChatEvent, ChatId, ChatNotFound, ModelUnavailable } from "./chat.ts";
 import { DiskUsage } from "./disk.ts";
 import { EntryLocation } from "./reference.ts";
@@ -16,6 +16,7 @@ import {
   ProjectNotFound,
 } from "./errors.ts";
 import { EntryRef, ProjectId } from "./ids.ts";
+import { IgnorePattern } from "./ignore.ts";
 import { FileDetails, FileSource, FileVersion, Media, MediaUpdate } from "./media.ts";
 import { ReferenceMatch } from "./search.ts";
 import { UpdaterState } from "./update.ts";
@@ -71,6 +72,10 @@ export class HostRpcs extends RpcGroup.make(
     success: EntryRef,
     error: NamingError,
   }),
+  Rpc.make("TrashEntries", {
+    payload: { projectId: ProjectId, directory: EntryRef, names: Schema.Array(Schema.NonEmptyString) },
+    error: NamingError,
+  }),
   Rpc.make("ListMedia", {
     payload: DirectoryRequest,
     success: Schema.Array(Media),
@@ -88,12 +93,29 @@ export class HostRpcs extends RpcGroup.make(
     error: FileError,
   }),
   Rpc.make("SearchReferences", {
-    payload: { query: Schema.String, projectId: Schema.NullOr(ProjectId), includeHidden: Schema.Boolean },
+    payload: {
+      query: Schema.String,
+      projectId: Schema.NullOr(ProjectId),
+      includeHidden: Schema.Boolean,
+      relativeTo: Schema.NullOr(EntryRef),
+    },
     success: Schema.Array(ReferenceMatch),
   }),
   Rpc.make("LocateEntry", {
     payload: { ref: EntryRef },
     success: EntryLocation,
+    error: Schema.Union([SourceUnavailable, SourceError]),
+  }),
+  Rpc.make("GetIgnorePatterns", {
+    success: Schema.Array(IgnorePattern),
+  }),
+  Rpc.make("SetIgnorePatterns", {
+    payload: { patterns: Schema.Array(IgnorePattern) },
+    success: Schema.Array(IgnorePattern),
+  }),
+  Rpc.make("ResolveEntry", {
+    payload: { from: EntryRef, path: Schema.String },
+    success: EntryRef,
     error: Schema.Union([SourceUnavailable, SourceError]),
   }),
   Rpc.make("GetFileDetails", {
@@ -118,6 +140,13 @@ export class HostRpcs extends RpcGroup.make(
   Rpc.make("PrepareAgentProviders"),
   Rpc.make("GetAgentUsage", {
     success: Schema.Array(AgentProviderUsage),
+  }),
+  Rpc.make("WatchAgentUsage", {
+    success: Schema.Array(AgentProviderUsage),
+    stream: true,
+  }),
+  Rpc.make("GetUsageHistory", {
+    success: UsageHistory,
   }),
   Rpc.make("ListChats", {
     payload: { projectId: Schema.NullOr(ProjectId) },
@@ -159,10 +188,6 @@ export class HostRpcs extends RpcGroup.make(
     payload: { chatId: ChatId },
     success: ChatEvent,
     error: ChatNotFound,
-    stream: true,
-  }),
-  Rpc.make("WatchSettledTurns", {
-    success: AgentProviderId,
     stream: true,
   }),
 ) {}

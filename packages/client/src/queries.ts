@@ -18,6 +18,11 @@ import type { StarlightClient } from "./client.ts";
 import { createFileSession, type FileSessionOptions } from "./file-session.ts";
 import { entryKey } from "./refs.ts";
 
+export type NameRequest = { readonly name: string } & (
+  | { readonly kind: CreatableKind }
+  | { readonly entry: EntryRef }
+);
+
 const directoryKey = (projectId: string) => ["directory", projectId] as const;
 
 const listingKey = (projectId: string, directory: string | null, facet: "entries" | "media") =>
@@ -69,10 +74,25 @@ const createQueries = (client: StarlightClient) => ({
   entryLocation: (ref: EntryRef) =>
     queryOptions({ queryKey: ["entryLocation", entryKey(ref)], queryFn: () => client.entries.locate(ref) }),
 
-  referenceSearch: (query: string, projectId: string | null, includeHidden: boolean) =>
+  ignorePatterns: () =>
+    queryOptions({ queryKey: ["ignorePatterns"], queryFn: () => client.entries.ignorePatterns() }),
+
+  resolvedEntry: (from: EntryRef, path: string) =>
     queryOptions({
-      queryKey: ["referenceSearch", query, projectId, includeHidden],
-      queryFn: () => client.references.search(query, projectId, includeHidden),
+      queryKey: ["resolvedEntry", entryKey(from), path],
+      queryFn: () => client.entries.resolve(from, path),
+      staleTime: 0,
+    }),
+
+  referenceSearch: (
+    query: string,
+    projectId: string | null,
+    includeHidden: boolean,
+    relativeTo: EntryRef | null = null,
+  ) =>
+    queryOptions({
+      queryKey: ["referenceSearch", query, projectId, includeHidden, relativeTo && entryKey(relativeTo)],
+      queryFn: () => client.references.search(query, projectId, includeHidden, relativeTo),
       staleTime: 0,
     }),
 
@@ -92,6 +112,9 @@ const createQueries = (client: StarlightClient) => ({
       refetchOnWindowFocus: true,
       refetchInterval: ({ state }) => untilNextReset(state.data),
     }),
+
+  usageHistory: () =>
+    queryOptions({ queryKey: ["usageHistory"], queryFn: () => client.agents.usageHistory() }),
 
   chats: (projectId: string | null) =>
     queryOptions({ queryKey: [...chatsKey, projectId], queryFn: () => client.chats.list(projectId) }),
@@ -134,6 +157,12 @@ const cacheProject = (queryClient: QueryClient, queries: Queries, project: Proje
 
 const createMutations = (client: StarlightClient, queryClient: QueryClient, queries: Queries) => ({
   pickDirectory: () => mutationOptions({ mutationFn: () => client.shell.pickDirectory() }),
+
+  setIgnorePatterns: () =>
+    mutationOptions({
+      mutationFn: (patterns: ReadonlyArray<string>) => client.entries.setIgnorePatterns(patterns),
+      onSuccess: (patterns) => queryClient.setQueryData(queries.ignorePatterns().queryKey, patterns),
+    }),
 
   checkForUpdates: () => mutationOptions({ mutationFn: () => client.updates.check() }),
 
@@ -234,16 +263,19 @@ const createMutations = (client: StarlightClient, queryClient: QueryClient, quer
       },
     }),
 
-  createEntry: (projectId: string, directory: EntryRef, kind: CreatableKind) =>
+  nameEntry: (projectId: string, directory: EntryRef) =>
     mutationOptions({
-      mutationFn: (name: string) => client.entries.create(projectId, directory, name, kind),
+      mutationFn: (request: NameRequest) =>
+        "entry" in request
+          ? client.entries.rename(projectId, request.entry, request.name)
+          : client.entries.create(projectId, directory, request.name, request.kind),
       onSuccess: () => queryClient.invalidateQueries(queries.entries(projectId, directory)),
     }),
 
-  renameEntry: (projectId: string, directory: EntryRef, entry: EntryRef) =>
+  trashEntries: (projectId: string, directory: EntryRef) =>
     mutationOptions({
-      mutationFn: (name: string) => client.entries.rename(projectId, entry, name),
-      onSuccess: () => queryClient.invalidateQueries(queries.entries(projectId, directory)),
+      mutationFn: (names: ReadonlyArray<string>) => client.entries.trash(projectId, directory, names),
+      onSettled: () => queryClient.invalidateQueries(queries.entries(projectId, directory)),
     }),
 
   removeMount: (projectId: string) =>
@@ -257,10 +289,11 @@ const createMutations = (client: StarlightClient, queryClient: QueryClient, quer
 });
 
 const createSubscriptions = (client: StarlightClient, queryClient: QueryClient, queries: Queries) => ({
-  settledTurns: () =>
-    client.chats.watchSettled(
-      () => void queryClient.invalidateQueries({ queryKey: queries.agentUsage().queryKey }),
-    ),
+  agentUsage: () =>
+    client.agents.watchUsage((usage) => {
+      queryClient.setQueryData(queries.agentUsage().queryKey, usage);
+      void queryClient.invalidateQueries({ queryKey: queries.usageHistory().queryKey });
+    }),
   chat: (id: string) => {
     const { queryKey } = queries.chat(id);
     const update = (change: (detail: ChatDetail) => ChatDetail) =>

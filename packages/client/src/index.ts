@@ -28,11 +28,17 @@ export type {
   Swatch,
   Update,
   UpdaterState,
+  UsageHistory,
+  UsagePeak,
+  UsagePoint,
+  UsageSeries,
   UsageWindow,
 } from "@starlight/contracts";
 export {
   ClaudeCodeProvider,
   CodexProvider,
+  DEFAULT_IGNORE_PATTERNS,
+  isIgnorePattern,
   ChatNotFound,
   DirectoryMissing,
   fileKindOf,

@@ -23,7 +23,12 @@ export const readUsage = <A>(
   toUsage: (response: A) => AgentUsage,
 ): Effect.Effect<AgentUsage> =>
   Effect.tryPromise({ try: read, catch: asError }).pipe(
-    Effect.map(toUsage),
+    Effect.flatMap((response) =>
+      Effect.try({
+        try: () => toUsage(response),
+        catch: () => new Error(`${name} reported usage Starlight can't read.`),
+      }),
+    ),
     Effect.timeoutOrElse({
       duration: COMMAND_TIMEOUT_MS,
       orElse: () => Effect.succeed(unavailable(`${name} didn't respond.`)),

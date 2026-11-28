@@ -18,15 +18,17 @@ import type {
   SourceId,
   FileToken,
   FileId,
+  IgnorePattern,
   Palette,
   PixelSample,
   Property,
   SampleFailed,
   Project,
   ProjectId,
+  UsagePeak,
 } from "@starlight/contracts";
 import { FileVersion } from "@starlight/contracts";
-import { Context, Data, type Effect, type JsonSchema, type Option, type Stream } from "effect";
+import { Context, Data, type Effect, type JsonSchema, type Option, type Scope, type Stream } from "effect";
 
 export interface SourceEntry {
   readonly id: EntryId;
@@ -86,6 +88,8 @@ export interface SourceDriver {
   readonly canonicalize: (id: EntryId) => Effect.Effect<EntryId, SourceError>;
   readonly contains: (root: EntryId, id: EntryId) => boolean;
   readonly parent: (id: EntryId) => EntryId;
+  readonly resolve: (directory: EntryId, path: string) => EntryId;
+  readonly relative: (directory: EntryId, id: EntryId) => string;
   readonly trail: (root: EntryId, id: EntryId) => ReadonlyArray<SourceCrumb>;
   readonly stat: (id: EntryId) => Effect.Effect<SourceEntry, SourceError>;
   readonly list: (id: EntryId) => Effect.Effect<ReadonlyArray<SourceEntry>, SourceError>;
@@ -97,7 +101,11 @@ export interface SourceDriver {
     kind: CreatableKind,
   ) => Effect.Effect<SourceEntry, SourceError>;
   readonly rename: (id: EntryId, name: string) => Effect.Effect<SourceEntry, SourceError>;
-  readonly watch: (root: EntryId) => Stream.Stream<SourceChange, SourceError>;
+  readonly trash: (id: EntryId) => Effect.Effect<void, SourceError>;
+  readonly watch: (
+    root: EntryId,
+    onChange: (change: SourceChange) => void,
+  ) => Effect.Effect<void, SourceError, Scope.Scope>;
   readonly extractors: Extractors;
   readonly sample: (entry: SourceEntry) => Effect.Effect<Option.Option<PixelSample>, SampleFailed>;
 }
@@ -136,6 +144,7 @@ export class FactStore extends Context.Service<
 
 export interface StoredEntry extends SourceEntry {
   readonly fileId: FileId | null;
+  readonly ignored: boolean;
 }
 
 export interface FoundEntry extends StoredEntry {
@@ -174,6 +183,14 @@ export class EntryStore extends Context.Service<
   }
 >()("@starlight/core/EntryStore") {}
 
+export class IgnoreStore extends Context.Service<
+  IgnoreStore,
+  {
+    readonly load: Effect.Effect<Option.Option<ReadonlyArray<IgnorePattern>>>;
+    readonly save: (patterns: ReadonlyArray<IgnorePattern>) => Effect.Effect<void>;
+  }
+>()("@starlight/core/IgnoreStore") {}
+
 export class ProjectStore extends Context.Service<
   ProjectStore,
   {
@@ -200,6 +217,30 @@ export class AuditLog extends Context.Service<
   AuditLog,
   { readonly record: (entry: AuditRecord) => Effect.Effect<void> }
 >()("@starlight/core/AuditLog") {}
+
+export interface UsageSample {
+  readonly at: number;
+  readonly provider: AgentProviderId;
+  readonly label: string;
+  readonly usedPercent: number;
+  readonly resetsAt: number;
+  readonly durationMs: number;
+}
+
+export interface UsageWindowFilter {
+  readonly now: number;
+  readonly minDurationMs: number;
+}
+
+export class UsageStore extends Context.Service<
+  UsageStore,
+  {
+    readonly record: (samples: ReadonlyArray<UsageSample>) => Effect.Effect<void>;
+    readonly forget: (before: number) => Effect.Effect<void>;
+    readonly open: (filter: UsageWindowFilter) => Effect.Effect<ReadonlyArray<UsageSample>>;
+    readonly peaks: (filter: UsageWindowFilter) => Effect.Effect<ReadonlyArray<UsagePeak>>;
+  }
+>()("@starlight/core/UsageStore") {}
 
 export class CurrentActor extends Context.Service<CurrentActor, Actor>()("@starlight/core/CurrentActor") {}
 

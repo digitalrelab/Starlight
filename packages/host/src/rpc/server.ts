@@ -5,9 +5,11 @@ import {
   CurrentActor,
   Entries,
   Files,
+  IgnoreRules,
   MediaLibrary,
   Projects,
   References,
+  Usage,
 } from "@starlight/core";
 import { Effect, Layer } from "effect";
 import { RpcServer } from "effect/rpc";
@@ -20,7 +22,9 @@ const HandlersLive = HostRpcs.toLayer(
     const media = yield* MediaLibrary;
     const agentProviders = yield* AgentProviders;
     const chats = yield* Chats;
+    const ignoreRules = yield* IgnoreRules;
     const references = yield* References;
+    const usage = yield* Usage;
     return HostRpcs.of({
       CreateProject: ({ root }) => projects.create(root),
       ListProjects: () => projects.list,
@@ -32,18 +36,24 @@ const HandlersLive = HostRpcs.toLayer(
       ListEntries: ({ projectId, directory }) => entries.list(projectId, directory),
       CreateEntry: ({ projectId, directory, name, kind }) => entries.create(projectId, directory, name, kind),
       RenameEntry: ({ projectId, entry, name }) => entries.rename(projectId, entry, name),
+      TrashEntries: ({ projectId, directory, names }) => entries.trash(projectId, directory, names),
       WatchEntries: ({ projectId }) => entries.watch(projectId),
       ListMedia: ({ projectId, directory }) => media.list(projectId, directory),
       ProcessMedia: ({ projectId, directory }) => media.process(projectId, directory),
       GetFileSource: ({ projectId, file }) => files.source(projectId, file),
-      SearchReferences: ({ query, projectId, includeHidden }) =>
-        references.search(query, projectId, includeHidden),
+      SearchReferences: ({ query, projectId, includeHidden, relativeTo }) =>
+        references.search(query, projectId, includeHidden, relativeTo),
       LocateEntry: ({ ref }) => references.locate(ref),
+      GetIgnorePatterns: () => ignoreRules.patterns,
+      SetIgnorePatterns: ({ patterns }) => ignoreRules.replace(patterns),
+      ResolveEntry: ({ from, path }) => references.resolve(from, path),
       GetFileDetails: ({ projectId, file }) => files.details(projectId, file),
       WriteFile: ({ projectId, file, content, base }) => files.write(projectId, file, content, base),
       ListAgentProviders: () => agentProviders.list,
       PrepareAgentProviders: () => agentProviders.prepare,
-      GetAgentUsage: () => agentProviders.usage,
+      GetAgentUsage: () => usage.read,
+      WatchAgentUsage: () => usage.reads,
+      GetUsageHistory: () => usage.history,
       ListChats: ({ projectId }) => chats.list(projectId),
       GetChat: ({ chatId }) => chats.get(chatId),
       StartChat: ({ projectId, text, model }) => chats.start(projectId, text, model),
@@ -51,7 +61,6 @@ const HandlersLive = HostRpcs.toLayer(
       RenameChat: ({ chatId, title }) => chats.rename(chatId, title),
       DeleteChat: ({ chatId }) => chats.remove(chatId),
       WatchChat: ({ chatId }) => chats.watch(chatId),
-      WatchSettledTurns: () => chats.settledTurns,
     });
   }),
 );

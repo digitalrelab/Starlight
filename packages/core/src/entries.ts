@@ -16,10 +16,11 @@ import {
   type SourceId,
   type SourceUnavailable,
 } from "@starlight/contracts";
-import { Array as Arr, Context, Effect, Layer, Result, Stream } from "effect";
+import { Array as Arr, Context, Effect, Layer, Stream } from "effect";
 import { EntryIndex } from "./entry-index.ts";
-import { AuditLog, CurrentActor, type SourceChange, type SourceDriver, type SourceEntry } from "./ports.ts";
+import { AuditLog, CurrentActor, type SourceChange, type SourceEntry } from "./ports.ts";
 import { Projects } from "./projects.ts";
+import { SourceWatch } from "./source-watch.ts";
 
 const MAX_CHANGED_DIRECTORIES = 1024;
 
@@ -58,17 +59,14 @@ const sameMounts = (a: ReadonlyArray<Mount>, b: ReadonlyArray<Mount>) =>
   );
 
 const toChange =
-  (mount: Mount, driver: SourceDriver) =>
-  (change: SourceChange): Result.Result<EntryChange, void> => {
-    if (change._tag === "Resync" || change.directories.length > MAX_CHANGED_DIRECTORIES)
-      return Result.succeed(resync);
-    if (change.directories.length === 0) return Result.failVoid;
-    if (!change.directories.every((id) => driver.contains(mount.root.id, id))) return Result.succeed(resync);
-    return Result.succeed({
-      _tag: "Changed",
-      directories: change.directories.map((id) => ({ source: mount.root.source, id })),
-    });
-  };
+  (mount: Mount) =>
+  (change: SourceChange): EntryChange =>
+    change._tag === "Resync" || change.directories.length > MAX_CHANGED_DIRECTORIES
+      ? resync
+      : {
+          _tag: "Changed",
+          directories: change.directories.map((id) => ({ source: mount.root.source, id })),
+        };
 
 export class Entries extends Context.Service<
   Entries,
@@ -88,6 +86,11 @@ export class Entries extends Context.Service<
       entry: EntryRef,
       name: string,
     ) => Effect.Effect<EntryRef, NamingError, CurrentActor>;
+    readonly trash: (
+      projectId: ProjectId,
+      directory: EntryRef,
+      names: ReadonlyArray<string>,
+    ) => Effect.Effect<void, NamingError, CurrentActor>;
     readonly watch: (
       projectId: ProjectId,
     ) => Stream.Stream<EntryChange, ProjectNotFound | SourceUnavailable | SourceError>;
@@ -98,6 +101,7 @@ export class Entries extends Context.Service<
       const projects = yield* Projects;
       const index = yield* EntryIndex;
       const audit = yield* AuditLog;
+      const sourceWatch = yield* SourceWatch;
 
       const listMounts = Effect.fn("Entries.listMounts")(function* (projectId: ProjectId) {
         const { mounts } = yield* projects.get(projectId);
@@ -114,11 +118,11 @@ export class Entries extends Context.Service<
       return Entries.of({
         list: Effect.fn("Entries.list")(function* (projectId, requested) {
           if (!requested) return yield* listMounts(projectId);
-          const { mount, driver, directory } = yield* projects.locateDirectory(projectId, requested);
+          const located = yield* projects.locateDirectory(projectId, requested);
+          const { mount, driver, directory } = located;
           const children = yield* driver.list(directory.id);
           const files = yield* index.bind(
-            driver,
-            directory,
+            located,
             children.filter((child) => child.kind === "file"),
           );
           const fileIds = new Map(files.map((file) => [file.id, file.fileId]));
@@ -163,22 +167,33 @@ export class Entries extends Context.Service<
           return ref;
         }),
 
+        trash: Effect.fn("Entries.trash")(function* (projectId, requested, names) {
+          const invalid = names.find((name) => !isValidName(name));
+          if (invalid !== undefined) return yield* new InvalidName({ name: invalid });
+          const { driver, directory } = yield* projects.locateDirectory(projectId, requested);
+          const actor = yield* CurrentActor;
+          yield* Effect.forEach(
+            names,
+            (name) => {
+              const ref = { source: directory.source, id: driver.resolve(directory.id, name) };
+              return driver
+                .trash(ref.id)
+                .pipe(
+                  Effect.andThen(audit.record({ actor, action: "TrashEntry", target: JSON.stringify(ref) })),
+                );
+            },
+            { discard: true },
+          );
+        }),
+
         watch: (projectId) =>
           projects.watch(projectId).pipe(
             Stream.map(({ mounts }) => mounts),
             Stream.changesWith(sameMounts),
             Stream.switchMap((mounts) =>
-              Effect.forEach(mounts, (mount) =>
-                projects
-                  .driverFor(mount.root.source)
-                  .pipe(
-                    Effect.map((driver) =>
-                      driver.watch(mount.root.id).pipe(Stream.filterMap(toChange(mount, driver))),
-                    ),
-                  ),
-              ).pipe(
-                Effect.map((streams) => Stream.mergeAll(streams, { concurrency: "unbounded" })),
-                Stream.unwrap,
+              Stream.mergeAll(
+                mounts.map((mount) => sourceWatch.changes(mount.root).pipe(Stream.map(toChange(mount)))),
+                { concurrency: "unbounded" },
               ),
             ),
           ),

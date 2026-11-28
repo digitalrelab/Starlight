@@ -20,6 +20,26 @@ export const decodeEntity = (entity: string) => {
 
 export const safeUrl = (url: string) => (SAFE_URL.test(url) ? url : undefined);
 
+export const relativePathOf = (url: string) => {
+  if (SCHEME.test(url) || url.startsWith("/")) return undefined;
+  const [path = ""] = url.split(/[?#]/, 1);
+  if (path === "") return undefined;
+  try {
+    return decodeURIComponent(path);
+  } catch {
+    return path;
+  }
+};
+
+const UNSAFE_IN_URL = /[\t\n\r ()<>%#?\\]/g;
+
+const percentEncode = (char: string) => `%${char.charCodeAt(0).toString(16).toUpperCase().padStart(2, "0")}`;
+
+export const relativeUrlOf = (path: string) => {
+  const url = path.replace(UNSAFE_IN_URL, percentEncode);
+  return SCHEME.test(url) ? `./${url}` : url;
+};
+
 export const autolinkUrl = (url: string) => {
   if (SCHEME.test(url)) return url;
   return url.includes("@") ? `mailto:${url}` : `https://${url}`;

@@ -2,6 +2,7 @@ import { ArrowUp02Icon } from "@hugeicons-pro/core-stroke-rounded";
 import { MarkdownEditor } from "@starlight/markdown/editor";
 import { IconButton, ScrollArea } from "@starlight/ui";
 import { type ReactNode, useState } from "react";
+import { useFollowLink } from "#renderer/features/references/use-follow-link.ts";
 import { useMentions } from "#renderer/features/references/use-mentions.tsx";
 
 interface Props {
@@ -18,6 +19,7 @@ export const Composer = ({ placeholder, disabled = false, autoFocus = false, act
   const [pending, setPending] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const mentions = useMentions();
+  const followLink = useFollowLink();
   const ready = text.trim() !== "" && !disabled && !pending;
 
   const submit = () => {
@@ -56,6 +58,7 @@ export const Composer = ({ placeholder, disabled = false, autoFocus = false, act
             extensions={mentions.extension}
             onChange={(read) => setText(read())}
             onSubmit={submit}
+            onFollowLink={followLink}
           />
         </ScrollArea>
         {mentions.element}
