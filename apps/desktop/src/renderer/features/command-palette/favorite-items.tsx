@@ -1,8 +1,9 @@
-import { referenceUrl } from "@starlight/client";
+import { type Project, referenceUrl } from "@starlight/client";
 import { type CommandItem, Icon } from "@starlight/ui";
 import { useNavigate } from "@tanstack/react-router";
 import { useFavorites } from "#renderer/features/favorites/favorites.ts";
 import { favoriteAction } from "#renderer/features/favorites/star.tsx";
+import { folderNameOf } from "#renderer/features/navigation/folder-names.ts";
 import { locationLink } from "#renderer/features/navigation/entry-links.ts";
 import { itemKindOf, KindIcon } from "#renderer/features/files/kind-icon.tsx";
 import { useShownReference } from "#renderer/features/navigation/shown-references.ts";
@@ -13,13 +14,13 @@ interface FavoriteItems {
 }
 
 export const useFavoriteItems = (
-  projectId: string | null,
+  project: Project | undefined,
   chats: ReadonlyArray<CommandItem>,
 ): FavoriteItems => {
   const navigate = useNavigate();
-  const { favorites, isFavorite, toggle } = useFavorites(projectId);
+  const { favorites, isFavorite, toggle } = useFavorites(project?.id ?? null);
   const shown = useShownReference();
-  if (projectId === null) return { items: [], actions: [] };
+  if (!project) return { items: [], actions: [] };
 
   const items = favorites.flatMap((favorite): ReadonlyArray<CommandItem> => {
     if (favorite._tag === "Chat") return chats.filter(({ key }) => key === favorite.id);
@@ -27,7 +28,7 @@ export const useFavoriteItems = (
     return [
       {
         key: referenceUrl(favorite),
-        label: favorite.name,
+        label: folderNameOf(project, favorite),
         leading: <KindIcon kind={itemKindOf(favorite)} />,
         run: () => navigate(locationLink(favorite, favorite.location)),
       },

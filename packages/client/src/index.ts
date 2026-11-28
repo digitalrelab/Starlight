@@ -50,8 +50,10 @@ export {
   colorNamed,
   DirectoryMissing,
   fileKindOf,
+  hasOneFolder,
   linkTargetOf,
   mediaTypeOf,
+  mountNameOf,
   referenceUrl,
   relativeUrlOf,
 } from "@starlight/contracts";
