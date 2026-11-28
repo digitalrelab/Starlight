@@ -26,9 +26,9 @@ import {
   dropTargetStyle,
 } from "#renderer/features/browser/moving/marks.ts";
 import { type ReadScope, useTrailTarget, useTransfer } from "#renderer/features/browser/moving/transfer.ts";
+import type { Place } from "#renderer/features/browser/path.ts";
 import { useLatest } from "#renderer/lib/use-latest.ts";
 import { useColumnEntries } from "./entries.ts";
-import type { Place } from "./place.ts";
 import { useSettled } from "./use-settled.ts";
 
 const ROW_HEIGHT = 28;

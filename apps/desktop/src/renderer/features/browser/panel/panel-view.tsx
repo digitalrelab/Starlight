@@ -1,4 +1,4 @@
-import { type Crumb, type Entry, type EntryRef, entryKey } from "@starlight/client";
+import { type Crumb, type Entry, type EntryRef, entryKey, type Project } from "@starlight/client";
 import { ResizeHandle, ScrollArea } from "@starlight/ui";
 import {
   Fragment,
@@ -14,6 +14,7 @@ import {
 import { directoryKey } from "#renderer/features/browser/directory-search.ts";
 import { DirectoryFooter } from "#renderer/features/browser/directory-footer.tsx";
 import { chosenEntry, listIn } from "#renderer/features/browser/layouts/events.ts";
+import { type PathStep, pathOf, type Place } from "#renderer/features/browser/path.ts";
 import { useNamingSlot } from "#renderer/features/browser/naming/use-naming-slot.tsx";
 import { createSelection, selectionId, useFollow } from "#renderer/features/browser/selection.ts";
 import { useDwell } from "#renderer/features/browser/use-dwell.ts";
@@ -23,12 +24,11 @@ import { Column, type PanelColumn, type PanelControls } from "./column.tsx";
 import { OverviewColumn } from "./detail/overview.tsx";
 import { PreviewColumn } from "./detail/preview.tsx";
 import { useCachedEntries, useColumnEntries } from "./entries.ts";
-import { childOf, parentOf, type Place, stepToward, usePlace } from "./place.ts";
+import { childOf, stepToward, usePlace } from "./place.ts";
 import { usePaneWidths } from "./widths.ts";
 
 interface Props {
-  readonly projectId: string;
-  readonly projectName: string;
+  readonly project: Project;
   readonly directory: EntryRef | null;
   readonly trail: ReadonlyArray<Crumb>;
   readonly shown: EntryRef | null;
@@ -43,30 +43,33 @@ interface Intent {
   readonly entry: Entry;
 }
 
-const columnsOf = (at: Place, rootName: string, revealed: Entry | undefined): ReadonlyArray<PanelColumn> => {
-  const crumbs = [{ ref: null, name: rootName }, ...at.trail];
-  const last = crumbs.length - 1;
-  return [
-    ...crumbs.map((crumb, depth): PanelColumn => ({
+const columnsOf = (
+  path: ReadonlyArray<PathStep>,
+  at: Place,
+  revealed: Entry | undefined,
+): ReadonlyArray<PanelColumn> => [
+  ...path.map((step, depth): PanelColumn => {
+    const next = path[depth + 1];
+    return {
       depth,
-      name: crumb.name,
-      place: { directory: crumb.ref, trail: at.trail.slice(0, depth) },
-      role: depth === last ? "current" : "ancestor",
-      openKey: at.trail[depth] && entryKey(at.trail[depth].ref),
-    })),
-    ...(revealed
-      ? [
-          {
-            depth: crumbs.length,
-            name: revealed.name,
-            place: childOf(at, revealed),
-            role: "revealed" as const,
-            openKey: undefined,
-          },
-        ]
-      : []),
-  ];
-};
+      name: step.name,
+      place: step,
+      role: next ? "ancestor" : "current",
+      openKey: next && directoryKey(next.directory),
+    };
+  }),
+  ...(revealed
+    ? [
+        {
+          depth: path.length,
+          name: revealed.name,
+          place: childOf(at, revealed),
+          role: "revealed" as const,
+          openKey: undefined,
+        },
+      ]
+    : []),
+];
 
 const useStableControls = (controls: PanelControls): PanelControls => {
   const latest = useLatest(controls);
@@ -80,15 +83,8 @@ const useStableControls = (controls: PanelControls): PanelControls => {
   return stable;
 };
 
-export const PanelView = ({
-  projectId,
-  projectName,
-  directory,
-  trail,
-  shown,
-  onNavigate,
-  onOpenFile,
-}: Props) => {
+export const PanelView = ({ project, directory, trail, shown, onNavigate, onOpenFile }: Props) => {
+  const projectId = project.id;
   const { queryClient, queries, subscriptions } = useStarlight();
   const [selection] = useState(createSelection);
   const rootRef = useRef<HTMLDivElement>(null);
@@ -133,7 +129,8 @@ export const PanelView = ({
   const revealed = sole?.kind === "directory" ? sole : undefined;
   const preview =
     sole?.kind === "file" && at.directory ? { entry: sole, directory: at.directory } : undefined;
-  const columns = columnsOf(at, projectName, revealed);
+  const path = pathOf(project, at.trail);
+  const columns = columnsOf(path, at, revealed);
 
   const previewKey = preview ? directoryKey(preview.directory) : "";
   const subscribeMedia = useEffectEvent(() =>
@@ -185,7 +182,7 @@ export const PanelView = ({
       if (event.metaKey || event.ctrlKey || event.altKey) return false;
       if (event.key === "ArrowUp" || event.key === "ArrowDown") setRepeating(event.repeat);
       if (event.key === "ArrowLeft") {
-        const parent = parentOf(at);
+        const parent = path.at(-2);
         if (parent) move(parent, { key: directoryKey(at.directory) });
       } else if (event.key === "ArrowRight") {
         if (revealed && cached(revealed.ref)?.length !== 0) move(childOf(at, revealed), "first");
@@ -197,11 +194,11 @@ export const PanelView = ({
     },
   });
 
-  const directoryName = at.trail.at(-1)?.name ?? projectName;
+  const directoryName = at.trail.at(-1)?.name ?? project.name;
   const columnId = (depth: number) => `${id}column-${depth}`;
   const detailId = `${id}detail`;
   const detailWidth = widths.detail.size;
-  const slotWidth = Math.max(detailWidth, widths.column(at.trail.length + 1).size);
+  const slotWidth = Math.max(detailWidth, widths.column(path.length).size);
   const slotRef = useRef<HTMLDivElement>(null);
   const paneAt = (key: string) => {
     const column = columns.find(({ place }) => directoryKey(place.directory) === key);

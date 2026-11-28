@@ -4,6 +4,7 @@ import {
   createFileRoute,
   type ErrorComponentProps,
   Navigate,
+  redirect,
   useRouter,
   useRouterState,
 } from "@tanstack/react-router";
@@ -38,9 +39,20 @@ import { useStore } from "#renderer/lib/store.ts";
 export const Route = createFileRoute("/_app/p/$projectId/")({
   validateSearch: parseDirectorySearch,
   loaderDeps: ({ search }) => ({ directory: toDirectory(search) }),
-  loader: ({ context, params, deps }) => {
+  loader: async ({ context, params, deps }) => {
     const { queryClient, queries } = context;
-    return Promise.all([
+    if (!deps.directory) {
+      const { mounts } = await queryClient.ensureQueryData(queries.project(params.projectId));
+      if (mounts.length === 1) {
+        const { entries } = await queryClient.fetchQuery({
+          ...queries.entries(params.projectId, null),
+          staleTime: 0,
+        });
+        const root = entries.find(({ kind }) => kind === "directory");
+        if (root) throw redirect({ ...directoryLink(params.projectId, root.ref), replace: true });
+      }
+    }
+    await Promise.all([
       queryClient.ensureQueryData(queries.entries(params.projectId, deps.directory)),
       layouts[layoutPreference(params.projectId).get()].preload?.(context, params.projectId, deps.directory),
     ]);
@@ -121,8 +133,7 @@ function Browser() {
         />
       ) : (
         <PanelView
-          projectId={projectId}
-          projectName={project.name}
+          project={project}
           directory={directory}
           trail={listing.trail}
           shown={file}
