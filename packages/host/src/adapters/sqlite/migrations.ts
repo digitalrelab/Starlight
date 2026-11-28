@@ -408,4 +408,17 @@ export const migrations = Migrator.fromRecord({
     yield* backfillProperties(sql);
     yield* sql`CREATE INDEX properties_by_value ON properties (key, value)`;
   }),
+  "0026_former_paths": Effect.gen(function* () {
+    const sql = yield* SqlClient.SqlClient;
+    yield* sql`
+      CREATE TABLE former_paths (
+        source TEXT NOT NULL,
+        id TEXT NOT NULL,
+        file_id TEXT NOT NULL,
+        created_at REAL NOT NULL,
+        PRIMARY KEY (source, id)
+      ) WITHOUT ROWID
+    `;
+    yield* sql`CREATE INDEX former_paths_by_file ON former_paths (file_id)`;
+  }),
 });

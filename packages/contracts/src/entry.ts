@@ -42,5 +42,6 @@ export type TrashOutcome = typeof TrashOutcome.Type;
 export const EntryChange = Schema.Union([
   Schema.TaggedStruct("Changed", { directories: Schema.Array(EntryRef) }),
   Schema.TaggedStruct("Resync", {}),
+  Schema.TaggedStruct("Indexed", {}),
 ]);
 export type EntryChange = typeof EntryChange.Type;

@@ -43,6 +43,7 @@ export class EntryIndex extends Context.Service<
       deep: boolean,
       roots: ReadonlyArray<EntryId>,
     ) => Effect.Effect<Synced>;
+    readonly findMoved: (driver: SourceDriver, from: EntryRef) => Effect.Effect<Option.Option<EntryId>>;
     readonly forget: (source: SourceId, ids: ReadonlyArray<EntryId>) => Effect.Effect<void>;
     readonly roots: Effect.Effect<ReadonlyArray<EntryRef>>;
     readonly drop: (root: EntryRef, keep: ReadonlyArray<EntryId>) => Effect.Effect<void>;
@@ -88,7 +89,9 @@ export class EntryIndex extends Context.Service<
         const candidates = unknown.flatMap((file) => {
           const moved = elsewhere.get(file.key);
           elsewhere.delete(file.key);
-          return moved && !listed.has(moved.id) ? [{ file: file.id, moved }] : [];
+          return moved?.createdAt === file.createdAt && !listed.has(moved.id)
+            ? [{ file: file.id, moved }]
+            : [];
         });
         const relinks = new Map(
           (yield* Effect.filter(
@@ -196,6 +199,11 @@ export class EntryIndex extends Context.Service<
               .filter((entry) => !entry.ignored && (deep || !known.has(entry.id)))
               .map((entry) => entry.id),
           };
+        }),
+        findMoved: Effect.fn("EntryIndex.findMoved")(function* (driver, { source, id }) {
+          const moved = yield* store.findMoved(source, id);
+          if (Option.isNone(moved) || !(yield* isStillAt(driver, moved.value))) return Option.none();
+          return Option.some(moved.value.id);
         }),
         forget,
         roots: store.roots,

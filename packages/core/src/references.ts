@@ -14,7 +14,8 @@ import type {
 } from "@starlight/contracts";
 import { Array as Arr, Context, Effect, Equal, Layer, Option } from "effect";
 import { toEntry } from "./entry.ts";
-import { ChatStore, EntryStore, FileTokens, type SourceEntry } from "./ports.ts";
+import { EntryIndex } from "./entry-index.ts";
+import { ChatStore, EntryStore, FileTokens, type SourceDriver, type SourceEntry } from "./ports.ts";
 import { locationIn, ownerOf, Projects } from "./projects.ts";
 import { EntrySearch } from "./search.ts";
 
@@ -52,11 +53,25 @@ export class References extends Context.Service<
       const entrySearch = yield* EntrySearch;
       const chats = yield* ChatStore;
       const entries = yield* EntryStore;
+      const index = yield* EntryIndex;
       const tokens = yield* FileTokens;
 
       const fileIdOf = (source: SourceId, { id, key }: SourceEntry) =>
         Effect.map(entries.find(source, id), (stored) =>
           Option.isSome(stored) && stored.value.key === key ? stored.value.fileId : null,
+        );
+
+      const follow = (driver: SourceDriver, { source, id }: EntryRef) =>
+        driver.canonicalize(id).pipe(
+          Effect.catchTag("SourceError", (error) =>
+            error.reason === "NotFound"
+              ? Effect.flatMap(
+                  index.findMoved(driver, { source, id }),
+                  Option.match({ onNone: () => Effect.fail(error), onSome: Effect.succeed }),
+                )
+              : Effect.fail(error),
+          ),
+          Effect.map((current): EntryRef => ({ source, id: current })),
         );
 
       const searchPlaces = (text: string, preferred: ProjectId | null, includeHidden: boolean) =>
@@ -104,7 +119,7 @@ export class References extends Context.Service<
         }),
         locate: Effect.fn("References.locate")(function* (requested) {
           const driver = yield* projects.driverFor(requested.source);
-          const ref = { source: requested.source, id: yield* driver.canonicalize(requested.id) };
+          const ref = yield* follow(driver, requested);
           const found = yield* driver.stat(ref.id);
           const owner = ownerOf(yield* projects.list, driver, ref);
           const fileId = owner && found.kind === "file" ? yield* fileIdOf(ref.source, found) : null;
@@ -123,8 +138,7 @@ export class References extends Context.Service<
                   source: base.ref.source,
                   id: driver.resolve(driver.parent(base.ref.id), path),
                 }));
-          const driver = yield* projects.driverFor(resolved.source);
-          return { source: resolved.source, id: yield* driver.canonicalize(resolved.id) };
+          return yield* follow(yield* projects.driverFor(resolved.source), resolved);
         }),
       });
     }),

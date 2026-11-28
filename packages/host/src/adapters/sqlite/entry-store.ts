@@ -67,6 +67,17 @@ export const SqliteEntryStoreLive = Layer.effect(EntryStore)(
         sql`SELECT ${sql.literal(COLUMNS)} FROM entries WHERE source = ${source} AND id = ${id}`,
     });
 
+    const findMoved = SqlSchema.findOneOption({
+      Request: Schema.Struct({ source: Schema.String, from: Schema.String }),
+      Result: Row,
+      execute: ({ source, from }) => sql`
+        SELECT ${sql.literal(COLUMNS)} FROM entries
+        WHERE (source, file_id, created_at) = (
+          SELECT source, file_id, created_at FROM former_paths WHERE source = ${source} AND id = ${from}
+        )
+      `,
+    });
+
     const children = SqlSchema.findAll({
       Request: Schema.Struct({ source: Schema.String, directory: Schema.String }),
       Result: Row,
@@ -171,6 +182,8 @@ export const SqliteEntryStoreLive = Layer.effect(EntryStore)(
     return EntryStore.of({
       roots: Effect.orDie(roots(undefined)),
       find: (source, id) => find({ source, id }).pipe(Effect.map(Option.map(toEntry)), Effect.orDie),
+      findMoved: (source, from) =>
+        findMoved({ source, from }).pipe(Effect.map(Option.map(toEntry)), Effect.orDie),
       children: (source, directory) =>
         children({ source, directory }).pipe(
           Effect.map((rows) => rows.map(toEntry)),
@@ -192,8 +205,14 @@ export const SqliteEntryStoreLive = Layer.effect(EntryStore)(
             const ids = sql.in(batch.map((entry) => entry.id));
             const fileIds = batch.flatMap((entry) => (entry.fileId ? [entry.fileId] : []));
             if (fileIds.length > 0) {
-              yield* sql`DELETE FROM entries WHERE file_id IN ${sql.in(fileIds)} AND NOT (source = ${source} AND id IN ${ids})`;
+              const moved = sql`file_id IN ${sql.in(fileIds)} AND NOT (source = ${source} AND id IN ${ids})`;
+              yield* sql`
+                INSERT OR REPLACE INTO former_paths (source, id, file_id, created_at)
+                SELECT source, id, file_id, created_at FROM entries WHERE ${moved}
+              `;
+              yield* sql`DELETE FROM entries WHERE ${moved}`;
             }
+            yield* sql`DELETE FROM former_paths WHERE source = ${source} AND id IN ${ids}`;
             const [above] = yield* sql<{ readonly concealed: number }>`
               SELECT concealed FROM entries WHERE source = ${source} AND id = ${directory}
             `;
@@ -252,12 +271,19 @@ export const SqliteEntryStoreLive = Layer.effect(EntryStore)(
       remove: (source, ids, keep) =>
         sql
           .withTransaction(
-            Effect.forEach(Arr.chunksOf(ids, BATCH_SIZE), (batch) => remove({ source, ids: batch, keep })),
+            Effect.forEach(Arr.chunksOf(ids, BATCH_SIZE), (batch) =>
+              remove({ source, ids: batch, keep }),
+            ).pipe(
+              Effect.map((removed) => removed.flat().flatMap(({ file_id }) => (file_id ? [file_id] : []))),
+              Effect.tap((fileIds) =>
+                inBatches(
+                  fileIds,
+                  (batch) => sql`DELETE FROM former_paths WHERE file_id IN ${sql.in(batch)}`,
+                ),
+              ),
+            ),
           )
-          .pipe(
-            Effect.map((removed) => removed.flat().flatMap(({ file_id }) => (file_id ? [file_id] : []))),
-            Effect.orDie,
-          ),
+          .pipe(Effect.orDie),
       uncataloged: (source, version, after, limit) =>
         uncataloged({ source, version, after, limit }).pipe(
           Effect.map((rows) =>

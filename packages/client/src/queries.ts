@@ -49,7 +49,7 @@ const listingKey = (projectId: string, directory: string | null, facet: "entries
 const detailsKey = (projectId: string, directory: EntryRef, fileId: Entry["fileId"]) =>
   [...directoryKey(projectId), entryKey(directory), "details", fileId] as const;
 
-const linkedEntryKey = ["linkedEntry"] as const;
+const linksKey = ["links"] as const;
 
 const chatsKey = ["chats"] as const;
 
@@ -95,7 +95,10 @@ const createQueries = (client: StarlightClient) => ({
     }),
 
   locatedEntry: (ref: EntryRef) =>
-    queryOptions({ queryKey: ["locatedEntry", entryKey(ref)], queryFn: () => client.entries.locate(ref) }),
+    queryOptions({
+      queryKey: [...linksKey, "located", entryKey(ref)],
+      queryFn: () => client.entries.locate(ref),
+    }),
 
   favorites: (projectId: string) =>
     queryOptions({
@@ -109,13 +112,13 @@ const createQueries = (client: StarlightClient) => ({
 
   resolvedEntry: (base: LinkBase, path: string) =>
     queryOptions({
-      queryKey: ["resolvedEntry", linkBaseKey(base), path],
+      queryKey: [...linksKey, "resolved", linkBaseKey(base), path],
       queryFn: () => client.references.resolve(base, path),
     }),
 
   linkedEntry: (base: LinkBase, target: EntryTarget) =>
     queryOptions({
-      queryKey: [...linkedEntryKey, linkBaseKey(base), target],
+      queryKey: [...linksKey, "linked", linkBaseKey(base), target],
       queryFn: () => client.references.load(base, target),
     }),
 
@@ -534,7 +537,8 @@ const createSubscriptions = (client: StarlightClient, queryClient: QueryClient, 
     }),
   entries: (projectId: string) =>
     client.entries.watch(projectId, (change) => {
-      void queryClient.invalidateQueries({ queryKey: linkedEntryKey });
+      void queryClient.invalidateQueries({ queryKey: linksKey });
+      if (change._tag === "Indexed") return;
       if (change._tag === "Resync") {
         void queryClient.invalidateQueries({ queryKey: directoryKey(projectId) });
         return;
