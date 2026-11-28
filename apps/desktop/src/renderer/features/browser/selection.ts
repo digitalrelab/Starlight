@@ -86,6 +86,9 @@ export const createSelection = () => {
 
 export type SelectionStore = ReturnType<typeof createSelection>;
 
+export const selectedEntries = (selection: SelectionStore, entries: ReadonlyArray<Entry>) =>
+  entries.filter((entry) => selection.has(selectionId(entry)));
+
 export const useIsSelected = (selection: SelectionStore, id: string) =>
   useSyncExternalStore(selection.subscribe, () => selection.has(id));
 

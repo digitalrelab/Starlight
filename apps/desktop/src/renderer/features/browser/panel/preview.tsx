@@ -1,12 +1,13 @@
-import { type Entry, type EntryRef, entryKey, type Media } from "@starlight/client";
+import type { Entry, EntryRef, Media } from "@starlight/client";
 import { Card } from "@starlight/ui";
 import { renditionUrl } from "#shared/renditions.ts";
 import { Inspector } from "#renderer/features/inspector/inspector.tsx";
-import { EntryName } from "#renderer/features/files/entry-name.tsx";
+import { FileTitle } from "#renderer/features/files/file-title.tsx";
 import { KindIcon, itemKindOf } from "#renderer/features/files/kind-icon.tsx";
+import type { FinalFocus } from "#renderer/features/files/name-field.tsx";
 import { fittedSize } from "#renderer/lib/fitted-size.ts";
 import { placeholderUrl } from "#renderer/lib/placeholder.ts";
-import { useDirectoryMedia } from "#renderer/features/files/directory-media.ts";
+import { useEntryMedia } from "#renderer/features/files/directory-media.ts";
 import { useSettled } from "./use-settled.ts";
 
 const STILL_MAX_HEIGHT = 420;
@@ -53,10 +54,20 @@ interface Props {
   readonly entry: Entry;
   readonly defers: boolean;
   readonly onOpen: () => void;
+  readonly finalFocus: FinalFocus;
 }
 
-export const PreviewColumn = ({ projectId, elementId, width, directory, entry, defers, onOpen }: Props) => {
-  const media = useDirectoryMedia(projectId, directory)?.get(entryKey(entry.ref));
+export const PreviewColumn = ({
+  projectId,
+  elementId,
+  width,
+  directory,
+  entry,
+  defers,
+  onOpen,
+  finalFocus,
+}: Props) => {
+  const media = useEntryMedia(projectId, directory, entry);
   const settled = useSettled(defers);
   return (
     <Card
@@ -67,10 +78,13 @@ export const PreviewColumn = ({ projectId, elementId, width, directory, entry, d
       className="flex h-full shrink-0 flex-col gap-3 overflow-hidden p-3"
     >
       <Still entry={entry} media={media} width={width} onOpen={onOpen} />
-      <p className="flex min-w-0 items-center gap-2 px-1 font-medium">
-        <KindIcon kind={itemKindOf(entry)} className="shrink-0" />
-        <EntryName name={entry.name} />
-      </p>
+      <FileTitle
+        projectId={projectId}
+        directory={directory}
+        entry={entry}
+        className="px-1 font-medium"
+        finalFocus={finalFocus}
+      />
       {settled ? <Inspector projectId={projectId} directory={directory} entry={entry} /> : null}
     </Card>
   );

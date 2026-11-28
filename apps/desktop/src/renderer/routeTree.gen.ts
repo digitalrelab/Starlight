@@ -15,6 +15,7 @@ import { Route as AppIndexRouteImport } from './routes/_app.index'
 import { Route as AppAgentRouteImport } from './routes/_app.agent'
 import { Route as SettingsIndexRouteImport } from './routes/settings.index'
 import { Route as SettingsAppearanceRouteImport } from './routes/settings.appearance'
+import { Route as SettingsChatRouteImport } from './routes/settings.chat'
 import { Route as SettingsDiskRouteImport } from './routes/settings.disk'
 import { Route as SettingsFilesRouteImport } from './routes/settings.files'
 import { Route as SettingsProvidersRouteImport } from './routes/settings.providers'
@@ -53,6 +54,11 @@ const SettingsIndexRoute = SettingsIndexRouteImport.update({
 const SettingsAppearanceRoute = SettingsAppearanceRouteImport.update({
   id: '/appearance',
   path: '/appearance',
+  getParentRoute: () => SettingsRoute,
+} as any)
+const SettingsChatRoute = SettingsChatRouteImport.update({
+  id: '/chat',
+  path: '/chat',
   getParentRoute: () => SettingsRoute,
 } as any)
 const SettingsDiskRoute = SettingsDiskRouteImport.update({
@@ -112,6 +118,7 @@ export interface FileRoutesByFullPath {
   '/settings': typeof SettingsRouteWithChildren
   '/agent': typeof AppAgentRoute
   '/settings/appearance': typeof SettingsAppearanceRoute
+  '/settings/chat': typeof SettingsChatRoute
   '/settings/disk': typeof SettingsDiskRoute
   '/settings/files': typeof SettingsFilesRoute
   '/settings/providers': typeof SettingsProvidersRoute
@@ -127,6 +134,7 @@ export interface FileRoutesByFullPath {
 export interface FileRoutesByTo {
   '/agent': typeof AppAgentRoute
   '/settings/appearance': typeof SettingsAppearanceRoute
+  '/settings/chat': typeof SettingsChatRoute
   '/settings/disk': typeof SettingsDiskRoute
   '/settings/files': typeof SettingsFilesRoute
   '/settings/providers': typeof SettingsProvidersRoute
@@ -145,6 +153,7 @@ export interface FileRoutesById {
   '/settings': typeof SettingsRouteWithChildren
   '/_app/agent': typeof AppAgentRoute
   '/settings/appearance': typeof SettingsAppearanceRoute
+  '/settings/chat': typeof SettingsChatRoute
   '/settings/disk': typeof SettingsDiskRoute
   '/settings/files': typeof SettingsFilesRoute
   '/settings/providers': typeof SettingsProvidersRoute
@@ -165,6 +174,7 @@ export interface FileRouteTypes {
     | '/settings'
     | '/agent'
     | '/settings/appearance'
+    | '/settings/chat'
     | '/settings/disk'
     | '/settings/files'
     | '/settings/providers'
@@ -180,6 +190,7 @@ export interface FileRouteTypes {
   to:
     | '/agent'
     | '/settings/appearance'
+    | '/settings/chat'
     | '/settings/disk'
     | '/settings/files'
     | '/settings/providers'
@@ -197,6 +208,7 @@ export interface FileRouteTypes {
     | '/settings'
     | '/_app/agent'
     | '/settings/appearance'
+    | '/settings/chat'
     | '/settings/disk'
     | '/settings/files'
     | '/settings/providers'
@@ -258,6 +270,13 @@ declare module '@tanstack/react-router' {
       path: '/appearance'
       fullPath: '/settings/appearance'
       preLoaderRoute: typeof SettingsAppearanceRouteImport
+      parentRoute: typeof SettingsRoute
+    }
+    '/settings/chat': {
+      id: '/settings/chat'
+      path: '/chat'
+      fullPath: '/settings/chat'
+      preLoaderRoute: typeof SettingsChatRouteImport
       parentRoute: typeof SettingsRoute
     }
     '/settings/disk': {
@@ -365,6 +384,7 @@ const AppRouteWithChildren = AppRoute._addFileChildren(AppRouteChildren)
 
 interface SettingsRouteChildren {
   SettingsAppearanceRoute: typeof SettingsAppearanceRoute
+  SettingsChatRoute: typeof SettingsChatRoute
   SettingsDiskRoute: typeof SettingsDiskRoute
   SettingsFilesRoute: typeof SettingsFilesRoute
   SettingsProvidersRoute: typeof SettingsProvidersRoute
@@ -376,6 +396,7 @@ interface SettingsRouteChildren {
 
 const SettingsRouteChildren: SettingsRouteChildren = {
   SettingsAppearanceRoute: SettingsAppearanceRoute,
+  SettingsChatRoute: SettingsChatRoute,
   SettingsDiskRoute: SettingsDiskRoute,
   SettingsFilesRoute: SettingsFilesRoute,
   SettingsProvidersRoute: SettingsProvidersRoute,

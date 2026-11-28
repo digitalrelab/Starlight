@@ -5,9 +5,10 @@ import {
   type AgentTurnEvent,
   AgentTurnFailed,
 } from "@starlight/core";
-import { Cause, Effect, Option, Queue, Stream } from "effect";
+import { Cause, Effect, Option, Queue, Schema, Stream } from "effect";
 import { AGENT_INSTRUCTIONS, asError, capitalized, effortLabel, readStatus } from "#adapters/agent.ts";
 import { makeSetup } from "#adapters/setup.ts";
+import { isNewer } from "#adapters/version.ts";
 import type { Inbound } from "./app-server.ts";
 import { type Connection, findExecutable, makeConnector } from "./connection.ts";
 import { answerToolCalls, threadTools, toolEventOf } from "./tools.ts";
@@ -38,19 +39,15 @@ interface TurnCompleted {
   readonly turn: { readonly status: string; readonly error: { readonly message: string } | null };
 }
 
+const decodeChannel = Schema.decodeUnknownSync(
+  Schema.fromJsonString(Schema.Struct({ tag_name: Schema.String })),
+);
+
 const VERSIONED_SLUG = /^gpt-([\d.]+)-(.+)$/;
 
 const lineOf = (slug: string) => {
   const match = VERSIONED_SLUG.exec(slug);
-  return match?.[1] && match[2] ? { family: match[2], version: match[1].split(".").map(Number) } : undefined;
-};
-
-const isNewer = (a: ReadonlyArray<number>, b: ReadonlyArray<number>) => {
-  for (let index = 0; index < Math.max(a.length, b.length); index++) {
-    const difference = (a[index] ?? 0) - (b[index] ?? 0);
-    if (difference !== 0) return difference > 0;
-  }
-  return false;
+  return match?.[1] && match[2] ? { family: match[2], version: match[1] } : undefined;
 };
 
 const isLegacy = (model: CodexModel, catalog: ReadonlyArray<CodexModel>) => {
@@ -93,7 +90,7 @@ const fetchModels = async ({ server }: Connection) => {
 };
 
 export const makeCodexDriver = (workingDirectory: string): AgentProviderDriver => {
-  const connect = makeConnector(workingDirectory);
+  const { connect, retire } = makeConnector(workingDirectory);
 
   const thread = (connection: Connection, model: ModelChoice) => ({
     model: model.model,
@@ -160,7 +157,13 @@ export const makeCodexDriver = (workingDirectory: string): AgentProviderDriver =
         shell: "/bin/sh",
         env: { CODEX_NON_INTERACTIVE: "1" },
       },
+      release: {
+        installPath: "/packages/standalone/",
+        url: "https://releases.openai.com/codex/channels/latest",
+        readVersion: (body) => decodeChannel(body).tag_name,
+      },
       signIn: ["login"],
+      onSetUp: retire,
     }),
     models: Effect.tryPromise(() => connect().then(listModels)).pipe(
       Effect.map((models) =>
@@ -189,6 +192,9 @@ export const makeCodexDriver = (workingDirectory: string): AgentProviderDriver =
       Stream.callback<AgentTurnEvent, AgentTurnFailed>((queue) =>
         Effect.gen(function* () {
           const connection = yield* Effect.tryPromise({ try: connect, catch: AgentTurnFailed.from });
+          yield* Effect.acquireRelease(Effect.sync(connection.server.hold), (release) =>
+            Effect.sync(release),
+          );
           const threadId = yield* Effect.tryPromise({
             try: () => openThread(connection, session, model, toolkit),
             catch: AgentTurnFailed.from,
@@ -214,6 +220,10 @@ export const makeCodexDriver = (workingDirectory: string): AgentProviderDriver =
               Queue.offerUnsafe(queue, toolEvent);
             } else if (method === "item/agentMessage/delta") {
               Queue.offerUnsafe(queue, { _tag: "TextAppended", text: String(params["delta"]) });
+            } else if (method === "item/reasoning/summaryPartAdded") {
+              Queue.offerUnsafe(queue, { _tag: "ThinkingStarted" });
+            } else if (method === "item/reasoning/summaryTextDelta") {
+              Queue.offerUnsafe(queue, { _tag: "ThinkingAppended", text: String(params["delta"]) });
             } else if (method === "error" && params["willRetry"] === false) {
               fail((params["error"] as { message: string }).message);
             } else if (method === "turn/completed") {
@@ -244,6 +254,7 @@ export const makeCodexDriver = (workingDirectory: string): AgentProviderDriver =
                 input: [{ type: "text", text: prompt, text_elements: [] }],
                 model: model.model,
                 effort,
+                summary: "concise",
                 disabledPluginIds: connection.plugins,
               }),
             catch: AgentTurnFailed.from,

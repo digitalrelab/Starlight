@@ -18,6 +18,7 @@ import { useNamingSlot } from "#renderer/features/browser/naming/use-naming-slot
 import { createSelection, selectionId, useFollow } from "#renderer/features/browser/selection.ts";
 import { useDwell } from "#renderer/features/browser/use-dwell.ts";
 import { useStarlight } from "#renderer/lib/context.ts";
+import { useLatest } from "#renderer/lib/use-latest.ts";
 import { Column, type PanelColumn, type PanelControls } from "./column.tsx";
 import { useCachedEntries, useColumnEntries } from "./entries.ts";
 import { childOf, parentOf, type Place, stepToward, usePlace } from "./place.ts";
@@ -67,15 +68,13 @@ const columnsOf = (at: Place, rootName: string, revealed: Entry | undefined): Re
 };
 
 const useStableControls = (controls: PanelControls): PanelControls => {
-  const latest = useRef(controls);
-  useLayoutEffect(() => {
-    latest.current = controls;
-  });
+  const latest = useLatest(controls);
   const [stable] = useState<PanelControls>(() => ({
-    pick: (...args) => latest.current.pick(...args),
-    open: (...args) => latest.current.open(...args),
-    hover: (...args) => latest.current.hover(...args),
-    keyDown: (...args) => latest.current.keyDown(...args),
+    pick: (...args) => latest().pick(...args),
+    open: (...args) => latest().open(...args),
+    spring: (...args) => latest().spring(...args),
+    hover: (...args) => latest().hover(...args),
+    keyDown: (...args) => latest().keyDown(...args),
   }));
   return stable;
 };
@@ -179,6 +178,7 @@ export const PanelView = ({
       else move(column.place, { key: entryKey(entry.ref) });
     },
     open,
+    spring: (place, entry) => move(childOf(place, entry)),
     hover: (place, entry) => dwell(entry && { place, entry }),
     keyDown: (event: KeyboardEvent) => {
       if (event.metaKey || event.ctrlKey || event.altKey) return false;
@@ -199,13 +199,16 @@ export const PanelView = ({
   const columnId = (depth: number) => `${id}column-${depth}`;
   const previewId = `${id}preview`;
   const lastPaneId = preview ? previewId : columnId(columns.length - 1);
-  const focusColumn = useEffectEvent((key: string) => {
+  const listAt = (key: string) => {
     const column = columns.find(({ place }) => directoryKey(place.directory) === key);
     const pane = column && document.getElementById(columnId(column.depth));
-    if (wantsFocus.current && pane) listIn(pane)?.focus({ preventScroll: true });
+    return pane && listIn(pane);
+  };
+  const restoreFocus = useEffectEvent((key: string) => {
+    if (wantsFocus.current) listAt(key)?.focus({ preventScroll: true });
     wantsFocus.current = false;
   });
-  useLayoutEffect(() => focusColumn(atKey), [atKey]);
+  useLayoutEffect(() => restoreFocus(atKey), [atKey]);
   useLayoutEffect(() => {
     document.getElementById(lastPaneId)?.scrollIntoView({ block: "nearest", inline: "end" });
   }, [lastPaneId]);
@@ -240,7 +243,7 @@ export const PanelView = ({
         {preview ? (
           <>
             <PreviewColumn
-              key={entryKey(preview.entry.ref)}
+              key={selectionId(preview.entry)}
               projectId={projectId}
               elementId={previewId}
               width={widths.preview.size}
@@ -248,6 +251,7 @@ export const PanelView = ({
               entry={preview.entry}
               defers={repeating}
               onOpen={() => open(at, preview.entry)}
+              finalFocus={() => listAt(atKey)}
             />
             <ResizeHandle controls={previewId} label="Resize preview" {...widths.preview} />
           </>

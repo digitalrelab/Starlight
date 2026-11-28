@@ -1,3 +1,4 @@
+import { formatItems, formatNumber } from "#renderer/lib/format.ts";
 import { type SelectionStore, useSelectedCount } from "./selection.ts";
 
 export const DirectoryFooter = ({
@@ -10,9 +11,7 @@ export const DirectoryFooter = ({
   const selected = useSelectedCount(selection);
   return (
     <footer className="border-t border-default px-4 py-1 text-xs text-subtle tabular-nums">
-      {selected > 0
-        ? `${selected.toLocaleString()} of ${total.toLocaleString()} selected`
-        : `${total.toLocaleString()} ${total === 1 ? "item" : "items"}`}
+      {selected > 0 ? `${formatNumber(selected)} of ${formatNumber(total)} selected` : formatItems(total)}
     </footer>
   );
 };

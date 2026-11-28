@@ -63,8 +63,8 @@ export class EntryIndex extends Context.Service<
         );
 
       const isStillAt = (driver: SourceDriver, stored: StoredEntry) =>
-        driver.stat(stored.id).pipe(
-          Effect.map((entry) => entry.key === stored.key),
+        Effect.all([driver.canonicalize(stored.id), driver.stat(stored.id)]).pipe(
+          Effect.map(([id, entry]) => id === stored.id && entry.key === stored.key),
           Effect.orElseSucceed(() => false),
         );
 
@@ -75,6 +75,7 @@ export class EntryIndex extends Context.Service<
         known: ReadonlyMap<EntryId, StoredEntry>,
         ignores: IgnoreMatcher,
       ) {
+        const listed = new Set(files.map((file) => file.id));
         const unknown = files.filter((file) => !known.get(file.id)?.fileId);
         const elsewhere = new Map(
           unknown.length === 0
@@ -87,7 +88,7 @@ export class EntryIndex extends Context.Service<
         const candidates = unknown.flatMap((file) => {
           const moved = elsewhere.get(file.key);
           elsewhere.delete(file.key);
-          return moved ? [{ file: file.id, moved }] : [];
+          return moved && !listed.has(moved.id) ? [{ file: file.id, moved }] : [];
         });
         const relinks = new Map(
           (yield* Effect.filter(

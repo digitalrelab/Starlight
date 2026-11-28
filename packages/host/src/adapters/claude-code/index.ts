@@ -42,17 +42,26 @@ export const makeClaudeCodeDriver = (workingDirectory: string): AgentProviderDri
     if (Option.isNone(executable)) throw new Error("Claude Code isn't installed.");
     return openSession(executable.value, workingDirectory, resume);
   });
+  const models = makeModels(pool);
   return {
     name: "Claude Code",
     status,
-    models: makeModels(pool),
+    models: models.list,
     usage: makeUsage(pool),
     prepare: Effect.sync(() => void pool.prepare().catch(() => {})),
     ...makeSetup({
       findExecutable,
       installer: { url: "https://claude.ai/install.sh", shell: "/bin/bash" },
+      release: {
+        installPath: "/claude/versions/",
+        url: "https://downloads.claude.ai/claude-code-releases/stable",
+        readVersion: (body) => body,
+      },
       signIn: ["auth", "login"],
-      onSetUp: pool.discardSpare,
+      onSetUp: () => {
+        pool.closeIdle();
+        models.reset();
+      },
     }),
     forget: (session) =>
       Effect.sync(() => pool.forget(session)).pipe(

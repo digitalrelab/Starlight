@@ -1,6 +1,6 @@
-import type { ColorQuery, EntryMatch, Project, ProjectId } from "@starlight/contracts";
+import type { ColorQuery, EntryMatch, Project, ProjectId, ProjectNotFound } from "@starlight/contracts";
 import { Array as Arr, Context, Effect, Layer, Option } from "effect";
-import { EntryStore, FileTokens, type FoundEntry, type SourceDriver } from "./ports.ts";
+import { type EntryQuery, EntryStore, FileTokens, type FoundEntry, type SourceDriver } from "./ports.ts";
 import { ownerOf, Projects } from "./projects.ts";
 
 const FOLDER_LIMIT = 8;
@@ -14,6 +14,11 @@ export class EntrySearch extends Context.Service<
       preferred: ProjectId | null,
       includeHidden: boolean,
     ) => Effect.Effect<ReadonlyArray<EntryMatch>>;
+    readonly searchProject: (
+      project: ProjectId,
+      query: string,
+      limit: number,
+    ) => Effect.Effect<ReadonlyArray<FoundEntry>, ProjectNotFound>;
     readonly searchColor: (
       color: ColorQuery,
       preferred: ProjectId | null,
@@ -64,15 +69,23 @@ export class EntrySearch extends Context.Service<
         return Arr.getSomes(matches);
       });
 
+      const find = (query: EntryQuery) => {
+        const text = query.text.trim();
+        return text === "" ? Effect.succeed([]) : store.search({ ...query, text });
+      };
+
       return EntrySearch.of({
         search: Effect.fn("EntrySearch.search")(function* (query, preferred, includeHidden) {
-          const text = query.trim();
-          if (text === "") return [];
           const [folders, files] = yield* Effect.all([
-            store.search({ text, group: "folders", includeHidden, limit: FOLDER_LIMIT }),
-            store.search({ text, group: "files", includeHidden, limit: FILE_LIMIT }),
+            find({ text: query, group: "folders", within: null, includeHidden, limit: FOLDER_LIMIT }),
+            find({ text: query, group: "files", within: null, includeHidden, limit: FILE_LIMIT }),
           ]);
           return yield* matchesOf([...folders, ...files], preferred);
+        }),
+        searchProject: Effect.fn("EntrySearch.searchProject")(function* (projectId, query, limit) {
+          const { mounts } = yield* projects.get(projectId);
+          const within = mounts.map(({ root }) => root);
+          return yield* find({ text: query, group: "all", within, includeHidden: false, limit });
         }),
         searchColor: Effect.fn("EntrySearch.searchColor")(function* (color, preferred, includeHidden) {
           return yield* matchesOf(yield* store.searchColor(color, includeHidden, FILE_LIMIT), preferred);

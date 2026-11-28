@@ -1,5 +1,5 @@
 import { PauseIcon, PlayIcon } from "@hugeicons-pro/core-solid-rounded";
-import { Icon } from "@starlight/ui";
+import { EASING, Icon, isStill } from "@starlight/ui";
 import { useEffectEvent, useLayoutEffect, useRef, useSyncExternalStore } from "react";
 import { formatDuration } from "./format.ts";
 import { createStore } from "./store.ts";
@@ -19,7 +19,6 @@ interface Echoed {
 const LIFETIME_MS = 900;
 const ENTER_MS = 140;
 const LEAVE_MS = 320;
-const EASING = "cubic-bezier(0.2, 0, 0, 1)";
 
 const keyframesOf = (still: boolean): Keyframe[] => [
   { opacity: 0, scale: still ? 1 : 0.96, easing: EASING },
@@ -27,8 +26,6 @@ const keyframesOf = (still: boolean): Keyframe[] => [
   { opacity: 1, offset: 1 - LEAVE_MS / LIFETIME_MS, easing: "ease-in" },
   { opacity: 0, offset: 1 },
 ];
-
-const isStill = () => matchMedia("(prefers-reduced-motion: reduce)").matches;
 
 const wholeSeconds = (seconds: number) => Math.round(Math.abs(seconds));
 
