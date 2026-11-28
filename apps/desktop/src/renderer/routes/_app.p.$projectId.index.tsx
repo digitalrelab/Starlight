@@ -10,7 +10,6 @@ import {
 import { useEffect } from "react";
 import { DirectoryBreadcrumbs } from "#renderer/features/browser/directory-breadcrumbs.tsx";
 import {
-  composeLink,
   directoryKey,
   directoryLink,
   parseDirectorySearch,
@@ -86,8 +85,6 @@ function Browser() {
     if (entry.kind === "directory") openFolder(entry.ref);
     else if (entry.kind === "file" && directory) openFile(directory, entry.ref);
   };
-  const onCompose = (folder: EntryRef, created: EntryRef) =>
-    void navigate(composeLink(projectId, folder, created));
   const preloadFolder = (folder: EntryRef) => router.preloadRoute(directoryLink(projectId, folder));
   const prefetch = (entry: Entry) => {
     if (entry.kind === "directory") void preloadFolder(entry.ref);
@@ -122,7 +119,6 @@ function Browser() {
           layout={Layout}
           shown={file}
           onOpen={onOpen}
-          onCompose={onCompose}
           onIntent={prefetch}
         />
       ) : (
@@ -134,7 +130,6 @@ function Browser() {
           shown={file}
           onNavigate={openFolder}
           onOpenFile={openFile}
-          onCompose={onCompose}
         />
       )}
       {directory && file ? (

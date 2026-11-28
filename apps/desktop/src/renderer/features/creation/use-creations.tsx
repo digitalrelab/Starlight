@@ -4,7 +4,7 @@ import { useQuery } from "@tanstack/react-query";
 import { useNavigate } from "@tanstack/react-router";
 import { chatDraft } from "#renderer/features/agent/chat-drafts.ts";
 import { newChatLink } from "#renderer/features/agent/chat-links.ts";
-import { composeLink, directoryLink } from "#renderer/features/browser/directory-search.ts";
+import { directoryLink } from "#renderer/features/browser/directory-search.ts";
 import { BLUEPRINTS } from "#renderer/features/browser/naming/blueprints.ts";
 import { useNewEntry } from "#renderer/features/browser/naming/new-entry.tsx";
 import { useLastDirectory } from "#renderer/features/projects/project-memory.ts";
@@ -34,7 +34,7 @@ const tracked = (creation: Creation): Creation => ({
   },
 });
 
-export const useCreations = (): ReadonlyArray<Creation> => {
+export const useCreations = (shown: boolean): ReadonlyArray<Creation> => {
   const { queries } = useStarlight();
   const navigate = useNavigate();
   const { projectId } = useScope();
@@ -45,7 +45,7 @@ export const useCreations = (): ReadonlyArray<Creation> => {
   const directory = useLastDirectory(projectId) ?? project?.mounts[0]?.root ?? null;
   const { data: directoryName } = useQuery({
     ...queries.entries(project?.id ?? "", directory),
-    enabled: project !== undefined && directory !== null,
+    enabled: shown && project !== undefined && directory !== null,
     select: ({ trail }) => trail.at(-1)?.name,
   });
   const createProject = useCreateProject();
@@ -60,13 +60,7 @@ export const useCreations = (): ReadonlyArray<Creation> => {
           detail: directoryName,
           create: (name) =>
             void navigate(directoryLink(project.id, directory)).then(() =>
-              newEntry({
-                projectId: project.id,
-                directory,
-                blueprint,
-                typed: name,
-                onCompose: (folder, file) => void navigate(composeLink(project.id, folder, file)),
-              }),
+              newEntry({ projectId: project.id, directory, blueprint, typed: name }),
             ),
         }))
       : [];

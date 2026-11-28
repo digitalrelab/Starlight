@@ -155,14 +155,17 @@ const SearchPalette = ({ creations }: { readonly creations: ReadonlyArray<Creati
 };
 
 export const CommandPalette = () => {
-  const creations = useCreations();
+  const shown = useStore(isOpen);
+  const creations = useCreations(shown);
   const createFolder = useEffectEvent(() => {
     const folder = creations.find(({ key }) => key === FOLDER.key);
-    if (folder) activate(creationItem(folder, folder.label, ""));
+    if (!folder) return;
+    isOpen.set(false);
+    folder.create("");
   });
   useEffect(() => onMainMessage(Channel.newFolder, () => createFolder()), []);
   return (
-    <Command.Dialog label="Command palette" open={useStore(isOpen)} onOpenChange={isOpen.set}>
+    <Command.Dialog label="Command palette" open={shown} onOpenChange={isOpen.set}>
       {useStore(mode) === "create" ? (
         <CreatePalette creations={creations} />
       ) : (

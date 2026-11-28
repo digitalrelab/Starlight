@@ -13,7 +13,6 @@ interface Props {
   readonly projectId: string;
   readonly directory: EntryRef;
   readonly entries: ReadonlyArray<Entry>;
-  readonly onCompose: (directory: EntryRef, file: EntryRef) => void;
   readonly selection: SelectionStore;
   readonly disabled?: boolean;
   readonly children: ReactNode;
@@ -22,15 +21,7 @@ interface Props {
 const isTrashKey = (event: KeyboardEvent) =>
   (event.metaKey || event.ctrlKey) && !event.altKey && !event.shiftKey && event.key === "Backspace";
 
-export const ListingActions = ({
-  projectId,
-  directory,
-  entries,
-  onCompose,
-  selection,
-  disabled,
-  children,
-}: Props) => {
+export const ListingActions = ({ projectId, directory, entries, selection, disabled, children }: Props) => {
   const { onOpenChange, finalFocus, start } = useNamingMenu();
   const create = useNewEntry();
   const [target, setTarget] = useState<Entry | null>(null);
@@ -77,7 +68,7 @@ export const ListingActions = ({
             </>
           ) : (
             <NewEntryItems
-              pick={(blueprint) => void create({ projectId, directory, blueprint, onCompose })}
+              pick={(blueprint) => void create({ projectId, directory, blueprint })}
               start={start}
             />
           )}
