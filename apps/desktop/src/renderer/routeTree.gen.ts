@@ -10,6 +10,7 @@
 
 import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
+import { Route as SplatRouteImport } from './routes/$'
 import { Route as AppRouteImport } from './routes/_app'
 import { Route as SettingsRouteImport } from './routes/settings'
 import { Route as AppAgentRouteImport } from './routes/_app.agent'
@@ -18,6 +19,7 @@ import { Route as SettingsAppearanceRouteImport } from './routes/settings.appear
 import { Route as SettingsChatRouteImport } from './routes/settings.chat'
 import { Route as SettingsDiskRouteImport } from './routes/settings.disk'
 import { Route as SettingsFilesRouteImport } from './routes/settings.files'
+import { Route as SettingsGitRouteImport } from './routes/settings.git'
 import { Route as SettingsProvidersRouteImport } from './routes/settings.providers'
 import { Route as SettingsUpdatesRouteImport } from './routes/settings.updates'
 import { Route as SettingsUsageRouteImport } from './routes/settings.usage'
@@ -30,6 +32,11 @@ import { Route as AppPProjectIdChatsRouteImport } from './routes/_app.p.$project
 const IndexRoute = IndexRouteImport.update({
   id: '/',
   path: '/',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const SplatRoute = SplatRouteImport.update({
+  id: '/$',
+  path: '/$',
   getParentRoute: () => rootRouteImport,
 } as any)
 const AppRoute = AppRouteImport.update({
@@ -69,6 +76,11 @@ const SettingsDiskRoute = SettingsDiskRouteImport.update({
 const SettingsFilesRoute = SettingsFilesRouteImport.update({
   id: '/files',
   path: '/files',
+  getParentRoute: () => SettingsRoute,
+} as any)
+const SettingsGitRoute = SettingsGitRouteImport.update({
+  id: '/git',
+  path: '/git',
   getParentRoute: () => SettingsRoute,
 } as any)
 const SettingsProvidersRoute = SettingsProvidersRouteImport.update({
@@ -115,12 +127,14 @@ const AppPProjectIdChatsRoute = AppPProjectIdChatsRouteImport.update({
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
+  '/$': typeof SplatRoute
   '/settings': typeof SettingsRouteWithChildren
   '/agent': typeof AppAgentRoute
   '/settings/appearance': typeof SettingsAppearanceRoute
   '/settings/chat': typeof SettingsChatRoute
   '/settings/disk': typeof SettingsDiskRoute
   '/settings/files': typeof SettingsFilesRoute
+  '/settings/git': typeof SettingsGitRoute
   '/settings/providers': typeof SettingsProvidersRoute
   '/settings/updates': typeof SettingsUpdatesRoute
   '/settings/usage': typeof SettingsUsageRoute
@@ -133,11 +147,13 @@ export interface FileRoutesByFullPath {
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
+  '/$': typeof SplatRoute
   '/agent': typeof AppAgentRoute
   '/settings/appearance': typeof SettingsAppearanceRoute
   '/settings/chat': typeof SettingsChatRoute
   '/settings/disk': typeof SettingsDiskRoute
   '/settings/files': typeof SettingsFilesRoute
+  '/settings/git': typeof SettingsGitRoute
   '/settings/providers': typeof SettingsProvidersRoute
   '/settings/updates': typeof SettingsUpdatesRoute
   '/settings/usage': typeof SettingsUsageRoute
@@ -150,6 +166,7 @@ export interface FileRoutesByTo {
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/': typeof IndexRoute
+  '/$': typeof SplatRoute
   '/_app': typeof AppRouteWithChildren
   '/settings': typeof SettingsRouteWithChildren
   '/_app/agent': typeof AppAgentRoute
@@ -157,6 +174,7 @@ export interface FileRoutesById {
   '/settings/chat': typeof SettingsChatRoute
   '/settings/disk': typeof SettingsDiskRoute
   '/settings/files': typeof SettingsFilesRoute
+  '/settings/git': typeof SettingsGitRoute
   '/settings/providers': typeof SettingsProvidersRoute
   '/settings/updates': typeof SettingsUpdatesRoute
   '/settings/usage': typeof SettingsUsageRoute
@@ -171,12 +189,14 @@ export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
   fullPaths:
     | '/'
+    | '/$'
     | '/settings'
     | '/agent'
     | '/settings/appearance'
     | '/settings/chat'
     | '/settings/disk'
     | '/settings/files'
+    | '/settings/git'
     | '/settings/providers'
     | '/settings/updates'
     | '/settings/usage'
@@ -189,11 +209,13 @@ export interface FileRouteTypes {
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/'
+    | '/$'
     | '/agent'
     | '/settings/appearance'
     | '/settings/chat'
     | '/settings/disk'
     | '/settings/files'
+    | '/settings/git'
     | '/settings/providers'
     | '/settings/updates'
     | '/settings/usage'
@@ -205,6 +227,7 @@ export interface FileRouteTypes {
   id:
     | '__root__'
     | '/'
+    | '/$'
     | '/_app'
     | '/settings'
     | '/_app/agent'
@@ -212,6 +235,7 @@ export interface FileRouteTypes {
     | '/settings/chat'
     | '/settings/disk'
     | '/settings/files'
+    | '/settings/git'
     | '/settings/providers'
     | '/settings/updates'
     | '/settings/usage'
@@ -225,6 +249,7 @@ export interface FileRouteTypes {
 }
 export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
+  SplatRoute: typeof SplatRoute
   AppRoute: typeof AppRouteWithChildren
   SettingsRoute: typeof SettingsRouteWithChildren
 }
@@ -236,6 +261,13 @@ declare module '@tanstack/react-router' {
       path: '/'
       fullPath: '/'
       preLoaderRoute: typeof IndexRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/$': {
+      id: '/$'
+      path: '/$'
+      fullPath: '/$'
+      preLoaderRoute: typeof SplatRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/_app': {
@@ -292,6 +324,13 @@ declare module '@tanstack/react-router' {
       path: '/files'
       fullPath: '/settings/files'
       preLoaderRoute: typeof SettingsFilesRouteImport
+      parentRoute: typeof SettingsRoute
+    }
+    '/settings/git': {
+      id: '/settings/git'
+      path: '/git'
+      fullPath: '/settings/git'
+      preLoaderRoute: typeof SettingsGitRouteImport
       parentRoute: typeof SettingsRoute
     }
     '/settings/providers': {
@@ -386,6 +425,7 @@ interface SettingsRouteChildren {
   SettingsChatRoute: typeof SettingsChatRoute
   SettingsDiskRoute: typeof SettingsDiskRoute
   SettingsFilesRoute: typeof SettingsFilesRoute
+  SettingsGitRoute: typeof SettingsGitRoute
   SettingsProvidersRoute: typeof SettingsProvidersRoute
   SettingsUpdatesRoute: typeof SettingsUpdatesRoute
   SettingsUsageRoute: typeof SettingsUsageRoute
@@ -398,6 +438,7 @@ const SettingsRouteChildren: SettingsRouteChildren = {
   SettingsChatRoute: SettingsChatRoute,
   SettingsDiskRoute: SettingsDiskRoute,
   SettingsFilesRoute: SettingsFilesRoute,
+  SettingsGitRoute: SettingsGitRoute,
   SettingsProvidersRoute: SettingsProvidersRoute,
   SettingsUpdatesRoute: SettingsUpdatesRoute,
   SettingsUsageRoute: SettingsUsageRoute,
@@ -411,6 +452,7 @@ const SettingsRouteWithChildren = SettingsRoute._addFileChildren(
 
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
+  SplatRoute: SplatRoute,
   AppRoute: AppRouteWithChildren,
   SettingsRoute: SettingsRouteWithChildren,
 }

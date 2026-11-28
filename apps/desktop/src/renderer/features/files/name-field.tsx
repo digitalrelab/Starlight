@@ -1,7 +1,7 @@
 import type { CreatableKind, Entry, EntryRef } from "@starlight/client";
-import { cn, Tooltip } from "@starlight/ui";
+import { cn, toastFailure, Tooltip } from "@starlight/ui";
 import { useMutation } from "@tanstack/react-query";
-import { type SyntheticEvent, useRef, useState } from "react";
+import { type SyntheticEvent, useEffectEvent, useLayoutEffect, useRef, useState } from "react";
 import { useStarlight } from "#renderer/lib/context.ts";
 import { NAME_TEXT, splitName } from "./entry-name.tsx";
 
@@ -27,10 +27,20 @@ interface Props {
   readonly className?: string;
   readonly onNamed?: (ref: EntryRef) => void;
   readonly onEnd: () => void;
+  readonly isCurrent?: () => boolean;
   readonly finalFocus?: FinalFocus | undefined;
 }
 
-export const NameField = ({ projectId, directory, draft, className, onNamed, onEnd, finalFocus }: Props) => {
+export const NameField = ({
+  projectId,
+  directory,
+  draft,
+  className,
+  onNamed,
+  onEnd,
+  isCurrent = () => true,
+  finalFocus,
+}: Props) => {
   const { mutations } = useStarlight();
   const save = useMutation(mutations.nameEntry());
   const [name, setName] = useState(draft.name);
@@ -43,12 +53,27 @@ export const NameField = ({ projectId, directory, draft, className, onNamed, onE
       : { name: draft.name, message: draft.problem };
   const problem = failure?.name === name.trim() ? failure.message : null;
 
+  const returnFocus = useEffectEvent((field: HTMLInputElement) => {
+    const next = document.activeElement === field ? finalFocus?.(field) : null;
+    if (!next) return;
+    queueMicrotask(() => {
+      const isUnclaimed = !field.isConnected && document.activeElement === document.body;
+      if (isUnclaimed) next.focus({ preventScroll: true });
+    });
+  });
+  useLayoutEffect(() => {
+    const field = ref.current;
+    return () => {
+      if (field) returnFocus(field);
+    };
+  }, []);
+
   const end = () => {
     ended.current = true;
-    const field = ref.current;
-    if (field && field === document.activeElement) finalFocus?.(field)?.focus({ preventScroll: true });
     onEnd();
   };
+
+  const isOpen = () => !ended.current && isCurrent();
 
   const commit = () => {
     const trimmed = name.trim();
@@ -59,12 +84,18 @@ export const NameField = ({ projectId, directory, draft, className, onNamed, onE
       draft.target === null
         ? { ...base, kind: draft.kind }
         : { ...base, entry: draft.target, sourceKey: draft.sourceKey };
-    save.mutate(request, {
-      onSuccess: (named) => {
-        end();
+    void save.mutateAsync(request).then(
+      (named) => {
+        if (!isOpen()) return;
         onNamed?.(named);
+        end();
       },
-    });
+      (error: Error) => {
+        if (!isOpen() || ref.current) return;
+        end();
+        toastFailure("Couldn’t rename the item", error.message);
+      },
+    );
   };
 
   return (

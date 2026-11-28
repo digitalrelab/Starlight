@@ -14,6 +14,10 @@ import type {
   EntryKind,
   ModelChoice,
   EntryRef,
+  GitHubDeviceCode,
+  GitHubStatus,
+  GitSetupFailed,
+  GitStatus,
   Mount,
   SourceError,
   SourceId,
@@ -398,6 +402,24 @@ export class ChatStore extends Context.Service<
     readonly remove: (id: ChatId) => Effect.Effect<void>;
   }
 >()("@starlight/core/ChatStore") {}
+
+export class Git extends Context.Service<
+  Git,
+  {
+    readonly status: Effect.Effect<GitStatus>;
+    readonly install: Effect.Effect<void, GitSetupFailed>;
+  }
+>()("@starlight/core/Git") {}
+
+export class GitHub extends Context.Service<
+  GitHub,
+  {
+    readonly status: Effect.Effect<GitHubStatus>;
+    readonly installCli: Effect.Effect<void, GitSetupFailed>;
+    readonly signIn: Stream.Stream<GitHubDeviceCode, GitSetupFailed>;
+    readonly cancelSetup: Effect.Effect<void>;
+  }
+>()("@starlight/core/GitHub") {}
 
 export class IdGenerator extends Context.Service<IdGenerator, { readonly next: Effect.Effect<string> }>()(
   "@starlight/core/IdGenerator",

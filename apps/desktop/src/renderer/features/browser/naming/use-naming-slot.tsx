@@ -5,7 +5,7 @@ import { itemKindOf } from "#renderer/features/files/kind-icon.tsx";
 import { NameField } from "#renderer/features/files/name-field.tsx";
 import { listOf } from "#renderer/features/browser/layouts/events.ts";
 import type { NamingSlot } from "#renderer/features/browser/layouts/naming-slot.ts";
-import { endNaming, useNaming } from "./session.ts";
+import { endNaming, isNaming, useNaming } from "./session.ts";
 
 export const useNamingSlot = (
   projectId: string,
@@ -30,6 +30,7 @@ export const useNamingSlot = (
           else onLand(ref);
         }}
         onEnd={() => endNaming(naming)}
+        isCurrent={() => isNaming(naming)}
         finalFocus={listOf}
       />
     ),

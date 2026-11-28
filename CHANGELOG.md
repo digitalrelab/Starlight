@@ -1,5 +1,35 @@
 # Changelog
 
+## [0.9.0](https://github.com/digitalrelab/Starlight/compare/v0.8.0...v0.9.0) (2026-11-28)
+
+
+### Features
+
+* **agent:** keep a reply in progress when the app quits or crashes ([#177](https://github.com/digitalrelab/Starlight/issues/177)) ([8a46a71](https://github.com/digitalrelab/Starlight/commit/8a46a71b97a0a2597c71a87773764909b1516054))
+* **agent:** let project chats search the project's files by name ([#164](https://github.com/digitalrelab/Starlight/issues/164)) ([7177099](https://github.com/digitalrelab/Starlight/commit/71770998f22c8eb450ab7b914b89d90dde703b87))
+* **agent:** show the agent's thinking, with a switch in Settings › Chat ([#168](https://github.com/digitalrelab/Starlight/issues/168)) ([93d11ae](https://github.com/digitalrelab/Starlight/commit/93d11ae549effa86cc467f316f99c3cc8a1d3b4a))
+* **agent:** update Claude Code and Codex from Settings › Providers ([#165](https://github.com/digitalrelab/Starlight/issues/165)) ([5a5f3e9](https://github.com/digitalrelab/Starlight/commit/5a5f3e9ca7555b195b1c6a2881cec0bcf9e6e118))
+* **browser:** move files and folders by dragging them ([#169](https://github.com/digitalrelab/Starlight/issues/169)) ([27255ac](https://github.com/digitalrelab/Starlight/commit/27255ac3d9ec8a60e6d314ccbb79aa142facfad0))
+* **browser:** reorder table columns by dragging their headers ([#167](https://github.com/digitalrelab/Starlight/issues/167)) ([603d96c](https://github.com/digitalrelab/Starlight/commit/603d96cb3f29d282e83c60593ffe4da2def4296f))
+* **browser:** trash what it can and say what it couldn't ([#179](https://github.com/digitalrelab/Starlight/issues/179)) ([d234879](https://github.com/digitalrelab/Starlight/commit/d23487949501961b1881e8cd643c1db77e5ca429))
+* **browser:** use the viewer's file title in the panel preview and keep renames steady ([#160](https://github.com/digitalrelab/Starlight/issues/160)) ([3a110a6](https://github.com/digitalrelab/Starlight/commit/3a110a68bcd39c79430386cfed78b919eaf77641))
+* **markdown:** preview embedded files below their line ([#166](https://github.com/digitalrelab/Starlight/issues/166)) ([06352b4](https://github.com/digitalrelab/Starlight/commit/06352b44489d1aa0895ee2c37d6891a30ba7444e))
+* **shell:** create anything from the sidebar + and ⌘N ([#157](https://github.com/digitalrelab/Starlight/issues/157)) ([a0b144f](https://github.com/digitalrelab/Starlight/commit/a0b144fa56f350cf62de393b5d46e7ca6821c28a))
+* **shell:** welcome people without a project on a full-window screen ([#183](https://github.com/digitalrelab/Starlight/issues/183)) ([517e563](https://github.com/digitalrelab/Starlight/commit/517e563170a4f71320ed0c5b9e095ceaf380855b))
+
+
+### Bug Fixes
+
+* **agent:** end a reply even when it can't be saved ([#184](https://github.com/digitalrelab/Starlight/issues/184)) ([87e72ba](https://github.com/digitalrelab/Starlight/commit/87e72ba45121ac4d1823ed0b2439cffd99a61d46))
+* **desktop:** serve the dev renderer on 127.0.0.1 ([#162](https://github.com/digitalrelab/Starlight/issues/162)) ([b177f83](https://github.com/digitalrelab/Starlight/commit/b177f838032ebb1706ef2c7a8a06f7808e4d897c))
+* **desktop:** step history once per mouse button press ([#161](https://github.com/digitalrelab/Starlight/issues/161)) ([a8d0b95](https://github.com/digitalrelab/Starlight/commit/a8d0b955681b8a14de3e8b57ca3f5e6d8b44faa2))
+* **entries:** never rename the wrong item or overwrite another one ([#172](https://github.com/digitalrelab/Starlight/issues/172)) ([b3b81aa](https://github.com/digitalrelab/Starlight/commit/b3b81aa508da77c08ae7a90e8d083d1894bf9d44))
+* **entries:** never trash an item that replaced the one you confirmed ([#176](https://github.com/digitalrelab/Starlight/issues/176)) ([83c5fe3](https://github.com/digitalrelab/Starlight/commit/83c5fe35f3aaddff69c61c3ee29226081c3728f3))
+* **host:** refuse to rename an item to the name of its hard link ([#181](https://github.com/digitalrelab/Starlight/issues/181)) ([3dbccdb](https://github.com/digitalrelab/Starlight/commit/3dbccdb0276682e0e3934757e7755c368df6bfd5))
+* **shell:** keep the window frame in place between areas and when a page fails to load ([#174](https://github.com/digitalrelab/Starlight/issues/174)) ([c4af0ae](https://github.com/digitalrelab/Starlight/commit/c4af0ae8518cff5b8e682831c294fc4fbb71b0e9))
+* **ui:** cancel a drag when a context menu is requested ([#175](https://github.com/digitalrelab/Starlight/issues/175)) ([de39f28](https://github.com/digitalrelab/Starlight/commit/de39f28293434e388c79d800d323a2b304cee15a))
+* **viewer:** open find from anywhere in the viewer ([#171](https://github.com/digitalrelab/Starlight/issues/171)) ([f837c8e](https://github.com/digitalrelab/Starlight/commit/f837c8ece231b4c922b8048f293107a0ce5bb890))
+
 ## [0.8.0](https://github.com/digitalrelab/Starlight/compare/v0.7.0...v0.8.0) (2026-11-28)
 
 
