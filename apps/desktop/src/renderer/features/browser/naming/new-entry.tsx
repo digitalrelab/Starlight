@@ -6,7 +6,6 @@ import { composeLink } from "#renderer/features/navigation/entry-links.ts";
 import { useStarlight } from "#renderer/lib/context.ts";
 import { BLUEPRINTS, type Blueprint, nameFor } from "./blueprints.ts";
 import { startCreating } from "./session.ts";
-import type { useNamingMenu } from "./use-naming-menu.ts";
 
 interface NewEntry {
   readonly projectId: string;
@@ -46,15 +45,9 @@ export const useNewEntry = () => {
   };
 };
 
-export const NewEntryItems = ({
-  pick,
-  start,
-}: {
-  readonly pick: (blueprint: Blueprint) => void;
-  readonly start: ReturnType<typeof useNamingMenu>["start"];
-}) =>
+export const NewEntryItems = ({ pick }: { readonly pick: (blueprint: Blueprint) => void }) =>
   BLUEPRINTS.map((blueprint) => (
-    <Menu.Item key={blueprint.key} icon={blueprint.icon} onClick={start(() => pick(blueprint))}>
+    <Menu.Item key={blueprint.key} icon={blueprint.icon} onClick={() => pick(blueprint)}>
       New {blueprint.label}
     </Menu.Item>
   ));

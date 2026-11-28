@@ -24,6 +24,7 @@ const Root = () => {
   const onWelcome = useMatch({ from: "/", shouldThrow: false, select: ({ status }) => status !== "error" });
   useEffect(() => subscriptions.agentUsage(), [subscriptions]);
   useEffect(() => subscriptions.linkUpdates(toastLinkUpdate), [subscriptions]);
+  useEffect(() => subscriptions.chats(), [subscriptions]);
   useInterfaceZoom();
   useNativeColorScheme();
   useChatAppearance();

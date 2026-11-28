@@ -8,19 +8,10 @@ export interface NavItemProps extends useRender.ComponentProps<"button"> {
   readonly icon?: Glyph | undefined;
   readonly menu?: NavMenu | undefined;
   readonly selected?: boolean | undefined;
-  readonly tone?: "neutral" | "warning";
+  readonly trailing?: string | undefined;
 }
 
-const tones = {
-  neutral: {
-    item: "highlighted:bg-neutral-subtle-hovered group-engaged/nav:bg-neutral-subtle-hovered",
-    icon: "text-subtle group-highlighted:text-inherit",
-  },
-  warning: {
-    item: "bg-warning highlighted:bg-warning-hovered group-engaged/nav:bg-warning-hovered",
-    icon: "text-warning",
-  },
-} as const;
+const UNSELECTED = "highlighted:bg-neutral-subtle-hovered group-engaged/nav:bg-neutral-subtle-hovered";
 
 const SELECTED = "bg-selected highlighted:bg-selected-hovered group-engaged/nav:bg-selected-hovered";
 
@@ -36,7 +27,7 @@ const CURRENT_UNSELECTED = cn(
 
 const NavItemControl = ({
   icon,
-  tone = "neutral",
+  trailing,
   selected,
   render,
   className,
@@ -51,18 +42,23 @@ const NavItemControl = ({
         "aria-description": selected ? "Selected" : undefined,
         className: cn(
           "group flex h-8 w-full items-center gap-2 rounded-md px-2 text-base text-default focus-ring disabled:opacity-50",
-          selected ? SELECTED : tones[tone].item,
+          selected ? SELECTED : UNSELECTED,
           selected === false ? CURRENT_UNSELECTED : CURRENT,
           className,
         ),
         children: (
           <>
             {icon ? (
-              <span className={cn("flex group-aria-[current=page]:text-inherit", tones[tone].icon)}>
+              <span className="flex text-subtle group-highlighted:text-inherit group-aria-[current=page]:text-inherit">
                 {renderGlyph(icon)}
               </span>
             ) : null}
             <span className="min-w-0 truncate text-left">{children}</span>
+            {trailing ? (
+              <span className="ml-auto min-w-6 shrink-0 text-right text-xs text-subtlest tabular-nums group-has-focus-visible/nav:opacity-0 group-hover/nav:opacity-0 group-engaged/nav:opacity-0">
+                {trailing}
+              </span>
+            ) : null}
           </>
         ),
       },
@@ -74,7 +70,9 @@ export const NavItem = ({ menu, className, ...props }: NavItemProps) =>
   menu ? (
     <ContextMenu.Root>
       <div className="group/nav relative">
-        <ContextMenu.Trigger render={<NavItemControl className={cn("pr-8", className)} {...props} />} />
+        <ContextMenu.Trigger
+          render={<NavItemControl className={cn(!props.trailing && "pr-8", className)} {...props} />}
+        />
         <NavMenuButton menu={menu} className="absolute inset-y-0 right-1" />
       </div>
       <ContextMenu.Popup>{menu.items}</ContextMenu.Popup>

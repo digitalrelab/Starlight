@@ -5,6 +5,8 @@ export type {
   AgentUsage,
   Chat,
   ChatMessage,
+  ChatStatus,
+  ChatSummary,
   CreatableKind,
   Crumb,
   DiskUsage,
