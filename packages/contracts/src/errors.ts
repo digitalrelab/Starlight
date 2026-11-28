@@ -3,7 +3,7 @@ import { EntryRef, ProjectId, SourceId } from "./ids.ts";
 
 const quoted = (name: string) => `“${name}”`;
 
-const named = ({ id }: EntryRef) => quoted(id.slice(id.lastIndexOf("/") + 1) || id);
+const quotedName = ({ id }: EntryRef) => quoted(id.slice(id.lastIndexOf("/") + 1) || id);
 
 export class ProjectNotFound extends Schema.TaggedError<ProjectNotFound>()("ProjectNotFound", {
   projectId: ProjectId,
@@ -25,7 +25,7 @@ export class OutsideProject extends Schema.TaggedError<OutsideProject>()("Outsid
   entry: EntryRef,
 }) {
   override get message() {
-    return `${named(this.entry)} is outside this project.`;
+    return `${quotedName(this.entry)} is outside this project.`;
   }
 }
 
@@ -33,7 +33,7 @@ export class NotADirectory extends Schema.TaggedError<NotADirectory>()("NotADire
   entry: EntryRef,
 }) {
   override get message() {
-    return `${named(this.entry)} isn’t a folder.`;
+    return `${quotedName(this.entry)} isn’t a folder.`;
   }
 }
 
@@ -41,7 +41,7 @@ export class NotAFile extends Schema.TaggedError<NotAFile>()("NotAFile", {
   entry: EntryRef,
 }) {
   override get message() {
-    return `${named(this.entry)} isn’t a file.`;
+    return `${quotedName(this.entry)} isn’t a file.`;
   }
 }
 
@@ -50,7 +50,7 @@ export class DirectoryMissing extends Schema.TaggedError<DirectoryMissing>()("Di
   nearest: Schema.NullOr(EntryRef),
 }) {
   override get message() {
-    return `${named(this.entry)} no longer exists.`;
+    return `${quotedName(this.entry)} no longer exists.`;
   }
 }
 
@@ -67,7 +67,7 @@ export class SourceError extends Schema.TaggedError<SourceError>()("SourceError"
   detail: Schema.String,
 }) {
   override get message() {
-    const name = named(this.entry);
+    const name = quotedName(this.entry);
     switch (this.reason) {
       case "NotFound":
         return `${name} no longer exists.`;
@@ -101,7 +101,7 @@ export class VersionConflict extends Schema.TaggedError<VersionConflict>()("Vers
   entry: EntryRef,
 }) {
   override get message() {
-    return `${named(this.entry)} changed on disk since it was opened.`;
+    return `${quotedName(this.entry)} changed on disk since it was opened.`;
   }
 }
 
