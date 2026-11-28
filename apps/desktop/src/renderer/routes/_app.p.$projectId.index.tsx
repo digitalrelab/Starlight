@@ -11,13 +11,13 @@ import { useEffect } from "react";
 import { DirectoryBreadcrumbs } from "#renderer/features/browser/directory-breadcrumbs.tsx";
 import {
   directoryKey,
-  directoryLink,
   parseDirectorySearch,
   toDirectory,
   toDirectorySearch,
   toFile,
   toFileSearch,
 } from "#renderer/features/navigation/directory-search.ts";
+import { directoryLink } from "#renderer/features/navigation/entry-links.ts";
 import { DirectoryView } from "#renderer/features/browser/directory-view.tsx";
 import { layoutPreference } from "#renderer/features/browser/layout-preference.ts";
 import { LayoutSwitcher } from "#renderer/features/browser/layout-switcher.tsx";

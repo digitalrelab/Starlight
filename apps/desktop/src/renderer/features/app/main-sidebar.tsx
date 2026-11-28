@@ -3,14 +3,14 @@ import { IconButton, NavItem } from "@starlight/ui";
 import { useSuspenseQuery } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
 import { NewChatNavItem } from "#renderer/features/agent/new-chat-nav-item.tsx";
-import { FilesNavItem } from "./files-nav-item.tsx";
-import { FavoritesNav } from "./favorites-nav.tsx";
 import { UpdateButton } from "#renderer/features/updates/update-button.tsx";
-import { ProjectChats } from "./project-chats.tsx";
 import { ProjectSwitcher } from "#renderer/features/projects/project-switcher.tsx";
 import { useCreateProject } from "#renderer/features/projects/use-create-project.ts";
-import { useStarlight } from "#renderer/lib/context.ts";
 import { Sidebar } from "#renderer/features/shell/sidebar.tsx";
+import { useStarlight } from "#renderer/lib/context.ts";
+import { FilesNavItem } from "./files-nav-item.tsx";
+import { FavoritesNav } from "./favorites-nav.tsx";
+import { ProjectChats } from "./project-chats.tsx";
 
 export const MainSidebar = ({ activeProjectId }: { readonly activeProjectId: string | null }) => {
   const { queries } = useStarlight();

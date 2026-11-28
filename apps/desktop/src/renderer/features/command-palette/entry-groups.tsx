@@ -3,7 +3,7 @@ import type { ColorQuery, EntryMatch } from "@starlight/client";
 import type { CommandGroup, CommandItem } from "@starlight/ui";
 import { keepPreviousData, useQuery } from "@tanstack/react-query";
 import { useNavigate } from "@tanstack/react-router";
-import { entryLink } from "#renderer/features/navigation/entry-link.ts";
+import { entryLink } from "#renderer/features/navigation/entry-links.ts";
 import { disambiguate } from "#renderer/features/files/disambiguate.ts";
 import { EntryIcon } from "#renderer/features/files/entry-icon.tsx";
 import { itemKindOf } from "#renderer/features/files/kind-icon.tsx";

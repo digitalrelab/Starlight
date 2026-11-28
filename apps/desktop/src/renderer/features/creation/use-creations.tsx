@@ -4,7 +4,7 @@ import { useQuery } from "@tanstack/react-query";
 import { useNavigate } from "@tanstack/react-router";
 import { chatDraft } from "#renderer/features/agent/chat-drafts.ts";
 import { newChatLink } from "#renderer/features/navigation/chat-links.ts";
-import { directoryLink } from "#renderer/features/navigation/directory-search.ts";
+import { directoryLink } from "#renderer/features/navigation/entry-links.ts";
 import { BLUEPRINTS } from "#renderer/features/browser/naming/blueprints.ts";
 import { useNewEntry } from "#renderer/features/browser/naming/new-entry.tsx";
 import { useLastDirectory } from "#renderer/features/projects/project-memory.ts";

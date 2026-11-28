@@ -3,8 +3,8 @@ import { NavItem } from "@starlight/ui";
 import { useBrowsedFavorite } from "#renderer/features/favorites/favorites.ts";
 import { useLastDirectory } from "#renderer/features/projects/project-memory.ts";
 import { useBrowsedReferences } from "#renderer/features/navigation/shown-references.ts";
+import { directoryLink } from "#renderer/features/navigation/entry-links.ts";
 import { NavLink } from "./nav-link.tsx";
-import { directoryLink } from "#renderer/features/navigation/directory-search.ts";
 
 export const FilesNavItem = ({ projectId }: { readonly projectId: string }) => {
   const directory = useLastDirectory(projectId);

@@ -2,7 +2,8 @@ import type { Crumb, EntryRef, Project } from "@starlight/client";
 import { Breadcrumbs } from "@starlight/ui";
 import { Link } from "@tanstack/react-router";
 import { useRef } from "react";
-import { directoryKey, toDirectorySearch } from "#renderer/features/navigation/directory-search.ts";
+import { directoryKey } from "#renderer/features/navigation/directory-search.ts";
+import { directoryLink } from "#renderer/features/navigation/entry-links.ts";
 import { dropTargetStyle } from "./moving/marks.ts";
 import { useTrailTarget } from "./moving/transfer.ts";
 
@@ -24,15 +25,7 @@ const Item = ({ projectId, directory, name, trail }: ItemProps) => {
   return (
     <Breadcrumbs.Item
       className={dropTargetStyle}
-      render={
-        <Link
-          ref={ref}
-          to="/p/$projectId"
-          params={{ projectId }}
-          search={toDirectorySearch(directory)}
-          activeOptions={{ exact: true }}
-        />
-      }
+      render={<Link ref={ref} {...directoryLink(projectId, directory)} activeOptions={{ exact: true }} />}
     >
       {name}
     </Breadcrumbs.Item>

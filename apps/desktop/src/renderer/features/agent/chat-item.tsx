@@ -5,9 +5,9 @@ import { useMutation } from "@tanstack/react-query";
 import { Link, useNavigate, useParams } from "@tanstack/react-router";
 import { useState } from "react";
 import { FavoriteMenuItem } from "#renderer/features/favorites/favorite-controls.tsx";
+import { chatLink, newChatLink } from "#renderer/features/navigation/chat-links.ts";
 import { useStarlight } from "#renderer/lib/context.ts";
 import { chatDraft, useHasDraft } from "./chat-drafts.ts";
-import { chatLink, newChatLink } from "#renderer/features/navigation/chat-links.ts";
 
 interface Props {
   readonly chat: Chat;

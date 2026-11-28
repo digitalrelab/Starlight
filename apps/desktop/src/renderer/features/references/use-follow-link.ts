@@ -3,7 +3,7 @@ import { safeUrl } from "@starlight/markdown";
 import { useMutation } from "@tanstack/react-query";
 import { useNavigate } from "@tanstack/react-router";
 import { chatLink } from "#renderer/features/navigation/chat-links.ts";
-import { entryLink } from "#renderer/features/navigation/entry-link.ts";
+import { entryLink } from "#renderer/features/navigation/entry-links.ts";
 import { useStarlight } from "#renderer/lib/context.ts";
 
 export const useFollowLink = (base: LinkBase | null = null) => {

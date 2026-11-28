@@ -5,11 +5,6 @@ import type { OxlintOverride } from "vite-plus/lint";
 const baseUiSubpaths = { group: ["@base-ui/react/*"], message: "Import from @base-ui/react." };
 const parentPaths = { regex: "^\\.\\./", message: "Import through the package's # alias." };
 const restrictedEverywhere = [baseUiSubpaths, parentPaths];
-
-type ImportPattern = { readonly message: string } & (
-  | { readonly group: string[] }
-  | { readonly regex: string }
-);
 const manualMemoization = {
   name: "react",
   importNames: ["useMemo", "useCallback"],
@@ -42,6 +37,11 @@ const reactRules: OxlintOverride["rules"] = {
 
 const nonUi = ["effect", "effect/*", "@effect/*", "@tanstack/*", "node:*", "electron"];
 
+type ImportPattern = { readonly message: string } & (
+  | { readonly group: string[] }
+  | { readonly regex: string }
+);
+
 const restrict = (...patterns: ImportPattern[]): OxlintOverride["rules"] => ({
   "no-restricted-imports": [
     "error",
@@ -49,11 +49,11 @@ const restrict = (...patterns: ImportPattern[]): OxlintOverride["rules"] => ({
   ],
 });
 
-const packages = (...group: string[]): ImportPattern => ({ group, message: "Crosses a package boundary." });
+const crossing = (...group: string[]) => ({ group, message: "Crosses a package boundary." });
 
-const forbid = (...group: string[]) => restrict(packages(...group));
+const forbid = (...group: string[]) => restrict(crossing(...group));
 
-const rendererPackages = packages(
+const rendererCrossing = crossing(
   "@starlight/contracts",
   "@starlight/core",
   "@starlight/host",
@@ -75,9 +75,9 @@ const featureLayers = [
   ["app", "command-palette"],
 ];
 
-const features = featureLayers.flat();
+const layered = new Set(featureLayers.flat());
 const unlayered = readdirSync(new URL("apps/desktop/src/renderer/features", import.meta.url)).filter(
-  (name) => !name.startsWith(".") && !features.includes(name),
+  (name) => !name.startsWith(".") && !layered.has(name),
 );
 if (unlayered.length > 0) throw new Error(`Add to featureLayers: ${unlayered.join(", ")}`);
 
@@ -85,7 +85,7 @@ const featureBoundaries = featureLayers.flatMap((layer, depth): OxlintOverride[]
   const unreachable = featureLayers.slice(depth).flat();
   return layer.map((feature) => ({
     files: [`apps/desktop/src/renderer/features/${feature}/**`],
-    rules: restrict(rendererPackages, {
+    rules: restrict(rendererCrossing, {
       regex: `^#renderer/features/(${unreachable.filter((name) => name !== feature).join("|")})/`,
       message: "Import only from features in lower layers.",
     }),
@@ -178,12 +178,12 @@ export default defineConfig({
       },
       {
         files: ["apps/desktop/src/renderer/**"],
-        rules: restrict(rendererPackages),
+        rules: restrict(rendererCrossing),
       },
       ...featureBoundaries,
       {
         files: ["apps/desktop/src/renderer/lib/**"],
-        rules: restrict(rendererPackages, {
+        rules: restrict(rendererCrossing, {
           regex: "^#renderer/(features|routes)/",
           message: "Crosses a layer boundary.",
         }),

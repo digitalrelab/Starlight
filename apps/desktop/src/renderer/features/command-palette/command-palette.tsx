@@ -11,7 +11,7 @@ import { byRecentCreation, type Creation, useCreations } from "#renderer/feature
 import { byRecentUse, projectDestination } from "#renderer/features/projects/project-memory.ts";
 import { ProjectAvatar } from "#renderer/features/projects/project-avatar.tsx";
 import { SETTINGS_SECTIONS } from "#renderer/features/settings/settings-pages.ts";
-import { palette } from "#renderer/features/navigation/palette.ts";
+import { commandPalette } from "#renderer/features/navigation/command-palette.ts";
 import { useScope } from "#renderer/features/navigation/use-scope.ts";
 import { useStarlight } from "#renderer/lib/context.ts";
 import { onMainMessage } from "#renderer/lib/main-messages.ts";
@@ -50,19 +50,19 @@ const useChatItems = (projects: ReadonlyArray<Project>): ReadonlyArray<CommandIt
 };
 
 const activate = (item: CommandItem) => {
-  palette.isOpen.set(false);
+  commandPalette.isOpen.set(false);
   item.run();
 };
 
 const CreatePalette = ({ creations }: { readonly creations: ReadonlyArray<Creation> }) => {
-  const typed = useStore(palette.query);
+  const typed = useStore(commandPalette.query);
   const name = typed.trim();
   useEffect(prepareBlueprints, []);
   return (
     <Command.Root
       placeholder="Type a name, then choose what to create"
       query={typed}
-      onQueryChange={palette.query.set}
+      onQueryChange={commandPalette.query.set}
       groups={[
         {
           label: "New",
@@ -78,7 +78,7 @@ const SearchPalette = ({ creations }: { readonly creations: ReadonlyArray<Creati
   const { queries } = useStarlight();
   const navigate = useNavigate();
   const { projectId } = useScope();
-  const typed = useStore(palette.query);
+  const typed = useStore(commandPalette.query);
   const text = typed.trim();
   const projects = useQuery(queries.projects()).data ?? [];
   const allChats = useChatItems(projects);
@@ -131,7 +131,7 @@ const SearchPalette = ({ creations }: { readonly creations: ReadonlyArray<Creati
     <Command.Root
       placeholder="Search or jump to…"
       query={typed}
-      onQueryChange={palette.query.set}
+      onQueryChange={commandPalette.query.set}
       groups={groups}
       onActivate={activate}
     />
@@ -139,18 +139,18 @@ const SearchPalette = ({ creations }: { readonly creations: ReadonlyArray<Creati
 };
 
 export const CommandPalette = () => {
-  const shown = useStore(palette.isOpen);
+  const shown = useStore(commandPalette.isOpen);
   const creations = useCreations(shown);
   const createFolder = useEffectEvent(() => {
     const folder = creations.find(({ key }) => key === FOLDER.key);
     if (!folder) return;
-    palette.isOpen.set(false);
+    commandPalette.isOpen.set(false);
     folder.create("");
   });
   useEffect(() => onMainMessage(Channel.newFolder, () => createFolder()), []);
   return (
-    <Command.Dialog label="Command palette" open={shown} onOpenChange={palette.isOpen.set}>
-      {useStore(palette.mode) === "create" ? (
+    <Command.Dialog label="Command palette" open={shown} onOpenChange={commandPalette.isOpen.set}>
+      {useStore(commandPalette.mode) === "create" ? (
         <CreatePalette creations={creations} />
       ) : (
         <SearchPalette creations={creations} />

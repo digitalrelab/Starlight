@@ -6,7 +6,7 @@ import {
   CREATE_PALETTE_SHORTCUT,
   openCommandPalette,
   openCreatePalette,
-} from "#renderer/features/navigation/palette.ts";
+} from "#renderer/features/navigation/command-palette.ts";
 import { HistoryControls } from "#renderer/features/history/history-controls.tsx";
 import { PageHeaderHost } from "#renderer/features/shell/page-header.tsx";
 import { SidebarSlot } from "#renderer/features/shell/sidebar.tsx";

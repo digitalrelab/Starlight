@@ -2,8 +2,8 @@ import { Delete02Icon, PencilEdit01Icon } from "@hugeicons-pro/core-stroke-round
 import { ConfirmDialog, Menu, NavItem } from "@starlight/ui";
 import { Link, useNavigate, useSearch } from "@tanstack/react-router";
 import { useState } from "react";
-import { type DraftChat, discardDraftChat, useDraftTitle } from "./chat-drafts.ts";
 import { newChatLink } from "#renderer/features/navigation/chat-links.ts";
+import { type DraftChat, discardDraftChat, useDraftTitle } from "./chat-drafts.ts";
 
 export const DraftChatItem = ({ draft }: { readonly draft: DraftChat }) => {
   const { id, projectId } = draft;

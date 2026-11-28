@@ -8,16 +8,16 @@ export const CREATE_PALETTE_SHORTCUT = ["Meta", CREATE_PALETTE_KEY];
 
 type Mode = "search" | "create";
 
-export const palette = {
+export const commandPalette = {
   isOpen: defineStore(false),
   mode: defineStore<Mode>("search"),
   query: defineStore(""),
 };
 
 const open = (mode: Mode, text: string) => {
-  palette.mode.set(mode);
-  palette.query.set(text);
-  palette.isOpen.set(true);
+  commandPalette.mode.set(mode);
+  commandPalette.query.set(text);
+  commandPalette.isOpen.set(true);
 };
 
 export const openCommandPalette = (text = "") => open("search", text);
@@ -25,7 +25,9 @@ export const openCommandPalette = (text = "") => open("search", text);
 export const openCreatePalette = () => open("create", "");
 
 const toggle = (mode: Mode) =>
-  palette.isOpen.get() && palette.mode.get() === mode ? palette.isOpen.set(false) : open(mode, "");
+  commandPalette.isOpen.get() && commandPalette.mode.get() === mode
+    ? commandPalette.isOpen.set(false)
+    : open(mode, "");
 
 onMainMessage(Channel.commandPalette, () => toggle("search"));
 onMainMessage(Channel.createPalette, () => toggle("create"));

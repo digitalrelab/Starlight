@@ -1,7 +1,7 @@
 import { Item } from "@starlight/ui";
+import { defineStore } from "#renderer/lib/store.ts";
 import { Composer } from "./composer.tsx";
 import { Message } from "./message.tsx";
-import { defineStore } from "#renderer/lib/store.ts";
 
 const REPLY = `It holds **12 photos** from a weekend trip and a \`notes.md\` with the itinerary:
 
