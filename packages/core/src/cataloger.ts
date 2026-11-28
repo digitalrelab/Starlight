@@ -2,6 +2,7 @@ import type { SourceId } from "@starlight/contracts";
 import { Array as Arr, type Duration, Effect, Layer, Option, Stream } from "effect";
 import { Catalog } from "./catalog.ts";
 import { EntryIndex } from "./entry-index.ts";
+import { keepRunning } from "./keep-running.ts";
 import {
   EntryStore,
   type IdentifiedEntry,
@@ -58,17 +59,17 @@ export const CatalogerLive = Layer.effectDiscard(
         ).pipe(Effect.andThen(sweep(source, driver, version, last)));
       });
 
-    yield* Stream.concat(Stream.succeed(undefined), index.changes).pipe(
-      Stream.debounce(SETTLE),
-      Stream.runForEach(() =>
-        Effect.forEach(
-          drivers,
-          ([source, driver]) => sweep(source, driver, catalog.versionOf(driver), null),
-          { discard: true },
+    yield* keepRunning("Cataloging", () =>
+      Stream.concat(Stream.succeed(undefined), index.changes).pipe(
+        Stream.debounce(SETTLE),
+        Stream.runForEach(() =>
+          Effect.forEach(
+            drivers,
+            ([source, driver]) => sweep(source, driver, catalog.versionOf(driver), null),
+            { discard: true },
+          ),
         ),
       ),
-      Effect.catchCause((cause) => Effect.logWarning("Cataloging stopped", cause)),
-      Effect.forkScoped,
-    );
+    ).pipe(Effect.forkScoped);
   }),
 );

@@ -2,6 +2,7 @@ import type { EntryId, EntryRef, Project } from "@starlight/contracts";
 import { Array as Arr, type Duration, Effect, Equal, FiberMap, Layer, Option, Ref, Stream } from "effect";
 import { EntryIndex } from "./entry-index.ts";
 import { type IgnoreMatcher, IgnoreRules } from "./ignore-rules.ts";
+import { keepRunning } from "./keep-running.ts";
 import { CheckpointStore, resync, type SourceChange, type SourceDriver } from "./ports.ts";
 import { Projects } from "./projects.ts";
 import { SourceWatch } from "./source-watch.ts";
@@ -86,14 +87,19 @@ export const IndexerLive = Layer.effectDiscard(
     });
 
     const follow = (root: Root) =>
-      Stream.merge(sourceWatch.changes(root.ref), checkpointDue).pipe(
-        Stream.groupedWithin(CHANGE_BATCH, CHANGE_WINDOW),
-        Stream.runForEach((changes) =>
-          changes.some((change) => change._tag === "Resync")
-            ? catchUp(root)
-            : reconcileChanges(root, changes),
+      keepRunning(`Indexing ${root.ref.id}`, (restarted) =>
+        (restarted ? checkpoints.remove(root.ref) : Effect.void).pipe(
+          Effect.andThen(
+            Stream.merge(sourceWatch.changes(root.ref), checkpointDue).pipe(
+              Stream.groupedWithin(CHANGE_BATCH, CHANGE_WINDOW),
+              Stream.runForEach((changes) =>
+                changes.some((change) => change._tag === "Resync")
+                  ? catchUp(root)
+                  : reconcileChanges(root, changes),
+              ),
+            ),
+          ),
         ),
-        Effect.catchCause((cause) => Effect.logWarning("Indexing stopped", root.ref, cause)),
       );
 
     const resolve = (refs: Iterable<EntryRef>) =>
@@ -113,18 +119,18 @@ export const IndexerLive = Layer.effectDiscard(
       );
     });
 
-    const apply = Effect.fnUntraced(function* (
-      current: ReadonlyMap<string, Root>,
-      next: ReadonlyMap<string, Root>,
-      restart: boolean,
-    ) {
+    const indexed = yield* Ref.make<ReadonlyMap<string, Root>>(
+      yield* resolve([...(yield* index.roots), ...(yield* checkpoints.roots)]),
+    );
+
+    const apply = Effect.fnUntraced(function* (next: ReadonlyMap<string, Root>, restart: boolean) {
       const covers = coverage(yield* rules.matcher);
       const remaining = [...next.values()];
       yield* Ref.set(
         active,
         remaining.map(({ ref }) => ref),
       );
-      for (const [key, root] of current) {
+      for (const [key, root] of yield* Ref.get(indexed)) {
         if (next.has(key)) continue;
         yield* FiberMap.remove(fibers, key);
         yield* checkpoints.remove(root.ref);
@@ -137,21 +143,18 @@ export const IndexerLive = Layer.effectDiscard(
       for (const [key, root] of next) {
         yield* FiberMap.run(fibers, key, { onlyIfMissing: !restart })(follow(root));
       }
-      return next;
+      yield* Ref.set(indexed, next);
     });
 
-    const indexed = yield* resolve([...(yield* index.roots), ...(yield* checkpoints.roots)]);
-
-    yield* Stream.merge(
-      Stream.map(projects.watchAll, (all) => ({ all, restart: false })),
-      Stream.mapEffect(rules.changes, () => Effect.map(projects.list, (all) => ({ all, restart: true }))),
-    ).pipe(
-      Stream.mapEffect(({ all, restart }) => Effect.map(rootsOf(all), (roots) => ({ roots, restart }))),
-      Stream.runFoldEffect(
-        (): ReadonlyMap<string, Root> => indexed,
-        (current, { roots, restart }) => apply(current, roots, restart),
+    yield* keepRunning("Tracking project folders", () =>
+      Stream.merge(
+        Stream.map(projects.watchAll, (all) => ({ all, restart: false })),
+        Stream.mapEffect(rules.changes, () => Effect.map(projects.list, (all) => ({ all, restart: true }))),
+      ).pipe(
+        Stream.runForEach(({ all, restart }) =>
+          Effect.flatMap(rootsOf(all), (roots) => apply(roots, restart)),
+        ),
       ),
-      Effect.forkScoped,
-    );
+    ).pipe(Effect.forkScoped);
   }),
 );

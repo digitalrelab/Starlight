@@ -24,6 +24,7 @@ import {
   type SourceIdentity,
   type StoredFavorite,
 } from "./ports.ts";
+import { keepRunning } from "./keep-running.ts";
 import { locationIn, ownerOf, Projects, statIfExists } from "./projects.ts";
 import { SourceWatch } from "./source-watch.ts";
 
@@ -241,11 +242,11 @@ export const FavoriteFollowerLive = Layer.effectDiscard(
     const favorites = yield* Favorites;
     const index = yield* EntryIndex;
     const projects = yield* Projects;
-    yield* Stream.merge(index.changes, projects.watchAll).pipe(
-      Stream.debounce(SETTLE),
-      Stream.runForEach(() => favorites.followMoves),
-      Effect.catchCause((cause) => Effect.logWarning("Following favorites stopped", cause)),
-      Effect.forkScoped,
-    );
+    yield* keepRunning("Following favorites", () =>
+      Stream.merge(index.changes, projects.watchAll).pipe(
+        Stream.debounce(SETTLE),
+        Stream.runForEach(() => favorites.followMoves),
+      ),
+    ).pipe(Effect.forkScoped);
   }),
 );
