@@ -1,4 +1,9 @@
-import { Delete02Icon, Search01Icon, ShapesIcon, SmileIcon } from "@hugeicons-pro/core-stroke-rounded";
+import {
+  Delete02Icon,
+  GeometricShapes02Icon,
+  Search01Icon,
+  SmileIcon,
+} from "@hugeicons-pro/core-stroke-rounded";
 import { cn } from "cn";
 import { EmojiPicker } from "frimousse";
 import { type ComponentProps, type ReactElement, type ReactNode, useState } from "react";
@@ -47,7 +52,7 @@ const Header = ({ kind, onKindChange, search }: HeaderProps) => (
     </label>
     <SegmentedControl value={kind} onValueChange={onKindChange} aria-label="Kind">
       <SegmentedControlItem value="emoji" icon={SmileIcon} label="Emoji" />
-      <SegmentedControlItem value="icons" icon={ShapesIcon} label="Icons" />
+      <SegmentedControlItem value="icons" icon={GeometricShapes02Icon} label="Icons" />
     </SegmentedControl>
   </div>
 );
