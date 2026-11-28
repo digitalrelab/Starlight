@@ -39,14 +39,14 @@ interface MentionScope {
   readonly relativeTo: LinkBase | null;
 }
 
-interface Place {
+interface Mentionable {
   readonly entry: Pick<Entry, "ref" | "name" | "kind">;
   readonly folders: ReadonlyArray<string>;
   readonly token: string | null;
   readonly relativePath: string | null;
 }
 
-const placesOf = (match: ReferenceMatch): ReadonlyArray<Place> => {
+const mentionablesOf = (match: ReferenceMatch): ReadonlyArray<Mentionable> => {
   switch (match._tag) {
     case "Entry":
       return [match];
@@ -60,7 +60,10 @@ const placesOf = (match: ReferenceMatch): ReadonlyArray<Place> => {
   }
 };
 
-const placeChoice = ({ entry, token, relativePath }: Place, detail: string | undefined): MentionChoice => {
+const entryChoice = (
+  { entry, token, relativePath }: Mentionable,
+  detail: string | undefined,
+): MentionChoice => {
   const { ref, name, kind } = entry;
   const url = relativePath === null ? referenceUrl({ _tag: "Entry", ref }) : relativeUrlOf(relativePath);
   return {
@@ -81,12 +84,14 @@ const chatChoice = ({ id, title }: Extract<ReferenceMatch, { readonly _tag: "Cha
 const groupRank = (choice: MentionChoice) => GROUPS.indexOf(choice.group);
 
 const choicesOf = (matches: ReadonlyArray<ReferenceMatch>) => {
-  const places = matches.flatMap(placesOf);
-  const detailOf = disambiguate(places);
-  const named = Map.groupBy(places, ({ entry }) => entry.name);
-  const collides = ({ entry }: Place) => (named.get(entry.name)?.length ?? 0) > 1;
+  const mentionables = matches.flatMap(mentionablesOf);
+  const detailOf = disambiguate(mentionables);
+  const named = Map.groupBy(mentionables, ({ entry }) => entry.name);
+  const collides = ({ entry }: Mentionable) => (named.get(entry.name)?.length ?? 0) > 1;
   return [
-    ...places.map((place) => placeChoice(place, collides(place) ? detailOf(place) : undefined)),
+    ...mentionables.map((mentionable) =>
+      entryChoice(mentionable, collides(mentionable) ? detailOf(mentionable) : undefined),
+    ),
     ...matches.flatMap((match) => (match._tag === "Chat" ? [chatChoice(match)] : [])),
   ].toSorted((a, b) => groupRank(a) - groupRank(b));
 };

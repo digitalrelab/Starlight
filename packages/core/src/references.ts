@@ -2,7 +2,6 @@ import type {
   EntryRef,
   LinkBase,
   LocatedEntry,
-  Mount,
   PathNotFound,
   Project,
   ProjectId,
@@ -12,7 +11,7 @@ import type {
   SourceId,
   SourceUnavailable,
 } from "@starlight/contracts";
-import { Array as Arr, Context, Effect, Layer, Option } from "effect";
+import { Array as Arr, Context, Effect, Equal, Layer, Option } from "effect";
 import { toEntry } from "./entry.ts";
 import { ChatStore, EntryStore, FileTokens, type SourceEntry } from "./ports.ts";
 import { locationIn, ownerOf, Projects } from "./projects.ts";
@@ -24,9 +23,6 @@ const NO_PATHS: (ref: EntryRef) => string | null = () => null;
 
 const mountsOf = ({ name, mounts }: Project) =>
   mounts.map((mount) => ({ _tag: "Mount" as const, mount, projectName: name }));
-
-const sameRoot = (a: { readonly mount: Mount }, b: { readonly mount: Mount }) =>
-  a.mount.root.source === b.mount.root.source && a.mount.root.id === b.mount.root.id;
 
 export class References extends Context.Service<
   References,
@@ -59,7 +55,9 @@ export class References extends Context.Service<
 
       const searchPlaces = (query: string, preferred: ProjectId | null, includeHidden: boolean) =>
         query === ""
-          ? Effect.map(projects.list, (all) => Arr.dedupeWith(all.flatMap(mountsOf), sameRoot))
+          ? Effect.map(projects.list, (all) =>
+              Arr.dedupeWith(all.flatMap(mountsOf), (a, b) => Equal.equals(a.mount.root, b.mount.root)),
+            )
           : Effect.map(
               entrySearch.search(query, preferred, includeHidden),
               Arr.map((match) => ({ _tag: "Entry" as const, ...match })),

@@ -16,7 +16,6 @@ import {
   type EntryIdentity,
   type EntryRef,
   type Listing,
-  type MediaUpdate,
   type ModelChoice,
   type Project,
   type ProjectIcon,
@@ -43,6 +42,9 @@ const directoryKey = (projectId: string) => ["directory", projectId] as const;
 
 const listingKey = (projectId: string, directory: string | null, facet: "entries" | "media") =>
   [...directoryKey(projectId), directory, facet] as const;
+
+const detailsKey = (projectId: string, directory: EntryRef, fileId: Entry["fileId"]) =>
+  [...directoryKey(projectId), entryKey(directory), "details", fileId] as const;
 
 const linkedEntryKey = ["linkedEntry"] as const;
 
@@ -85,7 +87,7 @@ const createQueries = (client: StarlightClient) => ({
 
   fileDetails: (projectId: string, directory: EntryRef, { ref, fileId }: Pick<Entry, "ref" | "fileId">) =>
     queryOptions({
-      queryKey: [...directoryKey(projectId), entryKey(directory), "details", entryKey(ref), fileId],
+      queryKey: [...detailsKey(projectId, directory, fileId), entryKey(ref)],
       queryFn: () => client.files.details(projectId, ref),
     }),
 
@@ -428,17 +430,17 @@ const createSubscriptions = (client: StarlightClient, queryClient: QueryClient, 
   },
   media: (projectId: string, directory: EntryRef) =>
     client.media.process(projectId, directory, (updates) => {
-      const byFileId = new Map<string, MediaUpdate>(updates.map((update) => [update.fileId, update]));
+      const byFileId = new Map(updates.map((update) => [update.fileId, update]));
       queryClient.setQueryData(queries.media(projectId, directory).queryKey, (media) =>
         media?.map((item) => {
           const update = byFileId.get(item.fileId);
           return update ? { ...item, ...update } : item;
         }),
       );
-      void queryClient.invalidateQueries({
-        queryKey: [...directoryKey(projectId), entryKey(directory), "details"],
-        predicate: ({ queryKey }) => byFileId.has(String(queryKey.at(-1))),
-      });
+      for (const fileId of byFileId.keys()) {
+        const queryKey = detailsKey(projectId, directory, fileId);
+        void queryClient.cancelQueries({ queryKey }).then(() => queryClient.invalidateQueries({ queryKey }));
+      }
     }),
   entries: (projectId: string) =>
     client.entries.watch(projectId, (change) => {
