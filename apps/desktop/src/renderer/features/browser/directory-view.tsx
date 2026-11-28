@@ -34,7 +34,7 @@ export const DirectoryView = ({
 
   const [named, setNamed] = useState<EntryRef | null>(null);
   useFollow(selection, entries, named);
-  const naming = useNamingSlot(projectId, directory, setNamed);
+  const naming = useNamingSlot(projectId, directory, entries, setNamed);
 
   const scope = useLatest({ directory, entries, selection });
   const dwell = useDwell(onIntent);
