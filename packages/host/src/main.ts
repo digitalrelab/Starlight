@@ -13,6 +13,8 @@ import { Effect, Layer, Option, Queue, Schema } from "effect";
 import { makeClaudeCodeDriver } from "./adapters/claude-code/index.ts";
 import { makeCodexDriver } from "./adapters/codex/index.ts";
 import { FileTokensLive } from "./adapters/file-tokens.ts";
+import { GitLive } from "./adapters/git.ts";
+import { GitHubLive } from "./adapters/github.ts";
 import { PdfTextLive } from "./adapters/pdf-text.ts";
 import { RenditionsLive } from "./adapters/renditions.ts";
 import { Desktop, DesktopLive } from "./adapters/desktop.ts";
@@ -88,6 +90,7 @@ const HostLive = CoreLive.pipe(
       SqliteLive(databasePath),
     ),
   ),
+  Layer.merge(Layer.mergeAll(GitLive, GitHubLive)),
 );
 
 const accept = ({ actor, port }: Connection) =>

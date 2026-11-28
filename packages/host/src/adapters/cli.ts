@@ -15,7 +15,7 @@ export const output = (file: string, args: ReadonlyArray<string>) =>
     return Effect.sync(() => child.kill());
   });
 
-const isExecutable = (path: string) =>
+export const isExecutable = (path: string) =>
   Effect.tryPromise(() => access(path, constants.X_OK)).pipe(
     Effect.as(true),
     Effect.orElseSucceed(() => false),
