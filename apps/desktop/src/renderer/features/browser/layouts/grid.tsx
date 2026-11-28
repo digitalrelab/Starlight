@@ -97,6 +97,7 @@ export const GridLayout = ({
   entries,
   selection,
   naming,
+  carry,
   onHover,
   onOpen,
 }: LayoutProps) => {
@@ -177,6 +178,7 @@ export const GridLayout = ({
                   height: row.height,
                   field: fieldFor(naming, key),
                   selection,
+                  carry,
                   onHover,
                   onOpen,
                 };

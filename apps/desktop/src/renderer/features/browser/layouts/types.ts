@@ -1,4 +1,5 @@
 import type { Entry, EntryRef } from "@starlight/client";
+import type { Carry } from "#renderer/features/browser/moving/transfer.ts";
 import type { SelectionStore } from "#renderer/features/browser/selection.ts";
 import type { NamingSlot } from "./naming-slot.ts";
 
@@ -8,6 +9,7 @@ export interface LayoutProps {
   readonly entries: ReadonlyArray<Entry>;
   readonly selection: SelectionStore;
   readonly naming: NamingSlot | null;
+  readonly carry: Carry | null;
   readonly onHover: (index: number | null) => void;
   readonly onOpen: (entry: Entry) => void;
 }

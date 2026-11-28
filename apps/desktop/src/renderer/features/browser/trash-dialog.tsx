@@ -3,6 +3,7 @@ import type { Entry, EntryRef } from "@starlight/client";
 import { ConfirmDialog, type ConfirmDialogProps, toasts } from "@starlight/ui";
 import { useMutation } from "@tanstack/react-query";
 import { useStarlight } from "#renderer/lib/context.ts";
+import { formatItems } from "#renderer/lib/format.ts";
 
 export interface Trashing {
   readonly open: boolean;
@@ -37,7 +38,7 @@ export const TrashDialog = ({
       open={open}
       onOpenChange={onOpenChange}
       action="Move to Trash"
-      subject={single ? only.name : `${entries.length.toLocaleString()} items`}
+      subject={single ? only.name : formatItems(entries.length)}
       message={`You can put ${single ? "it" : "them"} back from the Trash.`}
       icon={Delete02Icon}
       onConfirm={() => trash.mutate(entries.map((entry) => entry.name))}

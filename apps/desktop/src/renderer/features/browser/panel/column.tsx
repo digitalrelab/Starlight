@@ -1,5 +1,5 @@
 import { ArrowRight01Icon } from "@hugeicons-pro/core-stroke-rounded";
-import { type Entry, type EntryRef, entryKey } from "@starlight/client";
+import { type Crumb, type Entry, type EntryRef, entryKey } from "@starlight/client";
 import { Card, cn, Icon, ScrollArea } from "@starlight/ui";
 import { useVirtualizer } from "@tanstack/react-virtual";
 import { type KeyboardEvent, type MouseEvent, memo, type ReactElement, useLayoutEffect, useRef } from "react";
@@ -19,6 +19,15 @@ import {
   useIsSelected,
   useRevealFocus,
 } from "#renderer/features/browser/selection.ts";
+import {
+  carryFrom,
+  type Carry,
+  dragLabel,
+  draggedStyle,
+  dropTargetStyle,
+  useDropTarget,
+  useTransfer,
+} from "#renderer/features/browser/moving/transfer.ts";
 import { useColumnEntries } from "./entries.ts";
 import type { Place } from "./place.ts";
 import { useSettled } from "./use-settled.ts";
@@ -40,6 +49,7 @@ export interface PanelColumn {
 export interface PanelControls {
   readonly pick: (column: PanelColumn, index: number, entry: Entry, modifiers: Modifiers) => void;
   readonly open: (place: Place, entry: Entry) => void;
+  readonly spring: (place: Place, entry: Entry) => void;
   readonly hover: (place: Place, entry: Entry | undefined) => void;
   readonly compose: (directory: EntryRef, file: EntryRef) => void;
   readonly keyDown: (event: KeyboardEvent) => boolean;
@@ -68,7 +78,12 @@ export const Column = memo(
     const settled = useSettled(defers);
     const { entries, isError } = useColumnEntries(projectId, place.directory, settled);
     const media = useDirectoryMedia(projectId, place.directory, settled);
+    const cardRef = useRef<HTMLDivElement>(null);
     const viewportRef = useRef<HTMLDivElement>(null);
+    const { directory, trail } = place;
+    const folder = trail.at(-1);
+    useDropTarget(cardRef, folder ? { folder, within: trail } : null);
+    const carry = directory && carryFrom(directory, entries ?? [], selection);
     const virtualizer = useVirtualizer({
       count: entries?.length ?? 0,
       getScrollElement: () => viewportRef.current,
@@ -96,8 +111,15 @@ export const Column = memo(
       return index !== null && entry ? { index, entry } : undefined;
     };
 
+    const spring = (entry: Entry) => controls.spring(place, entry);
+
     const card = (
-      <Card id={elementId} style={{ width }} className="flex h-full shrink-0 flex-col overflow-hidden">
+      <Card
+        ref={cardRef}
+        id={elementId}
+        style={{ width }}
+        className="flex h-full shrink-0 flex-col overflow-hidden data-drop-over:border-selected data-drop-over:ring-1 data-drop-over:ring-selected"
+      >
         {isError ? <Notice>Couldn’t load this folder</Notice> : null}
         {entries?.length === 0 && !draft ? <Notice>Empty folder</Notice> : null}
         <ScrollArea
@@ -153,6 +175,9 @@ export const Column = memo(
                       field={fieldFor(naming, key)}
                       isOpen={key === openKey}
                       selection={selection}
+                      carry={carry}
+                      within={trail}
+                      onSpring={spring}
                     />
                   );
                 })
@@ -161,7 +186,6 @@ export const Column = memo(
         </ScrollArea>
       </Card>
     );
-    const { directory } = place;
     return directory ? (
       <ListingActions
         projectId={projectId}
@@ -187,18 +211,30 @@ interface RowProps {
   readonly field: ReactElement | undefined;
   readonly isOpen: boolean;
   readonly selection: SelectionStore;
+  readonly carry: Carry | null;
+  readonly within: ReadonlyArray<Crumb>;
+  readonly onSpring: (entry: Entry) => void;
 }
 
-const Row = memo(({ index, start, entry, token, field, isOpen, selection }: RowProps) => {
+const Row = memo((props: RowProps) => {
+  const { index, start, entry, token, field, isOpen, selection, carry, within, onSpring } = props;
   const selected = useIsSelected(selection, selectionId(entry));
+  const ref = useTransfer(entry, {
+    carry: field ? null : carry,
+    within,
+    spring: isOpen ? undefined : () => onSpring(entry),
+  });
   return (
     <div
+      ref={ref}
       role="option"
       aria-selected={selected}
       data-index={index}
       title={entry.name}
       className={cn(
         ROW,
+        draggedStyle,
+        dropTargetStyle,
         "cursor-interactive",
         selected
           ? "bg-selected hover:bg-selected-hovered"
@@ -209,8 +245,10 @@ const Row = memo(({ index, start, entry, token, field, isOpen, selection }: RowP
       )}
       style={{ height: ROW_HEIGHT, transform: `translateY(${start}px)` }}
     >
-      <EntryIcon kind={itemKindOf(entry)} token={token} />
-      {field ?? <EntryName name={entry.name} className="flex-1" />}
+      <span {...dragLabel} className="flex min-w-0 flex-1 items-center gap-2">
+        <EntryIcon kind={itemKindOf(entry)} token={token} />
+        {field ?? <EntryName name={entry.name} />}
+      </span>
       {entry.kind === "directory" ? (
         <Icon icon={ArrowRight01Icon} size={14} className="shrink-0 text-subtlest" />
       ) : null}

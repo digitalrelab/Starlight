@@ -28,6 +28,12 @@ export type NameRequest = { readonly name: string } & (
   | { readonly entry: EntryRef }
 );
 
+export interface MoveRequest {
+  readonly directory: EntryRef;
+  readonly names: ReadonlyArray<string>;
+  readonly into: EntryRef;
+}
+
 const directoryKey = (projectId: string) => ["directory", projectId] as const;
 
 const listingKey = (projectId: string, directory: string | null, facet: "entries" | "media") =>
@@ -319,6 +325,28 @@ const createMutations = (client: StarlightClient, queryClient: QueryClient, quer
           ? client.entries.rename(projectId, request.entry, request.name)
           : client.entries.create(projectId, directory, request.name, request.kind),
       onSuccess: () => queryClient.invalidateQueries(queries.entries(projectId, directory)),
+    }),
+
+  moveEntries: (projectId: string) =>
+    mutationOptions({
+      mutationFn: ({ directory, names, into }: MoveRequest) =>
+        client.entries.move(projectId, directory, names, into),
+      onMutate: async ({ directory, names }) => {
+        const { queryKey } = queries.entries(projectId, directory);
+        await queryClient.cancelQueries({ queryKey });
+        const moving = new Set(names);
+        queryClient.setQueryData(
+          queryKey,
+          (listing) =>
+            listing && { ...listing, entries: listing.entries.filter(({ name }) => !moving.has(name)) },
+        );
+      },
+      onSettled: (_outcome, _error, { directory, into }) =>
+        Promise.all(
+          [into, directory].map((changed) =>
+            queryClient.invalidateQueries(queries.entries(projectId, changed)),
+          ),
+        ),
     }),
 
   trashEntries: (projectId: string, directory: EntryRef) =>

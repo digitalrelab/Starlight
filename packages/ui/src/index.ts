@@ -18,6 +18,7 @@ export * from "./kbd.tsx";
 export * from "./list.tsx";
 export * from "./item.tsx";
 export * from "./menu.tsx";
+export * from "./motion.ts";
 export * from "./nav-item.tsx";
 export * from "./nav-section.tsx";
 export * from "./panel-card.tsx";

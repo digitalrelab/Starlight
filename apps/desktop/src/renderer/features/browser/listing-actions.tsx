@@ -6,7 +6,7 @@ import { itemIndexAt, listIn } from "./layouts/events.ts";
 import { type NewEntryOptions, NewEntryItems, useNewEntry } from "./naming/new-entry-menu.tsx";
 import { startRenaming } from "./naming/session.ts";
 import { useNamingMenu } from "./naming/use-naming-menu.ts";
-import { type SelectionStore, selectionId } from "./selection.ts";
+import { type SelectionStore, selectedEntries, selectionId } from "./selection.ts";
 import { TrashDialog, type Trashing } from "./trash-dialog.tsx";
 
 interface Props extends NewEntryOptions {
@@ -27,7 +27,7 @@ export const ListingActions = ({ selection, disabled, children, ...options }: Pr
   const listing = useRef<HTMLDivElement>(null);
 
   const confirmTrash = () => {
-    const selected = entries.filter((entry) => selection.has(selectionId(entry)));
+    const selected = selectedEntries(selection, entries);
     if (selected.length > 0) setTrashing({ open: true, entries: selected });
   };
 

@@ -1,13 +1,14 @@
-import { type Entry, entryKey } from "@starlight/client";
+import { entryKey } from "@starlight/client";
 import { cn, ScrollArea, Table, TABLE_HEADER_HEIGHT } from "@starlight/ui";
 import { useVirtualizer } from "@tanstack/react-virtual";
-import { memo, type ReactElement, useRef } from "react";
+import { memo, useRef } from "react";
 import { KindIcon } from "#renderer/features/files/kind-icon.tsx";
 import { useDirectoryMedia } from "#renderer/features/files/directory-media.ts";
 import { useRevealFocus } from "#renderer/features/browser/selection.ts";
 import { SortHeader } from "#renderer/features/browser/sort-controls.tsx";
-import { type ItemHandlers, listProps, useItem } from "#renderer/features/browser/layouts/events.ts";
+import { type ItemProps, listProps, useItem } from "#renderer/features/browser/layouts/events.ts";
 import { verticalStep } from "#renderer/lib/list-keys.ts";
+import { draggedStyle, dropTargetStyle } from "#renderer/features/browser/moving/transfer.ts";
 import { ROW_GAP } from "#renderer/features/browser/layouts/list-row.ts";
 import { draftOf, fieldFor } from "#renderer/features/browser/layouts/naming-slot.ts";
 import type { LayoutProps } from "#renderer/features/browser/layouts/types.ts";
@@ -24,6 +25,7 @@ export const TableLayout = ({
   entries,
   selection,
   naming,
+  carry,
   onHover,
   onOpen,
 }: LayoutProps) => {
@@ -97,6 +99,7 @@ export const TableLayout = ({
                 field={fieldFor(naming, key)}
                 start={row.start - TABLE_HEADER_HEIGHT}
                 selection={selection}
+                carry={carry}
                 onHover={onHover}
                 onOpen={onOpen}
               />
@@ -108,21 +111,19 @@ export const TableLayout = ({
   );
 };
 
-interface RowProps extends ItemHandlers {
-  readonly index: number;
-  readonly entry: Entry;
+interface RowProps extends ItemProps {
   readonly columns: ReadonlyArray<TableColumn>;
   readonly token: string | null;
-  readonly field: ReactElement | undefined;
   readonly start: number;
 }
 
-const Row = memo(({ index, entry, columns, token, field, start, ...handlers }: RowProps) => {
-  const { props } = useItem(index, entry, handlers);
+const Row = memo(({ columns, token, start, ...item }: RowProps) => {
+  const { entry, field } = item;
+  const { props } = useItem(item);
   return (
     <Table.Row
       {...props}
-      className={cn("absolute inset-x-0 top-0", entry.hidden && "opacity-50")}
+      className={cn(draggedStyle, dropTargetStyle, "absolute inset-x-0 top-0", entry.hidden && "opacity-50")}
       style={{ height: ROW_HEIGHT, transform: `translateY(${start}px)` }}
     >
       {columns.map((column) => (

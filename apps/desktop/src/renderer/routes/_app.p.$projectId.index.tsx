@@ -23,6 +23,7 @@ import { LayoutSwitcher } from "#renderer/features/browser/layout-switcher.tsx";
 import { useListedEntries } from "#renderer/features/browser/listed-entries.ts";
 import { SortMenu } from "#renderer/features/browser/sort-controls.tsx";
 import { layouts } from "#renderer/features/browser/layouts/registry.ts";
+import { EntryMoves } from "#renderer/features/browser/moving/entry-moves.tsx";
 import { NewEntryMenu } from "#renderer/features/browser/naming/new-entry-menu.tsx";
 import { PanelView } from "#renderer/features/browser/panel/panel-view.tsx";
 import { useFoldersAhead } from "#renderer/features/browser/use-folders-ahead.ts";
@@ -81,6 +82,7 @@ function Browser() {
   const openFile = (folder: EntryRef, opened: EntryRef, composing?: string) =>
     void navigate({ search: toFileSearch(folder, opened), state: { fromDirectory: true, composing } });
   const openFolder = (folder: EntryRef | null) => void navigate({ search: toDirectorySearch(folder) });
+  const leaveTo = (folder: EntryRef) => void navigate({ search: toDirectorySearch(folder), replace: true });
   const onOpen = (entry: Entry) => {
     if (entry.kind === "directory") openFolder(entry.ref);
     else if (entry.kind === "file" && directory) openFile(directory, entry.ref);
@@ -148,6 +150,7 @@ function Browser() {
           onCompose={onCompose}
         />
       )}
+      <EntryMoves projectId={projectId} trail={listing.trail} onLeave={leaveTo} />
       {directory && file ? (
         <FileViewer
           projectId={projectId}

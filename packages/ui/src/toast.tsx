@@ -1,6 +1,7 @@
 import { Cancel01Icon } from "@hugeicons-pro/core-stroke-rounded";
 import { Toast } from "@base-ui/react";
 import { cn } from "cn";
+import { Button } from "./button.tsx";
 import { IconButton } from "./icon-button.tsx";
 
 export const toasts = Toast.createToastManager();
@@ -42,10 +43,11 @@ const Stack = () =>
       )}
     >
       <Toast.Content className={content}>
-        <div className="flex min-w-0 flex-1 flex-col gap-0.5">
+        <div className="flex min-w-0 flex-1 flex-col gap-0.5 py-0.5">
           <Toast.Title className="text-base font-medium text-default" />
           <Toast.Description className="text-base text-subtle" />
         </div>
+        <Toast.Action render={<Button intent="secondary" className="h-control-sm px-2 text-sm" />} />
         <Toast.Close render={<IconButton size="sm" label="Dismiss" icon={Cancel01Icon} />} />
       </Toast.Content>
     </Toast.Root>

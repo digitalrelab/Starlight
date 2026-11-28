@@ -70,6 +70,7 @@ export class SourceError extends Schema.TaggedError<SourceError>()("SourceError"
     "PermissionDenied",
     "ReadOnly",
     "NameTooLong",
+    "DifferentDisk",
     "Unknown",
   ]),
   detail: Schema.String,
@@ -87,6 +88,8 @@ export class SourceError extends Schema.TaggedError<SourceError>()("SourceError"
         return `${name} is on a read-only disk.`;
       case "NameTooLong":
         return "That name is too long.";
+      case "DifferentDisk":
+        return `${name} can’t be moved to a different disk.`;
       case "Unknown":
         return this.detail;
     }
@@ -135,3 +138,15 @@ export class InvalidName extends Schema.TaggedError<InvalidName>()("InvalidName"
 
 export const NamingError = Schema.Union([...DirectoryError.members, InvalidName]);
 export type NamingError = typeof NamingError.Type;
+
+export class InvalidMove extends Schema.TaggedError<InvalidMove>()("InvalidMove", {
+  entry: EntryRef,
+  into: EntryRef,
+}) {
+  override get message() {
+    return `${quotedName(this.entry)} can’t be moved into ${quotedName(this.into)}.`;
+  }
+}
+
+export const MoveError = Schema.Union([...NamingError.members, InvalidMove]);
+export type MoveError = typeof MoveError.Type;

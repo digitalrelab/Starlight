@@ -11,11 +11,12 @@ import {
 import { Chat, ChatBusy, ChatDetail, ChatEvent, ChatId, ChatNotFound, ModelUnavailable } from "./chat.ts";
 import { DiskUsage } from "./disk.ts";
 import { EntryLocation, LinkBase } from "./reference.ts";
-import { CreatableKind, EntryChange, Listing } from "./entry.ts";
+import { CreatableKind, EntryChange, Listing, MoveOutcome } from "./entry.ts";
 import {
   DirectoryError,
   FileError,
   MountError,
+  MoveError,
   NamingError,
   WriteError,
   SourceError,
@@ -84,6 +85,16 @@ export class HostRpcs extends RpcGroup.make(
     payload: { projectId: ProjectId, entry: EntryRef, name: Schema.NonEmptyString },
     success: EntryRef,
     error: NamingError,
+  }),
+  Rpc.make("MoveEntries", {
+    payload: {
+      projectId: ProjectId,
+      directory: EntryRef,
+      names: Schema.Array(Schema.NonEmptyString),
+      into: EntryRef,
+    },
+    success: MoveOutcome,
+    error: MoveError,
   }),
   Rpc.make("TrashEntries", {
     payload: { projectId: ProjectId, directory: EntryRef, names: Schema.Array(Schema.NonEmptyString) },

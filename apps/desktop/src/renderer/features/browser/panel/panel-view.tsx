@@ -75,6 +75,7 @@ const useStableControls = (controls: PanelControls): PanelControls => {
   const [stable] = useState<PanelControls>(() => ({
     pick: (...args) => latest.current.pick(...args),
     open: (...args) => latest.current.open(...args),
+    spring: (...args) => latest.current.spring(...args),
     hover: (...args) => latest.current.hover(...args),
     compose: (...args) => latest.current.compose(...args),
     keyDown: (...args) => latest.current.keyDown(...args),
@@ -182,6 +183,7 @@ export const PanelView = ({
       else move(column.place, { key: entryKey(entry.ref) });
     },
     open,
+    spring: (place, entry) => move(childOf(place, entry)),
     hover: (place, entry) => dwell(entry && { place, entry }),
     compose: onCompose,
     keyDown: (event: KeyboardEvent) => {
