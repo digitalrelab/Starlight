@@ -19,25 +19,33 @@ import { MarkdownIcon } from "./markdown-icon.ts";
 
 export type ItemKind = "folder" | FileKind;
 
-const KINDS: Readonly<Record<ItemKind, { readonly icon: IconProps["icon"]; readonly className: string }>> = {
-  folder: { icon: Folder01Icon, className: "text-accent-blue" },
-  image: { icon: Image01Icon, className: "text-accent-green" },
-  video: { icon: Video01Icon, className: "text-accent-pink" },
-  audio: { icon: AudioWave01Icon, className: "text-accent-purple" },
-  pdf: { icon: Pdf01Icon, className: "text-accent-red" },
-  document: { icon: File02Icon, className: "text-accent-cyan" },
-  markdown: { icon: MarkdownIcon, className: "text-default" },
-  spreadsheet: { icon: GridTableIcon, className: "text-accent-teal" },
-  presentation: { icon: PresentationBarChart01Icon, className: "text-accent-orange" },
-  design: { icon: PenTool03Icon, className: "text-accent-magenta" },
-  archive: { icon: Archive01Icon, className: "text-accent-yellow" },
-  font: { icon: TextFontIcon, className: "text-accent-indigo" },
-  "3d": { icon: CubeIcon, className: "text-accent-lime" },
-  other: { icon: File01Icon, className: "text-accent-gray" },
+interface KindDefinition {
+  readonly label: string;
+  readonly icon: IconProps["icon"];
+  readonly className: string;
+}
+
+const KINDS: Readonly<Record<ItemKind, KindDefinition>> = {
+  folder: { label: "Folder", icon: Folder01Icon, className: "text-accent-blue" },
+  image: { label: "Image", icon: Image01Icon, className: "text-accent-green" },
+  video: { label: "Video", icon: Video01Icon, className: "text-accent-pink" },
+  audio: { label: "Audio", icon: AudioWave01Icon, className: "text-accent-purple" },
+  pdf: { label: "PDF", icon: Pdf01Icon, className: "text-accent-red" },
+  document: { label: "Document", icon: File02Icon, className: "text-accent-cyan" },
+  markdown: { label: "Markdown", icon: MarkdownIcon, className: "text-default" },
+  spreadsheet: { label: "Spreadsheet", icon: GridTableIcon, className: "text-accent-teal" },
+  presentation: { label: "Presentation", icon: PresentationBarChart01Icon, className: "text-accent-orange" },
+  design: { label: "Design", icon: PenTool03Icon, className: "text-accent-magenta" },
+  archive: { label: "Archive", icon: Archive01Icon, className: "text-accent-yellow" },
+  font: { label: "Font", icon: TextFontIcon, className: "text-accent-indigo" },
+  "3d": { label: "3D model", icon: CubeIcon, className: "text-accent-lime" },
+  other: { label: "File", icon: File01Icon, className: "text-accent-gray" },
 };
 
 export const itemKindOf = (entry: Pick<Entry, "kind" | "name">): ItemKind =>
   entry.kind === "directory" ? "folder" : fileKindOf(entry.name);
+
+export const kindLabelOf = (kind: ItemKind) => KINDS[kind].label;
 
 interface KindIconProps extends Omit<IconProps, "icon"> {
   readonly kind: ItemKind;

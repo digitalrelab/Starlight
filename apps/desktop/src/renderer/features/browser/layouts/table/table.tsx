@@ -1,0 +1,135 @@
+import { type Entry, entryKey } from "@starlight/client";
+import { cn, ScrollArea, Table, TABLE_HEADER_HEIGHT } from "@starlight/ui";
+import { useVirtualizer } from "@tanstack/react-virtual";
+import { memo, type ReactElement, useRef } from "react";
+import { KindIcon } from "#renderer/features/files/kind-icon.tsx";
+import { useDirectoryMedia } from "#renderer/features/files/directory-media.ts";
+import { useRevealFocus } from "#renderer/features/browser/selection.ts";
+import { SortHeader } from "#renderer/features/browser/sort-controls.tsx";
+import { type ItemHandlers, listProps, useItem } from "#renderer/features/browser/layouts/events.ts";
+import { verticalStep } from "#renderer/lib/list-keys.ts";
+import { ROW_GAP } from "#renderer/features/browser/layouts/list-row.ts";
+import { draftOf, fieldFor } from "#renderer/features/browser/layouts/naming-slot.ts";
+import type { LayoutProps } from "#renderer/features/browser/layouts/types.ts";
+import { ColumnMenu } from "./column-menu.tsx";
+import { type TableColumn, useTableColumns } from "./columns.tsx";
+
+const ROW_HEIGHT = 32;
+const GUTTER = 4;
+const MENU_COLUMN_WIDTH = 40;
+
+export const TableLayout = ({
+  projectId,
+  directory,
+  entries,
+  selection,
+  naming,
+  onHover,
+  onOpen,
+}: LayoutProps) => {
+  const draft = draftOf(naming);
+  const media = useDirectoryMedia(projectId, directory);
+  const columns = useTableColumns();
+  const scrollRef = useRef<HTMLDivElement>(null);
+  const virtualizer = useVirtualizer({
+    count: entries.length,
+    getScrollElement: () => scrollRef.current,
+    estimateSize: () => ROW_HEIGHT,
+    gap: ROW_GAP,
+    paddingStart: GUTTER + (draft ? ROW_HEIGHT + ROW_GAP : 0),
+    paddingEnd: GUTTER,
+    scrollMargin: TABLE_HEADER_HEIGHT,
+    scrollPaddingStart: TABLE_HEADER_HEIGHT,
+    overscan: 16,
+  });
+
+  useRevealFocus(selection, (index) => virtualizer.scrollToIndex(index));
+
+  const bodyHeight = Math.max(
+    virtualizer.getTotalSize(),
+    (virtualizer.scrollRect?.height ?? 0) - TABLE_HEADER_HEIGHT,
+  );
+
+  return (
+    <ScrollArea ref={scrollRef} orientation="both" fadeInset={TABLE_HEADER_HEIGHT} className="flex-1">
+      <Table.Root columns={columns.map(({ width }) => width)} trailing={MENU_COLUMN_WIDTH}>
+        <Table.Header>
+          {columns.map((column, index) => (
+            <Table.HeaderCell key={column.key} column={index} align={column.align} resize={column.resize}>
+              {column.sort ? (
+                <SortHeader projectId={projectId} field={column.sort} align={column.align} />
+              ) : (
+                <span className="truncate">{column.label}</span>
+              )}
+            </Table.HeaderCell>
+          ))}
+          <Table.Cell align="end">
+            <ColumnMenu />
+          </Table.Cell>
+        </Table.Header>
+        <div
+          {...listProps({ entries, selection, onOpen }, verticalStep)}
+          className="relative outline-none"
+          style={{ height: bodyHeight }}
+        >
+          {draft ? (
+            <Table.Row
+              className="absolute inset-x-0 top-0"
+              style={{ height: ROW_HEIGHT, transform: `translateY(${GUTTER}px)` }}
+            >
+              <Table.Cell>
+                <KindIcon kind={draft.kind} className="shrink-0" />
+                {draft.field}
+              </Table.Cell>
+            </Table.Row>
+          ) : null}
+          {virtualizer.getVirtualItems().map((row) => {
+            const entry = entries[row.index];
+            if (!entry) return null;
+            const key = entryKey(entry.ref);
+            return (
+              <Row
+                key={key}
+                index={row.index}
+                entry={entry}
+                columns={columns}
+                token={media?.get(key)?.token ?? null}
+                field={fieldFor(naming, key)}
+                start={row.start - TABLE_HEADER_HEIGHT}
+                selection={selection}
+                onHover={onHover}
+                onOpen={onOpen}
+              />
+            );
+          })}
+        </div>
+      </Table.Root>
+    </ScrollArea>
+  );
+};
+
+interface RowProps extends ItemHandlers {
+  readonly index: number;
+  readonly entry: Entry;
+  readonly columns: ReadonlyArray<TableColumn>;
+  readonly token: string | null;
+  readonly field: ReactElement | undefined;
+  readonly start: number;
+}
+
+const Row = memo(({ index, entry, columns, token, field, start, ...handlers }: RowProps) => {
+  const { props } = useItem(index, entry, handlers);
+  return (
+    <Table.Row
+      {...props}
+      className={cn("absolute inset-x-0 top-0", entry.hidden && "opacity-50")}
+      style={{ height: ROW_HEIGHT, transform: `translateY(${start}px)` }}
+    >
+      {columns.map((column) => (
+        <Table.Cell key={column.key} align={column.align}>
+          {column.render(entry, { token, field })}
+        </Table.Cell>
+      ))}
+    </Table.Row>
+  );
+});
