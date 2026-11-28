@@ -8,6 +8,7 @@ export const defineRecents = (name: string) => {
   const save = (next: ReadonlyArray<string>) => stored.set(next.join(SEPARATOR));
 
   return {
+    ids,
     touch: (id: string) => {
       const current = ids();
       if (current[0] !== id) save([id, ...current.filter((other) => other !== id)]);
