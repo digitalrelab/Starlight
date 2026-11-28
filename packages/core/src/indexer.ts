@@ -17,14 +17,17 @@ interface Root {
 
 const keyOf = ({ source, id }: EntryRef) => JSON.stringify([source, id]);
 
+const buried = (ignores: IgnoreMatcher, root: Root, id: EntryId) =>
+  root.driver.trail(root.ref.id, id).some(({ name }) => ignores(name));
+
 const coverage = (ignores: IgnoreMatcher) => (outer: Root, inner: Root) =>
   outer.ref.source === inner.ref.source &&
   outer.driver.contains(outer.ref.id, inner.ref.id) &&
-  !outer.driver.trail(outer.ref.id, inner.ref.id).some(({ name }) => ignores(name));
+  !buried(ignores, outer, inner.ref.id);
 
 const changedDirectories = (root: Root, ignores: IgnoreMatcher, changes: ReadonlyArray<SourceChange>) =>
   [...new Set(changes.flatMap((change) => (change._tag === "Changed" ? change.directories : [])))].filter(
-    (id) => !root.driver.trail(root.ref.id, id).some(({ name }) => ignores(name)),
+    (id) => !buried(ignores, root, id),
   );
 
 export const IndexerLive = Layer.effectDiscard(
