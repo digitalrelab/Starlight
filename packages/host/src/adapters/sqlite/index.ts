@@ -9,6 +9,7 @@ import { SqliteFactStoreLive } from "./fact-store.ts";
 import { SqliteIgnoreStoreLive } from "./ignore-store.ts";
 import { migrations } from "./migrations.ts";
 import { SqliteProjectStoreLive } from "./project-store.ts";
+import { SqliteRepositoryTrustLive } from "./repository-trust.ts";
 import { SqliteUsageStoreLive } from "./usage-store.ts";
 
 export const SqliteLive = (filename: string) => {
@@ -24,5 +25,6 @@ export const SqliteLive = (filename: string) => {
     SqliteIgnoreStoreLive,
     SqliteAuditLogLive,
     SqliteUsageStoreLive,
+    SqliteRepositoryTrustLive,
   ).pipe(Layer.provide(migrator), Layer.provide(client));
 };

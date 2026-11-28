@@ -31,6 +31,7 @@ import { EntryRef, ProjectId, SourceKey } from "./ids.ts";
 import { IgnorePattern } from "./ignore.ts";
 import { FileDetails, FileSource, FileVersion, Media, MediaUpdate } from "./media.ts";
 import { ColorQuery, EntryMatch, ReferenceMatch } from "./search.ts";
+import { Repository, RepositoryId } from "./repository.ts";
 import { UpdaterState } from "./update.ts";
 import { Project, ProjectIcon } from "./project.ts";
 
@@ -216,6 +217,15 @@ export class HostRpcs extends RpcGroup.make(
   }),
   Rpc.make("GetUsageHistory", {
     success: UsageHistory,
+  }),
+  Rpc.make("WatchRepository", {
+    payload: { projectId: ProjectId, directory: EntryRef },
+    success: Schema.NullOr(Repository),
+    error: DirectoryError,
+    stream: true,
+  }),
+  Rpc.make("SetRepositoryTrust", {
+    payload: { repository: RepositoryId, trusted: Schema.Boolean },
   }),
   Rpc.make("GetGitStatus", {
     success: GitStatus,

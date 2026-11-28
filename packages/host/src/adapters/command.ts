@@ -14,6 +14,20 @@ export const output = (file: string, args: ReadonlyArray<string>) =>
     return Effect.sync(() => child.kill());
   });
 
+const lastLine = (text: string) => text.trim().split("\n").at(-1)?.trim() ?? "";
+
+export const completeOutput = (
+  file: string,
+  args: ReadonlyArray<string>,
+  limits: { readonly timeout: number; readonly maxBuffer: number },
+) =>
+  Effect.callback<string, Error>((resume) => {
+    const child = execFile(file, args, limits, (error, stdout, stderr) => {
+      resume(error ? Effect.fail(new Error(lastLine(stderr))) : Effect.succeed(stdout));
+    });
+    return Effect.sync(() => child.kill());
+  });
+
 export interface Command {
   readonly file: string;
   readonly args: ReadonlyArray<string>;
@@ -48,7 +62,6 @@ export const runCommand = ({ file, args, env, onStderr }: Command, signal: Abort
       process.off("exit", stop);
       signal.removeEventListener("abort", stop);
       if (code === 0) return resolve();
-      const reason = stderr.trim().split("\n").at(-1)?.trim();
-      reject(new Error(reason || `${file} exited with ${killedBy ?? `code ${code}`}.`));
+      reject(new Error(lastLine(stderr) || `${file} exited with ${killedBy ?? `code ${code}`}.`));
     });
   });

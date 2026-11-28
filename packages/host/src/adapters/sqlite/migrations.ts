@@ -366,4 +366,8 @@ export const migrations = Migrator.fromRecord({
       )
     `;
   }),
+  "0024_trusted_repositories": Effect.gen(function* () {
+    const sql = yield* SqlClient.SqlClient;
+    yield* sql`CREATE TABLE trusted_repositories (id TEXT PRIMARY KEY) WITHOUT ROWID`;
+  }),
 });

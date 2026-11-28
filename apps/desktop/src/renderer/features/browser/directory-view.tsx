@@ -42,11 +42,11 @@ export const DirectoryView = ({
   useEffect(() => selection.subscribeFocus((index) => intend(index)), [selection]);
   const onHover = (index: number | null) => dwell(index === null ? undefined : entries[index]);
 
-  const listing =
-    entries.length === 0 && !naming ? (
-      <div className="flex flex-1 items-center justify-center text-subtle">Empty folder</div>
-    ) : (
-      <div className="flex min-h-0 flex-1 flex-col">
+  const listing = (
+    <div className="flex min-h-0 flex-1 flex-col">
+      {entries.length === 0 && !naming ? (
+        <div className="flex flex-1 items-center justify-center text-subtle">Empty folder</div>
+      ) : (
         <Suspense fallback={<div className="flex-1" />}>
           <Layout
             projectId={projectId}
@@ -59,9 +59,15 @@ export const DirectoryView = ({
             onOpen={onOpen}
           />
         </Suspense>
-        <DirectoryFooter selection={selection} total={entries.length} />
-      </div>
-    );
+      )}
+      <DirectoryFooter
+        projectId={projectId}
+        directory={directory}
+        selection={selection}
+        total={entries.length}
+      />
+    </div>
+  );
 
   return directory ? (
     <ListingActions projectId={projectId} directory={directory} entries={entries} selection={selection}>

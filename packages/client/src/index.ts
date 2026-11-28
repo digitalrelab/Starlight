@@ -34,6 +34,8 @@ export type {
   Property,
   Reference,
   ReferenceMatch,
+  Repository,
+  RepositoryChange,
   Swatch,
   Update,
   UpdateChanges,

@@ -30,6 +30,9 @@ import type {
   Property,
   SampleFailed,
   Rendition,
+  RepositoryHead,
+  RepositoryId,
+  ChangeType,
   Project,
   ProjectIcon,
   ProjectId,
@@ -126,6 +129,55 @@ export interface SourceDriver {
 export class SourceDrivers extends Context.Service<SourceDrivers, ReadonlyMap<SourceId, SourceDriver>>()(
   "@starlight/core/SourceDrivers",
 ) {}
+
+export interface LocatedRepository {
+  readonly id: RepositoryId;
+  readonly root: EntryId;
+  readonly gitDir: EntryId;
+  readonly commonDir: EntryId;
+  readonly state: ReadonlyArray<EntryId>;
+}
+
+export interface FoundChange {
+  readonly id: EntryId;
+  readonly path: string;
+  readonly type: ChangeType;
+  readonly kind: EntryKind | null;
+}
+
+export interface FoundChanges {
+  readonly total: number;
+  readonly changes: ReadonlyArray<FoundChange>;
+}
+
+export class RepositoryFailed extends Data.TaggedError("RepositoryFailed")<{ readonly message: string }> {}
+
+export interface RepositoryDriver {
+  readonly find: (
+    directory: EntryId,
+    accepts: (root: EntryId) => boolean,
+  ) => Effect.Effect<Option.Option<LocatedRepository>>;
+  readonly head: (repository: LocatedRepository) => Effect.Effect<RepositoryHead | null>;
+  readonly changes: (
+    repository: LocatedRepository,
+    scope: EntryId,
+    limit: number,
+  ) => Effect.Effect<FoundChanges, RepositoryFailed>;
+}
+
+export class RepositoryDrivers extends Context.Service<
+  RepositoryDrivers,
+  ReadonlyMap<SourceId, RepositoryDriver>
+>()("@starlight/core/RepositoryDrivers") {}
+
+export class RepositoryTrust extends Context.Service<
+  RepositoryTrust,
+  {
+    readonly has: (id: RepositoryId) => Effect.Effect<boolean>;
+    readonly add: (id: RepositoryId) => Effect.Effect<void>;
+    readonly remove: (id: RepositoryId) => Effect.Effect<void>;
+  }
+>()("@starlight/core/RepositoryTrust") {}
 
 export class FileTokens extends Context.Service<
   FileTokens,

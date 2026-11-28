@@ -17,6 +17,8 @@ import {
   ShellRpcs,
   type ProjectIcon,
   type ProjectId,
+  type Repository,
+  type RepositoryId,
   type Reference,
   type SourceKey,
 } from "@starlight/contracts";
@@ -178,6 +180,16 @@ export const createClient = (ports: PortSources) => {
       watchUsage: (onUsage: (usage: ReadonlyArray<AgentProviderUsage>) => void) =>
         watch("Agent usage", (c) => c.WatchAgentUsage(), onUsage),
       usageHistory: () => host((c) => c.GetUsageHistory()),
+    },
+    repositories: {
+      watch: (
+        projectId: string,
+        directory: EntryRef,
+        onRepository: (repository: Repository | null) => void,
+      ) =>
+        watch("Repository", (c) => c.WatchRepository({ projectId: id(projectId), directory }), onRepository),
+      setTrusted: (repository: RepositoryId, trusted: boolean) =>
+        host((c) => c.SetRepositoryTrust({ repository, trusted })),
     },
     git: {
       status: () => host((c) => c.GetGitStatus()),

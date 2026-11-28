@@ -15,7 +15,7 @@ import {
 import { tmpdir } from "node:os";
 import { basename, dirname, join, relative, resolve, sep } from "node:path";
 import { getEventsSince, subscribe, writeSnapshot } from "@parcel/watcher";
-import { type CreatableKind, EntryId, type EntryKind, SourceKey } from "@starlight/contracts";
+import { type CreatableKind, EntryId, SourceKey } from "@starlight/contracts";
 import {
   resync,
   type SourceChange,
@@ -26,6 +26,8 @@ import {
 import { Effect, Schema } from "effect";
 import type { Desktop } from "#adapters/desktop.ts";
 import { dimensionsExtractor, durationExtractor } from "./extractors.ts";
+import { isWithin } from "./is-within.ts";
+import { kindOf } from "./kind-of.ts";
 import { readRange } from "./read-range.ts";
 import { sourceError, toSourceError } from "./source-error.ts";
 
@@ -34,9 +36,6 @@ const NS_PER_SECOND = 1_000_000_000n;
 const NS_PER_MS = 1_000_000;
 
 const msOf = (ns: bigint) => Number(ns / NS_PER_SECOND) * 1000 + Number(ns % NS_PER_SECOND) / NS_PER_MS;
-
-const kindOf = (s: BigIntStats): EntryKind =>
-  s.isDirectory() ? "directory" : s.isFile() ? "file" : s.isSymbolicLink() ? "symlink" : "other";
 
 const keyOf = ({ dev, ino }: BigIntStats) => SourceKey.make(`${dev}:${ino}`);
 
@@ -52,12 +51,6 @@ const toEntry = (path: string, s: BigIntStats): SourceEntry => {
     modifiedAt: msOf(s.mtimeNs),
     hidden: name.startsWith("."),
   };
-};
-
-const isWithin = (root: string, candidate: string) => {
-  const base = resolve(root);
-  const target = resolve(candidate);
-  return target === base || target.startsWith(base.endsWith(sep) ? base : base + sep);
 };
 
 const trail = (root: string, id: string): ReadonlyArray<SourceCrumb> => {
