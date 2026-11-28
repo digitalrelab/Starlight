@@ -39,6 +39,7 @@ export interface Finding {
   readonly open: boolean;
   readonly text: string;
   readonly tally: Tally | undefined;
+  readonly show: () => void;
   readonly find: (text: string) => void;
   readonly next: () => void;
   readonly previous: () => void;
@@ -185,6 +186,7 @@ export const finding = () => {
       open: queryOf(view) !== null,
       text: queryOf(view) ?? remembered,
       tally: tallyFor(view),
+      show: () => show(view),
       find: (text) => find(view, text),
       next: () => step(view, 1),
       previous: () => step(view, -1),
@@ -224,19 +226,15 @@ export const finding = () => {
     return true;
   };
 
-  const open = (view: EditorView) => {
+  const show = (view: EditorView) => {
     focusRequests.set(focusRequests.get() + 1);
-    if (queryOf(view) !== null) {
-      publish(view);
-      return true;
-    }
+    if (queryOf(view) !== null) return;
     const { from, to } = view.state.selection.main;
     const selected = view.state.sliceDoc(from, to);
     const text = selected !== "" && !selected.includes("\n") ? selected : remembered;
     remembered = text;
     view.dispatch({ effects: setQuery.of(text) });
     recount(view, 0);
-    return true;
   };
 
   const close = (view: EditorView) => {
@@ -250,8 +248,6 @@ export const finding = () => {
   };
 
   const bindings: ReadonlyArray<KeyBinding> = [
-    { key: "Mod-f", run: open, scope: `editor ${SCOPE}`, preventDefault: true },
-    { key: "Mod-g", run: (view) => step(view, 1), shift: (view) => step(view, -1), scope: `editor ${SCOPE}` },
     { key: "F3", run: (view) => step(view, 1), shift: (view) => step(view, -1), scope: `editor ${SCOPE}` },
     { key: "Escape", run: close, scope: `editor ${SCOPE}`, stopPropagation: true },
   ];

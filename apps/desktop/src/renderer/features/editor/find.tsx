@@ -11,8 +11,12 @@ import {
   finding,
   type Tally,
 } from "@starlight/editor/find";
-import { Icon, IconButton } from "@starlight/ui";
+import { Icon, IconButton, useFullscreenElement, useShortcuts } from "@starlight/ui";
 import { type MouseEvent, type RefObject, useEffect, useRef, useState, useSyncExternalStore } from "react";
+
+const SHOW_SHORTCUT = ["Meta", "F"];
+const NEXT_SHORTCUT = ["Meta", "G"];
+const PREVIOUS_SHORTCUT = ["Shift", "Meta", "G"];
 
 const keepFocus = (event: MouseEvent) => event.preventDefault();
 
@@ -37,6 +41,17 @@ const FindBar = ({ finding, focusRequests }: FindBarProps) => {
   const input = useRef<HTMLInputElement>(null);
   const { open } = finding;
   const empty = finding.tally?.total === 0;
+  const isCovered = useFullscreenElement() !== undefined;
+
+  useShortcuts(
+    isCovered
+      ? []
+      : [
+          { shortcut: SHOW_SHORTCUT, run: finding.show },
+          { shortcut: NEXT_SHORTCUT, run: open ? finding.next : undefined },
+          { shortcut: PREVIOUS_SHORTCUT, run: open ? finding.previous : undefined },
+        ],
+  );
 
   useEffect(() => {
     if (open) focus(input);
@@ -49,7 +64,7 @@ const FindBar = ({ finding, focusRequests }: FindBarProps) => {
       <div
         inert={!open}
         data-closed={open ? undefined : ""}
-        className="pointer-events-auto absolute top-3 right-4 flex h-9 items-center gap-1 rounded-lg bg-surface-overlay pr-1 pl-2.5 shadow-overlay transition-transform duration-200 ease-[cubic-bezier(0.32,0.72,0,1)] data-closed:-translate-y-[calc(100%+1.5rem)]"
+        className="pointer-events-auto absolute top-3 right-4 flex h-9 items-center gap-1 rounded-lg bg-surface-overlay pr-1 pl-2.5 shadow-overlay transition-transform duration-200 ease-[cubic-bezier(0.32,0.72,0,1)] data-closed:-translate-y-[calc(100%+4rem)]"
       >
         <Icon icon={Search01Icon} className="text-subtlest" />
         <input
@@ -73,7 +88,7 @@ const FindBar = ({ finding, focusRequests }: FindBarProps) => {
           size="sm"
           icon={ArrowUp01Icon}
           label="Previous result"
-          shortcut={["Shift", "Meta", "G"]}
+          shortcut={PREVIOUS_SHORTCUT}
           disabled={empty}
           onMouseDown={keepFocus}
           onClick={finding.previous}
@@ -82,7 +97,7 @@ const FindBar = ({ finding, focusRequests }: FindBarProps) => {
           size="sm"
           icon={ArrowDown01Icon}
           label="Next result"
-          shortcut={["Meta", "G"]}
+          shortcut={NEXT_SHORTCUT}
           disabled={empty}
           onMouseDown={keepFocus}
           onClick={finding.next}

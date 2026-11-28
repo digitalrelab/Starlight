@@ -4,6 +4,7 @@ import { cn } from "cn";
 import { type ReactNode, useRef } from "react";
 import { Card } from "./card.tsx";
 import { IconButton } from "./icon-button.tsx";
+import { ShortcutSurface } from "./shortcuts.ts";
 
 interface RootProps {
   readonly onClose: () => void;
@@ -27,7 +28,7 @@ const Root = ({ onClose, children }: RootProps) => {
           onKeyDown={(event) => event.preventBaseUIHandler()}
           className="fixed inset-0 z-overlay flex flex-col bg-surface-sunken outline-none"
         >
-          {children}
+          <ShortcutSurface value={popupRef}>{children}</ShortcutSurface>
         </Dialog.Popup>
       </Dialog.Portal>
     </Dialog.Root>
