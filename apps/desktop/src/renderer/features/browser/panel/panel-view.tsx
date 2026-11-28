@@ -199,13 +199,16 @@ export const PanelView = ({
   const columnId = (depth: number) => `${id}column-${depth}`;
   const previewId = `${id}preview`;
   const lastPaneId = preview ? previewId : columnId(columns.length - 1);
-  const focusColumn = useEffectEvent((key: string) => {
+  const listAt = (key: string) => {
     const column = columns.find(({ place }) => directoryKey(place.directory) === key);
     const pane = column && document.getElementById(columnId(column.depth));
-    if (wantsFocus.current && pane) listIn(pane)?.focus({ preventScroll: true });
+    return pane && listIn(pane);
+  };
+  const restoreFocus = useEffectEvent((key: string) => {
+    if (wantsFocus.current) listAt(key)?.focus({ preventScroll: true });
     wantsFocus.current = false;
   });
-  useLayoutEffect(() => focusColumn(atKey), [atKey]);
+  useLayoutEffect(() => restoreFocus(atKey), [atKey]);
   useLayoutEffect(() => {
     document.getElementById(lastPaneId)?.scrollIntoView({ block: "nearest", inline: "end" });
   }, [lastPaneId]);
@@ -240,7 +243,7 @@ export const PanelView = ({
         {preview ? (
           <>
             <PreviewColumn
-              key={entryKey(preview.entry.ref)}
+              key={selectionId(preview.entry)}
               projectId={projectId}
               elementId={previewId}
               width={widths.preview.size}
@@ -248,6 +251,7 @@ export const PanelView = ({
               entry={preview.entry}
               defers={repeating}
               onOpen={() => open(at, preview.entry)}
+              finalFocus={() => listAt(atKey)}
             />
             <ResizeHandle controls={previewId} label="Resize preview" {...widths.preview} />
           </>
