@@ -1,10 +1,8 @@
+import { cn } from "cn";
 import type { ReactNode } from "react";
-import { Card } from "./card.tsx";
 
-const Root = ({ children }: { readonly children: ReactNode }) => (
-  <Card render={<dl />} className="flex shrink-0 flex-col gap-3 p-3 select-text">
-    {children}
-  </Card>
+const Root = ({ className, children }: { readonly className?: string; readonly children: ReactNode }) => (
+  <dl className={cn("flex flex-col gap-3 select-text", className)}>{children}</dl>
 );
 
 const Row = ({ label, children }: { readonly label: string; readonly children: ReactNode }) => (

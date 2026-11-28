@@ -1,9 +1,9 @@
 import { PanelRightIcon } from "@hugeicons-pro/core-stroke-rounded";
 import { IconButton } from "@starlight/ui";
-import { defineStored, oneOf } from "#renderer/lib/storage.ts";
+import { definePanel } from "#renderer/lib/panel.ts";
 import { useStore } from "#renderer/lib/store.ts";
 
-export const inspectorPreference = defineStored("inspector", oneOf(["open", "closed"]), "open");
+export const inspectorPreference = definePanel("inspector");
 
 export const INSPECTOR_SHORTCUT = ["i"];
 
