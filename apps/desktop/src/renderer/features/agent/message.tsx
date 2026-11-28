@@ -46,12 +46,11 @@ const ThinkingPart = memo(({ id, text, streaming, renderLink }: ThinkingPartProp
         else openThinking.delete(id);
       }}
     >
-      <Collapsible.Trigger className="flex w-fit items-center gap-1 rounded-md text-subtle select-none focus-ring">
+      <Collapsible.Summary>
         <span className={cn("chat-text", streaming && "shimmer-text")}>
           {streaming ? THINKING_LABEL : "Thought"}
         </span>
-        <Collapsible.Indicator />
-      </Collapsible.Trigger>
+      </Collapsible.Summary>
       <Collapsible.Panel>
         <div className="mt-2 border-l border-default pl-3 text-subtle">
           <TextPart text={text} streaming={streaming} renderLink={renderLink} />
