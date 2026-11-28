@@ -46,6 +46,11 @@ export const guardUnload = (window: BrowserWindow) => {
   let closing = false;
   let settling = false;
   let discarding = false;
+  let leave = () => {};
+
+  const quit = () => app.quit();
+  const close = () => window.close();
+  const reload = () => webContents.reload();
 
   window.on("close", () => {
     closing = true;
@@ -55,7 +60,8 @@ export const guardUnload = (window: BrowserWindow) => {
   });
   webContents.on("will-prevent-unload", async (event) => {
     if (discarding) return event.preventDefault();
-    const leave = quitting ? () => app.quit() : closing ? () => window.close() : () => webContents.reload();
+    if (closing) leave = quitting ? quit : close;
+    else leave = reload;
     quitting = false;
     closing = false;
     if (settling) return;
