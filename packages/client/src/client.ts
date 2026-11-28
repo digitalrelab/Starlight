@@ -1,4 +1,5 @@
 import {
+  type AgentProviderUsage,
   type ChatEvent,
   type ChatId,
   type CreatableKind,
@@ -69,11 +70,27 @@ export const createClient = (ports: PortSources) => {
         host((c) => c.ListEntries({ projectId: id(projectId), directory })),
       create: (projectId: string, directory: EntryRef, name: string, kind: CreatableKind) =>
         host((c) => c.CreateEntry({ projectId: id(projectId), directory, name, kind })),
+      rename: (projectId: string, entry: EntryRef, name: string) =>
+        host((c) => c.RenameEntry({ projectId: id(projectId), entry, name })),
+      trash: (projectId: string, directory: EntryRef, names: ReadonlyArray<string>) =>
+        host((c) => c.TrashEntries({ projectId: id(projectId), directory, names })),
       watch: (projectId: string, onChange: (change: EntryChange) => void) =>
         watch("Entries", (c) => c.WatchEntries({ projectId: id(projectId) }), onChange),
       locate: (ref: EntryRef) => host((c) => c.LocateEntry({ ref })),
-      search: (query: string, projectId: string | null, includeHidden: boolean) =>
-        host((c) => c.SearchEntries({ query, projectId: optionalId(projectId), includeHidden })),
+      ignorePatterns: () => host((c) => c.GetIgnorePatterns()),
+      setIgnorePatterns: (patterns: ReadonlyArray<string>) => host((c) => c.SetIgnorePatterns({ patterns })),
+      resolve: (from: EntryRef, path: string) => host((c) => c.ResolveEntry({ from, path })),
+    },
+    references: {
+      search: (
+        query: string,
+        projectId: string | null,
+        includeHidden: boolean,
+        relativeTo: EntryRef | null,
+      ) =>
+        host((c) =>
+          c.SearchReferences({ query, projectId: optionalId(projectId), includeHidden, relativeTo }),
+        ),
     },
     media: {
       list: (projectId: string, directory: EntryRef | null) =>
@@ -96,6 +113,9 @@ export const createClient = (ports: PortSources) => {
       providers: () => host((c) => c.ListAgentProviders()),
       prepare: () => host((c) => c.PrepareAgentProviders()),
       usage: () => host((c) => c.GetAgentUsage()),
+      watchUsage: (onUsage: (usage: ReadonlyArray<AgentProviderUsage>) => void) =>
+        watch("Agent usage", (c) => c.WatchAgentUsage(), onUsage),
+      usageHistory: () => host((c) => c.GetUsageHistory()),
     },
     chats: {
       list: (projectId: string | null) => host((c) => c.ListChats({ projectId: optionalId(projectId) })),
@@ -108,8 +128,6 @@ export const createClient = (ports: PortSources) => {
       remove: (chatId: string) => host((c) => c.DeleteChat({ chatId: chat(chatId) })),
       watch: (chatId: string, onEvent: (event: ChatEvent) => void) =>
         watch("Chat", (c) => c.WatchChat({ chatId: chat(chatId) }), onEvent),
-      watchSettled: (onSettled: () => void) =>
-        watch("Settled turns", (c) => c.WatchSettledTurns(), onSettled),
     },
     shell: {
       pickDirectory: () => shell((c) => c.PickDirectory()),

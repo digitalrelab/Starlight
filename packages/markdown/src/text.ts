@@ -7,6 +7,8 @@ const REPLACEMENT = "\uFFFD";
 
 export const unescape = (text: string) => text.replace(ESCAPED, "$1");
 
+export const destinationOf = (raw: string) => unescape(raw.startsWith("<") ? raw.slice(1, -1) : raw);
+
 export const decodeEntity = (entity: string) => {
   const body = entity.slice(1, -1);
   if (!body.startsWith("#")) return decodeNamedCharacterReference(body) || entity;
@@ -17,6 +19,26 @@ export const decodeEntity = (entity: string) => {
 };
 
 export const safeUrl = (url: string) => (SAFE_URL.test(url) ? url : undefined);
+
+export const relativePathOf = (url: string) => {
+  if (SCHEME.test(url) || url.startsWith("/")) return undefined;
+  const [path = ""] = url.split(/[?#]/, 1);
+  if (path === "") return undefined;
+  try {
+    return decodeURIComponent(path);
+  } catch {
+    return path;
+  }
+};
+
+const UNSAFE_IN_URL = /[\t\n\r ()<>%#?\\]/g;
+
+const percentEncode = (char: string) => `%${char.charCodeAt(0).toString(16).toUpperCase().padStart(2, "0")}`;
+
+export const relativeUrlOf = (path: string) => {
+  const url = path.replace(UNSAFE_IN_URL, percentEncode);
+  return SCHEME.test(url) ? `./${url}` : url;
+};
 
 export const autolinkUrl = (url: string) => {
   if (SCHEME.test(url)) return url;

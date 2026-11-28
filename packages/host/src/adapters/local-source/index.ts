@@ -1,13 +1,14 @@
 import type { Stats } from "node:fs";
-import { lstat, mkdir, open, readdir, realpath, stat, writeFile } from "node:fs/promises";
+import { lstat, mkdir, open, readdir, realpath, rename, stat, writeFile } from "node:fs/promises";
 import { basename, dirname, join, relative, resolve, sep } from "node:path";
 import { subscribe } from "@parcel/watcher";
-import { type CreatableKind, EntryId, type EntryKind, type SourceError } from "@starlight/contracts";
+import { type CreatableKind, EntryId, type EntryKind } from "@starlight/contracts";
 import type { SourceChange, SourceCrumb, SourceDriver, SourceEntry } from "@starlight/core";
-import { Effect, Queue, Stream } from "effect";
-import type { Imaging } from "#adapters/imaging.ts";
+import { Effect } from "effect";
+import type { Desktop } from "#adapters/desktop.ts";
 import { dimensionsExtractor, durationExtractor } from "./extractors.ts";
-import { toSourceError } from "./source-error.ts";
+import { readRange } from "./read-range.ts";
+import { sourceError, toSourceError } from "./source-error.ts";
 
 const resync: SourceChange = { _tag: "Resync" };
 
@@ -57,34 +58,51 @@ const writeInPlace = async (path: string, content: Uint8Array) => {
   }
 };
 
+const readStart = async (path: string, limit: number) => {
+  const handle = await open(path, "r");
+  try {
+    return await readRange(handle, 0, limit);
+  } finally {
+    await handle.close();
+  }
+};
+
 const createNew = async (path: string, kind: CreatableKind) => {
   await (kind === "directory" ? mkdir(path) : writeFile(path, "", { flag: "wx" }));
   return stat(path);
 };
 
+const lstatIfPresent = (path: string) =>
+  lstat(path).catch((error: NodeJS.ErrnoException) => {
+    if (error.code === "ENOENT") return undefined;
+    throw error;
+  });
+
+const sameEntry = (a: Stats, b: Stats) => a.dev === b.dev && a.ino === b.ino;
+
+const attempt = <A>(id: EntryId, task: () => Promise<A>) =>
+  Effect.tryPromise({ try: task, catch: toSourceError(id) });
+
 const staleDirectories = (paths: ReadonlyArray<string>) =>
   [...new Set(paths.flatMap((path) => [dirname(path), path]))].map((path) => EntryId.make(path));
 
-const watch = (root: EntryId) =>
-  Stream.callback<SourceChange, SourceError>((queue) =>
-    Effect.acquireRelease(
-      Effect.tryPromise({
-        try: () =>
-          subscribe(root, (error, events) => {
-            Queue.offerUnsafe(
-              queue,
-              error
-                ? resync
-                : { _tag: "Changed", directories: staleDirectories(events.map((event) => event.path)) },
-            );
-          }),
-        catch: toSourceError(root),
-      }),
-      (subscription) => Effect.ignore(Effect.tryPromise(() => subscription.unsubscribe())),
-    ).pipe(Effect.andThen(Queue.offer(queue, resync))),
-  );
+const watch = (root: EntryId, onChange: (change: SourceChange) => void) =>
+  Effect.acquireRelease(
+    Effect.tryPromise({
+      try: () =>
+        subscribe(root, (error, events) =>
+          onChange(
+            error
+              ? resync
+              : { _tag: "Changed", directories: staleDirectories(events.map((event) => event.path)) },
+          ),
+        ),
+      catch: toSourceError(root),
+    }),
+    (subscription) => Effect.ignore(Effect.tryPromise(() => subscription.unsubscribe())),
+  ).pipe(Effect.asVoid);
 
-export const makeLocalSource = (imaging: Imaging["Service"]): SourceDriver => {
+export const makeLocalSource = (desktop: Desktop["Service"]): SourceDriver => {
   return {
     canonicalize: (id) =>
       Effect.tryPromise({ try: () => realpath(id), catch: toSourceError(id) }).pipe(
@@ -92,6 +110,8 @@ export const makeLocalSource = (imaging: Imaging["Service"]): SourceDriver => {
       ),
     contains: isWithin,
     parent: (id) => EntryId.make(dirname(id)),
+    resolve: (directory, path) => EntryId.make(resolve(directory, path)),
+    relative: (directory, id) => relative(directory, id).split(sep).join("/") || ".",
     trail,
     stat: (id) =>
       Effect.tryPromise({ try: () => stat(id), catch: toSourceError(id) }).pipe(
@@ -114,6 +134,7 @@ export const makeLocalSource = (imaging: Imaging["Service"]): SourceDriver => {
         },
         catch: toSourceError(id),
       }),
+    read: (id, limit) => Effect.tryPromise({ try: () => readStart(id, limit), catch: toSourceError(id) }),
     write: (id, content) =>
       Effect.tryPromise({ try: () => writeInPlace(id, content), catch: toSourceError(id) }).pipe(
         Effect.map((s) => toEntry(id, s)),
@@ -124,8 +145,22 @@ export const makeLocalSource = (imaging: Imaging["Service"]): SourceDriver => {
         Effect.map((s) => toEntry(id, s)),
       );
     },
+    rename: (id, name) => {
+      const target = EntryId.make(join(dirname(id), name));
+      return Effect.all([attempt(id, () => lstat(id)), attempt(target, () => lstatIfPresent(target))]).pipe(
+        Effect.filterOrFail(
+          ([entry, taken]) => taken === undefined || sameEntry(entry, taken),
+          () => sourceError(target, "AlreadyExists", `Already exists: ${target}`),
+        ),
+        Effect.andThen(attempt(target, () => rename(id, target))),
+        Effect.andThen(attempt(target, () => lstat(target))),
+        Effect.map((s) => toEntry(target, s)),
+      );
+    },
+    trash: (id) =>
+      desktop.trash(id).pipe(Effect.mapError(({ message }) => sourceError(id, "Unknown", message))),
     watch,
     extractors: { dimensions: dimensionsExtractor, duration: durationExtractor },
-    sample: (entry) => imaging.sample(entry.id),
+    sample: (entry) => desktop.sample(entry.id),
   };
 };

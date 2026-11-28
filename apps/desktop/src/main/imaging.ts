@@ -1,8 +1,5 @@
-import { ImagingRpcs, type PixelSample, SampleFailed } from "@starlight/contracts";
-import { serve } from "@starlight/host/transport";
-import { type MessagePortMain, nativeImage, screen } from "electron";
-import { Effect, Layer } from "effect";
-import { RpcServer } from "effect/rpc";
+import type { PixelSample } from "@starlight/contracts";
+import { nativeImage, screen } from "electron";
 
 const SAMPLE_EDGE = 100;
 const OPAQUE = 255;
@@ -20,7 +17,7 @@ const toRgba = (bgra: Buffer) => {
   return rgba;
 };
 
-const sample = async (path: string): Promise<PixelSample | null> => {
+export const samplePixels = async (path: string): Promise<PixelSample | null> => {
   const points = Math.ceil(SAMPLE_EDGE / screen.getPrimaryDisplay().scaleFactor);
   const thumbnail = await nativeImage.createThumbnailFromPath(path, { width: points, height: points });
   if (thumbnail.isEmpty()) return null;
@@ -35,14 +32,3 @@ const sample = async (path: string): Promise<PixelSample | null> => {
   const { width, height } = image.getSize();
   return { width, height, rgba: toRgba(image.toBitmap()) };
 };
-
-const ImagingServerLive = RpcServer.layer(ImagingRpcs).pipe(
-  Layer.provide(
-    ImagingRpcs.toLayer({
-      SamplePixels: ({ path }) =>
-        Effect.tryPromise({ try: () => sample(path), catch: () => new SampleFailed() }),
-    }),
-  ),
-);
-
-export const serveImaging = (port: MessagePortMain) => Effect.runFork(serve(port, ImagingServerLive));

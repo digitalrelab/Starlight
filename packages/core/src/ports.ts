@@ -18,15 +18,17 @@ import type {
   SourceId,
   FileToken,
   FileId,
+  IgnorePattern,
   Palette,
   PixelSample,
   Property,
   SampleFailed,
   Project,
   ProjectId,
+  UsagePeak,
 } from "@starlight/contracts";
 import { FileVersion } from "@starlight/contracts";
-import { Context, Data, type Effect, type Option, type Stream } from "effect";
+import { Context, Data, type Effect, type JsonSchema, type Option, type Scope, type Stream } from "effect";
 
 export interface SourceEntry {
   readonly id: EntryId;
@@ -86,16 +88,24 @@ export interface SourceDriver {
   readonly canonicalize: (id: EntryId) => Effect.Effect<EntryId, SourceError>;
   readonly contains: (root: EntryId, id: EntryId) => boolean;
   readonly parent: (id: EntryId) => EntryId;
+  readonly resolve: (directory: EntryId, path: string) => EntryId;
+  readonly relative: (directory: EntryId, id: EntryId) => string;
   readonly trail: (root: EntryId, id: EntryId) => ReadonlyArray<SourceCrumb>;
   readonly stat: (id: EntryId) => Effect.Effect<SourceEntry, SourceError>;
   readonly list: (id: EntryId) => Effect.Effect<ReadonlyArray<SourceEntry>, SourceError>;
+  readonly read: (id: EntryId, limit: number) => Effect.Effect<Uint8Array, SourceError>;
   readonly write: (id: EntryId, content: Uint8Array) => Effect.Effect<SourceEntry, SourceError>;
   readonly create: (
     parent: EntryId,
     name: string,
     kind: CreatableKind,
   ) => Effect.Effect<SourceEntry, SourceError>;
-  readonly watch: (root: EntryId) => Stream.Stream<SourceChange, SourceError>;
+  readonly rename: (id: EntryId, name: string) => Effect.Effect<SourceEntry, SourceError>;
+  readonly trash: (id: EntryId) => Effect.Effect<void, SourceError>;
+  readonly watch: (
+    root: EntryId,
+    onChange: (change: SourceChange) => void,
+  ) => Effect.Effect<void, SourceError, Scope.Scope>;
   readonly extractors: Extractors;
   readonly sample: (entry: SourceEntry) => Effect.Effect<Option.Option<PixelSample>, SampleFailed>;
 }
@@ -134,6 +144,7 @@ export class FactStore extends Context.Service<
 
 export interface StoredEntry extends SourceEntry {
   readonly fileId: FileId | null;
+  readonly ignored: boolean;
 }
 
 export interface FoundEntry extends StoredEntry {
@@ -152,6 +163,7 @@ export class EntryStore extends Context.Service<
   EntryStore,
   {
     readonly roots: Effect.Effect<ReadonlyArray<EntryRef>>;
+    readonly find: (source: SourceId, id: EntryId) => Effect.Effect<Option.Option<StoredEntry>>;
     readonly children: (source: SourceId, directory: EntryId) => Effect.Effect<ReadonlyArray<StoredEntry>>;
     readonly withKeys: (
       source: SourceId,
@@ -170,6 +182,14 @@ export class EntryStore extends Context.Service<
     readonly search: (query: EntryQuery) => Effect.Effect<ReadonlyArray<FoundEntry>>;
   }
 >()("@starlight/core/EntryStore") {}
+
+export class IgnoreStore extends Context.Service<
+  IgnoreStore,
+  {
+    readonly load: Effect.Effect<Option.Option<ReadonlyArray<IgnorePattern>>>;
+    readonly save: (patterns: ReadonlyArray<IgnorePattern>) => Effect.Effect<void>;
+  }
+>()("@starlight/core/IgnoreStore") {}
 
 export class ProjectStore extends Context.Service<
   ProjectStore,
@@ -198,13 +218,59 @@ export class AuditLog extends Context.Service<
   { readonly record: (entry: AuditRecord) => Effect.Effect<void> }
 >()("@starlight/core/AuditLog") {}
 
+export interface UsageSample {
+  readonly at: number;
+  readonly provider: AgentProviderId;
+  readonly label: string;
+  readonly usedPercent: number;
+  readonly resetsAt: number;
+  readonly durationMs: number;
+}
+
+export interface UsageWindowFilter {
+  readonly now: number;
+  readonly minDurationMs: number;
+}
+
+export class UsageStore extends Context.Service<
+  UsageStore,
+  {
+    readonly record: (samples: ReadonlyArray<UsageSample>) => Effect.Effect<void>;
+    readonly forget: (before: number) => Effect.Effect<void>;
+    readonly open: (filter: UsageWindowFilter) => Effect.Effect<ReadonlyArray<UsageSample>>;
+    readonly peaks: (filter: UsageWindowFilter) => Effect.Effect<ReadonlyArray<UsagePeak>>;
+  }
+>()("@starlight/core/UsageStore") {}
+
 export class CurrentActor extends Context.Service<CurrentActor, Actor>()("@starlight/core/CurrentActor") {}
+
+export type AgentToolContent =
+  | { readonly _tag: "Text"; readonly text: string }
+  | { readonly _tag: "Image"; readonly mediaType: string; readonly data: string };
+
+export interface AgentToolResult {
+  readonly content: ReadonlyArray<AgentToolContent>;
+  readonly failed: boolean;
+}
+
+export interface AgentTool {
+  readonly name: string;
+  readonly description: string;
+  readonly parameters: JsonSchema.JsonSchema;
+}
+
+export interface AgentToolkit {
+  readonly instructions: string;
+  readonly tools: ReadonlyArray<AgentTool>;
+  readonly call: (name: string, input: unknown) => Effect.Effect<AgentToolResult>;
+}
 
 export interface AgentTurnInput {
   readonly prompt: string;
   readonly history: ReadonlyArray<ChatMessage>;
   readonly session: Option.Option<string>;
   readonly model: ModelChoice;
+  readonly toolkit: Option.Option<AgentToolkit>;
 }
 
 export type AgentTurnEvent =
@@ -241,6 +307,7 @@ export class ChatStore extends Context.Service<
   ChatStore,
   {
     readonly list: (projectId: ProjectId | null) => Effect.Effect<ReadonlyArray<Chat>>;
+    readonly search: (query: string, limit: number) => Effect.Effect<ReadonlyArray<Chat>>;
     readonly find: (id: ChatId) => Effect.Effect<Option.Option<StoredChat>>;
     readonly create: (input: {
       readonly projectId: ProjectId | null;

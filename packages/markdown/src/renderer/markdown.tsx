@@ -1,11 +1,11 @@
-import type { SyntaxNode, Tree } from "@lezer/common";
+import type { SyntaxNode } from "@lezer/common";
 import { cn } from "cn";
 import { createElement, Fragment, memo, type ReactNode, useState } from "react";
 import { CodeBlock } from "./code-block.tsx";
 import { createIncrementalParser } from "./parse.ts";
-import { autolinkUrl, decodeEntity, referenceKey, safeUrl, unescape } from "./text.ts";
-
-type References = ReadonlyMap<string, string>;
+import { CONTAINERS } from "#dialect.ts";
+import { autolinkTextOf, type References, referencesOf, targetOf } from "#links.ts";
+import { autolinkUrl, decodeEntity, safeUrl } from "#text.ts";
 
 export type RenderLink = (link: { readonly url: string; readonly label: ReactNode }) => ReactNode | undefined;
 
@@ -33,8 +33,6 @@ const HIDDEN = new Set([
   "TableDelimiter",
   "TaskMarker",
 ]);
-
-const CONTAINERS = new Set(["Document", "Blockquote", "BulletList", "OrderedList", "ListItem"]);
 
 const HEADINGS: Readonly<Record<string, `h${1 | 2 | 3 | 4 | 5 | 6}`>> = {
   ATXHeading1: "h1",
@@ -66,8 +64,6 @@ const childrenOf = (node: SyntaxNode) => {
 
 const visibleChildrenOf = (node: SyntaxNode) => childrenOf(node).filter(({ name }) => !HIDDEN.has(name));
 
-const destinationOf = (raw: string) => unescape(raw.startsWith("<") ? raw.slice(1, -1) : raw);
-
 const inline = (node: SyntaxNode, source: Source, from = node.from, to = node.to) => {
   const nodes: Array<ReactNode> = [];
   let position = from;
@@ -92,28 +88,8 @@ const anchor = (key: number, url: string, children: ReactNode) => {
   );
 };
 
-interface Target {
-  readonly url: string;
-  readonly from: number;
-  readonly to: number;
-}
-
-const targetOf = (node: SyntaxNode, source: Source): Target | undefined => {
-  const [open, close] = node.getChildren("LinkMark");
-  if (!open || !close) return undefined;
-  const url = node.getChild("URL");
-  if (url) return { url: destinationOf(textOf(source, url)), from: open.to, to: close.from };
-  const label = node.getChild("LinkLabel");
-  const name =
-    label && label.to - label.from > 2
-      ? source.text.slice(label.from + 1, label.to - 1)
-      : source.text.slice(open.to, close.from);
-  const resolved = source.references.get(referenceKey(name));
-  return resolved === undefined ? undefined : { url: resolved, from: open.to, to: close.from };
-};
-
 const link = (node: SyntaxNode, source: Source) => {
-  const target = targetOf(node, source);
+  const target = targetOf(node, source.text, source.references);
   if (!target) return textOf(source, node);
   const label = inline(node, source, target.from, target.to);
   const rendered = source.renderLink?.({ url: target.url, label });
@@ -125,7 +101,7 @@ const link = (node: SyntaxNode, source: Source) => {
 };
 
 const image = (node: SyntaxNode, source: Source) => {
-  const target = targetOf(node, source);
+  const target = targetOf(node, source.text, source.references);
   if (!target) return textOf(source, node);
   const alt = inline(node, source, target.from, target.to);
   return anchor(node.from, target.url, alt.length > 0 ? alt : target.url);
@@ -141,8 +117,7 @@ const inlineCode = (node: SyntaxNode, source: Source) => {
 };
 
 const autolink = (node: SyntaxNode, source: Source) => {
-  const url = node.getChild("URL");
-  const text = url ? textOf(source, url) : textOf(source, node).slice(1, -1);
+  const text = autolinkTextOf(node, source.text);
   return anchor(node.from, autolinkUrl(text), text);
 };
 
@@ -337,23 +312,6 @@ const block = (node: SyntaxNode, source: Source): ReactNode => {
     default:
       return null;
   }
-};
-
-const referencesOf = (tree: Tree, text: string) => {
-  const references = new Map<string, string>();
-  tree.iterate({
-    enter: (node) => {
-      if (node.name !== "LinkReference") return CONTAINERS.has(node.name);
-      const label = node.node.getChild("LinkLabel");
-      const url = node.node.getChild("URL");
-      if (label && url) {
-        const key = referenceKey(text.slice(label.from + 1, label.to - 1));
-        if (!references.has(key)) references.set(key, destinationOf(text.slice(url.from, url.to)));
-      }
-      return false;
-    },
-  });
-  return references;
 };
 
 const hasSameEntries = (a: References, b: References) => {

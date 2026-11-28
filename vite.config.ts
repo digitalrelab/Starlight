@@ -34,6 +34,8 @@ const reactRules: OxlintOverride["rules"] = {
   "react/incompatible-library": "off",
 };
 
+const nonUi = ["effect", "effect/*", "@effect/*", "@tanstack/*", "node:*", "electron"];
+
 const forbid = (...groups: string[]): OxlintOverride["rules"] => ({
   "no-restricted-imports": [
     "error",
@@ -93,8 +95,12 @@ export default defineConfig({
         ),
       },
       {
-        files: ["packages/ui/**", "packages/markdown/**"],
-        rules: forbid("@starlight/*", "effect", "effect/*", "@effect/*", "@tanstack/*", "node:*", "electron"),
+        files: ["packages/ui/**", "packages/editor/**"],
+        rules: forbid("@starlight/*", ...nonUi),
+      },
+      {
+        files: ["packages/markdown/**"],
+        rules: forbid("@starlight/*", "!@starlight/editor", "!@starlight/editor/*", ...nonUi),
       },
       {
         files: ["apps/desktop/src/main/**", "apps/desktop/src/preload/**"],
@@ -122,7 +128,12 @@ export default defineConfig({
         ),
       },
       {
-        files: ["apps/desktop/src/renderer/**", "packages/ui/**", "packages/markdown/**"],
+        files: [
+          "apps/desktop/src/renderer/**",
+          "packages/ui/**",
+          "packages/editor/**",
+          "packages/markdown/**",
+        ],
         plugins: ["react"],
         rules: reactRules,
       },

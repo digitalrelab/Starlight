@@ -13,7 +13,7 @@ import { Effect, Layer, Option, Queue, Schema } from "effect";
 import { makeClaudeCodeDriver } from "./adapters/claude-code/index.ts";
 import { makeCodexDriver } from "./adapters/codex/index.ts";
 import { FileTokensLive } from "./adapters/file-tokens.ts";
-import { Imaging, ImagingLive } from "./adapters/imaging.ts";
+import { Desktop, DesktopLive } from "./adapters/desktop.ts";
 import { makeLocalSource } from "./adapters/local-source/index.ts";
 import { SqliteLive } from "./adapters/sqlite/index.ts";
 import { HostServerLive } from "./rpc/server.ts";
@@ -46,21 +46,21 @@ mkdirSync(agentDir, { recursive: true });
 const fileKey = Buffer.from(requireEnv("STARLIGHT_FILE_KEY"), "hex");
 
 const decodeChannel = Schema.decodeUnknownOption(HostChannel);
-const imagingPort = Promise.withResolvers<MainPortLike>();
+const desktopPort = Promise.withResolvers<MainPortLike>();
 const connections = Effect.runSync(Queue.unbounded<Connection>());
 
 parentPort.on("message", ({ data, ports: [port] }) => {
   const channel = decodeChannel(data);
   if (!port || Option.isNone(channel)) return;
-  if (channel.value._tag === "Imaging") imagingPort.resolve(port);
+  if (channel.value._tag === "Desktop") desktopPort.resolve(port);
   else Queue.offerUnsafe(connections, { actor: channel.value.actor, port });
 });
 
 const SourceDriversLive = Layer.effect(SourceDrivers)(
   Effect.gen(function* () {
-    return new Map([[LocalSource, makeLocalSource(yield* Imaging)]]);
+    return new Map([[LocalSource, makeLocalSource(yield* Desktop)]]);
   }),
-).pipe(Layer.provide(ImagingLive(() => imagingPort.promise)));
+).pipe(Layer.provide(DesktopLive(() => desktopPort.promise)));
 
 const AgentProviderDriversLive = Layer.succeed(AgentProviderDrivers)(
   new Map([
