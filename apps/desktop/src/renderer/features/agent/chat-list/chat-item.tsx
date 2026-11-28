@@ -8,8 +8,8 @@ import { FavoriteMenuItem } from "#renderer/features/favorites/favorite-controls
 import { chatLink } from "#renderer/features/navigation/chat-links.ts";
 import { useStarlight } from "#renderer/lib/context.ts";
 import { useHasDraft } from "#renderer/features/agent/chat-drafts.ts";
-import type { RowSelection } from "./chat-selection.tsx";
-import { DeleteChatsDialog } from "./delete-chats-dialog.tsx";
+import type { RowSelection } from "./row-selection.tsx";
+import { useConfirmDeleteChats } from "./delete-chats.tsx";
 
 interface Props {
   readonly chat: Chat;
@@ -20,7 +20,7 @@ interface Props {
 export const ChatItem = ({ chat, icon, rowSelection }: Props) => {
   const { id, projectId, title } = chat;
   const [renaming, setRenaming] = useState(false);
-  const [deleting, setDeleting] = useState(false);
+  const confirmDelete = useConfirmDeleteChats();
   const { mutations } = useStarlight();
   const rename = useMutation(mutations.renameChat());
   const { chatId } = useParams({ strict: false });
@@ -45,30 +45,25 @@ export const ChatItem = ({ chat, icon, rowSelection }: Props) => {
       </Menu.Item>
       {projectId === null ? null : <FavoriteMenuItem projectId={projectId} target={chatReference(id)} />}
       <Menu.Separator />
-      <Menu.Item icon={Delete02Icon} onClick={() => setDeleting(true)}>
+      <Menu.Item
+        icon={Delete02Icon}
+        onClick={() => confirmDelete({ projectId, title, chats: [id], drafts: [] })}
+      >
         Delete
       </Menu.Item>
     </>
   );
 
   return (
-    <>
-      <NavItem
-        render={<Link {...chatLink(chat)} />}
-        menu={{ label: "Chat actions", items: rowSelection?.menuFor(items) ?? items }}
-        selected={rowSelection?.selected}
-        onClick={rowSelection?.onClick}
-        icon={drafted ? PencilEdit01Icon : icon}
-        tone={drafted ? "warning" : "neutral"}
-      >
-        {title}
-      </NavItem>
-      <DeleteChatsDialog
-        projectId={projectId}
-        title={title}
-        deleting={{ open: deleting, chats: [id], drafts: [] }}
-        onOpenChange={setDeleting}
-      />
-    </>
+    <NavItem
+      render={<Link {...chatLink(chat)} />}
+      menu={{ label: "Chat actions", items: rowSelection?.menuFor(items) ?? items }}
+      selected={rowSelection?.selected}
+      onClick={rowSelection?.onClick}
+      icon={drafted ? PencilEdit01Icon : icon}
+      tone={drafted ? "warning" : "neutral"}
+    >
+      {title}
+    </NavItem>
   );
 };

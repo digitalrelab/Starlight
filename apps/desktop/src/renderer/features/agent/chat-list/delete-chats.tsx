@@ -2,24 +2,22 @@ import { Delete02Icon } from "@hugeicons-pro/core-stroke-rounded";
 import { ConfirmDialog, toastFailure } from "@starlight/ui";
 import { useMutation } from "@tanstack/react-query";
 import { useNavigate } from "@tanstack/react-router";
+import { createContext, type ReactNode, use, useState } from "react";
 import { newChatLink } from "#renderer/features/navigation/chat-links.ts";
 import { useStarlight } from "#renderer/lib/context.ts";
 import { formatCount } from "#renderer/lib/format.ts";
 import { chatDraft, discardDraftChat } from "#renderer/features/agent/chat-drafts.ts";
 import { useOpenChatItemId } from "./chat-items.ts";
 
-export interface Deleting {
-  readonly open: boolean;
+interface Deletion {
+  readonly projectId: string | null;
+  readonly title?: string;
   readonly chats: ReadonlyArray<string>;
   readonly drafts: ReadonlyArray<string>;
 }
 
-export const NOT_DELETING: Deleting = { open: false, chats: [], drafts: [] };
-
-interface Props {
-  readonly projectId: string | null;
-  readonly title?: string;
-  readonly deleting: Deleting;
+interface Props extends Deletion {
+  readonly open: boolean;
   readonly onOpenChange: (open: boolean) => void;
 }
 
@@ -50,12 +48,7 @@ const wordingOf = (chats: number, drafts: number) => {
       };
 };
 
-export const DeleteChatsDialog = ({
-  projectId,
-  title,
-  deleting: { open, chats, drafts },
-  onOpenChange,
-}: Props) => {
+const DeleteChatsDialog = ({ projectId, title, chats, drafts, open, onOpenChange }: Props) => {
   const { mutations } = useStarlight();
   const navigate = useNavigate();
   const openId = useOpenChatItemId();
@@ -88,5 +81,29 @@ export const DeleteChatsDialog = ({
         if (chats.length > 0) remove.mutate(chats);
       }}
     />
+  );
+};
+
+const ConfirmDeleteChats = createContext<((deletion: Deletion) => void) | null>(null);
+
+export const useConfirmDeleteChats = () => {
+  const confirm = use(ConfirmDeleteChats);
+  if (confirm === null) throw new Error("useConfirmDeleteChats needs a DeleteChatsProvider");
+  return confirm;
+};
+
+export const DeleteChatsProvider = ({ children }: { readonly children: ReactNode }) => {
+  const [deletion, setDeletion] = useState<Deletion>({ projectId: null, chats: [], drafts: [] });
+  const [open, setOpen] = useState(false);
+  const confirm = (next: Deletion) => {
+    setDeletion(next);
+    setOpen(true);
+  };
+
+  return (
+    <ConfirmDeleteChats value={confirm}>
+      {children}
+      <DeleteChatsDialog {...deletion} open={open} onOpenChange={setOpen} />
+    </ConfirmDeleteChats>
   );
 };

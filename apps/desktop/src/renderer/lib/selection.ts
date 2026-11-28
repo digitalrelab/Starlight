@@ -1,4 +1,5 @@
 import { type KeyboardEvent, type MouseEvent, useEffect, useEffectEvent, useSyncExternalStore } from "react";
+import { isCommand } from "./list-keys.ts";
 
 export interface Modifiers {
   readonly toggle: boolean;
@@ -50,13 +51,13 @@ export const createSelection = () => {
       if (ids.length === state.ids.size && anchor === state.anchor && focus === state.focus) return;
       commit({ ids: new Set(ids), anchor, focus });
     },
-    select: (index: number, { toggle, extend }: Modifiers) => {
+    select: (index: number, { toggle, extend }: Modifiers, from = state.anchor) => {
       const id = items[index];
       if (id === undefined) return;
-      const anchor = state.anchor === undefined ? undefined : positions.get(state.anchor);
+      const anchor = from === undefined ? undefined : positions.get(from);
       if (extend && anchor !== undefined) {
         const range = items.slice(Math.min(anchor, index), Math.max(anchor, index) + 1);
-        commit({ ids: new Set(toggle ? [...state.ids, ...range] : range), anchor: state.anchor, focus: id });
+        commit({ ids: new Set(toggle ? [...state.ids, ...range] : range), anchor: from, focus: id });
       } else if (toggle) {
         const ids = new Set(state.ids);
         if (!ids.delete(id)) ids.add(id);
@@ -110,11 +111,6 @@ export const modifiersOf = (event: MouseEvent): Modifiers => ({
 });
 
 export const isPlain = (event: MouseEvent) => !event.metaKey && !event.ctrlKey && !event.shiftKey;
-
-const isCommand = (event: KeyboardEvent) =>
-  (event.metaKey || event.ctrlKey) && !event.altKey && !event.shiftKey;
-
-export const isDeleteKey = (event: KeyboardEvent) => isCommand(event) && event.key === "Backspace";
 
 export const onSelectionKey = (event: KeyboardEvent, selection: SelectionStore) => {
   if (isCommand(event) && event.key.toLowerCase() === "a") selection.selectAll();

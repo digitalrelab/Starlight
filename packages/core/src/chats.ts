@@ -172,6 +172,13 @@ export class Chats extends Context.Service<
           yield* publish(chatId, { _tag: "MessageChanged", message: reply });
         });
 
+      const retryUnsaved = (chatId: ChatId) =>
+        FiberMap.run(
+          retries,
+          chatId,
+          saveUnsaved(chatId).pipe(Effect.sandbox, Effect.retry(Schedule.spaced(SAVE_INTERVAL))),
+        );
+
       const finish = (chatId: ChatId, provider: AgentProviderId, ending: Ending | null) =>
         Effect.gen(function* () {
           const draft = drafts.get(chatId);
@@ -185,11 +192,7 @@ export class Chats extends Context.Service<
             unsaved.set(chatId, reply);
             yield* Effect.logError("A reply could not be saved", saved.cause);
             yield* publish(chatId, { _tag: "MessageChanged", message: withUnsavedNotice(reply) });
-            yield* FiberMap.run(
-              retries,
-              chatId,
-              saveUnsaved(chatId).pipe(Effect.sandbox, Effect.retry(Schedule.spaced(SAVE_INTERVAL))),
-            );
+            yield* retryUnsaved(chatId);
           }
           yield* PubSub.publish(settled, provider);
         }).pipe(Effect.uninterruptible);
@@ -282,16 +285,27 @@ export class Chats extends Context.Service<
           };
         });
 
+      const stopTurn = Effect.fnUntraced(function* ({ id, provider }: Chat) {
+        if (!(yield* FiberMap.has(turns, id))) return false;
+        yield* FiberMap.remove(turns, id);
+        yield* finish(id, provider, { _tag: "Stopped" });
+        return true;
+      });
+
       const removeChat = Effect.fnUntraced(function* (id: ChatId) {
         const { chat, session } = yield* find(id);
-        yield* FiberMap.remove(turns, id);
+        yield* stopTurn(chat);
         yield* FiberMap.remove(retries, id);
+        yield* store.remove(id).pipe(Effect.onError(() => retryUnsaved(id)));
         drafts.delete(id);
         unsaved.delete(id);
-        yield* store.remove(id);
+        yield* audit
+          .record({ actor: yield* CurrentActor, action: "DeleteChat", target: id })
+          .pipe(Effect.ignoreCause({ log: true }));
         const driver = drivers.get(chat.provider);
-        if (driver && Option.isSome(session)) yield* driver.forget(session.value);
-        yield* audit.record({ actor: yield* CurrentActor, action: "DeleteChat", target: id });
+        if (driver && Option.isSome(session)) {
+          yield* driver.forget(session.value).pipe(Effect.ignoreCause({ log: true }));
+        }
       });
 
       for (const { chatId, reply } of yield* store.unfinished) {
@@ -325,9 +339,7 @@ export class Chats extends Context.Service<
         }),
         stop: Effect.fn("Chats.stop")(function* (id) {
           const { chat } = yield* find(id);
-          if (!(yield* FiberMap.has(turns, id))) return;
-          yield* FiberMap.remove(turns, id);
-          yield* finish(id, chat.provider, { _tag: "Stopped" });
+          if (!(yield* stopTurn(chat))) return;
           yield* audit.record({ actor: yield* CurrentActor, action: "StopReply", target: id });
         }),
         remove: Effect.fn("Chats.remove")((ids) =>

@@ -1,12 +1,14 @@
 import { CheckmarkCircle02Icon, Delete02Icon } from "@hugeicons-pro/core-stroke-rounded";
 import { isEditable, Menu, NavSection } from "@starlight/ui";
 import { type KeyboardEvent, useLayoutEffect, useState } from "react";
-import { createSelection, isDeleteKey, onSelectionKey } from "#renderer/lib/selection.ts";
+import { isDeleteKey } from "#renderer/lib/list-keys.ts";
+import { createSelection, onSelectionKey } from "#renderer/lib/selection.ts";
 import { ChatItem } from "./chat-item.tsx";
 import { type ChatListItem, useOpenChatItemId } from "./chat-items.ts";
-import { type RowSelectionOptions, SelectionActions, useRowSelection } from "./chat-selection.tsx";
-import { DeleteChatsDialog, NOT_DELETING } from "./delete-chats-dialog.tsx";
+import { useConfirmDeleteChats } from "./delete-chats.tsx";
 import { DraftChatItem } from "./draft-chat-item.tsx";
+import { type RowSelectionOptions, useRowSelection } from "./row-selection.tsx";
+import { SelectionActions } from "./selection-actions.tsx";
 
 interface RowProps extends Omit<RowSelectionOptions, "id"> {
   readonly item: ChatListItem;
@@ -29,17 +31,15 @@ interface Props {
 
 export const ChatList = ({ projectId, items, titleOf }: Props) => {
   const [selection] = useState(createSelection);
-  const [deleting, setDeleting] = useState(NOT_DELETING);
+  const confirmDeleteChats = useConfirmDeleteChats();
   const openId = useOpenChatItemId();
   const ids = items.map(({ id }) => id);
-  const openIndex = openId === undefined ? -1 : ids.indexOf(openId);
   useLayoutEffect(() => selection.setItems(ids), [selection, ids]);
 
   const confirmDelete = (targets: ReadonlyArray<ChatListItem>) => {
-    if (targets.length === 0) return;
     const idsOf = (kind: ChatListItem["kind"]) =>
       targets.filter((item) => item.kind === kind).map(({ id }) => id);
-    setDeleting({ open: true, chats: idsOf("chat"), drafts: idsOf("draft") });
+    confirmDeleteChats({ projectId, chats: idsOf("chat"), drafts: idsOf("draft") });
   };
   const confirmDeleteSelected = () => confirmDelete(items.filter(({ id }) => selection.has(id)));
 
@@ -84,7 +84,7 @@ export const ChatList = ({ projectId, items, titleOf }: Props) => {
                 key={item.id}
                 item={item}
                 index={index}
-                openIndex={openIndex}
+                openId={openId}
                 selection={selection}
                 onDelete={confirmDeleteSelected}
               />
@@ -93,11 +93,6 @@ export const ChatList = ({ projectId, items, titleOf }: Props) => {
         ))}
       </div>
       <SelectionActions selection={selection} onKeyDown={onKeyDown} onDelete={confirmDeleteSelected} />
-      <DeleteChatsDialog
-        projectId={projectId}
-        deleting={deleting}
-        onOpenChange={(open) => setDeleting((current) => ({ ...current, open }))}
-      />
     </>
   );
 };
