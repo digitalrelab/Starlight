@@ -15,18 +15,18 @@ const languageOf = (fileName: string) => LanguageDescription.matchFilename(langu
 
 export const preloadLanguage = (fileName: string) => languageOf(fileName)?.load();
 
-export interface CodeEditorProps extends Omit<EditorProps, "label" | "extensions" | "onSubmit"> {
+export interface CodeEditorProps extends Omit<EditorProps, "label" | "onSubmit"> {
   readonly fileName: string;
 }
 
-export const CodeEditor = ({ fileName, className, ...props }: CodeEditorProps) => {
+export const CodeEditor = ({ fileName, extensions = [], className, ...props }: CodeEditorProps) => {
   const language = languageOf(fileName);
   const support = language ? use(language.load()) : undefined;
   return (
     <Editor
       {...props}
       label={fileName}
-      extensions={support ? [code, support] : prose}
+      extensions={[support ? [code, support] : prose, extensions]}
       className={cn("code-editor", className)}
     />
   );

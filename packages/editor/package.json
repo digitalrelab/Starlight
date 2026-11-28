@@ -2,10 +2,15 @@
   "name": "@starlight/editor",
   "private": true,
   "type": "module",
+  "imports": {
+    "#*": "./src/*"
+  },
   "exports": {
     ".": "./src/editor.tsx",
     "./change": "./src/change.ts",
     "./code": "./src/code-editor.tsx",
+    "./find": "./src/find.ts",
+    "./store": "./src/store.ts",
     "./style.css": "./src/style.css"
   },
   "dependencies": {
