@@ -13,7 +13,7 @@ interface Bounds {
 type Widths = Readonly<Record<string, number>>;
 
 const COLUMN: Bounds = { min: 180, max: 560, fallback: 260 };
-const PREVIEW: Bounds = { min: 280, max: 720, fallback: 340 };
+const DETAIL: Bounds = { min: 280, max: 720, fallback: 340 };
 
 const toWidths = (value: unknown): Widths =>
   typeof value === "object" && value !== null
@@ -37,6 +37,6 @@ export const usePaneWidths = () => {
   const all = useStore(widths);
   return {
     column: (depth: number) => paneWidth(all, String(depth), COLUMN),
-    preview: paneWidth(all, "preview", PREVIEW),
+    detail: paneWidth(all, "preview", DETAIL),
   };
 };
