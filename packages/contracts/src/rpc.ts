@@ -8,7 +8,16 @@ import {
   ProviderSetupFailed,
   UsageHistory,
 } from "./agent.ts";
-import { Chat, ChatBusy, ChatDetail, ChatEvent, ChatId, ChatNotFound, ModelUnavailable } from "./chat.ts";
+import {
+  Chat,
+  ChatBusy,
+  ChatDetail,
+  ChatEvent,
+  ChatId,
+  ChatNotFound,
+  DeleteChatsOutcome,
+  ModelUnavailable,
+} from "./chat.ts";
 import { DiskUsage } from "./disk.ts";
 import { LocatedEntry } from "./location.ts";
 import { LinkBase, Reference } from "./reference.ts";
@@ -271,9 +280,9 @@ export class HostRpcs extends RpcGroup.make(
     payload: { chatId: ChatId },
     error: ChatNotFound,
   }),
-  Rpc.make("DeleteChat", {
-    payload: { chatId: ChatId },
-    error: ChatNotFound,
+  Rpc.make("DeleteChats", {
+    payload: { chatIds: Schema.Array(ChatId) },
+    success: DeleteChatsOutcome,
   }),
   Rpc.make("WatchChat", {
     payload: { chatId: ChatId },

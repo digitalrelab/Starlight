@@ -1,5 +1,5 @@
 import { formatItems, formatNumber } from "#renderer/lib/format.ts";
-import { type SelectionStore, useSelectedCount } from "./selection.ts";
+import { type SelectionStore, useSelectedCount } from "#renderer/lib/selection.ts";
 
 export const DirectoryFooter = ({
   selection,

@@ -14,9 +14,10 @@ import type { LayoutProps } from "./layouts/types.ts";
 import { ListingActions } from "./listing-actions.tsx";
 import { useLatest } from "#renderer/lib/use-latest.ts";
 import { useNamingSlot } from "./naming/use-naming-slot.tsx";
-import { createSelection, selectionId, useFollow } from "./selection.ts";
+import { selectionId, useFollow } from "./selection.ts";
 import { useDoubleClick } from "./use-double-click.ts";
 import { useDwell } from "./use-dwell.ts";
+import { createSelection } from "#renderer/lib/selection.ts";
 
 interface Props {
   readonly projectId: string;

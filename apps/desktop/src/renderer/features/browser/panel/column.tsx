@@ -7,18 +7,12 @@ import { EntryName } from "#renderer/features/files/entry-name.tsx";
 import { EntryIcon } from "#renderer/features/files/entry-icon.tsx";
 import { KindIcon, itemKindOf } from "#renderer/features/files/kind-icon.tsx";
 import { useDirectoryMedia } from "#renderer/features/files/directory-media.ts";
-import { itemIndexAt, modifiersOf, onListKey } from "#renderer/features/browser/layouts/events.ts";
+import { itemIndexAt, onListKey } from "#renderer/features/browser/layouts/events.ts";
 import { verticalStep } from "#renderer/lib/list-keys.ts";
 import { draftOf, fieldFor, type NamingSlot } from "#renderer/features/browser/layouts/naming-slot.ts";
 import { ROW_GAP } from "#renderer/features/browser/layouts/list-row.ts";
 import { ListingActions } from "#renderer/features/browser/listing-actions.tsx";
-import {
-  type Modifiers,
-  type SelectionStore,
-  selectionId,
-  useIsSelected,
-  useRevealFocus,
-} from "#renderer/features/browser/selection.ts";
+import { selectionId } from "#renderer/features/browser/selection.ts";
 import {
   columnTargetStyle,
   dragLabel,
@@ -30,6 +24,13 @@ import type { PathStep, Place } from "#renderer/features/browser/path.ts";
 import { useLatest } from "#renderer/lib/use-latest.ts";
 import { useColumnEntries } from "./entries.ts";
 import { useSettled } from "./use-settled.ts";
+import {
+  type Modifiers,
+  modifiersOf,
+  type SelectionStore,
+  useIsSelected,
+  useRevealFocus,
+} from "#renderer/lib/selection.ts";
 
 const ROW_HEIGHT = 28;
 const PADDING = 6;

@@ -1,27 +1,28 @@
 import { Delete02Icon, PencilEdit01Icon, PencilEdit02Icon } from "@hugeicons-pro/core-stroke-rounded";
 import { type Chat, chatReference } from "@starlight/client";
-import { ConfirmDialog, type Glyph, Menu, NavItem, RenameInput } from "@starlight/ui";
+import { type Glyph, Menu, NavItem, RenameInput } from "@starlight/ui";
 import { useMutation } from "@tanstack/react-query";
-import { Link, useNavigate, useParams } from "@tanstack/react-router";
+import { Link, useParams } from "@tanstack/react-router";
 import { useState } from "react";
 import { FavoriteMenuItem } from "#renderer/features/favorites/favorite-controls.tsx";
-import { chatLink, newChatLink } from "#renderer/features/navigation/chat-links.ts";
+import { chatLink } from "#renderer/features/navigation/chat-links.ts";
 import { useStarlight } from "#renderer/lib/context.ts";
-import { chatDraft, useHasDraft } from "./chat-drafts.ts";
+import { useHasDraft } from "./chat-drafts.ts";
+import type { RowSelection } from "./chat-selection.tsx";
+import { DeleteChatsDialog } from "./delete-chats-dialog.tsx";
 
 interface Props {
   readonly chat: Chat;
   readonly icon?: Glyph;
+  readonly selection?: RowSelection;
 }
 
-export const ChatItem = ({ chat, icon }: Props) => {
+export const ChatItem = ({ chat, icon, selection }: Props) => {
   const { id, projectId, title } = chat;
   const [renaming, setRenaming] = useState(false);
   const [deleting, setDeleting] = useState(false);
   const { mutations } = useStarlight();
   const rename = useMutation(mutations.renameChat());
-  const remove = useMutation(mutations.deleteChat());
-  const navigate = useNavigate();
   const { chatId } = useParams({ strict: false });
   const drafted = useHasDraft(id) && chatId !== id;
 
@@ -54,23 +55,19 @@ export const ChatItem = ({ chat, icon }: Props) => {
     <>
       <NavItem
         render={<Link {...chatLink(chat)} />}
-        menu={{ label: "Chat actions", items }}
+        menu={{ label: "Chat actions", items: selection ? selection.menuFor(items) : items }}
+        selected={selection?.selected}
+        onClick={selection?.onClick}
         icon={drafted ? PencilEdit01Icon : icon}
         tone={drafted ? "warning" : "neutral"}
       >
         {title}
       </NavItem>
-      <ConfirmDialog
-        open={deleting}
+      <DeleteChatsDialog
+        projectId={projectId}
+        title={title}
+        deleting={{ open: deleting, chats: [id], drafts: [] }}
         onOpenChange={setDeleting}
-        action="Delete chat"
-        subject={title}
-        message="The chat and its replies are deleted for good."
-        icon={Delete02Icon}
-        onConfirm={async () => {
-          if (chatId === id) await navigate(newChatLink(projectId));
-          remove.mutate(id, { onSuccess: () => chatDraft(id).set("") });
-        }}
       />
     </>
   );

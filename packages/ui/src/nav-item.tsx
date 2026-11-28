@@ -1,14 +1,14 @@
-import { MoreHorizontalIcon } from "@hugeicons-pro/core-stroke-rounded";
+import { Tick02Icon } from "@hugeicons-pro/core-stroke-rounded";
 import { mergeProps, useRender } from "@base-ui/react";
 import { cn } from "cn";
-import type { ReactNode } from "react";
-import { type Glyph, renderGlyph } from "./icon.tsx";
-import { IconButton } from "./icon-button.tsx";
-import { ContextMenu, Menu } from "./menu.tsx";
+import { type Glyph, Icon, renderGlyph } from "./icon.tsx";
+import { ContextMenu } from "./menu.tsx";
+import { type NavMenu, NavMenuButton } from "./nav-menu.tsx";
 
 export interface NavItemProps extends useRender.ComponentProps<"button"> {
   readonly icon?: Glyph | undefined;
-  readonly menu?: { readonly label: string; readonly items: ReactNode } | undefined;
+  readonly menu?: NavMenu | undefined;
+  readonly selected?: boolean | undefined;
   readonly tone?: "neutral" | "warning";
 }
 
@@ -30,7 +30,7 @@ const NavItemControl = ({
   className,
   children,
   ...props
-}: Omit<NavItemProps, "menu">) =>
+}: Omit<NavItemProps, "menu" | "selected">) =>
   useRender({
     render,
     defaultTagName: "button",
@@ -58,16 +58,34 @@ const NavItemControl = ({
     ),
   });
 
-export const NavItem = ({ menu, className, ...props }: NavItemProps) =>
+export const NavItem = ({ menu, selected = false, className, ...props }: NavItemProps) =>
   menu ? (
     <ContextMenu.Root>
       <div className="group/nav-item relative">
-        <ContextMenu.Trigger render={<NavItemControl className={cn("pr-8", className)} {...props} />} />
-        <div className="absolute inset-y-0 right-1 flex items-center opacity-0 group-focus-within/nav-item:opacity-100 group-hover/nav-item:opacity-100 group-engaged/nav-item:opacity-100">
-          <Menu.Root>
-            <Menu.Trigger render={<IconButton icon={MoreHorizontalIcon} label={menu.label} size="sm" />} />
-            <Menu.Popup>{menu.items}</Menu.Popup>
-          </Menu.Root>
+        <ContextMenu.Trigger
+          render={
+            <NavItemControl
+              className={cn(selected ? "bg-neutral pr-14 highlighted:bg-neutral-hovered" : "pr-8", className)}
+              {...props}
+            />
+          }
+        />
+        {selected ? (
+          <span
+            role="img"
+            aria-label="Selected"
+            className="pointer-events-none absolute inset-y-0 right-2 my-auto grid size-4 place-items-center rounded-full bg-selected-bold text-inverse"
+          >
+            <Icon icon={Tick02Icon} size={10} strokeWidth={2.5} />
+          </span>
+        ) : null}
+        <div
+          className={cn(
+            "absolute inset-y-0 flex items-center opacity-0 group-focus-within/nav-item:opacity-100 group-hover/nav-item:opacity-100 group-engaged/nav-item:opacity-100",
+            selected ? "right-7" : "right-1",
+          )}
+        >
+          <NavMenuButton {...menu} />
         </div>
       </div>
       <ContextMenu.Popup>{menu.items}</ContextMenu.Popup>

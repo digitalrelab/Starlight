@@ -10,6 +10,7 @@ import {
   type ChatDetail,
   type ChatEvent,
   type ChatId,
+  type DeleteChatsOutcome,
   ChatNotFound,
   type ModelChoice,
   ModelUnavailable,
@@ -47,6 +48,7 @@ const TITLE_LENGTH = 80;
 const BATCH_SIZE = 256;
 const BATCH_WINDOW = "33 millis";
 const SAVE_INTERVAL = "1 second";
+const DELETE_CONCURRENCY = 8;
 const UNSAVED = "This reply isn't saved yet. Starlight will keep trying.";
 
 const INLINE_LINK = /\[((?:\\.|[^\]\\])*)\]\([^)\s]*\)/g;
@@ -120,7 +122,7 @@ export class Chats extends Context.Service<
     ) => Effect.Effect<Chat, ChatNotFound | ChatBusy | ModelUnavailable, CurrentActor>;
     readonly rename: (id: ChatId, title: string) => Effect.Effect<Chat, ChatNotFound, CurrentActor>;
     readonly stop: (id: ChatId) => Effect.Effect<void, ChatNotFound, CurrentActor>;
-    readonly remove: (id: ChatId) => Effect.Effect<void, ChatNotFound, CurrentActor>;
+    readonly remove: (ids: ReadonlyArray<ChatId>) => Effect.Effect<DeleteChatsOutcome, never, CurrentActor>;
     readonly watch: (id: ChatId) => Stream.Stream<ChatEvent, ChatNotFound>;
     readonly settledTurns: Stream.Stream<AgentProviderId>;
   }
@@ -279,6 +281,18 @@ export class Chats extends Context.Service<
           };
         });
 
+      const removeChat = Effect.fnUntraced(function* (id: ChatId) {
+        const { chat, session } = yield* find(id);
+        yield* FiberMap.remove(turns, id);
+        yield* FiberMap.remove(retries, id);
+        drafts.delete(id);
+        unsaved.delete(id);
+        yield* store.remove(id);
+        const driver = drivers.get(chat.provider);
+        if (driver && Option.isSome(session)) yield* driver.forget(session.value);
+        yield* audit.record({ actor: yield* CurrentActor, action: "DeleteChat", target: id });
+      });
+
       for (const { chatId, reply } of yield* store.unfinished) {
         yield* store
           .append(chatId, { ...reply, parts: endParts(reply.parts, { _tag: "Stopped" }) })
@@ -315,16 +329,20 @@ export class Chats extends Context.Service<
           yield* finish(id, chat.provider, { _tag: "Stopped" });
           yield* audit.record({ actor: yield* CurrentActor, action: "StopReply", target: id });
         }),
-        remove: Effect.fn("Chats.remove")(function* (id) {
-          const { chat, session } = yield* find(id);
-          yield* FiberMap.remove(turns, id);
-          yield* FiberMap.remove(retries, id);
-          drafts.delete(id);
-          unsaved.delete(id);
-          yield* store.remove(id);
-          const driver = drivers.get(chat.provider);
-          if (driver && Option.isSome(session)) yield* driver.forget(session.value);
-          yield* audit.record({ actor: yield* CurrentActor, action: "DeleteChat", target: id });
+        remove: Effect.fn("Chats.remove")(function* (ids) {
+          const failures = yield* Effect.forEach(
+            ids,
+            (id) =>
+              removeChat(id).pipe(
+                Effect.as(Option.none<ChatId>()),
+                Effect.catchTag("ChatNotFound", () => Effect.succeed(Option.none<ChatId>())),
+                Effect.catchDefect((defect) =>
+                  Effect.as(Effect.logError("A chat could not be deleted", defect), Option.some(id)),
+                ),
+              ),
+            { concurrency: DELETE_CONCURRENCY },
+          );
+          return { failed: failures.flatMap(Option.toArray) };
         }),
         watch: (id) =>
           Stream.unwrap(

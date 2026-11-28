@@ -1,9 +1,10 @@
 import type { Entry } from "@starlight/client";
 import type { KeyboardEvent, MouseEvent, ReactElement } from "react";
 import { useTransfer } from "#renderer/features/browser/moving/transfer.ts";
-import { type Modifiers, selectionId, useIsSelected } from "#renderer/features/browser/selection.ts";
+import { selectionId } from "#renderer/features/browser/selection.ts";
 import { listTarget, type Step } from "#renderer/lib/list-keys.ts";
 import type { LayoutProps } from "./types.ts";
+import { isPlain, modifiersOf, onSelectionKey, useIsSelected } from "#renderer/lib/selection.ts";
 
 export type ItemHandlers = Pick<LayoutProps, "selection" | "scope" | "onHover">;
 
@@ -12,13 +13,6 @@ export interface ItemProps extends ItemHandlers {
   readonly entry: Entry;
   readonly field: ReactElement | undefined;
 }
-
-export const modifiersOf = (event: MouseEvent): Modifiers => ({
-  toggle: event.metaKey || event.ctrlKey,
-  extend: event.shiftKey,
-});
-
-export const isPlain = (event: MouseEvent) => !event.metaKey && !event.ctrlKey && !event.shiftKey;
 
 export const useItem = ({ index, entry, field, selection, scope, onHover }: ItemProps) => {
   const selected = useIsSelected(selection, selectionId(entry));
@@ -46,15 +40,12 @@ export const chosenEntry = ({ entries, selection }: Pick<ListHandlers, "entries"
 
 export const onListKey = (event: KeyboardEvent, list: ListHandlers, step: Step) => {
   const { selection } = list;
-  const mod = event.metaKey || event.ctrlKey;
+  if (onSelectionKey(event, selection)) return;
   if (event.key === "Enter") {
     const entry = chosenEntry(list);
     if (entry) list.onOpen(entry);
-  } else if (mod && !event.altKey && !event.shiftKey && event.key.toLowerCase() === "a")
-    selection.selectAll();
-  else if (event.key === "Escape" && selection.selectedCount() > 0) selection.clear();
-  else {
-    if (mod || event.altKey) return;
+  } else {
+    if (event.metaKey || event.ctrlKey || event.altKey) return;
     const from = selection.focusIndex();
     const last = selection.itemCount() - 1;
     const to = listTarget(event.key, from, last, step);
