@@ -1,5 +1,4 @@
 import { ChartLineData01Icon, DashboardSpeed02Icon, RefreshCwIcon } from "@hugeicons-pro/core-stroke-rounded";
-import type { AgentUsage } from "@starlight/client";
 import { cn, IconButton, SegmentedControl, SegmentedControlItem } from "@starlight/ui";
 import { useQuery, useSuspenseQuery } from "@tanstack/react-query";
 import { createFileRoute } from "@tanstack/react-router";
@@ -10,8 +9,6 @@ import { useStarlight } from "#renderer/lib/context.ts";
 import { useNow } from "#renderer/lib/use-now.ts";
 
 const TICK_MS = 60 * 1000;
-
-const FAILED: AgentUsage = { _tag: "Unavailable", message: "Couldn't check usage." };
 
 type View = "now" | "history";
 
@@ -29,8 +26,11 @@ function Usage() {
   const view: View = Route.useSearch().view ?? "now";
   const navigate = Route.useNavigate();
   const { data: providers } = useSuspenseQuery(queries.agentProviders());
-  const { data: usage, refetch, isFetching, isError } = useQuery(queries.agentUsage());
-  const { data: history } = useQuery({ ...queries.usageHistory(), enabled: view === "history" });
+  const { data: usage, refetch, isFetching, isError: usageFailed } = useQuery(queries.agentUsage());
+  const { data: history, isError: historyFailed } = useQuery({
+    ...queries.usageHistory(),
+    enabled: view === "history",
+  });
   const now = useNow(TICK_MS);
 
   return (
@@ -61,14 +61,19 @@ function Usage() {
     >
       {providers.map((provider) =>
         view === "history" ? (
-          <ProviderHistory key={provider.id} provider={provider} history={history} now={now} />
+          <ProviderHistory
+            key={provider.id}
+            provider={provider}
+            history={history}
+            failed={historyFailed}
+            now={now}
+          />
         ) : (
           <ProviderUsage
             key={provider.id}
             provider={provider}
-            usage={
-              usage?.find((entry) => entry.provider === provider.id)?.usage ?? (isError ? FAILED : undefined)
-            }
+            usage={usage?.find((entry) => entry.provider === provider.id)?.usage}
+            failed={usageFailed}
             now={now}
           />
         ),

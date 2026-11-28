@@ -7,12 +7,14 @@ const SKELETON_ROWS = 2;
 interface Props {
   readonly provider: AgentProvider;
   readonly usage: AgentUsage | undefined;
+  readonly failed: boolean;
   readonly now: number;
 }
 
-const Windows = ({ provider: { status }, usage, now }: Props) => {
+const Windows = ({ provider: { status }, usage, failed, now }: Props) => {
   if (status._tag === "NotReady") return <UsageMessage>{status.message}</UsageMessage>;
   if (usage === undefined) {
+    if (failed) return <UsageMessage>Couldn't check usage.</UsageMessage>;
     return Array.from({ length: SKELETON_ROWS }, (_, index) => <UsageWindowRowSkeleton key={index} />);
   }
   if (usage._tag === "Unavailable") return <UsageMessage>{usage.message}</UsageMessage>;

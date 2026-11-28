@@ -77,11 +77,13 @@ const Block = ({
 interface Props {
   readonly provider: AgentProvider;
   readonly history: UsageHistory | undefined;
+  readonly failed: boolean;
   readonly now: number;
 }
 
-const Charts = ({ provider, history, now }: Props) => {
+const Charts = ({ provider, history, failed, now }: Props) => {
   if (history === undefined) {
+    if (failed) return <UsageMessage>Couldn't load history.</UsageMessage>;
     return (
       <Block title={<Skeleton className="inline-block h-2.5 w-20 align-middle" />} aside={null}>
         <WindowChartSkeleton />
