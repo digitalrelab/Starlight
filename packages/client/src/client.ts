@@ -85,8 +85,8 @@ export const createClient = (ports: PortSources) => {
         host((c) => c.RenameEntry({ projectId: id(projectId), entry, sourceKey, name })),
       move: (projectId: string, directory: EntryRef, entries: ReadonlyArray<EntryIdentity>, into: EntryRef) =>
         host((c) => c.MoveEntries({ projectId: id(projectId), directory, entries, into })),
-      trash: (projectId: string, directory: EntryRef, names: ReadonlyArray<string>) =>
-        host((c) => c.TrashEntries({ projectId: id(projectId), directory, names })),
+      trash: (projectId: string, directory: EntryRef, entries: ReadonlyArray<EntryIdentity>) =>
+        host((c) => c.TrashEntries({ projectId: id(projectId), directory, entries })),
       watch: (projectId: string, onChange: (change: EntryChange) => void) =>
         watch("Entries", (c) => c.WatchEntries({ projectId: id(projectId) }), onChange),
       locate: (ref: EntryRef) => host((c) => c.LocateEntry({ ref })),

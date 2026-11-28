@@ -106,6 +106,14 @@ const lstatIfPresent = (path: string) =>
 const attempt = <A>(id: EntryId, task: () => Promise<A>) =>
   Effect.tryPromise({ try: task, catch: toSourceError(id) });
 
+const ensureKey = (id: EntryId, key: SourceKey) =>
+  attempt(id, () => lstat(id, EXACT)).pipe(
+    Effect.filterOrFail(
+      (s) => keyOf(s) === key,
+      () => sourceError(id, "Replaced", `Replaced: ${id}`),
+    ),
+  );
+
 const changed = (root: string, paths: ReadonlyArray<string>): SourceChange => ({
   _tag: "Changed",
   directories: [...new Set(paths.flatMap((path) => [dirname(path), path]))]
@@ -219,21 +227,22 @@ export const makeLocalSource = (desktop: Desktop["Service"]): SourceDriver => {
       );
     },
     move: (id, key, target) =>
-      Effect.all([attempt(id, () => lstat(id, EXACT)), attempt(target, () => lstatIfPresent(target))]).pipe(
+      ensureKey(id, key).pipe(
+        Effect.andThen(attempt(target, () => lstatIfPresent(target))),
         Effect.filterOrFail(
-          ([entry]) => keyOf(entry) === key,
-          () => sourceError(id, "Replaced", `Replaced: ${id}`),
-        ),
-        Effect.filterOrFail(
-          ([, taken]) => taken === undefined || (dirname(id) === dirname(target) && keyOf(taken) === key),
+          (taken) => taken === undefined || (dirname(id) === dirname(target) && keyOf(taken) === key),
           () => sourceError(target, "AlreadyExists", `Already exists: ${target}`),
         ),
         Effect.andThen(attempt(target, () => rename(id, target))),
         Effect.andThen(attempt(target, () => lstat(target, EXACT))),
         Effect.map((s) => toEntry(target, s)),
       ),
-    trash: (id) =>
-      desktop.trash(id).pipe(Effect.mapError(({ message }) => sourceError(id, "Unknown", message))),
+    trash: (id, key) =>
+      ensureKey(id, key).pipe(
+        Effect.andThen(
+          desktop.trash(id).pipe(Effect.mapError(({ message }) => sourceError(id, "Unknown", message))),
+        ),
+      ),
     watch,
     checkpoint,
     changesSince,
