@@ -72,7 +72,7 @@ export const FolderNavigation = ({
           return (
             <li key={key} title={entry.name}>
               {entry === current ? (
-                <div aria-current="true" className={cn(ROW, "bg-neutral")}>
+                <div aria-current="true" className={cn(ROW, "bg-selected text-selected")}>
                   {content}
                 </div>
               ) : (
