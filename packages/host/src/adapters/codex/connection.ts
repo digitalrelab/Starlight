@@ -1,6 +1,6 @@
 import { Effect, Option } from "effect";
 import { findCommand } from "#adapters/executable.ts";
-import { type AppServer, connectAppServer } from "./app-server.ts";
+import { type AppServer, startAppServer } from "./app-server.ts";
 
 const DISABLED_FEATURES = [
   "apps",
@@ -21,11 +21,6 @@ const DISABLED_FEATURES = [
   "view_image",
 ];
 
-interface EffectiveConfig {
-  readonly mcp_servers?: Record<string, unknown> | null;
-  readonly plugins?: Record<string, unknown> | null;
-}
-
 const off = (keys: ReadonlyArray<string>) => Object.fromEntries(keys.map((key) => [key, false]));
 
 export const findExecutable = findCommand("codex", [".local/bin/codex"]);
@@ -35,15 +30,12 @@ export interface Connection {
   readonly isolation: Record<string, unknown>;
   readonly plugins: ReadonlyArray<string>;
   readonly threads: Set<string>;
+  readonly endedTurns: Set<string>;
 }
 
-const open = async (workingDirectory: string): Promise<Connection> => {
-  const executable = await Effect.runPromise(findExecutable);
-  if (Option.isNone(executable)) throw new Error("Codex isn't installed.");
-  const server = await connectAppServer(executable.value);
-  const { config } = await server.request<{ config: EffectiveConfig }>("config/read", {
-    cwd: workingDirectory,
-  });
+const handshake = async (server: AppServer, workingDirectory: string): Promise<Connection> => {
+  await server.initialize();
+  const { config } = await server.request("config/read", { cwd: workingDirectory });
   return {
     server,
     isolation: {
@@ -55,7 +47,20 @@ const open = async (workingDirectory: string): Promise<Connection> => {
     },
     plugins: Object.keys(config.plugins ?? {}),
     threads: new Set(),
+    endedTurns: new Set(),
   };
+};
+
+const open = async (workingDirectory: string) => {
+  const executable = await Effect.runPromise(findExecutable);
+  if (Option.isNone(executable)) throw new Error("Codex isn't installed.");
+  const server = startAppServer(executable.value);
+  try {
+    return await handshake(server, workingDirectory);
+  } catch (error) {
+    server.retire();
+    throw error;
+  }
 };
 
 export const makeConnector = (workingDirectory: string) => {
