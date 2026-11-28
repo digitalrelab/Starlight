@@ -107,7 +107,7 @@ export interface SourceDriver {
     kind: CreatableKind,
   ) => Effect.Effect<SourceEntry, SourceError>;
   readonly move: (id: EntryId, key: SourceKey, target: EntryId) => Effect.Effect<SourceEntry, SourceError>;
-  readonly trash: (id: EntryId) => Effect.Effect<void, SourceError>;
+  readonly trash: (id: EntryId, key: SourceKey) => Effect.Effect<void, SourceError>;
   readonly watch: (
     root: EntryId,
     onChange: (change: SourceChange) => void,
