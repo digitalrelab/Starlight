@@ -10,7 +10,12 @@ import { Effect, Option } from "effect";
 
 const SERVER = "starlight";
 
+const PREFIX = `mcp__${SERVER}__`;
+
 export const ALLOWED_TOOLS = [`mcp__${SERVER}`];
+
+export const toolNameOf = (qualified: string) =>
+  qualified.startsWith(PREFIX) ? qualified.slice(PREFIX.length) : qualified;
 
 const toCallToolResult = ({ content, failed }: AgentToolResult): CallToolResult => ({
   content: content.map((item) =>

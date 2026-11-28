@@ -1,5 +1,13 @@
 import { randomUUID } from "node:crypto";
-import { AgentProviderId, ChatMessage, type Chat, ChatId, ModelId, ProjectId } from "@starlight/contracts";
+import {
+  AgentProviderId,
+  ChatMessage,
+  type Chat,
+  ChatId,
+  MessagePart,
+  ModelId,
+  ProjectId,
+} from "@starlight/contracts";
 import { ChatStore } from "@starlight/core";
 import { Effect, Layer, Option, Schema } from "effect";
 import { SqlClient, SqlSchema } from "effect/sql";
@@ -21,7 +29,7 @@ const ChatRow = Schema.Struct({
 const MessageRow = Schema.Struct({
   id: Schema.String,
   role: ChatMessage.fields.role,
-  text: Schema.String,
+  parts: Schema.fromJsonString(Schema.Array(MessagePart)),
   created_at: Schema.Number,
 });
 
@@ -39,7 +47,7 @@ const toChat = (row: typeof ChatRow.Type): Chat => ({
 const toMessage = (row: typeof MessageRow.Type): ChatMessage => ({
   id: row.id,
   role: row.role,
-  text: row.text,
+  parts: row.parts,
   createdAt: row.created_at,
 });
 
@@ -71,7 +79,7 @@ export const SqliteChatStoreLive = Layer.effect(ChatStore)(
       Request: ChatId,
       Result: MessageRow,
       execute: (id) =>
-        sql`SELECT id, role, text, created_at FROM chat_messages WHERE chat_id = ${id} ORDER BY created_at`,
+        sql`SELECT id, role, parts, created_at FROM chat_messages WHERE chat_id = ${id} ORDER BY created_at`,
     });
 
     return ChatStore.of({
@@ -120,8 +128,8 @@ export const SqliteChatStoreLive = Layer.effect(ChatStore)(
           .withTransaction(
             Effect.gen(function* () {
               yield* sql`
-                INSERT INTO chat_messages (id, chat_id, role, text, created_at)
-                VALUES (${message.id}, ${id}, ${message.role}, ${message.text}, ${message.createdAt})
+                INSERT INTO chat_messages (id, chat_id, role, parts, created_at)
+                VALUES (${message.id}, ${id}, ${message.role}, ${JSON.stringify(message.parts)}, ${message.createdAt})
               `;
               yield* sql`UPDATE chats SET updated_at = ${message.createdAt} WHERE id = ${id}`;
             }),

@@ -11,13 +11,14 @@ import { TrashDialog, type Trashing } from "./trash-dialog.tsx";
 
 interface Props extends NewEntryOptions {
   readonly selection: SelectionStore;
+  readonly disabled?: boolean;
   readonly children: ReactNode;
 }
 
 const isTrashKey = (event: KeyboardEvent) =>
   (event.metaKey || event.ctrlKey) && !event.altKey && !event.shiftKey && event.key === "Backspace";
 
-export const ListingActions = ({ selection, children, ...options }: Props) => {
+export const ListingActions = ({ selection, disabled, children, ...options }: Props) => {
   const { projectId, directory, entries } = options;
   const { onOpenChange, finalFocus, start } = useNamingMenu();
   const pick = useNewEntry(options);
@@ -32,11 +33,12 @@ export const ListingActions = ({ selection, children, ...options }: Props) => {
 
   return (
     <>
-      <ContextMenu.Root onOpenChange={onOpenChange}>
+      <ContextMenu.Root disabled={disabled} onOpenChange={onOpenChange}>
         <ContextMenu.Trigger
           ref={listing}
           render={<div className="contents" />}
           onContextMenu={(event) => {
+            if (disabled) return;
             const index = itemIndexAt(event.target);
             const entry = index === null ? undefined : entries[index];
             if (index !== null && entry && !selection.has(selectionId(entry)))
@@ -44,7 +46,7 @@ export const ListingActions = ({ selection, children, ...options }: Props) => {
             setTarget(entry ?? null);
           }}
           onKeyDown={(event) => {
-            if (!isTrashKey(event)) return;
+            if (disabled || !isTrashKey(event)) return;
             event.preventDefault();
             confirmTrash();
           }}

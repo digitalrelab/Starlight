@@ -3,6 +3,7 @@ import {
   mediaTypeOf,
   type ProjectId,
   referenceOf,
+  referenceUrl,
   relativePathOf,
   relativeUrlOf,
 } from "@starlight/contracts";
@@ -10,8 +11,8 @@ import { Context, Data, Effect, Layer, Schema, Stream } from "effect";
 import { Base64 } from "effect/encoding";
 import { Entries } from "./entries.ts";
 import { Files } from "./files.ts";
-import { Projects } from "./projects.ts";
 import type { AgentToolkit, AgentToolResult } from "./ports.ts";
+import { Projects } from "./projects.ts";
 
 const READ_LIMIT = 4 * 1024 * 1024;
 const IMAGE_LIMIT = 3.75 * 1024 * 1024;
@@ -30,8 +31,9 @@ const text = (value: string, failed = false): AgentToolResult => ({
   failed,
 });
 
-const linkTo = (name: string, path: string) =>
-  `[${name.replace(/[[\]\\]/g, "\\$&")}](${relativeUrlOf(path)})`;
+const markdownLink = (label: string, url: string) => `[${label.replace(/[[\]\\]/g, "\\$&")}](${url})`;
+
+const linkTo = (name: string, path: string) => markdownLink(name, relativeUrlOf(path));
 
 const describe = (entry: Entry, path: string) =>
   entry.kind === "directory"
@@ -56,6 +58,7 @@ const tool = <A>(
   name: string,
   description: string,
   input: Schema.Codec<A, unknown>,
+  title: (projectId: ProjectId, input: A) => Effect.Effect<string>,
   use: (projectId: ProjectId, input: A) => Effect.Effect<AgentToolResult, { readonly message: string }>,
 ) => ({
   name,
@@ -65,6 +68,11 @@ const tool = <A>(
     Schema.decodeUnknownEffect(input)(raw).pipe(
       Effect.flatMap((decoded) => use(projectId, decoded)),
       Effect.catch((error) => Effect.succeed(text(error.message, true))),
+    ),
+  title: (projectId: ProjectId, raw: unknown) =>
+    Schema.decodeUnknownEffect(input)(raw).pipe(
+      Effect.flatMap((decoded) => title(projectId, decoded)),
+      Effect.option,
     ),
 });
 
@@ -89,6 +97,14 @@ export class AgentTools extends Context.Service<
           : projects.resolvePath(projectId, path);
       };
 
+      const linked = (projectId: ProjectId, link: string, fallback: string) =>
+        Effect.gen(function* () {
+          const ref = yield* entryOf(projectId, link);
+          const driver = yield* projects.driverFor(ref.source);
+          const entry = yield* driver.stat(ref.id);
+          return markdownLink(entry.name, referenceUrl({ _tag: "Entry", ref }));
+        }).pipe(Effect.orElseSucceed(() => fallback));
+
       const tools = [
         tool(
           "list_folder",
@@ -100,6 +116,10 @@ export class AgentTools extends Context.Service<
               }),
             ),
           }),
+          (projectId, { link }) =>
+            link === undefined
+              ? Effect.succeed("Listed the project’s folders")
+              : Effect.map(linked(projectId, link, "a folder"), (folder) => `Listed ${folder}`),
           (projectId, { link }) =>
             Effect.gen(function* () {
               const directory = link === undefined ? null : yield* entryOf(projectId, link);
@@ -124,6 +144,10 @@ export class AgentTools extends Context.Service<
               Line.annotate({ description: `How many lines to read, ${LINE_LIMIT} at most.` }),
             ),
           }),
+          (projectId, { link, offset = 1 }) =>
+            Effect.map(linked(projectId, link, "a file"), (file) =>
+              offset === 1 ? `Read ${file}` : `Read ${file} from line ${offset}`,
+            ),
           (projectId, { link, offset = 1, limit = LINE_LIMIT }) =>
             Effect.gen(function* () {
               const { entry, content } = yield* files.read(
@@ -148,6 +172,8 @@ export class AgentTools extends Context.Service<
         ),
       ];
 
+      const byName = new Map(tools.map((candidate) => [candidate.name, candidate]));
+
       const definitions = tools.map(({ name, description, parameters }) => ({
         name,
         description,
@@ -159,8 +185,8 @@ export class AgentTools extends Context.Service<
           instructions: INSTRUCTIONS,
           tools: definitions,
           call: (name, input) =>
-            tools.find((candidate) => candidate.name === name)?.call(projectId, input) ??
-            Effect.succeed(text(`Unknown tool: ${name}`, true)),
+            byName.get(name)?.call(projectId, input) ?? Effect.succeed(text(`Unknown tool: ${name}`, true)),
+          title: (name, input) => byName.get(name)?.title(projectId, input) ?? Effect.succeedNone,
         }),
       });
     }),
