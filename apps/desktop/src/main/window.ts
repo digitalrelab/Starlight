@@ -43,7 +43,9 @@ export const createWindow = () => {
     if (EXTERNAL_URL.test(url)) void shell.openExternal(url);
     return { action: "deny" };
   });
-  window.webContents.on("will-navigate", (event) => event.preventDefault());
+  window.webContents.on("will-navigate", (event) => {
+    if (event.url !== window.webContents.getURL()) event.preventDefault();
+  });
   watchMenu(window);
 
   const devUrl = process.env["ELECTRON_RENDERER_URL"];
