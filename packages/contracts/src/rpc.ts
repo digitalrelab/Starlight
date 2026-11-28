@@ -164,7 +164,7 @@ export class HostRpcs extends RpcGroup.make(
   Rpc.make("WatchEntries", {
     payload: { projectId: ProjectId },
     success: EntryChange,
-    error: Schema.Union([ProjectNotFound, SourceUnavailable, SourceError]),
+    error: Schema.Union([ProjectNotFound, SourceUnavailable]),
     stream: true,
   }),
   Rpc.make("ListFavorites", {

@@ -242,11 +242,11 @@ export const FavoriteFollowerLive = Layer.effectDiscard(
     const favorites = yield* Favorites;
     const index = yield* EntryIndex;
     const projects = yield* Projects;
-    yield* keepRunning("Following favorites", () =>
-      Stream.merge(index.changes, projects.watchAll).pipe(
-        Stream.debounce(SETTLE),
-        Stream.runForEach(() => favorites.followMoves),
-      ),
-    ).pipe(Effect.forkScoped);
+    yield* Stream.merge(index.changes, projects.watchAll).pipe(
+      Stream.debounce(SETTLE),
+      Stream.runForEach(() => favorites.followMoves),
+      keepRunning("Following favorites"),
+      Effect.forkScoped,
+    );
   }),
 );

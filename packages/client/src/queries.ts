@@ -1,6 +1,5 @@
 import {
   experimental_streamedQuery as streamedQuery,
-  focusManager,
   mutationOptions,
   queryOptions,
   type QueryClient,
@@ -516,22 +515,10 @@ const createSubscriptions = (client: StarlightClient, queryClient: QueryClient, 
       }
     });
   },
-  favorites: (projectId: string) => {
-    const start = () =>
-      client.favorites.watch(projectId, (favorites) => {
-        queryClient.setQueryData(queries.favorites(projectId).queryKey, favorites);
-      });
-    let stop = start();
-    const unsubscribe = focusManager.subscribe((focused) => {
-      if (!focused) return;
-      stop();
-      stop = start();
-    });
-    return () => {
-      unsubscribe();
-      stop();
-    };
-  },
+  favorites: (projectId: string) =>
+    client.favorites.watch(projectId, (favorites) => {
+      queryClient.setQueryData(queries.favorites(projectId).queryKey, favorites);
+    }),
   repository: (projectId: string, directory: EntryRef) =>
     client.repositories.watch(projectId, directory, (repository) =>
       queryClient.setQueryData(queries.repository(projectId, directory).queryKey, repository),

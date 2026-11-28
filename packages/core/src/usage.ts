@@ -96,11 +96,11 @@ export const UsageSamplerLive = Layer.effectDiscard(
   Effect.gen(function* () {
     const usage = yield* Usage;
     const chats = yield* Chats;
-    yield* keepRunning("Sampling usage", () =>
-      Stream.tick(SAMPLE_INTERVAL).pipe(
-        Stream.merge(chats.settledTurns.pipe(Stream.debounce(SETTLE_DELAY))),
-        Stream.runForEach(() => usage.read),
-      ),
-    ).pipe(Effect.forkScoped);
+    yield* Stream.tick(SAMPLE_INTERVAL).pipe(
+      Stream.merge(chats.settledTurns.pipe(Stream.debounce(SETTLE_DELAY))),
+      Stream.runForEach(() => usage.read),
+      keepRunning("Sampling usage"),
+      Effect.forkScoped,
+    );
   }),
 );

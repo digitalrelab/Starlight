@@ -59,17 +59,17 @@ export const CatalogerLive = Layer.effectDiscard(
         ).pipe(Effect.andThen(sweep(source, driver, version, last)));
       });
 
-    yield* keepRunning("Cataloging", () =>
-      Stream.concat(Stream.succeed(undefined), index.changes).pipe(
-        Stream.debounce(SETTLE),
-        Stream.runForEach(() =>
-          Effect.forEach(
-            drivers,
-            ([source, driver]) => sweep(source, driver, catalog.versionOf(driver), null),
-            { discard: true },
-          ),
+    yield* Stream.concat(Stream.succeed(undefined), index.changes).pipe(
+      Stream.debounce(SETTLE),
+      Stream.runForEach(() =>
+        Effect.forEach(
+          drivers,
+          ([source, driver]) => sweep(source, driver, catalog.versionOf(driver), null),
+          { discard: true },
         ),
       ),
-    ).pipe(Effect.forkScoped);
+      keepRunning("Cataloging"),
+      Effect.forkScoped,
+    );
   }),
 );

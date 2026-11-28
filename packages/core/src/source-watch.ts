@@ -43,44 +43,40 @@ export class SourceWatch extends Context.Service<
     Effect.gen(function* () {
       const projects = yield* Projects;
 
-      const watchWhilePresent = Effect.fnUntraced(function* (
-        driver: SourceDriver,
-        root: EntryRef,
-        feed: PubSub.PubSub<SourceChange>,
-        ready: Deferred.Deferred<void>,
-      ) {
-        const found = yield* statIfExists(driver, root);
-        if (Option.isNone(found)) {
-          yield* Deferred.succeed(ready, undefined);
-          return yield* Effect.sleep(PRESENCE_INTERVAL);
-        }
-        const activity = yield* PubSub.subscribe(feed);
-        yield* driver.watch(root.id, (change) => PubSub.publishUnsafe(feed, change));
-        if (!(yield* Deferred.succeed(ready, undefined))) yield* PubSub.publish(feed, resync);
-        yield* Stream.merge(Stream.tick(PRESENCE_INTERVAL), Stream.fromSubscription(activity)).pipe(
-          Stream.buffer({ capacity: 1, strategy: "sliding" }),
-          Stream.mapEffect(() => statIfExists(driver, root)),
-          Stream.takeUntil((current) => !Option.exists(current, ({ key }) => key === found.value.key)),
-          Stream.runDrain,
-        );
-        yield* PubSub.publish(feed, resync);
-      }, Effect.scoped);
-
       const feeds = yield* RcMap.make({
-        lookup: (root: EntryRef) =>
-          Effect.gen(function* () {
-            const driver = yield* projects.driverFor(root.source);
-            const feed = yield* PubSub.unbounded<SourceChange>();
-            const ready = yield* Deferred.make<void>();
-            yield* keepRunning(`Watching ${root.id}`, () =>
-              watchWhilePresent(driver, root, feed, ready).pipe(
-                Effect.tapCause(() => Deferred.succeed(ready, undefined)),
-                Effect.forever,
-              ),
-            ).pipe(Effect.forkScoped);
-            yield* Deferred.await(ready);
-            return feed;
-          }),
+        lookup: Effect.fnUntraced(function* (root: EntryRef) {
+          const driver = yield* projects.driverFor(root.source);
+          const feed = yield* PubSub.unbounded<SourceChange>();
+          const ready = yield* Deferred.make<void>();
+
+          const watchWhilePresent = Effect.gen(function* () {
+            const found = yield* statIfExists(driver, root);
+            if (Option.isNone(found)) {
+              yield* Deferred.succeed(ready, undefined);
+              return yield* Effect.sleep(PRESENCE_INTERVAL);
+            }
+            const activity = yield* PubSub.subscribe(feed);
+            yield* driver.watch(root.id, (change) => PubSub.publishUnsafe(feed, change));
+            if (!(yield* Deferred.succeed(ready, undefined))) yield* PubSub.publish(feed, resync);
+            yield* Stream.merge(Stream.tick(PRESENCE_INTERVAL), Stream.fromSubscription(activity)).pipe(
+              Stream.buffer({ capacity: 1, strategy: "sliding" }),
+              Stream.mapEffect(() => statIfExists(driver, root)),
+              Stream.takeUntil((current) => !Option.exists(current, ({ key }) => key === found.value.key)),
+              Stream.runDrain,
+            );
+            yield* PubSub.publish(feed, resync);
+          });
+
+          yield* watchWhilePresent.pipe(
+            Effect.scoped,
+            Effect.tapCause(() => Deferred.succeed(ready, undefined)),
+            Effect.forever,
+            keepRunning(`Watching ${root.id}`),
+            Effect.forkScoped,
+          );
+          yield* Deferred.await(ready);
+          return feed;
+        }),
       });
 
       return SourceWatch.of({

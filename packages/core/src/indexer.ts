@@ -12,8 +12,6 @@ const CHANGE_BATCH = 256;
 const CHANGE_WINDOW: Duration.Input = "250 millis";
 const CHECKPOINT_INTERVAL: Duration.Input = "5 minutes";
 
-const checkpointDue = Stream.tick(CHECKPOINT_INTERVAL).pipe(Stream.drop(1), Stream.as(resync));
-
 interface Root {
   readonly ref: EntryRef;
   readonly driver: SourceDriver;
@@ -83,23 +81,31 @@ export const IndexerLive = Layer.effectDiscard(
       yield* missed._tag === "Resync"
         ? reconcile(root, [root.ref.id], true)
         : reconcileChanges(root, [missed]);
-      if (Option.isSome(next)) yield* checkpoints.save(root.ref, { token: next.value, patterns });
+      yield* Option.match(next, {
+        onNone: () => checkpoints.remove(root.ref),
+        onSome: (token) => checkpoints.save(root.ref, { token, patterns }),
+      });
     });
 
+    const checkpointDue = (root: Root) =>
+      Stream.tick(CHECKPOINT_INTERVAL).pipe(
+        Stream.drop(1),
+        Stream.filterEffect(() => Effect.map(checkpoints.get(root.ref), Option.isSome)),
+        Stream.as(resync),
+      );
+
     const follow = (root: Root) =>
-      keepRunning(`Indexing ${root.ref.id}`, (restarted) =>
-        (restarted ? checkpoints.remove(root.ref) : Effect.void).pipe(
-          Effect.andThen(
-            Stream.merge(sourceWatch.changes(root.ref), checkpointDue).pipe(
-              Stream.groupedWithin(CHANGE_BATCH, CHANGE_WINDOW),
-              Stream.runForEach((changes) =>
-                changes.some((change) => change._tag === "Resync")
-                  ? catchUp(root)
-                  : reconcileChanges(root, changes),
-              ),
-            ),
-          ),
+      Stream.merge(sourceWatch.changes(root.ref), checkpointDue(root)).pipe(
+        Stream.groupedWithin(CHANGE_BATCH, CHANGE_WINDOW),
+        Stream.runForEach((changes) =>
+          changes.some((change) => change._tag === "Resync")
+            ? catchUp(root)
+            : reconcileChanges(root, changes),
         ),
+        Effect.tapCause(() =>
+          checkpoints.remove(root.ref).pipe(keepRunning(`Removing the checkpoint of ${root.ref.id}`)),
+        ),
+        keepRunning(`Indexing ${root.ref.id}`),
       );
 
     const resolve = (refs: Iterable<EntryRef>) =>
@@ -146,15 +152,13 @@ export const IndexerLive = Layer.effectDiscard(
       yield* Ref.set(indexed, next);
     });
 
-    yield* keepRunning("Tracking project folders", () =>
-      Stream.merge(
-        Stream.map(projects.watchAll, (all) => ({ all, restart: false })),
-        Stream.mapEffect(rules.changes, () => Effect.map(projects.list, (all) => ({ all, restart: true }))),
-      ).pipe(
-        Stream.runForEach(({ all, restart }) =>
-          Effect.flatMap(rootsOf(all), (roots) => apply(roots, restart)),
-        ),
-      ),
-    ).pipe(Effect.forkScoped);
+    yield* Stream.merge(
+      Stream.map(projects.watchAll, (all) => ({ all, restart: false })),
+      Stream.mapEffect(rules.changes, () => Effect.map(projects.list, (all) => ({ all, restart: true }))),
+    ).pipe(
+      Stream.runForEach(({ all, restart }) => Effect.flatMap(rootsOf(all), (roots) => apply(roots, restart))),
+      keepRunning("Tracking project folders"),
+      Effect.forkScoped,
+    );
   }),
 );
