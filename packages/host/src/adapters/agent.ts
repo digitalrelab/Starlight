@@ -26,7 +26,7 @@ export const readUsage = <A>(
     Effect.flatMap((response) =>
       Effect.try({
         try: () => toUsage(response),
-        catch: (cause) => new Error(`${name} reported usage Starlight can't read.`, { cause }),
+        catch: () => new Error(`${name} reported usage Starlight can't read.`),
       }),
     ),
     Effect.timeoutOrElse({
