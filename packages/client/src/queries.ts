@@ -74,6 +74,9 @@ const createQueries = (client: StarlightClient) => ({
   entryLocation: (ref: EntryRef) =>
     queryOptions({ queryKey: ["entryLocation", entryKey(ref)], queryFn: () => client.entries.locate(ref) }),
 
+  ignorePatterns: () =>
+    queryOptions({ queryKey: ["ignorePatterns"], queryFn: () => client.entries.ignorePatterns() }),
+
   resolvedEntry: (from: EntryRef, path: string) =>
     queryOptions({
       queryKey: ["resolvedEntry", entryKey(from), path],
@@ -146,6 +149,12 @@ const cacheProject = (queryClient: QueryClient, queries: Queries, project: Proje
 
 const createMutations = (client: StarlightClient, queryClient: QueryClient, queries: Queries) => ({
   pickDirectory: () => mutationOptions({ mutationFn: () => client.shell.pickDirectory() }),
+
+  setIgnorePatterns: () =>
+    mutationOptions({
+      mutationFn: (patterns: ReadonlyArray<string>) => client.entries.setIgnorePatterns(patterns),
+      onSuccess: (patterns) => queryClient.setQueryData(queries.ignorePatterns().queryKey, patterns),
+    }),
 
   checkForUpdates: () => mutationOptions({ mutationFn: () => client.updates.check() }),
 
