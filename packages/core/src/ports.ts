@@ -17,6 +17,7 @@ import type {
   Mount,
   SourceError,
   SourceId,
+  SourceKey,
   FileToken,
   FileId,
   IgnorePattern,
@@ -35,7 +36,7 @@ import { Context, Data, type Effect, type JsonSchema, type Option, type Scope, t
 
 export interface SourceEntry {
   readonly id: EntryId;
-  readonly key: string;
+  readonly key: SourceKey;
   readonly name: string;
   readonly kind: EntryKind;
   readonly size: number;
@@ -105,7 +106,7 @@ export interface SourceDriver {
     name: string,
     kind: CreatableKind,
   ) => Effect.Effect<SourceEntry, SourceError>;
-  readonly rename: (id: EntryId, name: string) => Effect.Effect<SourceEntry, SourceError>;
+  readonly rename: (id: EntryId, key: SourceKey, name: string) => Effect.Effect<SourceEntry, SourceError>;
   readonly trash: (id: EntryId) => Effect.Effect<void, SourceError>;
   readonly watch: (
     root: EntryId,
@@ -180,7 +181,7 @@ export class EntryStore extends Context.Service<
     readonly children: (source: SourceId, directory: EntryId) => Effect.Effect<ReadonlyArray<StoredEntry>>;
     readonly withKeys: (
       source: SourceId,
-      keys: ReadonlyArray<string>,
+      keys: ReadonlyArray<SourceKey>,
     ) => Effect.Effect<ReadonlyArray<StoredEntry>>;
     readonly save: (
       source: SourceId,

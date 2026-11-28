@@ -7,13 +7,13 @@ import { NAME_TEXT, splitName } from "./entry-name.tsx";
 
 export type NameDraft = { readonly name: string; readonly problem: string | null } & (
   | { readonly target: null; readonly kind: CreatableKind }
-  | { readonly target: EntryRef; readonly kind: Entry["kind"] }
+  | ({ readonly target: EntryRef } & Pick<Entry, "sourceKey" | "kind">)
 );
 
 export type FinalFocus = (field: HTMLInputElement) => HTMLElement | null | undefined;
 
-export const renameDraft = ({ ref, kind, name }: Entry) =>
-  ({ target: ref, kind, name, problem: null }) satisfies NameDraft;
+export const renameDraft = ({ ref, sourceKey, kind, name }: Entry) =>
+  ({ target: ref, sourceKey, kind, name, problem: null }) satisfies NameDraft;
 
 const stopPropagation = (event: SyntheticEvent) => event.stopPropagation();
 
@@ -55,7 +55,11 @@ export const NameField = ({ projectId, directory, draft, className, onNamed, onE
     if (trimmed === "" || (draft.target !== null && trimmed === draft.name)) return end();
     if (save.isPending || problem) return;
     const base = { projectId, directory, name: trimmed };
-    save.mutate(draft.target === null ? { ...base, kind: draft.kind } : { ...base, entry: draft.target }, {
+    const request =
+      draft.target === null
+        ? { ...base, kind: draft.kind }
+        : { ...base, entry: draft.target, sourceKey: draft.sourceKey };
+    save.mutate(request, {
       onSuccess: (named) => {
         end();
         onNamed?.(named);

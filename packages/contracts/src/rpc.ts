@@ -23,7 +23,7 @@ import {
   PathNotFound,
   ProjectNotFound,
 } from "./errors.ts";
-import { EntryRef, ProjectId } from "./ids.ts";
+import { EntryRef, ProjectId, SourceKey } from "./ids.ts";
 import { IgnorePattern } from "./ignore.ts";
 import { FileDetails, FileSource, FileVersion, Media, MediaUpdate } from "./media.ts";
 import { ColorQuery, EntryMatch, ReferenceMatch } from "./search.ts";
@@ -81,7 +81,7 @@ export class HostRpcs extends RpcGroup.make(
     error: NamingError,
   }),
   Rpc.make("RenameEntry", {
-    payload: { projectId: ProjectId, entry: EntryRef, name: Schema.NonEmptyString },
+    payload: { projectId: ProjectId, entry: EntryRef, sourceKey: SourceKey, name: Schema.NonEmptyString },
     success: EntryRef,
     error: NamingError,
   }),

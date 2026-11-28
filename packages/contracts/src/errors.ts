@@ -67,6 +67,7 @@ export class SourceError extends Schema.TaggedError<SourceError>()("SourceError"
   reason: Schema.Literals([
     "NotFound",
     "AlreadyExists",
+    "Replaced",
     "PermissionDenied",
     "ReadOnly",
     "NameTooLong",
@@ -81,6 +82,8 @@ export class SourceError extends Schema.TaggedError<SourceError>()("SourceError"
         return `${name} no longer exists.`;
       case "AlreadyExists":
         return `${name} already exists.`;
+      case "Replaced":
+        return `${name} was replaced by another item.`;
       case "PermissionDenied":
         return `You don’t have permission to access ${name}.`;
       case "ReadOnly":
