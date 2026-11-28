@@ -1,4 +1,3 @@
-import { LinkUpdate } from "./link-update.ts";
 import { Schema } from "effect";
 import { Rpc, RpcGroup } from "effect/rpc";
 import {
@@ -20,6 +19,7 @@ import {
   ModelUnavailable,
 } from "./chat.ts";
 import { DiskUsage } from "./disk.ts";
+import { LinkUpdate } from "./link-update.ts";
 import { LocatedEntry } from "./location.ts";
 import { LinkBase, Reference } from "./reference.ts";
 import { CreatableKind, EntryChange, EntryIdentity, Listing, MoveOutcome, TrashOutcome } from "./entry.ts";

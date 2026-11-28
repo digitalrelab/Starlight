@@ -1,3 +1,4 @@
+import type { SyntaxNode } from "@lezer/common";
 import {
   autolinkTextOf,
   autolinkUrl,
@@ -8,7 +9,6 @@ import {
   safeUrl,
   targetOf,
 } from "@starlight/markdown-syntax";
-import type { SyntaxNode } from "@lezer/common";
 import { cn } from "cn";
 import { createElement, Fragment, memo, type ReactNode, useState } from "react";
 import { CodeBlock } from "./code-block.tsx";

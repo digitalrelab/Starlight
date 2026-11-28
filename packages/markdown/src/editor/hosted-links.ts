@@ -1,6 +1,6 @@
-import { destinationOf, unescape } from "@starlight/markdown-syntax";
 import { type EditorState, Facet } from "@codemirror/state";
 import type { SyntaxNode } from "@lezer/common";
+import { destinationOf, unescape } from "@starlight/markdown-syntax";
 import { createStore, type ReadableStore } from "@starlight/store";
 
 export interface HostedLink {
