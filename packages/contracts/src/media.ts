@@ -54,7 +54,6 @@ export type FileSource = typeof FileSource.Type;
 export const FileDetails = Schema.Struct({
   fileId: FileId,
   dimensions: Schema.NullOr(Dimensions),
-  duration: Schema.NullOr(Schema.Number),
   palette: Palette,
   properties: Schema.Array(Property),
 });

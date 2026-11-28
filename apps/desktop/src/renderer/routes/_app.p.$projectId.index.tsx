@@ -6,6 +6,7 @@ import {
   entryReference,
   hasOneFolder,
 } from "@starlight/client";
+import { useStore } from "@starlight/store";
 import { useSuspenseQuery } from "@tanstack/react-query";
 import {
   createFileRoute,
@@ -42,7 +43,6 @@ import { PageHeader } from "#renderer/features/shell/page-header.tsx";
 import { FileViewer } from "#renderer/features/viewer/file-viewer.tsx";
 import { AddMountButton } from "#renderer/features/projects/add-mount-button.tsx";
 import { useStarlight } from "#renderer/lib/context.ts";
-import { useStore } from "#renderer/lib/store.ts";
 
 export const Route = createFileRoute("/_app/p/$projectId/")({
   validateSearch: parseDirectorySearch,
@@ -82,7 +82,8 @@ function Browser() {
   const preference = layoutPreference(projectId);
   const layout = useStore(preference);
   const Layout = layouts[layout].component;
-  const entries = useListedEntries(projectId)(listing);
+  const listed = useListedEntries(projectId);
+  const entries = listed(listing);
   useEffect(() => subscriptions.entries(projectId), [subscriptions, projectId]);
 
   const showFile = (shown: EntryRef) => {
@@ -151,7 +152,7 @@ function Browser() {
           projectId={projectId}
           directory={directory}
           directoryName={directoryName}
-          entries={entries}
+          entries={listed(listing, file)}
           file={file}
           composing={composing === entryKey(file)}
           onShow={showFile}

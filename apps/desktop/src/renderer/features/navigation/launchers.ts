@@ -1,6 +1,6 @@
-import { defineStore, type Store } from "#renderer/lib/store.ts";
+import { createStore, type Store } from "@starlight/store";
 
-const opened = defineStore<symbol | null>(null);
+const opened = createStore<symbol | null>(null);
 
 export const closeLauncher = () => opened.set(null);
 

@@ -276,7 +276,12 @@ export const PanelView = ({ project, directory, trail, shown, onNavigate, onOpen
           </>
         )}
       </ScrollArea>
-      <DirectoryFooter selection={selection} total={current?.length ?? 0} />
+      <DirectoryFooter
+        projectId={projectId}
+        directory={at.directory}
+        selection={selection}
+        total={current?.length ?? 0}
+      />
     </div>
   );
 };

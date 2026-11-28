@@ -1,6 +1,6 @@
 import type { Entry } from "@starlight/client";
+import { useStore } from "@starlight/store";
 import { defineStoredFamily, json } from "#renderer/lib/storage.ts";
-import { useStore } from "#renderer/lib/store.ts";
 
 export type SortDirection = "asc" | "desc";
 

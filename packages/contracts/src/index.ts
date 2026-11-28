@@ -1,6 +1,7 @@
 export * from "./actor.ts";
 export * from "./agent.ts";
 export * from "./chat.ts";
+export * from "./client-protocol.ts";
 export * from "./color.ts";
 export * from "./condition.ts";
 export * from "./connection.ts";
@@ -18,6 +19,7 @@ export * from "./project.ts";
 export * from "./property.ts";
 export * from "./location.ts";
 export * from "./reference.ts";
+export * from "./repository.ts";
 export * from "./rpc.ts";
 export * from "./search.ts";
 export * from "./update.ts";

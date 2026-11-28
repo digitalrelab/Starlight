@@ -1,3 +1,4 @@
+import { useStore } from "@starlight/store";
 import { COLOR_SCHEMES, type ColorScheme, ColorSchemeSwatch, Item, Switch } from "@starlight/ui";
 import { createFileRoute } from "@tanstack/react-router";
 import {
@@ -14,7 +15,6 @@ import {
 import { ChatPreview } from "#renderer/features/agent/chat-preview.tsx";
 import { SettingsPage } from "#renderer/features/settings/settings-page.tsx";
 import { SettingsSelect } from "#renderer/features/settings/settings-select.tsx";
-import { useStore } from "#renderer/lib/store.ts";
 
 const COLOR_SCHEME_LABELS: Record<ColorScheme, string> = {
   system: "System",

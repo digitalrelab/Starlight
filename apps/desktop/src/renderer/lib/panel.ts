@@ -1,5 +1,5 @@
+import { type Store, useStore } from "@starlight/store";
 import { defineStored, oneOf } from "./storage.ts";
-import { type Store, useStore } from "./store.ts";
 
 export type Panel = Store<"open" | "closed">;
 

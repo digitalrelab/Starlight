@@ -6,6 +6,7 @@ import {
   type TriggerSource,
   useTrigger,
 } from "@starlight/markdown/editor";
+import { useStore } from "@starlight/store";
 import { useQuery } from "@tanstack/react-query";
 import {
   OpenTrigger,
@@ -22,7 +23,6 @@ import {
 } from "#renderer/features/references/reference-search.tsx";
 import { hiddenFiles } from "#renderer/features/files/hidden-files.ts";
 import { useStarlight } from "#renderer/lib/context.ts";
-import { useStore } from "#renderer/lib/store.ts";
 import { mediaPresentationOf } from "./presentation.ts";
 
 const NEARBY_LIMIT = 12;

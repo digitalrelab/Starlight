@@ -1,5 +1,5 @@
 import { type Entry, type EntryRef, entryKey, type Media } from "@starlight/client";
-import { ScrollArea } from "@starlight/ui";
+import { clamp, ScrollArea } from "@starlight/ui";
 import { useVirtualizer } from "@tanstack/react-virtual";
 import { useEffect, useLayoutEffect, useRef } from "react";
 import { useStarlight } from "#renderer/lib/context.ts";
@@ -34,7 +34,7 @@ const leadingFolders = (entries: ReadonlyArray<Entry>) => {
 };
 
 const aspectOf = (media: Media | undefined) =>
-  media ? Math.min(MAX_ASPECT, Math.max(MIN_ASPECT, media.width / media.height)) : ICON_TILE_ASPECT;
+  media ? clamp(media.width / media.height, MIN_ASPECT, MAX_ASPECT) : ICON_TILE_ASPECT;
 
 const useMedia = (projectId: string, directory: EntryRef | null, entries: ReadonlyArray<Entry>) => {
   const { subscriptions } = useStarlight();
