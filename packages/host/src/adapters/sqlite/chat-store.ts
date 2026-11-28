@@ -33,7 +33,7 @@ const MessageRow = Schema.Struct({
   created_at: Schema.Number,
 });
 
-const UnfinishedRow = Schema.Struct({ ...MessageRow.fields, chat_id: ChatId });
+const decodeUnfinished = Schema.decodeUnknownOption(Schema.Struct({ ...MessageRow.fields, chat_id: ChatId }));
 
 const toChat = (row: typeof ChatRow.Type): Chat => ({
   id: row.id,
@@ -82,12 +82,6 @@ export const SqliteChatStoreLive = Layer.effect(ChatStore)(
       Result: MessageRow,
       execute: (id) =>
         sql`SELECT id, role, parts, created_at FROM chat_messages WHERE chat_id = ${id} AND unfinished = 0 ORDER BY created_at`,
-    });
-
-    const findUnfinished = SqlSchema.findAll({
-      Request: Schema.Void,
-      Result: UnfinishedRow,
-      execute: () => sql`SELECT id, chat_id, role, parts, created_at FROM chat_messages WHERE unfinished = 1`,
     });
 
     const save = (chatId: ChatId, { id, role, parts, createdAt }: ChatMessage, unfinished: 0 | 1) =>
@@ -149,10 +143,15 @@ export const SqliteChatStoreLive = Layer.effect(ChatStore)(
           )
           .pipe(Effect.orDie),
       saveUnfinished: (id, reply) => save(id, reply, 1).pipe(Effect.asVoid, Effect.orDie),
-      unfinished: findUnfinished().pipe(
-        Effect.map((rows) => rows.map((row) => ({ chatId: row.chat_id, reply: toMessage(row) }))),
-        Effect.orDie,
-      ),
+      unfinished:
+        sql`SELECT id, chat_id, role, parts, created_at FROM chat_messages WHERE unfinished = 1`.pipe(
+          Effect.map((rows) =>
+            rows
+              .flatMap((row) => Option.toArray(decodeUnfinished(row)))
+              .map((row) => ({ chatId: row.chat_id, reply: toMessage(row) })),
+          ),
+          Effect.orDie,
+        ),
       saveModel: (id, { model, effort }) =>
         sql`UPDATE chats SET model = ${model}, effort = ${effort} WHERE id = ${id}`.pipe(
           Effect.asVoid,

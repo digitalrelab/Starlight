@@ -158,7 +158,7 @@ export class Chats extends Context.Service<
           if (!draft || draft === saved) return;
           yield* store.saveUnfinished(id, yield* message(draft.id, "assistant", draft.parts));
           saved = draft;
-        });
+        }).pipe(Effect.ignoreCause({ log: true }));
         return save.pipe(Effect.repeat(Schedule.spaced(SAVE_INTERVAL)), Effect.ensuring(save));
       };
 
@@ -235,7 +235,9 @@ export class Chats extends Context.Service<
         }));
 
       for (const { chatId, reply } of yield* store.unfinished) {
-        yield* store.append(chatId, { ...reply, parts: endParts(reply.parts, { _tag: "Stopped" }) });
+        yield* store
+          .append(chatId, { ...reply, parts: endParts(reply.parts, { _tag: "Stopped" }) })
+          .pipe(Effect.ignoreCause({ log: true }));
       }
 
       return Chats.of({

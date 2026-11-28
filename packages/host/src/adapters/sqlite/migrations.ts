@@ -344,6 +344,6 @@ export const migrations = Migrator.fromRecord({
   "0022_unfinished_replies": Effect.gen(function* () {
     const sql = yield* SqlClient.SqlClient;
     yield* sql`ALTER TABLE chat_messages ADD COLUMN unfinished INTEGER NOT NULL DEFAULT 0`;
-    yield* sql`CREATE INDEX unfinished_chat_messages ON chat_messages (id) WHERE unfinished = 1`;
+    yield* sql`CREATE INDEX chat_messages_by_unfinished ON chat_messages (id) WHERE unfinished = 1`;
   }),
 });
