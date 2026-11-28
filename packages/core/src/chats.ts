@@ -179,8 +179,8 @@ export class Chats extends Context.Service<
           if (Exit.isSuccess(saved)) {
             yield* publish(chatId, { _tag: "MessageChanged", message: reply });
           } else {
-            yield* Effect.logError("A reply could not be saved", saved.cause);
             unsaved.set(chatId, reply);
+            yield* Effect.logError("A reply could not be saved", saved.cause);
             yield* publish(chatId, { _tag: "MessageChanged", message: withUnsavedNotice(reply) });
             yield* FiberMap.run(
               retries,
