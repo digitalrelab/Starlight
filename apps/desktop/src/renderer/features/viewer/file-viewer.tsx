@@ -1,7 +1,7 @@
-import { ArrowLeft01Icon, ArrowRight01Icon } from "@hugeicons-pro/core-stroke-rounded";
+import { ArrowLeft01Icon } from "@hugeicons-pro/core-stroke-rounded";
 import type { Entry, EntryRef } from "@starlight/client";
 import { PLAYER_ATTRIBUTE } from "@starlight/media-player";
-import { Button, Icon, IconButton, Theater } from "@starlight/ui";
+import { Button, Icon, Theater } from "@starlight/ui";
 import { type KeyboardEvent, useEffect, useEffectEvent, useState } from "react";
 import { KindIcon, itemKindOf } from "#renderer/features/files/kind-icon.tsx";
 import { Inspector } from "#renderer/features/inspector/inspector.tsx";
@@ -18,8 +18,10 @@ import { FileStage } from "./file-stage.tsx";
 import { fileBytes } from "#renderer/features/files/file-bytes.ts";
 import { fileIsText } from "#renderer/features/files/file-is-text.ts";
 import { loadCodeEditor, loadDocumentEditor } from "./editors.ts";
+import { NEXT_KEY, Pager, PREVIOUS_KEY } from "./pager.tsx";
 import { pictureUrl, presentationOf } from "./presentation.ts";
 import { StatusSlot } from "./status-slot.ts";
+import { UpNext } from "./up-next.tsx";
 
 interface Props {
   readonly projectId: string;
@@ -31,9 +33,6 @@ interface Props {
   readonly onShow: (file: EntryRef) => void;
   readonly onClose: () => void;
 }
-
-const PREVIOUS_KEY = "ArrowLeft";
-const NEXT_KEY = "ArrowRight";
 
 const isKeyConsumed = (event: KeyboardEvent) =>
   event.defaultPrevented ||
@@ -89,7 +88,7 @@ export const FileViewer = ({
   onShow,
   onClose,
 }: Props) => {
-  const inspector = useStore(inspectorPreference);
+  const inspectorOpen = useStore(inspectorPreference) === "open";
   const files = entries.filter((entry) => entry.kind === "file");
   const sequenced = files.length > 1;
   const [statusSlot, setStatusSlot] = useState<HTMLElement | null>(null);
@@ -97,7 +96,7 @@ export const FileViewer = ({
   const current = files[index];
   const previous = index > 0 ? files[index - 1] : undefined;
   const next = index >= 0 ? files[index + 1] : undefined;
-  usePrefetch(projectId, directory, previous, next, inspector === "open");
+  usePrefetch(projectId, directory, previous, next, inspectorOpen);
 
   const [shownAt, setShownAt] = useState(index);
   if (index >= 0 && index !== shownAt) setShownAt(index);
@@ -124,6 +123,8 @@ export const FileViewer = ({
     run();
   };
 
+  const inspected = inspectorOpen ? current : undefined;
+
   return (
     <Theater.Root onClose={onClose} onKeyDown={onKeyDown}>
       <Theater.Header className="h-titlebar pl-traffic-lights app-drag">
@@ -143,22 +144,9 @@ export const FileViewer = ({
           <span ref={setStatusSlot} className="flex shrink-0 items-center empty:hidden" />
         </Theater.Title>
         <Theater.End className="app-no-drag">
-          {sequenced ? (
+          {sequenced && !inspected ? (
             <>
-              <IconButton
-                label="Previous"
-                icon={ArrowLeft01Icon}
-                shortcut={[PREVIOUS_KEY]}
-                disabled={!showPrevious}
-                onClick={showPrevious}
-              />
-              <IconButton
-                label="Next"
-                icon={ArrowRight01Icon}
-                shortcut={[NEXT_KEY]}
-                disabled={!showNext}
-                onClick={showNext}
-              />
+              <Pager onPrevious={showPrevious} onNext={showNext} />
               <Theater.Separator />
             </>
           ) : null}
@@ -168,8 +156,21 @@ export const FileViewer = ({
       </Theater.Header>
       <Theater.Body
         aside={
-          current && inspector === "open" ? (
-            <Inspector projectId={projectId} directory={directory} entry={current} />
+          inspected ? (
+            <>
+              <Inspector projectId={projectId} directory={directory} entry={inspected} />
+              {sequenced ? (
+                <UpNext
+                  projectId={projectId}
+                  directory={directory}
+                  directoryName={directoryName}
+                  files={files}
+                  index={index}
+                  pager={<Pager onPrevious={showPrevious} onNext={showNext} size="sm" />}
+                  onShow={onShow}
+                />
+              ) : null}
+            </>
           ) : null
         }
       >
