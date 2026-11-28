@@ -50,14 +50,14 @@ export const FolderNavigation = ({
       open={useStore(navigationPreference) === "open"}
       onOpenChange={(open) => navigationPreference.set(open ? "open" : "closed")}
       aside={
-        <div className="flex shrink-0 items-center gap-2">
+        <>
           <span className="text-xs text-subtlest tabular-nums">
             {formatNumber(index + 1)} of {formatNumber(files.length)}
           </span>
           <div className="flex">
             <Pager onPrevious={onPrevious} onNext={onNext} size="sm" />
           </div>
-        </div>
+        </>
       }
     >
       <ol aria-label={directoryName} className="flex flex-col px-1.5 pb-1.5">

@@ -18,7 +18,7 @@ export const PanelCard = ({ title, open, onOpenChange, aside, children }: PanelC
         <span className="truncate">{title}</span>
         <Collapsible.Indicator />
       </Collapsible.Trigger>
-      {aside}
+      {aside ? <div className="flex shrink-0 items-center gap-2">{aside}</div> : null}
     </div>
     <Collapsible.Panel>{children}</Collapsible.Panel>
   </Collapsible.Root>
