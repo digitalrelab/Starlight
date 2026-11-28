@@ -1,11 +1,15 @@
 import { Schema } from "effect";
 import { EntryRef, ProjectId, SourceId } from "./ids.ts";
 
+const quoted = (name: string) => `“${name}”`;
+
+const named = ({ id }: EntryRef) => quoted(id.slice(id.lastIndexOf("/") + 1) || id);
+
 export class ProjectNotFound extends Schema.TaggedError<ProjectNotFound>()("ProjectNotFound", {
   projectId: ProjectId,
 }) {
   override get message() {
-    return `Project not found: ${this.projectId}`;
+    return "This project no longer exists.";
   }
 }
 
@@ -13,7 +17,7 @@ export class SourceUnavailable extends Schema.TaggedError<SourceUnavailable>()("
   source: SourceId,
 }) {
   override get message() {
-    return `Source unavailable: ${this.source}`;
+    return "This location isn’t available.";
   }
 }
 
@@ -21,7 +25,7 @@ export class OutsideProject extends Schema.TaggedError<OutsideProject>()("Outsid
   entry: EntryRef,
 }) {
   override get message() {
-    return `Outside the project: ${this.entry.id}`;
+    return `${named(this.entry)} is outside this project.`;
   }
 }
 
@@ -29,7 +33,7 @@ export class NotADirectory extends Schema.TaggedError<NotADirectory>()("NotADire
   entry: EntryRef,
 }) {
   override get message() {
-    return `Not a directory: ${this.entry.id}`;
+    return `${named(this.entry)} isn’t a folder.`;
   }
 }
 
@@ -37,7 +41,7 @@ export class NotAFile extends Schema.TaggedError<NotAFile>()("NotAFile", {
   entry: EntryRef,
 }) {
   override get message() {
-    return `Not a file: ${this.entry.id}`;
+    return `${named(this.entry)} isn’t a file.`;
   }
 }
 
@@ -46,15 +50,40 @@ export class DirectoryMissing extends Schema.TaggedError<DirectoryMissing>()("Di
   nearest: Schema.NullOr(EntryRef),
 }) {
   override get message() {
-    return `Directory not found: ${this.entry.id}`;
+    return `${named(this.entry)} no longer exists.`;
   }
 }
 
 export class SourceError extends Schema.TaggedError<SourceError>()("SourceError", {
   entry: EntryRef,
-  reason: Schema.Literals(["NotFound", "AlreadyExists", "PermissionDenied", "Unknown"]),
-  message: Schema.String,
-}) {}
+  reason: Schema.Literals([
+    "NotFound",
+    "AlreadyExists",
+    "PermissionDenied",
+    "ReadOnly",
+    "NameTooLong",
+    "Unknown",
+  ]),
+  detail: Schema.String,
+}) {
+  override get message() {
+    const name = named(this.entry);
+    switch (this.reason) {
+      case "NotFound":
+        return `${name} no longer exists.`;
+      case "AlreadyExists":
+        return `${name} already exists.`;
+      case "PermissionDenied":
+        return `You don’t have permission to access ${name}.`;
+      case "ReadOnly":
+        return `${name} is on a read-only disk.`;
+      case "NameTooLong":
+        return "That name is too long.";
+      case "Unknown":
+        return this.detail;
+    }
+  }
+}
 
 export const MountError = Schema.Union([SourceUnavailable, NotADirectory, SourceError]);
 export type MountError = typeof MountError.Type;
@@ -72,7 +101,7 @@ export class VersionConflict extends Schema.TaggedError<VersionConflict>()("Vers
   entry: EntryRef,
 }) {
   override get message() {
-    return `Changed since it was read: ${this.entry.id}`;
+    return `${named(this.entry)} changed on disk since it was opened.`;
   }
 }
 
@@ -92,7 +121,7 @@ export class InvalidName extends Schema.TaggedError<InvalidName>()("InvalidName"
   name: Schema.String,
 }) {
   override get message() {
-    return `Not a valid name: ${this.name}`;
+    return `${quoted(this.name)} isn’t a valid name.`;
   }
 }
 
@@ -100,7 +129,7 @@ export class EntryExists extends Schema.TaggedError<EntryExists>()("EntryExists"
   name: Schema.String,
 }) {
   override get message() {
-    return `Already exists: ${this.name}`;
+    return `${quoted(this.name)} already exists.`;
   }
 }
 
