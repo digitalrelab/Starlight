@@ -10,6 +10,7 @@ import {
   useNativeColorScheme,
 } from "#renderer/features/settings/appearance.ts";
 import { useHiddenFilesToggle } from "#renderer/features/settings/files.ts";
+import { AppShell } from "#renderer/features/shell/app-shell.tsx";
 import { type RouterContext, useStarlight } from "#renderer/lib/context.ts";
 import { useStore } from "#renderer/lib/store.ts";
 import { useWindowReady } from "#renderer/lib/use-window-ready.ts";
@@ -24,7 +25,9 @@ const Root = () => {
   useHiddenFilesToggle();
   return (
     <Interface.Root colorScheme={useStore(colorScheme)} pointerCursors={useStore(cursor) === "pointer"}>
-      <Outlet />
+      <AppShell>
+        <Outlet />
+      </AppShell>
       <CommandPalette />
     </Interface.Root>
   );

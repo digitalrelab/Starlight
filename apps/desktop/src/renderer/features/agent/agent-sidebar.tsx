@@ -1,25 +1,21 @@
-import { ArrowLeft01Icon } from "@hugeicons-pro/core-stroke-rounded";
-import { IconButton, NavItem, NavSection } from "@starlight/ui";
+import { NavSection } from "@starlight/ui";
 import { useSuspenseQuery } from "@tanstack/react-query";
-import { Link } from "@tanstack/react-router";
-import type { ReactNode } from "react";
-import { AppShell } from "#renderer/features/shell/app-shell.tsx";
+import { BackToAppButton, BackToAppNavItem } from "#renderer/features/shell/back-to-app.tsx";
+import { Sidebar } from "#renderer/features/shell/sidebar.tsx";
 import { useStarlight } from "#renderer/lib/context.ts";
 import { formatRecency } from "#renderer/lib/format.ts";
 import { useChatItems } from "./chat-items.tsx";
 import { NewChatNavItem } from "./new-chat-nav-item.tsx";
 
-const AgentSidebar = () => {
+export const AgentSidebar = () => {
   const { queries } = useStarlight();
   const { data: chats } = useSuspenseQuery(queries.chats(null));
   const items = useChatItems(chats, null);
 
   return (
-    <>
+    <Sidebar footer={<BackToAppButton />}>
       <div className="flex flex-col gap-1">
-        <NavItem icon={ArrowLeft01Icon} render={<Link to="/" />}>
-          Back to app
-        </NavItem>
+        <BackToAppNavItem />
         <NewChatNavItem projectId={null} />
       </div>
       {[...Map.groupBy(items, ({ at }) => formatRecency(at))].map(([recency, group]) => (
@@ -27,16 +23,6 @@ const AgentSidebar = () => {
           {group.map(({ item }) => item)}
         </NavSection>
       ))}
-    </>
+    </Sidebar>
   );
 };
-
-const AgentSidebarFooter = () => (
-  <IconButton icon={ArrowLeft01Icon} label="Back to app" render={<Link to="/" />} />
-);
-
-export const AgentShell = ({ children }: { readonly children: ReactNode }) => (
-  <AppShell sidebar={<AgentSidebar />} footer={<AgentSidebarFooter />}>
-    {children}
-  </AppShell>
-);
