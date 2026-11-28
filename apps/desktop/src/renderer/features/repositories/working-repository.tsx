@@ -30,6 +30,17 @@ const ReviewButton = ({ repository, settings }: ReviewButtonProps) => {
   );
 };
 
+const detailOf = (repository: Repository) => {
+  switch (repository.status._tag) {
+    case "Blocked":
+      return "Needs your OK";
+    case "Failed":
+      return repository.status.message;
+    default:
+      return headLabel(repository);
+  }
+};
+
 interface Props {
   readonly projectId: string;
   readonly repository: ChatRepository;
@@ -38,22 +49,21 @@ interface Props {
 export const WorkingRepository = ({ projectId, repository: { id, folder } }: Props) => {
   const repository = useRepository(projectId, folder);
   const found = repository?.id === id ? repository : null;
-  const blocked = found?.status._tag === "Blocked" ? found.status : null;
-
-  const detail = () => {
-    if (repository === undefined) return null;
-    if (!found) return "Can’t find this repository";
-    return blocked ? "Needs your OK" : headLabel(found);
-  };
+  const missing = repository === undefined ? null : "Can’t find this repository";
+  const detail = found ? detailOf(found) : missing;
 
   return (
     <div className="flex items-center gap-2">
       <Icon icon={FolderGit2Icon} className="mt-0.5 self-start text-subtle" />
       <div className="flex min-w-0 flex-1 flex-col">
         <span className="truncate">{found?.name ?? entryName(folder)}</span>
-        <span className="min-h-5 truncate text-sm text-subtle">{detail()}</span>
+        <span title={detail ?? undefined} className="min-h-5 truncate text-sm text-subtle">
+          {detail}
+        </span>
       </div>
-      {found && blocked ? <ReviewButton repository={found} settings={blocked.settings} /> : null}
+      {found?.status._tag === "Blocked" ? (
+        <ReviewButton repository={found} settings={found.status.settings} />
+      ) : null}
     </div>
   );
 };

@@ -189,7 +189,7 @@ export class Repositories extends Context.Service<
         const { source } = directory;
         const repositories = drivers.get(source);
         const inMount = (id: EntryId) => driver.contains(mount.root.id, id);
-        const find = (from: EntryId, accepts = (_root: EntryId) => true) =>
+        const find = (from: EntryId, accepts: (root: EntryId) => boolean = () => true) =>
           repositories
             ? Effect.flatMap(rules.matcher, (ignores) =>
                 repositories.find(
