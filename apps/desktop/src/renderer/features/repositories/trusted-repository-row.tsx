@@ -1,4 +1,4 @@
-import { RepositoryIcon } from "@hugeicons-pro/core-stroke-rounded";
+import { FolderGit2Icon } from "@hugeicons-pro/core-stroke-rounded";
 import type { TrustedRepository } from "@starlight/client";
 import { Button, Icon, Item } from "@starlight/ui";
 import { useMutation } from "@tanstack/react-query";
@@ -16,7 +16,7 @@ export const TrustedRepositoryRow = ({
     <Item.Root>
       <Item.Main>
         <Item.Media>
-          <Icon icon={RepositoryIcon} size={20} />
+          <Icon icon={FolderGit2Icon} size={20} />
         </Item.Media>
         <Item.Content>
           <Item.Title>{name}</Item.Title>
