@@ -1,4 +1,13 @@
-import { type Entry, type EntryRef, type FileDetails, mediaTypeOf, type Property } from "@starlight/client";
+import {
+  type Entry,
+  type EntryRef,
+  type FileDetails,
+  groupOf,
+  mediaTypeOf,
+  PROPERTIES,
+  type Property,
+  type PropertyGroup,
+} from "@starlight/client";
 import { shadeOf } from "@starlight/color";
 import { Badge, cn, Details, PanelCard, Swatch, Tooltip } from "@starlight/ui";
 import { formatDuration } from "@starlight/media-player";
@@ -9,17 +18,18 @@ import { formatDate, formatNumber, formatSize } from "#renderer/lib/format.ts";
 import { definePanel, type Panel, usePanel } from "#renderer/lib/panel.ts";
 import { CARD_BODY, DetailsCard, InspectorCards } from "./cards.tsx";
 
-const NAMESPACES: Readonly<Record<Property["namespace"], { readonly label: string; readonly panel: Panel }>> =
-  {
-    pixels: { label: "Pixels", panel: definePanel("inspector.pixels") },
-  };
+const DETAILS_GROUP = "media" satisfies PropertyGroup;
 
-const PROPERTY_LABELS: Readonly<Record<string, string>> = {
-  "pixels.transparent": "Transparent",
-  "pixels.monochrome": "Monochrome",
+type CardGroup = Exclude<PropertyGroup, typeof DETAILS_GROUP>;
+
+const CARDS: Readonly<Record<CardGroup, { readonly label: string; readonly panel: Panel }>> = {
+  pixels: { label: "Pixels", panel: definePanel("inspector.pixels") },
 };
 
-const propertyName = ({ namespace, key }: Property) => `${namespace}.${key}`;
+const formatProperty = ({ key, value }: Property) => {
+  if (typeof value !== "number") return String(value);
+  return PROPERTIES[key].unit === "seconds" ? formatDuration(value) : formatNumber(value);
+};
 
 const shareFormat = new Intl.NumberFormat(undefined, { style: "percent", maximumFractionDigits: 0 });
 
@@ -44,19 +54,19 @@ const Palette = ({ palette }: Pick<FileDetails, "palette">) => (
 );
 
 interface PropertyCardProps {
-  readonly namespace: Property["namespace"];
+  readonly group: CardGroup;
   readonly properties: ReadonlyArray<Property>;
 }
 
-const PropertyCard = ({ namespace, properties }: PropertyCardProps) => {
-  const { label, panel } = NAMESPACES[namespace];
+const PropertyCard = ({ group, properties }: PropertyCardProps) => {
+  const { label, panel } = CARDS[group];
   return (
     <PanelCard title={label} {...usePanel(panel)}>
       <div className={cn(CARD_BODY, "flex flex-wrap gap-1")}>
         {properties.map((property) => (
-          <Badge key={propertyName(property)}>
-            {PROPERTY_LABELS[propertyName(property)] ?? property.key}
-            {property.value === true ? null : `: ${String(property.value)}`}
+          <Badge key={property.key}>
+            {PROPERTIES[property.key].label}
+            {property.value === true ? null : `: ${formatProperty(property)}`}
           </Badge>
         ))}
       </div>
@@ -79,8 +89,12 @@ const FileDetailsCard = ({ entry, directoryName, details }: FileDetailsCardProps
         {formatNumber(details.dimensions.width)} × {formatNumber(details.dimensions.height)}
       </Details.Row>
     ) : null}
-    {details.duration === null ? null : (
-      <Details.Row label="Duration">{formatDuration(details.duration)}</Details.Row>
+    {details.properties.map((property) =>
+      groupOf(property.key) === DETAILS_GROUP ? (
+        <Details.Row key={property.key} label={PROPERTIES[property.key].label}>
+          {formatProperty(property)}
+        </Details.Row>
+      ) : null,
     )}
     <Details.Row label="Folder">{directoryName}</Details.Row>
     <Details.Row label="Created">{formatDate(entry.createdAt)}</Details.Row>
@@ -111,9 +125,9 @@ export const Inspector = ({ projectId, directory, directoryName, entry }: Props)
       {details ? (
         <>
           <FileDetailsCard entry={entry} directoryName={directoryName} details={details} />
-          {[...Map.groupBy(details.properties, (property) => property.namespace)].map(
-            ([namespace, properties]) => (
-              <PropertyCard key={namespace} namespace={namespace} properties={properties} />
+          {[...Map.groupBy(details.properties, ({ key }) => groupOf(key))].map(([group, properties]) =>
+            group === DETAILS_GROUP ? null : (
+              <PropertyCard key={group} group={group} properties={properties} />
             ),
           )}
         </>

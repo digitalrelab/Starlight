@@ -95,27 +95,32 @@ const readText = (file: OpenedFile, offset: number, limit: number) =>
     return excerpt(decoded, offset, limit, file.entry.size > content.length);
   });
 
+const STRICT = { onExcessProperty: "error" } as const;
+
 const tool = <A>(
   name: string,
   description: string,
   input: Schema.Codec<A, unknown>,
   title: (projectId: ProjectId, input: A) => Effect.Effect<string>,
   use: (projectId: ProjectId, input: A) => Effect.Effect<AgentToolResult, { readonly message: string }>,
-) => ({
-  name,
-  description,
-  parameters: Schema.toJsonSchemaDocument(input).schema,
-  call: (projectId: ProjectId, raw: unknown) =>
-    Schema.decodeUnknownEffect(input)(raw).pipe(
-      Effect.flatMap((decoded) => use(projectId, decoded)),
-      Effect.catch((error) => Effect.succeed(text(error.message, true))),
-    ),
-  title: (projectId: ProjectId, raw: unknown) =>
-    Schema.decodeUnknownEffect(input)(raw).pipe(
-      Effect.flatMap((decoded) => title(projectId, decoded)),
-      Effect.option,
-    ),
-});
+) => {
+  const decode = Schema.decodeUnknownEffect(input, STRICT);
+  return {
+    name,
+    description,
+    parameters: Schema.toJsonSchemaDocument(input, STRICT).schema,
+    call: (projectId: ProjectId, raw: unknown) =>
+      decode(raw).pipe(
+        Effect.flatMap((decoded) => use(projectId, decoded)),
+        Effect.catch((error) => Effect.succeed(text(error.message, true))),
+      ),
+    title: (projectId: ProjectId, raw: unknown) =>
+      decode(raw).pipe(
+        Effect.flatMap((decoded) => title(projectId, decoded)),
+        Effect.option,
+      ),
+  };
+};
 
 const Line = Schema.Int.check(Schema.isGreaterThanOrEqualTo(1));
 
@@ -201,7 +206,7 @@ export class AgentTools extends Context.Service<
         ),
         tool(
           "search_files",
-          "Find files and folders anywhere inside the project's folders, by name, filters or both. Results match the name and every filter. A name puts the closest matches first; otherwise a color puts the strongest matches first, and any other search puts the newest first. Width, height, color and traits describe images, videos and the covers of audio files. Those filters and duration only find files Starlight has already processed. It doesn't search what files contain, and it leaves out hidden files and names the user excluded from search.",
+          "Find files and folders anywhere inside the project's folders, by name, filters or both. Results match the name and every filter. A name puts the closest matches first; otherwise a color puts the strongest matches first, and any other search puts the newest first. Color and properties only find files Starlight has already processed. For an audio file, all but the duration describe its cover. It doesn't search what files contain, and it leaves out hidden files and names the user excluded from search.",
           Schema.Struct({
             name: Schema.optionalKey(
               Schema.String.annotate({

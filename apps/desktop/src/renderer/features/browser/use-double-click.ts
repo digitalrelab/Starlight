@@ -1,5 +1,5 @@
 import { type MouseEvent, useEffect, useRef } from "react";
-import { isPlain } from "./layouts/events.ts";
+import { isPlain } from "#renderer/lib/selection.ts";
 
 export const useDoubleClick = <Target>(onDoubleClick: (target: Target) => void) => {
   const presses = useRef(0);

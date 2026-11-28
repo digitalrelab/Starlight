@@ -281,9 +281,9 @@ export class HostRpcs extends RpcGroup.make(
     payload: { chatId: ChatId },
     error: ChatNotFound,
   }),
-  Rpc.make("DeleteChat", {
-    payload: { chatId: ChatId },
-    error: ChatNotFound,
+  Rpc.make("DeleteChats", {
+    payload: { chatIds: Schema.Array(ChatId) },
+    success: Schema.Array(ChatId),
   }),
   Rpc.make("WatchChat", {
     payload: { chatId: ChatId },

@@ -1,5 +1,13 @@
-import { colorNamed, type Condition, ItemKind, type RangeField, Trait } from "@starlight/contracts";
-import { Array as Arr, Duration, Schema } from "effect";
+import {
+  colorNamed,
+  type Condition,
+  ItemKind,
+  PROPERTIES,
+  type PropertyDefinition,
+  PropertyKey,
+  type RangeField,
+} from "@starlight/contracts";
+import { Array as Arr, Duration, Record, Schema } from "effect";
 
 const DATE = /^\d{4}-\d{2}-\d{2}$/;
 
@@ -14,12 +22,21 @@ const date = (description: string) =>
     ),
   );
 
-const amount = (description: string) =>
+const Amount = Schema.Struct({
+  min: Schema.optionalKey(Schema.Finite),
+  max: Schema.optionalKey(Schema.Finite),
+});
+type Amount = typeof Amount.Type;
+
+const FILTER_BY_TYPE = {
+  text: Schema.String,
+  number: Amount,
+  checkbox: Schema.Literal(true),
+};
+
+const propertyFilter = ({ label, type, unit }: PropertyDefinition) =>
   Schema.optionalKey(
-    Schema.Struct({
-      min: Schema.optionalKey(Schema.Finite),
-      max: Schema.optionalKey(Schema.Finite),
-    }).annotate({ description }),
+    FILTER_BY_TYPE[type].annotate({ description: unit ? `${label} in ${unit}.` : `${label}.` }),
   );
 
 const period = (description: string) =>
@@ -35,10 +52,7 @@ const period = (description: string) =>
 
 export const AgentFilters = Schema.Struct({
   kinds: Schema.optionalKey(Schema.Array(ItemKind).annotate({ description: "Any of these kinds." })),
-  size: amount("File size in bytes."),
-  width: amount("Width in pixels."),
-  height: amount("Height in pixels."),
-  duration: amount("Length of a video or audio file in seconds."),
+  size: Schema.optionalKey(Amount.annotate({ description: "File size in bytes." })),
   created: period("When the file or folder was created."),
   modified: period("When the file or folder last changed."),
   color: Schema.optionalKey(
@@ -51,16 +65,16 @@ export const AgentFilters = Schema.Struct({
       ),
     ),
   ),
-  traits: Schema.optionalKey(
-    Schema.Array(Trait).annotate({
-      description: "All of these traits. Monochrome means black and white.",
+  properties: Schema.optionalKey(
+    Schema.Struct(Record.map(PROPERTIES, propertyFilter)).annotate({
+      description: "All of these properties.",
     }),
   ),
 });
 export type AgentFilters = typeof AgentFilters.Type;
 
-type Amount = NonNullable<AgentFilters["size"]>;
 type Period = NonNullable<AgentFilters["modified"]>;
+type PropertyFilter = NonNullable<AgentFilters["properties"]>[PropertyKey];
 
 const range = (field: RangeField, { min, max }: Amount): Condition => ({
   _tag: "Range",
@@ -69,10 +83,10 @@ const range = (field: RangeField, { min, max }: Amount): Condition => ({
   max: max ?? null,
 });
 
-const amountOf = (field: RangeField, amount: Amount = {}): ReadonlyArray<Condition> =>
+const whereAmount = (field: RangeField, amount: Amount = {}): ReadonlyArray<Condition> =>
   amount.min === undefined && amount.max === undefined ? [] : [range(field, amount)];
 
-const periodOf = (
+const wherePeriod = (
   field: RangeField,
   { days, since, before }: Period = {},
   now: number,
@@ -85,19 +99,25 @@ const periodOf = (
   ];
 };
 
+const whereProperty = (field: PropertyKey, filter: PropertyFilter): ReadonlyArray<Condition> => {
+  if (filter === true) return [{ _tag: "Equals", field, value: true }];
+  if (typeof filter === "string") {
+    const text = filter.trim();
+    return text === "" ? [] : [{ _tag: "Contains", field, text }];
+  }
+  return whereAmount(field, filter);
+};
+
 export const conditionOf = (filters: AgentFilters, now: number): Condition | null => {
-  const { kinds = [], traits = [] } = filters;
+  const { kinds = [], properties = {} } = filters;
   const color = filters.color === undefined ? null : colorNamed(filters.color);
   const conditions: ReadonlyArray<Condition> = [
     ...(Arr.isReadonlyArrayNonEmpty(kinds) ? [{ _tag: "Kind" as const, kinds }] : []),
-    ...amountOf("size", filters.size),
-    ...amountOf("width", filters.width),
-    ...amountOf("height", filters.height),
-    ...amountOf("duration", filters.duration),
-    ...periodOf("createdAt", filters.created, now),
-    ...periodOf("modifiedAt", filters.modified, now),
+    ...whereAmount("size", filters.size),
+    ...wherePeriod("createdAt", filters.created, now),
+    ...wherePeriod("modifiedAt", filters.modified, now),
     ...(color ? [{ _tag: "Color" as const, color: color.query }] : []),
-    ...traits.map((trait) => ({ _tag: "Trait" as const, trait })),
+    ...PropertyKey.literals.flatMap((key) => whereProperty(key, properties[key])),
   ];
   return Arr.isReadonlyArrayNonEmpty(conditions) ? { _tag: "And", conditions } : null;
 };

@@ -193,6 +193,10 @@ export interface StoredFact {
   readonly value: string | null;
 }
 
+export interface NewFact extends StoredFact {
+  readonly properties: ReadonlyArray<Property>;
+}
+
 export interface FactScope {
   readonly source: SourceId;
   readonly fact: FactName;
@@ -203,7 +207,7 @@ export class FactStore extends Context.Service<
   {
     readonly inDirectory: (scope: FactScope, directory: EntryId) => Effect.Effect<ReadonlyArray<StoredFact>>;
     readonly find: (fact: FactName, fileId: FileId) => Effect.Effect<Option.Option<StoredFact>>;
-    readonly save: (fact: FactName, facts: ReadonlyArray<StoredFact>) => Effect.Effect<void>;
+    readonly save: (fact: FactName, facts: ReadonlyArray<NewFact>) => Effect.Effect<void>;
     readonly remove: (fileIds: ReadonlyArray<FileId>) => Effect.Effect<void>;
   }
 >()("@starlight/core/FactStore") {}
@@ -449,7 +453,6 @@ export class AgentProviderDrivers extends Context.Service<
 
 export interface StoredChat {
   readonly chat: Chat;
-  readonly messages: ReadonlyArray<ChatMessage>;
   readonly session: Option.Option<string>;
 }
 
@@ -464,6 +467,7 @@ export class ChatStore extends Context.Service<
     readonly list: (projectId: ProjectId | null) => Effect.Effect<ReadonlyArray<Chat>>;
     readonly search: (query: string, limit: number) => Effect.Effect<ReadonlyArray<Chat>>;
     readonly find: (id: ChatId) => Effect.Effect<Option.Option<StoredChat>>;
+    readonly messages: (id: ChatId) => Effect.Effect<ReadonlyArray<ChatMessage>>;
     readonly create: (input: {
       readonly projectId: ProjectId | null;
       readonly model: ModelChoice;

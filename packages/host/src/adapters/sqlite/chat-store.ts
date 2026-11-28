@@ -104,16 +104,17 @@ export const SqliteChatStoreLive = Layer.effect(ChatStore)(
           Effect.orDie,
         ),
       find: (id) =>
-        Effect.gen(function* () {
-          const row = yield* findChat(id);
-          if (Option.isNone(row)) return Option.none();
-          const messages = yield* findMessages(id);
-          return Option.some({
-            chat: toChat(row.value),
-            messages: messages.map(toMessage),
-            session: Option.fromNullishOr(row.value.session),
-          });
-        }).pipe(Effect.orDie),
+        findChat(id).pipe(
+          Effect.map(
+            Option.map((row) => ({ chat: toChat(row), session: Option.fromNullishOr(row.session) })),
+          ),
+          Effect.orDie,
+        ),
+      messages: (id) =>
+        findMessages(id).pipe(
+          Effect.map((rows) => rows.map(toMessage)),
+          Effect.orDie,
+        ),
       create: ({ projectId, model: { provider, model, effort }, title }) =>
         Effect.gen(function* () {
           const now = Date.now();
