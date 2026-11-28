@@ -9,6 +9,7 @@ import {
   useInterfaceZoom,
   useNativeColorScheme,
 } from "#renderer/features/settings/appearance.ts";
+import { toastLinkUpdate } from "#renderer/features/references/toast-link-update.ts";
 import { useHiddenFilesToggle } from "#renderer/features/files/hidden-files.ts";
 import { AppShell } from "#renderer/features/app/app-shell.tsx";
 import { type RouterContext, useStarlight } from "#renderer/lib/context.ts";
@@ -19,6 +20,7 @@ const Root = () => {
   const { subscriptions } = useStarlight();
   const onWelcome = useMatch({ from: "/", shouldThrow: false, select: ({ status }) => status !== "error" });
   useEffect(() => subscriptions.agentUsage(), [subscriptions]);
+  useEffect(() => subscriptions.linkUpdates(toastLinkUpdate), [subscriptions]);
   useInterfaceZoom();
   useNativeColorScheme();
   useChatAppearance();

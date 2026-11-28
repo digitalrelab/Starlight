@@ -24,6 +24,7 @@ export type {
   GitStatus,
   ItemKind,
   LinkTarget,
+  LinkUpdate,
   LocatedEntry,
   Listing,
   Media,

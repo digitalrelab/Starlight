@@ -16,6 +16,7 @@ export * from "./ignore.ts";
 export * from "./media.ts";
 export * from "./project.ts";
 export * from "./property.ts";
+export * from "./link-update.ts";
 export * from "./location.ts";
 export * from "./reference.ts";
 export * from "./rpc.ts";

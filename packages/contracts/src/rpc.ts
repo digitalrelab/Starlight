@@ -1,3 +1,4 @@
+import { LinkUpdate } from "./link-update.ts";
 import { Schema } from "effect";
 import { Rpc, RpcGroup } from "effect/rpc";
 import {
@@ -209,6 +210,10 @@ export class HostRpcs extends RpcGroup.make(
   }),
   Rpc.make("GetAgentUsage", {
     success: Schema.Array(AgentProviderUsage),
+  }),
+  Rpc.make("WatchLinkUpdates", {
+    success: LinkUpdate,
+    stream: true,
   }),
   Rpc.make("WatchAgentUsage", {
     success: Schema.Array(AgentProviderUsage),

@@ -7,7 +7,7 @@ import {
   referenceUrl,
   relativeUrlOf,
 } from "@starlight/contracts";
-import { Clock, Context, Data, Effect, Layer, Option, Schema, Stream } from "effect";
+import { Clock, Context, Data, Effect, Layer, Option, Schema } from "effect";
 import { Base64 } from "effect/encoding";
 import { AgentFilters, conditionOf } from "./agent-filters.ts";
 import { Entries } from "./entries.ts";
@@ -16,6 +16,7 @@ import { type AgentToolkit, type AgentToolResult, PdfText } from "./ports.ts";
 import { Projects } from "./projects.ts";
 import { References } from "./references.ts";
 import { EntrySearch } from "./search.ts";
+import { decodeText } from "./text.ts";
 
 const READ_LIMIT = 4 * 1024 * 1024;
 const IMAGE_LIMIT = 3.75 * 1024 * 1024;
@@ -91,7 +92,7 @@ const readText = (file: OpenedFile, offset: number, limit: number) =>
     const content = yield* file.read(READ_LIMIT);
     if (content.subarray(0, BINARY_PROBE).includes(0))
       return text("Starlight can't read this kind of file.", true);
-    const decoded = yield* Stream.mkString(Stream.decodeText(Stream.succeed(content)));
+    const decoded = yield* decodeText(content);
     return excerpt(decoded, offset, limit, file.entry.size > content.length);
   });
 

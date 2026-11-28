@@ -24,6 +24,7 @@ import { Array as Arr, Context, Effect, Layer, Stream } from "effect";
 import { toEntry } from "./entry.ts";
 import { EntryIndex } from "./entry-index.ts";
 import { Favorites } from "./favorites.ts";
+import { Links } from "./links.ts";
 import { AuditLog, CurrentActor, type SourceChange, type SourceDriver } from "./ports.ts";
 import { Projects } from "./projects.ts";
 import { SourceWatch } from "./source-watch.ts";
@@ -99,6 +100,7 @@ export class Entries extends Context.Service<
       const projects = yield* Projects;
       const index = yield* EntryIndex;
       const favorites = yield* Favorites;
+      const links = yield* Links;
       const audit = yield* AuditLog;
       const sourceWatch = yield* SourceWatch;
 
@@ -139,10 +141,11 @@ export class Entries extends Context.Service<
       ) {
         const { id, key } = yield* driver.move(from.id, sourceKey, target);
         const to = { source: from.source, id };
+        yield* links.follow({ driver, from, to });
         yield* audit.record({ actor: yield* CurrentActor, action, target: JSON.stringify({ from, to }) });
         yield* favorites.relocate(driver, from, to);
         return { ref: to, sourceKey: key };
-      });
+      }, Effect.uninterruptible);
 
       return Entries.of({
         list: Effect.fn("Entries.list")(function* (projectId, requested) {
@@ -189,7 +192,7 @@ export class Entries extends Context.Service<
           const target = driver.resolve(driver.parent(requested.id), name);
           const renamed = yield* relocate(driver, requested, sourceKey, target, "RenameEntry");
           return renamed.ref;
-        }),
+        }, links.betweenUpdates),
 
         move: Effect.fn("Entries.move")(function* (projectId, requested, entries, into) {
           const { driver, located } = yield* locateEntries(projectId, requested, entries);
@@ -204,7 +207,7 @@ export class Entries extends Context.Service<
             ),
           );
           return { moved, failed };
-        }),
+        }, links.betweenUpdates),
 
         trash: Effect.fn("Entries.trash")(function* (projectId, requested, entries) {
           const { driver, located } = yield* locateEntries(projectId, requested, entries);

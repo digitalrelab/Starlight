@@ -464,6 +464,7 @@ const createMutations = (client: StarlightClient, queryClient: QueryClient, quer
 });
 
 const createSubscriptions = (client: StarlightClient, queryClient: QueryClient, queries: Queries) => ({
+  linkUpdates: client.links.watch,
   agentUsage: () =>
     client.agents.watchUsage((usage) => {
       queryClient.setQueryData(queries.agentUsage().queryKey, usage);

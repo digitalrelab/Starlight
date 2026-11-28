@@ -5,7 +5,10 @@ const units = ["B", "KB", "MB", "GB", "TB"] as const;
 
 export const formatNumber = (value: number) => numberFormat.format(value);
 
-export const formatItems = (count: number) => `${formatNumber(count)} ${count === 1 ? "item" : "items"}`;
+export const formatCount = (count: number, noun: string) =>
+  `${formatNumber(count)} ${noun}${count === 1 ? "" : "s"}`;
+
+export const formatItems = (count: number) => formatCount(count, "item");
 
 export const formatSize = (bytes: number) => {
   let value = bytes;

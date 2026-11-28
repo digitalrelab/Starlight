@@ -9,6 +9,7 @@ import {
   type EntryRef,
   type Favorite,
   type FileVersion,
+  type LinkUpdate,
   type GitHubDeviceCode,
   type MediaUpdate,
   HostRpcs,
@@ -148,6 +149,10 @@ export const createClient = (ports: PortSources) => {
             }),
           ),
         ),
+    },
+    links: {
+      watch: (onUpdate: (update: LinkUpdate) => void) =>
+        watch("Link updates", (c) => c.WatchLinkUpdates(), onUpdate),
     },
     media: {
       list: (projectId: string, directory: EntryRef | null) =>
