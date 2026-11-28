@@ -50,6 +50,8 @@ export interface SourceEntry {
   readonly hidden: boolean;
 }
 
+export type SourceIdentity = Pick<SourceEntry, "key" | "kind" | "createdAt">;
+
 export const versionOf = ({ modifiedAt, size }: SourceEntry) => FileVersion.make(`${modifiedAt}:${size}`);
 
 export interface IdentifiedEntry extends SourceEntry {
@@ -183,6 +185,7 @@ export class EntryStore extends Context.Service<
       source: SourceId,
       keys: ReadonlyArray<SourceKey>,
     ) => Effect.Effect<ReadonlyArray<StoredEntry>>;
+    readonly visibleWithKey: (source: SourceId, key: SourceKey) => Effect.Effect<ReadonlyArray<StoredEntry>>;
     readonly save: (
       source: SourceId,
       directory: EntryId,
@@ -253,7 +256,7 @@ export class ProjectStore extends Context.Service<
 >()("@starlight/core/ProjectStore") {}
 
 export type StoredFavorite =
-  | ({ readonly _tag: "Entry"; readonly ref: EntryRef } & Pick<SourceEntry, "key" | "kind">)
+  | ({ readonly _tag: "Entry"; readonly ref: EntryRef } & SourceIdentity)
   | { readonly _tag: "Chat"; readonly id: ChatId };
 
 export interface FavoriteEntry {
@@ -269,10 +272,10 @@ export class FavoriteStore extends Context.Service<
   FavoriteStore,
   {
     readonly list: (projectId: ProjectId) => Effect.Effect<ReadonlyArray<StoredFavorite>>;
-    readonly entries: Effect.Effect<ReadonlyArray<FavoriteEntry>>;
+    readonly entries: Effect.Effect<ReadonlyArray<FavoriteEntry & SourceIdentity>>;
     readonly add: (projectId: ProjectId, favorite: StoredFavorite) => Effect.Effect<void>;
     readonly remove: (projectId: ProjectId, target: Reference) => Effect.Effect<void>;
-    readonly identify: (ref: EntryRef, found: Pick<SourceEntry, "key" | "kind">) => Effect.Effect<void>;
+    readonly identify: (ref: EntryRef, identity: SourceIdentity) => Effect.Effect<void>;
     readonly relocate: (relocations: ReadonlyArray<FavoriteRelocation>) => Effect.Effect<void>;
     readonly forget: (entries: ReadonlyArray<FavoriteEntry>) => Effect.Effect<void>;
   }

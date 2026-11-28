@@ -1,5 +1,6 @@
 import {
   ChatNotFound,
+  type EntryId,
   type EntryRef,
   type Favorite,
   type FavoriteError,
@@ -10,19 +11,27 @@ import {
   type SourceUnavailable,
 } from "@starlight/contracts";
 import { Array as Arr, Context, type Duration, Effect, Layer, Option, PubSub, Stream } from "effect";
+import { EntryIndex } from "./entry-index.ts";
 import {
   AuditLog,
   ChatStore,
   CurrentActor,
+  EntryStore,
+  type FavoriteEntry,
   FavoriteStore,
   resync,
   type SourceDriver,
+  type SourceIdentity,
   type StoredFavorite,
 } from "./ports.ts";
 import { locationIn, ownerOf, Projects, statIfExists } from "./projects.ts";
 import { SourceWatch } from "./source-watch.ts";
 
-const STAT_TIMEOUT: Duration.Input = "1 second";
+const DISK_TIMEOUT: Duration.Input = "1 second";
+const SETTLE: Duration.Input = "500 millis";
+
+const isSame = (a: SourceIdentity, b: SourceIdentity) =>
+  a.key === b.key && a.kind === b.kind && a.createdAt === b.createdAt;
 
 const nameOf = ({ mounts }: Project, driver: SourceDriver, ref: EntryRef) =>
   mounts.find(({ root }) => root.source === ref.source && root.id === ref.id)?.name ??
@@ -40,12 +49,14 @@ export class Favorites extends Context.Service<
     readonly remove: (projectId: ProjectId, target: Reference) => Effect.Effect<void, never, CurrentActor>;
     readonly relocate: (driver: SourceDriver, from: EntryRef, to: EntryRef) => Effect.Effect<void>;
     readonly forget: (driver: SourceDriver, ref: EntryRef) => Effect.Effect<void>;
+    readonly followMoves: Effect.Effect<void>;
     readonly watch: (projectId: ProjectId) => Stream.Stream<ReadonlyArray<Favorite>, ProjectNotFound>;
   }
 >()("@starlight/core/Favorites") {
   static readonly layer = Layer.effect(Favorites)(
     Effect.gen(function* () {
       const store = yield* FavoriteStore;
+      const entryStore = yield* EntryStore;
       const chats = yield* ChatStore;
       const projects = yield* Projects;
       const sourceWatch = yield* SourceWatch;
@@ -54,6 +65,19 @@ export class Favorites extends Context.Service<
 
       const changed = PubSub.publish(changes, undefined);
 
+      const refresh = Effect.fnUntraced(function* (
+        driver: SourceDriver,
+        { ref, ...known }: Pick<FavoriteEntry, "ref"> & SourceIdentity,
+      ) {
+        const found = yield* statIfExists(driver, ref).pipe(
+          Effect.map(Option.getOrNull),
+          Effect.timeout(DISK_TIMEOUT),
+          Effect.orElseSucceed(() => known),
+        );
+        if (found && !isSame(found, known)) yield* store.identify(ref, found);
+        return found;
+      });
+
       const describe = Effect.fnUntraced(function* (
         project: Project,
         favorite: StoredFavorite,
@@ -61,13 +85,8 @@ export class Favorites extends Context.Service<
         if (favorite._tag === "Chat") return favorite;
         const { ref } = favorite;
         const driver = yield* projects.driverFor(ref.source);
-        const found = yield* statIfExists(driver, ref).pipe(
-          Effect.map(Option.getOrNull),
-          Effect.timeout(STAT_TIMEOUT),
-          Effect.orElseSucceed(() => favorite),
-        );
-        const { key, kind } = found ?? favorite;
-        if (key !== favorite.key || kind !== favorite.kind) yield* store.identify(ref, { key, kind });
+        const found = yield* refresh(driver, favorite);
+        const { kind } = found ?? favorite;
         return {
           _tag: "Entry",
           ref,
@@ -94,7 +113,8 @@ export class Favorites extends Context.Service<
       ): Effect.fn.Return<StoredFavorite, FavoriteError> {
         if (target._tag === "Entry") {
           const { entry } = yield* projects.locateEntry(projectId, target.ref);
-          return { ...target, key: entry.key, kind: entry.kind };
+          const { key, kind, createdAt } = entry;
+          return { ...target, key, kind, createdAt };
         }
         const owned = yield* chats.list(projectId);
         if (!owned.some(({ id }) => id === target.id)) return yield* new ChatNotFound({ chatId: target.id });
@@ -118,6 +138,33 @@ export class Favorites extends Context.Service<
         Effect.map(store.entries, (entries) =>
           entries.filter(({ ref }) => ref.source === source && driver.contains(id, ref.id)),
         );
+
+      const isCanonical = (driver: SourceDriver, id: EntryId) =>
+        driver.canonicalize(id).pipe(
+          Effect.timeout(DISK_TIMEOUT),
+          Effect.map((canonical) => canonical === id),
+          Effect.orElseSucceed(() => true),
+        );
+
+      const isAt = (projectId: ProjectId, to: EntryRef, identity: SourceIdentity) =>
+        projects.locateEntry(projectId, to).pipe(
+          Effect.timeout(DISK_TIMEOUT),
+          Effect.map(({ ref, entry }) => ref.id === to.id && isSame(entry, identity)),
+          Effect.orElseSucceed(() => false),
+        );
+
+      const findMoved = Effect.fnUntraced(function* (favorite: FavoriteEntry & SourceIdentity) {
+        const { projectId, ref } = favorite;
+        const driver = yield* projects.driverFor(ref.source);
+        const found = yield* refresh(driver, favorite);
+        const identity = found ?? favorite;
+        const elsewhere = (yield* entryStore.visibleWithKey(ref.source, identity.key)).flatMap(({ id }) =>
+          id === ref.id ? [] : [{ projectId, ref, to: { source: ref.source, id } }],
+        );
+        if (elsewhere.length === 0 || (found && (yield* isCanonical(driver, ref.id)))) return [];
+        const matches = yield* Effect.filter(elsewhere, ({ to }) => isAt(projectId, to, identity));
+        return matches.length === 1 ? matches : [];
+      });
 
       const sourceChanges = (projectId: ProjectId) =>
         projects.watch(projectId).pipe(
@@ -163,6 +210,17 @@ export class Favorites extends Context.Service<
           yield* store.forget(forgotten);
           yield* changed;
         }),
+        followMoves: Effect.gen(function* () {
+          const moved = yield* Effect.forEach(
+            yield* store.entries,
+            (favorite) => findMoved(favorite).pipe(Effect.orElseSucceed(() => [])),
+            { concurrency: "unbounded" },
+          );
+          const relocations = moved.flat();
+          if (relocations.length === 0) return;
+          yield* store.relocate(relocations);
+          yield* changed;
+        }).pipe(Effect.withSpan("Favorites.followMoves")),
         watch: (projectId) =>
           Stream.unwrap(
             Effect.map(PubSub.subscribe(changes), (subscription) =>
@@ -177,3 +235,17 @@ export class Favorites extends Context.Service<
     }),
   );
 }
+
+export const FavoriteFollowerLive = Layer.effectDiscard(
+  Effect.gen(function* () {
+    const favorites = yield* Favorites;
+    const index = yield* EntryIndex;
+    const projects = yield* Projects;
+    yield* Stream.merge(index.changes, projects.watchAll).pipe(
+      Stream.debounce(SETTLE),
+      Stream.runForEach(() => favorites.followMoves),
+      Effect.catchCause((cause) => Effect.logWarning("Following favorites stopped", cause)),
+      Effect.forkScoped,
+    );
+  }),
+);

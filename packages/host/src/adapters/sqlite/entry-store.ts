@@ -90,6 +90,15 @@ export const SqliteEntryStoreLive = Layer.effect(EntryStore)(
       `,
     });
 
+    const visibleWithKey = SqlSchema.findAll({
+      Request: Schema.Struct({ source: Schema.String, key: Schema.String }),
+      Result: Row,
+      execute: ({ source, key }) => sql`
+        SELECT ${sql.literal(COLUMNS)} FROM entries
+        WHERE source = ${source} AND key = ${key} AND ${visible(false)}
+      `,
+    });
+
     const named = (text: string) => {
       const words = wordsOf(text);
       return words.trim().length >= TRIGRAM
@@ -187,6 +196,11 @@ export const SqliteEntryStoreLive = Layer.effect(EntryStore)(
       withKeys: (source, keys) =>
         Effect.forEach(Arr.chunksOf(keys, BATCH_SIZE), (batch) => withKeys({ source, keys: batch })).pipe(
           Effect.map((found) => found.flat().map(toEntry)),
+          Effect.orDie,
+        ),
+      visibleWithKey: (source, key) =>
+        visibleWithKey({ source, key }).pipe(
+          Effect.map((rows) => rows.map(toEntry)),
           Effect.orDie,
         ),
       save: (source, directory, entries) =>
