@@ -1,10 +1,17 @@
 import type { Entry } from "@starlight/client";
-import type { KeyboardEvent, MouseEvent } from "react";
+import type { KeyboardEvent, MouseEvent, ReactElement } from "react";
+import { useTransfer } from "#renderer/features/browser/moving/transfer.ts";
 import { type Modifiers, selectionId, useIsSelected } from "#renderer/features/browser/selection.ts";
 import { listTarget, type Step } from "#renderer/lib/list-keys.ts";
 import type { LayoutProps } from "./types.ts";
 
-export type ItemHandlers = Pick<LayoutProps, "selection" | "onHover" | "onOpen">;
+export type ItemHandlers = Pick<LayoutProps, "selection" | "scope" | "onHover" | "onOpen">;
+
+export interface ItemProps extends ItemHandlers {
+  readonly index: number;
+  readonly entry: Entry;
+  readonly field: ReactElement | undefined;
+}
 
 export const modifiersOf = (event: MouseEvent): Modifiers => ({
   toggle: event.metaKey || event.ctrlKey,
@@ -13,11 +20,13 @@ export const modifiersOf = (event: MouseEvent): Modifiers => ({
 
 export const isPlain = (event: MouseEvent) => !event.metaKey && !event.ctrlKey && !event.shiftKey;
 
-export const useItem = (index: number, entry: Entry, { selection, onHover, onOpen }: ItemHandlers) => {
+export const useItem = ({ index, entry, field, selection, scope, onHover, onOpen }: ItemProps) => {
   const selected = useIsSelected(selection, selectionId(entry));
+  const ref = useTransfer(entry, scope, !field);
   return {
     selected,
     props: {
+      ref,
       role: "option",
       "aria-selected": selected,
       "data-index": index,
