@@ -1,5 +1,5 @@
 import { Effect, Option } from "effect";
-import { findCommand } from "#adapters/cli.ts";
+import { findCommand } from "#adapters/executable.ts";
 import { type AppServer, connectAppServer } from "./app-server.ts";
 
 const DISABLED_FEATURES = [

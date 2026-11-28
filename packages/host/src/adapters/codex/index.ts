@@ -6,7 +6,8 @@ import {
   AgentTurnFailed,
 } from "@starlight/core";
 import { Cause, Effect, Option, Queue, Schema, Stream } from "effect";
-import { AGENT_INSTRUCTIONS, asError, capitalized, effortLabel, readStatus } from "#adapters/agent.ts";
+import { AGENT_INSTRUCTIONS, capitalized, effortLabel, readStatus } from "#adapters/agent.ts";
+import { asError } from "#adapters/error.ts";
 import { makeSetup } from "#adapters/setup.ts";
 import { isNewer } from "#adapters/version.ts";
 import type { Inbound } from "./app-server.ts";

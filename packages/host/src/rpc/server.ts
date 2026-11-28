@@ -7,6 +7,8 @@ import {
   EntrySearch,
   Favorites,
   Files,
+  Git,
+  GitHub,
   IgnoreRules,
   MediaLibrary,
   Projects,
@@ -29,6 +31,8 @@ const HandlersLive = HostRpcs.toLayer(
     const references = yield* References;
     const entrySearch = yield* EntrySearch;
     const usage = yield* Usage;
+    const git = yield* Git;
+    const gitHub = yield* GitHub;
     return HostRpcs.of({
       CreateProject: ({ root }) => projects.create(root),
       ListProjects: () => projects.list,
@@ -74,6 +78,12 @@ const HandlersLive = HostRpcs.toLayer(
       GetAgentUsage: () => usage.read,
       WatchAgentUsage: () => usage.reads,
       GetUsageHistory: () => usage.history,
+      GetGitStatus: () => git.status,
+      InstallGit: () => git.install,
+      GetGitHubStatus: () => gitHub.status,
+      InstallGitHubCli: () => gitHub.installCli,
+      SignInGitHub: () => gitHub.signIn,
+      CancelGitHubSetup: () => gitHub.cancelSetup,
       ListChats: ({ projectId }) => chats.list(projectId),
       GetChat: ({ chatId }) => chats.get(chatId),
       StartChat: ({ projectId, text, model }) => chats.start(projectId, text, model),

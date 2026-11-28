@@ -2,7 +2,7 @@ import type { EffortLevel, ModelInfo } from "@anthropic-ai/claude-agent-sdk";
 import { type AgentModel, ModelId } from "@starlight/contracts";
 import { Effect } from "effect";
 import { effortLabel } from "#adapters/agent.ts";
-import { COMMAND_TIMEOUT_MS } from "#adapters/cli.ts";
+import { COMMAND_TIMEOUT_MS } from "#adapters/command.ts";
 import type { Pool } from "./pool.ts";
 
 const EFFORTS: ReadonlySet<string> = new Set<EffortLevel>(["low", "medium", "high", "xhigh", "max"]);

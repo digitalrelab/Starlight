@@ -10,6 +10,7 @@ import {
   type EntryRef,
   type Favorite,
   type FileVersion,
+  type GitHubDeviceCode,
   type MediaUpdate,
   HostRpcs,
   type ModelChoice,
@@ -177,6 +178,17 @@ export const createClient = (ports: PortSources) => {
       watchUsage: (onUsage: (usage: ReadonlyArray<AgentProviderUsage>) => void) =>
         watch("Agent usage", (c) => c.WatchAgentUsage(), onUsage),
       usageHistory: () => host((c) => c.GetUsageHistory()),
+    },
+    git: {
+      status: () => host((c) => c.GetGitStatus()),
+      install: () => host((c) => c.InstallGit()),
+    },
+    gitHub: {
+      status: () => host((c) => c.GetGitHubStatus()),
+      installCli: () => host((c) => c.InstallGitHubCli()),
+      signIn: (onCode: (code: GitHubDeviceCode) => void) =>
+        host((c) => Stream.runForEach(c.SignInGitHub(), (code) => Effect.sync(() => onCode(code)))),
+      cancelSetup: () => host((c) => c.CancelGitHubSetup()),
     },
     chats: {
       list: (projectId: string | null) => host((c) => c.ListChats({ projectId: optionalId(projectId) })),

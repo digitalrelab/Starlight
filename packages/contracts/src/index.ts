@@ -8,6 +8,7 @@ export * from "./entry.ts";
 export * from "./errors.ts";
 export * from "./favorite.ts";
 export * from "./file-types.ts";
+export * from "./git.ts";
 export * from "./ids.ts";
 export * from "./ignore.ts";
 export * from "./media.ts";

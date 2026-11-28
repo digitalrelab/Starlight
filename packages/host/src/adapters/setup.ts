@@ -1,14 +1,13 @@
-import { type ChildProcess, spawn } from "node:child_process";
-import { Effect, Option } from "effect";
-import { asError } from "./agent.ts";
+import { Effect, type Option } from "effect";
+import { type Command, runCommand } from "./command.ts";
+import { asError } from "./error.ts";
+import { requireExecutable } from "./executable.ts";
 import { fetchText } from "./http.ts";
 import { checkForUpdate, type Release } from "./release.ts";
 
 const INSTALL_TIMEOUT_MS = 10 * 60 * 1000;
 
 const SIGN_IN_TIMEOUT_MS = 5 * 60 * 1000;
-
-const STDERR_TAIL = 4096;
 
 interface Setup {
   readonly findExecutable: Effect.Effect<Option.Option<string>>;
@@ -22,67 +21,35 @@ interface Setup {
   readonly onSetUp?: () => void;
 }
 
-interface Command {
-  readonly file: string;
-  readonly args: ReadonlyArray<string>;
-  readonly env?: Readonly<Record<string, string>> | undefined;
+interface Step extends Command {
   readonly timeout: number;
   readonly timedOut: string;
   readonly verify?: () => Promise<void>;
 }
 
-type Prepare = (signal: AbortSignal) => Promise<Command>;
-
-const stopGroup = ({ pid }: ChildProcess) => {
-  if (pid === undefined) return;
-  try {
-    process.kill(-pid);
-  } catch {}
-};
+type Prepare = (signal: AbortSignal) => Promise<Step>;
 
 export const makeSetup = ({ findExecutable, installer, release, signIn, onSetUp }: Setup) => {
   let running: Promise<void> | undefined;
   let controller: AbortController | undefined;
 
-  const execute = ({ file, args, env, timeout, timedOut }: Command, signal: AbortSignal) =>
-    new Promise<void>((resolve, reject) => {
-      const spawned = spawn(file, args, {
-        env: { ...process.env, ...env },
-        stdio: ["ignore", "ignore", "pipe"],
-        detached: true,
-      });
-      const stop = () => stopGroup(spawned);
-      signal.addEventListener("abort", stop);
-      process.once("exit", stop);
-      let expired = false;
-      const timer = setTimeout(() => {
-        expired = true;
-        stop();
-      }, timeout);
-      let stderr = "";
-      spawned.stderr.setEncoding("utf8").on("data", (chunk: string) => {
-        stderr = (stderr + chunk).slice(-STDERR_TAIL);
-      });
-      spawned.on("error", reject);
-      spawned.on("close", (code, killedBy) => {
-        clearTimeout(timer);
-        process.off("exit", stop);
-        signal.removeEventListener("abort", stop);
-        if (code === 0) return resolve();
-        if (expired) return reject(new Error(timedOut));
-        const reason = stderr.trim().split("\n").at(-1)?.trim();
-        reject(new Error(reason || `${file} exited with ${killedBy ?? `code ${code}`}.`));
-      });
-    });
+  const execute = async ({ timeout, timedOut, ...command }: Step, signal: AbortSignal) => {
+    const expiry = AbortSignal.timeout(timeout);
+    try {
+      await runCommand(command, AbortSignal.any([signal, expiry]));
+    } catch (error) {
+      throw expiry.aborted ? new Error(timedOut) : error;
+    }
+  };
 
   const perform = async (prepare: Prepare) => {
     const { signal } = (controller = new AbortController());
     try {
-      const command = await prepare(signal);
+      const prepared = await prepare(signal);
       signal.throwIfAborted();
-      await execute(command, signal);
+      await execute(prepared, signal);
       onSetUp?.();
-      await command.verify?.();
+      await prepared.verify?.();
     } catch (error) {
       if (!signal.aborted) throw error;
     }
@@ -97,11 +64,8 @@ export const makeSetup = ({ findExecutable, installer, release, signIn, onSetUp 
       catch: asError,
     });
 
-  const requireExecutable = async (signal: AbortSignal) => {
-    const executable = await Effect.runPromise(findExecutable, { signal });
-    if (Option.isNone(executable)) throw new Error("Install it first.");
-    return executable.value;
-  };
+  const resolveExecutable = (signal: AbortSignal) =>
+    Effect.runPromise(requireExecutable(findExecutable), { signal });
 
   const hasUpdate = checkForUpdate(findExecutable, release);
 
@@ -115,7 +79,7 @@ export const makeSetup = ({ findExecutable, installer, release, signIn, onSetUp 
       timedOut: "The installer took too long.",
     })),
     update: step(async (signal) => ({
-      file: await requireExecutable(signal),
+      file: await resolveExecutable(signal),
       args: ["update"],
       timeout: INSTALL_TIMEOUT_MS,
       timedOut: "The update took too long.",
@@ -125,7 +89,7 @@ export const makeSetup = ({ findExecutable, installer, release, signIn, onSetUp 
       },
     })),
     signIn: step(async (signal) => ({
-      file: await requireExecutable(signal),
+      file: await resolveExecutable(signal),
       args: signIn,
       timeout: SIGN_IN_TIMEOUT_MS,
       timedOut: "Sign-in timed out. Try again.",
