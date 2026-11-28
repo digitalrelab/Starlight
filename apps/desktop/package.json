@@ -43,6 +43,7 @@
     "electron-builder": "catalog:",
     "electron-updater": "catalog:",
     "electron-vite": "catalog:",
+    "music-metadata": "catalog:",
     "oxc-transform-react": "catalog:",
     "react": "catalog:",
     "react-dom": "catalog:",

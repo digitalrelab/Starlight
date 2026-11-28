@@ -1,7 +1,8 @@
-import { ChartLineData01Icon, DashboardSpeed02Icon, RefreshCwIcon } from "@hugeicons-pro/core-stroke-rounded";
-import { cn, IconButton, SegmentedControl, SegmentedControlItem } from "@starlight/ui";
+import { ChartLineData01Icon, DashboardSpeed02Icon } from "@hugeicons-pro/core-stroke-rounded";
+import { SegmentedControl, SegmentedControlItem } from "@starlight/ui";
 import { useQuery, useSuspenseQuery } from "@tanstack/react-query";
 import { createFileRoute } from "@tanstack/react-router";
+import { RefreshButton } from "#renderer/features/settings/refresh-button.tsx";
 import { SettingsPage } from "#renderer/features/settings/settings-page.tsx";
 import { ProviderHistory } from "#renderer/features/usage/provider-history.tsx";
 import { ProviderUsage } from "#renderer/features/usage/provider-usage.tsx";
@@ -36,16 +37,7 @@ function Usage() {
   return (
     <SettingsPage
       title="Usage"
-      titleActions={
-        <IconButton
-          icon={RefreshCwIcon}
-          label="Refresh"
-          size="sm"
-          disabled={isFetching}
-          className={cn(isFetching && "*:animate-spin")}
-          onClick={() => void refetch()}
-        />
-      }
+      titleActions={<RefreshButton refreshing={isFetching} onRefresh={() => void refetch()} />}
       actions={
         <SegmentedControl<View>
           value={view}
