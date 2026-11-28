@@ -20,6 +20,7 @@ import {
   type SourceId,
   type SourceKey,
   type SourceUnavailable,
+  type TrashOutcome,
 } from "@starlight/contracts";
 import { Array as Arr, Context, Effect, Layer, Stream } from "effect";
 import { EntryIndex } from "./entry-index.ts";
@@ -99,7 +100,7 @@ export class Entries extends Context.Service<
       projectId: ProjectId,
       directory: EntryRef,
       entries: ReadonlyArray<EntryIdentity>,
-    ) => Effect.Effect<void, NamingError, CurrentActor>;
+    ) => Effect.Effect<TrashOutcome, NamingError, CurrentActor>;
     readonly watch: (
       projectId: ProjectId,
     ) => Stream.Stream<EntryChange, ProjectNotFound | SourceUnavailable | SourceError>;
@@ -220,17 +221,15 @@ export class Entries extends Context.Service<
         trash: Effect.fn("Entries.trash")(function* (projectId, requested, entries) {
           const { driver, located } = yield* locateEntries(projectId, requested, entries);
           const actor = yield* CurrentActor;
-          yield* Effect.forEach(
-            located,
-            ({ ref, sourceKey }) =>
-              driver
-                .trash(ref.id, sourceKey)
-                .pipe(
-                  Effect.andThen(audit.record({ actor, action: "TrashEntry", target: JSON.stringify(ref) })),
-                  Effect.andThen(favorites.forget(driver, ref)),
-                ),
-            { discard: true },
+          const [, failed] = yield* Effect.partition(located, ({ ref, sourceKey }) =>
+            driver
+              .trash(ref.id, sourceKey)
+              .pipe(
+                Effect.andThen(audit.record({ actor, action: "TrashEntry", target: JSON.stringify(ref) })),
+                Effect.andThen(favorites.forget(driver, ref)),
+              ),
           );
+          return { failed };
         }),
 
         watch: (projectId) =>
