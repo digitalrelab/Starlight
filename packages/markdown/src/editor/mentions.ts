@@ -115,7 +115,7 @@ const decorationsOf = (
 const plainPress = (event: MouseEvent) => event.button === 0 && !event.metaKey && !event.ctrlKey;
 
 export const mentionChips = (recognizes: (url: string) => boolean) => {
-  const hosts = createLinkHosts();
+  const hosts = createLinkHosts<HostedLink>();
 
   class Chips {
     placed: ReadonlyArray<Placed>;

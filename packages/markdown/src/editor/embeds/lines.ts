@@ -1,17 +1,15 @@
 import { syntaxTree } from "@codemirror/language";
 import {
   type EditorState,
-  RangeSetBuilder,
   StateField,
   type Text,
   type Transaction,
   type TransactionSpec,
 } from "@codemirror/state";
-import { Decoration, type DecorationSet, EditorView, WidgetType } from "@codemirror/view";
-import { createLinkHosts, type HostedLink, inlineLinkOf, sameLink } from "./hosted-links.ts";
+import { EditorView } from "@codemirror/view";
+import { type HostedLink, inlineLinkOf } from "#editor/hosted-links.ts";
 
 export const EMBED_OPENER = "![";
-const ESTIMATED_HEIGHT = 320;
 
 export const insertEmbed = (from: number, to: number, url: string): TransactionSpec => {
   const embed = `${EMBED_OPENER}](${url})`;
@@ -22,71 +20,25 @@ export const insertEmbed = (from: number, to: number, url: string): TransactionS
   };
 };
 
-const createEmbedHosts = () => {
-  const links = createLinkHosts();
-  const heights = new Map<string, number>();
-
-  const heightOf = (url: string) => heights.get(url) ?? ESTIMATED_HEIGHT;
-
-  const resizes = new ResizeObserver((entries) => {
-    for (const { target, contentRect } of entries) {
-      const host = links.store.get().find(({ element }) => element === target);
-      if (!host) continue;
-      if (target.hasChildNodes()) heights.set(host.link.url, contentRect.height);
-      EditorView.findFromDOM(host.element)?.requestMeasure();
-    }
-  });
-
-  return {
-    store: links.store,
-    heightOf,
-    mount: (element: HTMLElement, link: HostedLink) => {
-      element.style.setProperty("--md-embed-reserved", `${heightOf(link.url)}px`);
-      resizes.observe(element);
-      links.mount(element, link);
-    },
-    update: links.update,
-    unmount: (element: HTMLElement) => {
-      resizes.unobserve(element);
-      links.unmount(element);
-    },
-  };
-};
-
-type EmbedHosts = ReturnType<typeof createEmbedHosts>;
-
-class Embed extends WidgetType {
-  constructor(
-    readonly link: HostedLink,
-    readonly hosts: EmbedHosts,
-  ) {
-    super();
-  }
-
-  override get estimatedHeight() {
-    return this.hosts.heightOf(this.link.url);
-  }
-
-  override eq(other: Embed) {
-    return sameLink(other.link, this.link);
-  }
-
-  toDOM() {
-    const element = document.createElement("div");
-    element.className = "md-embed";
-    this.hosts.mount(element, this.link);
-    return element;
-  }
-
-  override updateDOM(element: HTMLElement) {
-    this.hosts.update(element, this.link);
-    return true;
-  }
-
-  override destroy(element: HTMLElement) {
-    this.hosts.unmount(element);
-  }
+interface Range {
+  readonly from: number;
+  readonly to: number;
 }
+
+export interface EmbedLine extends Range {
+  readonly link: HostedLink;
+  readonly target: Range;
+  readonly fillsLine: boolean;
+}
+
+export interface Embeds {
+  readonly openings: ReadonlyArray<number>;
+  readonly lines: ReadonlyArray<EmbedLine>;
+  readonly blocks: ReadonlyArray<EmbedLine>;
+  readonly textAt: number | undefined;
+}
+
+export type EmbedsField = StateField<Embeds>;
 
 const openingsIn = (doc: Text, from: number, to: number) => {
   const text = doc.sliceString(from, to);
@@ -112,46 +64,91 @@ const openingsAfter = (openings: ReadonlyArray<number>, { changes, newDoc }: Tra
   return [...new Set([...kept, ...found])].sort((a, b) => a - b);
 };
 
-const embedAt = (state: EditorState, opening: number) => {
+const embedAt = (state: EditorState, opening: number): EmbedLine | undefined => {
   const image = syntaxTree(state).resolveInner(opening, 1).parent;
   const paragraph = image?.parent;
   if (image?.name !== "Image" || image.from !== opening || paragraph?.name !== "Paragraph") return undefined;
-  const line = state.doc.lineAt(opening);
-  if (image.to > line.to) return undefined;
-  const around =
-    state.sliceDoc(Math.max(line.from, paragraph.from), image.from) + state.sliceDoc(image.to, line.to);
-  const link = around.trim() === "" ? inlineLinkOf(state, image) : undefined;
-  return link && { link, lineEnd: line.to };
+  const { from, to } = state.doc.lineAt(opening);
+  if (image.to > to) return undefined;
+  const isBlank = (start: number, end: number) => state.sliceDoc(start, end).trim() === "";
+  if (!isBlank(Math.max(from, paragraph.from), image.from) || !isBlank(image.to, to)) return undefined;
+  const link = inlineLinkOf(state, image);
+  const target = image.getChild("URL");
+  return link && target
+    ? {
+        from,
+        to,
+        link,
+        target: { from: target.from, to: target.to },
+        fillsLine: isBlank(from, image.from),
+      }
+    : undefined;
 };
 
-interface Embeds {
-  readonly openings: ReadonlyArray<number>;
-  readonly decorations: DecorationSet;
-}
+const lineStart = (state: EditorState, pos: number) => state.doc.lineAt(pos).from;
 
-export const embedPreviews = (recognizes: (url: string) => boolean) => {
-  const hosts = createEmbedHosts();
+const textAtIn = (
+  state: EditorState,
+  lines: ReadonlyArray<EmbedLine>,
+  shown: number | undefined,
+): number | undefined => {
+  const { main } = state.selection;
+  const start = lineStart(state, main.head);
+  if (shown !== undefined && lineStart(state, shown) === start) return start;
+  const isInside = ({ from, to }: Range) =>
+    from <= main.from && main.to <= to && main.to - main.from < to - from;
+  return !main.empty && lines.some(isInside) ? start : undefined;
+};
 
-  const embedsOf = (state: EditorState, openings: ReadonlyArray<number>): Embeds => {
-    const builder = new RangeSetBuilder<Decoration>();
-    for (const opening of openings) {
-      const embed = embedAt(state, opening);
-      if (!embed || !recognizes(embed.link.url)) continue;
-      const widget = new Embed(embed.link, hosts);
-      builder.add(embed.lineEnd, embed.lineEnd, Decoration.widget({ widget, block: true, side: 1 }));
-    }
-    return { openings, decorations: builder.finish() };
+export const embedsField = (recognizes: (url: string) => boolean): EmbedsField => {
+  const embedsIn = (
+    state: EditorState,
+    openings: ReadonlyArray<number>,
+    lines: ReadonlyArray<EmbedLine>,
+    shown?: number,
+  ): Embeds => {
+    const textAt = textAtIn(state, lines, shown);
+    return {
+      openings,
+      lines,
+      textAt,
+      blocks: lines.filter(({ from, fillsLine }) => fillsLine && from !== textAt),
+    };
   };
 
-  const extension = StateField.define<Embeds>({
-    create: (state) => embedsOf(state, openingsIn(state.doc, 0, state.doc.length)),
-    update: (embeds, transaction) => {
-      const { docChanged, startState, state } = transaction;
-      if (!docChanged && syntaxTree(state) === syntaxTree(startState)) return embeds;
-      return embedsOf(state, docChanged ? openingsAfter(embeds.openings, transaction) : embeds.openings);
-    },
-    provide: (field) => EditorView.decorations.from(field, ({ decorations }) => decorations),
-  });
+  const linesIn = (state: EditorState, openings: ReadonlyArray<number>) =>
+    openings.flatMap((opening) => {
+      const line = embedAt(state, opening);
+      return line && recognizes(line.link.url) ? [line] : [];
+    });
 
-  return { extension, hosts: hosts.store };
+  return StateField.define<Embeds>({
+    create: (state) => {
+      const openings = openingsIn(state.doc, 0, state.doc.length);
+      return embedsIn(state, openings, linesIn(state, openings));
+    },
+    update: (embeds, transaction) => {
+      const { changes, docChanged, selection, startState, state } = transaction;
+      const isStale = docChanged || syntaxTree(state) !== syntaxTree(startState);
+      if (!isStale && !selection) return embeds;
+      const openings = docChanged ? openingsAfter(embeds.openings, transaction) : embeds.openings;
+      const lines = isStale ? linesIn(state, openings) : embeds.lines;
+      const shown = embeds.textAt === undefined ? undefined : changes.mapPos(embeds.textAt, -1);
+      const isUnchanged = !isStale && textAtIn(state, lines, shown) === embeds.textAt;
+      return isUnchanged ? embeds : embedsIn(state, openings, lines, shown);
+    },
+  });
+};
+
+export const embedAround = (embeds: ReadonlyArray<EmbedLine>, pos: number) =>
+  embeds.find(({ from, to }) => from <= pos && pos <= to);
+
+export const caretOf = (state: EditorState) => {
+  const { ranges, main } = state.selection;
+  return ranges.length === 1 && main.empty && state.facet(EditorView.editable) ? main.head : undefined;
+};
+
+export const caretBlock = (state: EditorState, field: EmbedsField) => {
+  const caret = caretOf(state);
+  return caret === undefined ? undefined : embedAround(state.field(field).blocks, caret);
 };
