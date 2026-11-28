@@ -114,7 +114,7 @@ const ensureKey = (id: EntryId, key: SourceKey) =>
     ),
   );
 
-const isTaken = async (target: EntryId, id: EntryId, key: SourceKey) => {
+const isTaken = async (id: EntryId, key: SourceKey, target: EntryId) => {
   if (target === id) return false;
   const found = await lstatIfPresent(target);
   if (!found) return false;
@@ -237,7 +237,7 @@ export const makeLocalSource = (desktop: Desktop["Service"]): SourceDriver => {
     },
     move: (id, key, target) =>
       ensureKey(id, key).pipe(
-        Effect.andThen(attempt(target, () => isTaken(target, id, key))),
+        Effect.andThen(attempt(target, () => isTaken(id, key, target))),
         Effect.filterOrFail(
           (taken) => !taken,
           () => sourceError(target, "AlreadyExists", `Already exists: ${target}`),
