@@ -40,6 +40,8 @@ export const connectAppServer = async (executable: string) => {
   const answerers = new Set<Answerer>();
   let next = 0;
   let alive = true;
+  let holds = 0;
+  let retired = false;
 
   const send = (message: object) => child.stdin.write(`${JSON.stringify(message)}\n`);
 
@@ -47,6 +49,12 @@ export const connectAppServer = async (executable: string) => {
     alive = false;
     for (const waiter of pending.values()) waiter.reject(error);
     pending.clear();
+  };
+
+  const stopIfUnused = () => {
+    if (!retired || holds > 0 || pending.size > 0) return;
+    alive = false;
+    child.kill();
   };
 
   const answerOf = (request: Inbound) => {
@@ -70,6 +78,7 @@ export const connectAppServer = async (executable: string) => {
       pending.delete(message.id);
       if (message.error) waiter.reject(new Error(message.error.message));
       else waiter.resolve(message.result);
+      stopIfUnused();
       return;
     }
     const inbound = { method: message.method, params: (message.params ?? {}) as Inbound["params"] };
@@ -107,6 +116,17 @@ export const connectAppServer = async (executable: string) => {
     request,
     listen: subscribe(listeners),
     answer: subscribe(answerers),
+    hold: () => {
+      holds++;
+      return () => {
+        holds--;
+        stopIfUnused();
+      };
+    },
+    retire: () => {
+      retired = true;
+      stopIfUnused();
+    },
     get alive() {
       return alive;
     },

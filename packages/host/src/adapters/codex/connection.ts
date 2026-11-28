@@ -60,7 +60,7 @@ const open = async (workingDirectory: string): Promise<Connection> => {
 
 export const makeConnector = (workingDirectory: string) => {
   let current: Promise<Connection> | undefined;
-  return async (): Promise<Connection> => {
+  const connect = async (): Promise<Connection> => {
     current ??= open(workingDirectory);
     const pending = current;
     const connection = await pending.catch((error: unknown) => {
@@ -68,7 +68,16 @@ export const makeConnector = (workingDirectory: string) => {
       throw error;
     });
     if (connection.server.alive) return connection;
-    if (current === pending) current = open(workingDirectory);
-    return current;
+    if (current === pending) current = undefined;
+    return (current ??= open(workingDirectory));
   };
+  const retire = () => {
+    const retired = current;
+    current = undefined;
+    void retired?.then(
+      ({ server }) => server.retire(),
+      () => {},
+    );
+  };
+  return { connect, retire };
 };

@@ -133,6 +133,12 @@ const createQueries = (client: StarlightClient) => ({
       refetchOnWindowFocus: true,
     }),
 
+  agentProviderHasUpdate: (provider: AgentProviderId, version: string | undefined) =>
+    queryOptions({
+      queryKey: ["agentProviderHasUpdate", provider, version],
+      queryFn: () => client.agents.hasUpdate(provider),
+    }),
+
   agentUsage: () =>
     queryOptions({
       queryKey: ["agentUsage"],
@@ -252,6 +258,9 @@ const createMutations = (client: StarlightClient, queryClient: QueryClient, quer
 
   signInAgentProvider: (provider: AgentProviderId) =>
     providerSetup(queryClient, queries, "signInAgentProvider", provider, client.agents.signIn),
+
+  updateAgentProvider: (provider: AgentProviderId) =>
+    providerSetup(queryClient, queries, "updateAgentProvider", provider, client.agents.update),
 
   cancelAgentProviderSetup: () =>
     mutationOptions({ mutationFn: (provider: AgentProviderId) => client.agents.cancelSetup(provider) }),

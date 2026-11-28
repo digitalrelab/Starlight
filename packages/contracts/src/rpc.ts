@@ -174,6 +174,14 @@ export class HostRpcs extends RpcGroup.make(
     payload: { provider: AgentProviderId },
     error: ProviderSetupFailed,
   }),
+  Rpc.make("CheckAgentProviderUpdate", {
+    payload: { provider: AgentProviderId },
+    success: Schema.Boolean,
+  }),
+  Rpc.make("UpdateAgentProvider", {
+    payload: { provider: AgentProviderId },
+    error: ProviderSetupFailed,
+  }),
   Rpc.make("CancelAgentProviderSetup", {
     payload: { provider: AgentProviderId },
   }),
