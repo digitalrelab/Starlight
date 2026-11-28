@@ -1,12 +1,76 @@
 import { InformationCircleIcon } from "@hugeicons-pro/core-stroke-rounded";
-import type { AgentProvider } from "@starlight/client";
-import { Badge, cn, Icon, Item, StatusPill } from "@starlight/ui";
+import type { AgentProvider, AgentProviderStatus } from "@starlight/client";
+import { Badge, Button, cn, Icon, Item, StatusPill } from "@starlight/ui";
+import { type ReactNode, useState } from "react";
 import { providerAppearance } from "./provider-appearance.ts";
+
+const COPIED_MS = 1500;
+
+const Note = ({ children }: { readonly children: ReactNode }) => (
+  <Item.Description className="flex items-center gap-1.5">
+    <Icon icon={InformationCircleIcon} size={14} className="shrink-0" />
+    <span className="min-w-0">{children}</span>
+  </Item.Description>
+);
+
+const Description = ({ status }: { readonly status: AgentProviderStatus }) => {
+  switch (status._tag) {
+    case "Ready":
+      return (
+        <Item.Description className="flex min-w-0 items-center gap-2">
+          {status.account ? <span className="truncate">{status.account}</span> : null}
+          {status.plan ? <Badge>{status.plan}</Badge> : null}
+        </Item.Description>
+      );
+    case "NotInstalled":
+      return <Note>Not installed on this computer.</Note>;
+    case "SignedOut":
+      return (
+        <Note>
+          Sign in by running <code className="font-mono">{status.signInCommand}</code> in a terminal.
+        </Note>
+      );
+    case "Failed":
+      return <Note>{status.message}</Note>;
+  }
+};
+
+const CopyButton = ({ text }: { readonly text: string }) => {
+  const [copied, setCopied] = useState(false);
+  return (
+    <Button
+      intent="secondary"
+      onClick={() =>
+        void navigator.clipboard.writeText(text).then(() => {
+          setCopied(true);
+          setTimeout(() => setCopied(false), COPIED_MS);
+        })
+      }
+    >
+      {copied ? "Copied" : "Copy command"}
+    </Button>
+  );
+};
+
+const Action = ({ status }: { readonly status: AgentProviderStatus }) => {
+  switch (status._tag) {
+    case "Ready":
+      return <StatusPill tone="success">Connected</StatusPill>;
+    case "NotInstalled":
+      return (
+        <Button intent="secondary" render={<a href={status.setupUrl} target="_blank" rel="noreferrer" />}>
+          Install
+        </Button>
+      );
+    case "SignedOut":
+      return <CopyButton text={status.signInCommand} />;
+    case "Failed":
+      return <StatusPill tone="danger">Error</StatusPill>;
+  }
+};
 
 export const ProviderRow = ({ provider: { id, name, status } }: { readonly provider: AgentProvider }) => {
   const appearance = providerAppearance(id);
-  const ready = status._tag === "Ready";
-
   return (
     <Item.Root>
       <Item.Main>
@@ -16,24 +80,14 @@ export const ProviderRow = ({ provider: { id, name, status } }: { readonly provi
         <Item.Content>
           <div className="flex items-baseline gap-2">
             <Item.Title>{name}</Item.Title>
-            {ready && status.version ? (
+            {status._tag === "Ready" && status.version ? (
               <span className="text-sm text-subtlest tabular-nums">v{status.version}</span>
             ) : null}
           </div>
-          {ready ? (
-            <Item.Description className="flex min-w-0 items-center gap-2">
-              {status.account ? <span className="truncate">{status.account}</span> : null}
-              {status.plan ? <Badge>{status.plan}</Badge> : null}
-            </Item.Description>
-          ) : (
-            <Item.Description className="flex items-center gap-1.5">
-              <Icon icon={InformationCircleIcon} size={14} />
-              {status.message}
-            </Item.Description>
-          )}
+          <Description status={status} />
         </Item.Content>
       </Item.Main>
-      <StatusPill tone={ready ? "success" : "warning"}>{ready ? "Connected" : "Not set up"}</StatusPill>
+      <Action status={status} />
     </Item.Root>
   );
 };
