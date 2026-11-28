@@ -60,6 +60,7 @@ interface CellProps extends ComponentProps<"div"> {
 
 const Cell = ({ column, align, className, style, ...props }: CellProps) => (
   <div
+    data-column={column}
     className={cn(
       "flex min-w-0 items-center gap-2 px-2",
       "motion-safe:group-data-reordering/table:transition-[translate,opacity] motion-safe:group-data-reordering/table:duration-200",
@@ -106,7 +107,7 @@ interface HeaderCellProps extends CellProps {
 const HeaderCell = ({ column, resize, onReorder, className, children, ...props }: HeaderCellProps) => (
   <Cell
     column={column}
-    data-movable={onReorder && column}
+    data-movable={onReorder && ""}
     onPointerDown={onReorder && ((event) => reorderColumn(event, onReorder))}
     className={cn(
       "relative data-lifted:z-10 data-lifted:text-default",

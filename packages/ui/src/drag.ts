@@ -1,6 +1,6 @@
 import type { PointerEvent } from "react";
 
-const PRIMARY_BUTTON = 1;
+const PRIMARY_BUTTON_MASK = 1;
 
 interface Drag {
   readonly cursor: string;
@@ -38,7 +38,7 @@ export const trackDrag = (
   ) => window.addEventListener(type, (event) => event.pointerId === pointerId && listener(event), { signal });
 
   listen("pointermove", ({ buttons, clientX }) => {
-    if (!(buttons & PRIMARY_BUTTON) || !handle.isConnected) return end(false);
+    if (!(buttons & PRIMARY_BUTTON_MASK) || !handle.isConnected) return end(false);
     if (!dragging) {
       if (Math.abs(clientX - origin) < threshold) return;
       start();

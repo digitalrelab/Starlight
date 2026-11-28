@@ -14,16 +14,17 @@ export const reorderStyle = (column: number): CSSProperties => ({
 });
 
 const slotOf = (cell: HTMLElement) => ({
-  column: Number(cell.dataset["movable"]),
+  column: Number(cell.dataset["column"]),
   left: cell.offsetLeft,
   width: cell.offsetWidth,
 });
 
-const transitionsWithin = (element: HTMLElement) =>
-  element
-    .getAnimations({ subtree: true })
-    .filter((animation) => animation instanceof CSSTransition)
-    .map(({ finished }) => finished);
+const cellsSettled = (root: HTMLElement) =>
+  Promise.allSettled(
+    Array.from(root.querySelectorAll("[data-column]"), (cell) => cell.getAnimations())
+      .flat()
+      .map(({ finished }) => finished),
+  );
 
 export const reorderColumn = (event: PointerEvent<HTMLElement>, onReorder: (target: number) => void) => {
   const cell = event.currentTarget;
@@ -37,7 +38,7 @@ export const reorderColumn = (event: PointerEvent<HTMLElement>, onReorder: (targ
 
   const start = Math.min(...slots.map(({ left }) => left));
   const end = Math.max(...slots.map(({ left, width }) => left + width));
-  const from = others.filter(({ left }) => left < source.left).length;
+  const from = slots.findIndex(({ column }) => column === source.column);
   const grip = event.clientX - root.getBoundingClientRect().left;
   let pointerX = event.clientX;
   let to = from;
@@ -64,11 +65,11 @@ export const reorderColumn = (event: PointerEvent<HTMLElement>, onReorder: (targ
   const land = async () => {
     cell.style.transition = "";
     cell.style.removeProperty(shiftVar(source.column));
+    cell.style.removeProperty(opacityVar(source.column));
     root.style.removeProperty(opacityVar(source.column));
-    await Promise.allSettled(transitionsWithin(root));
+    await cellsSettled(root);
     delete root.dataset["reordering"];
     delete cell.dataset["lifted"];
-    cell.style.removeProperty(opacityVar(source.column));
     for (const { column } of slots) root.style.removeProperty(shiftVar(column));
     const target = slots[to];
     if (target && to !== from) onReorder(target.column);
