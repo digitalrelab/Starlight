@@ -40,7 +40,7 @@ const HandlersLive = HostRpcs.toLayer(
       CreateEntry: ({ projectId, directory, name, kind }) => entries.create(projectId, directory, name, kind),
       RenameEntry: ({ projectId, entry, sourceKey, name }) =>
         entries.rename(projectId, entry, sourceKey, name),
-      TrashEntries: ({ projectId, directory, names }) => entries.trash(projectId, directory, names),
+      TrashEntries: ({ projectId, directory, items }) => entries.trash(projectId, directory, items),
       WatchEntries: ({ projectId }) => entries.watch(projectId),
       ListMedia: ({ projectId, directory }) => media.list(projectId, directory),
       ProcessMedia: ({ projectId, directory }) => media.process(projectId, directory),

@@ -12,6 +12,7 @@ import {
   type ChatDetail,
   type ColorQuery,
   type CreatableKind,
+  type Entry,
   type EntryRef,
   type Listing,
   type ModelChoice,
@@ -336,7 +337,8 @@ const createMutations = (client: StarlightClient, queryClient: QueryClient, quer
 
   trashEntries: (projectId: string, directory: EntryRef) =>
     mutationOptions({
-      mutationFn: (names: ReadonlyArray<string>) => client.entries.trash(projectId, directory, names),
+      mutationFn: (items: ReadonlyArray<Pick<Entry, "name" | "sourceKey">>) =>
+        client.entries.trash(projectId, directory, items),
       onSettled: () => queryClient.invalidateQueries(queries.entries(projectId, directory)),
     }),
 

@@ -5,6 +5,7 @@ import {
   type ChatId,
   type ColorQuery,
   type CreatableKind,
+  type Entry,
   type EntryChange,
   type EntryRef,
   type FileVersion,
@@ -82,8 +83,11 @@ export const createClient = (ports: PortSources) => {
         host((c) => c.CreateEntry({ projectId: id(projectId), directory, name, kind })),
       rename: (projectId: string, entry: EntryRef, sourceKey: SourceKey, name: string) =>
         host((c) => c.RenameEntry({ projectId: id(projectId), entry, sourceKey, name })),
-      trash: (projectId: string, directory: EntryRef, names: ReadonlyArray<string>) =>
-        host((c) => c.TrashEntries({ projectId: id(projectId), directory, names })),
+      trash: (
+        projectId: string,
+        directory: EntryRef,
+        items: ReadonlyArray<Pick<Entry, "name" | "sourceKey">>,
+      ) => host((c) => c.TrashEntries({ projectId: id(projectId), directory, items })),
       watch: (projectId: string, onChange: (change: EntryChange) => void) =>
         watch("Entries", (c) => c.WatchEntries({ projectId: id(projectId) }), onChange),
       locate: (ref: EntryRef) => host((c) => c.LocateEntry({ ref })),

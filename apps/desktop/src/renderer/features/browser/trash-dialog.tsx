@@ -40,7 +40,7 @@ export const TrashDialog = ({
       subject={single ? only.name : `${entries.length.toLocaleString()} items`}
       message={`You can put ${single ? "it" : "them"} back from the Trash.`}
       icon={Delete02Icon}
-      onConfirm={() => trash.mutate(entries.map((entry) => entry.name))}
+      onConfirm={() => trash.mutate(entries)}
       finalFocus={finalFocus}
     />
   );

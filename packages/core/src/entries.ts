@@ -86,7 +86,7 @@ export class Entries extends Context.Service<
     readonly trash: (
       projectId: ProjectId,
       directory: EntryRef,
-      names: ReadonlyArray<string>,
+      items: ReadonlyArray<Pick<Entry, "name" | "sourceKey">>,
     ) => Effect.Effect<void, NamingError, CurrentActor>;
     readonly watch: (
       projectId: ProjectId,
@@ -164,17 +164,17 @@ export class Entries extends Context.Service<
           return ref;
         }),
 
-        trash: Effect.fn("Entries.trash")(function* (projectId, requested, names) {
-          const invalid = names.find((name) => !isValidName(name));
-          if (invalid !== undefined) return yield* new InvalidName({ name: invalid });
+        trash: Effect.fn("Entries.trash")(function* (projectId, requested, items) {
+          const invalid = items.find(({ name }) => !isValidName(name));
+          if (invalid) return yield* new InvalidName({ name: invalid.name });
           const { driver, directory } = yield* projects.locateDirectory(projectId, requested);
           const actor = yield* CurrentActor;
           yield* Effect.forEach(
-            names,
-            (name) => {
+            items,
+            ({ name, sourceKey }) => {
               const ref = { source: directory.source, id: driver.resolve(directory.id, name) };
               return driver
-                .trash(ref.id)
+                .trash(ref.id, sourceKey)
                 .pipe(
                   Effect.andThen(audit.record({ actor, action: "TrashEntry", target: JSON.stringify(ref) })),
                 );
