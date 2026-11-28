@@ -1,5 +1,5 @@
 import { cn, FindBar, ScrollArea, type Tally } from "@starlight/ui";
-import { type ReactNode, type RefObject, useEffect, useRef, useState } from "react";
+import { type ReactNode, type RefObject, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { Controls } from "./controls.tsx";
 import { createEngine, type PdfEngine, type PdfPosition, type PdfStatus } from "./engine.ts";
 import { Unlock } from "./unlock.tsx";
@@ -30,7 +30,7 @@ export const PdfViewer = ({ url, assetsUrl, failure, className }: Props) => {
     ) : null;
   const finding = useFind({ engine, tally, onClose: () => focus(container) });
 
-  useEffect(() => {
+  useLayoutEffect(() => {
     if (!container.current || !pages.current) return;
     const created = createEngine({
       container: container.current,
