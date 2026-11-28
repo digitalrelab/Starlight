@@ -1,5 +1,5 @@
 import { BubbleChatIcon } from "@hugeicons-pro/core-stroke-rounded";
-import { type EntryRef, type Reference, referenceOf, relativePathOf } from "@starlight/client";
+import { type EntryRef, type LinkTarget, linkTargetOf } from "@starlight/client";
 import type { RenderLink } from "@starlight/markdown";
 import { cn, Icon } from "@starlight/ui";
 import { useQuery } from "@tanstack/react-query";
@@ -68,7 +68,7 @@ const PathChip = ({
   readonly label: ReactNode;
 }) => {
   const { queries } = useStarlight();
-  const { data: entry, isError } = useQuery(queries.projectEntry(projectId, path));
+  const { data: entry, isError } = useQuery(queries.resolvedEntry({ _tag: "Project", id: projectId }, path));
   return entry ? (
     <EntryChip entry={entry} label={label} />
   ) : (
@@ -80,13 +80,14 @@ const PathChip = ({
   );
 };
 
-type Target = Reference | { readonly _tag: "Path"; readonly projectId: string; readonly path: string };
+type Target =
+  | Exclude<LinkTarget, { readonly _tag: "Path" }>
+  | { readonly _tag: "Path"; readonly projectId: string; readonly path: string };
 
 const targetOf = (url: string, projectId: string | null): Target | undefined => {
-  const reference = referenceOf(url);
-  if (reference || projectId === null) return reference;
-  const path = relativePathOf(url);
-  return path === undefined ? undefined : { _tag: "Path", projectId, path };
+  const target = linkTargetOf(url);
+  if (target?._tag !== "Path") return target;
+  return projectId === null ? undefined : { ...target, projectId };
 };
 
 const chipOf = (target: Target, label: ReactNode) => {

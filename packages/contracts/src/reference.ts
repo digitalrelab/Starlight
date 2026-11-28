@@ -69,3 +69,12 @@ export const EntryLocation = Schema.Struct({
   token: Schema.NullOr(FileToken),
 });
 export type EntryLocation = typeof EntryLocation.Type;
+
+export type LinkTarget = Reference | { readonly _tag: "Path"; readonly path: string };
+
+export const linkTargetOf = (url: string): LinkTarget | undefined => {
+  const reference = referenceOf(url);
+  if (reference) return reference;
+  const path = relativePathOf(url);
+  return path === undefined ? undefined : { _tag: "Path", path };
+};

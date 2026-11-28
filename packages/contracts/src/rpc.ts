@@ -123,15 +123,10 @@ export class HostRpcs extends RpcGroup.make(
     payload: { patterns: Schema.Array(IgnorePattern) },
     success: Schema.Array(IgnorePattern),
   }),
-  Rpc.make("ResolveEntry", {
-    payload: { from: EntryRef, path: Schema.String },
+  Rpc.make("ResolveLink", {
+    payload: { base: LinkBase, path: Schema.String },
     success: EntryRef,
-    error: Schema.Union([SourceUnavailable, SourceError]),
-  }),
-  Rpc.make("ResolveProjectPath", {
-    payload: { projectId: ProjectId, path: Schema.String },
-    success: EntryRef,
-    error: Schema.Union([ProjectNotFound, SourceUnavailable, PathNotFound]),
+    error: Schema.Union([ProjectNotFound, SourceUnavailable, SourceError, PathNotFound]),
   }),
   Rpc.make("GetFileDetails", {
     payload: { projectId: ProjectId, file: EntryRef },

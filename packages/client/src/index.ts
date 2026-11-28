@@ -27,6 +27,7 @@ export type {
   Mount,
   Project,
   Property,
+  LinkTarget,
   Reference,
   ReferenceMatch,
   Swatch,
@@ -47,9 +48,8 @@ export {
   DirectoryMissing,
   fileKindOf,
   mediaTypeOf,
-  referenceOf,
+  linkTargetOf,
   referenceUrl,
-  relativePathOf,
   relativeUrlOf,
 } from "@starlight/contracts";
 export * from "./client.ts";
