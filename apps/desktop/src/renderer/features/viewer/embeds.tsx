@@ -18,7 +18,7 @@ import { useStarlight } from "#renderer/lib/context.ts";
 import { Audio, Picture, Video } from "./media.tsx";
 import { embeddedPictureUrl, mediaPresentationOf } from "./presentation.ts";
 
-const MAX_WIDTH = 640;
+const PICTURE_WIDTH = 640;
 const MAX_HEIGHT = 480;
 const UNKNOWN_DIMENSIONS = { width: 16, height: 9 };
 
@@ -97,7 +97,7 @@ const LinkedPreview = ({ entry, label }: { readonly entry: LinkedEntry; readonly
             key={source.token}
             name={label || location.name}
             source={source}
-            url={embeddedPictureUrl(source, location.name, MAX_WIDTH)}
+            url={embeddedPictureUrl(source, location.name, PICTURE_WIDTH)}
           />
         </Frame>
       );
@@ -122,7 +122,7 @@ const Embed = ({ base, target, label }: EmbedProps) => {
       {entry ? (
         <LinkedPreview entry={entry} label={label} />
       ) : (
-        <Unavailable>Can’t find this file</Unavailable>
+        <Unavailable>Can’t open this file</Unavailable>
       )}
     </div>
   );

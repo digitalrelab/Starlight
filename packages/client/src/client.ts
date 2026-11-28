@@ -107,7 +107,7 @@ export const createClient = (ports: PortSources) => {
       searchColor: (color: ColorQuery, projectId: string | null, includeHidden: boolean) =>
         host((c) => c.SearchColor({ color, projectId: optionalId(projectId), includeHidden })),
       resolve: (base: LinkBase, path: string) => host((c) => c.ResolveLink({ base: linkBase(base), path })),
-      open: (base: LinkBase, target: EntryTarget) =>
+      load: (base: LinkBase, target: EntryTarget) =>
         host((c) =>
           Effect.gen(function* () {
             const ref =

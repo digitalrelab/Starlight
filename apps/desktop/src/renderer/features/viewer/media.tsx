@@ -7,9 +7,9 @@ import { renditionUrl } from "#shared/renditions.ts";
 import { type ItemKind, KindIcon } from "#renderer/features/files/kind-icon.tsx";
 import { reveal } from "#renderer/lib/reveal.ts";
 import { playerSettings } from "./player-settings.ts";
+import { coverUrl } from "./presentation.ts";
 
 const PLACEHOLDER_PIXELS = 512;
-const COVER_PIXELS = 1024;
 
 const fill = "absolute inset-0 size-full object-contain";
 
@@ -80,17 +80,16 @@ export const Video = ({ source, ...playback }: PlaybackProps) => (
     {...playback}
     src={fileUrl(source.token)}
     settings={playerSettings}
-    poster={renditionUrl(source.token, COVER_PIXELS)}
+    poster={coverUrl(source)}
     failure={playbackFailure("video")}
     className="size-full"
   />
 );
 
-export const Audio = ({ source, ...playback }: PlaybackProps) => (
+export const Audio = ({ source, ...playback }: PlaybackProps & { readonly cover?: string }) => (
   <MediaPlayer.Audio
     {...playback}
     src={fileUrl(source.token)}
-    cover={renditionUrl(source.token, COVER_PIXELS)}
     settings={playerSettings}
     failure={playbackFailure("audio")}
     className="size-full"

@@ -14,16 +14,16 @@ const ESTIMATED_HEIGHT = 320;
 
 const createEmbedHosts = () => {
   const links = createLinkHosts();
-  const urls = new WeakMap<Element, string>();
   const heights = new Map<string, number>();
 
   const heightOf = (url: string) => heights.get(url) ?? ESTIMATED_HEIGHT;
 
   const resizes = new ResizeObserver((entries) => {
     for (const { target, contentRect } of entries) {
-      const url = urls.get(target);
-      if (url !== undefined && target.hasChildNodes()) heights.set(url, contentRect.height);
-      if (target instanceof HTMLElement) EditorView.findFromDOM(target)?.requestMeasure();
+      const host = links.store.get().find(({ element }) => element === target);
+      if (!host) continue;
+      if (target.hasChildNodes()) heights.set(host.link.url, contentRect.height);
+      EditorView.findFromDOM(host.element)?.requestMeasure();
     }
   });
 
@@ -31,15 +31,11 @@ const createEmbedHosts = () => {
     store: links.store,
     heightOf,
     mount: (element: HTMLElement, link: HostedLink) => {
-      urls.set(element, link.url);
       element.style.setProperty("--md-embed-reserved", `${heightOf(link.url)}px`);
       resizes.observe(element);
       links.mount(element, link);
     },
-    update: (element: HTMLElement, link: HostedLink) => {
-      urls.set(element, link.url);
-      links.update(element, link);
-    },
+    update: links.update,
     unmount: (element: HTMLElement) => {
       resizes.unobserve(element);
       links.unmount(element);

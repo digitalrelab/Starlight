@@ -10,6 +10,8 @@ type Presentation = MediaPresentation | "markdown" | "text" | "none";
 
 const MAX_TEXT_BYTES = 16 * 1024 ** 2;
 
+const COVER_PIXELS = 1024;
+
 const RENDITION_ONLY_TYPES = new Set(["image/heic", "image/heif", "image/tiff"]);
 
 const ANIMATED_OR_VECTOR_TYPES = new Set(["image/avif", "image/gif", "image/svg+xml", "image/webp"]);
@@ -28,6 +30,8 @@ export const presentationOf = ({ name, size }: Entry): Presentation => {
   if (size > MAX_TEXT_BYTES) return "none";
   return mediaTypeOf(name) === "text/markdown" ? "markdown" : "text";
 };
+
+export const coverUrl = ({ token }: FileSource) => renditionUrl(token, COVER_PIXELS);
 
 const screenPixels = () => Math.max(window.screen.width, window.screen.height) * window.devicePixelRatio;
 

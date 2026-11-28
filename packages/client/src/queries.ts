@@ -93,7 +93,7 @@ const createQueries = (client: StarlightClient) => ({
   linkedEntry: (base: LinkBase, target: EntryTarget) =>
     queryOptions({
       queryKey: [...linkedEntryKey, linkBaseKey(base), target],
-      queryFn: () => client.references.open(base, target),
+      queryFn: () => client.references.load(base, target),
     }),
 
   referenceSearch: (

@@ -12,7 +12,7 @@ import { fileIsText } from "#renderer/features/files/file-is-text.ts";
 import { useFileSession } from "#renderer/features/files/use-file-session.ts";
 import { CodeEditor, DocumentEditor } from "./editors.ts";
 import { Audio, Notice, Picture, Video } from "./media.tsx";
-import { pictureUrl, presentationOf } from "./presentation.ts";
+import { coverUrl, pictureUrl, presentationOf } from "./presentation.ts";
 import { StatusSlot } from "./status-slot.ts";
 
 interface FileProps {
@@ -95,7 +95,8 @@ export const FileStage = ({ projectId, directory, entry, composing }: Props) => 
   if (source.isError) return <Notice kind={itemKindOf(entry)}>Can’t open this file</Notice>;
   if (!source.data) return null;
   if (presentation === "video") return <Video source={source.data} autoPlay hasPageShortcuts />;
-  if (presentation === "audio") return <Audio source={source.data} autoPlay hasPageShortcuts />;
+  if (presentation === "audio")
+    return <Audio source={source.data} cover={coverUrl(source.data)} autoPlay hasPageShortcuts />;
   if (presentation === "markdown")
     return <MarkdownFile projectId={projectId} entry={entry} source={source.data} composing={composing} />;
   if (presentation === "text")
