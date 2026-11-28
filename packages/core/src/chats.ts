@@ -27,7 +27,7 @@ import {
   IdGenerator,
   type StoredChat,
 } from "./ports.ts";
-import { AgentTools, genericToolTitle } from "./agent-tools.ts";
+import { AgentTools } from "./agent-tools.ts";
 import { Projects } from "./projects.ts";
 
 const TITLE_LENGTH = 80;
@@ -55,22 +55,19 @@ const appendChange = (changes: Array<DraftChange>, change: DraftChange) => {
 const changeOf = (
   event: Exclude<AgentTurnEvent, { readonly _tag: "Completed" }>,
   toolkit: Option.Option<AgentToolkit>,
-): Effect.Effect<DraftChange> => {
-  switch (event._tag) {
-    case "TextAppended":
-      return Effect.succeed({ _tag: "TextAppended", text: event.text });
-    case "ToolStarted":
-      return Effect.map(
-        Option.match(toolkit, {
-          onNone: () => Effect.succeed(genericToolTitle(event.name)),
-          onSome: ({ title }) => title(event.name, event.input),
-        }),
-        (title): DraftChange => ({ _tag: "ToolStarted", id: event.id, title }),
-      );
-    case "ToolFinished":
-      return Effect.succeed({ _tag: "ToolFinished", id: event.id, failed: event.failed });
-  }
-};
+): Effect.Effect<DraftChange> =>
+  event._tag === "ToolStarted"
+    ? Option.match(toolkit, {
+        onNone: () => Effect.succeed(Option.none<string>()),
+        onSome: ({ title }) => title(event.name, event.input),
+      }).pipe(
+        Effect.map((title): DraftChange => ({
+          _tag: "ToolStarted",
+          id: event.id,
+          title: Option.getOrElse(title, () => `Used \`${event.name}\``),
+        })),
+      )
+    : Effect.succeed(event);
 
 interface Published {
   readonly chatId: ChatId;

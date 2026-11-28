@@ -298,7 +298,7 @@ export interface AgentToolkit {
   readonly instructions: string;
   readonly tools: ReadonlyArray<AgentTool>;
   readonly call: (name: string, input: unknown) => Effect.Effect<AgentToolResult>;
-  readonly title: (name: string, input: unknown) => Effect.Effect<string>;
+  readonly title: (name: string, input: unknown) => Effect.Effect<Option.Option<string>>;
 }
 
 export interface AgentTurnInput {

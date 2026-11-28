@@ -23,8 +23,6 @@ const LIST_LIMIT = 500;
 const INSTRUCTIONS =
   "This chat belongs to a project. You can read the project's files but not change them. A link like [notes.md](starchive:entry/…) points to a file or folder in it: pass the link to read_file or list_folder. Call list_folder without a link to see the project's folders. When you mention a file or folder, link to it the same way.";
 
-export const genericToolTitle = (name: string) => `Used \`${name}\``;
-
 class ToolFailed extends Data.TaggedError("ToolFailed")<{ readonly message: string }> {}
 
 const text = (value: string, failed = false): AgentToolResult => ({
@@ -76,11 +74,7 @@ const tool = <A>(
       Effect.flatMap((decoded) => use(projectId, decoded)),
       Effect.catch((error) => Effect.succeed(text(error.message, true))),
     ),
-  title: (raw: unknown) =>
-    Schema.decodeUnknownEffect(input)(raw).pipe(
-      Effect.flatMap(title),
-      Effect.orElseSucceed(() => genericToolTitle(name)),
-    ),
+  title: (raw: unknown) => Schema.decodeUnknownEffect(input)(raw).pipe(Effect.flatMap(title), Effect.option),
 });
 
 const Line = Schema.Int.check(Schema.isGreaterThanOrEqualTo(1));
@@ -181,7 +175,7 @@ export class AgentTools extends Context.Service<
           tools: definitions,
           call: (name, input) =>
             byName.get(name)?.call(projectId, input) ?? Effect.succeed(text(`Unknown tool: ${name}`, true)),
-          title: (name, input) => byName.get(name)?.title(input) ?? Effect.succeed(genericToolTitle(name)),
+          title: (name, input) => byName.get(name)?.title(input) ?? Effect.succeedNone,
         }),
       });
     }),
