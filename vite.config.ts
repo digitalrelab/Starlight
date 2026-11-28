@@ -1,8 +1,9 @@
+import { readdirSync } from "node:fs";
 import { defineConfig } from "vite-plus";
 import type { OxlintOverride } from "vite-plus/lint";
 
 const baseUiSubpaths = { group: ["@base-ui/react/*"], message: "Import from @base-ui/react." };
-const parentPaths = { regex: "^\\.\\./", message: "Import through the package's # alias." };
+const parentPaths = { regex: "(^|/)\\.\\./", message: "Import through the package's # alias." };
 const restrictedEverywhere = [baseUiSubpaths, parentPaths];
 const manualMemoization = {
   name: "react",
@@ -36,14 +37,66 @@ const reactRules: OxlintOverride["rules"] = {
 
 const nonUi = ["effect", "effect/*", "@effect/*", "@tanstack/*", "node:*", "electron"];
 
-const forbid = (...groups: string[]): OxlintOverride["rules"] => ({
+type ImportPattern = { readonly message: string } & (
+  | { readonly group: string[] }
+  | { readonly regex: string }
+);
+
+const restrict = (...patterns: ImportPattern[]): OxlintOverride["rules"] => ({
   "no-restricted-imports": [
     "error",
-    {
-      paths: [manualMemoization],
-      patterns: [{ group: groups, message: "Crosses a package boundary." }, ...restrictedEverywhere],
-    },
+    { paths: [manualMemoization], patterns: [...patterns, ...restrictedEverywhere] },
   ],
+});
+
+const packageBoundary = (...group: string[]) => ({ group, message: "Crosses a package boundary." });
+
+const forbid = (...group: string[]) => restrict(packageBoundary(...group));
+
+const rendererBoundary = packageBoundary(
+  "@starlight/contracts",
+  "@starlight/core",
+  "@starlight/host",
+  "@starlight/host/*",
+  "effect",
+  "effect/*",
+  "@effect/*",
+  "node:*",
+  "electron",
+);
+
+const entryPoints = ["[^/]+$", "routes/"];
+
+const higherLayers = (...paths: string[]) => ({
+  regex: `^#renderer/(${paths.join("|")})`,
+  message: "Import only from lower layers.",
+});
+
+const featureLayers = [
+  ["editor", "files", "history", "navigation", "shell", "updates"],
+  ["favorites", "inspector", "projects", "references", "repositories"],
+  ["settings", "viewer", "welcome"],
+  ["browser", "git", "providers"],
+  ["agent", "usage"],
+  ["creation"],
+  ["app", "command-palette"],
+];
+
+const layered = new Set(featureLayers.flat());
+const unlayered = readdirSync(new URL("apps/desktop/src/renderer/features", import.meta.url)).filter(
+  (name) => !name.startsWith(".") && !layered.has(name),
+);
+if (unlayered.length > 0) throw new Error(`Add to featureLayers: ${unlayered.join(", ")}`);
+
+const featureBoundaries = featureLayers.flatMap((layer, depth): OxlintOverride[] => {
+  const unreachable = featureLayers.slice(depth).flat();
+  return layer.map((feature) => {
+    const paths = unreachable.filter((name) => name !== feature).map((name) => `features/${name}/`);
+    return {
+      files: [`apps/desktop/src/renderer/features/${feature}/**`],
+      rules: restrict(rendererBoundary, higherLayers(...entryPoints, ...paths)),
+    };
+  });
 });
 
 export default defineConfig({
@@ -58,7 +111,7 @@ export default defineConfig({
     rules: {
       "typescript/no-floating-promises": "error",
       "typescript/consistent-type-imports": "error",
-      "no-restricted-imports": ["error", { paths: [manualMemoization], patterns: restrictedEverywhere }],
+      ...restrict(),
     },
     overrides: [
       {
@@ -132,17 +185,12 @@ export default defineConfig({
       },
       {
         files: ["apps/desktop/src/renderer/**"],
-        rules: forbid(
-          "@starlight/contracts",
-          "@starlight/core",
-          "@starlight/host",
-          "@starlight/host/*",
-          "effect",
-          "effect/*",
-          "@effect/*",
-          "node:*",
-          "electron",
-        ),
+        rules: restrict(rendererBoundary),
+      },
+      ...featureBoundaries,
+      {
+        files: ["apps/desktop/src/renderer/lib/**"],
+        rules: restrict(rendererBoundary, higherLayers(...entryPoints, "features/")),
       },
       {
         files: [

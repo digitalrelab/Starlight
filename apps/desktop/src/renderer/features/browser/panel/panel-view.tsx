@@ -11,7 +11,7 @@ import {
   useState,
   useSyncExternalStore,
 } from "react";
-import { directoryKey } from "#renderer/features/browser/directory-search.ts";
+import { directoryKey } from "#renderer/features/navigation/directory-search.ts";
 import { DirectoryFooter } from "#renderer/features/browser/directory-footer.tsx";
 import { chosenEntry, listIn } from "#renderer/features/browser/layouts/events.ts";
 import { type PathStep, pathOf, type Place } from "#renderer/features/browser/path.ts";

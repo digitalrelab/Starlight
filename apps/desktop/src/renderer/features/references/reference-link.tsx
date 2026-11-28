@@ -5,9 +5,9 @@ import { cn, Icon } from "@starlight/ui";
 import { useQuery } from "@tanstack/react-query";
 import { Link, type LinkOptions } from "@tanstack/react-router";
 import type { ReactNode } from "react";
-import { chatLink } from "#renderer/features/agent/chat-links.ts";
+import { chatLink } from "#renderer/features/navigation/chat-links.ts";
 import { EntryIcon } from "#renderer/features/files/entry-icon.tsx";
-import { entryLink } from "#renderer/features/files/entry-link.ts";
+import { entryLink } from "#renderer/features/navigation/entry-links.ts";
 import { itemKindOf } from "#renderer/features/files/kind-icon.tsx";
 import { useStarlight } from "#renderer/lib/context.ts";
 

@@ -4,8 +4,8 @@ import { Markdown, openLinkAsText, type RenderLink } from "@starlight/markdown";
 import { cn, Collapsible, Icon } from "@starlight/ui";
 import { createContext, memo, use } from "react";
 import { renderReference } from "#renderer/features/references/reference-link.tsx";
-import { thinking } from "#renderer/features/settings/chat.ts";
 import { useStore } from "#renderer/lib/store.ts";
+import { thinking } from "./thinking.ts";
 import { useQuiet } from "./use-quiet.ts";
 import { useRevealedText } from "./use-revealed-text.ts";
 

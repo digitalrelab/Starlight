@@ -1,5 +1,5 @@
 import { type EntryRef, entryKey, type Listing } from "@starlight/client";
-import { hiddenFiles } from "#renderer/features/settings/files.ts";
+import { hiddenFiles } from "#renderer/features/files/hidden-files.ts";
 import { useStore } from "#renderer/lib/store.ts";
 import { type Sorting, sortEntries, sortingPreference } from "./sorting.ts";
 
