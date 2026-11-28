@@ -1,12 +1,9 @@
 import type { Crumb, MoveRequest } from "@starlight/client";
-import { toasts } from "@starlight/ui";
+import { toastFailure, toasts } from "@starlight/ui";
 import { useMutation } from "@tanstack/react-query";
 import { useStarlight } from "#renderer/lib/context.ts";
 import { formatItems, formatNumber } from "#renderer/lib/format.ts";
 import type { Carried } from "./transfer.ts";
-
-const reportFailure = (title: string, description: string) =>
-  toasts.add({ title, description, priority: "high" });
 
 export const useMoveEntries = (projectId: string) => {
   const { mutations } = useStarlight();
@@ -18,9 +15,9 @@ export const useMoveEntries = (projectId: string) => {
         if (moved.length > 0) onMoved(moved);
         if (!first) return;
         const more = rest.length > 0 ? ` ${formatNumber(rest.length)} more couldn’t be moved.` : "";
-        reportFailure(`Couldn’t move ${formatItems(rest.length + 1)}`, `${first.message}${more}`);
+        toastFailure(`Couldn’t move ${formatItems(rest.length + 1)}`, `${first.message}${more}`);
       },
-      (error: Error) => reportFailure("Couldn’t move", error.message),
+      (error: Error) => toastFailure(`Couldn’t move ${formatItems(request.names.length)}`, error.message),
     );
 
   return ({ directory, names }: Carried, { ref: into, name }: Crumb) =>

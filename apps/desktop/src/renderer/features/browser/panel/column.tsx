@@ -1,5 +1,5 @@
 import { ArrowRight01Icon } from "@hugeicons-pro/core-stroke-rounded";
-import { type Crumb, type Entry, entryKey } from "@starlight/client";
+import { type Entry, entryKey } from "@starlight/client";
 import { Card, cn, Icon, ScrollArea } from "@starlight/ui";
 import { useVirtualizer } from "@tanstack/react-virtual";
 import { type KeyboardEvent, type MouseEvent, memo, type ReactElement, useLayoutEffect, useRef } from "react";
@@ -20,14 +20,13 @@ import {
   useRevealFocus,
 } from "#renderer/features/browser/selection.ts";
 import {
-  carryFrom,
-  type Carry,
+  columnTargetStyle,
   dragLabel,
   draggedStyle,
   dropTargetStyle,
-  useDropTarget,
-  useTransfer,
-} from "#renderer/features/browser/moving/transfer.ts";
+} from "#renderer/features/browser/moving/marks.ts";
+import { type ReadScope, useTrailTarget, useTransfer } from "#renderer/features/browser/moving/transfer.ts";
+import { useLatest } from "#renderer/lib/use-latest.ts";
 import { useColumnEntries } from "./entries.ts";
 import type { Place } from "./place.ts";
 import { useSettled } from "./use-settled.ts";
@@ -80,9 +79,16 @@ export const Column = memo(
     const cardRef = useRef<HTMLDivElement>(null);
     const viewportRef = useRef<HTMLDivElement>(null);
     const { directory, trail } = place;
-    const folder = trail.at(-1);
-    useDropTarget(cardRef, folder ? { folder, within: trail } : null);
-    const carry = directory && carryFrom(directory, entries ?? [], selection);
+    useTrailTarget(cardRef, trail);
+    const scope = useLatest({
+      directory,
+      entries: entries ?? [],
+      selection,
+      trail,
+      onSpring: (folder: Entry) => {
+        if (entryKey(folder.ref) !== openKey) controls.spring(place, folder);
+      },
+    });
     const virtualizer = useVirtualizer({
       count: entries?.length ?? 0,
       getScrollElement: () => viewportRef.current,
@@ -110,14 +116,12 @@ export const Column = memo(
       return index !== null && entry ? { index, entry } : undefined;
     };
 
-    const spring = (entry: Entry) => controls.spring(place, entry);
-
     const card = (
       <Card
         ref={cardRef}
         id={elementId}
         style={{ width }}
-        className="flex h-full shrink-0 flex-col overflow-hidden data-drop-over:border-selected data-drop-over:ring-1 data-drop-over:ring-selected"
+        className={cn(columnTargetStyle, "flex h-full shrink-0 flex-col overflow-hidden")}
       >
         {isError ? <Notice>Couldn’t load this folder</Notice> : null}
         {entries?.length === 0 && !draft ? <Notice>Empty folder</Notice> : null}
@@ -174,9 +178,7 @@ export const Column = memo(
                       field={fieldFor(naming, key)}
                       isOpen={key === openKey}
                       selection={selection}
-                      carry={carry}
-                      within={trail}
-                      onSpring={spring}
+                      scope={scope}
                     />
                   );
                 })
@@ -209,19 +211,12 @@ interface RowProps {
   readonly field: ReactElement | undefined;
   readonly isOpen: boolean;
   readonly selection: SelectionStore;
-  readonly carry: Carry | null;
-  readonly within: ReadonlyArray<Crumb>;
-  readonly onSpring: (entry: Entry) => void;
+  readonly scope: ReadScope;
 }
 
-const Row = memo((props: RowProps) => {
-  const { index, start, entry, token, field, isOpen, selection, carry, within, onSpring } = props;
+const Row = memo(({ index, start, entry, token, field, isOpen, selection, scope }: RowProps) => {
   const selected = useIsSelected(selection, selectionId(entry));
-  const ref = useTransfer(entry, {
-    carry: field ? null : carry,
-    within,
-    spring: isOpen ? undefined : () => onSpring(entry),
-  });
+  const ref = useTransfer(entry, scope, !field);
   return (
     <div
       ref={ref}

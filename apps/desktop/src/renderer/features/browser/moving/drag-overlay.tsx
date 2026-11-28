@@ -3,19 +3,17 @@ import { type ReactNode, type RefObject, useEffect, useLayoutEffect, useRef } fr
 import { createPortal } from "react-dom";
 import { formatNumber } from "#renderer/lib/format.ts";
 import { defineStore, useStore } from "#renderer/lib/store.ts";
-import type { Point } from "./pointer.ts";
+import { LABEL, LANDING, SOURCE } from "./marks.ts";
+import { type Point, pointer } from "./pointer.ts";
 
 interface Landing {
   readonly rect: DOMRect;
   readonly settles: boolean;
 }
 
-interface Lift {
-  readonly source: HTMLElement;
-  readonly label: HTMLElement | null;
-  readonly companions: ReadonlyArray<Element>;
-  readonly count: number;
-  readonly pointer: Point;
+interface Fanned {
+  readonly fan: Keyframe;
+  readonly replica: HTMLElement;
 }
 
 interface Lifted {
@@ -24,7 +22,7 @@ interface Lifted {
   readonly source: HTMLElement;
   readonly home: HTMLElement;
   readonly replica: HTMLElement;
-  readonly stack: ReadonlyArray<HTMLElement>;
+  readonly stack: ReadonlyArray<Fanned>;
   readonly count: number;
   readonly origin: DOMRect;
   readonly grip: Point;
@@ -50,8 +48,6 @@ const LIFT = { duration: 200, easing: "cubic-bezier(0.34, 1.56, 0.64, 1)" };
 const SETTLE = { duration: 240, easing: EASING };
 const BARE = { boxShadow: "none", backgroundColor: "transparent" };
 
-const SOURCE = "data-drag-source";
-const LANDING = "data-drag-landing";
 const UNCLONED = ["role", "title", "data-index", "draggable"];
 
 const OVERLAY = "pointer-events-none fixed top-0 left-0 z-drag will-change-transform";
@@ -60,7 +56,6 @@ const COUNT =
   "flex h-5 min-w-5 shrink-0 items-center justify-center rounded-full bg-selected-bold px-1.5 text-xs font-medium text-inverse tabular-nums shadow-xs";
 
 const lifted = defineStore<Lifted | null>(null);
-const pointer = defineStore<Point>({ x: 0, y: 0 });
 const caption = defineStore<ReactNode>(null);
 
 let lifts = 0;
@@ -71,11 +66,15 @@ const replicaOf = (element: Element) => {
   return replica;
 };
 
-const stackOf = (companions: ReadonlyArray<Element>, count: number) =>
-  FAN.slice(0, count - 1).map((_, index) => {
-    const companion = companions[index];
-    return companion ? replicaOf(companion) : document.createElement("div");
+const stackOf = (source: HTMLElement, list: HTMLElement | null, count: number) => {
+  const others = [...(list?.querySelectorAll("[aria-selected=true]") ?? [])].filter(
+    (element) => element !== source,
+  );
+  return FAN.slice(0, count - 1).map((fan, index): Fanned => {
+    const other = others[index];
+    return { fan, replica: other ? replicaOf(other) : document.createElement("div") };
   });
+};
 
 const release = () => {
   const current = lifted.get();
@@ -85,30 +84,29 @@ const release = () => {
   caption.set(null);
 };
 
-export const lift = ({ source, label, companions, count, pointer: at }: Lift) => {
+export const lift = (source: HTMLElement, list: HTMLElement | null, count: number) => {
   release();
+  const label = source.querySelector<HTMLElement>(`[${LABEL}]`);
+  const { x, y } = pointer.get();
   const home = label ?? source;
   const origin = home.getBoundingClientRect();
   const replica = replicaOf(home);
   source.setAttribute(SOURCE, "");
-  pointer.set(at);
   lifted.set({
     id: ++lifts,
     shape: label ? "chip" : "card",
     source,
     home,
     replica,
-    stack: label ? [] : stackOf(companions, count),
+    stack: label ? [] : stackOf(source, list, count),
     count,
     origin,
-    grip: { x: at.x - origin.x, y: at.y - origin.y },
+    grip: { x: x - origin.x, y: y - origin.y },
     landing: null,
   });
 };
 
-export const follow = pointer.set;
-
-export const describe = caption.set;
+export const setCaption = caption.set;
 
 export const land = (target: Element | undefined) => {
   const current = lifted.get();
@@ -174,9 +172,7 @@ const useTilt = (ref: RefObject<HTMLElement | null>, held: boolean) =>
 
 const heldScale = ({ width, height }: DOMRect) => Math.min(1, HELD_SIZE / Math.max(width, height));
 
-interface FanCardProps {
-  readonly replica: HTMLElement;
-  readonly fan: Keyframe;
+interface FanCardProps extends Fanned {
   readonly landing: boolean;
 }
 
@@ -254,9 +250,7 @@ const Card = ({ replica, stack, count, origin, grip, landing }: Lifted) => {
         }}
       >
         {stack
-          .map((element, index) => (
-            <FanCard key={index} replica={element} fan={FAN[index] ?? {}} landing={landing !== null} />
-          ))
+          .map((fanned, index) => <FanCard key={index} {...fanned} landing={landing !== null} />)
           .reverse()}
         <div
           ref={replicaRef}

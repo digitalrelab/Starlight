@@ -4,7 +4,7 @@ import type { ReactElement, ReactNode } from "react";
 import { EntryIcon } from "#renderer/features/files/entry-icon.tsx";
 import { EntryName } from "#renderer/features/files/entry-name.tsx";
 import { itemKindOf, kindLabelOf } from "#renderer/features/files/kind-icon.tsx";
-import { dragLabel } from "#renderer/features/browser/moving/transfer.ts";
+import { dragLabel } from "#renderer/features/browser/moving/marks.ts";
 import type { SortField } from "#renderer/features/browser/sorting.ts";
 import { formatDate, formatSize } from "#renderer/lib/format.ts";
 import { defineStored, json } from "#renderer/lib/storage.ts";

@@ -24,7 +24,7 @@ import { LayoutSwitcher } from "#renderer/features/browser/layout-switcher.tsx";
 import { useListedEntries } from "#renderer/features/browser/listed-entries.ts";
 import { SortMenu } from "#renderer/features/browser/sort-controls.tsx";
 import { layouts } from "#renderer/features/browser/layouts/registry.ts";
-import { EntryMoves } from "#renderer/features/browser/moving/entry-moves.tsx";
+import { DragLayer } from "#renderer/features/browser/moving/drag-layer.tsx";
 import { PanelView } from "#renderer/features/browser/panel/panel-view.tsx";
 import { useFoldersAhead } from "#renderer/features/browser/use-folders-ahead.ts";
 import { PageError } from "#renderer/features/shell/page-error.tsx";
@@ -134,7 +134,7 @@ function Browser() {
           onOpenFile={openFile}
         />
       )}
-      <EntryMoves projectId={projectId} trail={listing.trail} onLeave={leaveTo} />
+      <DragLayer projectId={projectId} trail={listing.trail} onLeave={leaveTo} />
       {directory && file ? (
         <FileViewer
           projectId={projectId}

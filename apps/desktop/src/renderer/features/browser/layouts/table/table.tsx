@@ -8,7 +8,7 @@ import { useRevealFocus } from "#renderer/features/browser/selection.ts";
 import { SortHeader } from "#renderer/features/browser/sort-controls.tsx";
 import { type ItemProps, listProps, useItem } from "#renderer/features/browser/layouts/events.ts";
 import { verticalStep } from "#renderer/lib/list-keys.ts";
-import { draggedStyle, dropTargetStyle } from "#renderer/features/browser/moving/transfer.ts";
+import { draggedStyle, dropTargetStyle } from "#renderer/features/browser/moving/marks.ts";
 import { ROW_GAP } from "#renderer/features/browser/layouts/list-row.ts";
 import { draftOf, fieldFor } from "#renderer/features/browser/layouts/naming-slot.ts";
 import type { LayoutProps } from "#renderer/features/browser/layouts/types.ts";
@@ -25,7 +25,7 @@ export const TableLayout = ({
   entries,
   selection,
   naming,
-  carry,
+  scope,
   onHover,
   onOpen,
 }: LayoutProps) => {
@@ -105,7 +105,7 @@ export const TableLayout = ({
                 field={fieldFor(naming, key)}
                 start={row.start - TABLE_HEADER_HEIGHT}
                 selection={selection}
-                carry={carry}
+                scope={scope}
                 onHover={onHover}
                 onOpen={onOpen}
               />

@@ -3,7 +3,8 @@ import { Breadcrumbs } from "@starlight/ui";
 import { Link } from "@tanstack/react-router";
 import { useRef } from "react";
 import { directoryKey, toDirectorySearch } from "./directory-search.ts";
-import { dropTargetStyle, useDropTarget } from "./moving/transfer.ts";
+import { dropTargetStyle } from "./moving/marks.ts";
+import { useTrailTarget } from "./moving/transfer.ts";
 
 interface Props {
   readonly project: Project;
@@ -14,11 +15,12 @@ interface ItemProps {
   readonly projectId: string;
   readonly directory: EntryRef | null;
   readonly name: string;
+  readonly trail: ReadonlyArray<Crumb>;
 }
 
-const Item = ({ projectId, directory, name }: ItemProps) => {
+const Item = ({ projectId, directory, name, trail }: ItemProps) => {
   const ref = useRef<HTMLAnchorElement>(null);
-  useDropTarget(ref, directory && { folder: { ref: directory, name }, within: [] });
+  useTrailTarget(ref, trail);
   return (
     <Breadcrumbs.Item
       className={dropTargetStyle}
@@ -29,7 +31,6 @@ const Item = ({ projectId, directory, name }: ItemProps) => {
           params={{ projectId }}
           search={toDirectorySearch(directory)}
           activeOptions={{ exact: true }}
-          draggable={false}
         />
       }
     >
@@ -40,8 +41,14 @@ const Item = ({ projectId, directory, name }: ItemProps) => {
 
 export const DirectoryBreadcrumbs = ({ project, trail }: Props) => (
   <Breadcrumbs.Root>
-    {[{ ref: null, name: project.name }, ...trail].map(({ ref, name }) => (
-      <Item key={directoryKey(ref)} projectId={project.id} directory={ref} name={name} />
+    {[{ ref: null, name: project.name }, ...trail].map(({ ref, name }, depth) => (
+      <Item
+        key={directoryKey(ref)}
+        projectId={project.id}
+        directory={ref}
+        name={name}
+        trail={trail.slice(0, depth)}
+      />
     ))}
   </Breadcrumbs.Root>
 );

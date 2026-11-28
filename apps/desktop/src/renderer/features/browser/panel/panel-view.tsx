@@ -18,6 +18,7 @@ import { useNamingSlot } from "#renderer/features/browser/naming/use-naming-slot
 import { createSelection, selectionId, useFollow } from "#renderer/features/browser/selection.ts";
 import { useDwell } from "#renderer/features/browser/use-dwell.ts";
 import { useStarlight } from "#renderer/lib/context.ts";
+import { useLatest } from "#renderer/lib/use-latest.ts";
 import { Column, type PanelColumn, type PanelControls } from "./column.tsx";
 import { useCachedEntries, useColumnEntries } from "./entries.ts";
 import { childOf, parentOf, type Place, stepToward, usePlace } from "./place.ts";
@@ -67,16 +68,13 @@ const columnsOf = (at: Place, rootName: string, revealed: Entry | undefined): Re
 };
 
 const useStableControls = (controls: PanelControls): PanelControls => {
-  const latest = useRef(controls);
-  useLayoutEffect(() => {
-    latest.current = controls;
-  });
+  const latest = useLatest(controls);
   const [stable] = useState<PanelControls>(() => ({
-    pick: (...args) => latest.current.pick(...args),
-    open: (...args) => latest.current.open(...args),
-    spring: (...args) => latest.current.spring(...args),
-    hover: (...args) => latest.current.hover(...args),
-    keyDown: (...args) => latest.current.keyDown(...args),
+    pick: (...args) => latest().pick(...args),
+    open: (...args) => latest().open(...args),
+    spring: (...args) => latest().spring(...args),
+    hover: (...args) => latest().hover(...args),
+    keyDown: (...args) => latest().keyDown(...args),
   }));
   return stable;
 };

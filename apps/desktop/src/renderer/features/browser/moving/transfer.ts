@@ -1,9 +1,19 @@
 import { draggable, dropTargetForElements } from "@atlaskit/pragmatic-drag-and-drop/adapter/element-adapter";
-import { disableNativeDragPreview } from "@atlaskit/pragmatic-drag-and-drop/utils/disable-native-drag-preview";
 import type { DropTargetRecord } from "@atlaskit/pragmatic-drag-and-drop/types";
+import { disableNativeDragPreview } from "@atlaskit/pragmatic-drag-and-drop/utils/disable-native-drag-preview";
 import { type Crumb, type Entry, type EntryRef, entryKey } from "@starlight/client";
 import { type RefObject, useEffect, useEffectEvent, useRef } from "react";
 import { type SelectionStore, selectedEntries, selectionId } from "#renderer/features/browser/selection.ts";
+
+interface ListingScope {
+  readonly directory: EntryRef | null;
+  readonly entries: ReadonlyArray<Entry>;
+  readonly selection: SelectionStore;
+  readonly trail?: ReadonlyArray<Crumb>;
+  readonly onSpring?: (folder: Entry) => void;
+}
+
+export type ReadScope = () => ListingScope;
 
 export interface Carried {
   readonly directory: EntryRef;
@@ -11,12 +21,10 @@ export interface Carried {
   readonly keys: ReadonlySet<string>;
 }
 
-export type Carry = (entry: Entry) => Carried;
-
-export interface Destination {
+interface Destination {
   readonly folder: Crumb;
-  readonly within: ReadonlyArray<Crumb>;
-  readonly spring?: (() => void) | undefined;
+  readonly trail: ReadonlyArray<Crumb>;
+  readonly onSpring?: () => void;
 }
 
 type Data = Record<string | symbol, unknown>;
@@ -24,72 +32,74 @@ type Data = Record<string | symbol, unknown>;
 const CARRIED = Symbol("carried");
 const DESTINATION = Symbol("destination");
 
-export const draggedStyle =
-  "transition-opacity in-data-dragging:aria-selected:opacity-40 data-drag-source:opacity-40 data-drag-landing:invisible";
-
-export const dropTargetStyle = "data-drop-over:ring-2 data-drop-over:ring-selected data-drop-over:ring-inset";
-
-export const dragLabel = { "data-drag-label": "" } as const;
-
 export const carriedOf = (data: Data) => data[CARRIED] as Carried | undefined;
 
 export const destinationOf = (target: DropTargetRecord | undefined) =>
   target?.data[DESTINATION] as Destination | undefined;
 
-export const carryFrom =
-  (directory: EntryRef, entries: ReadonlyArray<Entry>, selection: SelectionStore): Carry =>
-  (entry) => {
-    const carried = selection.has(selectionId(entry)) ? selectedEntries(selection, entries) : [entry];
-    return {
-      directory,
-      names: carried.map(({ name }) => name),
-      keys: new Set(carried.map(({ ref }) => entryKey(ref))),
-    };
+export const holdsAny = ({ keys }: Carried, trail: ReadonlyArray<Crumb>) =>
+  trail.some(({ ref }) => keys.has(entryKey(ref)));
+
+const carry = ({ directory, entries, selection }: ListingScope, entry: Entry): Carried | undefined => {
+  if (!directory) return undefined;
+  const carried = selection.has(selectionId(entry)) ? selectedEntries(selection, entries) : [entry];
+  return {
+    directory,
+    names: carried.map(({ name }) => name),
+    keys: new Set(carried.map(({ ref }) => entryKey(ref))),
   };
+};
 
-const accepts = ({ folder, within }: Destination, { directory, keys }: Carried) =>
-  entryKey(folder.ref) !== entryKey(directory) &&
-  ![...within, folder].some(({ ref }) => keys.has(entryKey(ref)));
-
-export const useDropTarget = (ref: RefObject<HTMLElement | null>, destination: Destination | null) => {
-  const acceptsDrag = useEffectEvent((data: Data) => {
-    const carried = carriedOf(data);
-    return destination !== null && carried !== undefined && accepts(destination, carried);
-  });
-  const getData = useEffectEvent(() => ({ [DESTINATION]: destination }));
-  const enabled = destination !== null;
+const useDropTarget = (ref: RefObject<HTMLElement | null>, read: (() => Destination) | null) => {
+  const destination = useEffectEvent(() => read?.());
+  const enabled = read !== null;
   useEffect(() => {
     const element = ref.current;
     if (!element || !enabled) return;
     return dropTargetForElements({
       element,
-      canDrop: ({ source }) => acceptsDrag(source.data),
-      getData: () => getData(),
+      canDrop: ({ source }) => {
+        const carried = carriedOf(source.data);
+        const into = destination();
+        return (
+          carried !== undefined &&
+          into !== undefined &&
+          entryKey(into.folder.ref) !== entryKey(carried.directory) &&
+          !holdsAny(carried, into.trail)
+        );
+      },
+      getData: () => ({ [DESTINATION]: destination() }),
     });
   }, [ref, enabled]);
 };
 
-interface TransferOptions {
-  readonly carry: Carry | null;
-  readonly within?: ReadonlyArray<Crumb>;
-  readonly spring?: (() => void) | undefined;
-}
+export const useTrailTarget = (ref: RefObject<HTMLElement | null>, trail: ReadonlyArray<Crumb>) => {
+  const folder = trail.at(-1);
+  useDropTarget(ref, folder ? () => ({ folder, trail }) : null);
+};
 
-const ROOT: ReadonlyArray<Crumb> = [];
-
-export const useTransfer = (entry: Entry, { carry, within = ROOT, spring }: TransferOptions) => {
+export const useTransfer = (entry: Entry, scope: ReadScope, movable: boolean) => {
   const ref = useRef<HTMLDivElement>(null);
-  const getData = useEffectEvent(() => ({ [CARRIED]: carry?.(entry) }));
-  const enabled = carry !== null;
+  const getData = useEffectEvent(() => ({ [CARRIED]: carry(scope(), entry) }));
+  const canDrag = useEffectEvent(() => scope().directory !== null);
   useEffect(() => {
     const element = ref.current;
-    if (!element || !enabled) return;
+    if (!element || !movable) return;
     return draggable({
       element,
+      canDrag: () => canDrag(),
       getInitialData: () => getData(),
       onGenerateDragPreview: disableNativeDragPreview,
     });
-  }, [enabled]);
-  useDropTarget(ref, entry.kind === "directory" ? { folder: entry, within, spring } : null);
+  }, [movable]);
+  useDropTarget(
+    ref,
+    entry.kind === "directory"
+      ? () => {
+          const { trail = [], onSpring } = scope();
+          return { folder: entry, trail: [...trail, entry], onSpring: () => onSpring?.(entry) };
+        }
+      : null,
+  );
   return ref;
 };

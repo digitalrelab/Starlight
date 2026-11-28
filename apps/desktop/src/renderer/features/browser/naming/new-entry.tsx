@@ -1,5 +1,5 @@
 import { DirectoryMissing, type EntryRef } from "@starlight/client";
-import { Menu, toasts } from "@starlight/ui";
+import { Menu, toastFailure } from "@starlight/ui";
 import { useMutation } from "@tanstack/react-query";
 import { useNavigate } from "@tanstack/react-router";
 import { composeLink } from "#renderer/features/browser/directory-search.ts";
@@ -16,7 +16,7 @@ interface NewEntry {
 }
 
 const showFailure = (error: Error) => {
-  toasts.add({ title: "Couldn’t create the item", description: error.message, priority: "high" });
+  toastFailure("Couldn’t create the item", error.message);
 };
 
 export const useNewEntry = () => {

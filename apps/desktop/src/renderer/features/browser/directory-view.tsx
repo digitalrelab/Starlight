@@ -3,7 +3,7 @@ import { type ComponentType, Suspense, useEffect, useEffectEvent, useLayoutEffec
 import { DirectoryFooter } from "./directory-footer.tsx";
 import type { LayoutProps } from "./layouts/types.ts";
 import { ListingActions } from "./listing-actions.tsx";
-import { carryFrom } from "./moving/transfer.ts";
+import { useLatest } from "#renderer/lib/use-latest.ts";
 import { useNamingSlot } from "./naming/use-naming-slot.tsx";
 import { createSelection, selectionId, useFollow } from "./selection.ts";
 import { useDwell } from "./use-dwell.ts";
@@ -36,6 +36,7 @@ export const DirectoryView = ({
   useFollow(selection, entries, named);
   const naming = useNamingSlot(projectId, directory, setNamed);
 
+  const scope = useLatest({ directory, entries, selection });
   const dwell = useDwell(onIntent);
   const intend = useEffectEvent((index: number) => dwell(entries[index]));
   useEffect(() => selection.subscribeFocus((index) => intend(index)), [selection]);
@@ -53,7 +54,7 @@ export const DirectoryView = ({
             entries={entries}
             selection={selection}
             naming={naming}
-            carry={directory && carryFrom(directory, entries, selection)}
+            scope={scope}
             onHover={onHover}
             onOpen={onOpen}
           />

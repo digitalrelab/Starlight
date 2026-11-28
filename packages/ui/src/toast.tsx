@@ -6,6 +6,9 @@ import { IconButton } from "./icon-button.tsx";
 
 export const toasts = Toast.createToastManager();
 
+export const toastFailure = (title: string, description: string) =>
+  toasts.add({ title, description, priority: "high" });
+
 const stacking = cn(
   "[--gap:0.5rem] [--peek:0.625rem] [--scale:max(0,1_-_var(--toast-index)*0.05)]",
   "[--height:var(--toast-frontmost-height,var(--toast-height))]",

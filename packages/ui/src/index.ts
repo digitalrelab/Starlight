@@ -10,6 +10,7 @@ export * from "./color-scheme-swatch.tsx";
 export * from "./command.tsx";
 export * from "./confirm-dialog.tsx";
 export * from "./details.tsx";
+export * from "./edge-scroll.ts";
 export * from "./hold-button.tsx";
 export * from "./icon.tsx";
 export * from "./icon-button.tsx";

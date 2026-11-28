@@ -8,7 +8,7 @@ import { placeholderUrl } from "#renderer/lib/placeholder.ts";
 import { reveal } from "#renderer/lib/reveal.ts";
 import { EntryName } from "#renderer/features/files/entry-name.tsx";
 import { KindIcon, itemKindOf } from "#renderer/features/files/kind-icon.tsx";
-import { draggedStyle, dropTargetStyle } from "#renderer/features/browser/moving/transfer.ts";
+import { draggedStyle, dropTargetStyle } from "#renderer/features/browser/moving/marks.ts";
 import { type ItemProps, useItem } from "./events.ts";
 import { useRendition } from "#renderer/features/files/use-rendition.ts";
 
