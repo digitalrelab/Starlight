@@ -20,6 +20,7 @@ export type {
   FileDetails,
   FileKind,
   FileSource,
+  LinkTarget,
   Listing,
   Media,
   MessagePart,
@@ -46,10 +47,9 @@ export {
   ChatNotFound,
   DirectoryMissing,
   fileKindOf,
+  linkTargetOf,
   mediaTypeOf,
-  referenceOf,
   referenceUrl,
-  relativePathOf,
   relativeUrlOf,
 } from "@starlight/contracts";
 export * from "./client.ts";

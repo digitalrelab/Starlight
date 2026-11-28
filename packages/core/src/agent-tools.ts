@@ -1,11 +1,10 @@
 import {
   type Entry,
   fileKindOf,
+  linkTargetOf,
   mediaTypeOf,
   type ProjectId,
-  referenceOf,
   referenceUrl,
-  relativePathOf,
   relativeUrlOf,
 } from "@starlight/contracts";
 import { Context, Data, Effect, Layer, Option, Schema, Stream } from "effect";
@@ -13,7 +12,7 @@ import { Base64 } from "effect/encoding";
 import { Entries } from "./entries.ts";
 import { Files, type OpenedFile } from "./files.ts";
 import { type AgentToolkit, type AgentToolResult, PdfText } from "./ports.ts";
-import { Projects } from "./projects.ts";
+import { References } from "./references.ts";
 
 const READ_LIMIT = 4 * 1024 * 1024;
 const IMAGE_LIMIT = 3.75 * 1024 * 1024;
@@ -118,16 +117,19 @@ export class AgentTools extends Context.Service<
     Effect.gen(function* () {
       const entries = yield* Entries;
       const files = yield* Files;
-      const projects = yield* Projects;
+      const references = yield* References;
       const pdf = yield* PdfText;
 
       const entryOf = (projectId: ProjectId, link: string) => {
-        const reference = referenceOf(link);
-        if (reference?._tag === "Entry") return Effect.succeed(reference.ref);
-        const path = relativePathOf(link);
-        return path === undefined
-          ? Effect.fail(new ToolFailed({ message: `Not a link to a file or folder: ${link}` }))
-          : projects.resolvePath(projectId, path);
+        const target = linkTargetOf(link);
+        switch (target?._tag) {
+          case "Entry":
+            return Effect.succeed(target.ref);
+          case "Path":
+            return references.resolve({ _tag: "Project", id: projectId }, target.path);
+          default:
+            return Effect.fail(new ToolFailed({ message: `Not a link to a file or folder: ${link}` }));
+        }
       };
 
       const readPdf = (file: OpenedFile, offset: number, limit: number) =>
@@ -143,9 +145,8 @@ export class AgentTools extends Context.Service<
       const linked = (projectId: ProjectId, link: string, fallback: string) =>
         Effect.gen(function* () {
           const ref = yield* entryOf(projectId, link);
-          const driver = yield* projects.driverFor(ref.source);
-          const entry = yield* driver.stat(ref.id);
-          return markdownLink(entry.name, referenceUrl({ _tag: "Entry", ref }));
+          const { name } = yield* references.locate(ref);
+          return markdownLink(name, referenceUrl({ _tag: "Entry", ref }));
         }).pipe(Effect.orElseSucceed(() => fallback));
 
       const tools = [

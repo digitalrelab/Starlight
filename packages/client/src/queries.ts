@@ -81,17 +81,10 @@ const createQueries = (client: StarlightClient) => ({
   ignorePatterns: () =>
     queryOptions({ queryKey: ["ignorePatterns"], queryFn: () => client.entries.ignorePatterns() }),
 
-  resolvedEntry: (from: EntryRef, path: string) =>
+  resolvedEntry: (base: LinkBase, path: string) =>
     queryOptions({
-      queryKey: ["resolvedEntry", entryKey(from), path],
-      queryFn: () => client.entries.resolve(from, path),
-      staleTime: 0,
-    }),
-
-  projectEntry: (projectId: string, path: string) =>
-    queryOptions({
-      queryKey: ["projectEntry", projectId, path],
-      queryFn: () => client.projects.resolvePath(projectId, path),
+      queryKey: ["resolvedEntry", linkBaseKey(base), path],
+      queryFn: () => client.references.resolve(base, path),
     }),
 
   referenceSearch: (
