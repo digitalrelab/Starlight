@@ -9,7 +9,6 @@ import {
   useLayoutEffect,
   useRef,
   useState,
-  useSyncExternalStore,
 } from "react";
 import { directoryKey } from "#renderer/features/navigation/directory-search.ts";
 import { DirectoryFooter } from "#renderer/features/browser/directory-footer.tsx";
@@ -21,7 +20,7 @@ import { useDoubleClick } from "#renderer/features/browser/use-double-click.ts";
 import { useDwell } from "#renderer/features/browser/use-dwell.ts";
 import { useStarlight } from "#renderer/lib/context.ts";
 import { useLatest } from "#renderer/lib/use-latest.ts";
-import { createSelection } from "#renderer/lib/selection.ts";
+import { createSelection, useSoleSelected } from "#renderer/lib/selection.ts";
 import { Column, type PanelColumn, type PanelControls } from "./column.tsx";
 import { OverviewColumn } from "./detail/overview.tsx";
 import { PreviewColumn } from "./detail/preview.tsx";
@@ -114,7 +113,7 @@ export const PanelView = ({ project, directory, trail, shown, onNavigate, onOpen
   useFollow(selection, current, named);
   const naming = useNamingSlot(projectId, at.directory, current, setNamed);
 
-  const soleId = useSyncExternalStore(selection.subscribe, selection.sole);
+  const soleId = useSoleSelected(selection);
   const sole = soleId === undefined ? undefined : current?.find((entry) => selectionId(entry) === soleId);
   const revealed = sole?.kind === "directory" ? sole : undefined;
   const preview =

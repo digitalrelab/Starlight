@@ -1,10 +1,10 @@
 import { Delete02Icon, PencilEdit01Icon } from "@hugeicons-pro/core-stroke-rounded";
 import { Menu, NavItem } from "@starlight/ui";
 import { Link } from "@tanstack/react-router";
-import { newChatLink } from "#renderer/features/navigation/chat-links.ts";
 import { type DraftChat, useDraftTitle } from "#renderer/features/agent/chat-drafts.ts";
-import type { RowSelection } from "./row-selection.tsx";
+import { newChatLink } from "#renderer/features/navigation/chat-links.ts";
 import { useConfirmDeleteChats } from "./delete-chats.tsx";
+import type { RowSelection } from "./row-selection.tsx";
 
 interface Props {
   readonly draft: DraftChat;

@@ -4,12 +4,12 @@ import { type Glyph, Menu, NavItem, RenameInput } from "@starlight/ui";
 import { useMutation } from "@tanstack/react-query";
 import { Link, useParams } from "@tanstack/react-router";
 import { useState } from "react";
+import { useHasDraft } from "#renderer/features/agent/chat-drafts.ts";
 import { FavoriteMenuItem } from "#renderer/features/favorites/favorite-controls.tsx";
 import { chatLink } from "#renderer/features/navigation/chat-links.ts";
 import { useStarlight } from "#renderer/lib/context.ts";
-import { useHasDraft } from "#renderer/features/agent/chat-drafts.ts";
-import type { RowSelection } from "./row-selection.tsx";
 import { useConfirmDeleteChats } from "./delete-chats.tsx";
+import type { RowSelection } from "./row-selection.tsx";
 
 interface Props {
   readonly chat: Chat;

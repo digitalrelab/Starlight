@@ -1,6 +1,7 @@
 import { CheckmarkCircle02Icon, Delete02Icon } from "@hugeicons-pro/core-stroke-rounded";
+import { useStore } from "@starlight/store";
 import { Menu } from "@starlight/ui";
-import { type MouseEvent, type ReactNode, useSyncExternalStore } from "react";
+import type { MouseEvent, ReactNode } from "react";
 import { formatNumber } from "#renderer/lib/format.ts";
 import {
   isPlain,
@@ -58,9 +59,7 @@ export const useRowSelection = ({
   openId,
   onDelete,
 }: RowSelectionOptions): RowSelection => {
-  const selected = useSyncExternalStore(selection.subscribe, () =>
-    selection.selectedCount() === 0 ? undefined : selection.has(id),
-  );
+  const selected = useStore(selection, ({ ids }) => (ids.size === 0 ? undefined : ids.has(id)));
   const select = (modifiers: Modifiers) => {
     if (selection.selectedCount() === 0 && openId !== undefined && openId !== id) selection.follow(openId);
     selection.select(index, modifiers);

@@ -3,10 +3,10 @@ import { ConfirmDialog, toastFailure } from "@starlight/ui";
 import { useMutation } from "@tanstack/react-query";
 import { useNavigate } from "@tanstack/react-router";
 import { createContext, type ReactNode, use, useState } from "react";
+import { chatDraft, discardDraftChat } from "#renderer/features/agent/chat-drafts.ts";
 import { newChatLink } from "#renderer/features/navigation/chat-links.ts";
 import { useStarlight } from "#renderer/lib/context.ts";
 import { formatCount } from "#renderer/lib/format.ts";
-import { chatDraft, discardDraftChat } from "#renderer/features/agent/chat-drafts.ts";
 import { useOpenChatItemId } from "./chat-items.ts";
 
 interface Deletion {
@@ -24,28 +24,10 @@ interface Props extends Deletion {
 const toastUndeleted = (count: number, reason: string) =>
   toastFailure(`Couldn’t delete ${formatCount(count, "chat")}`, reason);
 
-const wordingOf = (chats: number, drafts: number) => {
-  if (chats === 0) {
-    return drafts === 1
-      ? { action: "Discard draft", message: "The unsent message is discarded for good." }
-      : { action: "Discard drafts", message: "The unsent messages are discarded for good." };
-  }
-  if (drafts > 0) {
-    return {
-      action: "Delete items",
-      message: "Everything in them is deleted for good, including unsent text. Replies in progress stop.",
-    };
-  }
-  return chats === 1
-    ? {
-        action: "Delete chat",
-        message: "The chat, its replies and any unsent text are deleted for good. A reply in progress stops.",
-      }
-    : {
-        action: "Delete chats",
-        message:
-          "The chats, their replies and any unsent text are deleted for good. Replies in progress stop.",
-      };
+const actionOf = (chats: number, drafts: number) => {
+  if (chats === 0) return drafts === 1 ? "Discard draft" : "Discard drafts";
+  if (drafts > 0) return "Delete items";
+  return chats === 1 ? "Delete chat" : "Delete chats";
 };
 
 const DeleteChatsDialog = ({ projectId, title, chats, drafts, open, onOpenChange }: Props) => {
@@ -70,8 +52,13 @@ const DeleteChatsDialog = ({ projectId, title, chats, drafts, open, onOpenChange
     <ConfirmDialog
       open={open}
       onOpenChange={onOpenChange}
-      {...wordingOf(chats.length, drafts.length)}
+      action={actionOf(chats.length, drafts.length)}
       subject={title ?? counts.join(" and ")}
+      message={
+        chats.length === 0
+          ? "Unsent text is discarded for good."
+          : "Messages and unsent text are deleted for good. Any reply in progress stops."
+      }
       icon={Delete02Icon}
       onConfirm={async () => {
         if (openId !== undefined && (chats.includes(openId) || drafts.includes(openId))) {
