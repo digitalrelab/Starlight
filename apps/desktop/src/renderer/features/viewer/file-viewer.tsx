@@ -136,7 +136,6 @@ export const FileViewer = ({
         aside={
           inspected ? (
             <>
-              <Inspector projectId={projectId} directory={directory} entry={inspected} />
               {sequenced ? (
                 <FolderNavigation
                   projectId={projectId}
@@ -150,6 +149,7 @@ export const FileViewer = ({
                   onIntent={prefetch}
                 />
               ) : null}
+              <Inspector projectId={projectId} directory={directory} entry={inspected} />
             </>
           ) : null
         }

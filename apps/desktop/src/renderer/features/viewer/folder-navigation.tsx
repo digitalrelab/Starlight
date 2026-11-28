@@ -1,10 +1,14 @@
 import { type Entry, type EntryRef, entryKey } from "@starlight/client";
-import { Card, cn } from "@starlight/ui";
+import { cn, PanelCard } from "@starlight/ui";
 import { useDirectoryMedia } from "#renderer/features/files/directory-media.ts";
 import { EntryIcon } from "#renderer/features/files/entry-icon.tsx";
 import { itemKindOf } from "#renderer/features/files/kind-icon.tsx";
 import { formatNumber } from "#renderer/lib/format.ts";
+import { defineStored, oneOf } from "#renderer/lib/storage.ts";
+import { useStore } from "#renderer/lib/store.ts";
 import { Pager } from "./pager.tsx";
+
+const navigationPreference = defineStored("viewer.navigation", oneOf(["open", "closed"]), "open");
 
 const WINDOW = 5;
 const ICON_SIZE = 20;
@@ -41,17 +45,22 @@ export const FolderNavigation = ({
   const media = useDirectoryMedia(projectId, directory);
   const current = files[index];
   return (
-    <Card render={<nav aria-label={directoryName} />} className="flex shrink-0 flex-col gap-1 p-1.5">
-      <header className="flex items-center gap-2 pl-1.5">
-        <h2 className="mr-auto truncate text-subtle">{directoryName}</h2>
-        <span className="shrink-0 text-xs text-subtlest tabular-nums">
-          {formatNumber(index + 1)} of {formatNumber(files.length)}
-        </span>
-        <div className="flex shrink-0">
-          <Pager onPrevious={onPrevious} onNext={onNext} size="sm" />
+    <PanelCard
+      title={directoryName}
+      open={useStore(navigationPreference) === "open"}
+      onOpenChange={(open) => navigationPreference.set(open ? "open" : "closed")}
+      aside={
+        <div className="flex shrink-0 items-center gap-2">
+          <span className="text-xs text-subtlest tabular-nums">
+            {formatNumber(index + 1)} of {formatNumber(files.length)}
+          </span>
+          <div className="flex">
+            <Pager onPrevious={onPrevious} onNext={onNext} size="sm" />
+          </div>
         </div>
-      </header>
-      <ol className="flex flex-col">
+      }
+    >
+      <ol aria-label={directoryName} className="flex flex-col px-1.5 pb-1.5">
         {windowAround(files, index).map((entry) => {
           const key = entryKey(entry.ref);
           const content = (
@@ -81,6 +90,6 @@ export const FolderNavigation = ({
           );
         })}
       </ol>
-    </Card>
+    </PanelCard>
   );
 };
