@@ -1,11 +1,21 @@
 import type { Entry, EntryRef } from "@starlight/client";
-import { type ComponentType, Suspense, useEffect, useEffectEvent, useLayoutEffect, useState } from "react";
+import {
+  type ComponentType,
+  type MouseEvent,
+  Suspense,
+  useEffect,
+  useEffectEvent,
+  useLayoutEffect,
+  useState,
+} from "react";
 import { DirectoryFooter } from "./directory-footer.tsx";
+import { itemIndexAt } from "./layouts/events.ts";
 import type { LayoutProps } from "./layouts/types.ts";
 import { ListingActions } from "./listing-actions.tsx";
 import { useLatest } from "#renderer/lib/use-latest.ts";
 import { useNamingSlot } from "./naming/use-naming-slot.tsx";
 import { createSelection, selectionId, useFollow } from "./selection.ts";
+import { useDoubleClick } from "./use-double-click.ts";
 import { useDwell } from "./use-dwell.ts";
 
 interface Props {
@@ -42,8 +52,15 @@ export const DirectoryView = ({
   useEffect(() => selection.subscribeFocus((index) => intend(index)), [selection]);
   const onHover = (index: number | null) => dwell(index === null ? undefined : entries[index]);
 
+  const doubleClick = useDoubleClick(onOpen);
+  const onClick = (event: MouseEvent) => {
+    const index = itemIndexAt(event.target);
+    const entry = index === null ? undefined : entries[index];
+    if (entry) doubleClick.remember(entry);
+  };
+
   const listing = (
-    <div className="flex min-h-0 flex-1 flex-col">
+    <div {...doubleClick.handlers} onClick={onClick} className="flex min-h-0 flex-1 flex-col">
       {entries.length === 0 && !naming ? (
         <div className="flex flex-1 items-center justify-center text-subtle">Empty folder</div>
       ) : (
