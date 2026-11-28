@@ -2,6 +2,7 @@ import type {
   EntryLocation,
   EntryMatch,
   EntryRef,
+  LinkBase,
   Project,
   ProjectId,
   ReferenceMatch,
@@ -10,7 +11,7 @@ import type {
 } from "@starlight/contracts";
 import { Array as Arr, Context, Effect, Layer, Option } from "effect";
 import { ChatStore, EntryStore, FileTokens, type SourceEntry } from "./ports.ts";
-import { ownerOf, Projects } from "./projects.ts";
+import { ownerOf, Projects, projectPathOf } from "./projects.ts";
 import { EntrySearch } from "./search.ts";
 
 const CHAT_LIMIT = 6;
@@ -37,7 +38,7 @@ export class References extends Context.Service<
       query: string,
       preferred: ProjectId | null,
       includeHidden: boolean,
-      relativeTo: EntryRef | null,
+      relativeTo: LinkBase | null,
     ) => Effect.Effect<ReadonlyArray<ReferenceMatch>>;
     readonly locate: (ref: EntryRef) => Effect.Effect<EntryLocation, SourceUnavailable | SourceError>;
     readonly resolve: (
@@ -66,16 +67,30 @@ export class References extends Context.Service<
           ? Effect.map(projects.list, (all) => Arr.dedupeWith(all.flatMap(rootsOf), sameRef))
           : entrySearch.search(query, preferred, includeHidden);
 
-      const relativePaths = (relativeTo: EntryRef | null) =>
-        relativeTo === null
-          ? Effect.succeed(() => null)
-          : Effect.map(
-              Effect.option(projects.driverFor(relativeTo.source)),
-              (driver) => (ref: EntryRef) =>
-                Option.isSome(driver) && ref.source === relativeTo.source
-                  ? driver.value.relative(driver.value.parent(relativeTo.id), ref.id)
-                  : null,
-            );
+      const NO_PATHS: (ref: EntryRef) => string | null = () => null;
+
+      const relativePaths = (base: LinkBase | null) => {
+        if (base === null) return Effect.succeed(NO_PATHS);
+        if (base._tag === "File")
+          return Effect.map(
+            projects.driverFor(base.ref.source),
+            (driver) => (ref: EntryRef) =>
+              ref.source === base.ref.source ? driver.relative(driver.parent(base.ref.id), ref.id) : null,
+          ).pipe(Effect.orElseSucceed(() => NO_PATHS));
+        return Effect.gen(function* () {
+          const project = yield* projects.get(base.id);
+          const sources = new Set(project.mounts.map(({ root }) => root.source));
+          const drivers = new Map(
+            yield* Effect.forEach(sources, (source) =>
+              Effect.map(projects.driverFor(source), (driver) => [source, driver] as const),
+            ),
+          );
+          return (ref: EntryRef) => {
+            const driver = drivers.get(ref.source);
+            return driver ? projectPathOf(project, driver, ref) : null;
+          };
+        }).pipe(Effect.orElseSucceed(() => NO_PATHS));
+      };
 
       return References.of({
         search: Effect.fn("References.search")(function* (query, preferred, includeHidden, relativeTo) {

@@ -1,12 +1,12 @@
 import { BubbleChatIcon } from "@hugeicons-pro/core-stroke-rounded";
 import {
-  type EntryRef,
   type EntryReferenceMatch,
+  type LinkBase,
   type ReferenceMatch,
-  referenceOf,
   referenceUrl,
   relativeUrlOf,
 } from "@starlight/client";
+import type { RenderLink } from "@starlight/markdown";
 import {
   type ActiveTrigger,
   insertLink,
@@ -26,7 +26,7 @@ import { itemKindOf } from "#renderer/features/files/kind-icon.tsx";
 import { hiddenFiles } from "#renderer/features/settings/files.ts";
 import { useStarlight } from "#renderer/lib/context.ts";
 import { useStore } from "#renderer/lib/store.ts";
-import { renderReference } from "./reference-link.tsx";
+import { referenceLinks } from "./reference-link.tsx";
 import { type Resolution, TriggerMenu, type TriggerOption } from "#renderer/features/editor/trigger-menu.tsx";
 
 const GROUPS = ["Folders", "Files", "Chats"] as const;
@@ -38,10 +38,8 @@ interface MentionChoice extends TriggerOption {
 
 interface MentionScope {
   readonly projectId: string | null;
-  readonly relativeTo: EntryRef | null;
+  readonly relativeTo: LinkBase | null;
 }
-
-const UNSCOPED: MentionScope = { projectId: null, relativeTo: null };
 
 const urlOf = ({ ref, relativePath }: EntryReferenceMatch) =>
   relativePath === null ? referenceUrl({ _tag: "Entry", ref }) : relativeUrlOf(relativePath);
@@ -109,12 +107,17 @@ const MentionMenu = ({ store, scope }: MentionMenuProps) => {
   return active && <OpenMentionMenu active={active} scope={scope} />;
 };
 
-const MentionPortals = ({ hosts }: { readonly hosts: MentionHosts }) =>
+interface MentionPortalsProps {
+  readonly hosts: MentionHosts;
+  readonly render: RenderLink;
+}
+
+const MentionPortals = ({ hosts, render }: MentionPortalsProps) =>
   useSyncExternalStore(hosts.subscribe, hosts.get).map(({ key, element, url, label }) =>
-    createPortal(renderReference({ url, label }), element, key),
+    createPortal(render({ url, label }), element, key),
   );
 
-export const useMentions = (scope = UNSCOPED) => {
+export const useMentions = (scope: MentionScope) => {
   const queryClient = useQueryClient();
   const { queries } = useStarlight();
   const [source] = useState<TriggerSource<MentionChoice>>(() => ({
@@ -126,14 +129,15 @@ export const useMentions = (scope = UNSCOPED) => {
       ),
   }));
   const trigger = useTrigger(source);
-  const [chips] = useState(() => mentionChips((url) => referenceOf(url) !== undefined));
+  const links = referenceLinks(scope.relativeTo?._tag === "Project" ? scope.relativeTo.id : null);
+  const [chips] = useState(() => mentionChips(links.recognizes));
   const [extension] = useState(() => [trigger.extension, chips.extension]);
   return {
     extension,
     element: (
       <>
         <MentionMenu store={trigger.store} scope={scope} />
-        <MentionPortals hosts={chips.hosts} />
+        <MentionPortals hosts={chips.hosts} render={links.render} />
       </>
     ),
   };

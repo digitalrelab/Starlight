@@ -24,6 +24,6 @@ export const ChatPreview = () => (
         { _tag: "Text", text: REPLY },
       ]}
     />
-    <Composer draft={draft} placeholder="Reply…" onSubmit={() => Promise.resolve()} />
+    <Composer projectId={null} draft={draft} placeholder="Reply…" onSubmit={() => Promise.resolve()} />
   </Item.Panel>
 );

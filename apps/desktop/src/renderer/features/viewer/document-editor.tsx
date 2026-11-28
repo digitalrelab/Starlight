@@ -12,9 +12,10 @@ interface Props extends Omit<MarkdownEditorProps, "extensions" | "variant" | "on
 
 export const DocumentEditor = ({ projectId, file, ...props }: Props) => {
   const slash = useSlashCommands();
-  const mentions = useMentions({ projectId, relativeTo: file });
+  const base = { _tag: "File", ref: file } as const;
+  const mentions = useMentions({ projectId, relativeTo: base });
   const find = useFind();
-  const followLink = useFollowLink(file);
+  const followLink = useFollowLink(base);
   return (
     <>
       {find.element}

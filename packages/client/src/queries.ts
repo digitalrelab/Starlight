@@ -17,7 +17,7 @@ import {
 } from "@starlight/contracts";
 import type { StarlightClient } from "./client.ts";
 import { createFileSession, type FileSessionOptions } from "./file-session.ts";
-import { entryKey } from "./refs.ts";
+import { entryKey, type LinkBase, linkBaseKey } from "./refs.ts";
 
 export type NameRequest = { readonly name: string } & (
   | { readonly kind: CreatableKind }
@@ -95,10 +95,10 @@ const createQueries = (client: StarlightClient) => ({
     query: string,
     projectId: string | null,
     includeHidden: boolean,
-    relativeTo: EntryRef | null = null,
+    relativeTo: LinkBase | null = null,
   ) =>
     queryOptions({
-      queryKey: ["referenceSearch", query, projectId, includeHidden, relativeTo && entryKey(relativeTo)],
+      queryKey: ["referenceSearch", query, projectId, includeHidden, relativeTo && linkBaseKey(relativeTo)],
       queryFn: () => client.references.search(query, projectId, includeHidden, relativeTo),
       staleTime: 0,
     }),
