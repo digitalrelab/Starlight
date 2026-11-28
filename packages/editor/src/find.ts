@@ -1,4 +1,11 @@
-import { EditorSelection, RangeSetBuilder, StateEffect, StateField, type Text } from "@codemirror/state";
+import {
+  EditorSelection,
+  Prec,
+  RangeSetBuilder,
+  StateEffect,
+  StateField,
+  type Text,
+} from "@codemirror/state";
 import {
   Decoration,
   type DecorationSet,
@@ -58,6 +65,9 @@ const matchIn = (source: string, pattern: RegExp, from: number, offset = 0): Mat
   const found = pattern.exec(source);
   return found ? { from: offset + found.index, to: offset + found.index + found[0].length } : undefined;
 };
+
+const matchFrom = (source: string, pattern: RegExp, from: number) =>
+  matchIn(source, pattern, from) ?? matchIn(source, pattern, 0);
 
 const lastMatchIn = (source: string, pattern: RegExp, offset: number) => {
   let last: Match | undefined;
@@ -194,7 +204,7 @@ export const finding = () => {
   const find = (view: EditorView, text: string) => {
     remembered = text;
     const { doc, selection } = view.state;
-    const match = text === "" ? undefined : matchIn(sourceOf(doc), patternOf(text), selection.main.from);
+    const match = text === "" ? undefined : matchFrom(sourceOf(doc), patternOf(text), selection.main.from);
     view.dispatch({ effects: setQuery.of(text) }, ...(match ? [reveal(match)] : []));
     recount(view, COUNT_DELAY);
   };
@@ -208,8 +218,7 @@ export const finding = () => {
     const { from, to } = selection.main;
     const match =
       direction === 1
-        ? (matchIn(sourceOf(doc), pattern, from === to ? from : from + 1) ??
-          matchIn(sourceOf(doc), pattern, 0))
+        ? matchFrom(sourceOf(doc), pattern, from === to ? from : from + 1)
         : (matchBefore(doc, pattern, from) ?? matchBefore(doc, pattern, doc.length));
     if (match) view.dispatch(reveal(match));
     return true;
@@ -277,7 +286,7 @@ export const finding = () => {
 
   const extension = [
     queryField,
-    ViewPlugin.fromClass(Highlights, { decorations: (highlights) => highlights.decorations }),
+    Prec.lowest(ViewPlugin.fromClass(Highlights, { decorations: (highlights) => highlights.decorations })),
     keymap.of(bindings),
   ];
 

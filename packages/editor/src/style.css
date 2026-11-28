@@ -87,11 +87,20 @@
 }
 
 .editor .find-match {
-  @apply bg-warning;
+  @apply rounded-xs bg-warning-bold/20;
+  box-decoration-break: clone;
 }
 
 .editor .find-match-current {
-  @apply bg-warning-bold/50;
+  @apply bg-warning-bold;
+  box-shadow:
+    0 0 0 0.1em var(--background-color-warning-bold),
+    0 0.1em 0.5em 0.1em rgb(0 0 0 / 0.3);
+}
+
+.editor .find-match-current,
+.editor .find-match-current * {
+  color: var(--neutral-900);
 }
 
 .editor .cm-editor .cm-placeholder {
