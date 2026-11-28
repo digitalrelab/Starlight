@@ -41,7 +41,7 @@ const usePrefetch = (projectId: string, directory: EntryRef, details: boolean) =
     if (details) void queryClient.prefetchQuery(queries.fileDetails(projectId, directory, entry));
     const presentation = presentationOf(entry);
     if (presentation === "none") return;
-    void queryClient.query(queries.fileSource(projectId, directory, entry.ref)).then(
+    void queryClient.query(queries.fileSource(projectId, directory, entry)).then(
       (source) => {
         if (presentation === "markdown") {
           void loadDocumentEditor();

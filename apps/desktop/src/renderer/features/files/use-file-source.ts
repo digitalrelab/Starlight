@@ -1,12 +1,16 @@
-import type { EntryRef } from "@starlight/client";
+import type { Entry, EntryRef } from "@starlight/client";
 import { useQuery } from "@tanstack/react-query";
 import { useState } from "react";
 import { useStarlight } from "#renderer/lib/context.ts";
 
-export const useFileSource = (projectId: string, directory: EntryRef, file: EntryRef, enabled: boolean) => {
+export const useFileSource = (projectId: string, directory: EntryRef, entry: Entry, enabled: boolean) => {
   const { queries } = useStarlight();
-  const { data, isError } = useQuery({ ...queries.fileSource(projectId, directory, file), enabled });
+  const { data, isError, isFetching } = useQuery({
+    ...queries.fileSource(projectId, directory, entry),
+    enabled,
+  });
   const [source, setSource] = useState(data);
-  if (data && data.version !== source?.version) setSource(data);
+  const isSettled = !source || !isFetching;
+  if (data && isSettled && data.version !== source?.version) setSource(data);
   return { source, isError };
 };

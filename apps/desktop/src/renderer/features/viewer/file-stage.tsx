@@ -86,7 +86,7 @@ interface Props {
 
 export const FileStage = ({ projectId, directory, entry, composing }: Props) => {
   const presentation = presentationOf(entry);
-  const { source, isError } = useFileSource(projectId, directory, entry.ref, presentation !== "none");
+  const { source, isError } = useFileSource(projectId, directory, entry, presentation !== "none");
   if (presentation === "none") return <Notice kind={itemKindOf(entry)}>No preview available</Notice>;
   if (!source) return isError ? <Notice kind={itemKindOf(entry)}>Can’t open this file</Notice> : null;
   if (presentation === "video") return <Video source={source} autoPlay hasPageShortcuts />;
