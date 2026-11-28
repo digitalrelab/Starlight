@@ -1,8 +1,9 @@
-import type { ChatMessage, Draft } from "@starlight/client";
+import { Alert02Icon, Tick02Icon } from "@hugeicons-pro/core-stroke-rounded";
+import type { ChatMessage, Draft, MessagePart } from "@starlight/client";
 import { Markdown } from "@starlight/markdown";
-import { ScrollArea } from "@starlight/ui";
+import { cn, Icon, ScrollArea, Spinner } from "@starlight/ui";
 import { useVirtualizer } from "@tanstack/react-virtual";
-import { type Ref, useEffect, useImperativeHandle, useRef } from "react";
+import { memo, type Ref, useEffect, useImperativeHandle, useRef } from "react";
 import { renderReference } from "#renderer/features/references/reference-link.tsx";
 import { useRevealedText } from "./use-revealed-text.ts";
 
@@ -10,6 +11,7 @@ const ESTIMATED_MESSAGE_HEIGHT = 120;
 const MESSAGE_GAP = 24;
 const EDGE_SPACE = 32;
 const AT_END_WITHIN_PX = 48;
+const STATUS_ICON_SIZE = 14;
 
 export interface TranscriptHandle {
   readonly scrollToEnd: () => void;
@@ -23,50 +25,100 @@ interface Props {
   readonly ref: Ref<TranscriptHandle>;
 }
 
-const Reply = ({ text, pending }: { readonly text: string; readonly pending: boolean }) => {
-  const shown = useRevealedText(text);
-  return pending && shown === "" ? (
-    <p className="w-fit chat-text shimmer-text">Thinking…</p>
+type ToolPart = Extract<MessagePart, { readonly _tag: "Tool" }>;
+
+const TextPart = memo(({ text }: { readonly text: string }) => (
+  <Markdown
+    value={useRevealedText(text)}
+    renderLink={renderReference}
+    className="chat-text whitespace-pre-line"
+  />
+));
+
+const ToolStatusIcon = ({ status }: Pick<ToolPart, "status">) =>
+  status === "running" ? (
+    <Spinner size={STATUS_ICON_SIZE} />
   ) : (
-    <Markdown value={shown} renderLink={renderReference} className="chat-text whitespace-pre-line" />
+    <Icon
+      icon={status === "failed" ? Alert02Icon : Tick02Icon}
+      size={STATUS_ICON_SIZE}
+      className={status === "failed" ? "text-danger" : "text-subtlest"}
+    />
   );
+
+const ToolLine = memo(({ title, status }: Pick<ToolPart, "title" | "status">) => (
+  <div className="flex items-center gap-2 text-subtle">
+    <span className="flex size-4 shrink-0 items-center justify-center">
+      <ToolStatusIcon status={status} />
+    </span>
+    <Markdown
+      value={title}
+      renderLink={renderReference}
+      className={cn("min-w-0 chat-text", status === "running" && "shimmer-text")}
+    />
+  </div>
+));
+
+const isWaiting = (parts: ReadonlyArray<MessagePart>) => {
+  const last = parts.at(-1);
+  return last === undefined || (last._tag === "Tool" && last.status !== "running");
 };
+
+const Reply = ({
+  parts,
+  pending,
+}: {
+  readonly parts: ReadonlyArray<MessagePart>;
+  readonly pending: boolean;
+}) => (
+  <div className="flex flex-col gap-2">
+    {parts.map((part, index) =>
+      part._tag === "Text" ? (
+        <TextPart key={`text-${index}`} text={part.text} />
+      ) : (
+        <ToolLine key={part.id} title={part.title} status={part.status} />
+      ),
+    )}
+    {pending && isWaiting(parts) ? <p className="w-fit chat-text shimmer-text">Thinking…</p> : null}
+  </div>
+);
+
+const textOf = (parts: ReadonlyArray<MessagePart>) =>
+  parts.flatMap((part) => (part._tag === "Text" ? [part.text] : [])).join("\n\n");
 
 export const Message = ({
   role,
-  text,
+  parts,
   pending = false,
-}: Pick<ChatMessage, "role" | "text"> & { readonly pending?: boolean }) =>
+}: Pick<ChatMessage, "role" | "parts"> & { readonly pending?: boolean }) =>
   role === "user" ? (
     <Markdown
-      value={text}
+      value={textOf(parts)}
       renderLink={renderReference}
       className="max-w-[80%] self-end rounded-lg bg-neutral px-3 py-2 chat-text whitespace-pre-line"
     />
   ) : (
-    <Reply text={text} pending={pending} />
+    <Reply parts={parts} pending={pending} />
   );
 
-interface Row {
-  readonly id: string;
-  readonly role: ChatMessage["role"] | "failure";
-  readonly text: string;
-}
+type Row =
+  | { readonly id: string; readonly role: ChatMessage["role"]; readonly parts: ReadonlyArray<MessagePart> }
+  | { readonly id: string; readonly role: "failure"; readonly text: string };
 
 const FAILURE_ROW = "failure";
 
-const RowContent = ({ role, text, pending }: Omit<Row, "id"> & { readonly pending: boolean }) =>
-  role === "failure" ? (
-    <p className="text-sm text-danger">{text}</p>
+const RowContent = ({ row, pending }: { readonly row: Row; readonly pending: boolean }) =>
+  row.role === "failure" ? (
+    <p className="text-sm text-danger">{row.text}</p>
   ) : (
-    <Message role={role} text={text} pending={pending} />
+    <Message role={row.role} parts={row.parts} pending={pending} />
   );
 
 export const Transcript = ({ messages, draft, failure, className, ref }: Props) => {
   const viewport = useRef<HTMLDivElement>(null);
   const rows: ReadonlyArray<Row> = [
     ...messages,
-    ...(draft ? [{ id: draft.id, role: "assistant" as const, text: draft.text }] : []),
+    ...(draft ? [{ id: draft.id, role: "assistant" as const, parts: draft.parts }] : []),
     ...(failure ? [{ id: FAILURE_ROW, role: "failure" as const, text: failure }] : []),
   ];
   const virtualizer = useVirtualizer({
@@ -99,7 +151,7 @@ export const Transcript = ({ messages, draft, failure, className, ref }: Props) 
               className="absolute inset-x-0 top-0 flex flex-col"
               style={{ transform: `translateY(${row.start}px)` }}
             >
-              <RowContent role={content.role} text={content.text} pending={content.id === draft?.id} />
+              <RowContent row={content} pending={content.id === draft?.id} />
             </div>
           );
         })}

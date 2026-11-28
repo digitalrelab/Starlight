@@ -17,16 +17,59 @@ export const Chat = Schema.Struct({
 });
 export type Chat = typeof Chat.Type;
 
+export const ToolStatus = Schema.Literals(["running", "done", "failed"]);
+export type ToolStatus = typeof ToolStatus.Type;
+
+export const MessagePart = Schema.Union([
+  Schema.TaggedStruct("Text", { text: Schema.String }),
+  Schema.TaggedStruct("Tool", { id: Schema.String, title: Schema.String, status: ToolStatus }),
+]);
+export type MessagePart = typeof MessagePart.Type;
+
 export const ChatMessage = Schema.Struct({
   id: Schema.String,
   role: Schema.Literals(["user", "assistant"]),
-  text: Schema.String,
+  parts: Schema.Array(MessagePart),
   createdAt: Schema.Number,
 });
 export type ChatMessage = typeof ChatMessage.Type;
 
-export const Draft = Schema.Struct({ id: Schema.String, text: Schema.String });
+export const Draft = Schema.Struct({ id: Schema.String, parts: Schema.Array(MessagePart) });
 export type Draft = typeof Draft.Type;
+
+export const DraftChange = Schema.Union([
+  Schema.TaggedStruct("TextAppended", { text: Schema.String }),
+  Schema.TaggedStruct("ToolStarted", { id: Schema.String, title: Schema.String }),
+  Schema.TaggedStruct("ToolFinished", { id: Schema.String, failed: Schema.Boolean }),
+]);
+export type DraftChange = typeof DraftChange.Type;
+
+const applyDraftChange = (
+  parts: ReadonlyArray<MessagePart>,
+  change: DraftChange,
+): ReadonlyArray<MessagePart> => {
+  switch (change._tag) {
+    case "TextAppended": {
+      const last = parts.at(-1);
+      return last?._tag === "Text"
+        ? [...parts.slice(0, -1), { _tag: "Text", text: last.text + change.text }]
+        : [...parts, { _tag: "Text", text: change.text }];
+    }
+    case "ToolStarted":
+      return [...parts, { _tag: "Tool", id: change.id, title: change.title, status: "running" }];
+    case "ToolFinished":
+      return parts.map((part) =>
+        part._tag === "Tool" && part.id === change.id
+          ? { ...part, status: change.failed ? "failed" : "done" }
+          : part,
+      );
+  }
+};
+
+export const applyDraftChanges = (draft: Draft, changes: ReadonlyArray<DraftChange>): Draft => ({
+  id: draft.id,
+  parts: changes.reduce(applyDraftChange, draft.parts),
+});
 
 export const ChatDetail = Schema.Struct({
   chat: Chat,
@@ -38,7 +81,8 @@ export type ChatDetail = typeof ChatDetail.Type;
 
 export const ChatEvent = Schema.Union([
   Schema.TaggedStruct("Snapshot", { detail: ChatDetail }),
-  Schema.TaggedStruct("Draft", { draft: Draft }),
+  Schema.TaggedStruct("DraftStarted", { draft: Draft }),
+  Schema.TaggedStruct("DraftChanged", { id: Schema.String, changes: Schema.Array(DraftChange) }),
   Schema.TaggedStruct("MessageAdded", { message: ChatMessage }),
   Schema.TaggedStruct("TurnFailed", { message: Schema.String }),
 ]);

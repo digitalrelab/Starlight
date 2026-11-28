@@ -11,6 +11,7 @@ import { Base64 } from "effect/encoding";
 import { Entries } from "./entries.ts";
 import { Files } from "./files.ts";
 import type { AgentToolkit, AgentToolResult } from "./ports.ts";
+import { Projects } from "./projects.ts";
 
 const READ_LIMIT = 4 * 1024 * 1024;
 const IMAGE_LIMIT = 3.75 * 1024 * 1024;
@@ -21,6 +22,8 @@ const LIST_LIMIT = 500;
 
 const INSTRUCTIONS =
   "This chat belongs to a project. You can read the project's files but not change them. A link like [notes.md](starchive:entry/…) points to a file or folder in it: pass the link to read_file or list_folder. Call list_folder without a link to see the project's folders. When you mention a file or folder, link to it the same way.";
+
+export const genericToolTitle = (name: string) => `Used \`${name}\``;
 
 class ToolFailed extends Data.TaggedError("ToolFailed")<{ readonly message: string }> {}
 
@@ -62,6 +65,7 @@ const tool = <A>(
   name: string,
   description: string,
   input: Schema.Codec<A, unknown>,
+  title: (input: A) => Effect.Effect<string, { readonly message: string }>,
   use: (projectId: ProjectId, input: A) => Effect.Effect<AgentToolResult, { readonly message: string }>,
 ) => ({
   name,
@@ -71,6 +75,11 @@ const tool = <A>(
     Schema.decodeUnknownEffect(input)(raw).pipe(
       Effect.flatMap((decoded) => use(projectId, decoded)),
       Effect.catch((error) => Effect.succeed(text(error.message, true))),
+    ),
+  describe: (raw: unknown) =>
+    Schema.decodeUnknownEffect(input)(raw).pipe(
+      Effect.flatMap(title),
+      Effect.orElseSucceed(() => genericToolTitle(name)),
     ),
 });
 
@@ -84,6 +93,16 @@ export class AgentTools extends Context.Service<
     Effect.gen(function* () {
       const entries = yield* Entries;
       const files = yield* Files;
+      const projects = yield* Projects;
+
+      const linked = (link: string, fallback: string) =>
+        Effect.flatMap(entryOf(link), (ref) =>
+          projects.driverFor(ref.source).pipe(
+            Effect.flatMap((driver) => driver.stat(ref.id)),
+            Effect.map((entry) => linkTo(entry.name, ref)),
+            Effect.orElseSucceed(() => fallback),
+          ),
+        );
 
       const tools = [
         tool(
@@ -97,6 +116,10 @@ export class AgentTools extends Context.Service<
               }),
             ),
           }),
+          ({ link }) =>
+            link === undefined
+              ? Effect.succeed("Listed the project’s folders")
+              : Effect.map(linked(link, "a folder"), (folder) => `Listed ${folder}`),
           (projectId, { link }) =>
             Effect.gen(function* () {
               const directory = link === undefined ? null : yield* entryOf(link);
@@ -120,6 +143,10 @@ export class AgentTools extends Context.Service<
               Line.annotate({ description: `How many lines to read, ${LINE_LIMIT} at most.` }),
             ),
           }),
+          ({ link, offset }) =>
+            Effect.map(linked(link, "a file"), (file) =>
+              offset === undefined || offset === 1 ? `Read ${file}` : `Read ${file} from line ${offset}`,
+            ),
           (projectId, { link, offset = 1, limit = LINE_LIMIT }) =>
             Effect.gen(function* () {
               const { entry, content } = yield* files.read(projectId, yield* entryOf(link), READ_LIMIT);
@@ -153,6 +180,9 @@ export class AgentTools extends Context.Service<
           call: (name, input) =>
             tools.find((candidate) => candidate.name === name)?.call(projectId, input) ??
             Effect.succeed(text(`Unknown tool: ${name}`, true)),
+          describe: (name, input) =>
+            tools.find((candidate) => candidate.name === name)?.describe(input) ??
+            Effect.succeed(genericToolTitle(name)),
         }),
       });
     }),

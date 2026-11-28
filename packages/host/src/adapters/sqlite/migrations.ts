@@ -255,4 +255,12 @@ export const migrations = Migrator.fromRecord({
       )
     `;
   }),
+  "0017_message_parts": Effect.gen(function* () {
+    const sql = yield* SqlClient.SqlClient;
+    yield* sql`ALTER TABLE chat_messages ADD COLUMN parts TEXT NOT NULL DEFAULT '[]'`;
+    yield* sql`
+      UPDATE chat_messages SET parts = json_array(json_object('_tag', 'Text', 'text', text)) WHERE text != ''
+    `;
+    yield* sql`ALTER TABLE chat_messages DROP COLUMN text`;
+  }),
 });

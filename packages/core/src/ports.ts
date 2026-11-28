@@ -282,11 +282,11 @@ export interface AgentToolkit {
   readonly instructions: string;
   readonly tools: ReadonlyArray<AgentTool>;
   readonly call: (name: string, input: unknown) => Effect.Effect<AgentToolResult>;
+  readonly describe: (name: string, input: unknown) => Effect.Effect<string>;
 }
 
 export interface AgentTurnInput {
   readonly prompt: string;
-  readonly history: ReadonlyArray<ChatMessage>;
   readonly session: Option.Option<string>;
   readonly model: ModelChoice;
   readonly toolkit: Option.Option<AgentToolkit>;
@@ -294,6 +294,8 @@ export interface AgentTurnInput {
 
 export type AgentTurnEvent =
   | { readonly _tag: "TextDelta"; readonly text: string }
+  | { readonly _tag: "ToolStarted"; readonly id: string; readonly name: string; readonly input: unknown }
+  | { readonly _tag: "ToolFinished"; readonly id: string; readonly failed: boolean }
   | { readonly _tag: "Completed"; readonly session: Option.Option<string> };
 
 export class AgentTurnFailed extends Data.TaggedError("AgentTurnFailed")<{ readonly message: string }> {
