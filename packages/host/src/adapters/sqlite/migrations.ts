@@ -465,7 +465,20 @@ export const migrations = Migrator.fromRecord({
       ) WITHOUT ROWID
     `;
   }),
-  "0029_sort_names": Effect.gen(function* () {
+  "0029_former_paths": Effect.gen(function* () {
+    const sql = yield* SqlClient.SqlClient;
+    yield* sql`
+      CREATE TABLE former_paths (
+        source TEXT NOT NULL,
+        id TEXT NOT NULL,
+        file_id TEXT NOT NULL,
+        created_at REAL NOT NULL,
+        PRIMARY KEY (source, id)
+      ) WITHOUT ROWID
+    `;
+    yield* sql`CREATE INDEX former_paths_by_file ON former_paths (file_id)`;
+  }),
+  "0030_sort_names": Effect.gen(function* () {
     const sql = yield* SqlClient.SqlClient;
     yield* sql`ALTER TABLE entries ADD COLUMN sort_name TEXT NOT NULL DEFAULT ''`;
     const backfill = (after: number): Effect.Effect<void, SqlError.SqlError> =>

@@ -2,30 +2,12 @@ import type { AgentUsage, UsageWindow } from "@starlight/contracts";
 import { Duration, type Effect } from "effect";
 import { readUsage } from "#adapters/agent.ts";
 import type { Connection } from "./connection.ts";
+import type { RateLimit, RateLimits } from "./protocol.ts";
 
 const HOUR_MINS = 60;
 const DAY_MINS = 24 * HOUR_MINS;
 const WEEK_MINS = 7 * DAY_MINS;
 const DEFAULT_LIMIT = "codex";
-
-interface Window {
-  readonly usedPercent: number;
-  readonly windowDurationMins: number | null;
-  readonly resetsAt: number | null;
-}
-
-interface Snapshot {
-  readonly limitId: string | null;
-  readonly limitName: string | null;
-  readonly primary: Window | null;
-  readonly secondary: Window | null;
-}
-
-interface RateLimits {
-  readonly rateLimits: Snapshot;
-  readonly rateLimitsByLimitId: Readonly<Record<string, Snapshot>> | null;
-  readonly rateLimitResetCredits: { readonly availableCount: number } | null;
-}
 
 const spanOf = (minutes: number | null) => {
   if (minutes === null) return "Usage";
@@ -35,7 +17,7 @@ const spanOf = (minutes: number | null) => {
   return `${Math.round(minutes / DAY_MINS)}-day`;
 };
 
-const windowsOf = ({ limitId, limitName, primary, secondary }: Snapshot) => {
+const windowsOf = ({ limitId, limitName, primary, secondary }: RateLimit) => {
   const scope = limitId === null || limitId === DEFAULT_LIMIT ? null : (limitName ?? limitId);
   return [primary, secondary].flatMap((window): Array<UsageWindow> => {
     if (!window) return [];
@@ -69,6 +51,6 @@ const toUsage = ({ rateLimits, rateLimitsByLimitId, rateLimitResetCredits }: Rat
 export const makeUsage = (connect: () => Promise<Connection>): Effect.Effect<AgentUsage> =>
   readUsage(
     "Codex",
-    () => connect().then(({ server }) => server.request<RateLimits>("account/rateLimits/read", {})),
+    () => connect().then(({ server }) => server.request("account/rateLimits/read", {})),
     toUsage,
   );

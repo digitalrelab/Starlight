@@ -35,7 +35,7 @@ import { FileDetails, FileSource, FileVersion, Media, MediaUpdate } from "./medi
 import { PropertyKey } from "./property.ts";
 import { Repository, RepositoryId, TrustedRepository } from "./repository.ts";
 import { EntryMatch, ReferenceMatch, SearchQuery } from "./search.ts";
-import { UpdaterState } from "./update.ts";
+import { UpdateChanges, UpdaterState } from "./update.ts";
 import { Project, ProjectIcon } from "./project.ts";
 
 const DirectoryRequest = { projectId: ProjectId, directory: Schema.NullOr(EntryRef) };
@@ -327,6 +327,10 @@ export class ShellRpcs extends RpcGroup.make(
   Rpc.make("CheckForUpdates"),
   Rpc.make("DownloadUpdate"),
   Rpc.make("InstallUpdate"),
+  Rpc.make("GetUpdateChanges", {
+    payload: { since: Schema.String },
+    success: Schema.NullOr(UpdateChanges),
+  }),
   Rpc.make("GetDiskUsage", {
     success: DiskUsage,
   }),

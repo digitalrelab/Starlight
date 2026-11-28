@@ -4,27 +4,29 @@ import type { RenderLink } from "@starlight/markdown";
 import { cn, Icon } from "@starlight/ui";
 import { useQuery } from "@tanstack/react-query";
 import { Link, type LinkOptions } from "@tanstack/react-router";
-import type { ReactNode } from "react";
+import type { MouseEvent, ReactNode } from "react";
 import { chatLink } from "#renderer/features/navigation/chat-links.ts";
 import { EntryIcon } from "#renderer/features/files/entry-icon.tsx";
 import { entryLink } from "#renderer/features/navigation/entry-links.ts";
 import { itemKindOf } from "#renderer/features/files/kind-icon.tsx";
 import { useStarlight } from "#renderer/lib/context.ts";
+import { useOpenEntry } from "./use-follow-link.ts";
 
 interface ChipProps {
   readonly icon: ReactNode;
   readonly label: ReactNode;
   readonly link?: LinkOptions | undefined;
   readonly unresolved?: string | undefined;
+  readonly onClick?: (event: MouseEvent) => void;
 }
 
-const Chip = ({ icon, label, link, unresolved }: ChipProps) => {
+const Chip = ({ icon, label, link, unresolved, onClick }: ChipProps) => {
   const className = cn(
     "inline-flex items-baseline gap-1 rounded-md px-1.5 align-baseline no-underline focus-ring [&>:is(svg,img)]:self-center",
     unresolved ? "bg-neutral-subtle text-subtlest" : "bg-neutral text-default highlighted:bg-neutral-hovered",
   );
-  return link && !unresolved ? (
-    <Link {...link} className={className}>
+  return link ? (
+    <Link {...link} title={unresolved} className={className} onClick={onClick}>
       {icon}
       {label}
     </Link>
@@ -42,8 +44,13 @@ const MISSING = "No longer exists";
 const EntryChip = ({ entry, label }: { readonly entry: EntryRef; readonly label: ReactNode }) => {
   const { queries } = useStarlight();
   const { data: located, isError } = useQuery(queries.locatedEntry(entry));
+  const open = useOpenEntry();
   return (
     <Chip
+      onClick={(event) => {
+        event.preventDefault();
+        void open(entry);
+      }}
       icon={
         <EntryIcon
           kind={located ? itemKindOf(located.entry) : "other"}
