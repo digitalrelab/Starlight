@@ -1,7 +1,7 @@
-import { type Entry, type EntryRef, entryKey } from "@starlight/client";
+import { type Entry, type EntryRef, entryKey, stableKey } from "@starlight/client";
 import { useEffect, useEffectEvent, useLayoutEffect, useSyncExternalStore } from "react";
 
-export const selectionId = (entry: Entry) => entry.fileId ?? entryKey(entry.ref);
+export const selectionId = (entry: Entry) => stableKey(entry);
 
 export interface Modifiers {
   readonly toggle: boolean;

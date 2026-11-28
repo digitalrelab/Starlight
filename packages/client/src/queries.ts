@@ -28,7 +28,7 @@ import {
   type UpdaterState,
 } from "@starlight/contracts";
 import type { StarlightClient } from "./client.ts";
-import { createFileSession, type FileSessionOptions } from "./file-session.ts";
+import { createEditSessions } from "./edit-sessions.ts";
 import { entryKey, type EntryTarget, type LinkBase, linkBaseKey } from "./refs.ts";
 
 export type NameRequest = {
@@ -571,21 +571,16 @@ const createSubscriptions = (client: StarlightClient, queryClient: QueryClient, 
     }),
 });
 
-const createSessions = (client: StarlightClient) => ({
-  file: <T>(options: FileSessionOptions<T>) => createFileSession(client, options),
-});
-
 export const createQueryOptions = (client: StarlightClient, queryClient: QueryClient) => {
   const queries = createQueries(client);
   return {
     queries,
     mutations: createMutations(client, queryClient, queries),
     subscriptions: createSubscriptions(client, queryClient, queries),
-    sessions: createSessions(client),
+    sessions: createEditSessions(client),
   };
 };
 
 export type Queries = ReturnType<typeof createQueries>;
 export type Mutations = ReturnType<typeof createMutations>;
 export type Subscriptions = ReturnType<typeof createSubscriptions>;
-export type Sessions = ReturnType<typeof createSessions>;

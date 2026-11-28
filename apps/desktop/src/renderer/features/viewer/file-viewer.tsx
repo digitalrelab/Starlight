@@ -1,5 +1,5 @@
 import { ArrowLeft01Icon } from "@hugeicons-pro/core-stroke-rounded";
-import { type Entry, type EntryRef, entryKey, entryReference } from "@starlight/client";
+import { type Entry, type EntryRef, entryReference, entryKey, stableKey } from "@starlight/client";
 import { Button, Icon, Theater, useShortcuts } from "@starlight/ui";
 import { useEffect, useEffectEvent, useState } from "react";
 import { FavoriteButton } from "#renderer/features/favorites/favorite-controls.tsx";
@@ -181,7 +181,7 @@ export const FileViewer = ({
           {current ? (
             <StatusSlot.Target value={statusSlot}>
               <FileStage
-                key={current.fileId ?? entryKey(current.ref)}
+                key={stableKey(current)}
                 projectId={projectId}
                 directory={directory}
                 entry={current}
