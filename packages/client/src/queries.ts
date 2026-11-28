@@ -577,7 +577,14 @@ export const createQueryOptions = (client: StarlightClient, queryClient: QueryCl
     queries,
     mutations: createMutations(client, queryClient, queries),
     subscriptions: createSubscriptions(client, queryClient, queries),
-    sessions: createEditSessions(client),
+    sessions: createEditSessions(client, (projectId, file) => {
+      const key = entryKey(file);
+      void queryClient.invalidateQueries({
+        queryKey: directoryKey(projectId),
+        predicate: ({ queryKey }) => queryKey[3] === "source" && queryKey.at(-1) === key,
+        refetchType: "none",
+      });
+    }),
   };
 };
 

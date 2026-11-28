@@ -1,3 +1,4 @@
+import type { EntryRef } from "@starlight/contracts";
 import { createStore, type ReadableStore } from "@starlight/store";
 import type { StarlightClient } from "./client.ts";
 import { textCodec } from "./codecs.ts";
@@ -12,7 +13,12 @@ const isStuck = (session: TextSession) => {
   return status === "conflict" || status === "failed";
 };
 
-export const createEditSessions = (client: StarlightClient) => {
+type OpenOptions = Omit<FileSessionOptions<string>, "codec" | "onSaved">;
+
+export const createEditSessions = (
+  client: StarlightClient,
+  onSaved: (projectId: string, file: EntryRef) => void,
+) => {
   const store = createStore<UnsavedSessions>(new Map());
   const unsaved: ReadableStore<UnsavedSessions> = store;
 
@@ -34,10 +40,14 @@ export const createEditSessions = (client: StarlightClient) => {
       const session = store.get().get(id);
       return session !== undefined && isStuck(session);
     },
-    open: (id: string, options: Omit<FileSessionOptions<string>, "codec">): TextSession => {
+    open: (id: string, options: OpenOptions): TextSession => {
       const held = store.get().get(id);
       if (held) return held;
-      const session = createFileSession(client, { ...options, codec: textCodec });
+      const session = createFileSession(client, {
+        ...options,
+        codec: textCodec,
+        onSaved: (file) => onSaved(options.projectId, file),
+      });
       session.subscribe(() => track(id, session));
       return session;
     },
