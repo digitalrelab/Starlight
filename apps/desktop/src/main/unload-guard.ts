@@ -1,3 +1,4 @@
+import { once } from "node:events";
 import { app, type BrowserWindow, dialog, type WebContents } from "electron";
 import { Channel } from "#shared/channels.ts";
 
@@ -10,19 +11,15 @@ export const watchQuit = () =>
     quitting = true;
   });
 
-const settleEdits = (webContents: WebContents) =>
-  new Promise<number | null>((resolve) => {
-    const finish = (stuck: number | null) => {
-      clearTimeout(timeout);
-      webContents.ipc.removeAllListeners(Channel.editsSettled);
-      webContents.setBackgroundThrottling(true);
-      resolve(stuck);
-    };
-    const timeout = setTimeout(finish, SETTLE_TIMEOUT_MS, null);
-    webContents.ipc.once(Channel.editsSettled, (_event, stuck: number) => finish(stuck));
-    webContents.setBackgroundThrottling(false);
-    webContents.send(Channel.settleEdits);
-  });
+const settleEdits = (webContents: WebContents): Promise<number | null> => {
+  const signal = AbortSignal.timeout(SETTLE_TIMEOUT_MS);
+  const settled = once(webContents.ipc, Channel.editsSettled, { signal });
+  webContents.send(Channel.settleEdits);
+  return settled.then(
+    ([, stuck]) => stuck,
+    () => null,
+  );
+};
 
 const messageFor = (stuck: number | null) => {
   if (stuck === null) return "Some edits are still being saved.";
@@ -45,30 +42,29 @@ const confirmDiscard = async (window: BrowserWindow, stuck: number | null) => {
 
 export const guardUnload = (window: BrowserWindow) => {
   const { webContents } = window;
-  let closing = false;
+  const reload = () => webContents.reload();
+  let requested = reload;
+  let leave = reload;
   let settling = false;
   let discarding = false;
-  let leave = () => {};
-
-  const quit = () => app.quit();
-  const close = () => window.close();
-  const reload = () => webContents.reload();
 
   window.on("close", () => {
-    closing = true;
+    requested = quitting ? () => app.quit() : () => window.close();
   });
   webContents.on("did-finish-load", () => {
     discarding = false;
   });
   webContents.on("will-prevent-unload", async (event) => {
     if (discarding) return event.preventDefault();
-    if (closing) leave = quitting ? quit : close;
-    else leave = reload;
+    leave = requested;
+    requested = reload;
     quitting = false;
-    closing = false;
     if (settling) return;
     settling = true;
+    webContents.setBackgroundThrottling(false);
     const stuck = await settleEdits(webContents);
+    if (window.isDestroyed()) return;
+    webContents.setBackgroundThrottling(true);
     discarding = stuck !== 0 && (await confirmDiscard(window, stuck));
     settling = false;
     if (stuck === 0 || discarding) leave();

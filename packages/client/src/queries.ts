@@ -44,7 +44,9 @@ export interface MoveRequest {
   readonly into: EntryRef;
 }
 
-const directoryKey = (projectId: string) => ["directory", projectId] as const;
+const directoriesKey = ["directory"] as const;
+
+const directoryKey = (projectId: string) => [...directoriesKey, projectId] as const;
 
 const listingKey = (projectId: string, directory: string | null, facet: "entries" | "media") =>
   [...directoryKey(projectId), directory, facet] as const;
@@ -602,11 +604,11 @@ export const createQueryOptions = (client: StarlightClient, queryClient: QueryCl
     queries,
     mutations: createMutations(client, queryClient, queries),
     subscriptions: createSubscriptions(client, queryClient, queries),
-    sessions: createEditSessions(client, (projectId, file) => {
-      const key = entryKey(file);
+    sessions: createEditSessions(client, (saved) => {
+      const key = entryKey(saved);
       void queryClient.invalidateQueries({
-        queryKey: directoryKey(projectId),
-        predicate: ({ queryKey }) => queryKey[3] === "source" && queryKey.at(-1) === key,
+        queryKey: directoriesKey,
+        predicate: ({ queryKey: [, , , facet, , file] }) => facet === "source" && file === key,
         refetchType: "none",
       });
     }),
