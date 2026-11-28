@@ -279,7 +279,6 @@ const createMutations = (client: StarlightClient, queryClient: QueryClient, quer
         readonly text: string;
         readonly model: ModelChoice;
       }) => client.chats.start(projectId, text, model),
-      onSuccess: () => queryClient.invalidateQueries({ queryKey: chatsKey }),
     }),
 
   sendMessage: () =>
@@ -293,7 +292,6 @@ const createMutations = (client: StarlightClient, queryClient: QueryClient, quer
         readonly text: string;
         readonly model: ModelChoice;
       }) => client.chats.send(chatId, text, model),
-      onSuccess: () => queryClient.invalidateQueries({ queryKey: chatsKey }),
     }),
 
   clearRenditions: () =>
@@ -356,7 +354,6 @@ const createMutations = (client: StarlightClient, queryClient: QueryClient, quer
         client.chats.rename(chatId, title),
       onSuccess: (chat) => {
         queryClient.setQueryData(queries.chat(chat.id).queryKey, (detail) => detail && { ...detail, chat });
-        return queryClient.invalidateQueries({ queryKey: chatsKey });
       },
     }),
 
@@ -367,9 +364,10 @@ const createMutations = (client: StarlightClient, queryClient: QueryClient, quer
       mutationFn: (chatIds: ReadonlyArray<string>) => client.chats.remove(chatIds),
       onSettled: (deleted) => {
         for (const id of deleted ?? []) queryClient.removeQueries(queries.chat(id));
-        return queryClient.invalidateQueries({ queryKey: chatsKey });
       },
     }),
+
+  markChatRead: () => mutationOptions({ mutationFn: (chatId: string) => client.chats.markRead(chatId) }),
 
   setFavorite: () =>
     mutationOptions({
@@ -494,6 +492,7 @@ const createSubscriptions = (client: StarlightClient, queryClient: QueryClient, 
       queryClient.setQueryData(queries.agentUsage().queryKey, usage);
       void queryClient.invalidateQueries({ queryKey: queries.usageHistory().queryKey });
     }),
+  chats: () => client.chats.watchList(() => void queryClient.invalidateQueries({ queryKey: chatsKey })),
   chat: (id: string) => {
     const { queryKey } = queries.chat(id);
     const update = (change: (detail: ChatDetail) => ChatDetail) =>
@@ -516,7 +515,6 @@ const createSubscriptions = (client: StarlightClient, queryClient: QueryClient, 
               : detail,
           );
         case "MessageChanged":
-          void queryClient.invalidateQueries({ queryKey: chatsKey });
           return update((detail) => ({
             ...detail,
             messages: has(detail, event.message.id)

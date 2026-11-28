@@ -214,6 +214,8 @@ export const createClient = (ports: PortSources) => {
       rename: (chatId: string, title: string) => host((c) => c.RenameChat({ chatId: chat(chatId), title })),
       stop: (chatId: string) => host((c) => c.StopReply({ chatId: chat(chatId) })),
       remove: (chatIds: ReadonlyArray<string>) => host((c) => c.DeleteChats({ chatIds: chatIds.map(chat) })),
+      markRead: (chatId: string) => host((c) => c.MarkChatRead({ chatId: chat(chatId) })),
+      watchList: (onChange: () => void) => watch("Chats", (c) => c.WatchChats(), onChange),
       watch: (chatId: string, onEvent: (event: ChatEvent) => void) =>
         watch("Chat", (c) => c.WatchChat({ chatId: chat(chatId) }), onEvent),
     },

@@ -7,6 +7,7 @@ import {
   MessagePart,
   ModelId,
   ProjectId,
+  SettledChatStatus,
 } from "@starlight/contracts";
 import { ChatStore } from "@starlight/core";
 import { Effect, Layer, Option, Schema } from "effect";
@@ -22,6 +23,7 @@ const ChatRow = Schema.Struct({
   effort: Schema.NullOr(Schema.String),
   title: Schema.String,
   session: Schema.NullOr(Schema.String),
+  status: SettledChatStatus,
   created_at: Schema.Number,
   updated_at: Schema.Number,
 });
@@ -100,7 +102,7 @@ export const SqliteChatStoreLive = Layer.effect(ChatStore)(
         ),
       list: (projectId) =>
         list(projectId).pipe(
-          Effect.map((rows) => rows.map(toChat)),
+          Effect.map((rows) => rows.map((row) => ({ ...toChat(row), status: row.status }))),
           Effect.orDie,
         ),
       find: (id) =>
@@ -134,12 +136,12 @@ export const SqliteChatStoreLive = Layer.effect(ChatStore)(
           `;
           return chat;
         }).pipe(Effect.orDie),
-      append: (id, message) =>
+      append: (id, message, status) =>
         sql
           .withTransaction(
             Effect.gen(function* () {
               yield* save(id, message, 0);
-              yield* sql`UPDATE chats SET updated_at = ${message.createdAt} WHERE id = ${id}`;
+              yield* sql`UPDATE chats SET updated_at = ${message.createdAt}, status = ${status} WHERE id = ${id}`;
             }),
           )
           .pipe(Effect.orDie),
@@ -158,6 +160,8 @@ export const SqliteChatStoreLive = Layer.effect(ChatStore)(
           Effect.asVoid,
           Effect.orDie,
         ),
+      markRead: (id) =>
+        sql`UPDATE chats SET status = 'idle' WHERE id = ${id}`.pipe(Effect.asVoid, Effect.orDie),
       rename: (id, title) =>
         sql`UPDATE chats SET title = ${title} WHERE id = ${id}`.pipe(Effect.asVoid, Effect.orDie),
       remove: (id) =>

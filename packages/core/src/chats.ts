@@ -11,10 +11,12 @@ import {
   type ChatEvent,
   type ChatId,
   ChatNotFound,
+  type ChatSummary,
   type ModelChoice,
   ModelUnavailable,
   type ProjectId,
   type ProjectNotFound,
+  type SettledChatStatus,
 } from "@starlight/contracts";
 import {
   Cause,
@@ -77,6 +79,17 @@ const endParts = (parts: ReadonlyArray<MessagePart>, ending: Ending | null): Rea
   ...(ending ? [ending] : []),
 ];
 
+const statusAfter = ({ parts }: ChatMessage): SettledChatStatus => {
+  switch (parts.at(-1)?._tag) {
+    case "Failed":
+      return "failed";
+    case "Stopped":
+      return "idle";
+    default:
+      return "unread";
+  }
+};
+
 const withUnsavedNotice = (reply: ChatMessage): ChatMessage => ({
   ...reply,
   parts: [...reply.parts, { _tag: "Failed", message: UNSAVED }],
@@ -107,7 +120,7 @@ interface Published {
 export class Chats extends Context.Service<
   Chats,
   {
-    readonly list: (projectId: ProjectId | null) => Effect.Effect<ReadonlyArray<Chat>>;
+    readonly list: (projectId: ProjectId | null) => Effect.Effect<ReadonlyArray<ChatSummary>>;
     readonly get: (id: ChatId) => Effect.Effect<ChatDetail, ChatNotFound>;
     readonly start: (
       projectId: ProjectId | null,
@@ -124,6 +137,8 @@ export class Chats extends Context.Service<
     readonly remove: (
       ids: ReadonlyArray<ChatId>,
     ) => Effect.Effect<ReadonlyArray<ChatId>, never, CurrentActor>;
+    readonly markRead: (id: ChatId) => Effect.Effect<void>;
+    readonly listChanges: Stream.Stream<void>;
     readonly watch: (id: ChatId) => Stream.Stream<ChatEvent, ChatNotFound>;
     readonly settledTurns: Stream.Stream<AgentProviderId>;
   }
@@ -137,6 +152,7 @@ export class Chats extends Context.Service<
       const audit = yield* AuditLog;
       const ids = yield* IdGenerator;
       const events = yield* PubSub.unbounded<Published>();
+      const listed = yield* PubSub.sliding<void>(1);
       const settled = yield* PubSub.unbounded<AgentProviderId>();
       const turns = yield* FiberMap.make<ChatId>();
       const drafts = new Map<ChatId, Draft>();
@@ -144,6 +160,7 @@ export class Chats extends Context.Service<
       const retries = yield* FiberMap.make<ChatId>();
 
       const publish = (chatId: ChatId, event: ChatEvent) => PubSub.publish(events, { chatId, event });
+      const listChanged = PubSub.publish(listed, undefined);
 
       const find = (id: ChatId) =>
         Effect.flatMap(store.find(id), (found) =>
@@ -167,9 +184,10 @@ export class Chats extends Context.Service<
         Effect.gen(function* () {
           const reply = unsaved.get(chatId);
           if (!reply) return;
-          yield* store.append(chatId, reply);
+          yield* store.append(chatId, reply, statusAfter(reply));
           unsaved.delete(chatId);
           yield* publish(chatId, { _tag: "MessageChanged", message: reply });
+          yield* listChanged;
         });
 
       const retryUnsaved = (chatId: ChatId) =>
@@ -184,7 +202,7 @@ export class Chats extends Context.Service<
           const draft = drafts.get(chatId);
           if (!draft) return;
           const reply = yield* message(draft.id, "assistant", endParts(draft.parts, ending));
-          const saved = yield* Effect.exit(store.append(chatId, reply));
+          const saved = yield* Effect.exit(store.append(chatId, reply, statusAfter(reply)));
           drafts.delete(chatId);
           if (Exit.isSuccess(saved)) {
             yield* publish(chatId, { _tag: "MessageChanged", message: reply });
@@ -194,6 +212,7 @@ export class Chats extends Context.Service<
             yield* publish(chatId, { _tag: "MessageChanged", message: withUnsavedNotice(reply) });
             yield* retryUnsaved(chatId);
           }
+          yield* listChanged;
           yield* PubSub.publish(settled, provider);
         }).pipe(Effect.uninterruptible);
 
@@ -242,7 +261,11 @@ export class Chats extends Context.Service<
         );
       };
 
-      const release = (id: ChatId) => Effect.sync(() => drafts.delete(id));
+      const release = (id: ChatId) =>
+        Effect.andThen(
+          Effect.sync(() => drafts.delete(id)),
+          listChanged,
+        );
 
       const resume = Effect.fnUntraced(function* (id: ChatId, model: ModelChoice) {
         const stored = yield* find(id);
@@ -265,10 +288,11 @@ export class Chats extends Context.Service<
         yield* Effect.gen(function* () {
           yield* saveUnsaved(chatId);
           const prompt = yield* message(yield* ids.next, "user", [{ _tag: "Text", text }]);
-          yield* store.append(chatId, prompt);
+          yield* store.append(chatId, prompt, "idle");
           yield* audit.record({ actor: yield* CurrentActor, action: "SendMessage", target: chatId });
           yield* publish(chatId, { _tag: "MessageChanged", message: prompt });
           yield* publish(chatId, { _tag: "DraftStarted", draft });
+          yield* listChanged;
         }).pipe(Effect.onError(() => release(chatId)));
         yield* FiberMap.run(turns, chatId, respond(stored, driver, text, model));
         return { ...stored.chat, model: model.model, effort: model.effort };
@@ -313,12 +337,15 @@ export class Chats extends Context.Service<
 
       for (const { chatId, reply } of yield* store.unfinished) {
         yield* store
-          .append(chatId, { ...reply, parts: endParts(reply.parts, { _tag: "Stopped" }) })
+          .append(chatId, { ...reply, parts: endParts(reply.parts, { _tag: "Stopped" }) }, "unread")
           .pipe(Effect.ignoreCause({ log: true }));
       }
 
       return Chats.of({
-        list: store.list,
+        list: (projectId) =>
+          Effect.map(store.list(projectId), (chats) =>
+            chats.map((chat) => (drafts.has(chat.id) ? { ...chat, status: "replying" } : chat)),
+          ),
         get,
         start: Effect.fn("Chats.start")(function* (projectId, text, model) {
           const driver = yield* driverFor(model);
@@ -337,6 +364,7 @@ export class Chats extends Context.Service<
         rename: Effect.fn("Chats.rename")(function* (id, title) {
           const { chat } = yield* find(id);
           yield* store.rename(id, title);
+          yield* listChanged;
           yield* audit.record({ actor: yield* CurrentActor, action: "RenameChat", target: id });
           return { ...chat, title };
         }),
@@ -357,6 +385,12 @@ export class Chats extends Context.Service<
                 ),
               ),
             { concurrency: DELETE_CONCURRENCY },
+          ).pipe(Effect.ensuring(listChanged)),
+        ),
+        markRead: (id) => Effect.andThen(store.markRead(id), listChanged),
+        listChanges: Stream.unwrap(
+          Effect.map(PubSub.subscribe(listed), (subscription) =>
+            Stream.concat(Stream.make(undefined), Stream.fromSubscription(subscription)),
           ),
         ),
         watch: (id) =>

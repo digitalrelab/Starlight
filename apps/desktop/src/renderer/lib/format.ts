@@ -54,6 +54,19 @@ export const formatRecency = (epochMs: number) => {
   return recencies.find(([within]) => days <= within)?.[1] ?? "Older";
 };
 
+const AGE_UNITS = [
+  { suffix: "y", size: 365 * DAY_MS },
+  { suffix: "w", size: 7 * DAY_MS },
+  { suffix: "d", size: DAY_MS },
+  { suffix: "h", size: HOUR_MS },
+  { suffix: "m", size: MINUTE_MS },
+] as const;
+
+export const formatAge = (ms: number) => {
+  const unit = AGE_UNITS.find(({ size }) => ms >= size);
+  return unit ? `${Math.floor(ms / unit.size)}${unit.suffix}` : "now";
+};
+
 const SPAN_UNITS = [
   { suffix: "d", size: DAY_MS, within: Infinity },
   { suffix: "h", size: HOUR_MS, within: 24 },

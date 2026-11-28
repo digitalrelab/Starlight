@@ -2,17 +2,18 @@ import { cn } from "cn";
 
 interface Props {
   readonly size?: number;
+  readonly label?: string;
   readonly className?: string;
 }
 
 const EASE = "0.42,0,0.58,1;0.42,0,0.58,1;0.42,0,0.58,1";
 
-export const Spinner = ({ size = 20, className }: Props) => {
+export const Spinner = ({ size = 20, label = "Loading", className }: Props) => {
   const center = size / 2;
   return (
     <svg
       role="img"
-      aria-label="Loading"
+      aria-label={label}
       width={size}
       height={size}
       className={cn("stroke-current text-subtle", className)}
