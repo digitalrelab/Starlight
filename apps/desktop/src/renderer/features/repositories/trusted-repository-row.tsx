@@ -23,7 +23,12 @@ export const TrustedRepositoryRow = ({
           <Location path={root.id} />
         </Item.Content>
       </Item.Main>
-      <Button intent="secondary" disabled={distrust.isPending} onClick={() => distrust.mutate(id)}>
+      <Button
+        intent="secondary"
+        aria-label={`Stop trusting ${name}`}
+        disabled={distrust.isPending}
+        onClick={() => distrust.mutate(id)}
+      >
         Stop trusting
       </Button>
     </Item.Root>

@@ -1,6 +1,7 @@
 import { Item } from "@starlight/ui";
 import { useQuery } from "@tanstack/react-query";
 import { createFileRoute } from "@tanstack/react-router";
+import { GitIconCredit } from "#renderer/features/git/git-icon-credit.tsx";
 import { GitRow } from "#renderer/features/git/git-row.tsx";
 import { GitHubRow } from "#renderer/features/git/github-row.tsx";
 import { RefreshButton } from "#renderer/features/settings/refresh-button.tsx";
@@ -37,15 +38,7 @@ function Connections() {
         <GitRow status={git.data} />
         <GitHubRow status={gitHub.data} />
       </Item.List>
-      <p className="px-4 text-xs text-subtlest">
-        <a href="https://git-scm.com/community/logos" target="_blank" rel="noreferrer">
-          Git logo
-        </a>{" "}
-        by Jason Long, recolored, under{" "}
-        <a href="https://creativecommons.org/licenses/by/3.0/" target="_blank" rel="noreferrer">
-          CC BY 3.0
-        </a>
-      </p>
+      <GitIconCredit />
     </SettingsPage>
   );
 }

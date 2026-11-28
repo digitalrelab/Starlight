@@ -191,7 +191,7 @@ export const createClient = (ports: PortSources) => {
         watch("Repository", (c) => c.WatchRepository({ projectId: id(projectId), directory }), onRepository),
       trusted: () => host((c) => c.ListTrustedRepositories()),
       trust: (repository: TrustedRepository) => host((c) => c.TrustRepository({ repository })),
-      distrust: (repository: RepositoryId) => host((c) => c.DistrustRepository({ repository })),
+      distrust: (repositoryId: RepositoryId) => host((c) => c.DistrustRepository({ repositoryId })),
     },
     git: {
       status: () => host((c) => c.GetGitStatus()),

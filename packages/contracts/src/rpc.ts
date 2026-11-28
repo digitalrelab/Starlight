@@ -231,7 +231,7 @@ export class HostRpcs extends RpcGroup.make(
     payload: { repository: TrustedRepository },
   }),
   Rpc.make("DistrustRepository", {
-    payload: { repository: RepositoryId },
+    payload: { repositoryId: RepositoryId },
   }),
   Rpc.make("GetGitStatus", {
     success: GitStatus,
