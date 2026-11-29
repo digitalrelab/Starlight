@@ -1,10 +1,12 @@
 import type { EntryId, EntryRef, FileId } from "@starlight/contracts";
 import { Context, type Duration, Effect, Layer, Option, PubSub, Stream } from "effect";
 import { type FactFormat, probedFormats, processedFormats } from "./facts.ts";
+import { makeLocks } from "./locks.ts";
 import {
   type IdentifiedEntry,
   type Extractor,
   type FactName,
+  type FactScope,
   FactStore,
   type NewFact,
   type ProbedFacts,
@@ -111,6 +113,7 @@ export class Catalog extends Context.Service<
     Effect.gen(function* () {
       const store = yield* FactStore;
       const saved = yield* PubSub.sliding<void>(1);
+      const exclusively = yield* makeLocks<FactScope & { readonly directory: EntryId }>();
 
       const save = (fact: FactName, facts: ReadonlyArray<NewFact>) =>
         Effect.andThen(store.save(fact, facts), PubSub.publish(saved, undefined));
@@ -152,18 +155,23 @@ export class Catalog extends Context.Service<
       };
 
       return Catalog.of({
-        directory: (fact, driver, directory, entries) =>
-          Effect.gen(function* () {
-            const extractor = driver.extractors[fact];
-            const stored = yield* store.inDirectory({ source: directory.source, fact }, directory.id);
-            return yield* resolve(
-              fact,
-              probedFormat(fact),
-              extractor,
-              entries.filter(extractor.accepts),
-              stored,
-            );
-          }),
+        directory: (fact, driver, directory, entries) => {
+          const scope = { source: directory.source, fact };
+          return exclusively(
+            { ...scope, directory: directory.id },
+            Effect.gen(function* () {
+              const extractor = driver.extractors[fact];
+              const stored = yield* store.inDirectory(scope, directory.id);
+              return yield* resolve(
+                fact,
+                probedFormat(fact),
+                extractor,
+                entries.filter(extractor.accepts),
+                stored,
+              );
+            }),
+          );
+        },
         entry: (fact, driver, entry) =>
           Effect.gen(function* () {
             const extractor = driver.extractors[fact];
