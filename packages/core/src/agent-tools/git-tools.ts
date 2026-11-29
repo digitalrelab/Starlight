@@ -1,0 +1,173 @@
+import { entryName, linkTargetOf, type RepositoryHead } from "@starlight/contracts";
+import { Array as Arr, Effect, Result, Schema } from "effect";
+import { Projects } from "#projects.ts";
+import { type OpenedRepository, Repositories } from "#repositories.ts";
+import { type AgentChat, linkTo, plain, refOfLink, text, tool, ToolFailed } from "./tool.ts";
+
+const CHANGE_LIMIT = 200;
+const DIFF_LIMIT = 60_000;
+const LOG_LIMIT = 100;
+const DEFAULT_LOG_LIMIT = 20;
+
+export const GIT_INSTRUCTIONS =
+  "The user chooses which Git repositories this chat is working in, and can change them at any time. Call git_status to see them, git_diff to see what changed, and git_log to see their history. You can't change anything in Git.";
+
+const NO_REPOSITORY =
+  "This chat isn't working in a Git repository. The user can choose one in the message box.";
+
+const CommitId = Schema.String.check(Schema.isPattern(/^[0-9a-f]{4,64}$/));
+
+const LogLimit = Schema.Int.check(Schema.isGreaterThanOrEqualTo(1), Schema.isLessThanOrEqualTo(LOG_LIMIT));
+
+const Link = Schema.optionalKey(
+  Schema.String.annotate({
+    description:
+      "A link to a file or folder in one of the chat's repositories, even a deleted one. Leave it out for the whole repository if the chat is working in only one.",
+  }),
+);
+
+const headText = (head: RepositoryHead | null) => {
+  if (head === null) return "";
+  return head._tag === "Branch" ? `, on branch ${head.name}` : `, at commit ${head.id}`;
+};
+
+const nameIn = (link: string | undefined) => {
+  const target = link === undefined ? undefined : linkTargetOf(link);
+  const path = target?._tag === "Path" ? target.path : target?._tag === "Entry" ? target.ref.id : "";
+  return path.split("/").findLast((segment) => segment !== "");
+};
+
+const titled = (action: string, link: string | undefined) => {
+  const name = nameIn(link);
+  return Effect.succeed(`${action} ${name === undefined ? "the repository" : `“${plain(name)}”`}`);
+};
+
+export const makeGitTools = Effect.gen(function* () {
+  const projects = yield* Projects;
+  const repositories = yield* Repositories;
+
+  const openAll = ({ projectId, repositories: chosen }: AgentChat) =>
+    Effect.flatMap(chosen, (list) =>
+      list.length === 0
+        ? Effect.fail(new ToolFailed({ message: NO_REPOSITORY }))
+        : Effect.forEach(list, (repository) =>
+            repositories.open(projectId, repository).pipe(
+              Effect.mapError(
+                ({ message }) => new ToolFailed({ message: `${entryName(repository.folder)}: ${message}` }),
+              ),
+              Effect.result,
+            ),
+          ),
+    );
+
+  const find = Effect.fnUntraced(function* (chat: AgentChat, link: string | undefined) {
+    const results = yield* openAll(chat);
+    if (link === undefined) {
+      const [only, ...others] = results;
+      if (!only || others.length > 0)
+        return yield* new ToolFailed({
+          message: "This chat is working in several repositories. Pass a link to choose one.",
+        });
+      const repository = yield* Effect.fromResult(only);
+      return { repository, ref: repository.folder };
+    }
+    const [opened, failures] = Arr.partition(results, (result) => result);
+    const ref = yield* refOfLink(link, (path) => projects.resolvePath(chat.projectId, path));
+    const repository = opened
+      .filter((candidate) => candidate.contains(ref))
+      .reduce<OpenedRepository | undefined>(
+        (closest, candidate) => (closest?.contains(candidate.folder) === false ? closest : candidate),
+        undefined,
+      );
+    if (!repository)
+      return yield* new ToolFailed({
+        message: [
+          "That isn't in a repository this chat can read.",
+          ...failures.map(({ message }) => message),
+        ].join("\n"),
+      });
+    return { repository, ref };
+  });
+
+  return [
+    tool(
+      "git_status",
+      "See the Git repositories this chat is working in, with each one's branch and uncommitted changes.",
+      Schema.Struct({}),
+      () => Effect.succeed("Checked what changed in Git"),
+      (chat) =>
+        Effect.gen(function* () {
+          const pathOf = yield* projects.pathsIn(chat.projectId);
+          const report = Effect.fnUntraced(function* (repository: OpenedRepository) {
+            const { name, folder, refOf, head, changes } = repository;
+            const title = `${linkTo(name, pathOf(folder) ?? name)}${headText(yield* head)}`;
+            return yield* changes(CHANGE_LIMIT).pipe(
+              Effect.map(({ total, changes: listed }) => {
+                if (total === 0) return `${title}: no uncommitted changes.`;
+                const lines = listed.map(({ path, type }) => {
+                  const linked = pathOf(refOf(path));
+                  return `- ${type}: ${linked === null ? path : linkTo(path, linked)}`;
+                });
+                const more = total - listed.length;
+                return [`${title}:`, ...lines, ...(more > 0 ? [`…and ${more} more.`] : [])].join("\n");
+              }),
+              Effect.catch(({ message }) => Effect.succeed(`${title}: ${message}`)),
+            );
+          });
+          const reports = yield* Effect.forEach(
+            yield* openAll(chat),
+            Result.match({ onFailure: ({ message }) => Effect.succeed(message), onSuccess: report }),
+            { concurrency: "unbounded" },
+          );
+          return text(reports.join("\n\n"));
+        }),
+    ),
+    tool(
+      "git_diff",
+      "See what changed in a Git repository, file or folder: the uncommitted changes, or what one commit changed. Uncommitted files that Git doesn't track yet aren't included, so read those with read_file.",
+      Schema.Struct({
+        link: Link,
+        commit: Schema.optionalKey(
+          CommitId.annotate({
+            description: "A commit's ID from git_log. Leave it out to see the uncommitted changes.",
+          }),
+        ),
+      }),
+      (_chat, { link, commit }) =>
+        titled(commit === undefined ? "Read the changes in" : `Read commit ${commit} in`, link),
+      (chat, { link, commit = null }) =>
+        Effect.gen(function* () {
+          const { repository, ref } = yield* find(chat, link);
+          const diff = yield* repository.diff(ref, commit);
+          if (diff === "") return text("No changes.");
+          return text(
+            diff.length > DIFF_LIMIT
+              ? `${diff.slice(0, DIFF_LIMIT)}\n\n[Only the first ${DIFF_LIMIT} characters are shown. Pass a link to a file or a smaller folder to see the rest.]`
+              : diff,
+          );
+        }),
+    ),
+    tool(
+      "git_log",
+      "See the latest commits on the current branch of a Git repository, or only those that changed a file or folder. Newest first.",
+      Schema.Struct({
+        link: Link,
+        limit: Schema.optionalKey(
+          LogLimit.annotate({ description: `How many commits to show, ${LOG_LIMIT} at most.` }),
+        ),
+      }),
+      (_chat, { link }) => titled("Read the history of", link),
+      (chat, { link, limit = DEFAULT_LOG_LIMIT }) =>
+        Effect.gen(function* () {
+          const { repository, ref } = yield* find(chat, link);
+          const commits = yield* repository.log(ref, limit);
+          if (commits.length === 0) return text("No commits.");
+          return text(
+            commits
+              .map(({ id, date, author, subject }) => `- ${id} ${date} ${author}: ${subject}`)
+              .join("\n"),
+          );
+        }),
+    ),
+  ];
+});
