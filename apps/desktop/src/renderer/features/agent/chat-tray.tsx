@@ -10,11 +10,12 @@ interface Props {
   readonly chatId: string;
   readonly approvals: ReadonlyArray<Approval>;
   readonly queue: ChatQueue;
+  readonly replying: boolean;
   readonly composer: RefObject<ComposerHandle | null>;
   readonly onHeightChange: (height: number) => void;
 }
 
-export const ChatTray = memo(({ chatId, approvals, queue, composer, onHeightChange }: Props) => {
+export const ChatTray = memo(({ chatId, approvals, queue, replying, composer, onHeightChange }: Props) => {
   const open = approvals.length > 0 || queue.messages.length > 0;
   const [shown, setShown] = useState({ approvals, queue });
   if (open && (approvals !== shown.approvals || queue !== shown.queue)) setShown({ approvals, queue });
@@ -24,6 +25,7 @@ export const ChatTray = memo(({ chatId, approvals, queue, composer, onHeightChan
   return (
     <ComposerTray
       open={open}
+      motion={approval ? "reveal" : "slide"}
       contentKey={approval?.id ?? (queued > 0 ? "queue" : null)}
       onHeightChange={onHeightChange}
       onClosed={() => setShown({ approvals, queue })}
@@ -38,7 +40,7 @@ export const ChatTray = memo(({ chatId, approvals, queue, composer, onHeightChan
           ) : null}
         </>
       ) : queued > 0 ? (
-        <QueueList chatId={chatId} queue={shown.queue} composer={composer} />
+        <QueueList chatId={chatId} queue={shown.queue} replying={replying} composer={composer} />
       ) : null}
     </ComposerTray>
   );

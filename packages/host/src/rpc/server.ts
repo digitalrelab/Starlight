@@ -110,6 +110,7 @@ const HandlersLive = HostRpcs.toLayer(
       AnswerApproval: ({ chatId, approvalId, answer }) => chats.answerApproval(chatId, approvalId, answer),
       ProvideSecrets: ({ chatId, approvalId, secrets }) => chats.provideSecrets(chatId, approvalId, secrets),
       SendMessage: ({ chatId, text, model }) => chats.send(chatId, text, model),
+      SendQueuedMessage: ({ chatId, messageId }) => chats.sendQueued(chatId, messageId),
       RemoveQueuedMessage: ({ chatId, messageId }) => chats.removeQueued(chatId, messageId),
       ResumeQueue: ({ chatId }) => chats.resumeQueue(chatId),
       RenameChat: ({ chatId, title }) => chats.rename(chatId, title),

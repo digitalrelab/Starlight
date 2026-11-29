@@ -79,6 +79,7 @@ export const ChatView = ({ chatId, item }: Props) => {
                 chatId={chatId}
                 approvals={detail.approvals}
                 queue={detail.queue}
+                replying={detail.draft !== null}
                 composer={composer}
                 onHeightChange={setTrayHeight}
               />

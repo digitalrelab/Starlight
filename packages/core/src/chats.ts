@@ -216,6 +216,10 @@ export class Chats extends Context.Service<
       text: string,
       model: ModelChoice,
     ) => Effect.Effect<Chat, ChatNotFound | ModelUnavailable, CurrentActor>;
+    readonly sendQueued: (
+      id: ChatId,
+      messageId: string,
+    ) => Effect.Effect<void, ChatNotFound | ModelUnavailable, CurrentActor>;
     readonly removeQueued: (id: ChatId, messageId: string) => Effect.Effect<boolean, never, CurrentActor>;
     readonly resumeQueue: (id: ChatId) => Effect.Effect<void, ChatNotFound | ModelUnavailable, CurrentActor>;
     readonly retrySetup: (
@@ -575,13 +579,14 @@ export class Chats extends Context.Service<
         return id === null ? Effect.succeedNone : worktrees.find(id);
       };
 
-      const stopTurn = Effect.fnUntraced(function* ({ id, provider }: Chat) {
-        yield* pauseQueue(id);
+      const endTurn = Effect.fnUntraced(function* ({ id, provider }: Chat) {
         if (!(yield* FiberMap.has(turns, id))) return false;
         yield* FiberMap.remove(turns, id);
         yield* finish(id, provider, { _tag: "Stopped" });
         return true;
       });
+
+      const stopTurn = (chat: Chat) => Effect.andThen(pauseQueue(chat.id), endTurn(chat));
 
       const limitReply = (id: ChatId) =>
         exclusively(
@@ -691,6 +696,19 @@ export class Chats extends Context.Service<
               if (drafts.has(id) || runningQueues.has(id)) return yield* enqueue(id, text, model);
               return yield* sendNow(id, { id: yield* ids.next, text }, model);
             }),
+          ),
+        ),
+        sendQueued: Effect.fn("Chats.sendQueued")((id, messageId) =>
+          exclusively(
+            id,
+            Effect.gen(function* () {
+              const { chat } = yield* find(id);
+              const queued = (yield* store.queue(id)).find((message) => message.id === messageId);
+              if (!queued) return;
+              yield* endTurn(chat);
+              yield* sendNow(id, queued, queued.model);
+              yield* publishQueue(id);
+            }).pipe(Effect.onError(() => pauseQueue(id))),
           ),
         ),
         removeQueued: Effect.fn("Chats.removeQueued")((id, messageId) =>

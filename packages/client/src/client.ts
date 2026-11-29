@@ -245,6 +245,8 @@ export const createClient = (ports: PortSources) => {
         ),
       send: (chatId: string, text: string, model: ModelChoice) =>
         host((c) => c.SendMessage({ chatId: chat(chatId), text, model })),
+      sendQueued: (chatId: string, messageId: string) =>
+        host((c) => c.SendQueuedMessage({ chatId: chat(chatId), messageId })),
       removeQueued: (chatId: string, messageId: string) =>
         host((c) => c.RemoveQueuedMessage({ chatId: chat(chatId), messageId })),
       resumeQueue: (chatId: string) => host((c) => c.ResumeQueue({ chatId: chat(chatId) })),

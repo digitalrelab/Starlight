@@ -35,14 +35,19 @@ interface Settled {
 
 interface Props {
   readonly open: boolean;
+  readonly motion: "reveal" | "slide";
   readonly contentKey: string | null;
   readonly children: ReactNode;
   readonly onHeightChange: (height: number) => void;
   readonly onClosed: () => void;
 }
 
-export const ComposerTray = ({ open, contentKey, children, onHeightChange, onClosed }: Props) => {
+export const ComposerTray = ({ open, motion, contentKey, children, onHeightChange, onClosed }: Props) => {
   const [initialKey] = useState(contentKey);
+  const [toggled, setToggled] = useState({ open, key: contentKey });
+  if (open !== toggled.open) setToggled({ open, key: contentKey });
+  const slides = motion === "slide";
+  const fadesIn = contentKey !== (slides ? toggled.key : initialKey);
 
   const panel = useRef<HTMLDivElement>(null);
   const content = useRef<HTMLDivElement>(null);
@@ -57,7 +62,8 @@ export const ComposerTray = ({ open, contentKey, children, onHeightChange, onClo
     if (previous) {
       const growth = next.height - previous.height;
       glide(panel.current, growth, "add");
-      glide(content.current, -growth, "add");
+      const toggles = previous.key === null || next.key === null;
+      if (!slides || !toggles) glide(content.current, -growth, "add");
       if (top.current && next.key === previous.key) glide(top.current, growth, "add");
     }
     onHeightChange(next.height);
@@ -89,13 +95,13 @@ export const ComposerTray = ({ open, contentKey, children, onHeightChange, onClo
         style={{ transitionDuration: `${GLIDE_MS}ms` }}
       >
         <div className="relative [clip-path:inset(0_0_-100dvh)] before:absolute before:inset-x-0 before:top-0 before:h-dvh before:rounded-t-xl before:border before:border-default before:bg-surface-raised/50">
-          <div ref={content} className={cn("relative", !open && "-translate-y-full")}>
+          <div ref={content} className={cn("relative", !open && !slides && "-translate-y-full")}>
             <div
               key={contentKey}
               className={cn(
                 "pointer-events-auto transition-opacity duration-150 motion-reduce:transition-none",
-                contentKey !== initialKey && "starting:opacity-0",
-                !open && "opacity-0",
+                fadesIn && "starting:opacity-0",
+                !open && !slides && "opacity-0",
               )}
             >
               <TopContext value={top}>{children}</TopContext>

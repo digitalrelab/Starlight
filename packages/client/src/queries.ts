@@ -442,6 +442,9 @@ const createMutations = (client: StarlightClient, queryClient: QueryClient, quer
       }) => client.chats.send(chatId, text, model),
     }),
 
+  sendQueuedMessage: (chatId: string) =>
+    mutationOptions({ mutationFn: (messageId: string) => client.chats.sendQueued(chatId, messageId) }),
+
   removeQueuedMessage: (chatId: string) =>
     mutationOptions({ mutationFn: (messageId: string) => client.chats.removeQueued(chatId, messageId) }),
 
