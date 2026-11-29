@@ -1,11 +1,4 @@
-import {
-  type AgentAction,
-  EntryId,
-  entryName,
-  type EntryRef,
-  LocalSource,
-  referenceUrl,
-} from "@starlight/contracts";
+import { type AgentAction, entryName, type EntryRef, localRef, referenceUrl } from "@starlight/contracts";
 import { markdownLink, plain } from "#agent-tools/tool.ts";
 import { shorten } from "#shorten.ts";
 
@@ -16,7 +9,7 @@ export const commandTitle = (command: string) => `Run “${plain(shorten(command
 
 export const actionTitle = (action: AgentAction, isInProject: (ref: EntryRef) => boolean) => {
   const fileTitle = (path: string) => {
-    const ref = { source: LocalSource, id: EntryId.make(path) };
+    const ref = localRef(path);
     return isInProject(ref)
       ? markdownLink(entryName(ref), referenceUrl({ _tag: "Entry", ref }))
       : `“${plain(path)}”`;
