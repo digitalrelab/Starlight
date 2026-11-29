@@ -55,7 +55,10 @@ export const runCommand = ({ file, args, env, onStderr }: Command, signal: Abort
       detached: true,
     });
     const stopGroup = makeStop(spawned, { group: true });
-    const stop = () => void stopGroup();
+    let stopping: Promise<void> | undefined;
+    const stop = () => {
+      stopping ??= stopGroup();
+    };
     signal.addEventListener("abort", stop);
     process.once("exit", stop);
     let stderr = "";
@@ -64,9 +67,10 @@ export const runCommand = ({ file, args, env, onStderr }: Command, signal: Abort
       onStderr?.(stderr);
     });
     spawned.on("error", reject);
-    spawned.on("close", (code, killedBy) => {
+    spawned.on("close", async (code, killedBy) => {
       process.off("exit", stop);
       signal.removeEventListener("abort", stop);
+      await stopping;
       if (code === 0) return resolve();
       reject(new Error(lastLine(stderr) || `${file} exited with ${killedBy ?? `code ${code}`}.`));
     });
