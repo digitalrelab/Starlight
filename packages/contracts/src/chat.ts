@@ -2,7 +2,7 @@ import { Schema } from "effect";
 import { AgentActionKind, Approval } from "./access.ts";
 import { AgentProviderId, ModelId } from "./agent.ts";
 import { SourceError, SourceUnavailable } from "./errors.ts";
-import { EntryRef, FileId, ProjectId } from "./ids.ts";
+import { entryKey, EntryRef, FileId, ProjectId } from "./ids.ts";
 import { RepositoryId } from "./repository.ts";
 
 export const ChatId = Schema.String.pipe(Schema.brand("ChatId"));
@@ -133,6 +133,8 @@ export const applyDraftChanges = (draft: Draft, changes: ReadonlyArray<DraftChan
 
 export const ChatRepository = Schema.Struct({ id: RepositoryId, folder: EntryRef });
 export type ChatRepository = typeof ChatRepository.Type;
+
+export const chatRepositoryKey = ({ id, folder }: ChatRepository) => `${id} ${entryKey(folder)}`;
 
 export const ChatDetail = Schema.Struct({
   chat: Chat,

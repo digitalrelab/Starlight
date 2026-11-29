@@ -106,6 +106,7 @@ export const openSession = async (
       ...permissions,
       systemPrompt: instructionsFor(initial),
       settingSources: [],
+      settings: { attribution: { commit: "", pr: "", sessionUrl: false } },
       includePartialMessages: true,
       thinking: { type: "adaptive", display: "summarized" },
       ...(resume === undefined ? {} : { resume }),

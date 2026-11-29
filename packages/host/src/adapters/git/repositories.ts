@@ -96,8 +96,7 @@ const inspect = async (root: string): Promise<LocatedRepository | undefined> => 
   };
 };
 
-const locate = async (directory: string, accepts: (root: EntryId) => boolean) => {
-  const home = await orUndefined(realpath(homedir()));
+const locate = async (directory: string, home: string | undefined, accepts: (root: EntryId) => boolean) => {
   for (let root = directory; ; root = dirname(root)) {
     if ((root !== home || root === directory) && accepts(EntryId.make(root))) {
       const found = await orUndefined(inspect(root));
@@ -121,6 +120,7 @@ const entryAt = async (path: string) => {
 
 export const makeGitRepositories: Effect.Effect<RepositoryDriver> = Effect.gen(function* () {
   const git = yield* Effect.cachedWithTTL(findExecutable, EXECUTABLE_TTL);
+  const home = yield* Effect.promise(() => orUndefined(realpath(homedir())));
 
   const run = Effect.fnUntraced(function* (
     { id, root, gitDir }: LocatedRepository,
@@ -155,7 +155,7 @@ export const makeGitRepositories: Effect.Effect<RepositoryDriver> = Effect.gen(f
   return {
     find: (directory, accepts) =>
       Effect.map(
-        Effect.promise(() => locate(directory, accepts)),
+        Effect.promise(() => locate(directory, home, accepts)),
         Option.fromNullishOr,
       ),
     head: (repository) => Effect.promise(() => headOf(repository).catch(() => null)),

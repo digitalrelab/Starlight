@@ -69,6 +69,7 @@ export {
   DEFAULT_IGNORE_PATTERNS,
   isIgnorePattern,
   ChatNotFound,
+  chatRepositoryKey,
   colorNamed,
   DirectoryMissing,
   entryKey,
