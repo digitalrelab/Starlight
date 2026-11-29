@@ -47,8 +47,8 @@ export const SqliteFactStoreLive = Layer.effect(FactStore)(
     });
 
     return FactStore.of({
-      inDirectory: (scope) =>
-        inDirectory(scope).pipe(
+      inDirectory: (scope, directory) =>
+        inDirectory({ ...scope, directory }).pipe(
           Effect.map((rows) => rows.map(toFact)),
           Effect.orDie,
         ),

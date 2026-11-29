@@ -12,11 +12,10 @@ import {
   VersionConflict,
   type WriteError,
 } from "@starlight/contracts";
-import { Context, Effect, Layer, Option } from "effect";
+import { Context, Effect, Layer, Option, RcMap, Semaphore } from "effect";
 import { EntryIndex } from "./entry-index.ts";
 import { Catalog } from "./catalog.ts";
 import { probedFormats, processedFormats } from "./facts.ts";
-import { makeLocks } from "./locks.ts";
 import { AuditLog, CurrentActor, FileTokens, Renditions, type SourceEntry, versionOf } from "./ports.ts";
 import { type MountedEntry, Projects } from "./projects.ts";
 
@@ -53,7 +52,12 @@ export class Files extends Context.Service<
       const index = yield* EntryIndex;
       const audit = yield* AuditLog;
       const renditions = yield* Renditions;
-      const exclusively = yield* makeLocks<FileIdentity>();
+      const locks = yield* RcMap.make({ lookup: (_file: FileIdentity) => Semaphore.make(1) });
+
+      const oneAtATime = <A, E, R>(file: FileIdentity, writing: Effect.Effect<A, E, R>) =>
+        Effect.scoped(
+          Effect.flatMap(RcMap.get(locks, file), (lock) => lock.withPermit(Effect.uninterruptible(writing))),
+        );
 
       const bind = Effect.fnUntraced(function* ({ mount, driver, ref: file, entry }: MountedEntry) {
         const folder = { source: file.source, id: driver.parent(file.id) };
@@ -108,7 +112,7 @@ export class Files extends Context.Service<
         write: Effect.fn("Files.write")(function* (projectId, requested, content, base) {
           const { driver, ref: file, entry } = yield* projects.locateFile(projectId, requested);
           const actor = yield* CurrentActor;
-          const written = yield* exclusively(
+          const written = yield* oneAtATime(
             { source: file.source, key: entry.key },
             driver.stat(file.id).pipe(
               Effect.filterOrFail(
@@ -117,7 +121,6 @@ export class Files extends Context.Service<
               ),
               Effect.andThen(driver.write(file.id, content)),
               Effect.tap(audit.record({ actor, action: "WriteFile", target: JSON.stringify(file) })),
-              Effect.uninterruptible,
             ),
           );
           return versionOf(written);

@@ -30,7 +30,9 @@ import {
   Layer,
   Option,
   PubSub,
+  RcMap,
   Schedule,
+  Semaphore,
   Stream,
 } from "effect";
 import {
@@ -46,7 +48,6 @@ import {
 } from "./ports.ts";
 import { AgentTools } from "./agent-tools/agent-tools.ts";
 import { ChatImages } from "./chat-images.ts";
-import { makeLocks } from "./locks.ts";
 import { Projects } from "./projects.ts";
 
 const TITLE_LENGTH = 80;
@@ -186,7 +187,10 @@ export class Chats extends Context.Service<
       const drafts = new Map<ChatId, Draft>();
       const unsaved = new Map<ChatId, ChatMessage>();
       const retries = yield* FiberMap.make<ChatId>();
-      const exclusively = yield* makeLocks<ChatId>();
+      const locks = yield* RcMap.make({ lookup: (_id: ChatId) => Semaphore.make(1) });
+
+      const exclusively = <A, E, R>(id: ChatId, effect: Effect.Effect<A, E, R>) =>
+        Effect.scoped(Effect.flatMap(RcMap.get(locks, id), (lock) => lock.withPermit(effect)));
 
       const publish = (chatId: ChatId, event: ChatEvent) => PubSub.publish(events, { chatId, event });
       const listChanged = PubSub.publish(listed, undefined);

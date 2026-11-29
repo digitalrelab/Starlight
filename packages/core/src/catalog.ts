@@ -1,13 +1,12 @@
 import type { EntryId, EntryRef, FileId } from "@starlight/contracts";
-import { Context, type Duration, Effect, Layer, Option, PubSub, Stream } from "effect";
+import { Context, type Duration, Effect, Layer, Option, PubSub, RcMap, Stream } from "effect";
 import { type FactFormat, probedFormats, processedFormats } from "./facts.ts";
-import { makeLocks } from "./locks.ts";
 import {
   type IdentifiedEntry,
   type Extractor,
   type FactName,
-  type FactScope,
   FactStore,
+  type FileSnapshot,
   type NewFact,
   type ProbedFacts,
   type ProcessedFacts,
@@ -32,6 +31,24 @@ export interface Processed {
   readonly entry: IdentifiedEntry;
   readonly facts: ProcessedFacts | null;
 }
+
+interface Extraction<A> {
+  readonly extractor: Extractor<A>;
+  readonly file: FileSnapshot;
+}
+
+type Extractions<A> = RcMap.RcMap<Extraction<A>, Option.Option<A>>;
+
+const makeExtractions = <A>() =>
+  RcMap.make({ lookup: ({ extractor, file }: Extraction<A>) => extractor.extract(file) });
+
+const snapshotOf = ({ id, key, kind, size, modifiedAt }: FileSnapshot): FileSnapshot => ({
+  id,
+  key,
+  kind,
+  size,
+  modifiedAt,
+});
 
 const isFresh = (stored: StoredFact, entry: IdentifiedEntry, version: number) =>
   stored.size === entry.size && stored.modifiedAt === entry.modifiedAt && stored.version === version;
@@ -113,7 +130,11 @@ export class Catalog extends Context.Service<
     Effect.gen(function* () {
       const store = yield* FactStore;
       const saved = yield* PubSub.sliding<void>(1);
-      const exclusively = yield* makeLocks<FactScope>();
+      const extractions: { readonly [F in keyof ProbedFacts]: Extractions<ProbedFacts[F]> } = {
+        dimensions: yield* makeExtractions<ProbedFacts["dimensions"]>(),
+        thumbnail: yield* makeExtractions<ProbedFacts["thumbnail"]>(),
+        duration: yield* makeExtractions<ProbedFacts["duration"]>(),
+      };
 
       const save = (fact: FactName, facts: ReadonlyArray<NewFact>) =>
         Effect.andThen(store.save(fact, facts), PubSub.publish(saved, undefined));
@@ -122,6 +143,7 @@ export class Catalog extends Context.Service<
         fact: FactName,
         format: FactFormat<A>,
         extractor: Extractor<A>,
+        running: Extractions<A>,
         entries: ReadonlyArray<IdentifiedEntry>,
         stored: ReadonlyArray<StoredFact>,
       ) =>
@@ -130,7 +152,11 @@ export class Catalog extends Context.Service<
           if (stale.length === 0) return values;
           const extracted = yield* Effect.forEach(
             stale,
-            (entry) => Effect.map(extractor.extract(entry), (value) => ({ entry, value })),
+            (entry) =>
+              Effect.map(RcMap.get(running, { extractor, file: snapshotOf(entry) }), (value) => ({
+                entry,
+                value,
+              })),
             { concurrency: EXTRACT_CONCURRENCY },
           );
           for (const { entry, value } of extracted) {
@@ -141,7 +167,7 @@ export class Catalog extends Context.Service<
             extracted.map(({ entry, value }) => newFact(format, entry, extractor.version, value)),
           );
           return values;
-        });
+        }).pipe(Effect.scoped);
 
       const saveProcessed = <F extends ProcessedName>(fact: F, batch: ReadonlyArray<Processed>) => {
         const format = processedFormat(fact);
@@ -155,22 +181,32 @@ export class Catalog extends Context.Service<
       };
 
       return Catalog.of({
-        directory: (fact, driver, directory, entries) => {
-          const scope = { source: directory.source, directory: directory.id, fact };
-          const extractor = driver.extractors[fact];
-          return exclusively(
-            scope,
-            Effect.flatMap(store.inDirectory(scope), (stored) =>
-              resolve(fact, probedFormat(fact), extractor, entries.filter(extractor.accepts), stored),
-            ),
-          );
-        },
+        directory: (fact, driver, directory, entries) =>
+          Effect.gen(function* () {
+            const extractor = driver.extractors[fact];
+            const stored = yield* store.inDirectory({ source: directory.source, fact }, directory.id);
+            return yield* resolve(
+              fact,
+              probedFormat(fact),
+              extractor,
+              extractions[fact],
+              entries.filter(extractor.accepts),
+              stored,
+            );
+          }),
         entry: (fact, driver, entry) =>
           Effect.gen(function* () {
             const extractor = driver.extractors[fact];
             if (!extractor.accepts(entry)) return Option.none();
             const stored = yield* store.ofFiles(fact, [entry.fileId]);
-            const values = yield* resolve(fact, probedFormat(fact), extractor, [entry], stored);
+            const values = yield* resolve(
+              fact,
+              probedFormat(fact),
+              extractor,
+              extractions[fact],
+              [entry],
+              stored,
+            );
             return Option.fromNullishOr(values.get(entry.id));
           }),
         probed: (fact, driver, entries) =>
@@ -191,9 +227,7 @@ export class Catalog extends Context.Service<
               for (const fact of processedNames) {
                 known.set(
                   fact,
-                  byFileId(
-                    yield* store.inDirectory({ source: directory.source, directory: directory.id, fact }),
-                  ),
+                  byFileId(yield* store.inDirectory({ source: directory.source, fact }, directory.id)),
                 );
               }
               const pending = entries.filter((entry) =>
