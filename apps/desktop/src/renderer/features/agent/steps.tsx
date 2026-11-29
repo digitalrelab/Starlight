@@ -9,11 +9,11 @@ import { Markdown, type RenderLink } from "@starlight/markdown";
 import { cn, Collapsible, Icon } from "@starlight/ui";
 import { createContext, memo, use } from "react";
 import { formatCount, formatNumber } from "#renderer/lib/format.ts";
+import { Activity } from "./activity.tsx";
 import { TextPart } from "./text-part.tsx";
 import { useQuiet } from "./use-quiet.ts";
 
 const ICON_SIZE = 14;
-const QUIET_MS = 800;
 
 export type Step = Extract<MessagePart, { readonly _tag: "Thinking" | "Tool" }>;
 type ToolStep = Extract<Step, { readonly _tag: "Tool" }>;
@@ -63,15 +63,6 @@ const summaryOf = (steps: ReadonlyArray<Step>) => {
 
 const isRunning = (step: Step) => step._tag === "Tool" && step.status === "running";
 
-interface ActivityProps {
-  readonly waiting: boolean;
-  readonly label?: string | undefined;
-}
-
-export const Activity = ({ waiting, label = "Thinking…" }: ActivityProps) => (
-  <span className="w-fit chat-text shimmer-text">{waiting ? "Waiting for your OK…" : label}</span>
-);
-
 interface CurrentStepProps {
   readonly steps: ReadonlyArray<Step>;
   readonly waiting: boolean;
@@ -79,7 +70,7 @@ interface CurrentStepProps {
 
 const CurrentStep = ({ steps, waiting }: CurrentStepProps) => {
   const last = steps.at(-1);
-  const quiet = useQuiet(last, QUIET_MS);
+  const quiet = useQuiet(last);
   const current = steps.findLast(isRunning) ?? (quiet ? undefined : last);
   return (
     <Activity waiting={waiting} label={current?._tag === "Tool" ? kindOf(current).running : undefined} />
@@ -94,11 +85,11 @@ interface ToolLineProps {
 const ToolLine = memo(({ step, renderLink }: ToolLineProps) => (
   <div className="flex gap-2 chat-text">
     <span className="flex h-lh shrink-0 items-center">
-      {step.status === "failed" ? (
-        <Icon icon={Alert02Icon} size={ICON_SIZE} className="text-danger" />
-      ) : (
-        <Icon icon={kindOf(step).icon} size={ICON_SIZE} className="text-subtlest" />
-      )}
+      <Icon
+        icon={step.status === "failed" ? Alert02Icon : kindOf(step).icon}
+        size={ICON_SIZE}
+        className={step.status === "failed" ? "text-danger" : "text-subtlest"}
+      />
     </span>
     <Markdown
       value={step.title}

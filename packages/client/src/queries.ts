@@ -381,7 +381,12 @@ const createMutations = (client: StarlightClient, queryClient: QueryClient, quer
   setAgentAccess: () =>
     mutationOptions({
       mutationFn: (access: AgentAccess) => client.chats.setAccess(access),
-      onSuccess: (_, access) => queryClient.setQueryData(queries.agentAccess().queryKey, access),
+      onMutate: async (access) => {
+        const { queryKey } = queries.agentAccess();
+        await queryClient.cancelQueries({ queryKey });
+        queryClient.setQueryData(queryKey, access);
+      },
+      onError: () => queryClient.invalidateQueries(queries.agentAccess()),
     }),
 
   answerApproval: (chatId: string) =>

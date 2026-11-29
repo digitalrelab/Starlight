@@ -1,7 +1,7 @@
 import type { ChatMessage, Draft, FileId } from "@starlight/client";
 import { ScrollArea } from "@starlight/ui";
 import { useVirtualizer } from "@tanstack/react-virtual";
-import { type Ref, useEffect, useImperativeHandle, useLayoutEffect, useRef, useState } from "react";
+import { memo, type Ref, useEffect, useImperativeHandle, useLayoutEffect, useRef, useState } from "react";
 import { referenceLinks } from "#renderer/features/references/reference-link.tsx";
 import { glide } from "#renderer/lib/glide.ts";
 import { generatedImages } from "./generated-image.tsx";
@@ -17,6 +17,38 @@ const AT_END_WITHIN_PX = 48;
 export interface TranscriptHandle {
   readonly scrollToEnd: () => void;
 }
+
+type TranscriptMessage = Pick<ChatMessage, "id" | "role" | "parts">;
+
+interface RowProps {
+  readonly chatId: string;
+  readonly projectId: string | null;
+  readonly message: TranscriptMessage;
+  readonly pending: boolean;
+  readonly waiting: boolean;
+  readonly onOpenImage: (image: FileId) => void;
+}
+
+const Row = memo(({ chatId, projectId, message, pending, waiting, onOpenImage }: RowProps) => (
+  <Message
+    id={message.id}
+    role={message.role}
+    parts={message.parts}
+    pending={pending}
+    waiting={waiting}
+    renderLink={referenceLinks(projectId).render}
+    renderEmbed={pictureEmbeds(projectId)}
+    renderImage={generatedImages(chatId, projectId, onOpenImage)}
+  />
+));
+
+const useHold = (lastId: string | null, idle: boolean) => {
+  const [heldAt, setHeldAt] = useState<string | null>();
+  const hold = () => {
+    if (idle) setHeldAt(lastId);
+  };
+  return { held: heldAt === lastId, hold };
+};
 
 interface Props {
   readonly chatId: string;
@@ -43,16 +75,12 @@ export const Transcript = ({
 }: Props) => {
   const viewport = useRef<HTMLDivElement>(null);
   const content = useRef<HTMLDivElement>(null);
-  const renderLink = referenceLinks(projectId).render;
-  const renderEmbed = pictureEmbeds(projectId);
-  const renderImage = generatedImages(chatId, projectId, onOpenImage);
-  const rows: ReadonlyArray<Pick<ChatMessage, "id" | "role" | "parts">> = [
+  const rows: ReadonlyArray<TranscriptMessage> = [
     ...messages,
     ...(draft ? [{ id: draft.id, role: "assistant" as const, parts: draft.parts }] : []),
   ];
   const lastId = rows.at(-1)?.id ?? null;
-  const [heldAt, setHeldAt] = useState<string | null>();
-  const idle = draft === null;
+  const { held, hold } = useHold(lastId, draft === null);
   const virtualizer = useVirtualizer({
     count: rows.length,
     getScrollElement: () => viewport.current,
@@ -62,7 +90,7 @@ export const Transcript = ({
     paddingStart: EDGE_SPACE,
     paddingEnd: EDGE_SPACE + (coveredHeight ?? 0),
     overscan: 4,
-    anchorTo: heldAt === lastId ? "start" : "end",
+    anchorTo: held ? "start" : "end",
     followOnAppend: true,
     scrollEndThreshold: AT_END_WITHIN_PX,
   });
@@ -81,13 +109,14 @@ export const Transcript = ({
   }, [coveredHeight, virtualizer]);
 
   return (
-    <StepsToggle value={() => idle && setHeldAt(lastId)}>
+    <StepsToggle value={hold}>
       <ScrollArea className="flex-1" ref={viewport} contentClassName={className}>
         <div className="relative overflow-y-clip" style={{ height: virtualizer.getTotalSize() }}>
           <div ref={content} className="absolute inset-0">
             {virtualizer.getVirtualItems().map((row) => {
               const message = rows[row.index];
               if (!message) return null;
+              const pending = message.id === draft?.id;
               return (
                 <div
                   key={row.key}
@@ -96,15 +125,13 @@ export const Transcript = ({
                   className="absolute inset-x-0 top-0 flex flex-col"
                   style={{ transform: `translateY(${row.start}px)` }}
                 >
-                  <Message
-                    id={message.id}
-                    role={message.role}
-                    parts={message.parts}
-                    pending={message.id === draft?.id}
-                    waiting={waiting}
-                    renderLink={renderLink}
-                    renderEmbed={renderEmbed}
-                    renderImage={renderImage}
+                  <Row
+                    chatId={chatId}
+                    projectId={projectId}
+                    message={message}
+                    pending={pending}
+                    waiting={pending && waiting}
+                    onOpenImage={onOpenImage}
                   />
                 </div>
               );

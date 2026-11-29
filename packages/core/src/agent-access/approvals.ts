@@ -8,7 +8,7 @@ import {
   EntryId,
   LocalSource,
 } from "@starlight/contracts";
-import { Context, Deferred, Effect, Layer, Option, PubSub, Semaphore, Stream } from "effect";
+import { Context, Deferred, Effect, Layer, Option, PubSub, Stream, SynchronizedRef } from "effect";
 import { AgentAccessStore, AuditLog, ChatStore, CurrentActor, IdGenerator } from "#ports.ts";
 import { ownerOf, Projects } from "#projects.ts";
 
@@ -79,8 +79,9 @@ export class Approvals extends Context.Service<
       const changes = yield* PubSub.unbounded<ChatId>();
       const waiting = new Map<string, Pending>();
       const repeats = new Map<ChatId, ReadonlySet<string>>();
-      const changing = yield* Semaphore.make(1);
-      let access = Option.getOrElse(yield* store.load, (): AgentAccess => "ask");
+      const access = yield* SynchronizedRef.make(
+        Option.getOrElse(yield* store.load, (): AgentAccess => "ask"),
+      );
 
       const isOrdinary = ({ projectId }: Chat, path: string) =>
         Effect.gen(function* () {
@@ -101,8 +102,8 @@ export class Approvals extends Context.Service<
           : Effect.succeed(false);
 
       const settle = ({ chatId, approval, allowed }: Pending) =>
-        Effect.suspend(() => {
-          const verdict = verdictOn(access, repeats.get(chatId), approval);
+        Effect.flatMap(SynchronizedRef.get(access), (current) => {
+          const verdict = verdictOn(current, repeats.get(chatId), approval);
           return verdict === "ask" ? Effect.void : Deferred.succeed(allowed, verdict === "allow");
         });
 
@@ -111,16 +112,11 @@ export class Approvals extends Context.Service<
       );
 
       return Approvals.of({
-        access: Effect.sync(() => access),
+        access: SynchronizedRef.get(access),
         setAccess: (next) =>
-          changing.withPermit(
-            Effect.gen(function* () {
-              yield* store.save(next);
-              const previous = access;
-              access = next;
-              yield* reconsider;
-              return previous;
-            }).pipe(Effect.uninterruptible),
+          SynchronizedRef.getAndUpdateEffect(access, () => Effect.as(store.save(next), next)).pipe(
+            Effect.tap(reconsider),
+            Effect.uninterruptible,
           ),
         request: Effect.fn("Approvals.request")(function* (chatId, action) {
           const found = yield* chats.find(chatId);

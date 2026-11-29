@@ -1,9 +1,11 @@
 import { EASING, isStill } from "@starlight/ui";
 
+export const GLIDE_MS = 300;
+
 export const glide = (element: HTMLElement, from: number, composite: CompositeOperation = "replace") => {
-  if (from === 0 || isStill()) return;
+  if (isStill()) return;
   element.animate([{ translate: `0 ${from}px` }, { translate: "none" }], {
-    duration: 300,
+    duration: GLIDE_MS,
     easing: EASING,
     composite,
   });

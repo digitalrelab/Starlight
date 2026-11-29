@@ -415,7 +415,7 @@ export class Chats extends Context.Service<
         return true;
       });
 
-      const stopUnlimited = (id: ChatId) =>
+      const limitReply = (id: ChatId) =>
         exclusively(
           id,
           Effect.gen(function* () {
@@ -423,7 +423,7 @@ export class Chats extends Context.Service<
             if (chat.projectId !== null && !drivers.get(chat.provider)?.canLimitReplies)
               yield* stopTurn(chat);
           }),
-        ).pipe(Effect.ignore);
+        ).pipe(Effect.catchTag("ChatNotFound", () => Effect.void));
 
       const removeChat = Effect.fnUntraced(function* (id: ChatId) {
         const { chat, session } = yield* exclusively(
@@ -511,13 +511,14 @@ export class Chats extends Context.Service<
         access: approvals.access,
         setAccess: Effect.fn("Chats.setAccess")(function* (access) {
           const previous = yield* approvals.setAccess(access);
-          if (previous !== access && (previous === "full" || access === "read")) {
-            yield* Effect.forEach([...drafts.keys()], stopUnlimited, {
-              concurrency: "unbounded",
-              discard: true,
-            });
-          }
+          const limits = previous !== access && (previous === "full" || access === "read");
+          const limited = yield* Effect.forEach(
+            limits ? [...drafts.keys()] : [],
+            (id) => Effect.exit(limitReply(id)),
+            { concurrency: "unbounded" },
+          );
           yield* audit.record({ actor: yield* CurrentActor, action: "SetAgentAccess", target: access });
+          yield* Exit.asVoidAll(limited);
         }, Effect.uninterruptible),
         answerApproval: approvals.answer,
         rename: Effect.fn("Chats.rename")(function* (id, title) {

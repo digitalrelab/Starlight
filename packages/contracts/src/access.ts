@@ -10,6 +10,8 @@ export const AgentAction = Schema.Union([
 ]);
 export type AgentAction = typeof AgentAction.Type;
 
+export const AgentActionKind = Schema.Literals(["Edit", "Read", "Command"]);
+
 export const Approval = Schema.Struct({
   id: Schema.String,
   action: AgentAction,

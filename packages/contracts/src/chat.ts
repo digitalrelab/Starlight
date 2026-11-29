@@ -1,5 +1,5 @@
 import { Schema } from "effect";
-import { Approval } from "./access.ts";
+import { AgentActionKind, Approval } from "./access.ts";
 import { AgentProviderId, ModelId } from "./agent.ts";
 import { SourceError, SourceUnavailable } from "./errors.ts";
 import { EntryRef, FileId, ProjectId } from "./ids.ts";
@@ -40,15 +40,13 @@ export const ImageState = Schema.Union([
 ]);
 export type ImageState = typeof ImageState.Type;
 
-const Action = Schema.optionalKey(Schema.Literals(["Command", "Edit", "Read"]));
-
 export const MessagePart = Schema.Union([
   Schema.TaggedStruct("Text", { text: Schema.String }),
   Schema.TaggedStruct("Thinking", { text: Schema.String }),
   Schema.TaggedStruct("Tool", {
     id: Schema.String,
     title: Schema.String,
-    action: Action,
+    action: Schema.optionalKey(AgentActionKind),
     status: Schema.Literals(["running", "done", "failed"]),
   }),
   Schema.TaggedStruct("Image", { id: Schema.String, state: ImageState }),
@@ -76,7 +74,11 @@ export const DraftChange = Schema.Union([
   Schema.TaggedStruct("TextAppended", { text: Schema.String }),
   Schema.TaggedStruct("ThinkingStarted", {}),
   Schema.TaggedStruct("ThinkingAppended", { text: Schema.String }),
-  Schema.TaggedStruct("ToolStarted", { id: Schema.String, title: Schema.String, action: Action }),
+  Schema.TaggedStruct("ToolStarted", {
+    id: Schema.String,
+    title: Schema.String,
+    action: Schema.optionalKey(AgentActionKind),
+  }),
   Schema.TaggedStruct("ToolFinished", { id: Schema.String, failed: Schema.Boolean }),
   Schema.TaggedStruct("ImageStarted", { id: Schema.String }),
   Schema.TaggedStruct("ImageFinished", { id: Schema.String, state: ImageState }),

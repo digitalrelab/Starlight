@@ -1,12 +1,14 @@
 import { useEffect, useState } from "react";
 
-export const useQuiet = (value: unknown, delayMs: number) => {
+const QUIET_MS = 800;
+
+export const useQuiet = (value: unknown) => {
   const [settled, setSettled] = useState<{ readonly value: unknown } | null>(null);
 
   useEffect(() => {
-    const timer = setTimeout(() => setSettled({ value }), delayMs);
+    const timer = setTimeout(() => setSettled({ value }), QUIET_MS);
     return () => clearTimeout(timer);
-  }, [value, delayMs]);
+  }, [value]);
 
   return settled !== null && Object.is(settled.value, value);
 };

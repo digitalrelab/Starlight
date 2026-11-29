@@ -4,23 +4,19 @@ import { Effect, Option } from "effect";
 import type { Answerer } from "./app-server.ts";
 import type { FileChange, ServerRequest } from "./protocol.ts";
 
-const SHELL = /^\/bin\/(?:zsh|bash|sh) -lc /;
-const QUOTED = /'([^']*)'|"((?:[^"\\$`]|\\["\\$`])*)"|([\w./:@+-]+)/y;
+const SHELL = /^\/bin\/(?:zsh|bash|sh) -lc (.+)$/s;
+const QUOTED = /'([^']*)'|"((?:[^"\\$`]|\\["\\$`])*)"|([\w./:@+-]+)/gy;
 
 const ALLOWED = { decision: "accept" };
 const REFUSED = { decision: "decline" };
 
 const scriptIn = (command: string) => {
-  const quoted = command.replace(SHELL, "");
-  if (quoted === command) return command;
-  let script = "";
-  QUOTED.lastIndex = 0;
-  while (QUOTED.lastIndex < quoted.length) {
-    const word = QUOTED.exec(quoted);
-    if (!word) return command;
-    script += word[1] ?? word[2]?.replace(/\\(.)/g, "$1") ?? word[3];
-  }
-  return script || command;
+  const argument = SHELL.exec(command)?.[1];
+  if (argument === undefined) return command;
+  const pieces = [...argument.matchAll(QUOTED)];
+  if (pieces.map(([piece]) => piece).join("") !== argument) return command;
+  const script = pieces.map(([, single, double, bare]) => single ?? double?.replace(/\\(.)/g, "$1") ?? bare);
+  return script.join("") || command;
 };
 
 export const commandAction = (command: string, directory: string): AgentAction => ({

@@ -2,44 +2,44 @@ import type { ChatMessage, MessagePart } from "@starlight/client";
 import { Markdown } from "@starlight/markdown";
 import { useStore } from "@starlight/store";
 import { renderReference } from "#renderer/features/references/reference-link.tsx";
+import { Activity } from "./activity.tsx";
 import type { RenderImage } from "./generated-image.tsx";
-import { Activity, type Step, Steps } from "./steps.tsx";
+import { type Step, Steps } from "./steps.tsx";
 import { TextPart, type TextRenderers } from "./text-part.tsx";
 import { thinking } from "./thinking.ts";
 import { useQuiet } from "./use-quiet.ts";
 
-const QUIET_MS = 800;
+type Content = Exclude<MessagePart, Step>;
 
 type Block =
-  | { readonly start: number; readonly steps: Array<Step> }
-  | { readonly start: number; readonly steps?: undefined; readonly part: Exclude<MessagePart, Step> };
+  | { readonly _tag: "Steps"; readonly start: number; readonly steps: Array<Step> }
+  | { readonly _tag: "Content"; readonly start: number; readonly part: Content };
 
 const blocksOf = (parts: ReadonlyArray<MessagePart>) => {
   const blocks: Array<Block> = [];
   parts.forEach((part, start) => {
     if (part._tag !== "Thinking" && part._tag !== "Tool") {
-      blocks.push({ start, part });
+      blocks.push({ _tag: "Content", start, part });
       return;
     }
-    const steps = blocks.at(-1)?.steps;
-    if (steps) steps.push(part);
-    else blocks.push({ start, steps: [part] });
+    const last = blocks.at(-1);
+    if (last?._tag === "Steps") last.steps.push(part);
+    else blocks.push({ _tag: "Steps", start, steps: [part] });
   });
   return blocks;
 };
 
 interface PauseProps {
-  readonly last: Block | undefined;
+  readonly last: MessagePart | undefined;
   readonly waiting: boolean;
 }
 
 const Pause = ({ last, waiting }: PauseProps) => {
-  const part = last?.steps ? undefined : last?.part;
-  const quiet = useQuiet(part, QUIET_MS);
+  const quiet = useQuiet(last);
   const paused =
     last === undefined ||
-    (part?._tag === "Image" && part.state._tag !== "Generating") ||
-    (part?._tag === "Text" && quiet);
+    (last._tag === "Image" && last.state._tag !== "Generating") ||
+    (last._tag === "Text" && quiet);
   return paused ? <Activity waiting={waiting} /> : null;
 };
 
@@ -48,7 +48,7 @@ interface ReplyRenderers extends TextRenderers {
 }
 
 interface PartProps extends ReplyRenderers {
-  readonly part: Exclude<MessagePart, Step>;
+  readonly part: Content;
   readonly streaming: boolean;
 }
 
@@ -76,12 +76,13 @@ interface ReplyProps extends ReplyRenderers {
 
 const Reply = ({ id, parts, pending, waiting, ...renderers }: ReplyProps) => {
   const showsThinking = useStore(thinking) === "show";
-  const blocks = blocksOf(showsThinking ? parts : parts.filter((part) => part._tag !== "Thinking"));
+  const shown = showsThinking ? parts : parts.filter((part) => part._tag !== "Thinking");
+  const blocks = blocksOf(shown);
   return (
     <div className="flex flex-col gap-2">
       {blocks.map((block) => {
         const active = pending && block === blocks.at(-1);
-        return block.steps ? (
+        return block._tag === "Steps" ? (
           <Steps
             key={block.start}
             id={`${id}-${block.start}`}
@@ -94,7 +95,7 @@ const Reply = ({ id, parts, pending, waiting, ...renderers }: ReplyProps) => {
           <ReplyPart key={block.start} part={block.part} streaming={active} {...renderers} />
         );
       })}
-      {pending ? <Pause last={blocks.at(-1)} waiting={waiting} /> : null}
+      {pending ? <Pause last={shown.at(-1)} waiting={waiting} /> : null}
     </div>
   );
 };

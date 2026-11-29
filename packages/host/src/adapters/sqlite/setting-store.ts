@@ -1,7 +1,8 @@
+import type { SettingStore } from "@starlight/core";
 import { Effect, Option, Schema } from "effect";
 import { SqlClient, SqlSchema } from "effect/sql";
 
-export const makeSetting = <A>(key: string, Value: Schema.Codec<A, string>) =>
+export const makeSettingStore = <A>(key: string, Value: Schema.Codec<A, string>) =>
   Effect.gen(function* () {
     const sql = yield* SqlClient.SqlClient;
 
@@ -11,7 +12,7 @@ export const makeSetting = <A>(key: string, Value: Schema.Codec<A, string>) =>
       execute: () => sql`SELECT value FROM settings WHERE key = ${key}`,
     });
 
-    return {
+    const store: SettingStore<A> = {
       load: load(undefined).pipe(Effect.map(Option.map(({ value }) => value)), Effect.orDie),
       save: (value: A) =>
         sql`
@@ -19,4 +20,5 @@ export const makeSetting = <A>(key: string, Value: Schema.Codec<A, string>) =>
           ON CONFLICT (key) DO UPDATE SET value = excluded.value
         `.pipe(Effect.asVoid, Effect.orDie),
     };
+    return store;
   });

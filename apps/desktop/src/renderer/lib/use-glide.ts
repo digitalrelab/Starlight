@@ -27,8 +27,7 @@ export const useGlide = (container: RefObject<HTMLElement | null>) => {
     for (const { element, id, top, drift } of rows) {
       const settled = previous.get(id);
       if (settled === undefined || settled === top) continue;
-      const from = settled + drift;
-      glide(element, from - top);
+      glide(element, settled + drift - top);
     }
   });
 };

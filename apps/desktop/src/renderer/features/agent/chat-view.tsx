@@ -83,12 +83,7 @@ export const ChatView = ({ chatId, item }: Props) => {
           />
           <div className="mx-auto w-full max-w-2xl px-6 pb-6">
             <div className="relative">
-              <ApprovalTray
-                chatId={chatId}
-                approvals={detail.approvals}
-                height={trayHeight}
-                onHeightChange={setTrayHeight}
-              />
+              <ApprovalTray chatId={chatId} approvals={detail.approvals} onHeightChange={setTrayHeight} />
               <ModelComposer
                 projectId={projectId}
                 chat={detail.chat}

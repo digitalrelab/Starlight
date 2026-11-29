@@ -353,13 +353,14 @@ export class EntryStore extends Context.Service<
   }
 >()("@starlight/core/EntryStore") {}
 
-export class IgnoreStore extends Context.Service<
-  IgnoreStore,
-  {
-    readonly load: Effect.Effect<Option.Option<ReadonlyArray<IgnorePattern>>>;
-    readonly save: (patterns: ReadonlyArray<IgnorePattern>) => Effect.Effect<void>;
-  }
->()("@starlight/core/IgnoreStore") {}
+export interface SettingStore<A> {
+  readonly load: Effect.Effect<Option.Option<A>>;
+  readonly save: (value: A) => Effect.Effect<void>;
+}
+
+export class IgnoreStore extends Context.Service<IgnoreStore, SettingStore<ReadonlyArray<IgnorePattern>>>()(
+  "@starlight/core/IgnoreStore",
+) {}
 
 export interface Checkpoint {
   readonly token: string;
@@ -551,13 +552,9 @@ export class AgentProviderDrivers extends Context.Service<
   ReadonlyMap<AgentProviderId, AgentProviderDriver>
 >()("@starlight/core/AgentProviderDrivers") {}
 
-export class AgentAccessStore extends Context.Service<
-  AgentAccessStore,
-  {
-    readonly load: Effect.Effect<Option.Option<AgentAccess>>;
-    readonly save: (access: AgentAccess) => Effect.Effect<void>;
-  }
->()("@starlight/core/AgentAccessStore") {}
+export class AgentAccessStore extends Context.Service<AgentAccessStore, SettingStore<AgentAccess>>()(
+  "@starlight/core/AgentAccessStore",
+) {}
 
 export interface StoredChat {
   readonly chat: Chat;

@@ -2,7 +2,7 @@ import { ArrowDown01Icon, PencilEdit01Icon, TickDouble02Icon } from "@hugeicons-
 import type { AgentAction, Approval, ApprovalAnswer } from "@starlight/client";
 import { Button, cn, Icon, Menu, ScrollArea } from "@starlight/ui";
 import { useMutation } from "@tanstack/react-query";
-import { type MouseEvent, useState } from "react";
+import type { MouseEvent } from "react";
 import { useStarlight } from "#renderer/lib/context.ts";
 import { formatCount, formatNumber } from "#renderer/lib/format.ts";
 import { reveal, revealLines } from "#renderer/lib/hidden-characters.ts";
@@ -59,9 +59,17 @@ interface Props {
   readonly chatId: string;
   readonly approval: Approval;
   readonly others: number;
+  readonly showsChanges: boolean;
+  readonly onShowChanges: (shows: boolean) => void;
 }
 
-export const ApprovalCard = ({ chatId, approval: { id, action, automatic }, others }: Props) => {
+export const ApprovalCard = ({
+  chatId,
+  approval: { id, action, automatic },
+  others,
+  showsChanges,
+  onShowChanges,
+}: Props) => {
   const { mutations } = useStarlight();
   const answer = useMutation({
     ...mutations.answerApproval(chatId),
@@ -69,7 +77,6 @@ export const ApprovalCard = ({ chatId, approval: { id, action, automatic }, othe
   });
   const setAccess = useSetAccess();
   const disabled = answer.isPending || setAccess.isPending;
-  const [showsChanges, setShowsChanges] = useState(false);
   const answerWith = (choice: ApprovalAnswer) => ({
     disabled,
     onClick: ({ detail }: MouseEvent) => {
@@ -91,7 +98,7 @@ export const ApprovalCard = ({ chatId, approval: { id, action, automatic }, othe
           <button
             type="button"
             className="ml-auto rounded-sm text-sm text-subtle focus-ring highlighted:text-default"
-            onClick={() => setShowsChanges(!showsChanges)}
+            onClick={() => onShowChanges(!showsChanges)}
           >
             {showsChanges ? "Hide changes" : "Show changes"}
           </button>
