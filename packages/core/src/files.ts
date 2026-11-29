@@ -68,16 +68,11 @@ export class Files extends Context.Service<
         return { driver, file, entry: identified };
       });
 
-      const identify = (projectId: ProjectId, requested: EntryRef) =>
-        projects.locateFile(projectId, requested).pipe(
-          Effect.flatMap((located) =>
-            Effect.map(oneAtATime(located, located.driver.stat(located.ref.id)), (entry) => ({
-              ...located,
-              entry,
-            })),
-          ),
-          Effect.flatMap(bind),
-        );
+      const identify = Effect.fnUntraced(function* (projectId: ProjectId, requested: EntryRef) {
+        const located = yield* projects.locateFile(projectId, requested);
+        const entry = yield* oneAtATime(located, located.driver.stat(located.ref.id));
+        return yield* bind({ ...located, entry });
+      });
 
       return Files.of({
         source: Effect.fn("Files.source")(function* (projectId, requested) {
@@ -115,7 +110,13 @@ export class Files extends Context.Service<
           );
           return {
             entry,
-            read: (limit) => driver.read(file.id, Math.min(limit, entry.size)),
+            read: (limit) =>
+              oneAtATime(
+                located,
+                Effect.flatMap(driver.stat(file.id), ({ size }) =>
+                  driver.read(file.id, Math.min(limit, size)),
+                ),
+              ),
             rendition: (size) => Effect.flatMap(token, (issued) => renditions.read(issued, size)),
           };
         }),
