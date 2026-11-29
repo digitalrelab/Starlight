@@ -44,10 +44,10 @@ interface Props {
 
 export const ComposerTray = ({ open, motion, contentKey, children, onHeightChange, onClosed }: Props) => {
   const [initialKey] = useState(contentKey);
-  const [toggled, setToggled] = useState({ open, key: contentKey });
-  if (open !== toggled.open) setToggled({ open, key: contentKey });
+  const [lastToggle, setLastToggle] = useState({ open, key: contentKey });
+  if (open !== lastToggle.open) setLastToggle({ open, key: contentKey });
   const slides = motion === "slide";
-  const fadesIn = contentKey !== (slides ? toggled.key : initialKey);
+  const fadesIn = contentKey !== (slides ? lastToggle.key : initialKey);
 
   const panel = useRef<HTMLDivElement>(null);
   const content = useRef<HTMLDivElement>(null);
@@ -62,8 +62,8 @@ export const ComposerTray = ({ open, motion, contentKey, children, onHeightChang
     if (previous) {
       const growth = next.height - previous.height;
       glide(panel.current, growth, "add");
-      const toggles = previous.key === null || next.key === null;
-      if (!slides || !toggles) glide(content.current, -growth, "add");
+      const opensOrCloses = previous.key === null || next.key === null;
+      if (!slides || !opensOrCloses) glide(content.current, -growth, "add");
       if (top.current && next.key === previous.key) glide(top.current, growth, "add");
     }
     onHeightChange(next.height);
