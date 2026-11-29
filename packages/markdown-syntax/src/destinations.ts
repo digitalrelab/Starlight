@@ -3,7 +3,7 @@ import { parser } from "#dialect.ts";
 import { linkPartsOf } from "#links.ts";
 import { destinationOf } from "#text.ts";
 
-const DELIMITERS = /[\\()<>]/g;
+const DELIMITERS = /[\\()<>|]/g;
 
 export interface Destination {
   readonly from: number;
