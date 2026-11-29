@@ -28,7 +28,7 @@ export const ChatItem = ({ chat, age, projectName, rowSelection }: Props) => {
   const [renaming, setRenaming] = useState(false);
   const confirmDelete = useConfirmDeleteChats();
   const { mutations } = useStarlight();
-  const rename = useMutation(mutations.renameChat());
+  const rename = useMutation({ ...mutations.renameChat(), meta: { failure: "Couldn’t rename the chat" } });
   const open = useParams({ strict: false, select: ({ chatId }) => chatId === id });
   const drafted = useHasDraft(id) && !open;
   const viewed = useStore(windowFocus, (focused) => focused && open);

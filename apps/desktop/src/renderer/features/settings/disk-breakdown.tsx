@@ -64,7 +64,10 @@ const UsageBar = ({ usage, total, active, onActive }: UsageBarProps) => (
 
 const ClearRenditions = ({ bytes }: { readonly bytes: number }) => {
   const { mutations } = useStarlight();
-  const clear = useMutation(mutations.clearRenditions());
+  const clear = useMutation({
+    ...mutations.clearRenditions(),
+    meta: { failure: "Couldn’t clear the previews" },
+  });
   return (
     <Button intent="secondary" disabled={clear.isPending || bytes === 0} onClick={() => clear.mutate()}>
       Clear

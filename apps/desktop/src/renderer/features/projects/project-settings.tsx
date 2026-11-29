@@ -48,7 +48,10 @@ const Name = ({ project }: { readonly project: Project }) => {
 
 const IconField = ({ project }: { readonly project: Project }) => {
   const { mutations } = useStarlight();
-  const setIcon = useMutation(mutations.setProjectIcon());
+  const setIcon = useMutation({
+    ...mutations.setProjectIcon(),
+    meta: { failure: "Couldn’t change the icon" },
+  });
   return (
     <Item.Root>
       <Item.Title>Icon</Item.Title>
@@ -65,7 +68,10 @@ const IconField = ({ project }: { readonly project: Project }) => {
 
 const Folder = ({ projectId, mount }: { readonly projectId: string; readonly mount: Mount }) => {
   const { mutations } = useStarlight();
-  const remove = useMutation(mutations.removeMount(projectId));
+  const remove = useMutation({
+    ...mutations.removeMount(projectId),
+    meta: { failure: "Couldn’t remove the folder" },
+  });
   const [removing, setRemoving] = useState(false);
   return (
     <Item.Root>

@@ -49,7 +49,10 @@ const SignInRow = ({ onCancel }: { readonly onCancel: () => void }) => {
 
 export const GitHubRow = ({ status }: { readonly status: GitHubStatus | undefined }) => {
   const { mutations } = useStarlight();
-  const { mutate: cancel } = useMutation(mutations.cancelGitHubSetup());
+  const { mutate: cancel } = useMutation({
+    ...mutations.cancelGitHubSetup(),
+    meta: { failure: "Couldn’t cancel the setup" },
+  });
   switch (status?._tag) {
     case undefined:
       return <ConnectionRowSkeleton {...connection} />;
