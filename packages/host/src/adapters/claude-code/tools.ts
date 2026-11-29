@@ -6,7 +6,7 @@ import {
   ListToolsRequestSchema,
 } from "@modelcontextprotocol/sdk/types.js";
 import type { AgentToolkit, AgentToolResult } from "@starlight/core";
-import { Effect, Option } from "effect";
+import { Effect } from "effect";
 
 const SERVER = "starlight";
 
@@ -58,14 +58,9 @@ export const makeToolServer = () => {
   let registered = false;
 
   return {
-    use: async (query: Query, toolkit: Option.Option<AgentToolkit>) => {
-      if (Option.isNone(toolkit)) {
-        if (registered) await query.setMcpServers({});
-        registered = false;
-        return;
-      }
-      if (server) server.use(toolkit.value);
-      else server = createServer(toolkit.value);
+    use: async (query: Query, toolkit: AgentToolkit) => {
+      if (server) server.use(toolkit);
+      else server = createServer(toolkit);
       if (!registered) await query.setMcpServers({ [SERVER]: server.config });
       registered = true;
     },

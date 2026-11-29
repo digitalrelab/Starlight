@@ -365,7 +365,7 @@ const createMutations = (client: StarlightClient, queryClient: QueryClient, quer
         model,
         repositories,
       }: {
-        readonly projectId: string | null;
+        readonly projectId: string;
         readonly text: string;
         readonly model: ModelChoice;
         readonly repositories: ReadonlyArray<ChatRepository>;
@@ -514,7 +514,10 @@ const createMutations = (client: StarlightClient, queryClient: QueryClient, quer
   createProject: () =>
     mutationOptions({
       mutationFn: (root: EntryRef) => client.projects.create(root),
-      onSuccess: (project) => cacheProject(queryClient, queries, project),
+      onSuccess: (project) => {
+        cacheProject(queryClient, queries, project);
+        return queryClient.invalidateQueries(queries.chats());
+      },
     }),
 
   renameProject: () =>

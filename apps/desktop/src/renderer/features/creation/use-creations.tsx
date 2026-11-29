@@ -9,7 +9,7 @@ import { directoryLink } from "#renderer/features/navigation/entry-links.ts";
 import { BLUEPRINTS } from "#renderer/features/browser/naming/blueprints.ts";
 import { useNewEntry } from "#renderer/features/browser/naming/new-entry.tsx";
 import { useNewFileDirectory } from "#renderer/features/projects/project-memory.ts";
-import { NO_PROJECT } from "#renderer/features/projects/project-name.ts";
+import { useLatestProject } from "#renderer/features/projects/project-memory.ts";
 import { useCreateProject } from "#renderer/features/projects/use-create-project.ts";
 import { useCurrentProject } from "#renderer/features/projects/use-current-project.ts";
 import { useStarlight } from "#renderer/lib/context.ts";
@@ -40,6 +40,8 @@ export const useCreations = (shown: boolean): ReadonlyArray<Creation> => {
   const { queries } = useStarlight();
   const navigate = useNavigate();
   const project = useCurrentProject();
+  const { data: projects = [] } = useQuery(queries.projects());
+  const latest = useLatestProject(projects);
   const directory = useNewFileDirectory(project);
   const { data: folder } = useQuery({
     ...queries.entries(project?.id ?? "", directory),
@@ -63,19 +65,21 @@ export const useCreations = (shown: boolean): ReadonlyArray<Creation> => {
         }))
       : [];
 
+  const chatCreation: Creation = {
+    key: "chat",
+    label: "Chat",
+    icon: MessageAdd01Icon,
+    detail: latest?.name,
+    create: (name) => {
+      const draft = name === "" ? undefined : crypto.randomUUID();
+      if (draft) chatDraft(draft).set(name);
+      void navigate(newChatLink(draft));
+    },
+  };
+
   const creations: ReadonlyArray<Creation> = [
     ...entryCreations,
-    {
-      key: "chat",
-      label: "Chat",
-      icon: MessageAdd01Icon,
-      detail: project?.name ?? NO_PROJECT,
-      create: (name) => {
-        const draft = name === "" ? undefined : crypto.randomUUID();
-        if (draft) chatDraft(draft).set(name);
-        void navigate(newChatLink(draft));
-      },
-    },
+    ...(latest ? [chatCreation] : []),
     { key: "project", label: "Project…", icon: FolderAddIcon, create: createProject.run },
   ];
   return creations.map(tracked);

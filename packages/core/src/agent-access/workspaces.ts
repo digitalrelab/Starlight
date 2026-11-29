@@ -16,7 +16,6 @@ export class AgentWorkspaces extends Context.Service<
 
       const foldersOf = Effect.fnUntraced(
         function* ({ id, projectId }: Chat) {
-          if (projectId === null) return [];
           const { mounts } = yield* projects.get(projectId);
           const repositories = yield* chats.repositories(id);
           const candidates = [...repositories.map(({ folder }) => folder), ...mounts.map(({ root }) => root)];

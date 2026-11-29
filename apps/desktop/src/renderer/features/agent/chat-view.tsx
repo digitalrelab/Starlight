@@ -64,9 +64,7 @@ export const ChatView = ({ chatId, item }: Props) => {
         {projectId === currentProjectId ? null : (
           <span className="ml-2 shrink-0 text-subtle">{projectName(projects, projectId)}</span>
         )}
-        {projectId === null ? null : (
-          <FavoriteButton projectId={projectId} target={chatReference(id)} name={title} className="ml-1.5" />
-        )}
+        <FavoriteButton projectId={projectId} target={chatReference(id)} name={title} className="ml-1.5" />
       </PageHeader>
       <div className="flex min-h-0 flex-1">
         <div className="flex min-w-0 flex-1 flex-col">
@@ -90,13 +88,11 @@ export const ChatView = ({ chatId, item }: Props) => {
                 draft={chatDraft(chatId)}
                 placeholder="Reply…"
                 context={
-                  projectId === null ? null : (
-                    <RepositoryPicker
-                      projectId={projectId}
-                      value={repositories}
-                      onChange={setRepositories.mutate}
-                    />
-                  )
+                  <RepositoryPicker
+                    projectId={projectId}
+                    value={repositories}
+                    onChange={setRepositories.mutate}
+                  />
                 }
                 onStop={detail.draft === null ? undefined : () => stop.mutate(chatId)}
                 onSubmit={(text, model) => {
@@ -107,9 +103,7 @@ export const ChatView = ({ chatId, item }: Props) => {
             </div>
           </div>
         </div>
-        {projectId !== null && repositories.length > 0 ? (
-          <ChatPanel projectId={projectId} repositories={repositories} />
-        ) : null}
+        {repositories.length > 0 ? <ChatPanel projectId={projectId} repositories={repositories} /> : null}
       </div>
       {item ? (
         <ChatViewer

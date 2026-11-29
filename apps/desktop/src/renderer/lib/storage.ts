@@ -35,6 +35,14 @@ const read = (key: string) => {
   }
 };
 
+const storedKeys = () => {
+  try {
+    return Object.keys(localStorage);
+  } catch {
+    return [];
+  }
+};
+
 const write = (key: string, value: string | undefined) => {
   try {
     if (value === undefined) localStorage.removeItem(key);
@@ -69,11 +77,14 @@ export const defineStoredFamily = <Value>(
   fallback: Value,
 ) => {
   const members = new Map<string, Store<Value>>();
-  return (id: string) => {
+  const prefix = PREFIX + nameOf("");
+  const member = (id: string) => {
     const existing = members.get(id);
     if (existing) return existing;
-    const member = defineStored(nameOf(id), codec, fallback);
-    members.set(id, member);
-    return member;
+    const created = defineStored(nameOf(id), codec, fallback);
+    members.set(id, created);
+    return created;
   };
+  const ids = () => storedKeys().flatMap((key) => (key.startsWith(prefix) ? [key.slice(prefix.length)] : []));
+  return Object.assign(member, { ids });
 };

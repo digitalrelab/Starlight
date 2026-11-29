@@ -1,6 +1,8 @@
+import type { ChatSummary, Project } from "@starlight/client";
 import { useStore } from "@starlight/store";
 import { useEffect, useEffectEvent } from "react";
 import { draftRepositories } from "./draft-repositories.ts";
+import { latestProjectIn } from "#renderer/features/projects/project-memory.ts";
 import { anyString, defineStored, defineStoredFamily, json } from "#renderer/lib/storage.ts";
 
 export interface DraftChat {
@@ -49,6 +51,18 @@ export const discardProjectDrafts = (projectId: string) => {
   for (const draft of draftChats.get()) if (draft.projectId === projectId) discardDraftChat(draft.id);
 };
 
+export const settleDrafts = (projects: ReadonlyArray<Project>, chats: ReadonlyArray<ChatSummary>) => {
+  const latest = latestProjectIn(projects);
+  if (!latest) return;
+  const settled = draftChats
+    .get()
+    .map((draft) => ({ ...draft, projectId: draft.projectId ?? latest.id }))
+    .filter(({ projectId }) => projects.some(({ id }) => id === projectId));
+  draftChats.set(settled);
+  const kept = new Set([...settled, ...chats].map(({ id }) => id));
+  for (const id of [...chatDraft.ids(), ...draftRepositories.ids()]) if (!kept.has(id)) discardDraftChat(id);
+};
+
 const keepDraftChat = (draft: DraftChat) => {
   if (isBlank(chatDraft(draft.id).get())) return discardDraftChat(draft.id);
   const others = draftChats.get().filter(({ id }) => id !== draft.id);
@@ -56,7 +70,7 @@ const keepDraftChat = (draft: DraftChat) => {
   draftChats.set([...others, { ...draft, createdAt }]);
 };
 
-export const useKeepDraftChatOnLeave = (id: string, projectId: string | null) => {
+export const useKeepDraftChatOnLeave = (id: string, projectId: string) => {
   const keep = useEffectEvent(() => keepDraftChat({ id, projectId, createdAt: Date.now() }));
   useEffect(() => {
     const onLeave = () => keep();

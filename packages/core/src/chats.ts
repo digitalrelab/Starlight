@@ -119,7 +119,7 @@ const withUnsavedNotice = (reply: ChatMessage): ChatMessage => ({
 
 const changeOf = (
   event: Exclude<AgentTurnEvent, { readonly _tag: "SessionOpened" | "ImageGenerated" }>,
-  toolkit: Option.Option<AgentToolkit>,
+  toolkit: AgentToolkit,
   titleOf: (action: AgentAction) => Effect.Effect<string>,
 ): Effect.Effect<DraftChange> => {
   switch (event._tag) {
@@ -131,10 +131,7 @@ const changeOf = (
         action: event.action._tag,
       }));
     case "ToolStarted":
-      return Option.match(toolkit, {
-        onNone: () => Effect.succeed(Option.none<string>()),
-        onSome: ({ title }) => title(event.name, event.input),
-      }).pipe(
+      return toolkit.title(event.name, event.input).pipe(
         Effect.map((title) => ({
           _tag: "ToolStarted",
           id: event.id,
@@ -163,7 +160,7 @@ export class Chats extends Context.Service<
     readonly list: Effect.Effect<ReadonlyArray<ChatSummary>>;
     readonly get: (id: ChatId) => Effect.Effect<ChatDetail, ChatNotFound>;
     readonly start: (
-      projectId: ProjectId | null,
+      projectId: ProjectId,
       text: string,
       model: ModelChoice,
       repositories: ReadonlyArray<ChatRepository>,
@@ -314,20 +311,18 @@ export class Chats extends Context.Service<
       ) => {
         const { id, projectId } = chat;
         const titleOf = (action: AgentAction) =>
-          (projectId === null ? Effect.succeedNone : Effect.option(projects.pathsIn(projectId))).pipe(
+          Effect.option(projects.pathsIn(projectId)).pipe(
             Effect.map((found) =>
               actionTitle(action, (ref) => Option.exists(found, (pathOf) => pathOf(ref) !== null)),
             ),
           );
         return Effect.gen(function* () {
           const workspace = yield* workspaces.open(chat);
-          const toolkit = Option.map(Option.fromNullishOr(projectId), (project) =>
-            agentTools.forChat({
-              projectId: project,
-              repositories: store.repositories(id),
-              canEdit: Option.isSome(workspace),
-            }),
-          );
+          const toolkit = agentTools.forChat({
+            projectId,
+            repositories: store.repositories(id),
+            canEdit: Option.isSome(workspace),
+          });
           yield* driver.respond({ prompt, session, model, toolkit, workspace }).pipe(
             Stream.groupedWithin(BATCH_SIZE, BATCH_WINDOW),
             Stream.runForEach((events) =>
@@ -423,8 +418,7 @@ export class Chats extends Context.Service<
           id,
           Effect.gen(function* () {
             const { chat } = yield* find(id);
-            if (chat.projectId !== null && !drivers.get(chat.provider)?.canLimitReplies)
-              yield* stopTurn(chat);
+            if (!drivers.get(chat.provider)?.canLimitReplies) yield* stopTurn(chat);
           }),
         ).pipe(Effect.catchTag("ChatNotFound", () => Effect.void));
 
@@ -482,17 +476,18 @@ export class Chats extends Context.Service<
         get,
         start: Effect.fn("Chats.start")(function* (projectId, text, model, repositories) {
           const driver = yield* driverFor(model);
-          const begin = Effect.gen(function* () {
-            const draft: Draft = { id: yield* ids.next, revision: 0, parts: [] };
-            const chat = yield* store.create({ projectId, model, title: titleFrom(text), repositories });
-            return yield* exclusively(
-              chat.id,
-              deliver({ chat, session: Option.none() }, driver, draft, text, model),
-            );
-          });
-          return yield* projectId === null
-            ? begin
-            : exclusivelyInProject(projectId, Effect.andThen(projects.get(projectId), begin));
+          return yield* exclusivelyInProject(
+            projectId,
+            Effect.gen(function* () {
+              yield* projects.get(projectId);
+              const draft: Draft = { id: yield* ids.next, revision: 0, parts: [] };
+              const chat = yield* store.create({ projectId, model, title: titleFrom(text), repositories });
+              return yield* exclusively(
+                chat.id,
+                deliver({ chat, session: Option.none() }, driver, draft, text, model),
+              );
+            }),
+          );
         }),
         send: Effect.fn("Chats.send")((id, text, model) =>
           exclusively(

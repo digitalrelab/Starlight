@@ -42,8 +42,7 @@ const PictureEmbed = ({ base, target, label, fallback }: Props) => {
   );
 };
 
-export const pictureEmbeds = (projectId: string | null): RenderEmbed | undefined => {
-  if (projectId === null) return undefined;
+export const pictureEmbeds = (projectId: string): RenderEmbed => {
   const base = { _tag: "Project", id: projectId } as const;
   return ({ url, ...embed }) => {
     const target = entryTargetOf(url);

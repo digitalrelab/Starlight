@@ -66,9 +66,9 @@ const CopyAction = ({ size, chatId, imageId }: ActionProps) => {
 export const GeneratedImageActions = ({
   projectId,
   ...action
-}: ActionProps & { readonly projectId: string | null }) => (
+}: ActionProps & { readonly projectId: string }) => (
   <>
-    {projectId === null ? null : <SaveAction {...action} projectId={projectId} />}
+    <SaveAction {...action} projectId={projectId} />
     <CopyAction {...action} />
   </>
 );

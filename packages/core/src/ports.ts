@@ -510,7 +510,7 @@ export interface AgentTurnInput {
   readonly prompt: string;
   readonly session: Option.Option<string>;
   readonly model: ModelChoice;
-  readonly toolkit: Option.Option<AgentToolkit>;
+  readonly toolkit: AgentToolkit;
   readonly workspace: Option.Option<AgentWorkspace>;
 }
 
@@ -574,7 +574,7 @@ export class ChatStore extends Context.Service<
     readonly find: (id: ChatId) => Effect.Effect<Option.Option<StoredChat>>;
     readonly messages: (id: ChatId) => Effect.Effect<ReadonlyArray<ChatMessage>>;
     readonly create: (input: {
-      readonly projectId: ProjectId | null;
+      readonly projectId: ProjectId;
       readonly model: ModelChoice;
       readonly title: string;
       readonly repositories: ReadonlyArray<ChatRepository>;

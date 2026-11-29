@@ -227,11 +227,11 @@ export const createClient = (ports: PortSources) => {
       list: () => host((c) => c.ListChats()),
       get: (chatId: string) => host((c) => c.GetChat({ chatId: chat(chatId) })),
       start: (
-        projectId: string | null,
+        projectId: string,
         text: string,
         model: ModelChoice,
         repositories: ReadonlyArray<ChatRepository>,
-      ) => host((c) => c.StartChat({ projectId: optionalId(projectId), text, model, repositories })),
+      ) => host((c) => c.StartChat({ projectId: id(projectId), text, model, repositories })),
       access: () => host((c) => c.GetAgentAccess()),
       setAccess: (access: AgentAccess) => host((c) => c.SetAgentAccess({ access })),
       answerApproval: (chatId: string, approvalId: string, answer: ApprovalAnswer) =>

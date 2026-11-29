@@ -6,7 +6,6 @@ import {
   type EntryRef,
   FileId,
   type FileSource,
-  OutsideProject,
   type SourceError,
 } from "@starlight/contracts";
 import { Context, Effect, Layer, Option } from "effect";
@@ -81,7 +80,6 @@ export class ChatImages extends Context.Service<
         }),
         saveTo: Effect.fn("ChatImages.saveTo")(function* (chatId, image, requested) {
           const { chat, ref, driver, entry } = yield* open(chatId, image);
-          if (chat.projectId === null) return yield* new OutsideProject({ entry: requested });
           const destination = yield* projects.locateDirectory(chat.projectId, requested);
           const added = yield* addCopy(destination, yield* driver.read(ref.id, entry.size));
           const saved = { source: destination.directory.source, id: added.id };

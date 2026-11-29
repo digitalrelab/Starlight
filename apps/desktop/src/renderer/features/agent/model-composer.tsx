@@ -7,7 +7,7 @@ import { NoProvider } from "#renderer/features/providers/no-provider.tsx";
 import { Composer } from "./composer.tsx";
 
 interface Props {
-  readonly projectId: string | null;
+  readonly projectId: string;
   readonly chat?: Chat;
   readonly draft: Store<string>;
   readonly placeholder: string;
