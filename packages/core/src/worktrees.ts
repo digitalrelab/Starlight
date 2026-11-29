@@ -8,7 +8,8 @@ import {
 } from "@starlight/contracts";
 import { Context, Effect, Layer, Option } from "effect";
 import {
-  type CurrentActor,
+  AuditLog,
+  CurrentActor,
   GitSettingStore,
   IdGenerator,
   type ProjectCopy,
@@ -45,6 +46,7 @@ export class Worktrees extends Context.Service<
     readonly remove: (
       copy: ProjectCopy,
       discard: boolean,
+      stopAgent: Effect.Effect<void>,
     ) => Effect.Effect<Option.Option<EntryRef>, never, CurrentActor>;
   }
 >()("@starlight/core/Worktrees") {
@@ -56,6 +58,7 @@ export class Worktrees extends Context.Service<
       const drivers = yield* RepositoryDrivers;
       const settings = yield* GitSettingStore;
       const ids = yield* IdGenerator;
+      const audit = yield* AuditLog;
 
       const open = Effect.fnUntraced(function* ({ source, id }: EntryRef) {
         const driver = drivers.get(source);
@@ -66,7 +69,7 @@ export class Worktrees extends Context.Service<
         return Option.some({ driver, repository, allowed: yield* settings.allowed(repository.id) });
       });
 
-      const exists = (ref: EntryRef) =>
+      const mayExist = (ref: EntryRef) =>
         Effect.flatMap(projects.driverFor(ref.source), (driver) => statIfExists(driver, ref)).pipe(
           Effect.map(Option.isSome),
           Effect.orElseSucceed(() => true),
@@ -81,7 +84,7 @@ export class Worktrees extends Context.Service<
           if (Option.isNone(opened) || (yield* repositories.list(projectId)).length > 1) return Option.none();
           const { source, id } = mount.root;
           const submodules = (yield* projects.driverFor(source)).resolve(id, ".gitmodules");
-          if (yield* exists({ source, id: submodules })) return Option.none();
+          if (yield* mayExist({ source, id: submodules })) return Option.none();
           return Option.some({ project, mount, ...opened.value });
         },
         Effect.catchTag("SourceUnavailable", () => Effect.succeedNone),
@@ -89,7 +92,7 @@ export class Worktrees extends Context.Service<
 
       const hasUnsavedWork = Effect.fn("Worktrees.hasUnsavedWork")(
         function* ({ folder }: Worktree) {
-          if (!(yield* exists(folder))) return false;
+          if (!(yield* mayExist(folder))) return false;
           const opened = yield* open(folder);
           if (Option.isNone(opened)) return true;
           const { driver, repository, allowed } = opened.value;
@@ -166,10 +169,22 @@ export class Worktrees extends Context.Service<
         }),
         find: store.findCopy,
         hasUnsavedWork,
-        remove: Effect.fn("Worktrees.remove")(function* (copy, discard) {
+        remove: Effect.fn("Worktrees.remove")(function* (copy, discard, stopAgent) {
           yield* Effect.ignoreCause(projects.removeCopy(copy), { log: true });
-          yield* removeFolder(copy, discard);
-          return (yield* exists(copy.folder)) ? Option.some(copy.folder) : Option.none();
+          yield* stopAgent.pipe(
+            Effect.andThen(removeFolder(copy, discard)),
+            Effect.ignoreCause({ log: true }),
+          );
+          const { folder } = copy;
+          if (yield* mayExist(folder)) return Option.some(folder);
+          yield* audit
+            .record({
+              actor: yield* CurrentActor,
+              action: "DeleteWorktree",
+              target: JSON.stringify({ folder, discard }),
+            })
+            .pipe(Effect.ignoreCause({ log: true }));
+          return Option.none();
         }),
       });
     }),

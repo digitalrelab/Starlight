@@ -489,11 +489,12 @@ export class Chats extends Context.Service<
             yield* listChanged;
             const kept = yield* Effect.forEach(
               Arr.getSomes(copies),
-              Effect.fnUntraced(function* ({ chat, session, copy }) {
+              ({ chat, session, copy }) => {
                 const driver = drivers.get(chat.provider);
-                if (driver && Option.isSome(session)) yield* driver.release(session.value);
-                return yield* worktrees.remove(copy, discard.includes(chat.id));
-              }),
+                const stopAgent =
+                  driver && Option.isSome(session) ? driver.release(session.value) : Effect.void;
+                return worktrees.remove(copy, discard.includes(chat.id), stopAgent);
+              },
               { concurrency: DELETE_CONCURRENCY },
             );
             return { deleted: found.map(({ chat }) => chat.id), kept: Arr.getSomes(kept) };

@@ -255,12 +255,12 @@ export class Projects extends Context.Service<
         }),
         createCopy: Effect.fn("Projects.createCopy")(function* (project, mount, worktree) {
           const copy = yield* store.createCopy({ name: project.name, mount: mount.name }, worktree);
-          yield* recordChange(copy.projectId, "CreateWorktree", worktree);
+          yield* recordChange(copy.projectId, "CreateProjectCopy", worktree);
           return copy;
         }),
-        removeCopy: Effect.fn("Projects.removeCopy")(function* ({ projectId, folder }) {
+        removeCopy: Effect.fn("Projects.removeCopy")(function* ({ projectId }) {
           yield* store.remove(projectId);
-          yield* recordChange(projectId, "RemoveWorktree", { folder });
+          yield* recordChange(projectId, "RemoveProjectCopy");
         }),
         list: store.list,
         copies: store.copies,
