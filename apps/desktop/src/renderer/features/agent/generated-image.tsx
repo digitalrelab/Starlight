@@ -7,6 +7,7 @@ import { Notice } from "#renderer/features/viewer/media.tsx";
 import { useStarlight } from "#renderer/lib/context.ts";
 import { reveal } from "#renderer/lib/reveal.ts";
 import { fileUrl } from "#shared/files.ts";
+import { BouncingDots, DOT_TILE } from "./bouncing-dots.tsx";
 import { GeneratedImageActions } from "./generated-image-actions.tsx";
 
 export const GENERATED_IMAGE = "Generated image";
@@ -45,7 +46,7 @@ const GeneratedImage = ({ chatId, projectId, state, onOpen }: Props) => {
   const { queries } = useStarlight();
   const imageId = state._tag === "Ready" ? state.file : null;
   const { data: source, isError } = useQuery(queries.chatImage(chatId, imageId));
-  const [generatedHere] = useState(state._tag === "Generating");
+  const [revealed, setRevealed] = useState(state._tag === "Ready");
   const [broken, setBroken] = useState(false);
   if (isError || broken) return <p className="text-sm text-danger">{UNAVAILABLE}</p>;
   const url = source && fileUrl(source.token);
@@ -59,18 +60,11 @@ const GeneratedImage = ({ chatId, projectId, state, onOpen }: Props) => {
         className="group/image relative overflow-hidden rounded-lg select-none focus-ring enabled:cursor-zoom-in"
         style={{ ...embedSize(source?.dimensions ?? SQUARE), maxWidth: source?.dimensions?.width }}
       >
-        <Skeleton
-          className={cn(
-            "absolute inset-0 rounded-none group-has-data-loaded/image:invisible",
-            generatedHere &&
-              "transition-[opacity,visibility] duration-700 group-has-data-loaded/image:opacity-0 motion-reduce:transition-none",
-          )}
-        />
-        {state._tag === "Generating" ? (
-          <span className="absolute inset-0 grid place-items-center">
-            <span className="chat-text shimmer-text">Generating image…</span>
-          </span>
-        ) : null}
+        {revealed ? (
+          <Skeleton className="absolute inset-0 rounded-none group-has-data-loaded/image:invisible" />
+        ) : (
+          <BouncingDots className="absolute inset-0 size-full transition-opacity duration-900 group-has-data-loaded/image:opacity-0" />
+        )}
         {url ? (
           <img
             src={url}
@@ -79,11 +73,12 @@ const GeneratedImage = ({ chatId, projectId, state, onOpen }: Props) => {
             draggable={false}
             onLoad={reveal}
             onError={() => setBroken(true)}
+            onTransitionEnd={() => setRevealed(true)}
             className={cn(
               "absolute inset-0 size-full object-contain opacity-0 data-loaded:opacity-100",
-              generatedHere &&
-                "scale-105 blur-xl transition duration-700 ease-out data-loaded:scale-100 data-loaded:blur-none motion-reduce:transition-none",
+              !revealed && "dot-reveal",
             )}
+            style={revealed ? undefined : DOT_TILE}
           />
         ) : null}
       </button>

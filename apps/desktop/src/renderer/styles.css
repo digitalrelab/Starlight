@@ -68,3 +68,23 @@
 @utility app-no-drag {
   -webkit-app-region: no-drag;
 }
+
+@property --dot-reveal {
+  syntax: "<percentage>";
+  inherits: false;
+  initial-value: 0%;
+}
+
+@utility dot-reveal {
+  mask-image: radial-gradient(circle, black var(--dot-reveal), transparent calc(var(--dot-reveal) + 1px));
+  transition: --dot-reveal 1.1s var(--default-transition-timing-function);
+
+  &[data-loaded] {
+    --dot-reveal: 100%;
+  }
+
+  @variant motion-reduce {
+    mask-image: none;
+    transition: opacity 0.2s;
+  }
+}
