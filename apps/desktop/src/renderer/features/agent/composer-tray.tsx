@@ -36,7 +36,7 @@ export const ComposerTray = ({ open, contentKey, children, onHeightChange }: Pro
   }, [open]);
 
   return (
-    <div className="pointer-events-none absolute inset-x-0 bottom-full [clip-path:inset(-100dvh_0_-0.75rem)]">
+    <div className="pointer-events-none absolute inset-x-0 bottom-full -mb-3 flex h-dvh flex-col justify-end overflow-clip pb-3">
       <div
         ref={panel}
         inert={!open}
