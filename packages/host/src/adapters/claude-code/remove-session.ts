@@ -18,12 +18,22 @@ const listProjects = async () => {
   }
 };
 
+const removeLeftovers = async (session: string) => {
+  const projects = await listProjects();
+  await Promise.all(
+    projects.flatMap((project) => [
+      removeSessionData(project, session),
+      removeSessionData(project, session, ".jsonl"),
+    ]),
+  );
+};
+
 export const removeSession = async (session: string) => {
-  await deleteSession(session).catch((error: unknown) => {
+  try {
+    await deleteSession(session);
+  } catch (error) {
     if (isSystemError(error)) throw error;
-  });
-  for (const project of await listProjects()) {
-    await removeSessionData(project, session);
-    await removeSessionData(project, session, ".jsonl");
+  } finally {
+    await removeLeftovers(session);
   }
 };
