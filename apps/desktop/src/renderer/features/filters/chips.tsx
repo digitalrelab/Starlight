@@ -105,12 +105,13 @@ const RuleSummary = ({ rule: { facet: key, values } }: Pick<RuleProps, "rule">) 
 const RuleChip = ({ rule, edit }: RuleProps) => {
   const { commit } = useFilterSource();
   const [emptied, setEmptied] = useState<Rule | null>(null);
-  const isEmptied = emptied === rule;
+  const selected = emptied === rule ? [] : rule.values;
   const facet = facetOf(rule.facet);
   const remove = () => commit(edit(null));
   const select = (values: ReadonlyArray<string>) => {
-    setEmptied(values.length === 0 ? rule : null);
-    if (values.length > 0) commit(edit({ ...rule, values }));
+    if (values.length === 0) return setEmptied(rule);
+    setEmptied(null);
+    commit(edit({ ...rule, values }));
   };
   return (
     <FilterChip.Root>
@@ -118,16 +119,14 @@ const RuleChip = ({ rule, edit }: RuleProps) => {
       <RuleOperator rule={rule} edit={edit} />
       <ValueMenu
         facet={facet}
-        onClosed={isEmptied ? remove : undefined}
+        onClosed={selected.length === 0 ? remove : undefined}
         trigger={
           <Menu.Trigger render={<FilterChip.Button />}>
             <RuleSummary rule={rule} />
           </Menu.Trigger>
         }
       >
-        {(term) => (
-          <RuleValues rule={rule} selected={isEmptied ? [] : rule.values} onSelect={select} term={term} />
-        )}
+        {(term) => <RuleValues rule={rule} selected={selected} onSelect={select} term={term} />}
       </ValueMenu>
       <FilterChip.Remove label={facet.label} onRemove={remove} />
     </FilterChip.Root>
