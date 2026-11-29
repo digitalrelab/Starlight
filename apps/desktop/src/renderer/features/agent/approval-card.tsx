@@ -103,10 +103,8 @@ export const ApprovalCard = ({ chatId, approval: { id, action, automatic }, othe
         <ScrollArea key={String(showsChanges)} contentClassName="flex flex-col gap-1 select-text">
           <Details action={action} showsChanges={showsChanges} />
         </ScrollArea>
-        <div className="flex shrink-0 items-center justify-between">
-          <Button className="border border-input" {...answerWith("deny")}>
-            Don’t allow
-          </Button>
+        <div className="flex shrink-0 justify-end gap-1">
+          <Button {...answerWith("deny")}>Don’t allow</Button>
           <div className="flex">
             <Button
               intent="secondary"
