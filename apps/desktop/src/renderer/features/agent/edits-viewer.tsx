@@ -22,7 +22,7 @@ const Changes = ({ chatId, item: { messageId, ref } }: ChangesProps) => {
   const kind = fileKindOf(entryName(ref));
   if (isError) return <Notice kind={kind}>Can’t show these changes</Notice>;
   if (hunks === undefined) return null;
-  return hunks.length > 0 ? <Hunks hunks={hunks} /> : <Notice kind={kind}>No changed lines to show</Notice>;
+  return hunks.length > 0 ? <Hunks hunks={hunks} /> : <Notice kind={kind}>No lines to show</Notice>;
 };
 
 interface Props {
