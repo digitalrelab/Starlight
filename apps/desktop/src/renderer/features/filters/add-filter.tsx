@@ -1,6 +1,6 @@
 import { Add01Icon, FilterIcon } from "@hugeicons-pro/core-stroke-rounded";
 import { groupOf, type ItemKind } from "@starlight/client";
-import { Button, Icon, Menu } from "@starlight/ui";
+import { Button, Icon, IconButton, Menu } from "@starlight/ui";
 import { keepPreviousData, useQuery } from "@tanstack/react-query";
 import { KindIcon, kindLabelOf } from "#renderer/features/files/kind-icon.tsx";
 import { PROPERTY_GROUPS } from "#renderer/features/files/properties.ts";
@@ -183,15 +183,16 @@ export const AddFilter = <Held extends Item>({ compact, items, edit, addGroup }:
         onPointerEnter={prepare}
         onFocus={prepare}
         render={
-          <Button
-            aria-label={compact ? "Add filter" : undefined}
-            className={compact ? "h-control-sm px-1.5 text-subtle" : "text-subtle"}
-          />
+          compact ? (
+            <IconButton size="sm" icon={Add01Icon} label="Add filter" />
+          ) : (
+            <Button>
+              <Icon icon={FilterIcon} className="text-subtle" />
+              Filter
+            </Button>
+          )
         }
-      >
-        <Icon icon={compact ? Add01Icon : FilterIcon} />
-        {compact ? null : <span className="text-default">Filter</span>}
-      </Menu.Trigger>
+      />
       <Menu.Popup className="max-h-[min(520px,var(--available-height))] w-70">
         {(term) => (
           <>

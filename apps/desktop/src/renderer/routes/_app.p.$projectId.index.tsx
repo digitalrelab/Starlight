@@ -48,7 +48,6 @@ import type { Filter } from "#renderer/features/filters/filter.ts";
 import { AddToFilter, FilterBar } from "#renderer/features/filters/filter-bar.tsx";
 import { parseFilter } from "#renderer/features/filters/parse.ts";
 import { type FilterSource, FilterSourceContext } from "#renderer/features/filters/source.ts";
-import { AddMountButton } from "#renderer/features/projects/add-mount-button.tsx";
 import { PageError } from "#renderer/features/shell/page-error.tsx";
 import { PageHeader } from "#renderer/features/shell/page-header.tsx";
 import { FileViewer } from "#renderer/features/viewer/file-viewer.tsx";
@@ -206,7 +205,6 @@ function Browser() {
       <PageHeader
         actions={
           <>
-            <AddMountButton projectId={projectId} />
             {filter.length === 0 ? <AddToFilter /> : null}
             {layout.sortsByColumn && !ranks ? null : <SortMenu {...sort} />}
             <LayoutSwitcher value={layoutId} filtering={request !== null} onChange={preference.set} />
