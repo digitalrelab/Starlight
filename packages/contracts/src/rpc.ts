@@ -50,7 +50,7 @@ import { GitSetting, ProjectRepository, Repository, RepositoryId } from "./repos
 import { EntryMatch, ReferenceMatch, SearchQuery } from "./search.ts";
 import { UpdateChanges, UpdaterState } from "./update.ts";
 import { Project, ProjectIcon } from "./project.ts";
-import { WorktreeBase, WorktreeFailed, WorktreeOptions } from "./worktree.ts";
+import { WorktreeBase, WorktreeOptions } from "./worktree.ts";
 
 const DirectoryRequest = { projectId: ProjectId, directory: Schema.NullOr(EntryRef) };
 
@@ -310,7 +310,7 @@ export class HostRpcs extends RpcGroup.make(
       base: Schema.NullOr(WorktreeBase),
     },
     success: Chat,
-    error: Schema.Union([ProjectNotFound, ModelUnavailable, WorktreeFailed]),
+    error: Schema.Union([ProjectNotFound, ModelUnavailable]),
   }),
   Rpc.make("GetAgentAccess", {
     success: AgentAccess,
@@ -341,6 +341,10 @@ export class HostRpcs extends RpcGroup.make(
   Rpc.make("StopReply", {
     payload: { chatId: ChatId },
     error: ChatNotFound,
+  }),
+  Rpc.make("RetrySetup", {
+    payload: { chatId: ChatId },
+    error: Schema.Union([ChatNotFound, ChatBusy, ModelUnavailable]),
   }),
   Rpc.make("FindUnsavedChats", {
     payload: { chatIds: Schema.Array(ChatId) },

@@ -267,7 +267,7 @@ export const makeGitRepositories = Effect.fnUntraced(function* (
           Effect.andThen(
             Effect.logWarning(`Fetching ${base} failed: ${message}`),
             new RepositoryFailed({
-              message: `Couldn’t get the latest ${remote}/${branch}. Check your connection, or start from a local branch.`,
+              message: `Couldn’t get the latest ${remote}/${branch}. Check your connection and try again, or start a new chat from a local branch.`,
             }),
           ),
         ),

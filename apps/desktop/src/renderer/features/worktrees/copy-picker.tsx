@@ -1,10 +1,9 @@
 import { ArrowDown01Icon, Folder01Icon, GitBranchIcon } from "@hugeicons-pro/core-stroke-rounded";
+import { baseName } from "@starlight/client";
 import { Icon, Menu, pickerTrigger } from "@starlight/ui";
 import type { CopyChoice } from "./use-copy-choice.ts";
 
 const SHOWN_BASES = 50;
-
-const nameOf = (base: string) => base.replace(/^refs\/(?:heads|remotes)\//, "");
 
 const PLACES = {
   project: { icon: Folder01Icon, label: "Project files" },
@@ -21,12 +20,12 @@ interface BasesProps {
 }
 
 const Bases = ({ bases, base, query, onChange }: BasesProps) => {
-  const found = bases.filter((each) => nameOf(each).toLowerCase().includes(query.toLowerCase()));
+  const found = bases.filter((each) => baseName(each).toLowerCase().includes(query.toLowerCase()));
   return (
     <Menu.RadioGroup value={base} onValueChange={onChange}>
       {found.slice(0, SHOWN_BASES).map((each) => (
         <Menu.RadioItem key={each} value={each}>
-          <span className="truncate">{nameOf(each)}</span>
+          <span className="truncate">{baseName(each)}</span>
         </Menu.RadioItem>
       ))}
     </Menu.RadioGroup>
@@ -58,7 +57,7 @@ export const CopyPicker = ({ choice }: { readonly choice: CopyChoice }) => {
           <>
             <Menu.Separator />
             <Menu.Submenu search={{ placeholder: "Find branches…", empty: "No branches" }}>
-              <Menu.SubmenuTrigger icon={GitBranchIcon} hint={nameOf(base)}>
+              <Menu.SubmenuTrigger icon={GitBranchIcon} hint={baseName(base)}>
                 Start from
               </Menu.SubmenuTrigger>
               <Menu.Popup className="max-h-[min(360px,var(--available-height))] w-70">

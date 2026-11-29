@@ -247,6 +247,7 @@ export const createClient = (ports: PortSources) => {
         host((c) => c.SendMessage({ chatId: chat(chatId), text, model })),
       rename: (chatId: string, title: string) => host((c) => c.RenameChat({ chatId: chat(chatId), title })),
       stop: (chatId: string) => host((c) => c.StopReply({ chatId: chat(chatId) })),
+      retrySetup: (chatId: string) => host((c) => c.RetrySetup({ chatId: chat(chatId) })),
       findUnsaved: (chatIds: ReadonlyArray<string>) =>
         host((c) => c.FindUnsavedChats({ chatIds: chatIds.map(chat) })),
       remove: (chatIds: ReadonlyArray<string>, discard: ReadonlyArray<string>) =>

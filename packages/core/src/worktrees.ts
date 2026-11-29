@@ -1,12 +1,17 @@
 import {
+  baseName,
   type EntryRef,
+  isRemoteBase,
   mountNameOf,
   type ProjectId,
   type ProjectNotFound,
-  WorktreeFailed,
+  type RepositoryId,
+  type StepTitle,
   type WorktreeOptions,
 } from "@starlight/contracts";
 import { Context, Effect, Layer, Option } from "effect";
+import { phrase, plain } from "./agent-tools/tool.ts";
+import { makeKeyedLimit } from "./keyed-limit.ts";
 import {
   AuditLog,
   CurrentActor,
@@ -15,6 +20,7 @@ import {
   type ProjectCopy,
   ProjectStore,
   RepositoryDrivers,
+  RepositoryFailed,
   type Worktree,
 } from "./ports.ts";
 import { Projects, statIfExists } from "./projects.ts";
@@ -22,6 +28,8 @@ import { Repositories } from "./repositories.ts";
 
 const ID_LENGTH = 8;
 const SLUG_LENGTH = 40;
+const SETTINGS_BLOCKED =
+  "Git needs your OK to use this repository’s settings. Review them in the bottom bar in Files, then try again.";
 
 const branchFor = (title: string, id: string) => {
   const words = title
@@ -31,16 +39,19 @@ const branchFor = (title: string, id: string) => {
   return `starlight/${words.join("-").slice(0, SLUG_LENGTH)}-${id}`;
 };
 
+export type TrackStep = <A, E, R>(title: StepTitle, work: Effect.Effect<A, E, R>) => Effect.Effect<A, E, R>;
+
 export class Worktrees extends Context.Service<
   Worktrees,
   {
     readonly options: (projectId: ProjectId) => Effect.Effect<WorktreeOptions, ProjectNotFound>;
-    readonly add: <A>(
+    readonly add: (
       projectId: ProjectId,
       base: string,
       title: string,
-      use: (copy: ProjectId) => Effect.Effect<A>,
-    ) => Effect.Effect<A, ProjectNotFound | WorktreeFailed, CurrentActor>;
+      track: TrackStep,
+      attach: (copy: ProjectId) => Effect.Effect<void>,
+    ) => Effect.Effect<ProjectId, ProjectNotFound | RepositoryFailed, CurrentActor>;
     readonly find: (projectId: ProjectId) => Effect.Effect<Option.Option<ProjectCopy>>;
     readonly hasUnsavedWork: (worktree: Worktree) => Effect.Effect<boolean>;
     readonly remove: (
@@ -59,6 +70,7 @@ export class Worktrees extends Context.Service<
       const settings = yield* GitSettingStore;
       const ids = yield* IdGenerator;
       const audit = yield* AuditLog;
+      const exclusively = yield* makeKeyedLimit<RepositoryId>(1);
 
       const open = Effect.fnUntraced(function* ({ source, id }: EntryRef) {
         const driver = drivers.get(source);
@@ -141,32 +153,60 @@ export class Worktrees extends Context.Service<
             }),
           );
         }),
-        add: Effect.fn("Worktrees.add")(function* (projectId, base, title, use) {
-          const opened = yield* openProject(projectId);
-          if (Option.isNone(opened))
-            return yield* new WorktreeFailed({ reason: "This project can’t use separate copies." });
-          const { project, mount, driver, repository, allowed } = opened.value;
-          const id = (yield* ids.next).slice(0, ID_LENGTH);
-          const branch = branchFor(title, id);
-          const failed = ({ message }: Error) => new WorktreeFailed({ reason: message });
-          yield* Effect.mapError(driver.updateBase(repository, allowed, base), failed);
-          return yield* Effect.gen(function* () {
-            const { folder, start } = yield* Effect.mapError(
-              driver.addWorktree(repository, allowed, { id, branch, base }),
-              failed,
+        add: Effect.fn("Worktrees.add")(
+          function* (projectId, base, title, track, attach) {
+            const name = plain(baseName(base));
+
+            const opening = Effect.flatMap(openProject(projectId), (opened) =>
+              Option.isSome(opened)
+                ? Effect.succeed(opened.value)
+                : new RepositoryFailed({ message: "This project can’t use separate copies." }),
             );
-            const worktree: Worktree = {
-              repository: mount.root,
-              folder: { source: mount.root.source, id: folder },
-              branch,
-              start,
-            };
-            return yield* projects.createCopy(project, mount, worktree).pipe(
-              Effect.flatMap((copy) => Effect.onError(use(copy.projectId), () => projects.removeCopy(copy))),
-              Effect.onError(() => removeFolder(worktree, true)),
+
+            const updating = Effect.tap(opening, ({ driver, repository, allowed }) =>
+              exclusively(repository.id, driver.updateBase(repository, allowed, base)),
             );
-          }).pipe(Effect.uninterruptible);
-        }),
+
+            const create = Effect.fnUntraced(function* ({
+              project,
+              mount,
+              driver,
+              repository,
+              allowed,
+            }: Effect.Success<typeof opening>) {
+              const id = (yield* ids.next).slice(0, ID_LENGTH);
+              const branch = branchFor(title, id);
+              const { folder, start } = yield* driver.addWorktree(repository, allowed, {
+                id,
+                branch,
+                base,
+              });
+              const worktree: Worktree = {
+                repository: mount.root,
+                folder: { source: mount.root.source, id: folder },
+                branch,
+                start,
+              };
+              return yield* projects.createCopy(project, mount, worktree).pipe(
+                Effect.flatMap((copy) =>
+                  attach(copy.projectId).pipe(
+                    Effect.onError(() => projects.removeCopy(copy)),
+                    Effect.as(copy.projectId),
+                  ),
+                ),
+                Effect.onError(() => removeFolder(worktree, true)),
+              );
+            }, Effect.uninterruptible);
+
+            const creating = phrase("Create", `a separate copy of ${name}`);
+            return yield* isRemoteBase(base)
+              ? Effect.flatMap(track(phrase("Get", `the latest ${name}`), updating), (opened) =>
+                  track(creating, create(opened)),
+                )
+              : track(creating, Effect.flatMap(opening, create));
+          },
+          Effect.catchTag("SettingsBlocked", () => new RepositoryFailed({ message: SETTINGS_BLOCKED })),
+        ),
         find: store.findCopy,
         hasUnsavedWork,
         remove: Effect.fn("Worktrees.remove")(function* (copy, discard, stopAgent) {

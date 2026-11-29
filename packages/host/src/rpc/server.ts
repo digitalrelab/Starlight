@@ -112,6 +112,7 @@ const HandlersLive = HostRpcs.toLayer(
       SendMessage: ({ chatId, text, model }) => chats.send(chatId, text, model),
       RenameChat: ({ chatId, title }) => chats.rename(chatId, title),
       StopReply: ({ chatId }) => chats.stop(chatId),
+      RetrySetup: ({ chatId }) => chats.retrySetup(chatId),
       FindUnsavedChats: ({ chatIds }) => chats.findUnsaved(chatIds),
       DeleteChats: ({ chatIds, discard }) => chats.remove(chatIds, discard),
       GetChatImage: ({ chatId, image }) => chatImages.source(chatId, image),

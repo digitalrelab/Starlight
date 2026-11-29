@@ -21,7 +21,6 @@ export const NewChat = ({ projectId, draftId }: Props) => {
   const [id] = useState(() => draftId ?? crypto.randomUUID());
   useKeepDraftChatOnLeave(id, projectId);
   const choice = useCopyChoice(projectId);
-  const copying = start.isPending && start.variables.base !== null;
 
   return (
     <div className="flex flex-col gap-2">
@@ -36,13 +35,7 @@ export const NewChat = ({ projectId, draftId }: Props) => {
           await navigate(chatLink(chat));
         }}
       />
-      {copying ? (
-        <p role="status" className="text-sm text-subtle">
-          Making a separate copy…
-        </p>
-      ) : (
-        <CopyNotice choice={choice} />
-      )}
+      <CopyNotice choice={choice} />
     </div>
   );
 };

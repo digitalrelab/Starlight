@@ -20,7 +20,10 @@ export const useCopyDeletion = (
     ...queries.chats(),
     select: (all) =>
       all
-        .filter((chat) => chat.workingProjectId !== chat.projectId && chatIds.includes(chat.id))
+        .filter(
+          ({ id, projectId, workingProjectId }) =>
+            workingProjectId !== null && workingProjectId !== projectId && chatIds.includes(id),
+        )
         .map(({ id }) => id),
   });
   const { data: unsaved } = useQuery({
