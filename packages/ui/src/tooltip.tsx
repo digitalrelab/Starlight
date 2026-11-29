@@ -4,6 +4,7 @@ import { cn } from "cn";
 import { Kbd, type Shortcut } from "./kbd.tsx";
 import { useFullscreenElement } from "./fullscreen.ts";
 import { scaleMotion } from "./popup.ts";
+import { SteadyContent } from "./steady.tsx";
 
 export const TooltipProvider = BaseTooltip.Provider;
 
@@ -24,6 +25,11 @@ export const Tooltip = ({ label, shortcut, side = "top", open, children }: Props
           className={cn(
             scaleMotion,
             "flex origin-(--transform-origin) items-center gap-2 rounded-md bg-surface-overlay px-2 py-1 text-sm text-default shadow-overlay data-[instant]:transition-none",
+          )}
+          render={({ children, ...props }, state) => (
+            <div {...props}>
+              <SteadyContent open={open ?? state.open}>{children}</SteadyContent>
+            </div>
           )}
         >
           {label}

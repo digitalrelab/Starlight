@@ -8,26 +8,15 @@ import type { TrailOf } from "#renderer/features/files/contents.ts";
 import { byFolder } from "./by-folder.ts";
 import { toastUnmoved } from "./toast-unmoved.ts";
 
-export interface Trashing {
-  readonly open: boolean;
-  readonly entries: ReadonlyArray<Entry>;
-}
-
 interface Props {
   readonly projectId: string;
   readonly trailOf: TrailOf;
-  readonly trashing: Trashing;
-  readonly onOpenChange: (open: boolean) => void;
+  readonly entries: ReadonlyArray<Entry>;
+  readonly onClose: () => void;
   readonly finalFocus: ConfirmDialogProps["finalFocus"];
 }
 
-export const TrashDialog = ({
-  projectId,
-  trailOf,
-  trashing: { open, entries },
-  onOpenChange,
-  finalFocus,
-}: Props) => {
+export const TrashDialog = ({ projectId, trailOf, entries, onClose, finalFocus }: Props) => {
   const { mutations } = useStarlight();
   const trash = useMutation({
     ...mutations.trashEntries(projectId),
@@ -38,8 +27,8 @@ export const TrashDialog = ({
   const single = entries.length === 1 && only;
   return (
     <ConfirmDialog
-      open={open}
-      onOpenChange={onOpenChange}
+      open={entries.length > 0}
+      onOpenChange={onClose}
       action="Move to Trash"
       subject={single ? only.name : formatItems(entries.length)}
       message={`You can put ${single ? "it" : "them"} back from the Trash.`}

@@ -30,7 +30,7 @@ export const Prompt = ({ role, open, onOpenChange, title, finalFocus, children }
 
   return (
     <Root open={open} onOpenChange={onOpenChange}>
-      <DialogFrame className="w-120" finalFocus={finalFocus}>
+      <DialogFrame open={open} className="w-120" finalFocus={finalFocus}>
         <Dialog.Title className="sr-only">{title}</Dialog.Title>
         {children}
       </DialogFrame>
