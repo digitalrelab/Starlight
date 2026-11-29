@@ -53,8 +53,12 @@ const snapshotOf = ({ fileId, id, key, kind, size, modifiedAt }: IdentifiedFile)
   modifiedAt,
 });
 
-const isFresh = (stored: StoredFact, file: IdentifiedFile, version: number) =>
-  stored.size === file.size && stored.modifiedAt === file.modifiedAt && stored.version === version;
+const isFresh = (
+  stored: StoredFact | undefined,
+  file: IdentifiedFile,
+  version: number,
+): stored is StoredFact =>
+  stored?.size === file.size && stored.modifiedAt === file.modifiedAt && stored.version === version;
 
 const byFileId = (stored: ReadonlyArray<StoredFact>) =>
   new Map<FileId, StoredFact>(stored.map((fact) => [fact.fileId, fact]));
@@ -70,7 +74,7 @@ const readStored = <A>(
   const stale: Array<IdentifiedEntry> = [];
   for (const entry of entries) {
     const found = known.get(entry.fileId);
-    if (!found || !isFresh(found, entry, version)) stale.push(entry);
+    if (!isFresh(found, entry, version)) stale.push(entry);
     else if (found.value !== null) {
       const decoded = format.decode(found.value);
       if (Option.isSome(decoded)) values.set(entry.id, decoded.value);
@@ -171,21 +175,15 @@ export class Catalog extends Context.Service<
           return values;
         }).pipe(Effect.scoped);
 
-      const unprocessed = <File extends IdentifiedFile>(files: ReadonlyArray<File>) =>
+      const unprocessed = <A extends IdentifiedFile>(files: ReadonlyArray<A>) =>
         Effect.map(
           Effect.forEach(processedNames, (fact) =>
-            Effect.map(store.ofFiles(fact, fileIdsOf(files)), (stored) => ({
-              known: byFileId(stored),
-              version: processors[fact].version,
-            })),
+            Effect.map(store.ofFiles(fact, fileIdsOf(files)), (stored) => {
+              const known = byFileId(stored);
+              return (file: A) => isFresh(known.get(file.fileId), file, processors[fact].version);
+            }),
           ),
-          (facts) =>
-            files.filter((file) =>
-              facts.some(({ known, version }) => {
-                const found = known.get(file.fileId);
-                return !found || !isFresh(found, file, version);
-              }),
-            ),
+          (checks) => files.filter((file) => !checks.every((isDone) => isDone(file))),
         );
 
       const saveProcessed = <F extends ProcessedName>(
