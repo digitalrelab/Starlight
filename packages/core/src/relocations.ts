@@ -1,4 +1,11 @@
-import { EntryId, type EntryRef, linkTargetOf, referenceUrl, relativeUrlOf } from "@starlight/contracts";
+import {
+  EntryId,
+  entryName,
+  type EntryRef,
+  linkTargetOf,
+  referenceUrl,
+  relativeUrlOf,
+} from "@starlight/contracts";
 import type { SourceDriver } from "./ports.ts";
 
 const SUFFIX = /[?#].*$/s;
@@ -54,8 +61,8 @@ const follower = (relocations: ReadonlyArray<Relocation>) => {
   return (ref: EntryRef) => followSince(0, ref);
 };
 
-const landmarkOf = ({ driver, from }: Relocation) => {
-  const name = driver.relative(driver.parent(from.id), from.id).normalize("NFC");
+const landmarkOf = ({ from }: Relocation) => {
+  const name = entryName(from).normalize("NFC");
   return (name.match(VERBATIM) ?? []).reduce(
     (longest, part) => (part.length > longest.length ? part : longest),
     "",
