@@ -29,6 +29,7 @@ export const findExecutable = findCommand("codex", [".local/bin/codex"]);
 
 export interface Connection {
   readonly server: AppServer;
+  readonly home: string | null;
   readonly isolation: Record<string, unknown>;
   readonly generatesImages: boolean;
   readonly plugins: ReadonlyArray<string>;
@@ -37,11 +38,12 @@ export interface Connection {
 }
 
 const handshake = async (server: AppServer, workingDirectory: string): Promise<Connection> => {
-  const version = await server.initialize();
+  const { version, home } = await server.initialize();
   const generatesImages = !isNewer(ENFORCES_PERMISSIONS_SINCE, version);
   const { config } = await server.request("config/read", { cwd: workingDirectory });
   return {
     server,
+    home,
     isolation: {
       notify: [],
       web_search: "disabled",

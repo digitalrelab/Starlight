@@ -1,18 +1,23 @@
-import { FolderDownloadIcon } from "@hugeicons-pro/core-stroke-rounded";
+import { Copy01Icon, FolderDownloadIcon } from "@hugeicons-pro/core-stroke-rounded";
 import type { ImageState } from "@starlight/client";
-import { IconButton, Skeleton, toastFailure, toasts } from "@starlight/ui";
+import { Button, cn, Icon, Skeleton, Theater, toastFailure, toasts } from "@starlight/ui";
 import { useMutation, useQuery } from "@tanstack/react-query";
-import type { ReactNode } from "react";
+import { type ComponentProps, type ReactNode, useState } from "react";
 import { useNewFileDirectory } from "#renderer/features/projects/use-new-file-directory.ts";
 import { useOpenEntry } from "#renderer/features/references/use-follow-link.ts";
-import { embedSize, pictureLook } from "#renderer/features/viewer/embed-look.tsx";
+import { embedSize } from "#renderer/features/viewer/embed-look.tsx";
 import { useStarlight } from "#renderer/lib/context.ts";
+import { reveal } from "#renderer/lib/reveal.ts";
+import { fileUrl } from "#shared/files.ts";
 
-const IMAGE = { name: "Image.png" };
 const LABEL = "Generated image";
-const PLACEHOLDER_SIZE = embedSize({ width: 1, height: 1 });
+const SQUARE = { width: 1, height: 1 };
 
 type ReadyImage = Extract<ImageState, { readonly _tag: "Ready" }>["file"];
+
+const Action = ({ className, ...props }: ComponentProps<typeof Button>) => (
+  <Button className={cn("h-control-sm px-2 text-sm text-subtle", className)} {...props} />
+);
 
 interface SaveProps {
   readonly chatId: string;
@@ -20,7 +25,7 @@ interface SaveProps {
   readonly image: ReadyImage;
 }
 
-const SaveButton = ({ chatId, projectId, image }: SaveProps) => {
+const SaveAction = ({ chatId, projectId, image }: SaveProps) => {
   const { queries, mutations } = useStarlight();
   const open = useOpenEntry();
   const { data: project } = useQuery(queries.project(projectId));
@@ -42,36 +47,118 @@ const SaveButton = ({ chatId, projectId, image }: SaveProps) => {
     onError: (error) => toastFailure("Couldn’t save the image", error.message),
   });
   return (
-    <IconButton
-      size="sm"
-      icon={FolderDownloadIcon}
-      label="Save to Project"
+    <Action
       disabled={directory === null || save.isPending}
       onClick={() => directory && save.mutate(directory)}
-    />
+    >
+      <Icon icon={FolderDownloadIcon} />
+      Save to Project
+    </Action>
   );
 };
 
-interface PictureProps {
-  readonly chatId: string;
-  readonly projectId: string | null;
-  readonly image: ReadyImage;
+const copyImage = (url: string) =>
+  navigator.clipboard.write([
+    new ClipboardItem({ "image/png": fetch(url).then((response) => response.blob()) }),
+  ]);
+
+const CopyAction = ({ url }: { readonly url: string }) => {
+  const copy = useMutation({
+    mutationFn: () => copyImage(url),
+    onSuccess: () => toasts.add({ title: "Image copied" }),
+    onError: (error) => toastFailure("Couldn’t copy the image", error.message),
+  });
+  return (
+    <Action disabled={copy.isPending} onClick={() => copy.mutate()}>
+      <Icon icon={Copy01Icon} />
+      Copy
+    </Action>
+  );
+};
+
+interface EnlargedProps {
+  readonly url: string;
+  readonly actions: ReactNode;
+  readonly onClose: () => void;
 }
 
-const GeneratedPicture = ({ chatId, projectId, image }: PictureProps) => {
+const Enlarged = ({ url, actions, onClose }: EnlargedProps) => (
+  <Theater.Root onClose={onClose}>
+    <Theater.Header className="h-titlebar pl-traffic-lights app-drag">
+      <Theater.Title>{LABEL}</Theater.Title>
+      <Theater.End className="app-no-drag">
+        {actions}
+        <Theater.Close />
+      </Theater.End>
+    </Theater.Header>
+    <Theater.Body>
+      <Theater.Stage>
+        <img
+          src={url}
+          alt={LABEL}
+          draggable={false}
+          className="absolute inset-0 size-full object-scale-down"
+        />
+      </Theater.Stage>
+    </Theater.Body>
+  </Theater.Root>
+);
+
+interface Props {
+  readonly chatId: string;
+  readonly projectId: string | null;
+  readonly image: ReadyImage | null;
+}
+
+const GeneratedImage = ({ chatId, projectId, image }: Props) => {
   const { queries } = useStarlight();
-  const { data: source, error } = useQuery(queries.chatImage(chatId, image));
-  if (error) return <p className="text-sm text-danger">Can’t open this image</p>;
-  if (!source) return <div className="rounded-md bg-neutral" style={PLACEHOLDER_SIZE} />;
-  const { style, content } = pictureLook(IMAGE, source, LABEL);
+  const { data: source, isError } = useQuery(queries.chatImage(chatId, image));
+  const [generatedHere] = useState(image === null);
+  const [broken, setBroken] = useState(false);
+  const [enlarged, setEnlarged] = useState(false);
+  if (isError || broken) return <p className="text-sm text-danger">Can’t open this image</p>;
+  const url = source && fileUrl(source.token);
+  const actions =
+    image && url ? (
+      <>
+        {projectId === null ? null : <SaveAction chatId={chatId} projectId={projectId} image={image} />}
+        <CopyAction url={url} />
+      </>
+    ) : null;
   return (
-    <div className="group/image relative overflow-hidden rounded-md select-none" style={style}>
-      {content}
-      {projectId === null ? null : (
-        <div className="absolute top-1 right-1 z-10 rounded-full bg-surface-overlay p-0.5 opacity-0 shadow-overlay transition-opacity group-focus-within/image:opacity-100 group-hover/image:opacity-100">
-          <SaveButton chatId={chatId} projectId={projectId} image={image} />
-        </div>
-      )}
+    <div className="flex flex-col gap-1">
+      <button
+        type="button"
+        aria-label={url ? "Enlarge image" : "Generating image"}
+        disabled={!url}
+        onClick={() => setEnlarged(true)}
+        className="group/image relative overflow-hidden rounded-lg select-none focus-ring enabled:cursor-zoom-in"
+        style={{ ...embedSize(source?.dimensions ?? SQUARE), maxWidth: source?.dimensions?.width }}
+      >
+        <Skeleton className="absolute inset-0 rounded-none group-has-data-loaded/image:hidden" />
+        {image === null ? (
+          <span role="status" className="absolute inset-0 grid place-items-center">
+            <span className="chat-text shimmer-text">Generating image…</span>
+          </span>
+        ) : null}
+        {url ? (
+          <img
+            src={url}
+            alt={LABEL}
+            decoding="async"
+            draggable={false}
+            onLoad={reveal}
+            onError={() => setBroken(true)}
+            className={cn(
+              "absolute inset-0 size-full object-contain opacity-0 data-loaded:opacity-100",
+              generatedHere &&
+                "scale-105 blur-xl transition duration-700 ease-out data-loaded:scale-100 data-loaded:blur-none motion-reduce:transition-none",
+            )}
+          />
+        ) : null}
+      </button>
+      <div className="-ml-2 flex h-control-sm items-center">{actions}</div>
+      {enlarged && url ? <Enlarged url={url} actions={actions} onClose={() => setEnlarged(false)} /> : null}
     </div>
   );
 };
@@ -80,13 +167,13 @@ export type RenderImage = (state: ImageState) => ReactNode;
 
 export const generatedImages =
   (chatId: string, projectId: string | null): RenderImage =>
-  (state) => {
-    switch (state._tag) {
-      case "Generating":
-        return <Skeleton className="rounded-md" style={PLACEHOLDER_SIZE} />;
-      case "Ready":
-        return <GeneratedPicture chatId={chatId} projectId={projectId} image={state.file} />;
-      case "Failed":
-        return <p className="text-sm text-danger">{state.message}</p>;
-    }
-  };
+  (state) =>
+    state._tag === "Failed" ? (
+      <p className="text-sm text-danger">{state.message}</p>
+    ) : (
+      <GeneratedImage
+        chatId={chatId}
+        projectId={projectId}
+        image={state._tag === "Ready" ? state.file : null}
+      />
+    );

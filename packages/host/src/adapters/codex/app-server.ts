@@ -109,12 +109,12 @@ export const startAppServer = (executable: string) => {
 
   return {
     initialize: async () => {
-      const { userAgent } = await request("initialize", {
+      const { userAgent, codexHome } = await request("initialize", {
         clientInfo: { name: "starlight", title: "Starlight", version: "1" },
         capabilities: { experimentalApi: true },
       });
       send({ method: "initialized" });
-      return parseVersion(userAgent);
+      return { version: parseVersion(userAgent), home: codexHome };
     },
     request,
     listen: subscribe(listeners),

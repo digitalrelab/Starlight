@@ -51,7 +51,7 @@ const OpenedThread = Schema.Struct({
 });
 
 const replies = {
-  initialize: Schema.Struct({ userAgent: Schema.String }),
+  initialize: Schema.Struct({ userAgent: Schema.String, codexHome: nullable(Schema.String) }),
   "config/read": Schema.Struct({
     config: Schema.Struct({ mcp_servers: Settings, plugins: Settings }),
   }),

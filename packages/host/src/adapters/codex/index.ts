@@ -1,3 +1,5 @@
+import { rm } from "node:fs/promises";
+import { join } from "node:path";
 import { type AgentModel, type ModelChoice, ModelId } from "@starlight/contracts";
 import {
   type AgentProviderDriver,
@@ -21,13 +23,15 @@ const decodeChannel = Schema.decodeUnknownSync(
 );
 
 const IMAGE_INSTRUCTIONS =
-  "If you generate an image, it appears in the chat on its own. Don't embed it, link to it or say where it's stored. In a project's chat, the user can save it to the project.";
+  "Starlight adds each image you generate to your reply, so don't embed, link to or say where you stored that generated image. In a project's chat, the user can save it to the project. This is only about images you generate: still embed the project's own images to show them.";
 
 const UNBLOCKED = "Starlight couldn't block Codex's access to your files, so it didn't send your message.";
 
 const IMAGE_LIMIT_REACHED = "You've reached your Codex image limit.";
 
 const IMAGE_FAILED = "Codex couldn't generate this image.";
+
+const THREAD_FOLDER = /^[\w-]+$/;
 
 const VERSIONED_SLUG = /^gpt-([\d.]+)-(.+)$/;
 
@@ -94,6 +98,11 @@ const imageEventOf = ({
         id,
         message: failure?.type === "usageLimitExceeded" ? IMAGE_LIMIT_REACHED : IMAGE_FAILED,
       };
+
+const removeGeneratedImages = async ({ home }: Connection, session: string) => {
+  if (home === null || !THREAD_FOLDER.test(session)) return;
+  await rm(join(home, "generated_images", session), { recursive: true, force: true });
+};
 
 export const makeCodexDriver = (workingDirectory: string): AgentProviderDriver => {
   const { connect, retire } = makeConnector(workingDirectory);
@@ -195,9 +204,11 @@ export const makeCodexDriver = (workingDirectory: string): AgentProviderDriver =
     prepare: Effect.sync(() => void connect().catch(() => {})),
     forget: (session) =>
       Effect.tryPromise(() =>
-        connect().then(({ server, threads }) => {
-          threads.delete(session);
-          return server.request("thread/delete", { threadId: session });
+        connect().then((connection) => {
+          connection.threads.delete(session);
+          return connection.server
+            .request("thread/delete", { threadId: session })
+            .finally(() => removeGeneratedImages(connection, session));
         }),
       ).pipe(Effect.catch((error) => Effect.logWarning("Codex thread could not be deleted", error))),
     respond: ({ prompt, session, model, toolkit }) =>
