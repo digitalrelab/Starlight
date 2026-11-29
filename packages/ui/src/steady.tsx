@@ -1,4 +1,4 @@
-import { createContext, type ReactNode, use, useState } from "react";
+import { type ComponentProps, createContext, type ReactNode, use, useState } from "react";
 
 const PopupOpen = createContext(true);
 
@@ -9,15 +9,35 @@ export const useSteady = <Value,>(value: Value): Value => {
   return open ? value : steady;
 };
 
-const Steady = ({ children }: { readonly children: ReactNode }) => useSteady(children);
-
-export interface SteadyContentProps {
+interface ScopeProps {
   readonly open: boolean;
   readonly children: ReactNode;
 }
 
-export const SteadyContent = ({ open, children }: SteadyContentProps) => (
-  <PopupOpen value={use(PopupOpen) && open}>
-    <Steady>{children}</Steady>
-  </PopupOpen>
+const Scope = ({ open, children }: ScopeProps) => (
+  <PopupOpen value={use(PopupOpen) && open}>{children}</PopupOpen>
+);
+
+const Content = ({ children }: Pick<ScopeProps, "children">) => useSteady(children);
+
+export const SteadyContent = ({ open, children }: ScopeProps) => (
+  <Scope open={open}>
+    <Content>{children}</Content>
+  </Scope>
+);
+
+const Positioner = ({ style, children, ...props }: ComponentProps<"div">) => (
+  <div {...props} style={{ ...useSteady(style), pointerEvents: style?.pointerEvents }}>
+    {useSteady(children)}
+  </div>
+);
+
+export interface SteadyPositionerProps extends ComponentProps<"div"> {
+  readonly open: boolean;
+}
+
+export const SteadyPositioner = ({ open, ...props }: SteadyPositionerProps) => (
+  <Scope open={open}>
+    <Positioner {...props} />
+  </Scope>
 );

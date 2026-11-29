@@ -1,6 +1,6 @@
 import { Add01Icon, FilterIcon } from "@hugeicons-pro/core-stroke-rounded";
 import { groupOf, type ItemKind } from "@starlight/client";
-import { Button, Icon, IconButton, Menu } from "@starlight/ui";
+import { Button, Icon, IconButton, Menu, useLingeringPopup, useSteady } from "@starlight/ui";
 import { keepPreviousData, useQuery } from "@tanstack/react-query";
 import { KindIcon, kindLabelOf } from "#renderer/features/files/kind-icon.tsx";
 import { PROPERTY_GROUPS } from "#renderer/features/files/properties.ts";
@@ -31,8 +31,8 @@ const usePresentQuery = () => {
 };
 
 const usePresentGroups = () => {
-  const { data = [] } = useQuery({ ...usePresentQuery(), placeholderData: keepPreviousData });
-  return [...Map.groupBy(data, groupOf)];
+  const { data } = useQuery({ ...usePresentQuery(), placeholderData: keepPreviousData });
+  return [...Map.groupBy(useSteady(data) ?? [], groupOf)];
 };
 
 interface AddProps {
@@ -165,20 +165,30 @@ const FacetList = ({ add, kinds, toggle }: FacetListProps) => {
 };
 
 interface Props<Held extends Item> {
+  readonly wanted?: boolean | undefined;
   readonly compact: boolean;
   readonly items: ReadonlyArray<Held>;
   readonly edit: Edit<ReadonlyArray<Held | Rule>>;
   readonly addGroup?: () => Filter;
 }
 
-export const AddFilter = <Held extends Item>({ compact, items, edit, addGroup }: Props<Held>) => {
+export const AddFilter = <Held extends Item>({
+  wanted = true,
+  compact,
+  items,
+  edit,
+  addGroup,
+}: Props<Held>) => {
   const { queryClient } = useStarlight();
   const { commit } = useFilterSource();
   const present = usePresentQuery();
   const prepare = () => void queryClient.prefetchQuery(present);
   const add = (rule: Rule) => commit(edit([...items, rule]));
+  const { shown, popup } = useLingeringPopup(wanted);
+  if (!shown) return null;
+
   return (
-    <Menu.Root search={{ placeholder: "Filter by…", empty: "No filters" }}>
+    <Menu.Root {...popup} search={{ placeholder: "Filter by…", empty: "No filters" }}>
       <Menu.Trigger
         onPointerEnter={prepare}
         onFocus={prepare}

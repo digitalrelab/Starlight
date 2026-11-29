@@ -6,10 +6,21 @@ import { useFilterSource } from "./source.ts";
 
 const keep = (items: Filter) => items;
 
-export const AddToFilter = ({ compact = false }: { readonly compact?: boolean }) => {
+interface AddToFilterProps {
+  readonly wanted?: boolean;
+  readonly compact?: boolean;
+}
+
+export const AddToFilter = ({ wanted, compact = false }: AddToFilterProps) => {
   const { filter } = useFilterSource();
   return (
-    <AddFilter<Item> compact={compact} items={filter} edit={keep} addGroup={() => [...filter, NEW_GROUP]} />
+    <AddFilter<Item>
+      wanted={wanted}
+      compact={compact}
+      items={filter}
+      edit={keep}
+      addGroup={() => [...filter, NEW_GROUP]}
+    />
   );
 };
 

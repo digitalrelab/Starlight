@@ -56,3 +56,4 @@ export * from "./table.tsx";
 export * from "./theater.tsx";
 export * from "./toast.tsx";
 export { Tooltip } from "./tooltip.tsx";
+export * from "./use-lingering-popup.ts";

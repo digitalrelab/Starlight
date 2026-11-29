@@ -1,21 +1,22 @@
 import { FolderGit2Icon } from "@hugeicons-pro/core-stroke-rounded";
 import type { GitSetting, ProjectRepository, Repository } from "@starlight/client";
-import { Button, Icon, Popover, PopoverContent, PopoverTrigger } from "@starlight/ui";
-import { useState } from "react";
+import { Button, Icon, Popover, PopoverContent, PopoverTrigger, useLingeringPopup } from "@starlight/ui";
 import { headLabel } from "./head-label.ts";
 import { ReviewSettings } from "./review-settings.tsx";
 import { useRepository } from "./use-repository.ts";
 
 interface ReviewButtonProps {
-  readonly repository: Repository;
-  readonly settings: ReadonlyArray<GitSetting>;
+  readonly repository: ProjectRepository;
+  readonly settings: ReadonlyArray<GitSetting> | null;
 }
 
 const ReviewButton = ({ repository, settings }: ReviewButtonProps) => {
-  const [open, setOpen] = useState(false);
+  const { shown, popup } = useLingeringPopup(settings !== null);
+  if (!shown) return null;
+
   const label = `Review ${repository.name}’s settings`;
   return (
-    <Popover open={open} onOpenChange={setOpen}>
+    <Popover {...popup}>
       <PopoverTrigger
         render={
           <Button intent="secondary" aria-label={label} className="shrink-0">
@@ -24,7 +25,13 @@ const ReviewButton = ({ repository, settings }: ReviewButtonProps) => {
         }
       />
       <PopoverContent align="end" aria-label={label} className="w-80 gap-3">
-        <ReviewSettings repository={repository} settings={settings} onCancel={() => setOpen(false)} />
+        {settings ? (
+          <ReviewSettings
+            repository={repository}
+            settings={settings}
+            onCancel={() => popup.onOpenChange(false)}
+          />
+        ) : null}
       </PopoverContent>
     </Popover>
   );
@@ -46,10 +53,11 @@ interface Props {
   readonly repository: ProjectRepository;
 }
 
-export const RepositorySummary = ({ projectId, repository: { id, name, folder } }: Props) => {
-  const repository = useRepository(projectId, folder);
-  const found = repository?.id === id ? repository : null;
-  const missing = repository === undefined ? null : "Can’t find this repository";
+export const RepositorySummary = ({ projectId, repository }: Props) => {
+  const { id, name, folder } = repository;
+  const current = useRepository(projectId, folder);
+  const found = current?.id === id ? current : null;
+  const missing = current === undefined ? null : "Can’t find this repository";
   const detail = found ? detailOf(found) : missing;
 
   return (
@@ -61,9 +69,10 @@ export const RepositorySummary = ({ projectId, repository: { id, name, folder } 
           {detail}
         </span>
       </div>
-      {found?.status._tag === "Blocked" ? (
-        <ReviewButton repository={found} settings={found.status.settings} />
-      ) : null}
+      <ReviewButton
+        repository={repository}
+        settings={found?.status._tag === "Blocked" ? found.status.settings : null}
+      />
     </div>
   );
 };

@@ -17,7 +17,7 @@ import { type Glyph, Icon, renderGlyph } from "./icon.tsx";
 import { listBody, listGroupLabel, listItem } from "./list.tsx";
 import { useFullscreenElement } from "./fullscreen.ts";
 import { popupSurface } from "./popup.ts";
-import { PopupScope, renderScopedPopup } from "./popup-scope.tsx";
+import { PopupScope, renderScopedPositioner } from "./popup-scope.tsx";
 
 const POSITIONING = { align: "start", sideOffset: 4, collisionPadding: 8 } as const;
 
@@ -88,7 +88,6 @@ const Body = ({ finalFocus, className, children }: BodyProps) => {
   return (
     <BaseMenu.Popup
       ref={popup}
-      render={renderScopedPopup}
       finalFocus={finalFocus && (() => (focusMoved() ? false : finalFocus()))}
       className={cn(
         popupSurface,
@@ -166,7 +165,12 @@ interface PositionedProps {
 
 const Positioned = ({ align = POSITIONING.align, children }: PositionedProps) => (
   <BaseMenu.Portal container={useFullscreenElement()}>
-    <BaseMenu.Positioner {...POSITIONING} align={align} className="z-overlay outline-none">
+    <BaseMenu.Positioner
+      {...POSITIONING}
+      render={renderScopedPositioner}
+      align={align}
+      className="z-overlay outline-none"
+    >
       {children}
     </BaseMenu.Positioner>
   </BaseMenu.Portal>
@@ -193,7 +197,7 @@ const Panel = ({ trigger, children }: PanelProps) => (
   <BaseMenu.SubmenuRoot>
     {trigger}
     <Positioned>
-      <BaseMenu.Popup render={renderScopedPopup} className={cn(popupSurface, "p-3")}>
+      <BaseMenu.Popup className={cn(popupSurface, "p-3")}>
         <div onKeyDown={keepKeys}>{children}</div>
       </BaseMenu.Popup>
     </Positioned>
@@ -341,14 +345,6 @@ const ContextTrigger = ({ onContextMenu, ...props }: ComponentProps<typeof BaseC
   />
 );
 
-const ContextPopup = (props: BodyProps) => (
-  <BaseContextMenu.Portal container={useFullscreenElement()}>
-    <BaseContextMenu.Positioner {...POSITIONING} className="z-overlay outline-none">
-      <Body {...props} />
-    </BaseContextMenu.Positioner>
-  </BaseContextMenu.Portal>
-);
-
 export const Menu = {
   Root,
   Trigger: BaseMenu.Trigger,
@@ -367,4 +363,4 @@ export const Menu = {
   Panel,
   Submit,
 };
-export const ContextMenu = { Root: ContextRoot, Trigger: ContextTrigger, Popup: ContextPopup };
+export const ContextMenu = { Root: ContextRoot, Trigger: ContextTrigger, Popup };
