@@ -11,6 +11,8 @@ const backgroundColor = () => (nativeTheme.shouldUseDarkColors ? "#12131c" : "#f
 
 export const createWindow = () => {
   const window = new BrowserWindow({
+    name: "main",
+    windowStatePersistence: true,
     width: 1200,
     height: 780,
     minWidth: 720,

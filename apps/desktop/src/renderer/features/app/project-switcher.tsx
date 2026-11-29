@@ -7,20 +7,37 @@ import { useNavigate, useRouter } from "@tanstack/react-router";
 import { useEffect } from "react";
 import { Channel } from "#shared/channels.ts";
 import { PROJECT_SWITCHER_KEY } from "#shared/menu-keys.ts";
+import {
+  type AttentionStatus,
+  mostUrgent,
+  useOtherProjectStatuses,
+} from "#renderer/features/agent/chat-status.ts";
+import { AttentionDot, StatusMark } from "#renderer/features/agent/status-mark.tsx";
 import { defineLauncher } from "#renderer/features/navigation/launchers.ts";
+import { ProjectAvatar } from "#renderer/features/projects/project-avatar.tsx";
+import { byRecentUse, projectDestination } from "#renderer/features/projects/project-memory.ts";
+import { useCreateProject } from "#renderer/features/projects/use-create-project.ts";
 import { useStarlight } from "#renderer/lib/context.ts";
 import { onMainMessage } from "#renderer/lib/main-messages.ts";
-import { ProjectAvatar } from "./project-avatar.tsx";
-import { byRecentUse, projectDestination } from "./project-memory.ts";
-import { useCreateProject } from "./use-create-project.ts";
 
 const SHORTCUT = ["Meta", PROJECT_SWITCHER_KEY];
+
+const LABEL = "Switch Project";
+
+const ATTENTION_LABELS: Record<AttentionStatus, string> = {
+  waiting: `${LABEL} (another needs your OK)`,
+  failed: `${LABEL} (another has a failed reply)`,
+  unread: `${LABEL} (another has an unread reply)`,
+};
 
 const isOpen = defineLauncher();
 
 export const ProjectSwitcher = ({ project }: { readonly project: Project }) => {
   const { queries } = useStarlight();
   const { data: projects } = useSuspenseQuery(queries.projects());
+  const statuses = useOtherProjectStatuses(project.id);
+  const urgent = mostUrgent(Object.values(statuses));
+  const attention = urgent === "replying" ? undefined : urgent;
   const createProject = useCreateProject();
   const navigate = useNavigate();
   const router = useRouter();
@@ -42,23 +59,36 @@ export const ProjectSwitcher = ({ project }: { readonly project: Project }) => {
         if (projectId) void router.preloadRoute(projectDestination(projectId));
       }}
     >
-      <Menu.Trigger
-        render={
-          <IconButton icon={<ProjectAvatar project={project} />} label="Switch Project" shortcut={SHORTCUT} />
-        }
-      />
+      <span className="relative inline-flex">
+        <Menu.Trigger
+          render={
+            <IconButton
+              icon={<ProjectAvatar project={project} />}
+              label={attention ? ATTENTION_LABELS[attention] : LABEL}
+              shortcut={SHORTCUT}
+            />
+          }
+        />
+        {attention ? <AttentionDot status={attention} /> : null}
+      </span>
       <Menu.Popup>
-        {byRecentUse(projects).map((candidate) => (
-          <Menu.Item
-            key={candidate.id}
-            icon={<ProjectAvatar project={candidate} />}
-            data-project-id={candidate.id}
-            onClick={() => void navigate(projectDestination(candidate.id))}
-          >
-            <span className="min-w-0 flex-1 truncate">{candidate.name}</span>
-            {candidate.id === project.id ? <Icon icon={Tick02Icon} size={14} /> : null}
-          </Menu.Item>
-        ))}
+        {byRecentUse(projects).map((candidate) => {
+          const status = statuses[candidate.id];
+          return (
+            <Menu.Item
+              key={candidate.id}
+              icon={<ProjectAvatar project={candidate} />}
+              data-project-id={candidate.id}
+              onClick={() => void navigate(projectDestination(candidate.id))}
+            >
+              <span className="min-w-0 flex-1 truncate">{candidate.name}</span>
+              <span className="grid size-4 shrink-0 place-items-center">
+                {candidate.id === project.id ? <Icon icon={Tick02Icon} size={14} /> : null}
+                {status ? <StatusMark status={status} /> : null}
+              </span>
+            </Menu.Item>
+          );
+        })}
         <Menu.Separator />
         <Menu.Item
           icon={Settings02Icon}
