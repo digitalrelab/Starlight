@@ -8,7 +8,7 @@ import {
   ProjectId,
   SourceId,
 } from "@starlight/contracts";
-import { ProjectStore, type Worktree } from "@starlight/core";
+import { type ProjectCopy, ProjectStore } from "@starlight/core";
 import { Effect, Layer, Option, Schema } from "effect";
 import { SqlClient, SqlSchema } from "effect/sql";
 
@@ -30,7 +30,7 @@ const toProject = (row: typeof Row.Type): Project => ({
   mounts: row.mounts,
 });
 
-const WorktreeRow = Schema.Struct({
+const CopyRow = Schema.Struct({
   project_id: ProjectId,
   source: SourceId,
   repository: EntryId,
@@ -39,7 +39,7 @@ const WorktreeRow = Schema.Struct({
   start: Schema.String,
 });
 
-const toWorktree = (row: typeof WorktreeRow.Type): Worktree => ({
+const toCopy = (row: typeof CopyRow.Type): ProjectCopy => ({
   projectId: row.project_id,
   repository: { source: row.source, id: row.repository },
   folder: { source: row.source, id: row.folder },
@@ -80,9 +80,9 @@ export const SqliteProjectStoreLive = Layer.effect(ProjectStore)(
       execute: () => sql`${select} WHERE p.id IN (SELECT project_id FROM worktrees)`,
     });
 
-    const findWorktree = SqlSchema.findOneOption({
+    const findCopy = SqlSchema.findOneOption({
       Request: ProjectId,
-      Result: WorktreeRow,
+      Result: CopyRow,
       execute: (id) => sql`SELECT * FROM worktrees WHERE project_id = ${id}`,
     });
 
@@ -131,7 +131,7 @@ export const SqliteProjectStoreLive = Layer.effect(ProjectStore)(
           )
           .pipe(Effect.orDie);
       },
-      findWorktree: (id) => findWorktree(id).pipe(Effect.map(Option.map(toWorktree)), Effect.orDie),
+      findCopy: (id) => findCopy(id).pipe(Effect.map(Option.map(toCopy)), Effect.orDie),
       rename: (id, name) =>
         sql`UPDATE projects SET name = ${name} WHERE id = ${id}`.pipe(Effect.asVoid, Effect.orDie),
       setIcon: (id, icon) =>

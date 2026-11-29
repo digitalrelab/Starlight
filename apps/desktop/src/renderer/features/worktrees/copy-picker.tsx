@@ -1,6 +1,6 @@
 import { ArrowDown01Icon, Folder01Icon, GitBranchIcon } from "@hugeicons-pro/core-stroke-rounded";
 import { Icon, Menu, pickerTrigger } from "@starlight/ui";
-import type { Workplace } from "./use-workplace.ts";
+import type { CopyChoice } from "./use-copy-choice.ts";
 
 const SHOWN_BASES = 50;
 
@@ -33,8 +33,8 @@ const Bases = ({ bases, base, query, onChange }: BasesProps) => {
   );
 };
 
-export const WorkplacePicker = ({ workplace }: { readonly workplace: Workplace }) => {
-  const { options, separate, base, setSeparate, setBase } = workplace;
+export const CopyPicker = ({ choice }: { readonly choice: CopyChoice }) => {
+  const { options, separate, base, setSeparate, setBase } = choice;
   if (!options || options._tag === "Unavailable") return null;
   const place: Place = separate ? "copy" : "project";
   const { icon, label } = PLACES[place];

@@ -11,20 +11,12 @@ interface Props {
   readonly chat?: Chat;
   readonly draft: Store<string>;
   readonly placeholder: string;
-  readonly workplace?: ReactNode;
+  readonly actions?: ReactNode;
   readonly onStop?: (() => void) | undefined;
   readonly onSubmit: (text: string, model: ModelChoice) => Promise<unknown>;
 }
 
-export const ModelComposer = ({
-  projectId,
-  chat,
-  draft,
-  placeholder,
-  workplace,
-  onStop,
-  onSubmit,
-}: Props) => {
+export const ModelComposer = ({ projectId, chat, draft, placeholder, actions, onStop, onSubmit }: Props) => {
   const { chatProvider, providers, choice, choose } = useModelChoice(chat);
   return choice ? (
     <Composer
@@ -36,7 +28,7 @@ export const ModelComposer = ({
       onStop={onStop}
       actions={
         <>
-          {workplace}
+          {actions}
           <ModelPicker providers={providers} choice={choice} onChoose={choose} />
         </>
       }

@@ -1,0 +1,10 @@
+import { useMutation } from "@tanstack/react-query";
+import { useStarlight } from "#renderer/lib/context.ts";
+
+export const useShowCopy = () => {
+  const { mutations } = useStarlight();
+  return useMutation({
+    ...mutations.showInFinder(),
+    meta: { failure: "Couldn’t show the separate copy" },
+  }).mutate;
+};

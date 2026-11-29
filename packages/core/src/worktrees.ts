@@ -11,6 +11,7 @@ import {
   type CurrentActor,
   GitSettingStore,
   IdGenerator,
+  type ProjectCopy,
   ProjectStore,
   RepositoryDrivers,
   type Worktree,
@@ -33,16 +34,16 @@ export class Worktrees extends Context.Service<
   Worktrees,
   {
     readonly options: (projectId: ProjectId) => Effect.Effect<WorktreeOptions, ProjectNotFound>;
-    readonly add: <A, E, R>(
+    readonly add: <A>(
       projectId: ProjectId,
       base: string,
       title: string,
-      use: (copy: ProjectId) => Effect.Effect<A, E, R>,
-    ) => Effect.Effect<A, E | ProjectNotFound | WorktreeFailed, R | CurrentActor>;
-    readonly find: (projectId: ProjectId) => Effect.Effect<Option.Option<Worktree>>;
+      use: (copy: ProjectId) => Effect.Effect<A>,
+    ) => Effect.Effect<A, ProjectNotFound | WorktreeFailed, CurrentActor>;
+    readonly find: (projectId: ProjectId) => Effect.Effect<Option.Option<ProjectCopy>>;
     readonly hasUnsavedWork: (worktree: Worktree) => Effect.Effect<boolean>;
     readonly remove: (
-      worktree: Worktree,
+      copy: ProjectCopy,
       discard: boolean,
     ) => Effect.Effect<Option.Option<EntryRef>, never, CurrentActor>;
   }
@@ -119,9 +120,11 @@ export class Worktrees extends Context.Service<
           if (Option.isNone(opened)) return { _tag: "Unavailable" } as const;
           const { project, mount, driver, repository, allowed } = opened.value;
           return yield* Effect.gen(function* () {
-            const found = yield* driver.bases(repository, allowed);
+            const [found, { total }] = yield* Effect.all(
+              [driver.bases(repository, allowed), driver.changes(repository, allowed, repository.root, 0)],
+              { concurrency: "unbounded" },
+            );
             if (Option.isNone(found)) return { _tag: "Unavailable" } as const;
-            const { total } = yield* driver.changes(repository, allowed, repository.root, 0);
             return { _tag: "Ready", ...found.value, uncommitted: total } as const;
           }).pipe(
             Effect.catchTags({
@@ -149,25 +152,24 @@ export class Worktrees extends Context.Service<
               driver.addWorktree(repository, allowed, { id, branch, base }),
               failed,
             );
-            const worktree = yield* projects.createCopy(project, mount, {
+            const worktree: Worktree = {
               repository: mount.root,
               folder: { source: mount.root.source, id: folder },
               branch,
               start,
-            });
-            return yield* use(worktree.projectId).pipe(
-              Effect.onError(() =>
-                Effect.andThen(projects.removeCopy(worktree), removeFolder(worktree, true)),
-              ),
+            };
+            return yield* projects.createCopy(project, mount, worktree).pipe(
+              Effect.flatMap((copy) => Effect.onError(use(copy.projectId), () => projects.removeCopy(copy))),
+              Effect.onError(() => removeFolder(worktree, true)),
             );
           }).pipe(Effect.uninterruptible);
         }),
-        find: store.findWorktree,
+        find: store.findCopy,
         hasUnsavedWork,
-        remove: Effect.fn("Worktrees.remove")(function* (worktree, discard) {
-          yield* Effect.ignoreCause(projects.removeCopy(worktree), { log: true });
-          yield* removeFolder(worktree, discard);
-          return (yield* exists(worktree.folder)) ? Option.some(worktree.folder) : Option.none();
+        remove: Effect.fn("Worktrees.remove")(function* (copy, discard) {
+          yield* Effect.ignoreCause(projects.removeCopy(copy), { log: true });
+          yield* removeFolder(copy, discard);
+          return (yield* exists(copy.folder)) ? Option.some(copy.folder) : Option.none();
         }),
       });
     }),

@@ -90,7 +90,7 @@ export const makePool = (
         if (stopping.get(id) === stopped) stopping.delete(id);
       });
     },
-    forget: async (id: string) => {
+    release: async (id: string) => {
       await unpark(id)?.stop();
       await stopping.get(id);
     },

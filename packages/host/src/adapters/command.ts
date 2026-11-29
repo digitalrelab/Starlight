@@ -9,17 +9,17 @@ export const COMMAND_TIMEOUT_MS = 10_000;
 export interface OutputLimits {
   readonly timeout: number;
   readonly maxBuffer?: number;
-  readonly env?: NodeJS.ProcessEnv;
+  readonly env?: Readonly<Record<string, string>>;
 }
 
 const execute = (
   file: string,
   args: ReadonlyArray<string>,
-  { timeout, ...limits }: OutputLimits,
+  { timeout, env, ...limits }: OutputLimits,
   settle: (error: Error | null, stdout: string, stderr: string) => Effect.Effect<string, Error>,
 ) =>
   Effect.callback<string, Error>((resume) => {
-    const child = execFile(file, args, limits, (...result) => {
+    const child = execFile(file, args, { ...limits, env: { ...process.env, ...env } }, (...result) => {
       clearTimeout(timer);
       resume(settle(...result));
     });

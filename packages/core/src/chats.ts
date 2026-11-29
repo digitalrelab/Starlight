@@ -460,14 +460,17 @@ export class Chats extends Context.Service<
         chatIds.reduceRight(
           (locked, id) => exclusively(id, locked),
           Effect.gen(function* () {
-            const found = Arr.getSomes(yield* Effect.forEach(chatIds, store.find));
-            const copies = yield* Effect.forEach(found, ({ chat }) =>
+            const stored = Effect.map(Effect.forEach(chatIds, store.find), Arr.getSomes);
+            yield* Effect.forEach(yield* stored, ({ chat }) => stopTurn(chat), {
+              concurrency: DELETE_CONCURRENCY,
+            });
+            const found = yield* stored;
+            const copies = yield* Effect.forEach(found, (each) =>
               Effect.map(
-                worktrees.find(chat.workingProjectId),
-                Option.map((worktree) => ({ worktree, discarded: discard.includes(chat.id) })),
+                worktrees.find(each.chat.workingProjectId),
+                Option.map((copy) => ({ ...each, copy })),
               ),
             );
-            yield* Effect.forEach(found, ({ chat }) => stopTurn(chat), { concurrency: DELETE_CONCURRENCY });
             yield* Effect.forEach(chatIds, (id) => FiberMap.remove(retries, id));
             yield* remove.pipe(Effect.onError(() => Effect.forEach(chatIds, retryUnsaved)));
             yield* cleanups.start;
@@ -485,7 +488,11 @@ export class Chats extends Context.Service<
             yield* listChanged;
             const kept = yield* Effect.forEach(
               Arr.getSomes(copies),
-              ({ worktree, discarded }) => worktrees.remove(worktree, discarded),
+              Effect.fnUntraced(function* ({ chat, session, copy }) {
+                const driver = drivers.get(chat.provider);
+                if (driver && Option.isSome(session)) yield* driver.release(session.value);
+                return yield* worktrees.remove(copy, discard.includes(chat.id));
+              }),
               { concurrency: DELETE_CONCURRENCY },
             );
             return { deleted: found.map(({ chat }) => chat.id), kept: Arr.getSomes(kept) };
@@ -605,7 +612,6 @@ export class Chats extends Context.Service<
               deleted: removed.flatMap(({ deleted }) => deleted),
               kept: removed.flatMap(({ kept }) => kept),
             })),
-            Effect.ensuring(listChanged),
             Effect.uninterruptible,
           ),
         ),

@@ -5,7 +5,8 @@ import { useMutation, useSuspenseQuery } from "@tanstack/react-query";
 import { useNavigate } from "@tanstack/react-router";
 import { createContext, type ReactNode, use, useState } from "react";
 import { forgetProject } from "#renderer/features/projects/project-memory.ts";
-import { useToastKeptCopies, useUnsavedCopies } from "#renderer/features/worktrees/use-unsaved-copies.ts";
+import { useCopyDeletion } from "#renderer/features/worktrees/use-copy-deletion.ts";
+import { useToastKeptCopies } from "#renderer/features/worktrees/use-toast-kept-copies.ts";
 import { useStarlight } from "#renderer/lib/context.ts";
 import { chatDraft, discardProjectDrafts, useDraftChats } from "./chat-drafts.ts";
 import { formatChats } from "./format-chats.ts";
@@ -26,7 +27,6 @@ const ConfirmDeleteProject = createContext<((deletion: Deletion) => void) | null
 export const DeleteProjectProvider = ({ children }: { readonly children: ReactNode }) => {
   const [deletion, setDeletion] = useState<Deletion | null>(null);
   const { mutations } = useStarlight();
-  const { unsaved, notice } = useUnsavedCopies(deletion?.chatIds ?? [], deletion !== null);
   const toastKept = useToastKeptCopies();
   const remove = useMutation({
     ...mutations.deleteProject(),
@@ -39,11 +39,12 @@ export const DeleteProjectProvider = ({ children }: { readonly children: ReactNo
     },
   });
   const navigate = useNavigate();
-  const confirm = async (discard: ReadonlyArray<string>) => {
+  const removeProject = async (discard: ReadonlyArray<string>) => {
     if (!deletion) return;
     await navigate({ to: "/settings" });
     remove.mutate({ projectId: deletion.project.id, discard });
   };
+  const { notice, actions } = useCopyDeletion(deletion?.chatIds ?? [], removeProject);
 
   return (
     <ConfirmDeleteProject value={setDeletion}>
@@ -55,12 +56,7 @@ export const DeleteProjectProvider = ({ children }: { readonly children: ReactNo
         subject={deletion?.project.name ?? ""}
         message={deletion ? `${deletion.message}${notice}` : ""}
         icon={Delete02Icon}
-        onConfirm={() => confirm([])}
-        alternative={
-          unsaved.length > 0
-            ? { action: "Delete unsaved work too", onConfirm: () => confirm(unsaved) }
-            : undefined
-        }
+        {...actions}
       />
     </ConfirmDeleteProject>
   );

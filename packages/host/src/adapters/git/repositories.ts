@@ -27,7 +27,7 @@ const GIT_LIMITS = { timeout: 30_000, maxBuffer: 64 * 1024 * 1024 };
 const FETCH_LIMITS = {
   ...GIT_LIMITS,
   timeout: 60_000,
-  env: { ...process.env, GIT_TERMINAL_PROMPT: "0" },
+  env: { GIT_TERMINAL_PROMPT: "0" },
 };
 const WORKTREE_LIMITS = { ...GIT_LIMITS, timeout: 600_000 };
 

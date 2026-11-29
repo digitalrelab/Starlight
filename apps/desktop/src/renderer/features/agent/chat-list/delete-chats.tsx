@@ -6,7 +6,8 @@ import { createContext, type ReactNode, use, useState } from "react";
 import { chatDraft, discardDraftChat } from "#renderer/features/agent/chat-drafts.ts";
 import { formatChats } from "#renderer/features/agent/format-chats.ts";
 import { newChatLink } from "#renderer/features/navigation/chat-links.ts";
-import { useToastKeptCopies, useUnsavedCopies } from "#renderer/features/worktrees/use-unsaved-copies.ts";
+import { useCopyDeletion } from "#renderer/features/worktrees/use-copy-deletion.ts";
+import { useToastKeptCopies } from "#renderer/features/worktrees/use-toast-kept-copies.ts";
 import { useStarlight } from "#renderer/lib/context.ts";
 import { formatCount } from "#renderer/lib/format.ts";
 import { useOpenChatItemId } from "./chat-items.ts";
@@ -37,7 +38,6 @@ const DeleteChatsDialog = ({ title, chats, drafts, onClose }: Props) => {
   const navigate = useNavigate();
   const { projectId } = useParams({ strict: false });
   const openId = useOpenChatItemId();
-  const { unsaved, notice } = useUnsavedCopies(chats, chats.length > 0);
   const toastKept = useToastKeptCopies();
   const remove = useMutation({
     ...mutations.deleteChats(),
@@ -50,13 +50,14 @@ const DeleteChatsDialog = ({ title, chats, drafts, onClose }: Props) => {
     onError: (error, { chatIds }) => toastUndeleted(chatIds.length, error.message),
   });
 
-  const confirm = async (discard: ReadonlyArray<string>) => {
+  const removeAll = async (discard: ReadonlyArray<string>) => {
     if (projectId && openId && (chats.includes(openId) || drafts.includes(openId))) {
       await navigate(newChatLink(projectId));
     }
     for (const id of drafts) discardDraftChat(id);
     if (chats.length > 0) remove.mutate({ chatIds: chats, discard });
   };
+  const { notice, actions } = useCopyDeletion(chats, removeAll);
 
   return (
     <ConfirmDialog
@@ -67,12 +68,7 @@ const DeleteChatsDialog = ({ title, chats, drafts, onClose }: Props) => {
       shortenSubject
       message={`This can’t be undone.${notice}`}
       icon={Delete02Icon}
-      onConfirm={() => confirm([])}
-      alternative={
-        unsaved.length > 0
-          ? { action: "Delete unsaved work too", onConfirm: () => confirm(unsaved) }
-          : undefined
-      }
+      {...actions}
     />
   );
 };

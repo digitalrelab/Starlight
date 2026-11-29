@@ -29,6 +29,7 @@ import {
   ProjectStore,
   type SourceDriver,
   SourceDrivers,
+  type ProjectCopy,
   type SourceEntry,
   type Worktree,
 } from "./ports.ts";
@@ -109,9 +110,9 @@ export class Projects extends Context.Service<
     readonly createCopy: (
       project: Project,
       mount: Mount,
-      worktree: Omit<Worktree, "projectId">,
-    ) => Effect.Effect<Worktree, never, CurrentActor>;
-    readonly removeCopy: (worktree: Worktree) => Effect.Effect<void, never, CurrentActor>;
+      worktree: Worktree,
+    ) => Effect.Effect<ProjectCopy, never, CurrentActor>;
+    readonly removeCopy: (copy: ProjectCopy) => Effect.Effect<void, never, CurrentActor>;
     readonly list: Effect.Effect<ReadonlyArray<Project>>;
     readonly copies: Effect.Effect<ReadonlyArray<Project>>;
     readonly all: Effect.Effect<ReadonlyArray<Project>>;
@@ -252,10 +253,10 @@ export class Projects extends Context.Service<
           yield* recordChange(project.id, "CreateProject", { root: mount.root });
           return project;
         }),
-        createCopy: Effect.fn("Projects.createCopy")(function* (project, mount, created) {
-          const worktree = yield* store.createCopy({ name: project.name, mount: mount.name }, created);
-          yield* recordChange(worktree.projectId, "CreateWorktree", created);
-          return worktree;
+        createCopy: Effect.fn("Projects.createCopy")(function* (project, mount, worktree) {
+          const copy = yield* store.createCopy({ name: project.name, mount: mount.name }, worktree);
+          yield* recordChange(copy.projectId, "CreateWorktree", worktree);
+          return copy;
         }),
         removeCopy: Effect.fn("Projects.removeCopy")(function* ({ projectId, folder }) {
           yield* store.remove(projectId);

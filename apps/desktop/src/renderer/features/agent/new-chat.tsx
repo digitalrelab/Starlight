@@ -2,9 +2,9 @@ import { useMutation } from "@tanstack/react-query";
 import { useNavigate } from "@tanstack/react-router";
 import { useState } from "react";
 import { chatLink } from "#renderer/features/navigation/chat-links.ts";
-import { useWorkplace } from "#renderer/features/worktrees/use-workplace.ts";
-import { WorkplaceNotice } from "#renderer/features/worktrees/workplace-notice.tsx";
-import { WorkplacePicker } from "#renderer/features/worktrees/workplace-picker.tsx";
+import { CopyNotice } from "#renderer/features/worktrees/copy-notice.tsx";
+import { CopyPicker } from "#renderer/features/worktrees/copy-picker.tsx";
+import { useCopyChoice } from "#renderer/features/worktrees/use-copy-choice.ts";
 import { useStarlight } from "#renderer/lib/context.ts";
 import { chatDraft, useKeepDraftChatOnLeave } from "./chat-drafts.ts";
 import { ModelComposer } from "./model-composer.tsx";
@@ -20,7 +20,7 @@ export const NewChat = ({ projectId, draftId }: Props) => {
   const start = useMutation(mutations.startChat());
   const [id] = useState(() => draftId ?? crypto.randomUUID());
   useKeepDraftChatOnLeave(id, projectId);
-  const workplace = useWorkplace(projectId);
+  const choice = useCopyChoice(projectId);
   const copying = start.isPending && start.variables.base !== null;
 
   return (
@@ -29,9 +29,9 @@ export const NewChat = ({ projectId, draftId }: Props) => {
         projectId={projectId}
         draft={chatDraft(id)}
         placeholder="Ask Starlight…"
-        workplace={<WorkplacePicker workplace={workplace} />}
+        actions={<CopyPicker choice={choice} />}
         onSubmit={async (text, model) => {
-          const base = await workplace.resolveBase();
+          const base = await choice.resolveBase();
           const chat = await start.mutateAsync({ projectId, text, model, base });
           await navigate(chatLink(chat));
         }}
@@ -41,7 +41,7 @@ export const NewChat = ({ projectId, draftId }: Props) => {
           Making a separate copy…
         </p>
       ) : (
-        <WorkplaceNotice workplace={workplace} />
+        <CopyNotice choice={choice} />
       )}
     </div>
   );

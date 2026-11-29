@@ -220,9 +220,12 @@ export interface WorktreeBranch {
 }
 
 export interface Worktree extends WorktreeBranch {
-  readonly projectId: ProjectId;
   readonly repository: EntryRef;
   readonly folder: EntryRef;
+}
+
+export interface ProjectCopy extends Worktree {
+  readonly projectId: ProjectId;
 }
 
 export interface RepositoryDriver {
@@ -437,9 +440,9 @@ export class ProjectStore extends Context.Service<
     }) => Effect.Effect<Project>;
     readonly createCopy: (
       input: { readonly name: string; readonly mount: string },
-      worktree: Omit<Worktree, "projectId">,
-    ) => Effect.Effect<Worktree>;
-    readonly findWorktree: (id: ProjectId) => Effect.Effect<Option.Option<Worktree>>;
+      worktree: Worktree,
+    ) => Effect.Effect<ProjectCopy>;
+    readonly findCopy: (id: ProjectId) => Effect.Effect<Option.Option<ProjectCopy>>;
     readonly rename: (id: ProjectId, name: string) => Effect.Effect<void>;
     readonly setIcon: (id: ProjectId, icon: ProjectIcon) => Effect.Effect<void>;
     readonly remove: (id: ProjectId) => Effect.Effect<void>;
@@ -620,6 +623,7 @@ export interface AgentProviderDriver {
   readonly hasUpdate: Effect.Effect<boolean>;
   readonly update: Effect.Effect<void, Error>;
   readonly cancelSetup: Effect.Effect<void>;
+  readonly release: (session: string) => Effect.Effect<void>;
   readonly forget: (session: string) => Effect.Effect<void, Error>;
   readonly canLimitReplies: boolean;
   readonly respond: (input: AgentTurnInput) => Stream.Stream<AgentTurnEvent, AgentTurnFailed>;
