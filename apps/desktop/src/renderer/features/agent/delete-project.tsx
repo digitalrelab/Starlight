@@ -9,14 +9,10 @@ import { useStarlight } from "#renderer/lib/context.ts";
 import { chatDraft, discardProjectDrafts, useDraftChats } from "./chat-drafts.ts";
 import { formatChats } from "./format-chats.ts";
 
-const messageOf = (chatCount: number, draftCount: number) =>
-  [
-    ...(chatCount + draftCount > 0
-      ? [`This also deletes ${formatChats(chatCount, draftCount)} for good.`]
-      : []),
-    ...(chatCount > 0 ? ["Any reply in progress stops."] : []),
-    "Your files aren’t deleted.",
-  ].join(" ");
+const messageOf = (chatCount: number, draftCount: number) => {
+  const message = "This can’t be undone. Your files aren’t deleted.";
+  return chatCount + draftCount > 0 ? `Includes ${formatChats(chatCount, draftCount)}. ${message}` : message;
+};
 
 export const DeleteProject = ({ project }: { readonly project: Project }) => {
   const [confirming, setConfirming] = useState(false);
