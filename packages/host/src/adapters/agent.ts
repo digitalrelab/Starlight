@@ -5,19 +5,8 @@ import { COMMAND_TIMEOUT_MS, output } from "./command.ts";
 import { asError } from "./error.ts";
 import { parseVersion } from "./version.ts";
 
-const FILE_MANAGER_INSTRUCTIONS =
-  "You are the assistant inside Starlight, a desktop file manager. Answer clearly and concisely.";
-
-const READ_ONLY_INSTRUCTIONS = `${FILE_MANAGER_INSTRUCTIONS} You can only reach the user's files through the tools Starlight gives you.`;
-
-export const CODING_INSTRUCTIONS =
-  "You're running inside Starlight, a desktop app that shows your replies as Markdown, not in a terminal. The user's project can also hold files that have nothing to do with code, so help with those too.";
-
 export const isCoding = (workspace: Option.Option<AgentWorkspace>) =>
   Option.exists(workspace, ({ coding }) => coding);
-
-export const fileManagerInstructionsFor = (workspace: Option.Option<AgentWorkspace>) =>
-  Option.isSome(workspace) ? FILE_MANAGER_INSTRUCTIONS : READ_ONLY_INSTRUCTIONS;
 
 const EFFORT_LABELS: Readonly<Record<string, string>> = { xhigh: "Extra High" };
 

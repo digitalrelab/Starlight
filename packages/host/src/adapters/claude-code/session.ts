@@ -10,9 +10,9 @@ import {
   startup,
 } from "@anthropic-ai/claude-agent-sdk";
 import type { ModelChoice } from "@starlight/contracts";
-import type { AgentToolkit, AgentWorkspace } from "@starlight/core";
+import { agentInstructionsFor, type AgentToolkit, type AgentWorkspace } from "@starlight/core";
 import { Effect, Option } from "effect";
-import { CODING_INSTRUCTIONS, fileManagerInstructionsFor, isCoding } from "#adapters/agent.ts";
+import { isCoding } from "#adapters/agent.ts";
 import { makeStop } from "#adapters/stop-process.ts";
 import { actionOf, WORKSPACE_TOOLS } from "./actions.ts";
 import { isEffort } from "./models.ts";
@@ -49,10 +49,12 @@ export const setupKey = Option.match({
   onSome: ({ folders, coding }: AgentWorkspace) => JSON.stringify([folders, coding]),
 });
 
-const systemPromptFor = (workspace: Option.Option<AgentWorkspace>): NonNullable<Options["systemPrompt"]> =>
-  isCoding(workspace)
-    ? { type: "preset", preset: "claude_code", append: CODING_INSTRUCTIONS, snapshot: false }
-    : { type: "custom", prompt: fileManagerInstructionsFor(workspace), snapshot: false };
+const systemPromptFor = (workspace: Option.Option<AgentWorkspace>): NonNullable<Options["systemPrompt"]> => {
+  const instructions = agentInstructionsFor(workspace);
+  return isCoding(workspace)
+    ? { type: "preset", preset: "claude_code", append: instructions, snapshot: false }
+    : { type: "custom", prompt: instructions, snapshot: false };
+};
 
 const REFUSED = { behavior: "deny", message: "This wasn't allowed." } as const;
 

@@ -37,10 +37,7 @@ const toCallToolResult = ({ content, failed }: AgentToolResult): CallToolResult 
 
 const createServer = (initial: AgentToolkit) => {
   let toolkit = initial;
-  const instance = new McpServer(
-    { name: SERVER, version: "1" },
-    { capabilities: { tools: {} }, instructions: initial.instructions },
-  );
+  const instance = new McpServer({ name: SERVER, version: "1" }, { capabilities: { tools: {} } });
   instance.server.setRequestHandler(ListToolsRequestSchema, () => ({
     tools: toolkit.tools.map(({ name, description, parameters }) => ({
       name,

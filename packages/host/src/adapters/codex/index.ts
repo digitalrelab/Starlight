@@ -18,7 +18,7 @@ import { baseInstructionsFor } from "./base-instructions.ts";
 import { type Connection, findExecutable, makeConnector, perConnection } from "./connection.ts";
 import { type Permissions, permissionsFor } from "./permissions.ts";
 import { type Model, type Notification, type Reply, RequestRefused, turnIdOf } from "./protocol.ts";
-import { answerToolCalls, threadTools } from "./tools.ts";
+import { answerToolCalls, dynamicToolsOf } from "./tools.ts";
 import { makeUsage } from "./usage.ts";
 
 const decodeChannel = Schema.decodeUnknownSync(
@@ -139,15 +139,14 @@ export const makeCodexDriver = (workingDirectory: string): AgentProviderDriver =
       connection.threads.delete(session.value);
       await connection.server.request("thread/unsubscribe", { threadId: session.value });
     }
-    const { dynamicTools, ...instructions } = threadTools(toolkit);
-    const params = { ...thread, model: model.model, baseInstructions, ...instructions };
+    const params = { ...thread, model: model.model, baseInstructions, developerInstructions: "" };
     const { thread: opened, activePermissionProfile } = await (Option.isSome(session)
       ? connection.server.request("thread/resume", {
           ...params,
           threadId: session.value,
           excludeTurns: true,
         })
-      : connection.server.request("thread/start", { ...params, dynamicTools }));
+      : connection.server.request("thread/start", { ...params, dynamicTools: dynamicToolsOf(toolkit) }));
     if (profile !== null && activePermissionProfile?.id !== profile) {
       throw new Error(FILE_ACCESS_NOT_BLOCKED);
     }

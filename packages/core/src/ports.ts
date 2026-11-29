@@ -514,7 +514,6 @@ export interface AgentStep {
 }
 
 export interface AgentToolkit {
-  readonly instructions: string;
   readonly tools: ReadonlyArray<AgentTool>;
   readonly call: (name: string, input: unknown, stepId: string | null) => Effect.Effect<AgentToolResult>;
   readonly step: (name: string, input: unknown) => Effect.Effect<AgentStep>;

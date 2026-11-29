@@ -1,15 +1,16 @@
-import type { AgentWorkspace } from "@starlight/core";
+import { agentInstructionsFor, type AgentWorkspace } from "@starlight/core";
 import { Effect, Option, Schema } from "effect";
-import { CODING_INSTRUCTIONS, fileManagerInstructionsFor, isCoding } from "#adapters/agent.ts";
+import { isCoding } from "#adapters/agent.ts";
 import { COMMAND_TIMEOUT_MS, completeOutput } from "#adapters/command.ts";
 import { type Connection, perConnection } from "./connection.ts";
 
 const CATALOG_LIMIT = 16 * 1024 * 1024;
 
-const ROLE_INSTRUCTIONS = "These instructions replace any earlier ones about your role.";
-
 const SANDBOX_INSTRUCTIONS =
   "If your commands run in a read-only sandbox without network access, the user can allow any command to run outside it. When a command in that sandbox needs to change files or use the network, run it with sandbox_permissions set to require_escalated, so Starlight asks the user. Do this the first time, without trying the sandbox first. Never say that the sandbox stops you from doing something before you've asked this way.";
+
+const LATEST_INSTRUCTIONS =
+  "These instructions replace any earlier ones about your role, this project and your access to it.";
 
 const Catalog = Schema.fromJsonString(
   Schema.Struct({
@@ -28,24 +29,25 @@ const readCodingPrompts = perConnection(({ server }) =>
   ),
 );
 
-const roleFor = (connection: Connection, model: string, workspace: Option.Option<AgentWorkspace>) => {
-  const fileManager = fileManagerInstructionsFor(workspace);
-  if (!isCoding(workspace)) return Effect.succeed(fileManager);
-  return Effect.tryPromise(() => readCodingPrompts(connection)).pipe(
+const codingPromptFor = (connection: Connection, model: string) =>
+  Effect.tryPromise(() => readCodingPrompts(connection)).pipe(
     Effect.flatMap((prompts) => Effect.fromNullishOr(prompts.get(model))),
-    Effect.map((prompt) => `${prompt}\n\n${CODING_INSTRUCTIONS}`),
     Effect.tapError((error) =>
       Effect.logWarning(`Codex's coding prompt for ${model} could not be read`, error),
     ),
-    Effect.orElseSucceed(() => fileManager),
+    Effect.option,
   );
-};
 
 export const baseInstructionsFor = (
   connection: Connection,
   model: string,
   workspace: Option.Option<AgentWorkspace>,
 ) =>
-  Effect.map(roleFor(connection, model, workspace), (role) =>
-    [role, ROLE_INSTRUCTIONS, ...(Option.isSome(workspace) ? [SANDBOX_INSTRUCTIONS] : [])].join(" "),
+  Effect.map(isCoding(workspace) ? codingPromptFor(connection, model) : Effect.succeedNone, (codingPrompt) =>
+    [
+      ...Option.toArray(codingPrompt),
+      agentInstructionsFor(workspace),
+      ...(Option.isSome(workspace) ? [SANDBOX_INSTRUCTIONS] : []),
+      LATEST_INSTRUCTIONS,
+    ].join("\n\n"),
   );
