@@ -11,7 +11,7 @@ const LOG_LIMIT = 100;
 const DEFAULT_LOG_LIMIT = 20;
 
 export const GIT_INSTRUCTIONS =
-  "The project can have several Git repositories, each with its own history and branches. Call git_status to see them and what changed in each one, git_diff to see the changes, and git_log to see the history. Work out which ones the user means. If it isn't clear, ask before you change anything.";
+  "The project can have several Git repositories, each with its own history and branches. Work out which ones the user means. If it isn't clear, ask before you change anything.";
 
 export const GIT_COMMAND_INSTRUCTIONS =
   "Before you run Git commands, call git_status for the repositories' full paths. Run Git commands inside the repository you change, and commit each one separately.";
