@@ -64,25 +64,20 @@ export class MediaLibrary extends Context.Service<
           located,
           (yield* driver.list(directory.id)).filter((entry) => entry.kind === "file"),
         );
-        const visuals = yield* catalog.directory("visuals", driver, directory, files);
-        return {
-          driver,
-          directory,
-          visuals,
-          media: files.filter((entry) => visuals.get(entry.id)?.thumbnail),
-        };
+        const thumbnails = yield* catalog.directory("thumbnail", driver, directory, files);
+        return { driver, directory, thumbnails, media: files.filter((entry) => thumbnails.has(entry.id)) };
       });
 
       const describe = Effect.fnUntraced(function* (
         source: SourceId,
         media: ReadonlyArray<IdentifiedEntry>,
-        visuals: ReadonlyMap<EntryId, ProbedFacts["visuals"]>,
+        thumbnails: ReadonlyMap<EntryId, ProbedFacts["thumbnail"]>,
         durations: ReadonlyMap<EntryId, ProbedFacts["duration"]>,
       ) {
         const placeholders = yield* catalog.processed("placeholder", media);
         const traits = yield* catalog.processed("traits", media);
         return media.flatMap((entry): ReadonlyArray<Media> => {
-          const thumbnail = visuals.get(entry.id)?.thumbnail;
+          const thumbnail = thumbnails.get(entry.id);
           if (!thumbnail) return [];
           return [
             {
@@ -100,9 +95,9 @@ export class MediaLibrary extends Context.Service<
         Effect.gen(function* () {
           const { source } = Arr.headNonEmpty(entries);
           const driver = yield* projects.driverFor(source);
-          const visuals = yield* catalog.probed("visuals", driver, entries);
-          const media = entries.filter((entry) => visuals.get(entry.id)?.thumbnail);
-          return yield* describe(source, media, visuals, yield* catalog.probed("duration", driver, media));
+          const thumbnails = yield* catalog.probed("thumbnail", driver, entries);
+          const media = entries.filter((entry) => thumbnails.has(entry.id));
+          return yield* describe(source, media, thumbnails, yield* catalog.probed("duration", driver, media));
         }).pipe(Effect.orElseSucceed((): ReadonlyArray<Media> => []));
 
       const processDirectory = (projectId: ProjectId, requested: EntryRef) =>
@@ -129,9 +124,9 @@ export class MediaLibrary extends Context.Service<
       return MediaLibrary.of({
         list: Effect.fn("MediaLibrary.list")(function* (projectId, requested) {
           if (!requested) return [];
-          const { driver, directory, visuals, media } = yield* locate(projectId, requested);
+          const { driver, directory, thumbnails, media } = yield* locate(projectId, requested);
           const durations = yield* catalog.directory("duration", driver, directory, media);
-          return yield* describe(directory.source, media, visuals, durations);
+          return yield* describe(directory.source, media, thumbnails, durations);
         }),
         known: Effect.fn("MediaLibrary.known")(function* (entries) {
           const sources = Object.values(Arr.groupBy(entries.filter(isIdentified), ({ source }) => source));

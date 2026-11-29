@@ -532,22 +532,20 @@ export const migrations = Migrator.fromRecord({
       ) WITHOUT ROWID
     `;
   }),
-  "0034_visuals": Effect.gen(function* () {
+  "0034_thumbnails": Effect.gen(function* () {
     const sql = yield* SqlClient.SqlClient;
-    const withoutDimensions = sql`
-      SELECT file_id FROM entries
-      WHERE extension IN ('aac', 'aif', 'aiff', 'flac', 'm4a', 'mp3', 'oga', 'ogg', 'opus', 'pdf', 'wav', 'wma')
-    `;
     yield* sql`
-      UPDATE facts SET
-        fact = 'visuals',
-        value = CASE WHEN value IS NOT NULL THEN json_object(
-          'dimensions', json(CASE WHEN file_id IN (${withoutDimensions}) THEN 'null' ELSE value END),
-          'thumbnail', json(value)
-        ) END
-      WHERE fact = 'dimensions'
+      INSERT INTO facts (file_id, fact, size, modified_at, version, value)
+      SELECT file_id, 'thumbnail', size, modified_at, 1, value FROM facts
+      WHERE fact = 'dimensions' AND version = 3
     `;
-    yield* sql`DELETE FROM properties WHERE fact = 'dimensions' AND file_id IN (${withoutDimensions})`;
-    yield* sql`UPDATE properties SET fact = 'visuals' WHERE fact = 'dimensions'`;
+    const withoutDimensions = sql`
+      fact = 'dimensions' AND file_id IN (
+        SELECT file_id FROM entries
+        WHERE extension IN ('aac', 'aif', 'aiff', 'flac', 'm4a', 'mp3', 'oga', 'ogg', 'opus', 'pdf', 'wav', 'wma')
+      )
+    `;
+    yield* sql`DELETE FROM facts WHERE ${withoutDimensions}`;
+    yield* sql`DELETE FROM properties WHERE ${withoutDimensions}`;
   }),
 });
