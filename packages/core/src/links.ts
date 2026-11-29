@@ -25,7 +25,7 @@ import { Files } from "./files.ts";
 import { keepRunning } from "./keep-running.ts";
 import { CurrentActor, EntryStore, versionOf } from "./ports.ts";
 import { ownerOf, Projects, statIfExists } from "./projects.ts";
-import { type MovedLink, type Relocation, trackRelocations } from "./relocations.ts";
+import { type MovedLink, pathKey, type Relocation, trackRelocations } from "./relocations.ts";
 import { decodeLossless, decodeText } from "./text.ts";
 
 const MARKDOWN: Condition = { _tag: "Kind", kinds: ["markdown"] };
@@ -91,10 +91,10 @@ export class Links extends Context.Service<
         }
         if (replacements.length === 0) return undefined;
         const content = yield* decoded.encode(replaceDestinations(decoded.text, replacements));
-        return {
-          links: replacements.length,
-          write: files.write(owner.project.id, document, content, versionOf(entry)),
-        };
+        return files.write(owner.project.id, document, content, versionOf(entry)).pipe(
+          Effect.as(replacements.length),
+          Effect.mapError((error) => ({ name: entry.name, error })),
+        );
       });
 
       const documentsIn = Effect.fnUntraced(function* (
@@ -111,7 +111,7 @@ export class Links extends Context.Service<
         const indexed = found.map(({ source, id }): EntryRef => ({ source, id }));
         const documents = [...indexed, ...indexed.map(tracked.now), ...relocations.map(({ to }) => to)]
           .filter(({ id }) => fileKindOf(id) === "markdown")
-          .map((ref) => [JSON.stringify([ref.source, ref.id]), ref] as const);
+          .map((ref) => [pathKey(ref), ref] as const);
         return [...new Map(documents).values()];
       });
 
@@ -126,13 +126,11 @@ export class Links extends Context.Service<
           Effect.uninterruptibleMask((restore) =>
             restore(plan(tracked, owners, document)).pipe(
               Effect.orElseSucceed(() => undefined),
-              Effect.flatMap((planned) =>
-                planned ? Effect.as(planned.write, planned.links) : Effect.succeed(0),
-              ),
-              Effect.retry({ while: ({ _tag }) => _tag === "VersionConflict", times: RETRIES }),
+              Effect.flatMap((write) => write ?? Effect.succeed(0)),
+              Effect.retry({ while: ({ error }) => error._tag === "VersionConflict", times: RETRIES }),
               Effect.match({
                 onSuccess: (links) => void updated.push(links),
-                onFailure: () => void failed.push(document.id.slice(document.id.lastIndexOf("/") + 1)),
+                onFailure: ({ name }) => void failed.push(name),
               }),
             ),
           );
