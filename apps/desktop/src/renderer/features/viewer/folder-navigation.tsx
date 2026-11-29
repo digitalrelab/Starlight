@@ -99,7 +99,7 @@ export const FolderNavigation = ({
                 token={media?.get(entry.fileId)?.token ?? null}
                 size={ICON_SIZE}
               />
-              <EntryName name={entry.name} />
+              <EntryName entry={entry} />
               <UnsavedMark entry={entry} />
             </li>
           );
