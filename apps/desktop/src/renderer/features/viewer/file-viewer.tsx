@@ -125,7 +125,7 @@ export const FileViewer = ({ projectId, name, contents, file, composing, onShow,
               className="app-no-drag"
             />
           ) : null}
-          <span ref={setStatusSlot} className="flex shrink-0 items-center empty:hidden" />
+          <span ref={setStatusSlot} className="contents" />
         </Theater.Title>
         <Theater.End className="app-no-drag">
           {sequenced && !inspected ? (
