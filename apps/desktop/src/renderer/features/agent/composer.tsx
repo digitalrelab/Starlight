@@ -1,26 +1,32 @@
 import { StopIcon } from "@hugeicons-pro/core-solid-rounded";
 import { ArrowUp02Icon } from "@hugeicons-pro/core-stroke-rounded";
+import type { ChatPrompt } from "@starlight/client";
 import { MarkdownEditor } from "@starlight/markdown/editor";
-import { type Store, useStore } from "@starlight/store";
+import { useStore } from "@starlight/store";
 import { Icon, IconButton, ScrollArea } from "@starlight/ui";
-import { type ReactNode, useState } from "react";
+import { type ReactNode, useState, useTransition } from "react";
 import { useFollowLink } from "#renderer/features/references/use-follow-link.ts";
 import { useMentions } from "#renderer/features/references/use-mentions.tsx";
+import type { ChatDraft } from "./chat-drafts.ts";
+import { ComposerImages } from "./composer-images.tsx";
+import { addDraftImages, deleteDraftImages, readDraftImages, useDraftImages } from "./draft-images.ts";
 
 const STOP_ICON_SIZE = 12;
 const STOP_SHORTCUT = ["Escape"];
+
+const messageOf = (cause: unknown) => (cause instanceof Error ? cause.message : String(cause));
 
 const projectBase = (id: string | null) => (id === null ? null : ({ _tag: "Project", id } as const));
 
 interface Props {
   readonly projectId: string | null;
   readonly workingProjectId?: string | null;
-  readonly draft: Store<string>;
+  readonly draft: ChatDraft;
   readonly placeholder: string;
   readonly onStop?: (() => void) | undefined;
   readonly autoFocus?: boolean;
   readonly actions?: ReactNode;
-  readonly onSubmit: (text: string) => Promise<unknown>;
+  readonly onSubmit: (prompt: ChatPrompt) => Promise<unknown>;
 }
 
 export const Composer = ({
@@ -33,31 +39,49 @@ export const Composer = ({
   actions,
   onSubmit,
 }: Props) => {
-  const text = useStore(draft);
+  const text = useStore(draft.text);
+  const images = useDraftImages(draft);
   const [generation, setGeneration] = useState(0);
   const [pending, setPending] = useState(false);
+  const [adding, startAdding] = useTransition();
   const [error, setError] = useState<string | null>(null);
   const mentions = useMentions({ projectId, relativeTo: projectBase(projectId) }, workingProjectId);
   const followLink = useFollowLink(projectBase(workingProjectId));
-  const ready = text.trim() !== "" && !onStop && !pending;
+  const empty = text.trim() === "" && images?.length === 0;
+  const ready = images !== null && !empty && !onStop && !pending && !adding;
 
   const replace = (next: string) => {
-    draft.set(next);
+    draft.text.set(next);
     setGeneration((count) => count + 1);
   };
 
   const submit = () => {
     if (!ready) return;
+    const ids = images.map(({ id }) => id);
     setPending(true);
     setError(null);
     replace("");
-    onSubmit(text.trim())
+    draft.images.set([]);
+    readDraftImages(images)
+      .then((contents) => onSubmit({ text: text.trim(), images: contents }))
+      .then(() => deleteDraftImages(ids))
       .catch((cause: unknown) => {
-        const typed = draft.get();
-        replace(typed === "" ? text : `${text}\n\n${typed}`);
-        setError(cause instanceof Error ? cause.message : String(cause));
+        replace([text, draft.text.get()].filter((part) => part !== "").join("\n\n"));
+        draft.images.set([...ids, ...draft.images.get()]);
+        setError(messageOf(cause));
       })
       .finally(() => setPending(false));
+  };
+
+  const addImages = (files: ReadonlyArray<File>) => {
+    setError(null);
+    startAdding(() => addDraftImages(draft, files).catch((cause: unknown) => setError(messageOf(cause))));
+  };
+
+  const removeImage = (removed: string) => {
+    setError(null);
+    draft.images.set(draft.images.get().filter((id) => id !== removed));
+    deleteDraftImages([removed]);
   };
 
   return (
@@ -69,6 +93,7 @@ export const Composer = ({
           submit();
         }}
       >
+        {images && images.length > 0 ? <ComposerImages images={images} onRemove={removeImage} /> : null}
         <ScrollArea className="-my-0.5 max-h-[min(16rem,35dvh)]" contentClassName="px-1 py-0.5">
           <MarkdownEditor
             key={generation}
@@ -79,7 +104,8 @@ export const Composer = ({
             placeholder={placeholder}
             autoFocus={autoFocus || generation > 0}
             extensions={mentions.extension}
-            onChange={(read) => draft.set(read())}
+            onChange={(read) => draft.text.set(read())}
+            onPasteFiles={addImages}
             onSubmit={submit}
             onCancel={onStop}
             onFollowLink={followLink}
@@ -102,7 +128,11 @@ export const Composer = ({
           )}
         </div>
       </form>
-      {error ? <p className="text-sm text-danger">{error}</p> : null}
+      {error ? (
+        <p role="alert" className="text-sm text-danger">
+          {error}
+        </p>
+      ) : null}
     </div>
   );
 };

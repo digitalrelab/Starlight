@@ -80,9 +80,9 @@ export const ChatView = ({ chatId, item }: Props) => {
                 draft={chatDraft(chatId)}
                 placeholder="Reply…"
                 onStop={detail.draft === null ? undefined : () => stop.mutate(chatId)}
-                onSubmit={(text, model) => {
+                onSubmit={(prompt, model) => {
                   transcript.current?.scrollToEnd();
-                  return send.mutateAsync({ chatId, text, model });
+                  return send.mutateAsync({ chatId, prompt, model });
                 }}
               />
             </div>

@@ -29,9 +29,9 @@ export const NewChat = ({ projectId, draftId }: Props) => {
         draft={chatDraft(id)}
         placeholder="Ask Starlight…"
         actions={<CopyPicker choice={choice} />}
-        onSubmit={async (text, model) => {
+        onSubmit={async (prompt, model) => {
           const base = await choice.resolveBase();
-          const chat = await start.mutateAsync({ projectId, text, model, base });
+          const chat = await start.mutateAsync({ projectId, prompt, model, base });
           await navigate(chatLink(chat));
         }}
       />

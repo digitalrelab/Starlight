@@ -13,6 +13,7 @@ import type {
   StepTitle,
   Chat,
   ChatId,
+  ChatImageType,
   CreatableKind,
   Dimensions,
   EntryId,
@@ -543,12 +544,21 @@ export class PdfText extends Context.Service<
 
 export class CurrentActor extends Context.Service<CurrentActor, Actor>()("@starlight/core/CurrentActor") {}
 
-export type AgentToolContent =
-  | { readonly _tag: "Text"; readonly text: string }
-  | { readonly _tag: "Image"; readonly mediaType: string; readonly data: string };
+export interface AgentText {
+  readonly _tag: "Text";
+  readonly text: string;
+}
+
+export interface AgentImage {
+  readonly _tag: "Image";
+  readonly mediaType: ChatImageType;
+  readonly data: string;
+}
+
+export type AgentContent = AgentText | AgentImage;
 
 export interface AgentToolResult {
-  readonly content: ReadonlyArray<AgentToolContent>;
+  readonly content: ReadonlyArray<AgentContent>;
   readonly failed: boolean;
 }
 
@@ -579,7 +589,7 @@ export interface AgentWorkspace {
 }
 
 export interface AgentTurnInput {
-  readonly prompt: string;
+  readonly prompt: ReadonlyArray<AgentContent>;
   readonly session: Option.Option<string>;
   readonly model: ModelChoice;
   readonly toolkit: AgentToolkit;
@@ -733,10 +743,11 @@ export class ChatImageFailed extends Data.TaggedError("ChatImageFailed")<{ reado
 export class ChatImageStore extends Context.Service<
   ChatImageStore,
   {
-    readonly locate: (chatId: ChatId, image: FileId) => EntryRef;
+    readonly locate: (chatId: ChatId, image: FileId) => Effect.Effect<EntryRef>;
     readonly add: (
       chatId: ChatId,
       image: FileId,
+      type: ChatImageType,
       content: Uint8Array,
     ) => Effect.Effect<void, ChatImageFailed>;
     readonly remove: (chatId: ChatId) => Effect.Effect<void, ChatImageFailed>;

@@ -1,21 +1,33 @@
-import { mkdir, rm, writeFile } from "node:fs/promises";
-import { join } from "node:path";
-import { EntryId, LocalSource } from "@starlight/contracts";
+import { mkdir, readdir, rm, writeFile } from "node:fs/promises";
+import { join, parse } from "node:path";
+import { type ChatImageType, localRef } from "@starlight/contracts";
 import { ChatImageFailed, ChatImageStore } from "@starlight/core";
 import { Effect, Layer } from "effect";
+
+const EXTENSIONS: Readonly<Record<ChatImageType, string>> = {
+  "image/png": ".png",
+  "image/jpeg": ".jpg",
+  "image/gif": ".gif",
+  "image/webp": ".webp",
+};
 
 const attempt = (task: () => Promise<void>) =>
   Effect.tryPromise({ try: task, catch: (cause) => new ChatImageFailed({ cause }) });
 
 export const ChatImageStoreLive = (root: string) => {
   const folderOf = (chatId: string) => join(root, chatId);
-  const pathOf = (chatId: string, image: string) => join(folderOf(chatId), `${image}.png`);
   return Layer.succeed(ChatImageStore)({
-    locate: (chatId, image) => ({ source: LocalSource, id: EntryId.make(pathOf(chatId, image)) }),
-    add: (chatId, image, content) =>
+    locate: (chatId, image) =>
+      Effect.promise(async () => {
+        const folder = folderOf(chatId);
+        const names = await readdir(folder).catch((): Array<string> => []);
+        return localRef(join(folder, names.find((name) => parse(name).name === image) ?? image));
+      }),
+    add: (chatId, image, type, content) =>
       attempt(async () => {
-        await mkdir(folderOf(chatId), { recursive: true });
-        await writeFile(pathOf(chatId, image), content, { flag: "wx" });
+        const folder = folderOf(chatId);
+        await mkdir(folder, { recursive: true });
+        await writeFile(join(folder, image + EXTENSIONS[type]), content, { flag: "wx" });
       }),
     remove: (chatId) => attempt(() => rm(folderOf(chatId), { recursive: true, force: true })),
   });

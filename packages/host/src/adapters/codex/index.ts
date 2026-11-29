@@ -18,7 +18,7 @@ import { baseInstructionsFor } from "./base-instructions.ts";
 import { type Connection, findExecutable, makeConnector, perConnection } from "./connection.ts";
 import { type Permissions, permissionsFor } from "./permissions.ts";
 import { type Model, type Notification, type Reply, RequestRefused, turnIdOf } from "./protocol.ts";
-import { answerToolCalls, dynamicToolsOf } from "./tools.ts";
+import { answerToolCalls, dynamicToolsOf, inputOf } from "./tools.ts";
 import { makeUsage } from "./usage.ts";
 
 const decodeChannel = Schema.decodeUnknownSync(
@@ -337,7 +337,7 @@ export const makeCodexDriver = (workingDirectory: string): AgentProviderDriver =
               (starting = connection.server
                 .request("turn/start", {
                   threadId,
-                  input: [{ type: "text", text: prompt, text_elements: [] }],
+                  input: prompt.map(inputOf),
                   model: model.model,
                   effort,
                   summary: "concise",

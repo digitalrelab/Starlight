@@ -5,6 +5,7 @@ import {
   type AgentAccess,
   type ChatEvent,
   type ChatId,
+  type ChatPrompt,
   type CreatableKind,
   type EntryChange,
   type EntryIdentity,
@@ -229,8 +230,8 @@ export const createClient = (ports: PortSources) => {
     chats: {
       list: () => host((c) => c.ListChats()),
       get: (chatId: string) => host((c) => c.GetChat({ chatId: chat(chatId) })),
-      start: (projectId: string, text: string, model: ModelChoice, base: string | null) =>
-        host((c) => c.StartChat({ projectId: id(projectId), text, model, base })),
+      start: (projectId: string, prompt: ChatPrompt, model: ModelChoice, base: string | null) =>
+        host((c) => c.StartChat({ projectId: id(projectId), prompt, model, base })),
       access: () => host((c) => c.GetAgentAccess()),
       setAccess: (access: AgentAccess) => host((c) => c.SetAgentAccess({ access })),
       answerApproval: (chatId: string, approvalId: string, answer: ApprovalAnswer) =>
@@ -243,8 +244,8 @@ export const createClient = (ports: PortSources) => {
             secrets: secrets.map((secret) => Redacted.make(secret)),
           }),
         ),
-      send: (chatId: string, text: string, model: ModelChoice) =>
-        host((c) => c.SendMessage({ chatId: chat(chatId), text, model })),
+      send: (chatId: string, prompt: ChatPrompt, model: ModelChoice) =>
+        host((c) => c.SendMessage({ chatId: chat(chatId), prompt, model })),
       rename: (chatId: string, title: string) => host((c) => c.RenameChat({ chatId: chat(chatId), title })),
       stop: (chatId: string) => host((c) => c.StopReply({ chatId: chat(chatId) })),
       retrySetup: (chatId: string) => host((c) => c.RetrySetup({ chatId: chat(chatId) })),

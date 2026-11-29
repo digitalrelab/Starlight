@@ -3,37 +3,14 @@ import { cn, Skeleton } from "@starlight/ui";
 import { useQuery } from "@tanstack/react-query";
 import { type ReactNode, useState } from "react";
 import { embedSize } from "#renderer/features/viewer/embed-look.tsx";
-import { Notice } from "#renderer/features/viewer/media.tsx";
 import { useStarlight } from "#renderer/lib/context.ts";
 import { reveal } from "#renderer/lib/reveal.ts";
 import { fileUrl } from "#shared/files.ts";
 import { BouncingDots, DOT_TILE } from "./bouncing-dots.tsx";
-import { GeneratedImageActions } from "./generated-image-actions.tsx";
+import { ChatImageActions } from "./chat-image-actions.tsx";
+import { IMAGE_UNAVAILABLE } from "./chat-image-stage.tsx";
 
-export const GENERATED_IMAGE = "Generated image";
-const UNAVAILABLE = "Can’t open this image";
 const SQUARE = { width: 1, height: 1 };
-
-interface StageProps {
-  readonly chatId: string;
-  readonly imageId: FileId;
-}
-
-export const GeneratedImageStage = ({ chatId, imageId }: StageProps) => {
-  const { queries } = useStarlight();
-  const { data: source, isError } = useQuery(queries.chatImage(chatId, imageId));
-  const [broken, setBroken] = useState(false);
-  if (isError || broken) return <Notice kind="image">{UNAVAILABLE}</Notice>;
-  return source ? (
-    <img
-      src={fileUrl(source.token)}
-      alt={GENERATED_IMAGE}
-      draggable={false}
-      onError={() => setBroken(true)}
-      className="absolute inset-0 size-full object-scale-down"
-    />
-  ) : null;
-};
 
 interface Props {
   readonly chatId: string;
@@ -48,7 +25,7 @@ const GeneratedImage = ({ chatId, projectId, state, onOpen }: Props) => {
   const { data: source, isError } = useQuery(queries.chatImage(chatId, imageId));
   const [showsDots, setShowsDots] = useState(state._tag === "Generating");
   const [broken, setBroken] = useState(false);
-  if (isError || broken) return <p className="text-sm text-danger">{UNAVAILABLE}</p>;
+  if (isError || broken) return <p className="text-sm text-danger">{IMAGE_UNAVAILABLE}</p>;
   const url = source && fileUrl(source.token);
   return (
     <div className="flex flex-col gap-2">
@@ -84,7 +61,7 @@ const GeneratedImage = ({ chatId, projectId, state, onOpen }: Props) => {
       </button>
       <div role="group" aria-label="Image actions" className="-ml-1 flex h-control-sm gap-1">
         {state._tag === "Ready" ? (
-          <GeneratedImageActions size="sm" chatId={chatId} projectId={projectId} imageId={state.file} />
+          <ChatImageActions size="sm" chatId={chatId} projectId={projectId} imageId={state.file} />
         ) : null}
       </div>
     </div>

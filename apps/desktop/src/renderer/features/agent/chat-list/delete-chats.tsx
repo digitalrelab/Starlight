@@ -3,7 +3,7 @@ import { ConfirmDialog, toastFailure } from "@starlight/ui";
 import { useMutation } from "@tanstack/react-query";
 import { useNavigate, useParams } from "@tanstack/react-router";
 import { createContext, type ReactNode, use, useState } from "react";
-import { chatDraft, discardDraftChat } from "#renderer/features/agent/chat-drafts.ts";
+import { clearChatDraft, discardDraftChat } from "#renderer/features/agent/chat-drafts.ts";
 import { formatChats } from "#renderer/features/agent/format-chats.ts";
 import { newChatLink } from "#renderer/features/navigation/chat-links.ts";
 import { useCopyDeletion } from "#renderer/features/worktrees/use-copy-deletion.ts";
@@ -42,7 +42,7 @@ const DeleteChatsDialog = ({ title, chats, drafts, onClose }: Props) => {
   const remove = useMutation({
     ...mutations.deleteChats(),
     onSuccess: ({ deleted, kept }, { chatIds }) => {
-      for (const id of deleted) chatDraft(id).set("");
+      for (const id of deleted) clearChatDraft(id);
       toastKept(kept);
       const undeleted = chatIds.length - deleted.length;
       if (undeleted > 0) toastUndeleted(undeleted, "Try deleting again.");

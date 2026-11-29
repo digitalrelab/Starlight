@@ -1,4 +1,4 @@
-import type { Chat, ChatMessage, Draft } from "@starlight/client";
+import type { Chat, ChatMessage, Draft, FileId } from "@starlight/client";
 import { ScrollArea } from "@starlight/ui";
 import { elementScroll, observeElementRect, useVirtualizer, type Virtualizer } from "@tanstack/react-virtual";
 import { memo, type Ref, useEffect, useImperativeHandle, useLayoutEffect, useRef, useState } from "react";
@@ -10,6 +10,7 @@ import { EditedFiles } from "./edited-files.tsx";
 import { generatedImages } from "./generated-image.tsx";
 import { Message } from "./message.tsx";
 import { pictureEmbeds } from "./picture-embed.tsx";
+import { sentImages } from "./sent-image.tsx";
 import { TranscriptToggle } from "./use-transcript-panel.ts";
 
 const ESTIMATED_MESSAGE_HEIGHT = 120;
@@ -33,21 +34,29 @@ interface RowProps {
   readonly onOpen: (item: ChatItem) => void;
 }
 
-const Row = memo(({ chatId, projectId, workingProjectId, message, pending, retryable, onOpen }: RowProps) => (
-  <>
-    <Message
-      id={message.id}
-      role={message.role}
-      parts={message.parts}
-      pending={pending}
-      renderLink={referenceLinks(workingProjectId).render}
-      renderEmbed={pictureEmbeds(workingProjectId)}
-      renderImage={generatedImages(chatId, projectId, (image) => onOpen({ _tag: "Image", image }))}
-    />
-    {pending ? null : <EditedFiles message={message} onOpen={onOpen} />}
-    {retryable ? <RetrySetupButton chatId={chatId} /> : null}
-  </>
-));
+const imagesFor = ({ chatId, projectId, message, onOpen }: RowProps) => {
+  const open = (image: FileId) => onOpen({ _tag: "Image", image });
+  return message.role === "user" ? sentImages(chatId, open) : generatedImages(chatId, projectId, open);
+};
+
+const Row = memo((props: RowProps) => {
+  const { chatId, workingProjectId, message, pending, retryable, onOpen } = props;
+  return (
+    <>
+      <Message
+        id={message.id}
+        role={message.role}
+        parts={message.parts}
+        pending={pending}
+        renderLink={referenceLinks(workingProjectId).render}
+        renderEmbed={pictureEmbeds(workingProjectId)}
+        renderImage={imagesFor(props)}
+      />
+      {pending ? null : <EditedFiles message={message} onOpen={onOpen} />}
+      {retryable ? <RetrySetupButton chatId={chatId} /> : null}
+    </>
+  );
+});
 
 const useHold = (lastId: string | null, idle: boolean) => {
   const [heldAt, setHeldAt] = useState<string | null>();

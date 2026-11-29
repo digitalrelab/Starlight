@@ -1,6 +1,13 @@
-import { useStore } from "@starlight/store";
+import { type Store, useStore } from "@starlight/store";
 import { useEffect, useEffectEvent } from "react";
 import { anyString, defineStored, defineStoredFamily, json } from "#renderer/lib/storage.ts";
+import { deleteDraftImages, draftImageIds } from "./draft-images.ts";
+
+export interface ChatDraft {
+  readonly id: string;
+  readonly text: Store<string>;
+  readonly images: Store<ReadonlyArray<string>>;
+}
 
 export interface DraftChat {
   readonly id: string;
@@ -19,19 +26,38 @@ const toDraftChats = (value: unknown): ReadonlyArray<DraftChat> =>
 
 const draftChats = defineStored("draft-chats", json(toDraftChats), []);
 
-export const chatDraft = defineStoredFamily((chatId) => `chat-draft.${chatId}`, anyString, "");
+const draftText = defineStoredFamily((chatId) => `chat-draft.${chatId}`, anyString, "");
+
+export const chatDraft = (chatId: string): ChatDraft => ({
+  id: chatId,
+  text: draftText(chatId),
+  images: draftImageIds(chatId),
+});
+
+export const clearChatDraft = (chatId: string) => {
+  const { text, images } = chatDraft(chatId);
+  const ids = images.get();
+  text.set("");
+  images.set([]);
+  deleteDraftImages(ids);
+};
 
 const isBlank = (text: string) => text.trim() === "";
 
-export const useHasDraft = (chatId: string) => useStore(chatDraft(chatId), (text) => !isBlank(text));
+export const useHasDraft = (chatId: string) => {
+  const { text, images } = chatDraft(chatId);
+  const hasText = useStore(text, (value) => !isBlank(value));
+  const hasImages = useStore(images, (ids) => ids.length > 0);
+  return hasText || hasImages;
+};
 
 export const useDraftTitle = (chatId: string) =>
-  useStore(chatDraft(chatId), (text) => text.trim().split("\n", 1)[0] ?? "");
+  useStore(draftText(chatId), (text) => text.trim().split("\n", 1)[0] ?? "");
 
 export const useDraftChats = () => useStore(draftChats);
 
 export const discardDraftChat = (id: string) => {
-  chatDraft(id).set("");
+  clearChatDraft(id);
   const current = draftChats.get();
   const rest = current.filter((draft) => draft.id !== id);
   if (rest.length < current.length) draftChats.set(rest);
@@ -42,7 +68,8 @@ export const discardProjectDrafts = (projectId: string) => {
 };
 
 const keepDraftChat = (draft: DraftChat) => {
-  if (isBlank(chatDraft(draft.id).get())) return discardDraftChat(draft.id);
+  const { text, images } = chatDraft(draft.id);
+  if (isBlank(text.get()) && images.get().length === 0) return discardDraftChat(draft.id);
   const current = draftChats.get();
   const others = current.filter(({ id }) => id !== draft.id);
   const createdAt = current.find(({ id }) => id === draft.id)?.createdAt ?? draft.createdAt;

@@ -1,13 +1,20 @@
-import type { AgentToolkit, AgentToolResult } from "@starlight/core";
+import type { AgentContent, AgentImage, AgentToolkit, AgentToolResult } from "@starlight/core";
 import { Effect } from "effect";
 import type { Answerer } from "./app-server.ts";
+
+const dataUrlOf = ({ mediaType, data }: AgentImage) => `data:${mediaType};base64,${data}`;
+
+export const inputOf = (item: AgentContent) =>
+  item._tag === "Text"
+    ? { type: "text", text: item.text, text_elements: [] }
+    : { type: "image", url: dataUrlOf(item) };
 
 const toResponse = ({ content, failed }: AgentToolResult) => ({
   success: !failed,
   contentItems: content.map((item) =>
     item._tag === "Text"
       ? { type: "inputText", text: item.text }
-      : { type: "inputImage", imageUrl: `data:${item.mediaType};base64,${item.data}` },
+      : { type: "inputImage", imageUrl: dataUrlOf(item) },
   ),
 });
 

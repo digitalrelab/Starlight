@@ -14,6 +14,7 @@ import {
   type ApprovalAnswer,
   type AgentAccess,
   type ChatDetail,
+  type ChatPrompt,
   type CreatableKind,
   type Entry,
   type EntryIdentity,
@@ -394,15 +395,15 @@ const createMutations = (client: StarlightClient, queryClient: QueryClient, quer
     mutationOptions({
       mutationFn: ({
         projectId,
-        text,
+        prompt,
         model,
         base,
       }: {
         readonly projectId: string;
-        readonly text: string;
+        readonly prompt: ChatPrompt;
         readonly model: ModelChoice;
         readonly base: string | null;
-      }) => client.chats.start(projectId, text, model, base),
+      }) => client.chats.start(projectId, prompt, model, base),
     }),
 
   setAgentAccess: () =>
@@ -433,13 +434,13 @@ const createMutations = (client: StarlightClient, queryClient: QueryClient, quer
     mutationOptions({
       mutationFn: ({
         chatId,
-        text,
+        prompt,
         model,
       }: {
         readonly chatId: string;
-        readonly text: string;
+        readonly prompt: ChatPrompt;
         readonly model: ModelChoice;
-      }) => client.chats.send(chatId, text, model),
+      }) => client.chats.send(chatId, prompt, model),
     }),
 
   retrySetup: () => mutationOptions({ mutationFn: (chatId: string) => client.chats.retrySetup(chatId) }),

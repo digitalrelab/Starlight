@@ -35,6 +35,28 @@ export const ChatSummary = Schema.Struct({
 });
 export type ChatSummary = typeof ChatSummary.Type;
 
+export const ChatImageType = Schema.Literals(["image/png", "image/jpeg", "image/gif", "image/webp"]);
+export type ChatImageType = typeof ChatImageType.Type;
+
+export const isChatImageType = Schema.is(ChatImageType);
+
+export const MAX_PROMPT_IMAGES = 10;
+export const MAX_PROMPT_IMAGE_BYTES = 20 * 1024 ** 2;
+
+export const ChatPrompt = Schema.Struct({
+  text: Schema.String,
+  images: Schema.Array(
+    Schema.Uint8Array.check(
+      Schema.makeFilter(({ length }) => length <= MAX_PROMPT_IMAGE_BYTES || "Must be a smaller image"),
+    ),
+  ).check(Schema.isMaxLength(MAX_PROMPT_IMAGES)),
+}).check(
+  Schema.makeFilter(
+    ({ text, images }) => text !== "" || images.length > 0 || "Must have some text or an image",
+  ),
+);
+export type ChatPrompt = typeof ChatPrompt.Type;
+
 export const ImageState = Schema.Union([
   Schema.TaggedStruct("Generating", {}),
   Schema.TaggedStruct("Ready", { file: FileId }),
@@ -212,6 +234,24 @@ export class ChatNotFound extends Schema.TaggedError<ChatNotFound>()("ChatNotFou
 
 export const ChatImageError = Schema.Union([ChatNotFound, SourceUnavailable, SourceError]);
 export type ChatImageError = typeof ChatImageError.Type;
+
+export class UnsupportedChatImage extends Schema.TaggedError<UnsupportedChatImage>()(
+  "UnsupportedChatImage",
+  {},
+) {
+  override get message() {
+    return "Only PNG, JPEG, GIF and WebP images can be added.";
+  }
+}
+
+export class ChatImagesUnsaved extends Schema.TaggedError<ChatImagesUnsaved>()("ChatImagesUnsaved", {}) {
+  override get message() {
+    return "Starlight couldn’t save the images, so it didn’t send your message.";
+  }
+}
+
+export const ChatPromptError = Schema.Union([UnsupportedChatImage, ChatImagesUnsaved]);
+export type ChatPromptError = typeof ChatPromptError.Type;
 
 export class ChatBusy extends Schema.TaggedError<ChatBusy>()("ChatBusy", {
   chatId: ChatId,

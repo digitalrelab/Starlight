@@ -16,6 +16,7 @@ export interface EditorProps extends Omit<
   readonly placeholder?: string;
   readonly autoFocus?: boolean;
   readonly onChange?: (read: () => string) => void;
+  readonly onPasteFiles?: (files: ReadonlyArray<File>) => void;
   readonly onSubmit?: () => void;
   readonly onCancel?: (() => void) | undefined;
 }
@@ -53,6 +54,17 @@ const submitOnEnter = (submit: () => void) =>
 const cancelOnEscape = (cancel: () => boolean) =>
   Prec.highest(keymap.of([{ key: "Escape", run: (view) => !view.composing && cancel() }]));
 
+const filesIn = (clipboard: DataTransfer | null) =>
+  clipboard && clipboard.getData("text/plain") === "" ? [...clipboard.files] : [];
+
+const pasteFiles = (paste: (files: ReadonlyArray<File>) => boolean) =>
+  EditorView.domEventHandlers({
+    paste: ({ clipboardData }, view) => {
+      const files = view.state.readOnly ? [] : filesIn(clipboardData);
+      return files.length > 0 && paste(files);
+    },
+  });
+
 export const Editor = ({
   value,
   label,
@@ -62,6 +74,7 @@ export const Editor = ({
   autoFocus = false,
   className,
   onChange,
+  onPasteFiles,
   onSubmit,
   onCancel,
   ...props
@@ -73,6 +86,10 @@ export const Editor = ({
   const [initial] = useState({ value, settings, autoFocus, submits: onSubmit !== undefined });
   const [compartment] = useState(() => new Compartment());
   const changed = useEffectEvent((read: () => string) => onChange?.(read));
+  const pasted = useEffectEvent((files: ReadonlyArray<File>) => {
+    onPasteFiles?.(files);
+    return onPasteFiles !== undefined;
+  });
   const submitted = useEffectEvent(() => onSubmit?.());
   const cancelled = useEffectEvent(() => {
     onCancel?.();
@@ -89,6 +106,7 @@ export const Editor = ({
           compartment.of(initial.settings),
           initial.submits ? submitOnEnter(submitted) : [],
           cancelOnEscape(cancelled),
+          pasteFiles(pasted),
           history(),
           keymap.of([...defaultKeymap, ...historyKeymap]),
           EditorView.updateListener.of((update) => {

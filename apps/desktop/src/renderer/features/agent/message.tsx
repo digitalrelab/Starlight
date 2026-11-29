@@ -1,6 +1,7 @@
 import type { ChatMessage, MessagePart } from "@starlight/client";
 import { Markdown } from "@starlight/markdown";
 import { useStore } from "@starlight/store";
+import { Fragment } from "react";
 import { renderReference } from "#renderer/features/references/reference-link.tsx";
 import { Activity } from "./activity.tsx";
 import type { RenderImage } from "./generated-image.tsx";
@@ -118,6 +119,31 @@ const Reply = ({ id, parts, pending, ...renderers }: ReplyProps) => {
 const textOf = (parts: ReadonlyArray<MessagePart>) =>
   parts.flatMap((part) => (part._tag === "Text" ? [part.text] : [])).join("\n\n");
 
+type QuestionProps = Pick<ReplyRenderers, "renderLink" | "renderImage"> & Pick<ChatMessage, "parts">;
+
+const Question = ({ parts, renderLink, renderImage }: QuestionProps) => {
+  const text = textOf(parts);
+  const images = parts.filter((part) => part._tag === "Image");
+  return (
+    <div className="flex flex-col items-end gap-2">
+      {images.length > 0 ? (
+        <div className="flex max-w-[80%] flex-wrap justify-end gap-2">
+          {images.map(({ id, state }) => (
+            <Fragment key={id}>{renderImage?.(state)}</Fragment>
+          ))}
+        </div>
+      ) : null}
+      {text === "" ? null : (
+        <Markdown
+          value={text}
+          renderLink={renderLink}
+          className="max-w-[80%] rounded-lg bg-neutral px-3 py-2 chat-text whitespace-pre-line"
+        />
+      )}
+    </div>
+  );
+};
+
 interface MessageProps extends Pick<ChatMessage, "id" | "role" | "parts">, Partial<ReplyRenderers> {
   readonly pending?: boolean;
 }
@@ -131,11 +157,7 @@ export const Message = ({
   ...renderers
 }: MessageProps) =>
   role === "user" ? (
-    <Markdown
-      value={textOf(parts)}
-      renderLink={renderLink}
-      className="max-w-[80%] self-end rounded-lg bg-neutral px-3 py-2 chat-text whitespace-pre-line"
-    />
+    <Question parts={parts} renderLink={renderLink} renderImage={renderers.renderImage} />
   ) : (
     <Reply id={id} parts={parts} pending={pending} renderLink={renderLink} {...renderers} />
   );

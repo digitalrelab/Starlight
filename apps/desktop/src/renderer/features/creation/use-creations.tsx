@@ -75,7 +75,7 @@ export const useCreations = (shown: boolean): ReadonlyArray<Creation> => {
           detail: chatProject.name,
           create: (name) => {
             const draft = name === "" ? undefined : crypto.randomUUID();
-            if (draft) chatDraft(draft).set(name);
+            if (draft) chatDraft(draft).text.set(name);
             void navigate(newChatLink(chatProject.id, draft));
           },
         },

@@ -53,11 +53,20 @@ const SaveAction = ({ size, chatId, projectId, imageId }: SaveProps) => {
   );
 };
 
+const toPng = async (image: Blob) => {
+  if (image.type === "image/png") return image;
+  const bitmap = await createImageBitmap(image);
+  const canvas = new OffscreenCanvas(bitmap.width, bitmap.height);
+  canvas.getContext("2d")?.drawImage(bitmap, 0, 0);
+  bitmap.close();
+  return canvas.convertToBlob();
+};
+
 const CopyAction = ({ size, chatId, imageId }: ActionProps) => {
   const { queries, queryClient } = useStarlight();
   const readImage = async () => {
     const source = await queryClient.fetchQuery(queries.chatImage(chatId, imageId));
-    return (await fetchFile(source)).blob();
+    return toPng(await (await fetchFile(source)).blob());
   };
   const copy = useMutation({
     mutationFn: () => navigator.clipboard.write([new ClipboardItem({ "image/png": readImage() })]),
@@ -67,7 +76,7 @@ const CopyAction = ({ size, chatId, imageId }: ActionProps) => {
   return <IconButton size={size} icon={Copy01Icon} label="Copy" onClick={() => copy.mutate()} />;
 };
 
-export const GeneratedImageActions = (props: SaveProps) => (
+export const ChatImageActions = (props: SaveProps) => (
   <>
     <SaveAction {...props} />
     <CopyAction {...props} />
