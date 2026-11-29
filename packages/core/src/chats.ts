@@ -53,8 +53,8 @@ import { actionTitle } from "./agent-access/action-title.ts";
 import { AgentWorkspaces } from "./agent-access/workspaces.ts";
 import { AgentTools } from "./agent-tools/agent-tools.ts";
 import { ChatImages } from "./chat-images.ts";
-import { makeExclusively } from "./exclusively.ts";
 import { keepRunning } from "./keep-running.ts";
+import { makeKeyedLimit } from "./keyed-limit.ts";
 import { Projects } from "./projects.ts";
 import { shorten } from "./shorten.ts";
 
@@ -217,8 +217,8 @@ export class Chats extends Context.Service<
       const drafts = new Map<ChatId, Draft>();
       const unsaved = new Map<ChatId, ChatMessage>();
       const retries = yield* FiberMap.make<ChatId>();
-      const exclusively = yield* makeExclusively<ChatId>();
-      const exclusivelyInProject = yield* makeExclusively<ProjectId>();
+      const exclusively = yield* makeKeyedLimit<ChatId>(1);
+      const exclusivelyInProject = yield* makeKeyedLimit<ProjectId>(1);
 
       const publish = (chatId: ChatId, event: ChatEvent) => PubSub.publish(events, { chatId, event });
       const listChanged = PubSub.publish(listed, undefined);
