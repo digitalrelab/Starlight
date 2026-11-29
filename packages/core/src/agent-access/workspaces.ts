@@ -16,19 +16,19 @@ export class AgentWorkspaces extends Context.Service<
       const repositories = yield* Repositories;
 
       const foldersOf = Effect.fnUntraced(
-        function* ({ projectId }: Chat) {
-          const { mounts } = yield* projects.get(projectId);
+        function* ({ workingProjectId }: Chat) {
+          const { mounts } = yield* projects.get(workingProjectId);
           const located = yield* Effect.forEach(
             mounts.filter(({ root }) => root.source === LocalSource),
-            ({ root }) => Effect.option(projects.locateDirectory(projectId, root)),
+            ({ root }) => Effect.option(projects.locateDirectory(workingProjectId, root)),
           );
           return [...new Set(located.flatMap(Option.toArray).map(({ directory }) => directory.id))];
         },
         Effect.orElseSucceed(() => []),
       );
 
-      const hasRepository = ({ projectId }: Chat) =>
-        repositories.list(projectId).pipe(
+      const hasRepository = ({ workingProjectId }: Chat) =>
+        repositories.list(workingProjectId).pipe(
           Effect.map((found) => found.some(({ folder }) => folder.source === LocalSource)),
           Effect.orElseSucceed(() => false),
         );
@@ -48,11 +48,11 @@ export class AgentWorkspaces extends Context.Service<
             folders,
             coding,
             unrestricted: access === "full",
-            approve: (action) =>
+            approve: (action, stepId) =>
               Effect.flatMap(Deferred.isDone(closed), (done) =>
                 done
                   ? Effect.succeed(false)
-                  : Effect.raceFirst(approvals.request(chat.id, action), Deferred.await(closed)),
+                  : Effect.raceFirst(approvals.request(chat.id, action, stepId), Deferred.await(closed)),
               ),
           });
         }),

@@ -135,19 +135,19 @@ export const makeFileTools = Effect.gen(function* () {
           }),
         ),
       }),
-      ({ projectId }, { link }) =>
+      ({ workingProjectId }, { link }) =>
         link === undefined
           ? Effect.succeed("Listed the project’s folders")
-          : Effect.map(linked(projectId, link, "a folder"), (folder) => `Listed ${folder}`),
-      ({ projectId }, { link }) =>
+          : Effect.map(linked(workingProjectId, link, "a folder"), (folder) => `Listed ${folder}`),
+      ({ workingProjectId }, { link }) =>
         Effect.gen(function* () {
-          const directory = link === undefined ? null : yield* entryOf(projectId, link);
-          const listing = yield* entries.list(projectId, directory);
+          const directory = link === undefined ? null : yield* entryOf(workingProjectId, link);
+          const listing = yield* entries.list(workingProjectId, directory);
           const visible = listing.entries.filter((entry) => !entry.hidden);
           if (visible.length === 0) return text("The folder is empty.");
           const more = visible.length - LIST_LIMIT;
           return yield* itemize(
-            projectId,
+            workingProjectId,
             visible.slice(0, LIST_LIMIT),
             more > 0 ? `…and ${more} more.` : null,
           );
@@ -167,11 +167,11 @@ export const makeFileTools = Effect.gen(function* () {
       }),
       (_chat, { name = "" }) =>
         Effect.succeed(name.trim() === "" ? "Searched the project’s files" : `Searched for “${plain(name)}”`),
-      ({ projectId }, { name = "", ...filters }) =>
+      ({ workingProjectId }, { name = "", ...filters }) =>
         Effect.gen(function* () {
           const where = conditionOf(filters, yield* Clock.currentTimeMillis);
           if (name.trim() === "" && where === null) return text("Search by name, filters or both.", true);
-          const found = yield* search.searchProject(projectId, {
+          const found = yield* search.searchProject(workingProjectId, {
             text: name,
             where,
             includeHidden: false,
@@ -179,7 +179,7 @@ export const makeFileTools = Effect.gen(function* () {
           });
           if (found.length === 0) return text("Nothing found.");
           return yield* itemize(
-            projectId,
+            workingProjectId,
             found.slice(0, SEARCH_LIMIT),
             found.length > SEARCH_LIMIT ? "…and more. Narrow the search to see them." : null,
           );
@@ -195,13 +195,13 @@ export const makeFileTools = Effect.gen(function* () {
           Line.annotate({ description: `How many lines to read, ${LINE_LIMIT} at most.` }),
         ),
       }),
-      ({ projectId }, { link, offset = 1 }) =>
-        Effect.map(linked(projectId, link, "a file"), (file) =>
+      ({ workingProjectId }, { link, offset = 1 }) =>
+        Effect.map(linked(workingProjectId, link, "a file"), (file) =>
           offset === 1 ? `Read ${file}` : `Read ${file} from line ${offset}`,
         ),
-      ({ projectId }, { link, offset = 1, limit = LINE_LIMIT }) =>
+      ({ workingProjectId }, { link, offset = 1, limit = LINE_LIMIT }) =>
         Effect.gen(function* () {
-          const file = yield* files.open(projectId, yield* entryOf(projectId, link));
+          const file = yield* files.open(workingProjectId, yield* entryOf(workingProjectId, link));
           switch (fileKindOf(file.entry.name)) {
             case "pdf":
               return yield* readPdf(file, offset, limit);

@@ -516,7 +516,7 @@ export interface AgentStep {
 export interface AgentToolkit {
   readonly instructions: string;
   readonly tools: ReadonlyArray<AgentTool>;
-  readonly call: (name: string, input: unknown) => Effect.Effect<AgentToolResult>;
+  readonly call: (name: string, input: unknown, stepId: string | null) => Effect.Effect<AgentToolResult>;
   readonly step: (name: string, input: unknown) => Effect.Effect<AgentStep>;
 }
 
@@ -525,7 +525,7 @@ export interface AgentWorkspace {
   readonly folders: ReadonlyArray<string>;
   readonly coding: boolean;
   readonly unrestricted: boolean;
-  readonly approve: (action: AgentAction) => Effect.Effect<boolean>;
+  readonly approve: (action: AgentAction, stepId: string) => Effect.Effect<boolean>;
 }
 
 export interface AgentTurnInput {

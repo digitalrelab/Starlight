@@ -4,7 +4,7 @@ import { useStore } from "@starlight/store";
 import { renderReference } from "#renderer/features/references/reference-link.tsx";
 import { Activity } from "./activity.tsx";
 import type { RenderImage } from "./generated-image.tsx";
-import { type Step, Steps } from "./steps.tsx";
+import { isRunning, type Step, Steps } from "./steps.tsx";
 import { TextPart, type TextRenderers } from "./text-part.tsx";
 import { thinking } from "./thinking.ts";
 import { useQuiet } from "./use-quiet.ts";
@@ -31,16 +31,16 @@ const blocksOf = (parts: ReadonlyArray<MessagePart>) => {
 
 interface PauseProps {
   readonly last: MessagePart | undefined;
-  readonly waiting: boolean;
+  readonly anyRunning: boolean;
 }
 
-const Pause = ({ last, waiting }: PauseProps) => {
+const Pause = ({ last, anyRunning }: PauseProps) => {
   const quiet = useQuiet(last);
   const paused =
     last === undefined ||
     (last._tag === "Image" && last.state._tag !== "Generating") ||
     (last._tag === "Text" && quiet);
-  return paused ? <Activity waiting={waiting} /> : null;
+  return paused && !anyRunning ? <Activity /> : null;
 };
 
 interface ReplyRenderers extends TextRenderers {
@@ -71,13 +71,13 @@ interface ReplyProps extends ReplyRenderers {
   readonly id: string;
   readonly parts: ReadonlyArray<MessagePart>;
   readonly pending: boolean;
-  readonly waiting: boolean;
 }
 
-const Reply = ({ id, parts, pending, waiting, ...renderers }: ReplyProps) => {
+const Reply = ({ id, parts, pending, ...renderers }: ReplyProps) => {
   const showsThinking = useStore(thinking) === "show";
   const shown = showsThinking ? parts : parts.filter((part) => part._tag !== "Thinking");
   const blocks = blocksOf(shown);
+  const anyRunning = shown.some(isRunning);
   return (
     <div className="flex flex-col gap-2">
       {blocks.map((block) => {
@@ -88,14 +88,14 @@ const Reply = ({ id, parts, pending, waiting, ...renderers }: ReplyProps) => {
             id={`${id}-${block.start}`}
             steps={block.steps}
             active={active}
-            waiting={waiting}
+            anyRunning={anyRunning}
             renderLink={renderers.renderLink}
           />
         ) : (
           <ReplyPart key={block.start} part={block.part} streaming={active} {...renderers} />
         );
       })}
-      {pending ? <Pause last={shown.at(-1)} waiting={waiting} /> : null}
+      {pending ? <Pause last={shown.at(-1)} anyRunning={anyRunning} /> : null}
     </div>
   );
 };
@@ -105,7 +105,6 @@ const textOf = (parts: ReadonlyArray<MessagePart>) =>
 
 interface MessageProps extends Pick<ChatMessage, "id" | "role" | "parts">, Partial<ReplyRenderers> {
   readonly pending?: boolean;
-  readonly waiting?: boolean;
 }
 
 export const Message = ({
@@ -113,7 +112,6 @@ export const Message = ({
   role,
   parts,
   pending = false,
-  waiting = false,
   renderLink = renderReference,
   ...renderers
 }: MessageProps) =>
@@ -124,5 +122,5 @@ export const Message = ({
       className="max-w-[80%] self-end rounded-lg bg-neutral px-3 py-2 chat-text whitespace-pre-line"
     />
   ) : (
-    <Reply id={id} parts={parts} pending={pending} waiting={waiting} renderLink={renderLink} {...renderers} />
+    <Reply id={id} parts={parts} pending={pending} renderLink={renderLink} {...renderers} />
   );

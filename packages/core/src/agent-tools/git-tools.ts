@@ -50,11 +50,11 @@ export const makeGitTools = Effect.gen(function* () {
   const repositories = yield* Repositories;
 
   const containing = Effect.fnUntraced(function* (
-    { projectId }: AgentChat,
+    { workingProjectId }: AgentChat,
     all: ReadonlyArray<ReadableRepository>,
     link: string,
   ) {
-    const ref = yield* refOfLink(link, (path) => projects.resolvePath(projectId, path));
+    const ref = yield* refOfLink(link, (path) => projects.resolvePath(workingProjectId, path));
     const repository = all
       .filter((candidate) => candidate.contains(ref))
       .reduce<ReadableRepository | undefined>(
@@ -67,7 +67,7 @@ export const makeGitTools = Effect.gen(function* () {
   });
 
   const find = Effect.fnUntraced(function* (chat: AgentChat, link: string | undefined) {
-    const all = yield* repositories.list(chat.projectId);
+    const all = yield* repositories.list(chat.workingProjectId);
     const [only, ...others] = all;
     if (!only) return yield* new ToolFailed({ message: NO_REPOSITORIES });
     if (link !== undefined) return yield* containing(chat, all, link);
@@ -93,8 +93,8 @@ export const makeGitTools = Effect.gen(function* () {
       () => Effect.succeed("Checked what changed in Git"),
       (chat, { link }) =>
         Effect.gen(function* () {
-          const pathOf = yield* projects.pathsIn(chat.projectId);
-          const all = yield* repositories.list(chat.projectId);
+          const pathOf = yield* projects.pathsIn(chat.workingProjectId);
+          const all = yield* repositories.list(chat.workingProjectId);
           if (all.length === 0) return text(NO_REPOSITORIES);
           const checked = yield* Effect.forEach(
             link === undefined ? all : [(yield* containing(chat, all, link)).repository],

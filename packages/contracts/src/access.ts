@@ -29,6 +29,7 @@ export type SecretValues = typeof SecretValues.Type;
 
 export const Approval = Schema.Struct({
   id: Schema.String,
+  stepId: Schema.NullOr(Schema.String),
   action: RequestedAction,
   automatic: Schema.Boolean,
 });

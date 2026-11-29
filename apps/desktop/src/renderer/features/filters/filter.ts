@@ -46,12 +46,8 @@ export const replaceAt = <Held extends Item>(
     ? items.toSpliced(index, 1)
     : items.with(index, next);
 
-export const toggleValue = (rule: Rule, value: string): Rule => ({
-  ...rule,
-  values: rule.values.includes(value)
-    ? rule.values.filter((held) => held !== value)
-    : [...rule.values, value],
-});
+export const toggleValue = (values: ReadonlyArray<string>, value: string): ReadonlyArray<string> =>
+  values.includes(value) ? values.filter((held) => held !== value) : [...values, value];
 
 const isKindRule = <Held extends Item>(item: Held): item is Held & Rule =>
   !isGroup(item) && item.facet === "kind" && !item.negated;
@@ -65,6 +61,6 @@ export const toggleKind = <Held extends Item>(
   const index = items.findIndex(isKindRule);
   const rule = items[index];
   return rule && isKindRule(rule)
-    ? replaceAt<Held | Rule>(items, index, toggleValue(rule, kind))
+    ? replaceAt<Held | Rule>(items, index, { ...rule, values: toggleValue(rule.values, kind) })
     : [...items, newRule("kind", kind)];
 };

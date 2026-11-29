@@ -83,7 +83,7 @@ export const openSession = async (
     directories.delete(toolUseID);
     const action = actionOf(name, toolInput, directory);
     if (Option.isNone(workspace) || Option.isNone(action)) return REFUSED;
-    const allowed = await Effect.runPromise(workspace.value.approve(action.value));
+    const allowed = await Effect.runPromise(workspace.value.approve(action.value, toolUseID));
     return allowed ? { behavior: "allow", updatedInput: toolInput } : REFUSED;
   };
 

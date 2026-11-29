@@ -1,11 +1,11 @@
 import { CommandLineIcon, PencilEdit01Icon, Search01Icon } from "@hugeicons-pro/core-stroke-rounded";
-import type { MessagePart } from "@starlight/client";
+import type { Approval, MessagePart } from "@starlight/client";
 import { Markdown, type RenderLink } from "@starlight/markdown";
 import { cn, Collapsible } from "@starlight/ui";
-import { memo } from "react";
+import { createContext, memo, use } from "react";
 import { formatCount, formatNumber } from "#renderer/lib/format.ts";
 import { Activity, THINKING } from "./activity.tsx";
-import { FAILED } from "./status-looks.ts";
+import { FAILED, WAITING } from "./status-looks.ts";
 import { StepLine, type StepLook } from "./step-line.tsx";
 import { TextPart } from "./text-part.tsx";
 import { useQuiet } from "./use-quiet.ts";
@@ -65,51 +65,64 @@ const Summary = ({ steps }: { readonly steps: ReadonlyArray<Step> }) => {
   );
 };
 
-const isRunning = (step: Step) => step._tag === "Tool" && step.status === "running";
+export const isRunning = (part: MessagePart): part is ToolStep & { readonly status: "running" } =>
+  part._tag === "Tool" && part.status === "running";
 
 interface CurrentStepProps {
   readonly steps: ReadonlyArray<Step>;
+  readonly anyRunning: boolean;
   readonly waiting: boolean;
 }
 
-const CurrentStep = ({ steps, waiting }: CurrentStepProps) => {
+const CurrentStep = ({ steps, anyRunning, waiting }: CurrentStepProps) => {
   const last = steps.at(-1);
   const quiet = useQuiet(last);
-  const current = steps.findLast(isRunning) ?? (quiet ? undefined : last);
+  const running = steps.findLast(isRunning);
+  if (anyRunning && !running) return <Summary steps={steps} />;
+  const current = running ?? (quiet ? undefined : last);
   return <Activity waiting={waiting} look={current?._tag === "Tool" ? kindOf(current) : undefined} />;
+};
+
+const lookOf = (step: ToolStep, waiting: boolean): StepLook => {
+  if (waiting) return WAITING;
+  return step.status === "failed" ? FAILED : kindOf(step);
 };
 
 interface ToolLineProps {
   readonly step: ToolStep;
-  readonly working: boolean;
+  readonly waiting: boolean;
   readonly renderLink: RenderLink;
 }
 
-const ToolLine = memo(({ step, working, renderLink }: ToolLineProps) => (
-  <StepLine look={step.status === "failed" ? FAILED : kindOf(step)}>
+const ToolLine = memo(({ step, waiting, renderLink }: ToolLineProps) => (
+  <StepLine look={lookOf(step, waiting)}>
     <Markdown
       value={step.title}
       renderLink={renderLink}
-      className={cn("min-w-0", working && "shimmer-text")}
+      className={cn("min-w-0", isRunning(step) && !waiting && "shimmer-text")}
     />
   </StepLine>
 ));
+
+export const PendingApprovals = createContext<ReadonlyArray<Approval>>([]);
 
 interface Props {
   readonly id: string;
   readonly steps: ReadonlyArray<Step>;
   readonly active: boolean;
-  readonly waiting: boolean;
+  readonly anyRunning: boolean;
   readonly renderLink: RenderLink;
 }
 
-export const Steps = ({ id, steps, active, waiting, renderLink }: Props) => {
+export const Steps = ({ id, steps, active, anyRunning, renderLink }: Props) => {
   const panel = useTranscriptPanel(id);
+  const approvals = use(PendingApprovals);
+  const isWaiting = (step: Step) => isRunning(step) && approvals.some(({ stepId }) => stepId === step.id);
   return (
     <Collapsible.Root {...panel}>
       <Collapsible.Trigger className="flex w-fit items-center gap-1 rounded-md text-left text-subtle select-none focus-ring">
         {active || steps.some(isRunning) ? (
-          <CurrentStep steps={steps} waiting={waiting} />
+          <CurrentStep steps={steps} anyRunning={anyRunning} waiting={steps.some(isWaiting)} />
         ) : (
           <Summary steps={steps} />
         )}
@@ -119,12 +132,7 @@ export const Steps = ({ id, steps, active, waiting, renderLink }: Props) => {
         <div className="mt-2 flex flex-col gap-2 border-l border-default pl-3 text-subtle">
           {steps.map((step, index) =>
             step._tag === "Tool" ? (
-              <ToolLine
-                key={step.id}
-                step={step}
-                working={isRunning(step) && !waiting}
-                renderLink={renderLink}
-              />
+              <ToolLine key={step.id} step={step} waiting={isWaiting(step)} renderLink={renderLink} />
             ) : (
               <StepLine key={index} look={THINKING}>
                 <div className="min-w-0 flex-1">

@@ -44,14 +44,18 @@ interface ValueMenuProps {
   readonly facet: Facet;
   readonly trigger: ReactElement;
   readonly submenu?: boolean;
+  readonly onClosed?: (() => void) | undefined;
   readonly children: (term: string) => ReactNode;
 }
 
-export const ValueMenu = ({ facet, trigger, submenu = false, children }: ValueMenuProps) => {
+export const ValueMenu = ({ facet, trigger, submenu = false, onClosed, children }: ValueMenuProps) => {
   const Root = submenu ? Menu.Submenu : Menu.Root;
   const isSearchable = facet.lookup !== undefined || facet.suggest !== undefined;
   return (
     <Root
+      onOpenChangeComplete={(open) => {
+        if (!open) onClosed?.();
+      }}
       search={
         isSearchable
           ? { placeholder: `Find ${facet.label.toLowerCase()}…`, empty: `No ${facet.noun}` }
