@@ -32,11 +32,12 @@ export const CatalogerLive = Layer.effectDiscard(
       entries: Arr.NonEmptyReadonlyArray<UncatalogedEntry>,
     ) {
       const directory = { source, id: Arr.headNonEmpty(entries).parent };
-      const candidates = entries.filter(isIdentified).filter(driver.extractors.dimensions.accepts);
+      const candidates = entries.filter(isIdentified).filter(driver.extractors.thumbnail.accepts);
       if (candidates.length > 0) {
         if (Option.isNone(yield* Effect.option(driver.stat(directory.id)))) return;
-        const dimensions = yield* catalog.directory("dimensions", driver, directory, candidates);
-        const media = candidates.filter((entry) => dimensions.has(entry.id));
+        const thumbnails = yield* catalog.directory("thumbnail", driver, directory, candidates);
+        const media = candidates.filter((entry) => thumbnails.has(entry.id));
+        yield* catalog.directory("dimensions", driver, directory, candidates);
         yield* catalog.directory("duration", driver, directory, candidates);
         yield* Stream.runDrain(catalog.process(driver, directory, media, SAMPLE_CONCURRENCY));
       }

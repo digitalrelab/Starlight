@@ -69,7 +69,7 @@ export const FolderChip = memo(({ left, width, height, ...item }: CellProps) => 
       style={{ left, width, height }}
     >
       <KindIcon kind="folder" />
-      {field ?? <PlacedName name={entry.name} location={location} />}
+      {field ?? <PlacedName entry={entry} location={location} />}
     </div>
   );
 });
@@ -132,7 +132,7 @@ export const Tile = memo(({ media, left, width, height, visible, ...item }: Tile
       </div>
       <div className="flex shrink-0 items-center gap-1.5 px-1 text-sm" style={{ height: CAPTION_HEIGHT }}>
         <KindIcon kind={kind} size={14} />
-        {field ?? <PlacedName name={entry.name} location={location} />}
+        {field ?? <PlacedName entry={entry} location={location} />}
         <UnsavedMark entry={entry} />
       </div>
     </div>

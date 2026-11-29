@@ -42,7 +42,7 @@ const definitions = {
     render: (entry, { token, location, field }) => (
       <span {...dragLabel} className="flex min-w-0 items-center gap-2">
         <EntryIcon kind={itemKindOf(entry)} token={token} />
-        {field ?? <PlacedName name={entry.name} location={location} />}
+        {field ?? <PlacedName entry={entry} location={location} />}
         <UnsavedMark entry={entry} />
       </span>
     ),

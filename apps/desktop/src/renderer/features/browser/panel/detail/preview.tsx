@@ -27,7 +27,7 @@ const Still = ({ entry, media, width, onOpen }: StillProps) => (
     className={cn(COVER, "cursor-zoom-in self-center bg-cover bg-center focus-ring")}
     style={
       media && {
-        ...fittedSize(media, STILL_MAX_HEIGHT),
+        ...fittedSize(media.thumbnail, STILL_MAX_HEIGHT),
         backgroundImage: placeholderImage(media.placeholder),
       }
     }

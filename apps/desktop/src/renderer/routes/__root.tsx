@@ -10,6 +10,7 @@ import {
   useInterfaceZoom,
   useNativeColorScheme,
 } from "#renderer/features/settings/appearance.ts";
+import { toastLinkUpdate } from "#renderer/features/references/toast-link-update.ts";
 import { useUpdateMessage } from "#renderer/features/updates/installed-update.ts";
 import { useSettingsShortcut } from "#renderer/features/settings/use-settings-shortcut.ts";
 import { useHiddenFilesToggle } from "#renderer/features/files/hidden-files.ts";
@@ -23,6 +24,7 @@ const Root = () => {
   const { subscriptions } = useStarlight();
   const onWelcome = useMatch({ from: "/", shouldThrow: false, select: ({ status }) => status !== "error" });
   useEffect(() => subscriptions.agentUsage(), [subscriptions]);
+  useEffect(() => subscriptions.linkUpdates(toastLinkUpdate), [subscriptions]);
   useEffect(() => subscriptions.chats(), [subscriptions]);
   useInterfaceZoom();
   useNativeColorScheme();

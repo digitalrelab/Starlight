@@ -41,7 +41,7 @@ const cardOf = ({ entry, token, location }: LinkedEntry): Look =>
         content: (
           <>
             <EntryIcon kind={itemKindOf(entry)} token={token} />
-            <EntryName name={entry.name} />
+            <EntryName entry={entry} />
           </>
         ),
       }

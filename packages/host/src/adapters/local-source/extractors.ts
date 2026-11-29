@@ -13,7 +13,8 @@ type Read<A> = (entry: SourceEntry) => Effect.Effect<Option.Option<A>>;
 
 interface Format {
   readonly extensions: ReadonlySet<string>;
-  readonly dimensions: Read<Dimensions>;
+  readonly thumbnail: Read<Dimensions>;
+  readonly dimensions?: Read<Dimensions>;
   readonly duration?: Read<number>;
 }
 
@@ -25,16 +26,21 @@ const reader =
       Effect.map(Option.fromNullishOr),
     );
 
+const imageDimensions = reader(({ id, size }) => readImageDimensions(id, size));
+
+const videoDimensions = reader(async ({ id, size }) => (await readVideoHeader(id, size))?.dimensions ?? null);
+
 const FORMATS: ReadonlyArray<Format> = [
-  { extensions: IMAGE_EXTENSIONS, dimensions: reader(({ id, size }) => readImageDimensions(id, size)) },
+  { extensions: IMAGE_EXTENSIONS, thumbnail: imageDimensions, dimensions: imageDimensions },
   {
     extensions: VIDEO_EXTENSIONS,
-    dimensions: reader(async ({ id, size }) => (await readVideoHeader(id, size))?.dimensions ?? null),
+    thumbnail: videoDimensions,
+    dimensions: videoDimensions,
     duration: reader(async ({ id, size }) => (await readVideoHeader(id, size))?.duration ?? null),
   },
   {
     extensions: AUDIO_EXTENSIONS,
-    dimensions: reader(({ id }) => readAudioCover(id)),
+    thumbnail: reader(({ id }) => readAudioCover(id)),
     duration: reader(({ id }) => readAudioDuration(id)),
   },
 ];
@@ -42,7 +48,7 @@ const FORMATS: ReadonlyArray<Format> = [
 export const makeExtractors = ({ measurePdf }: Desktop["Service"]): Extractors => {
   const formats: ReadonlyArray<Format> = [
     ...FORMATS,
-    { extensions: PDF_EXTENSIONS, dimensions: ({ id }) => measurePdf(id) },
+    { extensions: PDF_EXTENSIONS, thumbnail: ({ id }) => measurePdf(id) },
   ];
 
   const extractor = <A>(version: number, select: (format: Format) => Read<A> | undefined): Extractor<A> => {
@@ -60,6 +66,7 @@ export const makeExtractors = ({ measurePdf }: Desktop["Service"]): Extractors =
   };
 
   return {
+    thumbnail: extractor(1, (format) => format.thumbnail),
     dimensions: extractor(3, (format) => format.dimensions),
     duration: extractor(3, (format) => format.duration),
   };

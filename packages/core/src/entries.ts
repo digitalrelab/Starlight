@@ -25,6 +25,7 @@ import { compareNames } from "./compare-names.ts";
 import { toEntry } from "./entry.ts";
 import { EntryIndex } from "./entry-index.ts";
 import { Favorites } from "./favorites.ts";
+import { Links } from "./links.ts";
 import { AuditLog, CurrentActor, type SourceChange, type SourceDriver, type SourceEntry } from "./ports.ts";
 import { type LocatedDirectory, Projects, trailTo } from "./projects.ts";
 import { SourceWatch } from "./source-watch.ts";
@@ -100,6 +101,7 @@ export class Entries extends Context.Service<
       const index = yield* EntryIndex;
       const catalog = yield* Catalog;
       const favorites = yield* Favorites;
+      const links = yield* Links;
       const audit = yield* AuditLog;
       const sourceWatch = yield* SourceWatch;
 
@@ -140,10 +142,11 @@ export class Entries extends Context.Service<
       ) {
         const moved = yield* driver.move(from.id, sourceKey, target);
         const to = { source: from.source, id: moved.id };
+        yield* links.follow({ driver, from, to });
         yield* audit.record({ actor: yield* CurrentActor, action, target: JSON.stringify({ from, to }) });
         yield* favorites.relocate(driver, from, to);
         return moved;
-      });
+      }, Effect.uninterruptible);
 
       const indexMoved = (into: LocatedDirectory, moved: ReadonlyArray<SourceEntry>) =>
         index.bind(
@@ -199,7 +202,7 @@ export class Entries extends Context.Service<
             ),
           );
           return { source: requested.source, id: renamed.id };
-        }),
+        }, links.betweenUpdates),
 
         move: Effect.fn("Entries.move")(function* (projectId, requested, entries, into) {
           const { driver, located } = yield* locateEntries(projectId, requested, entries);
@@ -215,7 +218,7 @@ export class Entries extends Context.Service<
             ).pipe(Effect.tap(([relocated]) => indexMoved(destination, relocated))),
           );
           return { moved: moved.map(({ name, key }) => ({ name, sourceKey: key })), failed };
-        }),
+        }, links.betweenUpdates),
 
         trash: Effect.fn("Entries.trash")(function* (projectId, requested, entries) {
           const { driver, located } = yield* locateEntries(projectId, requested, entries);

@@ -15,6 +15,7 @@ export * from "./filter.ts";
 export * from "./git.ts";
 export * from "./ids.ts";
 export * from "./ignore.ts";
+export * from "./link-update.ts";
 export * from "./media.ts";
 export * from "./project.ts";
 export * from "./property.ts";

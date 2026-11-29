@@ -39,7 +39,7 @@ export const FileTitle = ({ projectId, directory, entry, token, className, final
           onClick={() => setEditing(entry)}
           className={cn(NAME_BOX, "flex cursor-text focus-ring hover:bg-neutral-subtle-hovered")}
         >
-          <EntryName name={entry.name} />
+          <EntryName entry={entry} />
         </button>
       )}
     </span>
