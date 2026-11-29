@@ -1,7 +1,7 @@
 import type { Hunk } from "@starlight/client";
 import { diffArrays } from "diff";
 
-const MAX_EDITS = 500;
+const MAX_EDITS = 200;
 const LETTER_OR_NUMBER = /[\p{L}\p{N}]/u;
 
 const segmenter = new Intl.Segmenter(undefined, { granularity: "word" });
