@@ -15,6 +15,7 @@ import {
   ChatEvent,
   ChatId,
   ChatNotFound,
+  ChatRepository,
   ChatSummary,
   ModelUnavailable,
 } from "./chat.ts";
@@ -42,7 +43,7 @@ import { EntryRef, ProjectId, SourceKey } from "./ids.ts";
 import { IgnorePattern } from "./ignore.ts";
 import { FileDetails, FileSource, FileVersion, Media, MediaUpdate } from "./media.ts";
 import { PropertyKey } from "./property.ts";
-import { Repository, RepositoryId, TrustedRepository } from "./repository.ts";
+import { GitSetting, Repository, RepositoryId, RepositoryOption } from "./repository.ts";
 import { EntryMatch, ReferenceMatch, SearchQuery } from "./search.ts";
 import { UpdateChanges, UpdaterState } from "./update.ts";
 import { Project, ProjectIcon } from "./project.ts";
@@ -247,16 +248,17 @@ export class HostRpcs extends RpcGroup.make(
   Rpc.make("WatchRepository", {
     payload: { projectId: ProjectId, directory: EntryRef },
     success: Schema.NullOr(Repository),
-    error: DirectoryError,
     stream: true,
   }),
-  Rpc.make("ListTrustedRepositories", {
-    success: Schema.Array(TrustedRepository),
+  Rpc.make("ListRepositoryOptions", {
+    payload: { projectId: ProjectId },
+    success: Schema.Array(RepositoryOption),
+    error: ProjectNotFound,
   }),
-  Rpc.make("TrustRepository", {
-    payload: { repository: TrustedRepository },
+  Rpc.make("AllowGitSettings", {
+    payload: { repositoryId: RepositoryId, settings: Schema.Array(GitSetting) },
   }),
-  Rpc.make("DistrustRepository", {
+  Rpc.make("RevokeGitSettings", {
     payload: { repositoryId: RepositoryId },
   }),
   Rpc.make("GetGitStatus", {
@@ -291,9 +293,14 @@ export class HostRpcs extends RpcGroup.make(
       projectId: Schema.NullOr(ProjectId),
       text: Schema.NonEmptyString,
       model: ModelChoice,
+      repositories: Schema.Array(ChatRepository),
     },
     success: Chat,
     error: Schema.Union([ProjectNotFound, ModelUnavailable]),
+  }),
+  Rpc.make("SetChatRepositories", {
+    payload: { chatId: ChatId, repositories: Schema.Array(ChatRepository) },
+    error: ChatNotFound,
   }),
   Rpc.make("SendMessage", {
     payload: {

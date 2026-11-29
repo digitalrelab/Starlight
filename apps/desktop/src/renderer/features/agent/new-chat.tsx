@@ -2,10 +2,12 @@ import type { Project } from "@starlight/client";
 import { useMutation } from "@tanstack/react-query";
 import { useNavigate } from "@tanstack/react-router";
 import { useState } from "react";
+import { RepositoryPicker } from "#renderer/features/repositories/repository-picker.tsx";
 import { PageHeader } from "#renderer/features/shell/page-header.tsx";
 import { chatLink } from "#renderer/features/navigation/chat-links.ts";
 import { useStarlight } from "#renderer/lib/context.ts";
 import { chatDraft, useKeepDraftChatOnLeave } from "./chat-drafts.ts";
+import { draftRepositories, useDraftRepositories } from "./draft-repositories.ts";
 import { ModelComposer } from "./model-composer.tsx";
 
 interface Props {
@@ -20,6 +22,7 @@ export const NewChat = ({ project, draftId }: Props) => {
   const projectId = project?.id ?? null;
   const [id] = useState(() => draftId ?? crypto.randomUUID());
   useKeepDraftChatOnLeave(id, projectId);
+  const repositories = useDraftRepositories(id, project);
 
   return (
     <>
@@ -36,8 +39,19 @@ export const NewChat = ({ project, draftId }: Props) => {
           projectId={projectId}
           draft={chatDraft(id)}
           placeholder="Ask Starlight…"
+          context={
+            projectId === null ? null : (
+              <RepositoryPicker
+                projectId={projectId}
+                value={repositories}
+                onChange={draftRepositories(id).set}
+              />
+            )
+          }
           onSubmit={(message, model) =>
-            start.mutateAsync({ projectId, text: message, model }).then((chat) => navigate(chatLink(chat)))
+            start
+              .mutateAsync({ projectId, text: message, model, repositories })
+              .then((chat) => navigate(chatLink(chat)))
           }
         />
       </div>

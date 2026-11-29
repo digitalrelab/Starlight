@@ -3,6 +3,7 @@ import {
   type AgentProviderUsage,
   type ChatEvent,
   type ChatId,
+  type ChatRepository,
   type CreatableKind,
   type EntryChange,
   type EntryIdentity,
@@ -18,7 +19,7 @@ import {
   type ProjectId,
   type Repository,
   type RepositoryId,
-  type TrustedRepository,
+  type GitSetting,
   type Reference,
   type SearchQuery,
   type SourceKey,
@@ -189,9 +190,10 @@ export const createClient = (ports: PortSources) => {
         onRepository: (repository: Repository | null) => void,
       ) =>
         watch("Repository", (c) => c.WatchRepository({ projectId: id(projectId), directory }), onRepository),
-      trusted: () => host((c) => c.ListTrustedRepositories()),
-      trust: (repository: TrustedRepository) => host((c) => c.TrustRepository({ repository })),
-      distrust: (repositoryId: RepositoryId) => host((c) => c.DistrustRepository({ repositoryId })),
+      options: (projectId: string) => host((c) => c.ListRepositoryOptions({ projectId: id(projectId) })),
+      allowSettings: (repositoryId: RepositoryId, settings: ReadonlyArray<GitSetting>) =>
+        host((c) => c.AllowGitSettings({ repositoryId, settings })),
+      revokeSettings: (repositoryId: RepositoryId) => host((c) => c.RevokeGitSettings({ repositoryId })),
     },
     git: {
       status: () => host((c) => c.GetGitStatus()),
@@ -207,8 +209,14 @@ export const createClient = (ports: PortSources) => {
     chats: {
       list: (projectId: string | null) => host((c) => c.ListChats({ projectId: optionalId(projectId) })),
       get: (chatId: string) => host((c) => c.GetChat({ chatId: chat(chatId) })),
-      start: (projectId: string | null, text: string, model: ModelChoice) =>
-        host((c) => c.StartChat({ projectId: optionalId(projectId), text, model })),
+      start: (
+        projectId: string | null,
+        text: string,
+        model: ModelChoice,
+        repositories: ReadonlyArray<ChatRepository>,
+      ) => host((c) => c.StartChat({ projectId: optionalId(projectId), text, model, repositories })),
+      setRepositories: (chatId: string, repositories: ReadonlyArray<ChatRepository>) =>
+        host((c) => c.SetChatRepositories({ chatId: chat(chatId), repositories })),
       send: (chatId: string, text: string, model: ModelChoice) =>
         host((c) => c.SendMessage({ chatId: chat(chatId), text, model })),
       rename: (chatId: string, title: string) => host((c) => c.RenameChat({ chatId: chat(chatId), title })),

@@ -19,4 +19,6 @@ export type FileId = typeof FileId.Type;
 export const EntryRef = Schema.Struct({ source: SourceId, id: EntryId });
 export type EntryRef = typeof EntryRef.Type;
 
+export const entryName = ({ id }: EntryRef) => id.slice(id.lastIndexOf("/") + 1) || id;
+
 export const LocalSource = SourceId.make("local");

@@ -1,9 +1,9 @@
 import { Schema } from "effect";
-import { EntryRef, ProjectId, SourceId } from "./ids.ts";
+import { entryName, EntryRef, ProjectId, SourceId } from "./ids.ts";
 
 const quoted = (name: string) => `“${name}”`;
 
-const quotedName = ({ id }: EntryRef) => quoted(id.slice(id.lastIndexOf("/") + 1) || id);
+const quotedName = (ref: EntryRef) => quoted(entryName(ref));
 
 export class ProjectNotFound extends Schema.TaggedError<ProjectNotFound>()("ProjectNotFound", {
   projectId: ProjectId,

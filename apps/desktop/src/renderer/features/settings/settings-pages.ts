@@ -2,7 +2,6 @@ import {
   BubbleChatIcon,
   DashboardSpeed02Icon,
   Folder01Icon,
-  FolderGit2Icon,
   HardDriveIcon,
   PaintBoardIcon,
   Plug01Icon,
@@ -33,7 +32,6 @@ export const SETTINGS_SECTIONS = [
     title: "Git",
     pages: [
       { label: "Connections", icon: PlugSocketIcon, link: linkOptions({ to: "/settings/connections" }) },
-      { label: "Repositories", icon: FolderGit2Icon, link: linkOptions({ to: "/settings/repositories" }) },
     ],
   },
 ] as const;
