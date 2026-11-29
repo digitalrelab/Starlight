@@ -165,12 +165,15 @@ export class Links extends Context.Service<
         const unchecked = documents.length - updated.length - failed.length;
         if (links > 0 || failed.length > 0 || unchecked > 0)
           yield* Queue.offer(updates, {
+            _tag: "Finished",
             links,
             documents: updated.filter((count) => count > 0).length,
             failed,
             unchecked,
           });
       });
+
+      const reportUnfinished = Queue.offer(updates, { _tag: "Unfinished" });
 
       const updateSaved = Effect.gen(function* () {
         const { moves, writes } = yield* store.start;
@@ -179,11 +182,13 @@ export class Links extends Context.Service<
         const interrupted = new Map(
           writes.map(({ source, key, version }) => [fileOf(source, key), version] as const),
         );
-        const updating =
-          first.attempts > MAX_ATTEMPTS
-            ? Effect.logWarning(`Links weren't updated after ${MAX_ATTEMPTS} interrupted attempts`)
-            : Effect.provideService(update(moves, interrupted), CurrentActor, first.actor);
-        yield* Effect.ignoreCause(updating, { log: true });
+        yield* first.attempts > MAX_ATTEMPTS
+          ? reportUnfinished
+          : update(moves, interrupted).pipe(
+              Effect.provideService(CurrentActor, first.actor),
+              Effect.tapCause((cause) => Effect.logWarning("Updating links failed", cause)),
+              Effect.catchCause(() => reportUnfinished),
+            );
         yield* store.finish;
       });
 
