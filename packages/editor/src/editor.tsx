@@ -20,7 +20,13 @@ export interface EditorProps extends Omit<
   readonly onCancel?: (() => void) | undefined;
 }
 
-const settingsOf = (label: string, editable: boolean, placeholder: string | undefined) => [
+const settingsOf = (
+  extensions: Extension,
+  label: string,
+  editable: boolean,
+  placeholder: string | undefined,
+) => [
+  extensions,
   EditorView.contentAttributes.of({ "aria-label": label }),
   EditorView.editable.of(editable),
   EditorState.readOnly.of(!editable),
@@ -63,16 +69,9 @@ export const Editor = ({
   const host = useRef<HTMLDivElement>(null);
   const view = useRef<EditorView>(null);
   const synced = useRef(value);
-  const [initial] = useState({
-    value,
-    label,
-    extensions,
-    editable,
-    placeholder,
-    autoFocus,
-    submits: onSubmit !== undefined,
-  });
-  const [settings] = useState(() => new Compartment());
+  const settings = settingsOf(extensions, label, editable, placeholder);
+  const [initial] = useState({ value, settings, autoFocus, submits: onSubmit !== undefined });
+  const [compartment] = useState(() => new Compartment());
   const changed = useEffectEvent((read: () => string) => onChange?.(read));
   const submitted = useEffectEvent(() => onSubmit?.());
   const cancelled = useEffectEvent(() => {
@@ -87,12 +86,11 @@ export const Editor = ({
       state: EditorState.create({
         doc: initial.value,
         extensions: [
-          initial.extensions,
+          compartment.of(initial.settings),
           initial.submits ? submitOnEnter(submitted) : [],
           cancelOnEscape(cancelled),
           history(),
           keymap.of([...defaultKeymap, ...historyKeymap]),
-          settings.of(settingsOf(initial.label, initial.editable, initial.placeholder)),
           EditorView.updateListener.of((update) => {
             if (update.transactions.some(isLocal)) changed(() => update.state.sliceDoc());
           }),
@@ -108,11 +106,11 @@ export const Editor = ({
       view.current = null;
       editor.destroy();
     };
-  }, [initial, settings]);
+  }, [initial, compartment]);
 
   useEffect(() => {
-    view.current?.dispatch({ effects: settings.reconfigure(settingsOf(label, editable, placeholder)) });
-  }, [settings, label, editable, placeholder]);
+    view.current?.dispatch({ effects: compartment.reconfigure(settings) });
+  }, [compartment, settings]);
 
   useEffect(() => {
     const editor = view.current;

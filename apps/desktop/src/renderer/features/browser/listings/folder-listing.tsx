@@ -1,7 +1,9 @@
-import type { EntryRef, Listing } from "@starlight/client";
+import type { EntryRef } from "@starlight/client";
+import { useSuspenseQuery } from "@tanstack/react-query";
 import { useEffect } from "react";
 import { DirectoryView } from "#renderer/features/browser/directory-view.tsx";
 import { useListedEntries } from "#renderer/features/browser/listed-entries.ts";
+import { useNaming } from "#renderer/features/browser/naming/session.ts";
 import { PanelView } from "#renderer/features/browser/panel/panel-view.tsx";
 import { useFoldersAhead } from "#renderer/features/browser/use-folders-ahead.ts";
 import type { Contents } from "#renderer/features/files/contents.ts";
@@ -11,7 +13,6 @@ import { useStarlight } from "#renderer/lib/context.ts";
 import type { ListingProps } from "./types.ts";
 
 interface Props extends ListingProps {
-  readonly listing: Listing;
   readonly preloadFolder: (folder: EntryRef) => Promise<unknown>;
   readonly onNavigate: (directory: EntryRef | null) => void;
   readonly onOpenFile: (directory: EntryRef, file: EntryRef) => void;
@@ -26,7 +27,6 @@ export const FolderListing = ({
   shown,
   layout,
   sort,
-  listing,
   preloadFolder,
   onOpen,
   onIntent,
@@ -35,7 +35,9 @@ export const FolderListing = ({
   renderViewer,
 }: Props) => {
   const projectId = project.id;
-  const { subscriptions } = useStarlight();
+  const { queries, subscriptions } = useStarlight();
+  const { data: listing } = useSuspenseQuery(queries.entries(projectId, directory));
+  const naming = useNaming(directory);
   const listed = useListedEntries(projectId);
   const entries = listed(listing);
   const media = useDirectoryMedia(projectId, directory);
@@ -62,6 +64,7 @@ export const FolderListing = ({
           projectId={projectId}
           directory={directory}
           contents={contents}
+          naming={naming}
           layout={layout.component}
           sort={sort}
           shown={shown}

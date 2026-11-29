@@ -11,6 +11,7 @@ import { keepPreviousData, useQuery } from "@tanstack/react-query";
 import { type MouseEvent, useState } from "react";
 import { LinkPortals } from "#renderer/features/editor/link-portals.tsx";
 import { EntryIcon } from "#renderer/features/files/entry-icon.tsx";
+import { EntryName } from "#renderer/features/files/entry-name.tsx";
 import { itemKindOf, KindIcon } from "#renderer/features/files/kind-icon.tsx";
 import { useOpenEntry } from "#renderer/features/references/use-follow-link.ts";
 import { useStarlight } from "#renderer/lib/context.ts";
@@ -39,7 +40,7 @@ const cardOf = ({ entry, token, location }: LinkedEntry): Look =>
         content: (
           <>
             <EntryIcon kind={itemKindOf(entry)} token={token} />
-            <span className="truncate">{entry.name}</span>
+            <EntryName entry={entry} />
           </>
         ),
       }

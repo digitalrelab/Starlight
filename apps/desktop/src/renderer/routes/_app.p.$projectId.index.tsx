@@ -226,7 +226,6 @@ function Browser() {
       ) : (
         <FolderListing
           {...listingProps}
-          listing={listing}
           preloadFolder={preloadFolder}
           onNavigate={openFolder}
           onOpenFile={openFile}
