@@ -18,11 +18,10 @@
     "@codemirror/view": "catalog:",
     "@lezer/common": "catalog:",
     "@lezer/highlight": "catalog:",
-    "@lezer/markdown": "catalog:",
     "@starlight/editor": "workspace:*",
+    "@starlight/markdown-syntax": "workspace:*",
     "@starlight/store": "workspace:*",
-    "cn": "catalog:",
-    "decode-named-character-reference": "catalog:"
+    "cn": "catalog:"
   },
   "devDependencies": {
     "@types/react": "catalog:"

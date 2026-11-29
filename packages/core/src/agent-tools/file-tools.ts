@@ -6,7 +6,7 @@ import {
   type ProjectId,
   referenceUrl,
 } from "@starlight/contracts";
-import { Clock, Effect, Option, Schema, Stream } from "effect";
+import { Clock, Effect, Option, Schema } from "effect";
 import { Base64 } from "effect/encoding";
 import { Entries } from "#entries.ts";
 import { Files, type OpenedFile } from "#files.ts";
@@ -14,6 +14,7 @@ import { type AgentToolResult, PdfText } from "#ports.ts";
 import { Projects } from "#projects.ts";
 import { References } from "#references.ts";
 import { EntrySearch } from "#search.ts";
+import { decodeText } from "#text.ts";
 import { AgentFilters, conditionOf } from "./filters.ts";
 import { linkTo, markdownLink, plain, refOfLink, text, tool } from "./tool.ts";
 
@@ -74,7 +75,7 @@ const readText = (file: OpenedFile, offset: number, limit: number) =>
     const content = yield* file.read(READ_LIMIT);
     if (content.subarray(0, BINARY_PROBE).includes(0))
       return text("Starlight can't read this kind of file.", true);
-    const decoded = yield* Stream.mkString(Stream.decodeText(Stream.succeed(content)));
+    const decoded = yield* decodeText(content);
     return excerpt(decoded, offset, limit, file.entry.size > content.length);
   });
 

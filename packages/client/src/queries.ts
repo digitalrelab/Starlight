@@ -16,6 +16,7 @@ import {
   type CreatableKind,
   type Entry,
   type EntryIdentity,
+  entryKey,
   type EntryRef,
   type FilterCursor,
   type FilterQuery,
@@ -36,7 +37,7 @@ import {
 } from "@starlight/contracts";
 import type { StarlightClient } from "./client.ts";
 import { createEditSessions } from "./edit-sessions.ts";
-import { entryKey, type EntryTarget, type LinkBase, linkBaseKey } from "./refs.ts";
+import { type EntryTarget, type LinkBase, linkBaseKey } from "./refs.ts";
 
 export type NameRequest = {
   readonly projectId: string;
@@ -575,6 +576,7 @@ const createMutations = (client: StarlightClient, queryClient: QueryClient, quer
 });
 
 const createSubscriptions = (client: StarlightClient, queryClient: QueryClient, queries: Queries) => ({
+  linkUpdates: client.links.watch,
   agentUsage: () =>
     client.agents.watchUsage((usage) => {
       queryClient.setQueryData(queries.agentUsage().queryKey, usage);
