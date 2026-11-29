@@ -705,7 +705,9 @@ export class Chats extends Context.Service<
               const { chat } = yield* find(id);
               const queued = (yield* store.queue(id)).find((message) => message.id === messageId);
               if (!queued) return;
-              yield* endTurn(chat);
+              if (yield* endTurn(chat)) {
+                yield* audit.record({ actor: yield* CurrentActor, action: "StopReply", target: id });
+              }
               yield* sendNow(id, queued, queued.model);
               yield* publishQueue(id);
             }).pipe(Effect.onError(() => pauseQueue(id))),
@@ -728,10 +730,12 @@ export class Chats extends Context.Service<
             id,
             Effect.gen(function* () {
               yield* find(id);
-              runningQueues.add(id);
               yield* audit.record({ actor: yield* CurrentActor, action: "ResumeQueue", target: id });
-              yield* publishQueue(id);
-              yield* sendNext(id);
+              runningQueues.add(id);
+              yield* publishQueue(id).pipe(
+                Effect.andThen(sendNext(id)),
+                Effect.onError(() => pauseQueue(id)),
+              );
             }),
           ),
         ),
