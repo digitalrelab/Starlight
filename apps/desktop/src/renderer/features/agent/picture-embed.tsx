@@ -2,12 +2,12 @@ import { type EntryTarget, entryTargetOf, type LinkBase } from "@starlight/clien
 import type { RenderEmbed } from "@starlight/markdown";
 import { useQuery } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
-import type { ReactNode } from "react";
-import { entryLink } from "#renderer/features/navigation/entry-links.ts";
+import { type ReactNode, use } from "react";
+import { EntryLinkContext } from "#renderer/features/references/entry-link-context.ts";
 import { useOpenEntry } from "#renderer/features/references/use-follow-link.ts";
 import { embedSize, pictureLook } from "#renderer/features/viewer/embed-look.tsx";
-import { isPicture, mediaPresentationOf } from "#renderer/features/viewer/presentation.ts";
 import { useStarlight } from "#renderer/lib/context.ts";
+import { isLinkedPicture } from "./chat-pictures.ts";
 
 interface Props {
   readonly base: LinkBase;
@@ -19,18 +19,18 @@ interface Props {
 const PictureEmbed = ({ base, target, label, fallback }: Props) => {
   const { queries } = useStarlight();
   const open = useOpenEntry();
+  const linkOf = use(EntryLinkContext);
   const { data: linked, isPending } = useQuery(queries.linkedEntry(base, target));
   if (isPending) return <div className="rounded-md bg-neutral" style={embedSize(null)} />;
-  const link = linked && entryLink(linked);
-  if (!linked?.source || !link) return fallback;
+  const link = linked && linkOf(linked);
+  if (!link || !isLinkedPicture(linked)) return fallback;
   const { entry, source } = linked;
-  if (!isPicture(mediaPresentationOf(entry.name))) return fallback;
   const { style, content } = pictureLook(entry, source, label);
   return (
     <Link
       {...link}
       draggable={false}
-      className="relative block overflow-hidden rounded-md text-default no-underline select-none focus-ring"
+      className="relative block cursor-zoom-in overflow-hidden rounded-md text-default no-underline select-none focus-ring"
       style={style}
       onClick={(event) => {
         event.preventDefault();

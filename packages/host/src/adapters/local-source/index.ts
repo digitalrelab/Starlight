@@ -79,7 +79,8 @@ const writeInPlace = async (path: string, content: Uint8Array) => {
 const readStart = async (path: string, limit: number) => {
   const handle = await open(path, "r");
   try {
-    return await readRange(handle, 0, limit);
+    const { size } = await handle.stat();
+    return await readRange(handle, 0, Math.min(limit, size));
   } finally {
     await handle.close();
   }
@@ -281,6 +282,6 @@ export const makeLocalSource = (desktop: Desktop["Service"]): SourceDriver => {
     checkpoint,
     changesSince,
     extractors: makeExtractors(desktop),
-    sample: (entry) => desktop.sample(entry.id),
+    sample: ({ id }) => desktop.sample(id),
   };
 };

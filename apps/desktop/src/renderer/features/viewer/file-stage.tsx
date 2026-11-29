@@ -140,7 +140,14 @@ export const FileStage = (props: Props) => {
   return (
     <>
       {document ? <FileSessionBanner status={status} session={session} /> : null}
-      <StatusSlot.Fill>{unsaved ? <UnsavedDot /> : null}</StatusSlot.Fill>
+      <StatusSlot.Fill>
+        <span
+          data-unsaved={unsaved ? "" : undefined}
+          className="hidden shrink-0 transition-[display] transition-discrete delay-1000 data-unsaved:flex data-unsaved:delay-0"
+        >
+          <UnsavedDot />
+        </span>
+      </StatusSlot.Fill>
       <FileContent key={splitName(entry).extension.toLowerCase()} {...props} editing={editing} />
     </>
   );

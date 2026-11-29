@@ -27,14 +27,16 @@ const probedFormat = <F extends keyof ProbedFacts>(fact: F): FactFormat<ProbedFa
 const processedFormat = <F extends ProcessedName>(fact: F): FactFormat<ProcessedFacts[F]> =>
   processedFormats[fact];
 
-export interface Processed {
-  readonly entry: IdentifiedEntry;
-  readonly facts: ProcessedFacts | null;
+type IdentifiedFile = FileSnapshot & Pick<IdentifiedEntry, "fileId">;
+
+interface Processing {
+  readonly driver: SourceDriver;
+  readonly file: IdentifiedFile;
 }
 
 interface Extraction<A> {
   readonly extractor: Extractor<A>;
-  readonly file: FileSnapshot;
+  readonly file: IdentifiedFile;
 }
 
 type Extractions<A> = RcMap.RcMap<Extraction<A>, Option.Option<A>>;
@@ -42,7 +44,8 @@ type Extractions<A> = RcMap.RcMap<Extraction<A>, Option.Option<A>>;
 const makeExtractions = <A>() =>
   RcMap.make({ lookup: ({ extractor, file }: Extraction<A>) => extractor.extract(file) });
 
-const snapshotOf = ({ id, key, kind, size, modifiedAt }: FileSnapshot): FileSnapshot => ({
+const snapshotOf = ({ fileId, id, key, kind, size, modifiedAt }: IdentifiedFile): IdentifiedFile => ({
+  fileId,
   id,
   key,
   kind,
@@ -50,8 +53,12 @@ const snapshotOf = ({ id, key, kind, size, modifiedAt }: FileSnapshot): FileSnap
   modifiedAt,
 });
 
-const isFresh = (stored: StoredFact, entry: IdentifiedEntry, version: number) =>
-  stored.size === entry.size && stored.modifiedAt === entry.modifiedAt && stored.version === version;
+const isFresh = (
+  stored: StoredFact | undefined,
+  file: IdentifiedFile,
+  version: number,
+): stored is StoredFact =>
+  stored?.size === file.size && stored.modifiedAt === file.modifiedAt && stored.version === version;
 
 const byFileId = (stored: ReadonlyArray<StoredFact>) =>
   new Map<FileId, StoredFact>(stored.map((fact) => [fact.fileId, fact]));
@@ -67,7 +74,7 @@ const readStored = <A>(
   const stale: Array<IdentifiedEntry> = [];
   for (const entry of entries) {
     const found = known.get(entry.fileId);
-    if (!found || !isFresh(found, entry, version)) stale.push(entry);
+    if (!isFresh(found, entry, version)) stale.push(entry);
     else if (found.value !== null) {
       const decoded = format.decode(found.value);
       if (Option.isSome(decoded)) values.set(entry.id, decoded.value);
@@ -77,17 +84,17 @@ const readStored = <A>(
   return { values, stale };
 };
 
-const fileIdsOf = (entries: ReadonlyArray<IdentifiedEntry>) => entries.map(({ fileId }) => fileId);
+const fileIdsOf = (files: ReadonlyArray<IdentifiedFile>) => files.map(({ fileId }) => fileId);
 
 const newFact = <A>(
   { encode, propertiesOf }: FactFormat<A>,
-  entry: IdentifiedEntry,
+  file: IdentifiedFile,
   version: number,
   value: Option.Option<A>,
 ): NewFact => ({
-  fileId: entry.fileId,
-  size: entry.size,
-  modifiedAt: entry.modifiedAt,
+  fileId: file.fileId,
+  size: file.size,
+  modifiedAt: file.modifiedAt,
   version,
   value: Option.getOrNull(Option.map(value, encode)),
   properties: Option.toArray(value).flatMap(propertiesOf),
@@ -118,10 +125,9 @@ export class Catalog extends Context.Service<
     ) => Effect.Effect<ReadonlyMap<EntryId, ProcessedFacts[F]>>;
     readonly process: (
       driver: SourceDriver,
-      directory: EntryRef,
       entries: ReadonlyArray<IdentifiedEntry>,
       concurrency: number,
-    ) => Stream.Stream<ReadonlyArray<Processed>>;
+    ) => Stream.Stream<ReadonlyArray<IdentifiedEntry>>;
     readonly versionOf: (driver: SourceDriver) => number;
     readonly changes: Stream.Stream<void>;
   }
@@ -169,16 +175,40 @@ export class Catalog extends Context.Service<
           return values;
         }).pipe(Effect.scoped);
 
-      const saveProcessed = <F extends ProcessedName>(fact: F, batch: ReadonlyArray<Processed>) => {
-        const format = processedFormat(fact);
-        const { version } = processors[fact];
-        return save(
-          fact,
-          batch.map(({ entry, facts }) =>
-            newFact(format, entry, version, facts === null ? Option.none() : Option.some(facts[fact])),
+      const unprocessed = <A extends IdentifiedFile>(files: ReadonlyArray<A>) =>
+        Effect.map(
+          Effect.forEach(processedNames, (fact) =>
+            Effect.map(store.ofFiles(fact, fileIdsOf(files)), (stored) => {
+              const known = byFileId(stored);
+              return (file: A) => isFresh(known.get(file.fileId), file, processors[fact].version);
+            }),
           ),
+          (checks) => files.filter((file) => !checks.every((isDone) => isDone(file))),
         );
-      };
+
+      const saveProcessed = <F extends ProcessedName>(
+        fact: F,
+        file: IdentifiedFile,
+        facts: Option.Option<ProcessedFacts>,
+      ) =>
+        save(fact, [
+          newFact(
+            processedFormat(fact),
+            file,
+            processors[fact].version,
+            Option.map(facts, (found) => found[fact]),
+          ),
+        ]);
+
+      const processing = yield* RcMap.make({
+        lookup: Effect.fnUntraced(function* ({ driver, file }: Processing) {
+          if ((yield* unprocessed([file])).length === 0) return;
+          const facts = Option.map(yield* driver.sample(file), processSample);
+          yield* Effect.forEach(processedNames, (fact) => saveProcessed(fact, file, facts), {
+            discard: true,
+          });
+        }),
+      });
 
       return Catalog.of({
         directory: (fact, driver, directory, entries) =>
@@ -220,30 +250,15 @@ export class Catalog extends Context.Service<
             store.ofFiles(fact, fileIdsOf(entries)),
             (stored) => readStored(processedFormat(fact), processors[fact].version, entries, stored).values,
           ),
-        process: (driver, directory, entries, concurrency) =>
+        process: (driver, entries, concurrency) =>
           Stream.unwrap(
-            Effect.gen(function* () {
-              const known = new Map<ProcessedName, ReadonlyMap<FileId, StoredFact>>();
-              for (const fact of processedNames) {
-                known.set(
-                  fact,
-                  byFileId(yield* store.inDirectory({ source: directory.source, fact }, directory.id)),
-                );
-              }
-              const pending = entries.filter((entry) =>
-                processedNames.some((fact) => {
-                  const found = known.get(fact)?.get(entry.fileId);
-                  return !found || !isFresh(found, entry, processors[fact].version);
-                }),
-              );
-              return Stream.fromIterable(pending).pipe(
+            Effect.map(unprocessed(entries), (pending) =>
+              Stream.fromIterable(pending).pipe(
                 Stream.mapEffect(
                   (entry) =>
-                    driver.sample(entry).pipe(
-                      Effect.map((sample): Processed => ({
-                        entry,
-                        facts: Option.getOrNull(Option.map(sample, processSample)),
-                      })),
+                    RcMap.get(processing, { driver, file: snapshotOf(entry) }).pipe(
+                      Effect.scoped,
+                      Effect.as(entry),
                       Effect.option,
                     ),
                   { concurrency },
@@ -251,14 +266,8 @@ export class Catalog extends Context.Service<
                 Stream.filter(Option.isSome),
                 Stream.map((processed) => processed.value),
                 Stream.groupedWithin(BATCH_SIZE, BATCH_WINDOW),
-                Stream.mapEffect((batch) =>
-                  Effect.as(
-                    Effect.forEach(processedNames, (fact) => saveProcessed(fact, batch), { discard: true }),
-                    batch,
-                  ),
-                ),
-              );
-            }),
+              ),
+            ),
           ),
         versionOf: (driver) =>
           [...Object.values(driver.extractors), ...Object.values(processors)].reduce(

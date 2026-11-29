@@ -150,7 +150,7 @@ export interface SourceDriver {
   readonly checkpoint: (root: EntryId) => Effect.Effect<string, SourceError>;
   readonly changesSince: (root: EntryId, token: string) => Effect.Effect<SourceChange>;
   readonly extractors: Extractors;
-  readonly sample: (entry: SourceEntry) => Effect.Effect<Option.Option<PixelSample>, SampleFailed>;
+  readonly sample: (file: FileSnapshot) => Effect.Effect<Option.Option<PixelSample>, SampleFailed>;
 }
 
 export class SourceDrivers extends Context.Service<SourceDrivers, ReadonlyMap<SourceId, SourceDriver>>()(
