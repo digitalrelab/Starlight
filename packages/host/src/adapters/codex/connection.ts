@@ -7,8 +7,6 @@ import { type AppServer, startAppServer } from "./app-server.ts";
 const DISABLED_FEATURES = [
   "apps",
   "browser_use",
-  "code_mode_host",
-  "collaboration_modes",
   "computer_use",
   "goals",
   "hooks",
@@ -45,8 +43,11 @@ const handshake = async (server: AppServer, workingDirectory: string): Promise<C
       notify: [],
       web_search: "disabled",
       project_doc_max_bytes: 0,
-      ...off(DISABLED_FEATURES.map((feature) => `features.${feature}`)),
-      ...off(Object.keys(config.mcp_servers ?? {}).map((name) => `mcp_servers.${name}.enabled`)),
+      ...off([
+        "skills.include_instructions",
+        ...DISABLED_FEATURES.map((feature) => `features.${feature}`),
+        ...Object.keys(config.mcp_servers ?? {}).map((name) => `mcp_servers.${name}.enabled`),
+      ]),
     },
     plugins: Object.keys(config.plugins ?? {}),
     threads: new Map(),

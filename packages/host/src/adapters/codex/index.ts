@@ -66,6 +66,13 @@ const fetchModels = async ({ server }: Connection) => {
 const READ_ONLY = { type: "readOnly", networkAccess: false };
 const UNRESTRICTED = { type: "dangerFullAccess" };
 
+const environmentsFor = Option.match({
+  onNone: () => [],
+  onSome: ({ directory, folders }: AgentWorkspace) => [
+    { environmentId: "local", cwd: directory, runtimeWorkspaceRoots: folders },
+  ],
+});
+
 export const makeCodexDriver = (workingDirectory: string): AgentProviderDriver => {
   const { connect, retire } = makeConnector(workingDirectory);
 
@@ -282,6 +289,7 @@ export const makeCodexDriver = (workingDirectory: string): AgentProviderDriver =
                 effort,
                 summary: "concise",
                 ...permissionsFor(workspace),
+                environments: environmentsFor(workspace),
                 disabledPluginIds: connection.plugins,
               }),
             catch: AgentTurnFailed.from,
