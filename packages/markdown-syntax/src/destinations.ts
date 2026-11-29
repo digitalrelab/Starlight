@@ -1,9 +1,9 @@
 import type { SyntaxNode } from "@lezer/common";
 import { parser } from "#dialect.ts";
 import { linkPartsOf } from "#links.ts";
-import { destinationOf } from "#text.ts";
+import { unescape } from "#text.ts";
 
-const DELIMITERS = /[\\()<>|]/g;
+const SUFFIX = /(?<=(?:^|[^\\])(?:\\\\)*)\\?[?#].*$/s;
 
 export interface Destination {
   readonly from: number;
@@ -23,27 +23,28 @@ const isDestination = ({ parent, from }: SyntaxNode) => {
   }
 };
 
+const withoutSuffix = (text: string, { from, to }: SyntaxNode): Destination => {
+  const inset = text[from] === "<" ? 1 : 0;
+  const raw = text.slice(from + inset, to - inset).replace(SUFFIX, "");
+  return { from: from + inset, to: from + inset + raw.length, url: unescape(raw) };
+};
+
 export const destinationsIn = (text: string): ReadonlyArray<Destination> => {
   const destinations: Array<Destination> = [];
   parser.parse(text).iterate({
-    enter: ({ name, from, to, node }) => {
-      if (name === "URL" && isDestination(node))
-        destinations.push({ from, to, url: destinationOf(text.slice(from, to)) });
+    enter: (found) => {
+      if (found.name === "URL" && isDestination(found.node))
+        destinations.push(withoutSuffix(text, found.node));
     },
   });
   return destinations;
-};
-
-const rawOf = (raw: string, url: string) => {
-  const escaped = url.replace(DELIMITERS, "\\$&");
-  return raw.startsWith("<") ? `<${escaped}>` : escaped;
 };
 
 export const replaceDestinations = (text: string, replacements: ReadonlyArray<Destination>) => {
   let replaced = "";
   let end = 0;
   for (const { from, to, url } of replacements) {
-    replaced += text.slice(end, from) + rawOf(text.slice(from, to), url);
+    replaced += text.slice(end, from) + url;
     end = to;
   }
   return replaced + text.slice(end);

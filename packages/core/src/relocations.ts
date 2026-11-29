@@ -8,7 +8,6 @@ import {
 } from "@starlight/contracts";
 import type { SourceDriver } from "./ports.ts";
 
-const SUFFIX = /[?#].*$/s;
 const UPWARD = /(?:\\?\.|%2e){2}/i;
 const VERBATIM = /[a-z\d]+/gi;
 
@@ -28,11 +27,14 @@ const normalized = (id: EntryId) => EntryId.make(id.normalize("NFC"));
 
 const isSame = (a: EntryId, b: EntryId) => normalized(a) === normalized(b);
 
-export const pathKey = ({ source, id }: EntryRef) => JSON.stringify([source, normalized(id)]);
-
-const lineage = (driver: SourceDriver, id: EntryId): ReadonlyArray<EntryId> => {
-  const parent = driver.parent(id);
-  return parent === id ? [id] : [id, ...lineage(driver, parent)];
+const lineage = (driver: SourceDriver, id: EntryId, longest: number) => {
+  const ids: Array<EntryId> = [];
+  for (let at = id; ;) {
+    if (at.length <= longest) ids.push(at);
+    const parent = driver.parent(at);
+    if (parent === at) return ids;
+    at = parent;
+  }
 };
 
 const follower = (relocations: ReadonlyArray<Relocation>) => {
@@ -41,6 +43,7 @@ const follower = (relocations: ReadonlyArray<Relocation>) => {
     relocations.map((relocation, order) => ({ ...relocation, order })),
     ({ from }) => normalized(from.id),
   );
+  const longest = [...steps.keys()].reduce((length, id) => Math.max(length, id.length), 0);
 
   const followSince = (start: number, ref: EntryRef): EntryRef => {
     const driver = drivers.get(ref.source);
@@ -48,7 +51,7 @@ const follower = (relocations: ReadonlyArray<Relocation>) => {
     const id = normalized(ref.id);
     const stepFrom = (each: EntryId) =>
       steps.get(each)?.find(({ from, order }) => from.source === ref.source && order >= start);
-    const [step] = lineage(driver, id)
+    const [step] = lineage(driver, id, longest)
       .flatMap((each) => stepFrom(each) ?? [])
       .sort((a, b) => a.order - b.order);
     if (!step) return ref;
@@ -69,10 +72,10 @@ const landmarkOf = ({ from }: Relocation) => {
   );
 };
 
-const restyled = (url: string, path: string, moved: string) => {
+const restyled = (path: string, moved: string) => {
   const lead = path.startsWith("./") && !moved.startsWith(".") ? "./" : "";
   const trail = path.endsWith("/") ? "/" : "";
-  return relativeUrlOf(`${lead}${moved}${trail}`) + (SUFFIX.exec(url)?.[0] ?? "");
+  return relativeUrlOf(`${lead}${moved}${trail}`);
 };
 
 export const trackRelocations = (relocations: ReadonlyArray<Relocation>) => {
@@ -88,7 +91,7 @@ export const trackRelocations = (relocations: ReadonlyArray<Relocation>) => {
     const staysInDirectory = isSame(now({ ...document, id: directoryBefore }).id, directory);
     const mayLinkUpward = !isSame(directoryBefore, directory);
 
-    const follow = (
+    const movedLink = (
       from: EntryRef,
       current: EntryId,
       urlOf: (target: EntryRef) => string,
@@ -108,12 +111,12 @@ export const trackRelocations = (relocations: ReadonlyArray<Relocation>) => {
         const link = linkTargetOf(url);
         switch (link?._tag) {
           case "Entry":
-            return follow(link.ref, link.ref.id, (ref) => referenceUrl({ _tag: "Entry", ref }));
+            return movedLink(link.ref, link.ref.id, (ref) => referenceUrl({ _tag: "Entry", ref }));
           case "Path":
-            return follow(
+            return movedLink(
               { ...document, id: driver.resolve(directoryBefore, link.path) },
               driver.resolve(directory, link.path),
-              ({ id }) => restyled(url, link.path, driver.relative(directory, id)),
+              ({ id }) => restyled(link.path, driver.relative(directory, id)),
             );
           default:
             return undefined;
