@@ -3,7 +3,7 @@ import type { AgentToolkit, AgentToolResult } from "#ports.ts";
 import { makeFileTools } from "./file-tools.ts";
 import { makeGitTools } from "./git-tools.ts";
 import { makeSecretTools } from "./secret-tools.ts";
-import { type AgentChat, text } from "./tool.ts";
+import { type AgentChat, phrase, text } from "./tool.ts";
 
 export class AgentTools extends Context.Service<
   AgentTools,
@@ -38,7 +38,7 @@ export class AgentTools extends Context.Service<
             step: (name, input) => {
               const found = byName.get(name);
               return Effect.map(found?.title(chat, input) ?? Effect.succeedNone, (title) => ({
-                title: Option.getOrElse(title, () => `Used \`${name}\``),
+                title: Option.getOrElse(title, () => phrase("Use", `\`${name}\``)),
                 action: found?.action ?? "Read",
               }));
             },

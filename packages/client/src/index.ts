@@ -54,6 +54,8 @@ export type {
   Repository,
   RepositoryChange,
   SearchQuery,
+  StepTitle,
+  StepVerb,
   Update,
   UpdateChanges,
   UpdaterState,

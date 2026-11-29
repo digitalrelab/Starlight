@@ -21,7 +21,12 @@ export const ChatPreview = () => (
       id="reply"
       role="assistant"
       parts={[
-        { _tag: "Tool", id: "list", title: "Listed **Weekend trip**", status: "done" },
+        {
+          _tag: "Tool",
+          id: "list",
+          title: { _tag: "Phrase", verb: "List", object: "**Weekend trip**" },
+          status: "done",
+        },
         { _tag: "Text", text: REPLY },
       ]}
     />

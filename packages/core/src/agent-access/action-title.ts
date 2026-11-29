@@ -1,13 +1,24 @@
-import { type AgentAction, entryName, type EntryRef, localRef, referenceUrl } from "@starlight/contracts";
-import { markdownLink, plain } from "#agent-tools/tool.ts";
+import {
+  type AgentAction,
+  entryName,
+  type EntryRef,
+  localRef,
+  referenceUrl,
+  type StepTitle,
+} from "@starlight/contracts";
+import { markdownLink, phrase, plain } from "#agent-tools/tool.ts";
 import { shorten } from "#shorten.ts";
 
-const COMMAND_LENGTH = 120;
+const COMMAND_LIMIT = 2000;
 const FILES_SHOWN = 3;
 
-export const commandTitle = (command: string) => `Run “${plain(shorten(command, COMMAND_LENGTH))}”`;
+export const commandTitle = (command: string, withSecrets: boolean): StepTitle => ({
+  _tag: "Command",
+  command: shorten(command.trim(), COMMAND_LIMIT),
+  withSecrets,
+});
 
-export const actionTitle = (action: AgentAction, isInProject: (ref: EntryRef) => boolean) => {
+export const actionTitle = (action: AgentAction, isInProject: (ref: EntryRef) => boolean): StepTitle => {
   const fileTitle = (path: string) => {
     const ref = localRef(path);
     return isInProject(ref)
@@ -16,13 +27,13 @@ export const actionTitle = (action: AgentAction, isInProject: (ref: EntryRef) =>
   };
   switch (action._tag) {
     case "Command":
-      return commandTitle(action.command);
+      return commandTitle(action.command, false);
     case "Read":
-      return `Read ${fileTitle(action.file)}`;
+      return phrase("Read", fileTitle(action.file));
     case "Edit": {
       const shown = action.files.slice(0, FILES_SHOWN).map(fileTitle).join(", ");
       const more = action.files.length - FILES_SHOWN;
-      return more > 0 ? `Edit ${shown} and ${more} more` : `Edit ${shown}`;
+      return phrase("Edit", more > 0 ? `${shown} and ${more} more` : shown);
     }
   }
 };
