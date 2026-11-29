@@ -1,6 +1,6 @@
 import { DesktopRpcs, SampleFailed, TrashFailed } from "@starlight/contracts";
 import { serve } from "@starlight/host/transport";
-import { type MessagePortMain, shell } from "electron";
+import { app, type MessagePortMain, shell } from "electron";
 import { Effect, Layer } from "effect";
 import { RpcServer } from "effect/rpc";
 import { samplePixels } from "./imaging.ts";
@@ -31,6 +31,7 @@ const desktopServer = (key: Buffer, renditions: RenditionCache) =>
             catch: (cause) =>
               new TrashFailed({ message: cause instanceof Error ? cause.message : String(cause) }),
           }),
+        ShowBadge: ({ count }) => Effect.sync(() => void app.setBadgeCount(count)),
       }),
     ),
   );

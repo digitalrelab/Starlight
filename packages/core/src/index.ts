@@ -3,6 +3,7 @@ import { Approvals } from "./agent-access/approvals.ts";
 import { AgentWorkspaces } from "./agent-access/workspaces.ts";
 import { AgentTools } from "./agent-tools/agent-tools.ts";
 import { AgentProviders } from "./agents.ts";
+import { AppBadgeUpdaterLive } from "./app-badge-updater.ts";
 import { EntryIndex } from "./entry-index.ts";
 import { IgnoreRules } from "./ignore-rules.ts";
 import { Catalog } from "./catalog.ts";
@@ -57,6 +58,7 @@ export const CoreLive = Layer.mergeAll(
   Layer.provideMerge(
     Chats.layer.pipe(
       Layer.provide([AgentTools.layer, AgentWorkspaces.layer]),
+      Layer.merge(AppBadgeUpdaterLive),
       Layer.provide(Approvals.layer),
     ),
   ),

@@ -18,6 +18,7 @@ export class Desktop extends Context.Service<
     readonly measurePdf: (path: string) => Effect.Effect<Option.Option<Dimensions>>;
     readonly rendition: (token: FileToken, size: number) => Effect.Effect<Option.Option<Rendition>>;
     readonly trash: (path: string) => Effect.Effect<void, TrashFailed>;
+    readonly showBadge: (count: number) => Effect.Effect<void>;
   }
 >()("@starlight/host/Desktop") {}
 
@@ -42,6 +43,7 @@ export const DesktopLive = (port: () => Promise<MainPortLike>) =>
           ),
         trash: (path) =>
           client.TrashItem({ path }).pipe(Effect.mapError(({ message }) => new TrashFailed({ message }))),
+        showBadge: (count) => Effect.orDie(client.ShowBadge({ count })),
       }),
     ),
   ).pipe(Layer.provide(layerMainPort(port)));

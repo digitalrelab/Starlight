@@ -39,4 +39,7 @@ export class DesktopRpcs extends RpcGroup.make(
     payload: { path: Schema.String },
     error: TrashFailed,
   }),
+  Rpc.make("ShowBadge", {
+    payload: { count: Schema.Number },
+  }),
 ) {}
