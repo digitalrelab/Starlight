@@ -1,5 +1,6 @@
+import { ArrowDown01Icon } from "@hugeicons-pro/core-stroke-rounded";
 import type { ChatAccess } from "@starlight/client";
-import { Button, cn, Select } from "@starlight/ui";
+import { Button, cn, Icon, Menu } from "@starlight/ui";
 import { ACCESS_LABELS, ACCESS_LEVELS } from "./access.ts";
 
 interface Props {
@@ -8,24 +9,27 @@ interface Props {
 }
 
 export const AccessPicker = ({ value, onChange }: Props) => (
-  <Select.Root value={value} onValueChange={onChange}>
-    <Select.Trigger
+  <Menu.Root>
+    <Menu.Trigger
       render={
         <Button
           type="button"
           aria-label={`Access: ${ACCESS_LABELS[value]}`}
           className={cn("shrink-0", value === "full" ? "text-warning" : "text-subtle")}
-        />
+        >
+          {ACCESS_LABELS[value]}
+          <Icon icon={ArrowDown01Icon} size={14} className="text-subtlest" />
+        </Button>
       }
-    >
-      {ACCESS_LABELS[value]}
-    </Select.Trigger>
-    <Select.Popup>
-      {ACCESS_LEVELS.map((level) => (
-        <Select.Item key={level} value={level}>
-          {ACCESS_LABELS[level]}
-        </Select.Item>
-      ))}
-    </Select.Popup>
-  </Select.Root>
+    />
+    <Menu.Popup>
+      <Menu.RadioGroup value={value} onValueChange={onChange}>
+        {ACCESS_LEVELS.map((level) => (
+          <Menu.RadioItem key={level} value={level} closeOnClick>
+            {ACCESS_LABELS[level]}
+          </Menu.RadioItem>
+        ))}
+      </Menu.RadioGroup>
+    </Menu.Popup>
+  </Menu.Root>
 );

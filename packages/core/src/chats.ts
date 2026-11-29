@@ -15,11 +15,16 @@ import {
   type ChatId,
   ChatNotFound,
   type ChatRepository,
+  EntryId,
+  entryName,
+  type EntryRef,
+  LocalSource,
   type ChatSummary,
   type ModelChoice,
   ModelUnavailable,
   type ProjectId,
   type ProjectNotFound,
+  referenceUrl,
   type SettledChatStatus,
 } from "@starlight/contracts";
 import {
@@ -50,7 +55,7 @@ import {
 import { Approvals } from "./agent-access/approvals.ts";
 import { workspaceOf } from "./agent-access/workspace.ts";
 import { AgentTools } from "./agent-tools/agent-tools.ts";
-import { plain } from "./agent-tools/tool.ts";
+import { markdownLink, plain } from "./agent-tools/tool.ts";
 import { keepRunning } from "./keep-running.ts";
 import { Projects } from "./projects.ts";
 
@@ -104,35 +109,21 @@ const withUnsavedNotice = (reply: ChatMessage): ChatMessage => ({
   parts: [...reply.parts, { _tag: "Failed", message: UNSAVED }],
 });
 
-const titleOf = (action: AgentAction) => {
+const titleOf = (action: AgentAction, isInProject: (ref: EntryRef) => boolean) => {
+  const fileTitle = (path: string) => {
+    const ref = { source: LocalSource, id: EntryId.make(path) };
+    return isInProject(ref)
+      ? markdownLink(entryName(ref), referenceUrl({ _tag: "Entry", ref }))
+      : `“${plain(path)}”`;
+  };
   switch (action._tag) {
     case "Command":
-      return `Ran “${plain(action.command)}”`;
+      return `Run “${plain(action.command)}”`;
     case "Read":
-      return `Read “${plain(action.file)}”`;
+      return `Read ${fileTitle(action.file)}`;
     case "Edit":
-      return `Edited ${action.files.map((file) => `“${plain(file)}”`).join(", ")}`;
+      return `Edit ${action.files.map(fileTitle).join(", ")}`;
   }
-};
-
-const changeOf = (
-  event: Exclude<AgentTurnEvent, { readonly _tag: "SessionOpened" }>,
-  toolkit: Option.Option<AgentToolkit>,
-): Effect.Effect<DraftChange> => {
-  if (event._tag === "ActionStarted")
-    return Effect.succeed({ _tag: "ToolStarted", id: event.id, title: titleOf(event.action) });
-  return event._tag === "ToolStarted"
-    ? Option.match(toolkit, {
-        onNone: () => Effect.succeed(Option.none<string>()),
-        onSome: ({ title }) => title(event.name, event.input),
-      }).pipe(
-        Effect.map((title): DraftChange => ({
-          _tag: "ToolStarted",
-          id: event.id,
-          title: Option.getOrElse(title, () => `Used \`${event.name}\``),
-        })),
-      )
-    : Effect.succeed(event);
 };
 
 interface Published {
@@ -194,6 +185,38 @@ export class Chats extends Context.Service<
       const drafts = new Map<ChatId, Draft>();
       const unsaved = new Map<ChatId, ChatMessage>();
       const retries = yield* FiberMap.make<ChatId>();
+
+      const changeOf = (
+        event: Exclude<AgentTurnEvent, { readonly _tag: "SessionOpened" }>,
+        { projectId }: Chat,
+        toolkit: Option.Option<AgentToolkit>,
+      ): Effect.Effect<DraftChange> => {
+        switch (event._tag) {
+          case "ActionStarted":
+            return (
+              projectId === null ? Effect.succeedNone : Effect.option(projects.pathsIn(projectId))
+            ).pipe(
+              Effect.map((pathOf): DraftChange => ({
+                _tag: "ToolStarted",
+                id: event.id,
+                title: titleOf(event.action, (ref) => Option.isSome(pathOf) && pathOf.value(ref) !== null),
+              })),
+            );
+          case "ToolStarted":
+            return Option.match(toolkit, {
+              onNone: () => Effect.succeed(Option.none<string>()),
+              onSome: ({ title }) => title(event.name, event.input),
+            }).pipe(
+              Effect.map((title): DraftChange => ({
+                _tag: "ToolStarted",
+                id: event.id,
+                title: Option.getOrElse(title, () => `Used \`${event.name}\``),
+              })),
+            );
+          default:
+            return Effect.succeed(event);
+        }
+      };
 
       const publish = (chatId: ChatId, event: ChatEvent) => PubSub.publish(events, { chatId, event });
       const listChanged = PubSub.publish(listed, undefined);
@@ -295,7 +318,7 @@ export class Chats extends Context.Service<
                 const changes: Array<DraftChange> = [];
                 for (const event of events) {
                   if (event._tag === "SessionOpened") yield* store.saveSession(id, event.session);
-                  else appendChange(changes, yield* changeOf(event, toolkit));
+                  else appendChange(changes, yield* changeOf(event, chat, toolkit));
                 }
                 const current = drafts.get(id);
                 if (!current || changes.length === 0) return;

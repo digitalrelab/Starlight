@@ -40,10 +40,15 @@ const createInput = () => {
 
 const REFUSED = { behavior: "deny", message: "The user didn't allow this." } as const;
 
-const askStarlight: HookCallback = async (input) =>
-  input.hook_event_name !== "PreToolUse" || isStarlightTool(input.tool_name) || input.tool_name === "Read"
+const review: HookCallback = async (input) =>
+  input.hook_event_name !== "PreToolUse" || input.tool_name === "Read"
     ? {}
-    : { hookSpecificOutput: { hookEventName: "PreToolUse", permissionDecision: "ask" } };
+    : {
+        hookSpecificOutput: {
+          hookEventName: "PreToolUse",
+          permissionDecision: isStarlightTool(input.tool_name) ? "allow" : "ask",
+        },
+      };
 
 export const openSession = async (
   executable: string,
@@ -63,14 +68,19 @@ export const openSession = async (
   };
 
   const permissions = Option.match(initial, {
-    onNone: () => ({ cwd: workingDirectory, tools: [], permissionMode: "dontAsk" as const }),
+    onNone: () => ({
+      cwd: workingDirectory,
+      tools: [],
+      allowedTools: ALLOWED_TOOLS,
+      permissionMode: "dontAsk" as const,
+    }),
     onSome: ({ directory, folders }) => ({
       cwd: directory,
       additionalDirectories: [...folders],
       tools: WORKSPACE_TOOLS,
       permissionMode: "default" as const,
       canUseTool,
-      hooks: { PreToolUse: [{ hooks: [askStarlight] }] },
+      hooks: { PreToolUse: [{ hooks: [review] }] },
     }),
   });
 
@@ -79,7 +89,6 @@ export const openSession = async (
       pathToClaudeCodeExecutable: executable,
       ...permissions,
       systemPrompt: instructionsFor(initial),
-      allowedTools: ALLOWED_TOOLS,
       settingSources: [],
       includePartialMessages: true,
       thinking: { type: "adaptive", display: "summarized" },
