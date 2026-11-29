@@ -55,7 +55,7 @@ const stayAtEnd = (
   scrolledFrom: number,
   lostHeight: number,
 ) => {
-  if (!virtualizer.scrollElement) return;
+  if (!virtualizer.scrollElement || lostHeight <= 0) return;
   const { scrollHeight, clientHeight } = virtualizer.scrollElement;
   const distanceFromEnd = scrollHeight - clientHeight - scrolledFrom - lostHeight;
   if (distanceFromEnd <= AT_END_WITHIN_PX) virtualizer.scrollToEnd();
@@ -87,7 +87,7 @@ export const Transcript = ({
   const viewport = useRef<HTMLDivElement>(null);
   const content = useRef<HTMLDivElement>(null);
   const scrollTop = useRef(0);
-  const readScrollTop = () => {
+  const recordScrollTop = () => {
     scrollTop.current = viewport.current?.scrollTop ?? 0;
   };
   const rows: ReadonlyArray<TranscriptMessage> = [
@@ -103,12 +103,12 @@ export const Transcript = ({
       observeElementRect(instance, (rect) => {
         const lostHeight = (instance.scrollRect?.height ?? 0) - rect.height;
         onChange(rect);
-        if (lostHeight > 0) stayAtEnd(instance, scrollTop.current, lostHeight);
-        readScrollTop();
+        stayAtEnd(instance, scrollTop.current, lostHeight);
+        recordScrollTop();
       }),
     scrollToFn: (offset, options, instance) => {
       elementScroll(offset, options, instance);
-      readScrollTop();
+      recordScrollTop();
     },
     getItemKey: (index) => rows[index]?.id ?? index,
     estimateSize: () => ESTIMATED_MESSAGE_HEIGHT,
@@ -130,12 +130,13 @@ export const Transcript = ({
     if (coveredHeight === previous || !viewport.current || !content.current) return;
     const scrolledFrom = scrollTop.current;
     stayAtEnd(virtualizer, scrolledFrom, (coveredHeight ?? 0) - (previous ?? 0));
-    if (previous !== null) glide(content.current, viewport.current.scrollTop - scrolledFrom, "add");
+    scrollTop.current = viewport.current.scrollTop;
+    if (previous !== null) glide(content.current, scrollTop.current - scrolledFrom, "add");
   }, [coveredHeight, virtualizer]);
 
   return (
     <StepsToggle value={hold}>
-      <ScrollArea className="flex-1" ref={viewport} contentClassName={className} onScroll={readScrollTop}>
+      <ScrollArea className="flex-1" ref={viewport} contentClassName={className} onScroll={recordScrollTop}>
         <div className="relative overflow-y-clip" style={{ height: virtualizer.getTotalSize() }}>
           <div ref={content} className="absolute inset-0">
             {virtualizer.getVirtualItems().map((row) => {
