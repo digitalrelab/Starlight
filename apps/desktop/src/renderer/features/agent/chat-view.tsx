@@ -30,7 +30,7 @@ export const ChatView = ({ chatId, item }: Props) => {
   const send = useMutation(mutations.sendMessage());
   const stop = useMutation({ ...mutations.stopReply(), meta: { failure: "Couldn’t stop the reply" } });
   const [trayHeight, setTrayHeight] = useState<number | null>(null);
-  const { id, projectId, title } = detail.chat;
+  const { id, projectId, workingProjectId, title } = detail.chat;
   const transcript = useRef<TranscriptHandle>(null);
   useMarkRead(id);
 
@@ -57,12 +57,11 @@ export const ChatView = ({ chatId, item }: Props) => {
       <div className="flex min-h-0 flex-1">
         <div className="flex min-w-0 flex-1 flex-col">
           <Transcript
-            chatId={id}
+            chat={detail.chat}
             messages={detail.messages}
             draft={detail.draft}
             waiting={detail.approvals.length > 0}
             coveredHeight={trayHeight}
-            projectId={projectId}
             onOpen={(opened) => void navigate(openLink(opened))}
             ref={transcript}
             className="mx-auto w-full max-w-2xl px-6"
@@ -84,7 +83,7 @@ export const ChatView = ({ chatId, item }: Props) => {
             </div>
           </div>
         </div>
-        <ChatPanel projectId={projectId} />
+        <ChatPanel projectId={workingProjectId} />
       </div>
       {item?._tag === "Edits" ? <EditsViewer {...viewer} item={item} /> : null}
       {item && item._tag !== "Edits" ? <ChatViewer {...viewer} draft={detail.draft} item={item} /> : null}
