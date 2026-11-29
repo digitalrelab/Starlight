@@ -1,5 +1,6 @@
 import { spawn } from "node:child_process";
 import { createInterface } from "node:readline";
+import { makeStop } from "#adapters/stop-process.ts";
 import { parseVersion } from "#adapters/version.ts";
 import {
   type Method,
@@ -29,6 +30,7 @@ const subscribe =
 
 export const startAppServer = (executable: string) => {
   const child = spawn(executable, ["app-server"], { stdio: ["pipe", "pipe", "ignore"] });
+  const stopChild = makeStop(child);
   const pending = new Map<number | string, PromiseWithResolvers<unknown>>();
   const listeners = new Set<(notification: Notification) => void>();
   const answerers = new Set<Answerer>();
@@ -45,7 +47,7 @@ export const startAppServer = (executable: string) => {
 
   const stop = (error: Error) => {
     alive = false;
-    child.kill();
+    void stopChild();
     for (const waiter of pending.values()) waiter.reject(error);
     pending.clear();
     notify(fault(error.message));

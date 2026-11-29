@@ -1,5 +1,6 @@
-import { type ChildProcess, execFile, spawn } from "node:child_process";
+import { execFile, spawn } from "node:child_process";
 import { Effect } from "effect";
+import { makeStop } from "./stop-process.ts";
 
 const STDERR_TAIL = 4096;
 
@@ -13,12 +14,25 @@ interface OutputLimits {
 const execute = (
   file: string,
   args: ReadonlyArray<string>,
-  limits: OutputLimits,
+  { timeout, ...limits }: OutputLimits,
   settle: (error: Error | null, stdout: string, stderr: string) => Effect.Effect<string, Error>,
 ) =>
   Effect.callback<string, Error>((resume) => {
-    const child = execFile(file, args, limits, (...result) => resume(settle(...result)));
-    return Effect.sync(() => child.kill());
+    const child = execFile(file, args, limits, (...result) => {
+      clearTimeout(timer);
+      resume(settle(...result));
+    });
+    const stopChild = makeStop(child);
+    const stop = () => {
+      child.stdout?.destroy();
+      child.stderr?.destroy();
+      void stopChild();
+    };
+    const timer = setTimeout(stop, timeout);
+    return Effect.sync(() => {
+      clearTimeout(timer);
+      stop();
+    });
   });
 
 const lastLine = (text: string) => text.trim().split("\n").at(-1)?.trim() ?? "";
@@ -40,13 +54,6 @@ export interface Command {
   readonly onStderr?: (stderr: string) => void;
 }
 
-const stopGroup = ({ pid }: ChildProcess) => {
-  if (pid === undefined) return;
-  try {
-    process.kill(-pid);
-  } catch {}
-};
-
 export const runCommand = ({ file, args, env, onStderr }: Command, signal: AbortSignal) =>
   new Promise<void>((resolve, reject) => {
     const spawned = spawn(file, args, {
@@ -54,7 +61,8 @@ export const runCommand = ({ file, args, env, onStderr }: Command, signal: Abort
       stdio: ["ignore", "ignore", "pipe"],
       detached: true,
     });
-    const stop = () => stopGroup(spawned);
+    const stopGroup = makeStop(spawned, { group: true });
+    const stop = () => void stopGroup();
     signal.addEventListener("abort", stop);
     process.once("exit", stop);
     let stderr = "";
