@@ -39,7 +39,7 @@ export const CatalogerLive = Layer.effectDiscard(
         const media = candidates.filter((entry) => thumbnails.has(entry.id));
         yield* catalog.directory("dimensions", driver, directory, candidates);
         yield* catalog.directory("duration", driver, directory, candidates);
-        yield* Stream.runDrain(catalog.process(driver, directory, media, SAMPLE_CONCURRENCY));
+        yield* Stream.runDrain(catalog.process(driver, media, SAMPLE_CONCURRENCY));
       }
       yield* store.markCataloged(source, entries, version);
     });
