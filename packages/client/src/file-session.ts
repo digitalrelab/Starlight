@@ -9,6 +9,7 @@ import type { StarlightClient } from "./client.ts";
 import type { Codec, Decoded } from "./codecs.ts";
 
 const SAVE_DELAY_MS = 500;
+const MAX_SAVE_DELAY_MS = 2000;
 
 export type FileSessionStatus = "loading" | "saved" | "dirty" | "saving" | "conflict" | "failed";
 
@@ -47,6 +48,7 @@ export const createFileSession = <T>(
   let settled = 0;
   let loading: FileSource | undefined;
   let timer: ReturnType<typeof setTimeout> | undefined;
+  let saveBy: number | undefined;
 
   const unsaved = () => edits !== settled;
 
@@ -67,6 +69,7 @@ export const createFileSession = <T>(
       read !== undefined && read() !== decoded.value && decoded.value === state.document?.value;
     read = undefined;
     settled = edits;
+    saveBy = undefined;
     const revision = (state.document?.revision ?? 0) + (remount || diverged ? 1 : 0);
     update({
       document: { value: decoded.value, revision, editable: decoded.encode !== undefined },
@@ -94,6 +97,7 @@ export const createFileSession = <T>(
     const target = file;
     if (state.status !== "dirty" || !read || !encode || !target || base === undefined) return;
     const startedAt = edits;
+    saveBy = undefined;
     update({ status: "saving" });
     try {
       advance(await client.files.write(projectId, target, encode(read()), base));
@@ -112,8 +116,10 @@ export const createFileSession = <T>(
   };
 
   const schedule = () => {
+    const now = performance.now();
+    saveBy ??= now + MAX_SAVE_DELAY_MS;
     clearTimeout(timer);
-    timer = setTimeout(save, SAVE_DELAY_MS);
+    timer = setTimeout(save, Math.max(0, Math.min(SAVE_DELAY_MS, saveBy - now)));
   };
 
   const retry = () => {
