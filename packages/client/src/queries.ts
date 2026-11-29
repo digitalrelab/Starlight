@@ -629,10 +629,11 @@ const createSubscriptions = (client: StarlightClient, queryClient: QueryClient, 
     }),
   entries: (projectId: string) =>
     client.entries.watch(projectId, (change) => {
-      if (change._tag === "Indexed" || change._tag === "Cataloged")
+      if (change._tag === "Indexed" || change._tag === "Cataloged") {
         void queryClient.invalidateQueries({ queryKey: filtersKey(projectId) });
-      if (change._tag === "Cataloged") return;
-      if (change._tag === "Indexed") return void queryClient.invalidateQueries({ queryKey: linksKey });
+        if (change._tag === "Indexed") void queryClient.invalidateQueries({ queryKey: linksKey });
+        return;
+      }
       void queryClient.invalidateQueries({ queryKey: linkedEntryKey });
       if (change._tag === "Resync") {
         void queryClient.invalidateQueries({ queryKey: directoryKey(projectId) });

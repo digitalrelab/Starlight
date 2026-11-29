@@ -8,7 +8,7 @@ const TYPED_SEPARATOR = /\s*(?:\.\.|–|-|\bto\b)\s*/;
 
 const DURATION = /^(?:(?:(\d+):)?(\d+):)?(\d+)$/;
 
-export interface Range {
+interface Range {
   readonly min: number | null;
   readonly max: number | null;
 }
@@ -27,6 +27,8 @@ interface Bounds {
   readonly above: string;
   readonly below: string;
 }
+
+const WITHIN_SECOND = 0.999_999;
 
 const AMOUNT = { above: "or more", below: "or less" };
 
@@ -50,7 +52,7 @@ export const DURATIONS: Bounds = {
     return String(Number(hours) * 3600 + Number(minutes) * 60 + Number(seconds));
   },
   from: Number,
-  to: (bound) => Number(bound) + 0.999,
+  to: (bound) => Number(bound) + WITHIN_SECOND,
   format: (bound) => formatDuration(Number(bound)),
   draft: (bound) => formatDuration(Number(bound)),
 };
@@ -74,7 +76,9 @@ const draftOf = (value: string): RangeDraft | null => {
     : { low, high };
 };
 
-export const exactly = (bound: string | number) => encode(String(bound), String(bound));
+const isBound = (bound: number | null) => bound === null || Number.isFinite(bound);
+
+export const exactly = (bound: string) => encode(bound, bound);
 
 export const rangesOf = ({ parse, from, to, format, draft, above, below }: Bounds) => {
   const read = (value: string): Range | null => {
@@ -82,9 +86,8 @@ export const rangesOf = ({ parse, from, to, format, draft, above, below }: Bound
     if (!bounds) return null;
     const min = bounds.low === "" ? null : from(bounds.low);
     const max = bounds.high === "" ? null : to(bounds.high);
-    return Number.isNaN(min) || Number.isNaN(max) || (min !== null && max !== null && min > max)
-      ? null
-      : { min, max };
+    const isOrdered = min === null || max === null || min <= max;
+    return isBound(min) && isBound(max) && isOrdered ? { min, max } : null;
   };
 
   const compose = (typed: RangeDraft) => {

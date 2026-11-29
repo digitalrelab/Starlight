@@ -10,7 +10,7 @@ export interface LayoutDefinition {
   readonly icon: IconProps["icon"];
   readonly component: ComponentType<LayoutProps> | null;
   readonly sortsByColumn?: true;
-  readonly needsMedia?: boolean;
+  readonly needsMedia?: true;
 }
 
 const definitions = {

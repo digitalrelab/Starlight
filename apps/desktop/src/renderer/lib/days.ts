@@ -12,10 +12,10 @@ export const startOfToday = () => daysFrom(Date.now(), 0);
 
 export const useToday = () => useNow(MINUTE_MS, startOfToday);
 
+const twoDigits = (part: number) => String(part).padStart(2, "0");
+
 export const dayOf = (date: Date) =>
-  [date.getFullYear(), date.getMonth() + 1, date.getDate()]
-    .map((part, index) => String(part).padStart(index === 0 ? 4 : 2, "0"))
-    .join("-");
+  `${date.getFullYear()}-${twoDigits(date.getMonth() + 1)}-${twoDigits(date.getDate())}`;
 
 export const startOfDay = (day: string) => {
   const [, year, month, date] = DAY.exec(day) ?? [];

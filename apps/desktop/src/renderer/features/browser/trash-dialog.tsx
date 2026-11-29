@@ -4,7 +4,8 @@ import { ConfirmDialog, type ConfirmDialogProps, toastFailure } from "@starlight
 import { useMutation } from "@tanstack/react-query";
 import { useStarlight } from "#renderer/lib/context.ts";
 import { formatItems } from "#renderer/lib/format.ts";
-import { byFolder, type FolderOf } from "#renderer/features/files/contents.ts";
+import type { FolderOf } from "#renderer/features/files/contents.ts";
+import { byFolder } from "./by-folder.ts";
 import { toastUnmoved } from "./toast-unmoved.ts";
 
 export interface Trashing {

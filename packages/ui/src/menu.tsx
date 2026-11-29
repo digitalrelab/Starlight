@@ -91,7 +91,7 @@ const Body = ({ finalFocus, className, children }: BodyProps) => {
       finalFocus={finalFocus && (() => (focusMoved() ? false : finalFocus()))}
       className={cn(
         popupSurface,
-        "group/popup flex max-h-(--available-height) min-w-48 flex-col overflow-hidden",
+        "flex max-h-(--available-height) min-w-48 flex-col overflow-hidden",
         className,
       )}
     >
@@ -228,16 +228,14 @@ const SubmenuTrigger = ({ icon, hint, children, ...props }: SubmenuTriggerProps)
   </BaseMenu.SubmenuTrigger>
 );
 
-interface GroupLabelProps {
-  readonly always?: boolean;
-  readonly children: ReactNode;
-}
-
-const GroupLabel = ({ always = false, children }: GroupLabelProps) => (
-  <BaseMenu.GroupLabel className={cn(listGroupLabel, !always && "group-data-[filtering]/list:hidden")}>
-    {children}
-  </BaseMenu.GroupLabel>
-);
+const GroupLabel = ({ children }: { readonly children: ReactNode }) => {
+  const { search } = use(FilterContext);
+  return (
+    <BaseMenu.GroupLabel className={cn(listGroupLabel, !search && "group-data-[filtering]/list:hidden")}>
+      {children}
+    </BaseMenu.GroupLabel>
+  );
+};
 
 interface RadioGroupProps<Value extends string> {
   readonly value: Value;

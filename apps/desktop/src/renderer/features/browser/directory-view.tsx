@@ -26,7 +26,6 @@ interface Props {
   readonly directory: EntryRef | null;
   readonly contents: Contents;
   readonly layout: ComponentType<LayoutProps>;
-  readonly needsMedia: boolean;
   readonly sort: SortControl;
   readonly shown: EntryRef | null;
   readonly empty: ReactNode;
@@ -40,7 +39,6 @@ export const DirectoryView = ({
   directory,
   contents,
   layout: Layout,
-  needsMedia,
   sort,
   shown,
   empty,
@@ -48,7 +46,7 @@ export const DirectoryView = ({
   onOpen,
   onIntent,
 }: Props) => {
-  const { entries, media, folderOf, hasMore } = contents;
+  const { entries, folderOf, hasMore } = contents;
   const [selection] = useState(createSelection);
   const ids = entries.map(selectionId);
   useLayoutEffect(() => selection.setItems(ids), [selection, ids]);
@@ -71,14 +69,10 @@ export const DirectoryView = ({
     if (entry) doubleClick.remember(entry);
   };
 
-  const isLoading = needsMedia && !media;
-
   const listing = (
     <div {...doubleClick.handlers} onClick={onClick} className="flex min-h-0 flex-1 flex-col">
       {entries.length === 0 && !naming ? (
         <div className="flex flex-1 items-center justify-center text-subtle">{empty}</div>
-      ) : isLoading ? (
-        <div className="flex-1" />
       ) : (
         <Layout
           contents={contents}

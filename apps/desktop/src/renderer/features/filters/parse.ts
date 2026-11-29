@@ -1,8 +1,8 @@
-import { PROPERTY_KEYS } from "@starlight/client";
+import { PropertyKey } from "@starlight/client";
 import { facetOf } from "./facets.tsx";
 import { type FacetKey, FILE_FACET_KEYS, type Filter, type Item, type Rule } from "./filter.ts";
 
-const FACET_KEYS: ReadonlyArray<FacetKey> = [...FILE_FACET_KEYS, ...PROPERTY_KEYS];
+const FACET_KEYS: ReadonlyArray<FacetKey> = [...FILE_FACET_KEYS, ...PropertyKey.literals];
 
 const parseJoin = (join: unknown) => (join === "or" ? "or" : "and");
 

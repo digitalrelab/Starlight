@@ -1,19 +1,13 @@
 import {
-  type Crumb,
   DirectoryMissing,
   type Entry,
   type EntryRef,
   entryKey,
   entryReference,
-  type FilterRequest,
   hasOneFolder,
-  type Listing,
-  type Project,
   ranksByColor,
 } from "@starlight/client";
-import { FilterRemoveIcon } from "@hugeicons-pro/core-stroke-rounded";
 import { useStore } from "@starlight/store";
-import { Button, Menu } from "@starlight/ui";
 import { useSuspenseQuery } from "@tanstack/react-query";
 import {
   createFileRoute,
@@ -23,10 +17,8 @@ import {
   useRouter,
   useRouterState,
 } from "@tanstack/react-router";
-import type { ReactNode } from "react";
 import { DirectoryBreadcrumbs } from "#renderer/features/browser/directory-breadcrumbs.tsx";
 import {
-  directoryKey,
   type DirectorySearch,
   parseDirectorySearch,
   toDirectory,
@@ -36,34 +28,30 @@ import {
 } from "#renderer/features/navigation/directory-search.ts";
 import { directoryLink } from "#renderer/features/navigation/entry-links.ts";
 import { folderNameOf } from "#renderer/features/navigation/folder-names.ts";
-import { DirectoryView } from "#renderer/features/browser/directory-view.tsx";
 import {
   filterRequest,
   type FilterSearch,
   parseFilterSearch,
-  useFilteredContents,
-  useWithOpened,
-} from "#renderer/features/browser/filtered.ts";
+} from "#renderer/features/browser/filter-request.ts";
 import { layoutPreference } from "#renderer/features/browser/layout-preference.ts";
 import { LayoutSwitcher } from "#renderer/features/browser/layout-switcher.tsx";
-import { useListedEntries } from "#renderer/features/browser/listed-entries.ts";
+import { layouts, shownLayout } from "#renderer/features/browser/layouts/registry.ts";
+import { FilteredListing } from "#renderer/features/browser/listings/filtered-listing.tsx";
+import { FolderListing } from "#renderer/features/browser/listings/folder-listing.tsx";
+import type { ListingProps } from "#renderer/features/browser/listings/types.ts";
+import { DragLayer } from "#renderer/features/browser/moving/drag-layer.tsx";
 import { SortMenu } from "#renderer/features/browser/sort-controls.tsx";
 import { type SortControl, sortingPreference } from "#renderer/features/browser/sorting.ts";
-import { type LayoutDefinition, layouts, shownLayout } from "#renderer/features/browser/layouts/registry.ts";
-import { DragLayer } from "#renderer/features/browser/moving/drag-layer.tsx";
-import { PanelView } from "#renderer/features/browser/panel/panel-view.tsx";
-import { useFoldersAhead } from "#renderer/features/browser/use-folders-ahead.ts";
 import { FavoriteButton } from "#renderer/features/favorites/favorite-controls.tsx";
-import { type Contents, useFolderContents } from "#renderer/features/files/contents.ts";
 import { hiddenFiles } from "#renderer/features/files/hidden-files.ts";
 import type { Filter } from "#renderer/features/filters/filter.ts";
 import { AddToFilter, FilterBar } from "#renderer/features/filters/filter-bar.tsx";
 import { parseFilter } from "#renderer/features/filters/parse.ts";
 import { type FilterSource, FilterSourceContext } from "#renderer/features/filters/source.ts";
+import { AddMountButton } from "#renderer/features/projects/add-mount-button.tsx";
 import { PageError } from "#renderer/features/shell/page-error.tsx";
 import { PageHeader } from "#renderer/features/shell/page-header.tsx";
 import { FileViewer } from "#renderer/features/viewer/file-viewer.tsx";
-import { AddMountButton } from "#renderer/features/projects/add-mount-button.tsx";
 import { useStarlight } from "#renderer/lib/context.ts";
 import { startOfToday, useToday } from "#renderer/lib/days.ts";
 
@@ -74,8 +62,8 @@ export const Route = createFileRoute("/_app/p/$projectId/")({
   }),
   loaderDeps: ({ search }) => ({
     directory: toDirectory(search),
-    filter: search.filter,
-    sort: search.sort,
+    filter: search.filter ?? [],
+    sort: search.sort ?? null,
   }),
   loader: async ({ context, params: { projectId }, deps }) => {
     const { queryClient, queries } = context;
@@ -103,143 +91,9 @@ export const Route = createFileRoute("/_app/p/$projectId/")({
   errorComponent: BrowserError,
 });
 
-interface ListingProps {
-  readonly project: Project;
-  readonly directory: EntryRef | null;
-  readonly trail: ReadonlyArray<Crumb>;
-  readonly name: string;
-  readonly file: EntryRef | null;
-  readonly layout: LayoutDefinition;
-  readonly sort: SortControl;
-  readonly onOpen: (entry: Entry) => void;
-  readonly onPreload: (folder: EntryRef) => Promise<unknown>;
-  readonly view: (contents: Contents) => ReactNode;
-}
-
-const intentOf = (onPreload: ListingProps["onPreload"]) => (entry: Entry) => {
-  if (entry.kind === "directory") void onPreload(entry.ref);
-};
-
-interface FolderListingProps extends ListingProps {
-  readonly listing: Listing;
-  readonly onNavigate: (directory: EntryRef | null) => void;
-  readonly onOpenFile: (directory: EntryRef, file: EntryRef) => void;
-}
-
-const FolderListing = ({
-  project,
-  directory,
-  trail,
-  file,
-  layout: { component, needsMedia = false },
-  sort,
-  listing,
-  onOpen,
-  onPreload,
-  onNavigate,
-  onOpenFile,
-  view,
-}: FolderListingProps) => {
-  const projectId = project.id;
-  const listed = useListedEntries(projectId);
-  const entries = listed(listing);
-  const contents = useFolderContents({
-    projectId,
-    folder: trail.at(-1) ?? null,
-    entries,
-    processesMedia: needsMedia,
-  });
-  useFoldersAhead(projectId, entries, onPreload);
-  return (
-    <>
-      {component ? (
-        <DirectoryView
-          key={directoryKey(directory)}
-          projectId={projectId}
-          directory={directory}
-          contents={contents}
-          layout={component}
-          needsMedia={needsMedia}
-          sort={sort}
-          shown={file}
-          empty="Empty folder"
-          onOpen={onOpen}
-          onIntent={intentOf(onPreload)}
-        />
-      ) : (
-        <PanelView
-          project={project}
-          directory={directory}
-          trail={trail}
-          shown={file}
-          onNavigate={onNavigate}
-          onOpenFile={onOpenFile}
-        />
-      )}
-      {file ? view({ ...contents, entries: listed(listing, file) }) : null}
-    </>
-  );
-};
-
-interface FilteredListingProps extends ListingProps {
-  readonly request: FilterRequest;
-  readonly onClear: () => void;
-}
-
-const FilteredListing = ({
-  project,
-  directory,
-  trail,
-  name,
-  file,
-  layout: { component, needsMedia = false },
-  sort,
-  request,
-  onOpen,
-  onPreload,
-  onClear,
-  view,
-}: FilteredListingProps) => {
-  const projectId = project.id;
-  const contents = useFilteredContents({ projectId, directory, name, depth: trail.length, request });
-  const viewed = useWithOpened(contents, file);
-  return (
-    <>
-      {component ? (
-        <DirectoryView
-          key={JSON.stringify([directory, request])}
-          projectId={projectId}
-          directory={directory}
-          contents={contents}
-          layout={component}
-          needsMedia={needsMedia}
-          sort={sort}
-          shown={file}
-          empty={
-            <div className="flex flex-col items-center gap-3">
-              No matches
-              <Button intent="secondary" onClick={onClear}>
-                Clear filters
-              </Button>
-            </div>
-          }
-          background={
-            <Menu.Item icon={FilterRemoveIcon} onClick={onClear}>
-              Clear filters
-            </Menu.Item>
-          }
-          onOpen={onOpen}
-          onIntent={intentOf(onPreload)}
-        />
-      ) : null}
-      {file && viewed ? view(viewed) : null}
-    </>
-  );
-};
-
 function Browser() {
   const { projectId } = Route.useParams();
-  const { directory, filter = [], sort: chosen = null } = Route.useLoaderDeps();
+  const { directory, filter, sort: chosen } = Route.useLoaderDeps();
   const file = toFile(Route.useSearch());
   const navigate = Route.useNavigate();
   const router = useRouter();
@@ -320,6 +174,7 @@ function Browser() {
 
   if (error && !isFetching) throw error;
 
+  const preloadFolder = (folder: EntryRef) => router.preloadRoute(directoryLink(projectId, folder));
   const listingProps: ListingProps = {
     project,
     directory,
@@ -329,8 +184,10 @@ function Browser() {
     layout,
     sort,
     onOpen,
-    onPreload: (folder) => router.preloadRoute(directoryLink(projectId, folder)),
-    view: (contents) =>
+    onIntent: (entry) => {
+      if (entry.kind === "directory") void preloadFolder(entry.ref);
+    },
+    renderViewer: (contents) =>
       file ? (
         <FileViewer
           projectId={projectId}
@@ -365,7 +222,13 @@ function Browser() {
       {request ? (
         <FilteredListing {...listingProps} request={request} onClear={() => commit([])} />
       ) : (
-        <FolderListing {...listingProps} listing={listing} onNavigate={openFolder} onOpenFile={openFile} />
+        <FolderListing
+          {...listingProps}
+          listing={listing}
+          preloadFolder={preloadFolder}
+          onNavigate={openFolder}
+          onOpenFile={openFile}
+        />
       )}
       <DragLayer projectId={projectId} trail={trail} onLeave={leaveTo} />
     </FilterSourceContext>

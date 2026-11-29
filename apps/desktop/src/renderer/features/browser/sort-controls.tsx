@@ -8,8 +8,8 @@ import { Button, cn, Icon, Menu } from "@starlight/ui";
 import {
   OPPOSITE,
   type SortControl,
-  type SortDirection,
   type SortField,
+  type Sorting,
   sortFieldIds,
   sortFields,
   sortedBy,
@@ -21,70 +21,74 @@ const BEST_MATCH = "bestMatch";
 
 const BEST_MATCH_LABEL = "Best match";
 
-export const SortMenu = ({ sorting, ranks, sortBy }: SortControl) => {
-  const field = sorting && sortFields[sorting.field];
-  const directions: ReadonlyArray<SortDirection> = field ? [field.first, OPPOSITE[field.first]] : [];
-  const label = field?.label ?? BEST_MATCH_LABEL;
+interface SortOrderProps extends Pick<SortControl, "sortBy"> {
+  readonly sorting: Sorting;
+}
+
+const SortOrder = ({ sorting, sortBy }: SortOrderProps) => {
+  const { first, directions } = sortFields[sorting.field];
   return (
-    <Menu.Root>
-      <Menu.Trigger
-        render={
-          <Button
-            aria-label={`Sort by ${[label, sorting && field?.directions[sorting.direction]].filter(Boolean).join(", ")}`}
-            className="text-subtle"
-          />
-        }
+    <Menu.Group>
+      <Menu.GroupLabel>Order</Menu.GroupLabel>
+      <Menu.RadioGroup
+        value={sorting.direction}
+        onValueChange={(direction) => sortBy({ ...sorting, direction })}
       >
-        <Icon icon={sorting ? DIRECTION_ICONS[sorting.direction] : SparklesIcon} />
-        <span className="text-default">{label}</span>
-        <Icon icon={ArrowDown01Icon} size={14} className="text-subtlest" />
-      </Menu.Trigger>
-      <Menu.Popup>
-        <Menu.Group>
-          <Menu.GroupLabel>Sort by</Menu.GroupLabel>
-          <Menu.RadioGroup<SortField | typeof BEST_MATCH>
-            value={sorting?.field ?? BEST_MATCH}
-            onValueChange={(next) => sortBy(next === BEST_MATCH ? null : sortedBy(next))}
-          >
-            {ranks ? (
-              <Menu.RadioItem value={BEST_MATCH} closeOnClick>
-                {BEST_MATCH_LABEL}
-              </Menu.RadioItem>
-            ) : null}
-            {sortFieldIds.map((id) => (
-              <Menu.RadioItem key={id} value={id} closeOnClick>
-                {sortFields[id].label}
-              </Menu.RadioItem>
-            ))}
-          </Menu.RadioGroup>
-        </Menu.Group>
-        {sorting && field ? (
-          <>
-            <Menu.Separator />
-            <Menu.Group>
-              <Menu.GroupLabel>Order</Menu.GroupLabel>
-              <Menu.RadioGroup
-                value={sorting.direction}
-                onValueChange={(direction) => sortBy({ ...sorting, direction })}
-              >
-                {directions.map((direction) => (
-                  <Menu.RadioItem
-                    key={direction}
-                    value={direction}
-                    icon={DIRECTION_ICONS[direction]}
-                    closeOnClick
-                  >
-                    {field.directions[direction]}
-                  </Menu.RadioItem>
-                ))}
-              </Menu.RadioGroup>
-            </Menu.Group>
-          </>
-        ) : null}
-      </Menu.Popup>
-    </Menu.Root>
+        {[first, OPPOSITE[first]].map((direction) => (
+          <Menu.RadioItem key={direction} value={direction} icon={DIRECTION_ICONS[direction]} closeOnClick>
+            {directions[direction]}
+          </Menu.RadioItem>
+        ))}
+      </Menu.RadioGroup>
+    </Menu.Group>
   );
 };
+
+const describe = ({ field, direction }: Sorting) =>
+  `${sortFields[field].label}, ${sortFields[field].directions[direction]}`;
+
+export const SortMenu = ({ sorting, ranks, sortBy }: SortControl) => (
+  <Menu.Root>
+    <Menu.Trigger
+      render={
+        <Button
+          aria-label={`Sort by ${sorting ? describe(sorting) : BEST_MATCH_LABEL}`}
+          className="text-subtle"
+        />
+      }
+    >
+      <Icon icon={sorting ? DIRECTION_ICONS[sorting.direction] : SparklesIcon} />
+      <span className="text-default">{sorting ? sortFields[sorting.field].label : BEST_MATCH_LABEL}</span>
+      <Icon icon={ArrowDown01Icon} size={14} className="text-subtlest" />
+    </Menu.Trigger>
+    <Menu.Popup>
+      <Menu.Group>
+        <Menu.GroupLabel>Sort by</Menu.GroupLabel>
+        <Menu.RadioGroup<SortField | typeof BEST_MATCH>
+          value={sorting?.field ?? BEST_MATCH}
+          onValueChange={(next) => sortBy(next === BEST_MATCH ? null : sortedBy(next))}
+        >
+          {ranks ? (
+            <Menu.RadioItem value={BEST_MATCH} closeOnClick>
+              {BEST_MATCH_LABEL}
+            </Menu.RadioItem>
+          ) : null}
+          {sortFieldIds.map((id) => (
+            <Menu.RadioItem key={id} value={id} closeOnClick>
+              {sortFields[id].label}
+            </Menu.RadioItem>
+          ))}
+        </Menu.RadioGroup>
+      </Menu.Group>
+      {sorting ? (
+        <>
+          <Menu.Separator />
+          <SortOrder sorting={sorting} sortBy={sortBy} />
+        </>
+      ) : null}
+    </Menu.Popup>
+  </Menu.Root>
+);
 
 interface SortHeaderProps {
   readonly sort: SortControl;

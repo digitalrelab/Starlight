@@ -38,12 +38,12 @@ const aspectOf = (media: Media | undefined) =>
 
 const useGridLayout = (
   entries: ReadonlyArray<Entry>,
-  media: MediaByFile | undefined,
+  media: MediaByFile,
   width: number,
   drafting: boolean,
 ) => {
   const folderCount = leadingFolders(entries);
-  const aspects = Float64Array.from(entries, (entry) => aspectOf(media?.get(entry.fileId)));
+  const aspects = Float64Array.from(entries, (entry) => aspectOf(media.get(entry.fileId)));
   const inner = Math.max(0, width - GUTTER * 2);
   const lead = drafting ? 1 : 0;
   const slots = shelve(folderCount + lead, {
@@ -74,7 +74,7 @@ const useGridLayout = (
   useRenditionsAhead(
     layout.rows.flatMap((row) =>
       entries.slice(row.start, row.end).flatMap((entry, offset) => {
-        const found = media?.get(entry.fileId);
+        const found = media.get(entry.fileId);
         return found ? [tileRenditionUrl(found, layout.width[row.start + offset] ?? 0, row.height)] : [];
       }),
     ),
@@ -82,8 +82,12 @@ const useGridLayout = (
   return layout;
 };
 
-export const GridLayout = ({ contents, selection, naming, scope, onHover, onOpen }: LayoutProps) => {
-  const { entries, media, locationOf } = contents;
+interface GridProps extends LayoutProps {
+  readonly media: MediaByFile;
+}
+
+const Grid = ({ contents, media, selection, naming, scope, onHover, onOpen }: GridProps) => {
+  const { entries, locationOf } = contents;
   const draft = draftOf(naming);
   const scrollRef = useRef<HTMLDivElement>(null);
   const width = useElementWidth(scrollRef);
@@ -169,7 +173,7 @@ export const GridLayout = ({ contents, selection, naming, scope, onHover, onOpen
                 return index < layout.folderCount ? (
                   <FolderChip key={key} {...cell} />
                 ) : (
-                  <Tile key={key} {...cell} media={media?.get(entry.fileId)} visible={visible} />
+                  <Tile key={key} {...cell} media={media.get(entry.fileId)} visible={visible} />
                 );
               })}
             </div>
@@ -178,4 +182,9 @@ export const GridLayout = ({ contents, selection, naming, scope, onHover, onOpen
       </div>
     </ScrollArea>
   );
+};
+
+export const GridLayout = (props: LayoutProps) => {
+  const { media } = props.contents;
+  return media ? <Grid media={media} {...props} /> : <div className="flex-1" />;
 };

@@ -81,14 +81,18 @@ const CaptionSelect = ({ value, options, onChange }: CaptionSelectProps) => (
 
 const MonthCaption = ({ calendarMonth: { date }, displayIndex, className }: MonthCaptionProps) => {
   const { goToMonth, dayPickerProps } = useDayPicker();
-  const latest = (dayPickerProps.endMonth ?? date).getFullYear();
-  const show = (year: number, month: number) => goToMonth(new Date(year, month - displayIndex, 1));
+  const { endMonth = date } = dayPickerProps;
+  const lastStart = addMonths(endMonth, 1 - MONTHS);
+  const show = (year: number, month: number) => {
+    const start = new Date(year, month - displayIndex, 1);
+    goToMonth(start > lastStart ? lastStart : start);
+  };
   const months = Array.from({ length: 12 }, (_, month) => ({
     value: String(month),
     label: monthFormat.format(new Date(2000, month, 1)),
   }));
   const years = Array.from({ length: YEARS_BACK + 1 }, (_, back) => {
-    const year = String(latest - back);
+    const year = String(endMonth.getFullYear() - back);
     return { value: year, label: year };
   });
   return (

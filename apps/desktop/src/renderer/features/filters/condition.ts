@@ -28,10 +28,10 @@ const chain = <Held extends Item>(
 
 export const conditionOf = (filter: Filter, today: number): Condition | null => {
   const ofRule = ({ facet, values, negated }: Rule): Condition | null => {
-    const { conditionOf } = facetOf(facet);
+    const held = facetOf(facet);
     const condition = combine(
       "Or",
-      values.flatMap((value) => conditionOf(value, today) ?? []),
+      values.flatMap((value) => held.conditionOf(value, today) ?? []),
     );
     return condition && negated ? { _tag: "Not", condition } : condition;
   };

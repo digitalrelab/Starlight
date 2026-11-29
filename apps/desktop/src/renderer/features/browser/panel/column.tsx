@@ -81,7 +81,7 @@ export const Column = memo(
     const viewportRef = useRef<HTMLDivElement>(null);
     const { directory, trail } = place;
     useTrailTarget(cardRef, trail);
-    const folder = trail.at(-1) ?? null;
+    const folder = directory && { ref: directory, name: place.name };
     const folderOf = () => folder;
     const scope = useLatest({
       folderOf,

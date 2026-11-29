@@ -1,11 +1,11 @@
 import { Add01Icon, FilterIcon } from "@hugeicons-pro/core-stroke-rounded";
-import { groupOf, type ItemKind, type PropertyGroup, type PropertyKey } from "@starlight/client";
+import { groupOf, type ItemKind } from "@starlight/client";
 import { Button, Icon, Menu } from "@starlight/ui";
 import { keepPreviousData, useQuery } from "@tanstack/react-query";
 import { KindIcon, kindLabelOf } from "#renderer/features/files/kind-icon.tsx";
 import { PROPERTY_GROUPS } from "#renderer/features/files/properties.ts";
 import { useStarlight } from "#renderer/lib/context.ts";
-import { facetOf } from "./facets.tsx";
+import { type Choice, facetOf } from "./facets.tsx";
 import {
   type FacetKey,
   FILE_FACET_KEYS,
@@ -24,22 +24,16 @@ export const GROUP_LABEL = "Group";
 
 const QUICK_KINDS: ReadonlyArray<ItemKind> = ["image", "video", "audio", "document", "markdown"];
 
-interface Section {
-  readonly group: PropertyGroup;
-  readonly keys: ReadonlyArray<PropertyKey>;
-}
-
-const sectionsOf = (present: ReadonlyArray<PropertyKey>): ReadonlyArray<Section> =>
-  [...Map.groupBy(present, groupOf)].map(([group, keys]) => ({ group, keys }));
-
-const usePresentProperties = () => {
+const usePresentQuery = () => {
   const { queries } = useStarlight();
   const { projectId, directory, scope } = useFilterSource();
   return queries.presentProperties(projectId, directory, scope);
 };
 
-const useSections = () =>
-  sectionsOf(useQuery({ ...usePresentProperties(), placeholderData: keepPreviousData }).data ?? []);
+const usePresentGroups = () => {
+  const { data = [] } = useQuery({ ...usePresentQuery(), placeholderData: keepPreviousData });
+  return [...Map.groupBy(data, groupOf)];
+};
 
 interface AddProps {
   readonly add: (rule: Rule) => void;
@@ -50,38 +44,41 @@ interface FacetProps extends AddProps {
   readonly term: string;
 }
 
+interface ChoiceItemsProps extends AddProps {
+  readonly facetKey: FacetKey;
+  readonly choices: ReadonlyArray<Choice>;
+}
+
+const ChoiceItems = ({ facetKey, choices, add }: ChoiceItemsProps) =>
+  choices.map((choice) => (
+    <Menu.Item
+      key={choice.value}
+      icon={iconOf(facetOf(facetKey), choice)}
+      onClick={() => add(newRule(facetKey, choice.value))}
+    >
+      <ChoiceLabel {...choice} />
+    </Menu.Item>
+  ));
+
 const NewRuleChoices = ({ facetKey, term, add }: FacetProps) => {
-  const facet = facetOf(facetKey);
   const { choices, isPending } = useChoices(facetKey, [], term);
-  const pick = (value: string) => add(newRule(facetKey, value));
   return (
     <>
-      {choices.map((choice) => (
-        <Menu.Item key={choice.value} icon={iconOf(facet, choice)} onClick={() => pick(choice.value)}>
-          <ChoiceLabel {...choice} />
-        </Menu.Item>
-      ))}
+      <ChoiceItems facetKey={facetKey} choices={choices} add={add} />
       {isPending ? <Menu.Pending /> : null}
-      {term === "" ? <CustomRangeItem facet={facet} onApply={pick} /> : null}
+      {term === "" ? (
+        <CustomRangeItem facet={facetOf(facetKey)} onApply={(value) => add(newRule(facetKey, value))} />
+      ) : null}
     </>
   );
 };
 
 const FacetMatches = ({ facetKey, term, add }: FacetProps) => {
-  const facet = facetOf(facetKey);
   const { choices } = useChoices(facetKey, [], term);
   return choices.length === 0 ? null : (
     <Menu.Group>
-      <Menu.GroupLabel always>{facet.label}</Menu.GroupLabel>
-      {choices.map((choice) => (
-        <Menu.Item
-          key={choice.value}
-          icon={iconOf(facet, choice)}
-          onClick={() => add(newRule(facetKey, choice.value))}
-        >
-          <ChoiceLabel {...choice} />
-        </Menu.Item>
-      ))}
+      <Menu.GroupLabel>{facetOf(facetKey).label}</Menu.GroupLabel>
+      <ChoiceItems facetKey={facetKey} choices={choices} add={add} />
     </Menu.Group>
   );
 };
@@ -111,13 +108,13 @@ const FacetMenus = ({ keys, hint, add }: FacetMenusProps) =>
   });
 
 const SearchResults = ({ term, add }: AddProps & { readonly term: string }) => {
-  const sections = useSections();
+  const groups = usePresentGroups();
   const matching = <Key extends FacetKey>(keys: ReadonlyArray<Key>) =>
     keys.filter((key) => matchesText(facetOf(key).label, term));
   return (
     <>
       <FacetMenus keys={matching(FILE_FACET_KEYS)} add={add} />
-      {sections.map(({ group, keys }) => (
+      {groups.map(([group, keys]) => (
         <FacetMenus key={group} keys={matching(keys)} hint={PROPERTY_GROUPS[group].label} add={add} />
       ))}
       {FILE_FACET_KEYS.map((key) => (
@@ -127,13 +124,13 @@ const SearchResults = ({ term, add }: AddProps & { readonly term: string }) => {
   );
 };
 
-interface SectionsProps extends AddProps {
+interface FacetListProps extends AddProps {
   readonly kinds: ReadonlyArray<string>;
   readonly toggle: (kind: ItemKind) => void;
 }
 
-const FacetSections = ({ add, kinds, toggle }: SectionsProps) => {
-  const sections = useSections();
+const FacetList = ({ add, kinds, toggle }: FacetListProps) => {
+  const groups = usePresentGroups();
   return (
     <>
       <div className="flex flex-wrap gap-1.5 p-1">
@@ -151,8 +148,8 @@ const FacetSections = ({ add, kinds, toggle }: SectionsProps) => {
       </div>
       <Menu.Separator />
       <FacetMenus keys={FILE_FACET_KEYS} add={add} />
-      {sections.length > 0 ? <Menu.Separator /> : null}
-      {sections.map(({ group, keys }) => {
+      {groups.length > 0 ? <Menu.Separator /> : null}
+      {groups.map(([group, keys]) => {
         const { label, icon } = PROPERTY_GROUPS[group];
         return (
           <Menu.Submenu key={group}>
@@ -177,7 +174,7 @@ interface Props<Held extends Item> {
 export const AddFilter = <Held extends Item>({ compact, items, edit, addGroup }: Props<Held>) => {
   const { queryClient } = useStarlight();
   const { commit } = useFilterSource();
-  const present = usePresentProperties();
+  const present = usePresentQuery();
   const prepare = () => void queryClient.prefetchQuery(present);
   const add = (rule: Rule) => commit(edit([...items, rule]));
   return (
@@ -199,7 +196,7 @@ export const AddFilter = <Held extends Item>({ compact, items, edit, addGroup }:
         {(term) => (
           <>
             {term === "" ? (
-              <FacetSections
+              <FacetList
                 add={add}
                 kinds={kindsIn(items)}
                 toggle={(kind) => commit(edit(toggleKind(items, kind)))}

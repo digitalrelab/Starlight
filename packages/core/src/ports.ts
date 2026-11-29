@@ -251,9 +251,7 @@ export interface EntryFilter extends FilterScope {
   readonly within: ReadonlyArray<EntryRef>;
 }
 
-export interface EntryValueQuery extends ValueQuery {
-  readonly within: ReadonlyArray<EntryRef>;
-}
+export interface EntryValueQuery extends EntryFilter, ValueQuery {}
 
 export interface EntryPageQuery extends EntryFilter {
   readonly group: EntryGroup;
