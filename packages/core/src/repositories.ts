@@ -14,7 +14,18 @@ import {
   type RepositoryStatus,
   type SourceId,
 } from "@starlight/contracts";
-import { Array as Arr, Context, Duration, Effect, Layer, Option, PubSub, RcMap, Stream } from "effect";
+import {
+  Array as Arr,
+  Context,
+  Duration,
+  Effect,
+  Layer,
+  Option,
+  PubSub,
+  RcMap,
+  Result,
+  Stream,
+} from "effect";
 import { compareNames } from "./compare-names.ts";
 import { IgnoreRules } from "./ignore-rules.ts";
 import { keepRunning } from "./keep-running.ts";
@@ -219,35 +230,40 @@ export class Repositories extends Context.Service<
       const optionsIn = (projectId: ProjectId, folder: EntryRef) =>
         Effect.gen(function* () {
           const { driver, directory, find, ignores } = yield* locate(projectId, folder);
+          const foldersIn = (parent: EntryId) =>
+            driver.list(parent).pipe(
+              Effect.map((entries) =>
+                entries
+                  .filter(({ kind, name }) => kind === "directory" && !ignores(name))
+                  .slice(0, FOLDER_LIMIT),
+              ),
+              Effect.orElseSucceed(() => []),
+            );
           const findInside = (
-            parent: EntryId,
+            parents: ReadonlyArray<EntryId>,
             depth: number,
           ): Effect.Effect<ReadonlyArray<FoundRepository>> =>
             Effect.gen(function* () {
               if (depth === 0) return [];
-              const entries = yield* Effect.orElseSucceed(driver.list(parent), () => []);
-              const found = yield* Effect.forEach(
-                entries
-                  .filter(({ kind, name }) => kind === "directory" && !ignores(name))
-                  .slice(0, FOLDER_LIMIT),
+              const folders = yield* Effect.forEach(parents, foldersIn, { concurrency: FIND_CONCURRENCY });
+              const results = yield* Effect.forEach(
+                folders.flat(),
                 ({ id }) =>
-                  Effect.flatMap(
+                  Effect.map(
                     find(id, (root) => root === id),
-                    Option.match({
-                      onNone: () => findInside(id, depth - 1),
-                      onSome: (repository) => Effect.succeed([repository]),
-                    }),
+                    Result.fromOption(() => id),
                   ),
                 { concurrency: FIND_CONCURRENCY },
               );
-              return found.flat();
+              const [found, others] = Arr.partition(results, (result) => result);
+              return [...found, ...(yield* findInside(others, depth - 1))];
             });
           const own = Option.toArray(yield* find(directory.id));
           const belongsToOwn = ({ checkout }: FoundRepository) =>
             own.some((found) =>
               driver.contains(found.checkout.repository.commonDir, checkout.repository.commonDir),
             );
-          const nested = yield* findInside(directory.id, SEARCH_DEPTH);
+          const nested = yield* findInside([directory.id], SEARCH_DEPTH);
           const found = [...own, ...nested.filter((repository) => !belongsToOwn(repository))];
           return found
             .slice(0, REPOSITORY_LIMIT)

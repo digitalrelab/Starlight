@@ -70,10 +70,10 @@ export const makeGitTools = Effect.gen(function* () {
 
   const find = Effect.fnUntraced(function* (chat: AgentChat, link: string | undefined) {
     const results = yield* openAll(chat, yield* chat.repositories);
-    if (results.length === 0) return yield* new ToolFailed({ message: NONE_CHOSEN });
+    const [only, ...others] = results;
+    if (!only) return yield* new ToolFailed({ message: NONE_CHOSEN });
     if (link === undefined) {
-      const [only, ...others] = results;
-      if (!only || others.length > 0)
+      if (others.length > 0)
         return yield* new ToolFailed({
           message: "This chat is working in several repositories. Pass a link to choose one.",
         });
