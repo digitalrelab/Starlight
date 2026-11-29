@@ -532,4 +532,20 @@ export const migrations = Migrator.fromRecord({
       ) WITHOUT ROWID
     `;
   }),
+  "0034_thumbnails": Effect.gen(function* () {
+    const sql = yield* SqlClient.SqlClient;
+    yield* sql`
+      INSERT INTO facts (file_id, fact, size, modified_at, version, value)
+      SELECT file_id, 'thumbnail', size, modified_at, 1, value FROM facts
+      WHERE fact = 'dimensions' AND version = 3
+    `;
+    const withoutDimensions = sql`
+      fact = 'dimensions' AND file_id IN (
+        SELECT file_id FROM entries
+        WHERE extension IN ('aac', 'aif', 'aiff', 'flac', 'm4a', 'mp3', 'oga', 'ogg', 'opus', 'pdf', 'wav', 'wma')
+      )
+    `;
+    yield* sql`DELETE FROM facts WHERE ${withoutDimensions}`;
+    yield* sql`DELETE FROM properties WHERE ${withoutDimensions}`;
+  }),
 });

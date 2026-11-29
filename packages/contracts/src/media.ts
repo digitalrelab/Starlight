@@ -30,7 +30,7 @@ export const MediaAppearance = Schema.Struct({
 export type MediaAppearance = typeof MediaAppearance.Type;
 
 export const Media = Schema.Struct({
-  ...Dimensions.fields,
+  thumbnail: Dimensions,
   duration: Schema.NullOr(Schema.Number),
   ...MediaAppearance.fields,
   fileId: FileId,
