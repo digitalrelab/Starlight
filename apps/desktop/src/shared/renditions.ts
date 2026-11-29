@@ -1,4 +1,4 @@
-const LARGEST_SIZE = 2048;
+const LARGEST_SIZE = 1792;
 const SIZES = [64, 256, 512, 1024, LARGEST_SIZE] as const;
 
 export const RENDITION_SCHEME = "starlight-rendition";
