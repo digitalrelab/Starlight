@@ -59,12 +59,14 @@ export const StepTitle = Schema.Union([
 ]);
 export type StepTitle = typeof StepTitle.Type;
 
+const LegacyStepTitle = Schema.String;
+
 export const MessagePart = Schema.Union([
   Schema.TaggedStruct("Text", { text: Schema.String }),
   Schema.TaggedStruct("Thinking", { text: Schema.String }),
   Schema.TaggedStruct("Tool", {
     id: Schema.String,
-    title: Schema.Union([StepTitle, Schema.String]),
+    title: Schema.Union([StepTitle, LegacyStepTitle]),
     action: Schema.optionalKey(AgentActionKind),
     status: Schema.Literals(["running", "done", "failed"]),
     edits: Schema.optionalKey(Schema.Array(EditedFile)),
