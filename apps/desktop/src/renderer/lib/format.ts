@@ -5,6 +5,8 @@ const units = ["B", "KB", "MB", "GB", "TB"] as const;
 
 export const formatNumber = (value: number) => numberFormat.format(value);
 
+export const formatTotal = (count: number, hasMore: boolean) => `${formatNumber(count)}${hasMore ? "+" : ""}`;
+
 export const formatCount = (count: number, noun: string) =>
   `${formatNumber(count)} ${count === 1 ? noun : `${noun}s`}`;
 
@@ -29,6 +31,10 @@ const dayTimeFormat = new Intl.DateTimeFormat(undefined, {
   hour: "numeric",
   minute: "2-digit",
 });
+
+const calendarDayFormat = new Intl.DateTimeFormat(undefined, { dateStyle: "medium" });
+
+export const formatCalendarDay = (epochMs: number) => calendarDayFormat.format(epochMs);
 
 export const formatWeekday = (epochMs: number) => weekdayFormat.format(epochMs);
 

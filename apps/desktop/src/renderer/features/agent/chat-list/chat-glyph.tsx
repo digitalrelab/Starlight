@@ -7,13 +7,7 @@ export const DraftGlyph = () => (
   <Icon icon={PencilEdit01Icon} role="img" aria-label="Draft" className="text-warning" />
 );
 
-interface Props {
-  readonly provider: string;
-  readonly status: ChatStatus;
-  readonly drafted: boolean;
-}
-
-export const ChatGlyph = ({ provider, status, drafted }: Props) => {
+export const StatusMark = ({ status }: { readonly status: Exclude<ChatStatus, "idle"> }) => {
   switch (status) {
     case "waiting":
       return <Icon icon={HelpCircleIcon} role="img" aria-label="Needs your OK" className="text-warning" />;
@@ -33,7 +27,16 @@ export const ChatGlyph = ({ provider, status, drafted }: Props) => {
           <span className="size-2 rounded-full bg-selected-bold" />
         </span>
       );
-    case "idle":
-      return drafted ? <DraftGlyph /> : <Icon icon={providerAppearance(provider).icon} />;
   }
+};
+
+interface Props {
+  readonly provider: string;
+  readonly status: ChatStatus;
+  readonly drafted: boolean;
+}
+
+export const ChatGlyph = ({ provider, status, drafted }: Props) => {
+  if (status !== "idle") return <StatusMark status={status} />;
+  return drafted ? <DraftGlyph /> : <Icon icon={providerAppearance(provider).icon} />;
 };

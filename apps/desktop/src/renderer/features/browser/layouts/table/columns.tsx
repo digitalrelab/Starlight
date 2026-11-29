@@ -4,7 +4,7 @@ import type { Resizable } from "@starlight/ui";
 import { clamp } from "@starlight/ui";
 import type { ReactElement, ReactNode } from "react";
 import { EntryIcon } from "#renderer/features/files/entry-icon.tsx";
-import { EntryName } from "#renderer/features/files/entry-name.tsx";
+import { PlacedName } from "#renderer/features/files/entry-name.tsx";
 import { UnsavedMark } from "#renderer/features/files/unsaved-mark.tsx";
 import { itemKindOf, kindLabelOf } from "#renderer/features/files/kind-icon.tsx";
 import { dragLabel } from "#renderer/features/browser/moving/marks.ts";
@@ -16,6 +16,7 @@ const MAX_WIDTH = 640;
 
 interface CellContext {
   readonly token: string | null;
+  readonly location: string | undefined;
   readonly field: ReactElement | undefined;
 }
 
@@ -38,10 +39,10 @@ const definitions = {
     min: 160,
     sort: "name",
     pinned: true,
-    render: (entry, { token, field }) => (
+    render: (entry, { token, location, field }) => (
       <span {...dragLabel} className="flex min-w-0 items-center gap-2">
         <EntryIcon kind={itemKindOf(entry)} token={token} />
-        {field ?? <EntryName name={entry.name} />}
+        {field ?? <PlacedName name={entry.name} location={location} />}
         <UnsavedMark entry={entry} />
       </span>
     ),

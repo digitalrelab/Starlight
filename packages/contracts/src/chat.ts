@@ -26,7 +26,11 @@ export type SettledChatStatus = typeof SettledChatStatus.Type;
 export const ChatStatus = Schema.Literals(["waiting", "replying", ...SettledChatStatus.literals]);
 export type ChatStatus = typeof ChatStatus.Type;
 
-export const ChatSummary = Schema.Struct({ ...Chat.fields, status: ChatStatus });
+export const ChatSummary = Schema.Struct({
+  ...Chat.fields,
+  status: ChatStatus,
+  favorite: Schema.Boolean,
+});
 export type ChatSummary = typeof ChatSummary.Type;
 
 export const MessagePart = Schema.Union([

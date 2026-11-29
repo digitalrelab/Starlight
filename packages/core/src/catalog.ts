@@ -1,5 +1,5 @@
 import type { EntryId, EntryRef, FileId } from "@starlight/contracts";
-import { Context, type Duration, Effect, Layer, Option, Stream } from "effect";
+import { Context, type Duration, Effect, Layer, Option, PubSub, Stream } from "effect";
 import { type FactFormat, probedFormats, processedFormats } from "./facts.ts";
 import {
   type IdentifiedEntry,
@@ -34,17 +34,31 @@ export interface Processed {
 const isFresh = (stored: StoredFact, entry: IdentifiedEntry, version: number) =>
   stored.size === entry.size && stored.modifiedAt === entry.modifiedAt && stored.version === version;
 
-const freshValue = <F extends ProcessedName>(
-  fact: F,
-  entry: IdentifiedEntry,
-  found: StoredFact | undefined,
-): Option.Option<ProcessedFacts[F]> =>
-  !found || found.value === null || !isFresh(found, entry, processors[fact].version)
-    ? Option.none()
-    : processedFormat(fact).decode(found.value);
-
 const byFileId = (stored: ReadonlyArray<StoredFact>) =>
   new Map<FileId, StoredFact>(stored.map((fact) => [fact.fileId, fact]));
+
+const readStored = <A>(
+  format: FactFormat<A>,
+  version: number,
+  entries: ReadonlyArray<IdentifiedEntry>,
+  stored: ReadonlyArray<StoredFact>,
+) => {
+  const known = byFileId(stored);
+  const values = new Map<EntryId, A>();
+  const stale: Array<IdentifiedEntry> = [];
+  for (const entry of entries) {
+    const found = known.get(entry.fileId);
+    if (!found || !isFresh(found, entry, version)) stale.push(entry);
+    else if (found.value !== null) {
+      const decoded = format.decode(found.value);
+      if (Option.isSome(decoded)) values.set(entry.id, decoded.value);
+      else stale.push(entry);
+    }
+  }
+  return { values, stale };
+};
+
+const fileIdsOf = (entries: ReadonlyArray<IdentifiedEntry>) => entries.map(({ fileId }) => fileId);
 
 const newFact = <A>(
   { encode, propertiesOf }: FactFormat<A>,
@@ -74,15 +88,15 @@ export class Catalog extends Context.Service<
       driver: SourceDriver,
       entry: IdentifiedEntry,
     ) => Effect.Effect<Option.Option<ProbedFacts[F]>>;
+    readonly probed: <F extends keyof ProbedFacts>(
+      fact: F,
+      driver: SourceDriver,
+      entries: ReadonlyArray<IdentifiedEntry>,
+    ) => Effect.Effect<ReadonlyMap<EntryId, ProbedFacts[F]>>;
     readonly processed: <F extends ProcessedName>(
       fact: F,
-      directory: EntryRef,
       entries: ReadonlyArray<IdentifiedEntry>,
     ) => Effect.Effect<ReadonlyMap<EntryId, ProcessedFacts[F]>>;
-    readonly processedEntry: <F extends ProcessedName>(
-      fact: F,
-      entry: IdentifiedEntry,
-    ) => Effect.Effect<Option.Option<ProcessedFacts[F]>>;
     readonly process: (
       driver: SourceDriver,
       directory: EntryRef,
@@ -90,31 +104,26 @@ export class Catalog extends Context.Service<
       concurrency: number,
     ) => Stream.Stream<ReadonlyArray<Processed>>;
     readonly versionOf: (driver: SourceDriver) => number;
+    readonly changes: Stream.Stream<void>;
   }
 >()("@starlight/core/Catalog") {
   static readonly layer = Layer.effect(Catalog)(
     Effect.gen(function* () {
       const store = yield* FactStore;
+      const saved = yield* PubSub.sliding<void>(1);
+
+      const save = (fact: FactName, facts: ReadonlyArray<NewFact>) =>
+        Effect.andThen(store.save(fact, facts), PubSub.publish(saved, undefined));
 
       const resolve = <A>(
         fact: FactName,
         format: FactFormat<A>,
         extractor: Extractor<A>,
         entries: ReadonlyArray<IdentifiedEntry>,
-        stored: ReadonlyMap<FileId, StoredFact>,
+        stored: ReadonlyArray<StoredFact>,
       ) =>
         Effect.gen(function* () {
-          const values = new Map<EntryId, A>();
-          const stale: Array<IdentifiedEntry> = [];
-          for (const entry of entries) {
-            const known = stored.get(entry.fileId);
-            if (!known || !isFresh(known, entry, extractor.version)) stale.push(entry);
-            else if (known.value !== null) {
-              const decoded = format.decode(known.value);
-              if (Option.isSome(decoded)) values.set(entry.id, decoded.value);
-              else stale.push(entry);
-            }
-          }
+          const { values, stale } = readStored(format, extractor.version, entries, stored);
           if (stale.length === 0) return values;
           const extracted = yield* Effect.forEach(
             stale,
@@ -124,7 +133,7 @@ export class Catalog extends Context.Service<
           for (const { entry, value } of extracted) {
             if (Option.isSome(value)) values.set(entry.id, value.value);
           }
-          yield* store.save(
+          yield* save(
             fact,
             extracted.map(({ entry, value }) => newFact(format, entry, extractor.version, value)),
           );
@@ -134,7 +143,7 @@ export class Catalog extends Context.Service<
       const saveProcessed = <F extends ProcessedName>(fact: F, batch: ReadonlyArray<Processed>) => {
         const format = processedFormat(fact);
         const { version } = processors[fact];
-        return store.save(
+        return save(
           fact,
           batch.map(({ entry, facts }) =>
             newFact(format, entry, version, facts === null ? Option.none() : Option.some(facts[fact])),
@@ -152,38 +161,27 @@ export class Catalog extends Context.Service<
               probedFormat(fact),
               extractor,
               entries.filter(extractor.accepts),
-              byFileId(stored),
+              stored,
             );
           }),
         entry: (fact, driver, entry) =>
           Effect.gen(function* () {
             const extractor = driver.extractors[fact];
             if (!extractor.accepts(entry)) return Option.none();
-            const stored = yield* store.find(fact, entry.fileId);
-            const values = yield* resolve(
-              fact,
-              probedFormat(fact),
-              extractor,
-              [entry],
-              byFileId(Option.toArray(stored)),
-            );
+            const stored = yield* store.ofFiles(fact, [entry.fileId]);
+            const values = yield* resolve(fact, probedFormat(fact), extractor, [entry], stored);
             return Option.fromNullishOr(values.get(entry.id));
           }),
-        processed: (fact, directory, entries) =>
-          Effect.gen(function* () {
-            const known = byFileId(
-              yield* store.inDirectory({ source: directory.source, fact }, directory.id),
-            );
-            const values = new Map<EntryId, ProcessedFacts[typeof fact]>();
-            for (const entry of entries) {
-              const value = freshValue(fact, entry, known.get(entry.fileId));
-              if (Option.isSome(value)) values.set(entry.id, value.value);
-            }
-            return values;
-          }),
-        processedEntry: (fact, entry) =>
-          Effect.map(store.find(fact, entry.fileId), (found) =>
-            freshValue(fact, entry, Option.getOrUndefined(found)),
+        probed: (fact, driver, entries) =>
+          Effect.map(
+            store.ofFiles(fact, fileIdsOf(entries)),
+            (stored) =>
+              readStored(probedFormat(fact), driver.extractors[fact].version, entries, stored).values,
+          ),
+        processed: (fact, entries) =>
+          Effect.map(
+            store.ofFiles(fact, fileIdsOf(entries)),
+            (stored) => readStored(processedFormat(fact), processors[fact].version, entries, stored).values,
           ),
         process: (driver, directory, entries, concurrency) =>
           Stream.unwrap(
@@ -230,6 +228,7 @@ export class Catalog extends Context.Service<
             (total, { version }) => total + version,
             0,
           ),
+        changes: Stream.fromPubSub(saved),
       });
     }),
   );

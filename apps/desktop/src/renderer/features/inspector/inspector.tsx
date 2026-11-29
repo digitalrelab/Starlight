@@ -10,8 +10,8 @@ import {
 } from "@starlight/client";
 import { shadeOf } from "@starlight/color";
 import { Badge, cn, Details, PanelCard, Swatch, Tooltip } from "@starlight/ui";
-import { formatDuration } from "@starlight/media-player";
 import { useQuery } from "@tanstack/react-query";
+import { formatProperty, PROPERTY_GROUPS } from "#renderer/features/files/properties.ts";
 import { openCommandPalette } from "#renderer/features/navigation/command-palette.ts";
 import { useStarlight } from "#renderer/lib/context.ts";
 import { formatDate, formatNumber, formatSize } from "#renderer/lib/format.ts";
@@ -22,14 +22,7 @@ const DETAILS_GROUP = "media" satisfies PropertyGroup;
 
 type CardGroup = Exclude<PropertyGroup, typeof DETAILS_GROUP>;
 
-const CARDS: Readonly<Record<CardGroup, { readonly label: string; readonly panel: Panel }>> = {
-  pixels: { label: "Pixels", panel: definePanel("inspector.pixels") },
-};
-
-const formatProperty = ({ key, value }: Property) => {
-  if (typeof value !== "number") return String(value);
-  return PROPERTIES[key].unit === "seconds" ? formatDuration(value) : formatNumber(value);
-};
+const PANELS: Readonly<Record<CardGroup, Panel>> = { pixels: definePanel("inspector.pixels") };
 
 const shareFormat = new Intl.NumberFormat(undefined, { style: "percent", maximumFractionDigits: 0 });
 
@@ -58,21 +51,18 @@ interface PropertyCardProps {
   readonly properties: ReadonlyArray<Property>;
 }
 
-const PropertyCard = ({ group, properties }: PropertyCardProps) => {
-  const { label, panel } = CARDS[group];
-  return (
-    <PanelCard title={label} {...usePanel(panel)}>
-      <div className={cn(CARD_BODY, "flex flex-wrap gap-1")}>
-        {properties.map((property) => (
-          <Badge key={property.key}>
-            {PROPERTIES[property.key].label}
-            {property.value === true ? null : `: ${formatProperty(property)}`}
-          </Badge>
-        ))}
-      </div>
-    </PanelCard>
-  );
-};
+const PropertyCard = ({ group, properties }: PropertyCardProps) => (
+  <PanelCard title={PROPERTY_GROUPS[group].label} {...usePanel(PANELS[group])}>
+    <div className={cn(CARD_BODY, "flex flex-wrap gap-1")}>
+      {properties.map((property) => (
+        <Badge key={property.key}>
+          {PROPERTIES[property.key].label}
+          {property.value === true ? null : `: ${formatProperty(property)}`}
+        </Badge>
+      ))}
+    </div>
+  </PanelCard>
+);
 
 interface FileDetailsCardProps {
   readonly entry: Entry;

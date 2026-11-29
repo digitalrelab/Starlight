@@ -7,11 +7,18 @@ import type {
   MediaUpdate,
   ProjectId,
   Property,
+  SourceId,
 } from "@starlight/contracts";
-import { Context, Effect, Layer, Stream } from "effect";
+import { Array as Arr, Context, Effect, Layer, Stream } from "effect";
 import { EntryIndex } from "./entry-index.ts";
 import { Catalog } from "./catalog.ts";
-import { FileTokens, type SourceChange } from "./ports.ts";
+import {
+  FileTokens,
+  type FoundEntry,
+  type IdentifiedEntry,
+  type ProbedFacts,
+  type SourceChange,
+} from "./ports.ts";
 import { hasTransparency } from "./processors/traits.ts";
 import { Projects } from "./projects.ts";
 import { SourceWatch } from "./source-watch.ts";
@@ -23,6 +30,8 @@ const appearanceOf = (
   traits: ReadonlyArray<Property> = [],
 ): MediaAppearance => ({ placeholder, transparent: hasTransparency(traits) });
 
+const isIdentified = (entry: FoundEntry): entry is FoundEntry & IdentifiedEntry => entry.fileId !== null;
+
 const touches = (directory: EntryId) => (change: SourceChange) =>
   change._tag === "Resync" || change.directories.includes(directory);
 
@@ -33,6 +42,7 @@ export class MediaLibrary extends Context.Service<
       projectId: ProjectId,
       directory: EntryRef | null,
     ) => Effect.Effect<ReadonlyArray<Media>, DirectoryError>;
+    readonly known: (entries: ReadonlyArray<FoundEntry>) => Effect.Effect<ReadonlyArray<Media>>;
     readonly process: (
       projectId: ProjectId,
       directory: EntryRef | null,
@@ -57,6 +67,38 @@ export class MediaLibrary extends Context.Service<
         const dimensions = yield* catalog.directory("dimensions", driver, directory, files);
         return { driver, directory, dimensions, media: files.filter((entry) => dimensions.has(entry.id)) };
       });
+
+      const describe = Effect.fnUntraced(function* (
+        source: SourceId,
+        media: ReadonlyArray<IdentifiedEntry>,
+        dimensions: ReadonlyMap<EntryId, ProbedFacts["dimensions"]>,
+        durations: ReadonlyMap<EntryId, ProbedFacts["duration"]>,
+      ) {
+        const placeholders = yield* catalog.processed("placeholder", media);
+        const traits = yield* catalog.processed("traits", media);
+        return media.flatMap((entry): ReadonlyArray<Media> => {
+          const found = dimensions.get(entry.id);
+          if (!found) return [];
+          return [
+            {
+              fileId: entry.fileId,
+              ...found,
+              duration: durations.get(entry.id) ?? null,
+              ...appearanceOf(placeholders.get(entry.id), traits.get(entry.id)),
+              token: tokens.issue({ source, id: entry.id }, entry),
+            },
+          ];
+        });
+      });
+
+      const knownIn = (entries: Arr.NonEmptyReadonlyArray<FoundEntry & IdentifiedEntry>) =>
+        Effect.gen(function* () {
+          const { source } = Arr.headNonEmpty(entries);
+          const driver = yield* projects.driverFor(source);
+          const dimensions = yield* catalog.probed("dimensions", driver, entries);
+          const media = entries.filter((entry) => dimensions.has(entry.id));
+          return yield* describe(source, media, dimensions, yield* catalog.probed("duration", driver, media));
+        }).pipe(Effect.orElseSucceed((): ReadonlyArray<Media> => []));
 
       const processDirectory = (projectId: ProjectId, requested: EntryRef) =>
         Stream.unwrap(
@@ -83,24 +125,12 @@ export class MediaLibrary extends Context.Service<
         list: Effect.fn("MediaLibrary.list")(function* (projectId, requested) {
           if (!requested) return [];
           const { driver, directory, dimensions, media } = yield* locate(projectId, requested);
-          const [durations, placeholders, traits] = yield* Effect.all([
-            catalog.directory("duration", driver, directory, media),
-            catalog.processed("placeholder", directory, media),
-            catalog.processed("traits", directory, media),
-          ]);
-          return media.flatMap((entry): ReadonlyArray<Media> => {
-            const found = dimensions.get(entry.id);
-            if (!found) return [];
-            return [
-              {
-                fileId: entry.fileId,
-                ...found,
-                duration: durations.get(entry.id) ?? null,
-                ...appearanceOf(placeholders.get(entry.id), traits.get(entry.id)),
-                token: tokens.issue({ source: directory.source, id: entry.id }, entry),
-              },
-            ];
-          });
+          const durations = yield* catalog.directory("duration", driver, directory, media);
+          return yield* describe(directory.source, media, dimensions, durations);
+        }),
+        known: Effect.fn("MediaLibrary.known")(function* (entries) {
+          const sources = Object.values(Arr.groupBy(entries.filter(isIdentified), ({ source }) => source));
+          return (yield* Effect.forEach(sources, knownIn)).flat();
         }),
         process: (projectId, requested) =>
           requested === null

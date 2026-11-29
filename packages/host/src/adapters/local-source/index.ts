@@ -28,7 +28,7 @@ import type { Desktop } from "#adapters/desktop.ts";
 import { isWithin } from "#adapters/fs/is-within.ts";
 import { kindOf } from "#adapters/fs/kind-of.ts";
 import { readRange } from "#adapters/fs/read-range.ts";
-import { dimensionsExtractor, durationExtractor } from "./extractors.ts";
+import { makeExtractors } from "./extractors.ts";
 import { sourceKeyOf } from "#source-key.ts";
 import { sourceError, toSourceError } from "./source-error.ts";
 
@@ -262,7 +262,7 @@ export const makeLocalSource = (desktop: Desktop["Service"]): SourceDriver => {
     watch,
     checkpoint,
     changesSince,
-    extractors: { dimensions: dimensionsExtractor, duration: durationExtractor },
+    extractors: makeExtractors(desktop),
     sample: (entry) => desktop.sample(entry.id),
   };
 };

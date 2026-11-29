@@ -10,7 +10,7 @@ import { listOf } from "#renderer/features/browser/layouts/events.ts";
 import { DragOverlay, land, lift, setCaption } from "./drag-overlay.tsx";
 import { DRAGGING, OVER } from "./marks.ts";
 import { pointer, trackPointer } from "./pointer.ts";
-import { type Carried, carriedOf, destinationOf, holdsAny } from "./transfer.ts";
+import { batchHolding, type Carried, carriedOf, countOf, destinationOf } from "./transfer.ts";
 import { useMoveEntries } from "./use-move-entries.ts";
 
 const SPRING_MS = 600;
@@ -57,7 +57,7 @@ const monitorDrags = (move: (carried: Carried, into: Crumb) => void) => {
     monitorForElements({
       canMonitor: ({ source }) => carriedOf(source.data) !== undefined,
       onDragStart: ({ source: { element, data }, location }) => {
-        const count = carriedOf(data)?.entries.length ?? 0;
+        const count = countOf(carriedOf(data) ?? []);
         preventUnhandled.start();
         stopTracking = combine(trackPointer(location.current.input), scrollUnderPointer());
         list = listOf(element);
@@ -87,7 +87,8 @@ interface Props {
 export const DragLayer = ({ projectId, trail, onLeave }: Props) => {
   const moveEntries = useMoveEntries(projectId);
   const move = useEffectEvent((carried: Carried, into: Crumb) => {
-    if (holdsAny(carried, trail)) onLeave(carried.directory);
+    const held = batchHolding(carried, trail);
+    if (held) onLeave(held.directory);
     void moveEntries(carried, into);
   });
   useEffect(() => monitorDrags((carried, into) => move(carried, into)), []);

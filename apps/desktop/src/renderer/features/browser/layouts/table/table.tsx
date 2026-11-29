@@ -3,7 +3,7 @@ import { cn, ScrollArea, Table, TABLE_HEADER_HEIGHT } from "@starlight/ui";
 import { useVirtualizer } from "@tanstack/react-virtual";
 import { memo, useRef } from "react";
 import { KindIcon } from "#renderer/features/files/kind-icon.tsx";
-import { useDirectoryMedia } from "#renderer/features/files/directory-media.ts";
+import { useLoadMore } from "#renderer/features/files/contents.ts";
 import { SortHeader } from "#renderer/features/browser/sort-controls.tsx";
 import { type ItemProps, listProps, useItem } from "#renderer/features/browser/layouts/events.ts";
 import { verticalStep } from "#renderer/lib/list-keys.ts";
@@ -19,18 +19,9 @@ const ROW_HEIGHT = 32;
 const GUTTER = 4;
 const MENU_COLUMN_WIDTH = 40;
 
-export const TableLayout = ({
-  projectId,
-  directory,
-  entries,
-  selection,
-  naming,
-  scope,
-  onHover,
-  onOpen,
-}: LayoutProps) => {
+export const TableLayout = ({ contents, sort, selection, naming, scope, onHover, onOpen }: LayoutProps) => {
+  const { entries, media, locationOf } = contents;
   const draft = draftOf(naming);
-  const media = useDirectoryMedia(projectId, directory);
   const columns = useTableColumns();
   const scrollRef = useRef<HTMLDivElement>(null);
   const virtualizer = useVirtualizer({
@@ -44,6 +35,8 @@ export const TableLayout = ({
     scrollPaddingStart: TABLE_HEADER_HEIGHT,
     overscan: 16,
   });
+
+  useLoadMore(virtualizer.range?.endIndex ?? 0, contents);
 
   useRevealFocus(selection, (index) => virtualizer.scrollToIndex(index));
 
@@ -65,7 +58,7 @@ export const TableLayout = ({
               onReorder={column.onReorder}
             >
               {column.sort ? (
-                <SortHeader projectId={projectId} field={column.sort} align={column.align} />
+                <SortHeader sort={sort} field={column.sort} align={column.align} />
               ) : (
                 <span className="truncate">{column.label}</span>
               )}
@@ -102,6 +95,7 @@ export const TableLayout = ({
                 entry={entry}
                 columns={columns}
                 token={media?.get(entry.fileId)?.token ?? null}
+                location={locationOf?.(entry)}
                 field={fieldFor(naming, key)}
                 start={row.start - TABLE_HEADER_HEIGHT}
                 selection={selection}
@@ -123,7 +117,7 @@ interface RowProps extends ItemProps {
 }
 
 const Row = memo(({ columns, token, start, ...item }: RowProps) => {
-  const { entry, field } = item;
+  const { entry, location, field } = item;
   const { props } = useItem(item);
   return (
     <Table.Row
@@ -133,7 +127,7 @@ const Row = memo(({ columns, token, start, ...item }: RowProps) => {
     >
       {columns.map((column, position) => (
         <Table.Cell key={column.key} column={position} align={column.align}>
-          {column.render(entry, { token, field })}
+          {column.render(entry, { token, location, field })}
         </Table.Cell>
       ))}
     </Table.Row>

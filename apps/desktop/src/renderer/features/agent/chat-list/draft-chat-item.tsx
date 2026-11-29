@@ -9,27 +9,26 @@ import type { RowSelection } from "./row-selection.tsx";
 
 interface Props {
   readonly draft: DraftChat;
+  readonly projectName: string | undefined;
   readonly rowSelection: RowSelection;
 }
 
-export const DraftChatItem = ({ draft, rowSelection }: Props) => {
-  const { id, projectId } = draft;
+export const DraftChatItem = ({ draft, projectName, rowSelection }: Props) => {
+  const { id } = draft;
   const confirmDelete = useConfirmDeleteChats();
   const title = useDraftTitle(id) || "New Chat";
 
   return (
     <NavItem
       icon={<DraftGlyph />}
-      render={<Link {...newChatLink(projectId, id)} />}
+      detail={projectName}
+      render={<Link {...newChatLink(id)} />}
       menu={{
         label: "Draft actions",
         items: rowSelection.menuFor(
           <>
             <Menu.Separator />
-            <Menu.Item
-              icon={Delete02Icon}
-              onClick={() => confirmDelete({ projectId, title, chats: [], drafts: [id] })}
-            >
+            <Menu.Item icon={Delete02Icon} onClick={() => confirmDelete({ title, chats: [], drafts: [id] })}>
               Discard
             </Menu.Item>
           </>,

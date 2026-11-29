@@ -12,13 +12,13 @@ import type {
   ChatAccess,
   ChatId,
   ChatRepository,
-  Condition,
   CreatableKind,
   Dimensions,
   EntryId,
   EntryGroup,
   GitSetting,
   EntryKind,
+  FilterScope,
   FilterSort,
   ModelChoice,
   EntryRef,
@@ -38,6 +38,7 @@ import type {
   PixelSample,
   Property,
   PropertyKey,
+  PropertyValue,
   SampleFailed,
   Rendition,
   RepositoryHead,
@@ -49,6 +50,7 @@ import type {
   Reference,
   SearchQuery,
   UsagePeak,
+  ValueQuery,
 } from "@starlight/contracts";
 import { FileVersion } from "@starlight/contracts";
 import { Context, Data, type Effect, type JsonSchema, type Option, type Scope, type Stream } from "effect";
@@ -254,7 +256,10 @@ export class FactStore extends Context.Service<
   FactStore,
   {
     readonly inDirectory: (scope: FactScope, directory: EntryId) => Effect.Effect<ReadonlyArray<StoredFact>>;
-    readonly find: (fact: FactName, fileId: FileId) => Effect.Effect<Option.Option<StoredFact>>;
+    readonly ofFiles: (
+      fact: FactName,
+      fileIds: ReadonlyArray<FileId>,
+    ) => Effect.Effect<ReadonlyArray<StoredFact>>;
     readonly save: (fact: FactName, facts: ReadonlyArray<NewFact>) => Effect.Effect<void>;
     readonly remove: (fileIds: ReadonlyArray<FileId>) => Effect.Effect<void>;
   }
@@ -278,11 +283,11 @@ export interface EntryQuery extends SearchQuery {
   readonly within: ReadonlyArray<EntryRef> | null;
 }
 
-export interface EntryFilter {
+export interface EntryFilter extends FilterScope {
   readonly within: ReadonlyArray<EntryRef>;
-  readonly where: Condition | null;
-  readonly includeHidden: boolean;
 }
+
+export interface EntryValueQuery extends EntryFilter, ValueQuery {}
 
 export interface EntryPageQuery extends EntryFilter {
   readonly group: EntryGroup;
@@ -321,6 +326,7 @@ export class EntryStore extends Context.Service<
     readonly search: (query: EntryQuery) => Effect.Effect<ReadonlyArray<FoundEntry>>;
     readonly list: (query: EntryPageQuery) => Effect.Effect<EntryPage>;
     readonly presentProperties: (filter: EntryFilter) => Effect.Effect<ReadonlyArray<PropertyKey>>;
+    readonly propertyValues: (query: EntryValueQuery) => Effect.Effect<ReadonlyArray<PropertyValue>>;
     readonly uncataloged: (
       source: SourceId,
       version: number,
@@ -542,7 +548,7 @@ export interface UnfinishedReply {
 export class ChatStore extends Context.Service<
   ChatStore,
   {
-    readonly list: (projectId: ProjectId | null) => Effect.Effect<ReadonlyArray<ChatSummary>>;
+    readonly list: Effect.Effect<ReadonlyArray<ChatSummary>>;
     readonly search: (query: string, limit: number) => Effect.Effect<ReadonlyArray<Chat>>;
     readonly find: (id: ChatId) => Effect.Effect<Option.Option<StoredChat>>;
     readonly messages: (id: ChatId) => Effect.Effect<ReadonlyArray<ChatMessage>>;

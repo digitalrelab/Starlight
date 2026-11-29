@@ -1,12 +1,12 @@
 import { type Entry, type EntryRef, entryKey } from "@starlight/client";
 import { cn, PanelCard } from "@starlight/ui";
 import { type KeyboardEvent, useId } from "react";
-import { useDirectoryMedia } from "#renderer/features/files/directory-media.ts";
+import type { MediaByFile } from "#renderer/features/files/directory-media.ts";
 import { EntryName } from "#renderer/features/files/entry-name.tsx";
 import { UnsavedMark } from "#renderer/features/files/unsaved-mark.tsx";
 import { EntryIcon } from "#renderer/features/files/entry-icon.tsx";
 import { itemKindOf } from "#renderer/features/files/kind-icon.tsx";
-import { formatNumber } from "#renderer/lib/format.ts";
+import { formatNumber, formatTotal } from "#renderer/lib/format.ts";
 import { listTarget, verticalStep } from "#renderer/lib/list-keys.ts";
 import { definePanel, usePanel } from "#renderer/lib/panel.ts";
 import { Pager } from "./pager.tsx";
@@ -22,10 +22,10 @@ const windowAround = (files: ReadonlyArray<Entry>, index: number) => {
 };
 
 interface Props {
-  readonly projectId: string;
-  readonly directory: EntryRef;
-  readonly directoryName: string;
+  readonly name: string;
   readonly files: ReadonlyArray<Entry>;
+  readonly hasMore: boolean;
+  readonly media: MediaByFile | undefined;
   readonly index: number;
   readonly onPrevious: (() => void) | undefined;
   readonly onNext: (() => void) | undefined;
@@ -34,17 +34,16 @@ interface Props {
 }
 
 export const FolderNavigation = ({
-  projectId,
-  directory,
-  directoryName,
+  name,
   files,
+  hasMore,
+  media,
   index,
   onPrevious,
   onNext,
   onShow,
   onIntent,
 }: Props) => {
-  const media = useDirectoryMedia(projectId, directory);
   const current = files[index];
   const currentId = useId();
   const onKeyDown = (event: KeyboardEvent) => {
@@ -57,12 +56,12 @@ export const FolderNavigation = ({
   };
   return (
     <PanelCard
-      title={directoryName}
+      title={name}
       {...usePanel(navigationPanel)}
       aside={
         <>
           <span className="text-xs text-subtlest tabular-nums">
-            {formatNumber(index + 1)} of {formatNumber(files.length)}
+            {formatNumber(index + 1)} of {formatTotal(files.length, hasMore)}
           </span>
           <div className="flex">
             <Pager onPrevious={onPrevious} onNext={onNext} size="sm" />
@@ -73,7 +72,7 @@ export const FolderNavigation = ({
       <ol
         role="listbox"
         tabIndex={0}
-        aria-label={directoryName}
+        aria-label={name}
         aria-activedescendant={currentId}
         className="mx-1.5 mt-0.5 mb-1.5 flex flex-col gap-0.5 rounded-md focus-ring"
         onKeyDown={onKeyDown}
