@@ -198,6 +198,10 @@
   font: inherit;
 }
 
+.markdown-editor[data-variant="message"] .cm-editor .cm-content {
+  padding: 0.25rem;
+}
+
 .markdown-editor .cm-editor[data-following-links] :is(.md-link, .md-url) {
   cursor: pointer;
   text-decoration: underline;
