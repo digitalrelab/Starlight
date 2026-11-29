@@ -57,7 +57,7 @@ export class EntryIndex extends Context.Service<
       const store = yield* EntryStore;
       const facts = yield* FactStore;
       const rules = yield* IgnoreRules;
-      const saved = yield* PubSub.sliding<void>(1);
+      const updates = yield* PubSub.sliding<void>(1);
       const moving = yield* Semaphore.make(1);
 
       const childrenOf = (directory: EntryRef) =>
@@ -121,12 +121,16 @@ export class EntryIndex extends Context.Service<
         });
         if (changed.length === 0) return false;
         yield* store.save(directory.source, directory.id, changed);
-        yield* PubSub.publish(saved, undefined);
+        yield* PubSub.publish(updates, undefined);
         return true;
       });
 
       const forget = (source: SourceId, ids: ReadonlyArray<EntryId>, keep: ReadonlyArray<EntryId> = []) =>
-        ids.length === 0 ? Effect.void : Effect.flatMap(store.remove(source, ids, keep), facts.remove);
+        ids.length === 0
+          ? Effect.void
+          : store
+              .remove(source, ids, keep)
+              .pipe(Effect.flatMap(facts.remove), Effect.andThen(PubSub.publish(updates, undefined)));
 
       const anchor = (driver: SourceDriver, source: SourceId, trail: ReadonlyArray<SourceCrumb>) =>
         Effect.forEach(
@@ -212,7 +216,7 @@ export class EntryIndex extends Context.Service<
         forget: (source, ids) => moving.withPermit(forget(source, ids)),
         roots: store.roots,
         drop,
-        changes: Stream.fromPubSub(saved),
+        changes: Stream.fromPubSub(updates),
       });
     }),
   );

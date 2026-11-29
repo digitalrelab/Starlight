@@ -37,3 +37,16 @@ export const Condition: Codec = Schema.Union([
   Schema.TaggedStruct("Or", { conditions: Schema.NonEmptyArray(nested) }),
   Schema.TaggedStruct("Not", { condition: nested }),
 ]);
+
+export const requirementsOf = (condition: Condition): ReadonlyArray<Condition> =>
+  condition._tag === "And" ? condition.conditions.flatMap(requirementsOf) : [condition];
+
+export const colorChoiceOf = (condition: Condition): ReadonlyArray<ColorQuery> => {
+  if (condition._tag === "Color") return [condition.color];
+  if (condition._tag !== "Or") return [];
+  const choices = condition.conditions.map(colorChoiceOf);
+  return choices.every((choice) => choice.length > 0) ? choices.flat() : [];
+};
+
+export const ranksByColor = (where: Condition) =>
+  requirementsOf(where).some((each) => colorChoiceOf(each).length > 0);

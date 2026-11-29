@@ -1,5 +1,4 @@
 import {
-  type Condition,
   type DirectoryError,
   type Entry,
   type EntryGroup,
@@ -7,18 +6,21 @@ import {
   type EntryRef,
   type FilteredPage,
   type FilterQuery,
-  mountNameOf,
+  type FilterScope,
   type Project,
   type ProjectId,
   type ProjectNotFound,
   type PagePosition,
   type PropertyKey,
+  type PropertyValue,
   type SearchQuery,
+  type ValueQuery,
 } from "@starlight/contracts";
 import { Array as Arr, Context, Effect, Layer, Option } from "effect";
 import { toEntry } from "./entry.ts";
+import { MediaLibrary } from "./media.ts";
 import { EntryStore, FileTokens, type FoundEntry, type SourceDriver } from "./ports.ts";
-import { locationIn, ownerOf, Projects } from "./projects.ts";
+import { locationIn, ownerOf, Projects, trailAbove } from "./projects.ts";
 
 const entryOf = (found: FoundEntry) => toEntry(found.source, found, found.fileId);
 
@@ -41,9 +43,13 @@ export class EntrySearch extends Context.Service<
     readonly presentProperties: (
       project: ProjectId,
       directory: EntryRef | null,
-      where: Condition | null,
-      includeHidden: boolean,
+      scope: FilterScope,
     ) => Effect.Effect<ReadonlyArray<PropertyKey>, DirectoryError>;
+    readonly propertyValues: (
+      project: ProjectId,
+      directory: EntryRef | null,
+      query: ValueQuery,
+    ) => Effect.Effect<ReadonlyArray<PropertyValue>, DirectoryError>;
   }
 >()("@starlight/core/EntrySearch") {
   static readonly layer = Layer.effect(EntrySearch)(
@@ -51,21 +57,20 @@ export class EntrySearch extends Context.Service<
       const store = yield* EntryStore;
       const projects = yield* Projects;
       const tokens = yield* FileTokens;
+      const library = yield* MediaLibrary;
 
       const matchOf = (found: FoundEntry, driver: SourceDriver, candidates: ReadonlyArray<Project>) => {
         const entry = entryOf(found);
         const owner = ownerOf(candidates, driver, entry.ref);
         if (!owner) return Option.none<EntryMatch>();
-        const { project, mount } = owner;
-        const trail = driver.trail(mount.root.id, found.id);
+        const { project } = owner;
+        const trail = trailAbove(owner, driver, entry.ref);
         return Option.some<EntryMatch>({
           entry,
           location: locationIn(project, driver, entry),
           token: entry.fileId ? tokens.issue(entry.ref, { ...found, fileId: entry.fileId }) : null,
-          folders:
-            trail.length === 0
-              ? [project.name]
-              : [mountNameOf(project, mount), ...trail.slice(0, -1).map(({ name }) => name)],
+          trail,
+          folders: trail.length === 0 ? [project.name] : trail.map(({ name }) => name),
         });
       };
 
@@ -115,17 +120,23 @@ export class EntrySearch extends Context.Service<
           const page = yield* list(group, after);
           const files = group === "folders" && !page.next ? yield* list("files", null) : null;
           const { next } = files ?? page;
+          const found = [...page.entries, ...(files?.entries ?? [])];
           return {
-            matches: yield* matchesOf([...page.entries, ...(files?.entries ?? [])], projectId),
+            matches: yield* matchesOf(found, projectId),
+            media: yield* library.known(found),
             next: next && { group: files ? "files" : group, after: next },
           };
         }),
         presentProperties: Effect.fn("EntrySearch.presentProperties")(
-          function* (projectId, directory, where, includeHidden) {
+          function* (projectId, directory, scope) {
             const within = yield* scopeOf(projectId, directory);
-            return yield* store.presentProperties({ within, where, includeHidden });
+            return yield* store.presentProperties({ ...scope, within });
           },
         ),
+        propertyValues: Effect.fn("EntrySearch.propertyValues")(function* (projectId, directory, query) {
+          const within = yield* scopeOf(projectId, directory);
+          return yield* store.propertyValues({ ...query, text: query.text.trim(), within });
+        }),
       });
     }),
   );

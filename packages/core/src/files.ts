@@ -71,16 +71,16 @@ export class Files extends Context.Service<
           const [dimensions, duration, palette, traits] = yield* Effect.all([
             catalog.entry("dimensions", driver, entry),
             catalog.entry("duration", driver, entry),
-            catalog.processedEntry("palette", entry),
-            catalog.processedEntry("traits", entry),
+            catalog.processed("palette", [entry]),
+            catalog.processed("traits", [entry]),
           ]);
           return {
             fileId: entry.fileId,
             dimensions: Option.getOrNull(dimensions),
-            palette: Option.getOrElse(palette, () => []),
+            palette: palette.get(entry.id) ?? [],
             properties: [
               ...Option.toArray(duration).flatMap(probedFormats.duration.propertiesOf),
-              ...Option.toArray(traits).flatMap(processedFormats.traits.propertiesOf),
+              ...processedFormats.traits.propertiesOf(traits.get(entry.id) ?? []),
             ],
           };
         }),

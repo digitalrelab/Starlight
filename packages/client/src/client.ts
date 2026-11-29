@@ -10,6 +10,8 @@ import {
   type EntryRef,
   type Favorite,
   type FileVersion,
+  type FilterQuery,
+  type FilterScope,
   type GitHubDeviceCode,
   type MediaUpdate,
   HostRpcs,
@@ -23,6 +25,7 @@ import {
   type Reference,
   type SearchQuery,
   type SourceKey,
+  type ValueQuery,
 } from "@starlight/contracts";
 import { Context, Effect, Layer, ManagedRuntime, Stream } from "effect";
 import { RpcClient, type RpcClientError } from "effect/rpc";
@@ -96,6 +99,12 @@ export const createClient = (ports: PortSources) => {
         host((c) => c.TrashEntries({ projectId: id(projectId), directory, entries })),
       search: (query: SearchQuery, projectId: string | null) =>
         host((c) => c.SearchEntries({ query, projectId: optionalId(projectId) })),
+      filter: (projectId: string, directory: EntryRef | null, query: FilterQuery) =>
+        host((c) => c.FilterEntries({ projectId: id(projectId), directory, query })),
+      presentProperties: (projectId: string, directory: EntryRef | null, scope: FilterScope) =>
+        host((c) => c.ListPresentProperties({ projectId: id(projectId), directory, scope })),
+      propertyValues: (projectId: string, directory: EntryRef | null, query: ValueQuery) =>
+        host((c) => c.ListPropertyValues({ projectId: id(projectId), directory, query })),
       watch: (projectId: string, onChange: (change: EntryChange) => void) =>
         watch("Entries", (c) => c.WatchEntries({ projectId: id(projectId) }), onChange),
       locate: (ref: EntryRef) => host((c) => c.LocateEntry({ ref })),

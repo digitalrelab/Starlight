@@ -1,6 +1,14 @@
-import { type Condition, extensionsOf, FileKind, type ItemKind } from "@starlight/contracts";
+import {
+  colorChoiceOf,
+  type Condition,
+  extensionsOf,
+  FileKind,
+  type ItemKind,
+  requirementsOf,
+} from "@starlight/contracts";
+import { Array as Arr } from "effect";
 import type { SqlClient, Statement } from "effect/sql";
-import { storable, withProperty } from "./properties.ts";
+import { containing, storable, withProperty } from "./properties.ts";
 import { inside, type Use } from "./scope.ts";
 import { withColor } from "./swatches.ts";
 
@@ -54,7 +62,7 @@ export const matches = (sql: SqlClient.SqlClient, condition: Condition, use: Use
     case "Equals":
       return withProperty(sql, condition.field, sql`value = ${storable(condition.value)}`, use);
     case "Contains":
-      return withProperty(sql, condition.field, sql`instr(lower(value), lower(${condition.text})) > 0`, use);
+      return withProperty(sql, condition.field, containing(sql, condition.text), use);
     case "Color":
       return withColor(sql, condition.color, use);
     case "Folder":
@@ -68,11 +76,12 @@ export const matches = (sql: SqlClient.SqlClient, condition: Condition, use: Use
   }
 };
 
-const requirementsOf = (condition: Condition): ReadonlyArray<Condition> =>
-  condition._tag === "And" ? condition.conditions.flatMap(requirementsOf) : [condition];
-
 export const splitRanking = (where: Condition | null, ranks: boolean) => {
   const required = where ? requirementsOf(where) : [];
-  const ranking = ranks ? required.find((each) => each._tag === "Color") : undefined;
-  return { ranking, others: required.filter((each) => each !== ranking) };
+  const choices = ranks ? required.filter((each) => colorChoiceOf(each).length > 0) : [];
+  const colors = choices.flatMap(colorChoiceOf);
+  return {
+    colors: Arr.isReadonlyArrayNonEmpty(colors) ? colors : null,
+    others: choices.length === 1 ? required.filter((each) => each !== choices[0]) : required,
+  };
 };
