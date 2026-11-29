@@ -96,10 +96,8 @@ export const respond =
           catch: AgentTurnFailed.from,
         });
         const replying = yield* Deferred.make<void>();
-        yield* Queue.take(steers).pipe(
-          Effect.map(claude.steer),
-          Effect.forever,
-          (steering) => Effect.andThen(Deferred.await(replying), steering),
+        yield* Deferred.await(replying).pipe(
+          Effect.andThen(Effect.forever(Effect.map(Queue.take(steers), claude.steer))),
           Effect.forkScoped,
         );
         return Stream.fromAsyncIterable(

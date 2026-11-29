@@ -53,7 +53,7 @@ export const QueuedMessageActions = ({ chatId, messageId, onEdit }: ActionsProps
   );
 };
 
-export const Steering = () => <p className="flex h-6 items-center text-sm text-subtlest">Sending…</p>;
+export const Sending = () => <p className="flex h-6 items-center text-sm text-subtlest">Sending…</p>;
 
 export const QueuePaused = ({ chatId }: { readonly chatId: string }) => {
   const { mutations } = useStarlight();

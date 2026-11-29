@@ -11,7 +11,7 @@ import { generatedImages } from "./generated-image.tsx";
 import { textOf } from "./message-text.ts";
 import { Message } from "./message.tsx";
 import { pictureEmbeds } from "./picture-embed.tsx";
-import { QueuedMessageActions, QueuePaused, Steering } from "./queued-message.tsx";
+import { QueuedMessageActions, QueuePaused, Sending } from "./queued-message.tsx";
 import { TranscriptToggle } from "./use-transcript-panel.ts";
 
 const ESTIMATED_MESSAGE_HEIGHT = 120;
@@ -60,7 +60,7 @@ const Row = memo(
         queued={queued}
         actions={
           steering ? (
-            <Steering />
+            <Sending />
           ) : queued ? (
             <QueuedMessageActions
               chatId={chatId}

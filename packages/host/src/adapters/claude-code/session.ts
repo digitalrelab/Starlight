@@ -193,9 +193,10 @@ export const openSession = async (
         const { value, done } = await query.next();
         if (done) throw new Error("Claude Code stopped before replying.");
         if (value.type === "system" && value.subtype === "init") id = value.session_id;
-        const received = value.type === "user" && value.uuid ? unread.get(value.uuid) : undefined;
-        if (value.type === "user" && value.uuid && received !== undefined) {
-          unread.delete(value.uuid);
+        const uuid = value.type === "user" ? value.uuid : undefined;
+        const received = uuid && unread.get(uuid);
+        if (received) {
+          unread.delete(uuid);
           yield { type: "steer_received", id: received };
         } else {
           yield value;

@@ -16,7 +16,7 @@ export interface EditorProps extends Omit<
   readonly placeholder?: string;
   readonly autoFocus?: boolean;
   readonly onChange?: (read: () => string) => void;
-  readonly onSubmit?: (modified: boolean) => void;
+  readonly onSubmit?: (withCommand: boolean) => void;
   readonly onCancel?: (() => void) | undefined;
 }
 
@@ -36,10 +36,10 @@ const settingsOf = (
 const isLocal = (transaction: Transaction) =>
   transaction.docChanged && !transaction.annotation(Transaction.remote);
 
-const submitOnEnter = (submit: (modified: boolean) => void) => {
-  const run = (modified: boolean) => (view: EditorView) => {
+const submitOnEnter = (submit: (withCommand: boolean) => void) => {
+  const run = (withCommand: boolean) => (view: EditorView) => {
     if (view.composing) return false;
-    submit(modified);
+    submit(withCommand);
     return true;
   };
   return Prec.highest(
@@ -73,7 +73,7 @@ export const Editor = ({
   const [initial] = useState({ value, settings, autoFocus, submits: onSubmit !== undefined });
   const [compartment] = useState(() => new Compartment());
   const changed = useEffectEvent((read: () => string) => onChange?.(read));
-  const submitted = useEffectEvent((modified: boolean) => onSubmit?.(modified));
+  const submitted = useEffectEvent((withCommand: boolean) => onSubmit?.(withCommand));
   const cancelled = useEffectEvent(() => {
     onCancel?.();
     return onCancel !== undefined;

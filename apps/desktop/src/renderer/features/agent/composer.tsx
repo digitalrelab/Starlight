@@ -54,13 +54,13 @@ export const Composer = ({
   const recreateEditor = () => setGeneration((count) => count + 1);
   useImperativeHandle(ref, () => ({ focus: recreateEditor }), []);
 
-  const submit = (modified = false) => {
+  const submit = (withCommand = false) => {
     if (!ready) return;
     setPending(true);
     setError(null);
     draft.set("");
     recreateEditor();
-    onSubmit(text.trim(), (action === "steer") !== modified)
+    onSubmit(text.trim(), (action === "steer") !== withCommand)
       .catch((cause: unknown) => {
         returnToDraft(draft, text);
         recreateEditor();
