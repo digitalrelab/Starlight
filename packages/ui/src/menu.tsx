@@ -345,18 +345,6 @@ const ContextTrigger = ({ onContextMenu, ...props }: ComponentProps<typeof BaseC
   />
 );
 
-const ContextPopup = (props: BodyProps) => (
-  <BaseContextMenu.Portal container={useFullscreenElement()}>
-    <BaseContextMenu.Positioner
-      {...POSITIONING}
-      render={renderScopedPositioner}
-      className="z-overlay outline-none"
-    >
-      <Body {...props} />
-    </BaseContextMenu.Positioner>
-  </BaseContextMenu.Portal>
-);
-
 export const Menu = {
   Root,
   Trigger: BaseMenu.Trigger,
@@ -375,4 +363,4 @@ export const Menu = {
   Panel,
   Submit,
 };
-export const ContextMenu = { Root: ContextRoot, Trigger: ContextTrigger, Popup: ContextPopup };
+export const ContextMenu = { Root: ContextRoot, Trigger: ContextTrigger, Popup };

@@ -31,8 +31,8 @@ const usePresentQuery = () => {
 };
 
 const usePresentGroups = () => {
-  const present = useQuery({ ...usePresentQuery(), placeholderData: keepPreviousData });
-  return [...Map.groupBy(useSteady(present.data) ?? [], groupOf)];
+  const { data } = useQuery({ ...usePresentQuery(), placeholderData: keepPreviousData });
+  return [...Map.groupBy(useSteady(data) ?? [], groupOf)];
 };
 
 interface AddProps {
