@@ -7,24 +7,14 @@ const LINE_HEIGHT = 20;
 const EDGE_SPACE = 16;
 const OVERSCAN = 20;
 
-const MARKS = {
-  "+": { symbol: "+", line: "bg-success", mark: "text-success" },
-  "-": { symbol: "−", line: "bg-danger", mark: "text-danger" },
-} as const;
-
-const markOf = (line: string) => {
-  switch (line[0]) {
-    case "+":
-    case "-":
-      return MARKS[line[0]];
-    default:
-      return undefined;
-  }
-};
+const LOOKS = new Map([
+  ["+", { symbol: "+", line: "bg-success", mark: "text-success" }],
+  ["-", { symbol: "−", line: "bg-danger", mark: "text-danger" }],
+]);
 
 interface Row {
   readonly line: string;
-  readonly starts: boolean;
+  readonly startsHunk: boolean;
 }
 
 const Rows = ({ rows }: { readonly rows: ReadonlyArray<Row> }) => {
@@ -47,18 +37,18 @@ const Rows = ({ rows }: { readonly rows: ReadonlyArray<Row> }) => {
         {virtualizer.getVirtualItems().map(({ index, key, start }) => {
           const row = rows[index];
           if (!row) return null;
-          const mark = markOf(row.line);
+          const look = LOOKS.get(row.line.charAt(0));
           return (
             <div
               key={key}
               ref={virtualizer.measureElement}
               data-index={index}
-              className={cn("absolute inset-x-0 top-0", row.starts && "pt-3")}
+              className={cn("absolute inset-x-0 top-0", row.startsHunk && "pt-3")}
               style={{ transform: `translateY(${start}px)` }}
             >
-              {row.starts ? <div className="mb-3 border-t border-default" /> : null}
-              <div className={cn("flex min-h-5 pr-4", mark?.line)}>
-                <span className={cn("w-9 shrink-0 text-center select-none", mark?.mark)}>{mark?.symbol}</span>
+              {row.startsHunk ? <div className="mb-3 border-t border-default" /> : null}
+              <div className={cn("flex min-h-5 pr-4", look?.line)}>
+                <span className={cn("w-9 shrink-0 text-center select-none", look?.mark)}>{look?.symbol}</span>
                 <span className="min-w-0 wrap-anywhere whitespace-pre-wrap">{row.line.slice(1)}</span>
               </div>
             </div>
@@ -71,8 +61,8 @@ const Rows = ({ rows }: { readonly rows: ReadonlyArray<Row> }) => {
 
 export const Hunks = ({ hunks }: { readonly hunks: ReadonlyArray<Hunk> }) => (
   <Rows
-    rows={hunks.flatMap((lines, hunk) =>
-      lines.map((line, index) => ({ line, starts: hunk > 0 && index === 0 })),
+    rows={hunks.flatMap((lines, hunkIndex) =>
+      lines.map((line, lineIndex) => ({ line, startsHunk: hunkIndex > 0 && lineIndex === 0 })),
     )}
   />
 );

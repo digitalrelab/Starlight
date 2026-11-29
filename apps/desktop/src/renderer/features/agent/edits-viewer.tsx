@@ -1,8 +1,7 @@
 import { File02Icon } from "@hugeicons-pro/core-stroke-rounded";
-import { type Chat, type ChatMessage, entryKey, entryName } from "@starlight/client";
+import { type Chat, type ChatMessage, entryKey, entryName, fileKindOf } from "@starlight/client";
 import { IconButton } from "@starlight/ui";
 import { useQuery } from "@tanstack/react-query";
-import { itemKindOf } from "#renderer/features/files/kind-icon.tsx";
 import type { ChatEditsItem, ChatItem } from "#renderer/features/navigation/chat-links.ts";
 import { Notice } from "#renderer/features/viewer/media.tsx";
 import { ViewerFrame } from "#renderer/features/viewer/viewer-frame.tsx";
@@ -20,7 +19,7 @@ interface ChangesProps {
 const Changes = ({ chatId, item: { messageId, ref } }: ChangesProps) => {
   const { queries } = useStarlight();
   const { data: hunks, isError } = useQuery(queries.chatEdits(chatId, messageId, ref));
-  const kind = itemKindOf({ kind: "file", name: entryName(ref) });
+  const kind = fileKindOf(entryName(ref));
   if (isError) return <Notice kind={kind}>Can’t show these changes</Notice>;
   if (hunks === undefined) return null;
   return hunks.length > 0 ? <Hunks hunks={hunks} /> : <Notice kind={kind}>No changed lines to show</Notice>;

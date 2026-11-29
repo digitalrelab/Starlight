@@ -37,24 +37,24 @@ interface ChatSearch {
   readonly source?: string | undefined;
   readonly file?: string | undefined;
   readonly image?: FileId | undefined;
-  readonly edits?: string | undefined;
+  readonly editedIn?: string | undefined;
 }
 
-export const parseChatSearch = ({ image, edits, ...search }: Record<string, unknown>): ChatSearch => {
+export const parseChatSearch = ({ image, editedIn, ...search }: Record<string, unknown>): ChatSearch => {
   const { source, file } = parseDirectorySearch(search);
   return {
     source,
     file,
     image: isFileId(image) ? image : undefined,
-    edits: typeof edits === "string" ? edits : undefined,
+    editedIn: typeof editedIn === "string" ? editedIn : undefined,
   };
 };
 
-export const toChatItem = ({ source, file, image, edits }: ChatSearch): ChatItem | null => {
+export const toChatItem = ({ source, file, image, editedIn }: ChatSearch): ChatItem | null => {
   if (image !== undefined) return { _tag: "Image", image };
   if (source === undefined || file === undefined) return null;
   const ref = entryRef(source, file);
-  return edits === undefined ? { _tag: "File", ref } : { _tag: "Edits", messageId: edits, ref };
+  return editedIn === undefined ? { _tag: "File", ref } : { _tag: "Edits", messageId: editedIn, ref };
 };
 
 const toChatSearch = (item: ChatItem): ChatSearch => {
@@ -64,7 +64,7 @@ const toChatSearch = (item: ChatItem): ChatSearch => {
     case "File":
       return { source: item.ref.source, file: item.ref.id };
     case "Edits":
-      return { source: item.ref.source, file: item.ref.id, edits: item.messageId };
+      return { source: item.ref.source, file: item.ref.id, editedIn: item.messageId };
   }
 };
 

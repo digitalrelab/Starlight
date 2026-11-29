@@ -63,8 +63,7 @@ export const ChatView = ({ chatId, item }: Props) => {
             waiting={detail.approvals.length > 0}
             coveredHeight={trayHeight}
             projectId={projectId}
-            onOpenImage={(image) => void navigate(openLink({ _tag: "Image", image }))}
-            onOpenEdits={(messageId, ref) => void navigate(openLink({ _tag: "Edits", messageId, ref }))}
+            onOpen={(opened) => void navigate(openLink(opened))}
             ref={transcript}
             className="mx-auto w-full max-w-2xl px-6"
           />

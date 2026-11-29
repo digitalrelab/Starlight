@@ -8,4 +8,5 @@ export const marked = (mark: "+" | "-", text: string): Hunk =>
 export const hunksOf = (hunks: ReadonlyArray<Hunk>): ReadonlyArray<Hunk> =>
   hunks.map((lines) => lines.filter((line) => CHANGE_LINE.test(line))).filter((lines) => lines.length > 0);
 
-export const wholeFile = (mark: "+" | "-", text: string) => hunksOf([marked(mark, text.replace(/\n$/, ""))]);
+export const wholeFile = (mark: "+" | "-", text: string) =>
+  hunksOf([marked(mark, text).slice(0, text.endsWith("\n") ? -1 : undefined)]);

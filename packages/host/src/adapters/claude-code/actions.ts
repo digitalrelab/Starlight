@@ -1,4 +1,4 @@
-import type { AgentAction } from "@starlight/contracts";
+import { type AgentAction, localRef } from "@starlight/contracts";
 import type { FileEdit } from "@starlight/core";
 import { Option, Schema } from "effect";
 import { hunksOf, marked, wholeFile } from "#adapters/hunks.ts";
@@ -19,7 +19,7 @@ const decodeWrite = Schema.decodeUnknownOption(
   Schema.Struct({ file_path: Schema.String, content: Schema.String }),
 );
 
-const decodeEdited = Schema.decodeUnknownOption(
+const decodeEditResult = Schema.decodeUnknownOption(
   Schema.Struct({
     type: Schema.optionalKey(Schema.String),
     filePath: Schema.String,
@@ -31,7 +31,7 @@ const decodeEdited = Schema.decodeUnknownOption(
 );
 
 export const editsOf = (result: unknown): ReadonlyArray<FileEdit> =>
-  Option.match(decodeEdited(result), {
+  Option.match(decodeEditResult(result), {
     onNone: () => [],
     onSome: ({ type, filePath, content, originalFile, structuredPatch, staged }) => {
       if (staged || content === originalFile) return [];
@@ -39,7 +39,7 @@ export const editsOf = (result: unknown): ReadonlyArray<FileEdit> =>
         type === "create" && content !== undefined
           ? wholeFile("+", content)
           : hunksOf(structuredPatch.map(({ lines }) => lines));
-      return [{ file: filePath, hunks }];
+      return [{ ref: localRef(filePath), hunks }];
     },
   });
 

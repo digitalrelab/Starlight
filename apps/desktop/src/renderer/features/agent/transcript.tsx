@@ -1,7 +1,8 @@
-import type { ChatMessage, Draft, EntryRef, FileId } from "@starlight/client";
+import type { ChatMessage, Draft } from "@starlight/client";
 import { ScrollArea } from "@starlight/ui";
 import { elementScroll, observeElementRect, useVirtualizer, type Virtualizer } from "@tanstack/react-virtual";
 import { memo, type Ref, useEffect, useImperativeHandle, useLayoutEffect, useRef, useState } from "react";
+import type { ChatItem } from "#renderer/features/navigation/chat-links.ts";
 import { referenceLinks } from "#renderer/features/references/reference-link.tsx";
 import { glide } from "#renderer/lib/glide.ts";
 import { EditedFiles } from "./edited-files.tsx";
@@ -27,11 +28,10 @@ interface RowProps {
   readonly message: TranscriptMessage;
   readonly pending: boolean;
   readonly waiting: boolean;
-  readonly onOpenImage: (image: FileId) => void;
-  readonly onOpenEdits: (messageId: string, file: EntryRef) => void;
+  readonly onOpen: (item: ChatItem) => void;
 }
 
-const Row = memo(({ chatId, projectId, message, pending, waiting, onOpenImage, onOpenEdits }: RowProps) => (
+const Row = memo(({ chatId, projectId, message, pending, waiting, onOpen }: RowProps) => (
   <>
     <Message
       id={message.id}
@@ -41,9 +41,9 @@ const Row = memo(({ chatId, projectId, message, pending, waiting, onOpenImage, o
       waiting={waiting}
       renderLink={referenceLinks(projectId).render}
       renderEmbed={pictureEmbeds(projectId)}
-      renderImage={generatedImages(chatId, projectId, onOpenImage)}
+      renderImage={generatedImages(chatId, projectId, (image) => onOpen({ _tag: "Image", image }))}
     />
-    {pending ? null : <EditedFiles message={message} onOpen={onOpenEdits} />}
+    {pending ? null : <EditedFiles message={message} onOpen={onOpen} />}
   </>
 ));
 
@@ -73,8 +73,7 @@ interface Props {
   readonly waiting: boolean;
   readonly coveredHeight: number | null;
   readonly projectId: string;
-  readonly onOpenImage: (image: FileId) => void;
-  readonly onOpenEdits: (messageId: string, file: EntryRef) => void;
+  readonly onOpen: (item: ChatItem) => void;
   readonly className: string;
   readonly ref: Ref<TranscriptHandle>;
 }
@@ -86,8 +85,7 @@ export const Transcript = ({
   waiting,
   coveredHeight,
   projectId,
-  onOpenImage,
-  onOpenEdits,
+  onOpen,
   className,
   ref,
 }: Props) => {
@@ -155,7 +153,7 @@ export const Transcript = ({
                   key={row.key}
                   ref={virtualizer.measureElement}
                   data-index={row.index}
-                  className="absolute inset-x-0 top-0 flex flex-col"
+                  className="absolute inset-x-0 top-0 flex flex-col gap-4"
                   style={{ transform: `translateY(${row.start}px)` }}
                 >
                   <Row
@@ -164,8 +162,7 @@ export const Transcript = ({
                     message={message}
                     pending={pending}
                     waiting={pending && waiting}
-                    onOpenImage={onOpenImage}
-                    onOpenEdits={onOpenEdits}
+                    onOpen={onOpen}
                   />
                 </div>
               );

@@ -14,6 +14,7 @@ import {
 import { ChatStore } from "@starlight/core";
 import { Effect, Layer, Option, Schema } from "effect";
 import { SqlClient, SqlSchema } from "effect/sql";
+import { insertRows } from "./batched.ts";
 
 const containing = (text: string) => `%${text.replace(/[\\%_]/g, "\\$&")}%`;
 
@@ -167,18 +168,17 @@ export const SqliteChatStoreLive = Layer.effect(ChatStore)(
           Effect.orDie,
         ),
       addEdits: (id, messageId, edits) =>
-        sql
-          .withTransaction(
-            Effect.forEach(
-              edits,
-              ({ ref, hunks }) => sql`
-                INSERT INTO chat_edits (chat_id, message_id, source, entry, hunks)
-                VALUES (${id}, ${messageId}, ${ref.source}, ${ref.id}, ${JSON.stringify(hunks)})
-              `,
-              { discard: true },
-            ),
-          )
-          .pipe(Effect.orDie),
+        insertRows(
+          sql,
+          "chat_edits",
+          edits.map(({ ref, hunks }) => ({
+            chat_id: id,
+            message_id: messageId,
+            source: ref.source,
+            entry: ref.id,
+            hunks: JSON.stringify(hunks),
+          })),
+        ).pipe(Effect.orDie),
       edits: (chatId, messageId, file) =>
         findEdits({ chatId, messageId, file }).pipe(
           Effect.map((rows) => rows.flatMap(({ hunks }) => hunks)),

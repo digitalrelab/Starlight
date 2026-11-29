@@ -1,4 +1,4 @@
-import type { AgentAction } from "@starlight/contracts";
+import { type AgentAction, localRef } from "@starlight/contracts";
 import type { AgentWorkspace, FileEdit } from "@starlight/core";
 import { Effect, Option } from "effect";
 import { hunksOf, wholeFile } from "#adapters/hunks.ts";
@@ -39,7 +39,7 @@ export const editAction = (changes: ReadonlyArray<FileChange>): AgentAction => (
 
 const HUNK_HEADER = /^@@.*\n/m;
 
-const changedIn = ({ kind, diff }: FileChange) => {
+const hunksIn = ({ kind, diff }: FileChange) => {
   switch (kind.type) {
     case "add":
       return wholeFile("+", diff);
@@ -56,7 +56,10 @@ const changedIn = ({ kind, diff }: FileChange) => {
 };
 
 export const editsOf = (changes: ReadonlyArray<FileChange>): ReadonlyArray<FileEdit> =>
-  changes.map((change) => ({ file: change.kind.move_path ?? change.path, hunks: changedIn(change) }));
+  changes.map((change) => ({
+    ref: localRef(change.kind.move_path ?? change.path),
+    hunks: hunksIn(change),
+  }));
 
 type ApprovalRequest = Exclude<ServerRequest, { readonly method: "item/tool/call" }>;
 

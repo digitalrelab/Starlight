@@ -1,18 +1,9 @@
-import {
-  type AgentAction,
-  EntryId,
-  entryName,
-  type EntryRef,
-  LocalSource,
-  referenceUrl,
-} from "@starlight/contracts";
+import { type AgentAction, entryName, type EntryRef, localRef, referenceUrl } from "@starlight/contracts";
 import { markdownLink, plain } from "#agent-tools/tool.ts";
 import { shorten } from "#shorten.ts";
 
 const COMMAND_LENGTH = 120;
 const FILES_SHOWN = 3;
-
-export const localRef = (path: string): EntryRef => ({ source: LocalSource, id: EntryId.make(path) });
 
 export const commandTitle = (command: string) => `Run “${plain(shorten(command, COMMAND_LENGTH))}”`;
 

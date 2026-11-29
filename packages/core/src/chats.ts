@@ -53,7 +53,7 @@ import {
   type StoredChat,
 } from "./ports.ts";
 import { Approvals } from "./agent-access/approvals.ts";
-import { actionTitle, localRef } from "./agent-access/action-title.ts";
+import { actionTitle } from "./agent-access/action-title.ts";
 import { AgentWorkspaces } from "./agent-access/workspaces.ts";
 import { AgentTools } from "./agent-tools/agent-tools.ts";
 import { ChatImages } from "./chat-images.ts";
@@ -331,9 +331,8 @@ export class Chats extends Context.Service<
           Effect.map(paths, (pathOf) => actionTitle(action, (ref) => pathOf(ref) !== null));
         const keepEdits = Effect.fnUntraced(function* (edits: ReadonlyArray<FileEdit>) {
           const pathOf = yield* paths;
-          const found = edits.map(({ file, hunks }) => ({ ref: localRef(file), hunks }));
-          yield* Effect.ignoreCause(store.addEdits(id, replyId, found), { log: true });
-          return found.map(({ ref, hunks }): EditedFile => ({
+          yield* Effect.ignoreCause(store.addEdits(id, replyId, edits), { log: true });
+          return edits.map(({ ref, hunks }): EditedFile => ({
             ref,
             path: pathOf(ref) ?? ref.id,
             added: countMarked(hunks, "+"),

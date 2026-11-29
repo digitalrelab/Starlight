@@ -536,7 +536,7 @@ export interface AgentTurnInput {
 }
 
 export interface FileEdit {
-  readonly file: string;
+  readonly ref: EntryRef;
   readonly hunks: ReadonlyArray<Hunk>;
 }
 
@@ -597,11 +597,6 @@ export interface UnfinishedReply {
   readonly reply: ChatMessage;
 }
 
-export interface StoredEdit {
-  readonly ref: EntryRef;
-  readonly hunks: ReadonlyArray<Hunk>;
-}
-
 export class ChatStore extends Context.Service<
   ChatStore,
   {
@@ -618,11 +613,7 @@ export class ChatStore extends Context.Service<
     readonly markRead: (id: ChatId) => Effect.Effect<void>;
     readonly saveUnfinished: (id: ChatId, reply: ChatMessage) => Effect.Effect<void>;
     readonly unfinished: Effect.Effect<ReadonlyArray<UnfinishedReply>>;
-    readonly addEdits: (
-      id: ChatId,
-      messageId: string,
-      edits: ReadonlyArray<StoredEdit>,
-    ) => Effect.Effect<void>;
+    readonly addEdits: (id: ChatId, messageId: string, edits: ReadonlyArray<FileEdit>) => Effect.Effect<void>;
     readonly edits: (id: ChatId, messageId: string, file: EntryRef) => Effect.Effect<ReadonlyArray<Hunk>>;
     readonly saveSession: (id: ChatId, session: string) => Effect.Effect<void>;
     readonly saveModel: (id: ChatId, model: ModelChoice) => Effect.Effect<void>;
