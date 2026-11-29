@@ -23,7 +23,7 @@ import { useStarlight } from "#renderer/lib/context.ts";
 import { DeleteProjectDialog } from "./delete-project-dialog.tsx";
 import { ProjectAvatar } from "./project-avatar.tsx";
 import { forgetPlace } from "./project-memory.ts";
-import { useFolderAction } from "./use-folder-action.ts";
+import { useAddMount } from "./use-add-mount.ts";
 import { useRenameProject } from "./use-rename-project.ts";
 
 const Name = ({ project }: { readonly project: Project }) => {
@@ -103,8 +103,7 @@ const Folder = ({ projectId, mount }: { readonly projectId: string; readonly mou
 };
 
 const Folders = ({ project }: { readonly project: Project }) => {
-  const { mutations } = useStarlight();
-  const add = useFolderAction("Couldn’t add the folder", mutations.addMount(project.id));
+  const add = useAddMount(project.id);
   return (
     <Item.Group title="Folders">
       <Item.List>

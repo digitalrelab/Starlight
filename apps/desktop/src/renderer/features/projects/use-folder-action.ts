@@ -9,9 +9,7 @@ export const useFolderAction = <T>(
   onDone?: (result: T) => void,
 ) => {
   const { mutations } = useStarlight();
-  const onError = (error: Error) => {
-    toastFailure(failure, error.message);
-  };
+  const onError = (error: Error) => toastFailure(failure, error.message);
   const pick = useMutation({ ...mutations.pickDirectory(), onError });
   const act = useMutation({ ...options, onError });
 

@@ -23,7 +23,7 @@ export const MainSidebar = ({ activeProjectId }: { readonly activeProjectId: str
     <Sidebar
       footer={
         <>
-          {project ? <ProjectSwitcher project={project} createProject={createProject} /> : null}
+          {project ? <ProjectSwitcher project={project} /> : null}
           <SettingsButton />
           <IconButton icon={Navigation03Icon} label="Agent" render={<Link to="/agent" />} />
           <UpdateButton className="ml-auto" />
