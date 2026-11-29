@@ -175,6 +175,13 @@ export const applyDraftChanges = (draft: Draft, changes: ReadonlyArray<DraftChan
   parts: changes.reduce(applyDraftChange, draft.parts),
 });
 
+const INLINE_LINK = /\[((?:\\.|[^\]\\])*)\]\([^)\s]*\)/g;
+
+export const headlineOf = (text: string) =>
+  (text.trim().split("\n", 1)[0] ?? "").replace(INLINE_LINK, (_, label: string) =>
+    label.replace(/\\(.)/g, "$1"),
+  );
+
 export const QueuedMessage = Schema.Struct({
   id: Schema.String,
   text: Schema.String,

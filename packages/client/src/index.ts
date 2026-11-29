@@ -83,6 +83,7 @@ export {
   entryRefOf,
   fileKindOf,
   groupOf,
+  headlineOf,
   linkTargetOf,
   MAX_TEXT_BYTES,
   mediaTypeOf,
@@ -93,7 +94,6 @@ export {
   mountNameOf,
   referenceUrl,
   relativeUrlOf,
-  withoutLinks,
 } from "@starlight/contracts";
 export * from "./client.ts";
 export * from "./codecs.ts";

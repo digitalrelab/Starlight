@@ -1,5 +1,5 @@
 import { Delete02Icon, PencilEdit01Icon } from "@hugeicons-pro/core-stroke-rounded";
-import { type ChatQueue, withoutLinks } from "@starlight/client";
+import { type ChatQueue, headlineOf } from "@starlight/client";
 import { Button, IconButton, ScrollArea } from "@starlight/ui";
 import { useMutation } from "@tanstack/react-query";
 import { memo, type RefObject } from "react";
@@ -35,7 +35,7 @@ const Row = memo(({ chatId, composer, id, text }: RowProps) => {
 
   return (
     <li className="group/queued flex h-8 items-center gap-2 rounded-md pr-1 pl-2.5 hover:bg-neutral-subtle-hovered">
-      <span className="min-w-0 flex-1 truncate">{withoutLinks(text)}</span>
+      <span className="min-w-0 flex-1 truncate">{headlineOf(text)}</span>
       <span className="flex shrink-0 opacity-0 transition-opacity group-focus-within/queued:opacity-100 group-hover/queued:opacity-100">
         <IconButton
           size="sm"

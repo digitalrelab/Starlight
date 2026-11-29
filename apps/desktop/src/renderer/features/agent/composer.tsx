@@ -49,19 +49,19 @@ export const Composer = ({
   const blank = text.trim() === "";
   const ready = !blank && !pending;
 
-  const focus = () => setGeneration((count) => count + 1);
-  useImperativeHandle(ref, () => ({ focus }), []);
+  const recreateEditor = () => setGeneration((count) => count + 1);
+  useImperativeHandle(ref, () => ({ focus: recreateEditor }), []);
 
   const submit = () => {
     if (!ready) return;
     setPending(true);
     setError(null);
     draft.set("");
-    focus();
+    recreateEditor();
     onSubmit(text.trim())
       .catch((cause: unknown) => {
         returnToDraft(draft, text);
-        focus();
+        recreateEditor();
         setError(cause instanceof Error ? cause.message : String(cause));
       })
       .finally(() => setPending(false));

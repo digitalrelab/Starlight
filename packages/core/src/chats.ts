@@ -21,6 +21,7 @@ import {
   type ChatQueue,
   type ChatSummary,
   copyIdOf,
+  headlineOf,
   type ModelChoice,
   ModelUnavailable,
   type ProjectId,
@@ -30,7 +31,6 @@ import {
   type SecretValues,
   type SettledChatStatus,
   type StepTitle,
-  withoutLinks,
 } from "@starlight/contracts";
 import {
   Array as Arr,
@@ -80,8 +80,6 @@ const DELETE_CONCURRENCY = 8;
 const UNSAVED = "This reply isn't saved yet. Starlight will keep trying.";
 const IMAGE_UNSAVED = "Starlight couldn't save this image.";
 const IMAGE_UNFINISHED = "This image wasn't finished.";
-
-const titleFrom = (text: string) => shorten(withoutLinks(text.trim().split("\n")[0] ?? ""), TITLE_LENGTH);
 
 const appendChange = (changes: Array<DraftChange>, change: DraftChange) => {
   const last = changes.at(-1);
@@ -673,7 +671,12 @@ export class Chats extends Context.Service<
             projectId,
             Effect.gen(function* () {
               yield* projects.get(projectId);
-              const stored = yield* store.create({ projectId, base, model, title: titleFrom(text) });
+              const stored = yield* store.create({
+                projectId,
+                base,
+                model,
+                title: shorten(headlineOf(text), TITLE_LENGTH),
+              });
               return yield* exclusively(
                 stored.chat.id,
                 deliver(stored, driver, { id: yield* ids.next, text }, model),
