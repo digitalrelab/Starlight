@@ -1,5 +1,32 @@
 # Changelog
 
+## [0.20.0](https://github.com/digitalrelab/Starlight/compare/v0.19.0...v0.20.0) (2026-11-29)
+
+
+### Features
+
+* **agent:** give commands secrets without putting them in the chat ([#288](https://github.com/digitalrelab/Starlight/issues/288)) ([39a43b2](https://github.com/digitalrelab/Starlight/commit/39a43b2e646038336b40a291ecec47eeab57bb63))
+* **agent:** let chats work in a separate copy of a repository ([#303](https://github.com/digitalrelab/Starlight/issues/303)) ([e214d32](https://github.com/digitalrelab/Starlight/commit/e214d32a711054101a789a1d685b36ba4ca64fc5))
+* **agent:** make chat statuses calmer and clearer ([#289](https://github.com/digitalrelab/Starlight/issues/289)) ([372b752](https://github.com/digitalrelab/Starlight/commit/372b752cf03083c863bc50b87419dfc4458661bf))
+* **agent:** show an icon for what the agent is doing ([#286](https://github.com/digitalrelab/Starlight/issues/286)) ([ec89a7b](https://github.com/digitalrelab/Starlight/commit/ec89a7b400633098c82b57cc725c9963ffbe7644))
+* **agent:** show steps as a calm timeline ([#301](https://github.com/digitalrelab/Starlight/issues/301)) ([1c48057](https://github.com/digitalrelab/Starlight/commit/1c48057746ad0decbf1c3b791e8084d24530daae))
+* **agent:** show the files each reply edited and what changed ([#285](https://github.com/digitalrelab/Starlight/issues/285)) ([b5ff930](https://github.com/digitalrelab/Starlight/commit/b5ff9305df708d67191cba2b888137d7ac63eff5))
+* **agent:** use each agent's coding prompt in projects with a repository ([#299](https://github.com/digitalrelab/Starlight/issues/299)) ([55518b1](https://github.com/digitalrelab/Starlight/commit/55518b1ec9796fbe1de4b257e254325a00e2e1d8))
+* **desktop:** reopen the window where it was left ([#291](https://github.com/digitalrelab/Starlight/issues/291)) ([5b69033](https://github.com/digitalrelab/Starlight/commit/5b6903309111d0ff21f4f3d7f15b3a65588978db))
+* **desktop:** show how many chats need approval on the Dock icon ([#293](https://github.com/digitalrelab/Starlight/issues/293)) ([e353b49](https://github.com/digitalrelab/Starlight/commit/e353b491d9e028642b5c357887cbe8dde3bf06a2))
+* **projects:** show which projects need attention ([#290](https://github.com/digitalrelab/Starlight/issues/290)) ([1fc6b40](https://github.com/digitalrelab/Starlight/commit/1fc6b40ec147c6a39d962de3744743570d8565e6))
+
+
+### Bug Fixes
+
+* **agent:** show which step needs your OK ([#294](https://github.com/digitalrelab/Starlight/issues/294)) ([cdb266c](https://github.com/digitalrelab/Starlight/commit/cdb266ceef4a6ef7f2d370cd35ee7b8218e745fb))
+* **filters:** keep a filter until its menu closes ([#298](https://github.com/digitalrelab/Starlight/issues/298)) ([debf1bf](https://github.com/digitalrelab/Starlight/commit/debf1bf2e9efb5af337ed197f5d9cd01be479948))
+* **links:** finish updating links after a restart ([#296](https://github.com/digitalrelab/Starlight/issues/296)) ([85190cc](https://github.com/digitalrelab/Starlight/commit/85190ccecda488f3045601c9a31ff4073364278d))
+* **projects:** let the delete dialog finish closing ([#300](https://github.com/digitalrelab/Starlight/issues/300)) ([0d88a7c](https://github.com/digitalrelab/Starlight/commit/0d88a7c360e47662aa5c78ad50caa666bda09a94))
+* **ui:** keep menu options in place when they're checked ([#304](https://github.com/digitalrelab/Starlight/issues/304)) ([fbe5a26](https://github.com/digitalrelab/Starlight/commit/fbe5a264c6316b7b02cbd12555f6faba4754eeeb))
+* **ui:** keep popups from changing while they close ([#292](https://github.com/digitalrelab/Starlight/issues/292)) ([886f04f](https://github.com/digitalrelab/Starlight/commit/886f04fa690d21d888668e103bc4ef445f9ce612))
+* **ui:** keep popups in place until they finish closing ([#295](https://github.com/digitalrelab/Starlight/issues/295)) ([5d36bb0](https://github.com/digitalrelab/Starlight/commit/5d36bb0665516e372512ee16a27dfc425c417aad))
+
 ## [0.19.0](https://github.com/digitalrelab/Starlight/compare/v0.18.0...v0.19.0) (2026-11-29)
 
 
