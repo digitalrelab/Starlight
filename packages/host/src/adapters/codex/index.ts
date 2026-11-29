@@ -13,7 +13,7 @@ import { COMMAND_TIMEOUT_MS } from "#adapters/command.ts";
 import { asError } from "#adapters/error.ts";
 import { makeSetup } from "#adapters/setup.ts";
 import { isNewer } from "#adapters/version.ts";
-import { type Connection, findExecutable, makeConnector, NO_FILE_ACCESS } from "./connection.ts";
+import { type Connection, findExecutable, makeConnector } from "./connection.ts";
 import { type Model, type Notification, type Reply, turnIdOf } from "./protocol.ts";
 import { answerToolCalls, threadTools } from "./tools.ts";
 import { makeUsage } from "./usage.ts";
@@ -93,12 +93,10 @@ export const makeCodexDriver = (workingDirectory: string): AgentProviderDriver =
   const { connect, retire } = makeConnector(workingDirectory);
 
   const thread = (connection: Connection, model: ModelChoice) => ({
+    ...connection.isolation,
     model: model.model,
     cwd: workingDirectory,
-    approvalPolicy: "never",
     baseInstructions: AGENT_INSTRUCTIONS,
-    config: connection.isolation,
-    ...(connection.generatesImages ? { permissions: NO_FILE_ACCESS } : { sandbox: "read-only" }),
   });
 
   const openThread = async (
@@ -116,7 +114,7 @@ export const makeCodexDriver = (workingDirectory: string): AgentProviderDriver =
           excludeTurns: true,
         })
       : connection.server.request("thread/start", { ...params, ...threadTools(toolkit) }));
-    if (connection.generatesImages && activePermissionProfile?.id !== NO_FILE_ACCESS) {
+    if (connection.permissions !== null && activePermissionProfile?.id !== connection.permissions) {
       throw new Error(FILE_ACCESS_NOT_BLOCKED);
     }
     connection.threads.add(opened.id);

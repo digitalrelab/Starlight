@@ -133,7 +133,13 @@ const GeneratedImage = ({ chatId, projectId, image }: Props) => {
         className="group/image relative overflow-hidden rounded-lg select-none focus-ring enabled:cursor-zoom-in"
         style={{ ...embedSize(source?.dimensions ?? SQUARE), maxWidth: source?.dimensions?.width }}
       >
-        <Skeleton className="absolute inset-0 rounded-none transition-[opacity,visibility] duration-700 group-has-data-loaded/image:invisible group-has-data-loaded/image:opacity-0" />
+        <Skeleton
+          className={cn(
+            "absolute inset-0 rounded-none group-has-data-loaded/image:invisible",
+            generatedHere &&
+              "transition-[opacity,visibility] duration-700 group-has-data-loaded/image:opacity-0 motion-reduce:transition-none",
+          )}
+        />
         {image === null ? (
           <span className="absolute inset-0 grid place-items-center">
             <span className="chat-text shimmer-text">Generating image…</span>

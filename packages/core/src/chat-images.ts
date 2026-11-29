@@ -71,7 +71,7 @@ export class ChatImages extends Context.Service<
           const image = FileId.generate();
           yield* images.add(chatId, image, content);
           return image;
-        }, Effect.uninterruptible),
+        }),
         remove: images.remove,
         source: Effect.fn("ChatImages.source")(function* (chatId, image) {
           const { ref, driver, entry } = yield* open(chatId, image);

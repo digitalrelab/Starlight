@@ -20,7 +20,7 @@ import { linkTo, markdownLink, plain, refOfLink, text, tool } from "./tool.ts";
 
 const READ_LIMIT = 4 * 1024 * 1024;
 const IMAGE_LIMIT = 3.75 * 1024 * 1024;
-const RENDITION_SIZES = [1792, 1024];
+const RENDITION_SIZES = [2048, 1024];
 const PDF_LIMIT = 32 * 1024 * 1024;
 const IMAGE_TYPES = new Set(["image/png", "image/jpeg", "image/gif", "image/webp"]);
 const BINARY_PROBE = 8000;

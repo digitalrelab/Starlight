@@ -5,7 +5,7 @@ import { type AppServer, startAppServer } from "./app-server.ts";
 
 const ENFORCES_PERMISSIONS_SINCE = "0.155.0";
 
-export const NO_FILE_ACCESS = "starlight-no-file-access";
+const NO_FILE_ACCESS = "starlight-no-file-access";
 
 const DISABLED_FEATURES = [
   "apps",
@@ -32,7 +32,7 @@ export interface Connection {
   readonly server: AppServer;
   readonly home: string | null;
   readonly isolation: Record<string, unknown>;
-  readonly generatesImages: boolean;
+  readonly permissions: string | null;
   readonly plugins: ReadonlyArray<string>;
   readonly threads: Set<string>;
   readonly endedTurns: Set<string>;
@@ -40,25 +40,29 @@ export interface Connection {
 
 const handshake = async (server: AppServer, workingDirectory: string): Promise<Connection> => {
   const { version, home } = await server.initialize();
-  const generatesImages = !isNewer(ENFORCES_PERMISSIONS_SINCE, version);
+  const permissions = isNewer(ENFORCES_PERMISSIONS_SINCE, version) ? null : NO_FILE_ACCESS;
   const { config } = await server.request("config/read", { cwd: workingDirectory });
   return {
     server,
     home,
+    permissions,
     isolation: {
-      notify: [],
-      web_search: "disabled",
-      project_doc_max_bytes: 0,
-      ...(generatesImages
-        ? { [`permissions.${NO_FILE_ACCESS}`]: { filesystem: { ":root": "deny" } } }
-        : { "features.image_generation": false }),
-      ...off([
-        "skills.include_instructions",
-        ...DISABLED_FEATURES.map((feature) => `features.${feature}`),
-        ...Object.keys(config.mcp_servers ?? {}).map((name) => `mcp_servers.${name}.enabled`),
-      ]),
+      approvalPolicy: "never",
+      ...(permissions ? { permissions } : { sandbox: "read-only" }),
+      config: {
+        notify: [],
+        web_search: "disabled",
+        project_doc_max_bytes: 0,
+        ...(permissions
+          ? { [`permissions.${permissions}`]: { filesystem: { ":root": "deny" } } }
+          : { "features.image_generation": false }),
+        ...off([
+          "skills.include_instructions",
+          ...DISABLED_FEATURES.map((feature) => `features.${feature}`),
+          ...Object.keys(config.mcp_servers ?? {}).map((name) => `mcp_servers.${name}.enabled`),
+        ]),
+      },
     },
-    generatesImages,
     plugins: Object.keys(config.plugins ?? {}),
     threads: new Set(),
     endedTurns: new Set(),
