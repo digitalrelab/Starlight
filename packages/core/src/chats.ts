@@ -440,7 +440,7 @@ export class Chats extends Context.Service<
             yield* Effect.forEach(chatIds, (id) => FiberMap.remove(retries, id));
             yield* remove.pipe(Effect.onError(() => Effect.forEach(chatIds, retryUnsaved)));
             yield* PubSub.publish(deletions, undefined);
-            return yield* Effect.forEach(
+            yield* Effect.forEach(
               found,
               Effect.fnUntraced(function* ({ chat: { id } }) {
                 drafts.delete(id);
@@ -449,9 +449,9 @@ export class Chats extends Context.Service<
                 yield* audit
                   .record({ actor: yield* CurrentActor, action: "DeleteChat", target: id })
                   .pipe(Effect.ignoreCause({ log: true }));
-                return id;
               }),
             );
+            return found.map(({ chat }) => chat.id);
           }),
         );
 
@@ -556,20 +556,21 @@ export class Chats extends Context.Service<
             { concurrency: DELETE_CONCURRENCY },
           ).pipe(Effect.ensuring(listChanged)),
         ),
-        removeProject: Effect.fn("Chats.removeProject")(function* (id) {
-          const removed = yield* exclusivelyInProject(
+        removeProject: Effect.fn("Chats.removeProject")((id) =>
+          exclusivelyInProject(
             id,
-            Effect.gen(function* () {
-              const owned = (yield* store.list).filter(({ projectId }) => projectId === id);
-              return yield* removeWith(
+            Effect.flatMap(store.list, (all) => {
+              const owned = all.filter(({ projectId }) => projectId === id);
+              return removeWith(
                 owned.map((chat) => chat.id),
                 projects.remove(id),
               );
             }),
-          );
-          yield* listChanged;
-          return removed;
-        }, Effect.uninterruptible),
+          ).pipe(
+            Effect.tap(() => listChanged),
+            Effect.uninterruptible,
+          ),
+        ),
         markRead: (id) => Effect.andThen(store.markRead(id), listChanged),
         listChanges: Stream.unwrap(
           Effect.map(PubSub.subscribe(listed), (subscription) =>
