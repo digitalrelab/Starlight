@@ -1,19 +1,13 @@
-import {
-  Alert02Icon,
-  CommandLineIcon,
-  PencilEdit01Icon,
-  Search01Icon,
-} from "@hugeicons-pro/core-stroke-rounded";
+import { CommandLineIcon, PencilEdit01Icon, Search01Icon } from "@hugeicons-pro/core-stroke-rounded";
 import type { MessagePart } from "@starlight/client";
 import { Markdown, type RenderLink } from "@starlight/markdown";
-import { cn, Collapsible, Icon } from "@starlight/ui";
+import { cn, Collapsible } from "@starlight/ui";
 import { createContext, memo, use } from "react";
 import { formatCount, formatNumber } from "#renderer/lib/format.ts";
 import { Activity } from "./activity.tsx";
+import { FAILED, StepIcon, type StepLook, THINKING } from "./step-icon.tsx";
 import { TextPart } from "./text-part.tsx";
 import { useQuiet } from "./use-quiet.ts";
-
-const ICON_SIZE = 14;
 
 export type Step = Extract<MessagePart, { readonly _tag: "Thinking" | "Tool" }>;
 type ToolStep = Extract<Step, { readonly _tag: "Tool" }>;
@@ -49,16 +43,31 @@ const kindOf = ({ action }: ToolStep) => {
   }
 };
 
-const summaryOf = (steps: ReadonlyArray<Step>) => {
+interface Outcome {
+  readonly look: StepLook;
+  readonly label: string;
+}
+
+const outcomesOf = (steps: ReadonlyArray<Step>): ReadonlyArray<Outcome> => {
   const tools = steps.filter((step) => step._tag === "Tool");
   const failed = tools.filter(({ status }) => status === "failed").length;
   const done = KINDS.flatMap((kind) => {
     const count = tools.filter((tool) => tool.status === "done" && kindOf(tool) === kind).length;
     if (count === 0) return [];
-    return [count === 1 ? kind.one : kind.many(count)];
+    return [{ look: kind, label: count === 1 ? kind.one : kind.many(count) }];
   });
-  const summary = [...done, ...(failed > 0 ? [`${formatCount(failed, "step")} failed`] : [])].join(", ");
-  return summary === "" ? "Thought" : summary.charAt(0).toUpperCase() + summary.slice(1);
+  return failed > 0 ? [...done, { look: FAILED, label: `${formatCount(failed, "step")} failed` }] : done;
+};
+
+const Summary = ({ steps }: { readonly steps: ReadonlyArray<Step> }) => {
+  const outcomes = outcomesOf(steps);
+  const summary = outcomes.map(({ label }) => label).join(", ") || "thought";
+  return (
+    <span className="flex gap-2 chat-text">
+      <StepIcon look={outcomes[0]?.look ?? THINKING} />
+      <span>{summary.charAt(0).toUpperCase() + summary.slice(1)}</span>
+    </span>
+  );
 };
 
 const isRunning = (step: Step) => step._tag === "Tool" && step.status === "running";
@@ -72,9 +81,7 @@ const CurrentStep = ({ steps, waiting }: CurrentStepProps) => {
   const last = steps.at(-1);
   const quiet = useQuiet(last);
   const current = steps.findLast(isRunning) ?? (quiet ? undefined : last);
-  return (
-    <Activity waiting={waiting} label={current?._tag === "Tool" ? kindOf(current).running : undefined} />
-  );
+  return <Activity waiting={waiting} look={current?._tag === "Tool" ? kindOf(current) : undefined} />;
 };
 
 interface ToolLineProps {
@@ -84,13 +91,7 @@ interface ToolLineProps {
 
 const ToolLine = memo(({ step, renderLink }: ToolLineProps) => (
   <div className="flex gap-2 chat-text">
-    <span className="flex h-lh shrink-0 items-center">
-      <Icon
-        icon={step.status === "failed" ? Alert02Icon : kindOf(step).icon}
-        size={ICON_SIZE}
-        className={step.status === "failed" ? "text-danger" : "text-subtlest"}
-      />
-    </span>
+    <StepIcon look={step.status === "failed" ? FAILED : kindOf(step)} />
     <Markdown
       value={step.title}
       renderLink={renderLink}
@@ -126,7 +127,7 @@ export const Steps = ({ id, steps, active, waiting, renderLink }: Props) => {
         {active || steps.some(isRunning) ? (
           <CurrentStep steps={steps} waiting={waiting} />
         ) : (
-          <span className="chat-text">{summaryOf(steps)}</span>
+          <Summary steps={steps} />
         )}
         <Collapsible.Indicator />
       </Collapsible.Trigger>
@@ -136,12 +137,16 @@ export const Steps = ({ id, steps, active, waiting, renderLink }: Props) => {
             step._tag === "Tool" ? (
               <ToolLine key={step.id} step={step} renderLink={renderLink} />
             ) : (
-              <TextPart
-                key={index}
-                text={step.text}
-                streaming={active && index === steps.length - 1}
-                renderLink={renderLink}
-              />
+              <div key={index} className="flex gap-2 chat-text">
+                <StepIcon look={THINKING} />
+                <div className="min-w-0 flex-1">
+                  <TextPart
+                    text={step.text}
+                    streaming={active && index === steps.length - 1}
+                    renderLink={renderLink}
+                  />
+                </div>
+              </div>
             ),
           )}
         </div>
