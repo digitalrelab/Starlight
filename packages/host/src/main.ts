@@ -58,6 +58,7 @@ const agentDir = requireEnv("STARLIGHT_AGENT_PATH");
 mkdirSync(agentDir, { recursive: true });
 const imagesDir = requireEnv("STARLIGHT_IMAGES_PATH");
 const fileKey = Buffer.from(requireEnv("STARLIGHT_FILE_KEY"), "hex");
+delete process.env["STARLIGHT_FILE_KEY"];
 
 const decodeChannel = Schema.decodeUnknownOption(HostChannel);
 const desktopPort = Promise.withResolvers<MainPortLike>();

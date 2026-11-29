@@ -2,33 +2,36 @@ import type { CommandOutput } from "#ports.ts";
 
 const HIDDEN = "[hidden]";
 
-interface Span {
-  readonly start: number;
-  readonly end: number;
-}
-
-const spansOf = (text: string, secret: string) => {
-  const spans: Array<Span> = [];
+const wholeSpansOf = (text: string, secret: string) => {
+  const spans: Array<readonly [start: number, end: number]> = [];
   for (let start = text.indexOf(secret); start !== -1; start = text.indexOf(secret, start + 1)) {
-    spans.push({ start, end: start + secret.length });
+    spans.push([start, start + secret.length]);
   }
   return spans;
 };
 
-const cutSpanOf = (text: string, secret: string): ReadonlyArray<Span> => {
-  for (let end = Math.min(secret.length - 1, text.length); end > 0; end--) {
-    if (text.startsWith(secret.slice(-end))) return [{ start: 0, end }];
-  }
-  return [];
+const longestPart = (secret: string, isShown: (length: number) => boolean) => {
+  let length = secret.length - 1;
+  while (length > 0 && !isShown(length)) length--;
+  return length;
 };
 
-export const hideSecrets = ({ text, cut }: CommandOutput, secrets: ReadonlyArray<string>) => {
-  const spans = secrets
-    .flatMap((secret) => [...(cut ? cutSpanOf(text, secret) : []), ...spansOf(text, secret)])
-    .sort((a, b) => a.start - b.start);
+const spansOf = ({ text, startCut, endCut }: CommandOutput, secret: string) => {
+  const spans = wholeSpansOf(text, secret);
+  if (startCut) spans.push([0, longestPart(secret, (length) => text.startsWith(secret.slice(-length)))]);
+  if (endCut) {
+    const length = longestPart(secret, (candidate) => text.endsWith(secret.slice(0, candidate)));
+    spans.push([text.length - length, text.length]);
+  }
+  return spans.filter(([start, end]) => start < end);
+};
+
+export const hideSecrets = (output: CommandOutput, secrets: ReadonlyArray<string>) => {
+  const { text } = output;
+  const spans = secrets.flatMap((secret) => spansOf(output, secret)).sort(([a], [b]) => a - b);
   let shown = "";
   let position = 0;
-  for (const { start, end } of spans) {
+  for (const [start, end] of spans) {
     if (start >= position) shown += text.slice(position, start) + HIDDEN;
     position = Math.max(position, end);
   }

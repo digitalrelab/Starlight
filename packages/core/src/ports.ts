@@ -56,6 +56,7 @@ import { FileVersion } from "@starlight/contracts";
 import {
   Context,
   Data,
+  type Duration,
   type Effect,
   type JsonSchema,
   type Option,
@@ -501,35 +502,17 @@ export interface AgentTool {
   readonly parameters: JsonSchema.JsonSchema;
 }
 
+export interface AgentStep {
+  readonly title: string;
+  readonly action: AgentActionKind;
+}
+
 export interface AgentToolkit {
   readonly instructions: string;
   readonly tools: ReadonlyArray<AgentTool>;
   readonly call: (name: string, input: unknown) => Effect.Effect<AgentToolResult>;
-  readonly title: (name: string, input: unknown) => Effect.Effect<Option.Option<string>>;
-  readonly actionOf: (name: string) => AgentActionKind | undefined;
+  readonly step: (name: string, input: unknown) => Effect.Effect<AgentStep>;
 }
-
-export interface ShellCommand {
-  readonly command: string;
-  readonly directory: string;
-  readonly env: Readonly<Record<string, Redacted.Redacted>>;
-}
-
-export interface CommandOutput {
-  readonly text: string;
-  readonly cut: boolean;
-}
-
-export interface CommandResult {
-  readonly failure: string | null;
-  readonly stdout: CommandOutput;
-  readonly stderr: CommandOutput;
-}
-
-export class CommandRunner extends Context.Service<
-  CommandRunner,
-  { readonly run: (command: ShellCommand) => Effect.Effect<CommandResult, Error> }
->()("@starlight/core/CommandRunner") {}
 
 export interface AgentWorkspace {
   readonly directory: string;
@@ -648,6 +631,30 @@ export class ChatImageStore extends Context.Service<
     readonly remove: (chatId: ChatId) => Effect.Effect<void, ChatImageFailed>;
   }
 >()("@starlight/core/ChatImageStore") {}
+
+export interface ShellCommand {
+  readonly command: string;
+  readonly directory: string;
+  readonly env: Readonly<Record<string, Redacted.Redacted>>;
+  readonly timeout: Duration.Input;
+}
+
+export interface CommandOutput {
+  readonly text: string;
+  readonly startCut: boolean;
+  readonly endCut: boolean;
+}
+
+export interface CommandResult {
+  readonly failure: string | null;
+  readonly stdout: CommandOutput;
+  readonly stderr: CommandOutput;
+}
+
+export class CommandRunner extends Context.Service<
+  CommandRunner,
+  { readonly run: (command: ShellCommand) => Effect.Effect<CommandResult, Error> }
+>()("@starlight/core/CommandRunner") {}
 
 export class Git extends Context.Service<
   Git,

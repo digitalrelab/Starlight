@@ -130,17 +130,12 @@ const changeOf = (
         title,
         action: event.action._tag,
       }));
-    case "ToolStarted": {
-      const action = toolkit.actionOf(event.name);
-      return toolkit.title(event.name, event.input).pipe(
-        Effect.map((title) => ({
-          _tag: "ToolStarted",
-          id: event.id,
-          title: Option.getOrElse(title, () => `Used \`${event.name}\``),
-          ...(action ? { action } : {}),
-        })),
-      );
-    }
+    case "ToolStarted":
+      return Effect.map(toolkit.step(event.name, event.input), (step) => ({
+        _tag: "ToolStarted",
+        id: event.id,
+        ...step,
+      }));
     case "ImageFailed":
       return Effect.succeed({
         _tag: "ImageFinished",

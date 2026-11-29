@@ -47,8 +47,13 @@ export class AgentTools extends Context.Service<
                 Fiber.interrupt,
               );
             },
-            title: (name, input) => byName.get(name)?.title(chat, input) ?? Effect.succeedNone,
-            actionOf: (name) => byName.get(name)?.action,
+            step: (name, input) => {
+              const found = byName.get(name);
+              return Effect.map(found?.title(chat, input) ?? Effect.succeedNone, (title) => ({
+                title: Option.getOrElse(title, () => `Used \`${name}\``),
+                action: found?.action ?? "Read",
+              }));
+            },
           };
         }),
       });

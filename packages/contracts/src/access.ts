@@ -21,12 +21,15 @@ export const SecretCommand = Schema.TaggedStruct("SecretCommand", {
 });
 export type SecretCommand = typeof SecretCommand.Type;
 
+export const RequestedAction = Schema.Union([AgentAction, SecretCommand]);
+export type RequestedAction = typeof RequestedAction.Type;
+
 export const SecretValues = Schema.Array(Schema.Redacted(Schema.NonEmptyString));
 export type SecretValues = typeof SecretValues.Type;
 
 export const Approval = Schema.Struct({
   id: Schema.String,
-  action: Schema.Union([AgentAction, SecretCommand]),
+  action: RequestedAction,
   automatic: Schema.Boolean,
 });
 export type Approval = typeof Approval.Type;

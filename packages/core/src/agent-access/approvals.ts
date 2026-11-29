@@ -7,6 +7,7 @@ import {
   type ChatId,
   EntryId,
   LocalSource,
+  type RequestedAction,
   type SecretCommand,
   type SecretValues,
 } from "@starlight/contracts";
@@ -45,7 +46,7 @@ const verdictOn = (
   return action._tag === "Command" && repeats?.has(commandKey(action)) ? "allow" : "ask";
 };
 
-const previewOf = (action: Approval["action"]): Approval["action"] => {
+const previewOf = (action: RequestedAction): RequestedAction => {
   if (action._tag !== "Edit" || action.changes.length <= CHANGES_LIMIT) return action;
   const hidden = action.changes.length - CHANGES_LIMIT;
   return {
@@ -54,7 +55,10 @@ const previewOf = (action: Approval["action"]): Approval["action"] => {
   };
 };
 
-const summaryOf = (action: Approval["action"]) => (action._tag === "Edit" ? { files: action.files } : action);
+const summaryOf = (action: RequestedAction) => (action._tag === "Edit" ? { files: action.files } : action);
+
+const grantOf = (allowed: boolean): Option.Option<SecretValues> =>
+  allowed ? Option.some([]) : Option.none();
 
 export class Approvals extends Context.Service<
   Approvals,
@@ -104,7 +108,7 @@ export class Approvals extends Context.Service<
           return owner !== undefined && !id.split("/").some(isProtected);
         }).pipe(Effect.orElseSucceed(() => false));
 
-      const isAutomatic = (chat: Chat, action: Approval["action"]) =>
+      const isAutomatic = (chat: Chat, action: RequestedAction) =>
         action._tag === "Edit" && action.files.length > 0
           ? Effect.map(
               Effect.forEach(action.files, (path) => isOrdinary(chat, path)),
@@ -115,15 +119,14 @@ export class Approvals extends Context.Service<
       const settle = ({ chatId, approval, granted }: Pending) =>
         Effect.flatMap(SynchronizedRef.get(access), (current) => {
           const verdict = verdictOn(current, repeats.get(chatId), approval);
-          if (verdict === "ask") return Effect.void;
-          return Deferred.succeed(granted, verdict === "allow" ? Option.some([]) : Option.none());
+          return verdict === "ask" ? Effect.void : Deferred.succeed(granted, grantOf(verdict === "allow"));
         });
 
       const reconsider = Effect.suspend(() =>
         Effect.forEach([...waiting.values()], settle, { discard: true }),
       );
 
-      const ask = Effect.fn("Approvals.ask")(function* (chatId: ChatId, action: Approval["action"]) {
+      const ask = Effect.fn("Approvals.ask")(function* (chatId: ChatId, action: RequestedAction) {
         const found = yield* chats.find(chatId);
         if (Option.isNone(found)) return Option.none();
         const { chat } = found.value;
@@ -161,10 +164,13 @@ export class Approvals extends Context.Service<
         return granted;
       });
 
-      const find = (chatId: ChatId, approvalId: string) =>
-        Option.fromNullishOr(waiting.get(approvalId)).pipe(
-          Option.filter((pending) => pending.chatId === chatId),
-        );
+      const find = (chatId: ChatId, approvalId: string) => {
+        const pending = waiting.get(approvalId);
+        return pending?.chatId === chatId ? pending : undefined;
+      };
+
+      const decide = (pending: Pending, granted: Option.Option<SecretValues>) =>
+        Effect.andThen(settle(pending), Deferred.succeed(pending.granted, granted));
 
       return Approvals.of({
         access: SynchronizedRef.get(access),
@@ -176,14 +182,11 @@ export class Approvals extends Context.Service<
         request: (chatId, action) => Effect.map(ask(chatId, action), Option.isSome),
         requestSecrets: ask,
         answer: Effect.fn("Approvals.answer")(function* (chatId, approvalId, answer) {
-          const found = find(chatId, approvalId);
-          if (Option.isNone(found)) return;
-          const pending = found.value;
+          const pending = find(chatId, approvalId);
+          if (!pending) return;
           const { action } = pending.approval;
           if (action._tag === "SecretCommand" && answer !== "deny") return;
-          yield* settle(pending);
-          const granted = answer === "deny" ? Option.none() : Option.some([]);
-          if (!(yield* Deferred.succeed(pending.granted, granted))) return;
+          if (!(yield* decide(pending, grantOf(answer !== "deny")))) return;
           const remembers = answer === "allowRepeats" && action._tag === "Command";
           if (remembers) repeats.set(chatId, new Set([...(repeats.get(chatId) ?? []), commandKey(action)]));
           yield* audit.record({
@@ -194,13 +197,11 @@ export class Approvals extends Context.Service<
           if (remembers) yield* reconsider;
         }),
         provideSecrets: Effect.fn("Approvals.provideSecrets")(function* (chatId, approvalId, secrets) {
-          const found = find(chatId, approvalId);
-          if (Option.isNone(found)) return;
-          const pending = found.value;
+          const pending = find(chatId, approvalId);
+          if (!pending) return;
           const { action } = pending.approval;
           if (action._tag !== "SecretCommand" || action.secrets.length !== secrets.length) return;
-          yield* settle(pending);
-          if (!(yield* Deferred.succeed(pending.granted, Option.some(secrets)))) return;
+          if (!(yield* decide(pending, Option.some(secrets)))) return;
           yield* audit.record({
             actor: yield* CurrentActor,
             action: "ProvideSecrets",

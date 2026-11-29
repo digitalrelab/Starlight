@@ -55,7 +55,7 @@ export const tool = <A>(
   input: Schema.Codec<A, unknown>,
   title: (chat: AgentChat, input: A) => Effect.Effect<string>,
   use: (chat: AgentChat, input: A) => Effect.Effect<AgentToolResult, { readonly message: string }>,
-  action?: AgentActionKind,
+  action: AgentActionKind = "Read",
 ) => {
   const decode = Schema.decodeUnknownEffect(input, STRICT);
   return {

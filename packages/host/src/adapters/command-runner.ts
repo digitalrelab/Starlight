@@ -7,22 +7,26 @@ import { loginPath } from "./executable.ts";
 import { makeStop } from "./stop-process.ts";
 
 const OUTPUT_LIMIT = 30_000;
-const TIMEOUT = "10 minutes";
 const CLOSE_TIMEOUT_MS = 2000;
 
 const NOT_STARTED = "The command couldn't start. Check that its folder exists.";
-const TIMED_OUT = `The command didn't finish in ${TIMEOUT}, so Starlight stopped it.`;
+const TIMED_OUT = "The command didn't finish in time, so Starlight stopped it.";
 
 const keepEnd = (stream: Readable) => {
   let text = "";
-  let cut = false;
+  let startCut = false;
   stream.setEncoding("utf8").on("data", (chunk: string) => {
     text += chunk;
     if (text.length <= OUTPUT_LIMIT) return;
     text = text.slice(-OUTPUT_LIMIT);
-    cut = true;
+    startCut = true;
   });
-  return () => ({ text, cut });
+  return () => ({ text, startCut, endCut: !stream.readableEnded });
+};
+
+const failureOf = (code: number | null, signal: NodeJS.Signals | null) => {
+  if (code === 0) return null;
+  return signal ? `The command was stopped by ${signal}.` : `The command exited with code ${code}.`;
 };
 
 const start = ({ command, directory, env }: ShellCommand, path: Option.Option<string>) => {
@@ -36,9 +40,7 @@ const start = ({ command, directory, env }: ShellCommand, path: Option.Option<st
     stdio: ["ignore", "pipe", "pipe"],
     detached: true,
   });
-  const stopGroup = makeStop(child, { group: true });
-  const onExit = () => void stopGroup();
-  process.once("exit", onExit);
+  const stop = makeStop(child, { group: true });
   const stdout = keepEnd(child.stdout);
   const stderr = keepEnd(child.stderr);
   const closed = new Promise<void>((resolve) => child.once("close", () => resolve()));
@@ -46,18 +48,10 @@ const start = ({ command, directory, env }: ShellCommand, path: Option.Option<st
     child.once("error", () => resolve(NOT_STARTED));
     child.once("exit", async (code, signal) => {
       await Promise.race([closed, setTimeout(CLOSE_TIMEOUT_MS)]);
-      if (code === 0) resolve(null);
-      else resolve(`The command ${signal ? `was stopped by ${signal}` : `exited with code ${code}`}.`);
+      resolve(failureOf(code, signal));
     });
   });
-  return {
-    ended,
-    output: () => ({ stdout: stdout(), stderr: stderr() }),
-    stop: async () => {
-      process.off("exit", onExit);
-      await stopGroup();
-    },
-  };
+  return { ended, output: () => ({ stdout: stdout(), stderr: stderr() }), stop };
 };
 
 export const CommandRunnerLive = Layer.succeed(CommandRunner)({
@@ -67,10 +61,10 @@ export const CommandRunnerLive = Layer.succeed(CommandRunner)({
         Effect.try({ try: () => start(command, path), catch: () => new Error(NOT_STARTED) }),
         ({ ended, output }) =>
           Effect.promise(() => ended).pipe(
-            Effect.timeoutOrElse({ duration: TIMEOUT, orElse: () => Effect.succeed(TIMED_OUT) }),
+            Effect.timeoutOrElse({ duration: command.timeout, orElse: () => Effect.succeed(TIMED_OUT) }),
             Effect.map((failure) => ({ failure, ...output() })),
           ),
-        ({ stop }) => Effect.promise(stop),
+        ({ stop }) => Effect.promise(() => stop()),
       ),
     ),
 });
