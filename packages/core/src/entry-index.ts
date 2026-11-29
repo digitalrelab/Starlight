@@ -4,6 +4,7 @@ import { type IgnoreMatcher, IgnoreRules } from "./ignore-rules.ts";
 import type { LocatedDirectory } from "./projects.ts";
 import {
   EntryStore,
+  type EntryToStore,
   FactStore,
   type IdentifiedEntry,
   sameIdentity,
@@ -101,18 +102,19 @@ export class EntryIndex extends Context.Service<
             candidates,
             ({ moved }) => Effect.map(isStillAt(driver, moved), (stays) => !stays),
             { concurrency: STAT_CONCURRENCY },
-          )).map(({ file, moved }) => [file, moved.fileId]),
+          )).map(({ file, moved }) => [file, moved]),
         );
-        return files.map((file): StoredEntry => ({
+        return files.map((file): EntryToStore => ({
           ...file,
-          fileId: known.get(file.id)?.fileId ?? relinks.get(file.id) ?? FileId.generate(),
+          fileId: known.get(file.id)?.fileId ?? relinks.get(file.id)?.fileId ?? FileId.generate(),
+          movedFrom: relinks.get(file.id)?.id,
           ignored: ignores(file.name),
         }));
       });
 
       const saveChanged = Effect.fnUntraced(function* (
         directory: EntryRef,
-        entries: ReadonlyArray<StoredEntry>,
+        entries: ReadonlyArray<EntryToStore>,
         known: ReadonlyMap<EntryId, StoredEntry>,
       ) {
         const changed = entries.filter((entry) => {
@@ -203,7 +205,7 @@ export class EntryIndex extends Context.Service<
           return {
             missing: [...known.keys()].filter((id) => !kinds.has(id)),
             subdirectories: directories
-              .filter((entry) => !entry.ignored && (deep || !known.has(entry.id)))
+              .filter((entry) => !entry.ignored && (deep || !sameIdentity(known.get(entry.id), entry)))
               .map((entry) => entry.id),
           };
         }),

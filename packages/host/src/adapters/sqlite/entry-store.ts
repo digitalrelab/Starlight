@@ -1,5 +1,11 @@
 import { EntryId, FileId, SourceId } from "@starlight/contracts";
-import { EntryStore, type StoredEntry, type UncatalogedEntry } from "@starlight/core";
+import {
+  EntryStore,
+  sameIdentity,
+  type SourceIdentity,
+  type StoredEntry,
+  type UncatalogedEntry,
+} from "@starlight/core";
 import { Array as Arr, Effect, Layer, Option, Schema } from "effect";
 import { SqlClient, SqlSchema, type Statement } from "effect/sql";
 import { BATCH_SIZE, batched } from "./batched.ts";
@@ -11,6 +17,8 @@ import { wordsOf } from "./entry-words.ts";
 import { sortNameOf } from "./sort-name.ts";
 
 const Uncataloged = Schema.Struct({ ...EntryRow.fields, parent: EntryId, cataloged: Schema.Number });
+
+type Owner = SourceIdentity & Pick<StoredEntry, "id" | "fileId">;
 
 const Removed = Schema.Struct({ file_id: Schema.NullOr(FileId) });
 
@@ -139,13 +147,24 @@ export const SqliteEntryStoreLive = Layer.effect(EntryStore)(
           Effect.gen(function* () {
             const ids = sql.in(batch.map((entry) => entry.id));
             const fileIds = batch.flatMap((entry) => (entry.fileId ? [entry.fileId] : []));
-            if (fileIds.length > 0) {
-              const moved = sql`file_id IN ${sql.in(fileIds)} AND NOT (source = ${source} AND id IN ${ids})`;
+            const elsewhere = yield* sql<Owner>`
+              SELECT id, file_id AS fileId, key, kind, created_at AS createdAt FROM entries
+              WHERE file_id IN ${sql.in(fileIds)} AND NOT (source = ${source} AND id IN ${ids})
+            `;
+            const owners = new Map<FileId | null, Owner>(elsewhere.map((owner) => [owner.fileId, owner]));
+            const moved = new Set(
+              batch.flatMap((entry) => {
+                const owner = owners.get(entry.fileId);
+                return owner?.id === entry.movedFrom && sameIdentity(owner, entry) ? [entry.fileId] : [];
+              }),
+            );
+            if (moved.size > 0) {
+              const former = sql`file_id IN ${sql.in([...moved])}`;
               yield* sql`
                 INSERT OR REPLACE INTO former_paths (source, id, file_id, created_at)
-                SELECT source, id, file_id, created_at FROM entries WHERE ${moved}
+                SELECT source, id, file_id, created_at FROM entries WHERE ${former}
               `;
-              yield* sql`DELETE FROM entries WHERE ${moved}`;
+              yield* sql`DELETE FROM entries WHERE ${former}`;
             }
             const [above] = yield* sql<{ readonly concealed: number }>`
               SELECT concealed FROM entries WHERE source = ${source} AND id = ${directory}
@@ -168,7 +187,8 @@ export const SqliteEntryStoreLive = Layer.effect(EntryStore)(
                   concealed: concealed(entry) ? 1 : 0,
                   words: wordsOf(entry.name),
                   sort_name: sortNameOf(entry.name),
-                  file_id: entry.fileId,
+                  file_id:
+                    owners.has(entry.fileId) && !moved.has(entry.fileId) ? FileId.generate() : entry.fileId,
                 })),
               )}
               ON CONFLICT (source, id) DO UPDATE SET
