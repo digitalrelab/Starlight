@@ -7,6 +7,7 @@ import {
   type DraftChange,
   type MessagePart,
   type ApprovalAnswer,
+  type ImageState,
   type Chat,
   type ChatAccess,
   ChatBusy,
@@ -59,6 +60,7 @@ import { workspaceOf } from "./agent-access/workspace.ts";
 import { AgentTools } from "./agent-tools/agent-tools.ts";
 import { markdownLink, plain } from "./agent-tools/tool.ts";
 import { keepRunning } from "./keep-running.ts";
+import { ChatImages } from "./chat-images.ts";
 import { Projects } from "./projects.ts";
 
 const TITLE_LENGTH = 80;
@@ -67,6 +69,8 @@ const BATCH_WINDOW = "33 millis";
 const SAVE_INTERVAL = "1 second";
 const DELETE_CONCURRENCY = 8;
 const UNSAVED = "This reply isn't saved yet. Starlight will keep trying.";
+const IMAGE_UNSAVED = "Starlight couldn't save this image.";
+const IMAGE_UNFINISHED = "This image wasn't finished.";
 
 const INLINE_LINK = /\[((?:\\.|[^\]\\])*)\]\([^)\s]*\)/g;
 
@@ -88,10 +92,16 @@ const appendChange = (changes: Array<DraftChange>, change: DraftChange) => {
 
 type Ending = Extract<MessagePart, { readonly _tag: "Stopped" | "Failed" }>;
 
+const endPart = (part: MessagePart): MessagePart => {
+  if (part._tag === "Tool" && part.status === "running") return { ...part, status: "failed" };
+  if (part._tag === "Image" && part.state._tag === "Generating") {
+    return { ...part, state: { _tag: "Failed", message: IMAGE_UNFINISHED } };
+  }
+  return part;
+};
+
 const endParts = (parts: ReadonlyArray<MessagePart>, ending: Ending | null): ReadonlyArray<MessagePart> => [
-  ...parts.map((part) =>
-    part._tag === "Tool" && part.status === "running" ? { ...part, status: "failed" as const } : part,
-  ),
+  ...parts.map(endPart),
   ...(ending ? [ending] : []),
 ];
 
@@ -177,6 +187,7 @@ export class Chats extends Context.Service<
       const projects = yield* Projects;
       const agentTools = yield* AgentTools;
       const approvals = yield* Approvals;
+      const images = yield* ChatImages;
       const drivers = yield* AgentProviderDrivers;
       const audit = yield* AuditLog;
       const ids = yield* IdGenerator;
@@ -193,7 +204,7 @@ export class Chats extends Context.Service<
         Effect.scoped(Effect.flatMap(RcMap.get(locks, id), (lock) => lock.withPermit(effect)));
 
       const changeOf = (
-        event: Exclude<AgentTurnEvent, { readonly _tag: "SessionOpened" }>,
+        event: Exclude<AgentTurnEvent, { readonly _tag: "SessionOpened" | "ImageGenerated" }>,
         { projectId }: Chat,
         toolkit: Option.Option<AgentToolkit>,
       ): Effect.Effect<DraftChange> => {
@@ -219,6 +230,12 @@ export class Chats extends Context.Service<
                 title: Option.getOrElse(title, () => `Used \`${event.name}\``),
               })),
             );
+          case "ImageFailed":
+            return Effect.succeed({
+              _tag: "ImageFinished",
+              id: event.id,
+              state: { _tag: "Failed", message: event.message },
+            });
           default:
             return Effect.succeed(event);
         }
@@ -292,6 +309,24 @@ export class Chats extends Context.Service<
         return save.pipe(Effect.repeat(Schedule.spaced(SAVE_INTERVAL)), Effect.ensuring(save));
       };
 
+      const changeDraft = (chatId: ChatId, changes: ReadonlyArray<DraftChange>) =>
+        Effect.suspend(() => {
+          const current = drafts.get(chatId);
+          if (!current || changes.length === 0) return Effect.void;
+          const draft = applyDraftChanges(current, changes);
+          drafts.set(chatId, draft);
+          return publish(chatId, { _tag: "DraftChanged", id: draft.id, revision: draft.revision, changes });
+        });
+
+      const keepImage = (chatId: ChatId, id: string, content: Uint8Array) =>
+        images.add(chatId, content).pipe(
+          Effect.map((file): ImageState => ({ _tag: "Ready", file })),
+          Effect.tapError(({ cause }) => Effect.logError("A generated image could not be saved", cause)),
+          Effect.orElseSucceed((): ImageState => ({ _tag: "Failed", message: IMAGE_UNSAVED })),
+          Effect.flatMap((state) => changeDraft(chatId, [{ _tag: "ImageFinished", id, state }])),
+          Effect.uninterruptible,
+        );
+
       const respond = (
         { chat, session }: StoredChat,
         driver: AgentProviderDriver,
@@ -323,14 +358,16 @@ export class Chats extends Context.Service<
               Effect.gen(function* () {
                 const changes: Array<DraftChange> = [];
                 for (const event of events) {
-                  if (event._tag === "SessionOpened") yield* store.saveSession(id, event.session);
-                  else appendChange(changes, yield* changeOf(event, chat, toolkit));
+                  if (event._tag === "SessionOpened") {
+                    yield* store.saveSession(id, event.session);
+                  } else if (event._tag === "ImageGenerated") {
+                    yield* changeDraft(id, changes.splice(0));
+                    yield* keepImage(id, event.id, event.content);
+                  } else {
+                    appendChange(changes, yield* changeOf(event, chat, toolkit));
+                  }
                 }
-                const current = drafts.get(id);
-                if (!current || changes.length === 0) return;
-                const draft = applyDraftChanges(current, changes);
-                drafts.set(id, draft);
-                yield* publish(id, { _tag: "DraftChanged", id: draft.id, revision: draft.revision, changes });
+                yield* changeDraft(id, changes);
               }),
             ),
             Effect.ensuring(Deferred.succeed(ended, false)),
@@ -416,6 +453,7 @@ export class Chats extends Context.Service<
             drafts.delete(id);
             unsaved.delete(id);
             yield* approvals.forget(id);
+            yield* images.remove(id).pipe(Effect.ignoreCause({ log: true }));
             return stored;
           }),
         );

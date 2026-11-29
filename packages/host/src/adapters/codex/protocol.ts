@@ -45,8 +45,13 @@ export type RateLimits = typeof RateLimits.Type;
 
 const Identified = Schema.Struct({ id: Schema.String });
 
+const OpenedThread = Schema.Struct({
+  thread: Identified,
+  activePermissionProfile: nullable(Identified),
+});
+
 const replies = {
-  initialize: Schema.Unknown,
+  initialize: Schema.Struct({ userAgent: Schema.String, codexHome: nullable(Schema.String) }),
   "config/read": Schema.Struct({
     config: Schema.Struct({ mcp_servers: Settings, plugins: Settings }),
   }),
@@ -61,8 +66,8 @@ const replies = {
     ),
   }),
   "account/rateLimits/read": RateLimits,
-  "thread/start": Schema.Struct({ thread: Identified }),
-  "thread/resume": Schema.Struct({ thread: Identified }),
+  "thread/start": OpenedThread,
+  "thread/resume": OpenedThread,
   "thread/unsubscribe": Schema.Unknown,
   "thread/delete": Schema.Unknown,
   "turn/start": Schema.Struct({ turn: Identified }),
@@ -113,6 +118,7 @@ const Known = Schema.Union([
       item("dynamicToolCall", { tool: Schema.String, arguments: Schema.Unknown }),
       item("commandExecution", { command: Schema.String, cwd: Schema.String }),
       item("fileChange", { changes: Schema.Array(FileChange) }),
+      item("imageGeneration", {}),
     ]),
   }),
   notification("item/completed", {
@@ -120,6 +126,10 @@ const Known = Schema.Union([
       item("dynamicToolCall", { status: Schema.String, success: nullable(Schema.Boolean) }),
       item("commandExecution", { status: Schema.String }),
       item("fileChange", { status: Schema.String }),
+      item("imageGeneration", {
+        result: nullable(Schema.String),
+        failure: nullable(Schema.Struct({ type: Schema.String })),
+      }),
     ]),
   }),
   notification("error", { willRetry: Schema.Boolean, error: Failure }),

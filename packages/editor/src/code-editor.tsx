@@ -4,7 +4,7 @@ import { languages } from "@codemirror/language-data";
 import { EditorView, gutters, keymap, lineNumbers } from "@codemirror/view";
 import { classHighlighter } from "@lezer/highlight";
 import { cn } from "cn";
-import { use } from "react";
+import { use, useDeferredValue } from "react";
 import { Editor, type EditorProps } from "./editor.tsx";
 
 const base = [gutters({ fixed: false }), lineNumbers(), keymap.of([indentWithTab])];
@@ -20,7 +20,7 @@ export interface CodeEditorProps extends Omit<EditorProps, "label" | "onSubmit">
 }
 
 export const CodeEditor = ({ fileName, extensions = [], className, ...props }: CodeEditorProps) => {
-  const language = languageOf(fileName);
+  const language = languageOf(useDeferredValue(fileName));
   const support = language ? use(language.load()) : undefined;
   return (
     <Editor

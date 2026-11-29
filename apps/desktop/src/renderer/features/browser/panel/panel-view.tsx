@@ -14,6 +14,7 @@ import { directoryKey } from "#renderer/features/navigation/directory-search.ts"
 import { DirectoryFooter } from "#renderer/features/browser/directory-footer.tsx";
 import { chosenEntry, listIn } from "#renderer/features/browser/layouts/events.ts";
 import { type PathStep, pathOf, type Place } from "#renderer/features/browser/path.ts";
+import { useNaming } from "#renderer/features/browser/naming/session.ts";
 import { useNamingSlot } from "#renderer/features/browser/naming/use-naming-slot.tsx";
 import { selectionId, useFollow } from "#renderer/features/browser/selection.ts";
 import { useDoubleClick } from "#renderer/features/browser/use-double-click.ts";
@@ -111,7 +112,7 @@ export const PanelView = ({ project, directory, trail, shown, onNavigate, onOpen
   useFollow(selection, current, shown);
   const [named, setNamed] = useState<EntryRef | null>(null);
   useFollow(selection, current, named);
-  const naming = useNamingSlot(projectId, at.directory, current, setNamed);
+  const naming = useNamingSlot(projectId, at.directory, useNaming(at.directory), current, setNamed);
 
   const soleId = useSoleSelected(selection);
   const sole = soleId === undefined ? undefined : current?.find((entry) => selectionId(entry) === soleId);

@@ -11,6 +11,7 @@ import {
   type EntryIdentity,
   type EntryRef,
   type Favorite,
+  type FileId,
   type FileVersion,
   type FilterQuery,
   type FilterScope,
@@ -243,6 +244,9 @@ export const createClient = (ports: PortSources) => {
       rename: (chatId: string, title: string) => host((c) => c.RenameChat({ chatId: chat(chatId), title })),
       stop: (chatId: string) => host((c) => c.StopReply({ chatId: chat(chatId) })),
       remove: (chatIds: ReadonlyArray<string>) => host((c) => c.DeleteChats({ chatIds: chatIds.map(chat) })),
+      image: (chatId: string, image: FileId) => host((c) => c.GetChatImage({ chatId: chat(chatId), image })),
+      saveImage: (chatId: string, image: FileId, directory: EntryRef) =>
+        host((c) => c.SaveChatImage({ chatId: chat(chatId), image, directory })),
       markRead: (chatId: string) => host((c) => c.MarkChatRead({ chatId: chat(chatId) })),
       watchList: (onChange: () => void) => watch("Chats", (c) => c.WatchChats(), onChange),
       watch: (chatId: string, onEvent: (event: ChatEvent) => void) =>

@@ -20,6 +20,7 @@ import {
   type EntryIdentity,
   entryKey,
   type EntryRef,
+  type FileId,
   type FilterCursor,
   type FilterQuery,
   type FilterScope,
@@ -263,6 +264,13 @@ const createQueries = (client: StarlightClient) => ({
       staleTime: Infinity,
     }),
 
+  chatImage: (chatId: string, image: FileId | null) =>
+    queryOptions({
+      queryKey: [...chatKey, chatId, "image", image],
+      queryFn: image === null ? skipToken : () => client.chats.image(chatId, image),
+      staleTime: Infinity,
+    }),
+
   diskUsage: () =>
     queryOptions({
       queryKey: ["diskUsage"],
@@ -454,6 +462,11 @@ const createMutations = (client: StarlightClient, queryClient: QueryClient, quer
     }),
 
   stopReply: () => mutationOptions({ mutationFn: (chatId: string) => client.chats.stop(chatId) }),
+
+  saveChatImage: (chatId: string, image: FileId) =>
+    mutationOptions({
+      mutationFn: (directory: EntryRef) => client.chats.saveImage(chatId, image, directory),
+    }),
 
   deleteChats: () =>
     mutationOptions({

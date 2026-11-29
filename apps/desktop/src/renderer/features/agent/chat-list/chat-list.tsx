@@ -2,12 +2,11 @@ import { CheckmarkCircle02Icon, Delete02Icon } from "@hugeicons-pro/core-stroke-
 import type { ChatSummary } from "@starlight/client";
 import { isEditable, Menu, NavHeading } from "@starlight/ui";
 import { useRouter } from "@tanstack/react-router";
-import { type KeyboardEvent, memo, useEffect, useLayoutEffect, useRef, useState } from "react";
+import { type KeyboardEvent, memo, useEffect, useLayoutEffect, useState } from "react";
 import type { DraftChat } from "#renderer/features/agent/chat-drafts.ts";
 import { formatAge, MINUTE_MS } from "#renderer/lib/format.ts";
 import { isDeleteKey } from "#renderer/lib/list-keys.ts";
 import { createSelection, onSelectionKey } from "#renderer/lib/selection.ts";
-import { glideId, useGlide } from "#renderer/lib/use-glide.ts";
 import { useLatest } from "#renderer/lib/use-latest.ts";
 import { useNow } from "#renderer/lib/use-now.ts";
 import { ChatItem } from "./chat-item.tsx";
@@ -16,6 +15,11 @@ import { useConfirmDeleteChats } from "./delete-chats.tsx";
 import { DraftChatItem } from "./draft-chat-item.tsx";
 import { type RowActions, type RowSelectionOptions, useRowSelection } from "./row-selection.tsx";
 import { type SectionOf, useHeldSections } from "./use-held-sections.ts";
+import { VisibleRows } from "./visible-rows.tsx";
+
+const ROW_HEIGHT = 32;
+const HEADING_HEIGHT = 28;
+const SECTION_SPACE = 15;
 
 interface ChatRowProps extends RowSelectionOptions {
   readonly chat: ChatSummary;
@@ -53,21 +57,20 @@ const useStableActions = (actions: RowActions): RowActions => {
 const isFavorite = (item: ChatListItem) => item.kind === "chat" && item.chat.favorite;
 
 interface Props {
+  readonly viewport: HTMLElement | null;
   readonly items: ReadonlyArray<ChatListItem>;
   readonly sectionOf: SectionOf;
   readonly firstSection?: string;
   readonly projectNameOf?: (projectId: string | null) => string;
 }
 
-export const ChatList = ({ items: latest, sectionOf, firstSection, projectNameOf }: Props) => {
+export const ChatList = ({ viewport, items: latest, sectionOf, firstSection, projectNameOf }: Props) => {
   const [selection] = useState(createSelection);
   const held = useHeldSections(latest, sectionOf, selection);
   const isFirst = (title: string) => Number(title === firstSection);
   const sections = held.sections.toSorted(([a], [b]) => isFirst(b) - isFirst(a));
   const items = sections.flatMap(([, rows]) => rows);
   const now = useNow(MINUTE_MS);
-  const list = useRef<HTMLDivElement>(null);
-  useGlide(list);
   const confirmDeleteChats = useConfirmDeleteChats();
   const openId = useOpenChatItemId();
   const ids = items.map(({ id }) => id);
@@ -134,43 +137,35 @@ export const ChatList = ({ items: latest, sectionOf, firstSection, projectNameOf
     actions.deleteSelected();
   };
 
-  return (
-    <div
-      ref={list}
-      className="relative flex flex-col gap-px empty:hidden"
-      onKeyDown={onKeyDown}
-      onPointerOver={held.onPointerOver}
-    >
-      {sections.flatMap(([title, rows]) => [
-        <NavHeading
-          key={`heading:${title}`}
-          title={title}
-          className="not-first:mt-3.75"
-          menu={menuFor(title, rows)}
-        />,
-        ...rows.map((item) => (
-          <div key={item.id} {...glideId(item.id)}>
-            {item.kind === "chat" ? (
-              <ChatRow
-                chat={item.chat}
-                age={formatAge(now - item.chat.updatedAt)}
-                projectName={projectNameOf?.(item.projectId)}
-                selection={selection}
-                actions={actions}
-                open={item.id === openId}
-              />
-            ) : (
-              <DraftRow
-                draft={item.draft}
-                projectName={projectNameOf?.(item.projectId)}
-                selection={selection}
-                actions={actions}
-                open={item.id === openId}
-              />
-            )}
-          </div>
-        )),
-      ])}
-    </div>
-  );
+  const rows = sections.flatMap(([title, sectionItems], index) => [
+    {
+      key: `heading:${title}`,
+      height: HEADING_HEIGHT + (index > 0 ? SECTION_SPACE : 0),
+      glides: false,
+      content: <NavHeading title={title} menu={menuFor(title, sectionItems)} />,
+    },
+    ...sectionItems.map((item) => {
+      const options = {
+        projectName: projectNameOf?.(item.projectId),
+        selection,
+        actions,
+        open: item.id === openId,
+      };
+      return {
+        key: item.id,
+        height: ROW_HEIGHT,
+        glides: true,
+        content:
+          item.kind === "chat" ? (
+            <ChatRow chat={item.chat} age={formatAge(now - item.chat.updatedAt)} {...options} />
+          ) : (
+            <DraftRow draft={item.draft} {...options} />
+          ),
+      };
+    }),
+  ]);
+
+  return rows.length > 0 ? (
+    <VisibleRows rows={rows} viewport={viewport} onKeyDown={onKeyDown} onPointerOver={held.onPointerOver} />
+  ) : null;
 };

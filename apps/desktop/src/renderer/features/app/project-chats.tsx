@@ -8,7 +8,12 @@ import { useStarlight } from "#renderer/lib/context.ts";
 
 const sectionOf = () => "Chats";
 
-export const ProjectChats = ({ projectId }: { readonly projectId: string }) => {
+interface Props {
+  readonly projectId: string;
+  readonly viewport: HTMLElement | null;
+}
+
+export const ProjectChats = ({ projectId, viewport }: Props) => {
   const { queries } = useStarlight();
   const { data: chats } = useSuspenseQuery({
     ...queries.chats(),
@@ -21,5 +26,5 @@ export const ProjectChats = ({ projectId }: { readonly projectId: string }) => {
     drafts.filter((draft) => draft.projectId === projectId),
   );
 
-  return <ChatList key={projectId} items={items} sectionOf={sectionOf} />;
+  return <ChatList key={projectId} viewport={viewport} items={items} sectionOf={sectionOf} />;
 };

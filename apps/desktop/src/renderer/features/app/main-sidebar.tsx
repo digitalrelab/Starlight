@@ -1,5 +1,6 @@
 import { FolderAddIcon } from "@hugeicons-pro/core-stroke-rounded";
 import { NavItem } from "@starlight/ui";
+import { useState } from "react";
 import { UpdateButton } from "#renderer/features/updates/update-button.tsx";
 import { ProjectSwitcher } from "#renderer/features/projects/project-switcher.tsx";
 import { useCurrentProject } from "#renderer/features/projects/use-current-project.ts";
@@ -14,9 +15,11 @@ import { ProjectChats } from "./project-chats.tsx";
 export const MainSidebar = () => {
   const project = useCurrentProject();
   const createProject = useCreateProject();
+  const [viewport, setViewport] = useState<HTMLElement | null>(null);
 
   return (
     <Sidebar
+      viewportRef={setViewport}
       footer={
         <>
           {project ? <ProjectSwitcher project={project} createProject={createProject} /> : null}
@@ -39,7 +42,7 @@ export const MainSidebar = () => {
       {project ? (
         <>
           <FavoritesNav project={project} />
-          <ProjectChats projectId={project.id} />
+          <ProjectChats projectId={project.id} viewport={viewport} />
         </>
       ) : null}
     </Sidebar>

@@ -1,8 +1,11 @@
-import { dirname } from "node:path";
-import type { AgentWorkspace } from "@starlight/core";
 import { Effect, Option } from "effect";
 import { findCommand } from "#adapters/executable.ts";
+import { isNewer } from "#adapters/version.ts";
 import { type AppServer, startAppServer } from "./app-server.ts";
+
+const ENFORCES_PERMISSIONS_SINCE = "0.155.0";
+
+const NO_FILE_ACCESS = "starlight-no-file-access";
 
 const DISABLED_FEATURES = [
   "apps",
@@ -10,7 +13,7 @@ const DISABLED_FEATURES = [
   "computer_use",
   "goals",
   "hooks",
-  "image_generation",
+  "image_generation_animation",
   "in_app_browser",
   "multi_agent",
   "realtime_conversation",
@@ -28,17 +31,22 @@ export const findExecutable = findCommand("codex", [".local/bin/codex"]);
 
 export interface Connection {
   readonly server: AppServer;
+  readonly home: string | null;
   readonly isolation: Record<string, unknown>;
+  readonly permissions: string | null;
   readonly plugins: ReadonlyArray<string>;
   readonly threads: Map<string, string>;
   readonly endedTurns: Set<string>;
 }
 
 const handshake = async (server: AppServer, workingDirectory: string): Promise<Connection> => {
-  await server.initialize();
+  const { version, home } = await server.initialize();
+  const permissions = isNewer(ENFORCES_PERMISSIONS_SINCE, version) ? null : NO_FILE_ACCESS;
   const { config } = await server.request("config/read", { cwd: workingDirectory });
   return {
     server,
+    home,
+    permissions,
     isolation: {
       notify: [],
       web_search: "disabled",
@@ -54,21 +62,6 @@ const handshake = async (server: AppServer, workingDirectory: string): Promise<C
     endedTurns: new Set(),
   };
 };
-
-const withParents = (folder: string): ReadonlyArray<string> =>
-  dirname(folder) === folder ? [folder] : [folder, ...withParents(dirname(folder))];
-
-export const configFor = ({ isolation }: Connection, workspace: Option.Option<AgentWorkspace>) =>
-  Option.match(workspace, {
-    onNone: () => ({ ...isolation, "features.shell_tool": false }),
-    onSome: ({ folders }) => ({
-      ...isolation,
-      "features.shell_tool": true,
-      projects: Object.fromEntries(
-        folders.flatMap(withParents).map((folder) => [folder, { trust_level: "untrusted" }]),
-      ),
-    }),
-  });
 
 const open = async (workingDirectory: string) => {
   const executable = await Effect.runPromise(findExecutable);
