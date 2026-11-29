@@ -11,10 +11,11 @@ import { useCloseViewer } from "#renderer/features/viewer/use-close-viewer.ts";
 import { SeparateCopyButton } from "#renderer/features/worktrees/separate-copy-button.tsx";
 import { useStarlight } from "#renderer/lib/context.ts";
 import { ApprovalTray } from "./approvals/approval-tray.tsx";
-import { chatDraft } from "./chat-drafts.ts";
+import { chatDraft, returnToDraft } from "./chat-drafts.ts";
 import { ChatPanel } from "./chat-panel.tsx";
 import { useMarkRead } from "./chat-status.ts";
 import { ChatViewer } from "./chat-viewer.tsx";
+import type { ComposerHandle } from "./composer.tsx";
 import { EditsViewer } from "./edits-viewer.tsx";
 import { ModelComposer } from "./model-composer.tsx";
 import { PendingApprovals } from "./pending-approvals.ts";
@@ -35,6 +36,7 @@ export const ChatView = ({ chatId, item }: Props) => {
   const { id, projectId, workingProjectId, title } = detail.chat;
   const copyId = copyIdOf(detail.chat);
   const transcript = useRef<TranscriptHandle>(null);
+  const composer = useRef<ComposerHandle>(null);
   useMarkRead(id);
 
   const navigate = useNavigate();
@@ -65,8 +67,13 @@ export const ChatView = ({ chatId, item }: Props) => {
               chat={detail.chat}
               messages={detail.messages}
               draft={detail.draft}
+              queue={detail.queue}
               coveredHeight={trayHeight}
               onOpen={(opened) => void navigate(openLink(opened))}
+              onEdit={(text) => {
+                returnToDraft(chatDraft(chatId), text);
+                composer.current?.focus();
+              }}
               ref={transcript}
               className="mx-auto w-full max-w-2xl px-6"
             />
@@ -75,6 +82,7 @@ export const ChatView = ({ chatId, item }: Props) => {
             <div className="relative">
               <ApprovalTray chatId={chatId} approvals={detail.approvals} onHeightChange={setTrayHeight} />
               <ModelComposer
+                ref={composer}
                 projectId={projectId}
                 chat={detail.chat}
                 draft={chatDraft(chatId)}

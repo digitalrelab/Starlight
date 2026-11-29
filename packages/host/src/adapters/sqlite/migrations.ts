@@ -633,4 +633,18 @@ export const migrations = Migrator.fromRecord({
     const sql = yield* SqlClient.SqlClient;
     yield* sql`ALTER TABLE chats ADD COLUMN worktree_base TEXT`;
   }),
+  "0042_queued_messages": Effect.gen(function* () {
+    const sql = yield* SqlClient.SqlClient;
+    yield* sql`
+      CREATE TABLE queued_messages (
+        position INTEGER PRIMARY KEY,
+        id TEXT NOT NULL UNIQUE,
+        chat_id TEXT NOT NULL REFERENCES chats (id) ON DELETE CASCADE,
+        text TEXT NOT NULL,
+        model TEXT NOT NULL,
+        actor TEXT NOT NULL
+      )
+    `;
+    yield* sql`CREATE INDEX queued_messages_by_chat ON queued_messages (chat_id)`;
+  }),
 });

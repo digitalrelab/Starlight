@@ -8,6 +8,7 @@ export type {
   ApprovalAnswer,
   Chat,
   ChatMessage,
+  ChatQueue,
   ChatStatus,
   ChatSummary,
   Condition,

@@ -1,9 +1,12 @@
 import type { ChatMessage, MessagePart } from "@starlight/client";
 import { Markdown } from "@starlight/markdown";
 import { useStore } from "@starlight/store";
+import { cn } from "@starlight/ui";
+import type { ReactNode } from "react";
 import { renderReference } from "#renderer/features/references/reference-link.tsx";
 import { Activity } from "./activity.tsx";
 import type { RenderImage } from "./generated-image.tsx";
+import { textOf } from "./message-text.ts";
 import { StepTimeline } from "./step-timeline.tsx";
 import { isRunning, isSetup, type Step } from "./step.ts";
 import { Steps } from "./steps.tsx";
@@ -115,11 +118,10 @@ const Reply = ({ id, parts, pending, ...renderers }: ReplyProps) => {
   );
 };
 
-const textOf = (parts: ReadonlyArray<MessagePart>) =>
-  parts.flatMap((part) => (part._tag === "Text" ? [part.text] : [])).join("\n\n");
-
 interface MessageProps extends Pick<ChatMessage, "id" | "role" | "parts">, Partial<ReplyRenderers> {
   readonly pending?: boolean;
+  readonly queued?: boolean;
+  readonly actions?: ReactNode;
 }
 
 export const Message = ({
@@ -127,15 +129,23 @@ export const Message = ({
   role,
   parts,
   pending = false,
+  queued = false,
+  actions,
   renderLink = renderReference,
   ...renderers
 }: MessageProps) =>
   role === "user" ? (
-    <Markdown
-      value={textOf(parts)}
-      renderLink={renderLink}
-      className="max-w-[80%] self-end rounded-lg bg-neutral px-3 py-2 chat-text whitespace-pre-line"
-    />
+    <div className="group/message flex flex-col items-end gap-1">
+      <Markdown
+        value={textOf(parts)}
+        renderLink={renderLink}
+        className={cn(
+          "max-w-[80%] rounded-lg px-3 py-2 chat-text whitespace-pre-line transition-colors",
+          queued ? "-m-px border border-dashed border-input text-subtle" : "bg-neutral",
+        )}
+      />
+      {actions}
+    </div>
   ) : (
     <Reply id={id} parts={parts} pending={pending} renderLink={renderLink} {...renderers} />
   );
