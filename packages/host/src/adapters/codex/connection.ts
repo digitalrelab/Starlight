@@ -36,6 +36,7 @@ export interface Connection {
   readonly permissions: string | null;
   readonly plugins: ReadonlyArray<string>;
   readonly threads: Map<string, string>;
+  readonly stopping: Map<string, Promise<void>>;
   readonly endedTurns: Set<string>;
 }
 
@@ -59,6 +60,7 @@ const handshake = async (server: AppServer, workingDirectory: string): Promise<C
     },
     plugins: Object.keys(config.plugins ?? {}),
     threads: new Map(),
+    stopping: new Map(),
     endedTurns: new Set(),
   };
 };

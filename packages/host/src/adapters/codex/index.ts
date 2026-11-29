@@ -92,6 +92,25 @@ const removeGeneratedImages = async ({ home }: Connection, session: string) => {
   await rm(join(home, "generated_images", session), { recursive: true, force: true });
 };
 
+const interrupt = async ({ server }: Connection, threadId: string, turnId: string) => {
+  const release = server.hold();
+  try {
+    await server.request("turn/interrupt", { threadId, turnId }).catch(() => {});
+    await server.request("thread/backgroundTerminals/clean", { threadId });
+  } catch (error) {
+    Effect.runFork(Effect.logWarning("Codex's running commands could not be stopped", error));
+  } finally {
+    release();
+  }
+};
+
+const stopTurn = (connection: Connection, threadId: string, turnId: string) => {
+  const stopped = interrupt(connection, threadId, turnId).finally(() => {
+    if (connection.stopping.get(threadId) === stopped) connection.stopping.delete(threadId);
+  });
+  connection.stopping.set(threadId, stopped);
+};
+
 export const makeCodexDriver = (workingDirectory: string): AgentProviderDriver => {
   const { connect, retire } = makeConnector(workingDirectory);
 
@@ -103,6 +122,7 @@ export const makeCodexDriver = (workingDirectory: string): AgentProviderDriver =
     permissions: Permissions,
   ) => {
     const { thread, profile, instructions: baseInstructions, setup } = permissions;
+    if (Option.isSome(session)) await connection.stopping.get(session.value);
     const loaded = Option.flatMapNullishOr(session, (id) => connection.threads.get(id));
     if (Option.isSome(session) && Option.isSome(loaded)) {
       if (loaded.value === setup) return session.value;
@@ -190,9 +210,10 @@ export const makeCodexDriver = (workingDirectory: string): AgentProviderDriver =
     prepare: Effect.sync(() => void connect().catch(() => {})),
     forget: (session) =>
       Effect.tryPromise(() =>
-        connect().then((connection) => {
+        connect().then(async (connection) => {
+          await connection.stopping.get(session);
           connection.threads.delete(session);
-          return connection.server
+          await connection.server
             .request("thread/delete", { threadId: session })
             .finally(() => removeGeneratedImages(connection, session));
         }),
@@ -285,9 +306,7 @@ export const makeCodexDriver = (workingDirectory: string): AgentProviderDriver =
                 for (const unsubscribe of subscriptions) unsubscribe();
                 if (turnId === undefined) return;
                 connection.endedTurns.add(turnId);
-                if (!finished) {
-                  void connection.server.request("turn/interrupt", { threadId, turnId }).catch(() => {});
-                }
+                if (!finished) stopTurn(connection, threadId, turnId);
               }),
           );
           yield* Effect.tryPromise({

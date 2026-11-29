@@ -72,6 +72,7 @@ const replies = {
   "thread/delete": Schema.Unknown,
   "turn/start": Schema.Struct({ turn: Identified }),
   "turn/interrupt": Schema.Unknown,
+  "thread/backgroundTerminals/clean": Schema.Unknown,
 };
 
 export type Method = keyof typeof replies;

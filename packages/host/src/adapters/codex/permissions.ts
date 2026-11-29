@@ -5,7 +5,7 @@ import { instructionsFor } from "#adapters/agent.ts";
 import type { Connection } from "./connection.ts";
 
 const READ_ONLY = { type: "readOnly", networkAccess: false };
-const UNRESTRICTED = { type: "dangerFullAccess" };
+const NO_SANDBOX = { type: "dangerFullAccess" };
 
 const NO_IMAGES = { "features.image_generation": false };
 const NO_IMAGES_INSTRUCTIONS =
@@ -42,7 +42,7 @@ const workingIn = ({ isolation, permissions }: Connection, workspace: AgentWorks
   return {
     thread: {
       ...shared,
-      sandbox: unrestricted ? "danger-full-access" : "read-only",
+      sandbox: "danger-full-access",
       config: {
         ...isolation,
         ...(unrestricted && supportsImages ? {} : NO_IMAGES),
@@ -54,7 +54,7 @@ const workingIn = ({ isolation, permissions }: Connection, workspace: AgentWorks
     },
     turn: {
       ...shared,
-      sandboxPolicy: unrestricted ? UNRESTRICTED : READ_ONLY,
+      sandboxPolicy: NO_SANDBOX,
       environments: [{ environmentId: "local", cwd: directory, runtimeWorkspaceRoots: folders }],
     },
     profile: null,
