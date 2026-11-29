@@ -116,12 +116,17 @@ const interrupt = async ({ server }: Connection, threadId: string, starting: Pro
   }
 };
 
-const stopTurn = (connection: Connection, threadId: string, starting: Promise<string>) => {
-  const stopped = interrupt(connection, threadId, starting).finally(() => {
-    if (connection.stopping.get(threadId) === stopped) connection.stopping.delete(threadId);
+const trackStopping = (
+  { server, stopping }: Connection,
+  threadId: string | undefined,
+  work: Promise<unknown>,
+) => {
+  void server.stopIfStuck(work);
+  if (threadId === undefined) return;
+  const stopped = Promise.allSettled([work]).then(() => {
+    if (stopping.get(threadId) === stopped) stopping.delete(threadId);
   });
-  connection.stopping.set(threadId, stopped);
-  void connection.server.stopIfStuck(stopped);
+  stopping.set(threadId, stopped);
 };
 
 export const makeCodexDriver = (workingDirectory: string): AgentProviderDriver => {
@@ -248,7 +253,11 @@ export const makeCodexDriver = (workingDirectory: string): AgentProviderDriver =
           const [threadId, effort] = yield* Effect.tryPromise({
             try: () => preparing,
             catch: AgentTurnFailed.from,
-          }).pipe(Effect.onInterrupt(() => Effect.sync(() => void connection.server.stopIfStuck(preparing))));
+          }).pipe(
+            Effect.onInterrupt(() =>
+              Effect.sync(() => trackStopping(connection, Option.getOrUndefined(session), preparing)),
+            ),
+          );
           const edits = new Map<string, AgentAction>();
           let starting: Promise<string> | undefined;
           let finished = false;
@@ -321,7 +330,7 @@ export const makeCodexDriver = (workingDirectory: string): AgentProviderDriver =
                 for (const unsubscribe of subscriptions) unsubscribe();
                 if (!starting) return;
                 starting.then((turnId) => connection.endedTurns.add(turnId)).catch(() => {});
-                if (!finished) stopTurn(connection, threadId, starting);
+                if (!finished) trackStopping(connection, threadId, interrupt(connection, threadId, starting));
               }),
           );
           yield* Effect.tryPromise({
