@@ -4,20 +4,15 @@ import { useEffect, useRef } from "react";
 const GAP = 18;
 const RADIUS = { rest: 1.5, peak: 2.6 };
 const OPACITY = { rest: 0.18, peak: 0.78 };
-const HOP = 6;
-const SPEED = 2.5 / 1000;
-const COLUMN_DELAY = 0.42;
-const ROW_DELAY = 0.23;
+const HOP_HEIGHT = 6;
+const RADIANS_PER_MS = 0.0025;
+const RADIANS_PER_COLUMN = 0.42;
+const RADIANS_PER_ROW = 0.23;
 
-interface Range {
-  readonly rest: number;
-  readonly peak: number;
-}
-
-const between = ({ rest, peak }: Range, lift: number) => rest + (peak - rest) * lift;
+const between = ({ rest, peak }: typeof RADIUS, lift: number) => rest + (peak - rest) * lift;
 
 const liftOf = (column: number, row: number, now: number) =>
-  Math.max(0, Math.sin(now * SPEED - column * COLUMN_DELAY - row * ROW_DELAY)) ** 2;
+  Math.max(0, Math.sin(now * RADIANS_PER_MS - column * RADIANS_PER_COLUMN - row * RADIANS_PER_ROW)) ** 2;
 
 export const DOT_TILE = { maskSize: `${GAP}px ${GAP}px` };
 
@@ -47,7 +42,7 @@ export const BouncingDots = ({ className }: { readonly className?: string }) => 
           context.beginPath();
           context.arc(
             (column + 0.5) * GAP,
-            (row + 0.5) * GAP - lift * HOP,
+            (row + 0.5) * GAP - lift * HOP_HEIGHT,
             between(RADIUS, lift),
             0,
             Math.PI * 2,

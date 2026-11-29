@@ -54,7 +54,7 @@ const GeneratedImage = ({ chatId, projectId, state, onOpen }: Props) => {
     <div className="flex flex-col gap-2">
       <button
         type="button"
-        aria-label={url ? "Open image" : "Generating image"}
+        aria-label={state._tag === "Generating" ? "Generating image" : "Open image"}
         disabled={!url}
         onClick={() => imageId && onOpen(imageId)}
         className="group/image relative overflow-hidden rounded-lg select-none focus-ring enabled:cursor-zoom-in"
@@ -73,12 +73,12 @@ const GeneratedImage = ({ chatId, projectId, state, onOpen }: Props) => {
             draggable={false}
             onLoad={reveal}
             onError={() => setBroken(true)}
-            onTransitionEnd={() => setRevealed(true)}
+            onAnimationEnd={() => setRevealed(true)}
             className={cn(
               "absolute inset-0 size-full object-contain opacity-0 data-loaded:opacity-100",
-              !revealed && "dot-reveal",
+              !revealed && "data-loaded:dot-reveal",
             )}
-            style={revealed ? undefined : DOT_TILE}
+            style={DOT_TILE}
           />
         ) : null}
       </button>
