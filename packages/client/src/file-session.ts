@@ -11,7 +11,7 @@ import type { Codec, Decoded } from "./codecs.ts";
 const SAVE_DELAY_MS = 500;
 const MAX_SAVE_DELAY_MS = 2000;
 
-export type FileSessionStatus = "loading" | "saved" | "dirty" | "saving" | "conflict" | "failed";
+export type FileSessionStatus = "loading" | "ready" | "conflict" | "failed";
 
 export interface FileDocument<T> {
   readonly value: T;
@@ -47,6 +47,7 @@ export const createFileSession = <T>(
   let edits = 0;
   let settled = 0;
   let loading: FileSource | undefined;
+  let saving = false;
   let timer: ReturnType<typeof setTimeout> | undefined;
   let saveBy: number | undefined;
 
@@ -73,14 +74,14 @@ export const createFileSession = <T>(
     const revision = (state.document?.revision ?? 0) + (remount || diverged ? 1 : 0);
     update({
       document: { value: decoded.value, revision, editable: decoded.encode !== undefined },
-      status: "saved",
+      status: "ready",
     });
   };
 
   const reconcile = async (): Promise<void> => {
     const target = disk;
     if (!target || target.version === base || superseded.has(target.version) || loading === target) return;
-    if (state.status === "saving" || state.status === "conflict") return;
+    if (saving || state.status === "conflict") return;
     if (unsaved()) return update({ status: "conflict" });
     loading = target;
     const bytes = await load(target).catch(() => undefined);
@@ -95,22 +96,22 @@ export const createFileSession = <T>(
     timer = undefined;
     const encode = decoded?.encode;
     const target = file;
-    if (state.status !== "dirty" || !read || !encode || !target || base === undefined) return;
+    if (saving || state.status === "conflict" || !unsaved()) return;
+    if (!read || !encode || !target || base === undefined) return;
     const startedAt = edits;
     saveBy = undefined;
-    update({ status: "saving" });
+    saving = true;
     try {
       advance(await client.files.write(projectId, target, encode(read()), base));
       onSaved(target);
       settled = startedAt;
-      update({ status: unsaved() ? "dirty" : "saved" });
+      update({ status: "ready" });
       if (unsaved()) schedule();
     } catch (error) {
       if (file === target) update({ status: error instanceof VersionConflict ? "conflict" : "failed" });
-      else {
-        update({ status: "dirty" });
-        schedule();
-      }
+      else schedule();
+    } finally {
+      saving = false;
     }
     await reconcile();
   };
@@ -119,12 +120,12 @@ export const createFileSession = <T>(
     const now = performance.now();
     saveBy ??= now + MAX_SAVE_DELAY_MS;
     clearTimeout(timer);
-    timer = setTimeout(save, Math.max(0, Math.min(SAVE_DELAY_MS, saveBy - now)));
+    timer = setTimeout(save, Math.min(SAVE_DELAY_MS, saveBy - now));
   };
 
   const retry = () => {
     if (!unsaved()) return void reconcile();
-    update({ status: "dirty" });
+    update({ status: "ready" });
     void save();
   };
 
@@ -152,7 +153,7 @@ export const createFileSession = <T>(
     edit: (reader: () => T) => {
       read = reader;
       edits++;
-      if (state.status === "saved" || state.status === "failed") update({ status: "dirty" });
+      if (!state.unsaved) update({});
       schedule();
     },
     flush,
@@ -160,7 +161,7 @@ export const createFileSession = <T>(
     saveNow: () => (state.status === "failed" ? retry() : flush()),
     keepMine: () => {
       if (disk) advance(disk.version);
-      update({ status: "dirty" });
+      update({ status: "ready" });
       void save();
     },
     takeTheirs: async () => {
