@@ -11,6 +11,9 @@ export const listGroupLabel = "flex h-7 items-center px-2 text-sm text-subtlest"
 export const listItem =
   "flex min-h-8 shrink-0 items-center gap-2 rounded-md px-2 text-subtle outline-none select-none data-[highlighted]:bg-neutral data-[highlighted]:text-default";
 
+export const listIndicator =
+  "invisible ml-auto pl-4 text-subtle data-[checked]:visible data-[selected]:visible";
+
 export const ItemLeading = ({ children }: { readonly children: ReactNode }) => (
   <span className="flex size-5 shrink-0 items-center justify-center text-subtle">{children}</span>
 );

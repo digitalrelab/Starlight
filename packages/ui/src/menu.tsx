@@ -14,7 +14,7 @@ import {
 import { Button } from "./button.tsx";
 import { isEditable } from "./editable.ts";
 import { type Glyph, Icon, renderGlyph } from "./icon.tsx";
-import { listBody, listGroupLabel, listItem } from "./list.tsx";
+import { listBody, listGroupLabel, listIndicator, listItem } from "./list.tsx";
 import { useFullscreenElement } from "./fullscreen.ts";
 import { popupSurface } from "./popup.ts";
 import { PopupScope, renderScopedPositioner } from "./popup-scope.tsx";
@@ -269,9 +269,19 @@ const RadioGroup = <Value extends string>({ value, onValueChange, children }: Ra
 
 const CHECKABLE = cn(listItem, "data-[checked]:text-default");
 
-const INDICATOR = "ml-auto pl-4 text-subtle";
-
 const TICK = <Icon icon={Tick02Icon} />;
+
+interface CheckableContentProps {
+  readonly icon: Glyph | undefined;
+  readonly children: ReactNode;
+}
+
+const CheckableContent = ({ icon, children }: CheckableContentProps) => (
+  <span className="flex min-w-0 grow items-center gap-2">
+    {icon ? renderGlyph(icon) : null}
+    {children}
+  </span>
+);
 
 interface RadioItemProps extends Omit<ComponentProps<typeof BaseMenu.RadioItem>, "className"> {
   readonly icon?: Glyph | undefined;
@@ -279,9 +289,10 @@ interface RadioItemProps extends Omit<ComponentProps<typeof BaseMenu.RadioItem>,
 
 const RadioItem = ({ icon, children, ...props }: RadioItemProps) => (
   <BaseMenu.RadioItem className={CHECKABLE} {...props}>
-    {icon ? renderGlyph(icon) : null}
-    {children}
-    <BaseMenu.RadioItemIndicator className={INDICATOR}>{TICK}</BaseMenu.RadioItemIndicator>
+    <CheckableContent icon={icon}>{children}</CheckableContent>
+    <BaseMenu.RadioItemIndicator keepMounted className={listIndicator}>
+      {TICK}
+    </BaseMenu.RadioItemIndicator>
   </BaseMenu.RadioItem>
 );
 
@@ -291,9 +302,10 @@ interface CheckboxItemProps extends Omit<ComponentProps<typeof BaseMenu.Checkbox
 
 const CheckboxItem = ({ icon, children, ...props }: CheckboxItemProps) => (
   <BaseMenu.CheckboxItem className={CHECKABLE} {...props}>
-    {icon ? renderGlyph(icon) : null}
-    {children}
-    <BaseMenu.CheckboxItemIndicator className={INDICATOR}>{TICK}</BaseMenu.CheckboxItemIndicator>
+    <CheckableContent icon={icon}>{children}</CheckableContent>
+    <BaseMenu.CheckboxItemIndicator keepMounted className={listIndicator}>
+      {TICK}
+    </BaseMenu.CheckboxItemIndicator>
   </BaseMenu.CheckboxItem>
 );
 

@@ -4,6 +4,7 @@ import type { ReactElement, ReactNode } from "react";
 import { cn } from "cn";
 import { Icon } from "./icon.tsx";
 import { useFullscreenElement } from "./fullscreen.ts";
+import { listIndicator } from "./list.tsx";
 import { popupSurface } from "./popup.ts";
 import { PopupScope, renderScopedPositioner } from "./popup-scope.tsx";
 
@@ -61,10 +62,7 @@ const Item = <Value extends string>({ value, children }: ItemProps<Value>) => (
     className="flex min-h-8 items-center rounded-md px-2 text-subtle outline-none data-[highlighted]:bg-neutral data-[selected]:text-default"
   >
     <BaseSelect.ItemText className="flex items-center">{children}</BaseSelect.ItemText>
-    <BaseSelect.ItemIndicator
-      keepMounted
-      className="invisible ml-auto pl-4 text-subtle data-[selected]:visible"
-    >
+    <BaseSelect.ItemIndicator keepMounted className={listIndicator}>
       <Icon icon={Tick02Icon} />
     </BaseSelect.ItemIndicator>
   </BaseSelect.Item>
