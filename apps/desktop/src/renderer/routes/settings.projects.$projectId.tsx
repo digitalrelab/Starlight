@@ -16,7 +16,7 @@ function Settings() {
   const { data: project } = useSuspenseQuery(queries.project(projectId));
   return (
     <SettingsPage title={project.name}>
-      <ProjectSettings project={project} />
+      <ProjectSettings key={projectId} project={project} />
     </SettingsPage>
   );
 }

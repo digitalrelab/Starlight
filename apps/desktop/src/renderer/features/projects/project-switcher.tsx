@@ -12,20 +12,16 @@ import { useStarlight } from "#renderer/lib/context.ts";
 import { onMainMessage } from "#renderer/lib/main-messages.ts";
 import { ProjectAvatar } from "./project-avatar.tsx";
 import { byRecentUse, projectDestination } from "./project-memory.ts";
-import type { CreateProject } from "./use-create-project.ts";
+import { useCreateProject } from "./use-create-project.ts";
 
 const SHORTCUT = ["Meta", PROJECT_SWITCHER_KEY];
 
 const isOpen = defineLauncher();
 
-interface Props {
-  readonly project: Project;
-  readonly createProject: CreateProject;
-}
-
-export const ProjectSwitcher = ({ project, createProject }: Props) => {
+export const ProjectSwitcher = ({ project }: { readonly project: Project }) => {
   const { queries } = useStarlight();
   const { data: projects } = useSuspenseQuery(queries.projects());
+  const createProject = useCreateProject();
   const navigate = useNavigate();
   const router = useRouter();
 
