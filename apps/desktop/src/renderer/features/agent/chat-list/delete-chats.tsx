@@ -19,7 +19,6 @@ interface Deletion {
 const NOTHING: Deletion = { chats: [], drafts: [] };
 
 interface Props extends Deletion {
-  readonly open: boolean;
   readonly onClose: () => void;
 }
 
@@ -32,7 +31,7 @@ const actionOf = (chats: number, drafts: number) => {
   return chats === 1 ? "Delete chat" : "Delete chats";
 };
 
-const DeleteChatsDialog = ({ title, chats, drafts, open, onClose }: Props) => {
+const DeleteChatsDialog = ({ title, chats, drafts, onClose }: Props) => {
   const { mutations } = useStarlight();
   const navigate = useNavigate();
   const { projectId } = useParams({ strict: false });
@@ -49,7 +48,7 @@ const DeleteChatsDialog = ({ title, chats, drafts, open, onClose }: Props) => {
 
   return (
     <ConfirmDialog
-      open={open}
+      open={chats.length + drafts.length > 0}
       onOpenChange={onClose}
       action={actionOf(chats.length, drafts.length)}
       subject={title ?? formatChats(chats.length, drafts.length)}
@@ -81,7 +80,7 @@ export const DeleteChatsProvider = ({ children }: { readonly children: ReactNode
   return (
     <ConfirmDeleteChats value={setDeletion}>
       {children}
-      <DeleteChatsDialog {...deletion} open={deletion !== NOTHING} onClose={() => setDeletion(NOTHING)} />
+      <DeleteChatsDialog {...deletion} onClose={() => setDeletion(NOTHING)} />
     </ConfirmDeleteChats>
   );
 };
