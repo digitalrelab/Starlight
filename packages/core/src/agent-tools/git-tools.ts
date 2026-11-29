@@ -10,7 +10,7 @@ const LOG_LIMIT = 100;
 const DEFAULT_LOG_LIMIT = 20;
 
 export const GIT_INSTRUCTIONS =
-  "The user chooses which Git repositories this chat is working in, and can change them at any time. Call git_status to see them, git_diff to see what changed, and git_log to see their history. You can't change anything in Git.";
+  "The user chooses which Git repositories this chat is working in, and can change them at any time. Call git_status to see them, git_diff to see what changed, and git_log to see their history.";
 
 const NO_REPOSITORY =
   "This chat isn't working in a Git repository. The user can choose one in the message box.";

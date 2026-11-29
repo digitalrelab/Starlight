@@ -14,8 +14,10 @@ const PREFIX = `mcp__${SERVER}__`;
 
 export const ALLOWED_TOOLS = [`mcp__${SERVER}`];
 
+export const isStarlightTool = (qualified: string) => qualified.startsWith(PREFIX);
+
 export const toolNameOf = (qualified: string) =>
-  qualified.startsWith(PREFIX) ? qualified.slice(PREFIX.length) : qualified;
+  isStarlightTool(qualified) ? qualified.slice(PREFIX.length) : qualified;
 
 const toCallToolResult = ({ content, failed }: AgentToolResult): CallToolResult => ({
   content: content.map((item) =>

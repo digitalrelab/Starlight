@@ -14,7 +14,7 @@ export const shownStatus = ({ status }: ChatSummary, viewed: boolean): ChatStatu
 export const isOutside = (ownerId: string | null, projectId: string | null) =>
   ownerId === null || ownerId !== projectId;
 
-const MOST_URGENT_FIRST = ["failed", "unread", "replying"] as const;
+const MOST_URGENT_FIRST = ["waiting", "failed", "unread", "replying"] as const;
 
 export const useStatusOutside = (projectId: string | null) => {
   const { queries } = useStarlight();

@@ -1,4 +1,6 @@
 import type {
+  AgentAccess,
+  AgentAction,
   Actor,
   AgentProviderId,
   AgentModel,
@@ -119,6 +121,7 @@ export interface Processor<A> {
 
 export interface SourceDriver {
   readonly canonicalize: (id: EntryId) => Effect.Effect<EntryId, SourceError>;
+  readonly destinationOf: (id: EntryId) => Effect.Effect<EntryId, SourceError>;
   readonly contains: (root: EntryId, id: EntryId) => boolean;
   readonly parent: (id: EntryId) => EntryId;
   readonly resolve: (directory: EntryId, path: string) => EntryId;
@@ -350,13 +353,14 @@ export class EntryStore extends Context.Service<
   }
 >()("@starlight/core/EntryStore") {}
 
-export class IgnoreStore extends Context.Service<
-  IgnoreStore,
-  {
-    readonly load: Effect.Effect<Option.Option<ReadonlyArray<IgnorePattern>>>;
-    readonly save: (patterns: ReadonlyArray<IgnorePattern>) => Effect.Effect<void>;
-  }
->()("@starlight/core/IgnoreStore") {}
+export interface SettingStore<A> {
+  readonly load: Effect.Effect<Option.Option<A>>;
+  readonly save: (value: A) => Effect.Effect<void>;
+}
+
+export class IgnoreStore extends Context.Service<IgnoreStore, SettingStore<ReadonlyArray<IgnorePattern>>>()(
+  "@starlight/core/IgnoreStore",
+) {}
 
 export interface Checkpoint {
   readonly token: string;
@@ -495,11 +499,19 @@ export interface AgentToolkit {
   readonly title: (name: string, input: unknown) => Effect.Effect<Option.Option<string>>;
 }
 
+export interface AgentWorkspace {
+  readonly directory: string;
+  readonly folders: ReadonlyArray<string>;
+  readonly unrestricted: boolean;
+  readonly approve: (action: AgentAction) => Effect.Effect<boolean>;
+}
+
 export interface AgentTurnInput {
   readonly prompt: string;
   readonly session: Option.Option<string>;
   readonly model: ModelChoice;
   readonly toolkit: Option.Option<AgentToolkit>;
+  readonly workspace: Option.Option<AgentWorkspace>;
 }
 
 export type AgentTurnEvent =
@@ -507,6 +519,7 @@ export type AgentTurnEvent =
   | { readonly _tag: "ThinkingStarted" }
   | { readonly _tag: "ThinkingAppended"; readonly text: string }
   | { readonly _tag: "ToolStarted"; readonly id: string; readonly name: string; readonly input: unknown }
+  | { readonly _tag: "ActionStarted"; readonly id: string; readonly action: AgentAction }
   | { readonly _tag: "ToolFinished"; readonly id: string; readonly failed: boolean }
   | { readonly _tag: "ImageStarted"; readonly id: string }
   | { readonly _tag: "ImageGenerated"; readonly id: string; readonly content: Uint8Array }
@@ -530,6 +543,7 @@ export interface AgentProviderDriver {
   readonly update: Effect.Effect<void, Error>;
   readonly cancelSetup: Effect.Effect<void>;
   readonly forget: (session: string) => Effect.Effect<void>;
+  readonly canLimitReplies: boolean;
   readonly respond: (input: AgentTurnInput) => Stream.Stream<AgentTurnEvent, AgentTurnFailed>;
 }
 
@@ -537,6 +551,10 @@ export class AgentProviderDrivers extends Context.Service<
   AgentProviderDrivers,
   ReadonlyMap<AgentProviderId, AgentProviderDriver>
 >()("@starlight/core/AgentProviderDrivers") {}
+
+export class AgentAccessStore extends Context.Service<AgentAccessStore, SettingStore<AgentAccess>>()(
+  "@starlight/core/AgentAccessStore",
+) {}
 
 export interface StoredChat {
   readonly chat: Chat;

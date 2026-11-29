@@ -18,7 +18,7 @@ const UNAVAILABLE = toResponse({
 
 export const threadTools = (toolkit: Option.Option<AgentToolkit>) =>
   Option.match(toolkit, {
-    onNone: () => ({}),
+    onNone: () => ({ dynamicTools: undefined }),
     onSome: ({ instructions, tools }) => ({
       developerInstructions: instructions,
       dynamicTools: tools.map(({ name, description, parameters }) => ({
@@ -32,8 +32,8 @@ export const threadTools = (toolkit: Option.Option<AgentToolkit>) =>
 
 export const answerToolCalls =
   (threadId: string, toolkit: Option.Option<AgentToolkit>): Answerer =>
-  ({ params }) => {
-    if (params.threadId !== threadId) return undefined;
+  ({ method, params }) => {
+    if (method !== "item/tool/call" || params.threadId !== threadId) return undefined;
     return Option.match(toolkit, {
       onNone: () => Promise.resolve(UNAVAILABLE),
       onSome: ({ call }) => Effect.runPromise(call(params.tool, params.arguments)).then(toResponse),

@@ -1,6 +1,8 @@
 import {
   type AgentProviderId,
   type AgentProviderUsage,
+  type ApprovalAnswer,
+  type AgentAccess,
   type ChatEvent,
   type ChatId,
   type ChatRepository,
@@ -230,6 +232,10 @@ export const createClient = (ports: PortSources) => {
         model: ModelChoice,
         repositories: ReadonlyArray<ChatRepository>,
       ) => host((c) => c.StartChat({ projectId: optionalId(projectId), text, model, repositories })),
+      access: () => host((c) => c.GetAgentAccess()),
+      setAccess: (access: AgentAccess) => host((c) => c.SetAgentAccess({ access })),
+      answerApproval: (chatId: string, approvalId: string, answer: ApprovalAnswer) =>
+        host((c) => c.AnswerApproval({ chatId: chat(chatId), approvalId, answer })),
       setRepositories: (chatId: string, repositories: ReadonlyArray<ChatRepository>) =>
         host((c) => c.SetChatRepositories({ chatId: chat(chatId), repositories })),
       send: (chatId: string, text: string, model: ModelChoice) =>

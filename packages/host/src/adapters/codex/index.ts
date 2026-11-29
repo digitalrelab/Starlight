@@ -1,6 +1,6 @@
 import { rm } from "node:fs/promises";
 import { join } from "node:path";
-import { type AgentModel, type ModelChoice, ModelId } from "@starlight/contracts";
+import { type AgentAction, type AgentModel, type ModelChoice, ModelId } from "@starlight/contracts";
 import {
   type AgentProviderDriver,
   type AgentToolkit,
@@ -8,12 +8,14 @@ import {
   AgentTurnFailed,
 } from "@starlight/core";
 import { Cause, Effect, Option, Queue, Schema, Stream } from "effect";
-import { AGENT_INSTRUCTIONS, capitalized, effortLabel, readStatus } from "#adapters/agent.ts";
+import { capitalized, effortLabel, readStatus } from "#adapters/agent.ts";
 import { COMMAND_TIMEOUT_MS } from "#adapters/command.ts";
 import { asError } from "#adapters/error.ts";
 import { makeSetup } from "#adapters/setup.ts";
 import { isNewer } from "#adapters/version.ts";
+import { answerApprovals, commandAction, editAction } from "./actions.ts";
 import { type Connection, findExecutable, makeConnector } from "./connection.ts";
+import { type Permissions, permissionsFor } from "./permissions.ts";
 import { type Model, type Notification, type Reply, turnIdOf } from "./protocol.ts";
 import { answerToolCalls, threadTools } from "./tools.ts";
 import { makeUsage } from "./usage.ts";
@@ -76,8 +78,9 @@ type FinishedItem = Extract<Notification, { readonly method: "item/completed" }>
 
 const finishedEventOf = (item: FinishedItem): AgentTurnEvent => {
   const { id } = item;
-  if (item.type === "dynamicToolCall") {
-    return { _tag: "ToolFinished", id, failed: item.status === "failed" || item.success === false };
+  if (item.type !== "imageGeneration") {
+    const refused = item.type === "dynamicToolCall" && item.success === false;
+    return { _tag: "ToolFinished", id, failed: item.status !== "completed" || refused };
   }
   if (item.result) return { _tag: "ImageGenerated", id, content: Buffer.from(item.result, "base64") };
   const limited = item.failure?.type === "usageLimitExceeded";
@@ -89,35 +92,56 @@ const removeGeneratedImages = async ({ home }: Connection, session: string) => {
   await rm(join(home, "generated_images", session), { recursive: true, force: true });
 };
 
+const interrupt = async ({ server }: Connection, threadId: string, turnId: string) => {
+  const release = server.hold();
+  try {
+    await server.request("turn/interrupt", { threadId, turnId }).catch(() => {});
+    await server.request("thread/backgroundTerminals/clean", { threadId });
+  } catch (error) {
+    Effect.runFork(Effect.logWarning("Codex's running commands could not be stopped", error));
+  } finally {
+    release();
+  }
+};
+
+const stopTurn = (connection: Connection, threadId: string, turnId: string) => {
+  const stopped = interrupt(connection, threadId, turnId).finally(() => {
+    if (connection.stopping.get(threadId) === stopped) connection.stopping.delete(threadId);
+  });
+  connection.stopping.set(threadId, stopped);
+};
+
 export const makeCodexDriver = (workingDirectory: string): AgentProviderDriver => {
   const { connect, retire } = makeConnector(workingDirectory);
-
-  const thread = (connection: Connection, model: ModelChoice) => ({
-    ...connection.isolation,
-    model: model.model,
-    cwd: workingDirectory,
-    baseInstructions: AGENT_INSTRUCTIONS,
-  });
 
   const openThread = async (
     connection: Connection,
     session: Option.Option<string>,
     model: ModelChoice,
     toolkit: Option.Option<AgentToolkit>,
+    permissions: Permissions,
   ) => {
-    if (Option.isSome(session) && connection.threads.has(session.value)) return session.value;
-    const params = thread(connection, model);
+    const { thread, profile, instructions: baseInstructions, setup } = permissions;
+    if (Option.isSome(session)) await connection.stopping.get(session.value);
+    const loaded = Option.flatMapNullishOr(session, (id) => connection.threads.get(id));
+    if (Option.isSome(session) && Option.isSome(loaded)) {
+      if (loaded.value === setup) return session.value;
+      connection.threads.delete(session.value);
+      await connection.server.request("thread/unsubscribe", { threadId: session.value });
+    }
+    const { dynamicTools, ...instructions } = threadTools(toolkit);
+    const params = { ...thread, model: model.model, baseInstructions, ...instructions };
     const { thread: opened, activePermissionProfile } = await (Option.isSome(session)
       ? connection.server.request("thread/resume", {
           ...params,
           threadId: session.value,
           excludeTurns: true,
         })
-      : connection.server.request("thread/start", { ...params, ...threadTools(toolkit) }));
-    if (connection.permissions !== null && activePermissionProfile?.id !== connection.permissions) {
+      : connection.server.request("thread/start", { ...params, dynamicTools }));
+    if (profile !== null && activePermissionProfile?.id !== profile) {
       throw new Error(FILE_ACCESS_NOT_BLOCKED);
     }
-    connection.threads.add(opened.id);
+    connection.threads.set(opened.id, setup);
     return opened.id;
   };
 
@@ -186,28 +210,32 @@ export const makeCodexDriver = (workingDirectory: string): AgentProviderDriver =
     prepare: Effect.sync(() => void connect().catch(() => {})),
     forget: (session) =>
       Effect.tryPromise(() =>
-        connect().then((connection) => {
+        connect().then(async (connection) => {
+          await connection.stopping.get(session);
           connection.threads.delete(session);
-          return connection.server
+          await connection.server
             .request("thread/delete", { threadId: session })
             .finally(() => removeGeneratedImages(connection, session));
         }),
       ).pipe(Effect.catch((error) => Effect.logWarning("Codex thread could not be deleted", error))),
-    respond: ({ prompt, session, model, toolkit }) =>
+    canLimitReplies: false,
+    respond: ({ prompt, session, model, toolkit, workspace }) =>
       Stream.callback<AgentTurnEvent, AgentTurnFailed>((queue) =>
         Effect.gen(function* () {
           const connection = yield* Effect.tryPromise({ try: connect, catch: AgentTurnFailed.from });
           yield* Effect.acquireRelease(Effect.sync(connection.server.hold), (release) =>
             Effect.sync(release),
           );
+          const permissions = permissionsFor(connection, workingDirectory, workspace);
           const threadId = yield* Effect.tryPromise({
-            try: () => openThread(connection, session, model, toolkit),
+            try: () => openThread(connection, session, model, toolkit, permissions),
             catch: AgentTurnFailed.from,
           });
           const effort = yield* Effect.tryPromise({
             try: () => effortOf(connection, model),
             catch: AgentTurnFailed.from,
           });
+          const edits = new Map<string, AgentAction>();
           let turnId: string | undefined;
           let finished = false;
 
@@ -230,11 +258,28 @@ export const makeCodexDriver = (workingDirectory: string): AgentProviderDriver =
                 return offer({ _tag: "ThinkingAppended", text: params.delta });
               case "item/started": {
                 const { item } = params;
-                return offer(
-                  item.type === "imageGeneration"
-                    ? { _tag: "ImageStarted", id: item.id }
-                    : { _tag: "ToolStarted", id: item.id, name: item.tool, input: item.arguments },
-                );
+                switch (item.type) {
+                  case "dynamicToolCall":
+                    return offer({
+                      _tag: "ToolStarted",
+                      id: item.id,
+                      name: item.tool,
+                      input: item.arguments,
+                    });
+                  case "imageGeneration":
+                    return offer({ _tag: "ImageStarted", id: item.id });
+                  case "commandExecution":
+                    return offer({
+                      _tag: "ActionStarted",
+                      id: item.id,
+                      action: commandAction(item.command, item.cwd),
+                    });
+                  case "fileChange": {
+                    const action = editAction(item.changes);
+                    edits.set(item.id, action);
+                    return offer({ _tag: "ActionStarted", id: item.id, action });
+                  }
+                }
               }
               case "item/completed":
                 return offer(finishedEventOf(params.item));
@@ -255,15 +300,14 @@ export const makeCodexDriver = (workingDirectory: string): AgentProviderDriver =
             Effect.sync(() => [
               connection.server.listen(onNotification),
               connection.server.answer(answerToolCalls(threadId, toolkit)),
+              connection.server.answer(answerApprovals(threadId, workspace, edits)),
             ]),
             (subscriptions) =>
               Effect.sync(() => {
                 for (const unsubscribe of subscriptions) unsubscribe();
                 if (turnId === undefined) return;
                 connection.endedTurns.add(turnId);
-                if (!finished) {
-                  void connection.server.request("turn/interrupt", { threadId, turnId }).catch(() => {});
-                }
+                if (!finished) stopTurn(connection, threadId, turnId);
               }),
           );
           yield* Effect.tryPromise({
@@ -274,7 +318,7 @@ export const makeCodexDriver = (workingDirectory: string): AgentProviderDriver =
                 model: model.model,
                 effort,
                 summary: "concise",
-                environments: [],
+                ...permissions.turn,
                 disabledPluginIds: connection.plugins,
               }),
             catch: AgentTurnFailed.from,

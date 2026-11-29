@@ -1,4 +1,4 @@
-import { Alert02Icon, PencilEdit01Icon } from "@hugeicons-pro/core-stroke-rounded";
+import { Alert02Icon, HelpCircleIcon, PencilEdit01Icon } from "@hugeicons-pro/core-stroke-rounded";
 import type { ChatStatus } from "@starlight/client";
 import { Icon } from "@starlight/ui";
 import { providerAppearance } from "#renderer/features/providers/provider-appearance.ts";
@@ -9,6 +9,8 @@ export const DraftGlyph = () => (
 
 export const StatusMark = ({ status }: { readonly status: Exclude<ChatStatus, "idle"> }) => {
   switch (status) {
+    case "waiting":
+      return <Icon icon={HelpCircleIcon} role="img" aria-label="Needs your OK" className="text-warning" />;
     case "replying":
       return (
         <span

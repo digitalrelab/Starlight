@@ -29,7 +29,7 @@ const LIST_LIMIT = 500;
 const SEARCH_LIMIT = 100;
 
 export const FILE_INSTRUCTIONS =
-  "This chat belongs to a project. You can read the project's files but not change them. A file or folder is linked by its path in the project, which starts with one of the project's folders, like [notes.md](Docs/notes.md). Pass the link to read_file or list_folder. Call search_files to find files and folders, or list_folder without a link to see the project's folders. When you mention a file or folder, link to it the same way, copying the path exactly. To show the user an image from the project, embed it on a line of its own, like ![Logo](Docs/logo.png). You don't have to read it first. Show images when the user asks to see them or when seeing them helps. Link to every other kind of file; images from the web can't be shown.";
+  "This chat belongs to a project. You can read the project's files. A file or folder is linked by its path in the project, which starts with one of the project's folders, like [notes.md](Docs/notes.md). Pass the link to read_file or list_folder. Call search_files to find files and folders, or list_folder without a link to see the project's folders. When you mention a file or folder, link to it the same way, copying the path exactly. To show the user an image from the project, embed it on a line of its own, like ![Logo](Docs/logo.png). You don't have to read it first. Show images when the user asks to see them or when seeing them helps. Link to every other kind of file; images from the web can't be shown.";
 
 const image = (mediaType: string, content: Uint8Array): AgentToolResult => ({
   content: [{ _tag: "Image", mediaType, data: Base64.encode(content) }],

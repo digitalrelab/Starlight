@@ -1,15 +1,24 @@
+import { type ChildProcess, spawn } from "node:child_process";
+import { once } from "node:events";
+import { setTimeout } from "node:timers/promises";
 import {
+  type CanUseTool,
   type EffortLevel,
+  type HookCallback,
   type SDKMessage,
   type SDKUserMessage,
   startup,
 } from "@anthropic-ai/claude-agent-sdk";
 import type { ModelChoice } from "@starlight/contracts";
-import type { AgentToolkit } from "@starlight/core";
-import type { Option } from "effect";
-import { AGENT_INSTRUCTIONS } from "#adapters/agent.ts";
+import type { AgentToolkit, AgentWorkspace } from "@starlight/core";
+import { Effect, Option } from "effect";
+import { instructionsFor } from "#adapters/agent.ts";
+import { actionOf, WORKSPACE_TOOLS } from "./actions.ts";
 import { isEffort } from "./models.ts";
-import { ALLOWED_TOOLS, makeToolServer } from "./tools.ts";
+import { ALLOWED_TOOLS, isStarlightTool, makeToolServer } from "./tools.ts";
+
+const INTERRUPT_TIMEOUT_MS = 2000;
+const EXIT_TIMEOUT_MS = 10_000;
 
 const createInput = () => {
   const pending: Array<SDKUserMessage> = [];
@@ -35,20 +44,70 @@ const createInput = () => {
   };
 };
 
+export const setupKey = Option.match({
+  onNone: () => "",
+  onSome: ({ folders }: AgentWorkspace) => JSON.stringify(folders),
+});
+
+const REFUSED = { behavior: "deny", message: "This wasn't allowed." } as const;
+
 export const openSession = async (
   executable: string,
   workingDirectory: string,
   resume: string | undefined,
+  initial: Option.Option<AgentWorkspace>,
 ) => {
   const input = createInput();
-  const warm = await startup({
-    options: {
-      pathToClaudeCodeExecutable: executable,
+  let workspace = Option.none<AgentWorkspace>();
+
+  const directories = new Map<string, string>();
+
+  const review: HookCallback = async (event) => {
+    if (event.hook_event_name !== "PreToolUse" || event.tool_name === "Read") return {};
+    const decision = isStarlightTool(event.tool_name) ? "allow" : "ask";
+    if (decision === "ask") directories.set(event.tool_use_id, event.cwd);
+    return { hookSpecificOutput: { hookEventName: "PreToolUse", permissionDecision: decision } };
+  };
+
+  const canUseTool: CanUseTool = async (name, toolInput, { toolUseID }) => {
+    const directory = directories.get(toolUseID);
+    directories.delete(toolUseID);
+    const action = actionOf(name, toolInput, directory);
+    if (Option.isNone(workspace) || Option.isNone(action)) return REFUSED;
+    const allowed = await Effect.runPromise(workspace.value.approve(action.value));
+    return allowed ? { behavior: "allow", updatedInput: toolInput } : REFUSED;
+  };
+
+  const permissions = Option.match(initial, {
+    onNone: () => ({
       cwd: workingDirectory,
-      systemPrompt: AGENT_INSTRUCTIONS,
       tools: [],
       allowedTools: ALLOWED_TOOLS,
-      permissionMode: "dontAsk",
+      permissionMode: "dontAsk" as const,
+    }),
+    onSome: ({ directory, folders }) => ({
+      cwd: directory,
+      additionalDirectories: [...folders],
+      tools: WORKSPACE_TOOLS,
+      permissionMode: "default" as const,
+      canUseTool,
+      hooks: { PreToolUse: [{ hooks: [review] }] },
+    }),
+  });
+
+  let child: ChildProcess | undefined;
+  let exited: Promise<unknown> = Promise.resolve();
+  const warm = await startup({
+    options: {
+      spawnClaudeCodeProcess: ({ command, args, cwd, env, signal }) => {
+        const spawned = spawn(command, args, { cwd, env, signal, stdio: ["pipe", "pipe", "ignore"] });
+        child = spawned;
+        exited = once(spawned, "exit").catch(() => {});
+        return spawned;
+      },
+      pathToClaudeCodeExecutable: executable,
+      ...permissions,
+      systemPrompt: instructionsFor(initial),
       settingSources: [],
       includePartialMessages: true,
       thinking: { type: "adaptive", display: "summarized" },
@@ -61,7 +120,13 @@ export const openSession = async (
   let model: string | undefined;
   let effort: EffortLevel | null | undefined;
 
+  const close = () => {
+    input.end();
+    query.close();
+  };
+
   return {
+    setup: setupKey(initial),
     models: () => query.supportedModels(),
     usage: () => query.usage_EXPERIMENTAL_MAY_CHANGE_DO_NOT_RELY_ON_THIS_API_YET({ skipBehaviors: true }),
     get id() {
@@ -71,7 +136,10 @@ export const openSession = async (
       prompt: string,
       choice: ModelChoice,
       toolkit: Option.Option<AgentToolkit>,
+      current: Option.Option<AgentWorkspace>,
     ): AsyncGenerator<SDKMessage> {
+      workspace = current;
+      directories.clear();
       if (choice.model !== model) {
         await query.setModel(choice.model);
         model = choice.model;
@@ -86,17 +154,19 @@ export const openSession = async (
       for (;;) {
         const { value, done } = await query.next();
         if (done) throw new Error("Claude Code stopped before replying.");
+        if (value.type === "system" && value.subtype === "init") id = value.session_id;
         yield value;
-        if (value.type === "result") {
-          id = value.session_id;
-          return;
-        }
+        if (value.type === "result") return;
       }
     },
-    close: () => {
-      input.end();
-      query.close();
+    stop: async () => {
+      await Promise.race([query.interrupt(), setTimeout(INTERRUPT_TIMEOUT_MS)]).catch(() => {});
+      close();
+      await Promise.race([exited, setTimeout(EXIT_TIMEOUT_MS)]);
+      child?.kill("SIGKILL");
+      await exited;
     },
+    close,
   };
 };
 

@@ -159,16 +159,23 @@ const Submenu = ({ search, onOpenChangeComplete, ...props }: SubmenuProps) => (
   </Filter>
 );
 
-const Positioned = ({ children }: { readonly children: ReactNode }) => (
+interface PositionedProps {
+  readonly align?: "start" | "end" | undefined;
+  readonly children: ReactNode;
+}
+
+const Positioned = ({ align = POSITIONING.align, children }: PositionedProps) => (
   <BaseMenu.Portal container={useFullscreenElement()}>
-    <BaseMenu.Positioner {...POSITIONING} className="z-overlay outline-none">
+    <BaseMenu.Positioner {...POSITIONING} align={align} className="z-overlay outline-none">
       {children}
     </BaseMenu.Positioner>
   </BaseMenu.Portal>
 );
 
-const Popup = (props: BodyProps) => (
-  <Positioned>
+interface PopupProps extends BodyProps, Pick<PositionedProps, "align"> {}
+
+const Popup = ({ align, ...props }: PopupProps) => (
+  <Positioned align={align}>
     <Body {...props} />
   </Positioned>
 );

@@ -4,7 +4,13 @@ import { FILE_INSTRUCTIONS, makeFileTools } from "./file-tools.ts";
 import { GIT_INSTRUCTIONS, makeGitTools } from "./git-tools.ts";
 import { type AgentChat, text } from "./tool.ts";
 
-const INSTRUCTIONS = `${FILE_INSTRUCTIONS} ${GIT_INSTRUCTIONS}`;
+const READ_INSTRUCTIONS = "You can't change the project's files, run commands or change anything in Git.";
+
+const EDIT_INSTRUCTIONS =
+  "You can also change the project's files with your own tools and run commands. Some changes and commands need the user's OK. If the user refuses one, don't try to do the same thing another way: ask what they want instead.";
+
+const instructionsFor = ({ canEdit }: AgentChat) =>
+  [FILE_INSTRUCTIONS, GIT_INSTRUCTIONS, canEdit ? EDIT_INSTRUCTIONS : READ_INSTRUCTIONS].join(" ");
 
 export class AgentTools extends Context.Service<
   AgentTools,
@@ -24,7 +30,7 @@ export class AgentTools extends Context.Service<
 
       return AgentTools.of({
         forChat: (chat) => ({
-          instructions: INSTRUCTIONS,
+          instructions: instructionsFor(chat),
           tools: definitions,
           call: (name, input) =>
             byName.get(name)?.call(chat, input) ?? Effect.succeed(text(`Unknown tool: ${name}`, true)),

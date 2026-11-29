@@ -1,0 +1,33 @@
+import {
+  type AgentAction,
+  EntryId,
+  entryName,
+  type EntryRef,
+  LocalSource,
+  referenceUrl,
+} from "@starlight/contracts";
+import { markdownLink, plain } from "#agent-tools/tool.ts";
+import { shorten } from "#shorten.ts";
+
+const COMMAND_LENGTH = 120;
+const FILES_SHOWN = 3;
+
+export const actionTitle = (action: AgentAction, isInProject: (ref: EntryRef) => boolean) => {
+  const fileTitle = (path: string) => {
+    const ref = { source: LocalSource, id: EntryId.make(path) };
+    return isInProject(ref)
+      ? markdownLink(entryName(ref), referenceUrl({ _tag: "Entry", ref }))
+      : `“${plain(path)}”`;
+  };
+  switch (action._tag) {
+    case "Command":
+      return `Run “${plain(shorten(action.command, COMMAND_LENGTH))}”`;
+    case "Read":
+      return `Read ${fileTitle(action.file)}`;
+    case "Edit": {
+      const shown = action.files.slice(0, FILES_SHOWN).map(fileTitle).join(", ");
+      const more = action.files.length - FILES_SHOWN;
+      return more > 0 ? `Edit ${shown} and ${more} more` : `Edit ${shown}`;
+    }
+  }
+};

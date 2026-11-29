@@ -1,11 +1,17 @@
 import type { AgentProviderStatus, AgentUsage } from "@starlight/contracts";
+import type { AgentWorkspace } from "@starlight/core";
 import { Effect, Option } from "effect";
 import { COMMAND_TIMEOUT_MS, output } from "./command.ts";
 import { asError } from "./error.ts";
 import { parseVersion } from "./version.ts";
 
-export const AGENT_INSTRUCTIONS =
-  "You are the assistant inside Starlight, a desktop file manager. Answer clearly and concisely. You can only reach the user's files through the tools Starlight gives you.";
+const INSTRUCTIONS =
+  "You are the assistant inside Starlight, a desktop file manager. Answer clearly and concisely.";
+
+const READ_ONLY_INSTRUCTIONS = `${INSTRUCTIONS} You can only reach the user's files through the tools Starlight gives you.`;
+
+export const instructionsFor = (workspace: Option.Option<AgentWorkspace>) =>
+  Option.isSome(workspace) ? INSTRUCTIONS : READ_ONLY_INSTRUCTIONS;
 
 const EFFORT_LABELS: Readonly<Record<string, string>> = { xhigh: "Extra High" };
 

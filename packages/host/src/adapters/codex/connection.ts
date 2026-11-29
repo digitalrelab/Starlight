@@ -18,9 +18,10 @@ const DISABLED_FEATURES = [
   "multi_agent",
   "realtime_conversation",
   "remote_plugin",
-  "shell_tool",
   "skill_search",
   "sleep_tool",
+  "unified_exec",
+  "unified_exec_tty",
   "view_image",
 ];
 
@@ -34,7 +35,8 @@ export interface Connection {
   readonly isolation: Record<string, unknown>;
   readonly permissions: string | null;
   readonly plugins: ReadonlyArray<string>;
-  readonly threads: Set<string>;
+  readonly threads: Map<string, string>;
+  readonly stopping: Map<string, Promise<void>>;
   readonly endedTurns: Set<string>;
 }
 
@@ -47,24 +49,18 @@ const handshake = async (server: AppServer, workingDirectory: string): Promise<C
     home,
     permissions,
     isolation: {
-      approvalPolicy: "never",
-      ...(permissions ? { permissions } : { sandbox: "read-only" }),
-      config: {
-        notify: [],
-        web_search: "disabled",
-        project_doc_max_bytes: 0,
-        ...(permissions
-          ? { [`permissions.${permissions}`]: { filesystem: { ":root": "deny" } } }
-          : { "features.image_generation": false }),
-        ...off([
-          "skills.include_instructions",
-          ...DISABLED_FEATURES.map((feature) => `features.${feature}`),
-          ...Object.keys(config.mcp_servers ?? {}).map((name) => `mcp_servers.${name}.enabled`),
-        ]),
-      },
+      notify: [],
+      web_search: "disabled",
+      project_doc_max_bytes: 0,
+      ...off([
+        "skills.include_instructions",
+        ...DISABLED_FEATURES.map((feature) => `features.${feature}`),
+        ...Object.keys(config.mcp_servers ?? {}).map((name) => `mcp_servers.${name}.enabled`),
+      ]),
     },
     plugins: Object.keys(config.plugins ?? {}),
-    threads: new Set(),
+    threads: new Map(),
+    stopping: new Map(),
     endedTurns: new Set(),
   };
 };

@@ -60,13 +60,13 @@ export const Composer = ({
   return (
     <div className="flex flex-col gap-2">
       <form
-        className="flex flex-col gap-2 rounded-xl border border-default bg-surface-raised p-3 shadow-xs"
+        className="relative flex flex-col gap-2 rounded-xl border border-default bg-surface-raised p-3 shadow-xs"
         onSubmit={(event) => {
           event.preventDefault();
           submit();
         }}
       >
-        <ScrollArea className="max-h-64 px-1">
+        <ScrollArea className="max-h-[min(16rem,35dvh)] px-1">
           <MarkdownEditor
             key={generation}
             value={text}

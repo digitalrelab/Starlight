@@ -1,7 +1,7 @@
 import { chatReference } from "@starlight/client";
 import { useMutation, useSuspenseQuery } from "@tanstack/react-query";
 import { useNavigate } from "@tanstack/react-router";
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, useState } from "react";
 import { FavoriteButton } from "#renderer/features/favorites/favorite-controls.tsx";
 import { type ChatItem, chatItemLink, chatLink } from "#renderer/features/navigation/chat-links.ts";
 import { entryLink } from "#renderer/features/navigation/entry-links.ts";
@@ -13,6 +13,7 @@ import { useCurrentProject } from "#renderer/features/projects/use-current-proje
 import { useProjectEntries } from "#renderer/features/projects/use-project-entries.ts";
 import { useCloseViewer } from "#renderer/features/viewer/use-close-viewer.ts";
 import { useStarlight } from "#renderer/lib/context.ts";
+import { ApprovalTray } from "./approval-tray.tsx";
 import { chatDraft } from "./chat-drafts.ts";
 import { ChatPanel } from "./chat-panel.tsx";
 import { useMarkRead } from "./chat-status.ts";
@@ -36,6 +37,7 @@ export const ChatView = ({ chatId, item }: Props) => {
     meta: { failure: "Couldn’t change the repositories" },
   });
   const { repositories } = detail;
+  const [trayHeight, setTrayHeight] = useState<number | null>(null);
   const { id, projectId, title } = detail.chat;
   const transcript = useRef<TranscriptHandle>(null);
   useMarkRead(id);
@@ -72,32 +74,37 @@ export const ChatView = ({ chatId, item }: Props) => {
             chatId={id}
             messages={detail.messages}
             draft={detail.draft}
+            waiting={detail.approvals.length > 0}
+            coveredHeight={trayHeight}
             projectId={projectId}
             onOpenImage={(image) => void navigate(openLink({ _tag: "Image", image }))}
             ref={transcript}
             className="mx-auto w-full max-w-2xl px-6"
           />
           <div className="mx-auto w-full max-w-2xl px-6 pb-6">
-            <ModelComposer
-              projectId={projectId}
-              chat={detail.chat}
-              draft={chatDraft(chatId)}
-              placeholder="Reply…"
-              context={
-                projectId === null ? null : (
-                  <RepositoryPicker
-                    projectId={projectId}
-                    value={repositories}
-                    onChange={setRepositories.mutate}
-                  />
-                )
-              }
-              onStop={detail.draft === null ? undefined : () => stop.mutate(chatId)}
-              onSubmit={(text, model) => {
-                transcript.current?.scrollToEnd();
-                return send.mutateAsync({ chatId, text, model });
-              }}
-            />
+            <div className="relative">
+              <ApprovalTray chatId={chatId} approvals={detail.approvals} onHeightChange={setTrayHeight} />
+              <ModelComposer
+                projectId={projectId}
+                chat={detail.chat}
+                draft={chatDraft(chatId)}
+                placeholder="Reply…"
+                context={
+                  projectId === null ? null : (
+                    <RepositoryPicker
+                      projectId={projectId}
+                      value={repositories}
+                      onChange={setRepositories.mutate}
+                    />
+                  )
+                }
+                onStop={detail.draft === null ? undefined : () => stop.mutate(chatId)}
+                onSubmit={(text, model) => {
+                  transcript.current?.scrollToEnd();
+                  return send.mutateAsync({ chatId, text, model });
+                }}
+              />
+            </div>
           </div>
         </div>
         {projectId !== null && repositories.length > 0 ? (

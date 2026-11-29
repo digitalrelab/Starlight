@@ -1,4 +1,5 @@
 import { Schema } from "effect";
+import { AgentActionKind, Approval } from "./access.ts";
 import { AgentProviderId, ModelId } from "./agent.ts";
 import { SourceError, SourceUnavailable } from "./errors.ts";
 import { EntryRef, FileId, ProjectId } from "./ids.ts";
@@ -22,7 +23,7 @@ export type Chat = typeof Chat.Type;
 export const SettledChatStatus = Schema.Literals(["idle", "unread", "failed"]);
 export type SettledChatStatus = typeof SettledChatStatus.Type;
 
-export const ChatStatus = Schema.Literals(["replying", ...SettledChatStatus.literals]);
+export const ChatStatus = Schema.Literals(["waiting", "replying", ...SettledChatStatus.literals]);
 export type ChatStatus = typeof ChatStatus.Type;
 
 export const ChatSummary = Schema.Struct({
@@ -45,6 +46,7 @@ export const MessagePart = Schema.Union([
   Schema.TaggedStruct("Tool", {
     id: Schema.String,
     title: Schema.String,
+    action: Schema.optionalKey(AgentActionKind),
     status: Schema.Literals(["running", "done", "failed"]),
   }),
   Schema.TaggedStruct("Image", { id: Schema.String, state: ImageState }),
@@ -72,7 +74,11 @@ export const DraftChange = Schema.Union([
   Schema.TaggedStruct("TextAppended", { text: Schema.String }),
   Schema.TaggedStruct("ThinkingStarted", {}),
   Schema.TaggedStruct("ThinkingAppended", { text: Schema.String }),
-  Schema.TaggedStruct("ToolStarted", { id: Schema.String, title: Schema.String }),
+  Schema.TaggedStruct("ToolStarted", {
+    id: Schema.String,
+    title: Schema.String,
+    action: Schema.optionalKey(AgentActionKind),
+  }),
   Schema.TaggedStruct("ToolFinished", { id: Schema.String, failed: Schema.Boolean }),
   Schema.TaggedStruct("ImageStarted", { id: Schema.String }),
   Schema.TaggedStruct("ImageFinished", { id: Schema.String, state: ImageState }),
@@ -103,7 +109,7 @@ const applyDraftChange = (
     case "ThinkingAppended":
       return append(parts, "Thinking", change.text);
     case "ToolStarted":
-      return [...parts, { _tag: "Tool", id: change.id, title: change.title, status: "running" }];
+      return [...parts, { ...change, _tag: "Tool", status: "running" }];
     case "ToolFinished":
       return parts.map((part) =>
         part._tag === "Tool" && part.id === change.id
@@ -133,6 +139,7 @@ export const ChatDetail = Schema.Struct({
   repositories: Schema.Array(ChatRepository),
   messages: Schema.Array(ChatMessage),
   draft: Schema.NullOr(Draft),
+  approvals: Schema.Array(Approval),
 });
 export type ChatDetail = typeof ChatDetail.Type;
 
@@ -146,6 +153,7 @@ export const ChatEvent = Schema.Union([
   }),
   Schema.TaggedStruct("MessageChanged", { message: ChatMessage }),
   Schema.TaggedStruct("RepositoriesChanged", { repositories: Schema.Array(ChatRepository) }),
+  Schema.TaggedStruct("ApprovalsChanged", { approvals: Schema.Array(Approval) }),
 ]);
 export type ChatEvent = typeof ChatEvent.Type;
 

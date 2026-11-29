@@ -1,4 +1,6 @@
-import type { Session } from "./session.ts";
+import type { AgentWorkspace } from "@starlight/core";
+import { Option } from "effect";
+import { type Session, setupKey } from "./session.ts";
 
 const IDLE_MS = 10 * 60 * 1000;
 const MAX_PARKED = 3;
@@ -8,8 +10,11 @@ interface Held<A> {
   readonly timer: ReturnType<typeof setTimeout>;
 }
 
-export const makePool = (open: (resume: string | undefined) => Promise<Session>) => {
+export const makePool = (
+  open: (resume: string | undefined, workspace: Option.Option<AgentWorkspace>) => Promise<Session>,
+) => {
   const parked = new Map<string, Held<Session>>();
+  const stopping = new Map<string, Promise<void>>();
   let spare: Held<Promise<Session>> | undefined;
 
   const unpark = (id: string) => {
@@ -36,7 +41,7 @@ export const makePool = (open: (resume: string | undefined) => Promise<Session>)
 
   const prepare = () => {
     if (spare) return spare.value;
-    const session = open(undefined);
+    const session = open(undefined, Option.none());
     const held = {
       value: session,
       timer: setTimeout(() => {
@@ -52,12 +57,16 @@ export const makePool = (open: (resume: string | undefined) => Promise<Session>)
 
   return {
     prepare,
-    acquire: (resume: string | undefined) => {
+    acquire: async (resume: string | undefined, workspace: Option.Option<AgentWorkspace>) => {
       if (resume !== undefined) {
+        await stopping.get(resume);
         const session = unpark(resume);
-        return session ? Promise.resolve(session) : open(resume);
+        if (session?.setup === setupKey(workspace)) return session;
+        await session?.stop();
+        return open(resume, workspace);
       }
-      const session = takeSpare()?.catch(() => open(undefined)) ?? open(undefined);
+      if (Option.isSome(workspace)) return open(undefined, workspace);
+      const session = takeSpare()?.catch(() => open(undefined, workspace)) ?? open(undefined, workspace);
       void prepare().catch(() => {});
       return session;
     },
@@ -72,7 +81,19 @@ export const makePool = (open: (resume: string | undefined) => Promise<Session>)
       const [oldest] = parked.keys();
       if (parked.size > MAX_PARKED && oldest !== undefined) unpark(oldest)?.close();
     },
-    forget: (id: string) => unpark(id)?.close(),
+    stop: (session: Session) => {
+      const { id } = session;
+      const stopped = session.stop();
+      if (id === undefined) return;
+      stopping.set(id, stopped);
+      void stopped.finally(() => {
+        if (stopping.get(id) === stopped) stopping.delete(id);
+      });
+    },
+    forget: async (id: string) => {
+      await unpark(id)?.stop();
+      await stopping.get(id);
+    },
     closeIdle: () => {
       closeSpare();
       for (const id of parked.keys()) unpark(id)?.close();

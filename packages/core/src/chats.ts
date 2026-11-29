@@ -1,10 +1,13 @@
 import {
+  type AgentAccess,
+  type AgentAction,
   type AgentProviderId,
   applyDraftChanges,
   type ChatMessage,
   type Draft,
   type DraftChange,
   type MessagePart,
+  type ApprovalAnswer,
   type ImageState,
   type Chat,
   ChatBusy,
@@ -46,9 +49,14 @@ import {
   IdGenerator,
   type StoredChat,
 } from "./ports.ts";
+import { Approvals } from "./agent-access/approvals.ts";
+import { actionTitle } from "./agent-access/action-title.ts";
+import { AgentWorkspaces } from "./agent-access/workspaces.ts";
 import { AgentTools } from "./agent-tools/agent-tools.ts";
 import { ChatImages } from "./chat-images.ts";
+import { keepRunning } from "./keep-running.ts";
 import { Projects } from "./projects.ts";
+import { shorten } from "./shorten.ts";
 
 const TITLE_LENGTH = 80;
 const BATCH_SIZE = 256;
@@ -65,7 +73,7 @@ const titleFrom = (text: string) => {
   const line = (text.trim().split("\n")[0] ?? "").replace(INLINE_LINK, (_, label: string) =>
     label.replace(/\\(.)/g, "$1"),
   );
-  return line.length > TITLE_LENGTH ? `${line.slice(0, TITLE_LENGTH - 1)}…` : line;
+  return shorten(line, TITLE_LENGTH);
 };
 
 const appendChange = (changes: Array<DraftChange>, change: DraftChange) => {
@@ -111,8 +119,16 @@ const withUnsavedNotice = (reply: ChatMessage): ChatMessage => ({
 const changeOf = (
   event: Exclude<AgentTurnEvent, { readonly _tag: "SessionOpened" | "ImageGenerated" }>,
   toolkit: Option.Option<AgentToolkit>,
+  titleOf: (action: AgentAction) => Effect.Effect<string>,
 ): Effect.Effect<DraftChange> => {
   switch (event._tag) {
+    case "ActionStarted":
+      return Effect.map(titleOf(event.action), (title) => ({
+        _tag: "ToolStarted",
+        id: event.id,
+        title,
+        action: event.action._tag,
+      }));
     case "ToolStarted":
       return Option.match(toolkit, {
         onNone: () => Effect.succeed(Option.none<string>()),
@@ -155,6 +171,13 @@ export class Chats extends Context.Service<
       id: ChatId,
       repositories: ReadonlyArray<ChatRepository>,
     ) => Effect.Effect<void, ChatNotFound, CurrentActor>;
+    readonly access: Effect.Effect<AgentAccess>;
+    readonly setAccess: (access: AgentAccess) => Effect.Effect<void, never, CurrentActor>;
+    readonly answerApproval: (
+      id: ChatId,
+      approvalId: string,
+      answer: ApprovalAnswer,
+    ) => Effect.Effect<void, never, CurrentActor>;
     readonly send: (
       id: ChatId,
       text: string,
@@ -176,6 +199,8 @@ export class Chats extends Context.Service<
       const store = yield* ChatStore;
       const projects = yield* Projects;
       const agentTools = yield* AgentTools;
+      const approvals = yield* Approvals;
+      const workspaces = yield* AgentWorkspaces;
       const images = yield* ChatImages;
       const drivers = yield* AgentProviderDrivers;
       const audit = yield* AuditLog;
@@ -279,33 +304,48 @@ export class Chats extends Context.Service<
         );
 
       const respond = (
-        stored: StoredChat,
+        { chat, session }: StoredChat,
         driver: AgentProviderDriver,
         prompt: string,
         model: ModelChoice,
       ) => {
-        const id = stored.chat.id;
-        const toolkit = Option.map(Option.fromNullishOr(stored.chat.projectId), (projectId) =>
-          agentTools.forChat({ projectId, repositories: store.repositories(id) }),
-        );
-        return driver.respond({ prompt, session: stored.session, model, toolkit }).pipe(
-          Stream.groupedWithin(BATCH_SIZE, BATCH_WINDOW),
-          Stream.runForEach((events) =>
-            Effect.gen(function* () {
-              const changes: Array<DraftChange> = [];
-              for (const event of events) {
-                if (event._tag === "SessionOpened") {
-                  yield* store.saveSession(id, event.session);
-                } else if (event._tag === "ImageGenerated") {
-                  yield* changeDraft(id, changes.splice(0));
-                  yield* keepImage(id, event.id, event.content);
-                } else {
-                  appendChange(changes, yield* changeOf(event, toolkit));
-                }
-              }
-              yield* changeDraft(id, changes);
+        const { id, projectId } = chat;
+        const titleOf = (action: AgentAction) =>
+          (projectId === null ? Effect.succeedNone : Effect.option(projects.pathsIn(projectId))).pipe(
+            Effect.map((found) =>
+              actionTitle(action, (ref) => Option.exists(found, (pathOf) => pathOf(ref) !== null)),
+            ),
+          );
+        return Effect.gen(function* () {
+          const workspace = yield* workspaces.open(chat);
+          const toolkit = Option.map(Option.fromNullishOr(projectId), (project) =>
+            agentTools.forChat({
+              projectId: project,
+              repositories: store.repositories(id),
+              canEdit: Option.isSome(workspace),
             }),
-          ),
+          );
+          yield* driver.respond({ prompt, session, model, toolkit, workspace }).pipe(
+            Stream.groupedWithin(BATCH_SIZE, BATCH_WINDOW),
+            Stream.runForEach((events) =>
+              Effect.gen(function* () {
+                const changes: Array<DraftChange> = [];
+                for (const event of events) {
+                  if (event._tag === "SessionOpened") {
+                    yield* store.saveSession(id, event.session);
+                  } else if (event._tag === "ImageGenerated") {
+                    yield* changeDraft(id, changes.splice(0));
+                    yield* keepImage(id, event.id, event.content);
+                  } else {
+                    appendChange(changes, yield* changeOf(event, toolkit, titleOf));
+                  }
+                }
+                yield* changeDraft(id, changes);
+              }),
+            ),
+          );
+        }).pipe(
+          Effect.scoped,
           Effect.raceFirst(saveWhileUnfinished(id)),
           Effect.andThen(finish(id, model.provider, null)),
           Effect.catchCause((cause) =>
@@ -363,6 +403,7 @@ export class Chats extends Context.Service<
             messages:
               reply && messages.at(-1)?.id !== reply.id ? [...messages, withUnsavedNotice(reply)] : messages,
             draft: drafts.get(id) ?? null,
+            approvals: approvals.pending(id),
           };
           return detail;
         });
@@ -374,6 +415,16 @@ export class Chats extends Context.Service<
         return true;
       });
 
+      const limitReply = (id: ChatId) =>
+        exclusively(
+          id,
+          Effect.gen(function* () {
+            const { chat } = yield* find(id);
+            if (chat.projectId !== null && !drivers.get(chat.provider)?.canLimitReplies)
+              yield* stopTurn(chat);
+          }),
+        ).pipe(Effect.catchTag("ChatNotFound", () => Effect.void));
+
       const removeChat = Effect.fnUntraced(function* (id: ChatId) {
         const { chat, session } = yield* exclusively(
           id,
@@ -384,6 +435,7 @@ export class Chats extends Context.Service<
             yield* store.remove(id).pipe(Effect.onError(() => retryUnsaved(id)));
             drafts.delete(id);
             unsaved.delete(id);
+            yield* approvals.forget(id);
             yield* images.remove(id).pipe(Effect.ignoreCause({ log: true }));
             return stored;
           }),
@@ -403,9 +455,23 @@ export class Chats extends Context.Service<
           .pipe(Effect.ignoreCause({ log: true }));
       }
 
+      yield* approvals.changes.pipe(
+        Stream.runForEach((id) =>
+          Effect.andThen(
+            publish(id, { _tag: "ApprovalsChanged", approvals: approvals.pending(id) }),
+            listChanged,
+          ),
+        ),
+        keepRunning("Following approvals"),
+        Effect.forkScoped,
+      );
+
       return Chats.of({
         list: Effect.map(store.list, (chats) =>
-          chats.map((chat) => (drafts.has(chat.id) ? { ...chat, status: "replying" } : chat)),
+          chats.map((chat) => {
+            if (!drafts.has(chat.id)) return chat;
+            return { ...chat, status: approvals.pending(chat.id).length > 0 ? "waiting" : "replying" };
+          }),
         ),
         get,
         start: Effect.fn("Chats.start")(function* (projectId, text, model, repositories) {
@@ -442,6 +508,19 @@ export class Chats extends Context.Service<
             repositories: yield* store.repositories(id),
           });
         }),
+        access: approvals.access,
+        setAccess: Effect.fn("Chats.setAccess")(function* (access) {
+          const previous = yield* approvals.setAccess(access);
+          const limits = previous !== access && (previous === "full" || access === "read");
+          const limited = yield* Effect.forEach(
+            limits ? [...drafts.keys()] : [],
+            (id) => Effect.exit(limitReply(id)),
+            { concurrency: "unbounded" },
+          );
+          yield* audit.record({ actor: yield* CurrentActor, action: "SetAgentAccess", target: access });
+          yield* Exit.asVoidAll(limited);
+        }, Effect.uninterruptible),
+        answerApproval: approvals.answer,
         rename: Effect.fn("Chats.rename")(function* (id, title) {
           const { chat } = yield* find(id);
           yield* store.rename(id, title);
