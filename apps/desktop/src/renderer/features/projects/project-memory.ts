@@ -69,9 +69,8 @@ export const rememberLocation = (projectId: string, location: ParsedLocation) =>
   recentProjects.touch(projectId);
 };
 
-export const forgetLocation = (projectId: string | null, location: ParsedLocation) => {
-  for (const id of recentProjects.ids()) if (locations(id).get() === location.href) locations(id).set("");
-  if (projectId === null) return;
+export const forgetLocation = (projectId: string, location: ParsedLocation) => {
+  if (locations(projectId).get() === location.href) locations(projectId).set("");
   const directory = directories(projectId);
   if (directoryKey(toDirectory(directory.get())) === directoryKey(directoryOf(location))) directory.set({});
 };

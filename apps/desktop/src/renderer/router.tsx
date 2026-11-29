@@ -54,12 +54,8 @@ export const router = createRouter({
   defaultOnCatch: () => forgetShownLocation(),
 });
 
-const resolvedProject = () => {
-  const { matches } = router.state;
-  if (!matches.some(({ routeId }) => routeId === "/_app")) return null;
-  const params: { readonly projectId?: string } = matches.at(-1)?.params ?? {};
-  return params.projectId ?? null;
-};
+const shownProject = () =>
+  router.state.matches.find((match) => match.routeId === "/_app/p/$projectId")?.params.projectId;
 
 const loaded = ({ status }: { readonly status: string }) => status === "success";
 
@@ -71,15 +67,16 @@ router.subscribe("onLoad", ({ toLocation }) => {
   if (enteredProject !== undefined) enterProject(enteredProject);
   if (!router.state.matches.every(loaded)) return;
   lastLocation.set(toLocation.href);
-  const projectId = resolvedProject();
-  if (projectId !== null) rememberLocation(projectId, toLocation);
+  const projectId = shownProject();
+  if (projectId !== undefined) rememberLocation(projectId, toLocation);
 });
 
 const forgetShownLocation = () => {
   const layouts = router.state.matches.slice(0, -1);
   if (!shownLocation || !layouts.every(loaded)) return;
   if (lastLocation.get() === shownLocation.href) lastLocation.set("/");
-  forgetLocation(resolvedProject(), shownLocation);
+  const projectId = shownProject();
+  if (projectId !== undefined) forgetLocation(projectId, shownLocation);
 };
 
 declare module "@tanstack/react-query" {

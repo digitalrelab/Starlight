@@ -11,7 +11,6 @@ export const defineRecents = (name: string) => {
   const order: ReadableStore<string> = stored;
 
   return {
-    ids,
     order,
     touch: (id: string) => {
       const current = ids();
