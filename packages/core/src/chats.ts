@@ -312,10 +312,7 @@ export class Chats extends Context.Service<
           );
         return Effect.gen(function* () {
           const workspace = yield* workspaces.open(chat);
-          const toolkit = agentTools.forChat({
-            projectId,
-            canEdit: Option.isSome(workspace),
-          });
+          const toolkit = agentTools.forChat({ projectId, canEdit: Option.isSome(workspace) });
           yield* driver.respond({ prompt, session, model, toolkit, workspace }).pipe(
             Stream.groupedWithin(BATCH_SIZE, BATCH_WINDOW),
             Stream.runForEach((events) =>

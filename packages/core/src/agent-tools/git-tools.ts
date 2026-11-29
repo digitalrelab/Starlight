@@ -1,7 +1,7 @@
-import { linkTargetOf, type ProjectRepository, type RepositoryHead } from "@starlight/contracts";
-import { Effect, Schema } from "effect";
+import { linkTargetOf, type RepositoryHead } from "@starlight/contracts";
+import { Effect, Result, Schema } from "effect";
 import { Projects } from "#projects.ts";
-import { Repositories } from "#repositories.ts";
+import { type ReadableRepository, Repositories } from "#repositories.ts";
 import { type AgentChat, linkTo, plain, refOfLink, text, tool, ToolFailed } from "./tool.ts";
 
 const CHANGE_LIMIT = 200;
@@ -51,16 +51,14 @@ export const makeGitTools = Effect.gen(function* () {
 
   const containing = Effect.fnUntraced(function* (
     { projectId }: AgentChat,
-    all: ReadonlyArray<ProjectRepository>,
+    all: ReadonlyArray<ReadableRepository>,
     link: string,
   ) {
     const ref = yield* refOfLink(link, (path) => projects.resolvePath(projectId, path));
-    const driver = yield* projects.driverFor(ref.source);
     const repository = all
-      .filter(({ folder }) => folder.source === ref.source && driver.contains(folder.id, ref.id))
-      .reduce<ProjectRepository | undefined>(
-        (closest, candidate) =>
-          closest && !driver.contains(closest.folder.id, candidate.folder.id) ? closest : candidate,
+      .filter((candidate) => candidate.contains(ref))
+      .reduce<ReadableRepository | undefined>(
+        (closest, candidate) => (closest?.contains(candidate.folder) === false ? closest : candidate),
         undefined,
       );
     if (!repository)
@@ -72,13 +70,12 @@ export const makeGitTools = Effect.gen(function* () {
     const all = yield* repositories.list(chat.projectId);
     const [only, ...others] = all;
     if (!only) return yield* new ToolFailed({ message: NO_REPOSITORIES });
-    if (link === undefined && others.length > 0)
+    if (link !== undefined) return yield* containing(chat, all, link);
+    if (others.length > 0)
       return yield* new ToolFailed({
         message: "This project has several repositories. Pass a link to choose one.",
       });
-    const { repository, ref } =
-      link === undefined ? { repository: only, ref: only.folder } : yield* containing(chat, all, link);
-    return { repository: yield* repositories.open(chat.projectId, repository), ref };
+    return { repository: only, ref: only.folder };
   });
 
   return [
@@ -99,46 +96,31 @@ export const makeGitTools = Effect.gen(function* () {
           const pathOf = yield* projects.pathsIn(chat.projectId);
           const all = yield* repositories.list(chat.projectId);
           if (all.length === 0) return text(NO_REPOSITORIES);
-          const check = (repository: ProjectRepository) => {
-            const { name, folder } = repository;
-            const place = `${linkTo(name, pathOf(folder) ?? name)} at ${JSON.stringify(folder.id)}`;
-            const failed =
-              (title: string) =>
-              ({ message }: { readonly message: string }) => ({
-                title,
-                summary: message,
-                total: 0,
-                lines: [],
-              });
-            return Effect.gen(function* () {
-              const { head, changes, refOf } = yield* repositories.open(chat.projectId, repository);
-              const title = `${place}${headText(yield* head)}`;
-              return yield* Effect.match(changes(CHANGE_LIMIT), {
-                onFailure: failed(title),
-                onSuccess: ({ total, changes: listed }) => ({
-                  title,
-                  summary: "no uncommitted changes.",
-                  total,
-                  lines: listed.map(({ path, type }) => {
-                    const linked = pathOf(refOf(path));
-                    return `- ${type}: ${linked === null ? path : linkTo(path, linked)}`;
-                  }),
-                }),
-              });
-            }).pipe(Effect.catch((error) => Effect.succeed(failed(place)(error))));
-          };
           const checked = yield* Effect.forEach(
             link === undefined ? all : [(yield* containing(chat, all, link)).repository],
-            check,
+            ({ name, folder, refOf, head, changes }) =>
+              Effect.gen(function* () {
+                const place = `${linkTo(name, pathOf(folder) ?? name)} at ${JSON.stringify(folder.id)}`;
+                return {
+                  title: `${place}${headText(yield* head)}`,
+                  refOf,
+                  found: yield* Effect.result(changes(CHANGE_LIMIT)),
+                };
+              }),
             { concurrency: STATUS_CONCURRENCY },
           );
-          const changed = checked.filter(({ total }) => total > 0);
+          const changed = checked.filter(({ found }) => Result.isSuccess(found) && found.success.total > 0);
           const limit = Math.max(1, Math.floor(CHANGE_LIMIT / changed.length));
-          const reports = checked.map(({ title, summary, total, lines }) => {
-            if (total === 0) return `${title}: ${summary}`;
-            const listed = lines.slice(0, limit);
-            const more = total - listed.length;
-            return [`${title}:`, ...listed, ...(more > 0 ? [`…and ${more} more.`] : [])].join("\n");
+          const reports = checked.map(({ title, refOf, found }) => {
+            if (Result.isFailure(found)) return `${title}: ${found.failure.message}`;
+            const { total, changes } = found.success;
+            if (total === 0) return `${title}: no uncommitted changes.`;
+            const lines = changes.slice(0, limit).map(({ path, type }) => {
+              const linked = pathOf(refOf(path));
+              return `- ${type}: ${linked === null ? path : linkTo(path, linked)}`;
+            });
+            const more = total - lines.length;
+            return [`${title}:`, ...lines, ...(more > 0 ? [`…and ${more} more.`] : [])].join("\n");
           });
           return text(reports.join("\n\n"));
         }),

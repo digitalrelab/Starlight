@@ -1,5 +1,4 @@
 import {
-  type DirectoryError,
   type EntryId,
   type EntryRef,
   type GitSetting,
@@ -37,9 +36,8 @@ import {
   type GitError,
   GitSettingStore,
   type LocatedRepository,
+  type RepositoryDriver,
   RepositoryDrivers,
-  type RepositoryFailed,
-  repositoryGone,
   type SourceChange,
   type SourceDriver,
 } from "./ports.ts";
@@ -76,7 +74,8 @@ interface FoundRepository {
   readonly limitedTo: string | null;
 }
 
-export interface OpenedRepository {
+export interface ReadableRepository extends ProjectRepository {
+  readonly contains: (ref: EntryRef) => boolean;
   readonly refOf: (path: string) => EntryRef;
   readonly head: Effect.Effect<RepositoryHead | null>;
   readonly changes: (limit: number) => Effect.Effect<FoundChanges, GitError>;
@@ -111,11 +110,9 @@ export class Repositories extends Context.Service<
   Repositories,
   {
     readonly watch: (projectId: ProjectId, directory: EntryRef) => Stream.Stream<Repository | null>;
-    readonly list: (projectId: ProjectId) => Effect.Effect<ReadonlyArray<ProjectRepository>, ProjectNotFound>;
-    readonly open: (
+    readonly list: (
       projectId: ProjectId,
-      repository: ProjectRepository,
-    ) => Effect.Effect<OpenedRepository, DirectoryError | RepositoryFailed>;
+    ) => Effect.Effect<ReadonlyArray<ReadableRepository>, ProjectNotFound>;
     readonly allowSettings: (
       id: RepositoryId,
       settings: ReadonlyArray<GitSetting>,
@@ -221,9 +218,33 @@ export class Repositories extends Context.Service<
         return { driver, directory, repositories, find, ignores };
       });
 
+      const readable = (
+        driver: SourceDriver,
+        repositories: RepositoryDriver,
+        { name, checkout: { source, scope, repository } }: FoundRepository,
+      ): ReadableRepository => {
+        const { id, root } = repository;
+        const withAllowed = <A>(use: (allowed: ReadonlyArray<GitSetting>) => Effect.Effect<A, GitError>) =>
+          Effect.flatMap(store.allowed(id), use);
+        return {
+          id,
+          name,
+          folder: { source, id: scope },
+          contains: (ref) => ref.source === source && driver.contains(scope, ref.id),
+          refOf: (path) => ({ source, id: driver.resolve(root, path) }),
+          head: repositories.head(repository),
+          changes: (limit) =>
+            withAllowed((allowed) => repositories.changes(repository, allowed, scope, limit)),
+          diff: (ref, commit) =>
+            withAllowed((allowed) => repositories.diff(repository, allowed, ref.id, commit)),
+          log: (ref, limit) => withAllowed((allowed) => repositories.log(repository, allowed, ref.id, limit)),
+        };
+      };
+
       const listIn = (projectId: ProjectId, folder: EntryRef) =>
         Effect.gen(function* () {
-          const { driver, directory, find, ignores } = yield* locate(projectId, folder);
+          const { driver, directory, repositories, find, ignores } = yield* locate(projectId, folder);
+          if (!repositories) return [];
           const foldersIn = (parent: EntryId) =>
             driver.listFolders(parent).pipe(
               Effect.map((folders) => folders.filter(({ name }) => !ignores(name)).slice(0, FOLDER_LIMIT)),
@@ -257,12 +278,8 @@ export class Repositories extends Context.Service<
           const found = [...own, ...nested.filter((repository) => !belongsToOwn(repository))];
           return found
             .slice(0, REPOSITORY_LIMIT)
-            .map(({ name, checkout: { source, scope, repository } }): ProjectRepository => ({
-              id: repository.id,
-              name,
-              folder: { source, id: scope },
-            }));
-        }).pipe(Effect.orElseSucceed((): ReadonlyArray<ProjectRepository> => []));
+            .map((repository) => readable(driver, repositories, repository));
+        }).pipe(Effect.orElseSucceed((): ReadonlyArray<ReadableRepository> => []));
 
       return Repositories.of({
         watch: (projectId, requested) =>
@@ -325,24 +342,6 @@ export class Repositories extends Context.Service<
             found.flat(),
             (a, b) => a.folder.source === b.folder.source && a.folder.id === b.folder.id,
           ).sort((a, b) => compareNames(a.name, b.name));
-        }),
-        open: Effect.fn("Repositories.open")(function* (projectId, { id, folder }) {
-          const { driver, directory, repositories, find } = yield* locate(projectId, folder);
-          const found = Option.getOrUndefined(yield* find(directory.id));
-          if (!repositories || found?.checkout.repository.id !== id) return yield* repositoryGone();
-          const { source, scope, repository } = found.checkout;
-          const withAllowed = <A>(use: (allowed: ReadonlyArray<GitSetting>) => Effect.Effect<A, GitError>) =>
-            Effect.flatMap(store.allowed(id), use);
-          return {
-            refOf: (path) => ({ source, id: driver.resolve(repository.root, path) }),
-            head: repositories.head(repository),
-            changes: (limit) =>
-              withAllowed((allowed) => repositories.changes(repository, allowed, scope, limit)),
-            diff: (ref, commit) =>
-              withAllowed((allowed) => repositories.diff(repository, allowed, ref.id, commit)),
-            log: (ref, limit) =>
-              withAllowed((allowed) => repositories.log(repository, allowed, ref.id, limit)),
-          };
         }),
         allowSettings: Effect.fn("Repositories.allowSettings")(function* (id, settings) {
           yield* store.allow(id, settings);
