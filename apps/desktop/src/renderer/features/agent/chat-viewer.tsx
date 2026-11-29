@@ -14,7 +14,6 @@ import { Link } from "@tanstack/react-router";
 import { useEffect, useEffectEvent } from "react";
 import { type ChatItem, chatItemKey } from "#renderer/features/navigation/chat-links.ts";
 import { revealLink } from "#renderer/features/navigation/entry-links.ts";
-import { useCurrentProject } from "#renderer/features/projects/use-current-project.ts";
 import { useProjectEntries } from "#renderer/features/projects/use-project-entries.ts";
 import { entryView } from "#renderer/features/viewer/entry-view.tsx";
 import { Notice } from "#renderer/features/viewer/media.tsx";
@@ -109,8 +108,7 @@ export const ChatViewer = ({ chat, messages, draft, item, onShow, onClose }: Pro
   }, [nextKey, previousKey]);
 
   const viewedProject = linked?.location?.project ?? null;
-  const currentProject = useCurrentProject()?.id ?? null;
-  useProjectEntries(viewedProject === projectId || viewedProject === currentProject ? null : viewedProject);
+  useProjectEntries(viewedProject === projectId ? null : viewedProject);
 
   const view =
     item._tag === "Image"

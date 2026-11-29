@@ -8,9 +8,6 @@ import { entryLink } from "#renderer/features/navigation/entry-links.ts";
 import { EntryLinkContext, type EntryLinkOf } from "#renderer/features/references/entry-link-context.ts";
 import { RepositoryPicker } from "#renderer/features/repositories/repository-picker.tsx";
 import { PageHeader } from "#renderer/features/shell/page-header.tsx";
-import { projectName } from "#renderer/features/projects/project-name.ts";
-import { useCurrentProject } from "#renderer/features/projects/use-current-project.ts";
-import { useProjectEntries } from "#renderer/features/projects/use-project-entries.ts";
 import { useCloseViewer } from "#renderer/features/viewer/use-close-viewer.ts";
 import { useStarlight } from "#renderer/lib/context.ts";
 import { ApprovalTray } from "./approval-tray.tsx";
@@ -41,29 +38,24 @@ export const ChatView = ({ chatId, item }: Props) => {
   const { id, projectId, title } = detail.chat;
   const transcript = useRef<TranscriptHandle>(null);
   useMarkRead(id);
-  const currentProjectId = useCurrentProject()?.id ?? null;
-  useProjectEntries(projectId === currentProjectId ? null : projectId);
-  const { data: projects } = useSuspenseQuery(queries.projects());
 
   const navigate = useNavigate();
   const openLink = (opened: ChatItem) => ({
-    ...chatItemLink(id, opened),
+    ...chatItemLink(detail.chat, opened),
     state: { closesToPrevious: true },
   });
   const linkOf: EntryLinkOf = (located) =>
     located.location && located.entry.kind === "file"
       ? openLink({ _tag: "File", ref: located.entry.ref })
       : entryLink(located);
-  const show = (shown: ChatItem) => void navigate({ ...chatItemLink(id, shown), replace: true, state: true });
-  const close = useCloseViewer(() => void navigate({ ...chatLink({ id }), replace: true }));
+  const show = (shown: ChatItem) =>
+    void navigate({ ...chatItemLink(detail.chat, shown), replace: true, state: true });
+  const close = useCloseViewer(() => void navigate({ ...chatLink(detail.chat), replace: true }));
 
   return (
     <EntryLinkContext value={linkOf}>
       <PageHeader>
         <span className="truncate font-medium">{title}</span>
-        {projectId === currentProjectId ? null : (
-          <span className="ml-2 shrink-0 text-subtle">{projectName(projects, projectId)}</span>
-        )}
         <FavoriteButton projectId={projectId} target={chatReference(id)} name={title} className="ml-1.5" />
       </PageHeader>
       <div className="flex min-h-0 flex-1">

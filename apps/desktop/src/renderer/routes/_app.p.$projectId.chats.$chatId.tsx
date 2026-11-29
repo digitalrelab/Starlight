@@ -4,15 +4,13 @@ import { ChatView } from "#renderer/features/agent/chat-view.tsx";
 import { parseChatSearch, toChatItem } from "#renderer/features/navigation/chat-links.ts";
 import { usePrepareAgentProviders } from "#renderer/features/agent/use-prepare-agent-providers.ts";
 
-export const Route = createFileRoute("/_app/chats/$chatId")({
+export const Route = createFileRoute("/_app/p/$projectId/chats/$chatId")({
   validateSearch: parseChatSearch,
-  loader: async ({ context: { queryClient, queries }, params }) => {
-    const { chat } = await queryClient.ensureQueryData(queries.chat(params.chatId));
-    await Promise.all([
-      queryClient.ensureQueryData(queries.favorites(chat.projectId)),
+  loader: ({ context: { queryClient, queries }, params }) =>
+    Promise.all([
+      queryClient.ensureQueryData(queries.chat(params.chatId)),
       queryClient.ensureQueryData(queries.agentProviders()),
-    ]);
-  },
+    ]),
   component: Chat,
   errorComponent: ChatError,
 });

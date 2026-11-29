@@ -35,8 +35,10 @@ export const useFollowLink = (base: LinkBase | null = null) => {
       if (safeUrl(url)) return void window.open(url);
       const target = linkTargetOf(url);
       switch (target?._tag) {
-        case "Chat":
-          return navigate(chatLink(target));
+        case "Chat": {
+          const { chat } = await queryClient.fetchQuery(queries.chat(target.id));
+          return navigate(chatLink(chat));
+        }
         case "Entry":
           return openEntry(target.ref);
         case "Path":

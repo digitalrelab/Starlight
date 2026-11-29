@@ -3,12 +3,7 @@ import { toastFailure } from "@starlight/ui";
 import { focusManager, MutationCache, QueryClient } from "@tanstack/react-query";
 import { createHashHistory, createRouter, type ParsedLocation } from "@tanstack/react-router";
 import { portSources } from "./lib/ports.ts";
-import {
-  enterProject,
-  forgetLocation,
-  latestProjectIn,
-  rememberLocation,
-} from "./features/projects/project-memory.ts";
+import { enterProject, forgetLocation, rememberLocation } from "./features/projects/project-memory.ts";
 import { PageError } from "./features/shell/page-error.tsx";
 import { anyString, defineStored } from "./lib/storage.ts";
 import { routeTree } from "./routeTree.gen.ts";
@@ -62,14 +57,8 @@ export const router = createRouter({
 const resolvedProject = () => {
   const { matches } = router.state;
   if (!matches.some(({ routeId }) => routeId === "/_app")) return null;
-  const params: { readonly projectId?: string; readonly chatId?: string } = matches.at(-1)?.params ?? {};
-  const { projectId, chatId } = params;
-  if (projectId !== undefined) return projectId;
-  if (chatId === undefined) return null;
-  const owner = queryClient.getQueryData(context.queries.chat(chatId).queryKey)?.chat.projectId;
-  const projects = queryClient.getQueryData(context.queries.projects().queryKey) ?? [];
-  const latestId = latestProjectIn(projects)?.id ?? null;
-  return owner === latestId ? latestId : null;
+  const params: { readonly projectId?: string } = matches.at(-1)?.params ?? {};
+  return params.projectId ?? null;
 };
 
 const loaded = ({ status }: { readonly status: string }) => status === "success";
