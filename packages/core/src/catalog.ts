@@ -113,7 +113,7 @@ export class Catalog extends Context.Service<
     Effect.gen(function* () {
       const store = yield* FactStore;
       const saved = yield* PubSub.sliding<void>(1);
-      const exclusively = yield* makeLocks<FactScope & { readonly directory: EntryId }>();
+      const exclusively = yield* makeLocks<FactScope>();
 
       const save = (fact: FactName, facts: ReadonlyArray<NewFact>) =>
         Effect.andThen(store.save(fact, facts), PubSub.publish(saved, undefined));
@@ -156,20 +156,13 @@ export class Catalog extends Context.Service<
 
       return Catalog.of({
         directory: (fact, driver, directory, entries) => {
-          const scope = { source: directory.source, fact };
+          const scope = { source: directory.source, directory: directory.id, fact };
+          const extractor = driver.extractors[fact];
           return exclusively(
-            { ...scope, directory: directory.id },
-            Effect.gen(function* () {
-              const extractor = driver.extractors[fact];
-              const stored = yield* store.inDirectory(scope, directory.id);
-              return yield* resolve(
-                fact,
-                probedFormat(fact),
-                extractor,
-                entries.filter(extractor.accepts),
-                stored,
-              );
-            }),
+            scope,
+            Effect.flatMap(store.inDirectory(scope), (stored) =>
+              resolve(fact, probedFormat(fact), extractor, entries.filter(extractor.accepts), stored),
+            ),
           );
         },
         entry: (fact, driver, entry) =>
@@ -198,7 +191,9 @@ export class Catalog extends Context.Service<
               for (const fact of processedNames) {
                 known.set(
                   fact,
-                  byFileId(yield* store.inDirectory({ source: directory.source, fact }, directory.id)),
+                  byFileId(
+                    yield* store.inDirectory({ source: directory.source, directory: directory.id, fact }),
+                  ),
                 );
               }
               const pending = entries.filter((entry) =>

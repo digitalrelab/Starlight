@@ -252,13 +252,14 @@ export interface NewFact extends StoredFact {
 
 export interface FactScope {
   readonly source: SourceId;
+  readonly directory: EntryId;
   readonly fact: FactName;
 }
 
 export class FactStore extends Context.Service<
   FactStore,
   {
-    readonly inDirectory: (scope: FactScope, directory: EntryId) => Effect.Effect<ReadonlyArray<StoredFact>>;
+    readonly inDirectory: (scope: FactScope) => Effect.Effect<ReadonlyArray<StoredFact>>;
     readonly ofFiles: (
       fact: FactName,
       fileIds: ReadonlyArray<FileId>,
