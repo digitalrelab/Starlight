@@ -64,7 +64,7 @@ export const makeSecretTools = Effect.gen(function* () {
         }),
         secrets: Secrets,
       }),
-      (_chat, { command }) => Effect.succeed(`${commandTitle(command)} with secrets`),
+      (_chat, { command }) => Effect.succeed(commandTitle(command, true)),
       (chat, { command, reason, secrets, ...input }, stepId) =>
         Effect.gen(function* () {
           if (Option.isNone(chat.directory))

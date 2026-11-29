@@ -3,7 +3,7 @@ import type { AgentToolkit, AgentToolResult } from "#ports.ts";
 import { FILE_INSTRUCTIONS, makeFileTools } from "./file-tools.ts";
 import { GIT_COMMAND_INSTRUCTIONS, GIT_INSTRUCTIONS, makeGitTools } from "./git-tools.ts";
 import { makeSecretTools, SECRET_INSTRUCTIONS } from "./secret-tools.ts";
-import { type AgentChat, text } from "./tool.ts";
+import { type AgentChat, phrase, text } from "./tool.ts";
 
 const READ_INSTRUCTIONS = "You can't change the project's files, run commands or change anything in Git.";
 
@@ -50,7 +50,7 @@ export class AgentTools extends Context.Service<
             step: (name, input) => {
               const found = byName.get(name);
               return Effect.map(found?.title(chat, input) ?? Effect.succeedNone, (title) => ({
-                title: Option.getOrElse(title, () => `Used \`${name}\``),
+                title: Option.getOrElse(title, () => phrase("Use", `\`${name}\``)),
                 action: found?.action ?? "Read",
               }));
             },

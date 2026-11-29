@@ -16,7 +16,7 @@ import { References } from "#references.ts";
 import { EntrySearch } from "#search.ts";
 import { decodeText } from "#text.ts";
 import { AgentFilters, conditionOf } from "./filters.ts";
-import { linkTo, markdownLink, plain, refOfLink, text, tool } from "./tool.ts";
+import { linkTo, markdownLink, phrase, plain, refOfLink, text, tool } from "./tool.ts";
 
 const READ_LIMIT = 4 * 1024 * 1024;
 const IMAGE_LIMIT = 3.75 * 1024 * 1024;
@@ -137,8 +137,8 @@ export const makeFileTools = Effect.gen(function* () {
       }),
       ({ workingProjectId }, { link }) =>
         link === undefined
-          ? Effect.succeed("Listed the project’s folders")
-          : Effect.map(linked(workingProjectId, link, "a folder"), (folder) => `Listed ${folder}`),
+          ? Effect.succeed(phrase("List", "the project’s folders"))
+          : Effect.map(linked(workingProjectId, link, "a folder"), (folder) => phrase("List", folder)),
       ({ workingProjectId }, { link }) =>
         Effect.gen(function* () {
           const directory = link === undefined ? null : yield* entryOf(workingProjectId, link);
@@ -166,7 +166,9 @@ export const makeFileTools = Effect.gen(function* () {
         ...AgentFilters.fields,
       }),
       (_chat, { name = "" }) =>
-        Effect.succeed(name.trim() === "" ? "Searched the project’s files" : `Searched for “${plain(name)}”`),
+        Effect.succeed(
+          name.trim() === "" ? phrase("Search", "the project’s files") : phrase("Search for", plain(name)),
+        ),
       ({ workingProjectId }, { name = "", ...filters }) =>
         Effect.gen(function* () {
           const where = conditionOf(filters, yield* Clock.currentTimeMillis);
@@ -197,7 +199,7 @@ export const makeFileTools = Effect.gen(function* () {
       }),
       ({ workingProjectId }, { link, offset = 1 }) =>
         Effect.map(linked(workingProjectId, link, "a file"), (file) =>
-          offset === 1 ? `Read ${file}` : `Read ${file} from line ${offset}`,
+          phrase("Read", offset === 1 ? file : `${file} from line ${offset}`),
         ),
       ({ workingProjectId }, { link, offset = 1, limit = LINE_LIMIT }) =>
         Effect.gen(function* () {

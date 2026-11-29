@@ -1,72 +1,29 @@
-import { CommandLineIcon, PencilEdit01Icon, Search01Icon } from "@hugeicons-pro/core-stroke-rounded";
-import type { Approval, MessagePart } from "@starlight/client";
-import { Markdown, type RenderLink } from "@starlight/markdown";
-import { cn, Collapsible } from "@starlight/ui";
-import { createContext, memo, use } from "react";
+import type { Approval } from "@starlight/client";
+import type { RenderLink } from "@starlight/markdown";
+import { Collapsible } from "@starlight/ui";
+import { createContext, use } from "react";
 import { formatCount, formatNumber } from "#renderer/lib/format.ts";
 import { Activity, THINKING } from "./activity.tsx";
-import { FAILED, WAITING } from "./status-looks.ts";
-import { StepLine, type StepLook } from "./step-line.tsx";
+import { StepLine } from "./step-line.tsx";
+import { isRunning, kindOf, type Step } from "./step.ts";
 import { TextPart } from "./text-part.tsx";
+import { ToolLine } from "./tool-line.tsx";
 import { useQuiet } from "./use-quiet.ts";
 import { useTranscriptPanel } from "./use-transcript-panel.ts";
 
-export type Step = Extract<MessagePart, { readonly _tag: "Thinking" | "Tool" }>;
-type ToolStep = Extract<Step, { readonly _tag: "Tool" }>;
-
-const KINDS = {
-  Edit: {
-    icon: PencilEdit01Icon,
-    running: "Editing…",
-    one: "made an edit",
-    many: (count: number) => `made ${formatNumber(count)} edits`,
-  },
-  Command: {
-    icon: CommandLineIcon,
-    running: "Running a command…",
-    one: "ran a command",
-    many: (count: number) => `ran ${formatNumber(count)} commands`,
-  },
-  Read: {
-    icon: Search01Icon,
-    running: "Looking something up…",
-    one: "looked something up",
-    many: (count: number) => `looked up ${formatNumber(count)} things`,
-  },
-};
-
-const kindOf = ({ action = "Read" }: ToolStep) => KINDS[action];
-
-interface Outcome {
-  readonly look: StepLook;
-  readonly label: string;
-}
-
-const THOUGHT: Outcome = { look: THINKING, label: "thought" };
-
-const outcomesOf = (steps: ReadonlyArray<Step>): ReadonlyArray<Outcome> => {
+const Summary = ({ steps }: { readonly steps: ReadonlyArray<Step> }) => {
   const tools = steps.filter((step) => step._tag === "Tool");
   const failed = tools.filter(({ status }) => status === "failed").length;
-  const done = Object.values(KINDS).flatMap((kind) => {
-    const count = tools.filter((tool) => tool.status === "done" && kindOf(tool) === kind).length;
-    if (count === 0) return [];
-    return [{ look: kind, label: count === 1 ? kind.one : kind.many(count) }];
-  });
-  return failed > 0 ? [...done, { look: FAILED, label: `${formatCount(failed, "step")} failed` }] : done;
-};
-
-const Summary = ({ steps }: { readonly steps: ReadonlyArray<Step> }) => {
-  const [first = THOUGHT, ...rest] = outcomesOf(steps);
-  const summary = [first, ...rest].map(({ label }) => label).join(", ");
+  const [kind, ...otherKinds] = new Set(tools.map(kindOf));
   return (
-    <StepLine as="span" look={first.look}>
-      <span>{summary.charAt(0).toUpperCase() + summary.slice(1)}</span>
+    <StepLine as="span" toggles>
+      <span>{kind ? formatCount(tools.length, otherKinds.length > 0 ? "step" : kind.noun) : "Thought"}</span>
+      {failed > 0 ? (
+        <span className="shrink-0 text-sm text-danger">{formatNumber(failed)} failed</span>
+      ) : null}
     </StepLine>
   );
 };
-
-export const isRunning = (part: MessagePart): part is ToolStep & { readonly status: "running" } =>
-  part._tag === "Tool" && part.status === "running";
 
 interface CurrentStepProps {
   readonly steps: ReadonlyArray<Step>;
@@ -80,29 +37,8 @@ const CurrentStep = ({ steps, anyRunning, waiting }: CurrentStepProps) => {
   const running = steps.findLast(isRunning);
   if (anyRunning && !running) return <Summary steps={steps} />;
   const current = running ?? (quiet ? undefined : last);
-  return <Activity waiting={waiting} look={current?._tag === "Tool" ? kindOf(current) : undefined} />;
+  return <Activity waiting={waiting} look={current?._tag === "Tool" ? kindOf(current) : undefined} toggles />;
 };
-
-const lookOf = (step: ToolStep, waiting: boolean): StepLook => {
-  if (waiting) return WAITING;
-  return step.status === "failed" ? FAILED : kindOf(step);
-};
-
-interface ToolLineProps {
-  readonly step: ToolStep;
-  readonly waiting: boolean;
-  readonly renderLink: RenderLink;
-}
-
-const ToolLine = memo(({ step, waiting, renderLink }: ToolLineProps) => (
-  <StepLine look={lookOf(step, waiting)}>
-    <Markdown
-      value={step.title}
-      renderLink={renderLink}
-      className={cn("min-w-0", isRunning(step) && !waiting && "shimmer-text")}
-    />
-  </StepLine>
-));
 
 export const PendingApprovals = createContext<ReadonlyArray<Approval>>([]);
 
@@ -118,34 +54,40 @@ export const Steps = ({ id, steps, active, anyRunning, renderLink }: Props) => {
   const panel = useTranscriptPanel(id);
   const approvals = use(PendingApprovals);
   const isWaiting = (step: Step) => isRunning(step) && approvals.some(({ stepId }) => stepId === step.id);
+  const working = active || steps.some(isRunning);
+  const [first, ...others] = steps;
+  if (!working && first?._tag === "Tool" && others.length === 0) {
+    return <ToolLine step={first} waiting={false} renderLink={renderLink} />;
+  }
   return (
     <Collapsible.Root {...panel}>
-      <Collapsible.Trigger className="flex w-fit items-center gap-1 rounded-md text-left text-subtle select-none focus-ring">
-        {active || steps.some(isRunning) ? (
+      <Collapsible.Trigger className="group/toggle group/block block max-w-full rounded-md text-left select-none focus-ring">
+        {working ? (
           <CurrentStep steps={steps} anyRunning={anyRunning} waiting={steps.some(isWaiting)} />
         ) : (
           <Summary steps={steps} />
         )}
-        <Collapsible.Indicator />
       </Collapsible.Trigger>
       <Collapsible.Panel>
-        <div className="mt-2 flex flex-col gap-2 border-l border-default pl-3 text-subtle">
-          {steps.map((step, index) =>
-            step._tag === "Tool" ? (
-              <ToolLine key={step.id} step={step} waiting={isWaiting(step)} renderLink={renderLink} />
-            ) : (
-              <StepLine key={index} look={THINKING}>
-                <div className="min-w-0 flex-1">
-                  <TextPart
-                    text={step.text}
-                    streaming={active && index === steps.length - 1}
-                    renderLink={renderLink}
-                  />
-                </div>
-              </StepLine>
-            ),
-          )}
-        </div>
+        <ol className="mt-2 ml-6 pr-0.5 pb-0.5">
+          {steps.map((step, index) => (
+            <li key={step._tag === "Tool" ? step.id : index} className="timeline-item chat-text">
+              {step._tag === "Tool" ? (
+                <ToolLine step={step} waiting={isWaiting(step)} renderLink={renderLink} />
+              ) : (
+                <StepLine look={THINKING}>
+                  <div className="min-w-0 flex-1">
+                    <TextPart
+                      text={step.text}
+                      streaming={active && index === steps.length - 1}
+                      renderLink={renderLink}
+                    />
+                  </div>
+                </StepLine>
+              )}
+            </li>
+          ))}
+        </ol>
       </Collapsible.Panel>
     </Collapsible.Root>
   );

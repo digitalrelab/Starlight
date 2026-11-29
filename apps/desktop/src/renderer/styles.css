@@ -17,6 +17,37 @@
   line-height: 1.6;
 }
 
+@utility single-line {
+  min-width: 0;
+
+  & p {
+    overflow: clip;
+    overflow-clip-margin: 2px;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+}
+
+@utility timeline-item {
+  --timeline-icon: 14px;
+  --timeline-clearance: 2px;
+  position: relative;
+
+  &:not(:last-child) {
+    padding-bottom: 0.5rem;
+  }
+
+  &:not(:last-child)::after {
+    content: "";
+    position: absolute;
+    top: calc((1lh + var(--timeline-icon)) / 2 + var(--timeline-clearance));
+    bottom: calc((var(--timeline-icon) - 1lh) / 2 + var(--timeline-clearance));
+    left: calc((var(--timeline-icon) - 1px) / 2);
+    width: 1px;
+    background-color: var(--border-color-input);
+  }
+}
+
 :root[data-chat-font="sans"] {
   --chat-font: var(--font-sans);
 }

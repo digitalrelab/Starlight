@@ -2,7 +2,7 @@ import { linkTargetOf, type RepositoryHead } from "@starlight/contracts";
 import { Effect, Result, Schema } from "effect";
 import { Projects } from "#projects.ts";
 import { type ReadableRepository, Repositories } from "#repositories.ts";
-import { type AgentChat, linkTo, plain, refOfLink, text, tool, ToolFailed } from "./tool.ts";
+import { type AgentChat, linkTo, phrase, plain, refOfLink, text, tool, ToolFailed } from "./tool.ts";
 
 const CHANGE_LIMIT = 200;
 const STATUS_CONCURRENCY = 8;
@@ -40,9 +40,11 @@ const nameIn = (link: string | undefined) => {
   return path.split("/").findLast((segment) => segment !== "");
 };
 
-const titled = (action: string, link: string | undefined) => {
+const readTitle = (what: string, link: string | undefined) => {
   const name = nameIn(link);
-  return Effect.succeed(`${action} ${name === undefined ? "the repository" : `“${plain(name)}”`}`);
+  return Effect.succeed(
+    phrase("Read", `${what} ${name === undefined ? "the repository" : `“${plain(name)}”`}`),
+  );
 };
 
 export const makeGitTools = Effect.gen(function* () {
@@ -90,7 +92,7 @@ export const makeGitTools = Effect.gen(function* () {
           }),
         ),
       }),
-      () => Effect.succeed("Checked what changed in Git"),
+      () => Effect.succeed(phrase("Check", "what changed in Git")),
       (chat, { link }) =>
         Effect.gen(function* () {
           const pathOf = yield* projects.pathsIn(chat.workingProjectId);
@@ -137,7 +139,7 @@ export const makeGitTools = Effect.gen(function* () {
         ),
       }),
       (_chat, { link, commit }) =>
-        titled(commit === undefined ? "Read the changes in" : `Read commit ${commit} in`, link),
+        readTitle(commit === undefined ? "the changes in" : `commit ${commit} in`, link),
       (chat, { link, commit = null }) =>
         Effect.gen(function* () {
           const { repository, ref } = yield* find(chat, link);
@@ -159,7 +161,7 @@ export const makeGitTools = Effect.gen(function* () {
           LogLimit.annotate({ description: `How many commits to show, ${LOG_LIMIT} at most.` }),
         ),
       }),
-      (_chat, { link }) => titled("Read the history of", link),
+      (_chat, { link }) => readTitle("the history of", link),
       (chat, { link, limit = DEFAULT_LOG_LIMIT }) =>
         Effect.gen(function* () {
           const { repository, ref } = yield* find(chat, link);

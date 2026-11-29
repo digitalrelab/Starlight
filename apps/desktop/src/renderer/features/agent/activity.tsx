@@ -11,10 +11,11 @@ export const THINKING: ActivityLook = { icon: Brain03Icon, running: "Thinking…
 interface Props {
   readonly waiting?: boolean;
   readonly look?: ActivityLook | undefined;
+  readonly toggles?: boolean;
 }
 
-export const Activity = ({ waiting = false, look = THINKING }: Props) => (
-  <StepLine as="span" look={waiting ? WAITING : look}>
+export const Activity = ({ waiting = false, look = THINKING, toggles = false }: Props) => (
+  <StepLine as="span" look={waiting ? WAITING : look} toggles={toggles}>
     {waiting ? (
       <span className="text-subtle">Waiting for your OK…</span>
     ) : (

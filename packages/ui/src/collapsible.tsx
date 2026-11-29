@@ -2,7 +2,7 @@ import { ArrowRight01Icon } from "@hugeicons-pro/core-stroke-rounded";
 import { Collapsible as BaseCollapsible } from "@base-ui/react";
 import { cn } from "cn";
 import type { ComponentProps } from "react";
-import { Icon } from "./icon.tsx";
+import { Icon, type IconProps } from "./icon.tsx";
 
 interface TriggerProps extends Omit<ComponentProps<typeof BaseCollapsible.Trigger>, "className"> {
   readonly className?: string;
@@ -26,10 +26,14 @@ const Panel = ({ className, ...props }: PanelProps) => (
   />
 );
 
-const Indicator = () => (
+const Indicator = ({ className, ...props }: Omit<IconProps, "icon">) => (
   <Icon
     icon={ArrowRight01Icon}
-    className="text-subtle transition-transform duration-200 group-data-[panel-open]:rotate-90"
+    className={cn(
+      "text-subtle transition-transform duration-200 group-data-[panel-open]:rotate-90",
+      className,
+    )}
+    {...props}
   />
 );
 

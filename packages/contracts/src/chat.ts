@@ -50,12 +50,21 @@ export const EditedFile = Schema.Struct({
 });
 export type EditedFile = typeof EditedFile.Type;
 
+export const StepVerb = Schema.Literals(["Check", "Edit", "List", "Read", "Search", "Search for", "Use"]);
+export type StepVerb = typeof StepVerb.Type;
+
+export const StepTitle = Schema.Union([
+  Schema.TaggedStruct("Command", { command: Schema.String, withSecrets: Schema.Boolean }),
+  Schema.TaggedStruct("Phrase", { verb: StepVerb, object: Schema.String }),
+]);
+export type StepTitle = typeof StepTitle.Type;
+
 export const MessagePart = Schema.Union([
   Schema.TaggedStruct("Text", { text: Schema.String }),
   Schema.TaggedStruct("Thinking", { text: Schema.String }),
   Schema.TaggedStruct("Tool", {
     id: Schema.String,
-    title: Schema.String,
+    title: Schema.Union([StepTitle, Schema.String]),
     action: Schema.optionalKey(AgentActionKind),
     status: Schema.Literals(["running", "done", "failed"]),
     edits: Schema.optionalKey(Schema.Array(EditedFile)),
@@ -87,7 +96,7 @@ export const DraftChange = Schema.Union([
   Schema.TaggedStruct("ThinkingAppended", { text: Schema.String }),
   Schema.TaggedStruct("ToolStarted", {
     id: Schema.String,
-    title: Schema.String,
+    title: StepTitle,
     action: Schema.optionalKey(AgentActionKind),
   }),
   Schema.TaggedStruct("ToolFinished", {
