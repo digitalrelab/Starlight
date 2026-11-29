@@ -7,12 +7,10 @@ const RESTART_DELAY = Schedule.min([Schedule.exponential("1 second"), Schedule.s
 );
 
 export const keepRunning =
-  (name: string, beforeRestart: Effect.Effect<void> = Effect.void) =>
+  (name: string) =>
   <A, E, R>(task: Effect.Effect<A, E, R>) =>
     task.pipe(
-      Effect.tapCause((cause) =>
-        Effect.andThen(Effect.logWarning(`${name} failed and will restart`, cause), beforeRestart),
-      ),
+      Effect.tapCause((cause) => Effect.logWarning(`${name} failed and will restart`, cause)),
       Effect.sandbox,
       Effect.retry(RESTART_DELAY),
       Effect.eventually,
