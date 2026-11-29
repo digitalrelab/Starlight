@@ -72,7 +72,6 @@ export {
   colorNamed,
   DirectoryMissing,
   entryKey,
-  entryName,
   entryRefOf,
   fileKindOf,
   groupOf,
