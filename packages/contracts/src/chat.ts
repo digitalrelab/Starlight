@@ -29,7 +29,6 @@ export type ChatStatus = typeof ChatStatus.Type;
 export const ChatSummary = Schema.Struct({
   ...Chat.fields,
   status: ChatStatus,
-  favorite: Schema.Boolean,
 });
 export type ChatSummary = typeof ChatSummary.Type;
 

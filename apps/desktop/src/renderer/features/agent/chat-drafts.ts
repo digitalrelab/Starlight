@@ -31,7 +31,7 @@ export const useDraftTitle = (chatId: string) =>
 
 export const useDraftChats = () => useStore(draftChats);
 
-export const findDraftChat = (id: string) => draftChats.get().find((draft) => draft.id === id);
+const findDraftChat = (id: string) => draftChats.get().find((draft) => draft.id === id);
 
 export const discardDraftChat = (id: string) => {
   chatDraft(id).set("");

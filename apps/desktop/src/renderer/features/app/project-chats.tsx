@@ -6,8 +6,6 @@ import { ChatList } from "#renderer/features/agent/chat-list/chat-list.tsx";
 import { useFavorites } from "#renderer/features/favorites/favorites.ts";
 import { useStarlight } from "#renderer/lib/context.ts";
 
-const sectionOf = () => "Chats";
-
 interface Props {
   readonly projectId: string;
   readonly viewport: HTMLElement | null;
@@ -26,5 +24,5 @@ export const ProjectChats = ({ projectId, viewport }: Props) => {
     drafts.filter((draft) => draft.projectId === projectId),
   );
 
-  return <ChatList key={projectId} viewport={viewport} items={items} sectionOf={sectionOf} />;
+  return <ChatList key={projectId} viewport={viewport} items={items} />;
 };

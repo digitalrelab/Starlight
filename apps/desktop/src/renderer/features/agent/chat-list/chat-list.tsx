@@ -14,35 +14,28 @@ import { type ChatListItem, useOpenChatItemId } from "./chat-items.ts";
 import { useConfirmDeleteChats } from "./delete-chats.tsx";
 import { DraftChatItem } from "./draft-chat-item.tsx";
 import { type RowActions, type RowSelectionOptions, useRowSelection } from "./row-selection.tsx";
-import { type SectionOf, useHeldSections } from "./use-held-sections.ts";
+import { useHeldOrder } from "./use-held-order.ts";
 import { VisibleRows } from "./visible-rows.tsx";
 
 const ROW_HEIGHT = 32;
 const HEADING_HEIGHT = 28;
-const SECTION_SPACE = 15;
+const TITLE = "Chats";
 
 interface ChatRowProps extends RowSelectionOptions {
   readonly chat: ChatSummary;
   readonly age: string;
-  readonly projectName: string | undefined;
 }
 
-const ChatRow = memo(({ chat, age, projectName, ...options }: ChatRowProps) => (
-  <ChatItem
-    chat={chat}
-    age={age}
-    projectName={projectName}
-    rowSelection={useRowSelection(chat.id, options)}
-  />
+const ChatRow = memo(({ chat, age, ...options }: ChatRowProps) => (
+  <ChatItem chat={chat} age={age} rowSelection={useRowSelection(chat.id, options)} />
 ));
 
 interface DraftRowProps extends RowSelectionOptions {
   readonly draft: DraftChat;
-  readonly projectName: string | undefined;
 }
 
-const DraftRow = memo(({ draft, projectName, ...options }: DraftRowProps) => (
-  <DraftChatItem draft={draft} projectName={projectName} rowSelection={useRowSelection(draft.id, options)} />
+const DraftRow = memo(({ draft, ...options }: DraftRowProps) => (
+  <DraftChatItem draft={draft} rowSelection={useRowSelection(draft.id, options)} />
 ));
 
 const useStableActions = (actions: RowActions): RowActions => {
@@ -54,22 +47,14 @@ const useStableActions = (actions: RowActions): RowActions => {
   return stable;
 };
 
-const isFavorite = (item: ChatListItem) => item.kind === "chat" && item.chat.favorite;
-
 interface Props {
   readonly viewport: HTMLElement | null;
   readonly items: ReadonlyArray<ChatListItem>;
-  readonly sectionOf: SectionOf;
-  readonly firstSection?: string;
-  readonly projectNameOf?: (projectId: string) => string | undefined;
 }
 
-export const ChatList = ({ viewport, items: latest, sectionOf, firstSection, projectNameOf }: Props) => {
+export const ChatList = ({ viewport, items: latest }: Props) => {
   const [selection] = useState(createSelection);
-  const held = useHeldSections(latest, sectionOf, selection);
-  const isFirst = (title: string) => Number(title === firstSection);
-  const sections = held.sections.toSorted(([a], [b]) => isFirst(b) - isFirst(a));
-  const items = sections.flatMap(([, rows]) => rows);
+  const { items, onPointerOver } = useHeldOrder(latest, selection);
   const now = useNow(MINUTE_MS);
   const confirmDeleteChats = useConfirmDeleteChats();
   const openId = useOpenChatItemId();
@@ -88,33 +73,22 @@ export const ChatList = ({ viewport, items: latest, sectionOf, firstSection, pro
   const confirmDelete = (targets: ReadonlyArray<ChatListItem>) => {
     const idsOf = (kind: ChatListItem["kind"]) =>
       targets.filter((item) => item.kind === kind).map(({ id }) => id);
-    confirmDeleteChats({
-      chats: idsOf("chat"),
-      drafts: idsOf("draft"),
-      favorites: targets.filter(isFavorite).length,
-    });
+    confirmDeleteChats({ chats: idsOf("chat"), drafts: idsOf("draft") });
   };
 
-  const menuFor = (title: string, rows: ReadonlyArray<ChatListItem>) => {
-    const targets = rows.filter((item) => !isFavorite(item));
-    if (targets.length === 0) return undefined;
-    return {
-      label: `${title} actions`,
-      items: (
-        <>
-          <Menu.Item
-            icon={CheckmarkCircle02Icon}
-            onClick={() => selection.replace(targets.map(({ id }) => id))}
-          >
-            Select All
-          </Menu.Item>
-          <Menu.Separator />
-          <Menu.Item icon={Delete02Icon} onClick={() => confirmDelete(targets)}>
-            Delete All
-          </Menu.Item>
-        </>
-      ),
-    };
+  const menu = {
+    label: `${TITLE} actions`,
+    items: (
+      <>
+        <Menu.Item icon={CheckmarkCircle02Icon} onClick={() => selection.replace(ids)}>
+          Select All
+        </Menu.Item>
+        <Menu.Separator />
+        <Menu.Item icon={Delete02Icon} onClick={() => confirmDelete(items)}>
+          Delete All
+        </Menu.Item>
+      </>
+    ),
   };
 
   const actions = useStableActions({
@@ -137,20 +111,15 @@ export const ChatList = ({ viewport, items: latest, sectionOf, firstSection, pro
     actions.deleteSelected();
   };
 
-  const rows = sections.flatMap(([title, sectionItems], index) => [
+  const rows = [
     {
-      key: `heading:${title}`,
-      height: HEADING_HEIGHT + (index > 0 ? SECTION_SPACE : 0),
+      key: "heading",
+      height: HEADING_HEIGHT,
       glides: false,
-      content: <NavHeading title={title} menu={menuFor(title, sectionItems)} />,
+      content: <NavHeading title={TITLE} menu={menu} />,
     },
-    ...sectionItems.map((item) => {
-      const options = {
-        projectName: projectNameOf?.(item.projectId),
-        selection,
-        actions,
-        open: item.id === openId,
-      };
+    ...items.map((item) => {
+      const options = { selection, actions, open: item.id === openId };
       return {
         key: item.id,
         height: ROW_HEIGHT,
@@ -163,9 +132,9 @@ export const ChatList = ({ viewport, items: latest, sectionOf, firstSection, pro
           ),
       };
     }),
-  ]);
+  ];
 
-  return rows.length > 0 ? (
-    <VisibleRows rows={rows} viewport={viewport} onKeyDown={onKeyDown} onPointerOver={held.onPointerOver} />
+  return items.length > 0 ? (
+    <VisibleRows rows={rows} viewport={viewport} onKeyDown={onKeyDown} onPointerOver={onPointerOver} />
   ) : null;
 };

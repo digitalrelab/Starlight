@@ -7,7 +7,7 @@ export const DraftGlyph = () => (
   <Icon icon={PencilEdit01Icon} role="img" aria-label="Draft" className="text-warning" />
 );
 
-export const StatusMark = ({ status }: { readonly status: Exclude<ChatStatus, "idle"> }) => {
+const StatusMark = ({ status }: { readonly status: Exclude<ChatStatus, "idle"> }) => {
   switch (status) {
     case "waiting":
       return <Icon icon={HelpCircleIcon} role="img" aria-label="Needs your OK" className="text-warning" />;

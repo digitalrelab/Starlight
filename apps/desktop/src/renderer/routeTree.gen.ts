@@ -13,7 +13,6 @@ import { Route as IndexRouteImport } from './routes/index'
 import { Route as SplatRouteImport } from './routes/$'
 import { Route as AppRouteImport } from './routes/_app'
 import { Route as SettingsRouteImport } from './routes/settings'
-import { Route as AppAgentRouteImport } from './routes/_app.agent'
 import { Route as SettingsIndexRouteImport } from './routes/settings.index'
 import { Route as SettingsAppearanceRouteImport } from './routes/settings.appearance'
 import { Route as SettingsChatRouteImport } from './routes/settings.chat'
@@ -26,6 +25,7 @@ import { Route as SettingsUsageRouteImport } from './routes/settings.usage'
 import { Route as AppPProjectIdRouteImport } from './routes/_app.p.$projectId'
 import { Route as SettingsProjectsProjectIdRouteImport } from './routes/settings.projects.$projectId'
 import { Route as AppPProjectIdIndexRouteImport } from './routes/_app.p.$projectId.index'
+import { Route as AppPProjectIdAgentRouteImport } from './routes/_app.p.$projectId.agent'
 import { Route as AppPProjectIdChatsChatIdRouteImport } from './routes/_app.p.$projectId.chats.$chatId'
 
 const IndexRoute = IndexRouteImport.update({
@@ -46,11 +46,6 @@ const SettingsRoute = SettingsRouteImport.update({
   id: '/settings',
   path: '/settings',
   getParentRoute: () => rootRouteImport,
-} as any)
-const AppAgentRoute = AppAgentRouteImport.update({
-  id: '/agent',
-  path: '/agent',
-  getParentRoute: () => AppRoute,
 } as any)
 const SettingsIndexRoute = SettingsIndexRouteImport.update({
   id: '/',
@@ -113,6 +108,11 @@ const AppPProjectIdIndexRoute = AppPProjectIdIndexRouteImport.update({
   path: '/',
   getParentRoute: () => AppPProjectIdRoute,
 } as any)
+const AppPProjectIdAgentRoute = AppPProjectIdAgentRouteImport.update({
+  id: '/agent',
+  path: '/agent',
+  getParentRoute: () => AppPProjectIdRoute,
+} as any)
 const AppPProjectIdChatsChatIdRoute =
   AppPProjectIdChatsChatIdRouteImport.update({
     id: '/chats/$chatId',
@@ -124,7 +124,6 @@ export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
   '/$': typeof SplatRoute
   '/settings': typeof SettingsRouteWithChildren
-  '/agent': typeof AppAgentRoute
   '/settings/appearance': typeof SettingsAppearanceRoute
   '/settings/chat': typeof SettingsChatRoute
   '/settings/connections': typeof SettingsConnectionsRoute
@@ -136,13 +135,13 @@ export interface FileRoutesByFullPath {
   '/settings/': typeof SettingsIndexRoute
   '/p/$projectId': typeof AppPProjectIdRouteWithChildren
   '/settings/projects/$projectId': typeof SettingsProjectsProjectIdRoute
+  '/p/$projectId/agent': typeof AppPProjectIdAgentRoute
   '/p/$projectId/': typeof AppPProjectIdIndexRoute
   '/p/$projectId/chats/$chatId': typeof AppPProjectIdChatsChatIdRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
   '/$': typeof SplatRoute
-  '/agent': typeof AppAgentRoute
   '/settings/appearance': typeof SettingsAppearanceRoute
   '/settings/chat': typeof SettingsChatRoute
   '/settings/connections': typeof SettingsConnectionsRoute
@@ -153,6 +152,7 @@ export interface FileRoutesByTo {
   '/settings/usage': typeof SettingsUsageRoute
   '/settings': typeof SettingsIndexRoute
   '/settings/projects/$projectId': typeof SettingsProjectsProjectIdRoute
+  '/p/$projectId/agent': typeof AppPProjectIdAgentRoute
   '/p/$projectId': typeof AppPProjectIdIndexRoute
   '/p/$projectId/chats/$chatId': typeof AppPProjectIdChatsChatIdRoute
 }
@@ -162,7 +162,6 @@ export interface FileRoutesById {
   '/$': typeof SplatRoute
   '/_app': typeof AppRouteWithChildren
   '/settings': typeof SettingsRouteWithChildren
-  '/_app/agent': typeof AppAgentRoute
   '/settings/appearance': typeof SettingsAppearanceRoute
   '/settings/chat': typeof SettingsChatRoute
   '/settings/connections': typeof SettingsConnectionsRoute
@@ -174,6 +173,7 @@ export interface FileRoutesById {
   '/settings/': typeof SettingsIndexRoute
   '/_app/p/$projectId': typeof AppPProjectIdRouteWithChildren
   '/settings/projects/$projectId': typeof SettingsProjectsProjectIdRoute
+  '/_app/p/$projectId/agent': typeof AppPProjectIdAgentRoute
   '/_app/p/$projectId/': typeof AppPProjectIdIndexRoute
   '/_app/p/$projectId/chats/$chatId': typeof AppPProjectIdChatsChatIdRoute
 }
@@ -183,7 +183,6 @@ export interface FileRouteTypes {
     | '/'
     | '/$'
     | '/settings'
-    | '/agent'
     | '/settings/appearance'
     | '/settings/chat'
     | '/settings/connections'
@@ -195,13 +194,13 @@ export interface FileRouteTypes {
     | '/settings/'
     | '/p/$projectId'
     | '/settings/projects/$projectId'
+    | '/p/$projectId/agent'
     | '/p/$projectId/'
     | '/p/$projectId/chats/$chatId'
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/'
     | '/$'
-    | '/agent'
     | '/settings/appearance'
     | '/settings/chat'
     | '/settings/connections'
@@ -212,6 +211,7 @@ export interface FileRouteTypes {
     | '/settings/usage'
     | '/settings'
     | '/settings/projects/$projectId'
+    | '/p/$projectId/agent'
     | '/p/$projectId'
     | '/p/$projectId/chats/$chatId'
   id:
@@ -220,7 +220,6 @@ export interface FileRouteTypes {
     | '/$'
     | '/_app'
     | '/settings'
-    | '/_app/agent'
     | '/settings/appearance'
     | '/settings/chat'
     | '/settings/connections'
@@ -232,6 +231,7 @@ export interface FileRouteTypes {
     | '/settings/'
     | '/_app/p/$projectId'
     | '/settings/projects/$projectId'
+    | '/_app/p/$projectId/agent'
     | '/_app/p/$projectId/'
     | '/_app/p/$projectId/chats/$chatId'
   fileRoutesById: FileRoutesById
@@ -272,13 +272,6 @@ declare module '@tanstack/react-router' {
       fullPath: '/settings'
       preLoaderRoute: typeof SettingsRouteImport
       parentRoute: typeof rootRouteImport
-    }
-    '/_app/agent': {
-      id: '/_app/agent'
-      path: '/agent'
-      fullPath: '/agent'
-      preLoaderRoute: typeof AppAgentRouteImport
-      parentRoute: typeof AppRoute
     }
     '/settings/': {
       id: '/settings/'
@@ -364,6 +357,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AppPProjectIdIndexRouteImport
       parentRoute: typeof AppPProjectIdRoute
     }
+    '/_app/p/$projectId/agent': {
+      id: '/_app/p/$projectId/agent'
+      path: '/agent'
+      fullPath: '/p/$projectId/agent'
+      preLoaderRoute: typeof AppPProjectIdAgentRouteImport
+      parentRoute: typeof AppPProjectIdRoute
+    }
     '/_app/p/$projectId/chats/$chatId': {
       id: '/_app/p/$projectId/chats/$chatId'
       path: '/chats/$chatId'
@@ -375,11 +375,13 @@ declare module '@tanstack/react-router' {
 }
 
 interface AppPProjectIdRouteChildren {
+  AppPProjectIdAgentRoute: typeof AppPProjectIdAgentRoute
   AppPProjectIdIndexRoute: typeof AppPProjectIdIndexRoute
   AppPProjectIdChatsChatIdRoute: typeof AppPProjectIdChatsChatIdRoute
 }
 
 const AppPProjectIdRouteChildren: AppPProjectIdRouteChildren = {
+  AppPProjectIdAgentRoute: AppPProjectIdAgentRoute,
   AppPProjectIdIndexRoute: AppPProjectIdIndexRoute,
   AppPProjectIdChatsChatIdRoute: AppPProjectIdChatsChatIdRoute,
 }
@@ -389,12 +391,10 @@ const AppPProjectIdRouteWithChildren = AppPProjectIdRoute._addFileChildren(
 )
 
 interface AppRouteChildren {
-  AppAgentRoute: typeof AppAgentRoute
   AppPProjectIdRoute: typeof AppPProjectIdRouteWithChildren
 }
 
 const AppRouteChildren: AppRouteChildren = {
-  AppAgentRoute: AppAgentRoute,
   AppPProjectIdRoute: AppPProjectIdRouteWithChildren,
 }
 
