@@ -58,9 +58,8 @@ const DeleteChatsDialog = ({ title, chats, drafts, favorites = 0, open, onOpenCh
       open={open}
       onOpenChange={onOpenChange}
       action={actionOf(chats.length, drafts.length)}
-      subject={
-        title === undefined ? counts.join(" and ") : <span className="block max-w-56 truncate">{title}</span>
-      }
+      subject={title ?? counts.join(" and ")}
+      shortenSubject
       message={messageOf(favorites)}
       icon={Delete02Icon}
       onConfirm={async () => {
