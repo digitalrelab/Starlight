@@ -7,6 +7,9 @@ import type { Use } from "./scope.ts";
 
 export const storable = (value: PropertyValue) => (typeof value === "boolean" ? Number(value) : value);
 
+export const containing = (sql: SqlClient.SqlClient, text: string) =>
+  sql`instr(lower(value), lower(${text})) > 0`;
+
 export const replaceProperties = (
   sql: SqlClient.SqlClient,
   fact: FactName,

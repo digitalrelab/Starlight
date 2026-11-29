@@ -19,7 +19,6 @@ import {
   ChatSummary,
   ModelUnavailable,
 } from "./chat.ts";
-import { Condition } from "./condition.ts";
 import { DiskUsage } from "./disk.ts";
 import { LinkUpdate } from "./link-update.ts";
 import { LocatedEntry } from "./location.ts";
@@ -38,12 +37,12 @@ import {
   ProjectNotFound,
 } from "./errors.ts";
 import { Favorite, FavoriteError } from "./favorite.ts";
-import { FilteredPage, FilterQuery } from "./filter.ts";
+import { FilteredPage, FilterQuery, FilterScope, ValueQuery } from "./filter.ts";
 import { GitHubDeviceCode, GitHubStatus, GitSetupFailed, GitStatus } from "./git.ts";
 import { EntryRef, ProjectId, SourceKey } from "./ids.ts";
 import { IgnorePattern } from "./ignore.ts";
 import { FileDetails, FileSource, FileVersion, Media, MediaUpdate } from "./media.ts";
-import { PropertyKey } from "./property.ts";
+import { PropertyKey, PropertyValue } from "./property.ts";
 import { GitSetting, Repository, RepositoryId, RepositoryOption } from "./repository.ts";
 import { EntryMatch, ReferenceMatch, SearchQuery } from "./search.ts";
 import { UpdateChanges, UpdaterState } from "./update.ts";
@@ -154,12 +153,13 @@ export class HostRpcs extends RpcGroup.make(
     error: DirectoryError,
   }),
   Rpc.make("ListPresentProperties", {
-    payload: {
-      ...DirectoryRequest,
-      where: Schema.NullOr(Condition),
-      includeHidden: Schema.Boolean,
-    },
+    payload: { ...DirectoryRequest, scope: FilterScope },
     success: Schema.Array(PropertyKey),
+    error: DirectoryError,
+  }),
+  Rpc.make("ListPropertyValues", {
+    payload: { ...DirectoryRequest, query: ValueQuery },
+    success: Schema.Array(PropertyValue),
     error: DirectoryError,
   }),
   Rpc.make("LocateEntry", {

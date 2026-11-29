@@ -1,13 +1,22 @@
 import type { Entry, EntryRef, Media } from "@starlight/client";
-import { useQuery, useSuspenseQuery } from "@tanstack/react-query";
+import { useQuery } from "@tanstack/react-query";
 import { useStarlight } from "#renderer/lib/context.ts";
 
-const byFileId = (media: ReadonlyArray<Media>): ReadonlyMap<Entry["fileId"], Media> =>
+export type MediaByFile = ReadonlyMap<Entry["fileId"], Media>;
+
+const NO_MEDIA: MediaByFile = new Map();
+
+export const byFileId = (media: ReadonlyArray<Media>): MediaByFile =>
   new Map(media.map((item) => [item.fileId, item]));
 
 export const useDirectoryMedia = (projectId: string, directory: EntryRef | null, enabled = true) => {
   const { queries } = useStarlight();
-  return useQuery({ ...queries.media(projectId, directory), select: byFileId, enabled }).data;
+  const { data, isError } = useQuery({
+    ...queries.media(projectId, directory),
+    select: byFileId,
+    enabled,
+  });
+  return data ?? (isError ? NO_MEDIA : undefined);
 };
 
 export const useEntryMedia = (projectId: string, directory: EntryRef, { fileId }: Entry) => {
@@ -16,9 +25,4 @@ export const useEntryMedia = (projectId: string, directory: EntryRef, { fileId }
     ...queries.media(projectId, directory),
     select: (media) => media.find((item) => item.fileId === fileId),
   }).data;
-};
-
-export const useSuspenseDirectoryMedia = (projectId: string, directory: EntryRef | null) => {
-  const { queries } = useStarlight();
-  return useSuspenseQuery({ ...queries.media(projectId, directory), select: byFileId }).data;
 };

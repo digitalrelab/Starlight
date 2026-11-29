@@ -23,4 +23,15 @@ export const entryName = ({ id }: EntryRef) => id.slice(id.lastIndexOf("/") + 1)
 
 export const entryKey = ({ source, id }: EntryRef) => JSON.stringify([source, id]);
 
+export const entryRefOf = (key: string): EntryRef | null => {
+  try {
+    const [source, id, ...rest]: ReadonlyArray<unknown> = JSON.parse(key);
+    return typeof source === "string" && typeof id === "string" && rest.length === 0
+      ? EntryRef.make({ source: SourceId.make(source), id: EntryId.make(id) })
+      : null;
+  } catch {
+    return null;
+  }
+};
+
 export const LocalSource = SourceId.make("local");

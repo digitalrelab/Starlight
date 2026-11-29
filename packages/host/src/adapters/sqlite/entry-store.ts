@@ -4,7 +4,7 @@ import { Array as Arr, Effect, Layer, Option, Schema } from "effect";
 import { SqlClient, SqlSchema } from "effect/sql";
 import { BATCH_SIZE, batched } from "./batched.ts";
 import { visible } from "./conditions.ts";
-import { listEntries, presentProperties } from "./entry-listing.ts";
+import { listEntries, presentProperties, propertyValues } from "./entry-listing.ts";
 import { ENTRY_COLUMNS, EntryRow, toEntry } from "./entry-rows.ts";
 import { searchEntries } from "./entry-search.ts";
 import { wordsOf } from "./entry-words.ts";
@@ -208,6 +208,7 @@ export const SqliteEntryStoreLive = Layer.effect(EntryStore)(
       search: (query) => Effect.orDie(searchEntries(sql, query)),
       list: (query) => Effect.orDie(listEntries(sql, query)),
       presentProperties: (filter) => Effect.orDie(presentProperties(sql, filter)),
+      propertyValues: (query) => Effect.orDie(propertyValues(sql, query)),
       remove: (source, ids, keep) =>
         sql
           .withTransaction(

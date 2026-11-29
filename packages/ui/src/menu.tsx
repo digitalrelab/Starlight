@@ -1,7 +1,17 @@
-import { Tick02Icon } from "@hugeicons-pro/core-stroke-rounded";
+import { ArrowRight01Icon, Tick02Icon } from "@hugeicons-pro/core-stroke-rounded";
 import { ContextMenu as BaseContextMenu, Menu as BaseMenu } from "@base-ui/react";
 import { cn } from "cn";
-import { type ComponentProps, createContext, type ReactNode, use, useRef, useState } from "react";
+import {
+  type ComponentProps,
+  createContext,
+  type KeyboardEvent,
+  type ReactElement,
+  type ReactNode,
+  use,
+  useRef,
+  useState,
+} from "react";
+import { Button } from "./button.tsx";
 import { isEditable } from "./editable.ts";
 import { type Glyph, Icon, renderGlyph } from "./icon.tsx";
 import { listBody, listGroupLabel, listItem } from "./list.tsx";
@@ -11,17 +21,33 @@ import { PopupScope, ScopedPopup } from "./popup-scope.tsx";
 
 const POSITIONING = { align: "start", sideOffset: 4, collisionPadding: 8 } as const;
 
+interface Search {
+  readonly placeholder: string;
+  readonly empty: string;
+}
+
 interface FilterState {
+  readonly search: Search | undefined;
   readonly query: string;
   readonly width: number | null;
   readonly lock: (width: number) => void;
 }
 
-const FilterContext = createContext<FilterState>({ query: "", width: null, lock: () => {} });
+const FilterContext = createContext<FilterState>({
+  search: undefined,
+  query: "",
+  width: null,
+  lock: () => {},
+});
 
 type Settle = (onOpenChangeComplete?: (open: boolean) => void) => (open: boolean) => void;
 
-const Filter = ({ children }: { readonly children: (settle: Settle) => ReactNode }) => {
+interface FilterProps {
+  readonly search?: Search | undefined;
+  readonly children: (settle: Settle) => ReactNode;
+}
+
+const Filter = ({ search, children }: FilterProps) => {
   const [query, setQuery] = useState("");
   const [width, setWidth] = useState<number | null>(null);
   const settle: Settle = (onOpenChangeComplete) => (open) => {
@@ -34,12 +60,13 @@ const Filter = ({ children }: { readonly children: (settle: Settle) => ReactNode
   return (
     <BaseMenu.FilterProvider
       value={query}
+      filter={search ? null : undefined}
       autoHighlight
       onValueChange={(value, { reason }) => {
         if (reason !== "popup-close") setQuery(value);
       }}
     >
-      <FilterContext value={{ query, width, lock: (next) => setWidth((current) => current ?? next) }}>
+      <FilterContext value={{ search, query, width, lock: (next) => setWidth((current) => current ?? next) }}>
         {children(settle)}
       </FilterContext>
     </BaseMenu.FilterProvider>
@@ -48,10 +75,11 @@ const Filter = ({ children }: { readonly children: (settle: Settle) => ReactNode
 
 interface BodyProps {
   readonly finalFocus?: (() => HTMLElement | null) | undefined;
-  readonly children: ReactNode;
+  readonly className?: string | undefined;
+  readonly children: ReactNode | ((query: string) => ReactNode);
 }
 
-const Body = ({ finalFocus, children }: BodyProps) => {
+const Body = ({ finalFocus, className, children }: BodyProps) => {
   const filter = use(FilterContext);
   const popup = useRef<HTMLDivElement>(null);
   const list = useRef<HTMLDivElement>(null);
@@ -61,35 +89,53 @@ const Body = ({ finalFocus, children }: BodyProps) => {
     <BaseMenu.Popup
       ref={popup}
       finalFocus={finalFocus && (() => (focusMoved() ? false : finalFocus()))}
-      className={cn(popupSurface, "flex max-h-(--available-height) min-w-48 flex-col overflow-hidden")}
+      className={cn(
+        popupSurface,
+        "flex max-h-(--available-height) min-w-48 flex-col overflow-hidden",
+        className,
+      )}
     >
       <ScopedPopup />
       <BaseMenu.Input
-        aria-label="Filter"
-        placeholder="Filter…"
+        aria-label={filter.search?.placeholder ?? "Filter"}
+        placeholder={filter.search?.placeholder ?? "Filter…"}
         onChange={() => list.current && filter.lock(list.current.offsetWidth)}
         className={cn(
           "h-10 shrink-0 border-b border-default bg-transparent px-3.5 outline-none placeholder:text-subtlest",
-          filter.query === "" && "sr-only",
+          !filter.search && filter.query === "" && "sr-only",
         )}
       />
-      <BaseMenu.Empty className="px-3.5 py-2 text-subtlest">No matches</BaseMenu.Empty>
+      {filter.search ? null : (
+        <BaseMenu.Empty className="px-3.5 py-2 text-subtlest">No matches</BaseMenu.Empty>
+      )}
       <BaseMenu.List
         ref={list}
         style={{ minWidth: filter.width ?? undefined }}
         data-filtering={filter.query === "" ? undefined : ""}
-        className={cn("group/list", listBody)}
+        className={cn("group/list overflow-y-auto", listBody)}
       >
-        {children}
+        {typeof children === "function" ? children(filter.query.trim()) : children}
+        {filter.search ? (
+          <p
+            role="status"
+            className="hidden min-h-8 items-center px-2 text-subtlest [:not(:has([role^=menuitem],[aria-busy]))>&]:flex"
+          >
+            {filter.query === "" ? filter.search.empty : "No matches"}
+          </p>
+        ) : null}
       </BaseMenu.List>
     </BaseMenu.Popup>
   );
 };
 
-const Root = ({ onOpenChangeComplete, ...props }: ComponentProps<typeof BaseMenu.Root>) => (
+interface RootProps extends ComponentProps<typeof BaseMenu.Root> {
+  readonly search?: Search | undefined;
+}
+
+const Root = ({ search, onOpenChangeComplete, ...props }: RootProps) => (
   <PopupScope>
     {(actionsRef) => (
-      <Filter>
+      <Filter search={search}>
         {(settle) => (
           <BaseMenu.Root
             modal={false}
@@ -103,30 +149,100 @@ const Root = ({ onOpenChangeComplete, ...props }: ComponentProps<typeof BaseMenu
   </PopupScope>
 );
 
-const Popup = ({ finalFocus, children }: BodyProps) => (
+interface SubmenuProps extends ComponentProps<typeof BaseMenu.SubmenuRoot> {
+  readonly search?: Search | undefined;
+}
+
+const Submenu = ({ search, onOpenChangeComplete, ...props }: SubmenuProps) => (
+  <Filter search={search}>
+    {(settle) => <BaseMenu.SubmenuRoot onOpenChangeComplete={settle(onOpenChangeComplete)} {...props} />}
+  </Filter>
+);
+
+const Positioned = ({ children }: { readonly children: ReactNode }) => (
   <BaseMenu.Portal container={useFullscreenElement()}>
     <BaseMenu.Positioner {...POSITIONING} className="z-overlay outline-none">
-      <Body finalFocus={finalFocus}>{children}</Body>
+      {children}
     </BaseMenu.Positioner>
   </BaseMenu.Portal>
 );
 
-interface ItemProps extends Omit<ComponentProps<typeof BaseMenu.Item>, "className"> {
-  readonly icon: Glyph;
+const Popup = (props: BodyProps) => (
+  <Positioned>
+    <Body {...props} />
+  </Positioned>
+);
+
+const keepKeys = (event: KeyboardEvent) => {
+  if (event.key !== "Escape") event.stopPropagation();
+};
+
+interface PanelProps {
+  readonly trigger: ReactElement;
+  readonly children: ReactNode;
 }
 
-const Item = ({ icon, children, ...props }: ItemProps) => (
-  <BaseMenu.Item className={listItem} {...props}>
-    {renderGlyph(icon)}
+const Panel = ({ trigger, children }: PanelProps) => (
+  <BaseMenu.SubmenuRoot>
+    {trigger}
+    <Positioned>
+      <BaseMenu.Popup className={cn(popupSurface, "p-3")}>
+        <div onKeyDown={keepKeys}>{children}</div>
+      </BaseMenu.Popup>
+    </Positioned>
+  </BaseMenu.SubmenuRoot>
+);
+
+interface SubmitProps {
+  readonly disabled: boolean;
+  readonly children: ReactNode;
+}
+
+const Submit = ({ disabled, children }: SubmitProps) => (
+  <BaseMenu.Item
+    nativeButton
+    disabled={disabled}
+    render={<Button type="submit" intent="secondary" disabled={disabled} className="self-end" />}
+  >
     {children}
   </BaseMenu.Item>
 );
 
-const GroupLabel = ({ children }: { readonly children: ReactNode }) => (
-  <BaseMenu.GroupLabel className={cn(listGroupLabel, "group-data-[filtering]/list:hidden")}>
+interface ItemProps extends Omit<ComponentProps<typeof BaseMenu.Item>, "className"> {
+  readonly icon: Glyph | undefined;
+}
+
+const Item = ({ icon, children, ...props }: ItemProps) => (
+  <BaseMenu.Item className={listItem} {...props}>
+    {icon ? renderGlyph(icon) : null}
     {children}
-  </BaseMenu.GroupLabel>
+  </BaseMenu.Item>
 );
+
+interface SubmenuTriggerProps extends Omit<ComponentProps<typeof BaseMenu.SubmenuTrigger>, "className"> {
+  readonly icon: Glyph;
+  readonly hint?: string | undefined;
+}
+
+const SubmenuTrigger = ({ icon, hint, children, ...props }: SubmenuTriggerProps) => (
+  <BaseMenu.SubmenuTrigger className={cn(listItem, "data-[popup-open]:bg-neutral")} {...props}>
+    {renderGlyph(icon)}
+    {children}
+    <span className="ml-auto flex items-center gap-1 pl-4 text-subtlest">
+      {hint}
+      <Icon icon={ArrowRight01Icon} size={14} />
+    </span>
+  </BaseMenu.SubmenuTrigger>
+);
+
+const GroupLabel = ({ children }: { readonly children: ReactNode }) => {
+  const { search } = use(FilterContext);
+  return (
+    <BaseMenu.GroupLabel className={cn(listGroupLabel, !search && "group-data-[filtering]/list:hidden")}>
+      {children}
+    </BaseMenu.GroupLabel>
+  );
+};
 
 interface RadioGroupProps<Value extends string> {
   readonly value: Value;
@@ -147,7 +263,7 @@ const INDICATOR = "ml-auto pl-4 text-subtle";
 const TICK = <Icon icon={Tick02Icon} />;
 
 interface RadioItemProps extends Omit<ComponentProps<typeof BaseMenu.RadioItem>, "className"> {
-  readonly icon?: Glyph;
+  readonly icon?: Glyph | undefined;
 }
 
 const RadioItem = ({ icon, children, ...props }: RadioItemProps) => (
@@ -159,7 +275,7 @@ const RadioItem = ({ icon, children, ...props }: RadioItemProps) => (
 );
 
 interface CheckboxItemProps extends Omit<ComponentProps<typeof BaseMenu.CheckboxItem>, "className"> {
-  readonly icon?: Glyph;
+  readonly icon?: Glyph | undefined;
 }
 
 const CheckboxItem = ({ icon, children, ...props }: CheckboxItemProps) => (
@@ -169,6 +285,21 @@ const CheckboxItem = ({ icon, children, ...props }: CheckboxItemProps) => (
     <BaseMenu.CheckboxItemIndicator className={INDICATOR}>{TICK}</BaseMenu.CheckboxItemIndicator>
   </BaseMenu.CheckboxItem>
 );
+
+const PillItem = ({ icon, children, ...props }: CheckboxItemProps) => (
+  <BaseMenu.CheckboxItem
+    className={cn(
+      "inline-flex h-6 items-center gap-1 rounded-full border border-default px-2 text-sm text-nowrap text-subtle outline-none select-none",
+      "data-[checked]:border-selected data-[checked]:bg-selected data-[checked]:text-selected data-[highlighted]:bg-neutral",
+    )}
+    {...props}
+  >
+    {icon ? renderGlyph(icon) : null}
+    {children}
+  </BaseMenu.CheckboxItem>
+);
+
+const Pending = () => <div aria-busy className="h-8" />;
 
 const Separator = () => (
   <BaseMenu.Separator className="-mx-1.5 my-1.5 border-t border-default group-data-[filtering]/list:hidden" />
@@ -203,10 +334,10 @@ const ContextTrigger = ({ onContextMenu, ...props }: ComponentProps<typeof BaseC
   />
 );
 
-const ContextPopup = ({ finalFocus, children }: BodyProps) => (
+const ContextPopup = (props: BodyProps) => (
   <BaseContextMenu.Portal container={useFullscreenElement()}>
     <BaseContextMenu.Positioner {...POSITIONING} className="z-overlay outline-none">
-      <Body finalFocus={finalFocus}>{children}</Body>
+      <Body {...props} />
     </BaseContextMenu.Positioner>
   </BaseContextMenu.Portal>
 );
@@ -221,6 +352,12 @@ export const Menu = {
   RadioGroup,
   RadioItem,
   CheckboxItem,
+  PillItem,
+  Pending,
   Separator,
+  Submenu,
+  SubmenuTrigger,
+  Panel,
+  Submit,
 };
 export const ContextMenu = { Root: ContextRoot, Trigger: ContextTrigger, Popup: ContextPopup };

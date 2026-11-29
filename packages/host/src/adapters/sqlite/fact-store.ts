@@ -1,6 +1,6 @@
 import { FileId } from "@starlight/contracts";
 import { FactStore, type StoredFact } from "@starlight/core";
-import { Array as Arr, Effect, Layer, Option, Schema } from "effect";
+import { Array as Arr, Effect, Layer, Schema } from "effect";
 import { SqlClient, SqlSchema } from "effect/sql";
 import { batched } from "./batched.ts";
 import { replaceProperties } from "./properties.ts";
@@ -37,11 +37,13 @@ export const SqliteFactStoreLive = Layer.effect(FactStore)(
       `,
     });
 
-    const find = SqlSchema.findOneOption({
-      Request: Schema.Struct({ fact: Schema.String, fileId: Schema.String }),
+    const ofFiles = SqlSchema.findAll({
+      Request: Schema.Struct({ fact: Schema.String, fileIds: Schema.fromJsonString(Schema.Array(FileId)) }),
       Result: Row,
-      execute: ({ fact, fileId }) =>
-        sql`SELECT file_id, size, modified_at, version, value FROM facts WHERE fact = ${fact} AND file_id = ${fileId}`,
+      execute: ({ fact, fileIds }) => sql`
+        SELECT file_id, size, modified_at, version, value FROM facts
+        WHERE fact = ${fact} AND file_id IN (SELECT value FROM json_each(${fileIds}))
+      `,
     });
 
     return FactStore.of({
@@ -50,7 +52,11 @@ export const SqliteFactStoreLive = Layer.effect(FactStore)(
           Effect.map((rows) => rows.map(toFact)),
           Effect.orDie,
         ),
-      find: (fact, fileId) => find({ fact, fileId }).pipe(Effect.map(Option.map(toFact)), Effect.orDie),
+      ofFiles: (fact, fileIds) =>
+        ofFiles({ fact, fileIds }).pipe(
+          Effect.map((rows) => rows.map(toFact)),
+          Effect.orDie,
+        ),
       save: (fact, facts) =>
         inBatches(facts, (batch) =>
           Effect.gen(function* () {

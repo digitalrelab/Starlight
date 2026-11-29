@@ -1,6 +1,7 @@
 import {
   experimental_streamedQuery as streamedQuery,
   focusManager,
+  infiniteQueryOptions,
   mutationOptions,
   queryOptions,
   type QueryClient,
@@ -17,6 +18,9 @@ import {
   type EntryIdentity,
   entryKey,
   type EntryRef,
+  type FilterCursor,
+  type FilterQuery,
+  type FilterScope,
   type GitHubDeviceCode,
   type Listing,
   type ModelChoice,
@@ -29,6 +33,7 @@ import {
   type SearchQuery,
   type SourceKey,
   type UpdaterState,
+  type ValueQuery,
 } from "@starlight/contracts";
 import type { StarlightClient } from "./client.ts";
 import { createEditSessions } from "./edit-sessions.ts";
@@ -40,11 +45,18 @@ export type NameRequest = {
   readonly name: string;
 } & ({ readonly kind: CreatableKind } | { readonly entry: EntryRef; readonly sourceKey: SourceKey });
 
-export interface MoveRequest {
+export interface EntryBatch {
   readonly directory: EntryRef;
   readonly entries: ReadonlyArray<EntryIdentity>;
+}
+
+export interface MoveRequest extends EntryBatch {
   readonly into: EntryRef;
 }
+
+export type FilterRequest = Omit<FilterQuery, "cursor" | "limit">;
+
+const FILTERED_PAGE_SIZE = 200;
 
 const directoriesKey = ["directory"] as const;
 
@@ -55,6 +67,8 @@ const listingKey = (projectId: string, directory: string | null, facet: "entries
 
 const detailsKey = (projectId: string, directory: EntryRef, fileId: Entry["fileId"]) =>
   [...directoryKey(projectId), entryKey(directory), "details", fileId] as const;
+
+const filtersKey = (projectId: string) => ["filters", projectId] as const;
 
 const linksKey = ["links"] as const;
 
@@ -81,6 +95,31 @@ const createQueries = (client: StarlightClient) => ({
     queryOptions({
       queryKey: listingKey(projectId, directory && entryKey(directory), "entries"),
       queryFn: () => client.entries.list(projectId, directory),
+    }),
+
+  filteredEntries: (projectId: string, directory: EntryRef | null, request: FilterRequest) =>
+    infiniteQueryOptions({
+      queryKey: [...filtersKey(projectId), "entries", directory && entryKey(directory), request],
+      queryFn: ({ pageParam }) =>
+        client.entries.filter(projectId, directory, {
+          ...request,
+          cursor: pageParam,
+          limit: FILTERED_PAGE_SIZE,
+        }),
+      initialPageParam: null as FilterCursor | null,
+      getNextPageParam: ({ next }) => next,
+    }),
+
+  presentProperties: (projectId: string, directory: EntryRef | null, scope: FilterScope) =>
+    queryOptions({
+      queryKey: [...filtersKey(projectId), "properties", directory && entryKey(directory), scope],
+      queryFn: () => client.entries.presentProperties(projectId, directory, scope),
+    }),
+
+  propertyValues: (projectId: string, directory: EntryRef | null, query: ValueQuery | null) =>
+    queryOptions({
+      queryKey: [...filtersKey(projectId), "values", directory && entryKey(directory), query],
+      queryFn: query ? () => client.entries.propertyValues(projectId, directory, query) : skipToken,
     }),
 
   media: (projectId: string, directory: EntryRef | null) =>
@@ -258,6 +297,17 @@ const cacheProject = (queryClient: QueryClient, queries: Queries, project: Proje
     return index === -1 ? [...list, project] : list.with(index, project);
   });
 };
+
+const refreshListings = (
+  queryClient: QueryClient,
+  queries: Queries,
+  projectId: string,
+  directories: ReadonlyArray<EntryRef | null>,
+) =>
+  Promise.all([
+    ...directories.map((directory) => queryClient.invalidateQueries(queries.entries(projectId, directory))),
+    queryClient.invalidateQueries({ queryKey: filtersKey(projectId) }),
+  ]);
 
 const providerSetup = (
   queryClient: QueryClient,
@@ -455,6 +505,7 @@ const createMutations = (client: StarlightClient, queryClient: QueryClient, quer
         );
         queryClient.removeQueries(queries.project(projectId));
         queryClient.removeQueries({ queryKey: directoryKey(projectId) });
+        queryClient.removeQueries({ queryKey: filtersKey(projectId) });
         queryClient.removeQueries(queries.favorites(projectId));
         return Promise.all([
           queryClient.invalidateQueries(queries.chats()),
@@ -468,7 +519,7 @@ const createMutations = (client: StarlightClient, queryClient: QueryClient, quer
       mutationFn: (root: EntryRef) => client.projects.addMount(projectId, root),
       onSuccess: (project) => {
         cacheProject(queryClient, queries, project);
-        return queryClient.invalidateQueries(queries.entries(projectId, null));
+        return refreshListings(queryClient, queries, projectId, [null]);
       },
     }),
 
@@ -480,7 +531,7 @@ const createMutations = (client: StarlightClient, queryClient: QueryClient, quer
           ? client.entries.rename(request.projectId, request.entry, request.sourceKey, request.name)
           : client.entries.create(request.projectId, request.directory, request.name, request.kind),
       onSettled: (_named, error, { projectId, directory }) => {
-        const refreshed = queryClient.invalidateQueries(queries.entries(projectId, directory));
+        const refreshed = refreshListings(queryClient, queries, projectId, [directory]);
         return error ? undefined : refreshed;
       },
     }),
@@ -500,16 +551,15 @@ const createMutations = (client: StarlightClient, queryClient: QueryClient, quer
         );
       },
       onSettled: (_outcome, _error, { directory, into }) => {
-        for (const changed of [into, directory])
-          void queryClient.invalidateQueries(queries.entries(projectId, changed));
+        void refreshListings(queryClient, queries, projectId, [into, directory]);
       },
     }),
 
-  trashEntries: (projectId: string, directory: EntryRef) =>
+  trashEntries: (projectId: string) =>
     mutationOptions({
-      mutationFn: (entries: ReadonlyArray<EntryIdentity>) =>
-        client.entries.trash(projectId, directory, entries),
-      onSettled: () => queryClient.invalidateQueries(queries.entries(projectId, directory)),
+      mutationFn: ({ directory, entries }: EntryBatch) => client.entries.trash(projectId, directory, entries),
+      onSettled: (_outcome, _error, { directory }) =>
+        refreshListings(queryClient, queries, projectId, [directory]),
     }),
 
   removeMount: (projectId: string) =>
@@ -517,7 +567,10 @@ const createMutations = (client: StarlightClient, queryClient: QueryClient, quer
       mutationFn: (root: EntryRef) => client.projects.removeMount(projectId, root),
       onSuccess: (project) => {
         cacheProject(queryClient, queries, project);
-        return queryClient.invalidateQueries({ queryKey: directoryKey(projectId) });
+        return Promise.all([
+          queryClient.invalidateQueries({ queryKey: directoryKey(projectId) }),
+          queryClient.invalidateQueries({ queryKey: filtersKey(projectId) }),
+        ]);
       },
     }),
 });
@@ -600,7 +653,11 @@ const createSubscriptions = (client: StarlightClient, queryClient: QueryClient, 
     }),
   entries: (projectId: string) =>
     client.entries.watch(projectId, (change) => {
-      if (change._tag === "Indexed") return void queryClient.invalidateQueries({ queryKey: linksKey });
+      if (change._tag === "Indexed" || change._tag === "Cataloged") {
+        void queryClient.invalidateQueries({ queryKey: filtersKey(projectId) });
+        if (change._tag === "Indexed") void queryClient.invalidateQueries({ queryKey: linksKey });
+        return;
+      }
       void queryClient.invalidateQueries({ queryKey: linkedEntryKey });
       if (change._tag === "Resync") {
         void queryClient.invalidateQueries({ queryKey: directoryKey(projectId) });
