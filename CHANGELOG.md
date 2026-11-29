@@ -1,5 +1,47 @@
 # Changelog
 
+## [0.15.0](https://github.com/digitalrelab/Starlight/compare/v0.14.0...v0.15.0) (2026-11-29)
+
+
+### Features
+
+* **agent:** choose a chat's Git repositories, so the agent can read what changed ([#230](https://github.com/digitalrelab/Starlight/issues/230)) ([da7ce68](https://github.com/digitalrelab/Starlight/commit/da7ce6862b3d2941be00b941d70312b600954c32))
+* **agent:** generate images with Codex and save them to your project ([#247](https://github.com/digitalrelab/Starlight/issues/247)) ([34a435a](https://github.com/digitalrelab/Starlight/commit/34a435a98f40aeed2e09922d835d8e1d81c7383d))
+* **agent:** open Agent from the top of the sidebar, with every chat and a project picker ([#237](https://github.com/digitalrelab/Starlight/issues/237)) ([b7a9b22](https://github.com/digitalrelab/Starlight/commit/b7a9b22aa40669815822404a406d2dfa8b5c6fa3))
+* **agent:** show project images in chat replies ([#235](https://github.com/digitalrelab/Starlight/issues/235)) ([63d72d9](https://github.com/digitalrelab/Starlight/commit/63d72d9b3f4f320e8abc1dfde24d27e436f24765))
+* **agent:** show which chats are replying, unread or failed, and when each was last active ([#228](https://github.com/digitalrelab/Starlight/issues/228)) ([772fad6](https://github.com/digitalrelab/Starlight/commit/772fad6fa637646b5f996afbb5b195e3ed3637ac))
+* **browser:** filter files by type, size, date, color and more ([#242](https://github.com/digitalrelab/Starlight/issues/242)) ([2ebaca9](https://github.com/digitalrelab/Starlight/commit/2ebaca9fd268a900bb32c3169e6a38bba72256d4))
+* **browser:** show a PDF's first page as its thumbnail ([#245](https://github.com/digitalrelab/Starlight/issues/245)) ([479abc4](https://github.com/digitalrelab/Starlight/commit/479abc49cc7ca74e076bc1f1988e1ae59880812b))
+* **entries:** update links and embeds when their files move or are renamed in the app ([#221](https://github.com/digitalrelab/Starlight/issues/221)) ([48697a1](https://github.com/digitalrelab/Starlight/commit/48697a10f229aa2ce1d047d0faf4a59b53b01d09))
+* **references:** keep links to files working when the files move ([#222](https://github.com/digitalrelab/Starlight/issues/222)) ([d46a3da](https://github.com/digitalrelab/Starlight/commit/d46a3dade9f6217676e287bcbadf413d52654e72))
+* **viewer:** keep unsaved edits when you leave a file, and ask before losing them ([#231](https://github.com/digitalrelab/Starlight/issues/231)) ([3deeb68](https://github.com/digitalrelab/Starlight/commit/3deeb680dd5753ac0a87d40619a9d75a69d542ee))
+* **viewer:** save a file right away with ⌘S ([#239](https://github.com/digitalrelab/Starlight/issues/239)) ([54eaff9](https://github.com/digitalrelab/Starlight/commit/54eaff9824bdec47aa7102315ac5c2a8fd35284c))
+
+
+### Bug Fixes
+
+* **agent:** keep a frozen Codex from holding up every provider ([#233](https://github.com/digitalrelab/Starlight/issues/233)) ([c0a211f](https://github.com/digitalrelab/Starlight/commit/c0a211fc34dc8b1a56b871c7263e2271e5a4d5bb))
+* **agent:** stop Codex replies from getting stuck, garbled or mixed up ([#229](https://github.com/digitalrelab/Starlight/issues/229)) ([fa08cde](https://github.com/digitalrelab/Starlight/commit/fa08cde916f83ee7d53aeeb094ff55890a875232))
+* **agent:** stop replies from running in deleted chats, and make Stop work right after sending ([#236](https://github.com/digitalrelab/Starlight/issues/236)) ([1ff6361](https://github.com/digitalrelab/Starlight/commit/1ff6361238b239243c1aa882c323bccc8567bc6a))
+* **browser:** keep long file and folder names inside their rows and tiles ([#250](https://github.com/digitalrelab/Starlight/issues/250)) ([d48890e](https://github.com/digitalrelab/Starlight/commit/d48890e1d45604d3107c46639f5926136a40d0a5))
+* **browser:** open a folder that was deleted and recreated ([#254](https://github.com/digitalrelab/Starlight/issues/254)) ([f59f5db](https://github.com/digitalrelab/Starlight/commit/f59f5dbd8d4780449004f4190d113750f1f99f20))
+* **core:** finish indexing after Starlight quits or crashes partway through ([#243](https://github.com/digitalrelab/Starlight/issues/243)) ([2bb21b2](https://github.com/digitalrelab/Starlight/commit/2bb21b2d698911efcb3ae9cb7e4ae37a0dbd74f8))
+* **core:** recover background tasks after errors and unplugged drives ([#225](https://github.com/digitalrelab/Starlight/issues/225)) ([e25c8e9](https://github.com/digitalrelab/Starlight/commit/e25c8e957ec8ba35b952c52a29dabfb4565ba0b3))
+* **desktop:** keep the page visible when opening a folder that no longer exists ([#240](https://github.com/digitalrelab/Starlight/issues/240)) ([7ae4a04](https://github.com/digitalrelab/Starlight/commit/7ae4a04aca8f65dee6b81ee263507c66b7af73c8))
+* **desktop:** show an error when a project or folder can't be created or added ([#246](https://github.com/digitalrelab/Starlight/issues/246)) ([17ad139](https://github.com/digitalrelab/Starlight/commit/17ad139395dbed815561896476b09dbf2436d722))
+* **desktop:** show an error when an action fails ([#255](https://github.com/digitalrelab/Starlight/issues/255)) ([b25d3ea](https://github.com/digitalrelab/Starlight/commit/b25d3eaa130afcf6a4c3e238888cc4f245dd2d59))
+* **search:** stop matching songs and PDFs by width and height ([#249](https://github.com/digitalrelab/Starlight/issues/249)) ([5db3ab9](https://github.com/digitalrelab/Starlight/commit/5db3ab9c3751569fff8badd5749c8dec70ac9bd1))
+* **shell:** close open menus when a shortcut opens something over them ([#227](https://github.com/digitalrelab/Starlight/issues/227)) ([89db3dc](https://github.com/digitalrelab/Starlight/commit/89db3dcbd8f99a1ca867e8710a4a0afcfea878ed))
+* **shell:** put keyboard focus back after closing the command palette, and stop a held Enter from choosing things ([#238](https://github.com/digitalrelab/Starlight/issues/238)) ([caf0e2f](https://github.com/digitalrelab/Starlight/commit/caf0e2f8cc6732fb14d8db4565d53f20bad39f72))
+* stop names flashing in big folders, update code colors after a rename, and fit long names on document cards ([#241](https://github.com/digitalrelab/Starlight/issues/241)) ([cb2a3a1](https://github.com/digitalrelab/Starlight/commit/cb2a3a1b0973bcb60ca3b1440c89e90a9f889d80))
+
+
+### Performance Improvements
+
+* **agent:** keep chat lists fast however many chats there are ([#251](https://github.com/digitalrelab/Starlight/issues/251)) ([1140189](https://github.com/digitalrelab/Starlight/commit/11401892484ae983b3984097805aacc6543d1ef8))
+* **browser:** open new folders faster while they're being indexed ([#252](https://github.com/digitalrelab/Starlight/issues/252)) ([61aaeb2](https://github.com/digitalrelab/Starlight/commit/61aaeb25811befe4196490e73e3788127472626d))
+* **index:** stop long freezes when files are deleted or hidden folders change ([#256](https://github.com/digitalrelab/Starlight/issues/256)) ([9923a25](https://github.com/digitalrelab/Starlight/commit/9923a2537f0cf360dc6d465dbdd54a95f35bced7))
+
 ## [0.14.0](https://github.com/digitalrelab/Starlight/compare/v0.13.0...v0.14.0) (2026-11-28)
 
 
