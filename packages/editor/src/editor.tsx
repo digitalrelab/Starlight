@@ -69,16 +69,9 @@ export const Editor = ({
   const host = useRef<HTMLDivElement>(null);
   const view = useRef<EditorView>(null);
   const synced = useRef(value);
-  const [initial] = useState({
-    value,
-    label,
-    extensions,
-    editable,
-    placeholder,
-    autoFocus,
-    submits: onSubmit !== undefined,
-  });
-  const [settings] = useState(() => new Compartment());
+  const settings = settingsOf(extensions, label, editable, placeholder);
+  const [initial] = useState({ value, settings, autoFocus, submits: onSubmit !== undefined });
+  const [compartment] = useState(() => new Compartment());
   const changed = useEffectEvent((read: () => string) => onChange?.(read));
   const submitted = useEffectEvent(() => onSubmit?.());
   const cancelled = useEffectEvent(() => {
@@ -93,7 +86,7 @@ export const Editor = ({
       state: EditorState.create({
         doc: initial.value,
         extensions: [
-          settings.of(settingsOf(initial.extensions, initial.label, initial.editable, initial.placeholder)),
+          compartment.of(initial.settings),
           initial.submits ? submitOnEnter(submitted) : [],
           cancelOnEscape(cancelled),
           history(),
@@ -113,13 +106,11 @@ export const Editor = ({
       view.current = null;
       editor.destroy();
     };
-  }, [initial, settings]);
+  }, [initial, compartment]);
 
   useEffect(() => {
-    view.current?.dispatch({
-      effects: settings.reconfigure(settingsOf(extensions, label, editable, placeholder)),
-    });
-  }, [settings, extensions, label, editable, placeholder]);
+    view.current?.dispatch({ effects: compartment.reconfigure(settings) });
+  }, [compartment, settings]);
 
   useEffect(() => {
     const editor = view.current;

@@ -184,10 +184,6 @@
   }
 }
 
-.markdown-editor .cm-editor .cm-content {
-  min-width: 0;
-}
-
 .markdown-editor[data-variant="document"] .cm-editor .cm-scroller {
   @apply font-mono;
   font-size: 1rem;
