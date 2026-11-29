@@ -110,13 +110,7 @@ export class Files extends Context.Service<
           );
           return {
             entry,
-            read: (limit) =>
-              oneAtATime(
-                located,
-                Effect.flatMap(driver.stat(file.id), ({ size }) =>
-                  driver.read(file.id, Math.min(limit, size)),
-                ),
-              ),
+            read: (limit) => oneAtATime(located, driver.read(file.id, limit)),
             rendition: (size) => Effect.flatMap(token, (issued) => renditions.read(issued, size)),
           };
         }),
