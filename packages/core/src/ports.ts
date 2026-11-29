@@ -90,6 +90,7 @@ export const resync: SourceChange = { _tag: "Resync" };
 
 export interface ProbedFacts {
   readonly dimensions: Dimensions;
+  readonly thumbnail: Dimensions;
   readonly duration: number;
 }
 
