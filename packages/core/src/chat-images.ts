@@ -13,7 +13,7 @@ import {
   UnsupportedChatImage,
 } from "@starlight/contracts";
 import { Context, Effect, Layer, Option } from "effect";
-import { imageForAgent } from "./agent-image.ts";
+import { toAgentImage } from "./agent-image.ts";
 import { chatImageTypeOf } from "./chat-image-type.ts";
 import {
   type AgentContent,
@@ -23,7 +23,6 @@ import {
   ChatStore,
   CurrentActor,
   FileTokens,
-  Renditions,
   type SourceEntry,
   versionOf,
 } from "./ports.ts";
@@ -59,7 +58,6 @@ export class ChatImages extends Context.Service<
       const chats = yield* ChatStore;
       const projects = yield* Projects;
       const tokens = yield* FileTokens;
-      const renditions = yield* Renditions;
       const audit = yield* AuditLog;
 
       const open = Effect.fnUntraced(function* (chatId: ChatId, image: FileId) {
@@ -67,9 +65,7 @@ export class ChatImages extends Context.Service<
         if (Option.isNone(stored)) return yield* new ChatNotFound({ chatId });
         const ref = yield* images.locate(chatId, image);
         const driver = yield* projects.driverFor(ref.source);
-        const entry = yield* driver.stat(ref.id);
-        const token = tokens.issue(ref, { ...entry, fileId: image });
-        return { chat: stored.value.chat, ref, driver, entry, token };
+        return { chat: stored.value.chat, ref, driver, entry: yield* driver.stat(ref.id) };
       });
 
       const save = Effect.fnUntraced(function* (chatId: ChatId, type: ChatImageType, content: Uint8Array) {
@@ -112,21 +108,19 @@ export class ChatImages extends Context.Service<
         }),
         readForAgent: Effect.fn("ChatImages.readForAgent")((chatId, image) =>
           Effect.gen(function* () {
-            const { ref, driver, entry, token } = yield* open(chatId, image);
-            return yield* imageForAgent({
-              entry,
-              read: (limit) => driver.read(ref.id, limit),
-              rendition: (size) => renditions.read(token, size),
-            });
+            const { ref, driver, entry } = yield* open(chatId, image);
+            const content = yield* driver.read(ref.id, entry.size);
+            const type = chatImageTypeOf(content);
+            return type ? toAgentImage(type, content) : yield* new UnsupportedChatImage();
           }).pipe(
             Effect.tapError((error) => Effect.logError("An image could not be read for the agent", error)),
             Effect.orElseSucceed((): AgentContent => ({ _tag: "Text", text: UNREADABLE })),
           ),
         ),
         source: Effect.fn("ChatImages.source")(function* (chatId, image) {
-          const { driver, entry, token } = yield* open(chatId, image);
+          const { ref, driver, entry } = yield* open(chatId, image);
           return {
-            token,
+            token: tokens.issue(ref, { ...entry, fileId: image }),
             version: versionOf(entry),
             dimensions: Option.getOrNull(yield* driver.extractors.dimensions.extract(entry)),
           };

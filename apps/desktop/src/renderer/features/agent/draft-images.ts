@@ -1,11 +1,16 @@
-import { isChatImageType, MAX_PROMPT_IMAGE_BYTES, MAX_PROMPT_IMAGES } from "@starlight/client";
+import { isChatImageType, MAX_AGENT_IMAGE_BYTES, MAX_PROMPT_IMAGES } from "@starlight/client";
 import { createStore, type Store, useStore } from "@starlight/store";
+import { convertImage } from "#renderer/lib/convert-image.ts";
 import { defineRecords } from "#renderer/lib/records.ts";
 import { defineStoredFamily, json } from "#renderer/lib/storage.ts";
 
+const MAX_PASTED_MB = 50;
+const SHRUNK = { type: "image/webp", quality: 0.9 };
+const SHRUNK_EDGE = 2048;
 const WRONG_TYPE = "Only PNG, JPEG, GIF and WebP images can be added.";
-const TOO_LARGE = `Images can’t be larger than ${MAX_PROMPT_IMAGE_BYTES / 1024 ** 2} MB.`;
+const TOO_LARGE = `Images can’t be larger than ${MAX_PASTED_MB} MB.`;
 const TOO_MANY = `You can add up to ${MAX_PROMPT_IMAGES} images to a message.`;
+const TOO_DETAILED = "Starlight couldn’t make this image small enough to send.";
 const UNREADABLE = "Can’t open this image.";
 
 export interface DraftImage {
@@ -50,12 +55,22 @@ const restored = restore();
 
 const problemWith = (files: ReadonlyArray<File>, count: number) => {
   if (files.some(({ type }) => !isChatImageType(type))) return WRONG_TYPE;
-  if (files.some(({ size }) => size > MAX_PROMPT_IMAGE_BYTES)) return TOO_LARGE;
+  if (files.some(({ size }) => size > MAX_PASTED_MB * 1024 ** 2)) return TOO_LARGE;
   return count + files.length > MAX_PROMPT_IMAGES ? TOO_MANY : null;
 };
 
+const contentOf = async (file: File) => {
+  const copy = new Blob([await file.arrayBuffer()], { type: file.type });
+  if (copy.size <= MAX_AGENT_IMAGE_BYTES) return copy;
+  const shrunk = await convertImage(copy, SHRUNK, SHRUNK_EDGE).catch(() => {
+    throw new Error(UNREADABLE);
+  });
+  if (shrunk.size > MAX_AGENT_IMAGE_BYTES) throw new Error(TOO_DETAILED);
+  return shrunk;
+};
+
 const copyOf = async (file: File): Promise<DraftImage> => {
-  const content = new Blob([await file.arrayBuffer()], { type: file.type });
+  const content = await contentOf(file);
   const preview = new Image();
   preview.src = URL.createObjectURL(content);
   try {

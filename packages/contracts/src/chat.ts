@@ -41,13 +41,13 @@ export type ChatImageType = typeof ChatImageType.Type;
 export const isChatImageType = Schema.is(ChatImageType);
 
 export const MAX_PROMPT_IMAGES = 10;
-export const MAX_PROMPT_IMAGE_BYTES = 20 * 1024 ** 2;
+export const MAX_AGENT_IMAGE_BYTES = 3.75 * 1024 ** 2;
 
 export const ChatPrompt = Schema.Struct({
   text: Schema.String,
   images: Schema.Array(
     Schema.Uint8Array.check(
-      Schema.makeFilter(({ length }) => length <= MAX_PROMPT_IMAGE_BYTES || "Must be a smaller image"),
+      Schema.makeFilter(({ length }) => length <= MAX_AGENT_IMAGE_BYTES || "Must be a smaller image"),
     ),
   ).check(Schema.isMaxLength(MAX_PROMPT_IMAGES)),
 }).check(

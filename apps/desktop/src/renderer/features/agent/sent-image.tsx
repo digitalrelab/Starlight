@@ -4,7 +4,7 @@ import { useQuery } from "@tanstack/react-query";
 import { useState } from "react";
 import { useStarlight } from "#renderer/lib/context.ts";
 import { reveal } from "#renderer/lib/reveal.ts";
-import { renditionUrl } from "#shared/renditions.ts";
+import { fileUrl } from "#shared/files.ts";
 import { IMAGE_UNAVAILABLE } from "./chat-image-stage.tsx";
 import type { RenderImage } from "./generated-image.tsx";
 
@@ -38,7 +38,7 @@ const SentImage = ({ chatId, imageId, onOpen }: Props) => {
       <Skeleton className="absolute inset-0 rounded-none group-has-data-loaded/image:hidden" />
       {source ? (
         <img
-          src={renditionUrl(source.token, HEIGHT * Math.max(ratio, 1 / ratio) * window.devicePixelRatio)}
+          src={fileUrl(source.token)}
           alt=""
           decoding="async"
           draggable={false}

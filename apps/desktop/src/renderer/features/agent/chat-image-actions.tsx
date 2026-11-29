@@ -6,6 +6,7 @@ import { fetchFile } from "#renderer/features/files/fetch-file.ts";
 import { useNewFileDirectory } from "#renderer/features/projects/project-memory.ts";
 import { useOpenEntry } from "#renderer/features/references/use-follow-link.ts";
 import { useStarlight } from "#renderer/lib/context.ts";
+import { convertImage } from "#renderer/lib/convert-image.ts";
 
 interface ActionProps {
   readonly size: NonNullable<IconButtonProps["size"]>;
@@ -53,23 +54,17 @@ const SaveAction = ({ size, chatId, projectId, imageId }: SaveProps) => {
   );
 };
 
-const toPng = async (image: Blob) => {
-  if (image.type === "image/png") return image;
-  const bitmap = await createImageBitmap(image);
-  const canvas = new OffscreenCanvas(bitmap.width, bitmap.height);
-  canvas.getContext("2d")?.drawImage(bitmap, 0, 0);
-  bitmap.close();
-  return canvas.convertToBlob();
-};
+const PNG = "image/png";
 
 const CopyAction = ({ size, chatId, imageId }: ActionProps) => {
   const { queries, queryClient } = useStarlight();
   const readImage = async () => {
     const source = await queryClient.fetchQuery(queries.chatImage(chatId, imageId));
-    return toPng(await (await fetchFile(source)).blob());
+    const image = await (await fetchFile(source)).blob();
+    return image.type === PNG ? image : convertImage(image, { type: PNG });
   };
   const copy = useMutation({
-    mutationFn: () => navigator.clipboard.write([new ClipboardItem({ "image/png": readImage() })]),
+    mutationFn: () => navigator.clipboard.write([new ClipboardItem({ [PNG]: readImage() })]),
     onSuccess: () => toasts.add({ title: "Image copied" }),
     meta: { failure: "Couldn’t copy the image" },
   });

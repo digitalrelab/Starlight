@@ -85,7 +85,7 @@ export {
   fileKindOf,
   groupOf,
   linkTargetOf,
-  MAX_PROMPT_IMAGE_BYTES,
+  MAX_AGENT_IMAGE_BYTES,
   MAX_PROMPT_IMAGES,
   MAX_TEXT_BYTES,
   mediaTypeOf,
