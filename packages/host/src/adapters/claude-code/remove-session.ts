@@ -2,7 +2,7 @@ import { readdir } from "node:fs/promises";
 import { homedir } from "node:os";
 import { join } from "node:path";
 import { deleteSession } from "@anthropic-ai/claude-agent-sdk";
-import { removeSessionFolder } from "#adapters/session-folder.ts";
+import { removeSessionData } from "#adapters/session-data.ts";
 
 const isSystemError = (error: unknown): error is NodeJS.ErrnoException =>
   error instanceof Error && "code" in error;
@@ -19,10 +19,11 @@ const listProjects = async () => {
 };
 
 export const removeSession = async (session: string) => {
-  try {
-    await deleteSession(session);
-  } catch (error) {
+  await deleteSession(session).catch((error: unknown) => {
     if (isSystemError(error)) throw error;
-    for (const project of await listProjects()) await removeSessionFolder(project, session);
+  });
+  for (const project of await listProjects()) {
+    await removeSessionData(project, session);
+    await removeSessionData(project, session, ".jsonl");
   }
 };

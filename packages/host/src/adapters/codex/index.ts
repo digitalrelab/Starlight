@@ -10,7 +10,7 @@ import { Cause, Effect, Option, Queue, Schema, Stream } from "effect";
 import { capitalized, effortLabel, readStatus } from "#adapters/agent.ts";
 import { COMMAND_TIMEOUT_MS } from "#adapters/command.ts";
 import { asError } from "#adapters/error.ts";
-import { removeSessionFolder } from "#adapters/session-folder.ts";
+import { removeSessionData } from "#adapters/session-data.ts";
 import { makeSetup } from "#adapters/setup.ts";
 import { isNewer } from "#adapters/version.ts";
 import { answerApprovals, commandAction, editAction } from "./actions.ts";
@@ -98,7 +98,7 @@ const removeThread = async (connection: Connection, threadId: string) => {
   } catch (error) {
     if (!(await isMissing(connection, threadId))) throw error;
   } finally {
-    if (home !== null) await removeSessionFolder(join(home, "generated_images"), threadId);
+    if (home !== null) await removeSessionData(join(home, "generated_images"), threadId);
   }
 };
 
