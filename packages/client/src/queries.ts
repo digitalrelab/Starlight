@@ -390,7 +390,11 @@ const createMutations = (client: StarlightClient, queryClient: QueryClient, quer
         readonly target: Reference;
         readonly favorite: boolean;
       }) => (favorite ? client.favorites.add(projectId, target) : client.favorites.remove(projectId, target)),
-      onSuccess: (_, { projectId }) => queryClient.invalidateQueries(queries.favorites(projectId)),
+      onSuccess: (_, { projectId }) =>
+        Promise.all([
+          queryClient.invalidateQueries(queries.favorites(projectId)),
+          queryClient.invalidateQueries(queries.chats()),
+        ]),
     }),
 
   createProject: () =>

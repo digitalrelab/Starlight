@@ -13,6 +13,7 @@ interface Deletion {
   readonly title?: string;
   readonly chats: ReadonlyArray<string>;
   readonly drafts: ReadonlyArray<string>;
+  readonly favorites?: number;
 }
 
 interface Props extends Deletion {
@@ -29,7 +30,13 @@ const actionOf = (chats: number, drafts: number) => {
   return chats === 1 ? "Delete chat" : "Delete chats";
 };
 
-const DeleteChatsDialog = ({ title, chats, drafts, open, onOpenChange }: Props) => {
+const messageOf = (chats: number, favorites: number) => {
+  if (chats === 0) return "Unsent text is discarded for good.";
+  const message = "Messages and unsent text are deleted for good. Any reply in progress stops.";
+  return favorites > 0 ? `Includes ${formatCount(favorites, "favorite")}. ${message}` : message;
+};
+
+const DeleteChatsDialog = ({ title, chats, drafts, favorites = 0, open, onOpenChange }: Props) => {
   const { mutations } = useStarlight();
   const navigate = useNavigate();
   const openId = useOpenChatItemId();
@@ -53,11 +60,7 @@ const DeleteChatsDialog = ({ title, chats, drafts, open, onOpenChange }: Props) 
       onOpenChange={onOpenChange}
       action={actionOf(chats.length, drafts.length)}
       subject={title ?? counts.join(" and ")}
-      message={
-        chats.length === 0
-          ? "Unsent text is discarded for good."
-          : "Messages and unsent text are deleted for good. Any reply in progress stops."
-      }
+      message={messageOf(chats.length, favorites)}
       icon={Delete02Icon}
       onConfirm={async () => {
         if (openId !== undefined && (chats.includes(openId) || drafts.includes(openId))) {

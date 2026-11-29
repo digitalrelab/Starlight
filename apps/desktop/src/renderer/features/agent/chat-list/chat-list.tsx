@@ -50,6 +50,8 @@ const useStableActions = (actions: RowActions): RowActions => {
   return stable;
 };
 
+const isFavorite = (item: ChatListItem) => item.kind === "chat" && item.chat.favorite;
+
 interface Props {
   readonly items: ReadonlyArray<ChatListItem>;
   readonly sectionOf: SectionOf;
@@ -83,7 +85,33 @@ export const ChatList = ({ items: latest, sectionOf, firstSection, projectNameOf
   const confirmDelete = (targets: ReadonlyArray<ChatListItem>) => {
     const idsOf = (kind: ChatListItem["kind"]) =>
       targets.filter((item) => item.kind === kind).map(({ id }) => id);
-    confirmDeleteChats({ chats: idsOf("chat"), drafts: idsOf("draft") });
+    confirmDeleteChats({
+      chats: idsOf("chat"),
+      drafts: idsOf("draft"),
+      favorites: targets.filter(isFavorite).length,
+    });
+  };
+
+  const menuFor = (title: string, rows: ReadonlyArray<ChatListItem>) => {
+    const targets = rows.filter((item) => !isFavorite(item));
+    if (targets.length === 0) return undefined;
+    return {
+      label: `${title} actions`,
+      items: (
+        <>
+          <Menu.Item
+            icon={CheckmarkCircle02Icon}
+            onClick={() => selection.replace(targets.map(({ id }) => id))}
+          >
+            Select All
+          </Menu.Item>
+          <Menu.Separator />
+          <Menu.Item icon={Delete02Icon} onClick={() => confirmDelete(targets)}>
+            Delete All
+          </Menu.Item>
+        </>
+      ),
+    };
   };
 
   const actions = useStableActions({
@@ -118,23 +146,7 @@ export const ChatList = ({ items: latest, sectionOf, firstSection, projectNameOf
           key={`heading:${title}`}
           title={title}
           className="not-first:mt-3.75"
-          menu={{
-            label: `${title} actions`,
-            items: (
-              <>
-                <Menu.Item
-                  icon={CheckmarkCircle02Icon}
-                  onClick={() => selection.replace(rows.map(({ id }) => id))}
-                >
-                  Select All
-                </Menu.Item>
-                <Menu.Separator />
-                <Menu.Item icon={Delete02Icon} onClick={() => confirmDelete(rows)}>
-                  Delete All
-                </Menu.Item>
-              </>
-            ),
-          }}
+          menu={menuFor(title, rows)}
         />,
         ...rows.map((item) => (
           <div key={item.id} {...glideId(item.id)}>
