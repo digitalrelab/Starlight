@@ -146,10 +146,7 @@ export const createFileSession = <T>(
     },
     flush,
     retry,
-    saveNow: () => {
-      if (state.status === "failed") retry();
-      else flush();
-    },
+    saveNow: () => (state.status === "failed" ? retry() : flush()),
     keepMine: () => {
       if (disk) advance(disk.version);
       update({ status: "dirty" });
