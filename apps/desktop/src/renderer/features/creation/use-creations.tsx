@@ -65,21 +65,25 @@ export const useCreations = (shown: boolean): ReadonlyArray<Creation> => {
         }))
       : [];
 
-  const chatCreation: Creation = {
-    key: "chat",
-    label: "Chat",
-    icon: MessageAdd01Icon,
-    detail: latest?.name,
-    create: (name) => {
-      const draft = name === "" ? undefined : crypto.randomUUID();
-      if (draft) chatDraft(draft).set(name);
-      void navigate(newChatLink(draft));
-    },
-  };
+  const chatCreations: ReadonlyArray<Creation> = latest
+    ? [
+        {
+          key: "chat",
+          label: "Chat",
+          icon: MessageAdd01Icon,
+          detail: latest.name,
+          create: (name) => {
+            const draft = name === "" ? undefined : crypto.randomUUID();
+            if (draft) chatDraft(draft).set(name);
+            void navigate(newChatLink(draft));
+          },
+        },
+      ]
+    : [];
 
   const creations: ReadonlyArray<Creation> = [
     ...entryCreations,
-    ...(latest ? [chatCreation] : []),
+    ...chatCreations,
     { key: "project", label: "Project…", icon: FolderAddIcon, create: createProject.run },
   ];
   return creations.map(tracked);
