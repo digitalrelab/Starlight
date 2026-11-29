@@ -16,7 +16,7 @@
 ## Git
 
 - Commits and PR titles follow Conventional Commits: `type(scope): summary`.
-- Never add AI as co-author.
+- Never add commit co-author.
 
 ## Pull Requests
 
@@ -42,7 +42,10 @@ Body follows this structure, in lean language, nothing more:
 <work this PR leaves for later>
 ```
 
-Omit Tradeoffs, Rollout and Follow-ups when there's nothing concrete to say. Describe the branch as it stands, not the conversation that produced it. When the branch changes, rewrite the body to match. Never append updates.
+- Omit a category when there's nothing to say.
+- Describe the branch as it stands, not its history or the conversation that produced it.
+- When branch changes, rewrite whole body to match.
+- Never append updates or make it a journal.
 
 # Project
 
