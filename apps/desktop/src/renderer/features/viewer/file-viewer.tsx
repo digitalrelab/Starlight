@@ -2,7 +2,7 @@ import { ArrowLeft01Icon } from "@hugeicons-pro/core-stroke-rounded";
 import { type Entry, type EntryRef, entryKey, entryReference, stableKey } from "@starlight/client";
 import { Button, Icon, Theater, useShortcuts } from "@starlight/ui";
 import { useEffect, useEffectEvent, useState } from "react";
-import { type Contents, type FolderOf, useLoadMore } from "#renderer/features/files/contents.ts";
+import { type Contents, type TrailOf, useLoadMore } from "#renderer/features/files/contents.ts";
 import { FavoriteButton } from "#renderer/features/favorites/favorite-controls.tsx";
 import { Inspector } from "#renderer/features/inspector/inspector.tsx";
 import {
@@ -34,10 +34,10 @@ interface Props {
   readonly onClose: () => void;
 }
 
-const usePrefetch = (projectId: string, folderOf: FolderOf, details: boolean) => {
+const usePrefetch = (projectId: string, trailOf: TrailOf, details: boolean) => {
   const { queryClient, queries } = useStarlight();
   return (entry: Entry) => {
-    const directory = folderOf(entry)?.ref;
+    const directory = trailOf(entry).at(-1)?.ref;
     if (!directory) return;
     if (details) void queryClient.prefetchQuery(queries.fileDetails(projectId, directory, entry));
     const presentation = presentationOf(entry);
@@ -64,7 +64,7 @@ const usePrefetch = (projectId: string, folderOf: FolderOf, details: boolean) =>
 
 export const FileViewer = ({ projectId, name, contents, file, composing, onShow, onClose }: Props) => {
   const inspectorOpen = usePanel(inspectorPanel).open;
-  const { entries, media, folderOf, hasMore } = contents;
+  const { entries, media, trailOf, hasMore } = contents;
   const files = entries.filter((entry) => entry.kind === "file");
   const sequenced = files.length > 1;
   const [statusSlot, setStatusSlot] = useState<HTMLElement | null>(null);
@@ -74,12 +74,12 @@ export const FileViewer = ({ projectId, name, contents, file, composing, onShow,
   const index =
     listedAt >= 0 ? listedAt : files.findIndex(({ fileId }) => fileId !== null && fileId === shownFileId);
   const current = files[index];
-  const folder = current && folderOf(current);
+  const folder = current && trailOf(current).at(-1);
   if (index >= 0 && index !== shownAt) setShownAt(index);
   if (current && current.fileId !== shownFileId) setShownFileId(current.fileId);
   const previous = index > 0 ? files[index - 1] : undefined;
   const next = index >= 0 ? files[index + 1] : undefined;
-  const prefetch = usePrefetch(projectId, folderOf, inspectorOpen);
+  const prefetch = usePrefetch(projectId, trailOf, inspectorOpen);
   useLoadMore(entries.length - files.length + index, contents);
   useEffect(() => {
     if (next) prefetch(next);

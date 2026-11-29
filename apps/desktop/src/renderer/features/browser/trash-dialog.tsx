@@ -4,7 +4,7 @@ import { ConfirmDialog, type ConfirmDialogProps, toastFailure } from "@starlight
 import { useMutation } from "@tanstack/react-query";
 import { useStarlight } from "#renderer/lib/context.ts";
 import { formatItems } from "#renderer/lib/format.ts";
-import type { FolderOf } from "#renderer/features/files/contents.ts";
+import type { TrailOf } from "#renderer/features/files/contents.ts";
 import { byFolder } from "./by-folder.ts";
 import { toastUnmoved } from "./toast-unmoved.ts";
 
@@ -15,7 +15,7 @@ export interface Trashing {
 
 interface Props {
   readonly projectId: string;
-  readonly folderOf: FolderOf;
+  readonly trailOf: TrailOf;
   readonly trashing: Trashing;
   readonly onOpenChange: (open: boolean) => void;
   readonly finalFocus: ConfirmDialogProps["finalFocus"];
@@ -23,7 +23,7 @@ interface Props {
 
 export const TrashDialog = ({
   projectId,
-  folderOf,
+  trailOf,
   trashing: { open, entries },
   onOpenChange,
   finalFocus,
@@ -45,7 +45,7 @@ export const TrashDialog = ({
       message={`You can put ${single ? "it" : "them"} back from the Trash.`}
       icon={Delete02Icon}
       onConfirm={() => {
-        for (const batch of byFolder(entries, folderOf)) trash.mutate(batch);
+        for (const batch of byFolder(entries, trailOf)) trash.mutate(batch);
       }}
       finalFocus={finalFocus}
     />

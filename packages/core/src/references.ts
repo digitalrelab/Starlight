@@ -23,7 +23,7 @@ import {
   type SourceDriver,
   type SourceEntry,
 } from "./ports.ts";
-import { foldersAbove, locationIn, ownerOf, Projects } from "./projects.ts";
+import { locationIn, ownerOf, Projects, trailAbove } from "./projects.ts";
 import { EntrySearch } from "./search.ts";
 
 const FOLDER_LIMIT = 8;
@@ -135,7 +135,7 @@ export class References extends Context.Service<
             entry,
             location: owner ? locationIn(owner.project, driver, entry) : null,
             token: fileId ? tokens.issue(ref, { ...found, fileId }) : null,
-            folder: (owner && foldersAbove(owner, driver, ref).at(-1)) ?? null,
+            trail: owner ? trailAbove(owner, driver, ref) : [],
           };
         }),
         resolve: Effect.fn("References.resolve")(function* (base, path) {

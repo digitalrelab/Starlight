@@ -14,5 +14,5 @@ export interface ListingProps {
   readonly sort: SortControl;
   readonly onOpen: (entry: Entry) => void;
   readonly onIntent: (entry: Entry) => void;
-  readonly renderViewer: (contents: Contents) => ReactNode;
+  readonly renderViewer: (contents: Contents, file: EntryRef) => ReactNode;
 }

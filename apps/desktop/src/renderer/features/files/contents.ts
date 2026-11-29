@@ -4,12 +4,12 @@ import type { MediaByFile } from "./directory-media.ts";
 
 const LOAD_AHEAD = 60;
 
-export type FolderOf = (entry: Entry) => Crumb | null;
+export type TrailOf = (entry: Entry) => ReadonlyArray<Crumb>;
 
 export interface Contents {
   readonly entries: ReadonlyArray<Entry>;
   readonly media: MediaByFile | undefined;
-  readonly folderOf: FolderOf;
+  readonly trailOf: TrailOf;
   readonly locationOf: ((entry: Entry) => string) | null;
   readonly hasMore: boolean;
   readonly loadMore: (() => void) | null;

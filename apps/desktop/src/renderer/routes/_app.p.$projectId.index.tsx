@@ -90,6 +90,10 @@ export const Route = createFileRoute("/_app/p/$projectId/")({
   errorComponent: BrowserError,
 });
 
+const withFile =
+  ({ source, id }: EntryRef) =>
+  (search: DirectorySearch & FilterSearch) => ({ ...search, source, file: id });
+
 function Browser() {
   const { projectId } = Route.useParams();
   const { directory, filter, sort: chosen } = Route.useLoaderDeps();
@@ -149,11 +153,7 @@ function Browser() {
   };
 
   const showFile = (shown: EntryRef) =>
-    void navigate({
-      search: (search) => ({ ...search, source: shown.source, file: shown.id }),
-      replace: true,
-      state: true,
-    });
+    void navigate({ search: withFile(shown), replace: true, state: true });
   const openFile = (folder: EntryRef, opened: EntryRef) =>
     void navigate({ search: toFileSearch(folder, opened), state: { fromDirectory: true } });
   const openFolder = (folder: EntryRef | null) => void navigate({ search: toDirectorySearch(folder) });
@@ -161,10 +161,7 @@ function Browser() {
   const onOpen = (entry: Entry) => {
     if (entry.kind === "directory") openFolder(entry.ref);
     else if (entry.kind === "file")
-      void navigate({
-        search: (search) => ({ ...search, source: entry.ref.source, file: entry.ref.id }),
-        state: { fromDirectory: true },
-      });
+      void navigate({ search: withFile(entry.ref), state: { fromDirectory: true } });
   };
   const closeViewer = () => {
     if (router.history.location.state.fromDirectory) router.history.back();
@@ -186,18 +183,17 @@ function Browser() {
     onIntent: (entry) => {
       if (entry.kind === "directory") void preloadFolder(entry.ref);
     },
-    renderViewer: (contents) =>
-      file ? (
-        <FileViewer
-          projectId={projectId}
-          name={name}
-          contents={contents}
-          file={file}
-          composing={composing === entryKey(file)}
-          onShow={showFile}
-          onClose={closeViewer}
-        />
-      ) : null,
+    renderViewer: (contents, shown) => (
+      <FileViewer
+        projectId={projectId}
+        name={name}
+        contents={contents}
+        file={shown}
+        composing={composing === entryKey(shown)}
+        onShow={showFile}
+        onClose={closeViewer}
+      />
+    ),
   };
 
   return (

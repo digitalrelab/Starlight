@@ -5,7 +5,7 @@ import { type ReactNode, useRef, useState } from "react";
 import { FavoriteMenuItem } from "#renderer/features/favorites/favorite-controls.tsx";
 import { isDeleteKey } from "#renderer/lib/list-keys.ts";
 import type { SelectionStore } from "#renderer/lib/selection.ts";
-import type { FolderOf } from "#renderer/features/files/contents.ts";
+import type { TrailOf } from "#renderer/features/files/contents.ts";
 import { itemIndexAt, listIn } from "./layouts/events.ts";
 import { prepareBlueprints } from "./naming/blueprints.ts";
 import { NewEntryItems, useNewEntry } from "./naming/new-entry.tsx";
@@ -16,7 +16,7 @@ import { TrashDialog, type Trashing } from "./trash-dialog.tsx";
 interface Props {
   readonly projectId: string;
   readonly directory: EntryRef | null;
-  readonly folderOf: FolderOf;
+  readonly trailOf: TrailOf;
   readonly entries: ReadonlyArray<Entry>;
   readonly selection: SelectionStore;
   readonly disabled?: boolean;
@@ -27,7 +27,7 @@ interface Props {
 export const ListingActions = ({
   projectId,
   directory,
-  folderOf,
+  trailOf,
   entries,
   selection,
   disabled,
@@ -39,7 +39,7 @@ export const ListingActions = ({
   const [trashing, setTrashing] = useState<Trashing>({ open: false, entries: [] });
   const listing = useRef<HTMLDivElement>(null);
 
-  const folder = target && folderOf(target);
+  const folder = target && trailOf(target).at(-1);
 
   const confirmTrash = () => {
     const selected = selectedEntries(selection, entries);
@@ -97,7 +97,7 @@ export const ListingActions = ({
       </ContextMenu.Root>
       <TrashDialog
         projectId={projectId}
-        folderOf={folderOf}
+        trailOf={trailOf}
         trashing={trashing}
         onOpenChange={(open) => setTrashing((current) => ({ ...current, open }))}
         finalFocus={() => listing.current && listIn(listing.current)}

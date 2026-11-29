@@ -13,6 +13,6 @@ export const LocatedEntry = Schema.Struct({
   entry: Entry,
   location: Schema.NullOr(EntryLocation),
   token: Schema.NullOr(FileToken),
-  folder: Schema.NullOr(Crumb),
+  trail: Schema.Array(Crumb),
 });
 export type LocatedEntry = typeof LocatedEntry.Type;

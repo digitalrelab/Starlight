@@ -26,7 +26,7 @@ import { toEntry } from "./entry.ts";
 import { EntryIndex } from "./entry-index.ts";
 import { Favorites } from "./favorites.ts";
 import { AuditLog, CurrentActor, type SourceChange, type SourceDriver, type SourceEntry } from "./ports.ts";
-import { type LocatedDirectory, Projects } from "./projects.ts";
+import { type LocatedDirectory, Projects, trailTo } from "./projects.ts";
 import { SourceWatch } from "./source-watch.ts";
 
 const MAX_CHANGED_DIRECTORIES = 1024;
@@ -164,11 +164,8 @@ export class Entries extends Context.Service<
             children.filter((child) => child.kind === "file"),
           );
           const fileIds = new Map(files.map((file) => [file.id, file.fileId]));
-          const below = driver
-            .trail(mount.root.id, directory.id)
-            .map(({ id, name }) => ({ ref: { source: directory.source, id }, name }));
           return {
-            trail: [{ ref: mount.root, name: mount.name }, ...below],
+            trail: trailTo({ ref: mount.root, name: mount.name }, driver, directory),
             entries: children
               .map((child) => toEntry(directory.source, child, fileIds.get(child.id) ?? null))
               .sort(byKindThenName),

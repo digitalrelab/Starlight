@@ -44,11 +44,11 @@ export const FolderListing = ({
     [subscriptions, projectId, directory, needsMedia],
   );
   useFoldersAhead(projectId, entries, preloadFolder);
-  const folder = directory && { ref: directory, name };
+  const folders = directory ? [{ ref: directory, name }] : [];
   const contents: Contents = {
     entries,
     media,
-    folderOf: () => folder,
+    trailOf: () => folders,
     locationOf: null,
     hasMore: false,
     loadMore: null,
@@ -78,7 +78,7 @@ export const FolderListing = ({
           onOpenFile={onOpenFile}
         />
       )}
-      {file ? renderViewer({ ...contents, entries: listed(listing, file) }) : null}
+      {file ? renderViewer({ ...contents, entries: listed(listing, file) }, file) : null}
     </>
   );
 };

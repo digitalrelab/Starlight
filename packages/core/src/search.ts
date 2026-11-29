@@ -20,7 +20,7 @@ import { Array as Arr, Context, Effect, Layer, Option } from "effect";
 import { toEntry } from "./entry.ts";
 import { MediaLibrary } from "./media.ts";
 import { EntryStore, FileTokens, type FoundEntry, type SourceDriver } from "./ports.ts";
-import { foldersAbove, locationIn, ownerOf, Projects } from "./projects.ts";
+import { locationIn, ownerOf, Projects, trailAbove } from "./projects.ts";
 
 const entryOf = (found: FoundEntry) => toEntry(found.source, found, found.fileId);
 
@@ -64,13 +64,13 @@ export class EntrySearch extends Context.Service<
         const owner = ownerOf(candidates, driver, entry.ref);
         if (!owner) return Option.none<EntryMatch>();
         const { project } = owner;
-        const above = foldersAbove(owner, driver, entry.ref);
+        const trail = trailAbove(owner, driver, entry.ref);
         return Option.some<EntryMatch>({
           entry,
           location: locationIn(project, driver, entry),
           token: entry.fileId ? tokens.issue(entry.ref, { ...found, fileId: entry.fileId }) : null,
-          folder: above.at(-1) ?? null,
-          folders: above.length === 0 ? [project.name] : above.map(({ name }) => name),
+          trail,
+          folders: trail.length === 0 ? [project.name] : trail.map(({ name }) => name),
         });
       };
 

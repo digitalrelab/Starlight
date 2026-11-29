@@ -41,7 +41,7 @@ export const useFilteredContents = ({
   return {
     entries: [...matches.values()].map(({ entry }) => entry),
     media: byFileId(pages.flatMap((page) => page.media)),
-    folderOf: (entry) => matchOf(entry)?.folder ?? null,
+    trailOf: (entry) => matchOf(entry)?.trail ?? [],
     locationOf: (entry) => matchOf(entry)?.folders.slice(depth).join(" / ") || name,
     hasMore: hasNextPage,
     loadMore:
@@ -52,20 +52,20 @@ export const useFilteredContents = ({
 export const useWithOpened = (contents: Contents, opened: EntryRef): Contents | null => {
   const { queries } = useStarlight();
   const { data: located, isError } = useQuery(queries.locatedEntry(opened));
-  const { entries, folderOf } = contents;
+  const { entries, trailOf } = contents;
   const openedKey = entryKey(opened);
   const listedAt = entries.findIndex(({ ref }) => entryKey(ref) === openedKey);
   const [shownAt, setShownAt] = useState(0);
   if (listedAt >= 0 && listedAt !== shownAt) setShownAt(listedAt);
   if (listedAt >= 0 || isError) return contents;
   if (!located) return null;
-  const { entry, folder } = located;
+  const { entry, trail } = located;
   const isListed = entries.some((listed) => stableKey(listed) === stableKey(entry));
-  return isListed || !folder
+  return isListed || trail.length === 0
     ? contents
     : {
         ...contents,
         entries: entries.toSpliced(shownAt, 0, entry),
-        folderOf: (shown) => (shown === entry ? folder : folderOf(shown)),
+        trailOf: (shown) => (shown === entry ? trail : trailOf(shown)),
       };
 };

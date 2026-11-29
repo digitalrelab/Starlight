@@ -13,7 +13,7 @@ interface OpenedProps extends Pick<ListingProps, "renderViewer"> {
 
 const Opened = ({ contents, file, renderViewer }: OpenedProps) => {
   const viewed = useWithOpened(contents, file);
-  return viewed ? renderViewer(viewed) : null;
+  return viewed ? renderViewer(viewed, file) : null;
 };
 
 interface Props extends ListingProps {

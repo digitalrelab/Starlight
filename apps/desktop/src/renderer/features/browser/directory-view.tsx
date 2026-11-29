@@ -46,7 +46,7 @@ export const DirectoryView = ({
   onOpen,
   onIntent,
 }: Props) => {
-  const { entries, folderOf, hasMore } = contents;
+  const { entries, trailOf, hasMore } = contents;
   const [selection] = useState(createSelection);
   const ids = entries.map(selectionId);
   useLayoutEffect(() => selection.setItems(ids), [selection, ids]);
@@ -56,7 +56,7 @@ export const DirectoryView = ({
   useFollow(selection, entries, named);
   const naming = useNamingSlot(projectId, directory, entries, setNamed);
 
-  const scope = useLatest({ folderOf, entries, selection });
+  const scope = useLatest({ trailOf, entries, selection });
   const dwell = useDwell(onIntent);
   const intend = useEffectEvent((index: number) => dwell(entries[index]));
   useEffect(() => selection.subscribeFocus((index) => intend(index)), [selection]);
@@ -98,7 +98,7 @@ export const DirectoryView = ({
     <ListingActions
       projectId={projectId}
       directory={directory}
-      folderOf={folderOf}
+      trailOf={trailOf}
       entries={entries}
       selection={selection}
       background={background}
