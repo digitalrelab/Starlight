@@ -1,6 +1,6 @@
 import type { ChatMessage, Draft, FileId } from "@starlight/client";
 import { ScrollArea } from "@starlight/ui";
-import { observeElementRect, type Rect, useVirtualizer, type Virtualizer } from "@tanstack/react-virtual";
+import { elementScroll, observeElementRect, useVirtualizer, type Virtualizer } from "@tanstack/react-virtual";
 import { memo, type Ref, useEffect, useImperativeHandle, useLayoutEffect, useRef, useState } from "react";
 import { referenceLinks } from "#renderer/features/references/reference-link.tsx";
 import { glide } from "#renderer/lib/glide.ts";
@@ -50,18 +50,16 @@ const useHold = (lastId: string | null, idle: boolean) => {
   return { held: heldAt === lastId, hold };
 };
 
-type TranscriptVirtualizer = Virtualizer<HTMLDivElement, Element>;
-
-const stayAtEnd = (virtualizer: TranscriptVirtualizer, lostHeight: number) => {
-  if (virtualizer.getDistanceFromEnd() - lostHeight <= AT_END_WITHIN_PX) virtualizer.scrollToEnd();
+const stayAtEnd = (
+  virtualizer: Virtualizer<HTMLDivElement, Element>,
+  scrolledFrom: number,
+  lostHeight: number,
+) => {
+  if (!virtualizer.scrollElement) return;
+  const { scrollHeight, clientHeight } = virtualizer.scrollElement;
+  const distanceFromEnd = scrollHeight - clientHeight - scrolledFrom - lostHeight;
+  if (distanceFromEnd <= AT_END_WITHIN_PX) virtualizer.scrollToEnd();
 };
-
-const observeViewport = (virtualizer: TranscriptVirtualizer, onChange: (rect: Rect) => void) =>
-  observeElementRect(virtualizer, (rect) => {
-    const lostHeight = (virtualizer.scrollRect?.height ?? 0) - rect.height;
-    onChange(rect);
-    if (lostHeight > 0) stayAtEnd(virtualizer, lostHeight);
-  });
 
 interface Props {
   readonly chatId: string;
@@ -88,6 +86,10 @@ export const Transcript = ({
 }: Props) => {
   const viewport = useRef<HTMLDivElement>(null);
   const content = useRef<HTMLDivElement>(null);
+  const scrollTop = useRef(0);
+  const readScrollTop = () => {
+    scrollTop.current = viewport.current?.scrollTop ?? 0;
+  };
   const rows: ReadonlyArray<TranscriptMessage> = [
     ...messages,
     ...(draft ? [{ id: draft.id, role: "assistant" as const, parts: draft.parts }] : []),
@@ -97,7 +99,17 @@ export const Transcript = ({
   const virtualizer = useVirtualizer({
     count: rows.length,
     getScrollElement: () => viewport.current,
-    observeElementRect: observeViewport,
+    observeElementRect: (instance, onChange) =>
+      observeElementRect(instance, (rect) => {
+        const lostHeight = (instance.scrollRect?.height ?? 0) - rect.height;
+        onChange(rect);
+        if (lostHeight > 0) stayAtEnd(instance, scrollTop.current, lostHeight);
+        readScrollTop();
+      }),
+    scrollToFn: (offset, options, instance) => {
+      elementScroll(offset, options, instance);
+      readScrollTop();
+    },
     getItemKey: (index) => rows[index]?.id ?? index,
     estimateSize: () => ESTIMATED_MESSAGE_HEIGHT,
     gap: MESSAGE_GAP,
@@ -116,14 +128,14 @@ export const Transcript = ({
     const previous = lastCovered.current;
     lastCovered.current = coveredHeight;
     if (coveredHeight === previous || !viewport.current || !content.current) return;
-    const scrolledFrom = virtualizer.scrollOffset ?? 0;
-    stayAtEnd(virtualizer, (coveredHeight ?? 0) - (previous ?? 0));
+    const scrolledFrom = scrollTop.current;
+    stayAtEnd(virtualizer, scrolledFrom, (coveredHeight ?? 0) - (previous ?? 0));
     if (previous !== null) glide(content.current, viewport.current.scrollTop - scrolledFrom, "add");
   }, [coveredHeight, virtualizer]);
 
   return (
     <StepsToggle value={hold}>
-      <ScrollArea className="flex-1" ref={viewport} contentClassName={className}>
+      <ScrollArea className="flex-1" ref={viewport} contentClassName={className} onScroll={readScrollTop}>
         <div className="relative overflow-y-clip" style={{ height: virtualizer.getTotalSize() }}>
           <div ref={content} className="absolute inset-0">
             {virtualizer.getVirtualItems().map((row) => {
