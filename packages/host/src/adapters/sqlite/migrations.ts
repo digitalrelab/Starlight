@@ -575,4 +575,25 @@ export const migrations = Migrator.fromRecord({
     const sql = yield* SqlClient.SqlClient;
     yield* sql`DROP TABLE chat_repositories`;
   }),
+  "0038_link_updates": Effect.gen(function* () {
+    const sql = yield* SqlClient.SqlClient;
+    yield* sql`
+      CREATE TABLE link_moves (
+        position INTEGER PRIMARY KEY,
+        source TEXT NOT NULL,
+        from_entry TEXT NOT NULL,
+        to_entry TEXT NOT NULL,
+        actor TEXT NOT NULL,
+        attempts INTEGER NOT NULL DEFAULT 0
+      )
+    `;
+    yield* sql`
+      CREATE TABLE link_writes (
+        source TEXT NOT NULL,
+        key TEXT NOT NULL,
+        version TEXT NOT NULL,
+        PRIMARY KEY (source, key)
+      ) WITHOUT ROWID
+    `;
+  }),
 });

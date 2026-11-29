@@ -609,6 +609,35 @@ export class ChatStore extends Context.Service<
   }
 >()("@starlight/core/ChatStore") {}
 
+export interface LinkMove {
+  readonly from: EntryRef;
+  readonly to: EntryRef;
+}
+
+export interface SavedLinkMove extends LinkMove {
+  readonly actor: Actor;
+  readonly attempts: number;
+}
+
+export interface LinkWrite {
+  readonly source: SourceId;
+  readonly key: SourceKey;
+  readonly version: FileVersion;
+}
+
+export class LinkUpdateStore extends Context.Service<
+  LinkUpdateStore,
+  {
+    readonly addMove: (move: LinkMove, actor: Actor) => Effect.Effect<void>;
+    readonly start: Effect.Effect<{
+      readonly moves: ReadonlyArray<SavedLinkMove>;
+      readonly writes: ReadonlyArray<LinkWrite>;
+    }>;
+    readonly startWrite: (write: LinkWrite) => Effect.Effect<void>;
+    readonly finish: Effect.Effect<void>;
+  }
+>()("@starlight/core/LinkUpdateStore") {}
+
 export interface Cleanup {
   readonly kind: string;
   readonly target: string;

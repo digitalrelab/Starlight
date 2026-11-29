@@ -142,7 +142,7 @@ export class Entries extends Context.Service<
       ) {
         const moved = yield* driver.move(from.id, sourceKey, target);
         const to = { source: from.source, id: moved.id };
-        yield* links.follow({ driver, from, to });
+        yield* links.follow({ from, to });
         yield* audit.record({ actor: yield* CurrentActor, action, target: JSON.stringify({ from, to }) });
         yield* favorites.relocate(driver, from, to);
         return moved;
