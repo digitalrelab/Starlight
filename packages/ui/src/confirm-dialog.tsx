@@ -2,6 +2,7 @@ import type { IconSvgElement } from "@hugeicons/react";
 import { ArrowLeft01Icon } from "@hugeicons-pro/core-stroke-rounded";
 import { Dialog } from "@base-ui/react";
 import { cn } from "cn";
+import type { ReactNode } from "react";
 import { dialogRow, dialogRows } from "./dialog.ts";
 import { HoldButton } from "./hold-button.tsx";
 import { Icon } from "./icon.tsx";
@@ -9,7 +10,7 @@ import { Prompt, type PromptProps } from "./prompt.tsx";
 
 export interface ConfirmDialogProps extends Pick<PromptProps, "open" | "onOpenChange" | "finalFocus"> {
   readonly action: string;
-  readonly subject: string;
+  readonly subject: ReactNode;
   readonly message: string;
   readonly icon: IconSvgElement;
   readonly onConfirm: () => void;
@@ -27,7 +28,7 @@ export const ConfirmDialog = ({
 }: ConfirmDialogProps) => (
   <Prompt role="alertdialog" open={open} onOpenChange={onOpenChange} title={action} finalFocus={finalFocus}>
     <div className="flex px-dialog pt-4">
-      <span className="inline-flex h-6 max-w-full items-center truncate rounded-full bg-neutral px-2 text-sm text-default">
+      <span className="max-w-full truncate rounded-full bg-neutral px-2 text-sm leading-6 text-default">
         {subject}
       </span>
     </div>
