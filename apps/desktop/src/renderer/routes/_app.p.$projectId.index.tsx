@@ -17,7 +17,6 @@ import {
   useRouter,
   useRouterState,
 } from "@tanstack/react-router";
-import { useEffect } from "react";
 import { DirectoryBreadcrumbs } from "#renderer/features/browser/directory-breadcrumbs.tsx";
 import {
   type DirectorySearch,
@@ -177,11 +176,6 @@ function Browser() {
     () => void navigate({ search: ({ file: _file, ...search }) => search, replace: true }),
   );
 
-  useEffect(() => {
-    if (revealed)
-      void navigate({ search: true, replace: true, state: ({ revealed: _revealed, ...state }) => state });
-  }, [navigate, revealed]);
-
   if (error && !isFetching) throw error;
 
   const preloadFolder = (folder: EntryRef) => router.preloadRoute(directoryLink(projectId, folder));
@@ -191,7 +185,7 @@ function Browser() {
     trail,
     name,
     file,
-    shown: file ?? revealed ?? null,
+    initialSelection: revealed ?? null,
     layout,
     sort,
     onOpen,
