@@ -60,7 +60,7 @@ export const Composer = ({
   return (
     <div className="flex flex-col gap-2">
       <form
-        className="flex flex-col gap-2 rounded-xl border border-default bg-surface-raised p-3 shadow-xs"
+        className="relative flex flex-col gap-2 rounded-xl border border-default bg-surface-raised p-3 shadow-xs"
         onSubmit={(event) => {
           event.preventDefault();
           submit();

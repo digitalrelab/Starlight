@@ -70,15 +70,17 @@ export const ApprovalCard = ({ chatId, approval: { id, action, repeatable } }: P
   return (
     <section
       aria-label="Needs your OK"
-      className="mb-2 flex flex-col gap-2 rounded-xl border border-default bg-surface-raised p-3 shadow-xs"
+      className="mx-3 -mb-3 grid grid-rows-[1fr] transition-[grid-template-rows] duration-200 ease-out motion-reduce:transition-none starting:grid-rows-[0fr]"
     >
-      <Details action={action} />
-      <div className="flex flex-wrap justify-end gap-1">
-        <Button {...answerWith("deny")}>Don’t allow</Button>
-        {repeatable ? <Button {...answerWith("allowForChat")}>Allow for this chat</Button> : null}
-        <Button intent="secondary" {...answerWith("allow")}>
-          Allow
-        </Button>
+      <div className="flex min-h-0 flex-col gap-2 overflow-hidden rounded-t-xl border border-b-0 border-default bg-surface-sunken px-3 pt-3 pb-6">
+        <Details action={action} />
+        <div className="flex flex-wrap justify-end gap-1">
+          <Button {...answerWith("deny")}>Don’t allow</Button>
+          {repeatable ? <Button {...answerWith("allowForChat")}>Allow for this chat</Button> : null}
+          <Button intent="secondary" {...answerWith("allow")}>
+            Allow
+          </Button>
+        </div>
       </div>
     </section>
   );
