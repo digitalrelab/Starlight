@@ -42,11 +42,6 @@ export const IndexerLive = Layer.effectDiscard(
     const fibers = yield* FiberMap.make<string>();
     const active = yield* Ref.make<ReadonlyArray<EntryRef>>([]);
 
-    const ifCurrent = (checkpoint: Option.Option<Checkpoint>) =>
-      Effect.map(rules.patterns, (patterns) =>
-        Option.filter(checkpoint, (candidate) => Equal.equals(candidate.patterns, patterns)),
-      );
-
     const reconcile = Effect.fnUntraced(function* (
       root: Root,
       directories: ReadonlyArray<EntryId>,
@@ -69,8 +64,7 @@ export const IndexerLive = Layer.effectDiscard(
         frontier = synced.flatMap((result) => result.subdirectories);
       }
       yield* index.forget(root.ref.source, missing);
-      const current = yield* ifCurrent(checkpoint);
-      if (Option.isSome(current)) yield* checkpoints.save(root.ref, current.value);
+      if (Option.isSome(checkpoint)) yield* checkpoints.save(root.ref, checkpoint.value);
     });
 
     const reconcileChanges = Effect.fnUntraced(function* (root: Root, changes: ReadonlyArray<SourceChange>) {
@@ -85,7 +79,9 @@ export const IndexerLive = Layer.effectDiscard(
         yield* Effect.option(root.driver.checkpoint(root.ref.id)),
         (token): Checkpoint => ({ token, patterns }),
       );
-      const saved = yield* ifCurrent(yield* checkpoints.get(root.ref));
+      const saved = Option.filter(yield* checkpoints.get(root.ref), (checkpoint) =>
+        Equal.equals(checkpoint.patterns, patterns),
+      );
       const missed = Option.isSome(saved)
         ? yield* root.driver.changesSince(root.ref.id, saved.value.token)
         : resync;
@@ -145,7 +141,7 @@ export const IndexerLive = Layer.effectDiscard(
         remaining.map(({ ref }) => ref),
       );
       for (const [key, root] of previous.roots) {
-        if (next.has(key)) continue;
+        if (next.has(key) && ignores === previous.ignores) continue;
         yield* FiberMap.remove(fibers, key);
         yield* checkpoints.remove(root.ref);
         if (remaining.some((other) => covers(other, root))) continue;
@@ -155,7 +151,7 @@ export const IndexerLive = Layer.effectDiscard(
         );
       }
       for (const [key, root] of next) {
-        yield* FiberMap.run(fibers, key, { onlyIfMissing: ignores === previous.ignores })(follow(root));
+        yield* FiberMap.run(fibers, key, { onlyIfMissing: true })(follow(root));
       }
       yield* Ref.set(applied, { roots: next, ignores });
     });
