@@ -211,30 +211,46 @@ export class Repositories extends Context.Service<
                 Option.map(describe),
               )
             : Effect.succeedNone;
-        return { driver, directory, repositories, find };
+        return { driver, directory, repositories, find, ignores };
       });
 
       const optionsIn = (projectId: ProjectId, folder: EntryRef) =>
         Effect.gen(function* () {
-          const { driver, directory, find } = yield* locate(projectId, folder);
+          const { driver, directory, find, ignores } = yield* locate(projectId, folder);
+          const foldersIn = (id: EntryId) =>
+            driver.list(id).pipe(
+              Effect.map((entries) =>
+                entries
+                  .filter(({ kind, name }) => kind === "directory" && !ignores(name))
+                  .slice(0, NESTED_LIMIT)
+                  .map((entry) => entry.id),
+              ),
+              Effect.orElseSucceed((): ReadonlyArray<EntryId> => []),
+            );
+          const findAt = (id: EntryId) => find(id, (root) => root === id);
+          const findIn = (id: EntryId) =>
+            Effect.map(Effect.flatMap(foldersIn(id), Effect.forEach(findAt)), Arr.getSomes);
           const own = yield* find(directory.id);
-          const found = Option.isSome(own)
-            ? [own]
-            : yield* Effect.forEach(
-                (yield* driver.list(directory.id))
-                  .filter(({ kind }) => kind === "directory")
-                  .slice(0, NESTED_LIMIT),
-                ({ id }) => find(id, (root) => root === id),
-                { concurrency: FIND_CONCURRENCY },
-              );
-          return Arr.getSomes(found).map(
-            ({ name, checkout: { source, scope, repository } }): RepositoryOption => ({
-              id: repository.id,
-              name,
-              root: { source, id: repository.root },
-              folder: { source, id: scope },
-            }),
+          const nested = yield* Effect.forEach(
+            yield* foldersIn(directory.id),
+            (id) =>
+              Effect.flatMap(
+                findAt(id),
+                Option.match({ onNone: () => findIn(id), onSome: (found) => Effect.succeed([found]) }),
+              ),
+            { concurrency: FIND_CONCURRENCY },
           );
+          const belongsToOwn = ({ checkout }: FoundRepository) =>
+            Option.exists(own, (found) =>
+              driver.contains(found.checkout.repository.commonDir, checkout.repository.commonDir),
+            );
+          const found = [...Option.toArray(own), ...nested.flat().filter((item) => !belongsToOwn(item))];
+          return found.map(({ name, checkout: { source, scope, repository } }): RepositoryOption => ({
+            id: repository.id,
+            name,
+            root: { source, id: repository.root },
+            folder: { source, id: scope },
+          }));
         }).pipe(Effect.orElseSucceed((): ReadonlyArray<RepositoryOption> => []));
 
       return Repositories.of({
