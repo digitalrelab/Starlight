@@ -20,6 +20,8 @@ export type FileKind = typeof FileKind.Type;
 export const ItemKind = Schema.Literals(["folder", ...FileKind.literals]);
 export type ItemKind = typeof ItemKind.Type;
 
+export const MAX_TEXT_BYTES = 16 * 1024 ** 2;
+
 const KIND_EXTENSIONS: Readonly<Record<FileKind, ReadonlyArray<string>>> = {
   image: [
     "jpg",

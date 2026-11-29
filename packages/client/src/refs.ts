@@ -2,6 +2,7 @@ import {
   ChatId,
   type Entry,
   EntryId,
+  entryKey,
   EntryRef,
   type FileSource,
   type LinkTarget,
@@ -17,19 +18,6 @@ export const entryRef = (source: string, id: string): EntryRef =>
 export const entryReference = (ref: EntryRef): Reference => ({ _tag: "Entry", ref });
 
 export const chatReference = (id: string): Reference => ({ _tag: "Chat", id: ChatId.make(id) });
-
-export const entryKey = (ref: EntryRef) => JSON.stringify([ref.source, ref.id]);
-
-export const entryRefOf = (key: string): EntryRef | null => {
-  try {
-    const [source, id, ...rest]: ReadonlyArray<unknown> = JSON.parse(key);
-    return typeof source === "string" && typeof id === "string" && rest.length === 0
-      ? entryRef(source, id)
-      : null;
-  } catch {
-    return null;
-  }
-};
 
 export const stableKey = ({ fileId, ref }: Pick<Entry, "fileId" | "ref">) => fileId ?? entryKey(ref);
 

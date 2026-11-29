@@ -1,7 +1,12 @@
-import { type EntryRef, type FileSource, type FileVersion, VersionConflict } from "@starlight/contracts";
+import {
+  entryKey,
+  type EntryRef,
+  type FileSource,
+  type FileVersion,
+  VersionConflict,
+} from "@starlight/contracts";
 import type { StarlightClient } from "./client.ts";
 import type { Codec, Decoded } from "./codecs.ts";
-import { entryKey } from "./refs.ts";
 
 const SAVE_DELAY_MS = 500;
 
