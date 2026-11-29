@@ -20,7 +20,13 @@ export interface EditorProps extends Omit<
   readonly onCancel?: (() => void) | undefined;
 }
 
-const settingsOf = (label: string, editable: boolean, placeholder: string | undefined) => [
+const settingsOf = (
+  extensions: Extension,
+  label: string,
+  editable: boolean,
+  placeholder: string | undefined,
+) => [
+  extensions,
   EditorView.contentAttributes.of({ "aria-label": label }),
   EditorView.editable.of(editable),
   EditorState.readOnly.of(!editable),
@@ -87,12 +93,11 @@ export const Editor = ({
       state: EditorState.create({
         doc: initial.value,
         extensions: [
-          initial.extensions,
+          settings.of(settingsOf(initial.extensions, initial.label, initial.editable, initial.placeholder)),
           initial.submits ? submitOnEnter(submitted) : [],
           cancelOnEscape(cancelled),
           history(),
           keymap.of([...defaultKeymap, ...historyKeymap]),
-          settings.of(settingsOf(initial.label, initial.editable, initial.placeholder)),
           EditorView.updateListener.of((update) => {
             if (update.transactions.some(isLocal)) changed(() => update.state.sliceDoc());
           }),
@@ -111,8 +116,10 @@ export const Editor = ({
   }, [initial, settings]);
 
   useEffect(() => {
-    view.current?.dispatch({ effects: settings.reconfigure(settingsOf(label, editable, placeholder)) });
-  }, [settings, label, editable, placeholder]);
+    view.current?.dispatch({
+      effects: settings.reconfigure(settingsOf(extensions, label, editable, placeholder)),
+    });
+  }, [settings, extensions, label, editable, placeholder]);
 
   useEffect(() => {
     const editor = view.current;
