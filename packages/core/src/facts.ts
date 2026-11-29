@@ -17,10 +17,16 @@ const formatOf = <A>(
 };
 
 export const probedFormats: { readonly [F in keyof ProbedFacts]: FactFormat<ProbedFacts[F]> } = {
-  dimensions: formatOf(Dimensions, ({ width, height }) => [
-    { key: "media.width", value: width },
-    { key: "media.height", value: height },
-  ]),
+  visuals: formatOf(
+    Schema.Struct({ dimensions: Schema.NullOr(Dimensions), thumbnail: Schema.NullOr(Dimensions) }),
+    ({ dimensions }) =>
+      dimensions
+        ? [
+            { key: "media.width", value: dimensions.width },
+            { key: "media.height", value: dimensions.height },
+          ]
+        : [],
+  ),
   duration: formatOf(Schema.Number, (duration) => [{ key: "media.duration", value: duration }]),
 };
 

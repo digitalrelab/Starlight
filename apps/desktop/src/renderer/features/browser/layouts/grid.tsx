@@ -34,7 +34,7 @@ const leadingFolders = (entries: ReadonlyArray<Entry>) => {
 };
 
 const aspectOf = (media: Media | undefined) =>
-  media ? clamp(media.width / media.height, MIN_ASPECT, MAX_ASPECT) : ICON_TILE_ASPECT;
+  media ? clamp(media.thumbnail.width / media.thumbnail.height, MIN_ASPECT, MAX_ASPECT) : ICON_TILE_ASPECT;
 
 const useGridLayout = (
   entries: ReadonlyArray<Entry>,

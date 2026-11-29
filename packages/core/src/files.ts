@@ -59,24 +59,24 @@ export class Files extends Context.Service<
       return Files.of({
         source: Effect.fn("Files.source")(function* (projectId, requested) {
           const { driver, file, entry } = yield* identify(projectId, requested);
-          const dimensions = yield* catalog.entry("dimensions", driver, entry);
+          const visuals = yield* catalog.entry("visuals", driver, entry);
           return {
             token: tokens.issue(file, entry),
             version: versionOf(entry),
-            dimensions: Option.getOrNull(dimensions),
+            dimensions: Option.getOrNull(visuals)?.dimensions ?? null,
           };
         }),
         details: Effect.fn("Files.details")(function* (projectId, requested) {
           const { driver, entry } = yield* identify(projectId, requested);
-          const [dimensions, duration, palette, traits] = yield* Effect.all([
-            catalog.entry("dimensions", driver, entry),
+          const [visuals, duration, palette, traits] = yield* Effect.all([
+            catalog.entry("visuals", driver, entry),
             catalog.entry("duration", driver, entry),
             catalog.processed("palette", [entry]),
             catalog.processed("traits", [entry]),
           ]);
           return {
             fileId: entry.fileId,
-            dimensions: Option.getOrNull(dimensions),
+            dimensions: Option.getOrNull(visuals)?.dimensions ?? null,
             palette: palette.get(entry.id) ?? [],
             properties: [
               ...Option.toArray(duration).flatMap(probedFormats.duration.propertiesOf),

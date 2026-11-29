@@ -1,6 +1,6 @@
 import { extname } from "node:path";
 import type { Dimensions } from "@starlight/contracts";
-import type { Extractor, Extractors, SourceEntry } from "@starlight/core";
+import type { Extractor, Extractors, SourceEntry, Visuals } from "@starlight/core";
 import { Effect, Option } from "effect";
 import type { Desktop } from "#adapters/desktop.ts";
 import { AUDIO_EXTENSIONS, readAudioCover, readAudioDuration } from "./audio/index.ts";
@@ -13,7 +13,7 @@ type Read<A> = (entry: SourceEntry) => Effect.Effect<Option.Option<A>>;
 
 interface Format {
   readonly extensions: ReadonlySet<string>;
-  readonly dimensions: Read<Dimensions>;
+  readonly visuals: Read<Visuals>;
   readonly duration?: Read<number>;
 }
 
@@ -25,16 +25,31 @@ const reader =
       Effect.map(Option.fromNullishOr),
     );
 
+const visualsFrom =
+  (visualsOf: (size: Dimensions) => Visuals) =>
+  (read: Read<Dimensions>): Read<Visuals> =>
+  (entry) =>
+    Effect.map(read(entry), Option.map(visualsOf));
+
+const originalVisuals = visualsFrom((size) => ({ dimensions: size, thumbnail: size }));
+
+const thumbnailVisuals = visualsFrom((size) => ({ dimensions: null, thumbnail: size }));
+
 const FORMATS: ReadonlyArray<Format> = [
-  { extensions: IMAGE_EXTENSIONS, dimensions: reader(({ id, size }) => readImageDimensions(id, size)) },
+  {
+    extensions: IMAGE_EXTENSIONS,
+    visuals: originalVisuals(reader(({ id, size }) => readImageDimensions(id, size))),
+  },
   {
     extensions: VIDEO_EXTENSIONS,
-    dimensions: reader(async ({ id, size }) => (await readVideoHeader(id, size))?.dimensions ?? null),
+    visuals: originalVisuals(
+      reader(async ({ id, size }) => (await readVideoHeader(id, size))?.dimensions ?? null),
+    ),
     duration: reader(async ({ id, size }) => (await readVideoHeader(id, size))?.duration ?? null),
   },
   {
     extensions: AUDIO_EXTENSIONS,
-    dimensions: reader(({ id }) => readAudioCover(id)),
+    visuals: thumbnailVisuals(reader(({ id }) => readAudioCover(id))),
     duration: reader(({ id }) => readAudioDuration(id)),
   },
 ];
@@ -42,7 +57,7 @@ const FORMATS: ReadonlyArray<Format> = [
 export const makeExtractors = ({ measurePdf }: Desktop["Service"]): Extractors => {
   const formats: ReadonlyArray<Format> = [
     ...FORMATS,
-    { extensions: PDF_EXTENSIONS, dimensions: ({ id }) => measurePdf(id) },
+    { extensions: PDF_EXTENSIONS, visuals: thumbnailVisuals(({ id }) => measurePdf(id)) },
   ];
 
   const extractor = <A>(version: number, select: (format: Format) => Read<A> | undefined): Extractor<A> => {
@@ -60,7 +75,7 @@ export const makeExtractors = ({ measurePdf }: Desktop["Service"]): Extractors =
   };
 
   return {
-    dimensions: extractor(3, (format) => format.dimensions),
+    visuals: extractor(3, (format) => format.visuals),
     duration: extractor(3, (format) => format.duration),
   };
 };

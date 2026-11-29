@@ -86,8 +86,13 @@ export type SourceChange =
 
 export const resync: SourceChange = { _tag: "Resync" };
 
+export interface Visuals {
+  readonly dimensions: Dimensions | null;
+  readonly thumbnail: Dimensions | null;
+}
+
 export interface ProbedFacts {
-  readonly dimensions: Dimensions;
+  readonly visuals: Visuals;
   readonly duration: number;
 }
 
