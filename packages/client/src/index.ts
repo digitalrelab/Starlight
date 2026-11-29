@@ -8,6 +8,7 @@ export type {
   ApprovalAnswer,
   Chat,
   ChatMessage,
+  ChatQueue,
   ChatStatus,
   ChatSummary,
   Condition,
@@ -92,6 +93,7 @@ export {
   mountNameOf,
   referenceUrl,
   relativeUrlOf,
+  withoutLinks,
 } from "@starlight/contracts";
 export * from "./client.ts";
 export * from "./codecs.ts";

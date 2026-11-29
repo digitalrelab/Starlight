@@ -10,11 +10,12 @@ import { PageHeader } from "#renderer/features/shell/page-header.tsx";
 import { useCloseViewer } from "#renderer/features/viewer/use-close-viewer.ts";
 import { SeparateCopyButton } from "#renderer/features/worktrees/separate-copy-button.tsx";
 import { useStarlight } from "#renderer/lib/context.ts";
-import { ApprovalTray } from "./approvals/approval-tray.tsx";
 import { chatDraft } from "./chat-drafts.ts";
 import { ChatPanel } from "./chat-panel.tsx";
 import { useMarkRead } from "./chat-status.ts";
+import { ChatTray } from "./chat-tray.tsx";
 import { ChatViewer } from "./chat-viewer.tsx";
+import type { ComposerHandle } from "./composer.tsx";
 import { EditsViewer } from "./edits-viewer.tsx";
 import { ModelComposer } from "./model-composer.tsx";
 import { PendingApprovals } from "./pending-approvals.ts";
@@ -35,6 +36,7 @@ export const ChatView = ({ chatId, item }: Props) => {
   const { id, projectId, workingProjectId, title } = detail.chat;
   const copyId = copyIdOf(detail.chat);
   const transcript = useRef<TranscriptHandle>(null);
+  const composer = useRef<ComposerHandle>(null);
   useMarkRead(id);
 
   const navigate = useNavigate();
@@ -73,15 +75,22 @@ export const ChatView = ({ chatId, item }: Props) => {
           </PendingApprovals>
           <div className="mx-auto w-full max-w-2xl px-6 pb-6">
             <div className="relative">
-              <ApprovalTray chatId={chatId} approvals={detail.approvals} onHeightChange={setTrayHeight} />
+              <ChatTray
+                chatId={chatId}
+                approvals={detail.approvals}
+                queue={detail.queue}
+                composer={composer}
+                onHeightChange={setTrayHeight}
+              />
               <ModelComposer
+                ref={composer}
                 projectId={projectId}
                 chat={detail.chat}
                 draft={chatDraft(chatId)}
                 placeholder="Reply…"
                 onStop={detail.draft === null ? undefined : () => stop.mutate(chatId)}
                 onSubmit={(text, model) => {
-                  transcript.current?.scrollToEnd();
+                  if (detail.draft === null) transcript.current?.scrollToEnd();
                   return send.mutateAsync({ chatId, text, model });
                 }}
               />

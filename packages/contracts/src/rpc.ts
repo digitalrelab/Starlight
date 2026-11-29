@@ -331,7 +331,15 @@ export class HostRpcs extends RpcGroup.make(
       model: ModelChoice,
     },
     success: Chat,
-    error: Schema.Union([ChatNotFound, ChatBusy, ModelUnavailable]),
+    error: Schema.Union([ChatNotFound, ModelUnavailable]),
+  }),
+  Rpc.make("RemoveQueuedMessage", {
+    payload: { chatId: ChatId, messageId: Schema.String },
+    success: Schema.Boolean,
+  }),
+  Rpc.make("ResumeQueue", {
+    payload: { chatId: ChatId },
+    error: Schema.Union([ChatNotFound, ModelUnavailable]),
   }),
   Rpc.make("RenameChat", {
     payload: { chatId: ChatId, title: Schema.NonEmptyString },

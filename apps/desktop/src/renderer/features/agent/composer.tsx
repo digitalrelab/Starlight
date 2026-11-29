@@ -3,14 +3,19 @@ import { ArrowUp02Icon } from "@hugeicons-pro/core-stroke-rounded";
 import { MarkdownEditor } from "@starlight/markdown/editor";
 import { type Store, useStore } from "@starlight/store";
 import { Icon, IconButton, ScrollArea } from "@starlight/ui";
-import { type ReactNode, useState } from "react";
+import { type ReactNode, type Ref, useImperativeHandle, useState } from "react";
 import { useFollowLink } from "#renderer/features/references/use-follow-link.ts";
 import { useMentions } from "#renderer/features/references/use-mentions.tsx";
+import { returnToDraft } from "./chat-drafts.ts";
 
 const STOP_ICON_SIZE = 12;
 const STOP_SHORTCUT = ["Escape"];
 
 const projectBase = (id: string | null) => (id === null ? null : ({ _tag: "Project", id } as const));
+
+export interface ComposerHandle {
+  readonly focus: () => void;
+}
 
 interface Props {
   readonly projectId: string | null;
@@ -21,6 +26,7 @@ interface Props {
   readonly autoFocus?: boolean;
   readonly actions?: ReactNode;
   readonly onSubmit: (text: string) => Promise<unknown>;
+  readonly ref?: Ref<ComposerHandle> | undefined;
 }
 
 export const Composer = ({
@@ -32,6 +38,7 @@ export const Composer = ({
   autoFocus = false,
   actions,
   onSubmit,
+  ref,
 }: Props) => {
   const text = useStore(draft);
   const [generation, setGeneration] = useState(0);
@@ -39,22 +46,22 @@ export const Composer = ({
   const [error, setError] = useState<string | null>(null);
   const mentions = useMentions({ projectId, relativeTo: projectBase(projectId) }, workingProjectId);
   const followLink = useFollowLink(projectBase(workingProjectId));
-  const ready = text.trim() !== "" && !onStop && !pending;
+  const blank = text.trim() === "";
+  const ready = !blank && !pending;
 
-  const replace = (next: string) => {
-    draft.set(next);
-    setGeneration((count) => count + 1);
-  };
+  const focus = () => setGeneration((count) => count + 1);
+  useImperativeHandle(ref, () => ({ focus }), []);
 
   const submit = () => {
     if (!ready) return;
     setPending(true);
     setError(null);
-    replace("");
+    draft.set("");
+    focus();
     onSubmit(text.trim())
       .catch((cause: unknown) => {
-        const typed = draft.get();
-        replace(typed === "" ? text : `${text}\n\n${typed}`);
+        returnToDraft(draft, text);
+        focus();
         setError(cause instanceof Error ? cause.message : String(cause));
       })
       .finally(() => setPending(false));
@@ -97,8 +104,14 @@ export const Composer = ({
               className="bg-danger text-danger highlighted:bg-danger-hovered not-aria-pressed:highlighted:text-danger"
               onClick={onStop}
             />
-          ) : (
-            <IconButton type="submit" icon={ArrowUp02Icon} label="Send" disabled={!ready} />
+          ) : null}
+          {onStop && blank ? null : (
+            <IconButton
+              type="submit"
+              icon={ArrowUp02Icon}
+              label={onStop ? "Queue" : "Send"}
+              disabled={!ready}
+            />
           )}
         </div>
       </form>

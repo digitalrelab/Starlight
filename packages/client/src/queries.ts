@@ -442,6 +442,11 @@ const createMutations = (client: StarlightClient, queryClient: QueryClient, quer
       }) => client.chats.send(chatId, text, model),
     }),
 
+  removeQueuedMessage: (chatId: string) =>
+    mutationOptions({ mutationFn: (messageId: string) => client.chats.removeQueued(chatId, messageId) }),
+
+  resumeQueue: () => mutationOptions({ mutationFn: (chatId: string) => client.chats.resumeQueue(chatId) }),
+
   retrySetup: () => mutationOptions({ mutationFn: (chatId: string) => client.chats.retrySetup(chatId) }),
 
   clearRenditions: () =>
@@ -702,6 +707,8 @@ const createSubscriptions = (client: StarlightClient, queryClient: QueryClient, 
               : [...detail.messages, event.message],
             draft: detail.draft?.id === event.message.id ? null : detail.draft,
           }));
+        case "QueueChanged":
+          return update((detail) => ({ ...detail, queue: event.queue }));
         case "ApprovalsChanged":
           return update((detail) => ({ ...detail, approvals: event.approvals }));
       }

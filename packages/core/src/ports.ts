@@ -49,6 +49,7 @@ import type {
   Project,
   ProjectIcon,
   ProjectId,
+  QueuedMessage,
   Reference,
   SearchQuery,
   UsagePeak,
@@ -658,6 +659,11 @@ export interface UnfinishedReply {
   readonly reply: ChatMessage;
 }
 
+export interface StoredQueuedMessage extends QueuedMessage {
+  readonly model: ModelChoice;
+  readonly actor: Actor;
+}
+
 export class ChatStore extends Context.Service<
   ChatStore,
   {
@@ -674,6 +680,9 @@ export class ChatStore extends Context.Service<
     readonly attachCopy: (id: ChatId, copy: ProjectId) => Effect.Effect<void>;
     readonly append: (id: ChatId, message: ChatMessage, status: SettledChatStatus) => Effect.Effect<void>;
     readonly removeMessage: (messageId: string) => Effect.Effect<void>;
+    readonly queue: (id: ChatId) => Effect.Effect<ReadonlyArray<StoredQueuedMessage>>;
+    readonly addQueued: (id: ChatId, message: StoredQueuedMessage) => Effect.Effect<void>;
+    readonly removeQueued: (id: ChatId, messageId: string) => Effect.Effect<boolean>;
     readonly markRead: (id: ChatId) => Effect.Effect<void>;
     readonly saveUnfinished: (id: ChatId, reply: ChatMessage) => Effect.Effect<void>;
     readonly unfinished: Effect.Effect<ReadonlyArray<UnfinishedReply>>;

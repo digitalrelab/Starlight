@@ -1,4 +1,4 @@
-import { useStore } from "@starlight/store";
+import { type Store, useStore } from "@starlight/store";
 import { useEffect, useEffectEvent } from "react";
 import { anyString, defineStored, defineStoredFamily, json } from "#renderer/lib/storage.ts";
 
@@ -20,6 +20,11 @@ const toDraftChats = (value: unknown): ReadonlyArray<DraftChat> =>
 const draftChats = defineStored("draft-chats", json(toDraftChats), []);
 
 export const chatDraft = defineStoredFamily((chatId) => `chat-draft.${chatId}`, anyString, "");
+
+export const returnToDraft = (draft: Store<string>, text: string) => {
+  const typed = draft.get();
+  draft.set(typed === "" ? text : `${text}\n\n${typed}`);
+};
 
 const isBlank = (text: string) => text.trim() === "";
 

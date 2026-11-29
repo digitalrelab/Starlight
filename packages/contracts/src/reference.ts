@@ -67,3 +67,8 @@ export const linkTargetOf = (url: string): LinkTarget | undefined => {
   const path = relativePathOf(url);
   return path === undefined ? undefined : { _tag: "Path", path };
 };
+
+const INLINE_LINK = /\[((?:\\.|[^\]\\])*)\]\([^)\s]*\)/g;
+
+export const withoutLinks = (text: string) =>
+  text.replace(INLINE_LINK, (_, label: string) => label.replace(/\\(.)/g, "$1"));
