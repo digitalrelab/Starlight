@@ -11,7 +11,7 @@ import type { AgentToolResult } from "#ports.ts";
 
 export interface AgentChat {
   readonly id: ChatId;
-  readonly projectId: ProjectId;
+  readonly workspaceId: ProjectId;
   readonly directory: Option.Option<string>;
 }
 

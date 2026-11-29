@@ -42,8 +42,8 @@ const PictureEmbed = ({ base, target, label, fallback }: Props) => {
   );
 };
 
-export const pictureEmbeds = (projectId: string): RenderEmbed => {
-  const base = { _tag: "Project", id: projectId } as const;
+export const pictureEmbeds = (workspaceId: string): RenderEmbed => {
+  const base = { _tag: "Project", id: workspaceId } as const;
   return ({ url, ...embed }) => {
     const target = entryTargetOf(url);
     return target && <PictureEmbed base={base} target={target} {...embed} />;

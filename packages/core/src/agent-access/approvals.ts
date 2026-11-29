@@ -100,9 +100,9 @@ export class Approvals extends Context.Service<
         Option.getOrElse(yield* store.load, (): AgentAccess => "ask"),
       );
 
-      const isOrdinary = ({ projectId }: Chat, path: string) =>
+      const isOrdinary = ({ workspaceId }: Chat, path: string) =>
         Effect.gen(function* () {
-          const project = yield* projects.get(projectId);
+          const project = yield* projects.get(workspaceId);
           const driver = yield* projects.driverFor(LocalSource);
           const id = yield* driver.destinationOf(EntryId.make(path));
           const owner = ownerOf([project], driver, { source: LocalSource, id });

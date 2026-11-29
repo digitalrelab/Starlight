@@ -43,6 +43,7 @@ const decodeUnfinished = Schema.decodeUnknownOption(Schema.Struct({ ...MessageRo
 const toChat = (row: typeof ChatRow.Type): Chat => ({
   id: row.id,
   projectId: row.project_id,
+  workspaceId: row.project_id,
   provider: row.provider,
   model: row.model,
   effort: row.effort,
@@ -135,6 +136,7 @@ export const SqliteChatStoreLive = Layer.effect(ChatStore)(
           const chat: Chat = {
             id: ChatId.make(randomUUID()),
             projectId,
+            workspaceId: projectId,
             provider,
             model,
             effort,

@@ -25,13 +25,14 @@ type TranscriptMessage = Pick<ChatMessage, "id" | "role" | "parts">;
 interface RowProps {
   readonly chatId: string;
   readonly projectId: string;
+  readonly workspaceId: string;
   readonly message: TranscriptMessage;
   readonly pending: boolean;
   readonly waiting: boolean;
   readonly onOpen: (item: ChatItem) => void;
 }
 
-const Row = memo(({ chatId, projectId, message, pending, waiting, onOpen }: RowProps) => (
+const Row = memo(({ chatId, projectId, workspaceId, message, pending, waiting, onOpen }: RowProps) => (
   <>
     <Message
       id={message.id}
@@ -39,8 +40,8 @@ const Row = memo(({ chatId, projectId, message, pending, waiting, onOpen }: RowP
       parts={message.parts}
       pending={pending}
       waiting={waiting}
-      renderLink={referenceLinks(projectId).render}
-      renderEmbed={pictureEmbeds(projectId)}
+      renderLink={referenceLinks(workspaceId).render}
+      renderEmbed={pictureEmbeds(workspaceId)}
       renderImage={generatedImages(chatId, projectId, (image) => onOpen({ _tag: "Image", image }))}
     />
     {pending ? null : <EditedFiles message={message} onOpen={onOpen} />}
@@ -73,6 +74,7 @@ interface Props {
   readonly waiting: boolean;
   readonly coveredHeight: number | null;
   readonly projectId: string;
+  readonly workspaceId: string;
   readonly onOpen: (item: ChatItem) => void;
   readonly className: string;
   readonly ref: Ref<TranscriptHandle>;
@@ -85,6 +87,7 @@ export const Transcript = ({
   waiting,
   coveredHeight,
   projectId,
+  workspaceId,
   onOpen,
   className,
   ref,
@@ -159,6 +162,7 @@ export const Transcript = ({
                   <Row
                     chatId={chatId}
                     projectId={projectId}
+                    workspaceId={workspaceId}
                     message={message}
                     pending={pending}
                     waiting={pending && waiting}

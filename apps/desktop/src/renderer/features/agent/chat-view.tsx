@@ -30,7 +30,7 @@ export const ChatView = ({ chatId, item }: Props) => {
   const send = useMutation(mutations.sendMessage());
   const stop = useMutation({ ...mutations.stopReply(), meta: { failure: "Couldn’t stop the reply" } });
   const [trayHeight, setTrayHeight] = useState<number | null>(null);
-  const { id, projectId, title } = detail.chat;
+  const { id, projectId, workspaceId, title } = detail.chat;
   const transcript = useRef<TranscriptHandle>(null);
   useMarkRead(id);
 
@@ -63,6 +63,7 @@ export const ChatView = ({ chatId, item }: Props) => {
             waiting={detail.approvals.length > 0}
             coveredHeight={trayHeight}
             projectId={projectId}
+            workspaceId={workspaceId}
             onOpen={(opened) => void navigate(openLink(opened))}
             ref={transcript}
             className="mx-auto w-full max-w-2xl px-6"
@@ -84,7 +85,7 @@ export const ChatView = ({ chatId, item }: Props) => {
             </div>
           </div>
         </div>
-        <ChatPanel projectId={projectId} />
+        <ChatPanel workspaceId={workspaceId} />
       </div>
       {item?._tag === "Edits" ? <EditsViewer {...viewer} item={item} /> : null}
       {item && item._tag !== "Edits" ? <ChatViewer {...viewer} draft={detail.draft} item={item} /> : null}

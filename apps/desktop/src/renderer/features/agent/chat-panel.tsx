@@ -7,10 +7,10 @@ import { definePanel, usePanel } from "#renderer/lib/panel.ts";
 
 const repositoryPanel = definePanel("chat.repository");
 
-export const ChatPanel = ({ projectId }: { readonly projectId: string }) => {
+export const ChatPanel = ({ workspaceId }: { readonly workspaceId: string }) => {
   const { queries } = useStarlight();
   const panel = usePanel(repositoryPanel);
-  const { data: repositories = [] } = useQuery(queries.repositories(projectId));
+  const { data: repositories = [] } = useQuery(queries.repositories(workspaceId));
   const [only, ...others] = repositories;
 
   return only && others.length === 0 ? (
@@ -18,7 +18,7 @@ export const ChatPanel = ({ projectId }: { readonly projectId: string }) => {
       <InspectorCards>
         <PanelCard title="Repository" {...panel}>
           <div className={CARD_BODY}>
-            <RepositorySummary projectId={projectId} repository={only} />
+            <RepositorySummary projectId={workspaceId} repository={only} />
           </div>
         </PanelCard>
       </InspectorCards>
