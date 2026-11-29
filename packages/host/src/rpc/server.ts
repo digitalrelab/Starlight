@@ -111,6 +111,7 @@ const HandlersLive = HostRpcs.toLayer(
       DeleteChats: ({ chatIds }) => chats.remove(chatIds),
       GetChatImage: ({ chatId, image }) => chatImages.source(chatId, image),
       SaveChatImage: ({ chatId, image, directory }) => chatImages.saveTo(chatId, image, directory),
+      GetChatEdits: ({ chatId, messageId, file }) => chats.edits(chatId, messageId, file),
       MarkChatRead: ({ chatId }) => chats.markRead(chatId),
       WatchChats: () => chats.listChanges,
       WatchChat: ({ chatId }) => chats.watch(chatId),

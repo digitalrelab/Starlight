@@ -7,11 +7,12 @@ import {
 import type { MessagePart } from "@starlight/client";
 import { Markdown, type RenderLink } from "@starlight/markdown";
 import { cn, Collapsible, Icon } from "@starlight/ui";
-import { createContext, memo, use } from "react";
+import { memo } from "react";
 import { formatCount, formatNumber } from "#renderer/lib/format.ts";
 import { Activity } from "./activity.tsx";
 import { TextPart } from "./text-part.tsx";
 import { useQuiet } from "./use-quiet.ts";
+import { useTranscriptPanel } from "./use-transcript-panel.ts";
 
 const ICON_SIZE = 14;
 
@@ -99,10 +100,6 @@ const ToolLine = memo(({ step, renderLink }: ToolLineProps) => (
   </div>
 ));
 
-export const StepsToggle = createContext(() => {});
-
-const openSteps = new Set<string>();
-
 interface Props {
   readonly id: string;
   readonly steps: ReadonlyArray<Step>;
@@ -112,16 +109,9 @@ interface Props {
 }
 
 export const Steps = ({ id, steps, active, waiting, renderLink }: Props) => {
-  const onToggle = use(StepsToggle);
+  const panel = useTranscriptPanel(id);
   return (
-    <Collapsible.Root
-      defaultOpen={openSteps.has(id)}
-      onOpenChange={(open) => {
-        onToggle();
-        if (open) openSteps.add(id);
-        else openSteps.delete(id);
-      }}
-    >
+    <Collapsible.Root {...panel}>
       <Collapsible.Trigger className="flex w-fit items-center gap-1 rounded-md text-left text-subtle select-none focus-ring">
         {active || steps.some(isRunning) ? (
           <CurrentStep steps={steps} waiting={waiting} />

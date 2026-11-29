@@ -1,19 +1,7 @@
-import { FolderOpenIcon } from "@hugeicons-pro/core-stroke-rounded";
-import {
-  type Chat,
-  type ChatMessage,
-  type Draft,
-  type EntryLocation,
-  entryKey,
-  type EntryRef,
-  type LinkedEntry,
-} from "@starlight/client";
-import { IconButton } from "@starlight/ui";
+import { type Chat, type ChatMessage, type Draft, entryKey, type LinkedEntry } from "@starlight/client";
 import { useQuery } from "@tanstack/react-query";
-import { Link } from "@tanstack/react-router";
 import { useEffect, useEffectEvent } from "react";
-import { type ChatItem, chatItemKey } from "#renderer/features/navigation/chat-links.ts";
-import { revealLink } from "#renderer/features/navigation/entry-links.ts";
+import { chatItemKey, type ChatFileItem } from "#renderer/features/navigation/chat-links.ts";
 import { useProjectEntries } from "#renderer/features/projects/use-project-entries.ts";
 import { entryView } from "#renderer/features/viewer/entry-view.tsx";
 import { Notice } from "#renderer/features/viewer/media.tsx";
@@ -24,19 +12,7 @@ import { fileUrl } from "#shared/files.ts";
 import { type ChatPicture, useChatPictures } from "./chat-pictures.ts";
 import { GENERATED_IMAGE, GeneratedImageStage } from "./generated-image.tsx";
 import { GeneratedImageActions } from "./generated-image-actions.tsx";
-
-interface RevealProps {
-  readonly file: EntryRef;
-  readonly location: EntryLocation;
-}
-
-const RevealButton = ({ file, location }: RevealProps) => (
-  <IconButton
-    label="Show in Folder"
-    icon={FolderOpenIcon}
-    render={<Link {...revealLink(file, location)} />}
-  />
-);
+import { RevealButton } from "./reveal-button.tsx";
 
 const fileView = (linked: LinkedEntry | null | undefined) => {
   if (linked === undefined) return undefined;
@@ -78,8 +54,8 @@ interface Props {
   readonly chat: Chat;
   readonly messages: ReadonlyArray<ChatMessage>;
   readonly draft: Draft | null;
-  readonly item: ChatItem;
-  readonly onShow: (item: ChatItem) => void;
+  readonly item: ChatFileItem;
+  readonly onShow: (item: ChatFileItem) => void;
   readonly onClose: () => void;
 }
 

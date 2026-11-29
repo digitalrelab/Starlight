@@ -4,6 +4,8 @@ import {
   ChatMessage,
   type Chat,
   ChatId,
+  EntryRef,
+  Hunk,
   MessagePart,
   ModelId,
   ProjectId,
@@ -85,6 +87,17 @@ export const SqliteChatStoreLive = Layer.effect(ChatStore)(
         sql`SELECT id, role, parts, created_at FROM chat_messages WHERE chat_id = ${id} AND unfinished = 0 ORDER BY created_at`,
     });
 
+    const findEdits = SqlSchema.findAll({
+      Request: Schema.Struct({ chatId: ChatId, messageId: Schema.String, file: EntryRef }),
+      Result: Schema.Struct({ hunks: Schema.fromJsonString(Schema.Array(Hunk)) }),
+      execute: ({ chatId, messageId, file }) => sql`
+        SELECT hunks FROM chat_edits
+        WHERE chat_id = ${chatId} AND message_id = ${messageId}
+          AND source = ${file.source} AND entry = ${file.id}
+        ORDER BY id
+      `,
+    });
+
     const save = (chatId: ChatId, { id, role, parts, createdAt }: ChatMessage, unfinished: 0 | 1) =>
       sql`
         INSERT INTO chat_messages (id, chat_id, role, parts, created_at, unfinished)
@@ -151,6 +164,24 @@ export const SqliteChatStoreLive = Layer.effect(ChatStore)(
               .flatMap((row) => Option.toArray(decodeUnfinished(row)))
               .map((row) => ({ chatId: row.chat_id, reply: toMessage(row) })),
           ),
+          Effect.orDie,
+        ),
+      addEdits: (id, messageId, edits) =>
+        sql
+          .withTransaction(
+            Effect.forEach(
+              edits,
+              ({ ref, hunks }) => sql`
+                INSERT INTO chat_edits (chat_id, message_id, source, entry, hunks)
+                VALUES (${id}, ${messageId}, ${ref.source}, ${ref.id}, ${JSON.stringify(hunks)})
+              `,
+              { discard: true },
+            ),
+          )
+          .pipe(Effect.orDie),
+      edits: (chatId, messageId, file) =>
+        findEdits({ chatId, messageId, file }).pipe(
+          Effect.map((rows) => rows.flatMap(({ hunks }) => hunks)),
           Effect.orDie,
         ),
       saveModel: (id, { model, effort }) =>

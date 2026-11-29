@@ -6,6 +6,9 @@ import {
   type ChatMessage,
   type Draft,
   type DraftChange,
+  type EditedFile,
+  type EntryRef,
+  type Hunk,
   type MessagePart,
   type ApprovalAnswer,
   type ImageState,
@@ -44,11 +47,12 @@ import {
   AuditLog,
   ChatStore,
   CurrentActor,
+  type FileEdit,
   IdGenerator,
   type StoredChat,
 } from "./ports.ts";
 import { Approvals } from "./agent-access/approvals.ts";
-import { actionTitle } from "./agent-access/action-title.ts";
+import { actionTitle, localRef } from "./agent-access/action-title.ts";
 import { AgentWorkspaces } from "./agent-access/workspaces.ts";
 import { AgentTools } from "./agent-tools/agent-tools.ts";
 import { ChatImages } from "./chat-images.ts";
@@ -120,6 +124,7 @@ const changeOf = (
   event: Exclude<AgentTurnEvent, { readonly _tag: "SessionOpened" | "ImageGenerated" }>,
   toolkit: AgentToolkit,
   titleOf: (action: AgentAction) => Effect.Effect<string>,
+  keepEdits: (edits: ReadonlyArray<FileEdit>) => Effect.Effect<ReadonlyArray<EditedFile>>,
 ): Effect.Effect<DraftChange> => {
   switch (event._tag) {
     case "ActionStarted":
@@ -137,6 +142,12 @@ const changeOf = (
           title: Option.getOrElse(title, () => `Used \`${event.name}\``),
         })),
       );
+    case "ToolFinished": {
+      const { edits, ...finished } = event;
+      return edits.length === 0
+        ? Effect.succeed(finished)
+        : Effect.map(keepEdits(edits), (kept) => ({ ...finished, edits: kept }));
+    }
     case "ImageFailed":
       return Effect.succeed({
         _tag: "ImageFinished",
@@ -147,6 +158,9 @@ const changeOf = (
       return Effect.succeed(event);
   }
 };
+
+const countMarked = (hunks: ReadonlyArray<Hunk>, mark: "+" | "-") =>
+  Arr.reduce(hunks, 0, (total, hunk) => total + Arr.countBy(hunk, (line) => line.startsWith(mark)));
 
 interface Published {
   readonly chatId: ChatId;
@@ -183,6 +197,7 @@ export class Chats extends Context.Service<
     readonly removeProject: (
       id: ProjectId,
     ) => Effect.Effect<ReadonlyArray<ChatId>, ProjectNotFound, CurrentActor>;
+    readonly edits: (id: ChatId, messageId: string, file: EntryRef) => Effect.Effect<ReadonlyArray<Hunk>>;
     readonly markRead: (id: ChatId) => Effect.Effect<void>;
     readonly listChanges: Stream.Stream<void>;
     readonly watch: (id: ChatId) => Stream.Stream<ChatEvent, ChatNotFound>;
@@ -300,16 +315,27 @@ export class Chats extends Context.Service<
       const respond = (
         { chat, session }: StoredChat,
         driver: AgentProviderDriver,
+        replyId: string,
         prompt: string,
         model: ModelChoice,
       ) => {
         const { id, projectId } = chat;
+        const paths = projects
+          .pathsIn(projectId)
+          .pipe(Effect.orElseSucceed((): ((ref: EntryRef) => string | null) => () => null));
         const titleOf = (action: AgentAction) =>
-          Effect.option(projects.pathsIn(projectId)).pipe(
-            Effect.map((found) =>
-              actionTitle(action, (ref) => Option.exists(found, (pathOf) => pathOf(ref) !== null)),
-            ),
-          );
+          Effect.map(paths, (pathOf) => actionTitle(action, (ref) => pathOf(ref) !== null));
+        const keepEdits = Effect.fnUntraced(function* (edits: ReadonlyArray<FileEdit>) {
+          const pathOf = yield* paths;
+          const found = edits.map(({ file, hunks }) => ({ ref: localRef(file), hunks }));
+          yield* Effect.ignoreCause(store.addEdits(id, replyId, found), { log: true });
+          return found.map(({ ref, hunks }): EditedFile => ({
+            ref,
+            path: pathOf(ref) ?? ref.id,
+            added: countMarked(hunks, "+"),
+            removed: countMarked(hunks, "-"),
+          }));
+        });
         return Effect.gen(function* () {
           const workspace = yield* workspaces.open(chat);
           const toolkit = agentTools.forChat({ projectId, canEdit: Option.isSome(workspace) });
@@ -325,7 +351,7 @@ export class Chats extends Context.Service<
                     yield* changeDraft(id, changes.splice(0));
                     yield* keepImage(id, event.id, event.content);
                   } else {
-                    appendChange(changes, yield* changeOf(event, toolkit, titleOf));
+                    appendChange(changes, yield* changeOf(event, toolkit, titleOf, keepEdits));
                   }
                 }
                 yield* changeDraft(id, changes);
@@ -376,7 +402,7 @@ export class Chats extends Context.Service<
             return listChanged;
           }),
         );
-        yield* FiberMap.run(turns, chatId, respond(stored, driver, text, model));
+        yield* FiberMap.run(turns, chatId, respond(stored, driver, draft.id, text, model));
         return { ...stored.chat, model: model.model, effort: model.effort };
       });
 
@@ -542,6 +568,7 @@ export class Chats extends Context.Service<
             Effect.uninterruptible,
           ),
         ),
+        edits: store.edits,
         markRead: (id) => Effect.andThen(store.markRead(id), listChanged),
         listChanges: Stream.unwrap(
           Effect.map(PubSub.subscribe(listed), (subscription) =>

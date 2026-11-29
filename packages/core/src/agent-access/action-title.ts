@@ -12,9 +12,11 @@ import { shorten } from "#shorten.ts";
 const COMMAND_LENGTH = 120;
 const FILES_SHOWN = 3;
 
+export const localRef = (path: string): EntryRef => ({ source: LocalSource, id: EntryId.make(path) });
+
 export const actionTitle = (action: AgentAction, isInProject: (ref: EntryRef) => boolean) => {
   const fileTitle = (path: string) => {
-    const ref = { source: LocalSource, id: EntryId.make(path) };
+    const ref = localRef(path);
     return isInProject(ref)
       ? markdownLink(entryName(ref), referenceUrl({ _tag: "Entry", ref }))
       : `“${plain(path)}”`;

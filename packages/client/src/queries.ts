@@ -281,6 +281,13 @@ const createQueries = (client: StarlightClient) => ({
       staleTime: Infinity,
     }),
 
+  chatEdits: (chatId: string, messageId: string, file: EntryRef) =>
+    queryOptions({
+      queryKey: [...chatKey, chatId, "edits", messageId, entryKey(file)],
+      queryFn: () => client.chats.edits(chatId, messageId, file),
+      staleTime: Infinity,
+    }),
+
   diskUsage: () =>
     queryOptions({
       queryKey: ["diskUsage"],

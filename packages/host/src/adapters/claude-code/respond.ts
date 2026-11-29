@@ -7,7 +7,7 @@ import {
 } from "@starlight/core";
 import { Effect, Exit, Option, Stream } from "effect";
 import type { Pool } from "./pool.ts";
-import { actionOf } from "./actions.ts";
+import { actionOf, editsOf } from "./actions.ts";
 import { toolNameOf } from "./tools.ts";
 
 const toStreamedEvent = (
@@ -60,11 +60,12 @@ const toEvents = (
     return Stream.fromIterable(
       typeof content === "string"
         ? []
-        : content.flatMap((block): Array<AgentTurnEvent> =>
-            block.type === "tool_result"
-              ? [{ _tag: "ToolFinished", id: block.tool_use_id, failed: block.is_error === true }]
-              : [],
-          ),
+        : content.flatMap((block): Array<AgentTurnEvent> => {
+            if (block.type !== "tool_result") return [];
+            const failed = block.is_error === true;
+            const edits = failed ? [] : editsOf(message.tool_use_result);
+            return [{ _tag: "ToolFinished", id: block.tool_use_id, failed, edits }];
+          }),
     );
   }
   if (message.type !== "result" || (message.subtype === "success" && !message.is_error)) return Stream.empty;
