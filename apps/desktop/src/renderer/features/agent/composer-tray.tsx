@@ -1,38 +1,80 @@
 import { cn } from "@starlight/ui";
-import { type ReactNode, useEffect, useEffectEvent, useLayoutEffect, useRef, useState } from "react";
+import {
+  createContext,
+  type ReactNode,
+  type RefObject,
+  use,
+  useEffect,
+  useEffectEvent,
+  useLayoutEffect,
+  useRef,
+  useState,
+} from "react";
+import { flushSync } from "react-dom";
 import { glide, GLIDE_MS } from "#renderer/lib/glide.ts";
+
+const TopContext = createContext<RefObject<HTMLDivElement | null> | null>(null);
+
+interface TopProps {
+  readonly className: string;
+  readonly children: ReactNode;
+}
+
+export const ComposerTrayTop = ({ className, children }: TopProps) => (
+  <div className="flex min-h-0 flex-col [clip-path:inset(-100dvh_-1rem_-0.25rem)]">
+    <div ref={use(TopContext)} className={cn("flex min-h-0 flex-col", className)}>
+      {children}
+    </div>
+  </div>
+);
+
+interface Settled {
+  readonly key: string | null;
+  readonly height: number;
+}
 
 interface Props {
   readonly open: boolean;
   readonly contentKey: string | null;
   readonly children: ReactNode;
   readonly onHeightChange: (height: number) => void;
+  readonly onClosed: () => void;
 }
 
-export const ComposerTray = ({ open, contentKey, children, onHeightChange }: Props) => {
+export const ComposerTray = ({ open, contentKey, children, onHeightChange, onClosed }: Props) => {
   const [initialKey] = useState(contentKey);
 
   const panel = useRef<HTMLDivElement>(null);
   const content = useRef<HTMLDivElement>(null);
-  const height = useRef<number | null>(null);
+  const top = useRef<HTMLDivElement>(null);
+  const settled = useRef<Settled | null>(null);
   const measure = useEffectEvent(() => {
     if (!panel.current || !content.current) return;
-    const previous = height.current;
-    const next = open ? panel.current.offsetHeight : 0;
-    if (next === previous) return;
-    height.current = next;
-    if (previous !== null) {
-      glide(panel.current, next - previous, "add");
-      glide(content.current, previous - next, "add");
+    const previous = settled.current;
+    const next = open ? { key: contentKey, height: panel.current.offsetHeight } : { key: null, height: 0 };
+    settled.current = next;
+    if (next.height === previous?.height) return;
+    if (previous) {
+      const growth = next.height - previous.height;
+      glide(panel.current, growth, "add");
+      glide(content.current, -growth, "add");
+      if (top.current && next.key === previous.key) glide(top.current, growth, "add");
     }
-    onHeightChange(next);
+    onHeightChange(next.height);
   });
   useLayoutEffect(() => measure());
   useEffect(() => {
     if (!open || !panel.current) return;
-    const observer = new ResizeObserver(() => measure());
+    const observer = new ResizeObserver(() => flushSync(() => measure()));
     observer.observe(panel.current);
     return () => observer.disconnect();
+  }, [open]);
+
+  const closed = useEffectEvent(onClosed);
+  useEffect(() => {
+    if (open) return;
+    const timer = setTimeout(() => closed(), GLIDE_MS);
+    return () => clearTimeout(timer);
   }, [open]);
 
   return (
@@ -56,7 +98,7 @@ export const ComposerTray = ({ open, contentKey, children, onHeightChange }: Pro
                 !open && "opacity-0",
               )}
             >
-              {children}
+              <TopContext value={top}>{children}</TopContext>
             </div>
           </div>
         </div>

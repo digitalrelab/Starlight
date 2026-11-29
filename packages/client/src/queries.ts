@@ -397,6 +397,13 @@ const createMutations = (client: StarlightClient, queryClient: QueryClient, quer
         client.chats.answerApproval(chatId, id, answer),
     }),
 
+  provideSecrets: (chatId: string) =>
+    mutationOptions({
+      mutationFn: ({ id, secrets }: { readonly id: string; readonly secrets: ReadonlyArray<string> }) =>
+        client.chats.provideSecrets(chatId, id, secrets),
+      gcTime: 0,
+    }),
+
   sendMessage: () =>
     mutationOptions({
       mutationFn: ({

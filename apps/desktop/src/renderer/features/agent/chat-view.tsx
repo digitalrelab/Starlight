@@ -9,7 +9,7 @@ import { EntryLinkContext, type EntryLinkOf } from "#renderer/features/reference
 import { PageHeader } from "#renderer/features/shell/page-header.tsx";
 import { useCloseViewer } from "#renderer/features/viewer/use-close-viewer.ts";
 import { useStarlight } from "#renderer/lib/context.ts";
-import { ApprovalTray } from "./approval-tray.tsx";
+import { ApprovalTray } from "./approvals/approval-tray.tsx";
 import { chatDraft } from "./chat-drafts.ts";
 import { ChatPanel } from "./chat-panel.tsx";
 import { useMarkRead } from "./chat-status.ts";

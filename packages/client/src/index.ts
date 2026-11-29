@@ -3,7 +3,6 @@ export type {
   AgentEffort,
   AgentModel,
   AgentProvider,
-  AgentAction,
   AgentUsage,
   Approval,
   ApprovalAnswer,

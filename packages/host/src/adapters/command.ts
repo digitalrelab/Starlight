@@ -60,7 +60,6 @@ export const runCommand = ({ file, args, env, onStderr }: Command, signal: Abort
       stopping ??= stopGroup();
     };
     signal.addEventListener("abort", stop);
-    process.once("exit", stop);
     let stderr = "";
     spawned.stderr.setEncoding("utf8").on("data", (chunk: string) => {
       stderr = (stderr + chunk).slice(-STDERR_TAIL);
@@ -68,7 +67,6 @@ export const runCommand = ({ file, args, env, onStderr }: Command, signal: Abort
     });
     spawned.on("error", reject);
     spawned.on("close", async (code, killedBy) => {
-      process.off("exit", stop);
       signal.removeEventListener("abort", stop);
       await stopping;
       if (code === 0) return resolve();
