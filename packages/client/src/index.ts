@@ -57,6 +57,7 @@ export {
   ChatNotFound,
   colorNamed,
   DirectoryMissing,
+  entryKey,
   entryName,
   fileKindOf,
   groupOf,

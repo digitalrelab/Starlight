@@ -1,4 +1,4 @@
-import type { EntryId, EntryRef, Project } from "@starlight/contracts";
+import { type EntryId, entryKey, type EntryRef, type Project } from "@starlight/contracts";
 import { Array as Arr, type Duration, Effect, Equal, FiberMap, Layer, Option, Ref, Stream } from "effect";
 import { EntryIndex } from "./entry-index.ts";
 import { type IgnoreMatcher, IgnoreRules } from "./ignore-rules.ts";
@@ -16,8 +16,6 @@ interface Root {
   readonly ref: EntryRef;
   readonly driver: SourceDriver;
 }
-
-const keyOf = ({ source, id }: EntryRef) => JSON.stringify([source, id]);
 
 const buried = (ignores: IgnoreMatcher, root: Root, id: EntryId) =>
   root.driver.trail(root.ref.id, id).some(({ name }) => ignores(name));
@@ -113,7 +111,7 @@ export const IndexerLive = Layer.effectDiscard(
         Effect.forEach(refs, (ref) =>
           Effect.option(Effect.map(projects.driverFor(ref.source), (driver): Root => ({ ref, driver }))),
         ),
-        (resolved) => new Map(Arr.getSomes(resolved).map((root) => [keyOf(root.ref), root])),
+        (resolved) => new Map(Arr.getSomes(resolved).map((root) => [entryKey(root.ref), root])),
       );
 
     const rootsOf = Effect.fnUntraced(function* (all: ReadonlyArray<Project>, ignores: IgnoreMatcher) {

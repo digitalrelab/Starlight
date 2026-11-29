@@ -21,4 +21,6 @@ export type EntryRef = typeof EntryRef.Type;
 
 export const entryName = ({ id }: EntryRef) => id.slice(id.lastIndexOf("/") + 1) || id;
 
+export const entryKey = ({ source, id }: EntryRef) => JSON.stringify([source, id]);
+
 export const LocalSource = SourceId.make("local");

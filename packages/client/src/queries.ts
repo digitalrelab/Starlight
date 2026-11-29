@@ -15,6 +15,7 @@ import {
   type CreatableKind,
   type Entry,
   type EntryIdentity,
+  entryKey,
   type EntryRef,
   type GitHubDeviceCode,
   type Listing,
@@ -31,7 +32,7 @@ import {
 } from "@starlight/contracts";
 import type { StarlightClient } from "./client.ts";
 import { createEditSessions } from "./edit-sessions.ts";
-import { entryKey, type EntryTarget, type LinkBase, linkBaseKey } from "./refs.ts";
+import { type EntryTarget, type LinkBase, linkBaseKey } from "./refs.ts";
 
 export type NameRequest = {
   readonly projectId: string;
