@@ -28,18 +28,16 @@ interface RowProps {
   readonly workingProjectId: string;
   readonly message: TranscriptMessage;
   readonly pending: boolean;
-  readonly waiting: boolean;
   readonly onOpen: (item: ChatItem) => void;
 }
 
-const Row = memo(({ chatId, projectId, workingProjectId, message, pending, waiting, onOpen }: RowProps) => (
+const Row = memo(({ chatId, projectId, workingProjectId, message, pending, onOpen }: RowProps) => (
   <>
     <Message
       id={message.id}
       role={message.role}
       parts={message.parts}
       pending={pending}
-      waiting={waiting}
       renderLink={referenceLinks(workingProjectId).render}
       renderEmbed={pictureEmbeds(workingProjectId)}
       renderImage={generatedImages(chatId, projectId, (image) => onOpen({ _tag: "Image", image }))}
@@ -71,23 +69,13 @@ interface Props {
   readonly chat: Chat;
   readonly messages: ReadonlyArray<ChatMessage>;
   readonly draft: Draft | null;
-  readonly waiting: boolean;
   readonly coveredHeight: number | null;
   readonly onOpen: (item: ChatItem) => void;
   readonly className: string;
   readonly ref: Ref<TranscriptHandle>;
 }
 
-export const Transcript = ({
-  chat,
-  messages,
-  draft,
-  waiting,
-  coveredHeight,
-  onOpen,
-  className,
-  ref,
-}: Props) => {
+export const Transcript = ({ chat, messages, draft, coveredHeight, onOpen, className, ref }: Props) => {
   const viewport = useRef<HTMLDivElement>(null);
   const content = useRef<HTMLDivElement>(null);
   const scrollTop = useRef(0);
@@ -161,7 +149,6 @@ export const Transcript = ({
                     workingProjectId={chat.workingProjectId}
                     message={message}
                     pending={pending}
-                    waiting={pending && waiting}
                     onOpen={onOpen}
                   />
                 </div>

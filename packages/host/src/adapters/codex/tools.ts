@@ -25,5 +25,5 @@ export const answerToolCalls =
   (threadId: string, { call }: AgentToolkit): Answerer =>
   ({ method, params }) => {
     if (method !== "item/tool/call" || params.threadId !== threadId) return undefined;
-    return Effect.runPromise(call(params.tool, params.arguments)).then(toResponse);
+    return Effect.runPromise(call(params.tool, params.arguments, params.callId)).then(toResponse);
   };

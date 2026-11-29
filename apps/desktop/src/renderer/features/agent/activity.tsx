@@ -9,11 +9,11 @@ interface ActivityLook extends StepLook {
 export const THINKING: ActivityLook = { icon: Brain03Icon, running: "Thinking…" };
 
 interface Props {
-  readonly waiting: boolean;
+  readonly waiting?: boolean;
   readonly look?: ActivityLook | undefined;
 }
 
-export const Activity = ({ waiting, look = THINKING }: Props) => (
+export const Activity = ({ waiting = false, look = THINKING }: Props) => (
   <StepLine as="span" look={waiting ? WAITING : look}>
     {waiting ? (
       <span className="text-subtle">Waiting for your OK…</span>

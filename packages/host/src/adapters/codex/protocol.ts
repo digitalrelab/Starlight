@@ -194,12 +194,18 @@ export const readNotification = (method: string, params: unknown): Notification 
 const ServerRequest = Schema.Union([
   Schema.Struct({
     method: Schema.Literal("item/tool/call"),
-    params: Schema.Struct({ threadId: Schema.String, tool: Schema.String, arguments: Schema.Unknown }),
+    params: Schema.Struct({
+      threadId: Schema.String,
+      callId: Schema.String,
+      tool: Schema.String,
+      arguments: Schema.Unknown,
+    }),
   }),
   Schema.Struct({
     method: Schema.Literal("item/commandExecution/requestApproval"),
     params: Schema.Struct({
       threadId: Schema.String,
+      itemId: Schema.String,
       kind: nullable(Schema.String),
       command: nullable(Schema.String),
       cwd: nullable(Schema.String),

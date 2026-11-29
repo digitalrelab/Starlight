@@ -65,10 +65,11 @@ export class Approvals extends Context.Service<
   {
     readonly access: Effect.Effect<AgentAccess>;
     readonly setAccess: (access: AgentAccess) => Effect.Effect<AgentAccess>;
-    readonly request: (chatId: ChatId, action: AgentAction) => Effect.Effect<boolean>;
+    readonly request: (chatId: ChatId, action: AgentAction, stepId: string) => Effect.Effect<boolean>;
     readonly requestSecrets: (
       chatId: ChatId,
       action: SecretCommand,
+      stepId: string | null,
     ) => Effect.Effect<Option.Option<SecretValues>>;
     readonly answer: (
       chatId: ChatId,
@@ -127,12 +128,17 @@ export class Approvals extends Context.Service<
         Effect.forEach([...waiting.values()], settle, { discard: true }),
       );
 
-      const ask = Effect.fn("Approvals.ask")(function* (chatId: ChatId, action: RequestedAction) {
+      const ask = Effect.fn("Approvals.ask")(function* (
+        chatId: ChatId,
+        action: RequestedAction,
+        stepId: string | null,
+      ) {
         const found = yield* chats.find(chatId);
         if (Option.isNone(found)) return Option.none();
         const { chat } = found.value;
         const approval: Approval = {
           id: yield* ids.next,
+          stepId,
           action: previewOf(action),
           automatic: yield* isAutomatic(chat, action),
         };
@@ -180,7 +186,7 @@ export class Approvals extends Context.Service<
             Effect.tap(reconsider),
             Effect.uninterruptible,
           ),
-        request: (chatId, action) => Effect.map(ask(chatId, action), Option.isSome),
+        request: (chatId, action, stepId) => Effect.map(ask(chatId, action, stepId), Option.isSome),
         requestSecrets: ask,
         answer: Effect.fn("Approvals.answer")(function* (chatId, approvalId, answer) {
           const pending = find(chatId, approvalId);

@@ -38,11 +38,11 @@ export class AgentWorkspaces extends Context.Service<
             directory,
             folders,
             unrestricted: access === "full",
-            approve: (action) =>
+            approve: (action, stepId) =>
               Effect.flatMap(Deferred.isDone(closed), (done) =>
                 done
                   ? Effect.succeed(false)
-                  : Effect.raceFirst(approvals.request(chat.id, action), Deferred.await(closed)),
+                  : Effect.raceFirst(approvals.request(chat.id, action, stepId), Deferred.await(closed)),
               ),
           });
         }),

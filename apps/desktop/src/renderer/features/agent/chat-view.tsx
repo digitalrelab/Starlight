@@ -16,6 +16,7 @@ import { useMarkRead } from "./chat-status.ts";
 import { ChatViewer } from "./chat-viewer.tsx";
 import { EditsViewer } from "./edits-viewer.tsx";
 import { ModelComposer } from "./model-composer.tsx";
+import { PendingApprovals } from "./steps.tsx";
 import { Transcript, type TranscriptHandle } from "./transcript.tsx";
 
 interface Props {
@@ -56,16 +57,17 @@ export const ChatView = ({ chatId, item }: Props) => {
       </PageHeader>
       <div className="flex min-h-0 flex-1">
         <div className="flex min-w-0 flex-1 flex-col">
-          <Transcript
-            chat={detail.chat}
-            messages={detail.messages}
-            draft={detail.draft}
-            waiting={detail.approvals.length > 0}
-            coveredHeight={trayHeight}
-            onOpen={(opened) => void navigate(openLink(opened))}
-            ref={transcript}
-            className="mx-auto w-full max-w-2xl px-6"
-          />
+          <PendingApprovals value={detail.approvals}>
+            <Transcript
+              chat={detail.chat}
+              messages={detail.messages}
+              draft={detail.draft}
+              coveredHeight={trayHeight}
+              onOpen={(opened) => void navigate(openLink(opened))}
+              ref={transcript}
+              className="mx-auto w-full max-w-2xl px-6"
+            />
+          </PendingApprovals>
           <div className="mx-auto w-full max-w-2xl px-6 pb-6">
             <div className="relative">
               <ApprovalTray chatId={chatId} approvals={detail.approvals} onHeightChange={setTrayHeight} />

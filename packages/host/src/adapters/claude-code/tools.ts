@@ -12,12 +12,19 @@ const SERVER = "starlight";
 
 const PREFIX = `mcp__${SERVER}__`;
 
+const TOOL_USE_ID_KEY = "claudecode/toolUseId";
+
 export const ALLOWED_TOOLS = [`mcp__${SERVER}`];
 
 export const isStarlightTool = (qualified: string) => qualified.startsWith(PREFIX);
 
 export const toolNameOf = (qualified: string) =>
   isStarlightTool(qualified) ? qualified.slice(PREFIX.length) : qualified;
+
+const stepIdOf = (meta: Readonly<Record<string, unknown>> = {}) => {
+  const id = meta[TOOL_USE_ID_KEY];
+  return typeof id === "string" ? id : null;
+};
 
 const toCallToolResult = ({ content, failed }: AgentToolResult): CallToolResult => ({
   content: content.map((item) =>
@@ -43,7 +50,9 @@ const createServer = (initial: AgentToolkit) => {
     })),
   }));
   instance.server.setRequestHandler(CallToolRequestSchema, ({ params }, { signal }) =>
-    Effect.runPromise(toolkit.call(params.name, params.arguments ?? {}), { signal }).then(toCallToolResult),
+    Effect.runPromise(toolkit.call(params.name, params.arguments ?? {}, stepIdOf(params._meta)), {
+      signal,
+    }).then(toCallToolResult),
   );
   return {
     config: { type: "sdk", name: SERVER, instance } satisfies McpSdkServerConfigWithInstance,
