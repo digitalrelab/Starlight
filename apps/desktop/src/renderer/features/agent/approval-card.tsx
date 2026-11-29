@@ -1,5 +1,5 @@
 import { ArrowDown01Icon, PencilEdit01Icon, TickDouble02Icon } from "@hugeicons-pro/core-stroke-rounded";
-import type { AgentAction, Approval, ApprovalAnswer } from "@starlight/client";
+import type { AgentAction, ApprovalAnswer } from "@starlight/client";
 import { Button, cn, Icon, Menu, ScrollArea } from "@starlight/ui";
 import { useMutation } from "@tanstack/react-query";
 import type { MouseEvent } from "react";
@@ -7,8 +7,7 @@ import { useStarlight } from "#renderer/lib/context.ts";
 import { formatCount, formatNumber } from "#renderer/lib/format.ts";
 import { reveal, revealLines } from "#renderer/lib/hidden-characters.ts";
 import { ACCESS_LABELS, useSetAccess } from "./access.ts";
-
-const CODE = "font-mono text-sm break-all whitespace-pre-wrap";
+import { CODE, CommandDetails } from "./command-details.tsx";
 
 const questionOf = (action: AgentAction) => {
   switch (action._tag) {
@@ -31,12 +30,7 @@ interface DetailsProps {
 const Details = ({ action, showsChanges }: DetailsProps) => {
   switch (action._tag) {
     case "Command":
-      return (
-        <>
-          <pre className={CODE}>{revealLines(action.command)}</pre>
-          <p className="text-sm break-all text-subtle">In {reveal(action.directory)}</p>
-        </>
-      );
+      return <CommandDetails command={action.command} directory={action.directory} />;
     case "Read":
       return <p className={CODE}>{reveal(action.file)}</p>;
     case "Edit":
@@ -57,7 +51,9 @@ const Details = ({ action, showsChanges }: DetailsProps) => {
 
 interface Props {
   readonly chatId: string;
-  readonly approval: Approval;
+  readonly id: string;
+  readonly action: AgentAction;
+  readonly automatic: boolean;
   readonly others: number;
   readonly showsChanges: boolean;
   readonly onShowChanges: (shows: boolean) => void;
@@ -65,7 +61,9 @@ interface Props {
 
 export const ApprovalCard = ({
   chatId,
-  approval: { id, action, automatic },
+  id,
+  action,
+  automatic,
   others,
   showsChanges,
   onShowChanges,

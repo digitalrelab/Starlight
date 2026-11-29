@@ -1,10 +1,18 @@
-import { type EntryRef, linkTargetOf, type ProjectId, relativeUrlOf } from "@starlight/contracts";
-import { Data, Effect, Schema } from "effect";
+import {
+  type AgentActionKind,
+  type ChatId,
+  type EntryRef,
+  linkTargetOf,
+  type ProjectId,
+  relativeUrlOf,
+} from "@starlight/contracts";
+import { Data, Effect, type Option, Schema } from "effect";
 import type { AgentToolResult } from "#ports.ts";
 
 export interface AgentChat {
+  readonly id: ChatId;
   readonly projectId: ProjectId;
-  readonly canEdit: boolean;
+  readonly directory: Option.Option<string>;
 }
 
 export class ToolFailed extends Data.TaggedError("ToolFailed")<{ readonly message: string }> {}
@@ -47,11 +55,13 @@ export const tool = <A>(
   input: Schema.Codec<A, unknown>,
   title: (chat: AgentChat, input: A) => Effect.Effect<string>,
   use: (chat: AgentChat, input: A) => Effect.Effect<AgentToolResult, { readonly message: string }>,
+  action?: AgentActionKind,
 ) => {
   const decode = Schema.decodeUnknownEffect(input, STRICT);
   return {
     name,
     description,
+    action,
     parameters: Schema.toJsonSchemaDocument(input, STRICT).schema,
     call: (chat: AgentChat, raw: unknown) =>
       decode(raw).pipe(

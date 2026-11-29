@@ -19,6 +19,7 @@ import { Effect, Layer, Option, Queue, Schema } from "effect";
 import { ChatImageStoreLive } from "./adapters/chat-images.ts";
 import { makeClaudeCodeDriver } from "./adapters/claude-code/index.ts";
 import { makeCodexDriver } from "./adapters/codex/index.ts";
+import { CommandRunnerLive } from "./adapters/command-runner.ts";
 import { FileTokensLive } from "./adapters/file-tokens.ts";
 import { GitLive } from "./adapters/git/index.ts";
 import { makeGitRepositories } from "./adapters/git/repositories.ts";
@@ -100,6 +101,7 @@ const HostLive = CoreLive.pipe(
       RepositoryDriversLive,
       IdGeneratorLive,
       ChatImageStoreLive(imagesDir),
+      CommandRunnerLive,
       FileTokensLive(fileKey),
       PdfTextLive,
       SqliteLive(databasePath),

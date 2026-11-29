@@ -49,6 +49,7 @@ export type {
   RangeField,
   Reference,
   ReferenceMatch,
+  SecretCommand,
   ProjectRepository,
   Repository,
   RepositoryChange,

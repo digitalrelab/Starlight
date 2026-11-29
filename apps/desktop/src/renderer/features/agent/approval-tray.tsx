@@ -2,6 +2,7 @@ import type { Approval } from "@starlight/client";
 import { useState } from "react";
 import { ApprovalCard } from "./approval-card.tsx";
 import { ComposerTray } from "./composer-tray.tsx";
+import { SecretCard } from "./secret-card.tsx";
 
 interface Props {
   readonly chatId: string;
@@ -17,17 +18,30 @@ export const ApprovalTray = ({ chatId, approvals, onHeightChange }: Props) => {
 
   const [expanded, setExpanded] = useState<string | null>(null);
 
+  const cardOf = ({ id, action, automatic }: Approval) =>
+    action._tag === "SecretCommand" ? (
+      <SecretCard
+        key={open ? "open" : "closed"}
+        chatId={chatId}
+        id={id}
+        action={action}
+        others={others.length}
+      />
+    ) : (
+      <ApprovalCard
+        chatId={chatId}
+        id={id}
+        action={action}
+        automatic={automatic}
+        others={others.length}
+        showsChanges={expanded === id}
+        onShowChanges={(shows) => setExpanded(shows ? id : null)}
+      />
+    );
+
   return (
     <ComposerTray open={open} contentKey={approval?.id ?? null} onHeightChange={onHeightChange}>
-      {approval ? (
-        <ApprovalCard
-          chatId={chatId}
-          approval={approval}
-          others={others.length}
-          showsChanges={expanded === approval.id}
-          onShowChanges={(shows) => setExpanded(shows ? approval.id : null)}
-        />
-      ) : null}
+      {approval ? cardOf(approval) : null}
     </ComposerTray>
   );
 };

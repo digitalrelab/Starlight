@@ -1,6 +1,7 @@
 import type {
   AgentAccess,
   AgentAction,
+  AgentActionKind,
   Actor,
   AgentProviderId,
   AgentModel,
@@ -52,7 +53,16 @@ import type {
   ValueQuery,
 } from "@starlight/contracts";
 import { FileVersion } from "@starlight/contracts";
-import { Context, Data, type Effect, type JsonSchema, type Option, type Scope, type Stream } from "effect";
+import {
+  Context,
+  Data,
+  type Effect,
+  type JsonSchema,
+  type Option,
+  type Redacted,
+  type Scope,
+  type Stream,
+} from "effect";
 
 export interface SourceEntry {
   readonly id: EntryId;
@@ -496,7 +506,30 @@ export interface AgentToolkit {
   readonly tools: ReadonlyArray<AgentTool>;
   readonly call: (name: string, input: unknown) => Effect.Effect<AgentToolResult>;
   readonly title: (name: string, input: unknown) => Effect.Effect<Option.Option<string>>;
+  readonly actionOf: (name: string) => AgentActionKind | undefined;
 }
+
+export interface ShellCommand {
+  readonly command: string;
+  readonly directory: string;
+  readonly env: Readonly<Record<string, Redacted.Redacted>>;
+}
+
+export interface CommandOutput {
+  readonly text: string;
+  readonly cut: boolean;
+}
+
+export interface CommandResult {
+  readonly failure: string | null;
+  readonly stdout: CommandOutput;
+  readonly stderr: CommandOutput;
+}
+
+export class CommandRunner extends Context.Service<
+  CommandRunner,
+  { readonly run: (command: ShellCommand) => Effect.Effect<CommandResult, Error> }
+>()("@starlight/core/CommandRunner") {}
 
 export interface AgentWorkspace {
   readonly directory: string;
