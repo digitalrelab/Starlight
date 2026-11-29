@@ -64,6 +64,7 @@ const handshake = async (server: AppServer, workingDirectory: string): Promise<C
       notify: [],
       web_search: "disabled",
       project_doc_max_bytes: 0,
+      developer_instructions: "",
       ...off([
         "skills.include_instructions",
         ...DISABLED_FEATURES.map((feature) => `features.${feature}`),

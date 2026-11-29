@@ -139,7 +139,7 @@ export const makeCodexDriver = (workingDirectory: string): AgentProviderDriver =
       connection.threads.delete(session.value);
       await connection.server.request("thread/unsubscribe", { threadId: session.value });
     }
-    const params = { ...thread, model: model.model, baseInstructions, developerInstructions: "" };
+    const params = { ...thread, model: model.model, baseInstructions };
     const { thread: opened, activePermissionProfile } = await (Option.isSome(session)
       ? connection.server.request("thread/resume", {
           ...params,
