@@ -89,7 +89,7 @@ export const ApprovalCard = ({
   return (
     <section
       aria-label="Needs your OK"
-      className="pointer-events-auto relative flex max-h-[min(24rem,35dvh)] flex-col gap-3 px-3 pt-3 pb-6"
+      className="flex max-h-[min(23.25rem,35dvh-0.75rem)] flex-col gap-3 p-3"
     >
       <div className="flex shrink-0 items-baseline gap-2">
         <span className="font-medium">{questionOf(action)}</span>
