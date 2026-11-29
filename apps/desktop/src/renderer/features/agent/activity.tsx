@@ -13,13 +13,12 @@ interface Props {
   readonly look?: ActivityLook | undefined;
 }
 
-export const Activity = ({ waiting, look = THINKING }: Props) =>
-  waiting ? (
-    <StepLine as="span" look={WAITING}>
+export const Activity = ({ waiting, look = THINKING }: Props) => (
+  <StepLine as="span" look={waiting ? WAITING : look}>
+    {waiting ? (
       <span className="text-subtle">Waiting for your OK…</span>
-    </StepLine>
-  ) : (
-    <StepLine as="span" look={look}>
+    ) : (
       <span className="shimmer-text">{look.running}</span>
-    </StepLine>
-  );
+    )}
+  </StepLine>
+);

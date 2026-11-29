@@ -80,16 +80,16 @@ const CurrentStep = ({ steps, waiting }: CurrentStepProps) => {
 
 interface ToolLineProps {
   readonly step: ToolStep;
-  readonly waiting: boolean;
+  readonly working: boolean;
   readonly renderLink: RenderLink;
 }
 
-const ToolLine = memo(({ step, waiting, renderLink }: ToolLineProps) => (
+const ToolLine = memo(({ step, working, renderLink }: ToolLineProps) => (
   <StepLine look={step.status === "failed" ? FAILED : kindOf(step)}>
     <Markdown
       value={step.title}
       renderLink={renderLink}
-      className={cn("min-w-0", step.status === "running" && !waiting && "shimmer-text")}
+      className={cn("min-w-0", working && "shimmer-text")}
     />
   </StepLine>
 ));
@@ -129,7 +129,12 @@ export const Steps = ({ id, steps, active, waiting, renderLink }: Props) => {
         <div className="mt-2 flex flex-col gap-2 border-l border-default pl-3 text-subtle">
           {steps.map((step, index) =>
             step._tag === "Tool" ? (
-              <ToolLine key={step.id} step={step} waiting={waiting} renderLink={renderLink} />
+              <ToolLine
+                key={step.id}
+                step={step}
+                working={isRunning(step) && !waiting}
+                renderLink={renderLink}
+              />
             ) : (
               <StepLine key={index} look={THINKING}>
                 <div className="min-w-0 flex-1">
