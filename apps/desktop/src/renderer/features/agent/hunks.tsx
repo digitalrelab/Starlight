@@ -2,7 +2,7 @@ import type { Hunk } from "@starlight/client";
 import { cn, ScrollArea } from "@starlight/ui";
 import { useVirtualizer } from "@tanstack/react-virtual";
 import { useRef } from "react";
-import { type Span, withChangedWords } from "./changed-words.ts";
+import { type HighlightedLine, withChangedWords } from "./changed-words.ts";
 
 const LINE_HEIGHT = 20;
 const EDGE_SPACE = 16;
@@ -13,9 +13,7 @@ const LOOKS = new Map([
   ["-", { symbol: "−", line: "bg-danger", mark: "text-danger", word: "bg-danger-emphasis" }],
 ]);
 
-interface Row {
-  readonly mark: string;
-  readonly spans: ReadonlyArray<Span>;
+interface Row extends HighlightedLine {
   readonly startsHunk: boolean;
 }
 

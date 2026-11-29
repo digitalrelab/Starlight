@@ -6,9 +6,14 @@ const LETTER_OR_NUMBER = /[\p{L}\p{N}]/u;
 
 const segmenter = new Intl.Segmenter(undefined, { granularity: "word" });
 
-export interface Span {
+interface Span {
   readonly text: string;
   readonly changed: boolean;
+}
+
+export interface HighlightedLine {
+  readonly mark: string;
+  readonly spans: ReadonlyArray<Span>;
 }
 
 interface Line {
@@ -23,17 +28,10 @@ interface Word {
 }
 
 const blocksIn = (lines: ReadonlyArray<Line>) => {
-  const blocks: Array<Array<Line>> = [];
-  let block: Array<Line> | undefined;
+  const blocks: Array<Array<Line>> = [[]];
   for (const line of lines) {
-    if (line.mark === " ") {
-      block = undefined;
-    } else if (block) {
-      block.push(line);
-    } else {
-      block = [line];
-      blocks.push(block);
-    }
+    if (line.mark === " ") blocks.push([]);
+    else blocks.at(-1)?.push(line);
   }
   return blocks;
 };
@@ -62,24 +60,22 @@ const changedWordsIn = (block: ReadonlyArray<Line>) => {
 };
 
 const spansOf = (text: string, changedWords: ReadonlyArray<Word>): ReadonlyArray<Span> => {
-  const ranges: Array<{ readonly start: number; end: number }> = [];
+  const spans: Array<{ text: string; readonly changed: boolean }> = [];
+  let end = 0;
   for (const word of changedWords) {
-    const end = word.start + word.text.length;
-    const last = ranges.at(-1);
-    if (last && !LETTER_OR_NUMBER.test(text.slice(last.end, word.start))) last.end = end;
-    else ranges.push({ start: word.start, end });
+    const unchanged = text.slice(end, word.start);
+    const highlight = spans.at(-1);
+    if (highlight && !LETTER_OR_NUMBER.test(unchanged)) highlight.text += unchanged + word.text;
+    else spans.push({ text: unchanged, changed: false }, { text: word.text, changed: true });
+    end = word.start + word.text.length;
   }
-  const spans = ranges.flatMap(({ start, end }, index) => [
-    { text: text.slice(ranges[index - 1]?.end ?? 0, start), changed: false },
-    { text: text.slice(start, end), changed: true },
-  ]);
-  spans.push({ text: text.slice(ranges.at(-1)?.end ?? 0), changed: false });
+  spans.push({ text: text.slice(end), changed: false });
   return spans.some((span) => !span.changed && LETTER_OR_NUMBER.test(span.text))
     ? spans
     : [{ text, changed: false }];
 };
 
-export const withChangedWords = (hunk: Hunk) => {
+export const withChangedWords = (hunk: Hunk): ReadonlyArray<HighlightedLine> => {
   const lines = hunk.map((line): Line => ({ mark: line.charAt(0), text: line.slice(1) }));
   const changedWords = Map.groupBy(blocksIn(lines).flatMap(changedWordsIn), ({ line }) => line);
   return lines.map((line) => ({ mark: line.mark, spans: spansOf(line.text, changedWords.get(line) ?? []) }));
