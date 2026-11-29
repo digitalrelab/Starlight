@@ -238,7 +238,7 @@ const Row = memo(({ index, start, entry, token, field, isOpen, selection, scope 
     >
       <span {...dragLabel} className="flex min-w-0 flex-1 items-center gap-2">
         <EntryIcon kind={itemKindOf(entry)} token={token} />
-        {field ?? <EntryName name={entry.name} />}
+        {field ?? <EntryName entry={entry} />}
         <UnsavedMark entry={entry} />
       </span>
       {entry.kind === "directory" ? (
