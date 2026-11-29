@@ -173,9 +173,9 @@ export class Projects extends Context.Service<
         action: string,
         details?: object,
       ) {
+        yield* PubSub.publish(changes, projectId);
         const target = JSON.stringify({ projectId, ...details });
         yield* audit.record({ actor: yield* CurrentActor, action, target });
-        yield* PubSub.publish(changes, projectId);
       });
 
       const observe = <A, E>(load: Effect.Effect<A, E>, concerns: (changed: ProjectId) => boolean) =>
@@ -257,7 +257,7 @@ export class Projects extends Context.Service<
         remove: Effect.fn("Projects.remove")(function* (id) {
           yield* get(id);
           yield* store.remove(id);
-          yield* recordChange(id, "DeleteProject");
+          yield* recordChange(id, "DeleteProject").pipe(Effect.ignoreCause({ log: true }));
         }),
         addMount: Effect.fn("Projects.addMount")(function* (id, root) {
           const project = yield* get(id);
