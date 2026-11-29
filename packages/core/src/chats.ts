@@ -500,15 +500,22 @@ export class Chats extends Context.Service<
           });
         }),
         setAccess: Effect.fn("Chats.setAccess")(function* (id, access) {
-          yield* find(id);
-          yield* store.saveAccess(id, access);
+          yield* exclusively(
+            id,
+            Effect.gen(function* () {
+              const { chat } = yield* find(id);
+              yield* store.saveAccess(id, access);
+              yield* publish(id, { _tag: "AccessChanged", access });
+              yield* approvals.reconsider(id);
+              const limits = chat.access !== access && (chat.access === "full" || access === "read");
+              if (limits && !drivers.get(chat.provider)?.canLimitReplies) yield* stopTurn(chat);
+            }),
+          );
           yield* audit.record({
             actor: yield* CurrentActor,
             action: "SetChatAccess",
             target: JSON.stringify({ chatId: id, access }),
           });
-          yield* publish(id, { _tag: "AccessChanged", access });
-          yield* approvals.reconsider(id);
         }),
         answerApproval: approvals.answer,
         rename: Effect.fn("Chats.rename")(function* (id, title) {

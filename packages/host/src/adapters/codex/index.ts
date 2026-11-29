@@ -218,6 +218,7 @@ export const makeCodexDriver = (workingDirectory: string): AgentProviderDriver =
             .finally(() => removeGeneratedImages(connection, session));
         }),
       ).pipe(Effect.catch((error) => Effect.logWarning("Codex thread could not be deleted", error))),
+    canLimitReplies: false,
     respond: ({ prompt, session, model, toolkit, workspace }) =>
       Stream.callback<AgentTurnEvent, AgentTurnFailed>((queue) =>
         Effect.gen(function* () {

@@ -538,6 +538,7 @@ export interface AgentProviderDriver {
   readonly update: Effect.Effect<void, Error>;
   readonly cancelSetup: Effect.Effect<void>;
   readonly forget: (session: string) => Effect.Effect<void>;
+  readonly canLimitReplies: boolean;
   readonly respond: (input: AgentTurnInput) => Stream.Stream<AgentTurnEvent, AgentTurnFailed>;
 }
 

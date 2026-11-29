@@ -70,6 +70,7 @@ export const makeClaudeCodeDriver = (workingDirectory: string): AgentProviderDri
         Effect.andThen(Effect.tryPromise(() => deleteSession(session))),
         Effect.catch((error) => Effect.logWarning("Claude Code session could not be deleted", error)),
       ),
+    canLimitReplies: true,
     respond: respond(pool),
   };
 };
