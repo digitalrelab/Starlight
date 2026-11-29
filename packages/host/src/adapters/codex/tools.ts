@@ -11,15 +11,13 @@ const toResponse = ({ content, failed }: AgentToolResult) => ({
   ),
 });
 
-export const threadTools = ({ instructions, tools }: AgentToolkit) => ({
-  developerInstructions: instructions,
-  dynamicTools: tools.map(({ name, description, parameters }) => ({
+export const dynamicToolsOf = ({ tools }: AgentToolkit) =>
+  tools.map(({ name, description, parameters }) => ({
     type: "function",
     name,
     description,
     inputSchema: parameters,
-  })),
-});
+  }));
 
 export const answerToolCalls =
   (threadId: string, { call }: AgentToolkit): Answerer =>

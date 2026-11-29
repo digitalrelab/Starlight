@@ -5,13 +5,8 @@ import { COMMAND_TIMEOUT_MS, output } from "./command.ts";
 import { asError } from "./error.ts";
 import { parseVersion } from "./version.ts";
 
-const INSTRUCTIONS =
-  "You are the assistant inside Starlight, a desktop file manager. Answer clearly and concisely.";
-
-const READ_ONLY_INSTRUCTIONS = `${INSTRUCTIONS} You can only reach the user's files through the tools Starlight gives you.`;
-
-export const instructionsFor = (workspace: Option.Option<AgentWorkspace>) =>
-  Option.isSome(workspace) ? INSTRUCTIONS : READ_ONLY_INSTRUCTIONS;
+export const isCoding = (workspace: Option.Option<AgentWorkspace>) =>
+  Option.exists(workspace, ({ coding }) => coding);
 
 const EFFORT_LABELS: Readonly<Record<string, string>> = { xhigh: "Extra High" };
 
