@@ -1,4 +1,3 @@
-import { rm } from "node:fs/promises";
 import { join } from "node:path";
 import { type AgentAction, type AgentModel, type ModelChoice, ModelId } from "@starlight/contracts";
 import {
@@ -11,12 +10,13 @@ import { Cause, Effect, Option, Queue, Schema, Stream } from "effect";
 import { capitalized, effortLabel, readStatus } from "#adapters/agent.ts";
 import { COMMAND_TIMEOUT_MS } from "#adapters/command.ts";
 import { asError } from "#adapters/error.ts";
+import { removeSessionFolder } from "#adapters/session-folder.ts";
 import { makeSetup } from "#adapters/setup.ts";
 import { isNewer } from "#adapters/version.ts";
 import { answerApprovals, commandAction, editAction } from "./actions.ts";
 import { type Connection, findExecutable, makeConnector } from "./connection.ts";
 import { type Permissions, permissionsFor } from "./permissions.ts";
-import { type Model, type Notification, type Reply, turnIdOf } from "./protocol.ts";
+import { type Model, type Notification, type Reply, RequestRefused, turnIdOf } from "./protocol.ts";
 import { answerToolCalls, threadTools } from "./tools.ts";
 import { makeUsage } from "./usage.ts";
 
@@ -30,8 +30,6 @@ const FILE_ACCESS_NOT_BLOCKED =
 const IMAGE_LIMIT_REACHED = "You've reached your Codex image limit.";
 
 const IMAGE_FAILED = "Codex couldn't generate this image.";
-
-const THREAD_FOLDER = /^[\w-]+$/;
 
 const VERSIONED_SLUG = /^gpt-([\d.]+)-(.+)$/;
 
@@ -87,9 +85,21 @@ const finishedEventOf = (item: FinishedItem): AgentTurnEvent => {
   return { _tag: "ImageFailed", id, message: limited ? IMAGE_LIMIT_REACHED : IMAGE_FAILED };
 };
 
-const removeGeneratedImages = async ({ home }: Connection, session: string) => {
-  if (home === null || !THREAD_FOLDER.test(session)) return;
-  await rm(join(home, "generated_images", session), { recursive: true, force: true });
+const isMissing = ({ server }: Connection, threadId: string) =>
+  server.request("thread/read", { threadId, includeTurns: false }).then(
+    () => false,
+    (error: unknown) => error instanceof RequestRefused,
+  );
+
+const removeThread = async (connection: Connection, threadId: string) => {
+  const { server, home } = connection;
+  try {
+    await server.request("thread/delete", { threadId });
+  } catch (error) {
+    if (!(await isMissing(connection, threadId))) throw error;
+  } finally {
+    if (home !== null) await removeSessionFolder(join(home, "generated_images"), threadId);
+  }
 };
 
 const interrupt = async ({ server }: Connection, threadId: string, turnId: string) => {
@@ -209,15 +219,15 @@ export const makeCodexDriver = (workingDirectory: string): AgentProviderDriver =
     usage: makeUsage(connect),
     prepare: Effect.sync(() => void connect().catch(() => {})),
     forget: (session) =>
-      Effect.tryPromise(() =>
-        connect().then(async (connection) => {
+      Effect.tryPromise({
+        try: async () => {
+          const connection = await connect();
           await connection.stopping.get(session);
           connection.threads.delete(session);
-          await connection.server
-            .request("thread/delete", { threadId: session })
-            .finally(() => removeGeneratedImages(connection, session));
-        }),
-      ).pipe(Effect.catch((error) => Effect.logWarning("Codex thread could not be deleted", error))),
+          await removeThread(connection, session);
+        },
+        catch: asError,
+      }),
     canLimitReplies: false,
     respond: ({ prompt, session, model, toolkit, workspace }) =>
       Stream.callback<AgentTurnEvent, AgentTurnFailed>((queue) =>

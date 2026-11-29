@@ -4,6 +4,7 @@ import { SqliteAgentAccessStoreLive } from "./agent-access-store.ts";
 import { SqliteAuditLogLive } from "./audit-log.ts";
 import { SqliteChatStoreLive } from "./chat-store.ts";
 import { SqliteCheckpointStoreLive } from "./checkpoint-store.ts";
+import { SqliteDeletedChatStoreLive } from "./deleted-chat-store.ts";
 import { SqliteEntryStoreLive } from "./entry-store.ts";
 import { SqliteFavoriteStoreLive } from "./favorite-store.ts";
 import { SqliteFactStoreLive } from "./fact-store.ts";
@@ -19,6 +20,7 @@ export const SqliteLive = (filename: string) => {
   return Layer.mergeAll(
     SqliteProjectStoreLive,
     SqliteChatStoreLive,
+    SqliteDeletedChatStoreLive,
     SqliteFavoriteStoreLive,
     SqliteFactStoreLive,
     SqliteEntryStoreLive,

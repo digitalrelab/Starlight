@@ -28,7 +28,6 @@ export class ChatImages extends Context.Service<
   ChatImages,
   {
     readonly add: (chatId: ChatId, content: Uint8Array) => Effect.Effect<FileId, ChatImageFailed>;
-    readonly remove: (chatId: ChatId) => Effect.Effect<void, ChatImageFailed>;
     readonly source: (chatId: ChatId, image: FileId) => Effect.Effect<FileSource, ChatImageError>;
     readonly saveTo: (
       chatId: ChatId,
@@ -72,7 +71,6 @@ export class ChatImages extends Context.Service<
           yield* images.add(chatId, image, content);
           return image;
         }),
-        remove: images.remove,
         source: Effect.fn("ChatImages.source")(function* (chatId, image) {
           const { ref, driver, entry } = yield* open(chatId, image);
           return {

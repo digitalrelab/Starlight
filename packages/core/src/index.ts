@@ -7,6 +7,7 @@ import { EntryIndex } from "./entry-index.ts";
 import { IgnoreRules } from "./ignore-rules.ts";
 import { Catalog } from "./catalog.ts";
 import { CatalogerLive } from "./cataloger.ts";
+import { ChatCleanerLive } from "./chat-cleaner.ts";
 import { ChatImages } from "./chat-images.ts";
 import { Chats } from "./chats.ts";
 import { Entries } from "./entries.ts";
@@ -48,6 +49,7 @@ export const CoreLive = Layer.mergeAll(
   UsageSamplerLive,
   IndexerLive,
   CatalogerLive,
+  ChatCleanerLive,
   FavoriteFollowerLive,
 ).pipe(
   Layer.provideMerge(Usage.layer),

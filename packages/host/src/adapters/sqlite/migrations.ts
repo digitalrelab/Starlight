@@ -548,4 +548,19 @@ export const migrations = Migrator.fromRecord({
     yield* sql`DELETE FROM facts WHERE ${withoutDimensions}`;
     yield* sql`DELETE FROM properties WHERE ${withoutDimensions}`;
   }),
+  "0035_deleted_chats": Effect.gen(function* () {
+    const sql = yield* SqlClient.SqlClient;
+    yield* sql`
+      CREATE TABLE deleted_chats (
+        id TEXT PRIMARY KEY,
+        provider TEXT NOT NULL,
+        session TEXT
+      ) WITHOUT ROWID
+    `;
+    yield* sql`
+      CREATE TRIGGER chats_deleted AFTER DELETE ON chats BEGIN
+        INSERT INTO deleted_chats (id, provider, session) VALUES (old.id, old.provider, old.session);
+      END
+    `;
+  }),
 });

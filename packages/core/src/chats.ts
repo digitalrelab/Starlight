@@ -194,6 +194,7 @@ export class Chats extends Context.Service<
     readonly markRead: (id: ChatId) => Effect.Effect<void>;
     readonly listChanges: Stream.Stream<void>;
     readonly watch: (id: ChatId) => Stream.Stream<ChatEvent, ChatNotFound>;
+    readonly deletions: Stream.Stream<void>;
     readonly settledTurns: Stream.Stream<AgentProviderId>;
   }
 >()("@starlight/core/Chats") {
@@ -210,12 +211,12 @@ export class Chats extends Context.Service<
       const ids = yield* IdGenerator;
       const events = yield* PubSub.unbounded<Published>();
       const listed = yield* PubSub.sliding<void>(1);
+      const deletions = yield* PubSub.sliding<void>(1);
       const settled = yield* PubSub.unbounded<AgentProviderId>();
       const turns = yield* FiberMap.make<ChatId>();
       const drafts = new Map<ChatId, Draft>();
       const unsaved = new Map<ChatId, ChatMessage>();
       const retries = yield* FiberMap.make<ChatId>();
-      const scope = yield* Effect.scope;
       const exclusively = yield* makeExclusively<ChatId>();
       const exclusivelyInProject = yield* makeExclusively<ProjectId>();
 
@@ -427,49 +428,31 @@ export class Chats extends Context.Service<
           }),
         ).pipe(Effect.catchTag("ChatNotFound", () => Effect.void));
 
-      const findAll = (chatIds: ReadonlyArray<ChatId>) =>
-        Effect.map(Effect.forEach(chatIds, store.find), Arr.getSomes);
-
       const removeWith = <E>(
         chatIds: ReadonlyArray<ChatId>,
         remove: Effect.Effect<void, E, CurrentActor>,
-      ): Effect.Effect<ReadonlyArray<StoredChat>, E, CurrentActor> =>
+      ): Effect.Effect<ReadonlyArray<ChatId>, E, CurrentActor> =>
         chatIds.reduceRight(
           (locked, id) => exclusively(id, locked),
           Effect.gen(function* () {
-            yield* Effect.forEach(yield* findAll(chatIds), ({ chat }) => stopTurn(chat), {
-              concurrency: DELETE_CONCURRENCY,
-            });
-            const removed = yield* findAll(chatIds);
+            const found = Arr.getSomes(yield* Effect.forEach(chatIds, store.find));
+            yield* Effect.forEach(found, ({ chat }) => stopTurn(chat), { concurrency: DELETE_CONCURRENCY });
             yield* Effect.forEach(chatIds, (id) => FiberMap.remove(retries, id));
             yield* remove.pipe(Effect.onError(() => Effect.forEach(chatIds, retryUnsaved)));
-            yield* Effect.forEach(
-              removed,
+            yield* PubSub.publish(deletions, undefined);
+            return yield* Effect.forEach(
+              found,
               Effect.fnUntraced(function* ({ chat: { id } }) {
                 drafts.delete(id);
                 unsaved.delete(id);
                 yield* approvals.forget(id);
-                yield* images.remove(id).pipe(Effect.ignoreCause({ log: true }));
                 yield* audit
                   .record({ actor: yield* CurrentActor, action: "DeleteChat", target: id })
                   .pipe(Effect.ignoreCause({ log: true }));
+                return id;
               }),
-              { concurrency: DELETE_CONCURRENCY },
             );
-            return removed;
           }),
-        );
-
-      const forgetSessions = (removed: ReadonlyArray<StoredChat>) =>
-        Effect.forEach(
-          removed,
-          ({ chat, session }) => {
-            const driver = drivers.get(chat.provider);
-            return driver && Option.isSome(session)
-              ? driver.forget(session.value).pipe(Effect.ignoreCause({ log: true }))
-              : Effect.void;
-          },
-          { concurrency: DELETE_CONCURRENCY, discard: true },
         );
 
       for (const { chatId, reply } of yield* store.unfinished) {
@@ -565,7 +548,6 @@ export class Chats extends Context.Service<
             ids,
             (id) =>
               removeWith([id], store.remove(id)).pipe(
-                Effect.flatMap(forgetSessions),
                 Effect.as(true),
                 Effect.catchDefect((defect) =>
                   Effect.as(Effect.logError("A chat could not be deleted", defect), false),
@@ -586,8 +568,7 @@ export class Chats extends Context.Service<
             }),
           );
           yield* listChanged;
-          yield* Effect.forkIn(forgetSessions(removed), scope);
-          return removed.map(({ chat }) => chat.id);
+          return removed;
         }, Effect.uninterruptible),
         markRead: (id) => Effect.andThen(store.markRead(id), listChanged),
         listChanges: Stream.unwrap(
@@ -609,6 +590,7 @@ export class Chats extends Context.Service<
               );
             }),
           ),
+        deletions: Stream.fromPubSub(deletions),
         settledTurns: Stream.fromPubSub(settled),
       });
     }),
