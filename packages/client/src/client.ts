@@ -5,7 +5,6 @@ import {
   type AgentAccess,
   type ChatEvent,
   type ChatId,
-  type ChatRepository,
   type CreatableKind,
   type EntryChange,
   type EntryIdentity,
@@ -207,7 +206,7 @@ export const createClient = (ports: PortSources) => {
         onRepository: (repository: Repository | null) => void,
       ) =>
         watch("Repository", (c) => c.WatchRepository({ projectId: id(projectId), directory }), onRepository),
-      options: (projectId: string) => host((c) => c.ListRepositoryOptions({ projectId: id(projectId) })),
+      list: (projectId: string) => host((c) => c.ListRepositories({ projectId: id(projectId) })),
       allowSettings: (repositoryId: RepositoryId, settings: ReadonlyArray<GitSetting>) =>
         host((c) => c.AllowGitSettings({ repositoryId, settings })),
       revokeSettings: (repositoryId: RepositoryId) => host((c) => c.RevokeGitSettings({ repositoryId })),
@@ -226,18 +225,12 @@ export const createClient = (ports: PortSources) => {
     chats: {
       list: () => host((c) => c.ListChats()),
       get: (chatId: string) => host((c) => c.GetChat({ chatId: chat(chatId) })),
-      start: (
-        projectId: string,
-        text: string,
-        model: ModelChoice,
-        repositories: ReadonlyArray<ChatRepository>,
-      ) => host((c) => c.StartChat({ projectId: id(projectId), text, model, repositories })),
+      start: (projectId: string, text: string, model: ModelChoice) =>
+        host((c) => c.StartChat({ projectId: id(projectId), text, model })),
       access: () => host((c) => c.GetAgentAccess()),
       setAccess: (access: AgentAccess) => host((c) => c.SetAgentAccess({ access })),
       answerApproval: (chatId: string, approvalId: string, answer: ApprovalAnswer) =>
         host((c) => c.AnswerApproval({ chatId: chat(chatId), approvalId, answer })),
-      setRepositories: (chatId: string, repositories: ReadonlyArray<ChatRepository>) =>
-        host((c) => c.SetChatRepositories({ chatId: chat(chatId), repositories })),
       send: (chatId: string, text: string, model: ModelChoice) =>
         host((c) => c.SendMessage({ chatId: chat(chatId), text, model })),
       rename: (chatId: string, title: string) => host((c) => c.RenameChat({ chatId: chat(chatId), title })),

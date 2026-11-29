@@ -1,26 +1,27 @@
-import type { ChatRepository } from "@starlight/client";
-import { cn, PanelCard } from "@starlight/ui";
+import { PanelCard } from "@starlight/ui";
+import { useQuery } from "@tanstack/react-query";
 import { CARD_BODY, InspectorCards } from "#renderer/features/inspector/cards.tsx";
-import { WorkingRepository } from "#renderer/features/repositories/working-repository.tsx";
+import { RepositorySummary } from "#renderer/features/repositories/repository-summary.tsx";
+import { useStarlight } from "#renderer/lib/context.ts";
 import { definePanel, usePanel } from "#renderer/lib/panel.ts";
 
-const repositoriesPanel = definePanel("chat.repositories");
+const repositoryPanel = definePanel("chat.repository");
 
-interface Props {
-  readonly projectId: string;
-  readonly repositories: ReadonlyArray<ChatRepository>;
-}
+export const ChatPanel = ({ projectId }: { readonly projectId: string }) => {
+  const { queries } = useStarlight();
+  const panel = usePanel(repositoryPanel);
+  const { data: repositories = [] } = useQuery(queries.repositories(projectId));
+  const [only, ...others] = repositories;
 
-export const ChatPanel = ({ projectId, repositories }: Props) => (
-  <aside aria-label="Chat details" className="my-2 mr-2 flex w-72 shrink-0 flex-col max-lg:hidden">
-    <InspectorCards>
-      <PanelCard title="Repositories" {...usePanel(repositoriesPanel)}>
-        <div className={cn(CARD_BODY, "flex flex-col gap-3")}>
-          {repositories.map((repository) => (
-            <WorkingRepository key={repository.id} projectId={projectId} repository={repository} />
-          ))}
-        </div>
-      </PanelCard>
-    </InspectorCards>
-  </aside>
-);
+  return only && others.length === 0 ? (
+    <aside aria-label="Chat details" className="my-2 mr-2 flex w-72 shrink-0 flex-col max-lg:hidden">
+      <InspectorCards>
+        <PanelCard title="Repository" {...panel}>
+          <div className={CARD_BODY}>
+            <RepositorySummary projectId={projectId} repository={only} />
+          </div>
+        </PanelCard>
+      </InspectorCards>
+    </aside>
+  ) : null;
+};

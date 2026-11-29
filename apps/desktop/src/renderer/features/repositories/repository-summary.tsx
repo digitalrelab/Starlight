@@ -1,5 +1,5 @@
 import { FolderGit2Icon } from "@hugeicons-pro/core-stroke-rounded";
-import { type ChatRepository, entryName, type GitSetting, type Repository } from "@starlight/client";
+import type { GitSetting, ProjectRepository, Repository } from "@starlight/client";
 import { Button, Icon, Popover, PopoverContent, PopoverTrigger } from "@starlight/ui";
 import { useState } from "react";
 import { headLabel } from "./head-label.ts";
@@ -43,10 +43,10 @@ const detailOf = (repository: Repository) => {
 
 interface Props {
   readonly projectId: string;
-  readonly repository: ChatRepository;
+  readonly repository: ProjectRepository;
 }
 
-export const WorkingRepository = ({ projectId, repository: { id, folder } }: Props) => {
+export const RepositorySummary = ({ projectId, repository: { id, name, folder } }: Props) => {
   const repository = useRepository(projectId, folder);
   const found = repository?.id === id ? repository : null;
   const missing = repository === undefined ? null : "Can’t find this repository";
@@ -56,7 +56,7 @@ export const WorkingRepository = ({ projectId, repository: { id, folder } }: Pro
     <div className="flex items-center gap-2">
       <Icon icon={FolderGit2Icon} className="mt-0.5 self-start text-subtle" />
       <div className="flex min-w-0 flex-1 flex-col">
-        <span className="truncate">{found?.name ?? entryName(folder)}</span>
+        <span className="truncate">{name}</span>
         <span title={detail ?? undefined} className="min-h-5 truncate text-sm text-subtle">
           {detail}
         </span>

@@ -15,7 +15,6 @@ import {
   type ChatEvent,
   type ChatId,
   ChatNotFound,
-  type ChatRepository,
   type ChatSummary,
   type ModelChoice,
   ModelUnavailable,
@@ -163,12 +162,7 @@ export class Chats extends Context.Service<
       projectId: ProjectId,
       text: string,
       model: ModelChoice,
-      repositories: ReadonlyArray<ChatRepository>,
     ) => Effect.Effect<Chat, ProjectNotFound | ModelUnavailable, CurrentActor>;
-    readonly setRepositories: (
-      id: ChatId,
-      repositories: ReadonlyArray<ChatRepository>,
-    ) => Effect.Effect<void, ChatNotFound, CurrentActor>;
     readonly access: Effect.Effect<AgentAccess>;
     readonly setAccess: (access: AgentAccess) => Effect.Effect<void, never, CurrentActor>;
     readonly answerApproval: (
@@ -320,7 +314,6 @@ export class Chats extends Context.Service<
           const workspace = yield* workspaces.open(chat);
           const toolkit = agentTools.forChat({
             projectId,
-            repositories: store.repositories(id),
             canEdit: Option.isSome(workspace),
           });
           yield* driver.respond({ prompt, session, model, toolkit, workspace }).pipe(
@@ -397,7 +390,6 @@ export class Chats extends Context.Service<
           const reply = unsaved.get(id);
           const detail: ChatDetail = {
             chat,
-            repositories: yield* store.repositories(id),
             messages:
               reply && messages.at(-1)?.id !== reply.id ? [...messages, withUnsavedNotice(reply)] : messages,
             draft: drafts.get(id) ?? null,
@@ -474,14 +466,14 @@ export class Chats extends Context.Service<
           }),
         ),
         get,
-        start: Effect.fn("Chats.start")(function* (projectId, text, model, repositories) {
+        start: Effect.fn("Chats.start")(function* (projectId, text, model) {
           const driver = yield* driverFor(model);
           return yield* exclusivelyInProject(
             projectId,
             Effect.gen(function* () {
               yield* projects.get(projectId);
               const draft: Draft = { id: yield* ids.next, revision: 0, parts: [] };
-              const chat = yield* store.create({ projectId, model, title: titleFrom(text), repositories });
+              const chat = yield* store.create({ projectId, model, title: titleFrom(text) });
               return yield* exclusively(
                 chat.id,
                 deliver({ chat, session: Option.none() }, driver, draft, text, model),
@@ -500,19 +492,6 @@ export class Chats extends Context.Service<
             }),
           ),
         ),
-        setRepositories: Effect.fn("Chats.setRepositories")(function* (id, repositories) {
-          yield* find(id);
-          yield* store.setRepositories(id, repositories);
-          yield* audit.record({
-            actor: yield* CurrentActor,
-            action: "SetChatRepositories",
-            target: JSON.stringify({ chatId: id, repositories }),
-          });
-          yield* publish(id, {
-            _tag: "RepositoriesChanged",
-            repositories: yield* store.repositories(id),
-          });
-        }),
         access: approvals.access,
         setAccess: Effect.fn("Chats.setAccess")(function* (access) {
           const previous = yield* approvals.setAccess(access);

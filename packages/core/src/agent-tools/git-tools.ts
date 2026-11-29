@@ -1,29 +1,20 @@
-import {
-  type ChatRepository,
-  chatRepositoryKey,
-  entryName,
-  type EntryRef,
-  linkTargetOf,
-  type RepositoryHead,
-} from "@starlight/contracts";
-import { Array as Arr, Effect, Result, Schema } from "effect";
+import { linkTargetOf, type ProjectRepository, type RepositoryHead } from "@starlight/contracts";
+import { Effect, Schema } from "effect";
 import { Projects } from "#projects.ts";
-import { type OpenedRepository, Repositories } from "#repositories.ts";
+import { Repositories } from "#repositories.ts";
 import { type AgentChat, linkTo, plain, refOfLink, text, tool, ToolFailed } from "./tool.ts";
 
 const CHANGE_LIMIT = 200;
+const STATUS_CONCURRENCY = 8;
 const DIFF_LIMIT = 60_000;
 const LOG_LIMIT = 100;
 const DEFAULT_LOG_LIMIT = 20;
 
 export const GIT_INSTRUCTIONS =
-  "The project can have several Git repositories, each with its own history and branches. The user can choose which ones this chat is working in, and can change them at any time. Call git_status to see the project's repositories and what changed in the chosen ones. git_diff and git_log only read the chosen ones.";
+  "The project can have several Git repositories, each with its own history and branches. Call git_status to see them and what changed in each one, git_diff to see the changes, and git_log to see the history. Work out which ones the user means. If it isn't clear, ask before you change anything.";
 
 export const GIT_COMMAND_INSTRUCTIONS =
-  "Before you run Git commands, call git_status for the repositories' full paths. Run Git commands inside the repository you change, and commit each one separately. You can do this even if the user hasn't chosen a repository.";
-
-const NONE_CHOSEN =
-  "The user hasn't chosen a repository for this tool to read. Call git_status to see the project's repositories.";
+  "Before you run Git commands, call git_status for the repositories' full paths. Run Git commands inside the repository you change, and commit each one separately.";
 
 const NO_REPOSITORIES = "Starlight didn't find any Git repositories in this project.";
 
@@ -34,7 +25,7 @@ const LogLimit = Schema.Int.check(Schema.isGreaterThanOrEqualTo(1), Schema.isLes
 const Link = Schema.optionalKey(
   Schema.String.annotate({
     description:
-      "A link to a file or folder in one of the chat's repositories, even a deleted one. Leave it out for the whole repository if the chat is working in only one.",
+      "A link to a file or folder in one of the project's repositories, even a deleted one. Leave it out for the whole repository if the project has only one.",
   }),
 );
 
@@ -58,86 +49,98 @@ export const makeGitTools = Effect.gen(function* () {
   const projects = yield* Projects;
   const repositories = yield* Repositories;
 
-  const openAll = ({ projectId }: AgentChat, chosen: ReadonlyArray<ChatRepository>) =>
-    Effect.forEach(chosen, (repository) =>
-      repositories.open(projectId, repository).pipe(
-        Effect.mapError(
-          ({ message }) => new ToolFailed({ message: `${entryName(repository.folder)}: ${message}` }),
-        ),
-        Effect.result,
-      ),
-    );
-
-  const find = Effect.fnUntraced(function* (chat: AgentChat, link: string | undefined) {
-    const results = yield* openAll(chat, yield* chat.repositories);
-    const [only, ...others] = results;
-    if (!only) return yield* new ToolFailed({ message: NONE_CHOSEN });
-    if (link === undefined) {
-      if (others.length > 0)
-        return yield* new ToolFailed({
-          message: "This chat is working in several repositories. Pass a link to choose one.",
-        });
-      const repository = yield* Effect.fromResult(only);
-      return { repository, ref: repository.folder };
-    }
-    const [opened, failures] = Arr.partition(results, (result) => result);
-    const ref = yield* refOfLink(link, (path) => projects.resolvePath(chat.projectId, path));
-    const repository = opened
-      .filter((candidate) => candidate.contains(ref))
-      .reduce<OpenedRepository | undefined>(
-        (closest, candidate) => (closest?.contains(candidate.folder) === false ? closest : candidate),
+  const containing = Effect.fnUntraced(function* (
+    { projectId }: AgentChat,
+    all: ReadonlyArray<ProjectRepository>,
+    link: string,
+  ) {
+    const ref = yield* refOfLink(link, (path) => projects.resolvePath(projectId, path));
+    const driver = yield* projects.driverFor(ref.source);
+    const repository = all
+      .filter(({ folder }) => folder.source === ref.source && driver.contains(folder.id, ref.id))
+      .reduce<ProjectRepository | undefined>(
+        (closest, candidate) =>
+          closest && !driver.contains(closest.folder.id, candidate.folder.id) ? closest : candidate,
         undefined,
       );
     if (!repository)
-      return yield* new ToolFailed({
-        message: [
-          "That isn't in a repository this chat can read.",
-          ...failures.map(({ message }) => message),
-        ].join("\n"),
-      });
+      return yield* new ToolFailed({ message: "That isn't in one of the project's Git repositories." });
     return { repository, ref };
+  });
+
+  const find = Effect.fnUntraced(function* (chat: AgentChat, link: string | undefined) {
+    const all = yield* repositories.list(chat.projectId);
+    const [only, ...others] = all;
+    if (!only) return yield* new ToolFailed({ message: NO_REPOSITORIES });
+    if (link === undefined && others.length > 0)
+      return yield* new ToolFailed({
+        message: "This project has several repositories. Pass a link to choose one.",
+      });
+    const { repository, ref } =
+      link === undefined ? { repository: only, ref: only.folder } : yield* containing(chat, all, link);
+    return { repository: yield* repositories.open(chat.projectId, repository), ref };
   });
 
   return [
     tool(
       "git_status",
-      "See the project's Git repositories and their full paths, with the branch and uncommitted changes of each one this chat is working in.",
-      Schema.Struct({}),
+      "See the project's Git repositories, with each one's full path, branch and uncommitted changes.",
+      Schema.Struct({
+        link: Schema.optionalKey(
+          Schema.String.annotate({
+            description:
+              "A link to a repository, or to a file or folder in one, to check only that repository. Leave it out to check them all.",
+          }),
+        ),
+      }),
       () => Effect.succeed("Checked what changed in Git"),
-      (chat) =>
+      (chat, { link }) =>
         Effect.gen(function* () {
           const pathOf = yield* projects.pathsIn(chat.projectId);
-          const located = (name: string, folder: EntryRef) =>
-            `${linkTo(name, pathOf(folder) ?? name)} at ${JSON.stringify(folder.id)}`;
-          const report = Effect.fnUntraced(function* (repository: OpenedRepository) {
-            const { name, folder, refOf, head, changes } = repository;
-            const title = `${located(name, folder)}${headText(yield* head)}`;
-            return yield* changes(CHANGE_LIMIT).pipe(
-              Effect.map(({ total, changes: listed }) => {
-                if (total === 0) return `${title}: no uncommitted changes.`;
-                const lines = listed.map(({ path, type }) => {
-                  const linked = pathOf(refOf(path));
-                  return `- ${type}: ${linked === null ? path : linkTo(path, linked)}`;
-                });
-                const more = total - listed.length;
-                return [`${title}:`, ...lines, ...(more > 0 ? [`…and ${more} more.`] : [])].join("\n");
-              }),
-              Effect.catch(({ message }) => Effect.succeed(`${title}: ${message}`)),
-            );
-          });
-          const chosen = yield* chat.repositories;
-          const reports = yield* Effect.forEach(
-            yield* openAll(chat, chosen),
-            Result.match({ onFailure: ({ message }) => Effect.succeed(message), onSuccess: report }),
-            { concurrency: "unbounded" },
+          const all = yield* repositories.list(chat.projectId);
+          if (all.length === 0) return text(NO_REPOSITORIES);
+          const check = (repository: ProjectRepository) => {
+            const { name, folder } = repository;
+            const place = `${linkTo(name, pathOf(folder) ?? name)} at ${JSON.stringify(folder.id)}`;
+            const failed =
+              (title: string) =>
+              ({ message }: { readonly message: string }) => ({
+                title,
+                summary: message,
+                total: 0,
+                lines: [],
+              });
+            return Effect.gen(function* () {
+              const { head, changes, refOf } = yield* repositories.open(chat.projectId, repository);
+              const title = `${place}${headText(yield* head)}`;
+              return yield* Effect.match(changes(CHANGE_LIMIT), {
+                onFailure: failed(title),
+                onSuccess: ({ total, changes: listed }) => ({
+                  title,
+                  summary: "no uncommitted changes.",
+                  total,
+                  lines: listed.map(({ path, type }) => {
+                    const linked = pathOf(refOf(path));
+                    return `- ${type}: ${linked === null ? path : linkTo(path, linked)}`;
+                  }),
+                }),
+              });
+            }).pipe(Effect.catch((error) => Effect.succeed(failed(place)(error))));
+          };
+          const checked = yield* Effect.forEach(
+            link === undefined ? all : [(yield* containing(chat, all, link)).repository],
+            check,
+            { concurrency: STATUS_CONCURRENCY },
           );
-          const chosenKeys = new Set(chosen.map(chatRepositoryKey));
-          const unchosen = (yield* repositories.options(chat.projectId))
-            .filter((option) => !chosenKeys.has(chatRepositoryKey(option)))
-            .map(({ name, folder }) => `- ${located(name, folder)}`);
-          if (unchosen.length > 0)
-            reports.push(["Repositories the user hasn't chosen for this chat:", ...unchosen].join("\n"));
-          return text(reports.join("\n\n") || NO_REPOSITORIES);
+          const changed = checked.filter(({ total }) => total > 0);
+          const limit = Math.max(1, Math.floor(CHANGE_LIMIT / changed.length));
+          const reports = checked.map(({ title, summary, total, lines }) => {
+            if (total === 0) return `${title}: ${summary}`;
+            const listed = lines.slice(0, limit);
+            const more = total - listed.length;
+            return [`${title}:`, ...listed, ...(more > 0 ? [`…and ${more} more.`] : [])].join("\n");
+          });
+          return text(reports.join("\n\n"));
         }),
     ),
     tool(

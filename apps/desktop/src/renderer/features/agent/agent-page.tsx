@@ -18,7 +18,7 @@ export const AgentPage = ({ project, draftId }: Props) => (
         <h1 className="text-center text-2xl font-medium text-balance wrap-anywhere text-default">
           What do you want to work on in {project.name}?
         </h1>
-        <NewChat key={draftId} project={project} draftId={draftId} />
+        <NewChat key={draftId} projectId={project.id} draftId={draftId} />
       </div>
     </ScrollArea>
   </>

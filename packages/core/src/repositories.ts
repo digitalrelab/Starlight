@@ -1,5 +1,4 @@
 import {
-  type ChatRepository,
   type DirectoryError,
   type EntryId,
   type EntryRef,
@@ -7,10 +6,10 @@ import {
   mountNameOf,
   type ProjectId,
   type ProjectNotFound,
+  type ProjectRepository,
   type Repository,
   type RepositoryHead,
   type RepositoryId,
-  type RepositoryOption,
   type RepositoryStatus,
   type SourceId,
 } from "@starlight/contracts";
@@ -78,9 +77,6 @@ interface FoundRepository {
 }
 
 export interface OpenedRepository {
-  readonly name: string;
-  readonly folder: EntryRef;
-  readonly contains: (ref: EntryRef) => boolean;
   readonly refOf: (path: string) => EntryRef;
   readonly head: Effect.Effect<RepositoryHead | null>;
   readonly changes: (limit: number) => Effect.Effect<FoundChanges, GitError>;
@@ -115,12 +111,10 @@ export class Repositories extends Context.Service<
   Repositories,
   {
     readonly watch: (projectId: ProjectId, directory: EntryRef) => Stream.Stream<Repository | null>;
-    readonly options: (
-      projectId: ProjectId,
-    ) => Effect.Effect<ReadonlyArray<RepositoryOption>, ProjectNotFound>;
+    readonly list: (projectId: ProjectId) => Effect.Effect<ReadonlyArray<ProjectRepository>, ProjectNotFound>;
     readonly open: (
       projectId: ProjectId,
-      repository: ChatRepository,
+      repository: ProjectRepository,
     ) => Effect.Effect<OpenedRepository, DirectoryError | RepositoryFailed>;
     readonly allowSettings: (
       id: RepositoryId,
@@ -227,7 +221,7 @@ export class Repositories extends Context.Service<
         return { driver, directory, repositories, find, ignores };
       });
 
-      const optionsIn = (projectId: ProjectId, folder: EntryRef) =>
+      const listIn = (projectId: ProjectId, folder: EntryRef) =>
         Effect.gen(function* () {
           const { driver, directory, find, ignores } = yield* locate(projectId, folder);
           const foldersIn = (parent: EntryId) =>
@@ -263,13 +257,12 @@ export class Repositories extends Context.Service<
           const found = [...own, ...nested.filter((repository) => !belongsToOwn(repository))];
           return found
             .slice(0, REPOSITORY_LIMIT)
-            .map(({ name, checkout: { source, scope, repository } }): RepositoryOption => ({
+            .map(({ name, checkout: { source, scope, repository } }): ProjectRepository => ({
               id: repository.id,
               name,
-              root: { source, id: repository.root },
               folder: { source, id: scope },
             }));
-        }).pipe(Effect.orElseSucceed((): ReadonlyArray<RepositoryOption> => []));
+        }).pipe(Effect.orElseSucceed((): ReadonlyArray<ProjectRepository> => []));
 
       return Repositories.of({
         watch: (projectId, requested) =>
@@ -323,9 +316,9 @@ export class Repositories extends Context.Service<
               );
             }),
           ).pipe(Stream.catch(() => Stream.make(null))),
-        options: Effect.fn("Repositories.options")(function* (projectId) {
+        list: Effect.fn("Repositories.list")(function* (projectId) {
           const { mounts } = yield* projects.get(projectId);
-          const found = yield* Effect.forEach(mounts, ({ root }) => optionsIn(projectId, root), {
+          const found = yield* Effect.forEach(mounts, ({ root }) => listIn(projectId, root), {
             concurrency: FIND_CONCURRENCY,
           });
           return Arr.dedupeWith(
@@ -337,14 +330,10 @@ export class Repositories extends Context.Service<
           const { driver, directory, repositories, find } = yield* locate(projectId, folder);
           const found = Option.getOrUndefined(yield* find(directory.id));
           if (!repositories || found?.checkout.repository.id !== id) return yield* repositoryGone();
-          const { name, checkout } = found;
-          const { source, scope, repository } = checkout;
+          const { source, scope, repository } = found.checkout;
           const withAllowed = <A>(use: (allowed: ReadonlyArray<GitSetting>) => Effect.Effect<A, GitError>) =>
             Effect.flatMap(store.allowed(id), use);
           return {
-            name,
-            folder: { source, id: scope },
-            contains: (ref) => ref.source === source && driver.contains(scope, ref.id),
             refOf: (path) => ({ source, id: driver.resolve(repository.root, path) }),
             head: repositories.head(repository),
             changes: (limit) =>

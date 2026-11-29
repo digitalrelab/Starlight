@@ -4,14 +4,10 @@ import {
   ChatMessage,
   type Chat,
   ChatId,
-  type ChatRepository,
-  EntryId,
   MessagePart,
   ModelId,
   ProjectId,
-  RepositoryId,
   SettledChatStatus,
-  SourceId,
 } from "@starlight/contracts";
 import { ChatStore } from "@starlight/core";
 import { Effect, Layer, Option, Schema } from "effect";
@@ -38,8 +34,6 @@ const MessageRow = Schema.Struct({
   parts: Schema.fromJsonString(Schema.Array(MessagePart)),
   created_at: Schema.Number,
 });
-
-const RepositoryRow = Schema.Struct({ repository_id: RepositoryId, source: SourceId, folder: EntryId });
 
 const decodeUnfinished = Schema.decodeUnknownOption(Schema.Struct({ ...MessageRow.fields, chat_id: ChatId }));
 
@@ -99,24 +93,6 @@ export const SqliteChatStoreLive = Layer.effect(ChatStore)(
           parts = excluded.parts, created_at = excluded.created_at, unfinished = excluded.unfinished
       `;
 
-    const findRepositories = SqlSchema.findAll({
-      Request: ChatId,
-      Result: RepositoryRow,
-      execute: (id) =>
-        sql`SELECT repository_id, source, folder FROM chat_repositories WHERE chat_id = ${id} ORDER BY position`,
-    });
-
-    const addRepositories = (chatId: ChatId, repositories: ReadonlyArray<ChatRepository>) =>
-      Effect.forEach(
-        repositories,
-        ({ id, folder }, position) => sql`
-          INSERT INTO chat_repositories (chat_id, repository_id, position, source, folder)
-          VALUES (${chatId}, ${id}, ${position}, ${folder.source}, ${folder.id})
-          ON CONFLICT (chat_id, repository_id) DO NOTHING
-        `,
-        { discard: true },
-      );
-
     return ChatStore.of({
       search: (query, limit) =>
         search({ query, limit }).pipe(
@@ -139,46 +115,25 @@ export const SqliteChatStoreLive = Layer.effect(ChatStore)(
           Effect.map((rows) => rows.map(toMessage)),
           Effect.orDie,
         ),
-      create: ({ projectId, model: { provider, model, effort }, title, repositories }) =>
-        sql
-          .withTransaction(
-            Effect.gen(function* () {
-              const now = Date.now();
-              const chat: Chat = {
-                id: ChatId.make(randomUUID()),
-                projectId,
-                provider,
-                model,
-                effort,
-                title,
-                createdAt: now,
-                updatedAt: now,
-              };
-              yield* sql`
-                INSERT INTO chats (id, project_id, provider, model, effort, title, created_at, updated_at)
-                VALUES (${chat.id}, ${projectId}, ${provider}, ${model}, ${effort}, ${title}, ${now}, ${now})
-              `;
-              yield* addRepositories(chat.id, repositories);
-              return chat;
-            }),
-          )
-          .pipe(Effect.orDie),
-      repositories: (id) =>
-        findRepositories(id).pipe(
-          Effect.map((rows) =>
-            rows.map((row) => ({ id: row.repository_id, folder: { source: row.source, id: row.folder } })),
-          ),
-          Effect.orDie,
-        ),
-      setRepositories: (id, repositories) =>
-        sql
-          .withTransaction(
-            Effect.andThen(
-              sql`DELETE FROM chat_repositories WHERE chat_id = ${id}`,
-              addRepositories(id, repositories),
-            ),
-          )
-          .pipe(Effect.orDie),
+      create: ({ projectId, model: { provider, model, effort }, title }) =>
+        Effect.gen(function* () {
+          const now = Date.now();
+          const chat: Chat = {
+            id: ChatId.make(randomUUID()),
+            projectId,
+            provider,
+            model,
+            effort,
+            title,
+            createdAt: now,
+            updatedAt: now,
+          };
+          yield* sql`
+            INSERT INTO chats (id, project_id, provider, model, effort, title, created_at, updated_at)
+            VALUES (${chat.id}, ${projectId}, ${provider}, ${model}, ${effort}, ${title}, ${now}, ${now})
+          `;
+          return chat;
+        }).pipe(Effect.orDie),
       append: (id, message, status) =>
         sql
           .withTransaction(
