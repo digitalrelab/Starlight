@@ -72,8 +72,7 @@ export const StepTitle = Schema.Union([
 ]);
 export type StepTitle = typeof StepTitle.Type;
 
-export const StepKind = Schema.Literals([...AgentActionKind.literals, "Setup"]);
-export type StepKind = typeof StepKind.Type;
+const StepKind = Schema.Literals([...AgentActionKind.literals, "Setup"]);
 
 const LegacyStepTitle = Schema.String;
 

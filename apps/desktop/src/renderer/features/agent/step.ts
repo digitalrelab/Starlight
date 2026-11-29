@@ -20,8 +20,7 @@ const KINDS = {
 
 export const kindOf = ({ action = "Read" }: ToolStep) => KINDS[action];
 
-export const isSetup = (part: MessagePart): part is ToolStep & { readonly action: "Setup" } =>
-  part._tag === "Tool" && part.action === "Setup";
+export const isSetup = (part: MessagePart) => part._tag === "Tool" && part.action === "Setup";
 
 export const isRunning = (part: MessagePart): part is ToolStep & { readonly status: "running" } =>
   part._tag === "Tool" && part.status === "running";

@@ -1,16 +1,13 @@
 import {
-  baseName,
   type EntryRef,
   isRemoteBase,
   mountNameOf,
   type ProjectId,
   type ProjectNotFound,
   type RepositoryId,
-  type StepTitle,
   type WorktreeOptions,
 } from "@starlight/contracts";
 import { Context, Effect, Layer, Option } from "effect";
-import { phrase, plain } from "./agent-tools/tool.ts";
 import { makeKeyedLimit } from "./keyed-limit.ts";
 import {
   AuditLog,
@@ -39,7 +36,9 @@ const branchFor = (title: string, id: string) => {
   return `starlight/${words.join("-").slice(0, SLUG_LENGTH)}-${id}`;
 };
 
-export type TrackStep = <A, E, R>(title: StepTitle, work: Effect.Effect<A, E, R>) => Effect.Effect<A, E, R>;
+export type SetupStep = "Update" | "Create";
+
+export type TrackStep = <A, E, R>(step: SetupStep, work: Effect.Effect<A, E, R>) => Effect.Effect<A, E, R>;
 
 export class Worktrees extends Context.Service<
   Worktrees,
@@ -155,8 +154,6 @@ export class Worktrees extends Context.Service<
         }),
         add: Effect.fn("Worktrees.add")(
           function* ({ projectId, base, title, track, attach }) {
-            const name = plain(baseName(base));
-
             const opening = Effect.flatMap(openProject(projectId), (opened) =>
               Option.isSome(opened)
                 ? Effect.succeed(opened.value)
@@ -198,12 +195,9 @@ export class Worktrees extends Context.Service<
               );
             }, Effect.uninterruptible);
 
-            const creating = phrase("Create", `a separate copy of ${name}`);
             return yield* isRemoteBase(base)
-              ? Effect.flatMap(track(phrase("Get", `the latest ${name}`), updating), (opened) =>
-                  track(creating, create(opened)),
-                )
-              : track(creating, Effect.flatMap(opening, create));
+              ? Effect.flatMap(track("Update", updating), (opened) => track("Create", create(opened)))
+              : track("Create", Effect.flatMap(opening, create));
           },
           Effect.catchTag("SettingsBlocked", () => new RepositoryFailed({ message: SETTINGS_BLOCKED })),
         ),

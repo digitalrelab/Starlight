@@ -57,7 +57,7 @@ import {
   type StoredChat,
 } from "./ports.ts";
 import { Approvals } from "./agent-access/approvals.ts";
-import { actionTitle, webLookupTitle } from "./agent-access/action-title.ts";
+import { actionTitle, setupTitle, webLookupTitle } from "./agent-access/action-title.ts";
 import { AgentWorkspaces } from "./agent-access/workspaces.ts";
 import { AgentTools } from "./agent-tools/agent-tools.ts";
 import { ChatImages } from "./chat-images.ts";
@@ -352,10 +352,12 @@ export class Chats extends Context.Service<
         );
 
       const trackSetup =
-        (chatId: ChatId): TrackStep =>
-        (title, work) =>
+        (chatId: ChatId, base: string): TrackStep =>
+        (step, work) =>
           Effect.flatMap(ids.next, (id) =>
-            changeDraft(chatId, [{ _tag: "ToolStarted", id, title, action: "Setup" }]).pipe(
+            changeDraft(chatId, [
+              { _tag: "ToolStarted", id, title: setupTitle(step, base), action: "Setup" },
+            ]).pipe(
               Effect.andThen(work),
               Effect.onExit((exit) =>
                 changeDraft(chatId, [{ _tag: "ToolFinished", id, failed: Exit.isFailure(exit) }]),
@@ -364,20 +366,20 @@ export class Chats extends Context.Service<
           );
 
       const prepare = Effect.fnUntraced(function* (stored: StoredChat) {
-        const { id, projectId, title } = stored.chat;
-        const workingProjectId =
-          stored.chat.workingProjectId ??
-          (yield* worktrees.add({
-            projectId,
-            base: yield* Effect.orDie(Effect.fromNullishOr(stored.pendingBase)),
-            title,
-            track: trackSetup(id),
-            attach: (created) =>
-              store
-                .attachCopy(id, created)
-                .pipe(Effect.andThen(publishSnapshot(id)), Effect.andThen(listChanged)),
-          }));
-        return { ...stored, chat: { ...stored.chat, workingProjectId } };
+        const { chat } = stored;
+        const { id, projectId, title } = chat;
+        if (chat.workingProjectId !== null)
+          return { ...stored, chat: { ...chat, workingProjectId: chat.workingProjectId } };
+        const base = yield* Effect.orDie(Effect.fromNullishOr(stored.pendingBase));
+        const workingProjectId = yield* worktrees.add({
+          projectId,
+          base,
+          title,
+          track: trackSetup(id, base),
+          attach: (copy) =>
+            store.attachCopy(id, copy).pipe(Effect.andThen(publishSnapshot(id)), Effect.andThen(listChanged)),
+        });
+        return { ...stored, chat: { ...chat, workingProjectId } };
       });
 
       const respond = (
@@ -691,8 +693,8 @@ export class Chats extends Context.Service<
             Effect.fnUntraced(function* (id) {
               const found = yield* store.find(id);
               if (Option.isNone(found)) return false;
-              const worktree = yield* findCopy(found.value.chat);
-              return Option.isSome(worktree) && (yield* worktrees.hasUnsavedWork(worktree.value));
+              const copy = yield* findCopy(found.value.chat);
+              return Option.isSome(copy) && (yield* worktrees.hasUnsavedWork(copy.value));
             }),
             { concurrency: DELETE_CONCURRENCY },
           ),
