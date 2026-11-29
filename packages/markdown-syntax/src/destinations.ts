@@ -1,7 +1,8 @@
+import type { SyntaxNode } from "@lezer/common";
 import { parser } from "#dialect.ts";
+import { linkPartsOf } from "#links.ts";
 import { destinationOf } from "#text.ts";
 
-const OWNERS = new Set(["Link", "Image", "LinkReference"]);
 const DELIMITERS = /[\\()<>]/g;
 
 export interface Destination {
@@ -10,11 +11,23 @@ export interface Destination {
   readonly url: string;
 }
 
+const isDestination = ({ parent, from }: SyntaxNode) => {
+  switch (parent?.name) {
+    case "LinkReference":
+      return true;
+    case "Link":
+    case "Image":
+      return linkPartsOf(parent)?.destination?.from === from;
+    default:
+      return false;
+  }
+};
+
 export const destinationsIn = (text: string): ReadonlyArray<Destination> => {
   const destinations: Array<Destination> = [];
   parser.parse(text).iterate({
     enter: ({ name, from, to, node }) => {
-      if (name === "URL" && OWNERS.has(node.parent?.name ?? ""))
+      if (name === "URL" && isDestination(node))
         destinations.push({ from, to, url: destinationOf(text.slice(from, to)) });
     },
   });
