@@ -31,9 +31,8 @@ const actionOf = (chats: number, drafts: number) => {
   return chats === 1 ? "Delete chat" : "Delete chats";
 };
 
-const messageOf = (chats: number, favorites: number) => {
-  if (chats === 0) return "Unsent text is discarded for good.";
-  const message = "Messages and unsent text are deleted for good. Any reply in progress stops.";
+const messageOf = (favorites: number) => {
+  const message = "This can’t be undone.";
   return favorites > 0 ? `Includes ${formatCount(favorites, "favorite")}. ${message}` : message;
 };
 
@@ -56,8 +55,14 @@ const DeleteChatsDialog = ({ title, chats, drafts, favorites = 0, open, onOpenCh
       open={open}
       onOpenChange={onOpenChange}
       action={actionOf(chats.length, drafts.length)}
-      subject={title ?? formatChats(chats.length, drafts.length)}
-      message={messageOf(chats.length, favorites)}
+      subject={
+        title === undefined ? (
+          formatChats(chats.length, drafts.length)
+        ) : (
+          <span className="block max-w-56 truncate">{title}</span>
+        )
+      }
+      message={messageOf(favorites)}
       icon={Delete02Icon}
       onConfirm={async () => {
         if (openId !== undefined && (chats.includes(openId) || drafts.includes(openId))) {
