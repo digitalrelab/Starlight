@@ -1,4 +1,9 @@
-import { CommandLineIcon, PencilEdit01Icon, Search01Icon } from "@hugeicons-pro/core-stroke-rounded";
+import {
+  CommandLineIcon,
+  Globe02Icon,
+  PencilEdit01Icon,
+  Search01Icon,
+} from "@hugeicons-pro/core-stroke-rounded";
 import type { MessagePart } from "@starlight/client";
 
 export type Step = Extract<MessagePart, { readonly _tag: "Thinking" | "Tool" }>;
@@ -8,6 +13,7 @@ const KINDS = {
   Edit: { icon: PencilEdit01Icon, running: "Editing…", noun: "edit" },
   Command: { icon: CommandLineIcon, running: "Running a command…", noun: "command" },
   Read: { icon: Search01Icon, running: "Looking something up…", noun: "lookup" },
+  Web: { icon: Globe02Icon, running: "Searching the web…", noun: "web lookup" },
 };
 
 export const kindOf = ({ action = "Read" }: ToolStep) => KINDS[action];

@@ -1,9 +1,9 @@
 import { type AgentAction, localRef } from "@starlight/contracts";
-import type { AgentWorkspace, FileEdit } from "@starlight/core";
+import type { AgentWorkspace, FileEdit, WebLookup } from "@starlight/core";
 import { Effect, Option } from "effect";
 import { hunksOf, wholeFile } from "#adapters/hunks.ts";
 import type { Answerer } from "./app-server.ts";
-import type { FileChange, ServerRequest } from "./protocol.ts";
+import type { FileChange, ServerRequest, WebSearchAction } from "./protocol.ts";
 
 const SHELL = /^\/bin\/(?:zsh|bash|sh) -lc (.+)$/s;
 const QUOTED = /'([^']*)'|"((?:[^"\\$`]|\\["\\$`])*)"|([\w./:@+-]+)/gy;
@@ -18,6 +18,11 @@ const scriptIn = (command: string) => {
   if (pieces.map(([piece]) => piece).join("") !== argument) return command;
   const script = pieces.map(([, single, double, bare]) => single ?? double?.replace(/\\(.)/g, "$1") ?? bare);
   return script.join("") || command;
+};
+
+export const webLookupOf = (action: WebSearchAction | null): WebLookup => {
+  if (action?.url) return { _tag: "Page", url: action.url };
+  return { _tag: "Search", queries: action?.queries ?? (action?.query ? [action.query] : []) };
 };
 
 export const commandAction = (command: string, directory: string): AgentAction => ({

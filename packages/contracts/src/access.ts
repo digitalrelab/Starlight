@@ -10,7 +10,7 @@ export const AgentAction = Schema.Union([
 ]);
 export type AgentAction = typeof AgentAction.Type;
 
-export const AgentActionKind = Schema.Literals(["Edit", "Read", "Command"]);
+export const AgentActionKind = Schema.Literals(["Edit", "Read", "Command", "Web"]);
 export type AgentActionKind = typeof AgentActionKind.Type;
 
 export const SecretCommand = Schema.TaggedStruct("SecretCommand", {

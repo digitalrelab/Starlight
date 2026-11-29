@@ -104,6 +104,7 @@ export const DraftChange = Schema.Union([
   Schema.TaggedStruct("ToolFinished", {
     id: Schema.String,
     failed: Schema.Boolean,
+    title: Schema.optionalKey(StepTitle),
     edits: Schema.optionalKey(Schema.Array(EditedFile)),
   }),
   Schema.TaggedStruct("ImageStarted", { id: Schema.String }),
@@ -142,6 +143,7 @@ const applyDraftChange = (
           ? {
               ...part,
               status: change.failed ? "failed" : "done",
+              ...(change.title ? { title: change.title } : {}),
               ...(change.edits ? { edits: change.edits } : {}),
             }
           : part,

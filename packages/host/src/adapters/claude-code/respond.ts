@@ -5,10 +5,35 @@ import {
   type AgentTurnInput,
   type AgentWorkspace,
 } from "@starlight/core";
-import { Effect, Exit, Option, Stream } from "effect";
+import { Effect, Exit, Option, Schema, Stream } from "effect";
 import type { Pool } from "./pool.ts";
 import { actionOf, editsOf } from "./actions.ts";
-import { toolNameOf } from "./tools.ts";
+import { toolNameOf, WEB_SEARCH } from "./tools.ts";
+
+const decodeSearch = Schema.decodeUnknownOption(Schema.Struct({ query: Schema.String }));
+
+interface ToolUse {
+  readonly id: string;
+  readonly name: string;
+  readonly input: unknown;
+}
+
+const startedEventOf = (
+  { id, name, input }: ToolUse,
+  workspace: Option.Option<AgentWorkspace>,
+): AgentTurnEvent => {
+  const search = name === WEB_SEARCH ? decodeSearch(input) : Option.none();
+  if (Option.isSome(search)) {
+    return { _tag: "WebLookupStarted", id, lookup: { _tag: "Search", queries: [search.value.query] } };
+  }
+  return Option.match(
+    Option.flatMap(workspace, ({ directory }) => actionOf(name, input, directory)),
+    {
+      onNone: () => ({ _tag: "ToolStarted", id, name: toolNameOf(name), input }),
+      onSome: (action) => ({ _tag: "ActionStarted", id, action }),
+    },
+  );
+};
 
 const toStreamedEvent = (
   event: Extract<SDKMessage, { readonly type: "stream_event" }>["event"],
@@ -35,23 +60,8 @@ const toEvents = (
   }
   if (message.type === "assistant") {
     return Stream.fromIterable(
-      message.message.content.flatMap((block): Array<AgentTurnEvent> =>
-        block.type === "tool_use"
-          ? [
-              Option.match(
-                Option.flatMap(workspace, ({ directory }) => actionOf(block.name, block.input, directory)),
-                {
-                  onNone: () => ({
-                    _tag: "ToolStarted",
-                    id: block.id,
-                    name: toolNameOf(block.name),
-                    input: block.input,
-                  }),
-                  onSome: (action) => ({ _tag: "ActionStarted", id: block.id, action }),
-                },
-              ),
-            ]
-          : [],
+      message.message.content.flatMap((block) =>
+        block.type === "tool_use" ? [startedEventOf(block, workspace)] : [],
       ),
     );
   }

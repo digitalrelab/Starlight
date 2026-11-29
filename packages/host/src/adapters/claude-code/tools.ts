@@ -14,9 +14,13 @@ const PREFIX = `mcp__${SERVER}__`;
 
 const TOOL_USE_ID_KEY = "claudecode/toolUseId";
 
-export const ALLOWED_TOOLS = [`mcp__${SERVER}`];
+export const WEB_SEARCH = "WebSearch";
 
-export const isStarlightTool = (qualified: string) => qualified.startsWith(PREFIX);
+export const ALLOWED_TOOLS = [`mcp__${SERVER}`, WEB_SEARCH];
+
+const isStarlightTool = (qualified: string) => qualified.startsWith(PREFIX);
+
+export const isAllowedTool = (qualified: string) => isStarlightTool(qualified) || qualified === WEB_SEARCH;
 
 export const toolNameOf = (qualified: string) =>
   isStarlightTool(qualified) ? qualified.slice(PREFIX.length) : qualified;
