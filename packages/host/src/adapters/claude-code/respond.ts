@@ -5,8 +5,9 @@ import {
   type AgentTurnInput,
   type AgentWorkspace,
 } from "@starlight/core";
-import { Effect, Exit, Option, Stream } from "effect";
+import { Deferred, Effect, Exit, Option, Queue, Stream } from "effect";
 import type { Pool } from "./pool.ts";
+import type { SessionMessage } from "./session.ts";
 import { actionOf, editsOf, webLookupOf } from "./actions.ts";
 import { toolNameOf } from "./tools.ts";
 
@@ -40,9 +41,12 @@ const toStreamedEvent = (
 };
 
 const toEvents = (
-  message: SDKMessage,
+  message: SessionMessage,
   workspace: Option.Option<AgentWorkspace>,
 ): Stream.Stream<AgentTurnEvent, AgentTurnFailed> => {
+  if (message.type === "steer_received") {
+    return Stream.succeed({ _tag: "MessageReceived", id: message.id });
+  }
   if (message.type === "system" && message.subtype === "init") {
     return Stream.succeed({ _tag: "SessionOpened", session: message.session_id });
   }
@@ -83,19 +87,30 @@ export const respond =
     model,
     toolkit,
     workspace,
+    steers,
   }: AgentTurnInput): Stream.Stream<AgentTurnEvent, AgentTurnFailed> =>
     Stream.unwrap(
-      Effect.map(
-        Effect.tryPromise({
+      Effect.gen(function* () {
+        const claude = yield* Effect.tryPromise({
           try: () => pool.acquire(Option.getOrUndefined(session), workspace),
           catch: AgentTurnFailed.from,
-        }),
-        (claude) =>
-          Stream.fromAsyncIterable(claude.turn(prompt, model, toolkit, workspace), AgentTurnFailed.from).pipe(
-            Stream.flatMap((message) => toEvents(message, workspace)),
-            Stream.onExit((exit) =>
-              Effect.sync(() => (Exit.isSuccess(exit) ? pool.park(claude) : pool.stop(claude))),
-            ),
+        });
+        const replying = yield* Deferred.make<void>();
+        yield* Queue.take(steers).pipe(
+          Effect.map(claude.steer),
+          Effect.forever,
+          (steering) => Effect.andThen(Deferred.await(replying), steering),
+          Effect.forkScoped,
+        );
+        return Stream.fromAsyncIterable(
+          claude.turn(prompt, model, toolkit, workspace),
+          AgentTurnFailed.from,
+        ).pipe(
+          Stream.tap(() => Deferred.succeed(replying, undefined)),
+          Stream.flatMap((message) => toEvents(message, workspace)),
+          Stream.onExit((exit) =>
+            Effect.sync(() => (Exit.isSuccess(exit) ? pool.park(claude) : pool.stop(claude))),
           ),
-      ),
+        );
+      }),
     );

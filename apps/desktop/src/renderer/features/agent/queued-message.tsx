@@ -6,11 +6,10 @@ import { useStarlight } from "#renderer/lib/context.ts";
 interface ActionsProps {
   readonly chatId: string;
   readonly messageId: string;
-  readonly replying: boolean;
   readonly onEdit: () => void;
 }
 
-export const QueuedMessageActions = ({ chatId, messageId, replying, onEdit }: ActionsProps) => {
+export const QueuedMessageActions = ({ chatId, messageId, onEdit }: ActionsProps) => {
   const { mutations } = useStarlight();
   const send = useMutation({
     ...mutations.sendQueuedMessage(chatId),
@@ -32,7 +31,7 @@ export const QueuedMessageActions = ({ chatId, messageId, replying, onEdit }: Ac
       <IconButton
         size="sm"
         icon={ArrowUp02Icon}
-        label={replying ? "Stop and send now" : "Send now"}
+        label="Send now"
         disabled={disabled}
         onClick={() => send.mutate(messageId)}
       />
@@ -53,6 +52,8 @@ export const QueuedMessageActions = ({ chatId, messageId, replying, onEdit }: Ac
     </div>
   );
 };
+
+export const Steering = () => <p className="flex h-6 items-center text-sm text-subtlest">Sending…</p>;
 
 export const QueuePaused = ({ chatId }: { readonly chatId: string }) => {
   const { mutations } = useStarlight();

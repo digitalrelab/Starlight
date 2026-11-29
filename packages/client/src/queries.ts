@@ -435,11 +435,13 @@ const createMutations = (client: StarlightClient, queryClient: QueryClient, quer
         chatId,
         text,
         model,
+        steer,
       }: {
         readonly chatId: string;
         readonly text: string;
         readonly model: ModelChoice;
-      }) => client.chats.send(chatId, text, model),
+        readonly steer: boolean;
+      }) => client.chats.send(chatId, text, model, steer),
     }),
 
   sendQueuedMessage: (chatId: string) =>

@@ -3,6 +3,7 @@ import { Item, Switch } from "@starlight/ui";
 import { useSuspenseQuery } from "@tanstack/react-query";
 import { createFileRoute } from "@tanstack/react-router";
 import { ACCESS_LABELS, ACCESS_LEVELS, useSetAccess } from "#renderer/features/agent/access.ts";
+import { ENTER_ACTIONS, ENTER_LABELS, enterAction } from "#renderer/features/agent/enter-action.ts";
 import { thinking } from "#renderer/features/agent/thinking.ts";
 import { SettingsPage } from "#renderer/features/settings/settings-page.tsx";
 import { SettingsSelect } from "#renderer/features/settings/settings-select.tsx";
@@ -31,6 +32,19 @@ function Chat() {
             labels={ACCESS_LABELS}
             value={access}
             onValueChange={setAccess.mutate}
+          />
+        </Item.Root>
+        <Item.Root>
+          <Item.Content>
+            <Item.Title htmlFor="enter-action">Enter while an agent is replying</Item.Title>
+            <Item.Description>Use ⌘Enter for the other option</Item.Description>
+          </Item.Content>
+          <SettingsSelect
+            id="enter-action"
+            values={ENTER_ACTIONS}
+            labels={ENTER_LABELS}
+            value={useStore(enterAction)}
+            onValueChange={enterAction.set}
           />
         </Item.Root>
         <Item.Root>

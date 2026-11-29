@@ -148,6 +148,7 @@ export const SqliteChatStoreLive = Layer.effect(ChatStore)(
         VALUES (${id}, ${chatId}, ${role}, ${JSON.stringify(parts)}, ${createdAt}, ${unfinished})
         ON CONFLICT (id) DO UPDATE SET
           parts = excluded.parts, created_at = excluded.created_at, unfinished = excluded.unfinished
+        WHERE chat_messages.unfinished = 1 OR excluded.unfinished = 0
       `;
 
     return ChatStore.of({

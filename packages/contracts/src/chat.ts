@@ -179,6 +179,7 @@ export const QueuedMessage = Schema.Struct({
   id: Schema.String,
   role: Schema.Literal("user"),
   parts: Schema.Array(MessagePart),
+  steering: Schema.Boolean,
 });
 export type QueuedMessage = typeof QueuedMessage.Type;
 

@@ -7,6 +7,7 @@ import { type ReactNode, type Ref, useImperativeHandle, useState } from "react";
 import { useFollowLink } from "#renderer/features/references/use-follow-link.ts";
 import { useMentions } from "#renderer/features/references/use-mentions.tsx";
 import { returnToDraft } from "./chat-drafts.ts";
+import { ENTER_LABELS, enterAction } from "./enter-action.ts";
 
 const STOP_ICON_SIZE = 12;
 const STOP_SHORTCUT = ["Escape"];
@@ -25,7 +26,7 @@ interface Props {
   readonly onStop?: (() => void) | undefined;
   readonly autoFocus?: boolean;
   readonly actions?: ReactNode;
-  readonly onSubmit: (text: string) => Promise<unknown>;
+  readonly onSubmit: (text: string, steer: boolean) => Promise<unknown>;
   readonly ref?: Ref<ComposerHandle> | undefined;
 }
 
@@ -41,6 +42,7 @@ export const Composer = ({
   ref,
 }: Props) => {
   const text = useStore(draft);
+  const action = useStore(enterAction);
   const [generation, setGeneration] = useState(0);
   const [pending, setPending] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -52,13 +54,13 @@ export const Composer = ({
   const recreateEditor = () => setGeneration((count) => count + 1);
   useImperativeHandle(ref, () => ({ focus: recreateEditor }), []);
 
-  const submit = () => {
+  const submit = (modified = false) => {
     if (!ready) return;
     setPending(true);
     setError(null);
     draft.set("");
     recreateEditor();
-    onSubmit(text.trim())
+    onSubmit(text.trim(), (action === "steer") !== modified)
       .catch((cause: unknown) => {
         returnToDraft(draft, text);
         recreateEditor();
@@ -109,7 +111,7 @@ export const Composer = ({
             <IconButton
               type="submit"
               icon={ArrowUp02Icon}
-              label={onStop ? "Queue" : "Send"}
+              label={onStop ? ENTER_LABELS[action] : "Send"}
               disabled={!ready}
             />
           )}

@@ -1,16 +1,23 @@
 import { spawn } from "node:child_process";
+import { randomUUID, type UUID } from "node:crypto";
 import { setTimeout } from "node:timers/promises";
 import {
   type CanUseTool,
   type EffortLevel,
   type HookCallback,
   type Options,
+  type Query,
   type SDKMessage,
   type SDKUserMessage,
   startup,
 } from "@anthropic-ai/claude-agent-sdk";
 import type { ModelChoice } from "@starlight/contracts";
-import { agentInstructionsFor, type AgentToolkit, type AgentWorkspace } from "@starlight/core";
+import {
+  agentInstructionsFor,
+  type AgentToolkit,
+  type AgentWorkspace,
+  type NewMessage,
+} from "@starlight/core";
 import { Effect, Option } from "effect";
 import { isCoding } from "#adapters/agent.ts";
 import { makeStop } from "#adapters/stop-process.ts";
@@ -25,8 +32,13 @@ const createInput = () => {
   let wake = () => {};
   let ended = false;
   return {
-    push: (text: string) => {
-      pending.push({ type: "user", message: { role: "user", content: text }, parent_tool_use_id: null });
+    push: (text: string, options: Pick<SDKUserMessage, "uuid" | "priority"> = {}) => {
+      pending.push({
+        type: "user",
+        message: { role: "user", content: text },
+        parent_tool_use_id: null,
+        ...options,
+      });
       wake();
     },
     end: () => {
@@ -55,6 +67,13 @@ const systemPromptFor = (workspace: Option.Option<AgentWorkspace>): NonNullable<
     ? { type: "preset", preset: "claude_code", append: instructions, snapshot: false }
     : { type: "custom", prompt: instructions, snapshot: false };
 };
+
+interface SteerReceived {
+  readonly type: "steer_received";
+  readonly id: string;
+}
+
+export type SessionMessage = SDKMessage | SteerReceived;
 
 const REFUSED = { behavior: "deny", message: "This wasn't allowed." } as const;
 
@@ -104,11 +123,13 @@ export const openSession = async (
   });
 
   let stopChild = async (ask: () => void) => ask();
+  let kill = () => {};
   const warm = await startup({
     options: {
       spawnClaudeCodeProcess: ({ command, args, cwd, env, signal }) => {
         const spawned = spawn(command, args, { cwd, env, signal, stdio: ["pipe", "pipe", "ignore"] });
         stopChild = makeStop(spawned);
+        kill = () => void spawned.kill("SIGKILL");
         return spawned;
       },
       pathToClaudeCodeExecutable: executable,
@@ -120,15 +141,20 @@ export const openSession = async (
         autoMemoryEnabled: false,
       },
       includePartialMessages: true,
+      extraArgs: { "replay-user-messages": null },
       thinking: { type: "adaptive", display: "summarized" },
       ...(resume === undefined ? {} : { resume }),
     },
   });
   const query = warm.query(input.messages);
+  const interrupt: (options: { readonly cancelQueued: true }) => ReturnType<Query["interrupt"]> =
+    query.interrupt.bind(query);
   const tools = makeToolServer();
   let id = resume;
   let model: string | undefined;
   let effort: EffortLevel | null | undefined;
+  let steerable = false;
+  const unread = new Map<UUID, string>();
 
   const close = () => {
     input.end();
@@ -147,7 +173,7 @@ export const openSession = async (
       choice: ModelChoice,
       toolkit: AgentToolkit,
       current: Option.Option<AgentWorkspace>,
-    ): AsyncGenerator<SDKMessage> {
+    ): AsyncGenerator<SessionMessage> {
       workspace = current;
       directories.clear();
       if (choice.model !== model) {
@@ -161,17 +187,42 @@ export const openSession = async (
       }
       await tools.use(query, toolkit);
       input.push(prompt);
+      unread.clear();
+      steerable = true;
       for (;;) {
         const { value, done } = await query.next();
         if (done) throw new Error("Claude Code stopped before replying.");
         if (value.type === "system" && value.subtype === "init") id = value.session_id;
-        yield value;
-        if (value.type === "result") return;
+        const received = value.type === "user" && value.uuid ? unread.get(value.uuid) : undefined;
+        if (value.type === "user" && value.uuid && received !== undefined) {
+          unread.delete(value.uuid);
+          yield { type: "steer_received", id: received };
+        } else {
+          yield value;
+        }
+        if (value.type === "result" && unread.size === 0) {
+          steerable = false;
+          return;
+        }
       }
     },
+    steer: ({ id: messageId, text }: NewMessage) => {
+      if (!steerable) return;
+      const uuid = randomUUID();
+      unread.set(uuid, messageId);
+      input.push(text, { uuid, priority: "next" });
+    },
     stop: async () => {
-      await Promise.race([query.interrupt(), setTimeout(INTERRUPT_TIMEOUT_MS)]).catch(() => {});
-      await stopChild(close);
+      steerable = false;
+      const receipt = await Promise.race([
+        interrupt({ cancelQueued: true }),
+        setTimeout(INTERRUPT_TIMEOUT_MS, undefined),
+      ]).catch(() => undefined);
+      const cancelled = unread.size === 0 || receipt?.still_queued.length === 0;
+      await stopChild(() => {
+        close();
+        if (!cancelled) kill();
+      });
     },
     close,
   };
