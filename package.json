@@ -39,6 +39,7 @@
       "@hugeicons-pro/core-solid-rounded": "4.4.0",
       "@hugeicons-pro/core-stroke-rounded": "4.4.0",
       "cn": "0.5.2",
+      "diff": "9.0.0",
       "match-sorter": "8.3.1",
       "react-day-picker": "10.0.2",
       "frimousse": "0.4.0",
