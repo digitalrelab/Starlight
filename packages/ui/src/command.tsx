@@ -6,6 +6,7 @@ import { dialogOption, dialogRows } from "./dialog.ts";
 import { DialogFrame } from "./dialog-frame.tsx";
 import { ItemHint, ItemLeading } from "./list.tsx";
 import { ScrollArea } from "./scroll-area.tsx";
+import { useSteady } from "./steady.tsx";
 import { useHasChanged } from "./use-has-changed.ts";
 
 export interface CommandItem {
@@ -40,7 +41,7 @@ interface DialogProps extends ViewProps {
 
 const Dialog = ({ label, view, open, onOpenChange, children }: DialogProps) => (
   <BaseDialog.Root open={open} onOpenChange={onOpenChange}>
-    <DialogFrame aria-label={label} className="w-160">
+    <DialogFrame open={open} aria-label={label} className="w-160">
       <View view={view}>{children}</View>
     </DialogFrame>
   </BaseDialog.Root>
@@ -60,7 +61,7 @@ const Root = ({ placeholder, query, onQueryChange, groups, onActivate }: RootPro
   <Autocomplete.Root
     inline
     open
-    items={groups}
+    items={useSteady(groups)}
     filter={null}
     autoHighlight="always"
     keepHighlight

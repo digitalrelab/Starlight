@@ -113,7 +113,7 @@ const item = <const T extends string, const F extends Schema.Struct.Fields>(type
 
 const FileChange = Schema.Struct({
   path: Schema.String,
-  kind: Schema.Struct({ move_path: nullable(Schema.String) }),
+  kind: Schema.Struct({ type: Schema.String, move_path: nullable(Schema.String) }),
   diff: Schema.String,
 });
 export type FileChange = typeof FileChange.Type;
@@ -134,7 +134,7 @@ const Known = Schema.Union([
     item: Schema.Union([
       item("dynamicToolCall", { status: Schema.String, success: nullable(Schema.Boolean) }),
       item("commandExecution", { status: Schema.String }),
-      item("fileChange", { status: Schema.String }),
+      item("fileChange", { status: Schema.String, changes: Schema.Array(FileChange) }),
       item("imageGeneration", {
         result: nullable(Schema.String),
         failure: nullable(Schema.Struct({ type: Schema.String })),

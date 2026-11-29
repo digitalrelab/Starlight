@@ -575,4 +575,39 @@ export const migrations = Migrator.fromRecord({
     const sql = yield* SqlClient.SqlClient;
     yield* sql`DROP TABLE chat_repositories`;
   }),
+  "0038_chat_edits": Effect.gen(function* () {
+    const sql = yield* SqlClient.SqlClient;
+    yield* sql`
+      CREATE TABLE chat_edits (
+        id INTEGER PRIMARY KEY,
+        chat_id TEXT NOT NULL REFERENCES chats (id) ON DELETE CASCADE,
+        message_id TEXT NOT NULL,
+        source TEXT NOT NULL,
+        entry TEXT NOT NULL,
+        hunks TEXT NOT NULL
+      )
+    `;
+    yield* sql`CREATE INDEX chat_edits_by_file ON chat_edits (chat_id, message_id, source, entry)`;
+  }),
+  "0039_link_updates": Effect.gen(function* () {
+    const sql = yield* SqlClient.SqlClient;
+    yield* sql`
+      CREATE TABLE link_moves (
+        position INTEGER PRIMARY KEY,
+        source TEXT NOT NULL,
+        from_entry TEXT NOT NULL,
+        to_entry TEXT NOT NULL,
+        actor TEXT NOT NULL,
+        attempts INTEGER NOT NULL DEFAULT 0
+      )
+    `;
+    yield* sql`
+      CREATE TABLE link_writes (
+        source TEXT NOT NULL,
+        key TEXT NOT NULL,
+        version TEXT NOT NULL,
+        PRIMARY KEY (source, key)
+      ) WITHOUT ROWID
+    `;
+  }),
 });

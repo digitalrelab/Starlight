@@ -14,6 +14,7 @@ import { chatDraft } from "./chat-drafts.ts";
 import { ChatPanel } from "./chat-panel.tsx";
 import { useMarkRead } from "./chat-status.ts";
 import { ChatViewer } from "./chat-viewer.tsx";
+import { EditsViewer } from "./edits-viewer.tsx";
 import { ModelComposer } from "./model-composer.tsx";
 import { PendingApprovals } from "./steps.tsx";
 import { Transcript, type TranscriptHandle } from "./transcript.tsx";
@@ -46,6 +47,7 @@ export const ChatView = ({ chatId, item }: Props) => {
   const show = (shown: ChatItem) =>
     void navigate({ ...chatItemLink(detail.chat, shown), replace: true, state: true });
   const close = useCloseViewer(() => void navigate({ ...chatLink(detail.chat), replace: true }));
+  const viewer = { chat: detail.chat, messages: detail.messages, onShow: show, onClose: close };
 
   return (
     <EntryLinkContext value={linkOf}>
@@ -62,7 +64,7 @@ export const ChatView = ({ chatId, item }: Props) => {
               draft={detail.draft}
               coveredHeight={trayHeight}
               projectId={projectId}
-              onOpenImage={(image) => void navigate(openLink({ _tag: "Image", image }))}
+              onOpen={(opened) => void navigate(openLink(opened))}
               ref={transcript}
               className="mx-auto w-full max-w-2xl px-6"
             />
@@ -86,16 +88,8 @@ export const ChatView = ({ chatId, item }: Props) => {
         </div>
         <ChatPanel projectId={projectId} />
       </div>
-      {item ? (
-        <ChatViewer
-          chat={detail.chat}
-          messages={detail.messages}
-          draft={detail.draft}
-          item={item}
-          onShow={show}
-          onClose={close}
-        />
-      ) : null}
+      {item?._tag === "Edits" ? <EditsViewer {...viewer} item={item} /> : null}
+      {item && item._tag !== "Edits" ? <ChatViewer {...viewer} draft={detail.draft} item={item} /> : null}
     </EntryLinkContext>
   );
 };

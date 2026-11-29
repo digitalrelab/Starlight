@@ -6,20 +6,16 @@ import {
   referenceUrl,
   relativeUrlOf,
 } from "@starlight/contracts";
-import type { SourceDriver } from "./ports.ts";
+import type { LinkMove, SourceDriver } from "./ports.ts";
 
 const UPWARD = /(?:\\?\.|%2e){2}/i;
 const VERBATIM = /[a-z\d]+/gi;
 
-export interface Relocation {
+export interface Relocation extends LinkMove {
   readonly driver: SourceDriver;
-  readonly from: EntryRef;
-  readonly to: EntryRef;
 }
 
-export interface MovedLink {
-  readonly from: EntryRef;
-  readonly to: EntryRef;
+export interface MovedLink extends LinkMove {
   readonly urlTo: (target: EntryRef) => string | undefined;
 }
 

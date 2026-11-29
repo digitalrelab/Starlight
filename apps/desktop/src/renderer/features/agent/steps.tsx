@@ -9,6 +9,7 @@ import { FAILED, WAITING } from "./status-looks.ts";
 import { StepLine, type StepLook } from "./step-line.tsx";
 import { TextPart } from "./text-part.tsx";
 import { useQuiet } from "./use-quiet.ts";
+import { useTranscriptPanel } from "./use-transcript-panel.ts";
 
 export type Step = Extract<MessagePart, { readonly _tag: "Thinking" | "Tool" }>;
 type ToolStep = Extract<Step, { readonly _tag: "Tool" }>;
@@ -103,11 +104,7 @@ const ToolLine = memo(({ step, waiting, renderLink }: ToolLineProps) => (
   </StepLine>
 ));
 
-export const StepsToggle = createContext(() => {});
-
 export const PendingApprovals = createContext<ReadonlyArray<Approval>>([]);
-
-const openSteps = new Set<string>();
 
 interface Props {
   readonly id: string;
@@ -118,18 +115,11 @@ interface Props {
 }
 
 export const Steps = ({ id, steps, active, anyRunning, renderLink }: Props) => {
-  const onToggle = use(StepsToggle);
+  const panel = useTranscriptPanel(id);
   const approvals = use(PendingApprovals);
   const isWaiting = (step: Step) => isRunning(step) && approvals.some(({ stepId }) => stepId === step.id);
   return (
-    <Collapsible.Root
-      defaultOpen={openSteps.has(id)}
-      onOpenChange={(open) => {
-        onToggle();
-        if (open) openSteps.add(id);
-        else openSteps.delete(id);
-      }}
-    >
+    <Collapsible.Root {...panel}>
       <Collapsible.Trigger className="flex w-fit items-center gap-1 rounded-md text-left text-subtle select-none focus-ring">
         {active || steps.some(isRunning) ? (
           <CurrentStep steps={steps} anyRunning={anyRunning} waiting={steps.some(isWaiting)} />

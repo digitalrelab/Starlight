@@ -1,13 +1,15 @@
-import type { ChatMessage, Draft, FileId } from "@starlight/client";
+import type { ChatMessage, Draft } from "@starlight/client";
 import { ScrollArea } from "@starlight/ui";
 import { elementScroll, observeElementRect, useVirtualizer, type Virtualizer } from "@tanstack/react-virtual";
 import { memo, type Ref, useEffect, useImperativeHandle, useLayoutEffect, useRef, useState } from "react";
+import type { ChatItem } from "#renderer/features/navigation/chat-links.ts";
 import { referenceLinks } from "#renderer/features/references/reference-link.tsx";
 import { glide } from "#renderer/lib/glide.ts";
+import { EditedFiles } from "./edited-files.tsx";
 import { generatedImages } from "./generated-image.tsx";
 import { Message } from "./message.tsx";
 import { pictureEmbeds } from "./picture-embed.tsx";
-import { StepsToggle } from "./steps.tsx";
+import { TranscriptToggle } from "./use-transcript-panel.ts";
 
 const ESTIMATED_MESSAGE_HEIGHT = 120;
 const MESSAGE_GAP = 24;
@@ -25,19 +27,22 @@ interface RowProps {
   readonly projectId: string;
   readonly message: TranscriptMessage;
   readonly pending: boolean;
-  readonly onOpenImage: (image: FileId) => void;
+  readonly onOpen: (item: ChatItem) => void;
 }
 
-const Row = memo(({ chatId, projectId, message, pending, onOpenImage }: RowProps) => (
-  <Message
-    id={message.id}
-    role={message.role}
-    parts={message.parts}
-    pending={pending}
-    renderLink={referenceLinks(projectId).render}
-    renderEmbed={pictureEmbeds(projectId)}
-    renderImage={generatedImages(chatId, projectId, onOpenImage)}
-  />
+const Row = memo(({ chatId, projectId, message, pending, onOpen }: RowProps) => (
+  <>
+    <Message
+      id={message.id}
+      role={message.role}
+      parts={message.parts}
+      pending={pending}
+      renderLink={referenceLinks(projectId).render}
+      renderEmbed={pictureEmbeds(projectId)}
+      renderImage={generatedImages(chatId, projectId, (image) => onOpen({ _tag: "Image", image }))}
+    />
+    {pending ? null : <EditedFiles message={message} onOpen={onOpen} />}
+  </>
 ));
 
 const useHold = (lastId: string | null, idle: boolean) => {
@@ -65,7 +70,7 @@ interface Props {
   readonly draft: Draft | null;
   readonly coveredHeight: number | null;
   readonly projectId: string;
-  readonly onOpenImage: (image: FileId) => void;
+  readonly onOpen: (item: ChatItem) => void;
   readonly className: string;
   readonly ref: Ref<TranscriptHandle>;
 }
@@ -76,7 +81,7 @@ export const Transcript = ({
   draft,
   coveredHeight,
   projectId,
-  onOpenImage,
+  onOpen,
   className,
   ref,
 }: Props) => {
@@ -131,7 +136,7 @@ export const Transcript = ({
   }, [coveredHeight, virtualizer]);
 
   return (
-    <StepsToggle value={hold}>
+    <TranscriptToggle value={hold}>
       <ScrollArea className="flex-1" ref={viewport} contentClassName={className} onScroll={recordScrollTop}>
         <div className="relative overflow-y-clip" style={{ height: virtualizer.getTotalSize() }}>
           <div ref={content} className="absolute inset-0">
@@ -144,7 +149,7 @@ export const Transcript = ({
                   key={row.key}
                   ref={virtualizer.measureElement}
                   data-index={row.index}
-                  className="absolute inset-x-0 top-0 flex flex-col"
+                  className="absolute inset-x-0 top-0 flex flex-col gap-4"
                   style={{ transform: `translateY(${row.start}px)` }}
                 >
                   <Row
@@ -152,7 +157,7 @@ export const Transcript = ({
                     projectId={projectId}
                     message={message}
                     pending={pending}
-                    onOpenImage={onOpenImage}
+                    onOpen={onOpen}
                   />
                 </div>
               );
@@ -160,6 +165,6 @@ export const Transcript = ({
           </div>
         </div>
       </ScrollArea>
-    </StepsToggle>
+    </TranscriptToggle>
   );
 };

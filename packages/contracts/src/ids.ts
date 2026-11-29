@@ -35,3 +35,5 @@ export const entryRefOf = (key: string): EntryRef | null => {
 };
 
 export const LocalSource = SourceId.make("local");
+
+export const localRef = (path: string): EntryRef => ({ source: LocalSource, id: EntryId.make(path) });

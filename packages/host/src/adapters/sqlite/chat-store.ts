@@ -4,6 +4,8 @@ import {
   ChatMessage,
   type Chat,
   ChatId,
+  EntryRef,
+  Hunk,
   MessagePart,
   ModelId,
   ProjectId,
@@ -12,6 +14,7 @@ import {
 import { ChatStore } from "@starlight/core";
 import { Effect, Layer, Option, Schema } from "effect";
 import { SqlClient, SqlSchema } from "effect/sql";
+import { insertRows } from "./batched.ts";
 
 const containing = (text: string) => `%${text.replace(/[\\%_]/g, "\\$&")}%`;
 
@@ -85,6 +88,17 @@ export const SqliteChatStoreLive = Layer.effect(ChatStore)(
         sql`SELECT id, role, parts, created_at FROM chat_messages WHERE chat_id = ${id} AND unfinished = 0 ORDER BY created_at`,
     });
 
+    const findEdits = SqlSchema.findAll({
+      Request: Schema.Struct({ chatId: ChatId, messageId: Schema.String, file: EntryRef }),
+      Result: Schema.Struct({ hunks: Schema.fromJsonString(Schema.Array(Hunk)) }),
+      execute: ({ chatId, messageId, file }) => sql`
+        SELECT hunks FROM chat_edits
+        WHERE chat_id = ${chatId} AND message_id = ${messageId}
+          AND source = ${file.source} AND entry = ${file.id}
+        ORDER BY id
+      `,
+    });
+
     const save = (chatId: ChatId, { id, role, parts, createdAt }: ChatMessage, unfinished: 0 | 1) =>
       sql`
         INSERT INTO chat_messages (id, chat_id, role, parts, created_at, unfinished)
@@ -151,6 +165,23 @@ export const SqliteChatStoreLive = Layer.effect(ChatStore)(
               .flatMap((row) => Option.toArray(decodeUnfinished(row)))
               .map((row) => ({ chatId: row.chat_id, reply: toMessage(row) })),
           ),
+          Effect.orDie,
+        ),
+      addEdits: (id, messageId, edits) =>
+        insertRows(
+          sql,
+          "chat_edits",
+          edits.map(({ ref, hunks }) => ({
+            chat_id: id,
+            message_id: messageId,
+            source: ref.source,
+            entry: ref.id,
+            hunks: JSON.stringify(hunks),
+          })),
+        ).pipe(Effect.orDie),
+      edits: (chatId, messageId, file) =>
+        findEdits({ chatId, messageId, file }).pipe(
+          Effect.map((rows) => rows.flatMap(({ hunks }) => hunks)),
           Effect.orDie,
         ),
       saveModel: (id, { model, effort }) =>

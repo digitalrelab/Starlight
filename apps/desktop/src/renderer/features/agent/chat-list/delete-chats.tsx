@@ -16,9 +16,10 @@ interface Deletion {
   readonly drafts: ReadonlyArray<string>;
 }
 
+const NOTHING: Deletion = { chats: [], drafts: [] };
+
 interface Props extends Deletion {
-  readonly open: boolean;
-  readonly onOpenChange: (open: boolean) => void;
+  readonly onClose: () => void;
 }
 
 const toastUndeleted = (count: number, reason: string) =>
@@ -30,7 +31,7 @@ const actionOf = (chats: number, drafts: number) => {
   return chats === 1 ? "Delete chat" : "Delete chats";
 };
 
-const DeleteChatsDialog = ({ title, chats, drafts, open, onOpenChange }: Props) => {
+const DeleteChatsDialog = ({ title, chats, drafts, onClose }: Props) => {
   const { mutations } = useStarlight();
   const navigate = useNavigate();
   const { projectId } = useParams({ strict: false });
@@ -47,8 +48,8 @@ const DeleteChatsDialog = ({ title, chats, drafts, open, onOpenChange }: Props) 
 
   return (
     <ConfirmDialog
-      open={open}
-      onOpenChange={onOpenChange}
+      open={chats.length + drafts.length > 0}
+      onOpenChange={onClose}
       action={actionOf(chats.length, drafts.length)}
       subject={title ?? formatChats(chats.length, drafts.length)}
       shortenSubject
@@ -74,17 +75,12 @@ export const useConfirmDeleteChats = () => {
 };
 
 export const DeleteChatsProvider = ({ children }: { readonly children: ReactNode }) => {
-  const [deletion, setDeletion] = useState<Deletion>({ chats: [], drafts: [] });
-  const [open, setOpen] = useState(false);
-  const confirm = (next: Deletion) => {
-    setDeletion(next);
-    setOpen(true);
-  };
+  const [deletion, setDeletion] = useState(NOTHING);
 
   return (
-    <ConfirmDeleteChats value={confirm}>
+    <ConfirmDeleteChats value={setDeletion}>
       {children}
-      <DeleteChatsDialog {...deletion} open={open} onOpenChange={setOpen} />
+      <DeleteChatsDialog {...deletion} onClose={() => setDeletion(NOTHING)} />
     </ConfirmDeleteChats>
   );
 };

@@ -4,6 +4,7 @@ import { cn } from "cn";
 import { Kbd, type Shortcut } from "./kbd.tsx";
 import { useFullscreenElement } from "./fullscreen.ts";
 import { scaleMotion } from "./popup.ts";
+import { SteadyPositioner } from "./steady.tsx";
 
 export const TooltipProvider = BaseTooltip.Provider;
 
@@ -19,7 +20,12 @@ export const Tooltip = ({ label, shortcut, side = "top", open, children }: Props
   <BaseTooltip.Root open={open}>
     <BaseTooltip.Trigger render={children} />
     <BaseTooltip.Portal container={useFullscreenElement()}>
-      <BaseTooltip.Positioner side={side} sideOffset={6} className="z-tooltip">
+      <BaseTooltip.Positioner
+        render={(props, state) => <SteadyPositioner {...props} open={open ?? state.open} />}
+        side={side}
+        sideOffset={6}
+        className="z-tooltip"
+      >
         <BaseTooltip.Popup
           className={cn(
             scaleMotion,

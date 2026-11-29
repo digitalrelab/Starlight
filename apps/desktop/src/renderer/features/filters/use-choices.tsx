@@ -1,4 +1,5 @@
 import { type Condition, entryKey, entryRefOf, type SearchQuery, type ValueQuery } from "@starlight/client";
+import { useSteady } from "@starlight/ui";
 import { keepPreviousData, useQueries, useQuery } from "@tanstack/react-query";
 import { disambiguate } from "#renderer/features/files/disambiguate.ts";
 import { KindIcon } from "#renderer/features/files/kind-icon.tsx";
@@ -26,10 +27,11 @@ const useFolderChoices = (enabled: boolean, text: string): ReadonlyArray<Choice>
       }
     : null;
   const query: SearchQuery = { text, where, includeHidden: scope.includeHidden, limit: FOLDER_LIMIT };
-  const found = useQuery({
+  const { data } = useQuery({
     ...queries.entrySearch(enabled && where ? query : null, projectId),
     placeholderData: keepPreviousData,
-  }).data;
+  });
+  const found = useSteady(data);
   const placeOf = disambiguate(found ?? []);
   return found?.map((match) => ({
     value: entryKey(match.entry.ref),
@@ -47,10 +49,11 @@ const useValueChoices = (
   const { queries } = useStarlight();
   const { projectId, directory, scope } = useFilterSource();
   const query: ValueQuery | null = lookup && { ...scope, key: lookup.key, text };
-  const found = useQuery({
+  const { data } = useQuery({
     ...queries.propertyValues(projectId, directory, query),
     placeholderData: keepPreviousData,
-  }).data;
+  });
+  const found = useSteady(data);
   return lookup
     ? found?.map((held) => {
         const value = lookup.encode(held);

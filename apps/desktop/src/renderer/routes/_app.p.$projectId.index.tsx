@@ -210,7 +210,7 @@ function Browser() {
       <PageHeader
         actions={
           <>
-            {filter.length === 0 ? <AddToFilter /> : null}
+            <AddToFilter wanted={filter.length === 0} />
             {layout.sortsByColumn && !ranks ? null : <SortMenu {...sort} />}
             <LayoutSwitcher value={layoutId} filtering={request !== null} onChange={preference.set} />
           </>

@@ -17,7 +17,7 @@ import { type Glyph, Icon, renderGlyph } from "./icon.tsx";
 import { listBody, listGroupLabel, listItem } from "./list.tsx";
 import { useFullscreenElement } from "./fullscreen.ts";
 import { popupSurface } from "./popup.ts";
-import { PopupScope, ScopedPopup } from "./popup-scope.tsx";
+import { PopupScope, renderScopedPositioner } from "./popup-scope.tsx";
 
 const POSITIONING = { align: "start", sideOffset: 4, collisionPadding: 8 } as const;
 
@@ -95,7 +95,6 @@ const Body = ({ finalFocus, className, children }: BodyProps) => {
         className,
       )}
     >
-      <ScopedPopup />
       <BaseMenu.Input
         aria-label={filter.search?.placeholder ?? "Filter"}
         placeholder={filter.search?.placeholder ?? "Filter…"}
@@ -133,7 +132,7 @@ interface RootProps extends ComponentProps<typeof BaseMenu.Root> {
 }
 
 const Root = ({ search, onOpenChangeComplete, ...props }: RootProps) => (
-  <PopupScope>
+  <PopupScope open={props.open}>
     {(actionsRef) => (
       <Filter search={search}>
         {(settle) => (
@@ -166,7 +165,12 @@ interface PositionedProps {
 
 const Positioned = ({ align = POSITIONING.align, children }: PositionedProps) => (
   <BaseMenu.Portal container={useFullscreenElement()}>
-    <BaseMenu.Positioner {...POSITIONING} align={align} className="z-overlay outline-none">
+    <BaseMenu.Positioner
+      {...POSITIONING}
+      render={renderScopedPositioner}
+      align={align}
+      className="z-overlay outline-none"
+    >
       {children}
     </BaseMenu.Positioner>
   </BaseMenu.Portal>
@@ -341,14 +345,6 @@ const ContextTrigger = ({ onContextMenu, ...props }: ComponentProps<typeof BaseC
   />
 );
 
-const ContextPopup = (props: BodyProps) => (
-  <BaseContextMenu.Portal container={useFullscreenElement()}>
-    <BaseContextMenu.Positioner {...POSITIONING} className="z-overlay outline-none">
-      <Body {...props} />
-    </BaseContextMenu.Positioner>
-  </BaseContextMenu.Portal>
-);
-
 export const Menu = {
   Root,
   Trigger: BaseMenu.Trigger,
@@ -367,4 +363,4 @@ export const Menu = {
   Panel,
   Submit,
 };
-export const ContextMenu = { Root: ContextRoot, Trigger: ContextTrigger, Popup: ContextPopup };
+export const ContextMenu = { Root: ContextRoot, Trigger: ContextTrigger, Popup };

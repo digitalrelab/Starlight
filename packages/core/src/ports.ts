@@ -22,6 +22,7 @@ import type {
   FilterSort,
   ModelChoice,
   EntryRef,
+  Hunk,
   GitHubDeviceCode,
   GitHubStatus,
   GitSetupFailed,
@@ -534,13 +535,23 @@ export interface AgentTurnInput {
   readonly workspace: Option.Option<AgentWorkspace>;
 }
 
+export interface FileEdit {
+  readonly ref: EntryRef;
+  readonly hunks: ReadonlyArray<Hunk>;
+}
+
 export type AgentTurnEvent =
   | { readonly _tag: "TextAppended"; readonly text: string }
   | { readonly _tag: "ThinkingStarted" }
   | { readonly _tag: "ThinkingAppended"; readonly text: string }
   | { readonly _tag: "ToolStarted"; readonly id: string; readonly name: string; readonly input: unknown }
   | { readonly _tag: "ActionStarted"; readonly id: string; readonly action: AgentAction }
-  | { readonly _tag: "ToolFinished"; readonly id: string; readonly failed: boolean }
+  | {
+      readonly _tag: "ToolFinished";
+      readonly id: string;
+      readonly failed: boolean;
+      readonly edits: ReadonlyArray<FileEdit>;
+    }
   | { readonly _tag: "ImageStarted"; readonly id: string }
   | { readonly _tag: "ImageGenerated"; readonly id: string; readonly content: Uint8Array }
   | { readonly _tag: "ImageFailed"; readonly id: string; readonly message: string }
@@ -602,12 +613,43 @@ export class ChatStore extends Context.Service<
     readonly markRead: (id: ChatId) => Effect.Effect<void>;
     readonly saveUnfinished: (id: ChatId, reply: ChatMessage) => Effect.Effect<void>;
     readonly unfinished: Effect.Effect<ReadonlyArray<UnfinishedReply>>;
+    readonly addEdits: (id: ChatId, messageId: string, edits: ReadonlyArray<FileEdit>) => Effect.Effect<void>;
+    readonly edits: (id: ChatId, messageId: string, file: EntryRef) => Effect.Effect<ReadonlyArray<Hunk>>;
     readonly saveSession: (id: ChatId, session: string) => Effect.Effect<void>;
     readonly saveModel: (id: ChatId, model: ModelChoice) => Effect.Effect<void>;
     readonly rename: (id: ChatId, title: string) => Effect.Effect<void>;
     readonly remove: (id: ChatId) => Effect.Effect<void>;
   }
 >()("@starlight/core/ChatStore") {}
+
+export interface LinkMove {
+  readonly from: EntryRef;
+  readonly to: EntryRef;
+}
+
+export interface SavedLinkMove extends LinkMove {
+  readonly actor: Actor;
+  readonly attempts: number;
+}
+
+export interface LinkWrite {
+  readonly source: SourceId;
+  readonly key: SourceKey;
+  readonly version: FileVersion;
+}
+
+export class LinkUpdateStore extends Context.Service<
+  LinkUpdateStore,
+  {
+    readonly addMove: (move: LinkMove, actor: Actor) => Effect.Effect<void>;
+    readonly start: Effect.Effect<{
+      readonly moves: ReadonlyArray<SavedLinkMove>;
+      readonly writes: ReadonlyArray<LinkWrite>;
+    }>;
+    readonly startWrite: (write: LinkWrite) => Effect.Effect<void>;
+    readonly finish: Effect.Effect<void>;
+  }
+>()("@starlight/core/LinkUpdateStore") {}
 
 export interface Cleanup {
   readonly kind: string;
