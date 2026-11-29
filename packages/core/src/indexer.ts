@@ -156,7 +156,7 @@ export const IndexerLive = Layer.effectDiscard(
 
     yield* Stream.merge(
       projects.watchAll,
-      Stream.mapEffect(rules.changes, () => projects.list),
+      Stream.mapEffect(rules.changes, () => projects.all),
     ).pipe(Stream.runForEach(apply), keepRunning("Tracking project folders"), Effect.forkScoped);
   }),
 );

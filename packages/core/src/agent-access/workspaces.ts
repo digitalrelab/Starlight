@@ -47,6 +47,7 @@ export class AgentWorkspaces extends Context.Service<
             directory,
             folders,
             coding,
+            separate: chat.workingProjectId !== chat.projectId,
             unrestricted: access === "full",
             approve: (action, stepId) =>
               Effect.flatMap(Deferred.isDone(closed), (done) =>

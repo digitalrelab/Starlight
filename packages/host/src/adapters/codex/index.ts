@@ -122,7 +122,7 @@ const trackStopping = (
 };
 
 export const makeCodexDriver = (workingDirectory: string): AgentProviderDriver => {
-  const { connect, connectAfterStopping, retire } = makeConnector(workingDirectory);
+  const { connect, connectAfterStopping, whenStopped, retire } = makeConnector(workingDirectory);
 
   const openThread = async (
     connection: Connection,
@@ -217,6 +217,7 @@ export const makeCodexDriver = (workingDirectory: string): AgentProviderDriver =
     ),
     usage: makeUsage(connect),
     prepare: Effect.sync(() => void connect().catch(() => {})),
+    release: (session) => Effect.promise(() => whenStopped(session)),
     forget: (session) =>
       Effect.tryPromise({
         try: async () => {

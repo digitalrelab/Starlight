@@ -210,6 +210,25 @@ export class SettingsBlocked extends Data.TaggedError("SettingsBlocked")<{
 
 export type GitError = RepositoryFailed | SettingsBlocked;
 
+export interface WorktreeBases {
+  readonly bases: ReadonlyArray<string>;
+  readonly recommended: string;
+}
+
+export interface WorktreeBranch {
+  readonly branch: string;
+  readonly start: string;
+}
+
+export interface Worktree extends WorktreeBranch {
+  readonly repository: EntryRef;
+  readonly folder: EntryRef;
+}
+
+export interface ProjectCopy extends Worktree {
+  readonly projectId: ProjectId;
+}
+
 export interface RepositoryDriver {
   readonly find: (
     directory: EntryId,
@@ -234,6 +253,30 @@ export interface RepositoryDriver {
     path: EntryId,
     limit: number,
   ) => Effect.Effect<ReadonlyArray<Commit>, GitError>;
+  readonly bases: (
+    repository: LocatedRepository,
+    allowed: ReadonlyArray<GitSetting>,
+  ) => Effect.Effect<Option.Option<WorktreeBases>, GitError>;
+  readonly updateBase: (
+    repository: LocatedRepository,
+    allowed: ReadonlyArray<GitSetting>,
+    base: string,
+  ) => Effect.Effect<void, GitError>;
+  readonly addWorktree: (
+    repository: LocatedRepository,
+    allowed: ReadonlyArray<GitSetting>,
+    worktree: { readonly id: string; readonly branch: string; readonly base: string },
+  ) => Effect.Effect<{ readonly folder: EntryId; readonly start: string }, GitError>;
+  readonly hasUnsavedWork: (
+    worktree: LocatedRepository,
+    allowed: ReadonlyArray<GitSetting>,
+  ) => Effect.Effect<boolean, GitError>;
+  readonly removeWorktree: (
+    repository: LocatedRepository,
+    allowed: ReadonlyArray<GitSetting>,
+    worktree: WorktreeBranch & { readonly folder: EntryId },
+    discard: boolean,
+  ) => Effect.Effect<void, GitError>;
 }
 
 export class RepositoryDrivers extends Context.Service<
@@ -396,6 +439,11 @@ export class ProjectStore extends Context.Service<
       readonly name: string;
       readonly mounts: ReadonlyArray<Mount>;
     }) => Effect.Effect<Project>;
+    readonly createCopy: (
+      input: { readonly name: string; readonly mount: string },
+      worktree: Worktree,
+    ) => Effect.Effect<ProjectCopy>;
+    readonly findCopy: (id: ProjectId) => Effect.Effect<Option.Option<ProjectCopy>>;
     readonly rename: (id: ProjectId, name: string) => Effect.Effect<void>;
     readonly setIcon: (id: ProjectId, icon: ProjectIcon) => Effect.Effect<void>;
     readonly remove: (id: ProjectId) => Effect.Effect<void>;
@@ -407,6 +455,7 @@ export class ProjectStore extends Context.Service<
     ) => Effect.Effect<void>;
     readonly findById: (id: ProjectId) => Effect.Effect<Option.Option<Project>>;
     readonly list: Effect.Effect<ReadonlyArray<Project>>;
+    readonly copies: Effect.Effect<ReadonlyArray<Project>>;
   }
 >()("@starlight/core/ProjectStore") {}
 
@@ -524,6 +573,7 @@ export interface AgentWorkspace {
   readonly directory: string;
   readonly folders: ReadonlyArray<string>;
   readonly coding: boolean;
+  readonly separate: boolean;
   readonly unrestricted: boolean;
   readonly approve: (action: AgentAction, stepId: string) => Effect.Effect<boolean>;
 }
@@ -574,6 +624,7 @@ export interface AgentProviderDriver {
   readonly hasUpdate: Effect.Effect<boolean>;
   readonly update: Effect.Effect<void, Error>;
   readonly cancelSetup: Effect.Effect<void>;
+  readonly release: (session: string) => Effect.Effect<void>;
   readonly forget: (session: string) => Effect.Effect<void, Error>;
   readonly canLimitReplies: boolean;
   readonly respond: (input: AgentTurnInput) => Stream.Stream<AgentTurnEvent, AgentTurnFailed>;
@@ -607,6 +658,7 @@ export class ChatStore extends Context.Service<
     readonly messages: (id: ChatId) => Effect.Effect<ReadonlyArray<ChatMessage>>;
     readonly create: (input: {
       readonly projectId: ProjectId;
+      readonly workingProjectId: ProjectId;
       readonly model: ModelChoice;
       readonly title: string;
     }) => Effect.Effect<Chat>;

@@ -8,6 +8,7 @@ import {
   toDirectory,
   toDirectorySearch,
 } from "#renderer/features/navigation/directory-search.ts";
+import { startInCopy } from "./start-in-copy.ts";
 import { defineRecents } from "#renderer/lib/recents.ts";
 import { anyString, defineStoredFamily, json } from "#renderer/lib/storage.ts";
 
@@ -51,6 +52,7 @@ export const forgetPlace = (projectId: string) => {
 
 export const forgetProject = (projectId: string) => {
   recentProjects.forget(projectId);
+  startInCopy(projectId).set("no");
   forgetPlace(projectId);
 };
 

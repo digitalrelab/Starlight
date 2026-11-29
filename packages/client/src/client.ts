@@ -83,7 +83,8 @@ export const createClient = (ports: PortSources) => {
         host((c) => c.RenameProject({ projectId: id(projectId), name })),
       setIcon: (projectId: string, icon: ProjectIcon) =>
         host((c) => c.SetProjectIcon({ projectId: id(projectId), icon })),
-      remove: (projectId: string) => host((c) => c.DeleteProject({ projectId: id(projectId) })),
+      remove: (projectId: string, discard: ReadonlyArray<string>) =>
+        host((c) => c.DeleteProject({ projectId: id(projectId), discard: discard.map(chat) })),
       addMount: (projectId: string, root: EntryRef) =>
         host((c) => c.AddMount({ projectId: id(projectId), root })),
       removeMount: (projectId: string, root: EntryRef) =>
@@ -199,6 +200,9 @@ export const createClient = (ports: PortSources) => {
         watch("Agent usage", (c) => c.WatchAgentUsage(), onUsage),
       usageHistory: () => host((c) => c.GetUsageHistory()),
     },
+    worktrees: {
+      options: (projectId: string) => host((c) => c.GetWorktreeOptions({ projectId: id(projectId) })),
+    },
     repositories: {
       watch: (
         projectId: string,
@@ -225,8 +229,8 @@ export const createClient = (ports: PortSources) => {
     chats: {
       list: () => host((c) => c.ListChats()),
       get: (chatId: string) => host((c) => c.GetChat({ chatId: chat(chatId) })),
-      start: (projectId: string, text: string, model: ModelChoice) =>
-        host((c) => c.StartChat({ projectId: id(projectId), text, model })),
+      start: (projectId: string, text: string, model: ModelChoice, base: string | null) =>
+        host((c) => c.StartChat({ projectId: id(projectId), text, model, base })),
       access: () => host((c) => c.GetAgentAccess()),
       setAccess: (access: AgentAccess) => host((c) => c.SetAgentAccess({ access })),
       answerApproval: (chatId: string, approvalId: string, answer: ApprovalAnswer) =>
@@ -243,7 +247,10 @@ export const createClient = (ports: PortSources) => {
         host((c) => c.SendMessage({ chatId: chat(chatId), text, model })),
       rename: (chatId: string, title: string) => host((c) => c.RenameChat({ chatId: chat(chatId), title })),
       stop: (chatId: string) => host((c) => c.StopReply({ chatId: chat(chatId) })),
-      remove: (chatIds: ReadonlyArray<string>) => host((c) => c.DeleteChats({ chatIds: chatIds.map(chat) })),
+      findUnsaved: (chatIds: ReadonlyArray<string>) =>
+        host((c) => c.FindUnsavedChats({ chatIds: chatIds.map(chat) })),
+      remove: (chatIds: ReadonlyArray<string>, discard: ReadonlyArray<string>) =>
+        host((c) => c.DeleteChats({ chatIds: chatIds.map(chat), discard: discard.map(chat) })),
       image: (chatId: string, image: FileId) => host((c) => c.GetChatImage({ chatId: chat(chatId), image })),
       saveImage: (chatId: string, image: FileId, directory: EntryRef) =>
         host((c) => c.SaveChatImage({ chatId: chat(chatId), image, directory })),
@@ -256,6 +263,7 @@ export const createClient = (ports: PortSources) => {
     },
     shell: {
       pickDirectory: () => shell((c) => c.PickDirectory()),
+      showInFinder: (entry: EntryRef) => shell((c) => c.ShowInFinder({ entry })),
     },
     disk: {
       usage: () => shell((c) => c.GetDiskUsage()),

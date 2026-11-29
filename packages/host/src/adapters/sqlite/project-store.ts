@@ -1,6 +1,14 @@
 import { randomUUID } from "node:crypto";
-import { DEFAULT_PROJECT_ICON, Mount, type Project, ProjectIcon, ProjectId } from "@starlight/contracts";
-import { ProjectStore } from "@starlight/core";
+import {
+  DEFAULT_PROJECT_ICON,
+  EntryId,
+  Mount,
+  type Project,
+  ProjectIcon,
+  ProjectId,
+  SourceId,
+} from "@starlight/contracts";
+import { type ProjectCopy, ProjectStore } from "@starlight/core";
 import { Effect, Layer, Option, Schema } from "effect";
 import { SqlClient, SqlSchema } from "effect/sql";
 
@@ -20,6 +28,23 @@ const toProject = (row: typeof Row.Type): Project => ({
   icon: row.icon ?? DEFAULT_PROJECT_ICON,
   createdAt: row.created_at,
   mounts: row.mounts,
+});
+
+const CopyRow = Schema.Struct({
+  project_id: ProjectId,
+  source: SourceId,
+  repository: EntryId,
+  folder: EntryId,
+  branch: Schema.String,
+  start: Schema.String,
+});
+
+const toCopy = (row: typeof CopyRow.Type): ProjectCopy => ({
+  projectId: row.project_id,
+  repository: { source: row.source, id: row.repository },
+  folder: { source: row.source, id: row.folder },
+  branch: row.branch,
+  start: row.start,
 });
 
 export const SqliteProjectStoreLive = Layer.effect(ProjectStore)(
@@ -44,8 +69,25 @@ export const SqliteProjectStoreLive = Layer.effect(ProjectStore)(
     const list = SqlSchema.findAll({
       Request: Schema.Void,
       Result: Row,
-      execute: () => sql`${select} ORDER BY p.created_at, p.id`,
+      execute: () => sql`
+        ${select} WHERE p.id NOT IN (SELECT project_id FROM worktrees) ORDER BY p.created_at, p.id
+      `,
     });
+
+    const copies = SqlSchema.findAll({
+      Request: Schema.Void,
+      Result: Row,
+      execute: () => sql`${select} WHERE p.id IN (SELECT project_id FROM worktrees)`,
+    });
+
+    const findCopy = SqlSchema.findOneOption({
+      Request: ProjectId,
+      Result: CopyRow,
+      execute: (id) => sql`SELECT * FROM worktrees WHERE project_id = ${id}`,
+    });
+
+    const insertProject = (id: ProjectId, name: string) =>
+      sql`INSERT INTO projects (id, name, created_at) VALUES (${id}, ${name}, ${Date.now()})`;
 
     const insertMount = (id: ProjectId, mount: Mount) => sql`
       INSERT INTO mounts (project_id, position, source, root, name)
@@ -65,13 +107,31 @@ export const SqliteProjectStoreLive = Layer.effect(ProjectStore)(
         return sql
           .withTransaction(
             Effect.gen(function* () {
-              yield* sql`INSERT INTO projects (id, name, created_at) VALUES (${id}, ${name}, ${Date.now()})`;
+              yield* insertProject(id, name);
               for (const mount of mounts) yield* insertMount(id, mount);
               return yield* findExisting(id);
             }),
           )
           .pipe(Effect.map(toProject), Effect.orDie);
       },
+      createCopy: ({ name, mount }, worktree) => {
+        const projectId = ProjectId.make(randomUUID());
+        const { repository, folder, branch, start } = worktree;
+        return sql
+          .withTransaction(
+            Effect.gen(function* () {
+              yield* insertProject(projectId, name);
+              yield* insertMount(projectId, { root: folder, name: mount });
+              yield* sql`
+                INSERT INTO worktrees (project_id, source, repository, folder, branch, start)
+                VALUES (${projectId}, ${folder.source}, ${repository.id}, ${folder.id}, ${branch}, ${start})
+              `;
+              return { projectId, ...worktree };
+            }),
+          )
+          .pipe(Effect.orDie);
+      },
+      findCopy: (id) => findCopy(id).pipe(Effect.map(Option.map(toCopy)), Effect.orDie),
       rename: (id, name) =>
         sql`UPDATE projects SET name = ${name} WHERE id = ${id}`.pipe(Effect.asVoid, Effect.orDie),
       setIcon: (id, icon) =>
@@ -106,6 +166,10 @@ export const SqliteProjectStoreLive = Layer.effect(ProjectStore)(
           .pipe(Effect.orDie),
       findById: (id) => findById(id).pipe(Effect.map(Option.map(toProject)), Effect.orDie),
       list: list(undefined).pipe(
+        Effect.map((rows) => rows.map(toProject)),
+        Effect.orDie,
+      ),
+      copies: copies(undefined).pipe(
         Effect.map((rows) => rows.map(toProject)),
         Effect.orDie,
       ),

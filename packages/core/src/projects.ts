@@ -29,7 +29,9 @@ import {
   ProjectStore,
   type SourceDriver,
   SourceDrivers,
+  type ProjectCopy,
   type SourceEntry,
+  type Worktree,
 } from "./ports.ts";
 
 const mountOf = (project: Project, driver: SourceDriver, ref: EntryRef) =>
@@ -105,7 +107,15 @@ export class Projects extends Context.Service<
   Projects,
   {
     readonly create: (root: EntryRef) => Effect.Effect<Project, MountError, CurrentActor>;
+    readonly createCopy: (
+      project: Project,
+      mount: Mount,
+      worktree: Worktree,
+    ) => Effect.Effect<ProjectCopy, never, CurrentActor>;
+    readonly removeCopy: (copy: ProjectCopy) => Effect.Effect<void, never, CurrentActor>;
     readonly list: Effect.Effect<ReadonlyArray<Project>>;
+    readonly copies: Effect.Effect<ReadonlyArray<Project>>;
+    readonly all: Effect.Effect<ReadonlyArray<Project>>;
     readonly rename: (id: ProjectId, name: string) => Effect.Effect<Project, ProjectNotFound, CurrentActor>;
     readonly setIcon: (
       id: ProjectId,
@@ -144,6 +154,8 @@ export class Projects extends Context.Service<
       const favorites = yield* FavoriteStore;
       const audit = yield* AuditLog;
       const changes = yield* PubSub.unbounded<ProjectId>();
+
+      const all = Effect.zipWith(store.list, store.copies, (listed, copies) => [...listed, ...copies]);
 
       const get = (id: ProjectId) =>
         store.findById(id).pipe(
@@ -241,7 +253,18 @@ export class Projects extends Context.Service<
           yield* recordChange(project.id, "CreateProject", { root: mount.root });
           return project;
         }),
+        createCopy: Effect.fn("Projects.createCopy")(function* (project, mount, worktree) {
+          const copy = yield* store.createCopy({ name: project.name, mount: mount.name }, worktree);
+          yield* recordChange(copy.projectId, "CreateProjectCopy", worktree);
+          return copy;
+        }),
+        removeCopy: Effect.fn("Projects.removeCopy")(function* ({ projectId }) {
+          yield* store.remove(projectId);
+          yield* recordChange(projectId, "RemoveProjectCopy");
+        }),
         list: store.list,
+        copies: store.copies,
+        all,
         rename: Effect.fn("Projects.rename")(function* (id, name) {
           const project = yield* get(id);
           yield* store.rename(id, name);
@@ -275,7 +298,7 @@ export class Projects extends Context.Service<
         }),
         get,
         watch: (id) => observe(get(id), (changed) => changed === id),
-        watchAll: observe(store.list, () => true),
+        watchAll: observe(all, () => true),
         driverFor,
         locateDirectory: Effect.fn("Projects.locateDirectory")(function* (id, requested) {
           const project = yield* get(id);

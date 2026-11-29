@@ -10,8 +10,11 @@ import { useMentions } from "#renderer/features/references/use-mentions.tsx";
 const STOP_ICON_SIZE = 12;
 const STOP_SHORTCUT = ["Escape"];
 
+const projectBase = (id: string | null) => (id === null ? null : ({ _tag: "Project", id } as const));
+
 interface Props {
   readonly projectId: string | null;
+  readonly workingProjectId?: string | null;
   readonly draft: Store<string>;
   readonly placeholder: string;
   readonly onStop?: (() => void) | undefined;
@@ -22,6 +25,7 @@ interface Props {
 
 export const Composer = ({
   projectId,
+  workingProjectId = projectId,
   draft,
   placeholder,
   onStop,
@@ -33,9 +37,8 @@ export const Composer = ({
   const [generation, setGeneration] = useState(0);
   const [pending, setPending] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const base = projectId === null ? null : ({ _tag: "Project", id: projectId } as const);
-  const mentions = useMentions({ projectId, relativeTo: base });
-  const followLink = useFollowLink(base);
+  const mentions = useMentions({ projectId, relativeTo: projectBase(projectId) }, workingProjectId);
+  const followLink = useFollowLink(projectBase(workingProjectId));
   const ready = text.trim() !== "" && !onStop && !pending;
 
   const replace = (next: string) => {

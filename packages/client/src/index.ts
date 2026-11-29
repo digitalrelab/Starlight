@@ -60,6 +60,7 @@ export type {
   UpdateChanges,
   UpdaterState,
   UsageHistory,
+  WorktreeOptions,
   UsagePeak,
   UsagePoint,
   UsageSeries,

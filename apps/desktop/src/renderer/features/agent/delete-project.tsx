@@ -5,17 +5,20 @@ import { useMutation, useSuspenseQuery } from "@tanstack/react-query";
 import { useNavigate } from "@tanstack/react-router";
 import { createContext, type ReactNode, use, useState } from "react";
 import { forgetProject } from "#renderer/features/projects/project-memory.ts";
+import { useCopyDeletion } from "#renderer/features/worktrees/use-copy-deletion.ts";
+import { useToastKeptCopies } from "#renderer/features/worktrees/use-toast-kept-copies.ts";
 import { useStarlight } from "#renderer/lib/context.ts";
 import { chatDraft, discardProjectDrafts, useDraftChats } from "./chat-drafts.ts";
 import { formatChats } from "./format-chats.ts";
 
 const messageOf = (chatCount: number, draftCount: number) => {
-  const message = "This can’t be undone. Your files aren’t deleted.";
+  const message = "This can’t be undone. Your original files aren’t deleted.";
   return chatCount + draftCount > 0 ? `Includes ${formatChats(chatCount, draftCount)}. ${message}` : message;
 };
 
 interface Deletion {
   readonly project: Project;
+  readonly chatIds: ReadonlyArray<string>;
   readonly message: string;
 }
 
@@ -24,16 +27,24 @@ const ConfirmDeleteProject = createContext<((deletion: Deletion) => void) | null
 export const DeleteProjectProvider = ({ children }: { readonly children: ReactNode }) => {
   const [deletion, setDeletion] = useState<Deletion | null>(null);
   const { mutations } = useStarlight();
+  const toastKept = useToastKeptCopies();
   const remove = useMutation({
     ...mutations.deleteProject(),
     meta: { failure: "Couldn’t delete the project" },
-    onSuccess: (deleted, projectId) => {
+    onSuccess: ({ deleted, kept }, { projectId }) => {
       for (const id of deleted) chatDraft(id).set("");
+      toastKept(kept);
       discardProjectDrafts(projectId);
       forgetProject(projectId);
     },
   });
   const navigate = useNavigate();
+  const removeProject = async (discard: ReadonlyArray<string>) => {
+    if (!deletion) return;
+    await navigate({ to: "/settings" });
+    remove.mutate({ projectId: deletion.project.id, discard });
+  };
+  const { notice, actions } = useCopyDeletion(deletion?.chatIds ?? [], removeProject);
 
   return (
     <ConfirmDeleteProject value={setDeletion}>
@@ -43,13 +54,9 @@ export const DeleteProjectProvider = ({ children }: { readonly children: ReactNo
         onOpenChange={() => setDeletion(null)}
         action="Delete project"
         subject={deletion?.project.name ?? ""}
-        message={deletion?.message ?? ""}
+        message={deletion ? `${deletion.message}${notice}` : ""}
         icon={Delete02Icon}
-        onConfirm={async () => {
-          if (!deletion) return;
-          await navigate({ to: "/settings" });
-          remove.mutate(deletion.project.id);
-        }}
+        {...actions}
       />
     </ConfirmDeleteProject>
   );
@@ -59,9 +66,9 @@ export const DeleteProject = ({ project }: { readonly project: Project }) => {
   const confirm = use(ConfirmDeleteProject);
   if (confirm === null) throw new Error("DeleteProject needs a DeleteProjectProvider");
   const { queries } = useStarlight();
-  const { data: chatCount } = useSuspenseQuery({
+  const { data: chatIds } = useSuspenseQuery({
     ...queries.chats(),
-    select: (all) => all.filter(({ projectId }) => projectId === project.id).length,
+    select: (all) => all.filter(({ projectId }) => projectId === project.id).map(({ id }) => id),
   });
   const draftCount = useDraftChats().filter(({ projectId }) => projectId === project.id).length;
 
@@ -71,11 +78,13 @@ export const DeleteProject = ({ project }: { readonly project: Project }) => {
         <Item.Root>
           <Item.Content>
             <Item.Title>Delete project</Item.Title>
-            <Item.Description>Its chats and drafts are deleted too, but your files aren’t</Item.Description>
+            <Item.Description>
+              Its chats and drafts are deleted too, but your original files aren’t
+            </Item.Description>
           </Item.Content>
           <Button
             intent="secondary"
-            onClick={() => confirm({ project, message: messageOf(chatCount, draftCount) })}
+            onClick={() => confirm({ project, chatIds, message: messageOf(chatIds.length, draftCount) })}
           >
             <Icon icon={Delete02Icon} />
             Delete…

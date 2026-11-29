@@ -1,4 +1,5 @@
 import {
+  type Condition,
   type DirectoryError,
   type Entry,
   type EntryGroup,
@@ -23,6 +24,12 @@ import { EntryStore, FileTokens, type FoundEntry, type SourceDriver } from "./po
 import { locationIn, ownerOf, Projects, trailAbove } from "./projects.ts";
 
 const entryOf = (found: FoundEntry) => toEntry(found.source, found, found.fileId);
+
+const excluding = (where: Condition | null, folders: ReadonlyArray<EntryRef>): Condition | null => {
+  if (!Arr.isReadonlyArrayNonEmpty(folders)) return where;
+  const outside: Condition = { _tag: "Not", condition: { _tag: "Folder", folders } };
+  return where ? { _tag: "And", conditions: [where, outside] } : outside;
+};
 
 export class EntrySearch extends Context.Service<
   EntrySearch,
@@ -68,6 +75,7 @@ export class EntrySearch extends Context.Service<
         return Option.some<EntryMatch>({
           entry,
           location: locationIn(project, driver, entry),
+          browsable: true,
           token: entry.fileId ? tokens.issue(entry.ref, { ...found, fileId: entry.fileId }) : null,
           trail,
           folders: trail.length === 0 ? [project.name] : trail.map(({ name }) => name),
@@ -90,11 +98,14 @@ export class EntrySearch extends Context.Service<
         return Arr.getSomes(matches);
       });
 
-      const find = (query: SearchQuery, within: ReadonlyArray<EntryRef> | null) => {
+      const find = (
+        query: SearchQuery,
+        within: ReadonlyArray<EntryRef> | null,
+        outside: ReadonlyArray<EntryRef> = [],
+      ) => {
         const text = query.text.trim();
-        return text === "" && query.where === null
-          ? Effect.succeed([])
-          : store.search({ ...query, text, within });
+        if (text === "" && query.where === null) return Effect.succeed([]);
+        return store.search({ ...query, text, within, where: excluding(query.where, outside) });
       };
 
       const rootsOf = (projectId: ProjectId) =>
@@ -107,7 +118,8 @@ export class EntrySearch extends Context.Service<
 
       return EntrySearch.of({
         search: Effect.fn("EntrySearch.search")(function* (query, preferred) {
-          return yield* matchesOf(yield* find(query, null), preferred);
+          const copies = (yield* projects.copies).flatMap(({ mounts }) => mounts.map(({ root }) => root));
+          return yield* matchesOf(yield* find(query, null, copies), preferred);
         }),
         searchProject: Effect.fn("EntrySearch.searchProject")(function* (projectId, query) {
           return (yield* find(query, yield* rootsOf(projectId))).map(entryOf);

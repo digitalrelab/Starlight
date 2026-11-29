@@ -17,6 +17,7 @@ import {
   References,
   Repositories,
   Usage,
+  Worktrees,
 } from "@starlight/core";
 import { Effect, Layer } from "effect";
 import { RpcServer } from "effect/rpc";
@@ -39,13 +40,14 @@ const HandlersLive = HostRpcs.toLayer(
     const repositories = yield* Repositories;
     const git = yield* Git;
     const gitHub = yield* GitHub;
+    const worktrees = yield* Worktrees;
     return HostRpcs.of({
       CreateProject: ({ root }) => projects.create(root),
       ListProjects: () => projects.list,
       GetProject: ({ projectId }) => projects.get(projectId),
       RenameProject: ({ projectId, name }) => projects.rename(projectId, name),
       SetProjectIcon: ({ projectId, icon }) => projects.setIcon(projectId, icon),
-      DeleteProject: ({ projectId }) => chats.removeProject(projectId),
+      DeleteProject: ({ projectId, discard }) => chats.removeProject(projectId, discard),
       AddMount: ({ projectId, root }) => projects.addMount(projectId, root),
       RemoveMount: ({ projectId, root }) => projects.removeMount(projectId, root),
       ListEntries: ({ projectId, directory }) => entries.list(projectId, directory),
@@ -91,6 +93,7 @@ const HandlersLive = HostRpcs.toLayer(
       GetUsageHistory: () => usage.history,
       WatchRepository: ({ projectId, directory }) => repositories.watch(projectId, directory),
       ListRepositories: ({ projectId }) => repositories.list(projectId),
+      GetWorktreeOptions: ({ projectId }) => worktrees.options(projectId),
       AllowGitSettings: ({ repositoryId, settings }) => repositories.allowSettings(repositoryId, settings),
       RevokeGitSettings: ({ repositoryId }) => repositories.revokeSettings(repositoryId),
       GetGitStatus: () => git.status,
@@ -101,7 +104,7 @@ const HandlersLive = HostRpcs.toLayer(
       CancelGitHubSetup: () => gitHub.cancelSetup,
       ListChats: () => chats.list,
       GetChat: ({ chatId }) => chats.get(chatId),
-      StartChat: ({ projectId, text, model }) => chats.start(projectId, text, model),
+      StartChat: ({ projectId, text, model, base }) => chats.start(projectId, text, model, base),
       GetAgentAccess: () => chats.access,
       SetAgentAccess: ({ access }) => chats.setAccess(access),
       AnswerApproval: ({ chatId, approvalId, answer }) => chats.answerApproval(chatId, approvalId, answer),
@@ -109,7 +112,8 @@ const HandlersLive = HostRpcs.toLayer(
       SendMessage: ({ chatId, text, model }) => chats.send(chatId, text, model),
       RenameChat: ({ chatId, title }) => chats.rename(chatId, title),
       StopReply: ({ chatId }) => chats.stop(chatId),
-      DeleteChats: ({ chatIds }) => chats.remove(chatIds),
+      FindUnsavedChats: ({ chatIds }) => chats.findUnsaved(chatIds),
+      DeleteChats: ({ chatIds, discard }) => chats.remove(chatIds, discard),
       GetChatImage: ({ chatId, image }) => chatImages.source(chatId, image),
       SaveChatImage: ({ chatId, image, directory }) => chatImages.saveTo(chatId, image, directory),
       GetChatEdits: ({ chatId, messageId, file }) => chats.edits(chatId, messageId, file),

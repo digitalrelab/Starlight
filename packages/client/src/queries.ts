@@ -73,6 +73,7 @@ const detailsKey = (projectId: string, directory: EntryRef, fileId: Entry["fileI
 const filtersKey = (projectId: string) => ["filters", projectId] as const;
 
 const repositoriesKey = ["repositories"] as const;
+const worktreeOptionsKey = ["worktreeOptions"] as const;
 
 const linksKey = ["links"] as const;
 
@@ -243,6 +244,21 @@ const createQueries = (client: StarlightClient) => ({
       refetchOnWindowFocus: "always",
     }),
 
+  worktreeOptions: (projectId: string) =>
+    queryOptions({
+      queryKey: [...worktreeOptionsKey, projectId],
+      queryFn: () => client.worktrees.options(projectId),
+      refetchOnWindowFocus: "always",
+    }),
+
+  unsavedChats: (chatIds: ReadonlyArray<string>) =>
+    queryOptions({
+      queryKey: ["unsavedChats", chatIds],
+      queryFn: () => client.chats.findUnsaved(chatIds),
+      staleTime: 0,
+      gcTime: 0,
+    }),
+
   git: () =>
     queryOptions({
       queryKey: ["git"],
@@ -349,8 +365,15 @@ const providerSetup = (
     onSettled: () => queryClient.invalidateQueries(queries.agentProviders()),
   });
 
+interface ChatDeletion {
+  readonly chatIds: ReadonlyArray<string>;
+  readonly discard: ReadonlyArray<string>;
+}
+
 const createMutations = (client: StarlightClient, queryClient: QueryClient, queries: Queries) => ({
   pickDirectory: () => mutationOptions({ mutationFn: () => client.shell.pickDirectory() }),
+
+  showInFinder: () => mutationOptions({ mutationFn: (entry: EntryRef) => client.shell.showInFinder(entry) }),
 
   setIgnorePatterns: () =>
     mutationOptions({
@@ -373,11 +396,13 @@ const createMutations = (client: StarlightClient, queryClient: QueryClient, quer
         projectId,
         text,
         model,
+        base,
       }: {
         readonly projectId: string;
         readonly text: string;
         readonly model: ModelChoice;
-      }) => client.chats.start(projectId, text, model),
+        readonly base: string | null;
+      }) => client.chats.start(projectId, text, model, base),
     }),
 
   setAgentAccess: () =>
@@ -446,6 +471,7 @@ const createMutations = (client: StarlightClient, queryClient: QueryClient, quer
         readonly repositoryId: RepositoryId;
         readonly settings: ReadonlyArray<GitSetting>;
       }) => client.repositories.allowSettings(repositoryId, settings),
+      onSuccess: () => queryClient.invalidateQueries({ queryKey: worktreeOptionsKey }),
     }),
 
   revokeGitSettings: () =>
@@ -494,9 +520,9 @@ const createMutations = (client: StarlightClient, queryClient: QueryClient, quer
 
   deleteChats: () =>
     mutationOptions({
-      mutationFn: (chatIds: ReadonlyArray<string>) => client.chats.remove(chatIds),
-      onSettled: (deleted) => {
-        for (const id of deleted ?? []) queryClient.removeQueries(queries.chat(id));
+      mutationFn: ({ chatIds, discard }: ChatDeletion) => client.chats.remove(chatIds, discard),
+      onSettled: (removed) => {
+        for (const id of removed?.deleted ?? []) queryClient.removeQueries(queries.chat(id));
       },
     }),
 
@@ -546,10 +572,16 @@ const createMutations = (client: StarlightClient, queryClient: QueryClient, quer
 
   deleteProject: () =>
     mutationOptions({
-      mutationFn: (projectId: string) => client.projects.remove(projectId),
-      onSettled: (deleted, _error, projectId) => {
-        if (!deleted) return;
-        for (const id of deleted) queryClient.removeQueries(queries.chat(id));
+      mutationFn: ({
+        projectId,
+        discard,
+      }: {
+        readonly projectId: string;
+        readonly discard: ReadonlyArray<string>;
+      }) => client.projects.remove(projectId, discard),
+      onSettled: (removed, _error, { projectId }) => {
+        if (!removed) return;
+        for (const id of removed.deleted) queryClient.removeQueries(queries.chat(id));
         queryClient.setQueryData(queries.projects().queryKey, (list) =>
           list?.filter(({ id }) => id !== projectId),
         );
@@ -569,6 +601,7 @@ const createMutations = (client: StarlightClient, queryClient: QueryClient, quer
         return Promise.all([
           refreshListings(queryClient, queries, projectId, [null]),
           queryClient.invalidateQueries(queries.repositories(projectId)),
+          queryClient.invalidateQueries(queries.worktreeOptions(projectId)),
         ]);
       },
     }),
@@ -624,6 +657,7 @@ const createMutations = (client: StarlightClient, queryClient: QueryClient, quer
           queryClient.invalidateQueries({ queryKey: directoryKey(projectId) }),
           queryClient.invalidateQueries({ queryKey: filtersKey(projectId) }),
           queryClient.invalidateQueries(queries.repositories(projectId)),
+          queryClient.invalidateQueries(queries.worktreeOptions(projectId)),
         ]);
       },
     }),

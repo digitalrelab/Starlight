@@ -6,6 +6,8 @@ import { createContext, type ReactNode, use, useState } from "react";
 import { chatDraft, discardDraftChat } from "#renderer/features/agent/chat-drafts.ts";
 import { formatChats } from "#renderer/features/agent/format-chats.ts";
 import { newChatLink } from "#renderer/features/navigation/chat-links.ts";
+import { useCopyDeletion } from "#renderer/features/worktrees/use-copy-deletion.ts";
+import { useToastKeptCopies } from "#renderer/features/worktrees/use-toast-kept-copies.ts";
 import { useStarlight } from "#renderer/lib/context.ts";
 import { formatCount } from "#renderer/lib/format.ts";
 import { useOpenChatItemId } from "./chat-items.ts";
@@ -36,15 +38,26 @@ const DeleteChatsDialog = ({ title, chats, drafts, onClose }: Props) => {
   const navigate = useNavigate();
   const { projectId } = useParams({ strict: false });
   const openId = useOpenChatItemId();
+  const toastKept = useToastKeptCopies();
   const remove = useMutation({
     ...mutations.deleteChats(),
-    onSuccess: (deleted, requested) => {
+    onSuccess: ({ deleted, kept }, { chatIds }) => {
       for (const id of deleted) chatDraft(id).set("");
-      const undeleted = requested.length - deleted.length;
+      toastKept(kept);
+      const undeleted = chatIds.length - deleted.length;
       if (undeleted > 0) toastUndeleted(undeleted, "Try deleting again.");
     },
-    onError: (error, requested) => toastUndeleted(requested.length, error.message),
+    onError: (error, { chatIds }) => toastUndeleted(chatIds.length, error.message),
   });
+
+  const removeAll = async (discard: ReadonlyArray<string>) => {
+    if (projectId && openId && (chats.includes(openId) || drafts.includes(openId))) {
+      await navigate(newChatLink(projectId));
+    }
+    for (const id of drafts) discardDraftChat(id);
+    if (chats.length > 0) remove.mutate({ chatIds: chats, discard });
+  };
+  const { notice, actions } = useCopyDeletion(chats, removeAll);
 
   return (
     <ConfirmDialog
@@ -53,15 +66,9 @@ const DeleteChatsDialog = ({ title, chats, drafts, onClose }: Props) => {
       action={actionOf(chats.length, drafts.length)}
       subject={title ?? formatChats(chats.length, drafts.length)}
       shortenSubject
-      message="This can’t be undone."
+      message={`This can’t be undone.${notice}`}
       icon={Delete02Icon}
-      onConfirm={async () => {
-        if (projectId && openId && (chats.includes(openId) || drafts.includes(openId))) {
-          await navigate(newChatLink(projectId));
-        }
-        for (const id of drafts) discardDraftChat(id);
-        if (chats.length > 0) remove.mutate(chats);
-      }}
+      {...actions}
     />
   );
 };

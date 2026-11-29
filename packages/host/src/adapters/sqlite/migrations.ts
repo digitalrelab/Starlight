@@ -610,4 +610,23 @@ export const migrations = Migrator.fromRecord({
       ) WITHOUT ROWID
     `;
   }),
+  "0040_worktrees": Effect.gen(function* () {
+    const sql = yield* SqlClient.SqlClient;
+    yield* sql`
+      CREATE TABLE worktrees (
+        project_id TEXT PRIMARY KEY REFERENCES projects (id) ON DELETE CASCADE,
+        source TEXT NOT NULL,
+        repository TEXT NOT NULL,
+        folder TEXT NOT NULL,
+        branch TEXT NOT NULL,
+        start TEXT NOT NULL
+      ) WITHOUT ROWID
+    `;
+    yield* sql`ALTER TABLE chats ADD COLUMN worktree_id TEXT REFERENCES worktrees (project_id)`;
+    yield* sql`
+      CREATE TRIGGER worktree_chats_deleted AFTER DELETE ON chats WHEN old.worktree_id IS NOT NULL BEGIN
+        DELETE FROM projects WHERE id = old.worktree_id;
+      END
+    `;
+  }),
 });

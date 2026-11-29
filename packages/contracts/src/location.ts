@@ -12,6 +12,7 @@ export type EntryLocation = typeof EntryLocation.Type;
 export const LocatedEntry = Schema.Struct({
   entry: Entry,
   location: Schema.NullOr(EntryLocation),
+  browsable: Schema.Boolean,
   token: Schema.NullOr(FileToken),
   trail: Schema.Array(Crumb),
 });

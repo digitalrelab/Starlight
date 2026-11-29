@@ -110,6 +110,10 @@ export const makeConnector = (workingDirectory: string) => {
     await stopping.get(threadId);
     return connect();
   };
+  const whenStopped = async (threadId: string) => {
+    const connection = await current?.catch(() => undefined);
+    await connection?.stopping.get(threadId);
+  };
   const retire = () => {
     const retired = current;
     current = undefined;
@@ -118,5 +122,5 @@ export const makeConnector = (workingDirectory: string) => {
       () => {},
     );
   };
-  return { connect, connectAfterStopping, retire };
+  return { connect, connectAfterStopping, whenStopped, retire };
 };

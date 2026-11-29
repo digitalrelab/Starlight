@@ -1,6 +1,6 @@
 import { EntryId, LocalSource, ShellRpcs } from "@starlight/contracts";
 import { serve } from "@starlight/host/transport";
-import { type BrowserWindow, dialog, type MessagePortMain } from "electron";
+import { type BrowserWindow, dialog, type MessagePortMain, shell } from "electron";
 import { Effect, Layer } from "effect";
 import { RpcServer } from "effect/rpc";
 import { measureAppData } from "./app-data.ts";
@@ -19,6 +19,7 @@ const ShellServerLive = (window: BrowserWindow, updater: Updater, renditions: Re
               canceled || path === undefined ? null : { source: LocalSource, id: EntryId.make(path) },
             ),
           ),
+        ShowInFinder: ({ entry }) => Effect.sync(() => shell.showItemInFolder(entry.id)),
         WatchUpdater: () => updater.state,
         CheckForUpdates: () => Effect.sync(updater.check),
         DownloadUpdate: () => Effect.sync(updater.download),

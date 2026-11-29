@@ -66,9 +66,10 @@ export const makeClaudeCodeDriver = (workingDirectory: string): AgentProviderDri
         models.reset();
       },
     }),
+    release: (session) => Effect.promise(() => pool.release(session)),
     forget: (session) =>
       Effect.tryPromise({
-        try: () => pool.forget(session).then(() => removeSession(session)),
+        try: () => pool.release(session).then(() => removeSession(session)),
         catch: asError,
       }),
     canLimitReplies: true,
