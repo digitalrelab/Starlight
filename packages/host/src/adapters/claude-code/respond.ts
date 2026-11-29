@@ -5,12 +5,10 @@ import {
   type AgentTurnInput,
   type AgentWorkspace,
 } from "@starlight/core";
-import { Effect, Exit, Option, Schema, Stream } from "effect";
+import { Effect, Exit, Option, Stream } from "effect";
 import type { Pool } from "./pool.ts";
-import { actionOf, editsOf } from "./actions.ts";
-import { toolNameOf, WEB_SEARCH } from "./tools.ts";
-
-const decodeSearch = Schema.decodeUnknownOption(Schema.Struct({ query: Schema.String }));
+import { actionOf, editsOf, webLookupOf } from "./actions.ts";
+import { toolNameOf } from "./tools.ts";
 
 interface ToolUse {
   readonly id: string;
@@ -22,17 +20,11 @@ const startedEventOf = (
   { id, name, input }: ToolUse,
   workspace: Option.Option<AgentWorkspace>,
 ): AgentTurnEvent => {
-  const search = name === WEB_SEARCH ? decodeSearch(input) : Option.none();
-  if (Option.isSome(search)) {
-    return { _tag: "WebLookupStarted", id, lookup: { _tag: "Search", queries: [search.value.query] } };
-  }
-  return Option.match(
-    Option.flatMap(workspace, ({ directory }) => actionOf(name, input, directory)),
-    {
-      onNone: () => ({ _tag: "ToolStarted", id, name: toolNameOf(name), input }),
-      onSome: (action) => ({ _tag: "ActionStarted", id, action }),
-    },
-  );
+  const lookup = webLookupOf(name, input);
+  if (Option.isSome(lookup)) return { _tag: "WebLookupStarted", id, lookup: lookup.value };
+  const action = Option.flatMap(workspace, ({ directory }) => actionOf(name, input, directory));
+  if (Option.isSome(action)) return { _tag: "ActionStarted", id, action: action.value };
+  return { _tag: "ToolStarted", id, name: toolNameOf(name), input };
 };
 
 const toStreamedEvent = (
