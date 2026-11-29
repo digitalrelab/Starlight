@@ -22,6 +22,7 @@ import {
 } from "effect";
 import { EntryIndex } from "./entry-index.ts";
 import { Files } from "./files.ts";
+import { keepRunning } from "./keep-running.ts";
 import { CurrentActor, EntryStore, versionOf } from "./ports.ts";
 import { ownerOf, Projects, statIfExists } from "./projects.ts";
 import { type MovedLink, type Relocation, trackRelocations } from "./relocations.ts";
@@ -157,11 +158,7 @@ export class Links extends Context.Service<
         yield* lock.withPermit(Effect.provideService(updating, CurrentActor, first.actor));
       });
 
-      yield* updateNext.pipe(
-        Effect.catchCause((cause) => Effect.logWarning("Updating links failed", cause)),
-        Effect.forever,
-        Effect.forkScoped,
-      );
+      yield* updateNext.pipe(Effect.forever, keepRunning("Updating links"), Effect.forkScoped);
 
       return Links.of({
         betweenUpdates: (moving) => lock.withPermit(moving),
