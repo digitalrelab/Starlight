@@ -1,12 +1,15 @@
 import { extname } from "node:path";
 import type { Dimensions } from "@starlight/contracts";
-import type { Extractor, SourceEntry } from "@starlight/core";
+import type { Extractor, Extractors, SourceEntry } from "@starlight/core";
 import { Effect, Option } from "effect";
+import type { Desktop } from "#adapters/desktop.ts";
 import { AUDIO_EXTENSIONS, readAudioCover, readAudioDuration } from "./audio/index.ts";
 import { IMAGE_EXTENSIONS, readImageDimensions } from "./images/index.ts";
 import { readVideoHeader, VIDEO_EXTENSIONS } from "./videos/index.ts";
 
-type Read<A> = (entry: SourceEntry) => Promise<A | null>;
+const PDF_EXTENSIONS = new Set([".pdf"]);
+
+type Read<A> = (entry: SourceEntry) => Effect.Effect<Option.Option<A>>;
 
 interface Format {
   readonly extensions: ReadonlySet<string>;
@@ -14,37 +17,50 @@ interface Format {
   readonly duration?: Read<number>;
 }
 
+const reader =
+  <A>(read: (entry: SourceEntry) => Promise<A | null>): Read<A> =>
+  (entry) =>
+    Effect.tryPromise(() => read(entry)).pipe(
+      Effect.orElseSucceed(() => null),
+      Effect.map(Option.fromNullishOr),
+    );
+
 const FORMATS: ReadonlyArray<Format> = [
-  { extensions: IMAGE_EXTENSIONS, dimensions: ({ id, size }) => readImageDimensions(id, size) },
+  { extensions: IMAGE_EXTENSIONS, dimensions: reader(({ id, size }) => readImageDimensions(id, size)) },
   {
     extensions: VIDEO_EXTENSIONS,
-    dimensions: async ({ id, size }) => (await readVideoHeader(id, size))?.dimensions ?? null,
-    duration: async ({ id, size }) => (await readVideoHeader(id, size))?.duration ?? null,
+    dimensions: reader(async ({ id, size }) => (await readVideoHeader(id, size))?.dimensions ?? null),
+    duration: reader(async ({ id, size }) => (await readVideoHeader(id, size))?.duration ?? null),
   },
   {
     extensions: AUDIO_EXTENSIONS,
-    dimensions: ({ id }) => readAudioCover(id),
-    duration: ({ id }) => readAudioDuration(id),
+    dimensions: reader(({ id }) => readAudioCover(id)),
+    duration: reader(({ id }) => readAudioDuration(id)),
   },
 ];
 
-const readerOf = <A>(entry: SourceEntry, select: (format: Format) => Read<A> | undefined) => {
-  if (entry.kind !== "file" || entry.size === 0) return undefined;
-  const extension = extname(entry.id).toLowerCase();
-  const format = FORMATS.find(({ extensions }) => extensions.has(extension));
-  return format && select(format);
+export const makeExtractors = ({ measurePdf }: Desktop["Service"]): Extractors => {
+  const formats: ReadonlyArray<Format> = [
+    ...FORMATS,
+    { extensions: PDF_EXTENSIONS, dimensions: ({ id }) => measurePdf(id) },
+  ];
+
+  const extractor = <A>(version: number, select: (format: Format) => Read<A> | undefined): Extractor<A> => {
+    const readerOf = (entry: SourceEntry) => {
+      if (entry.kind !== "file" || entry.size === 0) return undefined;
+      const extension = extname(entry.id).toLowerCase();
+      const format = formats.find(({ extensions }) => extensions.has(extension));
+      return format && select(format);
+    };
+    return {
+      version,
+      accepts: (entry) => readerOf(entry) !== undefined,
+      extract: (entry) => readerOf(entry)?.(entry) ?? Effect.succeedNone,
+    };
+  };
+
+  return {
+    dimensions: extractor(3, (format) => format.dimensions),
+    duration: extractor(3, (format) => format.duration),
+  };
 };
-
-const extractor = <A>(version: number, select: (format: Format) => Read<A> | undefined): Extractor<A> => ({
-  version,
-  accepts: (entry) => readerOf(entry, select) !== undefined,
-  extract: (entry) =>
-    Effect.tryPromise(async () => (await readerOf(entry, select)?.(entry)) ?? null).pipe(
-      Effect.orElseSucceed(() => null),
-      Effect.map(Option.fromNullishOr),
-    ),
-});
-
-export const dimensionsExtractor = extractor(2, (format) => format.dimensions);
-
-export const durationExtractor = extractor(3, (format) => format.duration);
