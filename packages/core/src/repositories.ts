@@ -231,12 +231,8 @@ export class Repositories extends Context.Service<
         Effect.gen(function* () {
           const { driver, directory, find, ignores } = yield* locate(projectId, folder);
           const foldersIn = (parent: EntryId) =>
-            driver.list(parent).pipe(
-              Effect.map((entries) =>
-                entries
-                  .filter(({ kind, name }) => kind === "directory" && !ignores(name))
-                  .slice(0, FOLDER_LIMIT),
-              ),
+            driver.listFolders(parent).pipe(
+              Effect.map((folders) => folders.filter(({ name }) => !ignores(name)).slice(0, FOLDER_LIMIT)),
               Effect.orElseSucceed(() => []),
             );
           const findInside = (
