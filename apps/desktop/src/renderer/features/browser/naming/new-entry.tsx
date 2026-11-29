@@ -25,7 +25,7 @@ export const useNewEntry = () => {
   return async ({ projectId, directory, blueprint, typed = "" }: NewEntry) => {
     const { kind, instant } = blueprint;
     const listing = await queryClient
-      .ensureQueryData(queries.entries(projectId, directory))
+      .fetchQuery({ ...queries.entries(projectId, directory), staleTime: Infinity })
       .catch(showFailure);
     if (!listing) return;
     const name = nameFor(blueprint, typed, listing.entries);

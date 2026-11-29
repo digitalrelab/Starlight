@@ -30,7 +30,6 @@ export const MainSidebar = ({ activeProjectId }: { readonly activeProjectId: str
         </>
       }
     >
-      {createProject.error ? <p className="px-2 text-sm text-danger">{createProject.error.message}</p> : null}
       {project ? (
         <>
           <div className="flex flex-col gap-1">

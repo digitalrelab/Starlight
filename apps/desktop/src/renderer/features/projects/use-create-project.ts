@@ -5,7 +5,7 @@ import { useFolderAction } from "./use-folder-action.ts";
 export const useCreateProject = () => {
   const { mutations } = useStarlight();
   const navigate = useNavigate();
-  return useFolderAction(mutations.createProject(), (project) =>
+  return useFolderAction("Couldn’t create the project", mutations.createProject(), (project) =>
     navigate({ to: "/p/$projectId", params: { projectId: project.id } }),
   );
 };

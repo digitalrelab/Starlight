@@ -8,7 +8,7 @@ import { useFolderAction } from "./use-folder-action.ts";
 export const AddMountButton = ({ projectId }: { readonly projectId: string }) => {
   const { mutations } = useStarlight();
   const navigate = useNavigate();
-  const addMount = useFolderAction(mutations.addMount(projectId), () =>
+  const addMount = useFolderAction("Couldn’t add the folder", mutations.addMount(projectId), () =>
     navigate(directoryLink(projectId, null)),
   );
   return (
