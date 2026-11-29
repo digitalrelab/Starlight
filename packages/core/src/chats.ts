@@ -486,6 +486,7 @@ export class Chats extends Context.Service<
             removed: countMarked(hunks, "-"),
           }));
         });
+        const received = new Set<string>();
         return Effect.gen(function* () {
           const workspace = yield* workspaces.open(chat);
           const toolkit = yield* agentTools.forChat({
@@ -494,6 +495,11 @@ export class Chats extends Context.Service<
             directory: Option.map(workspace, ({ directory }) => directory),
           });
           yield* driver.respond({ prompt, session, model, toolkit, workspace, steers }).pipe(
+            Stream.tap((event) =>
+              Effect.sync(() => {
+                if (event._tag === "MessageReceived") received.add(event.id);
+              }),
+            ),
             Stream.groupedWithin(BATCH_SIZE, BATCH_WINDOW),
             Stream.runForEach((events) =>
               Effect.gen(function* () {
@@ -515,7 +521,14 @@ export class Chats extends Context.Service<
               }),
             ),
           );
-        }).pipe(Effect.scoped);
+        }).pipe(
+          Effect.scoped,
+          Effect.ensuring(
+            Effect.suspend(() => Effect.forEach(received, (messageId) => receive(id, messageId))).pipe(
+              Effect.ignoreCause({ log: true }),
+            ),
+          ),
+        );
       };
 
       const takeTurn = (
