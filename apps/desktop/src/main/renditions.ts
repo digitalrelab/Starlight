@@ -9,7 +9,7 @@ import { readStill } from "./stills.ts";
 
 const JPEG_QUALITY = 85;
 const CACHE_LIMIT_BYTES = 2 * 1000 ** 3;
-const OPAQUE_TYPES = new Set(["image/jpeg", "image/heic", "image/heif"]);
+const OPAQUE_TYPES = new Set(["image/jpeg", "image/heic", "image/heif", "application/pdf"]);
 
 export const renditionScheme: CustomScheme = {
   scheme: RENDITION_SCHEME,

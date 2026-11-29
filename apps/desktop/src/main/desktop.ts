@@ -5,8 +5,11 @@ import { Effect, Layer } from "effect";
 import { RpcServer } from "effect/rpc";
 import { samplePixels } from "./imaging.ts";
 import { verifyLocalFile } from "./local-files.ts";
+import { createPdfMeasurer } from "./pdf-measurer.ts";
 import type { RenditionCache } from "./rendition-cache.ts";
 import { renditionTypeOf, readRendition } from "./renditions.ts";
+
+const measurePdf = createPdfMeasurer();
 
 const desktopServer = (key: Buffer, renditions: RenditionCache) =>
   RpcServer.layer(DesktopRpcs).pipe(
@@ -14,6 +17,8 @@ const desktopServer = (key: Buffer, renditions: RenditionCache) =>
       DesktopRpcs.toLayer({
         SamplePixels: ({ path }) =>
           Effect.tryPromise({ try: () => samplePixels(path), catch: () => new SampleFailed() }),
+        MeasurePdf: ({ path }) =>
+          Effect.tryPromise(() => measurePdf(path)).pipe(Effect.orElseSucceed(() => null)),
         ReadRendition: ({ token, size }) =>
           Effect.tryPromise(async () => {
             const file = verifyLocalFile(key, token);

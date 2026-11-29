@@ -48,6 +48,7 @@
         "react-dom": "catalog:",
         "tailwindcss": "catalog:",
         "thumbhash": "catalog:",
+        "unpdf": "catalog:",
         "vite": "catalog:",
       },
     },
