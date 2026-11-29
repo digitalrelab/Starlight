@@ -25,17 +25,15 @@ interface RowProps {
   readonly projectId: string;
   readonly message: TranscriptMessage;
   readonly pending: boolean;
-  readonly waitingSteps: ReadonlySet<string> | undefined;
   readonly onOpenImage: (image: FileId) => void;
 }
 
-const Row = memo(({ chatId, projectId, message, pending, waitingSteps, onOpenImage }: RowProps) => (
+const Row = memo(({ chatId, projectId, message, pending, onOpenImage }: RowProps) => (
   <Message
     id={message.id}
     role={message.role}
     parts={message.parts}
     pending={pending}
-    waitingSteps={waitingSteps}
     renderLink={referenceLinks(projectId).render}
     renderEmbed={pictureEmbeds(projectId)}
     renderImage={generatedImages(chatId, projectId, onOpenImage)}
@@ -65,7 +63,6 @@ interface Props {
   readonly chatId: string;
   readonly messages: ReadonlyArray<ChatMessage>;
   readonly draft: Draft | null;
-  readonly waitingSteps: ReadonlySet<string>;
   readonly coveredHeight: number | null;
   readonly projectId: string;
   readonly onOpenImage: (image: FileId) => void;
@@ -77,7 +74,6 @@ export const Transcript = ({
   chatId,
   messages,
   draft,
-  waitingSteps,
   coveredHeight,
   projectId,
   onOpenImage,
@@ -156,7 +152,6 @@ export const Transcript = ({
                     projectId={projectId}
                     message={message}
                     pending={pending}
-                    waitingSteps={pending ? waitingSteps : undefined}
                     onOpenImage={onOpenImage}
                   />
                 </div>

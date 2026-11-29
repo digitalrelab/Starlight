@@ -12,7 +12,7 @@ const SERVER = "starlight";
 
 const PREFIX = `mcp__${SERVER}__`;
 
-const TOOL_USE_ID = "claudecode/toolUseId";
+const TOOL_USE_ID_KEY = "claudecode/toolUseId";
 
 export const ALLOWED_TOOLS = [`mcp__${SERVER}`];
 
@@ -22,7 +22,7 @@ export const toolNameOf = (qualified: string) =>
   isStarlightTool(qualified) ? qualified.slice(PREFIX.length) : qualified;
 
 const stepIdOf = (meta: Readonly<Record<string, unknown>> = {}) => {
-  const id = meta[TOOL_USE_ID];
+  const id = meta[TOOL_USE_ID_KEY];
   return typeof id === "string" ? id : null;
 };
 

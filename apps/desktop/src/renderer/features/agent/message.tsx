@@ -66,14 +66,13 @@ interface ReplyProps extends ReplyRenderers {
   readonly id: string;
   readonly parts: ReadonlyArray<MessagePart>;
   readonly pending: boolean;
-  readonly waitingSteps: ReadonlySet<string>;
 }
 
-const Reply = ({ id, parts, pending, waitingSteps, ...renderers }: ReplyProps) => {
+const Reply = ({ id, parts, pending, ...renderers }: ReplyProps) => {
   const showsThinking = useStore(thinking) === "show";
   const shown = showsThinking ? parts : parts.filter((part) => part._tag !== "Thinking");
   const blocks = blocksOf(shown);
-  const busy = shown.some(isRunning);
+  const anyRunning = shown.some(isRunning);
   return (
     <div className="flex flex-col gap-2">
       {blocks.map((block) => {
@@ -84,15 +83,14 @@ const Reply = ({ id, parts, pending, waitingSteps, ...renderers }: ReplyProps) =
             id={`${id}-${block.start}`}
             steps={block.steps}
             active={active}
-            busy={busy}
-            waitingSteps={waitingSteps}
+            anyRunning={anyRunning}
             renderLink={renderers.renderLink}
           />
         ) : (
           <ReplyPart key={block.start} part={block.part} streaming={active} {...renderers} />
         );
       })}
-      {pending && !busy ? <Pause last={shown.at(-1)} /> : null}
+      {pending && !anyRunning ? <Pause last={shown.at(-1)} /> : null}
     </div>
   );
 };
@@ -100,11 +98,8 @@ const Reply = ({ id, parts, pending, waitingSteps, ...renderers }: ReplyProps) =
 const textOf = (parts: ReadonlyArray<MessagePart>) =>
   parts.flatMap((part) => (part._tag === "Text" ? [part.text] : [])).join("\n\n");
 
-const NONE: ReadonlySet<string> = new Set();
-
 interface MessageProps extends Pick<ChatMessage, "id" | "role" | "parts">, Partial<ReplyRenderers> {
   readonly pending?: boolean;
-  readonly waitingSteps?: ReadonlySet<string> | undefined;
 }
 
 export const Message = ({
@@ -112,7 +107,6 @@ export const Message = ({
   role,
   parts,
   pending = false,
-  waitingSteps = NONE,
   renderLink = renderReference,
   ...renderers
 }: MessageProps) =>
@@ -123,12 +117,5 @@ export const Message = ({
       className="max-w-[80%] self-end rounded-lg bg-neutral px-3 py-2 chat-text whitespace-pre-line"
     />
   ) : (
-    <Reply
-      id={id}
-      parts={parts}
-      pending={pending}
-      waitingSteps={waitingSteps}
-      renderLink={renderLink}
-      {...renderers}
-    />
+    <Reply id={id} parts={parts} pending={pending} renderLink={renderLink} {...renderers} />
   );

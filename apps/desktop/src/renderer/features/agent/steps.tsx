@@ -1,5 +1,5 @@
 import { CommandLineIcon, PencilEdit01Icon, Search01Icon } from "@hugeicons-pro/core-stroke-rounded";
-import type { MessagePart } from "@starlight/client";
+import type { Approval, MessagePart } from "@starlight/client";
 import { Markdown, type RenderLink } from "@starlight/markdown";
 import { cn, Collapsible } from "@starlight/ui";
 import { createContext, memo, use } from "react";
@@ -64,10 +64,8 @@ const Summary = ({ steps }: { readonly steps: ReadonlyArray<Step> }) => {
   );
 };
 
-export const isRunning = (part: MessagePart) => part._tag === "Tool" && part.status === "running";
-
-const isWaiting = (step: Step, waitingSteps: ReadonlySet<string>) =>
-  step._tag === "Tool" && isRunning(step) && waitingSteps.has(step.id);
+export const isRunning = (part: MessagePart): part is ToolStep & { readonly status: "running" } =>
+  part._tag === "Tool" && part.status === "running";
 
 interface CurrentStepProps {
   readonly steps: ReadonlyArray<Step>;
@@ -104,19 +102,22 @@ const ToolLine = memo(({ step, waiting, renderLink }: ToolLineProps) => (
 
 export const StepsToggle = createContext(() => {});
 
+export const PendingApprovals = createContext<ReadonlyArray<Approval>>([]);
+
 const openSteps = new Set<string>();
 
 interface Props {
   readonly id: string;
   readonly steps: ReadonlyArray<Step>;
   readonly active: boolean;
-  readonly busy: boolean;
-  readonly waitingSteps: ReadonlySet<string>;
+  readonly anyRunning: boolean;
   readonly renderLink: RenderLink;
 }
 
-export const Steps = ({ id, steps, active, busy, waitingSteps, renderLink }: Props) => {
+export const Steps = ({ id, steps, active, anyRunning, renderLink }: Props) => {
   const onToggle = use(StepsToggle);
+  const approvals = use(PendingApprovals);
+  const isWaiting = (step: Step) => isRunning(step) && approvals.some(({ stepId }) => stepId === step.id);
   return (
     <Collapsible.Root
       defaultOpen={openSteps.has(id)}
@@ -127,8 +128,8 @@ export const Steps = ({ id, steps, active, busy, waitingSteps, renderLink }: Pro
       }}
     >
       <Collapsible.Trigger className="flex w-fit items-center gap-1 rounded-md text-left text-subtle select-none focus-ring">
-        {steps.some(isRunning) || (active && !busy) ? (
-          <CurrentStep steps={steps} waiting={steps.some((step) => isWaiting(step, waitingSteps))} />
+        {steps.some(isRunning) || (active && !anyRunning) ? (
+          <CurrentStep steps={steps} waiting={steps.some(isWaiting)} />
         ) : (
           <Summary steps={steps} />
         )}
@@ -138,12 +139,7 @@ export const Steps = ({ id, steps, active, busy, waitingSteps, renderLink }: Pro
         <div className="mt-2 flex flex-col gap-2 border-l border-default pl-3 text-subtle">
           {steps.map((step, index) =>
             step._tag === "Tool" ? (
-              <ToolLine
-                key={step.id}
-                step={step}
-                waiting={isWaiting(step, waitingSteps)}
-                renderLink={renderLink}
-              />
+              <ToolLine key={step.id} step={step} waiting={isWaiting(step)} renderLink={renderLink} />
             ) : (
               <StepLine key={index} look={THINKING}>
                 <div className="min-w-0 flex-1">
