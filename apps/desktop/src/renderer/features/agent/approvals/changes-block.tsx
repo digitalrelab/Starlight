@@ -1,6 +1,6 @@
 import { cn } from "@starlight/ui";
+import { well } from "#renderer/features/agent/well.ts";
 import { revealLines } from "#renderer/lib/hidden-characters.ts";
-import { well } from "./well.ts";
 
 const toneOf = (line: string) => {
   if (line.startsWith("+")) return "bg-success text-success";

@@ -26,14 +26,13 @@ const Panel = ({ className, ...props }: PanelProps) => (
   />
 );
 
-const Indicator = ({ className, ...props }: Omit<IconProps, "icon">) => (
+const Indicator = ({ className }: Pick<IconProps, "className">) => (
   <Icon
     icon={ArrowRight01Icon}
     className={cn(
       "text-subtle transition-transform duration-200 group-data-[panel-open]:rotate-90",
       className,
     )}
-    {...props}
   />
 );
 

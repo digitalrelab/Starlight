@@ -1,15 +1,14 @@
 import type { StepTitle, StepVerb } from "@starlight/client";
 import { Markdown, type RenderLink } from "@starlight/markdown";
-import { cn, Collapsible } from "@starlight/ui";
+import { cn } from "@starlight/ui";
 import { memo } from "react";
 import { revealLines } from "#renderer/lib/hidden-characters.ts";
-import { well } from "./approvals/well.ts";
 import { totalsOf } from "./edited-files-in.ts";
 import { LineCounts } from "./line-counts.tsx";
 import { FAILED, WAITING } from "./status-looks.ts";
-import { StepLine, type StepLook } from "./step-line.tsx";
+import { StepLine, type StepLook, StepToggle } from "./step-line.tsx";
 import { kindOf, type ToolStep } from "./step.ts";
-import { useTranscriptPanel } from "./use-transcript-panel.ts";
+import { well } from "./well.ts";
 
 const TENSES = {
   Check: { running: "Checking", done: "Checked" },
@@ -57,29 +56,28 @@ interface CommandLineProps extends StepProps {
 }
 
 const CommandLine = ({ step, waiting, title }: CommandLineProps) => {
-  const panel = useTranscriptPanel(step.id);
   const command = revealLines(title.command);
   return (
-    <Collapsible.Root {...panel}>
-      <Collapsible.Trigger className="group/toggle block max-w-full rounded-md text-left select-none focus-ring">
-        <StepLine as="span" look={lookOf(step, waiting)} toggles emphasized={waiting}>
+    <StepToggle
+      id={step.id}
+      line={
+        <StepLine look={lookOf(step, waiting)} emphasized={waiting}>
           <Verb verb="Run" step={step} waiting={waiting} />
           <span className="truncate font-mono">{command}</span>
           {title.withSecrets ? <span className="shrink-0 text-sm text-subtlest">with secrets</span> : null}
           <Outcome step={step} />
         </StepLine>
-      </Collapsible.Trigger>
-      <Collapsible.Panel>
-        <pre
-          className={cn(
-            well,
-            "mt-2 ml-6 px-3 py-2.5 font-mono wrap-anywhere whitespace-pre-wrap text-subtle select-text",
-          )}
-        >
-          {command}
-        </pre>
-      </Collapsible.Panel>
-    </Collapsible.Root>
+      }
+    >
+      <pre
+        className={cn(
+          well,
+          "mt-2 ml-step-indent px-3 py-2.5 font-mono text-base wrap-anywhere whitespace-pre-wrap text-subtle select-text",
+        )}
+      >
+        {command}
+      </pre>
+    </StepToggle>
   );
 };
 
@@ -99,7 +97,7 @@ export const ToolLine = memo(({ step, waiting, renderLink }: Props) => {
       ) : (
         <>
           <Verb verb={title.verb} step={step} waiting={waiting} />
-          <Markdown value={title.object} renderLink={renderLink} className="single-line" />
+          <Markdown value={title.object} renderLink={renderLink} className="single-line-markdown" />
         </>
       )}
       <Outcome step={step} />

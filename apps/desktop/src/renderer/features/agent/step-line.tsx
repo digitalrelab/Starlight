@@ -1,57 +1,74 @@
 import { cn, Collapsible, Icon, type IconProps } from "@starlight/ui";
-import type { ReactNode } from "react";
+import { createContext, type ReactNode, use } from "react";
+import { useTranscriptPanel } from "./use-transcript-panel.ts";
 
-const ICON_SIZE = 14;
+const InToggle = createContext(false);
 
 export interface StepLook {
   readonly icon: IconProps["icon"];
   readonly color?: string;
 }
 
-interface Props {
-  readonly as?: "div" | "span";
+interface LineProps {
   readonly look?: StepLook;
-  readonly toggles?: boolean;
   readonly emphasized?: boolean;
   readonly children: ReactNode;
 }
 
-export const StepLine = ({
-  as: Line = "div",
-  look,
-  toggles = false,
-  emphasized = false,
-  children,
-}: Props) => (
-  <Line
-    className={cn(
-      "flex gap-2.5 chat-text",
-      emphasized ? "text-default" : "text-subtle",
-      toggles && "group-hover/toggle:text-default",
-    )}
-  >
-    <span className="grid h-lh shrink-0 place-items-center *:col-start-1 *:row-start-1">
-      {look ? (
-        <Icon
-          icon={look.icon}
-          size={ICON_SIZE}
-          className={cn(
-            look.color ?? "text-subtlest",
-            toggles &&
-              "transition-opacity group-hover/toggle:opacity-0 group-focus-visible/toggle:opacity-0 group-data-[panel-open]/block:opacity-0",
-          )}
-        />
-      ) : null}
-      {toggles ? (
-        <Collapsible.Indicator
-          size={ICON_SIZE}
-          className={cn(
-            look &&
-              "opacity-0 transition group-hover/toggle:opacity-100 group-focus-visible/toggle:opacity-100 group-data-[panel-open]/block:opacity-100",
-          )}
-        />
-      ) : null}
-    </span>
-    <Line className="flex min-w-0 grow items-baseline gap-2">{children}</Line>
-  </Line>
-);
+export const StepLine = ({ look, emphasized = false, children }: LineProps) => {
+  const inToggle = use(InToggle);
+  const Line = inToggle ? "span" : "div";
+  return (
+    <Line
+      className={cn(
+        "flex chat-text group-hover/toggle:text-default",
+        emphasized ? "text-default" : "text-subtle",
+      )}
+    >
+      <span className="grid h-lh w-step-indent shrink-0 items-center *:col-start-1 *:row-start-1 *:size-step-icon">
+        {look ? (
+          <Icon
+            icon={look.icon}
+            className={cn(
+              "transition-opacity group-hover/toggle:opacity-0 group-focus-visible/toggle:opacity-0 group-data-[panel-open]/open-arrow:opacity-0",
+              look.color ?? "text-subtlest",
+            )}
+          />
+        ) : null}
+        {inToggle ? (
+          <Collapsible.Indicator
+            className={cn(
+              look &&
+                "opacity-0 transition group-hover/toggle:opacity-100 group-focus-visible/toggle:opacity-100 group-data-[panel-open]/open-arrow:opacity-100",
+            )}
+          />
+        ) : null}
+      </span>
+      <Line className="flex min-w-0 grow items-baseline gap-2">{children}</Line>
+    </Line>
+  );
+};
+
+interface ToggleProps {
+  readonly id: string;
+  readonly line: ReactNode;
+  readonly showsArrowWhenOpen?: boolean;
+  readonly children: ReactNode;
+}
+
+export const StepToggle = ({ id, line, showsArrowWhenOpen = false, children }: ToggleProps) => {
+  const panel = useTranscriptPanel(id);
+  return (
+    <Collapsible.Root {...panel}>
+      <Collapsible.Trigger
+        className={cn(
+          "group/toggle block max-w-full rounded-md text-left select-none focus-ring",
+          showsArrowWhenOpen && "group/open-arrow",
+        )}
+      >
+        <InToggle value>{line}</InToggle>
+      </Collapsible.Trigger>
+      <Collapsible.Panel>{children}</Collapsible.Panel>
+    </Collapsible.Root>
+  );
+};
