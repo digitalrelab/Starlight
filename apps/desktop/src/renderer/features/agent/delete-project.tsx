@@ -3,7 +3,7 @@ import type { Project } from "@starlight/client";
 import { Button, ConfirmDialog, Icon, Item } from "@starlight/ui";
 import { useMutation, useSuspenseQuery } from "@tanstack/react-query";
 import { useNavigate } from "@tanstack/react-router";
-import { useState } from "react";
+import { createContext, type ReactNode, use, useState } from "react";
 import { forgetProject } from "#renderer/features/projects/project-memory.ts";
 import { useToastKeptCopies, useUnsavedCopies } from "#renderer/features/worktrees/use-unsaved-copies.ts";
 import { useStarlight } from "#renderer/lib/context.ts";
@@ -15,16 +15,19 @@ const messageOf = (chatCount: number, draftCount: number) => {
   return chatCount + draftCount > 0 ? `Includes ${formatChats(chatCount, draftCount)}. ${message}` : message;
 };
 
-export const DeleteProject = ({ project }: { readonly project: Project }) => {
-  const [confirming, setConfirming] = useState(false);
-  const { queries, mutations } = useStarlight();
-  const { data: chatIds } = useSuspenseQuery({
-    ...queries.chats(),
-    select: (all) => all.filter(({ projectId }) => projectId === project.id).map(({ id }) => id),
-  });
-  const { unsaved, notice } = useUnsavedCopies(chatIds, confirming);
+interface Deletion {
+  readonly project: Project;
+  readonly chatIds: ReadonlyArray<string>;
+  readonly message: string;
+}
+
+const ConfirmDeleteProject = createContext<((deletion: Deletion) => void) | null>(null);
+
+export const DeleteProjectProvider = ({ children }: { readonly children: ReactNode }) => {
+  const [deletion, setDeletion] = useState<Deletion | null>(null);
+  const { mutations } = useStarlight();
+  const { unsaved, notice } = useUnsavedCopies(deletion?.chatIds ?? [], deletion !== null);
   const toastKept = useToastKeptCopies();
-  const draftCount = useDraftChats().filter(({ projectId }) => projectId === project.id).length;
   const remove = useMutation({
     ...mutations.deleteProject(),
     meta: { failure: "Couldn’t delete the project" },
@@ -37,9 +40,41 @@ export const DeleteProject = ({ project }: { readonly project: Project }) => {
   });
   const navigate = useNavigate();
   const confirm = async (discard: ReadonlyArray<string>) => {
+    if (!deletion) return;
     await navigate({ to: "/settings" });
-    remove.mutate({ projectId: project.id, discard });
+    remove.mutate({ projectId: deletion.project.id, discard });
   };
+
+  return (
+    <ConfirmDeleteProject value={setDeletion}>
+      {children}
+      <ConfirmDialog
+        open={deletion !== null}
+        onOpenChange={() => setDeletion(null)}
+        action="Delete project"
+        subject={deletion?.project.name ?? ""}
+        message={deletion ? `${deletion.message}${notice}` : ""}
+        icon={Delete02Icon}
+        onConfirm={() => confirm([])}
+        alternative={
+          unsaved.length > 0
+            ? { action: "Delete unsaved work too", onConfirm: () => confirm(unsaved) }
+            : undefined
+        }
+      />
+    </ConfirmDeleteProject>
+  );
+};
+
+export const DeleteProject = ({ project }: { readonly project: Project }) => {
+  const confirm = use(ConfirmDeleteProject);
+  if (confirm === null) throw new Error("DeleteProject needs a DeleteProjectProvider");
+  const { queries } = useStarlight();
+  const { data: chatIds } = useSuspenseQuery({
+    ...queries.chats(),
+    select: (all) => all.filter(({ projectId }) => projectId === project.id).map(({ id }) => id),
+  });
+  const draftCount = useDraftChats().filter(({ projectId }) => projectId === project.id).length;
 
   return (
     <Item.Group title="Danger zone">
@@ -51,26 +86,15 @@ export const DeleteProject = ({ project }: { readonly project: Project }) => {
               Its chats and drafts are deleted too, but your original files aren’t
             </Item.Description>
           </Item.Content>
-          <Button intent="secondary" onClick={() => setConfirming(true)}>
+          <Button
+            intent="secondary"
+            onClick={() => confirm({ project, chatIds, message: messageOf(chatIds.length, draftCount) })}
+          >
             <Icon icon={Delete02Icon} />
             Delete…
           </Button>
         </Item.Root>
       </Item.List>
-      <ConfirmDialog
-        open={confirming}
-        onOpenChange={setConfirming}
-        action="Delete project"
-        subject={project.name}
-        message={`${messageOf(chatIds.length, draftCount)}${notice}`}
-        icon={Delete02Icon}
-        onConfirm={() => confirm([])}
-        alternative={
-          unsaved.length > 0
-            ? { action: "Delete unsaved work too", onConfirm: () => confirm(unsaved) }
-            : undefined
-        }
-      />
     </Item.Group>
   );
 };

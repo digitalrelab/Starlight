@@ -352,7 +352,6 @@ export class Chats extends Context.Service<
           const toolkit = yield* agentTools.forChat({
             id,
             workingProjectId,
-            separate: workingProjectId !== chat.projectId,
             directory: Option.map(workspace, ({ directory }) => directory),
           });
           yield* driver.respond({ prompt, session, model, toolkit, workspace }).pipe(

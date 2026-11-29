@@ -28,6 +28,7 @@ import { Worktrees } from "./worktrees.ts";
 
 export * from "./agent-access/approvals.ts";
 export * from "./agent-tools/agent-tools.ts";
+export * from "./agent-tools/instructions.ts";
 export * from "./agents.ts";
 export * from "./entry-index.ts";
 export * from "./ignore-rules.ts";

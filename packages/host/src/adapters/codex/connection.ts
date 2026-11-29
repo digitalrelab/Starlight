@@ -40,6 +40,18 @@ export interface Connection {
   readonly endedTurns: Set<string>;
 }
 
+export const perConnection = <A>(load: (connection: Connection) => Promise<A>) => {
+  const loads = new WeakMap<Connection, Promise<A>>();
+  return (connection: Connection) => {
+    const known = loads.get(connection);
+    if (known) return known;
+    const loading = load(connection);
+    loads.set(connection, loading);
+    void loading.catch(() => loads.delete(connection));
+    return loading;
+  };
+};
+
 const handshake = async (server: AppServer, workingDirectory: string): Promise<Connection> => {
   const { version, home } = await server.initialize();
   const permissions = isNewer(ENFORCES_PERMISSIONS_SINCE, version) ? null : NO_FILE_ACCESS;
@@ -52,6 +64,7 @@ const handshake = async (server: AppServer, workingDirectory: string): Promise<C
       notify: [],
       web_search: "disabled",
       project_doc_max_bytes: 0,
+      developer_instructions: "",
       ...off([
         "skills.include_instructions",
         ...DISABLED_FEATURES.map((feature) => `features.${feature}`),

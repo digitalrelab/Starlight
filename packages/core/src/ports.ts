@@ -560,7 +560,6 @@ export interface AgentStep {
 }
 
 export interface AgentToolkit {
-  readonly instructions: string;
   readonly tools: ReadonlyArray<AgentTool>;
   readonly call: (name: string, input: unknown, stepId: string | null) => Effect.Effect<AgentToolResult>;
   readonly step: (name: string, input: unknown) => Effect.Effect<AgentStep>;
@@ -569,6 +568,8 @@ export interface AgentToolkit {
 export interface AgentWorkspace {
   readonly directory: string;
   readonly folders: ReadonlyArray<string>;
+  readonly coding: boolean;
+  readonly separate: boolean;
   readonly unrestricted: boolean;
   readonly approve: (action: AgentAction, stepId: string) => Effect.Effect<boolean>;
 }

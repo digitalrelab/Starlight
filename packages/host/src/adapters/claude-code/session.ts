@@ -4,14 +4,15 @@ import {
   type CanUseTool,
   type EffortLevel,
   type HookCallback,
+  type Options,
   type SDKMessage,
   type SDKUserMessage,
   startup,
 } from "@anthropic-ai/claude-agent-sdk";
 import type { ModelChoice } from "@starlight/contracts";
-import type { AgentToolkit, AgentWorkspace } from "@starlight/core";
+import { agentInstructionsFor, type AgentToolkit, type AgentWorkspace } from "@starlight/core";
 import { Effect, Option } from "effect";
-import { instructionsFor } from "#adapters/agent.ts";
+import { isCoding } from "#adapters/agent.ts";
 import { makeStop } from "#adapters/stop-process.ts";
 import { actionOf, WORKSPACE_TOOLS } from "./actions.ts";
 import { isEffort } from "./models.ts";
@@ -45,8 +46,15 @@ const createInput = () => {
 
 export const setupKey = Option.match({
   onNone: () => "",
-  onSome: ({ folders }: AgentWorkspace) => JSON.stringify(folders),
+  onSome: ({ folders, coding }: AgentWorkspace) => JSON.stringify([folders, coding]),
 });
+
+const systemPromptFor = (workspace: Option.Option<AgentWorkspace>): NonNullable<Options["systemPrompt"]> => {
+  const instructions = agentInstructionsFor(workspace);
+  return isCoding(workspace)
+    ? { type: "preset", preset: "claude_code", append: instructions, snapshot: false }
+    : { type: "custom", prompt: instructions, snapshot: false };
+};
 
 const REFUSED = { behavior: "deny", message: "This wasn't allowed." } as const;
 
@@ -104,9 +112,12 @@ export const openSession = async (
       },
       pathToClaudeCodeExecutable: executable,
       ...permissions,
-      systemPrompt: instructionsFor(initial),
+      systemPrompt: systemPromptFor(initial),
       settingSources: [],
-      settings: { attribution: { commit: "", pr: "", sessionUrl: false } },
+      settings: {
+        attribution: { commit: "", pr: "", sessionUrl: false },
+        autoMemoryEnabled: false,
+      },
       includePartialMessages: true,
       thinking: { type: "adaptive", display: "summarized" },
       ...(resume === undefined ? {} : { resume }),
