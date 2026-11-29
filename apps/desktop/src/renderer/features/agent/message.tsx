@@ -29,13 +29,18 @@ const blocksOf = (parts: ReadonlyArray<MessagePart>) => {
   return blocks;
 };
 
-const Pause = ({ last }: { readonly last: MessagePart | undefined }) => {
+interface PauseProps {
+  readonly last: MessagePart | undefined;
+  readonly anyRunning: boolean;
+}
+
+const Pause = ({ last, anyRunning }: PauseProps) => {
   const quiet = useQuiet(last);
   const paused =
     last === undefined ||
     (last._tag === "Image" && last.state._tag !== "Generating") ||
     (last._tag === "Text" && quiet);
-  return paused ? <Activity /> : null;
+  return paused && !anyRunning ? <Activity /> : null;
 };
 
 interface ReplyRenderers extends TextRenderers {
@@ -90,7 +95,7 @@ const Reply = ({ id, parts, pending, ...renderers }: ReplyProps) => {
           <ReplyPart key={block.start} part={block.part} streaming={active} {...renderers} />
         );
       })}
-      {pending && !anyRunning ? <Pause last={shown.at(-1)} /> : null}
+      {pending ? <Pause last={shown.at(-1)} anyRunning={anyRunning} /> : null}
     </div>
   );
 };

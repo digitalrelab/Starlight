@@ -69,13 +69,16 @@ export const isRunning = (part: MessagePart): part is ToolStep & { readonly stat
 
 interface CurrentStepProps {
   readonly steps: ReadonlyArray<Step>;
+  readonly anyRunning: boolean;
   readonly waiting: boolean;
 }
 
-const CurrentStep = ({ steps, waiting }: CurrentStepProps) => {
+const CurrentStep = ({ steps, anyRunning, waiting }: CurrentStepProps) => {
   const last = steps.at(-1);
   const quiet = useQuiet(last);
-  const current = steps.findLast(isRunning) ?? (quiet ? undefined : last);
+  const running = steps.findLast(isRunning);
+  if (anyRunning && !running) return <Summary steps={steps} />;
+  const current = running ?? (quiet ? undefined : last);
   return <Activity waiting={waiting} look={current?._tag === "Tool" ? kindOf(current) : undefined} />;
 };
 
@@ -128,8 +131,8 @@ export const Steps = ({ id, steps, active, anyRunning, renderLink }: Props) => {
       }}
     >
       <Collapsible.Trigger className="flex w-fit items-center gap-1 rounded-md text-left text-subtle select-none focus-ring">
-        {steps.some(isRunning) || (active && !anyRunning) ? (
-          <CurrentStep steps={steps} waiting={steps.some(isWaiting)} />
+        {active || steps.some(isRunning) ? (
+          <CurrentStep steps={steps} anyRunning={anyRunning} waiting={steps.some(isWaiting)} />
         ) : (
           <Summary steps={steps} />
         )}
