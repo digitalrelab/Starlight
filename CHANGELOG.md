@@ -1,5 +1,24 @@
 # Changelog
 
+## [0.18.0](https://github.com/digitalrelab/Starlight/compare/v0.17.0...v0.18.0) (2026-11-29)
+
+
+### Features
+
+* **agent:** find more of a project's repositories, and help agents use the right one ([#271](https://github.com/digitalrelab/Starlight/issues/271)) ([7f06236](https://github.com/digitalrelab/Starlight/commit/7f06236791b0eb37410126eac58cc2b3c13ee5d7))
+* **projects:** delete a project's chats and drafts along with it ([#270](https://github.com/digitalrelab/Starlight/issues/270)) ([c053ee7](https://github.com/digitalrelab/Starlight/commit/c053ee7cd9ef9682d13277ecd1231e52fc4f8755))
+
+
+### Bug Fixes
+
+* **agent:** finish cleaning up deleted chats after a restart ([#272](https://github.com/digitalrelab/Starlight/issues/272)) ([6792f0a](https://github.com/digitalrelab/Starlight/commit/6792f0a4873387b74089dd15db2d8d8358bc06c0))
+* **agent:** keep a prompt's text and buttons still while its panel slides ([#268](https://github.com/digitalrelab/Starlight/issues/268)) ([62e1f50](https://github.com/digitalrelab/Starlight/commit/62e1f502286e1631c4be8ffce3d26b763ad81127))
+* **agent:** keep the latest message in view when you type a long reply or shrink the window ([#277](https://github.com/digitalrelab/Starlight/issues/277)) ([9f19d05](https://github.com/digitalrelab/Starlight/commit/9f19d0510856e6d3f75c73597670e1bd4b028c7d))
+* **agent:** shorten the chat title and warning when you delete a chat ([#267](https://github.com/digitalrelab/Starlight/issues/267)) ([255fb6a](https://github.com/digitalrelab/Starlight/commit/255fb6ae9d1bb7ce9ac4b3c0febacdd797b93142))
+* **agent:** show the whole outline around a selected mention in the composer ([#264](https://github.com/digitalrelab/Starlight/issues/264)) ([ef95127](https://github.com/digitalrelab/Starlight/commit/ef95127c28553f755fc52d0d10ed28da34997aed))
+* **agent:** stop Claude from adding its credit to commits and pull requests ([#273](https://github.com/digitalrelab/Starlight/issues/273)) ([8b58947](https://github.com/digitalrelab/Starlight/commit/8b589479f1f9aa709d8186dc39c90747ead723d8))
+* **host:** stop Codex, installers and commands that ignore requests to stop ([#276](https://github.com/digitalrelab/Starlight/issues/276)) ([4f779b6](https://github.com/digitalrelab/Starlight/commit/4f779b603e160c6fea5cd9881bdb5d6bf02b21d0))
+
 ## [0.17.0](https://github.com/digitalrelab/Starlight/compare/v0.16.0...v0.17.0) (2026-11-29)
 
 
