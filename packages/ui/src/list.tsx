@@ -1,12 +1,13 @@
 import { cn } from "cn";
 import type { PointerEvent, ReactNode } from "react";
+import { groupLabel } from "./group-label.ts";
 import { popupSurface } from "./popup.ts";
 
 export const listPopup = cn(popupSurface, "min-w-48 max-w-80");
 
 export const listBody = "flex flex-col p-1.5";
 
-export const listGroupLabel = "flex h-7 items-center px-2 text-sm text-subtlest";
+export const listGroupLabel = cn("flex h-7 items-center px-2", groupLabel);
 
 export const listItem =
   "flex min-h-8 shrink-0 items-center gap-2 rounded-md px-2 text-subtle outline-none select-none data-[highlighted]:bg-neutral data-[highlighted]:text-default";

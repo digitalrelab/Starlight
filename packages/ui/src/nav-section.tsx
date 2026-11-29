@@ -1,4 +1,5 @@
 import type { ReactNode } from "react";
+import { groupLabel } from "./group-label.ts";
 import { type NavMenu, NavMenuButton } from "./nav-menu.tsx";
 
 interface HeadingProps {
@@ -8,7 +9,7 @@ interface HeadingProps {
 
 export const NavHeading = ({ title, menu }: HeadingProps) => (
   <div className="group/nav flex h-control items-center justify-between pr-1 pl-2">
-    <h2 className="text-xs font-medium text-subtle">{title}</h2>
+    <h2 className={groupLabel}>{title}</h2>
     {menu ? <NavMenuButton menu={menu} /> : null}
   </div>
 );
