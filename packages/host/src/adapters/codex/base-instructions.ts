@@ -9,7 +9,7 @@ const CATALOG_LIMIT = 16 * 1024 * 1024;
 const SANDBOX_INSTRUCTIONS =
   "If your commands run in a read-only sandbox without network access, the user can allow any command to run outside it. When a command in that sandbox needs to change files or use the network, run it with sandbox_permissions set to require_escalated, so Starlight asks the user. Do this the first time, without trying the sandbox first. Never say that the sandbox stops you from doing something before you've asked this way.";
 
-const LATEST_INSTRUCTIONS =
+const PRECEDENCE_INSTRUCTIONS =
   "These instructions replace any earlier ones about your role, this project and your access to it.";
 
 const Catalog = Schema.fromJsonString(
@@ -38,16 +38,16 @@ const codingPromptFor = (connection: Connection, model: string) =>
     Effect.option,
   );
 
-export const baseInstructionsFor = (
+export const baseInstructionsFor = Effect.fnUntraced(function* (
   connection: Connection,
   model: string,
   workspace: Option.Option<AgentWorkspace>,
-) =>
-  Effect.map(isCoding(workspace) ? codingPromptFor(connection, model) : Effect.succeedNone, (codingPrompt) =>
-    [
-      ...Option.toArray(codingPrompt),
-      agentInstructionsFor(workspace),
-      ...(Option.isSome(workspace) ? [SANDBOX_INSTRUCTIONS] : []),
-      LATEST_INSTRUCTIONS,
-    ].join("\n\n"),
-  );
+) {
+  const codingPrompt = isCoding(workspace) ? yield* codingPromptFor(connection, model) : Option.none();
+  return [
+    ...Option.toArray(codingPrompt),
+    agentInstructionsFor(workspace),
+    ...(Option.isSome(workspace) ? [SANDBOX_INSTRUCTIONS] : []),
+    PRECEDENCE_INSTRUCTIONS,
+  ].join("\n\n");
+});
