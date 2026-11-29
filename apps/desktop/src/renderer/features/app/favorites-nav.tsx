@@ -1,3 +1,4 @@
+import { BubbleChatIcon } from "@hugeicons-pro/core-stroke-rounded";
 import { entryReference, type Favorite, type Project, referenceUrl } from "@starlight/client";
 import { NavItem, NavSection } from "@starlight/ui";
 import { useSuspenseQuery } from "@tanstack/react-query";
@@ -49,7 +50,9 @@ export const FavoritesNav = ({ project }: { readonly project: Project }) => {
     const key = referenceUrl(favorite);
     return favorite._tag === "Entry"
       ? [<EntryItem key={key} project={project} favorite={favorite} current={key === current} />]
-      : chats.filter(({ id }) => id === favorite.id).map((chat) => <ChatItem key={key} chat={chat} />);
+      : chats
+          .filter(({ id }) => id === favorite.id)
+          .map((chat) => <ChatItem key={key} chat={chat} idleIcon={BubbleChatIcon} />);
   });
 
   return items.length > 0 ? <NavSection title="Favorites">{items}</NavSection> : null;

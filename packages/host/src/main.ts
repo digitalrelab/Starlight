@@ -16,6 +16,7 @@ import {
   SourceDrivers,
 } from "@starlight/core";
 import { Effect, Layer, Option, Queue, Schema } from "effect";
+import { AppBadgeLive } from "./adapters/app-badge.ts";
 import { ChatImageStoreLive } from "./adapters/chat-images.ts";
 import { makeClaudeCodeDriver } from "./adapters/claude-code/index.ts";
 import { makeCodexDriver } from "./adapters/codex/index.ts";
@@ -75,7 +76,7 @@ const SourceDriversLive = Layer.effect(SourceDrivers)(
   }),
 );
 
-const DesktopPortsLive = Layer.mergeAll(SourceDriversLive, RenditionsLive).pipe(
+const DesktopPortsLive = Layer.mergeAll(SourceDriversLive, RenditionsLive, AppBadgeLive).pipe(
   Layer.provide(DesktopLive(() => desktopPort.promise)),
 );
 

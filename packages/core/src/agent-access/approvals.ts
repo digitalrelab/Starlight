@@ -67,6 +67,7 @@ export class Approvals extends Context.Service<
     readonly pending: (chatId: ChatId) => ReadonlyArray<Approval>;
     readonly forget: (chatId: ChatId) => Effect.Effect<void>;
     readonly changes: Stream.Stream<ChatId>;
+    readonly waitingChatCount: Stream.Stream<number>;
   }
 >()("@starlight/core/Approvals") {
   static readonly layer = Layer.effect(Approvals)(
@@ -169,6 +170,10 @@ export class Approvals extends Context.Service<
           [...waiting.values()].flatMap((pending) => (pending.chatId === chatId ? [pending.approval] : [])),
         forget: (chatId) => Effect.sync(() => void repeats.delete(chatId)),
         changes: Stream.fromPubSub(changes),
+        waitingChatCount: Stream.fromPubSub(changes).pipe(
+          Stream.map(() => new Set([...waiting.values()].map(({ chatId }) => chatId)).size),
+          Stream.changes,
+        ),
       });
     }),
   );

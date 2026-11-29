@@ -1,6 +1,7 @@
 import { RefreshDotIcon } from "@hugeicons-pro/core-stroke-rounded";
 import {
   cn,
+  CornerDot,
   IconButton,
   Popover,
   PopoverContent,
@@ -42,9 +43,7 @@ export const UpdateButton = ({ className }: { readonly className?: string }) => 
             className="pointer-events-none absolute inset-0 size-full text-brand"
           />
         ) : null}
-        {update.status === "ready" ? (
-          <span className="pointer-events-none absolute top-0.5 right-0.5 size-2 rounded-full bg-brand-bold ring-2 ring-(--background-color-surface-sunken)" />
-        ) : null}
+        {update.status === "ready" ? <CornerDot className="bg-brand-bold" /> : null}
       </span>
       <PopoverContent
         side="top"
