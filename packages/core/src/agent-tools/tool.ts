@@ -10,6 +10,7 @@ import type { AgentToolResult } from "#ports.ts";
 
 export interface AgentChat {
   readonly projectId: ProjectId;
+  readonly canEdit: boolean;
   readonly repositories: Effect.Effect<ReadonlyArray<ChatRepository>>;
 }
 

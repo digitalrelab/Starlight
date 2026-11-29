@@ -1,4 +1,5 @@
 import type {
+  AgentAction,
   Actor,
   AgentProviderId,
   AgentModel,
@@ -8,6 +9,7 @@ import type {
   ChatSummary,
   SettledChatStatus,
   Chat,
+  ChatAccess,
   ChatId,
   ChatRepository,
   Condition,
@@ -114,6 +116,7 @@ export interface Processor<A> {
 
 export interface SourceDriver {
   readonly canonicalize: (id: EntryId) => Effect.Effect<EntryId, SourceError>;
+  readonly destinationOf: (id: EntryId) => Effect.Effect<EntryId, SourceError>;
   readonly contains: (root: EntryId, id: EntryId) => boolean;
   readonly parent: (id: EntryId) => EntryId;
   readonly resolve: (directory: EntryId, path: string) => EntryId;
@@ -477,11 +480,19 @@ export interface AgentToolkit {
   readonly title: (name: string, input: unknown) => Effect.Effect<Option.Option<string>>;
 }
 
+export interface AgentWorkspace {
+  readonly directory: string;
+  readonly folders: ReadonlyArray<string>;
+  readonly unrestricted: boolean;
+  readonly approve: (action: AgentAction) => Effect.Effect<boolean>;
+}
+
 export interface AgentTurnInput {
   readonly prompt: string;
   readonly session: Option.Option<string>;
   readonly model: ModelChoice;
   readonly toolkit: Option.Option<AgentToolkit>;
+  readonly workspace: Option.Option<AgentWorkspace>;
 }
 
 export type AgentTurnEvent =
@@ -489,6 +500,7 @@ export type AgentTurnEvent =
   | { readonly _tag: "ThinkingStarted" }
   | { readonly _tag: "ThinkingAppended"; readonly text: string }
   | { readonly _tag: "ToolStarted"; readonly id: string; readonly name: string; readonly input: unknown }
+  | { readonly _tag: "ActionStarted"; readonly id: string; readonly action: AgentAction }
   | { readonly _tag: "ToolFinished"; readonly id: string; readonly failed: boolean }
   | { readonly _tag: "SessionOpened"; readonly session: string };
 
@@ -537,6 +549,7 @@ export class ChatStore extends Context.Service<
     readonly create: (input: {
       readonly projectId: ProjectId | null;
       readonly model: ModelChoice;
+      readonly access: ChatAccess;
       readonly title: string;
       readonly repositories: ReadonlyArray<ChatRepository>;
     }) => Effect.Effect<Chat>;
@@ -551,6 +564,7 @@ export class ChatStore extends Context.Service<
     readonly unfinished: Effect.Effect<ReadonlyArray<UnfinishedReply>>;
     readonly saveSession: (id: ChatId, session: string) => Effect.Effect<void>;
     readonly saveModel: (id: ChatId, model: ModelChoice) => Effect.Effect<void>;
+    readonly saveAccess: (id: ChatId, access: ChatAccess) => Effect.Effect<void>;
     readonly rename: (id: ChatId, title: string) => Effect.Effect<void>;
     readonly remove: (id: ChatId) => Effect.Effect<void>;
   }

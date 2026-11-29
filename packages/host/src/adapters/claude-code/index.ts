@@ -39,10 +39,10 @@ const status = readStatus({
 });
 
 export const makeClaudeCodeDriver = (workingDirectory: string): AgentProviderDriver => {
-  const pool = makePool(async (resume) => {
+  const pool = makePool(async (resume, workspace) => {
     const executable = await Effect.runPromise(findExecutable);
     if (Option.isNone(executable)) throw new Error("Claude Code isn't installed.");
-    return openSession(executable.value, workingDirectory, resume);
+    return openSession(executable.value, workingDirectory, resume, workspace);
   });
   const models = makeModels(pool);
   return {
@@ -67,7 +67,7 @@ export const makeClaudeCodeDriver = (workingDirectory: string): AgentProviderDri
     }),
     forget: (session) =>
       Effect.sync(() => pool.forget(session)).pipe(
-        Effect.andThen(Effect.tryPromise(() => deleteSession(session, { dir: workingDirectory }))),
+        Effect.andThen(Effect.tryPromise(() => deleteSession(session))),
         Effect.catch((error) => Effect.logWarning("Claude Code session could not be deleted", error)),
       ),
     respond: respond(pool),

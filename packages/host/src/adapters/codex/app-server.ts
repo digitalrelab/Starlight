@@ -4,18 +4,18 @@ import {
   type Method,
   type Notification,
   type Reply,
-  type ToolRequest,
+  type ServerRequest,
   fault,
   readFailure,
   readMessage,
   readNotification,
   readReply,
-  readToolRequest,
+  readServerRequest,
 } from "./protocol.ts";
 
 const STOPPED = "Codex stopped.";
 
-export type Answerer = (request: ToolRequest) => Promise<unknown> | undefined;
+export type Answerer = (request: ServerRequest) => Promise<unknown> | undefined;
 
 const subscribe =
   <A>(subscribers: Set<A>) =>
@@ -55,7 +55,7 @@ export const startAppServer = (executable: string) => {
   };
 
   const answerOf = (method: string, params: unknown) => {
-    const request = readToolRequest({ method, params });
+    const request = readServerRequest({ method, params });
     if (!request) return undefined;
     for (const answerer of answerers) {
       const answer = answerer(request);

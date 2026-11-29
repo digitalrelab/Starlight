@@ -13,7 +13,7 @@ import {
   writeFile,
 } from "node:fs/promises";
 import { tmpdir } from "node:os";
-import { basename, dirname, join, relative, resolve, sep } from "node:path";
+import { basename, dirname, isAbsolute, join, relative, resolve, sep } from "node:path";
 import { getEventsSince, subscribe, writeSnapshot } from "@parcel/watcher";
 import { type CreatableKind, EntryId, type SourceKey } from "@starlight/contracts";
 import {
@@ -95,6 +95,12 @@ const lstatIfPresent = (path: string) =>
     if (error.code === "ENOENT") return undefined;
     throw error;
   });
+
+const destinationOf = async (path: string): Promise<string> => {
+  if (!isAbsolute(path)) throw new Error(`Not a full path: ${path}`);
+  if (await lstatIfPresent(path)) return realpath(path);
+  return join(await destinationOf(dirname(path)), basename(path));
+};
 
 const attempt = <A>(id: EntryId, task: () => Promise<A>) =>
   Effect.tryPromise({ try: task, catch: toSourceError(id) });
@@ -193,6 +199,11 @@ export const makeLocalSource = (desktop: Desktop["Service"]): SourceDriver => {
     canonicalize: (id) =>
       Effect.tryPromise({ try: () => realpath(id), catch: toSourceError(id) }).pipe(
         Effect.map((path) => EntryId.make(path)),
+      ),
+    destinationOf: (id) =>
+      Effect.map(
+        attempt(id, () => destinationOf(id)),
+        (path) => EntryId.make(path),
       ),
     contains: isWithin,
     parent: (id) => EntryId.make(dirname(id)),

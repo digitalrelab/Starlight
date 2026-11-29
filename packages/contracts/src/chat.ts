@@ -1,4 +1,5 @@
 import { Schema } from "effect";
+import { Approval, ChatAccess } from "./access.ts";
 import { AgentProviderId, ModelId } from "./agent.ts";
 import { EntryRef, ProjectId } from "./ids.ts";
 import { RepositoryId } from "./repository.ts";
@@ -12,6 +13,7 @@ export const Chat = Schema.Struct({
   provider: AgentProviderId,
   model: Schema.NullOr(ModelId),
   effort: Schema.NullOr(Schema.String),
+  access: ChatAccess,
   title: Schema.String,
   createdAt: Schema.Number,
   updatedAt: Schema.Number,
@@ -21,7 +23,7 @@ export type Chat = typeof Chat.Type;
 export const SettledChatStatus = Schema.Literals(["idle", "unread", "failed"]);
 export type SettledChatStatus = typeof SettledChatStatus.Type;
 
-export const ChatStatus = Schema.Literals(["replying", ...SettledChatStatus.literals]);
+export const ChatStatus = Schema.Literals(["waiting", "replying", ...SettledChatStatus.literals]);
 export type ChatStatus = typeof ChatStatus.Type;
 
 export const ChatSummary = Schema.Struct({ ...Chat.fields, status: ChatStatus });
@@ -112,6 +114,7 @@ export const ChatDetail = Schema.Struct({
   repositories: Schema.Array(ChatRepository),
   messages: Schema.Array(ChatMessage),
   draft: Schema.NullOr(Draft),
+  approvals: Schema.Array(Approval),
 });
 export type ChatDetail = typeof ChatDetail.Type;
 
@@ -125,6 +128,8 @@ export const ChatEvent = Schema.Union([
   }),
   Schema.TaggedStruct("MessageChanged", { message: ChatMessage }),
   Schema.TaggedStruct("RepositoriesChanged", { repositories: Schema.Array(ChatRepository) }),
+  Schema.TaggedStruct("AccessChanged", { access: ChatAccess }),
+  Schema.TaggedStruct("ApprovalsChanged", { approvals: Schema.Array(Approval) }),
 ]);
 export type ChatEvent = typeof ChatEvent.Type;
 

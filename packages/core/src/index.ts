@@ -1,4 +1,5 @@
 import { Layer } from "effect";
+import { Approvals } from "./agent-access/approvals.ts";
 import { AgentTools } from "./agent-tools/agent-tools.ts";
 import { AgentProviders } from "./agents.ts";
 import { EntryIndex } from "./entry-index.ts";
@@ -18,6 +19,7 @@ import { EntrySearch } from "./search.ts";
 import { SourceWatch } from "./source-watch.ts";
 import { Usage, UsageSamplerLive } from "./usage.ts";
 
+export * from "./agent-access/approvals.ts";
 export * from "./agent-tools/agent-tools.ts";
 export * from "./agents.ts";
 export * from "./entry-index.ts";
@@ -45,7 +47,7 @@ export const CoreLive = Layer.mergeAll(
   FavoriteFollowerLive,
 ).pipe(
   Layer.provideMerge(Usage.layer),
-  Layer.provideMerge(Chats.layer.pipe(Layer.provide(AgentTools.layer))),
+  Layer.provideMerge(Chats.layer.pipe(Layer.provide([AgentTools.layer, Approvals.layer]))),
   Layer.provideMerge(Layer.mergeAll(Entries.layer, Files.layer, References.layer)),
   Layer.provideMerge(Layer.mergeAll(Favorites.layer, Repositories.layer)),
   Layer.provideMerge(EntrySearch.layer),

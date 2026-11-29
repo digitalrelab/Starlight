@@ -6,6 +6,8 @@ import { RepositoryPicker } from "#renderer/features/repositories/repository-pic
 import { PageHeader } from "#renderer/features/shell/page-header.tsx";
 import { chatLink } from "#renderer/features/navigation/chat-links.ts";
 import { useStarlight } from "#renderer/lib/context.ts";
+import { draftAccess, useDraftAccess } from "./access.ts";
+import { AccessPicker } from "./access-picker.tsx";
 import { chatDraft, useKeepDraftChatOnLeave } from "./chat-drafts.ts";
 import { draftRepositories, useDraftRepositories } from "./draft-repositories.ts";
 import { ModelComposer } from "./model-composer.tsx";
@@ -23,6 +25,8 @@ export const NewChat = ({ project, draftId }: Props) => {
   const [id] = useState(() => draftId ?? crypto.randomUUID());
   useKeepDraftChatOnLeave(id, projectId);
   const repositories = useDraftRepositories(id, project);
+  const chosenAccess = useDraftAccess(id);
+  const access = projectId === null ? "read" : chosenAccess;
 
   return (
     <>
@@ -41,16 +45,19 @@ export const NewChat = ({ project, draftId }: Props) => {
           placeholder="Ask Starlight…"
           context={
             projectId === null ? null : (
-              <RepositoryPicker
-                projectId={projectId}
-                value={repositories}
-                onChange={draftRepositories(id).set}
-              />
+              <>
+                <AccessPicker value={access} onChange={draftAccess(id).set} />
+                <RepositoryPicker
+                  projectId={projectId}
+                  value={repositories}
+                  onChange={draftRepositories(id).set}
+                />
+              </>
             )
           }
           onSubmit={(message, model) =>
             start
-              .mutateAsync({ projectId, text: message, model, repositories })
+              .mutateAsync({ projectId, text: message, model, access, repositories })
               .then((chat) => navigate(chatLink(chat)))
           }
         />

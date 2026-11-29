@@ -2,11 +2,7 @@ import type { GitSetting, Repository } from "@starlight/client";
 import { Button, ScrollArea } from "@starlight/ui";
 import { useMutation } from "@tanstack/react-query";
 import { useStarlight } from "#renderer/lib/context.ts";
-
-const HIDDEN_CHARACTERS = /[[\p{C}\p{Z}\p{Default_Ignorable_Code_Point}\u2800]--[ ]]/gv;
-
-const reveal = (text: string) =>
-  text.replace(HIDDEN_CHARACTERS, (character) => `\\u{${character.codePointAt(0)?.toString(16)}}`);
+import { reveal } from "#renderer/lib/hidden-characters.ts";
 
 interface Props {
   readonly repository: Pick<Repository, "id" | "name">;

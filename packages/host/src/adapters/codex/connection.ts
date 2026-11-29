@@ -1,3 +1,5 @@
+import { dirname } from "node:path";
+import type { AgentWorkspace } from "@starlight/core";
 import { Effect, Option } from "effect";
 import { findCommand } from "#adapters/executable.ts";
 import { type AppServer, startAppServer } from "./app-server.ts";
@@ -15,9 +17,10 @@ const DISABLED_FEATURES = [
   "multi_agent",
   "realtime_conversation",
   "remote_plugin",
-  "shell_tool",
   "skill_search",
   "sleep_tool",
+  "unified_exec",
+  "unified_exec_tty",
   "view_image",
 ];
 
@@ -29,7 +32,7 @@ export interface Connection {
   readonly server: AppServer;
   readonly isolation: Record<string, unknown>;
   readonly plugins: ReadonlyArray<string>;
-  readonly threads: Set<string>;
+  readonly threads: Map<string, string>;
   readonly endedTurns: Set<string>;
 }
 
@@ -46,10 +49,25 @@ const handshake = async (server: AppServer, workingDirectory: string): Promise<C
       ...off(Object.keys(config.mcp_servers ?? {}).map((name) => `mcp_servers.${name}.enabled`)),
     },
     plugins: Object.keys(config.plugins ?? {}),
-    threads: new Set(),
+    threads: new Map(),
     endedTurns: new Set(),
   };
 };
+
+const withParents = (folder: string): ReadonlyArray<string> =>
+  dirname(folder) === folder ? [folder] : [folder, ...withParents(dirname(folder))];
+
+export const configFor = ({ isolation }: Connection, workspace: Option.Option<AgentWorkspace>) =>
+  Option.match(workspace, {
+    onNone: () => ({ ...isolation, "features.shell_tool": false }),
+    onSome: ({ folders }) => ({
+      ...isolation,
+      "features.shell_tool": true,
+      projects: Object.fromEntries(
+        folders.flatMap(withParents).map((folder) => [folder, { trust_level: "untrusted" }]),
+      ),
+    }),
+  });
 
 const open = async (workingDirectory: string) => {
   const executable = await Effect.runPromise(findExecutable);

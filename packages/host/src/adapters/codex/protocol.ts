@@ -63,6 +63,7 @@ const replies = {
   "account/rateLimits/read": RateLimits,
   "thread/start": Schema.Struct({ thread: Identified }),
   "thread/resume": Schema.Struct({ thread: Identified }),
+  "thread/unsubscribe": Schema.Unknown,
   "thread/delete": Schema.Unknown,
   "turn/start": Schema.Struct({ turn: Identified }),
   "turn/interrupt": Schema.Unknown,
@@ -93,18 +94,33 @@ const notification = <const M extends string, const F extends Schema.Struct.Fiel
     }),
   });
 
-const toolItem = <const F extends Schema.Struct.Fields>(fields: F) =>
-  Schema.Struct({ type: Schema.Literal("dynamicToolCall"), id: Schema.String, ...fields });
+const item = <const T extends string, const F extends Schema.Struct.Fields>(type: T, fields: F) =>
+  Schema.Struct({ type: Schema.Literal(type), id: Schema.String, ...fields });
+
+const FileChange = Schema.Struct({
+  path: Schema.String,
+  kind: Schema.Struct({ move_path: nullable(Schema.String) }),
+  diff: Schema.String,
+});
+export type FileChange = typeof FileChange.Type;
 
 const Known = Schema.Union([
   notification("item/agentMessage/delta", { delta: Schema.String }),
   notification("item/reasoning/summaryPartAdded", {}),
   notification("item/reasoning/summaryTextDelta", { delta: Schema.String }),
   notification("item/started", {
-    item: toolItem({ tool: Schema.String, arguments: Schema.Unknown }),
+    item: Schema.Union([
+      item("dynamicToolCall", { tool: Schema.String, arguments: Schema.Unknown }),
+      item("commandExecution", { command: Schema.String, cwd: Schema.String }),
+      item("fileChange", { changes: Schema.Array(FileChange) }),
+    ]),
   }),
   notification("item/completed", {
-    item: toolItem({ status: Schema.String, success: nullable(Schema.Boolean) }),
+    item: Schema.Union([
+      item("dynamicToolCall", { status: Schema.String, success: nullable(Schema.Boolean) }),
+      item("commandExecution", { status: Schema.String }),
+      item("fileChange", { status: Schema.String }),
+    ]),
   }),
   notification("error", { willRetry: Schema.Boolean, error: Failure }),
   notification("turn/completed", {
@@ -156,13 +172,28 @@ const originOf = (params: unknown): Origin => ({
 export const readNotification = (method: string, params: unknown): Notification | undefined =>
   readKnown({ method, params }) ?? (REQUIRED.has(method) ? fault(UNREADABLE, originOf(params)) : undefined);
 
-const ToolRequest = Schema.Struct({
-  method: Schema.Literal("item/tool/call"),
-  params: Schema.Struct({ threadId: Schema.String, tool: Schema.String, arguments: Schema.Unknown }),
-});
-export type ToolRequest = typeof ToolRequest.Type;
+const ServerRequest = Schema.Union([
+  Schema.Struct({
+    method: Schema.Literal("item/tool/call"),
+    params: Schema.Struct({ threadId: Schema.String, tool: Schema.String, arguments: Schema.Unknown }),
+  }),
+  Schema.Struct({
+    method: Schema.Literal("item/commandExecution/requestApproval"),
+    params: Schema.Struct({
+      threadId: Schema.String,
+      kind: Schema.String,
+      command: nullable(Schema.String),
+      cwd: nullable(Schema.String),
+    }),
+  }),
+  Schema.Struct({
+    method: Schema.Literal("item/fileChange/requestApproval"),
+    params: Schema.Struct({ threadId: Schema.String, itemId: Schema.String }),
+  }),
+]);
+export type ServerRequest = typeof ServerRequest.Type;
 
-export const readToolRequest = reader(ToolRequest);
+export const readServerRequest = reader(ServerRequest);
 
 export const readMessage = reader(
   Schema.fromJsonString(

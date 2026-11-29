@@ -1,15 +1,18 @@
 import {
+  type CanUseTool,
   type EffortLevel,
+  type HookCallback,
   type SDKMessage,
   type SDKUserMessage,
   startup,
 } from "@anthropic-ai/claude-agent-sdk";
 import type { ModelChoice } from "@starlight/contracts";
-import type { AgentToolkit } from "@starlight/core";
-import type { Option } from "effect";
-import { AGENT_INSTRUCTIONS } from "#adapters/agent.ts";
+import type { AgentToolkit, AgentWorkspace } from "@starlight/core";
+import { Effect, Option } from "effect";
+import { instructionsFor, setupKey } from "#adapters/agent.ts";
+import { actionOf, WORKSPACE_TOOLS } from "./actions.ts";
 import { isEffort } from "./models.ts";
-import { ALLOWED_TOOLS, makeToolServer } from "./tools.ts";
+import { ALLOWED_TOOLS, isStarlightTool, makeToolServer } from "./tools.ts";
 
 const createInput = () => {
   const pending: Array<SDKUserMessage> = [];
@@ -35,20 +38,48 @@ const createInput = () => {
   };
 };
 
+const REFUSED = { behavior: "deny", message: "The user didn't allow this." } as const;
+
+const askStarlight: HookCallback = async (input) =>
+  input.hook_event_name !== "PreToolUse" || isStarlightTool(input.tool_name) || input.tool_name === "Read"
+    ? {}
+    : { hookSpecificOutput: { hookEventName: "PreToolUse", permissionDecision: "ask" } };
+
 export const openSession = async (
   executable: string,
   workingDirectory: string,
   resume: string | undefined,
+  initial: Option.Option<AgentWorkspace>,
 ) => {
   const input = createInput();
+  let workspace = Option.none<AgentWorkspace>();
+
+  const canUseTool: CanUseTool = async (name, toolInput) => {
+    if (Option.isNone(workspace)) return REFUSED;
+    const { directory, approve } = workspace.value;
+    const action = actionOf(name, toolInput, directory);
+    if (Option.isNone(action) || !(await Effect.runPromise(approve(action.value)))) return REFUSED;
+    return { behavior: "allow", updatedInput: toolInput };
+  };
+
+  const permissions = Option.match(initial, {
+    onNone: () => ({ cwd: workingDirectory, tools: [], permissionMode: "dontAsk" as const }),
+    onSome: ({ directory, folders }) => ({
+      cwd: directory,
+      additionalDirectories: [...folders],
+      tools: WORKSPACE_TOOLS,
+      permissionMode: "default" as const,
+      canUseTool,
+      hooks: { PreToolUse: [{ hooks: [askStarlight] }] },
+    }),
+  });
+
   const warm = await startup({
     options: {
       pathToClaudeCodeExecutable: executable,
-      cwd: workingDirectory,
-      systemPrompt: AGENT_INSTRUCTIONS,
-      tools: [],
+      ...permissions,
+      systemPrompt: instructionsFor(initial),
       allowedTools: ALLOWED_TOOLS,
-      permissionMode: "dontAsk",
       settingSources: [],
       includePartialMessages: true,
       thinking: { type: "adaptive", display: "summarized" },
@@ -62,6 +93,7 @@ export const openSession = async (
   let effort: EffortLevel | null | undefined;
 
   return {
+    setup: setupKey(initial),
     models: () => query.supportedModels(),
     usage: () => query.usage_EXPERIMENTAL_MAY_CHANGE_DO_NOT_RELY_ON_THIS_API_YET({ skipBehaviors: true }),
     get id() {
@@ -71,7 +103,9 @@ export const openSession = async (
       prompt: string,
       choice: ModelChoice,
       toolkit: Option.Option<AgentToolkit>,
+      current: Option.Option<AgentWorkspace>,
     ): AsyncGenerator<SDKMessage> {
+      workspace = current;
       if (choice.model !== model) {
         await query.setModel(choice.model);
         model = choice.model;

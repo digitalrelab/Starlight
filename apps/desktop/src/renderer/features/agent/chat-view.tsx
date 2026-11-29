@@ -5,6 +5,8 @@ import { FavoriteButton } from "#renderer/features/favorites/favorite-controls.t
 import { RepositoryPicker } from "#renderer/features/repositories/repository-picker.tsx";
 import { PageHeader } from "#renderer/features/shell/page-header.tsx";
 import { useStarlight } from "#renderer/lib/context.ts";
+import { AccessPicker } from "./access-picker.tsx";
+import { ApprovalCard } from "./approval-card.tsx";
 import { chatDraft } from "./chat-drafts.ts";
 import { ChatPanel } from "./chat-panel.tsx";
 import { useMarkRead } from "./chat-status.ts";
@@ -18,7 +20,9 @@ export const ChatView = ({ chatId }: { readonly chatId: string }) => {
   const send = useMutation(mutations.sendMessage());
   const stop = useMutation(mutations.stopReply());
   const setRepositories = useMutation(mutations.setChatRepositories(chatId));
+  const setAccess = useMutation(mutations.setChatAccess(chatId));
   const { repositories } = detail;
+  const [approval] = detail.approvals;
   const { id, projectId, title } = detail.chat;
   const transcript = useRef<TranscriptHandle>(null);
   useMarkRead(id, projectId);
@@ -41,6 +45,7 @@ export const ChatView = ({ chatId }: { readonly chatId: string }) => {
             className="mx-auto w-full max-w-2xl px-6"
           />
           <div className="mx-auto w-full max-w-2xl px-6 pb-6">
+            {approval ? <ApprovalCard key={approval.id} chatId={chatId} approval={approval} /> : null}
             <ModelComposer
               projectId={projectId}
               chat={detail.chat}
@@ -48,11 +53,14 @@ export const ChatView = ({ chatId }: { readonly chatId: string }) => {
               placeholder="Reply…"
               context={
                 projectId === null ? null : (
-                  <RepositoryPicker
-                    projectId={projectId}
-                    value={repositories}
-                    onChange={setRepositories.mutate}
-                  />
+                  <>
+                    <AccessPicker value={detail.chat.access} onChange={setAccess.mutate} />
+                    <RepositoryPicker
+                      projectId={projectId}
+                      value={repositories}
+                      onChange={setRepositories.mutate}
+                    />
+                  </>
                 )
               }
               onStop={detail.draft === null ? undefined : () => stop.mutate(chatId)}

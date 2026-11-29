@@ -1,17 +1,19 @@
-import { type AgentModel, type ModelChoice, ModelId } from "@starlight/contracts";
+import { type AgentAction, type AgentModel, type ModelChoice, ModelId } from "@starlight/contracts";
 import {
   type AgentProviderDriver,
   type AgentToolkit,
   type AgentTurnEvent,
   AgentTurnFailed,
+  type AgentWorkspace,
 } from "@starlight/core";
 import { Cause, Effect, Option, Queue, Schema, Stream } from "effect";
-import { AGENT_INSTRUCTIONS, capitalized, effortLabel, readStatus } from "#adapters/agent.ts";
+import { capitalized, effortLabel, instructionsFor, readStatus, setupKey } from "#adapters/agent.ts";
 import { COMMAND_TIMEOUT_MS } from "#adapters/command.ts";
 import { asError } from "#adapters/error.ts";
 import { makeSetup } from "#adapters/setup.ts";
 import { isNewer } from "#adapters/version.ts";
-import { type Connection, findExecutable, makeConnector } from "./connection.ts";
+import { answerApprovals, commandAction, editAction } from "./actions.ts";
+import { configFor, type Connection, findExecutable, makeConnector } from "./connection.ts";
 import { type Model, type Notification, type Reply, turnIdOf } from "./protocol.ts";
 import { answerToolCalls, threadTools } from "./tools.ts";
 import { makeUsage } from "./usage.ts";
@@ -61,16 +63,25 @@ const fetchModels = async ({ server }: Connection) => {
   return models.filter((model) => !model.hidden);
 };
 
+const READ_ONLY = { type: "readOnly", networkAccess: false };
+const UNRESTRICTED = { type: "dangerFullAccess" };
+
 export const makeCodexDriver = (workingDirectory: string): AgentProviderDriver => {
   const { connect, retire } = makeConnector(workingDirectory);
 
-  const thread = (connection: Connection, model: ModelChoice) => ({
-    model: model.model,
-    cwd: workingDirectory,
-    sandbox: "read-only",
-    approvalPolicy: "never",
-    baseInstructions: AGENT_INSTRUCTIONS,
-    config: connection.isolation,
+  const permissionsFor = Option.match({
+    onNone: () => ({
+      cwd: workingDirectory,
+      runtimeWorkspaceRoots: [workingDirectory],
+      approvalPolicy: "never",
+      sandboxPolicy: READ_ONLY,
+    }),
+    onSome: ({ directory, folders, unrestricted }: AgentWorkspace) => ({
+      cwd: directory,
+      runtimeWorkspaceRoots: folders,
+      approvalPolicy: "untrusted",
+      sandboxPolicy: unrestricted ? UNRESTRICTED : READ_ONLY,
+    }),
   });
 
   const openThread = async (
@@ -78,17 +89,35 @@ export const makeCodexDriver = (workingDirectory: string): AgentProviderDriver =
     session: Option.Option<string>,
     model: ModelChoice,
     toolkit: Option.Option<AgentToolkit>,
+    workspace: Option.Option<AgentWorkspace>,
   ) => {
-    if (Option.isSome(session) && connection.threads.has(session.value)) return session.value;
-    const params = thread(connection, model);
+    const setup = setupKey(workspace);
+    const loaded = Option.flatMapNullishOr(session, (id) => connection.threads.get(id));
+    if (Option.isSome(session) && Option.isSome(loaded)) {
+      if (loaded.value === setup) return session.value;
+      connection.threads.delete(session.value);
+      await connection.server.request("thread/unsubscribe", { threadId: session.value });
+    }
+    const { cwd, runtimeWorkspaceRoots, approvalPolicy } = permissionsFor(workspace);
+    const { dynamicTools, ...instructions } = threadTools(toolkit);
+    const params = {
+      model: model.model,
+      cwd,
+      runtimeWorkspaceRoots,
+      approvalPolicy,
+      sandbox: "read-only",
+      baseInstructions: instructionsFor(workspace),
+      ...instructions,
+      config: configFor(connection, workspace),
+    };
     const { thread: opened } = await (Option.isSome(session)
       ? connection.server.request("thread/resume", {
           ...params,
           threadId: session.value,
           excludeTurns: true,
         })
-      : connection.server.request("thread/start", { ...params, ...threadTools(toolkit) }));
-    connection.threads.add(opened.id);
+      : connection.server.request("thread/start", { ...params, dynamicTools }));
+    connection.threads.set(opened.id, setup);
     return opened.id;
   };
 
@@ -162,7 +191,7 @@ export const makeCodexDriver = (workingDirectory: string): AgentProviderDriver =
           return server.request("thread/delete", { threadId: session });
         }),
       ).pipe(Effect.catch((error) => Effect.logWarning("Codex thread could not be deleted", error))),
-    respond: ({ prompt, session, model, toolkit }) =>
+    respond: ({ prompt, session, model, toolkit, workspace }) =>
       Stream.callback<AgentTurnEvent, AgentTurnFailed>((queue) =>
         Effect.gen(function* () {
           const connection = yield* Effect.tryPromise({ try: connect, catch: AgentTurnFailed.from });
@@ -170,13 +199,14 @@ export const makeCodexDriver = (workingDirectory: string): AgentProviderDriver =
             Effect.sync(release),
           );
           const threadId = yield* Effect.tryPromise({
-            try: () => openThread(connection, session, model, toolkit),
+            try: () => openThread(connection, session, model, toolkit, workspace),
             catch: AgentTurnFailed.from,
           });
           const effort = yield* Effect.tryPromise({
             try: () => effortOf(connection, model),
             catch: AgentTurnFailed.from,
           });
+          const edits = new Map<string, AgentAction>();
           let turnId: string | undefined;
           let finished = false;
 
@@ -198,12 +228,21 @@ export const makeCodexDriver = (workingDirectory: string): AgentProviderDriver =
               case "item/reasoning/summaryTextDelta":
                 return offer({ _tag: "ThinkingAppended", text: params.delta });
               case "item/started": {
-                const { id, tool, arguments: input } = params.item;
-                return offer({ _tag: "ToolStarted", id, name: tool, input });
+                const { item } = params;
+                if (item.type === "dynamicToolCall")
+                  return offer({ _tag: "ToolStarted", id: item.id, name: item.tool, input: item.arguments });
+                const action =
+                  item.type === "fileChange"
+                    ? editAction(item.changes)
+                    : commandAction(item.command, item.cwd);
+                if (item.type === "fileChange") edits.set(item.id, action);
+                return offer({ _tag: "ActionStarted", id: item.id, action });
               }
               case "item/completed": {
-                const { id, status, success } = params.item;
-                return offer({ _tag: "ToolFinished", id, failed: status === "failed" || success === false });
+                const { item } = params;
+                const failed =
+                  item.status !== "completed" || (item.type === "dynamicToolCall" && item.success === false);
+                return offer({ _tag: "ToolFinished", id: item.id, failed });
               }
               case "error":
                 if (params.willRetry) return;
@@ -222,6 +261,7 @@ export const makeCodexDriver = (workingDirectory: string): AgentProviderDriver =
             Effect.sync(() => [
               connection.server.listen(onNotification),
               connection.server.answer(answerToolCalls(threadId, toolkit)),
+              connection.server.answer(answerApprovals(threadId, workspace, edits)),
             ]),
             (subscriptions) =>
               Effect.sync(() => {
@@ -241,6 +281,7 @@ export const makeCodexDriver = (workingDirectory: string): AgentProviderDriver =
                 model: model.model,
                 effort,
                 summary: "concise",
+                ...permissionsFor(workspace),
                 disabledPluginIds: connection.plugins,
               }),
             catch: AgentTurnFailed.from,

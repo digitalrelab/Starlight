@@ -27,7 +27,7 @@ export const ModelComposer = ({ projectId, chat, draft, placeholder, context, on
       onStop={onStop}
       actions={
         <>
-          <div className="mr-auto flex min-w-0">{context}</div>
+          <div className="mr-auto flex min-w-0 gap-1">{context}</div>
           <ModelPicker providers={providers} choice={choice} onChoose={choose} />
         </>
       }

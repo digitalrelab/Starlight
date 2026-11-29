@@ -1,3 +1,6 @@
+import type { AgentWorkspace } from "@starlight/core";
+import { Option } from "effect";
+import { setupKey } from "#adapters/agent.ts";
 import type { Session } from "./session.ts";
 
 const IDLE_MS = 10 * 60 * 1000;
@@ -8,7 +11,9 @@ interface Held<A> {
   readonly timer: ReturnType<typeof setTimeout>;
 }
 
-export const makePool = (open: (resume: string | undefined) => Promise<Session>) => {
+export const makePool = (
+  open: (resume: string | undefined, workspace: Option.Option<AgentWorkspace>) => Promise<Session>,
+) => {
   const parked = new Map<string, Held<Session>>();
   let spare: Held<Promise<Session>> | undefined;
 
@@ -36,7 +41,7 @@ export const makePool = (open: (resume: string | undefined) => Promise<Session>)
 
   const prepare = () => {
     if (spare) return spare.value;
-    const session = open(undefined);
+    const session = open(undefined, Option.none());
     const held = {
       value: session,
       timer: setTimeout(() => {
@@ -52,12 +57,15 @@ export const makePool = (open: (resume: string | undefined) => Promise<Session>)
 
   return {
     prepare,
-    acquire: (resume: string | undefined) => {
+    acquire: (resume: string | undefined, workspace: Option.Option<AgentWorkspace>) => {
       if (resume !== undefined) {
         const session = unpark(resume);
-        return session ? Promise.resolve(session) : open(resume);
+        if (session?.setup === setupKey(workspace)) return Promise.resolve(session);
+        session?.close();
+        return open(resume, workspace);
       }
-      const session = takeSpare()?.catch(() => open(undefined)) ?? open(undefined);
+      if (Option.isSome(workspace)) return open(undefined, workspace);
+      const session = takeSpare()?.catch(() => open(undefined, workspace)) ?? open(undefined, workspace);
       void prepare().catch(() => {});
       return session;
     },

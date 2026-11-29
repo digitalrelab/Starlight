@@ -10,6 +10,8 @@ import {
   type AgentProviderId,
   type AgentProviderUsage,
   applyDraftChanges,
+  type ApprovalAnswer,
+  type ChatAccess,
   type ChatDetail,
   type ChatRepository,
   type CreatableKind,
@@ -295,19 +297,32 @@ const createMutations = (client: StarlightClient, queryClient: QueryClient, quer
         projectId,
         text,
         model,
+        access,
         repositories,
       }: {
         readonly projectId: string | null;
         readonly text: string;
         readonly model: ModelChoice;
+        readonly access: ChatAccess;
         readonly repositories: ReadonlyArray<ChatRepository>;
-      }) => client.chats.start(projectId, text, model, repositories),
+      }) => client.chats.start(projectId, text, model, access, repositories),
     }),
 
   setChatRepositories: (chatId: string) =>
     mutationOptions({
       mutationFn: (repositories: ReadonlyArray<ChatRepository>) =>
         client.chats.setRepositories(chatId, repositories),
+    }),
+
+  setChatAccess: (chatId: string) =>
+    mutationOptions({
+      mutationFn: (access: ChatAccess) => client.chats.setAccess(chatId, access),
+    }),
+
+  answerApproval: (chatId: string) =>
+    mutationOptions({
+      mutationFn: ({ id, answer }: { readonly id: string; readonly answer: ApprovalAnswer }) =>
+        client.chats.answerApproval(chatId, id, answer),
     }),
 
   sendMessage: () =>
@@ -557,6 +572,10 @@ const createSubscriptions = (client: StarlightClient, queryClient: QueryClient, 
           }));
         case "RepositoriesChanged":
           return update((detail) => ({ ...detail, repositories: event.repositories }));
+        case "AccessChanged":
+          return update((detail) => ({ ...detail, chat: { ...detail.chat, access: event.access } }));
+        case "ApprovalsChanged":
+          return update((detail) => ({ ...detail, approvals: event.approvals }));
       }
     });
   },

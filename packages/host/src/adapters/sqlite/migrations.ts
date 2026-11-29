@@ -532,4 +532,8 @@ export const migrations = Migrator.fromRecord({
       ) WITHOUT ROWID
     `;
   }),
+  "0034_chat_access": Effect.gen(function* () {
+    const sql = yield* SqlClient.SqlClient;
+    yield* sql`ALTER TABLE chats ADD COLUMN access TEXT NOT NULL DEFAULT 'read'`;
+  }),
 });
