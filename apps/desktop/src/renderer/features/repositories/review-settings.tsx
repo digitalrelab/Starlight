@@ -16,7 +16,10 @@ interface Props {
 
 export const ReviewSettings = ({ repository: { id, name }, settings, onCancel }: Props) => {
   const { mutations } = useStarlight();
-  const { mutate, isPending } = useMutation(mutations.allowGitSettings());
+  const { mutate, isPending } = useMutation({
+    ...mutations.allowGitSettings(),
+    meta: { failure: "Couldn’t allow the settings" },
+  });
   return (
     <>
       <span className="font-medium">Allow {name}’s settings?</span>
