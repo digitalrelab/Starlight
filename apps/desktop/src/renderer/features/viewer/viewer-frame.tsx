@@ -52,7 +52,7 @@ export const ViewerFrame = ({
         </Theater.Start>
         <Theater.Title>
           {title}
-          <span ref={setStatusSlot} className="flex shrink-0 items-center empty:hidden" />
+          <span ref={setStatusSlot} className="contents" />
         </Theater.Title>
         <Theater.End className="app-no-drag">
           {pager && !(inspected && navigation) ? (
