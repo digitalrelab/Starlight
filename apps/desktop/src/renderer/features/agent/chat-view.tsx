@@ -1,4 +1,4 @@
-import { chatReference } from "@starlight/client";
+import { chatReference, copyIdOf } from "@starlight/client";
 import { useMutation, useSuspenseQuery } from "@tanstack/react-query";
 import { useNavigate } from "@tanstack/react-router";
 import { useEffect, useRef, useState } from "react";
@@ -33,6 +33,7 @@ export const ChatView = ({ chatId, item }: Props) => {
   const stop = useMutation({ ...mutations.stopReply(), meta: { failure: "Couldn’t stop the reply" } });
   const [trayHeight, setTrayHeight] = useState<number | null>(null);
   const { id, projectId, workingProjectId, title } = detail.chat;
+  const copyId = copyIdOf(detail.chat);
   const transcript = useRef<TranscriptHandle>(null);
   useMarkRead(id);
 
@@ -55,9 +56,7 @@ export const ChatView = ({ chatId, item }: Props) => {
       <PageHeader>
         <span className="truncate font-medium">{title}</span>
         <FavoriteButton projectId={projectId} target={chatReference(id)} name={title} className="ml-1.5" />
-        {workingProjectId === null || workingProjectId === projectId ? null : (
-          <SeparateCopyButton projectId={workingProjectId} />
-        )}
+        {copyId === null ? null : <SeparateCopyButton projectId={copyId} />}
       </PageHeader>
       <div className="flex min-h-0 flex-1">
         <div className="flex min-w-0 flex-1 flex-col">

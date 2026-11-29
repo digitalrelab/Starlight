@@ -19,6 +19,7 @@ import {
   type ChatId,
   ChatNotFound,
   type ChatSummary,
+  copyIdOf,
   type ModelChoice,
   ModelUnavailable,
   type ProjectId,
@@ -184,6 +185,8 @@ const userTextIn = (messages: ReadonlyArray<ChatMessage>) =>
 
 const countMarked = (hunks: ReadonlyArray<Hunk>, mark: "+" | "-") =>
   Arr.reduce(hunks, 0, (total, hunk) => total + Arr.countBy(hunk, (line) => line.startsWith(mark)));
+
+type PreparedChat = StoredChat & { readonly chat: ReadyChat };
 
 interface Published {
   readonly chatId: ChatId;
@@ -360,25 +363,25 @@ export class Chats extends Context.Service<
             ),
           );
 
-      const prepare = Effect.fnUntraced(function* ({ chat, base }: StoredChat) {
-        const { id, projectId, workingProjectId, title } = chat;
-        if (workingProjectId !== null) return { ...chat, workingProjectId };
-        const copy = yield* worktrees.add(
-          projectId,
-          yield* Effect.orDie(Effect.fromNullishOr(base)),
-          title,
-          trackSetup(id),
-          (created) =>
-            store
-              .attachCopy(id, created)
-              .pipe(Effect.andThen(publishSnapshot(id)), Effect.andThen(listChanged)),
-        );
-        return { ...chat, workingProjectId: copy };
+      const prepare = Effect.fnUntraced(function* (stored: StoredChat) {
+        const { id, projectId, title } = stored.chat;
+        const workingProjectId =
+          stored.chat.workingProjectId ??
+          (yield* worktrees.add({
+            projectId,
+            base: yield* Effect.orDie(Effect.fromNullishOr(stored.pendingBase)),
+            title,
+            track: trackSetup(id),
+            attach: (created) =>
+              store
+                .attachCopy(id, created)
+                .pipe(Effect.andThen(publishSnapshot(id)), Effect.andThen(listChanged)),
+          }));
+        return { ...stored, chat: { ...stored.chat, workingProjectId } };
       });
 
-      const reply = (
-        chat: ReadyChat,
-        session: StoredChat["session"],
+      const respond = (
+        { chat, session }: PreparedChat,
         driver: AgentProviderDriver,
         replyId: string,
         prompt: string,
@@ -438,7 +441,7 @@ export class Chats extends Context.Service<
       ) => {
         const { id } = stored.chat;
         return prepare(stored).pipe(
-          Effect.flatMap((chat) => reply(chat, stored.session, driver, replyId, prompt, model)),
+          Effect.flatMap((prepared) => respond(prepared, driver, replyId, prompt, model)),
           Effect.raceFirst(saveWhileUnfinished(id)),
           Effect.andThen(finish(id, model.provider, null)),
           Effect.catchCause((cause) =>
@@ -515,8 +518,10 @@ export class Chats extends Context.Service<
           Effect.ignoreCause({ log: true }),
         );
 
-      const copyOf = ({ workingProjectId }: Chat) =>
-        workingProjectId === null ? Effect.succeedNone : worktrees.find(workingProjectId);
+      const findCopy = (chat: Chat) => {
+        const id = copyIdOf(chat);
+        return id === null ? Effect.succeedNone : worktrees.find(id);
+      };
 
       const stopTurn = Effect.fnUntraced(function* ({ id, provider }: Chat) {
         if (!(yield* FiberMap.has(turns, id))) return false;
@@ -549,7 +554,7 @@ export class Chats extends Context.Service<
             const found = yield* stored;
             const copies = yield* Effect.forEach(found, (each) =>
               Effect.map(
-                copyOf(each.chat),
+                findCopy(each.chat),
                 Option.map((copy) => ({ ...each, copy })),
               ),
             );
@@ -635,7 +640,7 @@ export class Chats extends Context.Service<
               if (drafts.has(id)) return yield* new ChatBusy({ chatId: id });
               const stored = yield* find(id);
               const { provider, model, effort } = stored.chat;
-              if (stored.base === null) return;
+              if (stored.pendingBase === null) return;
               if (model === null) return yield* new ModelUnavailable({ provider });
               const choice: ModelChoice = { provider, model, effort };
               yield* startTurn(
@@ -686,7 +691,7 @@ export class Chats extends Context.Service<
             Effect.fnUntraced(function* (id) {
               const found = yield* store.find(id);
               if (Option.isNone(found)) return false;
-              const worktree = yield* copyOf(found.value.chat);
+              const worktree = yield* findCopy(found.value.chat);
               return Option.isSome(worktree) && (yield* worktrees.hasUnsavedWork(worktree.value));
             }),
             { concurrency: DELETE_CONCURRENCY },

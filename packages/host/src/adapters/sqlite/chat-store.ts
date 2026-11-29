@@ -57,7 +57,7 @@ const toChat = (row: typeof ChatRow.Type): Chat => ({
 
 const toStored = (row: typeof ChatRow.Type): StoredChat => ({
   chat: toChat(row),
-  base: row.worktree_base,
+  pendingBase: row.worktree_base,
   session: Option.fromNullishOr(row.session),
 });
 

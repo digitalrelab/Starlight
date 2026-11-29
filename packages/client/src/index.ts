@@ -75,6 +75,7 @@ export {
   isIgnorePattern,
   ChatNotFound,
   colorNamed,
+  copyIdOf,
   DirectoryMissing,
   entryKey,
   entryName,

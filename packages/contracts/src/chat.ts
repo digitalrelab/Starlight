@@ -20,6 +20,9 @@ export const Chat = Schema.Struct({
 });
 export type Chat = typeof Chat.Type;
 
+export const copyIdOf = ({ projectId, workingProjectId }: Chat) =>
+  workingProjectId === projectId ? null : workingProjectId;
+
 export const SettledChatStatus = Schema.Literals(["idle", "unread", "failed"]);
 export type SettledChatStatus = typeof SettledChatStatus.Type;
 

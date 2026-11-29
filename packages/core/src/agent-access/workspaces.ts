@@ -1,4 +1,4 @@
-import { LocalSource } from "@starlight/contracts";
+import { copyIdOf, LocalSource } from "@starlight/contracts";
 import { Context, Deferred, Effect, Layer, Option, type Scope } from "effect";
 import type { AgentWorkspace, ReadyChat } from "#ports.ts";
 import { Projects } from "#projects.ts";
@@ -47,7 +47,7 @@ export class AgentWorkspaces extends Context.Service<
             directory,
             folders,
             coding,
-            separate: chat.workingProjectId !== chat.projectId,
+            separate: copyIdOf(chat) !== null,
             unrestricted: access === "full",
             approve: (action, stepId) =>
               Effect.flatMap(Deferred.isDone(closed), (done) =>

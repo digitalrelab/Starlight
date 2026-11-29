@@ -1,3 +1,4 @@
+import { copyIdOf } from "@starlight/client";
 import { useQuery } from "@tanstack/react-query";
 import { useStarlight } from "#renderer/lib/context.ts";
 import { formatNumber } from "#renderer/lib/format.ts";
@@ -19,12 +20,7 @@ export const useCopyDeletion = (
   const { data: copied = [] } = useQuery({
     ...queries.chats(),
     select: (all) =>
-      all
-        .filter(
-          ({ id, projectId, workingProjectId }) =>
-            workingProjectId !== null && workingProjectId !== projectId && chatIds.includes(id),
-        )
-        .map(({ id }) => id),
+      all.filter((chat) => copyIdOf(chat) !== null && chatIds.includes(chat.id)).map(({ id }) => id),
   });
   const { data: unsaved } = useQuery({
     ...queries.unsavedChats(copied),

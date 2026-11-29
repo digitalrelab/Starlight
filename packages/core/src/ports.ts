@@ -649,7 +649,7 @@ export type ReadyChat = Chat & { readonly workingProjectId: ProjectId };
 
 export interface StoredChat {
   readonly chat: Chat;
-  readonly base: string | null;
+  readonly pendingBase: string | null;
   readonly session: Option.Option<string>;
 }
 

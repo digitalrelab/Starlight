@@ -45,13 +45,13 @@ export class Worktrees extends Context.Service<
   Worktrees,
   {
     readonly options: (projectId: ProjectId) => Effect.Effect<WorktreeOptions, ProjectNotFound>;
-    readonly add: (
-      projectId: ProjectId,
-      base: string,
-      title: string,
-      track: TrackStep,
-      attach: (copy: ProjectId) => Effect.Effect<void>,
-    ) => Effect.Effect<ProjectId, ProjectNotFound | RepositoryFailed, CurrentActor>;
+    readonly add: (options: {
+      readonly projectId: ProjectId;
+      readonly base: string;
+      readonly title: string;
+      readonly track: TrackStep;
+      readonly attach: (copy: ProjectId) => Effect.Effect<void>;
+    }) => Effect.Effect<ProjectId, ProjectNotFound | RepositoryFailed, CurrentActor>;
     readonly find: (projectId: ProjectId) => Effect.Effect<Option.Option<ProjectCopy>>;
     readonly hasUnsavedWork: (worktree: Worktree) => Effect.Effect<boolean>;
     readonly remove: (
@@ -154,7 +154,7 @@ export class Worktrees extends Context.Service<
           );
         }),
         add: Effect.fn("Worktrees.add")(
-          function* (projectId, base, title, track, attach) {
+          function* ({ projectId, base, title, track, attach }) {
             const name = plain(baseName(base));
 
             const opening = Effect.flatMap(openProject(projectId), (opened) =>
