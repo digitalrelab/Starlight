@@ -107,8 +107,6 @@ export class Approvals extends Context.Service<
           return verdict === "ask" ? Effect.void : Deferred.succeed(allowed, verdict === "allow");
         });
 
-      const countWaitingChats = () => new Set([...waiting.values()].map(({ chatId }) => chatId)).size;
-
       const reconsider = Effect.suspend(() =>
         Effect.forEach([...waiting.values()], settle, { discard: true }),
       );
@@ -172,14 +170,9 @@ export class Approvals extends Context.Service<
           [...waiting.values()].flatMap((pending) => (pending.chatId === chatId ? [pending.approval] : [])),
         forget: (chatId) => Effect.sync(() => void repeats.delete(chatId)),
         changes: Stream.fromPubSub(changes),
-        waitingChatCount: Stream.unwrap(
-          Effect.map(PubSub.subscribe(changes), (subscription) =>
-            Stream.fromSubscription(subscription).pipe(
-              Stream.map(countWaitingChats),
-              Stream.prepend([countWaitingChats()]),
-              Stream.changes,
-            ),
-          ),
+        waitingChatCount: Stream.fromPubSub(changes).pipe(
+          Stream.map(() => new Set([...waiting.values()].map(({ chatId }) => chatId)).size),
+          Stream.changes,
         ),
       });
     }),

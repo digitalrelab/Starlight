@@ -11,6 +11,8 @@ import { renditionTypeOf, readRendition } from "./renditions.ts";
 
 const measurePdf = createPdfMeasurer();
 
+const showBadge = (count: number) => Effect.sync(() => void app.setBadgeCount(count));
+
 const desktopServer = (key: Buffer, renditions: RenditionCache) =>
   RpcServer.layer(DesktopRpcs).pipe(
     Layer.provide(
@@ -31,10 +33,10 @@ const desktopServer = (key: Buffer, renditions: RenditionCache) =>
             catch: (cause) =>
               new TrashFailed({ message: cause instanceof Error ? cause.message : String(cause) }),
           }),
-        ShowBadge: ({ count }) => Effect.sync(() => void app.setBadgeCount(count)),
+        ShowBadge: ({ count }) => showBadge(count),
       }),
     ),
   );
 
 export const serveDesktop = (port: MessagePortMain, key: Buffer, renditions: RenditionCache) =>
-  Effect.runFork(serve(port, desktopServer(key, renditions)));
+  Effect.runFork(serve(port, desktopServer(key, renditions)).pipe(Effect.ensuring(showBadge(0))));
