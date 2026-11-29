@@ -246,6 +246,16 @@ export const makeLocalSource = (desktop: Desktop["Service"]): SourceDriver => {
         },
         catch: toSourceError(id),
       }),
+    listFolders: (id) =>
+      Effect.tryPromise({
+        try: async () => {
+          const entries = await readdir(id, { withFileTypes: true });
+          return entries
+            .filter((entry) => entry.isDirectory())
+            .map(({ name }) => ({ id: EntryId.make(join(id, name)), name }));
+        },
+        catch: toSourceError(id),
+      }),
     read: (id, limit) => Effect.tryPromise({ try: () => readStart(id, limit), catch: toSourceError(id) }),
     write: (id, content) =>
       Effect.tryPromise({ try: () => writeInPlace(id, content), catch: toSourceError(id) }).pipe(

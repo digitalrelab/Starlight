@@ -71,7 +71,9 @@ const readPointer = async (path: string) => {
 
 const gitDirOf = async (root: string) => {
   const path = join(root, ".git");
-  if ((await stat(path)).isDirectory()) return realpath(path);
+  const entry = await stat(path, { throwIfNoEntry: false });
+  if (!entry) return undefined;
+  if (entry.isDirectory()) return realpath(path);
   const pointer = GIT_DIR.exec((await readPointer(path)) ?? "")?.[1];
   return pointer === undefined ? undefined : realpath(resolve(root, pointer));
 };
