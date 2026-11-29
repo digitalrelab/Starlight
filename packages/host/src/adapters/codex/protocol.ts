@@ -46,7 +46,7 @@ export type RateLimits = typeof RateLimits.Type;
 const Identified = Schema.Struct({ id: Schema.String });
 
 const replies = {
-  initialize: Schema.Unknown,
+  initialize: Schema.Struct({ userAgent: Schema.String }),
   "config/read": Schema.Struct({
     config: Schema.Struct({ mcp_servers: Settings, plugins: Settings }),
   }),

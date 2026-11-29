@@ -108,11 +108,12 @@ export const startAppServer = (executable: string) => {
 
   return {
     initialize: async () => {
-      await request("initialize", {
+      const reply = await request("initialize", {
         clientInfo: { name: "starlight", title: "Starlight", version: "1" },
         capabilities: { experimentalApi: true },
       });
       send({ method: "initialized" });
+      return reply;
     },
     request,
     listen: subscribe(listeners),
