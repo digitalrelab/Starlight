@@ -100,7 +100,7 @@ export const ApprovalCard = ({ chatId, approval: { id, action, automatic }, othe
           <Details action={action} showsChanges={showsChanges} />
         </ScrollArea>
         <div className="flex shrink-0 items-center justify-between">
-          <Button className="-ml-2.5 text-subtle" {...answerWith("deny")}>
+          <Button className="border border-input" {...answerWith("deny")}>
             Don’t allow
           </Button>
           <div className="flex">
