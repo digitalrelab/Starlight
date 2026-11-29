@@ -13,9 +13,9 @@ export type AgentAction = typeof AgentAction.Type;
 export const Approval = Schema.Struct({
   id: Schema.String,
   action: AgentAction,
-  repeatable: Schema.Boolean,
+  automatic: Schema.Boolean,
 });
 export type Approval = typeof Approval.Type;
 
-export const ApprovalAnswer = Schema.Literals(["allow", "allowForChat", "deny"]);
+export const ApprovalAnswer = Schema.Literals(["allow", "allowRepeats", "deny"]);
 export type ApprovalAnswer = typeof ApprovalAnswer.Type;

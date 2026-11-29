@@ -22,48 +22,23 @@ const isProtected = (name: string) =>
 
 type Verdict = "allow" | "deny" | "ask";
 
-interface Grants {
-  readonly edits: boolean;
-  readonly commands: ReadonlySet<string>;
-}
-
 interface Pending {
   readonly chatId: ChatId;
   readonly approval: Approval;
   readonly allowed: Deferred.Deferred<boolean>;
 }
 
-const NO_GRANTS: Grants = { edits: false, commands: new Set() };
-
 const commandKey = ({ command, directory }: Extract<AgentAction, { readonly _tag: "Command" }>) =>
   JSON.stringify([directory, command]);
 
-const grant = (grants: Grants, action: AgentAction): Grants => {
-  switch (action._tag) {
-    case "Edit":
-      return { ...grants, edits: true };
-    case "Command":
-      return { ...grants, commands: new Set([...grants.commands, commandKey(action)]) };
-    case "Read":
-      return grants;
-  }
-};
-
 const verdictOn = (
   { access }: Chat,
-  { edits, commands }: Grants,
-  { action, repeatable }: Approval,
+  repeats: ReadonlySet<string> | undefined,
+  { action, automatic }: Approval,
 ): Verdict => {
   if (access === "read") return "deny";
-  if (access === "full") return "allow";
-  switch (action._tag) {
-    case "Edit":
-      return repeatable && (access === "edit" || edits) ? "allow" : "ask";
-    case "Command":
-      return commands.has(commandKey(action)) ? "allow" : "ask";
-    case "Read":
-      return "ask";
-  }
+  if (access === "full" || (access === "edit" && automatic)) return "allow";
+  return action._tag === "Command" && repeats?.has(commandKey(action)) ? "allow" : "ask";
 };
 
 const previewOf = (action: AgentAction): AgentAction => {
@@ -100,7 +75,7 @@ export class Approvals extends Context.Service<
       const ids = yield* IdGenerator;
       const changes = yield* PubSub.unbounded<ChatId>();
       const waiting = new Map<string, Pending>();
-      const grants = new Map<ChatId, Grants>();
+      const repeats = new Map<ChatId, ReadonlySet<string>>();
 
       const isOrdinary = ({ projectId }: Chat, path: string) =>
         Effect.gen(function* () {
@@ -112,25 +87,19 @@ export class Approvals extends Context.Service<
           return owner !== undefined && !id.split("/").some(isProtected);
         }).pipe(Effect.orElseSucceed(() => false));
 
-      const isRepeatable = (chat: Chat, action: AgentAction) => {
-        switch (action._tag) {
-          case "Edit":
-            return Effect.map(
+      const isAutomatic = (chat: Chat, action: AgentAction) =>
+        action._tag === "Edit" && action.files.length > 0
+          ? Effect.map(
               Effect.forEach(action.files, (path) => isOrdinary(chat, path)),
-              (ordinary) => ordinary.length > 0 && ordinary.every(Boolean),
-            );
-          case "Command":
-            return Effect.succeed(true);
-          case "Read":
-            return Effect.succeed(false);
-        }
-      };
+              (ordinary) => ordinary.every(Boolean),
+            )
+          : Effect.succeed(false);
 
       const settle = Effect.fnUntraced(function* ({ chatId, approval, allowed }: Pending) {
         const found = yield* chats.find(chatId);
         const verdict = Option.match(found, {
           onNone: (): Verdict => "deny",
-          onSome: ({ chat }) => verdictOn(chat, grants.get(chatId) ?? NO_GRANTS, approval),
+          onSome: ({ chat }) => verdictOn(chat, repeats.get(chatId), approval),
         });
         if (verdict !== "ask") yield* Deferred.succeed(allowed, verdict === "allow");
       });
@@ -150,7 +119,7 @@ export class Approvals extends Context.Service<
           const approval: Approval = {
             id: yield* ids.next,
             action: previewOf(action),
-            repeatable: yield* isRepeatable(chat, action),
+            automatic: yield* isAutomatic(chat, action),
           };
           const pending: Pending = { chatId, approval, allowed: yield* Deferred.make<boolean>() };
           const allowed = yield* Effect.acquireUseRelease(
@@ -177,24 +146,24 @@ export class Approvals extends Context.Service<
         answer: Effect.fn("Approvals.answer")(function* (chatId, approvalId, answer) {
           const pending = waiting.get(approvalId);
           if (pending?.chatId !== chatId) return;
-          const { action, repeatable } = pending.approval;
-          const repeats = answer === "allowForChat" && repeatable;
+          const { action } = pending.approval;
           yield* settle(pending);
           if (!(yield* Deferred.succeed(pending.allowed, answer !== "deny"))) return;
-          if (repeats) grants.set(chatId, grant(grants.get(chatId) ?? NO_GRANTS, action));
+          const remembers = answer === "allowRepeats" && action._tag === "Command";
+          if (remembers) repeats.set(chatId, new Set([...(repeats.get(chatId) ?? []), commandKey(action)]));
           yield* audit.record({
             actor: yield* CurrentActor,
             action: "AnswerApproval",
             target: JSON.stringify({ chatId, answer, ...summaryOf(action) }),
           });
-          if (repeats) yield* reconsider(chatId);
+          if (remembers) yield* reconsider(chatId);
         }),
         pending: (chatId) =>
           [...waiting.values()].flatMap((pending) => (pending.chatId === chatId ? [pending.approval] : [])),
         reconsider,
         forget: (chatId) =>
           Effect.andThen(
-            Effect.sync(() => grants.delete(chatId)),
+            Effect.sync(() => repeats.delete(chatId)),
             reconsider(chatId),
           ),
         changes: Stream.fromPubSub(changes),

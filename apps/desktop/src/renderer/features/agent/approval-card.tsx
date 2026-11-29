@@ -1,10 +1,12 @@
+import { ArrowDown01Icon, PencilEdit01Icon, TickDouble02Icon } from "@hugeicons-pro/core-stroke-rounded";
 import type { AgentAction, Approval, ApprovalAnswer } from "@starlight/client";
-import { Button, ScrollArea } from "@starlight/ui";
+import { Button, cn, Icon, Menu, ScrollArea } from "@starlight/ui";
 import { useMutation } from "@tanstack/react-query";
 import { type MouseEvent, useState } from "react";
 import { useStarlight } from "#renderer/lib/context.ts";
 import { formatCount, formatNumber } from "#renderer/lib/format.ts";
 import { reveal, revealLines } from "#renderer/lib/hidden-characters.ts";
+import { ACCESS_LABELS } from "./access.ts";
 
 const CODE = "font-mono text-sm break-all whitespace-pre-wrap";
 
@@ -59,16 +61,19 @@ interface Props {
   readonly others: number;
 }
 
-export const ApprovalCard = ({ chatId, approval: { id, action, repeatable }, others }: Props) => {
+export const ApprovalCard = ({ chatId, approval: { id, action, automatic }, others }: Props) => {
   const { mutations } = useStarlight();
-  const { mutate, isPending } = useMutation(mutations.answerApproval(chatId));
+  const answer = useMutation(mutations.answerApproval(chatId));
+  const setAccess = useMutation(mutations.setChatAccess(chatId));
+  const disabled = answer.isPending || setAccess.isPending;
   const [showsChanges, setShowsChanges] = useState(false);
-  const answerWith = (answer: ApprovalAnswer) => ({
-    disabled: isPending,
+  const answerWith = (choice: ApprovalAnswer) => ({
+    disabled,
     onClick: ({ detail }: MouseEvent) => {
-      if (detail <= 1) mutate({ id, answer });
+      if (detail <= 1) answer.mutate({ id, answer: choice });
     },
   });
+  const canRepeat = action._tag === "Command";
 
   return (
     <section
@@ -91,26 +96,52 @@ export const ApprovalCard = ({ chatId, approval: { id, action, repeatable }, oth
             </button>
           ) : null}
         </div>
-        <div className="flex min-h-0 flex-col rounded-md bg-surface-sunken">
-          <ScrollArea
-            key={String(showsChanges)}
-            contentClassName="flex flex-col gap-1 px-2.5 py-2 select-text"
-          >
-            <Details action={action} showsChanges={showsChanges} />
-          </ScrollArea>
-        </div>
-        <div className="flex shrink-0 justify-end gap-2">
-          <Button intent="secondary" {...answerWith("deny")}>
+        <ScrollArea key={String(showsChanges)} contentClassName="flex flex-col gap-1 select-text">
+          <Details action={action} showsChanges={showsChanges} />
+        </ScrollArea>
+        <div className="flex shrink-0 items-center justify-between">
+          <Button className="-ml-2.5 text-subtle" {...answerWith("deny")}>
             Don’t allow
           </Button>
-          {repeatable ? (
-            <Button intent="secondary" {...answerWith("allowForChat")}>
-              Allow for this chat
+          <div className="flex">
+            <Button
+              intent="secondary"
+              className={cn("relative focus-visible:z-1", (canRepeat || automatic) && "rounded-r-none")}
+              {...answerWith("allow")}
+            >
+              Allow
             </Button>
-          ) : null}
-          <Button intent="secondary" {...answerWith("allow")}>
-            Allow
-          </Button>
+            {canRepeat || automatic ? (
+              <Menu.Root>
+                <Menu.Trigger
+                  disabled={disabled}
+                  aria-label="More ways to allow"
+                  render={
+                    <Button
+                      intent="secondary"
+                      className="relative -ml-px rounded-l-none px-1.5 focus-visible:z-1"
+                    >
+                      <Icon icon={ArrowDown01Icon} size={14} className="text-subtle" />
+                    </Button>
+                  }
+                />
+                <Menu.Popup align="end">
+                  {canRepeat ? (
+                    <Menu.Item
+                      icon={TickDouble02Icon}
+                      onClick={() => answer.mutate({ id, answer: "allowRepeats" })}
+                    >
+                      Don’t ask again for this command
+                    </Menu.Item>
+                  ) : (
+                    <Menu.Item icon={PencilEdit01Icon} onClick={() => setAccess.mutate("edit")}>
+                      {ACCESS_LABELS.edit}
+                    </Menu.Item>
+                  )}
+                </Menu.Popup>
+              </Menu.Root>
+            ) : null}
+          </div>
         </div>
       </div>
     </section>
