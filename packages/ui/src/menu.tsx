@@ -17,7 +17,7 @@ import { type Glyph, Icon, renderGlyph } from "./icon.tsx";
 import { listBody, listGroupLabel, listItem } from "./list.tsx";
 import { useFullscreenElement } from "./fullscreen.ts";
 import { popupSurface } from "./popup.ts";
-import { PopupScope, ScopedPopup } from "./popup-scope.tsx";
+import { PopupScope, renderScopedPopup, ScopedPopup } from "./popup-scope.tsx";
 
 const POSITIONING = { align: "start", sideOffset: 4, collisionPadding: 8 } as const;
 
@@ -88,6 +88,7 @@ const Body = ({ finalFocus, className, children }: BodyProps) => {
   return (
     <BaseMenu.Popup
       ref={popup}
+      render={renderScopedPopup}
       finalFocus={finalFocus && (() => (focusMoved() ? false : finalFocus()))}
       className={cn(
         popupSurface,
@@ -133,7 +134,7 @@ interface RootProps extends ComponentProps<typeof BaseMenu.Root> {
 }
 
 const Root = ({ search, onOpenChangeComplete, ...props }: RootProps) => (
-  <PopupScope>
+  <PopupScope open={props.open}>
     {(actionsRef) => (
       <Filter search={search}>
         {(settle) => (
@@ -193,7 +194,7 @@ const Panel = ({ trigger, children }: PanelProps) => (
   <BaseMenu.SubmenuRoot>
     {trigger}
     <Positioned>
-      <BaseMenu.Popup className={cn(popupSurface, "p-3")}>
+      <BaseMenu.Popup render={renderScopedPopup} className={cn(popupSurface, "p-3")}>
         <div onKeyDown={keepKeys}>{children}</div>
       </BaseMenu.Popup>
     </Positioned>

@@ -5,7 +5,7 @@ import { cn } from "cn";
 import { Icon } from "./icon.tsx";
 import { useFullscreenElement } from "./fullscreen.ts";
 import { popupSurface } from "./popup.ts";
-import { PopupScope, ScopedPopup } from "./popup-scope.tsx";
+import { PopupScope, renderScopedPopup, ScopedPopup } from "./popup-scope.tsx";
 
 interface RootProps<Value extends string> {
   readonly value: Value;
@@ -44,7 +44,10 @@ const Popup = ({ children }: { readonly children: ReactNode }) => (
   <BaseSelect.Portal container={useFullscreenElement()}>
     <ScopedPopup />
     <BaseSelect.Positioner className="z-overlay outline-none">
-      <BaseSelect.Popup className={cn(popupSurface, "min-w-(--anchor-width) p-1.5")}>
+      <BaseSelect.Popup
+        render={renderScopedPopup}
+        className={cn(popupSurface, "min-w-(--anchor-width) p-1.5")}
+      >
         <BaseSelect.List>{children}</BaseSelect.List>
       </BaseSelect.Popup>
     </BaseSelect.Positioner>
@@ -62,7 +65,10 @@ const Item = <Value extends string>({ value, children }: ItemProps<Value>) => (
     className="flex min-h-8 items-center rounded-md px-2 text-subtle outline-none data-[highlighted]:bg-neutral data-[selected]:text-default"
   >
     <BaseSelect.ItemText className="flex items-center">{children}</BaseSelect.ItemText>
-    <BaseSelect.ItemIndicator className="ml-auto pl-4 text-subtle">
+    <BaseSelect.ItemIndicator
+      keepMounted
+      className="invisible ml-auto pl-4 text-subtle data-[selected]:visible"
+    >
       <Icon icon={Tick02Icon} />
     </BaseSelect.ItemIndicator>
   </BaseSelect.Item>

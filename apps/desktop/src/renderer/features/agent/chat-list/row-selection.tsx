@@ -1,6 +1,6 @@
 import { CheckmarkCircle02Icon, Delete02Icon } from "@hugeicons-pro/core-stroke-rounded";
 import { useStore } from "@starlight/store";
-import { Menu } from "@starlight/ui";
+import { Menu, Steady } from "@starlight/ui";
 import type { MouseEvent, ReactNode } from "react";
 import { formatNumber } from "#renderer/lib/format.ts";
 import {
@@ -37,7 +37,7 @@ interface RowMenuProps extends Omit<RowSelectionOptions, "open"> {
 const RowMenu = ({ selection, actions, id, selected, children }: RowMenuProps) => {
   const count = useSelectedCount(selection);
   return (
-    <>
+    <Steady>
       <Menu.Item
         icon={CheckmarkCircle02Icon}
         onClick={() => actions.select(id, { toggle: true, extend: false })}
@@ -54,7 +54,7 @@ const RowMenu = ({ selection, actions, id, selected, children }: RowMenuProps) =
       ) : (
         children
       )}
-    </>
+    </Steady>
   );
 };
 

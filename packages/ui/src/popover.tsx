@@ -3,17 +3,22 @@ import type { ComponentProps } from "react";
 import { cn } from "cn";
 import { useFullscreenElement } from "./fullscreen.ts";
 import { popupSurface } from "./popup.ts";
-import { PopupScope, ScopedPopup } from "./popup-scope.tsx";
+import { PopupScope, renderScopedPopup, ScopedPopup } from "./popup-scope.tsx";
 
 export const Popover = (props: ComponentProps<typeof BasePopover.Root>) => (
-  <PopupScope>{(actionsRef) => <BasePopover.Root {...props} actionsRef={actionsRef} />}</PopupScope>
+  <PopupScope open={props.open}>
+    {(actionsRef) => <BasePopover.Root {...props} actionsRef={actionsRef} />}
+  </PopupScope>
 );
 
 export const PopoverTrigger = BasePopover.Trigger;
 
 type PositionerProps = ComponentProps<typeof BasePopover.Positioner>;
 
-export interface PopoverContentProps extends Omit<ComponentProps<typeof BasePopover.Popup>, "className"> {
+export interface PopoverContentProps extends Omit<
+  ComponentProps<typeof BasePopover.Popup>,
+  "className" | "render"
+> {
   readonly side?: PositionerProps["side"];
   readonly align?: PositionerProps["align"];
   readonly className?: string;
@@ -30,6 +35,7 @@ export const PopoverContent = ({ side, align, className, ...props }: PopoverCont
       className="z-overlay"
     >
       <BasePopover.Popup
+        render={renderScopedPopup}
         className={cn(
           popupSurface,
           "flex max-h-(--available-height) flex-col overflow-hidden p-3 text-default",
