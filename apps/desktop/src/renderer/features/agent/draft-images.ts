@@ -53,13 +53,13 @@ const restore = async () => {
 
 const restored = restore();
 
-const problemWith = (files: ReadonlyArray<File>, count: number) => {
+const problemWith = (files: ReadonlyArray<Blob>, count: number) => {
   if (files.some(({ type }) => !isChatImageType(type))) return WRONG_TYPE;
   if (files.some(({ size }) => size > MAX_PASTED_MB * 1024 ** 2)) return TOO_LARGE;
   return count + files.length > MAX_PROMPT_IMAGES ? TOO_MANY : null;
 };
 
-const contentOf = async (file: File) => {
+const contentOf = async (file: Blob) => {
   const copy = new Blob([await file.arrayBuffer()], { type: file.type });
   if (copy.size <= MAX_AGENT_IMAGE_BYTES) return copy;
   const shrunk = await convertImage(copy, SHRUNK, SHRUNK_EDGE).catch(() => {
@@ -69,7 +69,7 @@ const contentOf = async (file: File) => {
   return shrunk;
 };
 
-const copyOf = async (file: File): Promise<DraftImage> => {
+const copyOf = async (file: Blob): Promise<DraftImage> => {
   const content = await contentOf(file);
   const preview = new Image();
   preview.src = URL.createObjectURL(content);
@@ -82,7 +82,7 @@ const copyOf = async (file: File): Promise<DraftImage> => {
   return { id: crypto.randomUUID(), content, url: preview.src };
 };
 
-export const addDraftImages = async (draft: ImageDraft, files: ReadonlyArray<File>) => {
+export const saveDraftImages = async (draft: ImageDraft, files: ReadonlyArray<Blob>) => {
   const problem = problemWith(files, draft.images.get().length);
   if (problem !== null) throw new Error(problem);
   await restored;
@@ -95,7 +95,12 @@ export const addDraftImages = async (draft: ImageDraft, files: ReadonlyArray<Fil
     throw error;
   }
   open(added);
-  draft.images.set([...draft.images.get(), ...added.map(({ id }) => id)]);
+  return added.map(({ id }) => id);
+};
+
+export const addDraftImages = async (draft: ImageDraft, files: ReadonlyArray<Blob>) => {
+  const added = await saveDraftImages(draft, files);
+  draft.images.set([...draft.images.get(), ...added]);
 };
 
 export const deleteDraftImages = (ids: ReadonlyArray<string>) => {
@@ -116,5 +121,7 @@ export const useDraftImages = ({ images }: ImageDraft) => {
   return ids.length === 0 ? NONE : all && ids.flatMap((id) => all.get(id) ?? []);
 };
 
-export const readDraftImages = (images: ReadonlyArray<DraftImage>) =>
-  Promise.all(images.map(async ({ content }) => new Uint8Array(await content.arrayBuffer())));
+export const readDraftImages = async (images: ReadonlyArray<DraftImage>) => {
+  if (images.length > MAX_PROMPT_IMAGES) throw new Error(TOO_MANY);
+  return Promise.all(images.map(async ({ content }) => new Uint8Array(await content.arrayBuffer())));
+};

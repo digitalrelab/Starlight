@@ -9,6 +9,7 @@ export type {
   Chat,
   ChatMessage,
   ChatPrompt,
+  ChatQueue,
   ChatStatus,
   ChatSummary,
   Condition,

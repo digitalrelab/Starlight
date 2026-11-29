@@ -197,10 +197,24 @@ export const applyDraftChanges = (draft: Draft, changes: ReadonlyArray<DraftChan
   parts: changes.reduce(applyDraftChange, draft.parts),
 });
 
+export const QueuedMessage = Schema.Struct({
+  id: Schema.String,
+  role: Schema.Literal("user"),
+  parts: Schema.Array(MessagePart),
+});
+export type QueuedMessage = typeof QueuedMessage.Type;
+
+export const ChatQueue = Schema.Struct({
+  messages: Schema.Array(QueuedMessage),
+  paused: Schema.Boolean,
+});
+export type ChatQueue = typeof ChatQueue.Type;
+
 export const ChatDetail = Schema.Struct({
   chat: Chat,
   messages: Schema.Array(ChatMessage),
   draft: Schema.NullOr(Draft),
+  queue: ChatQueue,
   approvals: Schema.Array(Approval),
 });
 export type ChatDetail = typeof ChatDetail.Type;
@@ -214,6 +228,7 @@ export const ChatEvent = Schema.Union([
     changes: Schema.Array(DraftChange),
   }),
   Schema.TaggedStruct("MessageChanged", { message: ChatMessage }),
+  Schema.TaggedStruct("QueueChanged", { queue: ChatQueue }),
   Schema.TaggedStruct("ApprovalsChanged", { approvals: Schema.Array(Approval) }),
 ]);
 export type ChatEvent = typeof ChatEvent.Type;

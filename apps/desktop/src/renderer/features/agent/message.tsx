@@ -1,10 +1,12 @@
 import type { ChatMessage, MessagePart } from "@starlight/client";
 import { Markdown } from "@starlight/markdown";
 import { useStore } from "@starlight/store";
-import { Fragment } from "react";
+import { cn } from "@starlight/ui";
+import { Fragment, type ReactNode } from "react";
 import { renderReference } from "#renderer/features/references/reference-link.tsx";
 import { Activity } from "./activity.tsx";
 import type { RenderImage } from "./generated-image.tsx";
+import { textOf } from "./message-parts.ts";
 import { StepTimeline } from "./step-timeline.tsx";
 import { isRunning, isSetup, type Step } from "./step.ts";
 import { Steps } from "./steps.tsx";
@@ -116,18 +118,24 @@ const Reply = ({ id, parts, pending, ...renderers }: ReplyProps) => {
   );
 };
 
-const textOf = (parts: ReadonlyArray<MessagePart>) =>
-  parts.flatMap((part) => (part._tag === "Text" ? [part.text] : [])).join("\n\n");
+interface QuestionProps extends Pick<ReplyRenderers, "renderLink" | "renderImage"> {
+  readonly parts: ReadonlyArray<MessagePart>;
+  readonly queued: boolean;
+  readonly actions: ReactNode;
+}
 
-type QuestionProps = Pick<ReplyRenderers, "renderLink" | "renderImage"> & Pick<ChatMessage, "parts">;
-
-const Question = ({ parts, renderLink, renderImage }: QuestionProps) => {
+const Question = ({ parts, queued, actions, renderLink, renderImage }: QuestionProps) => {
   const text = textOf(parts);
   const images = parts.filter((part) => part._tag === "Image");
   return (
-    <div className="flex flex-col items-end gap-2">
+    <div className="group/message flex flex-col items-end gap-1">
       {images.length > 0 ? (
-        <div className="flex max-w-[80%] flex-wrap justify-end gap-2">
+        <div
+          className={cn(
+            "flex max-w-[80%] flex-wrap justify-end gap-2 transition-opacity not-last:mb-1",
+            queued && "opacity-60",
+          )}
+        >
           {images.map(({ id, state }) => (
             <Fragment key={id}>{renderImage?.(state)}</Fragment>
           ))}
@@ -137,15 +145,21 @@ const Question = ({ parts, renderLink, renderImage }: QuestionProps) => {
         <Markdown
           value={text}
           renderLink={renderLink}
-          className="max-w-[80%] rounded-lg bg-neutral px-3 py-2 chat-text whitespace-pre-line"
+          className={cn(
+            "max-w-[80%] rounded-lg px-3 py-2 chat-text whitespace-pre-line transition-colors",
+            queued ? "-m-px border border-dashed border-input text-subtle" : "bg-neutral",
+          )}
         />
       )}
+      {actions}
     </div>
   );
 };
 
 interface MessageProps extends Pick<ChatMessage, "id" | "role" | "parts">, Partial<ReplyRenderers> {
   readonly pending?: boolean;
+  readonly queued?: boolean;
+  readonly actions?: ReactNode;
 }
 
 export const Message = ({
@@ -153,11 +167,19 @@ export const Message = ({
   role,
   parts,
   pending = false,
+  queued = false,
+  actions,
   renderLink = renderReference,
   ...renderers
 }: MessageProps) =>
   role === "user" ? (
-    <Question parts={parts} renderLink={renderLink} renderImage={renderers.renderImage} />
+    <Question
+      parts={parts}
+      queued={queued}
+      actions={actions}
+      renderLink={renderLink}
+      renderImage={renderers.renderImage}
+    />
   ) : (
     <Reply id={id} parts={parts} pending={pending} renderLink={renderLink} {...renderers} />
   );

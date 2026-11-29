@@ -42,6 +42,11 @@ export const clearChatDraft = (chatId: string) => {
   deleteDraftImages(ids);
 };
 
+export const returnToDraft = (draft: ChatDraft, text: string, imageIds: ReadonlyArray<string>) => {
+  draft.text.set([text, draft.text.get()].filter((part) => part !== "").join("\n\n"));
+  draft.images.set([...imageIds, ...draft.images.get()]);
+};
+
 const isBlank = (text: string) => text.trim() === "";
 
 export const useHasDraft = (chatId: string) => {

@@ -1,5 +1,6 @@
 import { randomUUID } from "node:crypto";
 import {
+  Actor,
   AgentProviderId,
   ChatMessage,
   type Chat,
@@ -39,6 +40,13 @@ const MessageRow = Schema.Struct({
   role: ChatMessage.fields.role,
   parts: Schema.fromJsonString(Schema.Array(MessagePart)),
   created_at: Schema.Number,
+});
+
+const QueuedRow = Schema.Struct({
+  id: Schema.String,
+  parts: MessageRow.fields.parts,
+  model: Schema.fromJsonString(ModelChoice),
+  actor: Schema.fromJsonString(Actor),
 });
 
 const decodeUnfinished = Schema.decodeUnknownOption(Schema.Struct({ ...MessageRow.fields, chat_id: ChatId }));
@@ -113,7 +121,14 @@ export const SqliteChatStoreLive = Layer.effect(ChatStore)(
       Request: ChatId,
       Result: MessageRow,
       execute: (id) =>
-        sql`SELECT id, role, parts, created_at FROM chat_messages WHERE chat_id = ${id} AND unfinished = 0 ORDER BY created_at`,
+        sql`SELECT id, role, parts, created_at FROM chat_messages WHERE chat_id = ${id} AND unfinished = 0 ORDER BY created_at, rowid`,
+    });
+
+    const findQueued = SqlSchema.findAll({
+      Request: ChatId,
+      Result: QueuedRow,
+      execute: (id) =>
+        sql`SELECT id, parts, model, actor FROM queued_messages WHERE chat_id = ${id} ORDER BY position`,
     });
 
     const findEdits = SqlSchema.findAll({
@@ -159,11 +174,23 @@ export const SqliteChatStoreLive = Layer.effect(ChatStore)(
         ),
       removeMessage: (messageId) =>
         sql`DELETE FROM chat_messages WHERE id = ${messageId}`.pipe(Effect.asVoid, Effect.orDie),
+      queue: (id) => findQueued(id).pipe(Effect.orDie),
+      addQueued: (id, { id: messageId, parts, model, actor }) =>
+        sql`
+          INSERT INTO queued_messages (id, chat_id, parts, model, actor)
+          VALUES (${messageId}, ${id}, ${JSON.stringify(parts)}, ${JSON.stringify(model)}, ${JSON.stringify(actor)})
+        `.pipe(Effect.asVoid, Effect.orDie),
+      removeQueued: (id, messageId) =>
+        sql`DELETE FROM queued_messages WHERE id = ${messageId} AND chat_id = ${id} RETURNING id`.pipe(
+          Effect.map((removed) => removed.length > 0),
+          Effect.orDie,
+        ),
       append: (id, message, status) =>
         sql
           .withTransaction(
             Effect.gen(function* () {
               yield* save(id, message, 0);
+              yield* sql`DELETE FROM queued_messages WHERE id = ${message.id}`;
               yield* sql`UPDATE chats SET updated_at = ${message.createdAt}, status = ${status} WHERE id = ${id}`;
             }),
           )

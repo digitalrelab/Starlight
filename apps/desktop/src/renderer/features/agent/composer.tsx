@@ -4,10 +4,10 @@ import type { ChatPrompt } from "@starlight/client";
 import { MarkdownEditor } from "@starlight/markdown/editor";
 import { useStore } from "@starlight/store";
 import { Icon, IconButton, ScrollArea } from "@starlight/ui";
-import { type ReactNode, useState, useTransition } from "react";
+import { type ReactNode, type Ref, useImperativeHandle, useState, useTransition } from "react";
 import { useFollowLink } from "#renderer/features/references/use-follow-link.ts";
 import { useMentions } from "#renderer/features/references/use-mentions.tsx";
-import type { ChatDraft } from "./chat-drafts.ts";
+import { type ChatDraft, returnToDraft } from "./chat-drafts.ts";
 import { ComposerImages } from "./composer-images.tsx";
 import { addDraftImages, deleteDraftImages, readDraftImages, useDraftImages } from "./draft-images.ts";
 
@@ -18,6 +18,10 @@ const messageOf = (cause: unknown) => (cause instanceof Error ? cause.message : 
 
 const projectBase = (id: string | null) => (id === null ? null : ({ _tag: "Project", id } as const));
 
+export interface ComposerHandle {
+  readonly focus: () => void;
+}
+
 interface Props {
   readonly projectId: string | null;
   readonly workingProjectId?: string | null;
@@ -27,6 +31,7 @@ interface Props {
   readonly autoFocus?: boolean;
   readonly actions?: ReactNode;
   readonly onSubmit: (prompt: ChatPrompt) => Promise<unknown>;
+  readonly ref?: Ref<ComposerHandle> | undefined;
 }
 
 export const Composer = ({
@@ -38,6 +43,7 @@ export const Composer = ({
   autoFocus = false,
   actions,
   onSubmit,
+  ref,
 }: Props) => {
   const text = useStore(draft.text);
   const images = useDraftImages(draft);
@@ -47,27 +53,26 @@ export const Composer = ({
   const [error, setError] = useState<string | null>(null);
   const mentions = useMentions({ projectId, relativeTo: projectBase(projectId) }, workingProjectId);
   const followLink = useFollowLink(projectBase(workingProjectId));
-  const empty = text.trim() === "" && images?.length === 0;
-  const ready = images !== null && !empty && !onStop && !pending && !adding;
+  const blank = text.trim() === "" && !images?.length;
+  const ready = images !== null && !blank && !pending && !adding;
 
-  const replace = (next: string) => {
-    draft.text.set(next);
-    setGeneration((count) => count + 1);
-  };
+  const recreateEditor = () => setGeneration((count) => count + 1);
+  useImperativeHandle(ref, () => ({ focus: recreateEditor }), []);
 
   const submit = () => {
     if (!ready) return;
     const ids = images.map(({ id }) => id);
     setPending(true);
     setError(null);
-    replace("");
+    draft.text.set("");
     draft.images.set([]);
+    recreateEditor();
     readDraftImages(images)
       .then((contents) => onSubmit({ text: text.trim(), images: contents }))
       .then(() => deleteDraftImages(ids))
       .catch((cause: unknown) => {
-        replace([text, draft.text.get()].filter((part) => part !== "").join("\n\n"));
-        draft.images.set([...ids, ...draft.images.get()]);
+        returnToDraft(draft, text, ids);
+        recreateEditor();
         setError(messageOf(cause));
       })
       .finally(() => setPending(false));
@@ -123,8 +128,14 @@ export const Composer = ({
               className="bg-danger text-danger highlighted:bg-danger-hovered not-aria-pressed:highlighted:text-danger"
               onClick={onStop}
             />
-          ) : (
-            <IconButton type="submit" icon={ArrowUp02Icon} label="Send" disabled={!ready} />
+          ) : null}
+          {onStop && blank ? null : (
+            <IconButton
+              type="submit"
+              icon={ArrowUp02Icon}
+              label={onStop ? "Queue" : "Send"}
+              disabled={!ready}
+            />
           )}
         </div>
       </form>

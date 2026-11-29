@@ -29,6 +29,7 @@ export const ChatImageStoreLive = (root: string) => {
         await mkdir(folder, { recursive: true });
         await writeFile(join(folder, image + EXTENSIONS[type]), content, { flag: "wx" });
       }),
-    remove: (chatId) => attempt(() => rm(folderOf(chatId), { recursive: true, force: true })),
+    remove: ({ id }) => attempt(() => rm(id, { force: true })),
+    removeAll: (chatId) => attempt(() => rm(folderOf(chatId), { recursive: true, force: true })),
   });
 };
