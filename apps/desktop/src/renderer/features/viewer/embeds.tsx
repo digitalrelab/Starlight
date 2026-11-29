@@ -8,12 +8,11 @@ import { type EntryTarget, entryTargetOf, type LinkBase, type LinkedEntry } from
 import { EMBED_CONTROLS, embedBlocks, type EmbedLink, isOnEmbedControls } from "@starlight/markdown/editor";
 import { cn, ContextMenu, IconButton, Menu } from "@starlight/ui";
 import { keepPreviousData, useQuery } from "@tanstack/react-query";
-import { useNavigate } from "@tanstack/react-router";
 import { type MouseEvent, useState } from "react";
 import { LinkPortals } from "#renderer/features/editor/link-portals.tsx";
 import { EntryIcon } from "#renderer/features/files/entry-icon.tsx";
-import { entryLink } from "#renderer/features/navigation/entry-links.ts";
 import { itemKindOf, KindIcon } from "#renderer/features/files/kind-icon.tsx";
+import { useOpenEntry } from "#renderer/features/references/use-follow-link.ts";
 import { useStarlight } from "#renderer/lib/context.ts";
 import { embedSize, type Look, pictureLook } from "./embed-look.tsx";
 import { Audio, Video } from "./media.tsx";
@@ -82,7 +81,7 @@ interface BlockProps {
   readonly onOpen: (() => void) | undefined;
 }
 
-const Block = ({ embed, editable, look: { className, style, content }, onOpen }: BlockProps) => {
+const Block = ({ embed, editable, look: { className, style, enlarges, content }, onOpen }: BlockProps) => {
   const open = ({ target, currentTarget, defaultPrevented }: MouseEvent) => {
     if (defaultPrevented) return;
     if (target instanceof Node && currentTarget.contains(target) && !isOnEmbedControls(target)) onOpen?.();
@@ -110,7 +109,11 @@ const Block = ({ embed, editable, look: { className, style, content }, onOpen }:
   return (
     <ContextMenu.Root>
       <ContextMenu.Trigger
-        className={cn("group/embed relative overflow-hidden rounded-md", className)}
+        className={cn(
+          "group/embed relative overflow-hidden rounded-md",
+          enlarges && onOpen && !editable && "cursor-zoom-in",
+          className,
+        )}
         style={style}
         onClick={editable ? undefined : open}
         onDoubleClick={editable ? open : undefined}
@@ -143,20 +146,19 @@ interface EmbedProps {
 
 const Embed = ({ base, target, embed, editable }: EmbedProps) => {
   const { queries } = useStarlight();
-  const navigate = useNavigate();
+  const open = useOpenEntry();
   const { data: linked, isPending } = useQuery({
     ...queries.linkedEntry(base, target),
     placeholderData: keepPreviousData,
   });
   if (isPending) return null;
-  const link = linked ? entryLink(linked) : undefined;
   const name = target._tag === "Path" ? target.path : embed.label || "this file";
   return (
     <Block
       embed={embed}
       editable={editable}
       look={linked ? lookOf(linked, embed.label) : unavailable(`Can’t open ${name}`)}
-      onOpen={link && (() => void navigate(link))}
+      onOpen={linked?.location ? () => void open(linked.entry.ref) : undefined}
     />
   );
 };

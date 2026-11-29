@@ -1,4 +1,4 @@
-import { createClient, createQueryOptions } from "@starlight/client";
+import { createClient, createQueryOptions, type EntryRef } from "@starlight/client";
 import { focusManager, QueryClient } from "@tanstack/react-query";
 import { createHashHistory, createRouter, type ParsedLocation } from "@tanstack/react-router";
 import { portSources } from "./lib/ports.ts";
@@ -92,7 +92,8 @@ declare module "@tanstack/react-router" {
     router: typeof router;
   }
   interface HistoryState {
-    readonly fromDirectory?: boolean;
+    readonly closesToPrevious?: boolean;
+    readonly revealed?: EntryRef;
     readonly composing?: string;
     readonly enteredProject?: string;
   }

@@ -17,6 +17,7 @@ import {
   useRouter,
   useRouterState,
 } from "@tanstack/react-router";
+import { useEffect } from "react";
 import { DirectoryBreadcrumbs } from "#renderer/features/browser/directory-breadcrumbs.tsx";
 import {
   type DirectorySearch,
@@ -51,6 +52,7 @@ import { type FilterSource, FilterSourceContext } from "#renderer/features/filte
 import { PageError } from "#renderer/features/shell/page-error.tsx";
 import { PageHeader } from "#renderer/features/shell/page-header.tsx";
 import { FileViewer } from "#renderer/features/viewer/file-viewer.tsx";
+import { useCloseViewer } from "#renderer/features/viewer/use-close-viewer.ts";
 import { useStarlight } from "#renderer/lib/context.ts";
 import { startOfToday, useToday } from "#renderer/lib/days.ts";
 
@@ -101,6 +103,7 @@ function Browser() {
   const navigate = Route.useNavigate();
   const router = useRouter();
   const composing = useRouterState({ select: ({ location }) => location.state.composing });
+  const revealed = useRouterState({ select: ({ location }) => location.state.revealed });
   const latestFilter = useRouterState({
     select: ({ location }) => parseFilter(location.search.filter),
     structuralSharing: true,
@@ -155,18 +158,22 @@ function Browser() {
   const showFile = (shown: EntryRef) =>
     void navigate({ search: withFile(shown), replace: true, state: true });
   const openFile = (folder: EntryRef, opened: EntryRef) =>
-    void navigate({ search: toFileSearch(folder, opened), state: { fromDirectory: true } });
+    void navigate({ search: toFileSearch(folder, opened), state: { closesToPrevious: true } });
   const openFolder = (folder: EntryRef | null) => void navigate({ search: toDirectorySearch(folder) });
   const leaveTo = (folder: EntryRef) => void navigate({ search: toDirectorySearch(folder), replace: true });
   const onOpen = (entry: Entry) => {
     if (entry.kind === "directory") openFolder(entry.ref);
     else if (entry.kind === "file")
-      void navigate({ search: withFile(entry.ref), state: { fromDirectory: true } });
+      void navigate({ search: withFile(entry.ref), state: { closesToPrevious: true } });
   };
-  const closeViewer = () => {
-    if (router.history.location.state.fromDirectory) router.history.back();
-    else void navigate({ search: ({ file: _file, ...search }) => search, replace: true });
-  };
+  const closeViewer = useCloseViewer(
+    () => void navigate({ search: ({ file: _file, ...search }) => search, replace: true }),
+  );
+
+  useEffect(() => {
+    if (revealed)
+      void navigate({ search: true, replace: true, state: ({ revealed: _revealed, ...state }) => state });
+  }, [navigate, revealed]);
 
   if (error && !isFetching) throw error;
 
@@ -177,6 +184,7 @@ function Browser() {
     trail,
     name,
     file,
+    shown: file ?? revealed ?? null,
     layout,
     sort,
     onOpen,

@@ -27,6 +27,7 @@ export const FilteredListing = ({
   trail,
   name,
   file,
+  shown,
   layout,
   sort,
   request,
@@ -47,7 +48,7 @@ export const FilteredListing = ({
           contents={contents}
           layout={layout.component}
           sort={sort}
-          shown={file}
+          shown={shown}
           empty={
             <div className="flex flex-col items-center gap-3">
               No matches

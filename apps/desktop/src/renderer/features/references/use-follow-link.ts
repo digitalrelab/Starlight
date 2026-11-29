@@ -3,13 +3,17 @@ import { safeUrl } from "@starlight/markdown";
 import { toastFailure } from "@starlight/ui";
 import { useMutation } from "@tanstack/react-query";
 import { useNavigate } from "@tanstack/react-router";
+import { createContext, use } from "react";
 import { chatLink } from "#renderer/features/navigation/chat-links.ts";
 import { entryLink } from "#renderer/features/navigation/entry-links.ts";
 import { useStarlight } from "#renderer/lib/context.ts";
 
 const onError = (error: Error) => toastFailure("Couldn’t open the link", error.message);
 
+export const OpenFile = createContext<((file: EntryRef) => void) | null>(null);
+
 export const useOpenEntry = () => {
+  const openFile = use(OpenFile);
   const { queries, queryClient } = useStarlight();
   const navigate = useNavigate();
   return (ref: EntryRef) =>
@@ -17,6 +21,7 @@ export const useOpenEntry = () => {
       .fetchQuery({ ...queries.locatedEntry(ref), staleTime: 0 })
       .then((located) => {
         const link = entryLink(located);
+        if (link && openFile && located.entry.kind === "file") return openFile(located.entry.ref);
         return link && navigate(link);
       })
       .catch(onError);

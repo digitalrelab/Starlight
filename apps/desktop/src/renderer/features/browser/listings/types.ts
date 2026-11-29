@@ -10,6 +10,7 @@ export interface ListingProps {
   readonly trail: ReadonlyArray<Crumb>;
   readonly name: string;
   readonly file: EntryRef | null;
+  readonly shown: EntryRef | null;
   readonly layout: LayoutDefinition;
   readonly sort: SortControl;
   readonly onOpen: (entry: Entry) => void;

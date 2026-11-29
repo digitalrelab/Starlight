@@ -11,6 +11,7 @@ const UNKNOWN_DIMENSIONS = { width: 16, height: 9 };
 export interface Look {
   readonly className?: string;
   readonly style?: CSSProperties;
+  readonly enlarges?: boolean;
   readonly content: ReactNode;
 }
 
@@ -18,6 +19,7 @@ export const embedSize = (dimensions: FileSource["dimensions"]) =>
   fittedSize(dimensions ?? UNKNOWN_DIMENSIONS, MAX_HEIGHT);
 
 export const pictureLook = ({ name }: Entry, source: FileSource, label: string): Look => ({
+  enlarges: true,
   style: { ...embedSize(source.dimensions), maxWidth: source.dimensions?.width },
   content: (
     <Picture
