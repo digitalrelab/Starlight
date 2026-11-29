@@ -70,7 +70,9 @@ const open = async (workingDirectory: string) => {
   if (Option.isNone(executable)) throw new Error("Codex isn't installed.");
   const server = startAppServer(executable.value);
   try {
-    return await handshake(server, workingDirectory);
+    const connection = handshake(server, workingDirectory);
+    void server.stopIfStuck(connection);
+    return await connection;
   } catch (error) {
     server.retire();
     throw error;
@@ -90,6 +92,11 @@ export const makeConnector = (workingDirectory: string) => {
     if (current === pending) current = undefined;
     return (current ??= open(workingDirectory));
   };
+  const connectAfterStopping = async (threadId: string) => {
+    const { stopping } = await connect();
+    await stopping.get(threadId);
+    return connect();
+  };
   const retire = () => {
     const retired = current;
     current = undefined;
@@ -98,5 +105,5 @@ export const makeConnector = (workingDirectory: string) => {
       () => {},
     );
   };
-  return { connect, retire };
+  return { connect, connectAfterStopping, retire };
 };
