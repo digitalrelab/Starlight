@@ -1,9 +1,4 @@
-import {
-  Delete02Icon,
-  FolderAddIcon,
-  FolderRemoveIcon,
-  MoreHorizontalIcon,
-} from "@hugeicons-pro/core-stroke-rounded";
+import { FolderAddIcon, FolderRemoveIcon, MoreHorizontalIcon } from "@hugeicons-pro/core-stroke-rounded";
 import { entryKey, type Mount, type Project } from "@starlight/client";
 import {
   AvatarPicker,
@@ -20,7 +15,6 @@ import { useState } from "react";
 import { KindIcon } from "#renderer/features/files/kind-icon.tsx";
 import { Location } from "#renderer/features/files/location.tsx";
 import { useStarlight } from "#renderer/lib/context.ts";
-import { DeleteProjectDialog } from "./delete-project-dialog.tsx";
 import { ProjectAvatar } from "./project-avatar.tsx";
 import { forgetPlace } from "./project-memory.ts";
 import { useFolderAction } from "./use-folder-action.ts";
@@ -131,33 +125,14 @@ const Folders = ({ project }: { readonly project: Project }) => {
   );
 };
 
-export const ProjectSettings = ({ project }: { readonly project: Project }) => {
-  const [deleting, setDeleting] = useState(false);
-
-  return (
-    <>
-      <Item.Group title="General">
-        <Item.List>
-          <Name project={project} />
-          <IconField project={project} />
-        </Item.List>
-      </Item.Group>
-      <Folders project={project} />
-      <Item.Group title="Danger zone">
-        <Item.List>
-          <Item.Root>
-            <Item.Content>
-              <Item.Title>Delete project</Item.Title>
-              <Item.Description>Your files aren’t deleted</Item.Description>
-            </Item.Content>
-            <Button intent="secondary" onClick={() => setDeleting(true)}>
-              <Icon icon={Delete02Icon} />
-              Delete…
-            </Button>
-          </Item.Root>
-        </Item.List>
-      </Item.Group>
-      <DeleteProjectDialog project={project} open={deleting} onOpenChange={setDeleting} />
-    </>
-  );
-};
+export const ProjectSettings = ({ project }: { readonly project: Project }) => (
+  <>
+    <Item.Group title="General">
+      <Item.List>
+        <Name project={project} />
+        <IconField project={project} />
+      </Item.List>
+    </Item.Group>
+    <Folders project={project} />
+  </>
+);

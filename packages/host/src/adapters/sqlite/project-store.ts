@@ -82,13 +82,12 @@ export const SqliteProjectStoreLive = Layer.effect(ProjectStore)(
       remove: (id) =>
         sql
           .withTransaction(
-            Effect.gen(function* () {
-              yield* sql`UPDATE chats SET project_id = NULL WHERE project_id = ${id}`;
-              yield* sql`DELETE FROM mounts WHERE project_id = ${id}`;
-              yield* sql`DELETE FROM projects WHERE id = ${id}`;
-            }),
+            Effect.andThen(
+              sql`DELETE FROM chats WHERE project_id = ${id}`,
+              sql`DELETE FROM projects WHERE id = ${id}`,
+            ),
           )
-          .pipe(Effect.orDie),
+          .pipe(Effect.asVoid, Effect.orDie),
       addMount: (id, mount) => insertMount(id, mount).pipe(Effect.asVoid, Effect.orDie),
       removeMount: (id, root, uncovered) =>
         sql
