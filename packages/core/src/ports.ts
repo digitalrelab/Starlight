@@ -66,8 +66,8 @@ export interface SourceEntry {
 
 export type SourceIdentity = Pick<SourceEntry, "key" | "kind" | "createdAt">;
 
-export const sameIdentity = (a: SourceIdentity, b: SourceIdentity) =>
-  a.key === b.key && a.kind === b.kind && a.createdAt === b.createdAt;
+export const sameIdentity = (a: SourceIdentity | undefined, b: SourceIdentity) =>
+  a?.key === b.key && a.kind === b.kind && a.createdAt === b.createdAt;
 
 export const versionOf = ({ modifiedAt, size }: SourceEntry) => FileVersion.make(`${modifiedAt}:${size}`);
 
@@ -275,6 +275,10 @@ export interface StoredEntry extends SourceEntry {
   readonly ignored: boolean;
 }
 
+export interface EntryToStore extends StoredEntry {
+  readonly movedFrom?: EntryId | undefined;
+}
+
 export interface UncatalogedEntry extends StoredEntry {
   readonly parent: EntryId;
   readonly cataloged: number;
@@ -321,7 +325,7 @@ export class EntryStore extends Context.Service<
     readonly save: (
       source: SourceId,
       directory: EntryId,
-      entries: ReadonlyArray<StoredEntry>,
+      entries: ReadonlyArray<EntryToStore>,
     ) => Effect.Effect<void>;
     readonly remove: (
       source: SourceId,
