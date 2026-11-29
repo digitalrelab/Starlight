@@ -11,13 +11,17 @@ export const useSteady = <Value,>(value: Value): Value => {
 
 const Steady = ({ children }: { readonly children: ReactNode }) => useSteady(children);
 
-export interface SteadyContentProps {
+interface ScopeProps {
   readonly open: boolean;
   readonly children: ReactNode;
 }
 
-export const SteadyContent = ({ open, children }: SteadyContentProps) => (
-  <PopupOpen value={use(PopupOpen) && open}>
+export const SteadyScope = ({ open, children }: ScopeProps) => (
+  <PopupOpen value={use(PopupOpen) && open}>{children}</PopupOpen>
+);
+
+export const SteadyContent = ({ open, children }: ScopeProps) => (
+  <SteadyScope open={open}>
     <Steady>{children}</Steady>
-  </PopupOpen>
+  </SteadyScope>
 );

@@ -25,11 +25,13 @@ const ReviewButton = ({ repository, settings }: ReviewButtonProps) => {
         }
       />
       <PopoverContent align="end" aria-label={label} className="w-80 gap-3">
-        <ReviewSettings
-          repository={repository}
-          settings={settings ?? []}
-          onCancel={() => popup.onOpenChange(false)}
-        />
+        {settings ? (
+          <ReviewSettings
+            repository={repository}
+            settings={settings}
+            onCancel={() => popup.onOpenChange(false)}
+          />
+        ) : null}
       </PopoverContent>
     </Popover>
   );

@@ -11,7 +11,7 @@ interface AddToFilterProps {
   readonly compact?: boolean;
 }
 
-export const AddToFilter = ({ wanted = true, compact = false }: AddToFilterProps) => {
+export const AddToFilter = ({ wanted, compact = false }: AddToFilterProps) => {
   const { filter } = useFilterSource();
   return (
     <AddFilter<Item>

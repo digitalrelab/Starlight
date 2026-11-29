@@ -61,7 +61,7 @@ export const SortMenu = ({ sorting, ranks, sortBy }: SortControl) => (
       <span className="text-default">{sorting ? sortFields[sorting.field].label : BEST_MATCH_LABEL}</span>
       <Icon icon={ArrowDown01Icon} size={14} className="text-subtlest" />
     </Menu.Trigger>
-    <Menu.Popup align="end">
+    <Menu.Popup>
       <Menu.Group>
         <Menu.GroupLabel>Sort by</Menu.GroupLabel>
         <Menu.RadioGroup<SortField | typeof BEST_MATCH>

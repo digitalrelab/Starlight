@@ -1,7 +1,7 @@
 import type { Menu } from "@base-ui/react";
 import { type ComponentProps, createContext, type ReactNode, type RefObject, use, useRef } from "react";
 import { OpenPopup } from "./open-popups.ts";
-import { SteadyContent, type SteadyContentProps } from "./steady.tsx";
+import { SteadyScope, useSteady } from "./steady.tsx";
 
 type ActionsRef = RefObject<Menu.Root.Actions | null>;
 
@@ -22,21 +22,26 @@ export const PopupScope = ({ open, children }: PopupScopeProps) => {
   return <ScopeContext value={{ actionsRef, controlledOpen: open }}>{children(actionsRef)}</ScopeContext>;
 };
 
-const ScopedContent = ({ open, children }: SteadyContentProps) => {
+const SteadyPositioner = ({ style, children, ...props }: ComponentProps<"div">) => (
+  <div {...props} style={{ ...useSteady(style), pointerEvents: style?.pointerEvents }}>
+    {useSteady(children)}
+  </div>
+);
+
+interface PositionerState {
+  readonly open: boolean;
+}
+
+const ScopedPositioner = ({ open, ...props }: ComponentProps<"div"> & PositionerState) => {
   const { actionsRef, controlledOpen = true } = use(ScopeContext);
   return (
-    <>
+    <SteadyScope open={open && controlledOpen}>
       <OpenPopup close={() => actionsRef.current?.close()} />
-      <SteadyContent open={open && controlledOpen}>{children}</SteadyContent>
-    </>
+      <SteadyPositioner {...props} />
+    </SteadyScope>
   );
 };
 
-export const renderScopedPopup = (
-  { children, ...props }: ComponentProps<"div">,
-  { open }: Pick<SteadyContentProps, "open">,
-) => (
-  <div {...props}>
-    <ScopedContent open={open}>{children}</ScopedContent>
-  </div>
+export const renderScopedPositioner = (props: ComponentProps<"div">, { open }: PositionerState) => (
+  <ScopedPositioner {...props} open={open} />
 );

@@ -1,6 +1,6 @@
 import { Add01Icon, FilterIcon } from "@hugeicons-pro/core-stroke-rounded";
 import { groupOf, type ItemKind } from "@starlight/client";
-import { Button, Icon, IconButton, Menu, useLingeringPopup } from "@starlight/ui";
+import { Button, Icon, IconButton, Menu, useLingeringPopup, useSteady } from "@starlight/ui";
 import { keepPreviousData, useQuery } from "@tanstack/react-query";
 import { KindIcon, kindLabelOf } from "#renderer/features/files/kind-icon.tsx";
 import { PROPERTY_GROUPS } from "#renderer/features/files/properties.ts";
@@ -31,8 +31,8 @@ const usePresentQuery = () => {
 };
 
 const usePresentGroups = () => {
-  const { data = [] } = useQuery({ ...usePresentQuery(), placeholderData: keepPreviousData });
-  return [...Map.groupBy(data, groupOf)];
+  const present = useQuery({ ...usePresentQuery(), placeholderData: keepPreviousData });
+  return [...Map.groupBy(useSteady(present.data) ?? [], groupOf)];
 };
 
 interface AddProps {
@@ -165,7 +165,7 @@ const FacetList = ({ add, kinds, toggle }: FacetListProps) => {
 };
 
 interface Props<Held extends Item> {
-  readonly wanted?: boolean;
+  readonly wanted?: boolean | undefined;
   readonly compact: boolean;
   readonly items: ReadonlyArray<Held>;
   readonly edit: Edit<ReadonlyArray<Held | Rule>>;

@@ -3,7 +3,7 @@ import type { ComponentProps } from "react";
 import { cn } from "cn";
 import { useFullscreenElement } from "./fullscreen.ts";
 import { popupSurface } from "./popup.ts";
-import { PopupScope, renderScopedPopup } from "./popup-scope.tsx";
+import { PopupScope, renderScopedPositioner } from "./popup-scope.tsx";
 
 export const Popover = (props: ComponentProps<typeof BasePopover.Root>) => (
   <PopupScope open={props.open}>
@@ -15,10 +15,7 @@ export const PopoverTrigger = BasePopover.Trigger;
 
 type PositionerProps = ComponentProps<typeof BasePopover.Positioner>;
 
-export interface PopoverContentProps extends Omit<
-  ComponentProps<typeof BasePopover.Popup>,
-  "className" | "render"
-> {
+export interface PopoverContentProps extends Omit<ComponentProps<typeof BasePopover.Popup>, "className"> {
   readonly side?: PositionerProps["side"];
   readonly align?: PositionerProps["align"];
   readonly className?: string;
@@ -27,6 +24,7 @@ export interface PopoverContentProps extends Omit<
 export const PopoverContent = ({ side, align, className, ...props }: PopoverContentProps) => (
   <BasePopover.Portal container={useFullscreenElement()}>
     <BasePopover.Positioner
+      render={renderScopedPositioner}
       side={side}
       align={align}
       sideOffset={6}
@@ -34,7 +32,6 @@ export const PopoverContent = ({ side, align, className, ...props }: PopoverCont
       className="z-overlay"
     >
       <BasePopover.Popup
-        render={renderScopedPopup}
         className={cn(
           popupSurface,
           "flex max-h-(--available-height) flex-col overflow-hidden p-3 text-default",
