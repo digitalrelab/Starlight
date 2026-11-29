@@ -1,12 +1,13 @@
-import { deleteSession } from "@anthropic-ai/claude-agent-sdk";
 import type { AgentProviderDriver } from "@starlight/core";
 import { Effect, Option, Schema } from "effect";
 import { capitalized, readStatus } from "#adapters/agent.ts";
 import { output } from "#adapters/command.ts";
+import { asError } from "#adapters/error.ts";
 import { findCommand } from "#adapters/executable.ts";
 import { makeSetup } from "#adapters/setup.ts";
 import { makeModels } from "./models.ts";
 import { makePool } from "./pool.ts";
+import { removeSession } from "./remove-session.ts";
 import { respond } from "./respond.ts";
 import { openSession } from "./session.ts";
 import { makeUsage } from "./usage.ts";
@@ -66,10 +67,10 @@ export const makeClaudeCodeDriver = (workingDirectory: string): AgentProviderDri
       },
     }),
     forget: (session) =>
-      Effect.promise(() => pool.forget(session)).pipe(
-        Effect.andThen(Effect.tryPromise(() => deleteSession(session))),
-        Effect.catch((error) => Effect.logWarning("Claude Code session could not be deleted", error)),
-      ),
+      Effect.tryPromise({
+        try: () => pool.forget(session).then(() => removeSession(session)),
+        catch: asError,
+      }),
     canLimitReplies: true,
     respond: respond(pool),
   };

@@ -542,7 +542,7 @@ export interface AgentProviderDriver {
   readonly hasUpdate: Effect.Effect<boolean>;
   readonly update: Effect.Effect<void, Error>;
   readonly cancelSetup: Effect.Effect<void>;
-  readonly forget: (session: string) => Effect.Effect<void>;
+  readonly forget: (session: string) => Effect.Effect<void, Error>;
   readonly canLimitReplies: boolean;
   readonly respond: (input: AgentTurnInput) => Stream.Stream<AgentTurnEvent, AgentTurnFailed>;
 }
@@ -594,6 +594,19 @@ export class ChatStore extends Context.Service<
     readonly remove: (id: ChatId) => Effect.Effect<void>;
   }
 >()("@starlight/core/ChatStore") {}
+
+export interface Cleanup {
+  readonly kind: string;
+  readonly target: string;
+}
+
+export class CleanupStore extends Context.Service<
+  CleanupStore,
+  {
+    readonly list: Effect.Effect<ReadonlyArray<Cleanup>>;
+    readonly remove: (cleanup: Cleanup) => Effect.Effect<void>;
+  }
+>()("@starlight/core/CleanupStore") {}
 
 export class ChatImageFailed extends Data.TaggedError("ChatImageFailed")<{ readonly cause: unknown }> {}
 

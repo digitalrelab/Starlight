@@ -15,8 +15,8 @@ import {
 import { Context, Effect, Layer, Option } from "effect";
 import { EntryIndex } from "./entry-index.ts";
 import { Catalog } from "./catalog.ts";
-import { makeExclusively } from "./exclusively.ts";
 import { probedFormats, processedFormats } from "./facts.ts";
+import { makeKeyedLimit } from "./keyed-limit.ts";
 import { AuditLog, CurrentActor, FileTokens, Renditions, type SourceEntry, versionOf } from "./ports.ts";
 import { type MountedEntry, Projects } from "./projects.ts";
 
@@ -53,7 +53,7 @@ export class Files extends Context.Service<
       const index = yield* EntryIndex;
       const audit = yield* AuditLog;
       const renditions = yield* Renditions;
-      const exclusively = yield* makeExclusively<FileIdentity>();
+      const exclusively = yield* makeKeyedLimit<FileIdentity>(1);
 
       const oneAtATime = <A, E, R>({ ref, entry }: MountedEntry, use: Effect.Effect<A, E, R>) =>
         exclusively({ source: ref.source, key: entry.key }, use);
