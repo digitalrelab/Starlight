@@ -117,6 +117,10 @@ export const createFileSession = <T>(
     void save();
   };
 
+  const flush = () => {
+    if (timer !== undefined) void save();
+  };
+
   return {
     subscribe: (listener: () => void) => {
       listeners.add(listener);
@@ -140,10 +144,9 @@ export const createFileSession = <T>(
       if (state.status === "saved" || state.status === "failed") update({ status: "dirty" });
       schedule();
     },
-    flush: () => {
-      if (timer !== undefined) void save();
-    },
+    flush,
     retry,
+    saveNow: () => (state.status === "failed" ? retry() : flush()),
     keepMine: () => {
       if (disk) advance(disk.version);
       update({ status: "dirty" });
