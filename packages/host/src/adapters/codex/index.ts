@@ -22,9 +22,6 @@ const decodeChannel = Schema.decodeUnknownSync(
   Schema.fromJsonString(Schema.Struct({ tag_name: Schema.String })),
 );
 
-const IMAGE_INSTRUCTIONS =
-  "Starlight adds each image you generate to your reply, so don't embed, link to or say where you stored that generated image. In a project's chat, the user can save it to the project. This is only about images you generate: still embed the project's own images to show them.";
-
 const UNBLOCKED = "Starlight couldn't block Codex's access to your files, so it didn't send your message.";
 
 const IMAGE_LIMIT_REACHED = "You've reached your Codex image limit.";
@@ -111,10 +108,9 @@ export const makeCodexDriver = (workingDirectory: string): AgentProviderDriver =
     model: model.model,
     cwd: workingDirectory,
     approvalPolicy: "never",
+    baseInstructions: AGENT_INSTRUCTIONS,
     config: connection.isolation,
-    ...(connection.generatesImages
-      ? { permissions: NO_FILE_ACCESS, baseInstructions: `${AGENT_INSTRUCTIONS} ${IMAGE_INSTRUCTIONS}` }
-      : { sandbox: "read-only", baseInstructions: AGENT_INSTRUCTIONS }),
+    ...(connection.generatesImages ? { permissions: NO_FILE_ACCESS } : { sandbox: "read-only" }),
   });
 
   const openThread = async (
