@@ -1,6 +1,7 @@
 import {
   type Actor,
   type Condition,
+  entryKey,
   type EntryRef,
   fileKindOf,
   type LinkUpdate,
@@ -25,7 +26,7 @@ import { Files } from "./files.ts";
 import { keepRunning } from "./keep-running.ts";
 import { CurrentActor, EntryStore, versionOf } from "./ports.ts";
 import { ownerOf, Projects, statIfExists } from "./projects.ts";
-import { type MovedLink, pathKey, type Relocation, trackRelocations } from "./relocations.ts";
+import { type MovedLink, type Relocation, trackRelocations } from "./relocations.ts";
 import { decodeLossless, decodeText } from "./text.ts";
 
 const MARKDOWN: Condition = { _tag: "Kind", kinds: ["markdown"] };
@@ -34,6 +35,12 @@ const RETRIES = 3;
 const TIME_LIMIT: Duration.Input = "1 minute";
 
 type Tracked = ReturnType<typeof trackRelocations>;
+
+interface Batch {
+  readonly tracked: Tracked;
+  readonly owners: ReadonlyArray<Project>;
+  readonly claims: Map<string, EntryRef>;
+}
 
 interface Followed extends Relocation {
   readonly actor: Actor;
@@ -67,18 +74,16 @@ export class Links extends Context.Service<
         Effect.orElseSucceed(() => undefined),
       );
 
-      const plan = Effect.fnUntraced(function* (
-        tracked: Tracked,
-        owners: ReadonlyArray<Project>,
-        document: EntryRef,
-      ) {
+      const plan = Effect.fnUntraced(function* ({ tracked, owners, claims }: Batch, document: EntryRef) {
         const driver = yield* projects.driverFor(document.source);
         const owner = ownerOf(owners, driver, document);
         if (!owner) return undefined;
         const { entry, read } = yield* files.open(owner.project.id, document);
-        if (entry.size > MAX_TEXT_BYTES) return undefined;
+        const file = JSON.stringify([document.source, entry.key]);
+        if (!claims.has(file)) claims.set(file, document);
+        if (claims.get(file) !== document || entry.size > MAX_TEXT_BYTES) return undefined;
         const bytes = yield* read(MAX_TEXT_BYTES);
-        const links = tracked.linksIn(driver, document);
+        const links = tracked.linksIn(driver, { source: document.source, id: entry.id });
         const mayChange = links.mayChange(yield* decodeText(bytes));
         const decoded = mayChange ? yield* decodeLossless(bytes) : undefined;
         if (!decoded) return undefined;
@@ -111,20 +116,20 @@ export class Links extends Context.Service<
         const indexed = found.map(({ source, id }): EntryRef => ({ source, id }));
         const documents = [...indexed, ...indexed.map(tracked.now), ...relocations.map(({ to }) => to)]
           .filter(({ id }) => fileKindOf(id) === "markdown")
-          .map((ref) => [pathKey(ref), ref] as const);
+          .map((ref) => [entryKey(ref), ref] as const);
         return [...new Map(documents).values()];
       });
 
       const update = Effect.fn("Links.update")(function* (relocations: ReadonlyArray<Relocation>) {
         const tracked = trackRelocations(relocations);
-        const owners = yield* projects.list;
+        const batch: Batch = { tracked, owners: yield* projects.list, claims: new Map() };
         const documents = yield* documentsIn(tracked, relocations);
         const updated: Array<number> = [];
         const failed: Array<string> = [];
 
         const updateDocument = (document: EntryRef) =>
           Effect.uninterruptibleMask((restore) =>
-            restore(plan(tracked, owners, document)).pipe(
+            restore(plan(batch, document)).pipe(
               Effect.orElseSucceed(() => undefined),
               Effect.flatMap((write) => write ?? Effect.succeed(0)),
               Effect.retry({ while: ({ error }) => error._tag === "VersionConflict", times: RETRIES }),
