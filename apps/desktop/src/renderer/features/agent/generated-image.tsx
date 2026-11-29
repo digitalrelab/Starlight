@@ -46,7 +46,7 @@ const GeneratedImage = ({ chatId, projectId, state, onOpen }: Props) => {
   const { queries } = useStarlight();
   const imageId = state._tag === "Ready" ? state.file : null;
   const { data: source, isError } = useQuery(queries.chatImage(chatId, imageId));
-  const [revealed, setRevealed] = useState(state._tag === "Ready");
+  const [showsDots, setShowsDots] = useState(state._tag === "Generating");
   const [broken, setBroken] = useState(false);
   if (isError || broken) return <p className="text-sm text-danger">{UNAVAILABLE}</p>;
   const url = source && fileUrl(source.token);
@@ -60,10 +60,10 @@ const GeneratedImage = ({ chatId, projectId, state, onOpen }: Props) => {
         className="group/image relative overflow-hidden rounded-lg select-none focus-ring enabled:cursor-zoom-in"
         style={{ ...embedSize(source?.dimensions ?? SQUARE), maxWidth: source?.dimensions?.width }}
       >
-        {revealed ? (
-          <Skeleton className="absolute inset-0 rounded-none group-has-data-loaded/image:invisible" />
-        ) : (
+        {showsDots ? (
           <BouncingDots className="absolute inset-0 size-full transition-opacity duration-900 group-has-data-loaded/image:opacity-0" />
+        ) : (
+          <Skeleton className="absolute inset-0 rounded-none group-has-data-loaded/image:hidden" />
         )}
         {url ? (
           <img
@@ -73,12 +73,12 @@ const GeneratedImage = ({ chatId, projectId, state, onOpen }: Props) => {
             draggable={false}
             onLoad={reveal}
             onError={() => setBroken(true)}
-            onAnimationEnd={() => setRevealed(true)}
+            onAnimationEnd={() => setShowsDots(false)}
             className={cn(
               "absolute inset-0 size-full object-contain opacity-0 data-loaded:opacity-100",
-              !revealed && "data-loaded:dot-reveal",
+              showsDots && "data-loaded:dot-reveal",
             )}
-            style={DOT_TILE}
+            style={showsDots ? DOT_TILE : undefined}
           />
         ) : null}
       </button>
