@@ -10,11 +10,15 @@ export const isExecutable = (path: string) =>
     Effect.orElseSucceed(() => false),
   );
 
-export const findInLoginShell = (name: string) =>
-  output(process.env["SHELL"] ?? "/bin/zsh", ["-ilc", `command -v ${name}`]).pipe(
+const readFromLoginShell = (command: string) =>
+  output(process.env["SHELL"] ?? "/bin/zsh", ["-ilc", command]).pipe(
     Effect.map((stdout) => Option.fromNullishOr(stdout.split("\n").at(-1)).pipe(Option.filter(isAbsolute))),
     Effect.orElseSucceed(() => Option.none<string>()),
   );
+
+export const findInLoginShell = (name: string) => readFromLoginShell(`command -v ${name}`);
+
+export const loginPath = readFromLoginShell("printenv PATH");
 
 export const requireExecutable = (findExecutable: Effect.Effect<Option.Option<string>>) =>
   Effect.flatMap(

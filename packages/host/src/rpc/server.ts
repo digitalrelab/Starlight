@@ -105,6 +105,7 @@ const HandlersLive = HostRpcs.toLayer(
       GetAgentAccess: () => chats.access,
       SetAgentAccess: ({ access }) => chats.setAccess(access),
       AnswerApproval: ({ chatId, approvalId, answer }) => chats.answerApproval(chatId, approvalId, answer),
+      ProvideSecrets: ({ chatId, approvalId, secrets }) => chats.provideSecrets(chatId, approvalId, secrets),
       SendMessage: ({ chatId, text, model }) => chats.send(chatId, text, model),
       RenameChat: ({ chatId, title }) => chats.rename(chatId, title),
       StopReply: ({ chatId }) => chats.stop(chatId),

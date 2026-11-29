@@ -11,10 +11,25 @@ export const AgentAction = Schema.Union([
 export type AgentAction = typeof AgentAction.Type;
 
 export const AgentActionKind = Schema.Literals(["Edit", "Read", "Command"]);
+export type AgentActionKind = typeof AgentActionKind.Type;
+
+export const SecretCommand = Schema.TaggedStruct("SecretCommand", {
+  command: Schema.String,
+  directory: Schema.String,
+  reason: Schema.String,
+  secrets: Schema.Array(Schema.Struct({ name: Schema.String, label: Schema.String })),
+});
+export type SecretCommand = typeof SecretCommand.Type;
+
+export const RequestedAction = Schema.Union([AgentAction, SecretCommand]);
+export type RequestedAction = typeof RequestedAction.Type;
+
+export const SecretValues = Schema.Array(Schema.Redacted(Schema.NonEmptyString));
+export type SecretValues = typeof SecretValues.Type;
 
 export const Approval = Schema.Struct({
   id: Schema.String,
-  action: AgentAction,
+  action: RequestedAction,
   automatic: Schema.Boolean,
 });
 export type Approval = typeof Approval.Type;

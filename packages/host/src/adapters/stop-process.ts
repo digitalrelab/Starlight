@@ -25,6 +25,12 @@ export const makeStop = (child: ChildProcess, { group = false } = {}) => {
     });
   });
 
+  if (group) {
+    const onExit = () => void send("SIGTERM");
+    process.once("exit", onExit);
+    child.once("close", () => process.off("exit", onExit));
+  }
+
   return async (ask: () => void = () => send("SIGTERM")) => {
     ask();
     const ended = group ? groupEnd(child) : exited;

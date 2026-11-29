@@ -20,6 +20,7 @@ import {
   ModelUnavailable,
   type ProjectId,
   type ProjectNotFound,
+  type SecretValues,
   type SettledChatStatus,
 } from "@starlight/contracts";
 import {
@@ -130,13 +131,11 @@ const changeOf = (
         action: event.action._tag,
       }));
     case "ToolStarted":
-      return toolkit.title(event.name, event.input).pipe(
-        Effect.map((title) => ({
-          _tag: "ToolStarted",
-          id: event.id,
-          title: Option.getOrElse(title, () => `Used \`${event.name}\``),
-        })),
-      );
+      return Effect.map(toolkit.step(event.name, event.input), (step) => ({
+        _tag: "ToolStarted",
+        id: event.id,
+        ...step,
+      }));
     case "ImageFailed":
       return Effect.succeed({
         _tag: "ImageFinished",
@@ -169,6 +168,11 @@ export class Chats extends Context.Service<
       id: ChatId,
       approvalId: string,
       answer: ApprovalAnswer,
+    ) => Effect.Effect<void, never, CurrentActor>;
+    readonly provideSecrets: (
+      chatId: ChatId,
+      approvalId: string,
+      secrets: SecretValues,
     ) => Effect.Effect<void, never, CurrentActor>;
     readonly send: (
       id: ChatId,
@@ -312,7 +316,11 @@ export class Chats extends Context.Service<
           );
         return Effect.gen(function* () {
           const workspace = yield* workspaces.open(chat);
-          const toolkit = agentTools.forChat({ projectId, canEdit: Option.isSome(workspace) });
+          const toolkit = yield* agentTools.forChat({
+            id,
+            projectId,
+            directory: Option.map(workspace, ({ directory }) => directory),
+          });
           yield* driver.respond({ prompt, session, model, toolkit, workspace }).pipe(
             Stream.groupedWithin(BATCH_SIZE, BATCH_WINDOW),
             Stream.runForEach((events) =>
@@ -502,6 +510,7 @@ export class Chats extends Context.Service<
           yield* Exit.asVoidAll(limited);
         }, Effect.uninterruptible),
         answerApproval: approvals.answer,
+        provideSecrets: approvals.provideSecrets,
         rename: Effect.fn("Chats.rename")(function* (id, title) {
           const { chat } = yield* find(id);
           yield* store.rename(id, title);

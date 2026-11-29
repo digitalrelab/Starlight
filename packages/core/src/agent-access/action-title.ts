@@ -12,6 +12,8 @@ import { shorten } from "#shorten.ts";
 const COMMAND_LENGTH = 120;
 const FILES_SHOWN = 3;
 
+export const commandTitle = (command: string) => `Run “${plain(shorten(command, COMMAND_LENGTH))}”`;
+
 export const actionTitle = (action: AgentAction, isInProject: (ref: EntryRef) => boolean) => {
   const fileTitle = (path: string) => {
     const ref = { source: LocalSource, id: EntryId.make(path) };
@@ -21,7 +23,7 @@ export const actionTitle = (action: AgentAction, isInProject: (ref: EntryRef) =>
   };
   switch (action._tag) {
     case "Command":
-      return `Run “${plain(shorten(action.command, COMMAND_LENGTH))}”`;
+      return commandTitle(action.command);
     case "Read":
       return `Read ${fileTitle(action.file)}`;
     case "Edit": {

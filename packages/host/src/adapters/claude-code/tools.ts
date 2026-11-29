@@ -42,8 +42,8 @@ const createServer = (initial: AgentToolkit) => {
       _meta: { "anthropic/alwaysLoad": true },
     })),
   }));
-  instance.server.setRequestHandler(CallToolRequestSchema, ({ params }) =>
-    Effect.runPromise(toolkit.call(params.name, params.arguments ?? {})).then(toCallToolResult),
+  instance.server.setRequestHandler(CallToolRequestSchema, ({ params }, { signal }) =>
+    Effect.runPromise(toolkit.call(params.name, params.arguments ?? {}), { signal }).then(toCallToolResult),
   );
   return {
     config: { type: "sdk", name: SERVER, instance } satisfies McpSdkServerConfigWithInstance,

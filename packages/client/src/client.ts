@@ -30,7 +30,7 @@ import {
   type SourceKey,
   type ValueQuery,
 } from "@starlight/contracts";
-import { Context, Effect, Layer, ManagedRuntime, Stream } from "effect";
+import { Context, Effect, Layer, ManagedRuntime, Stream, Redacted } from "effect";
 import { RpcClient, type RpcClientError } from "effect/rpc";
 import type { EntryTarget, LinkBase, LinkedEntry } from "./refs.ts";
 import { layerMessagePort } from "./transport.ts";
@@ -231,6 +231,14 @@ export const createClient = (ports: PortSources) => {
       setAccess: (access: AgentAccess) => host((c) => c.SetAgentAccess({ access })),
       answerApproval: (chatId: string, approvalId: string, answer: ApprovalAnswer) =>
         host((c) => c.AnswerApproval({ chatId: chat(chatId), approvalId, answer })),
+      provideSecrets: (chatId: string, approvalId: string, secrets: ReadonlyArray<string>) =>
+        host((c) =>
+          c.ProvideSecrets({
+            chatId: chat(chatId),
+            approvalId,
+            secrets: secrets.map((secret) => Redacted.make(secret)),
+          }),
+        ),
       send: (chatId: string, text: string, model: ModelChoice) =>
         host((c) => c.SendMessage({ chatId: chat(chatId), text, model })),
       rename: (chatId: string, title: string) => host((c) => c.RenameChat({ chatId: chat(chatId), title })),
