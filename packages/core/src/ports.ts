@@ -129,7 +129,9 @@ export interface SourceDriver {
   readonly trail: (root: EntryId, id: EntryId) => ReadonlyArray<SourceCrumb>;
   readonly stat: (id: EntryId) => Effect.Effect<SourceEntry, SourceError>;
   readonly list: (id: EntryId) => Effect.Effect<ReadonlyArray<SourceEntry>, SourceError>;
-  readonly listFolders: (id: EntryId) => Effect.Effect<ReadonlyArray<SourceCrumb>, SourceError>;
+  readonly listFolders: (
+    id: EntryId,
+  ) => Effect.Effect<ReadonlyArray<Pick<SourceEntry, "id" | "name">>, SourceError>;
   readonly read: (id: EntryId, limit: number) => Effect.Effect<Uint8Array, SourceError>;
   readonly write: (id: EntryId, content: Uint8Array) => Effect.Effect<SourceEntry, SourceError>;
   readonly create: (
