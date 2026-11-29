@@ -18,7 +18,7 @@ import { chatImageTypeOf } from "./chat-image-type.ts";
 import {
   type AgentContent,
   AuditLog,
-  ChatImageFailed,
+  type ChatImageFailed,
   ChatImageStore,
   ChatStore,
   CurrentActor,
@@ -35,10 +35,26 @@ const nameOf = (copy: number, extension: string) =>
 
 const extensionOf = ({ name }: SourceEntry) => name.slice(name.lastIndexOf("."));
 
+interface IdentifiedImage {
+  readonly type: ChatImageType;
+  readonly content: Uint8Array;
+}
+
+const identify = (content: Uint8Array): Effect.Effect<IdentifiedImage, UnsupportedChatImage> =>
+  Effect.fromNullishOr(chatImageTypeOf(content)).pipe(
+    Effect.mapBoth({
+      onFailure: () => new UnsupportedChatImage(),
+      onSuccess: (type) => ({ type, content }),
+    }),
+  );
+
 export class ChatImages extends Context.Service<
   ChatImages,
   {
-    readonly add: (chatId: ChatId, content: Uint8Array) => Effect.Effect<FileId, ChatImageFailed>;
+    readonly add: (
+      chatId: ChatId,
+      content: Uint8Array,
+    ) => Effect.Effect<FileId, UnsupportedChatImage | ChatImageFailed>;
     readonly addFromUser: (
       chatId: ChatId,
       contents: ReadonlyArray<Uint8Array>,
@@ -69,7 +85,7 @@ export class ChatImages extends Context.Service<
         return { chat: stored.value.chat, ref, driver, entry: yield* driver.stat(ref.id) };
       });
 
-      const save = Effect.fnUntraced(function* (chatId: ChatId, type: ChatImageType, content: Uint8Array) {
+      const save = Effect.fnUntraced(function* (chatId: ChatId, { type, content }: IdentifiedImage) {
         const image = FileId.generate();
         yield* images.add(chatId, image, type, content);
         return image;
@@ -92,17 +108,12 @@ export class ChatImages extends Context.Service<
           );
 
       return ChatImages.of({
-        add: Effect.fn("ChatImages.add")(function* (chatId, content) {
-          const type = chatImageTypeOf(content);
-          if (!type) return yield* new ChatImageFailed({ cause: new UnsupportedChatImage() });
-          return yield* save(chatId, type, content);
-        }),
+        add: Effect.fn("ChatImages.add")((chatId, content) =>
+          Effect.flatMap(identify(content), (identified) => save(chatId, identified)),
+        ),
         addFromUser: Effect.fn("ChatImages.addFromUser")(function* (chatId, contents) {
-          const typed = yield* Effect.forEach(contents, (content) => {
-            const type = chatImageTypeOf(content);
-            return type ? Effect.succeed({ type, content }) : Effect.fail(new UnsupportedChatImage());
-          });
-          return yield* Effect.forEach(typed, ({ type, content }) => save(chatId, type, content)).pipe(
+          const identified = yield* Effect.forEach(contents, identify);
+          return yield* Effect.forEach(identified, (image) => save(chatId, image)).pipe(
             Effect.tapError(({ cause }) => Effect.logError("A message's images could not be saved", cause)),
             Effect.mapError(() => new ChatImagesUnsaved()),
           );
@@ -120,9 +131,8 @@ export class ChatImages extends Context.Service<
         readForAgent: Effect.fn("ChatImages.readForAgent")((chatId, image) =>
           Effect.gen(function* () {
             const { ref, driver, entry } = yield* open(chatId, image);
-            const content = yield* driver.read(ref.id, entry.size);
-            const type = chatImageTypeOf(content);
-            return type ? toAgentImage(type, content) : yield* new UnsupportedChatImage();
+            const { type, content } = yield* identify(yield* driver.read(ref.id, entry.size));
+            return toAgentImage(type, content);
           }).pipe(
             Effect.tapError((error) => Effect.logError("An image could not be read for the agent", error)),
             Effect.orElseSucceed((): AgentContent => ({ _tag: "Text", text: UNREADABLE })),

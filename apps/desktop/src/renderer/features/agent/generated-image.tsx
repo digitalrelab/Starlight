@@ -1,16 +1,11 @@
 import type { FileId, ImageState } from "@starlight/client";
 import { cn, Skeleton } from "@starlight/ui";
-import { useQuery } from "@tanstack/react-query";
-import { type ReactNode, useState } from "react";
+import { useState } from "react";
 import { embedSize } from "#renderer/features/viewer/embed-look.tsx";
-import { useStarlight } from "#renderer/lib/context.ts";
 import { reveal } from "#renderer/lib/reveal.ts";
-import { fileUrl } from "#shared/files.ts";
 import { BouncingDots, DOT_TILE } from "./bouncing-dots.tsx";
 import { ChatImageActions } from "./chat-image-actions.tsx";
-import { IMAGE_UNAVAILABLE } from "./chat-image-stage.tsx";
-
-const SQUARE = { width: 1, height: 1 };
+import { IMAGE_UNAVAILABLE, type RenderImage, SQUARE, useChatImage } from "./chat-image.ts";
 
 interface Props {
   readonly chatId: string;
@@ -20,13 +15,10 @@ interface Props {
 }
 
 const GeneratedImage = ({ chatId, projectId, state, onOpen }: Props) => {
-  const { queries } = useStarlight();
   const imageId = state._tag === "Ready" ? state.file : null;
-  const { data: source, isError } = useQuery(queries.chatImage(chatId, imageId));
+  const { url, dimensions, unavailable, onError } = useChatImage(chatId, imageId);
   const [showsDots, setShowsDots] = useState(state._tag === "Generating");
-  const [broken, setBroken] = useState(false);
-  if (isError || broken) return <p className="text-sm text-danger">{IMAGE_UNAVAILABLE}</p>;
-  const url = source && fileUrl(source.token);
+  if (unavailable) return <p className="text-sm text-danger">{IMAGE_UNAVAILABLE}</p>;
   return (
     <div className="flex flex-col gap-2">
       <button
@@ -35,7 +27,7 @@ const GeneratedImage = ({ chatId, projectId, state, onOpen }: Props) => {
         disabled={!url}
         onClick={() => imageId && onOpen(imageId)}
         className="group/image relative overflow-hidden rounded-lg select-none focus-ring enabled:cursor-zoom-in"
-        style={{ ...embedSize(source?.dimensions ?? SQUARE), maxWidth: source?.dimensions?.width }}
+        style={{ ...embedSize(dimensions ?? SQUARE), maxWidth: dimensions?.width }}
       >
         {showsDots ? (
           <BouncingDots className="absolute inset-0 size-full transition-opacity duration-900 group-has-data-loaded/image:opacity-0" />
@@ -49,7 +41,7 @@ const GeneratedImage = ({ chatId, projectId, state, onOpen }: Props) => {
             decoding="async"
             draggable={false}
             onLoad={reveal}
-            onError={() => setBroken(true)}
+            onError={onError}
             onAnimationEnd={() => setShowsDots(false)}
             className={cn(
               "absolute inset-0 size-full object-contain opacity-0 data-loaded:opacity-100",
@@ -67,8 +59,6 @@ const GeneratedImage = ({ chatId, projectId, state, onOpen }: Props) => {
     </div>
   );
 };
-
-export type RenderImage = (state: ImageState) => ReactNode;
 
 export const generatedImages =
   (chatId: string, projectId: string, onOpen: (imageId: FileId) => void): RenderImage =>

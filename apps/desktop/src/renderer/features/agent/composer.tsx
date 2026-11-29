@@ -98,7 +98,7 @@ export const Composer = ({
           submit();
         }}
       >
-        {images && images.length > 0 ? <ComposerImages images={images} onRemove={removeImage} /> : null}
+        {images?.length ? <ComposerImages images={images} onRemove={removeImage} /> : null}
         <ScrollArea className="-my-0.5 max-h-[min(16rem,35dvh)]" contentClassName="px-1 py-0.5">
           <MarkdownEditor
             key={generation}

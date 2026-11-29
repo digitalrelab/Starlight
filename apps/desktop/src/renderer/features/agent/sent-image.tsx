@@ -1,17 +1,11 @@
 import type { FileId } from "@starlight/client";
-import { Skeleton } from "@starlight/ui";
-import { useQuery } from "@tanstack/react-query";
-import { useState } from "react";
-import { useStarlight } from "#renderer/lib/context.ts";
+import { clamp, Skeleton } from "@starlight/ui";
 import { reveal } from "#renderer/lib/reveal.ts";
-import { fileUrl } from "#shared/files.ts";
-import { IMAGE_UNAVAILABLE } from "./chat-image-stage.tsx";
-import type { RenderImage } from "./generated-image.tsx";
+import { IMAGE_UNAVAILABLE, type RenderImage, SQUARE, useChatImage } from "./chat-image.ts";
 
 const HEIGHT = 144;
-const MAX_RATIO = 2.5;
 const MIN_RATIO = 0.5;
-const SQUARE = { width: 1, height: 1 };
+const MAX_RATIO = 2.5;
 
 interface Props {
   readonly chatId: string;
@@ -20,30 +14,27 @@ interface Props {
 }
 
 const SentImage = ({ chatId, imageId, onOpen }: Props) => {
-  const { queries } = useStarlight();
-  const { data: source, isError } = useQuery(queries.chatImage(chatId, imageId));
-  const [broken, setBroken] = useState(false);
-  if (isError || broken) return <p className="text-sm text-danger">{IMAGE_UNAVAILABLE}</p>;
-  const { width, height } = source?.dimensions ?? SQUARE;
-  const ratio = Math.min(MAX_RATIO, Math.max(MIN_RATIO, width / height));
+  const { url, dimensions, unavailable, onError } = useChatImage(chatId, imageId);
+  if (unavailable) return <p className="text-sm text-danger">{IMAGE_UNAVAILABLE}</p>;
+  const { width, height } = dimensions ?? SQUARE;
   return (
     <button
       type="button"
       aria-label="Open image"
-      disabled={!source}
+      disabled={!url}
       onClick={() => onOpen(imageId)}
       className="group/image relative max-w-full overflow-hidden rounded-lg border border-default select-none focus-ring enabled:cursor-zoom-in"
-      style={{ height: HEIGHT, aspectRatio: ratio }}
+      style={{ height: HEIGHT, aspectRatio: clamp(width / height, MIN_RATIO, MAX_RATIO) }}
     >
       <Skeleton className="absolute inset-0 rounded-none group-has-data-loaded/image:hidden" />
-      {source ? (
+      {url ? (
         <img
-          src={fileUrl(source.token)}
+          src={url}
           alt=""
           decoding="async"
           draggable={false}
           onLoad={reveal}
-          onError={() => setBroken(true)}
+          onError={onError}
           className="absolute inset-0 size-full object-cover opacity-0 data-loaded:opacity-100"
         />
       ) : null}

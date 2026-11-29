@@ -10,6 +10,7 @@ import {
   type EntryRef,
   type FileId,
   type Hunk,
+  imagesIn,
   type MessagePart,
   type ApprovalAnswer,
   type ImageState,
@@ -190,9 +191,6 @@ const partsOf = (text: string, images: ReadonlyArray<FileId>): ReadonlyArray<Mes
   ...images.map((file): MessagePart => ({ _tag: "Image", id: file, state: { _tag: "Ready", file } })),
   ...(text === "" ? [] : [{ _tag: "Text" as const, text }]),
 ];
-
-const imagesIn = (parts: ReadonlyArray<MessagePart>) =>
-  parts.flatMap((part) => (part._tag === "Image" && part.state._tag === "Ready" ? [part.state.file] : []));
 
 const userPartsIn = (messages: ReadonlyArray<ChatMessage>) =>
   messages.filter(({ role }) => role === "user").flatMap(({ parts }) => parts);
@@ -385,7 +383,7 @@ export class Chats extends Context.Service<
       const keepImage = (chatId: ChatId, id: string, content: Uint8Array) =>
         images.add(chatId, content).pipe(
           Effect.map((file): ImageState => ({ _tag: "Ready", file })),
-          Effect.tapError(({ cause }) => Effect.logError("A generated image could not be saved", cause)),
+          Effect.tapError((error) => Effect.logError("A generated image could not be saved", error)),
           Effect.orElseSucceed((): ImageState => ({ _tag: "Failed", message: IMAGE_UNSAVED })),
           Effect.flatMap((state) => changeDraft(chatId, [{ _tag: "ImageFinished", id, state }])),
           Effect.uninterruptible,
@@ -423,18 +421,13 @@ export class Chats extends Context.Service<
       });
 
       const contentFrom = (chatId: ChatId, parts: ReadonlyArray<MessagePart>) =>
-        Effect.map(
-          Effect.forEach(
-            parts,
-            (part): Effect.Effect<ReadonlyArray<AgentContent>> => {
-              if (part._tag === "Text") return Effect.succeed([part]);
-              return part._tag === "Image" && part.state._tag === "Ready"
-                ? Effect.map(images.readForAgent(chatId, part.state.file), Arr.of)
-                : Effect.succeed([]);
-            },
-            { concurrency: READ_CONCURRENCY },
+        Effect.all(
+          parts.flatMap((part): ReadonlyArray<Effect.Effect<AgentContent>> =>
+            part._tag === "Text"
+              ? [Effect.succeed(part)]
+              : imagesIn([part]).map((image) => images.readForAgent(chatId, image)),
           ),
-          Arr.flatten,
+          { concurrency: READ_CONCURRENCY },
         );
 
       const respond = (

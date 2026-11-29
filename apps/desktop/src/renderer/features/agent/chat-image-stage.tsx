@@ -1,12 +1,6 @@
 import type { FileId } from "@starlight/client";
-import { useQuery } from "@tanstack/react-query";
-import { useState } from "react";
 import { Notice } from "#renderer/features/viewer/media.tsx";
-import { useStarlight } from "#renderer/lib/context.ts";
-import { fileUrl } from "#shared/files.ts";
-
-export const CHAT_IMAGE = "Image";
-export const IMAGE_UNAVAILABLE = "Can’t open this image";
+import { CHAT_IMAGE, IMAGE_UNAVAILABLE, useChatImage } from "./chat-image.ts";
 
 interface Props {
   readonly chatId: string;
@@ -14,16 +8,14 @@ interface Props {
 }
 
 export const ChatImageStage = ({ chatId, imageId }: Props) => {
-  const { queries } = useStarlight();
-  const { data: source, isError } = useQuery(queries.chatImage(chatId, imageId));
-  const [broken, setBroken] = useState(false);
-  if (isError || broken) return <Notice kind="image">{IMAGE_UNAVAILABLE}</Notice>;
-  return source ? (
+  const { url, unavailable, onError } = useChatImage(chatId, imageId);
+  if (unavailable) return <Notice kind="image">{IMAGE_UNAVAILABLE}</Notice>;
+  return url ? (
     <img
-      src={fileUrl(source.token)}
+      src={url}
       alt={CHAT_IMAGE}
       draggable={false}
-      onError={() => setBroken(true)}
+      onError={onError}
       className="absolute inset-0 size-full object-scale-down"
     />
   ) : null;

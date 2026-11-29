@@ -114,6 +114,9 @@ export const MessagePart = Schema.Union([
 ]);
 export type MessagePart = typeof MessagePart.Type;
 
+export const imagesIn = (parts: ReadonlyArray<MessagePart>) =>
+  parts.flatMap((part) => (part._tag === "Image" && part.state._tag === "Ready" ? [part.state.file] : []));
+
 export const ChatMessage = Schema.Struct({
   id: Schema.String,
   role: Schema.Literals(["user", "assistant"]),

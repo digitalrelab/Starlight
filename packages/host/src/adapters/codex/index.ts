@@ -16,9 +16,10 @@ import { isNewer } from "#adapters/version.ts";
 import { answerApprovals, commandAction, editAction, editsOf, webLookupOf } from "./actions.ts";
 import { baseInstructionsFor } from "./base-instructions.ts";
 import { type Connection, findExecutable, makeConnector, perConnection } from "./connection.ts";
+import { inputOf } from "./content.ts";
 import { type Permissions, permissionsFor } from "./permissions.ts";
 import { type Model, type Notification, type Reply, RequestRefused, turnIdOf } from "./protocol.ts";
-import { answerToolCalls, dynamicToolsOf, inputOf } from "./tools.ts";
+import { answerToolCalls, dynamicToolsOf } from "./tools.ts";
 import { makeUsage } from "./usage.ts";
 
 const decodeChannel = Schema.decodeUnknownSync(

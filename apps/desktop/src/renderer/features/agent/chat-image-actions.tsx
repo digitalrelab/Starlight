@@ -2,11 +2,13 @@ import { Copy01Icon, FolderDownloadIcon } from "@hugeicons-pro/core-stroke-round
 import type { FileId } from "@starlight/client";
 import { IconButton, type IconButtonProps, toasts } from "@starlight/ui";
 import { useMutation, useQuery } from "@tanstack/react-query";
-import { fetchFile } from "#renderer/features/files/fetch-file.ts";
 import { useNewFileDirectory } from "#renderer/features/projects/project-memory.ts";
 import { useOpenEntry } from "#renderer/features/references/use-follow-link.ts";
 import { useStarlight } from "#renderer/lib/context.ts";
 import { convertImage } from "#renderer/lib/convert-image.ts";
+import { useReadChatImage } from "./chat-image.ts";
+
+const PNG = "image/png";
 
 interface ActionProps {
   readonly size: NonNullable<IconButtonProps["size"]>;
@@ -54,17 +56,14 @@ const SaveAction = ({ size, chatId, projectId, imageId }: SaveProps) => {
   );
 };
 
-const PNG = "image/png";
-
 const CopyAction = ({ size, chatId, imageId }: ActionProps) => {
-  const { queries, queryClient } = useStarlight();
-  const readImage = async () => {
-    const source = await queryClient.fetchQuery(queries.chatImage(chatId, imageId));
-    const image = await (await fetchFile(source)).blob();
+  const readImage = useReadChatImage(chatId);
+  const readPng = async () => {
+    const image = await readImage(imageId);
     return image.type === PNG ? image : convertImage(image, { type: PNG });
   };
   const copy = useMutation({
-    mutationFn: () => navigator.clipboard.write([new ClipboardItem({ [PNG]: readImage() })]),
+    mutationFn: () => navigator.clipboard.write([new ClipboardItem({ [PNG]: readPng() })]),
     onSuccess: () => toasts.add({ title: "Image copied" }),
     meta: { failure: "Couldn’t copy the image" },
   });

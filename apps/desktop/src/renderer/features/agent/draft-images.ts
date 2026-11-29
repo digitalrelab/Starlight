@@ -1,4 +1,9 @@
-import { isChatImageType, MAX_AGENT_IMAGE_BYTES, MAX_PROMPT_IMAGES } from "@starlight/client";
+import {
+  isChatImageType,
+  MAX_AGENT_IMAGE_BYTES,
+  MAX_PROMPT_IMAGES,
+  UnsupportedChatImage,
+} from "@starlight/client";
 import { createStore, type Store, useStore } from "@starlight/store";
 import { convertImage } from "#renderer/lib/convert-image.ts";
 import { defineRecords } from "#renderer/lib/records.ts";
@@ -7,7 +12,6 @@ import { defineStoredFamily, json } from "#renderer/lib/storage.ts";
 const MAX_PASTED_MB = 50;
 const SHRUNK = { type: "image/webp", quality: 0.9 };
 const SHRUNK_EDGE = 2048;
-const WRONG_TYPE = "Only PNG, JPEG, GIF and WebP images can be added.";
 const TOO_LARGE = `Images can’t be larger than ${MAX_PASTED_MB} MB.`;
 const TOO_MANY = `You can add up to ${MAX_PROMPT_IMAGES} images to a message.`;
 const TOO_DETAILED = "Starlight couldn’t make this image small enough to send.";
@@ -23,7 +27,7 @@ interface SavedImage extends Pick<DraftImage, "id" | "content"> {
   readonly draftId: string;
 }
 
-interface ImageDraft {
+export interface DraftImageList {
   readonly id: string;
   readonly images: Store<ReadonlyArray<string>>;
 }
@@ -53,18 +57,20 @@ const restore = async () => {
 
 const restored = restore();
 
-const problemWith = (files: ReadonlyArray<Blob>, count: number) => {
-  if (files.some(({ type }) => !isChatImageType(type))) return WRONG_TYPE;
-  if (files.some(({ size }) => size > MAX_PASTED_MB * 1024 ** 2)) return TOO_LARGE;
-  return count + files.length > MAX_PROMPT_IMAGES ? TOO_MANY : null;
+const ensureAllowed = (files: ReadonlyArray<Blob>, count: number) => {
+  if (files.some(({ type }) => !isChatImageType(type))) throw new UnsupportedChatImage();
+  if (files.some(({ size }) => size > MAX_PASTED_MB * 1024 ** 2)) throw new Error(TOO_LARGE);
+  if (count + files.length > MAX_PROMPT_IMAGES) throw new Error(TOO_MANY);
+};
+
+const failUnreadable = () => {
+  throw new Error(UNREADABLE);
 };
 
 const contentOf = async (file: Blob) => {
-  const copy = new Blob([await file.arrayBuffer()], { type: file.type });
+  const copy = new Blob([await file.arrayBuffer().catch(failUnreadable)], { type: file.type });
   if (copy.size <= MAX_AGENT_IMAGE_BYTES) return copy;
-  const shrunk = await convertImage(copy, SHRUNK, SHRUNK_EDGE).catch(() => {
-    throw new Error(UNREADABLE);
-  });
+  const shrunk = await convertImage(copy, SHRUNK, SHRUNK_EDGE).catch(failUnreadable);
   if (shrunk.size > MAX_AGENT_IMAGE_BYTES) throw new Error(TOO_DETAILED);
   return shrunk;
 };
@@ -73,18 +79,15 @@ const copyOf = async (file: Blob): Promise<DraftImage> => {
   const content = await contentOf(file);
   const preview = new Image();
   preview.src = URL.createObjectURL(content);
-  try {
-    await preview.decode();
-  } catch {
+  await preview.decode().catch(() => {
     URL.revokeObjectURL(preview.src);
-    throw new Error(UNREADABLE);
-  }
+    failUnreadable();
+  });
   return { id: crypto.randomUUID(), content, url: preview.src };
 };
 
-export const saveDraftImages = async (draft: ImageDraft, files: ReadonlyArray<Blob>) => {
-  const problem = problemWith(files, draft.images.get().length);
-  if (problem !== null) throw new Error(problem);
+export const saveDraftImages = async (draft: DraftImageList, files: ReadonlyArray<Blob>) => {
+  ensureAllowed(files, draft.images.get().length);
   await restored;
   const added: Array<DraftImage> = [];
   try {
@@ -96,11 +99,6 @@ export const saveDraftImages = async (draft: ImageDraft, files: ReadonlyArray<Bl
   }
   open(added);
   return added.map(({ id }) => id);
-};
-
-export const addDraftImages = async (draft: ImageDraft, files: ReadonlyArray<Blob>) => {
-  const added = await saveDraftImages(draft, files);
-  draft.images.set([...draft.images.get(), ...added]);
 };
 
 export const deleteDraftImages = (ids: ReadonlyArray<string>) => {
@@ -115,7 +113,23 @@ export const deleteDraftImages = (ids: ReadonlyArray<string>) => {
   void removeSaved(ids);
 };
 
-export const useDraftImages = ({ images }: ImageDraft) => {
+const discards = new Map<string, number>();
+
+export const discardDraftImages = ({ id, images }: DraftImageList) => {
+  discards.set(id, (discards.get(id) ?? 0) + 1);
+  const ids = images.get();
+  images.set([]);
+  deleteDraftImages(ids);
+};
+
+export const addDraftImages = async (draft: DraftImageList, files: ReadonlyArray<Blob>) => {
+  const discardsBefore = discards.get(draft.id);
+  const added = await saveDraftImages(draft, files);
+  if (discards.get(draft.id) === discardsBefore) draft.images.set([...draft.images.get(), ...added]);
+  else deleteDraftImages(added);
+};
+
+export const useDraftImages = ({ images }: DraftImageList) => {
   const ids = useStore(images);
   const all = useStore(opened);
   return ids.length === 0 ? NONE : all && ids.flatMap((id) => all.get(id) ?? []);

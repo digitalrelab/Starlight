@@ -1,4 +1,5 @@
 import {
+  type ChatImageType,
   type Entry,
   fileKindOf,
   isChatImageType,
@@ -12,7 +13,7 @@ import { Clock, Effect, Option, Schema } from "effect";
 import { toAgentImage } from "#agent-image.ts";
 import { Entries } from "#entries.ts";
 import { Files, type OpenedFile } from "#files.ts";
-import { type AgentImage, type AgentToolResult, PdfText } from "#ports.ts";
+import { type AgentToolResult, PdfText } from "#ports.ts";
 import { Projects } from "#projects.ts";
 import { References } from "#references.ts";
 import { EntrySearch } from "#search.ts";
@@ -31,7 +32,10 @@ const SEARCH_LIMIT = 100;
 export const FILE_INSTRUCTIONS =
   "This chat belongs to a project. You can read the project's files. A file or folder is linked by its path in the project, which starts with one of the project's folders, like [notes.md](Docs/notes.md). Pass the link to read_file or list_folder. When you mention a file or folder, link to it the same way, copying the path exactly. To show the user an image from the project, embed it on a line of its own, like ![Logo](Docs/logo.png). You don't have to read it first. Show images when the user asks to see them or when seeing them helps. Link to every other kind of file; images from the web can't be shown.";
 
-const image = (content: AgentImage): AgentToolResult => ({ content: [content], failed: false });
+const image = (mediaType: ChatImageType, content: Uint8Array): AgentToolResult => ({
+  content: [toAgentImage(mediaType, content)],
+  failed: false,
+});
 
 const describe = (entry: Entry, path: string) =>
   entry.kind === "directory"
@@ -57,13 +61,13 @@ const viewImage = (file: OpenedFile) =>
     const { name, size } = file.entry;
     const mediaType = mediaTypeOf(name);
     if (isChatImageType(mediaType) && size <= MAX_AGENT_IMAGE_BYTES)
-      return image(toAgentImage(mediaType, yield* file.read(size)));
+      return image(mediaType, yield* file.read(size));
     for (const pixels of RENDITION_SIZES) {
       const rendition = Option.getOrNull(yield* file.rendition(pixels));
       if (!rendition || !isChatImageType(rendition.mediaType))
         return text("Starlight can't show this image.", true);
       if (rendition.content.length <= MAX_AGENT_IMAGE_BYTES)
-        return image(toAgentImage(rendition.mediaType, rendition.content));
+        return image(rendition.mediaType, rendition.content);
     }
     return text("The image is too large to view.", true);
   });

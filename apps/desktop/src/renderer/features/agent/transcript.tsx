@@ -38,35 +38,47 @@ interface RowProps {
   readonly onEdit: (returned: ReturnedMessage) => void;
 }
 
-const imagesFor = ({ chatId, projectId, message, onOpen }: RowProps) => {
-  const open = (image: FileId) => onOpen({ _tag: "Image", image });
-  return message.role === "user" ? sentImages(chatId, open) : generatedImages(chatId, projectId, open);
-};
-
-const Row = memo((props: RowProps) => {
-  const { chatId, workingProjectId, message, pending, queued, replying, retryable, onOpen, onEdit } = props;
-  return (
-    <>
-      <Message
-        id={message.id}
-        role={message.role}
-        parts={message.parts}
-        pending={pending}
-        queued={queued}
-        actions={
-          queued ? (
-            <QueuedMessageActions chatId={chatId} message={message} replying={replying} onEdit={onEdit} />
-          ) : null
-        }
-        renderLink={referenceLinks(workingProjectId).render}
-        renderEmbed={pictureEmbeds(workingProjectId)}
-        renderImage={imagesFor(props)}
-      />
-      {pending ? null : <EditedFiles message={message} onOpen={onOpen} />}
-      {retryable ? <RetrySetupButton chatId={chatId} /> : null}
-    </>
-  );
-});
+const Row = memo(
+  ({
+    chatId,
+    projectId,
+    workingProjectId,
+    message,
+    pending,
+    queued,
+    replying,
+    retryable,
+    onOpen,
+    onEdit,
+  }: RowProps) => {
+    const openImage = (image: FileId) => onOpen({ _tag: "Image", image });
+    return (
+      <>
+        <Message
+          id={message.id}
+          role={message.role}
+          parts={message.parts}
+          pending={pending}
+          queued={queued}
+          actions={
+            queued ? (
+              <QueuedMessageActions chatId={chatId} message={message} replying={replying} onEdit={onEdit} />
+            ) : null
+          }
+          renderLink={referenceLinks(workingProjectId).render}
+          renderEmbed={pictureEmbeds(workingProjectId)}
+          renderImage={
+            message.role === "user"
+              ? sentImages(chatId, openImage)
+              : generatedImages(chatId, projectId, openImage)
+          }
+        />
+        {pending ? null : <EditedFiles message={message} onOpen={onOpen} />}
+        {retryable ? <RetrySetupButton chatId={chatId} /> : null}
+      </>
+    );
+  },
+);
 
 const useHold = (lastId: string | null, idle: boolean) => {
   const [heldAt, setHeldAt] = useState<string | null>();

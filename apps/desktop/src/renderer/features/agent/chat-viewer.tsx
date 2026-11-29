@@ -11,7 +11,8 @@ import { useStarlight } from "#renderer/lib/context.ts";
 import { fileUrl } from "#shared/files.ts";
 import { type ChatPicture, useChatPictures } from "./chat-pictures.ts";
 import { ChatImageActions } from "./chat-image-actions.tsx";
-import { CHAT_IMAGE, ChatImageStage } from "./chat-image-stage.tsx";
+import { ChatImageStage } from "./chat-image-stage.tsx";
+import { CHAT_IMAGE } from "./chat-image.ts";
 import { RevealButton } from "./reveal-button.tsx";
 
 const fileView = (linked: LinkedEntry | null | undefined) => {

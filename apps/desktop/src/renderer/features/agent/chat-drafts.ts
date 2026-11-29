@@ -1,12 +1,10 @@
 import { type Store, useStore } from "@starlight/store";
 import { useEffect, useEffectEvent } from "react";
 import { anyString, defineStored, defineStoredFamily, json } from "#renderer/lib/storage.ts";
-import { deleteDraftImages, draftImageIds } from "./draft-images.ts";
+import { discardDraftImages, draftImageIds, type DraftImageList } from "./draft-images.ts";
 
-export interface ChatDraft {
-  readonly id: string;
+export interface ChatDraft extends DraftImageList {
   readonly text: Store<string>;
-  readonly images: Store<ReadonlyArray<string>>;
 }
 
 export interface DraftChat {
@@ -35,11 +33,9 @@ export const chatDraft = (chatId: string): ChatDraft => ({
 });
 
 export const clearChatDraft = (chatId: string) => {
-  const { text, images } = chatDraft(chatId);
-  const ids = images.get();
-  text.set("");
-  images.set([]);
-  deleteDraftImages(ids);
+  const draft = chatDraft(chatId);
+  draft.text.set("");
+  discardDraftImages(draft);
 };
 
 export const returnToDraft = (draft: ChatDraft, text: string, imageIds: ReadonlyArray<string>) => {

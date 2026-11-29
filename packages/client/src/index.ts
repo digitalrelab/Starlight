@@ -74,6 +74,7 @@ export {
   ClaudeCodeProvider,
   CodexProvider,
   DEFAULT_IGNORE_PATTERNS,
+  imagesIn,
   isChatImageType,
   isIgnorePattern,
   ChatNotFound,
@@ -97,6 +98,7 @@ export {
   mountNameOf,
   referenceUrl,
   relativeUrlOf,
+  UnsupportedChatImage,
 } from "@starlight/contracts";
 export * from "./client.ts";
 export * from "./codecs.ts";

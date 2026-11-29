@@ -1,12 +1,12 @@
 import { ArrowUp02Icon, Delete02Icon, PencilEdit01Icon } from "@hugeicons-pro/core-stroke-rounded";
-import type { ChatMessage } from "@starlight/client";
+import { type ChatMessage, imagesIn } from "@starlight/client";
 import { Button, IconButton } from "@starlight/ui";
 import { useMutation } from "@tanstack/react-query";
-import { fetchFile } from "#renderer/features/files/fetch-file.ts";
 import { useStarlight } from "#renderer/lib/context.ts";
 import { chatDraft } from "./chat-drafts.ts";
+import { useReadChatImage } from "./chat-image.ts";
 import { deleteDraftImages, saveDraftImages } from "./draft-images.ts";
-import { imagesOf, textOf } from "./message-parts.ts";
+import { textOf } from "./message-text.ts";
 
 export interface ReturnedMessage {
   readonly text: string;
@@ -22,16 +22,10 @@ interface ActionsProps {
 
 export const QueuedMessageActions = ({ chatId, message, replying, onEdit }: ActionsProps) => {
   const { id: messageId, parts } = message;
-  const { queries, mutations, queryClient } = useStarlight();
-  const copyImages = async () => {
-    const images = await Promise.all(
-      imagesOf(parts).map(async (image) => {
-        const source = await queryClient.fetchQuery(queries.chatImage(chatId, image));
-        return (await fetchFile(source)).blob();
-      }),
-    );
-    return saveDraftImages(chatDraft(chatId), images);
-  };
+  const { mutations } = useStarlight();
+  const readImage = useReadChatImage(chatId);
+  const copyImages = async () =>
+    saveDraftImages(chatDraft(chatId), await Promise.all(imagesIn(parts).map(readImage)));
   const send = useMutation({
     ...mutations.sendQueuedMessage(chatId),
     meta: { failure: "Couldn’t send the message" },
