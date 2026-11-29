@@ -55,14 +55,13 @@ const createServer = (initial: AgentToolkit) => {
 
 export const makeToolServer = () => {
   let server: ReturnType<typeof createServer> | undefined;
-  let registered = false;
 
   return {
     use: async (query: Query, toolkit: AgentToolkit) => {
-      if (server) server.use(toolkit);
-      else server = createServer(toolkit);
-      if (!registered) await query.setMcpServers({ [SERVER]: server.config });
-      registered = true;
+      if (server) return server.use(toolkit);
+      const created = createServer(toolkit);
+      await query.setMcpServers({ [SERVER]: created.config });
+      server = created;
     },
   };
 };
