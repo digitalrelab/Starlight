@@ -8,10 +8,10 @@ import { folderNameOf } from "#renderer/features/navigation/folder-names.ts";
 import { directoryLink } from "#renderer/features/navigation/entry-links.ts";
 import { BLUEPRINTS } from "#renderer/features/browser/naming/blueprints.ts";
 import { useNewEntry } from "#renderer/features/browser/naming/new-entry.tsx";
+import { useNewFileDirectory } from "#renderer/features/projects/project-memory.ts";
 import { NO_PROJECT } from "#renderer/features/projects/project-name.ts";
 import { useCreateProject } from "#renderer/features/projects/use-create-project.ts";
 import { useCurrentProject } from "#renderer/features/projects/use-current-project.ts";
-import { useNewFileDirectory } from "#renderer/features/projects/use-new-file-directory.ts";
 import { useStarlight } from "#renderer/lib/context.ts";
 import { defineRecents } from "#renderer/lib/recents.ts";
 

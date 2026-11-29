@@ -39,8 +39,6 @@ export const ImageState = Schema.Union([
 ]);
 export type ImageState = typeof ImageState.Type;
 
-const ImagePart = Schema.TaggedStruct("Image", { id: Schema.String, state: ImageState });
-
 export const MessagePart = Schema.Union([
   Schema.TaggedStruct("Text", { text: Schema.String }),
   Schema.TaggedStruct("Thinking", { text: Schema.String }),
@@ -49,7 +47,7 @@ export const MessagePart = Schema.Union([
     title: Schema.String,
     status: Schema.Literals(["running", "done", "failed"]),
   }),
-  ImagePart,
+  Schema.TaggedStruct("Image", { id: Schema.String, state: ImageState }),
   Schema.TaggedStruct("Stopped", {}),
   Schema.TaggedStruct("Failed", { message: Schema.String }),
 ]);

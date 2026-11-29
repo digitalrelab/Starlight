@@ -1,9 +1,9 @@
 import { Copy01Icon, FolderDownloadIcon } from "@hugeicons-pro/core-stroke-rounded";
-import type { ImageState } from "@starlight/client";
-import { Button, cn, Icon, Skeleton, Theater, toastFailure, toasts } from "@starlight/ui";
+import type { FileId, ImageState } from "@starlight/client";
+import { Button, type ButtonProps, cn, Icon, Skeleton, Theater, toastFailure, toasts } from "@starlight/ui";
 import { useMutation, useQuery } from "@tanstack/react-query";
-import { type ComponentProps, type ReactNode, useState } from "react";
-import { useNewFileDirectory } from "#renderer/features/projects/use-new-file-directory.ts";
+import { type ReactNode, useState } from "react";
+import { useNewFileDirectory } from "#renderer/features/projects/project-memory.ts";
 import { useOpenEntry } from "#renderer/features/references/use-follow-link.ts";
 import { embedSize } from "#renderer/features/viewer/embed-look.tsx";
 import { useStarlight } from "#renderer/lib/context.ts";
@@ -13,16 +13,14 @@ import { fileUrl } from "#shared/files.ts";
 const LABEL = "Generated image";
 const SQUARE = { width: 1, height: 1 };
 
-type ReadyImage = Extract<ImageState, { readonly _tag: "Ready" }>["file"];
-
-const Action = ({ className, ...props }: ComponentProps<typeof Button>) => (
-  <Button className={cn("h-control-sm px-2 text-sm text-subtle", className)} {...props} />
+const Action = (props: ButtonProps) => (
+  <Button {...props} className="h-control-sm px-2 text-sm text-subtle" />
 );
 
 interface SaveProps {
   readonly chatId: string;
   readonly projectId: string;
-  readonly image: ReadyImage;
+  readonly image: FileId;
 }
 
 const SaveAction = ({ chatId, projectId, image }: SaveProps) => {
@@ -107,7 +105,7 @@ const Enlarged = ({ url, actions, onClose }: EnlargedProps) => (
 interface Props {
   readonly chatId: string;
   readonly projectId: string | null;
-  readonly image: ReadyImage | null;
+  readonly image: FileId | null;
 }
 
 const GeneratedImage = ({ chatId, projectId, image }: Props) => {
@@ -135,16 +133,16 @@ const GeneratedImage = ({ chatId, projectId, image }: Props) => {
         className="group/image relative overflow-hidden rounded-lg select-none focus-ring enabled:cursor-zoom-in"
         style={{ ...embedSize(source?.dimensions ?? SQUARE), maxWidth: source?.dimensions?.width }}
       >
-        <Skeleton className="absolute inset-0 rounded-none group-has-data-loaded/image:hidden" />
+        <Skeleton className="absolute inset-0 rounded-none transition-[opacity,visibility] duration-700 group-has-data-loaded/image:invisible group-has-data-loaded/image:opacity-0" />
         {image === null ? (
-          <span role="status" className="absolute inset-0 grid place-items-center">
+          <span className="absolute inset-0 grid place-items-center">
             <span className="chat-text shimmer-text">Generating image…</span>
           </span>
         ) : null}
         {url ? (
           <img
             src={url}
-            alt={LABEL}
+            alt=""
             decoding="async"
             draggable={false}
             onLoad={reveal}

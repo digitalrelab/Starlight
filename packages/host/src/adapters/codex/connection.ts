@@ -13,6 +13,7 @@ const DISABLED_FEATURES = [
   "computer_use",
   "goals",
   "hooks",
+  "image_generation_animation",
   "in_app_browser",
   "multi_agent",
   "realtime_conversation",
@@ -50,7 +51,7 @@ const handshake = async (server: AppServer, workingDirectory: string): Promise<C
       project_doc_max_bytes: 0,
       ...(generatesImages
         ? { [`permissions.${NO_FILE_ACCESS}`]: { filesystem: { ":root": "deny" } } }
-        : off(["features.image_generation"])),
+        : { "features.image_generation": false }),
       ...off([
         "skills.include_instructions",
         ...DISABLED_FEATURES.map((feature) => `features.${feature}`),

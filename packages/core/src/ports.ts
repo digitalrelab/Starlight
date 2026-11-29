@@ -130,7 +130,7 @@ export interface SourceDriver {
     name: string,
     kind: CreatableKind,
   ) => Effect.Effect<SourceEntry, SourceError>;
-  readonly add: (
+  readonly writeNew: (
     parent: EntryId,
     name: string,
     content: Uint8Array,
@@ -575,9 +575,13 @@ export class ChatImageFailed extends Data.TaggedError("ChatImageFailed")<{ reado
 export class ChatImageStore extends Context.Service<
   ChatImageStore,
   {
-    readonly locate: (chat: ChatId, image: FileId) => EntryRef;
-    readonly add: (chat: ChatId, image: FileId, content: Uint8Array) => Effect.Effect<void, ChatImageFailed>;
-    readonly remove: (chat: ChatId) => Effect.Effect<void, ChatImageFailed>;
+    readonly locate: (chatId: ChatId, image: FileId) => EntryRef;
+    readonly add: (
+      chatId: ChatId,
+      image: FileId,
+      content: Uint8Array,
+    ) => Effect.Effect<void, ChatImageFailed>;
+    readonly remove: (chatId: ChatId) => Effect.Effect<void, ChatImageFailed>;
   }
 >()("@starlight/core/ChatImageStore") {}
 

@@ -108,6 +108,36 @@ const withUnsavedNotice = (reply: ChatMessage): ChatMessage => ({
   parts: [...reply.parts, { _tag: "Failed", message: UNSAVED }],
 });
 
+const changeOf = (
+  event: Exclude<AgentTurnEvent, { readonly _tag: "SessionOpened" }>,
+  toolkit: Option.Option<AgentToolkit>,
+  keep: (content: Uint8Array) => Effect.Effect<ImageState>,
+): Effect.Effect<DraftChange> => {
+  switch (event._tag) {
+    case "ToolStarted":
+      return Option.match(toolkit, {
+        onNone: () => Effect.succeed(Option.none<string>()),
+        onSome: ({ title }) => title(event.name, event.input),
+      }).pipe(
+        Effect.map((title) => ({
+          _tag: "ToolStarted",
+          id: event.id,
+          title: Option.getOrElse(title, () => `Used \`${event.name}\``),
+        })),
+      );
+    case "ImageGenerated":
+      return Effect.map(keep(event.content), (state) => ({ _tag: "ImageFinished", id: event.id, state }));
+    case "ImageFailed":
+      return Effect.succeed({
+        _tag: "ImageFinished",
+        id: event.id,
+        state: { _tag: "Failed", message: event.message },
+      });
+    default:
+      return Effect.succeed(event);
+  }
+};
+
 interface Published {
   readonly chatId: ChatId;
   readonly event: ChatEvent;
@@ -233,40 +263,12 @@ export class Chats extends Context.Service<
         return save.pipe(Effect.repeat(Schedule.spaced(SAVE_INTERVAL)), Effect.ensuring(save));
       };
 
-      const changeOf = (
-        chatId: ChatId,
-        event: Exclude<AgentTurnEvent, { readonly _tag: "SessionOpened" }>,
-        toolkit: Option.Option<AgentToolkit>,
-      ): Effect.Effect<DraftChange> => {
-        switch (event._tag) {
-          case "ToolStarted":
-            return Option.match(toolkit, {
-              onNone: () => Effect.succeed(Option.none<string>()),
-              onSome: ({ title }) => title(event.name, event.input),
-            }).pipe(
-              Effect.map((title) => ({
-                _tag: "ToolStarted",
-                id: event.id,
-                title: Option.getOrElse(title, () => `Used \`${event.name}\``),
-              })),
-            );
-          case "ImageGenerated":
-            return images.add(chatId, event.content).pipe(
-              Effect.map((file): ImageState => ({ _tag: "Ready", file })),
-              Effect.tapError(({ cause }) => Effect.logError("A generated image could not be saved", cause)),
-              Effect.orElseSucceed((): ImageState => ({ _tag: "Failed", message: IMAGE_UNSAVED })),
-              Effect.map((state) => ({ _tag: "ImageFinished", id: event.id, state })),
-            );
-          case "ImageFailed":
-            return Effect.succeed({
-              _tag: "ImageFinished",
-              id: event.id,
-              state: { _tag: "Failed", message: event.message },
-            });
-          default:
-            return Effect.succeed(event);
-        }
-      };
+      const keepImage = (chatId: ChatId, content: Uint8Array) =>
+        images.add(chatId, content).pipe(
+          Effect.map((file): ImageState => ({ _tag: "Ready", file })),
+          Effect.tapError(({ cause }) => Effect.logError("A generated image could not be saved", cause)),
+          Effect.orElseSucceed((): ImageState => ({ _tag: "Failed", message: IMAGE_UNSAVED })),
+        );
 
       const respond = (
         stored: StoredChat,
@@ -285,7 +287,8 @@ export class Chats extends Context.Service<
               const changes: Array<DraftChange> = [];
               for (const event of events) {
                 if (event._tag === "SessionOpened") yield* store.saveSession(id, event.session);
-                else appendChange(changes, yield* changeOf(id, event, toolkit));
+                else
+                  appendChange(changes, yield* changeOf(event, toolkit, (content) => keepImage(id, content)));
               }
               const current = drafts.get(id);
               if (!current || changes.length === 0) return;

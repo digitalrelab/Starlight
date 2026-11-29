@@ -27,11 +27,11 @@ const nameOf = (copy: number) => (copy === 1 ? "Image.png" : `Image ${copy}.png`
 export class ChatImages extends Context.Service<
   ChatImages,
   {
-    readonly add: (chat: ChatId, content: Uint8Array) => Effect.Effect<FileId, ChatImageFailed>;
-    readonly remove: (chat: ChatId) => Effect.Effect<void, ChatImageFailed>;
-    readonly source: (chat: ChatId, image: FileId) => Effect.Effect<FileSource, ChatImageError>;
+    readonly add: (chatId: ChatId, content: Uint8Array) => Effect.Effect<FileId, ChatImageFailed>;
+    readonly remove: (chatId: ChatId) => Effect.Effect<void, ChatImageFailed>;
+    readonly source: (chatId: ChatId, image: FileId) => Effect.Effect<FileSource, ChatImageError>;
     readonly saveTo: (
-      chat: ChatId,
+      chatId: ChatId,
       image: FileId,
       directory: EntryRef,
     ) => Effect.Effect<EntryRef, ChatImageError | DirectoryError, CurrentActor>;
@@ -59,7 +59,7 @@ export class ChatImages extends Context.Service<
         copy = 1,
       ): Effect.Effect<SourceEntry, SourceError> =>
         destination.driver
-          .add(destination.directory.id, nameOf(copy), content)
+          .writeNew(destination.directory.id, nameOf(copy), content)
           .pipe(
             Effect.catchTag("SourceError", (error) =>
               error.reason === "AlreadyExists" ? addCopy(destination, content, copy + 1) : Effect.fail(error),
@@ -67,11 +67,11 @@ export class ChatImages extends Context.Service<
           );
 
       return ChatImages.of({
-        add: Effect.fn("ChatImages.add")(function* (chat, content) {
+        add: Effect.fn("ChatImages.add")(function* (chatId, content) {
           const image = FileId.generate();
-          yield* images.add(chat, image, content);
+          yield* images.add(chatId, image, content);
           return image;
-        }),
+        }, Effect.uninterruptible),
         remove: images.remove,
         source: Effect.fn("ChatImages.source")(function* (chatId, image) {
           const { ref, driver, entry } = yield* open(chatId, image);
@@ -85,8 +85,7 @@ export class ChatImages extends Context.Service<
           const { chat, ref, driver, entry } = yield* open(chatId, image);
           if (chat.projectId === null) return yield* new OutsideProject({ entry: requested });
           const destination = yield* projects.locateDirectory(chat.projectId, requested);
-          const content = yield* driver.read(ref.id, entry.size);
-          const added = yield* addCopy(destination, content);
+          const added = yield* addCopy(destination, yield* driver.read(ref.id, entry.size));
           const saved = { source: destination.directory.source, id: added.id };
           yield* audit.record({
             actor: yield* CurrentActor,

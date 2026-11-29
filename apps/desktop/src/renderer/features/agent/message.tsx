@@ -145,7 +145,7 @@ const Reply = ({ id, parts, pending, ...renderers }: ReplyProps) => {
     <div className="flex flex-col gap-2">
       {shown.map((part, index) => (
         <ReplyPart
-          key={part._tag === "Tool" || part._tag === "Image" ? part.id : `${part._tag}-${index}`}
+          key={"id" in part ? part.id : `${part._tag}-${index}`}
           id={`${id}-${index}`}
           part={part}
           streaming={pending && index === shown.length - 1}

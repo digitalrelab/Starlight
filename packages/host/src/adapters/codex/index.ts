@@ -22,7 +22,8 @@ const decodeChannel = Schema.decodeUnknownSync(
   Schema.fromJsonString(Schema.Struct({ tag_name: Schema.String })),
 );
 
-const UNBLOCKED = "Starlight couldn't block Codex's access to your files, so it didn't send your message.";
+const FILE_ACCESS_NOT_BLOCKED =
+  "Starlight couldn't block Codex's access to your files, so it didn't send your message.";
 
 const IMAGE_LIMIT_REACHED = "You've reached your Codex image limit.";
 
@@ -73,28 +74,15 @@ const fetchModels = async ({ server }: Connection) => {
 
 type FinishedItem = Extract<Notification, { readonly method: "item/completed" }>["params"]["item"];
 
-const toolEventOf = ({
-  id,
-  status,
-  success,
-}: Extract<FinishedItem, { readonly type: "dynamicToolCall" }>): AgentTurnEvent => ({
-  _tag: "ToolFinished",
-  id,
-  failed: status === "failed" || success === false,
-});
-
-const imageEventOf = ({
-  id,
-  result,
-  failure,
-}: Extract<FinishedItem, { readonly type: "imageGeneration" }>): AgentTurnEvent =>
-  result
-    ? { _tag: "ImageGenerated", id, content: Buffer.from(result, "base64") }
-    : {
-        _tag: "ImageFailed",
-        id,
-        message: failure?.type === "usageLimitExceeded" ? IMAGE_LIMIT_REACHED : IMAGE_FAILED,
-      };
+const finishedEventOf = (item: FinishedItem): AgentTurnEvent => {
+  const { id } = item;
+  if (item.type === "dynamicToolCall") {
+    return { _tag: "ToolFinished", id, failed: item.status === "failed" || item.success === false };
+  }
+  if (item.result) return { _tag: "ImageGenerated", id, content: Buffer.from(item.result, "base64") };
+  const limited = item.failure?.type === "usageLimitExceeded";
+  return { _tag: "ImageFailed", id, message: limited ? IMAGE_LIMIT_REACHED : IMAGE_FAILED };
+};
 
 const removeGeneratedImages = async ({ home }: Connection, session: string) => {
   if (home === null || !THREAD_FOLDER.test(session)) return;
@@ -129,7 +117,7 @@ export const makeCodexDriver = (workingDirectory: string): AgentProviderDriver =
         })
       : connection.server.request("thread/start", { ...params, ...threadTools(toolkit) }));
     if (connection.generatesImages && activePermissionProfile?.id !== NO_FILE_ACCESS) {
-      throw new Error(UNBLOCKED);
+      throw new Error(FILE_ACCESS_NOT_BLOCKED);
     }
     connection.threads.add(opened.id);
     return opened.id;
@@ -250,10 +238,8 @@ export const makeCodexDriver = (workingDirectory: string): AgentProviderDriver =
                     : { _tag: "ToolStarted", id: item.id, name: item.tool, input: item.arguments },
                 );
               }
-              case "item/completed": {
-                const { item } = params;
-                return offer(item.type === "imageGeneration" ? imageEventOf(item) : toolEventOf(item));
-              }
+              case "item/completed":
+                return offer(finishedEventOf(params.item));
               case "error":
                 if (params.willRetry) return;
                 finished = true;

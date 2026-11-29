@@ -98,23 +98,23 @@ const notification = <const M extends string, const F extends Schema.Struct.Fiel
     }),
   });
 
-const toolItem = <const F extends Schema.Struct.Fields>(fields: F) =>
-  Schema.Struct({ type: Schema.Literal("dynamicToolCall"), id: Schema.String, ...fields });
-
-const imageItem = <const F extends Schema.Struct.Fields>(fields: F) =>
-  Schema.Struct({ type: Schema.Literal("imageGeneration"), id: Schema.String, ...fields });
+const item = <const T extends string, const F extends Schema.Struct.Fields>(type: T, fields: F) =>
+  Schema.Struct({ type: Schema.Literal(type), id: Schema.String, ...fields });
 
 const Known = Schema.Union([
   notification("item/agentMessage/delta", { delta: Schema.String }),
   notification("item/reasoning/summaryPartAdded", {}),
   notification("item/reasoning/summaryTextDelta", { delta: Schema.String }),
   notification("item/started", {
-    item: Schema.Union([toolItem({ tool: Schema.String, arguments: Schema.Unknown }), imageItem({})]),
+    item: Schema.Union([
+      item("dynamicToolCall", { tool: Schema.String, arguments: Schema.Unknown }),
+      item("imageGeneration", {}),
+    ]),
   }),
   notification("item/completed", {
     item: Schema.Union([
-      toolItem({ status: Schema.String, success: nullable(Schema.Boolean) }),
-      imageItem({
+      item("dynamicToolCall", { status: Schema.String, success: nullable(Schema.Boolean) }),
+      item("imageGeneration", {
         result: nullable(Schema.String),
         failure: nullable(Schema.Struct({ type: Schema.String })),
       }),

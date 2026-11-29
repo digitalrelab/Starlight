@@ -20,6 +20,7 @@ export type {
   EntryRef,
   Favorite,
   FileDetails,
+  FileId,
   FileSource,
   FilterScope,
   FilterSort,

@@ -55,7 +55,7 @@ const requireEnv = (name: string) => {
 const databasePath = requireEnv("STARLIGHT_DATABASE_PATH");
 const agentDir = requireEnv("STARLIGHT_AGENT_PATH");
 mkdirSync(agentDir, { recursive: true });
-const imagesPath = requireEnv("STARLIGHT_IMAGES_PATH");
+const imagesDir = requireEnv("STARLIGHT_IMAGES_PATH");
 const fileKey = Buffer.from(requireEnv("STARLIGHT_FILE_KEY"), "hex");
 
 const decodeChannel = Schema.decodeUnknownOption(HostChannel);
@@ -99,7 +99,7 @@ const HostLive = CoreLive.pipe(
       AgentProviderDriversLive,
       RepositoryDriversLive,
       IdGeneratorLive,
-      ChatImageStoreLive(imagesPath),
+      ChatImageStoreLive(imagesDir),
       FileTokensLive(fileKey),
       PdfTextLive,
       SqliteLive(databasePath),

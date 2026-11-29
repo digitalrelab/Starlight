@@ -85,12 +85,7 @@ const readStart = async (path: string, limit: number) => {
   }
 };
 
-const createNew = async (path: string, kind: CreatableKind) => {
-  await (kind === "directory" ? mkdir(path) : writeFile(path, "", { flag: "wx" }));
-  return stat(path, EXACT);
-};
-
-const addFile = async (path: string, content: Uint8Array) => {
+const writeNew = async (path: string, content: Uint8Array) => {
   const handle = await open(path, "wx");
   try {
     await handle.writeFile(content);
@@ -101,6 +96,12 @@ const addFile = async (path: string, content: Uint8Array) => {
   } finally {
     await handle.close();
   }
+};
+
+const createNew = async (path: string, kind: CreatableKind) => {
+  if (kind === "file") return writeNew(path, new Uint8Array());
+  await mkdir(path);
+  return stat(path, EXACT);
 };
 
 const lstatIfPresent = (path: string) =>
@@ -244,9 +245,9 @@ export const makeLocalSource = (desktop: Desktop["Service"]): SourceDriver => {
         Effect.map((s) => toEntry(id, s)),
       );
     },
-    add: (parent, name, content) => {
+    writeNew: (parent, name, content) => {
       const id = EntryId.make(join(parent, name));
-      return attempt(id, () => addFile(id, content)).pipe(Effect.map((s) => toEntry(id, s)));
+      return attempt(id, () => writeNew(id, content)).pipe(Effect.map((s) => toEntry(id, s)));
     },
     move: (id, key, target) =>
       ensureKey(id, key).pipe(
