@@ -17,18 +17,15 @@ export const Welcome = () => {
           <h1 className="text-3xl font-medium">Welcome to Starlight</h1>
           <p className="text-subtle">Start a project from any folder.</p>
         </div>
-        <div className="flex flex-col items-center gap-2">
-          <Button
-            intent="secondary"
-            className="h-control-lg px-4"
-            onClick={createProject.run}
-            disabled={createProject.pending}
-          >
-            <Icon icon={FolderAddIcon} />
-            New Project…
-          </Button>
-          {createProject.error ? <p className="text-sm text-danger">{createProject.error.message}</p> : null}
-        </div>
+        <Button
+          intent="secondary"
+          className="h-control-lg px-4"
+          onClick={createProject.run}
+          disabled={createProject.pending}
+        >
+          <Icon icon={FolderAddIcon} />
+          New Project…
+        </Button>
       </div>
       <footer className="flex shrink-0 items-center px-2 pb-2">
         <SettingsButton />

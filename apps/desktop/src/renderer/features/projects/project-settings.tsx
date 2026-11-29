@@ -104,7 +104,7 @@ const Folder = ({ projectId, mount }: { readonly projectId: string; readonly mou
 
 const Folders = ({ project }: { readonly project: Project }) => {
   const { mutations } = useStarlight();
-  const add = useFolderAction(mutations.addMount(project.id));
+  const add = useFolderAction("Couldn’t add the folder", mutations.addMount(project.id));
   return (
     <Item.Group title="Folders">
       <Item.List>
@@ -118,7 +118,6 @@ const Folders = ({ project }: { readonly project: Project }) => {
           </Button>
         </Item.Root>
       </Item.List>
-      {add.error ? <p className="px-4 text-sm text-danger">{add.error.message}</p> : null}
     </Item.Group>
   );
 };
