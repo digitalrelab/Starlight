@@ -25,7 +25,7 @@ export const ChatView = ({ chatId }: { readonly chatId: string }) => {
   const setRepositories = useMutation(mutations.setChatRepositories(chatId));
   const setAccess = useMutation(mutations.setChatAccess(chatId));
   const { repositories } = detail;
-  const [approval] = detail.approvals;
+  const [approval, ...otherApprovals] = detail.approvals;
   const { id, projectId, title } = detail.chat;
   const transcript = useRef<TranscriptHandle>(null);
   useMarkRead(id);
@@ -54,7 +54,14 @@ export const ChatView = ({ chatId }: { readonly chatId: string }) => {
             className="mx-auto w-full max-w-2xl px-6"
           />
           <div className="mx-auto w-full max-w-2xl px-6 pb-6">
-            {approval ? <ApprovalCard key={approval.id} chatId={chatId} approval={approval} /> : null}
+            {approval ? (
+              <ApprovalCard
+                key={approval.id}
+                chatId={chatId}
+                approval={approval}
+                others={otherApprovals.length}
+              />
+            ) : null}
             <ModelComposer
               projectId={projectId}
               chat={detail.chat}

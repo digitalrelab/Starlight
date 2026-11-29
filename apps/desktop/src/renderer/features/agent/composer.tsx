@@ -66,7 +66,7 @@ export const Composer = ({
           submit();
         }}
       >
-        <ScrollArea className="max-h-64 px-1">
+        <ScrollArea className="max-h-[min(16rem,35dvh)] px-1">
           <MarkdownEditor
             key={generation}
             value={text}

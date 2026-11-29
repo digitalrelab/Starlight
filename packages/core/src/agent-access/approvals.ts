@@ -13,6 +13,8 @@ import { ownerOf, Projects } from "#projects.ts";
 
 const PROTECTED = new Set([".git", ".claude", ".codex", ".husky", ".idea", ".vscode"]);
 
+const CHANGES_LIMIT = 100_000;
+
 const IGNORABLE = /\p{Default_Ignorable_Code_Point}/gu;
 
 const isProtected = (name: string) =>
@@ -62,6 +64,15 @@ const verdictOn = (
     case "Read":
       return "ask";
   }
+};
+
+const previewOf = (action: AgentAction): AgentAction => {
+  if (action._tag !== "Edit" || action.changes.length <= CHANGES_LIMIT) return action;
+  const hidden = action.changes.length - CHANGES_LIMIT;
+  return {
+    ...action,
+    changes: `${action.changes.slice(0, CHANGES_LIMIT)}\n\n[${hidden} more characters aren't shown.]`,
+  };
 };
 
 const summaryOf = (action: AgentAction) => (action._tag === "Edit" ? { files: action.files } : action);
@@ -138,7 +149,7 @@ export class Approvals extends Context.Service<
           const { chat } = found.value;
           const approval: Approval = {
             id: yield* ids.next,
-            action,
+            action: previewOf(action),
             repeatable: yield* isRepeatable(chat, action),
           };
           const pending: Pending = { chatId, approval, allowed: yield* Deferred.make<boolean>() };

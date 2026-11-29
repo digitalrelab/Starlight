@@ -17,7 +17,12 @@ export const commandAction = (command: string, directory: string): AgentAction =
 export const editAction = (changes: ReadonlyArray<FileChange>): AgentAction => ({
   _tag: "Edit",
   files: changes.flatMap(({ path, kind }) => [path, ...(kind.move_path === null ? [] : [kind.move_path])]),
-  changes: changes.map(({ diff }) => diff).join("\n"),
+  changes: changes
+    .map(({ path, kind, diff }) => {
+      if (changes.length === 1) return diff;
+      return `${kind.move_path === null ? path : `${path} → ${kind.move_path}`}\n${diff}`;
+    })
+    .join("\n"),
 });
 
 export const answerApprovals =

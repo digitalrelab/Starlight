@@ -1,52 +1,53 @@
 import type { AgentAction, Approval, ApprovalAnswer } from "@starlight/client";
-import { Button, Collapsible, ScrollArea } from "@starlight/ui";
+import { Button, ScrollArea } from "@starlight/ui";
 import { useMutation } from "@tanstack/react-query";
-import type { MouseEvent } from "react";
+import { type MouseEvent, useState } from "react";
 import { useStarlight } from "#renderer/lib/context.ts";
+import { formatCount, formatNumber } from "#renderer/lib/format.ts";
 import { reveal, revealLines } from "#renderer/lib/hidden-characters.ts";
 
-const CODE = "font-mono text-sm break-all whitespace-pre-wrap select-text";
+const CODE = "font-mono text-sm break-all whitespace-pre-wrap";
 
-const Details = ({ action }: { readonly action: AgentAction }) => {
+const questionOf = (action: AgentAction) => {
+  switch (action._tag) {
+    case "Command":
+      return "Run this command?";
+    case "Read":
+      return "Read this file outside the project?";
+    case "Edit":
+      return action.files.length === 1
+        ? "Edit this file?"
+        : `Edit these ${formatCount(action.files.length, "file")}?`;
+  }
+};
+
+interface DetailsProps {
+  readonly action: AgentAction;
+  readonly showsChanges: boolean;
+}
+
+const Details = ({ action, showsChanges }: DetailsProps) => {
   switch (action._tag) {
     case "Command":
       return (
         <>
-          <span className="font-medium">Run this command?</span>
-          <ScrollArea className="max-h-48">
-            <pre className={CODE}>{revealLines(action.command)}</pre>
-          </ScrollArea>
-          <span className="text-sm break-all text-subtle">In {reveal(action.directory)}</span>
+          <pre className={CODE}>{revealLines(action.command)}</pre>
+          <p className="text-sm break-all text-subtle">In {reveal(action.directory)}</p>
         </>
       );
     case "Read":
-      return (
-        <>
-          <span className="font-medium">Read this file outside the project?</span>
-          <span className={CODE}>{reveal(action.file)}</span>
-        </>
-      );
+      return <p className={CODE}>{reveal(action.file)}</p>;
     case "Edit":
       return (
         <>
-          <span className="font-medium">
-            {action.files.length === 1 ? "Edit this file?" : `Edit these ${action.files.length} files?`}
-          </span>
-          <ScrollArea className="max-h-32">
-            {action.files.map((file) => (
-              <div key={file} className={CODE}>
-                {reveal(file)}
-              </div>
-            ))}
-          </ScrollArea>
-          <Collapsible.Root>
-            <Collapsible.Summary className="-ml-1.5 text-sm text-subtle">Show changes</Collapsible.Summary>
-            <Collapsible.Panel>
-              <ScrollArea className="max-h-64">
-                <pre className={CODE}>{revealLines(action.changes)}</pre>
-              </ScrollArea>
-            </Collapsible.Panel>
-          </Collapsible.Root>
+          {showsChanges && action.files.length > 1
+            ? null
+            : action.files.map((file) => (
+                <p key={file} className={CODE}>
+                  {reveal(file)}
+                </p>
+              ))}
+          {showsChanges ? <pre className={CODE}>{revealLines(action.changes)}</pre> : null}
         </>
       );
   }
@@ -55,11 +56,13 @@ const Details = ({ action }: { readonly action: AgentAction }) => {
 interface Props {
   readonly chatId: string;
   readonly approval: Approval;
+  readonly others: number;
 }
 
-export const ApprovalCard = ({ chatId, approval: { id, action, repeatable } }: Props) => {
+export const ApprovalCard = ({ chatId, approval: { id, action, repeatable }, others }: Props) => {
   const { mutations } = useStarlight();
   const { mutate, isPending } = useMutation(mutations.answerApproval(chatId));
+  const [showsChanges, setShowsChanges] = useState(false);
   const answerWith = (answer: ApprovalAnswer) => ({
     disabled: isPending,
     onClick: ({ detail }: MouseEvent) => {
@@ -72,9 +75,22 @@ export const ApprovalCard = ({ chatId, approval: { id, action, repeatable } }: P
       aria-label="Needs your OK"
       className="mx-3 -mb-3 grid grid-rows-[1fr] transition-[grid-template-rows] duration-200 ease-out motion-reduce:transition-none starting:grid-rows-[0fr]"
     >
-      <div className="flex min-h-0 flex-col gap-2 overflow-hidden rounded-t-xl border border-b-0 border-default bg-surface-sunken px-3 pt-3 pb-6">
-        <Details action={action} />
-        <div className="flex flex-wrap justify-end gap-1">
+      <div className="flex max-h-[min(24rem,35dvh)] min-h-0 flex-col gap-2 overflow-hidden rounded-t-xl border border-b-0 border-default bg-surface-sunken px-3 pt-3 pb-6">
+        <div className="flex shrink-0 items-baseline justify-between gap-3">
+          <span className="font-medium">{questionOf(action)}</span>
+          {others > 0 ? (
+            <span className="shrink-0 text-sm text-subtle">{formatNumber(others)} more waiting</span>
+          ) : null}
+        </div>
+        <ScrollArea key={String(showsChanges)} contentClassName="flex flex-col gap-2 select-text">
+          <Details action={action} showsChanges={showsChanges} />
+        </ScrollArea>
+        <div className="flex shrink-0 justify-end gap-1">
+          {action._tag === "Edit" && action.changes !== "" ? (
+            <Button className="mr-auto -ml-2 text-subtle" onClick={() => setShowsChanges(!showsChanges)}>
+              {showsChanges ? "Hide changes" : "Show changes"}
+            </Button>
+          ) : null}
           <Button {...answerWith("deny")}>Don’t allow</Button>
           {repeatable ? <Button {...answerWith("allowForChat")}>Allow for this chat</Button> : null}
           <Button intent="secondary" {...answerWith("allow")}>
