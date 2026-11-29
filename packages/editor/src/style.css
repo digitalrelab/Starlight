@@ -74,6 +74,7 @@
 .editor .cm-editor .cm-content {
   @apply caret-(--text-color-brand) select-text;
   align-self: stretch;
+  min-width: 0;
   padding: 0;
   cursor: text;
 }
