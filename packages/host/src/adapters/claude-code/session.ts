@@ -4,6 +4,7 @@ import {
   type CanUseTool,
   type EffortLevel,
   type HookCallback,
+  type Options,
   type SDKMessage,
   type SDKUserMessage,
   startup,
@@ -11,7 +12,7 @@ import {
 import type { ModelChoice } from "@starlight/contracts";
 import type { AgentToolkit, AgentWorkspace } from "@starlight/core";
 import { Effect, Option } from "effect";
-import { CODING_INSTRUCTIONS, instructionsFor } from "#adapters/agent.ts";
+import { CODING_INSTRUCTIONS, instructionsFor, isCoding } from "#adapters/agent.ts";
 import { makeStop } from "#adapters/stop-process.ts";
 import { actionOf, WORKSPACE_TOOLS } from "./actions.ts";
 import { isEffort } from "./models.ts";
@@ -48,15 +49,10 @@ export const setupKey = Option.match({
   onSome: ({ folders, coding }: AgentWorkspace) => JSON.stringify([folders, coding]),
 });
 
-const systemPromptFor = (workspace: Option.Option<AgentWorkspace>) =>
-  Option.exists(workspace, ({ coding }) => coding)
-    ? ({
-        type: "preset",
-        preset: "claude_code",
-        append: CODING_INSTRUCTIONS,
-        snapshot: false,
-      } as const)
-    : ({ type: "custom", prompt: instructionsFor(workspace), snapshot: false } as const);
+const systemPromptFor = (workspace: Option.Option<AgentWorkspace>): NonNullable<Options["systemPrompt"]> =>
+  isCoding(workspace)
+    ? { type: "preset", preset: "claude_code", append: CODING_INSTRUCTIONS, snapshot: false }
+    : { type: "custom", prompt: instructionsFor(workspace), snapshot: false };
 
 const REFUSED = { behavior: "deny", message: "This wasn't allowed." } as const;
 

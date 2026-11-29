@@ -30,7 +30,6 @@ const off = (keys: ReadonlyArray<string>) => Object.fromEntries(keys.map((key) =
 export const findExecutable = findCommand("codex", [".local/bin/codex"]);
 
 export interface Connection {
-  readonly executable: string;
   readonly server: AppServer;
   readonly home: string | null;
   readonly isolation: Record<string, unknown>;
@@ -41,16 +40,23 @@ export interface Connection {
   readonly endedTurns: Set<string>;
 }
 
-const handshake = async (
-  executable: string,
-  server: AppServer,
-  workingDirectory: string,
-): Promise<Connection> => {
+export const perConnection = <A>(load: (connection: Connection) => Promise<A>) => {
+  const loads = new WeakMap<Connection, Promise<A>>();
+  return (connection: Connection) => {
+    const known = loads.get(connection);
+    if (known) return known;
+    const loading = load(connection);
+    loads.set(connection, loading);
+    void loading.catch(() => loads.delete(connection));
+    return loading;
+  };
+};
+
+const handshake = async (server: AppServer, workingDirectory: string): Promise<Connection> => {
   const { version, home } = await server.initialize();
   const permissions = isNewer(ENFORCES_PERMISSIONS_SINCE, version) ? null : NO_FILE_ACCESS;
   const { config } = await server.request("config/read", { cwd: workingDirectory });
   return {
-    executable,
     server,
     home,
     permissions,
@@ -76,7 +82,7 @@ const open = async (workingDirectory: string) => {
   if (Option.isNone(executable)) throw new Error("Codex isn't installed.");
   const server = startAppServer(executable.value);
   try {
-    const connection = handshake(executable.value, server, workingDirectory);
+    const connection = handshake(server, workingDirectory);
     void server.stopIfStuck(connection);
     return await connection;
   } catch (error) {

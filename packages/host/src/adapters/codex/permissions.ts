@@ -1,16 +1,10 @@
 import { dirname } from "node:path";
 import type { AgentWorkspace } from "@starlight/core";
 import { Option } from "effect";
-import { CODING_INSTRUCTIONS, instructionsFor } from "#adapters/agent.ts";
 import type { Connection } from "./connection.ts";
 
 const READ_ONLY = { sandbox: "read-only", sandboxPolicy: { type: "readOnly", networkAccess: false } };
 const FULL_ACCESS = { sandbox: "danger-full-access", sandboxPolicy: { type: "dangerFullAccess" } };
-
-const SANDBOX_INSTRUCTIONS =
-  "If your commands run in a read-only sandbox without network access, the user can allow any command to run outside it. When a command in that sandbox needs to change files or use the network, run it with sandbox_permissions set to require_escalated, so Starlight asks the user. Do this the first time, without trying the sandbox first. Never say that the sandbox stops you from doing something before you've asked this way.";
-
-const ROLE_INSTRUCTIONS = "These instructions replace any earlier ones about your role.";
 
 const withParents = (folder: string): ReadonlyArray<string> =>
   dirname(folder) === folder ? [folder] : [folder, ...withParents(dirname(folder))];
@@ -39,21 +33,12 @@ const lockedDown = (connection: Connection, directory: string) => {
           },
           turn: { ...shared, permissions, environments: [] },
         };
-  return {
-    ...limits,
-    profile: permissions,
-    instructions: `${instructionsFor(Option.none())} ${ROLE_INSTRUCTIONS}`,
-    setup: "",
-  };
+  return { ...limits, profile: permissions, setup: "" };
 };
 
-const workingIn = (connection: Connection, workspace: AgentWorkspace, codingPrompt: string | null) => {
+const workingIn = (connection: Connection, workspace: AgentWorkspace) => {
   const { directory, folders, unrestricted } = workspace;
   const { sandbox, sandboxPolicy } = unrestricted ? FULL_ACCESS : READ_ONLY;
-  const role =
-    codingPrompt === null
-      ? instructionsFor(Option.some(workspace))
-      : `${codingPrompt}\n\n${CODING_INSTRUCTIONS}`;
   const shared = {
     cwd: directory,
     runtimeWorkspaceRoots: folders,
@@ -77,8 +62,7 @@ const workingIn = (connection: Connection, workspace: AgentWorkspace, codingProm
       environments: [{ environmentId: "local", cwd: directory, runtimeWorkspaceRoots: folders }],
     },
     profile: null,
-    instructions: `${role} ${ROLE_INSTRUCTIONS} ${SANDBOX_INSTRUCTIONS}`,
-    setup: JSON.stringify([folders, unrestricted, role]),
+    setup: JSON.stringify([folders, unrestricted]),
   };
 };
 
@@ -86,11 +70,10 @@ export const permissionsFor = (
   connection: Connection,
   workingDirectory: string,
   workspace: Option.Option<AgentWorkspace>,
-  codingPrompt: string | null,
 ) =>
   Option.match(workspace, {
     onNone: () => lockedDown(connection, workingDirectory),
-    onSome: (found) => workingIn(connection, found, codingPrompt),
+    onSome: (found) => workingIn(connection, found),
   });
 
 export type Permissions = ReturnType<typeof permissionsFor>;

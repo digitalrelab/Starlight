@@ -14,9 +14,8 @@ import { removeSessionData } from "#adapters/session-data.ts";
 import { makeSetup } from "#adapters/setup.ts";
 import { isNewer } from "#adapters/version.ts";
 import { answerApprovals, commandAction, editAction, editsOf } from "./actions.ts";
-import { codingPromptFor } from "./coding-prompt.ts";
-import { type Connection, findExecutable, makeConnector } from "./connection.ts";
-import { perConnection } from "./per-connection.ts";
+import { baseInstructionsFor } from "./base-instructions.ts";
+import { type Connection, findExecutable, makeConnector, perConnection } from "./connection.ts";
 import { type Permissions, permissionsFor } from "./permissions.ts";
 import { type Model, type Notification, type Reply, RequestRefused, turnIdOf } from "./protocol.ts";
 import { answerToolCalls, threadTools } from "./tools.ts";
@@ -130,9 +129,10 @@ export const makeCodexDriver = (workingDirectory: string): AgentProviderDriver =
     session: Option.Option<string>,
     model: ModelChoice,
     toolkit: AgentToolkit,
-    permissions: Permissions,
+    { thread, profile, setup: permissionSetup }: Permissions,
+    baseInstructions: string,
   ) => {
-    const { thread, profile, instructions: baseInstructions, setup } = permissions;
+    const setup = JSON.stringify([permissionSetup, baseInstructions]);
     const loaded = Option.flatMapNullishOr(session, (id) => connection.threads.get(id));
     if (Option.isSome(session) && Option.isSome(loaded)) {
       if (loaded.value === setup) return session.value;
@@ -238,12 +238,10 @@ export const makeCodexDriver = (workingDirectory: string): AgentProviderDriver =
           yield* Effect.acquireRelease(Effect.sync(connection.server.hold), (release) =>
             Effect.sync(release),
           );
-          const codingPrompt = Option.exists(workspace, ({ coding }) => coding)
-            ? yield* codingPromptFor(connection, model.model)
-            : null;
-          const permissions = permissionsFor(connection, workingDirectory, workspace, codingPrompt);
+          const permissions = permissionsFor(connection, workingDirectory, workspace);
+          const baseInstructions = yield* baseInstructionsFor(connection, model.model, workspace);
           const preparing = Promise.all([
-            openThread(connection, session, model, toolkit, permissions),
+            openThread(connection, session, model, toolkit, permissions, baseInstructions),
             effortOf(connection, model),
           ]);
           const [threadId, effort] = yield* Effect.tryPromise({

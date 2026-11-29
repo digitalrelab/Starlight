@@ -13,6 +13,9 @@ const READ_ONLY_INSTRUCTIONS = `${INSTRUCTIONS} You can only reach the user's fi
 export const CODING_INSTRUCTIONS =
   "You're running inside Starlight, a desktop app that shows your replies as Markdown, not in a terminal. The user's project can also hold files that have nothing to do with code, so help with those too.";
 
+export const isCoding = (workspace: Option.Option<AgentWorkspace>) =>
+  Option.exists(workspace, ({ coding }) => coding);
+
 export const instructionsFor = (workspace: Option.Option<AgentWorkspace>) =>
   Option.isSome(workspace) ? INSTRUCTIONS : READ_ONLY_INSTRUCTIONS;
 

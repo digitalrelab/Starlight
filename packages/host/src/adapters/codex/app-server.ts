@@ -115,6 +115,7 @@ export const startAppServer = (executable: string) => {
   };
 
   return {
+    executable,
     initialize: async () => {
       const { userAgent, codexHome } = await request("initialize", {
         clientInfo: { name: "starlight", title: "Starlight", version: "1" },
