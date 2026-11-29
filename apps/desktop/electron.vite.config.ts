@@ -66,7 +66,7 @@ export default defineConfig({
         input: {
           index: resolve(root, "src/main/index.ts"),
           host: require.resolve("@starlight/host/main"),
-          "pdf-measurer": resolve(root, "src/main/pdf-measurer-process.ts"),
+          "pdf-measurer-process": resolve(root, "src/main/pdf-measurer-process.ts"),
         },
       },
     },

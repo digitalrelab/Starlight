@@ -9,6 +9,7 @@
     "./main": "./src/main.ts",
     "./transport": "./src/rpc/transport.ts",
     "./file-token": "./src/file-token.ts",
+    "./read-range": "./src/adapters/fs/read-range.ts",
     "./source-key": "./src/source-key.ts"
   },
   "dependencies": {

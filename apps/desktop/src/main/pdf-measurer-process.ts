@@ -1,5 +1,6 @@
 import { open } from "node:fs/promises";
 import type { Dimensions } from "@starlight/contracts";
+import { readRange } from "@starlight/host/read-range";
 import { getResolvedPDFJS } from "unpdf";
 
 const HEAD_BYTES = 2 ** 16;
@@ -9,14 +10,10 @@ const { getDocument, PDFDataRangeTransport, VerbosityLevel } = await getResolved
 const measure = async (path: string): Promise<Dimensions> => {
   const file = await open(path);
   try {
-    const read = async (begin: number, end: number) => {
-      const { buffer, bytesRead } = await file.read(new Uint8Array(end - begin), 0, end - begin, begin);
-      return buffer.subarray(0, bytesRead);
-    };
     const { size } = await file.stat();
-    const range = new PDFDataRangeTransport(size, await read(0, Math.min(HEAD_BYTES, size)));
+    const range = new PDFDataRangeTransport(size, await readRange(file, 0, Math.min(HEAD_BYTES, size)));
     range.requestDataRange = async (begin: number, end: number) =>
-      range.onDataRange(begin, await read(begin, end));
+      range.onDataRange(begin, await readRange(file, begin, end - begin));
     const task = getDocument({
       range,
       disableAutoFetch: true,

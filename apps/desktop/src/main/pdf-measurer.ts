@@ -5,11 +5,11 @@ import { utilityProcess } from "electron";
 const TIME_LIMIT_MS = 3_000;
 
 const startProcess = () => {
-  const child = utilityProcess.fork(join(import.meta.dirname, "pdf-measurer.js"), [], {
+  const child = utilityProcess.fork(join(import.meta.dirname, "pdf-measurer-process.js"), [], {
     serviceName: "Starlight PDF Measurer",
   });
   let alive = true;
-  let answer: ((size: Dimensions | null) => void) | undefined;
+  let answer: ((dimensions: Dimensions | null) => void) | undefined;
 
   const stop = () => {
     if (!alive) return;
@@ -18,7 +18,7 @@ const startProcess = () => {
     answer?.(null);
   };
 
-  child.on("message", (size: Dimensions | null) => answer?.(size));
+  child.on("message", (dimensions: Dimensions | null) => answer?.(dimensions));
   child.on("error", stop);
   child.on("exit", stop);
 
@@ -28,9 +28,9 @@ const startProcess = () => {
       answer = resolve;
       const timer = setTimeout(stop, TIME_LIMIT_MS);
       child.postMessage(path);
-      const size = await promise;
+      const dimensions = await promise;
       clearTimeout(timer);
-      return size;
+      return dimensions;
     },
     stop,
     get alive() {
@@ -51,13 +51,13 @@ export const createPdfMeasurer = () => {
 
   return (path: string) => {
     waiting++;
-    const size = queue
+    const measured = queue
       .then(() => measure(path))
       .finally(() => {
         waiting--;
         if (waiting === 0) current?.stop();
       });
-    queue = size.catch(() => {});
-    return size;
+    queue = measured.catch(() => {});
+    return measured;
   };
 };
