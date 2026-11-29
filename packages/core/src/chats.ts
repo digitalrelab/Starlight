@@ -53,8 +53,9 @@ import { actionTitle } from "./agent-access/action-title.ts";
 import { AgentWorkspaces } from "./agent-access/workspaces.ts";
 import { AgentTools } from "./agent-tools/agent-tools.ts";
 import { ChatImages } from "./chat-images.ts";
-import { makeExclusively } from "./exclusively.ts";
+import { Cleanups } from "./cleanups.ts";
 import { keepRunning } from "./keep-running.ts";
+import { makeKeyedLimit } from "./keyed-limit.ts";
 import { Projects } from "./projects.ts";
 import { shorten } from "./shorten.ts";
 
@@ -205,6 +206,7 @@ export class Chats extends Context.Service<
       const approvals = yield* Approvals;
       const workspaces = yield* AgentWorkspaces;
       const images = yield* ChatImages;
+      const cleanups = yield* Cleanups;
       const drivers = yield* AgentProviderDrivers;
       const audit = yield* AuditLog;
       const ids = yield* IdGenerator;
@@ -215,9 +217,8 @@ export class Chats extends Context.Service<
       const drafts = new Map<ChatId, Draft>();
       const unsaved = new Map<ChatId, ChatMessage>();
       const retries = yield* FiberMap.make<ChatId>();
-      const scope = yield* Effect.scope;
-      const exclusively = yield* makeExclusively<ChatId>();
-      const exclusivelyInProject = yield* makeExclusively<ProjectId>();
+      const exclusively = yield* makeKeyedLimit<ChatId>(1);
+      const exclusivelyInProject = yield* makeKeyedLimit<ProjectId>(1);
 
       const publish = (chatId: ChatId, event: ChatEvent) => PubSub.publish(events, { chatId, event });
       const listChanged = PubSub.publish(listed, undefined);
@@ -427,49 +428,31 @@ export class Chats extends Context.Service<
           }),
         ).pipe(Effect.catchTag("ChatNotFound", () => Effect.void));
 
-      const findAll = (chatIds: ReadonlyArray<ChatId>) =>
-        Effect.map(Effect.forEach(chatIds, store.find), Arr.getSomes);
-
       const removeWith = <E>(
         chatIds: ReadonlyArray<ChatId>,
         remove: Effect.Effect<void, E, CurrentActor>,
-      ): Effect.Effect<ReadonlyArray<StoredChat>, E, CurrentActor> =>
+      ): Effect.Effect<ReadonlyArray<ChatId>, E, CurrentActor> =>
         chatIds.reduceRight(
           (locked, id) => exclusively(id, locked),
           Effect.gen(function* () {
-            yield* Effect.forEach(yield* findAll(chatIds), ({ chat }) => stopTurn(chat), {
-              concurrency: DELETE_CONCURRENCY,
-            });
-            const removed = yield* findAll(chatIds);
+            const found = Arr.getSomes(yield* Effect.forEach(chatIds, store.find));
+            yield* Effect.forEach(found, ({ chat }) => stopTurn(chat), { concurrency: DELETE_CONCURRENCY });
             yield* Effect.forEach(chatIds, (id) => FiberMap.remove(retries, id));
             yield* remove.pipe(Effect.onError(() => Effect.forEach(chatIds, retryUnsaved)));
+            yield* cleanups.start;
             yield* Effect.forEach(
-              removed,
+              found,
               Effect.fnUntraced(function* ({ chat: { id } }) {
                 drafts.delete(id);
                 unsaved.delete(id);
                 yield* approvals.forget(id);
-                yield* images.remove(id).pipe(Effect.ignoreCause({ log: true }));
                 yield* audit
                   .record({ actor: yield* CurrentActor, action: "DeleteChat", target: id })
                   .pipe(Effect.ignoreCause({ log: true }));
               }),
-              { concurrency: DELETE_CONCURRENCY },
             );
-            return removed;
+            return found.map(({ chat }) => chat.id);
           }),
-        );
-
-      const forgetSessions = (removed: ReadonlyArray<StoredChat>) =>
-        Effect.forEach(
-          removed,
-          ({ chat, session }) => {
-            const driver = drivers.get(chat.provider);
-            return driver && Option.isSome(session)
-              ? driver.forget(session.value).pipe(Effect.ignoreCause({ log: true }))
-              : Effect.void;
-          },
-          { concurrency: DELETE_CONCURRENCY, discard: true },
         );
 
       for (const { chatId, reply } of yield* store.unfinished) {
@@ -565,7 +548,6 @@ export class Chats extends Context.Service<
             ids,
             (id) =>
               removeWith([id], store.remove(id)).pipe(
-                Effect.flatMap(forgetSessions),
                 Effect.as(true),
                 Effect.catchDefect((defect) =>
                   Effect.as(Effect.logError("A chat could not be deleted", defect), false),
@@ -574,21 +556,21 @@ export class Chats extends Context.Service<
             { concurrency: DELETE_CONCURRENCY },
           ).pipe(Effect.ensuring(listChanged)),
         ),
-        removeProject: Effect.fn("Chats.removeProject")(function* (id) {
-          const removed = yield* exclusivelyInProject(
+        removeProject: Effect.fn("Chats.removeProject")((id) =>
+          exclusivelyInProject(
             id,
-            Effect.gen(function* () {
-              const owned = (yield* store.list).filter(({ projectId }) => projectId === id);
-              return yield* removeWith(
+            Effect.flatMap(store.list, (all) => {
+              const owned = all.filter(({ projectId }) => projectId === id);
+              return removeWith(
                 owned.map((chat) => chat.id),
                 projects.remove(id),
               );
             }),
-          );
-          yield* listChanged;
-          yield* Effect.forkIn(forgetSessions(removed), scope);
-          return removed.map(({ chat }) => chat.id);
-        }, Effect.uninterruptible),
+          ).pipe(
+            Effect.tap(() => listChanged),
+            Effect.uninterruptible,
+          ),
+        ),
         markRead: (id) => Effect.andThen(store.markRead(id), listChanged),
         listChanges: Stream.unwrap(
           Effect.map(PubSub.subscribe(listed), (subscription) =>

@@ -548,4 +548,23 @@ export const migrations = Migrator.fromRecord({
     yield* sql`DELETE FROM facts WHERE ${withoutDimensions}`;
     yield* sql`DELETE FROM properties WHERE ${withoutDimensions}`;
   }),
+  "0035_cleanups": Effect.gen(function* () {
+    const sql = yield* SqlClient.SqlClient;
+    yield* sql`
+      CREATE TABLE cleanups (
+        kind TEXT NOT NULL,
+        target TEXT NOT NULL,
+        PRIMARY KEY (kind, target)
+      ) WITHOUT ROWID
+    `;
+    yield* sql`
+      CREATE TRIGGER chats_deleted AFTER DELETE ON chats BEGIN
+        INSERT INTO cleanups (kind, target) VALUES ('chat-images', old.id)
+        ON CONFLICT DO NOTHING;
+        INSERT INTO cleanups (kind, target)
+        SELECT old.provider || '-session', old.session WHERE old.session IS NOT NULL
+        ON CONFLICT DO NOTHING;
+      END
+    `;
+  }),
 });
