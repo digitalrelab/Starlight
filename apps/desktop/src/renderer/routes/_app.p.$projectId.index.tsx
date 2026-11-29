@@ -112,7 +112,7 @@ function Browser() {
       <PageHeader
         actions={
           <>
-            <AddMountButton projectId={projectId} />
+            <AddMountButton key={projectId} projectId={projectId} />
             {layouts[layout].sortsByColumn ? null : <SortMenu projectId={projectId} />}
             <LayoutSwitcher value={layout} onChange={preference.set} />
           </>

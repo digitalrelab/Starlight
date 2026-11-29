@@ -24,12 +24,15 @@ export const useNewEntry = () => {
   const create = useMutation(mutations.nameEntry());
   return async ({ projectId, directory, blueprint, typed = "" }: NewEntry) => {
     const { kind, instant } = blueprint;
-    const listing = await queryClient
-      .fetchQuery({ ...queries.entries(projectId, directory), staleTime: Infinity })
-      .catch(showFailure);
+    const entries = queries.entries(projectId, directory);
+    const listing = await queryClient.ensureQueryData(entries).catch(showFailure);
     if (!listing) return;
     const name = nameFor(blueprint, typed, listing.entries);
-    if (typed === "" && !instant) return startCreating(directory, kind, name);
+    if (typed === "" && !instant) {
+      startCreating(directory, kind, name);
+      await queryClient.fetchQuery({ ...entries, staleTime: Infinity }).catch(showFailure);
+      return;
+    }
     create.mutate(
       { projectId, directory, name, kind },
       {

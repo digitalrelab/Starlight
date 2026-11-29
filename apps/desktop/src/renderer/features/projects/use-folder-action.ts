@@ -10,16 +10,14 @@ export const useFolderAction = <T>(
 ) => {
   const { mutations } = useStarlight();
   const onError = (error: Error) => toastFailure(failure, error.message);
-  const pick = useMutation({ ...mutations.pickDirectory(), onError });
   const act = useMutation({ ...options, onError });
+  const pick = useMutation({
+    ...mutations.pickDirectory(),
+    onError,
+    onSuccess: (root) => {
+      if (root) act.mutate(root, onDone && { onSuccess: onDone });
+    },
+  });
 
-  return {
-    run: () =>
-      pick.mutate(undefined, {
-        onSuccess: (root) => {
-          if (root) act.mutate(root, onDone && { onSuccess: onDone });
-        },
-      }),
-    pending: pick.isPending || act.isPending,
-  };
+  return { run: () => pick.mutate(), pending: pick.isPending || act.isPending };
 };
