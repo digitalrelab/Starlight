@@ -1,8 +1,7 @@
 import type { AgentWorkspace } from "@starlight/core";
 import { Effect, Option, Schema } from "effect";
-import { CODING_INSTRUCTIONS, instructionsFor, isCoding } from "#adapters/agent.ts";
+import { CODING_INSTRUCTIONS, fileManagerInstructionsFor, isCoding } from "#adapters/agent.ts";
 import { COMMAND_TIMEOUT_MS, completeOutput } from "#adapters/command.ts";
-import { asError } from "#adapters/error.ts";
 import { type Connection, perConnection } from "./connection.ts";
 
 const CATALOG_LIMIT = 16 * 1024 * 1024;
@@ -30,9 +29,9 @@ const readCodingPrompts = perConnection(({ server }) =>
 );
 
 const roleFor = (connection: Connection, model: string, workspace: Option.Option<AgentWorkspace>) => {
-  const fileManager = instructionsFor(workspace);
+  const fileManager = fileManagerInstructionsFor(workspace);
   if (!isCoding(workspace)) return Effect.succeed(fileManager);
-  return Effect.tryPromise({ try: () => readCodingPrompts(connection), catch: asError }).pipe(
+  return Effect.tryPromise(() => readCodingPrompts(connection)).pipe(
     Effect.flatMap((prompts) => Effect.fromNullishOr(prompts.get(model))),
     Effect.map((prompt) => `${prompt}\n\n${CODING_INSTRUCTIONS}`),
     Effect.tapError((error) =>

@@ -12,7 +12,7 @@ import {
 import type { ModelChoice } from "@starlight/contracts";
 import type { AgentToolkit, AgentWorkspace } from "@starlight/core";
 import { Effect, Option } from "effect";
-import { CODING_INSTRUCTIONS, instructionsFor, isCoding } from "#adapters/agent.ts";
+import { CODING_INSTRUCTIONS, fileManagerInstructionsFor, isCoding } from "#adapters/agent.ts";
 import { makeStop } from "#adapters/stop-process.ts";
 import { actionOf, WORKSPACE_TOOLS } from "./actions.ts";
 import { isEffort } from "./models.ts";
@@ -52,7 +52,7 @@ export const setupKey = Option.match({
 const systemPromptFor = (workspace: Option.Option<AgentWorkspace>): NonNullable<Options["systemPrompt"]> =>
   isCoding(workspace)
     ? { type: "preset", preset: "claude_code", append: CODING_INSTRUCTIONS, snapshot: false }
-    : { type: "custom", prompt: instructionsFor(workspace), snapshot: false };
+    : { type: "custom", prompt: fileManagerInstructionsFor(workspace), snapshot: false };
 
 const REFUSED = { behavior: "deny", message: "This wasn't allowed." } as const;
 
