@@ -6,7 +6,6 @@ import type {
   MediaAppearance,
   MediaUpdate,
   ProjectId,
-  Property,
   SourceId,
 } from "@starlight/contracts";
 import { Array as Arr, Context, Effect, Layer, Stream } from "effect";
@@ -24,11 +23,6 @@ import { Projects } from "./projects.ts";
 import { SourceWatch } from "./source-watch.ts";
 
 const SAMPLE_CONCURRENCY = 3;
-
-const appearanceOf = (
-  placeholder: string | null = null,
-  traits: ReadonlyArray<Property> = [],
-): MediaAppearance => ({ placeholder, transparent: hasTransparency(traits) });
 
 const isIdentified = (entry: FoundEntry): entry is FoundEntry & IdentifiedEntry => entry.fileId !== null;
 
@@ -68,14 +62,22 @@ export class MediaLibrary extends Context.Service<
         return { driver, directory, thumbnails, media: files.filter((entry) => thumbnails.has(entry.id)) };
       });
 
+      const appearances = Effect.fnUntraced(function* (entries: ReadonlyArray<IdentifiedEntry>) {
+        const placeholders = yield* catalog.processed("placeholder", entries);
+        const traits = yield* catalog.processed("traits", entries);
+        return ({ id }: IdentifiedEntry): MediaAppearance => ({
+          placeholder: placeholders.get(id) ?? null,
+          transparent: hasTransparency(traits.get(id) ?? []),
+        });
+      });
+
       const describe = Effect.fnUntraced(function* (
         source: SourceId,
         media: ReadonlyArray<IdentifiedEntry>,
         thumbnails: ReadonlyMap<EntryId, ProbedFacts["thumbnail"]>,
         durations: ReadonlyMap<EntryId, ProbedFacts["duration"]>,
       ) {
-        const placeholders = yield* catalog.processed("placeholder", media);
-        const traits = yield* catalog.processed("traits", media);
+        const appearanceOf = yield* appearances(media);
         return media.flatMap((entry): ReadonlyArray<Media> => {
           const thumbnail = thumbnails.get(entry.id);
           if (!thumbnail) return [];
@@ -84,7 +86,7 @@ export class MediaLibrary extends Context.Service<
               fileId: entry.fileId,
               thumbnail,
               duration: durations.get(entry.id) ?? null,
-              ...appearanceOf(placeholders.get(entry.id), traits.get(entry.id)),
+              ...appearanceOf(entry),
               token: tokens.issue({ source, id: entry.id }, entry),
             },
           ];
@@ -102,22 +104,16 @@ export class MediaLibrary extends Context.Service<
 
       const processDirectory = (projectId: ProjectId, requested: EntryRef) =>
         Stream.unwrap(
-          Effect.map(locate(projectId, requested), ({ driver, directory, media }) =>
-            catalog.process(driver, directory, media, SAMPLE_CONCURRENCY).pipe(
-              Stream.map((batch) =>
-                batch.flatMap(({ entry, facts }): ReadonlyArray<MediaUpdate> =>
-                  facts
-                    ? [
-                        {
-                          fileId: entry.fileId,
-                          ...appearanceOf(facts.placeholder, facts.traits),
-                        },
-                      ]
-                    : [],
+          Effect.map(locate(projectId, requested), ({ driver, media }) =>
+            catalog
+              .process(driver, media, SAMPLE_CONCURRENCY)
+              .pipe(
+                Stream.mapEffect((batch) =>
+                  Effect.map(appearances(batch), (appearanceOf) =>
+                    batch.map((entry): MediaUpdate => ({ fileId: entry.fileId, ...appearanceOf(entry) })),
+                  ),
                 ),
               ),
-              Stream.filter((updates) => updates.length > 0),
-            ),
           ),
         );
 
