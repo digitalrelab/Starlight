@@ -1,6 +1,6 @@
 import { useMutation, useSuspenseQuery } from "@tanstack/react-query";
 import { useNavigate } from "@tanstack/react-router";
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { RepositoryPicker } from "#renderer/features/repositories/repository-picker.tsx";
 import { chatLink } from "#renderer/features/navigation/chat-links.ts";
 import { ProjectPicker } from "#renderer/features/projects/project-picker.tsx";
@@ -25,6 +25,10 @@ export const NewChat = ({ draftId }: { readonly draftId: string | undefined }) =
   const projectId = project?.id ?? null;
   useKeepDraftChatOnLeave(id, projectId);
   const repositories = useDraftRepositories(id, project);
+  const box = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    box.current?.scrollIntoView({ block: "nearest" });
+  }, []);
 
   const changeProject = (next: string | null) => {
     if (next === projectId) return;
@@ -33,7 +37,7 @@ export const NewChat = ({ draftId }: { readonly draftId: string | undefined }) =
   };
 
   return (
-    <div className="flex flex-col gap-2">
+    <div ref={box} className="flex scroll-my-6 flex-col gap-2">
       <ModelComposer
         key={projectId}
         projectId={projectId}
