@@ -13,7 +13,11 @@ interface ActionProps {
   readonly imageId: FileId;
 }
 
-const SaveAction = ({ size, chatId, projectId, imageId }: ActionProps & { readonly projectId: string }) => {
+interface SaveProps extends ActionProps {
+  readonly projectId: string;
+}
+
+const SaveAction = ({ size, chatId, projectId, imageId }: SaveProps) => {
   const { queries, mutations, queryClient } = useStarlight();
   const open = useOpenEntry();
   const { data: project } = useQuery(queries.project(projectId));
@@ -63,12 +67,9 @@ const CopyAction = ({ size, chatId, imageId }: ActionProps) => {
   return <IconButton size={size} icon={Copy01Icon} label="Copy" onClick={() => copy.mutate()} />;
 };
 
-export const GeneratedImageActions = ({
-  projectId,
-  ...action
-}: ActionProps & { readonly projectId: string | null }) => (
+export const GeneratedImageActions = (props: SaveProps) => (
   <>
-    {projectId === null ? null : <SaveAction {...action} projectId={projectId} />}
-    <CopyAction {...action} />
+    <SaveAction {...props} />
+    <CopyAction {...props} />
   </>
 );

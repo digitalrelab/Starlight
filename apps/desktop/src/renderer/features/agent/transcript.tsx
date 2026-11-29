@@ -22,7 +22,7 @@ type TranscriptMessage = Pick<ChatMessage, "id" | "role" | "parts">;
 
 interface RowProps {
   readonly chatId: string;
-  readonly projectId: string | null;
+  readonly projectId: string;
   readonly message: TranscriptMessage;
   readonly pending: boolean;
   readonly waiting: boolean;
@@ -67,7 +67,7 @@ interface Props {
   readonly draft: Draft | null;
   readonly waiting: boolean;
   readonly coveredHeight: number | null;
-  readonly projectId: string | null;
+  readonly projectId: string;
   readonly onOpenImage: (image: FileId) => void;
   readonly className: string;
   readonly ref: Ref<TranscriptHandle>;

@@ -5,7 +5,7 @@ import { useMatch, useParams } from "@tanstack/react-router";
 import { useDraftChats } from "#renderer/features/agent/chat-drafts.ts";
 import { StatusMark } from "#renderer/features/agent/chat-list/chat-glyph.tsx";
 import { useOpenChatItemId } from "#renderer/features/agent/chat-list/chat-items.ts";
-import { isOutside, useStatusOutside } from "#renderer/features/agent/chat-status.ts";
+import { useStatusOutside } from "#renderer/features/agent/chat-status.ts";
 import { newChatLink } from "#renderer/features/navigation/chat-links.ts";
 import { useCurrentProject } from "#renderer/features/projects/use-current-project.ts";
 import { useStarlight } from "#renderer/lib/context.ts";
@@ -34,7 +34,7 @@ export const AgentNavItem = () => {
     <NavItem
       icon={Navigation03Icon}
       trailing={status ? <StatusMark status={status} /> : undefined}
-      render={<NavLink {...newChatLink()} current={ownerId !== undefined && isOutside(ownerId, projectId)} />}
+      render={<NavLink {...newChatLink()} current={ownerId !== undefined && ownerId !== projectId} />}
     >
       Agent
     </NavItem>

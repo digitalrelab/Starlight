@@ -5,18 +5,14 @@ import { anyString, defineStored, defineStoredFamily, json } from "#renderer/lib
 
 export interface DraftChat {
   readonly id: string;
-  readonly projectId: string | null;
+  readonly projectId: string;
   readonly createdAt: number;
 }
 
 const isDraftChat = (value: unknown): value is DraftChat => {
   if (typeof value !== "object" || value === null) return false;
   const { id, projectId, createdAt } = value as Record<string, unknown>;
-  return (
-    typeof id === "string" &&
-    (typeof projectId === "string" || projectId === null) &&
-    typeof createdAt === "number"
-  );
+  return typeof id === "string" && typeof projectId === "string" && typeof createdAt === "number";
 };
 
 const toDraftChats = (value: unknown): ReadonlyArray<DraftChat> =>
@@ -56,7 +52,7 @@ const keepDraftChat = (draft: DraftChat) => {
   draftChats.set([...others, { ...draft, createdAt }]);
 };
 
-export const useKeepDraftChatOnLeave = (id: string, projectId: string | null) => {
+export const useKeepDraftChatOnLeave = (id: string, projectId: string) => {
   const keep = useEffectEvent(() => keepDraftChat({ id, projectId, createdAt: Date.now() }));
   useEffect(() => {
     const onLeave = () => keep();

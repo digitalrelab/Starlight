@@ -136,7 +136,7 @@ export const makeCodexDriver = (workingDirectory: string): AgentProviderDriver =
     connection: Connection,
     session: Option.Option<string>,
     model: ModelChoice,
-    toolkit: Option.Option<AgentToolkit>,
+    toolkit: AgentToolkit,
     permissions: Permissions,
   ) => {
     const { thread, profile, instructions: baseInstructions, setup } = permissions;

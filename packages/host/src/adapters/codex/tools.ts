@@ -1,5 +1,5 @@
 import type { AgentToolkit, AgentToolResult } from "@starlight/core";
-import { Effect, Option } from "effect";
+import { Effect } from "effect";
 import type { Answerer } from "./app-server.ts";
 
 const toResponse = ({ content, failed }: AgentToolResult) => ({
@@ -11,31 +11,19 @@ const toResponse = ({ content, failed }: AgentToolResult) => ({
   ),
 });
 
-const UNAVAILABLE = toResponse({
-  content: [{ _tag: "Text", text: "This chat can't read files." }],
-  failed: true,
+export const threadTools = ({ instructions, tools }: AgentToolkit) => ({
+  developerInstructions: instructions,
+  dynamicTools: tools.map(({ name, description, parameters }) => ({
+    type: "function",
+    name,
+    description,
+    inputSchema: parameters,
+  })),
 });
 
-export const threadTools = (toolkit: Option.Option<AgentToolkit>) =>
-  Option.match(toolkit, {
-    onNone: () => ({ dynamicTools: undefined }),
-    onSome: ({ instructions, tools }) => ({
-      developerInstructions: instructions,
-      dynamicTools: tools.map(({ name, description, parameters }) => ({
-        type: "function",
-        name,
-        description,
-        inputSchema: parameters,
-      })),
-    }),
-  });
-
 export const answerToolCalls =
-  (threadId: string, toolkit: Option.Option<AgentToolkit>): Answerer =>
+  (threadId: string, { call }: AgentToolkit): Answerer =>
   ({ method, params }) => {
     if (method !== "item/tool/call" || params.threadId !== threadId) return undefined;
-    return Option.match(toolkit, {
-      onNone: () => Promise.resolve(UNAVAILABLE),
-      onSome: ({ call }) => Effect.runPromise(call(params.tool, params.arguments)).then(toResponse),
-    });
+    return Effect.runPromise(call(params.tool, params.arguments)).then(toResponse);
   };

@@ -297,7 +297,7 @@ export class HostRpcs extends RpcGroup.make(
   }),
   Rpc.make("StartChat", {
     payload: {
-      projectId: Schema.NullOr(ProjectId),
+      projectId: ProjectId,
       text: Schema.NonEmptyString,
       model: ModelChoice,
       repositories: Schema.Array(ChatRepository),

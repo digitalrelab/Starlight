@@ -365,7 +365,7 @@ const createMutations = (client: StarlightClient, queryClient: QueryClient, quer
         model,
         repositories,
       }: {
-        readonly projectId: string | null;
+        readonly projectId: string;
         readonly text: string;
         readonly model: ModelChoice;
         readonly repositories: ReadonlyArray<ChatRepository>;

@@ -37,7 +37,7 @@ export const GeneratedImageStage = ({ chatId, imageId }: StageProps) => {
 
 interface Props {
   readonly chatId: string;
-  readonly projectId: string | null;
+  readonly projectId: string;
   readonly state: Exclude<ImageState, { _tag: "Failed" }>;
   readonly onOpen: (imageId: FileId) => void;
 }
@@ -94,7 +94,7 @@ const GeneratedImage = ({ chatId, projectId, state, onOpen }: Props) => {
 export type RenderImage = (state: ImageState) => ReactNode;
 
 export const generatedImages =
-  (chatId: string, projectId: string | null, onOpen: (imageId: FileId) => void): RenderImage =>
+  (chatId: string, projectId: string, onOpen: (imageId: FileId) => void): RenderImage =>
   (state) =>
     state._tag === "Failed" ? (
       <p className="text-sm text-danger">{state.message}</p>

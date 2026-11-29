@@ -56,7 +56,7 @@ export interface ChatPicture {
 }
 
 export const useChatPictures = (
-  projectId: string | null,
+  projectId: string,
   messages: ReadonlyArray<ChatMessage>,
   draft: Draft | null,
 ): ReadonlyArray<ChatPicture> => {
@@ -65,10 +65,10 @@ export const useChatPictures = (
   const found = uniqueBy([...replies, ...(draft ? [draft] : [])].flatMap(picturesIn), (picture) =>
     picture._tag === "Image" ? picture.image : picture.url,
   );
-  const base = projectId === null ? null : ({ _tag: "Project", id: projectId } as const);
+  const base = { _tag: "Project", id: projectId } as const;
   const targets = found.flatMap((picture) => (picture._tag === "Embed" ? [picture.target] : []));
   const linked = useQueries({
-    queries: base ? targets.map((target) => queries.linkedEntry(base, target)) : [],
+    queries: targets.map((target) => queries.linkedEntry(base, target)),
     combine: (results) => results.map(({ data }) => data),
   });
   const byTarget = new Map(targets.map((target, index) => [target, linked[index]]));

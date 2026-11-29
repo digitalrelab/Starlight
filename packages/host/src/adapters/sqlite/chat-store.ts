@@ -21,7 +21,7 @@ const containing = (text: string) => `%${text.replace(/[\\%_]/g, "\\$&")}%`;
 
 const ChatRow = Schema.Struct({
   id: ChatId,
-  project_id: Schema.NullOr(ProjectId),
+  project_id: ProjectId,
   provider: AgentProviderId,
   model: Schema.NullOr(ModelId),
   effort: Schema.NullOr(Schema.String),

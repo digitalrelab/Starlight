@@ -92,12 +92,16 @@ const SearchPalette = ({ creations }: { readonly creations: ReadonlyArray<Creati
   }));
 
   const pages: ReadonlyArray<CommandItem> = [
-    {
-      key: "agent",
-      label: "Agent",
-      leading: <Icon icon={Navigation03Icon} />,
-      run: () => navigate({ to: "/agent" }),
-    },
+    ...(projects.length > 0
+      ? [
+          {
+            key: "agent",
+            label: "Agent",
+            leading: <Icon icon={Navigation03Icon} />,
+            run: () => navigate({ to: "/agent" }),
+          },
+        ]
+      : []),
     ...SETTINGS_SECTIONS.flatMap(({ pages }) =>
       pages.map(({ label, icon, link }) => ({
         key: link.to,

@@ -1,28 +1,29 @@
+import type { Project } from "@starlight/client";
 import { useMutation, useSuspenseQuery } from "@tanstack/react-query";
 import { useNavigate } from "@tanstack/react-router";
 import { useEffect, useRef, useState } from "react";
 import { RepositoryPicker } from "#renderer/features/repositories/repository-picker.tsx";
 import { chatLink } from "#renderer/features/navigation/chat-links.ts";
 import { ProjectPicker } from "#renderer/features/projects/project-picker.tsx";
-import { useCurrentProject } from "#renderer/features/projects/use-current-project.ts";
 import { useStarlight } from "#renderer/lib/context.ts";
 import { chatDraft, findDraftChat, useKeepDraftChatOnLeave } from "./chat-drafts.ts";
 import { draftRepositories, useDraftRepositories } from "./draft-repositories.ts";
 import { ModelComposer } from "./model-composer.tsx";
 
-export const NewChat = ({ draftId }: { readonly draftId: string | undefined }) => {
+interface Props {
+  readonly draftId: string | undefined;
+  readonly current: Project;
+}
+
+export const NewChat = ({ draftId, current }: Props) => {
   const navigate = useNavigate();
   const { queries, mutations } = useStarlight();
   const { data: projects } = useSuspenseQuery(queries.projects());
   const start = useMutation(mutations.startChat());
-  const current = useCurrentProject();
   const [id] = useState(() => draftId ?? crypto.randomUUID());
-  const [picked, setPicked] = useState(() => {
-    const draft = findDraftChat(id);
-    return draft ? draft.projectId : current?.id;
-  });
-  const project = projects.find((one) => one.id === picked) ?? null;
-  const projectId = project?.id ?? null;
+  const [picked, setPicked] = useState(() => findDraftChat(id)?.projectId ?? current.id);
+  const project = projects.find((one) => one.id === picked) ?? current;
+  const projectId = project.id;
   useKeepDraftChatOnLeave(id, projectId);
   const repositories = useDraftRepositories(id, project);
   const box = useRef<HTMLDivElement>(null);
@@ -30,7 +31,7 @@ export const NewChat = ({ draftId }: { readonly draftId: string | undefined }) =
     box.current?.scrollIntoView({ block: "nearest" });
   }, []);
 
-  const changeProject = (next: string | null) => {
+  const changeProject = (next: string) => {
     if (next === projectId) return;
     draftRepositories(id).set(null);
     setPicked(next);
@@ -51,22 +52,17 @@ export const NewChat = ({ draftId }: { readonly draftId: string | undefined }) =
               onChange={changeProject}
               disabled={start.isPending}
             />
-            {projectId === null ? null : (
-              <RepositoryPicker
-                projectId={projectId}
-                value={repositories}
-                onChange={draftRepositories(id).set}
-              />
-            )}
+            <RepositoryPicker
+              projectId={projectId}
+              value={repositories}
+              onChange={draftRepositories(id).set}
+            />
           </>
         }
         onSubmit={(text, model) =>
           start.mutateAsync({ projectId, text, model, repositories }).then((chat) => navigate(chatLink(chat)))
         }
       />
-      {project === null && projects.length > 0 ? (
-        <p className="px-1 text-sm text-subtle">The agent can’t use your project files in this chat.</p>
-      ) : null}
     </div>
   );
 };

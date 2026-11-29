@@ -133,7 +133,7 @@ export const openSession = async (
     async *turn(
       prompt: string,
       choice: ModelChoice,
-      toolkit: Option.Option<AgentToolkit>,
+      toolkit: AgentToolkit,
       current: Option.Option<AgentWorkspace>,
     ): AsyncGenerator<SDKMessage> {
       workspace = current;
