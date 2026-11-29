@@ -59,6 +59,9 @@ const HandlersLive = HostRpcs.toLayer(
       SearchReferences: ({ query, projectId, includeHidden, relativeTo }) =>
         references.search(query, projectId, includeHidden, relativeTo),
       SearchEntries: ({ query, projectId }) => entrySearch.search(query, projectId),
+      FilterEntries: ({ projectId, directory, query }) => entrySearch.filter(projectId, directory, query),
+      ListPresentProperties: ({ projectId, directory, where, includeHidden }) =>
+        entrySearch.presentProperties(projectId, directory, where, includeHidden),
       LocateEntry: ({ ref }) => references.locate(ref),
       GetIgnorePatterns: () => ignoreRules.patterns,
       SetIgnorePatterns: ({ patterns }) => ignoreRules.replace(patterns),
@@ -80,9 +83,9 @@ const HandlersLive = HostRpcs.toLayer(
       WatchAgentUsage: () => usage.reads,
       GetUsageHistory: () => usage.history,
       WatchRepository: ({ projectId, directory }) => repositories.watch(projectId, directory),
-      ListTrustedRepositories: () => repositories.trusted,
-      TrustRepository: ({ repository }) => repositories.trust(repository),
-      DistrustRepository: ({ repositoryId }) => repositories.distrust(repositoryId),
+      ListRepositoryOptions: ({ projectId }) => repositories.options(projectId),
+      AllowGitSettings: ({ repositoryId, settings }) => repositories.allowSettings(repositoryId, settings),
+      RevokeGitSettings: ({ repositoryId }) => repositories.revokeSettings(repositoryId),
       GetGitStatus: () => git.status,
       InstallGit: () => git.install,
       GetGitHubStatus: () => gitHub.status,
@@ -91,7 +94,9 @@ const HandlersLive = HostRpcs.toLayer(
       CancelGitHubSetup: () => gitHub.cancelSetup,
       ListChats: () => chats.list,
       GetChat: ({ chatId }) => chats.get(chatId),
-      StartChat: ({ projectId, text, model }) => chats.start(projectId, text, model),
+      StartChat: ({ projectId, text, model, repositories }) =>
+        chats.start(projectId, text, model, repositories),
+      SetChatRepositories: ({ chatId, repositories }) => chats.setRepositories(chatId, repositories),
       SendMessage: ({ chatId, text, model }) => chats.send(chatId, text, model),
       RenameChat: ({ chatId, title }) => chats.rename(chatId, title),
       StopReply: ({ chatId }) => chats.stop(chatId),

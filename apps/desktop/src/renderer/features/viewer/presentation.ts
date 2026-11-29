@@ -24,6 +24,9 @@ export const mediaPresentationOf = (name: string): MediaPresentation | undefined
   return RENDITION_ONLY_TYPES.has(type) ? "rendition" : "image";
 };
 
+export const isPicture = (presentation: Presentation | undefined): presentation is PicturePresentation =>
+  presentation === "image" || presentation === "rendition";
+
 export const presentationOf = ({ name, size }: Entry): Presentation => {
   const media = mediaPresentationOf(name);
   if (media) return media;

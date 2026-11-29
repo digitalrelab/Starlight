@@ -5,6 +5,7 @@ export type {
   AgentUsage,
   Chat,
   ChatMessage,
+  ChatRepository,
   ChatStatus,
   ChatSummary,
   CreatableKind,
@@ -23,6 +24,7 @@ export type {
   GitHubStatus,
   GitStatus,
   ItemKind,
+  GitSetting,
   LinkTarget,
   LocatedEntry,
   Listing,
@@ -37,7 +39,6 @@ export type {
   ReferenceMatch,
   Repository,
   RepositoryChange,
-  TrustedRepository,
   Update,
   UpdateChanges,
   UpdaterState,
@@ -55,6 +56,7 @@ export {
   ChatNotFound,
   colorNamed,
   DirectoryMissing,
+  entryName,
   fileKindOf,
   groupOf,
   linkTargetOf,
@@ -67,6 +69,7 @@ export {
 } from "@starlight/contracts";
 export * from "./client.ts";
 export * from "./codecs.ts";
+export * from "./edit-sessions.ts";
 export * from "./file-session.ts";
 export * from "./queries.ts";
 export * from "./refs.ts";

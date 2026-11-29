@@ -1,29 +1,26 @@
 import { GitBranchIcon } from "@hugeicons-pro/core-stroke-rounded";
 import type { EntryRef, Repository } from "@starlight/client";
 import { Icon, Popover, PopoverContent, PopoverTrigger } from "@starlight/ui";
-import { useQuery } from "@tanstack/react-query";
-import { useEffect, useState } from "react";
-import { useStarlight } from "#renderer/lib/context.ts";
+import { useState } from "react";
 import { formatNumber } from "#renderer/lib/format.ts";
+import { headLabel } from "./head-label.ts";
 import { RepositoryDetails } from "./repository-details.tsx";
+import { useRepository } from "./use-repository.ts";
 
 interface Props {
   readonly projectId: string;
   readonly directory: EntryRef;
 }
 
-const labelOf = ({ name, head, status }: Repository) =>
-  [
-    name,
-    ...(head ? [head._tag === "Branch" ? head.name : head.id] : []),
-    ...(status._tag === "Checked" && status.total > 0 ? [`${formatNumber(status.total)} changed`] : []),
-  ].join(" · ");
+const labelOf = (repository: Repository) => {
+  const { name, status } = repository;
+  const changed = status._tag === "Checked" && status.total > 0 && `${formatNumber(status.total)} changed`;
+  return [name, headLabel(repository), changed].filter(Boolean).join(" · ");
+};
 
 export const RepositoryButton = ({ projectId, directory }: Props) => {
-  const { queries, subscriptions } = useStarlight();
-  const { data: repository } = useQuery(queries.repository(projectId, directory));
+  const repository = useRepository(projectId, directory);
   const [open, setOpen] = useState(false);
-  useEffect(() => subscriptions.repository(projectId, directory), [subscriptions, projectId, directory]);
   if (!repository) return null;
 
   const label = labelOf(repository);

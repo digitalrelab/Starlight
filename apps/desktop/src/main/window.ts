@@ -2,6 +2,7 @@ import { join } from "node:path";
 import { BrowserWindow, nativeTheme, shell } from "electron";
 import { Channel } from "#shared/channels.ts";
 import { watchMenu } from "./menu.ts";
+import { guardUnload } from "./unload-guard.ts";
 
 const EXTERNAL_URL = /^(?:https?|mailto):/i;
 const READY_TIMEOUT_MS = 5000;
@@ -47,6 +48,7 @@ export const createWindow = () => {
     if (event.url !== window.webContents.getURL()) event.preventDefault();
   });
   watchMenu(window);
+  guardUnload(window);
 
   const devUrl = process.env["ELECTRON_RENDERER_URL"];
   if (devUrl) void window.loadURL(devUrl);

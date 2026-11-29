@@ -12,6 +12,7 @@ import {
 } from "@starlight/contracts";
 import { Array as Arr, Context, type Duration, Effect, Layer, Option, PubSub, Stream } from "effect";
 import { EntryIndex } from "./entry-index.ts";
+import { keepRunning } from "./keep-running.ts";
 import {
   AuditLog,
   ChatStore,
@@ -243,7 +244,7 @@ export const FavoriteFollowerLive = Layer.effectDiscard(
     yield* Stream.merge(index.changes, projects.watchAll).pipe(
       Stream.debounce(SETTLE),
       Stream.runForEach(() => favorites.followMoves),
-      Effect.catchCause((cause) => Effect.logWarning("Following favorites stopped", cause)),
+      keepRunning("Following favorites"),
       Effect.forkScoped,
     );
   }),

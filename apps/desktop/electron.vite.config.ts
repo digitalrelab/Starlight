@@ -88,6 +88,7 @@ export default defineConfig({
       tanstackRouter({
         target: "react",
         autoCodeSplitting: true,
+        codeSplittingOptions: { defaultBehavior: [["component"]] },
         routesDirectory: resolve(renderer, "routes"),
         generatedRouteTree: resolve(renderer, "routeTree.gen.ts"),
       }),

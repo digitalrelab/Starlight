@@ -1,8 +1,9 @@
 import { isNeutral, LIGHTNESS_WEIGHT, NEUTRAL_CHROMA, oklabOf, shadeOf } from "@starlight/color";
 import { type ColorQuery, type FileId, Palette } from "@starlight/contracts";
 import { Effect, Option, Schema } from "effect";
-import type { SqlClient } from "effect/sql";
+import type { SqlClient, Statement } from "effect/sql";
 import { insertRows } from "./batched.ts";
+import type { Use } from "./scope.ts";
 
 const SIMILAR_DISTANCE = 0.06;
 
@@ -52,10 +53,27 @@ const matchColor = (sql: SqlClient.SqlClient, query: ColorQuery) => {
   };
 };
 
-export const withColor = (sql: SqlClient.SqlClient, query: ColorQuery) =>
-  sql`file_id IN (SELECT file_id FROM swatches WHERE ${matchColor(sql, query).matching})`;
+export const withColor = (sql: SqlClient.SqlClient, query: ColorQuery, use: Use) => {
+  const { matching } = matchColor(sql, query);
+  return use === "find"
+    ? sql`file_id IN (SELECT file_id FROM swatches WHERE ${matching})`
+    : sql`EXISTS (
+        SELECT 1 FROM swatches INDEXED BY swatches_by_file
+        WHERE swatches.file_id = entries.file_id AND ${matching}
+      )`;
+};
 
-export const rankedByColor = (sql: SqlClient.SqlClient, query: ColorQuery) => {
+export const joinColor = (sql: SqlClient.SqlClient, query: ColorQuery, among: Statement.Fragment | null) => {
   const { matching, relevance } = matchColor(sql, query);
-  return sql`SELECT file_id, min(${relevance}) AS relevance FROM swatches WHERE ${matching} GROUP BY file_id`;
+  const swatches = among
+    ? sql`
+        swatches INDEXED BY swatches_by_file
+        WHERE file_id IN (SELECT file_id FROM entries WHERE ${among}) AND ${matching}
+      `
+    : sql`swatches WHERE ${matching}`;
+  return sql`
+    JOIN (
+      SELECT file_id, min(${relevance}) AS relevance FROM ${swatches} GROUP BY file_id
+    ) AS colored USING (file_id)
+  `;
 };

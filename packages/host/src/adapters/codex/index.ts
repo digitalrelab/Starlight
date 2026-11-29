@@ -7,6 +7,7 @@ import {
 } from "@starlight/core";
 import { Cause, Effect, Option, Queue, Schema, Stream } from "effect";
 import { AGENT_INSTRUCTIONS, capitalized, effortLabel, readStatus } from "#adapters/agent.ts";
+import { COMMAND_TIMEOUT_MS } from "#adapters/command.ts";
 import { asError } from "#adapters/error.ts";
 import { makeSetup } from "#adapters/setup.ts";
 import { isNewer } from "#adapters/version.ts";
@@ -97,6 +98,7 @@ export const makeCodexDriver = (workingDirectory: string): AgentProviderDriver =
       ?.defaultReasoningEffort;
 
   const status = readStatus({
+    name: "Codex",
     findExecutable,
     account: () =>
       Effect.tryPromise({
@@ -137,6 +139,7 @@ export const makeCodexDriver = (workingDirectory: string): AgentProviderDriver =
       onSetUp: retire,
     }),
     models: Effect.tryPromise(() => connect().then(listModels)).pipe(
+      Effect.timeout(COMMAND_TIMEOUT_MS),
       Effect.map((models) =>
         models.map((model): AgentModel => ({
           id: ModelId.make(model.model),

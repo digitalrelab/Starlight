@@ -4,15 +4,26 @@ import { createElement, Fragment, memo, type ReactNode, useState } from "react";
 import { CodeBlock } from "./code-block.tsx";
 import { createIncrementalParser } from "./parse.ts";
 import { CONTAINERS } from "#dialect.ts";
-import { autolinkTextOf, type References, referencesOf, targetOf } from "#links.ts";
-import { autolinkUrl, decodeEntity, safeUrl } from "#text.ts";
+import { autolinkTextOf, linkPartsOf, type References, referencesOf, targetOf } from "#links.ts";
+import { autolinkUrl, decodeEntity, safeUrl, unescape } from "#text.ts";
 
 export type RenderLink = (link: { readonly url: string; readonly label: ReactNode }) => ReactNode | undefined;
 
-interface Source {
+export type RenderEmbed = (embed: {
+  readonly url: string;
+  readonly label: string;
+  readonly fallback: ReactNode;
+}) => ReactNode | undefined;
+
+interface Renderers {
+  readonly renderLink?: RenderLink | undefined;
+  readonly renderEmbed?: RenderEmbed | undefined;
+}
+
+interface Source extends Renderers {
   readonly text: string;
   readonly references: References;
-  readonly renderLink: RenderLink | undefined;
+  readonly insideLink: boolean;
 }
 
 const HIDDEN = new Set([
@@ -53,6 +64,8 @@ const FORMATS: Readonly<Record<string, "em" | "strong" | "del">> = {
 
 const BLANK_LINE = /\n[ \t>]*\n/;
 const LINE_BREAK = /\n/g;
+const BLANK_BEFORE = /(?:^|[^\S\n]*\n)[^\S\n]*$/;
+const BLANK_AFTER = /^[^\S\n]*(?:\n|$)/;
 
 const textOf = (source: Source, { from, to }: SyntaxNode) => source.text.slice(from, to);
 
@@ -77,8 +90,8 @@ const inline = (node: SyntaxNode, source: Source, from = node.from, to = node.to
   return nodes;
 };
 
-const anchor = (key: number, url: string, children: ReactNode) => {
-  const href = safeUrl(url);
+const anchor = (key: number, url: string, children: ReactNode, { insideLink }: Source) => {
+  const href = insideLink ? undefined : safeUrl(url);
   return href ? (
     <a key={key} href={href} target="_blank" rel="noreferrer">
       {children}
@@ -88,23 +101,29 @@ const anchor = (key: number, url: string, children: ReactNode) => {
   );
 };
 
-const link = (node: SyntaxNode, source: Source) => {
-  const target = targetOf(node, source.text, source.references);
-  if (!target) return textOf(source, node);
-  const label = inline(node, source, target.from, target.to);
-  const rendered = source.renderLink?.({ url: target.url, label });
-  return rendered === undefined ? (
-    anchor(node.from, target.url, label)
-  ) : (
-    <Fragment key={node.from}>{rendered}</Fragment>
+const brackets = (node: SyntaxNode, source: Source) => {
+  const parts = linkPartsOf(node);
+  if (!parts) return textOf(source, node);
+  return (
+    <Fragment key={node.from}>
+      {source.text.slice(node.from, parts.from)}
+      {inline(node, source, parts.from, parts.to)}
+      {source.text.slice(parts.to, node.to)}
+    </Fragment>
   );
 };
 
-const image = (node: SyntaxNode, source: Source) => {
+const link = (node: SyntaxNode, source: Source) => {
   const target = targetOf(node, source.text, source.references);
-  if (!target) return textOf(source, node);
-  const alt = inline(node, source, target.from, target.to);
-  return anchor(node.from, target.url, alt.length > 0 ? alt : target.url);
+  if (!target) return brackets(node, source);
+  const content = inline(node, { ...source, insideLink: true }, target.from, target.to);
+  const label = content.length > 0 ? content : target.url;
+  const rendered = source.insideLink ? undefined : source.renderLink?.({ url: target.url, label });
+  return rendered === undefined ? (
+    anchor(node.from, target.url, label, source)
+  ) : (
+    <Fragment key={node.from}>{rendered}</Fragment>
+  );
 };
 
 const inlineCode = (node: SyntaxNode, source: Source) => {
@@ -118,7 +137,7 @@ const inlineCode = (node: SyntaxNode, source: Source) => {
 
 const autolink = (node: SyntaxNode, source: Source) => {
   const text = autolinkTextOf(node, source.text);
-  return anchor(node.from, autolinkUrl(text), text);
+  return anchor(node.from, autolinkUrl(text), text, source);
 };
 
 const inlineElement = (node: SyntaxNode, source: Source): ReactNode => {
@@ -130,13 +149,12 @@ const inlineElement = (node: SyntaxNode, source: Source): ReactNode => {
     case "InlineCode":
       return inlineCode(node, source);
     case "Link":
-      return link(node, source);
     case "Image":
-      return image(node, source);
+      return link(node, source);
     case "Autolink":
       return autolink(node, source);
     case "URL":
-      return anchor(from, autolinkUrl(textOf(source, node)), textOf(source, node));
+      return anchor(from, autolinkUrl(textOf(source, node)), textOf(source, node), source);
     case "HardBreak":
       return <br key={from} />;
     case "Escape":
@@ -184,6 +202,43 @@ const isLoose = (items: ReadonlyArray<SyntaxNode>, source: Source) =>
 const paragraphOf = (key: number, content: ReactNode, isTight: boolean) =>
   isTight ? <Fragment key={key}>{content}</Fragment> : <p key={key}>{content}</p>;
 
+const embedsIn = (paragraph: SyntaxNode, source: Source) => {
+  const { text, references, renderEmbed } = source;
+  if (!renderEmbed) return [];
+  return paragraph.getChildren("Image").flatMap((image) => {
+    const before = BLANK_BEFORE.exec(text.slice(paragraph.from, image.from));
+    const after = BLANK_AFTER.exec(text.slice(image.to, paragraph.to));
+    const target = targetOf(image, text, references);
+    if (!before || !after || !target) return [];
+    const content = renderEmbed({
+      url: target.url,
+      label: unescape(text.slice(target.from, target.to)),
+      fallback: link(image, source),
+    });
+    if (content === undefined) return [];
+    return [{ from: image.from - before[0].length, to: image.to + after[0].length, content }];
+  });
+};
+
+const paragraph = (node: SyntaxNode, source: Source, isTight: boolean) => {
+  const nodes: Array<ReactNode> = [];
+  const addText = (from: number, to: number) => {
+    if (from < to) nodes.push(paragraphOf(from, inline(node, source, from, to), isTight));
+  };
+  let position = node.from;
+  for (const { from, to, content } of embedsIn(node, source)) {
+    addText(position, from);
+    nodes.push(
+      <div key={from} data-embed="">
+        {content}
+      </div>,
+    );
+    position = to;
+  }
+  addText(position, node.to);
+  return <Fragment key={node.from}>{nodes}</Fragment>;
+};
+
 const task = (node: SyntaxNode, source: Source, isTight: boolean) => {
   const marker = node.getChild("TaskMarker");
   const checked = marker !== null && /x/i.test(textOf(source, marker));
@@ -205,7 +260,7 @@ const items = (list: SyntaxNode, source: Source) => {
     return (
       <li key={item.from} data-task={children[0]?.name === "Task" ? "" : undefined}>
         {children.map((child) => {
-          if (child.name === "Paragraph") return paragraphOf(child.from, inline(child, source), isTight);
+          if (child.name === "Paragraph") return paragraph(child, source, isTight);
           if (child.name === "Task") return task(child, source, isTight);
           return block(child, source);
         })}
@@ -292,7 +347,7 @@ const block = (node: SyntaxNode, source: Source): ReactNode => {
   if (heading) return createElement(heading, { key: from }, inline(node, source));
   switch (name) {
     case "Paragraph":
-      return <p key={from}>{inline(node, source)}</p>;
+      return paragraph(node, source, false);
     case "Blockquote":
       return <blockquote key={from}>{blocks(node, source)}</blockquote>;
     case "BulletList":
@@ -320,10 +375,11 @@ const hasSameEntries = (a: References, b: References) => {
   return true;
 };
 
-const useDocument = (value: string, renderLink: RenderLink | undefined) => {
+const useDocument = (value: string, renderers: Renderers) => {
   const [parse] = useState(createIncrementalParser);
   const tree = parse(value);
-  return { tree, source: { text: value, references: referencesOf(tree, value), renderLink } };
+  const references = referencesOf(tree, value);
+  return { tree, source: { text: value, references, insideLink: false, ...renderers } };
 };
 
 interface BlockProps {
@@ -337,17 +393,17 @@ const Block = memo(
   (previous, next) =>
     previous.text === next.text &&
     previous.source.renderLink === next.source.renderLink &&
+    previous.source.renderEmbed === next.source.renderEmbed &&
     hasSameEntries(previous.source.references, next.source.references),
 );
 
-export interface MarkdownProps {
+export interface MarkdownProps extends Renderers {
   readonly value: string;
   readonly className?: string;
-  readonly renderLink?: RenderLink;
 }
 
-export const Markdown = memo(({ value, className, renderLink }: MarkdownProps) => {
-  const { tree, source } = useDocument(value, renderLink);
+export const Markdown = memo(({ value, className, ...renderers }: MarkdownProps) => {
+  const { tree, source } = useDocument(value, renderers);
   return (
     <div className={cn("markdown", className)}>
       {visibleChildrenOf(tree.topNode).map((node) => (

@@ -1,5 +1,6 @@
 import { createFileRoute } from "@tanstack/react-router";
-import { ChatError, ChatView } from "#renderer/features/agent/chat-view.tsx";
+import { ChatError } from "#renderer/features/agent/chat-error.tsx";
+import { ChatView } from "#renderer/features/agent/chat-view.tsx";
 import { usePrepareAgentProviders } from "#renderer/features/agent/use-prepare-agent-providers.ts";
 
 export const Route = createFileRoute("/_app/chats/$chatId")({
@@ -11,7 +12,7 @@ export const Route = createFileRoute("/_app/chats/$chatId")({
     ]);
   },
   component: Chat,
-  errorComponent: ({ error }) => <ChatError error={error} />,
+  errorComponent: ChatError,
 });
 
 function Chat() {

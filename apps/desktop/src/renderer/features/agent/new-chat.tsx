@@ -1,11 +1,13 @@
 import { useMutation, useSuspenseQuery } from "@tanstack/react-query";
 import { useNavigate } from "@tanstack/react-router";
 import { useState } from "react";
+import { RepositoryPicker } from "#renderer/features/repositories/repository-picker.tsx";
 import { chatLink } from "#renderer/features/navigation/chat-links.ts";
 import { ProjectPicker } from "#renderer/features/projects/project-picker.tsx";
 import { useCurrentProject } from "#renderer/features/projects/use-current-project.ts";
 import { useStarlight } from "#renderer/lib/context.ts";
 import { chatDraft, findDraftChat, useKeepDraftChatOnLeave } from "./chat-drafts.ts";
+import { draftRepositories, useDraftRepositories } from "./draft-repositories.ts";
 import { ModelComposer } from "./model-composer.tsx";
 
 export const NewChat = ({ draftId }: { readonly draftId: string | undefined }) => {
@@ -19,6 +21,13 @@ export const NewChat = ({ draftId }: { readonly draftId: string | undefined }) =
   const project = picked === undefined ? current : (projects.find((one) => one.id === picked) ?? null);
   const projectId = project?.id ?? null;
   useKeepDraftChatOnLeave(id, projectId);
+  const repositories = useDraftRepositories(id, project);
+
+  const changeProject = (next: string | null) => {
+    if (next === projectId) return;
+    draftRepositories(id).set(null);
+    setPicked(next);
+  };
 
   return (
     <div className="flex flex-col gap-2">
@@ -28,15 +37,24 @@ export const NewChat = ({ draftId }: { readonly draftId: string | undefined }) =
         draft={chatDraft(id)}
         placeholder="Ask Starlight…"
         context={
-          <ProjectPicker
-            projects={projects}
-            value={project}
-            onChange={setPicked}
-            disabled={start.isPending}
-          />
+          <>
+            <ProjectPicker
+              projects={projects}
+              value={project}
+              onChange={changeProject}
+              disabled={start.isPending}
+            />
+            {projectId === null ? null : (
+              <RepositoryPicker
+                projectId={projectId}
+                value={repositories}
+                onChange={draftRepositories(id).set}
+              />
+            )}
+          </>
         }
         onSubmit={(text, model) =>
-          start.mutateAsync({ projectId, text, model }).then((chat) => navigate(chatLink(chat)))
+          start.mutateAsync({ projectId, text, model, repositories }).then((chat) => navigate(chatLink(chat)))
         }
       />
       {project === null && projects.length > 0 ? (

@@ -1,0 +1,111 @@
+import { type FilterSort, PropertyKey } from "@starlight/contracts";
+import type { EntryFilter, EntryPageQuery } from "@starlight/core";
+import { Effect, Schema } from "effect";
+import type { SqlClient, Statement } from "effect/sql";
+import { matches, splitRanking, visible } from "./conditions.ts";
+import { ENTRY_COLUMNS, FoundRow, toFound } from "./entry-rows.ts";
+import { inside, type Use } from "./scope.ts";
+import { joinColor } from "./swatches.ts";
+
+const MAX_CANDIDATES = 20_000;
+
+const SORTS = {
+  name: { value: "sort_name", index: "entries_by_name" },
+  size: { value: "size", index: "entries_by_size" },
+  modifiedAt: { value: "modified_at", index: "entries_by_modified" },
+};
+
+const DIRECTIONS = {
+  asc: { order: "ASC", beyond: ">" },
+  desc: { order: "DESC", beyond: "<" },
+};
+
+const BY_NAME: FilterSort = { by: "name", direction: "asc" };
+
+const ListedRow = Schema.Struct({
+  ...FoundRow.fields,
+  sort_value: Schema.Union([Schema.String, Schema.Number]),
+  row: Schema.Number,
+});
+
+const decodeRows = Schema.decodeUnknownEffect(Schema.Array(ListedRow));
+
+type Conditions = (use: Use) => ReadonlyArray<Statement.Fragment>;
+
+const candidatesOf = Effect.fnUntraced(function* (
+  sql: SqlClient.SqlClient,
+  within: EntryFilter["within"],
+  conditions: Conditions,
+) {
+  const [beyond] = yield* sql`
+    SELECT 1 FROM entries INDEXED BY entries_by_parent WHERE ${inside(sql, within, "find")}
+    LIMIT 1 OFFSET ${MAX_CANDIDATES}
+  `;
+  const small = beyond === undefined;
+  const rows = yield* sql<{ readonly row: number }>`
+    SELECT rowid AS row FROM entries ${small ? sql`INDEXED BY entries_by_parent` : sql.literal("")}
+    WHERE ${sql.and([inside(sql, within, small ? "find" : "check"), ...conditions(small ? "check" : "find")])}
+    LIMIT ${MAX_CANDIDATES + 1}
+  `;
+  return rows.length > MAX_CANDIDATES
+    ? null
+    : sql`rowid IN (SELECT value FROM json_each(${JSON.stringify(rows.map(({ row }) => row))}))`;
+});
+
+export const listEntries = Effect.fnUntraced(function* (
+  sql: SqlClient.SqlClient,
+  { group, within, where, includeHidden, sort, after, limit }: EntryPageQuery,
+) {
+  const { ranking, others } = splitRanking(where, group === "files" && sort === null);
+  const conditions: Conditions = (use) => [
+    group === "folders" ? sql`kind = 'directory'` : sql`kind != 'directory'`,
+    visible(sql, includeHidden),
+    ...others.map((each) => matches(sql, each, use)),
+  ];
+  const { by, direction } = sort === null || (group === "folders" && sort.by === "size") ? BY_NAME : sort;
+  const { order, beyond } = DIRECTIONS[direction];
+  const value = sql(ranking ? "relevance" : SORTS[by].value);
+  const index = sql(group === "folders" ? "folders_by_parent" : SORTS[by].index);
+  const scope = inside(sql, within, group === "folders" ? "find" : "check");
+  const candidates = group === "folders" ? null : yield* candidatesOf(sql, within, conditions);
+  const ordered = candidates ? sql.literal("") : sql`INDEXED BY ${index}`;
+  const rows = yield* sql`
+    SELECT source, ${sql.literal(ENTRY_COLUMNS)}, ${value} AS sort_value, entries.rowid AS row
+    FROM entries ${ranking ? joinColor(sql, ranking.color, candidates) : ordered}
+    WHERE ${sql.and([
+      ...(candidates ? [candidates] : [scope, ...conditions("check")]),
+      ...(after
+        ? [sql`(${value}, entries.rowid) ${sql.literal(beyond)} (${after.value}, ${after.row})`]
+        : []),
+    ])}
+    ORDER BY ${value} ${sql.literal(order)}, entries.rowid ${sql.literal(order)}
+    LIMIT ${limit + 1}
+  `.pipe(Effect.flatMap(decodeRows));
+  const listed = rows.slice(0, limit);
+  const last = listed.at(-1);
+  return {
+    entries: listed.map(toFound),
+    next: last && rows.length > limit ? { value: last.sort_value, row: last.row } : null,
+  };
+});
+
+export const presentProperties = Effect.fnUntraced(function* (
+  sql: SqlClient.SqlClient,
+  { within, where, includeHidden }: EntryFilter,
+) {
+  const candidates = yield* candidatesOf(sql, within, (use) => [
+    visible(sql, includeHidden),
+    ...(where ? [matches(sql, where, use)] : []),
+  ]);
+  const found = yield* candidates
+    ? sql<{ readonly key: string }>`
+        SELECT DISTINCT key FROM properties
+        WHERE file_id IN (SELECT file_id FROM entries WHERE ${candidates})
+      `
+    : sql<{ readonly key: string }>`
+        SELECT known.value AS key FROM json_each(${JSON.stringify(PropertyKey.literals)}) AS known
+        WHERE EXISTS (SELECT 1 FROM properties WHERE properties.key = known.value)
+      `;
+  const keys = new Set(found.map(({ key }) => key));
+  return PropertyKey.literals.filter((key) => keys.has(key));
+});

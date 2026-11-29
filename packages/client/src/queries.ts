@@ -11,6 +11,7 @@ import {
   type AgentProviderUsage,
   applyDraftChanges,
   type ChatDetail,
+  type ChatRepository,
   type CreatableKind,
   type Entry,
   type EntryIdentity,
@@ -21,15 +22,15 @@ import {
   type Project,
   type ProjectIcon,
   type Repository,
+  type GitSetting,
   type RepositoryId,
-  type TrustedRepository,
   type Reference,
   type SearchQuery,
   type SourceKey,
   type UpdaterState,
 } from "@starlight/contracts";
 import type { StarlightClient } from "./client.ts";
-import { createFileSession, type FileSessionOptions } from "./file-session.ts";
+import { createEditSessions } from "./edit-sessions.ts";
 import { entryKey, type EntryTarget, type LinkBase, linkBaseKey } from "./refs.ts";
 
 export type NameRequest = {
@@ -44,7 +45,9 @@ export interface MoveRequest {
   readonly into: EntryRef;
 }
 
-const directoryKey = (projectId: string) => ["directory", projectId] as const;
+const directoriesKey = ["directory"] as const;
+
+const directoryKey = (projectId: string) => [...directoriesKey, projectId] as const;
 
 const listingKey = (projectId: string, directory: string | null, facet: "entries" | "media") =>
   [...directoryKey(projectId), directory, facet] as const;
@@ -179,8 +182,13 @@ const createQueries = (client: StarlightClient) => ({
       queryFn: skipToken,
     }),
 
-  trustedRepositories: () =>
-    queryOptions({ queryKey: ["trustedRepositories"], queryFn: () => client.repositories.trusted() }),
+  repositoryOptions: (projectId: string) =>
+    queryOptions({
+      queryKey: ["repositoryOptions", projectId],
+      queryFn: () => client.repositories.options(projectId),
+      staleTime: 0,
+      refetchOnWindowFocus: true,
+    }),
 
   git: () =>
     queryOptions({
@@ -284,11 +292,19 @@ const createMutations = (client: StarlightClient, queryClient: QueryClient, quer
         projectId,
         text,
         model,
+        repositories,
       }: {
         readonly projectId: string | null;
         readonly text: string;
         readonly model: ModelChoice;
-      }) => client.chats.start(projectId, text, model),
+        readonly repositories: ReadonlyArray<ChatRepository>;
+      }) => client.chats.start(projectId, text, model, repositories),
+    }),
+
+  setChatRepositories: (chatId: string) =>
+    mutationOptions({
+      mutationFn: (repositories: ReadonlyArray<ChatRepository>) =>
+        client.chats.setRepositories(chatId, repositories),
     }),
 
   sendMessage: () =>
@@ -324,16 +340,20 @@ const createMutations = (client: StarlightClient, queryClient: QueryClient, quer
   cancelAgentProviderSetup: () =>
     mutationOptions({ mutationFn: (provider: AgentProviderId) => client.agents.cancelSetup(provider) }),
 
-  trustRepository: () =>
+  allowGitSettings: () =>
     mutationOptions({
-      mutationFn: (repository: TrustedRepository) => client.repositories.trust(repository),
-      onSuccess: () => queryClient.invalidateQueries(queries.trustedRepositories()),
+      mutationFn: ({
+        repositoryId,
+        settings,
+      }: {
+        readonly repositoryId: RepositoryId;
+        readonly settings: ReadonlyArray<GitSetting>;
+      }) => client.repositories.allowSettings(repositoryId, settings),
     }),
 
-  distrustRepository: () =>
+  revokeGitSettings: () =>
     mutationOptions({
-      mutationFn: (id: RepositoryId) => client.repositories.distrust(id),
-      onSuccess: () => queryClient.invalidateQueries(queries.trustedRepositories()),
+      mutationFn: (repositoryId: RepositoryId) => client.repositories.revokeSettings(repositoryId),
     }),
 
   installGit: () => mutationOptions({ mutationKey: ["installGit"], mutationFn: () => client.git.install() }),
@@ -537,6 +557,8 @@ const createSubscriptions = (client: StarlightClient, queryClient: QueryClient, 
               : [...detail.messages, event.message],
             draft: detail.draft?.id === event.message.id ? null : detail.draft,
           }));
+        case "RepositoriesChanged":
+          return update((detail) => ({ ...detail, repositories: event.repositories }));
       }
     });
   },
@@ -596,21 +618,22 @@ const createSubscriptions = (client: StarlightClient, queryClient: QueryClient, 
     }),
 });
 
-const createSessions = (client: StarlightClient) => ({
-  file: <T>(options: FileSessionOptions<T>) => createFileSession(client, options),
-});
-
 export const createQueryOptions = (client: StarlightClient, queryClient: QueryClient) => {
   const queries = createQueries(client);
   return {
     queries,
     mutations: createMutations(client, queryClient, queries),
     subscriptions: createSubscriptions(client, queryClient, queries),
-    sessions: createSessions(client),
+    sessions: createEditSessions(client, (saved) => {
+      const key = entryKey(saved);
+      void queryClient.resetQueries({
+        queryKey: directoriesKey,
+        predicate: ({ queryKey: [, , , facet, , file] }) => facet === "source" && file === key,
+      });
+    }),
   };
 };
 
 export type Queries = ReturnType<typeof createQueries>;
 export type Mutations = ReturnType<typeof createMutations>;
 export type Subscriptions = ReturnType<typeof createSubscriptions>;
-export type Sessions = ReturnType<typeof createSessions>;

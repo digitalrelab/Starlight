@@ -1,6 +1,7 @@
 import { Schema } from "effect";
 import { AgentProviderId, ModelId } from "./agent.ts";
-import { ProjectId } from "./ids.ts";
+import { EntryRef, ProjectId } from "./ids.ts";
+import { RepositoryId } from "./repository.ts";
 
 export const ChatId = Schema.String.pipe(Schema.brand("ChatId"));
 export type ChatId = typeof ChatId.Type;
@@ -107,8 +108,12 @@ export const applyDraftChanges = (draft: Draft, changes: ReadonlyArray<DraftChan
   parts: changes.reduce(applyDraftChange, draft.parts),
 });
 
+export const ChatRepository = Schema.Struct({ id: RepositoryId, folder: EntryRef });
+export type ChatRepository = typeof ChatRepository.Type;
+
 export const ChatDetail = Schema.Struct({
   chat: Chat,
+  repositories: Schema.Array(ChatRepository),
   messages: Schema.Array(ChatMessage),
   draft: Schema.NullOr(Draft),
 });
@@ -123,6 +128,7 @@ export const ChatEvent = Schema.Union([
     changes: Schema.Array(DraftChange),
   }),
   Schema.TaggedStruct("MessageChanged", { message: ChatMessage }),
+  Schema.TaggedStruct("RepositoriesChanged", { repositories: Schema.Array(ChatRepository) }),
 ]);
 export type ChatEvent = typeof ChatEvent.Type;
 

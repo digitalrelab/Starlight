@@ -13,23 +13,34 @@ export const capitalized = (value: string) => value.charAt(0).toUpperCase() + va
 
 export const effortLabel = (effort: string) => EFFORT_LABELS[effort] ?? capitalized(effort);
 
+const failIfUnresponsive = (name: string) =>
+  Effect.timeoutOrElse({
+    duration: COMMAND_TIMEOUT_MS,
+    orElse: () => Effect.fail(new Error(`${name} didn't respond.`)),
+  });
+
 type AgentAccount = Omit<Extract<AgentProviderStatus, { _tag: "Ready" }>, "_tag" | "version">;
 
 interface StatusSource {
+  readonly name: string;
   readonly findExecutable: Effect.Effect<Option.Option<string>>;
   readonly account: (
     executable: string,
   ) => Effect.Effect<AgentAccount | undefined, { readonly message: string }>;
 }
 
-export const readStatus = ({ findExecutable, account }: StatusSource): Effect.Effect<AgentProviderStatus> =>
+export const readStatus = ({
+  name,
+  findExecutable,
+  account,
+}: StatusSource): Effect.Effect<AgentProviderStatus> =>
   Effect.gen(function* () {
     const executable = yield* findExecutable;
     if (Option.isNone(executable)) return { _tag: "NotInstalled" } as const;
     const [version, signedIn] = yield* Effect.all(
       [output(executable.value, ["--version"]), account(executable.value)],
       { concurrency: "unbounded" },
-    );
+    ).pipe(failIfUnresponsive(name));
     if (!signedIn) return { _tag: "SignedOut" } as const;
     return { _tag: "Ready", version: parseVersion(version), ...signedIn } as const;
   }).pipe(Effect.catch((error) => Effect.succeed({ _tag: "Failed", message: error.message } as const)));
@@ -48,9 +59,6 @@ export const readUsage = <A>(
         catch: () => new Error(`${name} reported usage Starlight can't read.`),
       }),
     ),
-    Effect.timeoutOrElse({
-      duration: COMMAND_TIMEOUT_MS,
-      orElse: () => Effect.succeed(unavailable(`${name} didn't respond.`)),
-    }),
+    failIfUnresponsive(name),
     Effect.catch((error) => Effect.succeed(unavailable(error.message))),
   );
