@@ -3,6 +3,7 @@ import type { Dimensions } from "@starlight/contracts";
 import { utilityProcess } from "electron";
 
 const TIME_LIMIT_MS = 3_000;
+const IDLE_LIMIT_MS = 10_000;
 
 const startProcess = () => {
   const child = utilityProcess.fork(join(import.meta.dirname, "pdf-measurer-process.js"), [], {
@@ -42,21 +43,19 @@ const startProcess = () => {
 export const createPdfMeasurer = () => {
   let current: ReturnType<typeof startProcess> | undefined;
   let queue: Promise<unknown> = Promise.resolve();
-  let waiting = 0;
+  let idle: NodeJS.Timeout | undefined;
 
-  const measure = (path: string) => {
-    if (!current?.alive) current = startProcess();
-    return current.measure(path);
+  const measure = async (path: string) => {
+    clearTimeout(idle);
+    const running = current?.alive ? current : startProcess();
+    current = running;
+    const dimensions = await running.measure(path);
+    idle = setTimeout(running.stop, IDLE_LIMIT_MS);
+    return dimensions;
   };
 
   return (path: string) => {
-    waiting++;
-    const measured = queue
-      .then(() => measure(path))
-      .finally(() => {
-        waiting--;
-        if (waiting === 0) current?.stop();
-      });
+    const measured = queue.then(() => measure(path));
     queue = measured.catch(() => {});
     return measured;
   };
