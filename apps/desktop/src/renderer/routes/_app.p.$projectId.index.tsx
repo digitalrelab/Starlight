@@ -84,7 +84,11 @@ export const Route = createFileRoute("/_app/p/$projectId/")({
       else if (layouts[layoutPreference(projectId).get()].needsMedia)
         await queryClient.ensureQueryData(queries.media(projectId, directory));
     };
-    await Promise.all([queryClient.ensureQueryData(queries.entries(projectId, directory)), prepare()]);
+    const listing = queryClient.query({
+      ...queries.entries(projectId, directory),
+      staleTime: ({ state }) => (state.status === "error" ? 0 : "static"),
+    });
+    await Promise.all([listing, prepare()]);
   },
   component: Browser,
   errorComponent: BrowserError,
