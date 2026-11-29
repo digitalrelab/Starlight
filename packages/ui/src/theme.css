@@ -236,10 +236,18 @@
     var(--red-200),
     color-mix(in oklab, var(--dark-red-500) 24%, transparent)
   );
+  --background-color-danger-emphasis: light-dark(
+    var(--red-300),
+    color-mix(in oklab, var(--dark-red-500) 36%, transparent)
+  );
   --background-color-danger-bold: light-dark(var(--red-500), var(--dark-red-500));
   --background-color-success: light-dark(
     var(--green-100),
     color-mix(in oklab, var(--dark-green-500) 14%, transparent)
+  );
+  --background-color-success-emphasis: light-dark(
+    var(--green-300),
+    color-mix(in oklab, var(--dark-green-500) 36%, transparent)
   );
   --background-color-success-bold: light-dark(var(--green-700), var(--dark-green-500));
   --background-color-success-button: light-dark(
