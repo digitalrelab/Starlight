@@ -1,6 +1,6 @@
 import { FilterIcon } from "@hugeicons-pro/core-stroke-rounded";
 import { FilterChip, Menu, Popover, PopoverContent, PopoverTrigger, Swatch } from "@starlight/ui";
-import { Fragment, type ReactNode } from "react";
+import { Fragment, type ReactNode, useState } from "react";
 import { AddFilter, GROUP_LABEL } from "./add-filter.tsx";
 import { facetOf } from "./facets.tsx";
 import { type Group, isGroup, type Item, otherJoin, replaceAt, type Rule, toggleValue } from "./filter.ts";
@@ -44,14 +44,19 @@ const RuleOperator = ({ rule, edit }: RuleProps) => {
   );
 };
 
-const RuleValues = ({ rule, edit, term }: RuleProps & { readonly term: string }) => {
-  const { commit } = useFilterSource();
+interface RuleValuesProps extends Pick<RuleProps, "rule"> {
+  readonly selected: ReadonlyArray<string>;
+  readonly onSelect: (values: ReadonlyArray<string>) => void;
+  readonly term: string;
+}
+
+const RuleValues = ({ rule, selected, onSelect, term }: RuleValuesProps) => {
   const facet = facetOf(rule.facet);
   const { choices, isPending } = useChoices(rule.facet, rule.values, term);
   const [current] = rule.values;
   const replaceCurrent = (value: string) => {
     const values = rule.values.map((held) => (held === current ? value : held));
-    commit(edit({ ...rule, values: [...new Set(values)] }));
+    onSelect([...new Set(values)]);
   };
   return (
     <>
@@ -60,17 +65,14 @@ const RuleValues = ({ rule, edit, term }: RuleProps & { readonly term: string })
           <Menu.CheckboxItem
             key={choice.value}
             icon={iconOf(facet, choice)}
-            checked={rule.values.includes(choice.value)}
-            onCheckedChange={() => commit(edit(toggleValue(rule, choice.value)))}
+            checked={selected.includes(choice.value)}
+            onCheckedChange={() => onSelect(toggleValue(selected, choice.value))}
           >
             <ChoiceLabel {...choice} />
           </Menu.CheckboxItem>
         ))
       ) : (
-        <Menu.RadioGroup
-          value={current ?? ""}
-          onValueChange={(value) => commit(edit({ ...rule, values: [value] }))}
-        >
+        <Menu.RadioGroup value={current ?? ""} onValueChange={(value) => onSelect([value])}>
           {choices.map((choice) => (
             <Menu.RadioItem key={choice.value} value={choice.value} icon={iconOf(facet, choice)} closeOnClick>
               <ChoiceLabel {...choice} />
@@ -102,22 +104,32 @@ const RuleSummary = ({ rule: { facet: key, values } }: Pick<RuleProps, "rule">) 
 
 const RuleChip = ({ rule, edit }: RuleProps) => {
   const { commit } = useFilterSource();
+  const [emptied, setEmptied] = useState<Rule | null>(null);
+  const isEmptied = emptied === rule;
   const facet = facetOf(rule.facet);
+  const remove = () => commit(edit(null));
+  const select = (values: ReadonlyArray<string>) => {
+    setEmptied(values.length === 0 ? rule : null);
+    if (values.length > 0) commit(edit({ ...rule, values }));
+  };
   return (
     <FilterChip.Root>
       <FilterChip.Label icon={facet.icon}>{facet.label}</FilterChip.Label>
       <RuleOperator rule={rule} edit={edit} />
       <ValueMenu
         facet={facet}
+        onClosed={isEmptied ? remove : undefined}
         trigger={
           <Menu.Trigger render={<FilterChip.Button />}>
             <RuleSummary rule={rule} />
           </Menu.Trigger>
         }
       >
-        {(term) => <RuleValues rule={rule} edit={edit} term={term} />}
+        {(term) => (
+          <RuleValues rule={rule} selected={isEmptied ? [] : rule.values} onSelect={select} term={term} />
+        )}
       </ValueMenu>
-      <FilterChip.Remove label={facet.label} onRemove={() => commit(edit(null))} />
+      <FilterChip.Remove label={facet.label} onRemove={remove} />
     </FilterChip.Root>
   );
 };

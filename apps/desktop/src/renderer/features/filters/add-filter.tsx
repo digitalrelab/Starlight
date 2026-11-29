@@ -1,6 +1,6 @@
 import { Add01Icon, FilterIcon } from "@hugeicons-pro/core-stroke-rounded";
 import { groupOf, type ItemKind } from "@starlight/client";
-import { Button, Icon, IconButton, Menu, useLingeringPopup, useSteady } from "@starlight/ui";
+import { Button, Icon, IconButton, type LingeringPopup, Menu, useSteady } from "@starlight/ui";
 import { keepPreviousData, useQuery } from "@tanstack/react-query";
 import { KindIcon, kindLabelOf } from "#renderer/features/files/kind-icon.tsx";
 import { PROPERTY_GROUPS } from "#renderer/features/files/properties.ts";
@@ -165,28 +165,19 @@ const FacetList = ({ add, kinds, toggle }: FacetListProps) => {
 };
 
 interface Props<Held extends Item> {
-  readonly wanted?: boolean | undefined;
+  readonly popup?: LingeringPopup;
   readonly compact: boolean;
   readonly items: ReadonlyArray<Held>;
   readonly edit: Edit<ReadonlyArray<Held | Rule>>;
   readonly addGroup?: () => Filter;
 }
 
-export const AddFilter = <Held extends Item>({
-  wanted = true,
-  compact,
-  items,
-  edit,
-  addGroup,
-}: Props<Held>) => {
+export const AddFilter = <Held extends Item>({ popup, compact, items, edit, addGroup }: Props<Held>) => {
   const { queryClient } = useStarlight();
   const { commit } = useFilterSource();
   const present = usePresentQuery();
   const prepare = () => void queryClient.prefetchQuery(present);
   const add = (rule: Rule) => commit(edit([...items, rule]));
-  const { shown, popup } = useLingeringPopup(wanted);
-  if (!shown) return null;
-
   return (
     <Menu.Root {...popup} search={{ placeholder: "Filter by…", empty: "No filters" }}>
       <Menu.Trigger

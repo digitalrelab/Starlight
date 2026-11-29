@@ -45,7 +45,7 @@ import { type SortControl, sortingPreference } from "#renderer/features/browser/
 import { FavoriteButton } from "#renderer/features/favorites/favorite-controls.tsx";
 import { hiddenFiles } from "#renderer/features/files/hidden-files.ts";
 import type { Filter } from "#renderer/features/filters/filter.ts";
-import { AddToFilter, FilterBar } from "#renderer/features/filters/filter-bar.tsx";
+import { FilterBar, FilterButton } from "#renderer/features/filters/filter-bar.tsx";
 import { parseFilter } from "#renderer/features/filters/parse.ts";
 import { type FilterSource, FilterSourceContext } from "#renderer/features/filters/source.ts";
 import { PageError } from "#renderer/features/shell/page-error.tsx";
@@ -210,7 +210,7 @@ function Browser() {
       <PageHeader
         actions={
           <>
-            <AddToFilter wanted={filter.length === 0} />
+            <FilterButton wanted={filter.length === 0} />
             {layout.sortsByColumn && !ranks ? null : <SortMenu {...sort} />}
             <LayoutSwitcher value={layoutId} filtering={request !== null} onChange={preference.set} />
           </>
@@ -221,7 +221,7 @@ function Browser() {
           <FavoriteButton projectId={projectId} target={entryReference(directory)} name={name} />
         ) : null}
       </PageHeader>
-      {filter.length === 0 ? null : <FilterBar />}
+      <FilterBar wanted={filter.length > 0} />
       {request ? (
         <FilteredListing {...listingProps} request={request} onClear={() => commit([])} />
       ) : (
