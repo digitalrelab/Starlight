@@ -1,15 +1,11 @@
-import {
-  Alert02Icon,
-  CommandLineIcon,
-  PencilEdit01Icon,
-  Search01Icon,
-} from "@hugeicons-pro/core-stroke-rounded";
+import { CommandLineIcon, PencilEdit01Icon, Search01Icon } from "@hugeicons-pro/core-stroke-rounded";
 import type { MessagePart } from "@starlight/client";
 import { Markdown, type RenderLink } from "@starlight/markdown";
 import { cn, Collapsible } from "@starlight/ui";
 import { createContext, memo, use } from "react";
 import { formatCount, formatNumber } from "#renderer/lib/format.ts";
 import { Activity, THINKING } from "./activity.tsx";
+import { FAILED } from "./status-looks.ts";
 import { StepLine, type StepLook } from "./step-line.tsx";
 import { TextPart } from "./text-part.tsx";
 import { useQuiet } from "./use-quiet.ts";
@@ -37,8 +33,6 @@ const KINDS = {
     many: (count: number) => `looked up ${formatNumber(count)} things`,
   },
 };
-
-const FAILED: StepLook = { icon: Alert02Icon, color: "text-danger" };
 
 const kindOf = ({ action = "Read" }: ToolStep) => KINDS[action];
 
@@ -86,15 +80,16 @@ const CurrentStep = ({ steps, waiting }: CurrentStepProps) => {
 
 interface ToolLineProps {
   readonly step: ToolStep;
+  readonly waiting: boolean;
   readonly renderLink: RenderLink;
 }
 
-const ToolLine = memo(({ step, renderLink }: ToolLineProps) => (
+const ToolLine = memo(({ step, waiting, renderLink }: ToolLineProps) => (
   <StepLine look={step.status === "failed" ? FAILED : kindOf(step)}>
     <Markdown
       value={step.title}
       renderLink={renderLink}
-      className={cn("min-w-0", step.status === "running" && "shimmer-text")}
+      className={cn("min-w-0", step.status === "running" && !waiting && "shimmer-text")}
     />
   </StepLine>
 ));
@@ -134,7 +129,7 @@ export const Steps = ({ id, steps, active, waiting, renderLink }: Props) => {
         <div className="mt-2 flex flex-col gap-2 border-l border-default pl-3 text-subtle">
           {steps.map((step, index) =>
             step._tag === "Tool" ? (
-              <ToolLine key={step.id} step={step} renderLink={renderLink} />
+              <ToolLine key={step.id} step={step} waiting={waiting} renderLink={renderLink} />
             ) : (
               <StepLine key={index} look={THINKING}>
                 <div className="min-w-0 flex-1">

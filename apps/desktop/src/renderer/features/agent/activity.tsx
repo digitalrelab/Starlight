@@ -1,4 +1,5 @@
-import { Brain03Icon, HelpCircleIcon } from "@hugeicons-pro/core-stroke-rounded";
+import { Brain03Icon } from "@hugeicons-pro/core-stroke-rounded";
+import { WAITING } from "./status-looks.ts";
 import { StepLine, type StepLook } from "./step-line.tsx";
 
 interface ActivityLook extends StepLook {
@@ -6,22 +7,19 @@ interface ActivityLook extends StepLook {
 }
 
 export const THINKING: ActivityLook = { icon: Brain03Icon, running: "Thinking…" };
-const WAITING: ActivityLook = {
-  icon: HelpCircleIcon,
-  color: "text-warning",
-  running: "Waiting for your OK…",
-};
 
 interface Props {
   readonly waiting: boolean;
   readonly look?: ActivityLook | undefined;
 }
 
-export const Activity = ({ waiting, look = THINKING }: Props) => {
-  const shown = waiting ? WAITING : look;
-  return (
-    <StepLine as="span" look={shown}>
-      <span className="shimmer-text">{shown.running}</span>
+export const Activity = ({ waiting, look = THINKING }: Props) =>
+  waiting ? (
+    <StepLine as="span" look={WAITING}>
+      <span className="text-subtle">Waiting for your OK…</span>
+    </StepLine>
+  ) : (
+    <StepLine as="span" look={look}>
+      <span className="shimmer-text">{look.running}</span>
     </StepLine>
   );
-};
