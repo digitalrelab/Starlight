@@ -131,6 +131,11 @@ export interface SourceDriver {
     name: string,
     kind: CreatableKind,
   ) => Effect.Effect<SourceEntry, SourceError>;
+  readonly writeNew: (
+    parent: EntryId,
+    name: string,
+    content: Uint8Array,
+  ) => Effect.Effect<SourceEntry, SourceError>;
   readonly move: (id: EntryId, key: SourceKey, target: EntryId) => Effect.Effect<SourceEntry, SourceError>;
   readonly trash: (id: EntryId, key: SourceKey) => Effect.Effect<void, SourceError>;
   readonly watch: (
@@ -497,6 +502,9 @@ export type AgentTurnEvent =
   | { readonly _tag: "ThinkingAppended"; readonly text: string }
   | { readonly _tag: "ToolStarted"; readonly id: string; readonly name: string; readonly input: unknown }
   | { readonly _tag: "ToolFinished"; readonly id: string; readonly failed: boolean }
+  | { readonly _tag: "ImageStarted"; readonly id: string }
+  | { readonly _tag: "ImageGenerated"; readonly id: string; readonly content: Uint8Array }
+  | { readonly _tag: "ImageFailed"; readonly id: string; readonly message: string }
   | { readonly _tag: "SessionOpened"; readonly session: string };
 
 export class AgentTurnFailed extends Data.TaggedError("AgentTurnFailed")<{ readonly message: string }> {
@@ -562,6 +570,21 @@ export class ChatStore extends Context.Service<
     readonly remove: (id: ChatId) => Effect.Effect<void>;
   }
 >()("@starlight/core/ChatStore") {}
+
+export class ChatImageFailed extends Data.TaggedError("ChatImageFailed")<{ readonly cause: unknown }> {}
+
+export class ChatImageStore extends Context.Service<
+  ChatImageStore,
+  {
+    readonly locate: (chatId: ChatId, image: FileId) => EntryRef;
+    readonly add: (
+      chatId: ChatId,
+      image: FileId,
+      content: Uint8Array,
+    ) => Effect.Effect<void, ChatImageFailed>;
+    readonly remove: (chatId: ChatId) => Effect.Effect<void, ChatImageFailed>;
+  }
+>()("@starlight/core/ChatImageStore") {}
 
 export class Git extends Context.Service<
   Git,

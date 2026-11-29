@@ -1,6 +1,7 @@
 import { type Actor, HostRpcs } from "@starlight/contracts";
 import {
   AgentProviders,
+  ChatImages,
   Chats,
   CurrentActor,
   Entries,
@@ -28,6 +29,7 @@ const HandlersLive = HostRpcs.toLayer(
     const files = yield* Files;
     const media = yield* MediaLibrary;
     const agentProviders = yield* AgentProviders;
+    const chatImages = yield* ChatImages;
     const chats = yield* Chats;
     const ignoreRules = yield* IgnoreRules;
     const links = yield* Links;
@@ -106,6 +108,8 @@ const HandlersLive = HostRpcs.toLayer(
       RenameChat: ({ chatId, title }) => chats.rename(chatId, title),
       StopReply: ({ chatId }) => chats.stop(chatId),
       DeleteChats: ({ chatIds }) => chats.remove(chatIds),
+      GetChatImage: ({ chatId, image }) => chatImages.source(chatId, image),
+      SaveChatImage: ({ chatId, image, directory }) => chatImages.saveTo(chatId, image, directory),
       MarkChatRead: ({ chatId }) => chats.markRead(chatId),
       WatchChats: () => chats.listChanges,
       WatchChat: ({ chatId }) => chats.watch(chatId),

@@ -16,6 +16,7 @@ import {
   SourceDrivers,
 } from "@starlight/core";
 import { Effect, Layer, Option, Queue, Schema } from "effect";
+import { ChatImageStoreLive } from "./adapters/chat-images.ts";
 import { makeClaudeCodeDriver } from "./adapters/claude-code/index.ts";
 import { makeCodexDriver } from "./adapters/codex/index.ts";
 import { FileTokensLive } from "./adapters/file-tokens.ts";
@@ -54,6 +55,7 @@ const requireEnv = (name: string) => {
 const databasePath = requireEnv("STARLIGHT_DATABASE_PATH");
 const agentDir = requireEnv("STARLIGHT_AGENT_PATH");
 mkdirSync(agentDir, { recursive: true });
+const imagesDir = requireEnv("STARLIGHT_IMAGES_PATH");
 const fileKey = Buffer.from(requireEnv("STARLIGHT_FILE_KEY"), "hex");
 
 const decodeChannel = Schema.decodeUnknownOption(HostChannel);
@@ -97,6 +99,7 @@ const HostLive = CoreLive.pipe(
       AgentProviderDriversLive,
       RepositoryDriversLive,
       IdGeneratorLive,
+      ChatImageStoreLive(imagesDir),
       FileTokensLive(fileKey),
       PdfTextLive,
       SqliteLive(databasePath),

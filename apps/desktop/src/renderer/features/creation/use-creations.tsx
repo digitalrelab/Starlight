@@ -8,7 +8,7 @@ import { folderNameOf } from "#renderer/features/navigation/folder-names.ts";
 import { directoryLink } from "#renderer/features/navigation/entry-links.ts";
 import { BLUEPRINTS } from "#renderer/features/browser/naming/blueprints.ts";
 import { useNewEntry } from "#renderer/features/browser/naming/new-entry.tsx";
-import { useLastDirectory } from "#renderer/features/projects/project-memory.ts";
+import { useNewFileDirectory } from "#renderer/features/projects/project-memory.ts";
 import { NO_PROJECT } from "#renderer/features/projects/project-name.ts";
 import { useCreateProject } from "#renderer/features/projects/use-create-project.ts";
 import { useCurrentProject } from "#renderer/features/projects/use-current-project.ts";
@@ -40,7 +40,7 @@ export const useCreations = (shown: boolean): ReadonlyArray<Creation> => {
   const { queries } = useStarlight();
   const navigate = useNavigate();
   const project = useCurrentProject();
-  const directory = useLastDirectory(project?.id ?? null) ?? project?.mounts[0]?.root ?? null;
+  const directory = useNewFileDirectory(project);
   const { data: folder } = useQuery({
     ...queries.entries(project?.id ?? "", directory),
     enabled: shown && project !== null && directory !== null,

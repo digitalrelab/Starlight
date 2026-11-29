@@ -45,8 +45,13 @@ export type RateLimits = typeof RateLimits.Type;
 
 const Identified = Schema.Struct({ id: Schema.String });
 
+const OpenedThread = Schema.Struct({
+  thread: Identified,
+  activePermissionProfile: nullable(Identified),
+});
+
 const replies = {
-  initialize: Schema.Unknown,
+  initialize: Schema.Struct({ userAgent: Schema.String, codexHome: nullable(Schema.String) }),
   "config/read": Schema.Struct({
     config: Schema.Struct({ mcp_servers: Settings, plugins: Settings }),
   }),
@@ -61,8 +66,8 @@ const replies = {
     ),
   }),
   "account/rateLimits/read": RateLimits,
-  "thread/start": Schema.Struct({ thread: Identified }),
-  "thread/resume": Schema.Struct({ thread: Identified }),
+  "thread/start": OpenedThread,
+  "thread/resume": OpenedThread,
   "thread/delete": Schema.Unknown,
   "turn/start": Schema.Struct({ turn: Identified }),
   "turn/interrupt": Schema.Unknown,
@@ -93,18 +98,27 @@ const notification = <const M extends string, const F extends Schema.Struct.Fiel
     }),
   });
 
-const toolItem = <const F extends Schema.Struct.Fields>(fields: F) =>
-  Schema.Struct({ type: Schema.Literal("dynamicToolCall"), id: Schema.String, ...fields });
+const item = <const T extends string, const F extends Schema.Struct.Fields>(type: T, fields: F) =>
+  Schema.Struct({ type: Schema.Literal(type), id: Schema.String, ...fields });
 
 const Known = Schema.Union([
   notification("item/agentMessage/delta", { delta: Schema.String }),
   notification("item/reasoning/summaryPartAdded", {}),
   notification("item/reasoning/summaryTextDelta", { delta: Schema.String }),
   notification("item/started", {
-    item: toolItem({ tool: Schema.String, arguments: Schema.Unknown }),
+    item: Schema.Union([
+      item("dynamicToolCall", { tool: Schema.String, arguments: Schema.Unknown }),
+      item("imageGeneration", {}),
+    ]),
   }),
   notification("item/completed", {
-    item: toolItem({ status: Schema.String, success: nullable(Schema.Boolean) }),
+    item: Schema.Union([
+      item("dynamicToolCall", { status: Schema.String, success: nullable(Schema.Boolean) }),
+      item("imageGeneration", {
+        result: nullable(Schema.String),
+        failure: nullable(Schema.Struct({ type: Schema.String })),
+      }),
+    ]),
   }),
   notification("error", { willRetry: Schema.Boolean, error: Failure }),
   notification("turn/completed", {

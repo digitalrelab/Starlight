@@ -14,6 +14,7 @@ import {
   ChatDetail,
   ChatEvent,
   ChatId,
+  ChatImageError,
   ChatNotFound,
   ChatRepository,
   ChatSummary,
@@ -39,7 +40,7 @@ import {
 import { Favorite, FavoriteError } from "./favorite.ts";
 import { FilteredPage, FilterQuery, FilterScope, ValueQuery } from "./filter.ts";
 import { GitHubDeviceCode, GitHubStatus, GitSetupFailed, GitStatus } from "./git.ts";
-import { EntryRef, ProjectId, SourceKey } from "./ids.ts";
+import { EntryRef, FileId, ProjectId, SourceKey } from "./ids.ts";
 import { IgnorePattern } from "./ignore.ts";
 import { FileDetails, FileSource, FileVersion, Media, MediaUpdate } from "./media.ts";
 import { PropertyKey, PropertyValue } from "./property.ts";
@@ -327,6 +328,16 @@ export class HostRpcs extends RpcGroup.make(
   Rpc.make("DeleteChats", {
     payload: { chatIds: Schema.Array(ChatId) },
     success: Schema.Array(ChatId),
+  }),
+  Rpc.make("GetChatImage", {
+    payload: { chatId: ChatId, image: FileId },
+    success: FileSource,
+    error: ChatImageError,
+  }),
+  Rpc.make("SaveChatImage", {
+    payload: { chatId: ChatId, image: FileId, directory: EntryRef },
+    success: EntryRef,
+    error: Schema.Union([ChatImageError, DirectoryError]),
   }),
   Rpc.make("MarkChatRead", {
     payload: { chatId: ChatId },

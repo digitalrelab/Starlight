@@ -43,6 +43,7 @@ export const ChatView = ({ chatId }: { readonly chatId: string }) => {
       <div className="flex min-h-0 flex-1">
         <div className="flex min-w-0 flex-1 flex-col">
           <Transcript
+            chatId={id}
             messages={detail.messages}
             draft={detail.draft}
             projectId={projectId}

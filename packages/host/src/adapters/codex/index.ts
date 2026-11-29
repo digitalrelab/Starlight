@@ -1,3 +1,5 @@
+import { rm } from "node:fs/promises";
+import { join } from "node:path";
 import { type AgentModel, type ModelChoice, ModelId } from "@starlight/contracts";
 import {
   type AgentProviderDriver,
@@ -19,6 +21,15 @@ import { makeUsage } from "./usage.ts";
 const decodeChannel = Schema.decodeUnknownSync(
   Schema.fromJsonString(Schema.Struct({ tag_name: Schema.String })),
 );
+
+const FILE_ACCESS_NOT_BLOCKED =
+  "Starlight couldn't block Codex's access to your files, so it didn't send your message.";
+
+const IMAGE_LIMIT_REACHED = "You've reached your Codex image limit.";
+
+const IMAGE_FAILED = "Codex couldn't generate this image.";
+
+const THREAD_FOLDER = /^[\w-]+$/;
 
 const VERSIONED_SLUG = /^gpt-([\d.]+)-(.+)$/;
 
@@ -61,16 +72,31 @@ const fetchModels = async ({ server }: Connection) => {
   return models.filter((model) => !model.hidden);
 };
 
+type FinishedItem = Extract<Notification, { readonly method: "item/completed" }>["params"]["item"];
+
+const finishedEventOf = (item: FinishedItem): AgentTurnEvent => {
+  const { id } = item;
+  if (item.type === "dynamicToolCall") {
+    return { _tag: "ToolFinished", id, failed: item.status === "failed" || item.success === false };
+  }
+  if (item.result) return { _tag: "ImageGenerated", id, content: Buffer.from(item.result, "base64") };
+  const limited = item.failure?.type === "usageLimitExceeded";
+  return { _tag: "ImageFailed", id, message: limited ? IMAGE_LIMIT_REACHED : IMAGE_FAILED };
+};
+
+const removeGeneratedImages = async ({ home }: Connection, session: string) => {
+  if (home === null || !THREAD_FOLDER.test(session)) return;
+  await rm(join(home, "generated_images", session), { recursive: true, force: true });
+};
+
 export const makeCodexDriver = (workingDirectory: string): AgentProviderDriver => {
   const { connect, retire } = makeConnector(workingDirectory);
 
   const thread = (connection: Connection, model: ModelChoice) => ({
+    ...connection.isolation,
     model: model.model,
     cwd: workingDirectory,
-    sandbox: "read-only",
-    approvalPolicy: "never",
     baseInstructions: AGENT_INSTRUCTIONS,
-    config: connection.isolation,
   });
 
   const openThread = async (
@@ -81,13 +107,16 @@ export const makeCodexDriver = (workingDirectory: string): AgentProviderDriver =
   ) => {
     if (Option.isSome(session) && connection.threads.has(session.value)) return session.value;
     const params = thread(connection, model);
-    const { thread: opened } = await (Option.isSome(session)
+    const { thread: opened, activePermissionProfile } = await (Option.isSome(session)
       ? connection.server.request("thread/resume", {
           ...params,
           threadId: session.value,
           excludeTurns: true,
         })
       : connection.server.request("thread/start", { ...params, ...threadTools(toolkit) }));
+    if (connection.permissions !== null && activePermissionProfile?.id !== connection.permissions) {
+      throw new Error(FILE_ACCESS_NOT_BLOCKED);
+    }
     connection.threads.add(opened.id);
     return opened.id;
   };
@@ -157,9 +186,11 @@ export const makeCodexDriver = (workingDirectory: string): AgentProviderDriver =
     prepare: Effect.sync(() => void connect().catch(() => {})),
     forget: (session) =>
       Effect.tryPromise(() =>
-        connect().then(({ server, threads }) => {
-          threads.delete(session);
-          return server.request("thread/delete", { threadId: session });
+        connect().then((connection) => {
+          connection.threads.delete(session);
+          return connection.server
+            .request("thread/delete", { threadId: session })
+            .finally(() => removeGeneratedImages(connection, session));
         }),
       ).pipe(Effect.catch((error) => Effect.logWarning("Codex thread could not be deleted", error))),
     respond: ({ prompt, session, model, toolkit }) =>
@@ -198,13 +229,15 @@ export const makeCodexDriver = (workingDirectory: string): AgentProviderDriver =
               case "item/reasoning/summaryTextDelta":
                 return offer({ _tag: "ThinkingAppended", text: params.delta });
               case "item/started": {
-                const { id, tool, arguments: input } = params.item;
-                return offer({ _tag: "ToolStarted", id, name: tool, input });
+                const { item } = params;
+                return offer(
+                  item.type === "imageGeneration"
+                    ? { _tag: "ImageStarted", id: item.id }
+                    : { _tag: "ToolStarted", id: item.id, name: item.tool, input: item.arguments },
+                );
               }
-              case "item/completed": {
-                const { id, status, success } = params.item;
-                return offer({ _tag: "ToolFinished", id, failed: status === "failed" || success === false });
-              }
+              case "item/completed":
+                return offer(finishedEventOf(params.item));
               case "error":
                 if (params.willRetry) return;
                 finished = true;

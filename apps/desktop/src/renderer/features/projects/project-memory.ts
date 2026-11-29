@@ -57,6 +57,9 @@ export const forgetProject = (projectId: string) => {
 export const useLastDirectory = (projectId: string | null) =>
   toDirectory(useStore(projectId === null ? noDirectory : directories(projectId)));
 
+export const useNewFileDirectory = (project: Project | null | undefined) =>
+  useLastDirectory(project?.id ?? null) ?? project?.mounts[0]?.root ?? null;
+
 const directoryOf = ({ search }: ParsedLocation) => toDirectory(parseDirectorySearch(search));
 
 export const rememberLocation = (projectId: string, location: ParsedLocation) => {
