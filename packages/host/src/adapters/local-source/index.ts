@@ -270,6 +270,6 @@ export const makeLocalSource = (desktop: Desktop["Service"]): SourceDriver => {
     checkpoint,
     changesSince,
     extractors: makeExtractors(desktop),
-    sample: (entry) => desktop.sample(entry.id),
+    sample: ({ id }) => desktop.sample(id),
   };
 };
