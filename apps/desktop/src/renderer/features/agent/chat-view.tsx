@@ -1,12 +1,9 @@
-import { ChatNotFound, chatReference } from "@starlight/client";
+import { chatReference } from "@starlight/client";
 import { useMutation, useSuspenseQuery } from "@tanstack/react-query";
-import { Navigate } from "@tanstack/react-router";
 import { useEffect, useRef } from "react";
 import { FavoriteButton } from "#renderer/features/favorites/favorite-controls.tsx";
 import { RepositoryPicker } from "#renderer/features/repositories/repository-picker.tsx";
-import { PageError } from "#renderer/features/shell/page-error.tsx";
 import { PageHeader } from "#renderer/features/shell/page-header.tsx";
-import { newChatLink } from "#renderer/features/navigation/chat-links.ts";
 import { useStarlight } from "#renderer/lib/context.ts";
 import { chatDraft } from "./chat-drafts.ts";
 import { ChatPanel } from "./chat-panel.tsx";
@@ -73,6 +70,3 @@ export const ChatView = ({ chatId }: { readonly chatId: string }) => {
     </>
   );
 };
-
-export const ChatError = ({ error }: { readonly error: unknown }) =>
-  error instanceof ChatNotFound ? <Navigate {...newChatLink(null)} replace /> : <PageError error={error} />;
