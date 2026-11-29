@@ -4,23 +4,21 @@ import { createWorkQueue, Priority } from "#renderer/lib/work-queue.ts";
 
 const CONCURRENCY = 1;
 
-const folders = createWorkQueue(CONCURRENCY);
+const queue = createWorkQueue(CONCURRENCY);
 
 export const useFoldersAhead = (
   scope: string,
-  entries: ReadonlyArray<Entry>,
+  folders: ReadonlyArray<Entry>,
   preload: (folder: EntryRef) => Promise<unknown>,
 ) =>
   useEffect(
     () =>
-      folders.requestAll(
-        entries
-          .filter((entry) => entry.kind === "directory")
-          .map((entry) => ({
-            key: `${scope}:${entryKey(entry.ref)}`,
-            task: () => preload(entry.ref).then(() => true),
-          })),
+      queue.requestAll(
+        folders.map(({ ref }) => ({
+          key: `${scope}:${entryKey(ref)}`,
+          task: () => preload(ref).then(() => true),
+        })),
         Priority.background,
       ),
-    [scope, entries, preload],
+    [scope, folders, preload],
   );

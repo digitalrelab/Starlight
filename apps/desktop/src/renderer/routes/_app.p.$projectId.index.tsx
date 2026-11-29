@@ -82,7 +82,7 @@ function Browser() {
   const layout = useStore(preference);
   const Layout = layouts[layout].component;
   const listed = useListedEntries(projectId);
-  const entries = listed(listing);
+  const folders = listed(listing.entries.filter(({ kind }) => kind === "directory"));
 
   const showFile = (shown: EntryRef) => {
     if (directory) void navigate({ search: toFileSearch(directory, shown), replace: true, state: true });
@@ -99,7 +99,7 @@ function Browser() {
   const prefetch = (entry: Entry) => {
     if (entry.kind === "directory") void preloadFolder(entry.ref);
   };
-  useFoldersAhead(projectId, entries, preloadFolder);
+  useFoldersAhead(projectId, folders, preloadFolder);
   const closeViewer = () => {
     if (router.history.location.state.fromDirectory) router.history.back();
     else void navigate({ search: toDirectorySearch(directory), replace: true });
@@ -128,7 +128,6 @@ function Browser() {
           key={directoryKey(directory)}
           projectId={projectId}
           directory={directory}
-          entries={entries}
           layout={Layout}
           shown={file}
           onOpen={onOpen}
@@ -150,7 +149,7 @@ function Browser() {
           projectId={projectId}
           directory={directory}
           directoryName={directoryName}
-          entries={listed(listing, file)}
+          entries={listed(listing.entries, file)}
           file={file}
           composing={composing === entryKey(file)}
           onShow={showFile}

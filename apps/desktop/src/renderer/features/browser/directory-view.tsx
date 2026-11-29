@@ -12,6 +12,7 @@ import { createSelection } from "#renderer/lib/selection.ts";
 import { DirectoryFooter } from "./directory-footer.tsx";
 import { itemIndexAt } from "./layouts/events.ts";
 import type { LayoutProps } from "./layouts/types.ts";
+import { useSuspenseListedEntries } from "./listed-entries.ts";
 import { ListingActions } from "./listing-actions.tsx";
 import { useLatest } from "#renderer/lib/use-latest.ts";
 import { useNamingSlot } from "./naming/use-naming-slot.tsx";
@@ -22,22 +23,14 @@ import { useDwell } from "./use-dwell.ts";
 interface Props {
   readonly projectId: string;
   readonly directory: EntryRef | null;
-  readonly entries: ReadonlyArray<Entry>;
   readonly layout: ComponentType<LayoutProps>;
   readonly shown: EntryRef | null;
   readonly onOpen: (entry: Entry) => void;
   readonly onIntent: (entry: Entry) => void;
 }
 
-export const DirectoryView = ({
-  projectId,
-  directory,
-  entries,
-  layout: Layout,
-  shown,
-  onOpen,
-  onIntent,
-}: Props) => {
+export const DirectoryView = ({ projectId, directory, layout: Layout, shown, onOpen, onIntent }: Props) => {
+  const entries = useSuspenseListedEntries(projectId, directory);
   const [selection] = useState(createSelection);
   const ids = entries.map(selectionId);
   useLayoutEffect(() => selection.setItems(ids), [selection, ids]);

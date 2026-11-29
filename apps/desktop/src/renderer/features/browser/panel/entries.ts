@@ -7,13 +7,13 @@ export const useColumnEntries = (projectId: string, directory: EntryRef | null, 
   const { queries } = useStarlight();
   const listed = useListedEntries(projectId);
   const { data, isError } = useQuery({ ...queries.entries(projectId, directory), enabled });
-  return { entries: data && listed(data), isError };
+  return { entries: data && listed(data.entries), isError };
 };
 
 export const useCachedEntries = (projectId: string) => {
   const { queries, queryClient } = useStarlight();
   return (directory: EntryRef | null): ReadonlyArray<Entry> | undefined => {
     const listing = queryClient.getQueryData(queries.entries(projectId, directory).queryKey);
-    return listing && currentlyListed(projectId, listing);
+    return listing && currentlyListed(projectId, listing.entries);
   };
 };
