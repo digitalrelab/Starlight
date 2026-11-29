@@ -1,5 +1,4 @@
 import { type Favorite, type Reference, referenceUrl } from "@starlight/client";
-import { toasts } from "@starlight/ui";
 import { useMutation, useQuery } from "@tanstack/react-query";
 import { useBrowsedReferences } from "#renderer/features/navigation/shown-references.ts";
 import { useStarlight } from "#renderer/lib/context.ts";
@@ -14,8 +13,7 @@ export const useFavorites = (projectId: string | null) => {
   });
   const { mutate } = useMutation({
     ...mutations.setFavorite(),
-    onError: (error) =>
-      toasts.add({ title: "Couldn’t update favorites", description: error.message, priority: "high" }),
+    meta: { failure: "Couldn’t update favorites" },
   });
   const urls = new Set(favorites.map(referenceUrl));
   const isFavorite = (target: Reference) => urls.has(referenceUrl(target));

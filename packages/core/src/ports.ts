@@ -104,10 +104,12 @@ export type Facts = ProbedFacts & ProcessedFacts;
 
 export type FactName = keyof Facts;
 
+export type FileSnapshot = Pick<SourceEntry, "id" | "key" | "kind" | "size" | "modifiedAt">;
+
 export interface Extractor<A> {
   readonly version: number;
   readonly accepts: (entry: SourceEntry) => boolean;
-  readonly extract: (entry: SourceEntry) => Effect.Effect<Option.Option<A>>;
+  readonly extract: (file: FileSnapshot) => Effect.Effect<Option.Option<A>>;
 }
 
 export type Extractors = { readonly [F in keyof ProbedFacts]: Extractor<ProbedFacts[F]> };

@@ -64,27 +64,34 @@ export const Route = createFileRoute("/_app/p/$projectId/")({
     filter: search.filter ?? [],
     sort: search.sort ?? null,
   }),
-  loader: async ({ context, params: { projectId }, deps }) => {
-    const { queryClient, queries } = context;
-    const { directory } = deps;
-    if (!directory && hasOneFolder(await queryClient.ensureQueryData(queries.project(projectId)))) {
-      const topLevel = queries.entries(projectId, null);
-      const { entries } = await queryClient.fetchQuery({ ...topLevel, staleTime: 0 });
-      const root = entries.find(({ kind }) => kind === "directory");
-      if (root) throw redirect({ ...directoryLink(projectId, root.ref), replace: true });
-    }
-    const request = filterRequest(deps, {
-      sorting: sortingPreference(projectId).get(),
-      includeHidden: hiddenFiles.get() === "show",
-      today: startOfToday(),
-    });
-    const prepare = async () => {
-      if (request)
-        await queryClient.ensureInfiniteQueryData(queries.filteredEntries(projectId, directory, request));
-      else if (layouts[layoutPreference(projectId).get()].needsMedia)
-        await queryClient.ensureQueryData(queries.media(projectId, directory));
-    };
-    await Promise.all([queryClient.ensureQueryData(queries.entries(projectId, directory)), prepare()]);
+  loader: {
+    handler: async ({ context, params: { projectId }, deps }) => {
+      const { queryClient, queries } = context;
+      const { directory } = deps;
+      if (!directory && hasOneFolder(await queryClient.ensureQueryData(queries.project(projectId)))) {
+        const topLevel = queries.entries(projectId, null);
+        const { entries } = await queryClient.fetchQuery({ ...topLevel, staleTime: 0 });
+        const root = entries.find(({ kind }) => kind === "directory");
+        if (root) throw redirect({ ...directoryLink(projectId, root.ref), replace: true });
+      }
+      const request = filterRequest(deps, {
+        sorting: sortingPreference(projectId).get(),
+        includeHidden: hiddenFiles.get() === "show",
+        today: startOfToday(),
+      });
+      const prepare = async () => {
+        if (request)
+          await queryClient.ensureInfiniteQueryData(queries.filteredEntries(projectId, directory, request));
+        else if (layouts[layoutPreference(projectId).get()].needsMedia)
+          await queryClient.ensureQueryData(queries.media(projectId, directory));
+      };
+      const listing = queryClient.query({
+        ...queries.entries(projectId, directory),
+        staleTime: ({ state }) => (state.status === "error" ? 0 : "static"),
+      });
+      await Promise.all([listing, prepare()]);
+    },
+    staleReloadMode: "blocking",
   },
   component: Browser,
   errorComponent: BrowserError,

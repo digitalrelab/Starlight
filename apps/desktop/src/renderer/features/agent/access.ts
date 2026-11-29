@@ -1,5 +1,7 @@
 import type { ChatAccess } from "@starlight/client";
 import { useStore } from "@starlight/store";
+import { useMutation } from "@tanstack/react-query";
+import { useStarlight } from "#renderer/lib/context.ts";
 import { defineStored, defineStoredFamily, oneOf } from "#renderer/lib/storage.ts";
 
 export const ACCESS_LEVELS = ["read", "ask", "edit", "full"] as const satisfies ReadonlyArray<ChatAccess>;
@@ -18,6 +20,14 @@ export const draftAccess = defineStoredFamily<ChatAccess | "default">(
   oneOf(["default", ...ACCESS_LEVELS]),
   "default",
 );
+
+export const useSetAccess = (chatId: string) => {
+  const { mutations } = useStarlight();
+  return useMutation({
+    ...mutations.setChatAccess(chatId),
+    meta: { failure: "Couldn’t change the chat’s access" },
+  });
+};
 
 export const useDraftAccess = (chatId: string): ChatAccess => {
   const chosen = useStore(draftAccess(chatId));

@@ -6,7 +6,7 @@ import { type MouseEvent, useState } from "react";
 import { useStarlight } from "#renderer/lib/context.ts";
 import { formatCount, formatNumber } from "#renderer/lib/format.ts";
 import { reveal, revealLines } from "#renderer/lib/hidden-characters.ts";
-import { ACCESS_LABELS } from "./access.ts";
+import { ACCESS_LABELS, useSetAccess } from "./access.ts";
 
 const CODE = "font-mono text-sm break-all whitespace-pre-wrap";
 
@@ -63,8 +63,11 @@ interface Props {
 
 export const ApprovalCard = ({ chatId, approval: { id, action, automatic }, others }: Props) => {
   const { mutations } = useStarlight();
-  const answer = useMutation(mutations.answerApproval(chatId));
-  const setAccess = useMutation(mutations.setChatAccess(chatId));
+  const answer = useMutation({
+    ...mutations.answerApproval(chatId),
+    meta: { failure: "Couldn’t send your answer" },
+  });
+  const setAccess = useSetAccess(chatId);
   const disabled = answer.isPending || setAccess.isPending;
   const [showsChanges, setShowsChanges] = useState(false);
   const answerWith = (choice: ApprovalAnswer) => ({

@@ -1,5 +1,4 @@
 import type { EntryRef } from "@starlight/client";
-import { toastFailure } from "@starlight/ui";
 import { type UseMutationOptions, useMutation } from "@tanstack/react-query";
 import { useStarlight } from "#renderer/lib/context.ts";
 
@@ -9,11 +8,11 @@ export const useFolderAction = <T>(
   onDone?: (result: T) => void,
 ) => {
   const { mutations } = useStarlight();
-  const onError = (error: Error) => toastFailure(failure, error.message);
-  const act = useMutation({ ...options, onError });
+  const meta = { failure };
+  const act = useMutation({ ...options, meta });
   const pick = useMutation({
     ...mutations.pickDirectory(),
-    onError,
+    meta,
     onSuccess: (root) => {
       if (root) act.mutate(root, onDone && { onSuccess: onDone });
     },

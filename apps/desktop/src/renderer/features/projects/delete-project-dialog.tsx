@@ -14,7 +14,10 @@ interface Props {
 
 export const DeleteProjectDialog = ({ project, open, onOpenChange }: Props) => {
   const { mutations } = useStarlight();
-  const remove = useMutation(mutations.deleteProject());
+  const remove = useMutation({
+    ...mutations.deleteProject(),
+    meta: { failure: "Couldn’t delete the project" },
+  });
   const navigate = useNavigate();
 
   const onConfirm = async () => {
