@@ -85,7 +85,7 @@ const finishedEventOf = (item: FinishedItem): AgentTurnEvent => {
   return { _tag: "ImageFailed", id, message: limited ? IMAGE_LIMIT_REACHED : IMAGE_FAILED };
 };
 
-const isMissing = ({ server }: Connection, threadId: string) =>
+const isThreadMissing = ({ server }: Connection, threadId: string) =>
   server.request("thread/read", { threadId, includeTurns: false }).then(
     () => false,
     (error: unknown) => error instanceof RequestRefused,
@@ -96,7 +96,7 @@ const removeThread = async (connection: Connection, threadId: string) => {
   try {
     await server.request("thread/delete", { threadId });
   } catch (error) {
-    if (!(await isMissing(connection, threadId))) throw error;
+    if (!(await isThreadMissing(connection, threadId))) throw error;
   } finally {
     if (home !== null) await removeSessionData(join(home, "generated_images"), threadId);
   }
