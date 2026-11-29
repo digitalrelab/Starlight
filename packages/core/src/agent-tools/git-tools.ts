@@ -1,4 +1,11 @@
-import { entryName, linkTargetOf, type RepositoryHead } from "@starlight/contracts";
+import {
+  type ChatRepository,
+  chatRepositoryKey,
+  entryName,
+  type EntryRef,
+  linkTargetOf,
+  type RepositoryHead,
+} from "@starlight/contracts";
 import { Array as Arr, Effect, Result, Schema } from "effect";
 import { Projects } from "#projects.ts";
 import { type OpenedRepository, Repositories } from "#repositories.ts";
@@ -10,10 +17,15 @@ const LOG_LIMIT = 100;
 const DEFAULT_LOG_LIMIT = 20;
 
 export const GIT_INSTRUCTIONS =
-  "The user chooses which Git repositories this chat is working in, and can change them at any time. Call git_status to see them, git_diff to see what changed, and git_log to see their history.";
+  "The project can have several Git repositories, each with its own history and branches. The user can choose which ones this chat is working in, and can change them at any time. Call git_status to see the project's repositories and what changed in the chosen ones. git_diff and git_log only read the chosen ones.";
 
-const NO_REPOSITORY =
-  "This chat isn't working in a Git repository. The user can choose one in the message box.";
+export const GIT_COMMAND_INSTRUCTIONS =
+  "Before you run Git commands, call git_status for the repositories' full paths. Run Git commands inside the repository you change, and commit each one separately. You can do this even if the user hasn't chosen a repository.";
+
+const NONE_CHOSEN =
+  "The user hasn't chosen a repository for this tool to read. Call git_status to see the project's repositories.";
+
+const NO_REPOSITORIES = "Starlight didn't find any Git repositories in this project.";
 
 const CommitId = Schema.String.check(Schema.isPattern(/^[0-9a-f]{4,64}$/));
 
@@ -46,25 +58,22 @@ export const makeGitTools = Effect.gen(function* () {
   const projects = yield* Projects;
   const repositories = yield* Repositories;
 
-  const openAll = ({ projectId, repositories: chosen }: AgentChat) =>
-    Effect.flatMap(chosen, (list) =>
-      list.length === 0
-        ? Effect.fail(new ToolFailed({ message: NO_REPOSITORY }))
-        : Effect.forEach(list, (repository) =>
-            repositories.open(projectId, repository).pipe(
-              Effect.mapError(
-                ({ message }) => new ToolFailed({ message: `${entryName(repository.folder)}: ${message}` }),
-              ),
-              Effect.result,
-            ),
-          ),
+  const openAll = ({ projectId }: AgentChat, chosen: ReadonlyArray<ChatRepository>) =>
+    Effect.forEach(chosen, (repository) =>
+      repositories.open(projectId, repository).pipe(
+        Effect.mapError(
+          ({ message }) => new ToolFailed({ message: `${entryName(repository.folder)}: ${message}` }),
+        ),
+        Effect.result,
+      ),
     );
 
   const find = Effect.fnUntraced(function* (chat: AgentChat, link: string | undefined) {
-    const results = yield* openAll(chat);
+    const results = yield* openAll(chat, yield* chat.repositories);
+    const [only, ...others] = results;
+    if (!only) return yield* new ToolFailed({ message: NONE_CHOSEN });
     if (link === undefined) {
-      const [only, ...others] = results;
-      if (!only || others.length > 0)
+      if (others.length > 0)
         return yield* new ToolFailed({
           message: "This chat is working in several repositories. Pass a link to choose one.",
         });
@@ -92,15 +101,17 @@ export const makeGitTools = Effect.gen(function* () {
   return [
     tool(
       "git_status",
-      "See the Git repositories this chat is working in, with each one's branch and uncommitted changes.",
+      "See the project's Git repositories and their full paths, with the branch and uncommitted changes of each one this chat is working in.",
       Schema.Struct({}),
       () => Effect.succeed("Checked what changed in Git"),
       (chat) =>
         Effect.gen(function* () {
           const pathOf = yield* projects.pathsIn(chat.projectId);
+          const located = (name: string, folder: EntryRef) =>
+            `${linkTo(name, pathOf(folder) ?? name)} at ${JSON.stringify(folder.id)}`;
           const report = Effect.fnUntraced(function* (repository: OpenedRepository) {
             const { name, folder, refOf, head, changes } = repository;
-            const title = `${linkTo(name, pathOf(folder) ?? name)}${headText(yield* head)}`;
+            const title = `${located(name, folder)}${headText(yield* head)}`;
             return yield* changes(CHANGE_LIMIT).pipe(
               Effect.map(({ total, changes: listed }) => {
                 if (total === 0) return `${title}: no uncommitted changes.`;
@@ -114,12 +125,19 @@ export const makeGitTools = Effect.gen(function* () {
               Effect.catch(({ message }) => Effect.succeed(`${title}: ${message}`)),
             );
           });
+          const chosen = yield* chat.repositories;
           const reports = yield* Effect.forEach(
-            yield* openAll(chat),
+            yield* openAll(chat, chosen),
             Result.match({ onFailure: ({ message }) => Effect.succeed(message), onSuccess: report }),
             { concurrency: "unbounded" },
           );
-          return text(reports.join("\n\n"));
+          const chosenKeys = new Set(chosen.map(chatRepositoryKey));
+          const unchosen = (yield* repositories.options(chat.projectId))
+            .filter((option) => !chosenKeys.has(chatRepositoryKey(option)))
+            .map(({ name, folder }) => `- ${located(name, folder)}`);
+          if (unchosen.length > 0)
+            reports.push(["Repositories the user hasn't chosen for this chat:", ...unchosen].join("\n"));
+          return text(reports.join("\n\n") || NO_REPOSITORIES);
         }),
     ),
     tool(

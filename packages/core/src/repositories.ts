@@ -14,7 +14,18 @@ import {
   type RepositoryStatus,
   type SourceId,
 } from "@starlight/contracts";
-import { Array as Arr, Context, Duration, Effect, Layer, Option, PubSub, RcMap, Stream } from "effect";
+import {
+  Array as Arr,
+  Context,
+  Duration,
+  Effect,
+  Layer,
+  Option,
+  PubSub,
+  RcMap,
+  Result,
+  Stream,
+} from "effect";
 import { compareNames } from "./compare-names.ts";
 import { IgnoreRules } from "./ignore-rules.ts";
 import { keepRunning } from "./keep-running.ts";
@@ -37,7 +48,9 @@ import { locationIn, ownerOf, Projects } from "./projects.ts";
 import { SourceWatch } from "./source-watch.ts";
 
 const CHANGE_LIMIT = 500;
-const NESTED_LIMIT = 200;
+const SEARCH_DEPTH = 2;
+const FOLDER_LIMIT = 200;
+const REPOSITORY_LIMIT = 200;
 const FIND_CONCURRENCY = 8;
 const MIN_REST = Duration.millis(500);
 const IDLE: Duration.Input = "30 seconds";
@@ -211,30 +224,55 @@ export class Repositories extends Context.Service<
                 Option.map(describe),
               )
             : Effect.succeedNone;
-        return { driver, directory, repositories, find };
+        return { driver, directory, repositories, find, ignores };
       });
 
       const optionsIn = (projectId: ProjectId, folder: EntryRef) =>
         Effect.gen(function* () {
-          const { driver, directory, find } = yield* locate(projectId, folder);
-          const own = yield* find(directory.id);
-          const found = Option.isSome(own)
-            ? [own]
-            : yield* Effect.forEach(
-                (yield* driver.list(directory.id))
-                  .filter(({ kind }) => kind === "directory")
-                  .slice(0, NESTED_LIMIT),
-                ({ id }) => find(id, (root) => root === id),
+          const { driver, directory, find, ignores } = yield* locate(projectId, folder);
+          const foldersIn = (parent: EntryId) =>
+            driver.list(parent).pipe(
+              Effect.map((entries) =>
+                entries
+                  .filter(({ kind, name }) => kind === "directory" && !ignores(name))
+                  .slice(0, FOLDER_LIMIT),
+              ),
+              Effect.orElseSucceed(() => []),
+            );
+          const findInside = (
+            parents: ReadonlyArray<EntryId>,
+            depth: number,
+          ): Effect.Effect<ReadonlyArray<FoundRepository>> =>
+            Effect.gen(function* () {
+              if (depth === 0) return [];
+              const folders = yield* Effect.forEach(parents, foldersIn, { concurrency: FIND_CONCURRENCY });
+              const results = yield* Effect.forEach(
+                folders.flat(),
+                ({ id }) =>
+                  Effect.map(
+                    find(id, (root) => root === id),
+                    Result.fromOption(() => id),
+                  ),
                 { concurrency: FIND_CONCURRENCY },
               );
-          return Arr.getSomes(found).map(
-            ({ name, checkout: { source, scope, repository } }): RepositoryOption => ({
+              const [found, others] = Arr.partition(results, (result) => result);
+              return [...found, ...(yield* findInside(others, depth - 1))];
+            });
+          const own = Option.toArray(yield* find(directory.id));
+          const belongsToOwn = ({ checkout }: FoundRepository) =>
+            own.some((found) =>
+              driver.contains(found.checkout.repository.commonDir, checkout.repository.commonDir),
+            );
+          const nested = yield* findInside([directory.id], SEARCH_DEPTH);
+          const found = [...own, ...nested.filter((repository) => !belongsToOwn(repository))];
+          return found
+            .slice(0, REPOSITORY_LIMIT)
+            .map(({ name, checkout: { source, scope, repository } }): RepositoryOption => ({
               id: repository.id,
               name,
               root: { source, id: repository.root },
               folder: { source, id: scope },
-            }),
-          );
+            }));
         }).pipe(Effect.orElseSucceed((): ReadonlyArray<RepositoryOption> => []));
 
       return Repositories.of({
