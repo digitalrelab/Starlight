@@ -2,18 +2,18 @@ import type { Hunk } from "@starlight/client";
 import { cn, ScrollArea } from "@starlight/ui";
 import { useVirtualizer } from "@tanstack/react-virtual";
 import { useRef } from "react";
+import { type HighlightedLine, withChangedWords } from "./changed-words.ts";
 
 const LINE_HEIGHT = 20;
 const EDGE_SPACE = 16;
 const OVERSCAN = 20;
 
 const LOOKS = new Map([
-  ["+", { symbol: "+", line: "bg-success", mark: "text-success" }],
-  ["-", { symbol: "−", line: "bg-danger", mark: "text-danger" }],
+  ["+", { symbol: "+", line: "bg-success", mark: "text-success", word: "bg-success-emphasis" }],
+  ["-", { symbol: "−", line: "bg-danger", mark: "text-danger", word: "bg-danger-emphasis" }],
 ]);
 
-interface Row {
-  readonly line: string;
+interface Row extends HighlightedLine {
   readonly startsHunk: boolean;
 }
 
@@ -37,7 +37,7 @@ const Rows = ({ rows }: { readonly rows: ReadonlyArray<Row> }) => {
         {virtualizer.getVirtualItems().map(({ index, key, start }) => {
           const row = rows[index];
           if (!row) return null;
-          const look = LOOKS.get(row.line.charAt(0));
+          const look = LOOKS.get(row.mark);
           return (
             <div
               key={key}
@@ -49,7 +49,17 @@ const Rows = ({ rows }: { readonly rows: ReadonlyArray<Row> }) => {
               {row.startsHunk ? <div className="mb-3 border-t border-default" /> : null}
               <div className={cn("flex min-h-5 pr-4", look?.line)}>
                 <span className={cn("w-9 shrink-0 text-center select-none", look?.mark)}>{look?.symbol}</span>
-                <span className="min-w-0 wrap-anywhere whitespace-pre-wrap">{row.line.slice(1)}</span>
+                <span className="min-w-0 wrap-anywhere whitespace-pre-wrap">
+                  {row.spans.map(({ text, changed }, position) =>
+                    changed ? (
+                      <span key={position} className={cn("rounded-xs box-decoration-clone", look?.word)}>
+                        {text}
+                      </span>
+                    ) : (
+                      text
+                    ),
+                  )}
+                </span>
               </div>
             </div>
           );
@@ -61,8 +71,11 @@ const Rows = ({ rows }: { readonly rows: ReadonlyArray<Row> }) => {
 
 export const Hunks = ({ hunks }: { readonly hunks: ReadonlyArray<Hunk> }) => (
   <Rows
-    rows={hunks.flatMap((lines, hunkIndex) =>
-      lines.map((line, lineIndex) => ({ line, startsHunk: hunkIndex > 0 && lineIndex === 0 })),
+    rows={hunks.flatMap((hunk, hunkIndex) =>
+      withChangedWords(hunk).map((line, lineIndex) => ({
+        ...line,
+        startsHunk: hunkIndex > 0 && lineIndex === 0,
+      })),
     )}
   />
 );
