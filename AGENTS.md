@@ -3,7 +3,7 @@
 ## Verification
 
 - No automated tests in the codebase.
-- Beyond the check command, run or package the code only for a specific suspected bug or a change to a risky area listed under Project. Try only that, once.
+- Beyond the check command, run or package the code only for a specific suspected bug. Try only that, once.
 - After a fix, retry only what failed.
 - Leave visual checks to the user.
 
