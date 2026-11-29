@@ -285,7 +285,6 @@ export class HostRpcs extends RpcGroup.make(
   }),
   Rpc.make("CancelGitHubSetup"),
   Rpc.make("ListChats", {
-    payload: { projectId: Schema.NullOr(ProjectId) },
     success: Schema.Array(ChatSummary),
   }),
   Rpc.make("GetChat", {

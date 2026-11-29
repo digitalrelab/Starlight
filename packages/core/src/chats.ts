@@ -29,7 +29,9 @@ import {
   Layer,
   Option,
   PubSub,
+  RcMap,
   Schedule,
+  Semaphore,
   Stream,
 } from "effect";
 import {
@@ -121,7 +123,7 @@ interface Published {
 export class Chats extends Context.Service<
   Chats,
   {
-    readonly list: (projectId: ProjectId | null) => Effect.Effect<ReadonlyArray<ChatSummary>>;
+    readonly list: Effect.Effect<ReadonlyArray<ChatSummary>>;
     readonly get: (id: ChatId) => Effect.Effect<ChatDetail, ChatNotFound>;
     readonly start: (
       projectId: ProjectId | null,
@@ -164,6 +166,10 @@ export class Chats extends Context.Service<
       const drafts = new Map<ChatId, Draft>();
       const unsaved = new Map<ChatId, ChatMessage>();
       const retries = yield* FiberMap.make<ChatId>();
+      const locks = yield* RcMap.make({ lookup: (_id: ChatId) => Semaphore.make(1) });
+
+      const exclusively = <A, E, R>(id: ChatId, effect: Effect.Effect<A, E, R>) =>
+        Effect.scoped(Effect.flatMap(RcMap.get(locks, id), (lock) => lock.withPermit(effect)));
 
       const publish = (chatId: ChatId, event: ChatEvent) => PubSub.publish(events, { chatId, event });
       const listChanged = PubSub.publish(listed, undefined);
@@ -269,12 +275,6 @@ export class Chats extends Context.Service<
         );
       };
 
-      const release = (id: ChatId) =>
-        Effect.andThen(
-          Effect.sync(() => drafts.delete(id)),
-          listChanged,
-        );
-
       const resume = Effect.fnUntraced(function* (id: ChatId, model: ModelChoice) {
         const stored = yield* find(id);
         if (stored.chat.provider !== model.provider) {
@@ -301,7 +301,12 @@ export class Chats extends Context.Service<
           yield* publish(chatId, { _tag: "MessageChanged", message: prompt });
           yield* publish(chatId, { _tag: "DraftStarted", draft });
           yield* listChanged;
-        }).pipe(Effect.onError(() => release(chatId)));
+        }).pipe(
+          Effect.onError(() => {
+            drafts.delete(chatId);
+            return listChanged;
+          }),
+        );
         yield* FiberMap.run(turns, chatId, respond(stored, driver, text, model));
         return { ...stored.chat, model: model.model, effort: model.effort };
       });
@@ -329,12 +334,18 @@ export class Chats extends Context.Service<
       });
 
       const removeChat = Effect.fnUntraced(function* (id: ChatId) {
-        const { chat, session } = yield* find(id);
-        yield* stopTurn(chat);
-        yield* FiberMap.remove(retries, id);
-        yield* store.remove(id).pipe(Effect.onError(() => retryUnsaved(id)));
-        drafts.delete(id);
-        unsaved.delete(id);
+        const { chat, session } = yield* exclusively(
+          id,
+          Effect.gen(function* () {
+            yield* stopTurn((yield* find(id)).chat);
+            const stored = yield* find(id);
+            yield* FiberMap.remove(retries, id);
+            yield* store.remove(id).pipe(Effect.onError(() => retryUnsaved(id)));
+            drafts.delete(id);
+            unsaved.delete(id);
+            return stored;
+          }),
+        );
         yield* audit
           .record({ actor: yield* CurrentActor, action: "DeleteChat", target: id })
           .pipe(Effect.ignoreCause({ log: true }));
@@ -351,25 +362,31 @@ export class Chats extends Context.Service<
       }
 
       return Chats.of({
-        list: (projectId) =>
-          Effect.map(store.list(projectId), (chats) =>
-            chats.map((chat) => (drafts.has(chat.id) ? { ...chat, status: "replying" } : chat)),
-          ),
+        list: Effect.map(store.list, (chats) =>
+          chats.map((chat) => (drafts.has(chat.id) ? { ...chat, status: "replying" } : chat)),
+        ),
         get,
         start: Effect.fn("Chats.start")(function* (projectId, text, model, repositories) {
           const driver = yield* driverFor(model);
           if (projectId !== null) yield* projects.get(projectId);
           const draft: Draft = { id: yield* ids.next, revision: 0, parts: [] };
           const chat = yield* store.create({ projectId, model, title: titleFrom(text), repositories });
-          return yield* deliver({ chat, session: Option.none() }, driver, draft, text, model);
+          return yield* exclusively(
+            chat.id,
+            deliver({ chat, session: Option.none() }, driver, draft, text, model),
+          );
         }),
-        send: Effect.fn("Chats.send")(function* (id, text, model) {
-          if (drafts.has(id)) return yield* new ChatBusy({ chatId: id });
-          const draft: Draft = { id: yield* ids.next, revision: 0, parts: [] };
-          drafts.set(id, draft);
-          const [stored, driver] = yield* resume(id, model).pipe(Effect.onError(() => release(id)));
-          return yield* deliver(stored, driver, draft, text, model);
-        }),
+        send: Effect.fn("Chats.send")((id, text, model) =>
+          exclusively(
+            id,
+            Effect.gen(function* () {
+              if (drafts.has(id)) return yield* new ChatBusy({ chatId: id });
+              const draft: Draft = { id: yield* ids.next, revision: 0, parts: [] };
+              const [stored, driver] = yield* resume(id, model);
+              return yield* deliver(stored, driver, draft, text, model);
+            }),
+          ),
+        ),
         setRepositories: Effect.fn("Chats.setRepositories")(function* (id, repositories) {
           yield* find(id);
           yield* store.setRepositories(id, repositories);
@@ -392,7 +409,7 @@ export class Chats extends Context.Service<
         }),
         stop: Effect.fn("Chats.stop")(function* (id) {
           const { chat } = yield* find(id);
-          if (!(yield* stopTurn(chat))) return;
+          if (!(yield* exclusively(id, stopTurn(chat)))) return;
           yield* audit.record({ actor: yield* CurrentActor, action: "StopReply", target: id });
         }),
         remove: Effect.fn("Chats.remove")((ids) =>

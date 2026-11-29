@@ -95,7 +95,7 @@ const HandlersLive = HostRpcs.toLayer(
       InstallGitHubCli: () => gitHub.installCli,
       SignInGitHub: () => gitHub.signIn,
       CancelGitHubSetup: () => gitHub.cancelSetup,
-      ListChats: ({ projectId }) => chats.list(projectId),
+      ListChats: () => chats.list,
       GetChat: ({ chatId }) => chats.get(chatId),
       StartChat: ({ projectId, text, model, repositories }) =>
         chats.start(projectId, text, model, repositories),

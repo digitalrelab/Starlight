@@ -41,7 +41,7 @@ export const FavoritesNav = ({ project }: { readonly project: Project }) => {
   const { queries, subscriptions } = useStarlight();
   useEffect(() => subscriptions.favorites(projectId), [subscriptions, projectId]);
   const { favorites } = useFavorites(projectId);
-  const { data: chats } = useSuspenseQuery(queries.chats(projectId));
+  const { data: chats } = useSuspenseQuery(queries.chats());
   const browsed = useBrowsedFavorite(projectId);
   const current = browsed && referenceUrl(browsed);
 

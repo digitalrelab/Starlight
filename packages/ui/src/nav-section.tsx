@@ -4,7 +4,7 @@ import { type NavMenu, NavMenuButton } from "./nav-menu.tsx";
 
 interface HeadingProps {
   readonly title: string;
-  readonly menu?: NavMenu;
+  readonly menu?: NavMenu | undefined;
   readonly className?: string;
 }
 
