@@ -9,10 +9,14 @@ import {
   type EntryIdentity,
   type EntryRef,
   type Favorite,
+  type FileId,
   type FileVersion,
+  type FilterQuery,
+  type FilterScope,
   type GitHubDeviceCode,
   type MediaUpdate,
   HostRpcs,
+  type LinkUpdate,
   type ModelChoice,
   ShellRpcs,
   type ProjectIcon,
@@ -23,6 +27,7 @@ import {
   type Reference,
   type SearchQuery,
   type SourceKey,
+  type ValueQuery,
 } from "@starlight/contracts";
 import { Context, Effect, Layer, ManagedRuntime, Stream } from "effect";
 import { RpcClient, type RpcClientError } from "effect/rpc";
@@ -96,6 +101,12 @@ export const createClient = (ports: PortSources) => {
         host((c) => c.TrashEntries({ projectId: id(projectId), directory, entries })),
       search: (query: SearchQuery, projectId: string | null) =>
         host((c) => c.SearchEntries({ query, projectId: optionalId(projectId) })),
+      filter: (projectId: string, directory: EntryRef | null, query: FilterQuery) =>
+        host((c) => c.FilterEntries({ projectId: id(projectId), directory, query })),
+      presentProperties: (projectId: string, directory: EntryRef | null, scope: FilterScope) =>
+        host((c) => c.ListPresentProperties({ projectId: id(projectId), directory, scope })),
+      propertyValues: (projectId: string, directory: EntryRef | null, query: ValueQuery) =>
+        host((c) => c.ListPropertyValues({ projectId: id(projectId), directory, query })),
       watch: (projectId: string, onChange: (change: EntryChange) => void) =>
         watch("Entries", (c) => c.WatchEntries({ projectId: id(projectId) }), onChange),
       locate: (ref: EntryRef) => host((c) => c.LocateEntry({ ref })),
@@ -153,6 +164,10 @@ export const createClient = (ports: PortSources) => {
           ),
         ),
     },
+    links: {
+      watch: (onUpdate: (update: LinkUpdate) => void) =>
+        watch("Link updates", (c) => c.WatchLinkUpdates(), onUpdate),
+    },
     media: {
       list: (projectId: string, directory: EntryRef | null) =>
         host((c) => c.ListMedia({ projectId: id(projectId), directory })),
@@ -207,7 +222,7 @@ export const createClient = (ports: PortSources) => {
       cancelSetup: () => host((c) => c.CancelGitHubSetup()),
     },
     chats: {
-      list: (projectId: string | null) => host((c) => c.ListChats({ projectId: optionalId(projectId) })),
+      list: () => host((c) => c.ListChats()),
       get: (chatId: string) => host((c) => c.GetChat({ chatId: chat(chatId) })),
       start: (
         projectId: string | null,
@@ -222,6 +237,9 @@ export const createClient = (ports: PortSources) => {
       rename: (chatId: string, title: string) => host((c) => c.RenameChat({ chatId: chat(chatId), title })),
       stop: (chatId: string) => host((c) => c.StopReply({ chatId: chat(chatId) })),
       remove: (chatIds: ReadonlyArray<string>) => host((c) => c.DeleteChats({ chatIds: chatIds.map(chat) })),
+      image: (chatId: string, image: FileId) => host((c) => c.GetChatImage({ chatId: chat(chatId), image })),
+      saveImage: (chatId: string, image: FileId, directory: EntryRef) =>
+        host((c) => c.SaveChatImage({ chatId: chat(chatId), image, directory })),
       markRead: (chatId: string) => host((c) => c.MarkChatRead({ chatId: chat(chatId) })),
       watchList: (onChange: () => void) => watch("Chats", (c) => c.WatchChats(), onChange),
       watch: (chatId: string, onEvent: (event: ChatEvent) => void) =>

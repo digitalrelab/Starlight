@@ -17,8 +17,8 @@ export const renameDraft = ({ ref, sourceKey, kind, name }: Entry) =>
 
 const stopPropagation = (event: SyntheticEvent) => event.stopPropagation();
 
-const selectName = (input: HTMLInputElement, stem: boolean) =>
-  input.setSelectionRange(0, (stem ? splitName(input.value).stem : input.value).length);
+const selectStem = (input: HTMLInputElement, kind: Entry["kind"]) =>
+  input.setSelectionRange(0, splitName({ name: input.value, kind }).stem.length);
 
 interface Props {
   readonly projectId: string;
@@ -109,7 +109,7 @@ export const NameField = ({
         readOnly={save.isPending}
         spellCheck={false}
         autoComplete="off"
-        onFocus={(event) => selectName(event.currentTarget, draft.kind === "file")}
+        onFocus={(event) => selectStem(event.currentTarget, draft.kind)}
         onChange={(event) => setName(event.currentTarget.value)}
         onKeyDown={(event) => {
           event.stopPropagation();

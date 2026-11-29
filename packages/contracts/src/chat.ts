@@ -1,6 +1,7 @@
 import { Schema } from "effect";
 import { AgentProviderId, ModelId } from "./agent.ts";
-import { EntryRef, ProjectId } from "./ids.ts";
+import { SourceError, SourceUnavailable } from "./errors.ts";
+import { EntryRef, FileId, ProjectId } from "./ids.ts";
 import { RepositoryId } from "./repository.ts";
 
 export const ChatId = Schema.String.pipe(Schema.brand("ChatId"));
@@ -24,8 +25,19 @@ export type SettledChatStatus = typeof SettledChatStatus.Type;
 export const ChatStatus = Schema.Literals(["replying", ...SettledChatStatus.literals]);
 export type ChatStatus = typeof ChatStatus.Type;
 
-export const ChatSummary = Schema.Struct({ ...Chat.fields, status: ChatStatus });
+export const ChatSummary = Schema.Struct({
+  ...Chat.fields,
+  status: ChatStatus,
+  favorite: Schema.Boolean,
+});
 export type ChatSummary = typeof ChatSummary.Type;
+
+export const ImageState = Schema.Union([
+  Schema.TaggedStruct("Generating", {}),
+  Schema.TaggedStruct("Ready", { file: FileId }),
+  Schema.TaggedStruct("Failed", { message: Schema.String }),
+]);
+export type ImageState = typeof ImageState.Type;
 
 export const MessagePart = Schema.Union([
   Schema.TaggedStruct("Text", { text: Schema.String }),
@@ -35,6 +47,7 @@ export const MessagePart = Schema.Union([
     title: Schema.String,
     status: Schema.Literals(["running", "done", "failed"]),
   }),
+  Schema.TaggedStruct("Image", { id: Schema.String, state: ImageState }),
   Schema.TaggedStruct("Stopped", {}),
   Schema.TaggedStruct("Failed", { message: Schema.String }),
 ]);
@@ -61,6 +74,8 @@ export const DraftChange = Schema.Union([
   Schema.TaggedStruct("ThinkingAppended", { text: Schema.String }),
   Schema.TaggedStruct("ToolStarted", { id: Schema.String, title: Schema.String }),
   Schema.TaggedStruct("ToolFinished", { id: Schema.String, failed: Schema.Boolean }),
+  Schema.TaggedStruct("ImageStarted", { id: Schema.String }),
+  Schema.TaggedStruct("ImageFinished", { id: Schema.String, state: ImageState }),
 ]);
 export type DraftChange = typeof DraftChange.Type;
 
@@ -94,6 +109,12 @@ const applyDraftChange = (
         part._tag === "Tool" && part.id === change.id
           ? { ...part, status: change.failed ? "failed" : "done" }
           : part,
+      );
+    case "ImageStarted":
+      return [...parts, { _tag: "Image", id: change.id, state: { _tag: "Generating" } }];
+    case "ImageFinished":
+      return parts.map((part) =>
+        part._tag === "Image" && part.id === change.id ? { ...part, state: change.state } : part,
       );
   }
 };
@@ -135,6 +156,9 @@ export class ChatNotFound extends Schema.TaggedError<ChatNotFound>()("ChatNotFou
     return `Chat not found: ${this.chatId}`;
   }
 }
+
+export const ChatImageError = Schema.Union([ChatNotFound, SourceUnavailable, SourceError]);
+export type ChatImageError = typeof ChatImageError.Type;
 
 export class ChatBusy extends Schema.TaggedError<ChatBusy>()("ChatBusy", {
   chatId: ChatId,

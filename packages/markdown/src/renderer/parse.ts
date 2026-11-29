@@ -1,6 +1,6 @@
 import { type Tree, TreeFragment } from "@lezer/common";
 import { changeBetween } from "@starlight/editor/change";
-import { parser } from "#dialect.ts";
+import { parser } from "@starlight/markdown-syntax";
 
 export const createIncrementalParser = () => {
   let text: string | undefined;

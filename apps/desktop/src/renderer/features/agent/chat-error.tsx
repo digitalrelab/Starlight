@@ -4,4 +4,4 @@ import { newChatLink } from "#renderer/features/navigation/chat-links.ts";
 import { PageError } from "#renderer/features/shell/page-error.tsx";
 
 export const ChatError = ({ error }: ErrorComponentProps) =>
-  error instanceof ChatNotFound ? <Navigate {...newChatLink(null)} replace /> : <PageError error={error} />;
+  error instanceof ChatNotFound ? <Navigate {...newChatLink()} replace /> : <PageError error={error} />;

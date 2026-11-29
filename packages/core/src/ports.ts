@@ -10,13 +10,13 @@ import type {
   Chat,
   ChatId,
   ChatRepository,
-  Condition,
   CreatableKind,
   Dimensions,
   EntryId,
   EntryGroup,
   GitSetting,
   EntryKind,
+  FilterScope,
   FilterSort,
   ModelChoice,
   EntryRef,
@@ -36,6 +36,7 @@ import type {
   PixelSample,
   Property,
   PropertyKey,
+  PropertyValue,
   SampleFailed,
   Rendition,
   RepositoryHead,
@@ -47,6 +48,7 @@ import type {
   Reference,
   SearchQuery,
   UsagePeak,
+  ValueQuery,
 } from "@starlight/contracts";
 import { FileVersion } from "@starlight/contracts";
 import { Context, Data, type Effect, type JsonSchema, type Option, type Scope, type Stream } from "effect";
@@ -86,6 +88,7 @@ export const resync: SourceChange = { _tag: "Resync" };
 
 export interface ProbedFacts {
   readonly dimensions: Dimensions;
+  readonly thumbnail: Dimensions;
   readonly duration: number;
 }
 
@@ -127,6 +130,11 @@ export interface SourceDriver {
     parent: EntryId,
     name: string,
     kind: CreatableKind,
+  ) => Effect.Effect<SourceEntry, SourceError>;
+  readonly writeNew: (
+    parent: EntryId,
+    name: string,
+    content: Uint8Array,
   ) => Effect.Effect<SourceEntry, SourceError>;
   readonly move: (id: EntryId, key: SourceKey, target: EntryId) => Effect.Effect<SourceEntry, SourceError>;
   readonly trash: (id: EntryId, key: SourceKey) => Effect.Effect<void, SourceError>;
@@ -251,7 +259,10 @@ export class FactStore extends Context.Service<
   FactStore,
   {
     readonly inDirectory: (scope: FactScope, directory: EntryId) => Effect.Effect<ReadonlyArray<StoredFact>>;
-    readonly find: (fact: FactName, fileId: FileId) => Effect.Effect<Option.Option<StoredFact>>;
+    readonly ofFiles: (
+      fact: FactName,
+      fileIds: ReadonlyArray<FileId>,
+    ) => Effect.Effect<ReadonlyArray<StoredFact>>;
     readonly save: (fact: FactName, facts: ReadonlyArray<NewFact>) => Effect.Effect<void>;
     readonly remove: (fileIds: ReadonlyArray<FileId>) => Effect.Effect<void>;
   }
@@ -275,11 +286,11 @@ export interface EntryQuery extends SearchQuery {
   readonly within: ReadonlyArray<EntryRef> | null;
 }
 
-export interface EntryFilter {
+export interface EntryFilter extends FilterScope {
   readonly within: ReadonlyArray<EntryRef>;
-  readonly where: Condition | null;
-  readonly includeHidden: boolean;
 }
+
+export interface EntryValueQuery extends EntryFilter, ValueQuery {}
 
 export interface EntryPageQuery extends EntryFilter {
   readonly group: EntryGroup;
@@ -318,6 +329,7 @@ export class EntryStore extends Context.Service<
     readonly search: (query: EntryQuery) => Effect.Effect<ReadonlyArray<FoundEntry>>;
     readonly list: (query: EntryPageQuery) => Effect.Effect<EntryPage>;
     readonly presentProperties: (filter: EntryFilter) => Effect.Effect<ReadonlyArray<PropertyKey>>;
+    readonly propertyValues: (query: EntryValueQuery) => Effect.Effect<ReadonlyArray<PropertyValue>>;
     readonly uncataloged: (
       source: SourceId,
       version: number,
@@ -490,6 +502,9 @@ export type AgentTurnEvent =
   | { readonly _tag: "ThinkingAppended"; readonly text: string }
   | { readonly _tag: "ToolStarted"; readonly id: string; readonly name: string; readonly input: unknown }
   | { readonly _tag: "ToolFinished"; readonly id: string; readonly failed: boolean }
+  | { readonly _tag: "ImageStarted"; readonly id: string }
+  | { readonly _tag: "ImageGenerated"; readonly id: string; readonly content: Uint8Array }
+  | { readonly _tag: "ImageFailed"; readonly id: string; readonly message: string }
   | { readonly _tag: "SessionOpened"; readonly session: string };
 
 export class AgentTurnFailed extends Data.TaggedError("AgentTurnFailed")<{ readonly message: string }> {
@@ -530,7 +545,7 @@ export interface UnfinishedReply {
 export class ChatStore extends Context.Service<
   ChatStore,
   {
-    readonly list: (projectId: ProjectId | null) => Effect.Effect<ReadonlyArray<ChatSummary>>;
+    readonly list: Effect.Effect<ReadonlyArray<ChatSummary>>;
     readonly search: (query: string, limit: number) => Effect.Effect<ReadonlyArray<Chat>>;
     readonly find: (id: ChatId) => Effect.Effect<Option.Option<StoredChat>>;
     readonly messages: (id: ChatId) => Effect.Effect<ReadonlyArray<ChatMessage>>;
@@ -555,6 +570,21 @@ export class ChatStore extends Context.Service<
     readonly remove: (id: ChatId) => Effect.Effect<void>;
   }
 >()("@starlight/core/ChatStore") {}
+
+export class ChatImageFailed extends Data.TaggedError("ChatImageFailed")<{ readonly cause: unknown }> {}
+
+export class ChatImageStore extends Context.Service<
+  ChatImageStore,
+  {
+    readonly locate: (chatId: ChatId, image: FileId) => EntryRef;
+    readonly add: (
+      chatId: ChatId,
+      image: FileId,
+      content: Uint8Array,
+    ) => Effect.Effect<void, ChatImageFailed>;
+    readonly remove: (chatId: ChatId) => Effect.Effect<void, ChatImageFailed>;
+  }
+>()("@starlight/core/ChatImageStore") {}
 
 export class Git extends Context.Service<
   Git,

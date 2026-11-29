@@ -5,11 +5,13 @@ import { EntryIndex } from "./entry-index.ts";
 import { IgnoreRules } from "./ignore-rules.ts";
 import { Catalog } from "./catalog.ts";
 import { CatalogerLive } from "./cataloger.ts";
+import { ChatImages } from "./chat-images.ts";
 import { Chats } from "./chats.ts";
 import { Entries } from "./entries.ts";
 import { FavoriteFollowerLive, Favorites } from "./favorites.ts";
 import { Files } from "./files.ts";
 import { IndexerLive } from "./indexer.ts";
+import { Links } from "./links.ts";
 import { MediaLibrary } from "./media.ts";
 import { Projects } from "./projects.ts";
 import { References } from "./references.ts";
@@ -23,10 +25,12 @@ export * from "./agents.ts";
 export * from "./entry-index.ts";
 export * from "./ignore-rules.ts";
 export * from "./catalog.ts";
+export * from "./chat-images.ts";
 export * from "./chats.ts";
 export * from "./entries.ts";
 export * from "./favorites.ts";
 export * from "./files.ts";
+export * from "./links.ts";
 export * from "./media.ts";
 export * from "./ports.ts";
 export * from "./projects.ts";
@@ -37,7 +41,6 @@ export * from "./source-watch.ts";
 export * from "./usage.ts";
 
 export const CoreLive = Layer.mergeAll(
-  MediaLibrary.layer,
   AgentProviders.layer,
   UsageSamplerLive,
   IndexerLive,
@@ -46,9 +49,13 @@ export const CoreLive = Layer.mergeAll(
 ).pipe(
   Layer.provideMerge(Usage.layer),
   Layer.provideMerge(Chats.layer.pipe(Layer.provide(AgentTools.layer))),
-  Layer.provideMerge(Layer.mergeAll(Entries.layer, Files.layer, References.layer)),
+  Layer.provideMerge(ChatImages.layer),
+  Layer.provideMerge(Layer.mergeAll(Entries.layer, References.layer)),
+  Layer.provideMerge(Links.layer),
+  Layer.provideMerge(Files.layer),
   Layer.provideMerge(Layer.mergeAll(Favorites.layer, Repositories.layer)),
   Layer.provideMerge(EntrySearch.layer),
+  Layer.provideMerge(MediaLibrary.layer),
   Layer.provideMerge(Catalog.layer),
   Layer.provideMerge(SourceWatch.layer),
   Layer.provideMerge(EntryIndex.layer),

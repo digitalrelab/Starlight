@@ -40,6 +40,7 @@
       "@hugeicons-pro/core-stroke-rounded": "4.4.0",
       "cn": "0.5.2",
       "match-sorter": "8.3.1",
+      "react-day-picker": "10.0.2",
       "frimousse": "0.4.0",
       "emojibase": "18.0.0",
       "emojibase-data": "18.0.0",

@@ -21,6 +21,7 @@ export const probedFormats: { readonly [F in keyof ProbedFacts]: FactFormat<Prob
     { key: "media.width", value: width },
     { key: "media.height", value: height },
   ]),
+  thumbnail: formatOf(Dimensions),
   duration: formatOf(Schema.Number, (duration) => [{ key: "media.duration", value: duration }]),
 };
 

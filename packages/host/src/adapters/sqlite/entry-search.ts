@@ -5,7 +5,7 @@ import { matches, splitRanking, visible } from "./conditions.ts";
 import { ENTRY_COLUMNS, FoundRow, toFound } from "./entry-rows.ts";
 import { matchName } from "./entry-words.ts";
 import { inside } from "./scope.ts";
-import { joinColor } from "./swatches.ts";
+import { joinColors } from "./swatches.ts";
 
 const decodeRows = Schema.decodeUnknownEffect(Schema.Array(FoundRow));
 
@@ -14,17 +14,17 @@ export const searchEntries = (
   { text, where, within, includeHidden, limit }: EntryQuery,
 ) => {
   const name = text === "" ? null : matchName(sql, text);
-  const { ranking, others } = splitRanking(where, name === null);
+  const { colors, others } = splitRanking(where, name === null);
   return sql`
     SELECT source, ${sql.literal(ENTRY_COLUMNS)}
-    FROM entries ${ranking ? joinColor(sql, ranking.color, null) : sql.literal("")}
+    FROM entries ${colors ? joinColors(sql, colors, null) : sql.literal("")}
     WHERE ${sql.and([
       visible(sql, includeHidden),
       ...(name ? [name.matching] : []),
       ...(within ? [inside(sql, within, "find")] : []),
       ...others.map((each) => matches(sql, each, "find")),
     ])}
-    ORDER BY ${name?.order ?? (ranking ? sql`relevance` : sql`modified_at DESC`)}
+    ORDER BY ${name?.order ?? (colors ? sql`relevance` : sql`modified_at DESC`)}
     LIMIT ${limit}
   `.pipe(Effect.flatMap(decodeRows), Effect.map(Arr.map(toFound)));
 };

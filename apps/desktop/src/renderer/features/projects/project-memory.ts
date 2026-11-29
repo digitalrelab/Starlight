@@ -24,11 +24,25 @@ const recentProjects = defineRecents("recent-projects");
 
 export const projectDestination = (projectId: string) => {
   const href = locations(projectId).get();
-  return { ...linkOptions({ to: "/p/$projectId", params: { projectId } }), ...(href ? { href } : {}) };
+  return {
+    ...linkOptions({
+      to: "/p/$projectId",
+      params: { projectId },
+      state: { enteredProject: projectId },
+    }),
+    ...(href ? { href } : {}),
+  };
 };
+
+export const enterProject = recentProjects.touch;
 
 export const byRecentUse = (projects: ReadonlyArray<Project>) =>
   recentProjects.sort(projects, ({ id }) => id);
+
+export const latestProjectIn = (projects: ReadonlyArray<Project>) => byRecentUse(projects)[0];
+
+export const useLatestProject = (projects: ReadonlyArray<Project>) =>
+  useStore(recentProjects.order, () => latestProjectIn(projects));
 
 export const forgetPlace = (projectId: string) => {
   locations(projectId).set("");
@@ -42,6 +56,9 @@ export const forgetProject = (projectId: string) => {
 
 export const useLastDirectory = (projectId: string | null) =>
   toDirectory(useStore(projectId === null ? noDirectory : directories(projectId)));
+
+export const useNewFileDirectory = (project: Project | null | undefined) =>
+  useLastDirectory(project?.id ?? null) ?? project?.mounts[0]?.root ?? null;
 
 const directoryOf = ({ search }: ParsedLocation) => toDirectory(parseDirectorySearch(search));
 

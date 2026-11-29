@@ -1,8 +1,7 @@
 import { type EditorState, Facet } from "@codemirror/state";
 import type { SyntaxNode } from "@lezer/common";
+import { destinationOf, linkPartsOf, unescape } from "@starlight/markdown-syntax";
 import { createStore, type ReadableStore } from "@starlight/store";
-import { linkPartsOf } from "#links.ts";
-import { destinationOf, unescape } from "#text.ts";
 
 export interface HostedLink {
   readonly url: string;

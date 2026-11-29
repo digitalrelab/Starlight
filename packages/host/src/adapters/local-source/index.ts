@@ -28,7 +28,7 @@ import type { Desktop } from "#adapters/desktop.ts";
 import { isWithin } from "#adapters/fs/is-within.ts";
 import { kindOf } from "#adapters/fs/kind-of.ts";
 import { readRange } from "#adapters/fs/read-range.ts";
-import { dimensionsExtractor, durationExtractor } from "./extractors.ts";
+import { makeExtractors } from "./extractors.ts";
 import { sourceKeyOf } from "#source-key.ts";
 import { sourceError, toSourceError } from "./source-error.ts";
 
@@ -85,8 +85,22 @@ const readStart = async (path: string, limit: number) => {
   }
 };
 
+const writeNew = async (path: string, content: Uint8Array) => {
+  const handle = await open(path, "wx");
+  try {
+    await handle.writeFile(content);
+    return await handle.stat(EXACT);
+  } catch (error) {
+    await rm(path, { force: true });
+    throw error;
+  } finally {
+    await handle.close();
+  }
+};
+
 const createNew = async (path: string, kind: CreatableKind) => {
-  await (kind === "directory" ? mkdir(path) : writeFile(path, "", { flag: "wx" }));
+  if (kind === "file") return writeNew(path, new Uint8Array());
+  await mkdir(path);
   return stat(path, EXACT);
 };
 
@@ -231,6 +245,10 @@ export const makeLocalSource = (desktop: Desktop["Service"]): SourceDriver => {
         Effect.map((s) => toEntry(id, s)),
       );
     },
+    writeNew: (parent, name, content) => {
+      const id = EntryId.make(join(parent, name));
+      return attempt(id, () => writeNew(id, content)).pipe(Effect.map((s) => toEntry(id, s)));
+    },
     move: (id, key, target) =>
       ensureKey(id, key).pipe(
         Effect.andThen(attempt(target, () => isTaken(id, key, target))),
@@ -251,7 +269,7 @@ export const makeLocalSource = (desktop: Desktop["Service"]): SourceDriver => {
     watch,
     checkpoint,
     changesSince,
-    extractors: { dimensions: dimensionsExtractor, duration: durationExtractor },
+    extractors: makeExtractors(desktop),
     sample: (entry) => desktop.sample(entry.id),
   };
 };

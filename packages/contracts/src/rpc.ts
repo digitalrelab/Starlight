@@ -14,13 +14,14 @@ import {
   ChatDetail,
   ChatEvent,
   ChatId,
+  ChatImageError,
   ChatNotFound,
   ChatRepository,
   ChatSummary,
   ModelUnavailable,
 } from "./chat.ts";
-import { Condition } from "./condition.ts";
 import { DiskUsage } from "./disk.ts";
+import { LinkUpdate } from "./link-update.ts";
 import { LocatedEntry } from "./location.ts";
 import { LinkBase, Reference } from "./reference.ts";
 import { CreatableKind, EntryChange, EntryIdentity, Listing, MoveOutcome, TrashOutcome } from "./entry.ts";
@@ -37,12 +38,12 @@ import {
   ProjectNotFound,
 } from "./errors.ts";
 import { Favorite, FavoriteError } from "./favorite.ts";
-import { FilteredPage, FilterQuery } from "./filter.ts";
+import { FilteredPage, FilterQuery, FilterScope, ValueQuery } from "./filter.ts";
 import { GitHubDeviceCode, GitHubStatus, GitSetupFailed, GitStatus } from "./git.ts";
-import { EntryRef, ProjectId, SourceKey } from "./ids.ts";
+import { EntryRef, FileId, ProjectId, SourceKey } from "./ids.ts";
 import { IgnorePattern } from "./ignore.ts";
 import { FileDetails, FileSource, FileVersion, Media, MediaUpdate } from "./media.ts";
-import { PropertyKey } from "./property.ts";
+import { PropertyKey, PropertyValue } from "./property.ts";
 import { GitSetting, Repository, RepositoryId, RepositoryOption } from "./repository.ts";
 import { EntryMatch, ReferenceMatch, SearchQuery } from "./search.ts";
 import { UpdateChanges, UpdaterState } from "./update.ts";
@@ -153,12 +154,13 @@ export class HostRpcs extends RpcGroup.make(
     error: DirectoryError,
   }),
   Rpc.make("ListPresentProperties", {
-    payload: {
-      ...DirectoryRequest,
-      where: Schema.NullOr(Condition),
-      includeHidden: Schema.Boolean,
-    },
+    payload: { ...DirectoryRequest, scope: FilterScope },
     success: Schema.Array(PropertyKey),
+    error: DirectoryError,
+  }),
+  Rpc.make("ListPropertyValues", {
+    payload: { ...DirectoryRequest, query: ValueQuery },
+    success: Schema.Array(PropertyValue),
     error: DirectoryError,
   }),
   Rpc.make("LocateEntry", {
@@ -177,6 +179,10 @@ export class HostRpcs extends RpcGroup.make(
     payload: { base: LinkBase, path: Schema.String },
     success: EntryRef,
     error: Schema.Union([ProjectNotFound, SourceUnavailable, SourceError, PathNotFound]),
+  }),
+  Rpc.make("WatchLinkUpdates", {
+    success: LinkUpdate,
+    stream: true,
   }),
   Rpc.make("GetFileDetails", {
     payload: { projectId: ProjectId, file: EntryRef },
@@ -280,7 +286,6 @@ export class HostRpcs extends RpcGroup.make(
   }),
   Rpc.make("CancelGitHubSetup"),
   Rpc.make("ListChats", {
-    payload: { projectId: Schema.NullOr(ProjectId) },
     success: Schema.Array(ChatSummary),
   }),
   Rpc.make("GetChat", {
@@ -323,6 +328,16 @@ export class HostRpcs extends RpcGroup.make(
   Rpc.make("DeleteChats", {
     payload: { chatIds: Schema.Array(ChatId) },
     success: Schema.Array(ChatId),
+  }),
+  Rpc.make("GetChatImage", {
+    payload: { chatId: ChatId, image: FileId },
+    success: FileSource,
+    error: ChatImageError,
+  }),
+  Rpc.make("SaveChatImage", {
+    payload: { chatId: ChatId, image: FileId, directory: EntryRef },
+    success: EntryRef,
+    error: Schema.Union([ChatImageError, DirectoryError]),
   }),
   Rpc.make("MarkChatRead", {
     payload: { chatId: ChatId },

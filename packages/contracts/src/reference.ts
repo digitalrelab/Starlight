@@ -16,7 +16,7 @@ export type LinkBase = typeof LinkBase.Type;
 
 const SCHEME = "starchive:";
 const ANY_SCHEME = /^[a-z][a-z\d+.-]*:/i;
-const UNSAFE_IN_URL = /[\t\n\r ()<>%#?\\]/g;
+const UNSAFE_IN_URL = /[\t\n\r ()<>%#?\\|`]/g;
 const REFERENCE_URL = /^starchive:(?:entry\/([^/]+)\/(.+)|chat\/([^/]+))$/;
 const decodeReference = Schema.decodeUnknownOption(Reference);
 

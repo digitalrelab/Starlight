@@ -5,6 +5,7 @@ import {
   type Draft,
   type DraftChange,
   type MessagePart,
+  type ImageState,
   type Chat,
   ChatBusy,
   type ChatDetail,
@@ -29,7 +30,9 @@ import {
   Layer,
   Option,
   PubSub,
+  RcMap,
   Schedule,
+  Semaphore,
   Stream,
 } from "effect";
 import {
@@ -44,6 +47,7 @@ import {
   type StoredChat,
 } from "./ports.ts";
 import { AgentTools } from "./agent-tools/agent-tools.ts";
+import { ChatImages } from "./chat-images.ts";
 import { Projects } from "./projects.ts";
 
 const TITLE_LENGTH = 80;
@@ -52,6 +56,8 @@ const BATCH_WINDOW = "33 millis";
 const SAVE_INTERVAL = "1 second";
 const DELETE_CONCURRENCY = 8;
 const UNSAVED = "This reply isn't saved yet. Starlight will keep trying.";
+const IMAGE_UNSAVED = "Starlight couldn't save this image.";
+const IMAGE_UNFINISHED = "This image wasn't finished.";
 
 const INLINE_LINK = /\[((?:\\.|[^\]\\])*)\]\([^)\s]*\)/g;
 
@@ -73,10 +79,16 @@ const appendChange = (changes: Array<DraftChange>, change: DraftChange) => {
 
 type Ending = Extract<MessagePart, { readonly _tag: "Stopped" | "Failed" }>;
 
+const endPart = (part: MessagePart): MessagePart => {
+  if (part._tag === "Tool" && part.status === "running") return { ...part, status: "failed" };
+  if (part._tag === "Image" && part.state._tag === "Generating") {
+    return { ...part, state: { _tag: "Failed", message: IMAGE_UNFINISHED } };
+  }
+  return part;
+};
+
 const endParts = (parts: ReadonlyArray<MessagePart>, ending: Ending | null): ReadonlyArray<MessagePart> => [
-  ...parts.map((part) =>
-    part._tag === "Tool" && part.status === "running" ? { ...part, status: "failed" as const } : part,
-  ),
+  ...parts.map(endPart),
   ...(ending ? [ending] : []),
 ];
 
@@ -97,21 +109,31 @@ const withUnsavedNotice = (reply: ChatMessage): ChatMessage => ({
 });
 
 const changeOf = (
-  event: Exclude<AgentTurnEvent, { readonly _tag: "SessionOpened" }>,
+  event: Exclude<AgentTurnEvent, { readonly _tag: "SessionOpened" | "ImageGenerated" }>,
   toolkit: Option.Option<AgentToolkit>,
-): Effect.Effect<DraftChange> =>
-  event._tag === "ToolStarted"
-    ? Option.match(toolkit, {
+): Effect.Effect<DraftChange> => {
+  switch (event._tag) {
+    case "ToolStarted":
+      return Option.match(toolkit, {
         onNone: () => Effect.succeed(Option.none<string>()),
         onSome: ({ title }) => title(event.name, event.input),
       }).pipe(
-        Effect.map((title): DraftChange => ({
+        Effect.map((title) => ({
           _tag: "ToolStarted",
           id: event.id,
           title: Option.getOrElse(title, () => `Used \`${event.name}\``),
         })),
-      )
-    : Effect.succeed(event);
+      );
+    case "ImageFailed":
+      return Effect.succeed({
+        _tag: "ImageFinished",
+        id: event.id,
+        state: { _tag: "Failed", message: event.message },
+      });
+    default:
+      return Effect.succeed(event);
+  }
+};
 
 interface Published {
   readonly chatId: ChatId;
@@ -121,7 +143,7 @@ interface Published {
 export class Chats extends Context.Service<
   Chats,
   {
-    readonly list: (projectId: ProjectId | null) => Effect.Effect<ReadonlyArray<ChatSummary>>;
+    readonly list: Effect.Effect<ReadonlyArray<ChatSummary>>;
     readonly get: (id: ChatId) => Effect.Effect<ChatDetail, ChatNotFound>;
     readonly start: (
       projectId: ProjectId | null,
@@ -154,6 +176,7 @@ export class Chats extends Context.Service<
       const store = yield* ChatStore;
       const projects = yield* Projects;
       const agentTools = yield* AgentTools;
+      const images = yield* ChatImages;
       const drivers = yield* AgentProviderDrivers;
       const audit = yield* AuditLog;
       const ids = yield* IdGenerator;
@@ -164,6 +187,10 @@ export class Chats extends Context.Service<
       const drafts = new Map<ChatId, Draft>();
       const unsaved = new Map<ChatId, ChatMessage>();
       const retries = yield* FiberMap.make<ChatId>();
+      const locks = yield* RcMap.make({ lookup: (_id: ChatId) => Semaphore.make(1) });
+
+      const exclusively = <A, E, R>(id: ChatId, effect: Effect.Effect<A, E, R>) =>
+        Effect.scoped(Effect.flatMap(RcMap.get(locks, id), (lock) => lock.withPermit(effect)));
 
       const publish = (chatId: ChatId, event: ChatEvent) => PubSub.publish(events, { chatId, event });
       const listChanged = PubSub.publish(listed, undefined);
@@ -233,6 +260,24 @@ export class Chats extends Context.Service<
         return save.pipe(Effect.repeat(Schedule.spaced(SAVE_INTERVAL)), Effect.ensuring(save));
       };
 
+      const changeDraft = (chatId: ChatId, changes: ReadonlyArray<DraftChange>) =>
+        Effect.suspend(() => {
+          const current = drafts.get(chatId);
+          if (!current || changes.length === 0) return Effect.void;
+          const draft = applyDraftChanges(current, changes);
+          drafts.set(chatId, draft);
+          return publish(chatId, { _tag: "DraftChanged", id: draft.id, revision: draft.revision, changes });
+        });
+
+      const keepImage = (chatId: ChatId, id: string, content: Uint8Array) =>
+        images.add(chatId, content).pipe(
+          Effect.map((file): ImageState => ({ _tag: "Ready", file })),
+          Effect.tapError(({ cause }) => Effect.logError("A generated image could not be saved", cause)),
+          Effect.orElseSucceed((): ImageState => ({ _tag: "Failed", message: IMAGE_UNSAVED })),
+          Effect.flatMap((state) => changeDraft(chatId, [{ _tag: "ImageFinished", id, state }])),
+          Effect.uninterruptible,
+        );
+
       const respond = (
         stored: StoredChat,
         driver: AgentProviderDriver,
@@ -249,14 +294,16 @@ export class Chats extends Context.Service<
             Effect.gen(function* () {
               const changes: Array<DraftChange> = [];
               for (const event of events) {
-                if (event._tag === "SessionOpened") yield* store.saveSession(id, event.session);
-                else appendChange(changes, yield* changeOf(event, toolkit));
+                if (event._tag === "SessionOpened") {
+                  yield* store.saveSession(id, event.session);
+                } else if (event._tag === "ImageGenerated") {
+                  yield* changeDraft(id, changes.splice(0));
+                  yield* keepImage(id, event.id, event.content);
+                } else {
+                  appendChange(changes, yield* changeOf(event, toolkit));
+                }
               }
-              const current = drafts.get(id);
-              if (!current || changes.length === 0) return;
-              const draft = applyDraftChanges(current, changes);
-              drafts.set(id, draft);
-              yield* publish(id, { _tag: "DraftChanged", id: draft.id, revision: draft.revision, changes });
+              yield* changeDraft(id, changes);
             }),
           ),
           Effect.raceFirst(saveWhileUnfinished(id)),
@@ -268,12 +315,6 @@ export class Chats extends Context.Service<
           ),
         );
       };
-
-      const release = (id: ChatId) =>
-        Effect.andThen(
-          Effect.sync(() => drafts.delete(id)),
-          listChanged,
-        );
 
       const resume = Effect.fnUntraced(function* (id: ChatId, model: ModelChoice) {
         const stored = yield* find(id);
@@ -301,7 +342,12 @@ export class Chats extends Context.Service<
           yield* publish(chatId, { _tag: "MessageChanged", message: prompt });
           yield* publish(chatId, { _tag: "DraftStarted", draft });
           yield* listChanged;
-        }).pipe(Effect.onError(() => release(chatId)));
+        }).pipe(
+          Effect.onError(() => {
+            drafts.delete(chatId);
+            return listChanged;
+          }),
+        );
         yield* FiberMap.run(turns, chatId, respond(stored, driver, text, model));
         return { ...stored.chat, model: model.model, effort: model.effort };
       });
@@ -329,12 +375,19 @@ export class Chats extends Context.Service<
       });
 
       const removeChat = Effect.fnUntraced(function* (id: ChatId) {
-        const { chat, session } = yield* find(id);
-        yield* stopTurn(chat);
-        yield* FiberMap.remove(retries, id);
-        yield* store.remove(id).pipe(Effect.onError(() => retryUnsaved(id)));
-        drafts.delete(id);
-        unsaved.delete(id);
+        const { chat, session } = yield* exclusively(
+          id,
+          Effect.gen(function* () {
+            yield* stopTurn((yield* find(id)).chat);
+            const stored = yield* find(id);
+            yield* FiberMap.remove(retries, id);
+            yield* store.remove(id).pipe(Effect.onError(() => retryUnsaved(id)));
+            drafts.delete(id);
+            unsaved.delete(id);
+            yield* images.remove(id).pipe(Effect.ignoreCause({ log: true }));
+            return stored;
+          }),
+        );
         yield* audit
           .record({ actor: yield* CurrentActor, action: "DeleteChat", target: id })
           .pipe(Effect.ignoreCause({ log: true }));
@@ -351,25 +404,31 @@ export class Chats extends Context.Service<
       }
 
       return Chats.of({
-        list: (projectId) =>
-          Effect.map(store.list(projectId), (chats) =>
-            chats.map((chat) => (drafts.has(chat.id) ? { ...chat, status: "replying" } : chat)),
-          ),
+        list: Effect.map(store.list, (chats) =>
+          chats.map((chat) => (drafts.has(chat.id) ? { ...chat, status: "replying" } : chat)),
+        ),
         get,
         start: Effect.fn("Chats.start")(function* (projectId, text, model, repositories) {
           const driver = yield* driverFor(model);
           if (projectId !== null) yield* projects.get(projectId);
           const draft: Draft = { id: yield* ids.next, revision: 0, parts: [] };
           const chat = yield* store.create({ projectId, model, title: titleFrom(text), repositories });
-          return yield* deliver({ chat, session: Option.none() }, driver, draft, text, model);
+          return yield* exclusively(
+            chat.id,
+            deliver({ chat, session: Option.none() }, driver, draft, text, model),
+          );
         }),
-        send: Effect.fn("Chats.send")(function* (id, text, model) {
-          if (drafts.has(id)) return yield* new ChatBusy({ chatId: id });
-          const draft: Draft = { id: yield* ids.next, revision: 0, parts: [] };
-          drafts.set(id, draft);
-          const [stored, driver] = yield* resume(id, model).pipe(Effect.onError(() => release(id)));
-          return yield* deliver(stored, driver, draft, text, model);
-        }),
+        send: Effect.fn("Chats.send")((id, text, model) =>
+          exclusively(
+            id,
+            Effect.gen(function* () {
+              if (drafts.has(id)) return yield* new ChatBusy({ chatId: id });
+              const draft: Draft = { id: yield* ids.next, revision: 0, parts: [] };
+              const [stored, driver] = yield* resume(id, model);
+              return yield* deliver(stored, driver, draft, text, model);
+            }),
+          ),
+        ),
         setRepositories: Effect.fn("Chats.setRepositories")(function* (id, repositories) {
           yield* find(id);
           yield* store.setRepositories(id, repositories);
@@ -392,7 +451,7 @@ export class Chats extends Context.Service<
         }),
         stop: Effect.fn("Chats.stop")(function* (id) {
           const { chat } = yield* find(id);
-          if (!(yield* stopTurn(chat))) return;
+          if (!(yield* exclusively(id, stopTurn(chat)))) return;
           yield* audit.record({ actor: yield* CurrentActor, action: "StopReply", target: id });
         }),
         remove: Effect.fn("Chats.remove")((ids) =>

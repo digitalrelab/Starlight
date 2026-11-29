@@ -3,6 +3,7 @@ import { ScrollArea } from "@starlight/ui";
 import { useVirtualizer } from "@tanstack/react-virtual";
 import { type Ref, useEffect, useImperativeHandle, useRef, useState } from "react";
 import { referenceLinks } from "#renderer/features/references/reference-link.tsx";
+import { generatedImages } from "./generated-image.tsx";
 import { Message, ThinkingToggle } from "./message.tsx";
 import { pictureEmbeds } from "./picture-embed.tsx";
 
@@ -16,6 +17,7 @@ export interface TranscriptHandle {
 }
 
 interface Props {
+  readonly chatId: string;
   readonly messages: ReadonlyArray<ChatMessage>;
   readonly draft: Draft | null;
   readonly projectId: string | null;
@@ -23,10 +25,11 @@ interface Props {
   readonly ref: Ref<TranscriptHandle>;
 }
 
-export const Transcript = ({ messages, draft, projectId, className, ref }: Props) => {
+export const Transcript = ({ chatId, messages, draft, projectId, className, ref }: Props) => {
   const viewport = useRef<HTMLDivElement>(null);
   const renderLink = referenceLinks(projectId).render;
   const renderEmbed = pictureEmbeds(projectId);
+  const renderImage = generatedImages(chatId, projectId);
   const rows: ReadonlyArray<Pick<ChatMessage, "id" | "role" | "parts">> = [
     ...messages,
     ...(draft ? [{ id: draft.id, role: "assistant" as const, parts: draft.parts }] : []),
@@ -72,6 +75,7 @@ export const Transcript = ({ messages, draft, projectId, className, ref }: Props
                   pending={content.id === draft?.id}
                   renderLink={renderLink}
                   renderEmbed={renderEmbed}
+                  renderImage={renderImage}
                 />
               </div>
             );

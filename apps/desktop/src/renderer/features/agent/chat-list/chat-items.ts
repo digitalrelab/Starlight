@@ -1,26 +1,38 @@
 import type { ChatSummary } from "@starlight/client";
 import { useParams, useSearch } from "@tanstack/react-router";
-import { type DraftChat, useDraftChats } from "#renderer/features/agent/chat-drafts.ts";
+import type { DraftChat } from "#renderer/features/agent/chat-drafts.ts";
 
-export type ChatListItem =
-  | { readonly kind: "chat"; readonly id: string; readonly at: number; readonly chat: ChatSummary }
-  | { readonly kind: "draft"; readonly id: string; readonly at: number; readonly draft: DraftChat };
+interface ItemBase {
+  readonly id: string;
+  readonly projectId: string | null;
+  readonly at: number;
+}
 
-export const byRecent = (a: ChatListItem, b: ChatListItem) => b.at - a.at;
+export type ChatListItem = ItemBase &
+  (
+    | { readonly kind: "chat"; readonly chat: ChatSummary }
+    | { readonly kind: "draft"; readonly draft: DraftChat }
+  );
 
-export const useChatItems = (
+export const toChatItems = (
   chats: ReadonlyArray<ChatSummary>,
-  projectId: string | null,
-): ReadonlyArray<ChatListItem> =>
-  [
-    ...chats.map((chat) => ({ kind: "chat" as const, id: chat.id, at: chat.updatedAt, chat })),
-    ...useDraftChats(projectId).map((draft) => ({
-      kind: "draft" as const,
-      id: draft.id,
-      at: draft.createdAt,
-      draft,
-    })),
-  ].toSorted(byRecent);
+  drafts: ReadonlyArray<DraftChat>,
+): ReadonlyArray<ChatListItem> => [
+  ...chats.map((chat) => ({
+    kind: "chat" as const,
+    id: chat.id,
+    projectId: chat.projectId,
+    at: chat.updatedAt,
+    chat,
+  })),
+  ...drafts.map((draft) => ({
+    kind: "draft" as const,
+    id: draft.id,
+    projectId: draft.projectId,
+    at: draft.createdAt,
+    draft,
+  })),
+];
 
 export const useOpenChatItemId = () => {
   const { chatId } = useParams({ strict: false });

@@ -2,8 +2,13 @@ import { syntaxTree } from "@codemirror/language";
 import type { EditorState } from "@codemirror/state";
 import { type EditorView, ViewPlugin } from "@codemirror/view";
 import type { SyntaxNode } from "@lezer/common";
-import { autolinkTextOf, referencesOf, targetOf } from "#links.ts";
-import { autolinkUrl, destinationOf } from "#text.ts";
+import {
+  autolinkTextOf,
+  autolinkUrl,
+  destinationOf,
+  referencesOf,
+  targetOf,
+} from "@starlight/markdown-syntax";
 import { isOnEmbedControls } from "./embeds/index.ts";
 import { hostedLinkAt } from "./hosted-links.ts";
 

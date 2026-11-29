@@ -11,6 +11,7 @@
   "dependencies": {
     "@material/material-color-utilities": "catalog:",
     "@starlight/contracts": "workspace:*",
+    "@starlight/markdown-syntax": "workspace:*",
     "effect": "catalog:",
     "thumbhash": "catalog:"
   }

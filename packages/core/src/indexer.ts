@@ -1,9 +1,9 @@
-import type { EntryId, EntryRef, Project } from "@starlight/contracts";
+import { type EntryId, entryKey, type EntryRef, type Project } from "@starlight/contracts";
 import { Array as Arr, type Duration, Effect, Equal, FiberMap, Layer, Option, Ref, Stream } from "effect";
 import { EntryIndex } from "./entry-index.ts";
 import { type IgnoreMatcher, IgnoreRules } from "./ignore-rules.ts";
 import { keepRunning } from "./keep-running.ts";
-import { CheckpointStore, resync, type SourceChange, type SourceDriver } from "./ports.ts";
+import { type Checkpoint, CheckpointStore, resync, type SourceChange, type SourceDriver } from "./ports.ts";
 import { Projects } from "./projects.ts";
 import { SourceWatch } from "./source-watch.ts";
 
@@ -16,8 +16,6 @@ interface Root {
   readonly ref: EntryRef;
   readonly driver: SourceDriver;
 }
-
-const keyOf = ({ source, id }: EntryRef) => JSON.stringify([source, id]);
 
 const buried = (ignores: IgnoreMatcher, root: Root, id: EntryId) =>
   root.driver.trail(root.ref.id, id).some(({ name }) => ignores(name));
@@ -46,7 +44,9 @@ export const IndexerLive = Layer.effectDiscard(
       root: Root,
       directories: ReadonlyArray<EntryId>,
       deep: boolean,
+      checkpoint: Option.Option<Checkpoint>,
     ) {
+      yield* checkpoints.remove(root.ref);
       const roots = (yield* Ref.get(active)).flatMap(({ source, id }) =>
         source === root.ref.source ? [id] : [],
       );
@@ -62,29 +62,30 @@ export const IndexerLive = Layer.effectDiscard(
         frontier = synced.flatMap((result) => result.subdirectories);
       }
       yield* index.forget(root.ref.source, missing);
+      if (Option.isSome(checkpoint)) yield* checkpoints.save(root.ref, checkpoint.value);
     });
 
-    const reconcileChanges = (root: Root, changes: ReadonlyArray<SourceChange>) =>
-      Effect.flatMap(rules.matcher, (ignores) =>
-        reconcile(root, changedDirectories(root, ignores, changes), false),
-      );
+    const reconcileChanges = Effect.fnUntraced(function* (root: Root, changes: ReadonlyArray<SourceChange>) {
+      const directories = changedDirectories(root, yield* rules.matcher, changes);
+      if (directories.length === 0) return;
+      yield* reconcile(root, directories, false, yield* checkpoints.get(root.ref));
+    });
 
     const catchUp = Effect.fnUntraced(function* (root: Root) {
       const patterns = yield* rules.patterns;
-      const next = yield* Effect.option(root.driver.checkpoint(root.ref.id));
+      const next = Option.map(
+        yield* Effect.option(root.driver.checkpoint(root.ref.id)),
+        (token): Checkpoint => ({ token, patterns }),
+      );
       const saved = Option.filter(yield* checkpoints.get(root.ref), (checkpoint) =>
         Equal.equals(checkpoint.patterns, patterns),
       );
       const missed = Option.isSome(saved)
         ? yield* root.driver.changesSince(root.ref.id, saved.value.token)
         : resync;
-      yield* missed._tag === "Resync"
-        ? reconcile(root, [root.ref.id], true)
-        : reconcileChanges(root, [missed]);
-      yield* Option.match(next, {
-        onNone: () => checkpoints.remove(root.ref),
-        onSome: (token) => checkpoints.save(root.ref, { token, patterns }),
-      });
+      const deep = missed._tag === "Resync";
+      const directories = deep ? [root.ref.id] : changedDirectories(root, yield* rules.matcher, [missed]);
+      yield* reconcile(root, directories, deep, next);
     });
 
     const checkpointDue = (root: Root) =>
@@ -102,10 +103,7 @@ export const IndexerLive = Layer.effectDiscard(
             ? catchUp(root)
             : reconcileChanges(root, changes),
         ),
-        keepRunning(
-          `Indexing ${root.ref.id}`,
-          checkpoints.remove(root.ref).pipe(keepRunning(`Removing the checkpoint of ${root.ref.id}`)),
-        ),
+        keepRunning(`Indexing ${root.ref.id}`),
       );
 
     const resolve = (refs: Iterable<EntryRef>) =>
@@ -113,7 +111,7 @@ export const IndexerLive = Layer.effectDiscard(
         Effect.forEach(refs, (ref) =>
           Effect.option(Effect.map(projects.driverFor(ref.source), (driver): Root => ({ ref, driver }))),
         ),
-        (resolved) => new Map(Arr.getSomes(resolved).map((root) => [keyOf(root.ref), root])),
+        (resolved) => new Map(Arr.getSomes(resolved).map((root) => [entryKey(root.ref), root])),
       );
 
     const rootsOf = Effect.fnUntraced(function* (all: ReadonlyArray<Project>, ignores: IgnoreMatcher) {
@@ -141,7 +139,7 @@ export const IndexerLive = Layer.effectDiscard(
         remaining.map(({ ref }) => ref),
       );
       for (const [key, root] of previous.roots) {
-        if (next.has(key)) continue;
+        if (next.has(key) && ignores === previous.ignores) continue;
         yield* FiberMap.remove(fibers, key);
         yield* checkpoints.remove(root.ref);
         if (remaining.some((other) => covers(other, root))) continue;
@@ -151,7 +149,7 @@ export const IndexerLive = Layer.effectDiscard(
         );
       }
       for (const [key, root] of next) {
-        yield* FiberMap.run(fibers, key, { onlyIfMissing: ignores === previous.ignores })(follow(root));
+        yield* FiberMap.run(fibers, key, { onlyIfMissing: true })(follow(root));
       }
       yield* Ref.set(applied, { roots: next, ignores });
     });

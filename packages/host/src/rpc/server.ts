@@ -1,6 +1,7 @@
 import { type Actor, HostRpcs } from "@starlight/contracts";
 import {
   AgentProviders,
+  ChatImages,
   Chats,
   CurrentActor,
   Entries,
@@ -10,6 +11,7 @@ import {
   Git,
   GitHub,
   IgnoreRules,
+  Links,
   MediaLibrary,
   Projects,
   References,
@@ -27,8 +29,10 @@ const HandlersLive = HostRpcs.toLayer(
     const files = yield* Files;
     const media = yield* MediaLibrary;
     const agentProviders = yield* AgentProviders;
+    const chatImages = yield* ChatImages;
     const chats = yield* Chats;
     const ignoreRules = yield* IgnoreRules;
+    const links = yield* Links;
     const references = yield* References;
     const entrySearch = yield* EntrySearch;
     const usage = yield* Usage;
@@ -60,12 +64,15 @@ const HandlersLive = HostRpcs.toLayer(
         references.search(query, projectId, includeHidden, relativeTo),
       SearchEntries: ({ query, projectId }) => entrySearch.search(query, projectId),
       FilterEntries: ({ projectId, directory, query }) => entrySearch.filter(projectId, directory, query),
-      ListPresentProperties: ({ projectId, directory, where, includeHidden }) =>
-        entrySearch.presentProperties(projectId, directory, where, includeHidden),
+      ListPresentProperties: ({ projectId, directory, scope }) =>
+        entrySearch.presentProperties(projectId, directory, scope),
+      ListPropertyValues: ({ projectId, directory, query }) =>
+        entrySearch.propertyValues(projectId, directory, query),
       LocateEntry: ({ ref }) => references.locate(ref),
       GetIgnorePatterns: () => ignoreRules.patterns,
       SetIgnorePatterns: ({ patterns }) => ignoreRules.replace(patterns),
       ResolveLink: ({ base, path }) => references.resolve(base, path),
+      WatchLinkUpdates: () => links.updates,
       GetFileDetails: ({ projectId, file }) => files.details(projectId, file),
       WriteFile: ({ projectId, file, content, base }) => files.write(projectId, file, content, base),
       ListFavorites: ({ projectId }) => favorites.list(projectId),
@@ -92,7 +99,7 @@ const HandlersLive = HostRpcs.toLayer(
       InstallGitHubCli: () => gitHub.installCli,
       SignInGitHub: () => gitHub.signIn,
       CancelGitHubSetup: () => gitHub.cancelSetup,
-      ListChats: ({ projectId }) => chats.list(projectId),
+      ListChats: () => chats.list,
       GetChat: ({ chatId }) => chats.get(chatId),
       StartChat: ({ projectId, text, model, repositories }) =>
         chats.start(projectId, text, model, repositories),
@@ -101,6 +108,8 @@ const HandlersLive = HostRpcs.toLayer(
       RenameChat: ({ chatId, title }) => chats.rename(chatId, title),
       StopReply: ({ chatId }) => chats.stop(chatId),
       DeleteChats: ({ chatIds }) => chats.remove(chatIds),
+      GetChatImage: ({ chatId, image }) => chatImages.source(chatId, image),
+      SaveChatImage: ({ chatId, image, directory }) => chatImages.saveTo(chatId, image, directory),
       MarkChatRead: ({ chatId }) => chats.markRead(chatId),
       WatchChats: () => chats.listChanges,
       WatchChat: ({ chatId }) => chats.watch(chatId),

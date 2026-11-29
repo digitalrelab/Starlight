@@ -5,6 +5,7 @@ import {
   entryKey,
   entryReference,
   hasOneFolder,
+  ranksByColor,
 } from "@starlight/client";
 import { useStore } from "@starlight/store";
 import { useSuspenseQuery } from "@tanstack/react-query";
@@ -18,7 +19,7 @@ import {
 } from "@tanstack/react-router";
 import { DirectoryBreadcrumbs } from "#renderer/features/browser/directory-breadcrumbs.tsx";
 import {
-  directoryKey,
+  type DirectorySearch,
   parseDirectorySearch,
   toDirectory,
   toDirectorySearch,
@@ -27,137 +28,204 @@ import {
 } from "#renderer/features/navigation/directory-search.ts";
 import { directoryLink } from "#renderer/features/navigation/entry-links.ts";
 import { folderNameOf } from "#renderer/features/navigation/folder-names.ts";
-import { DirectoryView } from "#renderer/features/browser/directory-view.tsx";
+import {
+  filterRequest,
+  type FilterSearch,
+  parseFilterSearch,
+} from "#renderer/features/browser/filter-request.ts";
 import { layoutPreference } from "#renderer/features/browser/layout-preference.ts";
 import { LayoutSwitcher } from "#renderer/features/browser/layout-switcher.tsx";
-import { useListedEntries } from "#renderer/features/browser/listed-entries.ts";
-import { SortMenu } from "#renderer/features/browser/sort-controls.tsx";
-import { layouts } from "#renderer/features/browser/layouts/registry.ts";
+import { layouts, shownLayout } from "#renderer/features/browser/layouts/registry.ts";
+import { FilteredListing } from "#renderer/features/browser/listings/filtered-listing.tsx";
+import { FolderListing } from "#renderer/features/browser/listings/folder-listing.tsx";
+import type { ListingProps } from "#renderer/features/browser/listings/types.ts";
 import { DragLayer } from "#renderer/features/browser/moving/drag-layer.tsx";
-import { PanelView } from "#renderer/features/browser/panel/panel-view.tsx";
-import { useFoldersAhead } from "#renderer/features/browser/use-folders-ahead.ts";
+import { SortMenu } from "#renderer/features/browser/sort-controls.tsx";
+import { type SortControl, sortingPreference } from "#renderer/features/browser/sorting.ts";
 import { FavoriteButton } from "#renderer/features/favorites/favorite-controls.tsx";
+import { hiddenFiles } from "#renderer/features/files/hidden-files.ts";
+import type { Filter } from "#renderer/features/filters/filter.ts";
+import { AddToFilter, FilterBar } from "#renderer/features/filters/filter-bar.tsx";
+import { parseFilter } from "#renderer/features/filters/parse.ts";
+import { type FilterSource, FilterSourceContext } from "#renderer/features/filters/source.ts";
 import { PageError } from "#renderer/features/shell/page-error.tsx";
 import { PageHeader } from "#renderer/features/shell/page-header.tsx";
 import { FileViewer } from "#renderer/features/viewer/file-viewer.tsx";
-import { AddMountButton } from "#renderer/features/projects/add-mount-button.tsx";
 import { useStarlight } from "#renderer/lib/context.ts";
+import { startOfToday, useToday } from "#renderer/lib/days.ts";
 
 export const Route = createFileRoute("/_app/p/$projectId/")({
-  validateSearch: parseDirectorySearch,
-  loaderDeps: ({ search }) => ({ directory: toDirectory(search) }),
-  loader: async ({ context, params, deps }) => {
+  validateSearch: (search: Record<string, unknown>): DirectorySearch & FilterSearch => ({
+    ...parseDirectorySearch(search),
+    ...parseFilterSearch(search),
+  }),
+  loaderDeps: ({ search }) => ({
+    directory: toDirectory(search),
+    filter: search.filter ?? [],
+    sort: search.sort ?? null,
+  }),
+  loader: async ({ context, params: { projectId }, deps }) => {
     const { queryClient, queries } = context;
-    if (
-      !deps.directory &&
-      hasOneFolder(await queryClient.ensureQueryData(queries.project(params.projectId)))
-    ) {
-      const topLevel = queries.entries(params.projectId, null);
+    const { directory } = deps;
+    if (!directory && hasOneFolder(await queryClient.ensureQueryData(queries.project(projectId)))) {
+      const topLevel = queries.entries(projectId, null);
       const { entries } = await queryClient.fetchQuery({ ...topLevel, staleTime: 0 });
       const root = entries.find(({ kind }) => kind === "directory");
-      if (root) throw redirect({ ...directoryLink(params.projectId, root.ref), replace: true });
+      if (root) throw redirect({ ...directoryLink(projectId, root.ref), replace: true });
     }
-    await Promise.all([
-      queryClient.ensureQueryData(queries.entries(params.projectId, deps.directory)),
-      layouts[layoutPreference(params.projectId).get()].preload?.(context, params.projectId, deps.directory),
-    ]);
+    const request = filterRequest(deps, {
+      sorting: sortingPreference(projectId).get(),
+      includeHidden: hiddenFiles.get() === "show",
+      today: startOfToday(),
+    });
+    const prepare = async () => {
+      if (request)
+        await queryClient.ensureInfiniteQueryData(queries.filteredEntries(projectId, directory, request));
+      else if (layouts[layoutPreference(projectId).get()].needsMedia)
+        await queryClient.ensureQueryData(queries.media(projectId, directory));
+    };
+    await Promise.all([queryClient.ensureQueryData(queries.entries(projectId, directory)), prepare()]);
   },
   component: Browser,
   errorComponent: BrowserError,
 });
 
+const withFile =
+  ({ source, id }: EntryRef) =>
+  (search: DirectorySearch & FilterSearch) => ({ ...search, source, file: id });
+
 function Browser() {
   const { projectId } = Route.useParams();
-  const { directory } = Route.useLoaderDeps();
+  const { directory, filter, sort: chosen } = Route.useLoaderDeps();
   const file = toFile(Route.useSearch());
   const navigate = Route.useNavigate();
   const router = useRouter();
   const composing = useRouterState({ select: ({ location }) => location.state.composing });
+  const latestFilter = useRouterState({
+    select: ({ location }) => parseFilter(location.search.filter),
+    structuralSharing: true,
+  });
   const { queries } = useStarlight();
   const { data: project } = useSuspenseQuery(queries.project(projectId));
   const { data: listing, error, isFetching } = useSuspenseQuery(queries.entries(projectId, directory));
   const trail = listing.trail.map((crumb) => ({ ...crumb, name: folderNameOf(project, crumb) }));
-  const directoryName = trail.at(-1)?.name ?? project.name;
+  const name = trail.at(-1)?.name ?? project.name;
+  const sortings = sortingPreference(projectId);
+  const sorting = useStore(sortings);
+  const includeHidden = useStore(hiddenFiles) === "show";
+  const today = useToday();
+  const request = filterRequest({ filter, sort: chosen }, { sorting, includeHidden, today });
   const preference = layoutPreference(projectId);
-  const layout = useStore(preference);
-  const Layout = layouts[layout].component;
-  const listed = useListedEntries(projectId);
-  const entries = listed(listing);
+  const layoutId = shownLayout(useStore(preference), request !== null);
+  const layout = layouts[layoutId];
 
-  const showFile = (shown: EntryRef) => {
-    if (directory) void navigate({ search: toFileSearch(directory, shown), replace: true, state: true });
+  const ranks = request !== null && ranksByColor(request.where);
+  const sort: SortControl = ranks
+    ? {
+        ranks,
+        sorting: chosen,
+        sortBy: (next) =>
+          void navigate({
+            search: ({ sort: _sort, ...search }) => ({ ...search, ...(next && { sort: next }) }),
+            replace: true,
+          }),
+      }
+    : {
+        ranks,
+        sorting,
+        sortBy: (next) => {
+          if (next) sortings.set(next);
+        },
+      };
+
+  const commit = (next: Filter) =>
+    void navigate({
+      search: ({ filter: _filter, sort: kept, ...search }) =>
+        next.length === 0 ? search : { ...search, filter: next, ...(kept && { sort: kept }) },
+    });
+  const shownFilter = latestFilter.length > 0 ? latestFilter : filter;
+  const source: FilterSource = {
+    projectId,
+    directory,
+    filter: shownFilter,
+    scope: { where: request?.where ?? null, includeHidden },
+    commit,
   };
+
+  const showFile = (shown: EntryRef) =>
+    void navigate({ search: withFile(shown), replace: true, state: true });
   const openFile = (folder: EntryRef, opened: EntryRef) =>
     void navigate({ search: toFileSearch(folder, opened), state: { fromDirectory: true } });
   const openFolder = (folder: EntryRef | null) => void navigate({ search: toDirectorySearch(folder) });
   const leaveTo = (folder: EntryRef) => void navigate({ search: toDirectorySearch(folder), replace: true });
   const onOpen = (entry: Entry) => {
     if (entry.kind === "directory") openFolder(entry.ref);
-    else if (entry.kind === "file" && directory) openFile(directory, entry.ref);
+    else if (entry.kind === "file")
+      void navigate({ search: withFile(entry.ref), state: { fromDirectory: true } });
   };
-  const preloadFolder = (folder: EntryRef) => router.preloadRoute(directoryLink(projectId, folder));
-  const prefetch = (entry: Entry) => {
-    if (entry.kind === "directory") void preloadFolder(entry.ref);
-  };
-  useFoldersAhead(projectId, entries, preloadFolder);
   const closeViewer = () => {
     if (router.history.location.state.fromDirectory) router.history.back();
-    else void navigate({ search: toDirectorySearch(directory), replace: true });
+    else void navigate({ search: ({ file: _file, ...search }) => search, replace: true });
   };
 
   if (error && !isFetching) throw error;
 
+  const preloadFolder = (folder: EntryRef) => router.preloadRoute(directoryLink(projectId, folder));
+  const listingProps: ListingProps = {
+    project,
+    directory,
+    trail,
+    name,
+    file,
+    layout,
+    sort,
+    onOpen,
+    onIntent: (entry) => {
+      if (entry.kind === "directory") void preloadFolder(entry.ref);
+    },
+    renderViewer: (contents, shown) => (
+      <FileViewer
+        projectId={projectId}
+        name={name}
+        contents={contents}
+        file={shown}
+        composing={composing === entryKey(shown)}
+        onShow={showFile}
+        onClose={closeViewer}
+      />
+    ),
+  };
+
   return (
-    <>
+    <FilterSourceContext value={source}>
       <PageHeader
         actions={
           <>
-            <AddMountButton key={projectId} projectId={projectId} />
-            {layouts[layout].sortsByColumn ? null : <SortMenu projectId={projectId} />}
-            <LayoutSwitcher value={layout} onChange={preference.set} />
+            {filter.length === 0 ? <AddToFilter /> : null}
+            {layout.sortsByColumn && !ranks ? null : <SortMenu {...sort} />}
+            <LayoutSwitcher value={layoutId} filtering={request !== null} onChange={preference.set} />
           </>
         }
       >
         <DirectoryBreadcrumbs project={project} trail={trail} />
         {directory ? (
-          <FavoriteButton projectId={projectId} target={entryReference(directory)} name={directoryName} />
+          <FavoriteButton projectId={projectId} target={entryReference(directory)} name={name} />
         ) : null}
       </PageHeader>
-      {Layout ? (
-        <DirectoryView
-          key={directoryKey(directory)}
-          projectId={projectId}
-          directory={directory}
-          entries={entries}
-          layout={Layout}
-          shown={file}
-          onOpen={onOpen}
-          onIntent={prefetch}
-        />
+      {filter.length === 0 ? null : <FilterBar />}
+      {request ? (
+        <FilteredListing {...listingProps} request={request} onClear={() => commit([])} />
       ) : (
-        <PanelView
-          project={project}
-          directory={directory}
-          trail={trail}
-          shown={file}
+        <FolderListing
+          {...listingProps}
+          listing={listing}
+          preloadFolder={preloadFolder}
           onNavigate={openFolder}
           onOpenFile={openFile}
         />
       )}
       <DragLayer projectId={projectId} trail={trail} onLeave={leaveTo} />
-      {directory && file ? (
-        <FileViewer
-          projectId={projectId}
-          directory={directory}
-          directoryName={directoryName}
-          entries={listed(listing, file)}
-          file={file}
-          composing={composing === entryKey(file)}
-          onShow={showFile}
-          onClose={closeViewer}
-        />
-      ) : null}
-    </>
+    </FilterSourceContext>
   );
 }
 

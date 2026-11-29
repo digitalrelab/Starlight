@@ -1,8 +1,8 @@
-import { type Entry, type EntryRef, entryKey, type Media } from "@starlight/client";
+import { type Entry, entryKey, type Media } from "@starlight/client";
 import { clamp, ScrollArea } from "@starlight/ui";
 import { useVirtualizer } from "@tanstack/react-virtual";
-import { useEffect, useLayoutEffect, useRef } from "react";
-import { useStarlight } from "#renderer/lib/context.ts";
+import { useLayoutEffect, useRef } from "react";
+import { useLoadMore } from "#renderer/features/files/contents.ts";
 import { useElementWidth } from "#renderer/lib/use-element-width.ts";
 import { useRevealFocus } from "#renderer/lib/selection.ts";
 import { listProps } from "./events.ts";
@@ -13,7 +13,7 @@ import { DraftChip, FolderChip, TILE_CHROME, TILE_INSET, Tile, tileRenditionUrl 
 import { draftOf, fieldFor } from "./naming-slot.ts";
 import type { LayoutProps } from "./types.ts";
 import { useRenditionsAhead } from "#renderer/features/files/use-rendition.ts";
-import { useSuspenseDirectoryMedia } from "#renderer/features/files/directory-media.ts";
+import type { MediaByFile } from "#renderer/features/files/directory-media.ts";
 
 const TARGET_ROW_HEIGHT = 200;
 const MAX_ROW_HEIGHT = 320;
@@ -34,25 +34,16 @@ const leadingFolders = (entries: ReadonlyArray<Entry>) => {
 };
 
 const aspectOf = (media: Media | undefined) =>
-  media ? clamp(media.width / media.height, MIN_ASPECT, MAX_ASPECT) : ICON_TILE_ASPECT;
-
-const useMedia = (projectId: string, directory: EntryRef | null, entries: ReadonlyArray<Entry>) => {
-  const { subscriptions } = useStarlight();
-  const byFileId = useSuspenseDirectoryMedia(projectId, directory);
-  useEffect(
-    () => (directory ? subscriptions.media(projectId, directory) : undefined),
-    [subscriptions, projectId, directory],
-  );
-  return { byFileId, aspects: Float64Array.from(entries, (entry) => aspectOf(byFileId.get(entry.fileId))) };
-};
+  media ? clamp(media.thumbnail.width / media.thumbnail.height, MIN_ASPECT, MAX_ASPECT) : ICON_TILE_ASPECT;
 
 const useGridLayout = (
   entries: ReadonlyArray<Entry>,
-  { byFileId, aspects }: ReturnType<typeof useMedia>,
+  media: MediaByFile,
   width: number,
   drafting: boolean,
 ) => {
   const folderCount = leadingFolders(entries);
+  const aspects = Float64Array.from(entries, (entry) => aspectOf(media.get(entry.fileId)));
   const inner = Math.max(0, width - GUTTER * 2);
   const lead = drafting ? 1 : 0;
   const slots = shelve(folderCount + lead, {
@@ -83,7 +74,7 @@ const useGridLayout = (
   useRenditionsAhead(
     layout.rows.flatMap((row) =>
       entries.slice(row.start, row.end).flatMap((entry, offset) => {
-        const found = byFileId.get(entry.fileId);
+        const found = media.get(entry.fileId);
         return found ? [tileRenditionUrl(found, layout.width[row.start + offset] ?? 0, row.height)] : [];
       }),
     ),
@@ -91,20 +82,15 @@ const useGridLayout = (
   return layout;
 };
 
-export const GridLayout = ({
-  projectId,
-  directory,
-  entries,
-  selection,
-  naming,
-  scope,
-  onHover,
-  onOpen,
-}: LayoutProps) => {
+interface GridProps extends LayoutProps {
+  readonly media: MediaByFile;
+}
+
+const Grid = ({ contents, media, selection, naming, scope, onHover, onOpen }: GridProps) => {
+  const { entries, locationOf } = contents;
   const draft = draftOf(naming);
   const scrollRef = useRef<HTMLDivElement>(null);
   const width = useElementWidth(scrollRef);
-  const media = useMedia(projectId, directory, entries);
   const layout = useGridLayout(entries, media, width, draft !== null);
 
   const virtualizer = useVirtualizer({
@@ -122,6 +108,8 @@ export const GridLayout = ({
   useLayoutEffect(() => {
     virtualizer.measure();
   }, [virtualizer, layout]);
+
+  useLoadMore(layout.rows[virtualizer.range?.endIndex ?? 0]?.end ?? 0, contents);
 
   useRevealFocus(
     selection,
@@ -176,6 +164,7 @@ export const GridLayout = ({
                   left: layout.left[index] ?? 0,
                   width: layout.width[index] ?? 0,
                   height: row.height,
+                  location: locationOf?.(entry),
                   field: fieldFor(naming, key),
                   selection,
                   scope,
@@ -184,7 +173,7 @@ export const GridLayout = ({
                 return index < layout.folderCount ? (
                   <FolderChip key={key} {...cell} />
                 ) : (
-                  <Tile key={key} {...cell} media={media.byFileId.get(entry.fileId)} visible={visible} />
+                  <Tile key={key} {...cell} media={media.get(entry.fileId)} visible={visible} />
                 );
               })}
             </div>
@@ -193,4 +182,9 @@ export const GridLayout = ({
       </div>
     </ScrollArea>
   );
+};
+
+export const GridLayout = (props: LayoutProps) => {
+  const { media } = props.contents;
+  return media ? <Grid media={media} {...props} /> : <div className="flex-1" />;
 };

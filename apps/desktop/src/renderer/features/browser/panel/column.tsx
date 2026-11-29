@@ -81,11 +81,11 @@ export const Column = memo(
     const viewportRef = useRef<HTMLDivElement>(null);
     const { directory, trail } = place;
     useTrailTarget(cardRef, trail);
+    const trailOf = () => trail;
     const scope = useLatest({
-      directory,
+      trailOf,
       entries: entries ?? [],
       selection,
-      trail,
       onSpring: (folder: Entry) => {
         if (entryKey(folder.ref) !== openKey) controls.spring(place, folder);
       },
@@ -188,6 +188,7 @@ export const Column = memo(
       <ListingActions
         projectId={projectId}
         directory={directory}
+        trailOf={trailOf}
         entries={entries ?? []}
         selection={selection}
         disabled={!isCurrent}
@@ -237,7 +238,7 @@ const Row = memo(({ index, start, entry, token, field, isOpen, selection, scope 
     >
       <span {...dragLabel} className="flex min-w-0 flex-1 items-center gap-2">
         <EntryIcon kind={itemKindOf(entry)} token={token} />
-        {field ?? <EntryName name={entry.name} />}
+        {field ?? <EntryName entry={entry} />}
         <UnsavedMark entry={entry} />
       </span>
       {entry.kind === "directory" ? (

@@ -28,7 +28,7 @@ export const useDraftRepositories = (chatId: string, project: Project | null) =>
     ...queries.repositoryOptions(project?.id ?? ""),
     enabled: project !== null,
   });
-  if (chosen) return chosen;
+  if (project && chosen) return chosen;
   const [mount] = project && hasOneFolder(project) ? project.mounts : [];
   return options
     .filter(({ root }) => mount && entryKey(root) === entryKey(mount.root))

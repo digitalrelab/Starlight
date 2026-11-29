@@ -6,7 +6,7 @@ import { memo, type ReactNode } from "react";
 import { renditionUrl } from "#shared/renditions.ts";
 import { placeholderImage } from "#renderer/lib/placeholder.ts";
 import { reveal } from "#renderer/lib/reveal.ts";
-import { EntryName } from "#renderer/features/files/entry-name.tsx";
+import { PlacedName } from "#renderer/features/files/entry-name.tsx";
 import { UnsavedMark } from "#renderer/features/files/unsaved-mark.tsx";
 import { KindIcon, itemKindOf } from "#renderer/features/files/kind-icon.tsx";
 import { draggedStyle, dropTargetStyle } from "#renderer/features/browser/moving/marks.ts";
@@ -50,7 +50,7 @@ export const DraftChip = ({
 );
 
 export const FolderChip = memo(({ left, width, height, ...item }: CellProps) => {
-  const { entry, field } = item;
+  const { entry, location, field } = item;
   const { selected, props } = useItem(item);
   return (
     <div
@@ -69,7 +69,7 @@ export const FolderChip = memo(({ left, width, height, ...item }: CellProps) => 
       style={{ left, width, height }}
     >
       <KindIcon kind="folder" />
-      {field ?? <EntryName name={entry.name} />}
+      {field ?? <PlacedName entry={entry} location={location} />}
     </div>
   );
 });
@@ -80,7 +80,7 @@ interface TileProps extends CellProps {
 }
 
 export const Tile = memo(({ media, left, width, height, visible, ...item }: TileProps) => {
-  const { entry, field } = item;
+  const { entry, location, field } = item;
   const kind = itemKindOf(entry);
   const { selected, props } = useItem(item);
   return (
@@ -132,7 +132,7 @@ export const Tile = memo(({ media, left, width, height, visible, ...item }: Tile
       </div>
       <div className="flex shrink-0 items-center gap-1.5 px-1 text-sm" style={{ height: CAPTION_HEIGHT }}>
         <KindIcon kind={kind} size={14} />
-        {field ?? <EntryName name={entry.name} />}
+        {field ?? <PlacedName entry={entry} location={location} />}
         <UnsavedMark entry={entry} />
       </div>
     </div>

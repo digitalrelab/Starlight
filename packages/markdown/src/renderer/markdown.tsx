@@ -1,11 +1,20 @@
 import type { SyntaxNode } from "@lezer/common";
+import {
+  autolinkTextOf,
+  autolinkUrl,
+  CONTAINERS,
+  decodeEntity,
+  linkPartsOf,
+  type References,
+  referencesOf,
+  safeUrl,
+  targetOf,
+  unescape,
+} from "@starlight/markdown-syntax";
 import { cn } from "cn";
 import { createElement, Fragment, memo, type ReactNode, useState } from "react";
 import { CodeBlock } from "./code-block.tsx";
 import { createIncrementalParser } from "./parse.ts";
-import { CONTAINERS } from "#dialect.ts";
-import { autolinkTextOf, linkPartsOf, type References, referencesOf, targetOf } from "#links.ts";
-import { autolinkUrl, decodeEntity, safeUrl, unescape } from "#text.ts";
 
 export type RenderLink = (link: { readonly url: string; readonly label: ReactNode }) => ReactNode | undefined;
 
