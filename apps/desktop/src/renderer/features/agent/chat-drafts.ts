@@ -31,8 +31,6 @@ export const useDraftTitle = (chatId: string) =>
 
 export const useDraftChats = () => useStore(draftChats);
 
-const findDraftChat = (id: string) => draftChats.get().find((draft) => draft.id === id);
-
 export const discardDraftChat = (id: string) => {
   chatDraft(id).set("");
   draftRepositories(id).set(null);
@@ -47,8 +45,9 @@ export const discardProjectDrafts = (projectId: string) => {
 
 const keepDraftChat = (draft: DraftChat) => {
   if (isBlank(chatDraft(draft.id).get())) return discardDraftChat(draft.id);
-  const others = draftChats.get().filter(({ id }) => id !== draft.id);
-  const createdAt = findDraftChat(draft.id)?.createdAt ?? draft.createdAt;
+  const current = draftChats.get();
+  const others = current.filter(({ id }) => id !== draft.id);
+  const createdAt = current.find(({ id }) => id === draft.id)?.createdAt ?? draft.createdAt;
   draftChats.set([...others, { ...draft, createdAt }]);
 };
 
