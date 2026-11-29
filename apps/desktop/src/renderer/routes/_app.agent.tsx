@@ -12,5 +12,5 @@ export const Route = createFileRoute("/_app/agent")({
 function Agent() {
   const { draft } = Route.useSearch();
   usePrepareAgentProviders();
-  return <AgentPage key={draft} draftId={draft} />;
+  return <AgentPage draftId={draft} />;
 }

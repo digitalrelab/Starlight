@@ -37,7 +37,7 @@ export const AgentPage = ({ draftId }: { readonly draftId: string | undefined })
       <ScrollArea className="flex-1">
         <div className="mx-auto flex w-full max-w-2xl flex-col gap-6 px-6 pt-16 pb-6">
           <h1 className="text-center text-2xl font-medium text-default">What do you want to work on?</h1>
-          <NewChat draftId={draftId} />
+          <NewChat key={draftId} draftId={draftId} />
           <ChatList
             items={items}
             sectionOf={sectionOf}
