@@ -1,5 +1,18 @@
 # Changelog
 
+## [0.17.0](https://github.com/digitalrelab/Starlight/compare/v0.16.0...v0.17.0) (2026-11-29)
+
+
+### Features
+
+* **agent:** let agents edit files and run commands, and choose what needs your OK ([#248](https://github.com/digitalrelab/Starlight/issues/248)) ([01d4c39](https://github.com/digitalrelab/Starlight/commit/01d4c3973051b83d77ac8269cf195df40118b2eb))
+* **agent:** show bouncing dots while an image is generated, then grow them to reveal it ([#261](https://github.com/digitalrelab/Starlight/issues/261)) ([a960efd](https://github.com/digitalrelab/Starlight/commit/a960efd5617cab2454adf760d932a57fbf0cc09d))
+
+
+### Bug Fixes
+
+* **index:** keep files searchable when folders are replaced or hard-linked files move ([#262](https://github.com/digitalrelab/Starlight/issues/262)) ([2b47dce](https://github.com/digitalrelab/Starlight/commit/2b47dce4321fd31b1f0e7c4827dbcddf9b41ec1a))
+
 ## [0.16.0](https://github.com/digitalrelab/Starlight/compare/v0.15.0...v0.16.0) (2026-11-29)
 
 
