@@ -3,7 +3,6 @@ import {
   type Draft,
   type EntryTarget,
   entryTargetOf,
-  type FileId,
   type FileSource,
   type LinkedEntry,
 } from "@starlight/client";
@@ -21,14 +20,14 @@ export const isLinkedPicture = (linked: LinkedEntry | null | undefined): linked 
   linked != null && linked.source !== null && isPicture(mediaPresentationOf(linked.entry.name));
 
 type Found =
-  | { readonly _tag: "Image"; readonly image: FileId }
+  | Extract<ChatItem, { readonly _tag: "Image" }>
   | { readonly _tag: "Embed"; readonly url: string; readonly target: EntryTarget };
 
 const uniqueBy = <A>(items: ReadonlyArray<A>, keyOf: (item: A) => string) => [
   ...new Map(items.map((item) => [keyOf(item), item])).values(),
 ];
 
-const picturesIn = ({ parts }: Pick<ChatMessage, "parts">) =>
+const findPictures = (parts: ChatMessage["parts"]) =>
   parts.flatMap((part): ReadonlyArray<Found> => {
     switch (part._tag) {
       case "Image":
@@ -43,6 +42,14 @@ const picturesIn = ({ parts }: Pick<ChatMessage, "parts">) =>
     }
   });
 
+const foundIn = new WeakMap<ChatMessage["parts"], ReadonlyArray<Found>>();
+
+const picturesIn = ({ parts }: Pick<ChatMessage, "parts">) => {
+  const found = foundIn.get(parts) ?? findPictures(parts);
+  foundIn.set(parts, found);
+  return found;
+};
+
 export interface ChatPicture {
   readonly item: ChatItem;
   readonly linked: LinkedPicture | null;
@@ -54,8 +61,8 @@ export const useChatPictures = (
   draft: Draft | null,
 ): ReadonlyArray<ChatPicture> => {
   const { queries } = useStarlight();
-  const settled = messages.filter(({ role }) => role === "assistant").flatMap(picturesIn);
-  const found = uniqueBy([...settled, ...(draft ? picturesIn(draft) : [])], (picture) =>
+  const replies = messages.filter(({ role }) => role === "assistant");
+  const found = uniqueBy([...replies, ...(draft ? [draft] : [])].flatMap(picturesIn), (picture) =>
     picture._tag === "Image" ? picture.image : picture.url,
   );
   const base = projectId === null ? null : ({ _tag: "Project", id: projectId } as const);
