@@ -1,11 +1,12 @@
 import { Autocomplete, Dialog as BaseDialog } from "@base-ui/react";
 import { cn } from "cn";
 import { matchSorter, rankings } from "match-sorter";
-import type { ReactNode } from "react";
+import { createContext, type ReactNode, use } from "react";
 import { dialogOption, dialogRows } from "./dialog.ts";
 import { DialogFrame } from "./dialog-frame.tsx";
 import { ItemHint, ItemLeading } from "./list.tsx";
 import { ScrollArea } from "./scroll-area.tsx";
+import { useHasChanged } from "./use-has-changed.ts";
 
 export interface CommandItem {
   readonly key: string;
@@ -20,23 +21,32 @@ export interface CommandGroup {
   readonly items: ReadonlyArray<CommandItem>;
 }
 
-interface DialogProps {
-  readonly label: string;
-  readonly open: boolean;
-  readonly onOpenChange: (open: boolean) => void;
+const ViewChanged = createContext(false);
+
+interface ViewProps {
+  readonly view: string;
   readonly children: ReactNode;
 }
 
-const Dialog = ({ label, open, onOpenChange, children }: DialogProps) => (
+const View = ({ view, children }: ViewProps) => (
+  <ViewChanged value={useHasChanged(view)}>{children}</ViewChanged>
+);
+
+interface DialogProps extends ViewProps {
+  readonly label: string;
+  readonly open: boolean;
+  readonly onOpenChange: (open: boolean) => void;
+}
+
+const Dialog = ({ label, view, open, onOpenChange, children }: DialogProps) => (
   <BaseDialog.Root open={open} onOpenChange={onOpenChange}>
     <DialogFrame aria-label={label} className="w-160">
-      {children}
+      <View view={view}>{children}</View>
     </DialogFrame>
   </BaseDialog.Root>
 );
 
 interface RootProps {
-  readonly autoFocus: boolean;
   readonly placeholder: string;
   readonly query: string;
   readonly onQueryChange: (query: string) => void;
@@ -46,7 +56,7 @@ interface RootProps {
 
 const labelOf = (item: CommandItem) => item.label;
 
-const Root = ({ autoFocus, placeholder, query, onQueryChange, groups, onActivate }: RootProps) => (
+const Root = ({ placeholder, query, onQueryChange, groups, onActivate }: RootProps) => (
   <Autocomplete.Root
     inline
     open
@@ -61,7 +71,7 @@ const Root = ({ autoFocus, placeholder, query, onQueryChange, groups, onActivate
     itemToStringValue={labelOf}
   >
     <Autocomplete.Input
-      autoFocus={autoFocus}
+      autoFocus={use(ViewChanged)}
       aria-label={placeholder}
       placeholder={placeholder}
       className="h-14 shrink-0 bg-transparent px-dialog text-lg outline-none placeholder:text-subtlest"
