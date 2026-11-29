@@ -14,7 +14,7 @@ import { agentInstructionsFor, type AgentToolkit, type AgentWorkspace } from "@s
 import { Effect, Option } from "effect";
 import { isCoding } from "#adapters/agent.ts";
 import { makeStop } from "#adapters/stop-process.ts";
-import { actionOf, WORKSPACE_TOOLS } from "./actions.ts";
+import { actionOf, WEB_SEARCH, WORKSPACE_TOOLS } from "./actions.ts";
 import { isEffort } from "./models.ts";
 import { ALLOWED_TOOLS, isStarlightTool, makeToolServer } from "./tools.ts";
 
@@ -71,7 +71,8 @@ export const openSession = async (
 
   const review: HookCallback = async (event) => {
     if (event.hook_event_name !== "PreToolUse" || event.tool_name === "Read") return {};
-    const decision = isStarlightTool(event.tool_name) ? "allow" : "ask";
+    const allowed = isStarlightTool(event.tool_name) || event.tool_name === WEB_SEARCH;
+    const decision = allowed ? "allow" : "ask";
     if (decision === "ask") directories.set(event.tool_use_id, event.cwd);
     return { hookSpecificOutput: { hookEventName: "PreToolUse", permissionDecision: decision } };
   };
@@ -88,14 +89,14 @@ export const openSession = async (
   const permissions = Option.match(initial, {
     onNone: () => ({
       cwd: workingDirectory,
-      tools: [],
-      allowedTools: ALLOWED_TOOLS,
+      tools: [WEB_SEARCH],
+      allowedTools: [...ALLOWED_TOOLS, WEB_SEARCH],
       permissionMode: "dontAsk" as const,
     }),
     onSome: ({ directory, folders }) => ({
       cwd: directory,
       additionalDirectories: [...folders],
-      tools: WORKSPACE_TOOLS,
+      tools: [...WORKSPACE_TOOLS, WEB_SEARCH],
       permissionMode: "default" as const,
       canUseTool,
       hooks: { PreToolUse: [{ hooks: [review] }] },

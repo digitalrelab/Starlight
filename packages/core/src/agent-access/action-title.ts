@@ -7,10 +7,20 @@ import {
   type StepTitle,
 } from "@starlight/contracts";
 import { markdownLink, phrase, plain } from "#agent-tools/tool.ts";
+import type { WebLookup } from "#ports.ts";
 import { shorten } from "#shorten.ts";
 
 const COMMAND_LIMIT = 2000;
-const FILES_SHOWN = 3;
+const LOOKUP_LIMIT = 200;
+const ITEMS_SHOWN = 3;
+
+const quoted = (value: string) => `“${plain(value)}”`;
+
+const listed = (items: ReadonlyArray<string>, titleOf: (item: string) => string) => {
+  const shown = items.slice(0, ITEMS_SHOWN).map(titleOf).join(", ");
+  const more = items.length - ITEMS_SHOWN;
+  return more > 0 ? `${shown} and ${more} more` : shown;
+};
 
 export const commandTitle = (command: string, withSecrets: boolean): StepTitle => ({
   _tag: "Command",
@@ -23,17 +33,23 @@ export const actionTitle = (action: AgentAction, isInProject: (ref: EntryRef) =>
     const ref = localRef(path);
     return isInProject(ref)
       ? markdownLink(entryName(ref), referenceUrl({ _tag: "Entry", ref }))
-      : `“${plain(path)}”`;
+      : quoted(path);
   };
   switch (action._tag) {
     case "Command":
       return commandTitle(action.command, false);
     case "Read":
       return phrase("Read", fileTitle(action.file));
-    case "Edit": {
-      const shown = action.files.slice(0, FILES_SHOWN).map(fileTitle).join(", ");
-      const more = action.files.length - FILES_SHOWN;
-      return phrase("Edit", more > 0 ? `${shown} and ${more} more` : shown);
-    }
+    case "Edit":
+      return phrase("Edit", listed(action.files, fileTitle));
   }
+};
+
+export const webLookupTitle = (lookup: WebLookup): StepTitle => {
+  const titleOf = (value: string) => quoted(shorten(value, LOOKUP_LIMIT));
+  if (lookup._tag === "Page") return phrase("Read", titleOf(lookup.url));
+  return phrase(
+    "Search",
+    lookup.queries.length === 0 ? "the web" : `the web for ${listed(lookup.queries, titleOf)}`,
+  );
 };

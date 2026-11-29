@@ -56,7 +56,7 @@ import {
   type StoredChat,
 } from "./ports.ts";
 import { Approvals } from "./agent-access/approvals.ts";
-import { actionTitle } from "./agent-access/action-title.ts";
+import { actionTitle, webLookupTitle } from "./agent-access/action-title.ts";
 import { AgentWorkspaces } from "./agent-access/workspaces.ts";
 import { AgentTools } from "./agent-tools/agent-tools.ts";
 import { ChatImages } from "./chat-images.ts";
@@ -145,6 +145,20 @@ const changeOf = (
         id: event.id,
         ...step,
       }));
+    case "WebLookupStarted":
+      return Effect.succeed({
+        _tag: "ToolStarted",
+        id: event.id,
+        title: webLookupTitle(event.lookup),
+        action: "Web",
+      });
+    case "WebLookupFinished":
+      return Effect.succeed({
+        _tag: "ToolFinished",
+        id: event.id,
+        failed: false,
+        title: webLookupTitle(event.lookup),
+      });
     case "ToolFinished": {
       const { edits, ...finished } = event;
       return edits.length === 0

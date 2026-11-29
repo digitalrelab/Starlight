@@ -62,7 +62,7 @@ const handshake = async (server: AppServer, workingDirectory: string): Promise<C
     permissions,
     isolation: {
       notify: [],
-      web_search: "disabled",
+      web_search: "cached",
       project_doc_max_bytes: 0,
       developer_instructions: "",
       ...off([
