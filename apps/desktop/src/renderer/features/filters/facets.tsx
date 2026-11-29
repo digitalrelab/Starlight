@@ -15,7 +15,7 @@ import {
   entryRefOf,
   PROPERTIES,
   type PropertyDefinition,
-  type PropertyKey,
+  PropertyKey,
   type PropertyValue,
   type RangeField,
 } from "@starlight/client";
@@ -23,7 +23,7 @@ import { COLOR_FAMILIES, shadeNamed } from "@starlight/color";
 import type { Glyph, IconProps } from "@starlight/ui";
 import { isItemKind, itemKinds, KindIcon, kindLabelOf } from "#renderer/features/files/kind-icon.tsx";
 import { daysFrom } from "#renderer/lib/days.ts";
-import { type FacetKey, FILE_FACET_KEYS, type FileFacetKey } from "./filter.ts";
+import type { FacetKey, FileFacetKey } from "./filter.ts";
 import { DAYS, DURATIONS, exactly, NUMBERS, type Ranges, rangesOf } from "./ranges.ts";
 
 export interface Choice {
@@ -83,11 +83,12 @@ const PERIODS = [
   { value: "365d", label: "Last year", days: 365 },
 ];
 
-const CHECKED = "true";
+const YES = "true";
+const NO = "false";
 
 const PRESENCE = [
-  { value: CHECKED, label: "Yes" },
-  { value: "false", label: "No" },
+  { value: YES, label: "Yes" },
+  { value: NO, label: "No" },
 ];
 
 const rangeCondition =
@@ -209,21 +210,23 @@ const PROPERTY_FACETS: Readonly<
       icon: CheckmarkSquare02Icon,
       multiple: false,
       ...oneOf(PRESENCE),
-      conditionOf: (value) =>
-        PRESENCE.every((choice) => choice.value !== value)
-          ? null
-          : value === CHECKED
-            ? checked
-            : { _tag: "Not", condition: checked },
+      conditionOf: (value) => {
+        if (value === YES) return checked;
+        return value === NO ? { _tag: "Not", condition: checked } : null;
+      },
     };
   },
 };
 
-const isFileFacet = (key: FacetKey): key is FileFacetKey =>
-  FILE_FACET_KEYS.some((fileKey) => fileKey === key);
+const propertyFacets = Object.fromEntries(
+  PropertyKey.literals.map((key) => {
+    const definition = PROPERTIES[key];
+    return [key, PROPERTY_FACETS[definition.type](key, definition)];
+  }),
+) as Record<PropertyKey, Facet>;
 
-export const facetOf = (key: FacetKey): Facet => {
-  if (isFileFacet(key)) return FILE_FACETS[key];
-  const definition = PROPERTIES[key];
-  return PROPERTY_FACETS[definition.type](key, definition);
-};
+const FACETS: Readonly<Record<FacetKey, Facet>> = { ...FILE_FACETS, ...propertyFacets };
+
+export const facetKeys = Object.keys(FACETS) as ReadonlyArray<FacetKey>;
+
+export const facetOf = (key: FacetKey) => FACETS[key];

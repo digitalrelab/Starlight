@@ -1,9 +1,20 @@
 import { FilterRemoveIcon } from "@hugeicons-pro/core-stroke-rounded";
-import type { FilterRequest } from "@starlight/client";
+import type { EntryRef, FilterRequest } from "@starlight/client";
 import { Button, Menu } from "@starlight/ui";
 import { DirectoryView } from "#renderer/features/browser/directory-view.tsx";
+import type { Contents } from "#renderer/features/files/contents.ts";
 import { useFilteredContents, useWithOpened } from "./filtered-contents.ts";
 import type { ListingProps } from "./types.ts";
+
+interface OpenedProps extends Pick<ListingProps, "renderViewer"> {
+  readonly contents: Contents;
+  readonly file: EntryRef;
+}
+
+const Opened = ({ contents, file, renderViewer }: OpenedProps) => {
+  const viewed = useWithOpened(contents, file);
+  return viewed ? renderViewer(viewed) : null;
+};
 
 interface Props extends ListingProps {
   readonly request: FilterRequest;
@@ -26,7 +37,6 @@ export const FilteredListing = ({
 }: Props) => {
   const projectId = project.id;
   const contents = useFilteredContents({ projectId, directory, name, depth: trail.length, request });
-  const viewed = useWithOpened(contents, file);
   return (
     <>
       {layout.component ? (
@@ -55,7 +65,7 @@ export const FilteredListing = ({
           onIntent={onIntent}
         />
       ) : null}
-      {file && viewed ? renderViewer(viewed) : null}
+      {file ? <Opened contents={contents} file={file} renderViewer={renderViewer} /> : null}
     </>
   );
 };

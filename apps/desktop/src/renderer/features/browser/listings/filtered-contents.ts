@@ -49,11 +49,11 @@ export const useFilteredContents = ({
   };
 };
 
-export const useWithOpened = (contents: Contents, opened: EntryRef | null): Contents | null => {
+export const useWithOpened = (contents: Contents, opened: EntryRef): Contents | null => {
   const { queries } = useStarlight();
   const { data: located, isError } = useQuery(queries.locatedEntry(opened));
   const { entries, folderOf } = contents;
-  const openedKey = opened && entryKey(opened);
+  const openedKey = entryKey(opened);
   const listedAt = entries.findIndex(({ ref }) => entryKey(ref) === openedKey);
   const [shownAt, setShownAt] = useState(0);
   if (listedAt >= 0 && listedAt !== shownAt) setShownAt(listedAt);

@@ -193,12 +193,19 @@ const Panel = ({ trigger, children }: PanelProps) => (
   </BaseMenu.SubmenuRoot>
 );
 
-const PanelAction = (props: Omit<ComponentProps<typeof BaseMenu.Item>, "className" | "render">) => (
+interface SubmitProps {
+  readonly disabled: boolean;
+  readonly children: ReactNode;
+}
+
+const Submit = ({ disabled, children }: SubmitProps) => (
   <BaseMenu.Item
-    render={<Button intent="secondary" disabled={props.disabled ?? false} className="self-end" />}
     nativeButton
-    {...props}
-  />
+    disabled={disabled}
+    render={<Button type="submit" intent="secondary" disabled={disabled} className="self-end" />}
+  >
+    {children}
+  </BaseMenu.Item>
 );
 
 interface ItemProps extends Omit<ComponentProps<typeof BaseMenu.Item>, "className"> {
@@ -351,6 +358,6 @@ export const Menu = {
   Submenu,
   SubmenuTrigger,
   Panel,
-  PanelAction,
+  Submit,
 };
 export const ContextMenu = { Root: ContextRoot, Trigger: ContextTrigger, Popup: ContextPopup };

@@ -1,5 +1,5 @@
 import { Input, Menu, RangeCalendar } from "@starlight/ui";
-import { useRef, useState } from "react";
+import { useState } from "react";
 import { dayOf, startOfDay, useToday } from "#renderer/lib/days.ts";
 import type { CustomRange } from "./facets.tsx";
 import type { RangeDraft } from "./ranges.ts";
@@ -46,13 +46,12 @@ const EDITORS = { days: DayRange, amounts: AmountRange };
 
 interface Props {
   readonly custom: CustomRange;
-  readonly current: string | undefined;
+  readonly current: string;
   readonly onApply: (value: string) => void;
 }
 
 export const RangeEditor = ({ custom: { kind, ranges }, current, onApply }: Props) => {
-  const [draft, setDraft] = useState(() => (current === undefined ? null : ranges.draftOf(current)) ?? EMPTY);
-  const apply = useRef<HTMLDivElement>(null);
+  const [draft, setDraft] = useState(() => ranges.draftOf(current) ?? EMPTY);
   const value = ranges.compose(draft);
   const Editor = EDITORS[kind];
   return (
@@ -60,19 +59,11 @@ export const RangeEditor = ({ custom: { kind, ranges }, current, onApply }: Prop
       className="flex flex-col gap-3"
       onSubmit={(event) => {
         event.preventDefault();
-        apply.current?.click();
+        if (value !== null) onApply(value);
       }}
     >
       <Editor draft={draft} onChange={setDraft} />
-      <Menu.PanelAction
-        ref={apply}
-        disabled={value === null}
-        onClick={() => {
-          if (value !== null) onApply(value);
-        }}
-      >
-        {value === null ? "Apply" : ranges.labelOf(value)}
-      </Menu.PanelAction>
+      <Menu.Submit disabled={value === null}>{value === null ? "Apply" : ranges.labelOf(value)}</Menu.Submit>
     </form>
   );
 };

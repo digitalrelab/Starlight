@@ -1,13 +1,10 @@
-import type { Crumb, EntryBatch, MoveRequest } from "@starlight/client";
+import type { Crumb, MoveRequest } from "@starlight/client";
 import { toastFailure, toasts } from "@starlight/ui";
 import { useMutation } from "@tanstack/react-query";
 import { useStarlight } from "#renderer/lib/context.ts";
 import { toastUnmoved } from "#renderer/features/browser/toast-unmoved.ts";
 import { formatItems } from "#renderer/lib/format.ts";
-import { batchesOutside, type Carried } from "./transfer.ts";
-
-const countOf = (batches: ReadonlyArray<EntryBatch>) =>
-  batches.reduce((total, { entries }) => total + entries.length, 0);
+import { batchesOutside, type Carried, countOf } from "./transfer.ts";
 
 export const useMoveEntries = (projectId: string) => {
   const { mutations } = useStarlight();

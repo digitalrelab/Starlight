@@ -1,15 +1,12 @@
-import { PropertyKey } from "@starlight/client";
-import { facetOf } from "./facets.tsx";
-import { type FacetKey, FILE_FACET_KEYS, type Filter, type Item, type Rule } from "./filter.ts";
-
-const FACET_KEYS: ReadonlyArray<FacetKey> = [...FILE_FACET_KEYS, ...PropertyKey.literals];
+import { facetKeys, facetOf } from "./facets.tsx";
+import type { Filter, Item, Rule } from "./filter.ts";
 
 const parseJoin = (join: unknown) => (join === "or" ? "or" : "and");
 
 const parseRule = (raw: unknown): ReadonlyArray<Rule> => {
   if (typeof raw !== "object" || raw === null) return [];
   const { facet: name, values, negated, join } = raw as Record<string, unknown>;
-  const key = FACET_KEYS.find((candidate) => candidate === name);
+  const key = facetKeys.find((candidate) => candidate === name);
   if (!key || !Array.isArray(values)) return [];
   const { multiple, conditionOf } = facetOf(key);
   const accepted = [...new Set<unknown>(values)].filter(

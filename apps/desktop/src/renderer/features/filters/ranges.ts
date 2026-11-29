@@ -69,7 +69,7 @@ export const DAYS: Bounds = {
 
 const encode = (low: string, high: string) => `${low}${SEPARATOR}${high}`;
 
-const draftOf = (value: string): RangeDraft | null => {
+const splitRange = (value: string): RangeDraft | null => {
   const [low, high, ...rest] = value.split(SEPARATOR);
   return low === undefined || high === undefined || rest.length > 0 || low + high === ""
     ? null
@@ -82,7 +82,7 @@ export const exactly = (bound: string) => encode(bound, bound);
 
 export const rangesOf = ({ parse, from, to, format, draft, above, below }: Bounds) => {
   const read = (value: string): Range | null => {
-    const bounds = draftOf(value);
+    const bounds = splitRange(value);
     if (!bounds) return null;
     const min = bounds.low === "" ? null : from(bounds.low);
     const max = bounds.high === "" ? null : to(bounds.high);
@@ -90,9 +90,12 @@ export const rangesOf = ({ parse, from, to, format, draft, above, below }: Bound
     return isBound(min) && isBound(max) && isOrdered ? { min, max } : null;
   };
 
+  const parseBound = (text: string) => (text.trim() === "" ? "" : parse(text.trim()));
+
   const compose = (typed: RangeDraft) => {
-    const [low, high] = [typed.low, typed.high].map((text) => (text.trim() === "" ? "" : parse(text.trim())));
-    if (low == null || high == null) return null;
+    const low = parseBound(typed.low);
+    const high = parseBound(typed.high);
+    if (low === null || high === null) return null;
     const value = encode(low, high);
     return read(value) ? value : null;
   };
@@ -101,7 +104,7 @@ export const rangesOf = ({ parse, from, to, format, draft, above, below }: Bound
     read,
     compose,
     draftOf: (value: string): RangeDraft | null => {
-      const bounds = draftOf(value);
+      const bounds = splitRange(value);
       return (
         bounds && {
           low: bounds.low === "" ? "" : draft(bounds.low),
@@ -110,7 +113,7 @@ export const rangesOf = ({ parse, from, to, format, draft, above, below }: Bound
       );
     },
     labelOf: (value: string) => {
-      const bounds = draftOf(value);
+      const bounds = splitRange(value);
       if (!bounds) return value;
       const { low, high } = bounds;
       if (low === "") return `${format(high)} ${below}`;

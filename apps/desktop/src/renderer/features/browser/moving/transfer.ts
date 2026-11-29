@@ -40,6 +40,9 @@ export const carriedOf = (data: Data) => data[CARRIED] as Carried | undefined;
 export const destinationOf = (target: DropTargetRecord | undefined) =>
   target?.data[DESTINATION] as Destination | undefined;
 
+export const countOf = (batches: ReadonlyArray<EntryBatch>) =>
+  batches.reduce((total, { entries }) => total + entries.length, 0);
+
 export const batchHolding = (carried: Carried, trail: ReadonlyArray<Crumb>) =>
   carried.find(({ keys }) => trail.some(({ ref }) => keys.has(entryKey(ref))));
 

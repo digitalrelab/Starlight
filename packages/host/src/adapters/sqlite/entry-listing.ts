@@ -124,9 +124,10 @@ export const propertyValues = Effect.fnUntraced(function* (
   const rows = yield* sql`
     SELECT value FROM properties
     WHERE ${sql.and([
-      sql`key = ${key}`,
+      ...(candidates
+        ? [sql`file_id IN (SELECT file_id FROM entries WHERE ${candidates})`, sql`+key = ${key}`]
+        : [sql`key = ${key}`]),
       ...(text === "" ? [] : [containing(sql, text)]),
-      ...(candidates ? [sql`file_id IN (SELECT file_id FROM entries WHERE ${candidates})`] : []),
     ])}
     GROUP BY value
     ORDER BY count(*) DESC, value

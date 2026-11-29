@@ -27,7 +27,7 @@ interface CustomRangeItemProps {
   readonly onApply: (value: string) => void;
 }
 
-export const CustomRangeItem = ({ facet: { custom }, current, onApply }: CustomRangeItemProps) => {
+export const CustomRangeItem = ({ facet: { custom }, current = "", onApply }: CustomRangeItemProps) => {
   if (!custom) return null;
   const { label, icon } = CUSTOM_ENTRIES[custom.kind];
   return (

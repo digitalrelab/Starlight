@@ -141,10 +141,10 @@ const createQueries = (client: StarlightClient) => ({
       queryFn: () => client.files.details(projectId, ref),
     }),
 
-  locatedEntry: (ref: EntryRef | null) =>
+  locatedEntry: (ref: EntryRef) =>
     queryOptions({
-      queryKey: [...linksKey, "located", ref && entryKey(ref)],
-      queryFn: ref ? () => client.entries.locate(ref) : skipToken,
+      queryKey: [...linksKey, "located", entryKey(ref)],
+      queryFn: () => client.entries.locate(ref),
     }),
 
   favorites: (projectId: string) =>
@@ -300,7 +300,7 @@ const cacheProject = (queryClient: QueryClient, queries: Queries, project: Proje
   });
 };
 
-const refreshDirectories = (
+const refreshListings = (
   queryClient: QueryClient,
   queries: Queries,
   projectId: string,
@@ -516,7 +516,7 @@ const createMutations = (client: StarlightClient, queryClient: QueryClient, quer
       mutationFn: (root: EntryRef) => client.projects.addMount(projectId, root),
       onSuccess: (project) => {
         cacheProject(queryClient, queries, project);
-        return refreshDirectories(queryClient, queries, projectId, [null]);
+        return refreshListings(queryClient, queries, projectId, [null]);
       },
     }),
 
@@ -528,7 +528,7 @@ const createMutations = (client: StarlightClient, queryClient: QueryClient, quer
           ? client.entries.rename(request.projectId, request.entry, request.sourceKey, request.name)
           : client.entries.create(request.projectId, request.directory, request.name, request.kind),
       onSettled: (_named, error, { projectId, directory }) => {
-        const refreshed = refreshDirectories(queryClient, queries, projectId, [directory]);
+        const refreshed = refreshListings(queryClient, queries, projectId, [directory]);
         return error ? undefined : refreshed;
       },
     }),
@@ -548,7 +548,7 @@ const createMutations = (client: StarlightClient, queryClient: QueryClient, quer
         );
       },
       onSettled: (_outcome, _error, { directory, into }) => {
-        void refreshDirectories(queryClient, queries, projectId, [into, directory]);
+        void refreshListings(queryClient, queries, projectId, [into, directory]);
       },
     }),
 
@@ -556,7 +556,7 @@ const createMutations = (client: StarlightClient, queryClient: QueryClient, quer
     mutationOptions({
       mutationFn: ({ directory, entries }: EntryBatch) => client.entries.trash(projectId, directory, entries),
       onSettled: (_outcome, _error, { directory }) =>
-        refreshDirectories(queryClient, queries, projectId, [directory]),
+        refreshListings(queryClient, queries, projectId, [directory]),
     }),
 
   removeMount: (projectId: string) =>
