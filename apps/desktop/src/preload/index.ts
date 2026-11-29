@@ -9,6 +9,9 @@ window.addEventListener("message", (event) => {
   if (event.data?.type === Channel.colorScheme) ipcRenderer.send(Channel.colorScheme, event.data.scheme);
   if (event.data?.type === Channel.prompt) ipcRenderer.send(Channel.prompt, event.data.open === true);
   if (event.data?.type === Channel.historyRequest) ipcRenderer.send(Channel.historyRequest);
+  if (event.data?.type === Channel.editsSettled) {
+    ipcRenderer.send(Channel.editsSettled, Number(event.data.stuck));
+  }
   if (event.data?.type === Channel.zoom) {
     const factor: unknown = event.data.factor;
     if (typeof factor === "number" && Number.isFinite(factor) && factor > 0) webFrame.setZoomFactor(factor);
@@ -25,6 +28,10 @@ ipcRenderer.on(Channel.history, (_event, availability) => {
 
 ipcRenderer.on(Channel.zoomStep, (_event, step) => {
   window.postMessage({ type: Channel.zoomStep, step }, "*");
+});
+
+ipcRenderer.on(Channel.settleEdits, () => {
+  window.postMessage({ type: Channel.settleEdits }, "*");
 });
 
 for (const type of PAGE_COMMANDS) {

@@ -4,39 +4,24 @@ import {
   MoreHorizontalIcon,
   PencilEdit02Icon,
 } from "@hugeicons-pro/core-stroke-rounded";
-import { type EntryTarget, type LinkBase, type LinkedEntry, linkTargetOf } from "@starlight/client";
+import { type EntryTarget, entryTargetOf, type LinkBase, type LinkedEntry } from "@starlight/client";
 import { EMBED_CONTROLS, embedBlocks, type EmbedLink, isOnEmbedControls } from "@starlight/markdown/editor";
 import { cn, ContextMenu, IconButton, Menu } from "@starlight/ui";
 import { keepPreviousData, useQuery } from "@tanstack/react-query";
 import { useNavigate } from "@tanstack/react-router";
-import { type CSSProperties, type MouseEvent, type ReactNode, useState } from "react";
+import { type MouseEvent, useState } from "react";
 import { LinkPortals } from "#renderer/features/editor/link-portals.tsx";
 import { EntryIcon } from "#renderer/features/files/entry-icon.tsx";
 import { entryLink } from "#renderer/features/navigation/entry-links.ts";
 import { itemKindOf, KindIcon } from "#renderer/features/files/kind-icon.tsx";
 import { useStarlight } from "#renderer/lib/context.ts";
-import { fittedSize } from "#renderer/lib/fitted-size.ts";
-import { Audio, Picture, Video } from "./media.tsx";
-import { embeddedPictureUrl, mediaPresentationOf } from "./presentation.ts";
-
-const PICTURE_WIDTH = 640;
-const MAX_HEIGHT = 480;
-const UNKNOWN_DIMENSIONS = { width: 16, height: 9 };
+import { embedSize, type Look, pictureLook } from "./embed-look.tsx";
+import { Audio, Video } from "./media.tsx";
+import { mediaPresentationOf } from "./presentation.ts";
 
 const card = "flex items-center gap-2 bg-neutral px-3 py-2";
 
 const controls = { [EMBED_CONTROLS]: "" };
-
-const targetOf = (url: string): EntryTarget | undefined => {
-  const target = linkTargetOf(url);
-  return target?._tag === "Chat" ? undefined : target;
-};
-
-interface Look {
-  readonly className?: string;
-  readonly style?: CSSProperties;
-  readonly content: ReactNode;
-}
 
 const unavailable = (message: string): Look => ({
   className: cn(card, "text-subtlest"),
@@ -65,11 +50,10 @@ const lookOf = (linked: LinkedEntry, label: string): Look => {
   const { source, entry } = linked;
   const presentation = source ? mediaPresentationOf(entry.name) : undefined;
   if (!source || !presentation) return cardOf(linked);
-  const size = fittedSize(source.dimensions ?? UNKNOWN_DIMENSIONS, MAX_HEIGHT);
   switch (presentation) {
     case "video":
       return {
-        style: size,
+        style: embedSize(source.dimensions),
         content: (
           <div {...controls} className="size-full">
             <Video source={source} />
@@ -87,17 +71,7 @@ const lookOf = (linked: LinkedEntry, label: string): Look => {
       };
     case "image":
     case "rendition":
-      return {
-        style: { ...size, maxWidth: source.dimensions?.width },
-        content: (
-          <Picture
-            key={source.token}
-            name={label || entry.name}
-            source={source}
-            url={embeddedPictureUrl(source, entry.name, PICTURE_WIDTH)}
-          />
-        ),
-      };
+      return pictureLook(entry, source, label);
   }
 };
 
@@ -188,14 +162,14 @@ const Embed = ({ base, target, embed, editable }: EmbedProps) => {
 };
 
 export const useEmbeds = (base: LinkBase, editable: boolean) => {
-  const [{ extension, hosts }] = useState(() => embedBlocks((url) => targetOf(url) !== undefined));
+  const [{ extension, hosts }] = useState(() => embedBlocks((url) => entryTargetOf(url) !== undefined));
   return {
     extension,
     element: (
       <LinkPortals
         hosts={hosts}
         render={(embed) => {
-          const target = targetOf(embed.url);
+          const target = entryTargetOf(embed.url);
           return target && <Embed base={base} target={target} embed={embed} editable={editable} />;
         }}
       />

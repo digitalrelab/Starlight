@@ -8,6 +8,7 @@ import {
 } from "@codemirror/state";
 import { EditorView } from "@codemirror/view";
 import { type HostedLink, inlineLinkOf } from "#editor/hosted-links.ts";
+import { linkPartsOf } from "#links.ts";
 
 export const EMBED_OPENER = "![";
 
@@ -73,7 +74,7 @@ const embedAt = (state: EditorState, opening: number): EmbedLine | undefined => 
   const isBlank = (start: number, end: number) => state.sliceDoc(start, end).trim() === "";
   if (!isBlank(Math.max(from, paragraph.from), image.from) || !isBlank(image.to, to)) return undefined;
   const link = inlineLinkOf(state, image);
-  const target = image.getChild("URL");
+  const target = linkPartsOf(image)?.destination;
   return link && target
     ? {
         from,
