@@ -38,9 +38,10 @@ interface Props {
   readonly contentKey: string | null;
   readonly children: ReactNode;
   readonly onHeightChange: (height: number) => void;
+  readonly onClosed: () => void;
 }
 
-export const ComposerTray = ({ open, contentKey, children, onHeightChange }: Props) => {
+export const ComposerTray = ({ open, contentKey, children, onHeightChange, onClosed }: Props) => {
   const [initialKey] = useState(contentKey);
 
   const panel = useRef<HTMLDivElement>(null);
@@ -67,6 +68,13 @@ export const ComposerTray = ({ open, contentKey, children, onHeightChange }: Pro
     const observer = new ResizeObserver(() => flushSync(() => measure()));
     observer.observe(panel.current);
     return () => observer.disconnect();
+  }, [open]);
+
+  const closed = useEffectEvent(onClosed);
+  useEffect(() => {
+    if (open) return;
+    const timer = setTimeout(() => closed(), GLIDE_MS);
+    return () => clearTimeout(timer);
   }, [open]);
 
   return (

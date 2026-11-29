@@ -73,14 +73,8 @@ export const SecretCard = ({ chatId, id, action, others }: CardProps<"SecretComm
             <SecretField
               key={name}
               label={reveal(label)}
-              heading={
-                single ? null : (
-                  <span className="flex items-baseline justify-between gap-4 wrap-anywhere text-subtle">
-                    {reveal(label)}
-                    {showsCommand ? <span className="font-mono text-accent-yellow">{name}</span> : null}
-                  </span>
-                )
-              }
+              showsLabel={!single}
+              variable={showsCommand ? name : null}
               value={values[index] ?? ""}
               disabled={disabled}
               onChange={(value) => setValues((current) => current.with(index, value))}

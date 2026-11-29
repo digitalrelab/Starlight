@@ -1,19 +1,18 @@
 import type { Approval } from "@starlight/client";
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { ComposerTray } from "#renderer/features/agent/composer-tray.tsx";
-import { GLIDE_MS } from "#renderer/lib/glide.ts";
 import { CommandCard } from "./command-card.tsx";
 import { EditCard } from "./edit-card.tsx";
 import { ReadCard } from "./read-card.tsx";
 import { SecretCard } from "./secret-card.tsx";
 
-interface CardProps {
+interface ApprovalCardProps {
   readonly chatId: string;
   readonly approval: Approval;
   readonly others: number;
 }
 
-const ApprovalCard = ({ approval: { id, action, automatic }, ...props }: CardProps) => {
+const ApprovalCard = ({ approval: { id, action, automatic }, ...props }: ApprovalCardProps) => {
   switch (action._tag) {
     case "Command":
       return <CommandCard {...props} id={id} action={action} />;
@@ -37,14 +36,14 @@ export const ApprovalTray = ({ chatId, approvals, onHeightChange }: Props) => {
   const [shown, setShown] = useState(approvals);
   if (open && approvals !== shown) setShown(approvals);
   const [approval, ...others] = shown;
-  useEffect(() => {
-    if (open) return;
-    const closed = setTimeout(() => setShown([]), GLIDE_MS);
-    return () => clearTimeout(closed);
-  }, [open]);
 
   return (
-    <ComposerTray open={open} contentKey={approval?.id ?? null} onHeightChange={onHeightChange}>
+    <ComposerTray
+      open={open}
+      contentKey={approval?.id ?? null}
+      onHeightChange={onHeightChange}
+      onClosed={() => setShown([])}
+    >
       {approval ? <ApprovalCard chatId={chatId} approval={approval} others={others.length} /> : null}
     </ComposerTray>
   );
