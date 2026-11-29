@@ -1,5 +1,6 @@
 import { spawn } from "node:child_process";
 import { createInterface } from "node:readline";
+import { setTimeout } from "node:timers/promises";
 import { makeStop } from "#adapters/stop-process.ts";
 import { parseVersion } from "#adapters/version.ts";
 import {
@@ -15,7 +16,11 @@ import {
   readServerRequest,
 } from "./protocol.ts";
 
+const RESPONSE_TIMEOUT_MS = 30_000;
+
 const STOPPED = "Codex stopped.";
+
+const UNRESPONSIVE = "Codex stopped responding, so Starlight had to stop it. Try again.";
 
 export type Answerer = (request: ServerRequest) => Promise<unknown> | undefined;
 
@@ -131,6 +136,11 @@ export const startAppServer = (executable: string) => {
     retire: () => {
       retired = true;
       stopIfUnused();
+    },
+    stopIfStuck: async (work: Promise<unknown>) => {
+      const settled = Promise.allSettled([work]).then(() => false);
+      const stuck = await Promise.race([settled, setTimeout(RESPONSE_TIMEOUT_MS, true)]);
+      if (stuck && alive) stop(new Error(UNRESPONSIVE));
     },
     get alive() {
       return alive;
