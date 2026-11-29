@@ -65,18 +65,16 @@ export const makeSecretTools = Effect.gen(function* () {
         secrets: Secrets,
       }),
       (_chat, { command }) => Effect.succeed(`${commandTitle(command)} with secrets`),
-      (chat, { command, reason, secrets, ...input }) =>
+      (chat, { command, reason, secrets, ...input }, stepId) =>
         Effect.gen(function* () {
           if (Option.isNone(chat.directory))
             return yield* new ToolFailed({ message: "You can't run commands in this chat right now." });
           const directory = input.directory ?? chat.directory.value;
-          const granted = yield* approvals.requestSecrets(chat.id, {
-            _tag: "SecretCommand",
-            command,
-            directory,
-            reason,
-            secrets,
-          });
+          const granted = yield* approvals.requestSecrets(
+            chat.id,
+            { _tag: "SecretCommand", command, directory, reason, secrets },
+            stepId,
+          );
           if (Option.isNone(granted)) return yield* new ToolFailed({ message: "This wasn't allowed." });
           const result = yield* commands.run({
             command,

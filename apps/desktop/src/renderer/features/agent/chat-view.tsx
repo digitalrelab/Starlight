@@ -58,7 +58,7 @@ export const ChatView = ({ chatId, item }: Props) => {
             chatId={id}
             messages={detail.messages}
             draft={detail.draft}
-            waiting={detail.approvals.length > 0}
+            waitingSteps={new Set(detail.approvals.flatMap(({ stepId }) => stepId ?? []))}
             coveredHeight={trayHeight}
             projectId={projectId}
             onOpenImage={(image) => void navigate(openLink({ _tag: "Image", image }))}

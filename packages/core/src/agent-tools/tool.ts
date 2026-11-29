@@ -54,7 +54,11 @@ export const tool = <A>(
   description: string,
   input: Schema.Codec<A, unknown>,
   title: (chat: AgentChat, input: A) => Effect.Effect<string>,
-  use: (chat: AgentChat, input: A) => Effect.Effect<AgentToolResult, { readonly message: string }>,
+  use: (
+    chat: AgentChat,
+    input: A,
+    stepId: string | null,
+  ) => Effect.Effect<AgentToolResult, { readonly message: string }>,
   action: AgentActionKind = "Read",
 ) => {
   const decode = Schema.decodeUnknownEffect(input, STRICT);
@@ -63,9 +67,9 @@ export const tool = <A>(
     description,
     action,
     parameters: Schema.toJsonSchemaDocument(input, STRICT).schema,
-    call: (chat: AgentChat, raw: unknown) =>
+    call: (chat: AgentChat, raw: unknown, stepId: string | null) =>
       decode(raw).pipe(
-        Effect.flatMap((decoded) => use(chat, decoded)),
+        Effect.flatMap((decoded) => use(chat, decoded, stepId)),
         Effect.catch((error) => Effect.succeed(text(error.message, true))),
       ),
     title: (chat: AgentChat, raw: unknown) =>

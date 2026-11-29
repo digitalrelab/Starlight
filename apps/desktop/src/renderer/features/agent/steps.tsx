@@ -5,7 +5,7 @@ import { cn, Collapsible } from "@starlight/ui";
 import { createContext, memo, use } from "react";
 import { formatCount, formatNumber } from "#renderer/lib/format.ts";
 import { Activity, THINKING } from "./activity.tsx";
-import { FAILED } from "./status-looks.ts";
+import { FAILED, WAITING } from "./status-looks.ts";
 import { StepLine, type StepLook } from "./step-line.tsx";
 import { TextPart } from "./text-part.tsx";
 import { useQuiet } from "./use-quiet.ts";
@@ -64,7 +64,10 @@ const Summary = ({ steps }: { readonly steps: ReadonlyArray<Step> }) => {
   );
 };
 
-const isRunning = (step: Step) => step._tag === "Tool" && step.status === "running";
+export const isRunning = (part: MessagePart) => part._tag === "Tool" && part.status === "running";
+
+const isWaiting = (step: Step, waitingSteps: ReadonlySet<string>) =>
+  step._tag === "Tool" && isRunning(step) && waitingSteps.has(step.id);
 
 interface CurrentStepProps {
   readonly steps: ReadonlyArray<Step>;
@@ -78,18 +81,23 @@ const CurrentStep = ({ steps, waiting }: CurrentStepProps) => {
   return <Activity waiting={waiting} look={current?._tag === "Tool" ? kindOf(current) : undefined} />;
 };
 
+const lookOf = (step: ToolStep, waiting: boolean): StepLook => {
+  if (waiting) return WAITING;
+  return step.status === "failed" ? FAILED : kindOf(step);
+};
+
 interface ToolLineProps {
   readonly step: ToolStep;
-  readonly working: boolean;
+  readonly waiting: boolean;
   readonly renderLink: RenderLink;
 }
 
-const ToolLine = memo(({ step, working, renderLink }: ToolLineProps) => (
-  <StepLine look={step.status === "failed" ? FAILED : kindOf(step)}>
+const ToolLine = memo(({ step, waiting, renderLink }: ToolLineProps) => (
+  <StepLine look={lookOf(step, waiting)}>
     <Markdown
       value={step.title}
       renderLink={renderLink}
-      className={cn("min-w-0", working && "shimmer-text")}
+      className={cn("min-w-0", isRunning(step) && !waiting && "shimmer-text")}
     />
   </StepLine>
 ));
@@ -102,11 +110,12 @@ interface Props {
   readonly id: string;
   readonly steps: ReadonlyArray<Step>;
   readonly active: boolean;
-  readonly waiting: boolean;
+  readonly busy: boolean;
+  readonly waitingSteps: ReadonlySet<string>;
   readonly renderLink: RenderLink;
 }
 
-export const Steps = ({ id, steps, active, waiting, renderLink }: Props) => {
+export const Steps = ({ id, steps, active, busy, waitingSteps, renderLink }: Props) => {
   const onToggle = use(StepsToggle);
   return (
     <Collapsible.Root
@@ -118,8 +127,8 @@ export const Steps = ({ id, steps, active, waiting, renderLink }: Props) => {
       }}
     >
       <Collapsible.Trigger className="flex w-fit items-center gap-1 rounded-md text-left text-subtle select-none focus-ring">
-        {active || steps.some(isRunning) ? (
-          <CurrentStep steps={steps} waiting={waiting} />
+        {steps.some(isRunning) || (active && !busy) ? (
+          <CurrentStep steps={steps} waiting={steps.some((step) => isWaiting(step, waitingSteps))} />
         ) : (
           <Summary steps={steps} />
         )}
@@ -132,7 +141,7 @@ export const Steps = ({ id, steps, active, waiting, renderLink }: Props) => {
               <ToolLine
                 key={step.id}
                 step={step}
-                working={isRunning(step) && !waiting}
+                waiting={isWaiting(step, waitingSteps)}
                 renderLink={renderLink}
               />
             ) : (

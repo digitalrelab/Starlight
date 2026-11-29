@@ -58,7 +58,7 @@ export const answerApprovals =
     if (request.method === "item/tool/call" || request.params.threadId !== threadId) return undefined;
     const action = requestedAction(request, edits);
     if (!action || Option.isNone(workspace)) return Promise.resolve(REFUSED);
-    return Effect.runPromise(workspace.value.approve(action)).then((allowed) =>
+    return Effect.runPromise(workspace.value.approve(action, request.params.itemId)).then((allowed) =>
       allowed ? ALLOWED : REFUSED,
     );
   };
