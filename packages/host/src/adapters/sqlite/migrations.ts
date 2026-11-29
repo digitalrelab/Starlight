@@ -548,8 +548,4 @@ export const migrations = Migrator.fromRecord({
     yield* sql`DELETE FROM facts WHERE ${withoutDimensions}`;
     yield* sql`DELETE FROM properties WHERE ${withoutDimensions}`;
   }),
-  "0035_chat_access": Effect.gen(function* () {
-    const sql = yield* SqlClient.SqlClient;
-    yield* sql`ALTER TABLE chats ADD COLUMN access TEXT NOT NULL DEFAULT 'read'`;
-  }),
 });

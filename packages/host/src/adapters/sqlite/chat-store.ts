@@ -3,7 +3,6 @@ import {
   AgentProviderId,
   ChatMessage,
   type Chat,
-  ChatAccess,
   ChatId,
   type ChatRepository,
   EntryId,
@@ -26,7 +25,6 @@ const ChatRow = Schema.Struct({
   provider: AgentProviderId,
   model: Schema.NullOr(ModelId),
   effort: Schema.NullOr(Schema.String),
-  access: ChatAccess,
   title: Schema.String,
   session: Schema.NullOr(Schema.String),
   status: SettledChatStatus,
@@ -53,7 +51,6 @@ const toChat = (row: typeof ChatRow.Type): Chat => ({
   provider: row.provider,
   model: row.model,
   effort: row.effort,
-  access: row.access,
   title: row.title,
   createdAt: row.created_at,
   updatedAt: row.updated_at,
@@ -152,7 +149,7 @@ export const SqliteChatStoreLive = Layer.effect(ChatStore)(
           Effect.map((rows) => rows.map(toMessage)),
           Effect.orDie,
         ),
-      create: ({ projectId, model: { provider, model, effort }, access, title, repositories }) =>
+      create: ({ projectId, model: { provider, model, effort }, title, repositories }) =>
         sql
           .withTransaction(
             Effect.gen(function* () {
@@ -163,14 +160,13 @@ export const SqliteChatStoreLive = Layer.effect(ChatStore)(
                 provider,
                 model,
                 effort,
-                access,
                 title,
                 createdAt: now,
                 updatedAt: now,
               };
               yield* sql`
-                INSERT INTO chats (id, project_id, provider, model, effort, access, title, created_at, updated_at)
-                VALUES (${chat.id}, ${projectId}, ${provider}, ${model}, ${effort}, ${access}, ${title}, ${now}, ${now})
+                INSERT INTO chats (id, project_id, provider, model, effort, title, created_at, updated_at)
+                VALUES (${chat.id}, ${projectId}, ${provider}, ${model}, ${effort}, ${title}, ${now}, ${now})
               `;
               yield* addRepositories(chat.id, repositories);
               return chat;
@@ -217,8 +213,6 @@ export const SqliteChatStoreLive = Layer.effect(ChatStore)(
           Effect.asVoid,
           Effect.orDie,
         ),
-      saveAccess: (id, access) =>
-        sql`UPDATE chats SET access = ${access} WHERE id = ${id}`.pipe(Effect.asVoid, Effect.orDie),
       markRead: (id) =>
         sql`UPDATE chats SET status = 'idle' WHERE id = ${id}`.pipe(Effect.asVoid, Effect.orDie),
       rename: (id, title) =>

@@ -1,7 +1,5 @@
-import { EASING, isStill } from "@starlight/ui";
 import { type RefObject, useLayoutEffect, useRef } from "react";
-
-const DURATION_MS = 300;
+import { glide } from "./glide.ts";
 
 const GLIDE = "data-glide";
 
@@ -25,16 +23,12 @@ export const useGlide = (container: RefObject<HTMLElement | null>) => {
     });
     const previous = tops.current;
     tops.current = new Map(rows.map(({ id, top }) => [id, top]));
-    if (isStill()) return;
 
     for (const { element, id, top, drift } of rows) {
       const settled = previous.get(id);
       if (settled === undefined || settled === top) continue;
       const from = settled + drift;
-      element.animate([{ translate: `0 ${from - top}px` }, { translate: "none" }], {
-        duration: DURATION_MS,
-        easing: EASING,
-      });
+      glide(element, from - top);
     }
   });
 };

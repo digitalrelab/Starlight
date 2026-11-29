@@ -6,8 +6,6 @@ import { chatLink } from "#renderer/features/navigation/chat-links.ts";
 import { ProjectPicker } from "#renderer/features/projects/project-picker.tsx";
 import { useCurrentProject } from "#renderer/features/projects/use-current-project.ts";
 import { useStarlight } from "#renderer/lib/context.ts";
-import { draftAccess, useDraftAccess } from "./access.ts";
-import { AccessPicker } from "./access-picker.tsx";
 import { chatDraft, findDraftChat, useKeepDraftChatOnLeave } from "./chat-drafts.ts";
 import { draftRepositories, useDraftRepositories } from "./draft-repositories.ts";
 import { ModelComposer } from "./model-composer.tsx";
@@ -27,8 +25,6 @@ export const NewChat = ({ draftId }: { readonly draftId: string | undefined }) =
   const projectId = project?.id ?? null;
   useKeepDraftChatOnLeave(id, projectId);
   const repositories = useDraftRepositories(id, project);
-  const chosenAccess = useDraftAccess(id);
-  const access = projectId === null ? "read" : chosenAccess;
   const box = useRef<HTMLDivElement>(null);
   useEffect(() => {
     box.current?.scrollIntoView({ block: "nearest" });
@@ -37,7 +33,6 @@ export const NewChat = ({ draftId }: { readonly draftId: string | undefined }) =
   const changeProject = (next: string | null) => {
     if (next === projectId) return;
     draftRepositories(id).set(null);
-    draftAccess(id).set("default");
     setPicked(next);
   };
 
@@ -57,21 +52,16 @@ export const NewChat = ({ draftId }: { readonly draftId: string | undefined }) =
               disabled={start.isPending}
             />
             {projectId === null ? null : (
-              <>
-                <AccessPicker value={access} onChange={draftAccess(id).set} />
-                <RepositoryPicker
-                  projectId={projectId}
-                  value={repositories}
-                  onChange={draftRepositories(id).set}
-                />
-              </>
+              <RepositoryPicker
+                projectId={projectId}
+                value={repositories}
+                onChange={draftRepositories(id).set}
+              />
             )}
           </>
         }
         onSubmit={(text, model) =>
-          start
-            .mutateAsync({ projectId, text, model, access, repositories })
-            .then((chat) => navigate(chatLink(chat)))
+          start.mutateAsync({ projectId, text, model, repositories }).then((chat) => navigate(chatLink(chat)))
         }
       />
       {project === null && projects.length > 0 ? (

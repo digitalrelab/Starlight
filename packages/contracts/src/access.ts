@@ -1,7 +1,7 @@
 import { Schema } from "effect";
 
-export const ChatAccess = Schema.Literals(["read", "ask", "edit", "full"]);
-export type ChatAccess = typeof ChatAccess.Type;
+export const AgentAccess = Schema.Literals(["read", "ask", "edit", "full"]);
+export type AgentAccess = typeof AgentAccess.Type;
 
 export const AgentAction = Schema.Union([
   Schema.TaggedStruct("Edit", { files: Schema.Array(Schema.String), changes: Schema.String }),

@@ -4,15 +4,30 @@ import { Effect, Option } from "effect";
 import type { Answerer } from "./app-server.ts";
 import type { FileChange, ServerRequest } from "./protocol.ts";
 
-const SHELL = /^\/bin\/(?:zsh|bash|sh) -lc (?:'([^']*)'|([\w./-]+))$/;
+const SHELL = /^\/bin\/(?:zsh|bash|sh) -lc /;
+const QUOTED = /'([^']*)'|"((?:[^"\\$`]|\\["\\$`])*)"|([\w./:@+-]+)/y;
 
 const ALLOWED = { decision: "accept" };
 const REFUSED = { decision: "decline" };
 
-export const commandAction = (command: string, directory: string): AgentAction => {
-  const shell = SHELL.exec(command);
-  return { _tag: "Command", command: shell?.[1] ?? shell?.[2] ?? command, directory };
+const scriptIn = (command: string) => {
+  const quoted = command.replace(SHELL, "");
+  if (quoted === command) return command;
+  let script = "";
+  QUOTED.lastIndex = 0;
+  while (QUOTED.lastIndex < quoted.length) {
+    const word = QUOTED.exec(quoted);
+    if (!word) return command;
+    script += word[1] ?? word[2]?.replace(/\\(.)/g, "$1") ?? word[3];
+  }
+  return script || command;
 };
+
+export const commandAction = (command: string, directory: string): AgentAction => ({
+  _tag: "Command",
+  command: scriptIn(command),
+  directory,
+});
 
 export const editAction = (changes: ReadonlyArray<FileChange>): AgentAction => ({
   _tag: "Edit",

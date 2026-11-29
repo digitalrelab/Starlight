@@ -1,30 +1,36 @@
 import { useStore } from "@starlight/store";
 import { Item, Switch } from "@starlight/ui";
+import { useSuspenseQuery } from "@tanstack/react-query";
 import { createFileRoute } from "@tanstack/react-router";
-import { ACCESS_LABELS, ACCESS_LEVELS, defaultAccess } from "#renderer/features/agent/access.ts";
+import { ACCESS_LABELS, ACCESS_LEVELS, useSetAccess } from "#renderer/features/agent/access.ts";
 import { thinking } from "#renderer/features/agent/thinking.ts";
 import { SettingsPage } from "#renderer/features/settings/settings-page.tsx";
 import { SettingsSelect } from "#renderer/features/settings/settings-select.tsx";
+import { useStarlight } from "#renderer/lib/context.ts";
 
 export const Route = createFileRoute("/settings/chat")({
+  loader: ({ context: { queryClient, queries } }) => queryClient.ensureQueryData(queries.agentAccess()),
   component: Chat,
 });
 
 function Chat() {
+  const { queries } = useStarlight();
+  const { data: access } = useSuspenseQuery(queries.agentAccess());
+  const setAccess = useSetAccess();
   return (
     <SettingsPage title="Chat">
       <Item.List>
         <Item.Root>
           <Item.Content>
-            <Item.Title htmlFor="access">Access for new chats</Item.Title>
+            <Item.Title htmlFor="access">Agent access</Item.Title>
             <Item.Description>What agents can do without asking you in a project</Item.Description>
           </Item.Content>
           <SettingsSelect
             id="access"
             values={ACCESS_LEVELS}
             labels={ACCESS_LABELS}
-            value={useStore(defaultAccess)}
-            onValueChange={defaultAccess.set}
+            value={access}
+            onValueChange={setAccess.mutate}
           />
         </Item.Root>
         <Item.Root>

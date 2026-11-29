@@ -1,4 +1,5 @@
 import {
+  type AgentAccess,
   type AgentAction,
   type Approval,
   type ApprovalAnswer,
@@ -7,8 +8,8 @@ import {
   EntryId,
   LocalSource,
 } from "@starlight/contracts";
-import { Context, Deferred, Effect, Layer, Option, PubSub, Stream } from "effect";
-import { AuditLog, ChatStore, CurrentActor, IdGenerator } from "#ports.ts";
+import { Context, Deferred, Effect, Layer, Option, PubSub, Semaphore, Stream } from "effect";
+import { AgentAccessStore, AuditLog, ChatStore, CurrentActor, IdGenerator } from "#ports.ts";
 import { ownerOf, Projects } from "#projects.ts";
 
 const PROTECTED = new Set([".git", ".claude", ".codex", ".husky", ".idea", ".vscode"]);
@@ -32,7 +33,7 @@ const commandKey = ({ command, directory }: Extract<AgentAction, { readonly _tag
   JSON.stringify([directory, command]);
 
 const verdictOn = (
-  { access }: Chat,
+  access: AgentAccess,
   repeats: ReadonlySet<string> | undefined,
   { action, automatic }: Approval,
 ): Verdict => {
@@ -55,6 +56,8 @@ const summaryOf = (action: AgentAction) => (action._tag === "Edit" ? { files: ac
 export class Approvals extends Context.Service<
   Approvals,
   {
+    readonly access: Effect.Effect<AgentAccess>;
+    readonly setAccess: (access: AgentAccess) => Effect.Effect<AgentAccess>;
     readonly request: (chatId: ChatId, action: AgentAction) => Effect.Effect<boolean>;
     readonly answer: (
       chatId: ChatId,
@@ -62,13 +65,13 @@ export class Approvals extends Context.Service<
       answer: ApprovalAnswer,
     ) => Effect.Effect<void, never, CurrentActor>;
     readonly pending: (chatId: ChatId) => ReadonlyArray<Approval>;
-    readonly reconsider: (chatId: ChatId) => Effect.Effect<void>;
     readonly forget: (chatId: ChatId) => Effect.Effect<void>;
     readonly changes: Stream.Stream<ChatId>;
   }
 >()("@starlight/core/Approvals") {
   static readonly layer = Layer.effect(Approvals)(
     Effect.gen(function* () {
+      const store = yield* AgentAccessStore;
       const chats = yield* ChatStore;
       const projects = yield* Projects;
       const audit = yield* AuditLog;
@@ -76,6 +79,8 @@ export class Approvals extends Context.Service<
       const changes = yield* PubSub.unbounded<ChatId>();
       const waiting = new Map<string, Pending>();
       const repeats = new Map<ChatId, ReadonlySet<string>>();
+      const changing = yield* Semaphore.make(1);
+      let access = Option.getOrElse(yield* store.load, (): AgentAccess => "ask");
 
       const isOrdinary = ({ projectId }: Chat, path: string) =>
         Effect.gen(function* () {
@@ -95,23 +100,28 @@ export class Approvals extends Context.Service<
             )
           : Effect.succeed(false);
 
-      const settle = Effect.fnUntraced(function* ({ chatId, approval, allowed }: Pending) {
-        const found = yield* chats.find(chatId);
-        const verdict = Option.match(found, {
-          onNone: (): Verdict => "deny",
-          onSome: ({ chat }) => verdictOn(chat, repeats.get(chatId), approval),
+      const settle = ({ chatId, approval, allowed }: Pending) =>
+        Effect.suspend(() => {
+          const verdict = verdictOn(access, repeats.get(chatId), approval);
+          return verdict === "ask" ? Effect.void : Deferred.succeed(allowed, verdict === "allow");
         });
-        if (verdict !== "ask") yield* Deferred.succeed(allowed, verdict === "allow");
-      });
 
-      const reconsider = (chatId: ChatId) =>
-        Effect.forEach(
-          [...waiting.values()].filter((pending) => pending.chatId === chatId),
-          settle,
-          { discard: true },
-        );
+      const reconsider = Effect.suspend(() =>
+        Effect.forEach([...waiting.values()], settle, { discard: true }),
+      );
 
       return Approvals.of({
+        access: Effect.sync(() => access),
+        setAccess: (next) =>
+          changing.withPermit(
+            Effect.gen(function* () {
+              yield* store.save(next);
+              const previous = access;
+              access = next;
+              yield* reconsider;
+              return previous;
+            }).pipe(Effect.uninterruptible),
+          ),
         request: Effect.fn("Approvals.request")(function* (chatId, action) {
           const found = yield* chats.find(chatId);
           if (Option.isNone(found)) return false;
@@ -158,16 +168,11 @@ export class Approvals extends Context.Service<
             action: "AnswerApproval",
             target: JSON.stringify({ chatId, answer, ...summaryOf(action) }),
           });
-          if (remembers) yield* reconsider(chatId);
+          if (remembers) yield* reconsider;
         }),
         pending: (chatId) =>
           [...waiting.values()].flatMap((pending) => (pending.chatId === chatId ? [pending.approval] : [])),
-        reconsider,
-        forget: (chatId) =>
-          Effect.andThen(
-            Effect.sync(() => repeats.delete(chatId)),
-            reconsider(chatId),
-          ),
+        forget: (chatId) => Effect.sync(() => void repeats.delete(chatId)),
         changes: Stream.fromPubSub(changes),
       });
     }),

@@ -31,7 +31,8 @@ export class AgentWorkspaces extends Context.Service<
 
       return AgentWorkspaces.of({
         open: Effect.fn("AgentWorkspaces.open")(function* (chat) {
-          const folders = chat.access === "read" ? [] : yield* foldersOf(chat);
+          const access = yield* approvals.access;
+          const folders = access === "read" ? [] : yield* foldersOf(chat);
           const [directory] = folders;
           if (directory === undefined) return Option.none();
           const closed = yield* Effect.acquireRelease(Deferred.make<boolean>(), (ended) =>
@@ -40,7 +41,7 @@ export class AgentWorkspaces extends Context.Service<
           return Option.some({
             directory,
             folders,
-            unrestricted: chat.access === "full",
+            unrestricted: access === "full",
             approve: (action) =>
               Effect.flatMap(Deferred.isDone(closed), (done) =>
                 done

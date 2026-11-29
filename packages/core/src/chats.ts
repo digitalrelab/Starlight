@@ -1,4 +1,5 @@
 import {
+  type AgentAccess,
   type AgentAction,
   type AgentProviderId,
   applyDraftChanges,
@@ -9,7 +10,6 @@ import {
   type ApprovalAnswer,
   type ImageState,
   type Chat,
-  type ChatAccess,
   ChatBusy,
   type ChatDetail,
   type ChatEvent,
@@ -123,7 +123,12 @@ const changeOf = (
 ): Effect.Effect<DraftChange> => {
   switch (event._tag) {
     case "ActionStarted":
-      return Effect.map(titleOf(event.action), (title) => ({ _tag: "ToolStarted", id: event.id, title }));
+      return Effect.map(titleOf(event.action), (title) => ({
+        _tag: "ToolStarted",
+        id: event.id,
+        title,
+        action: event.action._tag,
+      }));
     case "ToolStarted":
       return Option.match(toolkit, {
         onNone: () => Effect.succeed(Option.none<string>()),
@@ -160,14 +165,14 @@ export class Chats extends Context.Service<
       projectId: ProjectId | null,
       text: string,
       model: ModelChoice,
-      access: ChatAccess,
       repositories: ReadonlyArray<ChatRepository>,
     ) => Effect.Effect<Chat, ProjectNotFound | ModelUnavailable, CurrentActor>;
     readonly setRepositories: (
       id: ChatId,
       repositories: ReadonlyArray<ChatRepository>,
     ) => Effect.Effect<void, ChatNotFound, CurrentActor>;
-    readonly setAccess: (id: ChatId, access: ChatAccess) => Effect.Effect<void, ChatNotFound, CurrentActor>;
+    readonly access: Effect.Effect<AgentAccess>;
+    readonly setAccess: (access: AgentAccess) => Effect.Effect<void, never, CurrentActor>;
     readonly answerApproval: (
       id: ChatId,
       approvalId: string,
@@ -410,6 +415,16 @@ export class Chats extends Context.Service<
         return true;
       });
 
+      const stopUnlimited = (id: ChatId) =>
+        exclusively(
+          id,
+          Effect.gen(function* () {
+            const { chat } = yield* find(id);
+            if (chat.projectId !== null && !drivers.get(chat.provider)?.canLimitReplies)
+              yield* stopTurn(chat);
+          }),
+        ).pipe(Effect.ignore);
+
       const removeChat = Effect.fnUntraced(function* (id: ChatId) {
         const { chat, session } = yield* exclusively(
           id,
@@ -459,17 +474,11 @@ export class Chats extends Context.Service<
           }),
         ),
         get,
-        start: Effect.fn("Chats.start")(function* (projectId, text, model, access, repositories) {
+        start: Effect.fn("Chats.start")(function* (projectId, text, model, repositories) {
           const driver = yield* driverFor(model);
           if (projectId !== null) yield* projects.get(projectId);
           const draft: Draft = { id: yield* ids.next, revision: 0, parts: [] };
-          const chat = yield* store.create({
-            projectId,
-            model,
-            access,
-            title: titleFrom(text),
-            repositories,
-          });
+          const chat = yield* store.create({ projectId, model, title: titleFrom(text), repositories });
           return yield* exclusively(
             chat.id,
             deliver({ chat, session: Option.none() }, driver, draft, text, model),
@@ -499,24 +508,17 @@ export class Chats extends Context.Service<
             repositories: yield* store.repositories(id),
           });
         }),
-        setAccess: Effect.fn("Chats.setAccess")(function* (id, access) {
-          yield* exclusively(
-            id,
-            Effect.gen(function* () {
-              const { chat } = yield* find(id);
-              yield* store.saveAccess(id, access);
-              yield* publish(id, { _tag: "AccessChanged", access });
-              yield* approvals.reconsider(id);
-              const limits = chat.access !== access && (chat.access === "full" || access === "read");
-              if (limits && !drivers.get(chat.provider)?.canLimitReplies) yield* stopTurn(chat);
-            }),
-          );
-          yield* audit.record({
-            actor: yield* CurrentActor,
-            action: "SetChatAccess",
-            target: JSON.stringify({ chatId: id, access }),
-          });
-        }),
+        access: approvals.access,
+        setAccess: Effect.fn("Chats.setAccess")(function* (access) {
+          const previous = yield* approvals.setAccess(access);
+          if (previous !== access && (previous === "full" || access === "read")) {
+            yield* Effect.forEach([...drafts.keys()], stopUnlimited, {
+              concurrency: "unbounded",
+              discard: true,
+            });
+          }
+          yield* audit.record({ actor: yield* CurrentActor, action: "SetAgentAccess", target: access });
+        }, Effect.uninterruptible),
         answerApproval: approvals.answer,
         rename: Effect.fn("Chats.rename")(function* (id, title) {
           const { chat } = yield* find(id);

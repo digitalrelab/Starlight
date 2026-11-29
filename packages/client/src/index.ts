@@ -1,4 +1,5 @@
 export type {
+  AgentAccess,
   AgentEffort,
   AgentModel,
   AgentProvider,
@@ -7,7 +8,6 @@ export type {
   Approval,
   ApprovalAnswer,
   Chat,
-  ChatAccess,
   ChatMessage,
   ChatRepository,
   ChatStatus,

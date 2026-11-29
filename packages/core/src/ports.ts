@@ -1,4 +1,5 @@
 import type {
+  AgentAccess,
   AgentAction,
   Actor,
   AgentProviderId,
@@ -9,7 +10,6 @@ import type {
   ChatSummary,
   SettledChatStatus,
   Chat,
-  ChatAccess,
   ChatId,
   ChatRepository,
   CreatableKind,
@@ -547,6 +547,14 @@ export class AgentProviderDrivers extends Context.Service<
   ReadonlyMap<AgentProviderId, AgentProviderDriver>
 >()("@starlight/core/AgentProviderDrivers") {}
 
+export class AgentAccessStore extends Context.Service<
+  AgentAccessStore,
+  {
+    readonly load: Effect.Effect<Option.Option<AgentAccess>>;
+    readonly save: (access: AgentAccess) => Effect.Effect<void>;
+  }
+>()("@starlight/core/AgentAccessStore") {}
+
 export interface StoredChat {
   readonly chat: Chat;
   readonly session: Option.Option<string>;
@@ -567,7 +575,6 @@ export class ChatStore extends Context.Service<
     readonly create: (input: {
       readonly projectId: ProjectId | null;
       readonly model: ModelChoice;
-      readonly access: ChatAccess;
       readonly title: string;
       readonly repositories: ReadonlyArray<ChatRepository>;
     }) => Effect.Effect<Chat>;
@@ -582,7 +589,6 @@ export class ChatStore extends Context.Service<
     readonly unfinished: Effect.Effect<ReadonlyArray<UnfinishedReply>>;
     readonly saveSession: (id: ChatId, session: string) => Effect.Effect<void>;
     readonly saveModel: (id: ChatId, model: ModelChoice) => Effect.Effect<void>;
-    readonly saveAccess: (id: ChatId, access: ChatAccess) => Effect.Effect<void>;
     readonly rename: (id: ChatId, title: string) => Effect.Effect<void>;
     readonly remove: (id: ChatId) => Effect.Effect<void>;
   }

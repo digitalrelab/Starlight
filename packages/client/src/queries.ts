@@ -12,7 +12,7 @@ import {
   type AgentProviderUsage,
   applyDraftChanges,
   type ApprovalAnswer,
-  type ChatAccess,
+  type AgentAccess,
   type ChatDetail,
   type ChatRepository,
   type CreatableKind,
@@ -157,6 +157,8 @@ const createQueries = (client: StarlightClient) => ({
       queryFn: () => client.favorites.list(projectId),
       staleTime: Infinity,
     }),
+
+  agentAccess: () => queryOptions({ queryKey: ["agentAccess"], queryFn: () => client.chats.access() }),
 
   ignorePatterns: () =>
     queryOptions({ queryKey: ["ignorePatterns"], queryFn: () => client.entries.ignorePatterns() }),
@@ -361,15 +363,13 @@ const createMutations = (client: StarlightClient, queryClient: QueryClient, quer
         projectId,
         text,
         model,
-        access,
         repositories,
       }: {
         readonly projectId: string | null;
         readonly text: string;
         readonly model: ModelChoice;
-        readonly access: ChatAccess;
         readonly repositories: ReadonlyArray<ChatRepository>;
-      }) => client.chats.start(projectId, text, model, access, repositories),
+      }) => client.chats.start(projectId, text, model, repositories),
     }),
 
   setChatRepositories: (chatId: string) =>
@@ -378,9 +378,10 @@ const createMutations = (client: StarlightClient, queryClient: QueryClient, quer
         client.chats.setRepositories(chatId, repositories),
     }),
 
-  setChatAccess: (chatId: string) =>
+  setAgentAccess: () =>
     mutationOptions({
-      mutationFn: (access: ChatAccess) => client.chats.setAccess(chatId, access),
+      mutationFn: (access: AgentAccess) => client.chats.setAccess(access),
+      onSuccess: (_, access) => queryClient.setQueryData(queries.agentAccess().queryKey, access),
     }),
 
   answerApproval: (chatId: string) =>
@@ -654,8 +655,6 @@ const createSubscriptions = (client: StarlightClient, queryClient: QueryClient, 
           }));
         case "RepositoriesChanged":
           return update((detail) => ({ ...detail, repositories: event.repositories }));
-        case "AccessChanged":
-          return update((detail) => ({ ...detail, chat: { ...detail.chat, access: event.access } }));
         case "ApprovalsChanged":
           return update((detail) => ({ ...detail, approvals: event.approvals }));
       }

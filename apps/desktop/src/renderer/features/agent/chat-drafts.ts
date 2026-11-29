@@ -1,6 +1,5 @@
 import { useStore } from "@starlight/store";
 import { useEffect, useEffectEvent } from "react";
-import { draftAccess } from "./access.ts";
 import { draftRepositories } from "./draft-repositories.ts";
 import { anyString, defineStored, defineStoredFamily, json } from "#renderer/lib/storage.ts";
 
@@ -41,7 +40,6 @@ export const findDraftChat = (id: string) => draftChats.get().find((draft) => dr
 export const discardDraftChat = (id: string) => {
   chatDraft(id).set("");
   draftRepositories(id).set(null);
-  draftAccess(id).set("default");
   const current = draftChats.get();
   const rest = current.filter((draft) => draft.id !== id);
   if (rest.length < current.length) draftChats.set(rest);

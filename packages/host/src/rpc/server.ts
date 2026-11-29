@@ -101,9 +101,10 @@ const HandlersLive = HostRpcs.toLayer(
       CancelGitHubSetup: () => gitHub.cancelSetup,
       ListChats: () => chats.list,
       GetChat: ({ chatId }) => chats.get(chatId),
-      StartChat: ({ projectId, text, model, access, repositories }) =>
-        chats.start(projectId, text, model, access, repositories),
-      SetChatAccess: ({ chatId, access }) => chats.setAccess(chatId, access),
+      StartChat: ({ projectId, text, model, repositories }) =>
+        chats.start(projectId, text, model, repositories),
+      GetAgentAccess: () => chats.access,
+      SetAgentAccess: ({ access }) => chats.setAccess(access),
       AnswerApproval: ({ chatId, approvalId, answer }) => chats.answerApproval(chatId, approvalId, answer),
       SetChatRepositories: ({ chatId, repositories }) => chats.setRepositories(chatId, repositories),
       SendMessage: ({ chatId, text, model }) => chats.send(chatId, text, model),
