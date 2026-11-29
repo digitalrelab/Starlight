@@ -1,5 +1,5 @@
 import type { Reference } from "@starlight/client";
-import { Menu, Steady } from "@starlight/ui";
+import { Menu, useSteady } from "@starlight/ui";
 import { useFavorites } from "./favorites.ts";
 import { favoriteAction, StarButton, type StarButtonProps } from "./star.tsx";
 
@@ -17,12 +17,10 @@ export const FavoriteButton = ({ projectId, target, ...star }: ButtonProps) => {
 
 export const FavoriteMenuItem = ({ projectId, target }: Props) => {
   const { isFavorite, toggle } = useFavorites(projectId);
-  const { label, icon } = favoriteAction(isFavorite(target));
+  const { label, icon } = favoriteAction(useSteady(isFavorite(target)));
   return (
-    <Steady>
-      <Menu.Item icon={icon} onClick={() => toggle(target)}>
-        {label}
-      </Menu.Item>
-    </Steady>
+    <Menu.Item icon={icon} onClick={() => toggle(target)}>
+      {label}
+    </Menu.Item>
   );
 };

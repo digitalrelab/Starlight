@@ -3,7 +3,7 @@ import type { ComponentProps } from "react";
 import { cn } from "cn";
 import { useFullscreenElement } from "./fullscreen.ts";
 import { popupSurface } from "./popup.ts";
-import { PopupScope, renderScopedPopup, ScopedPopup } from "./popup-scope.tsx";
+import { PopupScope, renderScopedPopup } from "./popup-scope.tsx";
 
 export const Popover = (props: ComponentProps<typeof BasePopover.Root>) => (
   <PopupScope open={props.open}>
@@ -26,7 +26,6 @@ export interface PopoverContentProps extends Omit<
 
 export const PopoverContent = ({ side, align, className, ...props }: PopoverContentProps) => (
   <BasePopover.Portal container={useFullscreenElement()}>
-    <ScopedPopup />
     <BasePopover.Positioner
       side={side}
       align={align}

@@ -49,7 +49,7 @@ export * from "./select.tsx";
 export * from "./shortcuts.ts";
 export * from "./skeleton.tsx";
 export * from "./status-pill.tsx";
-export { Steady } from "./steady.tsx";
+export { useSteady } from "./steady.tsx";
 export * from "./swatch.tsx";
 export * from "./switch.tsx";
 export * from "./table.tsx";

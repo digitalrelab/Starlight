@@ -5,7 +5,7 @@ import { cn } from "cn";
 import { Icon } from "./icon.tsx";
 import { useFullscreenElement } from "./fullscreen.ts";
 import { popupSurface } from "./popup.ts";
-import { PopupScope, renderScopedPopup, ScopedPopup } from "./popup-scope.tsx";
+import { PopupScope, renderScopedPopup } from "./popup-scope.tsx";
 
 interface RootProps<Value extends string> {
   readonly value: Value;
@@ -42,7 +42,6 @@ const Trigger = ({ id, render, children }: TriggerProps) => (
 
 const Popup = ({ children }: { readonly children: ReactNode }) => (
   <BaseSelect.Portal container={useFullscreenElement()}>
-    <ScopedPopup />
     <BaseSelect.Positioner className="z-overlay outline-none">
       <BaseSelect.Popup
         render={renderScopedPopup}

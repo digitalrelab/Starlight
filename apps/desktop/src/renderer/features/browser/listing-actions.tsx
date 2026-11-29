@@ -11,7 +11,7 @@ import { prepareBlueprints } from "./naming/blueprints.ts";
 import { NewEntryItems, useNewEntry } from "./naming/new-entry.tsx";
 import { startRenaming } from "./naming/session.ts";
 import { selectedEntries, selectionId } from "./selection.ts";
-import { TrashDialog, type Trashing } from "./trash-dialog.tsx";
+import { TrashDialog } from "./trash-dialog.tsx";
 
 interface Props {
   readonly projectId: string;
@@ -36,15 +36,12 @@ export const ListingActions = ({
 }: Props) => {
   const create = useNewEntry();
   const [target, setTarget] = useState<Entry | null>(null);
-  const [trashing, setTrashing] = useState<Trashing>({ open: false, entries: [] });
+  const [trashing, setTrashing] = useState<ReadonlyArray<Entry>>([]);
   const listing = useRef<HTMLDivElement>(null);
 
   const folder = target && trailOf(target).at(-1);
 
-  const confirmTrash = () => {
-    const selected = selectedEntries(selection, entries);
-    if (selected.length > 0) setTrashing({ open: true, entries: selected });
-  };
+  const confirmTrash = () => setTrashing(selectedEntries(selection, entries));
 
   return (
     <>
@@ -98,8 +95,8 @@ export const ListingActions = ({
       <TrashDialog
         projectId={projectId}
         trailOf={trailOf}
-        trashing={trashing}
-        onOpenChange={(open) => setTrashing((current) => ({ ...current, open }))}
+        entries={trashing}
+        onClose={() => setTrashing([])}
         finalFocus={() => listing.current && listIn(listing.current)}
       />
     </>
