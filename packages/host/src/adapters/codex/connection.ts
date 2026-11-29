@@ -1,9 +1,6 @@
 import { Effect, Option } from "effect";
 import { findCommand } from "#adapters/executable.ts";
-import { isNewer } from "#adapters/version.ts";
 import { type AppServer, startAppServer } from "./app-server.ts";
-
-const SUBAGENTS_SETTING_SINCE = "0.145.0";
 
 const DISABLED_FEATURES = [
   "apps",
@@ -14,7 +11,6 @@ const DISABLED_FEATURES = [
   "image_generation",
   "in_app_browser",
   "multi_agent",
-  "multi_agent_v2",
   "realtime_conversation",
   "remote_plugin",
   "shell_tool",
@@ -36,7 +32,7 @@ export interface Connection {
 }
 
 const handshake = async (server: AppServer, workingDirectory: string): Promise<Connection> => {
-  const version = await server.initialize();
+  await server.initialize();
   const { config } = await server.request("config/read", { cwd: workingDirectory });
   return {
     server,
@@ -46,7 +42,6 @@ const handshake = async (server: AppServer, workingDirectory: string): Promise<C
       project_doc_max_bytes: 0,
       ...off([
         "skills.include_instructions",
-        ...(isNewer(SUBAGENTS_SETTING_SINCE, version) ? [] : ["agents.enabled"]),
         ...DISABLED_FEATURES.map((feature) => `features.${feature}`),
         ...Object.keys(config.mcp_servers ?? {}).map((name) => `mcp_servers.${name}.enabled`),
       ]),
