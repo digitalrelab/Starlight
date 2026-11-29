@@ -1,30 +1,26 @@
 import { createFileRoute, Outlet } from "@tanstack/react-router";
-import { useEffect } from "react";
-import { AgentSidebar } from "#renderer/features/agent/agent-sidebar.tsx";
 import { DeleteChatsProvider } from "#renderer/features/agent/chat-list/delete-chats.tsx";
 import { MainSidebar } from "#renderer/features/app/main-sidebar.tsx";
-import { useScope } from "#renderer/features/navigation/use-scope.ts";
-import { useStarlight } from "#renderer/lib/context.ts";
+import { useCurrentProject } from "#renderer/features/projects/use-current-project.ts";
+import { useProjectEntries } from "#renderer/features/projects/use-project-entries.ts";
 
 export const Route = createFileRoute("/_app")({
-  loader: ({ context: { queryClient, queries } }) => queryClient.ensureQueryData(queries.projects()),
+  loader: ({ context: { queryClient, queries } }) =>
+    Promise.all([
+      queryClient.ensureQueryData(queries.projects()),
+      queryClient.ensureQueryData(queries.chats()),
+    ]),
   component: AppLayout,
 });
 
 function AppLayout() {
-  const { agent, projectId } = useScope();
-  const { subscriptions } = useStarlight();
-  useEffect(
-    () => (projectId === null ? undefined : subscriptions.entries(projectId)),
-    [subscriptions, projectId],
-  );
+  const projectId = useCurrentProject()?.id ?? null;
+  useProjectEntries(projectId);
 
   return (
-    <>
-      <DeleteChatsProvider>
-        {agent ? <AgentSidebar /> : <MainSidebar activeProjectId={projectId} />}
-      </DeleteChatsProvider>
+    <DeleteChatsProvider>
+      <MainSidebar />
       <Outlet />
-    </>
+    </DeleteChatsProvider>
   );
 }

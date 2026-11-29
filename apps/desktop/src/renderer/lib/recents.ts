@@ -1,3 +1,4 @@
+import type { ReadableStore } from "@starlight/store";
 import { anyString, defineStored } from "./storage.ts";
 
 const SEPARATOR = ",";
@@ -7,8 +8,11 @@ export const defineRecents = (name: string) => {
   const ids = () => stored.get().split(SEPARATOR).filter(Boolean);
   const save = (next: ReadonlyArray<string>) => stored.set(next.join(SEPARATOR));
 
+  const order: ReadableStore<string> = stored;
+
   return {
     ids,
+    order,
     touch: (id: string) => {
       const current = ids();
       if (current[0] !== id) save([id, ...current.filter((other) => other !== id)]);
