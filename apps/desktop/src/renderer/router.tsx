@@ -4,6 +4,7 @@ import { focusManager, MutationCache, QueryClient } from "@tanstack/react-query"
 import { createHashHistory, createRouter, type ParsedLocation } from "@tanstack/react-router";
 import { portSources } from "./lib/ports.ts";
 import { settleDrafts } from "./features/agent/chat-drafts.ts";
+import { parseNewChatSearch } from "./features/navigation/chat-links.ts";
 import {
   enterProject,
   forgetLocation,
@@ -47,14 +48,6 @@ const context = { ...createQueryOptions(client, queryClient), queryClient };
 
 void queryClient.prefetchQuery(context.queries.agentProviders());
 
-void Promise.all([
-  queryClient.fetchQuery(context.queries.projects()),
-  queryClient.fetchQuery(context.queries.chats()),
-]).then(
-  ([projects, chats]) => settleDrafts(projects, chats),
-  () => {},
-);
-
 const lastLocation = defineStored("last-location", anyString, "/");
 if (!window.location.hash) history.replaceState(null, "", `#${lastLocation.get()}`);
 
@@ -67,6 +60,15 @@ export const router = createRouter({
   defaultErrorComponent: PageError,
   defaultOnCatch: () => forgetShownLocation(),
 });
+
+void Promise.all([
+  queryClient.fetchQuery(context.queries.projects()),
+  queryClient.fetchQuery(context.queries.chats()),
+]).then(
+  ([projects, chats]) =>
+    settleDrafts(projects, chats, parseNewChatSearch(router.latestLocation.search).draft),
+  () => {},
+);
 
 const resolvedProject = () => {
   const { matches } = router.state;

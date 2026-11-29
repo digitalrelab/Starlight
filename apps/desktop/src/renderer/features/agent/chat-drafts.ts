@@ -51,7 +51,11 @@ export const discardProjectDrafts = (projectId: string) => {
   for (const draft of draftChats.get()) if (draft.projectId === projectId) discardDraftChat(draft.id);
 };
 
-export const settleDrafts = (projects: ReadonlyArray<Project>, chats: ReadonlyArray<ChatSummary>) => {
+export const settleDrafts = (
+  projects: ReadonlyArray<Project>,
+  chats: ReadonlyArray<ChatSummary>,
+  openId: string | undefined,
+) => {
   const latest = latestProjectIn(projects);
   if (!latest) return;
   const settled = draftChats
@@ -59,7 +63,7 @@ export const settleDrafts = (projects: ReadonlyArray<Project>, chats: ReadonlyAr
     .map((draft) => ({ ...draft, projectId: draft.projectId ?? latest.id }))
     .filter(({ projectId }) => projects.some(({ id }) => id === projectId));
   draftChats.set(settled);
-  const kept = new Set([...settled, ...chats].map(({ id }) => id));
+  const kept = new Set([openId, ...[...settled, ...chats].map(({ id }) => id)]);
   for (const id of [...chatDraft.ids(), ...draftRepositories.ids()]) if (!kept.has(id)) discardDraftChat(id);
 };
 
