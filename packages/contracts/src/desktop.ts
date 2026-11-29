@@ -1,6 +1,6 @@
 import { Schema } from "effect";
 import { Rpc, RpcGroup } from "effect/rpc";
-import { FileToken } from "./media.ts";
+import { Dimensions, FileToken } from "./media.ts";
 
 export const PixelSample = Schema.Struct({
   width: Schema.Number,
@@ -26,6 +26,10 @@ export class DesktopRpcs extends RpcGroup.make(
     payload: { path: Schema.String },
     success: Schema.NullOr(PixelSample),
     error: SampleFailed,
+  }),
+  Rpc.make("MeasurePdf", {
+    payload: { path: Schema.String },
+    success: Schema.NullOr(Dimensions),
   }),
   Rpc.make("ReadRendition", {
     payload: { token: FileToken, size: Schema.Number },

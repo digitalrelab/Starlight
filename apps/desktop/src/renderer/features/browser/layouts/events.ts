@@ -11,6 +11,7 @@ export type ItemHandlers = Pick<LayoutProps, "selection" | "scope" | "onHover">;
 export interface ItemProps extends ItemHandlers {
   readonly index: number;
   readonly entry: Entry;
+  readonly location: string | undefined;
   readonly field: ReactElement | undefined;
 }
 
@@ -31,7 +32,9 @@ export const useItem = ({ index, entry, field, selection, scope, onHover }: Item
   };
 };
 
-type ListHandlers = Pick<LayoutProps, "entries" | "selection" | "onOpen">;
+interface ListHandlers extends Pick<LayoutProps, "selection" | "onOpen"> {
+  readonly entries: ReadonlyArray<Entry>;
+}
 
 export const chosenEntry = ({ entries, selection }: Pick<ListHandlers, "entries" | "selection">) => {
   const entry = entries[selection.focusIndex()];

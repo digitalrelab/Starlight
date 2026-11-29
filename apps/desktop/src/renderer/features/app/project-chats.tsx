@@ -1,18 +1,25 @@
 import { chatReference } from "@starlight/client";
 import { useSuspenseQuery } from "@tanstack/react-query";
-import { useChatItems } from "#renderer/features/agent/chat-list/chat-items.ts";
+import { useDraftChats } from "#renderer/features/agent/chat-drafts.ts";
+import { toChatItems } from "#renderer/features/agent/chat-list/chat-items.ts";
 import { ChatList } from "#renderer/features/agent/chat-list/chat-list.tsx";
 import { useFavorites } from "#renderer/features/favorites/favorites.ts";
 import { useStarlight } from "#renderer/lib/context.ts";
 
+const sectionOf = () => "Chats";
+
 export const ProjectChats = ({ projectId }: { readonly projectId: string }) => {
   const { queries } = useStarlight();
-  const { data: chats } = useSuspenseQuery(queries.chats(projectId));
+  const { data: chats } = useSuspenseQuery({
+    ...queries.chats(),
+    select: (all) => all.filter((chat) => chat.projectId === projectId),
+  });
   const { isFavorite } = useFavorites(projectId);
-  const items = useChatItems(
+  const drafts = useDraftChats();
+  const items = toChatItems(
     chats.filter(({ id }) => !isFavorite(chatReference(id))),
-    projectId,
+    drafts.filter((draft) => draft.projectId === projectId),
   );
 
-  return <ChatList key={projectId} projectId={projectId} items={items} titleOf={() => "Chats"} />;
+  return <ChatList key={projectId} items={items} sectionOf={sectionOf} />;
 };

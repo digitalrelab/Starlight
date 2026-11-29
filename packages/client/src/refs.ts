@@ -20,6 +20,17 @@ export const chatReference = (id: string): Reference => ({ _tag: "Chat", id: Cha
 
 export const entryKey = (ref: EntryRef) => JSON.stringify([ref.source, ref.id]);
 
+export const entryRefOf = (key: string): EntryRef | null => {
+  try {
+    const [source, id, ...rest]: ReadonlyArray<unknown> = JSON.parse(key);
+    return typeof source === "string" && typeof id === "string" && rest.length === 0
+      ? entryRef(source, id)
+      : null;
+  } catch {
+    return null;
+  }
+};
+
 export const stableKey = ({ fileId, ref }: Pick<Entry, "fileId" | "ref">) => fileId ?? entryKey(ref);
 
 export type LinkBase =

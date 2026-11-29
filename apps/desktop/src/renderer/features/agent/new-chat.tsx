@@ -1,60 +1,72 @@
-import type { Project } from "@starlight/client";
-import { useMutation } from "@tanstack/react-query";
+import { useMutation, useSuspenseQuery } from "@tanstack/react-query";
 import { useNavigate } from "@tanstack/react-router";
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { RepositoryPicker } from "#renderer/features/repositories/repository-picker.tsx";
-import { PageHeader } from "#renderer/features/shell/page-header.tsx";
 import { chatLink } from "#renderer/features/navigation/chat-links.ts";
+import { ProjectPicker } from "#renderer/features/projects/project-picker.tsx";
+import { useCurrentProject } from "#renderer/features/projects/use-current-project.ts";
 import { useStarlight } from "#renderer/lib/context.ts";
-import { chatDraft, useKeepDraftChatOnLeave } from "./chat-drafts.ts";
+import { chatDraft, findDraftChat, useKeepDraftChatOnLeave } from "./chat-drafts.ts";
 import { draftRepositories, useDraftRepositories } from "./draft-repositories.ts";
 import { ModelComposer } from "./model-composer.tsx";
 
-interface Props {
-  readonly project: Project | null;
-  readonly draftId: string | undefined;
-}
-
-export const NewChat = ({ project, draftId }: Props) => {
+export const NewChat = ({ draftId }: { readonly draftId: string | undefined }) => {
   const navigate = useNavigate();
-  const { mutations } = useStarlight();
+  const { queries, mutations } = useStarlight();
+  const { data: projects } = useSuspenseQuery(queries.projects());
   const start = useMutation(mutations.startChat());
-  const projectId = project?.id ?? null;
+  const current = useCurrentProject();
   const [id] = useState(() => draftId ?? crypto.randomUUID());
+  const [picked, setPicked] = useState(() => {
+    const draft = findDraftChat(id);
+    return draft ? draft.projectId : current?.id;
+  });
+  const project = projects.find((one) => one.id === picked) ?? null;
+  const projectId = project?.id ?? null;
   useKeepDraftChatOnLeave(id, projectId);
   const repositories = useDraftRepositories(id, project);
+  const box = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    box.current?.scrollIntoView({ block: "nearest" });
+  }, []);
+
+  const changeProject = (next: string | null) => {
+    if (next === projectId) return;
+    draftRepositories(id).set(null);
+    setPicked(next);
+  };
 
   return (
-    <>
-      <PageHeader>
-        <span className="font-medium">New Chat</span>
-      </PageHeader>
-      <div className="flex flex-1 items-center justify-center px-6">
-        <h1 className="text-center text-2xl font-medium text-default">
-          {project ? `What do you want to work on in ${project.name}?` : "What do you want to work on?"}
-        </h1>
-      </div>
-      <div className="mx-auto w-full max-w-2xl px-6 pb-6">
-        <ModelComposer
-          projectId={projectId}
-          draft={chatDraft(id)}
-          placeholder="Ask Starlight…"
-          context={
-            projectId === null ? null : (
+    <div ref={box} className="flex scroll-my-6 flex-col gap-2">
+      <ModelComposer
+        key={projectId}
+        projectId={projectId}
+        draft={chatDraft(id)}
+        placeholder="Ask Starlight…"
+        context={
+          <>
+            <ProjectPicker
+              projects={projects}
+              value={project}
+              onChange={changeProject}
+              disabled={start.isPending}
+            />
+            {projectId === null ? null : (
               <RepositoryPicker
                 projectId={projectId}
                 value={repositories}
                 onChange={draftRepositories(id).set}
               />
-            )
-          }
-          onSubmit={(message, model) =>
-            start
-              .mutateAsync({ projectId, text: message, model, repositories })
-              .then((chat) => navigate(chatLink(chat)))
-          }
-        />
-      </div>
-    </>
+            )}
+          </>
+        }
+        onSubmit={(text, model) =>
+          start.mutateAsync({ projectId, text, model, repositories }).then((chat) => navigate(chatLink(chat)))
+        }
+      />
+      {project === null && projects.length > 0 ? (
+        <p className="px-1 text-sm text-subtle">The agent can’t use your project files in this chat.</p>
+      ) : null}
+    </div>
   );
 };

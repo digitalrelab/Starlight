@@ -20,12 +20,13 @@ import {
   type TrashOutcome,
 } from "@starlight/contracts";
 import { Array as Arr, Context, type Duration, Effect, Layer, Stream } from "effect";
+import { Catalog } from "./catalog.ts";
 import { compareNames } from "./compare-names.ts";
 import { toEntry } from "./entry.ts";
 import { EntryIndex } from "./entry-index.ts";
 import { Favorites } from "./favorites.ts";
 import { AuditLog, CurrentActor, type SourceChange, type SourceDriver, type SourceEntry } from "./ports.ts";
-import { type LocatedDirectory, Projects } from "./projects.ts";
+import { type LocatedDirectory, Projects, trailTo } from "./projects.ts";
 import { SourceWatch } from "./source-watch.ts";
 
 const MAX_CHANGED_DIRECTORIES = 1024;
@@ -42,6 +43,7 @@ const isValidName = (name: string) =>
 
 const resync: EntryChange = { _tag: "Resync" };
 const indexed: EntryChange = { _tag: "Indexed" };
+const cataloged: EntryChange = { _tag: "Cataloged" };
 
 const sameMounts = (a: ReadonlyArray<Mount>, b: ReadonlyArray<Mount>) =>
   a.length === b.length &&
@@ -96,6 +98,7 @@ export class Entries extends Context.Service<
     Effect.gen(function* () {
       const projects = yield* Projects;
       const index = yield* EntryIndex;
+      const catalog = yield* Catalog;
       const favorites = yield* Favorites;
       const audit = yield* AuditLog;
       const sourceWatch = yield* SourceWatch;
@@ -161,11 +164,8 @@ export class Entries extends Context.Service<
             children.filter((child) => child.kind === "file"),
           );
           const fileIds = new Map(files.map((file) => [file.id, file.fileId]));
-          const below = driver
-            .trail(mount.root.id, directory.id)
-            .map(({ id, name }) => ({ ref: { source: directory.source, id }, name }));
           return {
-            trail: [{ ref: mount.root, name: mount.name }, ...below],
+            trail: trailTo({ ref: mount.root, name: mount.name }, driver, directory),
             entries: children
               .map((child) => toEntry(directory.source, child, fileIds.get(child.id) ?? null))
               .sort(byKindThenName),
@@ -220,14 +220,16 @@ export class Entries extends Context.Service<
         trash: Effect.fn("Entries.trash")(function* (projectId, requested, entries) {
           const { driver, located } = yield* locateEntries(projectId, requested, entries);
           const actor = yield* CurrentActor;
-          const [, failed] = yield* Effect.partition(located, ({ ref, sourceKey }) =>
+          const [trashed, failed] = yield* Effect.partition(located, ({ ref, sourceKey }) =>
             driver
               .trash(ref.id, sourceKey)
               .pipe(
                 Effect.andThen(audit.record({ actor, action: "TrashEntry", target: JSON.stringify(ref) })),
                 Effect.andThen(favorites.forget(driver, ref)),
+                Effect.as(ref.id),
               ),
           );
+          yield* index.forget(requested.source, trashed);
           return { failed };
         }),
 
@@ -239,6 +241,7 @@ export class Entries extends Context.Service<
               Stream.mergeAll(
                 [
                   index.changes.pipe(Stream.debounce(SETTLE), Stream.as(indexed)),
+                  catalog.changes.pipe(Stream.debounce(SETTLE), Stream.as(cataloged)),
                   ...mounts.map((mount) => sourceWatch.changes(mount.root).pipe(Stream.map(toChange(mount)))),
                 ],
                 { concurrency: "unbounded" },

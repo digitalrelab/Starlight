@@ -66,6 +66,7 @@ export const PreviewColumn = ({
         projectId={projectId}
         directory={directory}
         entry={entry}
+        token={media?.token ?? null}
         className="px-1 font-medium"
         finalFocus={finalFocus}
       />

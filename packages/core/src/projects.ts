@@ -1,4 +1,5 @@
 import {
+  type Crumb,
   type DirectoryError,
   DirectoryMissing,
   type Entry,
@@ -7,6 +8,7 @@ import {
   type EntryRef,
   type FileError,
   type Mount,
+  mountNameOf,
   type MountError,
   NotADirectory,
   NotAFile,
@@ -49,6 +51,27 @@ export const locationIn = (
   project: project.id,
   directory: kind === "directory" ? ref : { source: ref.source, id: driver.parent(ref.id) },
 });
+
+export const trailTo = (
+  start: Crumb,
+  driver: SourceDriver,
+  { source, id }: EntryRef,
+): ReadonlyArray<Crumb> => [
+  start,
+  ...driver.trail(start.ref.id, id).map((crumb) => ({ ref: { source, id: crumb.id }, name: crumb.name })),
+];
+
+export const trailAbove = (
+  { project, mount }: { readonly project: Project; readonly mount: Mount },
+  driver: SourceDriver,
+  { source, id }: EntryRef,
+) =>
+  id === mount.root.id
+    ? []
+    : trailTo({ ref: mount.root, name: mountNameOf(project, mount) }, driver, {
+        source,
+        id: driver.parent(id),
+      });
 
 export const statIfExists = (driver: SourceDriver, ref: EntryRef) =>
   driver.stat(ref.id).pipe(

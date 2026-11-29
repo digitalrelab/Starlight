@@ -1,5 +1,7 @@
 import { Schema } from "effect";
 import { Condition } from "./condition.ts";
+import { Media } from "./media.ts";
+import { PropertyKey } from "./property.ts";
 import { EntryMatch } from "./search.ts";
 
 export const FilterSort = Schema.Struct({
@@ -31,6 +33,20 @@ export type FilterQuery = typeof FilterQuery.Type;
 
 export const FilteredPage = Schema.Struct({
   matches: Schema.Array(EntryMatch),
+  media: Schema.Array(Media),
   next: Schema.NullOr(FilterCursor),
 });
 export type FilteredPage = typeof FilteredPage.Type;
+
+export const FilterScope = Schema.Struct({
+  where: Schema.NullOr(Condition),
+  includeHidden: Schema.Boolean,
+});
+export type FilterScope = typeof FilterScope.Type;
+
+export const ValueQuery = Schema.Struct({
+  ...FilterScope.fields,
+  key: PropertyKey,
+  text: Schema.String,
+});
+export type ValueQuery = typeof ValueQuery.Type;

@@ -241,6 +241,7 @@ export const makeCodexDriver = (workingDirectory: string): AgentProviderDriver =
                 model: model.model,
                 effort,
                 summary: "concise",
+                environments: [],
                 disabledPluginIds: connection.plugins,
               }),
             catch: AgentTurnFailed.from,
