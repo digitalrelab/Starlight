@@ -54,9 +54,11 @@ export class Files extends Context.Service<
       const renditions = yield* Renditions;
       const locks = yield* RcMap.make({ lookup: (_file: FileIdentity) => Semaphore.make(1) });
 
-      const oneAtATime = <A, E, R>(file: FileIdentity, writing: Effect.Effect<A, E, R>) =>
+      const oneAtATime = <A, E, R>({ ref, entry }: MountedEntry, use: Effect.Effect<A, E, R>) =>
         Effect.scoped(
-          Effect.flatMap(RcMap.get(locks, file), (lock) => lock.withPermit(Effect.uninterruptible(writing))),
+          Effect.flatMap(RcMap.get(locks, { source: ref.source, key: entry.key }), (lock) =>
+            lock.withPermit(use),
+          ),
         );
 
       const bind = Effect.fnUntraced(function* ({ mount, driver, ref: file, entry }: MountedEntry) {
@@ -67,7 +69,15 @@ export class Files extends Context.Service<
       });
 
       const identify = (projectId: ProjectId, requested: EntryRef) =>
-        Effect.flatMap(projects.locateFile(projectId, requested), bind);
+        projects.locateFile(projectId, requested).pipe(
+          Effect.flatMap((located) =>
+            Effect.map(oneAtATime(located, located.driver.stat(located.ref.id)), (entry) => ({
+              ...located,
+              entry,
+            })),
+          ),
+          Effect.flatMap(bind),
+        );
 
       return Files.of({
         source: Effect.fn("Files.source")(function* (projectId, requested) {
@@ -110,10 +120,11 @@ export class Files extends Context.Service<
           };
         }),
         write: Effect.fn("Files.write")(function* (projectId, requested, content, base) {
-          const { driver, ref: file, entry } = yield* projects.locateFile(projectId, requested);
+          const located = yield* projects.locateFile(projectId, requested);
+          const { driver, ref: file } = located;
           const actor = yield* CurrentActor;
           const written = yield* oneAtATime(
-            { source: file.source, key: entry.key },
+            located,
             driver.stat(file.id).pipe(
               Effect.filterOrFail(
                 (current) => versionOf(current) === base,
@@ -121,6 +132,7 @@ export class Files extends Context.Service<
               ),
               Effect.andThen(driver.write(file.id, content)),
               Effect.tap(audit.record({ actor, action: "WriteFile", target: JSON.stringify(file) })),
+              Effect.uninterruptible,
             ),
           );
           return versionOf(written);
