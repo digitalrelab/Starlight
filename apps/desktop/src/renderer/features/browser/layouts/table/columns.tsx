@@ -5,6 +5,7 @@ import { clamp } from "@starlight/ui";
 import type { ReactElement, ReactNode } from "react";
 import { EntryIcon } from "#renderer/features/files/entry-icon.tsx";
 import { EntryName } from "#renderer/features/files/entry-name.tsx";
+import { UnsavedMark } from "#renderer/features/files/unsaved-mark.tsx";
 import { itemKindOf, kindLabelOf } from "#renderer/features/files/kind-icon.tsx";
 import { dragLabel } from "#renderer/features/browser/moving/marks.ts";
 import type { SortField } from "#renderer/features/browser/sorting.ts";
@@ -41,6 +42,7 @@ const definitions = {
       <span {...dragLabel} className="flex min-w-0 items-center gap-2">
         <EntryIcon kind={itemKindOf(entry)} token={token} />
         {field ?? <EntryName name={entry.name} />}
+        <UnsavedMark entry={entry} />
       </span>
     ),
   },

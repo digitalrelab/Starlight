@@ -9,6 +9,7 @@ import { fileScheme, serveFiles } from "./files.ts";
 import { installMenu } from "./menu.ts";
 import { openRenditionCache, renditionScheme, serveRenditions } from "./renditions.ts";
 import { startUpdater } from "./updater.ts";
+import { watchQuit } from "./unload-guard.ts";
 import { createWindow } from "./window.ts";
 
 if (!app.isPackaged) app.setPath("userData", join(app.getAppPath(), ".data"));
@@ -48,6 +49,7 @@ const main = async () => {
     event.sender.postMessage(Channel.ports, null, [toHost.port2, toShell.port2]);
   });
 
+  watchQuit();
   createWindow();
 
   const ensureWindow = () => {

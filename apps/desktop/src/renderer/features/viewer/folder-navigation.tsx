@@ -3,6 +3,7 @@ import { cn, PanelCard } from "@starlight/ui";
 import { type KeyboardEvent, useId } from "react";
 import { useDirectoryMedia } from "#renderer/features/files/directory-media.ts";
 import { EntryName } from "#renderer/features/files/entry-name.tsx";
+import { UnsavedMark } from "#renderer/features/files/unsaved-mark.tsx";
 import { EntryIcon } from "#renderer/features/files/entry-icon.tsx";
 import { itemKindOf } from "#renderer/features/files/kind-icon.tsx";
 import { formatNumber } from "#renderer/lib/format.ts";
@@ -100,6 +101,7 @@ export const FolderNavigation = ({
                 size={ICON_SIZE}
               />
               <EntryName name={entry.name} />
+              <UnsavedMark entry={entry} />
             </li>
           );
         })}
