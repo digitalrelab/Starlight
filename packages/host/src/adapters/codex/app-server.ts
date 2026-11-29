@@ -138,10 +138,7 @@ export const startAppServer = (executable: string) => {
       stopIfUnused();
     },
     stopIfStuck: async (work: Promise<unknown>) => {
-      const settled = work.then(
-        () => false,
-        () => false,
-      );
+      const settled = Promise.allSettled([work]).then(() => false);
       const stuck = await Promise.race([settled, setTimeout(RESPONSE_TIMEOUT_MS, true)]);
       if (stuck && alive) stop(new Error(UNRESPONSIVE));
     },

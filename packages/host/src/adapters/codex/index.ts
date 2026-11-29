@@ -241,15 +241,14 @@ export const makeCodexDriver = (workingDirectory: string): AgentProviderDriver =
             Effect.sync(release),
           );
           const permissions = permissionsFor(connection, workingDirectory, workspace);
-          const opening = openThread(connection, session, model, toolkit, permissions);
-          const threadId = yield* Effect.tryPromise({
-            try: () => opening,
+          const preparing = Promise.all([
+            openThread(connection, session, model, toolkit, permissions),
+            effortOf(connection, model),
+          ]);
+          const [threadId, effort] = yield* Effect.tryPromise({
+            try: () => preparing,
             catch: AgentTurnFailed.from,
-          }).pipe(Effect.onInterrupt(() => Effect.sync(() => void connection.server.stopIfStuck(opening))));
-          const effort = yield* Effect.tryPromise({
-            try: () => effortOf(connection, model),
-            catch: AgentTurnFailed.from,
-          });
+          }).pipe(Effect.onInterrupt(() => Effect.sync(() => void connection.server.stopIfStuck(preparing))));
           const edits = new Map<string, AgentAction>();
           let starting: Promise<string> | undefined;
           let finished = false;
@@ -321,10 +320,7 @@ export const makeCodexDriver = (workingDirectory: string): AgentProviderDriver =
               Effect.sync(() => {
                 for (const unsubscribe of subscriptions) unsubscribe();
                 if (!starting) return;
-                starting.then(
-                  (turnId) => connection.endedTurns.add(turnId),
-                  () => {},
-                );
+                starting.then((turnId) => connection.endedTurns.add(turnId)).catch(() => {});
                 if (!finished) stopTurn(connection, threadId, starting);
               }),
           );
