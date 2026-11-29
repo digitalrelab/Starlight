@@ -4,7 +4,8 @@ import { useNavigate } from "@tanstack/react-router";
 import { useEffect, useRef } from "react";
 import { FavoriteButton } from "#renderer/features/favorites/favorite-controls.tsx";
 import { type ChatItem, chatItemLink, chatLink } from "#renderer/features/navigation/chat-links.ts";
-import { FileOpener } from "#renderer/features/references/use-follow-link.ts";
+import { entryLink } from "#renderer/features/navigation/entry-links.ts";
+import { EntryLinkContext, type EntryLinkOf } from "#renderer/features/references/entry-link-context.ts";
 import { RepositoryPicker } from "#renderer/features/repositories/repository-picker.tsx";
 import { PageHeader } from "#renderer/features/shell/page-header.tsx";
 import { projectName } from "#renderer/features/projects/project-name.ts";
@@ -43,13 +44,19 @@ export const ChatView = ({ chatId, item }: Props) => {
   const { data: projects } = useSuspenseQuery(queries.projects());
 
   const navigate = useNavigate();
-  const open = (opened: ChatItem) =>
-    void navigate({ ...chatItemLink(id, opened), state: { closesToPrevious: true } });
+  const openLink = (opened: ChatItem) => ({
+    ...chatItemLink(id, opened),
+    state: { closesToPrevious: true },
+  });
+  const linkOf: EntryLinkOf = (located) =>
+    located.location && located.entry.kind === "file"
+      ? openLink({ _tag: "File", ref: located.entry.ref })
+      : entryLink(located);
   const show = (shown: ChatItem) => void navigate({ ...chatItemLink(id, shown), replace: true, state: true });
   const close = useCloseViewer(() => void navigate({ ...chatLink({ id }), replace: true }));
 
   return (
-    <FileOpener value={(ref) => open({ _tag: "File", ref })}>
+    <EntryLinkContext value={linkOf}>
       <PageHeader>
         <span className="truncate font-medium">{title}</span>
         {projectId === currentProjectId ? null : (
@@ -66,7 +73,7 @@ export const ChatView = ({ chatId, item }: Props) => {
             messages={detail.messages}
             draft={detail.draft}
             projectId={projectId}
-            onOpenImage={(image) => open({ _tag: "Image", image })}
+            onOpenImage={(image) => void navigate(openLink({ _tag: "Image", image }))}
             ref={transcript}
             className="mx-auto w-full max-w-2xl px-6"
           />
@@ -107,6 +114,6 @@ export const ChatView = ({ chatId, item }: Props) => {
           onClose={close}
         />
       ) : null}
-    </FileOpener>
+    </EntryLinkContext>
   );
 };

@@ -4,12 +4,12 @@ import type { RenderLink } from "@starlight/markdown";
 import { cn, Icon } from "@starlight/ui";
 import { useQuery } from "@tanstack/react-query";
 import { Link, type LinkOptions } from "@tanstack/react-router";
-import type { MouseEvent, ReactNode } from "react";
+import { type MouseEvent, type ReactNode, use } from "react";
 import { chatLink } from "#renderer/features/navigation/chat-links.ts";
 import { EntryIcon } from "#renderer/features/files/entry-icon.tsx";
-import { entryLink } from "#renderer/features/navigation/entry-links.ts";
 import { itemKindOf } from "#renderer/features/files/kind-icon.tsx";
 import { useStarlight } from "#renderer/lib/context.ts";
+import { EntryLinkContext } from "./entry-link-context.ts";
 import { useOpenEntry } from "./use-follow-link.ts";
 
 interface ChipProps {
@@ -45,6 +45,7 @@ const EntryChip = ({ entry, label }: { readonly entry: EntryRef; readonly label:
   const { queries } = useStarlight();
   const { data: located, isError } = useQuery(queries.locatedEntry(entry));
   const open = useOpenEntry();
+  const linkOf = use(EntryLinkContext);
   return (
     <Chip
       onClick={(event) => {
@@ -59,7 +60,7 @@ const EntryChip = ({ entry, label }: { readonly entry: EntryRef; readonly label:
         />
       }
       label={label}
-      link={located && entryLink(located)}
+      link={located && linkOf(located)}
       unresolved={isError ? MISSING : located?.location === null ? "Not in a project" : undefined}
     />
   );
