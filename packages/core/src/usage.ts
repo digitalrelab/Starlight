@@ -1,6 +1,7 @@
 import type { AgentProviderUsage, UsageHistory, UsageSeries } from "@starlight/contracts";
 import { Clock, Context, Duration, Effect, Layer, PubSub, Stream } from "effect";
 import { Chats } from "./chats.ts";
+import { keepRunning } from "./keep-running.ts";
 import { AgentProviderDrivers, type UsageSample, UsageStore } from "./ports.ts";
 
 const SAMPLE_INTERVAL = Duration.minutes(15);
@@ -98,6 +99,7 @@ export const UsageSamplerLive = Layer.effectDiscard(
     yield* Stream.tick(SAMPLE_INTERVAL).pipe(
       Stream.merge(chats.settledTurns.pipe(Stream.debounce(SETTLE_DELAY))),
       Stream.runForEach(() => usage.read),
+      keepRunning("Sampling usage"),
       Effect.forkScoped,
     );
   }),

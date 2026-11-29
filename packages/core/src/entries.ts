@@ -15,7 +15,6 @@ import {
   type NamingError,
   type ProjectId,
   type ProjectNotFound,
-  type SourceError,
   type SourceKey,
   type SourceUnavailable,
   type TrashOutcome,
@@ -92,9 +91,7 @@ export class Entries extends Context.Service<
       directory: EntryRef,
       entries: ReadonlyArray<EntryIdentity>,
     ) => Effect.Effect<TrashOutcome, NamingError, CurrentActor>;
-    readonly watch: (
-      projectId: ProjectId,
-    ) => Stream.Stream<EntryChange, ProjectNotFound | SourceUnavailable | SourceError>;
+    readonly watch: (projectId: ProjectId) => Stream.Stream<EntryChange, ProjectNotFound | SourceUnavailable>;
   }
 >()("@starlight/core/Entries") {
   static readonly layer = Layer.effect(Entries)(

@@ -2,6 +2,7 @@ import type { EntryId, EntryRef, Project } from "@starlight/contracts";
 import { Array as Arr, type Duration, Effect, Equal, FiberMap, Layer, Option, Ref, Stream } from "effect";
 import { EntryIndex } from "./entry-index.ts";
 import { type IgnoreMatcher, IgnoreRules } from "./ignore-rules.ts";
+import { keepRunning } from "./keep-running.ts";
 import { CheckpointStore, resync, type SourceChange, type SourceDriver } from "./ports.ts";
 import { Projects } from "./projects.ts";
 import { SourceWatch } from "./source-watch.ts";
@@ -10,8 +11,6 @@ const SYNC_CONCURRENCY = 8;
 const CHANGE_BATCH = 256;
 const CHANGE_WINDOW: Duration.Input = "250 millis";
 const CHECKPOINT_INTERVAL: Duration.Input = "5 minutes";
-
-const checkpointDue = Stream.tick(CHECKPOINT_INTERVAL).pipe(Stream.drop(1), Stream.as(resync));
 
 interface Root {
   readonly ref: EntryRef;
@@ -82,18 +81,31 @@ export const IndexerLive = Layer.effectDiscard(
       yield* missed._tag === "Resync"
         ? reconcile(root, [root.ref.id], true)
         : reconcileChanges(root, [missed]);
-      if (Option.isSome(next)) yield* checkpoints.save(root.ref, { token: next.value, patterns });
+      yield* Option.match(next, {
+        onNone: () => checkpoints.remove(root.ref),
+        onSome: (token) => checkpoints.save(root.ref, { token, patterns }),
+      });
     });
 
+    const checkpointDue = (root: Root) =>
+      Stream.tick(CHECKPOINT_INTERVAL).pipe(
+        Stream.drop(1),
+        Stream.filterEffect(() => Effect.map(checkpoints.get(root.ref), Option.isSome)),
+        Stream.as(resync),
+      );
+
     const follow = (root: Root) =>
-      Stream.merge(sourceWatch.changes(root.ref), checkpointDue).pipe(
+      Stream.merge(sourceWatch.changes(root.ref), checkpointDue(root)).pipe(
         Stream.groupedWithin(CHANGE_BATCH, CHANGE_WINDOW),
         Stream.runForEach((changes) =>
           changes.some((change) => change._tag === "Resync")
             ? catchUp(root)
             : reconcileChanges(root, changes),
         ),
-        Effect.catchCause((cause) => Effect.logWarning("Indexing stopped", root.ref, cause)),
+        keepRunning(
+          `Indexing ${root.ref.id}`,
+          checkpoints.remove(root.ref).pipe(keepRunning(`Removing the checkpoint of ${root.ref.id}`)),
+        ),
       );
 
     const resolve = (refs: Iterable<EntryRef>) =>
@@ -104,8 +116,8 @@ export const IndexerLive = Layer.effectDiscard(
         (resolved) => new Map(Arr.getSomes(resolved).map((root) => [keyOf(root.ref), root])),
       );
 
-    const rootsOf = Effect.fnUntraced(function* (all: ReadonlyArray<Project>) {
-      const covers = coverage(yield* rules.matcher);
+    const rootsOf = Effect.fnUntraced(function* (all: ReadonlyArray<Project>, ignores: IgnoreMatcher) {
+      const covers = coverage(ignores);
       const roots = yield* resolve(all.flatMap(({ mounts }) => mounts.map(({ root }) => root)));
       const candidates = [...roots.values()];
       return new Map(
@@ -113,18 +125,22 @@ export const IndexerLive = Layer.effectDiscard(
       );
     });
 
-    const apply = Effect.fnUntraced(function* (
-      current: ReadonlyMap<string, Root>,
-      next: ReadonlyMap<string, Root>,
-      restart: boolean,
-    ) {
-      const covers = coverage(yield* rules.matcher);
+    const applied = yield* Ref.make({
+      roots: yield* resolve([...(yield* index.roots), ...(yield* checkpoints.roots)]),
+      ignores: yield* rules.matcher,
+    });
+
+    const apply = Effect.fnUntraced(function* (all: ReadonlyArray<Project>) {
+      const previous = yield* Ref.get(applied);
+      const ignores = yield* rules.matcher;
+      const covers = coverage(ignores);
+      const next = yield* rootsOf(all, ignores);
       const remaining = [...next.values()];
       yield* Ref.set(
         active,
         remaining.map(({ ref }) => ref),
       );
-      for (const [key, root] of current) {
+      for (const [key, root] of previous.roots) {
         if (next.has(key)) continue;
         yield* FiberMap.remove(fibers, key);
         yield* checkpoints.remove(root.ref);
@@ -135,23 +151,14 @@ export const IndexerLive = Layer.effectDiscard(
         );
       }
       for (const [key, root] of next) {
-        yield* FiberMap.run(fibers, key, { onlyIfMissing: !restart })(follow(root));
+        yield* FiberMap.run(fibers, key, { onlyIfMissing: ignores === previous.ignores })(follow(root));
       }
-      return next;
+      yield* Ref.set(applied, { roots: next, ignores });
     });
 
-    const indexed = yield* resolve([...(yield* index.roots), ...(yield* checkpoints.roots)]);
-
     yield* Stream.merge(
-      Stream.map(projects.watchAll, (all) => ({ all, restart: false })),
-      Stream.mapEffect(rules.changes, () => Effect.map(projects.list, (all) => ({ all, restart: true }))),
-    ).pipe(
-      Stream.mapEffect(({ all, restart }) => Effect.map(rootsOf(all), (roots) => ({ roots, restart }))),
-      Stream.runFoldEffect(
-        (): ReadonlyMap<string, Root> => indexed,
-        (current, { roots, restart }) => apply(current, roots, restart),
-      ),
-      Effect.forkScoped,
-    );
+      projects.watchAll,
+      Stream.mapEffect(rules.changes, () => projects.list),
+    ).pipe(Stream.runForEach(apply), keepRunning("Tracking project folders"), Effect.forkScoped);
   }),
 );

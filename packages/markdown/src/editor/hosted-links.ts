@@ -1,6 +1,6 @@
 import { type EditorState, Facet } from "@codemirror/state";
 import type { SyntaxNode } from "@lezer/common";
-import { destinationOf, unescape } from "@starlight/markdown-syntax";
+import { destinationOf, linkPartsOf, unescape } from "@starlight/markdown-syntax";
 import { createStore, type ReadableStore } from "@starlight/store";
 
 export interface HostedLink {
@@ -27,12 +27,12 @@ export const hostedLinkAt = (state: EditorState, target: Element) =>
 export const sameLink = (a: HostedLink, b: HostedLink) => a.url === b.url && a.label === b.label;
 
 export const inlineLinkOf = (state: EditorState, node: SyntaxNode): HostedLink | undefined => {
-  const [open, close] = node.getChildren("LinkMark");
-  const target = node.getChild("URL");
-  if (!open || !close || !target) return undefined;
+  const parts = linkPartsOf(node);
+  if (!parts?.destination) return undefined;
+  const { from, to, destination } = parts;
   return {
-    url: destinationOf(state.sliceDoc(target.from, target.to)),
-    label: unescape(state.sliceDoc(open.to, close.from)),
+    url: destinationOf(state.sliceDoc(destination.from, destination.to)),
+    label: unescape(state.sliceDoc(from, to)),
   };
 };
 

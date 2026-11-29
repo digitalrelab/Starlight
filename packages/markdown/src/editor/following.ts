@@ -20,12 +20,13 @@ const modified = (event: MouseEvent | KeyboardEvent) => (MAC ? event.metaKey : e
 
 const destinationAt = (state: EditorState, pos: number, side: -1 | 1) => {
   const tree = syntaxTree(state);
+  let bareUrl: string | undefined;
   for (let node: SyntaxNode | null = tree.resolve(pos, side); node; node = node.parent) {
     switch (node.name) {
       case "Link":
       case "Image": {
         const text = state.doc.toString();
-        return targetOf(node, text, referencesOf(tree, text))?.url;
+        return targetOf(node, text, referencesOf(tree, text))?.url ?? bareUrl;
       }
       case "Autolink":
         return autolinkUrl(autolinkTextOf(node, state.doc.toString()));
@@ -33,7 +34,8 @@ const destinationAt = (state: EditorState, pos: number, side: -1 | 1) => {
         const parent = node.parent?.name ?? "";
         const url = state.sliceDoc(node.from, node.to);
         if (parent === "LinkReference") return destinationOf(url);
-        if (!URL_OWNERS.has(parent)) return autolinkUrl(url);
+        bareUrl = autolinkUrl(url);
+        if (!URL_OWNERS.has(parent)) return bareUrl;
       }
     }
   }

@@ -55,6 +55,7 @@
       "name": "@starlight/client",
       "dependencies": {
         "@starlight/contracts": "workspace:*",
+        "@starlight/store": "workspace:*",
         "@tanstack/react-query": "catalog:",
         "effect": "catalog:",
       },

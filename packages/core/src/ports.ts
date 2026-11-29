@@ -9,10 +9,13 @@ import type {
   SettledChatStatus,
   Chat,
   ChatId,
+  Condition,
   CreatableKind,
   Dimensions,
   EntryId,
+  EntryGroup,
   EntryKind,
+  FilterSort,
   ModelChoice,
   EntryRef,
   GitHubDeviceCode,
@@ -26,9 +29,11 @@ import type {
   FileToken,
   FileId,
   IgnorePattern,
+  PagePosition,
   Palette,
   PixelSample,
   Property,
+  PropertyKey,
   SampleFailed,
   Rendition,
   RepositoryHead,
@@ -237,6 +242,24 @@ export interface EntryQuery extends SearchQuery {
   readonly within: ReadonlyArray<EntryRef> | null;
 }
 
+export interface EntryFilter {
+  readonly within: ReadonlyArray<EntryRef>;
+  readonly where: Condition | null;
+  readonly includeHidden: boolean;
+}
+
+export interface EntryPageQuery extends EntryFilter {
+  readonly group: EntryGroup;
+  readonly sort: FilterSort | null;
+  readonly after: PagePosition | null;
+  readonly limit: number;
+}
+
+export interface EntryPage {
+  readonly entries: ReadonlyArray<FoundEntry>;
+  readonly next: PagePosition | null;
+}
+
 export class EntryStore extends Context.Service<
   EntryStore,
   {
@@ -260,6 +283,8 @@ export class EntryStore extends Context.Service<
       keep: ReadonlyArray<EntryId>,
     ) => Effect.Effect<ReadonlyArray<FileId>>;
     readonly search: (query: EntryQuery) => Effect.Effect<ReadonlyArray<FoundEntry>>;
+    readonly list: (query: EntryPageQuery) => Effect.Effect<EntryPage>;
+    readonly presentProperties: (filter: EntryFilter) => Effect.Effect<ReadonlyArray<PropertyKey>>;
     readonly uncataloged: (
       source: SourceId,
       version: number,
