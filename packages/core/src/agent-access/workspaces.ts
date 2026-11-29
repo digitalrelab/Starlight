@@ -14,11 +14,11 @@ export class AgentWorkspaces extends Context.Service<
       const projects = yield* Projects;
 
       const foldersOf = Effect.fnUntraced(
-        function* ({ workspaceId }: Chat) {
-          const { mounts } = yield* projects.get(workspaceId);
+        function* ({ workingProjectId }: Chat) {
+          const { mounts } = yield* projects.get(workingProjectId);
           const located = yield* Effect.forEach(
             mounts.filter(({ root }) => root.source === LocalSource),
-            ({ root }) => Effect.option(projects.locateDirectory(workspaceId, root)),
+            ({ root }) => Effect.option(projects.locateDirectory(workingProjectId, root)),
           );
           return [...new Set(located.flatMap(Option.toArray).map(({ directory }) => directory.id))];
         },

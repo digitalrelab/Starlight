@@ -60,9 +60,9 @@ interface Props {
 }
 
 export const ChatViewer = ({ chat, messages, draft, item, onShow, onClose }: Props) => {
-  const { id: chatId, projectId, workspaceId, title } = chat;
+  const { id: chatId, projectId, workingProjectId, title } = chat;
   const { queries } = useStarlight();
-  const pictures = useChatPictures(workspaceId, messages, draft);
+  const pictures = useChatPictures(workingProjectId, messages, draft);
   const positionOf = (key: string) => pictures.findIndex((picture) => chatItemKey(picture.item) === key);
   const opened = useQuery(queries.openedFile(item._tag === "File" ? item.ref : null));
   const unopened = opened.isError ? null : pictures[positionOf(chatItemKey(item))]?.linked;

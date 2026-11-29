@@ -1,4 +1,4 @@
-import type { ChatMessage, Draft } from "@starlight/client";
+import type { Chat, ChatMessage, Draft } from "@starlight/client";
 import { ScrollArea } from "@starlight/ui";
 import { elementScroll, observeElementRect, useVirtualizer, type Virtualizer } from "@tanstack/react-virtual";
 import { memo, type Ref, useEffect, useImperativeHandle, useLayoutEffect, useRef, useState } from "react";
@@ -25,14 +25,14 @@ type TranscriptMessage = Pick<ChatMessage, "id" | "role" | "parts">;
 interface RowProps {
   readonly chatId: string;
   readonly projectId: string;
-  readonly workspaceId: string;
+  readonly workingProjectId: string;
   readonly message: TranscriptMessage;
   readonly pending: boolean;
   readonly waiting: boolean;
   readonly onOpen: (item: ChatItem) => void;
 }
 
-const Row = memo(({ chatId, projectId, workspaceId, message, pending, waiting, onOpen }: RowProps) => (
+const Row = memo(({ chatId, projectId, workingProjectId, message, pending, waiting, onOpen }: RowProps) => (
   <>
     <Message
       id={message.id}
@@ -40,8 +40,8 @@ const Row = memo(({ chatId, projectId, workspaceId, message, pending, waiting, o
       parts={message.parts}
       pending={pending}
       waiting={waiting}
-      renderLink={referenceLinks(workspaceId).render}
-      renderEmbed={pictureEmbeds(workspaceId)}
+      renderLink={referenceLinks(workingProjectId).render}
+      renderEmbed={pictureEmbeds(workingProjectId)}
       renderImage={generatedImages(chatId, projectId, (image) => onOpen({ _tag: "Image", image }))}
     />
     {pending ? null : <EditedFiles message={message} onOpen={onOpen} />}
@@ -68,26 +68,22 @@ const stayAtEnd = (
 };
 
 interface Props {
-  readonly chatId: string;
+  readonly chat: Chat;
   readonly messages: ReadonlyArray<ChatMessage>;
   readonly draft: Draft | null;
   readonly waiting: boolean;
   readonly coveredHeight: number | null;
-  readonly projectId: string;
-  readonly workspaceId: string;
   readonly onOpen: (item: ChatItem) => void;
   readonly className: string;
   readonly ref: Ref<TranscriptHandle>;
 }
 
 export const Transcript = ({
-  chatId,
+  chat,
   messages,
   draft,
   waiting,
   coveredHeight,
-  projectId,
-  workspaceId,
   onOpen,
   className,
   ref,
@@ -160,9 +156,9 @@ export const Transcript = ({
                   style={{ transform: `translateY(${row.start}px)` }}
                 >
                   <Row
-                    chatId={chatId}
-                    projectId={projectId}
-                    workspaceId={workspaceId}
+                    chatId={chat.id}
+                    projectId={chat.projectId}
+                    workingProjectId={chat.workingProjectId}
                     message={message}
                     pending={pending}
                     waiting={pending && waiting}

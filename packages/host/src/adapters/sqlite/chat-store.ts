@@ -7,6 +7,7 @@ import {
   EntryRef,
   Hunk,
   MessagePart,
+  ModelChoice,
   ModelId,
   ProjectId,
   SettledChatStatus,
@@ -43,7 +44,7 @@ const decodeUnfinished = Schema.decodeUnknownOption(Schema.Struct({ ...MessageRo
 const toChat = (row: typeof ChatRow.Type): Chat => ({
   id: row.id,
   projectId: row.project_id,
-  workspaceId: row.project_id,
+  workingProjectId: row.project_id,
   provider: row.provider,
   model: row.model,
   effort: row.effort,
@@ -80,6 +81,19 @@ export const SqliteChatStoreLive = Layer.effect(ChatStore)(
       Request: ChatId,
       Result: ChatRow,
       execute: (id) => sql`SELECT * FROM chats WHERE id = ${id}`,
+    });
+
+    const insertChat = SqlSchema.findOne({
+      Request: Schema.Struct({ projectId: ProjectId, model: ModelChoice, title: Schema.String }),
+      Result: ChatRow,
+      execute: ({ projectId, model: { provider, model, effort }, title }) => {
+        const now = Date.now();
+        return sql`
+          INSERT INTO chats (id, project_id, provider, model, effort, title, created_at, updated_at)
+          VALUES (${randomUUID()}, ${projectId}, ${provider}, ${model}, ${effort}, ${title}, ${now}, ${now})
+          RETURNING *
+        `;
+      },
     });
 
     const findMessages = SqlSchema.findAll({
@@ -130,26 +144,7 @@ export const SqliteChatStoreLive = Layer.effect(ChatStore)(
           Effect.map((rows) => rows.map(toMessage)),
           Effect.orDie,
         ),
-      create: ({ projectId, model: { provider, model, effort }, title }) =>
-        Effect.gen(function* () {
-          const now = Date.now();
-          const chat: Chat = {
-            id: ChatId.make(randomUUID()),
-            projectId,
-            workspaceId: projectId,
-            provider,
-            model,
-            effort,
-            title,
-            createdAt: now,
-            updatedAt: now,
-          };
-          yield* sql`
-            INSERT INTO chats (id, project_id, provider, model, effort, title, created_at, updated_at)
-            VALUES (${chat.id}, ${projectId}, ${provider}, ${model}, ${effort}, ${title}, ${now}, ${now})
-          `;
-          return chat;
-        }).pipe(Effect.orDie),
+      create: (input) => insertChat(input).pipe(Effect.map(toChat), Effect.orDie),
       append: (id, message, status) =>
         sql
           .withTransaction(

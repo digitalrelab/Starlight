@@ -323,9 +323,9 @@ export class Chats extends Context.Service<
         prompt: string,
         model: ModelChoice,
       ) => {
-        const { id, workspaceId } = chat;
+        const { id, workingProjectId } = chat;
         const paths = projects
-          .pathsIn(workspaceId)
+          .pathsIn(workingProjectId)
           .pipe(Effect.orElseSucceed((): ((ref: EntryRef) => string | null) => () => null));
         const titleOf = (action: AgentAction) =>
           Effect.map(paths, (pathOf) => actionTitle(action, (ref) => pathOf(ref) !== null));
@@ -343,7 +343,7 @@ export class Chats extends Context.Service<
           const workspace = yield* workspaces.open(chat);
           const toolkit = yield* agentTools.forChat({
             id,
-            workspaceId,
+            workingProjectId,
             directory: Option.map(workspace, ({ directory }) => directory),
           });
           yield* driver.respond({ prompt, session, model, toolkit, workspace }).pipe(

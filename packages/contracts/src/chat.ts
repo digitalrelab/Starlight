@@ -10,7 +10,7 @@ export type ChatId = typeof ChatId.Type;
 export const Chat = Schema.Struct({
   id: ChatId,
   projectId: ProjectId,
-  workspaceId: ProjectId,
+  workingProjectId: ProjectId,
   provider: AgentProviderId,
   model: Schema.NullOr(ModelId),
   effort: Schema.NullOr(Schema.String),
