@@ -6,7 +6,7 @@ import { RangeEditor } from "./range-editor.tsx";
 
 export const iconOf = ({ colorOf }: Facet, { value, icon }: Choice) => {
   const color = colorOf?.(value);
-  return color === undefined ? icon : <Swatch color={color} className="size-3.5" />;
+  return color === undefined ? icon : <Swatch color={color} className="mx-px size-3.5" />;
 };
 
 export const ChoiceLabel = ({ label, detail }: Choice) => (

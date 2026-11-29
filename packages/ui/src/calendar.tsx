@@ -29,7 +29,7 @@ const CLASS_NAMES = {
   day: "size-8 p-0 text-center",
   day_button: "size-8 rounded-md tabular-nums focus-ring hover:bg-neutral-subtle-hovered disabled:opacity-50",
   today: "text-brand",
-  outside: "text-subtlest",
+  hidden: "invisible",
   range_start: cn("rounded-l-md bg-selected", ENDPOINT),
   range_middle: "bg-selected text-selected",
   range_end: cn("rounded-r-md bg-selected", ENDPOINT),

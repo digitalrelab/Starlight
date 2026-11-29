@@ -207,7 +207,7 @@ const FilteredListing = ({
     <>
       {component ? (
         <DirectoryView
-          key={JSON.stringify([directory, request.where])}
+          key={JSON.stringify([directory, request])}
           projectId={projectId}
           directory={directory}
           contents={contents}

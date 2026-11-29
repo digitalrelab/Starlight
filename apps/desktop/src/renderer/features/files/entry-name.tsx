@@ -26,9 +26,9 @@ export const PlacedName = ({ name, location }: PlacedNameProps) =>
   location === undefined ? (
     <EntryName name={name} />
   ) : (
-    <span className="flex min-w-0 items-baseline gap-2">
+    <span className="flex min-w-0 flex-1 items-baseline gap-2">
       <EntryName name={name} />
-      <span className="truncate text-sm text-subtlest" title={location}>
+      <span className="min-w-0 flex-1 truncate text-sm text-subtlest" title={location}>
         {location}
       </span>
     </span>
