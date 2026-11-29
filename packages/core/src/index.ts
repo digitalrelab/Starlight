@@ -11,6 +11,7 @@ import { Entries } from "./entries.ts";
 import { FavoriteFollowerLive, Favorites } from "./favorites.ts";
 import { Files } from "./files.ts";
 import { IndexerLive } from "./indexer.ts";
+import { Links } from "./links.ts";
 import { MediaLibrary } from "./media.ts";
 import { Projects } from "./projects.ts";
 import { References } from "./references.ts";
@@ -29,6 +30,7 @@ export * from "./chats.ts";
 export * from "./entries.ts";
 export * from "./favorites.ts";
 export * from "./files.ts";
+export * from "./links.ts";
 export * from "./media.ts";
 export * from "./ports.ts";
 export * from "./projects.ts";
@@ -48,7 +50,9 @@ export const CoreLive = Layer.mergeAll(
   Layer.provideMerge(Usage.layer),
   Layer.provideMerge(Chats.layer.pipe(Layer.provide(AgentTools.layer))),
   Layer.provideMerge(ChatImages.layer),
-  Layer.provideMerge(Layer.mergeAll(Entries.layer, Files.layer, References.layer)),
+  Layer.provideMerge(Layer.mergeAll(Entries.layer, References.layer)),
+  Layer.provideMerge(Links.layer),
+  Layer.provideMerge(Files.layer),
   Layer.provideMerge(Layer.mergeAll(Favorites.layer, Repositories.layer)),
   Layer.provideMerge(EntrySearch.layer),
   Layer.provideMerge(MediaLibrary.layer),

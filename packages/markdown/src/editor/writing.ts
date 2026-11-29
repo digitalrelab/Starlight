@@ -5,7 +5,7 @@ import { Prec } from "@codemirror/state";
 import { EditorView, keymap } from "@codemirror/view";
 import type { NodeType } from "@lezer/common";
 import { classHighlighter, type Highlighter, tagHighlighter, tags } from "@lezer/highlight";
-import { extensions } from "#dialect.ts";
+import { extensions } from "@starlight/markdown-syntax";
 import { formattingKeymap } from "./formatting.ts";
 import { hangingIndents } from "./hanging.ts";
 import { highlighting } from "./highlighting.ts";

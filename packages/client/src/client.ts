@@ -16,6 +16,7 @@ import {
   type GitHubDeviceCode,
   type MediaUpdate,
   HostRpcs,
+  type LinkUpdate,
   type ModelChoice,
   ShellRpcs,
   type ProjectIcon,
@@ -162,6 +163,10 @@ export const createClient = (ports: PortSources) => {
             }),
           ),
         ),
+    },
+    links: {
+      watch: (onUpdate: (update: LinkUpdate) => void) =>
+        watch("Link updates", (c) => c.WatchLinkUpdates(), onUpdate),
     },
     media: {
       list: (projectId: string, directory: EntryRef | null) =>

@@ -21,6 +21,7 @@ import {
   ModelUnavailable,
 } from "./chat.ts";
 import { DiskUsage } from "./disk.ts";
+import { LinkUpdate } from "./link-update.ts";
 import { LocatedEntry } from "./location.ts";
 import { LinkBase, Reference } from "./reference.ts";
 import { CreatableKind, EntryChange, EntryIdentity, Listing, MoveOutcome, TrashOutcome } from "./entry.ts";
@@ -178,6 +179,10 @@ export class HostRpcs extends RpcGroup.make(
     payload: { base: LinkBase, path: Schema.String },
     success: EntryRef,
     error: Schema.Union([ProjectNotFound, SourceUnavailable, SourceError, PathNotFound]),
+  }),
+  Rpc.make("WatchLinkUpdates", {
+    success: LinkUpdate,
+    stream: true,
   }),
   Rpc.make("GetFileDetails", {
     payload: { projectId: ProjectId, file: EntryRef },
