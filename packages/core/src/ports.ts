@@ -595,19 +595,18 @@ export class ChatStore extends Context.Service<
   }
 >()("@starlight/core/ChatStore") {}
 
-export interface DeletedChat {
-  readonly id: ChatId;
-  readonly provider: AgentProviderId;
-  readonly session: Option.Option<string>;
+export interface Cleanup {
+  readonly kind: string;
+  readonly target: string;
 }
 
-export class DeletedChatStore extends Context.Service<
-  DeletedChatStore,
+export class CleanupStore extends Context.Service<
+  CleanupStore,
   {
-    readonly list: Effect.Effect<ReadonlyArray<DeletedChat>>;
-    readonly remove: (id: ChatId) => Effect.Effect<void>;
+    readonly list: Effect.Effect<ReadonlyArray<Cleanup>>;
+    readonly remove: (cleanup: Cleanup) => Effect.Effect<void>;
   }
->()("@starlight/core/DeletedChatStore") {}
+>()("@starlight/core/CleanupStore") {}
 
 export class ChatImageFailed extends Data.TaggedError("ChatImageFailed")<{ readonly cause: unknown }> {}
 

@@ -53,6 +53,7 @@ import { actionTitle } from "./agent-access/action-title.ts";
 import { AgentWorkspaces } from "./agent-access/workspaces.ts";
 import { AgentTools } from "./agent-tools/agent-tools.ts";
 import { ChatImages } from "./chat-images.ts";
+import { Cleanups } from "./cleanups.ts";
 import { keepRunning } from "./keep-running.ts";
 import { makeKeyedLimit } from "./keyed-limit.ts";
 import { Projects } from "./projects.ts";
@@ -194,7 +195,6 @@ export class Chats extends Context.Service<
     readonly markRead: (id: ChatId) => Effect.Effect<void>;
     readonly listChanges: Stream.Stream<void>;
     readonly watch: (id: ChatId) => Stream.Stream<ChatEvent, ChatNotFound>;
-    readonly deletions: Stream.Stream<void>;
     readonly settledTurns: Stream.Stream<AgentProviderId>;
   }
 >()("@starlight/core/Chats") {
@@ -206,12 +206,12 @@ export class Chats extends Context.Service<
       const approvals = yield* Approvals;
       const workspaces = yield* AgentWorkspaces;
       const images = yield* ChatImages;
+      const cleanups = yield* Cleanups;
       const drivers = yield* AgentProviderDrivers;
       const audit = yield* AuditLog;
       const ids = yield* IdGenerator;
       const events = yield* PubSub.unbounded<Published>();
       const listed = yield* PubSub.sliding<void>(1);
-      const deletions = yield* PubSub.sliding<void>(1);
       const settled = yield* PubSub.unbounded<AgentProviderId>();
       const turns = yield* FiberMap.make<ChatId>();
       const drafts = new Map<ChatId, Draft>();
@@ -439,7 +439,7 @@ export class Chats extends Context.Service<
             yield* Effect.forEach(found, ({ chat }) => stopTurn(chat), { concurrency: DELETE_CONCURRENCY });
             yield* Effect.forEach(chatIds, (id) => FiberMap.remove(retries, id));
             yield* remove.pipe(Effect.onError(() => Effect.forEach(chatIds, retryUnsaved)));
-            yield* PubSub.publish(deletions, undefined);
+            yield* cleanups.start;
             yield* Effect.forEach(
               found,
               Effect.fnUntraced(function* ({ chat: { id } }) {
@@ -591,7 +591,6 @@ export class Chats extends Context.Service<
               );
             }),
           ),
-        deletions: Stream.fromPubSub(deletions),
         settledTurns: Stream.fromPubSub(settled),
       });
     }),
