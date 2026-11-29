@@ -15,6 +15,7 @@ import {
   type SourceId,
 } from "@starlight/contracts";
 import { Array as Arr, Context, Duration, Effect, Layer, Option, PubSub, RcMap, Stream } from "effect";
+import { compareNames } from "./compare-names.ts";
 import { IgnoreRules } from "./ignore-rules.ts";
 import { keepRunning } from "./keep-running.ts";
 import {
@@ -32,7 +33,7 @@ import {
   type SourceChange,
   type SourceDriver,
 } from "./ports.ts";
-import { locationIn, Projects } from "./projects.ts";
+import { locationIn, ownerOf, Projects } from "./projects.ts";
 import { SourceWatch } from "./source-watch.ts";
 
 const CHANGE_LIMIT = 500;
@@ -55,6 +56,12 @@ interface Checkout {
   readonly source: SourceId;
   readonly scope: EntryId;
   readonly repository: LocatedRepository;
+}
+
+interface FoundRepository {
+  readonly checkout: Checkout;
+  readonly name: string;
+  readonly limitedTo: string | null;
 }
 
 export interface OpenedRepository {
@@ -181,34 +188,35 @@ export class Repositories extends Context.Service<
         const { mount, driver, directory } = yield* projects.locateDirectory(projectId, requested);
         const { source } = directory;
         const repositories = drivers.get(source);
+        const ignores = yield* rules.matcher;
         const inMount = (id: EntryId) => driver.contains(mount.root.id, id);
+        const describe = (repository: LocatedRepository): FoundRepository => {
+          const { root } = repository;
+          const whole = inMount(root);
+          return {
+            checkout: { source, scope: whole ? root : mount.root.id, repository },
+            name: driver.trail(driver.parent(root), root).at(-1)?.name ?? root,
+            limitedTo: whole ? null : mountNameOf(project, mount),
+          };
+        };
         const find = (from: EntryId, accepts: (root: EntryId) => boolean = () => true) =>
           repositories
-            ? Effect.flatMap(rules.matcher, (ignores) =>
+            ? Effect.map(
                 repositories.find(
                   from,
                   (root) =>
                     accepts(root) &&
                     (!inMount(root) || !driver.trail(mount.root.id, root).some(({ name }) => ignores(name))),
                 ),
+                Option.map(describe),
               )
             : Effect.succeedNone;
-        const describe = ({ id, root }: LocatedRepository) => {
-          const whole = inMount(root);
-          return {
-            id,
-            name: driver.trail(driver.parent(root), root).at(-1)?.name ?? root,
-            root: { source, id: root },
-            scope: whole ? root : mount.root.id,
-            limitedTo: whole ? null : mountNameOf(project, mount),
-          };
-        };
-        return { project, mount, driver, directory, repositories, find, describe };
+        return { driver, directory, repositories, find };
       });
 
       const optionsIn = (projectId: ProjectId, folder: EntryRef) =>
         Effect.gen(function* () {
-          const { driver, directory, find, describe } = yield* locate(projectId, folder);
+          const { driver, directory, find } = yield* locate(projectId, folder);
           const own = yield* find(directory.id);
           const found = Option.isSome(own)
             ? [own]
@@ -219,21 +227,30 @@ export class Repositories extends Context.Service<
                 ({ id }) => find(id, (root) => root === id),
                 { concurrency: FIND_CONCURRENCY },
               );
-          return Arr.getSomes(found).map((repository): RepositoryOption => {
-            const { id, name, root, scope } = describe(repository);
-            return { id, name, root, folder: { source: directory.source, id: scope } };
-          });
+          return Arr.getSomes(found).map(
+            ({ name, checkout: { source, scope, repository } }): RepositoryOption => ({
+              id: repository.id,
+              name,
+              root: { source, id: repository.root },
+              folder: { source, id: scope },
+            }),
+          );
         }).pipe(Effect.orElseSucceed((): ReadonlyArray<RepositoryOption> => []));
 
       return Repositories.of({
         watch: (projectId, requested) =>
           Stream.unwrap(
             Effect.gen(function* () {
-              const { project, mount, driver, directory, find, describe } = yield* locate(
-                projectId,
-                requested,
+              const { source } = requested;
+              const project = yield* projects.get(projectId);
+              const driver = yield* projects.driverFor(source);
+              const owner = ownerOf([project], driver, requested);
+              if (!owner) return Stream.make(null);
+
+              const found = locate(projectId, requested).pipe(
+                Effect.flatMap(({ directory, find }) => find(directory.id)),
+                Effect.orElseSucceed(Option.none<FoundRepository>),
               );
-              const { source } = directory;
 
               const targetOf = (entry: FoundChange["entry"]) => {
                 if (entry?.kind !== "file" && entry?.kind !== "directory") return null;
@@ -241,13 +258,10 @@ export class Repositories extends Context.Service<
                 return { ...target, location: locationIn(project, driver, target) };
               };
 
-              const observe = (repository: LocatedRepository) => {
-                const { id, name, limitedTo, scope } = describe(repository);
-                return Stream.unwrap(
-                  Effect.map(RcMap.get(checkouts, { source, scope, repository }), Stream.fromPubSub),
-                ).pipe(
+              const observe = ({ checkout, name, limitedTo }: FoundRepository) =>
+                Stream.unwrap(Effect.map(RcMap.get(checkouts, checkout), Stream.fromPubSub)).pipe(
                   Stream.map(({ status, ...state }): Repository => ({
-                    id,
+                    id: checkout.repository.id,
                     name,
                     limitedTo,
                     ...state,
@@ -263,9 +277,8 @@ export class Repositories extends Context.Service<
                         : status,
                   })),
                 );
-              };
 
-              return refreshed(sourceWatch.changes(mount.root), find(directory.id)).pipe(
+              return refreshed(sourceWatch.changes(owner.mount.root), found).pipe(
                 Stream.changes,
                 Stream.switchMap(
                   Option.match({
@@ -284,15 +297,14 @@ export class Repositories extends Context.Service<
           return Arr.dedupeWith(
             found.flat(),
             (a, b) => a.folder.source === b.folder.source && a.folder.id === b.folder.id,
-          ).sort((a, b) => a.name.localeCompare(b.name));
+          ).sort((a, b) => compareNames(a.name, b.name));
         }),
         open: Effect.fn("Repositories.open")(function* (projectId, { id, folder }) {
-          const { driver, directory, repositories, find, describe } = yield* locate(projectId, folder);
-          const { source } = directory;
-          const found = yield* find(directory.id);
-          if (!repositories || Option.isNone(found) || found.value.id !== id) return yield* repositoryGone();
-          const repository = found.value;
-          const { name, scope } = describe(repository);
+          const { driver, directory, repositories, find } = yield* locate(projectId, folder);
+          const found = Option.getOrUndefined(yield* find(directory.id));
+          if (!repositories || found?.checkout.repository.id !== id) return yield* repositoryGone();
+          const { name, checkout } = found;
+          const { source, scope, repository } = checkout;
           const withAllowed = <A>(use: (allowed: ReadonlyArray<GitSetting>) => Effect.Effect<A, GitError>) =>
             Effect.flatMap(store.allowed(id), use);
           return {
