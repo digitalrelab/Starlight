@@ -11,7 +11,8 @@ export interface IconButtonProps extends useRender.ComponentProps<"button"> {
   readonly pressedIcon?: Glyph | undefined;
   readonly label: string;
   readonly shortcut?: Shortcut | undefined;
-  readonly size?: keyof typeof sizes;
+  readonly size?: keyof typeof sizes | undefined;
+  readonly bare?: boolean | undefined;
 }
 
 export const IconButton = ({
@@ -20,6 +21,7 @@ export const IconButton = ({
   label,
   shortcut,
   size = "md",
+  bare = false,
   render,
   className,
   ...props
@@ -33,7 +35,8 @@ export const IconButton = ({
         className: cn(
           "inline-flex items-center justify-center rounded-full text-subtle focus-ring",
           sizes[size],
-          "highlighted:bg-neutral-subtle-hovered not-aria-pressed:highlighted:text-default aria-[current=page]:text-default",
+          "not-aria-pressed:highlighted:text-default aria-[current=page]:text-default",
+          bare ? "transition-colors" : "highlighted:bg-neutral-subtle-hovered",
           pressedIcon
             ? "aria-pressed:text-default"
             : "aria-pressed:bg-selected aria-pressed:text-selected aria-pressed:highlighted:bg-selected-hovered",

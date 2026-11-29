@@ -23,7 +23,8 @@ import { ViewerFrame } from "#renderer/features/viewer/viewer-frame.tsx";
 import { useStarlight } from "#renderer/lib/context.ts";
 import { fileUrl } from "#shared/files.ts";
 import { type ChatPicture, useChatPictures } from "./chat-pictures.ts";
-import { GENERATED_IMAGE, ImageActions, ImageStage } from "./generated-image.tsx";
+import { GENERATED_IMAGE, ImageStage } from "./generated-image.tsx";
+import { ImageActions } from "./image-actions.tsx";
 
 interface RevealProps {
   readonly file: EntryRef;
