@@ -1,6 +1,6 @@
 import { Copy01Icon, FolderDownloadIcon } from "@hugeicons-pro/core-stroke-rounded";
 import type { FileId, ImageState } from "@starlight/client";
-import { Button, type ButtonProps, cn, Icon, Skeleton, toastFailure, toasts } from "@starlight/ui";
+import { Button, type ButtonProps, cn, Icon, Skeleton, toasts } from "@starlight/ui";
 import { useMutation, useQuery } from "@tanstack/react-query";
 import { type ReactNode, useState } from "react";
 import { useNewFileDirectory } from "#renderer/features/projects/project-memory.ts";
@@ -44,7 +44,7 @@ const SaveAction = ({ chatId, projectId, image }: SaveProps) => {
         },
       });
     },
-    onError: (error) => toastFailure("Couldn’t save the image", error.message),
+    meta: { failure: "Couldn’t save the image" },
   });
   return (
     <Action
@@ -66,7 +66,7 @@ const CopyAction = ({ url }: { readonly url: string }) => {
   const copy = useMutation({
     mutationFn: () => copyImage(url),
     onSuccess: () => toasts.add({ title: "Image copied" }),
-    onError: (error) => toastFailure("Couldn’t copy the image", error.message),
+    meta: { failure: "Couldn’t copy the image" },
   });
   return (
     <Action disabled={copy.isPending} onClick={() => copy.mutate()}>

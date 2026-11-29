@@ -1,7 +1,7 @@
 import { EntryId, FileId, SourceId } from "@starlight/contracts";
 import { EntryStore, type StoredEntry, type UncatalogedEntry } from "@starlight/core";
 import { Array as Arr, Effect, Layer, Option, Schema } from "effect";
-import { SqlClient, SqlSchema } from "effect/sql";
+import { SqlClient, SqlSchema, type Statement } from "effect/sql";
 import { BATCH_SIZE, batched } from "./batched.ts";
 import { visible } from "./conditions.ts";
 import { listEntries, presentProperties, propertyValues } from "./entry-listing.ts";
@@ -90,6 +90,16 @@ export const SqliteEntryStoreLive = Layer.effect(EntryStore)(
       `,
     });
 
+    const subtrees = (source: string, ids: ReadonlyArray<string>, matching: Statement.Fragment) => sql`
+      WITH RECURSIVE subtrees (id) AS (
+        SELECT id FROM entries WHERE source = ${source} AND id IN ${sql.in(ids)}
+        UNION
+        SELECT entries.id FROM subtrees CROSS JOIN entries ON entries.parent = subtrees.id
+        WHERE entries.source = ${source} AND ${matching}
+      )
+      SELECT id FROM subtrees
+    `;
+
     const remove = SqlSchema.findAll({
       Request: Schema.Struct({
         source: Schema.String,
@@ -98,13 +108,8 @@ export const SqliteEntryStoreLive = Layer.effect(EntryStore)(
       }),
       Result: Removed,
       execute: ({ source, ids, keep }) => sql`
-        WITH RECURSIVE doomed (id) AS (
-          SELECT id FROM entries WHERE source = ${source} AND id IN ${sql.in(ids)}
-          UNION
-          SELECT entries.id FROM entries JOIN doomed ON entries.parent = doomed.id
-          WHERE entries.source = ${source} ${keep.length === 0 ? sql.literal("") : sql`AND doomed.id NOT IN ${sql.in(keep)}`}
-        )
-        DELETE FROM entries WHERE source = ${source} AND id IN (SELECT id FROM doomed)
+        DELETE FROM entries
+        WHERE source = ${source} AND id IN (${subtrees(source, ids, sql`parent NOT IN ${sql.in(keep)}`)})
         RETURNING file_id
       `,
     });
@@ -192,15 +197,13 @@ export const SqliteEntryStoreLive = Layer.effect(EntryStore)(
                 WHERE entries.source = former_paths.source AND entries.id = former_paths.id
               )
             `;
-            const concealing = batch.filter((entry) => entry.kind === "directory" && concealed(entry));
+            const concealing = batch
+              .filter((entry) => entry.kind === "directory" && concealed(entry))
+              .map((entry) => entry.id);
             if (concealing.length > 0) {
               yield* sql`
-                WITH RECURSIVE below (id) AS (
-                  SELECT id FROM entries WHERE source = ${source} AND parent IN ${sql.in(concealing.map((entry) => entry.id))}
-                  UNION
-                  SELECT entries.id FROM entries JOIN below ON entries.parent = below.id WHERE entries.source = ${source}
-                )
-                UPDATE entries SET concealed = 1 WHERE source = ${source} AND id IN (SELECT id FROM below)
+                UPDATE entries SET concealed = 1
+                WHERE source = ${source} AND id IN (${subtrees(source, concealing, sql`concealed = 0`)})
               `;
             }
           }),

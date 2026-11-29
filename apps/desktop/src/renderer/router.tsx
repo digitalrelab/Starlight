@@ -1,5 +1,6 @@
 import { createClient, createQueryOptions, type EntryRef } from "@starlight/client";
-import { focusManager, QueryClient } from "@tanstack/react-query";
+import { toastFailure } from "@starlight/ui";
+import { focusManager, MutationCache, QueryClient } from "@tanstack/react-query";
 import { createHashHistory, createRouter, type ParsedLocation } from "@tanstack/react-router";
 import { portSources } from "./lib/ports.ts";
 import {
@@ -13,6 +14,11 @@ import { anyString, defineStored } from "./lib/storage.ts";
 import { routeTree } from "./routeTree.gen.ts";
 
 export const queryClient = new QueryClient({
+  mutationCache: new MutationCache({
+    onError: (error, _variables, _context, { meta }) => {
+      if (meta) toastFailure(meta.failure, error.message);
+    },
+  }),
   defaultOptions: {
     queries: {
       networkMode: "always",
@@ -86,6 +92,12 @@ const forgetShownLocation = () => {
   if (lastLocation.get() === shownLocation.href) lastLocation.set("/");
   forgetLocation(resolvedProject(), shownLocation);
 };
+
+declare module "@tanstack/react-query" {
+  interface Register {
+    mutationMeta: { readonly failure: string };
+  }
+}
 
 declare module "@tanstack/react-router" {
   interface Register {

@@ -75,7 +75,10 @@ const Status = ({ repository, onNavigate }: Props) => {
 
 export const RepositoryDetails = ({ repository, onNavigate }: Props) => {
   const { mutations } = useStarlight();
-  const { mutate, isPending } = useMutation(mutations.revokeGitSettings());
+  const { mutate, isPending } = useMutation({
+    ...mutations.revokeGitSettings(),
+    meta: { failure: "Couldn’t stop allowing the settings" },
+  });
   const { id, name, limitedTo, hasAllowedSettings } = repository;
 
   return (

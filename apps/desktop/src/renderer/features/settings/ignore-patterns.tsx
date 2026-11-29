@@ -15,7 +15,10 @@ const DEFAULTS = DEFAULT_IGNORE_PATTERNS.join("\n");
 export const IgnorePatterns = () => {
   const { queries, mutations } = useStarlight();
   const { data: saved } = useSuspenseQuery(queries.ignorePatterns());
-  const setPatterns = useMutation(mutations.setIgnorePatterns());
+  const setPatterns = useMutation({
+    ...mutations.setIgnorePatterns(),
+    meta: { failure: "Couldn’t update what’s excluded from search" },
+  });
   const [draft, setDraft] = useState(() => saved.join("\n"));
   const lines = linesOf(draft);
   const invalid = lines.filter((line) => !isIgnorePattern(line));
