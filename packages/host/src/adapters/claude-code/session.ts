@@ -1,5 +1,4 @@
-import { type ChildProcess, spawn } from "node:child_process";
-import { once } from "node:events";
+import { spawn } from "node:child_process";
 import { setTimeout } from "node:timers/promises";
 import {
   type CanUseTool,
@@ -13,12 +12,12 @@ import type { ModelChoice } from "@starlight/contracts";
 import type { AgentToolkit, AgentWorkspace } from "@starlight/core";
 import { Effect, Option } from "effect";
 import { instructionsFor } from "#adapters/agent.ts";
+import { makeStop } from "#adapters/stop-process.ts";
 import { actionOf, WORKSPACE_TOOLS } from "./actions.ts";
 import { isEffort } from "./models.ts";
 import { ALLOWED_TOOLS, isStarlightTool, makeToolServer } from "./tools.ts";
 
 const INTERRUPT_TIMEOUT_MS = 2000;
-const EXIT_TIMEOUT_MS = 10_000;
 
 const createInput = () => {
   const pending: Array<SDKUserMessage> = [];
@@ -95,14 +94,12 @@ export const openSession = async (
     }),
   });
 
-  let child: ChildProcess | undefined;
-  let exited: Promise<unknown> = Promise.resolve();
+  let stopChild = async (ask: () => void) => ask();
   const warm = await startup({
     options: {
       spawnClaudeCodeProcess: ({ command, args, cwd, env, signal }) => {
         const spawned = spawn(command, args, { cwd, env, signal, stdio: ["pipe", "pipe", "ignore"] });
-        child = spawned;
-        exited = once(spawned, "exit").catch(() => {});
+        stopChild = makeStop(spawned);
         return spawned;
       },
       pathToClaudeCodeExecutable: executable,
@@ -161,10 +158,7 @@ export const openSession = async (
     },
     stop: async () => {
       await Promise.race([query.interrupt(), setTimeout(INTERRUPT_TIMEOUT_MS)]).catch(() => {});
-      close();
-      await Promise.race([exited, setTimeout(EXIT_TIMEOUT_MS)]);
-      child?.kill("SIGKILL");
-      await exited;
+      await stopChild(close);
     },
     close,
   };
