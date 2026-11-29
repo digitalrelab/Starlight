@@ -63,56 +63,46 @@ const IconField = ({ project }: { readonly project: Project }) => {
   );
 };
 
-const Folder = ({ projectId, mount }: { readonly projectId: string; readonly mount: Mount }) => {
-  const { mutations } = useStarlight();
-  const remove = useMutation({
-    ...mutations.removeMount(projectId),
-    meta: { failure: "Couldn’t remove the folder" },
-  });
-  const [removing, setRemoving] = useState(false);
-  return (
-    <Item.Root>
-      <Item.Main>
-        <Item.Media>
-          <KindIcon kind="folder" />
-        </Item.Media>
-        <Item.Content>
-          <Item.Title>{mount.name}</Item.Title>
-          <Location path={mount.root.id} />
-        </Item.Content>
-      </Item.Main>
-      <Menu.Root>
-        <Menu.Trigger render={<IconButton icon={MoreHorizontalIcon} label="Folder actions" />} />
-        <Menu.Popup>
-          <Menu.Item icon={FolderRemoveIcon} onClick={() => setRemoving(true)}>
-            Remove from Project…
-          </Menu.Item>
-        </Menu.Popup>
-      </Menu.Root>
-      <ConfirmDialog
-        open={removing}
-        onOpenChange={setRemoving}
-        action="Remove folder"
-        subject={mount.name}
-        message="Its files aren’t deleted."
-        icon={FolderRemoveIcon}
-        onConfirm={() => {
-          forgetPlace(projectId);
-          remove.mutate(mount.root);
-        }}
-      />
-    </Item.Root>
-  );
-};
+interface FolderProps {
+  readonly mount: Mount;
+  readonly onRemove: () => void;
+}
+
+const Folder = ({ mount, onRemove }: FolderProps) => (
+  <Item.Root>
+    <Item.Main>
+      <Item.Media>
+        <KindIcon kind="folder" />
+      </Item.Media>
+      <Item.Content>
+        <Item.Title>{mount.name}</Item.Title>
+        <Location path={mount.root.id} />
+      </Item.Content>
+    </Item.Main>
+    <Menu.Root>
+      <Menu.Trigger render={<IconButton icon={MoreHorizontalIcon} label="Folder actions" />} />
+      <Menu.Popup>
+        <Menu.Item icon={FolderRemoveIcon} onClick={onRemove}>
+          Remove from Project…
+        </Menu.Item>
+      </Menu.Popup>
+    </Menu.Root>
+  </Item.Root>
+);
 
 const Folders = ({ project }: { readonly project: Project }) => {
   const { mutations } = useStarlight();
   const add = useFolderAction("Couldn’t add the folder", mutations.addMount(project.id));
+  const remove = useMutation({
+    ...mutations.removeMount(project.id),
+    meta: { failure: "Couldn’t remove the folder" },
+  });
+  const [removing, setRemoving] = useState<Mount | null>(null);
   return (
     <Item.Group title="Folders">
       <Item.List>
         {project.mounts.map((mount) => (
-          <Folder key={entryKey(mount.root)} projectId={project.id} mount={mount} />
+          <Folder key={entryKey(mount.root)} mount={mount} onRemove={() => setRemoving(mount)} />
         ))}
         <Item.Root className="min-h-12 py-2">
           <Button onClick={add.run} disabled={add.pending} className="-mx-2.5">
@@ -121,6 +111,19 @@ const Folders = ({ project }: { readonly project: Project }) => {
           </Button>
         </Item.Root>
       </Item.List>
+      <ConfirmDialog
+        open={removing !== null}
+        onOpenChange={() => setRemoving(null)}
+        action="Remove folder"
+        subject={removing?.name ?? ""}
+        message="Its files aren’t deleted."
+        icon={FolderRemoveIcon}
+        onConfirm={() => {
+          if (!removing) return;
+          forgetPlace(project.id);
+          remove.mutate(removing.root);
+        }}
+      />
     </Item.Group>
   );
 };
