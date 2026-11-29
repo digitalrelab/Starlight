@@ -507,4 +507,29 @@ export const migrations = Migrator.fromRecord({
     yield* sql`CREATE INDEX entries_by_name ON entries (sort_name)`;
     yield* sql`CREATE INDEX entries_by_size ON entries (size)`;
   }),
+  "0032_chat_repositories": Effect.gen(function* () {
+    const sql = yield* SqlClient.SqlClient;
+    yield* sql`
+      CREATE TABLE chat_repositories (
+        chat_id TEXT NOT NULL REFERENCES chats (id) ON DELETE CASCADE,
+        repository_id TEXT NOT NULL,
+        position INTEGER NOT NULL,
+        source TEXT NOT NULL,
+        folder TEXT NOT NULL,
+        PRIMARY KEY (chat_id, repository_id)
+      ) WITHOUT ROWID
+    `;
+  }),
+  "0033_allowed_git_settings": Effect.gen(function* () {
+    const sql = yield* SqlClient.SqlClient;
+    yield* sql`DROP TABLE trusted_repositories`;
+    yield* sql`
+      CREATE TABLE allowed_git_settings (
+        repository_id TEXT NOT NULL,
+        key TEXT NOT NULL,
+        value TEXT NOT NULL,
+        PRIMARY KEY (repository_id, key, value)
+      ) WITHOUT ROWID
+    `;
+  }),
 });
