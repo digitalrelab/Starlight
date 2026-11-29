@@ -11,6 +11,7 @@ import {
   type AgentProviderUsage,
   applyDraftChanges,
   type ChatDetail,
+  type ChatRepository,
   type CreatableKind,
   type Entry,
   type EntryIdentity,
@@ -21,8 +22,8 @@ import {
   type Project,
   type ProjectIcon,
   type Repository,
+  type GitSetting,
   type RepositoryId,
-  type TrustedRepository,
   type Reference,
   type SearchQuery,
   type SourceKey,
@@ -183,8 +184,13 @@ const createQueries = (client: StarlightClient) => ({
       queryFn: skipToken,
     }),
 
-  trustedRepositories: () =>
-    queryOptions({ queryKey: ["trustedRepositories"], queryFn: () => client.repositories.trusted() }),
+  repositoryOptions: (projectId: string) =>
+    queryOptions({
+      queryKey: ["repositoryOptions", projectId],
+      queryFn: () => client.repositories.options(projectId),
+      staleTime: 0,
+      refetchOnWindowFocus: true,
+    }),
 
   git: () =>
     queryOptions({
@@ -289,11 +295,19 @@ const createMutations = (client: StarlightClient, queryClient: QueryClient, quer
         projectId,
         text,
         model,
+        repositories,
       }: {
         readonly projectId: string | null;
         readonly text: string;
         readonly model: ModelChoice;
-      }) => client.chats.start(projectId, text, model),
+        readonly repositories: ReadonlyArray<ChatRepository>;
+      }) => client.chats.start(projectId, text, model, repositories),
+    }),
+
+  setChatRepositories: (chatId: string) =>
+    mutationOptions({
+      mutationFn: (repositories: ReadonlyArray<ChatRepository>) =>
+        client.chats.setRepositories(chatId, repositories),
     }),
 
   sendMessage: () =>
@@ -329,16 +343,20 @@ const createMutations = (client: StarlightClient, queryClient: QueryClient, quer
   cancelAgentProviderSetup: () =>
     mutationOptions({ mutationFn: (provider: AgentProviderId) => client.agents.cancelSetup(provider) }),
 
-  trustRepository: () =>
+  allowGitSettings: () =>
     mutationOptions({
-      mutationFn: (repository: TrustedRepository) => client.repositories.trust(repository),
-      onSuccess: () => queryClient.invalidateQueries(queries.trustedRepositories()),
+      mutationFn: ({
+        repositoryId,
+        settings,
+      }: {
+        readonly repositoryId: RepositoryId;
+        readonly settings: ReadonlyArray<GitSetting>;
+      }) => client.repositories.allowSettings(repositoryId, settings),
     }),
 
-  distrustRepository: () =>
+  revokeGitSettings: () =>
     mutationOptions({
-      mutationFn: (id: RepositoryId) => client.repositories.distrust(id),
-      onSuccess: () => queryClient.invalidateQueries(queries.trustedRepositories()),
+      mutationFn: (repositoryId: RepositoryId) => client.repositories.revokeSettings(repositoryId),
     }),
 
   installGit: () => mutationOptions({ mutationKey: ["installGit"], mutationFn: () => client.git.install() }),
@@ -537,6 +555,8 @@ const createSubscriptions = (client: StarlightClient, queryClient: QueryClient, 
               : [...detail.messages, event.message],
             draft: detail.draft?.id === event.message.id ? null : detail.draft,
           }));
+        case "RepositoriesChanged":
+          return update((detail) => ({ ...detail, repositories: event.repositories }));
       }
     });
   },
