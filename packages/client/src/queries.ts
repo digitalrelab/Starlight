@@ -72,6 +72,8 @@ const detailsKey = (projectId: string, directory: EntryRef, fileId: Entry["fileI
 
 const filtersKey = (projectId: string) => ["filters", projectId] as const;
 
+const repositoriesKey = ["repositories"] as const;
+
 const linksKey = ["links"] as const;
 
 const linkedEntryKey = [...linksKey, "linked"] as const;
@@ -236,10 +238,9 @@ const createQueries = (client: StarlightClient) => ({
 
   repositories: (projectId: string) =>
     queryOptions({
-      queryKey: ["repositories", projectId],
+      queryKey: [...repositoriesKey, projectId],
       queryFn: () => client.repositories.list(projectId),
-      staleTime: 0,
-      refetchOnWindowFocus: true,
+      refetchOnWindowFocus: "always",
     }),
 
   git: () =>
@@ -347,7 +348,10 @@ const createMutations = (client: StarlightClient, queryClient: QueryClient, quer
   setIgnorePatterns: () =>
     mutationOptions({
       mutationFn: (patterns: ReadonlyArray<string>) => client.entries.setIgnorePatterns(patterns),
-      onSuccess: (patterns) => queryClient.setQueryData(queries.ignorePatterns().queryKey, patterns),
+      onSuccess: (patterns) => {
+        queryClient.setQueryData(queries.ignorePatterns().queryKey, patterns);
+        return queryClient.invalidateQueries({ queryKey: repositoriesKey });
+      },
     }),
 
   checkForUpdates: () => mutationOptions({ mutationFn: () => client.updates.check() }),
@@ -548,7 +552,10 @@ const createMutations = (client: StarlightClient, queryClient: QueryClient, quer
       mutationFn: (root: EntryRef) => client.projects.addMount(projectId, root),
       onSuccess: (project) => {
         cacheProject(queryClient, queries, project);
-        return refreshListings(queryClient, queries, projectId, [null]);
+        return Promise.all([
+          refreshListings(queryClient, queries, projectId, [null]),
+          queryClient.invalidateQueries(queries.repositories(projectId)),
+        ]);
       },
     }),
 
@@ -602,6 +609,7 @@ const createMutations = (client: StarlightClient, queryClient: QueryClient, quer
         return Promise.all([
           queryClient.invalidateQueries({ queryKey: directoryKey(projectId) }),
           queryClient.invalidateQueries({ queryKey: filtersKey(projectId) }),
+          queryClient.invalidateQueries(queries.repositories(projectId)),
         ]);
       },
     }),
