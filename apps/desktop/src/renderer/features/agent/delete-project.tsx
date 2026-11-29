@@ -11,7 +11,7 @@ import { chatDraft, discardProjectDrafts, useDraftChats } from "./chat-drafts.ts
 import { formatChats } from "./format-chats.ts";
 
 const messageOf = (chatCount: number, draftCount: number) => {
-  const message = "This can’t be undone. Your files aren’t deleted.";
+  const message = "This can’t be undone. Your original files aren’t deleted.";
   return chatCount + draftCount > 0 ? `Includes ${formatChats(chatCount, draftCount)}. ${message}` : message;
 };
 
@@ -47,7 +47,9 @@ export const DeleteProject = ({ project }: { readonly project: Project }) => {
         <Item.Root>
           <Item.Content>
             <Item.Title>Delete project</Item.Title>
-            <Item.Description>Its chats and drafts are deleted too, but your files aren’t</Item.Description>
+            <Item.Description>
+              Its chats and drafts are deleted too, but your original files aren’t
+            </Item.Description>
           </Item.Content>
           <Button intent="secondary" onClick={() => setConfirming(true)}>
             <Icon icon={Delete02Icon} />

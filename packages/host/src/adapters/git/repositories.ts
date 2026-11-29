@@ -94,6 +94,8 @@ const inPath = ({ root }: LocatedRepository, path: EntryId) => ["--", ...(path =
 
 const orUndefined = <A>(task: Promise<A>) => task.catch(() => undefined);
 
+const removeIfEmpty = (directory: string) => Effect.promise(() => orUndefined(rmdir(directory)));
+
 const readPointer = async (path: string) => {
   const handle = await open(path, constants.O_RDONLY | constants.O_NONBLOCK);
   try {
@@ -287,7 +289,11 @@ export const makeGitRepositories = Effect.fnUntraced(function* (
         allowed,
         ["worktree", "add", "--quiet", "-b", branch, "--", folder, start],
         WORKTREE_LIMITS,
-      ).pipe(Effect.onError(() => deleteUnusedBranch(repository, allowed, { branch, start })));
+      ).pipe(
+        Effect.onError(() =>
+          Effect.andThen(deleteUnusedBranch(repository, allowed, { branch, start }), removeIfEmpty(parent)),
+        ),
+      );
       return { folder: EntryId.make(folder), start };
     }),
     hasUnsavedWork: Effect.fnUntraced(function* (worktree, allowed) {
@@ -302,7 +308,7 @@ export const makeGitRepositories = Effect.fnUntraced(function* (
         WORKTREE_LIMITS,
       );
       yield* deleteUnusedBranch(repository, allowed, branch);
-      yield* Effect.promise(() => orUndefined(rmdir(dirname(folder))));
+      yield* removeIfEmpty(dirname(folder));
     }),
   };
 });
