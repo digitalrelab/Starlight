@@ -7,8 +7,8 @@ import {
   type TransactionSpec,
 } from "@codemirror/state";
 import { EditorView } from "@codemirror/view";
+import { linkPartsOf } from "@starlight/markdown-syntax";
 import { type HostedLink, inlineLinkOf } from "#editor/hosted-links.ts";
-import { linkPartsOf } from "#links.ts";
 
 export const EMBED_OPENER = "![";
 

@@ -1,4 +1,4 @@
-import { type Entry, type FileSource, mediaTypeOf } from "@starlight/client";
+import { type Entry, type FileSource, MAX_TEXT_BYTES, mediaTypeOf } from "@starlight/client";
 import { fileUrl } from "#shared/files.ts";
 import { renditionUrl } from "#shared/renditions.ts";
 
@@ -7,8 +7,6 @@ type PicturePresentation = "image" | "rendition";
 type MediaPresentation = PicturePresentation | "video" | "audio";
 
 type Presentation = MediaPresentation | "pdf" | "markdown" | "text" | "none";
-
-const MAX_TEXT_BYTES = 16 * 1024 ** 2;
 
 const COVER_PIXELS = 1024;
 
