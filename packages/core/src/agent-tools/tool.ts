@@ -1,17 +1,10 @@
-import {
-  type ChatRepository,
-  type EntryRef,
-  linkTargetOf,
-  type ProjectId,
-  relativeUrlOf,
-} from "@starlight/contracts";
+import { type EntryRef, linkTargetOf, type ProjectId, relativeUrlOf } from "@starlight/contracts";
 import { Data, Effect, Schema } from "effect";
 import type { AgentToolResult } from "#ports.ts";
 
 export interface AgentChat {
   readonly projectId: ProjectId;
   readonly canEdit: boolean;
-  readonly repositories: Effect.Effect<ReadonlyArray<ChatRepository>>;
 }
 
 export class ToolFailed extends Data.TaggedError("ToolFailed")<{ readonly message: string }> {}

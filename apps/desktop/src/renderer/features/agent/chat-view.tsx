@@ -6,7 +6,6 @@ import { FavoriteButton } from "#renderer/features/favorites/favorite-controls.t
 import { type ChatItem, chatItemLink, chatLink } from "#renderer/features/navigation/chat-links.ts";
 import { entryLink } from "#renderer/features/navigation/entry-links.ts";
 import { EntryLinkContext, type EntryLinkOf } from "#renderer/features/references/entry-link-context.ts";
-import { RepositoryPicker } from "#renderer/features/repositories/repository-picker.tsx";
 import { PageHeader } from "#renderer/features/shell/page-header.tsx";
 import { useCloseViewer } from "#renderer/features/viewer/use-close-viewer.ts";
 import { useStarlight } from "#renderer/lib/context.ts";
@@ -29,11 +28,6 @@ export const ChatView = ({ chatId, item }: Props) => {
   const { data: detail } = useSuspenseQuery(queries.chat(chatId));
   const send = useMutation(mutations.sendMessage());
   const stop = useMutation({ ...mutations.stopReply(), meta: { failure: "Couldn’t stop the reply" } });
-  const setRepositories = useMutation({
-    ...mutations.setChatRepositories(chatId),
-    meta: { failure: "Couldn’t change the repositories" },
-  });
-  const { repositories } = detail;
   const [trayHeight, setTrayHeight] = useState<number | null>(null);
   const { id, projectId, title } = detail.chat;
   const transcript = useRef<TranscriptHandle>(null);
@@ -79,13 +73,6 @@ export const ChatView = ({ chatId, item }: Props) => {
                 chat={detail.chat}
                 draft={chatDraft(chatId)}
                 placeholder="Reply…"
-                context={
-                  <RepositoryPicker
-                    projectId={projectId}
-                    value={repositories}
-                    onChange={setRepositories.mutate}
-                  />
-                }
                 onStop={detail.draft === null ? undefined : () => stop.mutate(chatId)}
                 onSubmit={(text, model) => {
                   transcript.current?.scrollToEnd();
@@ -95,7 +82,7 @@ export const ChatView = ({ chatId, item }: Props) => {
             </div>
           </div>
         </div>
-        {repositories.length > 0 ? <ChatPanel projectId={projectId} repositories={repositories} /> : null}
+        <ChatPanel projectId={projectId} />
       </div>
       {item ? (
         <ChatViewer

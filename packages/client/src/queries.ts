@@ -14,7 +14,6 @@ import {
   type ApprovalAnswer,
   type AgentAccess,
   type ChatDetail,
-  type ChatRepository,
   type CreatableKind,
   type Entry,
   type EntryIdentity,
@@ -72,6 +71,8 @@ const detailsKey = (projectId: string, directory: EntryRef, fileId: Entry["fileI
   [...directoryKey(projectId), entryKey(directory), "details", fileId] as const;
 
 const filtersKey = (projectId: string) => ["filters", projectId] as const;
+
+const repositoriesKey = ["repositories"] as const;
 
 const linksKey = ["links"] as const;
 
@@ -235,12 +236,11 @@ const createQueries = (client: StarlightClient) => ({
       queryFn: skipToken,
     }),
 
-  repositoryOptions: (projectId: string) =>
+  repositories: (projectId: string) =>
     queryOptions({
-      queryKey: ["repositoryOptions", projectId],
-      queryFn: () => client.repositories.options(projectId),
-      staleTime: 0,
-      refetchOnWindowFocus: true,
+      queryKey: [...repositoriesKey, projectId],
+      queryFn: () => client.repositories.list(projectId),
+      refetchOnWindowFocus: "always",
     }),
 
   git: () =>
@@ -348,7 +348,10 @@ const createMutations = (client: StarlightClient, queryClient: QueryClient, quer
   setIgnorePatterns: () =>
     mutationOptions({
       mutationFn: (patterns: ReadonlyArray<string>) => client.entries.setIgnorePatterns(patterns),
-      onSuccess: (patterns) => queryClient.setQueryData(queries.ignorePatterns().queryKey, patterns),
+      onSuccess: (patterns) => {
+        queryClient.setQueryData(queries.ignorePatterns().queryKey, patterns);
+        return queryClient.invalidateQueries({ queryKey: repositoriesKey });
+      },
     }),
 
   checkForUpdates: () => mutationOptions({ mutationFn: () => client.updates.check() }),
@@ -363,19 +366,11 @@ const createMutations = (client: StarlightClient, queryClient: QueryClient, quer
         projectId,
         text,
         model,
-        repositories,
       }: {
         readonly projectId: string;
         readonly text: string;
         readonly model: ModelChoice;
-        readonly repositories: ReadonlyArray<ChatRepository>;
-      }) => client.chats.start(projectId, text, model, repositories),
-    }),
-
-  setChatRepositories: (chatId: string) =>
-    mutationOptions({
-      mutationFn: (repositories: ReadonlyArray<ChatRepository>) =>
-        client.chats.setRepositories(chatId, repositories),
+      }) => client.chats.start(projectId, text, model),
     }),
 
   setAgentAccess: () =>
@@ -557,7 +552,10 @@ const createMutations = (client: StarlightClient, queryClient: QueryClient, quer
       mutationFn: (root: EntryRef) => client.projects.addMount(projectId, root),
       onSuccess: (project) => {
         cacheProject(queryClient, queries, project);
-        return refreshListings(queryClient, queries, projectId, [null]);
+        return Promise.all([
+          refreshListings(queryClient, queries, projectId, [null]),
+          queryClient.invalidateQueries(queries.repositories(projectId)),
+        ]);
       },
     }),
 
@@ -611,6 +609,7 @@ const createMutations = (client: StarlightClient, queryClient: QueryClient, quer
         return Promise.all([
           queryClient.invalidateQueries({ queryKey: directoryKey(projectId) }),
           queryClient.invalidateQueries({ queryKey: filtersKey(projectId) }),
+          queryClient.invalidateQueries(queries.repositories(projectId)),
         ]);
       },
     }),
@@ -653,8 +652,6 @@ const createSubscriptions = (client: StarlightClient, queryClient: QueryClient, 
               : [...detail.messages, event.message],
             draft: detail.draft?.id === event.message.id ? null : detail.draft,
           }));
-        case "RepositoriesChanged":
-          return update((detail) => ({ ...detail, repositories: event.repositories }));
         case "ApprovalsChanged":
           return update((detail) => ({ ...detail, approvals: event.approvals }));
       }

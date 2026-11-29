@@ -11,7 +11,6 @@ import type {
   SettledChatStatus,
   Chat,
   ChatId,
-  ChatRepository,
   CreatableKind,
   Dimensions,
   EntryId,
@@ -188,14 +187,11 @@ export interface Commit {
 
 export class RepositoryFailed extends Data.TaggedError("RepositoryFailed")<{ readonly message: string }> {}
 
-export const repositoryGone = () =>
-  new RepositoryFailed({ message: "This repository was moved, replaced or deleted." });
-
 export class SettingsBlocked extends Data.TaggedError("SettingsBlocked")<{
   readonly settings: ReadonlyArray<GitSetting>;
 }> {
   override get message() {
-    return "This repository has settings that might run code, so Git needs the user's OK first. They can review the settings beside the chat or in the bottom bar.";
+    return "This repository has settings that might run code, so Git needs the user's OK first. They can review the settings in the bottom bar after opening the repository in Files.";
   }
 }
 
@@ -580,13 +576,7 @@ export class ChatStore extends Context.Service<
       readonly projectId: ProjectId;
       readonly model: ModelChoice;
       readonly title: string;
-      readonly repositories: ReadonlyArray<ChatRepository>;
     }) => Effect.Effect<Chat>;
-    readonly repositories: (id: ChatId) => Effect.Effect<ReadonlyArray<ChatRepository>>;
-    readonly setRepositories: (
-      id: ChatId,
-      repositories: ReadonlyArray<ChatRepository>,
-    ) => Effect.Effect<void>;
     readonly append: (id: ChatId, message: ChatMessage, status: SettledChatStatus) => Effect.Effect<void>;
     readonly markRead: (id: ChatId) => Effect.Effect<void>;
     readonly saveUnfinished: (id: ChatId, reply: ChatMessage) => Effect.Effect<void>;

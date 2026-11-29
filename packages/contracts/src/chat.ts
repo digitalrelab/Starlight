@@ -2,8 +2,7 @@ import { Schema } from "effect";
 import { AgentActionKind, Approval } from "./access.ts";
 import { AgentProviderId, ModelId } from "./agent.ts";
 import { SourceError, SourceUnavailable } from "./errors.ts";
-import { entryKey, EntryRef, FileId, ProjectId } from "./ids.ts";
-import { RepositoryId } from "./repository.ts";
+import { FileId, ProjectId } from "./ids.ts";
 
 export const ChatId = Schema.String.pipe(Schema.brand("ChatId"));
 export type ChatId = typeof ChatId.Type;
@@ -130,14 +129,8 @@ export const applyDraftChanges = (draft: Draft, changes: ReadonlyArray<DraftChan
   parts: changes.reduce(applyDraftChange, draft.parts),
 });
 
-export const ChatRepository = Schema.Struct({ id: RepositoryId, folder: EntryRef });
-export type ChatRepository = typeof ChatRepository.Type;
-
-export const chatRepositoryKey = ({ id, folder }: ChatRepository) => `${id} ${entryKey(folder)}`;
-
 export const ChatDetail = Schema.Struct({
   chat: Chat,
-  repositories: Schema.Array(ChatRepository),
   messages: Schema.Array(ChatMessage),
   draft: Schema.NullOr(Draft),
   approvals: Schema.Array(Approval),
@@ -153,7 +146,6 @@ export const ChatEvent = Schema.Union([
     changes: Schema.Array(DraftChange),
   }),
   Schema.TaggedStruct("MessageChanged", { message: ChatMessage }),
-  Schema.TaggedStruct("RepositoriesChanged", { repositories: Schema.Array(ChatRepository) }),
   Schema.TaggedStruct("ApprovalsChanged", { approvals: Schema.Array(Approval) }),
 ]);
 export type ChatEvent = typeof ChatEvent.Type;

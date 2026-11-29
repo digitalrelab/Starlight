@@ -17,7 +17,6 @@ import {
   ChatId,
   ChatImageError,
   ChatNotFound,
-  ChatRepository,
   ChatSummary,
   ModelUnavailable,
 } from "./chat.ts";
@@ -45,7 +44,7 @@ import { EntryRef, FileId, ProjectId, SourceKey } from "./ids.ts";
 import { IgnorePattern } from "./ignore.ts";
 import { FileDetails, FileSource, FileVersion, Media, MediaUpdate } from "./media.ts";
 import { PropertyKey, PropertyValue } from "./property.ts";
-import { GitSetting, Repository, RepositoryId, RepositoryOption } from "./repository.ts";
+import { GitSetting, ProjectRepository, Repository, RepositoryId } from "./repository.ts";
 import { EntryMatch, ReferenceMatch, SearchQuery } from "./search.ts";
 import { UpdateChanges, UpdaterState } from "./update.ts";
 import { Project, ProjectIcon } from "./project.ts";
@@ -258,9 +257,9 @@ export class HostRpcs extends RpcGroup.make(
     success: Schema.NullOr(Repository),
     stream: true,
   }),
-  Rpc.make("ListRepositoryOptions", {
+  Rpc.make("ListRepositories", {
     payload: { projectId: ProjectId },
-    success: Schema.Array(RepositoryOption),
+    success: Schema.Array(ProjectRepository),
     error: ProjectNotFound,
   }),
   Rpc.make("AllowGitSettings", {
@@ -300,14 +299,9 @@ export class HostRpcs extends RpcGroup.make(
       projectId: ProjectId,
       text: Schema.NonEmptyString,
       model: ModelChoice,
-      repositories: Schema.Array(ChatRepository),
     },
     success: Chat,
     error: Schema.Union([ProjectNotFound, ModelUnavailable]),
-  }),
-  Rpc.make("SetChatRepositories", {
-    payload: { chatId: ChatId, repositories: Schema.Array(ChatRepository) },
-    error: ChatNotFound,
   }),
   Rpc.make("GetAgentAccess", {
     success: AgentAccess,

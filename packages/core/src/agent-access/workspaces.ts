@@ -1,6 +1,6 @@
 import { type Chat, LocalSource } from "@starlight/contracts";
 import { Context, Deferred, Effect, Layer, Option, type Scope } from "effect";
-import { type AgentWorkspace, ChatStore } from "#ports.ts";
+import type { AgentWorkspace } from "#ports.ts";
 import { Projects } from "#projects.ts";
 import { Approvals } from "./approvals.ts";
 
@@ -11,17 +11,14 @@ export class AgentWorkspaces extends Context.Service<
   static readonly layer = Layer.effect(AgentWorkspaces)(
     Effect.gen(function* () {
       const approvals = yield* Approvals;
-      const chats = yield* ChatStore;
       const projects = yield* Projects;
 
       const foldersOf = Effect.fnUntraced(
-        function* ({ id, projectId }: Chat) {
+        function* ({ projectId }: Chat) {
           const { mounts } = yield* projects.get(projectId);
-          const repositories = yield* chats.repositories(id);
-          const candidates = [...repositories.map(({ folder }) => folder), ...mounts.map(({ root }) => root)];
           const located = yield* Effect.forEach(
-            candidates.filter(({ source }) => source === LocalSource),
-            (folder) => Effect.option(projects.locateDirectory(projectId, folder)),
+            mounts.filter(({ root }) => root.source === LocalSource),
+            ({ root }) => Effect.option(projects.locateDirectory(projectId, root)),
           );
           return [...new Set(located.flatMap(Option.toArray).map(({ directory }) => directory.id))];
         },

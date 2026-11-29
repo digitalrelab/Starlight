@@ -33,13 +33,12 @@ export const RepositoryStatus = Schema.Union([
 ]);
 export type RepositoryStatus = typeof RepositoryStatus.Type;
 
-export const RepositoryOption = Schema.Struct({
+export const ProjectRepository = Schema.Struct({
   id: RepositoryId,
   name: Schema.String,
-  root: EntryRef,
   folder: EntryRef,
 });
-export type RepositoryOption = typeof RepositoryOption.Type;
+export type ProjectRepository = typeof ProjectRepository.Type;
 
 export const Repository = Schema.Struct({
   id: RepositoryId,
