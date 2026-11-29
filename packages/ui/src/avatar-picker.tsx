@@ -16,6 +16,7 @@ import {
   avatarFill,
 } from "./avatar.tsx";
 import { resolveEmojiData } from "./emoji-data.ts";
+import { groupLabel } from "./group-label.ts";
 import { Icon } from "./icon.tsx";
 import { IconButton } from "./icon-button.tsx";
 import { Popover, PopoverContent, PopoverTrigger } from "./popover.tsx";
@@ -76,7 +77,7 @@ const EmojiList = () => (
       className="select-none"
       components={{
         CategoryHeader: ({ category, ...props }) => (
-          <div {...props} className="bg-surface-overlay px-1.5 pt-2 pb-1 text-sm text-subtle">
+          <div {...props} className={cn("bg-surface-overlay px-1.5 pt-2 pb-1", groupLabel)}>
             {category.label}
           </div>
         ),
