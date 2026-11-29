@@ -1,6 +1,11 @@
 import { Effect, Option } from "effect";
 import { findCommand } from "#adapters/executable.ts";
+import { isNewer } from "#adapters/version.ts";
 import { type AppServer, startAppServer } from "./app-server.ts";
+
+const ENFORCES_PERMISSIONS_SINCE = "0.155.0";
+
+export const NO_FILE_ACCESS = "starlight-no-file-access";
 
 const DISABLED_FEATURES = [
   "apps",
@@ -8,7 +13,6 @@ const DISABLED_FEATURES = [
   "computer_use",
   "goals",
   "hooks",
-  "image_generation",
   "in_app_browser",
   "multi_agent",
   "realtime_conversation",
@@ -26,13 +30,15 @@ export const findExecutable = findCommand("codex", [".local/bin/codex"]);
 export interface Connection {
   readonly server: AppServer;
   readonly isolation: Record<string, unknown>;
+  readonly generatesImages: boolean;
   readonly plugins: ReadonlyArray<string>;
   readonly threads: Set<string>;
   readonly endedTurns: Set<string>;
 }
 
 const handshake = async (server: AppServer, workingDirectory: string): Promise<Connection> => {
-  await server.initialize();
+  const version = await server.initialize();
+  const generatesImages = !isNewer(ENFORCES_PERMISSIONS_SINCE, version);
   const { config } = await server.request("config/read", { cwd: workingDirectory });
   return {
     server,
@@ -40,12 +46,16 @@ const handshake = async (server: AppServer, workingDirectory: string): Promise<C
       notify: [],
       web_search: "disabled",
       project_doc_max_bytes: 0,
+      ...(generatesImages
+        ? { [`permissions.${NO_FILE_ACCESS}`]: { filesystem: { ":root": "deny" } } }
+        : off(["features.image_generation"])),
       ...off([
         "skills.include_instructions",
         ...DISABLED_FEATURES.map((feature) => `features.${feature}`),
         ...Object.keys(config.mcp_servers ?? {}).map((name) => `mcp_servers.${name}.enabled`),
       ]),
     },
+    generatesImages,
     plugins: Object.keys(config.plugins ?? {}),
     threads: new Set(),
     endedTurns: new Set(),

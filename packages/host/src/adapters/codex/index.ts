@@ -11,7 +11,7 @@ import { COMMAND_TIMEOUT_MS } from "#adapters/command.ts";
 import { asError } from "#adapters/error.ts";
 import { makeSetup } from "#adapters/setup.ts";
 import { isNewer } from "#adapters/version.ts";
-import { type Connection, findExecutable, makeConnector } from "./connection.ts";
+import { type Connection, findExecutable, makeConnector, NO_FILE_ACCESS } from "./connection.ts";
 import { type Model, type Notification, type Reply, turnIdOf } from "./protocol.ts";
 import { answerToolCalls, threadTools } from "./tools.ts";
 import { makeUsage } from "./usage.ts";
@@ -19,6 +19,15 @@ import { makeUsage } from "./usage.ts";
 const decodeChannel = Schema.decodeUnknownSync(
   Schema.fromJsonString(Schema.Struct({ tag_name: Schema.String })),
 );
+
+const IMAGE_INSTRUCTIONS =
+  "If you generate an image, it appears in the chat on its own. Don't embed it, link to it or say where it's stored. In a project's chat, the user can save it to the project.";
+
+const UNBLOCKED = "Starlight couldn't block Codex's access to your files, so it didn't send your message.";
+
+const IMAGE_LIMIT_REACHED = "You've reached your Codex image limit.";
+
+const IMAGE_FAILED = "Codex couldn't generate this image.";
 
 const VERSIONED_SLUG = /^gpt-([\d.]+)-(.+)$/;
 
@@ -61,16 +70,42 @@ const fetchModels = async ({ server }: Connection) => {
   return models.filter((model) => !model.hidden);
 };
 
+type FinishedItem = Extract<Notification, { readonly method: "item/completed" }>["params"]["item"];
+
+const toolEventOf = ({
+  id,
+  status,
+  success,
+}: Extract<FinishedItem, { readonly type: "dynamicToolCall" }>): AgentTurnEvent => ({
+  _tag: "ToolFinished",
+  id,
+  failed: status === "failed" || success === false,
+});
+
+const imageEventOf = ({
+  id,
+  result,
+  failure,
+}: Extract<FinishedItem, { readonly type: "imageGeneration" }>): AgentTurnEvent =>
+  result
+    ? { _tag: "ImageGenerated", id, content: Buffer.from(result, "base64") }
+    : {
+        _tag: "ImageFailed",
+        id,
+        message: failure?.type === "usageLimitExceeded" ? IMAGE_LIMIT_REACHED : IMAGE_FAILED,
+      };
+
 export const makeCodexDriver = (workingDirectory: string): AgentProviderDriver => {
   const { connect, retire } = makeConnector(workingDirectory);
 
   const thread = (connection: Connection, model: ModelChoice) => ({
     model: model.model,
     cwd: workingDirectory,
-    sandbox: "read-only",
     approvalPolicy: "never",
-    baseInstructions: AGENT_INSTRUCTIONS,
     config: connection.isolation,
+    ...(connection.generatesImages
+      ? { permissions: NO_FILE_ACCESS, baseInstructions: `${AGENT_INSTRUCTIONS} ${IMAGE_INSTRUCTIONS}` }
+      : { sandbox: "read-only", baseInstructions: AGENT_INSTRUCTIONS }),
   });
 
   const openThread = async (
@@ -81,13 +116,16 @@ export const makeCodexDriver = (workingDirectory: string): AgentProviderDriver =
   ) => {
     if (Option.isSome(session) && connection.threads.has(session.value)) return session.value;
     const params = thread(connection, model);
-    const { thread: opened } = await (Option.isSome(session)
+    const { thread: opened, activePermissionProfile } = await (Option.isSome(session)
       ? connection.server.request("thread/resume", {
           ...params,
           threadId: session.value,
           excludeTurns: true,
         })
       : connection.server.request("thread/start", { ...params, ...threadTools(toolkit) }));
+    if (connection.generatesImages && activePermissionProfile?.id !== NO_FILE_ACCESS) {
+      throw new Error(UNBLOCKED);
+    }
     connection.threads.add(opened.id);
     return opened.id;
   };
@@ -198,12 +236,16 @@ export const makeCodexDriver = (workingDirectory: string): AgentProviderDriver =
               case "item/reasoning/summaryTextDelta":
                 return offer({ _tag: "ThinkingAppended", text: params.delta });
               case "item/started": {
-                const { id, tool, arguments: input } = params.item;
-                return offer({ _tag: "ToolStarted", id, name: tool, input });
+                const { item } = params;
+                return offer(
+                  item.type === "imageGeneration"
+                    ? { _tag: "ImageStarted", id: item.id }
+                    : { _tag: "ToolStarted", id: item.id, name: item.tool, input: item.arguments },
+                );
               }
               case "item/completed": {
-                const { id, status, success } = params.item;
-                return offer({ _tag: "ToolFinished", id, failed: status === "failed" || success === false });
+                const { item } = params;
+                return offer(item.type === "imageGeneration" ? imageEventOf(item) : toolEventOf(item));
               }
               case "error":
                 if (params.willRetry) return;

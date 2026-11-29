@@ -23,6 +23,7 @@ export type {
   GitHubDeviceCode,
   GitHubStatus,
   GitStatus,
+  ImageState,
   ItemKind,
   GitSetting,
   LinkTarget,

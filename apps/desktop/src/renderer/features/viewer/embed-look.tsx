@@ -17,7 +17,7 @@ export interface Look {
 export const embedSize = (dimensions: FileSource["dimensions"]) =>
   fittedSize(dimensions ?? UNKNOWN_DIMENSIONS, MAX_HEIGHT);
 
-export const pictureLook = ({ name }: Entry, source: FileSource, label: string): Look => ({
+export const pictureLook = ({ name }: Pick<Entry, "name">, source: FileSource, label: string): Look => ({
   style: { ...embedSize(source.dimensions), maxWidth: source.dimensions?.width },
   content: (
     <Picture

@@ -90,6 +90,19 @@ const createNew = async (path: string, kind: CreatableKind) => {
   return stat(path, EXACT);
 };
 
+const addFile = async (path: string, content: Uint8Array) => {
+  const handle = await open(path, "wx");
+  try {
+    await handle.writeFile(content);
+    return await handle.stat(EXACT);
+  } catch (error) {
+    await rm(path, { force: true });
+    throw error;
+  } finally {
+    await handle.close();
+  }
+};
+
 const lstatIfPresent = (path: string) =>
   lstat(path, EXACT).catch((error: NodeJS.ErrnoException) => {
     if (error.code === "ENOENT") return undefined;
@@ -230,6 +243,10 @@ export const makeLocalSource = (desktop: Desktop["Service"]): SourceDriver => {
       return Effect.tryPromise({ try: () => createNew(id, kind), catch: toSourceError(id) }).pipe(
         Effect.map((s) => toEntry(id, s)),
       );
+    },
+    add: (parent, name, content) => {
+      const id = EntryId.make(join(parent, name));
+      return attempt(id, () => addFile(id, content)).pipe(Effect.map((s) => toEntry(id, s)));
     },
     move: (id, key, target) =>
       ensureKey(id, key).pipe(

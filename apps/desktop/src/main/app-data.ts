@@ -10,6 +10,7 @@ export const appData = () => {
     database: join(root, "starlight.db"),
     renditions: join(root, "previews"),
     agent: join(root, "agent"),
+    images: join(root, "images"),
   };
 };
 

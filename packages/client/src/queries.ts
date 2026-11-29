@@ -16,6 +16,7 @@ import {
   type Entry,
   type EntryIdentity,
   type EntryRef,
+  type FileId,
   type GitHubDeviceCode,
   type Listing,
   type ModelChoice,
@@ -224,6 +225,13 @@ const createQueries = (client: StarlightClient) => ({
       staleTime: Infinity,
     }),
 
+  chatImage: (chatId: string, image: FileId) =>
+    queryOptions({
+      queryKey: [...chatKey, chatId, "image", image],
+      queryFn: () => client.chats.image(chatId, image),
+      staleTime: Infinity,
+    }),
+
   diskUsage: () =>
     queryOptions({
       queryKey: ["diskUsage"],
@@ -391,6 +399,11 @@ const createMutations = (client: StarlightClient, queryClient: QueryClient, quer
     }),
 
   stopReply: () => mutationOptions({ mutationFn: (chatId: string) => client.chats.stop(chatId) }),
+
+  saveChatImage: (chatId: string, image: FileId) =>
+    mutationOptions({
+      mutationFn: (directory: EntryRef) => client.chats.saveImage(chatId, image, directory),
+    }),
 
   deleteChats: () =>
     mutationOptions({

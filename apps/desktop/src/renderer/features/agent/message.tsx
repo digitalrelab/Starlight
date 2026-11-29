@@ -5,6 +5,7 @@ import { useStore } from "@starlight/store";
 import { cn, Collapsible, Icon } from "@starlight/ui";
 import { createContext, memo, use } from "react";
 import { renderReference } from "#renderer/features/references/reference-link.tsx";
+import type { RenderImage } from "./generated-image.tsx";
 import { thinking } from "./thinking.ts";
 import { useQuiet } from "./use-quiet.ts";
 import { useRevealedText } from "./use-revealed-text.ts";
@@ -97,23 +98,28 @@ const Waiting = ({ parts }: { readonly parts: ReadonlyArray<MessagePart> }) => {
   const waiting =
     last === undefined ||
     (last._tag === "Tool" && last.status !== "running") ||
+    (last._tag === "Image" && last.state._tag !== "Generating") ||
     (last._tag === "Text" && quiet);
   return waiting ? <p className="w-fit chat-text shimmer-text">{THINKING_LABEL}</p> : null;
 };
 
-interface ReplyProps extends Renderers {
+interface ReplyRenderers extends Renderers {
+  readonly renderImage?: RenderImage | undefined;
+}
+
+interface ReplyProps extends ReplyRenderers {
   readonly id: string;
   readonly parts: ReadonlyArray<MessagePart>;
   readonly pending: boolean;
 }
 
-interface ReplyPartProps extends Renderers {
+interface ReplyPartProps extends ReplyRenderers {
   readonly id: string;
   readonly part: MessagePart;
   readonly streaming: boolean;
 }
 
-const ReplyPart = ({ id, part, streaming, renderLink, renderEmbed }: ReplyPartProps) => {
+const ReplyPart = ({ id, part, streaming, renderLink, renderEmbed, renderImage }: ReplyPartProps) => {
   switch (part._tag) {
     case "Text":
       return (
@@ -123,6 +129,8 @@ const ReplyPart = ({ id, part, streaming, renderLink, renderEmbed }: ReplyPartPr
       return <ThinkingPart id={id} text={part.text} streaming={streaming} renderLink={renderLink} />;
     case "Tool":
       return <ToolLine title={part.title} status={part.status} renderLink={renderLink} />;
+    case "Image":
+      return renderImage?.(part.state);
     case "Stopped":
       return <p className="text-sm text-subtle">Stopped</p>;
     case "Failed":
@@ -137,7 +145,7 @@ const Reply = ({ id, parts, pending, ...renderers }: ReplyProps) => {
     <div className="flex flex-col gap-2">
       {shown.map((part, index) => (
         <ReplyPart
-          key={part._tag === "Tool" ? part.id : `${part._tag}-${index}`}
+          key={part._tag === "Tool" || part._tag === "Image" ? part.id : `${part._tag}-${index}`}
           id={`${id}-${index}`}
           part={part}
           streaming={pending && index === shown.length - 1}
@@ -152,7 +160,7 @@ const Reply = ({ id, parts, pending, ...renderers }: ReplyProps) => {
 const textOf = (parts: ReadonlyArray<MessagePart>) =>
   parts.flatMap((part) => (part._tag === "Text" ? [part.text] : [])).join("\n\n");
 
-interface MessageProps extends Pick<ChatMessage, "id" | "role" | "parts">, Partial<Renderers> {
+interface MessageProps extends Pick<ChatMessage, "id" | "role" | "parts">, Partial<ReplyRenderers> {
   readonly pending?: boolean;
 }
 
@@ -162,7 +170,7 @@ export const Message = ({
   parts,
   pending = false,
   renderLink = renderReference,
-  renderEmbed,
+  ...renderers
 }: MessageProps) =>
   role === "user" ? (
     <Markdown
@@ -171,5 +179,5 @@ export const Message = ({
       className="max-w-[80%] self-end rounded-lg bg-neutral px-3 py-2 chat-text whitespace-pre-line"
     />
   ) : (
-    <Reply id={id} parts={parts} pending={pending} renderLink={renderLink} renderEmbed={renderEmbed} />
+    <Reply id={id} parts={parts} pending={pending} renderLink={renderLink} {...renderers} />
   );
