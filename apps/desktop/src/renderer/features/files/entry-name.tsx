@@ -8,19 +8,14 @@ const EXTENSION = /(?<=.)\.[^.\s]{1,16}$/;
 type Named = Pick<Entry, "name" | "kind">;
 
 export const splitName = ({ name, kind }: Named) => {
-  const extension = (kind === "directory" ? undefined : EXTENSION.exec(name)?.[0]) ?? "";
-  return { stem: name.slice(0, name.length - extension.length), extension };
+  const end = kind === "directory" ? -1 : name.search(EXTENSION);
+  return end < 0 ? { stem: name, extension: "" } : { stem: name.slice(0, end), extension: name.slice(end) };
 };
 
-interface EntryNameProps {
-  readonly entry: Named;
-  readonly className?: string;
-}
-
-export const EntryName = ({ entry, className }: EntryNameProps) => {
+export const EntryName = ({ entry }: { readonly entry: Named }) => {
   const { stem, extension } = splitName(entry);
   return (
-    <span className={cn("flex min-w-0", NAME_TEXT, className)}>
+    <span className={cn("flex min-w-0", NAME_TEXT)}>
       <span className="truncate">{stem}</span>
       <span className="max-w-full shrink-0 truncate">{extension}</span>
     </span>
