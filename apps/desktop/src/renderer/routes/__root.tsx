@@ -14,6 +14,7 @@ import { useUpdateMessage } from "#renderer/features/updates/installed-update.ts
 import { useSettingsShortcut } from "#renderer/features/settings/use-settings-shortcut.ts";
 import { useHiddenFilesToggle } from "#renderer/features/files/hidden-files.ts";
 import { AppShell } from "#renderer/features/app/app-shell.tsx";
+import { useUnloadGuard } from "#renderer/features/files/use-unload-guard.ts";
 import { usePromptGuard } from "#renderer/features/shell/use-prompt-guard.ts";
 import { type RouterContext, useStarlight } from "#renderer/lib/context.ts";
 import { useWindowReady } from "#renderer/lib/use-window-ready.ts";
@@ -29,6 +30,7 @@ const Root = () => {
   useWindowReady();
   useHiddenFilesToggle();
   usePromptGuard();
+  useUnloadGuard();
   useSettingsShortcut();
   useUpdateMessage();
   return (

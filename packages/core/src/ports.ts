@@ -9,10 +9,15 @@ import type {
   SettledChatStatus,
   Chat,
   ChatId,
+  ChatRepository,
+  Condition,
   CreatableKind,
   Dimensions,
   EntryId,
+  EntryGroup,
+  GitSetting,
   EntryKind,
+  FilterSort,
   ModelChoice,
   EntryRef,
   GitHubDeviceCode,
@@ -26,14 +31,15 @@ import type {
   FileToken,
   FileId,
   IgnorePattern,
+  PagePosition,
   Palette,
   PixelSample,
   Property,
+  PropertyKey,
   SampleFailed,
   Rendition,
   RepositoryHead,
   RepositoryId,
-  TrustedRepository,
   ChangeType,
   Project,
   ProjectIcon,
@@ -157,7 +163,27 @@ export interface FoundChanges {
   readonly changes: ReadonlyArray<FoundChange>;
 }
 
+export interface Commit {
+  readonly id: string;
+  readonly author: string;
+  readonly date: string;
+  readonly subject: string;
+}
+
 export class RepositoryFailed extends Data.TaggedError("RepositoryFailed")<{ readonly message: string }> {}
+
+export const repositoryGone = () =>
+  new RepositoryFailed({ message: "This repository was moved, replaced or deleted." });
+
+export class SettingsBlocked extends Data.TaggedError("SettingsBlocked")<{
+  readonly settings: ReadonlyArray<GitSetting>;
+}> {
+  override get message() {
+    return "This repository has settings that might run code, so Git needs the user's OK first. They can review the settings beside the chat or in the bottom bar.";
+  }
+}
+
+export type GitError = RepositoryFailed | SettingsBlocked;
 
 export interface RepositoryDriver {
   readonly find: (
@@ -167,9 +193,22 @@ export interface RepositoryDriver {
   readonly head: (repository: LocatedRepository) => Effect.Effect<RepositoryHead | null>;
   readonly changes: (
     repository: LocatedRepository,
+    allowed: ReadonlyArray<GitSetting>,
     scope: EntryId,
     limit: number,
-  ) => Effect.Effect<FoundChanges, RepositoryFailed>;
+  ) => Effect.Effect<FoundChanges, GitError>;
+  readonly diff: (
+    repository: LocatedRepository,
+    allowed: ReadonlyArray<GitSetting>,
+    path: EntryId,
+    commit: string | null,
+  ) => Effect.Effect<string, GitError>;
+  readonly log: (
+    repository: LocatedRepository,
+    allowed: ReadonlyArray<GitSetting>,
+    path: EntryId,
+    limit: number,
+  ) => Effect.Effect<ReadonlyArray<Commit>, GitError>;
 }
 
 export class RepositoryDrivers extends Context.Service<
@@ -177,15 +216,14 @@ export class RepositoryDrivers extends Context.Service<
   ReadonlyMap<SourceId, RepositoryDriver>
 >()("@starlight/core/RepositoryDrivers") {}
 
-export class RepositoryTrustStore extends Context.Service<
-  RepositoryTrustStore,
+export class GitSettingStore extends Context.Service<
+  GitSettingStore,
   {
-    readonly list: Effect.Effect<ReadonlyArray<TrustedRepository>>;
-    readonly has: (id: RepositoryId) => Effect.Effect<boolean>;
-    readonly add: (repository: TrustedRepository) => Effect.Effect<void>;
-    readonly remove: (id: RepositoryId) => Effect.Effect<void>;
+    readonly allowed: (id: RepositoryId) => Effect.Effect<ReadonlyArray<GitSetting>>;
+    readonly allow: (id: RepositoryId, settings: ReadonlyArray<GitSetting>) => Effect.Effect<void>;
+    readonly revoke: (id: RepositoryId) => Effect.Effect<void>;
   }
->()("@starlight/core/RepositoryTrustStore") {}
+>()("@starlight/core/GitSettingStore") {}
 
 export class FileTokens extends Context.Service<
   FileTokens,
@@ -237,6 +275,24 @@ export interface EntryQuery extends SearchQuery {
   readonly within: ReadonlyArray<EntryRef> | null;
 }
 
+export interface EntryFilter {
+  readonly within: ReadonlyArray<EntryRef>;
+  readonly where: Condition | null;
+  readonly includeHidden: boolean;
+}
+
+export interface EntryPageQuery extends EntryFilter {
+  readonly group: EntryGroup;
+  readonly sort: FilterSort | null;
+  readonly after: PagePosition | null;
+  readonly limit: number;
+}
+
+export interface EntryPage {
+  readonly entries: ReadonlyArray<FoundEntry>;
+  readonly next: PagePosition | null;
+}
+
 export class EntryStore extends Context.Service<
   EntryStore,
   {
@@ -260,6 +316,8 @@ export class EntryStore extends Context.Service<
       keep: ReadonlyArray<EntryId>,
     ) => Effect.Effect<ReadonlyArray<FileId>>;
     readonly search: (query: EntryQuery) => Effect.Effect<ReadonlyArray<FoundEntry>>;
+    readonly list: (query: EntryPageQuery) => Effect.Effect<EntryPage>;
+    readonly presentProperties: (filter: EntryFilter) => Effect.Effect<ReadonlyArray<PropertyKey>>;
     readonly uncataloged: (
       source: SourceId,
       version: number,
@@ -480,7 +538,13 @@ export class ChatStore extends Context.Service<
       readonly projectId: ProjectId | null;
       readonly model: ModelChoice;
       readonly title: string;
+      readonly repositories: ReadonlyArray<ChatRepository>;
     }) => Effect.Effect<Chat>;
+    readonly repositories: (id: ChatId) => Effect.Effect<ReadonlyArray<ChatRepository>>;
+    readonly setRepositories: (
+      id: ChatId,
+      repositories: ReadonlyArray<ChatRepository>,
+    ) => Effect.Effect<void>;
     readonly append: (id: ChatId, message: ChatMessage, status: SettledChatStatus) => Effect.Effect<void>;
     readonly markRead: (id: ChatId) => Effect.Effect<void>;
     readonly saveUnfinished: (id: ChatId, reply: ChatMessage) => Effect.Effect<void>;

@@ -35,7 +35,7 @@ export const ConfirmDialog = ({
       {message}
     </Dialog.Description>
     <div className={dialogRows}>
-      <Dialog.Close autoFocus className={dialogRow}>
+      <Dialog.Close className={dialogRow}>
         <Icon icon={ArrowLeft01Icon} className="text-subtle" />
         Cancel
       </Dialog.Close>

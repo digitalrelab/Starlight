@@ -1,5 +1,5 @@
 import { Layer } from "effect";
-import { AgentTools } from "./agent-tools.ts";
+import { AgentTools } from "./agent-tools/agent-tools.ts";
 import { AgentProviders } from "./agents.ts";
 import { EntryIndex } from "./entry-index.ts";
 import { IgnoreRules } from "./ignore-rules.ts";
@@ -18,7 +18,7 @@ import { EntrySearch } from "./search.ts";
 import { SourceWatch } from "./source-watch.ts";
 import { Usage, UsageSamplerLive } from "./usage.ts";
 
-export * from "./agent-tools.ts";
+export * from "./agent-tools/agent-tools.ts";
 export * from "./agents.ts";
 export * from "./entry-index.ts";
 export * from "./ignore-rules.ts";

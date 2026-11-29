@@ -19,6 +19,7 @@ import { resolveEmojiData } from "./emoji-data.ts";
 import { Icon } from "./icon.tsx";
 import { IconButton } from "./icon-button.tsx";
 import { Popover, PopoverContent, PopoverTrigger } from "./popover.tsx";
+import { useHasChanged } from "./use-has-changed.ts";
 import { SegmentedControl, SegmentedControlItem } from "./segmented-control.tsx";
 
 export interface AvatarValue {
@@ -57,9 +58,9 @@ const Header = ({ kind, onKindChange, search }: HeaderProps) => (
   </div>
 );
 
-const searchProps = (query: string, onQueryChange: (query: string) => void) =>
+const searchProps = (query: string, onQueryChange: (query: string) => void, autoFocus: boolean) =>
   ({
-    autoFocus: true,
+    autoFocus,
     value: query,
     placeholder: "Search…",
     "aria-label": "Search",
@@ -163,7 +164,7 @@ const Panel = ({ value, onChange, onPicked }: PanelProps) => {
     onChange({ ...value, symbol });
     onPicked();
   };
-  const search = searchProps(query, setQuery);
+  const search = searchProps(query, setQuery, useHasChanged(kind));
   const names = AVATAR_ICON_NAMES.filter((name) => name.includes(query.trim().toLowerCase()));
 
   return (

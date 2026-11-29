@@ -1,9 +1,11 @@
 import {
   ChatId,
+  type Entry,
   EntryId,
   EntryRef,
   type FileSource,
   type LinkTarget,
+  linkTargetOf,
   type LocatedEntry,
   type Reference,
   SourceId,
@@ -18,6 +20,8 @@ export const chatReference = (id: string): Reference => ({ _tag: "Chat", id: Cha
 
 export const entryKey = (ref: EntryRef) => JSON.stringify([ref.source, ref.id]);
 
+export const stableKey = ({ fileId, ref }: Pick<Entry, "fileId" | "ref">) => fileId ?? entryKey(ref);
+
 export type LinkBase =
   | { readonly _tag: "File"; readonly ref: EntryRef }
   | { readonly _tag: "Project"; readonly id: string };
@@ -26,6 +30,11 @@ export const linkBaseKey = (base: LinkBase) =>
   base._tag === "File" ? entryKey(base.ref) : JSON.stringify([base.id]);
 
 export type EntryTarget = Exclude<LinkTarget, { readonly _tag: "Chat" }>;
+
+export const entryTargetOf = (url: string): EntryTarget | undefined => {
+  const target = linkTargetOf(url);
+  return target?._tag === "Chat" ? undefined : target;
+};
 
 export interface LinkedEntry extends LocatedEntry {
   readonly source: FileSource | null;

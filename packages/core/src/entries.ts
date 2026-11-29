@@ -15,12 +15,12 @@ import {
   type NamingError,
   type ProjectId,
   type ProjectNotFound,
-  type SourceError,
   type SourceKey,
   type SourceUnavailable,
   type TrashOutcome,
 } from "@starlight/contracts";
 import { Array as Arr, Context, type Duration, Effect, Layer, Stream } from "effect";
+import { compareNames } from "./compare-names.ts";
 import { toEntry } from "./entry.ts";
 import { EntryIndex } from "./entry-index.ts";
 import { Favorites } from "./favorites.ts";
@@ -31,12 +31,10 @@ import { SourceWatch } from "./source-watch.ts";
 const MAX_CHANGED_DIRECTORIES = 1024;
 const SETTLE: Duration.Input = "500 millis";
 
-const collator = new Intl.Collator(undefined, { numeric: true, sensitivity: "base" });
-
 const byKindThenName = (a: Entry, b: Entry) => {
   const aDir = a.kind === "directory" ? 0 : 1;
   const bDir = b.kind === "directory" ? 0 : 1;
-  return aDir - bDir || collator.compare(a.name, b.name);
+  return aDir - bDir || compareNames(a.name, b.name);
 };
 
 const isValidName = (name: string) =>
@@ -91,9 +89,7 @@ export class Entries extends Context.Service<
       directory: EntryRef,
       entries: ReadonlyArray<EntryIdentity>,
     ) => Effect.Effect<TrashOutcome, NamingError, CurrentActor>;
-    readonly watch: (
-      projectId: ProjectId,
-    ) => Stream.Stream<EntryChange, ProjectNotFound | SourceUnavailable | SourceError>;
+    readonly watch: (projectId: ProjectId) => Stream.Stream<EntryChange, ProjectNotFound | SourceUnavailable>;
   }
 >()("@starlight/core/Entries") {
   static readonly layer = Layer.effect(Entries)(

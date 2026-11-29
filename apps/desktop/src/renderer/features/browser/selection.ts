@@ -1,8 +1,8 @@
-import { type Entry, type EntryRef, entryKey } from "@starlight/client";
+import { type Entry, type EntryRef, entryKey, stableKey } from "@starlight/client";
 import { useLayoutEffect } from "react";
 import type { SelectionStore } from "#renderer/lib/selection.ts";
 
-export const selectionId = (entry: Entry) => entry.fileId ?? entryKey(entry.ref);
+export const selectionId = stableKey;
 
 export const selectedEntries = (selection: SelectionStore, entries: ReadonlyArray<Entry>) =>
   entries.filter((entry) => selection.has(selectionId(entry)));

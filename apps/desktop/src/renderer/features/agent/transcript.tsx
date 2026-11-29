@@ -4,6 +4,7 @@ import { useVirtualizer } from "@tanstack/react-virtual";
 import { type Ref, useEffect, useImperativeHandle, useRef, useState } from "react";
 import { referenceLinks } from "#renderer/features/references/reference-link.tsx";
 import { Message, ThinkingToggle } from "./message.tsx";
+import { pictureEmbeds } from "./picture-embed.tsx";
 
 const ESTIMATED_MESSAGE_HEIGHT = 120;
 const MESSAGE_GAP = 24;
@@ -25,6 +26,7 @@ interface Props {
 export const Transcript = ({ messages, draft, projectId, className, ref }: Props) => {
   const viewport = useRef<HTMLDivElement>(null);
   const renderLink = referenceLinks(projectId).render;
+  const renderEmbed = pictureEmbeds(projectId);
   const rows: ReadonlyArray<Pick<ChatMessage, "id" | "role" | "parts">> = [
     ...messages,
     ...(draft ? [{ id: draft.id, role: "assistant" as const, parts: draft.parts }] : []),
@@ -69,6 +71,7 @@ export const Transcript = ({ messages, draft, projectId, className, ref }: Props
                   parts={content.parts}
                   pending={content.id === draft?.id}
                   renderLink={renderLink}
+                  renderEmbed={renderEmbed}
                 />
               </div>
             );

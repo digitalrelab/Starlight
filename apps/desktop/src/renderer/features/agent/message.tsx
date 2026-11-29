@@ -1,6 +1,6 @@
 import { Alert02Icon, Tick02Icon } from "@hugeicons-pro/core-stroke-rounded";
 import type { ChatMessage, MessagePart } from "@starlight/client";
-import { Markdown, openLinkAsText, type RenderLink } from "@starlight/markdown";
+import { Markdown, openLinkAsText, type RenderEmbed, type RenderLink } from "@starlight/markdown";
 import { useStore } from "@starlight/store";
 import { cn, Collapsible, Icon } from "@starlight/ui";
 import { createContext, memo, use } from "react";
@@ -17,21 +17,25 @@ export const ThinkingToggle = createContext(() => {});
 
 type ToolPart = Extract<MessagePart, { readonly _tag: "Tool" }>;
 
-interface TextPartProps {
-  readonly text: string;
-  readonly streaming: boolean;
+interface Renderers {
   readonly renderLink: RenderLink;
+  readonly renderEmbed?: RenderEmbed | undefined;
 }
 
-const TextPart = memo(({ text, streaming, renderLink }: TextPartProps) => {
+interface TextPartProps extends Renderers {
+  readonly text: string;
+  readonly streaming: boolean;
+}
+
+const TextPart = memo(({ text, streaming, ...renderers }: TextPartProps) => {
   const revealed = useRevealedText(text);
   const shown = streaming || revealed.length < text.length ? openLinkAsText(revealed) : revealed;
-  return <Markdown value={shown} renderLink={renderLink} className="chat-text whitespace-pre-line" />;
+  return <Markdown value={shown} {...renderers} className="chat-text whitespace-pre-line" />;
 });
 
 const openThinking = new Set<string>();
 
-interface ThinkingPartProps extends TextPartProps {
+interface ThinkingPartProps extends Omit<TextPartProps, "renderEmbed"> {
   readonly id: string;
 }
 
@@ -97,24 +101,24 @@ const Waiting = ({ parts }: { readonly parts: ReadonlyArray<MessagePart> }) => {
   return waiting ? <p className="w-fit chat-text shimmer-text">{THINKING_LABEL}</p> : null;
 };
 
-interface ReplyProps {
+interface ReplyProps extends Renderers {
   readonly id: string;
   readonly parts: ReadonlyArray<MessagePart>;
   readonly pending: boolean;
-  readonly renderLink: RenderLink;
 }
 
-interface ReplyPartProps {
+interface ReplyPartProps extends Renderers {
   readonly id: string;
   readonly part: MessagePart;
   readonly streaming: boolean;
-  readonly renderLink: RenderLink;
 }
 
-const ReplyPart = ({ id, part, streaming, renderLink }: ReplyPartProps) => {
+const ReplyPart = ({ id, part, streaming, renderLink, renderEmbed }: ReplyPartProps) => {
   switch (part._tag) {
     case "Text":
-      return <TextPart text={part.text} streaming={streaming} renderLink={renderLink} />;
+      return (
+        <TextPart text={part.text} streaming={streaming} renderLink={renderLink} renderEmbed={renderEmbed} />
+      );
     case "Thinking":
       return <ThinkingPart id={id} text={part.text} streaming={streaming} renderLink={renderLink} />;
     case "Tool":
@@ -126,7 +130,7 @@ const ReplyPart = ({ id, part, streaming, renderLink }: ReplyPartProps) => {
   }
 };
 
-const Reply = ({ id, parts, pending, renderLink }: ReplyProps) => {
+const Reply = ({ id, parts, pending, ...renderers }: ReplyProps) => {
   const showsThinking = useStore(thinking) === "show";
   const shown = showsThinking ? parts : parts.filter((part) => part._tag !== "Thinking");
   return (
@@ -137,7 +141,7 @@ const Reply = ({ id, parts, pending, renderLink }: ReplyProps) => {
           id={`${id}-${index}`}
           part={part}
           streaming={pending && index === shown.length - 1}
-          renderLink={renderLink}
+          {...renderers}
         />
       ))}
       {pending ? <Waiting parts={shown} /> : null}
@@ -148,12 +152,18 @@ const Reply = ({ id, parts, pending, renderLink }: ReplyProps) => {
 const textOf = (parts: ReadonlyArray<MessagePart>) =>
   parts.flatMap((part) => (part._tag === "Text" ? [part.text] : [])).join("\n\n");
 
-interface MessageProps extends Pick<ChatMessage, "id" | "role" | "parts"> {
+interface MessageProps extends Pick<ChatMessage, "id" | "role" | "parts">, Partial<Renderers> {
   readonly pending?: boolean;
-  readonly renderLink?: RenderLink;
 }
 
-export const Message = ({ id, role, parts, pending = false, renderLink = renderReference }: MessageProps) =>
+export const Message = ({
+  id,
+  role,
+  parts,
+  pending = false,
+  renderLink = renderReference,
+  renderEmbed,
+}: MessageProps) =>
   role === "user" ? (
     <Markdown
       value={textOf(parts)}
@@ -161,5 +171,5 @@ export const Message = ({ id, role, parts, pending = false, renderLink = renderR
       className="max-w-[80%] self-end rounded-lg bg-neutral px-3 py-2 chat-text whitespace-pre-line"
     />
   ) : (
-    <Reply id={id} parts={parts} pending={pending} renderLink={renderLink} />
+    <Reply id={id} parts={parts} pending={pending} renderLink={renderLink} renderEmbed={renderEmbed} />
   );

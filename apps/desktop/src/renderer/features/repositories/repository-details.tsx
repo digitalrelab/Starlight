@@ -5,6 +5,7 @@ import { Link } from "@tanstack/react-router";
 import { locationLink } from "#renderer/features/navigation/entry-links.ts";
 import { useStarlight } from "#renderer/lib/context.ts";
 import { formatNumber } from "#renderer/lib/format.ts";
+import { ReviewSettings } from "./review-settings.tsx";
 
 const TYPES = {
   added: { label: "Added", className: "text-success" },
@@ -48,15 +49,11 @@ interface Props {
   readonly onNavigate: () => void;
 }
 
-const Status = ({ repository: { status }, onNavigate }: Props) => {
+const Status = ({ repository, onNavigate }: Props) => {
+  const { status } = repository;
   switch (status._tag) {
-    case "Untrusted":
-      return (
-        <p className="text-sm text-subtle">
-          Trust this repository to see what changed. Starlight will run Git in it, which can run code from the
-          repository’s settings, so only trust it if you know where it came from.
-        </p>
-      );
+    case "Blocked":
+      return <ReviewSettings repository={repository} settings={status.settings} />;
     case "Checking":
       return <p className="text-sm text-subtle">Checking for changes…</p>;
     case "Failed":
@@ -78,10 +75,8 @@ const Status = ({ repository: { status }, onNavigate }: Props) => {
 
 export const RepositoryDetails = ({ repository, onNavigate }: Props) => {
   const { mutations } = useStarlight();
-  const trust = useMutation(mutations.trustRepository());
-  const distrust = useMutation(mutations.distrustRepository());
-  const { id, name, root, limitedTo, status } = repository;
-  const trusted = status._tag !== "Untrusted";
+  const { mutate, isPending } = useMutation(mutations.revokeGitSettings());
+  const { id, name, limitedTo, hasAllowedSettings } = repository;
 
   return (
     <>
@@ -92,15 +87,13 @@ export const RepositoryDetails = ({ repository, onNavigate }: Props) => {
         ) : null}
       </div>
       <Status repository={repository} onNavigate={onNavigate} />
-      <div className="flex justify-end">
-        <Button
-          intent={trusted ? "ghost" : "secondary"}
-          disabled={trust.isPending || distrust.isPending}
-          onClick={() => (trusted ? distrust.mutate(id) : trust.mutate({ id, name, root }))}
-        >
-          {trusted ? "Stop trusting" : "Trust"}
-        </Button>
-      </div>
+      {hasAllowedSettings ? (
+        <div className="flex shrink-0 justify-end">
+          <Button disabled={isPending} onClick={() => mutate(id)}>
+            Stop allowing its settings
+          </Button>
+        </div>
+      ) : null}
     </>
   );
 };

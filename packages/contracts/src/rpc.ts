@@ -15,9 +15,11 @@ import {
   ChatEvent,
   ChatId,
   ChatNotFound,
+  ChatRepository,
   ChatSummary,
   ModelUnavailable,
 } from "./chat.ts";
+import { Condition } from "./condition.ts";
 import { DiskUsage } from "./disk.ts";
 import { LocatedEntry } from "./location.ts";
 import { LinkBase, Reference } from "./reference.ts";
@@ -35,11 +37,13 @@ import {
   ProjectNotFound,
 } from "./errors.ts";
 import { Favorite, FavoriteError } from "./favorite.ts";
+import { FilteredPage, FilterQuery } from "./filter.ts";
 import { GitHubDeviceCode, GitHubStatus, GitSetupFailed, GitStatus } from "./git.ts";
 import { EntryRef, ProjectId, SourceKey } from "./ids.ts";
 import { IgnorePattern } from "./ignore.ts";
 import { FileDetails, FileSource, FileVersion, Media, MediaUpdate } from "./media.ts";
-import { Repository, RepositoryId, TrustedRepository } from "./repository.ts";
+import { PropertyKey } from "./property.ts";
+import { GitSetting, Repository, RepositoryId, RepositoryOption } from "./repository.ts";
 import { EntryMatch, ReferenceMatch, SearchQuery } from "./search.ts";
 import { UpdateChanges, UpdaterState } from "./update.ts";
 import { Project, ProjectIcon } from "./project.ts";
@@ -143,6 +147,20 @@ export class HostRpcs extends RpcGroup.make(
     payload: { query: SearchQuery, projectId: Schema.NullOr(ProjectId) },
     success: Schema.Array(EntryMatch),
   }),
+  Rpc.make("FilterEntries", {
+    payload: { ...DirectoryRequest, query: FilterQuery },
+    success: FilteredPage,
+    error: DirectoryError,
+  }),
+  Rpc.make("ListPresentProperties", {
+    payload: {
+      ...DirectoryRequest,
+      where: Schema.NullOr(Condition),
+      includeHidden: Schema.Boolean,
+    },
+    success: Schema.Array(PropertyKey),
+    error: DirectoryError,
+  }),
   Rpc.make("LocateEntry", {
     payload: { ref: EntryRef },
     success: LocatedEntry,
@@ -173,7 +191,7 @@ export class HostRpcs extends RpcGroup.make(
   Rpc.make("WatchEntries", {
     payload: { projectId: ProjectId },
     success: EntryChange,
-    error: Schema.Union([ProjectNotFound, SourceUnavailable, SourceError]),
+    error: Schema.Union([ProjectNotFound, SourceUnavailable]),
     stream: true,
   }),
   Rpc.make("ListFavorites", {
@@ -230,16 +248,17 @@ export class HostRpcs extends RpcGroup.make(
   Rpc.make("WatchRepository", {
     payload: { projectId: ProjectId, directory: EntryRef },
     success: Schema.NullOr(Repository),
-    error: DirectoryError,
     stream: true,
   }),
-  Rpc.make("ListTrustedRepositories", {
-    success: Schema.Array(TrustedRepository),
+  Rpc.make("ListRepositoryOptions", {
+    payload: { projectId: ProjectId },
+    success: Schema.Array(RepositoryOption),
+    error: ProjectNotFound,
   }),
-  Rpc.make("TrustRepository", {
-    payload: { repository: TrustedRepository },
+  Rpc.make("AllowGitSettings", {
+    payload: { repositoryId: RepositoryId, settings: Schema.Array(GitSetting) },
   }),
-  Rpc.make("DistrustRepository", {
+  Rpc.make("RevokeGitSettings", {
     payload: { repositoryId: RepositoryId },
   }),
   Rpc.make("GetGitStatus", {
@@ -274,9 +293,14 @@ export class HostRpcs extends RpcGroup.make(
       projectId: Schema.NullOr(ProjectId),
       text: Schema.NonEmptyString,
       model: ModelChoice,
+      repositories: Schema.Array(ChatRepository),
     },
     success: Chat,
     error: Schema.Union([ProjectNotFound, ModelUnavailable]),
+  }),
+  Rpc.make("SetChatRepositories", {
+    payload: { chatId: ChatId, repositories: Schema.Array(ChatRepository) },
+    error: ChatNotFound,
   }),
   Rpc.make("SendMessage", {
     payload: {
