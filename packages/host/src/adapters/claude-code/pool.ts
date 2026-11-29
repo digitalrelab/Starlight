@@ -15,6 +15,7 @@ export const makePool = (
   open: (resume: string | undefined, workspace: Option.Option<AgentWorkspace>) => Promise<Session>,
 ) => {
   const parked = new Map<string, Held<Session>>();
+  const stopping = new Map<string, Promise<void>>();
   let spare: Held<Promise<Session>> | undefined;
 
   const unpark = (id: string) => {
@@ -57,11 +58,12 @@ export const makePool = (
 
   return {
     prepare,
-    acquire: (resume: string | undefined, workspace: Option.Option<AgentWorkspace>) => {
+    acquire: async (resume: string | undefined, workspace: Option.Option<AgentWorkspace>) => {
       if (resume !== undefined) {
+        await stopping.get(resume);
         const session = unpark(resume);
-        if (session?.setup === setupKey(workspace)) return Promise.resolve(session);
-        session?.close();
+        if (session?.setup === setupKey(workspace)) return session;
+        await session?.stop();
         return open(resume, workspace);
       }
       if (Option.isSome(workspace)) return open(undefined, workspace);
@@ -80,7 +82,19 @@ export const makePool = (
       const [oldest] = parked.keys();
       if (parked.size > MAX_PARKED && oldest !== undefined) unpark(oldest)?.close();
     },
-    forget: (id: string) => unpark(id)?.close(),
+    stop: (session: Session) => {
+      const { id } = session;
+      const stopped = session.stop();
+      if (id === undefined) return;
+      stopping.set(id, stopped);
+      void stopped.finally(() => {
+        if (stopping.get(id) === stopped) stopping.delete(id);
+      });
+    },
+    forget: async (id: string) => {
+      await unpark(id)?.stop();
+      await stopping.get(id);
+    },
     closeIdle: () => {
       closeSpare();
       for (const id of parked.keys()) unpark(id)?.close();

@@ -1,3 +1,6 @@
+import { type ChildProcess, spawn } from "node:child_process";
+import { once } from "node:events";
+import { setTimeout } from "node:timers/promises";
 import {
   type CanUseTool,
   type EffortLevel,
@@ -13,6 +16,9 @@ import { instructionsFor, setupKey } from "#adapters/agent.ts";
 import { actionOf, WORKSPACE_TOOLS } from "./actions.ts";
 import { isEffort } from "./models.ts";
 import { ALLOWED_TOOLS, isStarlightTool, makeToolServer } from "./tools.ts";
+
+const INTERRUPT_TIMEOUT_MS = 2000;
+const EXIT_TIMEOUT_MS = 10_000;
 
 const createInput = () => {
   const pending: Array<SDKUserMessage> = [];
@@ -84,8 +90,16 @@ export const openSession = async (
     }),
   });
 
+  let child: ChildProcess | undefined;
+  let exited: Promise<unknown> = Promise.resolve();
   const warm = await startup({
     options: {
+      spawnClaudeCodeProcess: ({ command, args, cwd, env, signal }) => {
+        const spawned = spawn(command, args, { cwd, env, signal, stdio: ["pipe", "pipe", "ignore"] });
+        child = spawned;
+        exited = once(spawned, "exit").catch(() => {});
+        return spawned;
+      },
       pathToClaudeCodeExecutable: executable,
       ...permissions,
       systemPrompt: instructionsFor(initial),
@@ -100,6 +114,11 @@ export const openSession = async (
   let id = resume;
   let model: string | undefined;
   let effort: EffortLevel | null | undefined;
+
+  const close = () => {
+    input.end();
+    query.close();
+  };
 
   return {
     setup: setupKey(initial),
@@ -129,17 +148,19 @@ export const openSession = async (
       for (;;) {
         const { value, done } = await query.next();
         if (done) throw new Error("Claude Code stopped before replying.");
+        if (value.type === "system" && value.subtype === "init") id = value.session_id;
         yield value;
-        if (value.type === "result") {
-          id = value.session_id;
-          return;
-        }
+        if (value.type === "result") return;
       }
     },
-    close: () => {
-      input.end();
-      query.close();
+    stop: async () => {
+      await Promise.race([query.interrupt(), setTimeout(INTERRUPT_TIMEOUT_MS)]).catch(() => {});
+      close();
+      await Promise.race([exited, setTimeout(EXIT_TIMEOUT_MS)]);
+      child?.kill("SIGKILL");
+      await exited;
     },
+    close,
   };
 };
 

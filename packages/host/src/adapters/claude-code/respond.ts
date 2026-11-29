@@ -85,7 +85,7 @@ export const respond =
               ),
             ),
             Stream.onExit((exit) =>
-              Effect.sync(() => (Exit.isSuccess(exit) ? pool.park(claude) : claude.close())),
+              Effect.sync(() => (Exit.isSuccess(exit) ? pool.park(claude) : pool.stop(claude))),
             ),
           ),
       ),
