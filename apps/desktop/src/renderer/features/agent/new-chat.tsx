@@ -17,8 +17,11 @@ export const NewChat = ({ draftId }: { readonly draftId: string | undefined }) =
   const start = useMutation(mutations.startChat());
   const current = useCurrentProject();
   const [id] = useState(() => draftId ?? crypto.randomUUID());
-  const [picked, setPicked] = useState(() => findDraftChat(id)?.projectId);
-  const project = picked === undefined ? current : (projects.find((one) => one.id === picked) ?? null);
+  const [picked, setPicked] = useState(() => {
+    const draft = findDraftChat(id);
+    return draft ? draft.projectId : current?.id;
+  });
+  const project = projects.find((one) => one.id === picked) ?? null;
   const projectId = project?.id ?? null;
   useKeepDraftChatOnLeave(id, projectId);
   const repositories = useDraftRepositories(id, project);
