@@ -24,10 +24,13 @@ import { DeleteProjectDialog } from "./delete-project-dialog.tsx";
 import { ProjectAvatar } from "./project-avatar.tsx";
 import { forgetPlace } from "./project-memory.ts";
 import { useFolderAction } from "./use-folder-action.ts";
-import { useRenameProject } from "./use-rename-project.ts";
 
 const Name = ({ project }: { readonly project: Project }) => {
-  const rename = useRenameProject(project.id);
+  const { mutations } = useStarlight();
+  const rename = useMutation({
+    ...mutations.renameProject(),
+    meta: { failure: "Couldn’t rename the project" },
+  });
   const [renaming, setRenaming] = useState(false);
   return (
     <Item.Root>
@@ -40,7 +43,7 @@ const Name = ({ project }: { readonly project: Project }) => {
         onOpenChange={setRenaming}
         noun="project"
         value={project.name}
-        onRename={rename}
+        onRename={(name) => rename.mutate({ projectId: project.id, name })}
       />
     </Item.Root>
   );
