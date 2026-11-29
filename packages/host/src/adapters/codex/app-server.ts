@@ -1,5 +1,6 @@
 import { spawn } from "node:child_process";
 import { createInterface } from "node:readline";
+import { parseVersion } from "#adapters/version.ts";
 import {
   type Method,
   type Notification,
@@ -108,12 +109,12 @@ export const startAppServer = (executable: string) => {
 
   return {
     initialize: async () => {
-      const reply = await request("initialize", {
+      const { userAgent } = await request("initialize", {
         clientInfo: { name: "starlight", title: "Starlight", version: "1" },
         capabilities: { experimentalApi: true },
       });
       send({ method: "initialized" });
-      return reply;
+      return parseVersion(userAgent);
     },
     request,
     listen: subscribe(listeners),

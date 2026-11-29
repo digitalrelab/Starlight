@@ -1,14 +1,13 @@
 import { Effect, Option } from "effect";
 import { findCommand } from "#adapters/executable.ts";
-import { isNewer, parseVersion } from "#adapters/version.ts";
+import { isNewer } from "#adapters/version.ts";
 import { type AppServer, startAppServer } from "./app-server.ts";
 
-const AGENTS_SWITCH_VERSION = "0.145.0";
+const SUBAGENTS_SETTING_SINCE = "0.145.0";
 
 const DISABLED_FEATURES = [
   "apps",
   "browser_use",
-  "collaboration_modes",
   "computer_use",
   "goals",
   "hooks",
@@ -37,8 +36,7 @@ export interface Connection {
 }
 
 const handshake = async (server: AppServer, workingDirectory: string): Promise<Connection> => {
-  const { userAgent } = await server.initialize();
-  const hasAgentsSwitch = !isNewer(AGENTS_SWITCH_VERSION, parseVersion(userAgent));
+  const version = await server.initialize();
   const { config } = await server.request("config/read", { cwd: workingDirectory });
   return {
     server,
@@ -46,10 +44,12 @@ const handshake = async (server: AppServer, workingDirectory: string): Promise<C
       notify: [],
       web_search: "disabled",
       project_doc_max_bytes: 0,
-      "skills.include_instructions": false,
-      ...(hasAgentsSwitch ? { "agents.enabled": false } : {}),
-      ...off(DISABLED_FEATURES.map((feature) => `features.${feature}`)),
-      ...off(Object.keys(config.mcp_servers ?? {}).map((name) => `mcp_servers.${name}.enabled`)),
+      ...off([
+        "skills.include_instructions",
+        ...(isNewer(SUBAGENTS_SETTING_SINCE, version) ? [] : ["agents.enabled"]),
+        ...DISABLED_FEATURES.map((feature) => `features.${feature}`),
+        ...Object.keys(config.mcp_servers ?? {}).map((name) => `mcp_servers.${name}.enabled`),
+      ]),
     },
     plugins: Object.keys(config.plugins ?? {}),
     threads: new Set(),
