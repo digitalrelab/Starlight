@@ -591,6 +591,10 @@ export interface FileEdit {
   readonly hunks: ReadonlyArray<Hunk>;
 }
 
+export type WebLookup =
+  | { readonly _tag: "Search"; readonly queries: ReadonlyArray<string> }
+  | { readonly _tag: "Page"; readonly url: string };
+
 export type AgentTurnEvent =
   | { readonly _tag: "TextAppended"; readonly text: string }
   | { readonly _tag: "ThinkingStarted" }
@@ -603,6 +607,8 @@ export type AgentTurnEvent =
       readonly failed: boolean;
       readonly edits: ReadonlyArray<FileEdit>;
     }
+  | { readonly _tag: "WebLookupStarted"; readonly id: string; readonly lookup: WebLookup }
+  | { readonly _tag: "WebLookupFinished"; readonly id: string; readonly lookup: WebLookup }
   | { readonly _tag: "ImageStarted"; readonly id: string }
   | { readonly _tag: "ImageGenerated"; readonly id: string; readonly content: Uint8Array }
   | { readonly _tag: "ImageFailed"; readonly id: string; readonly message: string }

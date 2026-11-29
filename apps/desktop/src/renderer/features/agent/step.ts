@@ -1,6 +1,7 @@
 import {
   CommandLineIcon,
   GitBranchIcon,
+  Globe02Icon,
   PencilEdit01Icon,
   Search01Icon,
 } from "@hugeicons-pro/core-stroke-rounded";
@@ -14,6 +15,7 @@ const KINDS = {
   Command: { icon: CommandLineIcon, running: "Running a command…", noun: "command" },
   Read: { icon: Search01Icon, running: "Looking something up…", noun: "lookup" },
   Setup: { icon: GitBranchIcon, running: "Getting ready…", noun: "step" },
+  Web: { icon: Globe02Icon, running: "Searching the web…", noun: "web lookup" },
 };
 
 export const kindOf = ({ action = "Read" }: ToolStep) => KINDS[action];

@@ -117,6 +117,7 @@ export const DraftChange = Schema.Union([
   Schema.TaggedStruct("ToolFinished", {
     id: Schema.String,
     failed: Schema.Boolean,
+    title: Schema.optionalKey(StepTitle),
     edits: Schema.optionalKey(Schema.Array(EditedFile)),
   }),
   Schema.TaggedStruct("ImageStarted", { id: Schema.String }),
@@ -149,16 +150,14 @@ const applyDraftChange = (
       return append(parts, "Thinking", change.text);
     case "ToolStarted":
       return [...parts, { ...change, _tag: "Tool", status: "running" }];
-    case "ToolFinished":
+    case "ToolFinished": {
+      const { failed, ...finished } = change;
       return parts.map((part) =>
         part._tag === "Tool" && part.id === change.id
-          ? {
-              ...part,
-              status: change.failed ? "failed" : "done",
-              ...(change.edits ? { edits: change.edits } : {}),
-            }
+          ? { ...part, ...finished, _tag: "Tool", status: failed ? "failed" : "done" }
           : part,
       );
+    }
     case "ImageStarted":
       return [...parts, { _tag: "Image", id: change.id, state: { _tag: "Generating" } }];
     case "ImageFinished":

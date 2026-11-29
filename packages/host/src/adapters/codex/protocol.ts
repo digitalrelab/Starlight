@@ -118,6 +118,13 @@ const FileChange = Schema.Struct({
 });
 export type FileChange = typeof FileChange.Type;
 
+const WebSearchAction = Schema.Struct({
+  query: nullable(Schema.String),
+  queries: nullable(Schema.Array(Schema.String)),
+  url: nullable(Schema.String),
+});
+export type WebSearchAction = typeof WebSearchAction.Type;
+
 const Known = Schema.Union([
   notification("item/agentMessage/delta", { delta: Schema.String }),
   notification("item/reasoning/summaryPartAdded", {}),
@@ -128,6 +135,7 @@ const Known = Schema.Union([
       item("commandExecution", { command: Schema.String, cwd: Schema.String }),
       item("fileChange", { changes: Schema.Array(FileChange) }),
       item("imageGeneration", {}),
+      item("webSearch", {}),
     ]),
   }),
   notification("item/completed", {
@@ -139,6 +147,7 @@ const Known = Schema.Union([
         result: nullable(Schema.String),
         failure: nullable(Schema.Struct({ type: Schema.String })),
       }),
+      item("webSearch", { action: nullable(WebSearchAction) }),
     ]),
   }),
   notification("error", { willRetry: Schema.Boolean, error: Failure }),

@@ -1,11 +1,13 @@
 import { type AgentAction, localRef } from "@starlight/contracts";
-import type { FileEdit } from "@starlight/core";
+import type { FileEdit, WebLookup } from "@starlight/core";
 import { Option, Schema } from "effect";
 import { hunksOf, marked, wholeFile } from "#adapters/hunks.ts";
 
 export const WORKSPACE_TOOLS = ["Bash", "Read", "Edit", "Write"];
+export const WEB_SEARCH = "WebSearch";
 
 const decodeCommand = Schema.decodeUnknownOption(Schema.Struct({ command: Schema.String }));
+const decodeSearch = Schema.decodeUnknownOption(Schema.Struct({ query: Schema.String }));
 const decodeFile = Schema.decodeUnknownOption(Schema.Struct({ file_path: Schema.String }));
 const decodeEdit = Schema.decodeUnknownOption(
   Schema.Struct({
@@ -42,6 +44,11 @@ export const editsOf = (result: unknown): ReadonlyArray<FileEdit> =>
       return [{ ref: localRef(filePath), hunks }];
     },
   });
+
+export const webLookupOf = (name: string, input: unknown): Option.Option<WebLookup> =>
+  name === WEB_SEARCH
+    ? Option.map(decodeSearch(input), ({ query }) => ({ _tag: "Search", queries: [query] }))
+    : Option.none();
 
 export const actionOf = (
   name: string,

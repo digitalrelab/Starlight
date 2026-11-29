@@ -13,7 +13,7 @@ import { asError } from "#adapters/error.ts";
 import { removeSessionData } from "#adapters/session-data.ts";
 import { makeSetup } from "#adapters/setup.ts";
 import { isNewer } from "#adapters/version.ts";
-import { answerApprovals, commandAction, editAction, editsOf } from "./actions.ts";
+import { answerApprovals, commandAction, editAction, editsOf, webLookupOf } from "./actions.ts";
 import { baseInstructionsFor } from "./base-instructions.ts";
 import { type Connection, findExecutable, makeConnector, perConnection } from "./connection.ts";
 import { type Permissions, permissionsFor } from "./permissions.ts";
@@ -66,6 +66,9 @@ type FinishedItem = Extract<Notification, { readonly method: "item/completed" }>
 
 const finishedEventOf = (item: FinishedItem): AgentTurnEvent => {
   const { id } = item;
+  if (item.type === "webSearch") {
+    return { _tag: "WebLookupFinished", id, lookup: webLookupOf(item.action) };
+  }
   if (item.type !== "imageGeneration") {
     const refused = item.type === "dynamicToolCall" && item.success === false;
     const failed = item.status !== "completed" || refused;
@@ -285,6 +288,8 @@ export const makeCodexDriver = (workingDirectory: string): AgentProviderDriver =
                     });
                   case "imageGeneration":
                     return offer({ _tag: "ImageStarted", id: item.id });
+                  case "webSearch":
+                    return offer({ _tag: "WebLookupStarted", id: item.id, lookup: webLookupOf(null) });
                   case "commandExecution":
                     return offer({
                       _tag: "ActionStarted",
