@@ -66,13 +66,13 @@ export const Composer = ({
           submit();
         }}
       >
-        <ScrollArea className="-my-1 max-h-[min(16rem,35dvh)]">
+        <ScrollArea className="-my-0.5 max-h-[min(16rem,35dvh)]" contentClassName="px-1 py-0.5">
           <MarkdownEditor
             key={generation}
             value={text}
             label="Message"
             variant="message"
-            className="min-h-14 chat-text"
+            className="min-h-12 chat-text"
             placeholder={placeholder}
             autoFocus={autoFocus || generation > 0}
             extensions={mentions.extension}

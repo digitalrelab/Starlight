@@ -196,10 +196,7 @@
 
 .markdown-editor[data-variant="message"] .cm-editor .cm-scroller {
   font: inherit;
-}
-
-.markdown-editor[data-variant="message"] .cm-editor .cm-content {
-  padding: 0.25rem;
+  overflow: visible;
 }
 
 .markdown-editor .cm-editor[data-following-links] :is(.md-link, .md-url) {
