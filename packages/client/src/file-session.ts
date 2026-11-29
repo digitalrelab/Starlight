@@ -23,11 +23,12 @@ export interface FileSessionOptions<T> {
   readonly projectId: string;
   readonly codec: Codec<T>;
   readonly load: (source: FileSource) => Promise<Uint8Array>;
+  readonly onSaved: (file: EntryRef) => void;
 }
 
 export const createFileSession = <T>(
   client: StarlightClient,
-  { projectId, codec, load }: FileSessionOptions<T>,
+  { projectId, codec, load, onSaved }: FileSessionOptions<T>,
 ) => {
   const listeners = new Set<() => void>();
   let state: FileSessionState<T> = { document: undefined, status: "loading", unsaved: false };
@@ -91,6 +92,7 @@ export const createFileSession = <T>(
     update({ status: "saving" });
     try {
       advance(await client.files.write(projectId, target, encode(read()), base));
+      onSaved(target);
       settled = startedAt;
       update({ status: unsaved() ? "dirty" : "saved" });
       if (unsaved()) schedule();

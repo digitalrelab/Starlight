@@ -1,11 +1,18 @@
 import {
+  type Condition,
+  type DirectoryError,
   type Entry,
+  type EntryGroup,
   type EntryMatch,
   type EntryRef,
+  type FilteredPage,
+  type FilterQuery,
   mountNameOf,
   type Project,
   type ProjectId,
   type ProjectNotFound,
+  type PagePosition,
+  type PropertyKey,
   type SearchQuery,
 } from "@starlight/contracts";
 import { Array as Arr, Context, Effect, Layer, Option } from "effect";
@@ -26,6 +33,17 @@ export class EntrySearch extends Context.Service<
       project: ProjectId,
       query: SearchQuery,
     ) => Effect.Effect<ReadonlyArray<Entry>, ProjectNotFound>;
+    readonly filter: (
+      project: ProjectId,
+      directory: EntryRef | null,
+      query: FilterQuery,
+    ) => Effect.Effect<FilteredPage, DirectoryError>;
+    readonly presentProperties: (
+      project: ProjectId,
+      directory: EntryRef | null,
+      where: Condition | null,
+      includeHidden: boolean,
+    ) => Effect.Effect<ReadonlyArray<PropertyKey>, DirectoryError>;
   }
 >()("@starlight/core/EntrySearch") {
   static readonly layer = Layer.effect(EntrySearch)(
@@ -74,15 +92,40 @@ export class EntrySearch extends Context.Service<
           : store.search({ ...query, text, within });
       };
 
+      const rootsOf = (projectId: ProjectId) =>
+        Effect.map(projects.get(projectId), ({ mounts }) => mounts.map(({ root }) => root));
+
+      const scopeOf = (projectId: ProjectId, requested: EntryRef | null) =>
+        requested === null
+          ? rootsOf(projectId)
+          : Effect.map(projects.locateDirectory(projectId, requested), ({ directory }) => [directory]);
+
       return EntrySearch.of({
         search: Effect.fn("EntrySearch.search")(function* (query, preferred) {
           return yield* matchesOf(yield* find(query, null), preferred);
         }),
         searchProject: Effect.fn("EntrySearch.searchProject")(function* (projectId, query) {
-          const { mounts } = yield* projects.get(projectId);
-          const within = mounts.map(({ root }) => root);
-          return (yield* find(query, within)).map(entryOf);
+          return (yield* find(query, yield* rootsOf(projectId))).map(entryOf);
         }),
+        filter: Effect.fn("EntrySearch.filter")(function* (projectId, directory, { cursor, ...query }) {
+          const within = yield* scopeOf(projectId, directory);
+          const list = (group: EntryGroup, after: PagePosition | null) =>
+            store.list({ ...query, within, group, after });
+          const { group, after } = cursor ?? { group: "folders", after: null };
+          const page = yield* list(group, after);
+          const files = group === "folders" && !page.next ? yield* list("files", null) : null;
+          const { next } = files ?? page;
+          return {
+            matches: yield* matchesOf([...page.entries, ...(files?.entries ?? [])], projectId),
+            next: next && { group: files ? "files" : group, after: next },
+          };
+        }),
+        presentProperties: Effect.fn("EntrySearch.presentProperties")(
+          function* (projectId, directory, where, includeHidden) {
+            const within = yield* scopeOf(projectId, directory);
+            return yield* store.presentProperties({ within, where, includeHidden });
+          },
+        ),
       });
     }),
   );

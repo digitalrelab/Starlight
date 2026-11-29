@@ -22,6 +22,7 @@ const AuthStatus = Schema.fromJsonString(
 );
 
 const status = readStatus({
+  name: "Claude Code",
   findExecutable,
   account: (executable) =>
     output(executable, ["auth", "status", "--json"]).pipe(

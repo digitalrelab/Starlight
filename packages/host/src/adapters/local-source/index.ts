@@ -35,6 +35,7 @@ import { sourceError, toSourceError } from "./source-error.ts";
 const EXACT = { bigint: true } as const;
 const NS_PER_SECOND = 1_000_000_000n;
 const NS_PER_MS = 1_000_000;
+const STARTUP_VOLUME = "/private/var";
 
 const msOf = (ns: bigint) => Number(ns / NS_PER_SECOND) * 1000 + Number(ns % NS_PER_SECOND) / NS_PER_MS;
 
@@ -128,8 +129,9 @@ const Token = Schema.fromJsonString(Schema.Struct({ identity: Schema.String, sna
 const encodeToken = Schema.encodeSync(Token);
 const decodeToken = Schema.decodeUnknownSync(Token);
 
-const identityOf = async (root: string) => {
-  const { ino, birthtimeMs } = await stat(root);
+const historyIdentityOf = async (root: string) => {
+  const [{ dev, ino, birthtimeMs }, startup] = await Promise.all([stat(root), stat(STARTUP_VOLUME)]);
+  if (dev !== startup.dev) throw new Error(`No reliable file history: ${root}`);
   return `${ino}:${birthtimeMs}`;
 };
 
@@ -145,7 +147,7 @@ const withSnapshot = async <A>(use: (path: string) => Promise<A>) => {
 const checkpoint = (root: EntryId) =>
   attempt(root, async () =>
     encodeToken({
-      identity: await identityOf(root),
+      identity: await historyIdentityOf(root),
       snapshot: await withSnapshot(async (path) => {
         await writeSnapshot(root, path);
         return readFile(path, "utf8");
@@ -156,7 +158,7 @@ const checkpoint = (root: EntryId) =>
 const changesSince = (root: EntryId, token: string) =>
   Effect.tryPromise(async () => {
     const { identity, snapshot } = decodeToken(token);
-    if (identity !== (await identityOf(root))) return resync;
+    if (identity !== (await historyIdentityOf(root))) return resync;
     const events = await withSnapshot(async (path) => {
       await writeFile(path, snapshot);
       return getEventsSince(root, path);

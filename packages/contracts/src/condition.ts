@@ -1,6 +1,7 @@
 import { Schema } from "effect";
 import { ColorQuery } from "./color.ts";
 import { ItemKind } from "./file-types.ts";
+import { EntryRef } from "./ids.ts";
 import { PropertyKey, PropertyValue } from "./property.ts";
 
 export const RangeField = Schema.Union([Schema.Literals(["size", "createdAt", "modifiedAt"]), PropertyKey]);
@@ -16,16 +17,21 @@ const Criterion = Schema.TaggedUnion({
   Equals: { field: PropertyKey, value: PropertyValue },
   Contains: { field: PropertyKey, text: Schema.String },
   Color: { color: ColorQuery },
+  Folder: { folders: Schema.NonEmptyArray(EntryRef) },
 });
 
-export type Condition =
-  | typeof Criterion.Type
-  | { readonly _tag: "And" | "Or"; readonly conditions: readonly [Condition, ...Array<Condition>] }
-  | { readonly _tag: "Not"; readonly condition: Condition };
+type Tree<A> =
+  | A
+  | { readonly _tag: "And" | "Or"; readonly conditions: readonly [Tree<A>, ...Array<Tree<A>>] }
+  | { readonly _tag: "Not"; readonly condition: Tree<A> };
 
-const nested = Schema.suspend((): Schema.Codec<Condition> => Condition);
+export type Condition = Tree<typeof Criterion.Type>;
 
-export const Condition: Schema.Codec<Condition> = Schema.Union([
+type Codec = Schema.Codec<Condition, Tree<typeof Criterion.Encoded>>;
+
+const nested = Schema.suspend((): Codec => Condition);
+
+export const Condition: Codec = Schema.Union([
   Criterion,
   Schema.TaggedStruct("And", { conditions: Schema.NonEmptyArray(nested) }),
   Schema.TaggedStruct("Or", { conditions: Schema.NonEmptyArray(nested) }),

@@ -1,4 +1,4 @@
-import { type Entry, type EntryRef, type FileDocument, type FileSource, textCodec } from "@starlight/client";
+import { type Entry, type EntryRef, type FileDocument, type FileSource } from "@starlight/client";
 import type { EditorProps } from "@starlight/editor";
 import { ScrollArea } from "@starlight/ui";
 import { keepPreviousData, useQuery } from "@tanstack/react-query";
@@ -16,7 +16,7 @@ import { Pdf } from "./pdf.tsx";
 import { coverUrl, pictureUrl, presentationOf } from "./presentation.ts";
 import { StatusSlot } from "./status-slot.ts";
 
-type Editing = ReturnType<typeof useFileSession<string>>;
+type Editing = ReturnType<typeof useFileSession>;
 
 interface FileProps {
   readonly projectId: string;
@@ -132,7 +132,7 @@ const FileContent = ({
 
 export const FileStage = (props: Props) => {
   const { projectId, entry } = props;
-  const editing = useFileSession(projectId, entry.ref, textCodec);
+  const editing = useFileSession(projectId, entry);
   const { session, document, status, unsaved } = editing;
   return (
     <>

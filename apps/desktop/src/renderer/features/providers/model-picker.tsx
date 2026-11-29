@@ -16,7 +16,7 @@ import {
   ScrollArea,
   useShortcuts,
 } from "@starlight/ui";
-import { type ReactNode, useState } from "react";
+import { type ReactNode, useRef, useState } from "react";
 import { StarButton } from "#renderer/features/favorites/star.tsx";
 import { type Favorite, sameModel, useFavoriteModels } from "./favorite-models.ts";
 import { providerAppearance } from "./provider-appearance.ts";
@@ -112,6 +112,7 @@ export const ModelPicker = ({ providers, choice, onChoose }: Props) => {
   const { favorites, isFavorite, toggle } = useFavoriteModels();
   const [browsing, setBrowsing] = useState<string>(choice.provider);
   const [search, setSearch] = useState("");
+  const searchInput = useRef<HTMLInputElement>(null);
   const [showLegacy, setShowLegacy] = useState(false);
   const [kept, setKept] = useState<ReadonlyArray<Favorite>>([]);
 
@@ -179,6 +180,7 @@ export const ModelPicker = ({ providers, choice, onChoose }: Props) => {
         side="top"
         align="end"
         aria-label="Model"
+        initialFocus={searchInput}
         className="h-[min(24rem,var(--available-height))] w-[min(38rem,var(--available-width))] flex-row p-0"
       >
         <nav aria-label="Providers" className="flex flex-col gap-1 border-r border-default p-2">
@@ -208,8 +210,8 @@ export const ModelPicker = ({ providers, choice, onChoose }: Props) => {
           <label className="flex items-center gap-2 border-b border-default px-3 py-2.5 text-subtlest">
             <Icon icon={Search01Icon} size={14} />
             <input
+              ref={searchInput}
               value={search}
-              autoFocus
               placeholder="Search models…"
               aria-label="Search models"
               onChange={(event) => setSearch(event.target.value)}
