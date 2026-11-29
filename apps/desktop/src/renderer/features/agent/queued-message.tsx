@@ -28,7 +28,7 @@ export const QueuedMessageActions = ({ chatId, messageId, replying, onEdit }: Ac
   const disabled = send.isPending || remove.isPending || edit.isPending;
 
   return (
-    <div className="absolute top-full right-0 flex opacity-0 transition-opacity group-focus-within/message:opacity-100 group-hover/message:opacity-100">
+    <div className="flex shrink-0 opacity-0 transition-opacity group-focus-within/message:opacity-100 group-hover/message:opacity-100">
       <IconButton
         size="sm"
         icon={ArrowUp02Icon}

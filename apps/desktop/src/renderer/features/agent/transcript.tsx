@@ -8,7 +8,8 @@ import { RetrySetupButton } from "#renderer/features/worktrees/retry-setup-butto
 import { glide } from "#renderer/lib/glide.ts";
 import { EditedFiles } from "./edited-files.tsx";
 import { generatedImages } from "./generated-image.tsx";
-import { Message, textOf } from "./message.tsx";
+import { textOf } from "./message-text.ts";
+import { Message } from "./message.tsx";
 import { pictureEmbeds } from "./picture-embed.tsx";
 import { QueuedMessageActions, QueuePaused } from "./queued-message.tsx";
 import { TranscriptToggle } from "./use-transcript-panel.ts";
@@ -60,20 +61,22 @@ const Row = memo(
         parts={message.parts}
         pending={pending}
         queued={queued}
+        actions={
+          queued ? (
+            <QueuedMessageActions
+              chatId={chatId}
+              messageId={message.id}
+              replying={replying}
+              onEdit={() => onEdit(textOf(message.parts))}
+            />
+          ) : null
+        }
         renderLink={referenceLinks(workingProjectId).render}
         renderEmbed={pictureEmbeds(workingProjectId)}
         renderImage={generatedImages(chatId, projectId, (image) => onOpen({ _tag: "Image", image }))}
       />
       {pending ? null : <EditedFiles message={message} onOpen={onOpen} />}
       {retryable ? <RetrySetupButton chatId={chatId} /> : null}
-      {queued ? (
-        <QueuedMessageActions
-          chatId={chatId}
-          messageId={message.id}
-          replying={replying}
-          onEdit={() => onEdit(textOf(message.parts))}
-        />
-      ) : null}
     </>
   ),
 );
@@ -195,7 +198,7 @@ export const Transcript = ({
                   key={row.key}
                   ref={virtualizer.measureElement}
                   data-index={row.index}
-                  className="group/message absolute inset-x-0 top-0 flex flex-col gap-4"
+                  className="absolute inset-x-0 top-0 flex flex-col gap-4"
                   style={{ transform: `translateY(${row.start}px)` }}
                 >
                   <Row
