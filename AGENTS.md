@@ -16,6 +16,10 @@
 - `feat`, `fix` and `perf` titles are release notes: describe what users will notice. Use another type for internal changes.
 - Don't add yourself as co-author.
 
+## File watching
+
+- Never read file history for a folder outside the startup disk: it can miss changes, or prevent watchers from starting or stopping until the app restarts.
+
 ## Packaging
 
 - The desktop app's `dependencies` ship unbundled, as source, into the installed app. Only modules that can't be bundled, like native addons, belong there; everything else goes in `devDependencies`.

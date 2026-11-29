@@ -1,7 +1,22 @@
-import type { EntryRef, Project, SourceError, SourceUnavailable } from "@starlight/contracts";
-import { Context, Effect, Layer, PubSub, RcMap, Result, Stream } from "effect";
+import type { EntryRef, Project, SourceUnavailable } from "@starlight/contracts";
+import {
+  Context,
+  Deferred,
+  type Duration,
+  Effect,
+  Layer,
+  Option,
+  PubSub,
+  RcMap,
+  Result,
+  Schedule,
+  Stream,
+} from "effect";
+import { keepRunning } from "./keep-running.ts";
 import { resync, type SourceChange, type SourceDriver } from "./ports.ts";
-import { Projects } from "./projects.ts";
+import { Projects, statIfExists } from "./projects.ts";
+
+const PRESENCE_INTERVAL: Duration.Input = "5 seconds";
 
 const hostOf = (driver: SourceDriver, ref: EntryRef, projects: ReadonlyArray<Project>) =>
   projects
@@ -22,7 +37,7 @@ const within =
 export class SourceWatch extends Context.Service<
   SourceWatch,
   {
-    readonly changes: (ref: EntryRef) => Stream.Stream<SourceChange, SourceUnavailable | SourceError>;
+    readonly changes: (ref: EntryRef) => Stream.Stream<SourceChange, SourceUnavailable>;
   }
 >()("@starlight/core/SourceWatch") {
   static readonly layer = Layer.effect(SourceWatch)(
@@ -30,13 +45,36 @@ export class SourceWatch extends Context.Service<
       const projects = yield* Projects;
 
       const feeds = yield* RcMap.make({
-        lookup: (root: EntryRef) =>
-          Effect.gen(function* () {
-            const driver = yield* projects.driverFor(root.source);
-            const feed = yield* PubSub.unbounded<SourceChange>();
+        lookup: Effect.fnUntraced(function* (root: EntryRef) {
+          const driver = yield* projects.driverFor(root.source);
+          const feed = yield* PubSub.unbounded<SourceChange>();
+          const ready = yield* Deferred.make<void>();
+
+          const watchWhilePresent = Effect.gen(function* () {
+            const found = yield* statIfExists(driver, root);
+            if (Option.isNone(found)) return yield* Deferred.succeed(ready, undefined);
+            const activity = yield* PubSub.subscribe(feed);
             yield* driver.watch(root.id, (change) => PubSub.publishUnsafe(feed, change));
-            return feed;
-          }),
+            if (!(yield* Deferred.succeed(ready, undefined))) yield* PubSub.publish(feed, resync);
+            yield* Stream.merge(Stream.tick(PRESENCE_INTERVAL), Stream.fromSubscription(activity)).pipe(
+              Stream.buffer({ capacity: 1, strategy: "sliding" }),
+              Stream.mapEffect(() => statIfExists(driver, root)),
+              Stream.takeUntil((current) => !Option.exists(current, ({ key }) => key === found.value.key)),
+              Stream.runDrain,
+            );
+            return yield* PubSub.publish(feed, resync);
+          });
+
+          yield* watchWhilePresent.pipe(
+            Effect.scoped,
+            Effect.tapCause(() => Deferred.succeed(ready, undefined)),
+            Effect.repeat(Schedule.spaced(PRESENCE_INTERVAL)),
+            keepRunning(`Watching ${root.id}`),
+            Effect.forkScoped,
+          );
+          yield* Deferred.await(ready);
+          return feed;
+        }),
       });
 
       return SourceWatch.of({

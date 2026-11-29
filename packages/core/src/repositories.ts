@@ -13,6 +13,7 @@ import {
 } from "@starlight/contracts";
 import { Context, Duration, Effect, Layer, Option, PubSub, RcMap, Stream } from "effect";
 import { IgnoreRules } from "./ignore-rules.ts";
+import { keepRunning } from "./keep-running.ts";
 import {
   AuditLog,
   CurrentActor,
@@ -21,7 +22,6 @@ import {
   type LocatedRepository,
   RepositoryDrivers,
   RepositoryTrustStore,
-  resync,
   type SourceChange,
   type SourceDriver,
 } from "./ports.ts";
@@ -97,17 +97,6 @@ export class Repositories extends Context.Service<
         yield* PubSub.publish(trustChanges, id);
       });
 
-      const follow = (ref: EntryRef) =>
-        sourceWatch
-          .changes(ref)
-          .pipe(
-            Stream.catch((error) =>
-              Stream.fromEffect(
-                Effect.as(Effect.logWarning("Repository changes aren't being followed", ref, error), resync),
-              ),
-            ),
-          );
-
       const checkouts = yield* RcMap.make({
         idleTimeToLive: IDLE,
         lookup: Effect.fnUntraced(function* ({ source, scope, repository }: Checkout) {
@@ -130,7 +119,10 @@ export class Repositories extends Context.Service<
           );
 
           const touched = Stream.filter(
-            Stream.merge(follow({ source, id: scope }), follow({ source, id: repository.commonDir })),
+            Stream.merge(
+              sourceWatch.changes({ source, id: scope }),
+              sourceWatch.changes({ source, id: repository.commonDir }),
+            ),
             affects(driver, repository),
           );
           const decided = Stream.filter(Stream.fromSubscription(decisions), (id) => id === repository.id);
@@ -142,6 +134,7 @@ export class Repositories extends Context.Service<
             ),
             Stream.changes,
             Stream.runForEach((state) => PubSub.publish(states, state)),
+            keepRunning(`Checking ${repository.root}`),
             Effect.forkScoped,
           );
           return states;
@@ -201,7 +194,7 @@ export class Repositories extends Context.Service<
                 );
               };
 
-              return refreshed(follow(mount.root), find).pipe(
+              return refreshed(sourceWatch.changes(mount.root), find).pipe(
                 Stream.changes,
                 Stream.switchMap(
                   Option.match({

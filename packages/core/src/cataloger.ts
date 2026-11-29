@@ -2,6 +2,7 @@ import type { SourceId } from "@starlight/contracts";
 import { Array as Arr, type Duration, Effect, Layer, Option, Stream } from "effect";
 import { Catalog } from "./catalog.ts";
 import { EntryIndex } from "./entry-index.ts";
+import { keepRunning } from "./keep-running.ts";
 import {
   EntryStore,
   type IdentifiedEntry,
@@ -67,7 +68,7 @@ export const CatalogerLive = Layer.effectDiscard(
           { discard: true },
         ),
       ),
-      Effect.catchCause((cause) => Effect.logWarning("Cataloging stopped", cause)),
+      keepRunning("Cataloging"),
       Effect.forkScoped,
     );
   }),
