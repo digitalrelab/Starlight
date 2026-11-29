@@ -15,7 +15,7 @@ import { makeSetup } from "#adapters/setup.ts";
 import { isNewer } from "#adapters/version.ts";
 import { answerApprovals, commandAction, editAction } from "./actions.ts";
 import { type Connection, findExecutable, makeConnector } from "./connection.ts";
-import { permissionsFor } from "./permissions.ts";
+import { type Permissions, permissionsFor } from "./permissions.ts";
 import { type Model, type Notification, type Reply, turnIdOf } from "./protocol.ts";
 import { answerToolCalls, threadTools } from "./tools.ts";
 import { makeUsage } from "./usage.ts";
@@ -23,8 +23,6 @@ import { makeUsage } from "./usage.ts";
 const decodeChannel = Schema.decodeUnknownSync(
   Schema.fromJsonString(Schema.Struct({ tag_name: Schema.String })),
 );
-
-type Permissions = ReturnType<typeof permissionsFor>;
 
 const FILE_ACCESS_NOT_BLOCKED =
   "Starlight couldn't block Codex's access to your files, so it didn't send your message.";

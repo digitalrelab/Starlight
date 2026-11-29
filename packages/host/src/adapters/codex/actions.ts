@@ -1,8 +1,8 @@
 import type { AgentAction } from "@starlight/contracts";
-import { Effect, Option } from "effect";
 import type { AgentWorkspace } from "@starlight/core";
+import { Effect, Option } from "effect";
 import type { Answerer } from "./app-server.ts";
-import type { FileChange } from "./protocol.ts";
+import type { FileChange, ServerRequest } from "./protocol.ts";
 
 const SHELL = /^\/bin\/(?:zsh|bash|sh) -lc (?:'([^']*)'|([\w./-]+))$/;
 
@@ -25,6 +25,18 @@ export const editAction = (changes: ReadonlyArray<FileChange>): AgentAction => (
     .join("\n"),
 });
 
+type ApprovalRequest = Exclude<ServerRequest, { readonly method: "item/tool/call" }>;
+
+const requestedAction = (
+  request: ApprovalRequest,
+  edits: ReadonlyMap<string, AgentAction>,
+): AgentAction | undefined => {
+  if (request.method === "item/fileChange/requestApproval") return edits.get(request.params.itemId);
+  const { kind, command, cwd } = request.params;
+  if (command === null || cwd === null || (kind !== null && kind !== "command")) return undefined;
+  return commandAction(command, cwd);
+};
+
 export const answerApprovals =
   (
     threadId: string,
@@ -33,12 +45,7 @@ export const answerApprovals =
   ): Answerer =>
   (request) => {
     if (request.method === "item/tool/call" || request.params.threadId !== threadId) return undefined;
-    const action =
-      request.method === "item/fileChange/requestApproval"
-        ? edits.get(request.params.itemId)
-        : request.params.kind === "command" && request.params.command !== null && request.params.cwd !== null
-          ? commandAction(request.params.command, request.params.cwd)
-          : undefined;
+    const action = requestedAction(request, edits);
     if (!action || Option.isNone(workspace)) return Promise.resolve(REFUSED);
     return Effect.runPromise(workspace.value.approve(action)).then((allowed) =>
       allowed ? ALLOWED : REFUSED,

@@ -1,7 +1,7 @@
 import { dirname } from "node:path";
 import type { AgentWorkspace } from "@starlight/core";
 import { Option } from "effect";
-import { instructionsFor, setupKey } from "#adapters/agent.ts";
+import { instructionsFor } from "#adapters/agent.ts";
 import type { Connection } from "./connection.ts";
 
 const READ_ONLY = { type: "readOnly", networkAccess: false };
@@ -17,34 +17,36 @@ const withParents = (folder: string): ReadonlyArray<string> =>
 const lockedDown = ({ isolation, permissions }: Connection, directory: string) => {
   const shared = { cwd: directory, runtimeWorkspaceRoots: [directory], approvalPolicy: "never" };
   const config = { ...isolation, "features.shell_tool": false };
-  return permissions === null
-    ? {
-        thread: { ...shared, sandbox: "read-only", config: { ...config, ...NO_IMAGES } },
-        turn: { ...shared, sandboxPolicy: READ_ONLY, environments: [] },
-      }
-    : {
-        thread: {
-          ...shared,
-          permissions,
-          config: { ...config, [`permissions.${permissions}`]: { filesystem: { ":root": "deny" } } },
-        },
-        turn: { ...shared, permissions, environments: [] },
-      };
+  const limits =
+    permissions === null
+      ? {
+          thread: { ...shared, sandbox: "read-only", config: { ...config, ...NO_IMAGES } },
+          turn: { ...shared, sandboxPolicy: READ_ONLY, environments: [] },
+        }
+      : {
+          thread: {
+            ...shared,
+            permissions,
+            config: { ...config, [`permissions.${permissions}`]: { filesystem: { ":root": "deny" } } },
+          },
+          turn: { ...shared, permissions, environments: [] },
+        };
+  return { ...limits, profile: permissions, instructions: instructionsFor(Option.none()), setup: "" };
 };
 
-const workingIn = (
-  { isolation, permissions }: Connection,
-  { directory, folders, unrestricted }: AgentWorkspace,
-) => {
+const workingIn = ({ isolation, permissions }: Connection, workspace: AgentWorkspace) => {
+  const { directory, folders, unrestricted } = workspace;
   const shared = { cwd: directory, runtimeWorkspaceRoots: folders, approvalPolicy: "untrusted" };
+  const supportsImages = permissions !== null;
+  const instructions = instructionsFor(Option.some(workspace));
   return {
     thread: {
       ...shared,
       sandbox: unrestricted ? "danger-full-access" : "read-only",
       config: {
         ...isolation,
+        ...(unrestricted && supportsImages ? {} : NO_IMAGES),
         "features.shell_tool": true,
-        ...(unrestricted && permissions !== null ? {} : NO_IMAGES),
         projects: Object.fromEntries(
           folders.flatMap(withParents).map((folder) => [folder, { trust_level: "untrusted" }]),
         ),
@@ -55,6 +57,10 @@ const workingIn = (
       sandboxPolicy: unrestricted ? UNRESTRICTED : READ_ONLY,
       environments: [{ environmentId: "local", cwd: directory, runtimeWorkspaceRoots: folders }],
     },
+    profile: null,
+    instructions:
+      supportsImages && !unrestricted ? `${instructions} ${NO_IMAGES_INSTRUCTIONS}` : instructions,
+    setup: JSON.stringify([folders, unrestricted]),
   };
 };
 
@@ -62,15 +68,10 @@ export const permissionsFor = (
   connection: Connection,
   workingDirectory: string,
   workspace: Option.Option<AgentWorkspace>,
-) => {
-  const unrestricted = Option.exists(workspace, (found) => found.unrestricted);
-  const limited = Option.isSome(workspace) && !unrestricted && connection.permissions !== null;
-  return {
-    ...(Option.isSome(workspace)
-      ? workingIn(connection, workspace.value)
-      : lockedDown(connection, workingDirectory)),
-    profile: Option.isNone(workspace) ? connection.permissions : null,
-    instructions: [instructionsFor(workspace), ...(limited ? [NO_IMAGES_INSTRUCTIONS] : [])].join(" "),
-    setup: `${setupKey(workspace)}${unrestricted}`,
-  };
-};
+) =>
+  Option.match(workspace, {
+    onNone: () => lockedDown(connection, workingDirectory),
+    onSome: (found) => workingIn(connection, found),
+  });
+
+export type Permissions = ReturnType<typeof permissionsFor>;

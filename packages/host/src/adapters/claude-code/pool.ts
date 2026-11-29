@@ -1,7 +1,6 @@
 import type { AgentWorkspace } from "@starlight/core";
 import { Option } from "effect";
-import { setupKey } from "#adapters/agent.ts";
-import type { Session } from "./session.ts";
+import { type Session, setupKey } from "./session.ts";
 
 const IDLE_MS = 10 * 60 * 1000;
 const MAX_PARKED = 3;

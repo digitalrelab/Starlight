@@ -13,11 +13,6 @@ const READ_ONLY_INSTRUCTIONS = `${INSTRUCTIONS} You can only reach the user's fi
 export const instructionsFor = (workspace: Option.Option<AgentWorkspace>) =>
   Option.isSome(workspace) ? INSTRUCTIONS : READ_ONLY_INSTRUCTIONS;
 
-export const setupKey = Option.match({
-  onNone: () => "",
-  onSome: ({ directory, folders }: AgentWorkspace) => JSON.stringify([directory, folders]),
-});
-
 const EFFORT_LABELS: Readonly<Record<string, string>> = { xhigh: "Extra High" };
 
 export const capitalized = (value: string) => value.charAt(0).toUpperCase() + value.slice(1);

@@ -12,7 +12,7 @@ import {
 import type { ModelChoice } from "@starlight/contracts";
 import type { AgentToolkit, AgentWorkspace } from "@starlight/core";
 import { Effect, Option } from "effect";
-import { instructionsFor, setupKey } from "#adapters/agent.ts";
+import { instructionsFor } from "#adapters/agent.ts";
 import { actionOf, WORKSPACE_TOOLS } from "./actions.ts";
 import { isEffort } from "./models.ts";
 import { ALLOWED_TOOLS, isStarlightTool, makeToolServer } from "./tools.ts";
@@ -44,17 +44,12 @@ const createInput = () => {
   };
 };
 
-const REFUSED = { behavior: "deny", message: "The user didn't allow this." } as const;
+export const setupKey = Option.match({
+  onNone: () => "",
+  onSome: ({ folders }: AgentWorkspace) => JSON.stringify(folders),
+});
 
-const review: HookCallback = async (input) =>
-  input.hook_event_name !== "PreToolUse" || input.tool_name === "Read"
-    ? {}
-    : {
-        hookSpecificOutput: {
-          hookEventName: "PreToolUse",
-          permissionDecision: isStarlightTool(input.tool_name) ? "allow" : "ask",
-        },
-      };
+const REFUSED = { behavior: "deny", message: "This wasn't allowed." } as const;
 
 export const openSession = async (
   executable: string,
@@ -65,12 +60,22 @@ export const openSession = async (
   const input = createInput();
   let workspace = Option.none<AgentWorkspace>();
 
-  const canUseTool: CanUseTool = async (name, toolInput) => {
-    if (Option.isNone(workspace)) return REFUSED;
-    const { directory, approve } = workspace.value;
+  const directories = new Map<string, string>();
+
+  const review: HookCallback = async (event) => {
+    if (event.hook_event_name !== "PreToolUse" || event.tool_name === "Read") return {};
+    const decision = isStarlightTool(event.tool_name) ? "allow" : "ask";
+    if (decision === "ask") directories.set(event.tool_use_id, event.cwd);
+    return { hookSpecificOutput: { hookEventName: "PreToolUse", permissionDecision: decision } };
+  };
+
+  const canUseTool: CanUseTool = async (name, toolInput, { toolUseID }) => {
+    const directory = directories.get(toolUseID);
+    directories.delete(toolUseID);
     const action = actionOf(name, toolInput, directory);
-    if (Option.isNone(action) || !(await Effect.runPromise(approve(action.value)))) return REFUSED;
-    return { behavior: "allow", updatedInput: toolInput };
+    if (Option.isNone(workspace) || Option.isNone(action)) return REFUSED;
+    const allowed = await Effect.runPromise(workspace.value.approve(action.value));
+    return allowed ? { behavior: "allow", updatedInput: toolInput } : REFUSED;
   };
 
   const permissions = Option.match(initial, {
@@ -134,6 +139,7 @@ export const openSession = async (
       current: Option.Option<AgentWorkspace>,
     ): AsyncGenerator<SDKMessage> {
       workspace = current;
+      directories.clear();
       if (choice.model !== model) {
         await query.setModel(choice.model);
         model = choice.model;

@@ -74,6 +74,7 @@ export const ApprovalCard = ({ chatId, approval: { id, action, automatic }, othe
     },
   });
   const canRepeat = action._tag === "Command";
+  const hasMenu = canRepeat || automatic;
 
   return (
     <section
@@ -106,12 +107,12 @@ export const ApprovalCard = ({ chatId, approval: { id, action, automatic }, othe
           <div className="flex">
             <Button
               intent="secondary"
-              className={cn("relative focus-visible:z-1", (canRepeat || automatic) && "rounded-r-none")}
+              className={cn("relative focus-visible:z-1", hasMenu && "rounded-r-none")}
               {...answerWith("allow")}
             >
               Allow
             </Button>
-            {canRepeat || automatic ? (
+            {hasMenu ? (
               <Menu.Root>
                 <Menu.Trigger
                   disabled={disabled}

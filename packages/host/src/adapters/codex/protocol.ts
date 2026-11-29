@@ -191,7 +191,7 @@ const ServerRequest = Schema.Union([
     method: Schema.Literal("item/commandExecution/requestApproval"),
     params: Schema.Struct({
       threadId: Schema.String,
-      kind: Schema.String,
+      kind: nullable(Schema.String),
       command: nullable(Schema.String),
       cwd: nullable(Schema.String),
     }),

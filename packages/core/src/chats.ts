@@ -16,23 +16,17 @@ import {
   type ChatId,
   ChatNotFound,
   type ChatRepository,
-  EntryId,
-  entryName,
-  type EntryRef,
-  LocalSource,
   type ChatSummary,
   type ModelChoice,
   ModelUnavailable,
   type ProjectId,
   type ProjectNotFound,
-  referenceUrl,
   type SettledChatStatus,
 } from "@starlight/contracts";
 import {
   Cause,
   Clock,
   Context,
-  Deferred,
   Effect,
   Exit,
   FiberMap,
@@ -56,12 +50,13 @@ import {
   type StoredChat,
 } from "./ports.ts";
 import { Approvals } from "./agent-access/approvals.ts";
-import { workspaceOf } from "./agent-access/workspace.ts";
+import { actionTitle } from "./agent-access/action-title.ts";
+import { AgentWorkspaces } from "./agent-access/workspaces.ts";
 import { AgentTools } from "./agent-tools/agent-tools.ts";
-import { markdownLink, plain } from "./agent-tools/tool.ts";
-import { keepRunning } from "./keep-running.ts";
 import { ChatImages } from "./chat-images.ts";
+import { keepRunning } from "./keep-running.ts";
 import { Projects } from "./projects.ts";
+import { shorten } from "./shorten.ts";
 
 const TITLE_LENGTH = 80;
 const BATCH_SIZE = 256;
@@ -78,7 +73,7 @@ const titleFrom = (text: string) => {
   const line = (text.trim().split("\n")[0] ?? "").replace(INLINE_LINK, (_, label: string) =>
     label.replace(/\\(.)/g, "$1"),
   );
-  return line.length > TITLE_LENGTH ? `${line.slice(0, TITLE_LENGTH - 1)}…` : line;
+  return shorten(line, TITLE_LENGTH);
 };
 
 const appendChange = (changes: Array<DraftChange>, change: DraftChange) => {
@@ -121,20 +116,33 @@ const withUnsavedNotice = (reply: ChatMessage): ChatMessage => ({
   parts: [...reply.parts, { _tag: "Failed", message: UNSAVED }],
 });
 
-const titleOf = (action: AgentAction, isInProject: (ref: EntryRef) => boolean) => {
-  const fileTitle = (path: string) => {
-    const ref = { source: LocalSource, id: EntryId.make(path) };
-    return isInProject(ref)
-      ? markdownLink(entryName(ref), referenceUrl({ _tag: "Entry", ref }))
-      : `“${plain(path)}”`;
-  };
-  switch (action._tag) {
-    case "Command":
-      return `Run “${plain(action.command)}”`;
-    case "Read":
-      return `Read ${fileTitle(action.file)}`;
-    case "Edit":
-      return `Edit ${action.files.map(fileTitle).join(", ")}`;
+const changeOf = (
+  event: Exclude<AgentTurnEvent, { readonly _tag: "SessionOpened" | "ImageGenerated" }>,
+  toolkit: Option.Option<AgentToolkit>,
+  titleOf: (action: AgentAction) => Effect.Effect<string>,
+): Effect.Effect<DraftChange> => {
+  switch (event._tag) {
+    case "ActionStarted":
+      return Effect.map(titleOf(event.action), (title) => ({ _tag: "ToolStarted", id: event.id, title }));
+    case "ToolStarted":
+      return Option.match(toolkit, {
+        onNone: () => Effect.succeed(Option.none<string>()),
+        onSome: ({ title }) => title(event.name, event.input),
+      }).pipe(
+        Effect.map((title) => ({
+          _tag: "ToolStarted",
+          id: event.id,
+          title: Option.getOrElse(title, () => `Used \`${event.name}\``),
+        })),
+      );
+    case "ImageFailed":
+      return Effect.succeed({
+        _tag: "ImageFinished",
+        id: event.id,
+        state: { _tag: "Failed", message: event.message },
+      });
+    default:
+      return Effect.succeed(event);
   }
 };
 
@@ -187,6 +195,7 @@ export class Chats extends Context.Service<
       const projects = yield* Projects;
       const agentTools = yield* AgentTools;
       const approvals = yield* Approvals;
+      const workspaces = yield* AgentWorkspaces;
       const images = yield* ChatImages;
       const drivers = yield* AgentProviderDrivers;
       const audit = yield* AuditLog;
@@ -202,44 +211,6 @@ export class Chats extends Context.Service<
 
       const exclusively = <A, E, R>(id: ChatId, effect: Effect.Effect<A, E, R>) =>
         Effect.scoped(Effect.flatMap(RcMap.get(locks, id), (lock) => lock.withPermit(effect)));
-
-      const changeOf = (
-        event: Exclude<AgentTurnEvent, { readonly _tag: "SessionOpened" | "ImageGenerated" }>,
-        { projectId }: Chat,
-        toolkit: Option.Option<AgentToolkit>,
-      ): Effect.Effect<DraftChange> => {
-        switch (event._tag) {
-          case "ActionStarted":
-            return (
-              projectId === null ? Effect.succeedNone : Effect.option(projects.pathsIn(projectId))
-            ).pipe(
-              Effect.map((pathOf): DraftChange => ({
-                _tag: "ToolStarted",
-                id: event.id,
-                title: titleOf(event.action, (ref) => Option.isSome(pathOf) && pathOf.value(ref) !== null),
-              })),
-            );
-          case "ToolStarted":
-            return Option.match(toolkit, {
-              onNone: () => Effect.succeed(Option.none<string>()),
-              onSome: ({ title }) => title(event.name, event.input),
-            }).pipe(
-              Effect.map((title): DraftChange => ({
-                _tag: "ToolStarted",
-                id: event.id,
-                title: Option.getOrElse(title, () => `Used \`${event.name}\``),
-              })),
-            );
-          case "ImageFailed":
-            return Effect.succeed({
-              _tag: "ImageFinished",
-              id: event.id,
-              state: { _tag: "Failed", message: event.message },
-            });
-          default:
-            return Effect.succeed(event);
-        }
-      };
 
       const publish = (chatId: ChatId, event: ChatEvent) => PubSub.publish(events, { chatId, event });
       const listChanged = PubSub.publish(listed, undefined);
@@ -334,23 +305,20 @@ export class Chats extends Context.Service<
         model: ModelChoice,
       ) => {
         const { id, projectId } = chat;
-        return Effect.gen(function* () {
-          const ended = yield* Deferred.make<boolean>();
-          const repositories = store.repositories(id);
-          const workspace = Option.map(
-            yield* workspaceOf(projects, approvals, chat, yield* repositories),
-            (found) => ({
-              ...found,
-              approve: (action: AgentAction) =>
-                Effect.flatMap(Deferred.isDone(ended), (over) =>
-                  over
-                    ? Effect.succeed(false)
-                    : Effect.raceFirst(found.approve(action), Deferred.await(ended)),
-                ),
-            }),
+        const titleOf = (action: AgentAction) =>
+          (projectId === null ? Effect.succeedNone : Effect.option(projects.pathsIn(projectId))).pipe(
+            Effect.map((found) =>
+              actionTitle(action, (ref) => Option.exists(found, (pathOf) => pathOf(ref) !== null)),
+            ),
           );
+        return Effect.gen(function* () {
+          const workspace = yield* workspaces.open(chat);
           const toolkit = Option.map(Option.fromNullishOr(projectId), (project) =>
-            agentTools.forChat({ projectId: project, repositories, canEdit: Option.isSome(workspace) }),
+            agentTools.forChat({
+              projectId: project,
+              repositories: store.repositories(id),
+              canEdit: Option.isSome(workspace),
+            }),
           );
           yield* driver.respond({ prompt, session, model, toolkit, workspace }).pipe(
             Stream.groupedWithin(BATCH_SIZE, BATCH_WINDOW),
@@ -364,15 +332,15 @@ export class Chats extends Context.Service<
                     yield* changeDraft(id, changes.splice(0));
                     yield* keepImage(id, event.id, event.content);
                   } else {
-                    appendChange(changes, yield* changeOf(event, chat, toolkit));
+                    appendChange(changes, yield* changeOf(event, toolkit, titleOf));
                   }
                 }
                 yield* changeDraft(id, changes);
               }),
             ),
-            Effect.ensuring(Deferred.succeed(ended, false)),
           );
         }).pipe(
+          Effect.scoped,
           Effect.raceFirst(saveWhileUnfinished(id)),
           Effect.andThen(finish(id, model.provider, null)),
           Effect.catchCause((cause) =>

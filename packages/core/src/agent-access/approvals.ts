@@ -122,19 +122,21 @@ export class Approvals extends Context.Service<
             automatic: yield* isAutomatic(chat, action),
           };
           const pending: Pending = { chatId, approval, allowed: yield* Deferred.make<boolean>() };
+          let asked = false;
           const allowed = yield* Effect.acquireUseRelease(
             Effect.sync(() => waiting.set(approval.id, pending)),
             () =>
               Effect.gen(function* () {
                 yield* settle(pending);
-                if (!(yield* Deferred.isDone(pending.allowed))) yield* PubSub.publish(changes, chatId);
+                asked = !(yield* Deferred.isDone(pending.allowed));
+                if (asked) yield* PubSub.publish(changes, chatId);
                 return yield* Deferred.await(pending.allowed);
               }),
             () =>
-              Effect.andThen(
-                Effect.sync(() => waiting.delete(approval.id)),
-                PubSub.publish(changes, chatId),
-              ),
+              Effect.suspend(() => {
+                waiting.delete(approval.id);
+                return asked ? PubSub.publish(changes, chatId) : Effect.void;
+              }),
           );
           yield* audit.record({
             actor: { _tag: "Agent", id: chat.provider },
