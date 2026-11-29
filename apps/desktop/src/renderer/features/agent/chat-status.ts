@@ -11,9 +11,6 @@ export const isUnseen = (status: ChatStatus | undefined) => status === "unread" 
 export const shownStatus = ({ status }: ChatSummary, viewed: boolean): ChatStatus =>
   viewed && isUnseen(status) ? "idle" : status;
 
-export const isOutside = (ownerId: string | null, projectId: string | null) =>
-  ownerId === null || ownerId !== projectId;
-
 const MOST_URGENT_FIRST = ["waiting", "failed", "unread", "replying"] as const;
 
 export const useStatusOutside = (projectId: string | null) => {
@@ -25,7 +22,7 @@ export const useStatusOutside = (projectId: string | null) => {
     select: (chats) => {
       const outside = new Set(
         chats
-          .filter((chat) => isOutside(chat.projectId, projectId))
+          .filter((chat) => chat.projectId !== projectId)
           .map((chat) => shownStatus(chat, chat.id === viewed)),
       );
       return MOST_URGENT_FIRST.find((candidate) => outside.has(candidate));

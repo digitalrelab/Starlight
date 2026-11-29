@@ -567,7 +567,7 @@ export const migrations = Migrator.fromRecord({
       END
     `;
   }),
-  "0036_chats_need_projects": Effect.gen(function* () {
+  "0036_delete_chats_without_projects": Effect.gen(function* () {
     const sql = yield* SqlClient.SqlClient;
     yield* sql`DELETE FROM chats WHERE project_id IS NULL`;
   }),
