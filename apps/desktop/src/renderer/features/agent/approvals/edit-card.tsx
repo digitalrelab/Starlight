@@ -20,26 +20,13 @@ export const EditCard = ({ chatId, id, action: { files, changes }, automatic, ot
   const setAccess = useSetAccess();
   const [showsChanges, setShowsChanges] = useState(false);
   return (
-    <TrayCard.Root label="Needs your OK">
-      <TrayCard.Top>
-        <TrayCard.Header
-          icon={PencilEdit01Icon}
-          tile="bg-(--text-color-accent-blue)/12 text-accent-blue"
-          title={files.length === 1 ? "Edit this file?" : `Edit these ${formatCount(files.length, "file")}?`}
-          others={others}
-        />
-        <TrayCard.Body key={String(showsChanges)}>
-          {showsChanges && files.length > 1 ? null : <FileList files={files} />}
-          {showsChanges ? <ChangesBlock changes={changes} /> : null}
-        </TrayCard.Body>
-      </TrayCard.Top>
-      <TrayCard.Footer
-        aside={
-          changes === "" ? null : (
-            <DetailsToggle noun="changes" shown={showsChanges} onChange={setShowsChanges} />
-          )
-        }
-      >
+    <TrayCard.Root
+      aside={
+        changes === "" ? null : (
+          <DetailsToggle noun="changes" shown={showsChanges} onChange={setShowsChanges} />
+        )
+      }
+      actions={
         <AllowButtons disabled={isPending || setAccess.isPending} answerOnClick={answerOnClick}>
           {automatic ? (
             <Menu.Item icon={PencilEdit01Icon} onClick={() => setAccess.mutate("edit")}>
@@ -47,7 +34,18 @@ export const EditCard = ({ chatId, id, action: { files, changes }, automatic, ot
             </Menu.Item>
           ) : null}
         </AllowButtons>
-      </TrayCard.Footer>
+      }
+    >
+      <TrayCard.Header
+        icon={PencilEdit01Icon}
+        tile="bg-(--text-color-accent-blue)/12 text-accent-blue"
+        title={files.length === 1 ? "Edit this file?" : `Edit these ${formatCount(files.length, "file")}?`}
+        others={others}
+      />
+      <TrayCard.Body key={String(showsChanges)}>
+        {showsChanges && files.length > 1 ? null : <FileList files={files} />}
+        {showsChanges ? <ChangesBlock changes={changes} /> : null}
+      </TrayCard.Body>
     </TrayCard.Root>
   );
 };

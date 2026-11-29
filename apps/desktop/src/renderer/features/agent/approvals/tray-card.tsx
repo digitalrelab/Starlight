@@ -1,4 +1,4 @@
-import { cn, Icon, type IconProps, ScrollArea, type ScrollAreaProps } from "@starlight/ui";
+import { cn, Icon, type IconProps, ScrollArea } from "@starlight/ui";
 import type { ReactNode } from "react";
 import { ComposerTrayTop } from "#renderer/features/agent/composer-tray.tsx";
 import { formatNumber } from "#renderer/lib/format.ts";
@@ -6,18 +6,19 @@ import { formatNumber } from "#renderer/lib/format.ts";
 const ICON_SIZE = 18;
 
 interface RootProps {
-  readonly label: string;
+  readonly aside?: ReactNode;
+  readonly actions: ReactNode;
   readonly children: ReactNode;
 }
 
-const Root = ({ label, children }: RootProps) => (
-  <section aria-label={label} className="flex max-h-[min(30rem,50dvh)] flex-col gap-4 p-4">
-    {children}
+const Root = ({ aside, actions, children }: RootProps) => (
+  <section aria-label="Needs your OK" className="flex max-h-[min(30rem,50dvh)] flex-col gap-4 p-4">
+    <ComposerTrayTop className="gap-4">{children}</ComposerTrayTop>
+    <footer className="flex shrink-0 items-center gap-4">
+      <div className="min-w-0 flex-1">{aside}</div>
+      <div className="flex shrink-0 gap-1">{actions}</div>
+    </footer>
   </section>
-);
-
-const Top = ({ children }: { readonly children: ReactNode }) => (
-  <ComposerTrayTop className="gap-4">{children}</ComposerTrayTop>
 );
 
 interface HeaderProps {
@@ -43,20 +44,10 @@ const Header = ({ icon, tile, title, description, others }: HeaderProps) => (
   </header>
 );
 
-const Body = (props: Pick<ScrollAreaProps, "children">) => (
-  <ScrollArea className="-m-1" contentClassName="flex flex-col gap-3 p-1 select-text" {...props} />
+const Body = ({ children }: { readonly children: ReactNode }) => (
+  <ScrollArea className="-m-1" contentClassName="flex flex-col gap-3 p-1 select-text">
+    {children}
+  </ScrollArea>
 );
 
-interface FooterProps {
-  readonly aside?: ReactNode;
-  readonly children: ReactNode;
-}
-
-const Footer = ({ aside, children }: FooterProps) => (
-  <footer className="flex shrink-0 items-center gap-4">
-    <div className="min-w-0 flex-1">{aside}</div>
-    <div className="flex shrink-0 gap-1">{children}</div>
-  </footer>
-);
-
-export const TrayCard = { Root, Top, Header, Body, Footer };
+export const TrayCard = { Root, Header, Body };

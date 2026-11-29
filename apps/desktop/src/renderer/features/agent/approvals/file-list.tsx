@@ -1,6 +1,7 @@
 import { fileKindOf } from "@starlight/client";
 import { KindIcon } from "#renderer/features/files/kind-icon.tsx";
 import { reveal } from "#renderer/lib/hidden-characters.ts";
+import { well } from "./well.ts";
 
 const ICON_SIZE = 20;
 
@@ -19,7 +20,7 @@ const FileRow = ({ path }: { readonly path: string }) => {
 };
 
 export const FileList = ({ files }: { readonly files: ReadonlyArray<string> }) => (
-  <ul className="rounded-md border border-default bg-surface-sunken">
+  <ul className={well}>
     {files.map((path) => (
       <FileRow key={path} path={path} />
     ))}

@@ -10,25 +10,24 @@ import { useAnswerApproval } from "./use-answer-approval.ts";
 export const CommandCard = ({ chatId, id, action, others }: CardProps<"Command">) => {
   const { answer, answerOnClick, isPending } = useAnswerApproval(chatId, id);
   return (
-    <TrayCard.Root label="Needs your OK">
-      <TrayCard.Top>
-        <TrayCard.Header
-          icon={CommandLineIcon}
-          tile="bg-neutral text-default"
-          title="Run this command?"
-          others={others}
-        />
-        <TrayCard.Body>
-          <CommandBlock directory={action.directory}>{revealLines(action.command)}</CommandBlock>
-        </TrayCard.Body>
-      </TrayCard.Top>
-      <TrayCard.Footer>
+    <TrayCard.Root
+      actions={
         <AllowButtons disabled={isPending} answerOnClick={answerOnClick}>
           <Menu.Item icon={TickDouble02Icon} onClick={() => answer("allowRepeats")}>
             Don’t ask again for this command
           </Menu.Item>
         </AllowButtons>
-      </TrayCard.Footer>
+      }
+    >
+      <TrayCard.Header
+        icon={CommandLineIcon}
+        tile="bg-neutral text-default"
+        title="Run this command?"
+        others={others}
+      />
+      <TrayCard.Body>
+        <CommandBlock directory={action.directory}>{revealLines(action.command)}</CommandBlock>
+      </TrayCard.Body>
     </TrayCard.Root>
   );
 };

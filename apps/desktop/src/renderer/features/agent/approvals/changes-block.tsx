@@ -1,5 +1,6 @@
 import { cn } from "@starlight/ui";
 import { revealLines } from "#renderer/lib/hidden-characters.ts";
+import { well } from "./well.ts";
 
 const toneOf = (line: string) => {
   if (line.startsWith("+")) return "bg-success text-success";
@@ -8,7 +9,7 @@ const toneOf = (line: string) => {
 };
 
 export const ChangesBlock = ({ changes }: { readonly changes: string }) => (
-  <pre className="overflow-clip rounded-md border border-default bg-surface-sunken py-1.5 font-mono wrap-anywhere whitespace-pre-wrap">
+  <pre className={cn(well, "py-1.5 font-mono wrap-anywhere whitespace-pre-wrap")}>
     {revealLines(changes)
       .split("\n")
       .map((line, index) => (
