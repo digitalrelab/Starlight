@@ -1,5 +1,23 @@
 # Changelog
 
+## [0.16.0](https://github.com/digitalrelab/Starlight/compare/v0.15.0...v0.16.0) (2026-11-29)
+
+
+### Features
+
+* **agent:** open files and images over the chat, and return to your place when they close ([#253](https://github.com/digitalrelab/Starlight/issues/253)) ([8fc726c](https://github.com/digitalrelab/Starlight/commit/8fc726c678efb810a35dacc8ffe78e829970f64f))
+* **agent:** show an image's actions as simple icons that line up with the chat ([#260](https://github.com/digitalrelab/Starlight/issues/260)) ([d87ef27](https://github.com/digitalrelab/Starlight/commit/d87ef2719e72d46105cb001540871f9b4a8faeeb))
+
+
+### Bug Fixes
+
+* **files:** save at least every 2 seconds while you type, without false warnings that the file changed ([#257](https://github.com/digitalrelab/Starlight/issues/257)) ([18ad077](https://github.com/digitalrelab/Starlight/commit/18ad077dd122d6a3633f58d1538c276e41588042))
+
+
+### Performance Improvements
+
+* **browser:** process each new photo, video and PDF only once ([#258](https://github.com/digitalrelab/Starlight/issues/258)) ([4e12dcb](https://github.com/digitalrelab/Starlight/commit/4e12dcba451ca18a347e2e719de79a8b3433386a))
+
 ## [0.15.0](https://github.com/digitalrelab/Starlight/compare/v0.14.0...v0.15.0) (2026-11-29)
 
 
