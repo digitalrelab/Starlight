@@ -709,13 +709,14 @@ export class Chats extends Context.Service<
               yield* projects.get(projectId);
               const stored = yield* store.create({ projectId, base, model, title: titleFrom(prompt) });
               const { id } = stored.chat;
-              return yield* exclusively(
-                id,
-                Effect.flatMap(compose(id, prompt), (first) => deliver(stored, driver, first, model)),
-              ).pipe(
-                Effect.tapError(() =>
+              const composed = compose(id, prompt).pipe(
+                Effect.onError(() =>
                   store.remove(id).pipe(Effect.andThen(cleanups.start), Effect.andThen(listChanged)),
                 ),
+              );
+              return yield* exclusively(
+                id,
+                Effect.flatMap(composed, (first) => deliver(stored, driver, first, model)),
               );
             }),
           );
@@ -758,7 +759,7 @@ export class Chats extends Context.Service<
                 .pipe(Effect.andThen(publishQueue(id)), Effect.ignoreCause({ log: true }));
               yield* images.remove(id, imagesIn(queued.parts));
               return true;
-            }),
+            }).pipe(Effect.uninterruptible),
           ),
         ),
         resumeQueue: Effect.fn("Chats.resumeQueue")((id) =>

@@ -1,10 +1,11 @@
 import { type Store, useStore } from "@starlight/store";
-import { useEffect, useEffectEvent } from "react";
+import { useEffect, useEffectEvent, useRef } from "react";
 import { anyString, defineStored, defineStoredFamily, json } from "#renderer/lib/storage.ts";
-import { discardDraftImages, draftImageIds, type DraftImageList } from "./draft-images.ts";
+import { deleteDraftImages, draftImageIds, type DraftImageList } from "./draft-images.ts";
 
 export interface ChatDraft extends DraftImageList {
   readonly text: Store<string>;
+  readonly onLateChange?: () => void;
 }
 
 export interface DraftChat {
@@ -32,15 +33,33 @@ export const chatDraft = (chatId: string): ChatDraft => ({
   images: draftImageIds(chatId),
 });
 
-export const clearChatDraft = (chatId: string) => {
-  const draft = chatDraft(chatId);
-  draft.text.set("");
-  discardDraftImages(draft);
+const deletions = new Map<string, number>();
+
+export const deleteChatDraft = (chatId: string) => {
+  const { text, images } = chatDraft(chatId);
+  const imageIds = images.get();
+  deletions.set(chatId, (deletions.get(chatId) ?? 0) + 1);
+  text.set("");
+  images.set([]);
+  deleteDraftImages(imageIds);
 };
 
-export const returnToDraft = (draft: ChatDraft, text: string, imageIds: ReadonlyArray<string>) => {
-  draft.text.set([text, draft.text.get()].filter((part) => part !== "").join("\n\n"));
-  draft.images.set([...imageIds, ...draft.images.get()]);
+export const returnToDraft = (
+  { text, images }: ChatDraft,
+  returnedText: string,
+  imageIds: ReadonlyArray<string>,
+) => {
+  text.set([returnedText, text.get()].filter((part) => part !== "").join("\n\n"));
+  images.set([...imageIds, ...images.get()]);
+};
+
+export const changeDraftLater = (draft: ChatDraft) => {
+  const deletionsBefore = deletions.get(draft.id);
+  return (imageIds: ReadonlyArray<string>, change: () => void) => {
+    if (deletions.get(draft.id) !== deletionsBefore) return deleteDraftImages(imageIds);
+    change();
+    draft.onLateChange?.();
+  };
 };
 
 const isBlank = (text: string) => text.trim() === "";
@@ -57,11 +76,15 @@ export const useDraftTitle = (chatId: string) =>
 
 export const useDraftChats = () => useStore(draftChats);
 
-export const discardDraftChat = (id: string) => {
-  clearChatDraft(id);
+const unlistDraftChat = (id: string) => {
   const current = draftChats.get();
   const rest = current.filter((draft) => draft.id !== id);
   if (rest.length < current.length) draftChats.set(rest);
+};
+
+export const discardDraftChat = (id: string) => {
+  deleteChatDraft(id);
+  unlistDraftChat(id);
 };
 
 export const discardProjectDrafts = (projectId: string) => {
@@ -70,21 +93,34 @@ export const discardProjectDrafts = (projectId: string) => {
 
 const keepDraftChat = (draft: DraftChat) => {
   const { text, images } = chatDraft(draft.id);
-  if (isBlank(text.get()) && images.get().length === 0) return discardDraftChat(draft.id);
+  if (isBlank(text.get()) && images.get().length === 0) {
+    text.set("");
+    return unlistDraftChat(draft.id);
+  }
   const current = draftChats.get();
   const others = current.filter(({ id }) => id !== draft.id);
   const createdAt = current.find(({ id }) => id === draft.id)?.createdAt ?? draft.createdAt;
   draftChats.set([...others, { ...draft, createdAt }]);
 };
 
-export const useKeepDraftChatOnLeave = (id: string, projectId: string) => {
-  const keep = useEffectEvent(() => keepDraftChat({ id, projectId, createdAt: Date.now() }));
+export const useNewChatDraft = (id: string, projectId: string): ChatDraft => {
+  const left = useRef(false);
+  const keep = () => keepDraftChat({ id, projectId, createdAt: Date.now() });
+  const keepOnLeave = useEffectEvent(keep);
   useEffect(() => {
-    const onLeave = () => keep();
+    const onLeave = () => keepOnLeave();
+    left.current = false;
     window.addEventListener("pagehide", onLeave);
     return () => {
+      left.current = true;
       window.removeEventListener("pagehide", onLeave);
       onLeave();
     };
   }, []);
+  return {
+    ...chatDraft(id),
+    onLateChange: () => {
+      if (left.current) keep();
+    },
+  };
 };

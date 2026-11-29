@@ -40,6 +40,10 @@ interface IdentifiedImage {
   readonly content: Uint8Array;
 }
 
+interface NewImage extends IdentifiedImage {
+  readonly id: FileId;
+}
+
 const identify = (content: Uint8Array): Effect.Effect<IdentifiedImage, UnsupportedChatImage> =>
   Effect.fromNullishOr(chatImageTypeOf(content)).pipe(
     Effect.mapBoth({
@@ -47,6 +51,9 @@ const identify = (content: Uint8Array): Effect.Effect<IdentifiedImage, Unsupport
       onSuccess: (type) => ({ type, content }),
     }),
   );
+
+const toNewImage = (content: Uint8Array) =>
+  Effect.map(identify(content), (image): NewImage => ({ ...image, id: FileId.generate() }));
 
 export class ChatImages extends Context.Service<
   ChatImages,
@@ -85,11 +92,24 @@ export class ChatImages extends Context.Service<
         return { chat: stored.value.chat, ref, driver, entry: yield* driver.stat(ref.id) };
       });
 
-      const save = Effect.fnUntraced(function* (chatId: ChatId, { type, content }: IdentifiedImage) {
-        const image = FileId.generate();
-        yield* images.add(chatId, image, type, content);
-        return image;
-      });
+      const remove = (chatId: ChatId, removed: ReadonlyArray<FileId>) =>
+        Effect.forEach(
+          removed,
+          (image) =>
+            Effect.flatMap(images.locate(chatId, image), images.remove).pipe(
+              Effect.ignoreCause({ log: true }),
+            ),
+          { discard: true },
+        );
+
+      const save = (chatId: ChatId, added: ReadonlyArray<NewImage>) => {
+        const ids = added.map(({ id }) => id);
+        return Effect.forEach(added, ({ id, type, content }) => images.add(chatId, id, type, content)).pipe(
+          Effect.as(ids),
+          Effect.onError(() => remove(chatId, ids)),
+          Effect.uninterruptible,
+        );
+      };
 
       const addCopy = (
         destination: LocatedDirectory,
@@ -109,25 +129,16 @@ export class ChatImages extends Context.Service<
 
       return ChatImages.of({
         add: Effect.fn("ChatImages.add")((chatId, content) =>
-          Effect.flatMap(identify(content), (identified) => save(chatId, identified)),
+          Effect.flatMap(toNewImage(content), (image) => Effect.as(save(chatId, [image]), image.id)),
         ),
         addFromUser: Effect.fn("ChatImages.addFromUser")(function* (chatId, contents) {
-          const identified = yield* Effect.forEach(contents, identify);
-          return yield* Effect.forEach(identified, (image) => save(chatId, image)).pipe(
+          const added = yield* Effect.forEach(contents, toNewImage);
+          return yield* save(chatId, added).pipe(
             Effect.tapError(({ cause }) => Effect.logError("A message's images could not be saved", cause)),
             Effect.mapError(() => new ChatImagesUnsaved()),
           );
         }),
-        remove: Effect.fn("ChatImages.remove")((chatId, removed) =>
-          Effect.forEach(
-            removed,
-            (image) =>
-              Effect.flatMap(images.locate(chatId, image), images.remove).pipe(
-                Effect.ignoreCause({ log: true }),
-              ),
-            { discard: true },
-          ),
-        ),
+        remove: Effect.fn("ChatImages.remove")(remove),
         readForAgent: Effect.fn("ChatImages.readForAgent")((chatId, image) =>
           Effect.gen(function* () {
             const { ref, driver, entry } = yield* open(chatId, image);

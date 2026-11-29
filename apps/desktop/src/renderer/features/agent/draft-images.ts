@@ -113,22 +113,6 @@ export const deleteDraftImages = (ids: ReadonlyArray<string>) => {
   void removeSaved(ids);
 };
 
-const discards = new Map<string, number>();
-
-export const discardDraftImages = ({ id, images }: DraftImageList) => {
-  discards.set(id, (discards.get(id) ?? 0) + 1);
-  const ids = images.get();
-  images.set([]);
-  deleteDraftImages(ids);
-};
-
-export const addDraftImages = async (draft: DraftImageList, files: ReadonlyArray<Blob>) => {
-  const discardsBefore = discards.get(draft.id);
-  const added = await saveDraftImages(draft, files);
-  if (discards.get(draft.id) === discardsBefore) draft.images.set([...draft.images.get(), ...added]);
-  else deleteDraftImages(added);
-};
-
 export const useDraftImages = ({ images }: DraftImageList) => {
   const ids = useStore(images);
   const all = useStore(opened);

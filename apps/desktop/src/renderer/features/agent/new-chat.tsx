@@ -6,7 +6,7 @@ import { CopyNotice } from "#renderer/features/worktrees/copy-notice.tsx";
 import { CopyPicker } from "#renderer/features/worktrees/copy-picker.tsx";
 import { useCopyChoice } from "#renderer/features/worktrees/use-copy-choice.ts";
 import { useStarlight } from "#renderer/lib/context.ts";
-import { chatDraft, useKeepDraftChatOnLeave } from "./chat-drafts.ts";
+import { useNewChatDraft } from "./chat-drafts.ts";
 import { ModelComposer } from "./model-composer.tsx";
 
 interface Props {
@@ -19,14 +19,14 @@ export const NewChat = ({ projectId, draftId }: Props) => {
   const { mutations } = useStarlight();
   const start = useMutation(mutations.startChat());
   const [id] = useState(() => draftId ?? crypto.randomUUID());
-  useKeepDraftChatOnLeave(id, projectId);
+  const draft = useNewChatDraft(id, projectId);
   const choice = useCopyChoice(projectId);
 
   return (
     <div className="flex flex-col gap-2">
       <ModelComposer
         projectId={projectId}
-        draft={chatDraft(id)}
+        draft={draft}
         placeholder="Ask Starlight…"
         actions={<CopyPicker choice={choice} />}
         onSubmit={async (prompt, model) => {

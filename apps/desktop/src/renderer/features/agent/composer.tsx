@@ -7,9 +7,9 @@ import { Icon, IconButton, ScrollArea } from "@starlight/ui";
 import { type ReactNode, type Ref, useImperativeHandle, useState, useTransition } from "react";
 import { useFollowLink } from "#renderer/features/references/use-follow-link.ts";
 import { useMentions } from "#renderer/features/references/use-mentions.tsx";
-import { type ChatDraft, returnToDraft } from "./chat-drafts.ts";
+import { changeDraftLater, type ChatDraft, returnToDraft } from "./chat-drafts.ts";
 import { ComposerImages } from "./composer-images.tsx";
-import { addDraftImages, deleteDraftImages, readDraftImages, useDraftImages } from "./draft-images.ts";
+import { deleteDraftImages, readDraftImages, saveDraftImages, useDraftImages } from "./draft-images.ts";
 
 const STOP_ICON_SIZE = 12;
 const STOP_SHORTCUT = ["Escape"];
@@ -62,6 +62,7 @@ export const Composer = ({
   const submit = () => {
     if (!ready) return;
     const ids = images.map(({ id }) => id);
+    const changeLater = changeDraftLater(draft);
     setPending(true);
     setError(null);
     draft.text.set("");
@@ -71,7 +72,7 @@ export const Composer = ({
       .then((contents) => onSubmit({ text: text.trim(), images: contents }))
       .then(() => deleteDraftImages(ids))
       .catch((cause: unknown) => {
-        returnToDraft(draft, text, ids);
+        changeLater(ids, () => returnToDraft(draft, text, ids));
         recreateEditor();
         setError(messageOf(cause));
       })
@@ -79,8 +80,13 @@ export const Composer = ({
   };
 
   const addImages = (files: ReadonlyArray<File>) => {
+    const changeLater = changeDraftLater(draft);
     setError(null);
-    startAdding(() => addDraftImages(draft, files).catch((cause: unknown) => setError(messageOf(cause))));
+    startAdding(() =>
+      saveDraftImages(draft, files)
+        .then((ids) => changeLater(ids, () => draft.images.set([...draft.images.get(), ...ids])))
+        .catch((cause: unknown) => setError(messageOf(cause))),
+    );
   };
 
   const removeImage = (removed: string) => {
