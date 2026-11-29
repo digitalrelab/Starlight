@@ -24,6 +24,7 @@ export const FolderListing = ({
   trail,
   name,
   file,
+  initialSelection,
   layout,
   sort,
   preloadFolder,
@@ -67,6 +68,7 @@ export const FolderListing = ({
           layout={layout.component}
           sort={sort}
           shown={file}
+          initialSelection={initialSelection}
           empty="Empty folder"
           onOpen={onOpen}
           onIntent={onIntent}
@@ -77,6 +79,7 @@ export const FolderListing = ({
           directory={directory}
           trail={trail}
           shown={file}
+          initialSelection={initialSelection}
           onNavigate={onNavigate}
           onOpenFile={onOpenFile}
         />

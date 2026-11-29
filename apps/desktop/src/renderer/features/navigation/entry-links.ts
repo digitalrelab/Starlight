@@ -14,9 +14,14 @@ const browseLink = (projectId: string, search: DirectorySearch) =>
 export const directoryLink = (projectId: string, directory: EntryRef | null) =>
   browseLink(projectId, toDirectorySearch(directory));
 
+export const revealLink = (file: EntryRef, { project, directory }: EntryLocation) => ({
+  ...directoryLink(project, directory),
+  state: { revealed: file },
+});
+
 export const composeLink = (projectId: string, directory: EntryRef, file: EntryRef) => ({
   ...browseLink(projectId, toFileSearch(directory, file)),
-  state: { fromDirectory: true, composing: entryKey(file) },
+  state: { closesToPrevious: true, composing: entryKey(file) },
 });
 
 export const locationLink = (

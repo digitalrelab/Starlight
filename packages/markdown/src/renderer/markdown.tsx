@@ -14,6 +14,7 @@ import {
 import { cn } from "cn";
 import { createElement, Fragment, memo, type ReactNode, useState } from "react";
 import { CodeBlock } from "./code-block.tsx";
+import { ownLineImages } from "./embeds.ts";
 import { createIncrementalParser } from "./parse.ts";
 
 export type RenderLink = (link: { readonly url: string; readonly label: ReactNode }) => ReactNode | undefined;
@@ -73,8 +74,6 @@ const FORMATS: Readonly<Record<string, "em" | "strong" | "del">> = {
 
 const BLANK_LINE = /\n[ \t>]*\n/;
 const LINE_BREAK = /\n/g;
-const BLANK_BEFORE = /(?:^|[^\S\n]*\n)[^\S\n]*$/;
-const BLANK_AFTER = /^[^\S\n]*(?:\n|$)/;
 
 const textOf = (source: Source, { from, to }: SyntaxNode) => source.text.slice(from, to);
 
@@ -211,21 +210,16 @@ const isLoose = (items: ReadonlyArray<SyntaxNode>, source: Source) =>
 const paragraphOf = (key: number, content: ReactNode, isTight: boolean) =>
   isTight ? <Fragment key={key}>{content}</Fragment> : <p key={key}>{content}</p>;
 
-const embedsIn = (paragraph: SyntaxNode, source: Source) => {
+const renderEmbeds = (paragraph: SyntaxNode, source: Source) => {
   const { text, references, renderEmbed } = source;
   if (!renderEmbed) return [];
-  return paragraph.getChildren("Image").flatMap((image) => {
-    const before = BLANK_BEFORE.exec(text.slice(paragraph.from, image.from));
-    const after = BLANK_AFTER.exec(text.slice(image.to, paragraph.to));
-    const target = targetOf(image, text, references);
-    if (!before || !after || !target) return [];
+  return ownLineImages(paragraph, text, references).flatMap(({ image, target, from, to }) => {
     const content = renderEmbed({
       url: target.url,
       label: unescape(text.slice(target.from, target.to)),
       fallback: link(image, source),
     });
-    if (content === undefined) return [];
-    return [{ from: image.from - before[0].length, to: image.to + after[0].length, content }];
+    return content === undefined ? [] : [{ from, to, content }];
   });
 };
 
@@ -235,7 +229,7 @@ const paragraph = (node: SyntaxNode, source: Source, isTight: boolean) => {
     if (from < to) nodes.push(paragraphOf(from, inline(node, source, from, to), isTight));
   };
   let position = node.from;
-  for (const { from, to, content } of embedsIn(node, source)) {
+  for (const { from, to, content } of renderEmbeds(node, source)) {
     addText(position, from);
     nodes.push(
       <div key={from} data-embed="">
