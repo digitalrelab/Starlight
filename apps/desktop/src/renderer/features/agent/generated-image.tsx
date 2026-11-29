@@ -1,5 +1,5 @@
 import type { FileId, ImageState } from "@starlight/client";
-import { ActionBar, cn, Skeleton } from "@starlight/ui";
+import { cn, Skeleton } from "@starlight/ui";
 import { useQuery } from "@tanstack/react-query";
 import { type ReactNode, useState } from "react";
 import { embedSize } from "#renderer/features/viewer/embed-look.tsx";
@@ -7,20 +7,20 @@ import { Notice } from "#renderer/features/viewer/media.tsx";
 import { useStarlight } from "#renderer/lib/context.ts";
 import { reveal } from "#renderer/lib/reveal.ts";
 import { fileUrl } from "#shared/files.ts";
-import { ImageActions } from "./image-actions.tsx";
+import { GeneratedImageActions } from "./generated-image-actions.tsx";
 
 export const GENERATED_IMAGE = "Generated image";
 const UNAVAILABLE = "Can’t open this image";
 const SQUARE = { width: 1, height: 1 };
 
-interface ImageProps {
+interface StageProps {
   readonly chatId: string;
-  readonly image: FileId;
+  readonly imageId: FileId;
 }
 
-export const ImageStage = ({ chatId, image }: ImageProps) => {
+export const GeneratedImageStage = ({ chatId, imageId }: StageProps) => {
   const { queries } = useStarlight();
-  const { data: source, isError } = useQuery(queries.chatImage(chatId, image));
+  const { data: source, isError } = useQuery(queries.chatImage(chatId, imageId));
   const [broken, setBroken] = useState(false);
   if (isError || broken) return <Notice kind="image">{UNAVAILABLE}</Notice>;
   return source ? (
@@ -37,14 +37,15 @@ export const ImageStage = ({ chatId, image }: ImageProps) => {
 interface Props {
   readonly chatId: string;
   readonly projectId: string | null;
-  readonly image: FileId | null;
-  readonly onOpen: (image: FileId) => void;
+  readonly state: Exclude<ImageState, { _tag: "Failed" }>;
+  readonly onOpen: (imageId: FileId) => void;
 }
 
-const GeneratedImage = ({ chatId, projectId, image, onOpen }: Props) => {
+const GeneratedImage = ({ chatId, projectId, state, onOpen }: Props) => {
   const { queries } = useStarlight();
-  const { data: source, isError } = useQuery(queries.chatImage(chatId, image));
-  const [generatedHere] = useState(image === null);
+  const imageId = state._tag === "Ready" ? state.file : null;
+  const { data: source, isError } = useQuery(queries.chatImage(chatId, imageId));
+  const [generatedHere] = useState(state._tag === "Generating");
   const [broken, setBroken] = useState(false);
   if (isError || broken) return <p className="text-sm text-danger">{UNAVAILABLE}</p>;
   const url = source && fileUrl(source.token);
@@ -54,7 +55,7 @@ const GeneratedImage = ({ chatId, projectId, image, onOpen }: Props) => {
         type="button"
         aria-label={url ? "Open image" : "Generating image"}
         disabled={!url}
-        onClick={() => image && onOpen(image)}
+        onClick={() => imageId && onOpen(imageId)}
         className="group/image relative overflow-hidden rounded-lg select-none focus-ring enabled:cursor-zoom-in"
         style={{ ...embedSize(source?.dimensions ?? SQUARE), maxWidth: source?.dimensions?.width }}
       >
@@ -65,7 +66,7 @@ const GeneratedImage = ({ chatId, projectId, image, onOpen }: Props) => {
               "transition-[opacity,visibility] duration-700 group-has-data-loaded/image:opacity-0 motion-reduce:transition-none",
           )}
         />
-        {image === null ? (
+        {state._tag === "Generating" ? (
           <span className="absolute inset-0 grid place-items-center">
             <span className="chat-text shimmer-text">Generating image…</span>
           </span>
@@ -86,11 +87,11 @@ const GeneratedImage = ({ chatId, projectId, image, onOpen }: Props) => {
           />
         ) : null}
       </button>
-      <ActionBar.Root aria-label="Image actions">
-        {image ? (
-          <ImageActions button={ActionBar.Button} chatId={chatId} projectId={projectId} image={image} />
+      <div role="group" aria-label="Image actions" className="-ml-1 flex h-control-sm gap-1">
+        {state._tag === "Ready" ? (
+          <GeneratedImageActions size="sm" chatId={chatId} projectId={projectId} imageId={state.file} />
         ) : null}
-      </ActionBar.Root>
+      </div>
     </div>
   );
 };
@@ -98,15 +99,10 @@ const GeneratedImage = ({ chatId, projectId, image, onOpen }: Props) => {
 export type RenderImage = (state: ImageState) => ReactNode;
 
 export const generatedImages =
-  (chatId: string, projectId: string | null, onOpen: (image: FileId) => void): RenderImage =>
+  (chatId: string, projectId: string | null, onOpen: (imageId: FileId) => void): RenderImage =>
   (state) =>
     state._tag === "Failed" ? (
       <p className="text-sm text-danger">{state.message}</p>
     ) : (
-      <GeneratedImage
-        chatId={chatId}
-        projectId={projectId}
-        image={state._tag === "Ready" ? state.file : null}
-        onOpen={onOpen}
-      />
+      <GeneratedImage chatId={chatId} projectId={projectId} state={state} onOpen={onOpen} />
     );

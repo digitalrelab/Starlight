@@ -458,6 +458,7 @@ const createMutations = (client: StarlightClient, queryClient: QueryClient, quer
 
   saveChatImage: (chatId: string, image: FileId) =>
     mutationOptions({
+      mutationKey: ["saveChatImage", chatId, image],
       mutationFn: (directory: EntryRef) => client.chats.saveImage(chatId, image, directory),
     }),
 
