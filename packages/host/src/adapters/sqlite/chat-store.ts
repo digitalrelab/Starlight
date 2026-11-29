@@ -121,7 +121,7 @@ export const SqliteChatStoreLive = Layer.effect(ChatStore)(
       Request: ChatId,
       Result: MessageRow,
       execute: (id) =>
-        sql`SELECT id, role, parts, created_at FROM chat_messages WHERE chat_id = ${id} AND unfinished = 0 ORDER BY created_at`,
+        sql`SELECT id, role, parts, created_at FROM chat_messages WHERE chat_id = ${id} AND unfinished = 0 ORDER BY created_at, rowid`,
     });
 
     const findQueued = SqlSchema.findAll({

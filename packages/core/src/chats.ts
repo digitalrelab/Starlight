@@ -466,9 +466,7 @@ export class Chats extends Context.Service<
           Effect.raceFirst(saveWhileUnfinished(id)),
           Effect.andThen(finish(id, model.provider, null)),
           Effect.andThen(
-            Effect.suspend(() =>
-              FiberSet.run(advances, exclusively(id, sendNext(id)).pipe(Effect.ignoreCause({ log: true }))),
-            ),
+            FiberSet.run(advances, exclusively(id, sendNext(id)).pipe(Effect.ignoreCause({ log: true }))),
           ),
           Effect.catchCause((cause) =>
             Cause.hasInterruptsOnly(cause)
@@ -484,12 +482,6 @@ export class Chats extends Context.Service<
       const findFor = Effect.fnUntraced(function* (id: ChatId, { provider }: ModelChoice) {
         const stored = yield* find(id);
         return stored.chat.provider === provider ? stored : yield* new ModelUnavailable({ provider });
-      });
-
-      const resume = Effect.fnUntraced(function* (id: ChatId, model: ModelChoice) {
-        const stored = yield* findFor(id, model);
-        yield* store.saveModel(id, model);
-        return [stored, yield* driverFor(model)] as const;
       });
 
       const startTurn = Effect.fnUntraced(function* (
@@ -534,14 +526,17 @@ export class Chats extends Context.Service<
           }),
         );
 
+      const sendNow = Effect.fnUntraced(function* (id: ChatId, message: QueuedMessage, model: ModelChoice) {
+        const stored = yield* findFor(id, model);
+        yield* store.saveModel(id, model);
+        return yield* deliver(stored, yield* driverFor(model), message, model);
+      });
+
       const sendNext = (id: ChatId): Effect.Effect<void, ChatNotFound | ModelUnavailable> =>
         Effect.gen(function* () {
           if (drafts.has(id) || !runningQueues.has(id)) return;
           const [next] = yield* store.queue(id);
-          if (next) {
-            const [stored, driver] = yield* resume(id, next.model);
-            yield* Effect.provideService(deliver(stored, driver, next, next.model), CurrentActor, next.actor);
-          }
+          if (next) yield* Effect.provideService(sendNow(id, next, next.model), CurrentActor, next.actor);
           yield* publishQueue(id);
         }).pipe(Effect.onError(() => pauseQueue(id)));
 
@@ -691,8 +686,7 @@ export class Chats extends Context.Service<
             id,
             Effect.gen(function* () {
               if (drafts.has(id) || runningQueues.has(id)) return yield* enqueue(id, text, model);
-              const [stored, driver] = yield* resume(id, model);
-              return yield* deliver(stored, driver, { id: yield* ids.next, text }, model);
+              return yield* sendNow(id, { id: yield* ids.next, text }, model);
             }),
           ),
         ),
