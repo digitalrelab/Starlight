@@ -5,6 +5,8 @@ import {
   linkTargetOf,
   type ProjectId,
   relativeUrlOf,
+  type StepTitle,
+  type StepVerb,
 } from "@starlight/contracts";
 import { Data, Effect, type Option, Schema } from "effect";
 import type { AgentToolResult } from "#ports.ts";
@@ -27,6 +29,8 @@ export const plain = (value: string) =>
     .trim()
     .replace(/\s+/g, " ")
     .replace(/[!-/:-@[-`{-~]/g, "\\$&");
+
+export const phrase = (verb: StepVerb, object: string): StepTitle => ({ _tag: "Phrase", verb, object });
 
 export const markdownLink = (label: string, url: string) => `[${label.replace(/[[\]\\]/g, "\\$&")}](${url})`;
 
@@ -53,7 +57,7 @@ export const tool = <A>(
   name: string,
   description: string,
   input: Schema.Codec<A, unknown>,
-  title: (chat: AgentChat, input: A) => Effect.Effect<string>,
+  title: (chat: AgentChat, input: A) => Effect.Effect<StepTitle>,
   use: (
     chat: AgentChat,
     input: A,

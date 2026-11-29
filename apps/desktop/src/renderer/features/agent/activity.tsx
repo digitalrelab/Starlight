@@ -14,7 +14,7 @@ interface Props {
 }
 
 export const Activity = ({ waiting = false, look = THINKING }: Props) => (
-  <StepLine as="span" look={waiting ? WAITING : look}>
+  <StepLine look={waiting ? WAITING : look}>
     {waiting ? (
       <span className="text-subtle">Waiting for your OK…</span>
     ) : (

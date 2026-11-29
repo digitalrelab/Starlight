@@ -9,12 +9,44 @@
 @theme {
   --spacing-titlebar: calc(2.75rem / var(--interface-zoom, 1));
   --spacing-traffic-lights: calc(5rem / var(--interface-zoom, 1));
+  --spacing-step-icon: 0.875rem;
+  --spacing-step-indent: 1.5rem;
 }
 
 @utility chat-text {
   font-family: var(--chat-font);
   font-size: var(--chat-text-size);
   line-height: 1.6;
+}
+
+@utility single-line-markdown {
+  min-width: 0;
+
+  & p {
+    overflow: clip;
+    overflow-clip-margin: 2px;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+}
+
+@utility timeline-item {
+  --line-clearance: 2px;
+  position: relative;
+
+  &:not(:last-child) {
+    padding-bottom: 0.5rem;
+
+    &::after {
+      content: "";
+      position: absolute;
+      top: calc((1lh + var(--spacing-step-icon)) / 2 + var(--line-clearance));
+      bottom: calc((var(--spacing-step-icon) - 1lh) / 2 + var(--line-clearance));
+      left: calc((var(--spacing-step-icon) - 1px) / 2);
+      width: 1px;
+      background-color: var(--border-color-input);
+    }
+  }
 }
 
 :root[data-chat-font="sans"] {

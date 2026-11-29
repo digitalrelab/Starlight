@@ -25,6 +25,7 @@ import {
   type ProjectNotFound,
   type SecretValues,
   type SettledChatStatus,
+  type StepTitle,
 } from "@starlight/contracts";
 import {
   Array as Arr,
@@ -124,7 +125,7 @@ const withUnsavedNotice = (reply: ChatMessage): ChatMessage => ({
 const changeOf = (
   event: Exclude<AgentTurnEvent, { readonly _tag: "SessionOpened" | "ImageGenerated" }>,
   toolkit: AgentToolkit,
-  titleOf: (action: AgentAction) => Effect.Effect<string>,
+  titleOf: (action: AgentAction) => Effect.Effect<StepTitle>,
   keepEdits: (edits: ReadonlyArray<FileEdit>) => Effect.Effect<ReadonlyArray<EditedFile>>,
 ): Effect.Effect<DraftChange> => {
   switch (event._tag) {

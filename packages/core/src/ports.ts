@@ -10,6 +10,7 @@ import type {
   ChatMessage,
   ChatSummary,
   SettledChatStatus,
+  StepTitle,
   Chat,
   ChatId,
   CreatableKind,
@@ -509,7 +510,7 @@ export interface AgentTool {
 }
 
 export interface AgentStep {
-  readonly title: string;
+  readonly title: StepTitle;
   readonly action: AgentActionKind;
 }
 

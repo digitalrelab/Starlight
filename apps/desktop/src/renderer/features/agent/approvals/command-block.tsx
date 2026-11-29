@@ -1,8 +1,8 @@
 import { Folder01Icon } from "@hugeicons-pro/core-stroke-rounded";
 import type { ReactNode } from "react";
+import { well } from "#renderer/features/agent/well.ts";
 import { reveal } from "#renderer/lib/hidden-characters.ts";
 import { IconText } from "./icon-text.tsx";
-import { well } from "./well.ts";
 
 interface Props {
   readonly directory: string;
