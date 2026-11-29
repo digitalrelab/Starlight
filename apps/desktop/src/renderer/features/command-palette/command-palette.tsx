@@ -6,16 +6,18 @@ import { useQuery } from "@tanstack/react-query";
 import { useNavigate } from "@tanstack/react-router";
 import { useEffect, useEffectEvent } from "react";
 import { Channel } from "#shared/channels.ts";
-import { chatLink } from "#renderer/features/navigation/chat-links.ts";
+import { chatLink, newChatLink } from "#renderer/features/navigation/chat-links.ts";
 import { FOLDER, prepareBlueprints } from "#renderer/features/browser/naming/blueprints.ts";
 import { byRecentCreation, type Creation, useCreations } from "#renderer/features/creation/use-creations.tsx";
 import { byRecentUse, projectDestination } from "#renderer/features/projects/project-memory.ts";
-import { projectName } from "#renderer/features/projects/project-name.ts";
 import { ProjectAvatar } from "#renderer/features/projects/project-avatar.tsx";
 import { SETTINGS_SECTIONS } from "#renderer/features/settings/settings-pages.ts";
 import { commandPalette } from "#renderer/features/navigation/command-palette.ts";
 import { closeOverlays } from "#renderer/features/navigation/launchers.ts";
-import { useCurrentProject } from "#renderer/features/projects/use-current-project.ts";
+import {
+  useCurrentOrLatestProject,
+  useCurrentProject,
+} from "#renderer/features/projects/use-current-project.ts";
 import { useStarlight } from "#renderer/lib/context.ts";
 import { onMainMessage } from "#renderer/lib/main-messages.ts";
 import { useEntryGroups } from "./entry-groups.tsx";
@@ -40,7 +42,7 @@ const useChatItems = (projects: ReadonlyArray<Project>): ReadonlyArray<CommandIt
     .map((chat) => ({
       key: chat.id,
       label: chat.title,
-      detail: projectName(projects, chat.projectId),
+      detail: projects.find(({ id }) => id === chat.projectId)?.name,
       leading: <Icon icon={Message01Icon} />,
       run: () => navigate(chatLink(chat)),
     }));
@@ -75,6 +77,7 @@ const SearchPalette = ({ creations }: { readonly creations: ReadonlyArray<Creati
   const { queries } = useStarlight();
   const navigate = useNavigate();
   const project = useCurrentProject();
+  const agentProject = useCurrentOrLatestProject();
   const typed = useStore(commandPalette.query);
   const text = typed.trim();
   const projects = useQuery(queries.projects()).data ?? [];
@@ -92,13 +95,13 @@ const SearchPalette = ({ creations }: { readonly creations: ReadonlyArray<Creati
   }));
 
   const pages: ReadonlyArray<CommandItem> = [
-    ...(projects.length > 0
+    ...(agentProject
       ? [
           {
             key: "agent",
             label: "Agent",
             leading: <Icon icon={Navigation03Icon} />,
-            run: () => navigate({ to: "/agent" }),
+            run: () => navigate(newChatLink(agentProject.id)),
           },
         ]
       : []),

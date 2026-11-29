@@ -9,9 +9,9 @@ interface NewChatSearch {
 export const parseNewChatSearch = ({ draft }: Record<string, unknown>): NewChatSearch =>
   typeof draft === "string" ? { draft } : {};
 
-export const newChatLink = (draft?: string) => {
+export const newChatLink = (projectId: string, draft?: string) => {
   const search: NewChatSearch = draft === undefined ? {} : { draft };
-  return linkOptions({ to: "/agent", search });
+  return linkOptions({ to: "/p/$projectId/agent", params: { projectId }, search });
 };
 
 type ChatLocation = Pick<Chat, "id" | "projectId">;

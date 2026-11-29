@@ -4,7 +4,6 @@ import type { DraftChat } from "#renderer/features/agent/chat-drafts.ts";
 
 interface ItemBase {
   readonly id: string;
-  readonly projectId: string;
   readonly at: number;
 }
 
@@ -21,14 +20,12 @@ export const toChatItems = (
   ...chats.map((chat) => ({
     kind: "chat" as const,
     id: chat.id,
-    projectId: chat.projectId,
     at: chat.updatedAt,
     chat,
   })),
   ...drafts.map((draft) => ({
     kind: "draft" as const,
     id: draft.id,
-    projectId: draft.projectId,
     at: draft.createdAt,
     draft,
   })),

@@ -1,7 +1,7 @@
 import { Delete02Icon } from "@hugeicons-pro/core-stroke-rounded";
 import { ConfirmDialog, toastFailure } from "@starlight/ui";
 import { useMutation } from "@tanstack/react-query";
-import { useNavigate } from "@tanstack/react-router";
+import { useNavigate, useParams } from "@tanstack/react-router";
 import { createContext, type ReactNode, use, useState } from "react";
 import { chatDraft, discardDraftChat } from "#renderer/features/agent/chat-drafts.ts";
 import { formatChats } from "#renderer/features/agent/format-chats.ts";
@@ -14,7 +14,6 @@ interface Deletion {
   readonly title?: string;
   readonly chats: ReadonlyArray<string>;
   readonly drafts: ReadonlyArray<string>;
-  readonly favorites?: number;
 }
 
 interface Props extends Deletion {
@@ -31,14 +30,10 @@ const actionOf = (chats: number, drafts: number) => {
   return chats === 1 ? "Delete chat" : "Delete chats";
 };
 
-const messageOf = (favorites: number) => {
-  const message = "This can’t be undone.";
-  return favorites > 0 ? `Includes ${formatCount(favorites, "favorite")}. ${message}` : message;
-};
-
-const DeleteChatsDialog = ({ title, chats, drafts, favorites = 0, open, onOpenChange }: Props) => {
+const DeleteChatsDialog = ({ title, chats, drafts, open, onOpenChange }: Props) => {
   const { mutations } = useStarlight();
   const navigate = useNavigate();
+  const { projectId } = useParams({ strict: false });
   const openId = useOpenChatItemId();
   const remove = useMutation({
     ...mutations.deleteChats(),
@@ -57,11 +52,11 @@ const DeleteChatsDialog = ({ title, chats, drafts, favorites = 0, open, onOpenCh
       action={actionOf(chats.length, drafts.length)}
       subject={title ?? formatChats(chats.length, drafts.length)}
       shortenSubject
-      message={messageOf(favorites)}
+      message="This can’t be undone."
       icon={Delete02Icon}
       onConfirm={async () => {
-        if (openId !== undefined && (chats.includes(openId) || drafts.includes(openId))) {
-          await navigate(newChatLink());
+        if (projectId && openId && (chats.includes(openId) || drafts.includes(openId))) {
+          await navigate(newChatLink(projectId));
         }
         for (const id of drafts) discardDraftChat(id);
         if (chats.length > 0) remove.mutate(chats);

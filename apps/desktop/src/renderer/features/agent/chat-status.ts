@@ -1,7 +1,6 @@
 import type { ChatStatus, ChatSummary } from "@starlight/client";
 import { useStore } from "@starlight/store";
 import { useMutation, useSuspenseQuery } from "@tanstack/react-query";
-import { useParams } from "@tanstack/react-router";
 import { useEffect } from "react";
 import { useStarlight } from "#renderer/lib/context.ts";
 import { windowFocus } from "#renderer/lib/window-focus.ts";
@@ -10,26 +9,6 @@ export const isUnseen = (status: ChatStatus | undefined) => status === "unread" 
 
 export const shownStatus = ({ status }: ChatSummary, viewed: boolean): ChatStatus =>
   viewed && isUnseen(status) ? "idle" : status;
-
-const MOST_URGENT_FIRST = ["waiting", "failed", "unread", "replying"] as const;
-
-export const useStatusOutside = (projectId: string | null) => {
-  const { queries } = useStarlight();
-  const { chatId } = useParams({ strict: false });
-  const viewed = useStore(windowFocus, (focused) => (focused ? chatId : undefined));
-  const { data: status } = useSuspenseQuery({
-    ...queries.chats(),
-    select: (chats) => {
-      const outside = new Set(
-        chats
-          .filter((chat) => chat.projectId !== projectId)
-          .map((chat) => shownStatus(chat, chat.id === viewed)),
-      );
-      return MOST_URGENT_FIRST.find((candidate) => outside.has(candidate));
-    },
-  });
-  return status;
-};
 
 export const useMarkRead = (chatId: string) => {
   const { queries, mutations } = useStarlight();

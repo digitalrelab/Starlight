@@ -9,7 +9,6 @@ export interface NavItemProps extends useRender.ComponentProps<"button"> {
   readonly icon?: Glyph | undefined;
   readonly menu?: NavMenu | undefined;
   readonly selected?: boolean | undefined;
-  readonly detail?: string | undefined;
   readonly trailing?: ReactNode;
 }
 
@@ -29,7 +28,6 @@ const CURRENT_UNSELECTED = cn(
 
 const NavItemControl = ({
   icon,
-  detail,
   trailing,
   selected,
   render,
@@ -57,16 +55,8 @@ const NavItemControl = ({
               </span>
             ) : null}
             <span className="min-w-0 truncate text-left">{children}</span>
-            {detail ? (
-              <span className="ml-auto max-w-1/3 shrink-0 truncate text-xs text-subtlest">{detail}</span>
-            ) : null}
-            {detail || trailing ? (
-              <span
-                className={cn(
-                  !detail && "ml-auto",
-                  "min-w-6 shrink-0 text-right text-xs text-subtlest tabular-nums group-has-focus-visible/nav:opacity-0 group-hover/nav:opacity-0 group-engaged/nav:opacity-0",
-                )}
-              >
+            {trailing ? (
+              <span className="ml-auto min-w-6 shrink-0 text-right text-xs text-subtlest tabular-nums group-has-focus-visible/nav:opacity-0 group-hover/nav:opacity-0 group-engaged/nav:opacity-0">
                 {trailing}
               </span>
             ) : null}
@@ -82,12 +72,7 @@ export const NavItem = ({ menu, className, ...props }: NavItemProps) =>
     <ContextMenu.Root>
       <div className="group/nav relative">
         <ContextMenu.Trigger
-          render={
-            <NavItemControl
-              className={cn(!props.detail && !props.trailing && "pr-8", className)}
-              {...props}
-            />
-          }
+          render={<NavItemControl className={cn(!props.trailing && "pr-8", className)} {...props} />}
         />
         <NavMenuButton menu={menu} className="absolute inset-y-0 right-1" />
       </div>
