@@ -4,7 +4,8 @@ import { useStore } from "@starlight/store";
 import { renderReference } from "#renderer/features/references/reference-link.tsx";
 import { Activity } from "./activity.tsx";
 import type { RenderImage } from "./generated-image.tsx";
-import { isRunning, type Step } from "./step.ts";
+import { StepTimeline } from "./step-timeline.tsx";
+import { isRunning, isSetup, type Step } from "./step.ts";
 import { Steps } from "./steps.tsx";
 import { TextPart, type TextRenderers } from "./text-part.tsx";
 import { thinking } from "./thinking.ts";
@@ -13,7 +14,7 @@ import { useQuiet } from "./use-quiet.ts";
 type Content = Exclude<MessagePart, Step>;
 
 type Block =
-  | { readonly _tag: "Steps"; readonly start: number; readonly steps: Array<Step> }
+  | { readonly _tag: "Setup" | "Steps"; readonly start: number; readonly steps: Array<Step> }
   | { readonly _tag: "Content"; readonly start: number; readonly part: Content };
 
 const blocksOf = (parts: ReadonlyArray<MessagePart>) => {
@@ -23,9 +24,10 @@ const blocksOf = (parts: ReadonlyArray<MessagePart>) => {
       blocks.push({ _tag: "Content", start, part });
       return;
     }
+    const _tag = isSetup(part) ? "Setup" : "Steps";
     const last = blocks.at(-1);
-    if (last?._tag === "Steps") last.steps.push(part);
-    else blocks.push({ _tag: "Steps", start, steps: [part] });
+    if (last?._tag === _tag) last.steps.push(part);
+    else blocks.push({ _tag, start, steps: [part] });
   });
   return blocks;
 };
@@ -40,7 +42,7 @@ const Pause = ({ last, anyRunning }: PauseProps) => {
   const paused =
     last === undefined ||
     (last._tag === "Image" && last.state._tag !== "Generating") ||
-    (last._tag === "Text" && quiet);
+    ((last._tag === "Text" || isSetup(last)) && quiet);
   return paused && !anyRunning ? <Activity /> : null;
 };
 
@@ -83,18 +85,30 @@ const Reply = ({ id, parts, pending, ...renderers }: ReplyProps) => {
     <div className="flex flex-col gap-2">
       {blocks.map((block) => {
         const active = pending && block === blocks.at(-1);
-        return block._tag === "Steps" ? (
-          <Steps
-            key={block.start}
-            id={`${id}-${block.start}`}
-            steps={block.steps}
-            active={active}
-            anyRunning={anyRunning}
-            renderLink={renderers.renderLink}
-          />
-        ) : (
-          <ReplyPart key={block.start} part={block.part} streaming={active} {...renderers} />
-        );
+        switch (block._tag) {
+          case "Setup":
+            return (
+              <StepTimeline
+                key={block.start}
+                steps={block.steps}
+                active={active}
+                renderLink={renderers.renderLink}
+              />
+            );
+          case "Steps":
+            return (
+              <Steps
+                key={block.start}
+                id={`${id}-${block.start}`}
+                steps={block.steps}
+                active={active}
+                anyRunning={anyRunning}
+                renderLink={renderers.renderLink}
+              />
+            );
+          case "Content":
+            return <ReplyPart key={block.start} part={block.part} streaming={active} {...renderers} />;
+        }
       })}
       {pending ? <Pause last={shown.at(-1)} anyRunning={anyRunning} /> : null}
     </div>

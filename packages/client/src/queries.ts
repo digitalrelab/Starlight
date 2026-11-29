@@ -442,6 +442,8 @@ const createMutations = (client: StarlightClient, queryClient: QueryClient, quer
       }) => client.chats.send(chatId, text, model),
     }),
 
+  retrySetup: () => mutationOptions({ mutationFn: (chatId: string) => client.chats.retrySetup(chatId) }),
+
   clearRenditions: () =>
     mutationOptions({
       mutationFn: () => client.disk.clearRenditions(),

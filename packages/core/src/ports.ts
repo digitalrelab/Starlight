@@ -645,8 +645,11 @@ export class AgentAccessStore extends Context.Service<AgentAccessStore, SettingS
   "@starlight/core/AgentAccessStore",
 ) {}
 
+export type ReadyChat = Chat & { readonly workingProjectId: ProjectId };
+
 export interface StoredChat {
   readonly chat: Chat;
+  readonly pendingBase: string | null;
   readonly session: Option.Option<string>;
 }
 
@@ -664,11 +667,13 @@ export class ChatStore extends Context.Service<
     readonly messages: (id: ChatId) => Effect.Effect<ReadonlyArray<ChatMessage>>;
     readonly create: (input: {
       readonly projectId: ProjectId;
-      readonly workingProjectId: ProjectId;
+      readonly base: string | null;
       readonly model: ModelChoice;
       readonly title: string;
-    }) => Effect.Effect<Chat>;
+    }) => Effect.Effect<StoredChat>;
+    readonly attachCopy: (id: ChatId, copy: ProjectId) => Effect.Effect<void>;
     readonly append: (id: ChatId, message: ChatMessage, status: SettledChatStatus) => Effect.Effect<void>;
+    readonly removeMessage: (messageId: string) => Effect.Effect<void>;
     readonly markRead: (id: ChatId) => Effect.Effect<void>;
     readonly saveUnfinished: (id: ChatId, reply: ChatMessage) => Effect.Effect<void>;
     readonly unfinished: Effect.Effect<ReadonlyArray<UnfinishedReply>>;

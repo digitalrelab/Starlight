@@ -12,7 +12,9 @@ import { well } from "./well.ts";
 
 const TENSES = {
   Check: { running: "Checking", done: "Checked" },
+  Create: { running: "Creating", done: "Created" },
   Edit: { running: "Editing", done: "Edited" },
+  Get: { running: "Getting", done: "Got" },
   List: { running: "Listing", done: "Listed" },
   Read: { running: "Reading", done: "Read" },
   Run: { running: "Running", done: "Ran" },

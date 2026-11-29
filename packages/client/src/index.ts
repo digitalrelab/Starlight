@@ -68,12 +68,14 @@ export type {
   ValueQuery,
 } from "@starlight/contracts";
 export {
+  baseName,
   ClaudeCodeProvider,
   CodexProvider,
   DEFAULT_IGNORE_PATTERNS,
   isIgnorePattern,
   ChatNotFound,
   colorNamed,
+  copyIdOf,
   DirectoryMissing,
   entryKey,
   entryName,

@@ -3,6 +3,10 @@ import { GitSetting, RepositoryId } from "./repository.ts";
 
 export const WorktreeBase = Schema.String.check(Schema.isPattern(/^refs\/(?:heads|remotes)\/./));
 
+export const isRemoteBase = (base: string) => base.startsWith("refs/remotes/");
+
+export const baseName = (base: string) => base.replace(/^refs\/(?:heads|remotes)\//, "");
+
 export const WorktreeOptions = Schema.Union([
   Schema.TaggedStruct("Unavailable", {}),
   Schema.TaggedStruct("Blocked", {
@@ -17,11 +21,3 @@ export const WorktreeOptions = Schema.Union([
   }),
 ]);
 export type WorktreeOptions = typeof WorktreeOptions.Type;
-
-export class WorktreeFailed extends Schema.TaggedError<WorktreeFailed>()("WorktreeFailed", {
-  reason: Schema.String,
-}) {
-  override get message() {
-    return this.reason;
-  }
-}

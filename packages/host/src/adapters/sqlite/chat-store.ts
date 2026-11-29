@@ -12,7 +12,7 @@ import {
   ProjectId,
   SettledChatStatus,
 } from "@starlight/contracts";
-import { ChatStore } from "@starlight/core";
+import { ChatStore, type StoredChat } from "@starlight/core";
 import { Effect, Layer, Option, Schema } from "effect";
 import { SqlClient, SqlSchema } from "effect/sql";
 import { insertRows } from "./batched.ts";
@@ -23,6 +23,7 @@ const ChatRow = Schema.Struct({
   id: ChatId,
   project_id: ProjectId,
   worktree_id: Schema.NullOr(ProjectId),
+  worktree_base: Schema.NullOr(Schema.String),
   provider: AgentProviderId,
   model: Schema.NullOr(ModelId),
   effort: Schema.NullOr(Schema.String),
@@ -45,13 +46,19 @@ const decodeUnfinished = Schema.decodeUnknownOption(Schema.Struct({ ...MessageRo
 const toChat = (row: typeof ChatRow.Type): Chat => ({
   id: row.id,
   projectId: row.project_id,
-  workingProjectId: row.worktree_id ?? row.project_id,
+  workingProjectId: row.worktree_id ?? (row.worktree_base === null ? row.project_id : null),
   provider: row.provider,
   model: row.model,
   effort: row.effort,
   title: row.title,
   createdAt: row.created_at,
   updatedAt: row.updated_at,
+});
+
+const toStored = (row: typeof ChatRow.Type): StoredChat => ({
+  chat: toChat(row),
+  pendingBase: row.worktree_base,
+  session: Option.fromNullishOr(row.session),
 });
 
 const toMessage = (row: typeof MessageRow.Type): ChatMessage => ({
@@ -87,17 +94,16 @@ export const SqliteChatStoreLive = Layer.effect(ChatStore)(
     const insertChat = SqlSchema.findOne({
       Request: Schema.Struct({
         projectId: ProjectId,
-        workingProjectId: ProjectId,
+        base: Schema.NullOr(Schema.String),
         model: ModelChoice,
         title: Schema.String,
       }),
       Result: ChatRow,
-      execute: ({ projectId, workingProjectId, model: { provider, model, effort }, title }) => {
-        const worktree = workingProjectId === projectId ? null : workingProjectId;
+      execute: ({ projectId, base, model: { provider, model, effort }, title }) => {
         const now = Date.now();
         return sql`
-          INSERT INTO chats (id, project_id, worktree_id, provider, model, effort, title, created_at, updated_at)
-          VALUES (${randomUUID()}, ${projectId}, ${worktree}, ${provider}, ${model}, ${effort}, ${title}, ${now}, ${now})
+          INSERT INTO chats (id, project_id, worktree_base, provider, model, effort, title, created_at, updated_at)
+          VALUES (${randomUUID()}, ${projectId}, ${base}, ${provider}, ${model}, ${effort}, ${title}, ${now}, ${now})
           RETURNING *
         `;
       },
@@ -139,19 +145,20 @@ export const SqliteChatStoreLive = Layer.effect(ChatStore)(
         Effect.map((rows) => rows.map((row) => ({ ...toChat(row), status: row.status }))),
         Effect.orDie,
       ),
-      find: (id) =>
-        findChat(id).pipe(
-          Effect.map(
-            Option.map((row) => ({ chat: toChat(row), session: Option.fromNullishOr(row.session) })),
-          ),
-          Effect.orDie,
-        ),
+      find: (id) => findChat(id).pipe(Effect.map(Option.map(toStored)), Effect.orDie),
       messages: (id) =>
         findMessages(id).pipe(
           Effect.map((rows) => rows.map(toMessage)),
           Effect.orDie,
         ),
-      create: (input) => insertChat(input).pipe(Effect.map(toChat), Effect.orDie),
+      create: (input) => insertChat(input).pipe(Effect.map(toStored), Effect.orDie),
+      attachCopy: (id, copy) =>
+        sql`UPDATE chats SET worktree_id = ${copy}, worktree_base = NULL WHERE id = ${id}`.pipe(
+          Effect.asVoid,
+          Effect.orDie,
+        ),
+      removeMessage: (messageId) =>
+        sql`DELETE FROM chat_messages WHERE id = ${messageId}`.pipe(Effect.asVoid, Effect.orDie),
       append: (id, message, status) =>
         sql
           .withTransaction(

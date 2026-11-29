@@ -10,7 +10,7 @@ export type ChatId = typeof ChatId.Type;
 export const Chat = Schema.Struct({
   id: ChatId,
   projectId: ProjectId,
-  workingProjectId: ProjectId,
+  workingProjectId: Schema.NullOr(ProjectId),
   provider: AgentProviderId,
   model: Schema.NullOr(ModelId),
   effort: Schema.NullOr(Schema.String),
@@ -19,6 +19,9 @@ export const Chat = Schema.Struct({
   updatedAt: Schema.Number,
 });
 export type Chat = typeof Chat.Type;
+
+export const copyIdOf = ({ projectId, workingProjectId }: Chat) =>
+  workingProjectId === projectId ? null : workingProjectId;
 
 export const SettledChatStatus = Schema.Literals(["idle", "unread", "failed"]);
 export type SettledChatStatus = typeof SettledChatStatus.Type;
@@ -50,7 +53,17 @@ export const EditedFile = Schema.Struct({
 });
 export type EditedFile = typeof EditedFile.Type;
 
-export const StepVerb = Schema.Literals(["Check", "Edit", "List", "Read", "Search", "Search for", "Use"]);
+export const StepVerb = Schema.Literals([
+  "Check",
+  "Create",
+  "Edit",
+  "Get",
+  "List",
+  "Read",
+  "Search",
+  "Search for",
+  "Use",
+]);
 export type StepVerb = typeof StepVerb.Type;
 
 export const StepTitle = Schema.Union([
@@ -58,6 +71,8 @@ export const StepTitle = Schema.Union([
   Schema.TaggedStruct("Phrase", { verb: StepVerb, object: Schema.String }),
 ]);
 export type StepTitle = typeof StepTitle.Type;
+
+const StepKind = Schema.Literals([...AgentActionKind.literals, "Setup"]);
 
 const LegacyStepTitle = Schema.String;
 
@@ -67,7 +82,7 @@ export const MessagePart = Schema.Union([
   Schema.TaggedStruct("Tool", {
     id: Schema.String,
     title: Schema.Union([StepTitle, LegacyStepTitle]),
-    action: Schema.optionalKey(AgentActionKind),
+    action: Schema.optionalKey(StepKind),
     status: Schema.Literals(["running", "done", "failed"]),
     edits: Schema.optionalKey(Schema.Array(EditedFile)),
   }),
@@ -99,7 +114,7 @@ export const DraftChange = Schema.Union([
   Schema.TaggedStruct("ToolStarted", {
     id: Schema.String,
     title: StepTitle,
-    action: Schema.optionalKey(AgentActionKind),
+    action: Schema.optionalKey(StepKind),
   }),
   Schema.TaggedStruct("ToolFinished", {
     id: Schema.String,

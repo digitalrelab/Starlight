@@ -1,13 +1,13 @@
-import { type Chat, LocalSource } from "@starlight/contracts";
+import { copyIdOf, LocalSource } from "@starlight/contracts";
 import { Context, Deferred, Effect, Layer, Option, type Scope } from "effect";
-import type { AgentWorkspace } from "#ports.ts";
+import type { AgentWorkspace, ReadyChat } from "#ports.ts";
 import { Projects } from "#projects.ts";
 import { Repositories } from "#repositories.ts";
 import { Approvals } from "./approvals.ts";
 
 export class AgentWorkspaces extends Context.Service<
   AgentWorkspaces,
-  { readonly open: (chat: Chat) => Effect.Effect<Option.Option<AgentWorkspace>, never, Scope.Scope> }
+  { readonly open: (chat: ReadyChat) => Effect.Effect<Option.Option<AgentWorkspace>, never, Scope.Scope> }
 >()("@starlight/core/AgentWorkspaces") {
   static readonly layer = Layer.effect(AgentWorkspaces)(
     Effect.gen(function* () {
@@ -16,7 +16,7 @@ export class AgentWorkspaces extends Context.Service<
       const repositories = yield* Repositories;
 
       const foldersOf = Effect.fnUntraced(
-        function* ({ workingProjectId }: Chat) {
+        function* ({ workingProjectId }: ReadyChat) {
           const { mounts } = yield* projects.get(workingProjectId);
           const located = yield* Effect.forEach(
             mounts.filter(({ root }) => root.source === LocalSource),
@@ -27,7 +27,7 @@ export class AgentWorkspaces extends Context.Service<
         Effect.orElseSucceed(() => []),
       );
 
-      const hasRepository = ({ workingProjectId }: Chat) =>
+      const hasRepository = ({ workingProjectId }: ReadyChat) =>
         repositories.list(workingProjectId).pipe(
           Effect.map((found) => found.some(({ folder }) => folder.source === LocalSource)),
           Effect.orElseSucceed(() => false),
@@ -47,7 +47,7 @@ export class AgentWorkspaces extends Context.Service<
             directory,
             folders,
             coding,
-            separate: chat.workingProjectId !== chat.projectId,
+            separate: copyIdOf(chat) !== null,
             unrestricted: access === "full",
             approve: (action, stepId) =>
               Effect.flatMap(Deferred.isDone(closed), (done) =>

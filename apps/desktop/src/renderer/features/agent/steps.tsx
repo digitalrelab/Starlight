@@ -1,11 +1,10 @@
-import type { Approval } from "@starlight/client";
 import type { RenderLink } from "@starlight/markdown";
-import { createContext, use } from "react";
 import { formatCount, formatNumber } from "#renderer/lib/format.ts";
-import { Activity, THINKING } from "./activity.tsx";
+import { Activity } from "./activity.tsx";
+import { useIsWaiting } from "./pending-approvals.ts";
 import { StepLine, StepToggle } from "./step-line.tsx";
+import { StepTimeline } from "./step-timeline.tsx";
 import { isRunning, kindOf, type Step } from "./step.ts";
-import { TextPart } from "./text-part.tsx";
 import { ToolLine } from "./tool-line.tsx";
 import { useQuiet } from "./use-quiet.ts";
 
@@ -38,8 +37,6 @@ const CurrentStep = ({ steps, anyRunning, waiting }: CurrentStepProps) => {
   return <Activity waiting={waiting} look={current?._tag === "Tool" ? kindOf(current) : undefined} />;
 };
 
-export const PendingApprovals = createContext<ReadonlyArray<Approval>>([]);
-
 interface Props {
   readonly id: string;
   readonly steps: ReadonlyArray<Step>;
@@ -49,8 +46,7 @@ interface Props {
 }
 
 export const Steps = ({ id, steps, active, anyRunning, renderLink }: Props) => {
-  const approvals = use(PendingApprovals);
-  const isWaiting = (step: Step) => isRunning(step) && approvals.some(({ stepId }) => stepId === step.id);
+  const isWaiting = useIsWaiting();
   const working = active || steps.some(isRunning);
   const [first] = steps;
   if (!working && steps.length === 1 && first?._tag === "Tool") {
@@ -68,25 +64,12 @@ export const Steps = ({ id, steps, active, anyRunning, renderLink }: Props) => {
         )
       }
     >
-      <ol className="mt-2 ml-step-indent pr-0.5 pb-0.5">
-        {steps.map((step, index) => (
-          <li key={step._tag === "Tool" ? step.id : index} className="timeline-item chat-text">
-            {step._tag === "Tool" ? (
-              <ToolLine step={step} waiting={isWaiting(step)} renderLink={renderLink} />
-            ) : (
-              <StepLine look={THINKING}>
-                <div className="min-w-0 flex-1">
-                  <TextPart
-                    text={step.text}
-                    streaming={active && index === steps.length - 1}
-                    renderLink={renderLink}
-                  />
-                </div>
-              </StepLine>
-            )}
-          </li>
-        ))}
-      </ol>
+      <StepTimeline
+        steps={steps}
+        active={active}
+        renderLink={renderLink}
+        className="mt-2 ml-step-indent pr-0.5 pb-0.5"
+      />
     </StepToggle>
   );
 };

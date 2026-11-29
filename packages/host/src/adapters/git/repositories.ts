@@ -2,7 +2,7 @@ import { constants } from "node:fs";
 import { lstat, mkdir, open, realpath, rmdir, stat } from "node:fs/promises";
 import { homedir } from "node:os";
 import { basename, dirname, join, resolve } from "node:path";
-import { EntryId, type GitSetting, type RepositoryHead, RepositoryId } from "@starlight/contracts";
+import { baseName, EntryId, type GitSetting, type RepositoryHead, RepositoryId } from "@starlight/contracts";
 import {
   type LocatedRepository,
   type RepositoryDriver,
@@ -87,7 +87,7 @@ const FETCH = [
   "--no-recurse-submodules",
   "--no-auto-maintenance",
 ];
-const RESOLVE = ["rev-parse", "--verify", "--end-of-options"];
+const COMMITS = ["for-each-ref", "--format=%(refname)%00%(objectname)"];
 const UNREACHABLE = ["rev-list", "--max-count=1", "HEAD", "--not", "--branches", "--remotes"];
 
 const inPath = ({ root }: LocatedRepository, path: EntryId) => ["--", ...(path === root ? [] : [path])];
@@ -194,14 +194,23 @@ export const makeGitRepositories = Effect.fnUntraced(function* (
     return yield* invoke(args, limits);
   });
 
+  const commitAt = (repository: LocatedRepository, allowed: ReadonlyArray<GitSetting>, ref: string) =>
+    Effect.map(run(repository, allowed, [...COMMITS, ref]), (output) =>
+      output
+        .split("\n")
+        .map((line) => line.split("\0"))
+        .find(([name]) => name === ref)
+        ?.at(1),
+    );
+
   const deleteUnusedBranch = (
     repository: LocatedRepository,
     allowed: ReadonlyArray<GitSetting>,
     { branch, start }: WorktreeBranch,
   ) =>
-    run(repository, allowed, [...RESOLVE, `refs/heads/${branch}`]).pipe(
+    commitAt(repository, allowed, `refs/heads/${branch}`).pipe(
       Effect.flatMap((tip) =>
-        tip.trim() === start ? run(repository, allowed, ["branch", "-D", "--", branch]) : Effect.void,
+        tip === start ? run(repository, allowed, ["branch", "-D", "--", branch]) : Effect.void,
       ),
       Effect.ignore,
     );
@@ -267,14 +276,18 @@ export const makeGitRepositories = Effect.fnUntraced(function* (
           Effect.andThen(
             Effect.logWarning(`Fetching ${base} failed: ${message}`),
             new RepositoryFailed({
-              message: `Couldn’t get the latest ${remote}/${branch}. Check your connection, or start from a local branch.`,
+              message: `Couldn’t get the latest ${remote}/${branch}. Check your connection and try again, or start a new chat from a local branch.`,
             }),
           ),
         ),
       );
     },
     addWorktree: Effect.fnUntraced(function* (repository, allowed, { id, branch, base }) {
-      const start = (yield* run(repository, allowed, [...RESOLVE, `${base}^{commit}`])).trim();
+      const start = yield* commitAt(repository, allowed, base);
+      if (start === undefined)
+        return yield* new RepositoryFailed({
+          message: `Couldn’t find ${baseName(base)}. Start a new chat from another branch.`,
+        });
       const parent = yield* Effect.tryPromise({
         try: async () => {
           const path = join(worktrees, id);

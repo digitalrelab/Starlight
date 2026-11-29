@@ -4,6 +4,7 @@ import { elementScroll, observeElementRect, useVirtualizer, type Virtualizer } f
 import { memo, type Ref, useEffect, useImperativeHandle, useLayoutEffect, useRef, useState } from "react";
 import type { ChatItem } from "#renderer/features/navigation/chat-links.ts";
 import { referenceLinks } from "#renderer/features/references/reference-link.tsx";
+import { RetrySetupButton } from "#renderer/features/worktrees/retry-setup-button.tsx";
 import { glide } from "#renderer/lib/glide.ts";
 import { EditedFiles } from "./edited-files.tsx";
 import { generatedImages } from "./generated-image.tsx";
@@ -28,10 +29,11 @@ interface RowProps {
   readonly workingProjectId: string;
   readonly message: TranscriptMessage;
   readonly pending: boolean;
+  readonly retryable: boolean;
   readonly onOpen: (item: ChatItem) => void;
 }
 
-const Row = memo(({ chatId, projectId, workingProjectId, message, pending, onOpen }: RowProps) => (
+const Row = memo(({ chatId, projectId, workingProjectId, message, pending, retryable, onOpen }: RowProps) => (
   <>
     <Message
       id={message.id}
@@ -43,6 +45,7 @@ const Row = memo(({ chatId, projectId, workingProjectId, message, pending, onOpe
       renderImage={generatedImages(chatId, projectId, (image) => onOpen({ _tag: "Image", image }))}
     />
     {pending ? null : <EditedFiles message={message} onOpen={onOpen} />}
+    {retryable ? <RetrySetupButton chatId={chatId} /> : null}
   </>
 ));
 
@@ -87,6 +90,7 @@ export const Transcript = ({ chat, messages, draft, coveredHeight, onOpen, class
     ...(draft ? [{ id: draft.id, role: "assistant" as const, parts: draft.parts }] : []),
   ];
   const lastId = rows.at(-1)?.id ?? null;
+  const needsSetup = chat.workingProjectId === null && draft === null;
   const { held, hold } = useHold(lastId, draft === null);
   const virtualizer = useVirtualizer({
     count: rows.length,
@@ -146,9 +150,10 @@ export const Transcript = ({ chat, messages, draft, coveredHeight, onOpen, class
                   <Row
                     chatId={chat.id}
                     projectId={chat.projectId}
-                    workingProjectId={chat.workingProjectId}
+                    workingProjectId={chat.workingProjectId ?? chat.projectId}
                     message={message}
                     pending={pending}
+                    retryable={needsSetup && message.id === lastId}
                     onOpen={onOpen}
                   />
                 </div>

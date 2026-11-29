@@ -103,6 +103,7 @@ export class Approvals extends Context.Service<
 
       const isOrdinary = ({ workingProjectId }: Chat, path: string) =>
         Effect.gen(function* () {
+          if (workingProjectId === null) return false;
           const project = yield* projects.get(workingProjectId);
           const driver = yield* projects.driverFor(LocalSource);
           const id = yield* driver.destinationOf(EntryId.make(path));

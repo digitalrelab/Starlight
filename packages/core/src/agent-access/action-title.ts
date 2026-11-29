@@ -1,5 +1,6 @@
 import {
   type AgentAction,
+  baseName,
   entryName,
   type EntryRef,
   localRef,
@@ -9,6 +10,7 @@ import {
 import { markdownLink, phrase, plain } from "#agent-tools/tool.ts";
 import type { WebLookup } from "#ports.ts";
 import { shorten } from "#shorten.ts";
+import type { SetupStep } from "#worktrees.ts";
 
 const COMMAND_LIMIT = 2000;
 const LOOKUP_LIMIT = 200;
@@ -43,6 +45,13 @@ export const actionTitle = (action: AgentAction, isInProject: (ref: EntryRef) =>
     case "Edit":
       return phrase("Edit", listed(action.files, fileTitle));
   }
+};
+
+export const setupTitle = (step: SetupStep, base: string): StepTitle => {
+  const name = plain(baseName(base));
+  return step === "Update"
+    ? phrase("Get", `the latest ${name}`)
+    : phrase("Create", `a separate copy of ${name}`);
 };
 
 export const webLookupTitle = (lookup: WebLookup): StepTitle => {
