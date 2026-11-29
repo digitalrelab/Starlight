@@ -14,7 +14,9 @@ import { removeSessionData } from "#adapters/session-data.ts";
 import { makeSetup } from "#adapters/setup.ts";
 import { isNewer } from "#adapters/version.ts";
 import { answerApprovals, commandAction, editAction, editsOf } from "./actions.ts";
+import { codingPromptFor } from "./coding-prompt.ts";
 import { type Connection, findExecutable, makeConnector } from "./connection.ts";
+import { perConnection } from "./per-connection.ts";
 import { type Permissions, permissionsFor } from "./permissions.ts";
 import { type Model, type Notification, type Reply, RequestRefused, turnIdOf } from "./protocol.ts";
 import { answerToolCalls, threadTools } from "./tools.ts";
@@ -50,18 +52,7 @@ const isLegacy = (model: Model, catalog: ReadonlyArray<Model>) => {
   );
 };
 
-const catalogs = new WeakMap<Connection, Promise<ReadonlyArray<Model>>>();
-
-const listModels = (connection: Connection) => {
-  const known = catalogs.get(connection);
-  if (known) return known;
-  const catalog = fetchModels(connection);
-  catalogs.set(connection, catalog);
-  void catalog.catch(() => catalogs.delete(connection));
-  return catalog;
-};
-
-const fetchModels = async ({ server }: Connection) => {
+const listModels = perConnection(async ({ server }) => {
   const models: Array<Model> = [];
   let cursor: string | null = null;
   do {
@@ -70,7 +61,7 @@ const fetchModels = async ({ server }: Connection) => {
     cursor = page.nextCursor;
   } while (cursor !== null);
   return models.filter((model) => !model.hidden);
-};
+});
 
 type FinishedItem = Extract<Notification, { readonly method: "item/completed" }>["params"]["item"];
 
@@ -247,7 +238,10 @@ export const makeCodexDriver = (workingDirectory: string): AgentProviderDriver =
           yield* Effect.acquireRelease(Effect.sync(connection.server.hold), (release) =>
             Effect.sync(release),
           );
-          const permissions = permissionsFor(connection, workingDirectory, workspace);
+          const codingPrompt = Option.exists(workspace, ({ coding }) => coding)
+            ? yield* codingPromptFor(connection, model.model)
+            : null;
+          const permissions = permissionsFor(connection, workingDirectory, workspace, codingPrompt);
           const preparing = Promise.all([
             openThread(connection, session, model, toolkit, permissions),
             effortOf(connection, model),

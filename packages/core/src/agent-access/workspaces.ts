@@ -2,6 +2,7 @@ import { type Chat, LocalSource } from "@starlight/contracts";
 import { Context, Deferred, Effect, Layer, Option, type Scope } from "effect";
 import type { AgentWorkspace } from "#ports.ts";
 import { Projects } from "#projects.ts";
+import { Repositories } from "#repositories.ts";
 import { Approvals } from "./approvals.ts";
 
 export class AgentWorkspaces extends Context.Service<
@@ -12,6 +13,7 @@ export class AgentWorkspaces extends Context.Service<
     Effect.gen(function* () {
       const approvals = yield* Approvals;
       const projects = yield* Projects;
+      const repositories = yield* Repositories;
 
       const foldersOf = Effect.fnUntraced(
         function* ({ projectId }: Chat) {
@@ -25,18 +27,26 @@ export class AgentWorkspaces extends Context.Service<
         Effect.orElseSucceed(() => []),
       );
 
+      const hasRepository = ({ projectId }: Chat) =>
+        repositories.list(projectId).pipe(
+          Effect.map((found) => found.some(({ folder }) => folder.source === LocalSource)),
+          Effect.orElseSucceed(() => false),
+        );
+
       return AgentWorkspaces.of({
         open: Effect.fn("AgentWorkspaces.open")(function* (chat) {
           const access = yield* approvals.access;
           const folders = access === "read" ? [] : yield* foldersOf(chat);
           const [directory] = folders;
           if (directory === undefined) return Option.none();
+          const coding = yield* hasRepository(chat);
           const closed = yield* Effect.acquireRelease(Deferred.make<boolean>(), (ended) =>
             Deferred.succeed(ended, false),
           );
           return Option.some({
             directory,
             folders,
+            coding,
             unrestricted: access === "full",
             approve: (action) =>
               Effect.flatMap(Deferred.isDone(closed), (done) =>

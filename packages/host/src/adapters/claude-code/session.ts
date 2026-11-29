@@ -11,7 +11,7 @@ import {
 import type { ModelChoice } from "@starlight/contracts";
 import type { AgentToolkit, AgentWorkspace } from "@starlight/core";
 import { Effect, Option } from "effect";
-import { instructionsFor } from "#adapters/agent.ts";
+import { CODING_INSTRUCTIONS, instructionsFor } from "#adapters/agent.ts";
 import { makeStop } from "#adapters/stop-process.ts";
 import { actionOf, WORKSPACE_TOOLS } from "./actions.ts";
 import { isEffort } from "./models.ts";
@@ -45,8 +45,18 @@ const createInput = () => {
 
 export const setupKey = Option.match({
   onNone: () => "",
-  onSome: ({ folders }: AgentWorkspace) => JSON.stringify(folders),
+  onSome: ({ folders, coding }: AgentWorkspace) => JSON.stringify([folders, coding]),
 });
+
+const systemPromptFor = (workspace: Option.Option<AgentWorkspace>) =>
+  Option.exists(workspace, ({ coding }) => coding)
+    ? ({
+        type: "preset",
+        preset: "claude_code",
+        append: CODING_INSTRUCTIONS,
+        snapshot: false,
+      } as const)
+    : ({ type: "custom", prompt: instructionsFor(workspace), snapshot: false } as const);
 
 const REFUSED = { behavior: "deny", message: "This wasn't allowed." } as const;
 
@@ -104,9 +114,12 @@ export const openSession = async (
       },
       pathToClaudeCodeExecutable: executable,
       ...permissions,
-      systemPrompt: instructionsFor(initial),
+      systemPrompt: systemPromptFor(initial),
       settingSources: [],
-      settings: { attribution: { commit: "", pr: "", sessionUrl: false } },
+      settings: {
+        attribution: { commit: "", pr: "", sessionUrl: false },
+        autoMemoryEnabled: false,
+      },
       includePartialMessages: true,
       thinking: { type: "adaptive", display: "summarized" },
       ...(resume === undefined ? {} : { resume }),

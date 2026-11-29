@@ -523,6 +523,7 @@ export interface AgentToolkit {
 export interface AgentWorkspace {
   readonly directory: string;
   readonly folders: ReadonlyArray<string>;
+  readonly coding: boolean;
   readonly unrestricted: boolean;
   readonly approve: (action: AgentAction) => Effect.Effect<boolean>;
 }
