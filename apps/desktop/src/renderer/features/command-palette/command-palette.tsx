@@ -9,7 +9,7 @@ import { Channel } from "#shared/channels.ts";
 import { chatLink } from "#renderer/features/navigation/chat-links.ts";
 import { FOLDER, prepareBlueprints } from "#renderer/features/browser/naming/blueprints.ts";
 import { byRecentCreation, type Creation, useCreations } from "#renderer/features/creation/use-creations.tsx";
-import { byRecentUse, enterProject } from "#renderer/features/projects/project-memory.ts";
+import { byRecentUse, projectDestination } from "#renderer/features/projects/project-memory.ts";
 import { projectName } from "#renderer/features/projects/project-name.ts";
 import { ProjectAvatar } from "#renderer/features/projects/project-avatar.tsx";
 import { SETTINGS_SECTIONS } from "#renderer/features/settings/settings-pages.ts";
@@ -88,7 +88,7 @@ const SearchPalette = ({ creations }: { readonly creations: ReadonlyArray<Creati
     key: candidate.id,
     label: candidate.name,
     leading: <ProjectAvatar project={candidate} />,
-    run: () => navigate(enterProject(candidate.id)),
+    run: () => navigate(projectDestination(candidate.id)),
   }));
 
   const pages: ReadonlyArray<CommandItem> = [

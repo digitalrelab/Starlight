@@ -2,7 +2,12 @@ import { createClient, createQueryOptions } from "@starlight/client";
 import { focusManager, QueryClient } from "@tanstack/react-query";
 import { createHashHistory, createRouter, type ParsedLocation } from "@tanstack/react-router";
 import { portSources } from "./lib/ports.ts";
-import { forgetLocation, latestProject, rememberLocation } from "./features/projects/project-memory.ts";
+import {
+  enterProject,
+  forgetLocation,
+  latestProjectIn,
+  rememberLocation,
+} from "./features/projects/project-memory.ts";
 import { PageError } from "./features/shell/page-error.tsx";
 import { anyString, defineStored } from "./lib/storage.ts";
 import { routeTree } from "./routeTree.gen.ts";
@@ -56,7 +61,9 @@ const resolvedProject = () => {
   if (projectId !== undefined) return projectId;
   if (chatId === undefined) return null;
   const owner = queryClient.getQueryData(context.queries.chat(chatId).queryKey)?.chat.projectId;
-  return owner === latestProject.get() ? (owner ?? null) : null;
+  const projects = queryClient.getQueryData(context.queries.projects().queryKey) ?? [];
+  const latestId = latestProjectIn(projects)?.id ?? null;
+  return owner === latestId ? latestId : null;
 };
 
 const loaded = ({ status }: { readonly status: string }) => status === "success";
@@ -65,6 +72,8 @@ let shownLocation: ParsedLocation | undefined;
 
 router.subscribe("onLoad", ({ toLocation }) => {
   shownLocation = toLocation;
+  const { enteredProject } = toLocation.state;
+  if (enteredProject !== undefined) enterProject(enteredProject);
   if (!router.state.matches.every(loaded)) return;
   lastLocation.set(toLocation.href);
   const projectId = resolvedProject();
@@ -85,5 +94,6 @@ declare module "@tanstack/react-router" {
   interface HistoryState {
     readonly fromDirectory?: boolean;
     readonly composing?: string;
+    readonly enteredProject?: string;
   }
 }

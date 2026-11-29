@@ -24,18 +24,25 @@ const recentProjects = defineRecents("recent-projects");
 
 export const projectDestination = (projectId: string) => {
   const href = locations(projectId).get();
-  return { ...linkOptions({ to: "/p/$projectId", params: { projectId } }), ...(href ? { href } : {}) };
+  return {
+    ...linkOptions({
+      to: "/p/$projectId",
+      params: { projectId },
+      state: { enteredProject: projectId },
+    }),
+    ...(href ? { href } : {}),
+  };
 };
 
-export const latestProject = recentProjects.latest;
-
-export const enterProject = (projectId: string) => {
-  recentProjects.touch(projectId);
-  return projectDestination(projectId);
-};
+export const enterProject = recentProjects.touch;
 
 export const byRecentUse = (projects: ReadonlyArray<Project>) =>
   recentProjects.sort(projects, ({ id }) => id);
+
+export const latestProjectIn = (projects: ReadonlyArray<Project>) => byRecentUse(projects)[0];
+
+export const useLatestProject = (projects: ReadonlyArray<Project>) =>
+  useStore(recentProjects.order, () => latestProjectIn(projects));
 
 export const forgetPlace = (projectId: string) => {
   locations(projectId).set("");
