@@ -23,7 +23,8 @@ import { ViewerFrame } from "#renderer/features/viewer/viewer-frame.tsx";
 import { useStarlight } from "#renderer/lib/context.ts";
 import { fileUrl } from "#shared/files.ts";
 import { type ChatPicture, useChatPictures } from "./chat-pictures.ts";
-import { GENERATED_IMAGE, ImageActions, ImageStage } from "./generated-image.tsx";
+import { GENERATED_IMAGE, GeneratedImageStage } from "./generated-image.tsx";
+import { GeneratedImageActions } from "./generated-image-actions.tsx";
 
 interface RevealProps {
   readonly file: EntryRef;
@@ -115,8 +116,10 @@ export const ChatViewer = ({ chat, messages, draft, item, onShow, onClose }: Pro
     item._tag === "Image"
       ? {
           title: GENERATED_IMAGE,
-          actions: <ImageActions chatId={chatId} projectId={projectId} image={item.image} />,
-          children: <ImageStage key={item.image} chatId={chatId} image={item.image} />,
+          actions: (
+            <GeneratedImageActions size="md" chatId={chatId} projectId={projectId} imageId={item.image} />
+          ),
+          children: <GeneratedImageStage key={item.image} chatId={chatId} imageId={item.image} />,
         }
       : fileView(linked);
 

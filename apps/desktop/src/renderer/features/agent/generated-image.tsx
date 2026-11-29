@@ -1,104 +1,26 @@
-import { Copy01Icon, FolderDownloadIcon } from "@hugeicons-pro/core-stroke-rounded";
 import type { FileId, ImageState } from "@starlight/client";
-import { Button, type ButtonProps, cn, Icon, Skeleton, toasts } from "@starlight/ui";
-import { useMutation, useQuery } from "@tanstack/react-query";
+import { cn, Skeleton } from "@starlight/ui";
+import { useQuery } from "@tanstack/react-query";
 import { type ReactNode, useState } from "react";
-import { useNewFileDirectory } from "#renderer/features/projects/project-memory.ts";
-import { useOpenEntry } from "#renderer/features/references/use-follow-link.ts";
 import { embedSize } from "#renderer/features/viewer/embed-look.tsx";
 import { Notice } from "#renderer/features/viewer/media.tsx";
 import { useStarlight } from "#renderer/lib/context.ts";
 import { reveal } from "#renderer/lib/reveal.ts";
 import { fileUrl } from "#shared/files.ts";
+import { GeneratedImageActions } from "./generated-image-actions.tsx";
 
 export const GENERATED_IMAGE = "Generated image";
 const UNAVAILABLE = "Can’t open this image";
 const SQUARE = { width: 1, height: 1 };
 
-const Action = (props: ButtonProps) => (
-  <Button {...props} className="h-control-sm px-2 text-sm text-subtle" />
-);
-
-interface SaveProps {
+interface StageProps {
   readonly chatId: string;
-  readonly projectId: string;
-  readonly image: FileId;
+  readonly imageId: FileId;
 }
 
-const SaveAction = ({ chatId, projectId, image }: SaveProps) => {
-  const { queries, mutations } = useStarlight();
-  const open = useOpenEntry();
-  const { data: project } = useQuery(queries.project(projectId));
-  const directory = useNewFileDirectory(project);
-  const save = useMutation({
-    ...mutations.saveChatImage(chatId, image),
-    onSuccess: (saved) => {
-      const toast = toasts.add({
-        title: "Image saved to project",
-        actionProps: {
-          children: "Open",
-          onClick: () => {
-            toasts.close(toast);
-            void open(saved);
-          },
-        },
-      });
-    },
-    meta: { failure: "Couldn’t save the image" },
-  });
-  return (
-    <Action
-      disabled={directory === null || save.isPending}
-      onClick={() => directory && save.mutate(directory)}
-    >
-      <Icon icon={FolderDownloadIcon} />
-      Save to Project
-    </Action>
-  );
-};
-
-const copyImage = (url: string) =>
-  navigator.clipboard.write([
-    new ClipboardItem({ "image/png": fetch(url).then((response) => response.blob()) }),
-  ]);
-
-const CopyAction = ({ url }: { readonly url: string }) => {
-  const copy = useMutation({
-    mutationFn: () => copyImage(url),
-    onSuccess: () => toasts.add({ title: "Image copied" }),
-    meta: { failure: "Couldn’t copy the image" },
-  });
-  return (
-    <Action disabled={copy.isPending} onClick={() => copy.mutate()}>
-      <Icon icon={Copy01Icon} />
-      Copy
-    </Action>
-  );
-};
-
-interface ImageProps {
-  readonly chatId: string;
-  readonly image: FileId;
-}
-
-export const ImageActions = ({
-  chatId,
-  projectId,
-  image,
-}: ImageProps & { readonly projectId: string | null }) => {
+export const GeneratedImageStage = ({ chatId, imageId }: StageProps) => {
   const { queries } = useStarlight();
-  const { data: source } = useQuery(queries.chatImage(chatId, image));
-  return source ? (
-    <>
-      {projectId === null ? null : <SaveAction chatId={chatId} projectId={projectId} image={image} />}
-      <CopyAction url={fileUrl(source.token)} />
-    </>
-  ) : null;
-};
-
-export const ImageStage = ({ chatId, image }: ImageProps) => {
-  const { queries } = useStarlight();
-  const { data: source, isError } = useQuery(queries.chatImage(chatId, image));
+  const { data: source, isError } = useQuery(queries.chatImage(chatId, imageId));
   const [broken, setBroken] = useState(false);
   if (isError || broken) return <Notice kind="image">{UNAVAILABLE}</Notice>;
   return source ? (
@@ -115,24 +37,25 @@ export const ImageStage = ({ chatId, image }: ImageProps) => {
 interface Props {
   readonly chatId: string;
   readonly projectId: string | null;
-  readonly image: FileId | null;
-  readonly onOpen: (image: FileId) => void;
+  readonly state: Exclude<ImageState, { _tag: "Failed" }>;
+  readonly onOpen: (imageId: FileId) => void;
 }
 
-const GeneratedImage = ({ chatId, projectId, image, onOpen }: Props) => {
+const GeneratedImage = ({ chatId, projectId, state, onOpen }: Props) => {
   const { queries } = useStarlight();
-  const { data: source, isError } = useQuery(queries.chatImage(chatId, image));
-  const [generatedHere] = useState(image === null);
+  const imageId = state._tag === "Ready" ? state.file : null;
+  const { data: source, isError } = useQuery(queries.chatImage(chatId, imageId));
+  const [generatedHere] = useState(state._tag === "Generating");
   const [broken, setBroken] = useState(false);
   if (isError || broken) return <p className="text-sm text-danger">{UNAVAILABLE}</p>;
   const url = source && fileUrl(source.token);
   return (
-    <div className="flex flex-col gap-1">
+    <div className="flex flex-col gap-2">
       <button
         type="button"
         aria-label={url ? "Open image" : "Generating image"}
         disabled={!url}
-        onClick={() => image && onOpen(image)}
+        onClick={() => imageId && onOpen(imageId)}
         className="group/image relative overflow-hidden rounded-lg select-none focus-ring enabled:cursor-zoom-in"
         style={{ ...embedSize(source?.dimensions ?? SQUARE), maxWidth: source?.dimensions?.width }}
       >
@@ -143,7 +66,7 @@ const GeneratedImage = ({ chatId, projectId, image, onOpen }: Props) => {
               "transition-[opacity,visibility] duration-700 group-has-data-loaded/image:opacity-0 motion-reduce:transition-none",
           )}
         />
-        {image === null ? (
+        {state._tag === "Generating" ? (
           <span className="absolute inset-0 grid place-items-center">
             <span className="chat-text shimmer-text">Generating image…</span>
           </span>
@@ -164,8 +87,10 @@ const GeneratedImage = ({ chatId, projectId, image, onOpen }: Props) => {
           />
         ) : null}
       </button>
-      <div className="-ml-2 flex h-control-sm items-center">
-        {image ? <ImageActions chatId={chatId} projectId={projectId} image={image} /> : null}
+      <div role="group" aria-label="Image actions" className="-ml-1 flex h-control-sm gap-1">
+        {state._tag === "Ready" ? (
+          <GeneratedImageActions size="sm" chatId={chatId} projectId={projectId} imageId={state.file} />
+        ) : null}
       </div>
     </div>
   );
@@ -174,15 +99,10 @@ const GeneratedImage = ({ chatId, projectId, image, onOpen }: Props) => {
 export type RenderImage = (state: ImageState) => ReactNode;
 
 export const generatedImages =
-  (chatId: string, projectId: string | null, onOpen: (image: FileId) => void): RenderImage =>
+  (chatId: string, projectId: string | null, onOpen: (imageId: FileId) => void): RenderImage =>
   (state) =>
     state._tag === "Failed" ? (
       <p className="text-sm text-danger">{state.message}</p>
     ) : (
-      <GeneratedImage
-        chatId={chatId}
-        projectId={projectId}
-        image={state._tag === "Ready" ? state.file : null}
-        onOpen={onOpen}
-      />
+      <GeneratedImage chatId={chatId} projectId={projectId} state={state} onOpen={onOpen} />
     );
