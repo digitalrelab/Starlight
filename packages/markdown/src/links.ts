@@ -27,18 +27,23 @@ export interface Target {
   readonly to: number;
 }
 
-export const targetOf = (node: SyntaxNode, text: string, references: References): Target | undefined => {
+export const linkPartsOf = (node: SyntaxNode) => {
   const [open, close] = node.getChildren("LinkMark");
   if (!open || !close) return undefined;
-  const url = node.getChild("URL");
-  if (url) return { url: destinationOf(text.slice(url.from, url.to)), from: open.to, to: close.from };
+  const destination = node.getChildren("URL").find(({ from }) => from >= close.to);
+  return { from: open.to, to: close.from, destination };
+};
+
+export const targetOf = (node: SyntaxNode, text: string, references: References): Target | undefined => {
+  const parts = linkPartsOf(node);
+  if (!parts) return undefined;
+  const { from, to, destination } = parts;
+  if (destination) return { url: destinationOf(text.slice(destination.from, destination.to)), from, to };
   const label = node.getChild("LinkLabel");
   const name =
-    label && label.to - label.from > 2
-      ? text.slice(label.from + 1, label.to - 1)
-      : text.slice(open.to, close.from);
+    label && label.to - label.from > 2 ? text.slice(label.from + 1, label.to - 1) : text.slice(from, to);
   const resolved = references.get(referenceKey(name));
-  return resolved === undefined ? undefined : { url: resolved, from: open.to, to: close.from };
+  return resolved === undefined ? undefined : { url: resolved, from, to };
 };
 
 export const autolinkTextOf = (node: SyntaxNode, text: string) => {

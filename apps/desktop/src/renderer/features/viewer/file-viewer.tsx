@@ -20,7 +20,7 @@ import { fileIsText } from "#renderer/features/files/file-is-text.ts";
 import { loadCodeEditor, loadDocumentEditor } from "./editors.ts";
 import { NEXT_SHORTCUT, Pager, PREVIOUS_SHORTCUT } from "./pager.tsx";
 import { loadPdfViewer } from "./pdf-viewer.ts";
-import { pictureUrl, presentationOf } from "./presentation.ts";
+import { isPicture, pictureUrl, presentationOf } from "./presentation.ts";
 import { StatusSlot } from "./status-slot.ts";
 
 interface Props {
@@ -53,8 +53,7 @@ const usePrefetch = (projectId: string, directory: EntryRef, details: boolean) =
             return queryClient.prefetchQuery(fileBytes(source));
           });
         if (presentation === "pdf") void loadPdfViewer();
-        if (presentation === "image" || presentation === "rendition")
-          new Image().src = pictureUrl(source, presentation);
+        if (isPicture(presentation)) new Image().src = pictureUrl(source, presentation);
       },
       () => undefined,
     );
