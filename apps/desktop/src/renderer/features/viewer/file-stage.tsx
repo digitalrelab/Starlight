@@ -141,7 +141,7 @@ export const FileStage = (props: Props) => {
     <>
       {document ? <FileSessionBanner status={status} session={session} /> : null}
       <StatusSlot.Fill>{unsaved ? <UnsavedDot /> : null}</StatusSlot.Fill>
-      <FileContent key={splitName(entry.name).extension.toLowerCase()} {...props} editing={editing} />
+      <FileContent key={splitName(entry).extension.toLowerCase()} {...props} editing={editing} />
     </>
   );
 };
