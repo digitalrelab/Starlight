@@ -165,15 +165,7 @@ export const ChatList = ({ viewport, items: latest, sectionOf, firstSection, pro
     }),
   ]);
 
-  const getItemKey = (index: number) => rows[index]?.key ?? index;
-
   return rows.length > 0 ? (
-    <VisibleRows
-      rows={rows}
-      getItemKey={getItemKey}
-      viewport={viewport}
-      onKeyDown={onKeyDown}
-      onPointerOver={held.onPointerOver}
-    />
+    <VisibleRows rows={rows} viewport={viewport} onKeyDown={onKeyDown} onPointerOver={held.onPointerOver} />
   ) : null;
 };

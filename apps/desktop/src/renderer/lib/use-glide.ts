@@ -16,25 +16,21 @@ export const useGlide = (container: RefObject<HTMLElement | null>) => {
     const origin = list.getBoundingClientRect().top;
     const rows = [...list.querySelectorAll<HTMLElement>(`[${GLIDE}]`)].map((element) => {
       const top = element.offsetTop;
-      const shown = element.getBoundingClientRect();
       return {
         element,
         id: element.getAttribute(GLIDE) ?? "",
         top,
-        height: shown.height,
-        drift: shown.top - origin - top,
+        drift: element.getBoundingClientRect().top - origin - top,
       };
     });
     const previous = tops.current;
     tops.current = new Map(rows.map(({ id, top }) => [id, top]));
     if (isStill()) return;
 
-    for (const { element, id, top, height, drift } of rows) {
+    for (const { element, id, top, drift } of rows) {
       const settled = previous.get(id);
       if (settled === undefined || settled === top) continue;
       const from = settled + drift;
-      const isVisible = (at: number) => origin + at + height > 0 && origin + at < window.innerHeight;
-      if (!isVisible(from) && !isVisible(top)) continue;
       element.animate([{ translate: `0 ${from - top}px` }, { translate: "none" }], {
         duration: DURATION_MS,
         easing: EASING,

@@ -15,14 +15,19 @@ interface ListRow {
 
 interface Props extends Omit<ComponentProps<"div">, "children"> {
   readonly rows: ReadonlyArray<ListRow>;
-  readonly getItemKey: (index: number) => string | number;
   readonly viewport: HTMLElement | null;
 }
 
-export const VisibleRows = ({ rows, getItemKey, viewport, ...props }: Props) => {
+const useItemKey = (rows: ReadonlyArray<ListRow>) => {
+  "use memo";
+  return (index: number) => rows[index]?.key ?? index;
+};
+
+export const VisibleRows = ({ rows, viewport, ...props }: Props) => {
   const list = useRef<HTMLDivElement>(null);
   const scrollMargin = useScrollMargin(viewport, list);
   const [focused, setFocused] = useState<string>();
+  const getItemKey = useItemKey(rows);
   const virtualizer = useVirtualizer({
     count: rows.length,
     getScrollElement: () => viewport,
