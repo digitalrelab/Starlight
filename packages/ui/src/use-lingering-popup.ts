@@ -10,3 +10,5 @@ export const useLingeringPopup = (wanted: boolean) => {
     popup: { open, onOpenChange: setOpen, onOpenChangeComplete: setMounted },
   };
 };
+
+export type LingeringPopup = ReturnType<typeof useLingeringPopup>["popup"];
