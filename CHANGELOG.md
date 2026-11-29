@@ -1,5 +1,25 @@
 # Changelog
 
+## [0.19.0](https://github.com/digitalrelab/Starlight/compare/v0.18.0...v0.19.0) (2026-11-29)
+
+
+### Features
+
+* **agent:** keep every chat in a project ([#280](https://github.com/digitalrelab/Starlight/issues/280)) ([91f2fd9](https://github.com/digitalrelab/Starlight/commit/91f2fd98b62f98f9c8f371e18c91c2632b2d5643))
+* **agent:** let agents use any repository in the project ([#284](https://github.com/digitalrelab/Starlight/issues/284)) ([0ec3dfb](https://github.com/digitalrelab/Starlight/commit/0ec3dfbb492fbb58696fe8230fa73be2a8a6f877))
+* **agent:** open chats in their own project ([#281](https://github.com/digitalrelab/Starlight/issues/281)) ([1861284](https://github.com/digitalrelab/Starlight/commit/18612842f321844b61cce2d609c5f0a91afeceb4))
+* **agent:** show only the current project in Agent ([#282](https://github.com/digitalrelab/Starlight/issues/282)) ([ee0e2f5](https://github.com/digitalrelab/Starlight/commit/ee0e2f53c6873038799fd8b371d6443b3bd3d159))
+
+
+### Bug Fixes
+
+* **agent:** stop replies even when Codex is stuck ([#278](https://github.com/digitalrelab/Starlight/issues/278)) ([b1eacf6](https://github.com/digitalrelab/Starlight/commit/b1eacf648f4691b73100f36aced879d499e6046c))
+
+
+### Performance Improvements
+
+* **git:** find repositories faster in projects with many files or folders ([#283](https://github.com/digitalrelab/Starlight/issues/283)) ([c03e060](https://github.com/digitalrelab/Starlight/commit/c03e060863ebf3b07c15bcfa4c76d620d39f50fc))
+
 ## [0.18.0](https://github.com/digitalrelab/Starlight/compare/v0.17.0...v0.18.0) (2026-11-29)
 
 
