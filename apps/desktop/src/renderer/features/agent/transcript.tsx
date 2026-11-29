@@ -32,7 +32,6 @@ interface RowProps {
   readonly message: TranscriptMessage;
   readonly pending: boolean;
   readonly queued: boolean;
-  readonly paused: boolean;
   readonly replying: boolean;
   readonly retryable: boolean;
   readonly onOpen: (item: ChatItem) => void;
@@ -47,14 +46,12 @@ const Row = memo(
     message,
     pending,
     queued,
-    paused,
     replying,
     retryable,
     onOpen,
     onEdit,
   }: RowProps) => (
     <>
-      {paused ? <QueuePaused chatId={chatId} /> : null}
       <Message
         id={message.id}
         role={message.role}
@@ -201,6 +198,7 @@ export const Transcript = ({
                   className="absolute inset-x-0 top-0 flex flex-col gap-4"
                   style={{ transform: `translateY(${row.start}px)` }}
                 >
+                  {queue.paused && row.index === sent.length ? <QueuePaused chatId={chat.id} /> : null}
                   <Row
                     chatId={chat.id}
                     projectId={chat.projectId}
@@ -208,7 +206,6 @@ export const Transcript = ({
                     message={message}
                     pending={pending}
                     queued={queued}
-                    paused={queue.paused && row.index === sent.length}
                     replying={queued && draft !== null}
                     retryable={needsSetup && message.id === lastId}
                     onOpen={onOpen}

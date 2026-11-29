@@ -17,26 +17,14 @@ interface Props {
   readonly ref?: Ref<ComposerHandle>;
 }
 
-export const ModelComposer = ({
-  projectId,
-  chat,
-  draft,
-  placeholder,
-  actions,
-  onStop,
-  onSubmit,
-  ref,
-}: Props) => {
+export const ModelComposer = ({ projectId, chat, actions, onSubmit, ...composer }: Props) => {
   const { chatProvider, providers, choice, choose } = useModelChoice(chat);
   return choice ? (
     <Composer
-      ref={ref}
+      {...composer}
       projectId={projectId}
       workingProjectId={chat?.workingProjectId ?? projectId}
-      draft={draft}
-      placeholder={placeholder}
       autoFocus
-      onStop={onStop}
       actions={
         <>
           {actions}
