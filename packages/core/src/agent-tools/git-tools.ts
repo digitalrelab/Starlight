@@ -1,4 +1,11 @@
-import { entryKey, entryName, type EntryRef, linkTargetOf, type RepositoryHead } from "@starlight/contracts";
+import {
+  type ChatRepository,
+  chatRepositoryKey,
+  entryName,
+  type EntryRef,
+  linkTargetOf,
+  type RepositoryHead,
+} from "@starlight/contracts";
 import { Array as Arr, Effect, Result, Schema } from "effect";
 import { Projects } from "#projects.ts";
 import { type OpenedRepository, Repositories } from "#repositories.ts";
@@ -51,21 +58,18 @@ export const makeGitTools = Effect.gen(function* () {
   const projects = yield* Projects;
   const repositories = yield* Repositories;
 
-  const openAll = ({ projectId, repositories: chosen }: AgentChat) =>
-    Effect.flatMap(
-      chosen,
-      Effect.forEach((repository) =>
-        repositories.open(projectId, repository).pipe(
-          Effect.mapError(
-            ({ message }) => new ToolFailed({ message: `${entryName(repository.folder)}: ${message}` }),
-          ),
-          Effect.result,
+  const openAll = ({ projectId }: AgentChat, chosen: ReadonlyArray<ChatRepository>) =>
+    Effect.forEach(chosen, (repository) =>
+      repositories.open(projectId, repository).pipe(
+        Effect.mapError(
+          ({ message }) => new ToolFailed({ message: `${entryName(repository.folder)}: ${message}` }),
         ),
+        Effect.result,
       ),
     );
 
   const find = Effect.fnUntraced(function* (chat: AgentChat, link: string | undefined) {
-    const results = yield* openAll(chat);
+    const results = yield* openAll(chat, yield* chat.repositories);
     if (results.length === 0) return yield* new ToolFailed({ message: NONE_CHOSEN });
     if (link === undefined) {
       const [only, ...others] = results;
@@ -104,7 +108,7 @@ export const makeGitTools = Effect.gen(function* () {
         Effect.gen(function* () {
           const pathOf = yield* projects.pathsIn(chat.projectId);
           const located = (name: string, folder: EntryRef) =>
-            `${linkTo(name, pathOf(folder) ?? name)} in ${folder.id}`;
+            `${linkTo(name, pathOf(folder) ?? name)} at ${JSON.stringify(folder.id)}`;
           const report = Effect.fnUntraced(function* (repository: OpenedRepository) {
             const { name, folder, refOf, head, changes } = repository;
             const title = `${located(name, folder)}${headText(yield* head)}`;
@@ -121,17 +125,18 @@ export const makeGitTools = Effect.gen(function* () {
               Effect.catch(({ message }) => Effect.succeed(`${title}: ${message}`)),
             );
           });
+          const chosen = yield* chat.repositories;
           const reports = yield* Effect.forEach(
-            yield* openAll(chat),
+            yield* openAll(chat, chosen),
             Result.match({ onFailure: ({ message }) => Effect.succeed(message), onSuccess: report }),
             { concurrency: "unbounded" },
           );
-          const chosen = new Set((yield* chat.repositories).map(({ folder }) => entryKey(folder)));
-          const others = (yield* repositories.options(chat.projectId))
-            .filter(({ folder }) => !chosen.has(entryKey(folder)))
+          const chosenKeys = new Set(chosen.map(chatRepositoryKey));
+          const unchosen = (yield* repositories.options(chat.projectId))
+            .filter((option) => !chosenKeys.has(chatRepositoryKey(option)))
             .map(({ name, folder }) => `- ${located(name, folder)}`);
-          if (others.length > 0)
-            reports.push(["Repositories the user hasn't chosen for this chat:", ...others].join("\n"));
+          if (unchosen.length > 0)
+            reports.push(["Repositories the user hasn't chosen for this chat:", ...unchosen].join("\n"));
           return text(reports.join("\n\n") || NO_REPOSITORIES);
         }),
     ),

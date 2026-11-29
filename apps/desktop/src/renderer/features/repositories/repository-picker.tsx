@@ -1,5 +1,5 @@
 import { FolderGit2Icon, Tick02Icon } from "@hugeicons-pro/core-stroke-rounded";
-import { type ChatRepository, entryKey, entryName } from "@starlight/client";
+import { type ChatRepository, chatRepositoryKey, entryName } from "@starlight/client";
 import { Button, Icon, Popover, PopoverContent, PopoverTrigger, ScrollArea } from "@starlight/ui";
 import { useQuery } from "@tanstack/react-query";
 import { useStarlight } from "#renderer/lib/context.ts";
@@ -14,9 +14,7 @@ interface Choice extends ChatRepository {
   readonly name: string;
 }
 
-const keyOf = ({ id, folder }: ChatRepository) => `${id} ${entryKey(folder)}`;
-
-const isSame = (a: ChatRepository, b: ChatRepository) => keyOf(a) === keyOf(b);
+const isSame = (a: ChatRepository, b: ChatRepository) => chatRepositoryKey(a) === chatRepositoryKey(b);
 
 export const RepositoryPicker = ({ projectId, value, onChange }: Props) => {
   const { queries } = useStarlight();
@@ -62,7 +60,7 @@ export const RepositoryPicker = ({ projectId, value, onChange }: Props) => {
         <ScrollArea>
           {choices.map((choice) => (
             <button
-              key={keyOf(choice)}
+              key={chatRepositoryKey(choice)}
               type="button"
               role="checkbox"
               aria-checked={chosen.includes(choice)}
