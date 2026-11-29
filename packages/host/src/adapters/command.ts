@@ -23,16 +23,9 @@ const execute = (
       resume(settle(...result));
     });
     const stopChild = makeStop(child);
-    const stop = () => {
-      child.stdout?.destroy();
-      child.stderr?.destroy();
-      void stopChild();
-    };
+    const stop = () => void stopChild();
     const timer = setTimeout(stop, timeout);
-    return Effect.sync(() => {
-      clearTimeout(timer);
-      stop();
-    });
+    return Effect.sync(stop);
   });
 
 const lastLine = (text: string) => text.trim().split("\n").at(-1)?.trim() ?? "";

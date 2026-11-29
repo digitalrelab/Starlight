@@ -23,6 +23,7 @@ export const makeStop = (child: ChildProcess, { group = false } = {}) => {
     ask();
     const expired = setTimeout(EXIT_TIMEOUT_MS, true, { ref: false });
     if (await Promise.race([ended, expired])) send("SIGKILL");
+    for (const stream of child.stdio) stream?.destroy();
     await ended;
   };
 };
