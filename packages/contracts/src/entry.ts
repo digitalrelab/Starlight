@@ -43,5 +43,6 @@ export const EntryChange = Schema.Union([
   Schema.TaggedStruct("Changed", { directories: Schema.Array(EntryRef) }),
   Schema.TaggedStruct("Resync", {}),
   Schema.TaggedStruct("Indexed", {}),
+  Schema.TaggedStruct("Cataloged", {}),
 ]);
 export type EntryChange = typeof EntryChange.Type;

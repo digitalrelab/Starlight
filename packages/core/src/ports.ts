@@ -9,12 +9,12 @@ import type {
   SettledChatStatus,
   Chat,
   ChatId,
-  Condition,
   CreatableKind,
   Dimensions,
   EntryId,
   EntryGroup,
   EntryKind,
+  FilterScope,
   FilterSort,
   ModelChoice,
   EntryRef,
@@ -34,6 +34,7 @@ import type {
   PixelSample,
   Property,
   PropertyKey,
+  PropertyValue,
   SampleFailed,
   Rendition,
   RepositoryHead,
@@ -46,6 +47,7 @@ import type {
   Reference,
   SearchQuery,
   UsagePeak,
+  ValueQuery,
 } from "@starlight/contracts";
 import { FileVersion } from "@starlight/contracts";
 import { Context, Data, type Effect, type JsonSchema, type Option, type Scope, type Stream } from "effect";
@@ -218,7 +220,10 @@ export class FactStore extends Context.Service<
   FactStore,
   {
     readonly inDirectory: (scope: FactScope, directory: EntryId) => Effect.Effect<ReadonlyArray<StoredFact>>;
-    readonly find: (fact: FactName, fileId: FileId) => Effect.Effect<Option.Option<StoredFact>>;
+    readonly ofFiles: (
+      fact: FactName,
+      fileIds: ReadonlyArray<FileId>,
+    ) => Effect.Effect<ReadonlyArray<StoredFact>>;
     readonly save: (fact: FactName, facts: ReadonlyArray<NewFact>) => Effect.Effect<void>;
     readonly remove: (fileIds: ReadonlyArray<FileId>) => Effect.Effect<void>;
   }
@@ -242,10 +247,12 @@ export interface EntryQuery extends SearchQuery {
   readonly within: ReadonlyArray<EntryRef> | null;
 }
 
-export interface EntryFilter {
+export interface EntryFilter extends FilterScope {
   readonly within: ReadonlyArray<EntryRef>;
-  readonly where: Condition | null;
-  readonly includeHidden: boolean;
+}
+
+export interface EntryValueQuery extends ValueQuery {
+  readonly within: ReadonlyArray<EntryRef>;
 }
 
 export interface EntryPageQuery extends EntryFilter {
@@ -285,6 +292,7 @@ export class EntryStore extends Context.Service<
     readonly search: (query: EntryQuery) => Effect.Effect<ReadonlyArray<FoundEntry>>;
     readonly list: (query: EntryPageQuery) => Effect.Effect<EntryPage>;
     readonly presentProperties: (filter: EntryFilter) => Effect.Effect<ReadonlyArray<PropertyKey>>;
+    readonly propertyValues: (query: EntryValueQuery) => Effect.Effect<ReadonlyArray<PropertyValue>>;
     readonly uncataloged: (
       source: SourceId,
       version: number,

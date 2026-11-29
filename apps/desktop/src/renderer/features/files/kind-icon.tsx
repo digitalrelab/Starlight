@@ -40,6 +40,10 @@ const KINDS: Readonly<Record<ItemKind, KindDefinition>> = {
   other: { label: "File", icon: File01Icon, className: "text-accent-gray" },
 };
 
+export const itemKinds = Object.keys(KINDS) as ReadonlyArray<ItemKind>;
+
+export const isItemKind = (value: string): value is ItemKind => itemKinds.some((kind) => kind === value);
+
 export const itemKindOf = (entry: Pick<Entry, "kind" | "name">): ItemKind =>
   entry.kind === "directory" ? "folder" : fileKindOf(entry.name);
 

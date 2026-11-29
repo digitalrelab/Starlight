@@ -1,7 +1,6 @@
 import type { Entry, EntryRef } from "@starlight/client";
 import { cn } from "@starlight/ui";
 import { useState } from "react";
-import { useEntryMedia } from "./directory-media.ts";
 import { EntryIcon } from "./entry-icon.tsx";
 import { EntryName } from "./entry-name.tsx";
 import { itemKindOf } from "./kind-icon.tsx";
@@ -13,16 +12,16 @@ interface Props {
   readonly projectId: string;
   readonly directory: EntryRef;
   readonly entry: Entry;
+  readonly token: string | null;
   readonly className?: string;
   readonly finalFocus?: FinalFocus;
 }
 
-export const FileTitle = ({ projectId, directory, entry, className, finalFocus }: Props) => {
-  const media = useEntryMedia(projectId, directory, entry);
+export const FileTitle = ({ projectId, directory, entry, token, className, finalFocus }: Props) => {
   const [editing, setEditing] = useState<Entry | null>(null);
   return (
     <span className={cn("flex min-w-0 items-center gap-0.5", className)}>
-      <EntryIcon kind={itemKindOf(entry)} token={media?.token ?? null} />
+      <EntryIcon kind={itemKindOf(entry)} token={token} />
       {editing ? (
         <NameField
           projectId={projectId}

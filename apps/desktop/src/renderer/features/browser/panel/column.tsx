@@ -81,8 +81,10 @@ export const Column = memo(
     const viewportRef = useRef<HTMLDivElement>(null);
     const { directory, trail } = place;
     useTrailTarget(cardRef, trail);
+    const folder = trail.at(-1) ?? null;
+    const folderOf = () => folder;
     const scope = useLatest({
-      directory,
+      folderOf,
       entries: entries ?? [],
       selection,
       trail,
@@ -188,6 +190,7 @@ export const Column = memo(
       <ListingActions
         projectId={projectId}
         directory={directory}
+        folderOf={folderOf}
         entries={entries ?? []}
         selection={selection}
         disabled={!isCurrent}

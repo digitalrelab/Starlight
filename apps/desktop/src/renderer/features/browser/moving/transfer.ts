@@ -1,13 +1,14 @@
 import { draggable, dropTargetForElements } from "@atlaskit/pragmatic-drag-and-drop/adapter/element-adapter";
 import type { DropTargetRecord } from "@atlaskit/pragmatic-drag-and-drop/types";
 import { disableNativeDragPreview } from "@atlaskit/pragmatic-drag-and-drop/utils/disable-native-drag-preview";
-import { type Crumb, type Entry, type EntryIdentity, type EntryRef, entryKey } from "@starlight/client";
+import { type Crumb, type Entry, type EntryBatch, entryKey } from "@starlight/client";
 import { type RefObject, useEffect, useEffectEvent, useRef } from "react";
+import { byFolder, type FolderOf } from "#renderer/features/files/contents.ts";
 import { selectedEntries, selectionId } from "#renderer/features/browser/selection.ts";
 import type { SelectionStore } from "#renderer/lib/selection.ts";
 
 interface ListingScope {
-  readonly directory: EntryRef | null;
+  readonly folderOf: FolderOf;
   readonly entries: ReadonlyArray<Entry>;
   readonly selection: SelectionStore;
   readonly trail?: ReadonlyArray<Crumb>;
@@ -16,11 +17,11 @@ interface ListingScope {
 
 export type ReadScope = () => ListingScope;
 
-export interface Carried {
-  readonly directory: EntryRef;
-  readonly entries: ReadonlyArray<EntryIdentity>;
+interface CarriedBatch extends EntryBatch {
   readonly keys: ReadonlySet<string>;
 }
+
+export type Carried = ReadonlyArray<CarriedBatch>;
 
 interface Destination {
   readonly folder: Crumb;
@@ -38,17 +39,19 @@ export const carriedOf = (data: Data) => data[CARRIED] as Carried | undefined;
 export const destinationOf = (target: DropTargetRecord | undefined) =>
   target?.data[DESTINATION] as Destination | undefined;
 
-export const holdsAny = ({ keys }: Carried, trail: ReadonlyArray<Crumb>) =>
-  trail.some(({ ref }) => keys.has(entryKey(ref)));
+export const batchHolding = (carried: Carried, trail: ReadonlyArray<Crumb>) =>
+  carried.find(({ keys }) => trail.some(({ ref }) => keys.has(entryKey(ref))));
 
-const carry = ({ directory, entries, selection }: ListingScope, entry: Entry): Carried | undefined => {
-  if (!directory) return undefined;
+export const batchesOutside = (carried: Carried, { ref }: Pick<Crumb, "ref">) =>
+  carried.filter(({ directory }) => entryKey(directory) !== entryKey(ref));
+
+const carry = ({ folderOf, entries, selection }: ListingScope, entry: Entry): Carried => {
   const carried = selection.has(selectionId(entry)) ? selectedEntries(selection, entries) : [entry];
-  return {
-    directory,
-    entries: carried.map(({ name, sourceKey }) => ({ name, sourceKey })),
-    keys: new Set(carried.map(({ ref }) => entryKey(ref))),
-  };
+  return byFolder(carried, folderOf).map((batch) => ({
+    directory: batch.directory,
+    entries: batch.entries.map(({ name, sourceKey }) => ({ name, sourceKey })),
+    keys: new Set(batch.entries.map(({ ref }) => entryKey(ref))),
+  }));
 };
 
 const useDropTarget = (ref: RefObject<HTMLElement | null>, read: (() => Destination) | null) => {
@@ -65,8 +68,8 @@ const useDropTarget = (ref: RefObject<HTMLElement | null>, read: (() => Destinat
         return (
           carried !== undefined &&
           into !== undefined &&
-          entryKey(into.folder.ref) !== entryKey(carried.directory) &&
-          !holdsAny(carried, into.trail)
+          batchesOutside(carried, into.folder).length > 0 &&
+          !batchHolding(carried, into.trail)
         );
       },
       getData: () => ({ [DESTINATION]: destination() }),
@@ -82,7 +85,7 @@ export const useTrailTarget = (ref: RefObject<HTMLElement | null>, trail: Readon
 export const useTransfer = (entry: Entry, scope: ReadScope, movable: boolean) => {
   const ref = useRef<HTMLDivElement>(null);
   const getData = useEffectEvent(() => ({ [CARRIED]: carry(scope(), entry) }));
-  const canDrag = useEffectEvent(() => scope().directory !== null);
+  const canDrag = useEffectEvent(() => scope().folderOf(entry) !== null);
   useEffect(() => {
     const element = ref.current;
     if (!element || !movable) return;

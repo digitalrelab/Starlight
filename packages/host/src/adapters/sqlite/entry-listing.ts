@@ -1,13 +1,15 @@
-import { type FilterSort, PropertyKey } from "@starlight/contracts";
-import type { EntryFilter, EntryPageQuery } from "@starlight/core";
+import { type FilterSort, PropertyKey, PropertyValue } from "@starlight/contracts";
+import type { EntryFilter, EntryPageQuery, EntryValueQuery } from "@starlight/core";
 import { Effect, Schema } from "effect";
 import type { SqlClient, Statement } from "effect/sql";
 import { matches, splitRanking, visible } from "./conditions.ts";
 import { ENTRY_COLUMNS, FoundRow, toFound } from "./entry-rows.ts";
+import { containing } from "./properties.ts";
 import { inside, type Use } from "./scope.ts";
-import { joinColor } from "./swatches.ts";
+import { joinColors } from "./swatches.ts";
 
 const MAX_CANDIDATES = 20_000;
+const MAX_VALUES = 50;
 
 const SORTS = {
   name: { value: "sort_name", index: "entries_by_name" },
@@ -56,7 +58,7 @@ export const listEntries = Effect.fnUntraced(function* (
   sql: SqlClient.SqlClient,
   { group, within, where, includeHidden, sort, after, limit }: EntryPageQuery,
 ) {
-  const { ranking, others } = splitRanking(where, group === "files" && sort === null);
+  const { colors, others } = splitRanking(where, group === "files" && sort === null);
   const conditions: Conditions = (use) => [
     group === "folders" ? sql`kind = 'directory'` : sql`kind != 'directory'`,
     visible(sql, includeHidden),
@@ -64,14 +66,14 @@ export const listEntries = Effect.fnUntraced(function* (
   ];
   const { by, direction } = sort === null || (group === "folders" && sort.by === "size") ? BY_NAME : sort;
   const { order, beyond } = DIRECTIONS[direction];
-  const value = sql(ranking ? "relevance" : SORTS[by].value);
+  const value = sql(colors ? "relevance" : SORTS[by].value);
   const index = sql(group === "folders" ? "folders_by_parent" : SORTS[by].index);
   const scope = inside(sql, within, group === "folders" ? "find" : "check");
   const candidates = group === "folders" ? null : yield* candidatesOf(sql, within, conditions);
   const ordered = candidates ? sql.literal("") : sql`INDEXED BY ${index}`;
   const rows = yield* sql`
     SELECT source, ${sql.literal(ENTRY_COLUMNS)}, ${value} AS sort_value, entries.rowid AS row
-    FROM entries ${ranking ? joinColor(sql, ranking.color, candidates) : ordered}
+    FROM entries ${colors ? joinColors(sql, colors, candidates) : ordered}
     WHERE ${sql.and([
       ...(candidates ? [candidates] : [scope, ...conditions("check")]),
       ...(after
@@ -89,14 +91,14 @@ export const listEntries = Effect.fnUntraced(function* (
   };
 });
 
-export const presentProperties = Effect.fnUntraced(function* (
-  sql: SqlClient.SqlClient,
-  { within, where, includeHidden }: EntryFilter,
-) {
-  const candidates = yield* candidatesOf(sql, within, (use) => [
+const matchingFiles = (sql: SqlClient.SqlClient, { within, where, includeHidden }: EntryFilter) =>
+  candidatesOf(sql, within, (use) => [
     visible(sql, includeHidden),
     ...(where ? [matches(sql, where, use)] : []),
   ]);
+
+export const presentProperties = Effect.fnUntraced(function* (sql: SqlClient.SqlClient, filter: EntryFilter) {
+  const candidates = yield* matchingFiles(sql, filter);
   const found = yield* candidates
     ? sql<{ readonly key: string }>`
         SELECT DISTINCT key FROM properties
@@ -108,4 +110,27 @@ export const presentProperties = Effect.fnUntraced(function* (
       `;
   const keys = new Set(found.map(({ key }) => key));
   return PropertyKey.literals.filter((key) => keys.has(key));
+});
+
+const ValueRow = Schema.Struct({ value: PropertyValue });
+
+const decodeValues = Schema.decodeUnknownEffect(Schema.Array(ValueRow));
+
+export const propertyValues = Effect.fnUntraced(function* (
+  sql: SqlClient.SqlClient,
+  { key, text, ...filter }: EntryValueQuery,
+) {
+  const candidates = yield* matchingFiles(sql, filter);
+  const rows = yield* sql`
+    SELECT value FROM properties
+    WHERE ${sql.and([
+      sql`key = ${key}`,
+      ...(text === "" ? [] : [containing(sql, text)]),
+      ...(candidates ? [sql`file_id IN (SELECT file_id FROM entries WHERE ${candidates})`] : []),
+    ])}
+    GROUP BY value
+    ORDER BY count(*) DESC, value
+    LIMIT ${MAX_VALUES}
+  `.pipe(Effect.flatMap(decodeValues));
+  return rows.map(({ value }) => value);
 });

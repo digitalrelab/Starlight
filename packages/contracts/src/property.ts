@@ -19,6 +19,8 @@ export type PropertyKey = typeof PropertyKey.Type;
 
 export type PropertyGroup = PropertyKey extends `${infer Group}.${string}` ? Group : never;
 
+export const PROPERTY_KEYS = PropertyKey.literals;
+
 export const PROPERTIES: Readonly<Record<PropertyKey, PropertyDefinition>> = DEFINITIONS;
 
 export const groupOf = (key: PropertyKey) => key.slice(0, key.indexOf(".")) as PropertyGroup;
