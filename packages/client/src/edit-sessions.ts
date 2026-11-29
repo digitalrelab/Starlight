@@ -38,10 +38,7 @@ export const createEditSessions = (client: StarlightClient, onSaved: (file: Entr
       return session;
     },
     settle: () => {
-      for (const session of store.get().values()) {
-        if (session.getSnapshot().status === "failed") session.retry();
-        else session.flush();
-      }
+      for (const session of store.get().values()) session.saveNow();
       return new Promise<number>((resolve) => {
         const check = () => {
           const held = [...store.get().values()];
