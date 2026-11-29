@@ -69,6 +69,7 @@ const replies = {
   "thread/start": OpenedThread,
   "thread/resume": OpenedThread,
   "thread/unsubscribe": Schema.Unknown,
+  "thread/read": Schema.Unknown,
   "thread/delete": Schema.Unknown,
   "turn/start": Schema.Struct({ turn: Identified }),
   "turn/interrupt": Schema.Unknown,
@@ -84,11 +85,18 @@ export const readReply = <M extends Method>(method: M, result: unknown): Reply<M
   return reply.value;
 };
 
-const Failure = Schema.Struct({ message: Schema.String });
+const INVALID_REQUEST = -32600;
 
-const readRefusal = reader(Failure);
+const Failure = Schema.Struct({ code: Schema.optionalKey(Schema.Number), message: Schema.String });
 
-export const readFailure = (error: unknown) => new Error(readRefusal(error)?.message ?? UNREADABLE);
+const decodeFailure = reader(Failure);
+
+export class RequestRefused extends Error {}
+
+export const readFailure = (error: unknown) => {
+  const { code, message } = decodeFailure(error) ?? { message: UNREADABLE };
+  return code === INVALID_REQUEST ? new RequestRefused(message) : new Error(message);
+};
 
 const notification = <const M extends string, const F extends Schema.Struct.Fields>(method: M, params: F) =>
   Schema.Struct({
