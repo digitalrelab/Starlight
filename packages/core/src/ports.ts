@@ -463,6 +463,11 @@ export class Renditions extends Context.Service<
   { readonly read: (token: FileToken, size: number) => Effect.Effect<Option.Option<Rendition>> }
 >()("@starlight/core/Renditions") {}
 
+export class AppBadge extends Context.Service<
+  AppBadge,
+  { readonly show: (count: number) => Effect.Effect<void> }
+>()("@starlight/core/AppBadge") {}
+
 export class PdfUnreadable extends Data.TaggedError("PdfUnreadable") {
   override get message() {
     return "Starlight can't read this PDF.";
