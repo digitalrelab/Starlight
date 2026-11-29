@@ -32,6 +32,8 @@ const ChatRow = Schema.Struct({
   updated_at: Schema.Number,
 });
 
+const ChatSummaryRow = Schema.Struct({ ...ChatRow.fields, favorite: Schema.BooleanFromBit });
+
 const MessageRow = Schema.Struct({
   id: Schema.String,
   role: ChatMessage.fields.role,
@@ -73,9 +75,15 @@ export const SqliteChatStoreLive = Layer.effect(ChatStore)(
     });
 
     const list = SqlSchema.findAll({
-      Request: Schema.NullOr(ProjectId),
-      Result: ChatRow,
-      execute: (projectId) => sql`SELECT * FROM chats WHERE project_id IS ${projectId} ORDER BY created_at`,
+      Request: Schema.Void,
+      Result: ChatSummaryRow,
+      execute: () => sql`
+        SELECT *, EXISTS (
+          SELECT 1 FROM favorites WHERE project_id = chats.project_id AND chat_id = chats.id
+        ) AS favorite
+        FROM chats
+        ORDER BY created_at
+      `,
     });
 
     const findChat = SqlSchema.findOneOption({
@@ -123,11 +131,12 @@ export const SqliteChatStoreLive = Layer.effect(ChatStore)(
           Effect.map((rows) => rows.map(toChat)),
           Effect.orDie,
         ),
-      list: (projectId) =>
-        list(projectId).pipe(
-          Effect.map((rows) => rows.map((row) => ({ ...toChat(row), status: row.status }))),
-          Effect.orDie,
+      list: list().pipe(
+        Effect.map((rows) =>
+          rows.map((row) => ({ ...toChat(row), status: row.status, favorite: row.favorite })),
         ),
+        Effect.orDie,
+      ),
       find: (id) =>
         findChat(id).pipe(
           Effect.map(

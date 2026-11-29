@@ -62,8 +62,10 @@ const HandlersLive = HostRpcs.toLayer(
         references.search(query, projectId, includeHidden, relativeTo),
       SearchEntries: ({ query, projectId }) => entrySearch.search(query, projectId),
       FilterEntries: ({ projectId, directory, query }) => entrySearch.filter(projectId, directory, query),
-      ListPresentProperties: ({ projectId, directory, where, includeHidden }) =>
-        entrySearch.presentProperties(projectId, directory, where, includeHidden),
+      ListPresentProperties: ({ projectId, directory, scope }) =>
+        entrySearch.presentProperties(projectId, directory, scope),
+      ListPropertyValues: ({ projectId, directory, query }) =>
+        entrySearch.propertyValues(projectId, directory, query),
       LocateEntry: ({ ref }) => references.locate(ref),
       GetIgnorePatterns: () => ignoreRules.patterns,
       SetIgnorePatterns: ({ patterns }) => ignoreRules.replace(patterns),
@@ -94,7 +96,7 @@ const HandlersLive = HostRpcs.toLayer(
       InstallGitHubCli: () => gitHub.installCli,
       SignInGitHub: () => gitHub.signIn,
       CancelGitHubSetup: () => gitHub.cancelSetup,
-      ListChats: ({ projectId }) => chats.list(projectId),
+      ListChats: () => chats.list,
       GetChat: ({ chatId }) => chats.get(chatId),
       StartChat: ({ projectId, text, model, repositories }) =>
         chats.start(projectId, text, model, repositories),

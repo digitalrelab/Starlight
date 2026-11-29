@@ -1,5 +1,6 @@
 import {
   DesktopRpcs,
+  type Dimensions,
   type FileToken,
   type PixelSample,
   type Rendition,
@@ -14,6 +15,7 @@ export class Desktop extends Context.Service<
   Desktop,
   {
     readonly sample: (path: string) => Effect.Effect<Option.Option<PixelSample>, SampleFailed>;
+    readonly measurePdf: (path: string) => Effect.Effect<Option.Option<Dimensions>>;
     readonly rendition: (token: FileToken, size: number) => Effect.Effect<Option.Option<Rendition>>;
     readonly trash: (path: string) => Effect.Effect<void, TrashFailed>;
   }
@@ -27,6 +29,11 @@ export const DesktopLive = (port: () => Promise<MainPortLike>) =>
           client.SamplePixels({ path }).pipe(
             Effect.map(Option.fromNullishOr),
             Effect.mapError(() => new SampleFailed()),
+          ),
+        measurePdf: (path) =>
+          client.MeasurePdf({ path }).pipe(
+            Effect.map(Option.fromNullishOr),
+            Effect.orElseSucceed(() => Option.none()),
           ),
         rendition: (token, size) =>
           client.ReadRendition({ token, size }).pipe(

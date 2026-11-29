@@ -8,9 +8,10 @@ import { folderNameOf } from "#renderer/features/navigation/folder-names.ts";
 import { directoryLink } from "#renderer/features/navigation/entry-links.ts";
 import { BLUEPRINTS } from "#renderer/features/browser/naming/blueprints.ts";
 import { useNewEntry } from "#renderer/features/browser/naming/new-entry.tsx";
+import { NO_PROJECT } from "#renderer/features/projects/project-name.ts";
 import { useCreateProject } from "#renderer/features/projects/use-create-project.ts";
+import { useCurrentProject } from "#renderer/features/projects/use-current-project.ts";
 import { useNewFileDirectory } from "#renderer/features/projects/use-new-file-directory.ts";
-import { useScope } from "#renderer/features/navigation/use-scope.ts";
 import { useStarlight } from "#renderer/lib/context.ts";
 import { defineRecents } from "#renderer/lib/recents.ts";
 
@@ -38,15 +39,11 @@ const tracked = (creation: Creation): Creation => ({
 export const useCreations = (shown: boolean): ReadonlyArray<Creation> => {
   const { queries } = useStarlight();
   const navigate = useNavigate();
-  const { projectId } = useScope();
-  const { data: project } = useQuery({
-    ...queries.projects(),
-    select: (projects) => projects.find(({ id }) => id === projectId),
-  });
+  const project = useCurrentProject();
   const directory = useNewFileDirectory(project);
   const { data: folder } = useQuery({
     ...queries.entries(project?.id ?? "", directory),
-    enabled: shown && project !== undefined && directory !== null,
+    enabled: shown && project !== null && directory !== null,
     select: ({ trail }) => trail.at(-1),
   });
   const createProject = useCreateProject();
@@ -72,11 +69,11 @@ export const useCreations = (shown: boolean): ReadonlyArray<Creation> => {
       key: "chat",
       label: "Chat",
       icon: MessageAdd01Icon,
-      detail: project?.name ?? "Agent",
+      detail: project?.name ?? NO_PROJECT,
       create: (name) => {
         const draft = name === "" ? undefined : crypto.randomUUID();
         if (draft) chatDraft(draft).set(name);
-        void navigate(newChatLink(project?.id ?? null, draft));
+        void navigate(newChatLink(draft));
       },
     },
     { key: "project", label: "Project…", icon: FolderAddIcon, create: createProject.run },

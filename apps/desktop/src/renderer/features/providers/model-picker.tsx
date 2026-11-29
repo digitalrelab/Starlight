@@ -10,6 +10,7 @@ import {
   cn,
   Icon,
   Kbd,
+  pickerTrigger,
   Popover,
   PopoverContent,
   PopoverTrigger,
@@ -170,7 +171,7 @@ export const ModelPicker = ({ providers, choice, onChoose }: Props) => {
         setShowLegacy(false);
       }}
     >
-      <PopoverTrigger className="inline-flex h-control items-center gap-1.5 rounded-full px-2.5 text-sm text-subtle focus-ring highlighted:bg-neutral-subtle-hovered highlighted:text-default">
+      <PopoverTrigger className={pickerTrigger}>
         <Mark provider={provider.id} size={14} />
         <span>{model.name}</span>
         {effort ? <span className="text-subtlest">{effort.label}</span> : null}

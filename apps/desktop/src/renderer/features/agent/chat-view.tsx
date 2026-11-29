@@ -4,6 +4,9 @@ import { useEffect, useRef } from "react";
 import { FavoriteButton } from "#renderer/features/favorites/favorite-controls.tsx";
 import { RepositoryPicker } from "#renderer/features/repositories/repository-picker.tsx";
 import { PageHeader } from "#renderer/features/shell/page-header.tsx";
+import { projectName } from "#renderer/features/projects/project-name.ts";
+import { useCurrentProject } from "#renderer/features/projects/use-current-project.ts";
+import { useProjectEntries } from "#renderer/features/projects/use-project-entries.ts";
 import { useStarlight } from "#renderer/lib/context.ts";
 import { chatDraft } from "./chat-drafts.ts";
 import { ChatPanel } from "./chat-panel.tsx";
@@ -21,12 +24,18 @@ export const ChatView = ({ chatId }: { readonly chatId: string }) => {
   const { repositories } = detail;
   const { id, projectId, title } = detail.chat;
   const transcript = useRef<TranscriptHandle>(null);
-  useMarkRead(id, projectId);
+  useMarkRead(id);
+  const currentProjectId = useCurrentProject()?.id ?? null;
+  useProjectEntries(projectId === currentProjectId ? null : projectId);
+  const { data: projects } = useSuspenseQuery(queries.projects());
 
   return (
     <>
       <PageHeader>
         <span className="truncate font-medium">{title}</span>
+        {projectId === currentProjectId ? null : (
+          <span className="ml-2 shrink-0 text-subtle">{projectName(projects, projectId)}</span>
+        )}
         {projectId === null ? null : (
           <FavoriteButton projectId={projectId} target={chatReference(id)} name={title} className="ml-1.5" />
         )}

@@ -9,13 +9,14 @@ import { endNaming, isNaming, useNaming } from "./session.ts";
 
 export const useNamingSlot = (
   projectId: string,
-  directory: EntryRef | null,
+  place: EntryRef | null,
   entries: ReadonlyArray<Entry> | undefined,
   onLand: (entry: EntryRef) => void,
 ): NamingSlot | null => {
   const navigate = useNavigate();
-  const naming = useNaming(directory, entries);
-  if (!naming || !directory) return null;
+  const naming = useNaming(place, entries);
+  if (!naming) return null;
+  const { directory } = naming;
   return {
     entry: naming.target && entryKey(naming.target),
     kind: itemKindOf(naming),

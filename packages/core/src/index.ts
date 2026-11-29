@@ -39,7 +39,6 @@ export * from "./source-watch.ts";
 export * from "./usage.ts";
 
 export const CoreLive = Layer.mergeAll(
-  MediaLibrary.layer,
   AgentProviders.layer,
   UsageSamplerLive,
   IndexerLive,
@@ -52,6 +51,7 @@ export const CoreLive = Layer.mergeAll(
   Layer.provideMerge(Layer.mergeAll(Entries.layer, Files.layer, References.layer)),
   Layer.provideMerge(Layer.mergeAll(Favorites.layer, Repositories.layer)),
   Layer.provideMerge(EntrySearch.layer),
+  Layer.provideMerge(MediaLibrary.layer),
   Layer.provideMerge(Catalog.layer),
   Layer.provideMerge(SourceWatch.layer),
   Layer.provideMerge(EntryIndex.layer),
