@@ -14,8 +14,10 @@ export const newChatLink = (draft?: string) => {
   return linkOptions({ to: "/agent", search });
 };
 
-export const chatLink = ({ id }: Pick<Chat, "id">) =>
-  linkOptions({ to: "/chats/$chatId", params: { chatId: id } });
+type ChatLocation = Pick<Chat, "id" | "projectId">;
+
+export const chatLink = ({ id, projectId }: ChatLocation) =>
+  linkOptions({ to: "/p/$projectId/chats/$chatId", params: { projectId, chatId: id } });
 
 export type ChatItem =
   | { readonly _tag: "File"; readonly ref: EntryRef }
@@ -39,8 +41,8 @@ export const toChatItem = ({ source, file, image }: ChatSearch): ChatItem | null
   return source !== undefined && file !== undefined ? { _tag: "File", ref: entryRef(source, file) } : null;
 };
 
-export const chatItemLink = (id: string, item: ChatItem) => {
+export const chatItemLink = (chat: ChatLocation, item: ChatItem) => {
   const search: ChatSearch =
     item._tag === "Image" ? { image: item.image } : { source: item.ref.source, file: item.ref.id };
-  return linkOptions({ to: "/chats/$chatId", params: { chatId: id }, search });
+  return linkOptions({ ...chatLink(chat), search });
 };

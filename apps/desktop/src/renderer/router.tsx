@@ -3,12 +3,7 @@ import { toastFailure } from "@starlight/ui";
 import { focusManager, MutationCache, QueryClient } from "@tanstack/react-query";
 import { createHashHistory, createRouter, type ParsedLocation } from "@tanstack/react-router";
 import { portSources } from "./lib/ports.ts";
-import {
-  enterProject,
-  forgetLocation,
-  latestProjectIn,
-  rememberLocation,
-} from "./features/projects/project-memory.ts";
+import { enterProject, forgetLocation, rememberLocation } from "./features/projects/project-memory.ts";
 import { PageError } from "./features/shell/page-error.tsx";
 import { anyString, defineStored } from "./lib/storage.ts";
 import { routeTree } from "./routeTree.gen.ts";
@@ -59,18 +54,8 @@ export const router = createRouter({
   defaultOnCatch: () => forgetShownLocation(),
 });
 
-const resolvedProject = () => {
-  const { matches } = router.state;
-  if (!matches.some(({ routeId }) => routeId === "/_app")) return null;
-  const params: { readonly projectId?: string; readonly chatId?: string } = matches.at(-1)?.params ?? {};
-  const { projectId, chatId } = params;
-  if (projectId !== undefined) return projectId;
-  if (chatId === undefined) return null;
-  const owner = queryClient.getQueryData(context.queries.chat(chatId).queryKey)?.chat.projectId;
-  const projects = queryClient.getQueryData(context.queries.projects().queryKey) ?? [];
-  const latestId = latestProjectIn(projects)?.id ?? null;
-  return owner === latestId ? latestId : null;
-};
+const shownProject = () =>
+  router.state.matches.find((match) => match.routeId === "/_app/p/$projectId")?.params.projectId;
 
 const loaded = ({ status }: { readonly status: string }) => status === "success";
 
@@ -82,15 +67,16 @@ router.subscribe("onLoad", ({ toLocation }) => {
   if (enteredProject !== undefined) enterProject(enteredProject);
   if (!router.state.matches.every(loaded)) return;
   lastLocation.set(toLocation.href);
-  const projectId = resolvedProject();
-  if (projectId !== null) rememberLocation(projectId, toLocation);
+  const projectId = shownProject();
+  if (projectId !== undefined) rememberLocation(projectId, toLocation);
 });
 
 const forgetShownLocation = () => {
   const layouts = router.state.matches.slice(0, -1);
   if (!shownLocation || !layouts.every(loaded)) return;
   if (lastLocation.get() === shownLocation.href) lastLocation.set("/");
-  forgetLocation(resolvedProject(), shownLocation);
+  const projectId = shownProject();
+  if (projectId !== undefined) forgetLocation(projectId, shownLocation);
 };
 
 declare module "@tanstack/react-query" {

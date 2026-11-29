@@ -163,7 +163,7 @@ export class ChatNotFound extends Schema.TaggedError<ChatNotFound>()("ChatNotFou
   chatId: ChatId,
 }) {
   override get message() {
-    return `Chat not found: ${this.chatId}`;
+    return "This chat no longer exists.";
   }
 }
 

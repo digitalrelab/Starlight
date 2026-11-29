@@ -88,6 +88,22 @@ const PathChip = ({
   );
 };
 
+const ChatChip = ({ id, label }: { readonly id: string; readonly label: ReactNode }) => {
+  const { queries } = useStarlight();
+  const { data: chat, isSuccess } = useQuery({
+    ...queries.chats(),
+    select: (chats) => chats.find((candidate) => candidate.id === id),
+  });
+  return (
+    <Chip
+      icon={<Icon icon={BubbleChatIcon} size={ICON_SIZE} className="text-subtle" />}
+      label={label}
+      link={chat && chatLink(chat)}
+      unresolved={isSuccess && !chat ? MISSING : undefined}
+    />
+  );
+};
+
 type Target =
   | Exclude<LinkTarget, { readonly _tag: "Path" }>
   | { readonly _tag: "Path"; readonly projectId: string; readonly path: string };
@@ -105,13 +121,7 @@ const chipOf = (target: Target, label: ReactNode) => {
     case "Path":
       return <PathChip projectId={target.projectId} path={target.path} label={label} />;
     case "Chat":
-      return (
-        <Chip
-          icon={<Icon icon={BubbleChatIcon} size={ICON_SIZE} className="text-subtle" />}
-          label={label}
-          link={chatLink(target)}
-        />
-      );
+      return <ChatChip id={target.id} label={label} />;
   }
 };
 
