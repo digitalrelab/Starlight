@@ -21,12 +21,10 @@ import {
   type ChatQueue,
   type ChatSummary,
   copyIdOf,
-  headlineOf,
   type ModelChoice,
   ModelUnavailable,
   type ProjectId,
   type ProjectNotFound,
-  type QueuedMessage,
   type RemovedChats,
   type SecretValues,
   type SettledChatStatus,
@@ -57,6 +55,7 @@ import {
   CurrentActor,
   type FileEdit,
   IdGenerator,
+  type NewMessage,
   type ReadyChat,
   type StoredChat,
 } from "./ports.ts";
@@ -80,6 +79,17 @@ const DELETE_CONCURRENCY = 8;
 const UNSAVED = "This reply isn't saved yet. Starlight will keep trying.";
 const IMAGE_UNSAVED = "Starlight couldn't save this image.";
 const IMAGE_UNFINISHED = "This image wasn't finished.";
+
+const INLINE_LINK = /\[((?:\\.|[^\]\\])*)\]\([^)\s]*\)/g;
+
+const titleFrom = (text: string) => {
+  const line = (text.trim().split("\n")[0] ?? "").replace(INLINE_LINK, (_, label: string) =>
+    label.replace(/\\(.)/g, "$1"),
+  );
+  return shorten(line, TITLE_LENGTH);
+};
+
+const userParts = (text: string): ChatMessage["parts"] => [{ _tag: "Text", text }];
 
 const appendChange = (changes: Array<DraftChange>, change: DraftChange) => {
   const last = changes.at(-1);
@@ -291,7 +301,7 @@ export class Chats extends Context.Service<
 
       const queueOf = (id: ChatId) =>
         Effect.map(store.queue(id), (queued): ChatQueue => ({
-          messages: queued.map(({ id, text }) => ({ id, text })),
+          messages: queued.map(({ id, text }) => ({ id, role: "user", parts: userParts(text) })),
           paused: !runningQueues.has(id),
         }));
 
@@ -510,7 +520,7 @@ export class Chats extends Context.Service<
       const deliver = (
         stored: StoredChat,
         driver: AgentProviderDriver,
-        { id, text }: QueuedMessage,
+        { id, text }: NewMessage,
         model: ModelChoice,
       ) =>
         startTurn(
@@ -519,7 +529,7 @@ export class Chats extends Context.Service<
           model,
           Effect.fnUntraced(function* (draft) {
             const chatId = stored.chat.id;
-            const prompt = yield* message(id, "user", [{ _tag: "Text", text }]);
+            const prompt = yield* message(id, "user", userParts(text));
             yield* store.append(chatId, prompt, "idle");
             yield* audit.record({ actor: yield* CurrentActor, action: "SendMessage", target: chatId });
             yield* publish(chatId, { _tag: "MessageChanged", message: prompt });
@@ -528,7 +538,7 @@ export class Chats extends Context.Service<
           }),
         );
 
-      const sendNow = Effect.fnUntraced(function* (id: ChatId, message: QueuedMessage, model: ModelChoice) {
+      const sendNow = Effect.fnUntraced(function* (id: ChatId, message: NewMessage, model: ModelChoice) {
         const stored = yield* findFor(id, model);
         yield* store.saveModel(id, model);
         return yield* deliver(stored, yield* driverFor(model), message, model);
@@ -676,12 +686,7 @@ export class Chats extends Context.Service<
             projectId,
             Effect.gen(function* () {
               yield* projects.get(projectId);
-              const stored = yield* store.create({
-                projectId,
-                base,
-                model,
-                title: shorten(headlineOf(text), TITLE_LENGTH),
-              });
+              const stored = yield* store.create({ projectId, base, model, title: titleFrom(text) });
               return yield* exclusively(
                 stored.chat.id,
                 deliver(stored, driver, { id: yield* ids.next, text }, model),

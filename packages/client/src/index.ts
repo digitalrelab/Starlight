@@ -83,7 +83,6 @@ export {
   entryRefOf,
   fileKindOf,
   groupOf,
-  headlineOf,
   linkTargetOf,
   MAX_TEXT_BYTES,
   mediaTypeOf,

@@ -49,7 +49,6 @@ import type {
   Project,
   ProjectIcon,
   ProjectId,
-  QueuedMessage,
   Reference,
   SearchQuery,
   UsagePeak,
@@ -659,7 +658,12 @@ export interface UnfinishedReply {
   readonly reply: ChatMessage;
 }
 
-export interface StoredQueuedMessage extends QueuedMessage {
+export interface NewMessage {
+  readonly id: string;
+  readonly text: string;
+}
+
+export interface StoredQueuedMessage extends NewMessage {
   readonly model: ModelChoice;
   readonly actor: Actor;
 }

@@ -10,10 +10,10 @@ import { PageHeader } from "#renderer/features/shell/page-header.tsx";
 import { useCloseViewer } from "#renderer/features/viewer/use-close-viewer.ts";
 import { SeparateCopyButton } from "#renderer/features/worktrees/separate-copy-button.tsx";
 import { useStarlight } from "#renderer/lib/context.ts";
-import { chatDraft } from "./chat-drafts.ts";
+import { ApprovalTray } from "./approvals/approval-tray.tsx";
+import { chatDraft, returnToDraft } from "./chat-drafts.ts";
 import { ChatPanel } from "./chat-panel.tsx";
 import { useMarkRead } from "./chat-status.ts";
-import { ChatTray } from "./chat-tray.tsx";
 import { ChatViewer } from "./chat-viewer.tsx";
 import type { ComposerHandle } from "./composer.tsx";
 import { EditsViewer } from "./edits-viewer.tsx";
@@ -67,22 +67,20 @@ export const ChatView = ({ chatId, item }: Props) => {
               chat={detail.chat}
               messages={detail.messages}
               draft={detail.draft}
+              queue={detail.queue}
               coveredHeight={trayHeight}
               onOpen={(opened) => void navigate(openLink(opened))}
+              onEdit={(text) => {
+                returnToDraft(chatDraft(chatId), text);
+                composer.current?.focus();
+              }}
               ref={transcript}
               className="mx-auto w-full max-w-2xl px-6"
             />
           </PendingApprovals>
           <div className="mx-auto w-full max-w-2xl px-6 pb-6">
             <div className="relative">
-              <ChatTray
-                chatId={chatId}
-                approvals={detail.approvals}
-                queue={detail.queue}
-                replying={detail.draft !== null}
-                composer={composer}
-                onHeightChange={setTrayHeight}
-              />
+              <ApprovalTray chatId={chatId} approvals={detail.approvals} onHeightChange={setTrayHeight} />
               <ModelComposer
                 ref={composer}
                 projectId={projectId}
@@ -91,7 +89,7 @@ export const ChatView = ({ chatId, item }: Props) => {
                 placeholder="Reply…"
                 onStop={detail.draft === null ? undefined : () => stop.mutate(chatId)}
                 onSubmit={(text, model) => {
-                  if (detail.draft === null) transcript.current?.scrollToEnd();
+                  transcript.current?.scrollToEnd();
                   return send.mutateAsync({ chatId, text, model });
                 }}
               />

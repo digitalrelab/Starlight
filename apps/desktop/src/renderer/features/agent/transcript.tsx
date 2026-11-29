@@ -1,4 +1,4 @@
-import type { Chat, ChatMessage, Draft } from "@starlight/client";
+import type { Chat, ChatMessage, ChatQueue, Draft } from "@starlight/client";
 import { ScrollArea } from "@starlight/ui";
 import { elementScroll, observeElementRect, useVirtualizer, type Virtualizer } from "@tanstack/react-virtual";
 import { memo, type Ref, useEffect, useImperativeHandle, useLayoutEffect, useRef, useState } from "react";
@@ -8,8 +8,9 @@ import { RetrySetupButton } from "#renderer/features/worktrees/retry-setup-butto
 import { glide } from "#renderer/lib/glide.ts";
 import { EditedFiles } from "./edited-files.tsx";
 import { generatedImages } from "./generated-image.tsx";
-import { Message } from "./message.tsx";
+import { Message, textOf } from "./message.tsx";
 import { pictureEmbeds } from "./picture-embed.tsx";
+import { QueuedMessageActions, QueuePaused } from "./queued-message.tsx";
 import { TranscriptToggle } from "./use-transcript-panel.ts";
 
 const ESTIMATED_MESSAGE_HEIGHT = 120;
@@ -29,25 +30,53 @@ interface RowProps {
   readonly workingProjectId: string;
   readonly message: TranscriptMessage;
   readonly pending: boolean;
+  readonly queued: boolean;
+  readonly paused: boolean;
+  readonly replying: boolean;
   readonly retryable: boolean;
   readonly onOpen: (item: ChatItem) => void;
+  readonly onEdit: (text: string) => void;
 }
 
-const Row = memo(({ chatId, projectId, workingProjectId, message, pending, retryable, onOpen }: RowProps) => (
-  <>
-    <Message
-      id={message.id}
-      role={message.role}
-      parts={message.parts}
-      pending={pending}
-      renderLink={referenceLinks(workingProjectId).render}
-      renderEmbed={pictureEmbeds(workingProjectId)}
-      renderImage={generatedImages(chatId, projectId, (image) => onOpen({ _tag: "Image", image }))}
-    />
-    {pending ? null : <EditedFiles message={message} onOpen={onOpen} />}
-    {retryable ? <RetrySetupButton chatId={chatId} /> : null}
-  </>
-));
+const Row = memo(
+  ({
+    chatId,
+    projectId,
+    workingProjectId,
+    message,
+    pending,
+    queued,
+    paused,
+    replying,
+    retryable,
+    onOpen,
+    onEdit,
+  }: RowProps) => (
+    <>
+      {paused ? <QueuePaused chatId={chatId} /> : null}
+      <Message
+        id={message.id}
+        role={message.role}
+        parts={message.parts}
+        pending={pending}
+        queued={queued}
+        renderLink={referenceLinks(workingProjectId).render}
+        renderEmbed={pictureEmbeds(workingProjectId)}
+        renderImage={generatedImages(chatId, projectId, (image) => onOpen({ _tag: "Image", image }))}
+      />
+      {pending ? null : <EditedFiles message={message} onOpen={onOpen} />}
+      {retryable ? <RetrySetupButton chatId={chatId} /> : null}
+      {queued ? (
+        <QueuedMessageActions
+          chatId={chatId}
+          messageId={message.id}
+          replying={replying}
+          onEdit={() => onEdit(textOf(message.parts))}
+        />
+      ) : null}
+    </>
+  ),
+);
 
 const useHold = (lastId: string | null, idle: boolean) => {
   const [heldAt, setHeldAt] = useState<string | null>();
@@ -72,24 +101,37 @@ interface Props {
   readonly chat: Chat;
   readonly messages: ReadonlyArray<ChatMessage>;
   readonly draft: Draft | null;
+  readonly queue: ChatQueue;
   readonly coveredHeight: number | null;
   readonly onOpen: (item: ChatItem) => void;
+  readonly onEdit: (text: string) => void;
   readonly className: string;
   readonly ref: Ref<TranscriptHandle>;
 }
 
-export const Transcript = ({ chat, messages, draft, coveredHeight, onOpen, className, ref }: Props) => {
+export const Transcript = ({
+  chat,
+  messages,
+  draft,
+  queue,
+  coveredHeight,
+  onOpen,
+  onEdit,
+  className,
+  ref,
+}: Props) => {
   const viewport = useRef<HTMLDivElement>(null);
   const content = useRef<HTMLDivElement>(null);
   const scrollTop = useRef(0);
   const recordScrollTop = () => {
     scrollTop.current = viewport.current?.scrollTop ?? 0;
   };
-  const rows: ReadonlyArray<TranscriptMessage> = [
+  const sent: ReadonlyArray<TranscriptMessage> = [
     ...messages,
     ...(draft ? [{ id: draft.id, role: "assistant" as const, parts: draft.parts }] : []),
   ];
-  const lastId = rows.at(-1)?.id ?? null;
+  const rows = [...sent, ...queue.messages];
+  const lastId = sent.at(-1)?.id ?? null;
   const needsSetup = chat.workingProjectId === null && draft === null;
   const { held, hold } = useHold(lastId, draft === null);
   const virtualizer = useVirtualizer({
@@ -119,6 +161,14 @@ export const Transcript = ({ chat, messages, draft, coveredHeight, onOpen, class
   useImperativeHandle(ref, () => ({ scrollToEnd: () => virtualizer.scrollToEnd() }), [virtualizer]);
   useEffect(() => virtualizer.scrollToEnd(), [virtualizer]);
 
+  const followsQueue = useRef(false);
+  useLayoutEffect(() => {
+    if (followsQueue.current) virtualizer.scrollToEnd();
+  }, [lastId, virtualizer]);
+  useLayoutEffect(() => {
+    followsQueue.current = queue.messages.length > 0 && virtualizer.isAtEnd();
+  });
+
   const lastCovered = useRef(coveredHeight);
   useLayoutEffect(() => {
     const previous = lastCovered.current;
@@ -139,12 +189,13 @@ export const Transcript = ({ chat, messages, draft, coveredHeight, onOpen, class
               const message = rows[row.index];
               if (!message) return null;
               const pending = message.id === draft?.id;
+              const queued = row.index >= sent.length;
               return (
                 <div
                   key={row.key}
                   ref={virtualizer.measureElement}
                   data-index={row.index}
-                  className="absolute inset-x-0 top-0 flex flex-col gap-4"
+                  className="group/message absolute inset-x-0 top-0 flex flex-col gap-4"
                   style={{ transform: `translateY(${row.start}px)` }}
                 >
                   <Row
@@ -153,8 +204,12 @@ export const Transcript = ({ chat, messages, draft, coveredHeight, onOpen, class
                     workingProjectId={chat.workingProjectId ?? chat.projectId}
                     message={message}
                     pending={pending}
+                    queued={queued}
+                    paused={queue.paused && row.index === sent.length}
+                    replying={queued && draft !== null}
                     retryable={needsSetup && message.id === lastId}
                     onOpen={onOpen}
+                    onEdit={onEdit}
                   />
                 </div>
               );

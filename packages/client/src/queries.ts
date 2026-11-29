@@ -709,6 +709,10 @@ const createSubscriptions = (client: StarlightClient, queryClient: QueryClient, 
               ? detail.messages.map((message) => (message.id === event.message.id ? event.message : message))
               : [...detail.messages, event.message],
             draft: detail.draft?.id === event.message.id ? null : detail.draft,
+            queue: {
+              ...detail.queue,
+              messages: detail.queue.messages.filter(({ id }) => id !== event.message.id),
+            },
           }));
         case "QueueChanged":
           return update((detail) => ({ ...detail, queue: event.queue }));
