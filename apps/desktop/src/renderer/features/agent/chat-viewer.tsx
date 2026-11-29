@@ -116,7 +116,9 @@ export const ChatViewer = ({ chat, messages, draft, item, onShow, onClose }: Pro
     item._tag === "Image"
       ? {
           title: GENERATED_IMAGE,
-          actions: <ImageActions chatId={chatId} projectId={projectId} image={item.image} />,
+          actions: (
+            <ImageActions button={IconButton} chatId={chatId} projectId={projectId} image={item.image} />
+          ),
           children: <ImageStage key={item.image} chatId={chatId} image={item.image} />,
         }
       : fileView(linked);

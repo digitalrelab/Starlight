@@ -86,9 +86,11 @@ const GeneratedImage = ({ chatId, projectId, image, onOpen }: Props) => {
           />
         ) : null}
       </button>
-      <ActionBar aria-label="Image actions">
-        {image ? <ImageActions size="sm" bare chatId={chatId} projectId={projectId} image={image} /> : null}
-      </ActionBar>
+      <ActionBar.Root aria-label="Image actions">
+        {image ? (
+          <ImageActions button={ActionBar.Button} chatId={chatId} projectId={projectId} image={image} />
+        ) : null}
+      </ActionBar.Root>
     </div>
   );
 };

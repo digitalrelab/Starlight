@@ -1,22 +1,23 @@
 import { Copy01Icon, FolderDownloadIcon } from "@hugeicons-pro/core-stroke-rounded";
 import type { FileId } from "@starlight/client";
-import { IconButton, type IconButtonProps, toasts } from "@starlight/ui";
+import { type ActionBar, type IconButton, toasts } from "@starlight/ui";
 import { useMutation, useQuery } from "@tanstack/react-query";
+import { fileBytes } from "#renderer/features/files/file-bytes.ts";
 import { useNewFileDirectory } from "#renderer/features/projects/project-memory.ts";
 import { useOpenEntry } from "#renderer/features/references/use-follow-link.ts";
 import { useStarlight } from "#renderer/lib/context.ts";
-import { fileUrl } from "#shared/files.ts";
 
-interface ActionProps extends Pick<IconButtonProps, "size" | "bare"> {
+interface ActionProps {
+  readonly button: typeof IconButton | typeof ActionBar.Button;
   readonly chatId: string;
   readonly image: FileId;
 }
 
 const SaveAction = ({
+  button: Button,
   chatId,
   projectId,
   image,
-  ...button
 }: ActionProps & { readonly projectId: string }) => {
   const { queries, mutations } = useStarlight();
   const open = useOpenEntry();
@@ -39,36 +40,29 @@ const SaveAction = ({
     meta: { failure: "Couldn’t save the image" },
   });
   return (
-    <IconButton
-      {...button}
+    <Button
       icon={FolderDownloadIcon}
       label="Save to Project"
-      disabled={directory === null || save.isPending}
-      onClick={() => directory && save.mutate(directory)}
+      disabled={directory === null}
+      onClick={() => {
+        if (directory && !save.isPending) save.mutate(directory);
+      }}
     />
   );
 };
 
-const CopyAction = ({ chatId, image, ...button }: ActionProps) => {
+const CopyAction = ({ button: Button, chatId, image }: ActionProps) => {
   const { queries, queryClient } = useStarlight();
   const readImage = async () => {
-    const { token } = await queryClient.fetchQuery(queries.chatImage(chatId, image));
-    return (await fetch(fileUrl(token))).blob();
+    const source = await queryClient.fetchQuery(queries.chatImage(chatId, image));
+    return new Blob([await queryClient.fetchQuery(fileBytes(source))], { type: "image/png" });
   };
   const copy = useMutation({
     mutationFn: () => navigator.clipboard.write([new ClipboardItem({ "image/png": readImage() })]),
     onSuccess: () => toasts.add({ title: "Image copied" }),
     meta: { failure: "Couldn’t copy the image" },
   });
-  return (
-    <IconButton
-      {...button}
-      icon={Copy01Icon}
-      label="Copy"
-      disabled={copy.isPending}
-      onClick={() => copy.mutate()}
-    />
-  );
+  return <Button icon={Copy01Icon} label="Copy" onClick={() => copy.mutate()} />;
 };
 
 export const ImageActions = ({
