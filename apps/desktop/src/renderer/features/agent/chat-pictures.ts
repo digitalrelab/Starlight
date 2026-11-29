@@ -8,7 +8,7 @@ import {
 } from "@starlight/client";
 import { embedsIn } from "@starlight/markdown";
 import { useQueries } from "@tanstack/react-query";
-import { type ChatItem, chatItemKey } from "#renderer/features/navigation/chat-links.ts";
+import { chatItemKey, type ChatFileItem } from "#renderer/features/navigation/chat-links.ts";
 import { isPicture, mediaPresentationOf } from "#renderer/features/viewer/presentation.ts";
 import { useStarlight } from "#renderer/lib/context.ts";
 
@@ -20,7 +20,7 @@ export const isLinkedPicture = (linked: LinkedEntry | null | undefined): linked 
   linked != null && linked.source !== null && isPicture(mediaPresentationOf(linked.entry.name));
 
 type Found =
-  | Extract<ChatItem, { readonly _tag: "Image" }>
+  | Extract<ChatFileItem, { readonly _tag: "Image" }>
   | { readonly _tag: "Embed"; readonly url: string; readonly target: EntryTarget };
 
 const uniqueBy = <A>(items: ReadonlyArray<A>, keyOf: (item: A) => string) => [
@@ -51,7 +51,7 @@ const picturesIn = ({ parts }: Pick<ChatMessage, "parts">) => {
 };
 
 export interface ChatPicture {
-  readonly item: ChatItem;
+  readonly item: ChatFileItem;
   readonly linked: LinkedPicture | null;
 }
 

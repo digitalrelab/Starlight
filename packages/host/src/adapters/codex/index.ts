@@ -13,7 +13,7 @@ import { asError } from "#adapters/error.ts";
 import { removeSessionData } from "#adapters/session-data.ts";
 import { makeSetup } from "#adapters/setup.ts";
 import { isNewer } from "#adapters/version.ts";
-import { answerApprovals, commandAction, editAction } from "./actions.ts";
+import { answerApprovals, commandAction, editAction, editsOf } from "./actions.ts";
 import { type Connection, findExecutable, makeConnector } from "./connection.ts";
 import { type Permissions, permissionsFor } from "./permissions.ts";
 import { type Model, type Notification, type Reply, RequestRefused, turnIdOf } from "./protocol.ts";
@@ -78,7 +78,9 @@ const finishedEventOf = (item: FinishedItem): AgentTurnEvent => {
   const { id } = item;
   if (item.type !== "imageGeneration") {
     const refused = item.type === "dynamicToolCall" && item.success === false;
-    return { _tag: "ToolFinished", id, failed: item.status !== "completed" || refused };
+    const failed = item.status !== "completed" || refused;
+    const edits = item.type === "fileChange" && !failed ? editsOf(item.changes) : [];
+    return { _tag: "ToolFinished", id, failed, edits };
   }
   if (item.result) return { _tag: "ImageGenerated", id, content: Buffer.from(item.result, "base64") };
   const limited = item.failure?.type === "usageLimitExceeded";

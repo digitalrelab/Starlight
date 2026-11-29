@@ -18,6 +18,7 @@ import {
   ChatImageError,
   ChatNotFound,
   ChatSummary,
+  Hunk,
   ModelUnavailable,
 } from "./chat.ts";
 import { DiskUsage } from "./disk.ts";
@@ -346,6 +347,10 @@ export class HostRpcs extends RpcGroup.make(
     payload: { chatId: ChatId, image: FileId, directory: EntryRef },
     success: EntryRef,
     error: Schema.Union([ChatImageError, DirectoryError]),
+  }),
+  Rpc.make("GetChatEdits", {
+    payload: { chatId: ChatId, messageId: Schema.String, file: EntryRef },
+    success: Schema.Array(Hunk),
   }),
   Rpc.make("MarkChatRead", {
     payload: { chatId: ChatId },

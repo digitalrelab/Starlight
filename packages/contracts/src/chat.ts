@@ -2,7 +2,7 @@ import { Schema } from "effect";
 import { AgentActionKind, Approval } from "./access.ts";
 import { AgentProviderId, ModelId } from "./agent.ts";
 import { SourceError, SourceUnavailable } from "./errors.ts";
-import { FileId, ProjectId } from "./ids.ts";
+import { EntryRef, FileId, ProjectId } from "./ids.ts";
 
 export const ChatId = Schema.String.pipe(Schema.brand("ChatId"));
 export type ChatId = typeof ChatId.Type;
@@ -38,6 +38,17 @@ export const ImageState = Schema.Union([
 ]);
 export type ImageState = typeof ImageState.Type;
 
+export const Hunk = Schema.Array(Schema.String);
+export type Hunk = typeof Hunk.Type;
+
+export const EditedFile = Schema.Struct({
+  ref: EntryRef,
+  path: Schema.String,
+  added: Schema.Number,
+  removed: Schema.Number,
+});
+export type EditedFile = typeof EditedFile.Type;
+
 export const MessagePart = Schema.Union([
   Schema.TaggedStruct("Text", { text: Schema.String }),
   Schema.TaggedStruct("Thinking", { text: Schema.String }),
@@ -46,6 +57,7 @@ export const MessagePart = Schema.Union([
     title: Schema.String,
     action: Schema.optionalKey(AgentActionKind),
     status: Schema.Literals(["running", "done", "failed"]),
+    edits: Schema.optionalKey(Schema.Array(EditedFile)),
   }),
   Schema.TaggedStruct("Image", { id: Schema.String, state: ImageState }),
   Schema.TaggedStruct("Stopped", {}),
@@ -77,7 +89,11 @@ export const DraftChange = Schema.Union([
     title: Schema.String,
     action: Schema.optionalKey(AgentActionKind),
   }),
-  Schema.TaggedStruct("ToolFinished", { id: Schema.String, failed: Schema.Boolean }),
+  Schema.TaggedStruct("ToolFinished", {
+    id: Schema.String,
+    failed: Schema.Boolean,
+    edits: Schema.optionalKey(Schema.Array(EditedFile)),
+  }),
   Schema.TaggedStruct("ImageStarted", { id: Schema.String }),
   Schema.TaggedStruct("ImageFinished", { id: Schema.String, state: ImageState }),
 ]);
@@ -111,7 +127,11 @@ const applyDraftChange = (
     case "ToolFinished":
       return parts.map((part) =>
         part._tag === "Tool" && part.id === change.id
-          ? { ...part, status: change.failed ? "failed" : "done" }
+          ? {
+              ...part,
+              status: change.failed ? "failed" : "done",
+              ...(change.edits ? { edits: change.edits } : {}),
+            }
           : part,
       );
     case "ImageStarted":

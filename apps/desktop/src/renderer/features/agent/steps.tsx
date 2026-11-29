@@ -2,13 +2,14 @@ import { CommandLineIcon, PencilEdit01Icon, Search01Icon } from "@hugeicons-pro/
 import type { MessagePart } from "@starlight/client";
 import { Markdown, type RenderLink } from "@starlight/markdown";
 import { cn, Collapsible } from "@starlight/ui";
-import { createContext, memo, use } from "react";
+import { memo } from "react";
 import { formatCount, formatNumber } from "#renderer/lib/format.ts";
 import { Activity, THINKING } from "./activity.tsx";
 import { FAILED } from "./status-looks.ts";
 import { StepLine, type StepLook } from "./step-line.tsx";
 import { TextPart } from "./text-part.tsx";
 import { useQuiet } from "./use-quiet.ts";
+import { useTranscriptPanel } from "./use-transcript-panel.ts";
 
 export type Step = Extract<MessagePart, { readonly _tag: "Thinking" | "Tool" }>;
 type ToolStep = Extract<Step, { readonly _tag: "Tool" }>;
@@ -94,10 +95,6 @@ const ToolLine = memo(({ step, working, renderLink }: ToolLineProps) => (
   </StepLine>
 ));
 
-export const StepsToggle = createContext(() => {});
-
-const openSteps = new Set<string>();
-
 interface Props {
   readonly id: string;
   readonly steps: ReadonlyArray<Step>;
@@ -107,16 +104,9 @@ interface Props {
 }
 
 export const Steps = ({ id, steps, active, waiting, renderLink }: Props) => {
-  const onToggle = use(StepsToggle);
+  const panel = useTranscriptPanel(id);
   return (
-    <Collapsible.Root
-      defaultOpen={openSteps.has(id)}
-      onOpenChange={(open) => {
-        onToggle();
-        if (open) openSteps.add(id);
-        else openSteps.delete(id);
-      }}
-    >
+    <Collapsible.Root {...panel}>
       <Collapsible.Trigger className="flex w-fit items-center gap-1 rounded-md text-left text-subtle select-none focus-ring">
         {active || steps.some(isRunning) ? (
           <CurrentStep steps={steps} waiting={waiting} />
