@@ -45,6 +45,10 @@ export const discardDraftChat = (id: string) => {
   if (rest.length < current.length) draftChats.set(rest);
 };
 
+export const discardProjectDrafts = (projectId: string) => {
+  for (const draft of draftChats.get()) if (draft.projectId === projectId) discardDraftChat(draft.id);
+};
+
 const keepDraftChat = (draft: DraftChat) => {
   if (isBlank(chatDraft(draft.id).get())) return discardDraftChat(draft.id);
   const others = draftChats.get().filter(({ id }) => id !== draft.id);

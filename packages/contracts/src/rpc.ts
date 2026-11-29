@@ -78,6 +78,7 @@ export class HostRpcs extends RpcGroup.make(
   }),
   Rpc.make("DeleteProject", {
     payload: { projectId: ProjectId },
+    success: Schema.Array(ChatId),
     error: ProjectNotFound,
   }),
   Rpc.make("AddMount", {

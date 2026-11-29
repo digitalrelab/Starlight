@@ -4,6 +4,7 @@ import { useMutation } from "@tanstack/react-query";
 import { useNavigate } from "@tanstack/react-router";
 import { createContext, type ReactNode, use, useState } from "react";
 import { chatDraft, discardDraftChat } from "#renderer/features/agent/chat-drafts.ts";
+import { formatChats } from "#renderer/features/agent/format-chats.ts";
 import { newChatLink } from "#renderer/features/navigation/chat-links.ts";
 import { useStarlight } from "#renderer/lib/context.ts";
 import { formatCount } from "#renderer/lib/format.ts";
@@ -49,17 +50,13 @@ const DeleteChatsDialog = ({ title, chats, drafts, favorites = 0, open, onOpenCh
     },
     onError: (error, requested) => toastUndeleted(requested.length, error.message),
   });
-  const counts = [
-    ...(chats.length > 0 ? [formatCount(chats.length, "chat")] : []),
-    ...(drafts.length > 0 ? [formatCount(drafts.length, "draft")] : []),
-  ];
 
   return (
     <ConfirmDialog
       open={open}
       onOpenChange={onOpenChange}
       action={actionOf(chats.length, drafts.length)}
-      subject={title ?? counts.join(" and ")}
+      subject={title ?? formatChats(chats.length, drafts.length)}
       message={messageOf(chats.length, favorites)}
       icon={Delete02Icon}
       onConfirm={async () => {

@@ -542,7 +542,9 @@ const createMutations = (client: StarlightClient, queryClient: QueryClient, quer
   deleteProject: () =>
     mutationOptions({
       mutationFn: (projectId: string) => client.projects.remove(projectId),
-      onSuccess: (_, projectId) => {
+      onSettled: (deleted, _error, projectId) => {
+        if (!deleted) return;
+        for (const id of deleted) queryClient.removeQueries(queries.chat(id));
         queryClient.setQueryData(queries.projects().queryKey, (list) =>
           list?.filter(({ id }) => id !== projectId),
         );
@@ -550,10 +552,7 @@ const createMutations = (client: StarlightClient, queryClient: QueryClient, quer
         queryClient.removeQueries({ queryKey: directoryKey(projectId) });
         queryClient.removeQueries({ queryKey: filtersKey(projectId) });
         queryClient.removeQueries(queries.favorites(projectId));
-        return Promise.all([
-          queryClient.invalidateQueries(queries.chats()),
-          queryClient.invalidateQueries({ queryKey: chatKey }),
-        ]);
+        return queryClient.invalidateQueries(queries.chats());
       },
     }),
 

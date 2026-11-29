@@ -12,9 +12,10 @@ import {
   VersionConflict,
   type WriteError,
 } from "@starlight/contracts";
-import { Context, Effect, Layer, Option, RcMap, Semaphore } from "effect";
+import { Context, Effect, Layer, Option } from "effect";
 import { EntryIndex } from "./entry-index.ts";
 import { Catalog } from "./catalog.ts";
+import { makeExclusively } from "./exclusively.ts";
 import { probedFormats, processedFormats } from "./facts.ts";
 import { AuditLog, CurrentActor, FileTokens, Renditions, type SourceEntry, versionOf } from "./ports.ts";
 import { type MountedEntry, Projects } from "./projects.ts";
@@ -52,14 +53,10 @@ export class Files extends Context.Service<
       const index = yield* EntryIndex;
       const audit = yield* AuditLog;
       const renditions = yield* Renditions;
-      const locks = yield* RcMap.make({ lookup: (_file: FileIdentity) => Semaphore.make(1) });
+      const exclusively = yield* makeExclusively<FileIdentity>();
 
       const oneAtATime = <A, E, R>({ ref, entry }: MountedEntry, use: Effect.Effect<A, E, R>) =>
-        Effect.scoped(
-          Effect.flatMap(RcMap.get(locks, { source: ref.source, key: entry.key }), (lock) =>
-            lock.withPermit(use),
-          ),
-        );
+        exclusively({ source: ref.source, key: entry.key }, use);
 
       const bind = Effect.fnUntraced(function* ({ mount, driver, ref: file, entry }: MountedEntry) {
         const folder = { source: file.source, id: driver.parent(file.id) };

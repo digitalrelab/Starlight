@@ -1,12 +1,17 @@
 import { useSuspenseQuery } from "@tanstack/react-query";
 import { createFileRoute } from "@tanstack/react-router";
+import { Fragment } from "react";
+import { DeleteProject } from "#renderer/features/agent/delete-project.tsx";
 import { ProjectSettings } from "#renderer/features/projects/project-settings.tsx";
 import { SettingsPage } from "#renderer/features/settings/settings-page.tsx";
 import { useStarlight } from "#renderer/lib/context.ts";
 
 export const Route = createFileRoute("/settings/projects/$projectId")({
   loader: ({ context: { queryClient, queries }, params }) =>
-    queryClient.ensureQueryData(queries.project(params.projectId)),
+    Promise.all([
+      queryClient.ensureQueryData(queries.project(params.projectId)),
+      queryClient.ensureQueryData(queries.chats()),
+    ]),
   component: Settings,
 });
 
@@ -16,7 +21,10 @@ function Settings() {
   const { data: project } = useSuspenseQuery(queries.project(projectId));
   return (
     <SettingsPage title={project.name}>
-      <ProjectSettings key={projectId} project={project} />
+      <Fragment key={projectId}>
+        <ProjectSettings project={project} />
+        <DeleteProject project={project} />
+      </Fragment>
     </SettingsPage>
   );
 }
