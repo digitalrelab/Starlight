@@ -29,7 +29,9 @@ export class Cleanups extends Context.Service<
         const remove = handlers.get(cleanup.kind);
         if (!remove) return Effect.void;
         return FiberMap.run(running, cleanup, { onlyIfMissing: true })(
-          limited(cleanup.kind, remove(cleanup.target).pipe(Effect.timeout(TIMEOUT))).pipe(
+          Effect.suspend(() => remove(cleanup.target)).pipe(
+            Effect.timeout(TIMEOUT),
+            (removing) => limited(cleanup.kind, removing),
             Effect.andThen(store.remove(cleanup)),
             Effect.ignoreCause({ log: true }),
           ),
@@ -47,10 +49,10 @@ export class Cleanups extends Context.Service<
 
       return Cleanups.of({
         handle: (kind, remove) =>
-          Effect.andThen(
-            Effect.sync(() => handlers.set(kind, remove)),
-            start,
-          ),
+          Effect.suspend(() => {
+            handlers.set(kind, remove);
+            return start;
+          }),
         start,
       });
     }),
