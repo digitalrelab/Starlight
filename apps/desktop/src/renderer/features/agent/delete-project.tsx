@@ -33,11 +33,6 @@ export const DeleteProject = ({ project }: { readonly project: Project }) => {
   });
   const navigate = useNavigate();
 
-  const onConfirm = async () => {
-    await navigate({ to: "/settings" });
-    remove.mutate(project.id);
-  };
-
   return (
     <Item.Group title="Danger zone">
       <Item.List>
@@ -59,7 +54,10 @@ export const DeleteProject = ({ project }: { readonly project: Project }) => {
         subject={project.name}
         message={messageOf(chatCount, draftCount)}
         icon={Delete02Icon}
-        onConfirm={() => void onConfirm()}
+        onConfirm={async () => {
+          await navigate({ to: "/settings" });
+          remove.mutate(project.id);
+        }}
       />
     </Item.Group>
   );
