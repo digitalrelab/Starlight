@@ -19,8 +19,11 @@ export const ChatView = ({ chatId }: { readonly chatId: string }) => {
   useEffect(() => subscriptions.chat(chatId), [subscriptions, chatId]);
   const { data: detail } = useSuspenseQuery(queries.chat(chatId));
   const send = useMutation(mutations.sendMessage());
-  const stop = useMutation(mutations.stopReply());
-  const setRepositories = useMutation(mutations.setChatRepositories(chatId));
+  const stop = useMutation({ ...mutations.stopReply(), meta: { failure: "Couldn’t stop the reply" } });
+  const setRepositories = useMutation({
+    ...mutations.setChatRepositories(chatId),
+    meta: { failure: "Couldn’t change the repositories" },
+  });
   const { repositories } = detail;
   const { id, projectId, title } = detail.chat;
   const transcript = useRef<TranscriptHandle>(null);

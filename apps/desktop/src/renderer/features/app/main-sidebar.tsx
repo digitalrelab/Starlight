@@ -22,13 +22,12 @@ export const MainSidebar = () => {
       viewportRef={setViewport}
       footer={
         <>
-          {project ? <ProjectSwitcher project={project} createProject={createProject} /> : null}
+          {project ? <ProjectSwitcher project={project} /> : null}
           <SettingsButton />
           <UpdateButton className="ml-auto" />
         </>
       }
     >
-      {createProject.error ? <p className="px-2 text-sm text-danger">{createProject.error.message}</p> : null}
       <div className="flex flex-col gap-1">
         <AgentNavItem />
         {project ? (

@@ -24,10 +24,13 @@ import { DeleteProjectDialog } from "./delete-project-dialog.tsx";
 import { ProjectAvatar } from "./project-avatar.tsx";
 import { forgetPlace } from "./project-memory.ts";
 import { useFolderAction } from "./use-folder-action.ts";
-import { useRenameProject } from "./use-rename-project.ts";
 
 const Name = ({ project }: { readonly project: Project }) => {
-  const rename = useRenameProject(project.id);
+  const { mutations } = useStarlight();
+  const rename = useMutation({
+    ...mutations.renameProject(),
+    meta: { failure: "Couldn’t rename the project" },
+  });
   const [renaming, setRenaming] = useState(false);
   return (
     <Item.Root>
@@ -40,7 +43,7 @@ const Name = ({ project }: { readonly project: Project }) => {
         onOpenChange={setRenaming}
         noun="project"
         value={project.name}
-        onRename={rename}
+        onRename={(name) => rename.mutate({ projectId: project.id, name })}
       />
     </Item.Root>
   );
@@ -48,7 +51,10 @@ const Name = ({ project }: { readonly project: Project }) => {
 
 const IconField = ({ project }: { readonly project: Project }) => {
   const { mutations } = useStarlight();
-  const setIcon = useMutation(mutations.setProjectIcon());
+  const setIcon = useMutation({
+    ...mutations.setProjectIcon(),
+    meta: { failure: "Couldn’t change the icon" },
+  });
   return (
     <Item.Root>
       <Item.Title>Icon</Item.Title>
@@ -65,7 +71,10 @@ const IconField = ({ project }: { readonly project: Project }) => {
 
 const Folder = ({ projectId, mount }: { readonly projectId: string; readonly mount: Mount }) => {
   const { mutations } = useStarlight();
-  const remove = useMutation(mutations.removeMount(projectId));
+  const remove = useMutation({
+    ...mutations.removeMount(projectId),
+    meta: { failure: "Couldn’t remove the folder" },
+  });
   const [removing, setRemoving] = useState(false);
   return (
     <Item.Root>
@@ -104,7 +113,7 @@ const Folder = ({ projectId, mount }: { readonly projectId: string; readonly mou
 
 const Folders = ({ project }: { readonly project: Project }) => {
   const { mutations } = useStarlight();
-  const add = useFolderAction(mutations.addMount(project.id));
+  const add = useFolderAction("Couldn’t add the folder", mutations.addMount(project.id));
   return (
     <Item.Group title="Folders">
       <Item.List>
@@ -118,7 +127,6 @@ const Folders = ({ project }: { readonly project: Project }) => {
           </Button>
         </Item.Root>
       </Item.List>
-      {add.error ? <p className="px-4 text-sm text-danger">{add.error.message}</p> : null}
     </Item.Group>
   );
 };

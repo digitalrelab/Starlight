@@ -41,7 +41,16 @@ export const endNaming = (naming: Naming) => {
   if (isNaming(naming)) store.set(null);
 };
 
-export const useNaming = (place: EntryRef | null, entries: ReadonlyArray<Entry> | undefined) => {
+export const useNaming = (place: EntryRef | null) => {
+  const key = directoryKey(place);
+  return useStore(store, (naming) => (naming?.place === key ? naming : null));
+};
+
+export const useNamingCleanup = (
+  place: EntryRef | null,
+  naming: Naming | null,
+  entries: ReadonlyArray<Entry> | undefined,
+) => {
   const { mutations } = useStarlight();
   const isSaving = useIsMutating({ mutationKey: mutations.nameEntry().mutationKey }) > 0;
   const key = directoryKey(place);
@@ -51,12 +60,9 @@ export const useNaming = (place: EntryRef | null, entries: ReadonlyArray<Entry> 
     },
     [key],
   );
-  const latest = useStore(store);
-  const naming = latest?.place === key ? latest : null;
   const target = naming?.target ? entryKey(naming.target) : null;
   const isGone = target !== null && entries?.every(({ ref }) => entryKey(ref) !== target);
   useEffect(() => {
     if (naming && isGone && !isSaving) endNaming(naming);
   }, [naming, isGone, isSaving]);
-  return naming;
 };

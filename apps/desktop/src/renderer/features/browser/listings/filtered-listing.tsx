@@ -2,6 +2,7 @@ import { FilterRemoveIcon } from "@hugeicons-pro/core-stroke-rounded";
 import type { EntryRef, FilterRequest } from "@starlight/client";
 import { Button, Menu } from "@starlight/ui";
 import { DirectoryView } from "#renderer/features/browser/directory-view.tsx";
+import { useNaming } from "#renderer/features/browser/naming/session.ts";
 import type { Contents } from "#renderer/features/files/contents.ts";
 import { useFilteredContents, useWithOpened } from "./filtered-contents.ts";
 import type { ListingProps } from "./types.ts";
@@ -37,6 +38,7 @@ export const FilteredListing = ({
 }: Props) => {
   const projectId = project.id;
   const contents = useFilteredContents({ projectId, directory, name, depth: trail.length, request });
+  const naming = useNaming(directory);
   return (
     <>
       {layout.component ? (
@@ -45,6 +47,7 @@ export const FilteredListing = ({
           projectId={projectId}
           directory={directory}
           contents={contents}
+          naming={naming}
           layout={layout.component}
           sort={sort}
           shown={file}

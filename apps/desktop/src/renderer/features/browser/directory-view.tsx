@@ -15,6 +15,7 @@ import { itemIndexAt } from "./layouts/events.ts";
 import type { LayoutProps } from "./layouts/types.ts";
 import { ListingActions } from "./listing-actions.tsx";
 import { useLatest } from "#renderer/lib/use-latest.ts";
+import type { Naming } from "./naming/session.ts";
 import { useNamingSlot } from "./naming/use-naming-slot.tsx";
 import type { SortControl } from "./sorting.ts";
 import { selectionId, useFollow } from "./selection.ts";
@@ -25,6 +26,7 @@ interface Props {
   readonly projectId: string;
   readonly directory: EntryRef | null;
   readonly contents: Contents;
+  readonly naming: Naming | null;
   readonly layout: ComponentType<LayoutProps>;
   readonly sort: SortControl;
   readonly shown: EntryRef | null;
@@ -38,6 +40,7 @@ export const DirectoryView = ({
   projectId,
   directory,
   contents,
+  naming,
   layout: Layout,
   sort,
   shown,
@@ -54,7 +57,7 @@ export const DirectoryView = ({
 
   const [named, setNamed] = useState<EntryRef | null>(null);
   useFollow(selection, entries, named);
-  const naming = useNamingSlot(projectId, directory, entries, setNamed);
+  const slot = useNamingSlot(projectId, directory, naming, entries, setNamed);
 
   const scope = useLatest({ trailOf, entries, selection });
   const dwell = useDwell(onIntent);
@@ -71,14 +74,14 @@ export const DirectoryView = ({
 
   const listing = (
     <div {...doubleClick.handlers} onClick={onClick} className="flex min-h-0 flex-1 flex-col">
-      {entries.length === 0 && !naming ? (
+      {entries.length === 0 && !slot ? (
         <div className="flex flex-1 items-center justify-center text-subtle">{empty}</div>
       ) : (
         <Layout
           contents={contents}
           sort={sort}
           selection={selection}
-          naming={naming}
+          naming={slot}
           scope={scope}
           onHover={onHover}
           onOpen={onOpen}

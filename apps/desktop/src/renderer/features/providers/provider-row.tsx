@@ -50,7 +50,10 @@ const SetupRow = ({
 }) => {
   const { mutations } = useStarlight();
   const { mutation, ...labels } = steps[step];
-  const cancel = useMutation(mutations.cancelAgentProviderSetup());
+  const cancel = useMutation({
+    ...mutations.cancelAgentProviderSetup(),
+    meta: { failure: "Couldn’t cancel the setup" },
+  });
   return (
     <ConnectionSetupRow
       {...connectionOf(provider)}
