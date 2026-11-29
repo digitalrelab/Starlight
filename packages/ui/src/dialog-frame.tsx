@@ -3,6 +3,7 @@ import { cn } from "cn";
 import type { ComponentProps } from "react";
 import { useFullscreenElement } from "./fullscreen.ts";
 import { scaleMotion } from "./popup.ts";
+import { SteadyContent } from "./steady.tsx";
 
 const timing = "duration-200 data-[ending-style]:duration-150 data-[ending-style]:ease-in";
 
@@ -21,14 +22,17 @@ const popup = cn(
 );
 
 export interface DialogFrameProps extends Omit<ComponentProps<typeof Dialog.Popup>, "className"> {
+  readonly open: boolean;
   readonly className: string;
 }
 
-export const DialogFrame = ({ className, ...props }: DialogFrameProps) => (
+export const DialogFrame = ({ open, className, children, ...props }: DialogFrameProps) => (
   <Dialog.Portal container={useFullscreenElement()}>
     <Dialog.Backdrop className={backdrop} />
     <Dialog.Viewport className={viewport}>
-      <Dialog.Popup className={cn(popup, className)} {...props} />
+      <Dialog.Popup className={cn(popup, className)} {...props}>
+        <SteadyContent open={open}>{children}</SteadyContent>
+      </Dialog.Popup>
     </Dialog.Viewport>
   </Dialog.Portal>
 );
