@@ -75,6 +75,8 @@ const linksKey = ["links"] as const;
 
 const linkedEntryKey = [...linksKey, "linked"] as const;
 
+const openedFileKey = [...linkedEntryKey, "opened"] as const;
+
 const untilNextReset = (usage: ReadonlyArray<AgentProviderUsage> | undefined) => {
   const now = Date.now();
   const resets = (usage ?? []).flatMap(({ usage }) =>
@@ -167,6 +169,12 @@ const createQueries = (client: StarlightClient) => ({
     queryOptions({
       queryKey: [...linkedEntryKey, linkBaseKey(base), target],
       queryFn: () => client.references.load(base, target),
+    }),
+
+  openedFile: (ref: EntryRef | null) =>
+    queryOptions({
+      queryKey: [...openedFileKey, ref && entryKey(ref)],
+      queryFn: ref ? () => client.references.load({ _tag: "File", ref }, { _tag: "Entry", ref }) : skipToken,
     }),
 
   referenceSearch: (
@@ -544,7 +552,10 @@ const createMutations = (client: StarlightClient, queryClient: QueryClient, quer
           ? client.entries.rename(request.projectId, request.entry, request.sourceKey, request.name)
           : client.entries.create(request.projectId, request.directory, request.name, request.kind),
       onSettled: (_named, error, { projectId, directory }) => {
-        const refreshed = refreshListings(queryClient, queries, projectId, [directory]);
+        const refreshed = Promise.all([
+          refreshListings(queryClient, queries, projectId, [directory]),
+          queryClient.invalidateQueries({ queryKey: openedFileKey }),
+        ]);
         return error ? undefined : refreshed;
       },
     }),

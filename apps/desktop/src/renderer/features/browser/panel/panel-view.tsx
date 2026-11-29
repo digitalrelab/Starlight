@@ -34,6 +34,7 @@ interface Props {
   readonly directory: EntryRef | null;
   readonly trail: ReadonlyArray<Crumb>;
   readonly shown: EntryRef | null;
+  readonly initialSelection: EntryRef | null;
   readonly onNavigate: (directory: EntryRef | null) => void;
   readonly onOpenFile: (directory: EntryRef, file: EntryRef) => void;
 }
@@ -73,12 +74,22 @@ const useStableControls = (controls: PanelControls): PanelControls => {
   return stable;
 };
 
-export const PanelView = ({ project, directory, trail, shown, onNavigate, onOpenFile }: Props) => {
+export const PanelView = ({
+  project,
+  directory,
+  trail,
+  shown,
+  initialSelection,
+  onNavigate,
+  onOpenFile,
+}: Props) => {
   const projectId = project.id;
   const { queryClient, queries, subscriptions } = useStarlight();
   const [selection] = useState(createSelection);
   const rootRef = useRef<HTMLDivElement>(null);
-  const landing = useRef<Landing>(undefined);
+  const landing = useRef<Landing | undefined>(
+    initialSelection ? { key: entryKey(initialSelection) } : undefined,
+  );
   const wantsFocus = useRef(false);
   const [repeating, setRepeating] = useState(false);
   const cached = useCachedEntries(projectId);

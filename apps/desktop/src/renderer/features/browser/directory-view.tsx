@@ -30,6 +30,7 @@ interface Props {
   readonly layout: ComponentType<LayoutProps>;
   readonly sort: SortControl;
   readonly shown: EntryRef | null;
+  readonly initialSelection: EntryRef | null;
   readonly empty: ReactNode;
   readonly background?: ReactNode;
   readonly onOpen: (entry: Entry) => void;
@@ -44,6 +45,7 @@ export const DirectoryView = ({
   layout: Layout,
   sort,
   shown,
+  initialSelection,
   empty,
   background,
   onOpen,
@@ -55,9 +57,9 @@ export const DirectoryView = ({
   useLayoutEffect(() => selection.setItems(ids), [selection, ids]);
   useFollow(selection, entries, shown);
 
-  const [named, setNamed] = useState<EntryRef | null>(null);
-  useFollow(selection, entries, named);
-  const slot = useNamingSlot(projectId, directory, naming, entries, setNamed);
+  const [followed, setFollowed] = useState(initialSelection);
+  useFollow(selection, entries, followed);
+  const slot = useNamingSlot(projectId, directory, naming, entries, setFollowed);
 
   const scope = useLatest({ trailOf, entries, selection });
   const dwell = useDwell(onIntent);

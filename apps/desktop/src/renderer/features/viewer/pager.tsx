@@ -4,13 +4,13 @@ import { IconButton, type IconButtonProps } from "@starlight/ui";
 export const PREVIOUS_SHORTCUT = ["ArrowLeft"];
 export const NEXT_SHORTCUT = ["ArrowRight"];
 
-interface Props {
+export interface PagerProps {
   readonly onPrevious: (() => void) | undefined;
   readonly onNext: (() => void) | undefined;
   readonly size?: IconButtonProps["size"];
 }
 
-export const Pager = ({ onPrevious, onNext, size = "md" }: Props) => (
+export const Pager = ({ onPrevious, onNext, size = "md" }: PagerProps) => (
   <>
     <IconButton
       label="Previous"

@@ -1,4 +1,4 @@
-import type { ChatMessage, Draft } from "@starlight/client";
+import type { ChatMessage, Draft, FileId } from "@starlight/client";
 import { ScrollArea } from "@starlight/ui";
 import { useVirtualizer } from "@tanstack/react-virtual";
 import { type Ref, useEffect, useImperativeHandle, useRef, useState } from "react";
@@ -21,15 +21,16 @@ interface Props {
   readonly messages: ReadonlyArray<ChatMessage>;
   readonly draft: Draft | null;
   readonly projectId: string | null;
+  readonly onOpenImage: (image: FileId) => void;
   readonly className: string;
   readonly ref: Ref<TranscriptHandle>;
 }
 
-export const Transcript = ({ chatId, messages, draft, projectId, className, ref }: Props) => {
+export const Transcript = ({ chatId, messages, draft, projectId, onOpenImage, className, ref }: Props) => {
   const viewport = useRef<HTMLDivElement>(null);
   const renderLink = referenceLinks(projectId).render;
   const renderEmbed = pictureEmbeds(projectId);
-  const renderImage = generatedImages(chatId, projectId);
+  const renderImage = generatedImages(chatId, projectId, onOpenImage);
   const rows: ReadonlyArray<Pick<ChatMessage, "id" | "role" | "parts">> = [
     ...messages,
     ...(draft ? [{ id: draft.id, role: "assistant" as const, parts: draft.parts }] : []),
