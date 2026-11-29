@@ -61,7 +61,7 @@ interface Props {
   readonly items: ReadonlyArray<ChatListItem>;
   readonly sectionOf: SectionOf;
   readonly firstSection?: string;
-  readonly projectNameOf?: (projectId: string | null) => string | undefined;
+  readonly projectNameOf?: (projectId: string) => string | undefined;
 }
 
 export const ChatList = ({ viewport, items: latest, sectionOf, firstSection, projectNameOf }: Props) => {

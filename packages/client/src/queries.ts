@@ -514,10 +514,7 @@ const createMutations = (client: StarlightClient, queryClient: QueryClient, quer
   createProject: () =>
     mutationOptions({
       mutationFn: (root: EntryRef) => client.projects.create(root),
-      onSuccess: (project) => {
-        cacheProject(queryClient, queries, project);
-        return queryClient.invalidateQueries(queries.chats());
-      },
+      onSuccess: (project) => cacheProject(queryClient, queries, project),
     }),
 
   renameProject: () =>

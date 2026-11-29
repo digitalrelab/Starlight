@@ -569,20 +569,6 @@ export const migrations = Migrator.fromRecord({
   }),
   "0036_chats_need_projects": Effect.gen(function* () {
     const sql = yield* SqlClient.SqlClient;
-    yield* sql`
-      UPDATE chats SET project_id = (
-        SELECT p.id FROM projects p
-        LEFT JOIN chats c ON c.project_id = p.id
-        GROUP BY p.id
-        ORDER BY max(c.updated_at) DESC, p.created_at DESC
-        LIMIT 1
-      )
-      WHERE project_id IS NULL
-    `;
-    yield* sql`
-      CREATE TRIGGER projects_inserted AFTER INSERT ON projects BEGIN
-        UPDATE chats SET project_id = new.id WHERE project_id IS NULL;
-      END
-    `;
+    yield* sql`DELETE FROM chats WHERE project_id IS NULL`;
   }),
 });

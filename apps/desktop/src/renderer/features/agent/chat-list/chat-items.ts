@@ -4,7 +4,7 @@ import type { DraftChat } from "#renderer/features/agent/chat-drafts.ts";
 
 interface ItemBase {
   readonly id: string;
-  readonly projectId: string | null;
+  readonly projectId: string;
   readonly at: number;
 }
 

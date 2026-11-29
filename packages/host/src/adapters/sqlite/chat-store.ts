@@ -71,7 +71,7 @@ export const SqliteChatStoreLive = Layer.effect(ChatStore)(
       Request: Schema.Struct({ query: Schema.String, limit: Schema.Number }),
       Result: ChatRow,
       execute: ({ query, limit }) =>
-        sql`SELECT * FROM chats WHERE project_id IS NOT NULL AND title LIKE ${containing(query)} ESCAPE '\\' ORDER BY updated_at DESC LIMIT ${limit}`,
+        sql`SELECT * FROM chats WHERE title LIKE ${containing(query)} ESCAPE '\\' ORDER BY updated_at DESC LIMIT ${limit}`,
     });
 
     const list = SqlSchema.findAll({
@@ -82,7 +82,6 @@ export const SqliteChatStoreLive = Layer.effect(ChatStore)(
           SELECT 1 FROM favorites WHERE project_id = chats.project_id AND chat_id = chats.id
         ) AS favorite
         FROM chats
-        WHERE project_id IS NOT NULL
         ORDER BY created_at
       `,
     });
@@ -90,7 +89,7 @@ export const SqliteChatStoreLive = Layer.effect(ChatStore)(
     const findChat = SqlSchema.findOneOption({
       Request: ChatId,
       Result: ChatRow,
-      execute: (id) => sql`SELECT * FROM chats WHERE id = ${id} AND project_id IS NOT NULL`,
+      execute: (id) => sql`SELECT * FROM chats WHERE id = ${id}`,
     });
 
     const findMessages = SqlSchema.findAll({
