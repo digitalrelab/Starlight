@@ -3,6 +3,7 @@ import { Effect } from "effect";
 import { Migrator, SqlClient, type SqlError } from "effect/sql";
 import { BATCH_SIZE } from "./batched.ts";
 import { wordsOf } from "./entry-words.ts";
+import { sortNameOf } from "./sort-name.ts";
 import { insertSwatches } from "./swatches.ts";
 
 export const migrations = Migrator.fromRecord({
@@ -482,5 +483,28 @@ export const migrations = Migrator.fromRecord({
     yield* sql`ALTER TABLE chats ADD COLUMN status TEXT NOT NULL DEFAULT 'idle'`;
     yield* sql`DROP INDEX chats_by_project`;
     yield* sql`CREATE INDEX chats_by_project ON chats (project_id, created_at)`;
+  }),
+  "0031_sort_names": Effect.gen(function* () {
+    const sql = yield* SqlClient.SqlClient;
+    yield* sql`ALTER TABLE entries ADD COLUMN sort_name TEXT NOT NULL DEFAULT ''`;
+    const backfill = (after: number): Effect.Effect<void, SqlError.SqlError> =>
+      Effect.flatMap(
+        sql<{ readonly row: number; readonly name: string }>`
+          SELECT rowid AS row, name FROM entries WHERE rowid > ${after} ORDER BY rowid LIMIT ${BATCH_SIZE}
+        `,
+        (entries) => {
+          const last = entries.at(-1);
+          if (!last) return Effect.void;
+          const named = entries.map(({ row, name }) => ({ row, name: sortNameOf(name) }));
+          return sql`
+            UPDATE entries SET sort_name = named.value ->> 'name'
+            FROM json_each(${JSON.stringify(named)}) AS named
+            WHERE entries.rowid = named.value ->> 'row'
+          `.pipe(Effect.andThen(backfill(last.row)));
+        },
+      );
+    yield* backfill(0);
+    yield* sql`CREATE INDEX entries_by_name ON entries (sort_name)`;
+    yield* sql`CREATE INDEX entries_by_size ON entries (size)`;
   }),
 });

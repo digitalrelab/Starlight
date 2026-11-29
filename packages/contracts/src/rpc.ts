@@ -18,6 +18,7 @@ import {
   ChatSummary,
   ModelUnavailable,
 } from "./chat.ts";
+import { Condition } from "./condition.ts";
 import { DiskUsage } from "./disk.ts";
 import { LocatedEntry } from "./location.ts";
 import { LinkBase, Reference } from "./reference.ts";
@@ -35,10 +36,12 @@ import {
   ProjectNotFound,
 } from "./errors.ts";
 import { Favorite, FavoriteError } from "./favorite.ts";
+import { FilteredPage, FilterQuery } from "./filter.ts";
 import { GitHubDeviceCode, GitHubStatus, GitSetupFailed, GitStatus } from "./git.ts";
 import { EntryRef, ProjectId, SourceKey } from "./ids.ts";
 import { IgnorePattern } from "./ignore.ts";
 import { FileDetails, FileSource, FileVersion, Media, MediaUpdate } from "./media.ts";
+import { PropertyKey } from "./property.ts";
 import { Repository, RepositoryId, TrustedRepository } from "./repository.ts";
 import { EntryMatch, ReferenceMatch, SearchQuery } from "./search.ts";
 import { UpdateChanges, UpdaterState } from "./update.ts";
@@ -142,6 +145,20 @@ export class HostRpcs extends RpcGroup.make(
   Rpc.make("SearchEntries", {
     payload: { query: SearchQuery, projectId: Schema.NullOr(ProjectId) },
     success: Schema.Array(EntryMatch),
+  }),
+  Rpc.make("FilterEntries", {
+    payload: { ...DirectoryRequest, query: FilterQuery },
+    success: FilteredPage,
+    error: DirectoryError,
+  }),
+  Rpc.make("ListPresentProperties", {
+    payload: {
+      ...DirectoryRequest,
+      where: Schema.NullOr(Condition),
+      includeHidden: Schema.Boolean,
+    },
+    success: Schema.Array(PropertyKey),
+    error: DirectoryError,
   }),
   Rpc.make("LocateEntry", {
     payload: { ref: EntryRef },

@@ -1,54 +1,22 @@
-import { EntryId, EntryKind, EntryRef, FileId, SearchQuery, SourceId, SourceKey } from "@starlight/contracts";
-import { EntryStore, type FoundEntry, type StoredEntry, type UncatalogedEntry } from "@starlight/core";
+import { EntryId, FileId, SourceId } from "@starlight/contracts";
+import { EntryStore, type StoredEntry, type UncatalogedEntry } from "@starlight/core";
 import { Array as Arr, Effect, Layer, Option, Schema } from "effect";
 import { SqlClient, SqlSchema } from "effect/sql";
 import { BATCH_SIZE, batched } from "./batched.ts";
-import { matches, requirementsOf } from "./conditions.ts";
-import { matchName, wordsOf } from "./entry-words.ts";
-import { rankedByColor } from "./swatches.ts";
+import { visible } from "./conditions.ts";
+import { listEntries, presentProperties } from "./entry-listing.ts";
+import { ENTRY_COLUMNS, EntryRow, toEntry } from "./entry-rows.ts";
+import { searchEntries } from "./entry-search.ts";
+import { wordsOf } from "./entry-words.ts";
+import { sortNameOf } from "./sort-name.ts";
 
-const Row = Schema.Struct({
-  id: EntryId,
-  key: SourceKey,
-  name: Schema.String,
-  kind: EntryKind,
-  size: Schema.Number,
-  created_at: Schema.Number,
-  modified_at: Schema.Number,
-  hidden: Schema.BooleanFromBit,
-  ignored: Schema.BooleanFromBit,
-  file_id: Schema.NullOr(FileId),
-});
-
-const COLUMNS = "id, key, name, kind, size, created_at, modified_at, hidden, ignored, file_id";
-
-const toEntry = (row: typeof Row.Type): StoredEntry => ({
-  id: row.id,
-  key: row.key,
-  name: row.name,
-  kind: row.kind,
-  size: row.size,
-  createdAt: row.created_at,
-  modifiedAt: row.modified_at,
-  hidden: row.hidden,
-  ignored: row.ignored,
-  fileId: row.file_id,
-});
-
-const Found = Schema.Struct({ ...Row.fields, source: SourceId });
-
-const toFound = (row: typeof Found.Type): FoundEntry => ({ ...toEntry(row), source: row.source });
-
-const Uncataloged = Schema.Struct({ ...Row.fields, parent: EntryId, cataloged: Schema.Number });
+const Uncataloged = Schema.Struct({ ...EntryRow.fields, parent: EntryId, cataloged: Schema.Number });
 
 const Removed = Schema.Struct({ file_id: Schema.NullOr(FileId) });
 
 export const SqliteEntryStoreLive = Layer.effect(EntryStore)(
   Effect.gen(function* () {
     const sql = yield* SqlClient.SqlClient;
-    const visible = (includeHidden: boolean) =>
-      includeHidden ? sql`ignored = 0` : sql`ignored = 0 AND concealed = 0`;
-
     const inBatches = batched(sql);
 
     const roots = SqlSchema.findAll({
@@ -62,16 +30,16 @@ export const SqliteEntryStoreLive = Layer.effect(EntryStore)(
 
     const find = SqlSchema.findOneOption({
       Request: Schema.Struct({ source: Schema.String, id: Schema.String }),
-      Result: Row,
+      Result: EntryRow,
       execute: ({ source, id }) =>
-        sql`SELECT ${sql.literal(COLUMNS)} FROM entries WHERE source = ${source} AND id = ${id}`,
+        sql`SELECT ${sql.literal(ENTRY_COLUMNS)} FROM entries WHERE source = ${source} AND id = ${id}`,
     });
 
     const findMoved = SqlSchema.findOneOption({
       Request: Schema.Struct({ source: Schema.String, from: Schema.String }),
-      Result: Row,
+      Result: EntryRow,
       execute: ({ source, from }) => sql`
-        SELECT ${sql.literal(COLUMNS)} FROM entries
+        SELECT ${sql.literal(ENTRY_COLUMNS)} FROM entries
         WHERE (source, file_id, created_at) = (
           SELECT source, file_id, created_at FROM former_paths WHERE source = ${source} AND id = ${from}
         )
@@ -80,65 +48,27 @@ export const SqliteEntryStoreLive = Layer.effect(EntryStore)(
 
     const children = SqlSchema.findAll({
       Request: Schema.Struct({ source: Schema.String, directory: Schema.String }),
-      Result: Row,
+      Result: EntryRow,
       execute: ({ source, directory }) =>
-        sql`SELECT ${sql.literal(COLUMNS)} FROM entries WHERE source = ${source} AND parent = ${directory}`,
+        sql`SELECT ${sql.literal(ENTRY_COLUMNS)} FROM entries WHERE source = ${source} AND parent = ${directory}`,
     });
 
     const withKeys = SqlSchema.findAll({
       Request: Schema.Struct({ source: Schema.String, keys: Schema.Array(Schema.String) }),
-      Result: Row,
+      Result: EntryRow,
       execute: ({ source, keys }) => sql`
-        SELECT ${sql.literal(COLUMNS)} FROM entries
+        SELECT ${sql.literal(ENTRY_COLUMNS)} FROM entries
         WHERE source = ${source} AND file_id IS NOT NULL AND key IN ${sql.in(keys)}
       `,
     });
 
     const visibleWithKey = SqlSchema.findAll({
       Request: Schema.Struct({ source: Schema.String, key: Schema.String }),
-      Result: Row,
+      Result: EntryRow,
       execute: ({ source, key }) => sql`
-        SELECT ${sql.literal(COLUMNS)} FROM entries
-        WHERE source = ${source} AND key = ${key} AND ${visible(false)}
+        SELECT ${sql.literal(ENTRY_COLUMNS)} FROM entries
+        WHERE source = ${source} AND key = ${key} AND ${visible(sql, false)}
       `,
-    });
-
-    const inside = (roots: ReadonlyArray<typeof EntryRef.Encoded>) => sql`
-      (source, parent) IN (
-        WITH RECURSIVE folders (source, id) AS (
-          SELECT value ->> 'source', value ->> 'id' FROM json_each(${JSON.stringify(roots)})
-          UNION
-          SELECT entries.source, entries.id
-          FROM entries JOIN folders ON entries.source = folders.source AND entries.parent = folders.id
-          WHERE entries.kind = 'directory'
-        )
-        SELECT source, id FROM folders
-      )
-    `;
-
-    const search = SqlSchema.findAll({
-      Request: Schema.Struct({
-        ...SearchQuery.fields,
-        within: Schema.NullOr(Schema.Array(EntryRef)),
-      }),
-      Result: Found,
-      execute: ({ text, where, within, includeHidden, limit }) => {
-        const name = text === "" ? null : matchName(sql, text);
-        const required = where ? requirementsOf(where) : [];
-        const ranking = name ? undefined : required.find((each) => each._tag === "Color");
-        return sql`
-          SELECT source, ${sql.literal(COLUMNS)}
-          FROM entries ${ranking ? sql`JOIN (${rankedByColor(sql, ranking.color)}) AS colored USING (file_id)` : sql.literal("")}
-          WHERE ${sql.and([
-            visible(includeHidden),
-            ...(name ? [name.matching] : []),
-            ...(within ? [inside(within)] : []),
-            ...required.filter((each) => each !== ranking).map((each) => matches(sql, each)),
-          ])}
-          ORDER BY ${name?.order ?? (ranking ? sql`colored.relevance` : sql`modified_at DESC`)}
-          LIMIT ${limit}
-        `;
-      },
     });
 
     const uncataloged = SqlSchema.findAll({
@@ -152,7 +82,7 @@ export const SqliteEntryStoreLive = Layer.effect(EntryStore)(
       }),
       Result: Uncataloged,
       execute: ({ source, version, after, limit }) => sql`
-        SELECT parent, cataloged, ${sql.literal(COLUMNS)} FROM entries
+        SELECT parent, cataloged, ${sql.literal(ENTRY_COLUMNS)} FROM entries
         WHERE source = ${source} AND kind = 'file' AND ignored = 0 AND concealed = 0 AND cataloged < ${version}
         ${after ? sql`AND (cataloged, parent, id) > (${after.cataloged}, ${after.parent}, ${after.id})` : sql.literal("")}
         ORDER BY cataloged, parent, id
@@ -232,6 +162,7 @@ export const SqliteEntryStoreLive = Layer.effect(EntryStore)(
                   ignored: entry.ignored ? 1 : 0,
                   concealed: concealed(entry) ? 1 : 0,
                   words: wordsOf(entry.name),
+                  sort_name: sortNameOf(entry.name),
                   file_id: entry.fileId,
                 })),
               )}
@@ -247,6 +178,7 @@ export const SqliteEntryStoreLive = Layer.effect(EntryStore)(
                 ignored = excluded.ignored,
                 concealed = excluded.concealed,
                 words = excluded.words,
+                sort_name = excluded.sort_name,
                 file_id = COALESCE(entries.file_id, excluded.file_id),
                 cataloged = CASE
                   WHEN entries.size = excluded.size AND entries.modified_at = excluded.modified_at THEN entries.cataloged
@@ -273,7 +205,9 @@ export const SqliteEntryStoreLive = Layer.effect(EntryStore)(
             }
           }),
         ),
-      search: (query) => search(query).pipe(Effect.map(Arr.map(toFound)), Effect.orDie),
+      search: (query) => Effect.orDie(searchEntries(sql, query)),
+      list: (query) => Effect.orDie(listEntries(sql, query)),
+      presentProperties: (filter) => Effect.orDie(presentProperties(sql, filter)),
       remove: (source, ids, keep) =>
         sql
           .withTransaction(
