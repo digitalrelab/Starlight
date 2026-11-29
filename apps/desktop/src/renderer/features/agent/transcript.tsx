@@ -1,6 +1,6 @@
 import type { ChatMessage, Draft, FileId } from "@starlight/client";
 import { ScrollArea } from "@starlight/ui";
-import { useVirtualizer } from "@tanstack/react-virtual";
+import { observeElementRect, type Rect, useVirtualizer, type Virtualizer } from "@tanstack/react-virtual";
 import { memo, type Ref, useEffect, useImperativeHandle, useLayoutEffect, useRef, useState } from "react";
 import { referenceLinks } from "#renderer/features/references/reference-link.tsx";
 import { glide } from "#renderer/lib/glide.ts";
@@ -50,6 +50,19 @@ const useHold = (lastId: string | null, idle: boolean) => {
   return { held: heldAt === lastId, hold };
 };
 
+type TranscriptVirtualizer = Virtualizer<HTMLDivElement, Element>;
+
+const stayAtEnd = (virtualizer: TranscriptVirtualizer, lostHeight: number) => {
+  if (virtualizer.getDistanceFromEnd() - lostHeight <= AT_END_WITHIN_PX) virtualizer.scrollToEnd();
+};
+
+const observeViewport = (virtualizer: TranscriptVirtualizer, onChange: (rect: Rect) => void) =>
+  observeElementRect(virtualizer, (rect) => {
+    const lostHeight = (virtualizer.scrollRect?.height ?? 0) - rect.height;
+    onChange(rect);
+    if (lostHeight > 0) stayAtEnd(virtualizer, lostHeight);
+  });
+
 interface Props {
   readonly chatId: string;
   readonly messages: ReadonlyArray<ChatMessage>;
@@ -84,6 +97,7 @@ export const Transcript = ({
   const virtualizer = useVirtualizer({
     count: rows.length,
     getScrollElement: () => viewport.current,
+    observeElementRect: observeViewport,
     getItemKey: (index) => rows[index]?.id ?? index,
     estimateSize: () => ESTIMATED_MESSAGE_HEIGHT,
     gap: MESSAGE_GAP,
@@ -103,8 +117,7 @@ export const Transcript = ({
     lastCovered.current = coveredHeight;
     if (coveredHeight === previous || !viewport.current || !content.current) return;
     const scrolledFrom = virtualizer.scrollOffset ?? 0;
-    const added = (coveredHeight ?? 0) - (previous ?? 0);
-    if (virtualizer.getDistanceFromEnd() - added <= AT_END_WITHIN_PX) virtualizer.scrollToEnd();
+    stayAtEnd(virtualizer, (coveredHeight ?? 0) - (previous ?? 0));
     if (previous !== null) glide(content.current, viewport.current.scrollTop - scrolledFrom, "add");
   }, [coveredHeight, virtualizer]);
 
