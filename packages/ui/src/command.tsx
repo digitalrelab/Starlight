@@ -4,6 +4,7 @@ import { matchSorter, rankings } from "match-sorter";
 import { createContext, type ReactNode, use } from "react";
 import { dialogOption, dialogRows } from "./dialog.ts";
 import { DialogFrame } from "./dialog-frame.tsx";
+import { groupLabel } from "./group-label.ts";
 import { ItemHint, ItemLeading } from "./list.tsx";
 import { ScrollArea } from "./scroll-area.tsx";
 import { useSteady } from "./steady.tsx";
@@ -82,7 +83,7 @@ const Root = ({ placeholder, query, onQueryChange, groups, onActivate }: RootPro
       <Autocomplete.List className={cn(dialogRows, "empty:hidden")}>
         {(group: CommandGroup) => (
           <Autocomplete.Group key={group.label} items={group.items} className="flex flex-col gap-0.5">
-            <Autocomplete.GroupLabel className="flex h-8 items-center px-dialog-row text-xs font-medium text-subtle">
+            <Autocomplete.GroupLabel className={cn("flex h-8 items-center px-dialog-row", groupLabel)}>
               {group.label}
             </Autocomplete.GroupLabel>
             <Autocomplete.Collection>
