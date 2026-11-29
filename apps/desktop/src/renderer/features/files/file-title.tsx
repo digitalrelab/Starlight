@@ -1,5 +1,6 @@
 import type { Entry, EntryRef } from "@starlight/client";
 import { cn } from "@starlight/ui";
+import { notifyManager } from "@tanstack/react-query";
 import { useState } from "react";
 import { useEntryMedia } from "./directory-media.ts";
 import { EntryIcon } from "./entry-icon.tsx";
@@ -29,7 +30,7 @@ export const FileTitle = ({ projectId, directory, entry, className, finalFocus }
           directory={directory}
           draft={{ ...renameDraft(editing), target: entry.ref }}
           className={cn(NAME_BOX, "flex-initial bg-neutral field-sizing-content")}
-          onEnd={() => setEditing(null)}
+          onEnd={notifyManager.batchCalls(() => setEditing(null))}
           finalFocus={finalFocus}
         />
       ) : (
