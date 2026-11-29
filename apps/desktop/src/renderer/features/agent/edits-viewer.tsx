@@ -61,7 +61,7 @@ export const EditsViewer = ({ chat, messages, item, onShow, onClose }: Props) =>
               icon={File02Icon}
               onClick={() => onShow({ _tag: "File", ref: opened.entry.ref })}
             />
-            <RevealButton file={opened.entry.ref} location={opened.location} />
+            {opened.browsable ? <RevealButton file={opened.entry.ref} location={opened.location} /> : null}
           </>
         ) : null
       }

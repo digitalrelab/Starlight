@@ -20,16 +20,16 @@ const fileView = (linked: LinkedEntry | null | undefined) => {
   if (!linked?.location || !folder) {
     return { children: <Notice kind="other">This file isn’t available</Notice> };
   }
-  const { entry, location, token } = linked;
+  const { entry, location, browsable, token } = linked;
   const view = entryView({ projectId: location.project, folder, entry, token });
   return {
     ...view,
-    actions: (
+    actions: browsable ? (
       <>
         <RevealButton file={entry.ref} location={location} />
         {view.actions}
       </>
-    ),
+    ) : null,
   };
 };
 

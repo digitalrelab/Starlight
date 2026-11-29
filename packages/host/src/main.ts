@@ -58,6 +58,7 @@ const databasePath = requireEnv("STARLIGHT_DATABASE_PATH");
 const agentDir = requireEnv("STARLIGHT_AGENT_PATH");
 mkdirSync(agentDir, { recursive: true });
 const imagesDir = requireEnv("STARLIGHT_IMAGES_PATH");
+const worktreesDir = requireEnv("STARLIGHT_WORKTREES_PATH");
 const fileKey = Buffer.from(requireEnv("STARLIGHT_FILE_KEY"), "hex");
 delete process.env["STARLIGHT_FILE_KEY"];
 
@@ -90,7 +91,7 @@ const AgentProviderDriversLive = Layer.succeed(AgentProviderDrivers)(
 );
 
 const RepositoryDriversLive = Layer.effect(RepositoryDrivers)(
-  Effect.map(makeGitRepositories, (driver) => new Map([[LocalSource, driver]])),
+  Effect.map(makeGitRepositories(worktreesDir), (driver) => new Map([[LocalSource, driver]])),
 );
 
 const IdGeneratorLive = Layer.succeed(IdGenerator)({ next: Effect.sync(randomUUID) });

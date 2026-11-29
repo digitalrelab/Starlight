@@ -128,12 +128,14 @@ export class References extends Context.Service<
           const driver = yield* projects.driverFor(requested.source);
           const ref = yield* follow(driver, requested);
           const found = yield* driver.stat(ref.id);
-          const owner = ownerOf(yield* projects.list, driver, ref);
+          const copy = ownerOf(yield* projects.copies, driver, ref);
+          const owner = copy ?? ownerOf(yield* projects.list, driver, ref);
           const fileId = owner && found.kind === "file" ? yield* fileIdOf(ref.source, found) : null;
           const entry = toEntry(ref.source, found, fileId);
           return {
             entry,
             location: owner ? locationIn(owner.project, driver, entry) : null,
+            browsable: owner !== undefined && copy === undefined,
             token: fileId ? tokens.issue(ref, { ...found, fileId }) : null,
             trail: owner ? trailAbove(owner, driver, ref) : [],
           };

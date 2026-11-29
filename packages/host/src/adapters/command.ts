@@ -6,9 +6,10 @@ const STDERR_TAIL = 4096;
 
 export const COMMAND_TIMEOUT_MS = 10_000;
 
-interface OutputLimits {
+export interface OutputLimits {
   readonly timeout: number;
   readonly maxBuffer?: number;
+  readonly env?: NodeJS.ProcessEnv;
 }
 
 const execute = (

@@ -24,6 +24,7 @@ import { Repositories } from "./repositories.ts";
 import { EntrySearch } from "./search.ts";
 import { SourceWatch } from "./source-watch.ts";
 import { Usage, UsageSamplerLive } from "./usage.ts";
+import { Worktrees } from "./worktrees.ts";
 
 export * from "./agent-access/approvals.ts";
 export * from "./agent-tools/agent-tools.ts";
@@ -45,6 +46,7 @@ export * from "./repositories.ts";
 export * from "./search.ts";
 export * from "./source-watch.ts";
 export * from "./usage.ts";
+export * from "./worktrees.ts";
 
 export const CoreLive = Layer.mergeAll(
   AgentProviders.layer,
@@ -62,7 +64,7 @@ export const CoreLive = Layer.mergeAll(
       Layer.provide(Approvals.layer),
     ),
   ),
-  Layer.provideMerge(Layer.mergeAll(ChatImages.layer, Cleanups.layer)),
+  Layer.provideMerge(Layer.mergeAll(ChatImages.layer, Cleanups.layer, Worktrees.layer)),
   Layer.provideMerge(Layer.mergeAll(Entries.layer, References.layer)),
   Layer.provideMerge(Links.layer),
   Layer.provideMerge(Files.layer),

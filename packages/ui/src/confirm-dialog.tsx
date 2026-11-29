@@ -14,6 +14,7 @@ export interface ConfirmDialogProps extends Pick<PromptProps, "open" | "onOpenCh
   readonly message: string;
   readonly icon: IconSvgElement;
   readonly onConfirm: () => void;
+  readonly alternative?: { readonly action: string; readonly onConfirm: () => void } | undefined;
 }
 
 export const ConfirmDialog = ({
@@ -25,6 +26,7 @@ export const ConfirmDialog = ({
   message,
   icon,
   onConfirm,
+  alternative,
   finalFocus,
 }: ConfirmDialogProps) => (
   <Prompt role="alertdialog" open={open} onOpenChange={onOpenChange} title={action} finalFocus={finalFocus}>
@@ -46,16 +48,19 @@ export const ConfirmDialog = ({
         <Icon icon={ArrowLeft01Icon} className="text-subtle" />
         Cancel
       </Dialog.Close>
-      <HoldButton
-        className={cn(dialogRow, "text-danger")}
-        onConfirm={() => {
-          onOpenChange(false);
-          onConfirm();
-        }}
-      >
-        <Icon icon={icon} />
-        {`Hold to ${action.charAt(0).toLowerCase()}${action.slice(1)}`}
-      </HoldButton>
+      {[{ action, onConfirm }, ...(alternative ? [alternative] : [])].map((choice) => (
+        <HoldButton
+          key={choice.action}
+          className={cn(dialogRow, "text-danger")}
+          onConfirm={() => {
+            onOpenChange(false);
+            choice.onConfirm();
+          }}
+        >
+          <Icon icon={icon} />
+          {`Hold to ${choice.action.charAt(0).toLowerCase()}${choice.action.slice(1)}`}
+        </HoldButton>
+      ))}
     </div>
   </Prompt>
 );

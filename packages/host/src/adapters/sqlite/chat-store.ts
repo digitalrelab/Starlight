@@ -22,6 +22,7 @@ const containing = (text: string) => `%${text.replace(/[\\%_]/g, "\\$&")}%`;
 const ChatRow = Schema.Struct({
   id: ChatId,
   project_id: ProjectId,
+  worktree_id: Schema.NullOr(ProjectId),
   provider: AgentProviderId,
   model: Schema.NullOr(ModelId),
   effort: Schema.NullOr(Schema.String),
@@ -44,7 +45,7 @@ const decodeUnfinished = Schema.decodeUnknownOption(Schema.Struct({ ...MessageRo
 const toChat = (row: typeof ChatRow.Type): Chat => ({
   id: row.id,
   projectId: row.project_id,
-  workingProjectId: row.project_id,
+  workingProjectId: row.worktree_id ?? row.project_id,
   provider: row.provider,
   model: row.model,
   effort: row.effort,
@@ -84,13 +85,19 @@ export const SqliteChatStoreLive = Layer.effect(ChatStore)(
     });
 
     const insertChat = SqlSchema.findOne({
-      Request: Schema.Struct({ projectId: ProjectId, model: ModelChoice, title: Schema.String }),
+      Request: Schema.Struct({
+        projectId: ProjectId,
+        workingProjectId: ProjectId,
+        model: ModelChoice,
+        title: Schema.String,
+      }),
       Result: ChatRow,
-      execute: ({ projectId, model: { provider, model, effort }, title }) => {
+      execute: ({ projectId, workingProjectId, model: { provider, model, effort }, title }) => {
+        const worktree = workingProjectId === projectId ? null : workingProjectId;
         const now = Date.now();
         return sql`
-          INSERT INTO chats (id, project_id, provider, model, effort, title, created_at, updated_at)
-          VALUES (${randomUUID()}, ${projectId}, ${provider}, ${model}, ${effort}, ${title}, ${now}, ${now})
+          INSERT INTO chats (id, project_id, worktree_id, provider, model, effort, title, created_at, updated_at)
+          VALUES (${randomUUID()}, ${projectId}, ${worktree}, ${provider}, ${model}, ${effort}, ${title}, ${now}, ${now})
           RETURNING *
         `;
       },

@@ -61,7 +61,7 @@ const MentionMenu = ({ active, scope }: MentionMenuProps) => (
   <TriggerMenu active={active} resolution={useMentionChoices(active.query.trim(), scope)} />
 );
 
-export const useMentions = (scope: ReferenceScope) => {
+export const useMentions = (scope: ReferenceScope, linkedProjectId: string | null = null) => {
   const queryClient = useQueryClient();
   const { queries } = useStarlight();
   const [source] = useState<TriggerSource<MentionChoice>>(() => ({
@@ -73,7 +73,7 @@ export const useMentions = (scope: ReferenceScope) => {
       ),
   }));
   const trigger = useTrigger(source);
-  const links = referenceLinks(scope.relativeTo?._tag === "Project" ? scope.relativeTo.id : null);
+  const links = referenceLinks(linkedProjectId);
   const [chips] = useState(() => mentionChips(links.recognizes));
   const [extension] = useState(() => [trigger.extension, chips.extension]);
   return {

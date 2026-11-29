@@ -82,7 +82,7 @@ export class SourceWatch extends Context.Service<
           Stream.unwrap(
             Effect.gen(function* () {
               const driver = yield* projects.driverFor(ref.source);
-              const feed = yield* RcMap.get(feeds, hostOf(driver, ref, yield* projects.list));
+              const feed = yield* RcMap.get(feeds, hostOf(driver, ref, yield* projects.all));
               const subscription = yield* PubSub.subscribe(feed);
               return Stream.fromSubscription(subscription).pipe(
                 Stream.filterMap(within(driver, ref)),

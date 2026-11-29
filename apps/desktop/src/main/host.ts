@@ -6,7 +6,7 @@ import { appData } from "./app-data.ts";
 const MIN_UPTIME_MS = 5_000;
 
 const fork = (env: Readonly<Record<string, string>>) => {
-  const { database, agent, images } = appData();
+  const { database, agent, images, worktrees } = appData();
   return utilityProcess.fork(join(import.meta.dirname, "host.js"), [], {
     serviceName: "Starlight Host",
     stdio: "inherit",
@@ -16,6 +16,7 @@ const fork = (env: Readonly<Record<string, string>>) => {
       STARLIGHT_DATABASE_PATH: database,
       STARLIGHT_AGENT_PATH: agent,
       STARLIGHT_IMAGES_PATH: images,
+      STARLIGHT_WORKTREES_PATH: worktrees,
     },
   });
 };

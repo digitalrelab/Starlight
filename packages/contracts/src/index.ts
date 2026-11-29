@@ -26,3 +26,4 @@ export * from "./repository.ts";
 export * from "./rpc.ts";
 export * from "./search.ts";
 export * from "./update.ts";
+export * from "./worktree.ts";

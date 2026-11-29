@@ -9,11 +9,15 @@ const READ_INSTRUCTIONS = "You can't change the project's files, run commands or
 
 const EDIT_INSTRUCTIONS = `You can also change the project's files with your own tools and run commands. Some changes and commands need the user's OK. If the user refuses one, don't try to do the same thing another way: ask what they want instead. ${GIT_COMMAND_INSTRUCTIONS} ${SECRET_INSTRUCTIONS}`;
 
-const instructionsFor = ({ directory }: AgentChat) =>
+const SEPARATE_INSTRUCTIONS =
+  "This chat works in a separate Git worktree, with its own branch, so it doesn't affect the user's copy of the project. Only change files and run commands in this chat's folders, never in the original repository or its other worktrees. The worktree doesn't have the user's uncommitted changes or ignored files, so its dependencies may need installing.";
+
+const instructionsFor = ({ directory, separate }: AgentChat) =>
   [
     FILE_INSTRUCTIONS,
     GIT_INSTRUCTIONS,
     Option.isSome(directory) ? EDIT_INSTRUCTIONS : READ_INSTRUCTIONS,
+    ...(separate ? [SEPARATE_INSTRUCTIONS] : []),
   ].join(" ");
 
 export class AgentTools extends Context.Service<

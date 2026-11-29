@@ -29,5 +29,5 @@ export const locationLink = (
   { project, directory }: EntryLocation,
 ) => browseLink(project, kind === "directory" ? toDirectorySearch(ref) : toFileSearch(directory, ref));
 
-export const entryLink = ({ entry, location }: LocatedEntry) =>
-  location ? locationLink(entry, location) : undefined;
+export const entryLink = ({ entry, location, browsable }: LocatedEntry) =>
+  location && browsable ? locationLink(entry, location) : undefined;

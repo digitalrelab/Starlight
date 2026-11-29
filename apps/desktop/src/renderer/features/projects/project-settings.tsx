@@ -9,11 +9,14 @@ import {
   Item,
   Menu,
   RenameDialog,
+  Switch,
 } from "@starlight/ui";
-import { useMutation } from "@tanstack/react-query";
+import { useStore } from "@starlight/store";
+import { useMutation, useQuery } from "@tanstack/react-query";
 import { useState } from "react";
 import { KindIcon } from "#renderer/features/files/kind-icon.tsx";
 import { Location } from "#renderer/features/files/location.tsx";
+import { startInCopy } from "./start-in-copy.ts";
 import { useStarlight } from "#renderer/lib/context.ts";
 import { ProjectAvatar } from "./project-avatar.tsx";
 import { forgetPlace } from "./project-memory.ts";
@@ -128,12 +131,34 @@ const Folders = ({ project }: { readonly project: Project }) => {
   );
 };
 
+const StartInCopy = ({ project }: { readonly project: Project }) => {
+  const { queries } = useStarlight();
+  const { data: options } = useQuery(queries.worktreeOptions(project.id));
+  const setting = startInCopy(project.id);
+  const enabled = useStore(setting) === "yes";
+  if (!options || options._tag === "Unavailable") return null;
+  return (
+    <Item.Root>
+      <Item.Content>
+        <Item.Title htmlFor="start-in-copy">Start chats in a separate copy</Item.Title>
+        <Item.Description>Give each new chat its own Git worktree and branch</Item.Description>
+      </Item.Content>
+      <Switch
+        id="start-in-copy"
+        checked={enabled}
+        onCheckedChange={(checked) => setting.set(checked ? "yes" : "no")}
+      />
+    </Item.Root>
+  );
+};
+
 export const ProjectSettings = ({ project }: { readonly project: Project }) => (
   <>
     <Item.Group title="General">
       <Item.List>
         <Name project={project} />
         <IconField project={project} />
+        <StartInCopy project={project} />
       </Item.List>
     </Item.Group>
     <Folders project={project} />

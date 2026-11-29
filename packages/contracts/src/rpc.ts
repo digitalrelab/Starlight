@@ -20,6 +20,7 @@ import {
   ChatSummary,
   Hunk,
   ModelUnavailable,
+  RemovedChats,
 } from "./chat.ts";
 import { DiskUsage } from "./disk.ts";
 import { LinkUpdate } from "./link-update.ts";
@@ -49,6 +50,7 @@ import { GitSetting, ProjectRepository, Repository, RepositoryId } from "./repos
 import { EntryMatch, ReferenceMatch, SearchQuery } from "./search.ts";
 import { UpdateChanges, UpdaterState } from "./update.ts";
 import { Project, ProjectIcon } from "./project.ts";
+import { WorktreeBase, WorktreeFailed, WorktreeOptions } from "./worktree.ts";
 
 const DirectoryRequest = { projectId: ProjectId, directory: Schema.NullOr(EntryRef) };
 
@@ -77,8 +79,8 @@ export class HostRpcs extends RpcGroup.make(
     error: ProjectNotFound,
   }),
   Rpc.make("DeleteProject", {
-    payload: { projectId: ProjectId },
-    success: Schema.Array(ChatId),
+    payload: { projectId: ProjectId, discard: Schema.Array(ChatId) },
+    success: RemovedChats,
     error: ProjectNotFound,
   }),
   Rpc.make("AddMount", {
@@ -263,6 +265,11 @@ export class HostRpcs extends RpcGroup.make(
     success: Schema.Array(ProjectRepository),
     error: ProjectNotFound,
   }),
+  Rpc.make("GetWorktreeOptions", {
+    payload: { projectId: ProjectId },
+    success: WorktreeOptions,
+    error: ProjectNotFound,
+  }),
   Rpc.make("AllowGitSettings", {
     payload: { repositoryId: RepositoryId, settings: Schema.Array(GitSetting) },
   }),
@@ -300,9 +307,10 @@ export class HostRpcs extends RpcGroup.make(
       projectId: ProjectId,
       text: Schema.NonEmptyString,
       model: ModelChoice,
+      base: Schema.NullOr(WorktreeBase),
     },
     success: Chat,
-    error: Schema.Union([ProjectNotFound, ModelUnavailable]),
+    error: Schema.Union([ProjectNotFound, ModelUnavailable, WorktreeFailed]),
   }),
   Rpc.make("GetAgentAccess", {
     success: AgentAccess,
@@ -334,9 +342,13 @@ export class HostRpcs extends RpcGroup.make(
     payload: { chatId: ChatId },
     error: ChatNotFound,
   }),
-  Rpc.make("DeleteChats", {
+  Rpc.make("FindUnsavedChats", {
     payload: { chatIds: Schema.Array(ChatId) },
     success: Schema.Array(ChatId),
+  }),
+  Rpc.make("DeleteChats", {
+    payload: { chatIds: Schema.Array(ChatId), discard: Schema.Array(ChatId) },
+    success: RemovedChats,
   }),
   Rpc.make("GetChatImage", {
     payload: { chatId: ChatId, image: FileId },
@@ -370,6 +382,9 @@ export class HostRpcs extends RpcGroup.make(
 export class ShellRpcs extends RpcGroup.make(
   Rpc.make("PickDirectory", {
     success: Schema.NullOr(EntryRef),
+  }),
+  Rpc.make("ShowInFinder", {
+    payload: { entry: EntryRef },
   }),
   Rpc.make("WatchUpdater", {
     success: UpdaterState,

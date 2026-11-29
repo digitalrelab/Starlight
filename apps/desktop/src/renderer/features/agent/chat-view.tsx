@@ -8,6 +8,7 @@ import { entryLink } from "#renderer/features/navigation/entry-links.ts";
 import { EntryLinkContext, type EntryLinkOf } from "#renderer/features/references/entry-link-context.ts";
 import { PageHeader } from "#renderer/features/shell/page-header.tsx";
 import { useCloseViewer } from "#renderer/features/viewer/use-close-viewer.ts";
+import { SeparateCopyButton } from "#renderer/features/worktrees/separate-copy-button.tsx";
 import { useStarlight } from "#renderer/lib/context.ts";
 import { ApprovalTray } from "./approvals/approval-tray.tsx";
 import { chatDraft } from "./chat-drafts.ts";
@@ -54,6 +55,7 @@ export const ChatView = ({ chatId, item }: Props) => {
       <PageHeader>
         <span className="truncate font-medium">{title}</span>
         <FavoriteButton projectId={projectId} target={chatReference(id)} name={title} className="ml-1.5" />
+        {workingProjectId === projectId ? null : <SeparateCopyButton projectId={workingProjectId} />}
       </PageHeader>
       <div className="flex min-h-0 flex-1">
         <div className="flex min-w-0 flex-1 flex-col">
