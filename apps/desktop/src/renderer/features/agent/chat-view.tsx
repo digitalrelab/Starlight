@@ -4,7 +4,7 @@ import { useNavigate } from "@tanstack/react-router";
 import { useEffect, useRef } from "react";
 import { FavoriteButton } from "#renderer/features/favorites/favorite-controls.tsx";
 import { type ChatItem, chatItemLink, chatLink } from "#renderer/features/navigation/chat-links.ts";
-import { OpenFile } from "#renderer/features/references/use-follow-link.ts";
+import { FileOpener } from "#renderer/features/references/use-follow-link.ts";
 import { RepositoryPicker } from "#renderer/features/repositories/repository-picker.tsx";
 import { PageHeader } from "#renderer/features/shell/page-header.tsx";
 import { projectName } from "#renderer/features/projects/project-name.ts";
@@ -46,7 +46,7 @@ export const ChatView = ({ chatId, item }: Props) => {
   const close = useCloseViewer(() => void navigate({ ...chatLink({ id }), replace: true }));
 
   return (
-    <OpenFile value={(ref) => open({ _tag: "File", ref })}>
+    <FileOpener value={(ref) => open({ _tag: "File", ref })}>
       <PageHeader>
         <span className="truncate font-medium">{title}</span>
         {projectId === currentProjectId ? null : (
@@ -104,6 +104,6 @@ export const ChatView = ({ chatId, item }: Props) => {
           onClose={close}
         />
       ) : null}
-    </OpenFile>
+    </FileOpener>
   );
 };

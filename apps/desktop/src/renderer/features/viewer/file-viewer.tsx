@@ -57,19 +57,19 @@ export const FileViewer = ({ projectId, name, contents, file, composing, onShow,
 
   const onPrevious = previous && (() => onShow(previous.ref));
   const onNext = next && (() => onShow(next.ref));
-  const view = folder
-    ? entryView({
-        projectId,
-        folder,
-        entry: current,
-        token: media?.get(current.fileId)?.token ?? null,
-        composing,
-      })
-    : { title: null, children: null };
+  const view =
+    folder &&
+    entryView({
+      projectId,
+      folder,
+      entry: current,
+      token: media?.get(current.fileId)?.token ?? null,
+      composing,
+    });
 
   return (
     <ViewerFrame
-      name={name}
+      backTo={name}
       pager={sequenced ? { onPrevious, onNext } : null}
       navigation={
         sequenced ? (

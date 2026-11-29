@@ -169,6 +169,12 @@ const createQueries = (client: StarlightClient) => ({
       queryFn: () => client.references.load(base, target),
     }),
 
+  openedFile: (ref: EntryRef | null) =>
+    queryOptions({
+      queryKey: [...linkedEntryKey, "opened", ref && entryKey(ref)],
+      queryFn: ref ? () => client.references.load({ _tag: "File", ref }, { _tag: "Entry", ref }) : skipToken,
+    }),
+
   referenceSearch: (
     query: string,
     projectId: string | null,
@@ -315,6 +321,7 @@ const refreshListings = (
   Promise.all([
     ...directories.map((directory) => queryClient.invalidateQueries(queries.entries(projectId, directory))),
     queryClient.invalidateQueries({ queryKey: filtersKey(projectId) }),
+    queryClient.invalidateQueries({ queryKey: linkedEntryKey }),
   ]);
 
 const providerSetup = (

@@ -9,7 +9,7 @@ import {
   type LinkedEntry,
 } from "@starlight/client";
 import { IconButton } from "@starlight/ui";
-import { useQueries } from "@tanstack/react-query";
+import { useQuery } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
 import { useEffect, useEffectEvent } from "react";
 import { type ChatItem, chatItemKey } from "#renderer/features/navigation/chat-links.ts";
@@ -39,10 +39,10 @@ const RevealButton = ({ file, location }: RevealProps) => (
 );
 
 const fileView = (linked: LinkedEntry | null | undefined) => {
-  if (linked === undefined) return { title: null, children: null };
+  if (linked === undefined) return undefined;
   const folder = linked?.trail.at(-1);
   if (!linked?.location || !folder) {
-    return { title: null, children: <Notice kind="other">This file isn’t available</Notice> };
+    return { children: <Notice kind="other">This file isn’t available</Notice> };
   }
   const { entry, location, token } = linked;
   const view = entryView({ projectId: location.project, folder, entry, token });
@@ -55,16 +55,6 @@ const fileView = (linked: LinkedEntry | null | undefined) => {
       </>
     ),
   };
-};
-
-const useLinkedFile = (file: EntryRef | null) => {
-  const { queries } = useStarlight();
-  const [linked] = useQueries({
-    queries: (file ? [file] : []).map((ref) =>
-      queries.linkedEntry({ _tag: "File", ref }, { _tag: "Entry", ref }),
-    ),
-  });
-  return linked?.data;
 };
 
 const usePrefetchPicture = (chatId: string) => {
@@ -95,10 +85,12 @@ interface Props {
 
 export const ChatViewer = ({ chat, messages, draft, item, onShow, onClose }: Props) => {
   const { id: chatId, projectId, title } = chat;
+  const { queries } = useStarlight();
   const pictures = useChatPictures(projectId, messages, draft);
   const positionOf = (key: string) => pictures.findIndex((picture) => chatItemKey(picture.item) === key);
-  const file = useLinkedFile(item._tag === "File" ? item.ref : null);
-  const linked = file === undefined ? pictures[positionOf(chatItemKey(item))]?.linked : file;
+  const opened = useQuery(queries.openedFile(item._tag === "File" ? item.ref : null));
+  const unopened = opened.isError ? null : pictures[positionOf(chatItemKey(item))]?.linked;
+  const linked = opened.data === undefined ? unopened : opened.data;
   const index = positionOf(linked ? entryKey(linked.entry.ref) : chatItemKey(item));
   const previous = pictures[index - 1];
   const next = index < 0 ? undefined : pictures[index + 1];
@@ -130,7 +122,7 @@ export const ChatViewer = ({ chat, messages, draft, item, onShow, onClose }: Pro
 
   return (
     <ViewerFrame
-      name={title}
+      backTo={title}
       pager={
         index >= 0 && pictures.length > 1
           ? {

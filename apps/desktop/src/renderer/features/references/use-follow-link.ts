@@ -10,10 +10,10 @@ import { useStarlight } from "#renderer/lib/context.ts";
 
 const onError = (error: Error) => toastFailure("Couldn’t open the link", error.message);
 
-export const OpenFile = createContext<((file: EntryRef) => void) | null>(null);
+export const FileOpener = createContext<((file: EntryRef) => void) | null>(null);
 
 export const useOpenEntry = () => {
-  const openFile = use(OpenFile);
+  const openFile = use(FileOpener);
   const { queries, queryClient } = useStarlight();
   const navigate = useNavigate();
   return (ref: EntryRef) =>

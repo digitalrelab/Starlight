@@ -54,14 +54,14 @@ export const useChatPictures = (
   draft: Draft | null,
 ): ReadonlyArray<ChatPicture> => {
   const { queries } = useStarlight();
-  const replies = messages.filter(({ role }) => role === "assistant");
-  const found = uniqueBy([...replies, ...(draft ? [draft] : [])].flatMap(picturesIn), (picture) =>
+  const settled = messages.filter(({ role }) => role === "assistant").flatMap(picturesIn);
+  const found = uniqueBy([...settled, ...(draft ? picturesIn(draft) : [])], (picture) =>
     picture._tag === "Image" ? picture.image : picture.url,
   );
-  const targets =
-    projectId === null ? [] : found.flatMap((picture) => (picture._tag === "Embed" ? [picture.target] : []));
+  const base = projectId === null ? null : ({ _tag: "Project", id: projectId } as const);
+  const targets = found.flatMap((picture) => (picture._tag === "Embed" ? [picture.target] : []));
   const linked = useQueries({
-    queries: targets.map((target) => queries.linkedEntry({ _tag: "Project", id: projectId ?? "" }, target)),
+    queries: base ? targets.map((target) => queries.linkedEntry(base, target)) : [],
     combine: (results) => results.map(({ data }) => data),
   });
   const byTarget = new Map(targets.map((target, index) => [target, linked[index]]));

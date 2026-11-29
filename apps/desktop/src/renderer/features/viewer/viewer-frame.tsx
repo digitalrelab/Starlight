@@ -12,18 +12,18 @@ import { NEXT_SHORTCUT, Pager, type PagerProps, PREVIOUS_SHORTCUT } from "./page
 import { StatusSlot } from "./status-slot.ts";
 
 interface Props {
-  readonly name: string;
-  readonly title: ReactNode;
+  readonly backTo: string;
+  readonly title?: ReactNode;
   readonly actions?: ReactNode;
   readonly inspector?: ReactNode;
   readonly navigation?: ReactNode;
   readonly pager: Pick<PagerProps, "onPrevious" | "onNext"> | null;
   readonly onClose: () => void;
-  readonly children: ReactNode;
+  readonly children?: ReactNode;
 }
 
 export const ViewerFrame = ({
-  name,
+  backTo,
   title,
   actions,
   inspector,
@@ -47,7 +47,7 @@ export const ViewerFrame = ({
         <Theater.Start className="app-no-drag">
           <Button onClick={onClose} className="max-w-48">
             <Icon icon={ArrowLeft01Icon} />
-            <span className="truncate">{name}</span>
+            <span className="truncate">{backTo}</span>
           </Button>
         </Theater.Start>
         <Theater.Title>
