@@ -178,6 +178,10 @@ export class HostRpcs extends RpcGroup.make(
     success: EntryRef,
     error: Schema.Union([ProjectNotFound, SourceUnavailable, SourceError, PathNotFound]),
   }),
+  Rpc.make("WatchLinkUpdates", {
+    success: LinkUpdate,
+    stream: true,
+  }),
   Rpc.make("GetFileDetails", {
     payload: { projectId: ProjectId, file: EntryRef },
     success: FileDetails,
@@ -237,10 +241,6 @@ export class HostRpcs extends RpcGroup.make(
   }),
   Rpc.make("GetAgentUsage", {
     success: Schema.Array(AgentProviderUsage),
-  }),
-  Rpc.make("WatchLinkUpdates", {
-    success: LinkUpdate,
-    stream: true,
   }),
   Rpc.make("WatchAgentUsage", {
     success: Schema.Array(AgentProviderUsage),
