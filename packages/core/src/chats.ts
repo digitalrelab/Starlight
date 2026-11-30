@@ -405,7 +405,7 @@ export class Chats extends Context.Service<
         const draft = drafts.get(chatId);
         if (!received || !draft) return;
         const reply = yield* message(draft.id, "assistant", endParts(draft.parts, null));
-        const prompt = yield* message(messageId, "user", userParts(received.text));
+        const prompt = yield* message(messageId, "user", [...userParts(received.text), { _tag: "Steered" }]);
         const splits = reply.parts.length > 0;
         if (splits) yield* store.append(chatId, reply, "idle");
         yield* store.append(chatId, prompt, "idle");

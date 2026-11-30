@@ -11,7 +11,8 @@ import { generatedImages } from "./generated-image.tsx";
 import { textOf } from "./message-text.ts";
 import { Message } from "./message.tsx";
 import { pictureEmbeds } from "./picture-embed.tsx";
-import { QueuedMessageActions, QueuePaused, SteeringStatus } from "./queued-message.tsx";
+import { QueuedMessageActions, QueuePaused } from "./queued-message.tsx";
+import { SteerStatus } from "./steer-status.tsx";
 import { TranscriptToggle } from "./use-transcript-panel.ts";
 
 const ESTIMATED_MESSAGE_HEIGHT = 120;
@@ -39,6 +40,8 @@ interface RowProps {
   readonly onEdit: (text: string) => void;
 }
 
+const isSteered = ({ parts }: TranscriptMessage) => parts.some(({ _tag }) => _tag === "Steered");
+
 const Row = memo(
   ({
     chatId,
@@ -61,8 +64,8 @@ const Row = memo(
         pending={pending}
         queued={queued}
         actions={
-          steering ? (
-            <SteeringStatus />
+          steering || isSteered(message) ? (
+            <SteerStatus received={!steering} />
           ) : queued ? (
             <QueuedMessageActions
               chatId={chatId}

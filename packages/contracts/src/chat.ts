@@ -89,6 +89,7 @@ export const MessagePart = Schema.Union([
   Schema.TaggedStruct("Image", { id: Schema.String, state: ImageState }),
   Schema.TaggedStruct("Stopped", {}),
   Schema.TaggedStruct("Failed", { message: Schema.String }),
+  Schema.TaggedStruct("Steered", {}),
 ]);
 export type MessagePart = typeof MessagePart.Type;
 

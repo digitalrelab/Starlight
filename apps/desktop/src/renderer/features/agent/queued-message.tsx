@@ -65,10 +65,6 @@ export const QueuedMessageActions = ({ chatId, messageId, replying, onEdit }: Ac
   );
 };
 
-export const SteeringStatus = () => (
-  <p className="flex h-control-sm items-center text-sm text-subtlest">Waiting for the agent to read it…</p>
-);
-
 export const QueuePaused = ({ chatId }: { readonly chatId: string }) => {
   const { mutations } = useStarlight();
   const { mutate: resume, isPending } = useMutation({

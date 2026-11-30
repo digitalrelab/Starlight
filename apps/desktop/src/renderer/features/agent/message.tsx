@@ -70,6 +70,8 @@ const ReplyPart = ({ part, streaming, renderLink, renderEmbed, renderImage }: Pa
       return <p className="text-sm text-subtle">Stopped</p>;
     case "Failed":
       return <p className="text-sm text-danger">{part.message}</p>;
+    case "Steered":
+      return null;
   }
 };
 
