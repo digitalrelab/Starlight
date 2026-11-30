@@ -152,6 +152,16 @@ export const play = (media: HTMLMediaElement) => {
   media.play().catch(() => {});
 };
 
+let playing: HTMLMediaElement | undefined;
+
+export const claimPlayback = (media: HTMLMediaElement) => {
+  if (playing !== media) playing?.pause();
+  playing = media;
+  return () => {
+    if (playing === media) playing = undefined;
+  };
+};
+
 export const toggle = (media: HTMLMediaElement) => {
   if (media.paused) play(media);
   else media.pause();

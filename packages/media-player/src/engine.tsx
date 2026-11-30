@@ -2,7 +2,16 @@ import { useStore } from "@starlight/store";
 import { type ShortcutBinding, useFullscreenElement, useShortcuts } from "@starlight/ui";
 import { type ComponentProps, createContext, use, useEffect, useState } from "react";
 import { type Acknowledgement, createEcho } from "./echo.tsx";
-import { levelOf, play, seekBy, setVolume, toggle, toggleMute, useMediaSnapshot } from "./media.ts";
+import {
+  claimPlayback,
+  levelOf,
+  play,
+  seekBy,
+  setVolume,
+  toggle,
+  toggleMute,
+  useMediaSnapshot,
+} from "./media.ts";
 import { applySettings, type PlayerSettings, type PlayerSettingsStore, recordSettings } from "./settings.ts";
 import { isOccupied, statusOf } from "./status.ts";
 
@@ -92,6 +101,8 @@ export const usePlayerEngine = ({ src, autoPlay, hasPageShortcuts, settings, onK
   );
 
   useEffect(() => (media ? recordSettings(media, settings) : undefined), [media, settings]);
+
+  useEffect(() => (media && !state.paused ? claimPlayback(media) : undefined), [media, state.paused]);
 
   useEffect(() => {
     if (state.failed && !state.paused) media?.pause();
