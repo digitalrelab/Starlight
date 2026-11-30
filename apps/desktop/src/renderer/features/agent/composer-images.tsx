@@ -13,14 +13,13 @@ interface Props {
 }
 
 export const ComposerImages = ({ images, onOpen, onRemove }: Props) => (
-  <ul aria-label="Images" className="flex flex-wrap gap-2">
+  <ul aria-label="Images" className="flex flex-wrap gap-2" onMouseDown={(event) => event.preventDefault()}>
     {images.map(({ id, url }, index) => (
       <li key={id} className="relative size-16">
         <button
           type="button"
           aria-label={`Open ${imageLabel(index)}`}
           className="block size-full cursor-zoom-in overflow-hidden rounded-md border border-default focus-ring"
-          onMouseDown={(event) => event.preventDefault()}
           onClick={() => onOpen(id)}
         >
           <img src={url} alt="" decoding="async" draggable={false} className="size-full object-cover" />
@@ -31,7 +30,6 @@ export const ComposerImages = ({ images, onOpen, onRemove }: Props) => (
           icon={<Icon icon={Cancel01Icon} size={REMOVE_ICON_SIZE} />}
           label={`Remove ${imageLabel(index)}`}
           className="absolute -top-1.5 -right-1.5 size-control-xs bg-surface-overlay shadow-float highlighted:bg-surface-overlay"
-          onMouseDown={(event) => event.preventDefault()}
           onClick={() => onRemove(id)}
         />
       </li>
