@@ -2,6 +2,7 @@ export type {
   AgentAccess,
   AgentEffort,
   AgentModel,
+  AgentProcess,
   AgentProvider,
   AgentUsage,
   Approval,

@@ -3,6 +3,7 @@ import { AgentActionKind, Approval } from "./access.ts";
 import { AgentProviderId, ModelId } from "./agent.ts";
 import { SourceError, SourceUnavailable } from "./errors.ts";
 import { EntryRef, FileId, ProjectId } from "./ids.ts";
+import { AgentProcess } from "./process.ts";
 import { withoutLinks } from "./without-links.ts";
 
 export const ChatId = Schema.String.pipe(Schema.brand("ChatId"));
@@ -114,6 +115,8 @@ export const StepVerb = Schema.Literals([
   "Read",
   "Search",
   "Search for",
+  "Start",
+  "Stop",
   "Use",
 ]);
 export type StepVerb = typeof StepVerb.Type;
@@ -251,6 +254,7 @@ export const ChatDetail = Schema.Struct({
   draft: Schema.NullOr(Draft),
   queue: ChatQueue,
   approvals: Schema.Array(Approval),
+  processes: Schema.Array(AgentProcess),
 });
 export type ChatDetail = typeof ChatDetail.Type;
 
@@ -266,6 +270,7 @@ export const ChatEvent = Schema.Union([
   Schema.TaggedStruct("MessageChanged", { message: ChatMessage }),
   Schema.TaggedStruct("QueueChanged", { queue: ChatQueue }),
   Schema.TaggedStruct("ApprovalsChanged", { approvals: Schema.Array(Approval) }),
+  Schema.TaggedStruct("ProcessesChanged", { processes: Schema.Array(AgentProcess) }),
 ]);
 export type ChatEvent = typeof ChatEvent.Type;
 

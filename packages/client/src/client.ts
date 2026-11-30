@@ -252,6 +252,12 @@ export const createClient = (ports: PortSources) => {
             secrets: secrets.map((secret) => Redacted.make(secret)),
           }),
         ),
+      stopProcess: (chatId: string, processId: string) =>
+        host((c) => c.StopProcess({ chatId: chat(chatId), processId })),
+      dismissProcess: (chatId: string, processId: string) =>
+        host((c) => c.DismissProcess({ chatId: chat(chatId), processId })),
+      processOutput: (chatId: string, processId: string) =>
+        host((c) => c.GetProcessOutput({ chatId: chat(chatId), processId })),
       send: (chatId: string, prompt: ChatPrompt, model: ModelChoice, steer: boolean) =>
         host((c) => c.SendMessage({ chatId: chat(chatId), prompt, model, steer })),
       sendQueued: (chatId: string, messageId: string) =>

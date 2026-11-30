@@ -345,6 +345,16 @@ export class HostRpcs extends RpcGroup.make(
   Rpc.make("ProvideSecrets", {
     payload: { chatId: ChatId, approvalId: Schema.String, secrets: SecretValues },
   }),
+  Rpc.make("StopProcess", {
+    payload: { chatId: ChatId, processId: Schema.String },
+  }),
+  Rpc.make("DismissProcess", {
+    payload: { chatId: ChatId, processId: Schema.String },
+  }),
+  Rpc.make("GetProcessOutput", {
+    payload: { chatId: ChatId, processId: Schema.String },
+    success: Schema.String,
+  }),
   Rpc.make("SendMessage", {
     payload: {
       chatId: ChatId,

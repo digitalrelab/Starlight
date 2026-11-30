@@ -8,24 +8,28 @@ import { loginEnv } from "./executable.ts";
 import { makeStop } from "./stop-process.ts";
 
 const OUTPUT_LIMIT = 30_000;
-const CLOSE_TIMEOUT_MS = 2000;
+export const CLOSE_TIMEOUT_MS = 2000;
 
-const NOT_STARTED = "The command couldn't start. Check that its folder exists.";
+export const NOT_STARTED = "The command couldn't start. Check that its folder exists.";
 const TIMED_OUT = "The command didn't finish in time, so Starlight stopped it.";
 
-const keepEnd = (stream: Readable) => {
+export const shellArgs = (command: string) => ["-fc", command];
+
+export const keepEnd = (...streams: ReadonlyArray<Readable>) => {
   let text = "";
   let startCut = false;
-  stream.setEncoding("utf8").on("data", (chunk: string) => {
-    text += chunk;
-    if (text.length <= OUTPUT_LIMIT) return;
-    text = text.slice(-OUTPUT_LIMIT);
-    startCut = true;
-  });
-  return () => ({ text, startCut, endCut: !stream.readableEnded });
+  for (const stream of streams) {
+    stream.setEncoding("utf8").on("data", (chunk: string) => {
+      text += chunk;
+      if (text.length <= OUTPUT_LIMIT) return;
+      text = text.slice(-OUTPUT_LIMIT);
+      startCut = true;
+    });
+  }
+  return () => ({ text, startCut, endCut: streams.some((stream) => !stream.readableEnded) });
 };
 
-const failureOf = (code: number | null, signal: NodeJS.Signals | null) => {
+export const failureOf = (code: number | null, signal: NodeJS.Signals | null) => {
   if (code === 0) return null;
   return signal ? `The command was stopped by ${signal}.` : `The command exited with code ${code}.`;
 };
@@ -74,7 +78,7 @@ export const CommandRunnerLive = Layer.succeed(CommandRunner)({
       runProcess({
         ...limits,
         file: "/bin/zsh",
-        args: ["-fc", command],
+        args: shellArgs(command),
         env: { ...login, ...Record.map(env, Redacted.value) },
       }),
     ),

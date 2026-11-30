@@ -820,6 +820,28 @@ export class CommandRunner extends Context.Service<
   { readonly run: (command: ShellCommand) => Effect.Effect<CommandResult, Error> }
 >()("@starlight/core/CommandRunner") {}
 
+export interface LongCommand {
+  readonly command: string;
+  readonly directory: string;
+}
+
+export interface LongProcess {
+  readonly pid: number;
+  readonly output: () => CommandOutput;
+  readonly ended: Effect.Effect<string | null>;
+  readonly stop: () => void;
+}
+
+export class ProcessRunner extends Context.Service<
+  ProcessRunner,
+  {
+    readonly start: (command: LongCommand) => Effect.Effect<LongProcess, Error>;
+    readonly ports: (
+      pids: ReadonlyArray<number>,
+    ) => Effect.Effect<ReadonlyMap<number, ReadonlyArray<number>>>;
+  }
+>()("@starlight/core/ProcessRunner") {}
+
 export class Git extends Context.Service<
   Git,
   {

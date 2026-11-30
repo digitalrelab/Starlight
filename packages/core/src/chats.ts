@@ -78,6 +78,7 @@ import { ChatTitles, firstMessageTitle } from "./chat-titles.ts";
 import { Cleanups } from "./cleanups.ts";
 import { keepRunning } from "./keep-running.ts";
 import { makeKeyedLimit } from "./keyed-limit.ts";
+import { Processes } from "./processes.ts";
 import { Projects } from "./projects.ts";
 import { type TrackStep, Worktrees } from "./worktrees.ts";
 
@@ -227,6 +228,9 @@ export class Chats extends Context.Service<
       approvalId: string,
       secrets: SecretValues,
     ) => Effect.Effect<void, never, CurrentActor>;
+    readonly stopProcess: (id: ChatId, processId: string) => Effect.Effect<void, never, CurrentActor>;
+    readonly dismissProcess: (id: ChatId, processId: string) => Effect.Effect<void>;
+    readonly processOutput: (id: ChatId, processId: string) => Effect.Effect<string>;
     readonly send: (
       id: ChatId,
       prompt: ChatPrompt,
@@ -266,6 +270,7 @@ export class Chats extends Context.Service<
       const projects = yield* Projects;
       const agentTools = yield* AgentTools;
       const approvals = yield* Approvals;
+      const processes = yield* Processes;
       const workspaces = yield* AgentWorkspaces;
       const images = yield* ChatImages;
       const cleanups = yield* Cleanups;
@@ -555,6 +560,7 @@ export class Chats extends Context.Service<
           const workspace = yield* workspaces.open(chat);
           const toolkit = yield* agentTools.forChat({
             id,
+            provider: chat.provider,
             workingProjectId,
             directory: Option.map(workspace, ({ directory }) => directory),
           });
@@ -736,6 +742,7 @@ export class Chats extends Context.Service<
             draft: drafts.get(id) ?? null,
             queue: yield* queueOf(id),
             approvals: approvals.pending(id),
+            processes: processes.shown(id),
           };
           return detail;
         });
@@ -804,6 +811,7 @@ export class Chats extends Context.Service<
               }),
             );
             yield* listChanged;
+            yield* Effect.forEach(chatIds, processes.forget, { concurrency: "unbounded" });
             const kept = yield* Effect.forEach(
               Arr.getSomes(copies),
               ({ chat, session, copy }) => {
@@ -832,6 +840,12 @@ export class Chats extends Context.Service<
           ),
         ),
         keepRunning("Following approvals"),
+        Effect.forkScoped,
+      );
+
+      yield* processes.changes.pipe(
+        Stream.runForEach((id) => publish(id, { _tag: "ProcessesChanged", processes: processes.shown(id) })),
+        keepRunning("Following processes"),
         Effect.forkScoped,
       );
 
@@ -972,6 +986,9 @@ export class Chats extends Context.Service<
         }, Effect.uninterruptible),
         answerApproval: approvals.answer,
         provideSecrets: approvals.provideSecrets,
+        stopProcess: processes.stop,
+        dismissProcess: processes.dismiss,
+        processOutput: (id, processId) => Effect.sync(() => processes.find(id, processId)?.output.text ?? ""),
         rename: Effect.fn("Chats.rename")((id, title) =>
           withTitleHeld(
             id,

@@ -1,5 +1,6 @@
 import {
   type AgentActionKind,
+  type AgentProviderId,
   type ChatId,
   type EntryRef,
   linkTargetOf,
@@ -13,6 +14,7 @@ import type { AgentToolResult } from "#ports.ts";
 
 export interface AgentChat {
   readonly id: ChatId;
+  readonly provider: AgentProviderId;
   readonly workingProjectId: ProjectId;
   readonly directory: Option.Option<string>;
 }

@@ -19,6 +19,7 @@ import { Files } from "./files.ts";
 import { IndexerLive } from "./indexer.ts";
 import { Links } from "./links.ts";
 import { MediaLibrary } from "./media.ts";
+import { Processes } from "./processes.ts";
 import { Projects } from "./projects.ts";
 import { References } from "./references.ts";
 import { Repositories } from "./repositories.ts";
@@ -64,7 +65,7 @@ export const CoreLive = Layer.mergeAll(
     Chats.layer.pipe(
       Layer.provide([AgentTools.layer, AgentWorkspaces.layer]),
       Layer.merge(AppBadgeUpdaterLive),
-      Layer.provide(Approvals.layer),
+      Layer.provide([Approvals.layer, Processes.layer]),
     ),
   ),
   Layer.provideMerge(Layer.mergeAll(ChatImages.layer, ChatTitles.layer, Cleanups.layer, Worktrees.layer)),
