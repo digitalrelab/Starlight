@@ -72,10 +72,11 @@ interface CliRowProps {
 
 export const CliRow = ({ cli, status }: CliRowProps) => {
   const { mutations } = useStarlight();
-  const { mutate: cancel } = useMutation({
+  const { mutate } = useMutation({
     ...mutations.cancelCliSetup(cli),
     meta: { failure: "Couldn’t cancel the setup" },
   });
+  const cancel = () => mutate();
   const connection = connections[cli];
   switch (status?._tag) {
     case undefined:
@@ -101,11 +102,11 @@ export const CliRow = ({ cli, status }: CliRowProps) => {
           description={<ConnectionNote>Needs the latest {connection.name} CLI.</ConnectionNote>}
           progress="Installing…"
           progressNote="This can take a minute."
-          onCancel={() => cancel()}
+          onCancel={cancel}
         />
       );
     case "SignedOut":
-      return <SignInRow cli={cli} action="Sign in" message="Signed out." onCancel={() => cancel()} />;
+      return <SignInRow cli={cli} action="Sign in" message="Signed out." onCancel={cancel} />;
     case "Ready":
       return (
         <ConnectionRow
@@ -116,7 +117,7 @@ export const CliRow = ({ cli, status }: CliRowProps) => {
       );
     case "Failed":
       return status.canSignIn ? (
-        <SignInRow cli={cli} action="Sign in again" message={status.message} onCancel={() => cancel()} />
+        <SignInRow cli={cli} action="Sign in again" message={status.message} onCancel={cancel} />
       ) : (
         <ConnectionErrorRow {...connection} message={status.message} />
       );

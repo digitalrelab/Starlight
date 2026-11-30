@@ -2,7 +2,7 @@ import { access, constants } from "node:fs/promises";
 import { homedir } from "node:os";
 import { isAbsolute, join } from "node:path";
 import { Effect, Option } from "effect";
-import { output } from "./command.ts";
+import { type Environment, output } from "./command.ts";
 
 export const isExecutable = (path: string) =>
   Effect.tryPromise(() => access(path, constants.X_OK)).pipe(
@@ -18,9 +18,8 @@ const readFromLoginShell = (command: string) =>
 
 export const findInLoginShell = (name: string) => readFromLoginShell(`command -v ${name}`);
 
-export const loginEnv = Effect.map(
-  readFromLoginShell("printenv PATH"),
-  (path): Readonly<Record<string, string>> => (Option.isSome(path) ? { PATH: path.value } : {}),
+export const loginEnv = Effect.map(readFromLoginShell("printenv PATH"), (path): Environment =>
+  Option.isSome(path) ? { PATH: path.value } : {},
 );
 
 export const requireExecutable = (findExecutable: Effect.Effect<Option.Option<string>>) =>

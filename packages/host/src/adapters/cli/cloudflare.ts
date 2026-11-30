@@ -2,20 +2,21 @@ import { homedir } from "node:os";
 import { join } from "node:path";
 import type { CliStatus } from "@starlight/contracts";
 import { Effect, Option, Schema } from "effect";
-import { COMMAND_TIMEOUT_MS, completeOutput, runCommand } from "#adapters/command.ts";
+import { COMMAND_TIMEOUT_MS, completeOutput, type Environment, runCommand } from "#adapters/command.ts";
 import { attempt } from "#adapters/error.ts";
-import { findCommand, loginEnv, requireExecutable } from "#adapters/executable.ts";
+import { isExecutable, loginEnv, requireExecutable } from "#adapters/executable.ts";
 import { parseVersion } from "#adapters/version.ts";
 import { makeCli } from "./make-cli.ts";
 
-const HOME_PREFIX = ".local";
+const PREFIX = join(homedir(), ".local");
+const INSTALLED = join(PREFIX, "bin/cloudflare");
 const OLDEST_NODE = 22;
 const OLDEST_CLI = 1;
 const INSTALL = [
   "install",
   "--global",
   "--prefix",
-  join(homedir(), HOME_PREFIX),
+  PREFIX,
   "--ignore-scripts",
   "--no-audit",
   "--no-fund",
@@ -26,13 +27,16 @@ const GET_ACCOUNT = ["auth", "whoami", "--json"];
 const DEVICE_CODE = /please visit:\s+(https:\/\/dash\.cloudflare\.com\/\S+)\s+and enter the code:\s+(\S+)\s/;
 
 const SIGNED_OUT: CliStatus = { _tag: "SignedOut" };
+const INVALID_TOKEN: CliStatus = {
+  _tag: "Failed",
+  message: "Your Cloudflare API token isn’t valid. Replace or remove it, then restart Starlight.",
+  canSignIn: false,
+};
 const UNCONFIRMED: CliStatus = {
   _tag: "Failed",
   message: "Couldn’t check your Cloudflare account. Refresh, or sign in again.",
   canSignIn: true,
 };
-
-type Environment = Readonly<Record<string, string>>;
 
 const Account = Schema.fromJsonString(
   Schema.Union([
@@ -58,9 +62,8 @@ const isSupported = (file: string, oldestMajor: number, env: Environment) =>
   );
 
 const findExecutable = Effect.fnUntraced(function* (env: Environment) {
-  const found = yield* findCommand("cloudflare", [`${HOME_PREFIX}/bin/cloudflare`]);
-  if (Option.isNone(found)) return found;
-  return (yield* isSupported(found.value, OLDEST_CLI, env)) ? found : Option.none<string>();
+  const file = (yield* isExecutable(INSTALLED)) ? INSTALLED : "cloudflare";
+  return (yield* isSupported(file, OLDEST_CLI, env)) ? Option.some(file) : Option.none<string>();
 });
 
 const status: Effect.Effect<CliStatus> = Effect.gen(function* () {
@@ -73,7 +76,8 @@ const status: Effect.Effect<CliStatus> = Effect.gen(function* () {
   const found = yield* read(executable.value, GET_ACCOUNT, env).pipe(
     Effect.flatMap(Schema.decodeUnknownEffect(Account)),
   );
-  if (!found.authenticated || found.tokenValid === false) return SIGNED_OUT;
+  if (!found.authenticated) return SIGNED_OUT;
+  if (found.tokenValid === false) return INVALID_TOKEN;
   const account = found.email ?? found.accounts[0]?.name;
   return found.tokenValid === null || account === undefined
     ? UNCONFIRMED

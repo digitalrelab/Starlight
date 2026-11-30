@@ -3,6 +3,7 @@ import type { Readable } from "node:stream";
 import { setTimeout } from "node:timers/promises";
 import { CommandRunner, type ShellCommand } from "@starlight/core";
 import { Effect, Layer, Record, Redacted } from "effect";
+import type { Environment } from "./command.ts";
 import { loginEnv } from "./executable.ts";
 import { makeStop } from "./stop-process.ts";
 
@@ -29,7 +30,7 @@ const failureOf = (code: number | null, signal: NodeJS.Signals | null) => {
   return signal ? `The command was stopped by ${signal}.` : `The command exited with code ${code}.`;
 };
 
-const start = ({ command, directory, env }: ShellCommand, login: Readonly<Record<string, string>>) => {
+const start = ({ command, directory, env }: ShellCommand, login: Environment) => {
   const child = spawn("/bin/zsh", ["-fc", command], {
     cwd: directory,
     env: {
