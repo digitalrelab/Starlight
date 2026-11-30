@@ -15,6 +15,7 @@ import {
   imagesIn,
   isCompacting,
   isCreatingPage,
+  labelImageReferences,
   type MessagePart,
   type ApprovalAnswer,
   type ImageState,
@@ -37,7 +38,6 @@ import {
   type ProjectId,
   type ProjectNotFound,
   type RemovedChats,
-  replaceImageReferences,
   type SecretValues,
   type SettledChatStatus,
   type StepTitle,
@@ -573,7 +573,7 @@ export class Chats extends Context.Service<
             ...parts.flatMap((part) => {
               if (part._tag === "ProcessEnded") return [textContent(processUpdateText(part))];
               if (part._tag !== "Text") return [];
-              return [textContent(replaceImageReferences(part.text, (_, label) => label))];
+              return [textContent(labelImageReferences(part.text))];
             }),
           ]),
           { concurrency: READ_CONCURRENCY },
@@ -604,6 +604,11 @@ export class Chats extends Context.Service<
             removed: countMarked(hunks, "-"),
           }));
         });
+        const history = Effect.gen(function* () {
+          const saved = yield* store.messages(id);
+          const draft = drafts.get(id);
+          return draft ? [...saved, yield* message(draft.id, "assistant", draft.parts)] : saved;
+        });
         const received = new Set<string>();
         return Effect.gen(function* () {
           const workspace = yield* workspaces.open(chat);
@@ -612,11 +617,10 @@ export class Chats extends Context.Service<
             provider: chat.provider,
             workingProjectId,
             directory: Option.map(workspace, ({ directory }) => directory),
+            messages: history,
             pages: yield* pages.forTurn(id, {
-              pages: Effect.map(store.messages(id), (saved) =>
-                [...saved.flatMap(({ parts }) => parts), ...(drafts.get(id)?.parts ?? [])].filter(
-                  (part) => part._tag === "Page",
-                ),
+              pages: Effect.map(history, (all) =>
+                all.flatMap(({ parts }) => parts.filter((part) => part._tag === "Page")),
               ),
               onShow: (pageId, page) => changeDraft(id, [{ _tag: "PageShown", id: pageId, page }]),
             }),

@@ -13,6 +13,9 @@ const MEDIA =
 const PAGES =
   "To show a mockup, diagram, chart or interactive demo in the chat, call start_page before you plan or write anything. Do this when the user asks for something visual or when it clearly helps more than text. To change a page, start a new one from it.";
 
+const MESSAGES =
+  "In long chats, earlier messages can be replaced with a summary. If you need something it leaves out, like exact wording, a decision or an image, use search_messages and read_message instead of guessing.";
+
 const REPOSITORIES =
   "The project can have several Git repositories. Work out which ones the user means. If it's unclear, ask before you change anything.";
 
@@ -39,6 +42,7 @@ export const agentInstructionsFor = (workspace: Option.Option<AgentWorkspace>) =
     FILES,
     MEDIA,
     PAGES,
+    MESSAGES,
     REPOSITORIES,
     ...(Option.isSome(workspace) ? [EDITING, GIT_COMMANDS, SECRETS, PROCESSES] : [READ_ONLY]),
     ...(Option.exists(workspace, ({ separate }) => separate) ? [SEPARATE_WORKTREE] : []),

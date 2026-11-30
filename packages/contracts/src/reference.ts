@@ -87,3 +87,5 @@ export const replaceImageReferences = (
     const replacement = replace(key, label);
     return replacement === null ? "" : replacement + space;
   });
+
+export const labelImageReferences = (text: string) => replaceImageReferences(text, (_, label) => label);
