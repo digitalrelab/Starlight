@@ -13,7 +13,7 @@ import { respond } from "./respond.ts";
 import { openSession } from "./session.ts";
 import { makeUsage } from "./usage.ts";
 
-const findExecutable = findCommand("claude", [".local/bin/claude", ".claude/local/claude"]);
+const findExecutable = findCommand("claude", ".claude/local/claude");
 
 const requireExecutable = async () => {
   const executable = await Effect.runPromise(findExecutable);
