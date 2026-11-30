@@ -8,6 +8,7 @@ import {
 } from "@starlight/client";
 import { createStore, type Store, useStore } from "@starlight/store";
 import { convertImage, shrinkImage } from "#renderer/lib/convert-image.ts";
+import { defineFamily } from "#renderer/lib/define-family.ts";
 import { IMAGE_TOO_LARGE, isWithinImageLimit } from "#renderer/lib/image-limit.ts";
 import { mapConcurrently } from "#renderer/lib/map-concurrently.ts";
 import { defineRecords } from "#renderer/lib/records.ts";
@@ -108,6 +109,22 @@ export const saveDraftImages = async (draft: DraftImageList, files: ReadonlyArra
   open(added);
   return added.map(({ id }) => id);
 };
+
+const lastAddition = defineFamily(() => createStore<Promise<unknown> | null>(null));
+
+export const queueImageAddition = <Result>({ id }: DraftImageList, add: () => Promise<Result>) => {
+  const last = lastAddition(id);
+  const addition = Promise.resolve(last.get())
+    .then(add, add)
+    .finally(() => {
+      if (last.get() === addition) last.set(null);
+    });
+  last.set(addition);
+  return addition;
+};
+
+export const useIsAddingImages = ({ id }: DraftImageList) =>
+  useStore(lastAddition(id), (addition) => addition !== null);
 
 export const deleteDraftImages = (ids: ReadonlyArray<string>) => {
   if (ids.length === 0) return;
