@@ -1,4 +1,4 @@
-import type { EntryRef } from "@starlight/contracts";
+import type { EntryRef, FileId } from "@starlight/contracts";
 import { createStore, type ReadableStore } from "@starlight/store";
 import type { StarlightClient } from "./client.ts";
 import { textCodec } from "./codecs.ts";
@@ -49,6 +49,9 @@ export const createEditSessions = (client: StarlightClient, onSaved: (file: Entr
         const unsubscribe = store.subscribe(check);
         check();
       });
+    },
+    discard: (files: ReadonlyArray<FileId>) => {
+      for (const file of files) store.get().get(file)?.discard();
     },
   };
 };

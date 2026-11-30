@@ -3,7 +3,7 @@ import type { Chat, ProjectRepository, Repository } from "@starlight/client";
 import { cn, Icon, rowStyle } from "@starlight/ui";
 import { ReviewButton } from "#renderer/features/repositories/review-button.tsx";
 import { useRepository } from "#renderer/features/repositories/use-repository.ts";
-import { ChatBranch } from "./chat-branch.tsx";
+import { ChatBranches } from "./chat-branches.tsx";
 import { useChatHead } from "./use-chat-head.ts";
 
 const detailOf = ({ status }: Repository) => {
@@ -49,7 +49,7 @@ export const ChatRepository = ({ chat, workingProjectId, repository }: Props) =>
           settings={found?.status._tag === "Blocked" ? found.status.settings : null}
         />
       </div>
-      {head ? <ChatBranch chat={chat} head={head} /> : null}
+      {head ? <ChatBranches chat={chat} head={head} /> : null}
       {!head && loading ? <div className={rowStyle()} /> : null}
     </>
   );
