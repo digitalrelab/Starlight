@@ -32,6 +32,9 @@ const findTrunk = (git: RunGit, ...filters: ReadonlyArray<string>) =>
 
 const targetRef = ({ target }: MergedPullRequest) => originRef(target);
 
+const isInto = (ref: string | null | undefined, merged: MergedPullRequest) =>
+  ref === targetRef(merged) || ref === localRef(merged.target);
+
 const findBase = Effect.fnUntraced(function* (
   git: RunGit,
   { base, start }: CopyHistory,
@@ -67,11 +70,9 @@ const skipMerged = Effect.fnUntraced(function* (
     [git(["rev-parse", "--symbolic-full-name", "HEAD"]), findTrunk(git)],
     { concurrency: "unbounded" },
   );
-  const isCurrent = ({ branch }: MergedPullRequest) => head.trim() === localRef(branch);
-  const landingRefs = new Set([base.ref, trunk]);
-  const landed = merged.filter(
-    (each) => isCurrent(each) || landingRefs.has(targetRef(each)) || landingRefs.has(localRef(each.target)),
-  );
+  const isDirect = (each: MergedPullRequest) =>
+    head.trim() === localRef(each.branch) || isInto(base.ref, each);
+  const landed = merged.filter((each) => isDirect(each) || isInto(trunk, each));
   if (landed.length === 0) return base;
 
   const mergedStarts = new Map(
@@ -91,7 +92,7 @@ const skipMerged = Effect.fnUntraced(function* (
 
   const preferred = new Set<string | null>(
     landed
-      .filter((each) => isCurrent(each) || (sinceBase && each.commits.includes(sinceBase.from)))
+      .filter((each) => isDirect(each) || (sinceBase && each.commits.includes(sinceBase.from)))
       .map(targetRef),
   );
   const starts = [
