@@ -8,17 +8,16 @@ import {
 } from "@starlight/client";
 import { createStore, type Store, useStore } from "@starlight/store";
 import { convertImage, shrinkImage } from "#renderer/lib/convert-image.ts";
+import { IMAGE_TOO_LARGE, isWithinImageLimit } from "#renderer/lib/image-limit.ts";
 import { mapConcurrently } from "#renderer/lib/map-concurrently.ts";
 import { defineRecords } from "#renderer/lib/records.ts";
 import { defineStoredFamily, json } from "#renderer/lib/storage.ts";
 
-const MAX_PASTED_MB = 50;
 const COPY_CONCURRENCY = 3;
 const SHRUNK = { type: "image/webp", quality: 0.9 };
 const SHRUNK_EDGE = 2048;
 const PREVIEW = { type: "image/webp", quality: 0.8 };
 const PREVIEW_EDGE = 512;
-const TOO_LARGE = `Images can’t be larger than ${MAX_PASTED_MB} MB.`;
 const TOO_MANY = `You can add up to ${MAX_PROMPT_IMAGES} images to a message.`;
 const TOO_DETAILED = "Starlight couldn’t make this image small enough to send.";
 const UNREADABLE = "Can’t open this image.";
@@ -74,7 +73,7 @@ const restored = restore();
 
 const ensureAllowed = (files: ReadonlyArray<Blob>, count: number) => {
   if (files.some(({ type }) => !isChatImageType(type))) throw new UnsupportedChatImage();
-  if (files.some(({ size }) => size > MAX_PASTED_MB * 1024 ** 2)) throw new Error(TOO_LARGE);
+  if (!files.every(isWithinImageLimit)) throw new Error(IMAGE_TOO_LARGE);
   if (count + files.length > MAX_PROMPT_IMAGES) throw new Error(TOO_MANY);
 };
 

@@ -5,7 +5,7 @@ import { embedActions, embedEditing } from "./editing.ts";
 import { caretBlock, type EmbedLine, embedsField } from "./lines.ts";
 import { createEmbedHosts, EmbedWidget } from "./widget.ts";
 
-export { EMBED_OPENER, insertEmbed } from "./lines.ts";
+export { EMBED_OPENER, insertEmbed, insertEmbedsLater } from "./lines.ts";
 export { EMBED_CONTROLS, type EmbedLink, isOnEmbedControls } from "./widget.ts";
 
 const blockLine = Decoration.line({ class: "md-embed-line" });
