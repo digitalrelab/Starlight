@@ -1,8 +1,6 @@
-import { MoreHorizontalIcon } from "@hugeicons-pro/core-stroke-rounded";
 import { cn } from "cn";
 import type { ReactNode } from "react";
-import { IconButton } from "./icon-button.tsx";
-import { Menu } from "./menu.tsx";
+import { ActionsMenu } from "./actions-menu.tsx";
 
 export interface NavMenu {
   readonly label: string;
@@ -21,9 +19,8 @@ export const NavMenuButton = ({ menu, className }: Props) => (
       className,
     )}
   >
-    <Menu.Root>
-      <Menu.Trigger render={<IconButton icon={MoreHorizontalIcon} label={menu.label} size="sm" />} />
-      <Menu.Popup>{menu.items}</Menu.Popup>
-    </Menu.Root>
+    <ActionsMenu label={menu.label} size="sm">
+      {menu.items}
+    </ActionsMenu>
   </div>
 );
