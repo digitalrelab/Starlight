@@ -832,6 +832,15 @@ export interface Cli {
   readonly cancelSetup: Effect.Effect<void>;
 }
 
+export class CloudflareCli extends Context.Service<
+  CloudflareCli,
+  {
+    readonly inspect: (
+      command: ReadonlyArray<string>,
+    ) => Effect.Effect<{ readonly executable: string; readonly changes: boolean }, CliStatus>;
+  }
+>()("@starlight/core/CloudflareCli") {}
+
 export class Clis extends Context.Service<Clis, Readonly<Record<CliId, Cli>>>()("@starlight/core/Clis") {}
 
 export class IdGenerator extends Context.Service<IdGenerator, { readonly next: Effect.Effect<string> }>()(

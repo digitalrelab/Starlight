@@ -1,7 +1,8 @@
 import { homedir } from "node:os";
 import { join } from "node:path";
 import type { CliStatus } from "@starlight/contracts";
-import { Effect, Option, Schema } from "effect";
+import { CloudflareCli } from "@starlight/core";
+import { Effect, Layer, Option, Schema } from "effect";
 import { COMMAND_TIMEOUT_MS, completeOutput, type Environment, runCommand } from "#adapters/command.ts";
 import { attempt } from "#adapters/error.ts";
 import { isExecutable, loginEnv, requireExecutable } from "#adapters/executable.ts";
@@ -24,6 +25,7 @@ const INSTALL = [
 ];
 const SIGN_IN = ["auth", "login", "--force", "--no-browser"];
 const GET_ACCOUNT = ["auth", "whoami", "--json"];
+const LOOKUPS = new Set(["auth whoami", "cli search", "docs search"]);
 const DEVICE_CODE = /please visit:\s+(https:\/\/dash\.cloudflare\.com\/\S+)\s+and enter the code:\s+(\S+)\s/;
 
 const SIGNED_OUT: CliStatus = { _tag: "SignedOut" };
@@ -50,6 +52,8 @@ const Account = Schema.fromJsonString(
   ]),
 );
 
+const Operation = Schema.fromJsonString(Schema.Struct({ httpMethod: Schema.String }));
+
 const environment = Effect.map(loginEnv, (env): Environment => ({ ...env, DO_NOT_TRACK: "1" }));
 
 const read = (file: string, args: ReadonlyArray<string>, env: Environment) =>
@@ -66,23 +70,51 @@ const findExecutable = Effect.fnUntraced(function* (env: Environment) {
   return (yield* isSupported(file, OLDEST_CLI, env)) ? Option.some(file) : Option.none<string>();
 });
 
-const status: Effect.Effect<CliStatus> = Effect.gen(function* () {
+const missing = (env: Environment) =>
+  Effect.map(isSupported("node", OLDEST_NODE, env), (hasNode): CliStatus =>
+    hasNode ? { _tag: "NotInstalled" } : { _tag: "NeedsNode", oldest: OLDEST_NODE },
+  );
+
+const accountStatus = (executable: string, env: Environment) =>
+  read(executable, GET_ACCOUNT, env).pipe(
+    Effect.flatMap(Schema.decodeUnknownEffect(Account)),
+    Effect.map((found): CliStatus => {
+      if (!found.authenticated) return SIGNED_OUT;
+      if (found.tokenValid === false) return INVALID_TOKEN;
+      const account = found.email ?? found.accounts[0]?.name;
+      return found.tokenValid === null || account === undefined ? UNCONFIRMED : { _tag: "Ready", account };
+    }),
+    Effect.orElseSucceed(() => UNCONFIRMED),
+  );
+
+const status = Effect.gen(function* () {
   const env = yield* environment;
   const executable = yield* findExecutable(env);
-  if (Option.isNone(executable))
-    return (yield* isSupported("node", OLDEST_NODE, env))
-      ? ({ _tag: "NotInstalled" } as const)
-      : ({ _tag: "NeedsNode", oldest: OLDEST_NODE } as const);
-  const found = yield* read(executable.value, GET_ACCOUNT, env).pipe(
-    Effect.flatMap(Schema.decodeUnknownEffect(Account)),
-  );
-  if (!found.authenticated) return SIGNED_OUT;
-  if (found.tokenValid === false) return INVALID_TOKEN;
-  const account = found.email ?? found.accounts[0]?.name;
-  return found.tokenValid === null || account === undefined
-    ? UNCONFIRMED
-    : ({ _tag: "Ready", account } as const);
-}).pipe(Effect.orElseSucceed(() => UNCONFIRMED));
+  return yield* Option.isSome(executable) ? accountStatus(executable.value, env) : missing(env);
+});
+
+const isLookup = (executable: string, command: ReadonlyArray<string>, env: Environment) =>
+  command[0] === "schema" || LOOKUPS.has(command.join(" "))
+    ? Effect.succeed(true)
+    : read(executable, ["schema", ...command], env).pipe(
+        Effect.flatMap(Schema.decodeUnknownEffect(Operation)),
+        Effect.map(({ httpMethod }) => httpMethod === "GET"),
+        Effect.orElseSucceed(() => false),
+      );
+
+export const CloudflareCliLive = Layer.succeed(CloudflareCli)({
+  inspect: Effect.fn("CloudflareCli.inspect")(function* (command) {
+    const env = yield* environment;
+    const executable = yield* findExecutable(env);
+    if (Option.isNone(executable)) return yield* Effect.flatMap(missing(env), Effect.fail);
+    const [account, lookup] = yield* Effect.all(
+      [accountStatus(executable.value, env), isLookup(executable.value, command, env)],
+      { concurrency: "unbounded" },
+    );
+    if (account._tag !== "Ready") return yield* Effect.fail(account);
+    return { executable: executable.value, changes: !lookup };
+  }),
+});
 
 const install = Effect.gen(function* () {
   const env = yield* environment;

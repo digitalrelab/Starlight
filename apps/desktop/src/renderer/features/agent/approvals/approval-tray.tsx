@@ -1,6 +1,7 @@
 import type { Approval } from "@starlight/client";
 import { useState } from "react";
 import { ComposerTray } from "#renderer/features/agent/composer-tray.tsx";
+import { CloudflareChangeCard } from "./cloudflare-change-card.tsx";
 import { CommandCard } from "./command-card.tsx";
 import { EditCard } from "./edit-card.tsx";
 import { ReadCard } from "./read-card.tsx";
@@ -22,6 +23,8 @@ const ApprovalCard = ({ approval: { id, action, automatic }, ...props }: Approva
       return <EditCard {...props} id={id} action={action} automatic={automatic} />;
     case "SecretCommand":
       return <SecretCard {...props} id={id} action={action} />;
+    case "CloudflareChange":
+      return <CloudflareChangeCard {...props} id={id} action={action} />;
   }
 };
 
