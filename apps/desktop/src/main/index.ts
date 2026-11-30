@@ -1,19 +1,22 @@
 import { randomBytes } from "node:crypto";
 import { join } from "node:path";
-import { app, BrowserWindow, ipcMain, MessageChannelMain, nativeTheme, protocol } from "electron";
+import { app, BrowserWindow, ipcMain, MessageChannelMain, nativeTheme, protocol, session } from "electron";
 import { Channel } from "#shared/channels.ts";
 import { serveDesktop } from "./desktop.ts";
 import { superviseHost } from "./host.ts";
 import { serveShell } from "./shell.ts";
 import { fileScheme, serveFiles } from "./files.ts";
+import { isolateSession } from "./isolation.ts";
 import { installMenu } from "./menu.ts";
+import { createPagePreviewer } from "./page-preview.ts";
+import { pageScheme, servePages } from "./pages.ts";
 import { openRenditionCache, renditionScheme, serveRenditions } from "./renditions.ts";
 import { startUpdater } from "./updater.ts";
 import { watchQuit } from "./unload-guard.ts";
-import { createWindow } from "./window.ts";
+import { appWindows, createWindow } from "./window.ts";
 
 if (!app.isPackaged) app.setPath("userData", join(app.getAppPath(), ".data"));
-protocol.registerSchemesAsPrivileged([renditionScheme, fileScheme]);
+protocol.registerSchemesAsPrivileged([renditionScheme, fileScheme, pageScheme]);
 
 const isThemeSource = (value: unknown): value is typeof nativeTheme.themeSource =>
   value === "system" || value === "light" || value === "dark";
@@ -21,15 +24,18 @@ const isThemeSource = (value: unknown): value is typeof nativeTheme.themeSource 
 const main = async () => {
   await app.whenReady();
   installMenu();
+  await isolateSession(session.defaultSession, (isMainFrame) => isMainFrame);
   const fileKey = randomBytes(32);
   const renditions = openRenditionCache();
   serveRenditions(fileKey, renditions);
   serveFiles(fileKey);
+  servePages(fileKey);
+  const previewPage = createPagePreviewer(fileKey);
   const host = superviseHost(
     { STARLIGHT_FILE_KEY: fileKey.toString("hex") },
-    (port) => serveDesktop(port, fileKey, renditions),
+    (port) => serveDesktop(port, fileKey, renditions, previewPage),
     () => {
-      for (const window of BrowserWindow.getAllWindows()) window.webContents.reload();
+      for (const window of appWindows) window.webContents.reload();
     },
   );
   const updater = startUpdater();
@@ -53,12 +59,12 @@ const main = async () => {
   createWindow();
 
   const ensureWindow = () => {
-    if (BrowserWindow.getAllWindows().length === 0) createWindow();
+    if (appWindows.size === 0) createWindow();
   };
   app.on("activate", ensureWindow);
   app.on("second-instance", () => {
     ensureWindow();
-    for (const window of BrowserWindow.getAllWindows()) if (window.isMinimized()) window.restore();
+    for (const window of appWindows) if (window.isMinimized()) window.restore();
     app.focus({ steal: true });
   });
   app.on("window-all-closed", () => {

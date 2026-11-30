@@ -15,7 +15,7 @@ import {
   ChatDetail,
   ChatEvent,
   ChatId,
-  ChatImageError,
+  ChatFileError,
   ChatNaming,
   ChatNamingFailure,
   ChatNotFound,
@@ -429,15 +429,15 @@ export class HostRpcs extends RpcGroup.make(
     payload: { chatIds: Schema.Array(ChatId), discard: Schema.Array(ChatId) },
     success: RemovedChats,
   }),
-  Rpc.make("GetChatImage", {
-    payload: { chatId: ChatId, image: FileId },
+  Rpc.make("GetChatFile", {
+    payload: { chatId: ChatId, file: FileId },
     success: FileSource,
-    error: ChatImageError,
+    error: ChatFileError,
   }),
   Rpc.make("SaveChatImage", {
     payload: { chatId: ChatId, image: FileId, directory: EntryRef },
     success: EntryRef,
-    error: Schema.Union([ChatImageError, DirectoryError]),
+    error: Schema.Union([ChatFileError, DirectoryError]),
   }),
   Rpc.make("GetChatEdits", {
     payload: { chatId: ChatId, messageId: Schema.String, file: EntryRef },

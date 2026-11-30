@@ -41,6 +41,8 @@ import type {
   FileId,
   IgnorePattern,
   PagePosition,
+  PagePreview,
+  PagePreviewFailed,
   Palette,
   PixelSample,
   Property,
@@ -566,6 +568,13 @@ export class Renditions extends Context.Service<
   { readonly read: (token: FileToken, size: number) => Effect.Effect<Option.Option<Rendition>> }
 >()("@starlight/core/Renditions") {}
 
+export class PagePreviews extends Context.Service<
+  PagePreviews,
+  {
+    readonly render: (token: FileToken, width: number) => Effect.Effect<PagePreview, PagePreviewFailed>;
+  }
+>()("@starlight/core/PagePreviews") {}
+
 export class AppBadge extends Context.Service<
   AppBadge,
   { readonly show: (count: number) => Effect.Effect<void> }
@@ -604,15 +613,14 @@ export interface AgentTool {
   readonly onDemand: boolean;
 }
 
-export interface AgentStep {
-  readonly title: StepTitle;
-  readonly action: AgentActionKind;
-}
+export type AgentStep =
+  | { readonly _tag: "Tool"; readonly title: StepTitle; readonly action: AgentActionKind }
+  | { readonly _tag: "Page"; readonly title: string };
 
 export interface AgentToolkit {
   readonly tools: ReadonlyArray<AgentTool>;
   readonly call: (name: string, input: unknown, stepId: string | null) => Effect.Effect<AgentToolResult>;
-  readonly step: (name: string, input: unknown) => Effect.Effect<AgentStep>;
+  readonly step: (name: string, input: unknown) => Effect.Effect<AgentStep | null>;
 }
 
 export interface AgentWorkspace {
@@ -810,22 +818,28 @@ export class CleanupStore extends Context.Service<
   }
 >()("@starlight/core/CleanupStore") {}
 
-export class ChatImageFailed extends Data.TaggedError("ChatImageFailed")<{ readonly cause: unknown }> {}
+export type ChatFileType = ChatImageType | "text/html";
 
-export class ChatImageStore extends Context.Service<
-  ChatImageStore,
+export class ChatFileFailed extends Data.TaggedError("ChatFileFailed")<{ readonly cause: unknown }> {
+  override get message() {
+    return "Starlight couldn't save this file.";
+  }
+}
+
+export class ChatFileStore extends Context.Service<
+  ChatFileStore,
   {
-    readonly locate: (chatId: ChatId, image: FileId) => Effect.Effect<EntryRef>;
+    readonly locate: (chatId: ChatId, file: FileId) => Effect.Effect<EntryRef>;
     readonly add: (
       chatId: ChatId,
-      image: FileId,
-      type: ChatImageType,
+      file: FileId,
+      type: ChatFileType,
       content: Uint8Array,
-    ) => Effect.Effect<void, ChatImageFailed>;
-    readonly remove: (image: EntryRef) => Effect.Effect<void, ChatImageFailed>;
-    readonly removeAll: (chatId: ChatId) => Effect.Effect<void, ChatImageFailed>;
+    ) => Effect.Effect<void, ChatFileFailed>;
+    readonly remove: (file: EntryRef) => Effect.Effect<void, ChatFileFailed>;
+    readonly removeAll: (chatId: ChatId) => Effect.Effect<void, ChatFileFailed>;
   }
->()("@starlight/core/ChatImageStore") {}
+>()("@starlight/core/ChatFileStore") {}
 
 export interface CommandLimits {
   readonly directory: string;
