@@ -30,6 +30,7 @@ export const ProcessOutput = Schema.Struct({
   command: Schema.String,
   directory: Schema.String,
   text: Schema.String,
+  live: Schema.Boolean,
 });
 export type ProcessOutput = typeof ProcessOutput.Type;
 

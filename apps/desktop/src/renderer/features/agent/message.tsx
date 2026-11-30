@@ -45,6 +45,7 @@ const Pause = ({ last, anyRunning }: PauseProps) => {
   const quiet = useQuiet(last);
   const paused =
     last === undefined ||
+    last._tag === "ProcessEnded" ||
     (last._tag === "Image" && last.state._tag !== "Generating") ||
     ((last._tag === "Text" || isSetup(last)) && quiet);
   return paused && !anyRunning ? <Activity /> : null;
