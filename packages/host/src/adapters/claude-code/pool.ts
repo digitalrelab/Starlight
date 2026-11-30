@@ -48,6 +48,13 @@ export const makePool = (
     return ensureStopped(id);
   };
 
+  const release = (id: string) => {
+    const session = unpark(id);
+    return session ? stop(id, session) : ensureStopped(id);
+  };
+
+  const retire = (id: string) => void release(id).catch(() => {});
+
   const takeSpare = () => {
     const held = spare;
     if (!held) return undefined;
@@ -96,26 +103,23 @@ export const makePool = (
     park: (session: Session) => {
       const id = session.id;
       if (id === undefined) return session.close();
-      unpark(id)?.close();
+      retire(id);
       parked.set(id, {
         value: session,
-        timer: setTimeout(() => unpark(id)?.close(), IDLE_MS),
+        timer: setTimeout(() => retire(id), IDLE_MS),
       });
       const [oldest] = parked.keys();
-      if (parked.size > MAX_PARKED && oldest !== undefined) unpark(oldest)?.close();
+      if (parked.size > MAX_PARKED && oldest !== undefined) retire(oldest);
     },
     stop: (session: Session) => {
       const { id } = session;
       const stopped = id === undefined ? session.stop() : stop(id, session);
       void stopped.catch(() => {});
     },
-    release: (id: string) => {
-      const session = unpark(id);
-      return session ? stop(id, session) : ensureStopped(id);
-    },
+    release,
     closeIdle: () => {
       closeSpare();
-      for (const id of parked.keys()) unpark(id)?.close();
+      for (const id of parked.keys()) retire(id);
     },
   };
 };
