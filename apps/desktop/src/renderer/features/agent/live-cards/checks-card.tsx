@@ -51,10 +51,12 @@ export const ChecksCard = ({ checks, onFix, ...state }: Props) => (
     description={describe(checks)}
     actions={
       <>
-        <Button intent="secondary" onClick={() => window.open(checks.url)}>
-          Open
-        </Button>
-        {checks.status === "failed" ? <Button onClick={() => onFix(fixPrompt(checks))}>Fix it</Button> : null}
+        <Button onClick={() => window.open(checks.url)}>Open</Button>
+        {checks.status === "failed" ? (
+          <Button intent="secondary" onClick={() => onFix(fixPrompt(checks))}>
+            Fix it
+          </Button>
+        ) : null}
       </>
     }
   />
