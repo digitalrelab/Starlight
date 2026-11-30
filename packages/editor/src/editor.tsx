@@ -4,6 +4,7 @@ import { EditorView, keymap, placeholder as placeholderText } from "@codemirror/
 import { cn } from "cn";
 import { type ComponentProps, useEffect, useEffectEvent, useRef, useState } from "react";
 import { changeBetween } from "./change.ts";
+import { pasteFiles } from "./paste-files.ts";
 
 export interface EditorProps extends Omit<
   ComponentProps<"div">,
@@ -16,6 +17,7 @@ export interface EditorProps extends Omit<
   readonly placeholder?: string;
   readonly autoFocus?: boolean;
   readonly onChange?: (read: () => string) => void;
+  readonly onPasteFiles?: (files: ReadonlyArray<File>) => Promise<string>;
   readonly onSubmit?: (withCommand: boolean) => void;
   readonly onCancel?: (() => void) | undefined;
 }
@@ -62,6 +64,7 @@ export const Editor = ({
   autoFocus = false,
   className,
   onChange,
+  onPasteFiles,
   onSubmit,
   onCancel,
   ...props
@@ -73,6 +76,7 @@ export const Editor = ({
   const [initial] = useState({ value, settings, autoFocus, submits: onSubmit !== undefined });
   const [compartment] = useState(() => new Compartment());
   const changed = useEffectEvent((read: () => string) => onChange?.(read));
+  const pasted = useEffectEvent((files: ReadonlyArray<File>) => onPasteFiles?.(files));
   const submitted = useEffectEvent((withCommand: boolean) => onSubmit?.(withCommand));
   const cancelled = useEffectEvent(() => {
     onCancel?.();
@@ -89,6 +93,7 @@ export const Editor = ({
           compartment.of(initial.settings),
           initial.submits ? submitOnEnter(submitted) : [],
           cancelOnEscape(cancelled),
+          pasteFiles(pasted),
           history(),
           keymap.of([...defaultKeymap, ...historyKeymap]),
           EditorView.updateListener.of((update) => {

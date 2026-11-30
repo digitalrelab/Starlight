@@ -5,6 +5,7 @@ import {
   type AgentAccess,
   type ChatEvent,
   type ChatId,
+  type ChatPrompt,
   type CreatableKind,
   type EntryChange,
   type EntryIdentity,
@@ -229,8 +230,8 @@ export const createClient = (ports: PortSources) => {
     chats: {
       list: () => host((c) => c.ListChats()),
       get: (chatId: string) => host((c) => c.GetChat({ chatId: chat(chatId) })),
-      start: (projectId: string, text: string, model: ModelChoice, base: string | null) =>
-        host((c) => c.StartChat({ projectId: id(projectId), text, model, base })),
+      start: (projectId: string, prompt: ChatPrompt, model: ModelChoice, base: string | null) =>
+        host((c) => c.StartChat({ projectId: id(projectId), prompt, model, base })),
       access: () => host((c) => c.GetAgentAccess()),
       setAccess: (access: AgentAccess) => host((c) => c.SetAgentAccess({ access })),
       answerApproval: (chatId: string, approvalId: string, answer: ApprovalAnswer) =>
@@ -243,8 +244,8 @@ export const createClient = (ports: PortSources) => {
             secrets: secrets.map((secret) => Redacted.make(secret)),
           }),
         ),
-      send: (chatId: string, text: string, model: ModelChoice, steer: boolean) =>
-        host((c) => c.SendMessage({ chatId: chat(chatId), text, model, steer })),
+      send: (chatId: string, prompt: ChatPrompt, model: ModelChoice, steer: boolean) =>
+        host((c) => c.SendMessage({ chatId: chat(chatId), prompt, model, steer })),
       sendQueued: (chatId: string, messageId: string) =>
         host((c) => c.SendQueuedMessage({ chatId: chat(chatId), messageId })),
       removeQueued: (chatId: string, messageId: string) =>

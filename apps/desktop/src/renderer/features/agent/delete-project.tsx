@@ -8,7 +8,7 @@ import { forgetProject } from "#renderer/features/projects/project-memory.ts";
 import { useCopyDeletion } from "#renderer/features/worktrees/use-copy-deletion.ts";
 import { useToastKeptCopies } from "#renderer/features/worktrees/use-toast-kept-copies.ts";
 import { useStarlight } from "#renderer/lib/context.ts";
-import { chatDraft, discardProjectDrafts, useDraftChats } from "./chat-drafts.ts";
+import { deleteChatDraft, discardProjectDrafts, useDraftChats } from "./chat-drafts.ts";
 import { formatChats } from "./format-chats.ts";
 
 const messageOf = (chatCount: number, draftCount: number) => {
@@ -32,7 +32,7 @@ export const DeleteProjectProvider = ({ children }: { readonly children: ReactNo
     ...mutations.deleteProject(),
     meta: { failure: "Couldn’t delete the project" },
     onSuccess: ({ deleted, kept }, { projectId }) => {
-      for (const id of deleted) chatDraft(id).set("");
+      for (const id of deleted) deleteChatDraft(id);
       toastKept(kept);
       discardProjectDrafts(projectId);
       forgetProject(projectId);

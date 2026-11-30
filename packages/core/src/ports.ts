@@ -13,6 +13,7 @@ import type {
   StepTitle,
   Chat,
   ChatId,
+  ChatImageType,
   CreatableKind,
   Dimensions,
   EntryId,
@@ -62,7 +63,6 @@ import {
   type Effect,
   type JsonSchema,
   type Option,
-  type Queue,
   type Redacted,
   type Scope,
   type Stream,
@@ -544,12 +544,16 @@ export class PdfText extends Context.Service<
 
 export class CurrentActor extends Context.Service<CurrentActor, Actor>()("@starlight/core/CurrentActor") {}
 
-export type AgentToolContent =
-  | { readonly _tag: "Text"; readonly text: string }
-  | { readonly _tag: "Image"; readonly mediaType: string; readonly data: string };
+export interface AgentImage {
+  readonly _tag: "Image";
+  readonly mediaType: ChatImageType;
+  readonly data: string;
+}
+
+export type AgentContent = { readonly _tag: "Text"; readonly text: string } | AgentImage;
 
 export interface AgentToolResult {
-  readonly content: ReadonlyArray<AgentToolContent>;
+  readonly content: ReadonlyArray<AgentContent>;
   readonly failed: boolean;
 }
 
@@ -579,18 +583,18 @@ export interface AgentWorkspace {
   readonly approve: (action: AgentAction, stepId: string) => Effect.Effect<boolean>;
 }
 
-export interface NewMessage {
+export interface AgentMessage {
   readonly id: string;
-  readonly text: string;
+  readonly content: ReadonlyArray<AgentContent>;
 }
 
 export interface AgentTurnInput {
-  readonly prompt: string;
+  readonly prompt: ReadonlyArray<AgentContent>;
   readonly session: Option.Option<string>;
   readonly model: ModelChoice;
   readonly toolkit: AgentToolkit;
   readonly workspace: Option.Option<AgentWorkspace>;
-  readonly steers: Queue.Dequeue<NewMessage>;
+  readonly nextSteer: Effect.Effect<AgentMessage>;
 }
 
 export interface FileEdit {
@@ -665,6 +669,8 @@ export interface UnfinishedReply {
   readonly chatId: ChatId;
   readonly reply: ChatMessage;
 }
+
+export type NewMessage = Pick<ChatMessage, "id" | "parts">;
 
 export interface StoredQueuedMessage extends NewMessage {
   readonly model: ModelChoice;
@@ -749,13 +755,15 @@ export class ChatImageFailed extends Data.TaggedError("ChatImageFailed")<{ reado
 export class ChatImageStore extends Context.Service<
   ChatImageStore,
   {
-    readonly locate: (chatId: ChatId, image: FileId) => EntryRef;
+    readonly locate: (chatId: ChatId, image: FileId) => Effect.Effect<EntryRef>;
     readonly add: (
       chatId: ChatId,
       image: FileId,
+      type: ChatImageType,
       content: Uint8Array,
     ) => Effect.Effect<void, ChatImageFailed>;
-    readonly remove: (chatId: ChatId) => Effect.Effect<void, ChatImageFailed>;
+    readonly remove: (image: EntryRef) => Effect.Effect<void, ChatImageFailed>;
+    readonly removeAll: (chatId: ChatId) => Effect.Effect<void, ChatImageFailed>;
   }
 >()("@starlight/core/ChatImageStore") {}
 

@@ -1,16 +1,31 @@
 import { ArrowUp02Icon, Delete02Icon, PencilEdit01Icon } from "@hugeicons-pro/core-stroke-rounded";
+import { type ChatMessage, imagesIn } from "@starlight/client";
 import { Button, IconButton } from "@starlight/ui";
 import { useMutation } from "@tanstack/react-query";
 import { useStarlight } from "#renderer/lib/context.ts";
+import { chatDraft } from "./chat-drafts.ts";
+import { useReadChatImage } from "./chat-image.ts";
+import { deleteDraftImages, saveDraftImages } from "./draft-images.ts";
+import { toDraftText } from "./image-references.ts";
+import { textOf } from "./message-text.ts";
+
+export interface ReturnedMessage {
+  readonly text: string;
+  readonly imageIds: ReadonlyArray<string>;
+}
 
 interface ActionsProps {
   readonly chatId: string;
-  readonly messageId: string;
-  readonly onEdit: () => void;
+  readonly message: Pick<ChatMessage, "id" | "parts">;
+  readonly onEdit: (returned: ReturnedMessage) => void;
 }
 
-export const QueuedMessageActions = ({ chatId, messageId, onEdit }: ActionsProps) => {
+export const QueuedMessageActions = ({ chatId, message, onEdit }: ActionsProps) => {
+  const { id: messageId, parts } = message;
   const { mutations } = useStarlight();
+  const readImage = useReadChatImage(chatId);
+  const copyImages = async () =>
+    saveDraftImages(chatDraft(chatId), await Promise.all(imagesIn(parts).map(readImage)));
   const send = useMutation({
     ...mutations.sendQueuedMessage(chatId),
     meta: { failure: "Couldn’t send the message" },
@@ -19,9 +34,12 @@ export const QueuedMessageActions = ({ chatId, messageId, onEdit }: ActionsProps
   const remove = useMutation({ ...removal, meta: { failure: "Couldn’t delete the message" } });
   const edit = useMutation({
     ...removal,
-    onSuccess: (removed) => {
-      if (removed) onEdit();
+    onMutate: copyImages,
+    onSuccess: (removed, _, imageIds) => {
+      if (removed) onEdit({ text: toDraftText(textOf(parts), imageIds), imageIds });
+      else deleteDraftImages(imageIds);
     },
+    onError: (_error, _id, imageIds = []) => deleteDraftImages(imageIds),
     meta: { failure: "Couldn’t edit the message" },
   });
   const disabled = send.isPending || remove.isPending || edit.isPending;

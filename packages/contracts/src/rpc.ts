@@ -17,6 +17,8 @@ import {
   ChatId,
   ChatImageError,
   ChatNotFound,
+  ChatPrompt,
+  ChatPromptError,
   ChatSummary,
   Hunk,
   ModelUnavailable,
@@ -305,12 +307,12 @@ export class HostRpcs extends RpcGroup.make(
   Rpc.make("StartChat", {
     payload: {
       projectId: ProjectId,
-      text: Schema.NonEmptyString,
+      prompt: ChatPrompt,
       model: ModelChoice,
       base: Schema.NullOr(WorktreeBase),
     },
     success: Chat,
-    error: Schema.Union([ProjectNotFound, ModelUnavailable]),
+    error: Schema.Union([ProjectNotFound, ModelUnavailable, ChatPromptError]),
   }),
   Rpc.make("GetAgentAccess", {
     success: AgentAccess,
@@ -327,12 +329,12 @@ export class HostRpcs extends RpcGroup.make(
   Rpc.make("SendMessage", {
     payload: {
       chatId: ChatId,
-      text: Schema.NonEmptyString,
+      prompt: ChatPrompt,
       model: ModelChoice,
       steer: Schema.Boolean,
     },
     success: Chat,
-    error: Schema.Union([ChatNotFound, ModelUnavailable]),
+    error: Schema.Union([ChatNotFound, ModelUnavailable, ChatPromptError]),
   }),
   Rpc.make("SendQueuedMessage", {
     payload: { chatId: ChatId, messageId: Schema.String },

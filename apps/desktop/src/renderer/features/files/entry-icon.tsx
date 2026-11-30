@@ -11,9 +11,14 @@ interface EntryIconProps {
   readonly size?: number;
 }
 
-const RenditionIcon = ({ kind, token, size }: Required<EntryIconProps> & { readonly token: string }) => {
-  const { src } = useRendition(renditionUrl(token, size * window.devicePixelRatio), true);
-  return src ? (
+interface ThumbnailIconProps {
+  readonly kind: ItemKind;
+  readonly src: string | null | undefined;
+  readonly size: number;
+}
+
+export const ThumbnailIcon = ({ kind, src, size }: ThumbnailIconProps) =>
+  src ? (
     <img
       alt=""
       src={src}
@@ -25,6 +30,10 @@ const RenditionIcon = ({ kind, token, size }: Required<EntryIconProps> & { reado
   ) : (
     <KindIcon kind={kind} size={size} className="shrink-0" />
   );
+
+const RenditionIcon = ({ kind, token, size }: Required<EntryIconProps> & { readonly token: string }) => {
+  const { src } = useRendition(renditionUrl(token, size * window.devicePixelRatio), true);
+  return <ThumbnailIcon kind={kind} src={src} size={size} />;
 };
 
 export const EntryIcon = ({ kind, token, size = 16 }: EntryIconProps) =>
