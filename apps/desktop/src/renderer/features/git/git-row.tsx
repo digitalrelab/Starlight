@@ -1,6 +1,6 @@
 import type { GitStatus } from "@starlight/client";
 import { StatusPill } from "@starlight/ui";
-import { GitIcon } from "#renderer/features/settings/brand-icons.ts";
+import { GitIcon } from "#renderer/features/settings/git-icon.ts";
 import {
   ConnectionErrorRow,
   ConnectionNote,

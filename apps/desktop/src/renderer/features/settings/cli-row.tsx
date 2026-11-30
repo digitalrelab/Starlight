@@ -1,9 +1,8 @@
-import { GithubIcon } from "@hugeicons-pro/core-solid-rounded";
+import { CloudServerIcon, GithubIcon } from "@hugeicons-pro/core-solid-rounded";
 import type { CliId, CliStatus, DeviceCode } from "@starlight/client";
 import { Button, StatusPill } from "@starlight/ui";
 import { useMutation, useQuery } from "@tanstack/react-query";
 import { useStarlight } from "#renderer/lib/context.ts";
-import { CloudflareIcon } from "./brand-icons.ts";
 import {
   ConnectionErrorRow,
   ConnectionNote,
@@ -16,7 +15,11 @@ const NODE_URL = "https://nodejs.org/en/download";
 
 const connections = {
   gitHub: { icon: GithubIcon, tile: "bg-neutral text-default", name: "GitHub" },
-  cloudflare: { icon: CloudflareIcon, tile: "bg-neutral", name: "Cloudflare" },
+  cloudflare: {
+    icon: CloudServerIcon,
+    tile: "bg-(--text-color-accent-blue)/12 text-accent-blue",
+    name: "Cloudflare",
+  },
 } satisfies Record<CliId, unknown>;
 
 const openWithCode = ({ code, url }: DeviceCode) =>

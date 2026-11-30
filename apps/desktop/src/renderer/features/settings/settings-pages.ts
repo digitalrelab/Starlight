@@ -1,5 +1,6 @@
 import {
   BubbleChatIcon,
+  CloudServerIcon,
   DashboardSpeed02Icon,
   Folder01Icon,
   HardDriveIcon,
@@ -8,7 +9,7 @@ import {
   RefreshDotIcon,
 } from "@hugeicons-pro/core-stroke-rounded";
 import { linkOptions } from "@tanstack/react-router";
-import { CloudflareIcon, GitIcon } from "./brand-icons.ts";
+import { GitIcon } from "./git-icon.ts";
 
 export const SETTINGS_SECTIONS = [
   {
@@ -32,7 +33,7 @@ export const SETTINGS_SECTIONS = [
     title: "Development",
     pages: [
       { label: "Git", icon: GitIcon, link: linkOptions({ to: "/settings/git" }) },
-      { label: "Cloudflare", icon: CloudflareIcon, link: linkOptions({ to: "/settings/cloudflare" }) },
+      { label: "Cloudflare", icon: CloudServerIcon, link: linkOptions({ to: "/settings/cloudflare" }) },
     ],
   },
 ] as const;
