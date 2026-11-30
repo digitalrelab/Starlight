@@ -16,20 +16,22 @@ const draft = createStore("");
 
 export const ChatPreview = () => (
   <Item.Panel inert className="flex flex-col gap-6 bg-surface-sunken">
-    <Message id="question" role="user" parts={[{ _tag: "Text", text: "What’s in this folder?" }]} />
-    <Message
-      id="reply"
-      role="assistant"
-      parts={[
-        {
-          _tag: "Tool",
-          id: "list",
-          title: { _tag: "Phrase", verb: "List", object: "**Weekend trip**" },
-          status: "done",
-        },
-        { _tag: "Text", text: REPLY },
-      ]}
-    />
+    <div className="mx-chat-gutter flex flex-col gap-chat-line">
+      <Message id="question" role="user" parts={[{ _tag: "Text", text: "What’s in this folder?" }]} />
+      <Message
+        id="reply"
+        role="assistant"
+        parts={[
+          {
+            _tag: "Tool",
+            id: "list",
+            title: { _tag: "Phrase", verb: "List", object: "**Weekend trip**" },
+            status: "done",
+          },
+          { _tag: "Text", text: REPLY },
+        ]}
+      />
+    </div>
     <Composer projectId={null} draft={draft} placeholder="Reply…" onSubmit={() => Promise.resolve()} />
   </Item.Panel>
 );

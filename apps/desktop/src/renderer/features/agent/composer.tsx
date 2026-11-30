@@ -72,7 +72,7 @@ export const Composer = ({
   return (
     <div className="flex flex-col gap-2">
       <form
-        className="relative flex flex-col gap-2 rounded-xl border border-default bg-surface-raised p-3 shadow-xs"
+        className="relative flex flex-col gap-2 rounded-xl border border-default bg-surface-raised p-4 shadow-xs"
         onSubmit={(event) => {
           event.preventDefault();
           submit();
@@ -117,7 +117,7 @@ export const Composer = ({
           )}
         </div>
       </form>
-      {error ? <p className="text-sm text-danger">{error}</p> : null}
+      {error ? <p className="px-chat-gutter text-sm text-danger">{error}</p> : null}
     </div>
   );
 };

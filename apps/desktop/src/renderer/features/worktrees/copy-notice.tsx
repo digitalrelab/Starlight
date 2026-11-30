@@ -8,7 +8,7 @@ export const CopyNotice = ({ choice: { options, separate } }: { readonly choice:
   switch (options?._tag) {
     case "Ready":
       return options.uncommitted > 0 ? (
-        <p className="text-sm text-subtle">
+        <p className="px-chat-gutter text-sm text-subtle">
           {formatCount(options.uncommitted, "uncommitted change")} won’t be in the separate copy.
         </p>
       ) : null;
@@ -19,7 +19,7 @@ export const CopyNotice = ({ choice: { options, separate } }: { readonly choice:
         </Item.Panel>
       );
     case "Failed":
-      return <p className="text-sm text-danger">{options.message}</p>;
+      return <p className="px-chat-gutter text-sm text-danger">{options.message}</p>;
     default:
       return null;
   }

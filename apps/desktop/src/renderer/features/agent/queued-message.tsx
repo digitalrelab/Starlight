@@ -60,7 +60,7 @@ export const QueuePaused = ({ chatId }: { readonly chatId: string }) => {
     meta: { failure: "Couldn’t resume the queue" },
   });
   return (
-    <div className="flex items-center gap-1 self-end text-subtle">
+    <div className="-mr-chat-gutter flex items-center gap-1 self-end text-subtle">
       Queue paused
       <Button disabled={isPending} onClick={() => resume(chatId)}>
         Resume

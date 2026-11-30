@@ -14,7 +14,7 @@ export const ChatPanel = ({ projectId }: { readonly projectId: string }) => {
   const [only, ...others] = repositories;
 
   return only && others.length === 0 ? (
-    <aside aria-label="Chat details" className="my-2 mr-2 flex w-72 shrink-0 flex-col max-lg:hidden">
+    <aside aria-label="Chat details" className="my-2 mr-2 hidden w-72 shrink-0 flex-col @4xl/chat:flex">
       <InspectorCards>
         <PanelCard title="Repository" {...panel}>
           <div className={CARD_BODY}>

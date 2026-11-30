@@ -50,6 +50,7 @@ const FilesCard = ({ messageId, files, onOpen }: CardProps) => {
           <LineCounts {...totalsOf(files)} />
         </span>
       }
+      className="-mx-chat-gutter mt-chat-tight px-2"
       {...panel}
     >
       <div className="px-1.5 pb-1.5">
