@@ -1,7 +1,7 @@
-import { ensureSyntaxTree, syntaxTree } from "@codemirror/language";
+import { syntaxTree } from "@codemirror/language";
 import { type EditorState, RangeSet, RangeValue, StateField, type Text } from "@codemirror/state";
 import type { Tree } from "@lezer/common";
-import { destinationOf, referenceKey } from "@starlight/markdown-syntax";
+import { parser, referenceKey } from "@starlight/markdown-syntax";
 
 const MAX_LABEL_LENGTH = 999;
 const LABEL = new RegExp(String.raw`(?<!\\)\[((?:\\.|[^\\[\]]){1,${MAX_LABEL_LENGTH}})\]:`, "gs");
@@ -64,11 +64,20 @@ export const isDefined = (state: EditorState, reference: Reference) => {
   return false;
 };
 
-export const definedUrl = (state: EditorState, reference: Reference) => {
+const wholeTrees = new WeakMap<Text, Tree>();
+
+const wholeTreeOf = (doc: Text) => {
+  const tree = wholeTrees.get(doc) ?? parser.parse(doc.toString());
+  wholeTrees.set(doc, tree);
+  return tree;
+};
+
+export const definedDestination = (state: EditorState, reference: Reference) => {
+  const parsed = syntaxTree(state);
   for (const end of candidateEnds(state, reference)) {
-    const tree = ensureSyntaxTree(state, end, Infinity);
-    const url = tree && definitionAt(tree, end)?.getChild("URL");
-    if (url) return destinationOf(state.sliceDoc(url.from, url.to));
+    const tree = end > parsed.length ? wholeTreeOf(state.doc) : parsed;
+    const destination = definitionAt(tree, end)?.getChild("URL");
+    if (destination) return destination;
   }
   return undefined;
 };

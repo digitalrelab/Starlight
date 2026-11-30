@@ -3,7 +3,7 @@ import type { EditorState } from "@codemirror/state";
 import { type EditorView, ViewPlugin } from "@codemirror/view";
 import type { SyntaxNode } from "@lezer/common";
 import { autolinkUrl, destinationOf, linkPartsOf } from "@starlight/markdown-syntax";
-import { definedUrl } from "./definitions.ts";
+import { definedDestination } from "./definitions.ts";
 import { isOnEmbedControls } from "./embeds/index.ts";
 import { hostedLinkAt, selectedLinkOf } from "./hosted-links.ts";
 
@@ -14,11 +14,8 @@ const modified = (event: MouseEvent | KeyboardEvent) => (MAC ? event.metaKey : e
 
 const linkUrl = (state: EditorState, link: SyntaxNode) => {
   const parts = linkPartsOf(link);
-  if (!parts) return undefined;
-  const { destination, reference } = parts;
-  return destination
-    ? destinationOf(state.sliceDoc(destination.from, destination.to))
-    : definedUrl(state, reference);
+  const destination = parts && (parts.destination ?? definedDestination(state, parts.reference));
+  return destination && destinationOf(state.sliceDoc(destination.from, destination.to));
 };
 
 const destinationAt = (state: EditorState, pos: number, side: -1 | 1) => {
