@@ -40,11 +40,11 @@ export const WhatsNew = ({
         ) : null}
         {fixes.length > 0 ? (
           <Collapsible.Root>
-            <Collapsible.Summary className="-ml-1.5">
+            <Collapsible.Summary className="-ml-2">
               {formatNumber(fixes.length)} {fixes.length === 1 ? "fix" : "fixes"}
             </Collapsible.Summary>
             <Collapsible.Panel>
-              <div className="pt-2">
+              <div className="pt-1.5">
                 <ChangeList changes={fixes} />
               </div>
             </Collapsible.Panel>

@@ -4,6 +4,7 @@ import {
   autolinkUrl,
   CONTAINERS,
   decodeEntity,
+  inlineCodeOf,
   isLinkableUrl,
   linkPartsOf,
   type References,
@@ -136,11 +137,7 @@ const link = (node: SyntaxNode, source: Source) => {
 };
 
 const inlineCode = (node: SyntaxNode, source: Source) => {
-  const [open, close] = node.getChildren("CodeMark");
-  let code = source.text.slice(open?.to ?? node.from, close?.from ?? node.to).replace(LINE_BREAK, " ");
-  if (code.startsWith(" ") && code.endsWith(" ") && code.trim() !== "") {
-    code = code.slice(1, -1);
-  }
+  const code = inlineCodeOf(node, (from, to) => source.text.slice(from, to));
   const content = <code key={node.from}>{code}</code>;
   return isLinkableUrl(code) ? anchor(node.from, code, content, source) : content;
 };

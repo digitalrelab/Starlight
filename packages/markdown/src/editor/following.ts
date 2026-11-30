@@ -3,6 +3,7 @@ import type { EditorState } from "@codemirror/state";
 import { type EditorView, ViewPlugin } from "@codemirror/view";
 import type { SyntaxNode } from "@lezer/common";
 import { autolinkUrl, destinationOf, linkPartsOf } from "@starlight/markdown-syntax";
+import { codeUrlOf } from "./code-urls.ts";
 import { definedDestination } from "./definitions.ts";
 import { isOnEmbedControls } from "./embeds/index.ts";
 import { hostedLinkAt, selectedLinkOf } from "./hosted-links.ts";
@@ -19,7 +20,7 @@ const linkUrl = (state: EditorState, link: SyntaxNode) => {
 };
 
 const destinationAt = (state: EditorState, pos: number, side: -1 | 1) => {
-  let bareUrl: string | undefined;
+  let innerUrl: string | undefined;
   for (let node: SyntaxNode | null = syntaxTree(state).resolve(pos, side); node; node = node.parent) {
     switch (node.name) {
       case "Link":
@@ -30,14 +31,17 @@ const destinationAt = (state: EditorState, pos: number, side: -1 | 1) => {
       }
       case "Autolink":
         return autolinkUrl(state.sliceDoc(node.from + 1, node.to - 1));
+      case "InlineCode":
+        innerUrl = codeUrlOf(state, node);
+        break;
       case "URL": {
         const url = state.sliceDoc(node.from, node.to);
         if (node.parent?.name === "LinkReference") return destinationOf(url);
-        bareUrl = autolinkUrl(url);
+        innerUrl = autolinkUrl(url);
       }
     }
   }
-  return bareUrl;
+  return innerUrl;
 };
 
 const pointedDestination = (view: EditorView, { target, clientX: x, clientY: y }: MouseEvent) => {

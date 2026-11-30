@@ -9,14 +9,14 @@ import {
   type PropertyGroup,
 } from "@starlight/client";
 import { shadeOf } from "@starlight/color";
-import { Badge, cn, Details, PanelCard, Swatch, Tooltip } from "@starlight/ui";
+import { Badge, Details, PanelCard, PanelCardContent, Swatch, Tooltip } from "@starlight/ui";
 import { useQuery } from "@tanstack/react-query";
 import { formatProperty, PROPERTY_GROUPS } from "#renderer/features/files/properties.ts";
 import { openCommandPalette } from "#renderer/features/navigation/command-palette.ts";
 import { useStarlight } from "#renderer/lib/context.ts";
 import { formatDate, formatNumber, formatSize } from "#renderer/lib/format.ts";
 import { definePanel, type Panel, usePanel } from "#renderer/lib/panel.ts";
-import { CARD_BODY, DetailsCard, InspectorCards } from "./cards.tsx";
+import { DetailsCard, InspectorCards } from "./cards.tsx";
 
 const DETAILS_GROUP = "media" satisfies PropertyGroup;
 
@@ -53,14 +53,14 @@ interface PropertyCardProps {
 
 const PropertyCard = ({ group, properties }: PropertyCardProps) => (
   <PanelCard title={PROPERTY_GROUPS[group].label} {...usePanel(PANELS[group])}>
-    <div className={cn(CARD_BODY, "flex flex-wrap gap-1")}>
+    <PanelCardContent className="flex flex-wrap gap-1">
       {properties.map((property) => (
         <Badge key={property.key}>
           {PROPERTIES[property.key].label}
           {property.value === true ? null : `: ${formatProperty(property)}`}
         </Badge>
       ))}
-    </div>
+    </PanelCardContent>
   </PanelCard>
 );
 

@@ -16,7 +16,7 @@ export const ProcessTrigger = ({ name, ...props }: TriggerProps) => (
     type="button"
     aria-label={`Show ${reveal(name)}’s output`}
     {...props}
-    className="absolute inset-0 -z-10 rounded-md focus-ring"
+    className="absolute inset-0 -z-10 rounded-md focus-visible:ring-inset focus-ring"
   />
 );
 
