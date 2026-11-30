@@ -6,6 +6,7 @@ import { type KeyboardEvent, memo, useEffect, useLayoutEffect, useState } from "
 import type { DraftChat } from "#renderer/features/agent/chat-drafts.ts";
 import { useConfirmDeleteChats } from "#renderer/features/agent/delete-chats.tsx";
 import { useOpenChatOrDraftId } from "#renderer/features/agent/use-open-chat-or-draft-id.ts";
+import { pullRequestOf } from "#renderer/features/pull-requests/pull-request-of.ts";
 import { formatAge, MINUTE_MS } from "#renderer/lib/format.ts";
 import { isDeleteKey } from "#renderer/lib/list-keys.ts";
 import { createSelection, onSelectionKey } from "#renderer/lib/selection.ts";
@@ -48,9 +49,6 @@ interface DraftRowProps extends RowSelectionOptions {
 const DraftRow = memo(({ draft, detailed, ...options }: DraftRowProps) => (
   <DraftChatItem draft={draft} detailed={detailed} rowSelection={useRowSelection(draft.id, options)} />
 ));
-
-const pullRequestOf = ({ head }: ChatSummary, pullRequests: ReadonlyArray<PullRequest>) =>
-  head?._tag === "Branch" ? pullRequests.find(({ branch }) => branch === head.name) : undefined;
 
 const useStableActions = (actions: RowActions): RowActions => {
   const latest = useLatest(actions);
@@ -147,7 +145,7 @@ export const ChatList = ({ viewport, items: latest, repositoryName, pullRequests
               chat={item.chat}
               age={formatAge(now - item.chat.updatedAt)}
               repositoryName={repositoryName}
-              pullRequest={pullRequestOf(item.chat, pullRequests)}
+              pullRequest={pullRequestOf(item.chat.head, pullRequests)}
               {...options}
             />
           ) : (

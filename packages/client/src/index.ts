@@ -61,6 +61,7 @@ export type {
   PullRequest,
   Repository,
   RepositoryChange,
+  RepositoryHead,
   SearchQuery,
   StepTitle,
   StepVerb,
