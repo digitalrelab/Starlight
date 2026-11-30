@@ -34,8 +34,9 @@ import { ProcessEnded } from "./processes/process-ended.tsx";
 import { QueuedMessageActions, QueuePaused } from "./queued-message.tsx";
 import { sentImageLinks, SentImages } from "./sent-image.tsx";
 import { SteerStatus } from "./steer-status.tsx";
-import type { ReturnedMessage } from "./use-edit-message.ts";
-import type { RewindMessage, RewindRequest } from "./use-rewind-chat.tsx";
+import type { CopiedMessage } from "./use-copy-to-draft.ts";
+import { DELETE_FROM_HERE } from "./use-delete-from-here.tsx";
+import type { MessageEdit } from "./use-message-edit.tsx";
 import { TranscriptToggle } from "./use-transcript-panel.ts";
 
 const ESTIMATED_MESSAGE_HEIGHT = 144;
@@ -59,15 +60,18 @@ interface RowProps {
   readonly projectId: string;
   readonly workingProjectId: string;
   readonly message: TranscriptMessage;
-  readonly turnStart: RewindMessage | null;
+  readonly turnStart: ChatMessage | null;
+  readonly editor: ReactNode;
+  readonly editing: boolean;
   readonly pending: boolean;
   readonly queued: boolean;
   readonly steering: boolean;
   readonly steered: boolean;
   readonly retryable: boolean;
   readonly onOpen: (item: ChatItem) => void;
-  readonly onEdit: (returned: ReturnedMessage) => void;
-  readonly onRewind: (request: RewindRequest) => void;
+  readonly onEdit: (copied: CopiedMessage) => void;
+  readonly onStartEdit: (message: ChatMessage) => void;
+  readonly onDeleteFrom: (message: ChatMessage) => void;
 }
 
 const Row = memo(
@@ -77,6 +81,8 @@ const Row = memo(
     workingProjectId,
     message,
     turnStart,
+    editor,
+    editing,
     pending,
     queued,
     steering,
@@ -84,8 +90,10 @@ const Row = memo(
     retryable,
     onOpen,
     onEdit,
-    onRewind,
+    onStartEdit,
+    onDeleteFrom,
   }: RowProps) => {
+    if (editor) return editor;
     const openImage = (image: FileId) => onOpen({ _tag: "Image", image });
     const sent = {
       chatId,
@@ -110,8 +118,10 @@ const Row = memo(
               <QueuedMessageActions chatId={chatId} message={message} onEdit={onEdit} />
             ) : turnStart ? (
               <MessageActions
-                onEdit={() => onRewind({ action: "edit", message: turnStart })}
-                onDelete={() => onRewind({ action: "delete", message: turnStart })}
+                disabled={editing}
+                deleteLabel={DELETE_FROM_HERE}
+                onEdit={() => onStartEdit(turnStart)}
+                onDelete={() => onDeleteFrom(turnStart)}
               />
             ) : null
           }
@@ -154,11 +164,12 @@ interface Props {
   readonly messages: ReadonlyArray<ChatMessage>;
   readonly draft: Draft | null;
   readonly queue: ChatQueue;
+  readonly edit: MessageEdit;
   readonly insetClassName: string;
   readonly footer: ReactNode;
   readonly onOpen: (item: ChatItem) => void;
-  readonly onEdit: (returned: ReturnedMessage) => void;
-  readonly onRewind: (request: RewindRequest) => void;
+  readonly onEdit: (copied: CopiedMessage) => void;
+  readonly onDeleteFrom: (message: ChatMessage) => void;
   readonly ref: Ref<TranscriptHandle>;
 }
 
@@ -167,11 +178,12 @@ export const Transcript = ({
   messages,
   draft,
   queue,
+  edit,
   insetClassName,
   footer,
   onOpen,
   onEdit,
-  onRewind,
+  onDeleteFrom,
   ref,
 }: Props) => {
   const viewport = useRef<HTMLDivElement>(null);
@@ -208,7 +220,10 @@ export const Transcript = ({
     paddingStart: EDGE_SPACE,
     paddingEnd: EDGE_SPACE,
     overscan: 4,
-    rangeExtractor: keepMounted(rows.findIndex(({ id }) => id === lastPlayedId)),
+    rangeExtractor: keepMounted(
+      rows.findIndex(({ id }) => id === lastPlayedId),
+      rows.findIndex(({ id }) => id === edit.messageId),
+    ),
     anchorTo: held ? "start" : "end",
     followOnAppend: true,
     scrollEndThreshold: AT_END_WITHIN_PX,
@@ -222,6 +237,11 @@ export const Transcript = ({
     [virtualizer],
   );
   useEffect(() => virtualizer.scrollToEnd(), [virtualizer]);
+
+  const startEdit = (message: ChatMessage) => {
+    hold();
+    edit.start(message);
+  };
 
   const followsQueue = useRef(false);
   useLayoutEffect(() => {
@@ -272,6 +292,8 @@ export const Transcript = ({
                     workingProjectId={chat.workingProjectId ?? chat.projectId}
                     message={message}
                     turnStart={saved?.startsTurn ? saved : null}
+                    editor={message.id === edit.messageId ? edit.editor : null}
+                    editing={edit.busy}
                     pending={pending}
                     queued={queued}
                     steering={queued && row.index < steeringEnd}
@@ -279,7 +301,8 @@ export const Transcript = ({
                     retryable={needsSetup && message.id === lastId}
                     onOpen={onOpen}
                     onEdit={onEdit}
-                    onRewind={onRewind}
+                    onStartEdit={startEdit}
+                    onDeleteFrom={onDeleteFrom}
                   />
                 </div>
               );

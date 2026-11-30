@@ -11,21 +11,31 @@ interface Props {
   readonly chat?: Chat;
   readonly draft: ChatDraft;
   readonly placeholder: string;
+  readonly autoFocus?: boolean;
   readonly prefersSteer?: boolean;
+  readonly keepsDraft?: boolean;
   readonly actions?: ReactNode;
   readonly onStop?: (() => void) | undefined;
+  readonly onCancel?: () => void;
   readonly onSubmit: (prompt: ChatPrompt, model: ModelChoice, steer: boolean) => Promise<unknown>;
   readonly ref?: Ref<ComposerHandle>;
 }
 
-export const ModelComposer = ({ projectId, chat, actions, onSubmit, ...composer }: Props) => {
+export const ModelComposer = ({
+  projectId,
+  chat,
+  autoFocus = true,
+  actions,
+  onSubmit,
+  ...composer
+}: Props) => {
   const { chatProvider, providers, choice, choose } = useModelChoice(chat);
   return choice ? (
     <Composer
       {...composer}
       projectId={projectId}
       workingProjectId={chat?.workingProjectId ?? projectId}
-      autoFocus
+      autoFocus={autoFocus}
       actions={
         <>
           {actions}

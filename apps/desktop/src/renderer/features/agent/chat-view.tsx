@@ -25,8 +25,8 @@ import { PendingApprovals } from "./pending-approvals.ts";
 import { shownServers } from "./processes/chat-processes.ts";
 import { Transcript, type TranscriptHandle } from "./transcript.tsx";
 import { useChatPanel } from "./use-chat-panel.tsx";
-import type { ReturnedMessage } from "./use-edit-message.ts";
-import { useRewindChat } from "./use-rewind-chat.tsx";
+import { useDeleteFromHere } from "./use-delete-from-here.tsx";
+import { useMessageEdit } from "./use-message-edit.tsx";
 
 interface Props {
   readonly chatId: string;
@@ -59,11 +59,8 @@ export const ChatView = ({ chatId, item }: Props) => {
     void navigate({ ...chatItemLink(detail.chat, shown), replace: true, state: true });
   const close = useCloseViewer(() => void navigate({ ...chatLink(detail.chat), replace: true }));
   const focusComposer = () => composer.current?.focus();
-  const returnMessage = ({ text, imageIds }: ReturnedMessage) => {
-    returnToDraft(chatDraft(chatId), text, imageIds);
-    focusComposer();
-  };
-  const rewind = useRewindChat(chatId, detail.processes, returnMessage, focusComposer);
+  const edit = useMessageEdit(detail, focusComposer);
+  const deletion = useDeleteFromHere(chatId, detail.processes, focusComposer);
   const viewer = { chat: detail.chat, messages: detail.messages, onShow: show, onClose: close };
 
   return (
@@ -81,6 +78,7 @@ export const ChatView = ({ chatId, item }: Props) => {
                 messages={detail.messages}
                 draft={detail.draft}
                 queue={detail.queue}
+                edit={edit}
                 insetClassName={insetClassName}
                 footer={
                   <div className="chat-column pb-6">
@@ -101,14 +99,17 @@ export const ChatView = ({ chatId, item }: Props) => {
                   </div>
                 }
                 onOpen={(opened) => void navigate(openLink(opened))}
-                onEdit={returnMessage}
-                onRewind={rewind.ask}
+                onEdit={({ text, imageIds }) => {
+                  returnToDraft(chatDraft(chatId), text, imageIds);
+                  focusComposer();
+                }}
+                onDeleteFrom={deletion.ask}
                 ref={transcript}
               />
             </PendingApprovals>
           )}
         </ChatLayout>
-        {rewind.dialog}
+        {deletion.dialog}
         {item && !isInChat(item, detail) ? <Navigate {...chatLink(detail.chat)} replace /> : null}
         {item?._tag === "Edits" ? <EditsViewer {...viewer} item={item} /> : null}
         {item?._tag === "Page" ? <PageViewer {...viewer} draft={detail.draft} item={item} /> : null}

@@ -35,11 +35,11 @@ export const useFileDrop = (
     return dropTargetForExternal({
       element: zone?.current ?? element,
       canDrop: containsFiles,
-      onDragEnter: () => element.setAttribute(DROP_OVER, ""),
-      onDragLeave: () => element.removeAttribute(DROP_OVER),
-      onDrop: (drop) => {
+      onDropTargetChange: ({ location, self }) =>
+        element.toggleAttribute(DROP_OVER, location.current.dropTargets[0]?.element === self.element),
+      onDrop: ({ location, self, source }) => {
         element.removeAttribute(DROP_OVER);
-        dropped(getFiles(drop));
+        if (location.current.dropTargets[0]?.element === self.element) dropped(getFiles({ source }));
       },
     });
   }, [outlined, zone]);

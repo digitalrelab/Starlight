@@ -1,39 +1,54 @@
 import { ArrowUp02Icon } from "@hugeicons-pro/core-stroke-rounded";
+import type { ChatMessage } from "@starlight/client";
 import { Button, IconButton } from "@starlight/ui";
 import { useMutation } from "@tanstack/react-query";
 import { useStarlight } from "#renderer/lib/context.ts";
+import { chatDraft } from "./chat-drafts.ts";
+import { deleteDraftImages } from "./draft-images.ts";
 import { MessageActions } from "./message-actions.tsx";
-import { type EditableMessage, type ReturnedMessage, useEditMessage } from "./use-edit-message.ts";
+import { type CopiedMessage, useCopyToDraft } from "./use-copy-to-draft.ts";
 
 interface ActionsProps {
   readonly chatId: string;
-  readonly message: EditableMessage;
-  readonly onEdit: (returned: ReturnedMessage) => void;
+  readonly message: Pick<ChatMessage, "id" | "parts">;
+  readonly onEdit: (copied: CopiedMessage) => void;
 }
 
 export const QueuedMessageActions = ({ chatId, message, onEdit }: ActionsProps) => {
+  const { id: messageId, parts } = message;
   const { mutations } = useStarlight();
+  const copyToDraft = useCopyToDraft(chatId);
   const send = useMutation({
     ...mutations.sendQueuedMessage(chatId),
     meta: { failure: "Couldn’t send the message" },
   });
   const removal = mutations.removeQueuedMessage(chatId);
   const remove = useMutation({ ...removal, meta: { failure: "Couldn’t delete the message" } });
-  const edit = useEditMessage(chatId, removal, onEdit);
+  const edit = useMutation({
+    ...removal,
+    onMutate: () => copyToDraft(parts, chatDraft(chatId)),
+    onSuccess: (removed, _, copied) => {
+      if (removed) onEdit(copied);
+      else deleteDraftImages(copied.imageIds);
+    },
+    onError: (_error, _id, copied) => deleteDraftImages(copied?.imageIds ?? []),
+    meta: { failure: "Couldn’t edit the message" },
+  });
   const disabled = send.isPending || remove.isPending || edit.isPending;
 
   return (
     <MessageActions
       disabled={disabled}
-      onEdit={() => edit.mutate(message)}
-      onDelete={() => remove.mutate(message)}
+      deleteLabel="Delete"
+      onEdit={() => edit.mutate(messageId)}
+      onDelete={() => remove.mutate(messageId)}
     >
       <IconButton
         size="sm"
         icon={ArrowUp02Icon}
         label="Send now"
         disabled={disabled}
-        onClick={() => send.mutate(message.id)}
+        onClick={() => send.mutate(messageId)}
       />
     </MessageActions>
   );

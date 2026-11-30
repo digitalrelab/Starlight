@@ -74,8 +74,10 @@ import {
   type FileEdit,
   IdGenerator,
   type NewMessage,
+  type PendingRewind,
   type ReadyChat,
   type StoredChat,
+  type StoredQueuedMessage,
 } from "./ports.ts";
 import { Approvals } from "./agent-access/approvals.ts";
 import { actionTitle, setupTitle, webLookupTitle } from "./agent-access/action-title.ts";
@@ -261,6 +263,12 @@ export class Chats extends Context.Service<
     readonly sendQueued: (id: ChatId, messageId: string) => Effect.Effect<void, SendError, CurrentActor>;
     readonly removeQueued: (id: ChatId, messageId: string) => Effect.Effect<boolean, never, CurrentActor>;
     readonly resumeQueue: (id: ChatId) => Effect.Effect<void, SendError, CurrentActor>;
+    readonly edit: (
+      id: ChatId,
+      messageId: string,
+      prompt: ChatPrompt,
+      model: ModelChoice,
+    ) => Effect.Effect<boolean, SendError | ChatPromptError, CurrentActor>;
     readonly rewind: (
       id: ChatId,
       messageId: string,
@@ -714,6 +722,12 @@ export class Chats extends Context.Service<
         return stored.chat.provider === provider ? stored : yield* new ModelUnavailable({ provider });
       });
 
+      const removeFilesOf = (id: ChatId, messages: ReadonlyArray<Pick<NewMessage, "parts">>) =>
+        files.remove(
+          id,
+          messages.flatMap(({ parts }) => filesIn(parts)),
+        );
+
       const startTurn = Effect.fnUntraced(function* (
         stored: StoredChat,
         driver: AgentProviderDriver,
@@ -918,23 +932,28 @@ export class Chats extends Context.Service<
         return new AgentCutFailed({ message: reason, outcome: "NotReached" });
       };
 
-      const finishRewind = (stored: StoredChat, messageId: string, resumed: boolean) => {
+      const finishRewind = (stored: StoredChat, pending: PendingRewind, resumed: boolean) => {
         const { id } = stored.chat;
+        const { messageId, replacement } = pending;
+        const cancel = Effect.andThen(
+          store.setPendingRewind(id, null),
+          removeFilesOf(id, replacement ? [replacement] : []),
+        );
         return Effect.gen(function* () {
           yield* FiberMap.remove(retries, id);
           const saved = yield* store.messages(id);
           const found = planRewind([...saved, ...unsavedAfter(id, saved)], yield* store.turns(id), messageId);
           if (Option.isNone(found)) {
-            yield* store.setPendingRewind(id, null);
+            yield* cancel;
             return false;
           }
-          const { since, removedIds, files: removedFiles, keptUpdates, turns: turnIds } = found.value;
+          const { since, removed, keptUpdates, turns: turnIds } = found.value;
           const cut = yield* cutSession(stored, turnIds).pipe(
             Effect.catchTag(
               "AgentCutFailed",
               Effect.fnUntraced(function* ({ message: reason, outcome }) {
                 const unfinished = outcome === "Unknown" || (outcome === "NotReached" && resumed);
-                if (!unfinished) yield* store.setPendingRewind(id, null);
+                if (!unfinished) yield* cancel;
                 return yield* new RewindFailed({ reason, unfinished });
               }),
             ),
@@ -942,8 +961,8 @@ export class Chats extends Context.Service<
           const queued = yield* store.queue(id);
           yield* store.rewind(id, {
             ...cut,
-            messageId,
-            removedIds,
+            ...pending,
+            removedIds: removed.map((each) => each.id),
             since,
             keptUpdates:
               keptUpdates.length === 0 ? null : yield* message(yield* ids.next, "assistant", keptUpdates),
@@ -956,7 +975,7 @@ export class Chats extends Context.Service<
           yield* publishSnapshot(id);
           yield* listChanged;
           yield* processes.forgetSince(id, since);
-          yield* files.remove(id, [...removedFiles, ...queued.flatMap(({ parts }) => filesIn(parts))]);
+          yield* removeFilesOf(id, [...removed, ...queued]);
           return true;
         }).pipe(
           Effect.onError(() => retryUnsaved(id)),
@@ -970,6 +989,32 @@ export class Chats extends Context.Service<
         yield* finishRewind(stored, stored.pendingRewind, true);
         return yield* find(id);
       });
+
+      const rewindTo = Effect.fnUntraced(function* <E>(
+        id: ChatId,
+        messageId: string,
+        replaceIn: (chat: Chat) => Effect.Effect<StoredQueuedMessage | null, E>,
+      ) {
+        const found = yield* find(id);
+        const unfinished = found.pendingRewind?.messageId === messageId ? found.pendingRewind : null;
+        const { chat } = unfinished ? found : yield* findReady(id);
+        const turnStarts = yield* store.turns(id);
+        if (!turnStarts.some((turn) => turn.messageId === messageId)) return false;
+        const replacement = yield* replaceIn(chat);
+        yield* audit.record({
+          actor: yield* CurrentActor,
+          action: replacement ? "EditMessage" : "RewindChat",
+          target: JSON.stringify({ chatId: id, messageId }),
+        });
+        yield* stopTurn(chat);
+        const pending = { messageId, replacement };
+        yield* store.setPendingRewind(id, pending);
+        if (unfinished?.replacement) yield* removeFilesOf(id, [unfinished.replacement]);
+        if (replacement) runningQueues.add(id);
+        return yield* finishRewind(yield* find(id), pending, unfinished !== null).pipe(
+          Effect.onError(() => pauseQueue(id)),
+        );
+      }, Effect.uninterruptible);
 
       const limitReply = (id: ChatId) =>
         exclusively(
@@ -1165,7 +1210,7 @@ export class Chats extends Context.Service<
               yield* audit
                 .record({ actor: yield* CurrentActor, action: "RemoveQueuedMessage", target: id })
                 .pipe(Effect.andThen(publishQueue(id)), Effect.ignoreCause({ log: true }));
-              yield* files.remove(id, filesIn(queued.parts));
+              yield* removeFilesOf(id, [queued]);
               return true;
             }).pipe(Effect.uninterruptible),
           ),
@@ -1181,25 +1226,28 @@ export class Chats extends Context.Service<
             }),
           ),
         ),
-        rewind: Effect.fn("Chats.rewind")((id, messageId) =>
+        edit: Effect.fn("Chats.edit")((id, messageId, prompt, model) =>
           exclusively(
             id,
             Effect.gen(function* () {
-              const found = yield* find(id);
-              if (found.pendingRewind === messageId) return yield* finishRewind(found, messageId, true);
-              const { chat } = yield* findReady(id);
-              const turnStarts = yield* store.turns(id);
-              if (!turnStarts.some((turn) => turn.messageId === messageId)) return false;
-              yield* audit.record({
-                actor: yield* CurrentActor,
-                action: "RewindChat",
-                target: JSON.stringify({ chatId: id, messageId }),
+              const actor = yield* CurrentActor;
+              const replaceIn = Effect.fnUntraced(function* ({ provider }: Chat) {
+                if (provider !== model.provider)
+                  return yield* new ModelUnavailable({ provider: model.provider });
+                yield* driverFor(model);
+                return { ...(yield* compose(id, prompt)), model, actor };
               });
-              yield* stopTurn(chat);
-              yield* store.setPendingRewind(id, messageId);
-              return yield* finishRewind(yield* find(id), messageId, false);
+              const edited = yield* rewindTo(id, messageId, replaceIn);
+              if (edited) yield* Effect.ignoreCause(advanceQueue(id), { log: true });
+              return edited;
             }),
           ).pipe(Effect.uninterruptible),
+        ),
+        rewind: Effect.fn("Chats.rewind")((id, messageId) =>
+          exclusively(
+            id,
+            rewindTo(id, messageId, () => Effect.succeed(null)),
+          ),
         ),
         retrySetup: Effect.fn("Chats.retrySetup")((id) =>
           exclusively(

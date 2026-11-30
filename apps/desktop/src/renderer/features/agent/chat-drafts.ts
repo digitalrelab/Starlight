@@ -37,13 +37,26 @@ export const chatDraft = (chatId: string): ChatDraft => ({
 
 const deletions = new Map<string, number>();
 
-export const deleteChatDraft = (chatId: string) => {
-  const { text, images } = chatDraft(chatId);
+const deleteDraft = ({ id, text, images }: ChatDraft) => {
   const imageIds = images.get();
-  deletions.set(chatId, (deletions.get(chatId) ?? 0) + 1);
+  deletions.set(id, (deletions.get(id) ?? 0) + 1);
   text.set("");
   images.set([]);
   deleteDraftImages(imageIds);
+};
+
+export const editedMessageId = defineStoredFamily((chatId) => `edited-message.${chatId}`, anyString, "");
+
+export const editDraft = (chatId: string) => chatDraft(`${chatId}.edit`);
+
+export const discardEdit = (chatId: string) => {
+  editedMessageId(chatId).set("");
+  deleteDraft(editDraft(chatId));
+};
+
+export const deleteChatDraft = (chatId: string) => {
+  deleteDraft(chatDraft(chatId));
+  discardEdit(chatId);
 };
 
 export const returnToDraft = (

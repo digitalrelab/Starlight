@@ -36,7 +36,9 @@ interface Props {
   readonly onStop?: (() => void) | undefined;
   readonly autoFocus?: boolean;
   readonly prefersSteer?: boolean;
+  readonly keepsDraft?: boolean;
   readonly actions?: ReactNode;
+  readonly onCancel?: (() => void) | undefined;
   readonly onSubmit: (prompt: ChatPrompt, steer: boolean) => Promise<unknown>;
   readonly ref?: Ref<ComposerHandle> | undefined;
 }
@@ -49,7 +51,9 @@ export const Composer = ({
   onStop,
   autoFocus = false,
   prefersSteer = false,
+  keepsDraft = false,
   actions,
+  onCancel = onStop,
   onSubmit,
   ref,
 }: Props) => {
@@ -79,21 +83,29 @@ export const Composer = ({
   const recreateEditor = () => setGeneration((count) => count + 1);
   useImperativeHandle(ref, () => ({ focus: recreateEditor }), []);
 
-  const submit = (withCommand = false) => {
-    if (!ready) return;
+  const takeDraft = () => {
     const changeLater = changeDraftLater(draft);
-    setPending(true);
-    setError(null);
     draft.text.set("");
     draft.images.set([]);
     recreateEditor();
+    return {
+      discard: () => deleteDraftImages(imageIds),
+      restore: () => changeLater(imageIds, () => returnToDraft(draft, text, imageIds)),
+    };
+  };
+
+  const submit = (withCommand = false) => {
+    if (!ready) return;
+    setPending(true);
+    setError(null);
+    const taken = keepsDraft ? null : takeDraft();
     readDraftImages(images)
       .then((contents) =>
         onSubmit({ text: sentText, images: contents }, (delivery === "steer") !== withCommand),
       )
-      .then(() => deleteDraftImages(imageIds))
+      .then(() => taken?.discard())
       .catch((cause: unknown) => {
-        changeLater(imageIds, () => returnToDraft(draft, text, imageIds));
+        taken?.restore();
         recreateEditor();
         setError(messageOf(cause));
       })
@@ -137,6 +149,7 @@ export const Composer = ({
     <div className="flex flex-col gap-2">
       <form
         ref={form}
+        inert={keepsDraft && pending}
         className={cn(
           "relative flex flex-col gap-2 rounded-xl border border-default bg-surface-raised p-4 shadow-xs",
           borderedDropTargetStyle,
@@ -163,7 +176,7 @@ export const Composer = ({
             onChange={(read) => draft.text.set(read())}
             onPasteFiles={addImages}
             onSubmit={submit}
-            onCancel={onStop}
+            onCancel={onCancel}
             onFollowLink={follow}
           />
         </ScrollArea>

@@ -515,11 +515,24 @@ const createMutations = (
 
   removeQueuedMessage: (chatId: string) =>
     mutationOptions({
-      mutationFn: ({ id }: Pick<ChatMessage, "id">) => client.chats.removeQueued(chatId, id),
+      mutationFn: (messageId: string) => client.chats.removeQueued(chatId, messageId),
+    }),
+
+  editMessage: (chatId: string) =>
+    mutationOptions({
+      mutationFn: ({
+        messageId,
+        prompt,
+        model,
+      }: {
+        readonly messageId: string;
+        readonly prompt: ChatPrompt;
+        readonly model: ModelChoice;
+      }) => client.chats.edit(chatId, messageId, prompt, model),
     }),
 
   rewindChat: (chatId: string) =>
-    mutationOptions({ mutationFn: ({ id }: Pick<ChatMessage, "id">) => client.chats.rewind(chatId, id) }),
+    mutationOptions({ mutationFn: (messageId: string) => client.chats.rewind(chatId, messageId) }),
 
   resumeQueue: () => mutationOptions({ mutationFn: (chatId: string) => client.chats.resumeQueue(chatId) }),
 

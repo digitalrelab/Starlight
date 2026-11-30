@@ -752,7 +752,7 @@ export type ReadyChat = Chat & { readonly workingProjectId: ProjectId };
 export interface StoredChat {
   readonly chat: Chat;
   readonly pendingBase: string | null;
-  readonly pendingRewind: string | null;
+  readonly pendingRewind: PendingRewind | null;
   readonly session: Option.Option<string>;
 }
 
@@ -761,8 +761,7 @@ export interface StoredTurn {
   readonly messageId: string | null;
 }
 
-export interface Rewind extends CutSession {
-  readonly messageId: string;
+export interface Rewind extends CutSession, PendingRewind {
   readonly removedIds: ReadonlyArray<string>;
   readonly since: number;
   readonly keptUpdates: ChatMessage | null;
@@ -778,6 +777,11 @@ export type NewMessage = Pick<ChatMessage, "id" | "parts">;
 export interface StoredQueuedMessage extends NewMessage {
   readonly model: ModelChoice;
   readonly actor: Actor;
+}
+
+export interface PendingRewind {
+  readonly messageId: string;
+  readonly replacement: StoredQueuedMessage | null;
 }
 
 export class ChatStore extends Context.Service<
@@ -802,7 +806,7 @@ export class ChatStore extends Context.Service<
     readonly removeMessage: (messageId: string) => Effect.Effect<void>;
     readonly startTurn: (id: ChatId, turnId: string, prompt: ChatMessage | null) => Effect.Effect<void>;
     readonly turns: (id: ChatId) => Effect.Effect<ReadonlyArray<StoredTurn>>;
-    readonly setPendingRewind: (id: ChatId, messageId: string | null) => Effect.Effect<void>;
+    readonly setPendingRewind: (id: ChatId, rewind: PendingRewind | null) => Effect.Effect<void>;
     readonly pendingRewinds: Effect.Effect<ReadonlyArray<ChatId>>;
     readonly rewind: (id: ChatId, rewind: Rewind) => Effect.Effect<void>;
     readonly queue: (id: ChatId) => Effect.Effect<ReadonlyArray<StoredQueuedMessage>>;

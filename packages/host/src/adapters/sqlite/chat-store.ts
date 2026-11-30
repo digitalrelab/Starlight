@@ -14,19 +14,28 @@ import {
   type RepositoryHead,
   SettledChatStatus,
 } from "@starlight/contracts";
-import { ChatStore, type StoredChat } from "@starlight/core";
+import { ChatStore, type StoredChat, type StoredQueuedMessage } from "@starlight/core";
 import { Effect, Layer, Option, Schema } from "effect";
 import { SqlClient, SqlSchema } from "effect/sql";
 import { insertRows } from "./batched.ts";
 
 const containing = (text: string) => `%${text.replace(/[\\%_]/g, "\\$&")}%`;
 
+const Parts = Schema.Array(MessagePart);
+
+const PendingRewind = Schema.Struct({
+  messageId: Schema.String,
+  replacement: Schema.NullOr(
+    Schema.Struct({ id: Schema.String, parts: Parts, model: ModelChoice, actor: Actor }),
+  ),
+});
+
 const ChatRow = Schema.Struct({
   id: ChatId,
   project_id: ProjectId,
   worktree_id: Schema.NullOr(ProjectId),
   worktree_base: Schema.NullOr(Schema.String),
-  pending_rewind: Schema.NullOr(Schema.String),
+  pending_rewind: Schema.NullOr(Schema.fromJsonString(PendingRewind)),
   provider: AgentProviderId,
   model: Schema.NullOr(ModelId),
   effort: Schema.NullOr(Schema.String),
@@ -42,7 +51,7 @@ const ListedRow = Schema.Struct({ ...ChatRow.fields, branch: Schema.NullOr(Schem
 const MessageRow = Schema.Struct({
   id: Schema.String,
   role: ChatMessage.fields.role,
-  parts: Schema.fromJsonString(Schema.Array(MessagePart)),
+  parts: Schema.fromJsonString(Parts),
   created_at: Schema.Number,
   starts_turn: Schema.BooleanFromBit,
 });
@@ -193,6 +202,12 @@ export const SqliteChatStoreLive = Layer.effect(ChatStore)(
         yield* sql`UPDATE chats SET updated_at = ${message.createdAt}, status = COALESCE(${status}, status) WHERE id = ${id}`;
       });
 
+    const addQueued = (chatId: ChatId, { id, parts, model, actor }: StoredQueuedMessage) =>
+      sql`
+        INSERT INTO queued_messages (id, chat_id, parts, model, actor)
+        VALUES (${id}, ${chatId}, ${JSON.stringify(parts)}, ${JSON.stringify(model)}, ${JSON.stringify(actor)})
+      `;
+
     return ChatStore.of({
       search: (query, limit) =>
         search({ query, limit }).pipe(
@@ -220,11 +235,7 @@ export const SqliteChatStoreLive = Layer.effect(ChatStore)(
       removeMessage: (messageId) =>
         sql`DELETE FROM chat_messages WHERE id = ${messageId}`.pipe(Effect.asVoid, Effect.orDie),
       queue: (id) => findQueued(id).pipe(Effect.orDie),
-      addQueued: (id, { id: messageId, parts, model, actor }) =>
-        sql`
-          INSERT INTO queued_messages (id, chat_id, parts, model, actor)
-          VALUES (${messageId}, ${id}, ${JSON.stringify(parts)}, ${JSON.stringify(model)}, ${JSON.stringify(actor)})
-        `.pipe(Effect.asVoid, Effect.orDie),
+      addQueued: (id, queued) => addQueued(id, queued).pipe(Effect.asVoid, Effect.orDie),
       removeQueued: (id, messageId) =>
         sql`DELETE FROM queued_messages WHERE id = ${messageId} AND chat_id = ${id} RETURNING id`.pipe(
           Effect.map((removed) => removed.length > 0),
@@ -243,8 +254,8 @@ export const SqliteChatStoreLive = Layer.effect(ChatStore)(
           )
           .pipe(Effect.orDie),
       turns: (id) => findTurns(id).pipe(Effect.orDie),
-      setPendingRewind: (id, messageId) =>
-        sql`UPDATE chats SET pending_rewind = ${messageId} WHERE id = ${id}`.pipe(
+      setPendingRewind: (id, rewind) =>
+        sql`UPDATE chats SET pending_rewind = ${rewind && JSON.stringify(rewind)} WHERE id = ${id}`.pipe(
           Effect.asVoid,
           Effect.orDie,
         ),
@@ -252,7 +263,7 @@ export const SqliteChatStoreLive = Layer.effect(ChatStore)(
         Effect.map((rows) => rows.map(({ id }) => id)),
         Effect.orDie,
       ),
-      rewind: (id, { messageId, removedIds, since, keptUpdates, renamedTurns, ...cut }) => {
+      rewind: (id, { messageId, replacement, removedIds, since, keptUpdates, renamedTurns, ...cut }) => {
         const session = Option.getOrNull(cut.session);
         return sql
           .withTransaction(
@@ -268,6 +279,7 @@ export const SqliteChatStoreLive = Layer.effect(ChatStore)(
                   AND message_id NOT IN (SELECT id FROM chat_messages WHERE chat_id = ${id})
               `;
               yield* sql`DELETE FROM queued_messages WHERE chat_id = ${id}`;
+              if (replacement) yield* addQueued(id, replacement);
               yield* sql`DELETE FROM running_processes WHERE chat_id = ${id} AND started_at >= ${since}`;
               yield* sql`
                 DELETE FROM chat_turns
