@@ -697,4 +697,8 @@ export const migrations = Migrator.fromRecord({
       ) WITHOUT ROWID
     `;
   }),
+  "0049_pull_request_merge_bases": Effect.gen(function* () {
+    const sql = yield* SqlClient.SqlClient;
+    yield* sql`ALTER TABLE worktree_pull_requests ADD COLUMN merge_base TEXT`;
+  }),
 });
