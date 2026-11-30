@@ -1,12 +1,14 @@
 import { FolderGit2Icon } from "@hugeicons-pro/core-stroke-rounded";
-import type { Chat, ProjectRepository, Repository } from "@starlight/client";
+import { type Chat, copyIdOf, type ProjectRepository, type Repository } from "@starlight/client";
 import { cn, Icon, rowStyle } from "@starlight/ui";
 import { ReviewButton } from "#renderer/features/repositories/review-button.tsx";
 import { useRepository } from "#renderer/features/repositories/use-repository.ts";
+import { PLACES } from "#renderer/features/worktrees/places.ts";
+import { ShowCopyButton } from "#renderer/features/worktrees/show-copy-controls.tsx";
 import { ChatBranches } from "./chat-branches.tsx";
 import { useChatHead } from "./use-chat-head.ts";
 
-const detailOf = ({ status }: Repository) => {
+const problemOf = ({ status }: Repository) => {
   switch (status._tag) {
     case "Blocked":
       return "Needs your OK";
@@ -29,7 +31,9 @@ export const ChatRepository = ({ chat, workingProjectId, repository }: Props) =>
   const found = current?.id === id ? current : null;
   const loading = current === undefined;
   const missing = loading ? null : "Can’t find this repository";
-  const detail = found ? detailOf(found) : missing;
+  const copyId = copyIdOf(chat);
+  const place = copyId === null ? null : PLACES.copy.label;
+  const detail = (found ? problemOf(found) : missing) ?? place;
   const head = useChatHead(chat.id) ?? found?.head;
 
   return (
@@ -48,6 +52,7 @@ export const ChatRepository = ({ chat, workingProjectId, repository }: Props) =>
           repository={repository}
           settings={found?.status._tag === "Blocked" ? found.status.settings : null}
         />
+        {copyId === null ? null : <ShowCopyButton copyId={copyId} />}
       </div>
       {head ? <ChatBranches chat={chat} head={head} /> : null}
       {!head && loading ? <div className={rowStyle()} /> : null}
