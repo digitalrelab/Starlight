@@ -103,6 +103,7 @@ export {
   entryRefOf,
   fileKindOf,
   fitPageHeight,
+  groupMentions,
   groupOf,
   lightModelIn,
   linkTargetOf,
