@@ -598,6 +598,12 @@ const createMutations = (
       mutationFn: (directory: EntryRef) => client.chats.saveImage(chatId, image, directory),
     }),
 
+  saveChatNote: (chatId: string) =>
+    mutationOptions({
+      mutationFn: ({ title, text }: { readonly title: string; readonly text: string }) =>
+        client.chats.saveNote(chatId, title, text),
+    }),
+
   deleteChats: () =>
     mutationOptions({
       mutationFn: ({ chatIds, discard }: ChatDeletion) => client.chats.remove(chatIds, discard),

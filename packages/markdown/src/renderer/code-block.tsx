@@ -52,7 +52,7 @@ export const CodeBlock = memo(({ code, language }: Props) => {
   }, [isPending, language]);
 
   return (
-    <pre>
+    <pre data-language={language}>
       <code>{tokens ? spansOf(code, tokens) : code}</code>
     </pre>
   );

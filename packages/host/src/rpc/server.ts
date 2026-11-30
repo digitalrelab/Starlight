@@ -3,6 +3,7 @@ import {
   AgentProviders,
   ChatFiles,
   ChatImages,
+  ChatNotes,
   Chats,
   ChatTitles,
   Clis,
@@ -35,6 +36,7 @@ const HandlersLive = HostRpcs.toLayer(
     const agentProviders = yield* AgentProviders;
     const chatFiles = yield* ChatFiles;
     const chatImages = yield* ChatImages;
+    const chatNotes = yield* ChatNotes;
     const chats = yield* Chats;
     const chatTitles = yield* ChatTitles;
     const ignoreRules = yield* IgnoreRules;
@@ -138,6 +140,7 @@ const HandlersLive = HostRpcs.toLayer(
       DeleteChats: ({ chatIds, discard }) => chats.remove(chatIds, discard),
       GetChatFile: ({ chatId, file }) => chatFiles.source(chatId, file),
       SaveChatImage: ({ chatId, image, directory }) => chatImages.saveTo(chatId, image, directory),
+      SaveChatNote: ({ chatId, title, text }) => chatNotes.save(chatId, title, text),
       GetChatEdits: ({ chatId, messageId, file }) => chats.edits(chatId, messageId, file),
       MarkChatRead: ({ chatId }) => chats.markRead(chatId),
       WatchChats: () => chats.listChanges,

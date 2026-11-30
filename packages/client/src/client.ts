@@ -307,6 +307,8 @@ export const createClient = (ports: PortSources) => {
       file: (chatId: string, file: FileId) => host((c) => c.GetChatFile({ chatId: chat(chatId), file })),
       saveImage: (chatId: string, image: FileId, directory: EntryRef) =>
         host((c) => c.SaveChatImage({ chatId: chat(chatId), image, directory })),
+      saveNote: (chatId: string, title: string, text: string) =>
+        host((c) => c.SaveChatNote({ chatId: chat(chatId), title, text })),
       edits: (chatId: string, messageId: string, file: EntryRef) =>
         host((c) => c.GetChatEdits({ chatId: chat(chatId), messageId, file })),
       markRead: (chatId: string) => host((c) => c.MarkChatRead({ chatId: chat(chatId) })),
