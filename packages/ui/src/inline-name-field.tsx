@@ -5,11 +5,6 @@ import { Tooltip } from "./tooltip.tsx";
 
 export type FinalFocus = (field: HTMLInputElement) => HTMLElement | null | undefined;
 
-interface NameFailure {
-  readonly name: string;
-  readonly message: string;
-}
-
 const stopPropagation = (event: SyntheticEvent) => event.stopPropagation();
 
 const selectAll = (input: HTMLInputElement) => input.select();
@@ -17,9 +12,8 @@ const selectAll = (input: HTMLInputElement) => input.select();
 interface Props<Saved> {
   readonly label: string;
   readonly name: string;
+  readonly problem?: string | null;
   readonly isNew?: boolean;
-  readonly saving: boolean;
-  readonly failure: NameFailure | null;
   readonly failureTitle: string;
   readonly className?: string | undefined;
   readonly select?: (input: HTMLInputElement) => void;
@@ -33,9 +27,8 @@ interface Props<Saved> {
 export const InlineNameField = <Saved,>({
   label,
   name: initial,
+  problem: initialProblem = null,
   isNew = false,
-  saving,
-  failure,
   failureTitle,
   className,
   select = selectAll,
@@ -46,9 +39,11 @@ export const InlineNameField = <Saved,>({
   finalFocus,
 }: Props<Saved>) => {
   const [name, setName] = useState(initial);
+  const [saving, setSaving] = useState(false);
+  const [failure, setFailure] = useState({ name: initial, message: initialProblem });
   const ref = useRef<HTMLInputElement>(null);
   const ended = useRef(false);
-  const problem = failure?.name === name.trim() ? failure.message : null;
+  const problem = failure.name === name.trim() ? failure.message : null;
 
   const returnFocus = useEffectEvent((field: HTMLInputElement) => {
     const next = document.activeElement === field ? finalFocus?.(field) : null;
@@ -76,6 +71,7 @@ export const InlineNameField = <Saved,>({
     const trimmed = name.trim();
     if (trimmed === "" || (!isNew && trimmed === initial)) return end();
     if (saving || problem) return;
+    setSaving(true);
     void onSave(trimmed).then(
       (saved) => {
         if (!isOpen()) return;
@@ -83,6 +79,8 @@ export const InlineNameField = <Saved,>({
         end();
       },
       (error: Error) => {
+        setSaving(false);
+        setFailure({ name: trimmed, message: error.message });
         if (!isOpen() || ref.current) return;
         end();
         toastFailure(failureTitle, error.message);

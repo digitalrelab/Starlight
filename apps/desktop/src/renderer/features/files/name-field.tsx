@@ -26,21 +26,14 @@ interface Props {
 export const NameField = ({ projectId, directory, draft, className, onNamed, ...field }: Props) => {
   const { mutations } = useStarlight();
   const save = useMutation(mutations.nameEntry());
-  const failure = save.isError
-    ? { name: save.variables.name, message: save.error.message }
-    : draft.problem === null
-      ? null
-      : { name: draft.name, message: draft.problem };
-
   return (
     <InlineNameField
       {...field}
       label="Name"
       name={draft.name}
+      problem={draft.problem}
       isNew={draft.target === null}
-      saving={save.isPending}
-      failure={failure}
-      failureTitle="Couldn’t rename the item"
+      failureTitle={draft.target === null ? "Couldn’t create the item" : "Couldn’t rename the item"}
       select={(input) =>
         input.setSelectionRange(0, splitName({ name: input.value, kind: draft.kind }).stem.length)
       }

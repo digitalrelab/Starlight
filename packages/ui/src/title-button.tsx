@@ -3,7 +3,7 @@ import type { ComponentProps } from "react";
 
 const TITLE_BOX = "min-w-0 rounded-md px-1.5 py-0.5";
 
-export const TITLE_FIELD = cn(TITLE_BOX, "flex-initial bg-neutral field-sizing-content");
+export const titleField = cn(TITLE_BOX, "flex-initial bg-neutral field-sizing-content");
 
 export const TitleButton = (props: Omit<ComponentProps<"button">, "type" | "className">) => (
   <button

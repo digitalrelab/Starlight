@@ -1,5 +1,5 @@
 import { type Chat, chatReference } from "@starlight/client";
-import { ActionsMenu, TITLE_FIELD, TitleButton } from "@starlight/ui";
+import { ActionsMenu, TitleButton, titleField } from "@starlight/ui";
 import { useState } from "react";
 import { FavoriteButton } from "#renderer/features/favorites/favorite-controls.tsx";
 import { ChatMenuItems } from "./chat-menu-items.tsx";
@@ -14,7 +14,7 @@ export const ChatTitle = ({ chat }: { readonly chat: Chat }) => {
     <>
       <span className="-ml-1.5 flex min-w-0 font-medium">
         {renaming ? (
-          <ChatNameField chat={chat} onEnd={() => setRenaming(false)} className={TITLE_FIELD} />
+          <ChatNameField chat={chat} onEnd={() => setRenaming(false)} className={titleField} />
         ) : (
           <TitleButton aria-label={`Rename ${title}`} onClick={rename}>
             <span className="truncate">{title}</span>

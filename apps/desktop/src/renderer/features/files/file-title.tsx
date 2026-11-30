@@ -1,5 +1,5 @@
 import type { Entry, EntryRef } from "@starlight/client";
-import { cn, type FinalFocus, TITLE_FIELD, TitleButton } from "@starlight/ui";
+import { cn, type FinalFocus, TitleButton, titleField } from "@starlight/ui";
 import { notifyManager } from "@tanstack/react-query";
 import { useState } from "react";
 import { EntryIcon } from "./entry-icon.tsx";
@@ -26,7 +26,7 @@ export const FileTitle = ({ projectId, directory, entry, token, className, final
           projectId={projectId}
           directory={directory}
           draft={{ ...renameDraft(editing), target: entry.ref }}
-          className={TITLE_FIELD}
+          className={titleField}
           onEnd={notifyManager.batchCalls(() => setEditing(null))}
           finalFocus={finalFocus}
         />

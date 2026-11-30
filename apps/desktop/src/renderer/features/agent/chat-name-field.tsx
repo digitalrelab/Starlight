@@ -16,8 +16,6 @@ export const ChatNameField = ({ chat: { id, title }, onEnd, className }: Props) 
     <InlineNameField
       label="Chat title"
       name={title}
-      saving={save.isPending}
-      failure={save.isError ? { name: save.variables.title, message: save.error.message } : null}
       failureTitle="Couldn’t rename the chat"
       onSave={(next) => save.mutateAsync({ chatId: id, title: next })}
       onEnd={notifyManager.batchCalls(onEnd)}
