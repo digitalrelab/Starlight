@@ -1,10 +1,4 @@
-import {
-  type ChatId,
-  type ChatMessage,
-  ChatNotFound,
-  linkTargetOf,
-  referenceUrl,
-} from "@starlight/contracts";
+import { ChatId, type ChatMessage, ChatNotFound, linkTargetOf, referenceUrl } from "@starlight/contracts";
 import { markdownLink } from "@starlight/markdown-syntax";
 import { Effect, Option, Schema } from "effect";
 import { ChatStore } from "#ports.ts";
@@ -65,7 +59,7 @@ export const makeChatTools = Effect.gen(function* () {
   return [
     tool(
       "read_chat",
-      "Read another Starlight chat in this project, or in any project if the user linked to it here. Links like starchive:chat/ID don't include the chat's messages, so use this when the user's request depends on them. You get its text, commands and edits, but not reasoning, command output or file contents. For a long chat, you get its start and latest part.",
+      `Read another Starlight chat in this project, or in any project if the user linked to it here. Links like ${urlOf(ChatId.make("ID"))} don't include the chat's messages, so use this when the user's request depends on them. You get its text, commands and edits, but not reasoning, command output or file contents. For a long chat, you get its start and latest part.`,
       Schema.Struct({
         link: Schema.String.annotate({ description: "A link to a chat." }),
         before: Schema.optionalKey(
