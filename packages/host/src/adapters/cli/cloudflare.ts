@@ -2,7 +2,7 @@ import { homedir } from "node:os";
 import { dirname, join } from "node:path";
 import type { CliStatus } from "@starlight/contracts";
 import type { CloudflareCommand } from "@starlight/core";
-import { Effect, Exit, Ref, Schema } from "effect";
+import { Duration, Effect, Exit, Schema } from "effect";
 import { runProcess } from "#adapters/command-runner.ts";
 import { COMMAND_TIMEOUT_MS, completeOutput, type Environment, runCommand } from "#adapters/command.ts";
 import { attempt } from "#adapters/error.ts";
@@ -108,15 +108,12 @@ const signIn = Effect.gen(function* () {
 });
 
 export const makeCloudflare = Effect.gen(function* () {
-  const remembered = yield* Ref.make<Effect.Success<typeof inspect> | null>(null);
-  const forget = Ref.set(remembered, null);
-
-  const refresh = Effect.tap(inspect, (found) =>
-    Ref.set(remembered, found.status._tag === "Ready" ? found : null),
+  const [inspection, forget] = yield* Effect.cachedInvalidateWithTTL(inspect, (exit) =>
+    Exit.isSuccess(exit) && exit.value.status._tag === "Ready" ? Duration.infinity : Duration.zero,
   );
 
   const connect = Effect.gen(function* () {
-    const { file, env, status } = (yield* Ref.get(remembered)) ?? (yield* refresh);
+    const { file, env, status } = yield* inspection;
     if (status._tag !== "Ready") return yield* Effect.fail(status);
     return (command: CloudflareCommand) =>
       runProcess({ ...command, file, env: { ...env, ...command.env } }).pipe(
@@ -125,7 +122,7 @@ export const makeCloudflare = Effect.gen(function* () {
   });
 
   const cli = yield* makeCli({
-    status: Effect.map(refresh, ({ status }) => status),
+    status: Effect.andThen(forget, inspection).pipe(Effect.map(({ status }) => status)),
     install,
     signIn,
     readCode: (stderr) => {
