@@ -1,8 +1,11 @@
 import { ArrowRight01Icon } from "@hugeicons-pro/core-stroke-rounded";
 import { Collapsible as BaseCollapsible } from "@base-ui/react";
 import { cn } from "cn";
-import type { ComponentProps } from "react";
+import type { ComponentProps, ReactNode } from "react";
 import { Icon, type IconProps } from "./icon.tsx";
+import { GLIDE_MS } from "./motion.ts";
+
+const GLIDE = { transitionDuration: `${GLIDE_MS}ms` };
 
 interface TriggerProps extends Omit<ComponentProps<typeof BaseCollapsible.Trigger>, "className"> {
   readonly className?: string;
@@ -12,18 +15,23 @@ const Trigger = ({ className, ...props }: TriggerProps) => (
   <BaseCollapsible.Trigger className={cn("group", className)} {...props} />
 );
 
-interface PanelProps extends Omit<ComponentProps<typeof BaseCollapsible.Panel>, "className"> {
+interface PanelProps {
   readonly className?: string;
+  readonly children: ReactNode;
 }
 
-const Panel = ({ className, ...props }: PanelProps) => (
+const Panel = ({ className, children }: PanelProps) => (
   <BaseCollapsible.Panel
     className={cn(
-      "h-(--collapsible-panel-height) overflow-hidden transition-[height] duration-200 ease-out data-[ending-style]:h-0 data-[starting-style]:h-0",
+      "group/panel flex h-(--collapsible-panel-height) flex-col justify-end overflow-hidden transition-[height] data-[ending-style]:h-0 data-[starting-style]:h-0 motion-reduce:transition-none",
       className,
     )}
-    {...props}
-  />
+    style={GLIDE}
+  >
+    <div className="shrink-0 transition-opacity duration-150 group-data-[ending-style]/panel:opacity-0 group-data-[starting-style]/panel:opacity-0 motion-reduce:transition-none">
+      {children}
+    </div>
+  </BaseCollapsible.Panel>
 );
 
 const Indicator = ({ className }: Pick<IconProps, "className">) => (

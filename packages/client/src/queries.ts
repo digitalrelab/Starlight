@@ -1,10 +1,12 @@
 import {
+  type DataTag,
   experimental_streamedQuery as streamedQuery,
   focusManager,
   infiniteQueryOptions,
   mutationOptions,
   queryOptions,
   type QueryClient,
+  type QueryKey,
   skipToken,
 } from "@tanstack/react-query";
 import {
@@ -12,7 +14,6 @@ import {
   type AgentProviderUsage,
   applyDraftChanges,
   type ApprovalAnswer,
-  type AgentAccess,
   type ChatDetail,
   type ChatMessage,
   type ChatPrompt,
@@ -163,6 +164,8 @@ const createQueries = (client: StarlightClient) => ({
     }),
 
   agentAccess: () => queryOptions({ queryKey: ["agentAccess"], queryFn: () => client.chats.access() }),
+
+  chatNaming: () => queryOptions({ queryKey: ["chatNaming"], queryFn: () => client.chats.naming() }),
 
   ignorePatterns: () =>
     queryOptions({ queryKey: ["ignorePatterns"], queryFn: () => client.entries.ignorePatterns() }),
@@ -372,6 +375,20 @@ interface ChatDeletion {
   readonly discard: ReadonlyArray<string>;
 }
 
+const settingMutation = <Value>(
+  queryClient: QueryClient,
+  { queryKey }: { readonly queryKey: DataTag<QueryKey, Value, Error> },
+  save: (value: Value) => Promise<void>,
+) =>
+  mutationOptions({
+    mutationFn: (value: Value) => save(value),
+    onMutate: async (value) => {
+      await queryClient.cancelQueries({ queryKey });
+      queryClient.setQueryData<Value>(queryKey, () => value);
+    },
+    onError: () => queryClient.invalidateQueries({ queryKey }),
+  });
+
 const createMutations = (client: StarlightClient, queryClient: QueryClient, queries: Queries) => ({
   pickDirectory: () => mutationOptions({ mutationFn: () => client.shell.pickDirectory() }),
 
@@ -407,16 +424,9 @@ const createMutations = (client: StarlightClient, queryClient: QueryClient, quer
       }) => client.chats.start(projectId, prompt, model, base),
     }),
 
-  setAgentAccess: () =>
-    mutationOptions({
-      mutationFn: (access: AgentAccess) => client.chats.setAccess(access),
-      onMutate: async (access) => {
-        const { queryKey } = queries.agentAccess();
-        await queryClient.cancelQueries({ queryKey });
-        queryClient.setQueryData(queryKey, access);
-      },
-      onError: () => queryClient.invalidateQueries(queries.agentAccess()),
-    }),
+  setAgentAccess: () => settingMutation(queryClient, queries.agentAccess(), client.chats.setAccess),
+
+  setChatNaming: () => settingMutation(queryClient, queries.chatNaming(), client.chats.setNaming),
 
   answerApproval: (chatId: string) =>
     mutationOptions({
@@ -711,6 +721,8 @@ const createSubscriptions = (client: StarlightClient, queryClient: QueryClient, 
       switch (event._tag) {
         case "Snapshot":
           return queryClient.setQueryData(queryKey, event.detail);
+        case "TitleChanged":
+          return update((detail) => ({ ...detail, chat: { ...detail.chat, title: event.title } }));
         case "DraftStarted":
           return update((current) => {
             const detail = event.messages.reduce(withMessage, current);

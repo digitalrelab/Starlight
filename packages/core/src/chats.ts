@@ -30,7 +30,6 @@ import {
   ModelUnavailable,
   type ProjectId,
   type ProjectNotFound,
-  promptTitle,
   type RemovedChats,
   replaceImageReferences,
   type SecretValues,
@@ -42,6 +41,7 @@ import {
   Cause,
   Clock,
   Context,
+  Deferred,
   Effect,
   Exit,
   FiberMap,
@@ -73,14 +73,13 @@ import { actionTitle, setupTitle, webLookupTitle } from "./agent-access/action-t
 import { AgentWorkspaces } from "./agent-access/workspaces.ts";
 import { AgentTools } from "./agent-tools/agent-tools.ts";
 import { ChatImages } from "./chat-images.ts";
+import { ChatTitles, firstMessageTitle } from "./chat-titles.ts";
 import { Cleanups } from "./cleanups.ts";
 import { keepRunning } from "./keep-running.ts";
 import { makeKeyedLimit } from "./keyed-limit.ts";
 import { Projects } from "./projects.ts";
-import { shorten } from "./shorten.ts";
 import { type TrackStep, Worktrees } from "./worktrees.ts";
 
-const TITLE_LENGTH = 80;
 const BATCH_SIZE = 256;
 const BATCH_WINDOW = "33 millis";
 const SAVE_INTERVAL = "1 second";
@@ -266,6 +265,7 @@ export class Chats extends Context.Service<
       const images = yield* ChatImages;
       const cleanups = yield* Cleanups;
       const worktrees = yield* Worktrees;
+      const titles = yield* ChatTitles;
       const drivers = yield* AgentProviderDrivers;
       const audit = yield* AuditLog;
       const ids = yield* IdGenerator;
@@ -280,11 +280,16 @@ export class Chats extends Context.Service<
       const drafts = new Map<ChatId, Draft>();
       const unsaved = new Map<ChatId, ChatMessage>();
       const retries = yield* FiberMap.make<ChatId>();
+      const namings = yield* FiberMap.make<ChatId>();
+      const unnamedCopies = new Map<ChatId, Deferred.Deferred<ProjectId>>();
       const exclusively = yield* makeKeyedLimit<ChatId>(1);
       const exclusivelyInProject = yield* makeKeyedLimit<ProjectId>(1);
+      const withTitleHeld = yield* makeKeyedLimit<ChatId>(1);
 
       const publish = (chatId: ChatId, event: ChatEvent) => PubSub.publish(events, { chatId, event });
       const listChanged = PubSub.publish(listed, undefined);
+      const titleChanged = (id: ChatId, title: string) =>
+        Effect.andThen(publish(id, { _tag: "TitleChanged", title }), listChanged);
 
       const find = (id: ChatId) =>
         Effect.flatMap(store.find(id), (found) =>
@@ -443,19 +448,58 @@ export class Chats extends Context.Service<
             ),
           );
 
+      const replaceTitle = (id: ChatId, previous: string, title: string) =>
+        withTitleHeld(
+          id,
+          Effect.gen(function* () {
+            if (yield* store.replaceTitle(id, previous, title)) yield* titleChanged(id, title);
+          }).pipe(Effect.uninterruptible),
+        );
+
+      const startNaming = Effect.fnUntraced(function* (
+        { chat: { id, title }, pendingBase }: StoredChat,
+        text: string,
+        model: ModelChoice,
+      ) {
+        const { enabled, model: chosen } = yield* titles.naming;
+        if (!enabled || text.trim() === "") return;
+        const copy = yield* Deferred.make<ProjectId>();
+        if (pendingBase !== null) unnamedCopies.set(id, copy);
+        const naming = Effect.gen(function* () {
+          const names = yield* titles.suggest(chosen, text, model);
+          if (Option.isSome(names)) yield* replaceTitle(id, title, names.value.title);
+          if (pendingBase === null) return;
+          const branch = Option.isSome(names) ? names.value.branch : title;
+          yield* worktrees.nameBranch(yield* Deferred.await(copy), branch);
+        });
+        yield* FiberMap.run(namings, id, Effect.ignoreCause(naming, { log: true }));
+      });
+
+      const stopNaming = (id: ChatId) =>
+        Effect.suspend(() => {
+          unnamedCopies.delete(id);
+          return FiberMap.remove(namings, id);
+        });
+
       const prepare = Effect.fnUntraced(function* (stored: StoredChat) {
         const { chat } = stored;
         const { id, projectId, title } = chat;
         if (chat.workingProjectId !== null)
           return { ...stored, chat: { ...chat, workingProjectId: chat.workingProjectId } };
         const base = yield* Effect.orDie(Effect.fromNullishOr(stored.pendingBase));
+        const unnamedCopy = unnamedCopies.get(id);
         const workingProjectId = yield* worktrees.add({
           projectId,
           base,
-          title,
+          name: unnamedCopy ? null : title,
           track: trackSetup(id, base),
-          attach: (copy) =>
-            store.attachCopy(id, copy).pipe(Effect.andThen(publishSnapshot(id)), Effect.andThen(listChanged)),
+          attach: Effect.fnUntraced(function* (copy) {
+            yield* store.attachCopy(id, copy);
+            unnamedCopies.delete(id);
+            if (unnamedCopy) yield* Deferred.succeed(unnamedCopy, copy);
+            yield* publishSnapshot(id);
+            yield* listChanged;
+          }),
         });
         return { ...stored, chat: { ...chat, workingProjectId } };
       });
@@ -692,9 +736,10 @@ export class Chats extends Context.Service<
         });
 
       const publishSnapshot = (id: ChatId) =>
-        Effect.flatMap(get(id), (detail) => publish(id, { _tag: "Snapshot", detail })).pipe(
-          Effect.ignoreCause({ log: true }),
-        );
+        withTitleHeld(
+          id,
+          Effect.flatMap(get(id), (detail) => publish(id, { _tag: "Snapshot", detail })),
+        ).pipe(Effect.ignoreCause({ log: true }));
 
       const findCopy = (chat: Chat) => {
         const id = copyIdOf(chat);
@@ -727,9 +772,11 @@ export class Chats extends Context.Service<
           (locked, id) => exclusively(id, locked),
           Effect.gen(function* () {
             const stored = Effect.map(Effect.forEach(chatIds, store.find), Arr.getSomes);
-            yield* Effect.forEach(yield* stored, ({ chat }) => stopTurn(chat), {
-              concurrency: DELETE_CONCURRENCY,
-            });
+            yield* Effect.forEach(
+              yield* stored,
+              ({ chat }) => Effect.andThen(stopTurn(chat), stopNaming(chat.id)),
+              { concurrency: DELETE_CONCURRENCY },
+            );
             const found = yield* stored;
             const copies = yield* Effect.forEach(found, (each) =>
               Effect.map(
@@ -801,7 +848,7 @@ export class Chats extends Context.Service<
                 projectId,
                 base,
                 model,
-                title: shorten(promptTitle(prompt.text, prompt.images.length), TITLE_LENGTH),
+                title: firstMessageTitle(prompt),
               });
               const { id } = stored.chat;
               const composed = compose(id, prompt).pipe(
@@ -811,7 +858,12 @@ export class Chats extends Context.Service<
               );
               return yield* exclusively(
                 id,
-                Effect.flatMap(composed, (first) => deliver(stored, driver, first, model)),
+                Effect.flatMap(composed, (first) =>
+                  Effect.andThen(
+                    startNaming(stored, prompt.text, model),
+                    deliver(stored, driver, first, model),
+                  ),
+                ),
               );
             }),
           );
@@ -915,13 +967,18 @@ export class Chats extends Context.Service<
         }, Effect.uninterruptible),
         answerApproval: approvals.answer,
         provideSecrets: approvals.provideSecrets,
-        rename: Effect.fn("Chats.rename")(function* (id, title) {
-          const { chat } = yield* find(id);
-          yield* store.rename(id, title);
-          yield* listChanged;
-          yield* audit.record({ actor: yield* CurrentActor, action: "RenameChat", target: id });
-          return { ...chat, title };
-        }),
+        rename: Effect.fn("Chats.rename")((id, title) =>
+          withTitleHeld(
+            id,
+            Effect.gen(function* () {
+              const { chat } = yield* find(id);
+              yield* store.rename(id, title);
+              yield* titleChanged(id, title);
+              yield* audit.record({ actor: yield* CurrentActor, action: "RenameChat", target: id });
+              return { ...chat, title };
+            }),
+          ),
+        ),
         stop: Effect.fn("Chats.stop")(function* (id) {
           const { chat } = yield* find(id);
           if (!(yield* exclusively(id, stopTurn(chat)))) return;

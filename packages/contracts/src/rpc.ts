@@ -16,6 +16,7 @@ import {
   ChatEvent,
   ChatId,
   ChatImageError,
+  ChatNaming,
   ChatNotFound,
   ChatPrompt,
   ChatPromptError,
@@ -319,6 +320,12 @@ export class HostRpcs extends RpcGroup.make(
   }),
   Rpc.make("SetAgentAccess", {
     payload: { access: AgentAccess },
+  }),
+  Rpc.make("GetChatNaming", {
+    success: ChatNaming,
+  }),
+  Rpc.make("SetChatNaming", {
+    payload: { naming: ChatNaming },
   }),
   Rpc.make("AnswerApproval", {
     payload: { chatId: ChatId, approvalId: Schema.String, answer: ApprovalAnswer },

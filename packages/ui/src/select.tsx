@@ -68,4 +68,6 @@ const Item = <Value extends string>({ value, children }: ItemProps<Value>) => (
   </BaseSelect.Item>
 );
 
-export const Select = { Root, Trigger, Popup, Item };
+const Separator = () => <BaseSelect.Separator className="-mx-1.5 my-1.5 border-t border-default" />;
+
+export const Select = { Root, Trigger, Popup, Item, Separator };

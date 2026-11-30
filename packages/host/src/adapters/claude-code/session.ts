@@ -24,6 +24,7 @@ import { isCoding } from "#adapters/agent.ts";
 import { makeStop } from "#adapters/stop-process.ts";
 import { actionOf, WEB_SEARCH, WORKSPACE_TOOLS } from "./actions.ts";
 import { isEffort } from "./models.ts";
+import { STOPPED } from "./result.ts";
 import { ALLOWED_TOOLS, isStarlightTool, makeToolServer } from "./tools.ts";
 
 const INTERRUPT_TIMEOUT_MS = 2000;
@@ -200,7 +201,7 @@ export const openSession = async (
       steerable = true;
       for (;;) {
         const { value, done } = await query.next();
-        if (done) throw new Error("Claude Code stopped before replying.");
+        if (done) throw new Error(STOPPED);
         if (value.type === "system" && value.subtype === "init") id = value.session_id;
         const uuid = value.type === "user" ? value.uuid : undefined;
         const received = uuid && unread.get(uuid);

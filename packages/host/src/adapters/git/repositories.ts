@@ -88,7 +88,11 @@ const FETCH = [
   "--no-auto-maintenance",
 ];
 const COMMITS = ["for-each-ref", "--format=%(refname)%00%(objectname)"];
+const CHECKED_OUT = ["for-each-ref", "--format=%(HEAD)"];
+const READ_SETTING = ["config", "--get", "--default", ""];
 const UNREACHABLE = ["rev-list", "--max-count=1", "HEAD", "--not", "--branches", "--remotes"];
+
+const remoteCopies = (branch: string) => `refs/remotes/**/${branch}`;
 
 const inPath = ({ root }: LocatedRepository, path: EntryId) => ["--", ...(path === root ? [] : [path])];
 
@@ -203,6 +207,16 @@ export const makeGitRepositories = Effect.fnUntraced(function* (
         ?.at(1),
     );
 
+  const hasRefs = (
+    repository: LocatedRepository,
+    allowed: ReadonlyArray<GitSetting>,
+    patterns: ReadonlyArray<string>,
+  ) =>
+    Effect.map(
+      run(repository, allowed, ["for-each-ref", "--count=1", "--format=%(refname)", ...patterns]),
+      (output) => output !== "",
+    );
+
   const deleteUnusedBranch = (
     repository: LocatedRepository,
     allowed: ReadonlyArray<GitSetting>,
@@ -308,6 +322,19 @@ export const makeGitRepositories = Effect.fnUntraced(function* (
         ),
       );
       return { folder: EntryId.make(folder), start };
+    }),
+    renameUnpublishedBranch: Effect.fnUntraced(function* (worktree, allowed, branch, names) {
+      const checkedOut = yield* run(worktree, allowed, [...CHECKED_OUT, `refs/heads/${branch}`]);
+      if (checkedOut.trim() !== "*") return Option.none();
+      const upstream = yield* run(worktree, allowed, [...READ_SETTING, `branch.${branch}.remote`]);
+      const published = upstream.trim() !== "" || (yield* hasRefs(worktree, allowed, [remoteCopies(branch)]));
+      if (published) return Option.none();
+      for (const name of names) {
+        if (yield* hasRefs(worktree, allowed, [`refs/heads/${name}`, remoteCopies(name)])) continue;
+        yield* run(worktree, allowed, ["branch", "--move", "--", branch, name]);
+        return Option.some(name);
+      }
+      return Option.none();
     }),
     hasUnsavedWork: Effect.fnUntraced(function* (worktree, allowed) {
       if ((yield* run(worktree, allowed, STATUS)) !== "") return true;

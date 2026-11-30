@@ -11,6 +11,13 @@ export const ACCESS_LABELS: Record<AgentAccess, string> = {
   full: "Full access",
 };
 
+export const ACCESS_DESCRIPTIONS: Record<AgentAccess, string> = {
+  read: "Agents can read your projects but can’t change anything",
+  ask: "Agents ask before making changes",
+  edit: "Agents edit most project files on their own, but ask before other changes",
+  full: "Agents can change any file and run any command, and only ask for secrets",
+};
+
 export const useSetAccess = () => {
   const { mutations } = useStarlight();
   return useMutation({

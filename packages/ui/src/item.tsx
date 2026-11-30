@@ -2,6 +2,7 @@ import { useRender } from "@base-ui/react";
 import { cn } from "cn";
 import type { ComponentProps, ReactNode } from "react";
 import { Card } from "./card.tsx";
+import { Collapsible } from "./collapsible.tsx";
 
 const List = ({ className, ...props }: ComponentProps<"div">) => (
   <Card
@@ -28,6 +29,19 @@ const Root = ({ render, className, ...props }: useRender.ComponentProps<"div">) 
     props: { ...props, className: cn("flex min-h-16 items-center justify-between gap-6 py-3", className) },
   });
 
+interface RevealProps {
+  readonly open: boolean;
+  readonly children: ReactNode;
+}
+
+const Reveal = ({ open, children }: RevealProps) => (
+  <Collapsible.Root open={open} className="contents">
+    <Collapsible.Panel className="-mx-4">
+      <div className="mx-4 border-t border-default">{children}</div>
+    </Collapsible.Panel>
+  </Collapsible.Root>
+);
+
 const Main = ({ className, ...props }: ComponentProps<"div">) => (
   <div className={cn("mr-auto flex min-w-0 items-center gap-3", className)} {...props} />
 );
@@ -47,4 +61,4 @@ const Description = ({ className, ...props }: ComponentProps<"p">) => (
   <p className={cn("text-sm text-subtle", className)} {...props} />
 );
 
-export const Item = { Group, List, Panel, Root, Main, Media, Content, Title, Description };
+export const Item = { Group, List, Panel, Root, Reveal, Main, Media, Content, Title, Description };

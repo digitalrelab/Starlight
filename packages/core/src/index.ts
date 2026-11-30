@@ -10,6 +10,7 @@ import { Catalog } from "./catalog.ts";
 import { CatalogerLive } from "./cataloger.ts";
 import { ChatCleanupsLive } from "./chat-cleanups.ts";
 import { ChatImages } from "./chat-images.ts";
+import { ChatTitles } from "./chat-titles.ts";
 import { Chats } from "./chats.ts";
 import { Cleanups } from "./cleanups.ts";
 import { Entries } from "./entries.ts";
@@ -34,6 +35,7 @@ export * from "./entry-index.ts";
 export * from "./ignore-rules.ts";
 export * from "./catalog.ts";
 export * from "./chat-images.ts";
+export * from "./chat-titles.ts";
 export * from "./chats.ts";
 export * from "./entries.ts";
 export * from "./favorites.ts";
@@ -65,7 +67,7 @@ export const CoreLive = Layer.mergeAll(
       Layer.provide(Approvals.layer),
     ),
   ),
-  Layer.provideMerge(Layer.mergeAll(ChatImages.layer, Cleanups.layer, Worktrees.layer)),
+  Layer.provideMerge(Layer.mergeAll(ChatImages.layer, ChatTitles.layer, Cleanups.layer, Worktrees.layer)),
   Layer.provideMerge(Layer.mergeAll(Entries.layer, References.layer)),
   Layer.provideMerge(Links.layer),
   Layer.provideMerge(Files.layer),

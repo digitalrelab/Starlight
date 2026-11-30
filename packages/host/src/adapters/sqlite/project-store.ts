@@ -132,6 +132,11 @@ export const SqliteProjectStoreLive = Layer.effect(ProjectStore)(
           .pipe(Effect.orDie);
       },
       findCopy: (id) => findCopy(id).pipe(Effect.map(Option.map(toCopy)), Effect.orDie),
+      setBranch: (copy, branch) =>
+        sql`UPDATE worktrees SET branch = ${branch} WHERE project_id = ${copy}`.pipe(
+          Effect.asVoid,
+          Effect.orDie,
+        ),
       rename: (id, name) =>
         sql`UPDATE projects SET name = ${name} WHERE id = ${id}`.pipe(Effect.asVoid, Effect.orDie),
       setIcon: (id, icon) =>
