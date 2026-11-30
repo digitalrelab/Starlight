@@ -7,8 +7,9 @@ import {
   type TransactionSpec,
 } from "@codemirror/state";
 import { EditorView } from "@codemirror/view";
-import type { EditorHandle, Placement } from "@starlight/editor";
+import type { EditorHandle } from "@starlight/editor";
 import { linkPartsOf } from "@starlight/markdown-syntax";
+import { belowLine } from "#editor/below-line.ts";
 import { type HostedLink, inlineLinkOf } from "#editor/hosted-links.ts";
 
 export const EMBED_OPENER = "![";
@@ -22,17 +23,6 @@ export const insertEmbed = (from: number, to: number, url: string): TransactionS
     selection: { anchor: from + embed.length },
     scrollIntoView: true,
   };
-};
-
-export const belowLine: Placement = (state, at, text) => {
-  const { doc } = state;
-  const line = doc.lineAt(at);
-  const isBlank = line.text.trim() === "";
-  const above = isBlank ? doc.line(Math.max(1, line.number - 1)) : line;
-  const breaks = Number(!isBlank) + Number(above.text.trim() !== "");
-  const from = isBlank ? line.from : line.to;
-  const insert = state.toText("\n".repeat(breaks) + text);
-  return { from, to: line.to, insert, caret: from + insert.length };
 };
 
 export const insertEmbedsLater = (editor: EditorHandle, urls: Promise<ReadonlyArray<string>>) =>

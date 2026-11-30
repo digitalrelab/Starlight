@@ -27,35 +27,29 @@ export const readMessageSelection = (transcript: Element): MessageSelection | nu
   const selection = document.getSelection();
   if (!selection || selection.isCollapsed || !transcript.contains(selection.anchorNode)) return null;
   const selected = selection.getRangeAt(0);
-  const ranges = [...transcript.querySelectorAll(MESSAGE_TEXT)]
-    .filter((text) => selected.intersectsNode(text))
-    .map((text) => rangeWithin(selected, text))
-    .filter((range) => range.toString().trim() !== "");
+  const ranges = Array.from(transcript.querySelectorAll(MESSAGE_TEXT), (text) =>
+    rangeWithin(selected, text),
+  ).filter((range) => range.toString().trim() !== "");
   return ranges.length > 0 ? { selection, ranges } : null;
 };
 
-const isBackward = ({
-  selection: { anchorNode, anchorOffset, focusNode, focusOffset },
-}: MessageSelection) => {
-  if (!anchorNode || !focusNode) return false;
-  if (anchorNode === focusNode) return focusOffset < anchorOffset;
-  const anchor = document.createRange();
-  anchor.setStart(anchorNode, anchorOffset);
-  return anchor.comparePoint(focusNode, focusOffset) < 0;
-};
+export const surroundsMessages = (element: Element) => element.querySelector(MESSAGE_TEXT) !== null;
 
-export const endOfSelection = (selected: MessageSelection) => {
-  const backward = isBackward(selected);
-  const range = backward ? selected.ranges[0] : selected.ranges.at(-1);
+export const endOfSelection = ({ selection, ranges }: MessageSelection) => {
+  const backward = selection.direction === "backward";
+  const range = backward ? ranges[0] : ranges.at(-1);
   const lines = [...(range?.getClientRects() ?? [])].filter(({ width }) => width > 0);
   const line = backward ? lines[0] : lines.at(-1);
   return line && { line, backward };
 };
 
-export const titleOf = ({ selection }: MessageSelection) =>
-  selection.toString().trim().split("\n", 1)[0] ?? "";
-
-export const markdownOf = ({ ranges }: MessageSelection) => {
-  const markdown = ranges.map(markdownIn).filter((part) => part !== "");
-  return replaceImageReferences(markdown.join("\n\n"), (_, label) => label);
+export const takeMessageSelection = (transcript: Element) => {
+  const selected = readMessageSelection(transcript);
+  if (!selected) return null;
+  const { selection, ranges } = selected;
+  const [title = ""] = selection.toString().trim().split("\n", 1);
+  const parts = ranges.map(markdownIn).filter((part) => part !== "");
+  const text = replaceImageReferences(parts.join("\n\n"), (_, label) => label);
+  selection.removeAllRanges();
+  return text === "" ? null : { title, text };
 };

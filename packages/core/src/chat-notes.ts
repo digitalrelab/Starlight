@@ -4,6 +4,7 @@ import {
   type DirectoryError,
   type EntryRef,
   linkTargetOf,
+  PathNotFound,
   type ProjectId,
   referenceUrl,
   relativeUrlOf,
@@ -19,14 +20,12 @@ const FOLDER = "Notes";
 const UNTITLED = "Note";
 const SEPARATORS = /[\s/\\:\p{Cc}]+/gu;
 const EDGES = /^[\s.]+|[\s.,;]+$/g;
-const WHOLE_WORDS = /^.{1,48}(?=\s|$)/u;
-const LONGEST = /^.{0,48}/u;
+const SHORTENED = /^(?:.{1,48}(?=\s|$)|.{0,48})/u;
 
 const trimmed = (name: string) => name.replace(EDGES, "");
 
 const nameOf = (title: string) => {
-  const name = trimmed(title.replace(SEPARATORS, " "));
-  const [shortened = ""] = WHOLE_WORDS.exec(name) ?? LONGEST.exec(name) ?? [];
+  const [shortened = ""] = SHORTENED.exec(trimmed(title.replace(SEPARATORS, " "))) ?? [];
   return trimmed(shortened);
 };
 
@@ -35,10 +34,9 @@ export class ChatNotes extends Context.Service<
   {
     readonly save: (
       chatId: ChatId,
-      root: EntryRef,
       title: string,
       text: string,
-    ) => Effect.Effect<EntryRef, ChatNotFound | DirectoryError, CurrentActor>;
+    ) => Effect.Effect<EntryRef, ChatNotFound | PathNotFound | DirectoryError, CurrentActor>;
   }
 >()("@starlight/core/ChatNotes") {
   static readonly layer = Layer.effect(ChatNotes)(
@@ -47,23 +45,19 @@ export class ChatNotes extends Context.Service<
       const projects = yield* Projects;
       const audit = yield* AuditLog;
 
-      const locateNotes = Effect.fnUntraced(function* (projectId: ProjectId, root: EntryRef) {
-        const { driver, directory } = yield* projects.locateDirectory(projectId, root);
-        const { source } = directory;
+      const locateNotes = Effect.fnUntraced(function* (projectId: ProjectId) {
+        const [mount] = (yield* projects.get(projectId)).mounts;
+        if (!mount) return yield* new PathNotFound({ path: FOLDER });
+        const { driver, directory } = yield* projects.locateDirectory(projectId, mount.root);
+        const notes = { source: directory.source, id: driver.resolve(directory.id, FOLDER) };
+        const actor = yield* CurrentActor;
         yield* driver.create(directory.id, FOLDER, "directory").pipe(
-          Effect.flatMap(({ id }) =>
-            Effect.flatMap(CurrentActor, (actor) =>
-              audit.record({ actor, action: "CreateDirectory", target: JSON.stringify({ source, id }) }),
-            ),
-          ),
+          Effect.andThen(audit.record({ actor, action: "CreateDirectory", target: JSON.stringify(notes) })),
           Effect.catchTag("SourceError", (error) =>
             error.reason === "AlreadyExists" ? Effect.void : Effect.fail(error),
           ),
         );
-        return yield* projects.locateDirectory(projectId, {
-          source,
-          id: driver.resolve(directory.id, FOLDER),
-        });
+        return yield* projects.locateDirectory(projectId, notes);
       });
 
       const withLinksFrom = Effect.fnUntraced(function* (
@@ -89,11 +83,11 @@ export class ChatNotes extends Context.Service<
       });
 
       return ChatNotes.of({
-        save: Effect.fn("ChatNotes.save")(function* (chatId, root, title, text) {
+        save: Effect.fn("ChatNotes.save")(function* (chatId, title, text) {
           const stored = yield* chats.find(chatId);
           if (Option.isNone(stored)) return yield* new ChatNotFound({ chatId });
           const { chat } = stored.value;
-          const notes = yield* locateNotes(chat.projectId, root);
+          const notes = yield* locateNotes(chat.projectId);
           const linked = yield* withLinksFrom(chat.projectId, notes, text);
           const origin = markdownLink(chat.title, referenceUrl({ _tag: "Chat", id: chatId }));
           const content = yield* encodeText(`${linked}\n\n---\n\nFrom ${origin}\n`);

@@ -412,12 +412,6 @@ const providerSetup = (
     onSettled: () => queryClient.invalidateQueries(queries.agentProviders()),
   });
 
-interface ChatNote {
-  readonly root: EntryRef;
-  readonly title: string;
-  readonly text: string;
-}
-
 interface ChatDeletion {
   readonly chatIds: ReadonlyArray<string>;
   readonly discard: ReadonlyArray<string>;
@@ -606,7 +600,8 @@ const createMutations = (
 
   saveChatNote: (chatId: string) =>
     mutationOptions({
-      mutationFn: ({ root, title, text }: ChatNote) => client.chats.saveNote(chatId, root, title, text),
+      mutationFn: ({ title, text }: { readonly title: string; readonly text: string }) =>
+        client.chats.saveNote(chatId, title, text),
     }),
 
   deleteChats: () =>

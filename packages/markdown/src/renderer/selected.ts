@@ -1,8 +1,10 @@
 import { autolinkUrl, blockquote, parser } from "@starlight/markdown-syntax";
 
 const LIST = "ul, ol";
-const BLOCK = `p, h1, h2, h3, h4, h5, h6, blockquote, pre, hr, ${LIST}, [data-table], [data-embed]`;
-const SCOPE = `.markdown, p, h1, h2, h3, h4, h5, h6, blockquote, pre, li, th, td, ${LIST}, [data-table]`;
+const WHOLE = `pre, ${LIST}, [data-table]`;
+const TEXT_BLOCK = `p, h1, h2, h3, h4, h5, h6, blockquote, ${WHOLE}`;
+const BLOCK = `${TEXT_BLOCK}, hr, [data-embed]`;
+const SCOPE = `${TEXT_BLOCK}, .markdown, li, th, td`;
 
 const MAY_BE_SYNTAX = /[\\`*_~&[]/;
 const DELIMITERS = new Set(["CodeMark", "EmphasisMark", "StrikethroughMark"]);
@@ -38,8 +40,10 @@ const escaped = (text: string) => {
   return result + source.slice(copiedTo);
 };
 
+const tidied = (content: string) => content.replace(AROUND_BREAK, "\n").trim();
+
 const paragraph = (content: string) =>
-  content.replace(AROUND_BREAK, "\n").trim().replace(NUMBER_MARKER, "$1\\").replace(LINE_MARKER, "\\");
+  tidied(content).replace(NUMBER_MARKER, "$1\\").replace(LINE_MARKER, "\\");
 
 const marked = (mark: string, content: string) => {
   const [, before = "", inner = "", after = ""] = OUTER_SPACE.exec(content) ?? [];
@@ -191,7 +195,7 @@ const createReader = (range: Range) => {
       case "pre":
         return codeBlock(textIn(element), language);
       default: {
-        const content = paragraph(inline(element.childNodes));
+        const content = tidied(inline(element.childNodes));
         return content && `${"#".repeat(Number(localName.slice(1)))} ${content}`;
       }
     }
@@ -232,5 +236,5 @@ export const markdownIn = (range: Range) => {
   const scope = element?.closest<HTMLElement>(SCOPE);
   if (!scope) return "";
   const { block, blocksIn } = createReader(range);
-  return scope.matches(`pre, ${LIST}, [data-table]`) ? block(scope) : blocksIn(scope).join("\n\n");
+  return scope.matches(WHOLE) ? block(scope) : blocksIn(scope).join("\n\n");
 };
