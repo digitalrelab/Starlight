@@ -4,6 +4,12 @@ import { ChatImages } from "#chat-images.ts";
 import type { AgentToolResult } from "#ports.ts";
 import { ToolFailed } from "./tool.ts";
 
+export const findMessage = (messages: ReadonlyArray<ChatMessage>, number: number) =>
+  Effect.mapError(
+    Effect.fromNullishOr(messages[number - 1]),
+    () => new ToolFailed({ message: "There's no message with this number." }),
+  );
+
 export const makeImageViewer = Effect.gen(function* () {
   const images = yield* ChatImages;
 

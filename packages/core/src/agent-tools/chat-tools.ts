@@ -2,7 +2,7 @@ import { ChatId, type ChatMessage, ChatNotFound, linkTargetOf, referenceUrl } fr
 import { markdownLink } from "@starlight/markdown-syntax";
 import { Effect, Option, Schema } from "effect";
 import { ChatStore } from "#ports.ts";
-import { makeImageViewer } from "./message-image.ts";
+import { findMessage, makeImageViewer } from "./message-lookup.ts";
 import { messageText } from "./message-text.ts";
 import { type AgentChat, phrase, Position, text, tool, ToolFailed } from "./tool.ts";
 
@@ -61,7 +61,7 @@ export const makeChatTools = Effect.gen(function* () {
   return [
     tool(
       "read_chat",
-      `Read another Starlight chat in this project, or in any project if the user linked to it here. Links like ${urlOf(ChatId.make("ID"))} don't include the chat's messages, so use this when the user's request depends on them. You get its text, commands and edits, but not reasoning, command output or file contents. For a long chat, you get its start and latest part.`,
+      `Read another Starlight chat in this project, or in any project if the user linked to it here. Links like ${urlOf(ChatId.make("ID"))} don't include the chat's messages, so use this when the user's request depends on them. You get its text, commands, edits and subagents' reports, but not reasoning, command output or file contents. For a long chat, you get its start and latest part.`,
       Schema.Struct({
         link: Schema.String.annotate({ description: "A link to a chat." }),
         before: Schema.optionalKey(
@@ -90,13 +90,9 @@ export const makeChatTools = Effect.gen(function* () {
           const replyPending = reader.isReplyPending(id);
           const messages = yield* chats.messages(id);
           if (image) {
-            const message = messages[image.message - 1];
-            if (!message)
-              return yield* new ToolFailed({
-                message: "There's no message with this number. Find it with read_chat.",
-              });
+            const message = yield* findMessage(messages, image.message);
             const viewed = yield* viewImage(id, message, image.number);
-            return { ...viewed, content: [...text(BACKGROUND).content, ...viewed.content] };
+            return { ...viewed, content: [{ _tag: "Text", text: BACKGROUND }, ...viewed.content] };
           }
           return text(
             [
