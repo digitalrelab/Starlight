@@ -4,7 +4,7 @@ import { Link } from "@tanstack/react-router";
 import { useRef } from "react";
 import { directoryKey } from "#renderer/features/navigation/directory-search.ts";
 import { directoryLink } from "#renderer/features/navigation/entry-links.ts";
-import { dropTargetStyle } from "./moving/marks.ts";
+import { dropTargetStyle } from "#renderer/lib/drop-target.ts";
 import { useTrailTarget } from "./moving/transfer.ts";
 import { type PathStep, pathOf } from "./path.ts";
 

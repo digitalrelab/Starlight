@@ -7,6 +7,7 @@ import { cn, Icon, IconButton, ScrollArea } from "@starlight/ui";
 import { type ReactNode, type Ref, useImperativeHandle, useRef, useState, useTransition } from "react";
 import { useFollowLink } from "#renderer/features/references/use-follow-link.ts";
 import { useMentions } from "#renderer/features/references/use-mentions.tsx";
+import { borderedDropTargetStyle } from "#renderer/lib/drop-target.ts";
 import { useFileDrop } from "#renderer/lib/use-file-drop.ts";
 import { AttachImages } from "./attach-images.tsx";
 import { changeDraftLater, type ChatDraft, returnToDraft } from "./chat-drafts.ts";
@@ -116,7 +117,7 @@ export const Composer = ({
     editor.current?.insertLater(added);
   };
 
-  const draggedOver = useFileDrop(form, addImages);
+  useFileDrop(form, addImages);
 
   const follow = (url: string) => {
     const imageId = imageReferenceKeyOf(url);
@@ -136,8 +137,8 @@ export const Composer = ({
       <form
         ref={form}
         className={cn(
-          "relative flex flex-col gap-2 rounded-xl border bg-surface-raised p-4 shadow-xs",
-          draggedOver ? "border-selected ring-1 ring-selected" : "border-default",
+          "relative flex flex-col gap-2 rounded-xl border border-default bg-surface-raised p-4 shadow-xs",
+          borderedDropTargetStyle,
         )}
         onSubmit={(event) => {
           event.preventDefault();

@@ -14,12 +14,8 @@ import { draftOf, fieldFor, type NamingSlot } from "#renderer/features/browser/l
 import { ROW_GAP } from "#renderer/features/browser/layouts/list-row.ts";
 import { ListingActions } from "#renderer/features/browser/listing-actions.tsx";
 import { selectionId } from "#renderer/features/browser/selection.ts";
-import {
-  columnTargetStyle,
-  dragLabel,
-  draggedStyle,
-  dropTargetStyle,
-} from "#renderer/features/browser/moving/marks.ts";
+import { dragLabel, draggedStyle } from "#renderer/features/browser/moving/marks.ts";
+import { borderedDropTargetStyle, dropTargetStyle } from "#renderer/lib/drop-target.ts";
 import { type ReadScope, useTrailTarget, useTransfer } from "#renderer/features/browser/moving/transfer.ts";
 import type { PathStep, Place } from "#renderer/features/browser/path.ts";
 import { useLatest } from "#renderer/lib/use-latest.ts";
@@ -122,7 +118,7 @@ export const Column = memo(
         ref={cardRef}
         id={elementId}
         style={{ width }}
-        className={cn(columnTargetStyle, "flex h-full shrink-0 flex-col overflow-hidden")}
+        className={cn(borderedDropTargetStyle, "flex h-full shrink-0 flex-col overflow-hidden")}
       >
         {isError ? <Notice>Couldn’t load this folder</Notice> : null}
         {entries?.length === 0 && !draft ? <Notice>Empty folder</Notice> : null}

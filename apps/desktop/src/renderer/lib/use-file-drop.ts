@@ -1,26 +1,26 @@
 import { dropTargetForExternal } from "@atlaskit/pragmatic-drag-and-drop/adapter/drop-target-for-external";
 import { containsFiles } from "@atlaskit/pragmatic-drag-and-drop/utils/contains-files";
 import { getFiles } from "@atlaskit/pragmatic-drag-and-drop/utils/get-files";
-import { type RefObject, useEffect, useEffectEvent, useState } from "react";
+import { type RefObject, useEffect, useEffectEvent } from "react";
+import { OVER } from "./drop-target.ts";
 
 export const useFileDrop = (
   ref: RefObject<HTMLElement | null>,
   onDrop: (files: ReadonlyArray<File>) => void,
 ) => {
-  const [over, setOver] = useState(false);
   const dropped = useEffectEvent(onDrop);
   useEffect(() => {
-    if (!ref.current) return;
+    const element = ref.current;
+    if (!element) return;
     return dropTargetForExternal({
-      element: ref.current,
+      element,
       canDrop: containsFiles,
-      onDragEnter: () => setOver(true),
-      onDragLeave: () => setOver(false),
+      onDragEnter: () => element.setAttribute(OVER, ""),
+      onDragLeave: () => element.removeAttribute(OVER),
       onDrop: (drop) => {
-        setOver(false);
+        element.removeAttribute(OVER);
         dropped(getFiles(drop));
       },
     });
   }, [ref]);
-  return over;
 };
