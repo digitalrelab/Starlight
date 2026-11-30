@@ -75,7 +75,6 @@ export const ChatView = ({ chatId, item }: Props) => {
                 composer.current?.focus();
               }}
               ref={transcript}
-              className="chat-column"
             />
           </PendingApprovals>
           <div className="chat-column pb-6">

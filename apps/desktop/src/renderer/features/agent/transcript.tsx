@@ -129,21 +129,10 @@ interface Props {
   readonly coveredHeight: number | null;
   readonly onOpen: (item: ChatItem) => void;
   readonly onEdit: (returned: ReturnedMessage) => void;
-  readonly className: string;
   readonly ref: Ref<TranscriptHandle>;
 }
 
-export const Transcript = ({
-  chat,
-  messages,
-  draft,
-  queue,
-  coveredHeight,
-  onOpen,
-  onEdit,
-  className,
-  ref,
-}: Props) => {
+export const Transcript = ({ chat, messages, draft, queue, coveredHeight, onOpen, onEdit, ref }: Props) => {
   const viewport = useRef<HTMLDivElement>(null);
   const content = useRef<HTMLDivElement>(null);
   const scrollTop = useRef(0);
@@ -206,7 +195,7 @@ export const Transcript = ({
 
   return (
     <TranscriptToggle value={hold}>
-      <ScrollArea className="flex-1" ref={viewport} contentClassName={className} onScroll={recordScrollTop}>
+      <ScrollArea className="flex-1" ref={viewport} contentClassName="chat-column" onScroll={recordScrollTop}>
         <div
           className="relative mx-chat-gutter overflow-y-clip"
           style={{ height: virtualizer.getTotalSize() }}

@@ -11,7 +11,7 @@ export interface TextRenderers {
 interface Props extends TextRenderers {
   readonly text: string;
   readonly streaming: boolean;
-  readonly className: string;
+  readonly className?: string;
 }
 
 export const TextPart = memo(({ text, streaming, className, ...renderers }: Props) => {

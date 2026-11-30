@@ -28,7 +28,6 @@ export const StepTimeline = ({ steps, active, renderLink, className }: Props) =>
                   text={step.text}
                   streaming={active && index === steps.length - 1}
                   renderLink={renderLink}
-                  className="chat-step-text"
                 />
               </div>
             </StepLine>
