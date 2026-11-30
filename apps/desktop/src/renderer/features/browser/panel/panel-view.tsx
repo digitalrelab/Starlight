@@ -243,7 +243,7 @@ export const PanelView = ({
                 defers={column.role === "revealed" && repeating}
                 controls={controls}
               />
-              <ResizeHandle controls={elementId} label="Resize column" {...width} />
+              <ResizeHandle controls={elementId} label={`Resize ${column.place.name} column`} {...width} />
               {column.role === "current" ? (
                 <div className="relative">
                   <div
