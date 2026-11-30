@@ -3,6 +3,7 @@ import { AgentActionKind, Approval } from "./access.ts";
 import { AgentProviderId, ModelId } from "./agent.ts";
 import { SourceError, SourceUnavailable } from "./errors.ts";
 import { EntryRef, FileId, ProjectId } from "./ids.ts";
+import { withoutLinks } from "./without-links.ts";
 
 export const ChatId = Schema.String.pipe(Schema.brand("ChatId"));
 export type ChatId = typeof ChatId.Type;
@@ -62,11 +63,6 @@ export const ChatPrompt = Schema.Struct({
   ),
 );
 export type ChatPrompt = typeof ChatPrompt.Type;
-
-const INLINE_LINK = /\[((?:\\.|[^[\]\\])*)\]\([^)\s]*\)/g;
-
-export const withoutLinks = (text: string) =>
-  text.replace(INLINE_LINK, (_, label: string) => label.replace(/\\(.)/g, "$1"));
 
 export const promptTitle = (text: string, imageCount: number) => {
   const line = withoutLinks(text.trim().split("\n", 1)[0] ?? "");
