@@ -1,21 +1,24 @@
 import { setTimeout } from "node:timers/promises";
-import { fitPageHeight, type PagePreview } from "@starlight/contracts";
-import { BrowserWindow, session, type WebContents } from "electron";
+import { fitPageHeight, type PagePreview, PagePreviewFailed } from "@starlight/contracts";
+import { Effect, Semaphore } from "effect";
+import { BrowserWindow, type Session, session, type WebContents } from "electron";
 import { pageUrl } from "#shared/pages.ts";
 import { isolateContents, ISOLATED_PREFERENCES, isolateSession } from "./isolation.ts";
+import { messageOf } from "./message-of.ts";
 import { servePages } from "./pages.ts";
 
 const PARTITION = "page-previews";
+const CONCURRENCY = 2;
 const INITIAL_HEIGHT = 600;
 const SETTLE_MS = 300;
-const TIME_LIMIT_MS = 8_000;
+const TIME_LIMIT = "8 seconds";
 const LOG_LIMIT = 20;
 const LOG_LENGTH = 500;
 const QUALITY = 90;
 const BACKDROP = ":root { background: var(--background); }";
 const FOLLOWS_FRAME =
   "The page's height depends on the frame's height, so the frame would keep resizing. Let the content set the height, without vh units.";
-const TIMED_OUT = `The page took longer than ${TIME_LIMIT_MS / 1000} seconds to preview. Check for a loop that never ends.`;
+const TIMED_OUT = `The page took longer than ${TIME_LIMIT} to preview. Check for a loop that never ends.`;
 
 const openSession = async (key: Buffer) => {
   const pages = session.fromPartition(PARTITION);
@@ -53,50 +56,62 @@ const capture = async (contents: WebContents, token: string, width: number) => {
     format: "webp",
     quality: QUALITY,
   });
-  return { height, content: new Uint8Array(Buffer.from(data, "base64")) };
-};
-
-export type PreviewPage = (token: string, width: number) => Promise<PagePreview>;
-
-export const createPagePreviewer = (key: Buffer): PreviewPage => {
-  let opened: ReturnType<typeof openSession> | undefined;
-
-  return async (token, width) => {
-    opened ??= openSession(key);
-    const pages = await opened;
-    const window = new BrowserWindow({
-      show: false,
-      frame: false,
-      useContentSize: true,
-      width,
-      height: INITIAL_HEIGHT,
-      webPreferences: {
-        session: pages,
-        ...ISOLATED_PREFERENCES,
-        backgroundThrottling: false,
-      },
-    });
-    const { webContents } = window;
-    const logs: Array<string> = [];
-    isolateContents(webContents);
-    webContents.setAudioMuted(true);
-    webContents.setWindowOpenHandler(() => ({ action: "deny" }));
-    webContents.on("will-frame-navigate", (event) => event.preventDefault());
-    webContents.on("console-message", ({ level, message }) => {
-      if (logs.length < LOG_LIMIT) logs.push(`${level}: ${message.slice(0, LOG_LENGTH)}`);
-    });
-
-    const timer = new AbortController();
-    const timeout = setTimeout(TIME_LIMIT_MS, undefined, { signal: timer.signal }).then(() => {
-      throw new Error(TIMED_OUT);
-    });
-    try {
-      const { height, content } = await Promise.race([capture(webContents, token, width), timeout]);
-      return { height, logs, screenshot: { mediaType: "image/webp", content } };
-    } finally {
-      timer.abort();
-      webContents.forcefullyCrashRenderer();
-      window.destroy();
-    }
+  return {
+    height,
+    screenshot: { mediaType: "image/webp" as const, content: new Uint8Array(Buffer.from(data, "base64")) },
   };
 };
+
+const openWindow = (pages: Session, width: number) => {
+  const window = new BrowserWindow({
+    show: false,
+    frame: false,
+    useContentSize: true,
+    width,
+    height: INITIAL_HEIGHT,
+    webPreferences: { ...ISOLATED_PREFERENCES, session: pages, backgroundThrottling: false },
+  });
+  const { webContents } = window;
+  const logs: Array<string> = [];
+  isolateContents(webContents);
+  webContents.setAudioMuted(true);
+  webContents.setWindowOpenHandler(() => ({ action: "deny" }));
+  webContents.on("will-frame-navigate", (event) => event.preventDefault());
+  webContents.on("console-message", ({ level, message }) => {
+    if (logs.length < LOG_LIMIT) logs.push(`${level}: ${message.slice(0, LOG_LENGTH)}`);
+  });
+  return { window, logs };
+};
+
+const attempt = <A>(task: () => Promise<A>) =>
+  Effect.tryPromise({
+    try: task,
+    catch: (cause) => new PagePreviewFailed({ message: messageOf(cause) }),
+  });
+
+export const createPagePreviewer = (key: Buffer) => {
+  const limit = Semaphore.makeUnsafe(CONCURRENCY);
+  let pages: ReturnType<typeof openSession> | undefined;
+
+  return (token: string, width: number): Effect.Effect<PagePreview, PagePreviewFailed> =>
+    limit.withPermit(
+      Effect.acquireUseRelease(
+        attempt(async () => openWindow(await (pages ??= openSession(key)), width)),
+        ({ window, logs }) =>
+          attempt(() => capture(window.webContents, token, width)).pipe(
+            Effect.map((captured) => ({ ...captured, logs })),
+            Effect.timeoutOrElse({
+              duration: TIME_LIMIT,
+              orElse: () => Effect.fail(new PagePreviewFailed({ message: TIMED_OUT })),
+            }),
+          ),
+        ({ window }) =>
+          Effect.sync(() => {
+            window.webContents.forcefullyCrashRenderer();
+            window.destroy();
+          }),
+      ),
+    );
+};
+
+export type PreviewPage = ReturnType<typeof createPagePreviewer>;

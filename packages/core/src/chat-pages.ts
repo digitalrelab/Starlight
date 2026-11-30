@@ -5,12 +5,10 @@ import {
   type PagePreview,
   type PagePreviewFailed,
 } from "@starlight/contracts";
-import { Context, Effect, Layer, Semaphore } from "effect";
+import { Context, Effect, Layer } from "effect";
 import { ChatFiles } from "./chat-files.ts";
 import { type ChatFileFailed, PagePreviews } from "./ports.ts";
 import { encodeText } from "./text.ts";
-
-const PREVIEW_CONCURRENCY = 2;
 
 interface CreatedPage extends PagePreview {
   readonly id: FileId;
@@ -31,7 +29,6 @@ export class ChatPages extends Context.Service<
     Effect.gen(function* () {
       const files = yield* ChatFiles;
       const previews = yield* PagePreviews;
-      const limit = yield* Semaphore.make(PREVIEW_CONCURRENCY);
 
       return ChatPages.of({
         create: Effect.fn("ChatPages.create")(function* (chatId, html, width) {
@@ -39,7 +36,7 @@ export class ChatPages extends Context.Service<
           const content = yield* encodeText(html);
           return yield* files.add(chatId, [{ id, type: "text/html", content }]).pipe(
             Effect.andThen(files.source(chatId, id)),
-            Effect.flatMap(({ token }) => limit.withPermit(previews.render(token, width))),
+            Effect.flatMap(({ token }) => previews.render(token, width)),
             Effect.map((preview) => ({ ...preview, id })),
             Effect.onError(() => files.remove(chatId, [id])),
           );

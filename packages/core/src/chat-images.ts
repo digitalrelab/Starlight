@@ -48,7 +48,6 @@ export class ChatImages extends Context.Service<
       chatId: ChatId,
       images: ReadonlyArray<PromptImage>,
     ) => Effect.Effect<ReadonlyArray<StoredImage>, ChatPromptError>;
-    readonly remove: (chatId: ChatId, images: ReadonlyArray<FileId>) => Effect.Effect<void>;
     readonly readForAgent: (chatId: ChatId, image: FileId) => Effect.Effect<AgentContent>;
     readonly saveTo: (
       chatId: ChatId,
@@ -94,7 +93,6 @@ export class ChatImages extends Context.Service<
             ...(preview && { preview: preview.id }),
           }));
         }),
-        remove: files.remove,
         readForAgent: Effect.fn("ChatImages.readForAgent")((chatId, image) =>
           Effect.gen(function* () {
             const { ref, driver, entry } = yield* files.open(chatId, image);

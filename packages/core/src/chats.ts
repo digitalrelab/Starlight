@@ -76,6 +76,7 @@ import { Approvals } from "./agent-access/approvals.ts";
 import { actionTitle, setupTitle, webLookupTitle } from "./agent-access/action-title.ts";
 import { AgentWorkspaces } from "./agent-access/workspaces.ts";
 import { AgentTools } from "./agent-tools/agent-tools.ts";
+import { ChatFiles } from "./chat-files.ts";
 import { ChatImages } from "./chat-images.ts";
 import { ChatTitles, firstMessageTitle } from "./chat-titles.ts";
 import { Cleanups } from "./cleanups.ts";
@@ -278,6 +279,7 @@ export class Chats extends Context.Service<
       const approvals = yield* Approvals;
       const processes = yield* Processes;
       const workspaces = yield* AgentWorkspaces;
+      const files = yield* ChatFiles;
       const images = yield* ChatImages;
       const cleanups = yield* Cleanups;
       const worktrees = yield* Worktrees;
@@ -1047,7 +1049,7 @@ export class Chats extends Context.Service<
               yield* audit
                 .record({ actor: yield* CurrentActor, action: "RemoveQueuedMessage", target: id })
                 .pipe(Effect.andThen(publishQueue(id)), Effect.ignoreCause({ log: true }));
-              yield* images.remove(id, imagesIn(queued.parts).flatMap(filesOf));
+              yield* files.remove(id, imagesIn(queued.parts).flatMap(filesOf));
               return true;
             }).pipe(Effect.uninterruptible),
           ),
