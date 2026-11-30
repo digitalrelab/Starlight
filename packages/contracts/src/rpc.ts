@@ -485,7 +485,7 @@ export class ShellRpcs extends RpcGroup.make(
   Rpc.make("PickDirectory", {
     success: Schema.NullOr(EntryRef),
   }),
-  Rpc.make("ShowInFinder", {
+  Rpc.make("ShowInFileManager", {
     payload: { entry: EntryRef },
   }),
   Rpc.make("WatchUpdater", {

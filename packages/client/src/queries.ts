@@ -439,14 +439,15 @@ const createMutations = (
 ) => ({
   pickDirectory: () => mutationOptions({ mutationFn: () => client.shell.pickDirectory() }),
 
-  showInFinder: () => mutationOptions({ mutationFn: (entry: EntryRef) => client.shell.showInFinder(entry) }),
+  showInFileManager: () =>
+    mutationOptions({ mutationFn: (entry: EntryRef) => client.shell.showInFileManager(entry) }),
 
-  showCopyInFinder: () =>
+  showCopyInFileManager: () =>
     mutationOptions({
       mutationFn: async (copyId: string) => {
         const [mount] = (await queryClient.ensureQueryData(queries.project(copyId))).mounts;
         if (!mount) throw new Error("Can’t find its folder.");
-        return client.shell.showInFinder(mount.root);
+        return client.shell.showInFileManager(mount.root);
       },
     }),
 

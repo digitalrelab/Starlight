@@ -1,6 +1,7 @@
 import { FolderOpenIcon } from "@hugeicons-pro/core-stroke-rounded";
 import { IconButton, Menu } from "@starlight/ui";
-import { SHOW_COPY_LABEL, useShowCopy } from "./use-show-copy.ts";
+import { SHOW_IN_FILE_MANAGER } from "#renderer/lib/file-manager.ts";
+import { useShowCopy } from "./use-show-copy.ts";
 
 interface Props {
   readonly copyId: string;
@@ -8,14 +9,16 @@ interface Props {
 
 export const ShowCopyButton = ({ copyId }: Props) => {
   const show = useShowCopy();
-  return <IconButton size="sm" icon={FolderOpenIcon} label={SHOW_COPY_LABEL} onClick={() => show(copyId)} />;
+  return (
+    <IconButton size="sm" icon={FolderOpenIcon} label={SHOW_IN_FILE_MANAGER} onClick={() => show(copyId)} />
+  );
 };
 
 export const ShowCopyMenuItem = ({ copyId }: Props) => {
   const show = useShowCopy();
   return (
     <Menu.Item icon={FolderOpenIcon} onClick={() => show(copyId)}>
-      {SHOW_COPY_LABEL}
+      {SHOW_IN_FILE_MANAGER}
     </Menu.Item>
   );
 };

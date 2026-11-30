@@ -1,6 +1,7 @@
 import type { EntryRef } from "@starlight/client";
 import { toasts } from "@starlight/ui";
-import { SHOW_COPY_LABEL, useShowCopyFolder } from "./use-show-copy.ts";
+import { SHOW_IN_FILE_MANAGER } from "#renderer/lib/file-manager.ts";
+import { useShowCopyFolder } from "./use-show-copy.ts";
 
 export const useToastKeptCopies = () => {
   const show = useShowCopyFolder();
@@ -10,7 +11,7 @@ export const useToastKeptCopies = () => {
         title: "Separate copy kept",
         description: folder.id,
         timeout: 0,
-        actionProps: { children: SHOW_COPY_LABEL, onClick: () => show(folder) },
+        actionProps: { children: SHOW_IN_FILE_MANAGER, onClick: () => show(folder) },
       });
     }
   };
