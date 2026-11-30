@@ -1,12 +1,13 @@
 import type { MarkdownConfig } from "@lezer/markdown";
 
 const START = String.raw`(?:https?://|(?=www\.[\w-]+\.[\w-]))`;
+const USER_INFO = String.raw`(?<=//)[^\s/?#]*@`;
 const HOST = String.raw`[a-z\d][\w-]*(?:\.[\w-]+)*(?<!-)`;
-const UNMATCHED_AUTHORITY = String.raw`\.?[\p{sc=Latin}\p{M}\w-]|(?:\.?[\p{L}\p{M}\w*<>-])*\.[\p{L}\w-]|[^\s/?#]*@|\.?[$%{]|:\d*[a-z$%{]|[.:][<[]`;
+const UNMATCHED_AUTHORITY = String.raw`\.?[\p{sc=Latin}\p{M}\w-]|(?:\.?[\p{L}\p{M}\w*<>-])*?\.[\p{L}\w-]|\.?[$%{]|:\d*[a-z$%{]|[.:][<[]`;
 const PORT_AND_PATH = String.raw`(?::\d+)?(?:[/?#][^\s<]*)?`;
 const UNLINKED_AUTHORITY = String.raw`(?:[\w.:@-]*[a-z\d])?`;
 const WEB_URL = new RegExp(
-  String.raw`(?<![a-z\d])${START}(?:(${HOST}(?!${UNMATCHED_AUTHORITY})${PORT_AND_PATH})|${UNLINKED_AUTHORITY})`,
+  String.raw`(?<![a-z\d])${START}(?:((?!${USER_INFO})${HOST}(?!${UNMATCHED_AUTHORITY})${PORT_AND_PATH})|${UNLINKED_AUTHORITY})`,
   "iuy",
 );
 const BALANCED_BRACKETS = /^(?:[^[\]]|\[[^\]]*\])*/;
@@ -36,7 +37,8 @@ export const webUrls: MarkdownConfig = {
         if (!match) return -1;
         const [found, linked] = match;
         if (linked === undefined) return from + found.length;
-        const url = context.hasOpenLink ? (BALANCED_BRACKETS.exec(found)?.[0] ?? found) : found;
+        const balanced = BALANCED_BRACKETS.exec(found)?.[0] ?? found;
+        const url = balanced !== found && context.hasOpenLink ? balanced : found;
         return context.addElement(context.elt("URL", from, from + trimmedLength(url)));
       },
     },
