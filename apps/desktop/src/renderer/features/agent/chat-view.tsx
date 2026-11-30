@@ -18,6 +18,7 @@ import { ChatTitle } from "./chat-title.tsx";
 import { ChatTray } from "./chat-tray.tsx";
 import { ChatViewer } from "./chat-viewer.tsx";
 import type { ComposerHandle } from "./composer.tsx";
+import { EditComposer } from "./edit-composer.tsx";
 import { EditsViewer } from "./edits-viewer.tsx";
 import { isInChat } from "./is-in-chat.ts";
 import { ModelComposer } from "./model-composer.tsx";
@@ -27,7 +28,7 @@ import { shownServers } from "./processes/chat-processes.ts";
 import { Transcript, type TranscriptHandle } from "./transcript.tsx";
 import { useChatPanel } from "./use-chat-panel.tsx";
 import { useDeleteFromHere } from "./use-delete-from-here.tsx";
-import { useMessageEdit } from "./use-message-edit.tsx";
+import { useMessageEdit } from "./use-message-edit.ts";
 
 interface Props {
   readonly chatId: string;
@@ -61,7 +62,7 @@ export const ChatView = ({ chatId, item }: Props) => {
     void navigate({ ...chatItemLink(detail.chat, shown), replace: true, state: true });
   const close = useCloseViewer(() => void navigate({ ...chatLink(detail.chat), replace: true }));
   const focusComposer = () => composer.current?.focus();
-  const edit = useMessageEdit(detail, focusComposer);
+  const edit = useMessageEdit(chatId, detail.messages);
   const deletion = useDeleteFromHere(chatId, detail.processes, focusComposer);
   const viewer = { chat: detail.chat, messages: detail.messages, onShow: show, onClose: close };
 
@@ -80,24 +81,35 @@ export const ChatView = ({ chatId, item }: Props) => {
                 messages={detail.messages}
                 draft={detail.draft}
                 queue={detail.queue}
-                edit={edit}
+                editedId={edit.message?.id ?? null}
+                actionsDisabled={edit.starting || edit.message !== undefined}
                 insetClassName={insetClassName}
                 footer={
                   <div className="chat-column pb-6">
                     <ChatTray chatId={chatId} approvals={detail.approvals} processes={detail.processes} />
-                    <ModelComposer
-                      ref={composer}
-                      projectId={projectId}
-                      chat={detail.chat}
-                      draft={chatDraft(chatId)}
-                      placeholder="Reply…"
-                      prefersSteer={detail.approvals.length > 0}
-                      onStop={detail.draft === null ? undefined : () => stop.mutate(chatId)}
-                      onSubmit={(prompt, model, steer) => {
-                        transcript.current?.scrollToEnd();
-                        return send.mutateAsync({ chatId, prompt, model, steer });
-                      }}
-                    />
+                    {edit.message ? (
+                      <EditComposer
+                        ref={composer}
+                        chat={detail.chat}
+                        message={edit.message}
+                        processes={detail.processes}
+                        onSent={() => transcript.current?.scrollToEnd()}
+                      />
+                    ) : (
+                      <ModelComposer
+                        ref={composer}
+                        projectId={projectId}
+                        chat={detail.chat}
+                        draft={chatDraft(chatId)}
+                        placeholder="Reply…"
+                        prefersSteer={detail.approvals.length > 0}
+                        onStop={detail.draft === null ? undefined : () => stop.mutate(chatId)}
+                        onSubmit={(prompt, model, steer) => {
+                          transcript.current?.scrollToEnd();
+                          return send.mutateAsync({ chatId, prompt, model, steer });
+                        }}
+                      />
+                    )}
                   </div>
                 }
                 onOpen={(opened) => void navigate(openLink(opened))}
@@ -105,6 +117,7 @@ export const ChatView = ({ chatId, item }: Props) => {
                   returnToDraft(chatDraft(chatId), text, imageIds);
                   focusComposer();
                 }}
+                onStartEdit={edit.start}
                 onDeleteFrom={deletion.ask}
                 onQuote={choice ? (markdown) => composer.current?.quote(markdown) : undefined}
                 ref={transcript}
