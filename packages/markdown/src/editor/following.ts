@@ -10,7 +10,7 @@ import {
   targetOf,
 } from "@starlight/markdown-syntax";
 import { isOnEmbedControls } from "./embeds/index.ts";
-import { hostedLinkAt, selectedLink } from "./hosted-links.ts";
+import { hostedLinkAt, selectedLinkOf } from "./hosted-links.ts";
 
 const FOLLOWING = "data-following-links";
 const URL_OWNERS = new Set(["Link", "Image", "Autolink"]);
@@ -90,7 +90,7 @@ const followOnModEnter = (follow: (url: string) => void) =>
     {
       key: "Mod-Enter",
       run: (view) => {
-        const [link] = view.state.facet(selectedLink).flatMap((linkIn) => linkIn(view) ?? []);
+        const link = selectedLinkOf(view);
         if (link) follow(link.url);
         return link !== undefined;
       },

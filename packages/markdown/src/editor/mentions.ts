@@ -23,7 +23,7 @@ import {
   inlineLinkOf,
   type LinkHostRegistry,
   sameLink,
-  selectedLink,
+  selectedLinks,
 } from "./hosted-links.ts";
 
 const CHIP = "md-mention";
@@ -182,9 +182,10 @@ export const mentionChips = (recognizes: (url: string) => boolean) => {
     (forwardIn: Direction): Command =>
     (view) => {
       const { main } = view.state.selection;
+      if (!main.empty) return false;
       const forward = view.textDirectionAt(main.head) === forwardIn;
       const crossed = EditorSelection.range(main.head, view.moveByChar(main, forward).head);
-      if (!main.empty || !chipSpanning(view, crossed)) return false;
+      if (!chipSpanning(view, crossed)) return false;
       view.dispatch({ selection: crossed, scrollIntoView: true, userEvent: "select" });
       return true;
     };
@@ -198,7 +199,7 @@ export const mentionChips = (recognizes: (url: string) => boolean) => {
       { mac: "Ctrl-b", run: selectCrossed(Direction.RTL) },
       { mac: "Ctrl-f", run: selectCrossed(Direction.LTR) },
     ]),
-    selectedLink.of((view) => chipSpanning(view, view.state.selection.main)),
+    selectedLinks.of((view) => chipSpanning(view, view.state.selection.main)),
   ];
 
   return { extension, hosts: hosts.store };
