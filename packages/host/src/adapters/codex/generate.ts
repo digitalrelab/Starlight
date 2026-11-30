@@ -2,8 +2,8 @@ import type { AgentGeneration } from "@starlight/core";
 import { Option } from "effect";
 import type { AppServer } from "./app-server.ts";
 import type { Connection } from "./connection.ts";
+import { inputOf } from "./content.ts";
 import { ensureProfile, permissionsFor } from "./permissions.ts";
-import { inputOf } from "./protocol.ts";
 
 const finalMessageOf = async (server: AppServer, threadId: string, turn: object, signal: AbortSignal) => {
   const { promise, resolve, reject } = Promise.withResolvers<string>();
@@ -68,7 +68,7 @@ export const generate = async (
       signal.throwIfAborted();
       const request = {
         ...turn,
-        input: inputOf(prompt),
+        input: [inputOf({ _tag: "Text", text: prompt })],
         model,
         effort,
         outputSchema: schema,

@@ -9,7 +9,7 @@ export const ChatCleanupsLive = Layer.effectDiscard(
     const images = yield* ChatImageStore;
     const drivers = yield* AgentProviderDrivers;
 
-    yield* cleanups.handle("chat-images", (id) => images.remove(ChatId.make(id)));
+    yield* cleanups.handle("chat-images", (id) => images.removeAll(ChatId.make(id)));
     yield* Effect.forEach(
       drivers,
       ([provider, { forget }]) => cleanups.handle(`${provider}-session`, forget),

@@ -15,6 +15,7 @@ import {
   type AgentAccess,
   type ChatDetail,
   type ChatMessage,
+  type ChatPrompt,
   type ChatTitleSource,
   type CreatableKind,
   type Entry,
@@ -399,15 +400,15 @@ const createMutations = (client: StarlightClient, queryClient: QueryClient, quer
     mutationOptions({
       mutationFn: ({
         projectId,
-        text,
+        prompt,
         model,
         base,
       }: {
         readonly projectId: string;
-        readonly text: string;
+        readonly prompt: ChatPrompt;
         readonly model: ModelChoice;
         readonly base: string | null;
-      }) => client.chats.start(projectId, text, model, base),
+      }) => client.chats.start(projectId, prompt, model, base),
     }),
 
   setAgentAccess: () =>
@@ -449,15 +450,15 @@ const createMutations = (client: StarlightClient, queryClient: QueryClient, quer
     mutationOptions({
       mutationFn: ({
         chatId,
-        text,
+        prompt,
         model,
         steer,
       }: {
         readonly chatId: string;
-        readonly text: string;
+        readonly prompt: ChatPrompt;
         readonly model: ModelChoice;
         readonly steer: boolean;
-      }) => client.chats.send(chatId, text, model, steer),
+      }) => client.chats.send(chatId, prompt, model, steer),
     }),
 
   sendQueuedMessage: (chatId: string) =>
@@ -535,6 +536,9 @@ const createMutations = (client: StarlightClient, queryClient: QueryClient, quer
         client.chats.rename(chatId, title),
       onSuccess: (chat) => {
         queryClient.setQueryData(queries.chat(chat.id).queryKey, (detail) => detail && { ...detail, chat });
+        queryClient.setQueryData(queries.chats().queryKey, (chats) =>
+          chats?.map((listed) => (listed.id === chat.id ? { ...listed, title: chat.title } : listed)),
+        );
       },
     }),
 

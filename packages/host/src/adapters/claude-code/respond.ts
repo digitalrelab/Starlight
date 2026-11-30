@@ -5,7 +5,7 @@ import {
   type AgentTurnInput,
   type AgentWorkspace,
 } from "@starlight/core";
-import { Deferred, Effect, Exit, Option, Queue, Stream } from "effect";
+import { Deferred, Effect, Exit, Option, Stream } from "effect";
 import type { Pool } from "./pool.ts";
 import type { SessionMessage } from "./session.ts";
 import { actionOf, editsOf, webLookupOf } from "./actions.ts";
@@ -87,7 +87,7 @@ export const respond =
     model,
     toolkit,
     workspace,
-    steers,
+    nextSteer,
   }: AgentTurnInput): Stream.Stream<AgentTurnEvent, AgentTurnFailed> =>
     Stream.unwrap(
       Effect.gen(function* () {
@@ -97,7 +97,7 @@ export const respond =
         });
         const replying = yield* Deferred.make<void>();
         yield* Deferred.await(replying).pipe(
-          Effect.andThen(Effect.forever(Effect.map(Queue.take(steers), claude.steer))),
+          Effect.andThen(Effect.forever(Effect.map(nextSteer, claude.steer))),
           Effect.forkScoped,
         );
         return Stream.fromAsyncIterable(

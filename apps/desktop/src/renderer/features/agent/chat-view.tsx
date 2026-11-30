@@ -1,8 +1,7 @@
-import { chatReference, copyIdOf } from "@starlight/client";
+import { copyIdOf } from "@starlight/client";
 import { useMutation, useSuspenseQuery } from "@tanstack/react-query";
 import { useNavigate } from "@tanstack/react-router";
 import { useEffect, useRef, useState } from "react";
-import { FavoriteButton } from "#renderer/features/favorites/favorite-controls.tsx";
 import { type ChatItem, chatItemLink, chatLink } from "#renderer/features/navigation/chat-links.ts";
 import { entryLink } from "#renderer/features/navigation/entry-links.ts";
 import { EntryLinkContext, type EntryLinkOf } from "#renderer/features/references/entry-link-context.ts";
@@ -14,6 +13,7 @@ import { ApprovalTray } from "./approvals/approval-tray.tsx";
 import { chatDraft, returnToDraft } from "./chat-drafts.ts";
 import { ChatPanel } from "./chat-panel.tsx";
 import { useMarkRead } from "./chat-status.ts";
+import { ChatTitle } from "./chat-title.tsx";
 import { ChatViewer } from "./chat-viewer.tsx";
 import type { ComposerHandle } from "./composer.tsx";
 import { EditsViewer } from "./edits-viewer.tsx";
@@ -33,7 +33,7 @@ export const ChatView = ({ chatId, item }: Props) => {
   const send = useMutation(mutations.sendMessage());
   const stop = useMutation({ ...mutations.stopReply(), meta: { failure: "Couldn’t stop the reply" } });
   const [trayHeight, setTrayHeight] = useState<number | null>(null);
-  const { id, projectId, workingProjectId, title } = detail.chat;
+  const { id, projectId, workingProjectId } = detail.chat;
   const copyId = copyIdOf(detail.chat);
   const transcript = useRef<TranscriptHandle>(null);
   const composer = useRef<ComposerHandle>(null);
@@ -56,8 +56,7 @@ export const ChatView = ({ chatId, item }: Props) => {
   return (
     <EntryLinkContext value={linkOf}>
       <PageHeader>
-        <span className="truncate font-medium">{title}</span>
-        <FavoriteButton projectId={projectId} target={chatReference(id)} name={title} className="ml-1.5" />
+        <ChatTitle chat={detail.chat} />
         {copyId === null ? null : <SeparateCopyButton projectId={copyId} />}
       </PageHeader>
       <div className="flex min-h-0 flex-1">
@@ -70,8 +69,8 @@ export const ChatView = ({ chatId, item }: Props) => {
               queue={detail.queue}
               coveredHeight={trayHeight}
               onOpen={(opened) => void navigate(openLink(opened))}
-              onEdit={(text) => {
-                returnToDraft(chatDraft(chatId), text);
+              onEdit={({ text, imageIds }) => {
+                returnToDraft(chatDraft(chatId), text, imageIds);
                 composer.current?.focus();
               }}
               ref={transcript}
@@ -88,9 +87,9 @@ export const ChatView = ({ chatId, item }: Props) => {
                 draft={chatDraft(chatId)}
                 placeholder="Reply…"
                 onStop={detail.draft === null ? undefined : () => stop.mutate(chatId)}
-                onSubmit={(text, model, steer) => {
+                onSubmit={(prompt, model, steer) => {
                   transcript.current?.scrollToEnd();
-                  return send.mutateAsync({ chatId, text, model, steer });
+                  return send.mutateAsync({ chatId, prompt, model, steer });
                 }}
               />
             </div>

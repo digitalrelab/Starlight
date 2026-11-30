@@ -42,6 +42,39 @@ export const ChatSummary = Schema.Struct({
 });
 export type ChatSummary = typeof ChatSummary.Type;
 
+export const ChatImageType = Schema.Literals(["image/png", "image/jpeg", "image/gif", "image/webp"]);
+export type ChatImageType = typeof ChatImageType.Type;
+
+export const isChatImageType = Schema.is(ChatImageType);
+
+export const MAX_PROMPT_IMAGES = 10;
+export const MAX_AGENT_IMAGE_BYTES = 3.75 * 1024 ** 2;
+
+export const ChatPrompt = Schema.Struct({
+  text: Schema.String,
+  images: Schema.Array(
+    Schema.Uint8Array.check(
+      Schema.makeFilter(({ length }) => length <= MAX_AGENT_IMAGE_BYTES || "Must be a smaller image"),
+    ),
+  ).check(Schema.isMaxLength(MAX_PROMPT_IMAGES)),
+}).check(
+  Schema.makeFilter(
+    ({ text, images }) => text !== "" || images.length > 0 || "Must have some text or an image",
+  ),
+);
+export type ChatPrompt = typeof ChatPrompt.Type;
+
+const INLINE_LINK = /\[((?:\\.|[^[\]\\])*)\]\([^)\s]*\)/g;
+
+export const withoutLinks = (text: string) =>
+  text.replace(INLINE_LINK, (_, label: string) => label.replace(/\\(.)/g, "$1"));
+
+export const promptTitle = (text: string, imageCount: number) => {
+  const line = withoutLinks(text.trim().split("\n", 1)[0] ?? "");
+  if (line !== "" || imageCount === 0) return line;
+  return imageCount === 1 ? "Image" : "Images";
+};
+
 export const ImageState = Schema.Union([
   Schema.TaggedStruct("Generating", {}),
   Schema.TaggedStruct("Ready", { file: FileId }),
@@ -99,6 +132,9 @@ export const MessagePart = Schema.Union([
 ]);
 export type MessagePart = typeof MessagePart.Type;
 
+export const imagesIn = (parts: ReadonlyArray<MessagePart>) =>
+  parts.flatMap((part) => (part._tag === "Image" && part.state._tag === "Ready" ? [part.state.file] : []));
+
 export const ChatMessage = Schema.Struct({
   id: Schema.String,
   role: Schema.Literals(["user", "assistant"]),
@@ -111,7 +147,7 @@ export const Draft = Schema.Struct({
   id: Schema.String,
   revision: Schema.Number,
   parts: Schema.Array(MessagePart),
-  steered: Schema.Array(Schema.String),
+  steeredIds: Schema.Array(Schema.String),
 });
 export type Draft = typeof Draft.Type;
 
@@ -237,6 +273,24 @@ export class ChatNotFound extends Schema.TaggedError<ChatNotFound>()("ChatNotFou
 
 export const ChatImageError = Schema.Union([ChatNotFound, SourceUnavailable, SourceError]);
 export type ChatImageError = typeof ChatImageError.Type;
+
+export class UnsupportedChatImage extends Schema.TaggedError<UnsupportedChatImage>()(
+  "UnsupportedChatImage",
+  {},
+) {
+  override get message() {
+    return "Only PNG, JPEG, GIF and WebP images can be added.";
+  }
+}
+
+export class ChatImagesUnsaved extends Schema.TaggedError<ChatImagesUnsaved>()("ChatImagesUnsaved", {}) {
+  override get message() {
+    return "Starlight couldn’t save the images, so it didn’t send your message.";
+  }
+}
+
+export const ChatPromptError = Schema.Union([UnsupportedChatImage, ChatImagesUnsaved]);
+export type ChatPromptError = typeof ChatPromptError.Type;
 
 export class ChatBusy extends Schema.TaggedError<ChatBusy>()("ChatBusy", {
   chatId: ChatId,

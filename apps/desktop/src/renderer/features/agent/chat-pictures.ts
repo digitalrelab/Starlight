@@ -27,12 +27,15 @@ const uniqueBy = <A>(items: ReadonlyArray<A>, keyOf: (item: A) => string) => [
   ...new Map(items.map((item) => [keyOf(item), item])).values(),
 ];
 
-const findPictures = (parts: ChatMessage["parts"]) =>
+type PictureMessage = Pick<ChatMessage, "role" | "parts">;
+
+const findPictures = ({ role, parts }: PictureMessage) =>
   parts.flatMap((part): ReadonlyArray<Found> => {
     switch (part._tag) {
       case "Image":
         return part.state._tag === "Ready" ? [{ _tag: "Image", image: part.state.file }] : [];
       case "Text":
+        if (role === "user") return [];
         return embedsIn(part.text).flatMap((url) => {
           const target = entryTargetOf(url);
           return target ? [{ _tag: "Embed", url, target }] : [];
@@ -44,9 +47,9 @@ const findPictures = (parts: ChatMessage["parts"]) =>
 
 const foundIn = new WeakMap<ChatMessage["parts"], ReadonlyArray<Found>>();
 
-const picturesIn = ({ parts }: Pick<ChatMessage, "parts">) => {
-  const found = foundIn.get(parts) ?? findPictures(parts);
-  foundIn.set(parts, found);
+const picturesIn = (message: PictureMessage) => {
+  const found = foundIn.get(message.parts) ?? findPictures(message);
+  foundIn.set(message.parts, found);
   return found;
 };
 
@@ -61,8 +64,8 @@ export const useChatPictures = (
   draft: Draft | null,
 ): ReadonlyArray<ChatPicture> => {
   const { queries } = useStarlight();
-  const replies = messages.filter(({ role }) => role === "assistant");
-  const found = uniqueBy([...replies, ...(draft ? [draft] : [])].flatMap(picturesIn), (picture) =>
+  const reply: ReadonlyArray<PictureMessage> = draft ? [{ role: "assistant", parts: draft.parts }] : [];
+  const found = uniqueBy([...messages, ...reply].flatMap(picturesIn), (picture) =>
     picture._tag === "Image" ? picture.image : picture.url,
   );
   const base = { _tag: "Project", id: projectId } as const;

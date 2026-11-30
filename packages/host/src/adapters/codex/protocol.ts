@@ -77,8 +77,6 @@ const replies = {
   "thread/backgroundTerminals/clean": Schema.Unknown,
 };
 
-export const inputOf = (text: string) => [{ type: "text", text, text_elements: [] }];
-
 export type Method = keyof typeof replies;
 export type Reply<M extends Method> = (typeof replies)[M]["Type"];
 

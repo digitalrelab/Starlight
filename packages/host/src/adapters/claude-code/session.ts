@@ -13,10 +13,11 @@ import {
 } from "@anthropic-ai/claude-agent-sdk";
 import type { ModelChoice } from "@starlight/contracts";
 import {
+  type AgentContent,
   agentInstructionsFor,
+  type AgentMessage,
   type AgentToolkit,
   type AgentWorkspace,
-  type NewMessage,
 } from "@starlight/core";
 import { Effect, Option } from "effect";
 import { isCoding } from "#adapters/agent.ts";
@@ -27,15 +28,24 @@ import { ALLOWED_TOOLS, isStarlightTool, makeToolServer } from "./tools.ts";
 
 const INTERRUPT_TIMEOUT_MS = 2000;
 
+type MessageContent = SDKUserMessage["message"]["content"];
+
+const toMessageContent = (prompt: ReadonlyArray<AgentContent>): MessageContent =>
+  prompt.map((item) =>
+    item._tag === "Text"
+      ? { type: "text", text: item.text }
+      : { type: "image", source: { type: "base64", media_type: item.mediaType, data: item.data } },
+  );
+
 const createInput = () => {
   const pending: Array<SDKUserMessage> = [];
   let wake = () => {};
   let ended = false;
   return {
-    push: (text: string, options: Pick<SDKUserMessage, "uuid" | "priority"> = {}) => {
+    push: (content: MessageContent, options: Pick<SDKUserMessage, "uuid" | "priority"> = {}) => {
       pending.push({
         type: "user",
-        message: { role: "user", content: text },
+        message: { role: "user", content },
         parent_tool_use_id: null,
         ...options,
       });
@@ -169,7 +179,7 @@ export const openSession = async (
       return id;
     },
     async *turn(
-      prompt: string,
+      prompt: ReadonlyArray<AgentContent>,
       choice: ModelChoice,
       toolkit: AgentToolkit,
       current: Option.Option<AgentWorkspace>,
@@ -186,7 +196,7 @@ export const openSession = async (
         effort = level;
       }
       await tools.use(query, toolkit);
-      input.push(prompt);
+      input.push(toMessageContent(prompt));
       steerable = true;
       for (;;) {
         const { value, done } = await query.next();
@@ -206,11 +216,11 @@ export const openSession = async (
         }
       }
     },
-    steer: ({ id: messageId, text }: NewMessage) => {
+    steer: ({ id: messageId, content }: AgentMessage) => {
       if (!steerable) return;
       const uuid = randomUUID();
       unread.set(uuid, messageId);
-      input.push(text, { uuid, priority: "next" });
+      input.push(toMessageContent(content), { uuid, priority: "next" });
     },
     stop: async () => {
       steerable = false;

@@ -16,9 +16,10 @@ import { isNewer } from "#adapters/version.ts";
 import { answerApprovals, commandAction, editAction, editsOf, webLookupOf } from "./actions.ts";
 import { baseInstructionsFor } from "./base-instructions.ts";
 import { type Connection, findExecutable, makeConnector, perConnection } from "./connection.ts";
+import { inputOf } from "./content.ts";
 import { generate } from "./generate.ts";
 import { ensureProfile, type Permissions, permissionsFor } from "./permissions.ts";
-import { inputOf, type Model, type Notification, type Reply, RequestRefused, turnIdOf } from "./protocol.ts";
+import { type Model, type Notification, type Reply, RequestRefused, turnIdOf } from "./protocol.ts";
 import { answerToolCalls, dynamicToolsOf } from "./tools.ts";
 import { makeUsage } from "./usage.ts";
 
@@ -235,7 +236,7 @@ export const makeCodexDriver = (workingDirectory: string): AgentProviderDriver =
         try: async (signal) => generate(await connect(), workingDirectory, generation, signal),
         catch: asError,
       }),
-    respond: ({ prompt, session, model, toolkit, workspace, steers }) =>
+    respond: ({ prompt, session, model, toolkit, workspace, nextSteer }) =>
       Stream.callback<AgentTurnEvent, AgentTurnFailed>((queue) =>
         Effect.gen(function* () {
           const connection = yield* Effect.tryPromise({
@@ -344,7 +345,7 @@ export const makeCodexDriver = (workingDirectory: string): AgentProviderDriver =
               (starting = connection.server
                 .request("turn/start", {
                   threadId,
-                  input: inputOf(prompt),
+                  input: prompt.map(inputOf),
                   model: model.model,
                   effort,
                   summary: "concise",
@@ -354,15 +355,15 @@ export const makeCodexDriver = (workingDirectory: string): AgentProviderDriver =
                 .then(({ turn }) => turn.id)),
             catch: AgentTurnFailed.from,
           });
-          yield* Queue.take(steers).pipe(
-            Effect.flatMap(({ id, text }) =>
+          yield* nextSteer.pipe(
+            Effect.flatMap(({ id, content }) =>
               Effect.ignore(
                 Effect.tryPromise(() =>
                   connection.server.request("turn/steer", {
                     threadId,
                     expectedTurnId: turnId,
                     clientUserMessageId: id,
-                    input: inputOf(text),
+                    input: content.map(inputOf),
                   }),
                 ),
                 { log: true },

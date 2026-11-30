@@ -24,12 +24,9 @@ export const DraftChatItem = ({ draft, rowSelection }: Props) => {
       menu={{
         label: "Draft actions",
         items: rowSelection.menuFor(
-          <>
-            <Menu.Separator />
-            <Menu.Item icon={Delete02Icon} onClick={() => confirmDelete({ title, chats: [], drafts: [id] })}>
-              Discard
-            </Menu.Item>
-          </>,
+          <Menu.Item icon={Delete02Icon} onClick={() => confirmDelete({ title, chats: [], drafts: [id] })}>
+            Discard
+          </Menu.Item>,
         ),
       }}
       selected={rowSelection.selected}

@@ -44,7 +44,7 @@ const MessageRow = Schema.Struct({
 
 const QueuedRow = Schema.Struct({
   id: Schema.String,
-  text: Schema.String,
+  parts: MessageRow.fields.parts,
   model: Schema.fromJsonString(ModelChoice),
   actor: Schema.fromJsonString(Actor),
 });
@@ -128,7 +128,7 @@ export const SqliteChatStoreLive = Layer.effect(ChatStore)(
       Request: ChatId,
       Result: QueuedRow,
       execute: (id) =>
-        sql`SELECT id, text, model, actor FROM queued_messages WHERE chat_id = ${id} ORDER BY position`,
+        sql`SELECT id, parts, model, actor FROM queued_messages WHERE chat_id = ${id} ORDER BY position`,
     });
 
     const findEdits = SqlSchema.findAll({
@@ -176,10 +176,10 @@ export const SqliteChatStoreLive = Layer.effect(ChatStore)(
       removeMessage: (messageId) =>
         sql`DELETE FROM chat_messages WHERE id = ${messageId}`.pipe(Effect.asVoid, Effect.orDie),
       queue: (id) => findQueued(id).pipe(Effect.orDie),
-      addQueued: (id, { id: messageId, text, model, actor }) =>
+      addQueued: (id, { id: messageId, parts, model, actor }) =>
         sql`
-          INSERT INTO queued_messages (id, chat_id, text, model, actor)
-          VALUES (${messageId}, ${id}, ${text}, ${JSON.stringify(model)}, ${JSON.stringify(actor)})
+          INSERT INTO queued_messages (id, chat_id, parts, model, actor)
+          VALUES (${messageId}, ${id}, ${JSON.stringify(parts)}, ${JSON.stringify(model)}, ${JSON.stringify(actor)})
         `.pipe(Effect.asVoid, Effect.orDie),
       removeQueued: (id, messageId) =>
         sql`DELETE FROM queued_messages WHERE id = ${messageId} AND chat_id = ${id} RETURNING id`.pipe(

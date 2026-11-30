@@ -184,6 +184,7 @@ const Panel = ({ value, onChange, onPicked }: PanelProps) => {
             <input
               {...search}
               onKeyDown={(event) => {
+                if (event.nativeEvent.isComposing) return;
                 const [first] = names;
                 if (event.key === "Enter" && first) pick({ _tag: "Icon", name: first });
               }}
