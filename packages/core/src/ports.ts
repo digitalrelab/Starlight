@@ -239,8 +239,8 @@ export interface RepositoryDriver {
   readonly contents: (
     repository: LocatedRepository,
     allowed: ReadonlyArray<GitSetting>,
-    change: RepositoryChange,
-  ) => Effect.Effect<ChangeContents, GitError>;
+    path: string,
+  ) => Effect.Effect<ChangeContents | null, GitError>;
   readonly diff: (
     repository: LocatedRepository,
     allowed: ReadonlyArray<GitSetting>,

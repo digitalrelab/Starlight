@@ -366,12 +366,8 @@ export class Repositories extends Context.Service<
                 const ref = { source, id: driver.resolve(repository.root, path) };
                 if (!driver.contains(scope, ref.id)) return Stream.make(null);
 
-                const read = Effect.gen(function* () {
-                  const allowed = yield* store.allowed(repository.id);
-                  const changes = yield* repositories.changes(repository, allowed, ref.id);
-                  const change = changes.find((candidate) => candidate.path === path);
-                  return change ? yield* repositories.contents(repository, allowed, change) : null;
-                }).pipe(
+                const read = store.allowed(repository.id).pipe(
+                  Effect.flatMap((allowed) => repositories.contents(repository, allowed, path)),
                   Effect.catchTags({
                     SettingsBlocked: () => Effect.succeed(null),
                     RepositoryFailed: ({ message }) =>

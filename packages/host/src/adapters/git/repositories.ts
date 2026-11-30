@@ -180,11 +180,9 @@ export const makeGitRepositories = Effect.fnUntraced(function* (
   const git = yield* Effect.cachedWithTTL(findExecutable, EXECUTABLE_TTL);
   const home = yield* Effect.promise(() => orUndefined(realpath(homedir())));
 
-  const run = Effect.fnUntraced(function* (
+  const prepare = Effect.fnUntraced(function* (
     { id, root, gitDir }: LocatedRepository,
     allowed: ReadonlyArray<GitSetting>,
-    args: ReadonlyArray<string>,
-    options: OutputOptions = GIT_LIMITS,
   ) {
     const executable = yield* git;
     if (Option.isNone(executable))
@@ -194,23 +192,30 @@ export const makeGitRepositories = Effect.fnUntraced(function* (
     const current = yield* Effect.promise(() => orUndefined(inspect(root)));
     if (current?.id !== id || current.gitDir !== gitDir)
       return yield* new RepositoryFailed({ message: "This repository was moved, replaced or deleted." });
-    const invoke = (command: ReadonlyArray<string>, within: OutputOptions) =>
+    const invoke = (args: ReadonlyArray<string>, options: OutputOptions = GIT_LIMITS) =>
       completeOutput(
         executable.value,
-        [`--git-dir=${gitDir}`, `--work-tree=${root}`, ...SAFE, ...command],
-        within,
+        [`--git-dir=${gitDir}`, `--work-tree=${root}`, ...SAFE, ...args],
+        options,
       ).pipe(
         Effect.mapError(
           (cause) =>
             new RepositoryFailed({ message: cause.message || "Git couldn’t read this repository.", cause }),
         ),
       );
-    const settings = unsafeSettings(yield* invoke(LIST_SETTINGS, GIT_LIMITS)).filter(
+    const settings = unsafeSettings(yield* invoke(LIST_SETTINGS)).filter(
       ({ key, value }) => !allowed.some((setting) => setting.key === key && setting.value === value),
     );
     if (settings.length > 0) return yield* new SettingsBlocked({ settings });
-    return yield* invoke(args, options);
+    return invoke;
   });
+
+  const run = (
+    repository: LocatedRepository,
+    allowed: ReadonlyArray<GitSetting>,
+    args: ReadonlyArray<string>,
+    options?: OutputOptions,
+  ) => Effect.flatMap(prepare(repository, allowed), (invoke) => invoke(args, options));
 
   const commitAt = (repository: LocatedRepository, allowed: ReadonlyArray<GitSetting>, ref: string) =>
     Effect.map(run(repository, allowed, [...COMMITS, ref]), (output) =>
@@ -252,18 +257,22 @@ export const makeGitRepositories = Effect.fnUntraced(function* (
     head: (repository) => Effect.promise(() => headOf(repository).catch(() => null)),
     changes: (repository, allowed, scope) =>
       Effect.map(run(repository, allowed, [...STATUS, ...inPath(repository, scope)]), parseChanges),
-    contents: (repository, allowed, { path, type }) => {
-      if (type === "addedFolder") return Effect.succeed({ _tag: "Folder" });
+    contents: Effect.fnUntraced(function* (repository, allowed, path) {
+      const invoke = yield* prepare(repository, allowed);
       const file = resolve(repository.root, path);
-      const diff = type === "added" ? [...DIFF_ADDED, file] : [...DIFF, "--", file];
-      return run(repository, allowed, diff, CONTENTS_OPTIONS).pipe(
+      const changes = parseChanges(yield* invoke([...STATUS, "--", file]));
+      const change = changes.find((candidate) => candidate.path === path);
+      if (!change) return null;
+      if (change.type === "addedFolder") return { _tag: "Folder" };
+      const diff = change.type === "added" ? [...DIFF_ADDED, file] : [...DIFF, "--", file];
+      return yield* invoke(diff, CONTENTS_OPTIONS).pipe(
         Effect.map(contentsIn),
         Effect.catchIf(
-          (error) => error._tag === "RepositoryFailed" && error.cause instanceof OutputTooLong,
+          ({ cause }) => cause instanceof OutputTooLong,
           () => Effect.succeed<ChangeContents>({ _tag: "TooLarge" }),
         ),
       );
-    },
+    }),
     diff: (repository, allowed, path, commit) =>
       run(repository, allowed, [
         ...(commit === null ? DIFF : [...SHOW, `${commit}^{commit}`]),
