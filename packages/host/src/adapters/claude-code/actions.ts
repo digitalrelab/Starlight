@@ -1,12 +1,13 @@
-import { type AgentAction, type AgentCommand, localRef } from "@starlight/contracts";
-import type { FileEdit, WebLookup } from "@starlight/core";
+import type { AgentAction, AgentCommand } from "@starlight/contracts";
+import type { WebLookup } from "@starlight/core";
 import { Option, Schema } from "effect";
-import { hunksOf, marked, wholeFile } from "#adapters/hunks.ts";
+import { marked } from "#adapters/hunks.ts";
 
-export const WORKSPACE_TOOLS = ["Bash", "Read", "Edit", "Write"];
+export const EDIT_TOOLS = ["Edit", "Write"];
+export const WORKSPACE_TOOLS = ["Bash", "Read", ...EDIT_TOOLS];
 const TOOL_SEARCH = "ToolSearch";
 const WEB_SEARCH = "WebSearch";
-const START_SUBAGENT = "Agent";
+export const START_SUBAGENT = "Agent";
 export const SEARCH_TOOLS = [TOOL_SEARCH, WEB_SEARCH];
 export const STEPLESS_TOOLS = [TOOL_SEARCH, START_SUBAGENT];
 
@@ -27,30 +28,6 @@ const decodeEdit = Schema.decodeUnknownOption(
 const decodeWrite = Schema.decodeUnknownOption(
   Schema.Struct({ file_path: Schema.String, content: Schema.String }),
 );
-
-const decodeEditResult = Schema.decodeUnknownOption(
-  Schema.Struct({
-    type: Schema.optionalKey(Schema.String),
-    filePath: Schema.String,
-    content: Schema.optionalKey(Schema.String),
-    originalFile: Schema.NullOr(Schema.String),
-    structuredPatch: Schema.Array(Schema.Struct({ lines: Schema.Array(Schema.String) })),
-    staged: Schema.optionalKey(Schema.Boolean),
-  }),
-);
-
-export const editsOf = (result: unknown): ReadonlyArray<FileEdit> =>
-  Option.match(decodeEditResult(result), {
-    onNone: () => [],
-    onSome: ({ type, filePath, content, originalFile, structuredPatch, staged }) => {
-      if (staged || content === originalFile) return [];
-      const hunks =
-        type === "create" && content !== undefined
-          ? wholeFile("+", content)
-          : hunksOf(structuredPatch.map(({ lines }) => lines));
-      return [{ ref: localRef(filePath), hunks }];
-    },
-  });
 
 export const webLookupOf = (name: string, input: unknown): Option.Option<WebLookup> =>
   name === WEB_SEARCH
