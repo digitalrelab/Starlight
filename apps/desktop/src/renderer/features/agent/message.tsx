@@ -62,7 +62,13 @@ const ReplyPart = ({ part, streaming, renderLink, renderEmbed, renderImage }: Pa
   switch (part._tag) {
     case "Text":
       return (
-        <TextPart text={part.text} streaming={streaming} renderLink={renderLink} renderEmbed={renderEmbed} />
+        <TextPart
+          text={part.text}
+          streaming={streaming}
+          renderLink={renderLink}
+          renderEmbed={renderEmbed}
+          className="chat-text [&>pre]:-mx-chat-gutter [&>pre]:px-chat-gutter"
+        />
       );
     case "Image":
       return renderImage?.(part.state);
@@ -85,7 +91,7 @@ const Reply = ({ id, parts, pending, ...renderers }: ReplyProps) => {
   const blocks = blocksOf(shown);
   const anyRunning = shown.some(isRunning);
   return (
-    <div className="flex flex-col gap-2">
+    <div className="flex flex-col gap-chat-block">
       {blocks.map((block) => {
         const active = pending && block === blocks.at(-1);
         switch (block._tag) {
@@ -139,7 +145,7 @@ const Question = ({ parts, queued, images, actions, renderLink }: QuestionProps)
           value={text}
           renderLink={renderLink}
           className={cn(
-            "max-w-[80%] rounded-lg px-3 py-2 chat-text whitespace-pre-line transition-colors",
+            "max-w-[80%] rounded-lg px-4 py-2.5 chat-text whitespace-pre-line transition-colors",
             queued ? "-m-px border border-dashed border-input text-subtle" : "bg-neutral",
           )}
         />

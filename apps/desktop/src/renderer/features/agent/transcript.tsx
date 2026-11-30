@@ -7,7 +7,7 @@ import {
   imagesIn,
 } from "@starlight/client";
 import type { RenderLink } from "@starlight/markdown";
-import { ScrollArea } from "@starlight/ui";
+import { cn, ScrollArea } from "@starlight/ui";
 import { elementScroll, observeElementRect, useVirtualizer, type Virtualizer } from "@tanstack/react-virtual";
 import { memo, type Ref, useEffect, useImperativeHandle, useLayoutEffect, useRef, useState } from "react";
 import type { ChatItem } from "#renderer/features/navigation/chat-links.ts";
@@ -23,8 +23,7 @@ import { sentImageLinks, SentImages } from "./sent-image.tsx";
 import { SteerStatus } from "./steer-status.tsx";
 import { TranscriptToggle } from "./use-transcript-panel.ts";
 
-const ESTIMATED_MESSAGE_HEIGHT = 120;
-const MESSAGE_GAP = 24;
+const ESTIMATED_MESSAGE_HEIGHT = 144;
 const EDGE_SPACE = 32;
 const AT_END_WITHIN_PX = 48;
 
@@ -33,6 +32,11 @@ export interface TranscriptHandle {
 }
 
 type TranscriptMessage = Pick<ChatMessage, "id" | "role" | "parts">;
+
+const spaceAbove = (message: TranscriptMessage, previous: TranscriptMessage | undefined) => {
+  if (!previous) return null;
+  return message.role === "user" && previous.role === "assistant" ? "pt-chat-turn" : "pt-chat-line";
+};
 
 interface RowProps {
   readonly chatId: string;
@@ -125,21 +129,10 @@ interface Props {
   readonly coveredHeight: number | null;
   readonly onOpen: (item: ChatItem) => void;
   readonly onEdit: (returned: ReturnedMessage) => void;
-  readonly className: string;
   readonly ref: Ref<TranscriptHandle>;
 }
 
-export const Transcript = ({
-  chat,
-  messages,
-  draft,
-  queue,
-  coveredHeight,
-  onOpen,
-  onEdit,
-  className,
-  ref,
-}: Props) => {
+export const Transcript = ({ chat, messages, draft, queue, coveredHeight, onOpen, onEdit, ref }: Props) => {
   const viewport = useRef<HTMLDivElement>(null);
   const content = useRef<HTMLDivElement>(null);
   const scrollTop = useRef(0);
@@ -171,7 +164,6 @@ export const Transcript = ({
     },
     getItemKey: (index) => rows[index]?.id ?? index,
     estimateSize: () => ESTIMATED_MESSAGE_HEIGHT,
-    gap: MESSAGE_GAP,
     paddingStart: EDGE_SPACE,
     paddingEnd: EDGE_SPACE + (coveredHeight ?? 0),
     overscan: 4,
@@ -203,8 +195,11 @@ export const Transcript = ({
 
   return (
     <TranscriptToggle value={hold}>
-      <ScrollArea className="flex-1" ref={viewport} contentClassName={className} onScroll={recordScrollTop}>
-        <div className="relative overflow-y-clip" style={{ height: virtualizer.getTotalSize() }}>
+      <ScrollArea className="flex-1" ref={viewport} contentClassName="chat-column" onScroll={recordScrollTop}>
+        <div
+          className="relative mx-chat-gutter overflow-y-clip"
+          style={{ height: virtualizer.getTotalSize() }}
+        >
           <div ref={content} className="absolute inset-0">
             {virtualizer.getVirtualItems().map((row) => {
               const message = rows[row.index];
@@ -216,7 +211,10 @@ export const Transcript = ({
                   key={row.key}
                   ref={virtualizer.measureElement}
                   data-index={row.index}
-                  className="absolute inset-x-0 top-0 flex flex-col gap-4"
+                  className={cn(
+                    "absolute inset-x-0 top-0 flex flex-col gap-chat-block",
+                    spaceAbove(message, rows[row.index - 1]),
+                  )}
                   style={{ transform: `translateY(${row.start}px)` }}
                 >
                   {queue.paused && row.index === steeringEnd ? <QueuePaused chatId={chat.id} /> : null}

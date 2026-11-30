@@ -18,7 +18,7 @@ export const StepTimeline = ({ steps, active, renderLink, className }: Props) =>
   return (
     <ol className={className}>
       {steps.map((step, index) => (
-        <li key={step._tag === "Tool" ? step.id : index} className="timeline-item chat-text">
+        <li key={step._tag === "Tool" ? step.id : index} className="timeline-item chat-step-text">
           {step._tag === "Tool" ? (
             <ToolLine step={step} waiting={isWaiting(step)} renderLink={renderLink} />
           ) : (
