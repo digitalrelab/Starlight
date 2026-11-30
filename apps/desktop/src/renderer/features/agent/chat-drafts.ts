@@ -59,10 +59,11 @@ export const deleteChatDraft = (chatId: string) => {
 };
 
 export const returnToDraft = (
-  { text, images }: ChatDraft,
+  { text, error, images }: ChatDraft,
   returnedText: string,
   imageIds: ReadonlyArray<string>,
 ) => {
+  error.set(null);
   text.set([returnedText, text.get()].filter((part) => part !== "").join("\n\n"));
   images.set([...imageIds, ...images.get()]);
 };

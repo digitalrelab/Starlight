@@ -1,9 +1,9 @@
-import { ArrowUp02Icon } from "@hugeicons-pro/core-stroke-rounded";
+import { Alert02Icon, ArrowUp02Icon } from "@hugeicons-pro/core-stroke-rounded";
 import { type ChatPrompt, imageReferenceKeyOf, projectBase } from "@starlight/client";
 import { appendInline } from "@starlight/editor/inline";
 import { type EditorHandle, insertQuote, MarkdownEditor } from "@starlight/markdown/editor";
 import { useStore } from "@starlight/store";
-import { cn, IconButton, ScrollArea } from "@starlight/ui";
+import { cn, Icon, IconButton, ScrollArea, Tooltip } from "@starlight/ui";
 import { type ReactNode, type Ref, useEffect, useImperativeHandle, useRef, useState } from "react";
 import { useFollowLink } from "#renderer/features/references/use-follow-link.ts";
 import { useMentions } from "#renderer/features/references/use-mentions.tsx";
@@ -184,7 +184,10 @@ export const Composer = ({
             placeholder={placeholder}
             autoFocus={autoFocus || generation > 0}
             extensions={[mentions.extension, references.extension]}
-            onChange={(read) => draft.text.set(read())}
+            onChange={(read) => {
+              draft.text.set(read());
+              draft.error.set(null);
+            }}
             onPasteFiles={addImages}
             onSubmit={submit}
             onCancel={onStop}
@@ -194,6 +197,17 @@ export const Composer = ({
         {mentions.element}
         {references.element}
         <div className="flex items-center justify-end gap-1">
+          {error ? (
+            <Tooltip label={error}>
+              <p
+                role="alert"
+                className="flex min-w-0 flex-1 items-center gap-1.5 pl-1 text-sm text-danger select-text"
+              >
+                <Icon icon={Alert02Icon} size={14} />
+                <span className="truncate">{error}</span>
+              </p>
+            </Tooltip>
+          ) : null}
           {actions}
           {onStop ? (
             <IconButton
@@ -222,11 +236,6 @@ export const Composer = ({
           onShow={setViewedId}
           onClose={() => setViewedId(null)}
         />
-      ) : null}
-      {error ? (
-        <p role="alert" className="px-chat-gutter text-sm text-danger">
-          {error}
-        </p>
       ) : null}
     </div>
   );
