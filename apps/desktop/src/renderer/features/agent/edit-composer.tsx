@@ -1,5 +1,4 @@
 import type { AgentProcess, Chat, ChatMessage } from "@starlight/client";
-import { Button } from "@starlight/ui";
 import { useMutation } from "@tanstack/react-query";
 import type { Ref } from "react";
 import { useStarlight } from "#renderer/lib/context.ts";
@@ -19,28 +18,26 @@ interface Props {
 export const EditComposer = ({ chat, message, processes, onSent, ref }: Props) => {
   const { mutations } = useStarlight();
   const edit = useMutation({ ...mutations.editMessage(chat.id), onSuccess: onSent });
-  const cancel = () => discardEdit(chat.id);
+  const notice = `Replaces this message and everything after it.${stoppingNotice(processes, message.createdAt)}`;
 
   return (
-    <div className="flex flex-col gap-2">
-      <ModelComposer
-        ref={ref}
-        projectId={chat.projectId}
-        chat={chat}
-        draft={editDraft(chat.id)}
-        placeholder="Edit message…"
-        keepsDraft
-        onCancel={cancel}
-        onSubmit={(prompt, model) => edit.mutateAsync({ messageId: message.id, prompt, model })}
-      />
-      <div className="flex items-start justify-between gap-2">
-        <p className="px-chat-gutter py-1.5 text-sm text-subtle">
-          {`Sending replaces the highlighted message and everything after it.${stoppingNotice(processes, message.createdAt)} Files and other changes stay as they are.`}
+    <ModelComposer
+      ref={ref}
+      projectId={chat.projectId}
+      chat={chat}
+      draft={editDraft(chat.id)}
+      placeholder="Edit message…"
+      keepsDraft
+      actions={
+        <p
+          title={`${notice} Files and other changes stay as they are.`}
+          className="min-w-0 flex-1 truncate pl-1 text-sm text-subtle"
+        >
+          {notice}
         </p>
-        <Button disabled={edit.isPending} onClick={cancel}>
-          Cancel
-        </Button>
-      </div>
-    </div>
+      }
+      onCancel={() => discardEdit(chat.id)}
+      onSubmit={(prompt, model) => edit.mutateAsync({ messageId: message.id, prompt, model })}
+    />
   );
 };

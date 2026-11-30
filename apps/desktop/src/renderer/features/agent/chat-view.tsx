@@ -60,6 +60,7 @@ export const ChatView = ({ chatId, item }: Props) => {
   const close = useCloseViewer(() => void navigate({ ...chatLink(detail.chat), replace: true }));
   const focusComposer = () => composer.current?.focus();
   const edit = useMessageEdit(chatId, detail.messages);
+  const edited = choice ? edit.message : undefined;
   const deletion = useDeleteFromHere(chatId, detail.processes, focusComposer);
   const viewer = { chat: detail.chat, messages: detail.messages, onShow: show, onClose: close };
 
@@ -77,17 +78,17 @@ export const ChatView = ({ chatId, item }: Props) => {
                 messages={detail.messages}
                 draft={detail.draft}
                 queue={detail.queue}
-                editedId={edit.message?.id ?? null}
-                actionsDisabled={edit.starting || edit.message !== undefined}
+                editedId={edited?.id ?? null}
+                actionsDisabled={edit.starting || edited !== undefined}
                 insetClassName={insetClassName}
                 footer={
                   <div className="chat-column pb-6">
                     <ChatTray chatId={chatId} approvals={detail.approvals} processes={detail.processes} />
-                    {edit.message ? (
+                    {edited ? (
                       <EditComposer
                         ref={composer}
                         chat={detail.chat}
-                        message={edit.message}
+                        message={edited}
                         processes={detail.processes}
                         onSent={() => transcript.current?.scrollToEnd()}
                       />
@@ -113,7 +114,7 @@ export const ChatView = ({ chatId, item }: Props) => {
                   returnToDraft(chatDraft(chatId), text, imageIds);
                   focusComposer();
                 }}
-                onStartEdit={edit.start}
+                onStartEdit={choice ? edit.start : undefined}
                 onDeleteFrom={deletion.ask}
                 onQuote={choice ? (markdown) => composer.current?.quote(markdown) : undefined}
                 ref={transcript}

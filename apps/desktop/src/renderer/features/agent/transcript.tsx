@@ -70,7 +70,7 @@ interface RowProps {
   readonly retryable: boolean;
   readonly onOpen: (item: ChatItem) => void;
   readonly onEditQueued: (copied: CopiedMessage) => void;
-  readonly onStartEdit: (message: ChatMessage) => void;
+  readonly onStartEdit: ((message: ChatMessage) => void) | undefined;
   readonly onDeleteFrom: (message: ChatMessage) => void;
 }
 
@@ -118,7 +118,7 @@ const Row = memo(
               <MessageActions
                 disabled={actionsDisabled}
                 deleteLabel={DELETE_FROM_HERE}
-                onEdit={() => onStartEdit(turnStart)}
+                onEdit={onStartEdit && (() => onStartEdit(turnStart))}
                 onDelete={() => onDeleteFrom(turnStart)}
               />
             ) : null
@@ -168,7 +168,7 @@ interface Props {
   readonly footer: ReactNode;
   readonly onOpen: (item: ChatItem) => void;
   readonly onEditQueued: (copied: CopiedMessage) => void;
-  readonly onStartEdit: (message: ChatMessage) => void;
+  readonly onStartEdit: ((message: ChatMessage) => void) | undefined;
   readonly onDeleteFrom: (message: ChatMessage) => void;
   readonly onQuote: ((markdown: string) => void) | undefined;
   readonly ref: Ref<TranscriptHandle>;

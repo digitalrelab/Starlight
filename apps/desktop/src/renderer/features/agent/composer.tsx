@@ -1,4 +1,4 @@
-import { ArrowUp02Icon } from "@hugeicons-pro/core-stroke-rounded";
+import { ArrowUp02Icon, Cancel01Icon } from "@hugeicons-pro/core-stroke-rounded";
 import { type ChatPrompt, imageReferenceKeyOf } from "@starlight/client";
 import { type EditorHandle, insertQuote, MarkdownEditor } from "@starlight/markdown/editor";
 import { useStore } from "@starlight/store";
@@ -17,7 +17,7 @@ import { referencesTo, toSentText, withoutReferencesTo } from "./image-reference
 import { STOP_GLYPH } from "./stop-glyph.tsx";
 import { useImageReferences } from "./use-image-references.tsx";
 
-const STOP_SHORTCUT = ["Escape"];
+const ESCAPE = ["Escape"];
 
 const messageOf = (cause: unknown) => (cause instanceof Error ? cause.message : String(cause));
 
@@ -53,7 +53,7 @@ export const Composer = ({
   prefersSteer = false,
   keepsDraft = false,
   actions,
-  onCancel = onStop,
+  onCancel,
   onSubmit,
   ref,
 }: Props) => {
@@ -185,7 +185,7 @@ export const Composer = ({
             onChange={(read) => draft.text.set(read())}
             onPasteFiles={addImages}
             onSubmit={submit}
-            onCancel={onCancel}
+            onCancel={onCancel ?? onStop}
             onFollowLink={follow}
           />
         </ScrollArea>
@@ -193,12 +193,21 @@ export const Composer = ({
         {references.element}
         <div className="flex items-center justify-end gap-1">
           {actions}
+          {onCancel ? (
+            <IconButton
+              type="button"
+              icon={Cancel01Icon}
+              label="Cancel"
+              shortcut={ESCAPE}
+              onClick={onCancel}
+            />
+          ) : null}
           {onStop ? (
             <IconButton
               type="button"
               icon={STOP_GLYPH}
               label="Stop"
-              shortcut={STOP_SHORTCUT}
+              shortcut={ESCAPE}
               className="bg-danger text-danger highlighted:bg-danger-hovered not-aria-pressed:highlighted:text-danger"
               onClick={onStop}
             />
