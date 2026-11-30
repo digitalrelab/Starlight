@@ -23,8 +23,7 @@ interface Props {
 
 export const FileTitle = ({ projectId, directory, entry, token, className, finalFocus, ref }: Props) => {
   const [editing, setEditing] = useState<Entry | null>(null);
-  const rename = () => setEditing(entry);
-  useImperativeHandle(ref, () => ({ rename }));
+  useImperativeHandle(ref, () => ({ rename: () => setEditing(entry) }), [entry]);
   return (
     <span className={cn("flex min-w-0 items-center gap-0.5", className)}>
       <EntryIcon kind={itemKindOf(entry)} token={token} />
@@ -38,7 +37,7 @@ export const FileTitle = ({ projectId, directory, entry, token, className, final
           finalFocus={finalFocus}
         />
       ) : (
-        <TitleButton title={`Rename ${entry.name}`} onClick={rename}>
+        <TitleButton title={`Rename ${entry.name}`} onClick={() => setEditing(entry)}>
           <EntryName entry={entry} />
         </TitleButton>
       )}

@@ -76,7 +76,7 @@ export const ListingActions = ({
               projectId={projectId}
               entry={target}
               trailOf={trailOf}
-              readSelected={readSelected}
+              readEntries={readSelected}
               onRename={() => startRenaming(directory, folder.ref, target)}
               onTrash={confirmTrash}
             />

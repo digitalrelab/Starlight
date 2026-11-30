@@ -9,14 +9,14 @@ interface Props {
   readonly projectId: string;
   readonly entry: Entry;
   readonly trailOf: TrailOf;
-  readonly readSelected: () => ReadonlyArray<Entry>;
+  readonly readEntries: () => ReadonlyArray<Entry>;
   readonly onRename: () => void;
   readonly onTrash: () => void;
 }
 
 const isLinkable = ({ kind }: Entry) => kind === "file" || kind === "directory";
 
-export const EntryMenuItems = ({ projectId, entry, trailOf, readSelected, onRename, onTrash }: Props) => (
+export const EntryMenuItems = ({ projectId, entry, trailOf, readEntries, onRename, onTrash }: Props) => (
   <>
     <Menu.Item icon={PencilEdit02Icon} onClick={onRename}>
       Rename
@@ -27,7 +27,7 @@ export const EntryMenuItems = ({ projectId, entry, trailOf, readSelected, onRena
         <AskAgentMenuItem
           projectId={projectId}
           trailOf={trailOf}
-          readEntries={() => readSelected().filter(isLinkable)}
+          readEntries={() => readEntries().filter(isLinkable)}
         />
       </>
     ) : null}

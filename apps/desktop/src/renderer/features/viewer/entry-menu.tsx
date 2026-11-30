@@ -22,7 +22,7 @@ export const EntryMenu = ({ projectId, trail, entry, onRename }: Props) => {
           projectId={projectId}
           entry={entry}
           trailOf={trailOf}
-          readSelected={() => [entry]}
+          readEntries={() => [entry]}
           onRename={onRename}
           onTrash={() => setTrashing(true)}
         />
