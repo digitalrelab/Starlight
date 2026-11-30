@@ -3,6 +3,7 @@ import { type PointerEvent, type ReactNode, useEffect, useRef, useState } from "
 import { Controls } from "./controls.tsx";
 import { PlayerContext, PlayerFrame, usePlayerEngine } from "./engine.tsx";
 import { Center } from "./center.tsx";
+import { SharedPositions } from "./positions.tsx";
 import type { PlayerSettingsStore } from "./settings.ts";
 import { AudioSurface, VideoSurface } from "./surface.tsx";
 import { releaseDetached } from "./visualizer.tsx";
@@ -47,6 +48,7 @@ interface Props {
 }
 
 interface PlayerProps extends Props {
+  readonly compact?: boolean;
   readonly surface: ReactNode;
 }
 
@@ -57,6 +59,7 @@ const Player = ({
   hasPageShortcuts = false,
   failure = "This file can’t be played",
   className,
+  compact = false,
   surface,
 }: PlayerProps) => {
   const [isScrubbing, setIsScrubbing] = useState(false);
@@ -64,7 +67,7 @@ const Player = ({
   const [isFocusVisible, setIsFocusVisible] = useState(false);
   const controls = useRef<HTMLDivElement>(null);
   const { active, wake, hover, rest } = useActivity();
-  const engine = usePlayerEngine({ src, autoPlay, hasPageShortcuts, settings, onKey: wake });
+  const engine = usePlayerEngine({ src, autoPlay, hasPageShortcuts, compact, settings, onKey: wake });
   const { media, state, isVideo } = engine;
   const isPlaying = !state.paused && !state.buffering;
 
@@ -95,7 +98,7 @@ const Player = ({
         }}
       >
         {surface}
-        <Center failure={failure} className="absolute inset-0" />
+        <Center failure={failure} />
         {media && !state.failed ? (
           <Controls
             ref={controls}
@@ -114,8 +117,8 @@ const Video = ({ poster, ...props }: Props & { readonly poster?: string }) => (
   <Player {...props} surface={<VideoSurface poster={poster} />} />
 );
 
-const Audio = ({ cover, ...props }: Props & { readonly cover?: string }) => (
+const Audio = ({ cover, ...props }: Omit<PlayerProps, "surface"> & { readonly cover?: string }) => (
   <Player {...props} surface={<AudioSurface cover={cover} />} />
 );
 
-export const MediaPlayer = { Video, Audio };
+export const MediaPlayer = { Video, Audio, SharedPositions };

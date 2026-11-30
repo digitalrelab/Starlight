@@ -14,10 +14,11 @@ import type { ChatItem } from "#renderer/features/navigation/chat-links.ts";
 import { referenceLinks } from "#renderer/features/references/reference-link.tsx";
 import { RetrySetupButton } from "#renderer/features/worktrees/retry-setup-button.tsx";
 import { glide } from "#renderer/lib/glide.ts";
+import { keepMounted } from "#renderer/lib/keep-mounted.ts";
 import { EditedFiles } from "./edited-files.tsx";
 import { generatedImages } from "./generated-image.tsx";
+import { mediaEmbeds } from "./media-embed.tsx";
 import { Message } from "./message.tsx";
-import { pictureEmbeds } from "./picture-embed.tsx";
 import { QueuedMessageActions, QueuePaused, type ReturnedMessage } from "./queued-message.tsx";
 import { sentImageLinks, SentImages } from "./sent-image.tsx";
 import { SteerStatus } from "./steer-status.tsx";
@@ -92,7 +93,7 @@ const Row = memo(
           }
           images={sent.images.length > 0 ? <SentImages {...sent} /> : null}
           renderLink={renderLink}
-          renderEmbed={pictureEmbeds(workingProjectId)}
+          renderEmbed={mediaEmbeds(workingProjectId)}
           renderImage={generatedImages(chatId, projectId, openImage)}
         />
         {pending ? null : <EditedFiles message={message} onOpen={onOpen} />}
@@ -148,6 +149,7 @@ export const Transcript = ({ chat, messages, draft, queue, coveredHeight, onOpen
   const lastId = sent.at(-1)?.id ?? null;
   const needsSetup = chat.workingProjectId === null && draft === null;
   const { held, hold } = useHold(lastId, draft === null);
+  const [lastPlayedId, setLastPlayedId] = useState<string | null>(null);
   const virtualizer = useVirtualizer({
     count: rows.length,
     getScrollElement: () => viewport.current,
@@ -167,6 +169,7 @@ export const Transcript = ({ chat, messages, draft, queue, coveredHeight, onOpen
     paddingStart: EDGE_SPACE,
     paddingEnd: EDGE_SPACE + (coveredHeight ?? 0),
     overscan: 4,
+    rangeExtractor: keepMounted(rows.findIndex(({ id }) => id === lastPlayedId)),
     anchorTo: held ? "start" : "end",
     followOnAppend: true,
     scrollEndThreshold: AT_END_WITHIN_PX,
@@ -211,6 +214,7 @@ export const Transcript = ({ chat, messages, draft, queue, coveredHeight, onOpen
                   key={row.key}
                   ref={virtualizer.measureElement}
                   data-index={row.index}
+                  onPlay={() => setLastPlayedId(message.id)}
                   className={cn(
                     "absolute inset-x-0 top-0 flex flex-col gap-chat-block",
                     spaceAbove(message, rows[row.index - 1]),

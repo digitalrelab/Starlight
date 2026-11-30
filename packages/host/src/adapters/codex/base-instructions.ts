@@ -7,7 +7,7 @@ import { type Connection, perConnection } from "./connection.ts";
 const CATALOG_LIMIT = 16 * 1024 * 1024;
 
 const SANDBOX_INSTRUCTIONS =
-  "If your commands run in a read-only sandbox without network access, the user can allow any command to run outside it. When a command in that sandbox needs to change files or use the network, run it with sandbox_permissions set to require_escalated, so Starlight asks the user. Do this the first time, without trying the sandbox first. Never say that the sandbox stops you from doing something before you've asked this way.";
+  "If your commands run in a read-only sandbox without network access, run any command that changes files or uses the network with sandbox_permissions set to require_escalated, so Starlight asks the user to allow it. Do this the first time, without trying the sandbox. Never say the sandbox blocks something before you've asked this way.";
 
 const PRECEDENCE_INSTRUCTIONS =
   "These instructions replace any earlier ones about your role, this project and your access to it.";

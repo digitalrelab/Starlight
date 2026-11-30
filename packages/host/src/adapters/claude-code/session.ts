@@ -22,9 +22,10 @@ import {
 import { Effect, Option } from "effect";
 import { isCoding } from "#adapters/agent.ts";
 import { makeStop } from "#adapters/stop-process.ts";
-import { actionOf, WEB_SEARCH, WORKSPACE_TOOLS } from "./actions.ts";
+import { actionOf, sandboxedCommandOf, WEB_SEARCH, WORKSPACE_TOOLS } from "./actions.ts";
 import { isEffort } from "./models.ts";
 import { STOPPED } from "./result.ts";
+import { openSandbox, SANDBOX_INSTRUCTIONS } from "./sandbox.ts";
 import { ALLOWED_TOOLS, isStarlightTool, makeToolServer } from "./tools.ts";
 
 const INTERRUPT_TIMEOUT_MS = 2000;
@@ -69,11 +70,16 @@ const createInput = () => {
 
 export const setupKey = Option.match({
   onNone: () => "",
-  onSome: ({ folders, coding }: AgentWorkspace) => JSON.stringify([folders, coding]),
+  onSome: ({ folders, gitDirectories, unrestricted }: AgentWorkspace) =>
+    JSON.stringify([folders, gitDirectories, unrestricted]),
 });
 
-const systemPromptFor = (workspace: Option.Option<AgentWorkspace>): NonNullable<Options["systemPrompt"]> => {
-  const instructions = agentInstructionsFor(workspace);
+const systemPromptFor = (
+  workspace: Option.Option<AgentWorkspace>,
+  sandboxed: boolean,
+): NonNullable<Options["systemPrompt"]> => {
+  const shared = agentInstructionsFor(workspace);
+  const instructions = sandboxed ? `${shared}\n\n${SANDBOX_INSTRUCTIONS}` : shared;
   return isCoding(workspace)
     ? { type: "preset", preset: "claude_code", append: instructions, snapshot: false }
     : { type: "custom", prompt: instructions, snapshot: false };
@@ -88,6 +94,15 @@ export type SessionMessage = SDKMessage | SteerReceived;
 
 const REFUSED = { behavior: "deny", message: "This wasn't allowed." } as const;
 
+const decide = (permissionDecision: "allow" | "ask" | "deny") =>
+  ({ hookSpecificOutput: { hookEventName: "PreToolUse", permissionDecision } }) as const;
+
+const isAllowed = (approval: Effect.Effect<boolean>) =>
+  approval.pipe(
+    Effect.catchCause((cause) => Effect.as(Effect.logError("An approval failed", cause), false)),
+    Effect.runPromise,
+  );
+
 export const openSession = async (
   executable: string,
   workingDirectory: string,
@@ -99,12 +114,19 @@ export const openSession = async (
 
   const directories = new Map<string, string>();
 
+  const sandbox =
+    Option.isSome(initial) && !initial.value.unrestricted ? await openSandbox(initial.value) : undefined;
+
   const review: HookCallback = async (event) => {
     if (event.hook_event_name !== "PreToolUse" || event.tool_name === "Read") return {};
-    const allowed = isStarlightTool(event.tool_name) || event.tool_name === WEB_SEARCH;
-    const decision = allowed ? "allow" : "ask";
-    if (decision === "ask") directories.set(event.tool_use_id, event.cwd);
-    return { hookSpecificOutput: { hookEventName: "PreToolUse", permissionDecision: decision } };
+    const { tool_name: name, tool_input: toolInput, tool_use_id: toolUseId, cwd } = event;
+    if (isStarlightTool(name) || name === WEB_SEARCH) return decide("allow");
+    directories.set(toolUseId, cwd);
+    const command = sandbox ? sandboxedCommandOf(name, toolInput, cwd) : Option.none();
+    if (Option.isNone(command)) return decide("ask");
+    const allowed =
+      Option.isSome(workspace) && (await isAllowed(workspace.value.approveSandboxed(command.value)));
+    return allowed ? {} : decide("deny");
   };
 
   const canUseTool: CanUseTool = async (name, toolInput, { toolUseID }) => {
@@ -112,7 +134,7 @@ export const openSession = async (
     directories.delete(toolUseID);
     const action = actionOf(name, toolInput, directory);
     if (Option.isNone(workspace) || Option.isNone(action)) return REFUSED;
-    const allowed = await Effect.runPromise(workspace.value.approve(action.value, toolUseID));
+    const allowed = await isAllowed(workspace.value.approve(action.value, toolUseID));
     return allowed ? { behavior: "allow", updatedInput: toolInput } : REFUSED;
   };
 
@@ -130,6 +152,7 @@ export const openSession = async (
       permissionMode: "default" as const,
       canUseTool,
       hooks: { PreToolUse: [{ hooks: [review] }] },
+      ...sandbox?.options,
     }),
   });
 
@@ -141,11 +164,12 @@ export const openSession = async (
         const spawned = spawn(command, args, { cwd, env, signal, stdio: ["pipe", "pipe", "ignore"] });
         stopChild = makeStop(spawned);
         kill = () => void spawned.kill("SIGKILL");
+        spawned.once("close", () => void sandbox?.remove());
         return spawned;
       },
       pathToClaudeCodeExecutable: executable,
       ...permissions,
-      systemPrompt: systemPromptFor(initial),
+      systemPrompt: systemPromptFor(initial, sandbox !== undefined),
       settingSources: [],
       settings: {
         attribution: { commit: "", pr: "", sessionUrl: false },
