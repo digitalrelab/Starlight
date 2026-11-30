@@ -199,11 +199,7 @@ export class Entries extends Context.Service<
           if (!isValidName(name)) return yield* new InvalidName({ name });
           const destination = yield* projects.locateDirectory(projectId, requested);
           const ref = yield* addFile(destination, name, content);
-          yield* audit.record({
-            actor: yield* CurrentActor,
-            action: "AddFile",
-            target: JSON.stringify(ref),
-          });
+          yield* audit.record({ actor: yield* CurrentActor, action: "AddFile", target: JSON.stringify(ref) });
           return ref;
         }),
 

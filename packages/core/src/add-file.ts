@@ -2,9 +2,9 @@ import type { EntryRef, SourceError } from "@starlight/contracts";
 import { Effect } from "effect";
 import type { LocatedDirectory } from "./projects.ts";
 
-const EXTENSION = /(?<!^)(\.[^.]*)?$/;
+const EXTENSION = /(?<=.)(?:\.[^.\s]+)?$/;
 
-const numbered = (name: string, copy: number) => (copy === 1 ? name : name.replace(EXTENSION, ` ${copy}$1`));
+const numbered = (name: string, copy: number) => (copy === 1 ? name : name.replace(EXTENSION, ` ${copy}$&`));
 
 export const addFile = (
   destination: LocatedDirectory,

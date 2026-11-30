@@ -31,7 +31,7 @@ export const usePasteImages = (projectId: string, directory: EntryRef) => {
   const paste = (files: ReadonlyArray<File>) => {
     const images = files.filter(isImage);
     if (images.length < files.length)
-      toastFailure("Couldn’t paste everything", "Only images can be pasted into documents.");
+      toastFailure("Only images can be pasted", "Other files weren’t added to the document.");
     if (editor.current && images.length > 0) insertEmbedsLater(editor.current, save(images));
   };
 
