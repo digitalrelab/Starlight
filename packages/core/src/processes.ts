@@ -1,18 +1,28 @@
 import type { Actor, AgentProcess, AgentProcessStatus, ChatId } from "@starlight/contracts";
-import { Clock, Context, Deferred, Effect, FiberSet, Layer, PubSub, Schedule, Stream } from "effect";
+import {
+  Clock,
+  Context,
+  Deferred,
+  Effect,
+  FiberHandle,
+  FiberSet,
+  Layer,
+  PubSub,
+  Schedule,
+  Semaphore,
+  Stream,
+} from "effect";
 import { keepRunning } from "./keep-running.ts";
 import {
   AuditLog,
-  type CommandOutput,
   CurrentActor,
   IdGenerator,
-  type LongCommand,
-  type LongProcess,
+  type ProcessCommand,
   ProcessRunner,
+  type RunningProcess,
 } from "./ports.ts";
 
-const PORTS_INTERVAL = "2 seconds";
-const READY_INTERVAL = "500 millis";
+const SCAN_DELAY = Schedule.min([Schedule.exponential("500 millis"), Schedule.spaced("10 seconds")]);
 const READY_TIMEOUT = "8 seconds";
 const ENDED_KEPT = 10;
 
@@ -21,52 +31,51 @@ export type ProcessStatus =
   | { readonly _tag: "Finished" }
   | { readonly _tag: "Stopped"; readonly by: Actor["_tag"] };
 
-interface NewProcess extends LongCommand {
+interface NewProcess extends ProcessCommand {
   readonly name: string;
 }
 
-export interface TrackedProcess extends NewProcess {
-  readonly id: string;
-  readonly startedAt: number;
+type ProcessDetails = Omit<AgentProcess, "status">;
+
+export interface ProcessSnapshot extends ProcessDetails, Pick<RunningProcess, "output"> {
   readonly status: ProcessStatus;
-  readonly output: CommandOutput;
 }
 
-interface Tracked {
+interface TrackedProcess {
   readonly chatId: ChatId;
-  readonly details: Omit<AgentProcess, "status">;
-  readonly running: LongProcess;
+  readonly details: ProcessDetails;
+  readonly running: RunningProcess;
+  readonly ready: Deferred.Deferred<void>;
   readonly settled: Deferred.Deferred<void>;
   status: ProcessStatus;
-  stoppedBy: Actor["_tag"];
+  stoppedBy: Actor["_tag"] | null;
   dismissed: boolean;
 }
 
-const isEnded = ({ status }: Tracked) => status._tag !== "Running" && status._tag !== "Stopping";
+const isEnded = ({ status }: TrackedProcess) => status._tag !== "Running" && status._tag !== "Stopping";
 
-const endOf = ({ status, stoppedBy }: Tracked, failure: string | null): ProcessStatus => {
-  if (status._tag === "Stopping") return { _tag: "Stopped", by: stoppedBy };
+const endOf = ({ stoppedBy }: TrackedProcess, failure: string | null): ProcessStatus => {
+  if (stoppedBy !== null) return { _tag: "Stopped", by: stoppedBy };
   return failure === null ? { _tag: "Finished" } : { _tag: "Failed", message: failure };
 };
 
-const snapshotOf = ({ details, status, running }: Tracked): TrackedProcess => ({
+const snapshotOf = ({ details, status, running: { output } }: TrackedProcess): ProcessSnapshot => ({
   ...details,
   status,
-  output: running.output(),
+  output,
 });
 
 export class Processes extends Context.Service<
   Processes,
   {
-    readonly start: (chatId: ChatId, process: NewProcess) => Effect.Effect<string, Error>;
-    readonly whenReady: (chatId: ChatId, id: string) => Effect.Effect<void>;
-    readonly refresh: Effect.Effect<void>;
-    readonly all: (chatId: ChatId) => ReadonlyArray<TrackedProcess>;
-    readonly find: (chatId: ChatId, id: string) => TrackedProcess | undefined;
+    readonly start: (chatId: ChatId, process: NewProcess) => Effect.Effect<ProcessSnapshot, Error>;
+    readonly refreshPorts: Effect.Effect<void>;
+    readonly list: (chatId: ChatId) => ReadonlyArray<ProcessSnapshot>;
+    readonly find: (chatId: ChatId, id: string) => ProcessSnapshot | undefined;
     readonly shown: (chatId: ChatId) => ReadonlyArray<AgentProcess>;
     readonly stop: (chatId: ChatId, id: string) => Effect.Effect<void, never, CurrentActor>;
     readonly dismiss: (chatId: ChatId, id: string) => Effect.Effect<void>;
-    readonly forget: (chatId: ChatId) => Effect.Effect<void>;
+    readonly forget: (chatId: ChatId) => Effect.Effect<void, never, CurrentActor>;
     readonly changes: Stream.Stream<ChatId>;
   }
 >()("@starlight/core/Processes") {
@@ -77,7 +86,9 @@ export class Processes extends Context.Service<
       const ids = yield* IdGenerator;
       const changes = yield* PubSub.unbounded<ChatId>();
       const followers = yield* FiberSet.make();
-      const tracked = new Map<string, Tracked>();
+      const portWatch = yield* FiberHandle.make();
+      const scanning = yield* Semaphore.make(1);
+      const tracked = new Map<string, TrackedProcess>();
 
       const changed = (chatId: ChatId) => Effect.asVoid(PubSub.publish(changes, chatId));
 
@@ -88,76 +99,82 @@ export class Processes extends Context.Service<
         return found?.chatId === chatId ? found : undefined;
       };
 
-      const follow = (process: Tracked) =>
-        Effect.gen(function* () {
-          const failure = yield* process.running.ended;
-          process.status = endOf(process, failure);
-          for (const old of inChat(process.chatId).filter(isEnded).slice(0, -ENDED_KEPT))
-            tracked.delete(old.details.id);
-          yield* Deferred.succeed(process.settled, undefined);
-          yield* changed(process.chatId);
-        });
-
-      const refresh = Effect.gen(function* () {
-        const running = [...tracked.values()].filter(({ status }) => status._tag === "Running");
-        if (running.length === 0) return;
-        const portsOf = yield* runner.ports(running.map((process) => process.running.pid));
-        for (const process of running) {
-          const { status } = process;
-          const ports = portsOf.get(process.running.pid) ?? [];
-          if (status._tag !== "Running" || status.ports.join() === ports.join()) continue;
-          process.status = { _tag: "Running", ports };
-          yield* changed(process.chatId);
-        }
+      const follow = Effect.fnUntraced(function* (process: TrackedProcess) {
+        const { chatId, details, running, ready, settled } = process;
+        process.status = endOf(process, yield* running.ended);
+        tracked.delete(details.id);
+        tracked.set(details.id, process);
+        for (const old of inChat(chatId).filter(isEnded).slice(0, -ENDED_KEPT))
+          tracked.delete(old.details.id);
+        yield* Deferred.succeed(ready, undefined);
+        yield* Deferred.succeed(settled, undefined);
+        yield* changed(chatId);
       });
 
-      const end = (process: Tracked) =>
+      const scanPorts = scanning.withPermit(
         Effect.gen(function* () {
-          if (isEnded(process)) return;
-          process.status = { _tag: "Stopping" };
-          process.running.stop();
-          yield* changed(process.chatId);
-          yield* Deferred.await(process.settled);
-        });
-
-      yield* refresh.pipe(
-        Effect.repeat(Schedule.spaced(PORTS_INTERVAL)),
-        keepRunning("Finding open ports"),
-        Effect.forkScoped,
+          const scanned = [...tracked.values()].filter(({ status }) => status._tag === "Running");
+          if (scanned.length === 0) return false;
+          const found = yield* runner.ports(scanned.map(({ running }) => running.pid));
+          for (const process of scanned) {
+            const { chatId, running, ready, status } = process;
+            const ports = found.get(running.pid) ?? [];
+            if (status._tag !== "Running" || status.ports.join() === ports.join()) continue;
+            process.status = { _tag: "Running", ports };
+            yield* Deferred.succeed(ready, undefined);
+            yield* changed(chatId);
+          }
+          return true;
+        }),
       );
 
+      const watchPorts = scanPorts.pipe(
+        Effect.repeat({ schedule: SCAN_DELAY, while: (hasRunning) => hasRunning }),
+        keepRunning("Finding open ports"),
+      );
+
+      const launch = Effect.fnUntraced(function* (chatId: ChatId, { name, command, directory }: NewProcess) {
+        const running = yield* runner.start({ command, directory });
+        const process: TrackedProcess = {
+          chatId,
+          details: {
+            id: yield* ids.next,
+            name,
+            command,
+            directory,
+            startedAt: yield* Clock.currentTimeMillis,
+          },
+          running,
+          ready: yield* Deferred.make<void>(),
+          settled: yield* Deferred.make<void>(),
+          status: { _tag: "Running", ports: [] },
+          stoppedBy: null,
+          dismissed: false,
+        };
+        tracked.set(process.details.id, process);
+        yield* FiberSet.run(followers, follow(process));
+        yield* FiberHandle.run(portWatch, watchPorts);
+        yield* changed(chatId);
+        return process;
+      }, Effect.uninterruptible);
+
+      const requestStop = (process: TrackedProcess, by: Actor["_tag"]) =>
+        Effect.suspend(() => {
+          if (process.status._tag !== "Running") return Effect.succeed(false);
+          process.status = { _tag: "Stopping" };
+          process.stoppedBy = by;
+          process.running.stop();
+          return Effect.as(changed(process.chatId), true);
+        });
+
       return Processes.of({
-        start: Effect.fn("Processes.start")(function* (chatId, { name, command, directory }) {
-          const id = yield* ids.next;
-          const settled = yield* Deferred.make<void>();
-          const running = yield* runner.start({ command, directory });
-          const startedAt = yield* Clock.currentTimeMillis;
-          const process: Tracked = {
-            chatId,
-            details: { id, name, command, directory, startedAt },
-            running,
-            settled,
-            status: { _tag: "Running", ports: [] },
-            stoppedBy: "User",
-            dismissed: false,
-          };
-          tracked.set(id, process);
-          yield* FiberSet.run(followers, follow(process));
-          yield* changed(chatId);
-          return id;
-        }, Effect.uninterruptible),
-        whenReady: (chatId, id) =>
-          refresh.pipe(
-            Effect.map(() => {
-              const status = lookUp(chatId, id)?.status;
-              return status?._tag !== "Running" || status.ports.length > 0;
-            }),
-            Effect.repeat({ until: (ready) => ready, schedule: Schedule.spaced(READY_INTERVAL) }),
-            Effect.timeoutOption(READY_TIMEOUT),
-            Effect.asVoid,
-          ),
-        refresh,
-        all: (chatId) => inChat(chatId).map(snapshotOf),
+        start: Effect.fn("Processes.start")(function* (chatId, input) {
+          const process = yield* launch(chatId, input);
+          yield* Effect.timeoutOption(Deferred.await(process.ready), READY_TIMEOUT);
+          return snapshotOf(process);
+        }),
+        refreshPorts: Effect.ignore(scanPorts, { log: true }),
+        list: (chatId) => inChat(chatId).map(snapshotOf),
         find: (chatId, id) => {
           const found = lookUp(chatId, id);
           return found && snapshotOf(found);
@@ -170,18 +187,16 @@ export class Processes extends Context.Service<
           ),
         stop: Effect.fn("Processes.stop")(function* (chatId, id) {
           const process = lookUp(chatId, id);
-          if (!process || isEnded(process)) return;
-          if (process.status._tag === "Running") {
-            const actor = yield* CurrentActor;
-            const { command, directory } = process.details;
-            process.stoppedBy = actor._tag;
+          if (!process) return;
+          const actor = yield* CurrentActor;
+          const { command, directory } = process.details;
+          if (yield* requestStop(process, actor._tag))
             yield* audit.record({
               actor,
               action: "StopProcess",
               target: JSON.stringify({ chatId, command, directory }),
             });
-          }
-          yield* end(process);
+          yield* Deferred.await(process.settled);
         }),
         dismiss: (chatId, id) =>
           Effect.suspend(() => {
@@ -190,18 +205,18 @@ export class Processes extends Context.Service<
             process.dismissed = true;
             return changed(chatId);
           }),
-        forget: (chatId) =>
-          Effect.suspend(() =>
-            Effect.forEach(
-              inChat(chatId),
-              (process) =>
-                Effect.andThen(
-                  end(process),
-                  Effect.sync(() => tracked.delete(process.details.id)),
-                ),
-              { concurrency: "unbounded", discard: true },
-            ),
-          ),
+        forget: Effect.fn("Processes.forget")(function* (chatId) {
+          const actor = yield* CurrentActor;
+          yield* Effect.forEach(
+            inChat(chatId),
+            Effect.fnUntraced(function* (process) {
+              yield* requestStop(process, actor._tag);
+              yield* Deferred.await(process.settled);
+              tracked.delete(process.details.id);
+            }),
+            { concurrency: "unbounded", discard: true },
+          );
+        }),
         changes: Stream.fromPubSub(changes),
       });
     }),

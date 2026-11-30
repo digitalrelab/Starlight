@@ -1,7 +1,7 @@
 import { StopIcon } from "@hugeicons-pro/core-solid-rounded";
 import { Cancel01Icon, CommandLineIcon } from "@hugeicons-pro/core-stroke-rounded";
 import type { AgentProcess } from "@starlight/client";
-import { buttonStyle, IconButton, Popover, PopoverContent, PopoverTrigger } from "@starlight/ui";
+import { buttonStyle, cn, IconButton, Popover, PopoverContent, PopoverTrigger } from "@starlight/ui";
 import { useMutation } from "@tanstack/react-query";
 import { useStarlight } from "#renderer/lib/context.ts";
 import { formatSpan, MINUTE_MS } from "#renderer/lib/format.ts";
@@ -9,10 +9,7 @@ import { reveal } from "#renderer/lib/hidden-characters.ts";
 import { useNow } from "#renderer/lib/use-now.ts";
 import { ProcessOutput } from "./process-output.tsx";
 
-const Uptime = ({ since }: { readonly since: number }) => {
-  const now = useNow(MINUTE_MS);
-  return <>{formatSpan(Math.max(now - since, 0))}</>;
-};
+const Uptime = ({ since }: { readonly since: number }) => formatSpan(useNow(MINUTE_MS) - since);
 
 interface Props {
   readonly chatId: string;
@@ -23,14 +20,14 @@ const Detail = ({ process: { status, startedAt } }: Pick<Props, "process">) => {
   switch (status._tag) {
     case "Running":
       return (
-        <span className="text-subtle">
+        <>
           Running for <Uptime since={startedAt} />
-        </span>
+        </>
       );
     case "Stopping":
-      return <span className="text-subtle">Stopping…</span>;
+      return "Stopping…";
     case "Failed":
-      return <span className="text-danger">{status.message}</span>;
+      return status.message;
   }
 };
 
@@ -54,7 +51,7 @@ export const ProcessRow = ({ chatId, process }: Props) => {
           <span title={reveal(command)} className="truncate">
             {name}
           </span>
-          <span className="text-sm">
+          <span className={cn("text-sm", status._tag === "Failed" ? "text-danger" : "text-subtle")}>
             <Detail process={process} />
           </span>
         </div>

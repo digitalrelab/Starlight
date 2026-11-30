@@ -1,11 +1,9 @@
 import { Effect, Schema } from "effect";
 import { Approvals } from "#agent-access/approvals.ts";
 import { CurrentActor } from "#ports.ts";
-import { Processes, type ProcessStatus, type TrackedProcess } from "#processes.ts";
+import { Processes, type ProcessSnapshot, type ProcessStatus } from "#processes.ts";
 import { Directory, directoryFor, refused, sectionOf } from "./command.ts";
 import { type AgentChat, phrase, plain, text, tool, ToolFailed } from "./tool.ts";
-
-const Id = Schema.String.annotate({ description: "The process's ID." });
 
 const statusText = (status: ProcessStatus) => {
   switch (status._tag) {
@@ -24,11 +22,11 @@ const statusText = (status: ProcessStatus) => {
   }
 };
 
-const summaryOf = ({ id, name, command, directory, status }: TrackedProcess) =>
+const summaryOf = ({ id, name, command, directory, status }: ProcessSnapshot) =>
   [`${name} (ID: ${id})`, statusText(status), `Command: ${command}`, `Folder: ${directory}`].join("\n");
 
-const reportOf = (process: TrackedProcess) =>
-  [summaryOf(process), ...sectionOf("Output", process.output, [])].join("\n\n");
+const reportOf = (process: ProcessSnapshot) =>
+  [summaryOf(process), ...sectionOf("Output", process.output())].join("\n\n");
 
 export const makeProcessTools = Effect.gen(function* () {
   const approvals = yield* Approvals;
@@ -60,9 +58,7 @@ export const makeProcessTools = Effect.gen(function* () {
           const directory = yield* directoryFor(chat, input.directory);
           if (!(yield* approvals.request(chat.id, { _tag: "Command", command, directory }, stepId)))
             return yield* refused;
-          const id = yield* processes.start(chat.id, { name, command, directory });
-          yield* processes.whenReady(chat.id, id);
-          const started = yield* find(chat, id);
+          const started = yield* processes.start(chat.id, { name, command, directory });
           return text(reportOf(started), started.status._tag === "Failed");
         }),
       "Command",
@@ -72,23 +68,23 @@ export const makeProcessTools = Effect.gen(function* () {
       "List the processes started with start_process in this chat, or get one's status, open ports and latest output.",
       Schema.Struct({
         id: Schema.optionalKey(
-          Id.annotate({ description: "The process's ID. Leave it out to list them all." }),
+          Schema.String.annotate({ description: "The process's ID. Leave it out to list them all." }),
         ),
       }),
       (chat, { id }) =>
         Effect.succeed(id === undefined ? phrase("List", "processes") : phrase("Check", nameOf(chat, id))),
       (chat, { id }) =>
         Effect.gen(function* () {
-          yield* processes.refresh;
+          yield* processes.refreshPorts;
           if (id !== undefined) return text(reportOf(yield* find(chat, id)));
-          const all = processes.all(chat.id);
+          const all = processes.list(chat.id);
           return text(all.length === 0 ? "No processes." : all.map(summaryOf).join("\n\n"));
         }),
     ),
     tool(
       "stop_process",
       "Stop a process started with start_process in this chat, and everything it started.",
-      Schema.Struct({ id: Id }),
+      Schema.Struct({ id: Schema.String.annotate({ description: "The process's ID." }) }),
       (chat, { id }) => Effect.succeed(phrase("Stop", nameOf(chat, id))),
       (chat, { id }) =>
         Effect.gen(function* () {

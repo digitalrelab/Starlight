@@ -19,7 +19,7 @@ export const directoryFor = (chat: AgentChat, directory: string | undefined) =>
 
 export const refused = new ToolFailed({ message: "This wasn't allowed." });
 
-export const sectionOf = (title: string, output: CommandOutput, secrets: ReadonlyArray<string>) => {
+export const sectionOf = (title: string, output: CommandOutput, secrets: ReadonlyArray<string> = []) => {
   if (output.text === "") return [];
   return [`${title}${output.startCut ? " (only the end)" : ""}:\n${hideSecrets(output, secrets)}`];
 };

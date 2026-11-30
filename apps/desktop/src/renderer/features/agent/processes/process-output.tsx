@@ -26,9 +26,9 @@ export const ProcessOutput = ({ chatId, process: { id, command, directory } }: P
 
   return (
     <>
-      <div className="max-h-32 shrink-0 overflow-y-auto select-text">
+      <ScrollArea className="max-h-32 shrink-0" contentClassName="select-text">
         <CommandBlock directory={directory}>{revealLines(command)}</CommandBlock>
-      </div>
+      </ScrollArea>
       {output ? (
         <ScrollArea
           ref={viewport}

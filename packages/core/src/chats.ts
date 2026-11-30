@@ -811,7 +811,7 @@ export class Chats extends Context.Service<
               }),
             );
             yield* listChanged;
-            yield* Effect.forEach(chatIds, processes.forget, { concurrency: "unbounded" });
+            yield* Effect.forEach(chatIds, processes.forget, { concurrency: "unbounded", discard: true });
             const kept = yield* Effect.forEach(
               Arr.getSomes(copies),
               ({ chat, session, copy }) => {
@@ -988,7 +988,8 @@ export class Chats extends Context.Service<
         provideSecrets: approvals.provideSecrets,
         stopProcess: processes.stop,
         dismissProcess: processes.dismiss,
-        processOutput: (id, processId) => Effect.sync(() => processes.find(id, processId)?.output.text ?? ""),
+        processOutput: (id, processId) =>
+          Effect.sync(() => processes.find(id, processId)?.output().text ?? ""),
         rename: Effect.fn("Chats.rename")((id, title) =>
           withTitleHeld(
             id,

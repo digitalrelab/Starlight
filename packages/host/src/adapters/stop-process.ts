@@ -1,10 +1,10 @@
 import type { ChildProcess } from "node:child_process";
 import { setTimeout } from "node:timers/promises";
 
-const EXIT_TIMEOUT_MS = 10_000;
-const POLL_INTERVAL_MS = 100;
+export const EXIT_TIMEOUT_MS = 10_000;
+export const POLL_INTERVAL_MS = 100;
 
-const signalGroup = ({ pid }: ChildProcess, signal: NodeJS.Signals | 0) => {
+export const signalGroup = ({ pid }: ChildProcess, signal: NodeJS.Signals | 0) => {
   try {
     return pid !== undefined && process.kill(-pid, signal);
   } catch {
