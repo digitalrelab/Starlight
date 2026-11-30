@@ -5,7 +5,20 @@ import { Button } from "./button.tsx";
 import { useFullscreenElement } from "./fullscreen.ts";
 import { IconButton } from "./icon-button.tsx";
 
-export const toasts = Toast.createToastManager();
+const manager = Toast.createToastManager();
+
+const afterWindowFocus = (run: () => void) =>
+  window.addEventListener("focus", () => setTimeout(run), { once: true });
+
+export const toasts = {
+  add: (toast: Parameters<typeof manager.add>[0]) => {
+    if (document.hasFocus()) return manager.add(toast);
+    const id = manager.add({ ...toast, timeout: 0 });
+    afterWindowFocus(() => manager.update(id, { timeout: toast.timeout }));
+    return id;
+  },
+  close: manager.close,
+};
 
 export const toastFailure = (title: string, description: string) =>
   toasts.add({ title, description, priority: "high" });
@@ -58,7 +71,7 @@ const Stack = () =>
   ));
 
 export const Toaster = () => (
-  <Toast.Provider toastManager={toasts}>
+  <Toast.Provider toastManager={manager}>
     <Toast.Portal container={useFullscreenElement()}>
       <Toast.Viewport className="fixed right-4 bottom-4 z-toast w-[min(24rem,calc(100vw_-_2rem))]">
         <Stack />
