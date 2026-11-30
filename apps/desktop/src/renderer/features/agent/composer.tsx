@@ -85,6 +85,8 @@ export const Composer = ({
   const sentText = toSentText(text, imageIds);
   const blank = sentText === "" && imageIds.length === 0;
   const ready = images !== null && !blank && !pending && !adding;
+  const failedSend = error?.failedSend;
+  const canRetry = failedSend?.text === text && failedSend.imageIds.join() === imageIds.join();
 
   const requestFocus = () => setFocusRequests((count) => count + 1);
   useEffect(() => {
@@ -124,9 +126,6 @@ export const Composer = ({
   };
 
   const submit = (withCommand = false) => send((delivery === "steer") !== withCommand);
-
-  const failedSend = error?.failedSend;
-  const canRetry = failedSend?.text === text && failedSend.imageIds.join() === imageIds.join();
 
   const dismissError = () => {
     draft.error.set(null);

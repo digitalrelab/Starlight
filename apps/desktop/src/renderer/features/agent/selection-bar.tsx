@@ -1,7 +1,15 @@
 import { Navigation03Icon, NoteAddIcon, QuoteDownIcon } from "@hugeicons-pro/core-stroke-rounded";
 import type { Chat } from "@starlight/client";
 import { spacedQuote } from "@starlight/markdown/editor";
-import { FloatingBar, IconButton, OpenPopup, Separator, useShortcuts } from "@starlight/ui";
+import {
+  cn,
+  FloatingBar,
+  floatingBarEntrance,
+  IconButton,
+  OpenPopup,
+  Separator,
+  useShortcuts,
+} from "@starlight/ui";
 import { useMutation } from "@tanstack/react-query";
 import type { RefObject } from "react";
 import { useStarlight } from "#renderer/lib/context.ts";
@@ -70,7 +78,7 @@ export const SelectionBar = ({ chat, transcript, onQuote }: Props) => {
       ref={bar}
       role="group"
       aria-label="Selected text"
-      className="bottom-auto z-floating transition-[opacity,scale] duration-150 ease-out select-none motion-reduce:transition-none starting:scale-95 starting:opacity-0"
+      className={cn("bottom-auto z-floating select-none", floatingBarEntrance)}
       onMouseDown={(event) => event.preventDefault()}
     >
       <Actions
