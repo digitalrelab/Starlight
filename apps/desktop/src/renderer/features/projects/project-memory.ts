@@ -8,9 +8,9 @@ import {
   toDirectory,
   toDirectorySearch,
 } from "#renderer/features/navigation/directory-search.ts";
-import { projectStartPlace } from "./start-place.ts";
 import { defineRecents } from "#renderer/lib/recents.ts";
 import { anyString, defineStoredFamily, json } from "#renderer/lib/storage.ts";
+import { projectStartPlace } from "./start-place.ts";
 
 const locations = defineStoredFamily((projectId) => `project-location.${projectId}`, anyString, "");
 const directories = defineStoredFamily(

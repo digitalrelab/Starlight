@@ -26,7 +26,7 @@ export const useCopyChoice = (projectId: string, picked: Store<StartPick | null>
     setBase: (base: string) => picked.set({ place: "copy", base }),
     resolveBase: async () => {
       if (preferred === "project") return null;
-      const current = await queryClient.fetchQuery(query);
+      const current = await queryClient.fetchQuery({ ...query, staleTime: 0 });
       if (placeFor(current) === "project") return null;
       if (current._tag !== "Ready") throw new Error(NOT_READY);
       const base = pick?.base ?? current.recommended;

@@ -75,6 +75,12 @@ export const changeDraftLater = (draft: ChatDraft) => {
 
 const isBlank = (text: string) => text.trim() === "";
 
+const isDraftBlank = ({ text, images }: ChatDraft) => isBlank(text.get()) && images.get().length === 0;
+
+export const clearSentStartPick = (draft: ChatDraft) => {
+  if (isDraftBlank(draft)) draftStartPick(draft.id).set(null);
+};
+
 export const useHasDraft = (chatId: string) => {
   const { text, images } = chatDraft(chatId);
   const hasText = useStore(text, (value) => !isBlank(value));
@@ -111,9 +117,9 @@ export const discardProjectDrafts = (projectId: string) => {
 
 const keepDraftChat = (draft: DraftChat) => {
   if (deletedProjects.has(draft.projectId)) return discardDraftChat(draft.id);
-  const { text, images } = chatDraft(draft.id);
-  if (isBlank(text.get()) && images.get().length === 0) {
-    text.set("");
+  const content = chatDraft(draft.id);
+  if (isDraftBlank(content)) {
+    content.text.set("");
     return unlistDraftChat(draft.id);
   }
   const current = draftChats.get();
