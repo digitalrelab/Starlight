@@ -12,6 +12,7 @@ import { useCloseViewer } from "#renderer/features/viewer/use-close-viewer.ts";
 import { SeparateCopyButton } from "#renderer/features/worktrees/separate-copy-button.tsx";
 import { useStarlight } from "#renderer/lib/context.ts";
 import { chatDraft, returnToDraft } from "./chat-drafts.ts";
+import { ChangesViewer } from "./changes/changes-viewer.tsx";
 import { ChatLayout } from "./chat-layout.tsx";
 import { useMarkRead } from "./chat-status.ts";
 import { ChatTitle } from "./chat-title.tsx";
@@ -105,6 +106,9 @@ export const ChatView = ({ chatId, item }: Props) => {
           )}
         </ChatLayout>
         {item?._tag === "Edits" ? <EditsViewer {...viewer} item={item} /> : null}
+        {item?._tag === "Changes" ? (
+          <ChangesViewer chat={detail.chat} item={item} onShow={show} onClose={close} />
+        ) : null}
         {item?._tag === "Page" ? <PageViewer {...viewer} draft={detail.draft} item={item} /> : null}
         {item?._tag === "File" || item?._tag === "Image" ? (
           <ChatViewer {...viewer} draft={detail.draft} item={item} />

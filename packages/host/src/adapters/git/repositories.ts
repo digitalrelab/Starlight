@@ -16,7 +16,9 @@ import { asError } from "#adapters/error.ts";
 import { isWithin } from "#adapters/fs/is-within.ts";
 import { kindOf } from "#adapters/fs/kind-of.ts";
 import { readRange } from "#adapters/fs/read-range.ts";
+import { inPath, PATCH } from "./arguments.ts";
 import { parseChanges } from "./changes.ts";
+import { compare, compareFile, type RunGit } from "./compare.ts";
 import { findExecutable } from "./executable.ts";
 import { LIST_SETTINGS, unsafeSettings } from "./settings.ts";
 
@@ -52,13 +54,6 @@ const STATUS = [
   "-z",
   "--no-renames",
   "--untracked-files=normal",
-  "--ignore-submodules=dirty",
-];
-const PATCH = [
-  "--no-ext-diff",
-  "--no-textconv",
-  "--no-color",
-  "--submodule=short",
   "--ignore-submodules=dirty",
 ];
 const DIFF = ["diff", ...PATCH, "HEAD"];
@@ -97,8 +92,6 @@ const READ_SETTING = ["config", "--get", "--default", ""];
 const UNREACHABLE = ["rev-list", "--max-count=1", "HEAD", "--not", "--branches", "--remotes"];
 
 const remoteCopies = (branch: string) => `refs/remotes/**/${branch}`;
-
-const inPath = ({ root }: LocatedRepository, path: EntryId) => ["--", ...(path === root ? [] : [path])];
 
 const orUndefined = <A>(task: Promise<A>) => task.catch(() => undefined);
 
@@ -182,11 +175,9 @@ export const makeGitRepositories = Effect.fnUntraced(function* (
   const git = yield* Effect.cachedWithTTL(findExecutable, EXECUTABLE_TTL);
   const home = yield* Effect.promise(() => orUndefined(realpath(homedir())));
 
-  const run = Effect.fnUntraced(function* (
+  const prepare = Effect.fnUntraced(function* (
     { id, root, gitDir }: LocatedRepository,
     allowed: ReadonlyArray<GitSetting>,
-    args: ReadonlyArray<string>,
-    limits: OutputLimits = GIT_LIMITS,
   ) {
     const executable = yield* git;
     if (Option.isNone(executable))
@@ -196,22 +187,29 @@ export const makeGitRepositories = Effect.fnUntraced(function* (
     const current = yield* Effect.promise(() => orUndefined(inspect(root)));
     if (current?.id !== id || current.gitDir !== gitDir)
       return yield* new RepositoryFailed({ message: "This repository was moved, replaced or deleted." });
-    const invoke = (command: ReadonlyArray<string>, within: OutputLimits) =>
+    const invoke: RunGit = (args, limits = GIT_LIMITS) =>
       completeOutput(
         executable.value,
-        [`--git-dir=${gitDir}`, `--work-tree=${root}`, ...SAFE, ...command],
-        within,
+        [`--git-dir=${gitDir}`, `--work-tree=${root}`, ...SAFE, ...args],
+        limits,
       ).pipe(
         Effect.mapError(
           ({ message }) => new RepositoryFailed({ message: message || "Git couldn’t read this repository." }),
         ),
       );
-    const settings = unsafeSettings(yield* invoke(LIST_SETTINGS, GIT_LIMITS)).filter(
+    const settings = unsafeSettings(yield* invoke(LIST_SETTINGS)).filter(
       ({ key, value }) => !allowed.some((setting) => setting.key === key && setting.value === value),
     );
     if (settings.length > 0) return yield* new SettingsBlocked({ settings });
-    return yield* invoke(args, limits);
+    return invoke;
   });
+
+  const run = (
+    repository: LocatedRepository,
+    allowed: ReadonlyArray<GitSetting>,
+    args: ReadonlyArray<string>,
+    limits?: OutputLimits,
+  ) => Effect.flatMap(prepare(repository, allowed), (git) => git(args, limits));
 
   const commitsAt = (
     repository: LocatedRepository,
@@ -291,6 +289,10 @@ export const makeGitRepositories = Effect.fnUntraced(function* (
         ...(commit === null ? DIFF : [...SHOW, `${commit}^{commit}`]),
         ...inPath(repository, path),
       ]),
+    compare: (repository, allowed, scope, bases, limit) =>
+      Effect.flatMap(prepare(repository, allowed), (git) => compare(git, repository, scope, bases, limit)),
+    compareFile: (repository, allowed, file, from) =>
+      Effect.flatMap(prepare(repository, allowed), (git) => compareFile(git, repository, file, from)),
     log: (repository, allowed, path, limit) =>
       Effect.map(
         run(repository, allowed, [...LOG, `--max-count=${limit}`, ...inPath(repository, path)]),

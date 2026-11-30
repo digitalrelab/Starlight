@@ -3,6 +3,7 @@ import type { Chat, ProjectRepository, Repository } from "@starlight/client";
 import { cn, Icon, rowStyle } from "@starlight/ui";
 import { ReviewButton } from "#renderer/features/repositories/review-button.tsx";
 import { useRepository } from "#renderer/features/repositories/use-repository.ts";
+import { ChangesRow } from "./changes/changes-row.tsx";
 import { ChatBranches } from "./chat-branches.tsx";
 import { useChatHead } from "./use-chat-head.ts";
 
@@ -50,6 +51,9 @@ export const ChatRepository = ({ chat, workingProjectId, repository }: Props) =>
         />
       </div>
       {head ? <ChatBranches chat={chat} head={head} /> : null}
+      {found?.status._tag === "Checked" ? (
+        <ChangesRow chat={chat} workingProjectId={workingProjectId} directory={folder} />
+      ) : null}
       {!head && loading ? <div className={rowStyle()} /> : null}
     </>
   );

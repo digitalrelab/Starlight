@@ -91,9 +91,6 @@ export const ImageState = Schema.Union([
 ]);
 export type ImageState = typeof ImageState.Type;
 
-export const Hunk = Schema.Array(Schema.String);
-export type Hunk = typeof Hunk.Type;
-
 export const EditedFile = Schema.Struct({
   ref: EntryRef,
   path: Schema.String,

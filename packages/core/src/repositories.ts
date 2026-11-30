@@ -1,8 +1,10 @@
 import {
   type EntryId,
   type EntryRef,
+  type FileDiff,
   type GitSetting,
   mountNameOf,
+  type Project,
   type ProjectId,
   type ProjectNotFound,
   type ProjectRepository,
@@ -11,11 +13,12 @@ import {
   type RepositoryId,
   type RepositoryStatus,
   type SourceId,
+  type SourceUnavailable,
 } from "@starlight/contracts";
 import {
   Array as Arr,
   Context,
-  Duration,
+  type Duration,
   Effect,
   Layer,
   Option,
@@ -33,6 +36,7 @@ import {
   CurrentActor,
   type FoundChange,
   type FoundChanges,
+  type FoundComparison,
   type GitError,
   GitSettingStore,
   type LocatedRepository,
@@ -43,6 +47,7 @@ import {
   type SourceDriver,
 } from "./ports.ts";
 import { locationIn, ownerOf, Projects } from "./projects.ts";
+import { refreshed } from "./refreshed.ts";
 import { SourceWatch } from "./source-watch.ts";
 
 const CHANGE_LIMIT = 500;
@@ -50,7 +55,6 @@ const SEARCH_DEPTH = 2;
 const FOLDER_LIMIT = 200;
 const REPOSITORY_LIMIT = 200;
 const FIND_CONCURRENCY = 8;
-const MIN_REST = Duration.millis(500);
 const IDLE: Duration.Input = "30 seconds";
 
 type CheckoutStatus =
@@ -86,7 +90,10 @@ export interface ReadableRepository extends ProjectRepository {
   readonly contains: (ref: EntryRef) => boolean;
   readonly refOf: (path: string) => EntryRef;
   readonly head: Effect.Effect<RepositoryHead | null>;
+  readonly updates: Stream.Stream<unknown, SourceUnavailable>;
   readonly changes: (limit: number) => Effect.Effect<FoundChanges, GitError>;
+  readonly compare: (bases: ReadonlyArray<string>, limit: number) => Effect.Effect<FoundComparison, GitError>;
+  readonly compareFile: (file: EntryRef, from: string) => Effect.Effect<FileDiff, GitError>;
   readonly diff: (ref: EntryRef, commit: string | null) => Effect.Effect<string, GitError>;
   readonly log: (ref: EntryRef, limit: number) => Effect.Effect<ReadonlyArray<Commit>, GitError>;
 }
@@ -97,25 +104,18 @@ const touches = (concerns: (id: EntryId) => boolean) => (change: SourceChange) =
 const affects = (driver: SourceDriver, { commonDir, metadata }: LocatedRepository) =>
   touches((id) => !driver.contains(commonDir, id) || metadata.some((path) => driver.contains(path, id)));
 
-const refreshed = <A, E, R, E2, R2>(triggers: Stream.Stream<unknown, E, R>, load: Effect.Effect<A, E2, R2>) =>
-  triggers.pipe(
-    Stream.buffer({ capacity: 1, strategy: "sliding" }),
-    Stream.flatMap(() =>
-      Stream.unwrap(
-        Effect.map(Effect.timed(load), ([took, loaded]) =>
-          Stream.concat(
-            Stream.make(loaded),
-            Stream.fromEffectDrain(Effect.sleep(Duration.max(took, MIN_REST))),
-          ),
-        ),
-      ),
-    ),
-  );
-
 export class Repositories extends Context.Service<
   Repositories,
   {
     readonly watch: (projectId: ProjectId, directory: EntryRef) => Stream.Stream<Repository | null>;
+    readonly find: (
+      projectId: ProjectId,
+      directory: EntryRef,
+    ) => Effect.Effect<Option.Option<ReadableRepository>>;
+    readonly follow: (
+      projectId: ProjectId,
+      directory: EntryRef,
+    ) => Stream.Stream<Option.Option<ReadableRepository>>;
     readonly open: (root: EntryRef) => Effect.Effect<Option.Option<OpenedRepository>>;
     readonly watchHead: (folder: EntryRef) => Stream.Stream<RepositoryHead | null>;
     readonly list: (
@@ -143,9 +143,16 @@ export class Repositories extends Context.Service<
         yield* PubSub.publish(settingChanges, id);
       });
 
+      const touchesOn = (driver: SourceDriver, { source, scope, repository }: Checkout) =>
+        Stream.merge(
+          sourceWatch.changes({ source, id: scope }),
+          sourceWatch.changes({ source, id: repository.commonDir }),
+        ).pipe(Stream.filter(affects(driver, repository)));
+
       const checkouts = yield* RcMap.make({
         idleTimeToLive: IDLE,
-        lookup: Effect.fnUntraced(function* ({ source, scope, repository }: Checkout) {
+        lookup: Effect.fnUntraced(function* (checkout: Checkout) {
+          const { source, scope, repository } = checkout;
           const states = yield* PubSub.sliding<CheckoutState>({ capacity: 1, replay: 1 });
           const decisions = yield* PubSub.subscribe(settingChanges);
           const driver = yield* projects.driverFor(source);
@@ -174,13 +181,7 @@ export class Repositories extends Context.Service<
             ),
           );
 
-          const touched = Stream.filter(
-            Stream.merge(
-              sourceWatch.changes({ source, id: scope }),
-              sourceWatch.changes({ source, id: repository.commonDir }),
-            ),
-            affects(driver, repository),
-          );
+          const touched = touchesOn(driver, checkout);
           const decided = Stream.filter(Stream.fromSubscription(decisions), (id) => id === repository.id);
 
           yield* decided.pipe(
@@ -241,8 +242,9 @@ export class Repositories extends Context.Service<
       const readable = (
         driver: SourceDriver,
         repositories: RepositoryDriver,
-        { name, checkout: { source, scope, repository } }: FoundRepository,
+        { name, checkout }: FoundRepository,
       ): ReadableRepository => {
+        const { source, scope, repository } = checkout;
         const { id, root, commonDir } = repository;
         const withAllowed = <A>(use: (allowed: ReadonlyArray<GitSetting>) => Effect.Effect<A, GitError>) =>
           Effect.flatMap(store.allowed(id), use);
@@ -254,13 +256,45 @@ export class Repositories extends Context.Service<
           contains: (ref) => ref.source === source && driver.contains(scope, ref.id),
           refOf: (path) => ({ source, id: driver.resolve(root, path) }),
           head: repositories.head(repository),
+          updates: Stream.merge(
+            touchesOn(driver, checkout),
+            Stream.filter(Stream.fromPubSub(settingChanges), (changed) => changed === id),
+          ),
           changes: (limit) =>
             withAllowed((allowed) => repositories.changes(repository, allowed, scope, limit)),
+          compare: (bases, limit) =>
+            withAllowed((allowed) => repositories.compare(repository, allowed, scope, bases, limit)),
+          compareFile: (file, from) =>
+            withAllowed((allowed) => repositories.compareFile(repository, allowed, file.id, from)),
           diff: (ref, commit) =>
             withAllowed((allowed) => repositories.diff(repository, allowed, ref.id, commit)),
           log: (ref, limit) => withAllowed((allowed) => repositories.log(repository, allowed, ref.id, limit)),
         };
       };
+
+      const findFrom = (projectId: ProjectId, requested: EntryRef) =>
+        locate(projectId, requested).pipe(
+          Effect.flatMap(({ directory, find }) => find(directory.id)),
+          Effect.orElseSucceed(Option.none<FoundRepository>),
+        );
+
+      const followFrom = (project: Project, driver: SourceDriver, requested: EntryRef) => {
+        const owner = ownerOf([project], driver, requested);
+        return owner
+          ? refreshed(sourceWatch.changes(owner.mount.root), findFrom(project.id, requested)).pipe(
+              Stream.changes,
+            )
+          : Stream.make(Option.none<FoundRepository>());
+      };
+
+      const readableIn = Effect.fnUntraced(function* (source: SourceId) {
+        const driver = yield* projects.driverFor(source);
+        const repositories = drivers.get(source);
+        return (found: Option.Option<FoundRepository>) =>
+          repositories
+            ? Option.map(found, (repository) => readable(driver, repositories, repository))
+            : Option.none<ReadableRepository>();
+      });
 
       const listIn = (projectId: ProjectId, folder: EntryRef) =>
         Effect.gen(function* () {
@@ -309,13 +343,6 @@ export class Repositories extends Context.Service<
               const { source } = requested;
               const project = yield* projects.get(projectId);
               const driver = yield* projects.driverFor(source);
-              const owner = ownerOf([project], driver, requested);
-              if (!owner) return Stream.make(null);
-
-              const found = locate(projectId, requested).pipe(
-                Effect.flatMap(({ directory, find }) => find(directory.id)),
-                Effect.orElseSucceed(Option.none<FoundRepository>),
-              );
 
               const targetOf = (entry: FoundChange["entry"]) => {
                 if (entry?.kind !== "file" && entry?.kind !== "directory") return null;
@@ -343,8 +370,7 @@ export class Repositories extends Context.Service<
                   })),
                 );
 
-              return refreshed(sourceWatch.changes(owner.mount.root), found).pipe(
-                Stream.changes,
+              return followFrom(project, driver, requested).pipe(
                 Stream.switchMap(
                   Option.match({
                     onNone: (): Stream.Stream<Repository | null> => Stream.make(null),
@@ -354,6 +380,20 @@ export class Repositories extends Context.Service<
               );
             }),
           ).pipe(Stream.catch(() => Stream.make(null))),
+        find: (projectId, requested) =>
+          Effect.gen(function* () {
+            const toReadable = yield* readableIn(requested.source);
+            return toReadable(yield* findFrom(projectId, requested));
+          }).pipe(Effect.orElseSucceed(Option.none<ReadableRepository>)),
+        follow: (projectId, requested) =>
+          Stream.unwrap(
+            Effect.gen(function* () {
+              const project = yield* projects.get(projectId);
+              const driver = yield* projects.driverFor(requested.source);
+              const toReadable = yield* readableIn(requested.source);
+              return Stream.map(followFrom(project, driver, requested), toReadable);
+            }),
+          ).pipe(Stream.catch(() => Stream.make(Option.none<ReadableRepository>()))),
         open: Effect.fnUntraced(function* ({ source, id }) {
           const driver = drivers.get(source);
           if (!driver) return Option.none();

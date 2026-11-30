@@ -1,6 +1,4 @@
-import { type ChatMessage, type EditedFile, entryKey } from "@starlight/client";
-
-export type LineTotals = Pick<EditedFile, "added" | "removed">;
+import { type ChatMessage, type EditedFile, entryKey, type LineTotals } from "@starlight/client";
 
 const NONE: LineTotals = { added: 0, removed: 0 };
 

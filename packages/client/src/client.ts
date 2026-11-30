@@ -8,6 +8,7 @@ import {
   type ChatNaming,
   type ChatNamingFailure,
   type ChatPrompt,
+  type Comparison,
   type CreatableKind,
   type EntryChange,
   EntryId,
@@ -245,6 +246,16 @@ export const createClient = (ports: PortSources) => {
       allowSettings: (repositoryId: RepositoryId, settings: ReadonlyArray<GitSetting>) =>
         host((c) => c.AllowGitSettings({ repositoryId, settings })),
       revokeSettings: (repositoryId: RepositoryId) => host((c) => c.RevokeGitSettings({ repositoryId })),
+    },
+    comparisons: {
+      watch: (
+        projectId: string,
+        directory: EntryRef,
+        onComparison: (comparison: Comparison | null) => void,
+      ) =>
+        watch("Comparison", (c) => c.WatchComparison({ projectId: id(projectId), directory }), onComparison),
+      diff: (projectId: string, directory: EntryRef, file: EntryRef, from: string, signal: AbortSignal) =>
+        host((c) => c.GetFileDiff({ projectId: id(projectId), directory, file, from }), { signal }),
     },
     pullRequests: {
       list: (projectId: string) => host((c) => c.ListPullRequests({ projectId: id(projectId) })),

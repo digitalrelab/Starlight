@@ -665,4 +665,8 @@ export const migrations = Migrator.fromRecord({
     `;
     yield* sql`CREATE INDEX running_processes_by_chat ON running_processes (chat_id)`;
   }),
+  "0045_worktree_bases": Effect.gen(function* () {
+    const sql = yield* SqlClient.SqlClient;
+    yield* sql`ALTER TABLE worktrees ADD COLUMN base TEXT`;
+  }),
 });

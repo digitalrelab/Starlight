@@ -1,10 +1,10 @@
 import { type ChatMessage, type EditedFile, entryKey, entryName, fileKindOf } from "@starlight/client";
 import { cn, PanelCard, rowStyle } from "@starlight/ui";
+import { LineCounts } from "#renderer/features/diffs/line-counts.tsx";
 import { KindIcon } from "#renderer/features/files/kind-icon.tsx";
 import type { ChatEditsItem } from "#renderer/features/navigation/chat-links.ts";
 import { formatCount } from "#renderer/lib/format.ts";
 import { editedFilesIn, totalsOf } from "./edited-files-in.ts";
-import { LineCounts } from "./line-counts.tsx";
 import { useTranscriptPanel } from "./use-transcript-panel.ts";
 
 interface FileRowProps {
