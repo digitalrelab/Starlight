@@ -129,6 +129,7 @@ export {
   replaceImageReferences,
   relativeUrlOf,
   shortBranchName,
+  splitPath,
   sumLineTotals,
   UnsupportedChatImage,
 } from "@starlight/contracts";

@@ -155,6 +155,7 @@ export interface SourceDriver {
   readonly parent: (id: EntryId) => EntryId;
   readonly resolve: (directory: EntryId, path: string) => EntryId;
   readonly relative: (directory: EntryId, id: EntryId) => string;
+  readonly names: (id: EntryId) => ReadonlyArray<string>;
   readonly trailNames: (root: EntryId, id: EntryId) => ReadonlyArray<string>;
   readonly trail: (root: EntryId, id: EntryId) => ReadonlyArray<SourceCrumb>;
   readonly stat: (id: EntryId) => Effect.Effect<SourceEntry, SourceError>;
@@ -914,10 +915,14 @@ export class CommandRunner extends Context.Service<
 
 export type ProcessCommand = Omit<ShellCommand, "timeout">;
 
+export type ProcessEnd =
+  | { readonly _tag: "Exited"; readonly failure: string | null }
+  | { readonly _tag: "StopFailed"; readonly message: string };
+
 export interface RunningProcess {
   readonly pid: number;
   readonly output: () => CommandOutput;
-  readonly ended: Effect.Effect<string | null>;
+  readonly ended: Effect.Effect<ProcessEnd>;
   readonly stop: () => void;
 }
 

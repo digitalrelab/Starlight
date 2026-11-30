@@ -34,7 +34,7 @@ const SETTLE: Duration.Input = "500 millis";
 
 const nameOf = ({ mounts }: Project, driver: SourceDriver, ref: EntryRef) =>
   mounts.find(({ root }) => root.source === ref.source && root.id === ref.id)?.name ??
-  driver.trailNames(driver.parent(ref.id), ref.id).at(-1) ??
+  driver.names(ref.id).at(-1) ??
   ref.id;
 
 export class Favorites extends Context.Service<
