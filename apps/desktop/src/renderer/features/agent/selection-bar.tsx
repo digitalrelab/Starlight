@@ -1,6 +1,6 @@
 import { NoteAddIcon, QuoteDownIcon } from "@hugeicons-pro/core-stroke-rounded";
 import { type Chat, entryName } from "@starlight/client";
-import { Button, clamp, Icon, type IconProps, OpenPopup, Tooltip, useShortcuts } from "@starlight/ui";
+import { clamp, FloatingBar, IconButton, OpenPopup, useShortcuts } from "@starlight/ui";
 import { useMutation, useQuery } from "@tanstack/react-query";
 import { type RefObject, useEffect, useEffectEvent, useLayoutEffect, useRef, useState } from "react";
 import { splitName } from "#renderer/features/files/entry-name.tsx";
@@ -31,24 +31,6 @@ const placeBar = (bar: HTMLElement, transcript: Element) => {
   bar.style.left = `${Math.round(clamp(center - width / 2, 0, column.width - width))}px`;
 };
 
-interface ActionProps {
-  readonly icon: IconProps["icon"];
-  readonly label: string;
-  readonly description: string;
-  readonly shortcut: ReadonlyArray<string>;
-  readonly disabled?: boolean;
-  readonly onClick: () => void;
-}
-
-const Action = ({ icon, label, description, shortcut, ...props }: ActionProps) => (
-  <Tooltip label={description} shortcut={shortcut}>
-    <Button className="h-control-sm gap-1 px-2 text-sm" {...props}>
-      <Icon icon={icon} size={14} className="text-subtle" />
-      {label}
-    </Button>
-  </Tooltip>
-);
-
 interface ActionsProps {
   readonly onQuote: () => void;
   readonly onSave: (() => void) | undefined;
@@ -64,17 +46,10 @@ const Actions = ({ onQuote, onSave, onDismiss }: ActionsProps) => {
   return (
     <>
       <OpenPopup close={onDismiss} />
-      <Action
-        icon={QuoteDownIcon}
-        label="Quote"
-        description="Quote in your message"
-        shortcut={QUOTE_SHORTCUT}
-        onClick={onQuote}
-      />
-      <Action
+      <IconButton icon={QuoteDownIcon} label="Quote" shortcut={QUOTE_SHORTCUT} onClick={onQuote} />
+      <IconButton
         icon={NoteAddIcon}
-        label="Save"
-        description="Save to Notes"
+        label="Save to Notes"
         shortcut={SAVE_SHORTCUT}
         disabled={onSave === undefined}
         onClick={() => onSave?.()}
@@ -172,11 +147,11 @@ export const SelectionBar = ({ chat, transcript, onQuote }: Props) => {
   };
 
   return open ? (
-    <div
+    <FloatingBar
       ref={bar}
       role="group"
       aria-label="Selected text"
-      className="absolute z-floating flex gap-0.5 rounded-lg bg-surface-overlay p-1 shadow-overlay transition-[opacity,scale] duration-150 ease-out select-none motion-reduce:transition-none starting:scale-95 starting:opacity-0"
+      className="bottom-auto z-floating transition-[opacity,scale] duration-150 ease-out select-none motion-reduce:transition-none starting:scale-95 starting:opacity-0"
       onMouseDown={(event) => event.preventDefault()}
     >
       <Actions
@@ -184,6 +159,6 @@ export const SelectionBar = ({ chat, transcript, onQuote }: Props) => {
         onSave={root && (() => take((text, title) => save({ root, title, text })))}
         onDismiss={() => setOpen(false)}
       />
-    </div>
+    </FloatingBar>
   ) : null;
 };
