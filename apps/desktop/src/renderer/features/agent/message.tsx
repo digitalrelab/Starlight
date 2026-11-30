@@ -9,7 +9,7 @@ import type { RenderImage } from "./chat-image.ts";
 import { textOf } from "./message-text.ts";
 import { ResultCard } from "./result-card.tsx";
 import { StepTimeline } from "./step-timeline.tsx";
-import { isResult, isRunning, isSetup, type ResultStep, type Step } from "./step.ts";
+import { isRejectedResult, isResult, isRunning, isSetup, type ResultStep, type Step } from "./step.ts";
 import { Steps } from "./steps.tsx";
 import { TextPart, type TextRenderers } from "./text-part.tsx";
 import { thinking } from "./thinking.ts";
@@ -94,7 +94,9 @@ interface ReplyProps extends ReplyRenderers {
 
 const Reply = ({ id, parts, pending, onAnswer, ...renderers }: ReplyProps) => {
   const showsThinking = useStore(thinking) === "show";
-  const shown = showsThinking ? parts : parts.filter((part) => part._tag !== "Thinking");
+  const shown = parts.filter(
+    (part) => (showsThinking || part._tag !== "Thinking") && !isRejectedResult(part),
+  );
   const blocks = blocksOf(shown);
   const anyRunning = shown.some(isRunning);
   return (

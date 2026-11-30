@@ -1,5 +1,4 @@
 import {
-  type AgentActionKind,
   type ChatId,
   type EntryRef,
   linkTargetOf,
@@ -9,7 +8,7 @@ import {
   type StepVerb,
 } from "@starlight/contracts";
 import { Data, Effect, type Option, Schema } from "effect";
-import type { AgentToolResult } from "#ports.ts";
+import type { AgentStep, AgentToolResult } from "#ports.ts";
 import type { TurnRecord } from "#turn-record.ts";
 
 export interface AgentChat {
@@ -65,7 +64,7 @@ export const tool = <A>(
     input: A,
     stepId: string | null,
   ) => Effect.Effect<AgentToolResult, { readonly message: string }>,
-  action: AgentActionKind = "Read",
+  action: AgentStep["action"] = "Read",
 ) => {
   const decode = Schema.decodeUnknownEffect(input, STRICT);
   return {

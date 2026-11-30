@@ -60,10 +60,10 @@ export const makeResultTools = Effect.gen(function* () {
   return [
     tool(
       "share_result",
-      "Show the user the result of your work, after you've checked it. Write it for someone who has never coded: describe only what they can see and do. Say “Empty projects don't save a blank file”, not “The exporter validates source rows”. Include exactly one visual: page, picture, beforeAfter, steps or numbers. Choose the one that shows the most, and don't repeat it in words. Use this once, at the end.",
+      "Show the user the result of your work, after you've checked it. Write it for someone who has never coded, using words a 10-year-old would know. Describe only what they can see and do. Say “You now get a message when there's nothing to save”, not “Empty source data is rejected and existing files are left intact”. Include exactly one visual: page, picture, beforeAfter, steps or numbers. Choose the one that shows the most, and don't repeat it in words. Use this once, at the end.",
       Schema.Struct({
         title: Words(
-          "What's different now, in one short sentence without a full stop. Only say what your checks support.",
+          "What's different for the user now, as one short, complete sentence without a full stop, like “Your page is ready”. Only say what your checks support.",
           80,
         ),
         summary: Schema.optionalKey(Words("One more short sentence, only if the title needs it.", 140)),
@@ -109,9 +109,12 @@ export const makeResultTools = Effect.gen(function* () {
         ),
         checks: Schema.Array(
           Schema.Struct({
-            summary: Words("What you checked, starting with a verb, like “Exported an empty project”.", 80),
+            summary: Words(
+              "What you tried, starting with a verb in the past tense, like “Saved an empty list”. Don't say how it went.",
+              80,
+            ),
             explanation: Words(
-              "What happened, for someone who won't read the output, like “It showed a message and didn't save a file.”",
+              "What happened when you tried it, like “It showed a message and didn't save a file.” Never say what the check is for, like “Checks that…”.",
               160,
             ),
             command: Schema.NonEmptyString.annotate({
@@ -197,6 +200,7 @@ export const makeResultTools = Effect.gen(function* () {
           });
           return text("The user can see the result. End your reply here.");
         }),
+      "Result",
     ),
   ];
 });

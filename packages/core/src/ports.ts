@@ -574,7 +574,7 @@ export interface AgentTool {
 
 export interface AgentStep {
   readonly title: StepTitle;
-  readonly action: AgentActionKind;
+  readonly action: AgentActionKind | "Result";
 }
 
 export interface AgentToolkit {
