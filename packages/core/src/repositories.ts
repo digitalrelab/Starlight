@@ -219,7 +219,7 @@ export class Repositories extends Context.Service<
           const whole = inMount(root);
           return {
             checkout: { source, scope: whole ? root : mount.root.id, repository },
-            name: driver.trail(driver.parent(root), root).at(-1)?.name ?? root,
+            name: driver.trailNames(driver.parent(root), root).at(-1) ?? root,
             limitedTo: whole ? null : mountNameOf(project, mount),
           };
         };
@@ -229,7 +229,8 @@ export class Repositories extends Context.Service<
                 repositories.find(
                   from,
                   (root) =>
-                    accepts(root) && (!inMount(root) || !driver.names(mount.root.id, root).some(ignores)),
+                    accepts(root) &&
+                    (!inMount(root) || !driver.trailNames(mount.root.id, root).some(ignores)),
                 ),
                 Option.map(describe),
               )

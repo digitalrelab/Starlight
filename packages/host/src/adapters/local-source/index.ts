@@ -54,14 +54,14 @@ const toEntry = (path: string, s: BigIntStats): SourceEntry => {
   };
 };
 
-const names = (root: string, id: string): ReadonlyArray<string> =>
+const trailNames = (root: string, id: string) =>
   relative(root, id)
     .split(sep)
-    .filter((segment) => segment !== "");
+    .filter((name) => name !== "");
 
 const trail = (root: string, id: string): ReadonlyArray<SourceCrumb> => {
   let path = root;
-  return names(root, id).map((name) => {
+  return trailNames(root, id).map((name) => {
     path = join(path, name);
     return { id: EntryId.make(path), name };
   });
@@ -235,7 +235,7 @@ export const makeLocalSource = (desktop: Desktop["Service"]): SourceDriver => {
     parent: (id) => EntryId.make(dirname(id)),
     resolve: (directory, path) => EntryId.make(resolve(directory, path)),
     relative: (directory, id) => relative(directory, id).split(sep).join("/") || ".",
-    names,
+    trailNames,
     trail,
     stat: (id) =>
       Effect.tryPromise({ try: () => stat(id, EXACT), catch: toSourceError(id) }).pipe(
