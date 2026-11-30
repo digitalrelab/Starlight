@@ -12,6 +12,7 @@ import {
   useState,
   useTransition,
 } from "react";
+import { projectBase } from "#renderer/features/references/reference-target.ts";
 import { useFollowLink } from "#renderer/features/references/use-follow-link.ts";
 import { useMentions } from "#renderer/features/references/use-mentions.tsx";
 import { borderedDropTargetStyle } from "#renderer/lib/drop-target.ts";
@@ -28,8 +29,6 @@ import { useImageReferences } from "./use-image-references.tsx";
 const STOP_SHORTCUT = ["Escape"];
 
 const messageOf = (cause: unknown) => (cause instanceof Error ? cause.message : String(cause));
-
-const projectBase = (id: string | null) => (id === null ? null : ({ _tag: "Project", id } as const));
 
 export interface ComposerHandle {
   readonly focus: () => void;
@@ -75,11 +74,12 @@ export const Composer = ({
   const editor = useRef<EditorHandle>(null);
   const [error, setError] = useState<string | null>(null);
   const references = useImageReferences(images);
+  const linkBase = workingProjectId === null ? null : projectBase(workingProjectId);
   const mentions = useMentions(
-    { projectId, relativeTo: projectBase(projectId) },
-    { linkedProjectId: workingProjectId, pinned: references.choices, grouped: true },
+    { projectId, relativeTo: projectId === null ? null : projectBase(projectId) },
+    { linkBase, pinned: references.choices, grouped: true },
   );
-  const followLink = useFollowLink(projectBase(workingProjectId));
+  const followLink = useFollowLink(linkBase);
   const imageIds = images?.map(({ id }) => id) ?? [];
   const sentText = toSentText(text, imageIds);
   const blank = sentText === "" && imageIds.length === 0;

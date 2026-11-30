@@ -20,7 +20,13 @@ const endingText = ({ id, kind, name, ending }: ProcessEnded) => {
 
 export const processUpdateText = (update: ProcessEnded) => starlightUpdate(endingText(update));
 
-const FROM_AGENT: ReadonlySet<MessagePart["_tag"]> = new Set(["Text", "Thinking", "Tool", "Image"]);
+const FROM_AGENT: ReadonlySet<MessagePart["_tag"]> = new Set([
+  "Text",
+  "Thinking",
+  "Tool",
+  "Subagent",
+  "Image",
+]);
 
 const isUpdate = ({ parts }: ChatMessage) =>
   parts.length > 0 && parts.every(({ _tag }) => _tag === "ProcessEnded");

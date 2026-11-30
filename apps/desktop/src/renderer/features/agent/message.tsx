@@ -96,6 +96,8 @@ const ReplyPart = ({
       return renderProcessEnded?.(part);
     case "Compaction":
       return <Compaction id={id} status={part.status} />;
+    case "Subagent":
+      return null;
     case "Stopped":
       return <p className="text-sm text-subtle">Stopped</p>;
     case "Failed":

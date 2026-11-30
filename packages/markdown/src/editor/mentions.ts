@@ -129,7 +129,7 @@ const placedIn = (
       enter: ({ name, node }) => {
         if (name !== "Link") return;
         if (node.from < (placed.at(-1)?.to ?? 0)) return false;
-        const link = inlineLinkOf(state, node);
+        const link = node.getChild("Image") ? undefined : inlineLinkOf(state, node);
         if (!link) return false;
         const fitsLine = node.to <= state.doc.lineAt(node.from).to;
         if (fitsLine && recognizes(link.url)) placed.push({ ...link, from: node.from, to: node.to });
@@ -143,6 +143,12 @@ const placedIn = (
 const covered = (selection: EditorSelection, { from, to }: Placed) =>
   selection.ranges.some((range) => range.from <= from && range.to >= to);
 
+const isEditing = (selection: EditorSelection, placed: Placed) => {
+  const link = soleLink(placed);
+  const isInside = (pos: number) => link !== undefined && link.from < pos && pos < link.to;
+  return selection.ranges.some(({ anchor, head }) => isInside(anchor) || isInside(head));
+};
+
 const decorationsOf = (
   selection: EditorSelection,
   placed: ReadonlyArray<Placed>,
@@ -150,6 +156,7 @@ const decorationsOf = (
 ) => {
   const builder = new RangeSetBuilder<Decoration>();
   for (const each of placed) {
+    if (isEditing(selection, each)) continue;
     const widget = chipOf(each, covered(selection, each));
     builder.add(each.from, each.to, Decoration.replace({ widget }));
   }

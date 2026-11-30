@@ -1,6 +1,7 @@
 import {
   type AgentAccess,
   type AgentAction,
+  type AgentActionKind,
   type AgentProviderId,
   applyDraftChanges,
   type ChatMessage,
@@ -58,6 +59,7 @@ import {
   Queue,
   Schedule,
   Stream,
+  Struct,
 } from "effect";
 import {
   type AgentContent,
@@ -72,6 +74,7 @@ import {
   IdGenerator,
   type NewMessage,
   type ReadyChat,
+  type StartedStep,
   type StoredChat,
 } from "./ports.ts";
 import { Approvals } from "./agent-access/approvals.ts";
@@ -114,6 +117,7 @@ type Ending = Extract<MessagePart, { readonly _tag: "Stopped" | "Failed" }>;
 
 const endPart = (part: MessagePart): MessagePart => {
   if (part._tag === "Tool" && part.status === "running") return { ...part, status: "failed" };
+  if (part._tag === "Subagent" && part.status === "running") return { ...part, status: "stopped" };
   if (part._tag === "Image" && part.state._tag === "Generating") {
     return { ...part, state: { _tag: "Failed", message: IMAGE_UNFINISHED } };
   }
@@ -145,6 +149,13 @@ const withUnsavedNotice = (reply: ChatMessage): ChatMessage => ({
   parts: [...reply.parts, { _tag: "Failed", message: UNSAVED }],
 });
 
+const toolStarted = (step: StartedStep, title: StepTitle, action: AgentActionKind): DraftChange => ({
+  _tag: "ToolStarted",
+  ...Struct.pick(step, ["id", "startedBy"]),
+  title,
+  action,
+});
+
 const changeOf = (
   event: Exclude<AgentTurnEvent, { readonly _tag: "SessionOpened" | "ImageGenerated" | "MessageReceived" }>,
   toolkit: AgentToolkit,
@@ -153,27 +164,16 @@ const changeOf = (
 ): Effect.Effect<DraftChange | null> => {
   switch (event._tag) {
     case "ActionStarted":
-      return Effect.map(titleOf(event.action), (title) => ({
-        _tag: "ToolStarted",
-        id: event.id,
-        title,
-        action: event.action._tag,
-      }));
+      return Effect.map(titleOf(event.action), (title) => toolStarted(event, title, event.action._tag));
     case "ToolStarted":
       return Effect.map(toolkit.step(event.name, event.input), (step) => {
         if (!step) return null;
-        const { id } = event;
         return step._tag === "Page"
-          ? { _tag: "PageStarted", id, title: step.title }
-          : { _tag: "ToolStarted", id, title: step.title, action: step.action };
+          ? { _tag: "PageStarted", id: event.id, title: step.title }
+          : toolStarted(event, step.title, step.action);
       });
     case "WebLookupStarted":
-      return Effect.succeed({
-        _tag: "ToolStarted",
-        id: event.id,
-        title: webLookupTitle(event.lookup),
-        action: "Web",
-      });
+      return Effect.succeed(toolStarted(event, webLookupTitle(event.lookup), "Web"));
     case "WebLookupFinished":
       return Effect.succeed({
         _tag: "ToolFinished",
