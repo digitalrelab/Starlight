@@ -25,7 +25,7 @@ export const RepositoryButton = ({ projectId, directory }: Props) => {
   const navigate = useNavigate({ from: "/p/$projectId" });
   if (!repository) return null;
 
-  const openChanges = () => {
+  const viewChanges = () => {
     setOpen(false);
     void navigate({
       to: ".",
@@ -46,7 +46,7 @@ export const RepositoryButton = ({ projectId, directory }: Props) => {
         aria-label={label}
         className="max-h-[min(28rem,var(--available-height))] w-80 gap-3"
       >
-        <RepositoryDetails repository={repository} onOpenChanges={openChanges} />
+        <RepositoryDetails repository={repository} onViewChanges={viewChanges} />
       </PopoverContent>
     </Popover>
   );

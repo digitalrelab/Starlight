@@ -7,10 +7,10 @@ import { ReviewSettings } from "./review-settings.tsx";
 
 interface Props {
   readonly repository: Repository;
-  readonly onOpenChanges: () => void;
+  readonly onViewChanges: () => void;
 }
 
-export const RepositoryDetails = ({ repository, onOpenChanges }: Props) => {
+export const RepositoryDetails = ({ repository, onViewChanges }: Props) => {
   const { mutations } = useStarlight();
   const { mutate, isPending } = useMutation({
     ...mutations.revokeGitSettings(),
@@ -30,7 +30,7 @@ export const RepositoryDetails = ({ repository, onOpenChanges }: Props) => {
         <ReviewSettings repository={repository} settings={status.settings} />
       ) : (
         <div className="-mx-1.5">
-          <StatusRow status={status} onOpenChanges={onOpenChanges} />
+          <StatusRow status={status} onViewChanges={onViewChanges} />
         </div>
       )}
       {hasAllowedSettings ? (

@@ -43,37 +43,34 @@ const ReviewButton = ({ repository, settings }: ReviewButtonProps) => {
 interface Props {
   readonly projectId: string;
   readonly repository: ProjectRepository;
-  readonly onOpenChanges: () => void;
+  readonly onViewChanges: () => void;
 }
 
-export const RepositorySummary = ({ projectId, repository, onOpenChanges }: Props) => {
+export const RepositorySummary = ({ projectId, repository, onViewChanges }: Props) => {
   const current = useRepository(projectId, repository.folder);
   const found = current?.id === repository.id ? current : null;
   const head = found && headLabel(found);
   const limitedTo = found?.limitedTo ?? null;
 
-  if (current !== undefined && !found) {
-    return (
-      <div className="px-1.5 pb-1.5">
-        <RepositoryRow icon={Alert02Icon} text="Can’t find this repository" color="text-subtle" />
-      </div>
-    );
-  }
   return (
     <div className="px-1.5 pb-1.5">
-      {head ? <RepositoryRow icon={GitBranchIcon} text={head} /> : null}
-      <div
-        title={limitedTo === null ? undefined : `Only changes in ${limitedTo}`}
-        className="flex items-center"
-      >
-        <div className="min-w-0 flex-1">
-          <StatusRow status={found?.status ?? CHECKING} onOpenChanges={onOpenChanges} />
+      {head ? <RepositoryRow icon={GitBranchIcon} text={head} title={head} /> : null}
+      {current !== undefined && !found ? (
+        <RepositoryRow icon={Alert02Icon} text="Can’t find this repository" color="text-subtle" />
+      ) : (
+        <div
+          title={limitedTo === null ? undefined : `Only changes in ${limitedTo}`}
+          className="flex items-center"
+        >
+          <div className="min-w-0 flex-1">
+            <StatusRow status={found?.status ?? CHECKING} onViewChanges={onViewChanges} />
+          </div>
+          <ReviewButton
+            repository={repository}
+            settings={found?.status._tag === "Blocked" ? found.status.settings : null}
+          />
         </div>
-        <ReviewButton
-          repository={repository}
-          settings={found?.status._tag === "Blocked" ? found.status.settings : null}
-        />
-      </div>
+      )}
     </div>
   );
 };

@@ -11,20 +11,27 @@ import { formatCount } from "#renderer/lib/format.ts";
 interface RowProps {
   readonly icon: IconProps["icon"];
   readonly text: string;
+  readonly title?: string;
   readonly color?: string;
   readonly detail?: string;
   readonly wraps?: boolean;
   readonly opens?: boolean;
 }
 
-export const RepositoryRow = ({ icon, text, color, detail, wraps = false, opens = false }: RowProps) => (
-  <div className="flex min-h-8 items-center gap-2 px-1.5 tabular-nums">
-    <Icon icon={icon} className={color ?? "text-subtle"} />
-    <span title={text} className={cn("min-w-0", wraps ? "wrap-anywhere" : "truncate", color)}>
-      {text}
-    </span>
+export const RepositoryRow = ({
+  icon,
+  text,
+  title,
+  color,
+  detail,
+  wraps = false,
+  opens = false,
+}: RowProps) => (
+  <div title={title} className="flex items-start gap-2 p-1.5 tabular-nums">
+    <Icon icon={icon} className={cn("mt-0.5", color ?? "text-subtle")} />
+    <span className={cn("min-w-0", wraps ? "wrap-anywhere" : "truncate", color)}>{text}</span>
     {detail ? <span className="shrink-0 text-subtle">{detail}</span> : null}
-    {opens ? <Icon icon={ArrowRight01Icon} className="ml-auto text-subtle" /> : null}
+    {opens ? <Icon icon={ArrowRight01Icon} className="mt-0.5 ml-auto text-subtle" /> : null}
   </div>
 );
 
@@ -51,16 +58,16 @@ const rowOf = (status: RepositoryStatus): RowProps => {
 
 interface StatusRowProps {
   readonly status: RepositoryStatus;
-  readonly onOpenChanges?: () => void;
+  readonly onViewChanges?: () => void;
 }
 
-export const StatusRow = ({ status, onOpenChanges }: StatusRowProps) => {
+export const StatusRow = ({ status, onViewChanges }: StatusRowProps) => {
   const row = rowOf(status);
-  return onOpenChanges && status._tag === "Checked" && status.total > 0 ? (
+  return onViewChanges && status._tag === "Checked" && status.total > 0 ? (
     <button
       type="button"
       className="w-full rounded-md text-left focus-ring highlighted:bg-neutral-subtle-hovered"
-      onClick={onOpenChanges}
+      onClick={onViewChanges}
     >
       <RepositoryRow {...row} opens />
     </button>

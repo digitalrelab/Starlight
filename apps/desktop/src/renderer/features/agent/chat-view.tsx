@@ -99,7 +99,7 @@ export const ChatView = ({ chatId, item }: Props) => {
         {workingProjectId === null ? null : (
           <ChatPanel
             projectId={workingProjectId}
-            onOpenChanges={(changes) => void navigate(openLink({ _tag: "Changes", changes }))}
+            onViewChanges={(changes) => void navigate(openLink({ _tag: "Changes", changes }))}
           />
         )}
       </FileDropZone>

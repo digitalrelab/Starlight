@@ -10,10 +10,10 @@ const repositoryPanel = definePanel("chat.repository");
 
 interface Props {
   readonly projectId: string;
-  readonly onOpenChanges: (changes: ChangesItem) => void;
+  readonly onViewChanges: (changes: ChangesItem) => void;
 }
 
-export const ChatPanel = ({ projectId, onOpenChanges }: Props) => {
+export const ChatPanel = ({ projectId, onViewChanges }: Props) => {
   const { queries } = useStarlight();
   const panel = usePanel(repositoryPanel);
   const { data: repositories = [] } = useQuery(queries.repositories(projectId));
@@ -26,7 +26,7 @@ export const ChatPanel = ({ projectId, onOpenChanges }: Props) => {
           <RepositorySummary
             projectId={projectId}
             repository={only}
-            onOpenChanges={() => onOpenChanges({ directory: only.folder })}
+            onViewChanges={() => onViewChanges({ directory: only.folder })}
           />
         </PanelCard>
       </InspectorCards>
