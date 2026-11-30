@@ -7,8 +7,9 @@ import { scrollAtEdges } from "@starlight/ui";
 import { useEffect, useEffectEvent } from "react";
 import { KindIcon } from "#renderer/features/files/kind-icon.tsx";
 import { listOf } from "#renderer/features/browser/layouts/events.ts";
+import { DROP_OVER } from "#renderer/lib/drop-target.ts";
 import { DragOverlay, land, lift, setCaption } from "./drag-overlay.tsx";
-import { DRAGGING, OVER } from "./marks.ts";
+import { DRAGGING } from "./marks.ts";
 import { pointer, trackPointer } from "./pointer.ts";
 import { batchHolding, type Carried, carriedOf, countOf, destinationOf } from "./transfer.ts";
 import { useMoveEntries } from "./use-move-entries.ts";
@@ -38,9 +39,9 @@ const monitorDrags = (move: (carried: Carried, into: Crumb) => void) => {
   const hover = (target?: DropTargetRecord) => {
     if (target?.element === over) return;
     clearTimeout(springing);
-    over?.removeAttribute(OVER);
+    over?.removeAttribute(DROP_OVER);
     over = target?.element;
-    over?.setAttribute(OVER, "");
+    over?.setAttribute(DROP_OVER, "");
     const destination = destinationOf(target);
     setCaption(destination ? <MoveCaption name={destination.folder.name} /> : null);
     if (destination?.onSpring) springing = setTimeout(destination.onSpring, SPRING_MS);

@@ -25,6 +25,6 @@ export const StarButton = ({ name, starred, onToggle, size = "sm", className }: 
     aria-pressed={starred}
     onClick={onToggle}
     size={size}
-    className={cn("shrink-0 aria-pressed:text-favorite", className)}
+    className={cn("aria-pressed:text-favorite", className)}
   />
 );

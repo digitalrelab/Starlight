@@ -9,7 +9,8 @@ import { reveal } from "#renderer/lib/reveal.ts";
 import { PlacedName } from "#renderer/features/files/entry-name.tsx";
 import { UnsavedMark } from "#renderer/features/files/unsaved-mark.tsx";
 import { KindIcon, itemKindOf } from "#renderer/features/files/kind-icon.tsx";
-import { draggedStyle, dropTargetStyle } from "#renderer/features/browser/moving/marks.ts";
+import { draggedStyle } from "#renderer/features/browser/moving/marks.ts";
+import { dropTargetStyle } from "#renderer/lib/drop-target.ts";
 import { type ItemProps, useItem } from "./events.ts";
 import { useRendition } from "#renderer/features/files/use-rendition.ts";
 
