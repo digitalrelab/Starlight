@@ -1,24 +1,24 @@
 import { homedir } from "node:os";
-import { join } from "node:path";
+import { dirname, join } from "node:path";
 import type { CliStatus } from "@starlight/contracts";
 import { CloudflareCli, type CloudflareCommand } from "@starlight/core";
 import { Effect, Layer, Option, Schema } from "effect";
 import { runProcess } from "#adapters/command-runner.ts";
 import { COMMAND_TIMEOUT_MS, completeOutput, type Environment, runCommand } from "#adapters/command.ts";
 import { attempt } from "#adapters/error.ts";
-import { isExecutable, loginEnv, requireExecutable } from "#adapters/executable.ts";
+import { HOME_BIN, isExecutable, loginEnv, requireExecutable } from "#adapters/executable.ts";
 import { parseVersion } from "#adapters/version.ts";
 import { makeCli } from "./make-cli.ts";
 
-const PREFIX = join(homedir(), ".local");
-const INSTALLED = join(PREFIX, "bin/cloudflare");
+const BIN = join(homedir(), HOME_BIN);
+const INSTALLED = join(BIN, "cloudflare");
 const OLDEST_NODE = 22;
 const OLDEST_CLI = 1;
 const INSTALL = [
   "install",
   "--global",
   "--prefix",
-  PREFIX,
+  dirname(BIN),
   "--ignore-scripts",
   "--no-audit",
   "--no-fund",

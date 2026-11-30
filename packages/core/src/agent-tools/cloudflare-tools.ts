@@ -10,13 +10,27 @@ const PLAIN = /^[\w./:@,+-][\w./:@,+=-]*$/;
 
 const quoted = (word: string) => (PLAIN.test(word) ? word : `'${word.replaceAll("'", "'\\''")}'`);
 
-interface Input {
-  readonly command: ReadonlyArray<string>;
-  readonly args?: ReadonlyArray<string>;
-  readonly account?: string;
-}
+const Input = Schema.Struct({
+  command: Schema.NonEmptyArray(Schema.String.check(Schema.isPattern(/^[a-z0-9][a-z0-9-]*$/))).annotate({
+    description: 'The command\'s name, like ["zones", "list"].',
+  }),
+  args: Schema.optionalKey(
+    Schema.Array(Schema.String).annotate({
+      description: 'Its values and options, like ["--name", "example.com"].',
+    }),
+  ),
+  account: Schema.optionalKey(
+    Schema.String.annotate({
+      description: "The account's ID. If there are several and it's unclear which to use, ask the user.",
+    }).check(Schema.isPattern(/^[0-9a-f]{32}$/)),
+  ),
+  directory: Directory,
+  reason: Schema.NonEmptyString.annotate({
+    description: "Tells the user what the command does, like “Deletes the old www DNS record.”",
+  }),
+});
 
-const commandOf = ({ command, args = [], account }: Input): CloudflareCommand => ({
+const commandOf = ({ command, args = [], account }: typeof Input.Type): CloudflareCommand => ({
   name: command,
   args,
   env: account === undefined ? {} : { CLOUDFLARE_ACCOUNT_ID: account },
@@ -33,7 +47,7 @@ const unavailable = (status: CliStatus) =>
     message:
       status._tag === "Failed"
         ? status.message
-        : "Cloudflare isn't set up. Ask the user to set it up in Settings › Cloudflare. Don't install its CLI, sign in or use a temporary account yourself.",
+        : "Cloudflare isn't set up. Ask the user to set it up in Settings › Cloudflare. Don't do it yourself.",
   });
 
 export const makeCloudflareTools = Effect.gen(function* () {
@@ -43,31 +57,8 @@ export const makeCloudflareTools = Effect.gen(function* () {
   return [
     tool(
       "cloudflare",
-      `Run one command of Cloudflare's CLI with the user's account. Use this only when the user wants something done with Cloudflare, and don't run the CLI yourself. Starlight always asks the user about commands that aren't known lookups. Find commands with "cli search", without names, domains, IDs or other private details, and see their options with "schema". Deploy directly only if the user asks. Commands that delete need --force. Never put a secret in a command: if it needs one, use run_with_secrets with ~/.local/bin/cloudflare if it exists, otherwise cloudflare. The command gets no input and has ${COMMAND_TIMEOUT} to finish.`,
-      Schema.Struct({
-        command: Schema.NonEmptyArray(Schema.String.check(Schema.isPattern(/^[a-z0-9][a-z0-9-]*$/))).annotate(
-          {
-            description:
-              'The words of the command\'s name, without its values or options, like ["zones", "list"].',
-          },
-        ),
-        args: Schema.optionalKey(
-          Schema.Array(Schema.String).annotate({
-            description: 'The command\'s values and options, like ["--name", "example.com"].',
-          }),
-        ),
-        account: Schema.optionalKey(
-          Schema.String.annotate({
-            description:
-              "The ID of the account to use, from accounts list. If the user has several and it's unclear which one to use, ask. Leave it out if they have only one or the command doesn't need one.",
-          }).check(Schema.isPattern(/^[0-9a-f]{32}$/)),
-        ),
-        directory: Directory,
-        reason: Schema.NonEmptyString.annotate({
-          description:
-            "What the command does, in one short, plain sentence, like “Deletes the old www DNS record.” The user sees it when they're asked to allow a change.",
-        }),
-      }),
+      "Run a Cloudflare CLI command for something the user asked you to do on Cloudflare. Never run the CLI another way, unless it needs a secret: then use run_with_secrets. Find commands with cli search, without private details, and their options with schema. Deletions need --force.",
+      Input,
       (_chat, input) => Effect.succeed(commandTitle(commandLine(commandOf(input)), false)),
       (chat, input, stepId) =>
         Effect.gen(function* () {

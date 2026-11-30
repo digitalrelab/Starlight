@@ -7,8 +7,7 @@ export const COMMAND_TIMEOUT = "10 minutes";
 
 export const Directory = Schema.optionalKey(
   Schema.String.annotate({
-    description:
-      "The full path of the folder to run the command in. Leave it out for the project's first folder.",
+    description: "The full path of the folder to run in. Defaults to the project's first folder.",
   }).check(Schema.isPattern(/^\//)),
 );
 
