@@ -24,7 +24,8 @@ import {
 import { Effect, Option } from "effect";
 import { isCoding } from "#adapters/agent.ts";
 import { makeStop } from "#adapters/stop-process.ts";
-import { actionOf, sandboxedCommandOf, SEARCH_TOOLS, WORKSPACE_TOOLS } from "./actions.ts";
+import { actionOf, sandboxedCommandOf, SEARCH_TOOLS, START_SUBAGENT, WORKSPACE_TOOLS } from "./actions.ts";
+import { makeEditLog } from "./edits.ts";
 import { isEffort } from "./models.ts";
 import { CAUSE_SEPARATOR, failureOf, hasOverflowed, STOPPED } from "./result.ts";
 import { openSandbox, SANDBOX_INSTRUCTIONS } from "./sandbox.ts";
@@ -101,8 +102,14 @@ export type SessionMessage = SDKMessage | SteerReceived;
 
 const REFUSED = { behavior: "deny", message: "This wasn't allowed." } as const;
 
-const decide = (permissionDecision: "allow" | "ask" | "deny") =>
-  ({ hookSpecificOutput: { hookEventName: "PreToolUse", permissionDecision } }) as const;
+const decide = (
+  permissionDecision: "allow" | "ask" | "deny",
+  details: { readonly permissionDecisionReason?: string } = {},
+) => ({ hookSpecificOutput: { hookEventName: "PreToolUse", permissionDecision, ...details } }) as const;
+
+const NESTED_SUBAGENT_REFUSED = decide("deny", {
+  permissionDecisionReason: "Subagents can't start other subagents. Do this work yourself.",
+});
 
 const isAllowed = (approval: Effect.Effect<boolean>) =>
   approval.pipe(
@@ -120,6 +127,7 @@ export const openSession = async (
   let workspace = Option.none<AgentWorkspace>();
 
   const directories = new Map<string, string>();
+  const editLog = makeEditLog();
 
   const sandbox =
     Option.isSome(initial) && !initial.value.unrestricted ? await openSandbox(initial.value) : undefined;
@@ -127,6 +135,7 @@ export const openSession = async (
   const review: HookCallback = async (event) => {
     if (event.hook_event_name !== "PreToolUse" || event.tool_name === "Read") return {};
     const { tool_name: name, tool_input: toolInput, tool_use_id: toolUseId, cwd } = event;
+    if (name === START_SUBAGENT && event.agent_id !== undefined) return NESTED_SUBAGENT_REFUSED;
     if (isStarlightTool(name) || SEARCH_TOOLS.includes(name)) return decide("allow");
     directories.set(toolUseId, cwd);
     const command = sandbox ? sandboxedCommandOf(name, toolInput, cwd) : Option.none();
@@ -158,7 +167,7 @@ export const openSession = async (
       tools: [...WORKSPACE_TOOLS, ...SEARCH_TOOLS],
       permissionMode: "default" as const,
       canUseTool,
-      hooks: { PreToolUse: [{ hooks: [review] }] },
+      hooks: { PreToolUse: [{ hooks: [review] }], PostToolUse: [editLog.hook] },
       ...sandbox?.options,
     }),
   });
@@ -254,6 +263,7 @@ export const openSession = async (
 
   return {
     setup: setupKey(initial),
+    takeEdits: editLog.take,
     models: () => query.supportedModels(),
     usage: () => query.usage_EXPERIMENTAL_MAY_CHANGE_DO_NOT_RELY_ON_THIS_API_YET({ skipBehaviors: true }),
     get id() {
@@ -267,6 +277,7 @@ export const openSession = async (
     ): AsyncGenerator<SessionMessage> {
       workspace = current;
       directories.clear();
+      editLog.clear();
       if (choice.model !== model) {
         await query.setModel(choice.model);
         model = choice.model;

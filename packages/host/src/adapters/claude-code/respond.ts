@@ -10,7 +10,8 @@ import { Deferred, Effect, Exit, Option, Stream } from "effect";
 import type { Pool } from "./pool.ts";
 import { failureOf } from "./result.ts";
 import type { SessionMessage } from "./session.ts";
-import { actionOf, editsOf, STEPLESS_TOOLS, webLookupOf } from "./actions.ts";
+import { actionOf, STEPLESS_TOOLS, webLookupOf } from "./actions.ts";
+import type { EditLog } from "./edits.ts";
 import { toolNameOf } from "./tools.ts";
 
 const SUBAGENT_TASK = "local_agent";
@@ -83,6 +84,7 @@ const toStreamedEvent = ({
 const toEvents = (
   message: SessionMessage,
   workspace: Option.Option<AgentWorkspace>,
+  takeEdits: EditLog["take"],
 ): Stream.Stream<AgentTurnEvent, AgentTurnFailed> => {
   if (message.type === "steer_received") {
     return Stream.succeed({ _tag: "MessageReceived", id: message.id });
@@ -107,9 +109,8 @@ const toEvents = (
         ? []
         : content.flatMap((block): Array<AgentTurnEvent> => {
             if (block.type !== "tool_result") return [];
-            const failed = block.is_error === true;
-            const edits = failed ? [] : editsOf(message.tool_use_result);
-            return [{ _tag: "ToolFinished", id: block.tool_use_id, failed, edits }];
+            const { tool_use_id: id, is_error: failed = false } = block;
+            return [{ _tag: "ToolFinished", id, failed, edits: takeEdits(id) }];
           }),
     );
   }
@@ -143,7 +144,7 @@ export const respond =
           AgentTurnFailed.from,
         ).pipe(
           Stream.tap(() => Deferred.succeed(replying, undefined)),
-          Stream.flatMap((message) => toEvents(message, workspace)),
+          Stream.flatMap((message) => toEvents(message, workspace, claude.takeEdits)),
           Stream.onExit((exit) =>
             Effect.sync(() => (Exit.isSuccess(exit) ? pool.park(claude) : pool.stop(claude))),
           ),
