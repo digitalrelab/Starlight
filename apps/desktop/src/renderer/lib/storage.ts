@@ -1,4 +1,5 @@
 import { createStore, type Store } from "@starlight/store";
+import { defineFamily } from "./define-family.ts";
 
 const PREFIX = "starlight.";
 
@@ -67,13 +68,4 @@ export const defineStoredFamily = <Value>(
   nameOf: (id: string) => string,
   codec: Codec<Value>,
   fallback: Value,
-) => {
-  const members = new Map<string, Store<Value>>();
-  return (id: string) => {
-    const existing = members.get(id);
-    if (existing) return existing;
-    const member = defineStored(nameOf(id), codec, fallback);
-    members.set(id, member);
-    return member;
-  };
-};
+) => defineFamily((id) => defineStored(nameOf(id), codec, fallback));

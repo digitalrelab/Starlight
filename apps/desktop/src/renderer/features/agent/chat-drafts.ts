@@ -1,7 +1,8 @@
 import { promptTitle } from "@starlight/client";
 import { createStore, type Store, useStore } from "@starlight/store";
 import { useEffect, useEffectEvent, useRef } from "react";
-import { type CopyPick, toCopyPick } from "#renderer/features/worktrees/copy-pick.ts";
+import { type StartPick, toStartPick } from "#renderer/features/worktrees/start-pick.ts";
+import { defineFamily } from "#renderer/lib/define-family.ts";
 import { anyString, defineStored, defineStoredFamily, json } from "#renderer/lib/storage.ts";
 import { deleteDraftImages, draftImageIds, type DraftImageList } from "./draft-images.ts";
 import { toSentText } from "./image-references.ts";
@@ -15,14 +16,14 @@ export interface DraftChat {
   readonly id: string;
   readonly projectId: string;
   readonly createdAt: number;
-  readonly pick: CopyPick | null;
+  readonly startPick: StartPick | null;
 }
 
 const toDraftChat = (value: unknown): ReadonlyArray<DraftChat> => {
   if (typeof value !== "object" || value === null) return [];
-  const { id, projectId, createdAt, pick } = value as Record<string, unknown>;
+  const { id, projectId, createdAt, startPick } = value as Record<string, unknown>;
   return typeof id === "string" && typeof projectId === "string" && typeof createdAt === "number"
-    ? [{ id, projectId, createdAt, pick: toCopyPick(pick) }]
+    ? [{ id, projectId, createdAt, startPick: toStartPick(startPick) }]
     : [];
 };
 
@@ -31,15 +32,9 @@ const toDraftChats = (value: unknown): ReadonlyArray<DraftChat> =>
 
 const draftChats = defineStored("draft-chats", json(toDraftChats), []);
 
-const copyPicks = new Map<string, Store<CopyPick | null>>();
-
-export const draftCopyPick = (draftId: string) => {
-  const existing = copyPicks.get(draftId);
-  if (existing) return existing;
-  const pick = createStore(draftChats.get().find(({ id }) => id === draftId)?.pick ?? null);
-  copyPicks.set(draftId, pick);
-  return pick;
-};
+export const draftStartPick = defineFamily((draftId) =>
+  createStore(draftChats.get().find(({ id }) => id === draftId)?.startPick ?? null),
+);
 
 const draftText = defineStoredFamily((chatId) => `chat-draft.${chatId}`, anyString, "");
 
@@ -103,6 +98,7 @@ const unlistDraftChat = (id: string) => {
 
 export const discardDraftChat = (id: string) => {
   deleteChatDraft(id);
+  draftStartPick(id).set(null);
   unlistDraftChat(id);
 };
 
@@ -128,7 +124,8 @@ const keepDraftChat = (draft: DraftChat) => {
 
 export const useNewChatDraft = (id: string, projectId: string): ChatDraft => {
   const left = useRef(false);
-  const keep = () => keepDraftChat({ id, projectId, createdAt: Date.now(), pick: draftCopyPick(id).get() });
+  const keep = () =>
+    keepDraftChat({ id, projectId, createdAt: Date.now(), startPick: draftStartPick(id).get() });
   const keepOnLeave = useEffectEvent(keep);
   useEffect(() => {
     const onLeave = () => keepOnLeave();

@@ -1,24 +1,21 @@
 import { baseName } from "@starlight/client";
+import type { ReactNode } from "react";
 import { ReviewSettings } from "#renderer/features/repositories/review-settings.tsx";
 import { formatCount } from "#renderer/lib/format.ts";
 import type { CopyChoice } from "./use-copy-choice.ts";
+
+const Problem = ({ children }: { readonly children: ReactNode }) => (
+  <p className="px-chat-gutter text-sm text-danger">{children}</p>
+);
 
 export const CopyNotice = ({ choice: { options, place, base } }: { readonly choice: CopyChoice }) => {
   if (place === "project") return null;
   switch (options?._tag) {
     case "Unavailable":
-      return (
-        <p className="px-chat-gutter text-sm text-danger">
-          This project can’t use separate copies. Choose Project files.
-        </p>
-      );
+      return <Problem>This project can’t use separate copies. Choose Project files.</Problem>;
     case "Ready":
       if (base !== null && !options.bases.includes(base)) {
-        return (
-          <p className="px-chat-gutter text-sm text-danger">
-            Can’t find {baseName(base)}. Choose another branch to start from.
-          </p>
-        );
+        return <Problem>Can’t find {baseName(base)}. Choose another branch to start from.</Problem>;
       }
       return options.uncommitted > 0 ? (
         <p className="px-chat-gutter text-sm text-subtle">
@@ -32,7 +29,7 @@ export const CopyNotice = ({ choice: { options, place, base } }: { readonly choi
         </div>
       );
     case "Failed":
-      return <p className="px-chat-gutter text-sm text-danger">{options.message}</p>;
+      return <Problem>{options.message}</Problem>;
     default:
       return null;
   }

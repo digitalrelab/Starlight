@@ -24,7 +24,7 @@ function Settings() {
     <SettingsPage title={project.name}>
       <Fragment key={projectId}>
         <ProjectSettings project={project} />
-        <ProjectStartPlace project={project} />
+        <ProjectStartPlace projectId={projectId} />
         <DeleteProject project={project} />
       </Fragment>
     </SettingsPage>

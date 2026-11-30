@@ -1,6 +1,7 @@
 import { ArrowDown01Icon, GitBranchIcon } from "@hugeicons-pro/core-stroke-rounded";
 import { baseName } from "@starlight/client";
 import { Icon, Menu, pickerTrigger } from "@starlight/ui";
+import { START_PLACES } from "#renderer/features/projects/start-place.ts";
 import { PLACES } from "./places.ts";
 import type { CopyChoice } from "./use-copy-choice.ts";
 
@@ -39,12 +40,11 @@ export const CopyPicker = ({ choice }: { readonly choice: CopyChoice }) => {
       </Menu.Trigger>
       <Menu.Popup>
         <Menu.RadioGroup value={place} onValueChange={setPlace}>
-          <Menu.RadioItem value="project" icon={PLACES.project.icon}>
-            {PLACES.project.label}
-          </Menu.RadioItem>
-          <Menu.RadioItem value="copy" icon={PLACES.copy.icon}>
-            {PLACES.copy.label}
-          </Menu.RadioItem>
+          {START_PLACES.map((each) => (
+            <Menu.RadioItem key={each} value={each} icon={PLACES[each].icon}>
+              {PLACES[each].label}
+            </Menu.RadioItem>
+          ))}
         </Menu.RadioGroup>
         {place === "copy" && options._tag === "Ready" && base !== null ? (
           <>

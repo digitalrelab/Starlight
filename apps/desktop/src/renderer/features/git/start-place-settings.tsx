@@ -1,4 +1,3 @@
-import type { Project } from "@starlight/client";
 import { useStore } from "@starlight/store";
 import { Item } from "@starlight/ui";
 import { useQuery } from "@tanstack/react-query";
@@ -43,11 +42,11 @@ export const DefaultStartPlace = () => (
   </StartPlaceGroup>
 );
 
-export const ProjectStartPlace = ({ project }: { readonly project: Project }) => {
+export const ProjectStartPlace = ({ projectId }: { readonly projectId: string }) => {
   const { queries } = useStarlight();
-  const { data: options } = useQuery(queries.worktreeOptions(project.id));
-  const fallback = useStore(defaultStartPlace);
-  const setting = projectStartPlace(project.id);
+  const { data: options } = useQuery(queries.worktreeOptions(projectId));
+  const defaultPlace = useStore(defaultStartPlace);
+  const setting = projectStartPlace(projectId);
   const place = useStore(setting);
   if (!options || options._tag === "Unavailable") return null;
   return (
@@ -55,7 +54,7 @@ export const ProjectStartPlace = ({ project }: { readonly project: Project }) =>
       <SettingsSelect
         id={SELECT_ID}
         values={PROJECT_START_PLACES}
-        labels={{ default: `Use default (${LABELS[fallback]})`, ...LABELS }}
+        labels={{ default: `Use default (${LABELS[defaultPlace]})`, ...LABELS }}
         value={place}
         onValueChange={setting.set}
       />

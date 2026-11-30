@@ -2,7 +2,7 @@ import { FolderOpenIcon } from "@hugeicons-pro/core-stroke-rounded";
 import { Button, Icon } from "@starlight/ui";
 import { useQuery } from "@tanstack/react-query";
 import { useStarlight } from "#renderer/lib/context.ts";
-import { SEPARATE_COPY } from "./separate-copy.ts";
+import { PLACES } from "./places.ts";
 import { useShowCopy } from "./use-show-copy.ts";
 
 export const SeparateCopyButton = ({ projectId }: { readonly projectId: string }) => {
@@ -17,7 +17,7 @@ export const SeparateCopyButton = ({ projectId }: { readonly projectId: string }
       onClick={() => show(folder)}
     >
       <Icon icon={FolderOpenIcon} size={14} />
-      {SEPARATE_COPY.label}
+      {PLACES.copy.label}
     </Button>
   ) : null;
 };

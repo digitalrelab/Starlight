@@ -16,7 +16,7 @@ export const projectStartPlace = defineStoredFamily(
 );
 
 export const useStartPlace = (projectId: string): StartPlace => {
-  const fallback = useStore(defaultStartPlace);
+  const defaultPlace = useStore(defaultStartPlace);
   const place = useStore(projectStartPlace(projectId));
-  return place === "default" ? fallback : place;
+  return place === "default" ? defaultPlace : place;
 };
