@@ -75,7 +75,7 @@ export const StepToggle = ({
       >
         <InToggle value>{line}</InToggle>
       </Collapsible.Trigger>
-      <Collapsible.Panel {...(panelClassName && { className: panelClassName })}>{children}</Collapsible.Panel>
+      <Collapsible.Panel className={panelClassName}>{children}</Collapsible.Panel>
     </Collapsible.Root>
   );
 };

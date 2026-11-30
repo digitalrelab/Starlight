@@ -16,7 +16,7 @@ const Trigger = ({ className, ...props }: TriggerProps) => (
 );
 
 interface PanelProps {
-  readonly className?: string;
+  readonly className?: string | undefined;
   readonly children: ReactNode;
 }
 

@@ -3,6 +3,7 @@ import type { ComponentProps, ReactNode } from "react";
 import { cn } from "cn";
 
 const intents = {
+  primary: "bg-brand-bold text-inverse highlighted:bg-brand-bold-hovered",
   ghost: "text-default highlighted:bg-neutral-subtle-hovered",
   secondary:
     "border border-input bg-surface-control text-default shadow-xs highlighted:wash-neutral-subtle-hovered",

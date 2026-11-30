@@ -141,10 +141,7 @@ export const ResultCard = ({ id, result, onAnswer }: Props) => {
               {question.options.map((option, index) => (
                 <Button
                   key={option}
-                  intent={index === 0 ? "ghost" : "secondary"}
-                  className={cn(
-                    index === 0 && "bg-brand-bold text-inverse highlighted:bg-brand-bold-hovered",
-                  )}
+                  intent={index === 0 ? "primary" : "secondary"}
                   onClick={() => onAnswer(option)}
                 >
                   {option}
