@@ -116,10 +116,7 @@ export const ResultCard = ({ id, result, onAnswer }: Props) => {
       aria-labelledby={titleId}
       className="-mx-chat-gutter overflow-clip rounded-xl border border-default bg-surface-raised text-base shadow-xs"
     >
-      <h2
-        id={titleId}
-        className="px-5 pt-4 pb-3.5 text-xl font-semibold text-balance wrap-anywhere select-text"
-      >
+      <h2 id={titleId} className="px-5 pt-4 pb-3.5 font-medium text-balance wrap-anywhere select-text">
         {title}
       </h2>
       {page ? (

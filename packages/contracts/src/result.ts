@@ -41,7 +41,7 @@ export const ResultCheck = Schema.Struct({
   explanation: Schema.optionalKey(Schema.String),
   command: Schema.String,
   output: Schema.String,
-  outcome: Schema.Literals(["passed", "failed", "expectedError"]),
+  outcome: Schema.Literals(["passed", "failed"]),
 });
 export type ResultCheck = typeof ResultCheck.Type;
 

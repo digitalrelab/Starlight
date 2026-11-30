@@ -9,7 +9,7 @@ import { Deferred, Effect, Exit, Option, Stream } from "effect";
 import type { Pool } from "./pool.ts";
 import { failureOf } from "./result.ts";
 import type { SessionMessage } from "./session.ts";
-import { actionOf, editsOf, webLookupOf } from "./actions.ts";
+import { actionOf, editsOf, runsInBackground, webLookupOf } from "./actions.ts";
 import { toolNameOf } from "./tools.ts";
 
 interface ToolUse {
@@ -43,7 +43,7 @@ const toStreamedEvent = (
 
 const outputOf = (content: unknown) => {
   if (typeof content === "string") return content;
-  if (!Array.isArray(content)) return null;
+  if (!Array.isArray(content)) return "";
   return content
     .flatMap((item: { readonly text?: unknown }) => (typeof item.text === "string" ? [item.text] : []))
     .join("\n");
@@ -79,9 +79,8 @@ const toEvents = (
             if (block.type !== "tool_result") return [];
             const failed = block.is_error === true;
             const edits = failed ? [] : editsOf(message.tool_use_result);
-            return [
-              { _tag: "ToolFinished", id: block.tool_use_id, failed, output: outputOf(block.content), edits },
-            ];
+            const output = runsInBackground(message.tool_use_result) ? null : outputOf(block.content);
+            return [{ _tag: "ToolFinished", id: block.tool_use_id, failed, output, edits }];
           }),
     );
   }

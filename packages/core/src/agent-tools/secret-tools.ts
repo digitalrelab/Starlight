@@ -5,6 +5,7 @@ import { type CommandOutput, type CommandResult, CommandRunner } from "#ports.ts
 import { hideSecrets } from "./hide-secrets.ts";
 import { text, tool, ToolFailed } from "./tool.ts";
 
+export const RUN_WITH_SECRETS = "run_with_secrets";
 const TIMEOUT = "10 minutes";
 
 const Secret = Schema.Struct({
@@ -42,7 +43,7 @@ export const makeSecretTools = Effect.gen(function* () {
 
   return [
     tool(
-      "run_with_secrets",
+      RUN_WITH_SECRETS,
       `Run one command that needs secrets, like passwords, tokens or keys. Starlight asks the user for them, gives them only to this command as environment variables, and hides them in its output. They aren't kept, so put steps that need the same secrets in one command. Don't print, encode or save the secrets unless the user asked you to. The command runs in zsh without the user's startup files or any input, and has ${TIMEOUT} to finish. Anything it leaves running is stopped.`,
       Schema.Struct({
         command: Schema.NonEmptyString.annotate({

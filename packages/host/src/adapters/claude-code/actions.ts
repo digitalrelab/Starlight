@@ -48,6 +48,8 @@ export const editsOf = (result: unknown): ReadonlyArray<FileEdit> =>
     },
   });
 
+export const runsInBackground = Schema.is(Schema.Struct({ backgroundTaskId: Schema.String }));
+
 export const webLookupOf = (name: string, input: unknown): Option.Option<WebLookup> =>
   name === WEB_SEARCH
     ? Option.map(decodeSearch(input), ({ query }) => ({ _tag: "Search", queries: [query] }))

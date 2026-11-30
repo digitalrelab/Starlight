@@ -1,6 +1,7 @@
 import { entryName, fileKindOf, type ResultCheck, ResultIcon } from "@starlight/contracts";
 import { Effect, Schema } from "effect";
 import { Projects } from "#projects.ts";
+import type { RecordedCommand } from "#turn-record.ts";
 import { phrase, refOfLink, text, tool, ToolFailed } from "./tool.ts";
 
 const OUTPUT_LIMIT = 4000;
@@ -42,6 +43,9 @@ const Question = Schema.Struct({
     ),
   ),
 });
+
+const listed = (commands: ReadonlyArray<RecordedCommand>) =>
+  commands.map(({ command }) => `- ${command}`).join("\n");
 
 const tail = (output: string) => {
   const trimmed = output.trim();
@@ -111,12 +115,13 @@ export const makeResultTools = Effect.gen(function* () {
               160,
             ),
             command: Schema.NonEmptyString.annotate({
-              description: "The exact command you ran for this check, since your last edit.",
+              description:
+                "The exact command you ran for this check, after your last change. Don't run it in the background.",
             }),
           }),
         ).annotate({
           description:
-            "Checks you ran in this reply: what you changed, and that normal use still works. Starlight adds each one's real output and how it ended. Include checks that failed. A command that ends in an error counts as failed, so to check that something is refused, run a command that succeeds only when it's refused for the right reason.",
+            "Checks you ran in this reply, after everything else: what you changed, and that normal use still works. Starlight adds each one's real output and how it ended. Include checks that failed. A command that ends in an error counts as failed, so to check that something is refused, run a command that succeeds only when it's refused for the right reason.",
         }),
         notChecked: Schema.Array(
           Words(
@@ -146,26 +151,41 @@ export const makeResultTools = Effect.gen(function* () {
         Effect.gen(function* () {
           if (stepId === null)
             return yield* new ToolFailed({ message: "Results can't be shared right now." });
-          const recorded = record.commandsSinceEdit();
+          const recorded = record.commandsSinceChange();
           const proven: Array<ResultCheck> = [];
+          let checkedFrom = Infinity;
           for (const { summary, explanation, command } of checks) {
             const run = recorded.findLast((candidate) => candidate.command === command.trim());
             if (!run) {
-              const known = recorded.map((candidate) => `- ${candidate.command}`).join("\n");
               return yield* new ToolFailed({
-                message: `Starlight has no record of this command finishing since your last edit: ${command}\n\n${
-                  known === ""
-                    ? "No commands have finished since then. Run your checks, then share the result again."
-                    : `Use one of these exactly as written, or run your check again:\n${known}`
+                message: `Starlight didn't record this command since your last change: ${command}\n\n${
+                  recorded.length === 0
+                    ? "Run your checks, then share the result again."
+                    : `Use one of these exactly as written, or run your check again:\n${listed(recorded)}`
                 }`,
               });
             }
+            if (run.output === null) {
+              return yield* new ToolFailed({
+                message: `This command is running in the background, so it can't be a check. Run it normally: ${command}`,
+              });
+            }
+            checkedFrom = Math.min(checkedFrom, run.started);
             proven.push({
               summary,
               explanation,
               command: run.command,
               output: tail(run.output),
               outcome: run.failed ? "failed" : "passed",
+            });
+          }
+          const later = recorded.filter(
+            ({ command, finished }) =>
+              finished > checkedFrom && !proven.some((check) => check.command === command),
+          );
+          if (later.length > 0) {
+            return yield* new ToolFailed({
+              message: `These commands finished after your checks started, so they may have changed something:\n${listed(later)}\n\nRun your checks again, then share the result without running anything else.`,
             });
           }
           const find = (link: string) =>

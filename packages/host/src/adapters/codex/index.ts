@@ -84,7 +84,7 @@ const finishedEventOf = (item: FinishedItem): AgentTurnEvent => {
     const refused = item.type === "dynamicToolCall" && item.success === false;
     const failed = item.status !== "completed" || refused;
     const edits = item.type === "fileChange" && !failed ? editsOf(item.changes) : [];
-    const output = item.type === "commandExecution" ? item.aggregatedOutput : null;
+    const output = item.type === "commandExecution" ? (item.aggregatedOutput ?? "") : null;
     return { _tag: "ToolFinished", id, failed, output, edits };
   }
   if (item.result) return { _tag: "ImageGenerated", id, content: Buffer.from(item.result, "base64") };
