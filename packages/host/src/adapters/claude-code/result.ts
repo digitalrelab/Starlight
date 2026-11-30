@@ -1,4 +1,5 @@
 import type { SDKResultMessage } from "@anthropic-ai/claude-agent-sdk";
+import { AgentTurnFailed } from "@starlight/core";
 
 export const STOPPED = "Claude Code stopped before replying.";
 
@@ -21,4 +22,10 @@ export const hasOverflowed = (message: SDKResultMessage) => {
     default:
       return false;
   }
+};
+
+export const turnFailureOf = (result: SDKResultMessage) => {
+  const message = failureOf(result);
+  const contextFull = hasOverflowed(result) || message.startsWith(CONTEXT_FULL);
+  return new AgentTurnFailed({ message, contextFull });
 };

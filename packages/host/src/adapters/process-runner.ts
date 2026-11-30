@@ -3,18 +3,8 @@ import { type ProcessEnd, ProcessRunner } from "@starlight/core";
 import { Effect, Layer } from "effect";
 import { processTrees } from "./process-tree/index.ts";
 import { STOP_FAILED } from "./process-tree/process-trees.ts";
-import {
-  commandEnv,
-  inShell,
-  keepEnd,
-  NOT_STARTED,
-  type Program,
-  SHELL,
-  startError,
-  startProgram,
-} from "./start-program.ts";
-
-const MERGE_OUTPUT = `exec ${SHELL} -fc "$0" 2>&1`;
+import { commandEnv, inShellWithMergedOutput } from "./shell.ts";
+import { keepEnd, NOT_STARTED, type Program, startError, startProgram } from "./start-program.ts";
 
 const start = (program: Program) => {
   const { root, stop, stopped, ended } = startProgram(program, processTrees.startGuarded);
@@ -49,7 +39,7 @@ export const ProcessRunnerLive = Layer.succeed(ProcessRunner)({
   start: ({ command, directory, env: secrets }) =>
     Effect.flatMap(Effect.interruptible(commandEnv(secrets)), (env) =>
       Effect.try({
-        try: () => start({ ...inShell(MERGE_OUTPUT, command), directory, env }),
+        try: () => start({ ...inShellWithMergedOutput(command), directory, env }),
         catch: startError,
       }),
     ),

@@ -9,6 +9,7 @@ import { toSentText } from "./image-references.ts";
 
 export interface ChatDraft extends DraftImageList {
   readonly text: Store<string>;
+  readonly error: Store<string | null>;
   readonly onLateChange?: () => void;
 }
 
@@ -38,19 +39,23 @@ export const draftStartPick = defineFamily((draftId) =>
 
 const draftText = defineStoredFamily((chatId) => `chat-draft.${chatId}`, anyString, "");
 
+const draftError = defineFamily(() => createStore<string | null>(null));
+
 export const chatDraft = (chatId: string): ChatDraft => ({
   id: chatId,
   text: draftText(chatId),
+  error: draftError(chatId),
   images: draftImageIds(chatId),
 });
 
 const deletions = new Map<string, number>();
 
 export const deleteChatDraft = (chatId: string) => {
-  const { text, images } = chatDraft(chatId);
+  const { text, error, images } = chatDraft(chatId);
   const imageIds = images.get();
   deletions.set(chatId, (deletions.get(chatId) ?? 0) + 1);
   text.set("");
+  error.set(null);
   images.set([]);
   deleteDraftImages(imageIds);
 };

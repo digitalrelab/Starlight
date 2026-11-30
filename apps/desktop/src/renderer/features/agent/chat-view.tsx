@@ -1,7 +1,8 @@
+import { findContextFull } from "@starlight/client";
 import { MediaPlayer } from "@starlight/media-player";
 import { useMutation, useSuspenseQuery } from "@tanstack/react-query";
 import { useNavigate } from "@tanstack/react-router";
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, useState } from "react";
 import { type ChatItem, chatItemLink, chatLink } from "#renderer/features/navigation/chat-links.ts";
 import { entryLink } from "#renderer/features/navigation/entry-links.ts";
 import { useModelChoice } from "#renderer/features/providers/model-choice.ts";
@@ -42,6 +43,10 @@ export const ChatView = ({ chatId, item }: Props) => {
   const composer = useRef<ComposerHandle>(null);
   useMarkRead(id);
 
+  const [dismissedAt, setDismissedAt] = useState<string | null>(null);
+  const fullAt = detail.draft === null ? (findContextFull(detail.messages)?.id ?? null) : null;
+  const freshOffer = fullAt === dismissedAt ? null : fullAt;
+
   const navigate = useNavigate();
   const openLink = (opened: ChatItem) => ({
     ...chatItemLink(detail.chat, opened),
@@ -70,10 +75,18 @@ export const ChatView = ({ chatId, item }: Props) => {
                 messages={detail.messages}
                 draft={detail.draft}
                 queue={detail.queue}
+                fullAt={fullAt}
+                offersFresh={freshOffer !== null}
                 insetClassName={insetClassName}
                 footer={
                   <div className="chat-column pb-6">
-                    <ChatTray chatId={chatId} approvals={detail.approvals} processes={detail.processes} />
+                    <ChatTray
+                      chatId={chatId}
+                      approvals={detail.approvals}
+                      processes={detail.processes}
+                      freshOffer={freshOffer}
+                      onDismissFresh={() => setDismissedAt(fullAt)}
+                    />
                     <ModelComposer
                       ref={composer}
                       projectId={projectId}

@@ -27,7 +27,7 @@ const DISABLED_FEATURES = [
 
 const off = (keys: ReadonlyArray<string>) => Object.fromEntries(keys.map((key) => [key, false]));
 
-export const findExecutable = findCommand("codex", [".local/bin/codex"]);
+export const findExecutable = findCommand("codex");
 
 export interface Connection {
   readonly server: AppServer;

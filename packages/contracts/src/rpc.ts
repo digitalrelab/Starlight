@@ -452,6 +452,10 @@ export class HostRpcs extends RpcGroup.make(
     payload: { chatId: ChatId },
     error: Schema.Union([ChatNotFound, ChatBusy, ModelUnavailable]),
   }),
+  Rpc.make("ContinueFresh", {
+    payload: { chatId: ChatId },
+    error: Schema.Union([ChatNotFound, ChatBusy, ModelUnavailable]),
+  }),
   Rpc.make("FindUnsavedChats", {
     payload: { chatIds: Schema.Array(ChatId) },
     success: Schema.Array(ChatId),

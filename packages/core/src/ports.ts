@@ -266,24 +266,24 @@ export interface ProjectCopy extends Worktree {
   readonly projectId: ProjectId;
 }
 
-export interface MergedPullRequest extends Pick<PullRequest, "number" | "branch"> {
+export interface CopyPullRequest extends Pick<PullRequest, "number" | "branch" | "state"> {
   readonly target: string;
   readonly commits: ReadonlyArray<string>;
 }
 
-export class MergedPullRequestStore extends Context.Service<
-  MergedPullRequestStore,
+export class CopyPullRequestStore extends Context.Service<
+  CopyPullRequestStore,
   {
-    readonly list: (copy: ProjectId) => Effect.Effect<ReadonlyArray<MergedPullRequest>>;
-    readonly add: (copy: ProjectId, pullRequests: ReadonlyArray<MergedPullRequest>) => Effect.Effect<boolean>;
+    readonly list: (copy: ProjectId) => Effect.Effect<ReadonlyArray<CopyPullRequest>>;
+    readonly save: (copy: ProjectId, pullRequests: ReadonlyArray<CopyPullRequest>) => Effect.Effect<boolean>;
   }
->()("@starlight/core/MergedPullRequestStore") {}
+>()("@starlight/core/CopyPullRequestStore") {}
 
 export interface CopyHistory extends Pick<Worktree, "base" | "start"> {
-  readonly merged: ReadonlyArray<MergedPullRequest>;
+  readonly pullRequests: ReadonlyArray<CopyPullRequest>;
 }
 
-export interface FoundPullRequest extends Omit<PullRequest, "notice">, MergedPullRequest {
+export interface FoundPullRequest extends Omit<PullRequest, "notice">, CopyPullRequest {
   readonly notices: Readonly<Record<PullRequestNotice, boolean>>;
 }
 
@@ -744,9 +744,14 @@ export type AgentTurnEvent =
   | CompactionPart
   | { readonly _tag: "SessionOpened"; readonly session: string };
 
-export class AgentTurnFailed extends Data.TaggedError("AgentTurnFailed")<{ readonly message: string }> {
+export class AgentTurnFailed extends Data.TaggedError("AgentTurnFailed")<{
+  readonly message: string;
+  readonly contextFull?: boolean;
+}> {
   static from = (cause: unknown) =>
-    new AgentTurnFailed({ message: cause instanceof Error ? cause.message : String(cause) });
+    cause instanceof AgentTurnFailed
+      ? cause
+      : new AgentTurnFailed({ message: cause instanceof Error ? cause.message : String(cause) });
 }
 
 export interface AgentGeneration {
@@ -918,6 +923,11 @@ export interface ShellCommand extends CommandLimits {
   readonly command: string;
   readonly env: Readonly<Record<string, Redacted.Redacted>>;
 }
+
+export class CommandShell extends Context.Service<
+  CommandShell,
+  { readonly name: string; readonly readVariable: (name: string) => string }
+>()("@starlight/core/CommandShell") {}
 
 export interface CommandOutput {
   readonly text: string;

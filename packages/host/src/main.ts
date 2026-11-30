@@ -33,6 +33,7 @@ import { RenditionsLive } from "./adapters/renditions.ts";
 import { Desktop, DesktopLive } from "./adapters/desktop.ts";
 import { LocalServersLive } from "./adapters/local-servers.ts";
 import { makeLocalSource } from "./adapters/local-source/index.ts";
+import { CommandShellLive } from "./adapters/shell.ts";
 import { SqliteLive } from "./adapters/sqlite/index.ts";
 import { HostServerLive } from "./rpc/server.ts";
 import { type MainPortLike, serve } from "./rpc/transport.ts";
@@ -112,6 +113,7 @@ const HostLive = CoreLive.pipe(
       IdGeneratorLive,
       ChatFileStoreLive(chatFilesDir),
       CommandRunnerLive,
+      CommandShellLive,
       FileTokensLive(fileKey),
       GitHubPullRequestsLive,
       LocalServersLive,

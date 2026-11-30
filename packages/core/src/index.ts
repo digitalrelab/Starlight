@@ -18,13 +18,13 @@ import { Chats } from "./chats.ts";
 import { Cleanups } from "./cleanups.ts";
 import { Comparisons } from "./comparisons.ts";
 import { CopyHeads } from "./copy-heads.ts";
+import { CopyPullRequests } from "./copy-pull-requests.ts";
 import { Entries } from "./entries.ts";
 import { FavoriteFollowerLive, Favorites } from "./favorites.ts";
 import { Files } from "./files.ts";
 import { IndexerLive } from "./indexer.ts";
 import { Links } from "./links.ts";
 import { MediaLibrary } from "./media.ts";
-import { MergedPullRequests } from "./merged-pull-requests.ts";
 import { NotesFolders } from "./notes-folders.ts";
 import { Processes } from "./processes.ts";
 import { Projects } from "./projects.ts";
@@ -49,7 +49,7 @@ export * from "./chat-notes.ts";
 export * from "./chat-titles.ts";
 export * from "./chats.ts";
 export * from "./comparisons.ts";
-export * from "./continuation.ts";
+export { continuationOf } from "./continuation.ts";
 export * from "./entries.ts";
 export * from "./favorites.ts";
 export * from "./files.ts";
@@ -95,7 +95,7 @@ export const CoreLive = Layer.mergeAll(
     ),
   ),
   Layer.provideMerge(
-    Layer.mergeAll(ChatFiles.layer, Entries.layer, MergedPullRequests.layer, References.layer),
+    Layer.mergeAll(ChatFiles.layer, CopyPullRequests.layer, Entries.layer, References.layer),
   ),
   Layer.provideMerge(Links.layer),
   Layer.provideMerge(Files.layer),
