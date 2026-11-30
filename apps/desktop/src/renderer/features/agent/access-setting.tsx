@@ -35,7 +35,7 @@ export const AccessSetting = () => {
         onOpenChange={setConfirming}
         action="Allow full access"
         subject="All chats and projects"
-        message="Agents can change or delete any of your files and run any command without asking, even outside your projects. Anything waiting for your OK will be allowed."
+        message="Agents can change or delete any of your files and run any command, even outside your projects. They’ll only ask for secrets. Anything else waiting for your OK will be allowed."
         icon={Alert02Icon}
         onConfirm={() => setAccess("full")}
       />
