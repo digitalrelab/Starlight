@@ -25,6 +25,7 @@ import { referenceGroups } from "#renderer/features/references/mention-group.tsx
 import { referenceLinks } from "#renderer/features/references/reference-link.tsx";
 import { RetrySetupButton } from "#renderer/features/worktrees/retry-setup-button.tsx";
 import { keepMounted } from "#renderer/lib/keep-mounted.ts";
+import { ContinueFreshButton } from "./continue-fresh-button.tsx";
 import { EditedFiles } from "./edited-files.tsx";
 import { generatedImages } from "./generated-image.tsx";
 import { mediaEmbeds } from "./media-embed.tsx";
@@ -64,6 +65,7 @@ interface RowProps {
   readonly steering: boolean;
   readonly steered: boolean;
   readonly retryable: boolean;
+  readonly continuable: boolean;
   readonly onOpen: (item: ChatItem) => void;
   readonly onEdit: (returned: ReturnedMessage) => void;
 }
@@ -79,6 +81,7 @@ const Row = memo(
     steering,
     steered,
     retryable,
+    continuable,
     onOpen,
     onEdit,
   }: RowProps) => {
@@ -117,6 +120,11 @@ const Row = memo(
         />
         {pending ? null : <EditedFiles message={message} onOpen={onOpen} />}
         {retryable ? <RetrySetupButton chatId={chatId} /> : null}
+        {continuable ? (
+          <ContinueFreshButton chatId={chatId} className="self-start">
+            Continue with fresh context
+          </ContinueFreshButton>
+        ) : null}
       </>
     );
   },
@@ -146,6 +154,8 @@ interface Props {
   readonly messages: ReadonlyArray<ChatMessage>;
   readonly draft: Draft | null;
   readonly queue: ChatQueue;
+  readonly fullAt: string | null;
+  readonly offersFresh: boolean;
   readonly insetClassName: string;
   readonly footer: ReactNode;
   readonly onOpen: (item: ChatItem) => void;
@@ -159,6 +169,8 @@ export const Transcript = ({
   messages,
   draft,
   queue,
+  fullAt,
+  offersFresh,
   insetClassName,
   footer,
   onOpen,
@@ -262,7 +274,9 @@ export const Transcript = ({
                   )}
                   style={{ transform: `translateY(${row.start}px)` }}
                 >
-                  {queue.paused && row.index === steeringEnd ? <QueuePaused chatId={chat.id} /> : null}
+                  {queue.paused && row.index === steeringEnd ? (
+                    <QueuePaused chatId={chat.id} resumable={fullAt === null} />
+                  ) : null}
                   <Row
                     chatId={chat.id}
                     projectId={chat.projectId}
@@ -273,6 +287,7 @@ export const Transcript = ({
                     steering={queued && row.index < steeringEnd}
                     steered={draft?.steeredIds.includes(message.id) ?? false}
                     retryable={needsSetup && message.id === lastId}
+                    continuable={!offersFresh && message.id === fullAt}
                     onOpen={onOpen}
                     onEdit={onEdit}
                   />

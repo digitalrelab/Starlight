@@ -548,6 +548,9 @@ const createMutations = (
 
   retrySetup: () => mutationOptions({ mutationFn: (chatId: string) => client.chats.retrySetup(chatId) }),
 
+  continueFresh: () =>
+    mutationOptions({ mutationFn: (chatId: string) => client.chats.continueFresh(chatId) }),
+
   clearRenditions: () =>
     mutationOptions({
       mutationFn: () => client.disk.clearRenditions(),

@@ -1,4 +1,10 @@
-import { type ChatMessage, isCompacting, isCreatingPage, type MessagePart } from "@starlight/client";
+import {
+  type ChatMessage,
+  isCompacting,
+  isCreatingPage,
+  isStartingFresh,
+  type MessagePart,
+} from "@starlight/client";
 import { type LinkGroups, Markdown } from "@starlight/markdown";
 import { useStore } from "@starlight/store";
 import { cn } from "@starlight/ui";
@@ -7,6 +13,7 @@ import { renderReference } from "#renderer/features/references/reference-link.ts
 import { Activity } from "./activity.tsx";
 import type { RenderImage } from "./chat-image.ts";
 import { Compaction } from "./compaction.tsx";
+import { FreshContext } from "./fresh-context.tsx";
 import { MESSAGE_TEXT, textOf } from "./message-text.ts";
 import type { RenderPage } from "./pages/page-card.tsx";
 import type { ProcessEndedPart } from "./processes/process-ended.tsx";
@@ -49,6 +56,7 @@ const Pause = ({ last, anyRunning }: PauseProps) => {
     last === undefined ||
     last._tag === "ProcessEnded" ||
     last._tag === "Compaction" ||
+    last._tag === "FreshContext" ||
     (last._tag === "Image" && last.state._tag !== "Generating") ||
     last._tag === "Page" ||
     ((last._tag === "Text" || isSetup(last)) && quiet);
@@ -96,6 +104,8 @@ const ReplyPart = ({
       return renderProcessEnded?.(part);
     case "Compaction":
       return <Compaction id={id} status={part.status} />;
+    case "FreshContext":
+      return <FreshContext id={id} status={part.status} />;
     case "Subagent":
       return null;
     case "Stopped":
@@ -115,7 +125,9 @@ const Reply = ({ id, parts, pending, ...renderers }: ReplyProps) => {
   const showsThinking = useStore(thinking) === "show";
   const shown = showsThinking ? parts : parts.filter((part) => part._tag !== "Thinking");
   const blocks = blocksOf(shown);
-  const anyRunning = shown.some((part) => isRunning(part) || isCreatingPage(part) || isCompacting(part));
+  const anyRunning = shown.some(
+    (part) => isRunning(part) || isCreatingPage(part) || isCompacting(part) || isStartingFresh(part),
+  );
   return (
     <div className="flex flex-col gap-chat-block">
       {blocks.map((block) => {

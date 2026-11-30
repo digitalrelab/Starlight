@@ -251,7 +251,19 @@ export const SqliteChatStoreLive = Layer.effect(ChatStore)(
         ),
       remove: (id) => sql`DELETE FROM chats WHERE id = ${id}`.pipe(Effect.asVoid, Effect.orDie),
       saveSession: (id, session) =>
-        sql`UPDATE chats SET session = ${session} WHERE id = ${id}`.pipe(Effect.asVoid, Effect.orDie),
+        sql
+          .withTransaction(
+            Effect.gen(function* () {
+              yield* sql`
+                INSERT INTO cleanups (kind, target)
+                SELECT provider || '-session', session FROM chats
+                WHERE id = ${id} AND session IS NOT NULL AND session IS NOT ${session}
+                ON CONFLICT DO NOTHING
+              `;
+              yield* sql`UPDATE chats SET session = ${session} WHERE id = ${id}`;
+            }),
+          )
+          .pipe(Effect.orDie),
     });
   }),
 );
