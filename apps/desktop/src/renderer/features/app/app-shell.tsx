@@ -1,5 +1,5 @@
 import { Add01Icon, Search01Icon } from "@hugeicons-pro/core-stroke-rounded";
-import { Card, IconButton } from "@starlight/ui";
+import { Card, IconButton, ResizeHandle } from "@starlight/ui";
 import { type ReactNode, useId, useState } from "react";
 import {
   COMMAND_PALETTE_SHORTCUT,
@@ -10,7 +10,6 @@ import {
 import { HistoryControls } from "#renderer/features/history/history-controls.tsx";
 import { PageHeaderHost } from "#renderer/features/shell/page-header.tsx";
 import { SidebarSlot } from "#renderer/features/shell/sidebar.tsx";
-import { SidebarResizer } from "./sidebar-resizer.tsx";
 import { useSidebarWidth } from "./sidebar-width.ts";
 
 export const AppShell = ({ children }: { readonly children: ReactNode }) => {
@@ -48,7 +47,12 @@ export const AppShell = ({ children }: { readonly children: ReactNode }) => {
           <SidebarSlot.Target value={sidebar}>{children}</SidebarSlot.Target>
         </PageHeaderHost>
       </Card>
-      <SidebarResizer controls={sidebarId} label="Resize sidebar" {...width} />
+      <ResizeHandle
+        controls={sidebarId}
+        label="Resize sidebar"
+        className="my-2 -mr-1 w-2 app-no-drag"
+        {...width}
+      />
     </div>
   );
 };

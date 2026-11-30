@@ -67,38 +67,30 @@ export const useResize = (
   } as const;
 };
 
-export interface ResizablePane extends Resizable {
+export interface ResizeHandleProps extends Resizable {
   readonly controls: string;
+  readonly className?: string;
 }
 
-export const usePaneResize = ({ controls, ...resizable }: ResizablePane) => {
+export const ResizeHandle = ({ controls, className, ...resizable }: ResizeHandleProps) => {
   const separator = useResize(resizable, (size) => {
     const pane = document.getElementById(controls);
     if (pane) pane.style.width = `${size}px`;
   });
-  return { ...separator, "aria-controls": controls };
-};
-
-export const ResizeHandle = (pane: ResizablePane) => {
-  const separator = usePaneResize(pane);
 
   return (
-    <div className="relative w-2 shrink-0">
-      <div
-        {...separator}
-        className="peer absolute inset-y-0 left-1/2 w-3 -translate-x-1/2 cursor-col-resize touch-none outline-none"
-      />
-      <div
-        aria-hidden
-        className={cn(
-          "pointer-events-none absolute inset-y-2 left-1/2 w-0.5 -translate-x-1/2 rounded-full",
-          "bg-linear-to-b from-transparent via-(--border-color-brand) to-transparent",
-          "opacity-0 transition-opacity duration-150",
-          "peer-hover:opacity-100 peer-hover:delay-300",
-          "peer-focus-visible:opacity-100 peer-focus-visible:delay-0",
-          "peer-data-dragging:opacity-100 peer-data-dragging:delay-0",
-        )}
-      />
-    </div>
+    <div
+      {...separator}
+      aria-controls={controls}
+      className={cn(
+        "relative z-10 -ml-1 w-3 shrink-0 cursor-col-resize touch-none outline-none",
+        "after:absolute after:inset-y-0 after:left-1 after:-ml-px after:w-px after:bg-(--text-color-subtlest) after:mask-y-from-75%",
+        "after:opacity-0 after:transition-opacity after:duration-150",
+        "hover:after:opacity-100 hover:after:delay-150",
+        "focus-visible:after:bg-(--border-color-brand) focus-visible:after:opacity-100",
+        "data-dragging:after:opacity-100 data-dragging:after:transition-none",
+        className,
+      )}
+    />
   );
 };
