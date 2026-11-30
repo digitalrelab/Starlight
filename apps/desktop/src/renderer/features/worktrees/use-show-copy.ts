@@ -1,6 +1,8 @@
 import { useMutation } from "@tanstack/react-query";
 import { useStarlight } from "#renderer/lib/context.ts";
 
+export const SHOW_COPY_LABEL = "Show in Finder";
+
 export const useShowCopy = () => {
   const { mutations } = useStarlight();
   return useMutation({

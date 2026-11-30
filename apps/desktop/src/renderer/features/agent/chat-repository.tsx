@@ -31,9 +31,9 @@ export const ChatRepository = ({ chat, workingProjectId, repository }: Props) =>
   const found = current?.id === id ? current : null;
   const loading = current === undefined;
   const missing = loading ? null : "Can’t find this repository";
+  const problem = found ? problemOf(found) : missing;
   const copyId = copyIdOf(chat);
-  const place = copyId === null ? null : PLACES.copy.label;
-  const detail = (found ? problemOf(found) : missing) ?? place;
+  const detail = problem ?? (copyId === null ? null : PLACES.copy.label);
   const head = useChatHead(chat.id) ?? found?.head;
 
   return (
