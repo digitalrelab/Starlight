@@ -1,12 +1,13 @@
-import type { Conversion, ConversionRequest } from "./convert-image-worker.ts";
+import type { Conversion, ConversionReply, ConversionRequest } from "./convert-image-worker.ts";
 
-type Reply = { readonly converted: Blob | null } | { readonly error: unknown };
+const FAILED = "Can’t convert this image.";
 
 let shared: Worker | undefined;
 
 const openWorker = () => {
   const worker = new Worker(new URL("./convert-image-worker.ts", import.meta.url), { type: "module" });
   worker.addEventListener("error", () => {
+    worker.terminate();
     shared = undefined;
   });
   return worker;
@@ -18,8 +19,8 @@ const request = (conversion: Conversion) =>
     const { port1, port2 } = new MessageChannel();
     const finished = new AbortController();
     const { signal } = finished;
-    worker.addEventListener("error", () => reject(new Error("Can’t convert this image.")), { signal });
-    port1.onmessage = ({ data }: MessageEvent<Reply>) => {
+    worker.addEventListener("error", () => reject(new Error(FAILED)), { signal });
+    port1.onmessage = ({ data }: MessageEvent<ConversionReply>) => {
       finished.abort();
       port1.close();
       if ("error" in data) reject(data.error);
@@ -33,6 +34,6 @@ export const shrinkImage = (image: Blob, options: ImageEncodeOptions, maxEdge: n
 
 export const convertImage = async (image: Blob, options: ImageEncodeOptions, maxEdge = Infinity) => {
   const converted = await request({ image, options, maxEdge, onlyIfLarger: false });
-  if (!converted) throw new Error("Can’t convert this image.");
+  if (!converted) throw new Error(FAILED);
   return converted;
 };

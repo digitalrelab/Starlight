@@ -681,9 +681,9 @@ export class Chats extends Context.Service<
           }),
         );
 
-      const compose = Effect.fnUntraced(function* (chatId: ChatId, { text, images: contents }: ChatPrompt) {
-        const added = yield* images.addFromUser(chatId, contents);
-        return { id: yield* ids.next, parts: partsOf(text, added) } satisfies NewMessage;
+      const compose = Effect.fnUntraced(function* (chatId: ChatId, prompt: ChatPrompt) {
+        const added = yield* images.addFromUser(chatId, prompt.images);
+        return { id: yield* ids.next, parts: partsOf(prompt.text, added) } satisfies NewMessage;
       });
 
       const sendNow = Effect.fnUntraced(function* (id: ChatId, message: NewMessage, model: ModelChoice) {

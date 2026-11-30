@@ -9,6 +9,8 @@ export interface ConversionRequest extends Conversion {
   readonly port: MessagePort;
 }
 
+export type ConversionReply = { readonly converted: Blob | null } | { readonly error: unknown };
+
 const convert = async ({ image, options, maxEdge, onlyIfLarger }: Conversion) => {
   const bitmap = await createImageBitmap(image);
   try {
@@ -30,6 +32,6 @@ const convert = async ({ image, options, maxEdge, onlyIfLarger }: Conversion) =>
 
 self.onmessage = ({ data: { port, ...conversion } }: MessageEvent<ConversionRequest>) =>
   convert(conversion).then(
-    (converted) => port.postMessage({ converted }),
-    (error: unknown) => port.postMessage({ error }),
+    (converted) => port.postMessage({ converted } satisfies ConversionReply),
+    (error: unknown) => port.postMessage({ error } satisfies ConversionReply),
   );

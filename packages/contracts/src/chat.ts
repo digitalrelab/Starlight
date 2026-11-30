@@ -49,7 +49,6 @@ export const isChatImageType = Schema.is(ChatImageType);
 
 export const MAX_PROMPT_IMAGES = 10;
 export const MAX_AGENT_IMAGE_BYTES = 3.75 * 1024 ** 2;
-
 export const MAX_PREVIEW_BYTES = 512 * 1024;
 
 const imageBytes = (limit: number) =>
