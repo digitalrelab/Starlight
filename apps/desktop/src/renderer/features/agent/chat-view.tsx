@@ -95,6 +95,7 @@ export const ChatView = ({ chatId, item }: Props) => {
                   returnToDraft(chatDraft(chatId), text, imageIds);
                   composer.current?.focus();
                 }}
+                onQuote={(markdown) => composer.current?.quote(markdown)}
                 ref={transcript}
               />
             </PendingApprovals>

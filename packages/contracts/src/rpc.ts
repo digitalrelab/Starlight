@@ -439,6 +439,11 @@ export class HostRpcs extends RpcGroup.make(
     success: EntryRef,
     error: Schema.Union([ChatImageError, DirectoryError]),
   }),
+  Rpc.make("SaveChatNote", {
+    payload: { chatId: ChatId, root: EntryRef, title: Schema.String, text: Schema.NonEmptyString },
+    success: EntryRef,
+    error: Schema.Union([ChatNotFound, DirectoryError]),
+  }),
   Rpc.make("GetChatEdits", {
     payload: { chatId: ChatId, messageId: Schema.String, file: EntryRef },
     success: Schema.Array(Hunk),

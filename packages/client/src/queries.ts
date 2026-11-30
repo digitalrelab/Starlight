@@ -410,6 +410,12 @@ const providerSetup = (
     onSettled: () => queryClient.invalidateQueries(queries.agentProviders()),
   });
 
+interface ChatNote {
+  readonly root: EntryRef;
+  readonly title: string;
+  readonly text: string;
+}
+
 interface ChatDeletion {
   readonly chatIds: ReadonlyArray<string>;
   readonly discard: ReadonlyArray<string>;
@@ -589,6 +595,11 @@ const createMutations = (client: StarlightClient, queryClient: QueryClient, quer
     mutationOptions({
       mutationKey: ["saveChatImage", chatId, image],
       mutationFn: (directory: EntryRef) => client.chats.saveImage(chatId, image, directory),
+    }),
+
+  saveChatNote: (chatId: string) =>
+    mutationOptions({
+      mutationFn: ({ root, title, text }: ChatNote) => client.chats.saveNote(chatId, root, title, text),
     }),
 
   deleteChats: () =>

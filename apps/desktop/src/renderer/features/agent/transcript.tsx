@@ -30,6 +30,7 @@ import { mediaEmbeds } from "./media-embed.tsx";
 import { Message } from "./message.tsx";
 import { ProcessEnded } from "./processes/process-ended.tsx";
 import { QueuedMessageActions, QueuePaused, type ReturnedMessage } from "./queued-message.tsx";
+import { SelectionBar } from "./selection-bar.tsx";
 import { sentImageLinks, SentImages } from "./sent-image.tsx";
 import { SteerStatus } from "./steer-status.tsx";
 import { TranscriptToggle } from "./use-transcript-panel.ts";
@@ -144,6 +145,7 @@ interface Props {
   readonly footer: ReactNode;
   readonly onOpen: (item: ChatItem) => void;
   readonly onEdit: (returned: ReturnedMessage) => void;
+  readonly onQuote: (markdown: string) => void;
   readonly ref: Ref<TranscriptHandle>;
 }
 
@@ -156,6 +158,7 @@ export const Transcript = ({
   footer,
   onOpen,
   onEdit,
+  onQuote,
   ref,
 }: Props) => {
   const viewport = useRef<HTMLDivElement>(null);
@@ -225,7 +228,7 @@ export const Transcript = ({
         footer={<div className={insetClassName}>{footer}</div>}
         onScroll={recordScrollTop}
       >
-        <div className="chat-column">
+        <div className="relative chat-column">
           <div
             className="relative mx-chat-gutter overflow-y-clip"
             style={{ height: virtualizer.getTotalSize() }}
@@ -266,6 +269,7 @@ export const Transcript = ({
               );
             })}
           </div>
+          <SelectionBar chat={chat} transcript={viewport} onQuote={onQuote} />
         </div>
       </ScrollArea>
     </TranscriptToggle>

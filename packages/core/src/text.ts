@@ -14,7 +14,7 @@ const joined = (first: Uint8Array, second: Uint8Array) => {
 
 export const decodeText = (bytes: Uint8Array) => Stream.mkString(Stream.decodeText(Stream.succeed(bytes)));
 
-const encodeText = (text: string) =>
+export const encodeText = (text: string) =>
   Stream.runFold(Stream.encodeText(Stream.succeed(text)), () => new Uint8Array(), joined);
 
 export const decodeLossless = Effect.fnUntraced(function* (bytes: Uint8Array) {
