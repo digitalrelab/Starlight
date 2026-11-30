@@ -10,7 +10,6 @@ const OVERSCAN = 10;
 interface ListRow {
   readonly key: string;
   readonly height: number;
-  readonly glides: boolean;
   readonly content: ReactNode;
 }
 
@@ -51,7 +50,7 @@ export const VisibleRows = ({ rows, viewport, ...props }: Props) => {
             className="absolute inset-x-0 flex flex-col justify-end"
             style={{ top: start - scrollMargin, height: size }}
             onFocus={() => setFocused(row.key)}
-            {...(row.glides ? glideId(row.key) : {})}
+            {...glideId(row.key)}
           >
             {row.content}
           </div>

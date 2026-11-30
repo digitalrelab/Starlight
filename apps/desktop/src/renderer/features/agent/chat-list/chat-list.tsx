@@ -13,16 +13,18 @@ import { createSelection, onSelectionKey } from "#renderer/lib/selection.ts";
 import { useLatest } from "#renderer/lib/use-latest.ts";
 import { useNow } from "#renderer/lib/use-now.ts";
 import { ChatItem } from "./chat-item.tsx";
+import { groupChats } from "./chat-groups.ts";
 import type { ChatListItem } from "./chat-items.ts";
 import { DraftChatItem } from "./draft-chat-item.tsx";
 import { type RowActions, type RowSelectionOptions, useRowSelection } from "./row-selection.tsx";
 import { useHeldOrder } from "./use-held-order.ts";
+import { useKeptStatus } from "./use-kept-status.ts";
 import { VisibleRows } from "./visible-rows.tsx";
 
 const ROW_HEIGHT = 32;
 const DETAILED_ROW_HEIGHT = 48;
 const HEADING_HEIGHT = 28;
-const TITLE = "Chats";
+const GROUP_GAP = 8;
 
 interface ChatRowProps extends RowSelectionOptions {
   readonly chat: ChatSummary;
@@ -69,10 +71,10 @@ interface Props {
 export const ChatList = ({ viewport, items: latest, repositoryName, pullRequests }: Props) => {
   const detailed = repositoryName !== undefined;
   const [selection] = useState(createSelection);
-  const { items, onPointerOver } = useHeldOrder(latest, selection);
   const now = useNow(MINUTE_MS);
   const confirmDeleteChats = useConfirmDeleteChats();
   const openId = useOpenChatOrDraftId();
+  const { items, onPointerOver } = useHeldOrder(useKeptStatus(latest, openId), selection);
   const ids = items.map(({ id }) => id);
   useLayoutEffect(() => selection.setItems(ids), [selection, ids]);
 
@@ -91,20 +93,23 @@ export const ChatList = ({ viewport, items: latest, repositoryName, pullRequests
     confirmDeleteChats({ chatIds: idsOf("chat"), draftIds: idsOf("draft") });
   };
 
-  const menu = {
-    label: `${TITLE} actions`,
+  const menuFor = (title: string, targets: ReadonlyArray<ChatListItem>) => ({
+    label: `${title} actions`,
     items: (
       <>
-        <Menu.Item icon={CheckmarkCircle02Icon} onClick={selection.selectAll}>
+        <Menu.Item
+          icon={CheckmarkCircle02Icon}
+          onClick={() => selection.selectAll(targets.map(({ id }) => id))}
+        >
           Select All
         </Menu.Item>
         <Menu.Separator />
-        <Menu.Item icon={Delete02Icon} onClick={() => confirmDelete(items)}>
+        <Menu.Item icon={Delete02Icon} onClick={() => confirmDelete(targets)}>
           Delete All
         </Menu.Item>
       </>
     ),
-  };
+  });
 
   const actions = useStableActions({
     select: (id, modifiers) => {
@@ -126,19 +131,23 @@ export const ChatList = ({ viewport, items: latest, repositoryName, pullRequests
     actions.deleteSelected();
   };
 
-  const rows = [
+  const rows = groupChats(items).flatMap((group, index) => [
     {
-      key: "heading",
-      height: HEADING_HEIGHT,
-      glides: false,
-      content: <NavHeading title={TITLE} menu={menu} />,
+      key: `group:${group.id}`,
+      height: index === 0 ? HEADING_HEIGHT : HEADING_HEIGHT + GROUP_GAP,
+      content: (
+        <NavHeading
+          title={group.title}
+          count={group.counted ? group.items.length : undefined}
+          menu={menuFor(group.title, group.items)}
+        />
+      ),
     },
-    ...items.map((item) => {
+    ...group.items.map((item) => {
       const options = { selection, actions, open: item.id === openId };
       return {
         key: item.id,
         height: detailed ? DETAILED_ROW_HEIGHT : ROW_HEIGHT,
-        glides: true,
         content:
           item.kind === "chat" ? (
             <ChatRow
@@ -153,7 +162,7 @@ export const ChatList = ({ viewport, items: latest, repositoryName, pullRequests
           ),
       };
     }),
-  ];
+  ]);
 
   return items.length > 0 ? (
     <VisibleRows rows={rows} viewport={viewport} onKeyDown={onKeyDown} onPointerOver={onPointerOver} />

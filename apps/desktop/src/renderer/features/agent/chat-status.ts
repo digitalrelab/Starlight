@@ -11,6 +11,13 @@ export type AttentionStatus = Exclude<ActiveStatus, "replying">;
 
 const MOST_URGENT_FIRST: ReadonlyArray<ActiveStatus> = ["waiting", "failed", "unread", "replying"];
 
+const URGENCY: ReadonlyArray<ChatStatus> = [...MOST_URGENT_FIRST, "idle"];
+
+export const compareUrgency = (a: ChatStatus, b: ChatStatus) => URGENCY.indexOf(a) - URGENCY.indexOf(b);
+
+export const needsAttention = (status: ChatStatus): status is AttentionStatus =>
+  status !== "idle" && status !== "replying";
+
 export const mostUrgent = (statuses: ReadonlyArray<ChatStatus | undefined>) =>
   MOST_URGENT_FIRST.find((status) => statuses.includes(status));
 

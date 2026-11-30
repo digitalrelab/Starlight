@@ -1,15 +1,20 @@
 import { type PointerEvent as ReactPointerEvent, useEffect, useEffectEvent, useRef, useState } from "react";
+import { compareUrgency } from "#renderer/features/agent/chat-status.ts";
 import type { SelectionStore } from "#renderer/lib/selection.ts";
 import type { ChatListItem } from "./chat-items.ts";
 
+type Place = Pick<ChatListItem, "status" | "at">;
+
 export const useHeldOrder = (items: ReadonlyArray<ChatListItem>, selection: SelectionStore) => {
-  const [held, setHeld] = useState<ReadonlyMap<string, number> | null>(null);
+  const [held, setHeld] = useState<ReadonlyMap<string, Place> | null>(null);
   const hovered = useRef(false);
   const lastInside = useRef<Event>(null);
 
   const update = useEffectEvent(() => {
     const holding = hovered.current || selection.selectedCount() > 0;
-    setHeld((current) => (holding ? (current ?? new Map(items.map(({ id, at }) => [id, at]))) : null));
+    setHeld((current) =>
+      holding ? (current ?? new Map(items.map(({ id, status, at }) => [id, { status, at }]))) : null,
+    );
   });
 
   useEffect(() => selection.subscribe(() => update()), [selection]);
@@ -30,10 +35,10 @@ export const useHeldOrder = (items: ReadonlyArray<ChatListItem>, selection: Sele
     };
   }, []);
 
-  const timeOf = ({ id, at }: ChatListItem) => held?.get(id) ?? at;
-
   return {
-    items: items.toSorted((a, b) => timeOf(b) - timeOf(a)),
+    items: items
+      .map((item): ChatListItem => ({ ...item, ...held?.get(item.id) }))
+      .toSorted((a, b) => compareUrgency(a.status, b.status) || b.at - a.at),
     onPointerOver: ({ nativeEvent }: ReactPointerEvent) => {
       lastInside.current = nativeEvent;
     },

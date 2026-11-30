@@ -21,8 +21,8 @@ export const DraftChatItem = ({ draft, detailed, rowSelection }: Props) => {
 
   return (
     <NavItem
-      mark={detailed ? undefined : <DraftGlyph />}
-      detail={detailed ? <RowDetail {...DRAFT} /> : undefined}
+      icon={<DraftGlyph />}
+      detail={detailed ? <RowDetail label={DRAFT.label} /> : undefined}
       render={<Link {...newChatLink(projectId, id)} />}
       menu={{
         label: "Draft actions",

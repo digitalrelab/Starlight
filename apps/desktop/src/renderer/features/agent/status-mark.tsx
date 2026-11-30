@@ -1,30 +1,34 @@
 import { cn, CornerDot, Icon } from "@starlight/ui";
 import type { ActiveStatus, AttentionStatus } from "./chat-status.ts";
-import { FAILED, WAITING } from "./status-looks.ts";
+import { FAILED, STATUS_LABELS, WAITING } from "./status-looks.ts";
 
 const UNREAD = "bg-selected-bold";
 
-interface DotProps {
+const SPINNER =
+  "size-3 animate-spin border-[1.5px] border-current/25 border-t-current text-subtle motion-reduce:animate-none";
+
+interface RoundProps {
   readonly label: string;
   readonly className: string;
 }
 
-const Dot = ({ label, className }: DotProps) => (
+const Round = ({ label, className }: RoundProps) => (
   <span role="img" aria-label={label} className="grid size-4 place-items-center">
-    <span className={cn("size-2 rounded-full", className)} />
+    <span className={cn("rounded-full", className)} />
   </span>
 );
 
 export const StatusMark = ({ status }: { readonly status: ActiveStatus }) => {
+  const label = STATUS_LABELS[status];
   switch (status) {
     case "waiting":
-      return <Icon icon={WAITING.icon} role="img" aria-label="Needs your OK" className={WAITING.color} />;
+      return <Icon icon={WAITING.icon} role="img" aria-label={label} className={WAITING.color} />;
     case "replying":
-      return <Dot label="Replying" className="border-[1.5px] border-current text-subtle" />;
+      return <Round label={label} className={SPINNER} />;
     case "failed":
-      return <Icon icon={FAILED.icon} role="img" aria-label="Reply failed" className={FAILED.color} />;
+      return <Icon icon={FAILED.icon} role="img" aria-label={label} className={FAILED.color} />;
     case "unread":
-      return <Dot label="Unread" className={UNREAD} />;
+      return <Round label={label} className={cn("size-2", UNREAD)} />;
   }
 };
 
