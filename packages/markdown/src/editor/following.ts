@@ -3,6 +3,7 @@ import type { EditorState } from "@codemirror/state";
 import { type EditorView, ViewPlugin } from "@codemirror/view";
 import type { SyntaxNode } from "@lezer/common";
 import { autolinkUrl, destinationOf, linkPartsOf } from "@starlight/markdown-syntax";
+import { codeUrlOf } from "./code-urls.ts";
 import { definedDestination } from "./definitions.ts";
 import { isOnEmbedControls } from "./embeds/index.ts";
 import { hostedLinkAt, selectedLinkOf } from "./hosted-links.ts";
@@ -30,6 +31,9 @@ const destinationAt = (state: EditorState, pos: number, side: -1 | 1) => {
       }
       case "Autolink":
         return autolinkUrl(state.sliceDoc(node.from + 1, node.to - 1));
+      case "InlineCode":
+        bareUrl = codeUrlOf(state, node);
+        break;
       case "URL": {
         const url = state.sliceDoc(node.from, node.to);
         if (node.parent?.name === "LinkReference") return destinationOf(url);

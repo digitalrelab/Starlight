@@ -3,6 +3,7 @@ import type { EditorState, Range } from "@codemirror/state";
 import { Decoration, type EditorView } from "@codemirror/view";
 import type { SyntaxNodeRef } from "@lezer/common";
 import { linkPartsOf } from "@starlight/markdown-syntax";
+import { codeUrlOf } from "./code-urls.ts";
 import { visibleDecorations } from "./decorations.ts";
 import { candidateLabels, isDefined } from "./definitions.ts";
 
@@ -29,6 +30,9 @@ const decorate = (view: EditorView) => {
         break;
       case "Autolink":
         styles.push(text.range(found.from, found.to));
+        break;
+      case "InlineCode":
+        if (codeUrlOf(state, found.node)) styles.push(text.range(found.from, found.to));
         break;
       case "LinkReference":
         styles.push(target.range(found.from, found.to));
