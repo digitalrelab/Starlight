@@ -154,8 +154,10 @@ export const play = (media: HTMLMediaElement) => {
 
 let playingMedia: HTMLMediaElement | undefined;
 
+export const pausePlayback = () => playingMedia?.pause();
+
 export const claimPlayback = (media: HTMLMediaElement) => {
-  playingMedia?.pause();
+  pausePlayback();
   playingMedia = media;
   return () => {
     if (playingMedia === media) playingMedia = undefined;
