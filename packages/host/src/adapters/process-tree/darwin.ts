@@ -1,9 +1,9 @@
 import { type ChildProcess, execFile, spawn } from "node:child_process";
 import { setTimeout } from "node:timers/promises";
 import { promisify } from "node:util";
+import { EXIT_TIMEOUT_MS } from "#adapters/stop-process.ts";
 import type { ProcessTrees } from "./process-trees.ts";
 
-const EXIT_TIMEOUT_MS = 10_000;
 const KILL_TIMEOUT_MS = 2000;
 const LIST_TIMEOUT_MS = 2000;
 const POLL_INTERVAL_MS = 100;

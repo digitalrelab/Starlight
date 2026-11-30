@@ -1,7 +1,7 @@
 import type { ChildProcess } from "node:child_process";
 import { setTimeout } from "node:timers/promises";
 
-const EXIT_TIMEOUT_MS = 10_000;
+export const EXIT_TIMEOUT_MS = 10_000;
 
 export const makeStop = (child: ChildProcess) => {
   const exited = new Promise<void>((resolve) => {
