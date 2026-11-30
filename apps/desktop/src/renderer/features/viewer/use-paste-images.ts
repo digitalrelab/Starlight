@@ -5,6 +5,7 @@ import { useMutation } from "@tanstack/react-query";
 import { useRef } from "react";
 import { splitName } from "#renderer/features/files/entry-name.tsx";
 import { useStarlight } from "#renderer/lib/context.ts";
+import { IMAGE_TOO_LARGE, isWithinImageLimit } from "#renderer/lib/image-limit.ts";
 import { isPicture, mediaPresentationOf } from "./presentation.ts";
 
 const isImage = ({ name }: File) => isPicture(mediaPresentationOf(name));
@@ -32,7 +33,9 @@ export const usePasteImages = (projectId: string, directory: EntryRef) => {
     const images = files.filter(isImage);
     if (images.length < files.length)
       toastFailure("Only images can be pasted", "Other files weren’t added to the document.");
-    if (editor.current && images.length > 0) insertEmbedsLater(editor.current, save(images));
+    const allowed = images.filter(isWithinImageLimit);
+    if (allowed.length < images.length) toastFailure("Image too large", IMAGE_TOO_LARGE);
+    if (editor.current && allowed.length > 0) insertEmbedsLater(editor.current, save(allowed));
   };
 
   return { editor, paste };
