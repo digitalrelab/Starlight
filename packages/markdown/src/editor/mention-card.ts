@@ -67,12 +67,15 @@ export const createMentionCard = () => {
     store,
     extension: [
       extension,
-      Prec.highest(
+      Prec.highest([
+        EditorView.domEventHandlers({
+          keydown: ({ key, repeat }, { state }) => key === "Enter" && repeat && state.field(field) !== null,
+        }),
         keymap.of([
           { key: "Enter", run: open },
           { key: "Escape", stopPropagation: true, run: dismiss },
         ]),
-      ),
+      ]),
       EditorView.focusChangeEffect.of((state, focusing) =>
         focusing || state.field(field) === null ? null : cardChanged.of(null),
       ),
@@ -83,6 +86,7 @@ export const createMentionCard = () => {
       view.dispatch({
         selection: { anchor: link.from, head: link.to },
         effects: cardChanged.of({ link, tooltip }),
+        scrollIntoView: true,
       });
     },
   };
