@@ -2,7 +2,7 @@ import type { ChatSummary } from "@starlight/client";
 import { useStore } from "@starlight/store";
 import { Icon, type IconProps, NavItem } from "@starlight/ui";
 import { Link, useParams } from "@tanstack/react-router";
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { useHasDraft } from "#renderer/features/agent/chat-drafts.ts";
 import { ChatMenuItems } from "#renderer/features/agent/chat-menu-items.tsx";
 import { ChatNameField } from "#renderer/features/agent/chat-name-field.tsx";
@@ -26,6 +26,7 @@ interface Props {
 export const ChatItem = ({ chat, age, idleIcon, rowSelection }: Props) => {
   const { id, title } = chat;
   const [renaming, setRenaming] = useState(false);
+  const link = useRef<HTMLAnchorElement>(null);
   const open = useParams({ strict: false, select: ({ chatId }) => chatId === id });
   const drafted = useHasDraft(id) && !open;
   const viewed = useStore(windowFocus, (focused) => focused && open);
@@ -40,6 +41,7 @@ export const ChatItem = ({ chat, age, idleIcon, rowSelection }: Props) => {
         <ChatNameField
           chat={chat}
           onEnd={() => setRenaming(false)}
+          finalFocus={link}
           className="block max-w-full field-sizing-content"
         />
       </NavItem>
@@ -50,7 +52,7 @@ export const ChatItem = ({ chat, age, idleIcon, rowSelection }: Props) => {
 
   return (
     <NavItem
-      render={<Link {...chatLink(chat)} />}
+      render={<Link ref={link} {...chatLink(chat)} />}
       menu={{ label: "Chat actions", items: rowSelection?.menuFor(items) ?? items }}
       selected={rowSelection?.selected}
       onClick={rowSelection?.onClick}

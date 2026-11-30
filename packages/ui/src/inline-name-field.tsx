@@ -1,9 +1,18 @@
 import { cn } from "cn";
-import { type SyntheticEvent, useEffectEvent, useLayoutEffect, useRef, useState } from "react";
+import {
+  type RefObject,
+  type SyntheticEvent,
+  useEffectEvent,
+  useLayoutEffect,
+  useRef,
+  useState,
+} from "react";
 import { toastFailure } from "./toast.tsx";
 import { Tooltip } from "./tooltip.tsx";
 
-export type FinalFocus = (field: HTMLInputElement) => HTMLElement | null | undefined;
+export type FinalFocus =
+  | RefObject<HTMLElement | null>
+  | ((field: HTMLInputElement) => HTMLElement | null | undefined);
 
 const stopPropagation = (event: SyntheticEvent) => event.stopPropagation();
 
@@ -46,11 +55,11 @@ export const InlineNameField = <Saved,>({
   const problem = failure.name === name.trim() ? failure.message : null;
 
   const returnFocus = useEffectEvent((field: HTMLInputElement) => {
-    const next = document.activeElement === field ? finalFocus?.(field) : null;
-    if (!next) return;
+    if (!finalFocus || document.activeElement !== field) return;
+    const next = typeof finalFocus === "function" ? { current: finalFocus(field) } : finalFocus;
     queueMicrotask(() => {
       const isUnclaimed = !field.isConnected && document.activeElement === document.body;
-      if (isUnclaimed) next.focus({ preventScroll: true });
+      if (isUnclaimed) next.current?.focus({ preventScroll: true });
     });
   });
   useLayoutEffect(() => {
