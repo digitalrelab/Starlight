@@ -66,11 +66,11 @@ export class PullRequests extends Context.Service<
         if (Option.isNone(copy)) return [];
         const { repository, folder } = copy.value;
         const opened = yield* repositories.open(folder);
-        const committed = Option.isSome(opened)
-          ? yield* opened.value.driver.committedBranches(opened.value.repository)
+        const recent = Option.isSome(opened)
+          ? yield* opened.value.driver.recentBranches(opened.value.repository)
           : [];
-        const checkedOut = head?._tag === "Branch" ? [head.name] : [];
-        const branches = Arr.dedupe([...checkedOut, ...committed]).slice(0, CHAT_BRANCH_LIMIT);
+        const current = head?._tag === "Branch" ? [head.name] : [];
+        const branches = Arr.dedupe([...current, ...recent]).slice(0, CHAT_BRANCH_LIMIT);
         return [{ chatId, repository, branches }];
       });
 

@@ -260,7 +260,7 @@ export interface RepositoryDriver {
     accepts: (root: EntryId) => boolean,
   ) => Effect.Effect<Option.Option<LocatedRepository>>;
   readonly head: (repository: LocatedRepository) => Effect.Effect<RepositoryHead | null>;
-  readonly committedBranches: (repository: LocatedRepository) => Effect.Effect<ReadonlyArray<string>>;
+  readonly recentBranches: (repository: LocatedRepository) => Effect.Effect<ReadonlyArray<string>>;
   readonly remoteUrl: (
     repository: LocatedRepository,
     allowed: ReadonlyArray<GitSetting>,

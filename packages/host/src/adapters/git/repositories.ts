@@ -17,8 +17,6 @@ import { isWithin } from "#adapters/fs/is-within.ts";
 import { kindOf } from "#adapters/fs/kind-of.ts";
 import { readRange } from "#adapters/fs/read-range.ts";
 import { parseChanges } from "./changes.ts";
-import { COMMIT_ID } from "./commit-id.ts";
-import { parseCommittedBranches } from "./committed-branches.ts";
 import { findExecutable } from "./executable.ts";
 import { LIST_SETTINGS, unsafeSettings } from "./settings.ts";
 
@@ -36,6 +34,8 @@ const WORKTREE_LIMITS = { ...GIT_LIMITS, timeout: 600_000 };
 
 const GIT_DIR = /^gitdir: (.+)$/;
 const BRANCH = /^ref: refs\/heads\/(.+)$/;
+const COMMIT = /^[0-9a-f]{40,64}$/;
+const SWITCHED = /\tcheckout: moving from (\S+) to (\S+)/g;
 const REFTABLE_BRANCH = ".invalid";
 
 const SAFE = [
@@ -162,15 +162,13 @@ const headOf = async ({ gitDir }: LocatedRepository): Promise<RepositoryHead | n
   const head = (await readPointer(join(gitDir, "HEAD"))) ?? "";
   const name = BRANCH.exec(head)?.[1];
   if (name !== undefined) return name === REFTABLE_BRANCH ? null : { _tag: "Branch", name };
-  return COMMIT_ID.test(head) ? { _tag: "Commit", id: head.slice(0, SHORT_COMMIT) } : null;
+  return COMMIT.test(head) ? { _tag: "Commit", id: head.slice(0, SHORT_COMMIT) } : null;
 };
 
-const committedBranchesOf = async (repository: LocatedRepository) => {
-  const [head, headLog = ""] = await Promise.all([
-    headOf(repository),
-    readText(join(repository.gitDir, "logs", "HEAD"), HEAD_LOG_LIMIT, "end"),
-  ]);
-  return parseCommittedBranches(headLog, head?._tag === "Branch" ? head.name : null);
+const recentBranchesOf = async ({ gitDir }: LocatedRepository) => {
+  const headLog = (await readText(join(gitDir, "logs", "HEAD"), HEAD_LOG_LIMIT, "end")) ?? "";
+  const oldestFirst = [...headLog.matchAll(SWITCHED)].flatMap((switched) => switched.slice(1));
+  return [...new Set(oldestFirst.reverse())].filter((name) => !COMMIT.test(name));
 };
 
 const entryAt = async (path: string) => {
@@ -263,7 +261,7 @@ export const makeGitRepositories = Effect.fnUntraced(function* (
         Option.fromNullishOr,
       ),
     head: (repository) => Effect.promise(() => headOf(repository).catch(() => null)),
-    committedBranches: (repository) => Effect.promise(() => committedBranchesOf(repository).catch(() => [])),
+    recentBranches: (repository) => Effect.promise(() => recentBranchesOf(repository).catch(() => [])),
     remoteUrl: (repository, allowed) =>
       Effect.map(run(repository, allowed, ORIGIN_URL), (output) => output.trim()),
     branchTips: (repository, allowed, branches) =>
