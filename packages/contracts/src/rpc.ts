@@ -31,7 +31,15 @@ import { DiskUsage } from "./disk.ts";
 import { LinkUpdate } from "./link-update.ts";
 import { LocatedEntry } from "./location.ts";
 import { LinkBase, Reference } from "./reference.ts";
-import { CreatableKind, EntryChange, EntryIdentity, Listing, MoveOutcome, TrashOutcome } from "./entry.ts";
+import {
+  CreatableKind,
+  EntryChange,
+  EntryIdentity,
+  ImportEvent,
+  Listing,
+  MoveOutcome,
+  TrashOutcome,
+} from "./entry.ts";
 import {
   DirectoryError,
   ImportError,
@@ -124,8 +132,9 @@ export class HostRpcs extends RpcGroup.make(
   }),
   Rpc.make("ImportFile", {
     payload: { projectId: ProjectId, directory: EntryRef, file: EntryId },
-    success: Schema.String,
+    success: ImportEvent,
     error: ImportError,
+    stream: true,
   }),
   Rpc.make("RenameEntry", {
     payload: { projectId: ProjectId, entry: EntryRef, sourceKey: SourceKey, name: Schema.NonEmptyString },
