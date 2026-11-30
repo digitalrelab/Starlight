@@ -1,5 +1,6 @@
-import { defaultRangeExtractor, useVirtualizer } from "@tanstack/react-virtual";
+import { useVirtualizer } from "@tanstack/react-virtual";
 import { type ComponentProps, type ReactNode, useRef, useState } from "react";
+import { keepMounted } from "#renderer/lib/keep-mounted.ts";
 import { glideId, useGlide } from "#renderer/lib/use-glide.ts";
 import { useScrollMargin } from "#renderer/lib/use-scroll-margin.ts";
 
@@ -33,11 +34,7 @@ export const VisibleRows = ({ rows, viewport, ...props }: Props) => {
     getScrollElement: () => viewport,
     getItemKey,
     estimateSize: (index) => rows[index]?.height ?? 0,
-    rangeExtractor: (range) => {
-      const shown = defaultRangeExtractor(range);
-      const kept = rows.findIndex(({ key }) => key === focused);
-      return kept < 0 || shown.includes(kept) ? shown : [...shown, kept].toSorted((a, b) => a - b);
-    },
+    rangeExtractor: keepMounted(rows.findIndex(({ key }) => key === focused)),
     gap: GAP,
     scrollMargin,
     overscan: OVERSCAN,

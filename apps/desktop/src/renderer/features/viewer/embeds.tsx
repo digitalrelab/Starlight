@@ -1,7 +1,7 @@
 import { Delete02Icon, LinkSquare02Icon, PencilEdit02Icon } from "@hugeicons-pro/core-stroke-rounded";
 import { type EntryTarget, entryTargetOf, type LinkBase, type LinkedEntry } from "@starlight/client";
 import { EMBED_CONTROLS, embedBlocks, type EmbedLink, isOnEmbedControls } from "@starlight/markdown/editor";
-import { ActionsMenu, cn, ContextMenu, IconButton, Menu } from "@starlight/ui";
+import { ActionsMenu, cn, ContextMenu, Menu } from "@starlight/ui";
 import { keepPreviousData, useQuery } from "@tanstack/react-query";
 import { type MouseEvent, useState } from "react";
 import { LinkPortals } from "#renderer/features/editor/link-portals.tsx";
@@ -10,9 +10,9 @@ import { EntryName } from "#renderer/features/files/entry-name.tsx";
 import { itemKindOf, KindIcon } from "#renderer/features/files/kind-icon.tsx";
 import { useOpenEntry } from "#renderer/features/references/use-follow-link.ts";
 import { useStarlight } from "#renderer/lib/context.ts";
-import { embedSize, type Look, pictureLook } from "./embed-look.tsx";
-import { Audio, Video } from "./media.tsx";
-import { mediaPresentationOf } from "./presentation.ts";
+import { EmbedBar } from "./embed-bar.tsx";
+import { type Look, pictureLook, playerLook } from "./embed-look.tsx";
+import { isPicture, mediaPresentationOf } from "./presentation.ts";
 
 const card = "flex items-center gap-2 bg-neutral px-3 py-2";
 
@@ -45,29 +45,16 @@ const lookOf = (linked: LinkedEntry, label: string): Look => {
   const { source, entry } = linked;
   const presentation = source ? mediaPresentationOf(entry.name) : undefined;
   if (!source || !presentation) return cardOf(linked);
-  switch (presentation) {
-    case "video":
-      return {
-        style: embedSize(source.dimensions),
-        content: (
-          <div {...controls} className="size-full">
-            <Video source={source} />
-          </div>
-        ),
-      };
-    case "audio":
-      return {
-        className: "h-72 bg-neutral",
-        content: (
-          <div {...controls} className="size-full">
-            <Audio source={source} />
-          </div>
-        ),
-      };
-    case "image":
-    case "rendition":
-      return pictureLook(entry, source, label);
-  }
+  if (isPicture(presentation)) return pictureLook(entry, source, label);
+  const { content, ...look } = playerLook(presentation, source);
+  return {
+    ...look,
+    content: (
+      <div {...controls} className="size-full">
+        {content}
+      </div>
+    ),
+  };
 };
 
 interface BlockProps {
@@ -116,15 +103,15 @@ const Block = ({ embed, editable, look: { className, style, enlarges, content },
       >
         {content}
         {onOpen || editable ? (
-          <div
+          <EmbedBar
             {...controls}
-            className="absolute top-1 right-1 z-10 flex gap-0.5 rounded-full bg-surface-overlay p-0.5 opacity-0 shadow-overlay transition-opacity group-focus-within/embed:opacity-100 group-hover/embed:opacity-100 group-engaged/embed:opacity-100 [.cm-editor:focus-within_[data-selected]_&]:opacity-100"
+            onOpen={onOpen}
+            className="[.cm-editor:focus-within_[data-selected]_&]:opacity-100"
           >
-            {onOpen ? <IconButton size="sm" icon={LinkSquare02Icon} label="Open" onClick={onOpen} /> : null}
             <ActionsMenu size="sm" label="More" finalFocus={focusEditor}>
               {items}
             </ActionsMenu>
-          </div>
+          </EmbedBar>
         ) : null}
       </ContextMenu.Trigger>
       <ContextMenu.Popup finalFocus={focusEditor}>{items}</ContextMenu.Popup>

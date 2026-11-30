@@ -4,7 +4,9 @@ import { renditionUrl } from "#shared/renditions.ts";
 
 type PicturePresentation = "image" | "rendition";
 
-type MediaPresentation = PicturePresentation | "video" | "audio";
+export type PlayerPresentation = "video" | "audio";
+
+type MediaPresentation = PicturePresentation | PlayerPresentation;
 
 type Presentation = MediaPresentation | "pdf" | "markdown" | "text" | "none";
 
