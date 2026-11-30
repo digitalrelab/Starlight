@@ -57,12 +57,12 @@ const start = ({ file, args, directory, env }: Process) => {
   return { ended, output: () => ({ stdout: stdout(), stderr: stderr() }), stop };
 };
 
-export const runProcess = (process: Process) =>
+export const runProcess = (options: Process) =>
   Effect.acquireUseRelease(
-    Effect.try({ try: () => start(process), catch: () => new Error(NOT_STARTED) }),
+    Effect.try({ try: () => start(options), catch: () => new Error(NOT_STARTED) }),
     ({ ended, output }) =>
       Effect.promise(() => ended).pipe(
-        Effect.timeoutOrElse({ duration: process.timeout, orElse: () => Effect.succeed(TIMED_OUT) }),
+        Effect.timeoutOrElse({ duration: options.timeout, orElse: () => Effect.succeed(TIMED_OUT) }),
         Effect.map((failure) => ({ failure, ...output() })),
       ),
     ({ stop }) => Effect.promise(() => stop()),
