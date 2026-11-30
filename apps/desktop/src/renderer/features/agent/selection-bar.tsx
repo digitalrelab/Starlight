@@ -5,7 +5,14 @@ import { useMutation, useQuery } from "@tanstack/react-query";
 import { type RefObject, useEffect, useEffectEvent, useLayoutEffect, useRef, useState } from "react";
 import { splitName } from "#renderer/features/files/entry-name.tsx";
 import { useStarlight } from "#renderer/lib/context.ts";
-import { endOfSelection, markdownOf, readMessageSelection, titleOf } from "./message-selection.ts";
+import {
+  endOfSelection,
+  markdownOf,
+  readMessageSelection,
+  readSelectionEnds,
+  sameEnds,
+  titleOf,
+} from "./message-selection.ts";
 import { useToastSaved } from "./use-toast-saved.ts";
 
 const GAP = 8;
@@ -67,6 +74,7 @@ interface Props {
 export const SelectionBar = ({ chat, transcript, onQuote }: Props) => {
   const { queries, mutations } = useStarlight();
   const bar = useRef<HTMLDivElement>(null);
+  const dismissed = useRef(false);
   const [open, setOpen] = useState(false);
   const { data: project } = useQuery(queries.project(chat.projectId));
   const root = project?.mounts[0]?.root;
@@ -82,37 +90,57 @@ export const SelectionBar = ({ chat, transcript, onQuote }: Props) => {
     if (bar.current && transcript.current) placeBar(bar.current, transcript.current);
   };
 
+  const dismiss = () => {
+    dismissed.current = true;
+    setOpen(false);
+  };
+
   const update = useEffectEvent(() => {
-    setOpen(transcript.current !== null && readMessageSelection(transcript.current) !== null);
+    const selected = transcript.current && readMessageSelection(transcript.current);
+    setOpen(selected !== null && !dismissed.current);
     place();
   });
 
   useEffect(() => {
     let pressed = false;
+    let endsBeforePress = readSelectionEnds();
     let frame = 0;
     const updateLater = () => {
       cancelAnimationFrame(frame);
       if (pressed) return;
       frame = requestAnimationFrame(() => update());
     };
+    const onSelectionChange = () => {
+      const ends = readSelectionEnds();
+      if (ends === null || (pressed && !sameEnds(ends, endsBeforePress))) dismissed.current = false;
+      updateLater();
+    };
+    const onKeyDown = ({ key, shiftKey }: KeyboardEvent) => {
+      if (shiftKey && key !== "Shift") dismissed.current = false;
+    };
     const onPress = ({ target }: PointerEvent) => {
       if (target instanceof Node && bar.current?.contains(target)) return;
       pressed = true;
+      endsBeforePress = readSelectionEnds();
+      dismissed.current = endsBeforePress !== null;
       cancelAnimationFrame(frame);
       setOpen(false);
     };
     const onRelease = () => {
       if (!pressed) return;
       pressed = false;
+      if (!sameEnds(readSelectionEnds(), endsBeforePress)) dismissed.current = false;
       updateLater();
     };
-    document.addEventListener("selectionchange", updateLater);
+    document.addEventListener("selectionchange", onSelectionChange);
+    window.addEventListener("keydown", onKeyDown, true);
     window.addEventListener("pointerdown", onPress, true);
     window.addEventListener("pointerup", onRelease, true);
     window.addEventListener("pointercancel", onRelease, true);
     return () => {
       cancelAnimationFrame(frame);
-      document.removeEventListener("selectionchange", updateLater);
+      document.removeEventListener("selectionchange", onSelectionChange);
+      window.removeEventListener("keydown", onKeyDown, true);
       window.removeEventListener("pointerdown", onPress, true);
       window.removeEventListener("pointerup", onRelease, true);
       window.removeEventListener("pointercancel", onRelease, true);
@@ -157,7 +185,7 @@ export const SelectionBar = ({ chat, transcript, onQuote }: Props) => {
       <Actions
         onQuote={() => take(onQuote)}
         onSave={root && (() => take((text, title) => save({ root, title, text })))}
-        onDismiss={() => setOpen(false)}
+        onDismiss={dismiss}
       />
     </FloatingBar>
   ) : null;

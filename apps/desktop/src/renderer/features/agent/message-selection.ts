@@ -3,6 +3,21 @@ import { markdownIn, rangeWithin } from "@starlight/markdown";
 
 const MESSAGE_TEXT = ".markdown.chat-text";
 
+type SelectionEnds = Pick<Selection, "anchorNode" | "anchorOffset" | "focusNode" | "focusOffset">;
+
+export const readSelectionEnds = (): SelectionEnds | null => {
+  const selection = document.getSelection();
+  if (!selection || selection.isCollapsed) return null;
+  const { anchorNode, anchorOffset, focusNode, focusOffset } = selection;
+  return { anchorNode, anchorOffset, focusNode, focusOffset };
+};
+
+export const sameEnds = (a: SelectionEnds | null, b: SelectionEnds | null) =>
+  a?.anchorNode === b?.anchorNode &&
+  a?.anchorOffset === b?.anchorOffset &&
+  a?.focusNode === b?.focusNode &&
+  a?.focusOffset === b?.focusOffset;
+
 export interface MessageSelection {
   readonly selection: Selection;
   readonly ranges: ReadonlyArray<Range>;
