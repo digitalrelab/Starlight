@@ -24,6 +24,7 @@ import {
   Stream,
   SynchronizedRef,
 } from "effect";
+import { limitLength } from "#limit-length.ts";
 import {
   AgentAccessStore,
   AuditLog,
@@ -61,14 +62,8 @@ const verdictOn = (
   return action._tag === "Command" && repeats?.has(commandKey(action)) ? "allow" : "ask";
 };
 
-const previewOf = (action: RequestedAction): RequestedAction => {
-  if (action._tag !== "Edit" || action.changes.length <= CHANGES_LIMIT) return action;
-  const hidden = action.changes.length - CHANGES_LIMIT;
-  return {
-    ...action,
-    changes: `${action.changes.slice(0, CHANGES_LIMIT)}\n\n[${hidden} more characters aren't shown.]`,
-  };
-};
+const previewOf = (action: RequestedAction): RequestedAction =>
+  action._tag === "Edit" ? { ...action, changes: limitLength(action.changes, CHANGES_LIMIT) } : action;
 
 const summaryOf = (action: RequestedAction) => (action._tag === "Edit" ? { files: action.files } : action);
 
