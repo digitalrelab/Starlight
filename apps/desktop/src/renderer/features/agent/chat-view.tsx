@@ -1,4 +1,3 @@
-import { copyIdOf } from "@starlight/client";
 import { MediaPlayer } from "@starlight/media-player";
 import { useMutation, useSuspenseQuery } from "@tanstack/react-query";
 import { Navigate, useNavigate } from "@tanstack/react-router";
@@ -9,7 +8,6 @@ import { useModelChoice } from "#renderer/features/providers/model-choice.ts";
 import { EntryLinkContext, type EntryLinkOf } from "#renderer/features/references/entry-link-context.ts";
 import { PageHeader } from "#renderer/features/shell/page-header.tsx";
 import { useCloseViewer } from "#renderer/features/viewer/use-close-viewer.ts";
-import { SeparateCopyButton } from "#renderer/features/worktrees/separate-copy-button.tsx";
 import { useStarlight } from "#renderer/lib/context.ts";
 import { chatDraft, returnToDraft } from "./chat-drafts.ts";
 import { ChatLayout } from "./chat-layout.tsx";
@@ -43,7 +41,6 @@ export const ChatView = ({ chatId, item }: Props) => {
   const stop = useMutation({ ...mutations.stopReply(), meta: { failure: "Couldn’t stop the reply" } });
   const { choice } = useModelChoice(detail.chat);
   const { id, projectId } = detail.chat;
-  const copyId = copyIdOf(detail.chat);
   const panel = useChatPanel(detail.chat, shownServers(detail.processes));
   const transcript = useRef<TranscriptHandle>(null);
   const composer = useRef<ComposerHandle>(null);
@@ -71,7 +68,6 @@ export const ChatView = ({ chatId, item }: Props) => {
       <MediaPlayer.SharedPositions>
         <PageHeader>
           <ChatTitle chat={detail.chat} />
-          {copyId === null ? null : <SeparateCopyButton projectId={copyId} />}
         </PageHeader>
         <ChatLayout panel={panel} onScroll={(distance) => transcript.current?.scrollBy(distance)}>
           {(insetClassName) => (

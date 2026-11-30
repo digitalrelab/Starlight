@@ -442,6 +442,15 @@ const createMutations = (
 
   showInFinder: () => mutationOptions({ mutationFn: (entry: EntryRef) => client.shell.showInFinder(entry) }),
 
+  showCopyInFinder: () =>
+    mutationOptions({
+      mutationFn: async (copyId: string) => {
+        const [mount] = (await queryClient.ensureQueryData(queries.project(copyId))).mounts;
+        if (!mount) throw new Error("Can’t find its folder.");
+        return client.shell.showInFinder(mount.root);
+      },
+    }),
+
   setIgnorePatterns: () =>
     mutationOptions({
       mutationFn: (patterns: ReadonlyArray<string>) => client.entries.setIgnorePatterns(patterns),

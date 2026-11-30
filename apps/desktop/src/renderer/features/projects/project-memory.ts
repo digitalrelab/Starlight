@@ -8,9 +8,9 @@ import {
   toDirectory,
   toDirectorySearch,
 } from "#renderer/features/navigation/directory-search.ts";
-import { startInCopy } from "./start-in-copy.ts";
 import { defineRecents } from "#renderer/lib/recents.ts";
 import { anyString, defineStoredFamily, json } from "#renderer/lib/storage.ts";
+import { projectStartPlace } from "./start-place.ts";
 
 const locations = defineStoredFamily((projectId) => `project-location.${projectId}`, anyString, "");
 const directories = defineStoredFamily(
@@ -52,7 +52,7 @@ export const forgetPlace = (projectId: string) => {
 
 export const forgetProject = (projectId: string) => {
   recentProjects.forget(projectId);
-  startInCopy(projectId).set("no");
+  projectStartPlace(projectId).set("default");
   forgetPlace(projectId);
 };
 

@@ -1,8 +1,9 @@
 import { Delete02Icon, GitPullRequestIcon, PencilEdit02Icon } from "@hugeicons-pro/core-stroke-rounded";
-import { type Chat, chatReference } from "@starlight/client";
+import { type Chat, chatReference, copyIdOf } from "@starlight/client";
 import { Menu } from "@starlight/ui";
 import { FavoriteMenuItem } from "#renderer/features/favorites/favorite-controls.tsx";
 import { mostUrgentOf } from "#renderer/features/pull-requests/chat-pull-requests.ts";
+import { ShowCopyMenuItem } from "#renderer/features/worktrees/show-copy-controls.tsx";
 import { useConfirmDeleteChats } from "./delete-chats.tsx";
 import { useChatPullRequests } from "./use-chat-pull-requests.ts";
 
@@ -14,6 +15,7 @@ interface Props {
 export const ChatMenuItems = ({ chat, onRename }: Props) => {
   const { id, projectId, title } = chat;
   const pullRequest = mostUrgentOf(useChatPullRequests(chat));
+  const copyId = copyIdOf(chat);
   const confirmDelete = useConfirmDeleteChats();
   return (
     <>
@@ -21,11 +23,13 @@ export const ChatMenuItems = ({ chat, onRename }: Props) => {
         Rename
       </Menu.Item>
       <FavoriteMenuItem projectId={projectId} target={chatReference(id)} />
+      {pullRequest || copyId !== null ? <Menu.Separator /> : null}
       {pullRequest ? (
         <Menu.Item icon={GitPullRequestIcon} onClick={() => window.open(pullRequest.url)}>
           Open Pull Request
         </Menu.Item>
       ) : null}
+      {copyId === null ? null : <ShowCopyMenuItem copyId={copyId} />}
       <Menu.Separator />
       <Menu.Item icon={Delete02Icon} onClick={() => confirmDelete({ title, chatIds: [id], draftIds: [] })}>
         Delete
