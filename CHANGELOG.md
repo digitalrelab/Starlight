@@ -1,5 +1,55 @@
 # Changelog
 
+## [0.21.0](https://github.com/digitalrelab/Starlight/compare/v0.20.0...v0.21.0) (2026-11-30)
+
+
+### Features
+
+* **agent:** accept files dropped anywhere in a chat ([#330](https://github.com/digitalrelab/Starlight/issues/330)) ([6042943](https://github.com/digitalrelab/Starlight/commit/6042943721aefa0bf7901769023ca229d93dee46))
+* **agent:** add a chat actions menu beside the title and drop Select from row menus ([#320](https://github.com/digitalrelab/Starlight/issues/320)) ([24b682c](https://github.com/digitalrelab/Starlight/commit/24b682c9aa6429f9481ea5c1c86ceb58811b9434))
+* **agent:** connect Cloudflare so agents can manage it ([#333](https://github.com/digitalrelab/Starlight/issues/333)) ([bb4a2ab](https://github.com/digitalrelab/Starlight/commit/bb4a2ab123aa96ece362ae3e77e2abccd7907bef))
+* **agent:** drop or attach images in the composer ([#326](https://github.com/digitalrelab/Starlight/issues/326)) ([6aa57af](https://github.com/digitalrelab/Starlight/commit/6aa57affe15eaaa31ce2a55fb805cd630188fffe))
+* **agent:** highlight the words that changed in each edit ([#310](https://github.com/digitalrelab/Starlight/issues/310)) ([e0de685](https://github.com/digitalrelab/Starlight/commit/e0de685a6abcfeb36497c32d7ebb67f847557445))
+* **agent:** let agents search the web ([#305](https://github.com/digitalrelab/Starlight/issues/305)) ([c7d4b8e](https://github.com/digitalrelab/Starlight/commit/c7d4b8e8625c47191985e5d2304eb5972bf9f1de))
+* **agent:** make chat easier to read ([#323](https://github.com/digitalrelab/Starlight/issues/323)) ([dadade7](https://github.com/digitalrelab/Starlight/commit/dadade70b7e1580cbb5516bf27f34160614a0adf))
+* **agent:** make the chat audio player shorter ([#334](https://github.com/digitalrelab/Starlight/issues/334)) ([1c63917](https://github.com/digitalrelab/Starlight/commit/1c63917dc1e0d9624f3eae7bf9fad2fabc3a06de))
+* **agent:** name chats and their branches with AI ([#324](https://github.com/digitalrelab/Starlight/issues/324)) ([4bfaa1e](https://github.com/digitalrelab/Starlight/commit/4bfaa1eafff86ba4c6f9968b72d5973bfeee2177))
+* **agent:** paste and reference images in chats ([#311](https://github.com/digitalrelab/Starlight/issues/311)) ([80c0bf8](https://github.com/digitalrelab/Starlight/commit/80c0bf82c6d15dd9391acf826d9476595ced9770))
+* **agent:** play videos and audio in chats ([#331](https://github.com/digitalrelab/Starlight/issues/331)) ([3a84fcb](https://github.com/digitalrelab/Starlight/commit/3a84fcb17d983167d9779a0f7f4423b0347533a6))
+* **agent:** queue messages while the agent is replying ([#309](https://github.com/digitalrelab/Starlight/issues/309)) ([dc912bb](https://github.com/digitalrelab/Starlight/commit/dc912bb69bd7f78c914ae17588cfcda65d126613))
+* **agent:** run Claude's commands in a sandbox so it asks less often ([#338](https://github.com/digitalrelab/Starlight/issues/338)) ([d2f6d01](https://github.com/digitalrelab/Starlight/commit/d2f6d01c15ebc5fda7ac55167ec7568c62623292))
+* **agent:** share playback position between chats and the viewer ([#337](https://github.com/digitalrelab/Starlight/issues/337)) ([3cf7ab5](https://github.com/digitalrelab/Starlight/commit/3cf7ab5192b8fab6d94688cda24b3d1c02a9d2b7))
+* **agent:** show a separate copy being made in the chat ([#306](https://github.com/digitalrelab/Starlight/issues/306)) ([78deba5](https://github.com/digitalrelab/Starlight/commit/78deba5469846ffb3e08bf6c874d5ecd301a36f8))
+* **agent:** show when a chat can't be named ([#335](https://github.com/digitalrelab/Starlight/issues/335)) ([64c2239](https://github.com/digitalrelab/Starlight/commit/64c2239b09c05cf056e3f5239a21f4384a88306e))
+* **agent:** steer a reply without stopping it ([#312](https://github.com/digitalrelab/Starlight/issues/312)) ([d69d072](https://github.com/digitalrelab/Starlight/commit/d69d072db74aa4cb4fe8036d31d83b196ca25dbc))
+* **app:** resize the sidebar by dragging its edge ([#314](https://github.com/digitalrelab/Starlight/issues/314)) ([c40ac18](https://github.com/digitalrelab/Starlight/commit/c40ac1885e839eb6aee797f31d1f97c7c32d8bb5))
+* **markdown:** open selected embeds with ⌘Enter ([#318](https://github.com/digitalrelab/Starlight/issues/318)) ([9df978a](https://github.com/digitalrelab/Starlight/commit/9df978a9546e45772c8db6b1822e4e1f34597046))
+* **markdown:** select mentions with the arrow keys and open them with ⌘Enter ([#315](https://github.com/digitalrelab/Starlight/issues/315)) ([30f181c](https://github.com/digitalrelab/Starlight/commit/30f181c1a20c797e919d0c453f73bc543d32a40e))
+
+
+### Bug Fixes
+
+* **agent:** return focus to the chat after renaming it ([#346](https://github.com/digitalrelab/Starlight/issues/346)) ([11c26e3](https://github.com/digitalrelab/Starlight/commit/11c26e3b2eb4bb336def597123bba1e5c75fa2e6))
+* **agent:** show the remove button on composer images and align them with the text ([#322](https://github.com/digitalrelab/Starlight/issues/322)) ([fcca53c](https://github.com/digitalrelab/Starlight/commit/fcca53ca4791345177f91d4fbcebb199400a61ce))
+* **app:** keep room for the main panel when the sidebar is wide ([#317](https://github.com/digitalrelab/Starlight/issues/317)) ([5bc585f](https://github.com/digitalrelab/Starlight/commit/5bc585f74486c65237596fe95a6b5c11284e0d67))
+* **browser:** name each pane's resize handle after its folder ([#319](https://github.com/digitalrelab/Starlight/issues/319)) ([d8e0bd3](https://github.com/digitalrelab/Starlight/commit/d8e0bd3f5e329b357ba73bcaa3beb6193884a6fe))
+* **markdown:** color links by what they are and keep their destinations readable ([#325](https://github.com/digitalrelab/Starlight/issues/325)) ([81acd8b](https://github.com/digitalrelab/Starlight/commit/81acd8b6fe1118ef1cedb5e9e1fbba09254827fc))
+* **markdown:** match the hand cursor over links to what a click opens ([#341](https://github.com/digitalrelab/Starlight/issues/341)) ([d9e3310](https://github.com/digitalrelab/Starlight/commit/d9e3310e504cf44e0adec949b4ad0a5aa87b45ff))
+* **markdown:** open reference links wherever their definition is ([#344](https://github.com/digitalrelab/Starlight/issues/344)) ([8fa444c](https://github.com/digitalrelab/Starlight/commit/8fa444ca892a83c5801fc038905d95b239f994d5))
+* **markdown:** style bracketed text as a link only when it is one ([#336](https://github.com/digitalrelab/Starlight/issues/336)) ([83d22b7](https://github.com/digitalrelab/Starlight/commit/83d22b7712fb181a94799a642cb51e10cf2c81b1))
+* **ui:** cancel holds on Escape and let screen readers confirm ([#313](https://github.com/digitalrelab/Starlight/issues/313)) ([00a2c7c](https://github.com/digitalrelab/Starlight/commit/00a2c7c184b0a283ea7087f1e0904855e51c711d))
+* **ui:** keep space around longer confirmation messages ([#328](https://github.com/digitalrelab/Starlight/issues/328)) ([c281b3a](https://github.com/digitalrelab/Starlight/commit/c281b3a682f14c1d97a28761e87292467adf9495))
+* **ui:** make group headings look the same in menus and pickers ([#308](https://github.com/digitalrelab/Starlight/issues/308)) ([226248c](https://github.com/digitalrelab/Starlight/commit/226248c8ecd7a5f40ea673ec31e6796bbe2b660a))
+* **ui:** make resize lines consistent across the app ([#316](https://github.com/digitalrelab/Starlight/issues/316)) ([68d6aa6](https://github.com/digitalrelab/Starlight/commit/68d6aa621b522a56bfc84a605c23f6005051f709))
+* **viewer:** pause playback when the viewer opens ([#332](https://github.com/digitalrelab/Starlight/issues/332)) ([edd9341](https://github.com/digitalrelab/Starlight/commit/edd934192f128ab82f5145b86fe74d05b8721c95))
+
+
+### Performance Improvements
+
+* **agent:** remove links from titles in linear time ([#329](https://github.com/digitalrelab/Starlight/issues/329)) ([a790232](https://github.com/digitalrelab/Starlight/commit/a7902320ce790008c191cdcd4997a6916074096b))
+* **agent:** show small previews of sent images ([#343](https://github.com/digitalrelab/Starlight/issues/343)) ([6bd17de](https://github.com/digitalrelab/Starlight/commit/6bd17de990a891a25e8e9535dadf09322a7b2d79))
+* **client:** run requests without browser timer delays ([#342](https://github.com/digitalrelab/Starlight/issues/342)) ([844d4ce](https://github.com/digitalrelab/Starlight/commit/844d4ceb06c2a06c8c8c5b57976e781ae1bb6bea))
+
 ## [0.20.0](https://github.com/digitalrelab/Starlight/compare/v0.19.0...v0.20.0) (2026-11-29)
 
 
