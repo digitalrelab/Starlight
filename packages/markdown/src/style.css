@@ -174,17 +174,13 @@
   }
 
   .md-code,
-  .md-quote {
+  .md-quote,
+  .md-link-target {
     @apply text-subtle;
   }
 
-  .md-link:not(.md-mark, .md-meta) {
+  .md-link:not(.md-mark, .md-meta, .md-link-target *) {
     @apply text-link;
-  }
-
-  .md-destination,
-  .md-destination .md-link {
-    @apply text-subtle;
   }
 }
 
@@ -207,7 +203,7 @@
   cursor: pointer;
 }
 
-.markdown-editor .cm-editor[data-following-links] .md-link:not(.md-mark, .md-meta, .md-destination .md-link) {
+.markdown-editor .cm-editor[data-following-links] .md-link:not(.md-mark, .md-meta, .md-link-target *) {
   text-decoration: underline;
 }
 

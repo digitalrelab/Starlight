@@ -6,10 +6,10 @@ import { EditorView, keymap } from "@codemirror/view";
 import type { NodeType } from "@lezer/common";
 import { classHighlighter, type Highlighter, tagHighlighter, tags } from "@lezer/highlight";
 import { extensions } from "@starlight/markdown-syntax";
-import { destinations } from "./destinations.ts";
 import { formattingKeymap } from "./formatting.ts";
 import { hangingIndents } from "./hanging.ts";
 import { highlighting } from "./highlighting.ts";
+import { linkTargets } from "./link-targets.ts";
 import { WindowedParser } from "./windowed-parser.ts";
 
 const support = markdown({ extensions, codeLanguages: languages });
@@ -43,7 +43,7 @@ const markupHighlighter: Highlighter = {
 export const writing = [
   new LanguageSupport(language, support.support),
   highlighting(codeHighlighter, markupHighlighter),
-  destinations,
+  linkTargets,
   keymap.of(formattingKeymap),
   EditorView.lineWrapping,
 ];
