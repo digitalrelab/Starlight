@@ -564,6 +564,7 @@ const createMutations = (
   revokeGitSettings: () =>
     mutationOptions({
       mutationFn: (repositoryId: RepositoryId) => client.repositories.revokeSettings(repositoryId),
+      onSuccess: () => queryClient.invalidateQueries({ queryKey: worktreeOptionsKey }),
     }),
 
   installGit: () => mutationOptions({ mutationKey: ["installGit"], mutationFn: () => client.git.install() }),
