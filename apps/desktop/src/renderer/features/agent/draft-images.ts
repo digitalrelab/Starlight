@@ -114,12 +114,12 @@ const lastAddition = defineFamily(() => createStore<Promise<unknown> | null>(nul
 
 export const queueImageAddition = <Result>({ id }: DraftImageList, add: () => Promise<Result>) => {
   const last = lastAddition(id);
-  const addition = Promise.resolve(last.get()).then(add, add);
-  const settle = () => {
-    if (last.get() === addition) last.set(null);
-  };
+  const addition = Promise.resolve(last.get())
+    .then(add, add)
+    .finally(() => {
+      if (last.get() === addition) last.set(null);
+    });
   last.set(addition);
-  addition.then(settle, settle);
   return addition;
 };
 
