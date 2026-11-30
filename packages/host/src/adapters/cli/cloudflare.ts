@@ -3,6 +3,7 @@ import { join } from "node:path";
 import type { CliStatus } from "@starlight/contracts";
 import { CloudflareCli } from "@starlight/core";
 import { Effect, Layer, Option, Schema } from "effect";
+import { runProcess } from "#adapters/command-runner.ts";
 import { COMMAND_TIMEOUT_MS, completeOutput, type Environment, runCommand } from "#adapters/command.ts";
 import { attempt } from "#adapters/error.ts";
 import { isExecutable, loginEnv, requireExecutable } from "#adapters/executable.ts";
@@ -103,16 +104,19 @@ const isLookup = (executable: string, command: ReadonlyArray<string>, env: Envir
       );
 
 export const CloudflareCliLive = Layer.succeed(CloudflareCli)({
-  inspect: Effect.fn("CloudflareCli.inspect")(function* (command) {
+  prepare: Effect.fn("CloudflareCli.prepare")(function* (command) {
     const env = yield* environment;
     const executable = yield* findExecutable(env);
     if (Option.isNone(executable)) return yield* Effect.flatMap(missing(env), Effect.fail);
-    const [account, lookup] = yield* Effect.all(
-      [accountStatus(executable.value, env), isLookup(executable.value, command, env)],
-      { concurrency: "unbounded" },
-    );
+    const file = executable.value;
+    const [account, lookup] = yield* Effect.all([accountStatus(file, env), isLookup(file, command, env)], {
+      concurrency: "unbounded",
+    });
     if (account._tag !== "Ready") return yield* Effect.fail(account);
-    return { executable: executable.value, changes: !lookup };
+    return {
+      isLookup: lookup,
+      run: (args, limits) => runProcess({ ...limits, file, args: [...command, ...args], env }),
+    };
   }),
 });
 

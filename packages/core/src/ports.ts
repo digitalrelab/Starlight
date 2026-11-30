@@ -793,11 +793,14 @@ export class ChatImageStore extends Context.Service<
   }
 >()("@starlight/core/ChatImageStore") {}
 
-export interface ShellCommand {
-  readonly command: string;
+export interface CommandLimits {
   readonly directory: string;
-  readonly env: Readonly<Record<string, Redacted.Redacted>>;
   readonly timeout: Duration.Input;
+}
+
+export interface ShellCommand extends CommandLimits {
+  readonly command: string;
+  readonly env: Readonly<Record<string, Redacted.Redacted>>;
 }
 
 export interface CommandOutput {
@@ -832,13 +835,14 @@ export interface Cli {
   readonly cancelSetup: Effect.Effect<void>;
 }
 
+export interface CloudflareCommand {
+  readonly isLookup: boolean;
+  readonly run: (args: ReadonlyArray<string>, limits: CommandLimits) => Effect.Effect<CommandResult, Error>;
+}
+
 export class CloudflareCli extends Context.Service<
   CloudflareCli,
-  {
-    readonly inspect: (
-      command: ReadonlyArray<string>,
-    ) => Effect.Effect<{ readonly executable: string; readonly changes: boolean }, CliStatus>;
-  }
+  { readonly prepare: (command: ReadonlyArray<string>) => Effect.Effect<CloudflareCommand, CliStatus> }
 >()("@starlight/core/CloudflareCli") {}
 
 export class Clis extends Context.Service<Clis, Readonly<Record<CliId, Cli>>>()("@starlight/core/Clis") {}
