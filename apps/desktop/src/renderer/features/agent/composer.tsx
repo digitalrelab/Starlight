@@ -60,6 +60,7 @@ export const Composer = ({
   ref,
 }: Props) => {
   const text = useStore(draft.text);
+  const error = useStore(draft.error);
   const images = useDraftImages(draft);
   const adding = useIsAddingImages(draft);
   const savedDelivery = useStore(enterDelivery);
@@ -70,7 +71,6 @@ export const Composer = ({
   const [viewedId, setViewedId] = useState<string | null>(null);
   const form = useRef<HTMLFormElement>(null);
   const editor = useRef<EditorHandle>(null);
-  const [error, setError] = useState<string | null>(null);
   const references = useImageReferences(images);
   const linkBase = workingProjectId === null ? null : projectBase(workingProjectId);
   const mentions = useMentions(
@@ -103,7 +103,7 @@ export const Composer = ({
     if (!ready) return;
     const changeLater = changeDraftLater(draft);
     setPending(true);
-    setError(null);
+    draft.error.set(null);
     draft.text.set("");
     draft.images.set([]);
     setGeneration((count) => count + 1);
@@ -113,16 +113,18 @@ export const Composer = ({
       )
       .then(() => deleteDraftImages(imageIds))
       .catch((cause: unknown) => {
-        changeLater(imageIds, () => returnToDraft(draft, text, imageIds));
+        changeLater(imageIds, () => {
+          returnToDraft(draft, text, imageIds);
+          draft.error.set(messageOf(cause));
+        });
         requestFocus();
-        setError(messageOf(cause));
       })
       .finally(() => setPending(false));
   };
 
   const addImages = (files: ReadonlyArray<File>) => {
     const changeLater = changeDraftLater(draft);
-    setError(null);
+    draft.error.set(null);
     const add = () =>
       saveDraftImages(draft, files)
         .then((ids) => {
@@ -133,7 +135,7 @@ export const Composer = ({
           return "";
         })
         .catch((cause: unknown) => {
-          setError(messageOf(cause));
+          changeLater([], () => draft.error.set(messageOf(cause)));
           return "";
         });
     const addition = queueImageAddition(draft, add);
@@ -149,7 +151,7 @@ export const Composer = ({
   };
 
   const removeImage = (removed: string) => {
-    setError(null);
+    draft.error.set(null);
     draft.images.set(draft.images.get().filter((id) => id !== removed));
     draft.text.set(withoutReferencesTo(draft.text.get(), removed));
     deleteDraftImages([removed]);

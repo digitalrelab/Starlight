@@ -12,7 +12,12 @@ const REPLY = `It holds **12 photos** from a weekend trip and a \`notes.md\` wit
 open notes.md
 \`\`\``;
 
-const draft = { id: "preview", text: createStore(""), images: createStore<ReadonlyArray<string>>([]) };
+const draft = {
+  id: "preview",
+  text: createStore(""),
+  error: createStore<string | null>(null),
+  images: createStore<ReadonlyArray<string>>([]),
+};
 
 export const ChatPreview = () => (
   <Item.Panel inert className="flex flex-col gap-6 bg-surface-sunken">
