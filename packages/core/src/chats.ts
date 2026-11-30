@@ -708,11 +708,17 @@ export class Chats extends Context.Service<
 
       const advanceQueue = (id: ChatId) => Effect.andThen(publishQueue(id), sendNext(id));
 
+      const declineForSteer = Effect.fnUntraced(function* (chatId: ChatId) {
+        const steer = (yield* store.queue(chatId)).find(({ id }) => isSteering(chatId, id));
+        if (!steer) return false;
+        return yield* Effect.provideService(approvals.declineAll(chatId), CurrentActor, steer.actor);
+      });
+
       const startSteer = (chatId: ChatId, message: NewMessage) =>
         Effect.suspend(() => {
           steeringIds.set(chatId, new Set(steeringIds.get(chatId)).add(message.id));
           const inbox = inboxes.get(chatId);
-          return inbox ? Queue.offer(inbox, message) : Effect.void;
+          return inbox ? Effect.andThen(Queue.offer(inbox, message), declineForSteer(chatId)) : Effect.void;
         });
 
       const enqueue = Effect.fnUntraced(function* (
@@ -833,11 +839,12 @@ export class Chats extends Context.Service<
       }
 
       yield* approvals.changes.pipe(
-        Stream.runForEach((id) =>
-          Effect.andThen(
-            publish(id, { _tag: "ApprovalsChanged", approvals: approvals.pending(id) }),
-            listChanged,
-          ),
+        Stream.runForEach(
+          Effect.fnUntraced(function* (id) {
+            if (yield* declineForSteer(id)) return;
+            yield* publish(id, { _tag: "ApprovalsChanged", approvals: approvals.pending(id) });
+            yield* listChanged;
+          }),
         ),
         keepRunning("Following approvals"),
         Effect.forkScoped,

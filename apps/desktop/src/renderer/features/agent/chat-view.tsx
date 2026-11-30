@@ -90,6 +90,7 @@ export const ChatView = ({ chatId, item }: Props) => {
                   chat={detail.chat}
                   draft={chatDraft(chatId)}
                   placeholder="Reply…"
+                  prefersSteer={detail.approvals.length > 0}
                   onStop={detail.draft === null ? undefined : () => stop.mutate(chatId)}
                   onSubmit={(prompt, model, steer) => {
                     transcript.current?.scrollToEnd();

@@ -25,7 +25,7 @@ const SECRETS =
   "Never ask the user to put a password, token, key or other secret in the chat or a file. Run commands that need one with run_with_secrets if they finish by themselves, or with start_process and secretRequest if they keep running. If you can't do that with your tools, ask the user to start a new chat.";
 
 const PROCESSES =
-  "Start servers, watchers and anything else that should keep running with start_process. Never leave them running another way, like with & or nohup: the user couldn't see or stop them. If you don't have that tool, ask the user to start a new chat.";
+  "Start servers, watchers, long builds and anything else that should keep running with start_process, and check servers with request_process. Never leave them running another way, like with & or nohup: the user couldn't see or stop them. If you don't have that tool, ask the user to start a new chat.";
 
 const SEPARATE_WORKTREE =
   "This chat has its own Git worktree and branch, separate from the user's copy of the project. Only change files and run commands in this chat's folders, never in the original repository or its other worktrees. The user's uncommitted changes and ignored files aren't here, so install any missing dependencies you need. Starlight can rename the branch early in the chat, so check its name before you use it.";

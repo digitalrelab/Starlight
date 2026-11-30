@@ -17,6 +17,10 @@ export const directoryFor = (chat: AgentChat, directory: string | undefined) =>
     onSome: (first) => Effect.succeed(directory ?? first),
   });
 
+const PLAIN = /^[\w./:@,+-][\w./:@,+=-]*$/;
+
+export const quoted = (word: string) => (PLAIN.test(word) ? word : `'${word.replaceAll("'", "'\\''")}'`);
+
 export const refused = new ToolFailed({ message: "This wasn't allowed." });
 
 export const sectionOf = (title: string, output: CommandOutput, secrets: ReadonlyArray<string> = []) => {

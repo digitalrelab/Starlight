@@ -11,6 +11,7 @@ interface Props {
   readonly chat?: Chat;
   readonly draft: ChatDraft;
   readonly placeholder: string;
+  readonly prefersSteer?: boolean;
   readonly actions?: ReactNode;
   readonly onStop?: (() => void) | undefined;
   readonly onSubmit: (prompt: ChatPrompt, model: ModelChoice, steer: boolean) => Promise<unknown>;

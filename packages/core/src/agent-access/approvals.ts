@@ -25,6 +25,8 @@ const IGNORABLE = /\p{Default_Ignorable_Code_Point}/gu;
 const isProtected = (name: string) =>
   PROTECTED.has(name.replace(IGNORABLE, "").normalize("NFKC").toLowerCase());
 
+type UnpromptedKind = "SandboxedCommand" | "ProcessRequest";
+
 type Verdict = "allow" | "deny" | "ask";
 
 interface Pending {
@@ -66,7 +68,11 @@ export class Approvals extends Context.Service<
     readonly access: Effect.Effect<AgentAccess>;
     readonly setAccess: (access: AgentAccess) => Effect.Effect<AgentAccess>;
     readonly request: (chatId: ChatId, action: AgentAction, stepId: string | null) => Effect.Effect<boolean>;
-    readonly requestSandboxed: (chatId: ChatId, command: AgentCommand) => Effect.Effect<boolean>;
+    readonly requestUnprompted: (
+      chatId: ChatId,
+      command: AgentCommand,
+      kind: UnpromptedKind,
+    ) => Effect.Effect<boolean>;
     readonly requestSecrets: (
       chatId: ChatId,
       action: SecretCommand,
@@ -77,6 +83,7 @@ export class Approvals extends Context.Service<
       approvalId: string,
       answer: ApprovalAnswer,
     ) => Effect.Effect<void, never, CurrentActor>;
+    readonly declineAll: (chatId: ChatId) => Effect.Effect<boolean, never, CurrentActor>;
     readonly provideSecrets: (
       chatId: ChatId,
       approvalId: string,
@@ -181,6 +188,8 @@ export class Approvals extends Context.Service<
         return granted;
       });
 
+      const inChat = (chatId: ChatId) => [...waiting.values()].filter((pending) => pending.chatId === chatId);
+
       const find = (chatId: ChatId, approvalId: string) => {
         const pending = waiting.get(approvalId);
         return pending?.chatId === chatId ? pending : undefined;
@@ -188,6 +197,21 @@ export class Approvals extends Context.Service<
 
       const decide = (pending: Pending, granted: Option.Option<SecretValues>) =>
         Effect.andThen(settle(pending), Deferred.succeed(pending.granted, granted));
+
+      const respond = Effect.fnUntraced(function* (pending: Pending, answer: ApprovalAnswer) {
+        const { chatId, approval } = pending;
+        const { action } = approval;
+        if (!(yield* decide(pending, grantOf(answer !== "deny")))) return false;
+        const remembers = answer === "allowRepeats" && action._tag === "Command";
+        if (remembers) repeats.set(chatId, new Set([...(repeats.get(chatId) ?? []), commandKey(action)]));
+        yield* audit.record({
+          actor: yield* CurrentActor,
+          action: "AnswerApproval",
+          target: JSON.stringify({ chatId, answer, ...summaryOf(action) }),
+        });
+        if (remembers) yield* reconsider;
+        return true;
+      });
 
       return Approvals.of({
         access: SynchronizedRef.get(access),
@@ -197,28 +221,23 @@ export class Approvals extends Context.Service<
             Effect.uninterruptible,
           ),
         request: (chatId, action, stepId) => Effect.map(ask(chatId, action, stepId), Option.isSome),
-        requestSandboxed: Effect.fn("Approvals.requestSandboxed")(function* (chatId, command) {
+        requestUnprompted: Effect.fn("Approvals.requestUnprompted")(function* (chatId, command, kind) {
           const found = yield* chats.find(chatId);
           if (Option.isNone(found)) return false;
           const allowed = (yield* SynchronizedRef.get(access)) !== "read";
-          yield* recordRequest(found.value.chat, command, allowed, "SandboxedCommand");
+          yield* recordRequest(found.value.chat, command, allowed, kind);
           return allowed;
         }),
         requestSecrets: ask,
         answer: Effect.fn("Approvals.answer")(function* (chatId, approvalId, answer) {
           const pending = find(chatId, approvalId);
           if (!pending) return;
-          const { action } = pending.approval;
-          if (action._tag === "SecretCommand" && answer !== "deny") return;
-          if (!(yield* decide(pending, grantOf(answer !== "deny")))) return;
-          const remembers = answer === "allowRepeats" && action._tag === "Command";
-          if (remembers) repeats.set(chatId, new Set([...(repeats.get(chatId) ?? []), commandKey(action)]));
-          yield* audit.record({
-            actor: yield* CurrentActor,
-            action: "AnswerApproval",
-            target: JSON.stringify({ chatId, answer, ...summaryOf(action) }),
-          });
-          if (remembers) yield* reconsider;
+          if (pending.approval.action._tag === "SecretCommand" && answer !== "deny") return;
+          yield* respond(pending, answer);
+        }),
+        declineAll: Effect.fn("Approvals.declineAll")(function* (chatId) {
+          const declined = yield* Effect.forEach(inChat(chatId), (pending) => respond(pending, "deny"));
+          return declined.some(Boolean);
         }),
         provideSecrets: Effect.fn("Approvals.provideSecrets")(function* (chatId, approvalId, secrets) {
           const pending = find(chatId, approvalId);
@@ -232,8 +251,7 @@ export class Approvals extends Context.Service<
             target: JSON.stringify({ chatId, ...summaryOf(action) }),
           });
         }),
-        pending: (chatId) =>
-          [...waiting.values()].flatMap((pending) => (pending.chatId === chatId ? [pending.approval] : [])),
+        pending: (chatId) => inChat(chatId).map(({ approval }) => approval),
         forget: (chatId) => Effect.sync(() => void repeats.delete(chatId)),
         changes: Stream.fromPubSub(changes),
         waitingChatCount: Stream.fromPubSub(changes).pipe(

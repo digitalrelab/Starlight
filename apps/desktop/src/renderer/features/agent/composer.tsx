@@ -36,6 +36,7 @@ interface Props {
   readonly placeholder: string;
   readonly onStop?: (() => void) | undefined;
   readonly autoFocus?: boolean;
+  readonly prefersSteer?: boolean;
   readonly actions?: ReactNode;
   readonly onSubmit: (prompt: ChatPrompt, steer: boolean) => Promise<unknown>;
   readonly ref?: Ref<ComposerHandle> | undefined;
@@ -48,13 +49,15 @@ export const Composer = ({
   placeholder,
   onStop,
   autoFocus = false,
+  prefersSteer = false,
   actions,
   onSubmit,
   ref,
 }: Props) => {
   const text = useStore(draft.text);
   const images = useDraftImages(draft);
-  const delivery = useStore(enterDelivery);
+  const savedDelivery = useStore(enterDelivery);
+  const delivery = prefersSteer ? "steer" : savedDelivery;
   const [generation, setGeneration] = useState(0);
   const [pending, setPending] = useState(false);
   const [adding, startAdding] = useTransition();

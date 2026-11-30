@@ -1,10 +1,33 @@
-import { Effect, Schema } from "effect";
+import { Effect, Redacted, Schema } from "effect";
 import { Approvals } from "#agent-access/approvals.ts";
-import { CurrentActor, type ProcessCommand } from "#ports.ts";
+import { CommandRunner, CurrentActor, type ProcessCommand } from "#ports.ts";
 import { Processes, type ProcessSnapshot, type ProcessStatus } from "#processes.ts";
-import { Directory, directoryFor, refused, sectionOf } from "./command.ts";
+import { COMMAND_TIMEOUT, Directory, directoryFor, quoted, refused, reportOf, sectionOf } from "./command.ts";
 import { requestSecretEnv, SECRET_HANDLING, SecretRequest } from "./secret-request.ts";
 import { type AgentChat, phrase, plain, text, tool, ToolFailed } from "./tool.ts";
+
+const REQUEST_TIMEOUT = "10 seconds";
+
+const RESPONSE_SUMMARY =
+  "\\n\\nStatus: %{http_code}\\nType: %{content_type}\\nRedirects to: %{redirect_url}\\n";
+
+const requestCommand = (port: number, path: string) =>
+  `/usr/bin/curl -qgsS --noproxy '*' --write-out ${quoted(RESPONSE_SUMMARY)} ${quoted(`http://localhost:${port}${path}`)}`;
+
+const portOf = ({ status }: ProcessSnapshot, requested: number | undefined) => {
+  const ports = status._tag === "Running" ? status.ports : [];
+  const port = requested ?? (ports.length === 1 ? ports[0] : undefined);
+  return port !== undefined && ports.includes(port)
+    ? Effect.succeed(port)
+    : Effect.fail(
+        new ToolFailed({
+          message:
+            ports.length === 0
+              ? "This process has no open ports."
+              : `Choose one of this process's open ports: ${ports.join(", ")}.`,
+        }),
+      );
+};
 
 const statusText = (status: ProcessStatus) => {
   switch (status._tag) {
@@ -26,11 +49,12 @@ const statusText = (status: ProcessStatus) => {
 const summaryOf = ({ id, name, command, directory, status }: ProcessSnapshot) =>
   [`${name} (ID: ${id})`, statusText(status), `Command: ${command}`, `Folder: ${directory}`].join("\n");
 
-const reportOf = (process: ProcessSnapshot) =>
+const processReport = (process: ProcessSnapshot) =>
   [summaryOf(process), ...sectionOf("Output", process.output())].join("\n\n");
 
 export const makeProcessTools = Effect.gen(function* () {
   const approvals = yield* Approvals;
+  const commands = yield* CommandRunner;
   const processes = yield* Processes;
 
   const find = (chat: AgentChat, id: string) =>
@@ -56,7 +80,7 @@ export const makeProcessTools = Effect.gen(function* () {
   return [
     tool(
       "start_process",
-      `Start a command that keeps running, like a dev server or watcher, even if it needs secrets. The user sees it beside the chat with its open ports and output, and can stop it there. It keeps running after your reply, until you or the user stops it, the chat is deleted or Starlight quits. Check get_processes first, so you don't start the same thing twice. If the user stopped it, only start it again if they ask. The command runs in zsh without the user's startup files or any input. Keep it in the foreground: when it exits, Starlight stops anything it left running. If it needs secrets, use secretRequest. ${SECRET_HANDLING}`,
+      `Start a command that keeps running, like a dev server or watcher, or that could take over ${COMMAND_TIMEOUT}, like a long build, even if it needs secrets. The user sees it beside the chat with its open ports and output, and can stop it there. It keeps running after your reply, until you or the user stops it, the chat is deleted or Starlight quits. Check get_processes first, so you don't start the same thing twice. If the user stopped it, only start it again if they ask. The command runs in zsh without the user's startup files or any input. Keep it in the foreground: when it exits, Starlight stops anything it left running. If it needs secrets, use secretRequest. ${SECRET_HANDLING}`,
       Schema.Struct({
         name: Schema.NonEmptyString.annotate({
           description: "A short name the user will recognize, like “Dev server”.",
@@ -75,7 +99,7 @@ export const makeProcessTools = Effect.gen(function* () {
           const directory = yield* directoryFor(chat, input.directory);
           const env = yield* approve(chat, { command, directory }, secretRequest, stepId);
           const started = yield* processes.start(chat.id, { name, command, directory, env });
-          return text(reportOf(started), started.status._tag === "Failed");
+          return text(processReport(started), started.status._tag === "Failed");
         }),
       "Command",
     ),
@@ -92,9 +116,40 @@ export const makeProcessTools = Effect.gen(function* () {
       (chat, { id }) =>
         Effect.gen(function* () {
           yield* processes.refreshPorts;
-          if (id !== undefined) return text(reportOf(yield* find(chat, id)));
+          if (id !== undefined) return text(processReport(yield* find(chat, id)));
           const all = processes.list(chat.id);
           return text(all.length === 0 ? "No processes." : all.map(summaryOf).join("\n\n"));
+        }),
+    ),
+    tool(
+      "request_process",
+      "Check that a server started with start_process works. Starlight sends a GET request to one of its open ports and returns the response, without following redirects. Your own commands may not be able to connect to it. If the server has secrets, the user may be asked first.",
+      Schema.Struct({
+        id: Schema.String.annotate({ description: "The process's ID." }),
+        port: Schema.optionalKey(
+          Schema.Int.annotate({
+            description: "One of its open ports. Leave it out if it has only one.",
+          }),
+        ),
+        path: Schema.String.annotate({ description: "The path to request, like /api/items?page=2." }).check(
+          Schema.isPattern(/^\/[!-~]*$/),
+        ),
+      }),
+      (chat, { id }) => Effect.succeed(phrase("Check", nameOf(chat, id))),
+      (chat, { id, path, ...input }, stepId) =>
+        Effect.gen(function* () {
+          const directory = yield* directoryFor(chat, undefined);
+          yield* processes.refreshPorts;
+          const process = yield* find(chat, id);
+          const command = requestCommand(yield* portOf(process, input.port), path);
+          const action = { _tag: "Command", command, directory } as const;
+          const allowed =
+            process.secrets.length > 0
+              ? yield* approvals.request(chat.id, action, stepId)
+              : yield* approvals.requestUnprompted(chat.id, action, "ProcessRequest");
+          if (!allowed) return yield* refused;
+          const result = yield* commands.run({ command, directory, env: {}, timeout: REQUEST_TIMEOUT });
+          return reportOf(result, process.secrets.map(Redacted.value));
         }),
     ),
     tool(

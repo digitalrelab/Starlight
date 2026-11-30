@@ -41,11 +41,13 @@ type ProcessDetails = Omit<AgentProcess, "status">;
 
 export interface ProcessSnapshot extends ProcessDetails, Pick<RunningProcess, "output"> {
   readonly status: ProcessStatus;
+  readonly secrets: ReadonlyArray<Redacted.Redacted>;
 }
 
 interface TrackedProcess {
   readonly chatId: ChatId;
   readonly details: ProcessDetails;
+  readonly secrets: ReadonlyArray<Redacted.Redacted>;
   readonly running: RunningProcess;
   readonly ready: Deferred.Deferred<void>;
   readonly settled: Deferred.Deferred<void>;
@@ -61,22 +63,15 @@ const endOf = ({ stoppedBy }: TrackedProcess, failure: string | null): ProcessSt
   return failure === null ? { _tag: "Finished" } : { _tag: "Failed", message: failure };
 };
 
-const snapshotOf = ({ details, status, running: { output } }: TrackedProcess): ProcessSnapshot => ({
+const snapshotOf = ({ details, status, secrets, running }: TrackedProcess): ProcessSnapshot => ({
   ...details,
   status,
-  output,
+  secrets,
+  output: () => {
+    const output = running.output();
+    return { ...output, text: hideSecrets(output, secrets.map(Redacted.value)) };
+  },
 });
-
-const withoutSecrets = (running: RunningProcess, { env }: ProcessCommand): RunningProcess => {
-  const secrets = Object.values(env);
-  return {
-    ...running,
-    output: () => {
-      const output = running.output();
-      return { ...output, text: hideSecrets(output, secrets.map(Redacted.value)) };
-    },
-  };
-};
 
 export class Processes extends Context.Service<
   Processes,
@@ -146,9 +141,11 @@ export class Processes extends Context.Service<
         keepRunning("Finding open ports"),
       );
 
-      const launch = Effect.fnUntraced(function* (chatId: ChatId, { name, ...input }: NewProcess) {
-        const { command, directory } = input;
-        const running = withoutSecrets(yield* runner.start(input), input);
+      const launch = Effect.fnUntraced(function* (
+        chatId: ChatId,
+        { name, command, directory, env }: NewProcess,
+      ) {
+        const running = yield* runner.start({ command, directory, env });
         const process: TrackedProcess = {
           chatId,
           details: {
@@ -158,6 +155,7 @@ export class Processes extends Context.Service<
             directory,
             startedAt: yield* Clock.currentTimeMillis,
           },
+          secrets: Object.values(env),
           running,
           ready: yield* Deferred.make<void>(),
           settled: yield* Deferred.make<void>(),
