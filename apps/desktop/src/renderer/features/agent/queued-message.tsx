@@ -2,16 +2,14 @@ import { ArrowUp02Icon, Delete02Icon, PencilEdit01Icon } from "@hugeicons-pro/co
 import { Button, IconButton } from "@starlight/ui";
 import { useMutation } from "@tanstack/react-query";
 import { useStarlight } from "#renderer/lib/context.ts";
-import { DELIVERY_LABELS } from "./delivery.ts";
 
 interface ActionsProps {
   readonly chatId: string;
   readonly messageId: string;
-  readonly replying: boolean;
   readonly onEdit: () => void;
 }
 
-export const QueuedMessageActions = ({ chatId, messageId, replying, onEdit }: ActionsProps) => {
+export const QueuedMessageActions = ({ chatId, messageId, onEdit }: ActionsProps) => {
   const { mutations } = useStarlight();
   const send = useMutation({
     ...mutations.sendQueuedMessage(chatId),
@@ -30,23 +28,13 @@ export const QueuedMessageActions = ({ chatId, messageId, replying, onEdit }: Ac
 
   return (
     <div className="flex opacity-0 transition-opacity group-focus-within/message:opacity-100 group-hover/message:opacity-100">
-      {replying ? (
-        <Button
-          className="h-control-sm px-2 text-sm text-subtle"
-          disabled={disabled}
-          onClick={() => send.mutate(messageId)}
-        >
-          {DELIVERY_LABELS.steer}
-        </Button>
-      ) : (
-        <IconButton
-          size="sm"
-          icon={ArrowUp02Icon}
-          label="Send now"
-          disabled={disabled}
-          onClick={() => send.mutate(messageId)}
-        />
-      )}
+      <IconButton
+        size="sm"
+        icon={ArrowUp02Icon}
+        label="Send now"
+        disabled={disabled}
+        onClick={() => send.mutate(messageId)}
+      />
       <IconButton
         size="sm"
         icon={PencilEdit01Icon}

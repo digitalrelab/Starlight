@@ -34,13 +34,11 @@ interface RowProps {
   readonly pending: boolean;
   readonly queued: boolean;
   readonly steering: boolean;
-  readonly replying: boolean;
+  readonly steered: boolean;
   readonly retryable: boolean;
   readonly onOpen: (item: ChatItem) => void;
   readonly onEdit: (text: string) => void;
 }
-
-const isSteered = ({ parts }: TranscriptMessage) => parts.some(({ _tag }) => _tag === "Steered");
 
 const Row = memo(
   ({
@@ -51,7 +49,7 @@ const Row = memo(
     pending,
     queued,
     steering,
-    replying,
+    steered,
     retryable,
     onOpen,
     onEdit,
@@ -64,13 +62,12 @@ const Row = memo(
         pending={pending}
         queued={queued}
         actions={
-          steering || isSteered(message) ? (
-            <SteerStatus received={!steering} />
+          steering || steered ? (
+            <SteerStatus received={steered} />
           ) : queued ? (
             <QueuedMessageActions
               chatId={chatId}
               messageId={message.id}
-              replying={replying}
               onEdit={() => onEdit(textOf(message.parts))}
             />
           ) : null
@@ -215,7 +212,7 @@ export const Transcript = ({
                     pending={pending}
                     queued={queued}
                     steering={queued && row.index < steeringEnd}
-                    replying={queued && draft !== null}
+                    steered={draft?.steered.includes(message.id) ?? false}
                     retryable={needsSetup && message.id === lastId}
                     onOpen={onOpen}
                     onEdit={onEdit}

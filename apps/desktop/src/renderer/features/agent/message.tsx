@@ -70,8 +70,6 @@ const ReplyPart = ({ part, streaming, renderLink, renderEmbed, renderImage }: Pa
       return <p className="text-sm text-subtle">Stopped</p>;
     case "Failed":
       return <p className="text-sm text-danger">{part.message}</p>;
-    case "Steered":
-      return null;
   }
 };
 
@@ -137,7 +135,7 @@ export const Message = ({
   ...renderers
 }: MessageProps) =>
   role === "user" ? (
-    <div className="group/message flex flex-col items-end gap-1">
+    <div className="group/message relative flex flex-col items-end gap-1">
       <Markdown
         value={textOf(parts)}
         renderLink={renderLink}

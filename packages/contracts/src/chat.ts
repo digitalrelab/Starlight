@@ -89,7 +89,6 @@ export const MessagePart = Schema.Union([
   Schema.TaggedStruct("Image", { id: Schema.String, state: ImageState }),
   Schema.TaggedStruct("Stopped", {}),
   Schema.TaggedStruct("Failed", { message: Schema.String }),
-  Schema.TaggedStruct("Steered", {}),
 ]);
 export type MessagePart = typeof MessagePart.Type;
 
@@ -105,6 +104,7 @@ export const Draft = Schema.Struct({
   id: Schema.String,
   revision: Schema.Number,
   parts: Schema.Array(MessagePart),
+  steered: Schema.Array(Schema.String),
 });
 export type Draft = typeof Draft.Type;
 
@@ -171,7 +171,7 @@ const applyDraftChange = (
 };
 
 export const applyDraftChanges = (draft: Draft, changes: ReadonlyArray<DraftChange>): Draft => ({
-  id: draft.id,
+  ...draft,
   revision: draft.revision + 1,
   parts: changes.reduce(applyDraftChange, draft.parts),
 });
