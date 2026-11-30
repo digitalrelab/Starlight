@@ -2,6 +2,10 @@ import { dirname } from "node:path";
 import type { AgentWorkspace } from "@starlight/core";
 import { Option } from "effect";
 import type { Connection } from "./connection.ts";
+import type { Reply } from "./protocol.ts";
+
+const FILE_ACCESS_NOT_BLOCKED =
+  "Starlight couldn't block Codex's access to your files, so it didn't send your message.";
 
 const READ_ONLY = { sandbox: "read-only", sandboxPolicy: { type: "readOnly", networkAccess: false } };
 const FULL_ACCESS = { sandbox: "danger-full-access", sandboxPolicy: { type: "dangerFullAccess" } };
@@ -75,5 +79,9 @@ export const permissionsFor = (
     onNone: () => lockedDown(connection, workingDirectory),
     onSome: (found) => workingIn(connection, found),
   });
+
+export const ensureProfile = (profile: string | null, { activePermissionProfile }: Reply<"thread/start">) => {
+  if (profile !== null && activePermissionProfile?.id !== profile) throw new Error(FILE_ACCESS_NOT_BLOCKED);
+};
 
 export type Permissions = ReturnType<typeof permissionsFor>;

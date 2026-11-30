@@ -142,6 +142,7 @@ const Known = Schema.Union([
   }),
   notification("item/completed", {
     item: Schema.Union([
+      item("agentMessage", { text: Schema.String }),
       item("dynamicToolCall", { status: Schema.String, success: nullable(Schema.Boolean) }),
       item("commandExecution", { status: Schema.String }),
       item("fileChange", { status: Schema.String, changes: Schema.Array(FileChange) }),
@@ -190,6 +191,9 @@ const readThread = reader(Schema.Struct({ threadId: Schema.String }));
 const readTurn = reader(
   Schema.Union([Schema.Struct({ turnId: Schema.String }), Schema.Struct({ turn: Identified })]),
 );
+
+export const failureOf = ({ error }: { readonly error: typeof Failure.Type | null }) =>
+  error?.message ?? "Codex could not reply.";
 
 export const turnIdOf = (params: Pick<Origin, "turnId"> & { readonly turn?: { readonly id?: string } }) =>
   params.turn?.id ?? params.turnId;
