@@ -7,7 +7,7 @@ import {
   SourceId,
   SourceKey,
 } from "@starlight/contracts";
-import { type FavoriteEntry, FavoriteStore, type StoredFavorite } from "@starlight/core";
+import { FavoriteStore, type ProjectEntry, type StoredFavorite } from "@starlight/core";
 import { Effect, Layer, Schema } from "effect";
 import { SqlClient, SqlSchema } from "effect/sql";
 
@@ -55,7 +55,7 @@ export const SqliteFavoriteStoreLive = Layer.effect(FavoriteStore)(
     const sql = yield* SqlClient.SqlClient;
 
     const at = (ref: EntryRef) => sql`source = ${ref.source} AND entry = ${ref.id}`;
-    const matching = ({ projectId, ref }: FavoriteEntry) => sql`project_id = ${projectId} AND ${at(ref)}`;
+    const matching = ({ projectId, ref }: ProjectEntry) => sql`project_id = ${projectId} AND ${at(ref)}`;
 
     const list = SqlSchema.findAll({
       Request: ProjectId,

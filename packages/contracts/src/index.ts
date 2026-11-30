@@ -23,6 +23,7 @@ export * from "./link-text.ts";
 export * from "./link-update.ts";
 export * from "./media.ts";
 export * from "./mention-groups.ts";
+export * from "./notes.ts";
 export * from "./page.ts";
 export * from "./process.ts";
 export * from "./project.ts";

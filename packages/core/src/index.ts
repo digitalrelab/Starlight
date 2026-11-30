@@ -25,6 +25,7 @@ import { Files } from "./files.ts";
 import { IndexerLive } from "./indexer.ts";
 import { Links } from "./links.ts";
 import { MediaLibrary } from "./media.ts";
+import { NotesFolders } from "./notes-folders.ts";
 import { Processes } from "./processes.ts";
 import { Projects } from "./projects.ts";
 import { PullRequests } from "./pull-requests.ts";
@@ -54,6 +55,7 @@ export * from "./favorites.ts";
 export * from "./files.ts";
 export * from "./links.ts";
 export * from "./media.ts";
+export * from "./notes-folders.ts";
 export * from "./ports.ts";
 export * from "./projects.ts";
 export * from "./pull-requests.ts";
@@ -97,7 +99,7 @@ export const CoreLive = Layer.mergeAll(
   ),
   Layer.provideMerge(Links.layer),
   Layer.provideMerge(Files.layer),
-  Layer.provideMerge(Layer.mergeAll(Favorites.layer, Repositories.layer)),
+  Layer.provideMerge(Layer.mergeAll(Favorites.layer, NotesFolders.layer, Repositories.layer)),
   Layer.provideMerge(EntrySearch.layer),
   Layer.provideMerge(MediaLibrary.layer),
   Layer.provideMerge(Catalog.layer),
