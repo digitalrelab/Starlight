@@ -106,13 +106,13 @@
   }
 
   .markdown :where(code) {
-    @apply rounded-xs bg-neutral font-mono;
+    @apply rounded-xs bg-code font-mono;
     padding: 0.1em 0.3em;
     font-size: 0.875em;
   }
 
   .markdown pre {
-    @apply overflow-x-auto rounded-md bg-neutral;
+    @apply overflow-x-auto rounded-md bg-code;
     margin-block: calc(0.8em / 0.875);
     padding: 0.75em 1em;
     font-size: 0.875em;
