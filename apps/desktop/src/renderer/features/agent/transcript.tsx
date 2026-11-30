@@ -11,7 +11,7 @@ import { generatedImages } from "./generated-image.tsx";
 import { textOf } from "./message-text.ts";
 import { Message } from "./message.tsx";
 import { pictureEmbeds } from "./picture-embed.tsx";
-import { QueuedMessageActions, QueuePaused, Unread } from "./queued-message.tsx";
+import { QueuedMessageActions, QueuePaused, SteeringStatus } from "./queued-message.tsx";
 import { TranscriptToggle } from "./use-transcript-panel.ts";
 
 const ESTIMATED_MESSAGE_HEIGHT = 120;
@@ -62,7 +62,7 @@ const Row = memo(
         queued={queued}
         actions={
           steering ? (
-            <Unread />
+            <SteeringStatus />
           ) : queued ? (
             <QueuedMessageActions
               chatId={chatId}
@@ -135,7 +135,7 @@ export const Transcript = ({
     ...(draft ? [{ id: draft.id, role: "assistant" as const, parts: draft.parts }] : []),
   ];
   const rows = [...sent, ...queue.messages];
-  const firstWaiting = sent.length + queue.messages.filter(({ steering }) => steering).length;
+  const steeringEnd = sent.length + queue.messages.filter(({ steering }) => steering).length;
   const lastId = sent.at(-1)?.id ?? null;
   const needsSetup = chat.workingProjectId === null && draft === null;
   const { held, hold } = useHold(lastId, draft === null);
@@ -203,7 +203,7 @@ export const Transcript = ({
                   className="absolute inset-x-0 top-0 flex flex-col gap-4"
                   style={{ transform: `translateY(${row.start}px)` }}
                 >
-                  {queue.paused && row.index === firstWaiting ? <QueuePaused chatId={chat.id} /> : null}
+                  {queue.paused && row.index === steeringEnd ? <QueuePaused chatId={chat.id} /> : null}
                   <Row
                     chatId={chat.id}
                     projectId={chat.projectId}
@@ -211,7 +211,7 @@ export const Transcript = ({
                     message={message}
                     pending={pending}
                     queued={queued}
-                    steering={queued && row.index < firstWaiting}
+                    steering={queued && row.index < steeringEnd}
                     replying={queued && draft !== null}
                     retryable={needsSetup && message.id === lastId}
                     onOpen={onOpen}

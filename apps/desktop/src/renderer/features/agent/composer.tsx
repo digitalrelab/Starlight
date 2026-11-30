@@ -7,7 +7,7 @@ import { type ReactNode, type Ref, useImperativeHandle, useState } from "react";
 import { useFollowLink } from "#renderer/features/references/use-follow-link.ts";
 import { useMentions } from "#renderer/features/references/use-mentions.tsx";
 import { returnToDraft } from "./chat-drafts.ts";
-import { ENTER_ACTIONS, ENTER_LABELS, type EnterAction, enterAction } from "./enter-action.ts";
+import { DELIVERIES, DELIVERY_LABELS, type Delivery, enterDelivery } from "./delivery.ts";
 
 const STOP_ICON_SIZE = 12;
 const STOP_SHORTCUT = ["Escape"];
@@ -44,8 +44,8 @@ export const Composer = ({
   ref,
 }: Props) => {
   const text = useStore(draft);
-  const onEnter = useStore(enterAction);
-  const onCommandEnter = onEnter === "queue" ? "steer" : "queue";
+  const withEnter = useStore(enterDelivery);
+  const withCommandEnter = withEnter === "queue" ? "steer" : "queue";
   const [generation, setGeneration] = useState(0);
   const [pending, setPending] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -57,13 +57,13 @@ export const Composer = ({
   const recreateEditor = () => setGeneration((count) => count + 1);
   useImperativeHandle(ref, () => ({ focus: recreateEditor }), []);
 
-  const submit = (action: EnterAction) => {
+  const submit = (delivery: Delivery) => {
     if (!ready) return;
     setPending(true);
     setError(null);
     draft.set("");
     recreateEditor();
-    onSubmit(text.trim(), action === "steer")
+    onSubmit(text.trim(), delivery === "steer")
       .catch((cause: unknown) => {
         returnToDraft(draft, text);
         recreateEditor();
@@ -78,7 +78,7 @@ export const Composer = ({
         className="relative flex flex-col gap-2 rounded-xl border border-default bg-surface-raised p-3 shadow-xs"
         onSubmit={(event) => {
           event.preventDefault();
-          submit(onEnter);
+          submit(withEnter);
         }}
       >
         <ScrollArea className="-my-0.5 max-h-[min(16rem,35dvh)]" contentClassName="px-1 py-0.5">
@@ -92,7 +92,7 @@ export const Composer = ({
             autoFocus={autoFocus || generation > 0}
             extensions={mentions.extension}
             onChange={(read) => draft.set(read())}
-            onSubmit={(withCommand) => submit(withCommand ? onCommandEnter : onEnter)}
+            onSubmit={(withCommand) => submit(withCommand ? withCommandEnter : withEnter)}
             onCancel={onStop}
             onFollowLink={followLink}
           />
@@ -112,15 +112,15 @@ export const Composer = ({
               />
               {blank ? null : (
                 <div className="flex gap-1">
-                  {ENTER_ACTIONS.map((action) => (
+                  {DELIVERIES.map((delivery) => (
                     <Button
-                      key={action}
-                      intent={action === onEnter ? "secondary" : "ghost"}
+                      key={delivery}
+                      intent={delivery === withEnter ? "secondary" : "ghost"}
                       disabled={!ready}
-                      onClick={() => submit(action)}
+                      onClick={() => submit(delivery)}
                     >
-                      {ENTER_LABELS[action]}
-                      <Kbd shortcut={action === onEnter ? ENTER_SHORTCUT : COMMAND_ENTER_SHORTCUT} />
+                      {DELIVERY_LABELS[delivery]}
+                      <Kbd shortcut={delivery === withEnter ? ENTER_SHORTCUT : COMMAND_ENTER_SHORTCUT} />
                     </Button>
                   ))}
                 </div>

@@ -187,7 +187,6 @@ export const openSession = async (
       }
       await tools.use(query, toolkit);
       input.push(prompt);
-      unread.clear();
       steerable = true;
       for (;;) {
         const { value, done } = await query.next();

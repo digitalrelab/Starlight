@@ -3,7 +3,7 @@ import { Item, Switch } from "@starlight/ui";
 import { useSuspenseQuery } from "@tanstack/react-query";
 import { createFileRoute } from "@tanstack/react-router";
 import { ACCESS_LABELS, ACCESS_LEVELS, useSetAccess } from "#renderer/features/agent/access.ts";
-import { ENTER_ACTIONS, ENTER_LABELS, enterAction } from "#renderer/features/agent/enter-action.ts";
+import { DELIVERIES, DELIVERY_LABELS, enterDelivery } from "#renderer/features/agent/delivery.ts";
 import { thinking } from "#renderer/features/agent/thinking.ts";
 import { SettingsPage } from "#renderer/features/settings/settings-page.tsx";
 import { SettingsSelect } from "#renderer/features/settings/settings-select.tsx";
@@ -36,18 +36,18 @@ function Chat() {
         </Item.Root>
         <Item.Root>
           <Item.Content>
-            <Item.Title htmlFor="enter-action">Enter while an agent is replying</Item.Title>
+            <Item.Title htmlFor="enter-delivery">Enter while an agent is replying</Item.Title>
             <Item.Description>
               Queue sends your message after the reply. Steer adds it to the current reply. ⌘Enter does the
               other.
             </Item.Description>
           </Item.Content>
           <SettingsSelect
-            id="enter-action"
-            values={ENTER_ACTIONS}
-            labels={ENTER_LABELS}
-            value={useStore(enterAction)}
-            onValueChange={enterAction.set}
+            id="enter-delivery"
+            values={DELIVERIES}
+            labels={DELIVERY_LABELS}
+            value={useStore(enterDelivery)}
+            onValueChange={enterDelivery.set}
           />
         </Item.Root>
         <Item.Root>

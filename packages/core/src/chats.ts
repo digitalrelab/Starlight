@@ -524,8 +524,10 @@ export class Chats extends Context.Service<
         }).pipe(
           Effect.scoped,
           Effect.ensuring(
-            Effect.suspend(() => Effect.forEach(received, (messageId) => receive(id, messageId))).pipe(
-              Effect.ignoreCause({ log: true }),
+            Effect.suspend(() =>
+              Effect.forEach(received, (messageId) =>
+                Effect.ignoreCause(receive(id, messageId), { log: true }),
+              ),
             ),
           ),
         );

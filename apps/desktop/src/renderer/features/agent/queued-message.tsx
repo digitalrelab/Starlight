@@ -2,7 +2,7 @@ import { ArrowUp02Icon, Delete02Icon, PencilEdit01Icon } from "@hugeicons-pro/co
 import { Button, IconButton } from "@starlight/ui";
 import { useMutation } from "@tanstack/react-query";
 import { useStarlight } from "#renderer/lib/context.ts";
-import { ENTER_LABELS } from "./enter-action.ts";
+import { DELIVERY_LABELS } from "./delivery.ts";
 
 interface ActionsProps {
   readonly chatId: string;
@@ -36,7 +36,7 @@ export const QueuedMessageActions = ({ chatId, messageId, replying, onEdit }: Ac
           disabled={disabled}
           onClick={() => send.mutate(messageId)}
         >
-          {ENTER_LABELS.steer}
+          {DELIVERY_LABELS.steer}
         </Button>
       ) : (
         <IconButton
@@ -65,7 +65,7 @@ export const QueuedMessageActions = ({ chatId, messageId, replying, onEdit }: Ac
   );
 };
 
-export const Unread = () => (
+export const SteeringStatus = () => (
   <p className="flex h-control-sm items-center text-sm text-subtlest">Waiting for the agent to read it…</p>
 );
 
