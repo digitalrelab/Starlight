@@ -32,6 +32,8 @@ const unchanged = (stored: StoredEntry, entry: StoredEntry) =>
   stored.hidden === entry.hidden &&
   stored.ignored === entry.ignored;
 
+type Forget = (source: SourceId, ids: ReadonlyArray<EntryId>) => Effect.Effect<ReadonlyArray<FileId>>;
+
 export class EntryIndex extends Context.Service<
   EntryIndex,
   {
@@ -46,8 +48,9 @@ export class EntryIndex extends Context.Service<
       roots: ReadonlyArray<EntryId>,
     ) => Effect.Effect<Synced>;
     readonly findMoved: (driver: SourceDriver, from: EntryRef) => Effect.Effect<Option.Option<EntryId>>;
-    readonly exclusively: <A, E, R>(change: Effect.Effect<A, E, R>) => Effect.Effect<A, E, R>;
-    readonly forget: (source: SourceId, ids: ReadonlyArray<EntryId>) => Effect.Effect<ReadonlyArray<FileId>>;
+    readonly exclusively: <A, E, R>(
+      change: (forget: Forget) => Effect.Effect<A, E, R>,
+    ) => Effect.Effect<A, E, R>;
     readonly roots: Effect.Effect<ReadonlyArray<EntryRef>>;
     readonly drop: (root: EntryRef, keep: ReadonlyArray<EntryId>) => Effect.Effect<void>;
     readonly changes: Stream.Stream<void>;
@@ -215,8 +218,7 @@ export class EntryIndex extends Context.Service<
           if (Option.isNone(moved) || !(yield* isStillAt(driver, moved.value))) return Option.none();
           return Option.some(moved.value.id);
         }),
-        exclusively: (change) => lock.withPermit(change),
-        forget,
+        exclusively: (change) => lock.withPermit(change(forget)),
         roots: store.roots,
         drop,
         changes: Stream.fromPubSub(updates),
