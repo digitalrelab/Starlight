@@ -21,7 +21,7 @@ export const StepLine = ({ look, emphasized = false, children }: LineProps) => {
   return (
     <Line
       className={cn(
-        "flex chat-text group-hover/toggle:text-default",
+        "flex chat-step-text group-hover/toggle:text-default",
         emphasized ? "text-default" : "text-subtle",
       )}
     >

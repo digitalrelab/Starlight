@@ -1,4 +1,3 @@
-import { Item } from "@starlight/ui";
 import { ReviewSettings } from "#renderer/features/repositories/review-settings.tsx";
 import { formatCount } from "#renderer/lib/format.ts";
 import type { CopyChoice } from "./use-copy-choice.ts";
@@ -8,18 +7,18 @@ export const CopyNotice = ({ choice: { options, separate } }: { readonly choice:
   switch (options?._tag) {
     case "Ready":
       return options.uncommitted > 0 ? (
-        <p className="text-sm text-subtle">
+        <p className="px-chat-gutter text-sm text-subtle">
           {formatCount(options.uncommitted, "uncommitted change")} won’t be in the separate copy.
         </p>
       ) : null;
     case "Blocked":
       return (
-        <Item.Panel className="flex max-h-80 flex-col gap-3">
+        <div className="flex max-h-80 flex-col gap-3 px-chat-gutter py-4">
           <ReviewSettings repository={options.repository} settings={options.settings} />
-        </Item.Panel>
+        </div>
       );
     case "Failed":
-      return <p className="text-sm text-danger">{options.message}</p>;
+      return <p className="px-chat-gutter text-sm text-danger">{options.message}</p>;
     default:
       return null;
   }
