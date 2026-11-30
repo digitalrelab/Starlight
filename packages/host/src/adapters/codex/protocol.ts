@@ -50,6 +50,16 @@ const OpenedThread = Schema.Struct({
   activePermissionProfile: nullable(Identified),
 });
 
+const TurnPage = Schema.Struct({
+  data: Schema.Array(
+    Schema.Struct({
+      id: Schema.String,
+      items: Schema.Array(Schema.Struct({ type: Schema.String, clientId: nullable(Schema.String) })),
+    }),
+  ),
+  nextCursor: nullable(Schema.String),
+});
+
 const replies = {
   initialize: Schema.Struct({ userAgent: Schema.String, codexHome: Schema.String }),
   "config/read": Schema.Struct({
@@ -71,6 +81,8 @@ const replies = {
   "thread/unsubscribe": Schema.Unknown,
   "thread/read": Schema.Unknown,
   "thread/delete": Schema.Unknown,
+  "thread/turns/list": TurnPage,
+  "thread/revert": Schema.Unknown,
   "turn/start": Schema.Struct({ turn: Identified }),
   "turn/steer": Schema.Unknown,
   "turn/interrupt": Schema.Unknown,

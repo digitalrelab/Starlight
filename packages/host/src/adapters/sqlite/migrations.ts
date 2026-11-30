@@ -665,4 +665,28 @@ export const migrations = Migrator.fromRecord({
     `;
     yield* sql`CREATE INDEX running_processes_by_chat ON running_processes (chat_id)`;
   }),
+  "0045_rewinds": Effect.gen(function* () {
+    const sql = yield* SqlClient.SqlClient;
+    yield* sql`ALTER TABLE chats ADD COLUMN pending_rewind TEXT`;
+    yield* sql`
+      CREATE TABLE chat_turns (
+        position INTEGER PRIMARY KEY,
+        id TEXT NOT NULL UNIQUE,
+        chat_id TEXT NOT NULL REFERENCES chats (id) ON DELETE CASCADE,
+        message_id TEXT UNIQUE
+      )
+    `;
+    yield* sql`CREATE INDEX chat_turns_by_chat ON chat_turns (chat_id)`;
+    yield* sql`DROP TABLE running_processes`;
+    yield* sql`
+      CREATE TABLE running_processes (
+        id TEXT PRIMARY KEY,
+        chat_id TEXT NOT NULL REFERENCES chats (id) ON DELETE CASCADE,
+        kind TEXT NOT NULL,
+        name TEXT NOT NULL,
+        started_at INTEGER NOT NULL
+      ) WITHOUT ROWID
+    `;
+    yield* sql`CREATE INDEX running_processes_by_chat ON running_processes (chat_id)`;
+  }),
 });

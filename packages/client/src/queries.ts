@@ -100,6 +100,8 @@ const untilNextReset = (usage: ReadonlyArray<AgentProviderUsage> | undefined) =>
   );
   return resets.length > 0 ? Math.min(...resets) - now : false;
 };
+export type MessageRemoval = Pick<ChatMessage, "id" | "parts">;
+
 const chatKey = ["chat"] as const;
 
 const createQueries = (client: StarlightClient) => ({
@@ -506,7 +508,12 @@ const createMutations = (client: StarlightClient, queryClient: QueryClient, quer
     mutationOptions({ mutationFn: (messageId: string) => client.chats.sendQueued(chatId, messageId) }),
 
   removeQueuedMessage: (chatId: string) =>
-    mutationOptions({ mutationFn: (messageId: string) => client.chats.removeQueued(chatId, messageId) }),
+    mutationOptions({
+      mutationFn: ({ id }: MessageRemoval) => client.chats.removeQueued(chatId, id),
+    }),
+
+  rewindChat: (chatId: string) =>
+    mutationOptions({ mutationFn: ({ id }: MessageRemoval) => client.chats.rewind(chatId, id) }),
 
   resumeQueue: () => mutationOptions({ mutationFn: (chatId: string) => client.chats.resumeQueue(chatId) }),
 

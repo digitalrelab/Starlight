@@ -82,6 +82,7 @@ const toEvents = (
 export const respond =
   (pool: Pool) =>
   ({
+    turnId,
     prompt,
     session,
     model,
@@ -101,7 +102,7 @@ export const respond =
           Effect.forkScoped,
         );
         return Stream.fromAsyncIterable(
-          claude.turn(prompt, model, toolkit, workspace),
+          claude.turn(turnId, prompt, model, toolkit, workspace),
           AgentTurnFailed.from,
         ).pipe(
           Stream.tap(() => Deferred.succeed(replying, undefined)),

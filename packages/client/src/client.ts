@@ -272,6 +272,8 @@ export const createClient = (ports: PortSources) => {
         host((c) => c.SendQueuedMessage({ chatId: chat(chatId), messageId })),
       removeQueued: (chatId: string, messageId: string) =>
         host((c) => c.RemoveQueuedMessage({ chatId: chat(chatId), messageId })),
+      rewind: (chatId: string, messageId: string) =>
+        host((c) => c.RewindChat({ chatId: chat(chatId), messageId })),
       resumeQueue: (chatId: string) => host((c) => c.ResumeQueue({ chatId: chat(chatId) })),
       rename: (chatId: string, title: string) => host((c) => c.RenameChat({ chatId: chat(chatId), title })),
       stop: (chatId: string) => host((c) => c.StopReply({ chatId: chat(chatId) })),

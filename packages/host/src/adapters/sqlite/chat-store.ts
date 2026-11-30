@@ -26,6 +26,7 @@ const ChatRow = Schema.Struct({
   project_id: ProjectId,
   worktree_id: Schema.NullOr(ProjectId),
   worktree_base: Schema.NullOr(Schema.String),
+  pending_rewind: Schema.NullOr(Schema.String),
   provider: AgentProviderId,
   model: Schema.NullOr(ModelId),
   effort: Schema.NullOr(Schema.String),
@@ -43,6 +44,7 @@ const MessageRow = Schema.Struct({
   role: ChatMessage.fields.role,
   parts: Schema.fromJsonString(Schema.Array(MessagePart)),
   created_at: Schema.Number,
+  starts_turn: Schema.BooleanFromBit,
 });
 
 const QueuedRow = Schema.Struct({
@@ -72,6 +74,7 @@ const toHead = (branch: string | null): RepositoryHead | null =>
 const toStored = (row: typeof ChatRow.Type): StoredChat => ({
   chat: toChat(row),
   pendingBase: row.worktree_base,
+  pendingRewind: row.pending_rewind,
   session: Option.fromNullishOr(row.session),
 });
 
@@ -80,6 +83,7 @@ const toMessage = (row: typeof MessageRow.Type): ChatMessage => ({
   role: row.role,
   parts: row.parts,
   createdAt: row.created_at,
+  startsTurn: row.starts_turn,
 });
 
 export const SqliteChatStoreLive = Layer.effect(ChatStore)(
@@ -130,8 +134,26 @@ export const SqliteChatStoreLive = Layer.effect(ChatStore)(
     const findMessages = SqlSchema.findAll({
       Request: ChatId,
       Result: MessageRow,
+      execute: (id) => sql`
+        SELECT id, role, parts, created_at,
+          EXISTS (SELECT 1 FROM chat_turns WHERE message_id = chat_messages.id) AS starts_turn
+        FROM chat_messages
+        WHERE chat_id = ${id} AND unfinished = 0
+        ORDER BY created_at, rowid
+      `,
+    });
+
+    const findTurns = SqlSchema.findAll({
+      Request: ChatId,
+      Result: Schema.Struct({ id: Schema.String, messageId: Schema.NullOr(Schema.String) }),
       execute: (id) =>
-        sql`SELECT id, role, parts, created_at FROM chat_messages WHERE chat_id = ${id} AND unfinished = 0 ORDER BY created_at, rowid`,
+        sql`SELECT id, message_id AS "messageId" FROM chat_turns WHERE chat_id = ${id} ORDER BY position`,
+    });
+
+    const findPendingRewinds = SqlSchema.findAll({
+      Request: Schema.Void,
+      Result: Schema.Struct({ id: ChatId }),
+      execute: () => sql`SELECT id FROM chats WHERE pending_rewind IS NOT NULL`,
     });
 
     const findQueued = SqlSchema.findAll({
@@ -160,6 +182,13 @@ export const SqliteChatStoreLive = Layer.effect(ChatStore)(
           parts = excluded.parts, created_at = excluded.created_at, unfinished = excluded.unfinished
         WHERE chat_messages.unfinished = 1 OR excluded.unfinished = 0
       `;
+
+    const append = (id: ChatId, message: ChatMessage, status: SettledChatStatus | null) =>
+      Effect.gen(function* () {
+        yield* save(id, message, 0);
+        yield* sql`DELETE FROM queued_messages WHERE id = ${message.id}`;
+        yield* sql`UPDATE chats SET updated_at = ${message.createdAt}, status = COALESCE(${status}, status) WHERE id = ${id}`;
+      });
 
     return ChatStore.of({
       search: (query, limit) =>
@@ -198,19 +227,72 @@ export const SqliteChatStoreLive = Layer.effect(ChatStore)(
           Effect.map((removed) => removed.length > 0),
           Effect.orDie,
         ),
-      append: (id, message, status) =>
+      append: (id, message, status) => sql.withTransaction(append(id, message, status)).pipe(Effect.orDie),
+      startTurn: (id, turnId, prompt) =>
         sql
           .withTransaction(
             Effect.gen(function* () {
-              yield* save(id, message, 0);
-              yield* sql`DELETE FROM queued_messages WHERE id = ${message.id}`;
-              yield* sql`UPDATE chats SET updated_at = ${message.createdAt}, status = COALESCE(${status}, status) WHERE id = ${id}`;
+              if (prompt) yield* append(id, prompt, "idle");
+              yield* sql`
+                INSERT INTO chat_turns (id, chat_id, message_id) VALUES (${turnId}, ${id}, ${prompt?.id ?? null})
+              `;
             }),
           )
           .pipe(Effect.orDie),
+      turns: (id) => findTurns(id).pipe(Effect.orDie),
+      setPendingRewind: (id, messageId) =>
+        sql`UPDATE chats SET pending_rewind = ${messageId} WHERE id = ${id}`.pipe(
+          Effect.asVoid,
+          Effect.orDie,
+        ),
+      pendingRewinds: findPendingRewinds().pipe(
+        Effect.map((rows) => rows.map(({ id }) => id)),
+        Effect.orDie,
+      ),
+      rewind: (id, { messageId, removedIds, from, updates, renamedTurns, ...cut }) => {
+        const session = Option.getOrNull(cut.session);
+        return sql
+          .withTransaction(
+            Effect.gen(function* () {
+              yield* sql`
+                DELETE FROM chat_messages
+                WHERE chat_id = ${id}
+                  AND (unfinished = 1 OR id IN (SELECT value FROM json_each(${JSON.stringify(removedIds)})))
+              `;
+              yield* sql`
+                DELETE FROM chat_edits
+                WHERE chat_id = ${id}
+                  AND message_id NOT IN (SELECT id FROM chat_messages WHERE chat_id = ${id})
+              `;
+              yield* sql`DELETE FROM queued_messages WHERE chat_id = ${id}`;
+              yield* sql`DELETE FROM running_processes WHERE chat_id = ${id} AND started_at >= ${from}`;
+              yield* sql`
+                DELETE FROM chat_turns
+                WHERE chat_id = ${id}
+                  AND position >= (SELECT position FROM chat_turns WHERE message_id = ${messageId})
+              `;
+              yield* Effect.forEach(
+                renamedTurns,
+                ([previous, next]) => sql`UPDATE chat_turns SET id = ${next} WHERE id = ${previous}`,
+                { discard: true },
+              );
+              yield* sql`
+                INSERT INTO cleanups (kind, target)
+                SELECT provider || '-session', session FROM chats
+                WHERE id = ${id} AND session IS NOT NULL AND session IS NOT ${session}
+                ON CONFLICT DO NOTHING
+              `;
+              yield* sql`
+                UPDATE chats SET session = ${session}, pending_rewind = NULL, status = 'idle' WHERE id = ${id}
+              `;
+              if (updates) yield* save(id, updates, 0);
+            }),
+          )
+          .pipe(Effect.orDie);
+      },
       saveUnfinished: (id, reply) => save(id, reply, 1).pipe(Effect.asVoid, Effect.orDie),
       unfinished:
-        sql`SELECT id, chat_id, role, parts, created_at FROM chat_messages WHERE unfinished = 1`.pipe(
+        sql`SELECT id, chat_id, role, parts, created_at, 0 AS starts_turn FROM chat_messages WHERE unfinished = 1`.pipe(
           Effect.map((rows) =>
             rows
               .flatMap((row) => Option.toArray(decodeUnfinished(row)))

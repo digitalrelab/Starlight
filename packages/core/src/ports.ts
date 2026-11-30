@@ -630,6 +630,7 @@ export interface AgentMessage {
 }
 
 export interface AgentTurnInput {
+  readonly turnId: string;
   readonly prompt: ReadonlyArray<AgentContent>;
   readonly session: Option.Option<string>;
   readonly model: ModelChoice;
@@ -672,6 +673,21 @@ export class AgentTurnFailed extends Data.TaggedError("AgentTurnFailed")<{ reado
     new AgentTurnFailed({ message: cause instanceof Error ? cause.message : String(cause) });
 }
 
+export interface AgentTurnIds {
+  readonly kept: ReadonlyArray<string>;
+  readonly removed: ReadonlyArray<string>;
+}
+
+export interface CutSession {
+  readonly session: Option.Option<string>;
+  readonly renamedTurns: ReadonlyMap<string, string>;
+}
+
+export class AgentCutFailed extends Data.TaggedError("AgentCutFailed")<{
+  readonly message: string;
+  readonly session: "Intact" | "NotReached" | "Unknown";
+}> {}
+
 export interface AgentGeneration {
   readonly model: ModelId;
   readonly effort: string | null;
@@ -693,6 +709,7 @@ export interface AgentProviderDriver {
   readonly cancelSetup: Effect.Effect<void>;
   readonly release: (session: string) => Effect.Effect<void>;
   readonly forget: (session: string) => Effect.Effect<void, Error>;
+  readonly cut: (session: string, turns: AgentTurnIds) => Effect.Effect<CutSession, AgentCutFailed>;
   readonly canLimitReplies: boolean;
   readonly generate: (generation: AgentGeneration) => Effect.Effect<unknown, Error>;
   readonly respond: (input: AgentTurnInput) => Stream.Stream<AgentTurnEvent, AgentTurnFailed>;
@@ -716,7 +733,20 @@ export type ReadyChat = Chat & { readonly workingProjectId: ProjectId };
 export interface StoredChat {
   readonly chat: Chat;
   readonly pendingBase: string | null;
+  readonly pendingRewind: string | null;
   readonly session: Option.Option<string>;
+}
+
+export interface StoredTurn {
+  readonly id: string;
+  readonly messageId: string | null;
+}
+
+export interface Rewind extends CutSession {
+  readonly messageId: string;
+  readonly removedIds: ReadonlyArray<string>;
+  readonly from: number;
+  readonly updates: ChatMessage | null;
 }
 
 export interface UnfinishedReply {
@@ -751,6 +781,11 @@ export class ChatStore extends Context.Service<
       status: SettledChatStatus | null,
     ) => Effect.Effect<void>;
     readonly removeMessage: (messageId: string) => Effect.Effect<void>;
+    readonly startTurn: (id: ChatId, turnId: string, prompt: ChatMessage | null) => Effect.Effect<void>;
+    readonly turns: (id: ChatId) => Effect.Effect<ReadonlyArray<StoredTurn>>;
+    readonly setPendingRewind: (id: ChatId, messageId: string | null) => Effect.Effect<void>;
+    readonly pendingRewinds: Effect.Effect<ReadonlyArray<ChatId>>;
+    readonly rewind: (id: ChatId, rewind: Rewind) => Effect.Effect<void>;
     readonly queue: (id: ChatId) => Effect.Effect<ReadonlyArray<StoredQueuedMessage>>;
     readonly addQueued: (id: ChatId, message: StoredQueuedMessage) => Effect.Effect<void>;
     readonly removeQueued: (id: ChatId, messageId: string) => Effect.Effect<boolean>;
@@ -872,6 +907,7 @@ export interface StoredProcess {
   readonly chatId: ChatId;
   readonly kind: ProcessKind;
   readonly name: string;
+  readonly startedAt: number;
 }
 
 export class ProcessStore extends Context.Service<

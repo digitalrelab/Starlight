@@ -158,6 +158,7 @@ export const ChatMessage = Schema.Struct({
   role: Schema.Literals(["user", "assistant"]),
   parts: Schema.Array(MessagePart),
   createdAt: Schema.Number,
+  startsTurn: Schema.Boolean,
 });
 export type ChatMessage = typeof ChatMessage.Type;
 
@@ -320,6 +321,17 @@ export class ChatBusy extends Schema.TaggedError<ChatBusy>()("ChatBusy", {
 }) {
   override get message() {
     return "The agent is still replying in this chat.";
+  }
+}
+
+export class RewindFailed extends Schema.TaggedError<RewindFailed>()("RewindFailed", {
+  reason: Schema.String,
+  unfinished: Schema.Boolean,
+}) {
+  override get message() {
+    return this.unfinished
+      ? `Starlight couldn’t check that the agent forgot the messages being deleted. Try again before you continue. ${this.reason}`
+      : `The agent couldn’t forget these messages, so they weren’t deleted. ${this.reason}`;
   }
 }
 

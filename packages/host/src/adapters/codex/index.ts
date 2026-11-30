@@ -1,6 +1,7 @@
 import { join } from "node:path";
 import { type AgentAction, type AgentModel, type ModelChoice, ModelId } from "@starlight/contracts";
 import {
+  AgentCutFailed,
   type AgentProviderDriver,
   type AgentToolkit,
   type AgentTurnEvent,
@@ -17,6 +18,7 @@ import { answerApprovals, commandAction, editAction, editsOf, webLookupOf } from
 import { baseInstructionsFor } from "./base-instructions.ts";
 import { type Connection, findExecutable, makeConnector, perConnection } from "./connection.ts";
 import { inputOf } from "./content.ts";
+import { cutThread } from "./cut-thread.ts";
 import { makeGenerate } from "./generate.ts";
 import { ensureProfile, type Permissions, permissionsFor } from "./permissions.ts";
 import {
@@ -240,9 +242,24 @@ export const makeCodexDriver = (workingDirectory: string): AgentProviderDriver =
         },
         catch: asError,
       }),
+    cut: (session, turns) =>
+      Effect.tryPromise({
+        try: async () => {
+          const connection = await connectAfterStopping(session);
+          const release = connection.server.hold();
+          const lockedDown = permissionsFor(connection, workingDirectory, Option.none());
+          const cutting = cutThread(connection, session, turns, lockedDown);
+          void connection.server.stopIfStuck(cutting);
+          return cutting.finally(release);
+        },
+        catch: (cause) =>
+          cause instanceof AgentCutFailed
+            ? cause
+            : new AgentCutFailed({ message: asError(cause).message, session: "NotReached" }),
+      }),
     canLimitReplies: false,
     generate: makeGenerate(connect, workingDirectory),
-    respond: ({ prompt, session, model, toolkit, workspace, nextSteer }) =>
+    respond: ({ turnId: promptId, prompt, session, model, toolkit, workspace, nextSteer }) =>
       Stream.callback<AgentTurnEvent, AgentTurnFailed>((queue) =>
         Effect.gen(function* () {
           const connection = yield* Effect.tryPromise({
@@ -302,7 +319,8 @@ export const makeCodexDriver = (workingDirectory: string): AgentProviderDriver =
                   case "webSearch":
                     return offer({ _tag: "WebLookupStarted", id: item.id, lookup: webLookupOf(null) });
                   case "userMessage":
-                    if (item.clientId !== null) offer({ _tag: "MessageReceived", id: item.clientId });
+                    if (item.clientId !== null && item.clientId !== promptId)
+                      offer({ _tag: "MessageReceived", id: item.clientId });
                     return;
                   case "commandExecution":
                     return offer({
@@ -352,6 +370,7 @@ export const makeCodexDriver = (workingDirectory: string): AgentProviderDriver =
               (starting = connection.server
                 .request("turn/start", {
                   threadId,
+                  clientUserMessageId: promptId,
                   input: prompt.map(inputOf),
                   model: model.model,
                   effort,

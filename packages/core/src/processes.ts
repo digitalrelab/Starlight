@@ -103,6 +103,7 @@ export class Processes extends Context.Service<
     readonly stop: (chatId: ChatId, id: string) => Effect.Effect<void, never, CurrentActor>;
     readonly dismiss: (chatId: ChatId, id: string) => Effect.Effect<void>;
     readonly forget: (chatId: ChatId) => Effect.Effect<void, never, CurrentActor>;
+    readonly forgetSince: (chatId: ChatId, since: number) => Effect.Effect<void>;
     readonly changes: Stream.Stream<ChatId>;
     readonly endings: Stream.Stream<EndedProcess>;
   }
@@ -152,7 +153,7 @@ export class Processes extends Context.Service<
 
       const follow = Effect.fnUntraced(function* (process: TrackedProcess) {
         const { chatId, details, running, ready, settled } = process;
-        const { id, kind, name } = details;
+        const { id, kind, name, startedAt } = details;
         process.status = endOf(process, yield* running.ended);
         const ending = unreportedEndingOf(process);
         tracked.delete(id);
@@ -163,7 +164,10 @@ export class Processes extends Context.Service<
         yield* Deferred.succeed(settled, undefined);
         yield* changed(chatId);
         if (ending)
-          yield* Queue.offer(endings, { chatId, update: { _tag: "ProcessEnded", id, kind, name, ending } });
+          yield* Queue.offer(endings, {
+            chatId,
+            update: { _tag: "ProcessEnded", id, kind, name, startedAt, ending },
+          });
         yield* store.remove(id);
       });
 
@@ -194,7 +198,8 @@ export class Processes extends Context.Service<
         { kind, name, command, directory, env }: NewProcess,
       ) {
         const id = yield* ids.next;
-        yield* store.add({ id, chatId, kind, name });
+        const startedAt = yield* Clock.currentTimeMillis;
+        yield* store.add({ id, chatId, kind, name, startedAt });
         const running = yield* runner
           .start({ command, directory, env })
           .pipe(Effect.onError(() => store.remove(id)));
@@ -208,7 +213,7 @@ export class Processes extends Context.Service<
             name,
             command,
             directory,
-            startedAt: yield* Clock.currentTimeMillis,
+            startedAt,
           },
           usesSecrets: given.length > 0,
           running,
@@ -243,6 +248,17 @@ export class Processes extends Context.Service<
           process.running.stop();
           return Effect.as(changed(process.chatId), true);
         });
+
+      const discard = (discarded: ReadonlyArray<TrackedProcess>, by: Actor["_tag"]) =>
+        Effect.forEach(
+          discarded,
+          Effect.fnUntraced(function* (process) {
+            yield* requestStop(process, by);
+            yield* Deferred.await(process.settled);
+            tracked.delete(process.details.id);
+          }),
+          { concurrency: "unbounded", discard: true },
+        );
 
       return Processes.of({
         start: Effect.fn("Processes.start")(function* (chatId, input) {
@@ -294,16 +310,14 @@ export class Processes extends Context.Service<
           }),
         forget: Effect.fn("Processes.forget")(function* (chatId) {
           const actor = yield* CurrentActor;
-          yield* Effect.forEach(
-            inChat(chatId),
-            Effect.fnUntraced(function* (process) {
-              yield* requestStop(process, actor._tag);
-              yield* Deferred.await(process.settled);
-              tracked.delete(process.details.id);
-            }),
-            { concurrency: "unbounded", discard: true },
-          );
+          yield* discard(inChat(chatId), actor._tag);
           secrets.delete(chatId);
+        }),
+        forgetSince: Effect.fn("Processes.forgetSince")(function* (chatId, since) {
+          const discarded = inChat(chatId).filter(({ details }) => details.startedAt >= since);
+          if (discarded.length === 0) return;
+          yield* discard(discarded, "User");
+          yield* changed(chatId);
         }),
         changes: Stream.fromPubSub(changes),
         endings: Stream.fromQueue(endings),

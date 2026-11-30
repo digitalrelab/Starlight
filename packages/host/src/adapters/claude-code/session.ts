@@ -212,6 +212,7 @@ export const openSession = async (
       return id;
     },
     async *turn(
+      turnId: string,
       prompt: ReadonlyArray<AgentContent>,
       choice: ModelChoice,
       toolkit: AgentToolkit,
@@ -229,7 +230,7 @@ export const openSession = async (
         effort = level;
       }
       await tools.use(query, toolkit);
-      input.push(toMessageContent(prompt));
+      input.push(toMessageContent(prompt), { uuid: turnId as UUID });
       steerable = true;
       for (;;) {
         const { value, done } = await query.next();

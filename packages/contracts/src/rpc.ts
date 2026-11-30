@@ -25,6 +25,7 @@ import {
   Hunk,
   ModelUnavailable,
   RemovedChats,
+  RewindFailed,
 } from "./chat.ts";
 import { CliId, CliStatus, DeviceCode } from "./cli.ts";
 import { DiskUsage } from "./disk.ts";
@@ -388,11 +389,11 @@ export class HostRpcs extends RpcGroup.make(
       steer: Schema.Boolean,
     },
     success: Chat,
-    error: Schema.Union([ChatNotFound, ModelUnavailable, ChatPromptError]),
+    error: Schema.Union([ChatNotFound, ModelUnavailable, RewindFailed, ChatPromptError]),
   }),
   Rpc.make("SendQueuedMessage", {
     payload: { chatId: ChatId, messageId: Schema.String },
-    error: Schema.Union([ChatNotFound, ModelUnavailable]),
+    error: Schema.Union([ChatNotFound, ModelUnavailable, RewindFailed]),
   }),
   Rpc.make("RemoveQueuedMessage", {
     payload: { chatId: ChatId, messageId: Schema.String },
@@ -400,7 +401,12 @@ export class HostRpcs extends RpcGroup.make(
   }),
   Rpc.make("ResumeQueue", {
     payload: { chatId: ChatId },
-    error: Schema.Union([ChatNotFound, ModelUnavailable]),
+    error: Schema.Union([ChatNotFound, ModelUnavailable, RewindFailed]),
+  }),
+  Rpc.make("RewindChat", {
+    payload: { chatId: ChatId, messageId: Schema.String },
+    success: Schema.Boolean,
+    error: Schema.Union([ChatNotFound, RewindFailed]),
   }),
   Rpc.make("RenameChat", {
     payload: { chatId: ChatId, title: Schema.NonEmptyString },
@@ -413,7 +419,7 @@ export class HostRpcs extends RpcGroup.make(
   }),
   Rpc.make("RetrySetup", {
     payload: { chatId: ChatId },
-    error: Schema.Union([ChatNotFound, ChatBusy, ModelUnavailable]),
+    error: Schema.Union([ChatNotFound, ChatBusy, ModelUnavailable, RewindFailed]),
   }),
   Rpc.make("FindUnsavedChats", {
     payload: { chatIds: Schema.Array(ChatId) },

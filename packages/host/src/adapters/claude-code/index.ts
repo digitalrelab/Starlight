@@ -1,10 +1,11 @@
-import type { AgentProviderDriver } from "@starlight/core";
+import { AgentCutFailed, type AgentProviderDriver } from "@starlight/core";
 import { Effect, Option, Schema } from "effect";
 import { capitalized, readStatus } from "#adapters/agent.ts";
 import { output } from "#adapters/command.ts";
 import { asError } from "#adapters/error.ts";
 import { findCommand } from "#adapters/executable.ts";
 import { makeSetup } from "#adapters/setup.ts";
+import { cutSession } from "./cut-session.ts";
 import { makeGenerate } from "./generate.ts";
 import { makeModels } from "./models.ts";
 import { makePool } from "./pool.ts";
@@ -76,6 +77,11 @@ export const makeClaudeCodeDriver = (workingDirectory: string): AgentProviderDri
       Effect.tryPromise({
         try: () => pool.release(session).then(() => removeSession(session)),
         catch: asError,
+      }),
+    cut: (session, turns) =>
+      Effect.tryPromise({
+        try: () => pool.release(session).then(() => cutSession(session, turns)),
+        catch: (cause) => new AgentCutFailed({ message: asError(cause).message, session: "Intact" }),
       }),
     canLimitReplies: true,
     generate: makeGenerate(requireExecutable, workingDirectory),
