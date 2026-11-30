@@ -87,18 +87,19 @@ export class PullRequests extends Context.Service<
           const { driver, repository, allowed } = opened.value;
           const found = yield* host.find(yield* driver.remoteUrl(repository, allowed), allBranches);
           if (found.length === 0) return [];
-          const merged = found.filter(({ state }) => state === "merged");
+          const foundByBranch = Map.groupBy(found, ({ branch }) => branch);
           yield* Effect.forEach(
             chatBranches,
             ({ copyId, branches }) =>
               mergedPullRequests.record(
                 copyId,
-                merged.filter(({ branch }) => branches.includes(branch)),
+                branches
+                  .flatMap((branch) => foundByBranch.get(branch) ?? [])
+                  .filter(({ state }) => state === "merged"),
               ),
             { discard: true },
           );
           const tips = yield* driver.branchTips(repository, allowed, allBranches);
-          const foundByBranch = Map.groupBy(found, ({ branch }) => branch);
           return chatBranches.flatMap(({ chatId, branches }) =>
             branches
               .flatMap((branch) => pullRequestFor(foundByBranch.get(branch) ?? [], tips.get(branch)))

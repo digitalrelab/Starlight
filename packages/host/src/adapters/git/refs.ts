@@ -6,7 +6,7 @@ const COMMON_TRUNKS = [originRef("main"), originRef("master"), localRef("main"),
 
 export const TRUNK_REFS = [REMOTE_HEAD, ...COMMON_TRUNKS];
 
-export const LIST_REFS = ["for-each-ref", "--sort=-committerdate", "--format=%(refname)%00%(symref)"];
+export const LIST_REFS = ["for-each-ref", "--format=%(refname)%00%(symref)"];
 
 export const parseRefs = (output: string) =>
   output

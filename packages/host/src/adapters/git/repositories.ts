@@ -63,7 +63,7 @@ const SHOW = ["show", "--format=", "--no-show-signature", "--diff-merges=first-p
 const FIELD = "\x1f";
 const LOG = ["log", "--no-show-signature", "--no-patch", "--no-color", "--format=%h%x1f%an%x1f%aI%x1f%s"];
 
-const BASES = [...LIST_REFS, "refs/heads", "refs/remotes"];
+const BASES = [...LIST_REFS, "--sort=-committerdate", "refs/heads", "refs/remotes"];
 const REMOTE_BRANCH = /^refs\/remotes\/([^/]+)\/(.+)$/;
 const FETCH = [
   "fetch",
