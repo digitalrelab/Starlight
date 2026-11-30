@@ -1,31 +1,28 @@
 import { type ChatMessage, imagesIn } from "@starlight/contracts";
-import { Effect, Schema } from "effect";
+import { Effect, RegExp as Pattern, Schema } from "effect";
 import { ChatImages } from "#chat-images.ts";
+import { collapseWhitespace } from "#collapse-whitespace.ts";
 import { isUpdate } from "#process-updates.ts";
 import { messageText } from "./message-text.ts";
-import { phrase, plain, text, tool, ToolFailed } from "./tool.ts";
+import { phrase, plain, Position, text, tool, ToolFailed } from "./tool.ts";
 
 const SEARCH_LIMIT = 20;
 const EXCERPT_LENGTH = 300;
 const LENGTH_BEFORE_MATCH = 100;
 const READ_LENGTH = 20_000;
 
-const Position = Schema.Int.check(Schema.isGreaterThanOrEqualTo(1));
-
-const condense = (value: string) => value.replace(/\s+/g, " ").trim();
-
 const senderOf = (message: ChatMessage) => {
   if (message.role === "user") return "User";
   return isUpdate(message) ? "Starlight" : "You";
 };
 
-const excerptOf = (body: string, query: string) => {
-  const start = Math.max(0, body.toLowerCase().indexOf(query) - LENGTH_BEFORE_MATCH);
+const excerptAround = (body: string, match: number) => {
+  const start = Math.max(0, match - LENGTH_BEFORE_MATCH);
   const end = start + EXCERPT_LENGTH;
   return `${start > 0 ? "…" : ""}${body.slice(start, end).toWellFormed()}${end < body.length ? "…" : ""}`;
 };
 
-const sectionOf = (body: string, offset: number) => {
+const readFrom = (body: string, offset: number) => {
   if (body === "") return text("This message has no text.");
   if (offset > body.length) return text(`This message has ${body.length} characters.`, true);
   const end = Math.min(offset - 1 + READ_LENGTH, body.length);
@@ -35,13 +32,27 @@ const sectionOf = (body: string, offset: number) => {
   return text(`${section}\n\n[Characters ${offset}–${end} of ${body.length}.${next}]`);
 };
 
+const search = (messages: ReadonlyArray<ChatMessage>, query: string) => {
+  const pattern = new RegExp(Pattern.escape(collapseWhitespace(query)), "iu");
+  return messages
+    .flatMap((message, index) => {
+      const body = collapseWhitespace(messageText(message.parts));
+      const match = body.search(pattern);
+      if (body === "" || match === -1) return [];
+      const sentAt = new Date(message.createdAt).toISOString();
+      const number = index + 1;
+      return [{ number, line: `${number}. ${senderOf(message)}, ${sentAt}: ${excerptAround(body, match)}` }];
+    })
+    .toReversed();
+};
+
 export const makeMessageTools = Effect.gen(function* () {
   const images = yield* ChatImages;
 
   return [
     tool(
       "search_messages",
-      `Find messages in this chat, including any that were compacted and your current reply. Newest first, ${SEARCH_LIMIT} at a time. They include your commands and edits, but not their output or the files you read.`,
+      `Find messages in this chat, newest first, ${SEARCH_LIMIT} at a time. They include your current reply and everything from before the context was compacted. You can see your commands and edits, but not command output or the contents of files you read.`,
       Schema.Struct({
         text: Schema.optionalKey(
           Schema.String.annotate({
@@ -60,27 +71,11 @@ export const makeMessageTools = Effect.gen(function* () {
       },
       (chat, { before = Infinity, ...input }) =>
         Effect.map(chat.messages, (messages) => {
-          const query = condense(input.text ?? "").toLowerCase();
-          const found = messages
-            .slice(0, before - 1)
-            .map((message, index) => ({
-              message,
-              number: index + 1,
-              body: condense(messageText(message.parts)),
-            }))
-            .filter(({ body }) => body !== "" && body.toLowerCase().includes(query))
-            .toReversed();
+          const found = search(messages.slice(0, before - 1), input.text ?? "");
           if (found.length === 0) return text("No messages found.");
-          const shown = found.slice(0, SEARCH_LIMIT);
-          const lines = shown.map(
-            ({ message, number, body }) =>
-              `${number}. ${senderOf(message)}, ${new Date(message.createdAt).toISOString()}: ${excerptOf(body, query)}`,
-          );
-          const last = shown.at(-1);
-          const more =
-            last && found.length > shown.length
-              ? [`…and more. Set before to ${last.number} to see them.`]
-              : [];
+          const lines = found.slice(0, SEARCH_LIMIT).map(({ line }) => line);
+          const next = found[SEARCH_LIMIT];
+          const more = next ? [`…and more. Set before to ${next.number + 1} to see them.`] : [];
           return text([...lines, ...more].join("\n"));
         }),
     ),
@@ -105,7 +100,7 @@ export const makeMessageTools = Effect.gen(function* () {
             return yield* new ToolFailed({
               message: "There's no message with this number. Find it with search_messages.",
             });
-          if (image === undefined) return sectionOf(messageText(message.parts), offset);
+          if (image === undefined) return readFrom(messageText(message.parts), offset);
           const stored = imagesIn(message.parts)[image - 1];
           if (!stored)
             return yield* new ToolFailed({ message: "This message has no image with this number." });

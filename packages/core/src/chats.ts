@@ -15,6 +15,7 @@ import {
   imagesIn,
   isCompacting,
   isCreatingPage,
+  labelImageReferences,
   type MessagePart,
   type ApprovalAnswer,
   type ImageState,
@@ -37,7 +38,6 @@ import {
   type ProjectId,
   type ProjectNotFound,
   type RemovedChats,
-  replaceImageReferences,
   type SecretValues,
   type SettledChatStatus,
   type StepTitle,
@@ -573,7 +573,7 @@ export class Chats extends Context.Service<
             ...parts.flatMap((part) => {
               if (part._tag === "ProcessEnded") return [textContent(processUpdateText(part))];
               if (part._tag !== "Text") return [];
-              return [textContent(replaceImageReferences(part.text, (_, label) => label))];
+              return [textContent(labelImageReferences(part.text))];
             }),
           ]),
           { concurrency: READ_CONCURRENCY },

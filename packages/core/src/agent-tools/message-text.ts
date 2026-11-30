@@ -1,4 +1,4 @@
-import { imageLabel, type MessagePart, replaceImageReferences } from "@starlight/contracts";
+import { imageLabel, labelImageReferences, type MessagePart } from "@starlight/contracts";
 import { processUpdateText } from "#process-updates.ts";
 
 type ToolPart = Extract<MessagePart, { readonly _tag: "Tool" }>;
@@ -15,7 +15,7 @@ export const messageText = (parts: ReadonlyArray<MessagePart>) => {
     .flatMap((part) => {
       switch (part._tag) {
         case "Text":
-          return [replaceImageReferences(part.text, (_, label) => label)];
+          return [labelImageReferences(part.text)];
         case "Tool":
           return part.action === "Edit" || part.action === "Command"
             ? [`[${titleOf(part)} (${part.status})]`]

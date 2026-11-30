@@ -13,6 +13,7 @@ import {
 import { markdownLink } from "@starlight/markdown-syntax";
 import { Data, Effect, type Option, Schema } from "effect";
 import type { TurnPages } from "#chat-pages.ts";
+import { collapseWhitespace } from "#collapse-whitespace.ts";
 import type { AgentStep, AgentToolResult } from "#ports.ts";
 
 export interface AgentChat {
@@ -24,6 +25,8 @@ export interface AgentChat {
   readonly pages: TurnPages;
 }
 
+export const Position = Schema.Int.check(Schema.isGreaterThanOrEqualTo(1));
+
 export class ToolFailed extends Data.TaggedError("ToolFailed")<{ readonly message: string }> {}
 
 export const text = (value: string, failed = false): AgentToolResult => ({
@@ -31,11 +34,7 @@ export const text = (value: string, failed = false): AgentToolResult => ({
   failed,
 });
 
-export const plain = (value: string) =>
-  value
-    .trim()
-    .replace(/\s+/g, " ")
-    .replace(/[!-/:-@[-`{-~]/g, "\\$&");
+export const plain = (value: string) => collapseWhitespace(value).replace(/[!-/:-@[-`{-~]/g, "\\$&");
 
 export const phrase = (verb: StepVerb, object: string): StepTitle => ({ _tag: "Phrase", verb, object });
 
