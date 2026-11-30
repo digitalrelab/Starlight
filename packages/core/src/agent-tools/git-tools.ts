@@ -28,22 +28,25 @@ const headText = (head: RepositoryHead | null) => {
   return head._tag === "Branch" ? `, on branch ${head.name}` : `, at commit ${head.id}`;
 };
 
-const nameIn = (link: string | undefined) => {
-  const target = link === undefined ? undefined : linkTargetOf(link);
-  const path = target?._tag === "Path" ? target.path : target?._tag === "Entry" ? target.ref.id : "";
-  return path.split("/").findLast((segment) => segment !== "");
-};
-
-const readTitle = (what: string, link: string | undefined) => {
-  const name = nameIn(link);
-  return Effect.succeed(
-    phrase("Read", `${what} ${name === undefined ? "the repository" : `“${plain(name)}”`}`),
-  );
-};
-
 export const makeGitTools = Effect.gen(function* () {
   const projects = yield* Projects;
   const repositories = yield* Repositories;
+
+  const nameIn = Effect.fnUntraced(
+    function* (link: string | undefined) {
+      const target = link === undefined ? undefined : linkTargetOf(link);
+      if (target?._tag === "Path") return target.path.split("/").findLast((segment) => segment !== "");
+      if (target?._tag !== "Entry") return undefined;
+      const driver = yield* projects.driverFor(target.ref.source);
+      return driver.names(target.ref.id).at(-1);
+    },
+    Effect.orElseSucceed(() => undefined),
+  );
+
+  const readTitle = (what: string, link: string | undefined) =>
+    Effect.map(nameIn(link), (name) =>
+      phrase("Read", `${what} ${name === undefined ? "the repository" : `“${plain(name)}”`}`),
+    );
 
   const containing = Effect.fnUntraced(function* (
     { workingProjectId }: AgentChat,

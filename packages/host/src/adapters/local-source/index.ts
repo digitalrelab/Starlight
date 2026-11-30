@@ -29,6 +29,7 @@ import { isWithin } from "#adapters/fs/is-within.ts";
 import { kindOf } from "#adapters/fs/kind-of.ts";
 import { readRange } from "#adapters/fs/read-range.ts";
 import { makeExtractors } from "./extractors.ts";
+import { includesAlias } from "./name-aliases.ts";
 import { sourceKeyOf } from "#source-key.ts";
 import { attempt, sourceError, toSourceError } from "./source-error.ts";
 import { stageCopy } from "./stage-copy.ts";
@@ -58,6 +59,8 @@ const trailNames = (root: string, id: string) =>
   relative(root, id)
     .split(sep)
     .filter((name) => name !== "");
+
+const namesOf = (id: string) => trailNames(parse(id).root, id);
 
 const trail = (root: string, id: string): ReadonlyArray<SourceCrumb> => {
   let path = root;
@@ -235,7 +238,9 @@ export const makeLocalSource = (desktop: Desktop["Service"]): SourceDriver => {
     parent: (id) => EntryId.make(dirname(id)),
     resolve: (directory, path) => EntryId.make(resolve(directory, path)),
     relative: (directory, id) => relative(directory, id).split(sep).join("/") || ".",
-    names: (id) => trailNames(parse(id).root, id),
+    isFullPath: isAbsolute,
+    names: namesOf,
+    passesThrough: (id, names) => includesAlias(namesOf(id), names),
     trailNames,
     trail,
     stat: (id) =>

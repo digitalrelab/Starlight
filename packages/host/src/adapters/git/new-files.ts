@@ -16,8 +16,11 @@ interface NewFile {
   readonly size: number;
 }
 
+const { O_NOFOLLOW, O_NONBLOCK, O_RDONLY } = constants;
+
 const read = async (path: string) => {
-  const handle = await open(path, constants.O_RDONLY | constants.O_NOFOLLOW | constants.O_NONBLOCK);
+  if (!O_NOFOLLOW) return null;
+  const handle = await open(path, O_RDONLY | O_NOFOLLOW | O_NONBLOCK);
   try {
     const file = await handle.stat();
     if (!file.isFile() || file.size > MAX_FILE_BYTES) return null;

@@ -24,11 +24,11 @@ import {
 import { Effect, Option } from "effect";
 import { isCoding } from "#adapters/agent.ts";
 import { makeStop } from "#adapters/stop-process.ts";
-import { actionOf, sandboxedCommandOf, SEARCH_TOOLS, START_SUBAGENT, WORKSPACE_TOOLS } from "./actions.ts";
+import { actionOf, SEARCH_TOOLS, START_SUBAGENT, WORKSPACE_TOOLS } from "./actions.ts";
+import { openCommandPolicy } from "./command-policy.ts";
 import { makePendingEdits } from "./edits.ts";
 import { isEffort } from "./models.ts";
 import { CAUSE_SEPARATOR, failureOf, hasOverflowed, STOPPED } from "./result.ts";
-import { openSandbox, SANDBOX_INSTRUCTIONS } from "./sandbox.ts";
 import { ALLOWED_TOOLS, isStarlightTool, makeToolServer } from "./tools.ts";
 
 const INTERRUPT_TIMEOUT_MS = 2000;
@@ -84,10 +84,9 @@ export const setupKey = Option.match({
 
 const systemPromptFor = (
   workspace: Option.Option<AgentWorkspace>,
-  sandboxed: boolean,
+  commandInstructions: ReadonlyArray<string>,
 ): NonNullable<Options["systemPrompt"]> => {
-  const shared = agentInstructionsFor(workspace);
-  const instructions = sandboxed ? `${shared}\n\n${SANDBOX_INSTRUCTIONS}` : shared;
+  const instructions = [agentInstructionsFor(workspace), ...commandInstructions].join("\n\n");
   return isCoding(workspace)
     ? { type: "preset", preset: "claude_code", append: instructions, snapshot: false }
     : { type: "custom", prompt: instructions, snapshot: false };
@@ -130,8 +129,7 @@ export const openSession = async (
   const directories = new Map<string, string>();
   const pendingEdits = makePendingEdits();
 
-  const sandbox =
-    Option.isSome(initial) && !initial.value.unrestricted ? await openSandbox(initial.value) : undefined;
+  const commandPolicy = Option.isSome(initial) ? await openCommandPolicy(initial.value) : undefined;
 
   const review: HookCallback = async (event) => {
     if (event.hook_event_name !== "PreToolUse" || event.tool_name === "Read") return {};
@@ -139,7 +137,7 @@ export const openSession = async (
     if (name === START_SUBAGENT && event.agent_id !== undefined) return NESTED_SUBAGENT_REFUSED;
     if (isStarlightTool(name) || SEARCH_TOOLS.includes(name)) return decide("allow");
     directories.set(toolUseId, cwd);
-    const command = sandbox ? sandboxedCommandOf(name, toolInput, cwd) : Option.none();
+    const command = commandPolicy?.sandboxedCommandOf(name, toolInput, cwd) ?? Option.none();
     if (Option.isNone(command)) return decide("ask");
     const allowed =
       Option.isSome(workspace) && (await isAllowed(workspace.value.approveSandboxed(command.value)));
@@ -169,7 +167,7 @@ export const openSession = async (
       permissionMode: "default" as const,
       canUseTool,
       hooks: { PreToolUse: [{ hooks: [review] }], PostToolUse: [pendingEdits.hook] },
-      ...sandbox?.options,
+      ...commandPolicy?.options,
     }),
   });
 
@@ -186,12 +184,12 @@ export const openSession = async (
         });
         stopChild = makeStop(spawned);
         kill = () => void spawned.kill("SIGKILL");
-        spawned.once("close", () => void sandbox?.remove());
+        spawned.once("close", () => void commandPolicy?.close());
         return spawned;
       },
       pathToClaudeCodeExecutable: executable,
       ...permissions,
-      systemPrompt: systemPromptFor(initial, sandbox !== undefined),
+      systemPrompt: systemPromptFor(initial, commandPolicy?.instructions ?? []),
       settingSources: [],
       strictMcpConfig: true,
       settings: {
