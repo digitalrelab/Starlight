@@ -10,6 +10,7 @@ import { isUnseen, shownStatus } from "#renderer/features/agent/chat-status.ts";
 import { chatLink } from "#renderer/features/navigation/chat-links.ts";
 import { providerAppearance } from "#renderer/features/providers/provider-appearance.ts";
 import { useModelName } from "#renderer/features/providers/use-model-name.ts";
+import { headLabel } from "#renderer/features/repositories/head-label.ts";
 import { windowFocus } from "#renderer/lib/window.ts";
 import { ChatGlyph } from "./chat-glyph.tsx";
 import { chatPlace } from "./chat-place.ts";
@@ -25,7 +26,7 @@ interface Props {
 }
 
 export const ChatItem = ({ chat, age, idleIcon, repositoryName, rowSelection }: Props) => {
-  const { id, title, branch } = chat;
+  const { id, title } = chat;
   const [renaming, setRenaming] = useState(false);
   const row = useRef<HTMLAnchorElement>(null);
   const open = useParams({ strict: false, select: ({ chatId }) => chatId === id });
@@ -77,7 +78,7 @@ export const ChatItem = ({ chat, age, idleIcon, repositoryName, rowSelection }: 
           </span>
         ) : null
       }
-      title={[title, branch, modelName].filter(Boolean).join("\n")}
+      title={[title, headLabel(chat), modelName].filter(Boolean).join("\n")}
     >
       {isUnseen(status) ? <strong className="font-semibold">{title}</strong> : title}
     </NavItem>
