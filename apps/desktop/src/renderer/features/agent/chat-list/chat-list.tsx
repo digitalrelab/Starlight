@@ -1,12 +1,12 @@
 import { CheckmarkCircle02Icon, Delete02Icon } from "@hugeicons-pro/core-stroke-rounded";
-import type { ChatSummary, PullRequest } from "@starlight/client";
+import type { ChatPullRequest, ChatSummary, PullRequest } from "@starlight/client";
 import { isEditable, Menu, NavHeading } from "@starlight/ui";
 import { useRouter } from "@tanstack/react-router";
 import { type KeyboardEvent, memo, useEffect, useLayoutEffect, useState } from "react";
 import type { DraftChat } from "#renderer/features/agent/chat-drafts.ts";
 import { useConfirmDeleteChats } from "#renderer/features/agent/delete-chats.tsx";
 import { useOpenChatOrDraftId } from "#renderer/features/agent/use-open-chat-or-draft-id.ts";
-import { pullRequestOf } from "#renderer/features/pull-requests/pull-request-of.ts";
+import { mostUrgentOf, pullRequestsOf } from "#renderer/features/pull-requests/chat-pull-requests.ts";
 import { formatAge, MINUTE_MS } from "#renderer/lib/format.ts";
 import { isDeleteKey } from "#renderer/lib/list-keys.ts";
 import { createSelection, onSelectionKey } from "#renderer/lib/selection.ts";
@@ -63,7 +63,7 @@ interface Props {
   readonly viewport: HTMLElement | null;
   readonly items: ReadonlyArray<ChatListItem>;
   readonly repositoryName: string | undefined;
-  readonly pullRequests: ReadonlyArray<PullRequest>;
+  readonly pullRequests: ReadonlyArray<ChatPullRequest>;
 }
 
 export const ChatList = ({ viewport, items: latest, repositoryName, pullRequests }: Props) => {
@@ -145,7 +145,7 @@ export const ChatList = ({ viewport, items: latest, repositoryName, pullRequests
               chat={item.chat}
               age={formatAge(now - item.chat.updatedAt)}
               repositoryName={repositoryName}
-              pullRequest={pullRequestOf(item.chat.head, pullRequests)}
+              pullRequest={mostUrgentOf(pullRequestsOf(item.chat, pullRequests))}
               {...options}
             />
           ) : (
