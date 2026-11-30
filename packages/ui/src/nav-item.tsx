@@ -48,7 +48,7 @@ const NavItemControl = ({
         "aria-description": selected ? "Selected" : undefined,
         className: cn(
           rowStyle(Boolean(detail)),
-          "group w-full items-center text-default focus-ring disabled:opacity-50",
+          "group w-full text-default focus-ring disabled:opacity-50",
           selected ? SELECTED : UNSELECTED,
           selected === false ? CURRENT_UNSELECTED : CURRENT,
           className,
