@@ -28,7 +28,7 @@ const FROM_AGENT: ReadonlySet<MessagePart["_tag"]> = new Set([
   "Image",
 ]);
 
-const isUpdate = ({ parts }: ChatMessage) =>
+export const isUpdate = ({ parts }: ChatMessage) =>
   parts.length > 0 && parts.every(({ _tag }) => _tag === "ProcessEnded");
 
 const isFromAgent = ({ role, parts }: ChatMessage) =>

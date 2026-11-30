@@ -2,6 +2,7 @@ import {
   type AgentActionKind,
   type AgentProviderId,
   type ChatId,
+  type ChatMessage,
   type EntryRef,
   linkTargetOf,
   type ProjectId,
@@ -19,6 +20,7 @@ export interface AgentChat {
   readonly provider: AgentProviderId;
   readonly workingProjectId: ProjectId;
   readonly directory: Option.Option<string>;
+  readonly messages: Effect.Effect<ReadonlyArray<ChatMessage>>;
   readonly pages: TurnPages;
 }
 
