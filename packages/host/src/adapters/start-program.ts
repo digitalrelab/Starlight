@@ -6,7 +6,7 @@ import { Effect, Record, Redacted } from "effect";
 import type { Environment } from "./command.ts";
 import { loginEnv } from "./executable.ts";
 import {
-  type Launch,
+  type Invocation,
   type ProcessTree,
   type SpawnRoot,
   UnsupportedPlatform,
@@ -47,7 +47,7 @@ const failureOf = (code: number | null, signal: NodeJS.Signals | null) => {
   return signal ? `The command was stopped by ${signal}.` : `The command exited with code ${code}.`;
 };
 
-export interface Program extends Launch, Pick<CommandLimits, "directory"> {
+export interface Program extends Invocation, Pick<CommandLimits, "directory"> {
   readonly env: Environment;
 }
 
@@ -66,15 +66,15 @@ const endOf = (root: Root) => {
 
 export const startProgram = <Tree extends ProcessTree<Root>>(
   { file, args, directory, env }: Program,
-  start: (launch: Launch, spawnRoot: SpawnRoot<Root>) => Tree,
+  start: (invocation: Invocation, spawnRoot: SpawnRoot<Root>) => Tree,
 ) => {
-  const tree = start({ file, args }, (launch) =>
-    spawn(launch.file, launch.args, {
+  const tree = start({ file, args }, (invocation) =>
+    spawn(invocation.file, invocation.args, {
       cwd: directory,
       env: { ...process.env, ...env },
       stdio: ["ignore", "pipe", "pipe"],
-      detached: launch.detached,
+      detached: invocation.detached,
     }),
   );
-  return { tree, ended: endOf(tree.root) };
+  return { ...tree, ended: endOf(tree.root) };
 };

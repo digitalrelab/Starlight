@@ -1,16 +1,16 @@
 import type { CommandLimits } from "@starlight/core";
 import { Effect } from "effect";
 import { processTrees } from "./process-tree/index.ts";
-import { StopFailed } from "./process-tree/process-trees.ts";
+import { STOP_FAILED } from "./process-tree/process-trees.ts";
 import { keepEnd, type Program, startError, startProgram } from "./start-program.ts";
 
 const TIMED_OUT = "The command didn't finish in time, so Starlight stopped it.";
 
 const start = (program: Program) => {
-  const { tree, ended } = startProgram(program, processTrees.start);
-  const stdout = keepEnd(tree.root.stdout);
-  const stderr = keepEnd(tree.root.stderr);
-  return { ended, output: () => ({ stdout: stdout(), stderr: stderr() }), stop: tree.stop };
+  const { root, stop, ended } = startProgram(program, processTrees.start);
+  const stdout = keepEnd(root.stdout);
+  const stderr = keepEnd(root.stderr);
+  return { ended, output: () => ({ stdout: stdout(), stderr: stderr() }), stop };
 };
 
 export const runProcess = (options: Program & Pick<CommandLimits, "timeout">) =>
@@ -22,10 +22,10 @@ export const runProcess = (options: Program & Pick<CommandLimits, "timeout">) =>
       );
       const result = output();
       const stopped = yield* Effect.promise(stop);
-      return { failure: stopped ? failure : new StopFailed().message, ...result };
+      return { failure: stopped ? failure : STOP_FAILED, ...result };
     }),
     ({ stop }) =>
       Effect.flatMap(Effect.promise(stop), (stopped) =>
-        stopped ? Effect.void : Effect.logWarning(new StopFailed().message),
+        stopped ? Effect.void : Effect.logWarning(STOP_FAILED),
       ),
   );

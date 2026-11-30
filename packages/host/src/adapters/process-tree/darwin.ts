@@ -56,19 +56,19 @@ const endsWithin = async (group: number, timeout: number) => {
   return true;
 };
 
-const kill = (group: number) => {
+const forceStop = (group: number) => {
   signalGroup(group, "SIGKILL");
   return endsWithin(group, KILL_TIMEOUT_MS);
 };
 
 const stopGroup = async ({ stdio }: ChildProcess, group: number) => {
   signalGroup(group, "SIGTERM");
-  const stopped = (await endsWithin(group, EXIT_TIMEOUT_MS)) || (await kill(group));
+  const stopped = (await endsWithin(group, EXIT_TIMEOUT_MS)) || (await forceStop(group));
   for (const stream of stdio) stream?.destroy();
   return stopped;
 };
 
-const guard = (group: number) => {
+const startGuard = (group: number) => {
   const watcher = spawn("/bin/sh", ["-c", STOP_GROUP_AT_EOF, "sh", String(group)], {
     stdio: ["pipe", "ignore", "ignore"],
     detached: true,
@@ -78,7 +78,7 @@ const guard = (group: number) => {
     throw new Error("The process guard couldn't start.");
   }
   watcher.stdin.on("error", () => {});
-  const stopped = new Promise<boolean>((resolve) => watcher.once("exit", () => resolve(kill(group))));
+  const stopped = new Promise<boolean>((resolve) => watcher.once("exit", () => resolve(forceStop(group))));
   const stop = () => {
     watcher.stdin.end();
     return stopped;
@@ -87,8 +87,8 @@ const guard = (group: number) => {
 };
 
 export const darwinProcessTrees: ProcessTrees = {
-  start: (launch, spawnRoot) => {
-    const root = spawnRoot({ ...launch, detached: true });
+  start: (invocation, spawnRoot) => {
+    const root = spawnRoot({ ...invocation, detached: true });
     const { pid: group } = root;
     if (group === undefined) return { root, stop: () => Promise.resolve(true) };
 
@@ -99,9 +99,9 @@ export const darwinProcessTrees: ProcessTrees = {
     let stopping: Promise<boolean> | undefined;
     return { root, stop: () => (stopping ??= stopGroup(root, group)) };
   },
-  startGuarded: (launch, spawnRoot) => {
-    const root = spawnRoot({ ...launch, detached: true });
-    if (root.pid !== undefined) return { root, ...guard(root.pid) };
+  startGuarded: (invocation, spawnRoot) => {
+    const root = spawnRoot({ ...invocation, detached: true });
+    if (root.pid !== undefined) return { root, ...startGuard(root.pid) };
     const stopped = Promise.resolve(true);
     return { root, stop: () => stopped, stopped };
   },

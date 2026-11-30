@@ -1,7 +1,7 @@
 import { execFile, spawn } from "node:child_process";
 import { Effect } from "effect";
 import { processTrees } from "./process-tree/index.ts";
-import { type Launch, StopFailed } from "./process-tree/process-trees.ts";
+import { type Invocation, StopFailed } from "./process-tree/process-trees.ts";
 import { makeStop } from "./stop-process.ts";
 
 const STDERR_TAIL = 4096;
@@ -45,27 +45,27 @@ export const completeOutput = (file: string, args: ReadonlyArray<string>, limits
     error ? Effect.fail(new Error(lastLine(stderr))) : Effect.succeed(stdout),
   );
 
-export interface Command extends Launch {
+export interface Command extends Invocation {
   readonly env?: Environment | undefined;
   readonly onStderr?: (stderr: string) => void;
 }
 
 export const runCommand = ({ file, args, env, onStderr }: Command, signal: AbortSignal) =>
   new Promise<void>((resolve, reject) => {
-    const { root, stop: stopTree } = processTrees.start({ file, args }, (launch) =>
-      spawn(launch.file, launch.args, {
+    const { root, stop: stopTree } = processTrees.start({ file, args }, (invocation) =>
+      spawn(invocation.file, invocation.args, {
         env: { ...process.env, ...env },
         stdio: ["ignore", "ignore", "pipe"],
-        detached: launch.detached,
+        detached: invocation.detached,
       }),
     );
     let stopping: Promise<void> | undefined;
     const stop = () => {
-      stopping ??= stopTree().then((stopped) => {
+      stopping = stopTree().then((stopped) => {
         if (!stopped) reject(new StopFailed());
       });
     };
-    signal.addEventListener("abort", stop);
+    signal.addEventListener("abort", stop, { once: true });
     let stderr = "";
     root.stderr.setEncoding("utf8").on("data", (chunk: string) => {
       stderr = (stderr + chunk).slice(-STDERR_TAIL);

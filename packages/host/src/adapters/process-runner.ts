@@ -2,7 +2,7 @@ import { stripVTControlCharacters } from "node:util";
 import { type ProcessEnd, ProcessRunner } from "@starlight/core";
 import { Effect, Layer } from "effect";
 import { processTrees } from "./process-tree/index.ts";
-import { StopFailed } from "./process-tree/process-trees.ts";
+import { STOP_FAILED } from "./process-tree/process-trees.ts";
 import {
   commandEnv,
   inShell,
@@ -17,8 +17,7 @@ import {
 const MERGE_OUTPUT = `exec ${SHELL} -fc "$0" 2>&1`;
 
 const start = (program: Program) => {
-  const { tree, ended } = startProgram(program, processTrees.startGuarded);
-  const { root, stop, stopped } = tree;
+  const { root, stop, stopped, ended } = startProgram(program, processTrees.startGuarded);
   const { pid } = root;
   if (pid === undefined) throw new Error(NOT_STARTED);
   root.stderr.resume();
@@ -28,7 +27,7 @@ const start = (program: Program) => {
     const confirmed = await Promise.race([ended.then(stop), stopped]);
     const end: ProcessEnd = confirmed
       ? { _tag: "Exited", failure: await ended }
-      : { _tag: "StopFailed", message: new StopFailed().message };
+      : { _tag: "StopFailed", message: STOP_FAILED };
     root.stdout.destroy();
     root.stderr.destroy();
     return end;

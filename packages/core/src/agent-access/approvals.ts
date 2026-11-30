@@ -39,12 +39,10 @@ const CHANGES_LIMIT = 100_000;
 
 const IGNORABLE = /\p{Default_Ignorable_Code_Point}/gu;
 
-const WINDOWS_ALIAS_SUFFIX = /[. ]*(?::.*)?$/s;
+const ALIAS_SUFFIX = /[. ]*(?::.*)?$/s;
 
 const isProtected = (name: string) =>
-  PROTECTED.has(
-    name.replace(IGNORABLE, "").normalize("NFKC").replace(WINDOWS_ALIAS_SUFFIX, "").toLowerCase(),
-  );
+  PROTECTED.has(name.replace(IGNORABLE, "").normalize("NFKC").replace(ALIAS_SUFFIX, "").toLowerCase());
 
 type UnpromptedKind = "SandboxedCommand" | "ProcessRequest";
 

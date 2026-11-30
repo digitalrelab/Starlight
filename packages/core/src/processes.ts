@@ -158,13 +158,15 @@ export class Processes extends Context.Service<
         const { id, kind, name } = details;
         const end = yield* running.ended;
         process.status = endOf(process, end);
-        process.stopFailed = end._tag === "StopFailed";
-        if (end._tag === "StopFailed") yield* Effect.logWarning(end.message);
+        if (end._tag === "StopFailed") {
+          process.stopFailed = true;
+          yield* Effect.logWarning(end.message);
+        }
         const ending = unreportedEndingOf(process);
         tracked.delete(id);
         tracked.set(id, process);
-        const ended = inChat(chatId).filter((each) => isEnded(each) && !each.stopFailed);
-        for (const old of ended.slice(0, -ENDED_KEPT)) tracked.delete(old.details.id);
+        const removable = inChat(chatId).filter((each) => isEnded(each) && !each.stopFailed);
+        for (const old of removable.slice(0, -ENDED_KEPT)) tracked.delete(old.details.id);
         yield* Deferred.succeed(ready, undefined);
         yield* Deferred.succeed(settled, undefined);
         yield* changed(chatId);

@@ -227,7 +227,7 @@ export class Repositories extends Context.Service<
           const whole = inMount(root);
           return {
             checkout: { source, scope: whole ? root : mount.root.id, repository },
-            name: driver.trailNames(driver.parent(root), root).at(-1) ?? root,
+            name: driver.names(root).at(-1) ?? root,
             limitedTo: whole ? null : mountNameOf(project, mount),
           };
         };
