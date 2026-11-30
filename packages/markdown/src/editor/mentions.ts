@@ -253,7 +253,7 @@ export const mentionChips = (
       if (!placed) return;
       event.preventDefault();
       const link = soleLink(placed);
-      if (link) card?.open(this.view, link, findSelectedChip);
+      if (link) card?.show(this.view, link, findSelectedChip);
     };
   }
 

@@ -19,7 +19,8 @@ export const useOpenEntry = () => {
       .fetchQuery({ ...queries.locatedEntry(ref), staleTime: 0 })
       .then((located) => {
         const link = linkOf(located);
-        return link && navigate(link);
+        if (!link) throw new Error("It isn’t in a project you can open from here.");
+        return navigate(link);
       })
       .catch(onError);
 };
