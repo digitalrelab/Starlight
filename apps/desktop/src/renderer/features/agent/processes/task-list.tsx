@@ -12,7 +12,7 @@ interface Props {
 }
 
 export const TaskList = ({ chatId, tasks, openId, onOpenChange }: Props) => (
-  <section aria-label="Running tasks" className="flex max-h-[min(30rem,50dvh)] flex-col">
+  <section aria-label="Running tasks" className="flex min-h-0 flex-col">
     <ComposerTrayTop>
       <ScrollArea contentClassName="p-1">
         <ul className="flex flex-col gap-1">

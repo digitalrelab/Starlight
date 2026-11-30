@@ -16,11 +16,9 @@ const Output = ({ chatId, server }: OutputProps) => (
       side="left"
       align="start"
       aria-label={`${reveal(server.name)}’s output`}
-      className="max-h-[min(24rem,var(--available-height))] w-[min(32rem,var(--available-width))] p-0"
+      className="max-h-[min(24rem,var(--available-height))] w-[min(32rem,var(--available-width))] bg-surface-sunken p-0"
     >
-      <div className="flex min-h-0 flex-col bg-surface-sunken">
-        <LiveTerminal chatId={chatId} process={server} />
-      </div>
+      <LiveTerminal chatId={chatId} process={server} />
     </PopoverContent>
   </Popover>
 );

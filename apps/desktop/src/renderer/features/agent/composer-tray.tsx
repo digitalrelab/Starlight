@@ -1,4 +1,4 @@
-import { cn, GLIDE_MS } from "@starlight/ui";
+import { cn, GLIDE_MS, useHasChanged } from "@starlight/ui";
 import {
   createContext,
   type ReactNode,
@@ -8,7 +8,6 @@ import {
   useEffectEvent,
   useLayoutEffect,
   useRef,
-  useState,
 } from "react";
 import { flushSync } from "react-dom";
 import { glide } from "#renderer/lib/glide.ts";
@@ -42,8 +41,7 @@ interface Props {
 }
 
 export const ComposerTray = ({ open, contentKey, children, onHeightChange, onClosed }: Props) => {
-  const [initialKey, setInitialKey] = useState(contentKey);
-  if (initialKey !== null && contentKey !== initialKey) setInitialKey(null);
+  const contentChanged = useHasChanged(contentKey);
 
   const panel = useRef<HTMLDivElement>(null);
   const content = useRef<HTMLDivElement>(null);
@@ -94,8 +92,8 @@ export const ComposerTray = ({ open, contentKey, children, onHeightChange, onClo
             <div
               key={contentKey}
               className={cn(
-                "pointer-events-auto transition-opacity duration-150 motion-reduce:transition-none",
-                contentKey !== initialKey && "starting:opacity-0",
+                "pointer-events-auto flex max-h-[min(30rem,50dvh)] flex-col transition-opacity duration-150 motion-reduce:transition-none",
+                contentChanged && "starting:opacity-0",
                 !open && "opacity-0",
               )}
             >
