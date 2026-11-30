@@ -12,7 +12,8 @@ interface Props {
   readonly process: AgentProcess;
 }
 
-export const ProcessActions = ({ chatId, process: { id, status, ...process } }: Props) => {
+export const ProcessActions = ({ chatId, process }: Props) => {
+  const { id, status } = process;
   const name = reveal(process.name);
   const { mutations } = useStarlight();
   const stop = useMutation({
