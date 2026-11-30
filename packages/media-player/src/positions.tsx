@@ -1,5 +1,5 @@
 import { createContext, type ReactNode, useState } from "react";
-import { listen, seek } from "./media.ts";
+import { listen } from "./media.ts";
 
 const createPositions = () => {
   const positions = new Map<string, number>();
@@ -7,7 +7,7 @@ const createPositions = () => {
 
   const restore = (media: HTMLMediaElement) => {
     const position = positions.get(media.src);
-    if (position !== undefined) seek(media, position);
+    if (position !== undefined) media.currentTime = position;
   };
 
   return {
