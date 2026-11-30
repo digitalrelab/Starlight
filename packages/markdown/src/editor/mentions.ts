@@ -144,9 +144,8 @@ const covered = (selection: EditorSelection, { from, to }: Placed) =>
   selection.ranges.some((range) => range.from <= from && range.to >= to);
 
 const isEditing = (selection: EditorSelection, placed: Placed) => {
-  const link = soleLink(placed);
-  const isInside = (pos: number) => link !== undefined && link.from < pos && pos < link.to;
-  return selection.ranges.some(({ anchor, head }) => isInside(anchor) || isInside(head));
+  const isInside = (pos: number) => placed.from < pos && pos < placed.to;
+  return placed.links.length === 1 && selection.ranges.some(({ from, to }) => isInside(from) || isInside(to));
 };
 
 const decorationsOf = (
