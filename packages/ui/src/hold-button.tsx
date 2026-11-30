@@ -51,14 +51,20 @@ export const HoldButton = ({ onConfirm, className, children, ...props }: HoldBut
       onPointerLeave={release}
       onPointerCancel={release}
       onKeyDown={(event) => {
-        if (!isPressKey(event.key)) return;
+        if (!isPressKey(event.key)) return release();
         event.preventDefault();
         if (!event.repeat) press();
       }}
       onKeyUp={(event) => {
-        if (isPressKey(event.key)) release();
+        if (!isPressKey(event.key)) return;
+        event.preventDefault();
+        release();
       }}
       onBlur={release}
+      onClick={(event) => {
+        const isPointerClick = event.detail > 0;
+        if (!isPointerClick) onConfirm();
+      }}
       onContextMenu={(event) => event.preventDefault()}
       className={cn("relative isolate touch-none overflow-hidden select-none", className)}
     >
