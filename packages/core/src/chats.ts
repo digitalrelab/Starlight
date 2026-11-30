@@ -556,8 +556,7 @@ export class Chats extends Context.Service<
               images.readForAgent(chatId, file),
             ]),
             ...parts.flatMap((part) => {
-              if (part._tag === "ProcessEnded")
-                return [textContent(`Update from Starlight, not the user: ${processUpdateText(part)}`)];
+              if (part._tag === "ProcessEnded") return [textContent(processUpdateText(part))];
               if (part._tag !== "Text") return [];
               return [textContent(replaceImageReferences(part.text, (_, label) => label))];
             }),
@@ -1108,8 +1107,8 @@ export class Chats extends Context.Service<
           Effect.sync(() => {
             const found = processes.find(id, processId);
             if (!found) return null;
-            const { command, directory, output } = found;
-            return { command, directory, text: output().text };
+            const { command, directory, isLive, output } = found;
+            return { command, directory, text: output().text, live: isLive };
           }),
         hasRunningProcesses: (ids) => Effect.sync(() => ids.some(processes.hasRunning)),
         rename: Effect.fn("Chats.rename")((id, title) =>

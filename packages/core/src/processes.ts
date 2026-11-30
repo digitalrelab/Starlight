@@ -55,6 +55,7 @@ type ProcessDetails = Omit<AgentProcess, "status">;
 
 export interface ProcessSnapshot extends ProcessDetails, Pick<RunningProcess, "output"> {
   readonly status: ProcessStatus;
+  readonly isLive: boolean;
   readonly holdsSecrets: boolean;
 }
 
@@ -144,10 +145,12 @@ export class Processes extends Context.Service<
 
       const snapshotOf = (process: TrackedProcess): ProcessSnapshot => {
         const { chatId, details, usesSecrets, running, status } = process;
+        const isLive = !isEnded(process);
         return {
           ...details,
           status,
-          holdsSecrets: usesSecrets && !isEnded(process),
+          isLive,
+          holdsSecrets: usesSecrets && isLive,
           output: () => hideSecretsIn(chatId, running.output()),
         };
       };
