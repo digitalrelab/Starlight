@@ -702,6 +702,11 @@ const createMutations = (client: StarlightClient, queryClient: QueryClient, quer
         client.entries.addFile(projectId, directory, name, new Uint8Array(await content.arrayBuffer())),
     }),
 
+  importFile: (projectId: string, directory: EntryRef) =>
+    mutationOptions({
+      mutationFn: (path: string) => client.entries.importFile(projectId, directory, path),
+    }),
+
   moveEntries: (projectId: string) =>
     mutationOptions({
       mutationFn: ({ directory, entries, into }: MoveRequest) =>
