@@ -212,6 +212,14 @@
   cursor: pointer;
 }
 
+.markdown-editor .cm-editor .md-mention[data-selected] ::selection {
+  @apply bg-transparent;
+}
+
+.markdown-editor .cm-editor:focus-within .md-mention[data-selected] > * {
+  @apply wash-selection;
+}
+
 .markdown-editor .md-embed {
   @apply font-sans text-base select-none;
   padding-block: 0.75rem;
