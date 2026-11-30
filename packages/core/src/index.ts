@@ -24,6 +24,7 @@ import { Files } from "./files.ts";
 import { IndexerLive } from "./indexer.ts";
 import { Links } from "./links.ts";
 import { MediaLibrary } from "./media.ts";
+import { MergedPullRequests } from "./merged-pull-requests.ts";
 import { Processes } from "./processes.ts";
 import { Projects } from "./projects.ts";
 import { PullRequests } from "./pull-requests.ts";
@@ -91,7 +92,9 @@ export const CoreLive = Layer.mergeAll(
       Worktrees.layer,
     ),
   ),
-  Layer.provideMerge(Layer.mergeAll(ChatFiles.layer, Entries.layer, References.layer)),
+  Layer.provideMerge(
+    Layer.mergeAll(ChatFiles.layer, Entries.layer, MergedPullRequests.layer, References.layer),
+  ),
   Layer.provideMerge(Links.layer),
   Layer.provideMerge(Files.layer),
   Layer.provideMerge(Layer.mergeAll(Favorites.layer, Repositories.layer)),

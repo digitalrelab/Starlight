@@ -1,7 +1,6 @@
 import type { EditorState, Text } from "@codemirror/state";
 import { type EditorView, ViewPlugin, type ViewUpdate } from "@codemirror/view";
-
-const NO_SPACE_AFTER = /(?:^|[\s([{“‘])["']?$/;
+import { spaceAfter } from "./inline.ts";
 
 interface Placed {
   readonly from: number;
@@ -13,7 +12,7 @@ interface Placed {
 export type Placement = (state: EditorState, at: number, text: string) => Placed;
 
 const inline: Placement = (state, at, text) => {
-  const lead = NO_SPACE_AFTER.test(state.sliceDoc(state.doc.lineAt(at).from, at)) ? "" : " ";
+  const lead = spaceAfter(state.sliceDoc(state.doc.lineAt(at).from, at));
   const spaced = state.sliceDoc(at, at + 1) === " ";
   const insert = state.toText(`${lead}${text}${spaced ? "" : " "}`);
   return { from: at, to: at, insert, caret: at + insert.length + Number(spaced) };

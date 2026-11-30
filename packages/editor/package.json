@@ -7,6 +7,7 @@
     "./change": "./src/change.ts",
     "./code": "./src/code-editor.tsx",
     "./find": "./src/find.ts",
+    "./inline": "./src/inline.ts",
     "./style.css": "./src/style.css"
   },
   "dependencies": {

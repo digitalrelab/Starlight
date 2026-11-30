@@ -6,6 +6,7 @@ export const TreeId = Schema.String.check(Schema.isPattern(/^[0-9a-f]{40,64}$/))
 
 export const ComparisonBase = Schema.Union([
   Schema.TaggedStruct("Branch", { name: Schema.String }),
+  Schema.TaggedStruct("PullRequest", { number: Schema.Number }),
   Schema.TaggedStruct("Start", {}),
   Schema.TaggedStruct("Head", {}),
 ]);
