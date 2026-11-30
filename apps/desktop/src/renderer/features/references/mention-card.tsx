@@ -10,12 +10,11 @@ import { formatCalendarDay } from "#renderer/lib/format.ts";
 import { useChatReference, useEntryReference } from "./use-reference.ts";
 
 const ICON_SIZE = 20;
-const OPEN_SHORTCUT = ["Meta", "Enter"];
+const OPEN_SHORTCUT = ["Enter"];
 const REMOVE_SHORTCUT = ["Backspace"];
 
 interface CardProps {
   readonly mention: ActiveMention;
-  readonly onOpen: (url: string) => void;
 }
 
 interface CardBodyProps extends CardProps {
@@ -25,7 +24,7 @@ interface CardBodyProps extends CardProps {
   readonly openLabel: string | undefined;
 }
 
-const CardBody = ({ mention, onOpen, icon, name, detail, openLabel }: CardBodyProps) => (
+const CardBody = ({ mention, icon, name, detail, openLabel }: CardBodyProps) => (
   <EditorPopup
     popup={mention}
     role="group"
@@ -46,7 +45,7 @@ const CardBody = ({ mention, onOpen, icon, name, detail, openLabel }: CardBodyPr
           icon={LinkSquare02Icon}
           label={openLabel}
           shortcut={OPEN_SHORTCUT}
-          onClick={() => onOpen(mention.link.url)}
+          onClick={mention.open}
         />
       ) : null}
       <IconButton icon={Delete02Icon} label="Remove" shortcut={REMOVE_SHORTCUT} onClick={mention.remove} />
@@ -94,10 +93,9 @@ const cardOf = (props: CardProps) => {
 
 interface Props {
   readonly store: ReadableStore<ActiveMention | null>;
-  readonly onOpen: (url: string) => void;
 }
 
-export const MentionCard = ({ store, onOpen }: Props) => {
+export const MentionCard = ({ store }: Props) => {
   const mention = useStore(store);
-  return mention && cardOf({ mention, onOpen });
+  return mention && cardOf({ mention });
 };

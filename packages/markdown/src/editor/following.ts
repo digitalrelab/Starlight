@@ -6,7 +6,7 @@ import { autolinkUrl, destinationOf, linkPartsOf } from "@starlight/markdown-syn
 import { codeUrlOf } from "./code-urls.ts";
 import { definedDestination } from "./definitions.ts";
 import { isOnEmbedControls } from "./embeds/index.ts";
-import { hostedLinkAt, selectedLinkOf } from "./hosted-links.ts";
+import { hostedLinkAt, linkFollower, selectedLinkOf } from "./hosted-links.ts";
 import { isOnMentionGroup } from "./mentions.ts";
 
 const FOLLOWING = "data-following-links";
@@ -62,7 +62,8 @@ const followed = (view: EditorView, event: MouseEvent) =>
 const focusedDestination = (view: EditorView, { target }: KeyboardEvent) =>
   (hostedLinkAt(view.state, target) ?? selectedLinkOf(view))?.url;
 
-export const followingLinks = (follow: (url: string) => void) =>
+export const followingLinks = (follow: (url: string) => void) => [
+  linkFollower.of(follow),
   ViewPlugin.define((view) => {
     const reveal = (event: KeyboardEvent) => view.dom.toggleAttribute(FOLLOWING, modified(event));
     const conceal = () => view.dom.removeAttribute(FOLLOWING);
@@ -94,4 +95,5 @@ export const followingLinks = (follow: (url: string) => void) =>
         window.removeEventListener("blur", conceal);
       },
     };
-  });
+  }),
+];

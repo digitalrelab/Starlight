@@ -75,12 +75,12 @@ interface MentionOptions {
   readonly linkedProjectId?: string | null;
   readonly pinned?: ReadonlyArray<MentionChoice> | undefined;
   readonly grouped?: boolean;
-  readonly onOpen?: (url: string) => void;
+  readonly hasCards?: boolean;
 }
 
 export const useMentions = (
   scope: ReferenceScope,
-  { linkedProjectId = null, pinned = NONE, grouped = false, onOpen }: MentionOptions = {},
+  { linkedProjectId = null, pinned = NONE, grouped = false, hasCards = false }: MentionOptions = {},
 ) => {
   const queryClient = useQueryClient();
   const { queries } = useStarlight();
@@ -94,7 +94,7 @@ export const useMentions = (
   }));
   const trigger = useTrigger(source);
   const links = referenceLinks(linkedProjectId);
-  const [card] = useState(() => (onOpen ? createMentionCard() : undefined));
+  const [card] = useState(() => (hasCards ? createMentionCard() : undefined));
   const [chips] = useState(() =>
     mentionChips(links.recognizes, { groupLinks: grouped ? groupMentions : undefined, card }),
   );
@@ -113,7 +113,7 @@ export const useMentions = (
             <MentionGroup links={group.links} renderLink={links.render} onRemove={group.remove} />
           )}
         />
-        {card && onOpen ? <MentionCard store={card.store} onOpen={onOpen} /> : null}
+        {card ? <MentionCard store={card.store} /> : null}
       </>
     ),
   };

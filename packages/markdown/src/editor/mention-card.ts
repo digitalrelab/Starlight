@@ -1,6 +1,6 @@
 import { Prec, StateEffect, StateField } from "@codemirror/state";
 import { EditorView, keymap, type Tooltip } from "@codemirror/view";
-import type { HostedLink, PlacedLink } from "./hosted-links.ts";
+import { type HostedLink, linkFollower, type PlacedLink } from "./hosted-links.ts";
 import { type ActivePopup, type FindAnchor, popupAbove, publishPopup } from "./popup.ts";
 
 const SELECTION_RING = 2;
@@ -13,6 +13,7 @@ interface Card {
 
 export interface ActiveMention extends ActivePopup {
   readonly link: HostedLink;
+  readonly open: () => void;
   readonly remove: () => void;
 }
 
@@ -37,9 +38,18 @@ export const createMentionCard = () => {
     return true;
   };
 
+  const open = (view: EditorView) => {
+    const card = view.state.field(field);
+    const follow = view.state.facet(linkFollower);
+    if (!card || !follow) return false;
+    follow(card.link.url);
+    return true;
+  };
+
   const { extension, store } = publishPopup(field, (view, { link }, host): ActiveMention => ({
     link,
     host,
+    open: () => void open(view),
     remove: () => {
       view.dispatch({ changes: { from: link.from, to: link.to }, userEvent: "delete" });
       view.focus();
@@ -51,12 +61,17 @@ export const createMentionCard = () => {
     store,
     extension: [
       extension,
-      Prec.highest(keymap.of([{ key: "Escape", stopPropagation: true, run: dismiss }])),
+      Prec.highest(
+        keymap.of([
+          { key: "Enter", run: open },
+          { key: "Escape", stopPropagation: true, run: dismiss },
+        ]),
+      ),
       EditorView.focusChangeEffect.of((state, focusing) =>
         focusing || state.field(field) === null ? null : cardChanged.of(null),
       ),
     ],
-    open: (view: EditorView, link: PlacedLink, findChip: FindAnchor) => {
+    show: (view: EditorView, link: PlacedLink, findChip: FindAnchor) => {
       const tooltip = popupAbove(link.from, GAP, findChip);
       view.focus();
       view.dispatch({
