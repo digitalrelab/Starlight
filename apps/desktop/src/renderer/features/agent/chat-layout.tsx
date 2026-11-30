@@ -1,7 +1,11 @@
-import { cn } from "@starlight/ui";
+import { PanelRightIcon } from "@hugeicons-pro/core-stroke-rounded";
+import { cn, IconButton, Popover, PopoverContent, PopoverTrigger } from "@starlight/ui";
 import { type ReactNode, useRef, type WheelEvent } from "react";
+import { PageHeader } from "#renderer/features/shell/page-header.tsx";
 import { FileDropZone } from "#renderer/lib/file-drop.tsx";
 import { useElementWidth } from "#renderer/lib/use-element-width.ts";
+
+const LABEL = "Chat details";
 
 const canScroll = (element: Element) =>
   element.scrollHeight > element.clientHeight &&
@@ -40,13 +44,25 @@ export const ChatLayout = ({ panel, onScroll, children }: Props) => {
         )}
         {shown ? (
           <aside
-            aria-label="Chat details"
+            aria-label={LABEL}
             className="pointer-events-none absolute inset-y-2 right-2 flex w-chat-panel flex-col *:pointer-events-auto"
           >
             {panel}
           </aside>
         ) : null}
       </div>
+      {panel !== null && !fits ? (
+        <PageHeader
+          actions={
+            <Popover>
+              <PopoverTrigger render={<IconButton icon={PanelRightIcon} label={LABEL} />} />
+              <PopoverContent align="end" aria-label={LABEL} className="w-80">
+                {panel}
+              </PopoverContent>
+            </Popover>
+          }
+        />
+      ) : null}
     </FileDropZone>
   );
 };

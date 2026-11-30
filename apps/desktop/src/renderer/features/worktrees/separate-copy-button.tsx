@@ -1,7 +1,7 @@
-import { GitBranchIcon } from "@hugeicons-pro/core-stroke-rounded";
 import { Button, Icon } from "@starlight/ui";
 import { useQuery } from "@tanstack/react-query";
 import { useStarlight } from "#renderer/lib/context.ts";
+import { SEPARATE_COPY } from "./separate-copy.ts";
 import { useShowCopy } from "./use-show-copy.ts";
 
 export const SeparateCopyButton = ({ projectId }: { readonly projectId: string }) => {
@@ -15,8 +15,8 @@ export const SeparateCopyButton = ({ projectId }: { readonly projectId: string }
       className="h-control-sm shrink-0 text-sm text-subtle"
       onClick={() => show(folder)}
     >
-      <Icon icon={GitBranchIcon} size={14} />
-      Separate copy
+      <Icon icon={SEPARATE_COPY.icon} size={14} />
+      {SEPARATE_COPY.label}
     </Button>
   ) : null;
 };

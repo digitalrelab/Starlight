@@ -53,6 +53,7 @@ import type {
   ChangeType,
   Project,
   ProjectIcon,
+  ProcessKind,
   ProjectId,
   Reference,
   SearchQuery,
@@ -839,14 +840,16 @@ export class ProcessRunner extends Context.Service<
 >()("@starlight/core/ProcessRunner") {}
 
 export interface StoredProcess {
+  readonly id: string;
   readonly chatId: ChatId;
+  readonly kind: ProcessKind;
   readonly name: string;
 }
 
 export class ProcessStore extends Context.Service<
   ProcessStore,
   {
-    readonly add: (id: string, process: StoredProcess) => Effect.Effect<void>;
+    readonly add: (process: StoredProcess) => Effect.Effect<void>;
     readonly remove: (id: string) => Effect.Effect<void>;
     readonly takeAll: Effect.Effect<ReadonlyArray<StoredProcess>>;
   }

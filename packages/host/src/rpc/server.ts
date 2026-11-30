@@ -117,6 +117,7 @@ const HandlersLive = HostRpcs.toLayer(
       StopProcess: ({ chatId, processId }) => chats.stopProcess(chatId, processId),
       DismissProcess: ({ chatId, processId }) => chats.dismissProcess(chatId, processId),
       GetProcessOutput: ({ chatId, processId }) => chats.processOutput(chatId, processId),
+      HasRunningProcesses: ({ chatIds }) => chats.hasRunningProcesses(chatIds),
       SendMessage: ({ chatId, prompt, model, steer }) => chats.send(chatId, prompt, model, steer),
       SendQueuedMessage: ({ chatId, messageId }) => chats.sendQueued(chatId, messageId),
       RemoveQueuedMessage: ({ chatId, messageId }) => chats.removeQueued(chatId, messageId),

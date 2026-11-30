@@ -1,4 +1,12 @@
-import type { Actor, AgentProcess, AgentProcessStatus, ChatId, ProcessEnding } from "@starlight/contracts";
+import type {
+  Actor,
+  AgentProcess,
+  AgentProcessStatus,
+  ChatId,
+  ProcessEnded,
+  ProcessEnding,
+  ProcessKind,
+} from "@starlight/contracts";
 import {
   Clock,
   Context,
@@ -27,7 +35,6 @@ import {
   ProcessRunner,
   ProcessStore,
   type RunningProcess,
-  type StoredProcess,
 } from "./ports.ts";
 
 const SCAN_DELAY = Schedule.min([Schedule.exponential("500 millis"), Schedule.spaced("10 seconds")]);
@@ -40,6 +47,7 @@ export type ProcessStatus =
   | { readonly _tag: "Stopped"; readonly by: Actor["_tag"] };
 
 interface NewProcess extends ProcessCommand {
+  readonly kind: ProcessKind;
   readonly name: string;
 }
 
@@ -50,8 +58,9 @@ export interface ProcessSnapshot extends ProcessDetails, Pick<RunningProcess, "o
   readonly holdsSecrets: boolean;
 }
 
-export interface EndedProcess extends StoredProcess {
-  readonly ending: ProcessEnding;
+export interface EndedProcess {
+  readonly chatId: ChatId;
+  readonly update: ProcessEnded;
 }
 
 interface TrackedProcess {
@@ -101,6 +110,7 @@ export class Processes extends Context.Service<
       path: string,
     ) => Effect.Effect<CommandResult, Error>;
     readonly shown: (chatId: ChatId) => ReadonlyArray<AgentProcess>;
+    readonly hasRunning: (chatId: ChatId) => boolean;
     readonly stop: (chatId: ChatId, id: string) => Effect.Effect<void, never, CurrentActor>;
     readonly dismiss: (chatId: ChatId, id: string) => Effect.Effect<void>;
     readonly forget: (chatId: ChatId) => Effect.Effect<void, never, CurrentActor>;
@@ -160,7 +170,10 @@ export class Processes extends Context.Service<
         yield* Deferred.succeed(ready, undefined);
         yield* Deferred.succeed(settled, undefined);
         yield* changed(chatId);
-        if (ending) yield* Queue.offer(endings, { chatId, name: details.name, ending });
+        if (ending) {
+          const { id, kind, name } = details;
+          yield* Queue.offer(endings, { chatId, update: { _tag: "ProcessEnded", id, kind, name, ending } });
+        }
         yield* store.remove(details.id);
       });
 
@@ -188,10 +201,10 @@ export class Processes extends Context.Service<
 
       const launch = Effect.fnUntraced(function* (
         chatId: ChatId,
-        { name, command, directory, env }: NewProcess,
+        { kind, name, command, directory, env }: NewProcess,
       ) {
         const id = yield* ids.next;
-        yield* store.add(id, { chatId, name });
+        yield* store.add({ id, chatId, kind, name });
         const running = yield* runner
           .start({ command, directory, env })
           .pipe(Effect.onError(() => store.remove(id)));
@@ -201,6 +214,7 @@ export class Processes extends Context.Service<
           chatId,
           details: {
             id,
+            kind,
             name,
             command,
             directory,
@@ -225,7 +239,10 @@ export class Processes extends Context.Service<
       const interrupted = yield* store.takeAll;
       yield* Queue.offerAll(
         endings,
-        interrupted.map((process) => ({ ...process, ending: { _tag: "Interrupted" as const } })),
+        interrupted.map(({ chatId, ...process }): EndedProcess => ({
+          chatId,
+          update: { _tag: "ProcessEnded", ...process, ending: { _tag: "Interrupted" } },
+        })),
       );
 
       const requestStop = (process: TrackedProcess, by: Actor["_tag"]) =>
@@ -264,10 +281,14 @@ export class Processes extends Context.Service<
         }),
         shown: (chatId) =>
           inChat(chatId).flatMap(({ details, status, dismissed }) =>
-            dismissed || status._tag === "Finished" || status._tag === "Stopped"
+            dismissed ||
+            status._tag === "Finished" ||
+            status._tag === "Stopped" ||
+            (status._tag === "Failed" && details.kind === "task")
               ? []
               : [{ ...details, status }],
           ),
+        hasRunning: (chatId) => inChat(chatId).some((process) => !isEnded(process)),
         stop: Effect.fn("Processes.stop")(function* (chatId, id) {
           const process = lookUp(chatId, id);
           if (!process) return;

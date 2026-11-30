@@ -258,6 +258,8 @@ export const createClient = (ports: PortSources) => {
         host((c) => c.DismissProcess({ chatId: chat(chatId), processId })),
       processOutput: (chatId: string, processId: string) =>
         host((c) => c.GetProcessOutput({ chatId: chat(chatId), processId })),
+      hasRunningProcesses: (chatIds: ReadonlyArray<string>) =>
+        host((c) => c.HasRunningProcesses({ chatIds: chatIds.map(chat) })),
       send: (chatId: string, prompt: ChatPrompt, model: ModelChoice, steer: boolean) =>
         host((c) => c.SendMessage({ chatId: chat(chatId), prompt, model, steer })),
       sendQueued: (chatId: string, messageId: string) =>

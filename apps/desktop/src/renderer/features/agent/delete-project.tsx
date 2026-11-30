@@ -10,6 +10,7 @@ import { useToastKeptCopies } from "#renderer/features/worktrees/use-toast-kept-
 import { useStarlight } from "#renderer/lib/context.ts";
 import { deleteChatDraft, discardProjectDrafts, useDraftChats } from "./chat-drafts.ts";
 import { formatChats } from "./format-chats.ts";
+import { useRunningNotice } from "./processes/use-running-notice.ts";
 
 const messageOf = (chatCount: number, draftCount: number) => {
   const message = "This can’t be undone. Your original files aren’t deleted.";
@@ -45,6 +46,7 @@ export const DeleteProjectProvider = ({ children }: { readonly children: ReactNo
     remove.mutate({ projectId: deletion.project.id, discard });
   };
   const { notice, actions } = useCopyDeletion(deletion?.chatIds ?? [], removeProject);
+  const runningNotice = useRunningNotice(deletion?.chatIds ?? []);
 
   return (
     <ConfirmDeleteProject value={setDeletion}>
@@ -54,7 +56,7 @@ export const DeleteProjectProvider = ({ children }: { readonly children: ReactNo
         onOpenChange={() => setDeletion(null)}
         action="Delete project"
         subject={deletion?.project.name ?? ""}
-        message={deletion ? `${deletion.message}${notice}` : ""}
+        message={deletion ? `${deletion.message}${runningNotice}${notice}` : ""}
         icon={Delete02Icon}
         {...actions}
       />

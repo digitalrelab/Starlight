@@ -20,7 +20,7 @@ import type { ComposerHandle } from "./composer.tsx";
 import { EditsViewer } from "./edits-viewer.tsx";
 import { ModelComposer } from "./model-composer.tsx";
 import { PendingApprovals } from "./pending-approvals.ts";
-import { ProcessStatus } from "./processes/process-status.tsx";
+import { RunningTasks } from "./processes/running-tasks.tsx";
 import { Transcript, type TranscriptHandle } from "./transcript.tsx";
 import { useChatPanel } from "./use-chat-panel.tsx";
 
@@ -38,7 +38,9 @@ export const ChatView = ({ chatId, item }: Props) => {
   const [trayHeight, setTrayHeight] = useState<number | null>(null);
   const { id, projectId } = detail.chat;
   const copyId = copyIdOf(detail.chat);
-  const panel = useChatPanel(detail.chat, detail.processes);
+  const servers = detail.processes.filter(({ kind }) => kind === "server");
+  const tasks = detail.processes.filter(({ kind }) => kind === "task");
+  const panel = useChatPanel(detail.chat, servers);
   const transcript = useRef<TranscriptHandle>(null);
   const composer = useRef<ComposerHandle>(null);
   useMarkRead(id);
@@ -76,7 +78,7 @@ export const ChatView = ({ chatId, item }: Props) => {
                 className={className}
                 footer={
                   <div className="chat-column pb-6">
-                    <ProcessStatus chatId={chatId} processes={detail.processes} />
+                    <RunningTasks chatId={chatId} tasks={tasks} />
                     <div className="relative">
                       <ApprovalTray
                         chatId={chatId}
