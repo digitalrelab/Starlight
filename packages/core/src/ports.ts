@@ -167,7 +167,16 @@ export interface SourceDriver {
     name: string,
     content: Uint8Array,
   ) => Effect.Effect<SourceEntry, SourceError>;
-  readonly copyNew: (from: EntryId, parent: EntryId, name: string) => Effect.Effect<SourceEntry, SourceError>;
+  readonly stageCopy: (
+    from: EntryId,
+    parent: EntryId,
+    report: (copied: number) => void,
+  ) => Effect.Effect<EntryId, SourceError, Scope.Scope>;
+  readonly placeNew: (
+    staged: EntryId,
+    parent: EntryId,
+    name: string,
+  ) => Effect.Effect<SourceEntry, SourceError>;
   readonly move: (id: EntryId, key: SourceKey, target: EntryId) => Effect.Effect<SourceEntry, SourceError>;
   readonly trash: (id: EntryId, key: SourceKey) => Effect.Effect<void, SourceError>;
   readonly watch: (
@@ -262,6 +271,7 @@ export interface RepositoryDriver {
     accepts: (root: EntryId) => boolean,
   ) => Effect.Effect<Option.Option<LocatedRepository>>;
   readonly head: (repository: LocatedRepository) => Effect.Effect<RepositoryHead | null>;
+  readonly recentBranches: (repository: LocatedRepository) => Effect.Effect<ReadonlyArray<string>>;
   readonly remoteUrl: (
     repository: LocatedRepository,
     allowed: ReadonlyArray<GitSetting>,
