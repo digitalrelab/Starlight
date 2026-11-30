@@ -14,6 +14,7 @@ import {
   type ApprovalAnswer,
   type AgentAccess,
   type ChatDetail,
+  type ChatMessage,
   type CreatableKind,
   type Entry,
   type EntryIdentity,
@@ -435,11 +436,13 @@ const createMutations = (client: StarlightClient, queryClient: QueryClient, quer
         chatId,
         text,
         model,
+        steer,
       }: {
         readonly chatId: string;
         readonly text: string;
         readonly model: ModelChoice;
-      }) => client.chats.send(chatId, text, model),
+        readonly steer: boolean;
+      }) => client.chats.send(chatId, text, model, steer),
     }),
 
   sendQueuedMessage: (chatId: string) =>
@@ -673,6 +676,20 @@ const createMutations = (client: StarlightClient, queryClient: QueryClient, quer
     }),
 });
 
+const hasMessage = ({ messages }: ChatDetail, id: string) => messages.some((message) => message.id === id);
+
+const withMessage = (detail: ChatDetail, message: ChatMessage): ChatDetail => ({
+  ...detail,
+  messages: hasMessage(detail, message.id)
+    ? detail.messages.map((each) => (each.id === message.id ? message : each))
+    : [...detail.messages, message],
+  draft: detail.draft?.id === message.id ? null : detail.draft,
+  queue: {
+    ...detail.queue,
+    messages: detail.queue.messages.filter(({ id }) => id !== message.id),
+  },
+});
+
 const createSubscriptions = (client: StarlightClient, queryClient: QueryClient, queries: Queries) => ({
   linkUpdates: client.links.watch,
   agentUsage: () =>
@@ -685,17 +702,16 @@ const createSubscriptions = (client: StarlightClient, queryClient: QueryClient, 
     const { queryKey } = queries.chat(id);
     const update = (change: (detail: ChatDetail) => ChatDetail) =>
       queryClient.setQueryData(queryKey, (detail) => detail && change(detail));
-    const has = (detail: ChatDetail, messageId: string) =>
-      detail.messages.some((message) => message.id === messageId);
 
     return client.chats.watch(id, (event) => {
       switch (event._tag) {
         case "Snapshot":
           return queryClient.setQueryData(queryKey, event.detail);
         case "DraftStarted":
-          return update((detail) =>
-            has(detail, event.draft.id) ? detail : { ...detail, draft: event.draft },
-          );
+          return update((current) => {
+            const detail = event.messages.reduce(withMessage, current);
+            return hasMessage(detail, event.draft.id) ? detail : { ...detail, draft: event.draft };
+          });
         case "DraftChanged":
           return update((detail) =>
             detail.draft?.id === event.id && event.revision > detail.draft.revision
@@ -703,17 +719,7 @@ const createSubscriptions = (client: StarlightClient, queryClient: QueryClient, 
               : detail,
           );
         case "MessageChanged":
-          return update((detail) => ({
-            ...detail,
-            messages: has(detail, event.message.id)
-              ? detail.messages.map((message) => (message.id === event.message.id ? event.message : message))
-              : [...detail.messages, event.message],
-            draft: detail.draft?.id === event.message.id ? null : detail.draft,
-            queue: {
-              ...detail.queue,
-              messages: detail.queue.messages.filter(({ id }) => id !== event.message.id),
-            },
-          }));
+          return update((detail) => withMessage(detail, event.message));
         case "QueueChanged":
           return update((detail) => ({ ...detail, queue: event.queue }));
         case "ApprovalsChanged":

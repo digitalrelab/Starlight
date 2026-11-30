@@ -72,6 +72,7 @@ const replies = {
   "thread/read": Schema.Unknown,
   "thread/delete": Schema.Unknown,
   "turn/start": Schema.Struct({ turn: Identified }),
+  "turn/steer": Schema.Unknown,
   "turn/interrupt": Schema.Unknown,
   "thread/backgroundTerminals/clean": Schema.Unknown,
 };
@@ -136,6 +137,7 @@ const Known = Schema.Union([
       item("fileChange", { changes: Schema.Array(FileChange) }),
       item("imageGeneration", {}),
       item("webSearch", {}),
+      item("userMessage", { clientId: nullable(Schema.String) }),
     ]),
   }),
   notification("item/completed", {

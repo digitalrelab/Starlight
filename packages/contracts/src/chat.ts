@@ -104,6 +104,7 @@ export const Draft = Schema.Struct({
   id: Schema.String,
   revision: Schema.Number,
   parts: Schema.Array(MessagePart),
+  steered: Schema.Array(Schema.String),
 });
 export type Draft = typeof Draft.Type;
 
@@ -170,7 +171,7 @@ const applyDraftChange = (
 };
 
 export const applyDraftChanges = (draft: Draft, changes: ReadonlyArray<DraftChange>): Draft => ({
-  id: draft.id,
+  ...draft,
   revision: draft.revision + 1,
   parts: changes.reduce(applyDraftChange, draft.parts),
 });
@@ -179,6 +180,7 @@ export const QueuedMessage = Schema.Struct({
   id: Schema.String,
   role: Schema.Literal("user"),
   parts: Schema.Array(MessagePart),
+  steering: Schema.Boolean,
 });
 export type QueuedMessage = typeof QueuedMessage.Type;
 
@@ -199,7 +201,7 @@ export type ChatDetail = typeof ChatDetail.Type;
 
 export const ChatEvent = Schema.Union([
   Schema.TaggedStruct("Snapshot", { detail: ChatDetail }),
-  Schema.TaggedStruct("DraftStarted", { draft: Draft }),
+  Schema.TaggedStruct("DraftStarted", { messages: Schema.Array(ChatMessage), draft: Draft }),
   Schema.TaggedStruct("DraftChanged", {
     id: Schema.String,
     revision: Schema.Number,

@@ -80,6 +80,8 @@ const finishedEventOf = (item: FinishedItem): AgentTurnEvent => {
   return { _tag: "ImageFailed", id, message: limited ? IMAGE_LIMIT_REACHED : IMAGE_FAILED };
 };
 
+const inputOf = (text: string) => [{ type: "text", text, text_elements: [] }];
+
 const isThreadMissing = ({ server }: Connection, threadId: string) =>
   server.request("thread/read", { threadId, includeTurns: false }).then(
     () => false,
@@ -231,7 +233,7 @@ export const makeCodexDriver = (workingDirectory: string): AgentProviderDriver =
         catch: asError,
       }),
     canLimitReplies: false,
-    respond: ({ prompt, session, model, toolkit, workspace }) =>
+    respond: ({ prompt, session, model, toolkit, workspace, steers }) =>
       Stream.callback<AgentTurnEvent, AgentTurnFailed>((queue) =>
         Effect.gen(function* () {
           const connection = yield* Effect.tryPromise({
@@ -290,6 +292,9 @@ export const makeCodexDriver = (workingDirectory: string): AgentProviderDriver =
                     return offer({ _tag: "ImageStarted", id: item.id });
                   case "webSearch":
                     return offer({ _tag: "WebLookupStarted", id: item.id, lookup: webLookupOf(null) });
+                  case "userMessage":
+                    if (item.clientId !== null) offer({ _tag: "MessageReceived", id: item.clientId });
+                    return;
                   case "commandExecution":
                     return offer({
                       _tag: "ActionStarted",
@@ -332,12 +337,12 @@ export const makeCodexDriver = (workingDirectory: string): AgentProviderDriver =
                 if (!finished) trackStopping(connection, threadId, interrupt(connection, threadId, starting));
               }),
           );
-          yield* Effect.tryPromise({
+          const turnId = yield* Effect.tryPromise({
             try: () =>
               (starting = connection.server
                 .request("turn/start", {
                   threadId,
-                  input: [{ type: "text", text: prompt, text_elements: [] }],
+                  input: inputOf(prompt),
                   model: model.model,
                   effort,
                   summary: "concise",
@@ -347,6 +352,23 @@ export const makeCodexDriver = (workingDirectory: string): AgentProviderDriver =
                 .then(({ turn }) => turn.id)),
             catch: AgentTurnFailed.from,
           });
+          yield* Queue.take(steers).pipe(
+            Effect.flatMap(({ id, text }) =>
+              Effect.ignore(
+                Effect.tryPromise(() =>
+                  connection.server.request("turn/steer", {
+                    threadId,
+                    expectedTurnId: turnId,
+                    clientUserMessageId: id,
+                    input: inputOf(text),
+                  }),
+                ),
+                { log: true },
+              ),
+            ),
+            Effect.forever,
+            Effect.forkScoped,
+          );
         }),
       ),
   };

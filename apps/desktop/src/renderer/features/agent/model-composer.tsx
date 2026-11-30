@@ -13,7 +13,7 @@ interface Props {
   readonly placeholder: string;
   readonly actions?: ReactNode;
   readonly onStop?: (() => void) | undefined;
-  readonly onSubmit: (text: string, model: ModelChoice) => Promise<unknown>;
+  readonly onSubmit: (text: string, model: ModelChoice, steer: boolean) => Promise<unknown>;
   readonly ref?: Ref<ComposerHandle>;
 }
 
@@ -31,7 +31,7 @@ export const ModelComposer = ({ projectId, chat, actions, onSubmit, ...composer 
           <ModelPicker providers={providers} choice={choice} onChoose={choose} />
         </>
       }
-      onSubmit={(text) => onSubmit(text, choice)}
+      onSubmit={(text, steer) => onSubmit(text, choice, steer)}
     />
   ) : (
     <NoProvider chatProvider={chatProvider} />

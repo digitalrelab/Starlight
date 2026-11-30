@@ -12,6 +12,7 @@ import { textOf } from "./message-text.ts";
 import { Message } from "./message.tsx";
 import { pictureEmbeds } from "./picture-embed.tsx";
 import { QueuedMessageActions, QueuePaused } from "./queued-message.tsx";
+import { SteerStatus } from "./steer-status.tsx";
 import { TranscriptToggle } from "./use-transcript-panel.ts";
 
 const ESTIMATED_MESSAGE_HEIGHT = 120;
@@ -32,7 +33,8 @@ interface RowProps {
   readonly message: TranscriptMessage;
   readonly pending: boolean;
   readonly queued: boolean;
-  readonly replying: boolean;
+  readonly steering: boolean;
+  readonly steered: boolean;
   readonly retryable: boolean;
   readonly onOpen: (item: ChatItem) => void;
   readonly onEdit: (text: string) => void;
@@ -46,7 +48,8 @@ const Row = memo(
     message,
     pending,
     queued,
-    replying,
+    steering,
+    steered,
     retryable,
     onOpen,
     onEdit,
@@ -59,11 +62,12 @@ const Row = memo(
         pending={pending}
         queued={queued}
         actions={
-          queued ? (
+          steering || steered ? (
+            <SteerStatus received={steered} />
+          ) : queued ? (
             <QueuedMessageActions
               chatId={chatId}
               messageId={message.id}
-              replying={replying}
               onEdit={() => onEdit(textOf(message.parts))}
             />
           ) : null
@@ -131,6 +135,7 @@ export const Transcript = ({
     ...(draft ? [{ id: draft.id, role: "assistant" as const, parts: draft.parts }] : []),
   ];
   const rows = [...sent, ...queue.messages];
+  const steeringEnd = sent.length + queue.messages.filter(({ steering }) => steering).length;
   const lastId = sent.at(-1)?.id ?? null;
   const needsSetup = chat.workingProjectId === null && draft === null;
   const { held, hold } = useHold(lastId, draft === null);
@@ -198,7 +203,7 @@ export const Transcript = ({
                   className="absolute inset-x-0 top-0 flex flex-col gap-4"
                   style={{ transform: `translateY(${row.start}px)` }}
                 >
-                  {queue.paused && row.index === sent.length ? <QueuePaused chatId={chat.id} /> : null}
+                  {queue.paused && row.index === steeringEnd ? <QueuePaused chatId={chat.id} /> : null}
                   <Row
                     chatId={chat.id}
                     projectId={chat.projectId}
@@ -206,7 +211,8 @@ export const Transcript = ({
                     message={message}
                     pending={pending}
                     queued={queued}
-                    replying={queued && draft !== null}
+                    steering={queued && row.index < steeringEnd}
+                    steered={draft?.steered.includes(message.id) ?? false}
                     retryable={needsSetup && message.id === lastId}
                     onOpen={onOpen}
                     onEdit={onEdit}

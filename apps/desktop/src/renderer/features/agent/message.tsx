@@ -135,7 +135,7 @@ export const Message = ({
   ...renderers
 }: MessageProps) =>
   role === "user" ? (
-    <div className="group/message flex flex-col items-end gap-1">
+    <div className="group/message relative flex flex-col items-end gap-1">
       <Markdown
         value={textOf(parts)}
         renderLink={renderLink}

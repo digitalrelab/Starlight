@@ -62,6 +62,7 @@ import {
   type Effect,
   type JsonSchema,
   type Option,
+  type Queue,
   type Redacted,
   type Scope,
   type Stream,
@@ -578,12 +579,18 @@ export interface AgentWorkspace {
   readonly approve: (action: AgentAction, stepId: string) => Effect.Effect<boolean>;
 }
 
+export interface NewMessage {
+  readonly id: string;
+  readonly text: string;
+}
+
 export interface AgentTurnInput {
   readonly prompt: string;
   readonly session: Option.Option<string>;
   readonly model: ModelChoice;
   readonly toolkit: AgentToolkit;
   readonly workspace: Option.Option<AgentWorkspace>;
+  readonly steers: Queue.Dequeue<NewMessage>;
 }
 
 export interface FileEdit {
@@ -607,6 +614,7 @@ export type AgentTurnEvent =
       readonly failed: boolean;
       readonly edits: ReadonlyArray<FileEdit>;
     }
+  | { readonly _tag: "MessageReceived"; readonly id: string }
   | { readonly _tag: "WebLookupStarted"; readonly id: string; readonly lookup: WebLookup }
   | { readonly _tag: "WebLookupFinished"; readonly id: string; readonly lookup: WebLookup }
   | { readonly _tag: "ImageStarted"; readonly id: string }
@@ -656,11 +664,6 @@ export interface StoredChat {
 export interface UnfinishedReply {
   readonly chatId: ChatId;
   readonly reply: ChatMessage;
-}
-
-export interface NewMessage {
-  readonly id: string;
-  readonly text: string;
 }
 
 export interface StoredQueuedMessage extends NewMessage {
