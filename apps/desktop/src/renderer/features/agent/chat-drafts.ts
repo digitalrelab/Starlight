@@ -10,6 +10,7 @@ import { toSentText } from "./image-references.ts";
 export interface ChatDraft extends DraftImageList {
   readonly text: Store<string>;
   readonly error: Store<string | null>;
+  readonly sending: Store<boolean>;
   readonly onLateChange?: () => void;
 }
 
@@ -41,10 +42,13 @@ const draftText = defineStoredFamily((chatId) => `chat-draft.${chatId}`, anyStri
 
 const draftError = defineFamily(() => createStore<string | null>(null));
 
+const draftSending = defineFamily(() => createStore(false));
+
 export const chatDraft = (chatId: string): ChatDraft => ({
   id: chatId,
   text: draftText(chatId),
   error: draftError(chatId),
+  sending: draftSending(chatId),
   images: draftImageIds(chatId),
 });
 
