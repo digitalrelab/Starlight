@@ -26,7 +26,7 @@ interface Props {
 export const ChatItem = ({ chat, age, idleIcon, rowSelection }: Props) => {
   const { id, title } = chat;
   const [renaming, setRenaming] = useState(false);
-  const link = useRef<HTMLAnchorElement>(null);
+  const row = useRef<HTMLAnchorElement>(null);
   const open = useParams({ strict: false, select: ({ chatId }) => chatId === id });
   const drafted = useHasDraft(id) && !open;
   const viewed = useStore(windowFocus, (focused) => focused && open);
@@ -41,7 +41,7 @@ export const ChatItem = ({ chat, age, idleIcon, rowSelection }: Props) => {
         <ChatNameField
           chat={chat}
           onEnd={() => setRenaming(false)}
-          finalFocus={link}
+          finalFocus={row}
           className="block max-w-full field-sizing-content"
         />
       </NavItem>
@@ -52,7 +52,7 @@ export const ChatItem = ({ chat, age, idleIcon, rowSelection }: Props) => {
 
   return (
     <NavItem
-      render={<Link ref={link} {...chatLink(chat)} />}
+      render={<Link ref={row} {...chatLink(chat)} />}
       menu={{ label: "Chat actions", items: rowSelection?.menuFor(items) ?? items }}
       selected={rowSelection?.selected}
       onClick={rowSelection?.onClick}

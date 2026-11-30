@@ -56,10 +56,10 @@ export const InlineNameField = <Saved,>({
 
   const returnFocus = useEffectEvent((field: HTMLInputElement) => {
     if (!finalFocus || document.activeElement !== field) return;
-    const next = typeof finalFocus === "function" ? { current: finalFocus(field) } : finalFocus;
+    const target = typeof finalFocus === "function" ? { current: finalFocus(field) } : finalFocus;
     queueMicrotask(() => {
       const isUnclaimed = !field.isConnected && document.activeElement === document.body;
-      if (isUnclaimed) next.current?.focus({ preventScroll: true });
+      if (isUnclaimed) target.current?.focus({ preventScroll: true });
     });
   });
   useLayoutEffect(() => {
