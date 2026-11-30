@@ -1,4 +1,5 @@
 import { Markdown, openLinkAsText, type RenderEmbed, type RenderLink } from "@starlight/markdown";
+import { cn } from "@starlight/ui";
 import { memo } from "react";
 import { useRevealedText } from "./use-revealed-text.ts";
 
@@ -10,10 +11,11 @@ export interface TextRenderers {
 interface Props extends TextRenderers {
   readonly text: string;
   readonly streaming: boolean;
+  readonly className?: string;
 }
 
-export const TextPart = memo(({ text, streaming, ...renderers }: Props) => {
+export const TextPart = memo(({ text, streaming, className, ...renderers }: Props) => {
   const revealed = useRevealedText(text);
   const shown = streaming || revealed.length < text.length ? openLinkAsText(revealed) : revealed;
-  return <Markdown value={shown} {...renderers} className="chat-text whitespace-pre-line" />;
+  return <Markdown value={shown} {...renderers} className={cn("whitespace-pre-line", className)} />;
 });
