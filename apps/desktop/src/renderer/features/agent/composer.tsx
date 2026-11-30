@@ -70,6 +70,7 @@ export const Composer = ({
     { projectId, relativeTo: projectBase(projectId) },
     workingProjectId,
     references.choices,
+    true,
   );
   const followLink = useFollowLink(projectBase(workingProjectId));
   const imageIds = images?.map(({ id }) => id) ?? [];

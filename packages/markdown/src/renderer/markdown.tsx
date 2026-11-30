@@ -4,12 +4,14 @@ import {
   autolinkUrl,
   CONTAINERS,
   decodeEntity,
+  groupLinks,
   inlineCodeOf,
   isLinkableUrl,
   linkPartsOf,
   type References,
   referencesOf,
   safeUrl,
+  type Target,
   targetOf,
   unescape,
 } from "@starlight/markdown-syntax";
@@ -19,7 +21,17 @@ import { CodeBlock } from "./code-block.tsx";
 import { ownLineImages } from "./embeds.ts";
 import { createIncrementalParser } from "./parse.ts";
 
-export type RenderLink = (link: { readonly url: string; readonly label: ReactNode }) => ReactNode | undefined;
+export interface RenderedLink {
+  readonly url: string;
+  readonly label: ReactNode;
+}
+
+export type RenderLink = (link: RenderedLink) => ReactNode | undefined;
+
+export interface LinkGroups {
+  readonly recognizes: (url: string) => boolean;
+  readonly render: (links: ReadonlyArray<RenderedLink>) => ReactNode;
+}
 
 export type RenderEmbed = (embed: {
   readonly url: string;
@@ -30,6 +42,7 @@ export type RenderEmbed = (embed: {
 interface Renderers {
   readonly renderLink?: RenderLink | undefined;
   readonly renderEmbed?: RenderEmbed | undefined;
+  readonly linkGroups?: LinkGroups | undefined;
 }
 
 interface Source extends Renderers {
@@ -87,14 +100,49 @@ const childrenOf = (node: SyntaxNode) => {
 
 const visibleChildrenOf = (node: SyntaxNode) => childrenOf(node).filter(({ name }) => !HIDDEN.has(name));
 
+const labelOf = (target: Target, node: SyntaxNode, source: Source) => {
+  const content = inline(node, { ...source, insideLink: true }, target.from, target.to);
+  return content.length > 0 ? content : target.url;
+};
+
+const groupsIn = (node: SyntaxNode, source: Source, from: number, to: number) => {
+  const { text, references, linkGroups, insideLink } = source;
+  if (!linkGroups || insideLink) return [];
+  const links = node.getChildren("Link").flatMap((child) => {
+    if (child.from < from || child.to > to) return [];
+    const target = targetOf(child, text, references);
+    return target && linkGroups.recognizes(target.url)
+      ? [{ from: child.from, to: child.to, node: child, target }]
+      : [];
+  });
+  return groupLinks(links, (start, end) => text.slice(start, end)).flatMap((group) =>
+    group.links.length === 1
+      ? []
+      : [
+          {
+            from: group.from,
+            to: group.to,
+            content: linkGroups.render(
+              group.links.map((each) => ({
+                url: each.target.url,
+                label: labelOf(each.target, each.node, source),
+              })),
+            ),
+          },
+        ],
+  );
+};
+
 const inline = (node: SyntaxNode, source: Source, from = node.from, to = node.to) => {
   const nodes: Array<ReactNode> = [];
+  const groups = new Map(groupsIn(node, source, from, to).map((group) => [group.from, group]));
   let position = from;
   for (let child = node.firstChild; child; child = child.nextSibling) {
-    if (child.to <= from || child.from >= to) continue;
+    if (child.to <= position || child.from >= to) continue;
     if (child.from > position) nodes.push(source.text.slice(position, child.from));
-    nodes.push(inlineElement(child, source));
-    position = child.to;
+    const group = groups.get(child.from);
+    nodes.push(group ? <Fragment key={child.from}>{group.content}</Fragment> : inlineElement(child, source));
+    position = group ? group.to : child.to;
   }
   if (to > position) nodes.push(source.text.slice(position, to));
   return nodes;
@@ -126,8 +174,7 @@ const brackets = (node: SyntaxNode, source: Source) => {
 const link = (node: SyntaxNode, source: Source) => {
   const target = targetOf(node, source.text, source.references);
   if (!target) return brackets(node, source);
-  const content = inline(node, { ...source, insideLink: true }, target.from, target.to);
-  const label = content.length > 0 ? content : target.url;
+  const label = labelOf(target, node, source);
   const rendered = source.insideLink ? undefined : source.renderLink?.({ url: target.url, label });
   return rendered === undefined ? (
     anchor(node.from, target.url, label, source)
@@ -396,6 +443,7 @@ const Block = memo(
     previous.text === next.text &&
     previous.source.renderLink === next.source.renderLink &&
     previous.source.renderEmbed === next.source.renderEmbed &&
+    previous.source.linkGroups === next.source.linkGroups &&
     hasSameEntries(previous.source.references, next.source.references),
 );
 

@@ -17,8 +17,9 @@ import {
   type ViewUpdate,
   WidgetType,
 } from "@codemirror/view";
-import { markdownLink } from "@starlight/markdown-syntax";
+import { groupLinks, type LinkGroup, markdownLink, ungrouped } from "@starlight/markdown-syntax";
 import {
+  createHosts,
   createLinkHosts,
   type HostedLink,
   inlineLinkOf,
@@ -28,6 +29,15 @@ import {
 } from "./hosted-links.ts";
 
 const CHIP = "md-mention";
+const GROUP = "md-mention-group";
+
+export interface MentionGroup {
+  readonly links: ReadonlyArray<HostedLink>;
+  readonly remove: (index: number) => void;
+}
+
+export const isOnMentionGroup = (target: EventTarget | null) =>
+  target instanceof Element && target.closest(`.${GROUP}`) !== null;
 
 export const insertLink = (
   state: EditorState,
@@ -44,10 +54,14 @@ export const insertLink = (
   };
 };
 
-interface Placed extends HostedLink {
+interface PlacedLink extends HostedLink {
   readonly from: number;
   readonly to: number;
 }
+
+type Placed = LinkGroup<PlacedLink>;
+
+const soleLink = ({ links }: Placed) => (links.length === 1 ? links[0] : undefined);
 
 class Chip extends WidgetType {
   constructor(
@@ -81,13 +95,62 @@ class Chip extends WidgetType {
   }
 }
 
-const placedIn = (view: EditorView, recognizes: (url: string) => boolean) => {
+interface GroupActions {
+  readonly mount: (view: EditorView, element: HTMLElement, links: ReadonlyArray<HostedLink>) => void;
+  readonly update: (view: EditorView, element: HTMLElement, links: ReadonlyArray<HostedLink>) => void;
+  readonly unmount: (element: HTMLElement) => void;
+}
+
+const sameLinks = (a: ReadonlyArray<HostedLink>, b: ReadonlyArray<HostedLink>) =>
+  a.length === b.length &&
+  a.every((link, index) => {
+    const other = b[index];
+    return other !== undefined && sameLink(link, other);
+  });
+
+class GroupChip extends WidgetType {
+  constructor(
+    readonly links: ReadonlyArray<HostedLink>,
+    readonly selected: boolean,
+    readonly actions: GroupActions,
+  ) {
+    super();
+  }
+
+  override eq(other: GroupChip) {
+    return sameLinks(other.links, this.links) && other.selected === this.selected;
+  }
+
+  toDOM(view: EditorView) {
+    const element = document.createElement("span");
+    element.className = `${CHIP} ${GROUP}`;
+    element.toggleAttribute("data-selected", this.selected);
+    this.actions.mount(view, element, this.links);
+    return element;
+  }
+
+  override updateDOM(element: HTMLElement, view: EditorView, from: this) {
+    element.toggleAttribute("data-selected", this.selected);
+    if (!sameLinks(from.links, this.links)) this.actions.update(view, element, this.links);
+    return true;
+  }
+
+  override destroy(element: HTMLElement) {
+    this.actions.unmount(element);
+  }
+}
+
+const placedIn = (
+  view: EditorView,
+  recognizes: (url: string) => boolean,
+  grouped: boolean,
+): ReadonlyArray<Placed> => {
   const { state } = view;
-  const placed: Array<Placed> = [];
+  const placed: Array<PlacedLink> = [];
   for (const { from, to } of view.visibleRanges) {
     syntaxTree(state).iterate({
-      from,
-      to,
+      from: grouped ? state.doc.lineAt(from).from : from,
+      to: grouped ? state.doc.lineAt(to).to : to,
       enter: ({ name, node }) => {
         if (name !== "Link") return;
         const link = inlineLinkOf(state, node);
@@ -98,7 +161,7 @@ const placedIn = (view: EditorView, recognizes: (url: string) => boolean) => {
       },
     });
   }
-  return placed;
+  return grouped ? groupLinks(placed, (from, to) => state.sliceDoc(from, to)) : placed.map(ungrouped);
 };
 
 const covered = (selection: EditorSelection, { from, to }: Placed) =>
@@ -108,10 +171,13 @@ const decorationsOf = (
   selection: EditorSelection,
   placed: ReadonlyArray<Placed>,
   hosts: LinkHostRegistry,
+  groupActions: GroupActions,
 ) => {
   const builder = new RangeSetBuilder<Decoration>();
   for (const each of placed) {
-    const widget = new Chip(each, covered(selection, each), hosts);
+    const link = soleLink(each);
+    const selected = covered(selection, each);
+    const widget = link ? new Chip(link, selected, hosts) : new GroupChip(each.links, selected, groupActions);
     builder.add(each.from, each.to, Decoration.replace({ widget }));
   }
   return builder.finish();
@@ -119,16 +185,44 @@ const decorationsOf = (
 
 const plainPress = (event: MouseEvent) => event.button === 0 && !event.metaKey && !event.ctrlKey;
 
-export const mentionChips = (recognizes: (url: string) => boolean) => {
+export const mentionChips = (recognizes: (url: string) => boolean, grouped = false) => {
   const hosts = createLinkHosts<HostedLink>();
+  const groups = createHosts<MentionGroup>();
+
+  const groupOf = (
+    view: EditorView,
+    element: HTMLElement,
+    links: ReadonlyArray<HostedLink>,
+  ): MentionGroup => ({
+    links,
+    remove: (index) => {
+      const from = view.posAtDOM(element);
+      const placed = view.plugin(plugin)?.placed.find((each) => each.from === from)?.links;
+      const link = placed?.[index];
+      if (!link) return;
+      const next = placed?.[index + 1];
+      const previous = placed?.[index - 1];
+      const changes = next
+        ? { from: link.from, to: next.from }
+        : { from: previous?.to ?? link.from, to: link.to };
+      view.dispatch({ changes, userEvent: "delete" });
+      if (!element.isConnected) view.focus();
+    },
+  });
+
+  const groupActions: GroupActions = {
+    mount: (view, element, links) => groups.mount(element, groupOf(view, element, links)),
+    update: (view, element, links) => groups.update(element, groupOf(view, element, links)),
+    unmount: groups.unmount,
+  };
 
   class Chips {
     placed: ReadonlyArray<Placed>;
     decorations: DecorationSet;
 
     constructor(readonly view: EditorView) {
-      this.placed = placedIn(view, recognizes);
-      this.decorations = decorationsOf(view.state.selection, this.placed, hosts);
+      this.placed = placedIn(view, recognizes, grouped);
+      this.decorations = decorationsOf(view.state.selection, this.placed, hosts, groupActions);
       view.contentDOM.addEventListener("mousedown", this.press, true);
       view.contentDOM.addEventListener("click", this.click, true);
     }
@@ -138,9 +232,9 @@ export const mentionChips = (recognizes: (url: string) => boolean) => {
         update.docChanged ||
         update.viewportChanged ||
         syntaxTree(update.state) !== syntaxTree(update.startState);
-      if (scan) this.placed = placedIn(update.view, recognizes);
+      if (scan) this.placed = placedIn(update.view, recognizes, grouped);
       if (scan || update.selectionSet)
-        this.decorations = decorationsOf(update.state.selection, this.placed, hosts);
+        this.decorations = decorationsOf(update.state.selection, this.placed, hosts, groupActions);
     }
 
     destroy() {
@@ -149,6 +243,7 @@ export const mentionChips = (recognizes: (url: string) => boolean) => {
     }
 
     pressed(event: MouseEvent) {
+      if (isOnMentionGroup(event.target)) return undefined;
       const host = event.target instanceof Element && event.target.closest(`.${CHIP}`);
       if (!host || !plainPress(event) || !this.view.state.facet(EditorView.editable)) return undefined;
       const from = this.view.posAtDOM(host);
@@ -198,8 +293,11 @@ export const mentionChips = (recognizes: (url: string) => boolean) => {
       { mac: "Ctrl-b", run: selectCrossed(Direction.RTL) },
       { mac: "Ctrl-f", run: selectCrossed(Direction.LTR) },
     ]),
-    selectedLinks.of((view) => chipSpanning(view, view.state.selection.main)),
+    selectedLinks.of((view) => {
+      const placed = chipSpanning(view, view.state.selection.main);
+      return placed && soleLink(placed);
+    }),
   ];
 
-  return { extension, hosts: hosts.store };
+  return { extension, hosts: hosts.store, groups: groups.store };
 };

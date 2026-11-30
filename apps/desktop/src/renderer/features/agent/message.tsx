@@ -1,5 +1,5 @@
 import type { ChatMessage, MessagePart } from "@starlight/client";
-import { Markdown } from "@starlight/markdown";
+import { type LinkGroups, Markdown } from "@starlight/markdown";
 import { useStore } from "@starlight/store";
 import { cn } from "@starlight/ui";
 import type { ReactNode } from "react";
@@ -137,13 +137,14 @@ const Reply = ({ id, parts, pending, ...renderers }: ReplyProps) => {
 };
 
 interface QuestionProps extends Pick<ReplyRenderers, "renderLink"> {
+  readonly linkGroups: LinkGroups | undefined;
   readonly parts: ReadonlyArray<MessagePart>;
   readonly queued: boolean;
   readonly images: ReactNode;
   readonly actions: ReactNode;
 }
 
-const Question = ({ parts, queued, images, actions, renderLink }: QuestionProps) => {
+const Question = ({ parts, queued, images, actions, renderLink, linkGroups }: QuestionProps) => {
   const text = textOf(parts);
   return (
     <div className="group/message relative flex flex-col items-end gap-1">
@@ -156,6 +157,7 @@ const Question = ({ parts, queued, images, actions, renderLink }: QuestionProps)
         <Markdown
           value={text}
           renderLink={renderLink}
+          linkGroups={linkGroups}
           className={cn(
             "max-w-[80%] rounded-lg px-4 py-2.5 chat-text whitespace-pre-line transition-colors",
             queued ? "-m-px border border-dashed border-input text-subtle" : "bg-neutral",
@@ -172,6 +174,7 @@ interface MessageProps extends Pick<ChatMessage, "id" | "role" | "parts">, Parti
   readonly queued?: boolean;
   readonly images?: ReactNode;
   readonly actions?: ReactNode;
+  readonly linkGroups?: LinkGroups | undefined;
 }
 
 export const Message = ({
@@ -182,11 +185,19 @@ export const Message = ({
   queued = false,
   images,
   actions,
+  linkGroups,
   renderLink = renderReference,
   ...renderers
 }: MessageProps) =>
   role === "user" ? (
-    <Question parts={parts} queued={queued} images={images} actions={actions} renderLink={renderLink} />
+    <Question
+      parts={parts}
+      queued={queued}
+      images={images}
+      actions={actions}
+      renderLink={renderLink}
+      linkGroups={linkGroups}
+    />
   ) : (
     <Reply id={id} parts={parts} pending={pending} renderLink={renderLink} {...renderers} />
   );

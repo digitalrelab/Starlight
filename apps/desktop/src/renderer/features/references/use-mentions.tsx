@@ -12,6 +12,7 @@ import { useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
 import { hiddenFiles } from "#renderer/features/files/hidden-files.ts";
 import { useStarlight } from "#renderer/lib/context.ts";
+import { MentionGroup } from "./mention-group.tsx";
 import { referenceLinks } from "./reference-link.tsx";
 import {
   entryCandidates,
@@ -72,6 +73,7 @@ export const useMentions = (
   scope: ReferenceScope,
   linkedProjectId: string | null = null,
   pinned: ReadonlyArray<MentionChoice> = NONE,
+  grouped = false,
 ) => {
   const queryClient = useQueryClient();
   const { queries } = useStarlight();
@@ -85,7 +87,7 @@ export const useMentions = (
   }));
   const trigger = useTrigger(source);
   const links = referenceLinks(linkedProjectId);
-  const [chips] = useState(() => mentionChips(links.recognizes));
+  const [chips] = useState(() => mentionChips(links.recognizes, grouped));
   const [extension] = useState(() => [trigger.extension, chips.extension]);
   return {
     extension,
@@ -95,6 +97,12 @@ export const useMentions = (
           {(active) => <MentionMenu active={active} scope={scope} pinned={pinned} />}
         </OpenTrigger>
         <LinkPortals hosts={chips.hosts} render={links.render} />
+        <LinkPortals
+          hosts={chips.groups}
+          render={(group) => (
+            <MentionGroup links={group.links} renderLink={links.render} onRemove={group.remove} />
+          )}
+        />
       </>
     ),
   };

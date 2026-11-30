@@ -9,15 +9,15 @@ export interface HostedLink {
   readonly label: string;
 }
 
-interface LinkHost<Link extends HostedLink> {
+interface Host<Link> {
   readonly key: string;
   readonly link: Link;
   readonly element: HTMLElement;
 }
 
-export type LinkHosts<Link extends HostedLink = HostedLink> = ReadableStore<ReadonlyArray<LinkHost<Link>>>;
+export type Hosts<Link> = ReadableStore<ReadonlyArray<Host<Link>>>;
 
-const linkHosts = Facet.define<LinkHosts>();
+const linkHosts = Facet.define<Hosts<HostedLink>>();
 
 export const selectedLinks = Facet.define<(view: EditorView) => HostedLink | undefined>();
 
@@ -45,18 +45,22 @@ export const inlineLinkOf = (state: EditorState, node: SyntaxNode): HostedLink |
   };
 };
 
-export const createLinkHosts = <Link extends HostedLink>() => {
-  const hosts = createStore<ReadonlyArray<LinkHost<Link>>>([]);
-  const store: LinkHosts<Link> = hosts;
+export const createHosts = <Link>() => {
+  const hosts = createStore<ReadonlyArray<Host<Link>>>([]);
+  const store: Hosts<Link> = hosts;
   return {
     store,
-    extension: linkHosts.of(store),
     mount: (element: HTMLElement, link: Link) =>
       hosts.set([...hosts.get(), { key: crypto.randomUUID(), link, element }]),
     update: (element: HTMLElement, link: Link) =>
       hosts.set(hosts.get().map((host) => (host.element === element ? { ...host, link } : host))),
     unmount: (element: HTMLElement) => hosts.set(hosts.get().filter((host) => host.element !== element)),
   };
+};
+
+export const createLinkHosts = <Link extends HostedLink>() => {
+  const hosts = createHosts<Link>();
+  return { ...hosts, extension: linkHosts.of(hosts.store) };
 };
 
 export type LinkHostRegistry = ReturnType<typeof createLinkHosts<HostedLink>>;
