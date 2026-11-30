@@ -22,7 +22,7 @@ const GIT_COMMANDS =
   "Before you run Git commands, get the repositories' full paths from git_status. Run each command inside its repository, and commit to each repository separately.";
 
 const SECRETS =
-  "Never ask the user to put a password, token, key or other secret in the chat or a file. Run commands that need one with run_with_secrets. If you don't have that tool, ask the user to start a new chat.";
+  "Never ask the user to put a password, token, key or other secret in the chat or a file. Run commands that need one with run_with_secrets.";
 
 const SEPARATE_WORKTREE =
   "This chat has its own Git worktree and branch, separate from the user's copy of the project. Only change files and run commands in this chat's folders, never in the original repository or its other worktrees. The user's uncommitted changes and ignored files aren't here, so install any missing dependencies you need. Starlight can rename the branch early in the chat, so check its name before you use it.";

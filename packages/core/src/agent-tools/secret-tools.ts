@@ -7,10 +7,10 @@ import { tool } from "./tool.ts";
 
 const Secret = Schema.Struct({
   name: Schema.String.annotate({
-    description: "The environment variable the command reads the secret from, like STRIPE_KEY.",
+    description: "Its environment variable, like STRIPE_KEY.",
   }).check(Schema.isPattern(/^[A-Za-z_][A-Za-z0-9_]*$/)),
   label: Schema.NonEmptyString.annotate({
-    description: "What the user needs to enter, like “Stripe test key”.",
+    description: "What to ask the user for, like “Stripe test key”.",
   }),
 });
 
@@ -38,7 +38,7 @@ export const makeSecretTools = Effect.gen(function* () {
         directory: Directory,
         reason: Schema.NonEmptyString.annotate({
           description:
-            "What the command uses the secrets for, in one short, plain sentence, like “Deploys the site to Cloudflare.” The user sees it when they're asked for the secrets. Don't describe how the secrets are handled.",
+            "What the command uses the secrets for, shown to the user: one short, plain sentence, like “Deploys the site to Cloudflare.” Don't describe how the secrets are handled.",
         }),
         secrets: Secrets,
       }),
