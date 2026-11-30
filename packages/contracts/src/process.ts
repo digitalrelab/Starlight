@@ -6,6 +6,8 @@ export type ProcessKind = typeof ProcessKind.Type;
 export const AgentProcessStatus = Schema.Union([
   Schema.TaggedStruct("Running", { ports: Schema.Array(Schema.Number) }),
   Schema.TaggedStruct("Stopping", {}),
+  Schema.TaggedStruct("Stopped", { by: Schema.Literals(["User", "Agent"]) }),
+  Schema.TaggedStruct("Finished", {}),
   Schema.TaggedStruct("Failed", { message: Schema.String }),
 ]);
 export type AgentProcessStatus = typeof AgentProcessStatus.Type;
@@ -27,8 +29,6 @@ export const ProcessEnded = Schema.TaggedStruct("ProcessEnded", {
 export type ProcessEnded = typeof ProcessEnded.Type;
 
 export const ProcessOutput = Schema.Struct({
-  command: Schema.String,
-  directory: Schema.String,
   text: Schema.String,
   live: Schema.Boolean,
 });
@@ -42,5 +42,6 @@ export const AgentProcess = Schema.Struct({
   directory: Schema.String,
   startedAt: Schema.Number,
   status: AgentProcessStatus,
+  dismissed: Schema.Boolean,
 });
 export type AgentProcess = typeof AgentProcess.Type;

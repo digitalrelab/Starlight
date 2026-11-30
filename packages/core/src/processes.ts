@@ -41,20 +41,15 @@ const SCAN_DELAY = Schedule.min([Schedule.exponential("500 millis"), Schedule.sp
 const READY_TIMEOUT = "8 seconds";
 const ENDED_KEPT = 10;
 
-export type ProcessStatus =
-  | AgentProcessStatus
-  | { readonly _tag: "Finished" }
-  | { readonly _tag: "Stopped"; readonly by: Actor["_tag"] };
-
 interface NewProcess extends ProcessCommand {
   readonly kind: ProcessKind;
   readonly name: string;
 }
 
-type ProcessDetails = Omit<AgentProcess, "status">;
+type ProcessDetails = Omit<AgentProcess, "status" | "dismissed">;
 
 export interface ProcessSnapshot extends ProcessDetails, Pick<RunningProcess, "output"> {
-  readonly status: ProcessStatus;
+  readonly status: AgentProcessStatus;
   readonly isLive: boolean;
   readonly holdsSecrets: boolean;
 }
@@ -71,7 +66,7 @@ interface TrackedProcess {
   readonly running: RunningProcess;
   readonly ready: Deferred.Deferred<void>;
   readonly settled: Deferred.Deferred<void>;
-  status: ProcessStatus;
+  status: AgentProcessStatus;
   stoppedBy: Actor["_tag"] | null;
   dismissed: boolean;
   startReported: boolean;
@@ -79,7 +74,7 @@ interface TrackedProcess {
 
 const isEnded = ({ status }: TrackedProcess) => status._tag !== "Running" && status._tag !== "Stopping";
 
-const endOf = ({ stoppedBy }: TrackedProcess, failure: string | null): ProcessStatus => {
+const endOf = ({ stoppedBy }: TrackedProcess, failure: string | null): AgentProcessStatus => {
   if (stoppedBy !== null) return { _tag: "Stopped", by: stoppedBy };
   return failure === null ? { _tag: "Finished" } : { _tag: "Failed", message: failure };
 };
@@ -103,7 +98,7 @@ export class Processes extends Context.Service<
       port: number,
       path: string,
     ) => Effect.Effect<CommandResult, Error>;
-    readonly shown: (chatId: ChatId) => ReadonlyArray<AgentProcess>;
+    readonly overview: (chatId: ChatId) => ReadonlyArray<AgentProcess>;
     readonly hasRunning: (chatId: ChatId) => boolean;
     readonly stop: (chatId: ChatId, id: string) => Effect.Effect<void, never, CurrentActor>;
     readonly dismiss: (chatId: ChatId, id: string) => Effect.Effect<void>;
@@ -274,15 +269,8 @@ export class Processes extends Context.Service<
             stderr: hideSecretsIn(chatId, stderr),
           };
         }),
-        shown: (chatId) =>
-          inChat(chatId).flatMap(({ details, status, dismissed }) =>
-            dismissed ||
-            status._tag === "Finished" ||
-            status._tag === "Stopped" ||
-            (status._tag === "Failed" && details.kind === "task")
-              ? []
-              : [{ ...details, status }],
-          ),
+        overview: (chatId) =>
+          inChat(chatId).map(({ details, status, dismissed }) => ({ ...details, status, dismissed })),
         hasRunning: (chatId) => inChat(chatId).some((process) => !isEnded(process)),
         stop: Effect.fn("Processes.stop")(function* (chatId, id) {
           const process = lookUp(chatId, id);

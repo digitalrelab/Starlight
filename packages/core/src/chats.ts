@@ -834,7 +834,7 @@ export class Chats extends Context.Service<
             draft: drafts.get(id) ?? null,
             queue: yield* queueOf(id),
             approvals: approvals.pending(id),
-            processes: processes.shown(id),
+            processes: processes.overview(id),
           };
           return detail;
         });
@@ -938,7 +938,9 @@ export class Chats extends Context.Service<
       );
 
       yield* processes.changes.pipe(
-        Stream.runForEach((id) => publish(id, { _tag: "ProcessesChanged", processes: processes.shown(id) })),
+        Stream.runForEach((id) =>
+          publish(id, { _tag: "ProcessesChanged", processes: processes.overview(id) }),
+        ),
         keepRunning("Following processes"),
         Effect.forkScoped,
       );
@@ -1106,9 +1108,7 @@ export class Chats extends Context.Service<
         processOutput: (id, processId) =>
           Effect.sync(() => {
             const found = processes.find(id, processId);
-            if (!found) return null;
-            const { command, directory, isLive, output } = found;
-            return { command, directory, text: output().text, live: isLive };
+            return found ? { text: found.output().text, live: found.isLive } : null;
           }),
         hasRunningProcesses: (ids) => Effect.sync(() => ids.some(processes.hasRunning)),
         rename: Effect.fn("Chats.rename")((id, title) =>

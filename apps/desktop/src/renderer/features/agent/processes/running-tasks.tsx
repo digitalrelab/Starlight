@@ -1,13 +1,9 @@
-import { CommandLineIcon } from "@hugeicons-pro/core-stroke-rounded";
 import type { AgentProcess } from "@starlight/client";
 import { Button, Icon, Popover, PopoverContent, PopoverTrigger, ScrollArea } from "@starlight/ui";
 import { formatNumber } from "#renderer/lib/format.ts";
-import { reveal } from "#renderer/lib/hidden-characters.ts";
-import { ProcessActions } from "./process-actions.tsx";
+import { PROCESS_ICONS } from "./process-icons.ts";
+import { ProcessLine } from "./process-line.tsx";
 import { ProcessList } from "./process-list.tsx";
-import { Uptime } from "./uptime.tsx";
-
-const ICON = <Icon icon={CommandLineIcon} size={14} className="shrink-0" />;
 
 interface Props {
   readonly chatId: string;
@@ -17,16 +13,10 @@ interface Props {
 export const RunningTasks = ({ chatId, tasks }: Props) => {
   const [first, ...others] = tasks;
   if (!first) return null;
-
   if (others.length === 0)
     return (
-      <div className="mb-2 flex h-control-sm items-center gap-1.5 px-2.5 text-sm text-subtle">
-        {ICON}
-        <span className="truncate">
-          {reveal(first.name)} ·{" "}
-          {first.status._tag === "Stopping" ? "Stopping…" : <Uptime since={first.startedAt} />}
-        </span>
-        <ProcessActions chatId={chatId} process={first} />
+      <div className="mb-2 flex">
+        <ProcessLine chatId={chatId} process={first} />
       </div>
     );
 
@@ -34,8 +24,8 @@ export const RunningTasks = ({ chatId, tasks }: Props) => {
     <Popover>
       <PopoverTrigger
         render={
-          <Button className="mb-2 h-control-sm text-sm text-subtle">
-            {ICON}
+          <Button className="mb-2 h-8 px-1.5">
+            <Icon icon={PROCESS_ICONS.task} className="text-subtle" />
             {formatNumber(tasks.length)} running
           </Button>
         }

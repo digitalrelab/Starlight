@@ -21,7 +21,7 @@ export const useChatPanel = (
     <InspectorCards>
       {servers.length > 0 ? (
         <PanelCard title="Processes" {...processesCard}>
-          <div className={CARD_BODY}>
+          <div className="px-1.5 pb-1.5">
             <ProcessList chatId={id} processes={servers} />
           </div>
         </PanelCard>

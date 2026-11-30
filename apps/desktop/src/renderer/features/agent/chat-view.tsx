@@ -20,6 +20,7 @@ import type { ComposerHandle } from "./composer.tsx";
 import { EditsViewer } from "./edits-viewer.tsx";
 import { ModelComposer } from "./model-composer.tsx";
 import { PendingApprovals } from "./pending-approvals.ts";
+import { ChatProcesses, runningTasks, shownServers } from "./processes/chat-processes.ts";
 import { RunningTasks } from "./processes/running-tasks.tsx";
 import { Transcript, type TranscriptHandle } from "./transcript.tsx";
 import { useChatPanel } from "./use-chat-panel.tsx";
@@ -38,9 +39,7 @@ export const ChatView = ({ chatId, item }: Props) => {
   const [trayHeight, setTrayHeight] = useState<number | null>(null);
   const { id, projectId } = detail.chat;
   const copyId = copyIdOf(detail.chat);
-  const servers = detail.processes.filter(({ kind }) => kind === "server");
-  const tasks = detail.processes.filter(({ kind }) => kind === "task");
-  const panel = useChatPanel(detail.chat, servers);
+  const panel = useChatPanel(detail.chat, shownServers(detail.processes));
   const transcript = useRef<TranscriptHandle>(null);
   const composer = useRef<ComposerHandle>(null);
   useMarkRead(id);
@@ -69,45 +68,47 @@ export const ChatView = ({ chatId, item }: Props) => {
         <ChatLayout panel={panel} onScroll={(distance) => transcript.current?.scrollBy(distance)}>
           {(insetClassName) => (
             <PendingApprovals value={detail.approvals}>
-              <Transcript
-                chat={detail.chat}
-                messages={detail.messages}
-                draft={detail.draft}
-                queue={detail.queue}
-                coveredHeight={trayHeight}
-                insetClassName={insetClassName}
-                footer={
-                  <div className="chat-column pb-6">
-                    <RunningTasks chatId={chatId} tasks={tasks} />
-                    <div className="relative">
-                      <ApprovalTray
-                        chatId={chatId}
-                        approvals={detail.approvals}
-                        onHeightChange={setTrayHeight}
-                      />
-                      <ModelComposer
-                        ref={composer}
-                        projectId={projectId}
-                        chat={detail.chat}
-                        draft={chatDraft(chatId)}
-                        placeholder="Reply…"
-                        prefersSteer={detail.approvals.length > 0}
-                        onStop={detail.draft === null ? undefined : () => stop.mutate(chatId)}
-                        onSubmit={(prompt, model, steer) => {
-                          transcript.current?.scrollToEnd();
-                          return send.mutateAsync({ chatId, prompt, model, steer });
-                        }}
-                      />
+              <ChatProcesses value={detail.processes}>
+                <Transcript
+                  chat={detail.chat}
+                  messages={detail.messages}
+                  draft={detail.draft}
+                  queue={detail.queue}
+                  coveredHeight={trayHeight}
+                  insetClassName={insetClassName}
+                  footer={
+                    <div className="chat-column pb-6">
+                      <RunningTasks chatId={chatId} tasks={runningTasks(detail.processes)} />
+                      <div className="relative">
+                        <ApprovalTray
+                          chatId={chatId}
+                          approvals={detail.approvals}
+                          onHeightChange={setTrayHeight}
+                        />
+                        <ModelComposer
+                          ref={composer}
+                          projectId={projectId}
+                          chat={detail.chat}
+                          draft={chatDraft(chatId)}
+                          placeholder="Reply…"
+                          prefersSteer={detail.approvals.length > 0}
+                          onStop={detail.draft === null ? undefined : () => stop.mutate(chatId)}
+                          onSubmit={(prompt, model, steer) => {
+                            transcript.current?.scrollToEnd();
+                            return send.mutateAsync({ chatId, prompt, model, steer });
+                          }}
+                        />
+                      </div>
                     </div>
-                  </div>
-                }
-                onOpen={(opened) => void navigate(openLink(opened))}
-                onEdit={({ text, imageIds }) => {
-                  returnToDraft(chatDraft(chatId), text, imageIds);
-                  composer.current?.focus();
-                }}
-                ref={transcript}
-              />
+                  }
+                  onOpen={(opened) => void navigate(openLink(opened))}
+                  onEdit={({ text, imageIds }) => {
+                    returnToDraft(chatDraft(chatId), text, imageIds);
+                    composer.current?.focus();
+                  }}
+                  ref={transcript}
+                />
+              </ChatProcesses>
             </PendingApprovals>
           )}
         </ChatLayout>
