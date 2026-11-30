@@ -1,9 +1,9 @@
 import type { ChatStatus, ChatSummary } from "@starlight/client";
 import { useStore } from "@starlight/store";
+import { windowFocus } from "@starlight/ui";
 import { useMutation, useSuspenseQuery } from "@tanstack/react-query";
 import { useEffect } from "react";
 import { useStarlight } from "#renderer/lib/context.ts";
-import { windowFocus } from "#renderer/lib/window.ts";
 
 export type ActiveStatus = Exclude<ChatStatus, "idle">;
 

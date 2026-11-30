@@ -1,6 +1,6 @@
 import type { ChatSummary, PullRequest } from "@starlight/client";
 import { useStore } from "@starlight/store";
-import { Icon, type IconProps, NavItem } from "@starlight/ui";
+import { Icon, type IconProps, NavItem, windowFocus } from "@starlight/ui";
 import { Link, useParams } from "@tanstack/react-router";
 import { useRef, useState } from "react";
 import { useHasDraft } from "#renderer/features/agent/chat-drafts.ts";
@@ -12,7 +12,6 @@ import { providerAppearance } from "#renderer/features/providers/provider-appear
 import { useModelName } from "#renderer/features/providers/use-model-name.ts";
 import { pullRequestDetail } from "#renderer/features/pull-requests/pull-request-detail.tsx";
 import { headLabel } from "#renderer/features/repositories/head-label.ts";
-import { windowFocus } from "#renderer/lib/window.ts";
 import { ChatGlyph } from "./chat-glyph.tsx";
 import { chatPlace } from "./chat-place.ts";
 import { ROW_ICON_SIZE, RowDetail } from "./row-detail.tsx";
