@@ -200,7 +200,7 @@ export type ChatDetail = typeof ChatDetail.Type;
 
 export const ChatEvent = Schema.Union([
   Schema.TaggedStruct("Snapshot", { detail: ChatDetail }),
-  Schema.TaggedStruct("DraftStarted", { draft: Draft }),
+  Schema.TaggedStruct("DraftStarted", { messages: Schema.Array(ChatMessage), draft: Draft }),
   Schema.TaggedStruct("DraftChanged", {
     id: Schema.String,
     revision: Schema.Number,

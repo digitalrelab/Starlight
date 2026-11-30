@@ -404,19 +404,18 @@ export class Chats extends Context.Service<
         const received = (yield* store.queue(chatId)).find(({ id }) => id === messageId);
         const draft = drafts.get(chatId);
         if (!received || !draft) return;
-        if (draft.parts.length > 0) {
-          const reply = yield* message(draft.id, "assistant", endParts(draft.parts, null));
-          yield* store.append(chatId, reply, "idle");
-          yield* publish(chatId, { _tag: "MessageChanged", message: reply });
-        }
+        const reply = yield* message(draft.id, "assistant", endParts(draft.parts, null));
         const prompt = yield* message(messageId, "user", userParts(received.text));
+        const splits = reply.parts.length > 0;
+        if (splits) yield* store.append(chatId, reply, "idle");
         yield* store.append(chatId, prompt, "idle");
         dropSteer(chatId, messageId);
-        yield* publish(chatId, { _tag: "MessageChanged", message: prompt });
-        if (draft.parts.length > 0) {
+        if (splits) {
           const next: Draft = { id: yield* ids.next, revision: 0, parts: [] };
           drafts.set(chatId, next);
-          yield* publish(chatId, { _tag: "DraftStarted", draft: next });
+          yield* publish(chatId, { _tag: "DraftStarted", messages: [reply, prompt], draft: next });
+        } else {
+          yield* publish(chatId, { _tag: "MessageChanged", message: prompt });
         }
         yield* publishQueue(chatId);
       }, Effect.uninterruptible);
@@ -608,8 +607,7 @@ export class Chats extends Context.Service<
             yield* store.append(chatId, prompt, "idle");
             dropSteer(chatId, id);
             yield* audit.record({ actor: yield* CurrentActor, action: "SendMessage", target: chatId });
-            yield* publish(chatId, { _tag: "MessageChanged", message: prompt });
-            yield* publish(chatId, { _tag: "DraftStarted", draft });
+            yield* publish(chatId, { _tag: "DraftStarted", messages: [prompt], draft });
             return Option.isSome(stored.session) ? text : userTextIn(yield* store.messages(chatId));
           }),
         );
