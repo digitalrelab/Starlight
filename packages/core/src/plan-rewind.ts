@@ -2,7 +2,7 @@ import type { ChatMessage, ProcessEnded } from "@starlight/contracts";
 import { Option } from "effect";
 import type { AgentTurnIds, StoredTurn } from "./ports.ts";
 
-export interface RewindPlan {
+interface RewindPlan {
   readonly since: number;
   readonly removed: ReadonlyArray<ChatMessage>;
   readonly keptUpdates: ReadonlyArray<ProcessEnded>;
