@@ -4,7 +4,7 @@ import { fittedSize } from "#renderer/lib/fitted-size.ts";
 import { Picture } from "./media.tsx";
 import { embeddedPictureUrl } from "./presentation.ts";
 
-const PICTURE_WIDTH = 640;
+const WIDEST_COLUMN = 816;
 const MAX_HEIGHT = 480;
 const UNKNOWN_DIMENSIONS = { width: 16, height: 9 };
 
@@ -26,7 +26,7 @@ export const pictureLook = ({ name }: Entry, source: FileSource, label: string):
       key={source.token}
       name={label || name}
       source={source}
-      url={embeddedPictureUrl(source, name, PICTURE_WIDTH)}
+      url={embeddedPictureUrl(source, name, WIDEST_COLUMN)}
     />
   ),
 });
