@@ -1,6 +1,6 @@
 import type { AgentProcess, Chat } from "@starlight/client";
-import { PanelCard } from "@starlight/ui";
-import { CARD_BODY, InspectorCards } from "#renderer/features/inspector/cards.tsx";
+import { PanelCard, PanelCardContent } from "@starlight/ui";
+import { InspectorCards } from "#renderer/features/inspector/cards.tsx";
 import { RepositorySummary } from "#renderer/features/repositories/repository-summary.tsx";
 import { useOnlyRepository } from "#renderer/features/repositories/use-only-repository.ts";
 import { definePanel, usePanel } from "#renderer/lib/panel.ts";
@@ -21,16 +21,14 @@ export const useChatPanel = (
     <InspectorCards>
       {servers.length > 0 ? (
         <PanelCard title="Processes" {...processesCard}>
-          <div className="px-1 pt-0.5 pb-1">
-            <ServerList chatId={id} servers={servers} />
-          </div>
+          <ServerList chatId={id} servers={servers} />
         </PanelCard>
       ) : null}
       {repository ? (
         <PanelCard title="Repository" {...repositoryCard}>
-          <div className={CARD_BODY}>
+          <PanelCardContent>
             <RepositorySummary projectId={workingProjectId} repository={repository} />
-          </div>
+          </PanelCardContent>
         </PanelCard>
       ) : null}
     </InspectorCards>
