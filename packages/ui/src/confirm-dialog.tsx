@@ -40,9 +40,7 @@ export const ConfirmDialog = ({
         {subject}
       </span>
     </div>
-    <Dialog.Description className="flex min-h-14 items-center px-dialog text-lg">
-      {message}
-    </Dialog.Description>
+    <Dialog.Description className="px-dialog py-4 text-lg">{message}</Dialog.Description>
     <div className={dialogRows}>
       <Dialog.Close className={dialogRow}>
         <Icon icon={ArrowLeft01Icon} className="text-subtle" />
