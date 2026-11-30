@@ -2,8 +2,9 @@ import { Delete02Icon, GitPullRequestIcon, PencilEdit02Icon } from "@hugeicons-p
 import { type Chat, chatReference } from "@starlight/client";
 import { Menu } from "@starlight/ui";
 import { FavoriteMenuItem } from "#renderer/features/favorites/favorite-controls.tsx";
+import { mostUrgentOf } from "#renderer/features/pull-requests/chat-pull-requests.ts";
 import { useConfirmDeleteChats } from "./delete-chats.tsx";
-import { useChatPullRequest } from "./use-chat-pull-request.ts";
+import { useChatPullRequests } from "./use-chat-pull-requests.ts";
 
 interface Props {
   readonly chat: Chat;
@@ -12,7 +13,7 @@ interface Props {
 
 export const ChatMenuItems = ({ chat, onRename }: Props) => {
   const { id, projectId, title } = chat;
-  const pullRequest = useChatPullRequest(chat);
+  const pullRequest = mostUrgentOf(useChatPullRequests(chat));
   const confirmDelete = useConfirmDeleteChats();
   return (
     <>

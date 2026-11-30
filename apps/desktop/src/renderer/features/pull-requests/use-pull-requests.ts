@@ -1,4 +1,4 @@
-import type { PullRequest } from "@starlight/client";
+import type { ChatPullRequest } from "@starlight/client";
 import { useQuery } from "@tanstack/react-query";
 import { useStarlight } from "#renderer/lib/context.ts";
 import { MINUTE_MS } from "#renderer/lib/format.ts";
@@ -6,7 +6,7 @@ import { useNow } from "#renderer/lib/use-now.ts";
 
 const KEPT_AFTER_FAILURE_MS = 15 * MINUTE_MS;
 
-const NONE: ReadonlyArray<PullRequest> = [];
+const NONE: ReadonlyArray<ChatPullRequest> = [];
 
 export const usePullRequests = (projectId: string, { refreshes = true } = {}) => {
   const { queries } = useStarlight();
