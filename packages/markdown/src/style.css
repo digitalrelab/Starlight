@@ -199,9 +199,7 @@
   overflow: visible;
 }
 
-.markdown-editor
-  .cm-editor[data-following-links]
-  :is(.md-link-text .md-link, .md-link-target .md-link, .md-url) {
+.markdown-editor .cm-editor[data-following-links] :is(.md-link-text, .md-link-target .md-link, .md-url) {
   cursor: pointer;
 }
 

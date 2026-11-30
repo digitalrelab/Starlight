@@ -13,7 +13,6 @@ import { isOnEmbedControls } from "./embeds/index.ts";
 import { hostedLinkAt, selectedLinkOf } from "./hosted-links.ts";
 
 const FOLLOWING = "data-following-links";
-const URL_OWNERS = new Set(["Link", "Image", "Autolink"]);
 const MAC = navigator.platform.startsWith("Mac");
 
 const modified = (event: MouseEvent | KeyboardEvent) => (MAC ? event.metaKey : event.ctrlKey);
@@ -26,20 +25,20 @@ const destinationAt = (state: EditorState, pos: number, side: -1 | 1) => {
       case "Link":
       case "Image": {
         const text = state.doc.toString();
-        return targetOf(node, text, referencesOf(tree, text))?.url ?? bareUrl;
+        const target = targetOf(node, text, referencesOf(tree, text));
+        if (target) return target.url;
+        break;
       }
       case "Autolink":
         return autolinkUrl(autolinkTextOf(node, state.doc.toString()));
       case "URL": {
-        const parent = node.parent?.name ?? "";
         const url = state.sliceDoc(node.from, node.to);
-        if (parent === "LinkReference") return destinationOf(url);
+        if (node.parent?.name === "LinkReference") return destinationOf(url);
         bareUrl = autolinkUrl(url);
-        if (!URL_OWNERS.has(parent)) return bareUrl;
       }
     }
   }
-  return undefined;
+  return bareUrl;
 };
 
 const pointedDestination = (view: EditorView, { target, clientX: x, clientY: y }: MouseEvent) => {
