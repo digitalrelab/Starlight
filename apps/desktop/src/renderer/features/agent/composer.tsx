@@ -1,9 +1,9 @@
-import { Alert02Icon, ArrowUp02Icon } from "@hugeicons-pro/core-stroke-rounded";
+import { ArrowUp02Icon } from "@hugeicons-pro/core-stroke-rounded";
 import { type ChatPrompt, imageReferenceKeyOf, projectBase } from "@starlight/client";
 import { appendInline } from "@starlight/editor/inline";
 import { type EditorHandle, insertQuote, MarkdownEditor } from "@starlight/markdown/editor";
 import { useStore } from "@starlight/store";
-import { cn, Icon, IconButton, ScrollArea, Tooltip } from "@starlight/ui";
+import { cn, IconButton, ScrollArea } from "@starlight/ui";
 import { type ReactNode, type Ref, useEffect, useImperativeHandle, useRef, useState } from "react";
 import { useFollowLink } from "#renderer/features/references/use-follow-link.ts";
 import { useMentions } from "#renderer/features/references/use-mentions.tsx";
@@ -11,6 +11,7 @@ import { borderedDropTargetStyle } from "#renderer/lib/drop-target.ts";
 import { useFileDrop } from "#renderer/lib/file-drop.tsx";
 import { changeDraftLater, type ChatDraft, returnToDraft } from "./chat-drafts.ts";
 import { ComposerImages } from "./composer-images.tsx";
+import { ComposerNotice } from "./composer-notice.tsx";
 import { DELIVERY_LABELS, enterDelivery } from "./delivery.ts";
 import { DraftImageViewer } from "./draft-image-viewer.tsx";
 import {
@@ -42,6 +43,7 @@ interface Props {
   readonly onStop?: (() => void) | undefined;
   readonly autoFocus?: boolean;
   readonly prefersSteer?: boolean;
+  readonly tray?: ReactNode;
   readonly actions?: ReactNode;
   readonly onSubmit: (prompt: ChatPrompt, steer: boolean) => Promise<unknown>;
   readonly ref?: Ref<ComposerHandle> | undefined;
@@ -55,6 +57,7 @@ export const Composer = ({
   onStop,
   autoFocus = false,
   prefersSteer = false,
+  tray,
   actions,
   onSubmit,
   ref,
@@ -82,6 +85,8 @@ export const Composer = ({
   const sentText = toSentText(text, imageIds);
   const blank = sentText === "" && imageIds.length === 0;
   const ready = images !== null && !blank && !sending && !adding;
+  const failedSend = error?.failedSend;
+  const canRetry = failedSend?.text === text && failedSend.imageIds.join() === imageIds.join();
 
   const requestFocus = () => setFocusRequests((count) => count + 1);
   useEffect(() => {
@@ -99,7 +104,7 @@ export const Composer = ({
     [],
   );
 
-  const submit = (withCommand = false) => {
+  const send = (steer: boolean) => {
     if (!ready) return;
     const changeLater = changeDraftLater(draft);
     draft.sending.set(true);
@@ -108,18 +113,23 @@ export const Composer = ({
     draft.images.set([]);
     setGeneration((count) => count + 1);
     readDraftImages(images)
-      .then((contents) =>
-        onSubmit({ text: sentText, images: contents }, (delivery === "steer") !== withCommand),
-      )
+      .then((contents) => onSubmit({ text: sentText, images: contents }, steer))
       .then(() => deleteDraftImages(imageIds))
       .catch((cause: unknown) => {
         changeLater(imageIds, () => {
           returnToDraft(draft, text, imageIds);
-          draft.error.set(messageOf(cause));
+          draft.error.set({ message: messageOf(cause), failedSend: { text, imageIds, steer } });
         });
         requestFocus();
       })
       .finally(() => draft.sending.set(false));
+  };
+
+  const submit = (withCommand = false) => send((delivery === "steer") !== withCommand);
+
+  const dismissError = () => {
+    draft.error.set(null);
+    requestFocus();
   };
 
   const addImages = (files: ReadonlyArray<File>) => {
@@ -135,7 +145,7 @@ export const Composer = ({
           return "";
         })
         .catch((cause: unknown) => {
-          changeLater([], () => draft.error.set(messageOf(cause)));
+          changeLater([], () => draft.error.set({ message: messageOf(cause) }));
           return "";
         });
     const addition = queueImageAddition(draft, add);
@@ -158,7 +168,8 @@ export const Composer = ({
   };
 
   return (
-    <div className="flex flex-col gap-2">
+    <div className="relative">
+      {tray}
       <form
         ref={form}
         className={cn(
@@ -197,17 +208,6 @@ export const Composer = ({
         {mentions.element}
         {references.element}
         <div className="flex items-center justify-end gap-1">
-          {error ? (
-            <Tooltip label={error}>
-              <p
-                role="alert"
-                className="flex min-w-0 flex-1 items-center gap-1.5 pl-1 text-sm text-danger select-text"
-              >
-                <Icon icon={Alert02Icon} size={14} />
-                <span className="truncate">{error}</span>
-              </p>
-            </Tooltip>
-          ) : null}
           {actions}
           {onStop ? (
             <IconButton
@@ -235,6 +235,13 @@ export const Composer = ({
           imageId={viewedId}
           onShow={setViewedId}
           onClose={() => setViewedId(null)}
+        />
+      ) : null}
+      {error ? (
+        <ComposerNotice
+          message={error.message}
+          onRetry={canRetry ? () => send(failedSend.steer) : undefined}
+          onDismiss={dismissError}
         />
       ) : null}
     </div>

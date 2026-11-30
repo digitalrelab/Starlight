@@ -19,9 +19,9 @@ const SHRUNK = { type: "image/webp", quality: 0.9 };
 const SHRUNK_EDGE = 2048;
 const PREVIEW = { type: "image/webp", quality: 0.8 };
 const PREVIEW_EDGE = 512;
-const TOO_MANY = `You can add up to ${MAX_PROMPT_IMAGES} images to a message.`;
-const TOO_DETAILED = "Starlight couldn’t make this image small enough to send.";
-const UNREADABLE = "Can’t open this image.";
+const TOO_MANY = `${MAX_PROMPT_IMAGES} images max`;
+const TOO_DETAILED = "Image too large";
+const UNREADABLE = "Can’t open image";
 
 interface SavedImage {
   readonly id: string;
