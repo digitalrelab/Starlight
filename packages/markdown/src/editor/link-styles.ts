@@ -2,7 +2,7 @@ import { syntaxTree } from "@codemirror/language";
 import type { EditorState, Range } from "@codemirror/state";
 import { Decoration, type EditorView } from "@codemirror/view";
 import type { SyntaxNodeRef } from "@lezer/common";
-import { linkPartsOf, referenceKey } from "@starlight/markdown-syntax";
+import { linkPartsOf } from "@starlight/markdown-syntax";
 import { visibleDecorations } from "./decorations.ts";
 import { candidateLabels, isDefined } from "./definitions.ts";
 
@@ -13,8 +13,7 @@ const literal = Decoration.mark({ class: "md-literal" });
 const bracketStyles = (state: EditorState, { from, to, node }: SyntaxNodeRef) => {
   const parts = linkPartsOf(node);
   if (!parts) return [];
-  const { destination, reference } = parts;
-  return destination || isDefined(state, referenceKey(state.sliceDoc(reference.from, reference.to)))
+  return parts.destination || isDefined(state, parts.reference)
     ? [text.range(from, parts.to), target.range(parts.to, to)]
     : [literal.range(from, parts.from), literal.range(parts.to, to)];
 };
