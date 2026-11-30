@@ -38,6 +38,7 @@ import {
   type LocatedRepository,
   type RepositoryDriver,
   RepositoryDrivers,
+  resync,
   type SourceChange,
   type SourceDriver,
 } from "./ports.ts";
@@ -111,6 +112,7 @@ export class Repositories extends Context.Service<
   Repositories,
   {
     readonly watch: (projectId: ProjectId, directory: EntryRef) => Stream.Stream<Repository | null>;
+    readonly watchHead: (root: EntryRef) => Stream.Stream<RepositoryHead | null>;
     readonly list: (
       projectId: ProjectId,
     ) => Effect.Effect<ReadonlyArray<ReadableRepository>, ProjectNotFound>;
@@ -185,6 +187,18 @@ export class Repositories extends Context.Service<
             Effect.forkScoped,
           );
           return states;
+        }),
+      });
+
+      const gitChanges = yield* RcMap.make({
+        lookup: Effect.fnUntraced(function* (commonDir: EntryRef) {
+          const feed = yield* PubSub.unbounded<SourceChange>();
+          yield* sourceWatch.changes(commonDir).pipe(
+            Stream.runForEach((change) => PubSub.publish(feed, change)),
+            keepRunning(`Watching ${commonDir.id}`),
+            Effect.forkScoped,
+          );
+          return feed;
         }),
       });
 
@@ -332,6 +346,46 @@ export class Repositories extends Context.Service<
                     onSome: observe,
                   }),
                 ),
+              );
+            }),
+          ).pipe(Stream.catch(() => Stream.make(null))),
+        watchHead: (root) =>
+          Stream.unwrap(
+            Effect.gen(function* () {
+              const { source, id } = root;
+              const driver = yield* projects.driverFor(source);
+              const repositories = drivers.get(source);
+              if (!repositories) return Stream.make(null);
+
+              const observe = (repository: LocatedRepository) =>
+                Stream.unwrap(
+                  Effect.gen(function* () {
+                    const { commonDir, gitDir } = repository;
+                    const feed = yield* RcMap.get(gitChanges, { source, id: commonDir });
+                    const subscription = yield* PubSub.subscribe(feed);
+                    const touched = Stream.fromSubscription(subscription).pipe(
+                      Stream.filter(
+                        (change) =>
+                          change._tag === "Resync" ||
+                          change.directories.some((directory) => driver.contains(gitDir, directory)),
+                      ),
+                      Stream.prepend([resync]),
+                    );
+                    return refreshed(touched, repositories.head(repository));
+                  }),
+                );
+
+              return sourceWatch.changes(root).pipe(
+                Stream.filter(({ _tag }) => _tag === "Resync"),
+                Stream.mapEffect(() => repositories.find(id, (found) => found === id)),
+                Stream.changes,
+                Stream.switchMap(
+                  Option.match({
+                    onNone: (): Stream.Stream<RepositoryHead | null> => Stream.make(null),
+                    onSome: observe,
+                  }),
+                ),
+                Stream.changes,
               );
             }),
           ).pipe(Stream.catch(() => Stream.make(null))),

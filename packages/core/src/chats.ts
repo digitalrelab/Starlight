@@ -24,6 +24,7 @@ import {
   type ChatPrompt,
   type ChatPromptError,
   type ChatQueue,
+  type ChatStatus,
   type ChatSummary,
   copyIdOf,
   type ModelChoice,
@@ -76,6 +77,7 @@ import { AgentTools } from "./agent-tools/agent-tools.ts";
 import { ChatImages } from "./chat-images.ts";
 import { ChatTitles, firstMessageTitle } from "./chat-titles.ts";
 import { Cleanups } from "./cleanups.ts";
+import { CopyHeads } from "./copy-heads.ts";
 import { keepRunning } from "./keep-running.ts";
 import { makeKeyedLimit } from "./keyed-limit.ts";
 import { Projects } from "./projects.ts";
@@ -270,6 +272,7 @@ export class Chats extends Context.Service<
       const images = yield* ChatImages;
       const cleanups = yield* Cleanups;
       const worktrees = yield* Worktrees;
+      const copyHeads = yield* CopyHeads;
       const titles = yield* ChatTitles;
       const drivers = yield* AgentProviderDrivers;
       const audit = yield* AuditLog;
@@ -836,12 +839,25 @@ export class Chats extends Context.Service<
         Effect.forkScoped,
       );
 
+      yield* copyHeads.changes.pipe(
+        Stream.runForEach(() => listChanged),
+        keepRunning("Following separate copies"),
+        Effect.forkScoped,
+      );
+
+      const currentStatus = ({ id, status }: ChatSummary): ChatStatus => {
+        if (!drafts.has(id)) return status;
+        return approvals.pending(id).length > 0 ? "waiting" : "replying";
+      };
+
+      const currentHead = (chat: ChatSummary) => {
+        const copy = copyIdOf(chat);
+        return (copy === null ? undefined : copyHeads.get(copy)) ?? chat.head;
+      };
+
       return Chats.of({
         list: Effect.map(store.list, (chats) =>
-          chats.map((chat) => {
-            if (!drafts.has(chat.id)) return chat;
-            return { ...chat, status: approvals.pending(chat.id).length > 0 ? "waiting" : "replying" };
-          }),
+          chats.map((chat) => ({ ...chat, status: currentStatus(chat), head: currentHead(chat) })),
         ),
         get,
         start: Effect.fn("Chats.start")(function* (projectId, prompt, model, base) {

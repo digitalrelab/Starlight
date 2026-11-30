@@ -3,6 +3,7 @@ import { AgentActionKind, Approval } from "./access.ts";
 import { AgentProviderId, ModelId } from "./agent.ts";
 import { SourceError, SourceUnavailable } from "./errors.ts";
 import { EntryRef, FileId, ProjectId } from "./ids.ts";
+import { RepositoryHead } from "./repository.ts";
 import { withoutLinks } from "./without-links.ts";
 
 export const ChatId = Schema.String.pipe(Schema.brand("ChatId"));
@@ -42,7 +43,7 @@ export type ChatStatus = typeof ChatStatus.Type;
 export const ChatSummary = Schema.Struct({
   ...Chat.fields,
   status: ChatStatus,
-  branch: Schema.NullOr(Schema.String),
+  head: Schema.NullOr(RepositoryHead),
 });
 export type ChatSummary = typeof ChatSummary.Type;
 
