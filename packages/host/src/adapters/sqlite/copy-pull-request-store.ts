@@ -10,6 +10,7 @@ const Row = Schema.Struct({
   branch: Schema.String,
   state: PullRequestState,
   target: Schema.String,
+  mergeBase: Schema.NullOr(Schema.String),
   commits: Commits,
 });
 
@@ -21,7 +22,8 @@ export const SqliteCopyPullRequestStoreLive = Layer.effect(CopyPullRequestStore)
       Request: ProjectId,
       Result: Row,
       execute: (copy) => sql`
-        SELECT number, branch, state, target, commits FROM worktree_pull_requests
+        SELECT number, branch, state, target, merge_base AS "mergeBase", commits
+        FROM worktree_pull_requests
         WHERE worktree_id = ${copy} ORDER BY number DESC
       `,
     });
@@ -33,19 +35,29 @@ export const SqliteCopyPullRequestStoreLive = Layer.effect(CopyPullRequestStore)
           .withTransaction(
             Effect.forEach(
               pullRequests,
-              ({ number, branch, state, target, commits }) => sql`
-                INSERT INTO worktree_pull_requests AS saved (worktree_id, number, branch, state, target, commits)
+              ({ number, branch, state, target, mergeBase, commits }) => sql`
+                INSERT INTO worktree_pull_requests AS saved (
+                  worktree_id, number, branch, state, target, merge_base, commits
+                )
                 SELECT
-                  project_id, ${number}, ${branch}, ${state}, ${target}, ${Schema.encodeSync(Commits)(commits)}
+                  project_id,
+                  ${number},
+                  ${branch},
+                  ${state},
+                  ${target},
+                  ${mergeBase},
+                  ${Schema.encodeSync(Commits)(commits)}
                 FROM worktrees WHERE project_id = ${copy}
                 ON CONFLICT DO UPDATE SET
                   branch = excluded.branch,
                   state = excluded.state,
                   target = excluded.target,
+                  merge_base = excluded.merge_base,
                   commits = excluded.commits
                 WHERE saved.state <> 'merged'
-                  AND (saved.branch, saved.state, saved.target, saved.commits)
-                    IS NOT (excluded.branch, excluded.state, excluded.target, excluded.commits)
+                  AND (saved.branch, saved.state, saved.target, saved.merge_base, saved.commits) IS NOT (
+                    excluded.branch, excluded.state, excluded.target, excluded.merge_base, excluded.commits
+                  )
                 RETURNING number
               `,
             ),

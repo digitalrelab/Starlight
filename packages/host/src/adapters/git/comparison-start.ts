@@ -2,9 +2,11 @@ import { devNull } from "node:os";
 import { baseName, type ComparisonBase, isOpenPullRequest } from "@starlight/contracts";
 import type { CopyHistory, CopyPullRequest, RepositoryFailed } from "@starlight/core";
 import { Array as Arr, Effect } from "effect";
+import { GIT_LIMITS } from "./limits.ts";
 import { LIST_REFS, localRef, originRef, parseRefs, TRUNK_REFS, trunksIn } from "./refs.ts";
 import type { RunGit } from "./run-git.ts";
 
+const WITHOUT_FETCHING = { ...GIT_LIMITS, env: { GIT_NO_LAZY_FETCH: "1" } };
 const MERGE_BASE = /^\^([0-9a-f]+)$/m;
 
 interface ComparisonStart {
@@ -18,12 +20,12 @@ interface SharedStart extends ComparisonStart {
 
 const findShared = (git: RunGit, revision: string) =>
   Effect.map(
-    git(["rev-parse", "--revs-only", `HEAD...${revision}`]),
+    git(["rev-parse", "--revs-only", `HEAD...${revision}`], WITHOUT_FETCHING),
     (revisions) => MERGE_BASE.exec(revisions)?.[1],
   );
 
-const findInBranch = (git: RunGit, ref: string) =>
-  Effect.map(findShared(git, ref), (from): SharedStart | undefined =>
+const findInBranch = (git: RunGit, ref: string, revision = ref) =>
+  Effect.map(findShared(git, revision), (from): SharedStart | undefined =>
     from === undefined ? undefined : { base: { _tag: "Branch", name: baseName(ref) }, ref, from },
   );
 
@@ -47,6 +49,15 @@ const findBase = Effect.fnUntraced(function* (
   const inTrunk = trunk === undefined ? undefined : yield* findInBranch(git, trunk);
   return inTrunk ?? { base: { _tag: "Start" }, ref: null, from };
 });
+
+const findNewest = (git: RunGit, starts: ReadonlyArray<SharedStart>) => {
+  const commits = Arr.dedupe(starts.map(({ from }) => from));
+  return commits.length < 2
+    ? Effect.succeed(starts[0])
+    : Effect.map(git(["merge-base", "--independent", ...commits]), (independent) =>
+        starts.find(({ from }) => independent.includes(from)),
+      );
+};
 
 const startsAfter = (merged: ReadonlyArray<CopyPullRequest>) =>
   new Map(
@@ -75,7 +86,16 @@ const findInTarget = Effect.fnUntraced(function* (
   open: CopyPullRequest,
   merged: ReadonlyArray<CopyPullRequest>,
 ) {
-  const inTarget = yield* findInBranch(git, targetRef(open));
+  const ref = targetRef(open);
+  const found = yield* Effect.forEach(
+    open.mergeBase === null ? [ref] : [ref, open.mergeBase],
+    (revision) => findInBranch(git, ref, revision),
+    { concurrency: "unbounded" },
+  );
+  const inTarget = yield* findNewest(
+    git,
+    found.filter((each) => each !== undefined),
+  );
   if (!inTarget) return undefined;
   const landed = merged.filter(({ target }) => target === open.target);
   if (landed.length === 0) return inTarget;
@@ -111,8 +131,7 @@ const skipMerged = Effect.fnUntraced(function* (
     base,
     ...inTargets.filter(({ ref }) => !preferred.has(ref)),
   ];
-  const independent = yield* git(["merge-base", "--independent", ...starts.map(({ from }) => from)]);
-  const newest = starts.find(({ from }) => independent.includes(from)) ?? base;
+  const newest = (yield* findNewest(git, starts)) ?? base;
   const last = newest === base ? sinceBase : yield* findLastMerged(git, newest, mergedStarts);
   return last ?? newest;
 });

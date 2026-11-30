@@ -1,11 +1,18 @@
 import { PullRequestsUnavailable } from "@starlight/contracts";
 import { type FoundPullRequest, PullRequestHost } from "@starlight/core";
-import { Array as Arr, Clock, Duration, Effect, Layer, Option, Schema } from "effect";
-import { output } from "#adapters/command.ts";
+import { Array as Arr, Cache, Clock, Duration, Effect, Exit, Layer, Option, Schema } from "effect";
+import { completeOutput, output } from "#adapters/command.ts";
+import { requireExecutable } from "#adapters/executable.ts";
 import { findExecutable, HOST, needsSignIn } from "./github.ts";
 
 const EXECUTABLE_TTL = "1 minute";
 const BRANCHES_PER_REQUEST = 25;
+const MERGE_BASES = {
+  capacity: 500,
+  timeToLive: (found: Exit.Exit<string, unknown>) => (Exit.isSuccess(found) ? "10 minutes" : "1 minute"),
+} as const;
+const MERGE_BASE_LIMITS = { timeout: Duration.toMillis("5 seconds") };
+const MERGE_BASE_CONCURRENCY = 8;
 const CHECKS_START_MS = Duration.toMillis("1 minute");
 
 const REPOSITORY =
@@ -14,7 +21,7 @@ const REPOSITORY =
 const FOUND = `
   fragment found on PullRequestConnection {
     nodes {
-      number url state baseRefName updatedAt isDraft isCrossRepository mergeable mergeStateStatus reviewDecision
+      number url state baseRefName headRefOid updatedAt isDraft isCrossRepository mergeable mergeStateStatus reviewDecision
       statusCheckRollup { state }
       commits(last: 50) { nodes { commit { oid } } }
     }
@@ -26,6 +33,7 @@ const PullRequestNode = Schema.Struct({
   url: Schema.String,
   state: Schema.Literals(["OPEN", "CLOSED", "MERGED"]),
   baseRefName: Schema.String,
+  headRefOid: Schema.String,
   updatedAt: Schema.String,
   isDraft: Schema.Boolean,
   isCrossRepository: Schema.Boolean,
@@ -51,6 +59,14 @@ const Response = Schema.fromJsonString(
   ]),
 );
 const decodeResponse = Schema.decodeUnknownEffect(Response);
+
+const decodeCommit = Schema.decodeUnknownEffect(Schema.String.check(Schema.isPattern(/^[0-9a-f]{40,64}$/)));
+
+const comparisonPath = (
+  owner: string,
+  name: string,
+  { baseRefName, headRefOid }: typeof PullRequestNode.Type,
+) => `repos/${owner}/${name}/compare/${encodeURIComponent(baseRefName)}...${headRefOid}?per_page=1&page=2`;
 
 const aliasOf = (index: number) => `branch${index}`;
 
@@ -83,7 +99,12 @@ const stateOf = ({ state, isDraft }: typeof PullRequestNode.Type) => {
   return isDraft ? "draft" : "open";
 };
 
-const toFound = (branch: string, node: typeof PullRequestNode.Type, now: number): FoundPullRequest => {
+const toFound = (
+  branch: string,
+  node: typeof PullRequestNode.Type,
+  mergeBase: string | null,
+  now: number,
+): FoundPullRequest => {
   const { number, url, mergeable, mergeStateStatus, reviewDecision, statusCheckRollup, commits } = node;
   const state = stateOf(node);
   const checks = statusCheckRollup?.state;
@@ -95,6 +116,7 @@ const toFound = (branch: string, node: typeof PullRequestNode.Type, now: number)
   return {
     branch,
     target: node.baseRefName,
+    mergeBase,
     number,
     url,
     state,
@@ -113,6 +135,15 @@ export const GitHubPullRequestsLive = Layer.effect(PullRequestHost)(
   Effect.gen(function* () {
     const executable = yield* Effect.cachedWithTTL(findExecutable, EXECUTABLE_TTL);
 
+    const mergeBases = yield* Cache.makeWith(
+      Effect.fnUntraced(function* (path: string) {
+        const file = yield* requireExecutable(executable);
+        const args = ["api", path, "--hostname", HOST, "--jq", ".merge_base_commit.sha"];
+        return yield* decodeCommit((yield* completeOutput(file, args, MERGE_BASE_LIMITS)).trim());
+      }),
+      MERGE_BASES,
+    );
+
     const request = Effect.fnUntraced(function* (
       file: string,
       owner: string,
@@ -122,10 +153,23 @@ export const GitHubPullRequestsLive = Layer.effect(PullRequestHost)(
       const response = yield* decodeResponse(yield* output(file, requestFor(owner, name, branches)));
       const repository = "data" in response ? response.data.repository : null;
       const now = yield* Clock.currentTimeMillis;
-      return branches.flatMap((branch, index) =>
+      const nodes = branches.flatMap((branch, index) =>
         (repository?.[aliasOf(index)]?.nodes ?? [])
           .filter(({ isCrossRepository }) => !isCrossRepository)
-          .map((node) => toFound(branch, node, now)),
+          .map((node) => ({ branch, node })),
+      );
+      return yield* Effect.forEach(
+        nodes,
+        ({ branch, node }) => {
+          const mergeBase =
+            node.state === "OPEN"
+              ? Cache.get(mergeBases, comparisonPath(owner, name, node)).pipe(
+                  Effect.orElseSucceed(() => null),
+                )
+              : Effect.succeed(null);
+          return Effect.map(mergeBase, (found) => toFound(branch, node, found, now));
+        },
+        { concurrency: MERGE_BASE_CONCURRENCY },
       );
     });
 

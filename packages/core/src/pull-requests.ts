@@ -37,7 +37,8 @@ const pullRequestFor = (
 ): ReadonlyArray<PullRequest> => {
   const found = newestFirst.find(isOpenPullRequest) ?? newestFirst[0];
   if (!found) return [];
-  const { commits, notices, target: _, ...pullRequest } = found;
+  const { branch, number, url, state, checking, commits, notices } = found;
+  const pullRequest = { branch, number, url, state, checking };
   const includesTip = tip !== undefined && commits.includes(tip);
   if (!isOpenPullRequest(found)) return includesTip ? [{ ...pullRequest, notice: null }] : [];
   const notice = NOTICES_BY_URGENCY.find((each) => notices[each] && (each !== "ready" || includesTip));
