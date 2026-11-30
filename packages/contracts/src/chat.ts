@@ -27,6 +27,9 @@ export const ChatNaming = Schema.Struct({
 });
 export type ChatNaming = typeof ChatNaming.Type;
 
+export const ChatNamingFailure = Schema.Struct({ model: Schema.String, reason: Schema.String });
+export type ChatNamingFailure = typeof ChatNamingFailure.Type;
+
 export const copyIdOf = ({ projectId, workingProjectId }: Chat) =>
   workingProjectId === projectId ? null : workingProjectId;
 

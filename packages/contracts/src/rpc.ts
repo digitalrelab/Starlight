@@ -17,6 +17,7 @@ import {
   ChatId,
   ChatImageError,
   ChatNaming,
+  ChatNamingFailure,
   ChatNotFound,
   ChatPrompt,
   ChatPromptError,
@@ -326,6 +327,10 @@ export class HostRpcs extends RpcGroup.make(
   }),
   Rpc.make("SetChatNaming", {
     payload: { naming: ChatNaming },
+  }),
+  Rpc.make("WatchChatNamingFailure", {
+    success: Schema.NullOr(ChatNamingFailure),
+    stream: true,
   }),
   Rpc.make("AnswerApproval", {
     payload: { chatId: ChatId, approvalId: Schema.String, answer: ApprovalAnswer },

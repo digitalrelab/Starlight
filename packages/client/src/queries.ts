@@ -16,6 +16,7 @@ import {
   type ApprovalAnswer,
   type ChatDetail,
   type ChatMessage,
+  type ChatNamingFailure,
   type ChatPrompt,
   type CreatableKind,
   type Entry,
@@ -166,6 +167,9 @@ const createQueries = (client: StarlightClient) => ({
   agentAccess: () => queryOptions({ queryKey: ["agentAccess"], queryFn: () => client.chats.access() }),
 
   chatNaming: () => queryOptions({ queryKey: ["chatNaming"], queryFn: () => client.chats.naming() }),
+
+  chatNamingFailure: () =>
+    queryOptions<ChatNamingFailure | null>({ queryKey: ["chatNamingFailure"], queryFn: skipToken }),
 
   ignorePatterns: () =>
     queryOptions({ queryKey: ["ignorePatterns"], queryFn: () => client.entries.ignorePatterns() }),
@@ -710,6 +714,10 @@ const createSubscriptions = (client: StarlightClient, queryClient: QueryClient, 
     client.agents.watchUsage((usage) => {
       queryClient.setQueryData(queries.agentUsage().queryKey, usage);
       void queryClient.invalidateQueries({ queryKey: queries.usageHistory().queryKey });
+    }),
+  chatNamingFailure: () =>
+    client.chats.watchNamingFailure((failure) => {
+      queryClient.setQueryData(queries.chatNamingFailure().queryKey, failure);
     }),
   chats: () => client.chats.watchList(() => void queryClient.invalidateQueries(queries.chats())),
   chat: (id: string) => {
