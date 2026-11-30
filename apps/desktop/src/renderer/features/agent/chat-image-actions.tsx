@@ -3,10 +3,10 @@ import type { FileId } from "@starlight/client";
 import { IconButton, type IconButtonProps, toasts } from "@starlight/ui";
 import { useMutation, useQuery } from "@tanstack/react-query";
 import { useNewFileDirectory } from "#renderer/features/projects/project-memory.ts";
-import { useOpenEntry } from "#renderer/features/references/use-follow-link.ts";
 import { useStarlight } from "#renderer/lib/context.ts";
 import { convertImage } from "#renderer/lib/convert-image.ts";
 import { useReadChatImage } from "./chat-image.ts";
+import { useToastSaved } from "./use-toast-saved.ts";
 
 const PNG = "image/png";
 
@@ -22,24 +22,13 @@ interface SaveProps extends ActionProps {
 
 const SaveAction = ({ size, chatId, projectId, imageId }: SaveProps) => {
   const { queries, mutations, queryClient } = useStarlight();
-  const open = useOpenEntry();
+  const toastSaved = useToastSaved();
   const { data: project } = useQuery(queries.project(projectId));
   const directory = useNewFileDirectory(project);
   const saveImage = mutations.saveChatImage(chatId, imageId);
   const save = useMutation({
     ...saveImage,
-    onSuccess: (saved) => {
-      const toast = toasts.add({
-        title: "Image saved to project",
-        actionProps: {
-          children: "Open",
-          onClick: () => {
-            toasts.close(toast);
-            void open(saved);
-          },
-        },
-      });
-    },
+    onSuccess: (saved) => toastSaved(saved, "Image saved to project"),
     meta: { failure: "Couldn’t save the image" },
   });
   return (

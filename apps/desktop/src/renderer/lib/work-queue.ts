@@ -12,7 +12,6 @@ interface Listener {
 }
 
 interface Job extends Work {
-  readonly order: number;
   readonly listeners: Set<Listener>;
   running: boolean;
 }
@@ -23,20 +22,20 @@ const priorityOf = (job: Job) => {
   return highest;
 };
 
-const outranks = (a: Job, b: Job) => {
-  const difference = priorityOf(a) - priorityOf(b);
-  return difference === 0 ? a.order > b.order : difference > 0;
-};
-
 export const createWorkQueue = (concurrency: number) => {
   const jobs = new Map<string, Job>();
   let active = 0;
-  let sequence = 0;
 
   const next = () => {
     let best: Job | undefined;
+    let highest: number = Priority.background;
     for (const job of jobs.values()) {
-      if (!job.running && (!best || outranks(job, best))) best = job;
+      if (job.running) continue;
+      const priority = priorityOf(job);
+      if (priority >= highest) {
+        best = job;
+        highest = priority;
+      }
     }
     return best;
   };
@@ -60,7 +59,7 @@ export const createWorkQueue = (concurrency: number) => {
   };
 
   const enqueue = ({ key, task }: Work, listener: Listener) => {
-    const job = jobs.get(key) ?? { key, task, order: sequence++, listeners: new Set(), running: false };
+    const job = jobs.get(key) ?? { key, task, listeners: new Set(), running: false };
     jobs.set(key, job);
     job.listeners.add(listener);
     return () => {

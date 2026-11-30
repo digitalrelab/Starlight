@@ -6,7 +6,7 @@ import type { ReactNode } from "react";
 import { renderReference } from "#renderer/features/references/reference-link.tsx";
 import { Activity } from "./activity.tsx";
 import type { RenderImage } from "./chat-image.ts";
-import { textOf } from "./message-text.ts";
+import { MESSAGE_TEXT, textOf } from "./message-text.ts";
 import type { RenderPage } from "./pages/page-card.tsx";
 import type { ProcessEndedPart } from "./processes/process-ended.tsx";
 import { StepTimeline } from "./step-timeline.tsx";
@@ -81,7 +81,7 @@ const ReplyPart = ({
           streaming={streaming}
           renderLink={renderLink}
           renderEmbed={renderEmbed}
-          className="chat-text [&>pre]:-mx-chat-gutter [&>pre]:px-chat-gutter"
+          className={cn(MESSAGE_TEXT, "chat-text [&>pre]:-mx-chat-gutter [&>pre]:px-chat-gutter")}
         />
       );
     case "Image":
@@ -165,6 +165,7 @@ const Question = ({ parts, queued, images, actions, renderLink, linkGroups }: Qu
           renderLink={renderLink}
           linkGroups={linkGroups}
           className={cn(
+            MESSAGE_TEXT,
             "max-w-[80%] rounded-lg px-4 py-2.5 chat-text whitespace-pre-line transition-colors",
             queued ? "-m-px border border-dashed border-input text-subtle" : "bg-neutral",
           )}

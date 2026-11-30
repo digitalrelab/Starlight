@@ -63,9 +63,10 @@ export const createSelection = () => {
         commit({ ids, anchor: id, focus: id });
       } else commit(only(id));
     },
-    selectAll: () => {
+    selectAll: (targets = items) => {
       const state = get();
-      commit({ ...state, ids: new Set(items), anchor: state.anchor ?? items[0] });
+      const anchor = targets.find((id) => id === state.anchor) ?? targets[0];
+      commit({ ...state, ids: new Set(targets), anchor });
     },
     clear: () => {
       if (get().ids.size > 0) commit({ ...EMPTY, focus: get().focus });

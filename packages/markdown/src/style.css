@@ -17,6 +17,10 @@
     margin-block: 0.8em;
   }
 
+  .markdown span[data-markdown] {
+    display: contents;
+  }
+
   .markdown p {
     text-wrap: pretty;
   }

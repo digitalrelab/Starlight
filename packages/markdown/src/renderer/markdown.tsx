@@ -106,6 +106,18 @@ const labelOf = (target: Target, node: SyntaxNode, source: Source) => {
   return content.length > 0 ? content : target.url;
 };
 
+const linkSource = (node: SyntaxNode, target: Target, source: Source) => {
+  if (linkPartsOf(node)?.destination) return textOf(source, node);
+  const mark = node.name === "Image" ? "!" : "";
+  return `${mark}[${source.text.slice(target.from, target.to)}](<${target.url}>)`;
+};
+
+const hosted = (key: number, markdown: string, content: ReactNode) => (
+  <span key={key} data-markdown={markdown}>
+    {content}
+  </span>
+);
+
 const groupsIn = (node: SyntaxNode, source: Source, from: number, to: number) => {
   const { text, references, linkGroups, insideLink } = source;
   if (!linkGroups || insideLink) return [];
@@ -121,6 +133,7 @@ const groupsIn = (node: SyntaxNode, source: Source, from: number, to: number) =>
     .filter((group) => group.links.length > 1)
     .map((group) => ({
       ...group,
+      markdown: group.links.map((each) => linkSource(each.node, each.target, source)).join(" "),
       content: linkGroups.render(
         group.links.map((each) => ({
           url: each.target.url,
@@ -139,7 +152,7 @@ const inline = (node: SyntaxNode, source: Source, from = node.from, to = node.to
     if (child.to <= position || start >= to) continue;
     if (start > position) nodes.push(source.text.slice(position, start));
     const group = groups.find((each) => each.from === start);
-    nodes.push(group ? <Fragment key={start}>{group.content}</Fragment> : inlineElement(child, source));
+    nodes.push(group ? hosted(start, group.markdown, group.content) : inlineElement(child, source));
     position = (group ?? child).to;
   }
   if (to > position) nodes.push(source.text.slice(position, to));
@@ -174,11 +187,9 @@ const link = (node: SyntaxNode, source: Source) => {
   if (!target) return brackets(node, source);
   const label = labelOf(target, node, source);
   const rendered = source.insideLink ? undefined : source.renderLink?.({ url: target.url, label });
-  return rendered === undefined ? (
-    anchor(node.from, target.url, label, source)
-  ) : (
-    <Fragment key={node.from}>{rendered}</Fragment>
-  );
+  return rendered === undefined
+    ? anchor(node.from, target.url, label, source)
+    : hosted(node.from, linkSource(node, target, source), rendered);
 };
 
 const inlineCode = (node: SyntaxNode, source: Source) => {
@@ -263,7 +274,7 @@ const renderEmbeds = (paragraph: SyntaxNode, source: Source) => {
       label: unescape(text.slice(target.from, target.to)),
       fallback: link(image, source),
     });
-    return content === undefined ? [] : [{ from, to, content }];
+    return content === undefined ? [] : [{ from, to, content, markdown: linkSource(image, target, source) }];
   });
 };
 
@@ -273,10 +284,10 @@ const paragraph = (node: SyntaxNode, source: Source, isTight: boolean) => {
     if (from < to) nodes.push(paragraphOf(from, inline(node, source, from, to), isTight));
   };
   let position = node.from;
-  for (const { from, to, content } of renderEmbeds(node, source)) {
+  for (const { from, to, content, markdown } of renderEmbeds(node, source)) {
     addText(position, from);
     nodes.push(
-      <div key={from} data-embed="">
+      <div key={from} data-embed="" data-markdown={markdown}>
         {content}
       </div>,
     );

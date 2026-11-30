@@ -1,8 +1,9 @@
-import type { ChatSummary } from "@starlight/client";
+import type { ChatStatus, ChatSummary } from "@starlight/client";
 import type { DraftChat } from "#renderer/features/agent/chat-drafts.ts";
 
 interface ItemBase {
   readonly id: string;
+  readonly status: ChatStatus;
   readonly at: number;
 }
 
@@ -19,12 +20,14 @@ export const toChatItems = (
   ...chats.map((chat) => ({
     kind: "chat" as const,
     id: chat.id,
+    status: chat.status,
     at: chat.updatedAt,
     chat,
   })),
   ...drafts.map((draft) => ({
     kind: "draft" as const,
     id: draft.id,
+    status: "idle" as const,
     at: draft.createdAt,
     draft,
   })),

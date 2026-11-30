@@ -1,6 +1,6 @@
 import { ArrowUp02Icon } from "@hugeicons-pro/core-stroke-rounded";
 import { type ChatPrompt, imageReferenceKeyOf } from "@starlight/client";
-import { type EditorHandle, MarkdownEditor } from "@starlight/markdown/editor";
+import { type EditorHandle, insertQuote, MarkdownEditor } from "@starlight/markdown/editor";
 import { useStore } from "@starlight/store";
 import { cn, IconButton, ScrollArea } from "@starlight/ui";
 import { type ReactNode, type Ref, useImperativeHandle, useRef, useState, useTransition } from "react";
@@ -26,6 +26,7 @@ const projectBase = (id: string | null) => (id === null ? null : ({ _tag: "Proje
 
 export interface ComposerHandle {
   readonly focus: () => void;
+  readonly quote: (markdown: string) => void;
 }
 
 interface Props {
@@ -81,7 +82,16 @@ export const Composer = ({
   const ready = images !== null && !blank && !pending && !adding;
 
   const recreateEditor = () => setGeneration((count) => count + 1);
-  useImperativeHandle(ref, () => ({ focus: recreateEditor }), []);
+  useImperativeHandle(
+    ref,
+    () => ({
+      focus: recreateEditor,
+      quote: (markdown) => {
+        if (editor.current) insertQuote(editor.current, markdown);
+      },
+    }),
+    [],
+  );
 
   const takeDraft = () => {
     const changeLater = changeDraftLater(draft);
