@@ -7,9 +7,14 @@ import { anyString, defineStored, defineStoredFamily, json } from "#renderer/lib
 import { deleteDraftImages, draftImageIds, type DraftImageList } from "./draft-images.ts";
 import { toSentText } from "./image-references.ts";
 
+export interface DraftError {
+  readonly message: string;
+  readonly retry: { readonly steer: boolean } | null;
+}
+
 export interface ChatDraft extends DraftImageList {
   readonly text: Store<string>;
-  readonly error: Store<string | null>;
+  readonly error: Store<DraftError | null>;
   readonly onLateChange?: () => void;
 }
 
@@ -39,7 +44,7 @@ export const draftStartPick = defineFamily((draftId) =>
 
 const draftText = defineStoredFamily((chatId) => `chat-draft.${chatId}`, anyString, "");
 
-const draftError = defineFamily(() => createStore<string | null>(null));
+const draftError = defineFamily(() => createStore<DraftError | null>(null));
 
 export const chatDraft = (chatId: string): ChatDraft => ({
   id: chatId,
@@ -61,10 +66,11 @@ export const deleteChatDraft = (chatId: string) => {
 };
 
 export const returnToDraft = (
-  { text, images }: ChatDraft,
+  { text, error, images }: ChatDraft,
   returnedText: string,
   imageIds: ReadonlyArray<string>,
 ) => {
+  error.set(null);
   text.set([returnedText, text.get()].filter((part) => part !== "").join("\n\n"));
   images.set([...imageIds, ...images.get()]);
 };
@@ -80,7 +86,7 @@ export const changeDraftLater = (draft: ChatDraft) => {
 
 const isBlank = (text: string) => text.trim() === "";
 
-const isDraftBlank = ({ text, images }: ChatDraft) => isBlank(text.get()) && images.get().length === 0;
+export const isDraftBlank = ({ text, images }: ChatDraft) => isBlank(text.get()) && images.get().length === 0;
 
 export const clearSentStartPick = (draft: ChatDraft) => {
   if (isDraftBlank(draft)) draftStartPick(draft.id).set(null);
