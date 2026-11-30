@@ -58,7 +58,6 @@ export type {
   Repository,
   RepositoryChange,
   ChangeContents,
-  ChangeDetails,
   ChangeType,
   SearchQuery,
   StepTitle,

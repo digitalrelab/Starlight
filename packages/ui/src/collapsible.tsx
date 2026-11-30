@@ -37,10 +37,7 @@ const Panel = ({ className, children }: PanelProps) => (
 const Indicator = ({ className }: Pick<IconProps, "className">) => (
   <Icon
     icon={ArrowRight01Icon}
-    className={cn(
-      "text-subtle transition-transform duration-200 group-data-[panel-open]:rotate-90",
-      className,
-    )}
+    className={cn("text-subtle transition-transform duration-200 group-aria-expanded:rotate-90", className)}
   />
 );
 

@@ -36,7 +36,6 @@ const Row = ({ row, shown, onShow, onToggle }: RowProps) => {
       <button
         type="button"
         aria-expanded={row.open}
-        data-panel-open={row.open || undefined}
         title={row.path || undefined}
         className={look}
         style={style}
