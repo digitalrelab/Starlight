@@ -12,15 +12,17 @@ const CODE =
   /[`{}]|<\/?[a-z]|=>|\w\(\)|--\w|\w_\w|\w\.(?:[cm]?[jt]sx?|json|py|rb|go|rs|java|css|sh|ya?ml|sql|toml)\b/i;
 
 const Words = (description: string, limit: number) =>
-  Schema.NonEmptyString.check(
+  Schema.NonEmptyString.annotate({ description: `${description} Up to ${limit} characters.` }).check(
     Schema.isMaxLength(limit),
     Schema.makeFilter(
       (words) => !CODE.test(words) || "Use everyday words, without code or names of code files",
     ),
-  ).annotate({ description });
+  );
 
-const several = <A>(item: Schema.Codec<A, unknown>, limit: number) =>
-  Schema.Array(item).check(Schema.isMinLength(2), Schema.isMaxLength(limit));
+const several = <A>(description: string, item: Schema.Codec<A, unknown>, limit: number) =>
+  Schema.Array(item)
+    .annotate({ description: `${description} Include 2 to ${limit}.` })
+    .check(Schema.isMinLength(2), Schema.isMaxLength(limit));
 
 const Scene = Schema.Struct({
   icon: ResultIcon.annotate({
@@ -32,7 +34,11 @@ const Scene = Schema.Struct({
 
 const Question = Schema.Struct({
   text: Words("One short question.", 140),
-  options: several(Words("A short answer, like “Keep them”.", 30), MAX_OPTIONS).check(Schema.isUnique()),
+  options: several(
+    "Different answers to choose from.",
+    Words("A short answer, like “Keep them”.", 30),
+    MAX_OPTIONS,
+  ).check(Schema.isUnique()),
 });
 
 const listed = (commands: ReadonlyArray<RecordedCommand>) =>
@@ -101,7 +107,7 @@ export const makeResultTools = Effect.gen(function* () {
   return [
     tool(
       "share_result",
-      "Show the user the result of your work, after you've checked it. Write it for someone who has never coded, using words a 10-year-old would know. Describe only what they can see and do. Say “You now get a message when there's nothing to save”, not “Empty source data is rejected and existing files are left intact”. Include exactly one visual: page, picture, beforeAfter, steps or numbers. Choose the one that shows the most, and don't repeat it in words. Use this once, at the end.",
+      "Show the user the result of your work, after you've checked it. Write it for someone who has never coded, using words a 10-year-old would know. Describe only what they can see and do. Except in links and check commands, don't include code, commands or names of code files. Say “You now get a message when there's nothing to save”, not “Empty source data is rejected and existing files are left intact”. Include exactly one visual: page, picture, beforeAfter, steps or numbers. Choose the one that shows the most, and don't repeat it in words. Use this once, at the end.",
       Schema.Struct({
         title: Words(
           "What's different for the user now, as one short, complete sentence without a full stop, like “Your page is ready”. Only say what your checks support.",
@@ -128,21 +134,22 @@ export const makeResultTools = Effect.gen(function* () {
           }),
         ),
         steps: Schema.optionalKey(
-          several(Scene, MAX_ITEMS).annotate({
-            description: "What happens now, in order. Best for something new that takes a few steps.",
-          }),
+          several(
+            "What happens now, in order. Best for something new that takes a few steps.",
+            Scene,
+            MAX_ITEMS,
+          ),
         ),
         numbers: Schema.optionalKey(
           several(
+            "Numbers you measured with your checks, in the same unit, with the oldest first.",
             Schema.Struct({
               label: Words("What was measured, like “Before”.", 30),
               value: Schema.Finite.check(Schema.isGreaterThanOrEqualTo(0)),
               unit: Words("The unit, like “seconds”. Use the same one for every number.", 20),
             }),
             MAX_ITEMS,
-          ).annotate({
-            description: "Numbers you measured with your checks, in the same unit, with the oldest first.",
-          }),
+          ),
         ),
         checks: Schema.Array(
           Schema.Struct({
