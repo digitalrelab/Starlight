@@ -1,15 +1,10 @@
 import { Prec, StateEffect, StateField } from "@codemirror/state";
 import { EditorView, keymap, type Tooltip } from "@codemirror/view";
 import type { HostedLink, PlacedLink } from "./hosted-links.ts";
-import { type ActivePopup, popupAbove, publishPopup } from "./popup.ts";
+import { type ActivePopup, type FindAnchor, popupAbove, publishPopup } from "./popup.ts";
 
-export const CHIP = "md-mention";
-
-const SELECTED_CHIP = `.${CHIP}[data-selected] > *`;
 const SELECTION_RING = 2;
 const GAP = 6 + SELECTION_RING;
-
-const selectedChip = (view: EditorView) => view.contentDOM.querySelector(SELECTED_CHIP);
 
 interface Card {
   readonly link: PlacedLink;
@@ -22,25 +17,23 @@ export interface ActiveMention extends ActivePopup {
 }
 
 export const createMentionCard = () => {
-  const linkChanged = StateEffect.define<PlacedLink | null>();
+  const cardChanged = StateEffect.define<Card | null>();
 
   const field = StateField.define<Card | null>({
     create: () => null,
     update: (card, tr) => {
-      const change = tr.effects.findLast((effect) => effect.is(linkChanged));
-      const link = change ? change.value : card?.link;
-      if (!link || tr.docChanged || !tr.state.facet(EditorView.editable)) return null;
+      const change = tr.effects.findLast((effect) => effect.is(cardChanged));
+      const next = change ? change.value : card;
+      if (!next || tr.docChanged || !tr.state.facet(EditorView.editable)) return null;
       const { from, to } = tr.newSelection.main;
-      if (from !== link.from || to !== link.to) return null;
-      return card?.link.from === link.from
-        ? card
-        : { link, tooltip: popupAbove(link.from, GAP, selectedChip) };
+      if (from !== next.link.from || to !== next.link.to) return null;
+      return card?.link.from === next.link.from ? card : next;
     },
   });
 
   const dismiss = (view: EditorView) => {
     if (view.state.field(field) === null) return false;
-    view.dispatch({ effects: linkChanged.of(null) });
+    view.dispatch({ effects: cardChanged.of(null) });
     return true;
   };
 
@@ -60,12 +53,16 @@ export const createMentionCard = () => {
       extension,
       Prec.highest(keymap.of([{ key: "Escape", stopPropagation: true, run: dismiss }])),
       EditorView.focusChangeEffect.of((state, focusing) =>
-        focusing || state.field(field) === null ? null : linkChanged.of(null),
+        focusing || state.field(field) === null ? null : cardChanged.of(null),
       ),
     ],
-    open: (view: EditorView, link: PlacedLink) => {
+    open: (view: EditorView, link: PlacedLink, findChip: FindAnchor) => {
+      const tooltip = popupAbove(link.from, GAP, findChip);
       view.focus();
-      view.dispatch({ selection: { anchor: link.from, head: link.to }, effects: linkChanged.of(link) });
+      view.dispatch({
+        selection: { anchor: link.from, head: link.to },
+        effects: cardChanged.of({ link, tooltip }),
+      });
     },
   };
 };

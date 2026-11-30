@@ -1,14 +1,8 @@
 import type { StateField } from "@codemirror/state";
-import {
-  EditorView,
-  getTooltip,
-  showTooltip,
-  type Tooltip,
-  tooltips,
-  type TooltipView,
-  ViewPlugin,
-} from "@codemirror/view";
+import { EditorView, getTooltip, showTooltip, type Tooltip, tooltips, ViewPlugin } from "@codemirror/view";
 import { createStore, type ReadableStore } from "@starlight/store";
+
+const OUT_OF_VIEW = new DOMRect();
 
 export type PopupHost = () => HTMLElement | undefined;
 
@@ -17,27 +11,29 @@ export interface ActivePopup {
   readonly dismiss: () => void;
 }
 
-const createPopup = (): TooltipView => {
-  const dom = document.createElement("div");
-  dom.className = "md-popup";
-  return { dom };
-};
+export type FindAnchor = (view: EditorView) => Element | null;
 
-export const popupAt = (pos: number): Tooltip => ({ pos, create: () => createPopup() });
-
-export const popupAbove = (
-  pos: number,
-  gap: number,
-  anchorIn: (view: EditorView) => Element | null,
-): Tooltip => ({
+export const popupAt = (pos: number): Tooltip => ({
   pos,
-  above: true,
-  create: (view) => ({
-    ...createPopup(),
-    offset: { x: 0, y: gap },
-    getCoords: () => anchorIn(view)?.getBoundingClientRect() ?? new DOMRect(),
-  }),
+  create: () => {
+    const dom = document.createElement("div");
+    dom.className = "md-popup";
+    return { dom };
+  },
 });
+
+export const popupAbove = (pos: number, gap: number, findAnchor: FindAnchor): Tooltip => {
+  const popup = popupAt(pos);
+  return {
+    ...popup,
+    above: true,
+    create: (view) => ({
+      ...popup.create(view),
+      offset: { x: 0, y: gap },
+      getCoords: () => findAnchor(view)?.getBoundingClientRect() ?? OUT_OF_VIEW,
+    }),
+  };
+};
 
 export const publishPopup = <Value extends { readonly tooltip: Tooltip }, Active extends ActivePopup>(
   field: StateField<Value | null>,

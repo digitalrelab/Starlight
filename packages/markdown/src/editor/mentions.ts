@@ -28,8 +28,10 @@ import {
   sameLink,
   selectedLinks,
 } from "./hosted-links.ts";
-import { CHIP, type MentionCard } from "./mention-card.ts";
+import type { MentionCard } from "./mention-card.ts";
 
+const CHIP = "md-mention";
+const SELECTED_CHIP = `.${CHIP}[data-selected] > *`;
 const GROUP = "md-mention-group";
 
 interface MentionGroup {
@@ -154,6 +156,8 @@ const decorationsOf = (
   return builder.finish();
 };
 
+const findSelectedChip = (view: EditorView) => view.contentDOM.querySelector(SELECTED_CHIP);
+
 const plainPress = (event: MouseEvent) => event.button === 0 && !event.metaKey && !event.ctrlKey;
 
 interface MentionChipsOptions {
@@ -249,7 +253,7 @@ export const mentionChips = (
       if (!placed) return;
       event.preventDefault();
       const link = soleLink(placed);
-      if (link) card?.open(this.view, link);
+      if (link) card?.open(this.view, link, findSelectedChip);
     };
   }
 
