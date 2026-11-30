@@ -1,13 +1,19 @@
 import { PanelCard } from "@starlight/ui";
 import { useQuery } from "@tanstack/react-query";
-import { CARD_BODY, InspectorCards } from "#renderer/features/inspector/cards.tsx";
+import { InspectorCards } from "#renderer/features/inspector/cards.tsx";
+import type { ChangesItem } from "#renderer/features/navigation/changes-search.ts";
 import { RepositorySummary } from "#renderer/features/repositories/repository-summary.tsx";
 import { useStarlight } from "#renderer/lib/context.ts";
 import { definePanel, usePanel } from "#renderer/lib/panel.ts";
 
 const repositoryPanel = definePanel("chat.repository");
 
-export const ChatPanel = ({ projectId }: { readonly projectId: string }) => {
+interface Props {
+  readonly projectId: string;
+  readonly onOpenChanges: (changes: ChangesItem) => void;
+}
+
+export const ChatPanel = ({ projectId, onOpenChanges }: Props) => {
   const { queries } = useStarlight();
   const panel = usePanel(repositoryPanel);
   const { data: repositories = [] } = useQuery(queries.repositories(projectId));
@@ -16,10 +22,12 @@ export const ChatPanel = ({ projectId }: { readonly projectId: string }) => {
   return only && others.length === 0 ? (
     <aside aria-label="Chat details" className="my-2 mr-2 hidden w-72 shrink-0 flex-col @4xl/chat:flex">
       <InspectorCards>
-        <PanelCard title="Repository" {...panel}>
-          <div className={CARD_BODY}>
-            <RepositorySummary projectId={projectId} repository={only} />
-          </div>
+        <PanelCard title={only.name} {...panel}>
+          <RepositorySummary
+            projectId={projectId}
+            repository={only}
+            onOpenChanges={() => onOpenChanges({ directory: only.folder })}
+          />
         </PanelCard>
       </InspectorCards>
     </aside>

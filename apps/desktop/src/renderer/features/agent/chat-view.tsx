@@ -2,6 +2,7 @@ import { copyIdOf } from "@starlight/client";
 import { useMutation, useSuspenseQuery } from "@tanstack/react-query";
 import { useNavigate } from "@tanstack/react-router";
 import { useEffect, useRef, useState } from "react";
+import { ChangesViewer } from "#renderer/features/changes/changes-viewer.tsx";
 import { type ChatItem, chatItemLink, chatLink } from "#renderer/features/navigation/chat-links.ts";
 import { entryLink } from "#renderer/features/navigation/entry-links.ts";
 import { EntryLinkContext, type EntryLinkOf } from "#renderer/features/references/entry-link-context.ts";
@@ -94,10 +95,26 @@ export const ChatView = ({ chatId, item }: Props) => {
             </div>
           </div>
         </div>
-        {workingProjectId === null ? null : <ChatPanel projectId={workingProjectId} />}
+        {workingProjectId === null ? null : (
+          <ChatPanel
+            projectId={workingProjectId}
+            onOpenChanges={(changes) => void navigate(openLink({ _tag: "Changes", changes }))}
+          />
+        )}
       </div>
       {item?._tag === "Edits" ? <EditsViewer {...viewer} item={item} /> : null}
-      {item && item._tag !== "Edits" ? <ChatViewer {...viewer} draft={detail.draft} item={item} /> : null}
+      {item?._tag === "File" || item?._tag === "Image" ? (
+        <ChatViewer {...viewer} draft={detail.draft} item={item} />
+      ) : null}
+      {item?._tag === "Changes" && workingProjectId !== null ? (
+        <ChangesViewer
+          projectId={workingProjectId}
+          item={item.changes}
+          backTo={detail.chat.title}
+          onShow={(changes) => show({ _tag: "Changes", changes })}
+          onClose={close}
+        />
+      ) : null}
     </EntryLinkContext>
   );
 };

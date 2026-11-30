@@ -1,5 +1,6 @@
 import { type Chat, type EntryRef, entryKey, entryRef, type FileId, isFileId } from "@starlight/client";
 import { linkOptions } from "@tanstack/react-router";
+import { type ChangesItem, type ChangesSearch, parseChangesSearch } from "./changes-search.ts";
 import { parseDirectorySearch } from "./directory-search.ts";
 
 interface NewChatSearch {
@@ -29,11 +30,16 @@ export interface ChatEditsItem {
   readonly ref: EntryRef;
 }
 
-export type ChatItem = ChatFileItem | ChatEditsItem;
+export interface ChatChangesItem {
+  readonly _tag: "Changes";
+  readonly changes: ChangesItem;
+}
+
+export type ChatItem = ChatFileItem | ChatEditsItem | ChatChangesItem;
 
 export const chatItemKey = (item: ChatFileItem) => (item._tag === "File" ? entryKey(item.ref) : item.image);
 
-interface ChatSearch {
+interface ChatSearch extends ChangesSearch {
   readonly source?: string | undefined;
   readonly file?: string | undefined;
   readonly image?: FileId | undefined;
@@ -43,6 +49,7 @@ interface ChatSearch {
 export const parseChatSearch = ({ image, editedIn, ...search }: Record<string, unknown>): ChatSearch => {
   const { source, file } = parseDirectorySearch(search);
   return {
+    ...parseChangesSearch(search),
     source,
     file,
     image: isFileId(image) ? image : undefined,
@@ -50,7 +57,8 @@ export const parseChatSearch = ({ image, editedIn, ...search }: Record<string, u
   };
 };
 
-export const toChatItem = ({ source, file, image, editedIn }: ChatSearch): ChatItem | null => {
+export const toChatItem = ({ changes, source, file, image, editedIn }: ChatSearch): ChatItem | null => {
+  if (changes) return { _tag: "Changes", changes };
   if (image !== undefined) return { _tag: "Image", image };
   if (source === undefined || file === undefined) return null;
   const ref = entryRef(source, file);
@@ -65,6 +73,8 @@ const toChatSearch = (item: ChatItem): ChatSearch => {
       return { source: item.ref.source, file: item.ref.id };
     case "Edits":
       return { source: item.ref.source, file: item.ref.id, editedIn: item.messageId };
+    case "Changes":
+      return { changes: item.changes };
   }
 };
 
