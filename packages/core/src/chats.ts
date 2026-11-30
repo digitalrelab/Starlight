@@ -612,7 +612,7 @@ export class Chats extends Context.Service<
         model: ModelChoice,
         steers: Queue.Dequeue<NewMessage>,
       ) => {
-        const { id, workingProjectId } = chat;
+        const { id, projectId, workingProjectId } = chat;
         const paths = projects
           .pathsIn(workingProjectId)
           .pipe(Effect.orElseSucceed((): ((ref: EntryRef) => string | null) => () => null));
@@ -641,6 +641,7 @@ export class Chats extends Context.Service<
           const toolkit = yield* agentTools.forChat({
             id,
             provider: chat.provider,
+            projectId,
             workingProjectId,
             directory: Option.map(workspace, ({ directory }) => directory),
             messages: history,
@@ -650,6 +651,7 @@ export class Chats extends Context.Service<
               ),
               onShow: (pageId, page) => changeDraft(id, [{ _tag: "PageShown", id: pageId, page }]),
             }),
+            isReplyPending: (chatId) => drafts.has(chatId) || unsaved.has(chatId),
           });
           const prompt = yield* contentOf(id, messages);
           const nextSteer = Effect.flatMap(Queue.take(steers), (message) =>

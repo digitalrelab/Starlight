@@ -20,10 +20,12 @@ import type { AgentStep, AgentToolResult } from "#ports.ts";
 export interface AgentChat {
   readonly id: ChatId;
   readonly provider: AgentProviderId;
+  readonly projectId: ProjectId;
   readonly workingProjectId: ProjectId;
   readonly directory: Option.Option<string>;
   readonly messages: Effect.Effect<ReadonlyArray<ChatMessage>>;
   readonly pages: TurnPages;
+  readonly isReplyPending: (id: ChatId) => boolean;
 }
 
 export const Position = Schema.Int.check(Schema.isGreaterThanOrEqualTo(1));
