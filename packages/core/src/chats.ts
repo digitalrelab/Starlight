@@ -609,7 +609,7 @@ export class Chats extends Context.Service<
             workingProjectId,
             directory: Option.map(workspace, ({ directory }) => directory),
             pages: yield* pages.forTurn(id, {
-              parts: Effect.map(store.messages(id), (saved) =>
+              pages: Effect.map(store.messages(id), (saved) =>
                 [...saved.flatMap(({ parts }) => parts), ...(drafts.get(id)?.parts ?? [])].filter(
                   (part) => part._tag === "Page",
                 ),

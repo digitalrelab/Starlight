@@ -30,7 +30,7 @@ const Edits = Schema.NonEmptyArray(
   }),
 );
 
-const reportOf = ({ height, logs, screenshot }: PagePreview, width: number): AgentToolResult => ({
+const previewReport = ({ height, logs, screenshot }: PagePreview, width: number): AgentToolResult => ({
   content: [
     {
       _tag: "Text",
@@ -59,16 +59,14 @@ export const startPageTool = defineTool(
   ({ pages }, { from }, stepId) =>
     Effect.gen(function* () {
       if (stepId === null) return yield* new ToolFailed({ message: "Starlight couldn't start the page." });
+      yield* pages.start(stepId);
       const started = `The page's ID is ${stepId}.`;
-      if (from === undefined) {
-        yield* pages.start(stepId);
-        return text(started);
-      }
-      const copied = yield* pages.startFrom(stepId, from);
-      return text(
-        copied
-          ? `${started} It's a copy of ${from}.`
-          : `${started} It's empty, because ${from} wasn't found.`,
+      if (from === undefined) return text(started);
+      return yield* pages.copy(stepId, from).pipe(
+        Effect.as(text(`${started} It's a copy of ${from}.`)),
+        Effect.catch(({ message }) =>
+          Effect.succeed(text(`${started} It's empty, because ${from} couldn't be copied. ${message}`)),
+        ),
       );
     }),
   (_chat, { title }) => Effect.succeed({ _tag: "Page", title }),
@@ -80,14 +78,14 @@ export const pageTools = [
     "Create a page you started. You get its height, console output and a screenshot. The user can't see it until you call show_page. If it fails its check or anything looks wrong, fix it with edit_page instead of sending it all again.",
     Schema.Struct({ page: PageId, html: Html, width: Schema.optionalKey(Width) }),
     ({ pages }, { page, html, width = CHAT_PAGE_WIDTH }) =>
-      Effect.map(pages.write(page, html, width), (preview) => reportOf(preview, width)),
+      Effect.map(pages.write(page, html, width), (preview) => previewReport(preview, width)),
   ),
   defineTool(
     "edit_page",
     "Change parts of a page you started, without sending the rest, and get the same results as create_page. Use this whenever most of the page stays the same. Edits apply in order. If one can't be made, none are. If you don't have the page's exact HTML, get it with read_page first.",
     Schema.Struct({ page: PageId, edits: Edits, width: Schema.optionalKey(Width) }),
     ({ pages }, { page, edits, width = CHAT_PAGE_WIDTH }) =>
-      Effect.map(pages.edit(page, edits, width), (preview) => reportOf(preview, width)),
+      Effect.map(pages.edit(page, edits, width), (preview) => previewReport(preview, width)),
   ),
   defineTool(
     "read_page",

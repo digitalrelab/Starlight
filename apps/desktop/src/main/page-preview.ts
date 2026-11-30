@@ -29,10 +29,10 @@ const openSession = async (key: Buffer) => {
 
 const capture = async (contents: WebContents, token: string, width: number) => {
   const { debugger: devtools } = contents;
-  const measureAt = async (height: number, at = width): Promise<number> => {
+  const measureAt = async (frameWidth: number, frameHeight: number): Promise<number> => {
     await devtools.sendCommand("Emulation.setDeviceMetricsOverride", {
-      width: at,
-      height,
+      width: frameWidth,
+      height: frameHeight,
       deviceScaleFactor: 1,
       mobile: false,
     });
@@ -41,24 +41,28 @@ const capture = async (contents: WebContents, token: string, width: number) => {
     });
     return fitPageHeight(result.value);
   };
+  const fitAt = async (frameWidth: number) => {
+    const initial = await measureAt(frameWidth, INITIAL_HEIGHT);
+    const height = await measureAt(frameWidth, initial);
+    if (height !== initial) {
+      if ((await measureAt(frameWidth, INITIAL_HEIGHT)) === initial) throw new Error(FOLLOWS_FRAME);
+      await measureAt(frameWidth, height);
+    }
+    return height;
+  };
   await contents.loadURL(pageUrl(token));
   await contents.insertCSS(BACKDROP, { cssOrigin: "user" });
   devtools.attach();
-  await measureAt(INITIAL_HEIGHT);
+  await measureAt(width, INITIAL_HEIGHT);
   await setTimeout(SETTLE_MS);
-  const initial = await measureAt(INITIAL_HEIGHT);
-  const height = await measureAt(initial);
-  if (height !== initial) {
-    if ((await measureAt(INITIAL_HEIGHT)) === initial) throw new Error(FOLLOWS_FRAME);
-    await measureAt(height);
-  }
+  const height = await fitAt(width);
   const { data } = await devtools.sendCommand("Page.captureScreenshot", {
     format: "webp",
     quality: QUALITY,
   });
   return {
     height,
-    chatHeight: width === CHAT_PAGE_WIDTH ? height : await measureAt(INITIAL_HEIGHT, CHAT_PAGE_WIDTH),
+    chatHeight: width === CHAT_PAGE_WIDTH ? height : await fitAt(CHAT_PAGE_WIDTH),
     screenshot: { mediaType: "image/webp" as const, content: new Uint8Array(Buffer.from(data, "base64")) },
   };
 };
