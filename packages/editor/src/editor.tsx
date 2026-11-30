@@ -12,6 +12,7 @@ import {
   useState,
 } from "react";
 import { changeBetween } from "./change.ts";
+import { dropFiles } from "./drop-files.ts";
 import { insertLater, pendingInserts, type Placement } from "./insert-later.ts";
 import { pasteFiles } from "./paste-files.ts";
 
@@ -33,6 +34,7 @@ export interface EditorProps extends Omit<
   readonly autoFocus?: boolean;
   readonly onChange?: (read: () => string) => void;
   readonly onPasteFiles?: (files: ReadonlyArray<File>) => void;
+  readonly onDropFiles?: (files: ReadonlyArray<File>) => void;
   readonly onSubmit?: (withCommand: boolean) => void;
   readonly onCancel?: (() => void) | undefined;
   readonly ref?: Ref<EditorHandle>;
@@ -81,6 +83,7 @@ export const Editor = ({
   className,
   onChange,
   onPasteFiles,
+  onDropFiles,
   onSubmit,
   onCancel,
   ref,
@@ -90,13 +93,20 @@ export const Editor = ({
   const view = useRef<EditorView>(null);
   const synced = useRef(value);
   const settings = settingsOf(extensions, label, editable, placeholder);
-  const [initial] = useState({ value, settings, autoFocus, submits: onSubmit !== undefined });
+  const [initial] = useState({
+    value,
+    settings,
+    autoFocus,
+    takesDrops: onDropFiles !== undefined,
+    submits: onSubmit !== undefined,
+  });
   const [compartment] = useState(() => new Compartment());
   const changed = useEffectEvent((read: () => string) => onChange?.(read));
   const pasted = useEffectEvent((files: ReadonlyArray<File>) => {
     onPasteFiles?.(files);
     return onPasteFiles !== undefined;
   });
+  const dropped = useEffectEvent((files: ReadonlyArray<File>) => onDropFiles?.(files));
   const submitted = useEffectEvent((withCommand: boolean) => onSubmit?.(withCommand));
   const cancelled = useEffectEvent(() => {
     onCancel?.();
@@ -125,6 +135,7 @@ export const Editor = ({
           cancelOnEscape(cancelled),
           pendingInserts,
           pasteFiles(pasted),
+          initial.takesDrops ? dropFiles(dropped) : [],
           history(),
           keymap.of([...defaultKeymap, ...historyKeymap]),
           EditorView.updateListener.of((update) => {

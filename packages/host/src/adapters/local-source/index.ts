@@ -1,5 +1,5 @@
 import { randomUUID } from "node:crypto";
-import type { BigIntStats } from "node:fs";
+import { type BigIntStats, createReadStream, type ReadStream } from "node:fs";
 import {
   lstat,
   mkdir,
@@ -86,10 +86,10 @@ const readStart = async (path: string, limit: number) => {
   }
 };
 
-const writeNew = async (path: string, content: Uint8Array) => {
+const writeNew = async (path: string, content: () => Uint8Array | ReadStream) => {
   const handle = await open(path, "wx");
   try {
-    await handle.writeFile(content);
+    await handle.writeFile(content());
     return await handle.stat(EXACT);
   } catch (error) {
     await rm(path, { force: true });
@@ -100,7 +100,7 @@ const writeNew = async (path: string, content: Uint8Array) => {
 };
 
 const createNew = async (path: string, kind: CreatableKind) => {
-  if (kind === "file") return writeNew(path, new Uint8Array());
+  if (kind === "file") return writeNew(path, () => new Uint8Array());
   await mkdir(path);
   return stat(path, EXACT);
 };
@@ -269,7 +269,13 @@ export const makeLocalSource = (desktop: Desktop["Service"]): SourceDriver => {
     },
     writeNew: (parent, name, content) => {
       const id = EntryId.make(join(parent, name));
-      return attempt(id, () => writeNew(id, content)).pipe(Effect.map((s) => toEntry(id, s)));
+      return attempt(id, () => writeNew(id, () => content)).pipe(Effect.map((s) => toEntry(id, s)));
+    },
+    copyNew: (from, parent, name) => {
+      const id = EntryId.make(join(parent, name));
+      return attempt(id, () => writeNew(id, () => createReadStream(from))).pipe(
+        Effect.map((s) => toEntry(id, s)),
+      );
     },
     move: (id, key, target) =>
       ensureKey(id, key).pipe(
