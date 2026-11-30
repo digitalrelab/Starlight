@@ -1,5 +1,5 @@
 import { createFileRoute, Outlet } from "@tanstack/react-router";
-import { DeleteChatsProvider } from "#renderer/features/agent/chat-list/delete-chats.tsx";
+import { DeleteChatsProvider } from "#renderer/features/agent/delete-chats.tsx";
 import { MainSidebar } from "#renderer/features/app/main-sidebar.tsx";
 import { useCurrentProject } from "#renderer/features/projects/use-current-project.ts";
 import { useProjectEntries } from "#renderer/features/projects/use-project-entries.ts";
