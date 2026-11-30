@@ -1,7 +1,7 @@
 import { BubbleChatIcon } from "@hugeicons-pro/core-stroke-rounded";
 import { type EntryRef, type LinkTarget, linkTargetOf } from "@starlight/client";
 import type { RenderLink } from "@starlight/markdown";
-import { cn, Icon } from "@starlight/ui";
+import { Icon } from "@starlight/ui";
 import { useQuery } from "@tanstack/react-query";
 import { Link, type LinkOptions } from "@tanstack/react-router";
 import { type MouseEvent, type ReactNode, use } from "react";
@@ -9,6 +9,7 @@ import { chatLink } from "#renderer/features/navigation/chat-links.ts";
 import { EntryIcon } from "#renderer/features/files/entry-icon.tsx";
 import { itemKindOf } from "#renderer/features/files/kind-icon.tsx";
 import { useStarlight } from "#renderer/lib/context.ts";
+import { chip, CHIP_ICON_SIZE } from "./chip.ts";
 import { EntryLinkContext } from "./entry-link-context.ts";
 import { useOpenEntry } from "./use-follow-link.ts";
 
@@ -21,10 +22,7 @@ interface ChipProps {
 }
 
 const Chip = ({ icon, label, link, unresolved, onClick }: ChipProps) => {
-  const className = cn(
-    "inline-flex items-baseline gap-1 rounded-md px-1.5 align-baseline no-underline focus-ring [&>:is(svg,img)]:self-center",
-    unresolved ? "bg-neutral-subtle text-subtlest" : "bg-neutral text-default highlighted:bg-neutral-hovered",
-  );
+  const className = chip(unresolved !== undefined);
   return link ? (
     <Link {...link} title={unresolved} className={className} onClick={onClick}>
       {icon}
@@ -38,7 +36,6 @@ const Chip = ({ icon, label, link, unresolved, onClick }: ChipProps) => {
   );
 };
 
-const ICON_SIZE = 14;
 const MISSING = "No longer exists";
 
 const EntryChip = ({ entry, label }: { readonly entry: EntryRef; readonly label: ReactNode }) => {
@@ -56,7 +53,7 @@ const EntryChip = ({ entry, label }: { readonly entry: EntryRef; readonly label:
         <EntryIcon
           kind={located ? itemKindOf(located.entry) : "other"}
           token={located?.token ?? null}
-          size={ICON_SIZE}
+          size={CHIP_ICON_SIZE}
         />
       }
       label={label}
@@ -81,7 +78,7 @@ const PathChip = ({
     <EntryChip entry={entry} label={label} />
   ) : (
     <Chip
-      icon={<EntryIcon kind="other" token={null} size={ICON_SIZE} />}
+      icon={<EntryIcon kind="other" token={null} size={CHIP_ICON_SIZE} />}
       label={label}
       unresolved={isError ? MISSING : undefined}
     />
@@ -96,7 +93,7 @@ const ChatChip = ({ id, label }: { readonly id: string; readonly label: ReactNod
   });
   return (
     <Chip
-      icon={<Icon icon={BubbleChatIcon} size={ICON_SIZE} className="text-subtle" />}
+      icon={<Icon icon={BubbleChatIcon} size={CHIP_ICON_SIZE} className="text-subtle" />}
       label={label}
       link={chat && chatLink(chat)}
       unresolved={isSuccess && !chat ? MISSING : undefined}

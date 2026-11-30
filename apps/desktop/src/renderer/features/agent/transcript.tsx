@@ -1,4 +1,12 @@
-import type { Chat, ChatMessage, ChatQueue, Draft, FileId } from "@starlight/client";
+import {
+  type Chat,
+  type ChatMessage,
+  type ChatQueue,
+  type Draft,
+  type FileId,
+  imagesIn,
+} from "@starlight/client";
+import type { RenderLink } from "@starlight/markdown";
 import { ScrollArea } from "@starlight/ui";
 import { elementScroll, observeElementRect, useVirtualizer, type Virtualizer } from "@tanstack/react-virtual";
 import { memo, type Ref, useEffect, useImperativeHandle, useLayoutEffect, useRef, useState } from "react";
@@ -11,7 +19,7 @@ import { generatedImages } from "./generated-image.tsx";
 import { Message } from "./message.tsx";
 import { pictureEmbeds } from "./picture-embed.tsx";
 import { QueuedMessageActions, QueuePaused, type ReturnedMessage } from "./queued-message.tsx";
-import { sentImages } from "./sent-image.tsx";
+import { sentImageLinks, SentImages } from "./sent-image.tsx";
 import { TranscriptToggle } from "./use-transcript-panel.ts";
 
 const ESTIMATED_MESSAGE_HEIGHT = 120;
@@ -52,6 +60,14 @@ const Row = memo(
     onEdit,
   }: RowProps) => {
     const openImage = (image: FileId) => onOpen({ _tag: "Image", image });
+    const sent = {
+      chatId,
+      images: message.role === "user" ? imagesIn(message.parts) : [],
+      onOpen: openImage,
+    };
+    const renderSentImage = sentImageLinks(sent);
+    const renderReference = referenceLinks(workingProjectId).render;
+    const renderLink: RenderLink = (link) => renderSentImage(link) ?? renderReference(link);
     return (
       <>
         <Message
@@ -65,13 +81,10 @@ const Row = memo(
               <QueuedMessageActions chatId={chatId} message={message} replying={replying} onEdit={onEdit} />
             ) : null
           }
-          renderLink={referenceLinks(workingProjectId).render}
+          images={sent.images.length > 0 ? <SentImages {...sent} /> : null}
+          renderLink={renderLink}
           renderEmbed={pictureEmbeds(workingProjectId)}
-          renderImage={
-            message.role === "user"
-              ? sentImages(chatId, openImage)
-              : generatedImages(chatId, projectId, openImage)
-          }
+          renderImage={generatedImages(chatId, projectId, openImage)}
         />
         {pending ? null : <EditedFiles message={message} onOpen={onOpen} />}
         {retryable ? <RetrySetupButton chatId={chatId} /> : null}

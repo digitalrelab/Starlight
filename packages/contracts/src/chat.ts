@@ -57,6 +57,16 @@ export const ChatPrompt = Schema.Struct({
 );
 export type ChatPrompt = typeof ChatPrompt.Type;
 
+const INLINE_LINK = /\[((?:\\.|[^\]\\])*)\]\([^)\s]*\)/g;
+
+export const promptTitle = (text: string, imageCount: number) => {
+  const line = (text.trim().split("\n", 1)[0] ?? "").replace(INLINE_LINK, (_, label: string) =>
+    label.replace(/\\(.)/g, "$1"),
+  );
+  if (line !== "" || imageCount === 0) return line;
+  return imageCount === 1 ? "Image" : "Images";
+};
+
 export const ImageState = Schema.Union([
   Schema.TaggedStruct("Generating", {}),
   Schema.TaggedStruct("Ready", { file: FileId }),

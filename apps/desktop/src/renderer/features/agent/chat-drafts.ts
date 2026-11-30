@@ -1,7 +1,9 @@
+import { promptTitle } from "@starlight/client";
 import { type Store, useStore } from "@starlight/store";
 import { useEffect, useEffectEvent, useRef } from "react";
 import { anyString, defineStored, defineStoredFamily, json } from "#renderer/lib/storage.ts";
 import { deleteDraftImages, draftImageIds, type DraftImageList } from "./draft-images.ts";
+import { toSentText } from "./image-references.ts";
 
 export interface ChatDraft extends DraftImageList {
   readonly text: Store<string>;
@@ -71,8 +73,11 @@ export const useHasDraft = (chatId: string) => {
   return hasText || hasImages;
 };
 
-export const useDraftTitle = (chatId: string) =>
-  useStore(draftText(chatId), (text) => text.trim().split("\n", 1)[0] ?? "");
+export const useDraftTitle = (chatId: string) => {
+  const { text, images } = chatDraft(chatId);
+  const ids = useStore(images);
+  return useStore(text, (value) => promptTitle(toSentText(value, ids), ids.length));
+};
 
 export const useDraftChats = () => useStore(draftChats);
 

@@ -4,12 +4,14 @@ import type { ChatPrompt } from "@starlight/client";
 import { MarkdownEditor } from "@starlight/markdown/editor";
 import { useStore } from "@starlight/store";
 import { Icon, IconButton, ScrollArea } from "@starlight/ui";
-import { type ReactNode, type Ref, useImperativeHandle, useState, useTransition } from "react";
+import { type ReactNode, type Ref, useImperativeHandle, useRef, useState, useTransition } from "react";
 import { useFollowLink } from "#renderer/features/references/use-follow-link.ts";
 import { useMentions } from "#renderer/features/references/use-mentions.tsx";
 import { changeDraftLater, type ChatDraft, returnToDraft } from "./chat-drafts.ts";
 import { ComposerImages } from "./composer-images.tsx";
 import { deleteDraftImages, readDraftImages, saveDraftImages, useDraftImages } from "./draft-images.ts";
+import { referencesTo, toSentText, withoutReferencesTo } from "./image-references.ts";
+import { useImageReferences } from "./use-image-references.tsx";
 
 const STOP_ICON_SIZE = 12;
 const STOP_SHORTCUT = ["Escape"];
@@ -50,10 +52,18 @@ export const Composer = ({
   const [generation, setGeneration] = useState(0);
   const [pending, setPending] = useState(false);
   const [adding, startAdding] = useTransition();
+  const lastAdded = useRef(Promise.resolve(""));
   const [error, setError] = useState<string | null>(null);
-  const mentions = useMentions({ projectId, relativeTo: projectBase(projectId) }, workingProjectId);
+  const references = useImageReferences(images);
+  const mentions = useMentions(
+    { projectId, relativeTo: projectBase(projectId) },
+    workingProjectId,
+    references.choices,
+  );
   const followLink = useFollowLink(projectBase(workingProjectId));
-  const blank = text.trim() === "" && !images?.length;
+  const imageIds = images?.map(({ id }) => id) ?? [];
+  const sentText = toSentText(text, imageIds);
+  const blank = sentText === "" && imageIds.length === 0;
   const ready = images !== null && !blank && !pending && !adding;
 
   const recreateEditor = () => setGeneration((count) => count + 1);
@@ -61,7 +71,6 @@ export const Composer = ({
 
   const submit = () => {
     if (!ready) return;
-    const ids = images.map(({ id }) => id);
     const changeLater = changeDraftLater(draft);
     setPending(true);
     setError(null);
@@ -69,10 +78,10 @@ export const Composer = ({
     draft.images.set([]);
     recreateEditor();
     readDraftImages(images)
-      .then((contents) => onSubmit({ text: text.trim(), images: contents }))
-      .then(() => deleteDraftImages(ids))
+      .then((contents) => onSubmit({ text: sentText, images: contents }))
+      .then(() => deleteDraftImages(imageIds))
       .catch((cause: unknown) => {
-        changeLater(ids, () => returnToDraft(draft, text, ids));
+        changeLater(imageIds, () => returnToDraft(draft, text, imageIds));
         recreateEditor();
         setError(messageOf(cause));
       })
@@ -82,16 +91,25 @@ export const Composer = ({
   const addImages = (files: ReadonlyArray<File>) => {
     const changeLater = changeDraftLater(draft);
     setError(null);
-    startAdding(() =>
-      saveDraftImages(draft, files)
-        .then((ids) => changeLater(ids, () => draft.images.set([...draft.images.get(), ...ids])))
-        .catch((cause: unknown) => setError(messageOf(cause))),
-    );
+    const added = lastAdded.current
+      .then(() => saveDraftImages(draft, files))
+      .then((ids) => {
+        changeLater(ids, () => draft.images.set([...draft.images.get(), ...ids]));
+        return referencesTo(ids, draft.images.get());
+      })
+      .catch((cause: unknown) => {
+        setError(messageOf(cause));
+        return "";
+      });
+    lastAdded.current = added;
+    startAdding(async () => void (await added));
+    return added;
   };
 
   const removeImage = (removed: string) => {
     setError(null);
     draft.images.set(draft.images.get().filter((id) => id !== removed));
+    draft.text.set(withoutReferencesTo(removed, draft.text.get()));
     deleteDraftImages([removed]);
   };
 
@@ -114,7 +132,7 @@ export const Composer = ({
             className="min-h-12 chat-text"
             placeholder={placeholder}
             autoFocus={autoFocus || generation > 0}
-            extensions={mentions.extension}
+            extensions={[mentions.extension, references.extension]}
             onChange={(read) => draft.text.set(read())}
             onPasteFiles={addImages}
             onSubmit={submit}
@@ -123,6 +141,7 @@ export const Composer = ({
           />
         </ScrollArea>
         {mentions.element}
+        {references.element}
         <div className="flex items-center justify-end gap-1">
           {actions}
           {onStop ? (

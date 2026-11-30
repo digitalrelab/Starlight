@@ -1,0 +1,40 @@
+import { imageKeyOf, imageLabel, imageUrl } from "@starlight/client";
+import { type HostedLink, mentionChips } from "@starlight/markdown/editor";
+import { useState } from "react";
+import { LinkPortals } from "#renderer/features/editor/link-portals.tsx";
+import { ThumbnailIcon } from "#renderer/features/files/entry-icon.tsx";
+import type { MentionChoice } from "#renderer/features/references/use-mentions.tsx";
+import type { DraftImage } from "./draft-images.ts";
+import { ImageChip } from "./image-chip.tsx";
+import { REMOVED_IMAGE } from "./image-references.ts";
+
+const CHOICE_ICON_SIZE = 16;
+
+const isImageUrl = (url: string) => imageKeyOf(url) !== undefined;
+
+const choiceOf = ({ id, url }: DraftImage, index: number): MentionChoice => ({
+  key: id,
+  url: imageUrl(id),
+  group: "Images",
+  leading: <ThumbnailIcon kind="image" src={url} size={CHOICE_ICON_SIZE} />,
+  label: imageLabel(index),
+});
+
+export const useImageReferences = (images: ReadonlyArray<DraftImage> | null) => {
+  const [{ extension, hosts }] = useState(() => mentionChips(isImageUrl));
+  const render = ({ url, label }: HostedLink) => {
+    if (!images) return <ImageChip label={label} />;
+    const index = images.findIndex(({ id }) => id === imageKeyOf(url));
+    const image = images[index];
+    return image ? (
+      <ImageChip label={imageLabel(index)} url={image.url} />
+    ) : (
+      <ImageChip label={REMOVED_IMAGE} removed />
+    );
+  };
+  return {
+    extension,
+    element: <LinkPortals hosts={hosts} render={render} />,
+    choices: images?.map(choiceOf),
+  };
+};

@@ -2,7 +2,7 @@ import type { ChatMessage, MessagePart } from "@starlight/client";
 import { Markdown } from "@starlight/markdown";
 import { useStore } from "@starlight/store";
 import { cn } from "@starlight/ui";
-import { Fragment, type ReactNode } from "react";
+import type { ReactNode } from "react";
 import { renderReference } from "#renderer/features/references/reference-link.tsx";
 import { Activity } from "./activity.tsx";
 import type { RenderImage } from "./chat-image.ts";
@@ -118,27 +118,20 @@ const Reply = ({ id, parts, pending, ...renderers }: ReplyProps) => {
   );
 };
 
-interface QuestionProps extends Pick<ReplyRenderers, "renderLink" | "renderImage"> {
+interface QuestionProps extends Pick<ReplyRenderers, "renderLink"> {
   readonly parts: ReadonlyArray<MessagePart>;
   readonly queued: boolean;
+  readonly images: ReactNode;
   readonly actions: ReactNode;
 }
 
-const Question = ({ parts, queued, actions, renderLink, renderImage }: QuestionProps) => {
+const Question = ({ parts, queued, images, actions, renderLink }: QuestionProps) => {
   const text = textOf(parts);
-  const images = parts.filter((part) => part._tag === "Image");
   return (
     <div className="group/message flex flex-col items-end gap-1">
-      {images.length > 0 ? (
-        <div
-          className={cn(
-            "flex max-w-[80%] flex-wrap justify-end gap-2 transition-opacity not-last:mb-1",
-            queued && "opacity-60",
-          )}
-        >
-          {images.map(({ id, state }) => (
-            <Fragment key={id}>{renderImage?.(state)}</Fragment>
-          ))}
+      {images ? (
+        <div className={cn("max-w-[80%] transition-opacity not-last:mb-1", queued && "opacity-60")}>
+          {images}
         </div>
       ) : null}
       {text === "" ? null : (
@@ -159,6 +152,7 @@ const Question = ({ parts, queued, actions, renderLink, renderImage }: QuestionP
 interface MessageProps extends Pick<ChatMessage, "id" | "role" | "parts">, Partial<ReplyRenderers> {
   readonly pending?: boolean;
   readonly queued?: boolean;
+  readonly images?: ReactNode;
   readonly actions?: ReactNode;
 }
 
@@ -168,18 +162,13 @@ export const Message = ({
   parts,
   pending = false,
   queued = false,
+  images,
   actions,
   renderLink = renderReference,
   ...renderers
 }: MessageProps) =>
   role === "user" ? (
-    <Question
-      parts={parts}
-      queued={queued}
-      actions={actions}
-      renderLink={renderLink}
-      renderImage={renderers.renderImage}
-    />
+    <Question parts={parts} queued={queued} images={images} actions={actions} renderLink={renderLink} />
   ) : (
     <Reply id={id} parts={parts} pending={pending} renderLink={renderLink} {...renderers} />
   );

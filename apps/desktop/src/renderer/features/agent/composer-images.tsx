@@ -1,6 +1,8 @@
 import { Cancel01Icon } from "@hugeicons-pro/core-stroke-rounded";
+import { imageLabel } from "@starlight/client";
 import { Icon, IconButton } from "@starlight/ui";
 import type { DraftImage } from "./draft-images.ts";
+import { ImageNumber } from "./image-number.tsx";
 
 const REMOVE_ICON_SIZE = 12;
 
@@ -15,15 +17,16 @@ export const ComposerImages = ({ images, onRemove }: Props) => (
       <li key={id} className="group/image relative size-16">
         <img
           src={url}
-          alt={`Image ${index + 1}`}
+          alt={imageLabel(index)}
           decoding="async"
           draggable={false}
           className="size-full rounded-md border border-default object-cover"
         />
+        <ImageNumber index={index} />
         <IconButton
           type="button"
           icon={<Icon icon={Cancel01Icon} size={REMOVE_ICON_SIZE} />}
-          label="Remove"
+          label={`Remove ${imageLabel(index)}`}
           className="absolute -top-1.5 -right-1.5 size-control-xs bg-surface-overlay opacity-0 shadow-float group-hover/image:opacity-100 focus-visible:opacity-100 highlighted:bg-surface-overlay"
           onMouseDown={(event) => event.preventDefault()}
           onClick={() => onRemove(id)}

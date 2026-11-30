@@ -6,6 +6,7 @@ import { useStarlight } from "#renderer/lib/context.ts";
 import { chatDraft } from "./chat-drafts.ts";
 import { useReadChatImage } from "./chat-image.ts";
 import { deleteDraftImages, saveDraftImages } from "./draft-images.ts";
+import { toDraftText } from "./image-references.ts";
 import { textOf } from "./message-text.ts";
 
 export interface ReturnedMessage {
@@ -36,7 +37,7 @@ export const QueuedMessageActions = ({ chatId, message, replying, onEdit }: Acti
     ...removal,
     onMutate: copyImages,
     onSuccess: (removed, _, imageIds) => {
-      if (removed) onEdit({ text: textOf(parts), imageIds });
+      if (removed) onEdit({ text: toDraftText(textOf(parts), imageIds), imageIds });
       else deleteDraftImages(imageIds);
     },
     onError: (_error, _id, imageIds = []) => deleteDraftImages(imageIds),

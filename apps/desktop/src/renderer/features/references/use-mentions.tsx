@@ -27,10 +27,10 @@ import {
   type TriggerOption,
 } from "#renderer/features/editor/trigger-menu.tsx";
 
-const GROUPS = ["Folders", "Files", "Chats"] as const;
+const GROUPS = ["Folders", "Files", "Chats"];
+const NONE: ReadonlyArray<MentionChoice> = [];
 
-interface MentionChoice extends TriggerOption {
-  readonly group: (typeof GROUPS)[number];
+export interface MentionChoice extends TriggerOption {
   readonly url: string;
 }
 
@@ -47,21 +47,32 @@ const choicesOf = (matches: ReadonlyArray<ReferenceMatch>): ReadonlyArray<Mentio
     ...matches.flatMap((match) => (match._tag === "Chat" ? [chatChoice(match)] : [])),
   ].toSorted((a, b) => groupRank(a) - groupRank(b));
 
-const useMentionChoices = (query: string, scope: ReferenceScope): Resolution<MentionChoice> => {
+const useMentionChoices = (
+  query: string,
+  scope: ReferenceScope,
+  pinned: ReadonlyArray<MentionChoice>,
+): Resolution<MentionChoice> => {
   const { matches, settled } = useReferenceSearch(query, scope);
-  return { choices: choicesOf(matches), settled };
+  const sought = query.toLowerCase();
+  const found = pinned.filter(({ label }) => label.toLowerCase().includes(sought));
+  return { choices: [...found, ...choicesOf(matches)], settled };
 };
 
 interface MentionMenuProps {
   readonly active: ActiveTrigger<MentionChoice>;
   readonly scope: ReferenceScope;
+  readonly pinned: ReadonlyArray<MentionChoice>;
 }
 
-const MentionMenu = ({ active, scope }: MentionMenuProps) => (
-  <TriggerMenu active={active} resolution={useMentionChoices(active.query.trim(), scope)} />
+const MentionMenu = ({ active, scope, pinned }: MentionMenuProps) => (
+  <TriggerMenu active={active} resolution={useMentionChoices(active.query.trim(), scope, pinned)} />
 );
 
-export const useMentions = (scope: ReferenceScope, linkedProjectId: string | null = null) => {
+export const useMentions = (
+  scope: ReferenceScope,
+  linkedProjectId: string | null = null,
+  pinned: ReadonlyArray<MentionChoice> = NONE,
+) => {
   const queryClient = useQueryClient();
   const { queries } = useStarlight();
   const [source] = useState<TriggerSource<MentionChoice>>(() => ({
@@ -81,7 +92,7 @@ export const useMentions = (scope: ReferenceScope, linkedProjectId: string | nul
     element: (
       <>
         <OpenTrigger store={trigger.store}>
-          {(active) => <MentionMenu active={active} scope={scope} />}
+          {(active) => <MentionMenu active={active} scope={scope} pinned={pinned} />}
         </OpenTrigger>
         <LinkPortals hosts={chips.hosts} render={links.render} />
       </>

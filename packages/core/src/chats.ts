@@ -10,6 +10,7 @@ import {
   type EntryRef,
   type FileId,
   type Hunk,
+  imageLabel,
   imagesIn,
   type MessagePart,
   type ApprovalAnswer,
@@ -29,7 +30,9 @@ import {
   ModelUnavailable,
   type ProjectId,
   type ProjectNotFound,
+  promptTitle,
   type RemovedChats,
+  replaceImageReferences,
   type SecretValues,
   type SettledChatStatus,
   type StepTitle,
@@ -85,16 +88,6 @@ const READ_CONCURRENCY = 4;
 const UNSAVED = "This reply isn't saved yet. Starlight will keep trying.";
 const IMAGE_UNSAVED = "Starlight couldn't save this image.";
 const IMAGE_UNFINISHED = "This image wasn't finished.";
-
-const INLINE_LINK = /\[((?:\\.|[^\]\\])*)\]\([^)\s]*\)/g;
-
-const titleFrom = ({ text, images }: ChatPrompt) => {
-  if (text === "") return images.length === 1 ? "Image" : "Images";
-  const line = (text.trim().split("\n")[0] ?? "").replace(INLINE_LINK, (_, label: string) =>
-    label.replace(/\\(.)/g, "$1"),
-  );
-  return shorten(line, TITLE_LENGTH);
-};
 
 const appendChange = (changes: Array<DraftChange>, change: DraftChange) => {
   const last = changes.at(-1);
@@ -187,13 +180,14 @@ const changeOf = (
   }
 };
 
+const textContent = (text: string): AgentContent => ({ _tag: "Text", text });
+
 const partsOf = (text: string, images: ReadonlyArray<FileId>): ReadonlyArray<MessagePart> => [
   ...images.map((file): MessagePart => ({ _tag: "Image", id: file, state: { _tag: "Ready", file } })),
   ...(text === "" ? [] : [{ _tag: "Text" as const, text }]),
 ];
 
-const userPartsIn = (messages: ReadonlyArray<ChatMessage>) =>
-  messages.filter(({ role }) => role === "user").flatMap(({ parts }) => parts);
+const fromUser = (messages: ReadonlyArray<ChatMessage>) => messages.filter(({ role }) => role === "user");
 
 const countMarked = (hunks: ReadonlyArray<Hunk>, mark: "+" | "-") =>
   Arr.reduce(hunks, 0, (total, hunk) => total + Arr.countBy(hunk, (line) => line.startsWith(mark)));
@@ -420,21 +414,26 @@ export class Chats extends Context.Service<
         return { ...stored, chat: { ...chat, workingProjectId } };
       });
 
-      const contentFrom = (chatId: ChatId, parts: ReadonlyArray<MessagePart>) =>
-        Effect.all(
-          parts.flatMap((part): ReadonlyArray<Effect.Effect<AgentContent>> =>
-            part._tag === "Text"
-              ? [Effect.succeed(part)]
-              : imagesIn([part]).map((image) => images.readForAgent(chatId, image)),
-          ),
-          { concurrency: READ_CONCURRENCY },
-        );
+      const contentOf = (
+        chatId: ChatId,
+        { parts }: ChatMessage,
+      ): ReadonlyArray<Effect.Effect<AgentContent>> => [
+        ...imagesIn(parts).flatMap((image, index) => [
+          Effect.succeed(textContent(`${imageLabel(index)}:`)),
+          images.readForAgent(chatId, image),
+        ]),
+        ...parts.flatMap((part) =>
+          part._tag === "Text"
+            ? [Effect.succeed(textContent(replaceImageReferences(part.text, (_, label) => label)))]
+            : [],
+        ),
+      ];
 
       const respond = (
         { chat, session }: PreparedChat,
         driver: AgentProviderDriver,
         replyId: string,
-        parts: ReadonlyArray<MessagePart>,
+        messages: ReadonlyArray<ChatMessage>,
         model: ModelChoice,
       ) => {
         const { id, workingProjectId } = chat;
@@ -460,7 +459,10 @@ export class Chats extends Context.Service<
             workingProjectId,
             directory: Option.map(workspace, ({ directory }) => directory),
           });
-          const prompt = yield* contentFrom(id, parts);
+          const prompt = yield* Effect.all(
+            messages.flatMap((each) => contentOf(id, each)),
+            { concurrency: READ_CONCURRENCY },
+          );
           yield* driver.respond({ prompt, session, model, toolkit, workspace }).pipe(
             Stream.groupedWithin(BATCH_SIZE, BATCH_WINDOW),
             Stream.runForEach((events) =>
@@ -487,12 +489,12 @@ export class Chats extends Context.Service<
         stored: StoredChat,
         driver: AgentProviderDriver,
         replyId: string,
-        parts: ReadonlyArray<MessagePart>,
+        messages: ReadonlyArray<ChatMessage>,
         model: ModelChoice,
       ) => {
         const { id } = stored.chat;
         return prepare(stored).pipe(
-          Effect.flatMap((prepared) => respond(prepared, driver, replyId, parts, model)),
+          Effect.flatMap((prepared) => respond(prepared, driver, replyId, messages, model)),
           Effect.raceFirst(saveWhileUnfinished(id)),
           Effect.andThen(finish(id, model.provider, null)),
           Effect.andThen(
@@ -518,12 +520,12 @@ export class Chats extends Context.Service<
         stored: StoredChat,
         driver: AgentProviderDriver,
         model: ModelChoice,
-        begin: (draft: Draft) => Effect.Effect<ReadonlyArray<MessagePart>, never, CurrentActor>,
+        begin: (draft: Draft) => Effect.Effect<ReadonlyArray<ChatMessage>, never, CurrentActor>,
       ) {
         const chatId = stored.chat.id;
         const draft: Draft = { id: yield* ids.next, revision: 0, parts: [] };
         drafts.set(chatId, draft);
-        const parts = yield* saveUnsaved(chatId).pipe(
+        const messages = yield* saveUnsaved(chatId).pipe(
           Effect.andThen(begin(draft)),
           Effect.tap(listChanged),
           Effect.onError(() => {
@@ -531,7 +533,7 @@ export class Chats extends Context.Service<
             return listChanged;
           }),
         );
-        yield* FiberMap.run(turns, chatId, takeTurn(stored, driver, draft.id, parts, model));
+        yield* FiberMap.run(turns, chatId, takeTurn(stored, driver, draft.id, messages, model));
         return { ...stored.chat, model: model.model, effort: model.effort };
       });
 
@@ -552,7 +554,7 @@ export class Chats extends Context.Service<
             yield* audit.record({ actor: yield* CurrentActor, action: "SendMessage", target: chatId });
             yield* publish(chatId, { _tag: "MessageChanged", message: prompt });
             yield* publish(chatId, { _tag: "DraftStarted", draft });
-            return Option.isSome(stored.session) ? parts : userPartsIn(yield* store.messages(chatId));
+            return Option.isSome(stored.session) ? [prompt] : fromUser(yield* store.messages(chatId));
           }),
         );
 
@@ -707,7 +709,12 @@ export class Chats extends Context.Service<
             projectId,
             Effect.gen(function* () {
               yield* projects.get(projectId);
-              const stored = yield* store.create({ projectId, base, model, title: titleFrom(prompt) });
+              const stored = yield* store.create({
+                projectId,
+                base,
+                model,
+                title: shorten(promptTitle(prompt.text, prompt.images.length), TITLE_LENGTH),
+              });
               const { id } = stored.chat;
               const composed = compose(id, prompt).pipe(
                 Effect.onError(() =>
@@ -796,7 +803,7 @@ export class Chats extends Context.Service<
                   if (last?.role === "assistant") yield* store.removeMessage(last.id);
                   yield* audit.record({ actor: yield* CurrentActor, action: "RetrySetup", target: id });
                   yield* publishSnapshot(id);
-                  return userPartsIn(messages);
+                  return fromUser(messages);
                 }),
               );
             }),
