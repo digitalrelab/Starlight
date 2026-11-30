@@ -18,6 +18,8 @@ import {
   type ChatMessage,
   type ChatNamingFailure,
   type ChatPrompt,
+  type ComparedFile,
+  type Comparison,
   type CreatableKind,
   type Entry,
   type EntryIdentity,
@@ -66,6 +68,8 @@ export type FilterRequest = Omit<FilterQuery, "cursor" | "limit">;
 const FILTERED_PAGE_SIZE = 200;
 
 const PROCESS_OUTPUT_INTERVAL_MS = 1000;
+
+const FILE_DIFF_LIFETIME_MS = 60_000;
 
 const directoriesKey = ["directory"] as const;
 
@@ -256,6 +260,21 @@ const createQueries = (client: StarlightClient) => ({
     queryOptions<Repository | null>({
       queryKey: ["repository", projectId, entryKey(directory)],
       queryFn: skipToken,
+    }),
+
+  comparison: (projectId: string, directory: EntryRef | null) =>
+    queryOptions<Comparison | null>({
+      queryKey: ["comparison", projectId, directory && entryKey(directory)],
+      queryFn: skipToken,
+    }),
+
+  fileDiff: (projectId: string, directory: EntryRef, { ref, version }: ComparedFile, from: string) =>
+    queryOptions({
+      queryKey: ["fileDiff", projectId, entryKey(directory), entryKey(ref), version],
+      queryFn: ({ signal }) => client.comparisons.diff(projectId, directory, ref, from, signal),
+      staleTime: Infinity,
+      gcTime: FILE_DIFF_LIFETIME_MS,
+      structuralSharing: false,
     }),
 
   repositories: (projectId: string) =>
@@ -866,6 +885,10 @@ const createSubscriptions = (client: StarlightClient, queryClient: QueryClient, 
   repository: (projectId: string, directory: EntryRef) =>
     client.repositories.watch(projectId, directory, (repository) =>
       queryClient.setQueryData(queries.repository(projectId, directory).queryKey, repository),
+    ),
+  comparison: (projectId: string, directory: EntryRef) =>
+    client.comparisons.watch(projectId, directory, (comparison) =>
+      queryClient.setQueryData(queries.comparison(projectId, directory).queryKey, comparison),
     ),
   media: (projectId: string, directory: EntryRef) =>
     client.media.process(projectId, directory, (updates) => {

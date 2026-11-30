@@ -1,10 +1,17 @@
-import { type ChatMessage, type EditedFile, entryKey, entryName, fileKindOf } from "@starlight/client";
+import {
+  type ChatMessage,
+  type EditedFile,
+  entryKey,
+  entryName,
+  fileKindOf,
+  sumLineTotals,
+} from "@starlight/client";
 import { cn, PanelCard, rowStyle } from "@starlight/ui";
+import { LineCounts } from "#renderer/features/diffs/line-counts.tsx";
 import { KindIcon } from "#renderer/features/files/kind-icon.tsx";
 import type { ChatEditsItem } from "#renderer/features/navigation/chat-links.ts";
 import { formatCount } from "#renderer/lib/format.ts";
-import { editedFilesIn, totalsOf } from "./edited-files-in.ts";
-import { LineCounts } from "./line-counts.tsx";
+import { editedFilesIn } from "./edited-files-in.ts";
 import { useTranscriptPanel } from "./use-transcript-panel.ts";
 
 interface FileRowProps {
@@ -50,7 +57,7 @@ const FilesCard = ({ messageId, files, onOpen }: CardProps) => {
       title={`Edited ${formatCount(files.length, "file")}`}
       aside={
         <span className="px-1">
-          <LineCounts {...totalsOf(files)} />
+          <LineCounts {...sumLineTotals(files)} />
         </span>
       }
       className="-mx-chat-gutter mt-chat-tight px-3"
