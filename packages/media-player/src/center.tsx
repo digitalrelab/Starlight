@@ -59,23 +59,23 @@ const Disc = ({ face, isVisible }: { readonly face: Face; readonly isVisible: bo
   );
 };
 
-export const Center = ({
-  failure,
-  className,
-}: {
-  readonly failure: ReactNode;
-  readonly className?: string;
-}) => {
-  const { status, echo } = usePlayer();
+export const Center = ({ failure }: { readonly failure: ReactNode }) => {
+  const { status, echo, compact } = usePlayer();
   const shown = useDelayedLoading(status);
   const face = shown === null ? null : (FACES[shown] ?? null);
   const lingering = useLingeringFace(face);
+  const failed = shown === "failed";
 
   return (
-    <div className={cn("pointer-events-none grid place-items-center *:col-start-1 *:row-start-1", className)}>
-      {shown === "failed" ? (
+    <div
+      className={cn(
+        "pointer-events-none absolute inset-0 grid place-items-center *:col-start-1 *:row-start-1",
+        compact && !failed && "bottom-floating-bar",
+      )}
+    >
+      {failed ? (
         <div className="flex flex-col items-center gap-3 text-subtle">{failure}</div>
-      ) : (
+      ) : compact ? null : (
         <Disc face={lingering} isVisible={face !== null} />
       )}
       <EchoView echo={echo} />
