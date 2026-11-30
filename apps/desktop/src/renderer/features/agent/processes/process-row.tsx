@@ -1,15 +1,8 @@
-import { StopIcon } from "@hugeicons-pro/core-solid-rounded";
-import { Cancel01Icon, CommandLineIcon } from "@hugeicons-pro/core-stroke-rounded";
 import type { AgentProcess } from "@starlight/client";
-import { buttonStyle, cn, IconButton, Popover, PopoverContent, PopoverTrigger } from "@starlight/ui";
-import { useMutation } from "@tanstack/react-query";
-import { useStarlight } from "#renderer/lib/context.ts";
-import { formatSpan, MINUTE_MS } from "#renderer/lib/format.ts";
+import { buttonStyle, cn } from "@starlight/ui";
 import { reveal } from "#renderer/lib/hidden-characters.ts";
-import { useNow } from "#renderer/lib/use-now.ts";
-import { ProcessOutput } from "./process-output.tsx";
-
-const Uptime = ({ since }: { readonly since: number }) => formatSpan(useNow(MINUTE_MS) - since);
+import { ProcessActions } from "./process-actions.tsx";
+import { Uptime } from "./uptime.tsx";
 
 interface Props {
   readonly chatId: string;
@@ -32,58 +25,19 @@ const Detail = ({ process: { status, startedAt } }: Pick<Props, "process">) => {
 };
 
 export const ProcessRow = ({ chatId, process }: Props) => {
-  const { id, command, status } = process;
-  const name = reveal(process.name);
-  const { mutations } = useStarlight();
-  const stop = useMutation({
-    ...mutations.stopProcess(chatId),
-    meta: { failure: `Couldn’t stop ${name}` },
-  });
-  const dismiss = useMutation({
-    ...mutations.dismissProcess(chatId),
-    meta: { failure: `Couldn’t dismiss ${name}` },
-  });
-
+  const { name, command, status } = process;
   return (
     <li className="flex flex-col gap-1.5">
       <div className="flex items-center gap-1">
         <div className="mr-auto flex min-w-0 flex-col">
           <span title={reveal(command)} className="truncate">
-            {name}
+            {reveal(name)}
           </span>
           <span className={cn("text-sm", status._tag === "Failed" ? "text-danger" : "text-subtle")}>
             <Detail process={process} />
           </span>
         </div>
-        <Popover>
-          <PopoverTrigger
-            render={<IconButton size="sm" icon={CommandLineIcon} label={`Show ${name}’s output`} />}
-          />
-          <PopoverContent
-            align="end"
-            aria-label={`${name}’s output`}
-            className="max-h-[min(30rem,var(--available-height))] w-[min(36rem,var(--available-width))] gap-3"
-          >
-            <ProcessOutput chatId={chatId} process={process} />
-          </PopoverContent>
-        </Popover>
-        {status._tag === "Failed" ? (
-          <IconButton
-            size="sm"
-            icon={Cancel01Icon}
-            label={`Dismiss ${name}`}
-            disabled={dismiss.isPending}
-            onClick={() => dismiss.mutate(id)}
-          />
-        ) : (
-          <IconButton
-            size="sm"
-            icon={StopIcon}
-            label={`Stop ${name}`}
-            disabled={stop.isPending || status._tag === "Stopping"}
-            onClick={() => stop.mutate(id)}
-          />
-        )}
+        <ProcessActions chatId={chatId} process={process} />
       </div>
       {status._tag === "Running" && status.ports.length > 0 ? (
         <div className="flex flex-wrap gap-1">

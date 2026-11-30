@@ -1,25 +1,42 @@
 import type { MessagePart } from "@starlight/client";
-import { cn } from "@starlight/ui";
+import { Button, cn } from "@starlight/ui";
 import { reveal } from "#renderer/lib/hidden-characters.ts";
+import { OutputPopover } from "./output-popover.tsx";
 
-type Part = Extract<MessagePart, { readonly _tag: "ProcessEnded" }>;
+export type ProcessEndedPart = Extract<MessagePart, { readonly _tag: "ProcessEnded" }>;
 
-const textOf = ({ name, ending }: Part) => {
-  const shown = reveal(name);
+const textOf = ({ kind, ending }: ProcessEndedPart, name: string) => {
   switch (ending._tag) {
     case "Stopped":
-      return `You stopped ${shown}`;
+      return `You stopped ${name}`;
     case "Finished":
-      return `${shown} finished`;
+      return `${name} ${kind === "server" ? "stopped" : "finished"}`;
     case "Failed":
-      return `${shown} ended unexpectedly. ${ending.message}`;
+      return `${name} ${kind === "server" ? "crashed" : "failed"}`;
     case "Interrupted":
-      return `${shown} stopped because Starlight closed`;
+      return `${name} stopped when Starlight closed`;
   }
 };
 
-export const ProcessEnded = ({ part }: { readonly part: Part }) => (
-  <p className={cn("text-sm", part.ending._tag === "Failed" ? "text-danger" : "text-subtle")}>
-    {textOf(part)}
-  </p>
-);
+interface Props {
+  readonly chatId: string;
+  readonly part: ProcessEndedPart;
+}
+
+export const ProcessEnded = ({ chatId, part }: Props) => {
+  const { id, ending } = part;
+  const name = reveal(part.name);
+  return (
+    <div className="flex min-h-control-sm items-center gap-1 text-sm text-subtle">
+      <span className={cn("truncate", ending._tag === "Failed" && "text-danger")}>{textOf(part, name)}</span>
+      {ending._tag === "Interrupted" ? null : (
+        <OutputPopover
+          chatId={chatId}
+          id={id}
+          name={name}
+          trigger={<Button className="h-control-sm px-2 text-sm text-subtle">Output</Button>}
+        />
+      )}
+    </div>
+  );
+};

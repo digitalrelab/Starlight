@@ -1,4 +1,4 @@
-import type { AgentCommand } from "@starlight/contracts";
+import { type AgentCommand, ProcessKind } from "@starlight/contracts";
 import { Effect, Option, Schema } from "effect";
 import { Approvals } from "#agent-access/approvals.ts";
 import { CurrentActor } from "#ports.ts";
@@ -74,8 +74,12 @@ export const makeProcessTools = Effect.gen(function* () {
   return [
     tool(
       "start_process",
-      `Start a command that keeps running, like a dev server or watcher, or that could take over ${COMMAND_TIMEOUT}, like a long build. The user sees it beside the chat with its open ports and output, and can stop it there. It keeps running after your reply, until you or the user stops it, the chat is deleted or Starlight quits. Check get_processes first, so you don't start the same thing twice. If the user stopped it, only start it again if they ask. The command runs in zsh without the user's startup files or any input. Keep it in the foreground: when it exits, Starlight stops anything it left running. If it needs secrets, use secretRequest. ${SECRET_HANDLING}`,
+      `Start a server, or a task that could take over ${COMMAND_TIMEOUT}. The user can see its output and stop it. It can keep running after your reply, but stops if the chat is deleted or Starlight quits. Don't wait for a task: end your reply, and Starlight will tell you when it ends. Check get_processes first, so you don't start the same thing twice. If the user stopped it, only start it again if they ask. The command runs in zsh without the user's startup files or any input. Keep it in the foreground: when it exits, Starlight stops anything it left running. If it needs secrets, use secretRequest. ${SECRET_HANDLING}`,
       Schema.Struct({
+        kind: ProcessKind.annotate({
+          description:
+            "“server” if it runs until it's stopped, like a dev server, database or file watcher. “task” if it ends by itself, like a build or test run.",
+        }),
         name: Schema.NonEmptyString.annotate({
           description: "A short name the user will recognize, like “Dev server”.",
         }),
@@ -88,11 +92,11 @@ export const makeProcessTools = Effect.gen(function* () {
         ),
       }),
       (_chat, { name }) => Effect.succeed(phrase("Start", plain(name))),
-      (chat, { name, command, secretRequest, ...input }, stepId) =>
+      (chat, { kind, name, command, secretRequest, ...input }, stepId) =>
         Effect.gen(function* () {
           const directory = yield* directoryFor(chat, input.directory);
           const env = yield* approve(chat, { _tag: "Command", command, directory }, secretRequest, stepId);
-          const started = yield* processes.start(chat.id, { name, command, directory, env });
+          const started = yield* processes.start(chat.id, { kind, name, command, directory, env });
           return text(processReport(started), started.status._tag === "Failed");
         }),
       "Command",

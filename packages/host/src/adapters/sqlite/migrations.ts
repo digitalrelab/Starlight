@@ -659,6 +659,7 @@ export const migrations = Migrator.fromRecord({
       CREATE TABLE running_processes (
         id TEXT PRIMARY KEY,
         chat_id TEXT NOT NULL REFERENCES chats (id) ON DELETE CASCADE,
+        kind TEXT NOT NULL,
         name TEXT NOT NULL
       ) WITHOUT ROWID
     `;

@@ -325,7 +325,15 @@ const createQueries = (client: StarlightClient) => ({
       queryKey: [...chatKey, chatId, "processOutput", processId],
       queryFn: () => client.chats.processOutput(chatId, processId),
       gcTime: 0,
-      refetchInterval: PROCESS_OUTPUT_INTERVAL_MS,
+      refetchInterval: ({ state }) => (state.data === null ? false : PROCESS_OUTPUT_INTERVAL_MS),
+    }),
+
+  hasRunningProcesses: (chatIds: ReadonlyArray<string>) =>
+    queryOptions({
+      queryKey: ["hasRunningProcesses", chatIds],
+      queryFn: () => client.chats.hasRunningProcesses(chatIds),
+      staleTime: 0,
+      gcTime: 0,
     }),
 
   diskUsage: () =>

@@ -30,6 +30,7 @@ import {
   ModelUnavailable,
   type ProjectId,
   type ProcessEnded,
+  type ProcessOutput,
   type ProjectNotFound,
   type RemovedChats,
   replaceImageReferences,
@@ -88,6 +89,8 @@ const BATCH_WINDOW = "33 millis";
 const SAVE_INTERVAL = "1 second";
 const DELETE_CONCURRENCY = 8;
 const READ_CONCURRENCY = 4;
+const MAX_AUTOMATIC_REPLIES = 10;
+const MAX_REPLIES_TO_CRASHES = 1;
 const UNSAVED = "This reply isn't saved yet. Starlight will keep trying.";
 const IMAGE_UNSAVED = "Starlight couldn't save this image.";
 const IMAGE_UNFINISHED = "This image wasn't finished.";
@@ -183,16 +186,17 @@ const changeOf = (
   }
 };
 
-const processEndedText = ({ name, ending }: ProcessEnded) => {
+const processEndedText = ({ id, kind, name, ending }: ProcessEnded) => {
+  const process = `${kind} “${name}” (ID: ${id})`;
   switch (ending._tag) {
     case "Stopped":
-      return `The user stopped the process “${name}”.`;
+      return `The user stopped the ${process}.`;
     case "Finished":
-      return `The process “${name}” finished by itself.`;
+      return `The ${process} ${kind === "server" ? "exited" : "finished"} by itself.`;
     case "Failed":
-      return `The process “${name}” ended unexpectedly. ${ending.message}`;
+      return `The ${process} ${kind === "server" ? "crashed" : "failed"}. ${ending.message}`;
     case "Interrupted":
-      return `The process “${name}” stopped because Starlight closed.`;
+      return `The ${process} stopped when Starlight closed.`;
   }
 };
 
@@ -207,12 +211,22 @@ const partsOf = (text: string, images: ReadonlyArray<StoredImage>): ReadonlyArra
   ...(text === "" ? [] : [{ _tag: "Text" as const, text }]),
 ];
 
-const isProcessUpdate = ({ parts }: ChatMessage) => parts.every(({ _tag }) => _tag === "ProcessEnded");
+const isProcessUpdate = ({ parts }: ChatMessage) =>
+  parts.length > 0 && parts.every(({ _tag }) => _tag === "ProcessEnded");
 
-const processUpdatesBefore = (messages: ReadonlyArray<ChatMessage>, promptId: string) => {
-  const earlier = messages.filter(({ id }) => id !== promptId);
-  return earlier.slice(earlier.findLastIndex(({ role }) => role === "user") + 1).filter(isProcessUpdate);
-};
+const isDelivered = (message: ChatMessage) =>
+  message.role === "assistant" && !isProcessUpdate(message) && message.parts.at(-1)?._tag !== "Failed";
+
+const undeliveredUpdates = (messages: ReadonlyArray<ChatMessage>) =>
+  messages.slice(messages.findLastIndex(isDelivered) + 1).filter(isProcessUpdate);
+
+const isCrash = ({ kind, ending }: ProcessEnded) =>
+  kind === "server" && (ending._tag === "Failed" || ending._tag === "Finished");
+
+interface AutomaticReplies {
+  readonly total: number;
+  readonly toCrashes: number;
+}
 
 const fromUser = (messages: ReadonlyArray<ChatMessage>) => messages.filter(({ role }) => role === "user");
 
@@ -251,7 +265,8 @@ export class Chats extends Context.Service<
     ) => Effect.Effect<void, never, CurrentActor>;
     readonly stopProcess: (id: ChatId, processId: string) => Effect.Effect<void, never, CurrentActor>;
     readonly dismissProcess: (id: ChatId, processId: string) => Effect.Effect<void>;
-    readonly processOutput: (id: ChatId, processId: string) => Effect.Effect<string>;
+    readonly processOutput: (id: ChatId, processId: string) => Effect.Effect<ProcessOutput | null>;
+    readonly hasRunningProcesses: (ids: ReadonlyArray<ChatId>) => Effect.Effect<boolean>;
     readonly send: (
       id: ChatId,
       prompt: ChatPrompt,
@@ -310,6 +325,7 @@ export class Chats extends Context.Service<
       const inboxes = new Map<ChatId, Queue.Queue<NewMessage>>();
       const drafts = new Map<ChatId, Draft>();
       const processUpdates = new Map<ChatId, Map<string, ProcessEnded>>();
+      const automaticReplies = new Map<ChatId, AutomaticReplies>();
       const unsaved = new Map<ChatId, ChatMessage>();
       const retries = yield* FiberMap.make<ChatId>();
       const namings = yield* FiberMap.make<ChatId>();
@@ -410,24 +426,10 @@ export class Chats extends Context.Service<
         yield* listChanged;
       });
 
-      const reportEnding = ({ chatId, name, ending }: EndedProcess) =>
-        exclusively(
-          chatId,
-          Effect.gen(function* () {
-            if (Option.isNone(yield* store.find(chatId))) return;
-            const update: ProcessEnded = { _tag: "ProcessEnded", name, ending };
-            const id = yield* ids.next;
-            const inbox = inboxes.get(chatId);
-            if (!inbox) return yield* addProcessUpdate(chatId, id, update);
-            processUpdates.set(chatId, new Map(processUpdates.get(chatId)).set(id, update));
-            yield* Queue.offer(inbox, { id, parts: [update] });
-          }),
-        );
-
       const finish = (chatId: ChatId, provider: AgentProviderId, ending: Ending | null) =>
         Effect.gen(function* () {
           const draft = drafts.get(chatId);
-          if (!draft) return;
+          if (!draft) return false;
           const reply = yield* message(draft.id, "assistant", endParts(draft.parts, ending));
           const saved = yield* Effect.exit(store.append(chatId, reply, statusAfter(reply)));
           const updates = processUpdates.get(chatId) ?? new Map<string, ProcessEnded>();
@@ -447,6 +449,7 @@ export class Chats extends Context.Service<
           );
           yield* listChanged;
           yield* PubSub.publish(settled, provider);
+          return updates.size > 0;
         }).pipe(Effect.uninterruptible);
 
       const saveWhileUnfinished = (id: ChatId) => {
@@ -484,6 +487,7 @@ export class Chats extends Context.Service<
         const messages = splits ? [reply, prompt] : [prompt];
         yield* Effect.forEach(messages, (each) => store.append(chatId, each, "idle"));
         dropSteer(chatId, messageId);
+        automaticReplies.delete(chatId);
         const next: Draft = {
           ...(splits ? { id: yield* ids.next, revision: 0, parts: [] } : draft),
           steeredIds: [...draft.steeredIds, messageId],
@@ -679,8 +683,14 @@ export class Chats extends Context.Service<
           Effect.flatMap((prepared) => respond(prepared, driver, messages, model, steers)),
           Effect.raceFirst(saveWhileUnfinished(id)),
           Effect.andThen(finish(id, model.provider, null)),
-          Effect.andThen(
-            FiberSet.run(advances, exclusively(id, sendNext(id)).pipe(Effect.ignoreCause({ log: true }))),
+          Effect.flatMap((hasUpdates) =>
+            FiberSet.run(
+              advances,
+              exclusively(
+                id,
+                Effect.andThen(sendNext(id), hasUpdates ? replyToUpdates(id) : Effect.void),
+              ).pipe(Effect.ignoreCause({ log: true })),
+            ),
           ),
           Effect.catchCause((cause) =>
             Cause.hasInterruptsOnly(cause)
@@ -738,6 +748,7 @@ export class Chats extends Context.Service<
           model,
           Effect.fnUntraced(function* (draft) {
             const chatId = stored.chat.id;
+            automaticReplies.delete(chatId);
             const prompt = yield* message(id, "user", parts);
             yield* store.append(chatId, prompt, "idle");
             dropSteer(chatId, id);
@@ -745,8 +756,63 @@ export class Chats extends Context.Service<
             yield* publish(chatId, { _tag: "DraftStarted", messages: [prompt], draft });
             const messages = yield* store.messages(chatId);
             return Option.isSome(stored.session)
-              ? [...processUpdatesBefore(messages, id), prompt]
+              ? [...undeliveredUpdates(messages), prompt]
               : fromUser(messages);
+          }),
+        );
+
+      const claimAutomaticReply = (chatId: ChatId, updates: ReadonlyArray<ProcessEnded>) => {
+        if (updates.some(({ ending }) => ending._tag === "Stopped")) return true;
+        const { total, toCrashes } = automaticReplies.get(chatId) ?? { total: 0, toCrashes: 0 };
+        const causes = updates.filter(({ ending }) => ending._tag !== "Interrupted");
+        const crashesOnly = causes.every(isCrash);
+        if (total >= MAX_AUTOMATIC_REPLIES || (crashesOnly && toCrashes >= MAX_REPLIES_TO_CRASHES))
+          return false;
+        automaticReplies.set(chatId, {
+          total: total + 1,
+          toCrashes: toCrashes + Number(causes.some(isCrash)),
+        });
+        return true;
+      };
+
+      const replyToUpdates: (id: ChatId) => Effect.Effect<void, ChatNotFound | ModelUnavailable> =
+        Effect.fnUntraced(function* (id) {
+          if (drafts.has(id)) return;
+          const stored = yield* find(id);
+          const { provider, model, effort } = stored.chat;
+          if (model === null || Option.isNone(stored.session)) return;
+          const choice: ModelChoice = { provider, model, effort };
+          const driver = yield* driverFor(choice);
+          const updates = undeliveredUpdates(yield* store.messages(id));
+          const ended = updates.flatMap(({ parts }) => parts.filter((part) => part._tag === "ProcessEnded"));
+          if (!claimAutomaticReply(id, ended)) return;
+          const actor = { _tag: "Agent", id: provider } as const;
+          yield* startTurn(
+            stored,
+            driver,
+            choice,
+            Effect.fnUntraced(function* (draft) {
+              yield* audit.record({ actor, action: "ReplyToProcesses", target: id });
+              yield* publish(id, { _tag: "DraftStarted", messages: [], draft });
+              return updates;
+            }),
+          ).pipe(Effect.provideService(CurrentActor, actor));
+        });
+
+      const reportEnding = ({ chatId, update }: EndedProcess) =>
+        exclusively(
+          chatId,
+          Effect.gen(function* () {
+            if (Option.isNone(yield* store.find(chatId))) return;
+            const id = yield* ids.next;
+            const inbox = inboxes.get(chatId);
+            if (inbox) {
+              processUpdates.set(chatId, new Map(processUpdates.get(chatId)).set(id, update));
+              yield* Queue.offer(inbox, { id, parts: [update] });
+            } else {
+              yield* addProcessUpdate(chatId, id, update);
+              if (update.ending._tag !== "Interrupted") yield* replyToUpdates(chatId);
+            }
           }),
         );
 
@@ -874,6 +940,7 @@ export class Chats extends Context.Service<
               Effect.fnUntraced(function* ({ chat: { id } }) {
                 drafts.delete(id);
                 unsaved.delete(id);
+                automaticReplies.delete(id);
                 yield* approvals.forget(id);
                 yield* audit
                   .record({ actor: yield* CurrentActor, action: "DeleteChat", target: id })
@@ -1066,7 +1133,13 @@ export class Chats extends Context.Service<
         stopProcess: processes.stop,
         dismissProcess: processes.dismiss,
         processOutput: (id, processId) =>
-          Effect.sync(() => processes.find(id, processId)?.output().text ?? ""),
+          Effect.sync(() => {
+            const found = processes.find(id, processId);
+            if (!found) return null;
+            const { command, directory, output } = found;
+            return { command, directory, text: output().text };
+          }),
+        hasRunningProcesses: (ids) => Effect.sync(() => ids.some(processes.hasRunning)),
         rename: Effect.fn("Chats.rename")((id, title) =>
           withTitleHeld(
             id,

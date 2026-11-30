@@ -1,4 +1,3 @@
-import type { AgentProcess } from "@starlight/client";
 import { ScrollArea } from "@starlight/ui";
 import { useQuery } from "@tanstack/react-query";
 import { useLayoutEffect, useRef } from "react";
@@ -10,10 +9,10 @@ const AT_END_WITHIN_PX = 24;
 
 interface Props {
   readonly chatId: string;
-  readonly process: AgentProcess;
+  readonly id: string;
 }
 
-export const ProcessOutput = ({ chatId, process: { id, command, directory } }: Props) => {
+export const ProcessOutput = ({ chatId, id }: Props) => {
   const { queries } = useStarlight();
   const { data: output, isError } = useQuery(queries.processOutput(chatId, id));
   const viewport = useRef<HTMLDivElement>(null);
@@ -24,24 +23,25 @@ export const ProcessOutput = ({ chatId, process: { id, command, directory } }: P
     if (element && atEnd.current) element.scrollTop = element.scrollHeight;
   });
 
+  if (isError) return <p className="text-subtle">Couldn’t load the output</p>;
+  if (output === undefined) return <p className="text-subtle">Loading…</p>;
+  if (output === null) return <p className="text-subtle">No longer available</p>;
   return (
     <>
       <ScrollArea className="max-h-32 shrink-0" contentClassName="select-text">
-        <CommandBlock directory={directory}>{revealLines(command)}</CommandBlock>
+        <CommandBlock directory={output.directory}>{revealLines(output.command)}</CommandBlock>
       </ScrollArea>
-      {output ? (
+      {output.text === "" ? (
+        <p className="text-subtle">No output</p>
+      ) : (
         <ScrollArea
           ref={viewport}
           onScroll={({ currentTarget: { scrollHeight, clientHeight, scrollTop } }) => {
             atEnd.current = scrollHeight - clientHeight - scrollTop <= AT_END_WITHIN_PX;
           }}
         >
-          <pre className="font-mono text-sm wrap-anywhere whitespace-pre-wrap select-text">{output}</pre>
+          <pre className="font-mono text-sm wrap-anywhere whitespace-pre-wrap select-text">{output.text}</pre>
         </ScrollArea>
-      ) : (
-        <p className="text-subtle">
-          {isError ? "Couldn’t load the output" : output === "" ? "No output yet" : "Loading…"}
-        </p>
       )}
     </>
   );
