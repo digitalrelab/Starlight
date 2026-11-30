@@ -20,6 +20,7 @@ import type { ComposerHandle } from "./composer.tsx";
 import { EditsViewer } from "./edits-viewer.tsx";
 import { isInChat } from "./is-in-chat.ts";
 import { ModelComposer } from "./model-composer.tsx";
+import { PageViewer } from "./pages/page-viewer.tsx";
 import { PendingApprovals } from "./pending-approvals.ts";
 import { shownServers } from "./processes/chat-processes.ts";
 import { Transcript, type TranscriptHandle } from "./transcript.tsx";
@@ -108,13 +109,12 @@ export const ChatView = ({ chatId, item }: Props) => {
           )}
         </ChatLayout>
         {rewind.dialog}
-        {item === null ? null : !isInChat(item, detail) ? (
-          <Navigate {...chatLink(detail.chat)} replace />
-        ) : item._tag === "Edits" ? (
-          <EditsViewer {...viewer} item={item} />
-        ) : (
+        {item && !isInChat(item, detail) ? <Navigate {...chatLink(detail.chat)} replace /> : null}
+        {item?._tag === "Edits" ? <EditsViewer {...viewer} item={item} /> : null}
+        {item?._tag === "Page" ? <PageViewer {...viewer} draft={detail.draft} item={item} /> : null}
+        {item?._tag === "File" || item?._tag === "Image" ? (
           <ChatViewer {...viewer} draft={detail.draft} item={item} />
-        )}
+        ) : null}
       </MediaPlayer.SharedPositions>
     </EntryLinkContext>
   );

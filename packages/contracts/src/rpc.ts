@@ -15,7 +15,7 @@ import {
   ChatDetail,
   ChatEvent,
   ChatId,
-  ChatImageError,
+  ChatFileError,
   ChatNaming,
   ChatNamingFailure,
   ChatNotFound,
@@ -32,9 +32,18 @@ import { DiskUsage } from "./disk.ts";
 import { LinkUpdate } from "./link-update.ts";
 import { LocatedEntry } from "./location.ts";
 import { LinkBase, Reference } from "./reference.ts";
-import { CreatableKind, EntryChange, EntryIdentity, Listing, MoveOutcome, TrashOutcome } from "./entry.ts";
+import {
+  CreatableKind,
+  EntryChange,
+  EntryIdentity,
+  ImportEvent,
+  Listing,
+  MoveOutcome,
+  TrashOutcome,
+} from "./entry.ts";
 import {
   DirectoryError,
+  ImportError,
   FileError,
   MountError,
   MoveError,
@@ -49,7 +58,7 @@ import {
 import { Favorite, FavoriteError } from "./favorite.ts";
 import { FilteredPage, FilterQuery, FilterScope, ValueQuery } from "./filter.ts";
 import { GitStatus } from "./git.ts";
-import { EntryRef, FileId, ProjectId, SourceKey } from "./ids.ts";
+import { EntryId, EntryRef, FileId, ProjectId, SourceKey } from "./ids.ts";
 import { IgnorePattern } from "./ignore.ts";
 import { FileDetails, FileSource, FileVersion, Media, MediaUpdate } from "./media.ts";
 import { PropertyKey, PropertyValue } from "./property.ts";
@@ -121,6 +130,12 @@ export class HostRpcs extends RpcGroup.make(
     },
     success: EntryRef,
     error: NamingError,
+  }),
+  Rpc.make("ImportFile", {
+    payload: { projectId: ProjectId, directory: EntryRef, file: EntryId },
+    success: ImportEvent,
+    error: ImportError,
+    stream: true,
   }),
   Rpc.make("RenameEntry", {
     payload: { projectId: ProjectId, entry: EntryRef, sourceKey: SourceKey, name: Schema.NonEmptyString },
@@ -429,15 +444,15 @@ export class HostRpcs extends RpcGroup.make(
     payload: { chatIds: Schema.Array(ChatId), discard: Schema.Array(ChatId) },
     success: RemovedChats,
   }),
-  Rpc.make("GetChatImage", {
-    payload: { chatId: ChatId, image: FileId },
+  Rpc.make("GetChatFile", {
+    payload: { chatId: ChatId, file: FileId },
     success: FileSource,
-    error: ChatImageError,
+    error: ChatFileError,
   }),
   Rpc.make("SaveChatImage", {
     payload: { chatId: ChatId, image: FileId, directory: EntryRef },
     success: EntryRef,
-    error: Schema.Union([ChatImageError, DirectoryError]),
+    error: Schema.Union([ChatFileError, DirectoryError]),
   }),
   Rpc.make("GetChatEdits", {
     payload: { chatId: ChatId, messageId: Schema.String, file: EntryRef },

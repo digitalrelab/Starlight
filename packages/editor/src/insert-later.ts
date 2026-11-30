@@ -35,8 +35,7 @@ class PendingInserts {
     const following = [...this.#pending].filter((other) => other.at === at);
     view.dispatch({
       changes: { from, to, insert },
-      ...(view.state.selection.main.to === at && { selection: { anchor: caret } }),
-      scrollIntoView: true,
+      ...(view.state.selection.main.to === at && { selection: { anchor: caret }, scrollIntoView: true }),
       userEvent: "insert",
     });
     for (const other of following) other.at = from + insert.length;

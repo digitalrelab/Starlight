@@ -1,6 +1,11 @@
-import { ipcRenderer, webFrame } from "electron";
+import { contextBridge, ipcRenderer, webFrame, webUtils } from "electron";
+import type { Bridge } from "#shared/bridge.ts";
 import { Channel } from "#shared/channels.ts";
 import { PAGE_COMMANDS } from "#shared/page-commands.ts";
+
+const bridge: Bridge = { pathOf: (file) => webUtils.getPathForFile(file) };
+
+contextBridge.exposeInMainWorld("starlight", bridge);
 
 window.addEventListener("message", (event) => {
   if (event.source !== window) return;
@@ -10,7 +15,7 @@ window.addEventListener("message", (event) => {
   if (event.data?.type === Channel.prompt) ipcRenderer.send(Channel.prompt, event.data.open === true);
   if (event.data?.type === Channel.historyRequest) ipcRenderer.send(Channel.historyRequest);
   if (event.data?.type === Channel.editsSettled) {
-    ipcRenderer.send(Channel.editsSettled, Number(event.data.stuck));
+    ipcRenderer.send(Channel.editsSettled, Number(event.data.stuck), Number(event.data.adding));
   }
   if (event.data?.type === Channel.zoom) {
     const factor: unknown = event.data.factor;

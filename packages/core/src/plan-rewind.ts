@@ -1,11 +1,11 @@
-import { type ChatMessage, type FileId, imageFilesIn, type ProcessEnded } from "@starlight/contracts";
+import { type ChatMessage, type FileId, filesIn, type ProcessEnded } from "@starlight/contracts";
 import { Option } from "effect";
 import type { AgentTurnIds, StoredTurn } from "./ports.ts";
 
 export interface RewindPlan {
   readonly since: number;
   readonly removedIds: ReadonlyArray<string>;
-  readonly images: ReadonlyArray<FileId>;
+  readonly files: ReadonlyArray<FileId>;
   readonly keptUpdates: ReadonlyArray<ProcessEnded>;
   readonly turns: AgentTurnIds;
 }
@@ -26,7 +26,7 @@ export const planRewind = (
   return Option.some({
     since,
     removedIds: removed.map(({ id }) => id),
-    images: imageFilesIn(parts),
+    files: filesIn(parts),
     keptUpdates: parts
       .filter((part) => part._tag === "ProcessEnded")
       .filter(({ startedAt }) => startedAt < since),

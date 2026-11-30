@@ -1,50 +1,32 @@
 import {
+  type ChatFileError,
   type ChatId,
-  type ChatImageError,
   ChatImagesUnsaved,
-  type ChatImageType,
-  ChatNotFound,
   type ChatPromptError,
   type DirectoryError,
   type EntryRef,
   FileId,
-  type FileSource,
   type PromptImage,
   type StoredImage,
   UnsupportedChatImage,
 } from "@starlight/contracts";
-import { Context, Effect, Layer, Option } from "effect";
+import { Context, Effect, Layer } from "effect";
 import { addFile } from "./add-file.ts";
 import { toAgentImage } from "./agent-image.ts";
+import { ChatFiles, type NewChatFile } from "./chat-files.ts";
 import { chatImageTypeOf } from "./chat-image-type.ts";
-import {
-  type AgentContent,
-  AuditLog,
-  type ChatImageFailed,
-  ChatImageStore,
-  ChatStore,
-  CurrentActor,
-  FileTokens,
-  type SourceEntry,
-  versionOf,
-} from "./ports.ts";
+import { type AgentContent, AuditLog, type ChatFileFailed, CurrentActor, type SourceEntry } from "./ports.ts";
 import { Projects } from "./projects.ts";
 
 const UNREADABLE = "[The user added an image here, but Starlight couldn't read it.]";
 
 const extensionOf = ({ name }: SourceEntry) => name.slice(name.lastIndexOf("."));
 
-interface NewImage {
-  readonly id: FileId;
-  readonly type: ChatImageType;
-  readonly content: Uint8Array;
-}
-
 const typeOf = (content: Uint8Array) =>
   Effect.mapError(Effect.fromNullishOr(chatImageTypeOf(content)), () => new UnsupportedChatImage());
 
 const toNewImage = (content: Uint8Array) =>
-  Effect.map(typeOf(content), (type): NewImage => ({ id: FileId.generate(), type, content }));
+  Effect.map(typeOf(content), (type): NewChatFile => ({ id: FileId.generate(), type, content }));
 
 const toNewImages = ({ content, preview }: PromptImage) =>
   Effect.gen(function* () {
@@ -58,63 +40,32 @@ export class ChatImages extends Context.Service<
     readonly add: (
       chatId: ChatId,
       content: Uint8Array,
-    ) => Effect.Effect<FileId, UnsupportedChatImage | ChatImageFailed>;
+    ) => Effect.Effect<FileId, UnsupportedChatImage | ChatFileFailed>;
     readonly addFromUser: (
       chatId: ChatId,
       images: ReadonlyArray<PromptImage>,
     ) => Effect.Effect<ReadonlyArray<StoredImage>, ChatPromptError>;
-    readonly remove: (chatId: ChatId, images: ReadonlyArray<FileId>) => Effect.Effect<void>;
     readonly readForAgent: (chatId: ChatId, image: FileId) => Effect.Effect<AgentContent>;
-    readonly source: (chatId: ChatId, image: FileId) => Effect.Effect<FileSource, ChatImageError>;
     readonly saveTo: (
       chatId: ChatId,
       image: FileId,
       directory: EntryRef,
-    ) => Effect.Effect<EntryRef, ChatImageError | DirectoryError, CurrentActor>;
+    ) => Effect.Effect<EntryRef, ChatFileError | DirectoryError, CurrentActor>;
   }
 >()("@starlight/core/ChatImages") {
   static readonly layer = Layer.effect(ChatImages)(
     Effect.gen(function* () {
-      const images = yield* ChatImageStore;
-      const chats = yield* ChatStore;
+      const files = yield* ChatFiles;
       const projects = yield* Projects;
-      const tokens = yield* FileTokens;
       const audit = yield* AuditLog;
-
-      const open = Effect.fnUntraced(function* (chatId: ChatId, image: FileId) {
-        const stored = yield* chats.find(chatId);
-        if (Option.isNone(stored)) return yield* new ChatNotFound({ chatId });
-        const ref = yield* images.locate(chatId, image);
-        const driver = yield* projects.driverFor(ref.source);
-        return { chat: stored.value.chat, ref, driver, entry: yield* driver.stat(ref.id) };
-      });
-
-      const remove = (chatId: ChatId, removed: ReadonlyArray<FileId>) =>
-        Effect.forEach(
-          removed,
-          (image) =>
-            Effect.flatMap(images.locate(chatId, image), images.remove).pipe(
-              Effect.ignoreCause({ log: true }),
-            ),
-          { discard: true },
-        );
-
-      const save = (chatId: ChatId, added: ReadonlyArray<NewImage>) => {
-        const ids = added.map(({ id }) => id);
-        return Effect.forEach(added, ({ id, type, content }) => images.add(chatId, id, type, content)).pipe(
-          Effect.as(ids),
-          Effect.onError(() => remove(chatId, ids)),
-          Effect.uninterruptible,
-        );
-      };
 
       return ChatImages.of({
         add: Effect.fn("ChatImages.add")((chatId, content) =>
-          Effect.flatMap(toNewImage(content), (image) => Effect.as(save(chatId, [image]), image.id)),
+          Effect.flatMap(toNewImage(content), (image) => Effect.as(files.add(chatId, [image]), image.id)),
         ),
         addFromUser: Effect.fn("ChatImages.addFromUser")(function* (chatId, prompted) {
           const added = yield* Effect.forEach(prompted, toNewImages);
-          yield* save(chatId, added.flat()).pipe(
+          yield* files.add(chatId, added.flat()).pipe(
             Effect.tapError(({ cause }) => Effect.logError("A message's images could not be saved", cause)),
             Effect.mapError(() => new ChatImagesUnsaved()),
           );
@@ -123,10 +74,9 @@ export class ChatImages extends Context.Service<
             ...(preview && { preview: preview.id }),
           }));
         }),
-        remove: Effect.fn("ChatImages.remove")(remove),
         readForAgent: Effect.fn("ChatImages.readForAgent")((chatId, image) =>
           Effect.gen(function* () {
-            const { ref, driver, entry } = yield* open(chatId, image);
+            const { ref, driver, entry } = yield* files.open(chatId, image);
             const content = yield* driver.read(ref.id, entry.size);
             return toAgentImage(yield* typeOf(content), content);
           }).pipe(
@@ -134,16 +84,8 @@ export class ChatImages extends Context.Service<
             Effect.orElseSucceed((): AgentContent => ({ _tag: "Text", text: UNREADABLE })),
           ),
         ),
-        source: Effect.fn("ChatImages.source")(function* (chatId, image) {
-          const { ref, driver, entry } = yield* open(chatId, image);
-          return {
-            token: tokens.issue(ref, { ...entry, fileId: image }),
-            version: versionOf(entry),
-            dimensions: Option.getOrNull(yield* driver.extractors.dimensions.extract(entry)),
-          };
-        }),
         saveTo: Effect.fn("ChatImages.saveTo")(function* (chatId, image, requested) {
-          const { chat, ref, driver, entry } = yield* open(chatId, image);
+          const { chat, ref, driver, entry } = yield* files.open(chatId, image);
           const destination = yield* projects.locateDirectory(chat.projectId, requested);
           const content = yield* driver.read(ref.id, entry.size);
           const saved = yield* addFile(destination, `Image${extensionOf(entry)}`, content);

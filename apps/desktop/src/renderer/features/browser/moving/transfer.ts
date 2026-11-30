@@ -4,7 +4,7 @@ import { disableNativeDragPreview } from "@atlaskit/pragmatic-drag-and-drop/util
 import { type Crumb, type Entry, type EntryBatch, entryKey } from "@starlight/client";
 import { type RefObject, useEffect, useEffectEvent, useRef } from "react";
 import type { TrailOf } from "#renderer/features/files/contents.ts";
-import { byFolder } from "#renderer/features/browser/by-folder.ts";
+import { byFolder } from "#renderer/features/files/by-folder.ts";
 import { selectedEntries, selectionId } from "#renderer/features/browser/selection.ts";
 import type { SelectionStore } from "#renderer/lib/selection.ts";
 

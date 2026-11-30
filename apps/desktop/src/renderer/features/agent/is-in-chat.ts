@@ -1,15 +1,18 @@
 import { type ChatDetail, imagesIn } from "@starlight/client";
 import type { ChatItem } from "#renderer/features/navigation/chat-links.ts";
 
-export const isInChat = (item: ChatItem, { messages, draft, queue }: ChatDetail) => {
+const partsOf = ({ messages, draft, queue }: ChatDetail) =>
+  [...messages, ...queue.messages, ...(draft ? [draft] : [])].flatMap(({ parts }) => parts);
+
+export const isInChat = (item: ChatItem, detail: ChatDetail) => {
   switch (item._tag) {
     case "File":
       return true;
     case "Edits":
-      return messages.some(({ id }) => id === item.messageId);
+      return detail.messages.some(({ id }) => id === item.messageId);
     case "Image":
-      return [...messages, ...queue.messages, ...(draft ? [draft] : [])].some(({ parts }) =>
-        imagesIn(parts).some(({ file }) => file === item.image),
-      );
+      return imagesIn(partsOf(detail)).some(({ file }) => file === item.image);
+    case "Page":
+      return partsOf(detail).some((part) => part._tag === "Page" && part.id === item.pageId);
   }
 };

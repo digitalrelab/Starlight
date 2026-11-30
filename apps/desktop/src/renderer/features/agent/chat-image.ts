@@ -12,7 +12,7 @@ export type RenderImage = (state: ImageState) => ReactNode;
 
 export const useChatImage = (chatId: string, imageId: FileId | null) => {
   const { queries } = useStarlight();
-  const { data: source, isError } = useQuery(queries.chatImage(chatId, imageId));
+  const { data: source, isError } = useQuery(queries.chatFile(chatId, imageId));
   const [broken, setBroken] = useState(false);
   return {
     url: source && fileUrl(source.token),
@@ -25,7 +25,7 @@ export const useChatImage = (chatId: string, imageId: FileId | null) => {
 export const useReadChatImage = (chatId: string) => {
   const { queries, queryClient } = useStarlight();
   return async (imageId: FileId) => {
-    const source = await queryClient.fetchQuery(queries.chatImage(chatId, imageId));
+    const source = await queryClient.fetchQuery(queries.chatFile(chatId, imageId));
     return (await fetchFile(source)).blob();
   };
 };

@@ -1,5 +1,6 @@
 import { Schema } from "effect";
 import { Rpc, RpcGroup } from "effect/rpc";
+import { ChatImageType } from "./chat.ts";
 import { Dimensions, FileToken } from "./media.ts";
 
 export const PixelSample = Schema.Struct({
@@ -14,6 +15,17 @@ export const Rendition = Schema.Struct({
   content: Schema.Uint8Array,
 });
 export type Rendition = typeof Rendition.Type;
+
+export const PagePreview = Schema.Struct({
+  height: Schema.Number,
+  logs: Schema.Array(Schema.String),
+  screenshot: Schema.Struct({ mediaType: ChatImageType, content: Schema.Uint8Array }),
+});
+export type PagePreview = typeof PagePreview.Type;
+
+export class PagePreviewFailed extends Schema.TaggedError<PagePreviewFailed>()("PagePreviewFailed", {
+  message: Schema.String,
+}) {}
 
 export class SampleFailed extends Schema.TaggedError<SampleFailed>()("SampleFailed", {}) {}
 
@@ -34,6 +46,11 @@ export class DesktopRpcs extends RpcGroup.make(
   Rpc.make("ReadRendition", {
     payload: { token: FileToken, size: Schema.Number },
     success: Schema.NullOr(Rendition),
+  }),
+  Rpc.make("PreviewPage", {
+    payload: { token: FileToken, width: Schema.Number },
+    success: PagePreview,
+    error: PagePreviewFailed,
   }),
   Rpc.make("TrashItem", {
     payload: { path: Schema.String },

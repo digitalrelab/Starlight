@@ -29,6 +29,7 @@ import { generatedImages } from "./generated-image.tsx";
 import { mediaEmbeds } from "./media-embed.tsx";
 import { MessageActions } from "./message-actions.tsx";
 import { Message } from "./message.tsx";
+import { pageCards } from "./pages/page-card.tsx";
 import { ProcessEnded } from "./processes/process-ended.tsx";
 import { QueuedMessageActions, QueuePaused } from "./queued-message.tsx";
 import type { RewindMessage, RewindRequest } from "./use-rewind-chat.tsx";
@@ -119,6 +120,7 @@ const Row = memo(
           linkGroups={referenceGroups(workingProjectId)}
           renderEmbed={mediaEmbeds(workingProjectId)}
           renderImage={generatedImages(chatId, projectId, openImage)}
+          renderPage={pageCards(chatId, (pageId) => onOpen({ _tag: "Page", pageId }))}
           renderProcessEnded={(part) => <ProcessEnded chatId={chatId} part={part} />}
         />
         {pending ? null : <EditedFiles message={message} onOpen={onOpen} />}

@@ -1,6 +1,7 @@
 import { type Actor, HostRpcs } from "@starlight/contracts";
 import {
   AgentProviders,
+  ChatFiles,
   ChatImages,
   Chats,
   ChatTitles,
@@ -32,6 +33,7 @@ const HandlersLive = HostRpcs.toLayer(
     const files = yield* Files;
     const media = yield* MediaLibrary;
     const agentProviders = yield* AgentProviders;
+    const chatFiles = yield* ChatFiles;
     const chatImages = yield* ChatImages;
     const chats = yield* Chats;
     const chatTitles = yield* ChatTitles;
@@ -58,6 +60,7 @@ const HandlersLive = HostRpcs.toLayer(
       CreateEntry: ({ projectId, directory, name, kind }) => entries.create(projectId, directory, name, kind),
       AddFile: ({ projectId, directory, name, content }) =>
         entries.addFile(projectId, directory, name, content),
+      ImportFile: ({ projectId, directory, file }) => entries.importFile(projectId, directory, file),
       RenameEntry: ({ projectId, entry, sourceKey, name }) =>
         entries.rename(projectId, entry, sourceKey, name),
       MoveEntries: ({ projectId, directory, entries: moving, into }) =>
@@ -134,7 +137,7 @@ const HandlersLive = HostRpcs.toLayer(
       RetrySetup: ({ chatId }) => chats.retrySetup(chatId),
       FindUnsavedChats: ({ chatIds }) => chats.findUnsaved(chatIds),
       DeleteChats: ({ chatIds, discard }) => chats.remove(chatIds, discard),
-      GetChatImage: ({ chatId, image }) => chatImages.source(chatId, image),
+      GetChatFile: ({ chatId, file }) => chatFiles.source(chatId, file),
       SaveChatImage: ({ chatId, image, directory }) => chatImages.saveTo(chatId, image, directory),
       GetChatEdits: ({ chatId, messageId, file }) => chats.edits(chatId, messageId, file),
       MarkChatRead: ({ chatId }) => chats.markRead(chatId),

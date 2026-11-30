@@ -10,6 +10,7 @@ import {
   type ChatPrompt,
   type CreatableKind,
   type EntryChange,
+  EntryId,
   type EntryIdentity,
   type EntryRef,
   type Favorite,
@@ -48,6 +49,12 @@ const unavailable = () => Effect.succeed(null);
 class Host extends Context.Service<Host, HostClient>()("@starlight/client/Host") {}
 class Shell extends Context.Service<Shell, ShellClient>()("@starlight/client/Shell") {}
 
+export interface ImportRequest {
+  readonly path: string;
+  readonly signal: AbortSignal;
+  readonly onCopied: (copied: number) => void;
+}
+
 export interface PortSources {
   readonly host: () => Promise<MessagePort>;
   readonly shell: () => Promise<MessagePort>;
@@ -60,7 +67,8 @@ export const createClient = (ports: PortSources) => {
       Layer.effect(Shell)(RpcClient.make(ShellRpcs)).pipe(Layer.provide(layerMessagePort(ports.shell))),
     ).pipe(Layer.provideMerge(layerScheduler)),
   );
-  const host = <A, E>(f: (client: HostClient) => Effect.Effect<A, E>) => runtime.runPromise(Host.use(f));
+  const host = <A, E>(f: (client: HostClient) => Effect.Effect<A, E>, options?: Effect.RunOptions) =>
+    runtime.runPromise(Host.use(f), options);
   const shell = <A, E>(f: (client: ShellClient) => Effect.Effect<A, E>) => runtime.runPromise(Shell.use(f));
   const watch = <A, E>(
     name: string,
@@ -102,6 +110,22 @@ export const createClient = (ports: PortSources) => {
         host((c) => c.CreateEntry({ projectId: id(projectId), directory, name, kind })),
       addFile: (projectId: string, directory: EntryRef, name: string, content: Uint8Array) =>
         host((c) => c.AddFile({ projectId: id(projectId), directory, name, content })),
+      importFile: (projectId: string, directory: EntryRef, { path, signal, onCopied }: ImportRequest) =>
+        host(
+          (c) =>
+            c.ImportFile({ projectId: id(projectId), directory, file: EntryId.make(path) }).pipe(
+              Stream.tap((event) =>
+                Effect.sync(() => {
+                  if (event._tag === "Copying") onCopied(event.copied);
+                }),
+              ),
+              Stream.runFold(
+                () => "",
+                (imported, event) => (event._tag === "Imported" ? event.path : imported),
+              ),
+            ),
+          { signal },
+        ),
       rename: (projectId: string, entry: EntryRef, sourceKey: SourceKey, name: string) =>
         host((c) => c.RenameEntry({ projectId: id(projectId), entry, sourceKey, name })),
       move: (projectId: string, directory: EntryRef, entries: ReadonlyArray<EntryIdentity>, into: EntryRef) =>
@@ -282,7 +306,7 @@ export const createClient = (ports: PortSources) => {
         host((c) => c.FindUnsavedChats({ chatIds: chatIds.map(chat) })),
       remove: (chatIds: ReadonlyArray<string>, discard: ReadonlyArray<string>) =>
         host((c) => c.DeleteChats({ chatIds: chatIds.map(chat), discard: discard.map(chat) })),
-      image: (chatId: string, image: FileId) => host((c) => c.GetChatImage({ chatId: chat(chatId), image })),
+      file: (chatId: string, file: FileId) => host((c) => c.GetChatFile({ chatId: chat(chatId), file })),
       saveImage: (chatId: string, image: FileId, directory: EntryRef) =>
         host((c) => c.SaveChatImage({ chatId: chat(chatId), image, directory })),
       edits: (chatId: string, messageId: string, file: EntryRef) =>

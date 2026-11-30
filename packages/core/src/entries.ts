@@ -6,6 +6,8 @@ import {
   type EntryRef,
   type EntryId,
   type EntryIdentity,
+  type ImportError,
+  type ImportEvent,
   InvalidMove,
   InvalidName,
   type Listing,
@@ -13,14 +15,15 @@ import {
   type MoveError,
   type MoveOutcome,
   type NamingError,
+  NotAFile,
   type ProjectId,
   type ProjectNotFound,
   type SourceKey,
   type SourceUnavailable,
   type TrashOutcome,
 } from "@starlight/contracts";
-import { Array as Arr, Context, type Duration, Effect, Layer, Stream } from "effect";
-import { addFile } from "./add-file.ts";
+import { Array as Arr, Context, type Duration, Effect, Layer, Queue, Stream } from "effect";
+import { addCopy, addFile } from "./add-file.ts";
 import { Catalog } from "./catalog.ts";
 import { compareNames } from "./compare-names.ts";
 import { toEntry } from "./entry.ts";
@@ -82,6 +85,11 @@ export class Entries extends Context.Service<
       name: string,
       content: Uint8Array,
     ) => Effect.Effect<EntryRef, NamingError, CurrentActor>;
+    readonly importFile: (
+      projectId: ProjectId,
+      directory: EntryRef,
+      file: EntryId,
+    ) => Stream.Stream<ImportEvent, ImportError, CurrentActor>;
     readonly rename: (
       projectId: ProjectId,
       entry: EntryRef,
@@ -122,6 +130,22 @@ export class Entries extends Context.Service<
           ),
         );
         return { trail: [], entries: Arr.getSomes(entries) };
+      });
+
+      const copyInto = Effect.fnUntraced(function* (
+        destination: LocatedDirectory,
+        file: EntryRef,
+        report: (copied: number) => void,
+      ) {
+        const entry = yield* destination.driver.stat(file.id);
+        if (entry.kind !== "file") return yield* new NotAFile({ entry: file });
+        const ref = yield* addCopy(destination, entry, report);
+        yield* audit.record({
+          actor: yield* CurrentActor,
+          action: "ImportFile",
+          target: JSON.stringify({ from: file, to: ref }),
+        });
+        return ref;
       });
 
       const locateEntries = Effect.fnUntraced(function* (
@@ -202,6 +226,25 @@ export class Entries extends Context.Service<
           yield* audit.record({ actor: yield* CurrentActor, action: "AddFile", target: JSON.stringify(ref) });
           return ref;
         }),
+
+        importFile: (projectId, requested, id) =>
+          Stream.callback<ImportEvent, ImportError, CurrentActor>((events) =>
+            Effect.gen(function* () {
+              const destination = yield* projects.locateDirectory(projectId, requested);
+              const { driver, directory } = destination;
+              const file = { source: directory.source, id: yield* driver.canonicalize(id) };
+              const report = (copied: number) => Queue.offerUnsafe(events, { _tag: "Copying", copied });
+              const imported = yield* projects.locateFile(projectId, file).pipe(
+                Effect.map(({ ref }) => ref),
+                Effect.catchTag("OutsideProject", () => copyInto(destination, file, report)),
+              );
+              yield* Queue.offer(events, {
+                _tag: "Imported",
+                path: driver.relative(directory.id, imported.id),
+              });
+              yield* Queue.end(events);
+            }),
+          ),
 
         rename: Effect.fn("Entries.rename")(function* (projectId, requested, sourceKey, name) {
           if (!isValidName(name)) return yield* new InvalidName({ name });

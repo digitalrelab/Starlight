@@ -3,6 +3,7 @@ import { AgentActionKind, Approval } from "./access.ts";
 import { AgentProviderId, ModelId } from "./agent.ts";
 import { SourceError, SourceUnavailable } from "./errors.ts";
 import { EntryRef, FileId, ProjectId } from "./ids.ts";
+import { PagePart, StoredPage } from "./page.ts";
 import { AgentProcess, ProcessEnded } from "./process.ts";
 import { RepositoryHead } from "./repository.ts";
 import { withoutLinks } from "./without-links.ts";
@@ -142,6 +143,7 @@ export const MessagePart = Schema.Union([
     edits: Schema.optionalKey(Schema.Array(EditedFile)),
   }),
   Schema.TaggedStruct("Image", { id: Schema.String, state: ImageState }),
+  PagePart,
   ProcessEnded,
   Schema.TaggedStruct("Stopped", {}),
   Schema.TaggedStruct("Failed", { message: Schema.String }),
@@ -151,8 +153,15 @@ export type MessagePart = typeof MessagePart.Type;
 export const imagesIn = (parts: ReadonlyArray<MessagePart>): ReadonlyArray<StoredImage> =>
   parts.flatMap((part) => (part._tag === "Image" && part.state._tag === "Ready" ? [part.state] : []));
 
-export const imageFilesIn = (parts: ReadonlyArray<MessagePart>) =>
-  imagesIn(parts).flatMap(({ file, preview }) => (preview ? [file, preview] : [file]));
+export const isCreatingPage = (part: MessagePart): part is PagePart =>
+  part._tag === "Page" && part.state._tag === "Creating";
+
+export const filesIn = (parts: ReadonlyArray<MessagePart>) =>
+  parts.flatMap((part) => {
+    if ((part._tag !== "Image" && part._tag !== "Page") || part.state._tag !== "Ready") return [];
+    const { state } = part;
+    return "preview" in state && state.preview ? [state.file, state.preview] : [state.file];
+  });
 
 export const ChatMessage = Schema.Struct({
   id: Schema.String,
@@ -188,6 +197,8 @@ export const DraftChange = Schema.Union([
   }),
   Schema.TaggedStruct("ImageStarted", { id: Schema.String }),
   Schema.TaggedStruct("ImageFinished", { id: Schema.String, state: ImageState }),
+  Schema.TaggedStruct("PageStarted", { id: Schema.String, title: Schema.String }),
+  Schema.TaggedStruct("PageShown", { id: Schema.String, page: StoredPage }),
   ProcessEnded,
 ]);
 export type DraftChange = typeof DraftChange.Type;
@@ -230,6 +241,14 @@ const applyDraftChange = (
     case "ImageFinished":
       return parts.map((part) =>
         part._tag === "Image" && part.id === change.id ? { ...part, state: change.state } : part,
+      );
+    case "PageStarted":
+      return [...parts, { ...change, _tag: "Page", state: { _tag: "Creating" } }];
+    case "PageShown":
+      return parts.map((part) =>
+        part._tag === "Page" && part.id === change.id
+          ? { ...part, state: { _tag: "Ready", ...change.page } }
+          : part,
       );
     case "ProcessEnded":
       return [...parts, change];
@@ -296,8 +315,8 @@ export class ChatNotFound extends Schema.TaggedError<ChatNotFound>()("ChatNotFou
   }
 }
 
-export const ChatImageError = Schema.Union([ChatNotFound, SourceUnavailable, SourceError]);
-export type ChatImageError = typeof ChatImageError.Type;
+export const ChatFileError = Schema.Union([ChatNotFound, SourceUnavailable, SourceError]);
+export type ChatFileError = typeof ChatFileError.Type;
 
 export class UnsupportedChatImage extends Schema.TaggedError<UnsupportedChatImage>()(
   "UnsupportedChatImage",

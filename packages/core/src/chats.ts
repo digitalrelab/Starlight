@@ -8,10 +8,11 @@ import {
   type DraftChange,
   type EditedFile,
   type EntryRef,
+  filesIn,
   type Hunk,
-  imageFilesIn,
   imageLabel,
   imagesIn,
+  isCreatingPage,
   type MessagePart,
   type ApprovalAnswer,
   type ImageState,
@@ -80,7 +81,9 @@ import { Approvals } from "./agent-access/approvals.ts";
 import { actionTitle, setupTitle, webLookupTitle } from "./agent-access/action-title.ts";
 import { AgentWorkspaces } from "./agent-access/workspaces.ts";
 import { AgentTools } from "./agent-tools/agent-tools.ts";
+import { ChatFiles } from "./chat-files.ts";
 import { ChatImages } from "./chat-images.ts";
+import { ChatPages } from "./chat-pages.ts";
 import { ChatTitles, firstMessageTitle } from "./chat-titles.ts";
 import { Cleanups } from "./cleanups.ts";
 import { CopyHeads } from "./copy-heads.ts";
@@ -100,6 +103,7 @@ const READ_CONCURRENCY = 4;
 const UNSAVED = "This reply isn't saved yet. Starlight will keep trying.";
 const IMAGE_UNSAVED = "Starlight couldn't save this image.";
 const IMAGE_UNFINISHED = "This image wasn't finished.";
+const PAGE_UNFINISHED = "This page wasn't finished.";
 
 const appendChange = (changes: Array<DraftChange>, change: DraftChange) => {
   const last = changes.at(-1);
@@ -117,6 +121,7 @@ const endPart = (part: MessagePart): MessagePart => {
   if (part._tag === "Image" && part.state._tag === "Generating") {
     return { ...part, state: { _tag: "Failed", message: IMAGE_UNFINISHED } };
   }
+  if (isCreatingPage(part)) return { ...part, state: { _tag: "Failed", message: PAGE_UNFINISHED } };
   return part;
 };
 
@@ -146,7 +151,7 @@ const changeOf = (
   toolkit: AgentToolkit,
   titleOf: (action: AgentAction) => Effect.Effect<StepTitle>,
   keepEdits: (edits: ReadonlyArray<FileEdit>) => Effect.Effect<ReadonlyArray<EditedFile>>,
-): Effect.Effect<DraftChange> => {
+): Effect.Effect<DraftChange | null> => {
   switch (event._tag) {
     case "ActionStarted":
       return Effect.map(titleOf(event.action), (title) => ({
@@ -156,11 +161,13 @@ const changeOf = (
         action: event.action._tag,
       }));
     case "ToolStarted":
-      return Effect.map(toolkit.step(event.name, event.input), (step) => ({
-        _tag: "ToolStarted",
-        id: event.id,
-        ...step,
-      }));
+      return Effect.map(toolkit.step(event.name, event.input), (step) => {
+        if (!step) return null;
+        const { id } = event;
+        return step._tag === "Page"
+          ? { _tag: "PageStarted", id, title: step.title }
+          : { _tag: "ToolStarted", id, title: step.title, action: step.action };
+      });
     case "WebLookupStarted":
       return Effect.succeed({
         _tag: "ToolStarted",
@@ -289,7 +296,9 @@ export class Chats extends Context.Service<
       const approvals = yield* Approvals;
       const processes = yield* Processes;
       const workspaces = yield* AgentWorkspaces;
+      const files = yield* ChatFiles;
       const images = yield* ChatImages;
+      const pages = yield* ChatPages;
       const cleanups = yield* Cleanups;
       const worktrees = yield* Worktrees;
       const copyHeads = yield* CopyHeads;
@@ -470,7 +479,9 @@ export class Chats extends Context.Service<
         const received = (yield* store.queue(chatId)).find(({ id }) => id === messageId);
         const draft = drafts.get(chatId);
         if (!received || !draft) return;
-        const reply = yield* message(draft.id, "assistant", endParts(draft.parts, null));
+        const unfinishedPages = draft.parts.filter(isCreatingPage);
+        const ended = draft.parts.filter((part) => !isCreatingPage(part));
+        const reply = yield* message(draft.id, "assistant", endParts(ended, null));
         const prompt = yield* message(messageId, "user", received.parts);
         const splits = reply.parts.length > 0;
         const messages = splits ? [reply, prompt] : [prompt];
@@ -478,7 +489,7 @@ export class Chats extends Context.Service<
         dropSteer(chatId, messageId);
         automaticReplies.reset(chatId);
         const next: Draft = {
-          ...(splits ? { id: yield* ids.next, revision: 0, parts: [] } : draft),
+          ...(splits ? { id: yield* ids.next, revision: 0, parts: unfinishedPages } : draft),
           steeredIds: [...draft.steeredIds, messageId],
         };
         drafts.set(chatId, next);
@@ -616,6 +627,9 @@ export class Chats extends Context.Service<
             provider: chat.provider,
             workingProjectId,
             directory: Option.map(workspace, ({ directory }) => directory),
+            pages: yield* pages.forTurn(id, (pageId, page) =>
+              changeDraft(id, [{ _tag: "PageShown", id: pageId, page }]),
+            ),
           });
           const prompt = yield* contentOf(id, messages);
           const nextSteer = Effect.flatMap(Queue.take(steers), (message) =>
@@ -641,7 +655,8 @@ export class Chats extends Context.Service<
                     yield* changeDraft(id, changes.splice(0));
                     yield* receive(id, event.id);
                   } else {
-                    appendChange(changes, yield* changeOf(event, toolkit, titleOf, keepEdits));
+                    const change = yield* changeOf(event, toolkit, titleOf, keepEdits);
+                    if (change) appendChange(changes, change);
                   }
                 }
                 yield* changeDraft(id, changes);
@@ -919,7 +934,7 @@ export class Chats extends Context.Service<
             yield* store.setPendingRewind(id, null);
             return false;
           }
-          const { since, removedIds, images: removedImages, keptUpdates, turns: turnIds } = found.value;
+          const { since, removedIds, files: removedFiles, keptUpdates, turns: turnIds } = found.value;
           const cut = yield* cutSession(stored, turnIds).pipe(
             Effect.catchTag(
               "AgentCutFailed",
@@ -948,7 +963,7 @@ export class Chats extends Context.Service<
           yield* publishSnapshot(id);
           yield* listChanged;
           yield* processes.forgetSince(id, since);
-          yield* images.remove(id, [...removedImages, ...queued.flatMap(({ parts }) => imageFilesIn(parts))]);
+          yield* files.remove(id, [...removedFiles, ...queued.flatMap(({ parts }) => filesIn(parts))]);
           return true;
         }).pipe(
           Effect.onError(() => retryUnsaved(id)),
@@ -1157,7 +1172,7 @@ export class Chats extends Context.Service<
               yield* audit
                 .record({ actor: yield* CurrentActor, action: "RemoveQueuedMessage", target: id })
                 .pipe(Effect.andThen(publishQueue(id)), Effect.ignoreCause({ log: true }));
-              yield* images.remove(id, imageFilesIn(queued.parts));
+              yield* files.remove(id, filesIn(queued.parts));
               return true;
             }).pipe(Effect.uninterruptible),
           ),

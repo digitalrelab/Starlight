@@ -30,7 +30,8 @@ import { kindOf } from "#adapters/fs/kind-of.ts";
 import { readRange } from "#adapters/fs/read-range.ts";
 import { makeExtractors } from "./extractors.ts";
 import { sourceKeyOf } from "#source-key.ts";
-import { sourceError, toSourceError } from "./source-error.ts";
+import { attempt, sourceError, toSourceError } from "./source-error.ts";
+import { stageCopy } from "./stage-copy.ts";
 
 const EXACT = { bigint: true } as const;
 const NS_PER_SECOND = 1_000_000_000n;
@@ -99,6 +100,17 @@ const writeNew = async (path: string, content: Uint8Array) => {
   }
 };
 
+const placeNew = async (staged: string, path: string) => {
+  await writeNew(path, new Uint8Array());
+  try {
+    await rename(staged, path);
+  } catch (error) {
+    await rm(path, { force: true });
+    throw error;
+  }
+  return stat(path, EXACT);
+};
+
 const createNew = async (path: string, kind: CreatableKind) => {
   if (kind === "file") return writeNew(path, new Uint8Array());
   await mkdir(path);
@@ -116,9 +128,6 @@ const destinationOf = async (path: string): Promise<string> => {
   if (await lstatIfPresent(path)) return realpath(path);
   return join(await destinationOf(dirname(path)), basename(path));
 };
-
-const attempt = <A>(id: EntryId, task: () => Promise<A>) =>
-  Effect.tryPromise({ try: task, catch: toSourceError(id) });
 
 const ensureKey = (id: EntryId, key: SourceKey) =>
   attempt(id, () => lstat(id, EXACT)).pipe(
@@ -270,6 +279,11 @@ export const makeLocalSource = (desktop: Desktop["Service"]): SourceDriver => {
     writeNew: (parent, name, content) => {
       const id = EntryId.make(join(parent, name));
       return attempt(id, () => writeNew(id, content)).pipe(Effect.map((s) => toEntry(id, s)));
+    },
+    stageCopy,
+    placeNew: (staged, parent, name) => {
+      const id = EntryId.make(join(parent, name));
+      return attempt(id, () => placeNew(staged, id)).pipe(Effect.map((s) => toEntry(id, s)));
     },
     move: (id, key, target) =>
       ensureKey(id, key).pipe(
