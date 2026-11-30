@@ -42,7 +42,7 @@ const Verb = ({ verb, step: { status }, waiting }: VerbProps) => {
   if (waiting) return <span className="shrink-0">{verb}</span>;
   return (
     <span className={cn("shrink-0", status === "running" ? "shimmer-text" : "text-subtlest")}>
-      {status === "failed" ? verb : TENSES[verb][status]}
+      {status === "failed" || status === "interrupted" ? verb : TENSES[verb][status]}
     </span>
   );
 };
@@ -51,6 +51,7 @@ const Outcome = ({ step: { status, edits = [] } }: { readonly step: ToolStep }) 
   <>
     {edits.length > 0 ? <LineCounts {...sumLineTotals(edits)} /> : null}
     {status === "failed" ? <span className="shrink-0 text-sm text-danger">Failed</span> : null}
+    {status === "interrupted" ? <span className="shrink-0 text-sm text-subtle">Interrupted</span> : null}
   </>
 );
 

@@ -6,9 +6,17 @@ const SETTLE_TIMEOUT_MS = 5000;
 
 let quitting = false;
 
-export const watchQuit = () =>
-  app.on("before-quit", () => {
-    quitting = true;
+export const expectQuit = () => {
+  quitting = true;
+};
+
+const onStay = new WeakMap<BrowserWindow, () => void>();
+
+export const closeWindow = (window: BrowserWindow) =>
+  new Promise<boolean>((resolve) => {
+    window.once("closed", () => resolve(true));
+    onStay.set(window, () => resolve(false));
+    window.close();
   });
 
 interface Unfinished {
@@ -103,5 +111,6 @@ export const guardUnload = (window: BrowserWindow) => {
     discarding = leaving && warnings.length > 0;
     settling = false;
     if (leaving) leave();
+    else onStay.get(window)?.();
   });
 };

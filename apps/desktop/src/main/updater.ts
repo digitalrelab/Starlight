@@ -8,7 +8,7 @@ import { openLog } from "./log.ts";
 const CHECK_INTERVAL_MS = 15 * 60 * 1000;
 const MIN_CHECK_GAP_MS = 5 * 60 * 1000;
 
-export const startUpdater = () => {
+export const startUpdater = (onInstallFailed: () => void) => {
   const installed = app.getVersion();
   const log = openLog("updates");
   const state = Effect.runSync(
@@ -86,14 +86,20 @@ export const startUpdater = () => {
     autoUpdater.on("download-progress", ({ percent }) => patchUpdate({ progress: percent / 100 }));
     autoUpdater.on("update-downloaded", () => patchUpdate({ progress: 1 }));
     nativeUpdater.on("update-downloaded", () => patchUpdate({ status: "ready", failure: null }));
-    nativeUpdater.on("error", (error) => fail("install", error));
+    nativeUpdater.on("error", (error) => {
+      fail("install", error);
+      onInstallFailed();
+    });
     check(false);
     setInterval(() => check(false), CHECK_INTERVAL_MS);
     app.on("browser-window-focus", () => check(false));
   }
 
+  const isReady = () => current().update?.status === "ready";
+
   return {
     state: SubscriptionRef.changes(state),
+    isReady,
     check: () => check(true),
     download: () => {
       if (current().update?.status !== "available") return;
@@ -102,10 +108,7 @@ export const startUpdater = () => {
         if (current().update?.status === "downloading") fail("download", error);
       });
     },
-    install: () => {
-      if (current().update?.status !== "ready") return;
-      electronUpdater.autoUpdater.quitAndInstall();
-    },
+    install: () => electronUpdater.autoUpdater.quitAndInstall(),
     changes: (since: string) => loadChanges(installed, since),
   };
 };

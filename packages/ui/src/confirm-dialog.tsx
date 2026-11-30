@@ -1,7 +1,7 @@
 import type { IconSvgElement } from "@hugeicons/react";
-import { ArrowLeft01Icon } from "@hugeicons-pro/core-stroke-rounded";
 import { Dialog } from "@base-ui/react";
 import { cn } from "cn";
+import { DialogCancel } from "./dialog-cancel.tsx";
 import { dialogRow, dialogRows } from "./dialog.ts";
 import { HoldButton } from "./hold-button.tsx";
 import { Icon } from "./icon.tsx";
@@ -42,10 +42,7 @@ export const ConfirmDialog = ({
     </div>
     <Dialog.Description className="px-dialog py-4 text-lg">{message}</Dialog.Description>
     <div className={dialogRows}>
-      <Dialog.Close className={dialogRow}>
-        <Icon icon={ArrowLeft01Icon} className="text-subtle" />
-        Cancel
-      </Dialog.Close>
+      <DialogCancel />
       {[{ action, onConfirm }, ...(alternative ? [alternative] : [])].map((choice) => (
         <HoldButton
           key={choice.action}

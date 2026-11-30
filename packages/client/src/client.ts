@@ -316,6 +316,7 @@ export const createClient = (ports: PortSources) => {
       rename: (chatId: string, title: string) => host((c) => c.RenameChat({ chatId: chat(chatId), title })),
       stop: (chatId: string) => host((c) => c.StopReply({ chatId: chat(chatId) })),
       retrySetup: (chatId: string) => host((c) => c.RetrySetup({ chatId: chat(chatId) })),
+      continueReply: (chatId: string) => host((c) => c.ContinueReply({ chatId: chat(chatId) })),
       continueFresh: (chatId: string) => host((c) => c.ContinueFresh({ chatId: chat(chatId) })),
       findUnsaved: (chatIds: ReadonlyArray<string>) =>
         host((c) => c.FindUnsavedChats({ chatIds: chatIds.map(chat) })),
@@ -345,8 +346,12 @@ export const createClient = (ports: PortSources) => {
       watch: () => shell((c) => Stream.toAsyncIterableEffect(c.WatchUpdater())),
       check: () => shell((c) => c.CheckForUpdates()),
       download: () => shell((c) => c.DownloadUpdate()),
-      install: () => shell((c) => c.InstallUpdate()),
+      restart: (wait: boolean) => shell((c) => c.RestartToUpdate({ wait })),
       changes: (since: string) => shell((c) => c.GetUpdateChanges({ since })),
+    },
+    departure: {
+      watch: () => shell((c) => Stream.toAsyncIterableEffect(c.WatchDeparture())),
+      cancel: () => shell((c) => c.CancelDeparture()),
     },
   };
 };
