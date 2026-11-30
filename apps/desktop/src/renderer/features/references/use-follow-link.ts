@@ -1,4 +1,4 @@
-import { type EntryRef, type LinkBase, linkTargetOf } from "@starlight/client";
+import type { EntryRef, LinkBase } from "@starlight/client";
 import { safeUrl } from "@starlight/markdown";
 import { closePopups, toastFailure } from "@starlight/ui";
 import { useMutation } from "@tanstack/react-query";
@@ -7,6 +7,7 @@ import { use } from "react";
 import { chatLink } from "#renderer/features/navigation/chat-links.ts";
 import { useStarlight } from "#renderer/lib/context.ts";
 import { EntryLinkContext } from "./entry-link-context.ts";
+import { referenceTargetOf } from "./reference-target.ts";
 
 const onError = (error: Error) => toastFailure("Couldn’t open the link", error.message);
 
@@ -35,7 +36,7 @@ export const useFollowLink = (base: LinkBase | null = null) => {
     mutationFn: async (url: string) => {
       closePopups();
       if (safeUrl(url)) return void window.open(url);
-      const target = linkTargetOf(url);
+      const target = referenceTargetOf(url, base);
       switch (target?._tag) {
         case "Chat": {
           const { chat } = await queryClient.fetchQuery(queries.chat(target.id));
@@ -44,9 +45,11 @@ export const useFollowLink = (base: LinkBase | null = null) => {
         case "Entry":
           return openEntry(target.ref);
         case "Path":
-          if (!base) return;
           return openEntry(
-            await queryClient.fetchQuery({ ...queries.resolvedEntry(base, target.path), staleTime: 0 }),
+            await queryClient.fetchQuery({
+              ...queries.resolvedEntry(target.base, target.path),
+              staleTime: 0,
+            }),
           );
       }
     },

@@ -29,6 +29,8 @@ export type LinkBase =
   | { readonly _tag: "File"; readonly ref: EntryRef }
   | { readonly _tag: "Project"; readonly id: string };
 
+export const projectBase = (id: string): LinkBase => ({ _tag: "Project", id });
+
 export const linkBaseKey = (base: LinkBase) =>
   base._tag === "File" ? entryKey(base.ref) : JSON.stringify([base.id]);
 

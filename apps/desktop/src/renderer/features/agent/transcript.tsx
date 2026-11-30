@@ -5,6 +5,7 @@ import {
   type Draft,
   type FileId,
   imagesIn,
+  projectBase,
 } from "@starlight/client";
 import type { RenderLink } from "@starlight/markdown";
 import { cn, ScrollArea, ScrollAreaContentObserver } from "@starlight/ui";
@@ -22,7 +23,6 @@ import {
 import type { ChatItem } from "#renderer/features/navigation/chat-links.ts";
 import { referenceGroups } from "#renderer/features/references/mention-group.tsx";
 import { referenceLinks } from "#renderer/features/references/reference-link.tsx";
-import { projectBase } from "#renderer/features/references/reference-target.ts";
 import { RetrySetupButton } from "#renderer/features/worktrees/retry-setup-button.tsx";
 import { keepMounted } from "#renderer/lib/keep-mounted.ts";
 import { EditedFiles } from "./edited-files.tsx";

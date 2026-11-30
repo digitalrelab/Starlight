@@ -1,4 +1,4 @@
-import { type EntryTarget, entryTargetOf, type LinkBase } from "@starlight/client";
+import { type EntryTarget, entryTargetOf, type LinkBase, projectBase } from "@starlight/client";
 import type { RenderEmbed } from "@starlight/markdown";
 import { cn } from "@starlight/ui";
 import { useQuery } from "@tanstack/react-query";
@@ -14,7 +14,6 @@ import {
   playerLook,
 } from "#renderer/features/viewer/embed-look.tsx";
 import { isPicture, mediaPresentationOf } from "#renderer/features/viewer/presentation.ts";
-import { projectBase } from "#renderer/features/references/reference-target.ts";
 import { useStarlight } from "#renderer/lib/context.ts";
 
 const frame = "relative overflow-hidden rounded-md font-sans text-base text-default select-none";
