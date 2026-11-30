@@ -1,7 +1,7 @@
 import { join } from "node:path";
 import { Effect, Option } from "effect";
 import { output } from "#adapters/command.ts";
-import { findShared, isExecutable, orFind } from "#adapters/executable.ts";
+import { findInSharedBins, isExecutable, orFind } from "#adapters/executable.ts";
 import { findInLoginShell } from "#adapters/shell.ts";
 
 const APPLE_PLACEHOLDER = "/usr/bin/git";
@@ -17,4 +17,4 @@ const findOtherGit = findInLoginShell("git").pipe(
   Effect.map(Option.filter((path) => path !== APPLE_PLACEHOLDER)),
 );
 
-export const findExecutable = findShared("git").pipe(orFind(findAppleGit), orFind(findOtherGit));
+export const findExecutable = findInSharedBins("git").pipe(orFind(findAppleGit), orFind(findOtherGit));

@@ -10,15 +10,14 @@ const SHELL = `/bin/${NAME}`;
 const RUN_WITHOUT_STARTUP_FILES = "-fc";
 const MERGE_OUTPUT = `exec ${SHELL} ${RUN_WITHOUT_STARTUP_FILES} "$0" 2>&1`;
 
-export const inShell = (command: string): Invocation => ({
+const invoke = (...args: ReadonlyArray<string>): Invocation => ({
   file: SHELL,
-  args: [RUN_WITHOUT_STARTUP_FILES, command],
+  args: [RUN_WITHOUT_STARTUP_FILES, ...args],
 });
 
-export const inShellWithMergedOutput = (command: string): Invocation => ({
-  file: SHELL,
-  args: [RUN_WITHOUT_STARTUP_FILES, MERGE_OUTPUT, command],
-});
+export const inShell = (command: string) => invoke(command);
+
+export const inShellWithMergedOutput = (command: string) => invoke(MERGE_OUTPUT, command);
 
 const readFromLoginShell = (command: string) =>
   output(process.env["SHELL"] ?? SHELL, ["-ilc", command]).pipe(

@@ -25,7 +25,7 @@ export const requireExecutable = (findExecutable: Effect.Effect<Option.Option<st
 export const orFind = (next: Effect.Effect<Option.Option<string>>) =>
   Effect.flatMap((found: Option.Option<string>) => (Option.isSome(found) ? Effect.succeed(found) : next));
 
-export const findShared = (name: string) =>
+export const findInSharedBins = (name: string) =>
   Effect.findFirst(
     SHARED_BINS.map((bin) => join(bin, name)),
     isExecutable,
@@ -35,4 +35,4 @@ export const findCommand = (name: string, ...homeLocations: ReadonlyArray<string
   Effect.findFirst(
     [join(HOME_BIN, name), ...homeLocations.map((location) => join(homedir(), location))],
     isExecutable,
-  ).pipe(orFind(findShared(name)), orFind(findInLoginShell(name)));
+  ).pipe(orFind(findInSharedBins(name)), orFind(findInLoginShell(name)));
