@@ -1,73 +1,16 @@
 import { cn, GLIDE_MS, useHasChanged } from "@starlight/ui";
-import {
-  createContext,
-  type ReactNode,
-  type RefObject,
-  use,
-  useEffect,
-  useEffectEvent,
-  useLayoutEffect,
-  useRef,
-} from "react";
-import { flushSync } from "react-dom";
-import { glide } from "#renderer/lib/glide.ts";
-
-const TopContext = createContext<RefObject<HTMLDivElement | null> | null>(null);
-
-interface TopProps {
-  readonly className?: string;
-  readonly children: ReactNode;
-}
-
-export const ComposerTrayTop = ({ className, children }: TopProps) => (
-  <div className="flex min-h-0 flex-col [clip-path:inset(-100dvh_-1rem_-0.25rem)]">
-    <div ref={use(TopContext)} className={cn("flex min-h-0 flex-col", className)}>
-      {children}
-    </div>
-  </div>
-);
-
-interface Settled {
-  readonly key: string | null;
-  readonly height: number;
-}
+import { type ReactNode, useEffect, useEffectEvent } from "react";
+import { SmoothHeight } from "#renderer/lib/smooth-height.tsx";
 
 interface Props {
   readonly open: boolean;
   readonly contentKey: string | null;
   readonly children: ReactNode;
-  readonly onHeightChange: (height: number) => void;
   readonly onClosed: () => void;
 }
 
-export const ComposerTray = ({ open, contentKey, children, onHeightChange, onClosed }: Props) => {
+export const ComposerTray = ({ open, contentKey, children, onClosed }: Props) => {
   const contentChanged = useHasChanged(contentKey);
-
-  const panel = useRef<HTMLDivElement>(null);
-  const content = useRef<HTMLDivElement>(null);
-  const top = useRef<HTMLDivElement>(null);
-  const settled = useRef<Settled | null>(null);
-  const measure = useEffectEvent(() => {
-    if (!panel.current || !content.current) return;
-    const previous = settled.current;
-    const next = open ? { key: contentKey, height: panel.current.offsetHeight } : { key: null, height: 0 };
-    settled.current = next;
-    if (next.height === previous?.height) return;
-    if (previous) {
-      const growth = next.height - previous.height;
-      glide(panel.current, growth, "add");
-      glide(content.current, -growth, "add");
-      if (top.current && next.key === previous.key) glide(top.current, growth, "add");
-    }
-    onHeightChange(next.height);
-  });
-  useLayoutEffect(() => measure());
-  useEffect(() => {
-    if (!open || !panel.current) return;
-    const observer = new ResizeObserver(() => flushSync(() => measure()));
-    observer.observe(panel.current);
-    return () => observer.disconnect();
-  }, [open]);
 
   const closed = useEffectEvent(onClosed);
   useEffect(() => {
@@ -77,31 +20,24 @@ export const ComposerTray = ({ open, contentKey, children, onHeightChange, onClo
   }, [open]);
 
   return (
-    <div className="pointer-events-none absolute inset-x-0 bottom-full -mb-3 flex h-dvh flex-col justify-end overflow-clip pb-3">
+    <SmoothHeight
+      trigger={open ? contentKey : null}
+      inert={!open}
+      className={cn(
+        "relative mx-4 overflow-clip rounded-t-xl before:absolute before:inset-x-0 before:top-0 before:-bottom-px before:rounded-t-xl before:border before:border-default before:bg-surface-raised/50",
+        !open && "h-0",
+      )}
+    >
       <div
-        ref={panel}
-        inert={!open}
+        key={contentKey}
         className={cn(
-          "relative px-4 transition-[visibility] before:absolute before:inset-x-0 before:-top-8 before:h-dvh before:bg-linear-to-b before:from-transparent before:to-(--background-color-surface) before:to-[2rem] motion-reduce:transition-none",
-          !open && "invisible translate-y-full",
+          "relative flex max-h-[min(30rem,50dvh)] shrink-0 flex-col transition-opacity duration-150 motion-reduce:transition-none",
+          contentChanged && "starting:opacity-0",
+          !open && "opacity-0",
         )}
-        style={{ transitionDuration: `${GLIDE_MS}ms` }}
       >
-        <div className="relative [clip-path:inset(0_0_-100dvh)] before:absolute before:inset-x-0 before:top-0 before:h-dvh before:rounded-t-xl before:border before:border-default before:bg-surface-raised/50">
-          <div ref={content} className={cn("relative", !open && "-translate-y-full")}>
-            <div
-              key={contentKey}
-              className={cn(
-                "pointer-events-auto flex max-h-[min(30rem,50dvh)] flex-col transition-opacity duration-150 motion-reduce:transition-none",
-                contentChanged && "starting:opacity-0",
-                !open && "opacity-0",
-              )}
-            >
-              <TopContext value={top}>{children}</TopContext>
-            </div>
-          </div>
-        </div>
+        {children}
       </div>
-    </div>
+    </SmoothHeight>
   );
 };

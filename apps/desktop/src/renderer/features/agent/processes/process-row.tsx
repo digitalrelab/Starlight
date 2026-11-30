@@ -32,7 +32,7 @@ export const ProcessRow = ({ chatId, process, trigger, children }: Props) => {
   const detailed = kind === "server";
   const { icon, color = "text-subtle" } = processLook(kind, status._tag === "Failed");
   return (
-    <li className="rounded-md hover:bg-neutral-subtle-hovered engaged:bg-neutral-subtle-hovered">
+    <div className="rounded-md hover:bg-neutral-subtle-hovered engaged:bg-neutral-subtle-hovered">
       <div className={cn(rowStyle(detailed), "relative isolate items-start py-1.5 pr-1")}>
         {trigger}
         <span className={cn("pointer-events-none flex h-5 shrink-0 items-center", color)}>
@@ -58,6 +58,6 @@ export const ProcessRow = ({ chatId, process, trigger, children }: Props) => {
         </span>
       </div>
       {children}
-    </li>
+    </div>
   );
 };

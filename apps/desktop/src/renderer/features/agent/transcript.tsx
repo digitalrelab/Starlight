@@ -22,7 +22,6 @@ import {
 import type { ChatItem } from "#renderer/features/navigation/chat-links.ts";
 import { referenceLinks } from "#renderer/features/references/reference-link.tsx";
 import { RetrySetupButton } from "#renderer/features/worktrees/retry-setup-button.tsx";
-import { glide } from "#renderer/lib/glide.ts";
 import { keepMounted } from "#renderer/lib/keep-mounted.ts";
 import { EditedFiles } from "./edited-files.tsx";
 import { generatedImages } from "./generated-image.tsx";
@@ -139,7 +138,6 @@ interface Props {
   readonly messages: ReadonlyArray<ChatMessage>;
   readonly draft: Draft | null;
   readonly queue: ChatQueue;
-  readonly coveredHeight: number | null;
   readonly insetClassName: string;
   readonly footer: ReactNode;
   readonly onOpen: (item: ChatItem) => void;
@@ -152,7 +150,6 @@ export const Transcript = ({
   messages,
   draft,
   queue,
-  coveredHeight,
   insetClassName,
   footer,
   onOpen,
@@ -160,7 +157,6 @@ export const Transcript = ({
   ref,
 }: Props) => {
   const viewport = useRef<HTMLDivElement>(null);
-  const content = useRef<HTMLDivElement>(null);
   const scrollTop = useRef(0);
   const recordScrollTop = () => {
     scrollTop.current = viewport.current?.scrollTop ?? 0;
@@ -192,7 +188,7 @@ export const Transcript = ({
     getItemKey: (index) => rows[index]?.id ?? index,
     estimateSize: () => ESTIMATED_MESSAGE_HEIGHT,
     paddingStart: EDGE_SPACE,
-    paddingEnd: EDGE_SPACE + (coveredHeight ?? 0),
+    paddingEnd: EDGE_SPACE,
     overscan: 4,
     rangeExtractor: keepMounted(rows.findIndex(({ id }) => id === lastPlayedId)),
     anchorTo: held ? "start" : "end",
@@ -217,17 +213,6 @@ export const Transcript = ({
     followsQueue.current = queue.messages.length > 0 && virtualizer.isAtEnd();
   });
 
-  const lastCovered = useRef(coveredHeight);
-  useLayoutEffect(() => {
-    const previous = lastCovered.current;
-    lastCovered.current = coveredHeight;
-    if (coveredHeight === previous || !viewport.current || !content.current) return;
-    const scrolledFrom = scrollTop.current;
-    stayAtEnd(virtualizer, scrolledFrom, (coveredHeight ?? 0) - (previous ?? 0));
-    scrollTop.current = viewport.current.scrollTop;
-    if (previous !== null) glide(content.current, scrollTop.current - scrolledFrom, "add");
-  }, [coveredHeight, virtualizer]);
-
   return (
     <TranscriptToggle value={hold}>
       <ScrollArea
@@ -242,7 +227,7 @@ export const Transcript = ({
             className="relative mx-chat-gutter overflow-y-clip"
             style={{ height: virtualizer.getTotalSize() }}
           >
-            <div ref={content} className="absolute inset-0">
+            <div className="absolute inset-0">
               {virtualizer.getVirtualItems().map((row) => {
                 const message = rows[row.index];
                 if (!message) return null;

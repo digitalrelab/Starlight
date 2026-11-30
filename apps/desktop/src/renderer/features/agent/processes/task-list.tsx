@@ -1,8 +1,39 @@
 import type { AgentProcess } from "@starlight/client";
-import { ScrollArea } from "@starlight/ui";
-import { ComposerTrayTop } from "#renderer/features/agent/composer-tray.tsx";
-import { LiveTerminal } from "./live-terminal.tsx";
+import { Collapsible, ScrollArea } from "@starlight/ui";
+import { useStarlight } from "#renderer/lib/context.ts";
+import { SmoothHeight } from "#renderer/lib/smooth-height.tsx";
+import { isLive } from "./chat-processes.ts";
 import { ProcessRow, ProcessTrigger } from "./process-row.tsx";
+import { Terminal } from "./terminal.tsx";
+import { useLiveOutput } from "./use-live-output.ts";
+
+interface TaskProps {
+  readonly chatId: string;
+  readonly task: AgentProcess;
+  readonly open: boolean;
+  readonly onToggle: () => void;
+}
+
+const Task = ({ chatId, task, open, onToggle }: TaskProps) => {
+  const terminal = useLiveOutput(chatId, task, open);
+  return (
+    <Collapsible.Root open={open} onOpenChange={onToggle}>
+      <ProcessRow
+        chatId={chatId}
+        process={task}
+        trigger={<Collapsible.Trigger render={<ProcessTrigger name={task.name} />} />}
+      >
+        <Collapsible.Panel>
+          <SmoothHeight trigger={terminal.output}>
+            <div className="flex max-h-60 shrink-0 flex-col">
+              <Terminal {...terminal} contentClassName="pr-2.5 pb-2 pl-8" />
+            </div>
+          </SmoothHeight>
+        </Collapsible.Panel>
+      </ProcessRow>
+    </Collapsible.Root>
+  );
+};
 
 interface Props {
   readonly chatId: string;
@@ -11,36 +42,35 @@ interface Props {
   readonly onOpenChange: (id: string | null) => void;
 }
 
-export const TaskList = ({ chatId, tasks, openId, onOpenChange }: Props) => (
-  <section aria-label="Running tasks" className="flex min-h-0 flex-col">
-    <ComposerTrayTop>
-      <ScrollArea contentClassName="p-1">
-        <ul className="flex flex-col gap-1">
-          {tasks.map((task) => {
-            const open = task.id === openId;
-            return (
-              <ProcessRow
-                key={task.id}
-                chatId={chatId}
-                process={task}
-                trigger={
-                  <ProcessTrigger
-                    name={task.name}
-                    aria-expanded={open}
-                    onClick={() => onOpenChange(open ? null : task.id)}
+export const TaskList = ({ chatId, tasks, openId, onOpenChange }: Props) => {
+  const { queries, queryClient } = useStarlight();
+
+  const toggle = async (id: string) => {
+    if (id === openId) return onOpenChange(null);
+    await queryClient.prefetchQuery(queries.processOutput(chatId, id));
+    onOpenChange(id);
+  };
+
+  return (
+    <ScrollArea>
+      <SmoothHeight trigger={tasks[0]?.id}>
+        <ul aria-label="Running tasks" className="flex flex-col py-1.5">
+          {tasks.map((task) => (
+            <Collapsible.Root key={task.id} open={isLive(task)} render={<li className="empty:hidden" />}>
+              <Collapsible.Panel>
+                <div className="px-2 py-0.5">
+                  <Task
+                    chatId={chatId}
+                    task={task}
+                    open={task.id === openId}
+                    onToggle={() => void toggle(task.id)}
                   />
-                }
-              >
-                {open ? (
-                  <div className="flex max-h-60 flex-col">
-                    <LiveTerminal chatId={chatId} process={task} contentClassName="pr-2.5 pb-2 pl-8" />
-                  </div>
-                ) : null}
-              </ProcessRow>
-            );
-          })}
+                </div>
+              </Collapsible.Panel>
+            </Collapsible.Root>
+          ))}
         </ul>
-      </ScrollArea>
-    </ComposerTrayTop>
-  </section>
-);
+      </SmoothHeight>
+    </ScrollArea>
+  );
+};

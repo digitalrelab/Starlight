@@ -5,6 +5,7 @@ import { useState } from "react";
 import { useStarlight } from "#renderer/lib/context.ts";
 import { formatCount } from "#renderer/lib/format.ts";
 import { reveal, revealLines } from "#renderer/lib/hidden-characters.ts";
+import { SmoothHeight } from "#renderer/lib/smooth-height.tsx";
 import type { CardProps } from "./card-props.ts";
 import { CommandBlock } from "./command-block.tsx";
 import { DetailsToggle } from "./details-toggle.tsx";
@@ -68,30 +69,32 @@ export const SecretCard = ({ chatId, id, action, others }: CardProps<"SecretComm
           description={`“${reveal(reason)}”`}
           others={others}
         />
-        <TrayCard.Body>
-          {secrets.map(({ name, label }, index) => (
-            <SecretField
-              key={name}
-              label={reveal(label)}
-              showsLabel={!single}
-              variable={showsCommand ? name : null}
-              value={values[index] ?? ""}
-              disabled={disabled}
-              onChange={(value) => setValues((current) => current.with(index, value))}
-            />
-          ))}
-          <IconText icon={SquareLock02Icon}>
-            Starlight keeps what you enter out of the chat and never saves it.
-          </IconText>
-          {showsCommand ? (
-            <CommandBlock directory={directory}>
-              {highlight(
-                command,
-                secrets.map(({ name }) => name),
-              )}
-            </CommandBlock>
-          ) : null}
-        </TrayCard.Body>
+        <SmoothHeight trigger={showsCommand} className="min-h-0">
+          <TrayCard.Body>
+            {secrets.map(({ name, label }, index) => (
+              <SecretField
+                key={name}
+                label={reveal(label)}
+                showsLabel={!single}
+                variable={showsCommand ? name : null}
+                value={values[index] ?? ""}
+                disabled={disabled}
+                onChange={(value) => setValues((current) => current.with(index, value))}
+              />
+            ))}
+            <IconText icon={SquareLock02Icon}>
+              Starlight keeps what you enter out of the chat and never saves it.
+            </IconText>
+            {showsCommand ? (
+              <CommandBlock directory={directory}>
+                {highlight(
+                  command,
+                  secrets.map(({ name }) => name),
+                )}
+              </CommandBlock>
+            ) : null}
+          </TrayCard.Body>
+        </SmoothHeight>
       </TrayCard.Root>
     </form>
   );
