@@ -152,8 +152,7 @@
     @apply font-semibold;
   }
 
-  .md-mark,
-  .md-meta {
+  :is(.md-mark, .md-meta):where(:not(.md-literal *)) {
     @apply text-subtlest;
   }
 
@@ -176,7 +175,7 @@
     @apply text-subtle;
   }
 
-  .md-link:not(.md-mark, .md-meta, .md-link-target *) {
+  :is(.md-link-text .md-link, .md-url):not(.md-mark, .md-meta, .md-link-target *) {
     @apply text-link;
 
     [data-following-links] & {
@@ -200,7 +199,7 @@
   overflow: visible;
 }
 
-.markdown-editor .cm-editor[data-following-links] .md-link {
+.markdown-editor .cm-editor[data-following-links] :is(.md-link-text, .md-link-target .md-link, .md-url) {
   cursor: pointer;
 }
 
