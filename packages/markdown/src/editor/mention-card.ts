@@ -8,7 +8,7 @@ import {
   type Tooltip,
 } from "@codemirror/view";
 import { type HostedLink, linkFollowers, type PlacedLink } from "./hosted-links.ts";
-import { type ActivePopup, type FindAnchor, isInPopup, popupAbove, publishPopup } from "./popup.ts";
+import { type ActivePopup, type FindAnchor, popupAbove, publishPopup } from "./popup.ts";
 
 const SELECTION_RING = 2;
 const GAP = 6 + SELECTION_RING;
@@ -72,19 +72,30 @@ export const createMentionCard = () => {
     return true;
   };
 
+  const focusStops = (view: EditorView): ReadonlyArray<HTMLElement> => {
+    const card = view.state.field(field);
+    const popup = card && getTooltip(view, card.tooltip);
+    return popup ? [view.contentDOM, ...popup.dom.querySelectorAll("button")] : [];
+  };
+
+  const focusedStop = (stops: ReadonlyArray<HTMLElement>) =>
+    stops.findIndex((stop) => stop === document.activeElement);
+
   const moveFocus =
     (step: 1 | -1): Command =>
     (view) => {
-      const card = view.state.field(field);
-      const popup = card && getTooltip(view, card.tooltip);
-      if (!popup) return false;
-      const stops = [view.contentDOM, ...popup.dom.querySelectorAll("button")];
-      const current = stops.findIndex((stop) => stop === document.activeElement);
-      const next = stops.at((current + step) % stops.length);
+      const stops = focusStops(view);
+      const next = stops.at((focusedStop(stops) + step) % stops.length);
+      if (!next) return false;
       if (next === view.contentDOM) view.focus();
-      else next?.focus();
+      else next.focus();
       return true;
     };
+
+  const dismissIfUnfocused = (view: EditorView) =>
+    void setTimeout(() => {
+      if (focusedStop(focusStops(view)) === -1) dismiss(view);
+    });
 
   const tooltipFor = ({ from }: PlacedLink, findChip: FindAnchor): Tooltip => {
     const popup = popupAbove(from, GAP, findChip);
@@ -92,17 +103,11 @@ export const createMentionCard = () => {
       ...popup,
       create: (view) => {
         const created = popup.create(view);
-        const { dom } = created;
-        dom.addEventListener("keydown", (event) => {
+        created.dom.addEventListener("keydown", (event) => {
           if (runScopeHandlers(view, event, CARD_SCOPE)) event.preventDefault();
           if (!event.metaKey && !event.ctrlKey) event.stopPropagation();
         });
-        dom.addEventListener("focusout", () =>
-          queueMicrotask(() => {
-            const { activeElement } = document;
-            if (activeElement !== view.contentDOM && !dom.contains(activeElement)) dismiss(view);
-          }),
-        );
+        created.dom.addEventListener("focusout", () => dismissIfUnfocused(view));
         return created;
       },
     };
@@ -133,11 +138,7 @@ export const createMentionCard = () => {
           { key: "Escape", scope: SHARED_SCOPE, stopPropagation: true, run: close },
         ]),
       ),
-      EditorView.focusChangeEffect.of((state, focusing) =>
-        focusing || state.field(field) === null || isInPopup(document.activeElement)
-          ? null
-          : cardChanged.of(null),
-      ),
+      EditorView.domEventObservers({ blur: (_event, view) => dismissIfUnfocused(view) }),
     ],
     show: (view: EditorView, link: PlacedLink, findChip: FindAnchor) => {
       const tooltip = tooltipFor(link, findChip);

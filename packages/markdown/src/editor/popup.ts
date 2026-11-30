@@ -2,7 +2,6 @@ import type { StateField } from "@codemirror/state";
 import { EditorView, getTooltip, showTooltip, type Tooltip, tooltips, ViewPlugin } from "@codemirror/view";
 import { createStore, type ReadableStore } from "@starlight/store";
 
-const POPUP = "md-popup";
 const OUT_OF_VIEW = new DOMRect();
 
 export type PopupHost = () => HTMLElement | undefined;
@@ -14,13 +13,11 @@ export interface ActivePopup {
 
 export type FindAnchor = (view: EditorView) => Element | null;
 
-export const isInPopup = (element: Element | null) => element?.closest(`.${POPUP}`) != null;
-
 export const popupAt = (pos: number): Tooltip => ({
   pos,
   create: () => {
     const dom = document.createElement("div");
-    dom.className = POPUP;
+    dom.className = "md-popup";
     return { dom };
   },
 });
