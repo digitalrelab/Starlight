@@ -1,7 +1,6 @@
 import { Schema } from "effect";
-import { EntryKind } from "./entry.ts";
+import { Hunk } from "./hunk.ts";
 import { EntryRef } from "./ids.ts";
-import { EntryLocation } from "./location.ts";
 
 export const RepositoryId = Schema.String.pipe(Schema.brand("RepositoryId"));
 export type RepositoryId = typeof RepositoryId.Type;
@@ -18,9 +17,21 @@ export type ChangeType = typeof ChangeType.Type;
 export const RepositoryChange = Schema.Struct({
   path: Schema.String,
   type: ChangeType,
-  target: Schema.NullOr(Schema.Struct({ ref: EntryRef, kind: EntryKind, location: EntryLocation })),
+  isFolder: Schema.Boolean,
 });
 export type RepositoryChange = typeof RepositoryChange.Type;
+
+export const ChangeContents = Schema.Union([
+  Schema.TaggedStruct("Lines", { hunks: Schema.Array(Hunk) }),
+  Schema.TaggedStruct("Folder", {}),
+  Schema.TaggedStruct("Binary", {}),
+  Schema.TaggedStruct("TooLarge", {}),
+  Schema.TaggedStruct("Failed", { message: Schema.String }),
+]);
+export type ChangeContents = typeof ChangeContents.Type;
+
+export const ChangeDetails = Schema.Struct({ ref: EntryRef, contents: ChangeContents });
+export type ChangeDetails = typeof ChangeDetails.Type;
 
 export const GitSetting = Schema.Struct({ key: Schema.String, value: Schema.String });
 export type GitSetting = typeof GitSetting.Type;
@@ -28,7 +39,7 @@ export type GitSetting = typeof GitSetting.Type;
 export const RepositoryStatus = Schema.Union([
   Schema.TaggedStruct("Blocked", { settings: Schema.Array(GitSetting) }),
   Schema.TaggedStruct("Checking", {}),
-  Schema.TaggedStruct("Checked", { total: Schema.Number, changes: Schema.Array(RepositoryChange) }),
+  Schema.TaggedStruct("Checked", { total: Schema.Number, conflicts: Schema.Number }),
   Schema.TaggedStruct("Failed", { message: Schema.String }),
 ]);
 export type RepositoryStatus = typeof RepositoryStatus.Type;

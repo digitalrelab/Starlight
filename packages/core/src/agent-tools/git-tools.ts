@@ -106,22 +106,22 @@ export const makeGitTools = Effect.gen(function* () {
                 return {
                   title: `${place}${headText(yield* head)}`,
                   refOf,
-                  found: yield* Effect.result(changes(CHANGE_LIMIT)),
+                  found: yield* Effect.result(changes),
                 };
               }),
             { concurrency: STATUS_CONCURRENCY },
           );
-          const changed = checked.filter(({ found }) => Result.isSuccess(found) && found.success.total > 0);
+          const changed = checked.filter(({ found }) => Result.isSuccess(found) && found.success.length > 0);
           const limit = Math.max(1, Math.floor(CHANGE_LIMIT / changed.length));
           const reports = checked.map(({ title, refOf, found }) => {
             if (Result.isFailure(found)) return `${title}: ${found.failure.message}`;
-            const { total, changes } = found.success;
-            if (total === 0) return `${title}: no uncommitted changes.`;
+            const changes = found.success;
+            if (changes.length === 0) return `${title}: no uncommitted changes.`;
             const lines = changes.slice(0, limit).map(({ path, type }) => {
               const linked = pathOf(refOf(path));
               return `- ${type}: ${linked === null ? path : linkTo(path, linked)}`;
             });
-            const more = total - lines.length;
+            const more = changes.length - lines.length;
             return [`${title}:`, ...lines, ...(more > 0 ? [`…and ${more} more.`] : [])].join("\n");
           });
           return text(reports.join("\n\n"));

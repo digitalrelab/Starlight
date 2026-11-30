@@ -1,8 +1,15 @@
 import { constants } from "node:fs";
-import { lstat, mkdir, open, realpath, rmdir, stat } from "node:fs/promises";
+import { mkdir, open, realpath, rmdir, stat } from "node:fs/promises";
 import { homedir } from "node:os";
 import { basename, dirname, join, resolve } from "node:path";
-import { baseName, EntryId, type GitSetting, type RepositoryHead, RepositoryId } from "@starlight/contracts";
+import {
+  baseName,
+  type ChangeContents,
+  EntryId,
+  type GitSetting,
+  type RepositoryHead,
+  RepositoryId,
+} from "@starlight/contracts";
 import {
   type LocatedRepository,
   type RepositoryDriver,
@@ -11,11 +18,11 @@ import {
   type WorktreeBranch,
 } from "@starlight/core";
 import { Effect, Option } from "effect";
-import { completeOutput, type OutputLimits } from "#adapters/command.ts";
+import { completeOutput, type OutputLimits, OutputTooLong } from "#adapters/command.ts";
 import { asError } from "#adapters/error.ts";
 import { isWithin } from "#adapters/fs/is-within.ts";
-import { kindOf } from "#adapters/fs/kind-of.ts";
 import { readRange } from "#adapters/fs/read-range.ts";
+import { patchHunks } from "#adapters/hunks.ts";
 import { parseChanges } from "./changes.ts";
 import { findExecutable } from "./executable.ts";
 import { LIST_SETTINGS, unsafeSettings } from "./settings.ts";
@@ -24,6 +31,7 @@ const POINTER_LIMIT = 4096;
 const SHORT_COMMIT = 7;
 const EXECUTABLE_TTL = "1 minute";
 const GIT_LIMITS = { timeout: 30_000, maxBuffer: 64 * 1024 * 1024 };
+const CONTENTS_LIMITS = { ...GIT_LIMITS, maxBuffer: 512 * 1024 };
 const FETCH_LIMITS = {
   ...GIT_LIMITS,
   timeout: 60_000,
@@ -60,6 +68,9 @@ const PATCH = [
   "--ignore-submodules=dirty",
 ];
 const DIFF = ["diff", ...PATCH, "HEAD"];
+const DIFF_ADDED = ["diff", ...PATCH, "--no-index", "--", "/dev/null"];
+const FILES_DIFFER = 1;
+const BINARY = /^Binary files .* differ$/m;
 const SHOW = ["show", "--format=", "--no-show-signature", "--diff-merges=first-parent", ...PATCH];
 const FIELD = "\x1f";
 const LOG = ["log", "--no-show-signature", "--no-patch", "--no-color", "--format=%h%x1f%an%x1f%aI%x1f%s"];
@@ -152,9 +163,9 @@ const headOf = async ({ gitDir }: LocatedRepository): Promise<RepositoryHead | n
   return COMMIT.test(head) ? { _tag: "Commit", id: head.slice(0, SHORT_COMMIT) } : null;
 };
 
-const entryAt = async (path: string) => {
-  const kind = kindOf(await lstat(path, { bigint: true }));
-  return { id: EntryId.make(kind === "symlink" ? path : await realpath(path)), kind };
+const contentsIn = (patch: string): ChangeContents => {
+  const hunks = patchHunks(patch);
+  return hunks.length === 0 && BINARY.test(patch) ? { _tag: "Binary" } : { _tag: "Lines", hunks };
 };
 
 export const makeGitRepositories = Effect.fnUntraced(function* (
@@ -168,6 +179,7 @@ export const makeGitRepositories = Effect.fnUntraced(function* (
     allowed: ReadonlyArray<GitSetting>,
     args: ReadonlyArray<string>,
     limits: OutputLimits = GIT_LIMITS,
+    successCode?: number,
   ) {
     const executable = yield* git;
     if (Option.isNone(executable))
@@ -177,21 +189,23 @@ export const makeGitRepositories = Effect.fnUntraced(function* (
     const current = yield* Effect.promise(() => orUndefined(inspect(root)));
     if (current?.id !== id || current.gitDir !== gitDir)
       return yield* new RepositoryFailed({ message: "This repository was moved, replaced or deleted." });
-    const invoke = (command: ReadonlyArray<string>, within: OutputLimits) =>
+    const invoke = (command: ReadonlyArray<string>, within: OutputLimits, success?: number) =>
       completeOutput(
         executable.value,
         [`--git-dir=${gitDir}`, `--work-tree=${root}`, ...SAFE, ...command],
         within,
+        success,
       ).pipe(
         Effect.mapError(
-          ({ message }) => new RepositoryFailed({ message: message || "Git couldn’t read this repository." }),
+          (cause) =>
+            new RepositoryFailed({ message: cause.message || "Git couldn’t read this repository.", cause }),
         ),
       );
     const settings = unsafeSettings(yield* invoke(LIST_SETTINGS, GIT_LIMITS)).filter(
       ({ key, value }) => !allowed.some((setting) => setting.key === key && setting.value === value),
     );
     if (settings.length > 0) return yield* new SettingsBlocked({ settings });
-    return yield* invoke(args, limits);
+    return yield* invoke(args, limits, successCode);
   });
 
   const commitAt = (repository: LocatedRepository, allowed: ReadonlyArray<GitSetting>, ref: string) =>
@@ -222,19 +236,23 @@ export const makeGitRepositories = Effect.fnUntraced(function* (
         Option.fromNullishOr,
       ),
     head: (repository) => Effect.promise(() => headOf(repository).catch(() => null)),
-    changes: Effect.fnUntraced(function* (repository, allowed, scope, limit) {
-      const found = parseChanges(yield* run(repository, allowed, [...STATUS, ...inPath(repository, scope)]));
-      const changes = yield* Effect.promise(() =>
-        Promise.all(
-          found.slice(0, limit).map(async ([path, type]) => ({
-            path,
-            type,
-            entry: (await orUndefined(entryAt(resolve(repository.root, path)))) ?? null,
-          })),
+    changes: (repository, allowed, scope) =>
+      Effect.map(run(repository, allowed, [...STATUS, ...inPath(repository, scope)]), parseChanges),
+    contents: (repository, allowed, { path, type, isFolder }) => {
+      if (isFolder) return Effect.succeed({ _tag: "Folder" });
+      const file = resolve(repository.root, path);
+      const patch =
+        type === "added"
+          ? run(repository, allowed, [...DIFF_ADDED, file], CONTENTS_LIMITS, FILES_DIFFER)
+          : run(repository, allowed, [...DIFF, "--", file], CONTENTS_LIMITS);
+      return patch.pipe(
+        Effect.map(contentsIn),
+        Effect.catchIf(
+          (error) => error._tag === "RepositoryFailed" && error.cause instanceof OutputTooLong,
+          () => Effect.succeed<ChangeContents>({ _tag: "TooLarge" }),
         ),
       );
-      return { total: found.length, changes };
-    }),
+    },
     diff: (repository, allowed, path, commit) =>
       run(repository, allowed, [
         ...(commit === null ? DIFF : [...SHOW, `${commit}^{commit}`]),

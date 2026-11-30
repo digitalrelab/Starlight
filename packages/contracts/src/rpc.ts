@@ -20,7 +20,6 @@ import {
   ChatPrompt,
   ChatPromptError,
   ChatSummary,
-  Hunk,
   ModelUnavailable,
   RemovedChats,
 } from "./chat.ts";
@@ -44,11 +43,19 @@ import {
 import { Favorite, FavoriteError } from "./favorite.ts";
 import { FilteredPage, FilterQuery, FilterScope, ValueQuery } from "./filter.ts";
 import { GitHubDeviceCode, GitHubStatus, GitSetupFailed, GitStatus } from "./git.ts";
+import { Hunk } from "./hunk.ts";
 import { EntryRef, FileId, ProjectId, SourceKey } from "./ids.ts";
 import { IgnorePattern } from "./ignore.ts";
 import { FileDetails, FileSource, FileVersion, Media, MediaUpdate } from "./media.ts";
 import { PropertyKey, PropertyValue } from "./property.ts";
-import { GitSetting, ProjectRepository, Repository, RepositoryId } from "./repository.ts";
+import {
+  ChangeDetails,
+  GitSetting,
+  ProjectRepository,
+  Repository,
+  RepositoryChange,
+  RepositoryId,
+} from "./repository.ts";
 import { EntryMatch, ReferenceMatch, SearchQuery } from "./search.ts";
 import { UpdateChanges, UpdaterState } from "./update.ts";
 import { Project, ProjectIcon } from "./project.ts";
@@ -260,6 +267,16 @@ export class HostRpcs extends RpcGroup.make(
   Rpc.make("WatchRepository", {
     payload: { projectId: ProjectId, directory: EntryRef },
     success: Schema.NullOr(Repository),
+    stream: true,
+  }),
+  Rpc.make("WatchChanges", {
+    payload: { projectId: ProjectId, directory: EntryRef },
+    success: Schema.NullOr(Schema.Array(RepositoryChange)),
+    stream: true,
+  }),
+  Rpc.make("WatchChange", {
+    payload: { projectId: ProjectId, directory: EntryRef, path: Schema.String },
+    success: Schema.NullOr(ChangeDetails),
     stream: true,
   }),
   Rpc.make("ListRepositories", {

@@ -1,4 +1,6 @@
 import {
+  type ChangeContents,
+  type ChangeDetails,
   type EntryId,
   type EntryRef,
   type GitSetting,
@@ -7,6 +9,7 @@ import {
   type ProjectNotFound,
   type ProjectRepository,
   type Repository,
+  type RepositoryChange,
   type RepositoryHead,
   type RepositoryId,
   type RepositoryStatus,
@@ -31,8 +34,6 @@ import {
   AuditLog,
   type Commit,
   CurrentActor,
-  type FoundChange,
-  type FoundChanges,
   type GitError,
   GitSettingStore,
   type LocatedRepository,
@@ -41,10 +42,9 @@ import {
   type SourceChange,
   type SourceDriver,
 } from "./ports.ts";
-import { locationIn, ownerOf, Projects } from "./projects.ts";
+import { ownerOf, Projects } from "./projects.ts";
 import { SourceWatch } from "./source-watch.ts";
 
-const CHANGE_LIMIT = 500;
 const SEARCH_DEPTH = 2;
 const FOLDER_LIMIT = 200;
 const REPOSITORY_LIMIT = 200;
@@ -54,7 +54,7 @@ const IDLE: Duration.Input = "30 seconds";
 
 type CheckoutStatus =
   | Exclude<RepositoryStatus, { readonly _tag: "Checked" }>
-  | ({ readonly _tag: "Checked" } & FoundChanges);
+  | { readonly _tag: "Checked"; readonly changes: ReadonlyArray<RepositoryChange> };
 
 interface CheckoutState {
   readonly head: RepositoryHead | null;
@@ -78,10 +78,19 @@ export interface ReadableRepository extends ProjectRepository {
   readonly contains: (ref: EntryRef) => boolean;
   readonly refOf: (path: string) => EntryRef;
   readonly head: Effect.Effect<RepositoryHead | null>;
-  readonly changes: (limit: number) => Effect.Effect<FoundChanges, GitError>;
+  readonly changes: Effect.Effect<ReadonlyArray<RepositoryChange>, GitError>;
   readonly diff: (ref: EntryRef, commit: string | null) => Effect.Effect<string, GitError>;
   readonly log: (ref: EntryRef, limit: number) => Effect.Effect<ReadonlyArray<Commit>, GitError>;
 }
+
+const summaryOf = (status: CheckoutStatus): RepositoryStatus =>
+  status._tag === "Checked"
+    ? {
+        _tag: "Checked",
+        total: status.changes.length,
+        conflicts: status.changes.filter(({ type }) => type === "conflicted").length,
+      }
+    : status;
 
 const affects =
   (driver: SourceDriver, { commonDir, metadata }: LocatedRepository) =>
@@ -110,6 +119,15 @@ export class Repositories extends Context.Service<
   Repositories,
   {
     readonly watch: (projectId: ProjectId, directory: EntryRef) => Stream.Stream<Repository | null>;
+    readonly watchChanges: (
+      projectId: ProjectId,
+      directory: EntryRef,
+    ) => Stream.Stream<ReadonlyArray<RepositoryChange> | null>;
+    readonly watchChange: (
+      projectId: ProjectId,
+      directory: EntryRef,
+      path: string,
+    ) => Stream.Stream<ChangeDetails | null>;
     readonly list: (
       projectId: ProjectId,
     ) => Effect.Effect<ReadonlyArray<ReadableRepository>, ProjectNotFound>;
@@ -135,9 +153,19 @@ export class Repositories extends Context.Service<
         yield* PubSub.publish(settingChanges, id);
       });
 
+      const touches = (driver: SourceDriver, { source, scope, repository }: Checkout) =>
+        Stream.filter(
+          Stream.merge(
+            sourceWatch.changes({ source, id: scope }),
+            sourceWatch.changes({ source, id: repository.commonDir }),
+          ),
+          affects(driver, repository),
+        );
+
       const checkouts = yield* RcMap.make({
         idleTimeToLive: IDLE,
-        lookup: Effect.fnUntraced(function* ({ source, scope, repository }: Checkout) {
+        lookup: Effect.fnUntraced(function* (checkout: Checkout) {
+          const { source, scope, repository } = checkout;
           const states = yield* PubSub.sliding<CheckoutState>({ capacity: 1, replay: 1 });
           const decisions = yield* PubSub.subscribe(settingChanges);
           const driver = yield* projects.driverFor(source);
@@ -155,8 +183,8 @@ export class Repositories extends Context.Service<
             );
           const checking = stateWith(() => Effect.succeed({ _tag: "Checking" }));
           const checked = stateWith((allowed) =>
-            repositories.changes(repository, allowed, scope, CHANGE_LIMIT).pipe(
-              Effect.map((found): CheckoutStatus => ({ _tag: "Checked", ...found })),
+            repositories.changes(repository, allowed, scope).pipe(
+              Effect.map((changes): CheckoutStatus => ({ _tag: "Checked", changes })),
               Effect.catchTags({
                 SettingsBlocked: ({ settings }) =>
                   Effect.succeed<CheckoutStatus>({ _tag: "Blocked", settings }),
@@ -166,18 +194,13 @@ export class Repositories extends Context.Service<
             ),
           );
 
-          const touched = Stream.filter(
-            Stream.merge(
-              sourceWatch.changes({ source, id: scope }),
-              sourceWatch.changes({ source, id: repository.commonDir }),
-            ),
-            affects(driver, repository),
-          );
           const decided = Stream.filter(Stream.fromSubscription(decisions), (id) => id === repository.id);
 
           yield* decided.pipe(
             Stream.prepend([repository.id]),
-            Stream.switchMap(() => Stream.concat(Stream.fromEffect(checking), refreshed(touched, checked))),
+            Stream.switchMap(() =>
+              Stream.concat(Stream.fromEffect(checking), refreshed(touches(driver, checkout), checked)),
+            ),
             Stream.changes,
             Stream.runForEach((state) => PubSub.publish(states, state)),
             keepRunning(`Checking ${repository.root}`),
@@ -233,8 +256,7 @@ export class Repositories extends Context.Service<
           contains: (ref) => ref.source === source && driver.contains(scope, ref.id),
           refOf: (path) => ({ source, id: driver.resolve(root, path) }),
           head: repositories.head(repository),
-          changes: (limit) =>
-            withAllowed((allowed) => repositories.changes(repository, allowed, scope, limit)),
+          changes: withAllowed((allowed) => repositories.changes(repository, allowed, scope)),
           diff: (ref, commit) =>
             withAllowed((allowed) => repositories.diff(repository, allowed, ref.id, commit)),
           log: (ref, limit) => withAllowed((allowed) => repositories.log(repository, allowed, ref.id, limit)),
@@ -281,58 +303,88 @@ export class Repositories extends Context.Service<
             .map((repository) => readable(driver, repositories, repository));
         }).pipe(Effect.orElseSucceed((): ReadonlyArray<ReadableRepository> => []));
 
+      const follow = <A, E>(
+        projectId: ProjectId,
+        requested: EntryRef,
+        observe: (found: FoundRepository) => Stream.Stream<A, E>,
+      ) =>
+        Stream.unwrap(
+          Effect.gen(function* () {
+            const project = yield* projects.get(projectId);
+            const driver = yield* projects.driverFor(requested.source);
+            const owner = ownerOf([project], driver, requested);
+            if (!owner) return Stream.make(null);
+
+            const found = locate(projectId, requested).pipe(
+              Effect.flatMap(({ directory, find }) => find(directory.id)),
+              Effect.orElseSucceed(Option.none<FoundRepository>),
+            );
+
+            return refreshed(sourceWatch.changes(owner.mount.root), found).pipe(
+              Stream.changes,
+              Stream.switchMap(
+                Option.match({
+                  onNone: (): Stream.Stream<A | null, E> => Stream.make(null),
+                  onSome: observe,
+                }),
+              ),
+            );
+          }),
+        ).pipe(
+          Stream.changes,
+          Stream.catch(() => Stream.make(null)),
+        );
+
+      const statesOf = (checkout: Checkout) =>
+        Stream.unwrap(Effect.map(RcMap.get(checkouts, checkout), Stream.fromPubSub));
+
       return Repositories.of({
         watch: (projectId, requested) =>
-          Stream.unwrap(
-            Effect.gen(function* () {
-              const { source } = requested;
-              const project = yield* projects.get(projectId);
-              const driver = yield* projects.driverFor(source);
-              const owner = ownerOf([project], driver, requested);
-              if (!owner) return Stream.make(null);
+          follow(projectId, requested, ({ checkout, name, limitedTo }) =>
+            Stream.map(statesOf(checkout), ({ status, ...state }): Repository => ({
+              id: checkout.repository.id,
+              name,
+              limitedTo,
+              ...state,
+              status: summaryOf(status),
+            })),
+          ),
+        watchChanges: (projectId, requested) =>
+          follow(projectId, requested, ({ checkout }) =>
+            statesOf(checkout).pipe(
+              Stream.filter(({ status }) => status._tag !== "Checking"),
+              Stream.map(({ status }) => (status._tag === "Checked" ? status.changes : [])),
+            ),
+          ),
+        watchChange: (projectId, requested, path) =>
+          follow(projectId, requested, ({ checkout }) =>
+            Stream.unwrap(
+              Effect.gen(function* () {
+                const { source, scope, repository } = checkout;
+                const driver = yield* projects.driverFor(source);
+                const repositories = yield* Effect.fromNullishOr(drivers.get(source)).pipe(Effect.orDie);
+                const ref = { source, id: driver.resolve(repository.root, path) };
+                if (!driver.contains(scope, ref.id)) return Stream.make(null);
 
-              const found = locate(projectId, requested).pipe(
-                Effect.flatMap(({ directory, find }) => find(directory.id)),
-                Effect.orElseSucceed(Option.none<FoundRepository>),
-              );
-
-              const targetOf = (entry: FoundChange["entry"]) => {
-                if (entry?.kind !== "file" && entry?.kind !== "directory") return null;
-                const target = { ref: { source, id: entry.id }, kind: entry.kind };
-                return { ...target, location: locationIn(project, driver, target) };
-              };
-
-              const observe = ({ checkout, name, limitedTo }: FoundRepository) =>
-                Stream.unwrap(Effect.map(RcMap.get(checkouts, checkout), Stream.fromPubSub)).pipe(
-                  Stream.map(({ status, ...state }): Repository => ({
-                    id: checkout.repository.id,
-                    name,
-                    limitedTo,
-                    ...state,
-                    status:
-                      status._tag === "Checked"
-                        ? {
-                            ...status,
-                            changes: status.changes.map(({ entry, ...change }) => ({
-                              ...change,
-                              target: targetOf(entry),
-                            })),
-                          }
-                        : status,
-                  })),
-                );
-
-              return refreshed(sourceWatch.changes(owner.mount.root), found).pipe(
-                Stream.changes,
-                Stream.switchMap(
-                  Option.match({
-                    onNone: (): Stream.Stream<Repository | null> => Stream.make(null),
-                    onSome: observe,
+                const read = Effect.gen(function* () {
+                  const allowed = yield* store.allowed(repository.id);
+                  const changes = yield* repositories.changes(repository, allowed, ref.id);
+                  const change = changes.find((candidate) => candidate.path === path);
+                  return change ? yield* repositories.contents(repository, allowed, change) : null;
+                }).pipe(
+                  Effect.catchTags({
+                    SettingsBlocked: () => Effect.succeed(null),
+                    RepositoryFailed: ({ message }) =>
+                      Effect.succeed<ChangeContents>({ _tag: "Failed", message }),
                   }),
-                ),
-              );
-            }),
-          ).pipe(Stream.catch(() => Stream.make(null))),
+                );
+                return refreshed(
+                  touches(driver, checkout),
+                  Effect.map(read, (contents) => contents && { ref, contents }),
+                );
+              }),
+            ),
+          ),
         list: Effect.fn("Repositories.list")(function* (projectId) {
           const { mounts } = yield* projects.get(projectId);
           const found = yield* Effect.forEach(mounts, ({ root }) => listIn(projectId, root), {

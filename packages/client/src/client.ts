@@ -23,7 +23,9 @@ import {
   ShellRpcs,
   type ProjectIcon,
   type ProjectId,
+  type ChangeDetails,
   type Repository,
+  type RepositoryChange,
   type RepositoryId,
   type GitSetting,
   type Reference,
@@ -211,6 +213,17 @@ export const createClient = (ports: PortSources) => {
         onRepository: (repository: Repository | null) => void,
       ) =>
         watch("Repository", (c) => c.WatchRepository({ projectId: id(projectId), directory }), onRepository),
+      watchChanges: (
+        projectId: string,
+        directory: EntryRef,
+        onChanges: (changes: ReadonlyArray<RepositoryChange> | null) => void,
+      ) => watch("Changes", (c) => c.WatchChanges({ projectId: id(projectId), directory }), onChanges),
+      watchChange: (
+        projectId: string,
+        directory: EntryRef,
+        path: string,
+        onChange: (change: ChangeDetails | null) => void,
+      ) => watch("Change", (c) => c.WatchChange({ projectId: id(projectId), directory, path }), onChange),
       list: (projectId: string) => host((c) => c.ListRepositories({ projectId: id(projectId) })),
       allowSettings: (repositoryId: RepositoryId, settings: ReadonlyArray<GitSetting>) =>
         host((c) => c.AllowGitSettings({ repositoryId, settings })),

@@ -30,7 +30,9 @@ import {
   type ModelChoice,
   type Project,
   type ProjectIcon,
+  type ChangeDetails,
   type Repository,
+  type RepositoryChange,
   type GitSetting,
   type RepositoryId,
   type Reference,
@@ -236,6 +238,18 @@ const createQueries = (client: StarlightClient) => ({
   repository: (projectId: string, directory: EntryRef) =>
     queryOptions<Repository | null>({
       queryKey: ["repository", projectId, entryKey(directory)],
+      queryFn: skipToken,
+    }),
+
+  changes: (projectId: string, directory: EntryRef) =>
+    queryOptions<ReadonlyArray<RepositoryChange> | null>({
+      queryKey: ["changes", projectId, entryKey(directory)],
+      queryFn: skipToken,
+    }),
+
+  change: (projectId: string, directory: EntryRef, path: string) =>
+    queryOptions<ChangeDetails | null>({
+      queryKey: ["change", projectId, entryKey(directory), path],
       queryFn: skipToken,
     }),
 
@@ -750,6 +764,14 @@ const createSubscriptions = (client: StarlightClient, queryClient: QueryClient, 
   repository: (projectId: string, directory: EntryRef) =>
     client.repositories.watch(projectId, directory, (repository) =>
       queryClient.setQueryData(queries.repository(projectId, directory).queryKey, repository),
+    ),
+  changes: (projectId: string, directory: EntryRef) =>
+    client.repositories.watchChanges(projectId, directory, (changes) =>
+      queryClient.setQueryData(queries.changes(projectId, directory).queryKey, changes),
+    ),
+  change: (projectId: string, directory: EntryRef, path: string) =>
+    client.repositories.watchChange(projectId, directory, path, (change) =>
+      queryClient.setQueryData(queries.change(projectId, directory, path).queryKey, change),
     ),
   media: (projectId: string, directory: EntryRef) =>
     client.media.process(projectId, directory, (updates) => {

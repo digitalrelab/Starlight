@@ -34,9 +34,9 @@ export const RepositoryButton = ({ projectId, directory }: Props) => {
         side="top"
         align="end"
         aria-label={label}
-        className="max-h-[min(28rem,var(--available-height))] w-96 gap-3"
+        className="max-h-[min(28rem,var(--available-height))] w-80 gap-3"
       >
-        <RepositoryDetails repository={repository} onNavigate={() => setOpen(false)} />
+        <RepositoryDetails repository={repository} directory={directory} onNavigate={() => setOpen(false)} />
       </PopoverContent>
     </Popover>
   );

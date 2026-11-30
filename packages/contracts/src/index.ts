@@ -14,6 +14,7 @@ export * from "./favorite.ts";
 export * from "./file-types.ts";
 export * from "./filter.ts";
 export * from "./git.ts";
+export * from "./hunk.ts";
 export * from "./ids.ts";
 export * from "./ignore.ts";
 export * from "./link-update.ts";

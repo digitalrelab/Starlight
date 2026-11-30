@@ -134,12 +134,12 @@ export class Worktrees extends Context.Service<
           if (Option.isNone(opened)) return { _tag: "Unavailable" } as const;
           const { project, mount, driver, repository, allowed } = opened.value;
           return yield* Effect.gen(function* () {
-            const [found, { total }] = yield* Effect.all(
-              [driver.bases(repository, allowed), driver.changes(repository, allowed, repository.root, 0)],
+            const [found, changes] = yield* Effect.all(
+              [driver.bases(repository, allowed), driver.changes(repository, allowed, repository.root)],
               { concurrency: "unbounded" },
             );
             if (Option.isNone(found)) return { _tag: "Unavailable" } as const;
-            return { _tag: "Ready", ...found.value, uncommitted: total } as const;
+            return { _tag: "Ready", ...found.value, uncommitted: changes.length } as const;
           }).pipe(
             Effect.catchTags({
               SettingsBlocked: (blocked) =>

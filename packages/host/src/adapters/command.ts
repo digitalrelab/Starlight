@@ -1,10 +1,13 @@
-import { execFile, spawn } from "node:child_process";
+import { execFile, type ExecFileException, spawn } from "node:child_process";
 import { Effect } from "effect";
 import { makeStop } from "./stop-process.ts";
 
 const STDERR_TAIL = 4096;
+const OUTPUT_OVERFLOW = "ERR_CHILD_PROCESS_STDIO_MAXBUFFER";
 
 export const COMMAND_TIMEOUT_MS = 10_000;
+
+export class OutputTooLong extends Error {}
 
 export interface OutputLimits {
   readonly timeout: number;
@@ -16,7 +19,7 @@ const execute = (
   file: string,
   args: ReadonlyArray<string>,
   { timeout, env, ...limits }: OutputLimits,
-  settle: (error: Error | null, stdout: string, stderr: string) => Effect.Effect<string, Error>,
+  settle: (error: ExecFileException | null, stdout: string, stderr: string) => Effect.Effect<string, Error>,
 ) =>
   Effect.callback<string, Error>((resume) => {
     const child = execFile(file, args, { ...limits, env: { ...process.env, ...env } }, (...result) => {
@@ -36,10 +39,16 @@ export const output = (file: string, args: ReadonlyArray<string>) =>
     error && !stdout ? Effect.fail(error) : Effect.succeed(stdout.trim()),
   );
 
-export const completeOutput = (file: string, args: ReadonlyArray<string>, limits: OutputLimits) =>
-  execute(file, args, limits, (error, stdout, stderr) =>
-    error ? Effect.fail(new Error(lastLine(stderr))) : Effect.succeed(stdout),
-  );
+export const completeOutput = (
+  file: string,
+  args: ReadonlyArray<string>,
+  limits: OutputLimits,
+  successCode = 0,
+) =>
+  execute(file, args, limits, (error, stdout, stderr) => {
+    if (!error || error.code === successCode) return Effect.succeed(stdout);
+    return Effect.fail(error.code === OUTPUT_OVERFLOW ? new OutputTooLong() : new Error(lastLine(stderr)));
+  });
 
 export interface Command {
   readonly file: string;

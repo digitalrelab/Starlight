@@ -7,7 +7,7 @@ import { Notice } from "#renderer/features/viewer/media.tsx";
 import { ViewerFrame } from "#renderer/features/viewer/viewer-frame.tsx";
 import { useStarlight } from "#renderer/lib/context.ts";
 import { editedFilesIn } from "./edited-files-in.ts";
-import { Hunks } from "./hunks.tsx";
+import { Hunks } from "#renderer/features/diffs/hunks.tsx";
 import { LineCounts } from "./line-counts.tsx";
 import { RevealButton } from "./reveal-button.tsx";
 

@@ -46,7 +46,8 @@ import type {
   Rendition,
   RepositoryHead,
   RepositoryId,
-  ChangeType,
+  ChangeContents,
+  RepositoryChange,
   Project,
   ProjectIcon,
   ProjectId,
@@ -181,17 +182,6 @@ export interface LocatedRepository {
   readonly metadata: ReadonlyArray<EntryId>;
 }
 
-export interface FoundChange {
-  readonly path: string;
-  readonly type: ChangeType;
-  readonly entry: Pick<SourceEntry, "id" | "kind"> | null;
-}
-
-export interface FoundChanges {
-  readonly total: number;
-  readonly changes: ReadonlyArray<FoundChange>;
-}
-
 export interface Commit {
   readonly id: string;
   readonly author: string;
@@ -199,7 +189,10 @@ export interface Commit {
   readonly subject: string;
 }
 
-export class RepositoryFailed extends Data.TaggedError("RepositoryFailed")<{ readonly message: string }> {}
+export class RepositoryFailed extends Data.TaggedError("RepositoryFailed")<{
+  readonly message: string;
+  readonly cause?: unknown;
+}> {}
 
 export class SettingsBlocked extends Data.TaggedError("SettingsBlocked")<{
   readonly settings: ReadonlyArray<GitSetting>;
@@ -240,8 +233,12 @@ export interface RepositoryDriver {
     repository: LocatedRepository,
     allowed: ReadonlyArray<GitSetting>,
     scope: EntryId,
-    limit: number,
-  ) => Effect.Effect<FoundChanges, GitError>;
+  ) => Effect.Effect<ReadonlyArray<RepositoryChange>, GitError>;
+  readonly contents: (
+    repository: LocatedRepository,
+    allowed: ReadonlyArray<GitSetting>,
+    change: RepositoryChange,
+  ) => Effect.Effect<ChangeContents, GitError>;
   readonly diff: (
     repository: LocatedRepository,
     allowed: ReadonlyArray<GitSetting>,

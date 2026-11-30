@@ -18,6 +18,8 @@ import {
   useRouterState,
 } from "@tanstack/react-router";
 import { DirectoryBreadcrumbs } from "#renderer/features/browser/directory-breadcrumbs.tsx";
+import { ChangesViewer } from "#renderer/features/changes/changes-viewer.tsx";
+import { type ChangesSearch, parseChangesSearch } from "#renderer/features/navigation/changes-search.ts";
 import {
   type DirectorySearch,
   parseDirectorySearch,
@@ -55,9 +57,12 @@ import { useCloseViewer } from "#renderer/features/viewer/use-close-viewer.ts";
 import { useStarlight } from "#renderer/lib/context.ts";
 import { startOfToday, useToday } from "#renderer/lib/days.ts";
 
+type BrowserSearch = DirectorySearch & FilterSearch & ChangesSearch;
+
 export const Route = createFileRoute("/_app/p/$projectId/")({
-  validateSearch: (search: Record<string, unknown>): DirectorySearch & FilterSearch => ({
+  validateSearch: (search: Record<string, unknown>): BrowserSearch => ({
     ...parseDirectorySearch(search),
+    ...parseChangesSearch(search),
     ...parseFilterSearch(search),
   }),
   loaderDeps: ({ search }) => ({
@@ -100,12 +105,13 @@ export const Route = createFileRoute("/_app/p/$projectId/")({
 
 const withFile =
   ({ source, id }: EntryRef) =>
-  (search: DirectorySearch & FilterSearch) => ({ ...search, source, file: id });
+  (search: BrowserSearch) => ({ ...search, source, file: id });
 
 function Browser() {
   const { projectId } = Route.useParams();
   const { directory, filter, sort: chosen } = Route.useLoaderDeps();
-  const file = toFile(Route.useSearch());
+  const search = Route.useSearch();
+  const file = toFile(search);
   const navigate = Route.useNavigate();
   const router = useRouter();
   const composing = useRouterState({ select: ({ location }) => location.state.composing });
@@ -173,7 +179,7 @@ function Browser() {
       void navigate({ search: withFile(entry.ref), state: { closesToPrevious: true } });
   };
   const closeViewer = useCloseViewer(
-    () => void navigate({ search: ({ file: _file, ...search }) => search, replace: true }),
+    () => void navigate({ search: ({ file: _file, changes: _changes, ...kept }) => kept, replace: true }),
   );
 
   if (error && !isFetching) throw error;
@@ -233,6 +239,17 @@ function Browser() {
         />
       )}
       <DragLayer projectId={projectId} trail={trail} onLeave={leaveTo} />
+      {search.changes ? (
+        <ChangesViewer
+          projectId={projectId}
+          item={search.changes}
+          backTo={name}
+          onShow={(changes) =>
+            void navigate({ search: (current) => ({ ...current, changes }), replace: true, state: true })
+          }
+          onClose={closeViewer}
+        />
+      ) : null}
     </FilterSourceContext>
   );
 }

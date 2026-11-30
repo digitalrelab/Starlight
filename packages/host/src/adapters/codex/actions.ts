@@ -1,7 +1,7 @@
 import { type AgentAction, localRef } from "@starlight/contracts";
 import type { AgentWorkspace, FileEdit, WebLookup } from "@starlight/core";
 import { Effect, Option } from "effect";
-import { hunksOf, wholeFile } from "#adapters/hunks.ts";
+import { patchHunks, wholeFile } from "#adapters/hunks.ts";
 import type { Answerer } from "./app-server.ts";
 import type { FileChange, ServerRequest, WebSearchAction } from "./protocol.ts";
 
@@ -42,8 +42,6 @@ export const editAction = (changes: ReadonlyArray<FileChange>): AgentAction => (
     .join("\n"),
 });
 
-const HUNK_HEADER = /^@@.*\n/m;
-
 const hunksIn = ({ kind, diff }: FileChange) => {
   switch (kind.type) {
     case "add":
@@ -51,12 +49,7 @@ const hunksIn = ({ kind, diff }: FileChange) => {
     case "delete":
       return wholeFile("-", diff);
     default:
-      return hunksOf(
-        diff
-          .split(HUNK_HEADER)
-          .slice(1)
-          .map((lines) => lines.split("\n")),
-      );
+      return patchHunks(diff);
   }
 };
 
