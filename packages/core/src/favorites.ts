@@ -11,6 +11,7 @@ import {
   type SourceUnavailable,
 } from "@starlight/contracts";
 import { Array as Arr, Context, type Duration, Effect, Layer, Option, PubSub, Stream } from "effect";
+import { DISK_TIMEOUT } from "./disk-timeout.ts";
 import { EntryIndex } from "./entry-index.ts";
 import { keepRunning } from "./keep-running.ts";
 import {
@@ -18,18 +19,17 @@ import {
   ChatStore,
   CurrentActor,
   EntryStore,
-  type FavoriteEntry,
   FavoriteStore,
+  type ProjectEntry,
   resync,
   sameIdentity,
   type SourceDriver,
   type SourceIdentity,
   type StoredFavorite,
 } from "./ports.ts";
-import { locationIn, ownerOf, Projects, statIfExists } from "./projects.ts";
+import { contains, followMove, locationIn, Projects, statIfExists } from "./projects.ts";
 import { SourceWatch } from "./source-watch.ts";
 
-const DISK_TIMEOUT: Duration.Input = "1 second";
 const SETTLE: Duration.Input = "500 millis";
 
 const nameOf = ({ mounts }: Project, driver: SourceDriver, ref: EntryRef) =>
@@ -64,7 +64,7 @@ export class Favorites extends Context.Service<
 
       const refresh = Effect.fnUntraced(function* (
         driver: SourceDriver,
-        { ref, ...known }: Pick<FavoriteEntry, "ref"> & SourceIdentity,
+        { ref, ...known }: Pick<ProjectEntry, "ref"> & SourceIdentity,
       ) {
         const found = yield* statIfExists(driver, ref).pipe(
           Effect.map(Option.getOrNull),
@@ -132,10 +132,8 @@ export class Favorites extends Context.Service<
         yield* changed;
       });
 
-      const within = (driver: SourceDriver, { source, id }: EntryRef) =>
-        Effect.map(store.entries, (entries) =>
-          entries.filter(({ ref }) => ref.source === source && driver.contains(id, ref.id)),
-        );
+      const within = (driver: SourceDriver, folder: EntryRef) =>
+        Effect.map(store.entries, (entries) => entries.filter(({ ref }) => contains(driver, folder, ref)));
 
       const isCanonical = (driver: SourceDriver, id: EntryId) =>
         driver.canonicalize(id).pipe(
@@ -151,7 +149,7 @@ export class Favorites extends Context.Service<
           Effect.orElseSucceed(() => false),
         );
 
-      const findMoved = Effect.fnUntraced(function* (favorite: FavoriteEntry & SourceIdentity) {
+      const findMoved = Effect.fnUntraced(function* (favorite: ProjectEntry & SourceIdentity) {
         const { projectId, ref } = favorite;
         const driver = yield* projects.driverFor(ref.source);
         const found = yield* refresh(driver, favorite);
@@ -189,17 +187,7 @@ export class Favorites extends Context.Service<
         relocate: Effect.fn("Favorites.relocate")(function* (driver, from, to) {
           const entries = yield* within(driver, from);
           if (entries.length === 0) return;
-          const owners = new Map((yield* projects.list).map((project) => [project.id, project]));
-          yield* store.relocate(
-            entries.flatMap(({ projectId, ref }) => {
-              const moved = {
-                source: to.source,
-                id: driver.resolve(to.id, driver.relative(from.id, ref.id)),
-              };
-              const project = owners.get(projectId);
-              return project && ownerOf([project], driver, moved) ? [{ projectId, ref, to: moved }] : [];
-            }),
-          );
+          yield* store.relocate(entries.flatMap(followMove(yield* projects.list, driver, from, to)));
           yield* changed;
         }),
         forget: Effect.fn("Favorites.forget")(function* (driver, ref) {
