@@ -1,7 +1,12 @@
-import { imageLabel, labelImageReferences, type MessagePart } from "@starlight/contracts";
-import { processUpdateText } from "#process-updates.ts";
+import { type ChatMessage, imageLabel, labelImageReferences, type MessagePart } from "@starlight/contracts";
+import { isUpdate, processUpdateText } from "#process-updates.ts";
 
 type ToolPart = Extract<MessagePart, { readonly _tag: "Tool" }>;
+
+export const senderOf = (message: ChatMessage) => {
+  if (message.role === "user") return "User";
+  return isUpdate(message) ? "Starlight" : "You";
+};
 
 const titleOf = ({ title, edits = [] }: ToolPart) => {
   if (edits.length > 0) return `Edit ${edits.map(({ path }) => path).join(", ")}`;
@@ -28,6 +33,8 @@ export const messageText = (parts: ReadonlyArray<MessagePart>) => {
           return [processUpdateText(part)];
         case "Compaction":
           return part.status === "done" ? ["[Context compacted]"] : [];
+        case "FreshContext":
+          return part.status === "done" ? ["[Continued with fresh context]"] : [];
         case "Stopped":
           return ["[Stopped]"];
         case "Failed":

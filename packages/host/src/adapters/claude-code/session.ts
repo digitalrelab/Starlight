@@ -18,6 +18,7 @@ import {
   agentInstructionsFor,
   type AgentMessage,
   type AgentToolkit,
+  AgentTurnFailed,
   type AgentWorkspace,
   continuationOf,
 } from "@starlight/core";
@@ -241,7 +242,10 @@ export const openSession = async (
       }
       if (message.type !== "result") continue;
       if (compacted) return;
-      throw new Error([failureOf(overflow), problem ?? failureOf(message)].join(CAUSE_SEPARATOR));
+      throw new AgentTurnFailed({
+        message: [failureOf(overflow), problem ?? failureOf(message)].join(CAUSE_SEPARATOR),
+        contextFull: true,
+      });
     }
   }
 

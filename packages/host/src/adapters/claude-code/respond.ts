@@ -8,7 +8,7 @@ import {
 } from "@starlight/core";
 import { Deferred, Effect, Exit, Option, Stream } from "effect";
 import type { Pool } from "./pool.ts";
-import { failureOf } from "./result.ts";
+import { turnFailureOf } from "./result.ts";
 import type { Session, SessionMessage } from "./session.ts";
 import { actionOf, STEPLESS_TOOLS, webLookupOf } from "./actions.ts";
 import { toolNameOf } from "./tools.ts";
@@ -114,7 +114,7 @@ const toEvents = (
     );
   }
   if (message.type !== "result" || (message.subtype === "success" && !message.is_error)) return Stream.empty;
-  return Stream.fail(new AgentTurnFailed({ message: failureOf(message) }));
+  return Stream.fail(turnFailureOf(message));
 };
 
 export const respond =

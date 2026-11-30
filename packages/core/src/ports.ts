@@ -736,9 +736,14 @@ export type AgentTurnEvent =
   | CompactionPart
   | { readonly _tag: "SessionOpened"; readonly session: string };
 
-export class AgentTurnFailed extends Data.TaggedError("AgentTurnFailed")<{ readonly message: string }> {
+export class AgentTurnFailed extends Data.TaggedError("AgentTurnFailed")<{
+  readonly message: string;
+  readonly contextFull?: boolean;
+}> {
   static from = (cause: unknown) =>
-    new AgentTurnFailed({ message: cause instanceof Error ? cause.message : String(cause) });
+    cause instanceof AgentTurnFailed
+      ? cause
+      : new AgentTurnFailed({ message: cause instanceof Error ? cause.message : String(cause) });
 }
 
 export interface AgentGeneration {

@@ -10,11 +10,13 @@ import {
   type EditedFile,
   type EntryRef,
   filesOf,
+  findContextFull,
   type Hunk,
   imageLabel,
   imagesIn,
   isCompacting,
   isCreatingPage,
+  isStartingFresh,
   labelImageReferences,
   type MessagePart,
   type ApprovalAnswer,
@@ -67,6 +69,7 @@ import {
   AgentProviderDrivers,
   type AgentToolkit,
   type AgentTurnEvent,
+  AgentTurnFailed,
   AuditLog,
   ChatStore,
   CurrentActor,
@@ -87,6 +90,7 @@ import { ChatPages } from "./chat-pages.ts";
 import { ChatTitles, firstMessageTitle } from "./chat-titles.ts";
 import { Cleanups } from "./cleanups.ts";
 import { CopyHeads } from "./copy-heads.ts";
+import { handoffOf } from "./handoff.ts";
 import { keepRunning } from "./keep-running.ts";
 import { makeKeyedLimit } from "./keyed-limit.ts";
 import { makeAutomaticReplies, processUpdateText, undeliveredUpdates } from "./process-updates.ts";
@@ -127,8 +131,10 @@ const endPart = (part: MessagePart): MessagePart => {
 };
 
 const endParts = (parts: ReadonlyArray<MessagePart>, ending: Ending | null): ReadonlyArray<MessagePart> => [
-  ...parts.filter((part) => ending?._tag === "Failed" || !isCompacting(part)).map(endPart),
-  ...(ending ? [ending] : []),
+  ...parts
+    .filter((part) => !isStartingFresh(part) && (ending?._tag === "Failed" || !isCompacting(part)))
+    .map(endPart),
+  ...(ending ? [parts.some(isStartingFresh) ? { ...ending, contextFull: true } : ending] : []),
 ];
 
 const carriesOver = (part: MessagePart) => isCreatingPage(part) || isCompacting(part);
@@ -214,6 +220,8 @@ const fromUser = (messages: ReadonlyArray<ChatMessage>) => messages.filter(({ ro
 const countMarked = (hunks: ReadonlyArray<Hunk>, mark: "+" | "-") =>
   Arr.reduce(hunks, 0, (total, hunk) => total + Arr.countBy(hunk, (line) => line.startsWith(mark)));
 
+type PromptMessage = Pick<ChatMessage, "parts">;
+
 type PreparedChat = StoredChat & { readonly chat: ReadyChat };
 
 interface Published {
@@ -261,6 +269,9 @@ export class Chats extends Context.Service<
     readonly removeQueued: (id: ChatId, messageId: string) => Effect.Effect<boolean, never, CurrentActor>;
     readonly resumeQueue: (id: ChatId) => Effect.Effect<void, ChatNotFound | ModelUnavailable, CurrentActor>;
     readonly retrySetup: (
+      id: ChatId,
+    ) => Effect.Effect<void, ChatNotFound | ChatBusy | ModelUnavailable, CurrentActor>;
+    readonly continueFresh: (
       id: ChatId,
     ) => Effect.Effect<void, ChatNotFound | ChatBusy | ModelUnavailable, CurrentActor>;
     readonly rename: (id: ChatId, title: string) => Effect.Effect<Chat, ChatNotFound, CurrentActor>;
@@ -336,9 +347,9 @@ export class Chats extends Context.Service<
       const message = (id: string, role: ChatMessage["role"], parts: ChatMessage["parts"]) =>
         Effect.map(Clock.currentTimeMillis, (createdAt): ChatMessage => ({ id, role, parts, createdAt }));
 
-      const failureOf = (cause: Cause.Cause<unknown>) => {
-        const error = Cause.squash(cause);
-        return error instanceof Error ? error.message : String(error);
+      const failureOf = (cause: Cause.Cause<unknown>): Ending => {
+        const { message, contextFull } = AgentTurnFailed.from(Cause.squash(cause));
+        return { _tag: "Failed", message, ...(contextFull && { contextFull }) };
       };
 
       const isSteering = (chatId: ChatId, messageId: string) =>
@@ -563,7 +574,7 @@ export class Chats extends Context.Service<
         return { ...stored, chat: { ...chat, workingProjectId } };
       });
 
-      const contentOf = (chatId: ChatId, messages: ReadonlyArray<NewMessage>) =>
+      const contentOf = (chatId: ChatId, messages: ReadonlyArray<PromptMessage>) =>
         Effect.all(
           messages.flatMap(({ parts }) => [
             ...imagesIn(parts).flatMap(({ file }, index) => [
@@ -582,7 +593,7 @@ export class Chats extends Context.Service<
       const respond = (
         { chat, session }: PreparedChat,
         driver: AgentProviderDriver,
-        messages: ReadonlyArray<ChatMessage>,
+        messages: ReadonlyArray<PromptMessage>,
         model: ModelChoice,
         steers: Queue.Dequeue<NewMessage>,
       ) => {
@@ -642,6 +653,8 @@ export class Chats extends Context.Service<
                 for (const event of events) {
                   if (event._tag === "SessionOpened") {
                     yield* store.saveSession(id, event.session);
+                    if (drafts.get(id)?.parts.some(isStartingFresh))
+                      yield* changeDraft(id, [{ _tag: "FreshContext", status: "done" }]);
                   } else if (event._tag === "ImageGenerated") {
                     yield* changeDraft(id, changes.splice(0));
                     yield* keepImage(id, event.id, event.content);
@@ -672,7 +685,7 @@ export class Chats extends Context.Service<
       const takeTurn = (
         stored: StoredChat,
         driver: AgentProviderDriver,
-        messages: ReadonlyArray<ChatMessage>,
+        messages: ReadonlyArray<PromptMessage>,
         model: ModelChoice,
         steers: Queue.Dequeue<NewMessage>,
       ) => {
@@ -692,10 +705,7 @@ export class Chats extends Context.Service<
           Effect.catchCause((cause) =>
             Cause.hasInterruptsOnly(cause)
               ? Effect.failCause(cause)
-              : Effect.andThen(
-                  pauseQueue(id),
-                  finish(id, model.provider, { _tag: "Failed", message: failureOf(cause) }),
-                ),
+              : Effect.andThen(pauseQueue(id), finish(id, model.provider, failureOf(cause))),
           ),
         );
       };
@@ -705,11 +715,16 @@ export class Chats extends Context.Service<
         return stored.chat.provider === provider ? stored : yield* new ModelUnavailable({ provider });
       });
 
+      const savedChoice = ({ provider, model, effort }: Chat) =>
+        model === null
+          ? Effect.fail(new ModelUnavailable({ provider }))
+          : Effect.succeed<ModelChoice>({ provider, model, effort });
+
       const startTurn = Effect.fnUntraced(function* (
         stored: StoredChat,
         driver: AgentProviderDriver,
         model: ModelChoice,
-        begin: (draft: Draft) => Effect.Effect<ReadonlyArray<ChatMessage>, never, CurrentActor>,
+        begin: (draft: Draft) => Effect.Effect<ReadonlyArray<PromptMessage>, never, CurrentActor>,
       ) {
         const chatId = stored.chat.id;
         const queued = steeringIds.has(chatId) ? yield* store.queue(chatId) : [];
@@ -1097,10 +1112,8 @@ export class Chats extends Context.Service<
             Effect.gen(function* () {
               if (drafts.has(id)) return yield* new ChatBusy({ chatId: id });
               const stored = yield* find(id);
-              const { provider, model, effort } = stored.chat;
               if (stored.pendingBase === null) return;
-              if (model === null) return yield* new ModelUnavailable({ provider });
-              const choice: ModelChoice = { provider, model, effort };
+              const choice = yield* savedChoice(stored.chat);
               yield* startTurn(
                 stored,
                 yield* driverFor(choice),
@@ -1113,6 +1126,35 @@ export class Chats extends Context.Service<
                   yield* publishSnapshot(id);
                   return fromUser(messages);
                 }),
+              );
+            }),
+          ),
+        ),
+        continueFresh: Effect.fn("Chats.continueFresh")((id) =>
+          exclusively(
+            id,
+            Effect.gen(function* () {
+              if (drafts.has(id)) return yield* new ChatBusy({ chatId: id });
+              const stored = yield* find(id);
+              const messages = yield* store.messages(id);
+              if (!findContextFull(messages)) return;
+              const choice = yield* savedChoice(stored.chat);
+              const driver = yield* driverFor(choice);
+              automaticReplies.reset(id);
+              runningQueues.add(id);
+              yield* startTurn(
+                { ...stored, session: Option.none() },
+                driver,
+                choice,
+                Effect.fnUntraced(function* (draft) {
+                  yield* audit.record({ actor: yield* CurrentActor, action: "ContinueFresh", target: id });
+                  yield* publish(id, { _tag: "DraftStarted", messages: [], draft });
+                  yield* changeDraft(id, [{ _tag: "FreshContext", status: "running" }]);
+                  return [{ parts: [{ _tag: "Text", text: handoffOf(messages) }] }];
+                }),
+              ).pipe(
+                Effect.andThen(publishQueue(id)),
+                Effect.onError(() => pauseQueue(id)),
               );
             }),
           ),

@@ -293,8 +293,8 @@ export const makeCodexDriver = (workingDirectory: string): AgentProviderDriver =
           let finished = false;
 
           const offer = (event: AgentTurnEvent) => Queue.offerUnsafe(queue, event);
-          const fail = (message: string) =>
-            Queue.failCauseUnsafe(queue, Cause.fail(new AgentTurnFailed({ message })));
+          const fail = (message: string, contextFull = false) =>
+            Queue.failCauseUnsafe(queue, Cause.fail(new AgentTurnFailed({ message, contextFull })));
 
           const failWith = (cause: unknown) => fail(asError(cause).message);
 
@@ -326,7 +326,7 @@ export const makeCodexDriver = (workingDirectory: string): AgentProviderDriver =
             recovery = "compacting";
             Effect.runFork(Effect.logWarning("Codex's context overflowed"));
             starting = startCompaction(connection, threadId);
-            starting.catch(failWith);
+            starting.catch((cause) => fail(asError(cause).message, cause instanceof RequestRefused));
           };
 
           offer({ _tag: "SessionOpened", session: threadId });
@@ -384,7 +384,7 @@ export const makeCodexDriver = (workingDirectory: string): AgentProviderDriver =
               case "error":
                 if (params.willRetry || noticeOverflow(params.error)) return;
                 finished = true;
-                return fail(params.error.message);
+                return fail(params.error.message, hasOverflowed(params.error));
               case "turn/completed": {
                 const { turn } = params;
                 if (source !== undefined) connection.endedTurns.add(source);
@@ -395,8 +395,8 @@ export const makeCodexDriver = (workingDirectory: string): AgentProviderDriver =
                   return;
                 }
                 finished = true;
-                if (turn.status !== "completed") return fail(failureOf(turn));
-                return recovery === "compacting" ? fail(NOT_COMPACTED) : Queue.endUnsafe(queue);
+                if (turn.status !== "completed") return fail(failureOf(turn), hasOverflowed(turn.error));
+                return recovery === "compacting" ? fail(NOT_COMPACTED, true) : Queue.endUnsafe(queue);
               }
               case "fault":
                 return fail(params.message);

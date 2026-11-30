@@ -129,6 +129,13 @@ export const CompactionPart = Schema.TaggedStruct("Compaction", {
 });
 export type CompactionPart = typeof CompactionPart.Type;
 
+export const FreshContextPart = Schema.TaggedStruct("FreshContext", {
+  status: Schema.Literals(["running", "done"]),
+});
+export type FreshContextPart = typeof FreshContextPart.Type;
+
+const contextFull = Schema.optionalKey(Schema.Boolean);
+
 const startedBy = Schema.optionalKey(SubagentId);
 
 const subagent = { id: SubagentId, title: Schema.String, startedBy };
@@ -155,8 +162,9 @@ export const MessagePart = Schema.Union([
   PagePart,
   ProcessEnded,
   CompactionPart,
-  Schema.TaggedStruct("Stopped", {}),
-  Schema.TaggedStruct("Failed", { message: Schema.String }),
+  FreshContextPart,
+  Schema.TaggedStruct("Stopped", { contextFull }),
+  Schema.TaggedStruct("Failed", { message: Schema.String, contextFull }),
 ]);
 export type MessagePart = typeof MessagePart.Type;
 
@@ -169,6 +177,9 @@ export const isCreatingPage = (part: MessagePart): part is PagePart =>
 export const isCompacting = (part: MessagePart): part is CompactionPart =>
   part._tag === "Compaction" && part.status === "running";
 
+export const isStartingFresh = (part: MessagePart): part is FreshContextPart =>
+  part._tag === "FreshContext" && part.status === "running";
+
 export const ChatMessage = Schema.Struct({
   id: Schema.String,
   role: Schema.Literals(["user", "assistant"]),
@@ -176,6 +187,12 @@ export const ChatMessage = Schema.Struct({
   createdAt: Schema.Number,
 });
 export type ChatMessage = typeof ChatMessage.Type;
+
+export const findContextFull = (messages: ReadonlyArray<ChatMessage>) => {
+  const last = messages.findLast(({ parts }) => parts.some(({ _tag }) => _tag !== "ProcessEnded"));
+  const ending = last?.parts.at(-1);
+  return (ending?._tag === "Failed" || ending?._tag === "Stopped") && ending.contextFull ? last : undefined;
+};
 
 export const Draft = Schema.Struct({
   id: Schema.String,
@@ -208,6 +225,7 @@ export const DraftChange = Schema.Union([
   Schema.TaggedStruct("PageStarted", { id: Schema.String, title: Schema.String }),
   Schema.TaggedStruct("PageShown", { id: Schema.String, page: StoredPage }),
   CompactionPart,
+  FreshContextPart,
   ProcessEnded,
 ]);
 export type DraftChange = typeof DraftChange.Type;
@@ -222,6 +240,14 @@ const append = (
   return last?._tag === tag
     ? [...parts.slice(0, -1), { _tag: tag, text: last.text + text }]
     : [...parts, { _tag: tag, text }];
+};
+
+const updateStatus = (
+  parts: ReadonlyArray<MessagePart>,
+  change: CompactionPart | FreshContextPart,
+): ReadonlyArray<MessagePart> => {
+  const isCurrent = (part: MessagePart) => part._tag === change._tag && part.status === "running";
+  return parts.some(isCurrent) ? parts.map((part) => (isCurrent(part) ? change : part)) : [...parts, change];
 };
 
 const applyDraftChange = (
@@ -266,9 +292,8 @@ const applyDraftChange = (
           : part,
       );
     case "Compaction":
-      return parts.some(isCompacting)
-        ? parts.map((part) => (isCompacting(part) ? change : part))
-        : [...parts, change];
+    case "FreshContext":
+      return updateStatus(parts, change);
     case "ProcessEnded":
       return [...parts, change];
   }

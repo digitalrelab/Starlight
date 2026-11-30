@@ -71,7 +71,12 @@ export const QueuedMessageActions = ({ chatId, message, onEdit }: ActionsProps) 
   );
 };
 
-export const QueuePaused = ({ chatId }: { readonly chatId: string }) => {
+interface PausedProps {
+  readonly chatId: string;
+  readonly resumable: boolean;
+}
+
+export const QueuePaused = ({ chatId, resumable }: PausedProps) => {
   const { mutations } = useStarlight();
   const { mutate: resume, isPending } = useMutation({
     ...mutations.resumeQueue(),
@@ -80,9 +85,11 @@ export const QueuePaused = ({ chatId }: { readonly chatId: string }) => {
   return (
     <div className="flex items-center gap-1 self-end text-subtle">
       Queue paused
-      <Button disabled={isPending} onClick={() => resume(chatId)}>
-        Resume
-      </Button>
+      {resumable ? (
+        <Button disabled={isPending} onClick={() => resume(chatId)}>
+          Resume
+        </Button>
+      ) : null}
     </div>
   );
 };

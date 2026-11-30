@@ -2,19 +2,13 @@ import { type ChatMessage, imagesIn } from "@starlight/contracts";
 import { Effect, Iterable, RegExp as Pattern, Schema } from "effect";
 import { ChatImages } from "#chat-images.ts";
 import { collapseWhitespace } from "#collapse-whitespace.ts";
-import { isUpdate } from "#process-updates.ts";
-import { messageText } from "./message-text.ts";
+import { messageText, senderOf } from "./message-text.ts";
 import { phrase, plain, Position, text, tool, ToolFailed } from "./tool.ts";
 
 const SEARCH_LIMIT = 20;
 const EXCERPT_LENGTH = 300;
 const LENGTH_BEFORE_MATCH = 100;
 const READ_LENGTH = 20_000;
-
-const senderOf = (message: ChatMessage) => {
-  if (message.role === "user") return "User";
-  return isUpdate(message) ? "Starlight" : "You";
-};
 
 const excerptAround = (body: string, match: number) => {
   const start = Math.max(0, match - LENGTH_BEFORE_MATCH);
@@ -50,7 +44,7 @@ export const makeMessageTools = Effect.gen(function* () {
   return [
     tool(
       "search_messages",
-      `Find messages in this chat, newest first, ${SEARCH_LIMIT} at a time. They include your current reply and everything from before the context was compacted. You can see your commands and edits, but not command output or the contents of files you read.`,
+      `Find messages in this chat, newest first, ${SEARCH_LIMIT} at a time. They include your current reply and everything that's no longer in your context. You can see your commands and edits, but not command output or the contents of files you read.`,
       Schema.Struct({
         text: Schema.optionalKey(
           Schema.String.annotate({
