@@ -1,6 +1,7 @@
 import {
   type AgentAccess,
   type AgentAction,
+  type AgentCommand,
   type Approval,
   type ApprovalAnswer,
   type Chat,
@@ -32,8 +33,7 @@ interface Pending {
   readonly granted: Deferred.Deferred<Option.Option<SecretValues>>;
 }
 
-const commandKey = ({ command, directory }: Extract<AgentAction, { readonly _tag: "Command" }>) =>
-  JSON.stringify([directory, command]);
+const commandKey = ({ command, directory }: AgentCommand) => JSON.stringify([directory, command]);
 
 const verdictOn = (
   access: AgentAccess,
@@ -66,6 +66,7 @@ export class Approvals extends Context.Service<
     readonly access: Effect.Effect<AgentAccess>;
     readonly setAccess: (access: AgentAccess) => Effect.Effect<AgentAccess>;
     readonly request: (chatId: ChatId, action: AgentAction, stepId: string) => Effect.Effect<boolean>;
+    readonly requestSandboxed: (chatId: ChatId, command: AgentCommand) => Effect.Effect<boolean>;
     readonly requestSecrets: (
       chatId: ChatId,
       action: SecretCommand,
@@ -129,6 +130,18 @@ export class Approvals extends Context.Service<
         Effect.forEach([...waiting.values()], settle, { discard: true }),
       );
 
+      const recordRequest = (
+        { id, provider }: Chat,
+        action: RequestedAction,
+        allowed: boolean,
+        kind: string = action._tag,
+      ) =>
+        audit.record({
+          actor: { _tag: "Agent", id: provider },
+          action: allowed ? `Agent${kind}` : `Agent${kind}Refused`,
+          target: JSON.stringify({ chatId: id, ...summaryOf(action) }),
+        });
+
       const ask = Effect.fn("Approvals.ask")(function* (
         chatId: ChatId,
         action: RequestedAction,
@@ -164,11 +177,7 @@ export class Approvals extends Context.Service<
               return asked ? PubSub.publish(changes, chatId) : Effect.void;
             }),
         );
-        yield* audit.record({
-          actor: { _tag: "Agent", id: chat.provider },
-          action: Option.isSome(granted) ? `Agent${action._tag}` : `Agent${action._tag}Refused`,
-          target: JSON.stringify({ chatId, ...summaryOf(action) }),
-        });
+        yield* recordRequest(chat, action, Option.isSome(granted));
         return granted;
       });
 
@@ -188,6 +197,13 @@ export class Approvals extends Context.Service<
             Effect.uninterruptible,
           ),
         request: (chatId, action, stepId) => Effect.map(ask(chatId, action, stepId), Option.isSome),
+        requestSandboxed: Effect.fn("Approvals.requestSandboxed")(function* (chatId, command) {
+          const found = yield* chats.find(chatId);
+          if (Option.isNone(found)) return false;
+          const allowed = (yield* SynchronizedRef.get(access)) !== "read";
+          yield* recordRequest(found.value.chat, command, allowed, "SandboxedCommand");
+          return allowed;
+        }),
         requestSecrets: ask,
         answer: Effect.fn("Approvals.answer")(function* (chatId, approvalId, answer) {
           const pending = find(chatId, approvalId);
