@@ -6,7 +6,7 @@ import { CopyNotice } from "#renderer/features/worktrees/copy-notice.tsx";
 import { CopyPicker } from "#renderer/features/worktrees/copy-picker.tsx";
 import { useCopyChoice } from "#renderer/features/worktrees/use-copy-choice.ts";
 import { useStarlight } from "#renderer/lib/context.ts";
-import { useNewChatDraft } from "./chat-drafts.ts";
+import { draftCopyPick, useNewChatDraft } from "./chat-drafts.ts";
 import { ModelComposer } from "./model-composer.tsx";
 
 interface Props {
@@ -20,7 +20,7 @@ export const NewChat = ({ projectId, draftId }: Props) => {
   const start = useMutation(mutations.startChat());
   const [id] = useState(() => draftId ?? crypto.randomUUID());
   const draft = useNewChatDraft(id, projectId);
-  const choice = useCopyChoice(projectId);
+  const choice = useCopyChoice(projectId, draftCopyPick(id));
 
   return (
     <div className="flex flex-col gap-2">

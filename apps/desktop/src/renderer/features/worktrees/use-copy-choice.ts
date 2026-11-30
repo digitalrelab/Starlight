@@ -1,30 +1,36 @@
-import { useStore } from "@starlight/store";
+import { type Store, useStore } from "@starlight/store";
 import { useQuery } from "@tanstack/react-query";
-import { useState } from "react";
+import { useStartPlace } from "#renderer/features/projects/start-place.ts";
 import { useStarlight } from "#renderer/lib/context.ts";
-import { startInCopy } from "#renderer/features/projects/start-in-copy.ts";
+import type { CopyPick } from "./copy-pick.ts";
 
 const NOT_READY = "Can’t make a separate copy right now. Choose Project files, or try again.";
+const BASE_MISSING = "Choose another branch to start from, then try again.";
 
-export const useCopyChoice = (projectId: string) => {
+export const useCopyChoice = (projectId: string, picked: Store<CopyPick | null>) => {
   const { queries, queryClient } = useStarlight();
   const query = queries.worktreeOptions(projectId);
   const { data: options } = useQuery(query);
-  const startsSeparate = useStore(startInCopy(projectId)) === "yes";
-  const [picked, setPicked] = useState<boolean | null>(null);
-  const [pickedBase, setBase] = useState<string | null>(null);
+  const startPlace = useStartPlace(projectId);
+  const pick = useStore(picked);
+  const place = pick?.place ?? startPlace;
+  const base = pick?.base ?? (options?._tag === "Ready" ? options.recommended : null);
 
   return {
     options,
-    separate: picked ?? (startsSeparate && options?._tag !== "Unavailable"),
-    base: pickedBase ?? (options?._tag === "Ready" ? options.recommended : null),
-    setSeparate: setPicked,
-    setBase,
+    place: pick === null && options?._tag === "Unavailable" ? "project" : place,
+    base,
+    setPlace: (next: CopyPick["place"]) => picked.set({ place: next, base: pick?.base ?? null }),
+    setBase: (next: string) => picked.set({ place: "copy", base: next }),
     resolveBase: async () => {
-      if (!(picked ?? startsSeparate)) return null;
+      if (place === "project") return null;
       const current = await queryClient.fetchQuery(query);
-      if (current._tag === "Ready") return pickedBase ?? current.recommended;
-      if (current._tag === "Unavailable" && picked === null) return null;
+      if (current._tag === "Ready") {
+        const start = pick?.base ?? current.recommended;
+        if (!current.bases.includes(start)) throw new Error(BASE_MISSING);
+        return start;
+      }
+      if (current._tag === "Unavailable" && pick === null) return null;
       throw new Error(NOT_READY);
     },
   };

@@ -2,6 +2,7 @@ import { useSuspenseQuery } from "@tanstack/react-query";
 import { createFileRoute } from "@tanstack/react-router";
 import { Fragment } from "react";
 import { DeleteProject } from "#renderer/features/agent/delete-project.tsx";
+import { ProjectStartPlace } from "#renderer/features/git/start-place-settings.tsx";
 import { ProjectSettings } from "#renderer/features/projects/project-settings.tsx";
 import { SettingsPage } from "#renderer/features/settings/settings-page.tsx";
 import { useStarlight } from "#renderer/lib/context.ts";
@@ -23,6 +24,7 @@ function Settings() {
     <SettingsPage title={project.name}>
       <Fragment key={projectId}>
         <ProjectSettings project={project} />
+        <ProjectStartPlace project={project} />
         <DeleteProject project={project} />
       </Fragment>
     </SettingsPage>
