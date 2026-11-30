@@ -30,6 +30,8 @@ const findInBranch = (git: RunGit, ref: string) =>
 const findTrunk = (git: RunGit, ...filters: ReadonlyArray<string>) =>
   Effect.map(git([...LIST_REFS, ...filters, ...TRUNK_REFS]), (refs) => trunksIn(parseRefs(refs))[0]);
 
+const targetRef = ({ target }: MergedPullRequest) => originRef(target);
+
 const findBase = Effect.fnUntraced(function* (
   git: RunGit,
   { base, start }: CopyHistory,
@@ -43,23 +45,17 @@ const findBase = Effect.fnUntraced(function* (
   return inTrunk ?? { base: { _tag: "Start" }, ref: null, from };
 });
 
-const findNewest = (git: RunGit, base: SharedStart, starts: ReadonlyArray<SharedStart>) =>
-  Effect.map(git(["merge-base", "--independent", ...starts.map(({ from }) => from)]), (newest) => {
-    const commits = new Set(newest.split("\n"));
-    return starts.find(({ from }) => commits.has(from)) ?? base;
-  });
-
-const findLastMerged = (git: RunGit, { from }: ComparisonStart, merged: ReadonlyArray<MergedPullRequest>) =>
-  Effect.map(git(["rev-list", "--topo-order", "--ancestry-path", `${from}..HEAD`]), (since) => {
-    const numbers = new Map(
-      merged.flatMap(({ number, commits }) => commits.map((commit) => [commit, number] as const)),
-    );
-    for (const commit of since.split("\n")) {
-      const number = numbers.get(commit);
-      if (number !== undefined) return { base: { _tag: "PullRequest" as const, number }, from: commit };
-    }
-    return undefined;
-  });
+const findLastMerged = (
+  git: RunGit,
+  { from }: ComparisonStart,
+  mergedStarts: ReadonlyMap<string, ComparisonStart>,
+) =>
+  Effect.map(git(["rev-list", "--topo-order", "--ancestry-path", `${from}..HEAD`]), (since) =>
+    since
+      .split("\n")
+      .map((commit) => mergedStarts.get(commit))
+      .find((start) => start !== undefined),
+  );
 
 const skipMerged = Effect.fnUntraced(function* (
   git: RunGit,
@@ -72,32 +68,40 @@ const skipMerged = Effect.fnUntraced(function* (
     { concurrency: "unbounded" },
   );
   const isCurrent = ({ branch }: MergedPullRequest) => head.trim() === localRef(branch);
+  const landingRefs = new Set([base.ref, trunk]);
   const landed = merged.filter(
-    (each) =>
-      isCurrent(each) ||
-      [originRef(each.target), localRef(each.target)].some((ref) => ref === base.ref || ref === trunk),
+    (each) => isCurrent(each) || landingRefs.has(targetRef(each)) || landingRefs.has(localRef(each.target)),
   );
   if (landed.length === 0) return base;
 
-  const sinceBase = yield* findLastMerged(git, base, landed);
-  const targets = Arr.dedupe(landed.map(({ target }) => originRef(target))).filter((ref) => ref !== base.ref);
-  const found = yield* Effect.forEach(targets, (ref) => findInBranch(git, ref), {
+  const mergedStarts = new Map(
+    landed.flatMap(({ number, commits }) =>
+      commits.map((from): [string, ComparisonStart] => [
+        from,
+        { base: { _tag: "PullRequest", number }, from },
+      ]),
+    ),
+  );
+  const sinceBase = yield* findLastMerged(git, base, mergedStarts);
+  const targets = Arr.dedupe(landed.map(targetRef)).filter((ref) => ref !== base.ref);
+  const inTargets = (yield* Effect.forEach(targets, (ref) => findInBranch(git, ref), {
     concurrency: "unbounded",
-  });
-  const inTargets = found.filter((each) => each !== undefined);
+  })).filter((each) => each !== undefined);
   if (inTargets.length === 0) return sinceBase ?? base;
 
   const preferred = new Set<string | null>(
     landed
-      .filter((each) => isCurrent(each) || each.number === sinceBase?.base.number)
-      .map(({ target }) => originRef(target)),
+      .filter((each) => isCurrent(each) || (sinceBase && each.commits.includes(sinceBase.from)))
+      .map(targetRef),
   );
-  const newest = yield* findNewest(git, base, [
+  const starts = [
     ...inTargets.filter(({ ref }) => preferred.has(ref)),
     base,
     ...inTargets.filter(({ ref }) => !preferred.has(ref)),
-  ]);
-  const last = newest === base ? sinceBase : yield* findLastMerged(git, newest, landed);
+  ];
+  const independent = yield* git(["merge-base", "--independent", ...starts.map(({ from }) => from)]);
+  const newest = starts.find(({ from }) => independent.includes(from)) ?? base;
+  const last = newest === base ? sinceBase : yield* findLastMerged(git, newest, mergedStarts);
   return last ?? newest;
 });
 
