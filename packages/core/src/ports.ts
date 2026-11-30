@@ -726,8 +726,18 @@ export type AgentTurnEvent =
   | { readonly _tag: "MessageReceived"; readonly id: string }
   | (StartedStep & { readonly _tag: "WebLookupStarted"; readonly lookup: WebLookup })
   | { readonly _tag: "WebLookupFinished"; readonly id: string; readonly lookup: WebLookup }
-  | (StartedStep & { readonly _tag: "SubagentStarted"; readonly id: SubagentId; readonly title: string })
-  | { readonly _tag: "SubagentFinished"; readonly id: SubagentId; readonly outcome: SubagentOutcome }
+  | (StartedStep & {
+      readonly _tag: "SubagentStarted";
+      readonly id: SubagentId;
+      readonly title: string;
+      readonly type?: string;
+    })
+  | {
+      readonly _tag: "SubagentFinished";
+      readonly id: SubagentId;
+      readonly outcome: SubagentOutcome;
+      readonly report?: string;
+    }
   | { readonly _tag: "ImageStarted"; readonly id: string }
   | { readonly _tag: "ImageGenerated"; readonly id: string; readonly content: Uint8Array }
   | { readonly _tag: "ImageFailed"; readonly id: string; readonly message: string }
