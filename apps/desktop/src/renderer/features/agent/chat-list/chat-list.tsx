@@ -19,24 +19,32 @@ import { useHeldOrder } from "./use-held-order.ts";
 import { VisibleRows } from "./visible-rows.tsx";
 
 const ROW_HEIGHT = 32;
+const DETAILED_ROW_HEIGHT = 48;
 const HEADING_HEIGHT = 28;
 const TITLE = "Chats";
 
 interface ChatRowProps extends RowSelectionOptions {
   readonly chat: ChatSummary;
   readonly age: string;
+  readonly repositoryName: string | undefined;
 }
 
-const ChatRow = memo(({ chat, age, ...options }: ChatRowProps) => (
-  <ChatItem chat={chat} age={age} rowSelection={useRowSelection(chat.id, options)} />
+const ChatRow = memo(({ chat, age, repositoryName, ...options }: ChatRowProps) => (
+  <ChatItem
+    chat={chat}
+    age={age}
+    repositoryName={repositoryName}
+    rowSelection={useRowSelection(chat.id, options)}
+  />
 ));
 
 interface DraftRowProps extends RowSelectionOptions {
   readonly draft: DraftChat;
+  readonly detailed: boolean;
 }
 
-const DraftRow = memo(({ draft, ...options }: DraftRowProps) => (
-  <DraftChatItem draft={draft} rowSelection={useRowSelection(draft.id, options)} />
+const DraftRow = memo(({ draft, detailed, ...options }: DraftRowProps) => (
+  <DraftChatItem draft={draft} detailed={detailed} rowSelection={useRowSelection(draft.id, options)} />
 ));
 
 const useStableActions = (actions: RowActions): RowActions => {
@@ -51,9 +59,11 @@ const useStableActions = (actions: RowActions): RowActions => {
 interface Props {
   readonly viewport: HTMLElement | null;
   readonly items: ReadonlyArray<ChatListItem>;
+  readonly repositoryName: string | undefined;
 }
 
-export const ChatList = ({ viewport, items: latest }: Props) => {
+export const ChatList = ({ viewport, items: latest, repositoryName }: Props) => {
+  const detailed = repositoryName !== undefined;
   const [selection] = useState(createSelection);
   const { items, onPointerOver } = useHeldOrder(latest, selection);
   const now = useNow(MINUTE_MS);
@@ -123,13 +133,18 @@ export const ChatList = ({ viewport, items: latest }: Props) => {
       const options = { selection, actions, open: item.id === openId };
       return {
         key: item.id,
-        height: ROW_HEIGHT,
+        height: detailed ? DETAILED_ROW_HEIGHT : ROW_HEIGHT,
         glides: true,
         content:
           item.kind === "chat" ? (
-            <ChatRow chat={item.chat} age={formatAge(now - item.chat.updatedAt)} {...options} />
+            <ChatRow
+              chat={item.chat}
+              age={formatAge(now - item.chat.updatedAt)}
+              repositoryName={repositoryName}
+              {...options}
+            />
           ) : (
-            <DraftRow draft={item.draft} {...options} />
+            <DraftRow draft={item.draft} detailed={detailed} {...options} />
           ),
       };
     }),

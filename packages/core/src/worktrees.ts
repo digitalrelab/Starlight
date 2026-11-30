@@ -1,10 +1,12 @@
 import {
+  BRANCH_PREFIX,
   type EntryRef,
   isRemoteBase,
   mountNameOf,
   type ProjectId,
   type ProjectNotFound,
   type RepositoryId,
+  shortBranchName,
   type WorktreeOptions,
 } from "@starlight/contracts";
 import { Context, Effect, Layer, Option } from "effect";
@@ -25,7 +27,6 @@ import { Repositories } from "./repositories.ts";
 
 const ID_LENGTH = 8;
 const SLUG_LENGTH = 40;
-const BRANCH_PREFIX = "starlight/";
 const SETTINGS_BLOCKED =
   "Git needs your OK to use this repository’s settings. Review them in the bottom bar in Files, then try again.";
 
@@ -213,7 +214,7 @@ export class Worktrees extends Context.Service<
             if (Option.isNone(opened)) return;
             const { driver, repository, allowed } = opened.value;
             const named = branchFor(name);
-            const names = [named, `${named}-${branch.slice(BRANCH_PREFIX.length)}`];
+            const names = [named, `${named}-${shortBranchName(branch)}`];
             yield* exclusively(
               repository.id,
               Effect.gen(function* () {

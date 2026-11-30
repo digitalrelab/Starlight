@@ -475,7 +475,8 @@ export class Chats extends Context.Service<
           if (Option.isSome(names)) yield* replaceTitle(id, title, names.value.title);
           if (pendingBase === null) return;
           const branch = Option.isSome(names) ? names.value.branch : title;
-          yield* worktrees.nameBranch(yield* Deferred.await(copy), branch);
+          const copyId = yield* Deferred.await(copy);
+          yield* worktrees.nameBranch(copyId, branch).pipe(Effect.ensuring(listChanged));
         });
         yield* FiberMap.run(namings, id, Effect.ignoreCause(nameChat, { log: true }));
       });
