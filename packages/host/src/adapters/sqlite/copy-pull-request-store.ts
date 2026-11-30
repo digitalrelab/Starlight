@@ -52,11 +52,17 @@ export const SqliteCopyPullRequestStoreLive = Layer.effect(CopyPullRequestStore)
                   branch = excluded.branch,
                   state = excluded.state,
                   target = excluded.target,
-                  merge_base = excluded.merge_base,
+                  merge_base = coalesce(
+                    excluded.merge_base, iif(saved.target = excluded.target, saved.merge_base, NULL)
+                  ),
                   commits = excluded.commits
                 WHERE saved.state <> 'merged'
                   AND (saved.branch, saved.state, saved.target, saved.merge_base, saved.commits) IS NOT (
-                    excluded.branch, excluded.state, excluded.target, excluded.merge_base, excluded.commits
+                    excluded.branch,
+                    excluded.state,
+                    excluded.target,
+                    coalesce(excluded.merge_base, saved.merge_base),
+                    excluded.commits
                   )
                 RETURNING number
               `,
