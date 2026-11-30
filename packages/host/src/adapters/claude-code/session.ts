@@ -22,11 +22,11 @@ import {
 import { Effect, Option } from "effect";
 import { isCoding } from "#adapters/agent.ts";
 import { makeStop } from "#adapters/stop-process.ts";
-import { actionOf, sandboxedCommandOf, WEB_SEARCH, WORKSPACE_TOOLS } from "./actions.ts";
+import { actionOf, sandboxedCommandOf, SEARCH_TOOLS, WORKSPACE_TOOLS } from "./actions.ts";
 import { isEffort } from "./models.ts";
 import { STOPPED } from "./result.ts";
 import { openSandbox, SANDBOX_INSTRUCTIONS } from "./sandbox.ts";
-import { ALLOWED_TOOLS, isStarlightTool, makeToolServer, TOOL_SEARCH } from "./tools.ts";
+import { ALLOWED_TOOLS, isStarlightTool, makeToolServer } from "./tools.ts";
 
 const INTERRUPT_TIMEOUT_MS = 2000;
 
@@ -120,7 +120,7 @@ export const openSession = async (
   const review: HookCallback = async (event) => {
     if (event.hook_event_name !== "PreToolUse" || event.tool_name === "Read") return {};
     const { tool_name: name, tool_input: toolInput, tool_use_id: toolUseId, cwd } = event;
-    if (isStarlightTool(name) || name === TOOL_SEARCH || name === WEB_SEARCH) return decide("allow");
+    if (isStarlightTool(name) || SEARCH_TOOLS.includes(name)) return decide("allow");
     directories.set(toolUseId, cwd);
     const command = sandbox ? sandboxedCommandOf(name, toolInput, cwd) : Option.none();
     if (Option.isNone(command)) return decide("ask");
@@ -141,14 +141,14 @@ export const openSession = async (
   const permissions = Option.match(initial, {
     onNone: () => ({
       cwd: workingDirectory,
-      tools: [TOOL_SEARCH, WEB_SEARCH],
-      allowedTools: [...ALLOWED_TOOLS, WEB_SEARCH],
+      tools: SEARCH_TOOLS,
+      allowedTools: [...ALLOWED_TOOLS, ...SEARCH_TOOLS],
       permissionMode: "dontAsk" as const,
     }),
     onSome: ({ directory, folders }) => ({
       cwd: directory,
       additionalDirectories: [...folders],
-      tools: [...WORKSPACE_TOOLS, TOOL_SEARCH, WEB_SEARCH],
+      tools: [...WORKSPACE_TOOLS, ...SEARCH_TOOLS],
       permissionMode: "default" as const,
       canUseTool,
       hooks: { PreToolUse: [{ hooks: [review] }] },

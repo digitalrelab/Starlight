@@ -9,8 +9,8 @@ import { Deferred, Effect, Exit, Option, Stream } from "effect";
 import type { Pool } from "./pool.ts";
 import { failureOf } from "./result.ts";
 import type { SessionMessage } from "./session.ts";
-import { actionOf, editsOf, webLookupOf } from "./actions.ts";
-import { TOOL_SEARCH, toolNameOf } from "./tools.ts";
+import { actionOf, editsOf, TOOL_SEARCH, webLookupOf } from "./actions.ts";
+import { toolNameOf } from "./tools.ts";
 
 interface ToolUse {
   readonly id: string;

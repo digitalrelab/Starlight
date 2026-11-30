@@ -12,12 +12,12 @@ export class AgentTools extends Context.Service<
 >()("@starlight/core/AgentTools") {
   static readonly layer = Layer.effect(AgentTools)(
     Effect.gen(function* () {
-      const onDemand = new Set(yield* makeCloudflareTools);
+      const onDemandTools = new Set(yield* makeCloudflareTools);
       const tools = [
         ...(yield* makeFileTools),
         ...(yield* makeGitTools),
         ...(yield* makeSecretTools),
-        ...onDemand,
+        ...onDemandTools,
       ];
 
       const byName = new Map(tools.map((candidate) => [candidate.name, candidate]));
@@ -26,7 +26,7 @@ export class AgentTools extends Context.Service<
         name: each.name,
         description: each.description,
         parameters: each.parameters,
-        onDemand: onDemand.has(each),
+        onDemand: onDemandTools.has(each),
       }));
 
       return AgentTools.of({

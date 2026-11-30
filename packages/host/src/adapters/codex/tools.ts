@@ -12,19 +12,18 @@ const toResponse = ({ content, failed }: AgentToolResult) => ({
   ),
 });
 
-const toFunction = ({ name, description, parameters, onDemand }: AgentTool) => ({
+const toFunction = ({ name, description, parameters }: AgentTool) => ({
   type: "function",
   name,
   description,
   inputSchema: parameters,
-  deferLoading: onDemand,
 });
 
 const groupOf = (tools: ReadonlyArray<AgentTool>) => ({
   type: "namespace",
   name: "starlight",
   description: tools.map(({ name }) => name).join(", "),
-  tools: tools.map(toFunction),
+  tools: tools.map((tool) => ({ ...toFunction(tool), deferLoading: true })),
 });
 
 export const dynamicToolsOf = ({ tools }: AgentToolkit) => {
