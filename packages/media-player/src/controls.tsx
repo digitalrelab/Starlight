@@ -153,7 +153,8 @@ interface Props {
 }
 
 export const Controls = ({ media, isVisible, onScrubChange, onMenuOpenChange, ref }: Props) => {
-  const { state, isVideo } = usePlayer();
+  const { state, isVideo, isOnScreen } = usePlayer();
+  const isLive = isVisible && isOnScreen;
   const showsVisualizer = usePlayerSetting("visualizer");
   return (
     <FloatingBar
@@ -165,11 +166,11 @@ export const Controls = ({ media, isVisible, onScrubChange, onMenuOpenChange, re
       )}
     >
       <PlayButton />
-      <CurrentTime media={media} isLive={isVisible} />
+      <CurrentTime media={media} isLive={isLive} />
       <Timeline
         media={media}
         duration={state.duration}
-        isLive={isVisible}
+        isLive={isLive}
         onScrubChange={onScrubChange}
         className="mx-2 flex-1"
       />
@@ -179,7 +180,7 @@ export const Controls = ({ media, isVisible, onScrubChange, onMenuOpenChange, re
       {isVideo && showsVisualizer ? (
         <Visualizer
           media={media}
-          active={isVisible && !state.paused}
+          active={isLive && !state.paused}
           bars={5}
           className="mx-2 hidden h-4 w-6 gap-0.5 text-subtle @2xl/player:flex"
         />
