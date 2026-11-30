@@ -7,11 +7,23 @@ import { type ReactNode, use } from "react";
 import { EntryLinkContext } from "#renderer/features/references/entry-link-context.ts";
 import { useOpenEntry } from "#renderer/features/references/use-follow-link.ts";
 import { EmbedBar } from "#renderer/features/viewer/embed-bar.tsx";
-import { embedSize, pictureLook, playerLook } from "#renderer/features/viewer/embed-look.tsx";
+import {
+  COMPACT_AUDIO_HEIGHT,
+  embedSize,
+  pictureLook,
+  playerLook,
+} from "#renderer/features/viewer/embed-look.tsx";
 import { isPicture, mediaPresentationOf } from "#renderer/features/viewer/presentation.ts";
 import { useStarlight } from "#renderer/lib/context.ts";
 
 const frame = "relative overflow-hidden rounded-md font-sans text-base text-default select-none";
+
+const Placeholder = ({ target }: { readonly target: EntryTarget }) =>
+  target._tag === "Path" && mediaPresentationOf(target.path) === "audio" ? (
+    <div className={cn("rounded-md bg-neutral", COMPACT_AUDIO_HEIGHT)} />
+  ) : (
+    <div className="rounded-md bg-neutral" style={embedSize(null)} />
+  );
 
 interface Props {
   readonly base: LinkBase;
@@ -25,7 +37,7 @@ const MediaEmbed = ({ base, target, label, fallback }: Props) => {
   const open = useOpenEntry();
   const linkOf = use(EntryLinkContext);
   const { data: linked, isPending } = useQuery(queries.linkedEntry(base, target));
-  if (isPending) return <div className="rounded-md bg-neutral" style={embedSize(null)} />;
+  if (isPending) return <Placeholder target={target} />;
   const link = linked && linkOf(linked);
   const presentation = linked && mediaPresentationOf(linked.entry.name);
   if (!link || !linked.source || !presentation) return fallback;
@@ -47,7 +59,7 @@ const MediaEmbed = ({ base, target, label, fallback }: Props) => {
       </Link>
     );
   }
-  const { className, style, content } = playerLook(presentation, source);
+  const { className, style, content } = playerLook(presentation, source, { compactAudio: true });
   return (
     <div
       role="group"

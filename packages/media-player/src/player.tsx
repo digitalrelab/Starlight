@@ -47,6 +47,7 @@ interface Props {
 }
 
 interface PlayerProps extends Props {
+  readonly compact?: boolean;
   readonly surface: ReactNode;
 }
 
@@ -57,6 +58,7 @@ const Player = ({
   hasPageShortcuts = false,
   failure = "This file can’t be played",
   className,
+  compact = false,
   surface,
 }: PlayerProps) => {
   const [isScrubbing, setIsScrubbing] = useState(false);
@@ -64,7 +66,7 @@ const Player = ({
   const [isFocusVisible, setIsFocusVisible] = useState(false);
   const controls = useRef<HTMLDivElement>(null);
   const { active, wake, hover, rest } = useActivity();
-  const engine = usePlayerEngine({ src, autoPlay, hasPageShortcuts, settings, onKey: wake });
+  const engine = usePlayerEngine({ src, autoPlay, hasPageShortcuts, compact, settings, onKey: wake });
   const { media, state, isVideo } = engine;
   const isPlaying = !state.paused && !state.buffering;
 
@@ -95,7 +97,7 @@ const Player = ({
         }}
       >
         {surface}
-        <Center failure={failure} className="absolute inset-0" />
+        <Center failure={failure} />
         {media && !state.failed ? (
           <Controls
             ref={controls}
@@ -114,7 +116,12 @@ const Video = ({ poster, ...props }: Props & { readonly poster?: string }) => (
   <Player {...props} surface={<VideoSurface poster={poster} />} />
 );
 
-const Audio = ({ cover, ...props }: Props & { readonly cover?: string }) => (
+interface AudioProps extends Props {
+  readonly cover?: string;
+  readonly compact?: boolean;
+}
+
+const Audio = ({ cover, ...props }: AudioProps) => (
   <Player {...props} surface={<AudioSurface cover={cover} />} />
 );
 

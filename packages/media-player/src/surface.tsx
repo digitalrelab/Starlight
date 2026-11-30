@@ -36,16 +36,24 @@ export const VideoSurface = ({ poster }: { readonly poster: string | undefined }
 const VISUALIZER_BARS = 15;
 
 export const AudioSurface = ({ cover }: { readonly cover: string | undefined }) => {
-  const { src, media, state, attachMedia, togglePlayback } = usePlayer();
+  const { src, media, state, isOnScreen, compact, attachMedia, togglePlayback } = usePlayer();
   const [loaded, setLoaded] = useState<string>();
   const [failed, setFailed] = useState<string>();
   const visualizer = (className: string) =>
     media && !state.failed ? (
-      <Visualizer media={media} active={!state.paused} bars={VISUALIZER_BARS} className={className} />
+      <Visualizer
+        media={media}
+        active={isOnScreen && !state.paused}
+        bars={VISUALIZER_BARS}
+        className={className}
+      />
     ) : null;
   return (
     <>
-      <div className="absolute inset-0 flex items-center justify-center p-6 pb-24" onClick={togglePlayback}>
+      <div
+        className={cn("absolute inset-0 flex items-center justify-center", compact ? "pb-18" : "p-6 pb-24")}
+        onClick={togglePlayback}
+      >
         {cover !== undefined && cover !== failed ? (
           <div
             className={cn(
@@ -71,7 +79,7 @@ export const AudioSurface = ({ cover }: { readonly cover: string | undefined }) 
             {visualizer("absolute top-full left-0 mt-8 h-12 w-full gap-2 text-default")}
           </div>
         ) : (
-          visualizer("h-40 w-full max-w-lg gap-3 text-subtle")
+          visualizer(cn("w-full text-subtle", compact ? "h-8 max-w-48 gap-1.5" : "h-40 max-w-lg gap-3"))
         )}
       </div>
       <audio ref={attachMedia} src={src} crossOrigin="anonymous" />
