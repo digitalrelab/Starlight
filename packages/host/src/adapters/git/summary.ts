@@ -3,7 +3,7 @@ import type { ComparedFile } from "@starlight/contracts";
 const RAW = /^:(\d+ \d+ [0-9a-f]+) [0-9a-f]+ ([A-Z])/;
 const COUNTS = /^(\d+|-)\t(\d+|-)\t([^]+)$/;
 
-interface TrackedFile extends Pick<ComparedFile, "type" | "lines"> {
+interface TrackedFile extends Pick<ComparedFile, "type" | "lineTotals"> {
   readonly origin: string;
 }
 
@@ -21,13 +21,13 @@ export const parseSummary = (output: string): ReadonlyMap<string, TrackedFile> =
       const path = records.next().value;
       const type = typeOf(raw[2]);
       const origin = type === "added" ? "" : `${raw[1]} ${raw[2]}`;
-      if (path !== undefined) files.set(path, { type, lines: null, origin });
+      if (path !== undefined) files.set(path, { type, lineTotals: null, origin });
       continue;
     }
     const [, added, removed, path = ""] = COUNTS.exec(record) ?? [];
     const file = files.get(path);
     if (file && added !== "-") {
-      files.set(path, { ...file, lines: { added: Number(added), removed: Number(removed) } });
+      files.set(path, { ...file, lineTotals: { added: Number(added), removed: Number(removed) } });
     }
   }
   return files;

@@ -20,13 +20,13 @@ import { inPath, PATCH } from "./arguments.ts";
 import { parseChanges } from "./changes.ts";
 import { compare, compareFile, type RunGit } from "./compare.ts";
 import { findExecutable } from "./executable.ts";
+import { GIT_LIMITS } from "./limits.ts";
 import { LIST_SETTINGS, unsafeSettings } from "./settings.ts";
 
 const POINTER_LIMIT = 4096;
 const HEAD_LOG_LIMIT = 256 * 1024;
 const SHORT_COMMIT = 7;
 const EXECUTABLE_TTL = "1 minute";
-const GIT_LIMITS = { timeout: 30_000, maxBuffer: 64 * 1024 * 1024 };
 const FETCH_LIMITS = {
   ...GIT_LIMITS,
   timeout: 60_000,

@@ -9,11 +9,11 @@ import {
 } from "@starlight/contracts";
 import { Context, Duration, Effect, Layer, Option, PubSub, RcMap, Stream } from "effect";
 import { keepRunning } from "./keep-running.ts";
-import { type GitError, ProjectStore } from "./ports.ts";
+import { type GitError, type ProjectCopy, ProjectStore } from "./ports.ts";
 import { refreshed } from "./refreshed.ts";
 import { type ReadableRepository, Repositories } from "./repositories.ts";
 
-const FILE_LIMIT = 500;
+const MAX_LISTED_FILES = 500;
 const MIN_REST = Duration.seconds(2);
 const IDLE: Duration.Input = "5 seconds";
 
@@ -22,20 +22,23 @@ interface Target {
   readonly directory: EntryRef;
 }
 
-const toBase = (base: string | null): ComparisonBase => {
-  if (base === null) return { _tag: "Head" };
-  return base.startsWith("refs/") ? { _tag: "Branch", name: baseName(base) } : { _tag: "Start" };
+type Bases = ReadonlyMap<string, ComparisonBase>;
+
+const basesOf = ({ base, start }: ProjectCopy): Bases => {
+  const bases = new Map<string, ComparisonBase>();
+  if (base !== null) bases.set(base, { _tag: "Branch", name: baseName(base) });
+  return bases.set(start, { _tag: "Start" });
 };
 
 const reasonOf = (error: GitError) =>
   error._tag === "SettingsBlocked" ? "Git needs your OK to use this repository’s settings." : error.message;
 
-const compare = (repository: ReadableRepository, bases: ReadonlyArray<string>) =>
-  repository.compare(bases, FILE_LIMIT).pipe(
+const compare = (repository: ReadableRepository, bases: Bases) =>
+  repository.compare([...bases.keys()], MAX_LISTED_FILES).pipe(
     Effect.map(({ base, files, ...found }): Comparison => ({
       _tag: "Ready",
       ...found,
-      base: toBase(base),
+      base: bases.get(base) ?? { _tag: "Head" },
       files: files.map((file) => ({ ...file, ref: repository.refOf(file.path) })),
     })),
     Effect.catch((error) => Effect.succeed<Comparison>({ _tag: "Failed", message: reasonOf(error) })),
@@ -58,27 +61,19 @@ export class Comparisons extends Context.Service<
       const repositories = yield* Repositories;
       const store = yield* ProjectStore;
 
-      const basesOf = (projectId: ProjectId) =>
-        Effect.map(
-          store.findCopy(projectId),
-          Option.match({
-            onNone: () => [],
-            onSome: ({ base, start }) => (base === null ? [start] : [base, start]),
-          }),
-        );
-
       const observe = ({ projectId, directory }: Target) =>
         Stream.unwrap(
-          Effect.map(basesOf(projectId), (bases) =>
-            repositories.follow(projectId, directory).pipe(
+          Effect.map(store.findCopy(projectId), (copy) => {
+            const bases: Bases = Option.match(copy, { onNone: () => new Map(), onSome: basesOf });
+            return repositories.follow(projectId, directory).pipe(
               Stream.switchMap(
                 Option.match({
                   onNone: (): Stream.Stream<Comparison | null> => Stream.make(null),
                   onSome: (repository) => refreshed(repository.updates, compare(repository, bases), MIN_REST),
                 }),
               ),
-            ),
-          ),
+            );
+          }),
         ).pipe(Stream.changes);
 
       const feeds = yield* RcMap.make({

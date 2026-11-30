@@ -143,7 +143,7 @@ export class Repositories extends Context.Service<
         yield* PubSub.publish(settingChanges, id);
       });
 
-      const touchesOn = (driver: SourceDriver, { source, scope, repository }: Checkout) =>
+      const changesIn = (driver: SourceDriver, { source, scope, repository }: Checkout) =>
         Stream.merge(
           sourceWatch.changes({ source, id: scope }),
           sourceWatch.changes({ source, id: repository.commonDir }),
@@ -181,12 +181,13 @@ export class Repositories extends Context.Service<
             ),
           );
 
-          const touched = touchesOn(driver, checkout);
           const decided = Stream.filter(Stream.fromSubscription(decisions), (id) => id === repository.id);
 
           yield* decided.pipe(
             Stream.prepend([repository.id]),
-            Stream.switchMap(() => Stream.concat(Stream.fromEffect(checking), refreshed(touched, checked))),
+            Stream.switchMap(() =>
+              Stream.concat(Stream.fromEffect(checking), refreshed(changesIn(driver, checkout), checked)),
+            ),
             Stream.changes,
             Stream.runForEach((state) => PubSub.publish(states, state)),
             keepRunning(`Checking ${repository.root}`),
@@ -257,7 +258,7 @@ export class Repositories extends Context.Service<
           refOf: (path) => ({ source, id: driver.resolve(root, path) }),
           head: repositories.head(repository),
           updates: Stream.merge(
-            touchesOn(driver, checkout),
+            changesIn(driver, checkout),
             Stream.filter(Stream.fromPubSub(settingChanges), (changed) => changed === id),
           ),
           changes: (limit) =>

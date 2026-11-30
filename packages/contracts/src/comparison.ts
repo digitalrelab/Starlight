@@ -15,7 +15,7 @@ export const ComparedFile = Schema.Struct({
   ref: EntryRef,
   path: Schema.String,
   type: Schema.Literals(["added", "modified", "deleted"]),
-  lines: Schema.NullOr(LineTotals),
+  lineTotals: Schema.NullOr(LineTotals),
   version: Schema.String,
 });
 export type ComparedFile = typeof ComparedFile.Type;
@@ -25,7 +25,7 @@ export const ReadyComparison = Schema.TaggedStruct("Ready", {
   from: TreeId,
   files: Schema.Array(ComparedFile),
   total: Schema.Number,
-  lines: LineTotals,
+  lineTotals: LineTotals,
   partial: Schema.Boolean,
 });
 export type ReadyComparison = typeof ReadyComparison.Type;

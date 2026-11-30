@@ -1,4 +1,4 @@
-import { cn, ScrollArea, ScrollAreaContentObserver } from "@starlight/ui";
+import { cn, ScrollArea, ScrollAreaContentObserver, type ScrollAreaProps } from "@starlight/ui";
 import { useVirtualizer } from "@tanstack/react-virtual";
 import { useRef } from "react";
 import { spansOf } from "./changed-words.ts";
@@ -49,25 +49,26 @@ const Row = ({ row: { line, block, number, startsHunk }, digits }: RowProps) => 
   );
 };
 
-interface RowsProps {
+type ViewportProps = Pick<ScrollAreaProps, "contentClassName">;
+
+interface RowsProps extends ViewportProps {
   readonly rows: ReadonlyArray<DiffRow>;
   readonly digits: number;
-  readonly endSpace: number;
 }
 
-const Rows = ({ rows, digits, endSpace }: RowsProps) => {
+const Rows = ({ rows, digits, ...props }: RowsProps) => {
   const viewport = useRef<HTMLDivElement>(null);
   const virtualizer = useVirtualizer({
     count: rows.length,
     getScrollElement: () => viewport.current,
     estimateSize: () => LINE_HEIGHT,
     paddingStart: EDGE_SPACE,
-    paddingEnd: endSpace,
+    paddingEnd: EDGE_SPACE,
     overscan: OVERSCAN,
   });
 
   return (
-    <ScrollArea ref={viewport} className="h-full" observeContent={false}>
+    <ScrollArea ref={viewport} className="h-full" observeContent={false} {...props}>
       <div
         className="relative font-mono text-sm leading-5 select-text"
         style={{ height: virtualizer.getTotalSize() }}
@@ -92,13 +93,12 @@ const Rows = ({ rows, digits, endSpace }: RowsProps) => {
   );
 };
 
-interface Props {
+interface Props extends ViewportProps {
   readonly hunks: ReadonlyArray<DiffHunk>;
-  readonly endSpace?: number;
 }
 
-export const DiffView = ({ hunks, endSpace = EDGE_SPACE }: Props) => {
+export const DiffView = ({ hunks, ...props }: Props) => {
   const rows = rowsOf(hunks);
   const digits = String(rows.reduce((highest, { number }) => Math.max(highest, number ?? 0), 0)).length;
-  return <Rows rows={rows} digits={digits} endSpace={endSpace} />;
+  return <Rows rows={rows} digits={digits} {...props} />;
 };

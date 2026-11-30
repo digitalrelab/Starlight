@@ -19,7 +19,7 @@ interface FileRowProps {
   readonly onOpen: () => void;
 }
 
-const FileRow = ({ file: { ref, path, type, lines }, current, onOpen }: FileRowProps) => {
+const FileRow = ({ file: { ref, path, type, lineTotals }, current, onOpen }: FileRowProps) => {
   const name = entryName(ref);
   const detail = [TYPES[type], path.slice(0, -name.length - 1)].filter(Boolean).join(" · ");
   return (
@@ -38,7 +38,7 @@ const FileRow = ({ file: { ref, path, type, lines }, current, onOpen }: FileRowP
         <span className="truncate">{name}</span>
         {detail ? <span className="truncate text-sm text-subtle">{detail}</span> : null}
       </span>
-      {lines ? <LineCounts {...lines} /> : null}
+      {lineTotals ? <LineCounts {...lineTotals} /> : null}
     </button>
   );
 };
@@ -61,11 +61,9 @@ export const ChangedFiles = ({ comparison, index, onOpen }: Props) => {
   });
   const current = files[index];
   const currentKey = current && entryKey(current.ref);
-  const reveal = useEffectEvent((key: string) =>
-    virtualizer.scrollToIndex(files.findIndex(({ ref }) => entryKey(ref) === key)),
-  );
+  const reveal = useEffectEvent(() => virtualizer.scrollToIndex(index));
   useEffect(() => {
-    if (currentKey !== undefined) reveal(currentKey);
+    if (currentKey !== undefined) reveal();
   }, [currentKey]);
   const more = total - files.length;
 

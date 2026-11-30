@@ -217,7 +217,7 @@ export interface FoundChanges {
 }
 
 export interface FoundComparison extends Omit<ReadyComparison, "_tag" | "base" | "files"> {
-  readonly base: string | null;
+  readonly base: string;
   readonly files: ReadonlyArray<Omit<ComparedFile, "ref">>;
 }
 

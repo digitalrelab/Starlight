@@ -4,6 +4,7 @@ import { DiffView } from "#renderer/features/diffs/diff-view.tsx";
 import { LineCounts } from "#renderer/features/diffs/line-counts.tsx";
 import type { ChatEditsItem, ChatItem } from "#renderer/features/navigation/chat-links.ts";
 import { Notice } from "#renderer/features/viewer/media.tsx";
+import { pagerFor } from "#renderer/features/viewer/pager-for.ts";
 import { ViewerFrame } from "#renderer/features/viewer/viewer-frame.tsx";
 import { useStarlight } from "#renderer/lib/context.ts";
 import { editedFilesIn } from "./edited-files-in.ts";
@@ -41,8 +42,6 @@ export const EditsViewer = ({ chat, messages, item, onShow, onClose }: Props) =>
   const files = editedFilesIn(messages.find(({ id }) => id === messageId)?.parts ?? []);
   const index = files.findIndex((file) => entryKey(file.ref) === key);
   const file = files[index];
-  const previous = files[index - 1];
-  const next = index < 0 ? undefined : files[index + 1];
 
   return (
     <ViewerFrame
@@ -54,14 +53,7 @@ export const EditsViewer = ({ chat, messages, item, onShow, onClose }: Props) =>
         </>
       }
       actions={<OpenFileActions file={ref} onShow={onShow} />}
-      pager={
-        files.length > 1
-          ? {
-              onPrevious: previous && (() => onShow({ ...item, ref: previous.ref })),
-              onNext: next && (() => onShow({ ...item, ref: next.ref })),
-            }
-          : null
-      }
+      pager={pagerFor(files, index, (shown) => onShow({ ...item, ref: shown.ref }))}
       onClose={onClose}
     >
       <Changes key={key} chatId={chat.id} item={item} />

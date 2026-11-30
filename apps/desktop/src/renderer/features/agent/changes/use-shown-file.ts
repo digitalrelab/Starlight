@@ -17,7 +17,7 @@ export const useShownFile = (comparison: ReadyComparison | null, requested: Entr
 
   return {
     shown,
-    changed: comparison !== null && shown !== null && shown.file.version !== file?.version,
+    outdated: comparison !== null && shown !== null && shown.file.version !== file?.version,
     refresh: () => setShown(latest),
   };
 };

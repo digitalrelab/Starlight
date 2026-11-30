@@ -1,19 +1,20 @@
 import type { FileDiff, NumberedHunk } from "@starlight/contracts";
 import { isChangeLine, wholeFile } from "#adapters/hunks.ts";
-import { FILE_LIMIT, LINE_LENGTH_LIMIT, LINE_LIMIT } from "./limits.ts";
 
+const MAX_PATCH_LENGTH = 1024 * 1024;
+const MAX_LINES = 10_000;
+const MAX_LINE_LENGTH = 10_000;
 const HUNK = /^@@ -(\d+)(?:,\d+)? \+(\d+)(?:,\d+)? @@/;
 
 const withinLimits = (hunks: ReadonlyArray<NumberedHunk>): FileDiff => {
   const count = hunks.reduce((total, { lines }) => total + lines.length, 0);
   const fits =
-    count <= LINE_LIMIT &&
-    hunks.every(({ lines }) => lines.every((line) => line.length <= LINE_LENGTH_LIMIT));
+    count <= MAX_LINES && hunks.every(({ lines }) => lines.every((line) => line.length <= MAX_LINE_LENGTH));
   return fits ? hunks : null;
 };
 
 export const parsePatch = (patch: string): FileDiff => {
-  if (patch.length > FILE_LIMIT) return null;
+  if (patch.length > MAX_PATCH_LENGTH) return null;
   const hunks: Array<NumberedHunk> = [];
   let lines: Array<string> | null = null;
   for (const line of patch.split("\n")) {

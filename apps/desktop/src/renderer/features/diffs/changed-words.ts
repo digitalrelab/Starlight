@@ -6,7 +6,7 @@ const LETTER_OR_NUMBER = /[\p{L}\p{N}]/u;
 
 const segmenter = new Intl.Segmenter(undefined, { granularity: "word" });
 
-export interface Span {
+interface Span {
   readonly text: string;
   readonly changed: boolean;
 }
@@ -40,8 +40,8 @@ const wordsIn = (lines: Block) =>
 const findChangedWords = (block: Block): WordsByLine => {
   const removed = block.filter(({ mark }) => mark === "-");
   const added = block.filter(({ mark }) => mark === "+");
-  if (removed.length === 0 || added.length === 0) return NO_WORDS;
-  if (block.reduce((length, { text }) => length + text.length, 0) > MAX_BLOCK_LENGTH) return NO_WORDS;
+  const length = block.reduce((total, { text }) => total + text.length, 0);
+  if (removed.length === 0 || added.length === 0 || length > MAX_BLOCK_LENGTH) return NO_WORDS;
   const before = wordsIn(removed);
   const after = wordsIn(added);
   const editsKeepingHalf = Math.max(before.length, after.length);
@@ -53,13 +53,13 @@ const findChangedWords = (block: Block): WordsByLine => {
   return Map.groupBy(changed, ({ line }) => line);
 };
 
-const found = new WeakMap<Block, WordsByLine>();
+const changedWords = new WeakMap<Block, WordsByLine>();
 
 const changedWordsIn = (block: Block) => {
-  const known = found.get(block);
+  const known = changedWords.get(block);
   if (known) return known;
   const words = findChangedWords(block);
-  found.set(block, words);
+  changedWords.set(block, words);
   return words;
 };
 

@@ -6,11 +6,10 @@ import { Notice } from "#renderer/features/viewer/media.tsx";
 import { useStarlight } from "#renderer/lib/context.ts";
 import type { ShownFile } from "./use-shown-file.ts";
 
-const PREFETCHED_LINES = 2000;
-const END_SPACE = 72;
+const MAX_PREFETCHED_LINES = 2000;
 
-const isSmall = ({ file: { lines } }: ShownFile) =>
-  lines !== null && lines.added + lines.removed <= PREFETCHED_LINES;
+const isSmall = ({ file: { lineTotals } }: ShownFile) =>
+  lineTotals !== null && lineTotals.added + lineTotals.removed <= MAX_PREFETCHED_LINES;
 
 interface Props {
   readonly projectId: string;
@@ -24,14 +23,12 @@ export const FileChanges = ({ projectId, directory, shown, next }: Props) => {
   const diffOf = ({ file, from }: ShownFile) => queries.fileDiff(projectId, directory, file, from);
   const { data: hunks, isSuccess, error } = useQuery({ ...diffOf(shown), placeholderData: keepPreviousData });
 
-  const prefetchNext = useEffectEvent((key: string) => {
-    if (next && entryKey(next.file.ref) === key && isSmall(next)) {
-      void queryClient.prefetchQuery(diffOf(next));
-    }
+  const prefetchNext = useEffectEvent(() => {
+    if (next && isSmall(next)) void queryClient.prefetchQuery(diffOf(next));
   });
   const nextKey = next && entryKey(next.file.ref);
   useEffect(() => {
-    if (isSuccess && nextKey !== null) prefetchNext(nextKey);
+    if (isSuccess && nextKey !== null) prefetchNext();
   }, [isSuccess, nextKey]);
 
   const kind = fileKindOf(entryName(shown.file.ref));
@@ -39,7 +36,7 @@ export const FileChanges = ({ projectId, directory, shown, next }: Props) => {
   if (hunks === undefined) return null;
   if (hunks === null) return <Notice kind={kind}>Can’t show changes to this file</Notice>;
   return hunks.length > 0 ? (
-    <DiffView hunks={hunks} endSpace={END_SPACE} />
+    <DiffView hunks={hunks} contentClassName="pb-floating-bar" />
   ) : (
     <Notice kind={kind}>No lines to show</Notice>
   );

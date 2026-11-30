@@ -1,9 +1,8 @@
-import type { Hunk } from "@starlight/client";
+import type { NumberedHunk } from "@starlight/client";
 import type { Block, Line } from "./changed-words.ts";
 
-export interface DiffHunk {
-  readonly start: { readonly before: number; readonly after: number } | null;
-  readonly lines: Hunk;
+export interface DiffHunk extends Pick<NumberedHunk, "lines"> {
+  readonly start: NumberedHunk["start"] | null;
 }
 
 export interface DiffRow {
