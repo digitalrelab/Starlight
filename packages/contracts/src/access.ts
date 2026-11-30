@@ -1,4 +1,5 @@
 import { Schema } from "effect";
+import { StartedStep } from "./step.ts";
 
 export const AgentAccess = Schema.Literals(["read", "ask", "edit", "full"]);
 export type AgentAccess = typeof AgentAccess.Type;
@@ -35,7 +36,7 @@ export type SecretValues = typeof SecretValues.Type;
 
 export const Approval = Schema.Struct({
   id: Schema.String,
-  stepId: Schema.NullOr(Schema.String),
+  step: Schema.NullOr(StartedStep),
   action: RequestedAction,
   automatic: Schema.Boolean,
 });

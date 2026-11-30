@@ -295,7 +295,7 @@ export const Transcript = ({
               );
             })}
           </div>
-          <SelectionBar chatId={chat.id} transcript={viewport} onQuote={onQuote} />
+          <SelectionBar chat={chat} transcript={viewport} onQuote={onQuote} />
         </div>
       </ScrollArea>
     </TranscriptToggle>

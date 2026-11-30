@@ -8,6 +8,7 @@ import {
   type ModelChoice,
   promptTitle,
   withoutLinks,
+  withoutOpeningQuote,
 } from "@starlight/contracts";
 import { Context, Effect, Layer, Option, Result, Schema, Stream, SubscriptionRef } from "effect";
 import { collapseWhitespace } from "./collapse-whitespace.ts";
@@ -45,7 +46,8 @@ export const firstMessageTitle = ({ text, images }: ChatPrompt) =>
 const namingText = (text: string) => {
   const full = withoutLinks(text);
   if (full.length <= PROMPT_LENGTH) return full;
-  return shorten(`${condenseLinks(text)}\n\n${full}`, PROMPT_LENGTH);
+  const request = condenseLinks(withoutOpeningQuote(text));
+  return shorten(`${request}\n\n${full}`.trim(), PROMPT_LENGTH);
 };
 
 const generateNames = Effect.fnUntraced(function* (

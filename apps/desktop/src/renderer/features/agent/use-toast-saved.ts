@@ -4,10 +4,9 @@ import { useOpenEntry } from "#renderer/features/references/use-follow-link.ts";
 
 export const useToastSaved = () => {
   const open = useOpenEntry();
-  return (saved: EntryRef, title: string, description?: string) => {
+  return (saved: EntryRef, title: string) => {
     const toast = toasts.add({
       title,
-      description,
       actionProps: {
         children: "Open",
         onClick: () => {

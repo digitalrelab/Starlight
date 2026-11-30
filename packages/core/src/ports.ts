@@ -12,6 +12,7 @@ import type {
   ChatNaming,
   ChatSummary,
   SettledChatStatus,
+  StartedStep,
   StepTitle,
   SubagentId,
   SubagentOutcome,
@@ -155,7 +156,9 @@ export interface SourceDriver {
   readonly parent: (id: EntryId) => EntryId;
   readonly resolve: (directory: EntryId, path: string) => EntryId;
   readonly relative: (directory: EntryId, id: EntryId) => string;
-  readonly names: (id: EntryId) => ReadonlyArray<string>;
+  readonly isFullPath: (path: string) => boolean;
+  readonly nameOf: (id: EntryId) => string;
+  readonly passesThrough: (id: EntryId, names: ReadonlyArray<string>) => boolean;
   readonly trailNames: (root: EntryId, id: EntryId) => ReadonlyArray<string>;
   readonly trail: (root: EntryId, id: EntryId) => ReadonlyArray<SourceCrumb>;
   readonly stat: (id: EntryId) => Effect.Effect<SourceEntry, SourceError>;
@@ -671,7 +674,7 @@ export type AgentStep =
 
 export interface AgentToolkit {
   readonly tools: ReadonlyArray<AgentTool>;
-  readonly call: (name: string, input: unknown, stepId: string | null) => Effect.Effect<AgentToolResult>;
+  readonly call: (name: string, input: unknown, step: StartedStep | null) => Effect.Effect<AgentToolResult>;
   readonly step: (name: string, input: unknown) => Effect.Effect<AgentStep | null>;
 }
 
@@ -681,7 +684,7 @@ export interface AgentWorkspace {
   readonly gitDirectories: ReadonlyArray<string>;
   readonly separate: boolean;
   readonly unrestricted: boolean;
-  readonly approve: (action: AgentAction, stepId: string) => Effect.Effect<boolean>;
+  readonly approve: (action: AgentAction, step: StartedStep) => Effect.Effect<boolean>;
   readonly approveSandboxed: (command: AgentCommand) => Effect.Effect<boolean>;
 }
 
@@ -707,11 +710,6 @@ export interface FileEdit {
 export type WebLookup =
   | { readonly _tag: "Search"; readonly queries: ReadonlyArray<string> }
   | { readonly _tag: "Page"; readonly url: string };
-
-export interface StartedStep {
-  readonly id: string;
-  readonly startedBy?: SubagentId;
-}
 
 export type AgentTurnEvent =
   | { readonly _tag: "TextAppended"; readonly text: string }

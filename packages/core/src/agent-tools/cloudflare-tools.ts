@@ -3,7 +3,7 @@ import { Effect, Schema } from "effect";
 import { commandTitle } from "#agent-access/action-title.ts";
 import { Approvals } from "#agent-access/approvals.ts";
 import { CloudflareCli } from "#ports.ts";
-import { COMMAND_TIMEOUT, Directory, directoryFor, quoted, refused, reportOf } from "./command.ts";
+import { COMMAND_TIMEOUT, Directory, makeDirectoryFor, quoted, refused, reportOf } from "./command.ts";
 import { tool, ToolFailed } from "./tool.ts";
 
 const ACCOUNT = "CLOUDFLARE_ACCOUNT_ID";
@@ -36,6 +36,7 @@ const unavailable = (status: CliStatus) =>
 export const makeCloudflareTools = Effect.gen(function* () {
   const approvals = yield* Approvals;
   const cloudflare = yield* CloudflareCli;
+  const directoryFor = yield* makeDirectoryFor;
 
   return [
     tool(
@@ -43,13 +44,13 @@ export const makeCloudflareTools = Effect.gen(function* () {
       "Run a Cloudflare CLI command for something the user asked you to do on Cloudflare. Never run the CLI another way, unless it needs a secret: then use run_with_secrets. Find commands with cli search, without private details, and their options with schema. Deletions need --force.",
       Input,
       (_chat, input) => Effect.succeed(commandTitle(commandLine(input), false)),
-      (chat, input, stepId) =>
+      (chat, input, step) =>
         Effect.gen(function* () {
           const { args, account } = input;
           const directory = yield* directoryFor(chat, input.directory);
           const run = yield* Effect.mapError(cloudflare.connect, unavailable);
           const command = commandLine(input);
-          if (!(yield* approvals.request(chat.id, { _tag: "Command", command, directory }, stepId)))
+          if (!(yield* approvals.request(chat.id, { _tag: "Command", command, directory }, step)))
             return yield* refused;
           const env = account === undefined ? {} : { [ACCOUNT]: account };
           return reportOf(yield* run({ args, env, directory, timeout: COMMAND_TIMEOUT }));

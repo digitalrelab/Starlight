@@ -4,15 +4,7 @@ import { appendInline } from "@starlight/editor/inline";
 import { type EditorHandle, insertQuote, MarkdownEditor } from "@starlight/markdown/editor";
 import { useStore } from "@starlight/store";
 import { cn, IconButton, ScrollArea } from "@starlight/ui";
-import {
-  type ReactNode,
-  type Ref,
-  useEffect,
-  useImperativeHandle,
-  useRef,
-  useState,
-  useTransition,
-} from "react";
+import { type ReactNode, type Ref, useEffect, useImperativeHandle, useRef, useState } from "react";
 import { useFollowLink } from "#renderer/features/references/use-follow-link.ts";
 import { useMentions } from "#renderer/features/references/use-mentions.tsx";
 import { borderedDropTargetStyle } from "#renderer/lib/drop-target.ts";
@@ -21,7 +13,14 @@ import { changeDraftLater, type ChatDraft, returnToDraft } from "./chat-drafts.t
 import { ComposerImages } from "./composer-images.tsx";
 import { DELIVERY_LABELS, enterDelivery } from "./delivery.ts";
 import { DraftImageViewer } from "./draft-image-viewer.tsx";
-import { deleteDraftImages, readDraftImages, saveDraftImages, useDraftImages } from "./draft-images.ts";
+import {
+  deleteDraftImages,
+  queueImageAddition,
+  readDraftImages,
+  saveDraftImages,
+  useDraftImages,
+  useIsAddingImages,
+} from "./draft-images.ts";
 import { referencesTo, toSentText, withoutReferencesTo } from "./image-references.ts";
 import { STOP_GLYPH } from "./stop-glyph.tsx";
 import { useImageReferences } from "./use-image-references.tsx";
@@ -62,14 +61,13 @@ export const Composer = ({
 }: Props) => {
   const text = useStore(draft.text);
   const images = useDraftImages(draft);
+  const adding = useIsAddingImages(draft);
   const savedDelivery = useStore(enterDelivery);
   const delivery = prefersSteer ? "steer" : savedDelivery;
   const [generation, setGeneration] = useState(0);
   const [focusRequests, setFocusRequests] = useState(0);
   const [pending, setPending] = useState(false);
-  const [adding, startAdding] = useTransition();
   const [viewedId, setViewedId] = useState<string | null>(null);
-  const lastAdded = useRef<Promise<unknown>>(Promise.resolve());
   const form = useRef<HTMLFormElement>(null);
   const editor = useRef<EditorHandle>(null);
   const [error, setError] = useState<string | null>(null);
@@ -125,22 +123,21 @@ export const Composer = ({
   const addImages = (files: ReadonlyArray<File>) => {
     const changeLater = changeDraftLater(draft);
     setError(null);
-    const added = lastAdded.current
-      .then(() => saveDraftImages(draft, files))
-      .then((ids) => {
-        changeLater(ids, () => draft.images.set([...draft.images.get(), ...ids]));
-        const addedReferences = referencesTo(ids, draft.images.get());
-        if (editor.current || addedReferences === "") return addedReferences;
-        draft.text.set(appendInline(draft.text.get(), addedReferences));
-        return "";
-      })
-      .catch((cause: unknown) => {
-        setError(messageOf(cause));
-        return "";
-      });
-    lastAdded.current = added;
-    startAdding(async () => void (await added));
-    editor.current?.insertLater(added);
+    const add = () =>
+      saveDraftImages(draft, files)
+        .then((ids) => {
+          changeLater(ids, () => draft.images.set([...draft.images.get(), ...ids]));
+          const addedReferences = referencesTo(ids, draft.images.get());
+          if (editor.current || addedReferences === "") return addedReferences;
+          draft.text.set(appendInline(draft.text.get(), addedReferences));
+          return "";
+        })
+        .catch((cause: unknown) => {
+          setError(messageOf(cause));
+          return "";
+        });
+    const addition = queueImageAddition(draft, add);
+    editor.current?.insertLater(addition);
   };
 
   useFileDrop(form, addImages);
