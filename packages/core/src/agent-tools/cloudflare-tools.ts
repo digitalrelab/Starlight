@@ -44,7 +44,7 @@ export const makeCloudflareTools = Effect.gen(function* () {
   return [
     tool(
       "cloudflare",
-      "Run a Cloudflare CLI command for something the user asked you to do on Cloudflare. Never run the CLI another way, unless it needs a secret: then use run_with_secrets. Find commands with cli search, without private details, and their options with schema. Deletions need --force.",
+      "Run a Cloudflare CLI command for something the user asked you to do on Cloudflare. Never run the CLI another way, unless it needs a secret: then use run_with_secrets. Find commands with cli search, without private details, and their options with schema. Deletions need --force. If the login lacks a permission, tell the user that running cloudflare auth login --force in their terminal grants them all.",
       Input,
       (_chat, input) => Effect.succeed(commandTitle(commandLine(input), false)),
       (chat, input, stepId) =>

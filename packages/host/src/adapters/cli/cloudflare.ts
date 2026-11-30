@@ -24,7 +24,41 @@ const INSTALL = [
   "--no-fund",
   "cf@latest",
 ];
-const SIGN_IN = ["auth", "login", "--force", "--no-browser"];
+const SCOPES = [
+  "account:read",
+  "user:read",
+  "zone:read",
+  "workers:write",
+  "workers_kv:write",
+  "workers_routes:write",
+  "workers_scripts:write",
+  "workers_tail:read",
+  "workers-ci.write",
+  "workers-observability.write",
+  "containers:write",
+  "cloudchamber:write",
+  "pages:write",
+  "d1:write",
+  "queues:write",
+  "pipelines:write",
+  "k2.read",
+  "k2.write",
+  "ai:write",
+  "ai-search:write",
+  "ai-search:run",
+  "agent-memory.write",
+  "browser:write",
+  "artifacts.write",
+  "flagship.write",
+  "secrets_store:write",
+  "connectivity:admin",
+  "ssl_certs:write",
+  "challenge-widgets.write",
+  "dns.write",
+  "email_routing:write",
+  "email_sending:write",
+];
+const SIGN_IN = ["auth", "login", "--force", "--no-browser", "--scopes", ...SCOPES];
 const GET_ACCOUNT = ["auth", "whoami", "--json"];
 const DEVICE_CODE = /please visit:\s+(https:\/\/dash\.cloudflare\.com\/\S+)\s+and enter the code:\s+(\S+)\s/;
 
