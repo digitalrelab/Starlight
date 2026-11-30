@@ -19,6 +19,7 @@ import { pasteFiles } from "./paste-files.ts";
 export type { Placement };
 
 export interface EditorHandle {
+  readonly focusEnd: () => void;
   readonly insertLater: (text: Promise<string>, place?: Placement) => void;
 }
 
@@ -73,6 +74,11 @@ const submitOnEnter = (submit: (withCommand: boolean) => void) => {
 const cancelOnEscape = (cancel: () => boolean) =>
   Prec.highest(keymap.of([{ key: "Escape", run: (view) => !view.composing && cancel() }]));
 
+const focusEnd = (view: EditorView) => {
+  view.focus();
+  view.dispatch({ selection: { anchor: view.state.doc.length }, scrollIntoView: true });
+};
+
 export const Editor = ({
   value,
   label,
@@ -116,6 +122,9 @@ export const Editor = ({
   useImperativeHandle(
     ref,
     () => ({
+      focusEnd: () => {
+        if (view.current) focusEnd(view.current);
+      },
       insertLater: (text, place) => {
         if (view.current) insertLater(view.current, text, place);
       },
@@ -145,10 +154,7 @@ export const Editor = ({
       }),
     });
     view.current = editor;
-    if (initial.autoFocus) {
-      editor.focus();
-      editor.dispatch({ selection: { anchor: editor.state.doc.length }, scrollIntoView: true });
-    }
+    if (initial.autoFocus) focusEnd(editor);
     return () => {
       view.current = null;
       editor.destroy();
