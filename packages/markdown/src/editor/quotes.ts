@@ -1,8 +1,8 @@
-import type { EditorHandle, Placement } from "@starlight/editor";
+import type { EditorHandle } from "@starlight/editor";
 import { blockquote } from "@starlight/markdown-syntax";
 import { belowLine } from "./below-line.ts";
 
-const belowLineThenReply: Placement = (state, at, text) => belowLine(state, at, `${text}\n\n`);
+export const quoteToReply = (markdown: string) => `${blockquote(markdown)}\n\n`;
 
 export const insertQuote = (editor: EditorHandle, markdown: string) =>
-  editor.insertLater(Promise.resolve(blockquote(markdown)), belowLineThenReply);
+  editor.insertLater(Promise.resolve(quoteToReply(markdown)), belowLine);
