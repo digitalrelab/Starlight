@@ -7,7 +7,7 @@ import {
 import { type PullRequest, shortBranchName } from "@starlight/client";
 
 const STATES = {
-  draft: { icon: GitPullRequestDraftIcon, iconLabel: "Draft pull request", color: undefined },
+  draft: { icon: GitPullRequestDraftIcon, iconLabel: "Draft pull request" },
   open: { icon: GitPullRequestIcon, iconLabel: "Open pull request", color: "text-success" },
   merged: { icon: GitMergeIcon, iconLabel: "Merged pull request", color: "text-discovery" },
   closed: { icon: GitPullRequestClosedIcon, iconLabel: "Closed pull request", color: "text-danger" },

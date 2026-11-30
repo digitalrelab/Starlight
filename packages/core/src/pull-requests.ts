@@ -38,10 +38,8 @@ const currentOf = (
   if (!found) return [];
   const { commits, notices, ...pullRequest } = found;
   const includesTip = tip !== undefined && commits.includes(tip);
-  if (!isOpen(found) && !includesTip) return [];
-  const notice = MOST_URGENT_FIRST.find(
-    (each) => notices.includes(each) && (each !== "ready" || includesTip),
-  );
+  if (!isOpen(found)) return includesTip ? [{ ...pullRequest, notice: null }] : [];
+  const notice = MOST_URGENT_FIRST.find((each) => notices[each] && (each !== "ready" || includesTip));
   return [{ ...pullRequest, notice: notice ?? null }];
 };
 
@@ -77,10 +75,13 @@ export class PullRequests extends Context.Service<
       });
 
       const listIn = Effect.fnUntraced(
-        function* (root: EntryRef, branches: ReadonlyArray<string>) {
-          const opened = yield* repositories.open(root);
+        function* (copies: ReadonlyArray<CopyBranch>) {
+          const [first] = copies;
+          if (!first) return [];
+          const opened = yield* repositories.open(first.repository);
           if (Option.isNone(opened)) return [];
           const { driver, repository, allowed } = opened.value;
+          const branches = copies.map(({ branch }) => branch);
           const found = yield* host.find(yield* driver.remoteUrl(repository, allowed), branches);
           if (found.length === 0) return [];
           const tips = yield* driver.branchTips(repository, allowed, branches);
@@ -102,11 +103,7 @@ export class PullRequests extends Context.Service<
           const byRepository = Map.groupBy(yield* branchesOf(projectId), ({ repository }) =>
             entryKey(repository),
           );
-          const listed = yield* Effect.forEach(byRepository.values(), (group) =>
-            Arr.isReadonlyArrayNonEmpty(group)
-              ? listIn(group[0].repository, [...new Set(group.map(({ branch }) => branch))])
-              : Effect.succeed([]),
-          );
+          const listed = yield* Effect.forEach(byRepository.values(), listIn);
           return listed.flat();
         }),
         changes: Stream.merge(

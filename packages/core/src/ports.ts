@@ -238,7 +238,7 @@ export interface ProjectCopy extends Worktree {
 }
 
 export interface FoundPullRequest extends Omit<PullRequest, "notice"> {
-  readonly notices: ReadonlyArray<PullRequestNotice>;
+  readonly notices: Readonly<Record<PullRequestNotice, boolean>>;
   readonly commits: ReadonlyArray<string>;
 }
 

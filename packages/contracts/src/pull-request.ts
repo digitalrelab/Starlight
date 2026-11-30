@@ -1,7 +1,6 @@
 import { Schema } from "effect";
 
 export const PullRequestState = Schema.Literals(["draft", "open", "merged", "closed"]);
-export type PullRequestState = typeof PullRequestState.Type;
 
 export const PullRequestNotice = Schema.Literals(["conflict", "checksFailed", "changesRequested", "ready"]);
 export type PullRequestNotice = typeof PullRequestNotice.Type;

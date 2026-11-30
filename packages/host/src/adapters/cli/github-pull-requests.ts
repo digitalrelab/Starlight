@@ -1,4 +1,4 @@
-import { PullRequestNotice, PullRequestsUnavailable } from "@starlight/contracts";
+import { PullRequestsUnavailable } from "@starlight/contracts";
 import { type FoundPullRequest, PullRequestHost } from "@starlight/core";
 import { Array as Arr, Clock, Duration, Effect, Layer, Option, Schema } from "effect";
 import { output } from "#adapters/command.ts";
@@ -85,18 +85,12 @@ const stateOf = ({ state, isDraft }: typeof PullRequestNode.Type) => {
 const toFound = (branch: string, node: typeof PullRequestNode.Type, now: number): FoundPullRequest => {
   const { number, url, mergeable, mergeStateStatus, reviewDecision, statusCheckRollup, commits } = node;
   const state = stateOf(node);
-  const open = node.state === "OPEN";
   const checks = statusCheckRollup?.state;
   const checksMayStart = checks === undefined && now - Date.parse(node.updatedAt) < CHECKS_START_MS;
   const checking =
-    open && (mergeable === "UNKNOWN" || checks === "PENDING" || checks === "EXPECTED" || checksMayStart);
+    node.state === "OPEN" &&
+    (mergeable === "UNKNOWN" || checks === "PENDING" || checks === "EXPECTED" || checksMayStart);
   const mergeAllowed = mergeStateStatus === "CLEAN" || mergeStateStatus === "HAS_HOOKS";
-  const applies = {
-    conflict: mergeable === "CONFLICTING",
-    checksFailed: checks === "FAILURE" || checks === "ERROR",
-    changesRequested: reviewDecision === "CHANGES_REQUESTED",
-    ready: state === "open" && mergeAllowed && !checking,
-  };
   return {
     branch,
     number,
@@ -104,7 +98,12 @@ const toFound = (branch: string, node: typeof PullRequestNode.Type, now: number)
     state,
     checking,
     commits: commits.nodes.map(({ commit }) => commit.oid),
-    notices: open ? PullRequestNotice.literals.filter((each) => applies[each]) : [],
+    notices: {
+      conflict: mergeable === "CONFLICTING",
+      checksFailed: checks === "FAILURE" || checks === "ERROR",
+      changesRequested: reviewDecision === "CHANGES_REQUESTED",
+      ready: state === "open" && mergeAllowed && !checking,
+    },
   };
 };
 
