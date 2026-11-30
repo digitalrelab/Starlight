@@ -10,6 +10,7 @@ import {
 } from "./message-selection.ts";
 
 const GAP = 8;
+const EXTENDING_KEYS = /^(?:Arrow|Page|Home$|End$)/;
 
 const placeBar = (bar: HTMLElement, transcript: Element, selected: MessageSelection) => {
   const end = endOfSelection(selected);
@@ -82,7 +83,7 @@ export const useSelectionBar = (transcript: RefObject<HTMLElement | null>) => {
       updateLater();
     };
     const onKeyDown = ({ key, shiftKey }: KeyboardEvent) => {
-      if (shiftKey && key !== "Shift") dismissed.current = false;
+      if (shiftKey && EXTENDING_KEYS.test(key)) dismissed.current = false;
     };
     const onClick = ({ target, shiftKey }: MouseEvent) => {
       if (dismissed.current && !shiftKey) clearFrom(target);

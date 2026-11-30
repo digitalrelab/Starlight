@@ -15,6 +15,7 @@ const NUMBER_MARKER = /^(\d{1,9})(?=[.)](?:\s|$))/gm;
 const LINE_MARKER = /^(?=(?:#{1,6}|[-+*])(?:\s|$)|>)/gm;
 const AROUND_BREAK = /[^\S\n]*\n[^\S\n]*/g;
 const OUTER_SPACE = /^(\s*)(.*?)(\s*)$/s;
+const UNESCAPED_PIPE = /(?<=(?:^|[^\\])(?:\\\\)*)\|/g;
 const NEEDS_BRACKETS = /[\s()]/;
 
 const ALIGNMENTS: Readonly<Record<string, string>> = { left: ":---", center: ":---:", right: "---:" };
@@ -166,7 +167,7 @@ const createReader = (range: Range) => {
     const whole = createReader(rangeOf(element));
     const cellsOf = (row: Element) =>
       Array.from(row.children, (cell) =>
-        whole.inline(cell.childNodes).replace(/\s+/g, " ").trim().replaceAll("|", "\\|"),
+        whole.inline(cell.childNodes).replace(/\s+/g, " ").trim().replace(UNESCAPED_PIPE, "\\|"),
       );
     const alignments = Array.from(header.children, (cell) =>
       cell instanceof HTMLElement ? (ALIGNMENTS[cell.style.textAlign] ?? "---") : "---",

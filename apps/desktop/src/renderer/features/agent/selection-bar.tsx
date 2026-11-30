@@ -14,7 +14,7 @@ const SAVE_SHORTCUT = ["s"];
 const DISMISS_SHORTCUT = ["Escape"];
 
 interface ActionsProps {
-  readonly onQuote: () => void;
+  readonly onQuote: (() => void) | undefined;
   readonly onSave: () => void;
   readonly onDismiss: () => void;
 }
@@ -28,7 +28,9 @@ const Actions = ({ onQuote, onSave, onDismiss }: ActionsProps) => {
   return (
     <>
       <OpenPopup close={onDismiss} />
-      <IconButton icon={QuoteDownIcon} label="Quote" shortcut={QUOTE_SHORTCUT} onClick={onQuote} />
+      {onQuote ? (
+        <IconButton icon={QuoteDownIcon} label="Quote" shortcut={QUOTE_SHORTCUT} onClick={onQuote} />
+      ) : null}
       <IconButton icon={NoteAddIcon} label="Save to Notes" shortcut={SAVE_SHORTCUT} onClick={onSave} />
     </>
   );
@@ -37,7 +39,7 @@ const Actions = ({ onQuote, onSave, onDismiss }: ActionsProps) => {
 interface Props {
   readonly chatId: string;
   readonly transcript: RefObject<HTMLElement | null>;
-  readonly onQuote: (markdown: string) => void;
+  readonly onQuote: ((markdown: string) => void) | undefined;
 }
 
 export const SelectionBar = ({ chatId, transcript, onQuote }: Props) => {
@@ -66,7 +68,7 @@ export const SelectionBar = ({ chatId, transcript, onQuote }: Props) => {
       onMouseDown={(event) => event.preventDefault()}
     >
       <Actions
-        onQuote={() => take(({ text }) => onQuote(text))}
+        onQuote={onQuote && (() => take(({ text }) => onQuote(text)))}
         onSave={() => take(save)}
         onDismiss={dismiss}
       />

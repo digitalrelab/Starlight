@@ -34,6 +34,7 @@ import { QueuedMessageActions, QueuePaused, type ReturnedMessage } from "./queue
 import { SelectionBar } from "./selection-bar.tsx";
 import { sentImageLinks, SentImages } from "./sent-image.tsx";
 import { SteerStatus } from "./steer-status.tsx";
+import { useSelectedRows } from "./use-selected-rows.ts";
 import { TranscriptToggle } from "./use-transcript-panel.ts";
 
 const ESTIMATED_MESSAGE_HEIGHT = 144;
@@ -147,7 +148,7 @@ interface Props {
   readonly footer: ReactNode;
   readonly onOpen: (item: ChatItem) => void;
   readonly onEdit: (returned: ReturnedMessage) => void;
-  readonly onQuote: (markdown: string) => void;
+  readonly onQuote: ((markdown: string) => void) | undefined;
   readonly ref: Ref<TranscriptHandle>;
 }
 
@@ -164,6 +165,7 @@ export const Transcript = ({
   ref,
 }: Props) => {
   const viewport = useRef<HTMLDivElement>(null);
+  const list = useRef<HTMLDivElement>(null);
   const scrollTop = useRef(0);
   const recordScrollTop = () => {
     scrollTop.current = viewport.current?.scrollTop ?? 0;
@@ -178,6 +180,7 @@ export const Transcript = ({
   const needsSetup = chat.workingProjectId === null && draft === null;
   const { held, hold } = useHold(lastId, draft === null);
   const [lastPlayedId, setLastPlayedId] = useState<string | null>(null);
+  const selectedRows = useSelectedRows(list, rows);
   const virtualizer = useVirtualizer({
     count: rows.length,
     getScrollElement: () => viewport.current,
@@ -197,7 +200,10 @@ export const Transcript = ({
     paddingStart: EDGE_SPACE,
     paddingEnd: EDGE_SPACE,
     overscan: 4,
-    rangeExtractor: keepMounted(rows.findIndex(({ id }) => id === lastPlayedId)),
+    rangeExtractor: keepMounted(
+      rows.findIndex(({ id }) => id === lastPlayedId),
+      ...selectedRows,
+    ),
     anchorTo: held ? "start" : "end",
     followOnAppend: true,
     scrollEndThreshold: AT_END_WITHIN_PX,
@@ -232,6 +238,7 @@ export const Transcript = ({
       >
         <div className="relative chat-column">
           <div
+            ref={list}
             className="relative mx-chat-gutter overflow-y-clip"
             style={{ height: virtualizer.getTotalSize() }}
           >

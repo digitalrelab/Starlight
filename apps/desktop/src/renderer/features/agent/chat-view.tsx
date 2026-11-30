@@ -5,6 +5,7 @@ import { useNavigate } from "@tanstack/react-router";
 import { useEffect, useRef } from "react";
 import { type ChatItem, chatItemLink, chatLink } from "#renderer/features/navigation/chat-links.ts";
 import { entryLink } from "#renderer/features/navigation/entry-links.ts";
+import { useModelChoice } from "#renderer/features/providers/model-choice.ts";
 import { EntryLinkContext, type EntryLinkOf } from "#renderer/features/references/entry-link-context.ts";
 import { PageHeader } from "#renderer/features/shell/page-header.tsx";
 import { useCloseViewer } from "#renderer/features/viewer/use-close-viewer.ts";
@@ -36,6 +37,7 @@ export const ChatView = ({ chatId, item }: Props) => {
   const { data: detail } = useSuspenseQuery(queries.chat(chatId));
   const send = useMutation(mutations.sendMessage());
   const stop = useMutation({ ...mutations.stopReply(), meta: { failure: "Couldn’t stop the reply" } });
+  const { choice } = useModelChoice(detail.chat);
   const { id, projectId } = detail.chat;
   const copyId = copyIdOf(detail.chat);
   const panel = useChatPanel(detail.chat, shownServers(detail.processes));
@@ -96,7 +98,7 @@ export const ChatView = ({ chatId, item }: Props) => {
                   returnToDraft(chatDraft(chatId), text, imageIds);
                   composer.current?.focus();
                 }}
-                onQuote={(markdown) => composer.current?.quote(markdown)}
+                onQuote={choice ? (markdown) => composer.current?.quote(markdown) : undefined}
                 ref={transcript}
               />
             </PendingApprovals>
