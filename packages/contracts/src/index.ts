@@ -19,6 +19,7 @@ export * from "./filter.ts";
 export * from "./git.ts";
 export * from "./ids.ts";
 export * from "./ignore.ts";
+export * from "./lifecycle.ts";
 export * from "./link-text.ts";
 export * from "./link-update.ts";
 export * from "./media.ts";

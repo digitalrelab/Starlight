@@ -1,6 +1,6 @@
 import { cn, CornerDot, Icon } from "@starlight/ui";
 import type { ActiveStatus, AttentionStatus } from "./chat-status.ts";
-import { FAILED, STATUS_LABELS, WAITING } from "./status-looks.ts";
+import { FAILED, INTERRUPTED, STATUS_LABELS, WAITING } from "./status-looks.ts";
 
 const UNREAD = "bg-selected-bold";
 
@@ -27,6 +27,8 @@ export const StatusMark = ({ status }: { readonly status: ActiveStatus }) => {
       return <Circle label={label} className={SPINNER} />;
     case "failed":
       return <Icon icon={FAILED.icon} role="img" aria-label={label} className={FAILED.color} />;
+    case "interrupted":
+      return <Icon icon={INTERRUPTED.icon} role="img" aria-label={label} className={INTERRUPTED.color} />;
     case "unread":
       return <Circle label={label} className={cn("size-2", UNREAD)} />;
   }
@@ -35,6 +37,7 @@ export const StatusMark = ({ status }: { readonly status: ActiveStatus }) => {
 const ATTENTION_COLORS: Record<AttentionStatus, string> = {
   waiting: cn("bg-current", WAITING.color),
   failed: cn("bg-current", FAILED.color),
+  interrupted: cn("bg-current", INTERRUPTED.color),
   unread: UNREAD,
 };
 

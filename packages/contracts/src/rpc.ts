@@ -29,6 +29,7 @@ import { CliId, CliStatus, DeviceCode } from "./cli.ts";
 import { Comparison, ComparisonFailed, TreeId } from "./comparison.ts";
 import { FileDiff, Hunk } from "./diff.ts";
 import { DiskUsage } from "./disk.ts";
+import { DepartureState } from "./lifecycle.ts";
 import { LinkUpdate } from "./link-update.ts";
 import { LocatedEntry } from "./location.ts";
 import { LinkBase, Reference } from "./reference.ts";
@@ -441,6 +442,10 @@ export class HostRpcs extends RpcGroup.make(
     payload: { chatId: ChatId },
     error: Schema.Union([ChatNotFound, ChatBusy, ModelUnavailable]),
   }),
+  Rpc.make("ContinueReply", {
+    payload: { chatId: ChatId },
+    error: Schema.Union([ChatNotFound, ChatBusy, ModelUnavailable]),
+  }),
   Rpc.make("ContinueFresh", {
     payload: { chatId: ChatId },
     error: Schema.Union([ChatNotFound, ChatBusy, ModelUnavailable]),
@@ -501,7 +506,14 @@ export class ShellRpcs extends RpcGroup.make(
   }),
   Rpc.make("CheckForUpdates"),
   Rpc.make("DownloadUpdate"),
-  Rpc.make("InstallUpdate"),
+  Rpc.make("RestartToUpdate", {
+    payload: { wait: Schema.Boolean },
+  }),
+  Rpc.make("WatchDeparture", {
+    success: DepartureState,
+    stream: true,
+  }),
+  Rpc.make("CancelDeparture"),
   Rpc.make("GetUpdateChanges", {
     payload: { since: Schema.String },
     success: Schema.NullOr(UpdateChanges),

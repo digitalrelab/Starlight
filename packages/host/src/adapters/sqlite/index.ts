@@ -10,6 +10,7 @@ import { SqliteCopyPullRequestStoreLive } from "./copy-pull-request-store.ts";
 import { SqliteEntryStoreLive } from "./entry-store.ts";
 import { SqliteFavoriteStoreLive } from "./favorite-store.ts";
 import { SqliteFactStoreLive } from "./fact-store.ts";
+import { SqliteHeldWorkStoreLive } from "./held-work-store.ts";
 import { SqliteIgnoreStoreLive } from "./ignore-store.ts";
 import { SqliteLinkUpdateStoreLive } from "./link-update-store.ts";
 import { migrations } from "./migrations.ts";
@@ -30,6 +31,7 @@ export const SqliteLive = (filename: string) => {
     SqliteFactStoreLive,
     SqliteEntryStoreLive,
     SqliteCheckpointStoreLive,
+    SqliteHeldWorkStoreLive,
     SqliteIgnoreStoreLive,
     SqliteLinkUpdateStoreLive,
     SqliteAgentAccessStoreLive,

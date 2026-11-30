@@ -62,6 +62,7 @@ import type {
   ChangeType,
   Project,
   ProjectIcon,
+  ProcessEnded,
   ProcessKind,
   ProjectId,
   Reference,
@@ -969,6 +970,21 @@ export class ProcessStore extends Context.Service<
     readonly takeAll: Effect.Effect<ReadonlyArray<StoredProcess>>;
   }
 >()("@starlight/core/ProcessStore") {}
+
+export interface HeldReply {
+  readonly chatId: ChatId;
+  readonly causes: ReadonlyArray<ProcessEnded>;
+}
+
+export interface HeldWork {
+  readonly savedAt: number;
+  readonly queues: ReadonlyArray<ChatId>;
+  readonly replies: ReadonlyArray<HeldReply>;
+}
+
+export class HeldWorkStore extends Context.Service<HeldWorkStore, SettingStore<HeldWork | null>>()(
+  "@starlight/core/HeldWorkStore",
+) {}
 
 export class LocalServers extends Context.Service<
   LocalServers,

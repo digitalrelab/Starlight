@@ -41,6 +41,7 @@ import {
   type Reference,
   type SearchQuery,
   type SourceKey,
+  type DepartureState,
   type UpdaterState,
   type ValueQuery,
 } from "@starlight/contracts";
@@ -389,6 +390,17 @@ const createQueries = (client: StarlightClient) => ({
       staleTime: Infinity,
     }),
 
+  departure: () =>
+    queryOptions({
+      queryKey: ["departure"],
+      queryFn: streamedQuery<DepartureState, DepartureState | null>({
+        streamFn: () => client.departure.watch(),
+        reducer: (_, state) => state,
+        initialValue: null,
+      }),
+      staleTime: Infinity,
+    }),
+
   updateChanges: (since: string) =>
     queryOptions({
       queryKey: ["update-changes", since],
@@ -483,7 +495,12 @@ const createMutations = (
 
   downloadUpdate: () => mutationOptions({ mutationFn: () => client.updates.download() }),
 
-  installUpdate: () => mutationOptions({ mutationFn: () => client.updates.install() }),
+  restartToUpdate: () =>
+    mutationOptions({
+      mutationFn: ({ wait }: { readonly wait: boolean }) => client.updates.restart(wait),
+    }),
+
+  cancelDeparture: () => mutationOptions({ mutationFn: () => client.departure.cancel() }),
 
   startChat: () =>
     mutationOptions({
@@ -547,6 +564,9 @@ const createMutations = (
   resumeQueue: () => mutationOptions({ mutationFn: (chatId: string) => client.chats.resumeQueue(chatId) }),
 
   retrySetup: () => mutationOptions({ mutationFn: (chatId: string) => client.chats.retrySetup(chatId) }),
+
+  continueReply: () =>
+    mutationOptions({ mutationFn: (chatId: string) => client.chats.continueReply(chatId) }),
 
   continueFresh: () =>
     mutationOptions({ mutationFn: (chatId: string) => client.chats.continueFresh(chatId) }),

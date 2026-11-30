@@ -13,6 +13,8 @@ import {
 } from "#renderer/features/settings/appearance.ts";
 import { toastLinkUpdate } from "#renderer/features/references/toast-link-update.ts";
 import { useUpdateMessage } from "#renderer/features/updates/installed-update.ts";
+import { RestartDialog } from "#renderer/features/updates/restart-dialog.tsx";
+import { useDepartureToast } from "#renderer/features/updates/use-departure-toast.tsx";
 import { useSettingsShortcut } from "#renderer/features/settings/use-settings-shortcut.ts";
 import { useHiddenFilesToggle } from "#renderer/features/files/hidden-files.ts";
 import { AppShell } from "#renderer/features/app/app-shell.tsx";
@@ -37,6 +39,7 @@ const Root = () => {
   useUnloadGuard();
   useSettingsShortcut();
   useUpdateMessage();
+  useDepartureToast();
   useNamingFailureToast();
   return (
     <Interface.Root colorScheme={useStore(colorScheme)} pointerCursors={useStore(cursor) === "pointer"}>
@@ -48,6 +51,7 @@ const Root = () => {
         </AppShell>
       )}
       <CommandPalette />
+      <RestartDialog />
     </Interface.Root>
   );
 };
