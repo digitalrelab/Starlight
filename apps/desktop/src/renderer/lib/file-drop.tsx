@@ -1,4 +1,5 @@
 import { dropTargetForExternal } from "@atlaskit/pragmatic-drag-and-drop/adapter/drop-target-for-external";
+import type { DragLocationHistory, DropTargetRecord } from "@atlaskit/pragmatic-drag-and-drop/types";
 import { containsFiles } from "@atlaskit/pragmatic-drag-and-drop/utils/contains-files";
 import { getFiles } from "@atlaskit/pragmatic-drag-and-drop/utils/get-files";
 import {
@@ -23,6 +24,13 @@ export const FileDropZone = (props: Omit<ComponentProps<"div">, "ref">) => {
   );
 };
 
+interface Drag {
+  readonly location: DragLocationHistory;
+  readonly self: DropTargetRecord;
+}
+
+const isInnermost = ({ location, self }: Drag) => location.current.dropTargets[0]?.element === self.element;
+
 export const useFileDrop = (
   outlined: RefObject<HTMLElement | null>,
   onDrop: (files: ReadonlyArray<File>) => void,
@@ -35,11 +43,10 @@ export const useFileDrop = (
     return dropTargetForExternal({
       element: zone?.current ?? element,
       canDrop: containsFiles,
-      onDropTargetChange: ({ location, self }) =>
-        element.toggleAttribute(DROP_OVER, location.current.dropTargets[0]?.element === self.element),
-      onDrop: ({ location, self, source }) => {
+      onDropTargetChange: (drag) => element.toggleAttribute(DROP_OVER, isInnermost(drag)),
+      onDrop: (drop) => {
         element.removeAttribute(DROP_OVER);
-        if (location.current.dropTargets[0]?.element === self.element) dropped(getFiles({ source }));
+        if (isInnermost(drop)) dropped(getFiles(drop));
       },
     });
   }, [outlined, zone]);

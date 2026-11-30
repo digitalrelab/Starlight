@@ -69,7 +69,7 @@ interface RowProps {
   readonly steered: boolean;
   readonly retryable: boolean;
   readonly onOpen: (item: ChatItem) => void;
-  readonly onEdit: (copied: CopiedMessage) => void;
+  readonly onEditQueued: (copied: CopiedMessage) => void;
   readonly onStartEdit: (message: ChatMessage) => void;
   readonly onDeleteFrom: (message: ChatMessage) => void;
 }
@@ -89,7 +89,7 @@ const Row = memo(
     steered,
     retryable,
     onOpen,
-    onEdit,
+    onEditQueued,
     onStartEdit,
     onDeleteFrom,
   }: RowProps) => {
@@ -115,7 +115,7 @@ const Row = memo(
             steering || steered ? (
               <SteerStatus received={steered} />
             ) : queued ? (
-              <QueuedMessageActions chatId={chatId} message={message} onEdit={onEdit} />
+              <QueuedMessageActions chatId={chatId} message={message} onEdit={onEditQueued} />
             ) : turnStart ? (
               <MessageActions
                 disabled={editing}
@@ -168,7 +168,7 @@ interface Props {
   readonly insetClassName: string;
   readonly footer: ReactNode;
   readonly onOpen: (item: ChatItem) => void;
-  readonly onEdit: (copied: CopiedMessage) => void;
+  readonly onEditQueued: (copied: CopiedMessage) => void;
   readonly onDeleteFrom: (message: ChatMessage) => void;
   readonly ref: Ref<TranscriptHandle>;
 }
@@ -182,7 +182,7 @@ export const Transcript = ({
   insetClassName,
   footer,
   onOpen,
-  onEdit,
+  onEditQueued,
   onDeleteFrom,
   ref,
 }: Props) => {
@@ -293,14 +293,14 @@ export const Transcript = ({
                     message={message}
                     turnStart={saved?.startsTurn ? saved : null}
                     editor={message.id === edit.messageId ? edit.editor : null}
-                    editing={edit.busy}
+                    editing={edit.editing}
                     pending={pending}
                     queued={queued}
                     steering={queued && row.index < steeringEnd}
                     steered={draft?.steeredIds.includes(message.id) ?? false}
                     retryable={needsSetup && message.id === lastId}
                     onOpen={onOpen}
-                    onEdit={onEdit}
+                    onEditQueued={onEditQueued}
                     onStartEdit={startEdit}
                     onDeleteFrom={onDeleteFrom}
                   />

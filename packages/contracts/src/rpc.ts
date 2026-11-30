@@ -420,12 +420,10 @@ export class HostRpcs extends RpcGroup.make(
   }),
   Rpc.make("EditMessage", {
     payload: { chatId: ChatId, messageId: Schema.String, prompt: ChatPrompt, model: ModelChoice },
-    success: Schema.Boolean,
     error: Schema.Union([ChatNotFound, ModelUnavailable, RewindFailed, ChatPromptError]),
   }),
   Rpc.make("RewindChat", {
     payload: { chatId: ChatId, messageId: Schema.String },
-    success: Schema.Boolean,
     error: Schema.Union([ChatNotFound, RewindFailed]),
   }),
   Rpc.make("RenameChat", {

@@ -38,7 +38,7 @@ export const useMessageEdit = (
 
   return {
     start: start.mutate,
-    busy: start.isPending || editedId !== "",
+    editing: start.isPending || editedId !== "",
     messageId: message?.id ?? null,
     editor: message ? (
       <MessageEditor

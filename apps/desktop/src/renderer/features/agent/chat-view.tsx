@@ -99,7 +99,7 @@ export const ChatView = ({ chatId, item }: Props) => {
                   </div>
                 }
                 onOpen={(opened) => void navigate(openLink(opened))}
-                onEdit={({ text, imageIds }) => {
+                onEditQueued={({ text, imageIds }) => {
                   returnToDraft(chatDraft(chatId), text, imageIds);
                   focusComposer();
                 }}
