@@ -122,7 +122,10 @@ export const makeCloudflare = Effect.gen(function* () {
   });
 
   const cli = yield* makeCli({
-    status: Effect.andThen(forget, inspection).pipe(Effect.map(({ status }) => status)),
+    status: forget.pipe(
+      Effect.andThen(inspection),
+      Effect.map(({ status }) => status),
+    ),
     install,
     signIn,
     readCode: (stderr) => {
