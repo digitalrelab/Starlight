@@ -1,7 +1,7 @@
 import { useMutation } from "@tanstack/react-query";
 import { useStarlight } from "#renderer/lib/context.ts";
 
-const meta = { failure: "Couldn’t show the separate copy" };
+const meta = { failure: "Couldn’t show the separate copy’s folder" };
 
 export const useShowCopy = () => {
   const { mutations } = useStarlight();
