@@ -720,12 +720,11 @@ const createSubscriptions = (client: StarlightClient, queryClient: QueryClient, 
       void queryClient.invalidateQueries({ queryKey: queries.usageHistory().queryKey });
     }),
   chatNamingFailure: (onChange: (failure: ChatNamingFailure | null) => void) => {
-    let known: ChatNamingFailure | null | undefined;
+    let isInitial = true;
     return client.chats.watchNamingFailure((failure) => {
       queryClient.setQueryData(queries.chatNamingFailure().queryKey, failure);
-      const changed = failure?.model !== known?.model || failure?.reason !== known?.reason;
-      if (known !== undefined && changed) onChange(failure);
-      known = failure;
+      if (!isInitial) onChange(failure);
+      isInitial = false;
     });
   },
   chats: () => client.chats.watchList(() => void queryClient.invalidateQueries(queries.chats())),
