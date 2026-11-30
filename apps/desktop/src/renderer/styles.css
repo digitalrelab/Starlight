@@ -8,7 +8,7 @@
 
 @theme {
   --spacing-titlebar: var(--titlebar-height);
-  --spacing-traffic-lights: calc(5rem / var(--interface-zoom, 1));
+  --spacing-traffic-lights: calc(5rem / var(--interface-zoom));
   --spacing-step-icon: 0.875rem;
   --spacing-step-indent: 1.5rem;
   --spacing-chat-gutter: calc(1.25rem + 1px);
