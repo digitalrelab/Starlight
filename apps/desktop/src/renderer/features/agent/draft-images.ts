@@ -101,7 +101,11 @@ const copyOf = async (file: Blob, draftId: string): Promise<SavedImage> => {
   return { id: crypto.randomUUID(), draftId, content, preview };
 };
 
-export const saveDraftImages = async (draft: DraftImageList, files: ReadonlyArray<Blob>) => {
+export const saveDraftImages = async (
+  draft: DraftImageList,
+  files: ReadonlyArray<Blob>,
+): Promise<ReadonlyArray<string>> => {
+  if (files.length === 0) return [];
   ensureAllowed(files, draft.images.get().length);
   await restored;
   const added = await mapConcurrently(files, COPY_CONCURRENCY, (file) => copyOf(file, draft.id));
@@ -112,7 +116,7 @@ export const saveDraftImages = async (draft: DraftImageList, files: ReadonlyArra
 
 const lastAddition = defineFamily(() => createStore<Promise<unknown> | null>(null));
 
-export const queueImageAddition = <Result>({ id }: DraftImageList, add: () => Promise<Result>) => {
+export const queueAddition = <Result>({ id }: DraftImageList, add: () => Promise<Result>) => {
   const last = lastAddition(id);
   const addition = Promise.resolve(last.get())
     .then(add, add)
@@ -123,7 +127,7 @@ export const queueImageAddition = <Result>({ id }: DraftImageList, add: () => Pr
   return addition;
 };
 
-export const useIsAddingImages = ({ id }: DraftImageList) =>
+export const useIsAdding = ({ id }: DraftImageList) =>
   useStore(lastAddition(id), (addition) => addition !== null);
 
 export const deleteDraftImages = (ids: ReadonlyArray<string>) => {

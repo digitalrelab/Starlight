@@ -1,7 +1,7 @@
 import { ArrowUp02Icon } from "@hugeicons-pro/core-stroke-rounded";
 import { type ChatPrompt, imageReferenceKeyOf, projectBase } from "@starlight/client";
 import { appendInline } from "@starlight/editor/inline";
-import { type EditorHandle, insertQuote, MarkdownEditor } from "@starlight/markdown/editor";
+import { type EditorHandle, insertQuote, MarkdownEditor, replaceSelected } from "@starlight/markdown/editor";
 import { useStore } from "@starlight/store";
 import { cn, IconButton, ScrollArea } from "@starlight/ui";
 import { type ReactNode, type Ref, useEffect, useImperativeHandle, useRef, useState } from "react";
@@ -9,25 +9,32 @@ import { useFollowLink } from "#renderer/features/references/use-follow-link.ts"
 import { useMentions } from "#renderer/features/references/use-mentions.tsx";
 import { borderedDropTargetStyle } from "#renderer/lib/drop-target.ts";
 import { useFileDrop } from "#renderer/lib/file-drop.tsx";
-import { changeDraftLater, type ChatDraft, returnToDraft } from "./chat-drafts.ts";
+import { changeDraftLater, type ChatDraft, joinBlocks, returnToDraft } from "./chat-drafts.ts";
 import { ComposerImages } from "./composer-images.tsx";
+import { copiedMessageIn } from "./copied-message.ts";
 import { DELIVERY_LABELS, enterDelivery } from "./delivery.ts";
 import { DraftImageViewer } from "./draft-image-viewer.tsx";
 import {
   deleteDraftImages,
-  queueImageAddition,
+  queueAddition,
   readDraftImages,
   saveDraftImages,
   useDraftImages,
-  useIsAddingImages,
+  useIsAdding,
 } from "./draft-images.ts";
-import { referencesTo, toSentText, withoutReferencesTo } from "./image-references.ts";
+import { referencesTo, toDraftText, toSentText, withoutReferencesTo } from "./image-references.ts";
 import { STOP_GLYPH } from "./stop-glyph.tsx";
 import { useImageReferences } from "./use-image-references.tsx";
+import { useReadMessage } from "./use-read-message.ts";
 
 const STOP_SHORTCUT = ["Escape"];
 
 const messageOf = (cause: unknown) => (cause instanceof Error ? cause.message : String(cause));
+
+interface Addition {
+  readonly imageIds: ReadonlyArray<string>;
+  readonly toText: () => string;
+}
 
 export interface ComposerHandle {
   readonly focus: () => void;
@@ -63,7 +70,7 @@ export const Composer = ({
   const error = useStore(draft.error);
   const sending = useStore(draft.sending);
   const images = useDraftImages(draft);
-  const adding = useIsAddingImages(draft);
+  const adding = useIsAdding(draft);
   const savedDelivery = useStore(enterDelivery);
   const delivery = prefersSteer ? "steer" : savedDelivery;
   const [generation, setGeneration] = useState(0);
@@ -71,6 +78,7 @@ export const Composer = ({
   const [viewedId, setViewedId] = useState<string | null>(null);
   const form = useRef<HTMLFormElement>(null);
   const editor = useRef<EditorHandle>(null);
+  const readMessage = useReadMessage(projectId);
   const references = useImageReferences(images);
   const linkBase = workingProjectId === null ? null : projectBase(workingProjectId);
   const mentions = useMentions(
@@ -122,24 +130,49 @@ export const Composer = ({
       .finally(() => draft.sending.set(false));
   };
 
-  const addImages = (files: ReadonlyArray<File>) => {
+  const addLater = (add: () => Promise<Addition>, appendText: (before: string, text: string) => string) => {
     const changeLater = changeDraftLater(draft);
     draft.error.set(null);
-    const add = () =>
-      saveDraftImages(draft, files)
-        .then((ids) => {
-          changeLater(ids, () => draft.images.set([...draft.images.get(), ...ids]));
-          const addedReferences = referencesTo(ids, draft.images.get());
-          if (editor.current || addedReferences === "") return addedReferences;
-          draft.text.set(appendInline(draft.text.get(), addedReferences));
-          return "";
+    return queueAddition(draft, () =>
+      add()
+        .then(({ imageIds: added, toText }) => {
+          let inserted = "";
+          changeLater(added, () => {
+            draft.images.set([...draft.images.get(), ...added]);
+            const addedText = toText();
+            if (editor.current) inserted = addedText;
+            else if (addedText !== "") draft.text.set(appendText(draft.text.get(), addedText));
+          });
+          return inserted;
         })
         .catch((cause: unknown) => {
           changeLater([], () => draft.error.set(messageOf(cause)));
           return "";
-        });
-    const addition = queueImageAddition(draft, add);
+        }),
+    );
+  };
+
+  const addImages = (files: ReadonlyArray<File>) => {
+    const add = async () => {
+      const added = await saveDraftImages(draft, files);
+      return { imageIds: added, toText: () => referencesTo(added, draft.images.get()) };
+    };
+    const addition = addLater(add, appendInline);
     editor.current?.insertLater(addition);
+  };
+
+  const pasteMessage = (data: DataTransfer) => {
+    const copied = copiedMessageIn(data);
+    if (!copied) return false;
+    const add = async () => {
+      const message = await readMessage(copied.location);
+      if (!message) return { imageIds: [], toText: () => copied.text };
+      const added = await saveDraftImages(draft, message.images);
+      return { imageIds: added, toText: () => toDraftText(message.text, added) };
+    };
+    const addition = addLater(add, joinBlocks);
+    editor.current?.insertLater(addition, replaceSelected);
+    return true;
   };
 
   useFileDrop(form, addImages);
@@ -185,6 +218,7 @@ export const Composer = ({
             autoFocus={autoFocus || generation > 0}
             extensions={[mentions.extension, references.extension]}
             onChange={(read) => draft.text.set(read())}
+            onPasteData={pasteMessage}
             onPasteFiles={addImages}
             onSubmit={submit}
             onCancel={onStop}

@@ -46,9 +46,9 @@ const SaveAction = ({ size, chatId, projectId, imageId }: SaveProps) => {
 };
 
 const CopyAction = ({ size, chatId, imageId }: ActionProps) => {
-  const readImage = useReadChatImage(chatId);
+  const readImage = useReadChatImage();
   const readPng = async () => {
-    const image = await readImage(imageId);
+    const image = await readImage(chatId, imageId);
     return image.type === PNG ? image : convertImage(image, { type: PNG });
   };
   const copy = useMutation({

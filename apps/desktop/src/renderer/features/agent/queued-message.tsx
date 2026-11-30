@@ -7,6 +7,7 @@ import { chatDraft } from "./chat-drafts.ts";
 import { useReadChatImage } from "./chat-image.ts";
 import { deleteDraftImages, saveDraftImages } from "./draft-images.ts";
 import { toDraftText } from "./image-references.ts";
+import { MessageActions } from "./message-actions.tsx";
 import { textOf } from "./message-text.ts";
 
 export interface ReturnedMessage {
@@ -23,9 +24,12 @@ interface ActionsProps {
 export const QueuedMessageActions = ({ chatId, message, onEdit }: ActionsProps) => {
   const { id: messageId, parts } = message;
   const { mutations } = useStarlight();
-  const readImage = useReadChatImage(chatId);
+  const readImage = useReadChatImage();
   const copyImages = async () =>
-    saveDraftImages(chatDraft(chatId), await Promise.all(imagesIn(parts).map(({ file }) => readImage(file))));
+    saveDraftImages(
+      chatDraft(chatId),
+      await Promise.all(imagesIn(parts).map(({ file }) => readImage(chatId, file))),
+    );
   const send = useMutation({
     ...mutations.sendQueuedMessage(chatId),
     meta: { failure: "Couldn’t send the message" },
@@ -45,7 +49,7 @@ export const QueuedMessageActions = ({ chatId, message, onEdit }: ActionsProps) 
   const disabled = send.isPending || remove.isPending || edit.isPending;
 
   return (
-    <div className="flex opacity-0 transition-opacity group-focus-within/message:opacity-100 group-hover/message:opacity-100">
+    <MessageActions>
       <IconButton
         size="sm"
         icon={ArrowUp02Icon}
@@ -67,7 +71,7 @@ export const QueuedMessageActions = ({ chatId, message, onEdit }: ActionsProps) 
         disabled={disabled}
         onClick={() => remove.mutate(messageId)}
       />
-    </div>
+    </MessageActions>
   );
 };
 

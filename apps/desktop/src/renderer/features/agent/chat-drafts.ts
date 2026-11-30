@@ -58,12 +58,15 @@ export const deleteChatDraft = (chatId: string) => {
   deleteDraftImages(imageIds);
 };
 
+export const joinBlocks = (before: string, after: string) =>
+  [before, after].filter((part) => part !== "").join("\n\n");
+
 export const returnToDraft = (
   { text, images }: ChatDraft,
   returnedText: string,
   imageIds: ReadonlyArray<string>,
 ) => {
-  text.set([returnedText, text.get()].filter((part) => part !== "").join("\n\n"));
+  text.set(joinBlocks(returnedText, text.get()));
   images.set([...imageIds, ...images.get()]);
 };
 

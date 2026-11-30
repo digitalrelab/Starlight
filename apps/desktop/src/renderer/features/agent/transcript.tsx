@@ -26,9 +26,12 @@ import { referenceLinks } from "#renderer/features/references/reference-link.tsx
 import { RetrySetupButton } from "#renderer/features/worktrees/retry-setup-button.tsx";
 import { keepMounted } from "#renderer/lib/keep-mounted.ts";
 import { ContinueFreshButton } from "./continue-fresh-button.tsx";
+import { CopyMessageButton } from "./copy-message-button.tsx";
 import { EditedFiles } from "./edited-files.tsx";
 import { generatedImages } from "./generated-image.tsx";
 import { mediaEmbeds } from "./media-embed.tsx";
+import { MessageActions } from "./message-actions.tsx";
+import { hasContent } from "./message-content.ts";
 import { Message } from "./message.tsx";
 import { pageCards } from "./pages/page-card.tsx";
 import { ProcessEnded } from "./processes/process-ended.tsx";
@@ -49,6 +52,22 @@ export interface TranscriptHandle {
 }
 
 type TranscriptMessage = Pick<ChatMessage, "id" | "role" | "parts">;
+
+interface ActionsProps {
+  readonly chatId: string;
+  readonly message: TranscriptMessage;
+  readonly pending: boolean;
+  readonly steered: boolean;
+}
+
+const SentMessageActions = ({ chatId, message, pending, steered }: ActionsProps) => (
+  <>
+    {steered ? <SteerStatus received /> : null}
+    <MessageActions>
+      {pending ? null : <CopyMessageButton chatId={chatId} message={message} />}
+    </MessageActions>
+  </>
+);
 
 const spaceAbove = (message: TranscriptMessage, previous: TranscriptMessage | undefined) => {
   if (!previous) return null;
@@ -104,10 +123,12 @@ const Row = memo(
           pending={pending}
           queued={queued}
           actions={
-            steering || steered ? (
-              <SteerStatus received={steered} />
+            steering ? (
+              <SteerStatus received={false} />
             ) : queued ? (
               <QueuedMessageActions chatId={chatId} message={message} onEdit={onEdit} />
+            ) : pending || hasContent(message.parts) ? (
+              <SentMessageActions chatId={chatId} message={message} pending={pending} steered={steered} />
             ) : null
           }
           images={sent.images.length > 0 ? <SentImages {...sent} /> : null}

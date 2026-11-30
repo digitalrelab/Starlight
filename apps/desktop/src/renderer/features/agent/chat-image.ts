@@ -22,9 +22,9 @@ export const useChatImage = (chatId: string, imageId: FileId | null) => {
   };
 };
 
-export const useReadChatImage = (chatId: string) => {
+export const useReadChatImage = () => {
   const { queries, queryClient } = useStarlight();
-  return async (imageId: FileId) => {
+  return async (chatId: string, imageId: FileId) => {
     const source = await queryClient.fetchQuery(queries.chatFile(chatId, imageId));
     return (await fetchFile(source)).blob();
   };

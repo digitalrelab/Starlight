@@ -50,6 +50,28 @@ export const targetOf = (node: SyntaxNode, text: string, references: References)
   return resolved === undefined ? undefined : { url: resolved, from, to };
 };
 
+export interface FoundLink extends Target {
+  readonly label: string;
+  readonly isImage: boolean;
+}
+
+export const linksIn = (text: string): ReadonlyArray<FoundLink> => {
+  const tree = parser.parse(text);
+  const references = referencesOf(tree, text);
+  const links: Array<FoundLink> = [];
+  tree.iterate({
+    enter: ({ name, from, to, node }) => {
+      if (name !== "Link" && name !== "Image") return true;
+      const target = targetOf(node, text, references);
+      if (!target) return true;
+      const label = text.slice(target.from, target.to);
+      links.push({ from, to, url: target.url, label, isImage: name === "Image" });
+      return false;
+    },
+  });
+  return links;
+};
+
 export const autolinkTextOf = (node: SyntaxNode, text: string) => {
   const url = node.getChild("URL");
   return url ? text.slice(url.from, url.to) : text.slice(node.from + 1, node.to - 1);

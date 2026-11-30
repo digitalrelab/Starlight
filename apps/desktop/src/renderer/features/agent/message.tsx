@@ -119,9 +119,10 @@ interface ReplyProps extends ReplyRenderers {
   readonly id: string;
   readonly parts: ReadonlyArray<MessagePart>;
   readonly pending: boolean;
+  readonly actions: ReactNode;
 }
 
-const Reply = ({ id, parts, pending, ...renderers }: ReplyProps) => {
+const Reply = ({ id, parts, pending, actions, ...renderers }: ReplyProps) => {
   const showsThinking = useStore(thinking) === "show";
   const shown = showsThinking ? parts : parts.filter((part) => part._tag !== "Thinking");
   const blocks = blocksOf(shown);
@@ -129,43 +130,46 @@ const Reply = ({ id, parts, pending, ...renderers }: ReplyProps) => {
     (part) => isRunning(part) || isCreatingPage(part) || isCompacting(part) || isStartingFresh(part),
   );
   return (
-    <div className="flex flex-col gap-chat-block">
-      {blocks.map((block) => {
-        const active = pending && block === blocks.at(-1);
-        switch (block._tag) {
-          case "Setup":
-            return (
-              <StepTimeline
-                key={block.start}
-                steps={block.steps}
-                active={active}
-                renderLink={renderers.renderLink}
-              />
-            );
-          case "Steps":
-            return (
-              <Steps
-                key={block.start}
-                id={`${id}-${block.start}`}
-                steps={block.steps}
-                active={active}
-                anyRunning={anyRunning}
-                renderLink={renderers.renderLink}
-              />
-            );
-          case "Content":
-            return (
-              <ReplyPart
-                key={block.start}
-                id={`${id}-${block.start}`}
-                part={block.part}
-                streaming={active}
-                {...renderers}
-              />
-            );
-        }
-      })}
-      {pending ? <Pause last={shown.at(-1)} anyRunning={anyRunning} /> : null}
+    <div className="group/message flex flex-col gap-1">
+      <div className="flex flex-col gap-chat-block">
+        {blocks.map((block) => {
+          const active = pending && block === blocks.at(-1);
+          switch (block._tag) {
+            case "Setup":
+              return (
+                <StepTimeline
+                  key={block.start}
+                  steps={block.steps}
+                  active={active}
+                  renderLink={renderers.renderLink}
+                />
+              );
+            case "Steps":
+              return (
+                <Steps
+                  key={block.start}
+                  id={`${id}-${block.start}`}
+                  steps={block.steps}
+                  active={active}
+                  anyRunning={anyRunning}
+                  renderLink={renderers.renderLink}
+                />
+              );
+            case "Content":
+              return (
+                <ReplyPart
+                  key={block.start}
+                  id={`${id}-${block.start}`}
+                  part={block.part}
+                  streaming={active}
+                  {...renderers}
+                />
+              );
+          }
+        })}
+        {pending ? <Pause last={shown.at(-1)} anyRunning={anyRunning} /> : null}
+      </div>
+      {actions ? <div className="-ml-1">{actions}</div> : null}
     </div>
   );
 };
@@ -234,5 +238,5 @@ export const Message = ({
       linkGroups={linkGroups}
     />
   ) : (
-    <Reply id={id} parts={parts} pending={pending} renderLink={renderLink} {...renderers} />
+    <Reply id={id} parts={parts} pending={pending} actions={actions} renderLink={renderLink} {...renderers} />
   );

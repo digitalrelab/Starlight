@@ -5,6 +5,22 @@ const SAFE_URL = /^(?:https?|mailto):/i;
 const SCHEME = /^[a-z][a-z\d+.-]*:/i;
 const REPLACEMENT = "\uFFFD";
 
+export interface Replacement {
+  readonly from: number;
+  readonly to: number;
+  readonly text: string;
+}
+
+export const replaceRanges = (text: string, replacements: ReadonlyArray<Replacement>) => {
+  let replaced = "";
+  let end = 0;
+  for (const { from, to, text: replacement } of replacements) {
+    replaced += text.slice(end, from) + replacement;
+    end = to;
+  }
+  return replaced + text.slice(end);
+};
+
 export const unescape = (text: string) => text.replace(ESCAPED, "$1");
 
 export const markdownLink = (label: string, url: string) => `[${label.replace(/[[\]\\]/g, "\\$&")}](${url})`;
