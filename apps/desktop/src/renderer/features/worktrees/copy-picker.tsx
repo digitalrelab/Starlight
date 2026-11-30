@@ -1,13 +1,14 @@
 import { ArrowDown01Icon, Folder01Icon, GitBranchIcon } from "@hugeicons-pro/core-stroke-rounded";
 import { baseName } from "@starlight/client";
 import { Icon, Menu, pickerTrigger } from "@starlight/ui";
+import { SEPARATE_COPY } from "./separate-copy.ts";
 import type { CopyChoice } from "./use-copy-choice.ts";
 
 const SHOWN_BASES = 50;
 
 const PLACES = {
   project: { icon: Folder01Icon, label: "Project files" },
-  copy: { icon: GitBranchIcon, label: "Separate copy" },
+  copy: SEPARATE_COPY,
 } as const;
 
 type Place = keyof typeof PLACES;

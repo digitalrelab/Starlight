@@ -43,6 +43,7 @@ export type ChatStatus = typeof ChatStatus.Type;
 export const ChatSummary = Schema.Struct({
   ...Chat.fields,
   status: ChatStatus,
+  branch: Schema.NullOr(Schema.String),
 });
 export type ChatSummary = typeof ChatSummary.Type;
 

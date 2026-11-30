@@ -6,13 +6,11 @@ import { usePrepareAgentProviders } from "#renderer/features/agent/use-prepare-a
 
 export const Route = createFileRoute("/_app/p/$projectId/chats/$chatId")({
   validateSearch: parseChatSearch,
-  loader: ({ context: { queryClient, queries }, params }) => {
-    void queryClient.prefetchQuery(queries.repositories(params.projectId));
-    return Promise.all([
+  loader: ({ context: { queryClient, queries }, params }) =>
+    Promise.all([
       queryClient.ensureQueryData(queries.chat(params.chatId)),
       queryClient.ensureQueryData(queries.agentProviders()),
-    ]);
-  },
+    ]),
   component: Chat,
   errorComponent: ChatError,
 });
