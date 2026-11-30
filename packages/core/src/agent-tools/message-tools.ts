@@ -1,5 +1,5 @@
 import { type ChatMessage, imagesIn } from "@starlight/contracts";
-import { Effect, RegExp as Pattern, Schema } from "effect";
+import { Effect, Iterable, RegExp as Pattern, Schema } from "effect";
 import { ChatImages } from "#chat-images.ts";
 import { collapseWhitespace } from "#collapse-whitespace.ts";
 import { isUpdate } from "#process-updates.ts";
@@ -32,19 +32,17 @@ const readFrom = (body: string, offset: number) => {
   return text(`${section}\n\n[Characters ${offset}–${end} of ${body.length}.${next}]`);
 };
 
-const search = (messages: ReadonlyArray<ChatMessage>, query: string) => {
+function* search(messages: ReadonlyArray<ChatMessage>, query: string) {
   const pattern = new RegExp(Pattern.escape(collapseWhitespace(query)), "iu");
-  return messages
-    .flatMap((message, index) => {
-      const body = collapseWhitespace(messageText(message.parts));
-      const match = body.search(pattern);
-      if (body === "" || match === -1) return [];
-      const sentAt = new Date(message.createdAt).toISOString();
-      const number = index + 1;
-      return [{ number, line: `${number}. ${senderOf(message)}, ${sentAt}: ${excerptAround(body, match)}` }];
-    })
-    .toReversed();
-};
+  for (const [index, message] of [...messages.entries()].toReversed()) {
+    const body = collapseWhitespace(messageText(message.parts));
+    const match = body.search(pattern);
+    if (body === "" || match === -1) continue;
+    const sentAt = new Date(message.createdAt).toISOString();
+    const number = index + 1;
+    yield { number, line: `${number}. ${senderOf(message)}, ${sentAt}: ${excerptAround(body, match)}` };
+  }
+}
 
 export const makeMessageTools = Effect.gen(function* () {
   const images = yield* ChatImages;
@@ -71,7 +69,8 @@ export const makeMessageTools = Effect.gen(function* () {
       },
       (chat, { before = Infinity, ...input }) =>
         Effect.map(chat.messages, (messages) => {
-          const found = search(messages.slice(0, before - 1), input.text ?? "");
+          const matches = search(messages.slice(0, before - 1), input.text ?? "");
+          const found = [...Iterable.take(matches, SEARCH_LIMIT + 1)];
           if (found.length === 0) return text("No messages found.");
           const lines = found.slice(0, SEARCH_LIMIT).map(({ line }) => line);
           const next = found[SEARCH_LIMIT];
