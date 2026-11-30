@@ -1,11 +1,15 @@
 import type { Entry, EntryRef } from "@starlight/client";
 import { cn, type FinalFocus, TitleButton, titleField } from "@starlight/ui";
 import { notifyManager } from "@tanstack/react-query";
-import { useState } from "react";
+import { type Ref, useImperativeHandle, useState } from "react";
 import { EntryIcon } from "./entry-icon.tsx";
 import { EntryName } from "./entry-name.tsx";
 import { itemKindOf } from "./kind-icon.tsx";
 import { NameField, renameDraft } from "./name-field.tsx";
+
+export interface FileTitleHandle {
+  readonly rename: () => void;
+}
 
 interface Props {
   readonly projectId: string;
@@ -14,10 +18,13 @@ interface Props {
   readonly token: string | null;
   readonly className?: string;
   readonly finalFocus: FinalFocus;
+  readonly ref?: Ref<FileTitleHandle>;
 }
 
-export const FileTitle = ({ projectId, directory, entry, token, className, finalFocus }: Props) => {
+export const FileTitle = ({ projectId, directory, entry, token, className, finalFocus, ref }: Props) => {
   const [editing, setEditing] = useState<Entry | null>(null);
+  const rename = () => setEditing(entry);
+  useImperativeHandle(ref, () => ({ rename }));
   return (
     <span className={cn("flex min-w-0 items-center gap-0.5", className)}>
       <EntryIcon kind={itemKindOf(entry)} token={token} />
@@ -31,7 +38,7 @@ export const FileTitle = ({ projectId, directory, entry, token, className, final
           finalFocus={finalFocus}
         />
       ) : (
-        <TitleButton title={`Rename ${entry.name}`} onClick={() => setEditing(entry)}>
+        <TitleButton title={`Rename ${entry.name}`} onClick={rename}>
           <EntryName entry={entry} />
         </TitleButton>
       )}
