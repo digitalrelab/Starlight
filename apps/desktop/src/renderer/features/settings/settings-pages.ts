@@ -1,6 +1,6 @@
 import {
   BubbleChatIcon,
-  CloudServerIcon,
+  CloudIcon,
   DashboardSpeed02Icon,
   Folder01Icon,
   HardDriveIcon,
@@ -33,7 +33,7 @@ export const SETTINGS_SECTIONS = [
     title: "Development",
     pages: [
       { label: "Git", icon: GitIcon, link: linkOptions({ to: "/settings/git" }) },
-      { label: "Cloudflare", icon: CloudServerIcon, link: linkOptions({ to: "/settings/cloudflare" }) },
+      { label: "Cloudflare", icon: CloudIcon, link: linkOptions({ to: "/settings/cloudflare" }) },
     ],
   },
 ] as const;
