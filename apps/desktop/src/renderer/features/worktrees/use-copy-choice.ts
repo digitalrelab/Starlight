@@ -12,15 +12,14 @@ export const useCopyChoice = (projectId: string, picked: Store<StartPick | null>
   const { queries, queryClient } = useStarlight();
   const query = queries.worktreeOptions(projectId);
   const { data: options } = useQuery(query);
-  const lastPlace = lastStartPlace(projectId);
-  const startPlace = useStore(lastPlace);
+  const lastPlace = useStore(lastStartPlace(projectId));
   const pick = useStore(picked);
-  const preferred = pick?.place ?? startPlace;
+  const preferred = pick?.place ?? lastPlace;
   const placeFor = (current: WorktreeOptions | undefined) =>
     pick === null && current?._tag === "Unavailable" ? "project" : preferred;
   const choose = (next: StartPick) => {
     picked.set(next);
-    lastPlace.set(next.place);
+    lastStartPlace(projectId).set(next.place);
   };
 
   return {
