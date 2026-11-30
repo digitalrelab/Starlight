@@ -45,16 +45,16 @@ export const ViewerFrame = ({
 
   return (
     <Theater.Root onClose={onClose}>
-      <Theater.Header className="h-titlebar pl-traffic-lights app-drag">
-        <Theater.Start className="app-no-drag">
-          <Button onClick={onClose} className="max-w-48">
+      <Theater.Header className="h-titlebar app-drag">
+        <Theater.Start className="pl-traffic-lights">
+          <Button onClick={onClose} className="max-w-48 app-no-drag">
             <Icon icon={ArrowLeft01Icon} />
             <span className="truncate">{backTo}</span>
           </Button>
         </Theater.Start>
-        <Theater.Title>
+        <Theater.Title className="relative px-4">
           {title}
-          <span ref={setStatusSlot} className="contents" />
+          <span ref={setStatusSlot} className="absolute inset-y-0 right-0 flex items-center" />
         </Theater.Title>
         <Theater.End className="app-no-drag">
           {pager && !(inspected && navigation) ? (
