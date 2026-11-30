@@ -1,5 +1,5 @@
 import { Cancel01Icon } from "@hugeicons-pro/core-stroke-rounded";
-import { Toast } from "@base-ui/react";
+import { Toast, type ToastManagerAddOptions } from "@base-ui/react";
 import { cn } from "cn";
 import { Button } from "./button.tsx";
 import { useFullscreenElement } from "./fullscreen.ts";
@@ -11,7 +11,7 @@ const afterWindowFocus = (run: () => void) =>
   window.addEventListener("focus", () => setTimeout(run), { once: true });
 
 export const toasts = {
-  add: (toast: Parameters<typeof manager.add>[0]) => {
+  add: (toast: ToastManagerAddOptions<object>) => {
     if (document.hasFocus()) return manager.add(toast);
     const id = manager.add({ ...toast, timeout: 0 });
     afterWindowFocus(() => manager.update(id, { timeout: toast.timeout }));
