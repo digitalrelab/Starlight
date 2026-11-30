@@ -1,10 +1,10 @@
-import type { ChatSummary } from "@starlight/client";
+import type { Chat } from "@starlight/client";
 import { RenameInput } from "@starlight/ui";
 import { useMutation } from "@tanstack/react-query";
 import { useStarlight } from "#renderer/lib/context.ts";
 
 interface Props {
-  readonly chat: Pick<ChatSummary, "id" | "title">;
+  readonly chat: Chat;
   readonly onClose: () => void;
   readonly className?: string;
 }

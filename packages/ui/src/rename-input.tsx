@@ -29,6 +29,7 @@ export const RenameInput = ({
       else if (next !== value) onRename(next);
     }}
     onKeyDown={(event) => {
+      if (event.nativeEvent.isComposing) return;
       if (event.key === "Escape") event.currentTarget.value = value;
       if (event.key === "Enter" || event.key === "Escape") event.currentTarget.blur();
     }}
