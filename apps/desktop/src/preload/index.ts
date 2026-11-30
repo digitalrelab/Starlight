@@ -14,7 +14,10 @@ window.addEventListener("message", (event) => {
   }
   if (event.data?.type === Channel.zoom) {
     const factor: unknown = event.data.factor;
-    if (typeof factor === "number" && Number.isFinite(factor) && factor > 0) webFrame.setZoomFactor(factor);
+    if (typeof factor === "number" && Number.isFinite(factor) && factor > 0) {
+      webFrame.setZoomFactor(factor);
+      ipcRenderer.send(Channel.zoom, factor);
+    }
   }
 });
 

@@ -44,8 +44,10 @@ const Trigger = ({ id, render, children }: TriggerProps) => (
 const Popup = ({ children }: { readonly children: ReactNode }) => (
   <BaseSelect.Portal container={useFullscreenElement()}>
     <BaseSelect.Positioner render={renderScopedPositioner} className="z-overlay outline-none">
-      <BaseSelect.Popup className={cn(popupSurface, "min-w-(--anchor-width) p-1.5")}>
-        <BaseSelect.List>{children}</BaseSelect.List>
+      <BaseSelect.Popup className={cn(popupSurface, "min-w-(--anchor-width)")}>
+        <BaseSelect.List className="max-h-(--available-height) overflow-y-auto rounded-[inherit] p-1.5">
+          {children}
+        </BaseSelect.List>
       </BaseSelect.Popup>
     </BaseSelect.Positioner>
   </BaseSelect.Portal>
