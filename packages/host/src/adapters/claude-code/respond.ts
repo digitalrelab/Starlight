@@ -11,11 +11,10 @@ import type { Pool } from "./pool.ts";
 import { failureOf } from "./result.ts";
 import type { Session, SessionMessage } from "./session.ts";
 import { actionOf, STEPLESS_TOOLS, webLookupOf } from "./actions.ts";
+import { startedBy } from "./subagents.ts";
 import { toolNameOf } from "./tools.ts";
 
 const SUBAGENT_TASK = "local_agent";
-
-const startedBy = (id: string | undefined) => (id === undefined ? {} : { startedBy: SubagentId.make(id) });
 
 interface ToolUse {
   readonly id: string;

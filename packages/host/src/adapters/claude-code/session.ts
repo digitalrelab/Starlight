@@ -29,6 +29,7 @@ import { makePendingEdits } from "./edits.ts";
 import { isEffort } from "./models.ts";
 import { CAUSE_SEPARATOR, failureOf, hasOverflowed, STOPPED } from "./result.ts";
 import { openSandbox, SANDBOX_INSTRUCTIONS } from "./sandbox.ts";
+import { refusalOf, startedBy } from "./subagents.ts";
 import { ALLOWED_TOOLS, isStarlightTool, makeToolServer } from "./tools.ts";
 
 const INTERRUPT_TIMEOUT_MS = 2000;
@@ -105,12 +106,9 @@ const REFUSED = { behavior: "deny", message: "This wasn't allowed." } as const;
 const decide = (permissionDecision: "allow" | "ask" | "deny") =>
   ({ hookSpecificOutput: { hookEventName: "PreToolUse", permissionDecision } }) as const;
 
-const NESTED_SUBAGENT_REFUSED = {
-  hookSpecificOutput: {
-    ...decide("deny").hookSpecificOutput,
-    permissionDecisionReason: "Subagents can't start other subagents. Do this work yourself.",
-  },
-};
+const refuse = (permissionDecisionReason: string) => ({
+  hookSpecificOutput: { ...decide("deny").hookSpecificOutput, permissionDecisionReason },
+});
 
 const isAllowed = (approval: Effect.Effect<boolean>) =>
   approval.pipe(
@@ -129,6 +127,7 @@ export const openSession = async (
 
   const directories = new Map<string, string>();
   const pendingEdits = makePendingEdits();
+  const tools = makeToolServer();
 
   const sandbox =
     Option.isSome(initial) && !initial.value.unrestricted ? await openSandbox(initial.value) : undefined;
@@ -136,7 +135,11 @@ export const openSession = async (
   const review: HookCallback = async (event) => {
     if (event.hook_event_name !== "PreToolUse" || event.tool_name === "Read") return {};
     const { tool_name: name, tool_input: toolInput, tool_use_id: toolUseId, cwd } = event;
-    if (name === START_SUBAGENT && event.agent_id !== undefined) return NESTED_SUBAGENT_REFUSED;
+    if (name === START_SUBAGENT) {
+      const refusal = refusalOf(toolInput, event.agent_id);
+      return refusal === undefined ? decide("allow") : refuse(refusal);
+    }
+    if (isStarlightTool(name)) tools.recordCaller(toolUseId, event.agent_id);
     if (isStarlightTool(name) || SEARCH_TOOLS.includes(name)) return decide("allow");
     directories.set(toolUseId, cwd);
     const command = sandbox ? sandboxedCommandOf(name, toolInput, cwd) : Option.none();
@@ -146,12 +149,13 @@ export const openSession = async (
     return allowed ? {} : decide("deny");
   };
 
-  const canUseTool: CanUseTool = async (name, toolInput, { toolUseID }) => {
+  const canUseTool: CanUseTool = async (name, toolInput, { toolUseID, agentID }) => {
     const directory = directories.get(toolUseID);
     directories.delete(toolUseID);
     const action = actionOf(name, toolInput, directory);
     if (Option.isNone(workspace) || Option.isNone(action)) return REFUSED;
-    const allowed = await isAllowed(workspace.value.approve(action.value, toolUseID));
+    const step = { id: toolUseID, ...startedBy(agentID) };
+    const allowed = await isAllowed(workspace.value.approve(action.value, step));
     return allowed ? { behavior: "allow", updatedInput: toolInput } : REFUSED;
   };
 
@@ -207,7 +211,6 @@ export const openSession = async (
   const query = warm.query(input.messages);
   const interrupt: (options: { readonly cancelQueued: true }) => ReturnType<Query["interrupt"]> =
     query.interrupt.bind(query);
-  const tools = makeToolServer();
   let id = resume;
   let model: string | undefined;
   let effort: EffortLevel | null | undefined;

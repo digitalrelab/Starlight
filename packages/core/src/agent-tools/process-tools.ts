@@ -1,4 +1,9 @@
-import { type AgentCommand, type AgentProcessStatus, ProcessKind } from "@starlight/contracts";
+import {
+  type AgentCommand,
+  type AgentProcessStatus,
+  ProcessKind,
+  type StartedStep,
+} from "@starlight/contracts";
 import { Effect, Option, Schema } from "effect";
 import { Approvals } from "#agent-access/approvals.ts";
 import { CurrentActor } from "#ports.ts";
@@ -60,14 +65,14 @@ export const makeProcessTools = Effect.gen(function* () {
     chat: AgentChat,
     command: AgentCommand,
     secretRequest: typeof SecretRequest.Type | undefined,
-    stepId: string | null,
+    step: StartedStep | null,
   ) {
     if (!secretRequest) {
-      if (!(yield* approvals.request(chat.id, command, stepId))) return yield* refused;
+      if (!(yield* approvals.request(chat.id, command, step))) return yield* refused;
       return {};
     }
     const action = { ...command, ...secretRequest, _tag: "SecretCommand" } as const;
-    const granted = yield* approvals.requestSecrets(chat.id, action, stepId);
+    const granted = yield* approvals.requestSecrets(chat.id, action, step);
     return Option.isSome(granted) ? granted.value : yield* refused;
   });
 
@@ -92,10 +97,10 @@ export const makeProcessTools = Effect.gen(function* () {
         ),
       }),
       (_chat, { name }) => Effect.succeed(phrase("Start", plain(name))),
-      (chat, { kind, name, command, secretRequest, ...input }, stepId) =>
+      (chat, { kind, name, command, secretRequest, ...input }, step) =>
         Effect.gen(function* () {
           const directory = yield* directoryFor(chat, input.directory);
-          const env = yield* approve(chat, { _tag: "Command", command, directory }, secretRequest, stepId);
+          const env = yield* approve(chat, { _tag: "Command", command, directory }, secretRequest, step);
           const started = yield* processes.start(chat.id, { kind, name, command, directory, env });
           return text(processReport(started), started.status._tag === "Failed");
         }),
@@ -134,7 +139,7 @@ export const makeProcessTools = Effect.gen(function* () {
         ),
       }),
       (chat, { id }) => Effect.succeed(phrase("Check", nameOf(chat, id))),
-      (chat, { id, path, ...input }, stepId) =>
+      (chat, { id, path, ...input }, step) =>
         Effect.gen(function* () {
           const directory = yield* directoryFor(chat, undefined);
           yield* processes.refreshPorts;
@@ -142,7 +147,7 @@ export const makeProcessTools = Effect.gen(function* () {
           const command = `curl ${quoted(`http://localhost:${port}${path}`)}`;
           const action: AgentCommand = { _tag: "Command", command, directory };
           const allowed = processes.list(chat.id).some(({ holdsSecrets }) => holdsSecrets)
-            ? yield* approvals.request(chat.id, action, stepId)
+            ? yield* approvals.request(chat.id, action, step)
             : yield* approvals.requestUnprompted(chat.id, action, "ProcessRequest");
           if (!allowed) return yield* refused;
           return reportOf(yield* processes.request(chat.id, id, port, path));

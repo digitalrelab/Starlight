@@ -38,11 +38,11 @@ export class AgentTools extends Context.Service<
           const calls = yield* FiberSet.make<AgentToolResult>();
           return {
             tools: definitions,
-            call: (name, input, stepId) => {
+            call: (name, input, step) => {
               const found = byName.get(name);
               if (!found) return Effect.succeed(text(`Unknown tool: ${name}`, true));
               return Effect.acquireUseRelease(
-                FiberSet.run(calls, found.call(chat, input, stepId)),
+                FiberSet.run(calls, found.call(chat, input, step)),
                 Fiber.join,
                 Fiber.interrupt,
               );

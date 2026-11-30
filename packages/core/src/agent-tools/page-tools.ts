@@ -56,13 +56,13 @@ export const startPageTool = defineTool(
       }),
     ),
   }),
-  ({ pages }, { from }, stepId) =>
+  ({ pages }, { from }, step) =>
     Effect.gen(function* () {
-      if (stepId === null) return yield* new ToolFailed({ message: "Starlight couldn't start the page." });
-      yield* pages.start(stepId);
-      const started = `The page's ID is ${stepId}.`;
+      if (step === null) return yield* new ToolFailed({ message: "Starlight couldn't start the page." });
+      yield* pages.start(step.id);
+      const started = `The page's ID is ${step.id}.`;
       if (from === undefined) return text(started);
-      return yield* pages.copy(stepId, from).pipe(
+      return yield* pages.copy(step.id, from).pipe(
         Effect.as(text(`${started} It's a copy of ${from}.`)),
         Effect.catch(({ message }) =>
           Effect.succeed(text(`${started} It's empty, because ${from} couldn't be copied. ${message}`)),
