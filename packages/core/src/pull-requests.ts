@@ -14,7 +14,7 @@ import {
 import { Array as Arr, Context, Duration, Effect, Layer, Option, Stream } from "effect";
 import { Chats } from "./chats.ts";
 import { CopyHeads } from "./copy-heads.ts";
-import { MergedPullRequests } from "./merged-pull-requests.ts";
+import { CopyPullRequests } from "./copy-pull-requests.ts";
 import { type FoundPullRequest, PullRequestHost } from "./ports.ts";
 import { Repositories } from "./repositories.ts";
 import { Worktrees } from "./worktrees.ts";
@@ -60,7 +60,7 @@ export class PullRequests extends Context.Service<
       const worktrees = yield* Worktrees;
       const repositories = yield* Repositories;
       const host = yield* PullRequestHost;
-      const mergedPullRequests = yield* MergedPullRequests;
+      const copyPullRequests = yield* CopyPullRequests;
 
       const branchesOf = Effect.fnUntraced(function* (chat: ChatSummary) {
         const { id: chatId, head } = chat;
@@ -91,11 +91,9 @@ export class PullRequests extends Context.Service<
           yield* Effect.forEach(
             chatBranches,
             ({ copyId, branches }) =>
-              mergedPullRequests.record(
+              copyPullRequests.record(
                 copyId,
-                branches
-                  .flatMap((branch) => foundByBranch.get(branch) ?? [])
-                  .filter(({ state }) => state === "merged"),
+                branches.flatMap((branch) => foundByBranch.get(branch) ?? []),
               ),
             { discard: true },
           );

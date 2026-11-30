@@ -1,6 +1,6 @@
 import { devNull } from "node:os";
-import { baseName, type ComparisonBase } from "@starlight/contracts";
-import type { CopyHistory, MergedPullRequest, RepositoryFailed } from "@starlight/core";
+import { baseName, type ComparisonBase, isOpenPullRequest } from "@starlight/contracts";
+import type { CopyHistory, CopyPullRequest, RepositoryFailed } from "@starlight/core";
 import { Array as Arr, Effect } from "effect";
 import { LIST_REFS, localRef, originRef, parseRefs, TRUNK_REFS, trunksIn } from "./refs.ts";
 import type { RunGit } from "./run-git.ts";
@@ -30,10 +30,10 @@ const findInBranch = (git: RunGit, ref: string) =>
 const findTrunk = (git: RunGit, ...filters: ReadonlyArray<string>) =>
   Effect.map(git([...LIST_REFS, ...filters, ...TRUNK_REFS]), (refs) => trunksIn(parseRefs(refs))[0]);
 
-const targetRef = ({ target }: MergedPullRequest) => originRef(target);
+const targetRef = ({ target }: CopyPullRequest) => originRef(target);
 
-const isInto = (ref: string | null | undefined, merged: MergedPullRequest) =>
-  ref === targetRef(merged) || ref === localRef(merged.target);
+const isInto = (ref: string | null | undefined, pullRequest: CopyPullRequest) =>
+  ref === targetRef(pullRequest) || ref === localRef(pullRequest.target);
 
 const findBase = Effect.fnUntraced(function* (
   git: RunGit,
@@ -48,6 +48,16 @@ const findBase = Effect.fnUntraced(function* (
   return inTrunk ?? { base: { _tag: "Start" }, ref: null, from };
 });
 
+const startsAfter = (merged: ReadonlyArray<CopyPullRequest>) =>
+  new Map(
+    merged.flatMap(({ number, commits }) =>
+      commits.map((from): [string, ComparisonStart] => [
+        from,
+        { base: { _tag: "PullRequest", number }, from },
+      ]),
+    ),
+  );
+
 const findLastMerged = (
   git: RunGit,
   { from }: ComparisonStart,
@@ -60,29 +70,30 @@ const findLastMerged = (
       .find((start) => start !== undefined),
   );
 
+const findInTarget = Effect.fnUntraced(function* (
+  git: RunGit,
+  open: CopyPullRequest,
+  merged: ReadonlyArray<CopyPullRequest>,
+) {
+  const inTarget = yield* findInBranch(git, targetRef(open));
+  if (!inTarget) return undefined;
+  const landed = merged.filter(({ target }) => target === open.target);
+  if (landed.length === 0) return inTarget;
+  return (yield* findLastMerged(git, inTarget, startsAfter(landed))) ?? inTarget;
+});
+
 const skipMerged = Effect.fnUntraced(function* (
   git: RunGit,
+  head: string,
   base: SharedStart,
-  merged: ReadonlyArray<MergedPullRequest>,
+  merged: ReadonlyArray<CopyPullRequest>,
 ): Effect.fn.Return<ComparisonStart, RepositoryFailed> {
-  if (merged.length === 0) return base;
-  const [head, trunk] = yield* Effect.all(
-    [git(["rev-parse", "--symbolic-full-name", "HEAD"]), findTrunk(git)],
-    { concurrency: "unbounded" },
-  );
-  const isDirect = (each: MergedPullRequest) =>
-    head.trim() === localRef(each.branch) || isInto(base.ref, each);
+  const trunk = yield* findTrunk(git);
+  const isDirect = (each: CopyPullRequest) => head === localRef(each.branch) || isInto(base.ref, each);
   const landed = merged.filter((each) => isDirect(each) || isInto(trunk, each));
   if (landed.length === 0) return base;
 
-  const mergedStarts = new Map(
-    landed.flatMap(({ number, commits }) =>
-      commits.map((from): [string, ComparisonStart] => [
-        from,
-        { base: { _tag: "PullRequest", number }, from },
-      ]),
-    ),
-  );
+  const mergedStarts = startsAfter(landed);
   const sinceBase = yield* findLastMerged(git, base, mergedStarts);
   const targets = Arr.dedupe(landed.map(targetRef)).filter((ref) => ref !== base.ref);
   const inTargets = (yield* Effect.forEach(targets, (ref) => findInBranch(git, ref), {
@@ -106,12 +117,27 @@ const skipMerged = Effect.fnUntraced(function* (
   return last ?? newest;
 });
 
+const findInCopy = Effect.fnUntraced(function* (
+  git: RunGit,
+  history: CopyHistory,
+): Effect.fn.Return<ComparisonStart | undefined, RepositoryFailed> {
+  const { pullRequests: newestFirst } = history;
+  if (newestFirst.length === 0) return yield* findBase(git, history);
+  const head = (yield* git(["rev-parse", "--revs-only", "--symbolic-full-name", "HEAD"])).trim();
+  const open = newestFirst.find((each) => isOpenPullRequest(each) && head === localRef(each.branch));
+  const merged = newestFirst.filter(({ state }) => state === "merged");
+  const inTarget = open && (yield* findInTarget(git, open, merged));
+  if (inTarget) return inTarget;
+  const base = yield* findBase(git, history);
+  return base && merged.length > 0 ? yield* skipMerged(git, head, base, merged) : base;
+});
+
 export const findStart = Effect.fnUntraced(function* (
   git: RunGit,
   history: CopyHistory | null,
 ): Effect.fn.Return<ComparisonStart, RepositoryFailed> {
-  const base = history && (yield* findBase(git, history));
-  if (history && base) return yield* skipMerged(git, base, history.merged);
+  const inCopy = history && (yield* findInCopy(git, history));
+  if (inCopy) return inCopy;
   const head = yield* findShared(git, "HEAD");
   const from = head ?? (yield* git(["hash-object", "-t", "tree", devNull])).trim();
   return { base: { _tag: "Head" }, from };
