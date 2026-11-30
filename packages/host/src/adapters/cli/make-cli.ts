@@ -27,9 +27,12 @@ export const makeCli = ({ status, install, signIn, readCode }: Definition): Effe
           const code = readCode(stderr);
           if (code !== undefined) Queue.offerUnsafe(queue, code);
         };
-        yield* attempt((signal) => runCommand({ ...command, onStderr }, signal));
-        if ((yield* status)._tag === "SignedOut")
-          return yield* Effect.fail(new Error("Sign-in didn’t finish. Try again."));
+        const signedIn = yield* attempt((signal) => runCommand({ ...command, onStderr }, signal)).pipe(
+          Effect.andThen(status),
+          Effect.map(({ _tag }) => _tag !== "SignedOut"),
+          Effect.orElseSucceed(() => false),
+        );
+        if (!signedIn) return yield* Effect.fail(new Error("Sign-in didn’t finish. Try again."));
         yield* Queue.end(queue);
       }).pipe(Effect.mapError(setupFailed)),
     ).pipe(Stream.changesWith((a, b) => a.code === b.code));
