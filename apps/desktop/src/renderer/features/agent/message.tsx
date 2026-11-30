@@ -90,6 +90,8 @@ const ReplyPart = ({
       return renderPage?.(part);
     case "ProcessEnded":
       return renderProcessEnded?.(part);
+    case "Subagent":
+      return null;
     case "Stopped":
       return <p className="text-sm text-subtle">Stopped</p>;
     case "Failed":

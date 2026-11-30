@@ -16,6 +16,9 @@ export type SourceKey = typeof SourceKey.Type;
 export const FileId = prefixedId("fil", Schema.brand("FileId"));
 export type FileId = typeof FileId.Type;
 
+export const SubagentId = Schema.String.pipe(Schema.brand("SubagentId"));
+export type SubagentId = typeof SubagentId.Type;
+
 export const EntryRef = Schema.Struct({ source: SourceId, id: EntryId });
 export type EntryRef = typeof EntryRef.Type;
 
