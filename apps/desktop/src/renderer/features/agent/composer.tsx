@@ -1,5 +1,5 @@
 import { ArrowUp02Icon } from "@hugeicons-pro/core-stroke-rounded";
-import { type ChatPrompt, imageReferenceKeyOf } from "@starlight/client";
+import { type ChatPrompt, imageReferenceKeyOf, projectBase } from "@starlight/client";
 import { type EditorHandle, insertQuote, MarkdownEditor } from "@starlight/markdown/editor";
 import { useStore } from "@starlight/store";
 import { cn, IconButton, ScrollArea } from "@starlight/ui";
@@ -12,7 +12,6 @@ import {
   useState,
   useTransition,
 } from "react";
-import { projectBase } from "#renderer/features/references/reference-target.ts";
 import { useFollowLink } from "#renderer/features/references/use-follow-link.ts";
 import { useMentions } from "#renderer/features/references/use-mentions.tsx";
 import { borderedDropTargetStyle } from "#renderer/lib/drop-target.ts";

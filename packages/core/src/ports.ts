@@ -13,9 +13,12 @@ import type {
   ChatSummary,
   SettledChatStatus,
   StepTitle,
+  SubagentId,
+  SubagentOutcome,
   Chat,
   ChatId,
   ChatImageType,
+  CompactionPart,
   CreatableKind,
   Dimensions,
   EntryId,
@@ -690,12 +693,17 @@ export type WebLookup =
   | { readonly _tag: "Search"; readonly queries: ReadonlyArray<string> }
   | { readonly _tag: "Page"; readonly url: string };
 
+export interface StartedStep {
+  readonly id: string;
+  readonly startedBy?: SubagentId;
+}
+
 export type AgentTurnEvent =
   | { readonly _tag: "TextAppended"; readonly text: string }
   | { readonly _tag: "ThinkingStarted" }
   | { readonly _tag: "ThinkingAppended"; readonly text: string }
-  | { readonly _tag: "ToolStarted"; readonly id: string; readonly name: string; readonly input: unknown }
-  | { readonly _tag: "ActionStarted"; readonly id: string; readonly action: AgentAction }
+  | (StartedStep & { readonly _tag: "ToolStarted"; readonly name: string; readonly input: unknown })
+  | (StartedStep & { readonly _tag: "ActionStarted"; readonly action: AgentAction })
   | {
       readonly _tag: "ToolFinished";
       readonly id: string;
@@ -703,11 +711,14 @@ export type AgentTurnEvent =
       readonly edits: ReadonlyArray<FileEdit>;
     }
   | { readonly _tag: "MessageReceived"; readonly id: string }
-  | { readonly _tag: "WebLookupStarted"; readonly id: string; readonly lookup: WebLookup }
+  | (StartedStep & { readonly _tag: "WebLookupStarted"; readonly lookup: WebLookup })
   | { readonly _tag: "WebLookupFinished"; readonly id: string; readonly lookup: WebLookup }
+  | (StartedStep & { readonly _tag: "SubagentStarted"; readonly id: SubagentId; readonly title: string })
+  | { readonly _tag: "SubagentFinished"; readonly id: SubagentId; readonly outcome: SubagentOutcome }
   | { readonly _tag: "ImageStarted"; readonly id: string }
   | { readonly _tag: "ImageGenerated"; readonly id: string; readonly content: Uint8Array }
   | { readonly _tag: "ImageFailed"; readonly id: string; readonly message: string }
+  | CompactionPart
   | { readonly _tag: "SessionOpened"; readonly session: string };
 
 export class AgentTurnFailed extends Data.TaggedError("AgentTurnFailed")<{ readonly message: string }> {

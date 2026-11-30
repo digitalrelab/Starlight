@@ -3,7 +3,7 @@ import { AgentActionKind, Approval } from "./access.ts";
 import { AgentProviderId, ModelId } from "./agent.ts";
 import { LineTotals } from "./diff.ts";
 import { SourceError, SourceUnavailable } from "./errors.ts";
-import { EntryRef, FileId, ProjectId } from "./ids.ts";
+import { EntryRef, FileId, ProjectId, SubagentId } from "./ids.ts";
 import { PagePart, StoredPage } from "./page.ts";
 import { AgentProcess, ProcessEnded } from "./process.ts";
 import { RepositoryHead } from "./repository.ts";
@@ -124,6 +124,18 @@ const StepKind = Schema.Literals([...AgentActionKind.literals, "Setup"]);
 
 const LegacyStepTitle = Schema.String;
 
+export const CompactionPart = Schema.TaggedStruct("Compaction", {
+  status: Schema.Literals(["running", "done", "failed"]),
+});
+export type CompactionPart = typeof CompactionPart.Type;
+
+const startedBy = Schema.optionalKey(SubagentId);
+
+const subagent = { id: SubagentId, title: Schema.String, startedBy };
+
+export const SubagentOutcome = Schema.Literals(["done", "failed", "stopped"]);
+export type SubagentOutcome = typeof SubagentOutcome.Type;
+
 export const MessagePart = Schema.Union([
   Schema.TaggedStruct("Text", { text: Schema.String }),
   Schema.TaggedStruct("Thinking", { text: Schema.String }),
@@ -133,10 +145,16 @@ export const MessagePart = Schema.Union([
     action: Schema.optionalKey(StepKind),
     status: Schema.Literals(["running", "done", "failed"]),
     edits: Schema.optionalKey(Schema.Array(EditedFile)),
+    startedBy,
+  }),
+  Schema.TaggedStruct("Subagent", {
+    ...subagent,
+    status: Schema.Literals(["running", ...SubagentOutcome.literals]),
   }),
   Schema.TaggedStruct("Image", { id: Schema.String, state: ImageState }),
   PagePart,
   ProcessEnded,
+  CompactionPart,
   Schema.TaggedStruct("Stopped", {}),
   Schema.TaggedStruct("Failed", { message: Schema.String }),
 ]);
@@ -147,6 +165,9 @@ export const imagesIn = (parts: ReadonlyArray<MessagePart>): ReadonlyArray<Store
 
 export const isCreatingPage = (part: MessagePart): part is PagePart =>
   part._tag === "Page" && part.state._tag === "Creating";
+
+export const isCompacting = (part: MessagePart): part is CompactionPart =>
+  part._tag === "Compaction" && part.status === "running";
 
 export const ChatMessage = Schema.Struct({
   id: Schema.String,
@@ -172,6 +193,7 @@ export const DraftChange = Schema.Union([
     id: Schema.String,
     title: StepTitle,
     action: Schema.optionalKey(StepKind),
+    startedBy,
   }),
   Schema.TaggedStruct("ToolFinished", {
     id: Schema.String,
@@ -179,10 +201,13 @@ export const DraftChange = Schema.Union([
     title: Schema.optionalKey(StepTitle),
     edits: Schema.optionalKey(Schema.Array(EditedFile)),
   }),
+  Schema.TaggedStruct("SubagentStarted", subagent),
+  Schema.TaggedStruct("SubagentFinished", { id: SubagentId, outcome: SubagentOutcome }),
   Schema.TaggedStruct("ImageStarted", { id: Schema.String }),
   Schema.TaggedStruct("ImageFinished", { id: Schema.String, state: ImageState }),
   Schema.TaggedStruct("PageStarted", { id: Schema.String, title: Schema.String }),
   Schema.TaggedStruct("PageShown", { id: Schema.String, page: StoredPage }),
+  CompactionPart,
   ProcessEnded,
 ]);
 export type DraftChange = typeof DraftChange.Type;
@@ -220,6 +245,12 @@ const applyDraftChange = (
           : part,
       );
     }
+    case "SubagentStarted":
+      return [...parts, { ...change, _tag: "Subagent", status: "running" }];
+    case "SubagentFinished":
+      return parts.map((part) =>
+        part._tag === "Subagent" && part.id === change.id ? { ...part, status: change.outcome } : part,
+      );
     case "ImageStarted":
       return [...parts, { _tag: "Image", id: change.id, state: { _tag: "Generating" } }];
     case "ImageFinished":
@@ -234,6 +265,10 @@ const applyDraftChange = (
           ? { ...part, state: { _tag: "Ready", ...change.page } }
           : part,
       );
+    case "Compaction":
+      return parts.some(isCompacting)
+        ? parts.map((part) => (isCompacting(part) ? change : part))
+        : [...parts, change];
     case "ProcessEnded":
       return [...parts, change];
   }
