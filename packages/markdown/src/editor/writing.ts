@@ -9,7 +9,7 @@ import { extensions } from "@starlight/markdown-syntax";
 import { formattingKeymap } from "./formatting.ts";
 import { hangingIndents } from "./hanging.ts";
 import { highlighting } from "./highlighting.ts";
-import { linkTargets } from "./link-targets.ts";
+import { linkStyles } from "./link-styles.ts";
 import { WindowedParser } from "./windowed-parser.ts";
 
 const support = markdown({ extensions, codeLanguages: languages });
@@ -33,7 +33,8 @@ const markupHighlighter: Highlighter = {
     { tag: tags.strong, class: "md-strong" },
     { tag: tags.emphasis, class: "md-emphasis" },
     { tag: tags.strikethrough, class: "md-strikethrough" },
-    { tag: [tags.link, tags.url], class: "md-link" },
+    { tag: tags.link, class: "md-link" },
+    { tag: tags.url, class: "md-url" },
     { tag: tags.monospace, class: "md-code" },
     { tag: tags.quote, class: "md-quote" },
   ]),
@@ -43,7 +44,7 @@ const markupHighlighter: Highlighter = {
 export const writing = [
   new LanguageSupport(language, support.support),
   highlighting(codeHighlighter, markupHighlighter),
-  linkTargets,
+  linkStyles,
   keymap.of(formattingKeymap),
   EditorView.lineWrapping,
 ];
