@@ -11,7 +11,6 @@ import { borderedDropTargetStyle } from "#renderer/lib/drop-target.ts";
 import { useFileDrop } from "#renderer/lib/file-drop.tsx";
 import { changeDraftLater, type ChatDraft, returnToDraft } from "./chat-drafts.ts";
 import { ComposerImages } from "./composer-images.tsx";
-import { ComposerNotice } from "./composer-notice.tsx";
 import { DELIVERY_LABELS, enterDelivery } from "./delivery.ts";
 import { DraftImageViewer } from "./draft-image-viewer.tsx";
 import {
@@ -43,7 +42,6 @@ interface Props {
   readonly onStop?: (() => void) | undefined;
   readonly autoFocus?: boolean;
   readonly prefersSteer?: boolean;
-  readonly tray?: ReactNode;
   readonly actions?: ReactNode;
   readonly onSubmit: (prompt: ChatPrompt, steer: boolean) => Promise<unknown>;
   readonly ref?: Ref<ComposerHandle> | undefined;
@@ -57,20 +55,19 @@ export const Composer = ({
   onStop,
   autoFocus = false,
   prefersSteer = false,
-  tray,
   actions,
   onSubmit,
   ref,
 }: Props) => {
   const text = useStore(draft.text);
   const error = useStore(draft.error);
+  const sending = useStore(draft.sending);
   const images = useDraftImages(draft);
   const adding = useIsAddingImages(draft);
   const savedDelivery = useStore(enterDelivery);
   const delivery = prefersSteer ? "steer" : savedDelivery;
   const [generation, setGeneration] = useState(0);
   const [focusRequests, setFocusRequests] = useState(0);
-  const [pending, setPending] = useState(false);
   const [viewedId, setViewedId] = useState<string | null>(null);
   const form = useRef<HTMLFormElement>(null);
   const editor = useRef<EditorHandle>(null);
@@ -84,9 +81,7 @@ export const Composer = ({
   const imageIds = images?.map(({ id }) => id) ?? [];
   const sentText = toSentText(text, imageIds);
   const blank = sentText === "" && imageIds.length === 0;
-  const ready = images !== null && !blank && !pending && !adding;
-  const failedSend = error?.failedSend;
-  const canRetry = failedSend?.text === text && failedSend.imageIds.join() === imageIds.join();
+  const ready = images !== null && !blank && !sending && !adding;
 
   const requestFocus = () => setFocusRequests((count) => count + 1);
   useEffect(() => {
@@ -104,32 +99,27 @@ export const Composer = ({
     [],
   );
 
-  const send = (steer: boolean) => {
+  const submit = (withCommand = false) => {
     if (!ready) return;
     const changeLater = changeDraftLater(draft);
-    setPending(true);
+    draft.sending.set(true);
     draft.error.set(null);
     draft.text.set("");
     draft.images.set([]);
     setGeneration((count) => count + 1);
     readDraftImages(images)
-      .then((contents) => onSubmit({ text: sentText, images: contents }, steer))
+      .then((contents) =>
+        onSubmit({ text: sentText, images: contents }, (delivery === "steer") !== withCommand),
+      )
       .then(() => deleteDraftImages(imageIds))
       .catch((cause: unknown) => {
         changeLater(imageIds, () => {
           returnToDraft(draft, text, imageIds);
-          draft.error.set({ message: messageOf(cause), failedSend: { text, imageIds, steer } });
+          draft.error.set(messageOf(cause));
         });
         requestFocus();
       })
-      .finally(() => setPending(false));
-  };
-
-  const submit = (withCommand = false) => send((delivery === "steer") !== withCommand);
-
-  const dismissError = () => {
-    draft.error.set(null);
-    requestFocus();
+      .finally(() => draft.sending.set(false));
   };
 
   const addImages = (files: ReadonlyArray<File>) => {
@@ -145,7 +135,7 @@ export const Composer = ({
           return "";
         })
         .catch((cause: unknown) => {
-          changeLater([], () => draft.error.set({ message: messageOf(cause) }));
+          changeLater([], () => draft.error.set(messageOf(cause)));
           return "";
         });
     const addition = queueImageAddition(draft, add);
@@ -168,8 +158,7 @@ export const Composer = ({
   };
 
   return (
-    <div className="relative">
-      {tray}
+    <div className="flex flex-col gap-2">
       <form
         ref={form}
         className={cn(
@@ -195,10 +184,7 @@ export const Composer = ({
             placeholder={placeholder}
             autoFocus={autoFocus || generation > 0}
             extensions={[mentions.extension, references.extension]}
-            onChange={(read) => {
-              draft.text.set(read());
-              draft.error.set(null);
-            }}
+            onChange={(read) => draft.text.set(read())}
             onPasteFiles={addImages}
             onSubmit={submit}
             onCancel={onStop}
@@ -238,11 +224,9 @@ export const Composer = ({
         />
       ) : null}
       {error ? (
-        <ComposerNotice
-          message={error.message}
-          onRetry={canRetry ? () => send(failedSend.steer) : undefined}
-          onDismiss={dismissError}
-        />
+        <p role="alert" className="px-chat-gutter text-sm text-danger">
+          {error}
+        </p>
       ) : null}
     </div>
   );

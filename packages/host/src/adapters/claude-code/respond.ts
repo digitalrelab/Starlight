@@ -47,14 +47,16 @@ const toSystemEvent = (
         _tag: "SubagentStarted",
         id: SubagentId.make(message.task_id),
         title: message.description,
+        ...(message.subagent_type === undefined ? {} : { type: message.subagent_type }),
         ...startedBy(message.parent_task_id),
       };
-    case "task_notification":
-      return {
-        _tag: "SubagentFinished",
-        id: SubagentId.make(message.task_id),
-        outcome: message.status === "completed" ? "done" : message.status,
-      };
+    case "task_notification": {
+      if (message.skip_transcript) return undefined;
+      const finished = { _tag: "SubagentFinished", id: SubagentId.make(message.task_id) } as const;
+      return message.status === "completed"
+        ? { ...finished, status: "done", report: message.summary.trim() }
+        : { ...finished, status: message.status };
+    }
     case "compact_boundary":
       return { _tag: "Compaction", status: "done" };
     case "status":

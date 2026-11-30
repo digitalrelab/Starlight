@@ -2,7 +2,7 @@ import type { AgentProviderDriver } from "@starlight/core";
 import { Effect, Option, Schema } from "effect";
 import { capitalized, readStatus } from "#adapters/agent.ts";
 import { output } from "#adapters/command.ts";
-import { asError } from "#adapters/error.ts";
+import { attempt } from "#adapters/error.ts";
 import { findCommand } from "#adapters/executable.ts";
 import { makeSetup } from "#adapters/setup.ts";
 import { makeGenerate } from "./generate.ts";
@@ -71,12 +71,8 @@ export const makeClaudeCodeDriver = (workingDirectory: string): AgentProviderDri
         models.reset();
       },
     }),
-    release: (session) => Effect.promise(() => pool.release(session)),
-    forget: (session) =>
-      Effect.tryPromise({
-        try: () => pool.release(session).then(() => removeSession(session)),
-        catch: asError,
-      }),
+    release: (session) => attempt(() => pool.release(session)),
+    forget: (session) => attempt(() => pool.release(session).then(() => removeSession(session))),
     canLimitReplies: true,
     generate: makeGenerate(requireExecutable, workingDirectory),
     respond: respond(pool),

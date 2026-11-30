@@ -1,17 +1,10 @@
 import { Navigation03Icon, NoteAddIcon, QuoteDownIcon } from "@hugeicons-pro/core-stroke-rounded";
 import type { Chat } from "@starlight/client";
 import { spacedQuote } from "@starlight/markdown/editor";
-import {
-  cn,
-  FloatingBar,
-  floatingBarEntrance,
-  IconButton,
-  OpenPopup,
-  Separator,
-  useShortcuts,
-} from "@starlight/ui";
+import { FloatingBar, IconButton, OpenPopup, Separator, useShortcuts } from "@starlight/ui";
 import { useMutation } from "@tanstack/react-query";
 import type { RefObject } from "react";
+import { useToastUnsavedNote } from "#renderer/features/notes/use-toast-unsaved-note.ts";
 import { useStarlight } from "#renderer/lib/context.ts";
 import { takeMessageSelection } from "./message-selection.ts";
 import { useOpenNewChat } from "./use-open-new-chat.ts";
@@ -64,7 +57,7 @@ export const SelectionBar = ({ chat, transcript, onQuote }: Props) => {
   const { mutate: save } = useMutation({
     ...mutations.saveChatNote(chat.id),
     onSuccess: (saved) => toastSaved(saved, "Saved to Notes"),
-    meta: { failure: "Couldn’t save the note" },
+    onError: useToastUnsavedNote(chat.projectId),
   });
 
   const take = (use: (taken: { readonly title: string; readonly text: string }) => void) => {
@@ -78,7 +71,7 @@ export const SelectionBar = ({ chat, transcript, onQuote }: Props) => {
       ref={bar}
       role="group"
       aria-label="Selected text"
-      className={cn("bottom-auto z-floating select-none", floatingBarEntrance)}
+      className="bottom-auto z-floating transition-[opacity,scale] duration-150 ease-out select-none motion-reduce:transition-none starting:scale-95 starting:opacity-0"
       onMouseDown={(event) => event.preventDefault()}
     >
       <Actions

@@ -80,6 +80,13 @@ export const ChatView = ({ chatId, item }: Props) => {
                 insetClassName={insetClassName}
                 footer={
                   <div className="chat-column pb-6">
+                    <ChatTray
+                      chatId={chatId}
+                      approvals={detail.approvals}
+                      processes={detail.processes}
+                      freshOffer={freshOffer}
+                      onDismissFresh={() => setDismissedAt(fullAt)}
+                    />
                     <ModelComposer
                       ref={composer}
                       projectId={projectId}
@@ -87,15 +94,6 @@ export const ChatView = ({ chatId, item }: Props) => {
                       draft={chatDraft(chatId)}
                       placeholder="Reply…"
                       prefersSteer={detail.approvals.length > 0}
-                      tray={
-                        <ChatTray
-                          chatId={chatId}
-                          approvals={detail.approvals}
-                          processes={detail.processes}
-                          freshOffer={freshOffer}
-                          onDismissFresh={() => setDismissedAt(fullAt)}
-                        />
-                      }
                       onStop={detail.draft === null ? undefined : () => stop.mutate(chatId)}
                       onSubmit={(prompt, model, steer) => {
                         transcript.current?.scrollToEnd();

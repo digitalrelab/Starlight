@@ -2,7 +2,7 @@ import { Schema } from "effect";
 import { LineTotals } from "./diff.ts";
 import { EntryRef } from "./ids.ts";
 
-export const TreeId = Schema.String.check(Schema.isPattern(/^[0-9a-f]{40,64}$/));
+export const ObjectId = Schema.String.check(Schema.isPattern(/^[0-9a-f]{40,64}$/));
 
 export const ComparisonBase = Schema.Union([
   Schema.TaggedStruct("Branch", { name: Schema.String }),
@@ -23,7 +23,7 @@ export type ComparedFile = typeof ComparedFile.Type;
 
 export const ReadyComparison = Schema.TaggedStruct("Ready", {
   base: ComparisonBase,
-  from: TreeId,
+  from: ObjectId,
   files: Schema.Array(ComparedFile),
   total: Schema.Number,
   lineTotals: LineTotals,
