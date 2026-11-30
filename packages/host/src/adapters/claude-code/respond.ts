@@ -1,4 +1,5 @@
 import type { SDKMessage } from "@anthropic-ai/claude-agent-sdk";
+import { SubagentId } from "@starlight/contracts";
 import {
   type AgentTurnEvent,
   AgentTurnFailed,
@@ -9,8 +10,14 @@ import { Deferred, Effect, Exit, Option, Stream } from "effect";
 import type { Pool } from "./pool.ts";
 import { failureOf } from "./result.ts";
 import type { SessionMessage } from "./session.ts";
-import { actionOf, editsOf, TOOL_SEARCH, webLookupOf } from "./actions.ts";
+import { actionOf, editsOf, STEPLESS_TOOLS, webLookupOf } from "./actions.ts";
 import { toolNameOf } from "./tools.ts";
+
+const SUBAGENT_TASK = "local_agent";
+
+const OUTCOMES = { completed: "done", failed: "failed", stopped: "stopped" } as const;
+
+const startedBy = (id: string | undefined) => (id === undefined ? {} : { startedBy: SubagentId.make(id) });
 
 interface ToolUse {
   readonly id: string;
@@ -20,13 +27,15 @@ interface ToolUse {
 
 const startedEventOf = (
   { id, name, input }: ToolUse,
+  subagent: string | undefined,
   workspace: Option.Option<AgentWorkspace>,
 ): AgentTurnEvent => {
+  const step = { id, ...startedBy(subagent) };
   const lookup = webLookupOf(name, input);
-  if (Option.isSome(lookup)) return { _tag: "WebLookupStarted", id, lookup: lookup.value };
+  if (Option.isSome(lookup)) return { _tag: "WebLookupStarted", ...step, lookup: lookup.value };
   const action = Option.flatMap(workspace, ({ directory }) => actionOf(name, input, directory));
-  if (Option.isSome(action)) return { _tag: "ActionStarted", id, action: action.value };
-  return { _tag: "ToolStarted", id, name: toolNameOf(name), input };
+  if (Option.isSome(action)) return { _tag: "ActionStarted", ...step, action: action.value };
+  return { _tag: "ToolStarted", ...step, name: toolNameOf(name), input };
 };
 
 const toStreamedEvent = (
@@ -51,14 +60,33 @@ const toEvents = (
   if (message.type === "system" && message.subtype === "init") {
     return Stream.succeed({ _tag: "SessionOpened", session: message.session_id });
   }
+  if (message.type === "system" && message.subtype === "task_started") {
+    if (message.task_type !== SUBAGENT_TASK) return Stream.empty;
+    return Stream.succeed({
+      _tag: "SubagentStarted",
+      id: SubagentId.make(message.task_id),
+      title: message.description,
+      ...startedBy(message.parent_task_id),
+    });
+  }
+  if (message.type === "system" && message.subtype === "task_notification") {
+    return Stream.succeed({
+      _tag: "SubagentFinished",
+      id: SubagentId.make(message.task_id),
+      outcome: OUTCOMES[message.status],
+    });
+  }
   if (message.type === "stream_event") {
+    if (message.parent_tool_use_id !== null) return Stream.empty;
     const event = toStreamedEvent(message.event);
     return event ? Stream.succeed(event) : Stream.empty;
   }
   if (message.type === "assistant") {
     return Stream.fromIterable(
       message.message.content.flatMap((block) =>
-        block.type === "tool_use" && block.name !== TOOL_SEARCH ? [startedEventOf(block, workspace)] : [],
+        block.type === "tool_use" && !STEPLESS_TOOLS.includes(block.name)
+          ? [startedEventOf(block, message.agent_id, workspace)]
+          : [],
       ),
     );
   }

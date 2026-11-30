@@ -57,6 +57,7 @@ import {
   Queue,
   Schedule,
   Stream,
+  Struct,
 } from "effect";
 import {
   type AgentContent,
@@ -113,6 +114,7 @@ type Ending = Extract<MessagePart, { readonly _tag: "Stopped" | "Failed" }>;
 
 const endPart = (part: MessagePart): MessagePart => {
   if (part._tag === "Tool" && part.status === "running") return { ...part, status: "failed" };
+  if (part._tag === "Subagent" && part.status === "running") return { ...part, status: "stopped" };
   if (part._tag === "Image" && part.state._tag === "Generating") {
     return { ...part, state: { _tag: "Failed", message: IMAGE_UNFINISHED } };
   }
@@ -151,22 +153,26 @@ const changeOf = (
     case "ActionStarted":
       return Effect.map(titleOf(event.action), (title) => ({
         _tag: "ToolStarted",
-        id: event.id,
+        ...Struct.pick(event, ["id", "startedBy"]),
         title,
         action: event.action._tag,
       }));
     case "ToolStarted":
       return Effect.map(toolkit.step(event.name, event.input), (step) => {
         if (!step) return null;
-        const { id } = event;
         return step._tag === "Page"
-          ? { _tag: "PageStarted", id, title: step.title }
-          : { _tag: "ToolStarted", id, title: step.title, action: step.action };
+          ? { _tag: "PageStarted", id: event.id, title: step.title }
+          : {
+              _tag: "ToolStarted",
+              ...Struct.pick(event, ["id", "startedBy"]),
+              title: step.title,
+              action: step.action,
+            };
       });
     case "WebLookupStarted":
       return Effect.succeed({
         _tag: "ToolStarted",
-        id: event.id,
+        ...Struct.pick(event, ["id", "startedBy"]),
         title: webLookupTitle(event.lookup),
         action: "Web",
       });

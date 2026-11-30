@@ -2,7 +2,7 @@ import { Schema } from "effect";
 import { AgentActionKind, Approval } from "./access.ts";
 import { AgentProviderId, ModelId } from "./agent.ts";
 import { SourceError, SourceUnavailable } from "./errors.ts";
-import { EntryRef, FileId, ProjectId } from "./ids.ts";
+import { EntryRef, FileId, ProjectId, SubagentId } from "./ids.ts";
 import { PagePart, StoredPage } from "./page.ts";
 import { AgentProcess, ProcessEnded } from "./process.ts";
 import { RepositoryHead } from "./repository.ts";
@@ -127,6 +127,13 @@ const StepKind = Schema.Literals([...AgentActionKind.literals, "Setup"]);
 
 const LegacyStepTitle = Schema.String;
 
+const startedBy = Schema.optionalKey(SubagentId);
+
+const Subagent = Schema.Struct({ id: SubagentId, title: Schema.String, startedBy });
+
+export const SubagentOutcome = Schema.Literals(["done", "failed", "stopped"]);
+export type SubagentOutcome = typeof SubagentOutcome.Type;
+
 export const MessagePart = Schema.Union([
   Schema.TaggedStruct("Text", { text: Schema.String }),
   Schema.TaggedStruct("Thinking", { text: Schema.String }),
@@ -136,6 +143,11 @@ export const MessagePart = Schema.Union([
     action: Schema.optionalKey(StepKind),
     status: Schema.Literals(["running", "done", "failed"]),
     edits: Schema.optionalKey(Schema.Array(EditedFile)),
+    startedBy,
+  }),
+  Schema.TaggedStruct("Subagent", {
+    ...Subagent.fields,
+    status: Schema.Literals(["running", ...SubagentOutcome.literals]),
   }),
   Schema.TaggedStruct("Image", { id: Schema.String, state: ImageState }),
   PagePart,
@@ -175,6 +187,7 @@ export const DraftChange = Schema.Union([
     id: Schema.String,
     title: StepTitle,
     action: Schema.optionalKey(StepKind),
+    startedBy,
   }),
   Schema.TaggedStruct("ToolFinished", {
     id: Schema.String,
@@ -182,6 +195,8 @@ export const DraftChange = Schema.Union([
     title: Schema.optionalKey(StepTitle),
     edits: Schema.optionalKey(Schema.Array(EditedFile)),
   }),
+  Schema.TaggedStruct("SubagentStarted", Subagent.fields),
+  Schema.TaggedStruct("SubagentFinished", { id: SubagentId, outcome: SubagentOutcome }),
   Schema.TaggedStruct("ImageStarted", { id: Schema.String }),
   Schema.TaggedStruct("ImageFinished", { id: Schema.String, state: ImageState }),
   Schema.TaggedStruct("PageStarted", { id: Schema.String, title: Schema.String }),
@@ -223,6 +238,12 @@ const applyDraftChange = (
           : part,
       );
     }
+    case "SubagentStarted":
+      return [...parts, { ...change, _tag: "Subagent", status: "running" }];
+    case "SubagentFinished":
+      return parts.map((part) =>
+        part._tag === "Subagent" && part.id === change.id ? { ...part, status: change.outcome } : part,
+      );
     case "ImageStarted":
       return [...parts, { _tag: "Image", id: change.id, state: { _tag: "Generating" } }];
     case "ImageFinished":

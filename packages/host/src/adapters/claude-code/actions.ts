@@ -4,9 +4,10 @@ import { Option, Schema } from "effect";
 import { hunksOf, marked, wholeFile } from "#adapters/hunks.ts";
 
 export const WORKSPACE_TOOLS = ["Bash", "Read", "Edit", "Write"];
-export const TOOL_SEARCH = "ToolSearch";
+const TOOL_SEARCH = "ToolSearch";
 const WEB_SEARCH = "WebSearch";
 export const SEARCH_TOOLS = [TOOL_SEARCH, WEB_SEARCH];
+export const STEPLESS_TOOLS = [TOOL_SEARCH, "Agent"];
 
 const decodeCommand = Schema.decodeUnknownOption(Schema.Struct({ command: Schema.String }));
 const staysSandboxed = Schema.is(
