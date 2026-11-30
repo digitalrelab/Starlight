@@ -17,7 +17,8 @@ import {
   type ViewUpdate,
   WidgetType,
 } from "@codemirror/view";
-import { groupLinks, type LinkGroup, markdownLink, ungrouped } from "@starlight/markdown-syntax";
+import { markdownLink } from "@starlight/markdown-syntax";
+import type { GroupLinks, LinkGroup } from "#link-groups.ts";
 import {
   createHosts,
   createLinkHosts,
@@ -59,6 +60,8 @@ interface PlacedLink extends HostedLink {
 }
 
 type Placed = LinkGroup<PlacedLink>;
+
+const ungrouped = (link: PlacedLink): Placed => ({ from: link.from, to: link.to, links: [link] });
 
 const soleLink = ({ links }: Placed) => (links.length === 1 ? links[0] : undefined);
 
@@ -117,14 +120,14 @@ class Chip<Content> extends WidgetType {
 const placedIn = (
   view: EditorView,
   recognizes: (url: string) => boolean,
-  grouped: boolean,
+  group: GroupLinks | undefined,
 ): ReadonlyArray<Placed> => {
   const { state } = view;
   const placed: Array<PlacedLink> = [];
   for (const { from, to } of view.visibleRanges) {
     syntaxTree(state).iterate({
-      from: grouped ? state.doc.lineAt(from).from : from,
-      to: grouped ? state.doc.lineAt(to).to : to,
+      from: group ? state.doc.lineAt(from).from : from,
+      to: group ? state.doc.lineAt(to).to : to,
       enter: ({ name, node }) => {
         if (name !== "Link") return;
         if (node.from < (placed.at(-1)?.to ?? 0)) return false;
@@ -136,7 +139,7 @@ const placedIn = (
       },
     });
   }
-  return grouped ? groupLinks(placed, (from, to) => state.sliceDoc(from, to)) : placed.map(ungrouped);
+  return group ? group(placed, (from, to) => state.sliceDoc(from, to)) : placed.map(ungrouped);
 };
 
 const covered = (selection: EditorSelection, { from, to }: Placed) =>
@@ -157,7 +160,7 @@ const decorationsOf = (
 
 const plainPress = (event: MouseEvent) => event.button === 0 && !event.metaKey && !event.ctrlKey;
 
-export const mentionChips = (recognizes: (url: string) => boolean, grouped = false) => {
+export const mentionChips = (recognizes: (url: string) => boolean, groupLinks?: GroupLinks) => {
   const hosts = createLinkHosts<HostedLink>();
   const groups = createHosts<MentionGroup>();
 
@@ -200,7 +203,7 @@ export const mentionChips = (recognizes: (url: string) => boolean, grouped = fal
     decorations: DecorationSet;
 
     constructor(readonly view: EditorView) {
-      this.placed = placedIn(view, recognizes, grouped);
+      this.placed = placedIn(view, recognizes, groupLinks);
       this.decorations = decorationsOf(view.state.selection, this.placed, chipOf);
       view.contentDOM.addEventListener("mousedown", this.press, true);
       view.contentDOM.addEventListener("click", this.click, true);
@@ -211,7 +214,7 @@ export const mentionChips = (recognizes: (url: string) => boolean, grouped = fal
         update.docChanged ||
         update.viewportChanged ||
         syntaxTree(update.state) !== syntaxTree(update.startState);
-      if (scan) this.placed = placedIn(update.view, recognizes, grouped);
+      if (scan) this.placed = placedIn(update.view, recognizes, groupLinks);
       if (scan || update.selectionSet)
         this.decorations = decorationsOf(update.state.selection, this.placed, chipOf);
     }
