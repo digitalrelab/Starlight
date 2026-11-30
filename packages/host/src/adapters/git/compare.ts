@@ -1,9 +1,9 @@
 import { lstat } from "node:fs/promises";
 import { devNull } from "node:os";
 import { join, relative } from "node:path";
-import type { EntryId } from "@starlight/contracts";
+import { type EntryId, sumLineTotals } from "@starlight/contracts";
 import type { FoundComparison, LocatedRepository, RepositoryFailed } from "@starlight/core";
-import { Effect, Option } from "effect";
+import { Effect } from "effect";
 import type { OutputLimits } from "#adapters/command.ts";
 import { inPath, PATCH } from "./arguments.ts";
 import { GIT_LIMITS, MAX_FILE_BYTES } from "./limits.ts";
@@ -25,6 +25,7 @@ const DIFF = [
 ];
 const SUMMARY = [...DIFF, "--raw", "--numstat", "-z", "--no-abbrev"];
 const HUNKS = [...DIFF, "--unified=3", "--inter-hunk-context=0"];
+const MERGE_BASE = /^\^([0-9a-f]+)$/m;
 
 export type RunGit = (
   args: ReadonlyArray<string>,
@@ -33,8 +34,9 @@ export type RunGit = (
 
 const findStart = Effect.fnUntraced(function* (git: RunGit, bases: ReadonlyArray<string>) {
   for (const base of [...bases, "HEAD"]) {
-    const found = yield* Effect.option(git(["merge-base", "HEAD", base]));
-    if (Option.isSome(found)) return { base, from: found.value.trim() };
+    const revisions = yield* git(["rev-parse", "--revs-only", `HEAD...${base}`]);
+    const from = MERGE_BASE.exec(revisions)?.[1];
+    if (from !== undefined) return { base, from };
   }
   const emptyTree = yield* git(["hash-object", "-t", "tree", devNull]);
   return { base: "HEAD", from: emptyTree.trim() };
@@ -91,21 +93,17 @@ export const compare = Effect.fnUntraced(function* (
     return { path, type, lineTotals, version: `${origin} ${modified}` };
   });
 
-  const lineTotals = { added: 0, removed: 0 };
-  for (const totals of [
-    ...Array.from(tracked.values(), (file) => file.lineTotals),
+  const counted = [
+    ...Array.from(tracked.values(), ({ lineTotals }) => lineTotals),
     ...newFiles.lineTotals.values(),
-  ]) {
-    lineTotals.added += totals?.added ?? 0;
-    lineTotals.removed += totals?.removed ?? 0;
-  }
+  ].filter((lineTotals) => lineTotals !== null);
 
   return {
     base,
     from,
     files,
     total: paths.length,
-    lineTotals,
+    lineTotals: sumLineTotals(counted),
     partial: newFiles.partial || listedNew.length < created.length,
   };
 });

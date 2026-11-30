@@ -127,6 +127,7 @@ export {
   replaceImageReferences,
   relativeUrlOf,
   shortBranchName,
+  sumLineTotals,
   UnsupportedChatImage,
 } from "@starlight/contracts";
 export * from "./client.ts";

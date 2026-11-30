@@ -8,12 +8,13 @@ export interface ShownFile {
 
 export const useShownFile = (comparison: ReadyComparison | null, requested: EntryRef | null) => {
   const [shown, setShown] = useState<ShownFile | null>(null);
-  const shownKey = shown && entryKey(shown.file.ref);
-  const key = requested ? entryKey(requested) : shownKey;
-  const file =
-    key === null ? comparison?.files[0] : comparison?.files.find(({ ref }) => entryKey(ref) === key);
+  const find = (wanted: EntryRef) => {
+    const key = entryKey(wanted);
+    return comparison?.files.find(({ ref }) => entryKey(ref) === key);
+  };
+  const file = (requested && find(requested)) ?? (shown ? find(shown.file.ref) : comparison?.files[0]);
   const latest = comparison && file ? { file, from: comparison.from } : null;
-  if (latest && entryKey(latest.file.ref) !== shownKey) setShown(latest);
+  if (latest && (!shown || entryKey(latest.file.ref) !== entryKey(shown.file.ref))) setShown(latest);
 
   return {
     shown,

@@ -143,11 +143,17 @@ export class Repositories extends Context.Service<
         yield* PubSub.publish(settingChanges, id);
       });
 
-      const changesIn = (driver: SourceDriver, { source, scope, repository }: Checkout) =>
-        Stream.merge(
-          sourceWatch.changes({ source, id: scope }),
-          sourceWatch.changes({ source, id: repository.commonDir }),
-        ).pipe(Stream.filter(affects(driver, repository)));
+      const driversFor = Effect.fnUntraced(function* (source: SourceId) {
+        const driver = yield* projects.driverFor(source);
+        const repositories = yield* Effect.fromNullishOr(drivers.get(source)).pipe(Effect.orDie);
+        return { driver, repositories };
+      });
+
+      const changesIn = (driver: SourceDriver, { source, scope, repository }: Checkout) => {
+        const changesTo = (id: EntryId) =>
+          Stream.filter(sourceWatch.changes({ source, id }), affects(driver, repository));
+        return Stream.zipLatest(changesTo(scope), changesTo(repository.commonDir));
+      };
 
       const checkouts = yield* RcMap.make({
         idleTimeToLive: IDLE,
@@ -155,8 +161,7 @@ export class Repositories extends Context.Service<
           const { source, scope, repository } = checkout;
           const states = yield* PubSub.sliding<CheckoutState>({ capacity: 1, replay: 1 });
           const decisions = yield* PubSub.subscribe(settingChanges);
-          const driver = yield* projects.driverFor(source);
-          const repositories = yield* Effect.fromNullishOr(drivers.get(source)).pipe(Effect.orDie);
+          const { driver, repositories } = yield* driversFor(source);
 
           const stateWith = (
             check: (allowed: ReadonlyArray<GitSetting>) => Effect.Effect<CheckoutStatus>,
@@ -240,12 +245,12 @@ export class Repositories extends Context.Service<
         return { driver, directory, repositories, find, ignores };
       });
 
-      const readable = (
-        driver: SourceDriver,
-        repositories: RepositoryDriver,
-        { name, checkout }: FoundRepository,
-      ): ReadableRepository => {
+      const readable = Effect.fnUntraced(function* ({
+        name,
+        checkout,
+      }: FoundRepository): Effect.fn.Return<ReadableRepository, SourceUnavailable> {
         const { source, scope, repository } = checkout;
+        const { driver, repositories } = yield* driversFor(source);
         const { id, root, commonDir } = repository;
         const withAllowed = <A>(use: (allowed: ReadonlyArray<GitSetting>) => Effect.Effect<A, GitError>) =>
           Effect.flatMap(store.allowed(id), use);
@@ -271,7 +276,10 @@ export class Repositories extends Context.Service<
             withAllowed((allowed) => repositories.diff(repository, allowed, ref.id, commit)),
           log: (ref, limit) => withAllowed((allowed) => repositories.log(repository, allowed, ref.id, limit)),
         };
-      };
+      });
+
+      const readableIfFound = (found: Option.Option<FoundRepository>) =>
+        Effect.transposeOption(Option.map(found, readable));
 
       const findFrom = (projectId: ProjectId, requested: EntryRef) =>
         locate(projectId, requested).pipe(
@@ -287,15 +295,6 @@ export class Repositories extends Context.Service<
             )
           : Stream.make(Option.none<FoundRepository>());
       };
-
-      const readableIn = Effect.fnUntraced(function* (source: SourceId) {
-        const driver = yield* projects.driverFor(source);
-        const repositories = drivers.get(source);
-        return (found: Option.Option<FoundRepository>) =>
-          repositories
-            ? Option.map(found, (repository) => readable(driver, repositories, repository))
-            : Option.none<ReadableRepository>();
-      });
 
       const listIn = (projectId: ProjectId, folder: EntryRef) =>
         Effect.gen(function* () {
@@ -332,9 +331,7 @@ export class Repositories extends Context.Service<
             );
           const nested = yield* findInside([directory.id], SEARCH_DEPTH);
           const found = [...own, ...nested.filter((repository) => !belongsToOwn(repository))];
-          return found
-            .slice(0, REPOSITORY_LIMIT)
-            .map((repository) => readable(driver, repositories, repository));
+          return yield* Effect.forEach(found.slice(0, REPOSITORY_LIMIT), readable);
         }).pipe(Effect.orElseSucceed((): ReadonlyArray<ReadableRepository> => []));
 
       return Repositories.of({
@@ -382,17 +379,16 @@ export class Repositories extends Context.Service<
             }),
           ).pipe(Stream.catch(() => Stream.make(null))),
         find: (projectId, requested) =>
-          Effect.gen(function* () {
-            const toReadable = yield* readableIn(requested.source);
-            return toReadable(yield* findFrom(projectId, requested));
-          }).pipe(Effect.orElseSucceed(Option.none<ReadableRepository>)),
+          findFrom(projectId, requested).pipe(
+            Effect.flatMap(readableIfFound),
+            Effect.orElseSucceed(Option.none<ReadableRepository>),
+          ),
         follow: (projectId, requested) =>
           Stream.unwrap(
             Effect.gen(function* () {
               const project = yield* projects.get(projectId);
               const driver = yield* projects.driverFor(requested.source);
-              const toReadable = yield* readableIn(requested.source);
-              return Stream.map(followFrom(project, driver, requested), toReadable);
+              return Stream.mapEffect(followFrom(project, driver, requested), readableIfFound);
             }),
           ).pipe(Stream.catch(() => Stream.make(Option.none<ReadableRepository>()))),
         open: Effect.fnUntraced(function* ({ source, id }) {

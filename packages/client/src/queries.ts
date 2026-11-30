@@ -268,12 +268,7 @@ const createQueries = (client: StarlightClient) => ({
       queryFn: skipToken,
     }),
 
-  fileDiff: (
-    projectId: string,
-    directory: EntryRef,
-    { ref, version }: Pick<ComparedFile, "ref" | "version">,
-    from: string,
-  ) =>
+  fileDiff: (projectId: string, directory: EntryRef, { ref, version }: ComparedFile, from: string) =>
     queryOptions({
       queryKey: ["fileDiff", projectId, entryKey(directory), entryKey(ref), version],
       queryFn: ({ signal }) => client.comparisons.diff(projectId, directory, ref, from, signal),
