@@ -75,7 +75,7 @@
   }
 
   .markdown li::marker {
-    @apply text-subtlest;
+    @apply text-subtle;
     font-variant-numeric: tabular-nums;
   }
 
