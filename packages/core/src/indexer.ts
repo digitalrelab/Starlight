@@ -61,7 +61,7 @@ export const IndexerLive = Layer.effectDiscard(
         missing.push(...synced.flatMap((result) => result.missing));
         frontier = synced.flatMap((result) => result.subdirectories);
       }
-      yield* index.forget(root.ref.source, missing);
+      yield* index.exclusively(index.forget(root.ref.source, missing));
       if (Option.isSome(checkpoint)) yield* checkpoints.save(root.ref, checkpoint.value);
     });
 

@@ -241,7 +241,7 @@ export class Entries extends Context.Service<
             id: driver.parent(requested.id),
           });
           const target = driver.resolve(driver.parent(requested.id), name);
-          const renamed = yield* index.whileMoving(
+          const renamed = yield* index.exclusively(
             relocate(driver, requested, sourceKey, target, "RenameEntry").pipe(
               Effect.tap((entry) => indexMoved(parent, [entry])),
             ),
@@ -257,7 +257,7 @@ export class Entries extends Context.Service<
             ({ ref }) => ref.source !== directory.source || driver.contains(ref.id, directory.id),
           );
           if (blocked) return yield* new InvalidMove({ entry: blocked.ref, into });
-          const [moved, failed] = yield* index.whileMoving(
+          const [moved, failed] = yield* index.exclusively(
             Effect.partition(located, ({ name, sourceKey, ref }) =>
               relocate(driver, ref, sourceKey, driver.resolve(directory.id, name), "MoveEntry"),
             ).pipe(Effect.tap(([relocated]) => indexMoved(destination, relocated))),
@@ -268,7 +268,7 @@ export class Entries extends Context.Service<
         trash: Effect.fn("Entries.trash")(function* (projectId, requested, entries) {
           const { driver, located } = yield* locateEntries(projectId, requested, entries);
           const actor = yield* CurrentActor;
-          const [trashed, failed] = yield* Effect.partition(located, ({ ref, sourceKey }) =>
+          const trash = Effect.partition(located, ({ ref, sourceKey }) =>
             driver
               .trash(ref.id, sourceKey)
               .pipe(
@@ -277,8 +277,12 @@ export class Entries extends Context.Service<
                 Effect.as(ref.id),
               ),
           );
-          yield* index.forget(requested.source, trashed);
-          return { failed };
+          return yield* index.exclusively(
+            Effect.gen(function* () {
+              const [ids, failed] = yield* trash;
+              return { trashed: yield* index.forget(requested.source, ids), failed };
+            }),
+          );
         }),
 
         watch: (projectId) =>

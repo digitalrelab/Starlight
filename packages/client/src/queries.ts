@@ -43,7 +43,7 @@ import {
   type ValueQuery,
 } from "@starlight/contracts";
 import type { StarlightClient } from "./client.ts";
-import { createEditSessions } from "./edit-sessions.ts";
+import { createEditSessions, type EditSessions } from "./edit-sessions.ts";
 import { type EntryTarget, type LinkBase, linkBaseKey } from "./refs.ts";
 
 export type NameRequest = {
@@ -429,7 +429,12 @@ const settingMutation = <Value>(
     onError: () => queryClient.invalidateQueries({ queryKey }),
   });
 
-const createMutations = (client: StarlightClient, queryClient: QueryClient, queries: Queries) => ({
+const createMutations = (
+  client: StarlightClient,
+  queryClient: QueryClient,
+  queries: Queries,
+  sessions: EditSessions,
+) => ({
   pickDirectory: () => mutationOptions({ mutationFn: () => client.shell.pickDirectory() }),
 
   showInFinder: () => mutationOptions({ mutationFn: (entry: EntryRef) => client.shell.showInFinder(entry) }),
@@ -728,7 +733,12 @@ const createMutations = (client: StarlightClient, queryClient: QueryClient, quer
 
   trashEntries: (projectId: string) =>
     mutationOptions({
-      mutationFn: ({ directory, entries }: EntryBatch) => client.entries.trash(projectId, directory, entries),
+      mutationFn: async ({ directory, entries }: EntryBatch) => {
+        await sessions.settle();
+        const outcome = await client.entries.trash(projectId, directory, entries);
+        sessions.discard(outcome.trashed);
+        return outcome;
+      },
       onSettled: (_outcome, _error, { directory }) =>
         Promise.all([
           refreshListings(queryClient, queries, projectId, [directory]),
@@ -878,17 +888,18 @@ const createSubscriptions = (client: StarlightClient, queryClient: QueryClient, 
 
 export const createQueryOptions = (client: StarlightClient, queryClient: QueryClient) => {
   const queries = createQueries(client);
+  const sessions = createEditSessions(client, (saved) => {
+    const key = entryKey(saved);
+    void queryClient.resetQueries({
+      queryKey: directoriesKey,
+      predicate: ({ queryKey: [, , , facet, , file] }) => facet === "source" && file === key,
+    });
+  });
   return {
     queries,
-    mutations: createMutations(client, queryClient, queries),
+    mutations: createMutations(client, queryClient, queries, sessions),
     subscriptions: createSubscriptions(client, queryClient, queries),
-    sessions: createEditSessions(client, (saved) => {
-      const key = entryKey(saved);
-      void queryClient.resetQueries({
-        queryKey: directoriesKey,
-        predicate: ({ queryKey: [, , , facet, , file] }) => facet === "source" && file === key,
-      });
-    }),
+    sessions,
   };
 };
 
