@@ -9,7 +9,9 @@ import {
   type EntryRef,
   FileId,
   type FileSource,
+  type PromptImage,
   type SourceError,
+  type StoredImage,
   UnsupportedChatImage,
 } from "@starlight/contracts";
 import { Context, Effect, Layer, Option } from "effect";
@@ -47,6 +49,12 @@ const typeOf = (content: Uint8Array) =>
 const toNewImage = (content: Uint8Array) =>
   Effect.map(typeOf(content), (type): NewImage => ({ id: FileId.generate(), type, content }));
 
+const toNewImages = ({ content, preview }: PromptImage) =>
+  Effect.gen(function* () {
+    const image = yield* toNewImage(content);
+    return preview ? ([image, yield* toNewImage(preview)] as const) : ([image] as const);
+  });
+
 export class ChatImages extends Context.Service<
   ChatImages,
   {
@@ -56,8 +64,8 @@ export class ChatImages extends Context.Service<
     ) => Effect.Effect<FileId, UnsupportedChatImage | ChatImageFailed>;
     readonly addFromUser: (
       chatId: ChatId,
-      contents: ReadonlyArray<Uint8Array>,
-    ) => Effect.Effect<ReadonlyArray<FileId>, ChatPromptError>;
+      images: ReadonlyArray<PromptImage>,
+    ) => Effect.Effect<ReadonlyArray<StoredImage>, ChatPromptError>;
     readonly remove: (chatId: ChatId, images: ReadonlyArray<FileId>) => Effect.Effect<void>;
     readonly readForAgent: (chatId: ChatId, image: FileId) => Effect.Effect<AgentContent>;
     readonly source: (chatId: ChatId, image: FileId) => Effect.Effect<FileSource, ChatImageError>;
@@ -123,12 +131,16 @@ export class ChatImages extends Context.Service<
         add: Effect.fn("ChatImages.add")((chatId, content) =>
           Effect.flatMap(toNewImage(content), (image) => Effect.as(save(chatId, [image]), image.id)),
         ),
-        addFromUser: Effect.fn("ChatImages.addFromUser")(function* (chatId, contents) {
-          const added = yield* Effect.forEach(contents, toNewImage);
-          return yield* save(chatId, added).pipe(
+        addFromUser: Effect.fn("ChatImages.addFromUser")(function* (chatId, prompted) {
+          const added = yield* Effect.forEach(prompted, toNewImages);
+          yield* save(chatId, added.flat()).pipe(
             Effect.tapError(({ cause }) => Effect.logError("A message's images could not be saved", cause)),
             Effect.mapError(() => new ChatImagesUnsaved()),
           );
+          return added.map(([image, preview]): StoredImage => ({
+            file: image.id,
+            ...(preview && { preview: preview.id }),
+          }));
         }),
         remove: Effect.fn("ChatImages.remove")(remove),
         readForAgent: Effect.fn("ChatImages.readForAgent")((chatId, image) =>

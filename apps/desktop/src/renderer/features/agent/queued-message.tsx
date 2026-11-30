@@ -25,7 +25,7 @@ export const QueuedMessageActions = ({ chatId, message, onEdit }: ActionsProps) 
   const { mutations } = useStarlight();
   const readImage = useReadChatImage(chatId);
   const copyImages = async () =>
-    saveDraftImages(chatDraft(chatId), await Promise.all(imagesIn(parts).map(readImage)));
+    saveDraftImages(chatDraft(chatId), await Promise.all(imagesIn(parts).map(({ file }) => readImage(file))));
   const send = useMutation({
     ...mutations.sendQueuedMessage(chatId),
     meta: { failure: "Couldn’t send the message" },
