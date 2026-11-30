@@ -1,8 +1,7 @@
-import { cn } from "cn";
 import type { ReactNode } from "react";
 
-const Root = ({ className, children }: { readonly className?: string; readonly children: ReactNode }) => (
-  <dl className={cn("flex flex-col gap-3 select-text", className)}>{children}</dl>
+const Root = ({ children }: { readonly children: ReactNode }) => (
+  <dl className="flex flex-col gap-3 select-text">{children}</dl>
 );
 
 const Row = ({ label, children }: { readonly label: string; readonly children: ReactNode }) => (

@@ -1,5 +1,5 @@
 import { type ChatMessage, type EditedFile, entryKey, entryName, fileKindOf } from "@starlight/client";
-import { PanelCard } from "@starlight/ui";
+import { cn, PanelCard, rowStyle } from "@starlight/ui";
 import { KindIcon } from "#renderer/features/files/kind-icon.tsx";
 import type { ChatEditsItem } from "#renderer/features/navigation/chat-links.ts";
 import { formatCount } from "#renderer/lib/format.ts";
@@ -18,7 +18,10 @@ const FileRow = ({ file, onOpen }: FileRowProps) => {
     <button
       type="button"
       title={file.path}
-      className="flex h-8 w-full items-center gap-2 rounded-md px-1.5 text-left focus-ring highlighted:bg-neutral-subtle-hovered"
+      className={cn(
+        rowStyle(false),
+        "w-full items-center text-left focus-visible:ring-inset focus-ring highlighted:bg-neutral-subtle-hovered",
+      )}
       onClick={onOpen}
     >
       <KindIcon kind={fileKindOf(name)} />
@@ -46,22 +49,20 @@ const FilesCard = ({ messageId, files, onOpen }: CardProps) => {
     <PanelCard
       title={`Edited ${formatCount(files.length, "file")}`}
       aside={
-        <span className="px-1.5">
+        <span className="px-1">
           <LineCounts {...totalsOf(files)} />
         </span>
       }
-      className="-mx-chat-gutter mt-chat-tight px-2"
+      className="-mx-chat-gutter mt-chat-tight px-3"
       {...panel}
     >
-      <div className="px-1.5 pb-1.5">
-        {files.map((file) => (
-          <FileRow
-            key={entryKey(file.ref)}
-            file={file}
-            onOpen={() => onOpen({ _tag: "Edits", messageId, ref: file.ref })}
-          />
-        ))}
-      </div>
+      {files.map((file) => (
+        <FileRow
+          key={entryKey(file.ref)}
+          file={file}
+          onOpen={() => onOpen({ _tag: "Edits", messageId, ref: file.ref })}
+        />
+      ))}
     </PanelCard>
   );
 };

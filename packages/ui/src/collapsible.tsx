@@ -4,6 +4,7 @@ import { cn } from "cn";
 import type { ComponentProps, ReactNode } from "react";
 import { Icon, type IconProps } from "./icon.tsx";
 import { GLIDE_MS } from "./motion.ts";
+import { rowStyle } from "./row.ts";
 
 const GLIDE = { transitionDuration: `${GLIDE_MS}ms` };
 
@@ -47,7 +48,8 @@ const Indicator = ({ className }: Pick<IconProps, "className">) => (
 const Summary = ({ className, children, ...props }: TriggerProps) => (
   <Trigger
     className={cn(
-      "flex h-control w-fit min-w-0 items-center gap-1.5 rounded-md px-1.5 select-none focus-ring hover:bg-neutral-subtle-hovered",
+      rowStyle(false),
+      "w-fit min-w-0 items-center gap-1.5 select-none focus-ring hover:bg-neutral-subtle-hovered",
       className,
     )}
     {...props}
