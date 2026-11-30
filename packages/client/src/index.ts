@@ -100,6 +100,7 @@ export {
   isCreatingPage,
   isIgnorePattern,
   isOpenPullRequest,
+  labelImageReferences,
   ChatNotFound,
   colorNamed,
   copyIdOf,

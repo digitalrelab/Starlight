@@ -23,8 +23,8 @@ export const Compaction = ({ id, status }: Props) => {
       return (
         <StepToggle id={id} line={<StepLine look={LOOK}>Compacted context</StepLine>} showsArrowWhenOpen>
           <p className={cn(well, "mt-2 ml-step-indent px-3 py-2.5 text-subtle select-text")}>
-            You can still see the whole chat, but the agent now works from a summary of earlier messages. This
-            didn’t change your files.
+            You can still see the whole chat. The agent now works from a summary, but can look up earlier
+            messages and images. This didn’t change your files.
           </p>
         </StepToggle>
       );
