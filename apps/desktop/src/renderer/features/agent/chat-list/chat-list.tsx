@@ -97,7 +97,7 @@ export const ChatList = ({ viewport, items: latest, repositoryName, pullRequests
     label: `${TITLE} actions`,
     items: (
       <>
-        <Menu.Item icon={CheckmarkCircle02Icon} onClick={() => selection.replace(ids)}>
+        <Menu.Item icon={CheckmarkCircle02Icon} onClick={selection.selectAll}>
           Select All
         </Menu.Item>
         <Menu.Separator />
