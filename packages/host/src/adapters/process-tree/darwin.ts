@@ -1,11 +1,11 @@
 import { type ChildProcess, execFile, spawn } from "node:child_process";
 import { setTimeout } from "node:timers/promises";
 import { promisify } from "node:util";
-import { EXIT_TIMEOUT_MS } from "#adapters/stop-process.ts";
+import { EXIT_TIMEOUT_MS, KILL_TIMEOUT_MS } from "#adapters/stop-process.ts";
 import type { ProcessTrees } from "./process-trees.ts";
 
-const KILL_TIMEOUT_MS = 2000;
-const LIST_TIMEOUT_MS = 2000;
+const LIST_TIMEOUT_MS = 10_000;
+const CHECK_TIMEOUT_MS = 2000;
 const POLL_INTERVAL_MS = 100;
 
 const STOP_GROUP_AT_EOF = `
@@ -30,16 +30,43 @@ const signalGroup = (group: number, signal: NodeJS.Signals | 0) => {
   }
 };
 
-const hasLiveMember = async (group: number) => {
-  try {
-    const { stdout } = await execute("/bin/ps", ["-axo", "pgid=,stat="], { timeout: LIST_TIMEOUT_MS });
-    return stdout.split("\n").some((line) => {
-      const [id, state] = line.trim().split(/\s+/);
-      return Number(id) === group && !state?.startsWith("Z");
+interface ListedProcess {
+  readonly pid: number;
+  readonly parent: number;
+  readonly group: number;
+  readonly isZombie: boolean;
+}
+
+const listProcesses = async (timeout: number) => {
+  const { stdout } = await execute("/bin/ps", ["-axo", "pid=,ppid=,pgid=,stat="], { timeout });
+  return stdout
+    .trim()
+    .split("\n")
+    .map((line): ListedProcess => {
+      const [pid, parent, group, state = ""] = line.trim().split(/\s+/);
+      return {
+        pid: Number(pid),
+        parent: Number(parent),
+        group: Number(group),
+        isZombie: state.startsWith("Z"),
+      };
     });
-  } catch {
-    return true;
-  }
+};
+
+const hasLiveMember = (id: number) =>
+  listProcesses(CHECK_TIMEOUT_MS).then(
+    (processes) => processes.some(({ group, isZombie }) => group === id && !isZombie),
+    () => true,
+  );
+
+const rootOf = (
+  pid: number,
+  processes: ReadonlyMap<number, ListedProcess>,
+  roots: ReadonlySet<number>,
+): number | undefined => {
+  const found = processes.get(pid);
+  if (!found || pid <= 1) return undefined;
+  return roots.has(found.group) ? found.group : rootOf(found.parent, processes, roots);
 };
 
 const isRunning = async (group: number) => {
@@ -104,5 +131,16 @@ export const darwinProcessTrees: ProcessTrees = {
     if (root.pid !== undefined) return { root, ...startGuard(root.pid) };
     const stopped = Promise.resolve(true);
     return { root, stop: () => stopped, stopped };
+  },
+  findRoots: async (roots) => {
+    const listed = await listProcesses(LIST_TIMEOUT_MS);
+    const processes = new Map(listed.map((each) => [each.pid, each]));
+    const sought = new Set(roots);
+    const found = new Map<number, number>();
+    for (const pid of processes.keys()) {
+      const root = rootOf(pid, processes, sought);
+      if (root !== undefined) found.set(pid, root);
+    }
+    return found;
   },
 };

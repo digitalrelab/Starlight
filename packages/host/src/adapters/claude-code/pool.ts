@@ -5,16 +5,24 @@ import { type Session, setupKey } from "./session.ts";
 const IDLE_MS = 10 * 60 * 1000;
 const MAX_PARKED = 3;
 
+const STILL_RUNNING =
+  "Starlight couldn't confirm that Claude Code stopped in this chat, so it can't continue yet. Try again in a moment.";
+
 interface Held<A> {
   readonly value: A;
   readonly timer: ReturnType<typeof setTimeout>;
+}
+
+interface Unstopped {
+  readonly session: Session;
+  stopping: Promise<boolean> | undefined;
 }
 
 export const makePool = (
   open: (resume: string | undefined, workspace: Option.Option<AgentWorkspace>) => Promise<Session>,
 ) => {
   const parked = new Map<string, Held<Session>>();
-  const stopping = new Map<string, Promise<void>>();
+  const unstopped = new Map<string, Unstopped>();
   let spare: Held<Promise<Session>> | undefined;
 
   const unpark = (id: string) => {
@@ -23,6 +31,21 @@ export const makePool = (
     clearTimeout(held.timer);
     parked.delete(id);
     return held.value;
+  };
+
+  const ensureStopped = async (id: string) => {
+    const held = unstopped.get(id);
+    if (!held) return;
+    held.stopping ??= held.session.stop().finally(() => {
+      held.stopping = undefined;
+    });
+    if (!(await held.stopping)) throw new Error(STILL_RUNNING);
+    if (unstopped.get(id) === held) unstopped.delete(id);
+  };
+
+  const stop = (id: string, session: Session) => {
+    unstopped.set(id, { session, stopping: undefined });
+    return ensureStopped(id);
   };
 
   const takeSpare = () => {
@@ -59,10 +82,10 @@ export const makePool = (
     prepare,
     acquire: async (resume: string | undefined, workspace: Option.Option<AgentWorkspace>) => {
       if (resume !== undefined) {
-        await stopping.get(resume);
+        await ensureStopped(resume);
         const session = unpark(resume);
         if (session?.setup === setupKey(workspace)) return session;
-        await session?.stop();
+        if (session) await stop(resume, session);
         return open(resume, workspace);
       }
       if (Option.isSome(workspace)) return open(undefined, workspace);
@@ -83,16 +106,12 @@ export const makePool = (
     },
     stop: (session: Session) => {
       const { id } = session;
-      const stopped = session.stop();
-      if (id === undefined) return;
-      stopping.set(id, stopped);
-      void stopped.finally(() => {
-        if (stopping.get(id) === stopped) stopping.delete(id);
-      });
+      const stopped = id === undefined ? session.stop() : stop(id, session);
+      void stopped.catch(() => {});
     },
-    release: async (id: string) => {
-      await unpark(id)?.stop();
-      await stopping.get(id);
+    release: (id: string) => {
+      const session = unpark(id);
+      return session ? stop(id, session) : ensureStopped(id);
     },
     closeIdle: () => {
       closeSpare();
