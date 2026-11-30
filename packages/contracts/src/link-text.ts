@@ -53,12 +53,12 @@ const replaceEach = <Found extends Pick<Link, "from" | "to">>(
 
 export const withoutLinks = (text: string) => replaceEach(text, linksIn(text), ({ label }) => label);
 
-export const withCountedMentions = (text: string) => {
+export const condenseLinks = (text: string) => {
   const mentions = linksIn(text).filter(
     ({ from, url }) => text[from - 1] !== "!" && linkTargetOf(url) !== undefined,
   );
   const groups = groupMentions(mentions, (from, to) => text.slice(from, to)).filter(
     ({ links }) => links.length > 1,
   );
-  return replaceEach(text, groups, ({ links }) => `${links.length} items`);
+  return withoutLinks(replaceEach(text, groups, ({ links }) => `${links.length} items`));
 };
