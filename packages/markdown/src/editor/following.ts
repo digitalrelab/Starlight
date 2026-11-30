@@ -1,6 +1,6 @@
 import { syntaxTree } from "@codemirror/language";
 import type { EditorState } from "@codemirror/state";
-import { type EditorView, keymap, ViewPlugin } from "@codemirror/view";
+import { type EditorView, ViewPlugin } from "@codemirror/view";
 import type { SyntaxNode } from "@lezer/common";
 import {
   autolinkTextOf,
@@ -56,21 +56,30 @@ const pointedDestination = (view: EditorView, { target, clientX: x, clientY: y }
 const followed = (view: EditorView, event: MouseEvent) =>
   event.button === 0 && modified(event) ? pointedDestination(view, event) : undefined;
 
-const followOnModClick = (follow: (url: string) => void) =>
+const focusedDestination = (view: EditorView, { target }: KeyboardEvent) => {
+  const hosted = target instanceof Element && hostedLinkAt(view.state, target);
+  return (hosted || selectedLinkOf(view))?.url;
+};
+
+export const followingLinks = (follow: (url: string) => void) =>
   ViewPlugin.define((view) => {
     const reveal = (event: KeyboardEvent) => view.dom.toggleAttribute(FOLLOWING, modified(event));
     const conceal = () => view.dom.removeAttribute(FOLLOWING);
     const press = (event: MouseEvent) => {
       if (followed(view, event) !== undefined) event.preventDefault();
     };
-    const click = (event: MouseEvent) => {
-      const url = followed(view, event);
+    const open = (event: Event, url: string | undefined) => {
       if (url === undefined) return;
       event.preventDefault();
       follow(url);
     };
+    const click = (event: MouseEvent) => open(event, followed(view, event));
+    const keydown = (event: KeyboardEvent) => {
+      if (event.key === "Enter" && modified(event)) open(event, focusedDestination(view, event));
+    };
     view.contentDOM.addEventListener("mousedown", press, true);
     view.contentDOM.addEventListener("click", click, true);
+    view.contentDOM.addEventListener("keydown", keydown, true);
     window.addEventListener("keydown", reveal);
     window.addEventListener("keyup", reveal);
     window.addEventListener("blur", conceal);
@@ -78,26 +87,10 @@ const followOnModClick = (follow: (url: string) => void) =>
       destroy: () => {
         view.contentDOM.removeEventListener("mousedown", press, true);
         view.contentDOM.removeEventListener("click", click, true);
+        view.contentDOM.removeEventListener("keydown", keydown, true);
         window.removeEventListener("keydown", reveal);
         window.removeEventListener("keyup", reveal);
         window.removeEventListener("blur", conceal);
       },
     };
   });
-
-const followOnModEnter = (follow: (url: string) => void) =>
-  keymap.of([
-    {
-      key: "Mod-Enter",
-      run: (view) => {
-        const link = selectedLinkOf(view);
-        if (link) follow(link.url);
-        return link !== undefined;
-      },
-    },
-  ]);
-
-export const followingLinks = (follow: (url: string) => void) => [
-  followOnModClick(follow),
-  followOnModEnter(follow),
-];

@@ -59,19 +59,12 @@ export const embedBlocks = (recognizes: (url: string) => boolean) => {
       EditorView.decorations.from(self, ({ blocks }) => blocks),
       EditorView.decorations.from(self, ({ previews }) => previews),
       EditorView.atomicRanges.of((view) => view.state.field(self).blocks),
+      selectedLinks.of(({ state }) => caretBlock(state, field)?.link),
       EditorView.editorAttributes.from(self, ({ hidesCaret }): Record<string, string> =>
         hidesCaret ? { "data-caret-hidden": "" } : {},
       ),
     ],
   });
 
-  const extension = [
-    field,
-    drawing,
-    embedEditing(field),
-    hosts.extension,
-    selectedLinks.of(({ state }) => caretBlock(state, field)?.link),
-  ];
-
-  return { extension, hosts: hosts.store };
+  return { extension: [field, drawing, embedEditing(field), hosts.extension], hosts: hosts.store };
 };
