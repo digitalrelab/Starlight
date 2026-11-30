@@ -10,7 +10,7 @@ const COPIED_MS = 2000;
 
 const glyphStyle = (shown: boolean) =>
   cn(
-    "col-start-1 row-start-1 transition-[opacity,scale] duration-150 motion-reduce:transition-none",
+    "col-start-1 row-start-1 transition-[opacity,scale] motion-reduce:transition-none",
     !shown && "scale-50 opacity-0",
   );
 
@@ -22,6 +22,7 @@ interface Props {
 
 export const CopyButton = ({ size, failure, copy }: Props) => {
   const [lastCopy, setLastCopy] = useState<object | null>(null);
+  const [hinting, setHinting] = useState(false);
   const copied = lastCopy !== null;
   const label = copied ? "Copied" : "Copy";
 
@@ -33,13 +34,16 @@ export const CopyButton = ({ size, failure, copy }: Props) => {
 
   const press = () =>
     copy().then(
-      () => setLastCopy({}),
+      () => {
+        setLastCopy({});
+        setHinting(false);
+      },
       (error: Error) => toastFailure(failure, error.message),
     );
 
   return (
     <>
-      <Tooltip label={label} closeOnClick={false}>
+      <Tooltip label={label} open={copied || hinting} onOpenChange={setHinting} closeOnClick={false}>
         <IconButton
           size={size}
           icon={

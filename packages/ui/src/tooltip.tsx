@@ -13,12 +13,21 @@ interface Props {
   readonly shortcut?: Shortcut | undefined;
   readonly side?: "top" | "right" | "bottom" | "left";
   readonly open?: boolean;
+  readonly onOpenChange?: (open: boolean) => void;
   readonly closeOnClick?: boolean;
   readonly children: ReactElement;
 }
 
-export const Tooltip = ({ label, shortcut, side = "top", open, closeOnClick, children }: Props) => (
-  <BaseTooltip.Root open={open}>
+export const Tooltip = ({
+  label,
+  shortcut,
+  side = "top",
+  open,
+  onOpenChange,
+  closeOnClick,
+  children,
+}: Props) => (
+  <BaseTooltip.Root open={open} onOpenChange={onOpenChange}>
     <BaseTooltip.Trigger closeOnClick={closeOnClick} render={children} />
     <BaseTooltip.Portal container={useFullscreenElement()}>
       <BaseTooltip.Positioner
