@@ -1,5 +1,6 @@
 import { Navigation03Icon, NoteAddIcon, QuoteDownIcon } from "@hugeicons-pro/core-stroke-rounded";
-import { quoteToReply } from "@starlight/markdown/editor";
+import type { Chat } from "@starlight/client";
+import { spacedQuote } from "@starlight/markdown/editor";
 import { FloatingBar, IconButton, OpenPopup, Separator, useShortcuts } from "@starlight/ui";
 import { useMutation } from "@tanstack/react-query";
 import type { RefObject } from "react";
@@ -42,19 +43,18 @@ const Actions = ({ onQuote, onAsk, onSave, onDismiss }: ActionsProps) => {
 };
 
 interface Props {
-  readonly chatId: string;
-  readonly projectId: string;
+  readonly chat: Chat;
   readonly transcript: RefObject<HTMLElement | null>;
   readonly onQuote: ((markdown: string) => void) | undefined;
 }
 
-export const SelectionBar = ({ chatId, projectId, transcript, onQuote }: Props) => {
+export const SelectionBar = ({ chat, transcript, onQuote }: Props) => {
   const { mutations } = useStarlight();
   const { bar, open, dismiss } = useSelectionBar(transcript);
   const openNewChat = useOpenNewChat();
   const toastSaved = useToastSaved();
   const { mutate: save } = useMutation({
-    ...mutations.saveChatNote(chatId),
+    ...mutations.saveChatNote(chat.id),
     onSuccess: (saved) => toastSaved(saved, "Saved to Notes"),
     meta: { failure: "Couldn’t save the note" },
   });
@@ -75,7 +75,7 @@ export const SelectionBar = ({ chatId, projectId, transcript, onQuote }: Props) 
     >
       <Actions
         onQuote={onQuote && (() => take(({ text }) => onQuote(text)))}
-        onAsk={() => take(({ text }) => openNewChat(projectId, quoteToReply(text)))}
+        onAsk={() => take(({ text }) => openNewChat(chat.projectId, spacedQuote(text)))}
         onSave={() => take(save)}
         onDismiss={dismiss}
       />
