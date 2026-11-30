@@ -7,11 +7,13 @@ import {
   UnsupportedChatImage,
 } from "@starlight/client";
 import { createStore, type Store, useStore } from "@starlight/store";
-import { convertImage, longestEdgeOf } from "#renderer/lib/convert-image.ts";
+import { convertImage, shrinkImage } from "#renderer/lib/convert-image.ts";
+import { mapConcurrently } from "#renderer/lib/map-concurrently.ts";
 import { defineRecords } from "#renderer/lib/records.ts";
 import { defineStoredFamily, json } from "#renderer/lib/storage.ts";
 
 const MAX_PASTED_MB = 50;
+const COPY_CONCURRENCY = 3;
 const SHRUNK = { type: "image/webp", quality: 0.9 };
 const SHRUNK_EDGE = 2048;
 const PREVIEW = { type: "image/webp", quality: 0.8 };
@@ -89,12 +91,8 @@ const contentOf = async (file: Blob) => {
 };
 
 const previewOf = async (content: Blob) => {
-  if ((await longestEdgeOf(content)) <= PREVIEW_EDGE) {
-    (await createImageBitmap(content)).close();
-    return null;
-  }
-  const preview = await convertImage(content, PREVIEW, PREVIEW_EDGE);
-  return preview.size <= MAX_PREVIEW_BYTES ? preview : null;
+  const preview = await shrinkImage(content, PREVIEW, PREVIEW_EDGE);
+  return preview && preview.size <= MAX_PREVIEW_BYTES ? preview : null;
 };
 
 const copyOf = async (file: Blob, draftId: string): Promise<SavedImage> => {
@@ -106,8 +104,7 @@ const copyOf = async (file: Blob, draftId: string): Promise<SavedImage> => {
 export const saveDraftImages = async (draft: DraftImageList, files: ReadonlyArray<Blob>) => {
   ensureAllowed(files, draft.images.get().length);
   await restored;
-  const added: Array<SavedImage> = [];
-  for (const file of files) added.push(await copyOf(file, draft.id));
+  const added = await mapConcurrently(files, COPY_CONCURRENCY, (file) => copyOf(file, draft.id));
   await saved.put(added);
   open(added);
   return added.map(({ id }) => id);

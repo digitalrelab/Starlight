@@ -1,32 +1,38 @@
-const measure = async (image: Blob) => {
-  const element = new Image();
-  element.src = URL.createObjectURL(image);
-  try {
-    await new Promise((resolve, reject) => {
-      element.onload = resolve;
-      element.onerror = reject;
-    });
-    return { width: element.naturalWidth, height: element.naturalHeight };
-  } finally {
-    URL.revokeObjectURL(element.src);
-  }
+import type { Conversion, ConversionRequest } from "./convert-image-worker.ts";
+
+type Reply = { readonly converted: Blob | null } | { readonly error: unknown };
+
+let shared: Worker | undefined;
+
+const openWorker = () => {
+  const worker = new Worker(new URL("./convert-image-worker.ts", import.meta.url), { type: "module" });
+  worker.addEventListener("error", () => {
+    shared = undefined;
+  });
+  return worker;
 };
 
-export const longestEdgeOf = async (image: Blob) => {
-  const { width, height } = await measure(image);
-  return Math.max(width, height);
-};
+const request = (conversion: Conversion) =>
+  new Promise<Blob | null>((resolve, reject) => {
+    const worker = (shared ??= openWorker());
+    const { port1, port2 } = new MessageChannel();
+    const finished = new AbortController();
+    const { signal } = finished;
+    worker.addEventListener("error", () => reject(new Error("Can’t convert this image.")), { signal });
+    port1.onmessage = ({ data }: MessageEvent<Reply>) => {
+      finished.abort();
+      port1.close();
+      if ("error" in data) reject(data.error);
+      else resolve(data.converted);
+    };
+    worker.postMessage({ ...conversion, port: port2 } satisfies ConversionRequest, [port2]);
+  });
+
+export const shrinkImage = (image: Blob, options: ImageEncodeOptions, maxEdge: number) =>
+  request({ image, options, maxEdge, onlyIfLarger: true });
 
 export const convertImage = async (image: Blob, options: ImageEncodeOptions, maxEdge = Infinity) => {
-  const { width, height } = await measure(image);
-  const scale = Math.min(1, maxEdge / Math.max(width, height));
-  const resizeWidth = Math.max(1, Math.round(width * scale));
-  const resizeHeight = Math.max(1, Math.round(height * scale));
-  const canvas = new OffscreenCanvas(resizeWidth, resizeHeight);
-  const context = canvas.getContext("bitmaprenderer");
-  if (!context) throw new Error("Can’t convert this image.");
-  context.transferFromImageBitmap(
-    await createImageBitmap(image, { resizeWidth, resizeHeight, resizeQuality: "high" }),
-  );
-  return canvas.convertToBlob(options);
+  const converted = await request({ image, options, maxEdge, onlyIfLarger: false });
+  if (!converted) throw new Error("Can’t convert this image.");
+  return converted;
 };
