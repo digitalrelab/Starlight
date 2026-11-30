@@ -66,7 +66,7 @@ export const Composer = ({
   const savedDelivery = useStore(enterDelivery);
   const delivery = prefersSteer ? "steer" : savedDelivery;
   const [generation, setGeneration] = useState(0);
-  const [focusRequest, setFocusRequest] = useState(0);
+  const [focusRequests, setFocusRequests] = useState(0);
   const [pending, setPending] = useState(false);
   const [adding, startAdding] = useTransition();
   const [viewedId, setViewedId] = useState<string | null>(null);
@@ -85,10 +85,10 @@ export const Composer = ({
   const blank = sentText === "" && imageIds.length === 0;
   const ready = images !== null && !blank && !pending && !adding;
 
-  const requestFocus = () => setFocusRequest((count) => count + 1);
+  const requestFocus = () => setFocusRequests((count) => count + 1);
   useEffect(() => {
-    if (focusRequest > 0) editor.current?.focusEnd();
-  }, [focusRequest]);
+    if (focusRequests > 0) editor.current?.focusEnd();
+  }, [focusRequests]);
 
   useImperativeHandle(
     ref,
