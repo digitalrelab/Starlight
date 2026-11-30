@@ -7,6 +7,7 @@ import {
   linkTargetOf,
   type ProjectId,
   relativeUrlOf,
+  type StartedStep,
   type StepTitle,
   type StepVerb,
 } from "@starlight/contracts";
@@ -60,7 +61,7 @@ const STRICT = { onExcessProperty: "error" } as const;
 type Use<A> = (
   chat: AgentChat,
   input: A,
-  stepId: string | null,
+  step: StartedStep | null,
 ) => Effect.Effect<AgentToolResult, { readonly message: string }>;
 
 export const defineTool = <A>(
@@ -76,9 +77,9 @@ export const defineTool = <A>(
     name,
     description,
     parameters: Schema.toJsonSchemaDocument(input, STRICT).schema,
-    call: (chat: AgentChat, raw: unknown, stepId: string | null) =>
+    call: (chat: AgentChat, raw: unknown, step: StartedStep | null) =>
       decode(raw).pipe(
-        Effect.flatMap((decoded) => use(chat, decoded, stepId)),
+        Effect.flatMap((decoded) => use(chat, decoded, step)),
         Effect.catch((error) => Effect.succeed(text(error.message, true))),
       ),
     step: (chat: AgentChat, raw: unknown) =>

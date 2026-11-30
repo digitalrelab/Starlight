@@ -56,7 +56,7 @@ export class AgentWorkspaces extends Context.Service<
             gitDirectories,
             separate: copyIdOf(chat) !== null,
             unrestricted: access === "full",
-            approve: (action, stepId) => untilClosed(approvals.request(chat.id, action, stepId)),
+            approve: (action, step) => untilClosed(approvals.request(chat.id, action, step)),
             approveSandboxed: (command) =>
               untilClosed(approvals.requestUnprompted(chat.id, command, "SandboxedCommand")),
           });

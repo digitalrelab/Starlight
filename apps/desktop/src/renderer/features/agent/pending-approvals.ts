@@ -6,5 +6,5 @@ export const PendingApprovals = createContext<ReadonlyArray<Approval>>([]);
 
 export const useIsWaiting = () => {
   const approvals = use(PendingApprovals);
-  return (step: Step) => isRunning(step) && approvals.some(({ stepId }) => stepId === step.id);
+  return (step: Step) => isRunning(step) && approvals.some((approval) => approval.step?.id === step.id);
 };

@@ -7,6 +7,7 @@ import { EntryRef, FileId, ProjectId, SubagentId } from "./ids.ts";
 import { PagePart, StoredPage } from "./page.ts";
 import { AgentProcess, ProcessEnded } from "./process.ts";
 import { RepositoryHead } from "./repository.ts";
+import { StartedStep } from "./step.ts";
 
 export const ChatId = Schema.String.pipe(Schema.brand("ChatId"));
 export type ChatId = typeof ChatId.Type;
@@ -129,9 +130,7 @@ export const CompactionPart = Schema.TaggedStruct("Compaction", {
 });
 export type CompactionPart = typeof CompactionPart.Type;
 
-const startedBy = Schema.optionalKey(SubagentId);
-
-const subagent = { id: SubagentId, title: Schema.String, startedBy };
+const subagent = { ...StartedStep.fields, id: SubagentId, title: Schema.String };
 
 export const SubagentOutcome = Schema.Literals(["done", "failed", "stopped"]);
 export type SubagentOutcome = typeof SubagentOutcome.Type;
@@ -140,12 +139,11 @@ export const MessagePart = Schema.Union([
   Schema.TaggedStruct("Text", { text: Schema.String }),
   Schema.TaggedStruct("Thinking", { text: Schema.String }),
   Schema.TaggedStruct("Tool", {
-    id: Schema.String,
+    ...StartedStep.fields,
     title: Schema.Union([StepTitle, LegacyStepTitle]),
     action: Schema.optionalKey(StepKind),
     status: Schema.Literals(["running", "done", "failed"]),
     edits: Schema.optionalKey(Schema.Array(EditedFile)),
-    startedBy,
   }),
   Schema.TaggedStruct("Subagent", {
     ...subagent,
@@ -190,10 +188,9 @@ export const DraftChange = Schema.Union([
   Schema.TaggedStruct("ThinkingStarted", {}),
   Schema.TaggedStruct("ThinkingAppended", { text: Schema.String }),
   Schema.TaggedStruct("ToolStarted", {
-    id: Schema.String,
+    ...StartedStep.fields,
     title: StepTitle,
     action: Schema.optionalKey(StepKind),
-    startedBy,
   }),
   Schema.TaggedStruct("ToolFinished", {
     id: Schema.String,

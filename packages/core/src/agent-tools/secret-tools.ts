@@ -24,13 +24,13 @@ export const makeSecretTools = Effect.gen(function* () {
         ...SecretRequest.fields,
       }),
       (_chat, { command }) => Effect.succeed(commandTitle(command, true)),
-      (chat, { command, reason, secrets, ...input }, stepId) =>
+      (chat, { command, reason, secrets, ...input }, step) =>
         Effect.gen(function* () {
           const directory = yield* directoryFor(chat, input.directory);
           const granted = yield* approvals.requestSecrets(
             chat.id,
             { _tag: "SecretCommand", command, directory, reason, secrets },
-            stepId,
+            step,
           );
           if (Option.isNone(granted)) return yield* refused;
           const env = granted.value;
