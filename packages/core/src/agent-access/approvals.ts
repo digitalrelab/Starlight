@@ -11,6 +11,7 @@ import {
   type RequestedAction,
   type SecretCommand,
   type SecretValues,
+  type StartedStep,
 } from "@starlight/contracts";
 import {
   Array as Arr,
@@ -79,7 +80,11 @@ export class Approvals extends Context.Service<
   {
     readonly access: Effect.Effect<AgentAccess>;
     readonly setAccess: (access: AgentAccess) => Effect.Effect<AgentAccess>;
-    readonly request: (chatId: ChatId, action: AgentAction, stepId: string | null) => Effect.Effect<boolean>;
+    readonly request: (
+      chatId: ChatId,
+      action: AgentAction,
+      step: StartedStep | null,
+    ) => Effect.Effect<boolean>;
     readonly requestUnprompted: (
       chatId: ChatId,
       command: AgentCommand,
@@ -88,14 +93,14 @@ export class Approvals extends Context.Service<
     readonly requestSecrets: (
       chatId: ChatId,
       action: SecretCommand,
-      stepId: string | null,
+      step: StartedStep | null,
     ) => Effect.Effect<Option.Option<ShellCommand["env"]>>;
     readonly answer: (
       chatId: ChatId,
       approvalId: string,
       answer: ApprovalAnswer,
     ) => Effect.Effect<void, never, CurrentActor>;
-    readonly declineAll: (chatId: ChatId) => Effect.Effect<boolean, never, CurrentActor>;
+    readonly declineMainAgent: (chatId: ChatId) => Effect.Effect<boolean, never, CurrentActor>;
     readonly provideSecrets: (
       chatId: ChatId,
       approvalId: string,
@@ -164,14 +169,14 @@ export class Approvals extends Context.Service<
       const ask = Effect.fn("Approvals.ask")(function* (
         chatId: ChatId,
         action: RequestedAction,
-        stepId: string | null,
+        step: StartedStep | null,
       ) {
         const found = yield* chats.find(chatId);
         if (Option.isNone(found)) return Option.none();
         const { chat } = found.value;
         const approval: Approval = {
           id: yield* ids.next,
-          stepId,
+          step,
           action: previewOf(action),
           automatic: yield* isAutomatic(chat, action),
         };
@@ -232,7 +237,7 @@ export class Approvals extends Context.Service<
             Effect.tap(reconsider),
             Effect.uninterruptible,
           ),
-        request: (chatId, action, stepId) => Effect.map(ask(chatId, action, stepId), Option.isSome),
+        request: (chatId, action, step) => Effect.map(ask(chatId, action, step), Option.isSome),
         requestUnprompted: Effect.fn("Approvals.requestUnprompted")(function* (chatId, command, kind) {
           const found = yield* chats.find(chatId);
           if (Option.isNone(found)) return false;
@@ -240,9 +245,9 @@ export class Approvals extends Context.Service<
           yield* recordRequest(found.value.chat, command, allowed, kind);
           return allowed;
         }),
-        requestSecrets: (chatId, action, stepId) =>
+        requestSecrets: (chatId, action, step) =>
           Effect.map(
-            ask(chatId, action, stepId),
+            ask(chatId, action, step),
             Option.map((values) =>
               Object.fromEntries(Arr.zipWith(action.secrets, values, ({ name }, value) => [name, value])),
             ),
@@ -253,8 +258,11 @@ export class Approvals extends Context.Service<
           if (pending.approval.action._tag === "SecretCommand" && answer !== "deny") return;
           yield* respond(pending, answer);
         }),
-        declineAll: Effect.fn("Approvals.declineAll")(function* (chatId) {
-          const declined = yield* Effect.forEach(inChat(chatId), (pending) => respond(pending, "deny"));
+        declineMainAgent: Effect.fn("Approvals.declineMainAgent")(function* (chatId) {
+          const fromMainAgent = inChat(chatId).filter(
+            ({ approval }) => approval.step?.startedBy === undefined,
+          );
+          const declined = yield* Effect.forEach(fromMainAgent, (pending) => respond(pending, "deny"));
           return declined.some(Boolean);
         }),
         provideSecrets: Effect.fn("Approvals.provideSecrets")(function* (chatId, approvalId, secrets) {

@@ -2,6 +2,7 @@ import { syntaxTree } from "@codemirror/language";
 import {
   EditorSelection,
   type EditorState,
+  Prec,
   RangeSetBuilder,
   type SelectionRange,
   type TransactionSpec,
@@ -212,6 +213,12 @@ export const mentionChips = (
     return link ? new Chip(single, link, selected) : new Chip(group, placed.links, selected);
   };
 
+  const showCard = (view: EditorView, link: PlacedLink | undefined) => {
+    if (!card || !link) return false;
+    card.show(view, link, findSelectedChip);
+    return true;
+  };
+
   class Chips {
     placed: ReadonlyArray<Placed>;
     decorations: DecorationSet;
@@ -258,8 +265,7 @@ export const mentionChips = (
       const placed = this.pressed(event);
       if (!placed) return;
       event.preventDefault();
-      const link = soleLink(placed);
-      if (link) card?.show(this.view, link, findSelectedChip);
+      showCard(this.view, soleLink(placed));
     };
   }
 
@@ -284,20 +290,23 @@ export const mentionChips = (
       return true;
     };
 
+  const selectedLink = (view: EditorView) => {
+    const placed = chipSpanning(view, view.state.selection.main);
+    return placed && soleLink(placed);
+  };
+
   const extension = [
     plugin,
     hosts.extension,
     card?.extension ?? [],
+    Prec.high(keymap.of([{ key: "Enter", run: (view) => showCard(view, selectedLink(view)) }])),
     keymap.of([
       { key: "ArrowLeft", run: selectCrossed(Direction.RTL) },
       { key: "ArrowRight", run: selectCrossed(Direction.LTR) },
       { mac: "Ctrl-b", run: selectCrossed(Direction.RTL) },
       { mac: "Ctrl-f", run: selectCrossed(Direction.LTR) },
     ]),
-    selectedLinks.of((view) => {
-      const placed = chipSpanning(view, view.state.selection.main);
-      return placed && soleLink(placed);
-    }),
+    selectedLinks.of(selectedLink),
   ];
 
   return { extension, hosts: hosts.store, groups: groups.store };
