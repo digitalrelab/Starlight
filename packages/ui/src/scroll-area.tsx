@@ -1,5 +1,5 @@
 import { ScrollArea as BaseScrollArea } from "@base-ui/react";
-import type { ComponentProps, CSSProperties, ReactNode, Ref } from "react";
+import type { ComponentProps, CSSProperties, ReactNode } from "react";
 import { cn } from "cn";
 
 const SCROLLBARS = {
@@ -10,12 +10,12 @@ const SCROLLBARS = {
 type Axis = keyof typeof SCROLLBARS;
 
 const AXES = {
-  vertical: { fade: "scroll-fade-y", content: { minWidth: 0 }, scrollbars: ["vertical"] },
-  horizontal: { fade: "scroll-fade-x", content: undefined, scrollbars: ["horizontal"] },
-  both: { fade: "scroll-fade-y", content: undefined, scrollbars: ["vertical", "horizontal"] },
+  vertical: { fade: "scroll-fade-y", minWidth: 0, scrollbars: ["vertical"] },
+  horizontal: { fade: "scroll-fade-x", minWidth: "fit-content", scrollbars: ["horizontal"] },
+  both: { fade: "scroll-fade-y", minWidth: "fit-content", scrollbars: ["vertical", "horizontal"] },
 } satisfies Record<
   string,
-  { fade: string; content: CSSProperties | undefined; scrollbars: ReadonlyArray<Axis> }
+  { fade: string; minWidth: CSSProperties["minWidth"]; scrollbars: ReadonlyArray<Axis> }
 >;
 
 export interface ScrollAreaProps extends Omit<ComponentProps<typeof BaseScrollArea.Viewport>, "className"> {
@@ -23,18 +23,24 @@ export interface ScrollAreaProps extends Omit<ComponentProps<typeof BaseScrollAr
   readonly className?: string;
   readonly viewportClassName?: string;
   readonly contentClassName?: string;
-  readonly contentRef?: Ref<HTMLDivElement>;
+  readonly observeContent?: boolean;
   readonly fade?: boolean;
   readonly fadeInset?: number;
   readonly footer?: ReactNode;
 }
+
+export const ScrollAreaContentObserver = () => (
+  <div className="pointer-events-none absolute inset-0">
+    <BaseScrollArea.Content className="size-full" />
+  </div>
+);
 
 export const ScrollArea = ({
   orientation = "vertical",
   className,
   viewportClassName,
   contentClassName,
-  contentRef,
+  observeContent = true,
   fade = true,
   fadeInset,
   footer,
@@ -42,6 +48,7 @@ export const ScrollArea = ({
   ...props
 }: ScrollAreaProps) => {
   const axis = AXES[orientation];
+  const Content = observeContent ? BaseScrollArea.Content : "div";
   return (
     <BaseScrollArea.Root className={cn("relative flex min-h-0 flex-col", className)}>
       <BaseScrollArea.Viewport
@@ -51,9 +58,9 @@ export const ScrollArea = ({
         }
         {...props}
       >
-        <BaseScrollArea.Content ref={contentRef} className={contentClassName} style={axis.content}>
+        <Content className={contentClassName} style={{ minWidth: axis.minWidth }}>
           {children}
-        </BaseScrollArea.Content>
+        </Content>
       </BaseScrollArea.Viewport>
       {footer}
       {axis.scrollbars.map((scrolled) => (
