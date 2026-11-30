@@ -1,7 +1,5 @@
 import {
-  baseName,
   type Comparison,
-  type ComparisonBase,
   ComparisonFailed,
   type EntryRef,
   type FileDiff,
@@ -9,7 +7,8 @@ import {
 } from "@starlight/contracts";
 import { Context, Duration, Effect, Layer, Option, PubSub, RcMap, Stream } from "effect";
 import { keepRunning } from "./keep-running.ts";
-import { type GitError, type ProjectCopy, ProjectStore } from "./ports.ts";
+import { MergedPullRequests } from "./merged-pull-requests.ts";
+import { type ComparisonOrigin, type GitError, ProjectStore } from "./ports.ts";
 import { refreshed } from "./refreshed.ts";
 import { type ReadableRepository, Repositories } from "./repositories.ts";
 
@@ -22,23 +21,14 @@ interface Target {
   readonly directory: EntryRef;
 }
 
-type Bases = ReadonlyMap<string, ComparisonBase>;
-
-const basesOf = ({ base, start }: ProjectCopy): Bases => {
-  const bases = new Map<string, ComparisonBase>();
-  if (base !== null) bases.set(base, { _tag: "Branch", name: baseName(base) });
-  return bases.set(start, { _tag: "Start" });
-};
-
 const reasonOf = (error: GitError) =>
   error._tag === "SettingsBlocked" ? "Git needs your OK to use this repository’s settings." : error.message;
 
-const compare = (repository: ReadableRepository, bases: Bases) =>
-  repository.compare([...bases.keys()], MAX_LISTED_FILES).pipe(
-    Effect.map(({ base, files, ...found }): Comparison => ({
+const compare = (repository: ReadableRepository, origin: ComparisonOrigin | null) =>
+  repository.compare(origin, MAX_LISTED_FILES).pipe(
+    Effect.map(({ files, ...found }): Comparison => ({
       _tag: "Ready",
       ...found,
-      base: bases.get(base) ?? { _tag: "Head" },
       files: files.map((file) => ({ ...file, ref: repository.refOf(file.path) })),
     })),
     Effect.catch((error) => Effect.succeed<Comparison>({ _tag: "Failed", message: reasonOf(error) })),
@@ -60,16 +50,30 @@ export class Comparisons extends Context.Service<
     Effect.gen(function* () {
       const repositories = yield* Repositories;
       const store = yield* ProjectStore;
+      const mergedPullRequests = yield* MergedPullRequests;
 
       const observe = ({ projectId, directory }: Target) =>
         Stream.unwrap(
           Effect.map(store.findCopy(projectId), (copy) => {
-            const bases: Bases = Option.match(copy, { onNone: () => new Map(), onSome: basesOf });
+            const findOrigin = Option.match(copy, {
+              onNone: () => Effect.succeed<ComparisonOrigin | null>(null),
+              onSome: ({ base, start }) =>
+                Effect.map(mergedPullRequests.list(projectId), (merged): ComparisonOrigin | null => ({
+                  base,
+                  start,
+                  merged,
+                })),
+            });
             return repositories.follow(projectId, directory).pipe(
               Stream.switchMap(
                 Option.match({
                   onNone: (): Stream.Stream<Comparison | null> => Stream.make(null),
-                  onSome: (repository) => refreshed(repository.updates, compare(repository, bases), MIN_REST),
+                  onSome: (repository) =>
+                    refreshed(
+                      Stream.merge(repository.updates, mergedPullRequests.changes(projectId)),
+                      Effect.flatMap(findOrigin, (origin) => compare(repository, origin)),
+                      MIN_REST,
+                    ),
                 }),
               ),
             );

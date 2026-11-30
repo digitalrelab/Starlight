@@ -33,6 +33,7 @@ import { keepRunning } from "./keep-running.ts";
 import {
   AuditLog,
   type Commit,
+  type ComparisonOrigin,
   CurrentActor,
   type FoundChange,
   type FoundChanges,
@@ -92,7 +93,10 @@ export interface ReadableRepository extends ProjectRepository {
   readonly head: Effect.Effect<RepositoryHead | null>;
   readonly updates: Stream.Stream<unknown, SourceUnavailable>;
   readonly changes: (limit: number) => Effect.Effect<FoundChanges, GitError>;
-  readonly compare: (bases: ReadonlyArray<string>, limit: number) => Effect.Effect<FoundComparison, GitError>;
+  readonly compare: (
+    origin: ComparisonOrigin | null,
+    limit: number,
+  ) => Effect.Effect<FoundComparison, GitError>;
   readonly compareFile: (file: EntryRef, from: string) => Effect.Effect<FileDiff, GitError>;
   readonly diff: (ref: EntryRef, commit: string | null) => Effect.Effect<string, GitError>;
   readonly log: (ref: EntryRef, limit: number) => Effect.Effect<ReadonlyArray<Commit>, GitError>;
@@ -269,8 +273,8 @@ export class Repositories extends Context.Service<
           ),
           changes: (limit) =>
             withAllowed((allowed) => repositories.changes(repository, allowed, scope, limit)),
-          compare: (bases, limit) =>
-            withAllowed((allowed) => repositories.compare(repository, allowed, scope, bases, limit)),
+          compare: (origin, limit) =>
+            withAllowed((allowed) => repositories.compare(repository, allowed, scope, origin, limit)),
           compareFile: (file, from) =>
             withAllowed((allowed) => repositories.compareFile(repository, allowed, file.id, from)),
           diff: (ref, commit) =>

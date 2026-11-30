@@ -669,4 +669,17 @@ export const migrations = Migrator.fromRecord({
     const sql = yield* SqlClient.SqlClient;
     yield* sql`ALTER TABLE worktrees ADD COLUMN base TEXT`;
   }),
+  "0046_merged_pull_requests": Effect.gen(function* () {
+    const sql = yield* SqlClient.SqlClient;
+    yield* sql`
+      CREATE TABLE merged_pull_requests (
+        worktree_id TEXT NOT NULL REFERENCES worktrees (project_id) ON DELETE CASCADE,
+        number INTEGER NOT NULL,
+        branch TEXT NOT NULL,
+        target TEXT NOT NULL,
+        commits TEXT NOT NULL,
+        PRIMARY KEY (worktree_id, number)
+      ) WITHOUT ROWID
+    `;
+  }),
 });

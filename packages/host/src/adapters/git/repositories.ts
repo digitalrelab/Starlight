@@ -18,10 +18,12 @@ import { kindOf } from "#adapters/fs/kind-of.ts";
 import { readRange } from "#adapters/fs/read-range.ts";
 import { inPath, PATCH } from "./arguments.ts";
 import { parseChanges } from "./changes.ts";
-import { compare, compareFile, type RunGit } from "./compare.ts";
+import { compare, compareFile } from "./compare.ts";
 import { findExecutable } from "./executable.ts";
 import { GIT_LIMITS } from "./limits.ts";
+import type { RunGit } from "./run-git.ts";
 import { LIST_SETTINGS, unsafeSettings } from "./settings.ts";
+import { LIST_REFS, parseRefs, trunksIn } from "./trunks.ts";
 
 const POINTER_LIMIT = 4096;
 const HEAD_LOG_LIMIT = 256 * 1024;
@@ -61,20 +63,7 @@ const SHOW = ["show", "--format=", "--no-show-signature", "--diff-merges=first-p
 const FIELD = "\x1f";
 const LOG = ["log", "--no-show-signature", "--no-patch", "--no-color", "--format=%h%x1f%an%x1f%aI%x1f%s"];
 
-const BASES = [
-  "for-each-ref",
-  "--sort=-committerdate",
-  "--format=%(refname)%00%(symref)",
-  "refs/heads",
-  "refs/remotes",
-];
-const REMOTE_HEAD = "refs/remotes/origin/HEAD";
-const COMMON_BASES = [
-  "refs/remotes/origin/main",
-  "refs/remotes/origin/master",
-  "refs/heads/main",
-  "refs/heads/master",
-];
+const BASES = [...LIST_REFS, "refs/heads", "refs/remotes"];
 const REMOTE_BRANCH = /^refs\/remotes\/([^/]+)\/(.+)$/;
 const FETCH = [
   "fetch",
@@ -289,8 +278,8 @@ export const makeGitRepositories = Effect.fnUntraced(function* (
         ...(commit === null ? DIFF : [...SHOW, `${commit}^{commit}`]),
         ...inPath(repository, path),
       ]),
-    compare: (repository, allowed, scope, bases, limit) =>
-      Effect.flatMap(prepare(repository, allowed), (git) => compare(git, repository, scope, bases, limit)),
+    compare: (repository, allowed, scope, origin, limit) =>
+      Effect.flatMap(prepare(repository, allowed), (git) => compare(git, repository, scope, origin, limit)),
     compareFile: (repository, allowed, file, from) =>
       Effect.flatMap(prepare(repository, allowed), (git) => compareFile(git, repository, file, from)),
     log: (repository, allowed, path, limit) =>
@@ -306,15 +295,11 @@ export const makeGitRepositories = Effect.fnUntraced(function* (
             }),
       ),
     bases: Effect.fnUntraced(function* (repository, allowed) {
-      const refs = (yield* run(repository, allowed, BASES))
-        .split("\n")
-        .filter((line) => line !== "")
-        .map((line) => line.split("\0"));
-      const bases = refs.flatMap(([name = "", target]) => (target === "" ? [name] : []));
+      const refs = parseRefs(yield* run(repository, allowed, BASES));
+      const bases = refs.flatMap(({ name, target }) => (target === "" ? [name] : []));
       const head = yield* Effect.promise(() => headOf(repository).catch(() => null));
       const recommended = [
-        refs.find(([name]) => name === REMOTE_HEAD)?.[1],
-        ...COMMON_BASES,
+        ...trunksIn(refs),
         head?._tag === "Branch" ? `refs/heads/${head.name}` : undefined,
         bases[0],
       ].find((base) => base !== undefined && bases.includes(base));

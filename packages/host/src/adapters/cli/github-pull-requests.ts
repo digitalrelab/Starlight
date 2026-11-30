@@ -14,7 +14,7 @@ const REPOSITORY =
 const FOUND = `
   fragment found on PullRequestConnection {
     nodes {
-      number url state updatedAt isDraft isCrossRepository mergeable mergeStateStatus reviewDecision
+      number url state baseRefName updatedAt isDraft isCrossRepository mergeable mergeStateStatus reviewDecision
       statusCheckRollup { state }
       commits(last: 50) { nodes { commit { oid } } }
     }
@@ -25,6 +25,7 @@ const PullRequestNode = Schema.Struct({
   number: Schema.Number,
   url: Schema.String,
   state: Schema.Literals(["OPEN", "CLOSED", "MERGED"]),
+  baseRefName: Schema.String,
   updatedAt: Schema.String,
   isDraft: Schema.Boolean,
   isCrossRepository: Schema.Boolean,
@@ -83,7 +84,16 @@ const stateOf = ({ state, isDraft }: typeof PullRequestNode.Type) => {
 };
 
 const toFound = (branch: string, node: typeof PullRequestNode.Type, now: number): FoundPullRequest => {
-  const { number, url, mergeable, mergeStateStatus, reviewDecision, statusCheckRollup, commits } = node;
+  const {
+    number,
+    url,
+    baseRefName,
+    mergeable,
+    mergeStateStatus,
+    reviewDecision,
+    statusCheckRollup,
+    commits,
+  } = node;
   const state = stateOf(node);
   const checks = statusCheckRollup?.state;
   const checksMayStart = checks === undefined && now - Date.parse(node.updatedAt) < CHECKS_START_MS;
@@ -93,6 +103,7 @@ const toFound = (branch: string, node: typeof PullRequestNode.Type, now: number)
   const mergeAllowed = mergeStateStatus === "CLEAN" || mergeStateStatus === "HAS_HOOKS";
   return {
     branch,
+    target: baseRefName,
     number,
     url,
     state,

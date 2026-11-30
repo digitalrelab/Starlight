@@ -14,6 +14,7 @@ import {
 import { Array as Arr, Context, Duration, Effect, Layer, Option, Stream } from "effect";
 import { Chats } from "./chats.ts";
 import { CopyHeads } from "./copy-heads.ts";
+import { MergedPullRequests } from "./merged-pull-requests.ts";
 import { type FoundPullRequest, PullRequestHost } from "./ports.ts";
 import { Repositories } from "./repositories.ts";
 import { Worktrees } from "./worktrees.ts";
@@ -25,6 +26,7 @@ const CHAT_CONCURRENCY = 8;
 
 interface ChatBranches {
   readonly chatId: ChatId;
+  readonly copyId: ProjectId;
   readonly repository: EntryRef;
   readonly branches: ReadonlyArray<string>;
 }
@@ -35,7 +37,7 @@ const pullRequestFor = (
 ): ReadonlyArray<PullRequest> => {
   const found = newestFirst.find(isOpenPullRequest) ?? newestFirst[0];
   if (!found) return [];
-  const { commits, notices, ...pullRequest } = found;
+  const { commits, notices, target: _, ...pullRequest } = found;
   const includesTip = tip !== undefined && commits.includes(tip);
   if (!isOpenPullRequest(found)) return includesTip ? [{ ...pullRequest, notice: null }] : [];
   const notice = NOTICES_BY_URGENCY.find((each) => notices[each] && (each !== "ready" || includesTip));
@@ -58,20 +60,21 @@ export class PullRequests extends Context.Service<
       const worktrees = yield* Worktrees;
       const repositories = yield* Repositories;
       const host = yield* PullRequestHost;
+      const mergedPullRequests = yield* MergedPullRequests;
 
       const branchesOf = Effect.fnUntraced(function* (chat: ChatSummary) {
         const { id: chatId, head } = chat;
         const copyId = copyIdOf(chat);
         const copy = copyId === null ? Option.none() : yield* worktrees.find(copyId);
         if (Option.isNone(copy)) return [];
-        const { repository, folder } = copy.value;
+        const { projectId, repository, folder } = copy.value;
         const opened = yield* repositories.open(folder);
         const recent = Option.isSome(opened)
           ? yield* opened.value.driver.recentBranches(opened.value.repository)
           : [];
         const current = head?._tag === "Branch" ? [head.name] : [];
         const branches = Arr.dedupe([...current, ...recent]).slice(0, CHAT_BRANCH_LIMIT);
-        return [{ chatId, repository, branches }];
+        return [{ chatId, copyId: projectId, repository, branches }];
       });
 
       const listIn = Effect.fnUntraced(
@@ -84,6 +87,16 @@ export class PullRequests extends Context.Service<
           const { driver, repository, allowed } = opened.value;
           const found = yield* host.find(yield* driver.remoteUrl(repository, allowed), allBranches);
           if (found.length === 0) return [];
+          const merged = found.filter(({ state }) => state === "merged");
+          yield* Effect.forEach(
+            chatBranches,
+            ({ copyId, branches }) =>
+              mergedPullRequests.record(
+                copyId,
+                merged.filter(({ branch }) => branches.includes(branch)),
+              ),
+            { discard: true },
+          );
           const tips = yield* driver.branchTips(repository, allowed, allBranches);
           const foundByBranch = Map.groupBy(found, ({ branch }) => branch);
           return chatBranches.flatMap(({ chatId, branches }) =>
