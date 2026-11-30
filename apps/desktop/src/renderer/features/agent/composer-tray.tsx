@@ -1,4 +1,4 @@
-import { cn } from "@starlight/ui";
+import { cn, GLIDE_MS } from "@starlight/ui";
 import {
   createContext,
   type ReactNode,
@@ -11,7 +11,7 @@ import {
   useState,
 } from "react";
 import { flushSync } from "react-dom";
-import { glide, GLIDE_MS } from "#renderer/lib/glide.ts";
+import { glide } from "#renderer/lib/glide.ts";
 
 const TopContext = createContext<RefObject<HTMLDivElement | null> | null>(null);
 

@@ -3,6 +3,7 @@ import {
   AgentProviders,
   ChatImages,
   Chats,
+  ChatTitles,
   CurrentActor,
   Entries,
   EntrySearch,
@@ -32,6 +33,7 @@ const HandlersLive = HostRpcs.toLayer(
     const agentProviders = yield* AgentProviders;
     const chatImages = yield* ChatImages;
     const chats = yield* Chats;
+    const chatTitles = yield* ChatTitles;
     const ignoreRules = yield* IgnoreRules;
     const links = yield* Links;
     const references = yield* References;
@@ -110,6 +112,8 @@ const HandlersLive = HostRpcs.toLayer(
       StartChat: ({ projectId, prompt, model, base }) => chats.start(projectId, prompt, model, base),
       GetAgentAccess: () => chats.access,
       SetAgentAccess: ({ access }) => chats.setAccess(access),
+      GetChatNaming: () => chatTitles.naming,
+      SetChatNaming: ({ naming }) => chatTitles.setNaming(naming),
       AnswerApproval: ({ chatId, approvalId, answer }) => chats.answerApproval(chatId, approvalId, answer),
       ProvideSecrets: ({ chatId, approvalId, secrets }) => chats.provideSecrets(chatId, approvalId, secrets),
       SendMessage: ({ chatId, prompt, model, steer }) => chats.send(chatId, prompt, model, steer),

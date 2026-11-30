@@ -20,6 +20,12 @@ export const Chat = Schema.Struct({
 });
 export type Chat = typeof Chat.Type;
 
+export const ChatNaming = Schema.Struct({
+  enabled: Schema.Boolean,
+  model: Schema.NullOr(Schema.Struct({ provider: AgentProviderId, model: ModelId })),
+});
+export type ChatNaming = typeof ChatNaming.Type;
+
 export const copyIdOf = ({ projectId, workingProjectId }: Chat) =>
   workingProjectId === projectId ? null : workingProjectId;
 
@@ -59,10 +65,11 @@ export type ChatPrompt = typeof ChatPrompt.Type;
 
 const INLINE_LINK = /\[((?:\\.|[^[\]\\])*)\]\([^)\s]*\)/g;
 
+export const withoutLinks = (text: string) =>
+  text.replace(INLINE_LINK, (_, label: string) => label.replace(/\\(.)/g, "$1"));
+
 export const promptTitle = (text: string, imageCount: number) => {
-  const line = (text.trim().split("\n", 1)[0] ?? "").replace(INLINE_LINK, (_, label: string) =>
-    label.replace(/\\(.)/g, "$1"),
-  );
+  const line = withoutLinks(text.trim().split("\n", 1)[0] ?? "");
   if (line !== "" || imageCount === 0) return line;
   return imageCount === 1 ? "Image" : "Images";
 };
@@ -233,6 +240,7 @@ export type ChatDetail = typeof ChatDetail.Type;
 
 export const ChatEvent = Schema.Union([
   Schema.TaggedStruct("Snapshot", { detail: ChatDetail }),
+  Schema.TaggedStruct("TitleChanged", { title: Schema.String }),
   Schema.TaggedStruct("DraftStarted", { messages: Schema.Array(ChatMessage), draft: Draft }),
   Schema.TaggedStruct("DraftChanged", {
     id: Schema.String,

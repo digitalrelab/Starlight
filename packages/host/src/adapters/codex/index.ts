@@ -17,8 +17,16 @@ import { answerApprovals, commandAction, editAction, editsOf, webLookupOf } from
 import { baseInstructionsFor } from "./base-instructions.ts";
 import { type Connection, findExecutable, makeConnector, perConnection } from "./connection.ts";
 import { inputOf } from "./content.ts";
-import { type Permissions, permissionsFor } from "./permissions.ts";
-import { type Model, type Notification, type Reply, RequestRefused, turnIdOf } from "./protocol.ts";
+import { makeGenerate } from "./generate.ts";
+import { ensureProfile, type Permissions, permissionsFor } from "./permissions.ts";
+import {
+  failureOf,
+  type Model,
+  type Notification,
+  type Reply,
+  RequestRefused,
+  turnIdOf,
+} from "./protocol.ts";
 import { answerToolCalls, dynamicToolsOf } from "./tools.ts";
 import { makeUsage } from "./usage.ts";
 
@@ -26,12 +34,11 @@ const decodeChannel = Schema.decodeUnknownSync(
   Schema.fromJsonString(Schema.Struct({ tag_name: Schema.String })),
 );
 
-const FILE_ACCESS_NOT_BLOCKED =
-  "Starlight couldn't block Codex's access to your files, so it didn't send your message.";
-
 const IMAGE_LIMIT_REACHED = "You've reached your Codex image limit.";
 
 const IMAGE_FAILED = "Codex couldn't generate this image.";
+
+const LIGHT_FAMILY = "luna";
 
 const VERSIONED_SLUG = /^gpt-([\d.]+)-(.+)$/;
 
@@ -63,7 +70,10 @@ const listModels = perConnection(async ({ server }) => {
   return models.filter((model) => !model.hidden);
 });
 
-type FinishedItem = Extract<Notification, { readonly method: "item/completed" }>["params"]["item"];
+type FinishedItem = Exclude<
+  Extract<Notification, { readonly method: "item/completed" }>["params"]["item"],
+  { readonly type: "agentMessage" }
+>;
 
 const finishedEventOf = (item: FinishedItem): AgentTurnEvent => {
   const { id } = item;
@@ -144,18 +154,16 @@ export const makeCodexDriver = (workingDirectory: string): AgentProviderDriver =
       await connection.server.request("thread/unsubscribe", { threadId: session.value });
     }
     const params = { ...thread, model: model.model, baseInstructions };
-    const { thread: opened, activePermissionProfile } = await (Option.isSome(session)
+    const opened = await (Option.isSome(session)
       ? connection.server.request("thread/resume", {
           ...params,
           threadId: session.value,
           excludeTurns: true,
         })
       : connection.server.request("thread/start", { ...params, dynamicTools: dynamicToolsOf(toolkit) }));
-    if (profile !== null && activePermissionProfile?.id !== profile) {
-      throw new Error(FILE_ACCESS_NOT_BLOCKED);
-    }
-    connection.threads.set(opened.id, setup);
-    return opened.id;
+    ensureProfile(profile, opened);
+    connection.threads.set(opened.thread.id, setup);
+    return opened.thread.id;
   };
 
   const effortOf = async (connection: Connection, model: ModelChoice) =>
@@ -215,6 +223,7 @@ export const makeCodexDriver = (workingDirectory: string): AgentProviderDriver =
             label: effortLabel(reasoningEffort),
           })),
           legacy: isLegacy(model, models),
+          light: lineOf(model.model)?.family === LIGHT_FAMILY,
         })),
       ),
       Effect.orElseSucceed((): ReadonlyArray<AgentModel> => []),
@@ -232,6 +241,7 @@ export const makeCodexDriver = (workingDirectory: string): AgentProviderDriver =
         catch: asError,
       }),
     canLimitReplies: false,
+    generate: makeGenerate(connect, workingDirectory),
     respond: ({ prompt, session, model, toolkit, workspace, nextSteer }) =>
       Stream.callback<AgentTurnEvent, AgentTurnFailed>((queue) =>
         Effect.gen(function* () {
@@ -308,7 +318,8 @@ export const makeCodexDriver = (workingDirectory: string): AgentProviderDriver =
                 }
               }
               case "item/completed":
-                return offer(finishedEventOf(params.item));
+                if (params.item.type !== "agentMessage") offer(finishedEventOf(params.item));
+                return;
               case "error":
                 if (params.willRetry) return;
                 finished = true;
@@ -316,7 +327,7 @@ export const makeCodexDriver = (workingDirectory: string): AgentProviderDriver =
               case "turn/completed":
                 finished = true;
                 if (params.turn.status === "completed") return Queue.endUnsafe(queue);
-                return fail(params.turn.error?.message ?? "Codex could not reply.");
+                return fail(failureOf(params.turn));
               case "fault":
                 return fail(params.message);
             }

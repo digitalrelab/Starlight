@@ -13,7 +13,7 @@ const EDIT_INSTRUCTIONS =
   "You can change the project's files with your own tools and run commands. Some changes and commands need the user's OK. If the user refuses one, don't try to do the same thing another way: ask what they want instead.";
 
 const SEPARATE_INSTRUCTIONS =
-  "This chat works in a separate Git worktree, with its own branch, so it doesn't affect the user's copy of the project. Only change files and run commands in this chat's folders, never in the original repository or its other worktrees. The worktree doesn't have the user's uncommitted changes or ignored files, so its dependencies may need installing.";
+  "This chat works in a separate Git worktree, with its own branch, so it doesn't affect the user's copy of the project. Only change files and run commands in this chat's folders, never in the original repository or its other worktrees. The worktree doesn't have the user's uncommitted changes or ignored files, so its dependencies may need installing. Starlight may rename the branch early in the chat, so check its current name before you use it.";
 
 export const agentInstructionsFor = (workspace: Option.Option<AgentWorkspace>) =>
   [

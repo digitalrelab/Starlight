@@ -38,8 +38,12 @@ export const AgentModel = Schema.Struct({
   name: Schema.String,
   efforts: Schema.Array(AgentEffort),
   legacy: Schema.Boolean,
+  light: Schema.Boolean,
 });
 export type AgentModel = typeof AgentModel.Type;
+
+export const lightModelIn = (models: ReadonlyArray<AgentModel>) =>
+  models.find(({ legacy, light }) => light && !legacy);
 
 export const ModelChoice = Schema.Struct({
   provider: AgentProviderId,

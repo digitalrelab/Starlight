@@ -8,6 +8,7 @@ import type {
   AgentProviderStatus,
   AgentUsage,
   ChatMessage,
+  ChatNaming,
   ChatSummary,
   SettledChatStatus,
   StepTitle,
@@ -23,6 +24,7 @@ import type {
   FilterScope,
   FilterSort,
   ModelChoice,
+  ModelId,
   EntryRef,
   Hunk,
   GitHubDeviceCode,
@@ -265,6 +267,12 @@ export interface RepositoryDriver {
     allowed: ReadonlyArray<GitSetting>,
     worktree: { readonly id: string; readonly branch: string; readonly base: string },
   ) => Effect.Effect<{ readonly folder: EntryId; readonly start: string }, GitError>;
+  readonly renameUnpublishedBranch: (
+    worktree: LocatedRepository,
+    allowed: ReadonlyArray<GitSetting>,
+    branch: string,
+    names: ReadonlyArray<string>,
+  ) => Effect.Effect<Option.Option<string>, GitError>;
   readonly hasUnsavedWork: (
     worktree: LocatedRepository,
     allowed: ReadonlyArray<GitSetting>,
@@ -442,6 +450,7 @@ export class ProjectStore extends Context.Service<
       worktree: Worktree,
     ) => Effect.Effect<ProjectCopy>;
     readonly findCopy: (id: ProjectId) => Effect.Effect<Option.Option<ProjectCopy>>;
+    readonly setBranch: (copy: ProjectId, branch: string) => Effect.Effect<void>;
     readonly rename: (id: ProjectId, name: string) => Effect.Effect<void>;
     readonly setIcon: (id: ProjectId, icon: ProjectIcon) => Effect.Effect<void>;
     readonly remove: (id: ProjectId) => Effect.Effect<void>;
@@ -628,6 +637,14 @@ export class AgentTurnFailed extends Data.TaggedError("AgentTurnFailed")<{ reado
     new AgentTurnFailed({ message: cause instanceof Error ? cause.message : String(cause) });
 }
 
+export interface AgentGeneration {
+  readonly model: ModelId;
+  readonly effort: string | null;
+  readonly instructions: string;
+  readonly prompt: string;
+  readonly schema: JsonSchema.JsonSchema;
+}
+
 export interface AgentProviderDriver {
   readonly name: string;
   readonly status: Effect.Effect<AgentProviderStatus>;
@@ -642,6 +659,7 @@ export interface AgentProviderDriver {
   readonly release: (session: string) => Effect.Effect<void>;
   readonly forget: (session: string) => Effect.Effect<void, Error>;
   readonly canLimitReplies: boolean;
+  readonly generate: (generation: AgentGeneration) => Effect.Effect<unknown, Error>;
   readonly respond: (input: AgentTurnInput) => Stream.Stream<AgentTurnEvent, AgentTurnFailed>;
 }
 
@@ -652,6 +670,10 @@ export class AgentProviderDrivers extends Context.Service<
 
 export class AgentAccessStore extends Context.Service<AgentAccessStore, SettingStore<AgentAccess>>()(
   "@starlight/core/AgentAccessStore",
+) {}
+
+export class ChatNamingStore extends Context.Service<ChatNamingStore, SettingStore<ChatNaming>>()(
+  "@starlight/core/ChatNamingStore",
 ) {}
 
 export type ReadyChat = Chat & { readonly workingProjectId: ProjectId };
@@ -701,6 +723,7 @@ export class ChatStore extends Context.Service<
     readonly saveSession: (id: ChatId, session: string) => Effect.Effect<void>;
     readonly saveModel: (id: ChatId, model: ModelChoice) => Effect.Effect<void>;
     readonly rename: (id: ChatId, title: string) => Effect.Effect<void>;
+    readonly replaceTitle: (id: ChatId, previous: string, title: string) => Effect.Effect<boolean>;
     readonly remove: (id: ChatId) => Effect.Effect<void>;
   }
 >()("@starlight/core/ChatStore") {}

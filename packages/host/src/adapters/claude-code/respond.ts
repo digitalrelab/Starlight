@@ -7,6 +7,7 @@ import {
 } from "@starlight/core";
 import { Deferred, Effect, Exit, Option, Stream } from "effect";
 import type { Pool } from "./pool.ts";
+import { failureOf } from "./result.ts";
 import type { SessionMessage } from "./session.ts";
 import { actionOf, editsOf, webLookupOf } from "./actions.ts";
 import { toolNameOf } from "./tools.ts";
@@ -75,8 +76,7 @@ const toEvents = (
     );
   }
   if (message.type !== "result" || (message.subtype === "success" && !message.is_error)) return Stream.empty;
-  const reason = message.subtype === "success" ? message.result : message.errors.join("\n");
-  return Stream.fail(new AgentTurnFailed({ message: reason || "Claude Code could not reply." }));
+  return Stream.fail(new AgentTurnFailed({ message: failureOf(message) }));
 };
 
 export const respond =
