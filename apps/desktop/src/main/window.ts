@@ -3,6 +3,7 @@ import { BrowserWindow, nativeTheme, shell } from "electron";
 import { Channel } from "#shared/channels.ts";
 import { watchMenu } from "./menu.ts";
 import { guardUnload } from "./unload-guard.ts";
+import { followZoom, MIN_WINDOW, TRAFFIC_LIGHTS } from "./zoom.ts";
 
 const EXTERNAL_URL = /^(?:https?|mailto):/i;
 const READY_TIMEOUT_MS = 5000;
@@ -15,11 +16,11 @@ export const createWindow = () => {
     windowStatePersistence: true,
     width: 1200,
     height: 780,
-    minWidth: 720,
-    minHeight: 480,
+    minWidth: MIN_WINDOW.width,
+    minHeight: MIN_WINDOW.height,
     show: false,
     titleBarStyle: "hiddenInset",
-    trafficLightPosition: { x: 14, y: 13 },
+    trafficLightPosition: TRAFFIC_LIGHTS,
     backgroundColor: backgroundColor(),
     webPreferences: {
       preload: join(import.meta.dirname, "../preload/index.cjs"),
@@ -51,6 +52,7 @@ export const createWindow = () => {
   });
   watchMenu(window);
   guardUnload(window);
+  followZoom(window);
 
   const devUrl = process.env["ELECTRON_RENDERER_URL"];
   if (devUrl) void window.loadURL(devUrl);

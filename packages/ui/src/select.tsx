@@ -45,7 +45,9 @@ const Popup = ({ children }: { readonly children: ReactNode }) => (
   <BaseSelect.Portal container={useFullscreenElement()}>
     <BaseSelect.Positioner render={renderScopedPositioner} className="z-overlay outline-none">
       <BaseSelect.Popup className={cn(popupSurface, "min-w-(--anchor-width) p-1.5")}>
-        <BaseSelect.List>{children}</BaseSelect.List>
+        <BaseSelect.List className="max-h-[calc(var(--available-height)_-_0.75rem)] overflow-y-auto">
+          {children}
+        </BaseSelect.List>
       </BaseSelect.Popup>
     </BaseSelect.Positioner>
   </BaseSelect.Portal>

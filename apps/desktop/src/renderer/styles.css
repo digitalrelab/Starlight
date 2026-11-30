@@ -7,7 +7,7 @@
 @source "./";
 
 @theme {
-  --spacing-titlebar: calc(2.75rem / var(--interface-zoom, 1));
+  --spacing-titlebar: var(--titlebar-height, 2.75rem);
   --spacing-traffic-lights: calc(5rem / var(--interface-zoom, 1));
   --spacing-step-icon: 0.875rem;
   --spacing-step-indent: 1.5rem;
