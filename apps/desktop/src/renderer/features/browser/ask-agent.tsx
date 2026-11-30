@@ -1,0 +1,32 @@
+import { Navigation03Icon } from "@hugeicons-pro/core-stroke-rounded";
+import type { Entry } from "@starlight/client";
+import { Menu } from "@starlight/ui";
+import { useSuspenseQuery } from "@tanstack/react-query";
+import { createContext, use } from "react";
+import type { TrailOf } from "#renderer/features/files/contents.ts";
+import { entryMention } from "#renderer/features/references/entry-mention.ts";
+import { useStarlight } from "#renderer/lib/context.ts";
+
+export const AskAgentContext = createContext<((projectId: string, text: string) => void) | null>(null);
+
+interface Props {
+  readonly projectId: string;
+  readonly trailOf: TrailOf;
+  readonly readEntries: () => ReadonlyArray<Entry>;
+}
+
+export const AskAgentMenuItem = ({ projectId, trailOf, readEntries }: Props) => {
+  const { queries } = useStarlight();
+  const { data: project } = useSuspenseQuery(queries.project(projectId));
+  const askAgent = use(AskAgentContext);
+  if (!askAgent) throw new Error("Ask Agent needs an AskAgentContext.");
+  const ask = () => {
+    const mentions = readEntries().map((entry) => `${entryMention(project, trailOf(entry), entry)} `);
+    askAgent(projectId, mentions.join(""));
+  };
+  return (
+    <Menu.Item icon={Navigation03Icon} onClick={ask}>
+      Ask Agent
+    </Menu.Item>
+  );
+};

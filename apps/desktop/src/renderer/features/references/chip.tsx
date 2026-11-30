@@ -1,8 +1,29 @@
 import { cn } from "@starlight/ui";
 import { Link, type LinkOptions } from "@tanstack/react-router";
-import type { MouseEvent, ReactNode } from "react";
+import { createContext, type MouseEvent, type ReactNode, use } from "react";
 
 export const CHIP_ICON_SIZE = 14;
+
+interface ChipList {
+  readonly onOpen: () => void;
+}
+
+export const ChipListContext = createContext<ChipList | null>(null);
+
+const LOOKS = {
+  chip: {
+    base: "inline-flex items-baseline gap-1 rounded-md px-1.5 align-baseline no-underline focus-ring [&>:is(svg,img)]:self-center",
+    resolved: "bg-neutral text-default highlighted:bg-neutral-hovered",
+    unresolved: "bg-neutral-subtle text-subtlest",
+  },
+  row: {
+    base: "flex min-w-0 flex-1 items-center gap-2 rounded-md px-2 text-left no-underline focus-ring",
+    resolved: "text-default highlighted:bg-neutral-subtle-hovered",
+    unresolved: "text-subtlest",
+  },
+};
+
+export const chipStyle = cn(LOOKS.chip.base, LOOKS.chip.resolved);
 
 export interface ChipProps {
   readonly icon: ReactNode;
@@ -13,22 +34,26 @@ export interface ChipProps {
 }
 
 export const Chip = ({ icon, label, link, unresolved, onClick }: ChipProps) => {
+  const list = use(ChipListContext);
+  const style = list ? LOOKS.row : LOOKS.chip;
   const props = {
     title: unresolved,
-    className: cn(
-      "inline-flex items-baseline gap-1 rounded-md px-1.5 align-baseline no-underline focus-ring [&>:is(svg,img)]:self-center",
-      unresolved
-        ? "bg-neutral-subtle text-subtlest"
-        : "bg-neutral text-default highlighted:bg-neutral-hovered",
-    ),
-    onClick,
+    className: cn(style.base, unresolved ? style.unresolved : style.resolved),
     children: (
       <>
         {icon}
-        {label}
+        {list ? <span className="truncate">{label}</span> : label}
       </>
     ),
   };
-  if (link) return <Link {...link} {...props} />;
-  return onClick ? <button type="button" {...props} /> : <span {...props} />;
+  if (!link && !onClick) return <span {...props} />;
+  const open = (event: MouseEvent) => {
+    onClick?.(event);
+    list?.onOpen();
+  };
+  return link ? (
+    <Link {...link} {...props} onClick={open} />
+  ) : (
+    <button type="button" {...props} onClick={open} />
+  );
 };

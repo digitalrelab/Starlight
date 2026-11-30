@@ -1,16 +1,18 @@
 import { Delete02Icon, GitPullRequestIcon, PencilEdit02Icon } from "@hugeicons-pro/core-stroke-rounded";
-import { type Chat, chatReference, type PullRequest } from "@starlight/client";
+import { type Chat, chatReference } from "@starlight/client";
 import { Menu } from "@starlight/ui";
 import { FavoriteMenuItem } from "#renderer/features/favorites/favorite-controls.tsx";
 import { useConfirmDeleteChats } from "./delete-chats.tsx";
+import { useChatPullRequest } from "./use-chat-pull-request.ts";
 
 interface Props {
   readonly chat: Chat;
-  readonly pullRequest?: PullRequest | undefined;
   readonly onRename: () => void;
 }
 
-export const ChatMenuItems = ({ chat: { id, projectId, title }, pullRequest, onRename }: Props) => {
+export const ChatMenuItems = ({ chat, onRename }: Props) => {
+  const { id, projectId, title } = chat;
+  const pullRequest = useChatPullRequest(chat);
   const confirmDelete = useConfirmDeleteChats();
   return (
     <>

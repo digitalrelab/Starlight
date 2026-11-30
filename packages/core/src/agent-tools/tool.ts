@@ -9,6 +9,7 @@ import {
   type StepTitle,
   type StepVerb,
 } from "@starlight/contracts";
+import { markdownLink } from "@starlight/markdown-syntax";
 import { Data, Effect, type Option, Schema } from "effect";
 import type { AgentToolResult } from "#ports.ts";
 
@@ -33,8 +34,6 @@ export const plain = (value: string) =>
     .replace(/[!-/:-@[-`{-~]/g, "\\$&");
 
 export const phrase = (verb: StepVerb, object: string): StepTitle => ({ _tag: "Phrase", verb, object });
-
-export const markdownLink = (label: string, url: string) => `[${label.replace(/[[\]\\]/g, "\\$&")}](${url})`;
 
 export const linkTo = (name: string, path: string) => markdownLink(name, relativeUrlOf(path));
 

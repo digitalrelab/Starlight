@@ -3,7 +3,7 @@ import type { EntryRef, Repository } from "@starlight/client";
 import { Icon, Popover, PopoverContent, PopoverTrigger } from "@starlight/ui";
 import { useState } from "react";
 import { formatNumber } from "#renderer/lib/format.ts";
-import { headLabel } from "./head-label.ts";
+import { headName } from "./head.ts";
 import { RepositoryDetails } from "./repository-details.tsx";
 import { useRepository } from "./use-repository.ts";
 
@@ -13,9 +13,9 @@ interface Props {
 }
 
 const labelOf = (repository: Repository) => {
-  const { name, status } = repository;
+  const { name, head, status } = repository;
   const changed = status._tag === "Checked" && status.total > 0 && `${formatNumber(status.total)} changed`;
-  return [name, headLabel(repository), changed].filter(Boolean).join(" · ");
+  return [name, head && headName(head), changed].filter(Boolean).join(" · ");
 };
 
 export const RepositoryButton = ({ projectId, directory }: Props) => {

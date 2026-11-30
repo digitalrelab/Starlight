@@ -32,7 +32,7 @@ export const createEmbedHosts = (actionsOf: ActionsOf) => {
       const host = links.store.get().find(({ element }) => element === target);
       const [box] = borderBoxSize;
       if (!host || !box) continue;
-      if (target.hasChildNodes()) heights.set(host.link.url, box.blockSize);
+      if (target.hasChildNodes()) heights.set(host.content.url, box.blockSize);
       EditorView.findFromDOM(host.element)?.requestMeasure();
     }
   });
