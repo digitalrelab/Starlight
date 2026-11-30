@@ -52,6 +52,7 @@ import { EntryRef, FileId, ProjectId, SourceKey } from "./ids.ts";
 import { IgnorePattern } from "./ignore.ts";
 import { FileDetails, FileSource, FileVersion, Media, MediaUpdate } from "./media.ts";
 import { PropertyKey, PropertyValue } from "./property.ts";
+import { PullRequest, PullRequestsUnavailable } from "./pull-request.ts";
 import { GitSetting, ProjectRepository, Repository, RepositoryId } from "./repository.ts";
 import { EntryMatch, ReferenceMatch, SearchQuery } from "./search.ts";
 import { UpdateChanges, UpdaterState } from "./update.ts";
@@ -270,6 +271,15 @@ export class HostRpcs extends RpcGroup.make(
     payload: { projectId: ProjectId },
     success: Schema.Array(ProjectRepository),
     error: ProjectNotFound,
+  }),
+  Rpc.make("ListPullRequests", {
+    payload: { projectId: ProjectId },
+    success: Schema.Array(PullRequest),
+    error: PullRequestsUnavailable,
+  }),
+  Rpc.make("WatchPullRequests", {
+    success: Schema.Void,
+    stream: true,
   }),
   Rpc.make("GetWorktreeOptions", {
     payload: { projectId: ProjectId },

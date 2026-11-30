@@ -75,6 +75,12 @@ interface FoundRepository {
   readonly limitedTo: string | null;
 }
 
+export interface OpenedRepository {
+  readonly driver: RepositoryDriver;
+  readonly repository: LocatedRepository;
+  readonly allowed: ReadonlyArray<GitSetting>;
+}
+
 export interface ReadableRepository extends ProjectRepository {
   readonly gitDirectory: EntryId;
   readonly contains: (ref: EntryRef) => boolean;
@@ -110,6 +116,7 @@ export class Repositories extends Context.Service<
   Repositories,
   {
     readonly watch: (projectId: ProjectId, directory: EntryRef) => Stream.Stream<Repository | null>;
+    readonly open: (root: EntryRef) => Effect.Effect<Option.Option<OpenedRepository>>;
     readonly watchHead: (folder: EntryRef) => Stream.Stream<RepositoryHead | null>;
     readonly list: (
       projectId: ProjectId,
@@ -347,6 +354,14 @@ export class Repositories extends Context.Service<
               );
             }),
           ).pipe(Stream.catch(() => Stream.make(null))),
+        open: Effect.fnUntraced(function* ({ source, id }) {
+          const driver = drivers.get(source);
+          if (!driver) return Option.none();
+          const found = yield* driver.find(id, (root) => root === id);
+          if (Option.isNone(found)) return Option.none();
+          const repository = found.value;
+          return Option.some({ driver, repository, allowed: yield* store.allowed(repository.id) });
+        }),
         watchHead: (folder) =>
           Stream.unwrap(
             Effect.gen(function* () {
