@@ -8,7 +8,7 @@ export const isUndismissedCrash = ({ status, dismissed }: AgentProcess) =>
 export const isShownServer = (process: AgentProcess) =>
   process.kind === "server" && (isLive(process) || isUndismissedCrash(process));
 
-export const oldestServers = (processes: ReadonlyArray<AgentProcess>) =>
+export const serversByStart = (processes: ReadonlyArray<AgentProcess>) =>
   processes
     .filter(({ kind }) => kind === "server")
     .toSorted((a, b) => a.startedAt - b.startedAt || a.id.localeCompare(b.id));
