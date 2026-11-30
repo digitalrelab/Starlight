@@ -5,7 +5,7 @@ import {
   NOTICES_BY_URGENCY,
 } from "@starlight/client";
 
-export interface ChatPullRequests {
+interface ChatPullRequests {
   readonly current: ChatPullRequest | undefined;
   readonly others: ReadonlyArray<ChatPullRequest>;
 }

@@ -63,7 +63,7 @@ export class PullRequests extends Context.Service<
         const { id: chatId, head } = chat;
         const copyId = copyIdOf(chat);
         const copy = copyId === null ? Option.none() : yield* worktrees.find(copyId);
-        if (Option.isNone(copy)) return Option.none<ChatBranches>();
+        if (Option.isNone(copy)) return [];
         const { repository, folder } = copy.value;
         const opened = yield* repositories.open(folder);
         const committed = Option.isSome(opened)
@@ -71,7 +71,7 @@ export class PullRequests extends Context.Service<
           : [];
         const checkedOut = head?._tag === "Branch" ? [head.name] : [];
         const branches = Arr.dedupe([...checkedOut, ...committed]).slice(0, CHAT_BRANCH_LIMIT);
-        return Option.some<ChatBranches>({ chatId, repository, branches });
+        return [{ chatId, repository, branches }];
       });
 
       const listIn = Effect.fnUntraced(
@@ -104,9 +104,7 @@ export class PullRequests extends Context.Service<
           const chatBranches = yield* Effect.forEach(chatsInProject, branchesOf, {
             concurrency: CHAT_CONCURRENCY,
           });
-          const byRepository = Map.groupBy(Arr.getSomes(chatBranches), ({ repository }) =>
-            entryKey(repository),
-          );
+          const byRepository = Map.groupBy(chatBranches.flat(), ({ repository }) => entryKey(repository));
           const listed = yield* Effect.forEach(byRepository.values(), listIn);
           return listed.flat();
         }),
