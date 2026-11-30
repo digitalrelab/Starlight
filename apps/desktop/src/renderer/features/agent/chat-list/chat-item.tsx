@@ -62,7 +62,7 @@ export const ChatItem = ({ chat, age, idleIcon, repositoryName, pullRequest, row
     );
   }
 
-  const items = <ChatMenuItems chat={chat} pullRequest={pullRequest} onRename={() => setRenaming(true)} />;
+  const items = <ChatMenuItems chat={chat} onRename={() => setRenaming(true)} />;
 
   return (
     <NavItem
