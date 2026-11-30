@@ -1,6 +1,6 @@
 import { Prec, StateEffect, StateField } from "@codemirror/state";
 import { EditorView, keymap, type Tooltip } from "@codemirror/view";
-import { type HostedLink, linkFollower, type PlacedLink } from "./hosted-links.ts";
+import { type HostedLink, linkFollowers, type PlacedLink } from "./hosted-links.ts";
 import { type ActivePopup, type FindAnchor, popupAbove, publishPopup } from "./popup.ts";
 
 const SELECTION_RING = 2;
@@ -40,8 +40,9 @@ export const createMentionCard = () => {
 
   const open = (view: EditorView) => {
     const card = view.state.field(field);
-    const follow = view.state.facet(linkFollower);
+    const [follow] = view.state.facet(linkFollowers);
     if (!card || !follow) return false;
+    view.contentDOM.blur();
     follow(card.link.url);
     return true;
   };

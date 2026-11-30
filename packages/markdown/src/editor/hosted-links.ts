@@ -24,11 +24,7 @@ export type Hosts<Content> = ReadableStore<ReadonlyArray<Host<Content>>>;
 
 const linkHosts = Facet.define<Hosts<HostedLink>>();
 
-type FollowLink = (url: string) => void;
-
-export const linkFollower = Facet.define<FollowLink, FollowLink | undefined>({
-  combine: ([follow]) => follow,
-});
+export const linkFollowers = Facet.define<(url: string) => void>();
 
 export const selectedLinks = Facet.define<(view: EditorView) => HostedLink | undefined>();
 
