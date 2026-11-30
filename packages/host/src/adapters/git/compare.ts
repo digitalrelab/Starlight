@@ -1,4 +1,5 @@
 import { lstat } from "node:fs/promises";
+import { devNull } from "node:os";
 import { join, relative } from "node:path";
 import type { EntryId } from "@starlight/contracts";
 import type { FoundComparison, LocatedRepository, RepositoryFailed } from "@starlight/core";
@@ -36,7 +37,7 @@ const findStart = Effect.fnUntraced(function* (git: RunGit, bases: ReadonlyArray
     if (Option.isSome(found)) return { base, from: found.value.trim() };
   }
   const head = yield* Effect.option(git(["rev-parse", "--verify", "--quiet", "HEAD^{commit}"]));
-  const from = Option.isSome(head) ? head.value : yield* git(["hash-object", "-t", "tree", "/dev/null"]);
+  const from = Option.isSome(head) ? head.value : yield* git(["hash-object", "-t", "tree", devNull]);
   return { base: null, from: from.trim() };
 });
 
