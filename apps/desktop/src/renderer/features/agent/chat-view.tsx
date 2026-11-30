@@ -1,4 +1,4 @@
-import { findContextFull } from "@starlight/client";
+import { findContextFull, findInterrupted } from "@starlight/client";
 import { MediaPlayer } from "@starlight/media-player";
 import { useMutation, useSuspenseQuery } from "@tanstack/react-query";
 import { useNavigate } from "@tanstack/react-router";
@@ -45,6 +45,8 @@ export const ChatView = ({ chatId, item }: Props) => {
 
   const [dismissedAt, setDismissedAt] = useState<string | null>(null);
   const fullAt = detail.draft === null ? (findContextFull(detail.messages)?.id ?? null) : null;
+  const canContinue = detail.draft === null && detail.chat.workingProjectId !== null;
+  const interruptedAt = canContinue ? (findInterrupted(detail.messages)?.id ?? null) : null;
   const freshOffer = fullAt === dismissedAt ? null : fullAt;
 
   const navigate = useNavigate();
@@ -77,6 +79,7 @@ export const ChatView = ({ chatId, item }: Props) => {
                 queue={detail.queue}
                 fullAt={fullAt}
                 offersFresh={freshOffer !== null}
+                interruptedAt={interruptedAt}
                 insetClassName={insetClassName}
                 footer={
                   <div className="chat-column pb-6">

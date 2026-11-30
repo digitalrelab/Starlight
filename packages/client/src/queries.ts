@@ -41,6 +41,7 @@ import {
   type Reference,
   type SearchQuery,
   type SourceKey,
+  type DepartureState,
   type UpdaterState,
   type ValueQuery,
 } from "@starlight/contracts";
@@ -107,6 +108,17 @@ const untilNextReset = (usage: ReadonlyArray<AgentProviderUsage> | undefined) =>
 const chatKey = ["chat"] as const;
 
 export const ADDING_FILES = ["addingFiles"] as const;
+
+const latestQuery = <State>(key: string, watch: () => Promise<AsyncIterable<State>>) =>
+  queryOptions({
+    queryKey: [key],
+    queryFn: streamedQuery<State, State | null>({
+      streamFn: watch,
+      reducer: (_, state) => state,
+      initialValue: null,
+    }),
+    staleTime: Infinity,
+  });
 
 const createQueries = (client: StarlightClient) => ({
   projects: () => queryOptions({ queryKey: ["projects"], queryFn: () => client.projects.list() }),
@@ -386,16 +398,9 @@ const createQueries = (client: StarlightClient) => ({
       refetchOnWindowFocus: true,
     }),
 
-  updater: () =>
-    queryOptions({
-      queryKey: ["updater"],
-      queryFn: streamedQuery<UpdaterState, UpdaterState | null>({
-        streamFn: () => client.updates.watch(),
-        reducer: (_, state) => state,
-        initialValue: null,
-      }),
-      staleTime: Infinity,
-    }),
+  updater: () => latestQuery<UpdaterState>("updater", client.updates.watch),
+
+  departure: () => latestQuery<DepartureState>("departure", client.departure.watch),
 
   updateChanges: (since: string) =>
     queryOptions({
@@ -491,7 +496,12 @@ const createMutations = (
 
   downloadUpdate: () => mutationOptions({ mutationFn: () => client.updates.download() }),
 
-  installUpdate: () => mutationOptions({ mutationFn: () => client.updates.install() }),
+  restartToUpdate: () =>
+    mutationOptions({
+      mutationFn: ({ wait }: { readonly wait: boolean }) => client.updates.restart(wait),
+    }),
+
+  cancelDeparture: () => mutationOptions({ mutationFn: () => client.departure.cancel() }),
 
   startChat: () =>
     mutationOptions({
@@ -555,6 +565,9 @@ const createMutations = (
   resumeQueue: () => mutationOptions({ mutationFn: (chatId: string) => client.chats.resumeQueue(chatId) }),
 
   retrySetup: () => mutationOptions({ mutationFn: (chatId: string) => client.chats.retrySetup(chatId) }),
+
+  continueReply: () =>
+    mutationOptions({ mutationFn: (chatId: string) => client.chats.continueReply(chatId) }),
 
   continueFresh: () =>
     mutationOptions({ mutationFn: (chatId: string) => client.chats.continueFresh(chatId) }),

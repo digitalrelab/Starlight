@@ -43,6 +43,8 @@ export const messageText = (parts: ReadonlyArray<MessagePart>) => {
           return part.status === "done" ? ["[Continued with fresh context]"] : [];
         case "Stopped":
           return ["[Stopped]"];
+        case "Interrupted":
+          return ["[Interrupted when Starlight closed]"];
         case "Failed":
           return [`[Failed: ${part.message}]`];
         case "Subagent":
