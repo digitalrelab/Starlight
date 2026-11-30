@@ -120,14 +120,14 @@ class Chip<Content> extends WidgetType {
 const placedIn = (
   view: EditorView,
   recognizes: (url: string) => boolean,
-  group: GroupLinks | undefined,
+  groupLinks: GroupLinks | undefined,
 ): ReadonlyArray<Placed> => {
   const { state } = view;
   const placed: Array<PlacedLink> = [];
   for (const { from, to } of view.visibleRanges) {
     syntaxTree(state).iterate({
-      from: group ? state.doc.lineAt(from).from : from,
-      to: group ? state.doc.lineAt(to).to : to,
+      from: groupLinks ? state.doc.lineAt(from).from : from,
+      to: groupLinks ? state.doc.lineAt(to).to : to,
       enter: ({ name, node }) => {
         if (name !== "Link") return;
         if (node.from < (placed.at(-1)?.to ?? 0)) return false;
@@ -139,7 +139,7 @@ const placedIn = (
       },
     });
   }
-  return group ? group(placed, (from, to) => state.sliceDoc(from, to)) : placed.map(ungrouped);
+  return groupLinks ? groupLinks(placed, (from, to) => state.sliceDoc(from, to)) : placed.map(ungrouped);
 };
 
 const covered = (selection: EditorSelection, { from, to }: Placed) =>

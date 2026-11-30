@@ -8,10 +8,6 @@ interface Link {
   readonly label: string;
 }
 
-interface Replacement extends Pick<Link, "from" | "to"> {
-  readonly text: string;
-}
-
 const linksIn = (text: string): ReadonlyArray<Link> => {
   const marks = /\\.|[[\]\\]/g;
   const urlEnds = /[)\s]/g;
@@ -41,29 +37,26 @@ const linksIn = (text: string): ReadonlyArray<Link> => {
   return links;
 };
 
-const replaced = (text: string, replacements: ReadonlyArray<Replacement>) => {
+const replaceEach = <Found extends Pick<Link, "from" | "to">>(
+  text: string,
+  found: ReadonlyArray<Found>,
+  replacementFor: (found: Found) => string,
+) => {
   let result = "";
   let copiedTo = 0;
-  for (const replacement of replacements) {
-    result += text.slice(copiedTo, replacement.from) + replacement.text;
-    copiedTo = replacement.to;
+  for (const each of found) {
+    result += text.slice(copiedTo, each.from) + replacementFor(each);
+    copiedTo = each.to;
   }
   return result + text.slice(copiedTo);
 };
 
-export const withoutLinks = (text: string) =>
-  replaced(
-    text,
-    linksIn(text).map(({ from, to, label }) => ({ from, to, text: label })),
-  );
+export const withoutLinks = (text: string) => replaceEach(text, linksIn(text), ({ label }) => label);
 
 export const withCountedMentions = (text: string) => {
   const mentions = linksIn(text).filter(({ url }) => linkTargetOf(url) !== undefined);
-  const groups = groupMentions(mentions, (from, to) => text.slice(from, to));
-  return replaced(
-    text,
-    groups
-      .filter(({ links }) => links.length > 1)
-      .map(({ from, to, links }) => ({ from, to, text: `${links.length} items` })),
+  const groups = groupMentions(mentions, (from, to) => text.slice(from, to)).filter(
+    ({ links }) => links.length > 1,
   );
+  return replaceEach(text, groups, ({ links }) => `${links.length} items`);
 };

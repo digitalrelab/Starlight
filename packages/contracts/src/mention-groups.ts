@@ -10,12 +10,6 @@ interface MentionGroup<Mention extends Span> extends Span {
 const SMALLEST_GROUP = 4;
 const SPACES = /^ +$/;
 
-const ungrouped = <Mention extends Span>(mention: Mention): MentionGroup<Mention> => ({
-  from: mention.from,
-  to: mention.to,
-  links: [mention],
-});
-
 export const groupMentions = <Mention extends Span>(
   mentions: ReadonlyArray<Mention>,
   slice: (from: number, to: number) => string,
@@ -28,5 +22,9 @@ export const groupMentions = <Mention extends Span>(
       run.to = mention.to;
     } else runs.push({ from: mention.from, to: mention.to, links: [mention] });
   }
-  return runs.flatMap((run) => (run.links.length < SMALLEST_GROUP ? run.links.map(ungrouped) : [run]));
+  return runs.flatMap((run) =>
+    run.links.length < SMALLEST_GROUP
+      ? run.links.map((mention) => ({ from: mention.from, to: mention.to, links: [mention] }))
+      : [run],
+  );
 };
