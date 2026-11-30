@@ -573,6 +573,7 @@ export interface AgentTool {
   readonly name: string;
   readonly description: string;
   readonly parameters: JsonSchema.JsonSchema;
+  readonly onDemand: boolean;
 }
 
 export interface AgentStep {

@@ -9,7 +9,7 @@ import { Deferred, Effect, Exit, Option, Stream } from "effect";
 import type { Pool } from "./pool.ts";
 import { failureOf } from "./result.ts";
 import type { SessionMessage } from "./session.ts";
-import { actionOf, editsOf, webLookupOf } from "./actions.ts";
+import { actionOf, editsOf, TOOL_SEARCH, webLookupOf } from "./actions.ts";
 import { toolNameOf } from "./tools.ts";
 
 interface ToolUse {
@@ -58,7 +58,7 @@ const toEvents = (
   if (message.type === "assistant") {
     return Stream.fromIterable(
       message.message.content.flatMap((block) =>
-        block.type === "tool_use" ? [startedEventOf(block, workspace)] : [],
+        block.type === "tool_use" && block.name !== TOOL_SEARCH ? [startedEventOf(block, workspace)] : [],
       ),
     );
   }

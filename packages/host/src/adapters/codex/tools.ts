@@ -1,4 +1,4 @@
-import type { AgentToolkit, AgentToolResult } from "@starlight/core";
+import type { AgentTool, AgentToolkit, AgentToolResult } from "@starlight/core";
 import { Effect } from "effect";
 import type { Answerer } from "./app-server.ts";
 import { dataUrlOf } from "./content.ts";
@@ -12,13 +12,27 @@ const toResponse = ({ content, failed }: AgentToolResult) => ({
   ),
 });
 
-export const dynamicToolsOf = ({ tools }: AgentToolkit) =>
-  tools.map(({ name, description, parameters }) => ({
-    type: "function",
-    name,
-    description,
-    inputSchema: parameters,
-  }));
+const toFunction = ({ name, description, parameters }: AgentTool) => ({
+  type: "function",
+  name,
+  description,
+  inputSchema: parameters,
+});
+
+const groupOf = (tools: ReadonlyArray<AgentTool>) => ({
+  type: "namespace",
+  name: "starlight",
+  description: tools.map(({ name }) => name).join(", "),
+  tools: tools.map((tool) => ({ ...toFunction(tool), deferLoading: true })),
+});
+
+export const dynamicToolsOf = ({ tools }: AgentToolkit) => {
+  const onDemand = tools.filter((tool) => tool.onDemand);
+  return [
+    ...tools.filter((tool) => !tool.onDemand).map(toFunction),
+    ...(onDemand.length === 0 ? [] : [groupOf(onDemand)]),
+  ];
+};
 
 export const answerToolCalls =
   (threadId: string, { call }: AgentToolkit): Answerer =>
