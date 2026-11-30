@@ -15,20 +15,7 @@ export type InterfaceSize = (typeof INTERFACE_SIZES)[number];
 
 const DEFAULT_INTERFACE_SIZE: InterfaceSize = "100";
 
-const NAMED_INTERFACE_SIZES = new Map<string, InterfaceSize>([
-  ["smaller", "80"],
-  ["small", "90"],
-  ["large", "110"],
-  ["larger", "120"],
-]);
-
-const interfaceSizes = oneOf(INTERFACE_SIZES);
-
-export const interfaceSize = defineStored(
-  "interface-size",
-  { ...interfaceSizes, decode: (raw) => NAMED_INTERFACE_SIZES.get(raw) ?? interfaceSizes.decode(raw) },
-  DEFAULT_INTERFACE_SIZE,
-);
+export const interfaceSize = defineStored("interface-size", oneOf(INTERFACE_SIZES), DEFAULT_INTERFACE_SIZE);
 
 export const CHAT_FONTS = ["sans", "serif", "mono"] as const;
 export type ChatFont = (typeof CHAT_FONTS)[number];
