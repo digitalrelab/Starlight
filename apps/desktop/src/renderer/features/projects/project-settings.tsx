@@ -1,11 +1,11 @@
-import { FolderAddIcon, FolderRemoveIcon, MoreHorizontalIcon } from "@hugeicons-pro/core-stroke-rounded";
+import { FolderAddIcon, FolderRemoveIcon } from "@hugeicons-pro/core-stroke-rounded";
 import { entryKey, type Mount, type Project } from "@starlight/client";
 import {
+  ActionsMenu,
   AvatarPicker,
   Button,
   ConfirmDialog,
   Icon,
-  IconButton,
   Item,
   Menu,
   RenameDialog,
@@ -82,14 +82,11 @@ const Folder = ({ mount, onRemove }: FolderProps) => (
         <Location path={mount.root.id} />
       </Item.Content>
     </Item.Main>
-    <Menu.Root>
-      <Menu.Trigger render={<IconButton icon={MoreHorizontalIcon} label="Folder actions" />} />
-      <Menu.Popup>
-        <Menu.Item icon={FolderRemoveIcon} onClick={onRemove}>
-          Remove from Project…
-        </Menu.Item>
-      </Menu.Popup>
-    </Menu.Root>
+    <ActionsMenu label="Folder actions">
+      <Menu.Item icon={FolderRemoveIcon} onClick={onRemove}>
+        Remove from Project…
+      </Menu.Item>
+    </ActionsMenu>
   </Item.Root>
 );
 

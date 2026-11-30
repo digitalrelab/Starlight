@@ -1,13 +1,11 @@
 import type { Entry, EntryRef } from "@starlight/client";
-import { cn } from "@starlight/ui";
+import { cn, type FinalFocus, TitleButton, titleField } from "@starlight/ui";
 import { notifyManager } from "@tanstack/react-query";
 import { useState } from "react";
 import { EntryIcon } from "./entry-icon.tsx";
 import { EntryName } from "./entry-name.tsx";
 import { itemKindOf } from "./kind-icon.tsx";
-import { type FinalFocus, NameField, renameDraft } from "./name-field.tsx";
-
-const NAME_BOX = "min-w-0 rounded-md px-1.5 py-0.5";
+import { NameField, renameDraft } from "./name-field.tsx";
 
 interface Props {
   readonly projectId: string;
@@ -28,19 +26,14 @@ export const FileTitle = ({ projectId, directory, entry, token, className, final
           projectId={projectId}
           directory={directory}
           draft={{ ...renameDraft(editing), target: entry.ref }}
-          className={cn(NAME_BOX, "flex-initial bg-neutral field-sizing-content")}
+          className={titleField}
           onEnd={notifyManager.batchCalls(() => setEditing(null))}
           finalFocus={finalFocus}
         />
       ) : (
-        <button
-          type="button"
-          title={`Rename ${entry.name}`}
-          onClick={() => setEditing(entry)}
-          className={cn(NAME_BOX, "flex cursor-text focus-ring hover:bg-neutral-subtle-hovered")}
-        >
+        <TitleButton title={`Rename ${entry.name}`} onClick={() => setEditing(entry)}>
           <EntryName entry={entry} />
-        </button>
+        </TitleButton>
       )}
     </span>
   );
