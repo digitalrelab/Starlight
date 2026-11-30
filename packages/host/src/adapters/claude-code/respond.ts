@@ -10,7 +10,7 @@ import type { Pool } from "./pool.ts";
 import { failureOf } from "./result.ts";
 import type { SessionMessage } from "./session.ts";
 import { actionOf, editsOf, webLookupOf } from "./actions.ts";
-import { toolNameOf } from "./tools.ts";
+import { TOOL_SEARCH, toolNameOf } from "./tools.ts";
 
 interface ToolUse {
   readonly id: string;
@@ -58,7 +58,7 @@ const toEvents = (
   if (message.type === "assistant") {
     return Stream.fromIterable(
       message.message.content.flatMap((block) =>
-        block.type === "tool_use" ? [startedEventOf(block, workspace)] : [],
+        block.type === "tool_use" && block.name !== TOOL_SEARCH ? [startedEventOf(block, workspace)] : [],
       ),
     );
   }

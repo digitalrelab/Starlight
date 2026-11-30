@@ -12,9 +12,11 @@ const SERVER = "starlight";
 
 const PREFIX = `mcp__${SERVER}__`;
 
+export const TOOL_SEARCH = "ToolSearch";
+
 const TOOL_USE_ID_KEY = "claudecode/toolUseId";
 
-export const ALLOWED_TOOLS = [`mcp__${SERVER}`];
+export const ALLOWED_TOOLS = [`mcp__${SERVER}`, TOOL_SEARCH];
 
 export const isStarlightTool = (qualified: string) => qualified.startsWith(PREFIX);
 
@@ -39,11 +41,11 @@ const createServer = (initial: AgentToolkit) => {
   let toolkit = initial;
   const instance = new McpServer({ name: SERVER, version: "1" }, { capabilities: { tools: {} } });
   instance.server.setRequestHandler(ListToolsRequestSchema, () => ({
-    tools: toolkit.tools.map(({ name, description, parameters }) => ({
+    tools: toolkit.tools.map(({ name, description, parameters, onDemand }) => ({
       name,
       description,
       inputSchema: { ...parameters, type: "object" as const },
-      _meta: { "anthropic/alwaysLoad": true },
+      _meta: { "anthropic/alwaysLoad": !onDemand },
     })),
   }));
   instance.server.setRequestHandler(CallToolRequestSchema, ({ params }, { signal }) =>
