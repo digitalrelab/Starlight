@@ -42,7 +42,7 @@ import {
   type UpdaterState,
   type ValueQuery,
 } from "@starlight/contracts";
-import type { StarlightClient } from "./client.ts";
+import type { ImportRequest, StarlightClient } from "./client.ts";
 import { createEditSessions } from "./edit-sessions.ts";
 import { type EntryTarget, type LinkBase, linkBaseKey } from "./refs.ts";
 
@@ -101,6 +101,8 @@ const untilNextReset = (usage: ReadonlyArray<AgentProviderUsage> | undefined) =>
   return resets.length > 0 ? Math.min(...resets) - now : false;
 };
 const chatKey = ["chat"] as const;
+
+export const ADDING_FILES = ["addingFiles"] as const;
 
 const createQueries = (client: StarlightClient) => ({
   projects: () => queryOptions({ queryKey: ["projects"], queryFn: () => client.projects.list() }),
@@ -318,10 +320,10 @@ const createQueries = (client: StarlightClient) => ({
       staleTime: Infinity,
     }),
 
-  chatImage: (chatId: string, image: FileId | null) =>
+  chatFile: (chatId: string, file: FileId | null) =>
     queryOptions({
-      queryKey: [...chatKey, chatId, "image", image],
-      queryFn: image === null ? skipToken : () => client.chats.image(chatId, image),
+      queryKey: [...chatKey, chatId, "file", file],
+      queryFn: file === null ? skipToken : () => client.chats.file(chatId, file),
       staleTime: Infinity,
     }),
 
@@ -708,6 +710,7 @@ const createMutations = (client: StarlightClient, queryClient: QueryClient, quer
 
   addFile: (projectId: string, directory: EntryRef) =>
     mutationOptions({
+      mutationKey: ADDING_FILES,
       scope: { id: "addFile" },
       mutationFn: async ({ name, content }: { readonly name: string; readonly content: Blob }) =>
         client.entries.addFile(projectId, directory, name, new Uint8Array(await content.arrayBuffer())),
@@ -715,7 +718,8 @@ const createMutations = (client: StarlightClient, queryClient: QueryClient, quer
 
   importFile: (projectId: string, directory: EntryRef) =>
     mutationOptions({
-      mutationFn: (path: string) => client.entries.importFile(projectId, directory, path),
+      mutationKey: ADDING_FILES,
+      mutationFn: (request: ImportRequest) => client.entries.importFile(projectId, directory, request),
     }),
 
   moveEntries: (projectId: string) =>
@@ -741,7 +745,10 @@ const createMutations = (client: StarlightClient, queryClient: QueryClient, quer
     mutationOptions({
       mutationFn: ({ directory, entries }: EntryBatch) => client.entries.trash(projectId, directory, entries),
       onSettled: (_outcome, _error, { directory }) =>
-        refreshListings(queryClient, queries, projectId, [directory]),
+        Promise.all([
+          refreshListings(queryClient, queries, projectId, [directory]),
+          queryClient.invalidateQueries({ queryKey: linksKey }),
+        ]),
     }),
 
   removeMount: (projectId: string) =>

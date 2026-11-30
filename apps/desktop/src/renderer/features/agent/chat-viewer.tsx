@@ -3,8 +3,8 @@ import { useQuery } from "@tanstack/react-query";
 import { useEffect, useEffectEvent } from "react";
 import { chatItemKey, type ChatFileItem } from "#renderer/features/navigation/chat-links.ts";
 import { useProjectEntries } from "#renderer/features/projects/use-project-entries.ts";
-import { entryView } from "#renderer/features/viewer/entry-view.tsx";
 import { Notice } from "#renderer/features/viewer/media.tsx";
+import { useEntryView } from "#renderer/features/viewer/use-entry-view.tsx";
 import { usePrefetchEntry } from "#renderer/features/viewer/use-prefetch-entry.ts";
 import { ViewerFrame } from "#renderer/features/viewer/viewer-frame.tsx";
 import { useStarlight } from "#renderer/lib/context.ts";
@@ -15,22 +15,20 @@ import { ChatImageStage } from "./chat-image-stage.tsx";
 import { CHAT_IMAGE } from "./chat-image.ts";
 import { RevealButton } from "./reveal-button.tsx";
 
-const fileView = (linked: LinkedEntry | null | undefined) => {
+const useFileView = (linked: LinkedEntry | null | undefined) => {
+  const location = linked?.location;
+  const view = useEntryView(location ? { ...linked, projectId: location.project } : null);
   if (linked === undefined) return undefined;
-  const folder = linked?.trail.at(-1);
-  if (!linked?.location || !folder) {
-    return { children: <Notice kind="other">This file isn’t available</Notice> };
-  }
-  const { entry, location, browsable, token } = linked;
-  const view = entryView({ projectId: location.project, folder, entry, token });
+  if (!location || !view) return { children: <Notice kind="other">This file isn’t available</Notice> };
+  if (!linked.browsable) return { ...view, actions: null, menu: null };
   return {
     ...view,
-    actions: browsable ? (
+    actions: (
       <>
-        <RevealButton file={entry.ref} location={location} />
+        <RevealButton file={linked.entry.ref} location={location} />
         {view.actions}
       </>
-    ) : null,
+    ),
   };
 };
 
@@ -39,7 +37,7 @@ const usePrefetchPicture = (chatId: string) => {
   const prefetchEntry = usePrefetchEntry();
   return ({ item, linked }: ChatPicture) => {
     if (item._tag === "Image") {
-      void queryClient.fetchQuery(queries.chatImage(chatId, item.image)).then(
+      void queryClient.fetchQuery(queries.chatFile(chatId, item.image)).then(
         ({ token }) => {
           new Image().src = fileUrl(token);
         },
@@ -87,6 +85,7 @@ export const ChatViewer = ({ chat, messages, draft, item, onShow, onClose }: Pro
   const viewedProject = linked?.location?.project ?? null;
   useProjectEntries(viewedProject === projectId ? null : viewedProject);
 
+  const fileView = useFileView(linked);
   const view =
     item._tag === "Image"
       ? {
@@ -94,7 +93,7 @@ export const ChatViewer = ({ chat, messages, draft, item, onShow, onClose }: Pro
           actions: <ChatImageActions size="md" chatId={chatId} projectId={projectId} imageId={item.image} />,
           children: <ChatImageStage key={item.image} chatId={chatId} imageId={item.image} />,
         }
-      : fileView(linked);
+      : fileView;
 
   return (
     <ViewerFrame

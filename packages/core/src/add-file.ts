@@ -23,5 +23,16 @@ const withUnusedName = (
 export const addFile = ({ driver, directory }: LocatedDirectory, name: string, content: Uint8Array) =>
   withUnusedName(directory, name, (candidate) => driver.writeNew(directory.id, candidate, content));
 
-export const addCopy = ({ driver, directory }: LocatedDirectory, { id, name }: SourceEntry) =>
-  withUnusedName(directory, name, (candidate) => driver.copyNew(id, directory.id, candidate));
+export const addCopy = (
+  { driver, directory }: LocatedDirectory,
+  { id, name }: SourceEntry,
+  report: (copied: number) => void,
+) =>
+  driver.stageCopy(id, directory.id, report).pipe(
+    Effect.flatMap((staged) =>
+      Effect.uninterruptible(
+        withUnusedName(directory, name, (candidate) => driver.placeNew(staged, directory.id, candidate)),
+      ),
+    ),
+    Effect.scoped,
+  );

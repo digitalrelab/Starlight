@@ -4,9 +4,9 @@ import { ConfirmDialog, type ConfirmDialogProps } from "@starlight/ui";
 import { useMutation } from "@tanstack/react-query";
 import { useStarlight } from "#renderer/lib/context.ts";
 import { formatItems } from "#renderer/lib/format.ts";
+import { byFolder } from "#renderer/features/files/by-folder.ts";
 import type { TrailOf } from "#renderer/features/files/contents.ts";
-import { byFolder } from "./by-folder.ts";
-import { toastUnmoved } from "./toast-unmoved.ts";
+import { toastUnmoved } from "#renderer/features/files/toast-unmoved.ts";
 
 interface Props {
   readonly projectId: string;

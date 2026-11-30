@@ -1,4 +1,4 @@
-import type { ChatMessage, MessagePart } from "@starlight/client";
+import { type ChatMessage, isCreatingPage, type MessagePart } from "@starlight/client";
 import { type LinkGroups, Markdown } from "@starlight/markdown";
 import { useStore } from "@starlight/store";
 import { cn } from "@starlight/ui";
@@ -7,6 +7,7 @@ import { renderReference } from "#renderer/features/references/reference-link.ts
 import { Activity } from "./activity.tsx";
 import type { RenderImage } from "./chat-image.ts";
 import { textOf } from "./message-text.ts";
+import type { RenderPage } from "./pages/page-card.tsx";
 import type { ProcessEndedPart } from "./processes/process-ended.tsx";
 import { StepTimeline } from "./step-timeline.tsx";
 import { isRunning, isSetup, type Step } from "./step.ts";
@@ -47,12 +48,14 @@ const Pause = ({ last, anyRunning }: PauseProps) => {
     last === undefined ||
     last._tag === "ProcessEnded" ||
     (last._tag === "Image" && last.state._tag !== "Generating") ||
+    last._tag === "Page" ||
     ((last._tag === "Text" || isSetup(last)) && quiet);
   return paused && !anyRunning ? <Activity /> : null;
 };
 
 interface ReplyRenderers extends TextRenderers {
   readonly renderImage?: RenderImage | undefined;
+  readonly renderPage?: RenderPage | undefined;
   readonly renderProcessEnded?: ((part: ProcessEndedPart) => ReactNode) | undefined;
 }
 
@@ -67,6 +70,7 @@ const ReplyPart = ({
   renderLink,
   renderEmbed,
   renderImage,
+  renderPage,
   renderProcessEnded,
 }: PartProps) => {
   switch (part._tag) {
@@ -82,6 +86,8 @@ const ReplyPart = ({
       );
     case "Image":
       return renderImage?.(part.state);
+    case "Page":
+      return renderPage?.(part);
     case "ProcessEnded":
       return renderProcessEnded?.(part);
     case "Stopped":
@@ -101,7 +107,7 @@ const Reply = ({ id, parts, pending, ...renderers }: ReplyProps) => {
   const showsThinking = useStore(thinking) === "show";
   const shown = showsThinking ? parts : parts.filter((part) => part._tag !== "Thinking");
   const blocks = blocksOf(shown);
-  const anyRunning = shown.some(isRunning);
+  const anyRunning = shown.some((part) => isRunning(part) || isCreatingPage(part));
   return (
     <div className="flex flex-col gap-chat-block">
       {blocks.map((block) => {

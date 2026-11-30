@@ -28,7 +28,7 @@ export interface DialogFrameProps extends Omit<ComponentProps<typeof Dialog.Popu
 
 export const DialogFrame = ({ open, className, children, ...props }: DialogFrameProps) => (
   <Dialog.Portal container={useFullscreenElement()}>
-    <Dialog.Backdrop className={backdrop} />
+    <Dialog.Backdrop forceRender className={backdrop} />
     <Dialog.Viewport className={viewport}>
       <Dialog.Popup className={cn(popup, className)} {...props}>
         <SteadyContent open={open}>{children}</SteadyContent>

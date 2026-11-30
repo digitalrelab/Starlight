@@ -17,8 +17,6 @@ import {
   useRouter,
   useRouterState,
 } from "@tanstack/react-router";
-import { useOpenNewChat } from "#renderer/features/agent/use-open-new-chat.ts";
-import { AskAgentContext } from "#renderer/features/browser/ask-agent.tsx";
 import { DirectoryBreadcrumbs } from "#renderer/features/browser/directory-breadcrumbs.tsx";
 import {
   type DirectorySearch,
@@ -110,7 +108,6 @@ function Browser() {
   const file = toFile(Route.useSearch());
   const navigate = Route.useNavigate();
   const router = useRouter();
-  const openNewChat = useOpenNewChat();
   const composing = useRouterState({ select: ({ location }) => location.state.composing });
   const revealed = useRouterState({ select: ({ location }) => location.state.revealed });
   const latestFilter = useRouterState({
@@ -225,18 +222,16 @@ function Browser() {
         ) : null}
       </PageHeader>
       <FilterBar wanted={filter.length > 0} />
-      <AskAgentContext value={openNewChat}>
-        {request ? (
-          <FilteredListing {...listingProps} request={request} onClear={() => commit([])} />
-        ) : (
-          <FolderListing
-            {...listingProps}
-            preloadFolder={preloadFolder}
-            onNavigate={openFolder}
-            onOpenFile={openFile}
-          />
-        )}
-      </AskAgentContext>
+      {request ? (
+        <FilteredListing {...listingProps} request={request} onClear={() => commit([])} />
+      ) : (
+        <FolderListing
+          {...listingProps}
+          preloadFolder={preloadFolder}
+          onNavigate={openFolder}
+          onOpenFile={openFile}
+        />
+      )}
       <DragLayer projectId={projectId} trail={trail} onLeave={leaveTo} />
     </FilterSourceContext>
   );

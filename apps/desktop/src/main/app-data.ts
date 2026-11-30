@@ -10,17 +10,17 @@ export const appData = () => {
     database: join(root, "starlight.db"),
     renditions: join(root, "previews"),
     agent: join(root, "agent"),
-    images: join(root, "images"),
+    chatFiles: join(root, "images"),
     worktrees: join(app.getPath("home"), ".starlight", "worktrees"),
   };
 };
 
 export const measureAppData = async (): Promise<DiskUsage> => {
-  const { root, database, renditions, images } = appData();
+  const { root, database, renditions, chatFiles } = appData();
   const usage = { renditions: 0, library: 0, other: 0 };
   for (const { path, size } of await listFiles(root)) {
     if (path.startsWith(renditions + sep)) usage.renditions += size;
-    else if (path.startsWith(database) || path.startsWith(images + sep)) usage.library += size;
+    else if (path.startsWith(database) || path.startsWith(chatFiles + sep)) usage.library += size;
     else usage.other += size;
   }
   return usage;
