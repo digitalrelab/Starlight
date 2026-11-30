@@ -1,7 +1,6 @@
 import { type AgentProvider, lightModelIn } from "@starlight/client";
 import { Item, Switch } from "@starlight/ui";
 import { useMutation, useQuery, useSuspenseQuery } from "@tanstack/react-query";
-import { useEffect } from "react";
 import { useStarlight } from "#renderer/lib/context.ts";
 import { TitleModelPicker } from "./title-model-picker.tsx";
 
@@ -9,8 +8,7 @@ const describeAutomaticModel = ({ name, models }: AgentProvider) =>
   `${lightModelIn(models)?.name ?? "Chat’s model"} for ${name}`;
 
 export const TitleSettings = () => {
-  const { queries, mutations, subscriptions } = useStarlight();
-  useEffect(() => subscriptions.chatNamingFailure(), [subscriptions]);
+  const { queries, mutations } = useStarlight();
   const { data: failure } = useQuery(queries.chatNamingFailure());
   const { data: naming } = useSuspenseQuery(queries.chatNaming());
   const { data = [] } = useQuery(queries.agentProviders());

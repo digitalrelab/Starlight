@@ -169,7 +169,11 @@ const createQueries = (client: StarlightClient) => ({
   chatNaming: () => queryOptions({ queryKey: ["chatNaming"], queryFn: () => client.chats.naming() }),
 
   chatNamingFailure: () =>
-    queryOptions<ChatNamingFailure | null>({ queryKey: ["chatNamingFailure"], queryFn: skipToken }),
+    queryOptions<ChatNamingFailure | null>({
+      queryKey: ["chatNamingFailure"],
+      queryFn: skipToken,
+      gcTime: Infinity,
+    }),
 
   ignorePatterns: () =>
     queryOptions({ queryKey: ["ignorePatterns"], queryFn: () => client.entries.ignorePatterns() }),
@@ -715,10 +719,15 @@ const createSubscriptions = (client: StarlightClient, queryClient: QueryClient, 
       queryClient.setQueryData(queries.agentUsage().queryKey, usage);
       void queryClient.invalidateQueries({ queryKey: queries.usageHistory().queryKey });
     }),
-  chatNamingFailure: () =>
-    client.chats.watchNamingFailure((failure) => {
+  chatNamingFailure: (onChange: (failure: ChatNamingFailure | null) => void) => {
+    let known: ChatNamingFailure | null | undefined;
+    return client.chats.watchNamingFailure((failure) => {
       queryClient.setQueryData(queries.chatNamingFailure().queryKey, failure);
-    }),
+      const changed = failure?.model !== known?.model || failure?.reason !== known?.reason;
+      if (known !== undefined && changed) onChange(failure);
+      known = failure;
+    });
+  },
   chats: () => client.chats.watchList(() => void queryClient.invalidateQueries(queries.chats())),
   chat: (id: string) => {
     const { queryKey } = queries.chat(id);
