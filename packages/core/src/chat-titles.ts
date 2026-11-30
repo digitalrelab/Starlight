@@ -33,7 +33,7 @@ export class ChatTitles extends Context.Service<
     readonly naming: Effect.Effect<ChatNaming>;
     readonly setNaming: (naming: ChatNaming) => Effect.Effect<void, never, CurrentActor>;
     readonly suggest: (
-      chosen: ModelChoice | null,
+      chosen: ChatNaming["model"],
       text: string,
       chatModel: ModelChoice,
     ) => Effect.Effect<Option.Option<ChatNames>>;
@@ -67,7 +67,7 @@ export class ChatTitles extends Context.Service<
             const model = yield* Effect.fromNullishOr(light ?? models.find(({ id }) => id === wanted.model));
             const generated = yield* driver.generate({
               model: model.id,
-              effort: chosen?.effort ?? model.efforts[0]?.id ?? null,
+              effort: model.efforts[0]?.id ?? null,
               instructions: INSTRUCTIONS,
               prompt: `First message:\n\n${withoutLinks(shorten(text, PROMPT_LENGTH))}`,
               schema: NAMES_SCHEMA,

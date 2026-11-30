@@ -1,6 +1,6 @@
 import { Schema } from "effect";
 import { AgentActionKind, Approval } from "./access.ts";
-import { AgentProviderId, ModelChoice, ModelId } from "./agent.ts";
+import { AgentProviderId, ModelId } from "./agent.ts";
 import { SourceError, SourceUnavailable } from "./errors.ts";
 import { EntryRef, FileId, ProjectId } from "./ids.ts";
 
@@ -22,7 +22,7 @@ export type Chat = typeof Chat.Type;
 
 export const ChatNaming = Schema.Struct({
   enabled: Schema.Boolean,
-  model: Schema.NullOr(ModelChoice),
+  model: Schema.NullOr(Schema.Struct({ provider: AgentProviderId, model: ModelId })),
 });
 export type ChatNaming = typeof ChatNaming.Type;
 
