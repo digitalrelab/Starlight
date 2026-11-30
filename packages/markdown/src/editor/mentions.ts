@@ -295,10 +295,14 @@ export const mentionChips = (
     return placed && soleLink(placed);
   };
 
+  const ignoreHeldEnter = EditorView.domEventHandlers({
+    keydown: ({ key, repeat }, view) => key === "Enter" && repeat && selectedLink(view) !== undefined,
+  });
+
   const extension = [
     plugin,
     hosts.extension,
-    card?.extension ?? [],
+    card ? [card.extension, Prec.highest(ignoreHeldEnter)] : [],
     Prec.high(keymap.of([{ key: "Enter", run: (view) => showCard(view, selectedLink(view)) }])),
     keymap.of([
       { key: "ArrowLeft", run: selectCrossed(Direction.RTL) },
