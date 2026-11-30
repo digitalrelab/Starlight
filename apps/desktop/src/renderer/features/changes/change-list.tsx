@@ -7,14 +7,15 @@ import { formatNumber } from "#renderer/lib/format.ts";
 import type { ChangeRow } from "./change-tree.ts";
 
 const ROW_HEIGHT = 28;
+const EDGE_SPACE = 8;
 const INDENT = 16;
 const OVERSCAN = 10;
 
-const LABELS: Readonly<Record<ChangeType, { readonly text: string; readonly className?: string } | null>> = {
-  added: { text: "Added" },
-  modified: null,
-  deleted: { text: "Deleted" },
-  conflicted: { text: "Conflict", className: "text-warning" },
+const LABELS: Readonly<Partial<Record<ChangeType, string>>> = {
+  added: "Added",
+  addedFolder: "New folder",
+  deleted: "Deleted",
+  conflicted: "Conflict",
 };
 
 interface RowProps {
@@ -29,7 +30,7 @@ const Row = ({ row, shown, onShow, onToggle }: RowProps) => {
     "group flex size-full items-center gap-2 rounded-md pr-2 text-left select-none focus-ring",
     shown ? "bg-selected text-selected" : "hover:bg-neutral-subtle-hovered",
   );
-  const style = { paddingLeft: 8 + row.depth * INDENT };
+  const style = { paddingLeft: EDGE_SPACE + row.depth * INDENT };
   if (row._tag === "Folder") {
     return (
       <button
@@ -47,8 +48,8 @@ const Row = ({ row, shown, onShow, onToggle }: RowProps) => {
       </button>
     );
   }
-  const { path, type, isFolder } = row.change;
-  const label = isFolder ? { text: "New folder" } : LABELS[type];
+  const { path, type } = row.change;
+  const label = LABELS[type];
   return (
     <button
       type="button"
@@ -58,10 +59,14 @@ const Row = ({ row, shown, onShow, onToggle }: RowProps) => {
       style={style}
       onClick={() => onShow(path)}
     >
-      <KindIcon kind={isFolder ? "folder" : fileKindOf(row.name)} />
+      <KindIcon kind={type === "addedFolder" ? "folder" : fileKindOf(row.name)} />
       <span className="min-w-0 truncate">{row.name}</span>
       {label ? (
-        <span className={cn("ml-auto shrink-0 text-sm text-subtle", label.className)}>{label.text}</span>
+        <span
+          className={cn("ml-auto shrink-0 text-sm", type === "conflicted" ? "text-warning" : "text-subtle")}
+        >
+          {label}
+        </span>
       ) : null}
     </button>
   );

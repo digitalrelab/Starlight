@@ -22,9 +22,9 @@ export type ChangeRow =
   | (ChangeLeaf & { readonly depth: number })
   | (ChangeFolder & { readonly depth: number; readonly open: boolean });
 
-export const toLeaf = (change: RepositoryChange): ChangeLeaf => ({
+export const toLeaf = (change: RepositoryChange, name = change.path): ChangeLeaf => ({
   _tag: "Change",
-  name: change.path,
+  name,
   change,
 });
 
@@ -37,38 +37,25 @@ const folderOf = (name: string, path: string, changes: ReadonlyArray<RepositoryC
 };
 
 const treeIn = (parent: string, changes: ReadonlyArray<RepositoryChange>): ChangeTree => {
-  const inFolders = new Map<string, Array<RepositoryChange>>();
-  const leaves: Array<ChangeLeaf> = [];
-  for (const change of changes) {
-    const end = change.path.indexOf("/", parent.length);
-    if (end < 0) {
-      leaves.push({ ...toLeaf(change), name: change.path.slice(parent.length) });
-      continue;
-    }
-    const folder = change.path.slice(0, end);
-    const siblings = inFolders.get(folder);
-    if (siblings) siblings.push(change);
-    else inFolders.set(folder, [change]);
-  }
-  const folders = Array.from(inFolders, ([path, inside]) =>
-    folderOf(path.slice(parent.length), path, inside),
+  const groups = Map.groupBy(changes, ({ path }) => {
+    const end = path.indexOf("/", parent.length);
+    return end < 0 ? null : path.slice(0, end);
+  });
+  const folders = Array.from(groups).flatMap(([path, inside]) =>
+    path === null ? [] : [folderOf(path.slice(parent.length), path, inside)],
   );
+  const leaves = (groups.get(null) ?? []).map((change) => toLeaf(change, change.path.slice(parent.length)));
   return [...folders, ...leaves];
 };
 
 export const treeOf = (changes: ReadonlyArray<RepositoryChange>): ChangeTree => {
-  const conflicts = changes.filter(({ type }) => type === "conflicted");
-  if (conflicts.length === 0) return treeIn("", changes);
-  const others = changes.filter(({ type }) => type !== "conflicted");
+  const groups = Map.groupBy(changes, ({ type }) => type === "conflicted");
+  const others = treeIn("", groups.get(false) ?? []);
+  const children = groups.get(true)?.map((change) => toLeaf(change));
+  if (!children) return others;
   return [
-    {
-      _tag: "Folder",
-      name: "Conflicts",
-      path: CONFLICTS,
-      total: conflicts.length,
-      children: conflicts.map(toLeaf),
-    },
-    ...treeIn("", others),
+    { _tag: "Folder", name: "Conflicts", path: CONFLICTS, total: children.length, children },
+    ...others,
   ];
 };
 

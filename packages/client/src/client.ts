@@ -217,13 +217,23 @@ export const createClient = (ports: PortSources) => {
         projectId: string,
         directory: EntryRef,
         onChanges: (changes: ReadonlyArray<RepositoryChange> | null) => void,
-      ) => watch("Changes", (c) => c.WatchChanges({ projectId: id(projectId), directory }), onChanges),
-      watchChange: (
+      ) =>
+        watch(
+          "Repository changes",
+          (c) => c.WatchRepositoryChanges({ projectId: id(projectId), directory }),
+          onChanges,
+        ),
+      watchChangeDetails: (
         projectId: string,
         directory: EntryRef,
         path: string,
-        onChange: (change: ChangeDetails | null) => void,
-      ) => watch("Change", (c) => c.WatchChange({ projectId: id(projectId), directory, path }), onChange),
+        onDetails: (details: ChangeDetails | null) => void,
+      ) =>
+        watch(
+          "Change details",
+          (c) => c.WatchChangeDetails({ projectId: id(projectId), directory, path }),
+          onDetails,
+        ),
       list: (projectId: string) => host((c) => c.ListRepositories({ projectId: id(projectId) })),
       allowSettings: (repositoryId: RepositoryId, settings: ReadonlyArray<GitSetting>) =>
         host((c) => c.AllowGitSettings({ repositoryId, settings })),

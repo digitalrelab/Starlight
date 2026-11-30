@@ -1,81 +1,24 @@
-import { File02Icon } from "@hugeicons-pro/core-stroke-rounded";
-import type { EntryRef, Repository, RepositoryChange } from "@starlight/client";
-import { IconButton, Input } from "@starlight/ui";
-import { useQuery } from "@tanstack/react-query";
-import { Link } from "@tanstack/react-router";
-import { type ReactNode, use, useEffect, useEffectEvent, useState } from "react";
+import type { RepositoryChange } from "@starlight/client";
+import { Input } from "@starlight/ui";
+import { type ReactNode, useEffect, useEffectEvent, useState } from "react";
 import type { ChangesItem } from "#renderer/features/navigation/changes-search.ts";
-import { EntryLinkContext } from "#renderer/features/references/entry-link-context.ts";
-import { ReviewSettings } from "#renderer/features/repositories/review-settings.tsx";
+import { RepositoryStatus } from "#renderer/features/repositories/repository-status.tsx";
 import { useRepository } from "#renderer/features/repositories/use-repository.ts";
 import { ViewerFrame } from "#renderer/features/viewer/viewer-frame.tsx";
-import { useStarlight } from "#renderer/lib/context.ts";
 import { formatNumber } from "#renderer/lib/format.ts";
-import { ChangeContentsView } from "./change-contents.tsx";
 import { ChangeList } from "./change-list.tsx";
+import { ChangePane } from "./change-pane.tsx";
 import { changesIn, rowsIn, toLeaf, treeOf } from "./change-tree.ts";
-import { useChange, useChanges } from "./use-changes.ts";
+import { useChanges } from "./use-changes.ts";
 import { useOpenFolders } from "./use-open-folders.ts";
 
 const NO_CHANGES: ReadonlyArray<RepositoryChange> = [];
 
 const Message = ({ children }: { readonly children: ReactNode }) => (
   <div className="flex size-full items-center justify-center p-6">
-    <div className="flex max-h-full w-80 max-w-full flex-col gap-3">{children}</div>
+    <div className="flex max-h-full max-w-80 flex-col gap-3 text-subtle">{children}</div>
   </div>
 );
-
-const OpenButton = ({ entry }: { readonly entry: EntryRef }) => {
-  const { queries } = useStarlight();
-  const { data: opened } = useQuery(queries.openedFile(entry));
-  const linkOf = use(EntryLinkContext);
-  const link = opened && linkOf(opened);
-  return link ? (
-    <IconButton
-      label={opened.entry.kind === "directory" ? "Open Folder" : "Open File"}
-      icon={File02Icon}
-      render={<Link {...link} state={{ closesToPrevious: true }} />}
-    />
-  ) : null;
-};
-
-interface ShownProps {
-  readonly projectId: string;
-  readonly directory: EntryRef;
-  readonly change: RepositoryChange;
-}
-
-const ShownChange = ({ projectId, directory, change }: ShownProps) => {
-  const details = useChange(projectId, directory, change.path);
-  return (
-    <>
-      <header className="flex h-11 shrink-0 items-center gap-2 border-b border-default pr-2 pl-4">
-        <span title={change.path} className="mr-auto min-w-0 truncate select-text">
-          {change.path}
-        </span>
-        {details && change.type !== "deleted" ? <OpenButton entry={details.ref} /> : null}
-      </header>
-      <div className="min-h-0 flex-1">
-        {details ? <ChangeContentsView change={change} contents={details.contents} /> : null}
-      </div>
-    </>
-  );
-};
-
-const Status = ({ repository }: { readonly repository: Repository | null }) => {
-  if (!repository) return <p className="text-center text-subtle">Can’t find this repository</p>;
-  const { status } = repository;
-  switch (status._tag) {
-    case "Blocked":
-      return <ReviewSettings repository={repository} settings={status.settings} />;
-    case "Checking":
-      return <p className="text-center text-subtle">Checking for changes…</p>;
-    case "Failed":
-      return <p className="text-center text-danger">{status.message}</p>;
-    case "Checked":
-      return status.total === 0 ? <p className="text-center text-subtle">No changes</p> : null;
-  }
-};
 
 interface Props {
   readonly projectId: string;
@@ -158,19 +101,17 @@ export const ChangesViewer = ({ projectId, item, backTo, onShow, onClose }: Prop
           </nav>
           <div className="flex min-w-0 flex-1 flex-col">
             {change ? (
-              <ShownChange key={change.path} projectId={projectId} directory={directory} change={change} />
+              <ChangePane key={change.path} projectId={projectId} directory={directory} change={change} />
             ) : (
               <Message>
-                <p className="text-center text-subtle">
-                  {shown === undefined ? "Choose a change to see it" : "This has no uncommitted changes now"}
-                </p>
+                {shown === undefined ? "Choose a change to see it" : "There are no changes here anymore"}
               </Message>
             )}
           </div>
         </div>
       ) : repository === undefined ? null : (
         <Message>
-          <Status repository={repository} />
+          {repository ? <RepositoryStatus repository={repository} /> : "Can’t find this repository"}
         </Message>
       )}
     </ViewerFrame>

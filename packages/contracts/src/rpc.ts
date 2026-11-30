@@ -269,12 +269,12 @@ export class HostRpcs extends RpcGroup.make(
     success: Schema.NullOr(Repository),
     stream: true,
   }),
-  Rpc.make("WatchChanges", {
+  Rpc.make("WatchRepositoryChanges", {
     payload: { projectId: ProjectId, directory: EntryRef },
     success: Schema.NullOr(Schema.Array(RepositoryChange)),
     stream: true,
   }),
-  Rpc.make("WatchChange", {
+  Rpc.make("WatchChangeDetails", {
     payload: { projectId: ProjectId, directory: EntryRef, path: Schema.String },
     success: Schema.NullOr(ChangeDetails),
     stream: true,

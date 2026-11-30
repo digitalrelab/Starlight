@@ -241,15 +241,15 @@ const createQueries = (client: StarlightClient) => ({
       queryFn: skipToken,
     }),
 
-  changes: (projectId: string, directory: EntryRef) =>
+  repositoryChanges: (projectId: string, directory: EntryRef) =>
     queryOptions<ReadonlyArray<RepositoryChange> | null>({
-      queryKey: ["changes", projectId, entryKey(directory)],
+      queryKey: ["repositoryChanges", projectId, entryKey(directory)],
       queryFn: skipToken,
     }),
 
-  change: (projectId: string, directory: EntryRef, path: string) =>
+  changeDetails: (projectId: string, directory: EntryRef, path: string) =>
     queryOptions<ChangeDetails | null>({
-      queryKey: ["change", projectId, entryKey(directory), path],
+      queryKey: ["changeDetails", projectId, entryKey(directory), path],
       queryFn: skipToken,
     }),
 
@@ -765,13 +765,13 @@ const createSubscriptions = (client: StarlightClient, queryClient: QueryClient, 
     client.repositories.watch(projectId, directory, (repository) =>
       queryClient.setQueryData(queries.repository(projectId, directory).queryKey, repository),
     ),
-  changes: (projectId: string, directory: EntryRef) =>
+  repositoryChanges: (projectId: string, directory: EntryRef) =>
     client.repositories.watchChanges(projectId, directory, (changes) =>
-      queryClient.setQueryData(queries.changes(projectId, directory).queryKey, changes),
+      queryClient.setQueryData(queries.repositoryChanges(projectId, directory).queryKey, changes),
     ),
-  change: (projectId: string, directory: EntryRef, path: string) =>
-    client.repositories.watchChange(projectId, directory, path, (change) =>
-      queryClient.setQueryData(queries.change(projectId, directory, path).queryKey, change),
+  changeDetails: (projectId: string, directory: EntryRef, path: string) =>
+    client.repositories.watchChangeDetails(projectId, directory, path, (details) =>
+      queryClient.setQueryData(queries.changeDetails(projectId, directory, path).queryKey, details),
     ),
   media: (projectId: string, directory: EntryRef) =>
     client.media.process(projectId, directory, (updates) => {

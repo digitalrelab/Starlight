@@ -11,13 +11,12 @@ export const RepositoryHead = Schema.Union([
 ]);
 export type RepositoryHead = typeof RepositoryHead.Type;
 
-export const ChangeType = Schema.Literals(["added", "modified", "deleted", "conflicted"]);
+export const ChangeType = Schema.Literals(["added", "addedFolder", "modified", "deleted", "conflicted"]);
 export type ChangeType = typeof ChangeType.Type;
 
 export const RepositoryChange = Schema.Struct({
   path: Schema.String,
   type: ChangeType,
-  isFolder: Schema.Boolean,
 });
 export type RepositoryChange = typeof RepositoryChange.Type;
 

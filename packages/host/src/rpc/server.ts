@@ -92,8 +92,9 @@ const HandlersLive = HostRpcs.toLayer(
       WatchAgentUsage: () => usage.reads,
       GetUsageHistory: () => usage.history,
       WatchRepository: ({ projectId, directory }) => repositories.watch(projectId, directory),
-      WatchChanges: ({ projectId, directory }) => repositories.watchChanges(projectId, directory),
-      WatchChange: ({ projectId, directory, path }) => repositories.watchChange(projectId, directory, path),
+      WatchRepositoryChanges: ({ projectId, directory }) => repositories.watchChanges(projectId, directory),
+      WatchChangeDetails: ({ projectId, directory, path }) =>
+        repositories.watchChangeDetails(projectId, directory, path),
       ListRepositories: ({ projectId }) => repositories.list(projectId),
       GetWorktreeOptions: ({ projectId }) => worktrees.options(projectId),
       AllowGitSettings: ({ repositoryId, settings }) => repositories.allowSettings(repositoryId, settings),

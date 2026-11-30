@@ -123,7 +123,7 @@ export class Repositories extends Context.Service<
       projectId: ProjectId,
       directory: EntryRef,
     ) => Stream.Stream<ReadonlyArray<RepositoryChange> | null>;
-    readonly watchChange: (
+    readonly watchChangeDetails: (
       projectId: ProjectId,
       directory: EntryRef,
       path: string,
@@ -153,7 +153,7 @@ export class Repositories extends Context.Service<
         yield* PubSub.publish(settingChanges, id);
       });
 
-      const touches = (driver: SourceDriver, { source, scope, repository }: Checkout) =>
+      const triggersFor = (driver: SourceDriver, { source, scope, repository }: Checkout) =>
         Stream.filter(
           Stream.merge(
             sourceWatch.changes({ source, id: scope }),
@@ -199,7 +199,7 @@ export class Repositories extends Context.Service<
           yield* decided.pipe(
             Stream.prepend([repository.id]),
             Stream.switchMap(() =>
-              Stream.concat(Stream.fromEffect(checking), refreshed(touches(driver, checkout), checked)),
+              Stream.concat(Stream.fromEffect(checking), refreshed(triggersFor(driver, checkout), checked)),
             ),
             Stream.changes,
             Stream.runForEach((state) => PubSub.publish(states, state)),
@@ -356,7 +356,7 @@ export class Repositories extends Context.Service<
               Stream.map(({ status }) => (status._tag === "Checked" ? status.changes : [])),
             ),
           ),
-        watchChange: (projectId, requested, path) =>
+        watchChangeDetails: (projectId, requested, path) =>
           follow(projectId, requested, ({ checkout }) =>
             Stream.unwrap(
               Effect.gen(function* () {
@@ -379,7 +379,7 @@ export class Repositories extends Context.Service<
                   }),
                 );
                 return refreshed(
-                  touches(driver, checkout),
+                  triggersFor(driver, checkout),
                   Effect.map(read, (contents) => contents && { ref, contents }),
                 );
               }),

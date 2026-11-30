@@ -5,15 +5,18 @@ import { useStarlight } from "#renderer/lib/context.ts";
 
 export const useChanges = (projectId: string, directory: EntryRef) => {
   const { queries, subscriptions } = useStarlight();
-  useEffect(() => subscriptions.changes(projectId, directory), [subscriptions, projectId, directory]);
-  return useQuery(queries.changes(projectId, directory)).data;
+  useEffect(
+    () => subscriptions.repositoryChanges(projectId, directory),
+    [subscriptions, projectId, directory],
+  );
+  return useQuery(queries.repositoryChanges(projectId, directory)).data;
 };
 
-export const useChange = (projectId: string, directory: EntryRef, path: string) => {
+export const useChangeDetails = (projectId: string, directory: EntryRef, path: string) => {
   const { queries, subscriptions } = useStarlight();
   useEffect(
-    () => subscriptions.change(projectId, directory, path),
+    () => subscriptions.changeDetails(projectId, directory, path),
     [subscriptions, projectId, directory, path],
   );
-  return useQuery(queries.change(projectId, directory, path)).data;
+  return useQuery(queries.changeDetails(projectId, directory, path)).data;
 };

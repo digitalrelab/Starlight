@@ -9,16 +9,17 @@ export const COMMAND_TIMEOUT_MS = 10_000;
 
 export class OutputTooLong extends Error {}
 
-export interface OutputLimits {
+export interface OutputOptions {
   readonly timeout: number;
   readonly maxBuffer?: number;
   readonly env?: Readonly<Record<string, string>>;
+  readonly successCode?: number;
 }
 
 const execute = (
   file: string,
   args: ReadonlyArray<string>,
-  { timeout, env, ...limits }: OutputLimits,
+  { timeout, env, ...limits }: OutputOptions,
   settle: (error: ExecFileException | null, stdout: string, stderr: string) => Effect.Effect<string, Error>,
 ) =>
   Effect.callback<string, Error>((resume) => {
@@ -42,11 +43,10 @@ export const output = (file: string, args: ReadonlyArray<string>) =>
 export const completeOutput = (
   file: string,
   args: ReadonlyArray<string>,
-  limits: OutputLimits,
-  successCode = 0,
+  { successCode, ...options }: OutputOptions,
 ) =>
-  execute(file, args, limits, (error, stdout, stderr) => {
-    if (!error || error.code === successCode) return Effect.succeed(stdout);
+  execute(file, args, options, (error, stdout, stderr) => {
+    if (!error || (error.code === successCode && stdout !== "")) return Effect.succeed(stdout);
     return Effect.fail(error.code === OUTPUT_OVERFLOW ? new OutputTooLong() : new Error(lastLine(stderr)));
   });
 

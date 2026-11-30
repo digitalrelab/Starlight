@@ -18,7 +18,7 @@ import {
   type WorktreeBranch,
 } from "@starlight/core";
 import { Effect, Option } from "effect";
-import { completeOutput, type OutputLimits, OutputTooLong } from "#adapters/command.ts";
+import { completeOutput, type OutputOptions, OutputTooLong } from "#adapters/command.ts";
 import { asError } from "#adapters/error.ts";
 import { isWithin } from "#adapters/fs/is-within.ts";
 import { readRange } from "#adapters/fs/read-range.ts";
@@ -31,7 +31,8 @@ const POINTER_LIMIT = 4096;
 const SHORT_COMMIT = 7;
 const EXECUTABLE_TTL = "1 minute";
 const GIT_LIMITS = { timeout: 30_000, maxBuffer: 64 * 1024 * 1024 };
-const CONTENTS_LIMITS = { ...GIT_LIMITS, maxBuffer: 512 * 1024 };
+const FILES_DIFFER = 1;
+const CONTENTS_OPTIONS = { ...GIT_LIMITS, maxBuffer: 512 * 1024, successCode: FILES_DIFFER };
 const FETCH_LIMITS = {
   ...GIT_LIMITS,
   timeout: 60_000,
@@ -51,6 +52,8 @@ const SAFE = [
   "core.fsmonitor=false",
   "-c",
   "core.hooksPath=/dev/null",
+  "-c",
+  "diff.suppressBlankEmpty=false",
 ];
 const STATUS = [
   "status",
@@ -69,7 +72,6 @@ const PATCH = [
 ];
 const DIFF = ["diff", ...PATCH, "HEAD"];
 const DIFF_ADDED = ["diff", ...PATCH, "--no-index", "--", "/dev/null"];
-const FILES_DIFFER = 1;
 const BINARY = /^Binary files .* differ$/m;
 const SHOW = ["show", "--format=", "--no-show-signature", "--diff-merges=first-parent", ...PATCH];
 const FIELD = "\x1f";
@@ -178,8 +180,7 @@ export const makeGitRepositories = Effect.fnUntraced(function* (
     { id, root, gitDir }: LocatedRepository,
     allowed: ReadonlyArray<GitSetting>,
     args: ReadonlyArray<string>,
-    limits: OutputLimits = GIT_LIMITS,
-    successCode?: number,
+    options: OutputOptions = GIT_LIMITS,
   ) {
     const executable = yield* git;
     if (Option.isNone(executable))
@@ -189,12 +190,11 @@ export const makeGitRepositories = Effect.fnUntraced(function* (
     const current = yield* Effect.promise(() => orUndefined(inspect(root)));
     if (current?.id !== id || current.gitDir !== gitDir)
       return yield* new RepositoryFailed({ message: "This repository was moved, replaced or deleted." });
-    const invoke = (command: ReadonlyArray<string>, within: OutputLimits, success?: number) =>
+    const invoke = (command: ReadonlyArray<string>, within: OutputOptions) =>
       completeOutput(
         executable.value,
         [`--git-dir=${gitDir}`, `--work-tree=${root}`, ...SAFE, ...command],
         within,
-        success,
       ).pipe(
         Effect.mapError(
           (cause) =>
@@ -205,7 +205,7 @@ export const makeGitRepositories = Effect.fnUntraced(function* (
       ({ key, value }) => !allowed.some((setting) => setting.key === key && setting.value === value),
     );
     if (settings.length > 0) return yield* new SettingsBlocked({ settings });
-    return yield* invoke(args, limits, successCode);
+    return yield* invoke(args, options);
   });
 
   const commitAt = (repository: LocatedRepository, allowed: ReadonlyArray<GitSetting>, ref: string) =>
@@ -238,14 +238,11 @@ export const makeGitRepositories = Effect.fnUntraced(function* (
     head: (repository) => Effect.promise(() => headOf(repository).catch(() => null)),
     changes: (repository, allowed, scope) =>
       Effect.map(run(repository, allowed, [...STATUS, ...inPath(repository, scope)]), parseChanges),
-    contents: (repository, allowed, { path, type, isFolder }) => {
-      if (isFolder) return Effect.succeed({ _tag: "Folder" });
+    contents: (repository, allowed, { path, type }) => {
+      if (type === "addedFolder") return Effect.succeed({ _tag: "Folder" });
       const file = resolve(repository.root, path);
-      const patch =
-        type === "added"
-          ? run(repository, allowed, [...DIFF_ADDED, file], CONTENTS_LIMITS, FILES_DIFFER)
-          : run(repository, allowed, [...DIFF, "--", file], CONTENTS_LIMITS);
-      return patch.pipe(
+      const diff = type === "added" ? [...DIFF_ADDED, file] : [...DIFF, "--", file];
+      return run(repository, allowed, diff, CONTENTS_OPTIONS).pipe(
         Effect.map(contentsIn),
         Effect.catchIf(
           (error) => error._tag === "RepositoryFailed" && error.cause instanceof OutputTooLong,
