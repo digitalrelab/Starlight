@@ -13,7 +13,7 @@ import {
   writeFile,
 } from "node:fs/promises";
 import { tmpdir } from "node:os";
-import { basename, dirname, isAbsolute, join, relative, resolve, sep } from "node:path";
+import { basename, dirname, isAbsolute, join, parse, relative, resolve, sep } from "node:path";
 import { getEventsSince, subscribe, writeSnapshot } from "@parcel/watcher";
 import { type CreatableKind, EntryId, type SourceKey } from "@starlight/contracts";
 import {
@@ -235,6 +235,7 @@ export const makeLocalSource = (desktop: Desktop["Service"]): SourceDriver => {
     parent: (id) => EntryId.make(dirname(id)),
     resolve: (directory, path) => EntryId.make(resolve(directory, path)),
     relative: (directory, id) => relative(directory, id).split(sep).join("/") || ".",
+    names: (id) => trailNames(parse(id).root, id),
     trailNames,
     trail,
     stat: (id) =>

@@ -1,55 +1,38 @@
-import { spawn } from "node:child_process";
 import { stripVTControlCharacters } from "node:util";
-import { ProcessRunner } from "@starlight/core";
+import { type ProcessEnd, ProcessRunner } from "@starlight/core";
 import { Effect, Layer } from "effect";
-import { commandEnv, inShell, keepEnd, NOT_STARTED, type Program, SHELL, spawnGroup } from "./spawn-group.ts";
-import { EXIT_TIMEOUT_MS, POLL_INTERVAL_MS, signalGroup } from "./stop-process.ts";
-
-const STOP_GROUP_AT_EOF = `
-cat > /dev/null
-kill -s TERM -- "-$1" 2> /dev/null
-polls=0
-while kill -s 0 -- "-$1" 2> /dev/null && [ "$polls" -lt ${EXIT_TIMEOUT_MS / POLL_INTERVAL_MS} ]; do
-  sleep ${POLL_INTERVAL_MS / 1000}
-  polls=$((polls + 1))
-done
-kill -s KILL -- "-$1" 2> /dev/null
-`;
+import { processTrees } from "./process-tree/index.ts";
+import { STOP_FAILED } from "./process-tree/process-trees.ts";
+import {
+  commandEnv,
+  inShell,
+  keepEnd,
+  NOT_STARTED,
+  type Program,
+  SHELL,
+  startError,
+  startProgram,
+} from "./start-program.ts";
 
 const MERGE_OUTPUT = `exec ${SHELL} -fc "$0" 2>&1`;
 
-const watch = (group: number) =>
-  spawn("/bin/sh", ["-c", STOP_GROUP_AT_EOF, "sh", String(group)], {
-    stdio: ["pipe", "ignore", "ignore"],
-    detached: true,
-  }).on("error", () => {});
-
 const start = (program: Program) => {
-  const { child, ended } = spawnGroup(program);
-  const { pid } = child;
+  const { root, stop, stopped, ended } = startProgram(program, processTrees.startGuarded);
+  const { pid } = root;
   if (pid === undefined) throw new Error(NOT_STARTED);
-  const watcher = watch(pid);
-  if (watcher.pid === undefined) {
-    signalGroup(child, "SIGKILL");
-    throw new Error(NOT_STARTED);
-  }
-  watcher.stdin.on("error", () => {});
-  const stopped = new Promise<void>((resolve) =>
-    watcher.once("exit", () => {
-      signalGroup(child, "SIGKILL");
-      resolve();
-    }),
-  );
-  child.stderr.resume();
-  const readEnd = keepEnd(child.stdout);
-  const stop = () => void watcher.stdin.end();
-  const settled = ended.then(async (failure) => {
-    stop();
-    await stopped;
-    child.stdout.destroy();
-    child.stderr.destroy();
-    return failure;
-  });
+  root.stderr.resume();
+  const readEnd = keepEnd(root.stdout);
+
+  const settle = async (): Promise<ProcessEnd> => {
+    const confirmed = await Promise.race([ended.then(stop), stopped]);
+    const end: ProcessEnd = confirmed
+      ? { _tag: "Exited", failure: await ended }
+      : { _tag: "StopFailed", message: STOP_FAILED };
+    root.stdout.destroy();
+    root.stderr.destroy();
+    return end;
+  };
+  const settled = settle();
 
   return {
     pid,
@@ -58,7 +41,7 @@ const start = (program: Program) => {
       return { ...cuts, text: stripVTControlCharacters(text).replace(/\r\n?/g, "\n") };
     },
     ended: Effect.promise(() => settled),
-    stop,
+    stop: () => void stop(),
   };
 };
 
@@ -67,7 +50,7 @@ export const ProcessRunnerLive = Layer.succeed(ProcessRunner)({
     Effect.flatMap(Effect.interruptible(commandEnv(secrets)), (env) =>
       Effect.try({
         try: () => start({ ...inShell(MERGE_OUTPUT, command), directory, env }),
-        catch: () => new Error(NOT_STARTED),
+        catch: startError,
       }),
     ),
 });

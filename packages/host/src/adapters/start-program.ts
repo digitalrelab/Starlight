@@ -1,15 +1,24 @@
-import { spawn } from "node:child_process";
+import { type ChildProcessByStdio, spawn } from "node:child_process";
 import type { Readable } from "node:stream";
 import { setTimeout } from "node:timers/promises";
 import type { CommandLimits, ShellCommand } from "@starlight/core";
 import { Effect, Record, Redacted } from "effect";
 import type { Environment } from "./command.ts";
 import { loginEnv } from "./executable.ts";
+import {
+  type Invocation,
+  type ProcessTree,
+  type SpawnRoot,
+  UnsupportedPlatform,
+} from "./process-tree/process-trees.ts";
 
 const OUTPUT_LIMIT = 30_000;
 const CLOSE_TIMEOUT_MS = 2000;
 
 export const NOT_STARTED = "The command couldn't start. Check that its folder exists.";
+
+export const startError = (error: unknown) =>
+  error instanceof UnsupportedPlatform ? error : new Error(NOT_STARTED);
 
 export const SHELL = "/bin/zsh";
 
@@ -38,26 +47,34 @@ const failureOf = (code: number | null, signal: NodeJS.Signals | null) => {
   return signal ? `The command was stopped by ${signal}.` : `The command exited with code ${code}.`;
 };
 
-export interface Program extends Pick<CommandLimits, "directory"> {
-  readonly file: string;
-  readonly args: ReadonlyArray<string>;
+export interface Program extends Invocation, Pick<CommandLimits, "directory"> {
   readonly env: Environment;
 }
 
-export const spawnGroup = ({ file, args, directory, env }: Program) => {
-  const child = spawn(file, args, {
-    cwd: directory,
-    env: { ...process.env, ...env },
-    stdio: ["ignore", "pipe", "pipe"],
-    detached: true,
-  });
-  const closed = new Promise<void>((resolve) => child.once("close", () => resolve()));
-  const ended = new Promise<string | null>((resolve) => {
-    child.once("error", () => resolve(NOT_STARTED));
-    child.once("exit", async (code, signal) => {
+type Root = ChildProcessByStdio<null, Readable, Readable>;
+
+const endOf = (root: Root) => {
+  const closed = new Promise<void>((resolve) => root.once("close", () => resolve()));
+  return new Promise<string | null>((resolve) => {
+    root.once("error", () => resolve(NOT_STARTED));
+    root.once("exit", async (code, signal) => {
       await Promise.race([closed, setTimeout(CLOSE_TIMEOUT_MS)]);
       resolve(failureOf(code, signal));
     });
   });
-  return { child, ended };
+};
+
+export const startProgram = <Tree extends ProcessTree<Root>>(
+  { file, args, directory, env }: Program,
+  start: (invocation: Invocation, spawnRoot: SpawnRoot<Root>) => Tree,
+) => {
+  const tree = start({ file, args }, (invocation) =>
+    spawn(invocation.file, invocation.args, {
+      cwd: directory,
+      env: { ...process.env, ...env },
+      stdio: ["ignore", "pipe", "pipe"],
+      detached: invocation.detached,
+    }),
+  );
+  return { ...tree, ended: endOf(tree.root) };
 };
