@@ -74,7 +74,7 @@ const Title = ({ className, children }: SlotProps) => (
 );
 
 const End = ({ className, children }: SlotProps) => (
-  <div className={cn("flex items-center gap-1 justify-self-end pr-2", className)}>{children}</div>
+  <div className={cn("mr-2 flex items-center gap-1 justify-self-end", className)}>{children}</div>
 );
 
 const Close = () => (

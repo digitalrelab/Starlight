@@ -21,7 +21,6 @@ export const entryView = ({ projectId, folder, entry, token, composing = false }
       directory={folder.ref}
       entry={entry}
       token={token}
-      className="app-no-drag"
       finalFocus={theaterOf}
     />
   ),
