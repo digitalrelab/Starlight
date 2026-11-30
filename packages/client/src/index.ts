@@ -25,7 +25,7 @@ export type {
   Condition,
   CreatableKind,
   Crumb,
-  DepartureAction,
+  Departure,
   DeviceCode,
   Dimensions,
   DiskUsage,

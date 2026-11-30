@@ -30,7 +30,7 @@ const open = (env: Readonly<Record<string, string>>, onActivity: (activity: Acti
   const { port1, port2 } = new MessageChannelMain();
   child.postMessage({ _tag: "Lifecycle" } satisfies HostChannel, [port2]);
   const exited = new Promise<void>((resolve) => child.once("exit", () => resolve()));
-  return { child, exited, lifecycle: connectLifecycle(port1, onActivity) };
+  return { child, exited, lifecycle: connectLifecycle(port1, onActivity), running: true };
 };
 
 export const superviseHost = (
@@ -55,6 +55,7 @@ export const superviseHost = (
     child.postMessage({ _tag: "Desktop" } satisfies HostChannel, [desktop.port2]);
     if (holding) lifecycle.holdWork().catch(console.error);
     child.once("exit", (code) => {
+      opened.running = false;
       lifecycle.close().catch(console.error);
       if (current !== opened) return;
       onActivity(NO_ACTIVITY);
@@ -72,8 +73,11 @@ export const superviseHost = (
       current.child.postMessage({ _tag: "Client", actor } satisfies HostChannel, [port]),
     holdWork: () => {
       holding = true;
-      const { exited, lifecycle } = current;
-      return Promise.race([exited.then(() => NO_ACTIVITY), lifecycle.holdWork()]);
+      const host = current;
+      return host.lifecycle.holdWork().catch((error: unknown) => {
+        if (host.running) throw error;
+        return NO_ACTIVITY;
+      });
     },
     releaseWork: () => {
       holding = false;

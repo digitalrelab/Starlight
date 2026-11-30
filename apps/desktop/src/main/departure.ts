@@ -48,7 +48,8 @@ export const createDeparture = (host: Host, updater: Updater, reopen: () => void
   const patch = (fields: Partial<DepartureState>) =>
     Effect.runSync(SubscriptionRef.set(state, { ...current(), ...fields }));
 
-  let phase: "staying" | "leaving" | "left" = "staying";
+  let leaving = false;
+  let left: DepartureAction | null = null;
   let countdown: ReturnType<typeof setTimeout> | undefined;
   let asking = false;
   let poweringOffAt = -Infinity;
@@ -61,24 +62,25 @@ export const createDeparture = (host: Host, updater: Updater, reopen: () => void
   };
 
   const leave = async (action: DepartureAction) => {
-    if (phase !== "staying") return;
+    if (leaving) return;
     if (action === "restart" && !updater.isReady()) return stay();
-    phase = "leaving";
+    leaving = true;
     clearTimeout(countdown);
     if (!(await closeWindows())) {
-      phase = "staying";
+      leaving = false;
       return stay();
     }
     await host.shutDown(action === "restart");
-    phase = "left";
+    left = action;
     if (action === "quit") app.quit();
     else if (updater.isReady()) updater.install();
     else recover();
   };
 
   const recover = () => {
-    if (phase !== "left") return;
-    phase = "staying";
+    if (left !== "restart") return;
+    left = null;
+    leaving = false;
     patch({ departure: null });
     host.restart();
     reopen();
@@ -100,7 +102,7 @@ export const createDeparture = (host: Host, updater: Updater, reopen: () => void
   const setActivity = (activity: Activity) => {
     patch({ activity });
     const { departure } = current();
-    if (!departure || phase !== "staying") return;
+    if (!departure || leaving) return;
     const { action, leavesAt } = departure;
     if (isBusy(activity)) {
       clearTimeout(countdown);
@@ -113,12 +115,12 @@ export const createDeparture = (host: Host, updater: Updater, reopen: () => void
   };
 
   const quit = async () => {
-    if (asking || phase !== "staying") return;
+    if (asking || leaving) return;
     const { activity } = current();
     if (!isBusy(activity)) return leave("quit");
     asking = true;
     const choice = await askHowToQuit(activity).finally(() => (asking = false));
-    if (phase !== "staying") return;
+    if (leaving) return;
     if (choice === "wait") return leaveWhenIdle("quit");
     if (choice === "quit") return leave("quit");
     if (current().departure?.action === "quit") stay();
@@ -129,7 +131,7 @@ export const createDeparture = (host: Host, updater: Updater, reopen: () => void
   });
 
   app.on("before-quit", (event) => {
-    if (phase === "left") return;
+    if (left) return;
     if (Date.now() - poweringOffAt < POWER_OFF_MS) return expectQuit();
     event.preventDefault();
     void quit();
@@ -138,13 +140,13 @@ export const createDeparture = (host: Host, updater: Updater, reopen: () => void
   return {
     state: SubscriptionRef.changes(state),
     setActivity,
-    isLeaving: () => phase !== "staying",
+    isLeaving: () => leaving,
     restart: (wait: boolean) => {
-      if (phase !== "staying" || !updater.isReady()) return;
+      if (leaving || !updater.isReady()) return;
       void (wait ? leaveWhenIdle("restart") : leave("restart"));
     },
     cancel: () => {
-      if (phase === "staying") stay();
+      if (!leaving) stay();
     },
     recover,
   };
