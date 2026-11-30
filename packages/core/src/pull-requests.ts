@@ -76,20 +76,20 @@ export class PullRequests extends Context.Service<
 
       const listIn = Effect.fnUntraced(
         function* (chatBranches: ReadonlyArray<ChatBranches>) {
-          const branches = Arr.dedupe(chatBranches.flatMap((chat) => chat.branches));
+          const allBranches = Arr.dedupe(chatBranches.flatMap(({ branches }) => branches));
           const [first] = chatBranches;
-          if (!first || branches.length === 0) return [];
+          if (!first || allBranches.length === 0) return [];
           const opened = yield* repositories.open(first.repository);
           if (Option.isNone(opened)) return [];
           const { driver, repository, allowed } = opened.value;
-          const found = yield* host.find(yield* driver.remoteUrl(repository, allowed), branches);
+          const found = yield* host.find(yield* driver.remoteUrl(repository, allowed), allBranches);
           if (found.length === 0) return [];
-          const tips = yield* driver.branchTips(repository, allowed, branches);
+          const tips = yield* driver.branchTips(repository, allowed, allBranches);
           const foundByBranch = Map.groupBy(found, ({ branch }) => branch);
-          return chatBranches.flatMap((chat) =>
-            chat.branches
+          return chatBranches.flatMap(({ chatId, branches }) =>
+            branches
               .flatMap((branch) => pullRequestFor(foundByBranch.get(branch) ?? [], tips.get(branch)))
-              .map((pullRequest): ChatPullRequest => ({ ...pullRequest, chatId: chat.chatId })),
+              .map((pullRequest): ChatPullRequest => ({ ...pullRequest, chatId })),
           );
         },
         Effect.catchTags({

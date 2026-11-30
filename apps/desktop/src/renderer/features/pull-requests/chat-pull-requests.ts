@@ -5,22 +5,17 @@ import {
   NOTICES_BY_URGENCY,
 } from "@starlight/client";
 
-interface ChatPullRequests {
-  readonly current: ChatPullRequest | undefined;
-  readonly others: ReadonlyArray<ChatPullRequest>;
-}
-
 export const pullRequestsOf = (
   { id, head }: Pick<ChatSummary, "id" | "head">,
   pullRequests: ReadonlyArray<ChatPullRequest>,
-): ChatPullRequests => {
+) => {
   const own = pullRequests.filter(({ chatId }) => chatId === id);
   const current = head?._tag === "Branch" ? own.find(({ branch }) => branch === head.name) : undefined;
   return { current, others: own.filter((each) => each !== current && isOpenPullRequest(each)) };
 };
 
-export const mostUrgentOf = ({ current, others }: ChatPullRequests) => {
+export const mostUrgentOf = ({ current, others }: ReturnType<typeof pullRequestsOf>) => {
   const shown = current ? [current, ...others] : others;
-  const urgent = NOTICES_BY_URGENCY.find((each) => shown.some(({ notice }) => notice === each));
-  return urgent ? shown.find(({ notice }) => notice === urgent) : shown[0];
+  const mostUrgent = NOTICES_BY_URGENCY.find((each) => shown.some(({ notice }) => notice === each)) ?? null;
+  return shown.find(({ notice }) => notice === mostUrgent);
 };
