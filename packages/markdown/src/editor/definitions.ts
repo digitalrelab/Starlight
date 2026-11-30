@@ -21,7 +21,7 @@ const labelsTouching = (doc: Text, from: number, to: number) => {
     .filter((label) => label.from <= to && label.to >= from);
 };
 
-export const definitionLabels = StateField.define<RangeSet<Label>>({
+export const candidateLabels = StateField.define<RangeSet<Label>>({
   create: ({ doc }) => RangeSet.of(labelsTouching(doc, 0, doc.length)),
   update: (labels, { changes, docChanged, newDoc }) => {
     if (!docChanged) return labels;
@@ -48,7 +48,7 @@ const isDefinition = (state: EditorState, colon: number) => {
 };
 
 export const isDefined = (state: EditorState, key: string) => {
-  for (const label = state.field(definitionLabels).iter(); label.value; label.next())
+  for (const label = state.field(candidateLabels).iter(); label.value; label.next())
     if (label.value.key === key && isDefinition(state, label.to - 1)) return true;
   return false;
 };

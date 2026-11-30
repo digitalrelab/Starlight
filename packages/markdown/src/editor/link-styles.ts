@@ -4,7 +4,7 @@ import { Decoration, type EditorView } from "@codemirror/view";
 import type { SyntaxNodeRef } from "@lezer/common";
 import { linkPartsOf, referenceKey } from "@starlight/markdown-syntax";
 import { visibleDecorations } from "./decorations.ts";
-import { definitionLabels, isDefined } from "./definitions.ts";
+import { candidateLabels, isDefined } from "./definitions.ts";
 
 const text = Decoration.mark({ class: "md-link-text" });
 const target = Decoration.mark({ class: "md-link-target" });
@@ -36,4 +36,4 @@ const decorate = (view: EditorView) => {
   return Decoration.set(styles, true);
 };
 
-export const linkStyles = [definitionLabels, visibleDecorations(decorate)];
+export const linkStyles = [candidateLabels, visibleDecorations(decorate)];
