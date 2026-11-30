@@ -11,35 +11,35 @@ const titleOf = (files: ReadonlyArray<File>) =>
 export const showCopyProgress = (files: ReadonlyArray<File>, onCancel: () => void) => {
   const size = files.reduce((total, file) => total + file.size, 0);
   const copied = new Map<File, number>();
-  let toast: string | undefined;
-  let shown: string | undefined;
+  const id = crypto.randomUUID();
+  let shown = "";
 
   const describe = () => {
     const done = [...copied.values()].reduce((total, bytes) => total + bytes, 0);
     return `${percentFormat.format(done / size || 0)} of ${formatSize(size)}`;
   };
 
-  const timer = setTimeout(() => {
-    shown = describe();
-    toast = toasts.add({
+  const show = () =>
+    toasts.add({
+      id,
       title: titleOf(files),
-      description: shown,
+      description: describe(),
       timeout: 0,
       actionProps: { children: "Cancel", onClick: onCancel },
     });
-  }, SHOW_AFTER_MS);
+  const timer = setTimeout(show, SHOW_AFTER_MS);
 
   return {
     update: (file: File, bytes: number) => {
       copied.set(file, bytes);
       const description = describe();
-      if (toast === undefined || description === shown) return;
+      if (description === shown) return;
       shown = description;
-      toasts.update(toast, { description });
+      toasts.update(id, { description });
     },
     close: () => {
       clearTimeout(timer);
-      if (toast !== undefined) toasts.close(toast);
+      toasts.close(id);
     },
   };
 };

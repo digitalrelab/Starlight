@@ -1,4 +1,5 @@
 import { type EntryId, LocalSource, SourceError } from "@starlight/contracts";
+import { Effect } from "effect";
 
 const REASONS: Readonly<Record<string, SourceError["reason"]>> = {
   ENOENT: "NotFound",
@@ -23,3 +24,6 @@ export const toSourceError = (id: EntryId) => (cause: unknown) => {
     cause instanceof Error ? cause.message : String(cause),
   );
 };
+
+export const attempt = <A>(id: EntryId, task: (signal: AbortSignal) => Promise<A>) =>
+  Effect.tryPromise({ try: task, catch: toSourceError(id) });

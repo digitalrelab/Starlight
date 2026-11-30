@@ -30,7 +30,7 @@ import { kindOf } from "#adapters/fs/kind-of.ts";
 import { readRange } from "#adapters/fs/read-range.ts";
 import { makeExtractors } from "./extractors.ts";
 import { sourceKeyOf } from "#source-key.ts";
-import { sourceError, toSourceError } from "./source-error.ts";
+import { attempt, sourceError, toSourceError } from "./source-error.ts";
 import { stageCopy } from "./stage-copy.ts";
 
 const EXACT = { bigint: true } as const;
@@ -128,9 +128,6 @@ const destinationOf = async (path: string): Promise<string> => {
   if (await lstatIfPresent(path)) return realpath(path);
   return join(await destinationOf(dirname(path)), basename(path));
 };
-
-const attempt = <A>(id: EntryId, task: () => Promise<A>) =>
-  Effect.tryPromise({ try: task, catch: toSourceError(id) });
 
 const ensureKey = (id: EntryId, key: SourceKey) =>
   attempt(id, () => lstat(id, EXACT)).pipe(
