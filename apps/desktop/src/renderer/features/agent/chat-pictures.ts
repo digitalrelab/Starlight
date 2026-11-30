@@ -12,7 +12,7 @@ import { chatItemKey, type ChatFileItem } from "#renderer/features/navigation/ch
 import { isPicture, mediaPresentationOf } from "#renderer/features/viewer/presentation.ts";
 import { useStarlight } from "#renderer/lib/context.ts";
 
-export interface LinkedPicture extends LinkedEntry {
+interface LinkedPicture extends LinkedEntry {
   readonly source: FileSource;
 }
 

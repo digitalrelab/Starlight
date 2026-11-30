@@ -1,7 +1,7 @@
 import { Delete02Icon, LinkSquare02Icon, PencilEdit02Icon } from "@hugeicons-pro/core-stroke-rounded";
 import { type EntryTarget, entryTargetOf, type LinkBase, type LinkedEntry } from "@starlight/client";
 import { EMBED_CONTROLS, embedBlocks, type EmbedLink, isOnEmbedControls } from "@starlight/markdown/editor";
-import { ActionsMenu, cn, ContextMenu, IconButton, Menu } from "@starlight/ui";
+import { ActionsMenu, cn, ContextMenu, Menu } from "@starlight/ui";
 import { keepPreviousData, useQuery } from "@tanstack/react-query";
 import { type MouseEvent, useState } from "react";
 import { LinkPortals } from "#renderer/features/editor/link-portals.tsx";
@@ -103,8 +103,11 @@ const Block = ({ embed, editable, look: { className, style, enlarges, content },
       >
         {content}
         {onOpen || editable ? (
-          <EmbedBar {...controls} className="[.cm-editor:focus-within_[data-selected]_&]:opacity-100">
-            {onOpen ? <IconButton size="sm" icon={LinkSquare02Icon} label="Open" onClick={onOpen} /> : null}
+          <EmbedBar
+            {...controls}
+            onOpen={onOpen}
+            className="[.cm-editor:focus-within_[data-selected]_&]:opacity-100"
+          >
             <ActionsMenu size="sm" label="More" finalFocus={focusEditor}>
               {items}
             </ActionsMenu>

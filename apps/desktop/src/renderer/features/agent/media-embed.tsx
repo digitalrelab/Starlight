@@ -1,7 +1,6 @@
-import { LinkSquare02Icon } from "@hugeicons-pro/core-stroke-rounded";
 import { type EntryTarget, entryTargetOf, type LinkBase } from "@starlight/client";
 import type { RenderEmbed } from "@starlight/markdown";
-import { cn, IconButton } from "@starlight/ui";
+import { cn } from "@starlight/ui";
 import { useQuery } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
 import { type ReactNode, use } from "react";
@@ -11,6 +10,8 @@ import { EmbedBar } from "#renderer/features/viewer/embed-bar.tsx";
 import { embedSize, pictureLook, playerLook } from "#renderer/features/viewer/embed-look.tsx";
 import { isPicture, mediaPresentationOf } from "#renderer/features/viewer/presentation.ts";
 import { useStarlight } from "#renderer/lib/context.ts";
+
+const frame = "relative overflow-hidden rounded-md font-sans text-base text-default select-none";
 
 interface Props {
   readonly base: LinkBase;
@@ -35,7 +36,7 @@ const MediaEmbed = ({ base, target, label, fallback }: Props) => {
       <Link
         {...link}
         draggable={false}
-        className="relative block cursor-zoom-in overflow-hidden rounded-md text-default no-underline select-none focus-ring"
+        className={cn(frame, "block cursor-zoom-in no-underline focus-ring")}
         style={style}
         onClick={(event) => {
           event.preventDefault();
@@ -51,16 +52,11 @@ const MediaEmbed = ({ base, target, label, fallback }: Props) => {
     <div
       role="group"
       aria-label={label || entry.name}
-      className={cn(
-        "group/embed relative overflow-hidden rounded-md font-sans text-base text-default select-none",
-        className,
-      )}
+      className={cn(frame, "group/embed", className)}
       style={style}
     >
       {content}
-      <EmbedBar>
-        <IconButton size="sm" icon={LinkSquare02Icon} label="Open" onClick={() => void open(entry.ref)} />
-      </EmbedBar>
+      <EmbedBar onOpen={() => void open(entry.ref)} />
     </div>
   );
 };

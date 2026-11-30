@@ -21,7 +21,7 @@ interface NoticeProps {
 export const Notice = ({ kind, children }: NoticeProps) => (
   <div className="flex size-full flex-col items-center justify-center gap-3 text-subtle">
     <KindIcon kind={kind} size={40} />
-    <p>{children}</p>
+    <span>{children}</span>
   </div>
 );
 
@@ -65,7 +65,7 @@ export const Picture = ({ name, source, url }: PictureProps) => {
 const playbackFailure = (kind: "video" | "audio") => (
   <>
     <KindIcon kind={kind} size={40} />
-    <p>Can’t play this {kind}</p>
+    <span>Can’t play this {kind}</span>
   </>
 );
 

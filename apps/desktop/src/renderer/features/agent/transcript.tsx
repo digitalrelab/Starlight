@@ -14,7 +14,7 @@ import type { ChatItem } from "#renderer/features/navigation/chat-links.ts";
 import { referenceLinks } from "#renderer/features/references/reference-link.tsx";
 import { RetrySetupButton } from "#renderer/features/worktrees/retry-setup-button.tsx";
 import { glide } from "#renderer/lib/glide.ts";
-import { rangeWith } from "#renderer/lib/range-with.ts";
+import { keepMounted } from "#renderer/lib/keep-mounted.ts";
 import { EditedFiles } from "./edited-files.tsx";
 import { generatedImages } from "./generated-image.tsx";
 import { mediaEmbeds } from "./media-embed.tsx";
@@ -169,11 +169,7 @@ export const Transcript = ({ chat, messages, draft, queue, coveredHeight, onOpen
     paddingStart: EDGE_SPACE,
     paddingEnd: EDGE_SPACE + (coveredHeight ?? 0),
     overscan: 4,
-    rangeExtractor: (range) =>
-      rangeWith(
-        range,
-        rows.findIndex(({ id }) => id === lastPlayedId),
-      ),
+    rangeExtractor: keepMounted(rows.findIndex(({ id }) => id === lastPlayedId)),
     anchorTo: held ? "start" : "end",
     followOnAppend: true,
     scrollEndThreshold: AT_END_WITHIN_PX,

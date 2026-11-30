@@ -152,13 +152,13 @@ export const play = (media: HTMLMediaElement) => {
   media.play().catch(() => {});
 };
 
-let playing: HTMLMediaElement | undefined;
+let playingMedia: HTMLMediaElement | undefined;
 
 export const claimPlayback = (media: HTMLMediaElement) => {
-  if (playing !== media) playing?.pause();
-  playing = media;
+  playingMedia?.pause();
+  playingMedia = media;
   return () => {
-    if (playing === media) playing = undefined;
+    if (playingMedia === media) playingMedia = undefined;
   };
 };
 
