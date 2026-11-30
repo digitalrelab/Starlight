@@ -30,6 +30,8 @@ import { ALLOWED_TOOLS, isStarlightTool, makeToolServer } from "./tools.ts";
 
 const INTERRUPT_TIMEOUT_MS = 2000;
 
+const NO_BACKGROUND_TASKS = { CLAUDE_CODE_DISABLE_BACKGROUND_TASKS: "1" };
+
 type MessageContent = SDKUserMessage["message"]["content"];
 
 const toMessageContent = (prompt: ReadonlyArray<AgentContent>): MessageContent =>
@@ -161,7 +163,12 @@ export const openSession = async (
   const warm = await startup({
     options: {
       spawnClaudeCodeProcess: ({ command, args, cwd, env, signal }) => {
-        const spawned = spawn(command, args, { cwd, env, signal, stdio: ["pipe", "pipe", "ignore"] });
+        const spawned = spawn(command, args, {
+          cwd,
+          env: { ...env, ...NO_BACKGROUND_TASKS },
+          signal,
+          stdio: ["pipe", "pipe", "ignore"],
+        });
         stopChild = makeStop(spawned);
         kill = () => void spawned.kill("SIGKILL");
         spawned.once("close", () => void sandbox?.remove());

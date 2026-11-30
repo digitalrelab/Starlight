@@ -3,7 +3,7 @@ import { dirname, join } from "node:path";
 import type { CliStatus } from "@starlight/contracts";
 import type { CloudflareCommand } from "@starlight/core";
 import { Duration, Effect, Exit, Schema } from "effect";
-import { runProcess } from "#adapters/command-runner.ts";
+import { runProcess } from "#adapters/run-process.ts";
 import { COMMAND_TIMEOUT_MS, completeOutput, type Environment, runCommand } from "#adapters/command.ts";
 import { attempt } from "#adapters/error.ts";
 import { HOME_BIN, isExecutable, loginEnv } from "#adapters/executable.ts";

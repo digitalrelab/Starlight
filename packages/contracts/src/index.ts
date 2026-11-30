@@ -20,6 +20,7 @@ export * from "./ignore.ts";
 export * from "./link-update.ts";
 export * from "./media.ts";
 export * from "./page.ts";
+export * from "./process.ts";
 export * from "./project.ts";
 export * from "./property.ts";
 export * from "./pull-request.ts";

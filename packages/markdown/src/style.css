@@ -175,7 +175,7 @@
     @apply text-subtle;
   }
 
-  :is(.md-link-text .md-link, .md-url):not(.md-mark, .md-meta, .md-link-target *) {
+  :is(.md-link-text :is(.md-link, .md-code), .md-url):not(.md-mark, .md-meta, .md-link-target *) {
     @apply text-link;
 
     [data-following-links] & {

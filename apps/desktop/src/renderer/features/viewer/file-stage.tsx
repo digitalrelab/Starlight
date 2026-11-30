@@ -143,7 +143,7 @@ export const FileStage = (props: Props) => {
       <StatusSlot.Fill>
         <span
           data-unsaved={unsaved ? "" : undefined}
-          className="hidden shrink-0 transition-[display] transition-discrete delay-1000 data-unsaved:flex data-unsaved:delay-0"
+          className="hidden transition-[display] transition-discrete delay-1000 data-unsaved:flex data-unsaved:delay-0"
         >
           <UnsavedDot />
         </span>

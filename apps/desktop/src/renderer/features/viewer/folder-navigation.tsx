@@ -1,5 +1,5 @@
 import { type Entry, type EntryRef, entryKey } from "@starlight/client";
-import { cn, PanelCard } from "@starlight/ui";
+import { cn, PanelCard, rowStyle } from "@starlight/ui";
 import { type KeyboardEvent, useId } from "react";
 import type { MediaByFile } from "#renderer/features/files/directory-media.ts";
 import { EntryName } from "#renderer/features/files/entry-name.tsx";
@@ -74,7 +74,7 @@ export const FolderNavigation = ({
         tabIndex={0}
         aria-label={name}
         aria-activedescendant={currentId}
-        className="mx-1.5 mt-0.5 mb-1.5 flex flex-col gap-0.5 rounded-md focus-ring"
+        className="flex flex-col gap-0.5 rounded-md focus-visible:ring-inset focus-ring"
         onKeyDown={onKeyDown}
       >
         {windowAround(files, index).map((entry) => {
@@ -88,7 +88,7 @@ export const FolderNavigation = ({
               aria-selected={selected}
               title={entry.name}
               className={cn(
-                "flex h-8 items-center gap-2 rounded-md px-1.5",
+                rowStyle(),
                 selected ? "bg-selected text-selected" : "hover:bg-neutral-subtle-hovered",
               )}
               onPointerEnter={selected ? undefined : () => onIntent(entry)}

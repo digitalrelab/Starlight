@@ -1,6 +1,8 @@
 import type { SyntaxNode, Tree } from "@lezer/common";
-import { CONTAINERS } from "#dialect.ts";
-import { destinationOf, referenceKey } from "#text.ts";
+import { CONTAINERS, parser } from "#dialect.ts";
+import { destinationOf, referenceKey, safeUrl } from "#text.ts";
+
+const WHITESPACE = /\s/;
 
 export type References = ReadonlyMap<string, string>;
 
@@ -51,4 +53,10 @@ export const targetOf = (node: SyntaxNode, text: string, references: References)
 export const autolinkTextOf = (node: SyntaxNode, text: string) => {
   const url = node.getChild("URL");
   return url ? text.slice(url.from, url.to) : text.slice(node.from + 1, node.to - 1);
+};
+
+export const isLinkableUrl = (text: string) => {
+  if (!safeUrl(text) || WHITESPACE.test(text)) return false;
+  const [first] = parser.parseInline(text, 0);
+  return first?.from === 0 && first.to === text.length;
 };

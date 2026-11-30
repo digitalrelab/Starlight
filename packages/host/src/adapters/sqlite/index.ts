@@ -12,6 +12,7 @@ import { SqliteFactStoreLive } from "./fact-store.ts";
 import { SqliteIgnoreStoreLive } from "./ignore-store.ts";
 import { SqliteLinkUpdateStoreLive } from "./link-update-store.ts";
 import { migrations } from "./migrations.ts";
+import { SqliteProcessStoreLive } from "./process-store.ts";
 import { SqliteProjectStoreLive } from "./project-store.ts";
 import { SqliteGitSettingStoreLive } from "./git-setting-store.ts";
 import { SqliteUsageStoreLive } from "./usage-store.ts";
@@ -20,6 +21,7 @@ export const SqliteLive = (filename: string) => {
   const client = SqliteClient.layer({ filename });
   const migrator = SqliteMigrator.layer({ loader: migrations });
   return Layer.mergeAll(
+    SqliteProcessStoreLive,
     SqliteProjectStoreLive,
     SqliteChatStoreLive,
     SqliteCleanupStoreLive,

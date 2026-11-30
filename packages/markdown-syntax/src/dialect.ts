@@ -1,7 +1,7 @@
 import { GFM, parser as commonmark } from "@lezer/markdown";
-import { dotlessUrls } from "#dotless-urls.ts";
+import { webUrls } from "#web-urls.ts";
 
-export const extensions = [GFM, dotlessUrls];
+export const extensions = [GFM, webUrls];
 
 export const CONTAINERS = new Set(["Document", "Blockquote", "BulletList", "OrderedList", "ListItem"]);
 

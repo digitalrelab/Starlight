@@ -1,8 +1,6 @@
-import { Details, PanelCard, ScrollArea } from "@starlight/ui";
+import { Details, PanelCard, PanelCardContent, ScrollArea } from "@starlight/ui";
 import type { ReactNode } from "react";
 import { definePanel, usePanel } from "#renderer/lib/panel.ts";
-
-export const CARD_BODY = "px-3 pb-3";
 
 const detailsPanel = definePanel("inspector.details");
 
@@ -18,6 +16,8 @@ export const InspectorCards = ({ children }: Props) => (
 
 export const DetailsCard = ({ children }: Props) => (
   <PanelCard title="Details" {...usePanel(detailsPanel)}>
-    <Details.Root className={CARD_BODY}>{children}</Details.Root>
+    <PanelCardContent>
+      <Details.Root>{children}</Details.Root>
+    </PanelCardContent>
   </PanelCard>
 );

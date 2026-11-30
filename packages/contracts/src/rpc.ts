@@ -56,6 +56,7 @@ import { PullRequest, PullRequestsUnavailable } from "./pull-request.ts";
 import { GitSetting, ProjectRepository, Repository, RepositoryId } from "./repository.ts";
 import { EntryMatch, ReferenceMatch, SearchQuery } from "./search.ts";
 import { UpdateChanges, UpdaterState } from "./update.ts";
+import { ProcessOutput } from "./process.ts";
 import { Project, ProjectIcon } from "./project.ts";
 import { WorktreeBase, WorktreeOptions } from "./worktree.ts";
 
@@ -354,6 +355,20 @@ export class HostRpcs extends RpcGroup.make(
   }),
   Rpc.make("ProvideSecrets", {
     payload: { chatId: ChatId, approvalId: Schema.String, secrets: SecretValues },
+  }),
+  Rpc.make("StopProcess", {
+    payload: { chatId: ChatId, processId: Schema.String },
+  }),
+  Rpc.make("DismissProcess", {
+    payload: { chatId: ChatId, processId: Schema.String },
+  }),
+  Rpc.make("GetProcessOutput", {
+    payload: { chatId: ChatId, processId: Schema.String },
+    success: Schema.NullOr(ProcessOutput),
+  }),
+  Rpc.make("HasRunningProcesses", {
+    payload: { chatIds: Schema.Array(ChatId) },
+    success: Schema.Boolean,
   }),
   Rpc.make("SendMessage", {
     payload: {

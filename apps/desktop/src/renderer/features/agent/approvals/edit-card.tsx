@@ -3,6 +3,7 @@ import { Menu } from "@starlight/ui";
 import { useState } from "react";
 import { ACCESS_LABELS, useSetAccess } from "#renderer/features/agent/access.ts";
 import { formatCount } from "#renderer/lib/format.ts";
+import { SmoothHeight } from "#renderer/lib/smooth-height.tsx";
 import { AllowButtons } from "./allow-buttons.tsx";
 import type { CardProps } from "./card-props.ts";
 import { ChangesBlock } from "./changes-block.tsx";
@@ -42,10 +43,12 @@ export const EditCard = ({ chatId, id, action: { files, changes }, automatic, ot
         title={files.length === 1 ? "Edit this file?" : `Edit these ${formatCount(files.length, "file")}?`}
         others={others}
       />
-      <TrayCard.Body key={String(showsChanges)}>
-        {showsChanges && files.length > 1 ? null : <FileList files={files} />}
-        {showsChanges ? <ChangesBlock changes={changes} /> : null}
-      </TrayCard.Body>
+      <SmoothHeight trigger={showsChanges}>
+        <TrayCard.Body key={String(showsChanges)}>
+          {showsChanges && files.length > 1 ? null : <FileList files={files} />}
+          {showsChanges ? <ChangesBlock changes={changes} /> : null}
+        </TrayCard.Body>
+      </SmoothHeight>
     </TrayCard.Root>
   );
 };

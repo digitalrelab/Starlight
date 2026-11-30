@@ -57,7 +57,8 @@ export class AgentWorkspaces extends Context.Service<
             separate: copyIdOf(chat) !== null,
             unrestricted: access === "full",
             approve: (action, stepId) => untilClosed(approvals.request(chat.id, action, stepId)),
-            approveSandboxed: (command) => untilClosed(approvals.requestSandboxed(chat.id, command)),
+            approveSandboxed: (command) =>
+              untilClosed(approvals.requestUnprompted(chat.id, command, "SandboxedCommand")),
           });
         }),
       });

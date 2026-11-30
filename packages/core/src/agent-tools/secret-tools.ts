@@ -1,26 +1,10 @@
-import { Array as Arr, Effect, Option, Redacted, Schema } from "effect";
+import { Effect, Option, Redacted, Schema } from "effect";
 import { commandTitle } from "#agent-access/action-title.ts";
 import { Approvals } from "#agent-access/approvals.ts";
 import { CommandRunner } from "#ports.ts";
 import { COMMAND_TIMEOUT, Directory, directoryFor, refused, reportOf } from "./command.ts";
+import { SECRET_HANDLING, SecretRequest } from "./secret-request.ts";
 import { tool } from "./tool.ts";
-
-const Secret = Schema.Struct({
-  name: Schema.String.annotate({
-    description: "Its environment variable, like STRIPE_KEY.",
-  }).check(Schema.isPattern(/^[A-Za-z_][A-Za-z0-9_]*$/)),
-  label: Schema.NonEmptyString.annotate({
-    description: "What to ask the user for, like “Stripe test key”.",
-  }),
-});
-
-const Secrets = Schema.Array(Secret).check(
-  Schema.makeFilter(
-    (secrets) =>
-      (secrets.length > 0 && new Set(secrets.map(({ name }) => name)).size === secrets.length) ||
-      "Expected at least one secret, each with a different name",
-  ),
-);
 
 export const makeSecretTools = Effect.gen(function* () {
   const approvals = yield* Approvals;
@@ -29,18 +13,14 @@ export const makeSecretTools = Effect.gen(function* () {
   return [
     tool(
       "run_with_secrets",
-      `Run one command that needs secrets, like passwords, tokens or keys. Starlight asks the user for them, gives them only to this command as environment variables, and hides them in its output. They aren't kept, so put steps that need the same secrets in one command. Don't print, encode or save the secrets unless the user asked you to. The command runs in zsh without the user's startup files or any input, and has ${COMMAND_TIMEOUT} to finish. Anything it leaves running is stopped.`,
+      `Run one command that needs secrets, like passwords, tokens or keys, and finishes by itself. For servers, watchers, long builds and anything else that keeps running, use start_process with secretRequest instead. ${SECRET_HANDLING} Put steps that need the same secrets in one command. The command runs in zsh without the user's startup files or any input, and has ${COMMAND_TIMEOUT} to finish. Anything it leaves running is stopped.`,
       Schema.Struct({
         command: Schema.NonEmptyString.annotate({
           description:
             'The command, which reads each secret from its environment variable, like "$STRIPE_KEY". Never put a secret itself here.',
         }),
         directory: Directory,
-        reason: Schema.NonEmptyString.annotate({
-          description:
-            "What the command uses the secrets for, shown to the user: one short, plain sentence, like “Deploys the site to Cloudflare.” Don't describe how the secrets are handled.",
-        }),
-        secrets: Secrets,
+        ...SecretRequest.fields,
       }),
       (_chat, { command }) => Effect.succeed(commandTitle(command, true)),
       (chat, { command, reason, secrets, ...input }, stepId) =>
@@ -52,18 +32,9 @@ export const makeSecretTools = Effect.gen(function* () {
             stepId,
           );
           if (Option.isNone(granted)) return yield* refused;
-          const result = yield* commands.run({
-            command,
-            directory,
-            env: Object.fromEntries(
-              Arr.zip(
-                secrets.map(({ name }) => name),
-                granted.value,
-              ),
-            ),
-            timeout: COMMAND_TIMEOUT,
-          });
-          return reportOf(result, granted.value.map(Redacted.value));
+          const env = granted.value;
+          const result = yield* commands.run({ command, directory, env, timeout: COMMAND_TIMEOUT });
+          return reportOf(result, Object.values(env).map(Redacted.value));
         }),
       { action: "Command" },
     ),

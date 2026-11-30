@@ -4,6 +4,7 @@ import { makeCloudflareTools } from "./cloudflare-tools.ts";
 import { makeFileTools } from "./file-tools.ts";
 import { makeGitTools } from "./git-tools.ts";
 import { makePageTools } from "./page-tools.ts";
+import { makeProcessTools } from "./process-tools.ts";
 import { makeSecretTools } from "./secret-tools.ts";
 import { type AgentChat, text, unknownStep } from "./tool.ts";
 
@@ -17,6 +18,7 @@ export class AgentTools extends Context.Service<
       const tools = [
         ...(yield* makeFileTools),
         ...(yield* makeGitTools),
+        ...(yield* makeProcessTools),
         ...(yield* makeSecretTools),
         ...onDemandTools,
       ];

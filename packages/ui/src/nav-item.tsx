@@ -4,6 +4,7 @@ import type { ReactNode } from "react";
 import { type Glyph, renderGlyph } from "./icon.tsx";
 import { ContextMenu } from "./menu.tsx";
 import { type NavMenu, NavMenuButton } from "./nav-menu.tsx";
+import { rowStyle } from "./row.ts";
 
 export interface NavItemProps extends useRender.ComponentProps<"button"> {
   readonly icon?: Glyph | undefined;
@@ -46,8 +47,8 @@ const NavItemControl = ({
       {
         "aria-description": selected ? "Selected" : undefined,
         className: cn(
-          "group flex w-full items-center gap-2 rounded-md px-2 text-base text-default focus-ring disabled:opacity-50",
-          detail ? "h-12" : "h-8",
+          rowStyle(Boolean(detail)),
+          "group w-full text-default focus-ring disabled:opacity-50",
           selected ? SELECTED : UNSELECTED,
           selected === false ? CURRENT_UNSELECTED : CURRENT,
           className,

@@ -8,6 +8,7 @@ import { Activity } from "./activity.tsx";
 import type { RenderImage } from "./chat-image.ts";
 import { textOf } from "./message-text.ts";
 import type { RenderPage } from "./pages/page-card.tsx";
+import type { ProcessEndedPart } from "./processes/process-ended.tsx";
 import { StepTimeline } from "./step-timeline.tsx";
 import { isRunning, isSetup, type Step } from "./step.ts";
 import { Steps } from "./steps.tsx";
@@ -52,6 +53,7 @@ const Pause = ({ last, anyRunning }: PauseProps) => {
   const paused =
     last === undefined ||
     shownPageOf(last) !== undefined ||
+    last._tag === "ProcessEnded" ||
     (last._tag === "Image" && last.state._tag !== "Generating") ||
     ((last._tag === "Text" || isSetup(last)) && quiet);
   return paused && !anyRunning ? <Activity /> : null;
@@ -60,6 +62,7 @@ const Pause = ({ last, anyRunning }: PauseProps) => {
 interface ReplyRenderers extends TextRenderers {
   readonly renderImage?: RenderImage | undefined;
   readonly renderPage?: RenderPage | undefined;
+  readonly renderProcessEnded?: ((part: ProcessEndedPart) => ReactNode) | undefined;
 }
 
 interface PartProps extends Omit<ReplyRenderers, "renderPage"> {
@@ -67,7 +70,14 @@ interface PartProps extends Omit<ReplyRenderers, "renderPage"> {
   readonly streaming: boolean;
 }
 
-const ReplyPart = ({ part, streaming, renderLink, renderEmbed, renderImage }: PartProps) => {
+const ReplyPart = ({
+  part,
+  streaming,
+  renderLink,
+  renderEmbed,
+  renderImage,
+  renderProcessEnded,
+}: PartProps) => {
   switch (part._tag) {
     case "Text":
       return (
@@ -81,6 +91,8 @@ const ReplyPart = ({ part, streaming, renderLink, renderEmbed, renderImage }: Pa
       );
     case "Image":
       return renderImage?.(part.state);
+    case "ProcessEnded":
+      return renderProcessEnded?.(part);
     case "Stopped":
       return <p className="text-sm text-subtle">Stopped</p>;
     case "Failed":

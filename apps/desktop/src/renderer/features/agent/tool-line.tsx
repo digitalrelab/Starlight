@@ -21,6 +21,8 @@ const TENSES = {
   Search: { running: "Searching", done: "Searched" },
   "Search for": { running: "Searching for", done: "Searched for" },
   Show: { running: "Showing", done: "Showed" },
+  Start: { running: "Starting", done: "Started" },
+  Stop: { running: "Stopping", done: "Stopped" },
   Use: { running: "Using", done: "Used" },
 } satisfies Record<StepVerb | "Run", object>;
 
