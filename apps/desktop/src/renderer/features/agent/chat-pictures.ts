@@ -5,12 +5,12 @@ import {
   entryTargetOf,
   type FileSource,
   type LinkedEntry,
+  projectBase,
 } from "@starlight/client";
 import { embedsIn } from "@starlight/markdown";
 import { useQueries } from "@tanstack/react-query";
 import { chatItemKey, type ChatFileItem } from "#renderer/features/navigation/chat-links.ts";
 import { isPicture, mediaPresentationOf } from "#renderer/features/viewer/presentation.ts";
-import { projectBase } from "#renderer/features/references/reference-target.ts";
 import { useStarlight } from "#renderer/lib/context.ts";
 
 interface LinkedPicture extends LinkedEntry {
