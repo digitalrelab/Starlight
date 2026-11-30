@@ -13,7 +13,7 @@ interface Props {
   readonly entry: Entry;
   readonly token: string | null;
   readonly className?: string;
-  readonly finalFocus?: FinalFocus;
+  readonly finalFocus: FinalFocus;
 }
 
 export const FileTitle = ({ projectId, directory, entry, token, className, finalFocus }: Props) => {

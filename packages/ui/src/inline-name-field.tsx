@@ -30,7 +30,7 @@ interface Props<Saved> {
   readonly onSaved?: ((saved: Saved) => void) | undefined;
   readonly onEnd: () => void;
   readonly isCurrent?: (() => boolean) | undefined;
-  readonly finalFocus?: FinalFocus | undefined;
+  readonly finalFocus: FinalFocus;
 }
 
 export const InlineNameField = <Saved,>({
@@ -55,7 +55,7 @@ export const InlineNameField = <Saved,>({
   const problem = failure.name === name.trim() ? failure.message : null;
 
   const returnFocus = useEffectEvent((field: HTMLInputElement) => {
-    if (!finalFocus || document.activeElement !== field) return;
+    if (document.activeElement !== field) return;
     const target = typeof finalFocus === "function" ? { current: finalFocus(field) } : finalFocus;
     queueMicrotask(() => {
       const isUnclaimed = !field.isConnected && document.activeElement === document.body;

@@ -1,4 +1,5 @@
 import { type Crumb, type Entry, entryKey, entryReference, stableKey } from "@starlight/client";
+import { theaterOf } from "@starlight/ui";
 import { FavoriteButton } from "#renderer/features/favorites/favorite-controls.tsx";
 import { FileTitle } from "#renderer/features/files/file-title.tsx";
 import { Inspector } from "#renderer/features/inspector/inspector.tsx";
@@ -21,6 +22,7 @@ export const entryView = ({ projectId, folder, entry, token, composing = false }
       entry={entry}
       token={token}
       className="app-no-drag"
+      finalFocus={theaterOf}
     />
   ),
   actions: (
