@@ -140,7 +140,7 @@ interface Props {
   readonly draft: Draft | null;
   readonly queue: ChatQueue;
   readonly coveredHeight: number | null;
-  readonly className: string;
+  readonly insetClassName: string;
   readonly footer: ReactNode;
   readonly onOpen: (item: ChatItem) => void;
   readonly onEdit: (returned: ReturnedMessage) => void;
@@ -153,7 +153,7 @@ export const Transcript = ({
   draft,
   queue,
   coveredHeight,
-  className,
+  insetClassName,
   footer,
   onOpen,
   onEdit,
@@ -233,8 +233,8 @@ export const Transcript = ({
       <ScrollArea
         className="flex-1"
         ref={viewport}
-        contentClassName={className}
-        footer={<div className={className}>{footer}</div>}
+        contentClassName={insetClassName}
+        footer={<div className={insetClassName}>{footer}</div>}
         onScroll={recordScrollTop}
       >
         <div className="chat-column">

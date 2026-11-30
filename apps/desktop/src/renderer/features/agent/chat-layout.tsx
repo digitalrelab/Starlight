@@ -17,14 +17,13 @@ const isInScrollable = (element: Element | null, page: Element): boolean =>
 interface Props {
   readonly panel: ReactNode;
   readonly onScroll: (distance: number) => void;
-  readonly children: (className: string) => ReactNode;
+  readonly children: (insetClassName: string) => ReactNode;
 }
 
 export const ChatLayout = ({ panel, onScroll, children }: Props) => {
   const page = useRef<HTMLDivElement>(null);
   const required = useRef<HTMLDivElement>(null);
-  const pageWidth = useElementWidth(page);
-  const fits = useElementWidth(required) <= pageWidth;
+  const fits = useElementWidth(required) <= useElementWidth(page);
   const shown = fits && panel !== null;
 
   const scrollChat = ({ ctrlKey, currentTarget, deltaY, target }: WheelEvent) => {

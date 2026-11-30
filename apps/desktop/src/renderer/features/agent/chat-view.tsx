@@ -67,7 +67,7 @@ export const ChatView = ({ chatId, item }: Props) => {
           {copyId === null ? null : <SeparateCopyButton projectId={copyId} />}
         </PageHeader>
         <ChatLayout panel={panel} onScroll={(distance) => transcript.current?.scrollBy(distance)}>
-          {(className) => (
+          {(insetClassName) => (
             <PendingApprovals value={detail.approvals}>
               <Transcript
                 chat={detail.chat}
@@ -75,7 +75,7 @@ export const ChatView = ({ chatId, item }: Props) => {
                 draft={detail.draft}
                 queue={detail.queue}
                 coveredHeight={trayHeight}
-                className={className}
+                insetClassName={insetClassName}
                 footer={
                   <div className="chat-column pb-6">
                     <RunningTasks chatId={chatId} tasks={tasks} />
