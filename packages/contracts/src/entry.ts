@@ -37,7 +37,7 @@ export const MoveOutcome = Schema.Struct({
 export type MoveOutcome = typeof MoveOutcome.Type;
 
 export const TrashOutcome = Schema.Struct({
-  trashed: Schema.Array(FileId),
+  trashedFiles: Schema.Array(FileId),
   failed: Schema.Array(SourceError),
 });
 export type TrashOutcome = typeof TrashOutcome.Type;

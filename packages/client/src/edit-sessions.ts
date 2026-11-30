@@ -51,8 +51,7 @@ export const createEditSessions = (client: StarlightClient, onSaved: (file: Entr
       });
     },
     discard: (files: ReadonlyArray<FileId>) => {
-      const held = store.get();
-      for (const file of files) held.get(file)?.discard();
+      for (const file of files) store.get().get(file)?.discard();
     },
   };
 };

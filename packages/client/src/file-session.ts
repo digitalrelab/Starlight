@@ -173,7 +173,6 @@ export const createFileSession = <T>(
     },
     discard: () => {
       discarded = true;
-      clearTimeout(timer);
       update({});
     },
   };

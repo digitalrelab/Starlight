@@ -736,7 +736,7 @@ const createMutations = (
       mutationFn: async ({ directory, entries }: EntryBatch) => {
         await sessions.settle();
         const outcome = await client.entries.trash(projectId, directory, entries);
-        sessions.discard(outcome.trashed);
+        sessions.discard(outcome.trashedFiles);
         return outcome;
       },
       onSettled: (_outcome, _error, { directory }) =>

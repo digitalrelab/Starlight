@@ -279,8 +279,8 @@ export class Entries extends Context.Service<
           );
           return yield* index.exclusively(
             Effect.gen(function* () {
-              const [ids, failed] = yield* trash;
-              return { trashed: yield* index.forget(requested.source, ids), failed };
+              const [trashed, failed] = yield* trash;
+              return { trashedFiles: yield* index.forget(requested.source, trashed), failed };
             }),
           );
         }),

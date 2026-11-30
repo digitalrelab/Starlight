@@ -131,7 +131,7 @@ export class EntryIndex extends Context.Service<
         ids.length === 0
           ? Effect.succeed<ReadonlyArray<FileId>>([])
           : store.remove(source, ids, keep).pipe(
-              Effect.tap((removed) => facts.remove(removed)),
+              Effect.tap(facts.remove),
               Effect.tap(() => PubSub.publish(updates, undefined)),
             );
 
