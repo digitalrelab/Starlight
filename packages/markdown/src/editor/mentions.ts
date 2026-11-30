@@ -28,9 +28,8 @@ import {
   sameLink,
   selectedLinks,
 } from "./hosted-links.ts";
-import type { MentionCard } from "./mention-card.ts";
+import { CHIP, type MentionCard } from "./mention-card.ts";
 
-const CHIP = "md-mention";
 const GROUP = "md-mention-group";
 
 interface MentionGroup {

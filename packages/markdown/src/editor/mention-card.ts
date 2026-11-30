@@ -1,9 +1,15 @@
 import { Prec, StateEffect, StateField } from "@codemirror/state";
 import { EditorView, keymap, type Tooltip } from "@codemirror/view";
 import type { HostedLink, PlacedLink } from "./hosted-links.ts";
-import { type ActivePopup, popupAt, publishPopup } from "./popup.ts";
+import { type ActivePopup, popupAbove, publishPopup } from "./popup.ts";
 
-const GAP = 6;
+export const CHIP = "md-mention";
+
+const SELECTED_CHIP = `.${CHIP}[data-selected] > *`;
+const SELECTION_RING = 2;
+const GAP = 6 + SELECTION_RING;
+
+const selectedChip = (view: EditorView) => view.contentDOM.querySelector(SELECTED_CHIP);
 
 interface Card {
   readonly link: PlacedLink;
@@ -28,7 +34,7 @@ export const createMentionCard = () => {
       if (from !== link.from || to !== link.to) return null;
       return card?.link.from === link.from
         ? card
-        : { link, tooltip: popupAt(link.from, { above: true, gap: GAP }) };
+        : { link, tooltip: popupAbove(link.from, GAP, selectedChip) };
     },
   });
 
@@ -56,7 +62,6 @@ export const createMentionCard = () => {
       EditorView.focusChangeEffect.of((state, focusing) =>
         focusing || state.field(field) === null ? null : linkChanged.of(null),
       ),
-      EditorView.editorAttributes.of({ "data-mention-cards": "" }),
     ],
     open: (view: EditorView, link: PlacedLink) => {
       view.focus();

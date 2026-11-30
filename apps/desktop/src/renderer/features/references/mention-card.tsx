@@ -1,8 +1,8 @@
-import { BubbleChatIcon } from "@hugeicons-pro/core-stroke-rounded";
+import { BubbleChatIcon, Delete02Icon, LinkSquare02Icon } from "@hugeicons-pro/core-stroke-rounded";
 import { type EntryRef, linkTargetOf } from "@starlight/client";
 import type { ActiveMention } from "@starlight/markdown/editor";
 import { type ReadableStore, useStore } from "@starlight/store";
-import { Button, Icon, Kbd } from "@starlight/ui";
+import { Icon, IconButton } from "@starlight/ui";
 import type { ReactNode } from "react";
 import { EditorPopup } from "#renderer/features/editor/editor-popup.tsx";
 import { EntryIcon } from "#renderer/features/files/entry-icon.tsx";
@@ -11,6 +11,7 @@ import { useChatReference, useEntryReference } from "./use-reference.ts";
 
 const ICON_SIZE = 20;
 const OPEN_SHORTCUT = ["Meta", "Enter"];
+const REMOVE_SHORTCUT = ["Backspace"];
 
 interface CardProps {
   readonly mention: ActiveMention;
@@ -29,28 +30,26 @@ const CardBody = ({ mention, onOpen, icon, name, detail, openLabel }: CardBodyPr
     popup={mention}
     role="group"
     aria-label={name}
-    className="flex w-72 flex-col gap-3 p-3 text-default select-none motion-reduce:transition-none starting:scale-95 starting:opacity-0"
+    className="flex items-center gap-2.5 p-2 text-default select-none motion-reduce:transition-none starting:scale-95 starting:opacity-0"
     onMouseDown={(event) => event.preventDefault()}
   >
-    <div className="flex items-center gap-2.5">
-      <span className="flex size-9 shrink-0 items-center justify-center rounded-md bg-neutral text-subtle">
-        {icon}
-      </span>
-      <div className="min-w-0">
-        <div className="truncate font-medium">{name}</div>
-        {detail ? <div className="truncate text-sm text-subtle">{detail}</div> : null}
-      </div>
+    <span className="flex size-9 shrink-0 items-center justify-center rounded-md bg-neutral text-subtle">
+      {icon}
+    </span>
+    <div className="min-w-0 flex-1">
+      <div className="truncate font-medium">{name}</div>
+      {detail ? <div className="truncate text-sm text-subtle">{detail}</div> : null}
     </div>
-    <div className="flex gap-1.5">
+    <div className="flex shrink-0">
       {openLabel ? (
-        <Button intent="secondary" className="flex-1 justify-center" onClick={() => onOpen(mention.link.url)}>
-          {openLabel}
-          <Kbd shortcut={OPEN_SHORTCUT} />
-        </Button>
+        <IconButton
+          icon={LinkSquare02Icon}
+          label={openLabel}
+          shortcut={OPEN_SHORTCUT}
+          onClick={() => onOpen(mention.link.url)}
+        />
       ) : null}
-      <Button className="justify-center only:flex-1" onClick={mention.remove}>
-        Remove
-      </Button>
+      <IconButton icon={Delete02Icon} label="Remove" shortcut={REMOVE_SHORTCUT} onClick={mention.remove} />
     </div>
   </EditorPopup>
 );

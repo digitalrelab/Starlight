@@ -211,8 +211,7 @@
   cursor: default;
 }
 
-.markdown-editor :is([data-following-links], .cm-content[contenteditable="false"]) .md-mention > a,
-.markdown-editor [data-mention-cards] .cm-content[contenteditable="true"] .md-mention > * {
+.markdown-editor :is([data-following-links], .cm-content[contenteditable="false"]) .md-mention > a {
   cursor: pointer;
 }
 
@@ -254,5 +253,5 @@
 }
 
 body .cm-tooltip.md-popup {
-  @apply border-none bg-transparent;
+  @apply z-overlay border-none bg-transparent;
 }
