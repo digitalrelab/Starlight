@@ -14,6 +14,7 @@ interface Card {
 export interface ActiveMention extends ActivePopup {
   readonly link: HostedLink;
   readonly open: () => void;
+  readonly editText: () => void;
   readonly remove: () => void;
 }
 
@@ -51,6 +52,10 @@ export const createMentionCard = () => {
     link,
     host,
     open: () => void open(view),
+    editText: () => {
+      view.dispatch({ selection: { anchor: link.from + 1 }, scrollIntoView: true });
+      view.focus();
+    },
     remove: () => {
       view.dispatch({ changes: { from: link.from, to: link.to }, userEvent: "delete" });
       view.focus();

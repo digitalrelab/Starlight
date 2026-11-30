@@ -22,6 +22,7 @@ import {
 import type { ChatItem } from "#renderer/features/navigation/chat-links.ts";
 import { referenceGroups } from "#renderer/features/references/mention-group.tsx";
 import { referenceLinks } from "#renderer/features/references/reference-link.tsx";
+import { projectBase } from "#renderer/features/references/reference-target.ts";
 import { RetrySetupButton } from "#renderer/features/worktrees/retry-setup-button.tsx";
 import { keepMounted } from "#renderer/lib/keep-mounted.ts";
 import { EditedFiles } from "./edited-files.tsx";
@@ -88,7 +89,8 @@ const Row = memo(
       onOpen: openImage,
     };
     const renderSentImage = sentImageLinks(sent);
-    const renderReference = referenceLinks(workingProjectId).render;
+    const linkBase = projectBase(workingProjectId);
+    const renderReference = referenceLinks(linkBase).render;
     const renderLink: RenderLink = (link) => renderSentImage(link) ?? renderReference(link);
     return (
       <>
@@ -107,7 +109,7 @@ const Row = memo(
           }
           images={sent.images.length > 0 ? <SentImages {...sent} /> : null}
           renderLink={renderLink}
-          linkGroups={referenceGroups(workingProjectId)}
+          linkGroups={referenceGroups(linkBase)}
           renderEmbed={mediaEmbeds(workingProjectId)}
           renderImage={generatedImages(chatId, projectId, openImage)}
           renderPage={pageCards(chatId, (pageId) => onOpen({ _tag: "Page", pageId }))}

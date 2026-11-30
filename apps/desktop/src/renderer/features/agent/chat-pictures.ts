@@ -10,6 +10,7 @@ import { embedsIn } from "@starlight/markdown";
 import { useQueries } from "@tanstack/react-query";
 import { chatItemKey, type ChatFileItem } from "#renderer/features/navigation/chat-links.ts";
 import { isPicture, mediaPresentationOf } from "#renderer/features/viewer/presentation.ts";
+import { projectBase } from "#renderer/features/references/reference-target.ts";
 import { useStarlight } from "#renderer/lib/context.ts";
 
 interface LinkedPicture extends LinkedEntry {
@@ -68,7 +69,7 @@ export const useChatPictures = (
   const found = uniqueBy([...messages, ...reply].flatMap(picturesIn), (picture) =>
     picture._tag === "Image" ? picture.image : picture.url,
   );
-  const base = { _tag: "Project", id: projectId } as const;
+  const base = projectBase(projectId);
   const targets = found.flatMap((picture) => (picture._tag === "Embed" ? [picture.target] : []));
   const linked = useQueries({
     queries: targets.map((target) => queries.linkedEntry(base, target)),

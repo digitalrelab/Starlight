@@ -14,6 +14,7 @@ import {
   playerLook,
 } from "#renderer/features/viewer/embed-look.tsx";
 import { isPicture, mediaPresentationOf } from "#renderer/features/viewer/presentation.ts";
+import { projectBase } from "#renderer/features/references/reference-target.ts";
 import { useStarlight } from "#renderer/lib/context.ts";
 
 const frame = "relative overflow-hidden rounded-md font-sans text-base text-default select-none";
@@ -72,7 +73,7 @@ const MediaEmbed = ({ base, target, label, fallback }: Props) => {
 };
 
 export const mediaEmbeds = (projectId: string): RenderEmbed => {
-  const base = { _tag: "Project", id: projectId } as const;
+  const base = projectBase(projectId);
   return ({ url, ...embed }) => {
     const target = entryTargetOf(url);
     return target && <MediaEmbed base={base} target={target} {...embed} />;
