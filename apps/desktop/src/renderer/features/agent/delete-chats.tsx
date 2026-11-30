@@ -14,11 +14,11 @@ import { useOpenChatOrDraftId } from "./use-open-chat-or-draft-id.ts";
 
 interface Deletion {
   readonly title?: string;
-  readonly chats: ReadonlyArray<string>;
-  readonly drafts: ReadonlyArray<string>;
+  readonly chatIds: ReadonlyArray<string>;
+  readonly draftIds: ReadonlyArray<string>;
 }
 
-const NOTHING: Deletion = { chats: [], drafts: [] };
+const NOTHING: Deletion = { chatIds: [], draftIds: [] };
 
 interface Props extends Deletion {
   readonly onClose: () => void;
@@ -27,13 +27,13 @@ interface Props extends Deletion {
 const toastUndeleted = (count: number, reason: string) =>
   toastFailure(`Couldn’t delete ${formatCount(count, "chat")}`, reason);
 
-const actionOf = (chats: number, drafts: number) => {
-  if (chats === 0) return drafts === 1 ? "Discard draft" : "Discard drafts";
-  if (drafts > 0) return "Delete items";
-  return chats === 1 ? "Delete chat" : "Delete chats";
+const actionOf = (chatCount: number, draftCount: number) => {
+  if (chatCount === 0) return draftCount === 1 ? "Discard draft" : "Discard drafts";
+  if (draftCount > 0) return "Delete items";
+  return chatCount === 1 ? "Delete chat" : "Delete chats";
 };
 
-const DeleteChatsDialog = ({ title, chats, drafts, onClose }: Props) => {
+const DeleteChatsDialog = ({ title, chatIds, draftIds, onClose }: Props) => {
   const { mutations } = useStarlight();
   const navigate = useNavigate();
   const { projectId } = useParams({ strict: false });
@@ -41,30 +41,30 @@ const DeleteChatsDialog = ({ title, chats, drafts, onClose }: Props) => {
   const toastKept = useToastKeptCopies();
   const remove = useMutation({
     ...mutations.deleteChats(),
-    onSuccess: ({ deleted, kept }, { chatIds }) => {
+    onSuccess: ({ deleted, kept }, { chatIds: requestedIds }) => {
       for (const id of deleted) deleteChatDraft(id);
       toastKept(kept);
-      const undeleted = chatIds.length - deleted.length;
+      const undeleted = requestedIds.length - deleted.length;
       if (undeleted > 0) toastUndeleted(undeleted, "Try deleting again.");
     },
-    onError: (error, { chatIds }) => toastUndeleted(chatIds.length, error.message),
+    onError: (error, { chatIds: requestedIds }) => toastUndeleted(requestedIds.length, error.message),
   });
 
   const removeAll = async (discard: ReadonlyArray<string>) => {
-    if (projectId && openId && (chats.includes(openId) || drafts.includes(openId))) {
+    if (projectId && openId && (chatIds.includes(openId) || draftIds.includes(openId))) {
       await navigate(newChatLink(projectId));
     }
-    for (const id of drafts) discardDraftChat(id);
-    if (chats.length > 0) remove.mutate({ chatIds: chats, discard });
+    for (const id of draftIds) discardDraftChat(id);
+    if (chatIds.length > 0) remove.mutate({ chatIds, discard });
   };
-  const { notice, actions } = useCopyDeletion(chats, removeAll);
+  const { notice, actions } = useCopyDeletion(chatIds, removeAll);
 
   return (
     <ConfirmDialog
-      open={chats.length + drafts.length > 0}
+      open={chatIds.length + draftIds.length > 0}
       onOpenChange={onClose}
-      action={actionOf(chats.length, drafts.length)}
-      subject={title ?? formatChats(chats.length, drafts.length)}
+      action={actionOf(chatIds.length, draftIds.length)}
+      subject={title ?? formatChats(chatIds.length, draftIds.length)}
       shortenSubject
       message={`This can’t be undone.${notice}`}
       icon={Delete02Icon}

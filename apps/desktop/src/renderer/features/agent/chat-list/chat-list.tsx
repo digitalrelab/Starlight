@@ -74,7 +74,7 @@ export const ChatList = ({ viewport, items: latest }: Props) => {
   const confirmDelete = (targets: ReadonlyArray<ChatListItem>) => {
     const idsOf = (kind: ChatListItem["kind"]) =>
       targets.filter((item) => item.kind === kind).map(({ id }) => id);
-    confirmDeleteChats({ chats: idsOf("chat"), drafts: idsOf("draft") });
+    confirmDeleteChats({ chatIds: idsOf("chat"), draftIds: idsOf("draft") });
   };
 
   const menu = {

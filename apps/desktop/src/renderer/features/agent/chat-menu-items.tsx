@@ -18,7 +18,7 @@ export const ChatMenuItems = ({ chat: { id, projectId, title }, onRename }: Prop
       </Menu.Item>
       <FavoriteMenuItem projectId={projectId} target={chatReference(id)} />
       <Menu.Separator />
-      <Menu.Item icon={Delete02Icon} onClick={() => confirmDelete({ title, chats: [id], drafts: [] })}>
+      <Menu.Item icon={Delete02Icon} onClick={() => confirmDelete({ title, chatIds: [id], draftIds: [] })}>
         Delete
       </Menu.Item>
     </>
