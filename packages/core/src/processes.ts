@@ -83,17 +83,10 @@ const endOf = ({ stoppedBy }: TrackedProcess, failure: string | null): ProcessSt
   return failure === null ? { _tag: "Finished" } : { _tag: "Failed", message: failure };
 };
 
-const unknownEndingOf = ({ startReported, status }: TrackedProcess): ProcessEnding | null => {
+const unreportedEndingOf = ({ startReported, status }: TrackedProcess): ProcessEnding | null => {
   if (!startReported) return null;
-  switch (status._tag) {
-    case "Stopped":
-      return status.by === "User" ? { _tag: "Stopped" } : null;
-    case "Finished":
-    case "Failed":
-      return status;
-    default:
-      return null;
-  }
+  if (status._tag === "Finished" || status._tag === "Failed") return status;
+  return status._tag === "Stopped" && status.by === "User" ? { _tag: "Stopped" } : null;
 };
 
 export class Processes extends Context.Service<
@@ -161,20 +154,19 @@ export class Processes extends Context.Service<
 
       const follow = Effect.fnUntraced(function* (process: TrackedProcess) {
         const { chatId, details, running, ready, settled } = process;
+        const { id, kind, name } = details;
         process.status = endOf(process, yield* running.ended);
-        const ending = unknownEndingOf(process);
-        tracked.delete(details.id);
-        tracked.set(details.id, process);
+        const ending = unreportedEndingOf(process);
+        tracked.delete(id);
+        tracked.set(id, process);
         for (const old of inChat(chatId).filter(isEnded).slice(0, -ENDED_KEPT))
           tracked.delete(old.details.id);
         yield* Deferred.succeed(ready, undefined);
         yield* Deferred.succeed(settled, undefined);
         yield* changed(chatId);
-        if (ending) {
-          const { id, kind, name } = details;
+        if (ending)
           yield* Queue.offer(endings, { chatId, update: { _tag: "ProcessEnded", id, kind, name, ending } });
-        }
-        yield* store.remove(details.id);
+        yield* store.remove(id);
       });
 
       const scanPorts = scanning.withPermit(
