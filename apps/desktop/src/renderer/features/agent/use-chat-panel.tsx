@@ -4,29 +4,24 @@ import { InspectorCards } from "#renderer/features/inspector/cards.tsx";
 import { useOnlyRepository } from "#renderer/features/repositories/use-only-repository.ts";
 import { definePanel, usePanel } from "#renderer/lib/panel.ts";
 import { ChatRepository } from "./chat-repository.tsx";
-import { ServerList } from "./processes/server-list.tsx";
+import { isShownServer } from "./processes/chat-processes.ts";
+import { ProcessesCard } from "./processes/processes-card.tsx";
 
-const processesPanel = definePanel("chat.processes");
 const repositoryPanel = definePanel("chat.repository");
 
-export const useChatPanel = (chat: Chat, servers: ReadonlyArray<AgentProcess>) => {
+export const useChatPanel = (chat: Chat, processes: ReadonlyArray<AgentProcess>) => {
   const { id, projectId, workingProjectId } = chat;
-  const processesCard = usePanel(processesPanel);
   const repositoryCard = usePanel(repositoryPanel);
-  const { data: repository } = useOnlyRepository(workingProjectId ?? projectId);
+  const { data: repository, isFetched } = useOnlyRepository(workingProjectId ?? projectId);
 
-  return workingProjectId !== null && (repository || servers.length > 0) ? (
+  return workingProjectId !== null && isFetched && (repository || processes.some(isShownServer)) ? (
     <InspectorCards>
-      {servers.length > 0 ? (
-        <PanelCard title="Processes" {...processesCard}>
-          <ServerList chatId={id} servers={servers} />
-        </PanelCard>
-      ) : null}
       {repository ? (
         <PanelCard title="Repository" {...repositoryCard}>
           <ChatRepository chat={chat} workingProjectId={workingProjectId} repository={repository} />
         </PanelCard>
       ) : null}
+      <ProcessesCard chatId={id} processes={processes} />
     </InspectorCards>
   ) : null;
 };

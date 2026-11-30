@@ -1,6 +1,8 @@
 import type { AgentProcess } from "@starlight/client";
-import { Popover, PopoverContent, PopoverTrigger } from "@starlight/ui";
+import { Collapsible, Popover, PopoverContent, PopoverTrigger, useHasChanged, useHeld } from "@starlight/ui";
+import { useDeferredValue } from "react";
 import { reveal } from "#renderer/lib/hidden-characters.ts";
+import { isShownServer } from "./chat-processes.ts";
 import { ProcessRow, ProcessTrigger } from "./process-row.tsx";
 import { Terminal } from "./terminal.tsx";
 import { useLiveOutput } from "./use-live-output.ts";
@@ -26,17 +28,37 @@ const Output = ({ chatId, server }: OutputProps) => (
   </Popover>
 );
 
+interface ServerProps extends OutputProps {
+  readonly animatesIn: boolean;
+}
+
+const Server = ({ chatId, server, animatesIn }: ServerProps) => {
+  const shown = isShownServer(server);
+  const entered = useDeferredValue<boolean>(true, !animatesIn);
+  const held = useHeld(server, !shown);
+  return (
+    <Collapsible.Root open={shown && entered} render={<li inert={!shown} className="empty:hidden" />}>
+      <Collapsible.Panel>
+        <div className="py-0.5">
+          <ProcessRow chatId={chatId} process={held} trigger={<Output chatId={chatId} server={held} />} />
+        </div>
+      </Collapsible.Panel>
+    </Collapsible.Root>
+  );
+};
+
 interface Props {
   readonly chatId: string;
   readonly servers: ReadonlyArray<AgentProcess>;
 }
 
-export const ServerList = ({ chatId, servers }: Props) => (
-  <ul className="flex flex-col gap-1">
-    {servers.map((server) => (
-      <li key={server.id}>
-        <ProcessRow chatId={chatId} process={server} trigger={<Output chatId={chatId} server={server} />} />
-      </li>
-    ))}
-  </ul>
-);
+export const ServerList = ({ chatId, servers }: Props) => {
+  const animatesIn = useHasChanged(servers.map(({ id }) => id).join());
+  return (
+    <ul className="-my-0.5 flex flex-col">
+      {servers.map((server) => (
+        <Server key={server.id} chatId={chatId} server={server} animatesIn={animatesIn} />
+      ))}
+    </ul>
+  );
+};

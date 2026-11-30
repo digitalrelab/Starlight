@@ -1,13 +1,9 @@
-import { type ComponentProps, createContext, type ReactNode, use, useState } from "react";
+import { type ComponentProps, createContext, type ReactNode, use } from "react";
+import { useHeld } from "./use-held.ts";
 
 const PopupOpen = createContext(true);
 
-export const useSteady = <Value,>(value: Value): Value => {
-  const open = use(PopupOpen);
-  const [steady, setSteady] = useState(() => value);
-  if (open && !Object.is(value, steady)) setSteady(() => value);
-  return open ? value : steady;
-};
+export const useSteady = <Value,>(value: Value): Value => useHeld(value, !use(PopupOpen));
 
 interface ScopeProps {
   readonly open: boolean;
