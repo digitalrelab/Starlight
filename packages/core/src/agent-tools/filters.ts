@@ -39,25 +39,21 @@ const propertyFilter = ({ label, type, unit }: PropertyDefinition) =>
     FILTER_BY_TYPE[type].annotate({ description: unit ? `${label} in ${unit}.` : `${label}.` }),
   );
 
-const period = (description: string) =>
-  Schema.optionalKey(
-    Schema.Struct({
-      days: Schema.optionalKey(
-        Schema.Finite.annotate({ description: "How many days to look back from now." }),
-      ),
-      since: date("This date or later, written as YYYY-MM-DD."),
-      before: date("Earlier than this date, written as YYYY-MM-DD."),
-    }).annotate({ description }),
-  );
+const Period = Schema.Struct({
+  days: Schema.optionalKey(Schema.Finite.annotate({ description: "Days back from now." })),
+  since: date("YYYY-MM-DD or later."),
+  before: date("Before YYYY-MM-DD."),
+});
+type Period = typeof Period.Type;
 
 export const AgentFilters = Schema.Struct({
   kinds: Schema.optionalKey(Schema.Array(ItemKind).annotate({ description: "Any of these kinds." })),
   size: Schema.optionalKey(Amount.annotate({ description: "File size in bytes." })),
-  created: period("When the file or folder was created."),
-  modified: period("When the file or folder last changed."),
+  created: Schema.optionalKey(Period),
+  modified: Schema.optionalKey(Period),
   color: Schema.optionalKey(
     Schema.String.annotate({
-      description: "A common color name, like red or navy, or a hex code, like #1a2a5a.",
+      description: "A common color name or hex code.",
     }).check(
       Schema.makeFilter(
         (color) =>
@@ -73,7 +69,6 @@ export const AgentFilters = Schema.Struct({
 });
 export type AgentFilters = typeof AgentFilters.Type;
 
-type Period = NonNullable<AgentFilters["modified"]>;
 type PropertyFilter = NonNullable<AgentFilters["properties"]>[PropertyKey];
 
 const range = (field: RangeField, { min, max }: Amount): Condition => ({
