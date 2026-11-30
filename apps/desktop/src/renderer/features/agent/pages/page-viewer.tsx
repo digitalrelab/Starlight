@@ -1,4 +1,4 @@
-import { type Chat, type ChatMessage, type Draft, shownPageOf } from "@starlight/client";
+import type { Chat, ChatMessage, Draft, PagePart } from "@starlight/client";
 import type { ChatPageItem } from "#renderer/features/navigation/chat-links.ts";
 import { Notice } from "#renderer/features/viewer/media.tsx";
 import { ViewerFrame } from "#renderer/features/viewer/viewer-frame.tsx";
@@ -16,10 +16,10 @@ interface Props {
 
 export const PageViewer = ({ chat, messages, draft, item, onClose }: Props) => {
   const page = [...messages, ...(draft ? [draft] : [])]
-    .flatMap(({ parts }) => parts.map(shownPageOf))
-    .find((shown) => shown?.id === item.pageId);
+    .flatMap(({ parts }) => parts)
+    .find((part): part is PagePart => part._tag === "Page" && part.id === item.pageId);
   const { ref, unavailable } = usePageSlot(chat.id, page, { onEscape: onClose });
-  const available = unavailable ? undefined : page;
+  const available = page?.state._tag === "Ready" && !unavailable ? page : undefined;
 
   return (
     <ViewerFrame

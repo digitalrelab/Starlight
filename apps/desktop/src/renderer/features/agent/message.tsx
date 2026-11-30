@@ -1,8 +1,8 @@
-import { type ChatMessage, type MessagePart, type ShownPage, shownPageOf } from "@starlight/client";
+import { type ChatMessage, isCreatingPage, type MessagePart } from "@starlight/client";
 import { type LinkGroups, Markdown } from "@starlight/markdown";
 import { useStore } from "@starlight/store";
 import { cn } from "@starlight/ui";
-import { Fragment, type ReactNode } from "react";
+import type { ReactNode } from "react";
 import { renderReference } from "#renderer/features/references/reference-link.tsx";
 import { Activity } from "./activity.tsx";
 import type { RenderImage } from "./chat-image.ts";
@@ -20,7 +20,6 @@ type Content = Exclude<MessagePart, Step>;
 
 type Block =
   | { readonly _tag: "Setup" | "Steps"; readonly start: number; readonly steps: Array<Step> }
-  | { readonly _tag: "Page"; readonly start: number; readonly page: ShownPage }
   | { readonly _tag: "Content"; readonly start: number; readonly part: Content };
 
 const blocksOf = (parts: ReadonlyArray<MessagePart>) => {
@@ -28,11 +27,6 @@ const blocksOf = (parts: ReadonlyArray<MessagePart>) => {
   parts.forEach((part, start) => {
     if (part._tag !== "Thinking" && part._tag !== "Tool") {
       blocks.push({ _tag: "Content", start, part });
-      return;
-    }
-    const page = shownPageOf(part);
-    if (page) {
-      blocks.push({ _tag: "Page", start, page });
       return;
     }
     const _tag = isSetup(part) ? "Setup" : "Steps";
@@ -52,23 +46,20 @@ const Pause = ({ last, anyRunning }: PauseProps) => {
   const quiet = useQuiet(last);
   const paused =
     last === undefined ||
-    shownPageOf(last) !== undefined ||
     last._tag === "ProcessEnded" ||
     (last._tag === "Image" && last.state._tag !== "Generating") ||
+    last._tag === "Page" ||
     ((last._tag === "Text" || isSetup(last)) && quiet);
   return paused && !anyRunning ? <Activity /> : null;
 };
 
-interface PartRenderers extends TextRenderers {
+interface ReplyRenderers extends TextRenderers {
   readonly renderImage?: RenderImage | undefined;
+  readonly renderPage?: RenderPage | undefined;
   readonly renderProcessEnded?: ((part: ProcessEndedPart) => ReactNode) | undefined;
 }
 
-interface ReplyRenderers extends PartRenderers {
-  readonly renderPage?: RenderPage | undefined;
-}
-
-interface PartProps extends PartRenderers {
+interface PartProps extends ReplyRenderers {
   readonly part: Content;
   readonly streaming: boolean;
 }
@@ -79,6 +70,7 @@ const ReplyPart = ({
   renderLink,
   renderEmbed,
   renderImage,
+  renderPage,
   renderProcessEnded,
 }: PartProps) => {
   switch (part._tag) {
@@ -94,6 +86,8 @@ const ReplyPart = ({
       );
     case "Image":
       return renderImage?.(part.state);
+    case "Page":
+      return renderPage?.(part);
     case "ProcessEnded":
       return renderProcessEnded?.(part);
     case "Stopped":
@@ -109,11 +103,11 @@ interface ReplyProps extends ReplyRenderers {
   readonly pending: boolean;
 }
 
-const Reply = ({ id, parts, pending, renderPage, ...renderers }: ReplyProps) => {
+const Reply = ({ id, parts, pending, ...renderers }: ReplyProps) => {
   const showsThinking = useStore(thinking) === "show";
   const shown = showsThinking ? parts : parts.filter((part) => part._tag !== "Thinking");
   const blocks = blocksOf(shown);
-  const anyRunning = shown.some(isRunning);
+  const anyRunning = shown.some((part) => isRunning(part) || isCreatingPage(part));
   return (
     <div className="flex flex-col gap-chat-block">
       {blocks.map((block) => {
@@ -139,8 +133,6 @@ const Reply = ({ id, parts, pending, renderPage, ...renderers }: ReplyProps) => 
                 renderLink={renderers.renderLink}
               />
             );
-          case "Page":
-            return <Fragment key={block.page.id}>{renderPage?.(block.page)}</Fragment>;
           case "Content":
             return <ReplyPart key={block.start} part={block.part} streaming={active} {...renderers} />;
         }

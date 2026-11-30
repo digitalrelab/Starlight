@@ -36,7 +36,7 @@ export const makeSecretTools = Effect.gen(function* () {
           const result = yield* commands.run({ command, directory, env, timeout: COMMAND_TIMEOUT });
           return reportOf(result, Object.values(env).map(Redacted.value));
         }),
-      { action: "Command" },
+      "Command",
     ),
   ];
 });

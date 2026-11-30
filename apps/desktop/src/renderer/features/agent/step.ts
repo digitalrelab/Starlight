@@ -1,5 +1,4 @@
 import {
-  BrowserIcon,
   CommandLineIcon,
   GitBranchIcon,
   Globe02Icon,
@@ -16,7 +15,6 @@ const KINDS = {
   Command: { icon: CommandLineIcon, running: "Running a command…", noun: "command" },
   Read: { icon: Search01Icon, running: "Looking something up…", noun: "lookup" },
   Setup: { icon: GitBranchIcon, running: "Getting ready…", noun: "step" },
-  Page: { icon: BrowserIcon, running: "Creating a page…", noun: "page" },
   Web: { icon: Globe02Icon, running: "Searching the web…", noun: "web lookup" },
 };
 

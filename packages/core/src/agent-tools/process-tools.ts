@@ -99,7 +99,7 @@ export const makeProcessTools = Effect.gen(function* () {
           const started = yield* processes.start(chat.id, { kind, name, command, directory, env });
           return text(processReport(started), started.status._tag === "Failed");
         }),
-      { action: "Command" },
+      "Command",
     ),
     tool(
       "get_processes",
@@ -163,7 +163,7 @@ export const makeProcessTools = Effect.gen(function* () {
           });
           return text(summaryOf(yield* find(chat, id)));
         }),
-      { action: "Command" },
+      "Command",
     ),
   ];
 });

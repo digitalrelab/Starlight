@@ -2,7 +2,6 @@ import {
   type AgentActionKind,
   type AgentProviderId,
   type ChatId,
-  type ChatPage,
   type EntryRef,
   linkTargetOf,
   type ProjectId,
@@ -12,6 +11,7 @@ import {
 } from "@starlight/contracts";
 import { markdownLink } from "@starlight/markdown-syntax";
 import { Data, Effect, type Option, Schema } from "effect";
+import type { TurnPages } from "#chat-pages.ts";
 import type { AgentStep, AgentToolResult } from "#ports.ts";
 
 export interface AgentChat {
@@ -19,6 +19,7 @@ export interface AgentChat {
   readonly provider: AgentProviderId;
   readonly workingProjectId: ProjectId;
   readonly directory: Option.Option<string>;
+  readonly pages: TurnPages;
 }
 
 export class ToolFailed extends Data.TaggedError("ToolFailed")<{ readonly message: string }> {}
@@ -53,54 +54,68 @@ export const refOfLink = <E>(
   }
 };
 
-export const unknownStep = (name: string): AgentStep => ({
-  title: phrase("Use", `\`${name}\``),
-  action: "Read",
-});
-
-interface ToolOptions<A> {
-  readonly action?: AgentActionKind;
-  readonly startsEarly?: boolean;
-  readonly page?: (input: A) => ChatPage;
-}
-
 const STRICT = { onExcessProperty: "error" } as const;
 
-export const tool = <A>(
+type Use<A> = (
+  chat: AgentChat,
+  input: A,
+  stepId: string | null,
+) => Effect.Effect<AgentToolResult, { readonly message: string }>;
+
+const define = <A>(
   name: string,
   description: string,
   input: Schema.Codec<A, unknown>,
-  title: StepTitle | ((chat: AgentChat, input: A) => Effect.Effect<StepTitle>),
-  use: (
-    chat: AgentChat,
-    input: A,
-    stepId: string | null,
-  ) => Effect.Effect<AgentToolResult, { readonly message: string }>,
-  { action = "Read", startsEarly = false, page }: ToolOptions<A> = {},
+  use: Use<A>,
+  stepOf: (chat: AgentChat, input: A) => Effect.Effect<AgentStep | null>,
+  fallback: AgentStep | null,
 ) => {
   const decode = Schema.decodeUnknownEffect(input, STRICT);
-  const [titleOf, fallback] =
-    typeof title === "function" ? [title, unknownStep(name).title] : [() => Effect.succeed(title), title];
   return {
     name,
     description,
-    startsEarly,
     parameters: Schema.toJsonSchemaDocument(input, STRICT).schema,
     call: (chat: AgentChat, raw: unknown, stepId: string | null) =>
       decode(raw).pipe(
         Effect.flatMap((decoded) => use(chat, decoded, stepId)),
         Effect.catch((error) => Effect.succeed(text(error.message, true))),
       ),
-    step: (chat: AgentChat, raw: unknown): Effect.Effect<AgentStep> =>
+    step: (chat: AgentChat, raw: unknown) =>
       decode(raw).pipe(
-        Effect.flatMap((decoded) =>
-          Effect.map(titleOf(chat, decoded), (shown) => ({
-            title: shown,
-            action,
-            ...(page && { page: page(decoded) }),
-          })),
-        ),
-        Effect.orElseSucceed(() => ({ title: fallback, action })),
+        Effect.flatMap((decoded) => stepOf(chat, decoded)),
+        Effect.orElseSucceed(() => fallback),
       ),
   };
 };
+
+export const unnamedStep = (name: string, action: AgentActionKind = "Read"): AgentStep => ({
+  _tag: "Tool",
+  title: phrase("Use", `\`${name}\``),
+  action,
+});
+
+export const tool = <A>(
+  name: string,
+  description: string,
+  input: Schema.Codec<A, unknown>,
+  title: (chat: AgentChat, input: A) => Effect.Effect<StepTitle>,
+  use: Use<A>,
+  action: AgentActionKind = "Read",
+) =>
+  define(
+    name,
+    description,
+    input,
+    use,
+    (chat, decoded) =>
+      Effect.map(title(chat, decoded), (shown): AgentStep => ({ _tag: "Tool", title: shown, action })),
+    unnamedStep(name, action),
+  );
+
+export const quietTool = <A>(
+  name: string,
+  description: string,
+  input: Schema.Codec<A, unknown>,
+  use: Use<A>,
+  stepOf: (input: A) => AgentStep | null = () => null,
+) => define(name, description, input, use, (_chat, decoded) => Effect.succeed(stepOf(decoded)), null);

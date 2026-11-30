@@ -3,10 +3,10 @@ import type { AgentToolkit, AgentToolResult } from "#ports.ts";
 import { makeCloudflareTools } from "./cloudflare-tools.ts";
 import { makeFileTools } from "./file-tools.ts";
 import { makeGitTools } from "./git-tools.ts";
-import { makePageTools } from "./page-tools.ts";
+import { pageTools, startPageTool } from "./page-tools.ts";
 import { makeProcessTools } from "./process-tools.ts";
 import { makeSecretTools } from "./secret-tools.ts";
-import { type AgentChat, text, unknownStep } from "./tool.ts";
+import { type AgentChat, text, unnamedStep } from "./tool.ts";
 
 export class AgentTools extends Context.Service<
   AgentTools,
@@ -14,12 +14,13 @@ export class AgentTools extends Context.Service<
 >()("@starlight/core/AgentTools") {
   static readonly layer = Layer.effect(AgentTools)(
     Effect.gen(function* () {
-      const onDemandTools = new Set([...(yield* makeCloudflareTools), ...(yield* makePageTools)]);
+      const onDemandTools = new Set([...(yield* makeCloudflareTools), ...pageTools]);
       const tools = [
         ...(yield* makeFileTools),
         ...(yield* makeGitTools),
         ...(yield* makeProcessTools),
         ...(yield* makeSecretTools),
+        startPageTool,
         ...onDemandTools,
       ];
 
@@ -30,7 +31,6 @@ export class AgentTools extends Context.Service<
         description: each.description,
         parameters: each.parameters,
         onDemand: onDemandTools.has(each),
-        startsEarly: each.startsEarly,
       }));
 
       return AgentTools.of({
@@ -47,7 +47,7 @@ export class AgentTools extends Context.Service<
                 Fiber.interrupt,
               );
             },
-            step: (name, input) => byName.get(name)?.step(chat, input) ?? Effect.succeed(unknownStep(name)),
+            step: (name, input) => byName.get(name)?.step(chat, input) ?? Effect.succeed(unnamedStep(name)),
           };
         }),
       });

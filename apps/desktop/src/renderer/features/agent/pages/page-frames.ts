@@ -1,13 +1,13 @@
 import { monitorForExternal } from "@atlaskit/pragmatic-drag-and-drop/adapter/monitor-for-external";
 import { containsFiles } from "@atlaskit/pragmatic-drag-and-drop/utils/contains-files";
-import { fitPageHeight, type ShownPage } from "@starlight/client";
+import { fitPageHeight, type PagePart } from "@starlight/client";
 import { closePopups } from "@starlight/ui";
 import { PAGE_SANDBOX, PageMessage, pageUrl } from "#shared/pages.ts";
 
 const PARKED_LIMIT = 3;
 const DRAGGING_FILES = "data-dragging-files";
 
-interface PageSource extends Pick<ShownPage, "id" | "title"> {
+interface PageSource extends Pick<PagePart, "id" | "title"> {
   readonly token: string;
 }
 

@@ -1,13 +1,14 @@
-import { FileId, PAGE_THEME } from "@starlight/contracts";
+import { PAGE_THEME } from "@starlight/contracts";
 import { Effect, Schema } from "effect";
 import { toAgentImage } from "#agent-image.ts";
-import { ChatPages } from "#chat-pages.ts";
-import { phrase, plain, text, tool, ToolFailed } from "./tool.ts";
+import { quietTool, text, ToolFailed } from "./tool.ts";
 
 const MAX_HTML_LENGTH = 512 * 1024;
 const DEFAULT_WIDTH = 760;
 const MIN_WIDTH = 320;
 const MAX_WIDTH = 1600;
+
+const PageId = Schema.String.annotate({ description: "The ID from start_page." });
 
 const Html = Schema.NonEmptyString.annotate({
   description: [
@@ -21,46 +22,43 @@ const Width = Schema.Int.annotate({
   description: `How wide the screenshot is, in CSS pixels. Defaults to ${DEFAULT_WIDTH}, about the chat's width.`,
 }).check(Schema.isBetween({ minimum: MIN_WIDTH, maximum: MAX_WIDTH }));
 
-export const makePageTools = Effect.gen(function* () {
-  const pages = yield* ChatPages;
+export const startPageTool = quietTool(
+  "start_page",
+  "Start an interactive HTML page in the chat, like a mockup, diagram, chart or demo. The user sees its title while you create it. Call this by itself, before you plan or write the page, and wait for its ID. Never put it in a script with create_page. Then use create_page and show_page.",
+  Schema.Struct({
+    title: Schema.NonEmptyString.annotate({ description: "A short name, like “Pricing page”." }),
+  }),
+  ({ pages }, _input, stepId) =>
+    stepId === null
+      ? Effect.fail(new ToolFailed({ message: "Starlight couldn't start the page." }))
+      : Effect.as(pages.start(stepId), text(`The page's ID is ${stepId}.`)),
+  ({ title }) => ({ _tag: "Page", title }),
+);
 
-  return [
-    tool(
-      "create_page",
-      "Create an interactive HTML page to show in the chat, like a mockup, diagram, chart or demo. You get its ID, height, console output and a screenshot. The user can't see it until you call show_page. If anything looks wrong, create a corrected page.",
-      Schema.Struct({ html: Html, width: Schema.optionalKey(Width) }),
-      phrase("Create", "a page"),
-      ({ id: chatId }, { html, width = DEFAULT_WIDTH }) =>
-        Effect.map(pages.create(chatId, html, width), ({ id, height, logs, screenshot }) => ({
-          content: [
-            {
-              _tag: "Text",
-              text: [
-                `Page ${id} is ${height}px tall at ${width}px wide.`,
-                logs.length === 0 ? "It logged nothing." : `It logged:\n${logs.join("\n")}`,
-              ].join("\n\n"),
-            },
-            toAgentImage(screenshot.mediaType, screenshot.content),
-          ],
-          failed: false,
-        })),
-      { action: "Page", startsEarly: true },
-    ),
-    tool(
-      "show_page",
-      "Show a page from create_page at this point in the chat. The user can use it right there or open it larger, so don't describe or repeat what's on it.",
-      Schema.Struct({
-        page: FileId.annotate({ description: "The page's ID." }),
-        title: Schema.NonEmptyString.annotate({ description: "A short name, like “Pricing page”." }),
-        height: Schema.Int.annotate({ description: "The height create_page gave." }),
-      }),
-      (_chat, { title }) => Effect.succeed(phrase("Show", plain(title))),
-      (chat, { page }) =>
-        pages.check(chat.id, page).pipe(
-          Effect.mapError(() => new ToolFailed({ message: "This chat has no page with that ID." })),
-          Effect.as(text("The user can see the page.")),
-        ),
-      { action: "Page", page: ({ page, title, height }) => ({ file: page, title, height }) },
-    ),
-  ];
-});
+export const pageTools = [
+  quietTool(
+    "create_page",
+    "Create a page you started. You get its height, console output and a screenshot. The user can't see it until you call show_page. If anything looks wrong, create it again with the same ID.",
+    Schema.Struct({ page: PageId, html: Html, width: Schema.optionalKey(Width) }),
+    ({ pages }, { page, html, width = DEFAULT_WIDTH }) =>
+      Effect.map(pages.create(page, html, width), ({ height, logs, screenshot }) => ({
+        content: [
+          {
+            _tag: "Text",
+            text: [
+              `The page is ${height}px tall at ${width}px wide.`,
+              logs.length === 0 ? "It logged nothing." : `It logged:\n${logs.join("\n")}`,
+            ].join("\n\n"),
+          },
+          toAgentImage(screenshot.mediaType, screenshot.content),
+        ],
+        failed: false,
+      })),
+  ),
+  quietTool(
+    "show_page",
+    "Show the user a page you created, where you started it. They can use it right there or open it larger, so don't describe or repeat what's on it. To change it after this, start a new page.",
+    Schema.Struct({ page: PageId }),
+    ({ pages }, { page }) => Effect.as(pages.show(page), text("The user can see the page.")),
+  ),
+];

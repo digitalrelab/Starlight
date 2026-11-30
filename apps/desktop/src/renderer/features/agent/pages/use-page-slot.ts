@@ -1,4 +1,4 @@
-import type { ShownPage } from "@starlight/client";
+import type { PagePart } from "@starlight/client";
 import { useQuery } from "@tanstack/react-query";
 import { useEffectEvent, useLayoutEffect, useState } from "react";
 import { useStarlight } from "#renderer/lib/context.ts";
@@ -9,13 +9,10 @@ interface Handlers {
   readonly onEscape?: () => void;
 }
 
-export const usePageSlot = (
-  chatId: string,
-  page: ShownPage | undefined,
-  { onHeight, onEscape }: Handlers,
-) => {
+export const usePageSlot = (chatId: string, page: PagePart | undefined, { onHeight, onEscape }: Handlers) => {
   const { queries } = useStarlight();
-  const { data, isError } = useQuery(queries.chatFile(chatId, page?.file ?? null));
+  const file = page?.state._tag === "Ready" ? page.state.file : null;
+  const { data, isError } = useQuery(queries.chatFile(chatId, file));
   const [element, ref] = useState<HTMLElement | null>(null);
   const resized = useEffectEvent((height: number) => onHeight?.(height));
   const escaped = useEffectEvent(() => onEscape?.());

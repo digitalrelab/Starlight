@@ -46,6 +46,7 @@ export type {
   Listing,
   Media,
   MessagePart,
+  PagePart,
   ModelChoice,
   Mount,
   Project,
@@ -62,7 +63,6 @@ export type {
   Repository,
   RepositoryChange,
   SearchQuery,
-  ShownPage,
   StepTitle,
   StepVerb,
   StoredImage,
@@ -88,6 +88,7 @@ export {
   imageReferenceUrl,
   imagesIn,
   isChatImageType,
+  isCreatingPage,
   isIgnorePattern,
   ChatImageType,
   ChatNotFound,
@@ -117,7 +118,6 @@ export {
   replaceImageReferences,
   relativeUrlOf,
   shortBranchName,
-  shownPageOf,
   UnsupportedChatImage,
 } from "@starlight/contracts";
 export * from "./client.ts";

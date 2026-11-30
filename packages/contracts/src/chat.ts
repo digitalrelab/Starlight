@@ -3,7 +3,7 @@ import { AgentActionKind, Approval } from "./access.ts";
 import { AgentProviderId, ModelId } from "./agent.ts";
 import { SourceError, SourceUnavailable } from "./errors.ts";
 import { EntryRef, FileId, ProjectId } from "./ids.ts";
-import { ChatPage } from "./page.ts";
+import { PagePart, StoredPage } from "./page.ts";
 import { AgentProcess, ProcessEnded } from "./process.ts";
 import { RepositoryHead } from "./repository.ts";
 import { withoutLinks } from "./without-links.ts";
@@ -118,7 +118,6 @@ export const StepVerb = Schema.Literals([
   "Read",
   "Search",
   "Search for",
-  "Show",
   "Start",
   "Stop",
   "Use",
@@ -144,9 +143,9 @@ export const MessagePart = Schema.Union([
     action: Schema.optionalKey(StepKind),
     status: Schema.Literals(["running", "done", "failed"]),
     edits: Schema.optionalKey(Schema.Array(EditedFile)),
-    page: Schema.optionalKey(ChatPage),
   }),
   Schema.TaggedStruct("Image", { id: Schema.String, state: ImageState }),
+  PagePart,
   ProcessEnded,
   Schema.TaggedStruct("Stopped", {}),
   Schema.TaggedStruct("Failed", { message: Schema.String }),
@@ -156,12 +155,8 @@ export type MessagePart = typeof MessagePart.Type;
 export const imagesIn = (parts: ReadonlyArray<MessagePart>): ReadonlyArray<StoredImage> =>
   parts.flatMap((part) => (part._tag === "Image" && part.state._tag === "Ready" ? [part.state] : []));
 
-export interface ShownPage extends ChatPage {
-  readonly id: string;
-}
-
-export const shownPageOf = (part: MessagePart): ShownPage | undefined =>
-  part._tag === "Tool" && part.status === "done" && part.page ? { ...part.page, id: part.id } : undefined;
+export const isCreatingPage = (part: MessagePart): part is PagePart =>
+  part._tag === "Page" && part.state._tag === "Creating";
 
 export const ChatMessage = Schema.Struct({
   id: Schema.String,
@@ -187,7 +182,6 @@ export const DraftChange = Schema.Union([
     id: Schema.String,
     title: StepTitle,
     action: Schema.optionalKey(StepKind),
-    page: Schema.optionalKey(ChatPage),
   }),
   Schema.TaggedStruct("ToolFinished", {
     id: Schema.String,
@@ -197,6 +191,8 @@ export const DraftChange = Schema.Union([
   }),
   Schema.TaggedStruct("ImageStarted", { id: Schema.String }),
   Schema.TaggedStruct("ImageFinished", { id: Schema.String, state: ImageState }),
+  Schema.TaggedStruct("PageStarted", { id: Schema.String, title: Schema.String }),
+  Schema.TaggedStruct("PageShown", { id: Schema.String, page: StoredPage }),
   ProcessEnded,
 ]);
 export type DraftChange = typeof DraftChange.Type;
@@ -224,11 +220,8 @@ const applyDraftChange = (
       return parts.at(-1)?._tag === "Thinking" ? append(parts, "Thinking", "\n\n") : parts;
     case "ThinkingAppended":
       return append(parts, "Thinking", change.text);
-    case "ToolStarted": {
-      const started: MessagePart = { ...change, _tag: "Tool", status: "running" };
-      const isSame = (part: MessagePart) => part._tag === "Tool" && part.id === change.id;
-      return parts.some(isSame) ? parts.map((part) => (isSame(part) ? started : part)) : [...parts, started];
-    }
+    case "ToolStarted":
+      return [...parts, { ...change, _tag: "Tool", status: "running" }];
     case "ToolFinished": {
       const { failed, ...finished } = change;
       return parts.map((part) =>
@@ -242,6 +235,14 @@ const applyDraftChange = (
     case "ImageFinished":
       return parts.map((part) =>
         part._tag === "Image" && part.id === change.id ? { ...part, state: change.state } : part,
+      );
+    case "PageStarted":
+      return [...parts, { ...change, _tag: "Page", state: { _tag: "Creating" } }];
+    case "PageShown":
+      return parts.map((part) =>
+        part._tag === "Page" && part.id === change.id
+          ? { ...part, state: { _tag: "Ready", ...change.page } }
+          : part,
       );
     case "ProcessEnded":
       return [...parts, change];

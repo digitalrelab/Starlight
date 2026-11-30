@@ -16,7 +16,6 @@ import type {
   Chat,
   ChatId,
   ChatImageType,
-  ChatPage,
   CreatableKind,
   Dimensions,
   EntryId,
@@ -611,19 +610,16 @@ export interface AgentTool {
   readonly description: string;
   readonly parameters: JsonSchema.JsonSchema;
   readonly onDemand: boolean;
-  readonly startsEarly: boolean;
 }
 
-export interface AgentStep {
-  readonly title: StepTitle;
-  readonly action: AgentActionKind;
-  readonly page?: ChatPage;
-}
+export type AgentStep =
+  | { readonly _tag: "Tool"; readonly title: StepTitle; readonly action: AgentActionKind }
+  | { readonly _tag: "Page"; readonly title: string };
 
 export interface AgentToolkit {
   readonly tools: ReadonlyArray<AgentTool>;
   readonly call: (name: string, input: unknown, stepId: string | null) => Effect.Effect<AgentToolResult>;
-  readonly step: (name: string, input: unknown) => Effect.Effect<AgentStep>;
+  readonly step: (name: string, input: unknown) => Effect.Effect<AgentStep | null>;
 }
 
 export interface AgentWorkspace {

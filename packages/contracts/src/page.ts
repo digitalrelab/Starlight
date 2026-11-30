@@ -7,12 +7,19 @@ const MAX_PAGE_HEIGHT = 2000;
 export const fitPageHeight = (height: number) =>
   Math.min(MAX_PAGE_HEIGHT, Math.max(MIN_PAGE_HEIGHT, Math.ceil(height)));
 
-export const ChatPage = Schema.Struct({
-  file: FileId,
+export const StoredPage = Schema.Struct({ file: FileId, height: Schema.Number });
+export type StoredPage = typeof StoredPage.Type;
+
+export const PagePart = Schema.TaggedStruct("Page", {
+  id: Schema.String,
   title: Schema.String,
-  height: Schema.Number,
+  state: Schema.Union([
+    Schema.TaggedStruct("Creating", {}),
+    Schema.TaggedStruct("Ready", StoredPage.fields),
+    Schema.TaggedStruct("Failed", { message: Schema.String }),
+  ]),
 });
-export type ChatPage = typeof ChatPage.Type;
+export type PagePart = typeof PagePart.Type;
 
 export const PAGE_THEME = {
   "--background": "light-dark(oklch(98.4% 0.002 278), oklch(22.1% 0.018 280))",
