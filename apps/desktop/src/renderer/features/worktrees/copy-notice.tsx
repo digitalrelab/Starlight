@@ -1,4 +1,3 @@
-import { Item } from "@starlight/ui";
 import { ReviewSettings } from "#renderer/features/repositories/review-settings.tsx";
 import { formatCount } from "#renderer/lib/format.ts";
 import type { CopyChoice } from "./use-copy-choice.ts";
@@ -14,9 +13,9 @@ export const CopyNotice = ({ choice: { options, separate } }: { readonly choice:
       ) : null;
     case "Blocked":
       return (
-        <Item.Panel className="flex max-h-80 flex-col gap-3">
+        <div className="flex max-h-80 flex-col gap-3 px-chat-gutter py-4">
           <ReviewSettings repository={options.repository} settings={options.settings} />
-        </Item.Panel>
+        </div>
       );
     case "Failed":
       return <p className="px-chat-gutter text-sm text-danger">{options.message}</p>;
