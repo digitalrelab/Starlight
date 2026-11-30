@@ -100,6 +100,8 @@ export const createClient = (ports: PortSources) => {
         host((c) => c.ListEntries({ projectId: id(projectId), directory })),
       create: (projectId: string, directory: EntryRef, name: string, kind: CreatableKind) =>
         host((c) => c.CreateEntry({ projectId: id(projectId), directory, name, kind })),
+      addFile: (projectId: string, directory: EntryRef, name: string, content: Uint8Array) =>
+        host((c) => c.AddFile({ projectId: id(projectId), directory, name, content })),
       rename: (projectId: string, entry: EntryRef, sourceKey: SourceKey, name: string) =>
         host((c) => c.RenameEntry({ projectId: id(projectId), entry, sourceKey, name })),
       move: (projectId: string, directory: EntryRef, entries: ReadonlyArray<EntryIdentity>, into: EntryRef) =>

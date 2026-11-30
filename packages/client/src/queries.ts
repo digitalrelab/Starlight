@@ -695,6 +695,13 @@ const createMutations = (client: StarlightClient, queryClient: QueryClient, quer
       },
     }),
 
+  addFile: (projectId: string, directory: EntryRef) =>
+    mutationOptions({
+      scope: { id: "addFile" },
+      mutationFn: async ({ name, content }: { readonly name: string; readonly content: Blob }) =>
+        client.entries.addFile(projectId, directory, name, new Uint8Array(await content.arrayBuffer())),
+    }),
+
   moveEntries: (projectId: string) =>
     mutationOptions({
       mutationFn: ({ directory, entries, into }: MoveRequest) =>

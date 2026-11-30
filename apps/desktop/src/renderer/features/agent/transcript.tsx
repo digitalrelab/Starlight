@@ -20,6 +20,7 @@ import {
   useState,
 } from "react";
 import type { ChatItem } from "#renderer/features/navigation/chat-links.ts";
+import { referenceGroups } from "#renderer/features/references/mention-group.tsx";
 import { referenceLinks } from "#renderer/features/references/reference-link.tsx";
 import { RetrySetupButton } from "#renderer/features/worktrees/retry-setup-button.tsx";
 import { keepMounted } from "#renderer/lib/keep-mounted.ts";
@@ -104,6 +105,7 @@ const Row = memo(
           }
           images={sent.images.length > 0 ? <SentImages {...sent} /> : null}
           renderLink={renderLink}
+          linkGroups={referenceGroups(workingProjectId)}
           renderEmbed={mediaEmbeds(workingProjectId)}
           renderImage={generatedImages(chatId, projectId, openImage)}
           renderPage={pageCards(chatId, (pageId) => onOpen({ _tag: "Page", pageId }))}

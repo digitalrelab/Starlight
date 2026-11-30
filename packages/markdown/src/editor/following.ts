@@ -7,6 +7,7 @@ import { codeUrlOf } from "./code-urls.ts";
 import { definedDestination } from "./definitions.ts";
 import { isOnEmbedControls } from "./embeds/index.ts";
 import { hostedLinkAt, selectedLinkOf } from "./hosted-links.ts";
+import { isOnMentionGroup } from "./mentions.ts";
 
 const FOLLOWING = "data-following-links";
 const MAC = navigator.platform.startsWith("Mac");
@@ -45,7 +46,7 @@ const destinationAt = (state: EditorState, pos: number, side: -1 | 1) => {
 };
 
 const pointedDestination = (view: EditorView, { target, clientX: x, clientY: y }: MouseEvent) => {
-  if (isOnEmbedControls(target)) return undefined;
+  if (isOnEmbedControls(target) || isOnMentionGroup(target)) return undefined;
   const hosted = hostedLinkAt(view.state, target);
   if (hosted) return hosted.url;
   const hit = view.posAndSideAtCoords({ x, y });

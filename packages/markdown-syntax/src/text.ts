@@ -7,6 +7,8 @@ const REPLACEMENT = "\uFFFD";
 
 export const unescape = (text: string) => text.replace(ESCAPED, "$1");
 
+export const markdownLink = (label: string, url: string) => `[${label.replace(/[[\]\\]/g, "\\$&")}](${url})`;
+
 export const destinationOf = (raw: string) => unescape(raw.startsWith("<") ? raw.slice(1, -1) : raw);
 
 export const decodeEntity = (entity: string) => {
