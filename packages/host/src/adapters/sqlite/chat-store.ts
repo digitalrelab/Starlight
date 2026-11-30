@@ -11,6 +11,7 @@ import {
   ModelChoice,
   ModelId,
   ProjectId,
+  type RepositoryHead,
   SettledChatStatus,
 } from "@starlight/contracts";
 import { ChatStore, type StoredChat } from "@starlight/core";
@@ -64,6 +65,9 @@ const toChat = (row: typeof ChatRow.Type): Chat => ({
   createdAt: row.created_at,
   updatedAt: row.updated_at,
 });
+
+const toHead = (branch: string | null): RepositoryHead | null =>
+  branch === null ? null : { _tag: "Branch", name: branch };
 
 const toStored = (row: typeof ChatRow.Type): StoredChat => ({
   chat: toChat(row),
@@ -164,7 +168,9 @@ export const SqliteChatStoreLive = Layer.effect(ChatStore)(
           Effect.orDie,
         ),
       list: list().pipe(
-        Effect.map((rows) => rows.map((row) => ({ ...toChat(row), status: row.status, branch: row.branch }))),
+        Effect.map((rows) =>
+          rows.map((row) => ({ ...toChat(row), status: row.status, head: toHead(row.branch) })),
+        ),
         Effect.orDie,
       ),
       find: (id) => findChat(id).pipe(Effect.map(Option.map(toStored)), Effect.orDie),

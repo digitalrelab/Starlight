@@ -133,6 +133,7 @@ export class Projects extends Context.Service<
     readonly get: (id: ProjectId) => Effect.Effect<Project, ProjectNotFound>;
     readonly watch: (id: ProjectId) => Stream.Stream<Project, ProjectNotFound>;
     readonly watchAll: Stream.Stream<ReadonlyArray<Project>>;
+    readonly watchCopies: Stream.Stream<ReadonlyArray<Project>>;
     readonly driverFor: (source: SourceId) => Effect.Effect<SourceDriver, SourceUnavailable>;
     readonly locateDirectory: (
       id: ProjectId,
@@ -299,6 +300,7 @@ export class Projects extends Context.Service<
         get,
         watch: (id) => observe(get(id), (changed) => changed === id),
         watchAll: observe(all, () => true),
+        watchCopies: observe(store.copies, () => true),
         driverFor,
         locateDirectory: Effect.fn("Projects.locateDirectory")(function* (id, requested) {
           const project = yield* get(id);

@@ -13,6 +13,7 @@ import { ChatImages } from "./chat-images.ts";
 import { ChatTitles } from "./chat-titles.ts";
 import { Chats } from "./chats.ts";
 import { Cleanups } from "./cleanups.ts";
+import { CopyHeads } from "./copy-heads.ts";
 import { Entries } from "./entries.ts";
 import { FavoriteFollowerLive, Favorites } from "./favorites.ts";
 import { Files } from "./files.ts";
@@ -68,7 +69,9 @@ export const CoreLive = Layer.mergeAll(
       Layer.provide([Approvals.layer, Processes.layer]),
     ),
   ),
-  Layer.provideMerge(Layer.mergeAll(ChatImages.layer, ChatTitles.layer, Cleanups.layer, Worktrees.layer)),
+  Layer.provideMerge(
+    Layer.mergeAll(ChatImages.layer, ChatTitles.layer, Cleanups.layer, CopyHeads.layer, Worktrees.layer),
+  ),
   Layer.provideMerge(Layer.mergeAll(Entries.layer, References.layer)),
   Layer.provideMerge(Links.layer),
   Layer.provideMerge(Files.layer),
