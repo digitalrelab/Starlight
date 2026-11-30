@@ -19,7 +19,11 @@ export const AppShell = ({ children }: { readonly children: ReactNode }) => {
 
   return (
     <div className="flex h-full">
-      <aside id={sidebarId} className="flex shrink-0 flex-col" style={{ width: width.size }}>
+      <aside
+        id={sidebarId}
+        className="flex shrink-0 flex-col"
+        style={{ width: width.size, maxWidth: width.max }}
+      >
         <div className="flex h-titlebar shrink-0 items-center justify-end px-2 app-drag">
           <div className="flex items-center app-no-drag">
             <IconButton
