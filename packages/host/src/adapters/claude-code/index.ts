@@ -5,7 +5,7 @@ import { output } from "#adapters/command.ts";
 import { asError } from "#adapters/error.ts";
 import { findCommand } from "#adapters/executable.ts";
 import { makeSetup } from "#adapters/setup.ts";
-import { generate } from "./generate.ts";
+import { makeGenerate } from "./generate.ts";
 import { makeModels } from "./models.ts";
 import { makePool } from "./pool.ts";
 import { removeSession } from "./remove-session.ts";
@@ -81,11 +81,7 @@ export const makeClaudeCodeDriver = (workingDirectory: string): AgentProviderDri
       }),
     canLimitReplies: true,
     isLight: ({ id }) => id.includes(LIGHT_MODEL),
-    generate: (generation) =>
-      Effect.tryPromise({
-        try: async (signal) => generate(await requireExecutable(), workingDirectory, generation, signal),
-        catch: asError,
-      }),
+    generate: makeGenerate(requireExecutable, workingDirectory),
     respond: respond(pool),
   };
 };

@@ -1,10 +1,12 @@
 import {
+  type DataTag,
   experimental_streamedQuery as streamedQuery,
   focusManager,
   infiniteQueryOptions,
   mutationOptions,
   queryOptions,
   type QueryClient,
+  type QueryKey,
   skipToken,
 } from "@tanstack/react-query";
 import {
@@ -12,11 +14,9 @@ import {
   type AgentProviderUsage,
   applyDraftChanges,
   type ApprovalAnswer,
-  type AgentAccess,
   type ChatDetail,
   type ChatMessage,
   type ChatPrompt,
-  type ChatTitleSource,
   type CreatableKind,
   type Entry,
   type EntryIdentity,
@@ -376,6 +376,20 @@ interface ChatDeletion {
   readonly discard: ReadonlyArray<string>;
 }
 
+const settingMutation = <Value>(
+  queryClient: QueryClient,
+  { queryKey }: { readonly queryKey: DataTag<QueryKey, Value, Error> },
+  save: (value: Value) => Promise<void>,
+) =>
+  mutationOptions({
+    mutationFn: (value: Value) => save(value),
+    onMutate: async (value) => {
+      await queryClient.cancelQueries({ queryKey });
+      queryClient.setQueryData<Value>(queryKey, () => value);
+    },
+    onError: () => queryClient.invalidateQueries({ queryKey }),
+  });
+
 const createMutations = (client: StarlightClient, queryClient: QueryClient, queries: Queries) => ({
   pickDirectory: () => mutationOptions({ mutationFn: () => client.shell.pickDirectory() }),
 
@@ -411,27 +425,10 @@ const createMutations = (client: StarlightClient, queryClient: QueryClient, quer
       }) => client.chats.start(projectId, prompt, model, base),
     }),
 
-  setAgentAccess: () =>
-    mutationOptions({
-      mutationFn: (access: AgentAccess) => client.chats.setAccess(access),
-      onMutate: async (access) => {
-        const { queryKey } = queries.agentAccess();
-        await queryClient.cancelQueries({ queryKey });
-        queryClient.setQueryData(queryKey, access);
-      },
-      onError: () => queryClient.invalidateQueries(queries.agentAccess()),
-    }),
+  setAgentAccess: () => settingMutation(queryClient, queries.agentAccess(), client.chats.setAccess),
 
   setChatTitleSource: () =>
-    mutationOptions({
-      mutationFn: (source: ChatTitleSource) => client.chats.setTitleSource(source),
-      onMutate: async (source) => {
-        const { queryKey } = queries.chatTitleSource();
-        await queryClient.cancelQueries({ queryKey });
-        queryClient.setQueryData(queryKey, source);
-      },
-      onError: () => queryClient.invalidateQueries(queries.chatTitleSource()),
-    }),
+    settingMutation(queryClient, queries.chatTitleSource(), client.chats.setTitleSource),
 
   answerApproval: (chatId: string) =>
     mutationOptions({

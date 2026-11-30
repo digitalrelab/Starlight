@@ -25,17 +25,16 @@ import { Repositories } from "./repositories.ts";
 
 const ID_LENGTH = 8;
 const SLUG_LENGTH = 40;
+const BRANCH_PREFIX = "starlight/";
 const SETTINGS_BLOCKED =
   "Git needs your OK to use this repository’s settings. Review them in the bottom bar in Files, then try again.";
-
-const PREFIX = "starlight/";
 
 const branchFor = (name: string) => {
   const words = name
     .normalize("NFKD")
     .toLowerCase()
     .match(/[a-z0-9]+/g) ?? ["chat"];
-  return `${PREFIX}${words.join("-").slice(0, SLUG_LENGTH).replace(/-$/, "")}`;
+  return `${BRANCH_PREFIX}${words.join("-").slice(0, SLUG_LENGTH).replace(/-$/, "")}`;
 };
 
 export type SetupStep = "Update" | "Create";
@@ -175,7 +174,7 @@ export class Worktrees extends Context.Service<
               allowed,
             }: Effect.Success<typeof opening>) {
               const id = (yield* ids.next).slice(0, ID_LENGTH);
-              const branch = name === null ? `${PREFIX}${id}` : `${branchFor(name)}-${id}`;
+              const branch = name === null ? `${BRANCH_PREFIX}${id}` : `${branchFor(name)}-${id}`;
               const { folder, start } = yield* driver.addWorktree(repository, allowed, {
                 id,
                 branch,
@@ -213,18 +212,13 @@ export class Worktrees extends Context.Service<
             if (Option.isNone(opened)) return;
             const { driver, repository, allowed } = opened.value;
             const named = branchFor(name);
-            const names = [named, `${named}-${branch.slice(PREFIX.length)}`];
+            const names = [named, `${named}-${branch.slice(BRANCH_PREFIX.length)}`];
             yield* exclusively(
               repository.id,
-              driver.renameUnpublishedBranch(repository, allowed, branch, names).pipe(
-                Effect.flatMap(
-                  Option.match({
-                    onNone: () => Effect.void,
-                    onSome: (renamed) => store.setBranch(copyId, renamed),
-                  }),
-                ),
-                Effect.uninterruptible,
-              ),
+              Effect.gen(function* () {
+                const renamed = yield* driver.renameUnpublishedBranch(repository, allowed, branch, names);
+                if (Option.isSome(renamed)) yield* store.setBranch(copyId, renamed.value);
+              }).pipe(Effect.uninterruptible),
             );
           },
           Effect.ignoreCause({ log: true }),

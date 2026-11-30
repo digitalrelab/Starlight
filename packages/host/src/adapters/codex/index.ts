@@ -17,9 +17,16 @@ import { answerApprovals, commandAction, editAction, editsOf, webLookupOf } from
 import { baseInstructionsFor } from "./base-instructions.ts";
 import { type Connection, findExecutable, makeConnector, perConnection } from "./connection.ts";
 import { inputOf } from "./content.ts";
-import { generate } from "./generate.ts";
+import { makeGenerate } from "./generate.ts";
 import { ensureProfile, type Permissions, permissionsFor } from "./permissions.ts";
-import { type Model, type Notification, type Reply, RequestRefused, turnIdOf } from "./protocol.ts";
+import {
+  failureOf,
+  type Model,
+  type Notification,
+  type Reply,
+  RequestRefused,
+  turnIdOf,
+} from "./protocol.ts";
 import { answerToolCalls, dynamicToolsOf } from "./tools.ts";
 import { makeUsage } from "./usage.ts";
 
@@ -231,11 +238,7 @@ export const makeCodexDriver = (workingDirectory: string): AgentProviderDriver =
       }),
     canLimitReplies: false,
     isLight: ({ id }) => lineOf(id)?.family === LIGHT_FAMILY,
-    generate: (generation) =>
-      Effect.tryPromise({
-        try: async (signal) => generate(await connect(), workingDirectory, generation, signal),
-        catch: asError,
-      }),
+    generate: makeGenerate(connect, workingDirectory),
     respond: ({ prompt, session, model, toolkit, workspace, nextSteer }) =>
       Stream.callback<AgentTurnEvent, AgentTurnFailed>((queue) =>
         Effect.gen(function* () {
@@ -320,7 +323,7 @@ export const makeCodexDriver = (workingDirectory: string): AgentProviderDriver =
               case "turn/completed":
                 finished = true;
                 if (params.turn.status === "completed") return Queue.endUnsafe(queue);
-                return fail(params.turn.error?.message ?? "Codex could not reply.");
+                return fail(failureOf(params.turn));
               case "fault":
                 return fail(params.message);
             }

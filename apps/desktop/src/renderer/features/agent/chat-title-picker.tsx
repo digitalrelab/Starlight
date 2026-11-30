@@ -4,41 +4,31 @@ import { Button, Icon, Menu } from "@starlight/ui";
 import { useMutation, useQuery, useSuspenseQuery } from "@tanstack/react-query";
 import { useStarlight } from "#renderer/lib/context.ts";
 
-interface Option {
-  readonly key: string;
+interface Choice {
   readonly label: string;
   readonly source: ChatTitleSource;
 }
 
-const AUTOMATIC: Option = { key: "automatic", label: "Automatic", source: { _tag: "Automatic" } };
+const GENERAL: ReadonlyArray<Choice> = [
+  { label: "Automatic", source: { _tag: "Automatic" } },
+  { label: "First message", source: { _tag: "FirstMessage" } },
+];
 
-const FIRST_MESSAGE: Option = {
-  key: "first-message",
-  label: "First message",
-  source: { _tag: "FirstMessage" },
-};
+const keyOf = (source: ChatTitleSource) =>
+  source._tag === "Model" ? `${source.provider}/${source.model}` : source._tag;
 
-const keyOf = (source: ChatTitleSource) => {
-  switch (source._tag) {
-    case "Automatic":
-      return AUTOMATIC.key;
-    case "FirstMessage":
-      return FIRST_MESSAGE.key;
-    case "Model":
-      return `${source.provider}/${source.model}`;
-  }
-};
+const choicesOf = ({ id: provider, models }: AgentProvider, selected: string) =>
+  models
+    .map(({ id: model, name, legacy }) => ({
+      label: name,
+      source: { _tag: "Model", provider, model } as const,
+      legacy,
+    }))
+    .filter(({ source, legacy }) => !legacy || keyOf(source) === selected);
 
-const optionsOf = ({ id: provider, models }: AgentProvider, selected: string) =>
-  models.flatMap(({ id: model, name, legacy }): ReadonlyArray<Option> => {
-    const source: ChatTitleSource = { _tag: "Model", provider, model };
-    const key = keyOf(source);
-    return legacy && key !== selected ? [] : [{ key, label: name, source }];
-  });
-
-const Options = ({ options }: { readonly options: ReadonlyArray<Option> }) =>
-  options.map(({ key, label }) => (
-    <Menu.RadioItem key={key} value={key} closeOnClick>
+const Choices = ({ choices }: { readonly choices: ReadonlyArray<Choice> }) =>
+  choices.map(({ label, source }) => (
+    <Menu.RadioItem key={keyOf(source)} value={keyOf(source)} closeOnClick>
       {label}
     </Menu.RadioItem>
   ));
@@ -53,13 +43,12 @@ export const ChatTitlePicker = () => {
   });
 
   const selected = keyOf(source);
-  const general = [AUTOMATIC, FIRST_MESSAGE];
   const groups = providers
     .filter(({ status }) => status._tag === "Ready")
-    .map((provider) => ({ provider, options: optionsOf(provider, selected) }));
-  const options = [...general, ...groups.flatMap((group) => group.options)];
-  const fallback = source._tag === "Model" ? source.model : "";
-  const label = options.find(({ key }) => key === selected)?.label ?? fallback;
+    .map((provider) => ({ provider, choices: choicesOf(provider, selected) }));
+  const all = [...GENERAL, ...groups.flatMap(({ choices }) => choices)];
+  const choiceAt = (key: string) => all.find((choice) => keyOf(choice.source) === key);
+  const label = choiceAt(selected)?.label ?? (source._tag === "Model" ? source.model : selected);
 
   return (
     <Menu.Root>
@@ -70,16 +59,16 @@ export const ChatTitlePicker = () => {
       <Menu.Popup align="end">
         <Menu.RadioGroup
           value={selected}
-          onValueChange={(next) => {
-            const chosen = options.find(({ key }) => key === next);
-            if (chosen) setSource.mutate(chosen.source);
+          onValueChange={(key) => {
+            const choice = choiceAt(key);
+            if (choice) setSource.mutate(choice.source);
           }}
         >
-          <Options options={general} />
-          {groups.map(({ provider, options: models }) => (
+          <Choices choices={GENERAL} />
+          {groups.map(({ provider, choices }) => (
             <Menu.Group key={provider.id}>
               <Menu.GroupLabel>{provider.name}</Menu.GroupLabel>
-              <Options options={models} />
+              <Choices choices={choices} />
             </Menu.Group>
           ))}
         </Menu.RadioGroup>

@@ -30,7 +30,6 @@ import {
   ModelUnavailable,
   type ProjectId,
   type ProjectNotFound,
-  promptTitle,
   type RemovedChats,
   replaceImageReferences,
   type SecretValues,
@@ -74,12 +73,11 @@ import { actionTitle, setupTitle, webLookupTitle } from "./agent-access/action-t
 import { AgentWorkspaces } from "./agent-access/workspaces.ts";
 import { AgentTools } from "./agent-tools/agent-tools.ts";
 import { ChatImages } from "./chat-images.ts";
-import { ChatTitles, TITLE_LENGTH } from "./chat-titles.ts";
+import { ChatTitles, firstMessageTitle } from "./chat-titles.ts";
 import { Cleanups } from "./cleanups.ts";
 import { keepRunning } from "./keep-running.ts";
 import { makeKeyedLimit } from "./keyed-limit.ts";
 import { Projects } from "./projects.ts";
-import { shorten } from "./shorten.ts";
 import { type TrackStep, Worktrees } from "./worktrees.ts";
 
 const BATCH_SIZE = 256;
@@ -283,8 +281,7 @@ export class Chats extends Context.Service<
       const unsaved = new Map<ChatId, ChatMessage>();
       const retries = yield* FiberMap.make<ChatId>();
       const namings = yield* FiberMap.make<ChatId>();
-      const branchNamings = yield* FiberMap.make<ChatId>();
-      const branchNames = new Map<ChatId, Deferred.Deferred<string>>();
+      const unnamedCopies = new Map<ChatId, Deferred.Deferred<ProjectId>>();
       const exclusively = yield* makeKeyedLimit<ChatId>(1);
       const exclusivelyInProject = yield* makeKeyedLimit<ProjectId>(1);
       const withTitleHeld = yield* makeKeyedLimit<ChatId>(1);
@@ -458,22 +455,27 @@ export class Chats extends Context.Service<
       ) {
         const source = yield* titles.source;
         if (source._tag === "FirstMessage" || text.trim() === "") return;
-        const branchName = yield* Deferred.make<string>();
-        if (pendingBase !== null) branchNames.set(id, branchName);
-        const name = Effect.gen(function* () {
-          const names = yield* titles.suggest(source, text, model);
-          yield* Deferred.succeed(branchName, Option.isSome(names) ? names.value.branch : title);
-          if (Option.isNone(names)) return;
+        const copy = yield* Deferred.make<ProjectId>();
+        if (pendingBase !== null) unnamedCopies.set(id, copy);
+        const naming = Effect.gen(function* () {
+          const suggested = yield* titles.suggest(source, text, model);
+          const names = Option.getOrElse(suggested, () => ({ title, branch: title }));
           yield* withTitleHeld(
             id,
             Effect.gen(function* () {
-              if (yield* store.replaceTitle(id, title, names.value.title))
-                yield* titleChanged(id, names.value.title);
+              if (yield* store.replaceTitle(id, title, names.title)) yield* titleChanged(id, names.title);
             }).pipe(Effect.uninterruptible),
           );
+          if (pendingBase !== null) yield* worktrees.nameBranch(yield* Deferred.await(copy), names.branch);
         });
-        yield* FiberMap.run(namings, id, Effect.ignoreCause(name, { log: true }));
+        yield* FiberMap.run(namings, id, Effect.ignoreCause(naming, { log: true }));
       });
+
+      const stopNaming = (id: ChatId) =>
+        Effect.suspend(() => {
+          unnamedCopies.delete(id);
+          return FiberMap.remove(namings, id);
+        });
 
       const prepare = Effect.fnUntraced(function* (stored: StoredChat) {
         const { chat } = stored;
@@ -481,21 +483,16 @@ export class Chats extends Context.Service<
         if (chat.workingProjectId !== null)
           return { ...stored, chat: { ...chat, workingProjectId: chat.workingProjectId } };
         const base = yield* Effect.orDie(Effect.fromNullishOr(stored.pendingBase));
-        const branchName = branchNames.get(id);
+        const unnamedCopy = unnamedCopies.get(id);
         const workingProjectId = yield* worktrees.add({
           projectId,
           base,
-          name: branchName ? null : title,
+          name: unnamedCopy ? null : title,
           track: trackSetup(id, base),
           attach: Effect.fnUntraced(function* (copy) {
             yield* store.attachCopy(id, copy);
-            branchNames.delete(id);
-            if (branchName) {
-              const nameBranch = Effect.flatMap(Deferred.await(branchName), (name) =>
-                worktrees.nameBranch(copy, name),
-              );
-              yield* FiberMap.run(branchNamings, id, nameBranch);
-            }
+            unnamedCopies.delete(id);
+            if (unnamedCopy) yield* Deferred.succeed(unnamedCopy, copy);
             yield* publishSnapshot(id);
             yield* listChanged;
           }),
@@ -773,11 +770,7 @@ export class Chats extends Context.Service<
             const stored = Effect.map(Effect.forEach(chatIds, store.find), Arr.getSomes);
             yield* Effect.forEach(
               yield* stored,
-              ({ chat }) =>
-                stopTurn(chat).pipe(
-                  Effect.andThen(FiberMap.remove(namings, chat.id)),
-                  Effect.andThen(FiberMap.remove(branchNamings, chat.id)),
-                ),
+              ({ chat }) => Effect.andThen(stopTurn(chat), stopNaming(chat.id)),
               { concurrency: DELETE_CONCURRENCY },
             );
             const found = yield* stored;
@@ -795,7 +788,6 @@ export class Chats extends Context.Service<
               Effect.fnUntraced(function* ({ chat: { id } }) {
                 drafts.delete(id);
                 unsaved.delete(id);
-                branchNames.delete(id);
                 yield* approvals.forget(id);
                 yield* audit
                   .record({ actor: yield* CurrentActor, action: "DeleteChat", target: id })
@@ -852,7 +844,7 @@ export class Chats extends Context.Service<
                 projectId,
                 base,
                 model,
-                title: shorten(promptTitle(prompt.text, prompt.images.length), TITLE_LENGTH),
+                title: firstMessageTitle(prompt),
               });
               const { id } = stored.chat;
               const composed = compose(id, prompt).pipe(

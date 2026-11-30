@@ -191,6 +191,9 @@ const readTurn = reader(
   Schema.Union([Schema.Struct({ turnId: Schema.String }), Schema.Struct({ turn: Identified })]),
 );
 
+export const failureOf = ({ error }: Extract<Notification, { method: "turn/completed" }>["params"]["turn"]) =>
+  error?.message ?? "Codex could not reply.";
+
 export const turnIdOf = (params: Pick<Origin, "turnId"> & { readonly turn?: { readonly id?: string } }) =>
   params.turn?.id ?? params.turnId;
 
