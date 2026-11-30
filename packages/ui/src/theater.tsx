@@ -8,6 +8,8 @@ import { IconButton } from "./icon-button.tsx";
 import { Separator } from "./separator.tsx";
 import { ShortcutSurface } from "./shortcuts.ts";
 
+export const theaterOf = (element: Element) => element.closest<HTMLElement>('[role="dialog"]');
+
 interface RootProps {
   readonly onClose: () => void;
   readonly children: ReactNode;
