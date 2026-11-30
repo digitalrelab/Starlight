@@ -1,7 +1,6 @@
 import { useStore } from "@starlight/store";
-import { clamp } from "@starlight/ui";
+import { clamp, windowWidth } from "@starlight/ui";
 import { defineStored, json } from "#renderer/lib/storage.ts";
-import { windowWidth } from "#renderer/lib/window.ts";
 
 const MIN = 200;
 const MAX = 360;

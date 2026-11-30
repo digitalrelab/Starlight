@@ -74,7 +74,7 @@ export const makeProcessTools = Effect.gen(function* () {
   return [
     tool(
       "start_process",
-      `Start a server, or a task that could take over ${COMMAND_TIMEOUT}. The user can see its output and stop it. It can keep running after your reply, but stops if the chat is deleted or Starlight quits. Don't wait for a task: end your reply, and Starlight will tell you when it ends. Check get_processes first, so you don't start the same thing twice. If the user stopped it, only start it again if they ask. The command runs in zsh without the user's startup files or any input. Keep it in the foreground: when it exits, Starlight stops anything it left running. If it needs secrets, use secretRequest. ${SECRET_HANDLING}`,
+      `Start a server, or a task that could take over ${COMMAND_TIMEOUT}. The user can see its output and stop it. It can keep running after your reply, but stops if the chat is deleted or Starlight quits. Don't wait for a task: end your reply, and Starlight tells you when it ends. Check get_processes first to avoid duplicates. If the user stopped it, only restart it if they ask. Runs in zsh without the user's startup files or any input. Keep it in the foreground: when it exits, Starlight stops anything it left running. For secrets, use secretRequest. ${SECRET_HANDLING}`,
       Schema.Struct({
         kind: ProcessKind.annotate({
           description:
@@ -103,7 +103,7 @@ export const makeProcessTools = Effect.gen(function* () {
     ),
     tool(
       "get_processes",
-      "List the processes started with start_process in this chat, or get one's status, open ports and latest output.",
+      "List this chat's processes, or get one's status, open ports and latest output.",
       Schema.Struct({
         id: Schema.optionalKey(
           Schema.String.annotate({ description: "The process's ID. Leave it out to list them all." }),
@@ -121,7 +121,7 @@ export const makeProcessTools = Effect.gen(function* () {
     ),
     tool(
       "request_process",
-      "Check that a server started with start_process works. Starlight sends a GET request to one of its open ports and returns the response, without following redirects. Your own commands may not be able to connect to it. The user may be asked first if any process in this chat has secrets.",
+      "Check a server by sending a GET request to one of its open ports, without following redirects. Your own commands may not reach it. The user may be asked first if any process in this chat has secrets.",
       Schema.Struct({
         id: ProcessId,
         port: Schema.optionalKey(
@@ -150,7 +150,7 @@ export const makeProcessTools = Effect.gen(function* () {
     ),
     tool(
       "stop_process",
-      "Stop a process started with start_process in this chat, and everything it started.",
+      "Stop one of this chat's processes and everything it started.",
       Schema.Struct({ id: ProcessId }),
       (chat, { id }) => Effect.succeed(phrase("Stop", nameOf(chat, id))),
       (chat, { id }) =>

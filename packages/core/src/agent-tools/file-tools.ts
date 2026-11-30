@@ -154,12 +154,11 @@ export const makeFileTools = Effect.gen(function* () {
     ),
     tool(
       "search_files",
-      "Find files and folders anywhere inside the project's folders, by name, filters or both. Results match the name and every filter. A name puts the closest matches first; otherwise a color puts the strongest matches first, and any other search puts the newest first. Color and properties only find files Starlight has already processed. For an audio file, all but the duration describe its cover. It doesn't search what files contain, and it leaves out hidden files and names the user excluded from search.",
+      "Find files and folders in the project by name, filters or both. Results match them all, sorted by name match, else color strength, else newest. Color and properties only find files Starlight has processed. For audio, all but the duration describe its cover. File contents, hidden files and names the user excluded aren't searched.",
       Schema.Struct({
         name: Schema.optionalKey(
           Schema.String.annotate({
-            description:
-              "Part of a name, without wildcards. Fewer than three characters only match the start of a name.",
+            description: "Part of a name, without wildcards. Under 3 characters, only its start.",
           }),
         ),
         ...AgentFilters.fields,
