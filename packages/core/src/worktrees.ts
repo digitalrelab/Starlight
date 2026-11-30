@@ -32,6 +32,7 @@ const SETTINGS_BLOCKED =
 const branchFor = (name: string) => {
   const words = name
     .normalize("NFKD")
+    .replace(/\p{M}/gu, "")
     .toLowerCase()
     .match(/[a-z0-9]+/g) ?? ["chat"];
   return `${BRANCH_PREFIX}${words.join("-").slice(0, SLUG_LENGTH).replace(/-$/, "")}`;

@@ -71,7 +71,7 @@ export class ChatTitles extends Context.Service<
               model: model.id,
               effort: model.efforts[0]?.id ?? null,
               instructions: INSTRUCTIONS,
-              prompt: `First message:\n\n${shorten(withoutLinks(text), PROMPT_LENGTH)}`,
+              prompt: `First message:\n\n${withoutLinks(shorten(text, PROMPT_LENGTH))}`,
               schema: NAMES_SCHEMA,
             });
             const names = yield* decodeNames(generated);

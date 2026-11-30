@@ -9,20 +9,18 @@ import { failureOf } from "./protocol.ts";
 
 const runTurn = (server: AppServer, threadId: string, turn: object, signal: AbortSignal) => {
   const { promise, resolve, reject } = Promise.withResolvers<string>();
-  let message = { id: "", text: "" };
+  let reply = "";
   const unsubscribe = server.listen(({ method, params }) => {
     if (params.threadId !== undefined && params.threadId !== threadId) return;
     switch (method) {
-      case "item/agentMessage/delta": {
-        const { itemId, delta } = params;
-        message = { id: itemId, text: message.id === itemId ? message.text + delta : delta };
+      case "item/completed":
+        if (params.item.type === "agentMessage") reply = params.item.text;
         return;
-      }
       case "error":
         if (!params.willRetry) reject(new Error(params.error.message));
         return;
       case "turn/completed":
-        if (params.turn.status === "completed") resolve(message.text);
+        if (params.turn.status === "completed") resolve(reply);
         else reject(new Error(failureOf(params.turn)));
         return;
       case "fault":
@@ -32,10 +30,9 @@ const runTurn = (server: AppServer, threadId: string, turn: object, signal: Abor
   const starting = server.request("turn/start", { threadId, ...turn });
   starting.catch(reject);
   signal.addEventListener("abort", () => {
-    reject(signal.reason);
     starting
       .then(({ turn: { id: turnId } }) => server.request("turn/interrupt", { threadId, turnId }))
-      .catch(() => {});
+      .then(() => reject(signal.reason), reject);
   });
   return promise.finally(unsubscribe);
 };

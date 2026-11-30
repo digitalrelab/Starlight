@@ -448,6 +448,14 @@ export class Chats extends Context.Service<
             ),
           );
 
+      const replaceTitle = (id: ChatId, previous: string, title: string) =>
+        withTitleHeld(
+          id,
+          Effect.gen(function* () {
+            if (yield* store.replaceTitle(id, previous, title)) yield* titleChanged(id, title);
+          }).pipe(Effect.uninterruptible),
+        );
+
       const startNaming = Effect.fnUntraced(function* (
         { chat: { id, title }, pendingBase }: StoredChat,
         text: string,
@@ -458,15 +466,11 @@ export class Chats extends Context.Service<
         const copy = yield* Deferred.make<ProjectId>();
         if (pendingBase !== null) unnamedCopies.set(id, copy);
         const naming = Effect.gen(function* () {
-          const suggested = yield* titles.suggest(source, text, model);
-          const names = Option.getOrElse(suggested, () => ({ title, branch: title }));
-          yield* withTitleHeld(
-            id,
-            Effect.gen(function* () {
-              if (yield* store.replaceTitle(id, title, names.title)) yield* titleChanged(id, names.title);
-            }).pipe(Effect.uninterruptible),
-          );
-          if (pendingBase !== null) yield* worktrees.nameBranch(yield* Deferred.await(copy), names.branch);
+          const names = yield* titles.suggest(source, text, model);
+          if (Option.isSome(names)) yield* replaceTitle(id, title, names.value.title);
+          if (pendingBase === null) return;
+          const branch = Option.isSome(names) ? names.value.branch : title;
+          yield* worktrees.nameBranch(yield* Deferred.await(copy), branch);
         });
         yield* FiberMap.run(namings, id, Effect.ignoreCause(naming, { log: true }));
       });

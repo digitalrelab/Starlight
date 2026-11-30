@@ -70,7 +70,10 @@ const listModels = perConnection(async ({ server }) => {
   return models.filter((model) => !model.hidden);
 });
 
-type FinishedItem = Extract<Notification, { readonly method: "item/completed" }>["params"]["item"];
+type FinishedItem = Exclude<
+  Extract<Notification, { readonly method: "item/completed" }>["params"]["item"],
+  { readonly type: "agentMessage" }
+>;
 
 const finishedEventOf = (item: FinishedItem): AgentTurnEvent => {
   const { id } = item;
@@ -315,7 +318,8 @@ export const makeCodexDriver = (workingDirectory: string): AgentProviderDriver =
                 }
               }
               case "item/completed":
-                return offer(finishedEventOf(params.item));
+                if (params.item.type !== "agentMessage") offer(finishedEventOf(params.item));
+                return;
               case "error":
                 if (params.willRetry) return;
                 finished = true;

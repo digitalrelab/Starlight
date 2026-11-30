@@ -127,7 +127,7 @@ const WebSearchAction = Schema.Struct({
 export type WebSearchAction = typeof WebSearchAction.Type;
 
 const Known = Schema.Union([
-  notification("item/agentMessage/delta", { itemId: Schema.String, delta: Schema.String }),
+  notification("item/agentMessage/delta", { delta: Schema.String }),
   notification("item/reasoning/summaryPartAdded", {}),
   notification("item/reasoning/summaryTextDelta", { delta: Schema.String }),
   notification("item/started", {
@@ -142,6 +142,7 @@ const Known = Schema.Union([
   }),
   notification("item/completed", {
     item: Schema.Union([
+      item("agentMessage", { text: Schema.String }),
       item("dynamicToolCall", { status: Schema.String, success: nullable(Schema.Boolean) }),
       item("commandExecution", { status: Schema.String }),
       item("fileChange", { status: Schema.String, changes: Schema.Array(FileChange) }),
