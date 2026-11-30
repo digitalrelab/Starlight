@@ -39,6 +39,12 @@ export type MoveOutcome = typeof MoveOutcome.Type;
 export const TrashOutcome = Schema.Struct({ failed: Schema.Array(SourceError) });
 export type TrashOutcome = typeof TrashOutcome.Type;
 
+export const ImportEvent = Schema.Union([
+  Schema.TaggedStruct("Copying", { copied: Schema.Finite }),
+  Schema.TaggedStruct("Imported", { path: Schema.String }),
+]);
+export type ImportEvent = typeof ImportEvent.Type;
+
 export const EntryChange = Schema.Union([
   Schema.TaggedStruct("Changed", { directories: Schema.Array(EntryRef) }),
   Schema.TaggedStruct("Resync", {}),

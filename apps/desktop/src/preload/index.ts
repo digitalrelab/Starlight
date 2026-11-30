@@ -15,7 +15,7 @@ window.addEventListener("message", (event) => {
   if (event.data?.type === Channel.prompt) ipcRenderer.send(Channel.prompt, event.data.open === true);
   if (event.data?.type === Channel.historyRequest) ipcRenderer.send(Channel.historyRequest);
   if (event.data?.type === Channel.editsSettled) {
-    ipcRenderer.send(Channel.editsSettled, Number(event.data.stuck));
+    ipcRenderer.send(Channel.editsSettled, Number(event.data.stuck), Number(event.data.adding));
   }
   if (event.data?.type === Channel.zoom) {
     const factor: unknown = event.data.factor;

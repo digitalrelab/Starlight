@@ -8,6 +8,7 @@ const REASONS: Readonly<Record<string, SourceError["reason"]>> = {
   EPERM: "PermissionDenied",
   EROFS: "ReadOnly",
   ENAMETOOLONG: "NameTooLong",
+  ENOSPC: "DiskFull",
   EXDEV: "DifferentDisk",
 };
 

@@ -1,24 +1,27 @@
+import { ADDING_FILES } from "@starlight/client";
 import { useEffect } from "react";
 import { Channel } from "#shared/channels.ts";
 import { useStarlight } from "#renderer/lib/context.ts";
 import { onMainMessage } from "#renderer/lib/main-messages.ts";
 
 export const useUnloadGuard = () => {
-  const { sessions } = useStarlight();
+  const { sessions, queryClient } = useStarlight();
   useEffect(() => {
-    const keepUnsaved = (event: BeforeUnloadEvent) => {
-      if (sessions.unsaved.get().size > 0) event.preventDefault();
+    const keepUnfinished = (event: BeforeUnloadEvent) => {
+      const adding = queryClient.isMutating({ mutationKey: ADDING_FILES });
+      if (sessions.unsaved.get().size > 0 || adding > 0) event.preventDefault();
     };
-    window.addEventListener("beforeunload", keepUnsaved);
-    return () => window.removeEventListener("beforeunload", keepUnsaved);
-  }, [sessions]);
+    window.addEventListener("beforeunload", keepUnfinished);
+    return () => window.removeEventListener("beforeunload", keepUnfinished);
+  }, [sessions, queryClient]);
   useEffect(
     () =>
       onMainMessage(Channel.settleEdits, () => {
-        void sessions
-          .settle()
-          .then((stuck) => window.postMessage({ type: Channel.editsSettled, stuck }, "*"));
+        void sessions.settle().then((stuck) => {
+          const adding = queryClient.isMutating({ mutationKey: ADDING_FILES });
+          window.postMessage({ type: Channel.editsSettled, stuck, adding }, "*");
+        });
       }),
-    [sessions],
+    [sessions, queryClient],
   );
 };

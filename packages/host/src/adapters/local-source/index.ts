@@ -1,5 +1,5 @@
 import { randomUUID } from "node:crypto";
-import { type BigIntStats, createReadStream, type ReadStream } from "node:fs";
+import type { BigIntStats } from "node:fs";
 import {
   lstat,
   mkdir,
@@ -31,6 +31,7 @@ import { readRange } from "#adapters/fs/read-range.ts";
 import { makeExtractors } from "./extractors.ts";
 import { sourceKeyOf } from "#source-key.ts";
 import { sourceError, toSourceError } from "./source-error.ts";
+import { stageCopy } from "./stage-copy.ts";
 
 const EXACT = { bigint: true } as const;
 const NS_PER_SECOND = 1_000_000_000n;
@@ -86,10 +87,10 @@ const readStart = async (path: string, limit: number) => {
   }
 };
 
-const writeNew = async (path: string, content: () => Uint8Array | ReadStream) => {
+const writeNew = async (path: string, content: Uint8Array) => {
   const handle = await open(path, "wx");
   try {
-    await handle.writeFile(content());
+    await handle.writeFile(content);
     return await handle.stat(EXACT);
   } catch (error) {
     await rm(path, { force: true });
@@ -99,8 +100,19 @@ const writeNew = async (path: string, content: () => Uint8Array | ReadStream) =>
   }
 };
 
+const placeNew = async (staged: string, path: string) => {
+  await writeNew(path, new Uint8Array());
+  try {
+    await rename(staged, path);
+  } catch (error) {
+    await rm(path, { force: true });
+    throw error;
+  }
+  return stat(path, EXACT);
+};
+
 const createNew = async (path: string, kind: CreatableKind) => {
-  if (kind === "file") return writeNew(path, () => new Uint8Array());
+  if (kind === "file") return writeNew(path, new Uint8Array());
   await mkdir(path);
   return stat(path, EXACT);
 };
@@ -269,13 +281,12 @@ export const makeLocalSource = (desktop: Desktop["Service"]): SourceDriver => {
     },
     writeNew: (parent, name, content) => {
       const id = EntryId.make(join(parent, name));
-      return attempt(id, () => writeNew(id, () => content)).pipe(Effect.map((s) => toEntry(id, s)));
+      return attempt(id, () => writeNew(id, content)).pipe(Effect.map((s) => toEntry(id, s)));
     },
-    copyNew: (from, parent, name) => {
+    stageCopy,
+    placeNew: (staged, parent, name) => {
       const id = EntryId.make(join(parent, name));
-      return attempt(id, () => writeNew(id, () => createReadStream(from))).pipe(
-        Effect.map((s) => toEntry(id, s)),
-      );
+      return attempt(id, () => placeNew(staged, id)).pipe(Effect.map((s) => toEntry(id, s)));
     },
     move: (id, key, target) =>
       ensureKey(id, key).pipe(
