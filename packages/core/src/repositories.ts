@@ -38,6 +38,7 @@ import {
   type LocatedRepository,
   type RepositoryDriver,
   RepositoryDrivers,
+  resync,
   type SourceChange,
   type SourceDriver,
 } from "./ports.ts";
@@ -84,13 +85,11 @@ export interface ReadableRepository extends ProjectRepository {
   readonly log: (ref: EntryRef, limit: number) => Effect.Effect<ReadonlyArray<Commit>, GitError>;
 }
 
-const affects =
-  (driver: SourceDriver, { commonDir, metadata }: LocatedRepository) =>
-  (change: SourceChange) =>
-    change._tag === "Resync" ||
-    change.directories.some(
-      (id) => !driver.contains(commonDir, id) || metadata.some((path) => driver.contains(path, id)),
-    );
+const touches = (concerns: (id: EntryId) => boolean) => (change: SourceChange) =>
+  change._tag === "Resync" || change.directories.some(concerns);
+
+const affects = (driver: SourceDriver, { commonDir, metadata }: LocatedRepository) =>
+  touches((id) => !driver.contains(commonDir, id) || metadata.some((path) => driver.contains(path, id)));
 
 const refreshed = <A, E, R, E2, R2>(triggers: Stream.Stream<unknown, E, R>, load: Effect.Effect<A, E2, R2>) =>
   triggers.pipe(
@@ -111,6 +110,7 @@ export class Repositories extends Context.Service<
   Repositories,
   {
     readonly watch: (projectId: ProjectId, directory: EntryRef) => Stream.Stream<Repository | null>;
+    readonly watchHead: (folder: EntryRef) => Stream.Stream<RepositoryHead | null>;
     readonly list: (
       projectId: ProjectId,
     ) => Effect.Effect<ReadonlyArray<ReadableRepository>, ProjectNotFound>;
@@ -185,6 +185,18 @@ export class Repositories extends Context.Service<
             Effect.forkScoped,
           );
           return states;
+        }),
+      });
+
+      const gitChanges = yield* RcMap.make({
+        lookup: Effect.fnUntraced(function* (commonDir: EntryRef) {
+          const feed = yield* PubSub.unbounded<SourceChange>();
+          yield* sourceWatch.changes(commonDir).pipe(
+            Stream.runForEach((change) => PubSub.publish(feed, change)),
+            keepRunning(`Sharing Git changes in ${commonDir.id}`),
+            Effect.forkScoped,
+          );
+          return feed;
         }),
       });
 
@@ -332,6 +344,38 @@ export class Repositories extends Context.Service<
                     onSome: observe,
                   }),
                 ),
+              );
+            }),
+          ).pipe(Stream.catch(() => Stream.make(null))),
+        watchHead: (folder) =>
+          Stream.unwrap(
+            Effect.gen(function* () {
+              const { source, id } = folder;
+              const driver = yield* projects.driverFor(source);
+              const repositories = drivers.get(source);
+              if (!repositories) return Stream.make(null);
+
+              const observe = Effect.fnUntraced(function* (repository: LocatedRepository) {
+                const { commonDir, gitDir } = repository;
+                const feed = yield* RcMap.get(gitChanges, { source, id: commonDir });
+                const touched = Stream.fromSubscription(yield* PubSub.subscribe(feed)).pipe(
+                  Stream.filter(touches((changed) => driver.contains(gitDir, changed))),
+                  Stream.prepend([resync]),
+                );
+                return refreshed(touched, repositories.head(repository));
+              });
+
+              return sourceWatch.changes(folder).pipe(
+                Stream.filter(({ _tag }) => _tag === "Resync"),
+                Stream.mapEffect(() => repositories.find(id, (root) => root === id)),
+                Stream.changes,
+                Stream.switchMap(
+                  Option.match({
+                    onNone: (): Stream.Stream<RepositoryHead | null> => Stream.make(null),
+                    onSome: (repository) => Stream.unwrap(observe(repository)),
+                  }),
+                ),
+                Stream.changes,
               );
             }),
           ).pipe(Stream.catch(() => Stream.make(null))),
