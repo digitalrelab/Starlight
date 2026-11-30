@@ -7,6 +7,9 @@ import { embeddedPictureUrl, type PlayerPresentation } from "./presentation.ts";
 const WIDEST_CHAT_TEXT = 816;
 const MAX_HEIGHT = 480;
 const UNKNOWN_DIMENSIONS = { width: 16, height: 9 };
+const AUDIO_SIZE = { height: "18rem" };
+
+export const COMPACT_AUDIO_SIZE = { height: "7.5rem" };
 
 export interface Look {
   readonly className?: string;
@@ -31,7 +34,15 @@ export const pictureLook = ({ name }: Entry, source: FileSource, label: string):
   ),
 });
 
-export const playerLook = (presentation: PlayerPresentation, source: FileSource): Look =>
+export const playerLook = (
+  presentation: PlayerPresentation,
+  source: FileSource,
+  { compactAudio = false } = {},
+): Look =>
   presentation === "video"
     ? { style: embedSize(source.dimensions), content: <Video source={source} /> }
-    : { className: "h-72 bg-neutral", content: <Audio source={source} /> };
+    : {
+        className: "bg-neutral",
+        style: compactAudio ? COMPACT_AUDIO_SIZE : AUDIO_SIZE,
+        content: <Audio source={source} compact={compactAudio} />,
+      };

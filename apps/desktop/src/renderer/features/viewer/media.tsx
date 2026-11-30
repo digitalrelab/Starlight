@@ -86,7 +86,12 @@ export const Video = ({ source, ...playback }: PlaybackProps) => (
   />
 );
 
-export const Audio = ({ source, ...playback }: PlaybackProps & { readonly cover?: string }) => (
+interface AudioProps extends PlaybackProps {
+  readonly cover?: string;
+  readonly compact?: boolean;
+}
+
+export const Audio = ({ source, ...playback }: AudioProps) => (
   <MediaPlayer.Audio
     {...playback}
     src={fileUrl(source.token)}
