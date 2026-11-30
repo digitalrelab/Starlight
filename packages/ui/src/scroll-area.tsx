@@ -1,5 +1,5 @@
 import { ScrollArea as BaseScrollArea } from "@base-ui/react";
-import type { ComponentProps, CSSProperties, ReactNode, Ref } from "react";
+import type { ComponentProps, CSSProperties, ReactNode } from "react";
 import { cn } from "cn";
 
 const SCROLLBARS = {
@@ -10,12 +10,12 @@ const SCROLLBARS = {
 type Axis = keyof typeof SCROLLBARS;
 
 const AXES = {
-  vertical: { fade: "scroll-fade-y", content: { minWidth: 0 }, scrollbars: ["vertical"] },
-  horizontal: { fade: "scroll-fade-x", content: undefined, scrollbars: ["horizontal"] },
-  both: { fade: "scroll-fade-y", content: undefined, scrollbars: ["vertical", "horizontal"] },
+  vertical: { fade: "scroll-fade-y", minWidth: 0, scrollbars: ["vertical"] },
+  horizontal: { fade: "scroll-fade-x", minWidth: "fit-content", scrollbars: ["horizontal"] },
+  both: { fade: "scroll-fade-y", minWidth: "fit-content", scrollbars: ["vertical", "horizontal"] },
 } satisfies Record<
   string,
-  { fade: string; content: CSSProperties | undefined; scrollbars: ReadonlyArray<Axis> }
+  { fade: string; minWidth: CSSProperties["minWidth"]; scrollbars: ReadonlyArray<Axis> }
 >;
 
 export interface ScrollAreaProps extends Omit<ComponentProps<typeof BaseScrollArea.Viewport>, "className"> {
@@ -23,7 +23,6 @@ export interface ScrollAreaProps extends Omit<ComponentProps<typeof BaseScrollAr
   readonly className?: string;
   readonly viewportClassName?: string;
   readonly contentClassName?: string;
-  readonly contentRef?: Ref<HTMLDivElement>;
   readonly observeContent?: boolean;
   readonly fade?: boolean;
   readonly fadeInset?: number;
@@ -41,7 +40,6 @@ export const ScrollArea = ({
   className,
   viewportClassName,
   contentClassName,
-  contentRef,
   observeContent = true,
   fade = true,
   fadeInset,
@@ -60,7 +58,7 @@ export const ScrollArea = ({
         }
         {...props}
       >
-        <Content ref={contentRef} className={contentClassName} style={axis.content}>
+        <Content className={contentClassName} style={{ minWidth: axis.minWidth }}>
           {children}
         </Content>
       </BaseScrollArea.Viewport>
