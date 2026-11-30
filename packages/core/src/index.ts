@@ -22,6 +22,7 @@ import { Links } from "./links.ts";
 import { MediaLibrary } from "./media.ts";
 import { Processes } from "./processes.ts";
 import { Projects } from "./projects.ts";
+import { PullRequests } from "./pull-requests.ts";
 import { References } from "./references.ts";
 import { Repositories } from "./repositories.ts";
 import { EntrySearch } from "./search.ts";
@@ -46,6 +47,7 @@ export * from "./links.ts";
 export * from "./media.ts";
 export * from "./ports.ts";
 export * from "./projects.ts";
+export * from "./pull-requests.ts";
 export * from "./references.ts";
 export * from "./repositories.ts";
 export * from "./search.ts";
@@ -61,7 +63,7 @@ export const CoreLive = Layer.mergeAll(
   ChatCleanupsLive,
   FavoriteFollowerLive,
 ).pipe(
-  Layer.provideMerge(Usage.layer),
+  Layer.provideMerge(Layer.mergeAll(PullRequests.layer, Usage.layer)),
   Layer.provideMerge(
     Chats.layer.pipe(
       Layer.provide([AgentTools.layer, AgentWorkspaces.layer]),

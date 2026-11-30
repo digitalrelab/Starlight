@@ -81,6 +81,9 @@ const filtersKey = (projectId: string) => ["filters", projectId] as const;
 
 const repositoriesKey = ["repositories"] as const;
 const worktreeOptionsKey = ["worktreeOptions"] as const;
+const pullRequestsKey = ["pullRequests"] as const;
+
+const CHECKING_INTERVAL_MS = 30_000;
 
 const linksKey = ["links"] as const;
 
@@ -258,6 +261,15 @@ const createQueries = (client: StarlightClient) => ({
       queryKey: [...repositoriesKey, projectId],
       queryFn: () => client.repositories.list(projectId),
       refetchOnWindowFocus: "always",
+    }),
+
+  pullRequests: (projectId: string) =>
+    queryOptions({
+      queryKey: [...pullRequestsKey, projectId],
+      queryFn: () => client.pullRequests.list(projectId),
+      refetchOnWindowFocus: true,
+      refetchInterval: ({ state }) =>
+        state.data?.some(({ checking }) => checking) ? CHECKING_INTERVAL_MS : false,
     }),
 
   worktreeOptions: (projectId: string) =>
@@ -753,6 +765,8 @@ const createSubscriptions = (client: StarlightClient, queryClient: QueryClient, 
       isInitial = false;
     });
   },
+  pullRequests: () =>
+    client.pullRequests.watch(() => void queryClient.invalidateQueries({ queryKey: pullRequestsKey })),
   chats: () => client.chats.watchList(() => void queryClient.invalidateQueries(queries.chats())),
   chat: (id: string) => {
     const { queryKey } = queries.chat(id);

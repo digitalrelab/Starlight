@@ -4,6 +4,7 @@ import { useDraftChats } from "#renderer/features/agent/chat-drafts.ts";
 import { toChatItems } from "#renderer/features/agent/chat-list/chat-items.ts";
 import { ChatList } from "#renderer/features/agent/chat-list/chat-list.tsx";
 import { useFavorites } from "#renderer/features/favorites/favorites.ts";
+import { usePullRequests } from "#renderer/features/pull-requests/use-pull-requests.ts";
 import { useOnlyRepository } from "#renderer/features/repositories/use-only-repository.ts";
 import { useStarlight } from "#renderer/lib/context.ts";
 
@@ -21,12 +22,19 @@ export const ProjectChats = ({ projectId, viewport }: Props) => {
   const { isFavorite } = useFavorites(projectId);
   const drafts = useDraftChats();
   const { data: repository, isFetched } = useOnlyRepository(projectId);
+  const pullRequests = usePullRequests(projectId);
   const items = toChatItems(
     chats.filter(({ id }) => !isFavorite(chatReference(id))),
     drafts.filter((draft) => draft.projectId === projectId),
   );
 
   return isFetched ? (
-    <ChatList key={projectId} viewport={viewport} items={items} repositoryName={repository?.name} />
+    <ChatList
+      key={projectId}
+      viewport={viewport}
+      items={items}
+      repositoryName={repository?.name}
+      pullRequests={pullRequests}
+    />
   ) : null;
 };

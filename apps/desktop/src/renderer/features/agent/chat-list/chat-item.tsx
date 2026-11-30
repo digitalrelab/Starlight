@@ -1,4 +1,4 @@
-import type { ChatSummary } from "@starlight/client";
+import type { ChatSummary, PullRequest } from "@starlight/client";
 import { useStore } from "@starlight/store";
 import { Icon, type IconProps, NavItem } from "@starlight/ui";
 import { Link, useParams } from "@tanstack/react-router";
@@ -10,6 +10,7 @@ import { isUnseen, shownStatus } from "#renderer/features/agent/chat-status.ts";
 import { chatLink } from "#renderer/features/navigation/chat-links.ts";
 import { providerAppearance } from "#renderer/features/providers/provider-appearance.ts";
 import { useModelName } from "#renderer/features/providers/use-model-name.ts";
+import { pullRequestDetail } from "#renderer/features/pull-requests/pull-request-detail.tsx";
 import { headLabel } from "#renderer/features/repositories/head-label.ts";
 import { windowFocus } from "#renderer/lib/window.ts";
 import { ChatGlyph } from "./chat-glyph.tsx";
@@ -22,10 +23,11 @@ interface Props {
   readonly age?: string;
   readonly idleIcon?: IconProps["icon"];
   readonly repositoryName?: string | undefined;
+  readonly pullRequest?: PullRequest | undefined;
   readonly rowSelection?: RowSelection;
 }
 
-export const ChatItem = ({ chat, age, idleIcon, repositoryName, rowSelection }: Props) => {
+export const ChatItem = ({ chat, age, idleIcon, repositoryName, pullRequest, rowSelection }: Props) => {
   const { id, title } = chat;
   const [renaming, setRenaming] = useState(false);
   const row = useRef<HTMLAnchorElement>(null);
@@ -41,7 +43,7 @@ export const ChatItem = ({ chat, age, idleIcon, repositoryName, rowSelection }: 
   );
   const detail =
     repositoryName === undefined ? undefined : (
-      <RowDetail {...chatPlace(chat, repositoryName)}>
+      <RowDetail {...(pullRequest ? pullRequestDetail(pullRequest) : chatPlace(chat, repositoryName))}>
         {glyph}
         {provider}
       </RowDetail>
@@ -61,7 +63,7 @@ export const ChatItem = ({ chat, age, idleIcon, repositoryName, rowSelection }: 
     );
   }
 
-  const items = <ChatMenuItems chat={chat} onRename={() => setRenaming(true)} />;
+  const items = <ChatMenuItems chat={chat} pullRequest={pullRequest} onRename={() => setRenaming(true)} />;
 
   return (
     <NavItem
