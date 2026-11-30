@@ -15,7 +15,7 @@ interface Props {
 export const ComposerImages = ({ images, onOpen, onRemove }: Props) => (
   <ul
     aria-label="Images"
-    className="mx-1 mt-1 flex flex-wrap gap-2"
+    className="flex flex-wrap gap-2 px-1 pt-1"
     onMouseDown={(event) => event.preventDefault()}
   >
     {images.map(({ id, url }, index) => (
