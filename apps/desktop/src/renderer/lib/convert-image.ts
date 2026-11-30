@@ -1,17 +1,39 @@
+import type { Conversion, ConversionReply, ConversionRequest } from "./convert-image-worker.ts";
+
+const FAILED = "Can’t convert this image.";
+
+let shared: Worker | undefined;
+
+const openWorker = () => {
+  const worker = new Worker(new URL("./convert-image-worker.ts", import.meta.url), { type: "module" });
+  worker.addEventListener("error", () => {
+    worker.terminate();
+    shared = undefined;
+  });
+  return worker;
+};
+
+const request = (conversion: Conversion) =>
+  new Promise<Blob | null>((resolve, reject) => {
+    const worker = (shared ??= openWorker());
+    const { port1, port2 } = new MessageChannel();
+    const finished = new AbortController();
+    const { signal } = finished;
+    worker.addEventListener("error", () => reject(new Error(FAILED)), { signal });
+    port1.onmessage = ({ data }: MessageEvent<ConversionReply>) => {
+      finished.abort();
+      port1.close();
+      if ("error" in data) reject(data.error);
+      else resolve(data.converted);
+    };
+    worker.postMessage({ ...conversion, port: port2 } satisfies ConversionRequest, [port2]);
+  });
+
+export const shrinkImage = (image: Blob, options: ImageEncodeOptions, maxEdge: number) =>
+  request({ image, options, maxEdge, onlyIfLarger: true });
+
 export const convertImage = async (image: Blob, options: ImageEncodeOptions, maxEdge = Infinity) => {
-  const bitmap = await createImageBitmap(image);
-  try {
-    const scale = Math.min(1, maxEdge / Math.max(bitmap.width, bitmap.height));
-    const canvas = new OffscreenCanvas(
-      Math.max(1, Math.round(bitmap.width * scale)),
-      Math.max(1, Math.round(bitmap.height * scale)),
-    );
-    const context = canvas.getContext("2d");
-    if (!context) throw new Error("Can’t convert this image.");
-    context.imageSmoothingQuality = "high";
-    context.drawImage(bitmap, 0, 0, canvas.width, canvas.height);
-    return await canvas.convertToBlob(options);
-  } finally {
-    bitmap.close();
-  }
+  const converted = await request({ image, options, maxEdge, onlyIfLarger: false });
+  if (!converted) throw new Error(FAILED);
+  return converted;
 };
