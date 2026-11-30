@@ -220,8 +220,7 @@ export interface FoundChanges {
   readonly changes: ReadonlyArray<FoundChange>;
 }
 
-export interface FoundComparison extends Omit<ReadyComparison, "_tag" | "base" | "files"> {
-  readonly base: string;
+export interface FoundComparison extends Omit<ReadyComparison, "_tag" | "files"> {
   readonly files: ReadonlyArray<Omit<ComparedFile, "ref">>;
 }
 
@@ -264,9 +263,25 @@ export interface ProjectCopy extends Worktree {
   readonly projectId: ProjectId;
 }
 
-export interface FoundPullRequest extends Omit<PullRequest, "notice"> {
-  readonly notices: Readonly<Record<PullRequestNotice, boolean>>;
+export interface MergedPullRequest extends Pick<PullRequest, "number" | "branch"> {
+  readonly target: string;
   readonly commits: ReadonlyArray<string>;
+}
+
+export class MergedPullRequestStore extends Context.Service<
+  MergedPullRequestStore,
+  {
+    readonly list: (copy: ProjectId) => Effect.Effect<ReadonlyArray<MergedPullRequest>>;
+    readonly add: (copy: ProjectId, pullRequests: ReadonlyArray<MergedPullRequest>) => Effect.Effect<boolean>;
+  }
+>()("@starlight/core/MergedPullRequestStore") {}
+
+export interface CopyHistory extends Pick<Worktree, "base" | "start"> {
+  readonly merged: ReadonlyArray<MergedPullRequest>;
+}
+
+export interface FoundPullRequest extends Omit<PullRequest, "notice">, MergedPullRequest {
+  readonly notices: Readonly<Record<PullRequestNotice, boolean>>;
 }
 
 export class PullRequestHost extends Context.Service<
@@ -311,7 +326,7 @@ export interface RepositoryDriver {
     repository: LocatedRepository,
     allowed: ReadonlyArray<GitSetting>,
     scope: EntryId,
-    bases: ReadonlyArray<string>,
+    history: CopyHistory | null,
     limit: number,
   ) => Effect.Effect<FoundComparison, GitError>;
   readonly compareFile: (
