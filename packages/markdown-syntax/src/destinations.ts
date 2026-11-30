@@ -11,7 +11,7 @@ export interface Destination {
   readonly url: string;
 }
 
-const isDestination = ({ parent, from }: SyntaxNode) => {
+export const isDestination = ({ parent, from }: SyntaxNode) => {
   switch (parent?.name) {
     case "LinkReference":
       return true;
