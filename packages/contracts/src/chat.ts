@@ -145,8 +145,6 @@ const subagent = {
   startedAt: Schema.Number,
 };
 
-const report = Schema.optionalKey(Schema.String);
-
 export const SubagentOutcome = Schema.Literals(["done", "failed", "stopped"]);
 export type SubagentOutcome = typeof SubagentOutcome.Type;
 
@@ -164,7 +162,7 @@ export const MessagePart = Schema.Union([
     ...subagent,
     status: Schema.Literals(["running", ...SubagentOutcome.literals]),
     endedAt: Schema.optionalKey(Schema.Number),
-    report,
+    report: Schema.optionalKey(Schema.String),
   }),
   Schema.TaggedStruct("Image", { id: Schema.String, state: ImageState }),
   PagePart,
@@ -228,9 +226,9 @@ export const DraftChange = Schema.Union([
   Schema.TaggedStruct("SubagentStarted", subagent),
   Schema.TaggedStruct("SubagentFinished", {
     id: SubagentId,
-    outcome: SubagentOutcome,
+    status: SubagentOutcome,
     endedAt: Schema.Number,
-    report,
+    report: Schema.optionalKey(Schema.String),
   }),
   Schema.TaggedStruct("ImageStarted", { id: Schema.String }),
   Schema.TaggedStruct("ImageFinished", { id: Schema.String, state: ImageState }),
@@ -285,14 +283,10 @@ const applyDraftChange = (
     }
     case "SubagentStarted":
       return [...parts, { ...change, _tag: "Subagent", status: "running" }];
-    case "SubagentFinished": {
-      const { outcome: status, ...finished } = change;
+    case "SubagentFinished":
       return parts.map((part) =>
-        part._tag === "Subagent" && part.id === change.id
-          ? { ...part, ...finished, _tag: "Subagent", status }
-          : part,
+        part._tag === "Subagent" && part.id === change.id ? { ...part, ...change, _tag: "Subagent" } : part,
       );
-    }
     case "ImageStarted":
       return [...parts, { _tag: "Image", id: change.id, state: { _tag: "Generating" } }];
     case "ImageFinished":

@@ -735,7 +735,7 @@ export type AgentTurnEvent =
   | {
       readonly _tag: "SubagentFinished";
       readonly id: SubagentId;
-      readonly outcome: SubagentOutcome;
+      readonly status: SubagentOutcome;
       readonly report?: string;
     }
   | { readonly _tag: "ImageStarted"; readonly id: string }

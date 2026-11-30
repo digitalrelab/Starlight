@@ -54,8 +54,8 @@ const toSystemEvent = (
       if (message.skip_transcript) return undefined;
       const finished = { _tag: "SubagentFinished", id: SubagentId.make(message.task_id) } as const;
       return message.status === "completed"
-        ? { ...finished, outcome: "done", report: message.summary.trim() }
-        : { ...finished, outcome: message.status };
+        ? { ...finished, status: "done", report: message.summary.trim() }
+        : { ...finished, status: message.status };
     }
     case "compact_boundary":
       return { _tag: "Compaction", status: "done" };
