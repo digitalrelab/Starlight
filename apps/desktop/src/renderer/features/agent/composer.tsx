@@ -1,7 +1,8 @@
 import { ArrowUp02Icon } from "@hugeicons-pro/core-stroke-rounded";
 import { type ChatPrompt, imageReferenceKeyOf, projectBase } from "@starlight/client";
+import { type Placement, replaceSelected } from "@starlight/editor";
 import { appendInline } from "@starlight/editor/inline";
-import { type EditorHandle, insertQuote, MarkdownEditor, replaceSelected } from "@starlight/markdown/editor";
+import { type EditorHandle, insertQuote, MarkdownEditor } from "@starlight/markdown/editor";
 import { useStore } from "@starlight/store";
 import { cn, IconButton, ScrollArea } from "@starlight/ui";
 import { type ReactNode, type Ref, useEffect, useImperativeHandle, useRef, useState } from "react";
@@ -130,10 +131,14 @@ export const Composer = ({
       .finally(() => draft.sending.set(false));
   };
 
-  const addLater = (add: () => Promise<Addition>, appendText: (before: string, text: string) => string) => {
+  const addLater = (
+    add: () => Promise<Addition>,
+    appendText: (before: string, text: string) => string,
+    place?: Placement,
+  ) => {
     const changeLater = changeDraftLater(draft);
     draft.error.set(null);
-    return queueAddition(draft, () =>
+    const addition = queueAddition(draft, () =>
       add()
         .then(({ imageIds: added, toText }) => {
           let inserted = "";
@@ -150,6 +155,7 @@ export const Composer = ({
           return "";
         }),
     );
+    editor.current?.insertLater(addition, place);
   };
 
   const addImages = (files: ReadonlyArray<File>) => {
@@ -157,8 +163,7 @@ export const Composer = ({
       const added = await saveDraftImages(draft, files);
       return { imageIds: added, toText: () => referencesTo(added, draft.images.get()) };
     };
-    const addition = addLater(add, appendInline);
-    editor.current?.insertLater(addition);
+    addLater(add, appendInline);
   };
 
   const pasteMessage = (data: DataTransfer) => {
@@ -170,8 +175,7 @@ export const Composer = ({
       const added = await saveDraftImages(draft, message.images);
       return { imageIds: added, toText: () => toDraftText(message.text, added) };
     };
-    const addition = addLater(add, joinBlocks);
-    editor.current?.insertLater(addition, replaceSelected);
+    addLater(add, joinBlocks, replaceSelected);
     return true;
   };
 

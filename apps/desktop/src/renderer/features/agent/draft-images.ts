@@ -78,7 +78,7 @@ const ensureAllowed = (files: ReadonlyArray<Blob>, count: number) => {
   if (count + files.length > MAX_PROMPT_IMAGES) throw new Error(TOO_MANY);
 };
 
-const failUnreadable = () => {
+export const failUnreadable = () => {
   throw new Error(UNREADABLE);
 };
 

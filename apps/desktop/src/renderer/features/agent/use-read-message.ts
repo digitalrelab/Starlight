@@ -16,6 +16,7 @@ import { isWithinImageLimit } from "#renderer/lib/image-limit.ts";
 import { mapConcurrently } from "#renderer/lib/map-concurrently.ts";
 import { useReadChatImage } from "./chat-image.ts";
 import type { MessageLocation } from "./copied-message.ts";
+import { failUnreadable } from "./draft-images.ts";
 import { sentImageReference } from "./image-references.ts";
 import { referencedTextOf } from "./message-content.ts";
 
@@ -71,7 +72,7 @@ export const useReadMessage = (projectId: string | null) => {
     ];
     return {
       text: replaceRanges(text, replacements),
-      images: await mapConcurrently(reads, CONCURRENCY, (read) => read()),
+      images: await mapConcurrently(reads, CONCURRENCY, (read) => read().catch(failUnreadable)),
     };
   };
 };
