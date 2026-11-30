@@ -1,5 +1,5 @@
 import type { Hunk } from "@starlight/client";
-import { cn, ScrollArea } from "@starlight/ui";
+import { cn, ScrollArea, ScrollAreaContentObserver } from "@starlight/ui";
 import { useVirtualizer } from "@tanstack/react-virtual";
 import { useRef } from "react";
 import { type HighlightedLine, withChangedWords } from "./changed-words.ts";
@@ -29,11 +29,12 @@ const Rows = ({ rows }: { readonly rows: ReadonlyArray<Row> }) => {
   });
 
   return (
-    <ScrollArea ref={viewport} className="h-full">
+    <ScrollArea ref={viewport} className="h-full" observeContent={false}>
       <div
         className="relative font-mono text-sm leading-5 select-text"
         style={{ height: virtualizer.getTotalSize() }}
       >
+        <ScrollAreaContentObserver />
         {virtualizer.getVirtualItems().map(({ index, key, start }) => {
           const row = rows[index];
           if (!row) return null;
