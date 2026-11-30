@@ -79,10 +79,14 @@ export const InlineNameField = <Saved,>({
         end();
       },
       (error: Error) => {
-        setSaving(false);
-        setFailure({ name: trimmed, message: error.message });
-        if (!isOpen() || ref.current) return;
-        end();
+        if (isOpen()) {
+          if (ref.current) {
+            setSaving(false);
+            setFailure({ name: trimmed, message: error.message });
+            return;
+          }
+          end();
+        }
         toastFailure(failureTitle, error.message);
       },
     );
