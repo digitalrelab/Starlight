@@ -1,24 +1,16 @@
 import { Cancel01Icon } from "@hugeicons-pro/core-stroke-rounded";
-import { Toast, type ToastManagerAddOptions } from "@base-ui/react";
+import { Toast } from "@base-ui/react";
+import { useStore } from "@starlight/store";
 import { cn } from "cn";
+import { useEffect } from "react";
 import { Button } from "./button.tsx";
 import { useFullscreenElement } from "./fullscreen.ts";
 import { IconButton } from "./icon-button.tsx";
+import { windowFocus } from "./window.ts";
 
-const manager = Toast.createToastManager();
+const COUNTDOWN_MS = 5000;
 
-const afterWindowFocus = (run: () => void) =>
-  window.addEventListener("focus", () => setTimeout(run), { once: true });
-
-export const toasts = {
-  add: (toast: ToastManagerAddOptions<object>) => {
-    if (document.hasFocus()) return manager.add(toast);
-    const id = manager.add({ ...toast, timeout: 0 });
-    afterWindowFocus(() => manager.update(id, { timeout: toast.timeout }));
-    return id;
-  },
-  close: manager.close,
-};
+export const toasts = Toast.createToastManager();
 
 export const toastFailure = (title: string, description: string) =>
   toasts.add({ title, description, priority: "high" });
@@ -47,31 +39,52 @@ const content = cn(
   "data-[behind]:pointer-events-none data-[behind]:opacity-0 data-[expanded]:pointer-events-auto data-[expanded]:opacity-100",
 );
 
-const Stack = () =>
-  Toast.useToastManager().toasts.map((toast) => (
-    <Toast.Root
-      key={toast.id}
-      toast={toast}
-      swipeDirection={["right", "down"]}
-      className={cn(
-        stacking,
-        motion,
-        "rounded-lg bg-surface-overlay py-3 ps-4 pe-2 shadow-overlay select-none",
-      )}
-    >
-      <Toast.Content className={content}>
-        <div className="flex min-w-0 flex-1 flex-col gap-0.5 py-0.5">
-          <Toast.Title className="text-base font-medium text-default" />
-          <Toast.Description className="text-base text-subtle" />
-        </div>
-        <Toast.Action render={<Button intent="secondary" className="h-control-sm px-2 text-sm" />} />
-        <Toast.Close render={<IconButton size="sm" label="Dismiss" icon={Cancel01Icon} />} />
-      </Toast.Content>
-    </Toast.Root>
-  ));
+const Countdown = ({ toastId }: { readonly toastId: string }) => {
+  useEffect(() => {
+    const timer = setTimeout(() => toasts.close(toastId), COUNTDOWN_MS);
+    return () => clearTimeout(timer);
+  }, [toastId]);
+  return null;
+};
+
+const Stack = () => {
+  const focused = useStore(windowFocus);
+  return Toast.useToastManager().toasts.map((toast) => {
+    const closesItself = toast.timeout === undefined && toast.transitionStatus !== "ending";
+    return (
+      <Toast.Root
+        key={toast.id}
+        toast={toast}
+        swipeDirection={["right", "down"]}
+        className={cn(
+          stacking,
+          motion,
+          "rounded-lg bg-surface-overlay py-3 ps-4 pe-2 shadow-overlay select-none",
+        )}
+        render={({ children, ...props }, { expanded }) => (
+          <div {...props}>
+            {children}
+            {closesItself && focused && !expanded ? (
+              <Countdown key={toast.updateKey} toastId={toast.id} />
+            ) : null}
+          </div>
+        )}
+      >
+        <Toast.Content className={content}>
+          <div className="flex min-w-0 flex-1 flex-col gap-0.5 py-0.5">
+            <Toast.Title className="text-base font-medium text-default" />
+            <Toast.Description className="text-base text-subtle" />
+          </div>
+          <Toast.Action render={<Button intent="secondary" className="h-control-sm px-2 text-sm" />} />
+          <Toast.Close render={<IconButton size="sm" label="Dismiss" icon={Cancel01Icon} />} />
+        </Toast.Content>
+      </Toast.Root>
+    );
+  });
+};
 
 export const Toaster = () => (
-  <Toast.Provider toastManager={manager}>
+  <Toast.Provider toastManager={toasts} timeout={0}>
     <Toast.Portal container={useFullscreenElement()}>
       <Toast.Viewport className="fixed right-4 bottom-4 z-toast w-[min(24rem,calc(100vw_-_2rem))]">
         <Stack />
