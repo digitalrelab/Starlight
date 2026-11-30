@@ -1,11 +1,5 @@
 import { Delete02Icon, PencilEdit01Icon } from "@hugeicons-pro/core-stroke-rounded";
-import {
-  type AgentProcess,
-  type ChatMessage,
-  imagesIn,
-  promptTitle,
-  type RemovableMessage,
-} from "@starlight/client";
+import { type AgentProcess, type ChatMessage, imagesIn, promptTitle } from "@starlight/client";
 import { ConfirmDialog, type ConfirmDialogProps } from "@starlight/ui";
 import { useMutation } from "@tanstack/react-query";
 import { useState } from "react";
@@ -14,9 +8,9 @@ import { formatList } from "#renderer/lib/format.ts";
 import { reveal } from "#renderer/lib/hidden-characters.ts";
 import { textOf } from "./message-text.ts";
 import { isLive } from "./processes/chat-processes.ts";
-import { type ReturnedMessage, useEditMessage } from "./use-edit-message.ts";
+import { type EditableMessage, type ReturnedMessage, useEditMessage } from "./use-edit-message.ts";
 
-export type RewindMessage = RemovableMessage & Pick<ChatMessage, "createdAt">;
+export type RewindMessage = EditableMessage & Pick<ChatMessage, "createdAt">;
 
 export interface RewindRequest {
   readonly action: "edit" | "delete";

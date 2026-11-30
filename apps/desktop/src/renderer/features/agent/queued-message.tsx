@@ -1,14 +1,13 @@
 import { ArrowUp02Icon } from "@hugeicons-pro/core-stroke-rounded";
-import type { RemovableMessage } from "@starlight/client";
 import { Button, IconButton } from "@starlight/ui";
 import { useMutation } from "@tanstack/react-query";
 import { useStarlight } from "#renderer/lib/context.ts";
 import { MessageActions } from "./message-actions.tsx";
-import { type ReturnedMessage, useEditMessage } from "./use-edit-message.ts";
+import { type EditableMessage, type ReturnedMessage, useEditMessage } from "./use-edit-message.ts";
 
 interface ActionsProps {
   readonly chatId: string;
-  readonly message: RemovableMessage;
+  readonly message: EditableMessage;
   readonly onEdit: (returned: ReturnedMessage) => void;
 }
 

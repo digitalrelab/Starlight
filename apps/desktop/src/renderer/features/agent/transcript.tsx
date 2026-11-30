@@ -32,10 +32,10 @@ import { Message } from "./message.tsx";
 import { pageCards } from "./pages/page-card.tsx";
 import { ProcessEnded } from "./processes/process-ended.tsx";
 import { QueuedMessageActions, QueuePaused } from "./queued-message.tsx";
-import type { RewindMessage, RewindRequest } from "./use-rewind-chat.tsx";
 import { sentImageLinks, SentImages } from "./sent-image.tsx";
 import { SteerStatus } from "./steer-status.tsx";
 import type { ReturnedMessage } from "./use-edit-message.ts";
+import type { RewindMessage, RewindRequest } from "./use-rewind-chat.tsx";
 import { TranscriptToggle } from "./use-transcript-panel.ts";
 
 const ESTIMATED_MESSAGE_HEIGHT = 144;

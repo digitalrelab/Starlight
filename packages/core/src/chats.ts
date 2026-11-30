@@ -93,6 +93,7 @@ import { planRewind } from "./plan-rewind.ts";
 import { makeAutomaticReplies, processUpdateText, undeliveredUpdates } from "./process-updates.ts";
 import { type EndedProcess, Processes } from "./processes.ts";
 import { Projects } from "./projects.ts";
+import { makeRewoundPeriods } from "./rewound-periods.ts";
 import { type TrackStep, Worktrees } from "./worktrees.ts";
 
 const BATCH_SIZE = 256;
@@ -215,11 +216,6 @@ const fromUser = (messages: ReadonlyArray<ChatMessage>) => messages.filter(({ ro
 const countMarked = (hunks: ReadonlyArray<Hunk>, mark: "+" | "-") =>
   Arr.reduce(hunks, 0, (total, hunk) => total + Arr.countBy(hunk, (line) => line.startsWith(mark)));
 
-interface RewoundPeriod {
-  readonly since: number;
-  readonly until: number;
-}
-
 type PreparedChat = StoredChat & { readonly chat: ReadyChat };
 
 type SendError = ChatNotFound | ModelUnavailable | RewindFailed;
@@ -318,7 +314,7 @@ export class Chats extends Context.Service<
       const processUpdates = new Map<ChatId, Map<string, ProcessEnded>>();
       const automaticReplies = makeAutomaticReplies();
       const unsaved = new Map<ChatId, ChatMessage>();
-      const rewoundPeriods = new Map<ChatId, ReadonlyArray<RewoundPeriod>>();
+      const rewoundPeriods = makeRewoundPeriods();
       const retries = yield* FiberMap.make<ChatId>();
       const namings = yield* FiberMap.make<ChatId>();
       const unnamedCopies = new Map<ChatId, Deferred.Deferred<ProjectId>>();
@@ -675,11 +671,6 @@ export class Chats extends Context.Service<
         );
       };
 
-      const unlessRewound = <E, R>(id: ChatId, effect: Effect.Effect<void, E, R>) => {
-        const before = rewoundPeriods.get(id);
-        return Effect.suspend(() => (rewoundPeriods.get(id) === before ? effect : Effect.void));
-      };
-
       const takeTurn = (
         stored: StoredChat,
         driver: AgentProviderDriver,
@@ -696,9 +687,10 @@ export class Chats extends Context.Service<
           Effect.flatMap((updates) =>
             FiberSet.run(
               advances,
-              exclusively(id, unlessRewound(id, Effect.andThen(sendNext(id), replyTo(id, updates)))).pipe(
-                Effect.ignoreCause({ log: true }),
-              ),
+              exclusively(
+                id,
+                rewoundPeriods.unlessRewound(id, Effect.andThen(sendNext(id), replyTo(id, updates))),
+              ).pipe(Effect.ignoreCause({ log: true })),
             ),
           ),
           Effect.catchCause((cause) =>
@@ -800,16 +792,13 @@ export class Chats extends Context.Service<
         ).pipe(Effect.provideService(CurrentActor, actor));
       });
 
-      const startedInRewound = (chatId: ChatId, { startedAt }: ProcessEnded) =>
-        rewoundPeriods.get(chatId)?.some(({ since, until }) => since <= startedAt && startedAt <= until) ??
-        false;
-
       const reportEnding = ({ chatId, update }: EndedProcess) => {
-        const reply = unlessRewound(chatId, replyTo(chatId, [update]));
+        const reply = rewoundPeriods.unlessRewound(chatId, replyTo(chatId, [update]));
         return exclusively(
           chatId,
           Effect.gen(function* () {
-            if (startedInRewound(chatId, update) || Option.isNone(yield* store.find(chatId))) return;
+            if (rewoundPeriods.includes(chatId, update.startedAt) || Option.isNone(yield* store.find(chatId)))
+              return;
             const id = yield* ids.next;
             const inbox = inboxes.get(chatId);
             if (inbox) {
@@ -873,9 +862,9 @@ export class Chats extends Context.Service<
         yield* Effect.ignoreCause(advanceQueue(id), { log: true });
       });
 
-      const unsavedAfter = (id: ChatId, messages: ReadonlyArray<ChatMessage>) => {
-        const reply = unsaved.get(id);
-        return reply && messages.at(-1)?.id !== reply.id ? [reply] : [];
+      const unsavedAfter = (chatId: ChatId, messages: ReadonlyArray<ChatMessage>) => {
+        const reply = unsaved.get(chatId);
+        return reply && !messages.some(({ id }) => id === reply.id) ? [reply] : [];
       };
 
       const get = (id: ChatId) =>
@@ -954,8 +943,7 @@ export class Chats extends Context.Service<
             keptUpdates:
               keptUpdates.length === 0 ? null : yield* message(yield* ids.next, "assistant", keptUpdates),
           });
-          const until = yield* Clock.currentTimeMillis;
-          rewoundPeriods.set(id, [...(rewoundPeriods.get(id) ?? []), { since, until }]);
+          rewoundPeriods.add(id, { since, until: yield* Clock.currentTimeMillis });
           unsaved.delete(id);
           automaticReplies.reset(id);
           yield* approvals.forget(id);
@@ -1016,7 +1004,7 @@ export class Chats extends Context.Service<
               Effect.fnUntraced(function* ({ chat: { id } }) {
                 drafts.delete(id);
                 unsaved.delete(id);
-                rewoundPeriods.delete(id);
+                rewoundPeriods.reset(id);
                 automaticReplies.reset(id);
                 yield* approvals.forget(id);
                 yield* audit
