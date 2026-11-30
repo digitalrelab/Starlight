@@ -70,7 +70,7 @@ export const Center = ({ failure }: { readonly failure: ReactNode }) => {
     <div
       className={cn(
         "pointer-events-none absolute inset-0 grid place-items-center *:col-start-1 *:row-start-1",
-        compact && !failed && "bottom-18",
+        compact && !failed && "bottom-floating-bar",
       )}
     >
       {failed ? (

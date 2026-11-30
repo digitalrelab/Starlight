@@ -51,7 +51,10 @@ export const AudioSurface = ({ cover }: { readonly cover: string | undefined }) 
   return (
     <>
       <div
-        className={cn("absolute inset-0 flex items-center justify-center", compact ? "pb-18" : "p-6 pb-24")}
+        className={cn(
+          "absolute inset-0 flex items-center justify-center",
+          compact ? "pb-floating-bar" : "p-6 pb-24",
+        )}
         onClick={togglePlayback}
       >
         {cover !== undefined && cover !== failed ? (

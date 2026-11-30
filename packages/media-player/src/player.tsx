@@ -116,12 +116,7 @@ const Video = ({ poster, ...props }: Props & { readonly poster?: string }) => (
   <Player {...props} surface={<VideoSurface poster={poster} />} />
 );
 
-interface AudioProps extends Props {
-  readonly cover?: string;
-  readonly compact?: boolean;
-}
-
-const Audio = ({ cover, ...props }: AudioProps) => (
+const Audio = ({ cover, ...props }: Omit<PlayerProps, "surface"> & { readonly cover?: string }) => (
   <Player {...props} surface={<AudioSurface cover={cover} />} />
 );
 
