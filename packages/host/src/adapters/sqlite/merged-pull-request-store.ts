@@ -37,11 +37,14 @@ export const SqliteMergedPullRequestStoreLive = Layer.effect(MergedPullRequestSt
                 SELECT project_id, ${number}, ${branch}, ${target}, ${Schema.encodeSync(Commits)(commits)}
                 FROM worktrees WHERE project_id = ${copy}
                 ON CONFLICT DO NOTHING
+                RETURNING number
               `,
-              { discard: true },
             ),
           )
-          .pipe(Effect.orDie),
+          .pipe(
+            Effect.map((added) => added.some((rows) => rows.length > 0)),
+            Effect.orDie,
+          ),
     });
   }),
 );

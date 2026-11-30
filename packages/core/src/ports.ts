@@ -271,11 +271,11 @@ export class MergedPullRequestStore extends Context.Service<
   MergedPullRequestStore,
   {
     readonly list: (copy: ProjectId) => Effect.Effect<ReadonlyArray<MergedPullRequest>>;
-    readonly add: (copy: ProjectId, pullRequests: ReadonlyArray<MergedPullRequest>) => Effect.Effect<void>;
+    readonly add: (copy: ProjectId, pullRequests: ReadonlyArray<MergedPullRequest>) => Effect.Effect<boolean>;
   }
 >()("@starlight/core/MergedPullRequestStore") {}
 
-export interface ComparisonOrigin extends Pick<Worktree, "base" | "start"> {
+export interface CopyHistory extends Pick<Worktree, "base" | "start"> {
   readonly merged: ReadonlyArray<MergedPullRequest>;
 }
 
@@ -325,7 +325,7 @@ export interface RepositoryDriver {
     repository: LocatedRepository,
     allowed: ReadonlyArray<GitSetting>,
     scope: EntryId,
-    origin: ComparisonOrigin | null,
+    history: CopyHistory | null,
     limit: number,
   ) => Effect.Effect<FoundComparison, GitError>;
   readonly compareFile: (

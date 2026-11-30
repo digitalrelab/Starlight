@@ -1,7 +1,7 @@
 import { lstat } from "node:fs/promises";
 import { join, relative } from "node:path";
 import { type EntryId, sumLineTotals } from "@starlight/contracts";
-import type { ComparisonOrigin, FoundComparison, LocatedRepository, RepositoryFailed } from "@starlight/core";
+import type { CopyHistory, FoundComparison, LocatedRepository, RepositoryFailed } from "@starlight/core";
 import { Effect } from "effect";
 import { inPath, PATCH } from "./arguments.ts";
 import { findStart } from "./comparison-start.ts";
@@ -50,11 +50,11 @@ export const compare = Effect.fnUntraced(function* (
   git: RunGit,
   repository: LocatedRepository,
   scope: EntryId,
-  origin: ComparisonOrigin | null,
+  history: CopyHistory | null,
   limit: number,
 ): Effect.fn.Return<FoundComparison, RepositoryFailed> {
   const { root } = repository;
-  const { base, from } = yield* findStart(git, origin);
+  const { base, from } = yield* findStart(git, history);
   const [summary, untracked] = yield* Effect.all(
     [git([...SUMMARY, from, ...inPath(repository, scope)]), findUntracked(git, repository, scope)],
     { concurrency: "unbounded" },

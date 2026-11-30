@@ -19,11 +19,7 @@ export class MergedPullRequests extends Context.Service<
         list: store.list,
         record: Effect.fn("MergedPullRequests.record")(function* (copy, pullRequests) {
           if (pullRequests.length === 0) return;
-          const recorded = new Set((yield* store.list(copy)).map(({ number }) => number));
-          const added = pullRequests.filter(({ number }) => !recorded.has(number));
-          if (added.length === 0) return;
-          yield* store.add(copy, added);
-          yield* PubSub.publish(changes, copy);
+          if (yield* store.add(copy, pullRequests)) yield* PubSub.publish(changes, copy);
         }),
         changes: (copy) => Stream.filter(Stream.fromPubSub(changes), (changed) => changed === copy),
       });

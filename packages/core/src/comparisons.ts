@@ -8,7 +8,7 @@ import {
 import { Context, Duration, Effect, Layer, Option, PubSub, RcMap, Stream } from "effect";
 import { keepRunning } from "./keep-running.ts";
 import { MergedPullRequests } from "./merged-pull-requests.ts";
-import { type ComparisonOrigin, type GitError, ProjectStore } from "./ports.ts";
+import { type CopyHistory, type GitError, ProjectStore } from "./ports.ts";
 import { refreshed } from "./refreshed.ts";
 import { type ReadableRepository, Repositories } from "./repositories.ts";
 
@@ -24,8 +24,8 @@ interface Target {
 const reasonOf = (error: GitError) =>
   error._tag === "SettingsBlocked" ? "Git needs your OK to use this repository’s settings." : error.message;
 
-const compare = (repository: ReadableRepository, origin: ComparisonOrigin | null) =>
-  repository.compare(origin, MAX_LISTED_FILES).pipe(
+const compare = (repository: ReadableRepository, history: CopyHistory | null) =>
+  repository.compare(history, MAX_LISTED_FILES).pipe(
     Effect.map(({ files, ...found }): Comparison => ({
       _tag: "Ready",
       ...found,
@@ -52,33 +52,28 @@ export class Comparisons extends Context.Service<
       const store = yield* ProjectStore;
       const mergedPullRequests = yield* MergedPullRequests;
 
+      const historyOf = Effect.fnUntraced(function* (projectId: ProjectId) {
+        const copy = yield* store.findCopy(projectId);
+        if (Option.isNone(copy)) return null;
+        const { base, start } = copy.value;
+        return { base, start, merged: yield* mergedPullRequests.list(projectId) };
+      });
+
       const observe = ({ projectId, directory }: Target) =>
-        Stream.unwrap(
-          Effect.map(store.findCopy(projectId), (copy) => {
-            const findOrigin = Option.match(copy, {
-              onNone: () => Effect.succeed<ComparisonOrigin | null>(null),
-              onSome: ({ base, start }) =>
-                Effect.map(mergedPullRequests.list(projectId), (merged): ComparisonOrigin | null => ({
-                  base,
-                  start,
-                  merged,
-                })),
-            });
-            return repositories.follow(projectId, directory).pipe(
-              Stream.switchMap(
-                Option.match({
-                  onNone: (): Stream.Stream<Comparison | null> => Stream.make(null),
-                  onSome: (repository) =>
-                    refreshed(
-                      Stream.merge(repository.updates, mergedPullRequests.changes(projectId)),
-                      Effect.flatMap(findOrigin, (origin) => compare(repository, origin)),
-                      MIN_REST,
-                    ),
-                }),
-              ),
-            );
-          }),
-        ).pipe(Stream.changes);
+        repositories.follow(projectId, directory).pipe(
+          Stream.switchMap(
+            Option.match({
+              onNone: (): Stream.Stream<Comparison | null> => Stream.make(null),
+              onSome: (repository) =>
+                refreshed(
+                  Stream.merge(repository.updates, mergedPullRequests.changes(projectId)),
+                  Effect.flatMap(historyOf(projectId), (history) => compare(repository, history)),
+                  MIN_REST,
+                ),
+            }),
+          ),
+          Stream.changes,
+        );
 
       const feeds = yield* RcMap.make({
         idleTimeToLive: IDLE,

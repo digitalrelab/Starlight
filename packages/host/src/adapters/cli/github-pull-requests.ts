@@ -84,16 +84,7 @@ const stateOf = ({ state, isDraft }: typeof PullRequestNode.Type) => {
 };
 
 const toFound = (branch: string, node: typeof PullRequestNode.Type, now: number): FoundPullRequest => {
-  const {
-    number,
-    url,
-    baseRefName,
-    mergeable,
-    mergeStateStatus,
-    reviewDecision,
-    statusCheckRollup,
-    commits,
-  } = node;
+  const { number, url, mergeable, mergeStateStatus, reviewDecision, statusCheckRollup, commits } = node;
   const state = stateOf(node);
   const checks = statusCheckRollup?.state;
   const checksMayStart = checks === undefined && now - Date.parse(node.updatedAt) < CHECKS_START_MS;
@@ -103,7 +94,7 @@ const toFound = (branch: string, node: typeof PullRequestNode.Type, now: number)
   const mergeAllowed = mergeStateStatus === "CLEAN" || mergeStateStatus === "HAS_HOOKS";
   return {
     branch,
-    target: baseRefName,
+    target: node.baseRefName,
     number,
     url,
     state,

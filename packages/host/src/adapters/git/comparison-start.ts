@@ -1,12 +1,11 @@
 import { devNull } from "node:os";
 import { baseName, type ComparisonBase } from "@starlight/contracts";
-import type { ComparisonOrigin, MergedPullRequest, RepositoryFailed } from "@starlight/core";
+import type { CopyHistory, MergedPullRequest, RepositoryFailed } from "@starlight/core";
 import { Array as Arr, Effect } from "effect";
+import { LIST_REFS, localRef, originRef, parseRefs, TRUNK_REFS, trunksIn } from "./refs.ts";
 import type { RunGit } from "./run-git.ts";
-import { LIST_REFS, parseRefs, TRUNK_REFS, trunksIn } from "./trunks.ts";
 
 const MERGE_BASE = /^\^([0-9a-f]+)$/m;
-const MAX_COMMITS = 10_000;
 
 interface ComparisonStart {
   readonly base: ComparisonBase;
@@ -30,7 +29,7 @@ const findInBranch = (git: RunGit, ref: string) =>
 
 const findBase = Effect.fnUntraced(function* (
   git: RunGit,
-  { base, start }: ComparisonOrigin,
+  { base, start }: CopyHistory,
 ): Effect.fn.Return<SharedStart | undefined, RepositoryFailed> {
   const recorded = base === null ? undefined : yield* findInBranch(git, base);
   if (recorded) return recorded;
@@ -60,24 +59,17 @@ const skipMerged = Effect.fnUntraced(function* (
   base: SharedStart,
   merged: ReadonlyArray<MergedPullRequest>,
 ): Effect.fn.Return<ComparisonStart, RepositoryFailed> {
+  if (merged.length === 0) return base;
   const head = (yield* git(["rev-parse", "--symbolic-full-name", "HEAD"])).trim();
-  const landed = merged
-    .map((each) => ({ ...each, targetRef: `refs/remotes/origin/${each.target}` }))
-    .filter(
-      ({ branch, target, targetRef }) =>
-        head === `refs/heads/${branch}` || base.ref === targetRef || base.ref === `refs/heads/${target}`,
-    );
+  const landed = merged.filter(
+    ({ branch, target }) =>
+      head === localRef(branch) || base.ref === originRef(target) || base.ref === localRef(target),
+  );
   if (landed.length === 0) return base;
 
-  const targets = Arr.dedupe(landed.map(({ targetRef }) => targetRef)).filter((ref) => ref !== base.ref);
+  const targets = Arr.dedupe(landed.map(({ target }) => originRef(target))).filter((ref) => ref !== base.ref);
   const newest = yield* findNewest(git, base, targets);
-  const since = yield* git([
-    "rev-list",
-    "--topo-order",
-    "--ancestry-path",
-    `--max-count=${MAX_COMMITS}`,
-    `${newest.from}..HEAD`,
-  ]);
+  const since = yield* git(["rev-list", "--topo-order", "--ancestry-path", `${newest.from}..HEAD`]);
   const numbers = new Map(
     landed.flatMap(({ number, commits }) => commits.map((commit) => [commit, number] as const)),
   );
@@ -90,12 +82,10 @@ const skipMerged = Effect.fnUntraced(function* (
 
 export const findStart = Effect.fnUntraced(function* (
   git: RunGit,
-  origin: ComparisonOrigin | null,
+  history: CopyHistory | null,
 ): Effect.fn.Return<ComparisonStart, RepositoryFailed> {
-  const base = origin === null ? undefined : yield* findBase(git, origin);
-  if (origin !== null && base) {
-    return origin.merged.length === 0 ? base : yield* skipMerged(git, base, origin.merged);
-  }
+  const base = history && (yield* findBase(git, history));
+  if (history && base) return yield* skipMerged(git, base, history.merged);
   const head = yield* findShared(git, "HEAD");
   const from = head ?? (yield* git(["hash-object", "-t", "tree", devNull])).trim();
   return { base: { _tag: "Head" }, from };

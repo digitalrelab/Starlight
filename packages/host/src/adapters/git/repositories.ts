@@ -21,9 +21,9 @@ import { parseChanges } from "./changes.ts";
 import { compare, compareFile } from "./compare.ts";
 import { findExecutable } from "./executable.ts";
 import { GIT_LIMITS } from "./limits.ts";
+import { LIST_REFS, localRef, parseRefs, trunksIn } from "./refs.ts";
 import type { RunGit } from "./run-git.ts";
 import { LIST_SETTINGS, unsafeSettings } from "./settings.ts";
-import { LIST_REFS, parseRefs, trunksIn } from "./trunks.ts";
 
 const POINTER_LIMIT = 4096;
 const HEAD_LOG_LIMIT = 256 * 1024;
@@ -74,7 +74,6 @@ const FETCH = [
   "--no-auto-maintenance",
 ];
 const ORIGIN_URL = ["ls-remote", "--get-url", "origin"];
-const BRANCHES = "refs/heads/";
 const COMMITS = ["for-each-ref", "--format=%(refname)%00%(objectname)"];
 const CHECKED_OUT = ["for-each-ref", "--format=%(HEAD)"];
 const READ_SETTING = ["config", "--get", "--default", ""];
@@ -234,7 +233,7 @@ export const makeGitRepositories = Effect.fnUntraced(function* (
     allowed: ReadonlyArray<GitSetting>,
     { branch, start }: WorktreeBranch,
   ) =>
-    commitAt(repository, allowed, `refs/heads/${branch}`).pipe(
+    commitAt(repository, allowed, localRef(branch)).pipe(
       Effect.flatMap((tip) =>
         tip === start ? run(repository, allowed, ["branch", "-D", "--", branch]) : Effect.void,
       ),
@@ -253,12 +252,8 @@ export const makeGitRepositories = Effect.fnUntraced(function* (
       Effect.map(run(repository, allowed, ORIGIN_URL), (output) => output.trim()),
     branchTips: (repository, allowed, branches) =>
       Effect.map(
-        commitsAt(
-          repository,
-          allowed,
-          branches.map((branch) => `${BRANCHES}${branch}`),
-        ),
-        (commits) => new Map([...commits].map(([ref, commit]) => [ref.slice(BRANCHES.length), commit])),
+        commitsAt(repository, allowed, branches.map(localRef)),
+        (commits) => new Map([...commits].map(([ref, commit]) => [baseName(ref), commit])),
       ),
     changes: Effect.fnUntraced(function* (repository, allowed, scope, limit) {
       const found = parseChanges(yield* run(repository, allowed, [...STATUS, ...inPath(repository, scope)]));
@@ -278,8 +273,8 @@ export const makeGitRepositories = Effect.fnUntraced(function* (
         ...(commit === null ? DIFF : [...SHOW, `${commit}^{commit}`]),
         ...inPath(repository, path),
       ]),
-    compare: (repository, allowed, scope, origin, limit) =>
-      Effect.flatMap(prepare(repository, allowed), (git) => compare(git, repository, scope, origin, limit)),
+    compare: (repository, allowed, scope, history, limit) =>
+      Effect.flatMap(prepare(repository, allowed), (git) => compare(git, repository, scope, history, limit)),
     compareFile: (repository, allowed, file, from) =>
       Effect.flatMap(prepare(repository, allowed), (git) => compareFile(git, repository, file, from)),
     log: (repository, allowed, path, limit) =>
@@ -300,7 +295,7 @@ export const makeGitRepositories = Effect.fnUntraced(function* (
       const head = yield* Effect.promise(() => headOf(repository).catch(() => null));
       const recommended = [
         ...trunksIn(refs),
-        head?._tag === "Branch" ? `refs/heads/${head.name}` : undefined,
+        head?._tag === "Branch" ? localRef(head.name) : undefined,
         bases[0],
       ].find((base) => base !== undefined && bases.includes(base));
       return recommended === undefined ? Option.none() : Option.some({ bases, recommended });
@@ -348,13 +343,13 @@ export const makeGitRepositories = Effect.fnUntraced(function* (
       return { folder: EntryId.make(folder), start };
     }),
     renameUnpublishedBranch: Effect.fnUntraced(function* (worktree, allowed, branch, names) {
-      const checkedOut = yield* run(worktree, allowed, [...CHECKED_OUT, `refs/heads/${branch}`]);
+      const checkedOut = yield* run(worktree, allowed, [...CHECKED_OUT, localRef(branch)]);
       if (checkedOut.trim() !== "*") return Option.none();
       const upstream = yield* run(worktree, allowed, [...READ_SETTING, `branch.${branch}.remote`]);
       const published = upstream.trim() !== "" || (yield* hasRefs(worktree, allowed, [remoteCopies(branch)]));
       if (published) return Option.none();
       for (const name of names) {
-        if (yield* hasRefs(worktree, allowed, [`refs/heads/${name}`, remoteCopies(name)])) continue;
+        if (yield* hasRefs(worktree, allowed, [localRef(name), remoteCopies(name)])) continue;
         yield* run(worktree, allowed, ["branch", "--move", "--", branch, name]);
         return Option.some(name);
       }

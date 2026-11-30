@@ -1,10 +1,8 @@
-const REMOTE_HEAD = "refs/remotes/origin/HEAD";
-const COMMON_TRUNKS = [
-  "refs/remotes/origin/main",
-  "refs/remotes/origin/master",
-  "refs/heads/main",
-  "refs/heads/master",
-];
+export const localRef = (branch: string) => `refs/heads/${branch}`;
+export const originRef = (branch: string) => `refs/remotes/origin/${branch}`;
+
+const REMOTE_HEAD = originRef("HEAD");
+const COMMON_TRUNKS = [originRef("main"), originRef("master"), localRef("main"), localRef("master")];
 
 export const TRUNK_REFS = [REMOTE_HEAD, ...COMMON_TRUNKS];
 
