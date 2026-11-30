@@ -72,6 +72,7 @@ export class SourceError extends Schema.TaggedError<SourceError>()("SourceError"
     "ReadOnly",
     "NameTooLong",
     "DiskFull",
+    "DiskFailed",
     "DifferentDisk",
     "Unknown",
   ]),
@@ -94,6 +95,8 @@ export class SourceError extends Schema.TaggedError<SourceError>()("SourceError"
         return "That name is too long.";
       case "DiskFull":
         return "There isn’t enough space on the disk.";
+      case "DiskFailed":
+        return "The disk stopped responding. Make sure it’s connected, then try again.";
       case "DifferentDisk":
         return `${name} can’t be moved to a different disk.`;
       case "Unknown":

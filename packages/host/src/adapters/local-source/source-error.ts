@@ -10,6 +10,8 @@ const REASONS: Readonly<Record<string, SourceError["reason"]>> = {
   EROFS: "ReadOnly",
   ENAMETOOLONG: "NameTooLong",
   ENOSPC: "DiskFull",
+  EIO: "DiskFailed",
+  ENXIO: "DiskFailed",
   EXDEV: "DifferentDisk",
 };
 
