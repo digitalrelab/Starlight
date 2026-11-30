@@ -1,6 +1,7 @@
 import type { ResultCheck } from "@starlight/contracts";
 import { Effect, Schema } from "effect";
 import { Projects } from "#projects.ts";
+import type { RecordedCommand } from "#turn-record.ts";
 import { phrase, refOfLink, text, tool, ToolFailed } from "./tool.ts";
 
 const OUTPUT_LIMIT = 4000;
@@ -24,6 +25,11 @@ const Question = Schema.Struct({
     ),
   ),
 });
+
+const outcomeOf = ({ failed }: RecordedCommand, expectsError: boolean): ResultCheck["outcome"] => {
+  if (failed !== expectsError) return "failed";
+  return expectsError ? "expectedError" : "passed";
+};
 
 const tail = (output: string) => {
   const trimmed = output.trim();
@@ -49,7 +55,8 @@ export const makeResultTools = Effect.gen(function* () {
         ),
         beforeAfter: Schema.optionalKey(
           Schema.Struct({ before: Side, now: Side }).annotate({
-            description: "When something behaves differently. If many things changed the same way, show one.",
+            description:
+              "What the user saw before and what they see now. Include it whenever something behaves differently, like after a fix. If many things changed the same way, show one.",
           }),
         ),
         numbers: Schema.optionalKey(
@@ -65,12 +72,22 @@ export const makeResultTools = Effect.gen(function* () {
           Schema.Struct({
             summary: Words("What you checked, starting with a verb, like “Exported an empty project”."),
             command: Words("The exact command you ran for this check, since your last edit."),
+            expectsError: Schema.optionalKey(
+              Schema.Boolean.annotate({
+                description:
+                  "True only if the command should end with an error, like when it must refuse bad input. The user sees that you expected it.",
+              }),
+            ),
           }),
         ).annotate({
           description:
-            "Checks you ran in this reply. Starlight adds each one's real output and whether it passed. Include checks that failed.",
+            "Checks you ran in this reply: what you changed, and that normal use still works. Starlight adds each one's real output and how it ended. Include checks that failed.",
         }),
-        notChecked: Schema.Array(Words("Something that matters but you didn't check, like “On a phone”.")),
+        notChecked: Schema.Array(
+          Words(
+            "Something that matters but you couldn't check, as a few words that follow “Not checked:”, like “on a phone”. If you can check it, do that instead.",
+          ),
+        ),
         question: Schema.optionalKey(
           Question.annotate({
             description:
@@ -90,7 +107,7 @@ export const makeResultTools = Effect.gen(function* () {
             return yield* new ToolFailed({ message: "Results can't be shared right now." });
           const recorded = record.commandsSinceEdit();
           const proven: Array<ResultCheck> = [];
-          for (const { summary, command } of checks) {
+          for (const { summary, command, expectsError = false } of checks) {
             const run = recorded.findLast((candidate) => candidate.command === command.trim());
             if (!run) {
               const known = recorded.map((candidate) => `- ${candidate.command}`).join("\n");
@@ -102,7 +119,12 @@ export const makeResultTools = Effect.gen(function* () {
                 }`,
               });
             }
-            proven.push({ summary, command: run.command, output: tail(run.output), passed: !run.failed });
+            proven.push({
+              summary,
+              command: run.command,
+              output: tail(run.output),
+              outcome: outcomeOf(run, expectsError),
+            });
           }
           if (page === undefined) {
             record.share(stepId, { ...result, checks: proven });

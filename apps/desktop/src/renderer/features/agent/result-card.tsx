@@ -1,4 +1,4 @@
-import { Cancel01Icon, MinusSignIcon, Tick02Icon } from "@hugeicons-pro/core-stroke-rounded";
+import { Alert02Icon, Cancel01Icon, MinusSignIcon, Tick02Icon } from "@hugeicons-pro/core-stroke-rounded";
 import type { ChatResult, ResultCheck } from "@starlight/client";
 import { Button, cn, Collapsible, Icon } from "@starlight/ui";
 import type { ReactNode } from "react";
@@ -47,22 +47,26 @@ const Numbers = ({ numbers }: { readonly numbers: NonNullable<ChatResult["number
   );
 };
 
+const OUTCOMES = {
+  passed: { icon: Tick02Icon, color: "text-subtle", label: null },
+  failed: { icon: Cancel01Icon, color: "text-danger", label: "Failed" },
+  expectedError: { icon: Alert02Icon, color: "text-subtle", label: "Error expected" },
+};
+
 interface CheckProps {
   readonly id: string;
   readonly check: ResultCheck;
 }
 
-const Check = ({ id, check: { summary, command, output, passed } }: CheckProps) => {
+const Check = ({ id, check: { summary, command, output, outcome } }: CheckProps) => {
+  const { icon, color, label } = OUTCOMES[outcome];
   const panel = useTranscriptPanel(id);
   return (
     <Collapsible.Root {...panel}>
       <Collapsible.Trigger className="flex w-full items-start gap-2 rounded-md px-2 py-1.5 text-left select-none focus-ring hover:bg-neutral-subtle-hovered">
-        <Icon
-          icon={passed ? Tick02Icon : Cancel01Icon}
-          className={cn("mt-0.5", passed ? "text-subtle" : "text-danger")}
-        />
+        <Icon icon={icon} className={cn("mt-0.5", color)} />
         <span className="min-w-0 grow wrap-anywhere">{summary}</span>
-        {passed ? null : <span className="shrink-0 text-danger">Failed</span>}
+        {label ? <span className={cn("shrink-0", color)}>{label}</span> : null}
         <Collapsible.Indicator className="mt-0.5" />
       </Collapsible.Trigger>
       <Collapsible.Panel>
