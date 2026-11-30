@@ -5,7 +5,7 @@ import { Link, useParams } from "@tanstack/react-router";
 import { useState } from "react";
 import { useHasDraft } from "#renderer/features/agent/chat-drafts.ts";
 import { ChatMenuItems } from "#renderer/features/agent/chat-menu-items.tsx";
-import { ChatRenameInput } from "#renderer/features/agent/chat-rename-input.tsx";
+import { ChatNameField } from "#renderer/features/agent/chat-name-field.tsx";
 import { isUnseen, shownStatus } from "#renderer/features/agent/chat-status.ts";
 import { chatLink } from "#renderer/features/navigation/chat-links.ts";
 import { providerAppearance } from "#renderer/features/providers/provider-appearance.ts";
@@ -32,7 +32,19 @@ export const ChatItem = ({ chat, age, idleIcon, rowSelection }: Props) => {
   const status = shownStatus(chat, viewed);
   const modelName = useModelName(chat);
 
-  if (renaming) return <ChatRenameInput chat={chat} onClose={() => setRenaming(false)} />;
+  const icon = <ChatGlyph status={status} drafted={drafted} idleIcon={idleIcon} />;
+
+  if (renaming) {
+    return (
+      <NavItem render={<div />} icon={icon} className="bg-neutral">
+        <ChatNameField
+          chat={chat}
+          onEnd={() => setRenaming(false)}
+          className="block max-w-full field-sizing-content"
+        />
+      </NavItem>
+    );
+  }
 
   const items = <ChatMenuItems chat={chat} onRename={() => setRenaming(true)} />;
 
@@ -42,7 +54,7 @@ export const ChatItem = ({ chat, age, idleIcon, rowSelection }: Props) => {
       menu={{ label: "Chat actions", items: rowSelection?.menuFor(items) ?? items }}
       selected={rowSelection?.selected}
       onClick={rowSelection?.onClick}
-      icon={<ChatGlyph status={status} drafted={drafted} idleIcon={idleIcon} />}
+      icon={icon}
       trailing={
         age ? (
           <span className="flex items-center gap-1">

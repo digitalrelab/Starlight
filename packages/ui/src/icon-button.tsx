@@ -12,6 +12,7 @@ export interface IconButtonProps extends useRender.ComponentProps<"button"> {
   readonly label: string;
   readonly shortcut?: Shortcut | undefined;
   readonly size?: keyof typeof sizes;
+  readonly tooltip?: boolean;
 }
 
 export const IconButton = ({
@@ -20,6 +21,7 @@ export const IconButton = ({
   label,
   shortcut,
   size = "md",
+  tooltip = true,
   render,
   className,
   ...props
@@ -44,9 +46,11 @@ export const IconButton = ({
       props,
     ),
   });
-  return (
+  return tooltip ? (
     <Tooltip label={label} shortcut={shortcut}>
       {element}
     </Tooltip>
+  ) : (
+    element
   );
 };

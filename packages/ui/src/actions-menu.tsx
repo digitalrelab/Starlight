@@ -10,7 +10,9 @@ export interface ActionsMenuProps
 
 export const ActionsMenu = ({ finalFocus, children, ...button }: ActionsMenuProps) => (
   <Menu.Root>
-    <Menu.Trigger render={<IconButton icon={MoreHorizontalIcon} className="shrink-0" {...button} />} />
+    <Menu.Trigger
+      render={<IconButton icon={MoreHorizontalIcon} tooltip={false} className="shrink-0" {...button} />}
+    />
     <Menu.Popup finalFocus={finalFocus}>{children}</Menu.Popup>
   </Menu.Root>
 );

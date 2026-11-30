@@ -1,8 +1,7 @@
 import type { Entry, EntryRef, Media } from "@starlight/client";
-import { cn } from "@starlight/ui";
+import { cn, type FinalFocus } from "@starlight/ui";
 import { Inspector } from "#renderer/features/inspector/inspector.tsx";
 import { FileTitle } from "#renderer/features/files/file-title.tsx";
-import type { FinalFocus } from "#renderer/features/files/name-field.tsx";
 import { fittedSize } from "#renderer/lib/fitted-size.ts";
 import { placeholderImage } from "#renderer/lib/placeholder.ts";
 import { useEntryMedia } from "#renderer/features/files/directory-media.ts";
