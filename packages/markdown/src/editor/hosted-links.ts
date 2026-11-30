@@ -1,4 +1,5 @@
 import { type EditorState, Facet } from "@codemirror/state";
+import type { EditorView } from "@codemirror/view";
 import type { SyntaxNode } from "@lezer/common";
 import { destinationOf, linkPartsOf, unescape } from "@starlight/markdown-syntax";
 import { createStore, type ReadableStore } from "@starlight/store";
@@ -18,11 +19,19 @@ export type LinkHosts<Link extends HostedLink = HostedLink> = ReadableStore<Read
 
 const linkHosts = Facet.define<LinkHosts>();
 
+export const selectedLinks = Facet.define<(view: EditorView) => HostedLink | undefined>();
+
 export const hostedLinkAt = (state: EditorState, target: Element) =>
   state
     .facet(linkHosts)
     .flatMap((hosts) => hosts.get())
     .find(({ element }) => element.contains(target))?.link;
+
+export const selectedLinkOf = (view: EditorView) =>
+  view.state
+    .facet(selectedLinks)
+    .map((linkIn) => linkIn(view))
+    .find((link) => link !== undefined);
 
 export const sameLink = (a: HostedLink, b: HostedLink) => a.url === b.url && a.label === b.label;
 

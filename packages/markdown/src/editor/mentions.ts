@@ -1,14 +1,18 @@
 import { syntaxTree } from "@codemirror/language";
 import {
-  type EditorSelection,
+  EditorSelection,
   type EditorState,
   RangeSetBuilder,
+  type SelectionRange,
   type TransactionSpec,
 } from "@codemirror/state";
 import {
+  type Command,
   Decoration,
   type DecorationSet,
+  Direction,
   EditorView,
+  keymap,
   ViewPlugin,
   type ViewUpdate,
   WidgetType,
@@ -19,6 +23,7 @@ import {
   inlineLinkOf,
   type LinkHostRegistry,
   sameLink,
+  selectedLinks,
 } from "./hosted-links.ts";
 
 const CHIP = "md-mention";
@@ -88,7 +93,8 @@ const placedIn = (view: EditorView, recognizes: (url: string) => boolean) => {
         if (name !== "Link") return;
         const link = inlineLinkOf(state, node);
         if (!link || node.from < (placed.at(-1)?.to ?? 0)) return false;
-        if (recognizes(link.url)) placed.push({ ...link, from: node.from, to: node.to });
+        const fitsLine = node.to <= state.doc.lineAt(node.from).to;
+        if (fitsLine && recognizes(link.url)) placed.push({ ...link, from: node.from, to: node.to });
         return false;
       },
     });
@@ -169,5 +175,32 @@ export const mentionChips = (recognizes: (url: string) => boolean) => {
       EditorView.atomicRanges.of((view) => view.plugin(self)?.decorations ?? Decoration.none),
   });
 
-  return { extension: [plugin, hosts.extension], hosts: hosts.store };
+  const chipSpanning = (view: EditorView, { from, to }: SelectionRange) =>
+    view.plugin(plugin)?.placed.find((each) => each.from === from && each.to === to);
+
+  const selectCrossed =
+    (forwardIn: Direction): Command =>
+    (view) => {
+      const { main } = view.state.selection;
+      if (!main.empty) return false;
+      const forward = view.textDirectionAt(main.head) === forwardIn;
+      const crossed = EditorSelection.range(main.head, view.moveByChar(main, forward).head);
+      if (!chipSpanning(view, crossed)) return false;
+      view.dispatch({ selection: crossed, scrollIntoView: true, userEvent: "select" });
+      return true;
+    };
+
+  const extension = [
+    plugin,
+    hosts.extension,
+    keymap.of([
+      { key: "ArrowLeft", run: selectCrossed(Direction.RTL) },
+      { key: "ArrowRight", run: selectCrossed(Direction.LTR) },
+      { mac: "Ctrl-b", run: selectCrossed(Direction.RTL) },
+      { mac: "Ctrl-f", run: selectCrossed(Direction.LTR) },
+    ]),
+    selectedLinks.of((view) => chipSpanning(view, view.state.selection.main)),
+  ];
+
+  return { extension, hosts: hosts.store };
 };

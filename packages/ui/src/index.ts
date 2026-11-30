@@ -39,7 +39,7 @@ export { closePopups, OpenPopup } from "./open-popups.ts";
 export { usePromptOpen } from "./prompt.tsx";
 export * from "./rename-dialog.tsx";
 export * from "./rename-input.tsx";
-export * from "./resize-handle.tsx";
+export { type Resizable, ResizeHandle } from "./resize-handle.tsx";
 export * from "./scroll-area.tsx";
 export * from "./segmented-control.tsx";
 export * from "./separator.tsx";
