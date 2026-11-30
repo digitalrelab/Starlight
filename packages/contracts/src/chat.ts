@@ -6,7 +6,6 @@ import { EntryRef, FileId, ProjectId } from "./ids.ts";
 import { PagePart, StoredPage } from "./page.ts";
 import { AgentProcess, ProcessEnded } from "./process.ts";
 import { RepositoryHead } from "./repository.ts";
-import { withoutLinks } from "./without-links.ts";
 
 export const ChatId = Schema.String.pipe(Schema.brand("ChatId"));
 export type ChatId = typeof ChatId.Type;
@@ -76,12 +75,6 @@ export const ChatPrompt = Schema.Struct({
   ),
 );
 export type ChatPrompt = typeof ChatPrompt.Type;
-
-export const promptTitle = (text: string, imageCount: number) => {
-  const line = withoutLinks(text.trim().split("\n", 1)[0] ?? "");
-  if (line !== "" || imageCount === 0) return line;
-  return imageCount === 1 ? "Image" : "Images";
-};
 
 export const StoredImage = Schema.Struct({
   file: FileId,
