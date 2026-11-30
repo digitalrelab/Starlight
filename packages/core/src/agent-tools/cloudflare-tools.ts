@@ -13,7 +13,7 @@ const PLAIN = /^[\w./:@,+-][\w./:@,+=-]*$/;
 const quoted = (word: string) => (PLAIN.test(word) ? word : `'${word.replaceAll("'", "'\\''")}'`);
 
 const Input = Schema.Struct({
-  args: Schema.NonEmptyArray(Schema.String).annotate({
+  args: Schema.Array(Schema.String).annotate({
     description: 'The command and its options, like ["zones", "list", "--name", "example.com"].',
   }),
   account: Schema.optionalKey(
