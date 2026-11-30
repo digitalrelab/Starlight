@@ -1,7 +1,7 @@
 import { type AgentCommand, type AgentProcessStatus, ProcessKind } from "@starlight/contracts";
 import { Effect, Option, Schema } from "effect";
 import { Approvals } from "#agent-access/approvals.ts";
-import { CurrentActor } from "#ports.ts";
+import { CommandShell, CurrentActor } from "#ports.ts";
 import { Processes, type ProcessSnapshot } from "#processes.ts";
 import {
   COMMAND_TIMEOUT,
@@ -54,6 +54,7 @@ const processReport = (process: ProcessSnapshot) =>
 export const makeProcessTools = Effect.gen(function* () {
   const approvals = yield* Approvals;
   const processes = yield* Processes;
+  const shell = yield* CommandShell;
   const directoryFor = yield* makeDirectoryFor;
 
   const find = (chat: AgentChat, id: string) =>
@@ -83,7 +84,7 @@ export const makeProcessTools = Effect.gen(function* () {
   return [
     tool(
       "start_process",
-      `Start a server, or a task that could take over ${COMMAND_TIMEOUT}. The user can see its output and stop it. It can keep running after your reply, but stops if the chat is deleted or Starlight quits. Don't wait for a task: end your reply, and Starlight tells you when it ends. Check get_processes first to avoid duplicates. If the user stopped it, only restart it if they ask. Runs in zsh without the user's startup files or any input. Keep it in the foreground: when it exits, Starlight stops anything it left running. For secrets, use secretRequest. ${SECRET_HANDLING}`,
+      `Start a server, or a task that could take over ${COMMAND_TIMEOUT}. The user can see its output and stop it. It can keep running after your reply, but stops if the chat is deleted or Starlight quits. Don't wait for a task: end your reply, and Starlight tells you when it ends. Check get_processes first to avoid duplicates. If the user stopped it, only restart it if they ask. Runs in ${shell.name} without the user's startup files or any input. Keep it in the foreground: when it exits, Starlight stops anything it left running. For secrets, use secretRequest. ${SECRET_HANDLING}`,
       Schema.Struct({
         kind: ProcessKind.annotate({
           description:

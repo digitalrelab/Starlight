@@ -1,10 +1,8 @@
 import { type ChildProcessByStdio, spawn } from "node:child_process";
 import type { Readable } from "node:stream";
 import { setTimeout } from "node:timers/promises";
-import type { CommandLimits, ShellCommand } from "@starlight/core";
-import { Effect, Record, Redacted } from "effect";
+import type { CommandLimits } from "@starlight/core";
 import type { Environment } from "./command.ts";
-import { loginEnv } from "./executable.ts";
 import {
   type Invocation,
   type ProcessTree,
@@ -19,16 +17,6 @@ export const NOT_STARTED = "The command couldn't start. Check that its folder ex
 
 export const startError = (error: unknown) =>
   error instanceof UnsupportedPlatform ? error : new Error(NOT_STARTED);
-
-export const SHELL = "/bin/zsh";
-
-export const inShell = (command: string, ...args: ReadonlyArray<string>) => ({
-  file: SHELL,
-  args: ["-fc", command, ...args],
-});
-
-export const commandEnv = (env: ShellCommand["env"]) =>
-  Effect.map(loginEnv, (login): Environment => ({ ...login, ...Record.map(env, Redacted.value) }));
 
 export const keepEnd = (stream: Readable) => {
   let text = "";

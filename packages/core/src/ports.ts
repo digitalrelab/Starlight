@@ -913,6 +913,11 @@ export interface ShellCommand extends CommandLimits {
   readonly env: Readonly<Record<string, Redacted.Redacted>>;
 }
 
+export class CommandShell extends Context.Service<
+  CommandShell,
+  { readonly name: string; readonly readVariable: (name: string) => string }
+>()("@starlight/core/CommandShell") {}
+
 export interface CommandOutput {
   readonly text: string;
   readonly startCut: boolean;
