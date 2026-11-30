@@ -88,8 +88,7 @@ export const FolderNavigation = ({
               aria-selected={selected}
               title={entry.name}
               className={cn(
-                rowStyle(false),
-                "items-center",
+                rowStyle(),
                 selected ? "bg-selected text-selected" : "hover:bg-neutral-subtle-hovered",
               )}
               onPointerEnter={selected ? undefined : () => onIntent(entry)}

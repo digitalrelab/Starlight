@@ -19,8 +19,8 @@ const FileRow = ({ file, onOpen }: FileRowProps) => {
       type="button"
       title={file.path}
       className={cn(
-        rowStyle(false),
-        "w-full items-center text-left focus-visible:ring-inset focus-ring highlighted:bg-neutral-subtle-hovered",
+        rowStyle(),
+        "w-full text-left focus-visible:ring-inset focus-ring highlighted:bg-neutral-subtle-hovered",
       )}
       onClick={onOpen}
     >

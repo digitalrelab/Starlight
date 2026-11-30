@@ -48,8 +48,8 @@ const Indicator = ({ className }: Pick<IconProps, "className">) => (
 const Summary = ({ className, children, ...props }: TriggerProps) => (
   <Trigger
     className={cn(
-      rowStyle(false),
-      "w-fit min-w-0 items-center gap-1.5 select-none focus-ring hover:bg-neutral-subtle-hovered",
+      rowStyle(),
+      "w-fit min-w-0 gap-1.5 select-none focus-ring hover:bg-neutral-subtle-hovered",
       className,
     )}
     {...props}
