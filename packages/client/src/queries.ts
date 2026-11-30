@@ -730,7 +730,10 @@ const createMutations = (client: StarlightClient, queryClient: QueryClient, quer
     mutationOptions({
       mutationFn: ({ directory, entries }: EntryBatch) => client.entries.trash(projectId, directory, entries),
       onSettled: (_outcome, _error, { directory }) =>
-        refreshListings(queryClient, queries, projectId, [directory]),
+        Promise.all([
+          refreshListings(queryClient, queries, projectId, [directory]),
+          queryClient.invalidateQueries({ queryKey: linksKey }),
+        ]),
     }),
 
   removeMount: (projectId: string) =>
