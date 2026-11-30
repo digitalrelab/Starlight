@@ -50,4 +50,5 @@ Body follows this structure, in lean language, nothing more:
 # Project
 
 - Check command: `bunx vp check`.
+- Keep platform-specific names and behavior behind one shared, platform-neutral definition.
 - During a `ResizeObserver` delivery, synchronously resize only observed elements nested deeper than its shallowest target; others raise `ResizeObserver loop` errors.

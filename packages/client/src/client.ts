@@ -318,7 +318,7 @@ export const createClient = (ports: PortSources) => {
     },
     shell: {
       pickDirectory: () => shell((c) => c.PickDirectory()),
-      showInFinder: (entry: EntryRef) => shell((c) => c.ShowInFinder({ entry })),
+      showInFileManager: (entry: EntryRef) => shell((c) => c.ShowInFileManager({ entry })),
     },
     disk: {
       usage: () => shell((c) => c.GetDiskUsage()),

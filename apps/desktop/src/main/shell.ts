@@ -19,7 +19,7 @@ const ShellServerLive = (window: BrowserWindow, updater: Updater, renditions: Re
               canceled || path === undefined ? null : { source: LocalSource, id: EntryId.make(path) },
             ),
           ),
-        ShowInFinder: ({ entry }) => Effect.sync(() => shell.showItemInFolder(entry.id)),
+        ShowInFileManager: ({ entry }) => Effect.sync(() => shell.showItemInFolder(entry.id)),
         WatchUpdater: () => updater.state,
         CheckForUpdates: () => Effect.sync(updater.check),
         DownloadUpdate: () => Effect.sync(updater.download),

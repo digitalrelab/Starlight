@@ -5,10 +5,10 @@ import { useMutation } from "@tanstack/react-query";
 import { useRef } from "react";
 import { showCopyProgress } from "#renderer/features/files/copy-progress.ts";
 import { splitName } from "#renderer/features/files/entry-name.tsx";
+import { pathOf } from "#renderer/lib/bridge.ts";
 import { useStarlight } from "#renderer/lib/context.ts";
 import { IMAGE_TOO_LARGE, isWithinImageLimit } from "#renderer/lib/image-limit.ts";
 import { mapConcurrently } from "#renderer/lib/map-concurrently.ts";
-import { pathOf } from "#renderer/lib/path-of.ts";
 import { isPicture, mediaPresentationOf } from "./presentation.ts";
 
 const CONCURRENCY = 3;
