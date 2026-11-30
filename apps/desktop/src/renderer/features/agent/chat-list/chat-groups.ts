@@ -8,8 +8,8 @@ const GROUPS = [
   { title: "Recent", counted: false, includes: (status: ChatStatus) => status === "idle" },
 ];
 
-export const groupChats = (chats: ReadonlyArray<ChatListItem>) =>
+export const groupChats = (items: ReadonlyArray<ChatListItem>) =>
   GROUPS.map(({ title, counted, includes }) => {
-    const items = chats.filter(({ status }) => includes(status));
-    return { title, items, count: counted ? items.length : undefined };
-  }).filter(({ items }) => items.length > 0);
+    const members = items.filter(({ status }) => includes(status));
+    return { title, members, count: counted ? members.length : undefined };
+  }).filter(({ members }) => members.length > 0);

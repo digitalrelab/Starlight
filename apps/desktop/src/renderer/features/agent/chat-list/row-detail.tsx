@@ -16,10 +16,10 @@ export const RowDetail = ({ icon, iconLabel, color, label, notice }: Props) => (
     ) : null}
     <span className="min-w-0 flex-1 truncate text-left">
       {notice ? (
-        <>
+        <span aria-hidden>
           <span className={notice.color}>{notice.label}</span>
           {" · "}
-        </>
+        </span>
       ) : null}
       {label}
     </span>

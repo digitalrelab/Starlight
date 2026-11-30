@@ -10,6 +10,7 @@ const OVERSCAN = 10;
 interface ListRow {
   readonly key: string;
   readonly height: number;
+  readonly spaceAbove?: number;
   readonly content: ReactNode;
 }
 
@@ -32,7 +33,10 @@ export const VisibleRows = ({ rows, viewport, ...props }: Props) => {
     count: rows.length,
     getScrollElement: () => viewport,
     getItemKey,
-    estimateSize: (index) => rows[index]?.height ?? 0,
+    estimateSize: (index) => {
+      const row = rows[index];
+      return row ? row.height + (row.spaceAbove ?? 0) : 0;
+    },
     rangeExtractor: keepMounted(rows.findIndex(({ key }) => key === focused)),
     gap: GAP,
     scrollMargin,
@@ -42,13 +46,13 @@ export const VisibleRows = ({ rows, viewport, ...props }: Props) => {
 
   return (
     <div ref={list} className="relative" style={{ height: virtualizer.getTotalSize() }} {...props}>
-      {virtualizer.getVirtualItems().map(({ index, key, start, size }) => {
+      {virtualizer.getVirtualItems().map(({ index, key, end }) => {
         const row = rows[index];
         return row ? (
           <div
             key={key}
             className="absolute inset-x-0 flex flex-col justify-end"
-            style={{ top: start - scrollMargin, height: size }}
+            style={{ top: end - row.height - scrollMargin, height: row.height }}
             onFocus={() => setFocused(row.key)}
             {...glideId(row.key)}
           >
