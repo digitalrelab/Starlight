@@ -7,9 +7,6 @@ import { text, tool, ToolFailed } from "./tool.ts";
 
 const TIMEOUT = "10 minutes";
 
-export const SECRET_INSTRUCTIONS =
-  "Never ask the user to put a password, token, key or other secret in the chat or in a file. When a command needs one, run it with run_with_secrets. If you don't have that tool, ask the user to start a new chat.";
-
 const Secret = Schema.Struct({
   name: Schema.String.annotate({
     description: "The environment variable the command reads the secret from, like STRIPE_KEY.",

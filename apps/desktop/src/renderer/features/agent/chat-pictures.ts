@@ -12,11 +12,11 @@ import { chatItemKey, type ChatFileItem } from "#renderer/features/navigation/ch
 import { isPicture, mediaPresentationOf } from "#renderer/features/viewer/presentation.ts";
 import { useStarlight } from "#renderer/lib/context.ts";
 
-export interface LinkedPicture extends LinkedEntry {
+interface LinkedPicture extends LinkedEntry {
   readonly source: FileSource;
 }
 
-export const isLinkedPicture = (linked: LinkedEntry | null | undefined): linked is LinkedPicture =>
+const isLinkedPicture = (linked: LinkedEntry | null | undefined): linked is LinkedPicture =>
   linked != null && linked.source !== null && isPicture(mediaPresentationOf(linked.entry.name));
 
 type Found =

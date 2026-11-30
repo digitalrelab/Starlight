@@ -10,12 +10,6 @@ const DIFF_LIMIT = 60_000;
 const LOG_LIMIT = 100;
 const DEFAULT_LOG_LIMIT = 20;
 
-export const GIT_INSTRUCTIONS =
-  "The project can have several Git repositories, each with its own history and branches. Work out which ones the user means. If it isn't clear, ask before you change anything.";
-
-export const GIT_COMMAND_INSTRUCTIONS =
-  "Before you run Git commands, call git_status for the repositories' full paths. Run Git commands inside the repository you change, and commit each one separately.";
-
 const NO_REPOSITORIES = "Starlight didn't find any Git repositories in this project.";
 
 const CommitId = Schema.String.check(Schema.isPattern(/^[0-9a-f]{4,64}$/));
