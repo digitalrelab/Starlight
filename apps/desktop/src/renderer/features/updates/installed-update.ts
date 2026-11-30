@@ -1,5 +1,5 @@
 import { useStore } from "@starlight/store";
-import { toastWithAction } from "@starlight/ui";
+import { addToast } from "@starlight/ui";
 import { useQuery } from "@tanstack/react-query";
 import { useRouter } from "@tanstack/react-router";
 import { useEffect } from "react";
@@ -39,9 +39,9 @@ export const useUpdateMessage = () => {
   useEffect(() => {
     if (!unannounced || !changes) return;
     announcedVersion.set(unannounced);
-    toastWithAction(
-      { title: `Updated to ${unannounced}` },
-      { label: "See what's new", run: () => router.navigate({ to: "/settings/updates" }) },
-    );
+    addToast({
+      title: `Updated to ${unannounced}`,
+      action: { label: "See what's new", run: () => router.navigate({ to: "/settings/updates" }) },
+    });
   }, [unannounced, changes, router]);
 };

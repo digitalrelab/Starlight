@@ -53,7 +53,6 @@ export const ownerOf = (projects: ReadonlyArray<Project>, driver: SourceDriver, 
 export const followMove =
   (projects: ReadonlyArray<Project>, driver: SourceDriver, from: EntryRef, to: EntryRef) =>
   ({ projectId, ref }: ProjectEntry): ReadonlyArray<ProjectEntryMove> => {
-    if (!contains(driver, from, ref)) return [];
     const moved = { source: to.source, id: driver.resolve(to.id, driver.relative(from.id, ref.id)) };
     const project = projects.find(({ id }) => id === projectId);
     return project && mountOf(project, driver, moved) ? [{ projectId, ref, to: moved }] : [];

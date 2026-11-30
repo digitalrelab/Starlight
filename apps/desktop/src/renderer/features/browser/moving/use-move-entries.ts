@@ -1,5 +1,5 @@
 import type { Crumb, MoveRequest } from "@starlight/client";
-import { toastFailure, toasts, toastWithAction } from "@starlight/ui";
+import { addToast, toastFailure } from "@starlight/ui";
 import { useMutation } from "@tanstack/react-query";
 import { useStarlight } from "#renderer/lib/context.ts";
 import { toastUnmoved } from "#renderer/features/files/toast-unmoved.ts";
@@ -38,16 +38,16 @@ export const useMoveEntries = (projectId: string) => {
         into: folder.ref,
       })),
       (moved, items) =>
-        toastWithAction(
-          { title: `Moved ${items} to ${folder.name}` },
-          {
+        addToast({
+          title: `Moved ${items} to ${folder.name}`,
+          action: {
             label: "Undo",
             run: () =>
               sendAll(
                 moved.map(({ directory, entries, into }) => ({ directory: into, entries, into: directory })),
-                (_restored, restored) => toasts.add({ title: `Moved ${restored} back` }),
+                (_restored, restored) => addToast({ title: `Moved ${restored} back` }),
               ),
           },
-        ),
+        }),
     );
 };

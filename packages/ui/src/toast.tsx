@@ -12,14 +12,16 @@ const COUNTDOWN_MS = 5000;
 
 export const toasts = Toast.createToastManager();
 
-type ToastOptions = Omit<Parameters<typeof toasts.add>[0], "actionProps">;
-
 interface ToastAction {
   readonly label: string;
   readonly run: () => unknown;
 }
 
-export const toastWithAction = (options: ToastOptions, action: ToastAction | undefined) => {
+type ToastOptions = Omit<Parameters<typeof toasts.add>[0], "actionProps"> & {
+  readonly action?: ToastAction | undefined;
+};
+
+export const addToast = ({ action, ...options }: ToastOptions) => {
   const toast = toasts.add({
     ...options,
     actionProps: action && {
@@ -33,7 +35,7 @@ export const toastWithAction = (options: ToastOptions, action: ToastAction | und
 };
 
 export const toastFailure = (title: string, description: string, action?: ToastAction) =>
-  toastWithAction({ title, description, priority: "high" }, action);
+  addToast({ title, description, priority: "high", action });
 
 const stacking = cn(
   "[--gap:0.5rem] [--peek:0.625rem] [--scale:max(0,1_-_var(--toast-index)*0.05)]",

@@ -10,7 +10,7 @@ import {
 import { Context, Effect, Layer, Option } from "effect";
 import { DISK_TIMEOUT } from "./disk-timeout.ts";
 import { AuditLog, CurrentActor, NotesFolderStore, type SourceDriver } from "./ports.ts";
-import { followMove, type LocatedDirectory, Projects, trailAbove } from "./projects.ts";
+import { contains, followMove, type LocatedDirectory, Projects, trailAbove } from "./projects.ts";
 
 export class NotesFolders extends Context.Service<
   NotesFolders,
@@ -83,12 +83,10 @@ export class NotesFolders extends Context.Service<
             : prepareDefault(projectId);
         }),
         relocate: Effect.fn("NotesFolders.relocate")(function* (driver, from, to) {
-          const chosen = yield* store.list;
-          if (chosen.length === 0) return;
-          const moved = chosen.flatMap(followMove(yield* projects.list, driver, from, to));
-          yield* Effect.forEach(moved, (folder) => store.save(folder.projectId, folder.to), {
-            discard: true,
-          });
+          const affected = (yield* store.list).filter(({ ref }) => contains(driver, from, ref));
+          if (affected.length === 0) return;
+          const moves = affected.flatMap(followMove(yield* projects.list, driver, from, to));
+          yield* Effect.forEach(moves, (move) => store.save(move.projectId, move.to), { discard: true });
         }),
       });
     }),
