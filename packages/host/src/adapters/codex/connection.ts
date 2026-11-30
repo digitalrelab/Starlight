@@ -3,9 +3,9 @@ import { findCommand } from "#adapters/executable.ts";
 import { isNewer } from "#adapters/version.ts";
 import { type AppServer, startAppServer } from "./app-server.ts";
 
-const ENFORCES_PERMISSIONS_SINCE = "0.155.0";
+const OLDEST_VERSION = "0.155.0";
 
-const NO_FILE_ACCESS = "starlight-no-file-access";
+const OUTDATED = "Codex is out of date. Update it, then try again.";
 
 const DISABLED_FEATURES = [
   "apps",
@@ -31,9 +31,8 @@ export const findExecutable = findCommand("codex", [".local/bin/codex"]);
 
 export interface Connection {
   readonly server: AppServer;
-  readonly home: string | null;
+  readonly home: string;
   readonly isolation: Record<string, unknown>;
-  readonly permissions: string | null;
   readonly plugins: ReadonlyArray<string>;
   readonly threads: Map<string, string>;
   readonly stopping: Map<string, Promise<void>>;
@@ -54,12 +53,11 @@ export const perConnection = <A>(load: (connection: Connection) => Promise<A>) =
 
 const handshake = async (server: AppServer, workingDirectory: string): Promise<Connection> => {
   const { version, home } = await server.initialize();
-  const permissions = isNewer(ENFORCES_PERMISSIONS_SINCE, version) ? null : NO_FILE_ACCESS;
+  if (isNewer(OLDEST_VERSION, version)) throw new Error(OUTDATED);
   const { config } = await server.request("config/read", { cwd: workingDirectory });
   return {
     server,
     home,
-    permissions,
     isolation: {
       notify: [],
       web_search: "cached",
