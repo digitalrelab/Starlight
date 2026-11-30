@@ -3,10 +3,16 @@ import { Schema } from "effect";
 export const AgentAccess = Schema.Literals(["read", "ask", "edit", "full"]);
 export type AgentAccess = typeof AgentAccess.Type;
 
+export const AgentCommand = Schema.TaggedStruct("Command", {
+  command: Schema.String,
+  directory: Schema.String,
+});
+export type AgentCommand = typeof AgentCommand.Type;
+
 export const AgentAction = Schema.Union([
   Schema.TaggedStruct("Edit", { files: Schema.Array(Schema.String), changes: Schema.String }),
   Schema.TaggedStruct("Read", { file: Schema.String }),
-  Schema.TaggedStruct("Command", { command: Schema.String, directory: Schema.String }),
+  AgentCommand,
 ]);
 export type AgentAction = typeof AgentAction.Type;
 

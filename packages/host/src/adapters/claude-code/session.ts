@@ -22,12 +22,16 @@ import {
 import { Effect, Option } from "effect";
 import { isCoding } from "#adapters/agent.ts";
 import { makeStop } from "#adapters/stop-process.ts";
-import { actionOf, WEB_SEARCH, WORKSPACE_TOOLS } from "./actions.ts";
+import { actionOf, sandboxedCommandOf, WEB_SEARCH, WORKSPACE_TOOLS } from "./actions.ts";
 import { isEffort } from "./models.ts";
 import { STOPPED } from "./result.ts";
+import { isSandboxed, openSandbox } from "./sandbox.ts";
 import { ALLOWED_TOOLS, isStarlightTool, makeToolServer } from "./tools.ts";
 
 const INTERRUPT_TIMEOUT_MS = 2000;
+
+const NO_SANDBOX_SETTINGS =
+  "Starlight has no /sandbox command or sandbox settings, so never suggest them to the user.";
 
 type MessageContent = SDKUserMessage["message"]["content"];
 
@@ -69,11 +73,15 @@ const createInput = () => {
 
 export const setupKey = Option.match({
   onNone: () => "",
-  onSome: ({ folders, coding }: AgentWorkspace) => JSON.stringify([folders, coding]),
+  onSome: ({ folders, coding, gitDirectories, unrestricted }: AgentWorkspace) =>
+    JSON.stringify([folders, coding, gitDirectories, unrestricted]),
 });
 
 const systemPromptFor = (workspace: Option.Option<AgentWorkspace>): NonNullable<Options["systemPrompt"]> => {
-  const instructions = agentInstructionsFor(workspace);
+  const instructions = [
+    agentInstructionsFor(workspace),
+    ...(isSandboxed(workspace) ? [NO_SANDBOX_SETTINGS] : []),
+  ].join("\n\n");
   return isCoding(workspace)
     ? { type: "preset", preset: "claude_code", append: instructions, snapshot: false }
     : { type: "custom", prompt: instructions, snapshot: false };
@@ -99,12 +107,30 @@ export const openSession = async (
 
   const directories = new Map<string, string>();
 
+  const sandbox =
+    Option.isSome(initial) && isSandboxed(initial) ? await openSandbox(initial.value) : undefined;
+
+  const decided = (permissionDecision: "allow" | "ask" | "deny") =>
+    ({ hookSpecificOutput: { hookEventName: "PreToolUse", permissionDecision } }) as const;
+
   const review: HookCallback = async (event) => {
     if (event.hook_event_name !== "PreToolUse" || event.tool_name === "Read") return {};
-    const allowed = isStarlightTool(event.tool_name) || event.tool_name === WEB_SEARCH;
-    const decision = allowed ? "allow" : "ask";
-    if (decision === "ask") directories.set(event.tool_use_id, event.cwd);
-    return { hookSpecificOutput: { hookEventName: "PreToolUse", permissionDecision: decision } };
+    const { tool_name: name, tool_input: toolInput, tool_use_id: toolUseId, cwd } = event;
+    if (isStarlightTool(name) || name === WEB_SEARCH) return decided("allow");
+    directories.set(toolUseId, cwd);
+    const command = sandbox ? sandboxedCommandOf(name, toolInput, cwd) : Option.none();
+    if (Option.isNone(command)) return decided("ask");
+    if (Option.isNone(workspace)) return decided("deny");
+    const allowed = await Effect.runPromise(
+      workspace.value
+        .approveSandboxed(command.value)
+        .pipe(
+          Effect.catchCause((cause) =>
+            Effect.as(Effect.logError("A sandboxed command could not be checked", cause), false),
+          ),
+        ),
+    );
+    return allowed ? {} : decided("deny");
   };
 
   const canUseTool: CanUseTool = async (name, toolInput, { toolUseID }) => {
@@ -130,6 +156,7 @@ export const openSession = async (
       permissionMode: "default" as const,
       canUseTool,
       hooks: { PreToolUse: [{ hooks: [review] }] },
+      ...sandbox?.options,
     }),
   });
 
@@ -141,6 +168,7 @@ export const openSession = async (
         const spawned = spawn(command, args, { cwd, env, signal, stdio: ["pipe", "pipe", "ignore"] });
         stopChild = makeStop(spawned);
         kill = () => void spawned.kill("SIGKILL");
+        spawned.once("close", () => void sandbox?.remove());
         return spawned;
       },
       pathToClaudeCodeExecutable: executable,

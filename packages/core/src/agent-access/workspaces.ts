@@ -27,10 +27,11 @@ export class AgentWorkspaces extends Context.Service<
         Effect.orElseSucceed(() => []),
       );
 
-      const hasRepository = ({ workingProjectId }: ReadyChat) =>
+      const gitDirectoriesOf = ({ workingProjectId }: ReadyChat) =>
         repositories.list(workingProjectId).pipe(
-          Effect.map((found) => found.some(({ folder }) => folder.source === LocalSource)),
-          Effect.orElseSucceed(() => false),
+          Effect.map((found) => found.filter(({ folder }) => folder.source === LocalSource)),
+          Effect.map((found) => [...new Set(found.map(({ gitDirectory }) => gitDirectory))]),
+          Effect.orElseSucceed(() => []),
         );
 
       return AgentWorkspaces.of({
@@ -39,22 +40,23 @@ export class AgentWorkspaces extends Context.Service<
           const folders = access === "read" ? [] : yield* foldersOf(chat);
           const [directory] = folders;
           if (directory === undefined) return Option.none();
-          const coding = yield* hasRepository(chat);
+          const gitDirectories = yield* gitDirectoriesOf(chat);
           const closed = yield* Effect.acquireRelease(Deferred.make<boolean>(), (ended) =>
             Deferred.succeed(ended, false),
           );
+          const untilClosed = (approval: Effect.Effect<boolean>) =>
+            Effect.flatMap(Deferred.isDone(closed), (done) =>
+              done ? Effect.succeed(false) : Effect.raceFirst(approval, Deferred.await(closed)),
+            );
           return Option.some({
             directory,
             folders,
-            coding,
+            coding: gitDirectories.length > 0,
             separate: copyIdOf(chat) !== null,
             unrestricted: access === "full",
-            approve: (action, stepId) =>
-              Effect.flatMap(Deferred.isDone(closed), (done) =>
-                done
-                  ? Effect.succeed(false)
-                  : Effect.raceFirst(approvals.request(chat.id, action, stepId), Deferred.await(closed)),
-              ),
+            gitDirectories,
+            approve: (action, stepId) => untilClosed(approvals.request(chat.id, action, stepId)),
+            approveSandboxed: (command) => untilClosed(approvals.requestSandboxed(chat.id, command)),
           });
         }),
       });
