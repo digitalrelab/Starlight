@@ -3,10 +3,7 @@ import type { Bridge } from "#shared/bridge.ts";
 import { Channel } from "#shared/channels.ts";
 import { PAGE_COMMANDS } from "#shared/page-commands.ts";
 
-const bridge: Bridge = {
-  platform: process.platform,
-  pathOf: (file) => webUtils.getPathForFile(file),
-};
+const bridge: Bridge = { platform: process.platform, pathOf: (file) => webUtils.getPathForFile(file) };
 
 contextBridge.exposeInMainWorld("starlight", bridge);
 
