@@ -1,5 +1,6 @@
 import { type EditorState, type Range, StateField } from "@codemirror/state";
 import { Decoration, type DecorationSet, EditorView } from "@codemirror/view";
+import { selectedLinks } from "#editor/hosted-links.ts";
 import { embedActions, embedEditing } from "./editing.ts";
 import { caretBlock, type EmbedLine, embedsField } from "./lines.ts";
 import { createEmbedHosts, EmbedWidget } from "./widget.ts";
@@ -58,6 +59,7 @@ export const embedBlocks = (recognizes: (url: string) => boolean) => {
       EditorView.decorations.from(self, ({ blocks }) => blocks),
       EditorView.decorations.from(self, ({ previews }) => previews),
       EditorView.atomicRanges.of((view) => view.state.field(self).blocks),
+      selectedLinks.of(({ state }) => caretBlock(state, field)?.link),
       EditorView.editorAttributes.from(self, ({ hidesCaret }): Record<string, string> =>
         hidesCaret ? { "data-caret-hidden": "" } : {},
       ),
