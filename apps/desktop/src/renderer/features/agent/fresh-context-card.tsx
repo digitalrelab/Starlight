@@ -1,7 +1,8 @@
-import { RefreshIcon } from "@hugeicons-pro/core-stroke-rounded";
-import { Button } from "@starlight/ui";
-import { TrayCard } from "./approvals/tray-card.tsx";
+import { Cancel01Icon } from "@hugeicons-pro/core-stroke-rounded";
+import { IconButton } from "@starlight/ui";
 import { ContinueFreshButton } from "./continue-fresh-button.tsx";
+
+const TITLE = "Continue with fresh context?";
 
 interface Props {
   readonly chatId: string;
@@ -9,20 +10,9 @@ interface Props {
 }
 
 export const FreshContextCard = ({ chatId, onDismiss }: Props) => (
-  <TrayCard.Root
-    actions={
-      <>
-        <Button onClick={onDismiss}>Not now</Button>
-        <ContinueFreshButton chatId={chatId}>Continue</ContinueFreshButton>
-      </>
-    }
-  >
-    <TrayCard.Header
-      icon={RefreshIcon}
-      tile="bg-neutral text-default"
-      title="Continue with fresh context?"
-      description="Your chat and files stay the same. The agent may miss details, but can look up earlier messages."
-      others={0}
-    />
-  </TrayCard.Root>
+  <section aria-label={TITLE} className="flex items-center gap-1 py-2 pr-2 pl-4">
+    <h2 className="min-w-0 flex-1 truncate">{TITLE}</h2>
+    <ContinueFreshButton chatId={chatId}>Continue</ContinueFreshButton>
+    <IconButton icon={Cancel01Icon} label="Not now" onClick={onDismiss} />
+  </section>
 );
