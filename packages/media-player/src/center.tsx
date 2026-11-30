@@ -1,6 +1,6 @@
 import { PlayIcon } from "@hugeicons-pro/core-solid-rounded";
 import { RefreshCcwIcon } from "@hugeicons-pro/core-stroke-rounded";
-import { cn, Icon, Spinner } from "@starlight/ui";
+import { cn, Icon, Spinner, useHeld } from "@starlight/ui";
 import { type ReactNode, useEffect, useState } from "react";
 import { EchoView } from "./echo.tsx";
 import { usePlayer } from "./engine.tsx";
@@ -31,12 +31,6 @@ const useDelayedLoading = (status: Status | null) => {
   return shown;
 };
 
-const useLingeringFace = (face: Face | null) => {
-  const [last, setLast] = useState<Face>(face ?? "play");
-  if (face !== null && face !== last) setLast(face);
-  return face ?? last;
-};
-
 const Disc = ({ face, isVisible }: { readonly face: Face; readonly isVisible: boolean }) => {
   const { togglePlayback } = usePlayer();
   const isActionable = isVisible && face !== "loading";
@@ -63,7 +57,7 @@ export const Center = ({ failure }: { readonly failure: ReactNode }) => {
   const { status, echo, compact } = usePlayer();
   const shown = useDelayedLoading(status);
   const face = shown === null ? null : (FACES[shown] ?? null);
-  const lingering = useLingeringFace(face);
+  const lingering = useHeld<Face>(face ?? "play", face === null);
   const failed = shown === "failed";
 
   return (
