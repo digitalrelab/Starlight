@@ -39,7 +39,7 @@ const Server = ({ chatId, server, animatesIn }: ServerProps) => {
   return (
     <Collapsible.Root open={shown && entered} render={<li inert={!shown} className="empty:hidden" />}>
       <Collapsible.Panel>
-        <div className="py-0.5">
+        <div className="pt-1">
           <ProcessRow chatId={chatId} process={held} trigger={<Output chatId={chatId} server={held} />} />
         </div>
       </Collapsible.Panel>
@@ -55,7 +55,7 @@ interface Props {
 export const ServerList = ({ chatId, servers }: Props) => {
   const animatesIn = useHasChanged(servers.map(({ id }) => id).join());
   return (
-    <ul className="-my-0.5 flex flex-col">
+    <ul className="-mt-1 flex flex-col">
       {servers.map((server) => (
         <Server key={server.id} chatId={chatId} server={server} animatesIn={animatesIn} />
       ))}
