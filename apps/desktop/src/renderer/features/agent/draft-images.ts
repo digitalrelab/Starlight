@@ -1,30 +1,38 @@
 import {
   isChatImageType,
   MAX_AGENT_IMAGE_BYTES,
+  MAX_PREVIEW_BYTES,
   MAX_PROMPT_IMAGES,
+  type PromptImage,
   UnsupportedChatImage,
 } from "@starlight/client";
 import { createStore, type Store, useStore } from "@starlight/store";
-import { convertImage } from "#renderer/lib/convert-image.ts";
+import { convertImage, shrinkImage } from "#renderer/lib/convert-image.ts";
+import { mapConcurrently } from "#renderer/lib/map-concurrently.ts";
 import { defineRecords } from "#renderer/lib/records.ts";
 import { defineStoredFamily, json } from "#renderer/lib/storage.ts";
 
 const MAX_PASTED_MB = 50;
+const COPY_CONCURRENCY = 3;
 const SHRUNK = { type: "image/webp", quality: 0.9 };
 const SHRUNK_EDGE = 2048;
+const PREVIEW = { type: "image/webp", quality: 0.8 };
+const PREVIEW_EDGE = 512;
 const TOO_LARGE = `Images can’t be larger than ${MAX_PASTED_MB} MB.`;
 const TOO_MANY = `You can add up to ${MAX_PROMPT_IMAGES} images to a message.`;
 const TOO_DETAILED = "Starlight couldn’t make this image small enough to send.";
 const UNREADABLE = "Can’t open this image.";
 
-export interface DraftImage {
+interface SavedImage {
   readonly id: string;
+  readonly draftId: string;
   readonly content: Blob;
-  readonly url: string;
+  readonly preview?: Blob | null;
 }
 
-interface SavedImage extends Pick<DraftImage, "id" | "content"> {
-  readonly draftId: string;
+export interface DraftImage extends SavedImage {
+  readonly url: string;
+  readonly previewUrl: string;
 }
 
 export interface DraftImageList {
@@ -43,15 +51,22 @@ const saved = defineRecords<SavedImage>("draft-images");
 
 const opened = createStore<ReadonlyMap<string, DraftImage> | null>(null);
 
-const open = (images: ReadonlyArray<DraftImage>) =>
-  opened.set(new Map([...(opened.get() ?? []), ...images.map((image) => [image.id, image] as const)]));
+const withUrls = (image: SavedImage): DraftImage => {
+  const url = URL.createObjectURL(image.content);
+  return { ...image, url, previewUrl: image.preview ? URL.createObjectURL(image.preview) : url };
+};
+
+const open = (images: ReadonlyArray<SavedImage>) =>
+  opened.set(
+    new Map([...(opened.get() ?? []), ...images.map((image) => [image.id, withUrls(image)] as const)]),
+  );
 
 const removeSaved = (ids: ReadonlyArray<string>) => saved.remove(ids).catch(() => undefined);
 
 const restore = async () => {
   const images = await saved.list().catch(() => []);
   const isKept = ({ id, draftId }: SavedImage) => draftImageIds(draftId).get().includes(id);
-  open(images.filter(isKept).map(({ id, content }) => ({ id, content, url: URL.createObjectURL(content) })));
+  open(images.filter(isKept));
   await removeSaved(images.filter((image) => !isKept(image)).map(({ id }) => id));
 };
 
@@ -75,28 +90,22 @@ const contentOf = async (file: Blob) => {
   return shrunk;
 };
 
-const copyOf = async (file: Blob): Promise<DraftImage> => {
+const previewOf = async (content: Blob) => {
+  const preview = await shrinkImage(content, PREVIEW, PREVIEW_EDGE);
+  return preview && preview.size <= MAX_PREVIEW_BYTES ? preview : null;
+};
+
+const copyOf = async (file: Blob, draftId: string): Promise<SavedImage> => {
   const content = await contentOf(file);
-  const preview = new Image();
-  preview.src = URL.createObjectURL(content);
-  await preview.decode().catch(() => {
-    URL.revokeObjectURL(preview.src);
-    failUnreadable();
-  });
-  return { id: crypto.randomUUID(), content, url: preview.src };
+  const preview = await previewOf(content).catch(failUnreadable);
+  return { id: crypto.randomUUID(), draftId, content, preview };
 };
 
 export const saveDraftImages = async (draft: DraftImageList, files: ReadonlyArray<Blob>) => {
   ensureAllowed(files, draft.images.get().length);
   await restored;
-  const added: Array<DraftImage> = [];
-  try {
-    for (const file of files) added.push(await copyOf(file));
-    await saved.put(added.map(({ id, content }) => ({ id, content, draftId: draft.id })));
-  } catch (error) {
-    for (const { url } of added) URL.revokeObjectURL(url);
-    throw error;
-  }
+  const added = await mapConcurrently(files, COPY_CONCURRENCY, (file) => copyOf(file, draft.id));
+  await saved.put(added);
   open(added);
   return added.map(({ id }) => id);
 };
@@ -106,7 +115,10 @@ export const deleteDraftImages = (ids: ReadonlyArray<string>) => {
   const rest = new Map(opened.get());
   for (const id of ids) {
     const image = rest.get(id);
-    if (image) URL.revokeObjectURL(image.url);
+    if (image) {
+      URL.revokeObjectURL(image.url);
+      URL.revokeObjectURL(image.previewUrl);
+    }
     rest.delete(id);
   }
   if (opened.get()) opened.set(rest);
@@ -119,7 +131,16 @@ export const useDraftImages = ({ images }: DraftImageList) => {
   return ids.length === 0 ? NONE : all && ids.flatMap((id) => all.get(id) ?? []);
 };
 
-export const readDraftImages = async (images: ReadonlyArray<DraftImage>) => {
+const bytesOf = async (image: Blob) => new Uint8Array(await image.arrayBuffer());
+
+export const readDraftImages = async (
+  images: ReadonlyArray<DraftImage>,
+): Promise<ReadonlyArray<PromptImage>> => {
   if (images.length > MAX_PROMPT_IMAGES) throw new Error(TOO_MANY);
-  return Promise.all(images.map(async ({ content }) => new Uint8Array(await content.arrayBuffer())));
+  return Promise.all(
+    images.map(async ({ content, preview }) => ({
+      content: await bytesOf(content),
+      preview: preview ? await bytesOf(preview) : null,
+    })),
+  );
 };

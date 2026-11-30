@@ -36,6 +36,7 @@ import {
 import { Context, Effect, Layer, ManagedRuntime, Stream, Redacted } from "effect";
 import { RpcClient, type RpcClientError } from "effect/rpc";
 import type { EntryTarget, LinkBase, LinkedEntry } from "./refs.ts";
+import { layerScheduler } from "./scheduler.ts";
 import { layerMessagePort } from "./transport.ts";
 
 type HostClient = RpcClient.FromGroup<typeof HostRpcs, RpcClientError.RpcClientError>;
@@ -56,7 +57,7 @@ export const createClient = (ports: PortSources) => {
     Layer.mergeAll(
       Layer.effect(Host)(RpcClient.make(HostRpcs)).pipe(Layer.provide(layerMessagePort(ports.host))),
       Layer.effect(Shell)(RpcClient.make(ShellRpcs)).pipe(Layer.provide(layerMessagePort(ports.shell))),
-    ),
+    ).pipe(Layer.provideMerge(layerScheduler)),
   );
   const host = <A, E>(f: (client: HostClient) => Effect.Effect<A, E>) => runtime.runPromise(Host.use(f));
   const shell = <A, E>(f: (client: ShellClient) => Effect.Effect<A, E>) => runtime.runPromise(Shell.use(f));

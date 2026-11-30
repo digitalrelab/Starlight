@@ -18,7 +18,7 @@ export const ComposerImages = ({ images, onOpen, onRemove }: Props) => (
     className="flex flex-wrap gap-2 px-1 pt-1"
     onMouseDown={(event) => event.preventDefault()}
   >
-    {images.map(({ id, url }, index) => (
+    {images.map(({ id, previewUrl }, index) => (
       <li key={id} className="relative size-16">
         <button
           type="button"
@@ -26,7 +26,13 @@ export const ComposerImages = ({ images, onOpen, onRemove }: Props) => (
           className="block size-full cursor-zoom-in overflow-hidden rounded-md border border-default focus-ring"
           onClick={() => onOpen(id)}
         >
-          <img src={url} alt="" decoding="async" draggable={false} className="size-full object-cover" />
+          <img
+            src={previewUrl}
+            alt=""
+            decoding="async"
+            draggable={false}
+            className="size-full object-cover"
+          />
           <ImageNumber index={index} />
         </button>
         <IconButton

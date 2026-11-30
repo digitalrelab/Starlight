@@ -8,7 +8,7 @@ import {
   type DraftChange,
   type EditedFile,
   type EntryRef,
-  type FileId,
+  filesOf,
   type Hunk,
   imageLabel,
   imagesIn,
@@ -35,6 +35,7 @@ import {
   type SecretValues,
   type SettledChatStatus,
   type StepTitle,
+  type StoredImage,
 } from "@starlight/contracts";
 import {
   Array as Arr,
@@ -182,8 +183,12 @@ const changeOf = (
 
 const textContent = (text: string) => Effect.succeed<AgentContent>({ _tag: "Text", text });
 
-const partsOf = (text: string, images: ReadonlyArray<FileId>): ReadonlyArray<MessagePart> => [
-  ...images.map((file): MessagePart => ({ _tag: "Image", id: file, state: { _tag: "Ready", file } })),
+const partsOf = (text: string, images: ReadonlyArray<StoredImage>): ReadonlyArray<MessagePart> => [
+  ...images.map((image): MessagePart => ({
+    _tag: "Image",
+    id: image.file,
+    state: { _tag: "Ready", ...image },
+  })),
   ...(text === "" ? [] : [{ _tag: "Text" as const, text }]),
 ];
 
@@ -507,9 +512,9 @@ export class Chats extends Context.Service<
       const contentOf = (chatId: ChatId, messages: ReadonlyArray<NewMessage>) =>
         Effect.all(
           messages.flatMap(({ parts }) => [
-            ...imagesIn(parts).flatMap((image, index) => [
+            ...imagesIn(parts).flatMap(({ file }, index) => [
               textContent(`${imageLabel(index)}:`),
-              images.readForAgent(chatId, image),
+              images.readForAgent(chatId, file),
             ]),
             ...parts.flatMap((part) =>
               part._tag === "Text"
@@ -676,9 +681,9 @@ export class Chats extends Context.Service<
           }),
         );
 
-      const compose = Effect.fnUntraced(function* (chatId: ChatId, { text, images: contents }: ChatPrompt) {
-        const added = yield* images.addFromUser(chatId, contents);
-        return { id: yield* ids.next, parts: partsOf(text, added) } satisfies NewMessage;
+      const compose = Effect.fnUntraced(function* (chatId: ChatId, prompt: ChatPrompt) {
+        const added = yield* images.addFromUser(chatId, prompt.images);
+        return { id: yield* ids.next, parts: partsOf(prompt.text, added) } satisfies NewMessage;
       });
 
       const sendNow = Effect.fnUntraced(function* (id: ChatId, message: NewMessage, model: ModelChoice) {
@@ -911,7 +916,7 @@ export class Chats extends Context.Service<
               yield* audit
                 .record({ actor: yield* CurrentActor, action: "RemoveQueuedMessage", target: id })
                 .pipe(Effect.andThen(publishQueue(id)), Effect.ignoreCause({ log: true }));
-              yield* images.remove(id, imagesIn(queued.parts));
+              yield* images.remove(id, imagesIn(queued.parts).flatMap(filesOf));
               return true;
             }).pipe(Effect.uninterruptible),
           ),
