@@ -1,6 +1,6 @@
 import { syntaxTree } from "@codemirror/language";
 import type { EditorState } from "@codemirror/state";
-import { type EditorView, ViewPlugin } from "@codemirror/view";
+import { type EditorView, keymap, ViewPlugin } from "@codemirror/view";
 import type { SyntaxNode } from "@lezer/common";
 import {
   autolinkTextOf,
@@ -10,7 +10,7 @@ import {
   targetOf,
 } from "@starlight/markdown-syntax";
 import { isOnEmbedControls } from "./embeds/index.ts";
-import { hostedLinkAt } from "./hosted-links.ts";
+import { hostedLinkAt, selectedLink } from "./hosted-links.ts";
 
 const FOLLOWING = "data-following-links";
 const URL_OWNERS = new Set(["Link", "Image", "Autolink"]);
@@ -56,7 +56,7 @@ const pointedDestination = (view: EditorView, { target, clientX: x, clientY: y }
 const followed = (view: EditorView, event: MouseEvent) =>
   event.button === 0 && modified(event) ? pointedDestination(view, event) : undefined;
 
-export const followingLinks = (follow: (url: string) => void) =>
+const followingPointer = (follow: (url: string) => void) =>
   ViewPlugin.define((view) => {
     const reveal = (event: KeyboardEvent) => view.dom.toggleAttribute(FOLLOWING, modified(event));
     const conceal = () => view.dom.removeAttribute(FOLLOWING);
@@ -84,3 +84,24 @@ export const followingLinks = (follow: (url: string) => void) =>
       },
     };
   });
+
+const followingKey = (follow: (url: string) => void) =>
+  keymap.of([
+    {
+      key: "Mod-Enter",
+      run: (view) => {
+        for (const selected of view.state.facet(selectedLink)) {
+          const link = selected(view);
+          if (!link) continue;
+          follow(link.url);
+          return true;
+        }
+        return false;
+      },
+    },
+  ]);
+
+export const followingLinks = (follow: (url: string) => void) => [
+  followingPointer(follow),
+  followingKey(follow),
+];

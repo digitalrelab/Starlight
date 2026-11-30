@@ -6,19 +6,24 @@ import {
   type TransactionSpec,
 } from "@codemirror/state";
 import {
+  type Command,
   Decoration,
   type DecorationSet,
+  Direction,
   EditorView,
+  keymap,
   ViewPlugin,
   type ViewUpdate,
   WidgetType,
 } from "@codemirror/view";
+import { caretOf } from "./embeds/lines.ts";
 import {
   createLinkHosts,
   type HostedLink,
   inlineLinkOf,
   type LinkHostRegistry,
   sameLink,
+  selectedLink,
 } from "./hosted-links.ts";
 
 const CHIP = "md-mention";
@@ -143,6 +148,10 @@ export const mentionChips = (recognizes: (url: string) => boolean) => {
       this.view.contentDOM.removeEventListener("click", this.click, true);
     }
 
+    spanning(from: number, to: number) {
+      return this.placed.find((each) => each.from === from && each.to === to);
+    }
+
     pressed(event: MouseEvent) {
       const host = event.target instanceof Element && event.target.closest(`.${CHIP}`);
       if (!host || !plainPress(event) || !this.view.state.facet(EditorView.editable)) return undefined;
@@ -169,5 +178,32 @@ export const mentionChips = (recognizes: (url: string) => boolean) => {
       EditorView.atomicRanges.of((view) => view.plugin(self)?.decorations ?? Decoration.none),
   });
 
-  return { extension: [plugin, hosts.extension], hosts: hosts.store };
+  const enter =
+    (side: Direction): Command =>
+    (view) => {
+      const anchor = caretOf(view.state);
+      if (anchor === undefined) return false;
+      const forward = view.textDirectionAt(anchor) === side;
+      const { head } = view.moveByChar(view.state.selection.main, forward);
+      if (!view.plugin(plugin)?.spanning(Math.min(anchor, head), Math.max(anchor, head))) return false;
+      view.dispatch({ selection: { anchor, head }, scrollIntoView: true, userEvent: "select" });
+      return true;
+    };
+
+  const extension = [
+    plugin,
+    hosts.extension,
+    keymap.of([
+      { key: "ArrowLeft", run: enter(Direction.RTL) },
+      { key: "ArrowRight", run: enter(Direction.LTR) },
+      { mac: "Ctrl-b", run: enter(Direction.RTL) },
+      { mac: "Ctrl-f", run: enter(Direction.LTR) },
+    ]),
+    selectedLink.of((view) => {
+      const { from, to } = view.state.selection.main;
+      return view.plugin(plugin)?.spanning(from, to);
+    }),
+  ];
+
+  return { extension, hosts: hosts.store };
 };

@@ -212,7 +212,7 @@
   cursor: pointer;
 }
 
-.markdown-editor .md-mention[data-selected] > * {
+.markdown-editor .cm-editor:focus-within .md-mention[data-selected] > * {
   @apply ring-2 ring-selected;
 }
 

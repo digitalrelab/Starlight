@@ -1,4 +1,5 @@
 import { type EditorState, Facet } from "@codemirror/state";
+import type { EditorView } from "@codemirror/view";
 import type { SyntaxNode } from "@lezer/common";
 import { destinationOf, linkPartsOf, unescape } from "@starlight/markdown-syntax";
 import { createStore, type ReadableStore } from "@starlight/store";
@@ -17,6 +18,8 @@ interface LinkHost<Link extends HostedLink> {
 export type LinkHosts<Link extends HostedLink = HostedLink> = ReadableStore<ReadonlyArray<LinkHost<Link>>>;
 
 const linkHosts = Facet.define<LinkHosts>();
+
+export const selectedLink = Facet.define<(view: EditorView) => HostedLink | undefined>();
 
 export const hostedLinkAt = (state: EditorState, target: Element) =>
   state
