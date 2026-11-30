@@ -2,6 +2,7 @@ import { syntaxTree } from "@codemirror/language";
 import {
   EditorSelection,
   type EditorState,
+  Prec,
   RangeSetBuilder,
   type SelectionRange,
   type TransactionSpec,
@@ -284,20 +285,29 @@ export const mentionChips = (
       return true;
     };
 
+  const selectedLink = (view: EditorView) => {
+    const placed = chipSpanning(view, view.state.selection.main);
+    return placed && soleLink(placed);
+  };
+
+  const showCard: Command = (view) => {
+    const link = selectedLink(view);
+    if (!card || !link) return false;
+    card.show(view, link, findSelectedChip);
+    return true;
+  };
+
   const extension = [
     plugin,
     hosts.extension,
-    card?.extension ?? [],
+    card ? [card.extension, Prec.highest(keymap.of([{ key: "Enter", run: showCard }]))] : [],
     keymap.of([
       { key: "ArrowLeft", run: selectCrossed(Direction.RTL) },
       { key: "ArrowRight", run: selectCrossed(Direction.LTR) },
       { mac: "Ctrl-b", run: selectCrossed(Direction.RTL) },
       { mac: "Ctrl-f", run: selectCrossed(Direction.LTR) },
     ]),
-    selectedLinks.of((view) => {
-      const placed = chipSpanning(view, view.state.selection.main);
-      return placed && soleLink(placed);
-    }),
+    selectedLinks.of(selectedLink),
   ];
 
   return { extension, hosts: hosts.store, groups: groups.store };
