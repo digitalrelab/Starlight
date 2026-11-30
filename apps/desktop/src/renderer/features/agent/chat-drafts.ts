@@ -7,9 +7,15 @@ import { anyString, defineStored, defineStoredFamily, json } from "#renderer/lib
 import { deleteDraftImages, draftImageIds, type DraftImageList } from "./draft-images.ts";
 import { toSentText } from "./image-references.ts";
 
+interface FailedSend {
+  readonly text: string;
+  readonly imageIds: ReadonlyArray<string>;
+  readonly steer: boolean;
+}
+
 export interface DraftError {
   readonly message: string;
-  readonly retry: { readonly steer: boolean } | null;
+  readonly failedSend?: FailedSend;
 }
 
 export interface ChatDraft extends DraftImageList {
@@ -86,7 +92,7 @@ export const changeDraftLater = (draft: ChatDraft) => {
 
 const isBlank = (text: string) => text.trim() === "";
 
-export const isDraftBlank = ({ text, images }: ChatDraft) => isBlank(text.get()) && images.get().length === 0;
+const isDraftBlank = ({ text, images }: ChatDraft) => isBlank(text.get()) && images.get().length === 0;
 
 export const clearSentStartPick = (draft: ChatDraft) => {
   if (isDraftBlank(draft)) draftStartPick(draft.id).set(null);

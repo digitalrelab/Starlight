@@ -9,7 +9,7 @@ import { useFollowLink } from "#renderer/features/references/use-follow-link.ts"
 import { useMentions } from "#renderer/features/references/use-mentions.tsx";
 import { borderedDropTargetStyle } from "#renderer/lib/drop-target.ts";
 import { useFileDrop } from "#renderer/lib/file-drop.tsx";
-import { changeDraftLater, type ChatDraft, isDraftBlank, returnToDraft } from "./chat-drafts.ts";
+import { changeDraftLater, type ChatDraft, returnToDraft } from "./chat-drafts.ts";
 import { ComposerImages } from "./composer-images.tsx";
 import { ComposerNotice } from "./composer-notice.tsx";
 import { DELIVERY_LABELS, enterDelivery } from "./delivery.ts";
@@ -115,9 +115,8 @@ export const Composer = ({
       .then(() => deleteDraftImages(imageIds))
       .catch((cause: unknown) => {
         changeLater(imageIds, () => {
-          const retry = isDraftBlank(draft) ? { steer } : null;
           returnToDraft(draft, text, imageIds);
-          draft.error.set({ message: messageOf(cause), retry });
+          draft.error.set({ message: messageOf(cause), failedSend: { text, imageIds, steer } });
         });
         requestFocus();
       })
@@ -126,7 +125,8 @@ export const Composer = ({
 
   const submit = (withCommand = false) => send((delivery === "steer") !== withCommand);
 
-  const retry = error?.retry;
+  const failedSend = error?.failedSend;
+  const canRetry = failedSend?.text === text && failedSend.imageIds.join() === imageIds.join();
 
   const dismissError = () => {
     draft.error.set(null);
@@ -146,7 +146,7 @@ export const Composer = ({
           return "";
         })
         .catch((cause: unknown) => {
-          changeLater([], () => draft.error.set({ message: messageOf(cause), retry: null }));
+          changeLater([], () => draft.error.set({ message: messageOf(cause) }));
           return "";
         });
     const addition = queueImageAddition(draft, add);
@@ -241,7 +241,7 @@ export const Composer = ({
       {error ? (
         <ComposerNotice
           message={error.message}
-          onRetry={retry ? () => send(retry.steer) : undefined}
+          onRetry={canRetry ? () => send(failedSend.steer) : undefined}
           onDismiss={dismissError}
         />
       ) : null}
