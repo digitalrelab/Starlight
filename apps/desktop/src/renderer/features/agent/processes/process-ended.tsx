@@ -1,13 +1,12 @@
 import type { MessagePart } from "@starlight/client";
 import { cn } from "@starlight/ui";
-import { use } from "react";
-import { FAILED } from "#renderer/features/agent/status-looks.ts";
+import { useQuery } from "@tanstack/react-query";
 import { StepLine, StepToggle } from "#renderer/features/agent/step-line.tsx";
 import { well } from "#renderer/features/agent/well.ts";
+import { useStarlight } from "#renderer/lib/context.ts";
 import { reveal } from "#renderer/lib/hidden-characters.ts";
-import { ChatProcesses } from "./chat-processes.ts";
-import { PROCESS_ICONS } from "./process-icons.ts";
-import { ProcessLog } from "./process-log.tsx";
+import { processLook } from "./process-look.ts";
+import { Terminal } from "./terminal.tsx";
 
 export type ProcessEndedPart = Extract<MessagePart, { readonly _tag: "ProcessEnded" }>;
 
@@ -32,16 +31,26 @@ interface Props {
 
 export const ProcessEnded = ({ chatId, part }: Props) => {
   const { id, kind, ending } = part;
-  const hasOutput = use(ChatProcesses).some((process) => process.id === id);
+  const { queries } = useStarlight();
+  const { data: output } = useQuery({
+    ...queries.processOutput(chatId, id),
+    enabled: ending._tag !== "Interrupted",
+  });
+  const failure = ending._tag === "Failed" ? ending.message : null;
   const line = (
-    <StepLine look={ending._tag === "Failed" ? FAILED : { icon: PROCESS_ICONS[kind] }}>
+    <StepLine look={processLook(kind, failure !== null)}>
       <span className="truncate">{textOf(part)}</span>
     </StepLine>
   );
-  return hasOutput ? (
+  return output ? (
     <StepToggle id={`process-${id}`} line={line} showsArrowWhenOpen>
-      <div className={cn(well, "mt-2 ml-step-indent flex max-h-80 flex-col px-3 py-2.5")}>
-        <ProcessLog chatId={chatId} id={id} />
+      <div className={cn(well, "mt-2 ml-step-indent flex max-h-80 flex-col")}>
+        <Terminal
+          command={output.command}
+          directory={output.directory}
+          output={output.text}
+          failure={failure}
+        />
       </div>
     </StepToggle>
   ) : (

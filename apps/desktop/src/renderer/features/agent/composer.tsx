@@ -1,9 +1,8 @@
-import { StopIcon } from "@hugeicons-pro/core-solid-rounded";
 import { ArrowUp02Icon } from "@hugeicons-pro/core-stroke-rounded";
 import { type ChatPrompt, imageReferenceKeyOf } from "@starlight/client";
 import { type EditorHandle, MarkdownEditor } from "@starlight/markdown/editor";
 import { useStore } from "@starlight/store";
-import { cn, Icon, IconButton, ScrollArea } from "@starlight/ui";
+import { cn, IconButton, ScrollArea } from "@starlight/ui";
 import { type ReactNode, type Ref, useImperativeHandle, useRef, useState, useTransition } from "react";
 import { useFollowLink } from "#renderer/features/references/use-follow-link.ts";
 import { useMentions } from "#renderer/features/references/use-mentions.tsx";
@@ -16,9 +15,9 @@ import { DELIVERY_LABELS, enterDelivery } from "./delivery.ts";
 import { DraftImageViewer } from "./draft-image-viewer.tsx";
 import { deleteDraftImages, readDraftImages, saveDraftImages, useDraftImages } from "./draft-images.ts";
 import { referencesTo, toSentText, withoutReferencesTo } from "./image-references.ts";
+import { STOP_GLYPH } from "./stop-glyph.tsx";
 import { useImageReferences } from "./use-image-references.tsx";
 
-const STOP_ICON_SIZE = 12;
 const STOP_SHORTCUT = ["Escape"];
 
 const messageOf = (cause: unknown) => (cause instanceof Error ? cause.message : String(cause));
@@ -177,7 +176,7 @@ export const Composer = ({
           {onStop ? (
             <IconButton
               type="button"
-              icon={<Icon icon={StopIcon} size={STOP_ICON_SIZE} />}
+              icon={STOP_GLYPH}
               label="Stop"
               shortcut={STOP_SHORTCUT}
               className="bg-danger text-danger highlighted:bg-danger-hovered not-aria-pressed:highlighted:text-danger"

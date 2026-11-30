@@ -29,6 +29,8 @@ export const ProcessEnded = Schema.TaggedStruct("ProcessEnded", {
 export type ProcessEnded = typeof ProcessEnded.Type;
 
 export const ProcessOutput = Schema.Struct({
+  command: Schema.String,
+  directory: Schema.String,
   text: Schema.String,
   live: Schema.Boolean,
 });

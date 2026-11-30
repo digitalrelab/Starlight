@@ -1,7 +1,4 @@
 import type { AgentProcess } from "@starlight/client";
-import { createContext } from "react";
-
-export const ChatProcesses = createContext<ReadonlyArray<AgentProcess>>([]);
 
 const isLive = ({ status: { _tag } }: AgentProcess) => _tag === "Running" || _tag === "Stopping";
 

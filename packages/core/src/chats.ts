@@ -1108,7 +1108,9 @@ export class Chats extends Context.Service<
         processOutput: (id, processId) =>
           Effect.sync(() => {
             const found = processes.find(id, processId);
-            return found ? { text: found.output().text, live: found.isLive } : null;
+            if (!found) return null;
+            const { command, directory, isLive, output } = found;
+            return { command, directory, text: output().text, live: isLive };
           }),
         hasRunningProcesses: (ids) => Effect.sync(() => ids.some(processes.hasRunning)),
         rename: Effect.fn("Chats.rename")((id, title) =>

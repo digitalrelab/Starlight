@@ -336,7 +336,7 @@ const createQueries = (client: StarlightClient) => ({
     queryOptions({
       queryKey: [...chatKey, chatId, "processOutput", processId],
       queryFn: () => client.chats.processOutput(chatId, processId),
-      gcTime: 0,
+      staleTime: 0,
       refetchInterval: ({ state: { data } }) =>
         data === undefined || data?.live ? PROCESS_OUTPUT_INTERVAL_MS : false,
     }),
