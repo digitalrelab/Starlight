@@ -27,10 +27,10 @@ interface ToolUse {
 
 const startedEventOf = (
   { id, name, input }: ToolUse,
-  subagent: string | undefined,
+  subagentId: string | undefined,
   workspace: Option.Option<AgentWorkspace>,
 ): AgentTurnEvent => {
-  const step = { id, ...startedBy(subagent) };
+  const step = { id, ...startedBy(subagentId) };
   const lookup = webLookupOf(name, input);
   if (Option.isSome(lookup)) return { _tag: "WebLookupStarted", ...step, lookup: lookup.value };
   const action = Option.flatMap(workspace, ({ directory }) => actionOf(name, input, directory));
@@ -61,7 +61,7 @@ const toEvents = (
     return Stream.succeed({ _tag: "SessionOpened", session: message.session_id });
   }
   if (message.type === "system" && message.subtype === "task_started") {
-    if (message.task_type !== SUBAGENT_TASK) return Stream.empty;
+    if (message.task_type !== SUBAGENT_TASK || message.skip_transcript) return Stream.empty;
     return Stream.succeed({
       _tag: "SubagentStarted",
       id: SubagentId.make(message.task_id),

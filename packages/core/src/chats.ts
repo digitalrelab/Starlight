@@ -1,6 +1,7 @@
 import {
   type AgentAccess,
   type AgentAction,
+  type AgentActionKind,
   type AgentProviderId,
   applyDraftChanges,
   type ChatMessage,
@@ -72,6 +73,7 @@ import {
   IdGenerator,
   type NewMessage,
   type ReadyChat,
+  type StartedStep,
   type StoredChat,
 } from "./ports.ts";
 import { Approvals } from "./agent-access/approvals.ts";
@@ -143,6 +145,13 @@ const withUnsavedNotice = (reply: ChatMessage): ChatMessage => ({
   parts: [...reply.parts, { _tag: "Failed", message: UNSAVED }],
 });
 
+const toolStarted = (step: StartedStep, title: StepTitle, action: AgentActionKind): DraftChange => ({
+  _tag: "ToolStarted",
+  ...Struct.pick(step, ["id", "startedBy"]),
+  title,
+  action,
+});
+
 const changeOf = (
   event: Exclude<AgentTurnEvent, { readonly _tag: "SessionOpened" | "ImageGenerated" | "MessageReceived" }>,
   toolkit: AgentToolkit,
@@ -151,31 +160,16 @@ const changeOf = (
 ): Effect.Effect<DraftChange | null> => {
   switch (event._tag) {
     case "ActionStarted":
-      return Effect.map(titleOf(event.action), (title) => ({
-        _tag: "ToolStarted",
-        ...Struct.pick(event, ["id", "startedBy"]),
-        title,
-        action: event.action._tag,
-      }));
+      return Effect.map(titleOf(event.action), (title) => toolStarted(event, title, event.action._tag));
     case "ToolStarted":
       return Effect.map(toolkit.step(event.name, event.input), (step) => {
         if (!step) return null;
         return step._tag === "Page"
           ? { _tag: "PageStarted", id: event.id, title: step.title }
-          : {
-              _tag: "ToolStarted",
-              ...Struct.pick(event, ["id", "startedBy"]),
-              title: step.title,
-              action: step.action,
-            };
+          : toolStarted(event, step.title, step.action);
       });
     case "WebLookupStarted":
-      return Effect.succeed({
-        _tag: "ToolStarted",
-        ...Struct.pick(event, ["id", "startedBy"]),
-        title: webLookupTitle(event.lookup),
-        action: "Web",
-      });
+      return Effect.succeed(toolStarted(event, webLookupTitle(event.lookup), "Web"));
     case "WebLookupFinished":
       return Effect.succeed({
         _tag: "ToolFinished",

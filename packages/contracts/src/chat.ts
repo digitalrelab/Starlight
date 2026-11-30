@@ -126,7 +126,7 @@ const LegacyStepTitle = Schema.String;
 
 const startedBy = Schema.optionalKey(SubagentId);
 
-const Subagent = Schema.Struct({ id: SubagentId, title: Schema.String, startedBy });
+const subagent = { id: SubagentId, title: Schema.String, startedBy };
 
 export const SubagentOutcome = Schema.Literals(["done", "failed", "stopped"]);
 export type SubagentOutcome = typeof SubagentOutcome.Type;
@@ -143,7 +143,7 @@ export const MessagePart = Schema.Union([
     startedBy,
   }),
   Schema.TaggedStruct("Subagent", {
-    ...Subagent.fields,
+    ...subagent,
     status: Schema.Literals(["running", ...SubagentOutcome.literals]),
   }),
   Schema.TaggedStruct("Image", { id: Schema.String, state: ImageState }),
@@ -192,7 +192,7 @@ export const DraftChange = Schema.Union([
     title: Schema.optionalKey(StepTitle),
     edits: Schema.optionalKey(Schema.Array(EditedFile)),
   }),
-  Schema.TaggedStruct("SubagentStarted", Subagent.fields),
+  Schema.TaggedStruct("SubagentStarted", subagent),
   Schema.TaggedStruct("SubagentFinished", { id: SubagentId, outcome: SubagentOutcome }),
   Schema.TaggedStruct("ImageStarted", { id: Schema.String }),
   Schema.TaggedStruct("ImageFinished", { id: Schema.String, state: ImageState }),

@@ -691,7 +691,7 @@ export type WebLookup =
   | { readonly _tag: "Search"; readonly queries: ReadonlyArray<string> }
   | { readonly _tag: "Page"; readonly url: string };
 
-interface StartedStep {
+export interface StartedStep {
   readonly id: string;
   readonly startedBy?: SubagentId;
 }
