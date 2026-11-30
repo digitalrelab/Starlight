@@ -1,5 +1,4 @@
 import type { ChatSummary } from "@starlight/client";
-import { useParams, useSearch } from "@tanstack/react-router";
 import type { DraftChat } from "#renderer/features/agent/chat-drafts.ts";
 
 interface ItemBase {
@@ -30,9 +29,3 @@ export const toChatItems = (
     draft,
   })),
 ];
-
-export const useOpenChatItemId = () => {
-  const { chatId } = useParams({ strict: false });
-  const draft = useSearch({ strict: false, select: (search) => search.draft });
-  return chatId ?? draft;
-};

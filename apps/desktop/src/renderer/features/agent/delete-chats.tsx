@@ -3,14 +3,14 @@ import { ConfirmDialog, toastFailure } from "@starlight/ui";
 import { useMutation } from "@tanstack/react-query";
 import { useNavigate, useParams } from "@tanstack/react-router";
 import { createContext, type ReactNode, use, useState } from "react";
-import { deleteChatDraft, discardDraftChat } from "#renderer/features/agent/chat-drafts.ts";
-import { formatChats } from "#renderer/features/agent/format-chats.ts";
 import { newChatLink } from "#renderer/features/navigation/chat-links.ts";
 import { useCopyDeletion } from "#renderer/features/worktrees/use-copy-deletion.ts";
 import { useToastKeptCopies } from "#renderer/features/worktrees/use-toast-kept-copies.ts";
 import { useStarlight } from "#renderer/lib/context.ts";
 import { formatCount } from "#renderer/lib/format.ts";
-import { useOpenChatItemId } from "./chat-items.ts";
+import { deleteChatDraft, discardDraftChat } from "./chat-drafts.ts";
+import { formatChats } from "./format-chats.ts";
+import { useOpenChatOrDraftId } from "./use-open-chat-or-draft-id.ts";
 
 interface Deletion {
   readonly title?: string;
@@ -37,7 +37,7 @@ const DeleteChatsDialog = ({ title, chats, drafts, onClose }: Props) => {
   const { mutations } = useStarlight();
   const navigate = useNavigate();
   const { projectId } = useParams({ strict: false });
-  const openId = useOpenChatItemId();
+  const openId = useOpenChatOrDraftId();
   const toastKept = useToastKeptCopies();
   const remove = useMutation({
     ...mutations.deleteChats(),

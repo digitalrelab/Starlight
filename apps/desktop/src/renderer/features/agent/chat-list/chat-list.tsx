@@ -4,14 +4,15 @@ import { isEditable, Menu, NavHeading } from "@starlight/ui";
 import { useRouter } from "@tanstack/react-router";
 import { type KeyboardEvent, memo, useEffect, useLayoutEffect, useState } from "react";
 import type { DraftChat } from "#renderer/features/agent/chat-drafts.ts";
+import { useConfirmDeleteChats } from "#renderer/features/agent/delete-chats.tsx";
+import { useOpenChatOrDraftId } from "#renderer/features/agent/use-open-chat-or-draft-id.ts";
 import { formatAge, MINUTE_MS } from "#renderer/lib/format.ts";
 import { isDeleteKey } from "#renderer/lib/list-keys.ts";
 import { createSelection, onSelectionKey } from "#renderer/lib/selection.ts";
 import { useLatest } from "#renderer/lib/use-latest.ts";
 import { useNow } from "#renderer/lib/use-now.ts";
 import { ChatItem } from "./chat-item.tsx";
-import { type ChatListItem, useOpenChatItemId } from "./chat-items.ts";
-import { useConfirmDeleteChats } from "./delete-chats.tsx";
+import type { ChatListItem } from "./chat-items.ts";
 import { DraftChatItem } from "./draft-chat-item.tsx";
 import { type RowActions, type RowSelectionOptions, useRowSelection } from "./row-selection.tsx";
 import { useHeldOrder } from "./use-held-order.ts";
@@ -57,7 +58,7 @@ export const ChatList = ({ viewport, items: latest }: Props) => {
   const { items, onPointerOver } = useHeldOrder(latest, selection);
   const now = useNow(MINUTE_MS);
   const confirmDeleteChats = useConfirmDeleteChats();
-  const openId = useOpenChatItemId();
+  const openId = useOpenChatOrDraftId();
   const ids = items.map(({ id }) => id);
   useLayoutEffect(() => selection.setItems(ids), [selection, ids]);
 

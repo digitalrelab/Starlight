@@ -2,7 +2,7 @@ import { Delete02Icon, PencilEdit02Icon } from "@hugeicons-pro/core-stroke-round
 import { type Chat, chatReference } from "@starlight/client";
 import { Menu } from "@starlight/ui";
 import { FavoriteMenuItem } from "#renderer/features/favorites/favorite-controls.tsx";
-import { useConfirmDeleteChats } from "./chat-list/delete-chats.tsx";
+import { useConfirmDeleteChats } from "./delete-chats.tsx";
 
 interface Props {
   readonly chat: Chat;
