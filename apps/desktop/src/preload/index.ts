@@ -1,6 +1,11 @@
-import { ipcRenderer, webFrame } from "electron";
+import { contextBridge, ipcRenderer, webFrame, webUtils } from "electron";
+import type { Bridge } from "#shared/bridge.ts";
 import { Channel } from "#shared/channels.ts";
 import { PAGE_COMMANDS } from "#shared/page-commands.ts";
+
+const bridge: Bridge = { pathOf: (file) => webUtils.getPathForFile(file) };
+
+contextBridge.exposeInMainWorld("starlight", bridge);
 
 window.addEventListener("message", (event) => {
   if (event.source !== window) return;

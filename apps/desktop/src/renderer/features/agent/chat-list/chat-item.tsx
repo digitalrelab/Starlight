@@ -11,7 +11,7 @@ import { chatLink } from "#renderer/features/navigation/chat-links.ts";
 import { providerAppearance } from "#renderer/features/providers/provider-appearance.ts";
 import { useModelName } from "#renderer/features/providers/use-model-name.ts";
 import { pullRequestDetail } from "#renderer/features/pull-requests/pull-request-detail.tsx";
-import { headLabel } from "#renderer/features/repositories/head-label.ts";
+import { headName } from "#renderer/features/repositories/head.ts";
 import { ChatGlyph } from "./chat-glyph.tsx";
 import { chatPlace } from "./chat-place.ts";
 import { ROW_ICON_SIZE, RowDetail } from "./row-detail.tsx";
@@ -27,7 +27,7 @@ interface Props {
 }
 
 export const ChatItem = ({ chat, age, idleIcon, repositoryName, pullRequest, rowSelection }: Props) => {
-  const { id, title } = chat;
+  const { id, title, head } = chat;
   const [renaming, setRenaming] = useState(false);
   const row = useRef<HTMLAnchorElement>(null);
   const open = useParams({ strict: false, select: ({ chatId }) => chatId === id });
@@ -62,7 +62,7 @@ export const ChatItem = ({ chat, age, idleIcon, repositoryName, pullRequest, row
     );
   }
 
-  const items = <ChatMenuItems chat={chat} pullRequest={pullRequest} onRename={() => setRenaming(true)} />;
+  const items = <ChatMenuItems chat={chat} onRename={() => setRenaming(true)} />;
 
   return (
     <NavItem
@@ -79,7 +79,7 @@ export const ChatItem = ({ chat, age, idleIcon, repositoryName, pullRequest, row
           </span>
         ) : null
       }
-      title={[title, headLabel(chat), modelName].filter(Boolean).join("\n")}
+      title={[title, head && headName(head), modelName].filter(Boolean).join("\n")}
     >
       {isUnseen(status) ? <strong className="font-semibold">{title}</strong> : title}
     </NavItem>
