@@ -2,6 +2,7 @@ import { BubbleChatIcon } from "@hugeicons-pro/core-stroke-rounded";
 import { groupMentions, type ReferenceMatch, referenceUrl } from "@starlight/client";
 import {
   type ActiveTrigger,
+  createMentionCard,
   insertLink,
   mentionChips,
   type TriggerSource,
@@ -12,6 +13,7 @@ import { useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
 import { hiddenFiles } from "#renderer/features/files/hidden-files.ts";
 import { useStarlight } from "#renderer/lib/context.ts";
+import { MentionCard } from "./mention-card.tsx";
 import { MentionGroup } from "./mention-group.tsx";
 import { referenceLinks } from "./reference-link.tsx";
 import {
@@ -73,11 +75,12 @@ interface MentionOptions {
   readonly linkedProjectId?: string | null;
   readonly pinned?: ReadonlyArray<MentionChoice> | undefined;
   readonly grouped?: boolean;
+  readonly onOpen?: (url: string) => void;
 }
 
 export const useMentions = (
   scope: ReferenceScope,
-  { linkedProjectId = null, pinned = NONE, grouped = false }: MentionOptions = {},
+  { linkedProjectId = null, pinned = NONE, grouped = false, onOpen }: MentionOptions = {},
 ) => {
   const queryClient = useQueryClient();
   const { queries } = useStarlight();
@@ -91,7 +94,10 @@ export const useMentions = (
   }));
   const trigger = useTrigger(source);
   const links = referenceLinks(linkedProjectId);
-  const [chips] = useState(() => mentionChips(links.recognizes, grouped ? groupMentions : undefined));
+  const [card] = useState(() => (onOpen ? createMentionCard() : undefined));
+  const [chips] = useState(() =>
+    mentionChips(links.recognizes, { groupLinks: grouped ? groupMentions : undefined, card }),
+  );
   const [extension] = useState(() => [trigger.extension, chips.extension]);
   return {
     extension,
@@ -107,6 +113,7 @@ export const useMentions = (
             <MentionGroup links={group.links} renderLink={links.render} onRemove={group.remove} />
           )}
         />
+        {card && onOpen ? <MentionCard store={card.store} onOpen={onOpen} /> : null}
       </>
     ),
   };

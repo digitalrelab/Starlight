@@ -7,12 +7,10 @@ import {
   listBody,
   listGroupLabel,
   listItem,
-  listPopup,
-  OpenPopup,
   ScrollArea,
 } from "@starlight/ui";
 import { type ReactElement, type ReactNode, useLayoutEffect } from "react";
-import { createPortal } from "react-dom";
+import { EditorPopup } from "./editor-popup.tsx";
 
 export interface TriggerOption {
   readonly key: string;
@@ -45,15 +43,13 @@ export const TriggerMenu = <Choice extends TriggerOption>({
     if (unmatched) active.dismiss();
     else if (!resolved) active.resolve(choices);
   }, [unmatched, resolved, active, choices]);
-  const host = active.host();
-  if (host === undefined || choices.length === 0) return null;
+  if (choices.length === 0) return null;
   const groups = Map.groupBy(
     choices.map((choice, index) => ({ choice, index })),
     ({ choice }) => choice.group,
   );
-  return createPortal(
-    <div className={listPopup}>
-      <OpenPopup close={active.dismiss} />
+  return (
+    <EditorPopup popup={active}>
       <ScrollArea className="max-h-80">
         <div role="listbox" className={listBody}>
           {[...groups].map(([group, options]) => (
@@ -84,8 +80,7 @@ export const TriggerMenu = <Choice extends TriggerOption>({
           ))}
         </div>
       </ScrollArea>
-    </div>,
-    host,
+    </EditorPopup>
   );
 };
 

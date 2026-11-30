@@ -3,23 +3,16 @@ import { type EntryRef, type LinkTarget, linkTargetOf } from "@starlight/client"
 import type { RenderLink } from "@starlight/markdown";
 import { Icon } from "@starlight/ui";
 import { useQuery } from "@tanstack/react-query";
-import { type ReactNode, use } from "react";
-import { chatLink } from "#renderer/features/navigation/chat-links.ts";
+import type { ReactNode } from "react";
 import { EntryIcon } from "#renderer/features/files/entry-icon.tsx";
-import { itemKindOf } from "#renderer/features/files/kind-icon.tsx";
 import { useStarlight } from "#renderer/lib/context.ts";
 import { Chip, CHIP_ICON_SIZE } from "./chip.tsx";
-import { EntryLinkContext } from "./entry-link-context.ts";
 import { useOpenEntry } from "./use-follow-link.ts";
-
-const MISSING = "No longer exists";
+import { MISSING, useChatReference, useEntryReference } from "./use-reference.ts";
 
 const EntryChip = ({ entry, label }: { readonly entry: EntryRef; readonly label: ReactNode }) => {
-  const { queries } = useStarlight();
-  const { data: located, isError } = useQuery(queries.locatedEntry(entry));
+  const { icon, link, unresolved } = useEntryReference(entry);
   const open = useOpenEntry();
-  const linkOf = use(EntryLinkContext);
-  const link = located && linkOf(located);
   return (
     <Chip
       onClick={
@@ -29,16 +22,10 @@ const EntryChip = ({ entry, label }: { readonly entry: EntryRef; readonly label:
           void open(entry);
         })
       }
-      icon={
-        <EntryIcon
-          kind={located ? itemKindOf(located.entry) : "other"}
-          token={located?.token ?? null}
-          size={CHIP_ICON_SIZE}
-        />
-      }
+      icon={<EntryIcon {...icon} size={CHIP_ICON_SIZE} />}
       label={label}
       link={link}
-      unresolved={isError ? MISSING : located?.location === null ? "Not in a project" : undefined}
+      unresolved={unresolved}
     />
   );
 };
@@ -66,17 +53,13 @@ const PathChip = ({
 };
 
 const ChatChip = ({ id, label }: { readonly id: string; readonly label: ReactNode }) => {
-  const { queries } = useStarlight();
-  const { data: chat, isSuccess } = useQuery({
-    ...queries.chats(),
-    select: (chats) => chats.find((candidate) => candidate.id === id),
-  });
+  const { link, unresolved } = useChatReference(id);
   return (
     <Chip
       icon={<Icon icon={BubbleChatIcon} size={CHIP_ICON_SIZE} className="text-subtle" />}
       label={label}
-      link={chat && chatLink(chat)}
-      unresolved={isSuccess && !chat ? MISSING : undefined}
+      link={link}
+      unresolved={unresolved}
     />
   );
 };
