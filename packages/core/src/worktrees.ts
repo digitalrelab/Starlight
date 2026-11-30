@@ -6,6 +6,7 @@ import {
   type ProjectId,
   type ProjectNotFound,
   type RepositoryId,
+  shortBranchName,
   type WorktreeOptions,
 } from "@starlight/contracts";
 import { Context, Effect, Layer, Option } from "effect";
@@ -213,7 +214,7 @@ export class Worktrees extends Context.Service<
             if (Option.isNone(opened)) return;
             const { driver, repository, allowed } = opened.value;
             const named = branchFor(name);
-            const names = [named, `${named}-${branch.slice(BRANCH_PREFIX.length)}`];
+            const names = [named, `${named}-${shortBranchName(branch)}`];
             yield* exclusively(
               repository.id,
               Effect.gen(function* () {

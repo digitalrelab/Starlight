@@ -13,10 +13,8 @@ import { useModelName } from "#renderer/features/providers/use-model-name.ts";
 import { windowFocus } from "#renderer/lib/window.ts";
 import { ChatGlyph } from "./chat-glyph.tsx";
 import { chatPlace } from "./chat-place.ts";
-import { RowDetail } from "./row-detail.tsx";
+import { ROW_ICON_SIZE, RowDetail } from "./row-detail.tsx";
 import type { RowSelection } from "./row-selection.tsx";
-
-const PROVIDER_ICON_SIZE = 12;
 
 interface Props {
   readonly chat: ChatSummary;
@@ -37,19 +35,17 @@ export const ChatItem = ({ chat, age, idleIcon, repositoryName, rowSelection }: 
   const modelName = useModelName(chat);
 
   const glyph = <ChatGlyph status={status} drafted={drafted} idleIcon={idleIcon} />;
-  const provider = <Icon icon={providerAppearance(chat.provider).icon} size={PROVIDER_ICON_SIZE} />;
+  const provider = (
+    <Icon icon={providerAppearance(chat.provider).icon} size={ROW_ICON_SIZE} className="text-subtlest" />
+  );
   const detail =
     repositoryName === undefined ? undefined : (
       <RowDetail {...chatPlace(chat, repositoryName)}>
         {glyph}
-        <span className="text-subtlest">{provider}</span>
+        {provider}
       </RowDetail>
     );
-  const layout = {
-    icon: idleIcon ? glyph : undefined,
-    mark: idleIcon || detail ? undefined : glyph,
-    detail,
-  };
+  const layout = detail ? { detail } : idleIcon ? { icon: glyph } : { mark: glyph };
 
   if (renaming) {
     return (

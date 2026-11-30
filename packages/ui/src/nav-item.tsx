@@ -69,9 +69,7 @@ const NavItemControl = ({
                   </span>
                 ) : null}
               </span>
-              {detail ? (
-                <span className="flex h-4 items-center gap-1 text-xs text-subtle">{detail}</span>
-              ) : null}
+              {detail ? <span className="flex items-center gap-1 text-xs text-subtle">{detail}</span> : null}
             </span>
           </>
         ),

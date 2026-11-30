@@ -20,13 +20,13 @@ export const ProjectChats = ({ projectId, viewport }: Props) => {
   });
   const { isFavorite } = useFavorites(projectId);
   const drafts = useDraftChats();
-  const { data: repository, isPending } = useOnlyRepository(projectId);
+  const { data: repository, isFetched } = useOnlyRepository(projectId);
   const items = toChatItems(
     chats.filter(({ id }) => !isFavorite(chatReference(id))),
     drafts.filter((draft) => draft.projectId === projectId),
   );
 
-  return isPending ? null : (
+  return isFetched ? (
     <ChatList key={projectId} viewport={viewport} items={items} repositoryName={repository?.name} />
-  );
+  ) : null;
 };
