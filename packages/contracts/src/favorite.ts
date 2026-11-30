@@ -1,6 +1,6 @@
 import { Schema } from "effect";
 import { ChatId, ChatNotFound } from "./chat.ts";
-import { EntryKind } from "./entry.ts";
+import { Crumb, EntryKind } from "./entry.ts";
 import { EntryError } from "./errors.ts";
 import { EntryRef } from "./ids.ts";
 import { EntryLocation } from "./location.ts";
@@ -11,6 +11,7 @@ export const Favorite = Schema.Union([
     name: Schema.String,
     kind: EntryKind,
     location: EntryLocation,
+    trail: Schema.Array(Crumb),
     missing: Schema.Boolean,
   }),
   Schema.TaggedStruct("Chat", { id: ChatId }),

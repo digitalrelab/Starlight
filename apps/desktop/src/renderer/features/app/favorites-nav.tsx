@@ -7,6 +7,7 @@ import { ChatItem } from "#renderer/features/agent/chat-list/chat-item.tsx";
 import { folderNameOf } from "#renderer/features/navigation/folder-names.ts";
 import { locationLink } from "#renderer/features/navigation/entry-links.ts";
 import { itemKindOf, KindIcon } from "#renderer/features/files/kind-icon.tsx";
+import { AskAgentMenuItem } from "#renderer/features/entry-actions/ask-agent.tsx";
 import { FavoriteMenuItem } from "#renderer/features/favorites/favorite-controls.tsx";
 import { useBrowsedFavorite, useFavorites } from "#renderer/features/favorites/favorites.ts";
 import { useStarlight } from "#renderer/lib/context.ts";
@@ -28,7 +29,18 @@ const EntryItem = ({ project, favorite, current }: EntryItemProps) => {
       icon={<KindIcon kind={itemKindOf(favorite)} />}
       menu={{
         label: "Favorite actions",
-        items: <FavoriteMenuItem projectId={project.id} target={entryReference(ref)} />,
+        items: (
+          <>
+            <FavoriteMenuItem projectId={project.id} target={entryReference(ref)} />
+            {missing ? null : (
+              <AskAgentMenuItem
+                projectId={project.id}
+                trailOf={({ trail }) => trail}
+                readEntries={() => [favorite]}
+              />
+            )}
+          </>
+        ),
       }}
       {...destination}
     >

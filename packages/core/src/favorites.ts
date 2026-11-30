@@ -26,7 +26,7 @@ import {
   type SourceIdentity,
   type StoredFavorite,
 } from "./ports.ts";
-import { locationIn, ownerOf, Projects, statIfExists } from "./projects.ts";
+import { locationIn, ownerOf, Projects, statIfExists, trailAbove } from "./projects.ts";
 import { SourceWatch } from "./source-watch.ts";
 
 const DISK_TIMEOUT: Duration.Input = "1 second";
@@ -86,12 +86,14 @@ export class Favorites extends Context.Service<
         const driver = yield* projects.driverFor(ref.source);
         const found = yield* refresh(driver, favorite);
         const { kind } = found ?? favorite;
+        const owner = ownerOf([project], driver, ref);
         return {
           _tag: "Entry",
           ref,
           name: nameOf(project, driver, ref),
           kind,
           location: locationIn(project, driver, { ref, kind }),
+          trail: owner ? trailAbove(owner, driver, ref) : [],
           missing: found === null,
         };
       });

@@ -1,21 +1,24 @@
 import { Navigation03Icon } from "@hugeicons-pro/core-stroke-rounded";
-import type { Entry } from "@starlight/client";
+import type { Crumb } from "@starlight/client";
 import { Menu } from "@starlight/ui";
 import { useQuery } from "@tanstack/react-query";
 import { createContext, use } from "react";
-import type { TrailOf } from "#renderer/features/files/contents.ts";
 import { entryMention } from "#renderer/features/references/entry-mention.ts";
 import { useStarlight } from "#renderer/lib/context.ts";
 
 export const AskAgentContext = createContext<((projectId: string, text: string) => void) | null>(null);
 
-interface Props {
+interface Props<Mentioned extends Crumb> {
   readonly projectId: string;
-  readonly trailOf: TrailOf;
-  readonly readEntries: () => ReadonlyArray<Entry>;
+  readonly trailOf: (entry: Mentioned) => ReadonlyArray<Crumb>;
+  readonly readEntries: () => ReadonlyArray<Mentioned>;
 }
 
-export const AskAgentMenuItem = ({ projectId, trailOf, readEntries }: Props) => {
+export const AskAgentMenuItem = <Mentioned extends Crumb>({
+  projectId,
+  trailOf,
+  readEntries,
+}: Props<Mentioned>) => {
   const { queries } = useStarlight();
   const { data: project } = useQuery(queries.project(projectId));
   const askAgent = use(AskAgentContext);
