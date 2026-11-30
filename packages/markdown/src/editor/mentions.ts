@@ -161,7 +161,7 @@ export const mentionChips = (recognizes: (url: string) => boolean, grouped = fal
   const hosts = createLinkHosts<HostedLink>();
   const groups = createHosts<MentionGroup>();
 
-  const groupIn = (
+  const toGroup = (
     element: HTMLElement,
     links: ReadonlyArray<HostedLink>,
     view: EditorView,
@@ -185,8 +185,8 @@ export const mentionChips = (recognizes: (url: string) => boolean, grouped = fal
   const group: ChipKind<ReadonlyArray<HostedLink>> = {
     className: `${CHIP} ${GROUP}`,
     same: sameLinks,
-    mount: (element, links, view) => groups.mount(element, groupIn(element, links, view)),
-    update: (element, links, view) => groups.update(element, groupIn(element, links, view)),
+    mount: (element, links, view) => groups.mount(element, toGroup(element, links, view)),
+    update: (element, links, view) => groups.update(element, toGroup(element, links, view)),
     unmount: groups.unmount,
   };
 

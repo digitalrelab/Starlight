@@ -4,7 +4,11 @@ import { createContext, type MouseEvent, type ReactNode, use } from "react";
 
 export const CHIP_ICON_SIZE = 14;
 
-export const ChipLook = createContext<"chip" | "row">("chip");
+interface ChipList {
+  readonly onOpen: () => void;
+}
+
+export const ChipListContext = createContext<ChipList | null>(null);
 
 const LOOKS = {
   chip: {
@@ -30,19 +34,26 @@ export interface ChipProps {
 }
 
 export const Chip = ({ icon, label, link, unresolved, onClick }: ChipProps) => {
-  const look = use(ChipLook);
-  const style = LOOKS[look];
+  const list = use(ChipListContext);
+  const style = list ? LOOKS.row : LOOKS.chip;
   const props = {
     title: unresolved,
     className: cn(style.base, unresolved ? style.unresolved : style.resolved),
-    onClick,
     children: (
       <>
         {icon}
-        {look === "row" ? <span className="truncate">{label}</span> : label}
+        {list ? <span className="truncate">{label}</span> : label}
       </>
     ),
   };
-  if (link) return <Link {...link} {...props} />;
-  return onClick ? <button type="button" {...props} /> : <span {...props} />;
+  if (!link && !onClick) return <span {...props} />;
+  const open = (event: MouseEvent) => {
+    onClick?.(event);
+    list?.onOpen();
+  };
+  return link ? (
+    <Link {...link} {...props} onClick={open} />
+  ) : (
+    <button type="button" {...props} onClick={open} />
+  );
 };

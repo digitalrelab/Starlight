@@ -2,9 +2,9 @@ import { Cancel01Icon, Files01Icon } from "@hugeicons-pro/core-stroke-rounded";
 import type { LinkGroups, RenderedLink, RenderLink } from "@starlight/markdown";
 import { Icon, IconButton, Popover, PopoverContent, PopoverTrigger, ScrollArea } from "@starlight/ui";
 import { useVirtualizer } from "@tanstack/react-virtual";
-import { useRef, useState } from "react";
+import { useId, useRef, useState } from "react";
 import { formatItems } from "#renderer/lib/format.ts";
-import { CHIP_ICON_SIZE, ChipLook, chipStyle } from "./chip.tsx";
+import { CHIP_ICON_SIZE, ChipListContext, chipStyle } from "./chip.tsx";
 import { referenceLinks } from "./reference-link.tsx";
 
 const ROW_HEIGHT = 32;
@@ -15,11 +15,8 @@ interface Props {
   readonly onRemove?: (index: number) => void;
 }
 
-interface RowsProps extends Props {
-  readonly onOpen: () => void;
-}
-
-const Rows = ({ links, renderLink, onRemove, onOpen }: RowsProps) => {
+const Rows = ({ links, renderLink, onRemove }: Props) => {
+  const id = useId();
   const viewport = useRef<HTMLDivElement>(null);
   const virtualizer = useVirtualizer({
     count: links.length,
@@ -32,6 +29,8 @@ const Rows = ({ links, renderLink, onRemove, onOpen }: RowsProps) => {
       <div role="list" className="relative" style={{ height: virtualizer.getTotalSize() }}>
         {virtualizer.getVirtualItems().map(({ index, key, start }) => {
           const link = links[index];
+          const linkId = `${id}-link-${index}`;
+          const removeId = `${id}-remove-${index}`;
           return link ? (
             <div
               key={key}
@@ -41,15 +40,17 @@ const Rows = ({ links, renderLink, onRemove, onOpen }: RowsProps) => {
               className="absolute inset-x-0 top-0 flex items-center gap-1"
               style={{ height: ROW_HEIGHT, transform: `translateY(${start}px)` }}
             >
-              <div className="flex min-w-0 flex-1 self-stretch" onClick={onOpen}>
+              <div id={linkId} className="flex min-w-0 flex-1 self-stretch">
                 {renderLink(link)}
               </div>
               {onRemove ? (
                 <IconButton
+                  id={removeId}
                   type="button"
                   size="sm"
                   icon={Cancel01Icon}
                   label="Remove"
+                  aria-labelledby={`${removeId} ${linkId}`}
                   tooltip={false}
                   onClick={() => onRemove(index)}
                 />
@@ -72,9 +73,9 @@ export const MentionGroup = (props: Props) => {
         {label}
       </PopoverTrigger>
       <PopoverContent align="start" aria-label={label} className="w-80 p-1.5">
-        <ChipLook value="row">
-          <Rows {...props} onOpen={() => setOpen(false)} />
-        </ChipLook>
+        <ChipListContext value={{ onOpen: () => setOpen(false) }}>
+          <Rows {...props} />
+        </ChipListContext>
       </PopoverContent>
     </Popover>
   );
