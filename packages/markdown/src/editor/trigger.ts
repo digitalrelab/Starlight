@@ -8,18 +8,11 @@ import {
   type Transaction,
   type TransactionSpec,
 } from "@codemirror/state";
-import {
-  EditorView,
-  getTooltip,
-  keymap,
-  showTooltip,
-  type Tooltip,
-  tooltips,
-  ViewPlugin,
-} from "@codemirror/view";
+import { EditorView, getTooltip, keymap, showTooltip, type Tooltip, tooltips } from "@codemirror/view";
 import type { SyntaxNode } from "@lezer/common";
-import { createStore, type ReadableStore } from "@starlight/store";
+import type { ReadableStore } from "@starlight/store";
 import { useState } from "react";
+import { publishField } from "./published.ts";
 
 export interface TriggerSource<Choice> {
   readonly opener: string;
@@ -164,10 +157,6 @@ const createTrigger = <Choice>(source: TriggerSource<Choice>) => {
     if (choice !== undefined) choose(view, choice);
   });
 
-  const store = createStore<{ readonly view: EditorView; readonly active: ActiveTrigger<Choice> } | null>(
-    null,
-  );
-
   const activeOf = (view: EditorView, trigger: Trigger<Choice>): ActiveTrigger<Choice> => ({
     query: trigger.query,
     choices: trigger.choices,
@@ -178,6 +167,8 @@ const createTrigger = <Choice>(source: TriggerSource<Choice>) => {
     resolve: (choices) => resolve(view, choices),
     dismiss: () => dismiss(view),
   });
+
+  const { extension, store } = publishField(field, activeOf);
 
   return {
     extension: [
@@ -192,22 +183,10 @@ const createTrigger = <Choice>(source: TriggerSource<Choice>) => {
           { key: "Escape", stopPropagation: true, run: withChoices(dismiss) },
         ]),
       ),
-      EditorView.updateListener.of(({ view, state, startState }) => {
-        const trigger = state.field(field);
-        if (trigger !== startState.field(field))
-          store.set(trigger && { view, active: activeOf(view, trigger) });
-      }),
-      ViewPlugin.define((view) => ({
-        destroy: () => {
-          if (store.get()?.view === view) store.set(null);
-        },
-      })),
+      extension,
       source.warm ? EditorView.domEventHandlers({ focus: source.warm }) : [],
     ],
-    store: {
-      get: () => store.get()?.active ?? null,
-      subscribe: store.subscribe,
-    } satisfies TriggerStore<Choice>,
+    store,
   };
 };
 

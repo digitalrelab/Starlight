@@ -211,7 +211,8 @@
   cursor: default;
 }
 
-.markdown-editor :is([data-following-links], .cm-content[contenteditable="false"]) .md-mention > a {
+.markdown-editor :is([data-following-links], .cm-content[contenteditable="false"]) .md-mention > a,
+.markdown-editor [data-mention-cards] .cm-content[contenteditable="true"] .md-mention > * {
   cursor: pointer;
 }
 
@@ -252,6 +253,6 @@
   height: var(--md-embed-reserved);
 }
 
-body .cm-tooltip.md-trigger {
+body .cm-tooltip:is(.md-trigger, .md-mention-card) {
   @apply border-none bg-transparent;
 }

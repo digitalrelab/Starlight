@@ -27,6 +27,7 @@ import {
   sameLink,
   selectedLinks,
 } from "./hosted-links.ts";
+import type { MentionCard, PlacedLink } from "./mention-card.ts";
 
 const CHIP = "md-mention";
 const GROUP = "md-mention-group";
@@ -53,11 +54,6 @@ export const insertLink = (
     selection: { anchor: from + link.length + 1 },
   };
 };
-
-interface PlacedLink extends HostedLink {
-  readonly from: number;
-  readonly to: number;
-}
 
 type Placed = LinkGroup<PlacedLink>;
 
@@ -160,7 +156,15 @@ const decorationsOf = (
 
 const plainPress = (event: MouseEvent) => event.button === 0 && !event.metaKey && !event.ctrlKey;
 
-export const mentionChips = (recognizes: (url: string) => boolean, groupLinks?: GroupLinks) => {
+interface MentionChipsOptions {
+  readonly groupLinks?: GroupLinks | undefined;
+  readonly card?: MentionCard | undefined;
+}
+
+export const mentionChips = (
+  recognizes: (url: string) => boolean,
+  { groupLinks, card }: MentionChipsOptions = {},
+) => {
   const hosts = createLinkHosts<HostedLink>();
   const groups = createHosts<MentionGroup>();
 
@@ -241,7 +245,11 @@ export const mentionChips = (recognizes: (url: string) => boolean, groupLinks?: 
     };
 
     readonly click = (event: MouseEvent) => {
-      if (this.pressed(event)) event.preventDefault();
+      const placed = this.pressed(event);
+      if (!placed) return;
+      event.preventDefault();
+      const link = soleLink(placed);
+      if (link) card?.open(this.view, link);
     };
   }
 
@@ -269,6 +277,7 @@ export const mentionChips = (recognizes: (url: string) => boolean, groupLinks?: 
   const extension = [
     plugin,
     hosts.extension,
+    card?.extension ?? [],
     keymap.of([
       { key: "ArrowLeft", run: selectCrossed(Direction.RTL) },
       { key: "ArrowRight", run: selectCrossed(Direction.LTR) },

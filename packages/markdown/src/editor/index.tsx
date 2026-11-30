@@ -16,6 +16,7 @@ export {
   isOnEmbedControls,
 } from "./embeds/index.ts";
 export type { HostedLink, Hosts } from "./hosted-links.ts";
+export { createMentionCard, type OpenMention } from "./mention-card.ts";
 export { insertLink, mentionChips } from "./mentions.ts";
 export { insertQuote } from "./quotes.ts";
 export { type ActiveTrigger, type TriggerSource, type TriggerStore, useTrigger } from "./trigger.ts";
