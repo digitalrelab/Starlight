@@ -1,7 +1,7 @@
 import { execFile, spawn } from "node:child_process";
 import { Effect } from "effect";
 import { processTrees } from "./process-tree/index.ts";
-import { type Invocation, StopFailed } from "./process-tree/process-trees.ts";
+import { type Invocation, STOP_FAILED, StopFailed } from "./process-tree/process-trees.ts";
 import { makeStop } from "./stop-process.ts";
 
 const STDERR_TAIL = 4096;
@@ -28,7 +28,10 @@ const execute = (
       resume(settle(...result));
     });
     const stopChild = makeStop(child);
-    const stop = () => void stopChild();
+    const stop = () =>
+      void stopChild().then((stopped) => {
+        if (!stopped) resume(Effect.fail(new StopFailed()));
+      });
     const timer = setTimeout(stop, timeout);
     return Effect.sync(stop);
   });
@@ -62,7 +65,9 @@ export const runCommand = ({ file, args, env, onStderr }: Command, signal: Abort
     let stopping: Promise<void> | undefined;
     const stop = () => {
       stopping = stopTree().then((stopped) => {
-        if (!stopped) reject(new StopFailed());
+        if (stopped) return;
+        Effect.runFork(Effect.logWarning(STOP_FAILED, file));
+        reject(new StopFailed());
       });
     };
     signal.addEventListener("abort", stop, { once: true });

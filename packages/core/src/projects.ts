@@ -26,6 +26,8 @@ import {
   AuditLog,
   CurrentActor,
   FavoriteStore,
+  type ProjectEntry,
+  type ProjectEntryMove,
   ProjectStore,
   type SourceDriver,
   SourceDrivers,
@@ -34,8 +36,11 @@ import {
   type Worktree,
 } from "./ports.ts";
 
+export const contains = (driver: SourceDriver, outer: EntryRef, inner: EntryRef) =>
+  outer.source === inner.source && driver.contains(outer.id, inner.id);
+
 const mountOf = (project: Project, driver: SourceDriver, ref: EntryRef) =>
-  project.mounts.find((mount) => mount.root.source === ref.source && driver.contains(mount.root.id, ref.id));
+  project.mounts.find(({ root }) => contains(driver, root, ref));
 
 export const ownerOf = (projects: ReadonlyArray<Project>, driver: SourceDriver, ref: EntryRef) => {
   for (const project of projects) {
@@ -44,6 +49,14 @@ export const ownerOf = (projects: ReadonlyArray<Project>, driver: SourceDriver, 
   }
   return undefined;
 };
+
+export const followMove =
+  (projects: ReadonlyArray<Project>, driver: SourceDriver, from: EntryRef, to: EntryRef) =>
+  ({ projectId, ref }: ProjectEntry): ReadonlyArray<ProjectEntryMove> => {
+    const moved = { source: to.source, id: driver.resolve(to.id, driver.relative(from.id, ref.id)) };
+    const project = projects.find(({ id }) => id === projectId);
+    return project && mountOf(project, driver, moved) ? [{ projectId, ref, to: moved }] : [];
+  };
 
 export const locationIn = (
   project: Project,

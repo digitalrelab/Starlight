@@ -97,6 +97,7 @@ import { INTERRUPTED } from "./continuation.ts";
 import { handoffOf } from "./handoff.ts";
 import { keepRunning } from "./keep-running.ts";
 import { makeKeyedLimit } from "./keyed-limit.ts";
+import { limitLength } from "./limit-length.ts";
 import {
   makeAutomaticReplies,
   processUpdateText,
@@ -113,6 +114,7 @@ const SAVE_INTERVAL = "1 second";
 const HELD_WORK_EXPIRY_MS = 5 * 60 * 1000;
 const DELETE_CONCURRENCY = 8;
 const READ_CONCURRENCY = 4;
+const REPORT_LIMIT = 20_000;
 const UNSAVED = "This reply isn't saved yet. Starlight will keep trying.";
 const IMAGE_UNSAVED = "Starlight couldn't save this image.";
 const IMAGE_UNFINISHED = "This image wasn't finished.";
@@ -129,10 +131,10 @@ const appendChange = (changes: Array<DraftChange>, change: DraftChange) => {
 
 type Ending = Extract<MessagePart, { readonly _tag: "Stopped" | "Interrupted" | "Failed" }>;
 
-const endPart = (part: MessagePart, ending: Ending | null): MessagePart => {
+const endPart = (part: MessagePart, ending: Ending | null, endedAt: number): MessagePart => {
   if (part._tag === "Tool" && part.status === "running")
     return { ...part, status: ending?._tag === "Interrupted" ? "interrupted" : "failed" };
-  if (part._tag === "Subagent" && part.status === "running") return { ...part, status: "stopped" };
+  if (part._tag === "Subagent" && part.status === "running") return { ...part, status: "stopped", endedAt };
   if (part._tag === "Image" && part.state._tag === "Generating") {
     return { ...part, state: { _tag: "Failed", message: IMAGE_UNFINISHED } };
   }
@@ -141,12 +143,15 @@ const endPart = (part: MessagePart, ending: Ending | null): MessagePart => {
   return part;
 };
 
-const endParts = (parts: ReadonlyArray<MessagePart>, ending: Ending | null): ReadonlyArray<MessagePart> => [
-  ...parts
-    .filter((part) => !isStartingFresh(part) && (ending?._tag === "Failed" || !isCompacting(part)))
-    .map((part) => endPart(part, ending)),
-  ...(ending ? [parts.some(isStartingFresh) ? { ...ending, contextFull: true } : ending] : []),
-];
+const endReply = (reply: ChatMessage, ending: Ending | null): ChatMessage => ({
+  ...reply,
+  parts: [
+    ...reply.parts
+      .filter((part) => !isStartingFresh(part) && (ending?._tag === "Failed" || !isCompacting(part)))
+      .map((part) => endPart(part, ending, reply.createdAt)),
+    ...(ending ? [reply.parts.some(isStartingFresh) ? { ...ending, contextFull: true } : ending] : []),
+  ],
+});
 
 const carriesOver = (part: MessagePart) => isCreatingPage(part) || isCompacting(part);
 
@@ -205,6 +210,16 @@ const changeOf = (
       return edits.length === 0
         ? Effect.succeed(finished)
         : Effect.map(keepEdits(edits), (kept) => ({ ...finished, edits: kept }));
+    }
+    case "SubagentStarted":
+      return Effect.map(Clock.currentTimeMillis, (startedAt) => ({ ...event, startedAt }));
+    case "SubagentFinished": {
+      const { report, ...finished } = event;
+      return Effect.map(Clock.currentTimeMillis, (endedAt) => ({
+        ...finished,
+        endedAt,
+        ...(report ? { report: limitLength(report, REPORT_LIMIT) } : {}),
+      }));
     }
     case "ImageFailed":
       return Effect.succeed({
@@ -448,7 +463,7 @@ export class Chats extends Context.Service<
         Effect.gen(function* () {
           const draft = drafts.get(chatId);
           if (!draft) return [];
-          const reply = yield* message(draft.id, "assistant", endParts(draft.parts, ending));
+          const reply = endReply(yield* message(draft.id, "assistant", draft.parts), ending);
           const saved = yield* Effect.exit(store.append(chatId, reply, statusAfter(reply)));
           const updates = processUpdates.get(chatId) ?? new Map<string, ProcessEnded>();
           drafts.delete(chatId);
@@ -501,7 +516,7 @@ export class Chats extends Context.Service<
         if (!received || !draft) return;
         const carried = draft.parts.filter(carriesOver);
         const ended = draft.parts.filter((part) => !carriesOver(part));
-        const reply = yield* message(draft.id, "assistant", endParts(ended, null));
+        const reply = endReply(yield* message(draft.id, "assistant", ended), null);
         const prompt = yield* message(messageId, "user", received.parts);
         const splits = reply.parts.length > 0;
         const messages = splits ? [reply, prompt] : [prompt];
@@ -1065,7 +1080,7 @@ export class Chats extends Context.Service<
 
       for (const { chatId, reply } of yield* store.unfinished) {
         yield* store
-          .append(chatId, { ...reply, parts: endParts(reply.parts, { _tag: "Interrupted" }) }, "interrupted")
+          .append(chatId, endReply(reply, { _tag: "Interrupted" }), "interrupted")
           .pipe(Effect.ignoreCause({ log: true }));
       }
 

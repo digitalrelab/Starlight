@@ -269,6 +269,7 @@ export interface ProjectCopy extends Worktree {
 
 export interface CopyPullRequest extends Pick<PullRequest, "number" | "branch" | "state"> {
   readonly target: string;
+  readonly mergeBase: string | null;
   readonly commits: ReadonlyArray<string>;
 }
 
@@ -562,12 +563,12 @@ export type StoredFavorite =
   | ({ readonly _tag: "Entry"; readonly ref: EntryRef } & SourceIdentity)
   | { readonly _tag: "Chat"; readonly id: ChatId };
 
-export interface FavoriteEntry {
+export interface ProjectEntry {
   readonly projectId: ProjectId;
   readonly ref: EntryRef;
 }
 
-export interface FavoriteRelocation extends FavoriteEntry {
+export interface ProjectEntryMove extends ProjectEntry {
   readonly to: EntryRef;
 }
 
@@ -575,14 +576,24 @@ export class FavoriteStore extends Context.Service<
   FavoriteStore,
   {
     readonly list: (projectId: ProjectId) => Effect.Effect<ReadonlyArray<StoredFavorite>>;
-    readonly entries: Effect.Effect<ReadonlyArray<FavoriteEntry & SourceIdentity>>;
+    readonly entries: Effect.Effect<ReadonlyArray<ProjectEntry & SourceIdentity>>;
     readonly add: (projectId: ProjectId, favorite: StoredFavorite) => Effect.Effect<void>;
     readonly remove: (projectId: ProjectId, target: Reference) => Effect.Effect<void>;
     readonly identify: (ref: EntryRef, identity: SourceIdentity) => Effect.Effect<void>;
-    readonly relocate: (relocations: ReadonlyArray<FavoriteRelocation>) => Effect.Effect<void>;
-    readonly forget: (entries: ReadonlyArray<FavoriteEntry>) => Effect.Effect<void>;
+    readonly relocate: (relocations: ReadonlyArray<ProjectEntryMove>) => Effect.Effect<void>;
+    readonly forget: (entries: ReadonlyArray<ProjectEntry>) => Effect.Effect<void>;
   }
 >()("@starlight/core/FavoriteStore") {}
+
+export class NotesFolderStore extends Context.Service<
+  NotesFolderStore,
+  {
+    readonly find: (projectId: ProjectId) => Effect.Effect<Option.Option<EntryRef>>;
+    readonly list: Effect.Effect<ReadonlyArray<ProjectEntry>>;
+    readonly save: (projectId: ProjectId, folder: EntryRef) => Effect.Effect<void>;
+    readonly remove: (projectId: ProjectId) => Effect.Effect<void>;
+  }
+>()("@starlight/core/NotesFolderStore") {}
 
 export interface AuditRecord {
   readonly actor: Actor;
@@ -727,8 +738,18 @@ export type AgentTurnEvent =
   | { readonly _tag: "MessageReceived"; readonly id: string }
   | (StartedStep & { readonly _tag: "WebLookupStarted"; readonly lookup: WebLookup })
   | { readonly _tag: "WebLookupFinished"; readonly id: string; readonly lookup: WebLookup }
-  | (StartedStep & { readonly _tag: "SubagentStarted"; readonly id: SubagentId; readonly title: string })
-  | { readonly _tag: "SubagentFinished"; readonly id: SubagentId; readonly outcome: SubagentOutcome }
+  | (StartedStep & {
+      readonly _tag: "SubagentStarted";
+      readonly id: SubagentId;
+      readonly title: string;
+      readonly type?: string;
+    })
+  | {
+      readonly _tag: "SubagentFinished";
+      readonly id: SubagentId;
+      readonly status: SubagentOutcome;
+      readonly report?: string;
+    }
   | { readonly _tag: "ImageStarted"; readonly id: string }
   | { readonly _tag: "ImageGenerated"; readonly id: string; readonly content: Uint8Array }
   | { readonly _tag: "ImageFailed"; readonly id: string; readonly message: string }
@@ -764,7 +785,7 @@ export interface AgentProviderDriver {
   readonly hasUpdate: Effect.Effect<boolean>;
   readonly update: Effect.Effect<void, Error>;
   readonly cancelSetup: Effect.Effect<void>;
-  readonly release: (session: string) => Effect.Effect<void>;
+  readonly release: (session: string) => Effect.Effect<void, Error>;
   readonly forget: (session: string) => Effect.Effect<void, Error>;
   readonly canLimitReplies: boolean;
   readonly generate: (generation: AgentGeneration) => Effect.Effect<unknown, Error>;

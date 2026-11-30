@@ -10,6 +10,7 @@ import {
   type ImportEvent,
   InvalidMove,
   InvalidName,
+  isValidEntryName,
   type Listing,
   type Mount,
   type MoveError,
@@ -30,6 +31,7 @@ import { toEntry } from "./entry.ts";
 import { EntryIndex } from "./entry-index.ts";
 import { Favorites } from "./favorites.ts";
 import { Links } from "./links.ts";
+import { NotesFolders } from "./notes-folders.ts";
 import { AuditLog, CurrentActor, type SourceChange, type SourceDriver, type SourceEntry } from "./ports.ts";
 import { type LocatedDirectory, Projects, trailTo } from "./projects.ts";
 import { SourceWatch } from "./source-watch.ts";
@@ -42,9 +44,6 @@ const byKindThenName = (a: Entry, b: Entry) => {
   const bDir = b.kind === "directory" ? 0 : 1;
   return aDir - bDir || compareNames(a.name, b.name);
 };
-
-const isValidName = (name: string) =>
-  name.trim() !== "" && name !== "." && name !== ".." && !/[/\\\0]/.test(name);
 
 const resync: EntryChange = { _tag: "Resync" };
 const indexed: EntryChange = { _tag: "Indexed" };
@@ -117,6 +116,7 @@ export class Entries extends Context.Service<
       const catalog = yield* Catalog;
       const favorites = yield* Favorites;
       const links = yield* Links;
+      const notesFolders = yield* NotesFolders;
       const audit = yield* AuditLog;
       const sourceWatch = yield* SourceWatch;
 
@@ -153,7 +153,7 @@ export class Entries extends Context.Service<
         requested: EntryRef,
         entries: ReadonlyArray<EntryIdentity>,
       ) {
-        const invalid = entries.find(({ name }) => !isValidName(name));
+        const invalid = entries.find(({ name }) => !isValidEntryName(name));
         if (invalid) return yield* new InvalidName({ name: invalid.name });
         const { driver, directory } = yield* projects.locateDirectory(projectId, requested);
         const located = entries.map(({ name, sourceKey }) => ({
@@ -176,6 +176,7 @@ export class Entries extends Context.Service<
         yield* links.follow({ from, to });
         yield* audit.record({ actor: yield* CurrentActor, action, target: JSON.stringify({ from, to }) });
         yield* favorites.relocate(driver, from, to);
+        yield* notesFolders.relocate(driver, from, to);
         return moved;
       }, Effect.uninterruptible);
 
@@ -207,7 +208,7 @@ export class Entries extends Context.Service<
         }),
 
         create: Effect.fn("Entries.create")(function* (projectId, requested, name, kind) {
-          if (!isValidName(name)) return yield* new InvalidName({ name });
+          if (!isValidEntryName(name)) return yield* new InvalidName({ name });
           const { driver, directory } = yield* projects.locateDirectory(projectId, requested);
           const created = yield* driver.create(directory.id, name, kind);
           const ref = { source: directory.source, id: created.id };
@@ -220,7 +221,7 @@ export class Entries extends Context.Service<
         }),
 
         addFile: Effect.fn("Entries.addFile")(function* (projectId, requested, name, content) {
-          if (!isValidName(name)) return yield* new InvalidName({ name });
+          if (!isValidEntryName(name)) return yield* new InvalidName({ name });
           const destination = yield* projects.locateDirectory(projectId, requested);
           const ref = yield* addFile(destination, name, content);
           yield* audit.record({ actor: yield* CurrentActor, action: "AddFile", target: JSON.stringify(ref) });
@@ -247,7 +248,7 @@ export class Entries extends Context.Service<
           ),
 
         rename: Effect.fn("Entries.rename")(function* (projectId, requested, sourceKey, name) {
-          if (!isValidName(name)) return yield* new InvalidName({ name });
+          if (!isValidEntryName(name)) return yield* new InvalidName({ name });
           const driver = yield* projects.driverFor(requested.source);
           const parent = yield* projects.locateDirectory(projectId, {
             source: requested.source,

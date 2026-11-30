@@ -58,7 +58,7 @@ export class Worktrees extends Context.Service<
     readonly remove: (
       copy: ProjectCopy,
       discard: boolean,
-      stopAgent: Effect.Effect<void>,
+      stopAgent: Effect.Effect<void, Error>,
     ) => Effect.Effect<Option.Option<EntryRef>, never, CurrentActor>;
   }
 >()("@starlight/core/Worktrees") {

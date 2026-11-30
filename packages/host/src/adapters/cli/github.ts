@@ -71,7 +71,7 @@ const install = Effect.gen(function* () {
 
 export const makeGitHub = makeCli({
   status,
-  install,
+  install: () => install,
   signIn: Effect.map(requireExecutable(findExecutable), (file) => ({ file, args: SIGN_IN })),
   readCode: (stderr) => {
     const code = DEVICE_CODE.exec(stderr)?.[1];

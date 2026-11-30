@@ -10,4 +10,5 @@ const unsupported = () => {
 export const processTrees: ProcessTrees = PLATFORMS[process.platform] ?? {
   start: unsupported,
   startGuarded: unsupported,
+  findMembers: unsupported,
 };
