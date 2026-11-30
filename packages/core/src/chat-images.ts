@@ -76,8 +76,8 @@ export class ChatImages extends Context.Service<
         }),
         readForAgent: Effect.fn("ChatImages.readForAgent")((chatId, image) =>
           Effect.gen(function* () {
-            const { ref, driver, entry } = yield* files.open(chatId, image);
-            const content = yield* driver.read(ref.id, entry.size);
+            const { read } = yield* files.open(chatId, image);
+            const content = yield* read;
             return toAgentImage(yield* typeOf(content), content);
           }).pipe(
             Effect.tapError((error) => Effect.logError("An image could not be read for the agent", error)),
@@ -85,9 +85,9 @@ export class ChatImages extends Context.Service<
           ),
         ),
         saveTo: Effect.fn("ChatImages.saveTo")(function* (chatId, image, requested) {
-          const { chat, ref, driver, entry } = yield* files.open(chatId, image);
+          const { chat, entry, read } = yield* files.open(chatId, image);
           const destination = yield* projects.locateDirectory(chat.projectId, requested);
-          const content = yield* driver.read(ref.id, entry.size);
+          const content = yield* read;
           const saved = yield* addFile(destination, `Image${extensionOf(entry)}`, content);
           yield* audit.record({
             actor: yield* CurrentActor,
