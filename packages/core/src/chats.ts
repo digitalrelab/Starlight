@@ -408,19 +408,15 @@ export class Chats extends Context.Service<
         const reply = yield* message(draft.id, "assistant", endParts(draft.parts, null));
         const prompt = yield* message(messageId, "user", received.parts);
         const splits = reply.parts.length > 0;
-        if (splits) yield* store.append(chatId, reply, "idle");
-        yield* store.append(chatId, prompt, "idle");
+        const messages = splits ? [reply, prompt] : [prompt];
+        yield* Effect.forEach(messages, (each) => store.append(chatId, each, "idle"));
         dropSteer(chatId, messageId);
         const next: Draft = {
           ...(splits ? { id: yield* ids.next, revision: 0, parts: [] } : draft),
-          steered: [...draft.steered, messageId],
+          steeredIds: [...draft.steeredIds, messageId],
         };
         drafts.set(chatId, next);
-        yield* publish(chatId, {
-          _tag: "DraftStarted",
-          messages: splits ? [reply, prompt] : [prompt],
-          draft: next,
-        });
+        yield* publish(chatId, { _tag: "DraftStarted", messages, draft: next });
         yield* publishQueue(chatId);
       }, Effect.uninterruptible);
 
@@ -600,7 +596,7 @@ export class Chats extends Context.Service<
       ) {
         const chatId = stored.chat.id;
         const queued = steeringIds.has(chatId) ? yield* store.queue(chatId) : [];
-        const draft: Draft = { id: yield* ids.next, revision: 0, parts: [], steered: [] };
+        const draft: Draft = { id: yield* ids.next, revision: 0, parts: [], steeredIds: [] };
         drafts.set(chatId, draft);
         const messages = yield* saveUnsaved(chatId).pipe(
           Effect.andThen(begin(draft)),

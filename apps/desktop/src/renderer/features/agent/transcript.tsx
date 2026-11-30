@@ -228,7 +228,7 @@ export const Transcript = ({
                     pending={pending}
                     queued={queued}
                     steering={queued && row.index < steeringEnd}
-                    steered={draft?.steered.includes(message.id) ?? false}
+                    steered={draft?.steeredIds.includes(message.id) ?? false}
                     retryable={needsSetup && message.id === lastId}
                     onOpen={onOpen}
                     onEdit={onEdit}
