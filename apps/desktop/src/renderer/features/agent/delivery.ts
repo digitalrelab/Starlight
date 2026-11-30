@@ -1,17 +1,14 @@
 import { defineStored, oneOf } from "#renderer/lib/storage.ts";
 
-export const DELIVERIES = ["queue", "steer"] as const;
+const DELIVERIES = ["queue", "steer"] as const;
 
 type Delivery = (typeof DELIVERIES)[number];
 
-export const DELIVERY_LABELS: Readonly<Record<Delivery, string>> = {
-  queue: "Send after reply",
-  steer: "Send now",
-};
+export const DELIVERY_LABELS: Readonly<Record<Delivery, string>> = { queue: "Queue", steer: "Steer" };
 
-export const COMMAND_ENTER_HINTS: Readonly<Record<Delivery, string>> = {
-  queue: "Press ⌘Enter to send now instead",
-  steer: "Press ⌘Enter to send after the reply instead",
+export const DELIVERY_DESCRIPTIONS: Readonly<Record<Delivery, string>> = {
+  queue: "New messages queue until the reply ends. Press ⌘Enter to steer instead.",
+  steer: "New messages join the current reply. Press ⌘Enter to queue instead.",
 };
 
 export const enterDelivery = defineStored("enter-delivery", oneOf(DELIVERIES), "queue");

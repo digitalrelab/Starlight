@@ -3,12 +3,7 @@ import { Item, Switch } from "@starlight/ui";
 import { useSuspenseQuery } from "@tanstack/react-query";
 import { createFileRoute } from "@tanstack/react-router";
 import { ACCESS_LABELS, ACCESS_LEVELS, useSetAccess } from "#renderer/features/agent/access.ts";
-import {
-  COMMAND_ENTER_HINTS,
-  DELIVERIES,
-  DELIVERY_LABELS,
-  enterDelivery,
-} from "#renderer/features/agent/delivery.ts";
+import { DELIVERY_DESCRIPTIONS, enterDelivery } from "#renderer/features/agent/delivery.ts";
 import { thinking } from "#renderer/features/agent/thinking.ts";
 import { TitleSettings } from "#renderer/features/agent/title-settings.tsx";
 import { SettingsPage } from "#renderer/features/settings/settings-page.tsx";
@@ -49,15 +44,13 @@ function Chat() {
           </Item.Root>
           <Item.Root>
             <Item.Content>
-              <Item.Title htmlFor="enter-delivery">Enter during a reply</Item.Title>
-              <Item.Description>{COMMAND_ENTER_HINTS[delivery]}</Item.Description>
+              <Item.Title htmlFor="steer">Steer agents with new messages</Item.Title>
+              <Item.Description>{DELIVERY_DESCRIPTIONS[delivery]}</Item.Description>
             </Item.Content>
-            <SettingsSelect
-              id="enter-delivery"
-              values={DELIVERIES}
-              labels={DELIVERY_LABELS}
-              value={delivery}
-              onValueChange={enterDelivery.set}
+            <Switch
+              id="steer"
+              checked={delivery === "steer"}
+              onCheckedChange={(checked) => enterDelivery.set(checked ? "steer" : "queue")}
             />
           </Item.Root>
           <Item.Root>
