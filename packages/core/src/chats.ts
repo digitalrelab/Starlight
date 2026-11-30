@@ -12,6 +12,7 @@ import {
   type Hunk,
   imageLabel,
   imagesIn,
+  isCompacting,
   isCreatingPage,
   type MessagePart,
   type ApprovalAnswer,
@@ -117,11 +118,12 @@ const endPart = (part: MessagePart): MessagePart => {
     return { ...part, state: { _tag: "Failed", message: IMAGE_UNFINISHED } };
   }
   if (isCreatingPage(part)) return { ...part, state: { _tag: "Failed", message: PAGE_UNFINISHED } };
+  if (isCompacting(part)) return { _tag: "Compaction", status: "failed" };
   return part;
 };
 
 const endParts = (parts: ReadonlyArray<MessagePart>, ending: Ending | null): ReadonlyArray<MessagePart> => [
-  ...parts.map(endPart),
+  ...parts.filter((part) => ending?._tag === "Failed" || !isCompacting(part)).map(endPart),
   ...(ending ? [ending] : []),
 ];
 
@@ -461,8 +463,9 @@ export class Chats extends Context.Service<
         const received = (yield* store.queue(chatId)).find(({ id }) => id === messageId);
         const draft = drafts.get(chatId);
         if (!received || !draft) return;
-        const unfinishedPages = draft.parts.filter(isCreatingPage);
-        const ended = draft.parts.filter((part) => !isCreatingPage(part));
+        const isUnfinished = (part: MessagePart) => isCreatingPage(part) || isCompacting(part);
+        const unfinished = draft.parts.filter(isUnfinished);
+        const ended = draft.parts.filter((part) => !isUnfinished(part));
         const reply = yield* message(draft.id, "assistant", endParts(ended, null));
         const prompt = yield* message(messageId, "user", received.parts);
         const splits = reply.parts.length > 0;
@@ -471,7 +474,7 @@ export class Chats extends Context.Service<
         dropSteer(chatId, messageId);
         automaticReplies.reset(chatId);
         const next: Draft = {
-          ...(splits ? { id: yield* ids.next, revision: 0, parts: unfinishedPages } : draft),
+          ...(splits ? { id: yield* ids.next, revision: 0, parts: unfinished } : draft),
           steeredIds: [...draft.steeredIds, messageId],
         };
         drafts.set(chatId, next);

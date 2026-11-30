@@ -95,6 +95,7 @@ export {
   imageReferenceUrl,
   imagesIn,
   isChatImageType,
+  isCompacting,
   isCreatingPage,
   isIgnorePattern,
   isOpenPullRequest,

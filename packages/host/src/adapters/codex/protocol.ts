@@ -74,6 +74,7 @@ const replies = {
   "turn/start": Schema.Struct({ turn: Identified }),
   "turn/steer": Schema.Unknown,
   "turn/interrupt": Schema.Unknown,
+  "thread/compact/start": Schema.Unknown,
   "thread/backgroundTerminals/clean": Schema.Unknown,
 };
 
@@ -88,7 +89,14 @@ export const readReply = <M extends Method>(method: M, result: unknown): Reply<M
 
 const INVALID_REQUEST = -32600;
 
-const Failure = Schema.Struct({ code: Schema.optionalKey(Schema.Number), message: Schema.String });
+const Failure = Schema.Struct({
+  code: Schema.optionalKey(Schema.Number),
+  message: Schema.String,
+  codexErrorInfo: Schema.optionalKey(Schema.Unknown),
+});
+
+export const hasOverflowed = ({ codexErrorInfo }: typeof Failure.Type) =>
+  codexErrorInfo === "contextWindowExceeded";
 
 const decodeFailure = reader(Failure);
 
@@ -127,6 +135,7 @@ const WebSearchAction = Schema.Struct({
 export type WebSearchAction = typeof WebSearchAction.Type;
 
 const Known = Schema.Union([
+  notification("turn/started", { turn: Identified }),
   notification("item/agentMessage/delta", { delta: Schema.String }),
   notification("item/reasoning/summaryPartAdded", {}),
   notification("item/reasoning/summaryTextDelta", { delta: Schema.String }),
@@ -137,6 +146,7 @@ const Known = Schema.Union([
       item("fileChange", { changes: Schema.Array(FileChange) }),
       item("imageGeneration", {}),
       item("webSearch", {}),
+      item("contextCompaction", {}),
       item("userMessage", { clientId: nullable(Schema.String) }),
     ]),
   }),
@@ -151,6 +161,7 @@ const Known = Schema.Union([
         failure: nullable(Schema.Struct({ type: Schema.String })),
       }),
       item("webSearch", { action: nullable(WebSearchAction) }),
+      item("contextCompaction", {}),
     ]),
   }),
   notification("error", { willRetry: Schema.Boolean, error: Failure }),

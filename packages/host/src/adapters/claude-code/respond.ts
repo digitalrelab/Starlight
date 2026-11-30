@@ -41,6 +41,22 @@ const toStreamedEvent = (
   return undefined;
 };
 
+type SystemMessage = Extract<SDKMessage, { readonly type: "system" }>;
+
+const toSystemEvent = (message: SystemMessage): AgentTurnEvent | undefined => {
+  switch (message.subtype) {
+    case "init":
+      return { _tag: "SessionOpened", session: message.session_id };
+    case "compact_boundary":
+      return { _tag: "CompactionFinished", failed: false };
+    case "status":
+      if (message.status === "compacting") return { _tag: "CompactionStarted" };
+      return message.compact_result === "failed" ? { _tag: "CompactionFinished", failed: true } : undefined;
+    default:
+      return undefined;
+  }
+};
+
 const toEvents = (
   message: SessionMessage,
   workspace: Option.Option<AgentWorkspace>,
@@ -48,11 +64,15 @@ const toEvents = (
   if (message.type === "steer_received") {
     return Stream.succeed({ _tag: "MessageReceived", id: message.id });
   }
-  if (message.type === "system" && message.subtype === "init") {
-    return Stream.succeed({ _tag: "SessionOpened", session: message.session_id });
+  if (message.type === "overflowed") {
+    return Stream.fromEffect(
+      Effect.as(Effect.logWarning("Claude Code's context overflowed", message.reason), {
+        _tag: "CompactionStarted",
+      } as const),
+    );
   }
-  if (message.type === "stream_event") {
-    const event = toStreamedEvent(message.event);
+  if (message.type === "system" || message.type === "stream_event") {
+    const event = message.type === "system" ? toSystemEvent(message) : toStreamedEvent(message.event);
     return event ? Stream.succeed(event) : Stream.empty;
   }
   if (message.type === "assistant") {

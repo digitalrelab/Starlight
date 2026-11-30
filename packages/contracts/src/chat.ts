@@ -137,6 +137,7 @@ export const MessagePart = Schema.Union([
   Schema.TaggedStruct("Image", { id: Schema.String, state: ImageState }),
   PagePart,
   ProcessEnded,
+  Schema.TaggedStruct("Compaction", { status: Schema.Literals(["running", "done", "failed"]) }),
   Schema.TaggedStruct("Stopped", {}),
   Schema.TaggedStruct("Failed", { message: Schema.String }),
 ]);
@@ -147,6 +148,8 @@ export const imagesIn = (parts: ReadonlyArray<MessagePart>): ReadonlyArray<Store
 
 export const isCreatingPage = (part: MessagePart): part is PagePart =>
   part._tag === "Page" && part.state._tag === "Creating";
+
+export const isCompacting = (part: MessagePart) => part._tag === "Compaction" && part.status === "running";
 
 export const ChatMessage = Schema.Struct({
   id: Schema.String,
@@ -183,6 +186,8 @@ export const DraftChange = Schema.Union([
   Schema.TaggedStruct("ImageFinished", { id: Schema.String, state: ImageState }),
   Schema.TaggedStruct("PageStarted", { id: Schema.String, title: Schema.String }),
   Schema.TaggedStruct("PageShown", { id: Schema.String, page: StoredPage }),
+  Schema.TaggedStruct("CompactionStarted", {}),
+  Schema.TaggedStruct("CompactionFinished", { failed: Schema.Boolean }),
   ProcessEnded,
 ]);
 export type DraftChange = typeof DraftChange.Type;
@@ -234,6 +239,14 @@ const applyDraftChange = (
           ? { ...part, state: { _tag: "Ready", ...change.page } }
           : part,
       );
+    case "CompactionStarted":
+      return parts.some(isCompacting) ? parts : [...parts, { _tag: "Compaction", status: "running" }];
+    case "CompactionFinished": {
+      const finished: MessagePart = { _tag: "Compaction", status: change.failed ? "failed" : "done" };
+      return parts.some(isCompacting)
+        ? parts.map((part) => (isCompacting(part) ? finished : part))
+        : [...parts, finished];
+    }
     case "ProcessEnded":
       return [...parts, change];
   }
