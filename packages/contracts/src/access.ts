@@ -27,14 +27,7 @@ export const SecretCommand = Schema.TaggedStruct("SecretCommand", {
 });
 export type SecretCommand = typeof SecretCommand.Type;
 
-export const CloudflareChange = Schema.TaggedStruct("CloudflareChange", {
-  command: Schema.String,
-  directory: Schema.String,
-  reason: Schema.String,
-});
-export type CloudflareChange = typeof CloudflareChange.Type;
-
-export const RequestedAction = Schema.Union([AgentAction, SecretCommand, CloudflareChange]);
+export const RequestedAction = Schema.Union([AgentAction, SecretCommand]);
 export type RequestedAction = typeof RequestedAction.Type;
 
 export const SecretValues = Schema.Array(Schema.Redacted(Schema.NonEmptyString));

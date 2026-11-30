@@ -835,21 +835,18 @@ export interface Cli {
   readonly cancelSetup: Effect.Effect<void>;
 }
 
-export interface CloudflareCommand {
-  readonly name: ReadonlyArray<string>;
+export interface CloudflareCommand extends CommandLimits {
   readonly args: ReadonlyArray<string>;
   readonly env: Readonly<Record<string, string>>;
-}
-
-export interface PreparedCloudflareCommand {
-  readonly isLookup: boolean;
-  readonly run: (limits: CommandLimits) => Effect.Effect<CommandResult, Error>;
 }
 
 export class CloudflareCli extends Context.Service<
   CloudflareCli,
   {
-    readonly prepare: (command: CloudflareCommand) => Effect.Effect<PreparedCloudflareCommand, CliStatus>;
+    readonly connect: Effect.Effect<
+      (command: CloudflareCommand) => Effect.Effect<CommandResult, Error>,
+      CliStatus
+    >;
   }
 >()("@starlight/core/CloudflareCli") {}
 

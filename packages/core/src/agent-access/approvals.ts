@@ -6,7 +6,6 @@ import {
   type ApprovalAnswer,
   type Chat,
   type ChatId,
-  type CloudflareChange,
   EntryId,
   LocalSource,
   type RequestedAction,
@@ -42,7 +41,7 @@ const verdictOn = (
   { action, automatic }: Approval,
 ): Verdict => {
   if (access === "read") return "deny";
-  if (action._tag === "SecretCommand" || action._tag === "CloudflareChange") return "ask";
+  if (action._tag === "SecretCommand") return "ask";
   if (access === "full" || (access === "edit" && automatic)) return "allow";
   return action._tag === "Command" && repeats?.has(commandKey(action)) ? "allow" : "ask";
 };
@@ -66,11 +65,7 @@ export class Approvals extends Context.Service<
   {
     readonly access: Effect.Effect<AgentAccess>;
     readonly setAccess: (access: AgentAccess) => Effect.Effect<AgentAccess>;
-    readonly request: (
-      chatId: ChatId,
-      action: AgentAction | CloudflareChange,
-      stepId: string | null,
-    ) => Effect.Effect<boolean>;
+    readonly request: (chatId: ChatId, action: AgentAction, stepId: string | null) => Effect.Effect<boolean>;
     readonly requestSandboxed: (chatId: ChatId, command: AgentCommand) => Effect.Effect<boolean>;
     readonly requestSecrets: (
       chatId: ChatId,
