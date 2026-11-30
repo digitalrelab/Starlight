@@ -104,7 +104,7 @@ export const Draft = Schema.Struct({
   id: Schema.String,
   revision: Schema.Number,
   parts: Schema.Array(MessagePart),
-  steered: Schema.Array(Schema.String),
+  steeredIds: Schema.Array(Schema.String),
 });
 export type Draft = typeof Draft.Type;
 
