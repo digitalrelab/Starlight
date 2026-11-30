@@ -176,11 +176,7 @@ export const openSession = async (
     }),
   });
 
-  let hasProcess = false;
-  let stopChild = async (ask: () => void) => {
-    ask();
-    return true;
-  };
+  let stopChild: ReturnType<typeof makeStop> | undefined;
   let kill = () => {};
   const warm = await startup({
     options: {
@@ -191,7 +187,6 @@ export const openSession = async (
           signal,
           stdio: ["pipe", "pipe", "ignore"],
         });
-        hasProcess = true;
         stopChild = makeStop(spawned);
         kill = () => void spawned.kill("SIGKILL");
         spawned.once("close", () => void commandPolicy?.close());
@@ -212,7 +207,7 @@ export const openSession = async (
       ...(resume === undefined ? {} : { resume }),
     },
   }).catch(async (error: unknown) => {
-    if (!hasProcess) await commandPolicy?.close();
+    if (!stopChild) await commandPolicy?.close();
     throw error;
   });
   const query = warm.query(input.messages);
@@ -341,10 +336,13 @@ export const openSession = async (
         setTimeout(INTERRUPT_TIMEOUT_MS, undefined),
       ]).catch(() => undefined);
       const cancelled = unread.size === 0 || receipt?.still_queued.length === 0;
-      return stopChild(() => {
+      const ask = () => {
         close();
         if (!cancelled) kill();
-      });
+      };
+      if (stopChild) return stopChild(ask);
+      ask();
+      return true;
     },
     close,
   };

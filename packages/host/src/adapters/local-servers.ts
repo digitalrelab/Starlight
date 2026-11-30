@@ -23,15 +23,15 @@ interface Listener {
 const LOOPBACK = { IPv4: "127.0.0.1", IPv6: "[::1]" };
 
 const findListeners = Effect.fnUntraced(function* (pids: ReadonlyArray<number>) {
-  const roots = yield* attempt(() => processTrees.findRoots(pids));
+  const rootByMember = yield* attempt(() => processTrees.findMembers(pids));
   const listeners: Array<Listener> = [];
-  if (roots.size === 0) return listeners;
+  if (rootByMember.size === 0) return listeners;
 
   const listening = yield* output("/usr/sbin/lsof", [
     "-nP",
     "-a",
     "-p",
-    [...roots.keys()].join(),
+    [...rootByMember.keys()].join(),
     "-iTCP",
     "-sTCP:LISTEN",
     "-Fnt",
@@ -40,7 +40,7 @@ const findListeners = Effect.fnUntraced(function* (pids: ReadonlyArray<number>) 
   let root: number | undefined;
   let loopback = LOOPBACK.IPv4;
   for (const line of listening.split("\n")) {
-    if (line.startsWith("p")) root = roots.get(Number(line.slice(1)));
+    if (line.startsWith("p")) root = rootByMember.get(Number(line.slice(1)));
     if (line.startsWith("t")) loopback = line === "tIPv6" ? LOOPBACK.IPv6 : LOOPBACK.IPv4;
     const [, host, port] = /^n(.+):(\d+)$/.exec(line) ?? [];
     if (root === undefined || host === undefined) continue;

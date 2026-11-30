@@ -132,15 +132,15 @@ export const darwinProcessTrees: ProcessTrees = {
     const stopped = Promise.resolve(true);
     return { root, stop: () => stopped, stopped };
   },
-  findRoots: async (roots) => {
+  findMembers: async (roots) => {
     const listed = await listProcesses(LIST_TIMEOUT_MS);
     const processes = new Map(listed.map((each) => [each.pid, each]));
     const sought = new Set(roots);
-    const found = new Map<number, number>();
+    const rootByMember = new Map<number, number>();
     for (const pid of processes.keys()) {
       const root = rootOf(pid, processes, sought);
-      if (root !== undefined) found.set(pid, root);
+      if (root !== undefined) rootByMember.set(pid, root);
     }
-    return found;
+    return rootByMember;
   },
 };

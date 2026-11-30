@@ -18,28 +18,24 @@ interface Definition {
 
 const setupFailed = ({ message }: Error) => new SetupFailed({ reason: message });
 
-const makeRun =
-  (onStopFailed: (error: StopFailed) => void): Run =>
-  (command) =>
-    Effect.acquireUseRelease(
-      Effect.sync(() => {
-        const controller = new AbortController();
-        return { controller, running: runCommand(command, controller.signal) };
-      }),
-      ({ running }) => attempt(() => running),
-      ({ controller, running }) =>
-        Effect.promise(() => {
-          controller.abort();
-          return running.catch((error: unknown) => {
-            if (error instanceof StopFailed) onStopFailed(error);
-          });
-        }),
-    );
-
 const runUntil = (work: (run: Run) => Effect.Effect<void, Error>, stop: Effect.Effect<void, Error>) =>
   Effect.gen(function* () {
     const stopFailures: Array<StopFailed> = [];
-    const run = makeRun((error) => stopFailures.push(error));
+    const run: Run = (command) =>
+      Effect.acquireUseRelease(
+        Effect.sync(() => {
+          const controller = new AbortController();
+          return { controller, running: runCommand(command, controller.signal) };
+        }),
+        ({ running }) => attempt(() => running),
+        ({ controller, running }) =>
+          Effect.promise(() => {
+            controller.abort();
+            return running.catch((error: unknown) => {
+              if (error instanceof StopFailed) stopFailures.push(error);
+            });
+          }),
+      );
     const exit = yield* Effect.exit(Effect.raceFirst(work(run), stop));
     const [stopFailure] = stopFailures;
     return yield* stopFailure ? Effect.fail(stopFailure) : exit;

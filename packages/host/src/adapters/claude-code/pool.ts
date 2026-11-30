@@ -6,7 +6,7 @@ const IDLE_MS = 10 * 60 * 1000;
 const MAX_PARKED = 3;
 
 const STILL_RUNNING =
-  "Starlight couldn't confirm that Claude Code stopped in this chat, so it can't continue yet. Try again in a moment.";
+  "Starlight couldn't confirm that Claude Code stopped in this chat, so this chat can't continue yet. Try again in a moment.";
 
 interface Held<A> {
   readonly value: A;
@@ -34,13 +34,13 @@ export const makePool = (
   };
 
   const ensureStopped = async (id: string) => {
-    const held = unstopped.get(id);
-    if (!held) return;
-    held.stopping ??= held.session.stop().finally(() => {
-      held.stopping = undefined;
+    const previous = unstopped.get(id);
+    if (!previous) return;
+    previous.stopping ??= previous.session.stop().finally(() => {
+      previous.stopping = undefined;
     });
-    if (!(await held.stopping)) throw new Error(STILL_RUNNING);
-    if (unstopped.get(id) === held) unstopped.delete(id);
+    if (!(await previous.stopping)) throw new Error(STILL_RUNNING);
+    if (unstopped.get(id) === previous) unstopped.delete(id);
   };
 
   const stop = (id: string, session: Session) => {
