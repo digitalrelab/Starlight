@@ -9,6 +9,7 @@ import { PageHeader } from "#renderer/features/shell/page-header.tsx";
 import { useCloseViewer } from "#renderer/features/viewer/use-close-viewer.ts";
 import { SeparateCopyButton } from "#renderer/features/worktrees/separate-copy-button.tsx";
 import { useStarlight } from "#renderer/lib/context.ts";
+import { FileDropZone } from "#renderer/lib/file-drop.tsx";
 import { ApprovalTray } from "./approvals/approval-tray.tsx";
 import { chatDraft, returnToDraft } from "./chat-drafts.ts";
 import { ChatPanel } from "./chat-panel.tsx";
@@ -59,7 +60,7 @@ export const ChatView = ({ chatId, item }: Props) => {
         <ChatTitle chat={detail.chat} />
         {copyId === null ? null : <SeparateCopyButton projectId={copyId} />}
       </PageHeader>
-      <div className="@container/chat flex min-h-0 flex-1">
+      <FileDropZone className="@container/chat flex min-h-0 flex-1">
         <div className="flex min-w-0 flex-1 flex-col">
           <PendingApprovals value={detail.approvals}>
             <Transcript
@@ -95,7 +96,7 @@ export const ChatView = ({ chatId, item }: Props) => {
           </div>
         </div>
         {workingProjectId === null ? null : <ChatPanel projectId={workingProjectId} />}
-      </div>
+      </FileDropZone>
       {item?._tag === "Edits" ? <EditsViewer {...viewer} item={item} /> : null}
       {item && item._tag !== "Edits" ? <ChatViewer {...viewer} draft={detail.draft} item={item} /> : null}
     </EntryLinkContext>
