@@ -3,7 +3,7 @@ import { BrowserWindow, nativeTheme, shell } from "electron";
 import { Channel } from "#shared/channels.ts";
 import { watchMenu } from "./menu.ts";
 import { guardUnload } from "./unload-guard.ts";
-import { followZoom, MIN_WINDOW, TRAFFIC_LIGHTS } from "./zoom.ts";
+import { followZoom, MIN_WINDOW_SIZE, TRAFFIC_LIGHT_POSITION } from "./zoom.ts";
 
 const EXTERNAL_URL = /^(?:https?|mailto):/i;
 const READY_TIMEOUT_MS = 5000;
@@ -16,11 +16,11 @@ export const createWindow = () => {
     windowStatePersistence: true,
     width: 1200,
     height: 780,
-    minWidth: MIN_WINDOW.width,
-    minHeight: MIN_WINDOW.height,
+    minWidth: MIN_WINDOW_SIZE.width,
+    minHeight: MIN_WINDOW_SIZE.height,
     show: false,
     titleBarStyle: "hiddenInset",
-    trafficLightPosition: TRAFFIC_LIGHTS,
+    trafficLightPosition: TRAFFIC_LIGHT_POSITION,
     backgroundColor: backgroundColor(),
     webPreferences: {
       preload: join(import.meta.dirname, "../preload/index.cjs"),

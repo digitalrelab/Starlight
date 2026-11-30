@@ -24,17 +24,10 @@ const COLOR_SCHEME_LABELS: Record<ColorScheme, string> = {
   dark: "Starlight",
 };
 
-const INTERFACE_SIZE_LABELS: Record<InterfaceSize, string> = {
-  "80": "80%",
-  "90": "90%",
-  "100": "100%",
-  "110": "110%",
-  "120": "120%",
-  "130": "130%",
-  "150": "150%",
-  "175": "175%",
-  "200": "200%",
-};
+const INTERFACE_SIZE_LABELS = Object.fromEntries(INTERFACE_SIZES.map((size) => [size, `${size}%`])) as Record<
+  InterfaceSize,
+  string
+>;
 
 const CHAT_TEXT_SIZE_LABELS: Record<ChatTextSize, string> = {
   smaller: "Smaller",
