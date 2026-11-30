@@ -1,16 +1,24 @@
 import { StopIcon } from "@hugeicons-pro/core-solid-rounded";
 import { ArrowUp02Icon } from "@hugeicons-pro/core-stroke-rounded";
+import { type ChatPrompt, imageReferenceKeyOf } from "@starlight/client";
 import { MarkdownEditor } from "@starlight/markdown/editor";
-import { type Store, useStore } from "@starlight/store";
+import { useStore } from "@starlight/store";
 import { Icon, IconButton, ScrollArea } from "@starlight/ui";
-import { type ReactNode, type Ref, useImperativeHandle, useState } from "react";
+import { type ReactNode, type Ref, useImperativeHandle, useRef, useState, useTransition } from "react";
 import { useFollowLink } from "#renderer/features/references/use-follow-link.ts";
 import { useMentions } from "#renderer/features/references/use-mentions.tsx";
-import { returnToDraft } from "./chat-drafts.ts";
+import { changeDraftLater, type ChatDraft, returnToDraft } from "./chat-drafts.ts";
+import { ComposerImages } from "./composer-images.tsx";
 import { DELIVERY_LABELS, enterDelivery } from "./delivery.ts";
+import { DraftImageViewer } from "./draft-image-viewer.tsx";
+import { deleteDraftImages, readDraftImages, saveDraftImages, useDraftImages } from "./draft-images.ts";
+import { referencesTo, toSentText, withoutReferencesTo } from "./image-references.ts";
+import { useImageReferences } from "./use-image-references.tsx";
 
 const STOP_ICON_SIZE = 12;
 const STOP_SHORTCUT = ["Escape"];
+
+const messageOf = (cause: unknown) => (cause instanceof Error ? cause.message : String(cause));
 
 const projectBase = (id: string | null) => (id === null ? null : ({ _tag: "Project", id } as const));
 
@@ -21,12 +29,12 @@ export interface ComposerHandle {
 interface Props {
   readonly projectId: string | null;
   readonly workingProjectId?: string | null;
-  readonly draft: Store<string>;
+  readonly draft: ChatDraft;
   readonly placeholder: string;
   readonly onStop?: (() => void) | undefined;
   readonly autoFocus?: boolean;
   readonly actions?: ReactNode;
-  readonly onSubmit: (text: string, steer: boolean) => Promise<unknown>;
+  readonly onSubmit: (prompt: ChatPrompt, steer: boolean) => Promise<unknown>;
   readonly ref?: Ref<ComposerHandle> | undefined;
 }
 
@@ -41,32 +49,80 @@ export const Composer = ({
   onSubmit,
   ref,
 }: Props) => {
-  const text = useStore(draft);
+  const text = useStore(draft.text);
+  const images = useDraftImages(draft);
   const delivery = useStore(enterDelivery);
   const [generation, setGeneration] = useState(0);
   const [pending, setPending] = useState(false);
+  const [adding, startAdding] = useTransition();
+  const [viewedId, setViewedId] = useState<string | null>(null);
+  const lastAdded = useRef<Promise<unknown>>(Promise.resolve());
   const [error, setError] = useState<string | null>(null);
-  const mentions = useMentions({ projectId, relativeTo: projectBase(projectId) }, workingProjectId);
+  const references = useImageReferences(images);
+  const mentions = useMentions(
+    { projectId, relativeTo: projectBase(projectId) },
+    workingProjectId,
+    references.choices,
+  );
   const followLink = useFollowLink(projectBase(workingProjectId));
-  const blank = text.trim() === "";
-  const ready = !blank && !pending;
+  const imageIds = images?.map(({ id }) => id) ?? [];
+  const sentText = toSentText(text, imageIds);
+  const blank = sentText === "" && imageIds.length === 0;
+  const ready = images !== null && !blank && !pending && !adding;
 
   const recreateEditor = () => setGeneration((count) => count + 1);
   useImperativeHandle(ref, () => ({ focus: recreateEditor }), []);
 
   const submit = (withCommand = false) => {
     if (!ready) return;
+    const changeLater = changeDraftLater(draft);
     setPending(true);
     setError(null);
-    draft.set("");
+    draft.text.set("");
+    draft.images.set([]);
     recreateEditor();
-    onSubmit(text.trim(), (delivery === "steer") !== withCommand)
+    readDraftImages(images)
+      .then((contents) =>
+        onSubmit({ text: sentText, images: contents }, (delivery === "steer") !== withCommand),
+      )
+      .then(() => deleteDraftImages(imageIds))
       .catch((cause: unknown) => {
-        returnToDraft(draft, text);
+        changeLater(imageIds, () => returnToDraft(draft, text, imageIds));
         recreateEditor();
-        setError(cause instanceof Error ? cause.message : String(cause));
+        setError(messageOf(cause));
       })
       .finally(() => setPending(false));
+  };
+
+  const addImages = (files: ReadonlyArray<File>) => {
+    const changeLater = changeDraftLater(draft);
+    setError(null);
+    const added = lastAdded.current
+      .then(() => saveDraftImages(draft, files))
+      .then((ids) => {
+        changeLater(ids, () => draft.images.set([...draft.images.get(), ...ids]));
+        return referencesTo(ids, draft.images.get());
+      })
+      .catch((cause: unknown) => {
+        setError(messageOf(cause));
+        return "";
+      });
+    lastAdded.current = added;
+    startAdding(async () => void (await added));
+    return added;
+  };
+
+  const follow = (url: string) => {
+    const imageId = imageReferenceKeyOf(url);
+    if (imageId === undefined) followLink(url);
+    else setViewedId(imageId);
+  };
+
+  const removeImage = (removed: string) => {
+    setError(null);
+    draft.images.set(draft.images.get().filter((id) => id !== removed));
+    draft.text.set(withoutReferencesTo(draft.text.get(), removed));
+    deleteDraftImages([removed]);
   };
 
   return (
@@ -78,6 +134,9 @@ export const Composer = ({
           submit();
         }}
       >
+        {images?.length ? (
+          <ComposerImages images={images} onOpen={setViewedId} onRemove={removeImage} />
+        ) : null}
         <ScrollArea className="-my-0.5 max-h-[min(16rem,35dvh)]" contentClassName="px-1 py-0.5">
           <MarkdownEditor
             key={generation}
@@ -87,14 +146,16 @@ export const Composer = ({
             className="min-h-12 chat-text"
             placeholder={placeholder}
             autoFocus={autoFocus || generation > 0}
-            extensions={mentions.extension}
-            onChange={(read) => draft.set(read())}
+            extensions={[mentions.extension, references.extension]}
+            onChange={(read) => draft.text.set(read())}
+            onPasteFiles={addImages}
             onSubmit={submit}
             onCancel={onStop}
-            onFollowLink={followLink}
+            onFollowLink={follow}
           />
         </ScrollArea>
         {mentions.element}
+        {references.element}
         <div className="flex items-center justify-end gap-1">
           {actions}
           {onStop ? (
@@ -117,7 +178,19 @@ export const Composer = ({
           )}
         </div>
       </form>
-      {error ? <p className="text-sm text-danger">{error}</p> : null}
+      {images && viewedId !== null ? (
+        <DraftImageViewer
+          images={images}
+          imageId={viewedId}
+          onShow={setViewedId}
+          onClose={() => setViewedId(null)}
+        />
+      ) : null}
+      {error ? (
+        <p role="alert" className="text-sm text-danger">
+          {error}
+        </p>
+      ) : null}
     </div>
   );
 };

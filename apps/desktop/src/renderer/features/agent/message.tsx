@@ -5,7 +5,7 @@ import { cn } from "@starlight/ui";
 import type { ReactNode } from "react";
 import { renderReference } from "#renderer/features/references/reference-link.tsx";
 import { Activity } from "./activity.tsx";
-import type { RenderImage } from "./generated-image.tsx";
+import type { RenderImage } from "./chat-image.ts";
 import { textOf } from "./message-text.ts";
 import { StepTimeline } from "./step-timeline.tsx";
 import { isRunning, isSetup, type Step } from "./step.ts";
@@ -118,9 +118,41 @@ const Reply = ({ id, parts, pending, ...renderers }: ReplyProps) => {
   );
 };
 
+interface QuestionProps extends Pick<ReplyRenderers, "renderLink"> {
+  readonly parts: ReadonlyArray<MessagePart>;
+  readonly queued: boolean;
+  readonly images: ReactNode;
+  readonly actions: ReactNode;
+}
+
+const Question = ({ parts, queued, images, actions, renderLink }: QuestionProps) => {
+  const text = textOf(parts);
+  return (
+    <div className="group/message relative flex flex-col items-end gap-1">
+      {images ? (
+        <div className={cn("max-w-[80%] transition-opacity not-last:mb-1", queued && "opacity-60")}>
+          {images}
+        </div>
+      ) : null}
+      {text === "" ? null : (
+        <Markdown
+          value={text}
+          renderLink={renderLink}
+          className={cn(
+            "max-w-[80%] rounded-lg px-3 py-2 chat-text whitespace-pre-line transition-colors",
+            queued ? "-m-px border border-dashed border-input text-subtle" : "bg-neutral",
+          )}
+        />
+      )}
+      {actions}
+    </div>
+  );
+};
+
 interface MessageProps extends Pick<ChatMessage, "id" | "role" | "parts">, Partial<ReplyRenderers> {
   readonly pending?: boolean;
   readonly queued?: boolean;
+  readonly images?: ReactNode;
   readonly actions?: ReactNode;
 }
 
@@ -130,22 +162,13 @@ export const Message = ({
   parts,
   pending = false,
   queued = false,
+  images,
   actions,
   renderLink = renderReference,
   ...renderers
 }: MessageProps) =>
   role === "user" ? (
-    <div className="group/message relative flex flex-col items-end gap-1">
-      <Markdown
-        value={textOf(parts)}
-        renderLink={renderLink}
-        className={cn(
-          "max-w-[80%] rounded-lg px-3 py-2 chat-text whitespace-pre-line transition-colors",
-          queued ? "-m-px border border-dashed border-input text-subtle" : "bg-neutral",
-        )}
-      />
-      {actions}
-    </div>
+    <Question parts={parts} queued={queued} images={images} actions={actions} renderLink={renderLink} />
   ) : (
     <Reply id={id} parts={parts} pending={pending} renderLink={renderLink} {...renderers} />
   );
