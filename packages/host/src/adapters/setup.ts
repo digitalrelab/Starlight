@@ -1,5 +1,5 @@
 import { Effect, type Option } from "effect";
-import { type Command, runCommand } from "./command.ts";
+import { type Command, type Environment, runCommand } from "./command.ts";
 import { asError } from "./error.ts";
 import { requireExecutable } from "./executable.ts";
 import { fetchText } from "./http.ts";
@@ -14,7 +14,7 @@ interface Setup {
   readonly installer: {
     readonly url: string;
     readonly shell: string;
-    readonly env?: Readonly<Record<string, string>>;
+    readonly env?: Environment;
   };
   readonly release: Release;
   readonly signIn: ReadonlyArray<string>;

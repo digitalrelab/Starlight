@@ -1,20 +1,18 @@
 import { mkdir, mkdtemp, rename, rm, writeFile } from "node:fs/promises";
 import { homedir } from "node:os";
 import { join } from "node:path";
-import { type GitHubDeviceCode, type GitHubStatus, GitSetupFailed } from "@starlight/contracts";
-import { GitHub } from "@starlight/core";
-import { Effect, Layer, Option, PubSub, Queue, Stream } from "effect";
-import { output, runCommand } from "./command.ts";
-import { asError } from "./error.ts";
-import { findCommand, requireExecutable } from "./executable.ts";
-import { fetchOk } from "./http.ts";
-import { parseVersion } from "./version.ts";
+import type { CliStatus } from "@starlight/contracts";
+import { Effect, Option } from "effect";
+import { output } from "#adapters/command.ts";
+import { attempt } from "#adapters/error.ts";
+import { findCommand, HOME_BIN, requireExecutable } from "#adapters/executable.ts";
+import { fetchOk } from "#adapters/http.ts";
+import { parseVersion } from "#adapters/version.ts";
+import { makeCli } from "./make-cli.ts";
 
 const HOST = "github.com";
 const DEVICE_URL = `https://${HOST}/login/device`;
 const RELEASES = `https://${HOST}/cli/cli/releases`;
-const HOME_BIN = ".local/bin";
-const INSTALL_TIMEOUT = "10 minutes";
 const DEVICE_CODE = /one-time code: (\S+)\s/;
 const SIGN_IN = ["auth", "login", "--hostname", HOST, "--web"];
 const SIGN_IN_REQUIRED = 4;
@@ -24,13 +22,14 @@ const LOGIN = /^HTTP\/\S+ 200\b[^]*\n\r?\n(\S+)$/;
 
 const findExecutable = findCommand("gh", [`${HOME_BIN}/gh`]);
 
-const SIGNED_OUT: GitHubStatus = { _tag: "SignedOut" };
-const UNREACHABLE: GitHubStatus = {
+const SIGNED_OUT: CliStatus = { _tag: "SignedOut" };
+const UNREACHABLE: CliStatus = {
   _tag: "Failed",
   message: "Couldn’t check your GitHub account. Check your connection and refresh.",
+  canSignIn: false,
 };
 
-const status: Effect.Effect<GitHubStatus> = Effect.gen(function* () {
+const status: Effect.Effect<CliStatus> = Effect.gen(function* () {
   const executable = yield* findExecutable;
   if (Option.isNone(executable)) return { _tag: "NotInstalled" } as const;
   const response = yield* output(executable.value, GET_LOGIN);
@@ -43,18 +42,13 @@ const status: Effect.Effect<GitHubStatus> = Effect.gen(function* () {
   ),
 );
 
-const attempt = <A>(task: (signal: AbortSignal) => Promise<A>) =>
-  Effect.tryPromise({ try: task, catch: asError });
-
 const download = <A>(task: (signal: AbortSignal) => Promise<A>) =>
   Effect.mapError(
     attempt(task),
     () => new Error("Couldn’t download the GitHub CLI. Check your connection and try again."),
   );
 
-const setupFailed = ({ message }: Error) => new GitSetupFailed({ reason: message });
-
-const installCli = Effect.gen(function* () {
+const install = Effect.gen(function* () {
   const bin = join(homedir(), HOME_BIN);
   const directory = yield* Effect.acquireRelease(
     attempt(async () => {
@@ -76,39 +70,14 @@ const installCli = Effect.gen(function* () {
   yield* attempt((signal) => writeFile(archive, new Uint8Array(content), { signal }));
   yield* output("/usr/bin/ditto", ["-xk", archive, directory]);
   yield* attempt(() => rename(join(directory, name, "bin/gh"), join(bin, "gh")));
-}).pipe(
-  Effect.scoped,
-  Effect.timeoutOrElse({
-    duration: INSTALL_TIMEOUT,
-    orElse: () => Effect.fail(new Error("The download took too long.")),
-  }),
-  Effect.mapError(setupFailed),
-);
+}).pipe(Effect.scoped);
 
-const signIn = Stream.callback<string, GitSetupFailed>((queue) =>
-  Effect.gen(function* () {
-    const file = yield* requireExecutable(findExecutable);
-    const onStderr = (stderr: string) => {
-      const code = DEVICE_CODE.exec(stderr)?.[1];
-      if (code !== undefined) Queue.offerUnsafe(queue, code);
-    };
-    yield* attempt((signal) => runCommand({ file, args: SIGN_IN, onStderr }, signal));
-    yield* Queue.end(queue);
-  }).pipe(Effect.mapError(setupFailed)),
-).pipe(
-  Stream.changes,
-  Stream.map((code): GitHubDeviceCode => ({ code, url: DEVICE_URL })),
-);
-
-export const GitHubLive = Layer.effect(GitHub)(
-  Effect.gen(function* () {
-    const cancellations = yield* PubSub.unbounded<void>();
-    const cancelled = Effect.scoped(Effect.flatMap(PubSub.subscribe(cancellations), PubSub.take));
-    return GitHub.of({
-      status,
-      installCli: Effect.raceFirst(installCli, cancelled),
-      signIn: Stream.interruptWhen(signIn, cancelled),
-      cancelSetup: Effect.asVoid(PubSub.publish(cancellations, undefined)),
-    });
-  }),
-);
+export const makeGitHub = makeCli({
+  status,
+  install,
+  signIn: Effect.map(requireExecutable(findExecutable), (file) => ({ file, args: SIGN_IN })),
+  readCode: (stderr) => {
+    const code = DEVICE_CODE.exec(stderr)?.[1];
+    return code === undefined ? undefined : { code, url: DEVICE_URL };
+  },
+});

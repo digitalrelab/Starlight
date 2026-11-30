@@ -20,11 +20,12 @@ import { AppBadgeLive } from "./adapters/app-badge.ts";
 import { ChatImageStoreLive } from "./adapters/chat-images.ts";
 import { makeClaudeCodeDriver } from "./adapters/claude-code/index.ts";
 import { makeCodexDriver } from "./adapters/codex/index.ts";
+import { CloudflareCliLive } from "./adapters/cli/cloudflare.ts";
+import { ClisLive } from "./adapters/cli/index.ts";
 import { CommandRunnerLive } from "./adapters/command-runner.ts";
 import { FileTokensLive } from "./adapters/file-tokens.ts";
 import { GitLive } from "./adapters/git/index.ts";
 import { makeGitRepositories } from "./adapters/git/repositories.ts";
-import { GitHubLive } from "./adapters/github.ts";
 import { PdfTextLive } from "./adapters/pdf-text.ts";
 import { RenditionsLive } from "./adapters/renditions.ts";
 import { Desktop, DesktopLive } from "./adapters/desktop.ts";
@@ -104,6 +105,7 @@ const HostLive = CoreLive.pipe(
       RepositoryDriversLive,
       IdGeneratorLive,
       ChatImageStoreLive(imagesDir),
+      CloudflareCliLive,
       CommandRunnerLive,
       FileTokensLive(fileKey),
       PdfTextLive,
@@ -111,7 +113,7 @@ const HostLive = CoreLive.pipe(
     ),
   ),
   Layer.merge(GitLive),
-  Layer.merge(GitHubLive),
+  Layer.merge(ClisLive),
 );
 
 const accept = ({ actor, port }: Connection) =>

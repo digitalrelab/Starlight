@@ -176,7 +176,7 @@ export const makeGitRepositories = Effect.fnUntraced(function* (
     const executable = yield* git;
     if (Option.isNone(executable))
       return yield* new RepositoryFailed({
-        message: "Git isn’t installed. Set it up in Settings › Connections.",
+        message: "Git isn’t installed. Set it up in Settings › Git.",
       });
     const current = yield* Effect.promise(() => orUndefined(inspect(root)));
     if (current?.id !== id || current.gitDir !== gitDir)

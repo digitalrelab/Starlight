@@ -26,6 +26,7 @@ import {
   ModelUnavailable,
   RemovedChats,
 } from "./chat.ts";
+import { CliId, CliStatus, DeviceCode } from "./cli.ts";
 import { DiskUsage } from "./disk.ts";
 import { LinkUpdate } from "./link-update.ts";
 import { LocatedEntry } from "./location.ts";
@@ -42,10 +43,11 @@ import {
   SourceUnavailable,
   PathNotFound,
   ProjectNotFound,
+  SetupFailed,
 } from "./errors.ts";
 import { Favorite, FavoriteError } from "./favorite.ts";
 import { FilteredPage, FilterQuery, FilterScope, ValueQuery } from "./filter.ts";
-import { GitHubDeviceCode, GitHubStatus, GitSetupFailed, GitStatus } from "./git.ts";
+import { GitStatus } from "./git.ts";
 import { EntryRef, FileId, ProjectId, SourceKey } from "./ids.ts";
 import { IgnorePattern } from "./ignore.ts";
 import { FileDetails, FileSource, FileVersion, Media, MediaUpdate } from "./media.ts";
@@ -284,20 +286,25 @@ export class HostRpcs extends RpcGroup.make(
     success: GitStatus,
   }),
   Rpc.make("InstallGit", {
-    error: GitSetupFailed,
+    error: SetupFailed,
   }),
-  Rpc.make("GetGitHubStatus", {
-    success: GitHubStatus,
+  Rpc.make("GetCliStatus", {
+    payload: { cli: CliId },
+    success: CliStatus,
   }),
-  Rpc.make("InstallGitHubCli", {
-    error: GitSetupFailed,
+  Rpc.make("InstallCli", {
+    payload: { cli: CliId },
+    error: SetupFailed,
   }),
-  Rpc.make("SignInGitHub", {
-    success: GitHubDeviceCode,
-    error: GitSetupFailed,
+  Rpc.make("SignInCli", {
+    payload: { cli: CliId },
+    success: DeviceCode,
+    error: SetupFailed,
     stream: true,
   }),
-  Rpc.make("CancelGitHubSetup"),
+  Rpc.make("CancelCliSetup", {
+    payload: { cli: CliId },
+  }),
   Rpc.make("ListChats", {
     success: Schema.Array(ChatSummary),
   }),

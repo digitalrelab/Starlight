@@ -1,11 +1,9 @@
 import { Array as Arr, Effect, Option, Redacted, Schema } from "effect";
 import { commandTitle } from "#agent-access/action-title.ts";
 import { Approvals } from "#agent-access/approvals.ts";
-import { type CommandOutput, type CommandResult, CommandRunner } from "#ports.ts";
-import { hideSecrets } from "./hide-secrets.ts";
-import { text, tool, ToolFailed } from "./tool.ts";
-
-const TIMEOUT = "10 minutes";
+import { CommandRunner } from "#ports.ts";
+import { COMMAND_TIMEOUT, Directory, directoryFor, refused, runCommand } from "./command.ts";
+import { tool } from "./tool.ts";
 
 const Secret = Schema.Struct({
   name: Schema.String.annotate({
@@ -24,18 +22,6 @@ const Secrets = Schema.Array(Secret).check(
   ),
 );
 
-const sectionOf = (title: string, output: CommandOutput, values: ReadonlyArray<string>) => {
-  if (output.text === "") return [];
-  return [`${title}${output.startCut ? " (only the end)" : ""}:\n${hideSecrets(output, values)}`];
-};
-
-const reportOf = ({ failure, stdout, stderr }: CommandResult, values: ReadonlyArray<string>) =>
-  [
-    failure ?? "The command finished.",
-    ...sectionOf("Output", stdout, values),
-    ...sectionOf("Error output", stderr, values),
-  ].join("\n\n");
-
 export const makeSecretTools = Effect.gen(function* () {
   const approvals = yield* Approvals;
   const commands = yield* CommandRunner;
@@ -43,18 +29,13 @@ export const makeSecretTools = Effect.gen(function* () {
   return [
     tool(
       "run_with_secrets",
-      `Run one command that needs secrets, like passwords, tokens or keys. Starlight asks the user for them, gives them only to this command as environment variables, and hides them in its output. They aren't kept, so put steps that need the same secrets in one command. Don't print, encode or save the secrets unless the user asked you to. The command runs in zsh without the user's startup files or any input, and has ${TIMEOUT} to finish. Anything it leaves running is stopped.`,
+      `Run one command that needs secrets, like passwords, tokens or keys. Starlight asks the user for them, gives them only to this command as environment variables, and hides them in its output. They aren't kept, so put steps that need the same secrets in one command. Don't print, encode or save the secrets unless the user asked you to. The command runs in zsh without the user's startup files or any input, and has ${COMMAND_TIMEOUT} to finish. Anything it leaves running is stopped.`,
       Schema.Struct({
         command: Schema.NonEmptyString.annotate({
           description:
             'The command, which reads each secret from its environment variable, like "$STRIPE_KEY". Never put a secret itself here.',
         }),
-        directory: Schema.optionalKey(
-          Schema.String.annotate({
-            description:
-              "The full path of the folder to run the command in. Leave it out for the project's first folder.",
-          }).check(Schema.isPattern(/^\//)),
-        ),
+        directory: Directory,
         reason: Schema.NonEmptyString.annotate({
           description:
             "What the command uses the secrets for, in one short, plain sentence, like “Deploys the site to Cloudflare.” The user sees it when they're asked for the secrets. Don't describe how the secrets are handled.",
@@ -64,30 +45,25 @@ export const makeSecretTools = Effect.gen(function* () {
       (_chat, { command }) => Effect.succeed(commandTitle(command, true)),
       (chat, { command, reason, secrets, ...input }, stepId) =>
         Effect.gen(function* () {
-          if (Option.isNone(chat.directory))
-            return yield* new ToolFailed({ message: "You can't run commands in this chat right now." });
-          const directory = input.directory ?? chat.directory.value;
+          const directory = yield* directoryFor(chat, input.directory);
           const granted = yield* approvals.requestSecrets(
             chat.id,
             { _tag: "SecretCommand", command, directory, reason, secrets },
             stepId,
           );
-          if (Option.isNone(granted)) return yield* new ToolFailed({ message: "This wasn't allowed." });
-          chat.record.noteChange();
-          const result = yield* commands
-            .run({
-              command,
-              directory,
-              env: Object.fromEntries(
-                Arr.zip(
-                  secrets.map(({ name }) => name),
-                  granted.value,
-                ),
+          if (Option.isNone(granted)) return yield* refused;
+          const run = commands.run({
+            command,
+            directory,
+            env: Object.fromEntries(
+              Arr.zip(
+                secrets.map(({ name }) => name),
+                granted.value,
               ),
-              timeout: TIMEOUT,
-            })
-            .pipe(Effect.ensuring(Effect.sync(chat.record.noteChange)));
-          return text(reportOf(result, granted.value.map(Redacted.value)), result.failure !== null);
+            ),
+            timeout: COMMAND_TIMEOUT,
+          });
+          return yield* runCommand(chat, run, granted.value.map(Redacted.value));
         }),
       "Command",
     ),
