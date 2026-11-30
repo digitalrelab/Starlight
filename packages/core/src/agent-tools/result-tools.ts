@@ -1,4 +1,4 @@
-import type { ResultCheck } from "@starlight/contracts";
+import { entryName, fileKindOf, type ResultCheck, ResultIcon } from "@starlight/contracts";
 import { Effect, Schema } from "effect";
 import { Projects } from "#projects.ts";
 import type { RecordedCommand } from "#turn-record.ts";
@@ -8,16 +8,34 @@ const OUTPUT_LIMIT = 4000;
 const MAX_OPTIONS = 3;
 const PAGE = /\.html?$/i;
 
-const Words = (description: string) => Schema.NonEmptyString.annotate({ description });
+const VISUALS = ["page", "picture", "beforeAfter", "steps", "numbers"] as const;
+const MIN_ITEMS = 2;
+const MAX_ITEMS = 4;
+const CODE =
+  /[`{}]|<\/?[a-z]|=>|\w\(\)|--\w|\w_\w|\w\.(?:[cm]?[jt]sx?|json|py|rb|go|rs|java|css|sh|ya?ml|sql|toml)\b/i;
 
-const Side = Schema.Struct({
-  title: Words("What the user sees, in a few words."),
-  detail: Schema.optionalKey(Words("One short line of detail.")),
+const Words = (description: string, limit: number) =>
+  Schema.NonEmptyString.check(
+    Schema.isMaxLength(limit),
+    Schema.makeFilter(
+      (words) => !CODE.test(words) || "Use everyday words, without code or names of code files",
+    ),
+  ).annotate({ description });
+
+const several = (items: ReadonlyArray<unknown>) =>
+  (items.length >= MIN_ITEMS && items.length <= MAX_ITEMS) || `Include ${MIN_ITEMS} to ${MAX_ITEMS}`;
+
+const Scene = Schema.Struct({
+  icon: ResultIcon.annotate({
+    description: "The picture that best shows this. Use “problem” only for something wrong.",
+  }),
+  title: Words("What the user sees or what happens, in a few words.", 40),
+  detail: Schema.optionalKey(Words("A little more, only if it's needed.", 70)),
 });
 
 const Question = Schema.Struct({
-  text: Words("One short question."),
-  options: Schema.Array(Words("A short answer, like “Keep them”.")).check(
+  text: Words("One short question.", 140),
+  options: Schema.Array(Words("A short answer, like “Keep them”.", 30)).check(
     Schema.makeFilter(
       (options) =>
         (options.length > 1 && options.length <= MAX_OPTIONS && new Set(options).size === options.length) ||
@@ -42,40 +60,67 @@ export const makeResultTools = Effect.gen(function* () {
   return [
     tool(
       "share_result",
-      "Show the user the result of your work, after you've checked it. Write for someone who doesn't read code: say what's different for them, not which files or lines changed. Use at most one of page, beforeAfter and numbers, and only if it helps. Use it once, at the end.",
+      "Show the user the result of your work, after you've checked it. Write it for someone who has never coded: describe only what they can see and do. Say “Empty projects don't save a blank file”, not “The exporter validates source rows”. Include exactly one visual: page, picture, beforeAfter, steps or numbers. Choose the one that shows the most, and don't repeat it in words. Use this once, at the end.",
       Schema.Struct({
         title: Words(
-          "What's true now, in one short sentence, like “Empty projects no longer save a blank file”. Only say what your checks support.",
+          "What's different now, in one short sentence without a full stop. Only say what your checks support.",
+          80,
         ),
-        summary: Schema.optionalKey(Words("One more short sentence, only if the title needs it.")),
+        summary: Schema.optionalKey(Words("One more short sentence, only if the title needs it.", 140)),
         page: Schema.optionalKey(
-          Words(
-            "A link to an HTML file in the project, when the result is a page. Starlight shows the page.",
-          ),
+          Schema.NonEmptyString.annotate({
+            description:
+              "A link to an HTML file in the project, when the result is a page. Starlight shows it.",
+          }),
+        ),
+        picture: Schema.optionalKey(
+          Schema.Struct({
+            link: Schema.NonEmptyString.annotate({
+              description: "A link to an image in the project that shows the real result, like a screenshot.",
+            }),
+            description: Words("What the image shows, for people who can't see it.", 140),
+          }),
         ),
         beforeAfter: Schema.optionalKey(
-          Schema.Struct({ before: Side, now: Side }).annotate({
+          Schema.Struct({ before: Scene, now: Scene }).annotate({
             description:
-              "What the user saw before and what they see now. Include it whenever something behaves differently, like after a fix. If many things changed the same way, show one.",
+              "What happened before and what happens now. Best for fixes and changes. If many things changed the same way, show one.",
+          }),
+        ),
+        steps: Schema.optionalKey(
+          Schema.Array(Scene).check(Schema.makeFilter(several)).annotate({
+            description: "What happens now, in order. Best for something new that takes a few steps.",
           }),
         ),
         numbers: Schema.optionalKey(
           Schema.Array(
             Schema.Struct({
-              label: Words("What was measured, like “Before”."),
-              value: Schema.Finite,
-              unit: Words("The unit, like “ms”. Use the same one for every number."),
+              label: Words("What was measured, like “Before”.", 30),
+              value: Schema.Finite.check(
+                Schema.makeFilter((value) => value >= 0 || "Use a number that isn't negative"),
+              ),
+              unit: Words("The unit, like “seconds”. Use the same one for every number.", 20),
             }),
-          ).annotate({ description: "Numbers you measured with your checks, in the same unit." }),
+          )
+            .check(Schema.makeFilter(several))
+            .annotate({
+              description: "Numbers you measured with your checks, in the same unit, with the oldest first.",
+            }),
         ),
         checks: Schema.Array(
           Schema.Struct({
-            summary: Words("What you checked, starting with a verb, like “Exported an empty project”."),
-            command: Words("The exact command you ran for this check, since your last edit."),
+            summary: Words("What you checked, starting with a verb, like “Exported an empty project”.", 80),
+            explanation: Words(
+              "What happened, for someone who won't read the output, like “It showed a message and didn't save a file.”",
+              160,
+            ),
+            command: Schema.NonEmptyString.annotate({
+              description: "The exact command you ran for this check, since your last edit.",
+            }),
             expectsError: Schema.optionalKey(
               Schema.Boolean.annotate({
                 description:
-                  "True only if the command should end with an error, like when it must refuse bad input. The user sees that you expected it.",
+                  "True only if the command should end with an error, like when it must refuse bad input. The user sees that you expected it, but it doesn't count as passed. If you can, use a command that succeeds when the input is refused.",
               }),
             ),
           }),
@@ -86,6 +131,7 @@ export const makeResultTools = Effect.gen(function* () {
         notChecked: Schema.Array(
           Words(
             "Something that matters but you couldn't check, as a few words that follow “Not checked:”, like “on a phone”. If you can check it, do that instead.",
+            80,
           ),
         ),
         question: Schema.optionalKey(
@@ -99,15 +145,20 @@ export const makeResultTools = Effect.gen(function* () {
           ({ checks, notChecked }) =>
             checks.length + notChecked.length > 0 || "Include a check, or say what you didn't check",
         ),
+        Schema.makeFilter(
+          (result) =>
+            VISUALS.filter((visual) => result[visual] !== undefined).length === 1 ||
+            `Include exactly one visual: ${VISUALS.join(", ")}`,
+        ),
       ),
       () => Effect.succeed(phrase("Create", "the result")),
-      ({ workingProjectId, record }, { checks, page, ...result }, stepId) =>
+      ({ workingProjectId, record }, { checks, page, picture, ...result }, stepId) =>
         Effect.gen(function* () {
           if (stepId === null)
             return yield* new ToolFailed({ message: "Results can't be shared right now." });
           const recorded = record.commandsSinceEdit();
           const proven: Array<ResultCheck> = [];
-          for (const { summary, command, expectsError = false } of checks) {
+          for (const { summary, explanation, command, expectsError = false } of checks) {
             const run = recorded.findLast((candidate) => candidate.command === command.trim());
             if (!run) {
               const known = recorded.map((candidate) => `- ${candidate.command}`).join("\n");
@@ -121,18 +172,29 @@ export const makeResultTools = Effect.gen(function* () {
             }
             proven.push({
               summary,
+              explanation,
               command: run.command,
               output: tail(run.output),
               outcome: outcomeOf(run, expectsError),
             });
           }
-          if (page === undefined) {
-            record.share(stepId, { ...result, checks: proven });
-          } else {
-            const ref = yield* refOfLink(page, (path) => projects.resolvePath(workingProjectId, path));
-            if (!PAGE.test(ref.id)) return yield* new ToolFailed({ message: `Not an HTML file: ${page}` });
-            record.share(stepId, { ...result, page: ref, checks: proven });
-          }
+          const find = (link: string) =>
+            refOfLink(link, (path) => projects.resolvePath(workingProjectId, path));
+          const shownPage = page === undefined ? undefined : yield* find(page);
+          if (shownPage && !PAGE.test(shownPage.id))
+            return yield* new ToolFailed({ message: `Not an HTML file: ${page}` });
+          const shownPicture = picture && {
+            ref: yield* find(picture.link),
+            description: picture.description,
+          };
+          if (shownPicture && fileKindOf(entryName(shownPicture.ref)) !== "image")
+            return yield* new ToolFailed({ message: `Not an image: ${picture?.link}` });
+          record.share(stepId, {
+            ...result,
+            ...(shownPage && { page: shownPage }),
+            ...(shownPicture && { picture: shownPicture }),
+            checks: proven,
+          });
           return text("The user can see the result. End your reply here.");
         }),
     ),

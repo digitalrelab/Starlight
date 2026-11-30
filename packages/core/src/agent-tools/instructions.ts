@@ -4,6 +4,9 @@ import type { AgentWorkspace } from "#ports.ts";
 const APP =
   "You're the assistant in Starlight, a desktop app for working with files and code. Your replies appear as Markdown, not in a terminal. Be clear and concise.";
 
+const PLAIN_WORDS =
+  "Assume the user has never coded, unless they write like a programmer or ask for technical detail. Say what you're doing and what changed in everyday words. Describe what people see and can do, not how the code works. Explain any technical word you can't avoid.";
+
 const FILES =
   "This chat belongs to a project whose files you can read. Link to a file or folder by its path in the project, which starts with one of the project's folders: [notes.md](Docs/notes.md). Use this link whenever you mention a file or folder, and as a tool's `link`. Copy paths exactly.";
 
@@ -33,6 +36,7 @@ const SEPARATE_WORKTREE =
 export const agentInstructionsFor = (workspace: Option.Option<AgentWorkspace>) =>
   [
     APP,
+    PLAIN_WORDS,
     FILES,
     MEDIA,
     REPOSITORIES,

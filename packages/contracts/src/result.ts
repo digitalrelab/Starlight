@@ -1,10 +1,44 @@
 import { Schema } from "effect";
 import { EntryRef } from "./ids.ts";
 
-const ResultSide = Schema.Struct({ title: Schema.String, detail: Schema.optionalKey(Schema.String) });
+export const ResultIcon = Schema.Literals([
+  "page",
+  "file",
+  "folder",
+  "picture",
+  "message",
+  "email",
+  "text",
+  "list",
+  "search",
+  "button",
+  "phone",
+  "person",
+  "time",
+  "calendar",
+  "money",
+  "cart",
+  "settings",
+  "design",
+  "fast",
+  "save",
+  "download",
+  "lock",
+  "problem",
+  "nothing",
+]);
+export type ResultIcon = typeof ResultIcon.Type;
+
+export const ResultScene = Schema.Struct({
+  icon: Schema.optionalKey(ResultIcon),
+  title: Schema.String,
+  detail: Schema.optionalKey(Schema.String),
+});
+export type ResultScene = typeof ResultScene.Type;
 
 export const ResultCheck = Schema.Struct({
   summary: Schema.String,
+  explanation: Schema.optionalKey(Schema.String),
   command: Schema.String,
   output: Schema.String,
   outcome: Schema.Literals(["passed", "failed", "expectedError"]),
@@ -15,7 +49,9 @@ export const ChatResult = Schema.Struct({
   title: Schema.String,
   summary: Schema.optionalKey(Schema.String),
   page: Schema.optionalKey(EntryRef),
-  beforeAfter: Schema.optionalKey(Schema.Struct({ before: ResultSide, now: ResultSide })),
+  picture: Schema.optionalKey(Schema.Struct({ ref: EntryRef, description: Schema.String })),
+  beforeAfter: Schema.optionalKey(Schema.Struct({ before: ResultScene, now: ResultScene })),
+  steps: Schema.optionalKey(Schema.Array(ResultScene)),
   numbers: Schema.optionalKey(
     Schema.Array(Schema.Struct({ label: Schema.String, value: Schema.Finite, unit: Schema.String })),
   ),

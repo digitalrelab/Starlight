@@ -46,6 +46,8 @@ export type {
   ChatResult,
   MessagePart,
   ResultCheck,
+  ResultIcon,
+  ResultScene,
   ModelChoice,
   Mount,
   Project,
