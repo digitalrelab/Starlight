@@ -108,12 +108,10 @@ export class PullRequests extends Context.Service<
           const listed = yield* Effect.forEach(byRepository.values(), listIn);
           return listed.flat();
         }),
-        changes: Stream.merge(
-          copyHeads.changes,
-          Stream.map(chats.settledTurns, () => undefined),
-        ).pipe(
+        changes: Stream.merge(copyHeads.changes, chats.settledTurns).pipe(
           Stream.debounce(SETTLE_DELAY),
-          Stream.merge(Stream.map(repositories.settingChanges, () => undefined)),
+          Stream.merge(repositories.settingChanges),
+          Stream.map(() => undefined),
         ),
       });
     }),
