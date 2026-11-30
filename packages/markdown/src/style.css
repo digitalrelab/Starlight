@@ -178,6 +178,10 @@
 
   .md-link:not(.md-mark, .md-meta, .md-link-target *) {
     @apply text-link;
+
+    [data-following-links] & {
+      text-decoration: underline;
+    }
   }
 }
 
@@ -198,10 +202,6 @@
 
 .markdown-editor .cm-editor[data-following-links] .md-link {
   cursor: pointer;
-}
-
-.markdown-editor .cm-editor[data-following-links] .md-link:not(.md-mark, .md-meta, .md-link-target *) {
-  text-decoration: underline;
 }
 
 .markdown-editor .md-mention > * {
