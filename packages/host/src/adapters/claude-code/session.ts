@@ -171,6 +171,7 @@ export const openSession = async (
       ...permissions,
       systemPrompt: systemPromptFor(initial, sandbox !== undefined),
       settingSources: [],
+      strictMcpConfig: true,
       settings: {
         attribution: { commit: "", pr: "", sessionUrl: false },
         autoMemoryEnabled: false,
