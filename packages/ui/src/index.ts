@@ -15,6 +15,7 @@ export * from "./confirm-dialog.tsx";
 export * from "./corner-dot.tsx";
 export * from "./details.tsx";
 export * from "./edge-scroll.ts";
+export { useEscape } from "./escape.ts";
 export { isEditable } from "./editable.ts";
 export * from "./filter-chip.tsx";
 export * from "./find-bar.tsx";

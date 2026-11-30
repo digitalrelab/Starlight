@@ -1,5 +1,5 @@
 import type { RepositoryChange } from "@starlight/client";
-import { Input } from "@starlight/ui";
+import { Input, useEscape } from "@starlight/ui";
 import { type ReactNode, useEffect, useEffectEvent, useState } from "react";
 import type { ChangesItem } from "#renderer/features/navigation/changes-search.ts";
 import { RepositoryStatus } from "#renderer/features/repositories/repository-status.tsx";
@@ -19,6 +19,24 @@ const Message = ({ children }: { readonly children: ReactNode }) => (
     <div className="flex max-h-full max-w-80 flex-col gap-3 text-subtle">{children}</div>
   </div>
 );
+
+interface FilterProps {
+  readonly query: string;
+  readonly onChange: (query: string) => void;
+}
+
+const Filter = ({ query, onChange }: FilterProps) => {
+  useEscape(query === "" ? undefined : () => onChange(""));
+  return (
+    <Input
+      type="search"
+      aria-label="Filter changes"
+      placeholder="Filter changes"
+      value={query}
+      onValueChange={onChange}
+    />
+  );
+};
 
 interface Props {
   readonly projectId: string;
@@ -82,13 +100,7 @@ export const ChangesViewer = ({ projectId, item, backTo, onShow, onClose }: Prop
         <div className="flex h-full">
           <nav aria-label="Changes" className="flex w-72 shrink-0 flex-col border-r border-default">
             <div className="flex flex-col gap-2 p-2">
-              <Input
-                type="search"
-                aria-label="Filter changes"
-                placeholder="Filter changes"
-                value={query}
-                onValueChange={setQuery}
-              />
+              <Filter query={query} onChange={setQuery} />
               {repository?.limitedTo ? (
                 <p className="truncate px-2 text-sm text-subtle">Only changes in {repository.limitedTo}</p>
               ) : null}
