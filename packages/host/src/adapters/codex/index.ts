@@ -22,6 +22,7 @@ import { inputOf } from "./content.ts";
 import { makeGenerate } from "./generate.ts";
 import { ensureProfile, type Permissions, permissionsFor } from "./permissions.ts";
 import {
+  type Failure,
   failureOf,
   hasOverflowed,
   type Model,
@@ -313,7 +314,7 @@ export const makeCodexDriver = (workingDirectory: string): AgentProviderDriver =
             return starting;
           };
 
-          const noticeOverflow = (error: Parameters<typeof hasOverflowed>[0]) => {
+          const noticeOverflow = (error: Failure | null) => {
             if (recovery === "none" && hasOverflowed(error)) {
               recovery = "needed";
               steerable = Promise.withResolvers();

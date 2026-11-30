@@ -32,7 +32,7 @@ import { ALLOWED_TOOLS, isStarlightTool, makeToolServer } from "./tools.ts";
 
 const INTERRUPT_TIMEOUT_MS = 2000;
 
-const COMPACT =
+const COMPACT_COMMAND =
   "/compact Keep the user's requests, rules and decisions, and what's done so far. Leave out large file contents and command output.";
 
 const NO_BACKGROUND_TASKS = { CLAUDE_CODE_DISABLE_BACKGROUND_TASKS: "1" };
@@ -219,8 +219,7 @@ export const openSession = async (
   };
 
   async function* compact(overflow: SDKResultMessage): AsyncGenerator<SDKMessage> {
-    Effect.runFork(Effect.logWarning("Claude Code's context overflowed", overflow.terminal_reason));
-    input.push(COMPACT);
+    input.push(COMPACT_COMMAND);
     let compacted = false;
     let problem: string | undefined;
     for (;;) {
@@ -234,6 +233,18 @@ export const openSession = async (
       if (compacted) return;
       throw new Error([failureOf(overflow), problem ?? failureOf(message)].join(CAUSE_SEPARATOR));
     }
+  }
+
+  async function* recover(
+    overflow: SDKResultMessage,
+    request: ReadonlyArray<AgentContent>,
+  ): AsyncGenerator<SDKMessage> {
+    Effect.runFork(Effect.logWarning("Claude Code's context overflowed", overflow.terminal_reason));
+    held = [];
+    yield* compact(overflow);
+    input.push(toMessageContent(continuationOf(request)));
+    held.forEach(sendSteer);
+    held = undefined;
   }
 
   const close = () => {
@@ -290,11 +301,7 @@ export const openSession = async (
           return;
         }
         recovered = true;
-        held = [];
-        yield* compact(overflow);
-        input.push(toMessageContent(continuationOf(request)));
-        held.forEach(sendSteer);
-        held = undefined;
+        yield* recover(overflow, request);
       }
     },
     steer: (message: AgentMessage) => {
