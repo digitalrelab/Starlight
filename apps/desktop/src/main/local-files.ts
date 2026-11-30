@@ -1,6 +1,6 @@
 import { LocalSource } from "@starlight/contracts";
 import { type FileClaim, verifyFileToken } from "@starlight/host/file-token";
-import { protocol } from "electron";
+import { type Protocol, protocol } from "electron";
 
 export interface LocalFile extends Omit<FileClaim, "ref"> {
   readonly path: string;
@@ -18,8 +18,9 @@ export const serveLocalFiles = (
   scheme: string,
   key: Buffer,
   serve: (file: LocalFile, request: Request) => Promise<Response>,
+  handler: Protocol = protocol,
 ) =>
-  protocol.handle(scheme, (request) => {
+  handler.handle(scheme, (request) => {
     const claim = verifyFileToken(key, new URL(request.url).pathname.slice(1));
     if (!claim) return new Response(null, { status: 403 });
     const file = localFileOf(claim);

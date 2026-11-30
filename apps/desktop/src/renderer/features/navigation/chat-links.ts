@@ -29,7 +29,12 @@ export interface ChatEditsItem {
   readonly ref: EntryRef;
 }
 
-export type ChatItem = ChatFileItem | ChatEditsItem;
+export interface ChatPageItem {
+  readonly _tag: "Page";
+  readonly page: string;
+}
+
+export type ChatItem = ChatFileItem | ChatEditsItem | ChatPageItem;
 
 export const chatItemKey = (item: ChatFileItem) => (item._tag === "File" ? entryKey(item.ref) : item.image);
 
@@ -37,21 +42,29 @@ interface ChatSearch {
   readonly source?: string | undefined;
   readonly file?: string | undefined;
   readonly image?: FileId | undefined;
+  readonly page?: string | undefined;
   readonly editedIn?: string | undefined;
 }
 
-export const parseChatSearch = ({ image, editedIn, ...search }: Record<string, unknown>): ChatSearch => {
+export const parseChatSearch = ({
+  image,
+  page,
+  editedIn,
+  ...search
+}: Record<string, unknown>): ChatSearch => {
   const { source, file } = parseDirectorySearch(search);
   return {
     source,
     file,
     image: isFileId(image) ? image : undefined,
+    page: typeof page === "string" ? page : undefined,
     editedIn: typeof editedIn === "string" ? editedIn : undefined,
   };
 };
 
-export const toChatItem = ({ source, file, image, editedIn }: ChatSearch): ChatItem | null => {
+export const toChatItem = ({ source, file, image, page, editedIn }: ChatSearch): ChatItem | null => {
   if (image !== undefined) return { _tag: "Image", image };
+  if (page !== undefined) return { _tag: "Page", page };
   if (source === undefined || file === undefined) return null;
   const ref = entryRef(source, file);
   return editedIn === undefined ? { _tag: "File", ref } : { _tag: "Edits", messageId: editedIn, ref };
@@ -61,6 +74,8 @@ const toChatSearch = (item: ChatItem): ChatSearch => {
   switch (item._tag) {
     case "Image":
       return { image: item.image };
+    case "Page":
+      return { page: item.page };
     case "File":
       return { source: item.ref.source, file: item.ref.id };
     case "Edits":

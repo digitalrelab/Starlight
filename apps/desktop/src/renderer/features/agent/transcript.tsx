@@ -19,6 +19,7 @@ import { EditedFiles } from "./edited-files.tsx";
 import { generatedImages } from "./generated-image.tsx";
 import { mediaEmbeds } from "./media-embed.tsx";
 import { Message } from "./message.tsx";
+import { pageCards } from "./pages/page-card.tsx";
 import { QueuedMessageActions, QueuePaused, type ReturnedMessage } from "./queued-message.tsx";
 import { sentImageLinks, SentImages } from "./sent-image.tsx";
 import { SteerStatus } from "./steer-status.tsx";
@@ -95,6 +96,7 @@ const Row = memo(
           renderLink={renderLink}
           renderEmbed={mediaEmbeds(workingProjectId)}
           renderImage={generatedImages(chatId, projectId, openImage)}
+          renderPage={pageCards(chatId, (page) => onOpen({ _tag: "Page", page }))}
         />
         {pending ? null : <EditedFiles message={message} onOpen={onOpen} />}
         {retryable ? <RetrySetupButton chatId={chatId} /> : null}

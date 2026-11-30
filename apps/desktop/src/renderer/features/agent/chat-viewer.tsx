@@ -39,7 +39,7 @@ const usePrefetchPicture = (chatId: string) => {
   const prefetchEntry = usePrefetchEntry();
   return ({ item, linked }: ChatPicture) => {
     if (item._tag === "Image") {
-      void queryClient.fetchQuery(queries.chatImage(chatId, item.image)).then(
+      void queryClient.fetchQuery(queries.chatFile(chatId, item.image)).then(
         ({ token }) => {
           new Image().src = fileUrl(token);
         },

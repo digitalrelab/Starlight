@@ -65,7 +65,7 @@ export const makeSecretTools = Effect.gen(function* () {
           });
           return reportOf(result, granted.value.map(Redacted.value));
         }),
-      "Command",
+      { action: "Command" },
     ),
   ];
 });

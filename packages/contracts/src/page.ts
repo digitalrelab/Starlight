@@ -1,0 +1,38 @@
+import { Schema } from "effect";
+import { FileId } from "./ids.ts";
+
+const MIN_PAGE_HEIGHT = 40;
+export const MAX_PAGE_HEIGHT = 2000;
+
+export const fitPageHeight = (height: number) =>
+  Math.min(MAX_PAGE_HEIGHT, Math.max(MIN_PAGE_HEIGHT, Math.ceil(height)));
+
+export const ChatPage = Schema.Struct({
+  file: FileId,
+  title: Schema.String,
+  height: Schema.Number,
+});
+export type ChatPage = typeof ChatPage.Type;
+
+export const PAGE_THEME = {
+  "--background": "light-dark(oklch(98.4% 0.002 278), oklch(22.1% 0.018 280))",
+  "--surface": "light-dark(white, oklch(25.6% 0.021 281))",
+  "--muted": "light-dark(rgb(0 0 0 / 6%), rgb(255 255 255 / 10%))",
+  "--border": "light-dark(rgb(0 0 0 / 12%), rgb(255 255 255 / 10%))",
+  "--text": "light-dark(oklch(25% 0.02 278), oklch(87% 0.014 285))",
+  "--text-subtle": "light-dark(oklch(50% 0.02 278), oklch(71% 0.016 282))",
+  "--accent": "light-dark(oklch(54% 0.19 268), oklch(55% 0.16 270))",
+  "--on-accent": "white",
+  "--success": "light-dark(oklch(49% 0.103 165), #4cb782)",
+  "--warning": "light-dark(oklch(59.3% 0.158 50), #f2c94c)",
+  "--danger": "light-dark(oklch(63% 0.21 25), #ff8f87)",
+  "--chart-1": "light-dark(#257de0, #338ced)",
+  "--chart-2": "light-dark(#f47230, #e76624)",
+  "--chart-3": "light-dark(oklch(56.3% 0.148 152), oklch(70.2% 0.174 155))",
+  "--chart-4": "light-dark(oklch(59.8% 0.2 290), oklch(73.5% 0.152 295))",
+  "--chart-5": "light-dark(oklch(56.7% 0.098 190), oklch(70.7% 0.122 190))",
+  "--chart-6": "light-dark(oklch(60.5% 0.2 355), oklch(74.5% 0.176 355))",
+  "--radius": "0.75rem",
+  "--font-sans": "system-ui, sans-serif",
+  "--font-mono": "ui-monospace, monospace",
+} as const;

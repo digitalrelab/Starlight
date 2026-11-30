@@ -3,6 +3,7 @@ import { AgentActionKind, Approval } from "./access.ts";
 import { AgentProviderId, ModelId } from "./agent.ts";
 import { SourceError, SourceUnavailable } from "./errors.ts";
 import { EntryRef, FileId, ProjectId } from "./ids.ts";
+import { ChatPage } from "./page.ts";
 import { RepositoryHead } from "./repository.ts";
 import { withoutLinks } from "./without-links.ts";
 
@@ -116,6 +117,7 @@ export const StepVerb = Schema.Literals([
   "Read",
   "Search",
   "Search for",
+  "Show",
   "Use",
 ]);
 export type StepVerb = typeof StepVerb.Type;
@@ -139,6 +141,7 @@ export const MessagePart = Schema.Union([
     action: Schema.optionalKey(StepKind),
     status: Schema.Literals(["running", "done", "failed"]),
     edits: Schema.optionalKey(Schema.Array(EditedFile)),
+    page: Schema.optionalKey(ChatPage),
   }),
   Schema.TaggedStruct("Image", { id: Schema.String, state: ImageState }),
   Schema.TaggedStruct("Stopped", {}),
@@ -148,6 +151,13 @@ export type MessagePart = typeof MessagePart.Type;
 
 export const imagesIn = (parts: ReadonlyArray<MessagePart>): ReadonlyArray<StoredImage> =>
   parts.flatMap((part) => (part._tag === "Image" && part.state._tag === "Ready" ? [part.state] : []));
+
+export interface ShownPage extends ChatPage {
+  readonly id: string;
+}
+
+export const shownPageOf = (part: MessagePart): ShownPage | undefined =>
+  part._tag === "Tool" && part.status === "done" && part.page ? { ...part.page, id: part.id } : undefined;
 
 export const ChatMessage = Schema.Struct({
   id: Schema.String,
@@ -173,6 +183,7 @@ export const DraftChange = Schema.Union([
     id: Schema.String,
     title: StepTitle,
     action: Schema.optionalKey(StepKind),
+    page: Schema.optionalKey(ChatPage),
   }),
   Schema.TaggedStruct("ToolFinished", {
     id: Schema.String,
@@ -208,8 +219,11 @@ const applyDraftChange = (
       return parts.at(-1)?._tag === "Thinking" ? append(parts, "Thinking", "\n\n") : parts;
     case "ThinkingAppended":
       return append(parts, "Thinking", change.text);
-    case "ToolStarted":
-      return [...parts, { ...change, _tag: "Tool", status: "running" }];
+    case "ToolStarted": {
+      const started: MessagePart = { ...change, _tag: "Tool", status: "running" };
+      const isSame = (part: MessagePart) => part._tag === "Tool" && part.id === change.id;
+      return parts.some(isSame) ? parts.map((part) => (isSame(part) ? started : part)) : [...parts, started];
+    }
     case "ToolFinished": {
       const { failed, ...finished } = change;
       return parts.map((part) =>
@@ -285,8 +299,8 @@ export class ChatNotFound extends Schema.TaggedError<ChatNotFound>()("ChatNotFou
   }
 }
 
-export const ChatImageError = Schema.Union([ChatNotFound, SourceUnavailable, SourceError]);
-export type ChatImageError = typeof ChatImageError.Type;
+export const ChatFileError = Schema.Union([ChatNotFound, SourceUnavailable, SourceError]);
+export type ChatFileError = typeof ChatFileError.Type;
 
 export class UnsupportedChatImage extends Schema.TaggedError<UnsupportedChatImage>()(
   "UnsupportedChatImage",

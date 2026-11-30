@@ -10,6 +10,9 @@ const FILES =
 const MEDIA =
   "Embed an image, video or audio file from the project when the user asks for it or it helps your answer. Put it on its own line: ![Logo](Docs/logo.png). You don't need to read it first. Nothing else can be embedded.";
 
+const PAGES =
+  "To show a mockup, diagram, chart or interactive demo in the chat, use create_page, then show_page. Do this when the user asks for something visual or when it clearly helps more than text.";
+
 const REPOSITORIES =
   "The project can have several Git repositories. Work out which ones the user means. If it's unclear, ask before you change anything.";
 
@@ -32,6 +35,7 @@ export const agentInstructionsFor = (workspace: Option.Option<AgentWorkspace>) =
     APP,
     FILES,
     MEDIA,
+    PAGES,
     REPOSITORIES,
     ...(Option.isSome(workspace) ? [EDITING, GIT_COMMANDS, SECRETS] : [READ_ONLY]),
     ...(Option.exists(workspace, ({ separate }) => separate) ? [SEPARATE_WORKTREE] : []),

@@ -9,7 +9,9 @@ import { IgnoreRules } from "./ignore-rules.ts";
 import { Catalog } from "./catalog.ts";
 import { CatalogerLive } from "./cataloger.ts";
 import { ChatCleanupsLive } from "./chat-cleanups.ts";
+import { ChatFiles } from "./chat-files.ts";
 import { ChatImages } from "./chat-images.ts";
+import { ChatPages } from "./chat-pages.ts";
 import { ChatTitles } from "./chat-titles.ts";
 import { Chats } from "./chats.ts";
 import { Cleanups } from "./cleanups.ts";
@@ -36,6 +38,7 @@ export * from "./agents.ts";
 export * from "./entry-index.ts";
 export * from "./ignore-rules.ts";
 export * from "./catalog.ts";
+export * from "./chat-files.ts";
 export * from "./chat-images.ts";
 export * from "./chat-titles.ts";
 export * from "./chats.ts";
@@ -71,9 +74,16 @@ export const CoreLive = Layer.mergeAll(
     ),
   ),
   Layer.provideMerge(
-    Layer.mergeAll(ChatImages.layer, ChatTitles.layer, Cleanups.layer, CopyHeads.layer, Worktrees.layer),
+    Layer.mergeAll(
+      ChatImages.layer,
+      ChatPages.layer,
+      ChatTitles.layer,
+      Cleanups.layer,
+      CopyHeads.layer,
+      Worktrees.layer,
+    ),
   ),
-  Layer.provideMerge(Layer.mergeAll(Entries.layer, References.layer)),
+  Layer.provideMerge(Layer.mergeAll(ChatFiles.layer, Entries.layer, References.layer)),
   Layer.provideMerge(Links.layer),
   Layer.provideMerge(Files.layer),
   Layer.provideMerge(Layer.mergeAll(Favorites.layer, Repositories.layer)),

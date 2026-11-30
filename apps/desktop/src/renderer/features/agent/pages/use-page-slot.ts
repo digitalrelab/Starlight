@@ -1,0 +1,35 @@
+import type { ShownPage } from "@starlight/client";
+import { useQuery } from "@tanstack/react-query";
+import { useEffectEvent, useLayoutEffect, useState } from "react";
+import { useStarlight } from "#renderer/lib/context.ts";
+import { mountPage } from "./page-frames.ts";
+
+interface Handlers {
+  readonly onHeight?: (height: number) => void;
+  readonly onEscape?: () => void;
+}
+
+export const usePageSlot = (
+  chatId: string,
+  page: ShownPage | undefined,
+  { onHeight, onEscape }: Handlers,
+) => {
+  const { queries } = useStarlight();
+  const { data, isError } = useQuery(queries.chatFile(chatId, page?.file ?? null));
+  const [element, ref] = useState<HTMLElement | null>(null);
+  const resized = useEffectEvent((height: number) => onHeight?.(height));
+  const escaped = useEffectEvent(() => onEscape?.());
+  const id = page?.id;
+  const title = page?.title;
+  const token = data?.token;
+
+  useLayoutEffect(() => {
+    if (!element || id === undefined || title === undefined || token === undefined) return;
+    return mountPage(
+      { id, title, token },
+      { element, onHeight: (height) => resized(height), onEscape: () => escaped() },
+    );
+  }, [element, id, title, token]);
+
+  return { ref, unavailable: isError };
+};

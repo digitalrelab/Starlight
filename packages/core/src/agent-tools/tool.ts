@@ -1,6 +1,7 @@
 import {
   type AgentActionKind,
   type ChatId,
+  type ChatPage,
   type EntryRef,
   linkTargetOf,
   type ProjectId,
@@ -8,8 +9,8 @@ import {
   type StepTitle,
   type StepVerb,
 } from "@starlight/contracts";
-import { Data, Effect, type Option, Schema } from "effect";
-import type { AgentToolResult } from "#ports.ts";
+import { Data, Effect, Option, Schema } from "effect";
+import type { AgentStep, AgentToolResult } from "#ports.ts";
 
 export interface AgentChat {
   readonly id: ChatId;
@@ -51,35 +52,52 @@ export const refOfLink = <E>(
   }
 };
 
+export const unknownStep = (name: string): AgentStep => ({
+  title: phrase("Use", `\`${name}\``),
+  action: "Read",
+});
+
+interface ToolOptions<A> {
+  readonly action?: AgentActionKind;
+  readonly startsEarly?: boolean;
+  readonly page?: (input: A) => ChatPage;
+}
+
 const STRICT = { onExcessProperty: "error" } as const;
 
 export const tool = <A>(
   name: string,
   description: string,
   input: Schema.Codec<A, unknown>,
-  title: (chat: AgentChat, input: A) => Effect.Effect<StepTitle>,
+  title: StepTitle | ((chat: AgentChat, input: A) => Effect.Effect<StepTitle>),
   use: (
     chat: AgentChat,
     input: A,
     stepId: string | null,
   ) => Effect.Effect<AgentToolResult, { readonly message: string }>,
-  action: AgentActionKind = "Read",
+  { action = "Read", startsEarly = false, page }: ToolOptions<A> = {},
 ) => {
   const decode = Schema.decodeUnknownEffect(input, STRICT);
   return {
     name,
     description,
-    action,
+    startsEarly,
     parameters: Schema.toJsonSchemaDocument(input, STRICT).schema,
     call: (chat: AgentChat, raw: unknown, stepId: string | null) =>
       decode(raw).pipe(
         Effect.flatMap((decoded) => use(chat, decoded, stepId)),
         Effect.catch((error) => Effect.succeed(text(error.message, true))),
       ),
-    title: (chat: AgentChat, raw: unknown) =>
-      decode(raw).pipe(
-        Effect.flatMap((decoded) => title(chat, decoded)),
-        Effect.option,
-      ),
+    step: Effect.fnUntraced(function* (chat: AgentChat, raw: unknown) {
+      const decoded = yield* Effect.option(decode(raw));
+      const fallback = typeof title === "function" ? unknownStep(name).title : title;
+      const step: AgentStep = { title: fallback, action };
+      if (Option.isNone(decoded)) return step;
+      return {
+        ...step,
+        ...(typeof title === "function" && { title: yield* title(chat, decoded.value) }),
+        ...(page && { page: page(decoded.value) }),
+      };
+    }),
   };
 };

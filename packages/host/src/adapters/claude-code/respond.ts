@@ -2,6 +2,7 @@ import type { SDKMessage } from "@anthropic-ai/claude-agent-sdk";
 import {
   type AgentTurnEvent,
   AgentTurnFailed,
+  type AgentToolkit,
   type AgentTurnInput,
   type AgentWorkspace,
 } from "@starlight/core";
@@ -31,9 +32,16 @@ const startedEventOf = (
 
 const toStreamedEvent = (
   event: Extract<SDKMessage, { readonly type: "stream_event" }>["event"],
+  { tools }: AgentToolkit,
 ): AgentTurnEvent | undefined => {
-  if (event.type === "content_block_start" && event.content_block.type === "thinking") {
-    return { _tag: "ThinkingStarted" };
+  if (event.type === "content_block_start") {
+    const block = event.content_block;
+    if (block.type === "thinking") return { _tag: "ThinkingStarted" };
+    if (block.type !== "tool_use") return undefined;
+    const name = toolNameOf(block.name);
+    return tools.some((tool) => tool.startsEarly && tool.name === name)
+      ? { _tag: "ToolStarted", id: block.id, name, input: undefined }
+      : undefined;
   }
   if (event.type !== "content_block_delta") return undefined;
   if (event.delta.type === "text_delta") return { _tag: "TextAppended", text: event.delta.text };
@@ -43,6 +51,7 @@ const toStreamedEvent = (
 
 const toEvents = (
   message: SessionMessage,
+  toolkit: AgentToolkit,
   workspace: Option.Option<AgentWorkspace>,
 ): Stream.Stream<AgentTurnEvent, AgentTurnFailed> => {
   if (message.type === "steer_received") {
@@ -52,7 +61,7 @@ const toEvents = (
     return Stream.succeed({ _tag: "SessionOpened", session: message.session_id });
   }
   if (message.type === "stream_event") {
-    const event = toStreamedEvent(message.event);
+    const event = toStreamedEvent(message.event, toolkit);
     return event ? Stream.succeed(event) : Stream.empty;
   }
   if (message.type === "assistant") {
@@ -105,7 +114,7 @@ export const respond =
           AgentTurnFailed.from,
         ).pipe(
           Stream.tap(() => Deferred.succeed(replying, undefined)),
-          Stream.flatMap((message) => toEvents(message, workspace)),
+          Stream.flatMap((message) => toEvents(message, toolkit, workspace)),
           Stream.onExit((exit) =>
             Effect.sync(() => (Exit.isSuccess(exit) ? pool.park(claude) : pool.stop(claude))),
           ),

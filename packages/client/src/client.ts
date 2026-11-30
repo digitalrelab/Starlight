@@ -270,7 +270,7 @@ export const createClient = (ports: PortSources) => {
         host((c) => c.FindUnsavedChats({ chatIds: chatIds.map(chat) })),
       remove: (chatIds: ReadonlyArray<string>, discard: ReadonlyArray<string>) =>
         host((c) => c.DeleteChats({ chatIds: chatIds.map(chat), discard: discard.map(chat) })),
-      image: (chatId: string, image: FileId) => host((c) => c.GetChatImage({ chatId: chat(chatId), image })),
+      file: (chatId: string, file: FileId) => host((c) => c.GetChatFile({ chatId: chat(chatId), file })),
       saveImage: (chatId: string, image: FileId, directory: EntryRef) =>
         host((c) => c.SaveChatImage({ chatId: chat(chatId), image, directory })),
       edits: (chatId: string, messageId: string, file: EntryRef) =>

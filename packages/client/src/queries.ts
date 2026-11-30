@@ -316,10 +316,10 @@ const createQueries = (client: StarlightClient) => ({
       staleTime: Infinity,
     }),
 
-  chatImage: (chatId: string, image: FileId | null) =>
+  chatFile: (chatId: string, file: FileId | null) =>
     queryOptions({
-      queryKey: [...chatKey, chatId, "image", image],
-      queryFn: image === null ? skipToken : () => client.chats.image(chatId, image),
+      queryKey: [...chatKey, chatId, "file", file],
+      queryFn: file === null ? skipToken : () => client.chats.file(chatId, file),
       staleTime: Infinity,
     }),
 

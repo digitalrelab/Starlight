@@ -58,7 +58,7 @@ export const makeCloudflareTools = Effect.gen(function* () {
           const env = account === undefined ? {} : { [ACCOUNT]: account };
           return reportOf(yield* run({ args, env, directory, timeout: COMMAND_TIMEOUT }));
         }),
-      "Command",
+      { action: "Command" },
     ),
   ];
 });

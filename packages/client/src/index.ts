@@ -61,6 +61,7 @@ export type {
   Repository,
   RepositoryChange,
   SearchQuery,
+  ShownPage,
   StepTitle,
   StepVerb,
   StoredImage,
@@ -96,6 +97,7 @@ export {
   entryName,
   entryRefOf,
   fileKindOf,
+  fitPageHeight,
   groupOf,
   lightModelIn,
   linkTargetOf,
@@ -114,6 +116,7 @@ export {
   replaceImageReferences,
   relativeUrlOf,
   shortBranchName,
+  shownPageOf,
   UnsupportedChatImage,
 } from "@starlight/contracts";
 export * from "./client.ts";

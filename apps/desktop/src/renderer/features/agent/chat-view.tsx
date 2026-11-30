@@ -20,6 +20,7 @@ import { ChatViewer } from "./chat-viewer.tsx";
 import type { ComposerHandle } from "./composer.tsx";
 import { EditsViewer } from "./edits-viewer.tsx";
 import { ModelComposer } from "./model-composer.tsx";
+import { PageViewer } from "./pages/page-viewer.tsx";
 import { PendingApprovals } from "./pending-approvals.ts";
 import { Transcript, type TranscriptHandle } from "./transcript.tsx";
 
@@ -100,7 +101,10 @@ export const ChatView = ({ chatId, item }: Props) => {
           {workingProjectId === null ? null : <ChatPanel projectId={workingProjectId} />}
         </FileDropZone>
         {item?._tag === "Edits" ? <EditsViewer {...viewer} item={item} /> : null}
-        {item && item._tag !== "Edits" ? <ChatViewer {...viewer} draft={detail.draft} item={item} /> : null}
+        {item?._tag === "Page" ? <PageViewer {...viewer} draft={detail.draft} item={item} /> : null}
+        {item?._tag === "File" || item?._tag === "Image" ? (
+          <ChatViewer {...viewer} draft={detail.draft} item={item} />
+        ) : null}
       </MediaPlayer.SharedPositions>
     </EntryLinkContext>
   );

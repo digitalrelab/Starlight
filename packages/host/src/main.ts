@@ -17,7 +17,7 @@ import {
 } from "@starlight/core";
 import { Effect, Layer, Option, Queue, Schema } from "effect";
 import { AppBadgeLive } from "./adapters/app-badge.ts";
-import { ChatImageStoreLive } from "./adapters/chat-images.ts";
+import { ChatFileStoreLive } from "./adapters/chat-files.ts";
 import { makeClaudeCodeDriver } from "./adapters/claude-code/index.ts";
 import { makeCodexDriver } from "./adapters/codex/index.ts";
 import { GitHubPullRequestsLive } from "./adapters/cli/github-pull-requests.ts";
@@ -27,6 +27,7 @@ import { FileTokensLive } from "./adapters/file-tokens.ts";
 import { GitLive } from "./adapters/git/index.ts";
 import { makeGitRepositories } from "./adapters/git/repositories.ts";
 import { PdfTextLive } from "./adapters/pdf-text.ts";
+import { PagePreviewsLive } from "./adapters/page-previews.ts";
 import { RenditionsLive } from "./adapters/renditions.ts";
 import { Desktop, DesktopLive } from "./adapters/desktop.ts";
 import { makeLocalSource } from "./adapters/local-source/index.ts";
@@ -80,9 +81,12 @@ const SourceDriversLive = Layer.effect(SourceDrivers)(
   }),
 );
 
-const DesktopPortsLive = Layer.mergeAll(SourceDriversLive, RenditionsLive, AppBadgeLive).pipe(
-  Layer.provide(DesktopLive(() => desktopPort.promise)),
-);
+const DesktopPortsLive = Layer.mergeAll(
+  SourceDriversLive,
+  RenditionsLive,
+  PagePreviewsLive,
+  AppBadgeLive,
+).pipe(Layer.provide(DesktopLive(() => desktopPort.promise)));
 
 const AgentProviderDriversLive = Layer.succeed(AgentProviderDrivers)(
   new Map([
@@ -104,7 +108,7 @@ const HostLive = CoreLive.pipe(
       AgentProviderDriversLive,
       RepositoryDriversLive,
       IdGeneratorLive,
-      ChatImageStoreLive(imagesDir),
+      ChatFileStoreLive(imagesDir),
       CommandRunnerLive,
       FileTokensLive(fileKey),
       GitHubPullRequestsLive,

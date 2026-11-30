@@ -1,10 +1,11 @@
-import { Context, Effect, Fiber, FiberSet, Layer, Option, type Scope } from "effect";
+import { Context, Effect, Fiber, FiberSet, Layer, type Scope } from "effect";
 import type { AgentToolkit, AgentToolResult } from "#ports.ts";
 import { makeCloudflareTools } from "./cloudflare-tools.ts";
 import { makeFileTools } from "./file-tools.ts";
 import { makeGitTools } from "./git-tools.ts";
+import { makePageTools } from "./page-tools.ts";
 import { makeSecretTools } from "./secret-tools.ts";
-import { type AgentChat, phrase, text } from "./tool.ts";
+import { type AgentChat, text, unknownStep } from "./tool.ts";
 
 export class AgentTools extends Context.Service<
   AgentTools,
@@ -12,7 +13,7 @@ export class AgentTools extends Context.Service<
 >()("@starlight/core/AgentTools") {
   static readonly layer = Layer.effect(AgentTools)(
     Effect.gen(function* () {
-      const onDemandTools = new Set(yield* makeCloudflareTools);
+      const onDemandTools = new Set([...(yield* makeCloudflareTools), ...(yield* makePageTools)]);
       const tools = [
         ...(yield* makeFileTools),
         ...(yield* makeGitTools),
@@ -27,6 +28,7 @@ export class AgentTools extends Context.Service<
         description: each.description,
         parameters: each.parameters,
         onDemand: onDemandTools.has(each),
+        startsEarly: each.startsEarly,
       }));
 
       return AgentTools.of({
@@ -43,13 +45,7 @@ export class AgentTools extends Context.Service<
                 Fiber.interrupt,
               );
             },
-            step: (name, input) => {
-              const found = byName.get(name);
-              return Effect.map(found?.title(chat, input) ?? Effect.succeedNone, (title) => ({
-                title: Option.getOrElse(title, () => phrase("Use", `\`${name}\``)),
-                action: found?.action ?? "Read",
-              }));
-            },
+            step: (name, input) => byName.get(name)?.step(chat, input) ?? Effect.succeed(unknownStep(name)),
           };
         }),
       });
