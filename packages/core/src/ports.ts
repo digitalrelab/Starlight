@@ -268,6 +268,7 @@ export interface ProjectCopy extends Worktree {
 
 export interface CopyPullRequest extends Pick<PullRequest, "number" | "branch" | "state"> {
   readonly target: string;
+  readonly mergeBase: string | null;
   readonly commits: ReadonlyArray<string>;
 }
 

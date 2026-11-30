@@ -26,7 +26,7 @@ import {
   RemovedChats,
 } from "./chat.ts";
 import { CliId, CliStatus, DeviceCode } from "./cli.ts";
-import { Comparison, ComparisonFailed, TreeId } from "./comparison.ts";
+import { Comparison, ComparisonFailed, ObjectId } from "./comparison.ts";
 import { FileDiff, Hunk } from "./diff.ts";
 import { DiskUsage } from "./disk.ts";
 import { LinkUpdate } from "./link-update.ts";
@@ -316,7 +316,7 @@ export class HostRpcs extends RpcGroup.make(
     stream: true,
   }),
   Rpc.make("GetFileDiff", {
-    payload: { projectId: ProjectId, directory: EntryRef, file: EntryRef, from: TreeId },
+    payload: { projectId: ProjectId, directory: EntryRef, file: EntryRef, from: ObjectId },
     success: FileDiff,
     error: ComparisonFailed,
   }),
