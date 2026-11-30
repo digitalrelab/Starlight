@@ -11,15 +11,21 @@ interface TerminalProps {
   readonly process: AgentProcess;
 }
 
-const LiveTerminal = ({ chatId, process: { id, command, directory, status } }: TerminalProps) => {
+const failureOf = ({ status }: AgentProcess, isUnavailable: boolean) => {
+  if (isUnavailable) return "Couldn’t load the output";
+  return status._tag === "Failed" ? status.message : null;
+};
+
+const LiveTerminal = ({ chatId, process }: TerminalProps) => {
+  const { id, command, directory } = process;
   const { queries } = useStarlight();
-  const { data } = useQuery(queries.processOutput(chatId, id));
+  const { data, isError } = useQuery(queries.processOutput(chatId, id));
   return (
     <Terminal
       command={command}
       directory={directory}
       output={data?.text ?? ""}
-      failure={status._tag === "Failed" ? status.message : null}
+      failure={failureOf(process, isError)}
     />
   );
 };

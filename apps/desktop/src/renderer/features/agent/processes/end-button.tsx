@@ -24,7 +24,6 @@ export const EndButton = ({ chatId, process: { id, name, status } }: Props) => {
       icon={failed ? Cancel01Icon : STOP_GLYPH}
       label={`${failed ? "Dismiss" : "Stop"} ${reveal(name)}`}
       disabled={isPending || status._tag === "Stopping"}
-      className="relative"
       onClick={() => mutate(id)}
     />
   );

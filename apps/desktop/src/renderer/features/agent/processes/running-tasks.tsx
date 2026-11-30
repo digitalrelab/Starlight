@@ -4,11 +4,11 @@ import { formatNumber } from "#renderer/lib/format.ts";
 import { reveal } from "#renderer/lib/hidden-characters.ts";
 import { EndButton } from "./end-button.tsx";
 import { OutputPopover } from "./output-popover.tsx";
+import { ProcessDetail } from "./process-detail.tsx";
 import { ProcessList } from "./process-list.tsx";
 import { processLook } from "./process-look.ts";
-import { Uptime } from "./uptime.tsx";
 
-const ICON = <Icon icon={processLook("task", false).icon} className="shrink-0 text-subtle" />;
+const ICON = <Icon icon={processLook("task").icon} className="shrink-0 text-subtle" />;
 
 interface TaskProps {
   readonly chatId: string;
@@ -22,11 +22,11 @@ const Task = ({ chatId, task }: TaskProps) => (
       process={task}
       side="top"
       trigger={
-        <Button className="min-w-0 px-1.5 data-[popup-open]:bg-neutral-subtle-hovered">
+        <Button className="min-w-0 px-1.5">
           {ICON}
           <span className="truncate">{reveal(task.name)}</span>
           <span className="shrink-0 text-subtle">
-            · {task.status._tag === "Stopping" ? "Stopping…" : <Uptime since={task.startedAt} />}
+            · <ProcessDetail process={task} />
           </span>
         </Button>
       }
@@ -39,7 +39,7 @@ const TaskGroup = ({ chatId, tasks }: Props) => (
   <Popover>
     <PopoverTrigger
       render={
-        <Button className="px-1.5 data-[popup-open]:bg-neutral-subtle-hovered">
+        <Button className="px-1.5">
           {ICON}
           {formatNumber(tasks.length)} running
         </Button>

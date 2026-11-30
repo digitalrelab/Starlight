@@ -8,5 +8,5 @@ const LOOKS: Readonly<Record<AgentProcess["kind"], StepLook>> = {
   task: { icon: Task01Icon },
 };
 
-export const processLook = (kind: AgentProcess["kind"], failed: boolean): StepLook =>
+export const processLook = (kind: AgentProcess["kind"], failed = false): StepLook =>
   failed ? FAILED : LOOKS[kind];
