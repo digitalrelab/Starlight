@@ -132,9 +132,9 @@ export class Approvals extends Context.Service<
 
       const recordRequest = (
         { id, provider }: Chat,
-        kind: RequestedAction["_tag"] | "SandboxedCommand",
         action: RequestedAction,
         allowed: boolean,
+        kind: string = action._tag,
       ) =>
         audit.record({
           actor: { _tag: "Agent", id: provider },
@@ -177,7 +177,7 @@ export class Approvals extends Context.Service<
               return asked ? PubSub.publish(changes, chatId) : Effect.void;
             }),
         );
-        yield* recordRequest(chat, action._tag, action, Option.isSome(granted));
+        yield* recordRequest(chat, action, Option.isSome(granted));
         return granted;
       });
 
@@ -201,7 +201,7 @@ export class Approvals extends Context.Service<
           const found = yield* chats.find(chatId);
           if (Option.isNone(found)) return false;
           const allowed = (yield* SynchronizedRef.get(access)) !== "read";
-          yield* recordRequest(found.value.chat, "SandboxedCommand", command, allowed);
+          yield* recordRequest(found.value.chat, command, allowed, "SandboxedCommand");
           return allowed;
         }),
         requestSecrets: ask,

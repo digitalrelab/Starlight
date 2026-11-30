@@ -29,8 +29,10 @@ export class AgentWorkspaces extends Context.Service<
 
       const gitDirectoriesOf = ({ workingProjectId }: ReadyChat) =>
         repositories.list(workingProjectId).pipe(
-          Effect.map((found) => found.filter(({ folder }) => folder.source === LocalSource)),
-          Effect.map((found) => [...new Set(found.map(({ gitDirectory }) => gitDirectory))]),
+          Effect.map((found) => {
+            const local = found.filter(({ folder }) => folder.source === LocalSource);
+            return [...new Set(local.map(({ gitDirectory }) => gitDirectory))];
+          }),
           Effect.orElseSucceed(() => []),
         );
 
@@ -51,10 +53,9 @@ export class AgentWorkspaces extends Context.Service<
           return Option.some({
             directory,
             folders,
-            coding: gitDirectories.length > 0,
+            gitDirectories,
             separate: copyIdOf(chat) !== null,
             unrestricted: access === "full",
-            gitDirectories,
             approve: (action, stepId) => untilClosed(approvals.request(chat.id, action, stepId)),
             approveSandboxed: (command) => untilClosed(approvals.requestSandboxed(chat.id, command)),
           });

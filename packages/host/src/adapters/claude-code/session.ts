@@ -25,13 +25,10 @@ import { makeStop } from "#adapters/stop-process.ts";
 import { actionOf, sandboxedCommandOf, WEB_SEARCH, WORKSPACE_TOOLS } from "./actions.ts";
 import { isEffort } from "./models.ts";
 import { STOPPED } from "./result.ts";
-import { isSandboxed, openSandbox } from "./sandbox.ts";
+import { openSandbox, SANDBOX_INSTRUCTIONS } from "./sandbox.ts";
 import { ALLOWED_TOOLS, isStarlightTool, makeToolServer } from "./tools.ts";
 
 const INTERRUPT_TIMEOUT_MS = 2000;
-
-const NO_SANDBOX_SETTINGS =
-  "Starlight has no /sandbox command or sandbox settings, so never suggest them to the user.";
 
 type MessageContent = SDKUserMessage["message"]["content"];
 
@@ -73,15 +70,16 @@ const createInput = () => {
 
 export const setupKey = Option.match({
   onNone: () => "",
-  onSome: ({ folders, coding, gitDirectories, unrestricted }: AgentWorkspace) =>
-    JSON.stringify([folders, coding, gitDirectories, unrestricted]),
+  onSome: ({ folders, gitDirectories, unrestricted }: AgentWorkspace) =>
+    JSON.stringify([folders, gitDirectories, unrestricted]),
 });
 
-const systemPromptFor = (workspace: Option.Option<AgentWorkspace>): NonNullable<Options["systemPrompt"]> => {
-  const instructions = [
-    agentInstructionsFor(workspace),
-    ...(isSandboxed(workspace) ? [NO_SANDBOX_SETTINGS] : []),
-  ].join("\n\n");
+const systemPromptFor = (
+  workspace: Option.Option<AgentWorkspace>,
+  sandboxed: boolean,
+): NonNullable<Options["systemPrompt"]> => {
+  const shared = agentInstructionsFor(workspace);
+  const instructions = sandboxed ? `${shared}\n\n${SANDBOX_INSTRUCTIONS}` : shared;
   return isCoding(workspace)
     ? { type: "preset", preset: "claude_code", append: instructions, snapshot: false }
     : { type: "custom", prompt: instructions, snapshot: false };
@@ -96,6 +94,15 @@ export type SessionMessage = SDKMessage | SteerReceived;
 
 const REFUSED = { behavior: "deny", message: "This wasn't allowed." } as const;
 
+const decide = (permissionDecision: "allow" | "ask" | "deny") =>
+  ({ hookSpecificOutput: { hookEventName: "PreToolUse", permissionDecision } }) as const;
+
+const isAllowed = (approval: Effect.Effect<boolean>) =>
+  approval.pipe(
+    Effect.catchCause((cause) => Effect.as(Effect.logError("An approval failed", cause), false)),
+    Effect.runPromise,
+  );
+
 export const openSession = async (
   executable: string,
   workingDirectory: string,
@@ -108,29 +115,18 @@ export const openSession = async (
   const directories = new Map<string, string>();
 
   const sandbox =
-    Option.isSome(initial) && isSandboxed(initial) ? await openSandbox(initial.value) : undefined;
-
-  const decided = (permissionDecision: "allow" | "ask" | "deny") =>
-    ({ hookSpecificOutput: { hookEventName: "PreToolUse", permissionDecision } }) as const;
+    Option.isSome(initial) && !initial.value.unrestricted ? await openSandbox(initial.value) : undefined;
 
   const review: HookCallback = async (event) => {
     if (event.hook_event_name !== "PreToolUse" || event.tool_name === "Read") return {};
     const { tool_name: name, tool_input: toolInput, tool_use_id: toolUseId, cwd } = event;
-    if (isStarlightTool(name) || name === WEB_SEARCH) return decided("allow");
+    if (isStarlightTool(name) || name === WEB_SEARCH) return decide("allow");
     directories.set(toolUseId, cwd);
     const command = sandbox ? sandboxedCommandOf(name, toolInput, cwd) : Option.none();
-    if (Option.isNone(command)) return decided("ask");
-    if (Option.isNone(workspace)) return decided("deny");
-    const allowed = await Effect.runPromise(
-      workspace.value
-        .approveSandboxed(command.value)
-        .pipe(
-          Effect.catchCause((cause) =>
-            Effect.as(Effect.logError("A sandboxed command could not be checked", cause), false),
-          ),
-        ),
-    );
-    return allowed ? {} : decided("deny");
+    if (Option.isNone(command)) return decide("ask");
+    const allowed =
+      Option.isSome(workspace) && (await isAllowed(workspace.value.approveSandboxed(command.value)));
+    return allowed ? {} : decide("deny");
   };
 
   const canUseTool: CanUseTool = async (name, toolInput, { toolUseID }) => {
@@ -138,7 +134,7 @@ export const openSession = async (
     directories.delete(toolUseID);
     const action = actionOf(name, toolInput, directory);
     if (Option.isNone(workspace) || Option.isNone(action)) return REFUSED;
-    const allowed = await Effect.runPromise(workspace.value.approve(action.value, toolUseID));
+    const allowed = await isAllowed(workspace.value.approve(action.value, toolUseID));
     return allowed ? { behavior: "allow", updatedInput: toolInput } : REFUSED;
   };
 
@@ -173,7 +169,7 @@ export const openSession = async (
       },
       pathToClaudeCodeExecutable: executable,
       ...permissions,
-      systemPrompt: systemPromptFor(initial),
+      systemPrompt: systemPromptFor(initial, sandbox !== undefined),
       settingSources: [],
       settings: {
         attribution: { commit: "", pr: "", sessionUrl: false },
