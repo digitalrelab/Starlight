@@ -212,8 +212,12 @@
   cursor: pointer;
 }
 
+.markdown-editor .cm-editor .md-mention[data-selected] ::selection {
+  @apply bg-transparent;
+}
+
 .markdown-editor .md-mention[data-selected] > * {
-  @apply ring-2 ring-selected;
+  @apply wash-selection;
 }
 
 .markdown-editor .md-embed {
@@ -233,7 +237,7 @@
   vertical-align: top;
 }
 
-.markdown-editor .cm-editor:focus-within .md-embed[data-selected] > * {
+.markdown-editor .cm-editor:focus-within :is(.md-mention, .md-embed)[data-selected] > * {
   @apply ring-2 ring-selected;
 }
 
