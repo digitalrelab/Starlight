@@ -29,9 +29,6 @@ const LINE_LIMIT = 2000;
 const LIST_LIMIT = 500;
 const SEARCH_LIMIT = 100;
 
-export const FILE_INSTRUCTIONS =
-  "This chat belongs to a project. You can read the project's files. A file or folder is linked by its path in the project, which starts with one of the project's folders, like [notes.md](Docs/notes.md). Pass the link to read_file or list_folder. When you mention a file or folder, link to it the same way, copying the path exactly. To show the user an image, video or audio file from the project, embed it on a line of its own, like ![Logo](Docs/logo.png). You don't have to read it first. Embed these files when the user asks to see or hear them, or when seeing or hearing them helps. Link to every other kind of file; files from the web can't be embedded.";
-
 const image = (mediaType: ChatImageType, content: Uint8Array): AgentToolResult => ({
   content: [toAgentImage(mediaType, content)],
   failed: false,
