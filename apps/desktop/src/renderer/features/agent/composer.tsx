@@ -1,5 +1,6 @@
 import { ArrowUp02Icon } from "@hugeicons-pro/core-stroke-rounded";
 import { type ChatPrompt, imageReferenceKeyOf, projectBase } from "@starlight/client";
+import { appendInline } from "@starlight/editor/inline";
 import { type EditorHandle, insertQuote, MarkdownEditor } from "@starlight/markdown/editor";
 import { useStore } from "@starlight/store";
 import { cn, IconButton, ScrollArea } from "@starlight/ui";
@@ -128,7 +129,10 @@ export const Composer = ({
       .then(() => saveDraftImages(draft, files))
       .then((ids) => {
         changeLater(ids, () => draft.images.set([...draft.images.get(), ...ids]));
-        return referencesTo(ids, draft.images.get());
+        const addedReferences = referencesTo(ids, draft.images.get());
+        if (editor.current || addedReferences === "") return addedReferences;
+        draft.text.set(appendInline(draft.text.get(), addedReferences));
+        return "";
       })
       .catch((cause: unknown) => {
         setError(messageOf(cause));
