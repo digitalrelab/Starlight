@@ -3,18 +3,13 @@ import { needsAttention } from "#renderer/features/agent/chat-status.ts";
 import type { ChatListItem } from "./chat-items.ts";
 
 const GROUPS = [
-  { id: "attention", title: "Needs You", counted: true },
-  { id: "working", title: "Working", counted: true },
-  { id: "recent", title: "Recent", counted: false },
-] as const;
+  { title: "Needs You", counted: true, includes: needsAttention },
+  { title: "Working", counted: true, includes: (status: ChatStatus) => status === "replying" },
+  { title: "Recent", counted: false, includes: (status: ChatStatus) => status === "idle" },
+];
 
-const groupOf = (status: ChatStatus): (typeof GROUPS)[number]["id"] => {
-  if (needsAttention(status)) return "attention";
-  return status === "replying" ? "working" : "recent";
-};
-
-export const groupChats = (items: ReadonlyArray<ChatListItem>) =>
-  GROUPS.map((group) => ({
-    ...group,
-    items: items.filter(({ status }) => groupOf(status) === group.id),
-  })).filter((group) => group.items.length > 0);
+export const groupChats = (chats: ReadonlyArray<ChatListItem>) =>
+  GROUPS.map(({ title, counted, includes }) => {
+    const items = chats.filter(({ status }) => includes(status));
+    return { title, items, count: counted ? items.length : undefined };
+  }).filter(({ items }) => items.length > 0);

@@ -3,10 +3,10 @@ import { compareUrgency } from "#renderer/features/agent/chat-status.ts";
 import type { SelectionStore } from "#renderer/lib/selection.ts";
 import type { ChatListItem } from "./chat-items.ts";
 
-type Place = Pick<ChatListItem, "status" | "at">;
+type SortKey = Pick<ChatListItem, "status" | "at">;
 
 export const useHeldOrder = (items: ReadonlyArray<ChatListItem>, selection: SelectionStore) => {
-  const [held, setHeld] = useState<ReadonlyMap<string, Place> | null>(null);
+  const [held, setHeld] = useState<ReadonlyMap<string, SortKey> | null>(null);
   const hovered = useRef(false);
   const lastInside = useRef<Event>(null);
 

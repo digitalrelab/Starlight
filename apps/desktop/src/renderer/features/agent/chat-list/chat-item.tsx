@@ -43,17 +43,15 @@ export const ChatItem = ({ chat, age, idleIcon, repositoryName, pullRequest, row
 
   const replying = status === "replying";
   const notice = status === "waiting" || status === "failed" ? NOTICES[status] : undefined;
-
-  const detail =
-    repositoryName === undefined ? undefined : (
-      <RowDetail
-        {...(pullRequest ? pullRequestDetail(pullRequest) : chatPlace(chat, repositoryName))}
-        notice={notice}
-      />
-    );
   const layout = {
     icon: <ChatGlyph status={status} drafted={drafted} idleIcon={idleIcon} />,
-    detail,
+    detail:
+      repositoryName === undefined ? undefined : (
+        <RowDetail
+          {...(pullRequest ? pullRequestDetail(pullRequest) : chatPlace(chat, repositoryName))}
+          notice={notice}
+        />
+      ),
   };
 
   if (renaming) {

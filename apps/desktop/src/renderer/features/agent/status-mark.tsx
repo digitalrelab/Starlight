@@ -7,12 +7,12 @@ const UNREAD = "bg-selected-bold";
 const SPINNER =
   "size-3 animate-spin border-[1.5px] border-current/25 border-t-current text-subtle motion-reduce:animate-none";
 
-interface RoundProps {
+interface CircleProps {
   readonly label: string;
   readonly className: string;
 }
 
-const Round = ({ label, className }: RoundProps) => (
+const Circle = ({ label, className }: CircleProps) => (
   <span role="img" aria-label={label} className="grid size-4 place-items-center">
     <span className={cn("rounded-full", className)} />
   </span>
@@ -24,11 +24,11 @@ export const StatusMark = ({ status }: { readonly status: ActiveStatus }) => {
     case "waiting":
       return <Icon icon={WAITING.icon} role="img" aria-label={label} className={WAITING.color} />;
     case "replying":
-      return <Round label={label} className={SPINNER} />;
+      return <Circle label={label} className={SPINNER} />;
     case "failed":
       return <Icon icon={FAILED.icon} role="img" aria-label={label} className={FAILED.color} />;
     case "unread":
-      return <Round label={label} className={cn("size-2", UNREAD)} />;
+      return <Circle label={label} className={cn("size-2", UNREAD)} />;
   }
 };
 

@@ -131,19 +131,13 @@ export const ChatList = ({ viewport, items: latest, repositoryName, pullRequests
     actions.deleteSelected();
   };
 
-  const rows = groupChats(items).flatMap((group, index) => [
+  const rows = groupChats(items).flatMap(({ title, items: grouped, count }, index) => [
     {
-      key: `group:${group.id}`,
+      key: title,
       height: index === 0 ? HEADING_HEIGHT : HEADING_HEIGHT + GROUP_GAP,
-      content: (
-        <NavHeading
-          title={group.title}
-          count={group.counted ? group.items.length : undefined}
-          menu={menuFor(group.title, group.items)}
-        />
-      ),
+      content: <NavHeading title={title} count={count} menu={menuFor(title, grouped)} />,
     },
-    ...group.items.map((item) => {
+    ...grouped.map((item) => {
       const options = { selection, actions, open: item.id === openId };
       return {
         key: item.id,

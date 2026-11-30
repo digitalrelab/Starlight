@@ -7,6 +7,7 @@ import { type NavMenu, NavMenuButton } from "./nav-menu.tsx";
 import { rowStyle } from "./row.ts";
 
 const TONES = {
+  neutral: "highlighted:bg-neutral-subtle-hovered group-engaged/nav:bg-neutral-subtle-hovered",
   warning: "bg-warning highlighted:bg-warning-hovered group-engaged/nav:bg-warning-hovered",
   danger: "bg-danger highlighted:bg-danger-hovered group-engaged/nav:bg-danger-hovered",
 } as const;
@@ -19,8 +20,6 @@ export interface NavItemProps extends useRender.ComponentProps<"button"> {
   readonly trailing?: ReactNode;
   readonly detail?: ReactNode;
 }
-
-const UNSELECTED = "highlighted:bg-neutral-subtle-hovered group-engaged/nav:bg-neutral-subtle-hovered";
 
 const SELECTED = "bg-selected highlighted:bg-selected-hovered group-engaged/nav:bg-selected-hovered";
 
@@ -36,7 +35,7 @@ const CURRENT_UNSELECTED = cn(
 
 const NavItemControl = ({
   icon,
-  tone,
+  tone = "neutral",
   trailing,
   detail,
   selected,
@@ -54,7 +53,7 @@ const NavItemControl = ({
         className: cn(
           rowStyle(Boolean(detail)),
           "group w-full text-default focus-ring disabled:opacity-50",
-          selected ? SELECTED : tone ? TONES[tone] : UNSELECTED,
+          selected ? SELECTED : TONES[tone],
           selected === false ? CURRENT_UNSELECTED : CURRENT,
           className,
         ),
