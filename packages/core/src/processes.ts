@@ -32,6 +32,7 @@ import {
   IdGenerator,
   LocalServers,
   type ProcessCommand,
+  type ProcessEnd,
   ProcessRunner,
   ProcessStore,
   type RunningProcess,
@@ -68,15 +69,17 @@ interface TrackedProcess {
   readonly settled: Deferred.Deferred<void>;
   status: AgentProcessStatus;
   stoppedBy: Actor["_tag"] | null;
+  stopFailed: boolean;
   dismissed: boolean;
   startReported: boolean;
 }
 
 const isEnded = ({ status }: TrackedProcess) => status._tag !== "Running" && status._tag !== "Stopping";
 
-const endOf = ({ stoppedBy }: TrackedProcess, failure: string | null): AgentProcessStatus => {
+const endOf = ({ stoppedBy }: TrackedProcess, end: ProcessEnd): AgentProcessStatus => {
+  if (end._tag === "StopFailed") return { _tag: "Failed", message: end.message };
   if (stoppedBy !== null) return { _tag: "Stopped", by: stoppedBy };
-  return failure === null ? { _tag: "Finished" } : { _tag: "Failed", message: failure };
+  return end.failure === null ? { _tag: "Finished" } : { _tag: "Failed", message: end.failure };
 };
 
 const unreportedEndingOf = ({ startReported, status }: TrackedProcess): ProcessEnding | null => {
@@ -139,13 +142,13 @@ export class Processes extends Context.Service<
       });
 
       const snapshotOf = (process: TrackedProcess): ProcessSnapshot => {
-        const { chatId, details, usesSecrets, running, status } = process;
+        const { chatId, details, usesSecrets, running, status, stopFailed } = process;
         const isLive = !isEnded(process);
         return {
           ...details,
           status,
           isLive,
-          holdsSecrets: usesSecrets && isLive,
+          holdsSecrets: usesSecrets && (isLive || stopFailed),
           output: () => hideSecretsIn(chatId, running.output()),
         };
       };
@@ -153,12 +156,15 @@ export class Processes extends Context.Service<
       const follow = Effect.fnUntraced(function* (process: TrackedProcess) {
         const { chatId, details, running, ready, settled } = process;
         const { id, kind, name } = details;
-        process.status = endOf(process, yield* running.ended);
+        const end = yield* running.ended;
+        process.status = endOf(process, end);
+        process.stopFailed = end._tag === "StopFailed";
+        if (end._tag === "StopFailed") yield* Effect.logWarning(end.message);
         const ending = unreportedEndingOf(process);
         tracked.delete(id);
         tracked.set(id, process);
-        for (const old of inChat(chatId).filter(isEnded).slice(0, -ENDED_KEPT))
-          tracked.delete(old.details.id);
+        const ended = inChat(chatId).filter((each) => isEnded(each) && !each.stopFailed);
+        for (const old of ended.slice(0, -ENDED_KEPT)) tracked.delete(old.details.id);
         yield* Deferred.succeed(ready, undefined);
         yield* Deferred.succeed(settled, undefined);
         yield* changed(chatId);
@@ -216,6 +222,7 @@ export class Processes extends Context.Service<
           settled: yield* Deferred.make<void>(),
           status: { _tag: "Running", ports: [] },
           stoppedBy: null,
+          stopFailed: false,
           dismissed: false,
           startReported: false,
         };

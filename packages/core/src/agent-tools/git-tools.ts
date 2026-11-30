@@ -1,4 +1,4 @@
-import { linkTargetOf, type RepositoryHead } from "@starlight/contracts";
+import { entryName, linkTargetOf, type RepositoryHead } from "@starlight/contracts";
 import { Effect, Result, Schema } from "effect";
 import { Projects } from "#projects.ts";
 import { type ReadableRepository, Repositories } from "#repositories.ts";
@@ -30,7 +30,8 @@ const headText = (head: RepositoryHead | null) => {
 
 const nameIn = (link: string | undefined) => {
   const target = link === undefined ? undefined : linkTargetOf(link);
-  const path = target?._tag === "Path" ? target.path : target?._tag === "Entry" ? target.ref.id : "";
+  if (target?._tag === "Entry") return entryName(target.ref);
+  const path = target?._tag === "Path" ? target.path : "";
   return path.split("/").findLast((segment) => segment !== "");
 };
 

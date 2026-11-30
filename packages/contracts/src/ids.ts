@@ -19,7 +19,15 @@ export type FileId = typeof FileId.Type;
 export const EntryRef = Schema.Struct({ source: SourceId, id: EntryId });
 export type EntryRef = typeof EntryRef.Type;
 
-export const entryName = ({ id }: EntryRef) => id.slice(id.lastIndexOf("/") + 1) || id;
+const WINDOWS_PATH = /^(?:[a-z]:[\\/]|\\\\)/i;
+
+export const splitPath = (path: string) => {
+  const backslash = WINDOWS_PATH.test(path) ? path.lastIndexOf("\\") : -1;
+  const nameStart = Math.max(path.lastIndexOf("/"), backslash) + 1;
+  return { folder: path.slice(0, nameStart), name: path.slice(nameStart) };
+};
+
+export const entryName = ({ id }: EntryRef) => splitPath(id).name || id;
 
 export const entryKey = ({ source, id }: EntryRef) => JSON.stringify([source, id]);
 
