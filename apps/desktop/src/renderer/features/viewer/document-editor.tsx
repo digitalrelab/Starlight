@@ -22,7 +22,7 @@ interface Props extends Omit<
 export const DocumentEditor = ({ projectId, directory, file, ...props }: Props) => {
   const slash = useSlashCommands();
   const base = { _tag: "File", ref: file } as const;
-  const mentions = useMentions({ projectId, relativeTo: base }, { hasCards: true });
+  const mentions = useMentions({ projectId, relativeTo: base }, { linkBase: base, hasCards: true });
   const embeds = useEmbeds(base, props.editable ?? true);
   const embedPicker = useEmbedPicker({ projectId, directory, file });
   const { editor, embed } = useEmbedFiles(projectId, directory);

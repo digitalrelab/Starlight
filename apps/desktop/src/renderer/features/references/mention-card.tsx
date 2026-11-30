@@ -1,5 +1,10 @@
-import { BubbleChatIcon, Delete02Icon, LinkSquare02Icon } from "@hugeicons-pro/core-stroke-rounded";
-import { type EntryRef, linkTargetOf } from "@starlight/client";
+import {
+  BubbleChatIcon,
+  Delete02Icon,
+  LinkSquare02Icon,
+  PencilEdit02Icon,
+} from "@hugeicons-pro/core-stroke-rounded";
+import type { EntryRef, LinkBase } from "@starlight/client";
 import type { ActiveMention } from "@starlight/markdown/editor";
 import { type ReadableStore, useStore } from "@starlight/store";
 import { Icon, IconButton } from "@starlight/ui";
@@ -7,7 +12,8 @@ import type { ReactNode } from "react";
 import { EditorPopup } from "#renderer/features/editor/editor-popup.tsx";
 import { EntryIcon } from "#renderer/features/files/entry-icon.tsx";
 import { formatCalendarDay } from "#renderer/lib/format.ts";
-import { useChatReference, useEntryReference } from "./use-reference.ts";
+import { referenceTargetOf } from "./reference-target.ts";
+import { useChatReference, useEntryReference, usePathReference } from "./use-reference.ts";
 
 const ICON_SIZE = 20;
 const OPEN_SHORTCUT = ["Enter"];
@@ -21,7 +27,7 @@ interface CardBodyProps extends CardProps {
   readonly icon: ReactNode;
   readonly name: string;
   readonly detail: string | undefined;
-  readonly openLabel: string | undefined;
+  readonly openLabel?: string | undefined;
 }
 
 const CardBody = ({ mention, icon, name, detail, openLabel }: CardBodyProps) => (
@@ -48,6 +54,7 @@ const CardBody = ({ mention, icon, name, detail, openLabel }: CardBodyProps) => 
           onClick={mention.open}
         />
       ) : null}
+      <IconButton icon={PencilEdit02Icon} label="Edit as text" onClick={mention.editText} />
       <IconButton icon={Delete02Icon} label="Remove" shortcut={REMOVE_SHORTCUT} onClick={mention.remove} />
     </div>
   </EditorPopup>
@@ -68,6 +75,25 @@ const EntryCard = ({ entry, ...props }: CardProps & { readonly entry: EntryRef }
   );
 };
 
+interface PathCardProps extends CardProps {
+  readonly base: LinkBase;
+  readonly path: string;
+}
+
+const PathCard = ({ base, path, ...props }: PathCardProps) => {
+  const { entry, unresolved } = usePathReference(base, path);
+  return entry ? (
+    <EntryCard {...props} entry={entry} />
+  ) : (
+    <CardBody
+      {...props}
+      icon={<EntryIcon kind="other" token={null} size={ICON_SIZE} />}
+      name={props.mention.link.label}
+      detail={unresolved}
+    />
+  );
+};
+
 const ChatCard = ({ id, ...props }: CardProps & { readonly id: string }) => {
   const { chat, link, unresolved } = useChatReference(id);
   return (
@@ -81,11 +107,13 @@ const ChatCard = ({ id, ...props }: CardProps & { readonly id: string }) => {
   );
 };
 
-const cardOf = (props: CardProps) => {
-  const target = linkTargetOf(props.mention.link.url);
+const cardOf = (props: CardProps, base: LinkBase | null) => {
+  const target = referenceTargetOf(props.mention.link.url, base);
   switch (target?._tag) {
     case "Entry":
       return <EntryCard {...props} entry={target.ref} />;
+    case "Path":
+      return <PathCard {...props} base={target.base} path={target.path} />;
     case "Chat":
       return <ChatCard {...props} id={target.id} />;
   }
@@ -93,9 +121,10 @@ const cardOf = (props: CardProps) => {
 
 interface Props {
   readonly store: ReadableStore<ActiveMention | null>;
+  readonly base: LinkBase | null;
 }
 
-export const MentionCard = ({ store }: Props) => {
+export const MentionCard = ({ store, base }: Props) => {
   const mention = useStore(store);
-  return mention && cardOf({ mention });
+  return mention && cardOf({ mention }, base);
 };
