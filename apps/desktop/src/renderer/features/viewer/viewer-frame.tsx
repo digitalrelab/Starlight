@@ -19,6 +19,7 @@ interface Props {
   readonly menu?: ReactNode;
   readonly inspector?: ReactNode;
   readonly navigation?: ReactNode;
+  readonly aside?: ReactNode;
   readonly pager: Pick<PagerProps, "onPrevious" | "onNext"> | null;
   readonly onClose: () => void;
   readonly children?: ReactNode;
@@ -31,6 +32,7 @@ export const ViewerFrame = ({
   menu,
   inspector,
   navigation,
+  aside,
   pager,
   onClose,
   children,
@@ -78,7 +80,9 @@ export const ViewerFrame = ({
               {navigation}
               {inspector}
             </>
-          ) : null
+          ) : (
+            aside
+          )
         }
       >
         <Theater.Stage>

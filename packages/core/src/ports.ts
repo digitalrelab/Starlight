@@ -52,6 +52,9 @@ import type {
   PropertyValue,
   SampleFailed,
   Rendition,
+  ComparedFile,
+  FileDiff,
+  ReadyComparison,
   RepositoryHead,
   RepositoryId,
   ChangeType,
@@ -215,6 +218,11 @@ export interface FoundChanges {
   readonly changes: ReadonlyArray<FoundChange>;
 }
 
+export interface FoundComparison extends Omit<ReadyComparison, "_tag" | "base" | "files"> {
+  readonly base: string;
+  readonly files: ReadonlyArray<Omit<ComparedFile, "ref">>;
+}
+
 export interface Commit {
   readonly id: string;
   readonly author: string;
@@ -245,6 +253,7 @@ export interface WorktreeBranch {
 }
 
 export interface Worktree extends WorktreeBranch {
+  readonly base: string | null;
   readonly repository: EntryRef;
   readonly folder: EntryRef;
 }
@@ -296,6 +305,19 @@ export interface RepositoryDriver {
     path: EntryId,
     commit: string | null,
   ) => Effect.Effect<string, GitError>;
+  readonly compare: (
+    repository: LocatedRepository,
+    allowed: ReadonlyArray<GitSetting>,
+    scope: EntryId,
+    bases: ReadonlyArray<string>,
+    limit: number,
+  ) => Effect.Effect<FoundComparison, GitError>;
+  readonly compareFile: (
+    repository: LocatedRepository,
+    allowed: ReadonlyArray<GitSetting>,
+    file: EntryId,
+    from: string,
+  ) => Effect.Effect<FileDiff, GitError>;
   readonly log: (
     repository: LocatedRepository,
     allowed: ReadonlyArray<GitSetting>,

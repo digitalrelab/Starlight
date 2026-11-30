@@ -4,6 +4,7 @@ import { useEffect, useEffectEvent } from "react";
 import { chatItemKey, type ChatFileItem } from "#renderer/features/navigation/chat-links.ts";
 import { useProjectEntries } from "#renderer/features/projects/use-project-entries.ts";
 import { Notice } from "#renderer/features/viewer/media.tsx";
+import { pagerFor } from "#renderer/features/viewer/pager-for.ts";
 import { useEntryView } from "#renderer/features/viewer/use-entry-view.tsx";
 import { usePrefetchEntry } from "#renderer/features/viewer/use-prefetch-entry.ts";
 import { ViewerFrame } from "#renderer/features/viewer/viewer-frame.tsx";
@@ -98,14 +99,7 @@ export const ChatViewer = ({ chat, messages, draft, item, onShow, onClose }: Pro
   return (
     <ViewerFrame
       backTo={title}
-      pager={
-        index >= 0 && pictures.length > 1
-          ? {
-              onPrevious: previous && (() => onShow(previous.item)),
-              onNext: next && (() => onShow(next.item)),
-            }
-          : null
-      }
+      pager={index < 0 ? null : pagerFor(pictures, index, (picture) => onShow(picture.item))}
       onClose={onClose}
       {...view}
     />

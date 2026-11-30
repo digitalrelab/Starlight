@@ -1,7 +1,7 @@
-import type { Hunk } from "@starlight/client";
 import { diffArrays } from "diff";
 
 const MAX_EDITS = 200;
+const MAX_BLOCK_LENGTH = 10_000;
 const LETTER_OR_NUMBER = /[\p{L}\p{N}]/u;
 
 const segmenter = new Intl.Segmenter(undefined, { granularity: "word" });
@@ -11,15 +11,12 @@ interface Span {
   readonly changed: boolean;
 }
 
-export interface HighlightedLine {
-  readonly mark: string;
-  readonly spans: ReadonlyArray<Span>;
-}
-
-interface Line {
+export interface Line {
   readonly mark: string;
   readonly text: string;
 }
+
+export type Block = ReadonlyArray<Line>;
 
 interface Word {
   readonly line: Line;
@@ -27,16 +24,11 @@ interface Word {
   readonly text: string;
 }
 
-const blocksIn = (lines: ReadonlyArray<Line>) => {
-  const blocks: Array<Array<Line>> = [[]];
-  for (const line of lines) {
-    if (line.mark === " ") blocks.push([]);
-    else blocks.at(-1)?.push(line);
-  }
-  return blocks;
-};
+type WordsByLine = ReadonlyMap<Line, ReadonlyArray<Word>>;
 
-const wordsIn = (lines: ReadonlyArray<Line>) =>
+const NO_WORDS: WordsByLine = new Map();
+
+const wordsIn = (lines: Block) =>
   lines.flatMap((line) =>
     Array.from(segmenter.segment(line.text), ({ index, segment }): Word => ({
       line,
@@ -45,10 +37,11 @@ const wordsIn = (lines: ReadonlyArray<Line>) =>
     })).filter(({ text }) => text.trim() !== ""),
   );
 
-const changedWordsIn = (block: ReadonlyArray<Line>) => {
+const findChangedWords = (block: Block): WordsByLine => {
   const removed = block.filter(({ mark }) => mark === "-");
   const added = block.filter(({ mark }) => mark === "+");
-  if (removed.length === 0 || added.length === 0) return [];
+  const length = block.reduce((total, { text }) => total + text.length, 0);
+  if (removed.length === 0 || added.length === 0 || length > MAX_BLOCK_LENGTH) return NO_WORDS;
   const before = wordsIn(removed);
   const after = wordsIn(added);
   const editsKeepingHalf = Math.max(before.length, after.length);
@@ -56,13 +49,25 @@ const changedWordsIn = (block: ReadonlyArray<Line>) => {
     comparator: (left, right) => left.text === right.text,
     maxEditLength: Math.min(editsKeepingHalf, MAX_EDITS),
   });
-  return (changes ?? []).flatMap((change) => (change.added || change.removed ? change.value : []));
+  const changed = (changes ?? []).flatMap((change) => (change.added || change.removed ? change.value : []));
+  return Map.groupBy(changed, ({ line }) => line);
 };
 
-const spansOf = (text: string, changedWords: ReadonlyArray<Word>): ReadonlyArray<Span> => {
+const changedWords = new WeakMap<Block, WordsByLine>();
+
+const changedWordsIn = (block: Block) => {
+  const known = changedWords.get(block);
+  if (known) return known;
+  const words = findChangedWords(block);
+  changedWords.set(block, words);
+  return words;
+};
+
+export const spansOf = (line: Line, block: Block | null): ReadonlyArray<Span> => {
+  const { text } = line;
   const spans: Array<{ text: string; readonly changed: boolean }> = [];
   let end = 0;
-  for (const word of changedWords) {
+  for (const word of (block && changedWordsIn(block).get(line)) ?? []) {
     const unchanged = text.slice(end, word.start);
     const highlight = spans.at(-1);
     if (highlight && !LETTER_OR_NUMBER.test(unchanged)) highlight.text += unchanged + word.text;
@@ -73,10 +78,4 @@ const spansOf = (text: string, changedWords: ReadonlyArray<Word>): ReadonlyArray
   return spans.some((span) => !span.changed && LETTER_OR_NUMBER.test(span.text))
     ? spans
     : [{ text, changed: false }];
-};
-
-export const withChangedWords = (hunk: Hunk): ReadonlyArray<HighlightedLine> => {
-  const lines = hunk.map((line): Line => ({ mark: line.charAt(0), text: line.slice(1) }));
-  const changedWords = Map.groupBy(blocksIn(lines).flatMap(changedWordsIn), ({ line }) => line);
-  return lines.map((line) => ({ mark: line.mark, spans: spansOf(line.text, changedWords.get(line) ?? []) }));
 };

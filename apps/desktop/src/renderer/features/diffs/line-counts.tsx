@@ -1,5 +1,5 @@
+import type { LineTotals } from "@starlight/client";
 import { formatNumber } from "#renderer/lib/format.ts";
-import type { LineTotals } from "./edited-files-in.ts";
 
 export const LineCounts = ({ added, removed }: LineTotals) => (
   <span className="flex shrink-0 gap-2 text-sm font-normal tabular-nums">

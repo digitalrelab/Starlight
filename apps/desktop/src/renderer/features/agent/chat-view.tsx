@@ -10,6 +10,7 @@ import { PageHeader } from "#renderer/features/shell/page-header.tsx";
 import { useCloseViewer } from "#renderer/features/viewer/use-close-viewer.ts";
 import { useStarlight } from "#renderer/lib/context.ts";
 import { chatDraft, returnToDraft } from "./chat-drafts.ts";
+import { ChangesViewer } from "./changes/changes-viewer.tsx";
 import { ChatLayout } from "./chat-layout.tsx";
 import { useMarkRead } from "./chat-status.ts";
 import { ChatTitle } from "./chat-title.tsx";
@@ -20,7 +21,6 @@ import { EditsViewer } from "./edits-viewer.tsx";
 import { ModelComposer } from "./model-composer.tsx";
 import { PageViewer } from "./pages/page-viewer.tsx";
 import { PendingApprovals } from "./pending-approvals.ts";
-import { shownServers } from "./processes/chat-processes.ts";
 import { Transcript, type TranscriptHandle } from "./transcript.tsx";
 import { useChatPanel } from "./use-chat-panel.tsx";
 
@@ -37,7 +37,7 @@ export const ChatView = ({ chatId, item }: Props) => {
   const stop = useMutation({ ...mutations.stopReply(), meta: { failure: "Couldn’t stop the reply" } });
   const { choice } = useModelChoice(detail.chat);
   const { id, projectId } = detail.chat;
-  const panel = useChatPanel(detail.chat, shownServers(detail.processes));
+  const panel = useChatPanel(detail.chat, detail.processes);
   const transcript = useRef<TranscriptHandle>(null);
   const composer = useRef<ComposerHandle>(null);
   useMarkRead(id);
@@ -101,6 +101,9 @@ export const ChatView = ({ chatId, item }: Props) => {
           )}
         </ChatLayout>
         {item?._tag === "Edits" ? <EditsViewer {...viewer} item={item} /> : null}
+        {item?._tag === "Changes" ? (
+          <ChangesViewer chat={detail.chat} item={item} onShow={show} onClose={close} />
+        ) : null}
         {item?._tag === "Page" ? <PageViewer {...viewer} draft={detail.draft} item={item} /> : null}
         {item?._tag === "File" || item?._tag === "Image" ? (
           <ChatViewer {...viewer} draft={detail.draft} item={item} />

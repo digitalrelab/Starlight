@@ -24,11 +24,14 @@ import {
   createLinkHosts,
   type HostedLink,
   inlineLinkOf,
+  type PlacedLink,
   sameLink,
   selectedLinks,
 } from "./hosted-links.ts";
+import type { MentionCard } from "./mention-card.ts";
 
 const CHIP = "md-mention";
+const SELECTED_CHIP = `.${CHIP}[data-selected] > *`;
 const GROUP = "md-mention-group";
 
 interface MentionGroup {
@@ -53,11 +56,6 @@ export const insertLink = (
     selection: { anchor: from + link.length + 1 },
   };
 };
-
-interface PlacedLink extends HostedLink {
-  readonly from: number;
-  readonly to: number;
-}
 
 type Placed = LinkGroup<PlacedLink>;
 
@@ -158,9 +156,19 @@ const decorationsOf = (
   return builder.finish();
 };
 
+const findSelectedChip = (view: EditorView) => view.contentDOM.querySelector(SELECTED_CHIP);
+
 const plainPress = (event: MouseEvent) => event.button === 0 && !event.metaKey && !event.ctrlKey;
 
-export const mentionChips = (recognizes: (url: string) => boolean, groupLinks?: GroupLinks) => {
+interface MentionChipsOptions {
+  readonly groupLinks?: GroupLinks | undefined;
+  readonly card?: MentionCard | undefined;
+}
+
+export const mentionChips = (
+  recognizes: (url: string) => boolean,
+  { groupLinks, card }: MentionChipsOptions = {},
+) => {
   const hosts = createLinkHosts<HostedLink>();
   const groups = createHosts<MentionGroup>();
 
@@ -241,7 +249,11 @@ export const mentionChips = (recognizes: (url: string) => boolean, groupLinks?: 
     };
 
     readonly click = (event: MouseEvent) => {
-      if (this.pressed(event)) event.preventDefault();
+      const placed = this.pressed(event);
+      if (!placed) return;
+      event.preventDefault();
+      const link = soleLink(placed);
+      if (link) card?.show(this.view, link, findSelectedChip);
     };
   }
 
@@ -269,6 +281,7 @@ export const mentionChips = (recognizes: (url: string) => boolean, groupLinks?: 
   const extension = [
     plugin,
     hosts.extension,
+    card?.extension ?? [],
     keymap.of([
       { key: "ArrowLeft", run: selectCrossed(Direction.RTL) },
       { key: "ArrowRight", run: selectCrossed(Direction.LTR) },

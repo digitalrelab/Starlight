@@ -37,6 +37,7 @@ const CopyRow = Schema.Struct({
   folder: EntryId,
   branch: Schema.String,
   start: Schema.String,
+  base: Schema.NullOr(Schema.String),
 });
 
 const toCopy = (row: typeof CopyRow.Type): ProjectCopy => ({
@@ -45,6 +46,7 @@ const toCopy = (row: typeof CopyRow.Type): ProjectCopy => ({
   folder: { source: row.source, id: row.folder },
   branch: row.branch,
   start: row.start,
+  base: row.base,
 });
 
 export const SqliteProjectStoreLive = Layer.effect(ProjectStore)(
@@ -116,15 +118,23 @@ export const SqliteProjectStoreLive = Layer.effect(ProjectStore)(
       },
       createCopy: ({ name, mount }, worktree) => {
         const projectId = ProjectId.make(randomUUID());
-        const { repository, folder, branch, start } = worktree;
+        const { repository, folder, branch, start, base } = worktree;
         return sql
           .withTransaction(
             Effect.gen(function* () {
               yield* insertProject(projectId, name);
               yield* insertMount(projectId, { root: folder, name: mount });
               yield* sql`
-                INSERT INTO worktrees (project_id, source, repository, folder, branch, start)
-                VALUES (${projectId}, ${folder.source}, ${repository.id}, ${folder.id}, ${branch}, ${start})
+                INSERT INTO worktrees (project_id, source, repository, folder, branch, start, base)
+                VALUES (
+                  ${projectId},
+                  ${folder.source},
+                  ${repository.id},
+                  ${folder.id},
+                  ${branch},
+                  ${start},
+                  ${base}
+                )
               `;
               return { projectId, ...worktree };
             }),

@@ -8,6 +8,7 @@ const SYMBOLS: Readonly<Record<string, string>> = {
   ArrowLeft: "←",
   ArrowRight: "→",
   ArrowUp: "↑",
+  Backspace: "⌫",
   Control: "⌃",
   Enter: "↵",
   Escape: "esc",

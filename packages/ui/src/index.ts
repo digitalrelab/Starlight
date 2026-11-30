@@ -60,5 +60,6 @@ export * from "./title-button.tsx";
 export * from "./toast.tsx";
 export { Tooltip } from "./tooltip.tsx";
 export * from "./use-has-changed.ts";
+export * from "./use-held.ts";
 export * from "./use-lingering-popup.ts";
 export * from "./window.ts";

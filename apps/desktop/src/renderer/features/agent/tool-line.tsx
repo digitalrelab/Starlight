@@ -1,10 +1,9 @@
-import type { StepTitle, StepVerb } from "@starlight/client";
+import { type StepTitle, type StepVerb, sumLineTotals } from "@starlight/client";
 import { Markdown, type RenderLink } from "@starlight/markdown";
 import { cn } from "@starlight/ui";
 import { memo } from "react";
+import { LineCounts } from "#renderer/features/diffs/line-counts.tsx";
 import { revealLines } from "#renderer/lib/hidden-characters.ts";
-import { totalsOf } from "./edited-files-in.ts";
-import { LineCounts } from "./line-counts.tsx";
 import { FAILED, WAITING } from "./status-looks.ts";
 import { StepLine, type StepLook, StepToggle } from "./step-line.tsx";
 import { kindOf, type ToolStep } from "./step.ts";
@@ -50,7 +49,7 @@ const Verb = ({ verb, step: { status }, waiting }: VerbProps) => {
 
 const Outcome = ({ step: { status, edits = [] } }: { readonly step: ToolStep }) => (
   <>
-    {edits.length > 0 ? <LineCounts {...totalsOf(edits)} /> : null}
+    {edits.length > 0 ? <LineCounts {...sumLineTotals(edits)} /> : null}
     {status === "failed" ? <span className="shrink-0 text-sm text-danger">Failed</span> : null}
   </>
 );

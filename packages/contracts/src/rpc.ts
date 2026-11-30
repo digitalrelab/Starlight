@@ -22,11 +22,12 @@ import {
   ChatPrompt,
   ChatPromptError,
   ChatSummary,
-  Hunk,
   ModelUnavailable,
   RemovedChats,
 } from "./chat.ts";
 import { CliId, CliStatus, DeviceCode } from "./cli.ts";
+import { Comparison, ComparisonFailed, TreeId } from "./comparison.ts";
+import { FileDiff, Hunk } from "./diff.ts";
 import { DiskUsage } from "./disk.ts";
 import { LinkUpdate } from "./link-update.ts";
 import { LocatedEntry } from "./location.ts";
@@ -297,6 +298,16 @@ export class HostRpcs extends RpcGroup.make(
     payload: { projectId: ProjectId },
     success: Schema.Array(ProjectRepository),
     error: ProjectNotFound,
+  }),
+  Rpc.make("WatchComparison", {
+    payload: { projectId: ProjectId, directory: EntryRef },
+    success: Schema.NullOr(Comparison),
+    stream: true,
+  }),
+  Rpc.make("GetFileDiff", {
+    payload: { projectId: ProjectId, directory: EntryRef, file: EntryRef, from: TreeId },
+    success: FileDiff,
+    error: ComparisonFailed,
   }),
   Rpc.make("ListPullRequests", {
     payload: { projectId: ProjectId },

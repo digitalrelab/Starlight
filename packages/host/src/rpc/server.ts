@@ -7,6 +7,7 @@ import {
   Chats,
   ChatTitles,
   Clis,
+  Comparisons,
   CurrentActor,
   Entries,
   EntrySearch,
@@ -45,6 +46,7 @@ const HandlersLive = HostRpcs.toLayer(
     const entrySearch = yield* EntrySearch;
     const usage = yield* Usage;
     const repositories = yield* Repositories;
+    const comparisons = yield* Comparisons;
     const pullRequests = yield* PullRequests;
     const git = yield* Git;
     const clis = yield* Clis;
@@ -104,6 +106,9 @@ const HandlersLive = HostRpcs.toLayer(
       GetUsageHistory: () => usage.history,
       WatchRepository: ({ projectId, directory }) => repositories.watch(projectId, directory),
       ListRepositories: ({ projectId }) => repositories.list(projectId),
+      WatchComparison: ({ projectId, directory }) => comparisons.watch(projectId, directory),
+      GetFileDiff: ({ projectId, directory, file, from }) =>
+        comparisons.diff(projectId, directory, file, from),
       ListPullRequests: ({ projectId }) => pullRequests.list(projectId),
       WatchPullRequests: () => pullRequests.changes,
       GetWorktreeOptions: ({ projectId }) => worktrees.options(projectId),
