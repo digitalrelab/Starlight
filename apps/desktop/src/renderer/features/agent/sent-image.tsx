@@ -7,6 +7,7 @@ import { reveal } from "#renderer/lib/reveal.ts";
 import { IMAGE_UNAVAILABLE, useChatImage } from "./chat-image.ts";
 import { ImageChip } from "./image-chip.tsx";
 import { ImageNumber } from "./image-number.tsx";
+import { imageAt } from "./image-references.ts";
 import { canCrop, fitToFrame, FRAME, GAP, mosaicOf } from "./sent-image-layout.ts";
 
 interface ImageProps {
@@ -95,6 +96,6 @@ const SentImageChip = ({ chatId, imageId, label, onOpen }: SentChipProps) => {
 export const sentImageLinks =
   ({ chatId, images, onOpen }: Props): RenderLink =>
   ({ url, label }) => {
-    const imageId = images[Number(imageReferenceKeyOf(url)) - 1];
+    const imageId = imageAt(images, imageReferenceKeyOf(url));
     return imageId && <SentImageChip chatId={chatId} imageId={imageId} label={label} onOpen={onOpen} />;
   };

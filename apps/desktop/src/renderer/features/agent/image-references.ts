@@ -11,6 +11,9 @@ export const referencesTo = (added: ReadonlyArray<string>, ids: ReadonlyArray<st
 export const withoutReferencesTo = (text: string, removed: string) =>
   replaceImageReferences(text, (id, label) => (id === removed ? null : imageReference(label, id)));
 
+export const imageAt = <Image>(images: ReadonlyArray<Image>, position: string | undefined) =>
+  images[Number(position) - 1];
+
 export const toSentText = (text: string, ids: ReadonlyArray<string>) => {
   if (replaceImageReferences(text, () => null).trim() === "") return "";
   return replaceImageReferences(text, (id) => {
@@ -21,6 +24,6 @@ export const toSentText = (text: string, ids: ReadonlyArray<string>) => {
 
 export const toDraftText = (text: string, ids: ReadonlyArray<string>) =>
   replaceImageReferences(text, (position, label) => {
-    const id = ids[Number(position) - 1];
+    const id = imageAt(ids, position);
     return id === undefined ? label : imageReference(label, id);
   });

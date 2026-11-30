@@ -92,11 +92,15 @@ export const discardDraftChat = (id: string) => {
   unlistDraftChat(id);
 };
 
+const deletedProjects = new Set<string>();
+
 export const discardProjectDrafts = (projectId: string) => {
+  deletedProjects.add(projectId);
   for (const draft of draftChats.get()) if (draft.projectId === projectId) discardDraftChat(draft.id);
 };
 
 const keepDraftChat = (draft: DraftChat) => {
+  if (deletedProjects.has(draft.projectId)) return discardDraftChat(draft.id);
   const { text, images } = chatDraft(draft.id);
   if (isBlank(text.get()) && images.get().length === 0) {
     text.set("");

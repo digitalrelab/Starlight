@@ -7,7 +7,6 @@ import { fileUrl } from "#shared/files.ts";
 
 export const CHAT_IMAGE = "Image";
 export const IMAGE_UNAVAILABLE = "Can’t open this image";
-export const SQUARE = { width: 1, height: 1 };
 
 export type RenderImage = (state: ImageState) => ReactNode;
 

@@ -5,7 +5,9 @@ import { embedSize } from "#renderer/features/viewer/embed-look.tsx";
 import { reveal } from "#renderer/lib/reveal.ts";
 import { BouncingDots, DOT_TILE } from "./bouncing-dots.tsx";
 import { ChatImageActions } from "./chat-image-actions.tsx";
-import { IMAGE_UNAVAILABLE, type RenderImage, SQUARE, useChatImage } from "./chat-image.ts";
+import { IMAGE_UNAVAILABLE, type RenderImage, useChatImage } from "./chat-image.ts";
+
+const SQUARE = { width: 1, height: 1 };
 
 interface Props {
   readonly chatId: string;
