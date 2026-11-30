@@ -33,7 +33,7 @@ export const IconButton = ({
       {
         "aria-label": label,
         className: cn(
-          "inline-flex items-center justify-center rounded-full text-subtle focus-ring",
+          "inline-flex shrink-0 items-center justify-center rounded-full text-subtle focus-ring",
           sizes[size],
           "highlighted:bg-neutral-subtle-hovered not-aria-pressed:highlighted:text-default aria-[current=page]:text-default",
           pressedIcon

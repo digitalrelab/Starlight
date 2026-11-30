@@ -83,6 +83,7 @@ export {
   imagesIn,
   isChatImageType,
   isIgnorePattern,
+  ChatImageType,
   ChatNotFound,
   colorNamed,
   copyIdOf,

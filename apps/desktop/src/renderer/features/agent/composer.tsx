@@ -1,12 +1,15 @@
 import { StopIcon } from "@hugeicons-pro/core-solid-rounded";
 import { ArrowUp02Icon } from "@hugeicons-pro/core-stroke-rounded";
 import { type ChatPrompt, imageReferenceKeyOf } from "@starlight/client";
-import { MarkdownEditor } from "@starlight/markdown/editor";
+import { type EditorHandle, MarkdownEditor } from "@starlight/markdown/editor";
 import { useStore } from "@starlight/store";
-import { Icon, IconButton, ScrollArea } from "@starlight/ui";
+import { cn, Icon, IconButton, ScrollArea } from "@starlight/ui";
 import { type ReactNode, type Ref, useImperativeHandle, useRef, useState, useTransition } from "react";
 import { useFollowLink } from "#renderer/features/references/use-follow-link.ts";
 import { useMentions } from "#renderer/features/references/use-mentions.tsx";
+import { borderedDropTargetStyle } from "#renderer/lib/drop-target.ts";
+import { useFileDrop } from "#renderer/lib/use-file-drop.ts";
+import { AttachImages } from "./attach-images.tsx";
 import { changeDraftLater, type ChatDraft, returnToDraft } from "./chat-drafts.ts";
 import { ComposerImages } from "./composer-images.tsx";
 import { DELIVERY_LABELS, enterDelivery } from "./delivery.ts";
@@ -57,6 +60,8 @@ export const Composer = ({
   const [adding, startAdding] = useTransition();
   const [viewedId, setViewedId] = useState<string | null>(null);
   const lastAdded = useRef<Promise<unknown>>(Promise.resolve());
+  const form = useRef<HTMLFormElement>(null);
+  const editor = useRef<EditorHandle>(null);
   const [error, setError] = useState<string | null>(null);
   const references = useImageReferences(images);
   const mentions = useMentions(
@@ -109,8 +114,10 @@ export const Composer = ({
       });
     lastAdded.current = added;
     startAdding(async () => void (await added));
-    return added;
+    editor.current?.insertLater(added);
   };
+
+  useFileDrop(form, addImages);
 
   const follow = (url: string) => {
     const imageId = imageReferenceKeyOf(url);
@@ -128,7 +135,11 @@ export const Composer = ({
   return (
     <div className="flex flex-col gap-2">
       <form
-        className="relative flex flex-col gap-2 rounded-xl border border-default bg-surface-raised p-4 shadow-xs"
+        ref={form}
+        className={cn(
+          "relative flex flex-col gap-2 rounded-xl border border-default bg-surface-raised p-4 shadow-xs",
+          borderedDropTargetStyle,
+        )}
         onSubmit={(event) => {
           event.preventDefault();
           submit();
@@ -140,6 +151,7 @@ export const Composer = ({
         <ScrollArea className="-my-0.5 max-h-[min(16rem,35dvh)]" contentClassName="px-1 py-0.5">
           <MarkdownEditor
             key={generation}
+            ref={editor}
             value={text}
             label="Message"
             variant="message"
@@ -157,6 +169,7 @@ export const Composer = ({
         {mentions.element}
         {references.element}
         <div className="flex items-center justify-end gap-1">
+          <AttachImages className="mr-auto -ml-1" onAttach={addImages} />
           {actions}
           {onStop ? (
             <IconButton

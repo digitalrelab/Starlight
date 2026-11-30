@@ -2,9 +2,22 @@ import { defaultKeymap, history, historyKeymap } from "@codemirror/commands";
 import { Compartment, EditorState, type Extension, Prec, Transaction } from "@codemirror/state";
 import { EditorView, keymap, placeholder as placeholderText } from "@codemirror/view";
 import { cn } from "cn";
-import { type ComponentProps, useEffect, useEffectEvent, useRef, useState } from "react";
+import {
+  type ComponentProps,
+  type Ref,
+  useEffect,
+  useEffectEvent,
+  useImperativeHandle,
+  useRef,
+  useState,
+} from "react";
 import { changeBetween } from "./change.ts";
+import { insertLater, pendingInserts } from "./insert-later.ts";
 import { pasteFiles } from "./paste-files.ts";
+
+export interface EditorHandle {
+  readonly insertLater: (text: Promise<string>) => void;
+}
 
 export interface EditorProps extends Omit<
   ComponentProps<"div">,
@@ -17,9 +30,10 @@ export interface EditorProps extends Omit<
   readonly placeholder?: string;
   readonly autoFocus?: boolean;
   readonly onChange?: (read: () => string) => void;
-  readonly onPasteFiles?: (files: ReadonlyArray<File>) => Promise<string>;
+  readonly onPasteFiles?: (files: ReadonlyArray<File>) => void;
   readonly onSubmit?: (withCommand: boolean) => void;
   readonly onCancel?: (() => void) | undefined;
+  readonly ref?: Ref<EditorHandle>;
 }
 
 const settingsOf = (
@@ -67,6 +81,7 @@ export const Editor = ({
   onPasteFiles,
   onSubmit,
   onCancel,
+  ref,
   ...props
 }: EditorProps) => {
   const host = useRef<HTMLDivElement>(null);
@@ -76,12 +91,25 @@ export const Editor = ({
   const [initial] = useState({ value, settings, autoFocus, submits: onSubmit !== undefined });
   const [compartment] = useState(() => new Compartment());
   const changed = useEffectEvent((read: () => string) => onChange?.(read));
-  const pasted = useEffectEvent((files: ReadonlyArray<File>) => onPasteFiles?.(files));
+  const pasted = useEffectEvent((files: ReadonlyArray<File>) => {
+    onPasteFiles?.(files);
+    return onPasteFiles !== undefined;
+  });
   const submitted = useEffectEvent((withCommand: boolean) => onSubmit?.(withCommand));
   const cancelled = useEffectEvent(() => {
     onCancel?.();
     return onCancel !== undefined;
   });
+
+  useImperativeHandle(
+    ref,
+    () => ({
+      insertLater: (text) => {
+        if (view.current) insertLater(view.current, text);
+      },
+    }),
+    [],
+  );
 
   useEffect(() => {
     if (!host.current) return;
@@ -93,6 +121,7 @@ export const Editor = ({
           compartment.of(initial.settings),
           initial.submits ? submitOnEnter(submitted) : [],
           cancelOnEscape(cancelled),
+          pendingInserts,
           pasteFiles(pasted),
           history(),
           keymap.of([...defaultKeymap, ...historyKeymap]),

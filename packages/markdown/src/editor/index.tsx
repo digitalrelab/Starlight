@@ -4,6 +4,7 @@ import { useEffectEvent, useState } from "react";
 import { followingLinks } from "./following.ts";
 import { type Variant, variants, writing } from "./writing.ts";
 
+export type { EditorHandle } from "@starlight/editor";
 export { INSERTIONS, type Insertion, type InsertionName, insert, insertionMatches } from "./insertions.ts";
 export {
   EMBED_CONTROLS,
