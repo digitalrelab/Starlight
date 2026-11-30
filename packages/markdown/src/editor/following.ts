@@ -2,13 +2,8 @@ import { syntaxTree } from "@codemirror/language";
 import type { EditorState } from "@codemirror/state";
 import { type EditorView, ViewPlugin } from "@codemirror/view";
 import type { SyntaxNode } from "@lezer/common";
-import {
-  autolinkTextOf,
-  autolinkUrl,
-  destinationOf,
-  referencesOf,
-  targetOf,
-} from "@starlight/markdown-syntax";
+import { autolinkUrl, destinationOf, linkPartsOf } from "@starlight/markdown-syntax";
+import { definedDestination } from "./definitions.ts";
 import { isOnEmbedControls } from "./embeds/index.ts";
 import { hostedLinkAt, selectedLinkOf } from "./hosted-links.ts";
 
@@ -17,20 +12,24 @@ const MAC = navigator.platform.startsWith("Mac");
 
 const modified = (event: MouseEvent | KeyboardEvent) => (MAC ? event.metaKey : event.ctrlKey);
 
+const linkUrl = (state: EditorState, link: SyntaxNode) => {
+  const parts = linkPartsOf(link);
+  const destination = parts && (parts.destination ?? definedDestination(state, parts.reference));
+  return destination && destinationOf(state.sliceDoc(destination.from, destination.to));
+};
+
 const destinationAt = (state: EditorState, pos: number, side: -1 | 1) => {
-  const tree = syntaxTree(state);
   let bareUrl: string | undefined;
-  for (let node: SyntaxNode | null = tree.resolve(pos, side); node; node = node.parent) {
+  for (let node: SyntaxNode | null = syntaxTree(state).resolve(pos, side); node; node = node.parent) {
     switch (node.name) {
       case "Link":
       case "Image": {
-        const text = state.doc.toString();
-        const target = targetOf(node, text, referencesOf(tree, text));
-        if (target) return target.url;
+        const url = linkUrl(state, node);
+        if (url !== undefined) return url;
         break;
       }
       case "Autolink":
-        return autolinkUrl(autolinkTextOf(node, state.doc.toString()));
+        return autolinkUrl(state.sliceDoc(node.from + 1, node.to - 1));
       case "URL": {
         const url = state.sliceDoc(node.from, node.to);
         if (node.parent?.name === "LinkReference") return destinationOf(url);

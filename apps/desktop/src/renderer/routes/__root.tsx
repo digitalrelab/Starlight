@@ -2,6 +2,7 @@ import { useStore } from "@starlight/store";
 import { Interface } from "@starlight/ui";
 import { createRootRouteWithContext, Outlet, useMatch } from "@tanstack/react-router";
 import { useEffect } from "react";
+import { useNamingFailureToast } from "#renderer/features/agent/use-naming-failure-toast.ts";
 import { CommandPalette } from "#renderer/features/command-palette/command-palette.tsx";
 import {
   colorScheme,
@@ -35,6 +36,7 @@ const Root = () => {
   useUnloadGuard();
   useSettingsShortcut();
   useUpdateMessage();
+  useNamingFailureToast();
   return (
     <Interface.Root colorScheme={useStore(colorScheme)} pointerCursors={useStore(cursor) === "pointer"}>
       {onWelcome ? (

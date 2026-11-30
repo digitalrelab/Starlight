@@ -1,10 +1,16 @@
 import { syntaxTree } from "@codemirror/language";
 import { type EditorState, RangeSet, RangeValue, StateField, type Text } from "@codemirror/state";
-import { referenceKey } from "@starlight/markdown-syntax";
+import type { Tree } from "@lezer/common";
+import { parser, referenceKey } from "@starlight/markdown-syntax";
 
 const MAX_LABEL_LENGTH = 999;
 const LABEL = new RegExp(String.raw`(?<!\\)\[((?:\\.|[^\\[\]]){1,${MAX_LABEL_LENGTH}})\]:`, "gs");
 const LABEL_REACH = String.raw`\[]:`.length + String.raw`\x`.length * MAX_LABEL_LENGTH;
+
+interface Reference {
+  readonly from: number;
+  readonly to: number;
+}
 
 class Label extends RangeValue {
   constructor(readonly key: string) {
@@ -40,15 +46,38 @@ export const candidateLabels = StateField.define<RangeSet<Label>>({
   },
 });
 
-const isDefinition = (state: EditorState, colon: number) => {
-  const tree = syntaxTree(state);
-  if (colon >= tree.length) return true;
-  const mark = tree.resolve(colon, 1);
-  return mark.name === "LinkMark" && mark.parent?.name === "LinkReference";
+function* candidateEnds(state: EditorState, { from, to }: Reference) {
+  const key = referenceKey(state.sliceDoc(from, to));
+  for (const label = state.field(candidateLabels).iter(); label.value; label.next())
+    if (label.value.key === key) yield label.to;
+}
+
+const definitionAt = (tree: Tree, labelEnd: number) => {
+  const { name, parent } = tree.resolve(labelEnd, -1);
+  return name === "LinkMark" && parent?.name === "LinkReference" ? parent : undefined;
 };
 
-export const isDefined = (state: EditorState, key: string) => {
-  for (const label = state.field(candidateLabels).iter(); label.value; label.next())
-    if (label.value.key === key && isDefinition(state, label.to - 1)) return true;
+export const isDefined = (state: EditorState, reference: Reference) => {
+  const tree = syntaxTree(state);
+  for (const end of candidateEnds(state, reference))
+    if (end > tree.length || definitionAt(tree, end)) return true;
   return false;
+};
+
+const wholeTrees = new WeakMap<Text, Tree>();
+
+const wholeTreeOf = (doc: Text) => {
+  const tree = wholeTrees.get(doc) ?? parser.parse(doc.toString());
+  wholeTrees.set(doc, tree);
+  return tree;
+};
+
+export const definedDestination = (state: EditorState, reference: Reference) => {
+  const parsed = syntaxTree(state);
+  for (const end of candidateEnds(state, reference)) {
+    const tree = end > parsed.length ? wholeTreeOf(state.doc) : parsed;
+    const destination = definitionAt(tree, end)?.getChild("URL");
+    if (destination) return destination;
+  }
+  return undefined;
 };
