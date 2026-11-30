@@ -5,6 +5,7 @@ import { closePopups } from "@starlight/ui";
 import { PAGE_SANDBOX, PageMessage, pageUrl } from "#shared/pages.ts";
 
 const PARKED_LIMIT = 3;
+const NEARBY = "100%";
 const DRAGGING_FILES = "data-dragging-files";
 
 interface PageSource extends Pick<PagePart, "id" | "title"> {
@@ -13,6 +14,7 @@ interface PageSource extends Pick<PagePart, "id" | "title"> {
 
 interface Slot {
   readonly element: HTMLElement;
+  readonly expanded: boolean;
   readonly onHeight: (height: number) => void;
   readonly onEscape: () => void;
 }
@@ -48,6 +50,14 @@ const move = (frame: HTMLIFrameElement, parent: HTMLElement) => {
   else parent.append(frame);
 };
 
+const trimParked = () => {
+  const parked = [...running.values()].filter(({ slots }) => slots.length === 0);
+  for (const { source, frame } of parked.slice(0, -PARKED_LIMIT)) {
+    running.delete(source.id);
+    frame.remove();
+  }
+};
+
 const park = (page: RunningPage) => {
   const { frame, source } = page;
   if (!parking.isConnected) document.body.append(parking);
@@ -57,22 +67,20 @@ const park = (page: RunningPage) => {
   move(frame, parking);
   running.delete(source.id);
   running.set(source.id, page);
-  const parked = [...running.values()].filter(({ slots }) => slots.length === 0);
-  for (const oldest of parked.slice(0, -PARKED_LIMIT)) {
-    running.delete(oldest.source.id);
-    oldest.frame.remove();
-  }
+  setTimeout(trimParked);
 };
 
+const slotOf = ({ slots }: RunningPage) => slots.findLast(({ expanded }) => expanded) ?? slots.at(-1);
+
 const place = (page: RunningPage) => {
-  const slot = page.slots.at(-1);
+  const slot = slotOf(page);
   if (!slot) return park(page);
   move(page.frame, slot.element);
   page.frame.style.width = "";
   page.frame.style.height = "";
 };
 
-export const mountPage = (source: PageSource, slot: Slot) => {
+const occupy = (source: PageSource, slot: Slot) => {
   const page = running.get(source.id) ?? { source, slots: [], frame: createFrame(source) };
   running.set(source.id, page);
   page.slots.push(slot);
@@ -80,6 +88,31 @@ export const mountPage = (source: PageSource, slot: Slot) => {
   return () => {
     page.slots.splice(page.slots.indexOf(slot), 1);
     place(page);
+  };
+};
+
+const scrollerOf = (element: Element | null): Element | null =>
+  element === null || /auto|scroll/.test(getComputedStyle(element).overflowY)
+    ? element
+    : scrollerOf(element.parentElement);
+
+export const mountPage = (source: PageSource, slot: Slot) => {
+  let vacate = running.has(source.id) ? occupy(source, slot) : undefined;
+  const observer = new IntersectionObserver(
+    (entries) => {
+      if (entries.at(-1)?.isIntersecting) {
+        vacate ??= occupy(source, slot);
+      } else {
+        vacate?.();
+        vacate = undefined;
+      }
+    },
+    { root: scrollerOf(slot.element), rootMargin: NEARBY },
+  );
+  observer.observe(slot.element);
+  return () => {
+    observer.disconnect();
+    vacate?.();
   };
 };
 
@@ -93,7 +126,8 @@ export const reloadPage = (id: string) => {
 
 window.addEventListener("message", ({ source, data }) => {
   if (source === null || source === window) return;
-  const slot = [...running.values()].find(({ frame }) => frame.contentWindow === source)?.slots.at(-1);
+  const page = [...running.values()].find(({ frame }) => frame.contentWindow === source);
+  const slot = page && slotOf(page);
   if (data?.type === PageMessage.escape) slot?.onEscape();
   if (data?.type === PageMessage.height && Number.isFinite(data.value)) {
     slot?.onHeight(fitPageHeight(data.value));

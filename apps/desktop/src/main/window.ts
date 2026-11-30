@@ -9,7 +9,7 @@ import { followZoom, MIN_WINDOW_SIZE, TRAFFIC_LIGHT_POSITION } from "./zoom.ts";
 const EXTERNAL_URL = /^(?:https?|mailto):/i;
 const READY_TIMEOUT_MS = 5000;
 
-export const openWindows = new Set<BrowserWindow>();
+export const appWindows = new Set<BrowserWindow>();
 
 const backgroundColor = () => (nativeTheme.shouldUseDarkColors ? "#12131c" : "#f0f1f5");
 
@@ -31,7 +31,7 @@ export const createWindow = () => {
     },
   });
 
-  openWindows.add(window);
+  appWindows.add(window);
   isolateContents(window.webContents);
 
   const show = () => {
@@ -43,7 +43,7 @@ export const createWindow = () => {
   const followTheme = () => window.setBackgroundColor(backgroundColor());
   nativeTheme.on("updated", followTheme);
   window.once("closed", () => {
-    openWindows.delete(window);
+    appWindows.delete(window);
     clearTimeout(fallback);
     nativeTheme.off("updated", followTheme);
   });

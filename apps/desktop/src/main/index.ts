@@ -13,7 +13,7 @@ import { pageScheme, servePages } from "./pages.ts";
 import { openRenditionCache, renditionScheme, serveRenditions } from "./renditions.ts";
 import { startUpdater } from "./updater.ts";
 import { watchQuit } from "./unload-guard.ts";
-import { createWindow, openWindows } from "./window.ts";
+import { appWindows, createWindow } from "./window.ts";
 
 if (!app.isPackaged) app.setPath("userData", join(app.getAppPath(), ".data"));
 protocol.registerSchemesAsPrivileged([renditionScheme, fileScheme, pageScheme]);
@@ -35,7 +35,7 @@ const main = async () => {
     { STARLIGHT_FILE_KEY: fileKey.toString("hex") },
     (port) => serveDesktop(port, fileKey, renditions, previewPage),
     () => {
-      for (const window of openWindows) window.webContents.reload();
+      for (const window of appWindows) window.webContents.reload();
     },
   );
   const updater = startUpdater();
@@ -59,12 +59,12 @@ const main = async () => {
   createWindow();
 
   const ensureWindow = () => {
-    if (openWindows.size === 0) createWindow();
+    if (appWindows.size === 0) createWindow();
   };
   app.on("activate", ensureWindow);
   app.on("second-instance", () => {
     ensureWindow();
-    for (const window of openWindows) if (window.isMinimized()) window.restore();
+    for (const window of appWindows) if (window.isMinimized()) window.restore();
     app.focus({ steal: true });
   });
   app.on("window-all-closed", () => {

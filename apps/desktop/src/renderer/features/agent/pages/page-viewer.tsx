@@ -4,7 +4,7 @@ import { Notice } from "#renderer/features/viewer/media.tsx";
 import { ViewerFrame } from "#renderer/features/viewer/viewer-frame.tsx";
 import { PageSlot } from "./page-slot.tsx";
 import { ReloadPageButton } from "./reload-page-button.tsx";
-import { usePageSlot } from "./use-page-slot.ts";
+import { PAGE_UNAVAILABLE, usePageSlot } from "./use-page-slot.ts";
 
 interface Props {
   readonly chat: Chat;
@@ -18,7 +18,7 @@ export const PageViewer = ({ chat, messages, draft, item, onClose }: Props) => {
   const page = [...messages, ...(draft ? [draft] : [])]
     .flatMap(({ parts }) => parts)
     .find((part): part is PagePart => part._tag === "Page" && part.id === item.pageId);
-  const { ref, unavailable } = usePageSlot(chat.id, page, { onEscape: onClose });
+  const { ref, unavailable } = usePageSlot(chat.id, page, { expanded: true, onEscape: onClose });
   const available = page?.state._tag === "Ready" && !unavailable ? page : undefined;
 
   return (
@@ -32,7 +32,7 @@ export const PageViewer = ({ chat, messages, draft, item, onClose }: Props) => {
       {available ? (
         <PageSlot ref={ref} className="absolute inset-4 rounded-md" />
       ) : (
-        <Notice kind="other">This page isn’t available</Notice>
+        <Notice kind="other">{PAGE_UNAVAILABLE}</Notice>
       )}
     </ViewerFrame>
   );

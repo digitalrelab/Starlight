@@ -1,10 +1,10 @@
 import { ArrowExpand01Icon } from "@hugeicons-pro/core-stroke-rounded";
-import { fitPageHeight, type PagePart } from "@starlight/client";
+import type { PagePart } from "@starlight/client";
 import { cn, IconButton } from "@starlight/ui";
 import { type ReactNode, useState } from "react";
 import { PageSlot } from "./page-slot.tsx";
 import { ReloadPageButton } from "./reload-page-button.tsx";
-import { usePageSlot } from "./use-page-slot.ts";
+import { PAGE_UNAVAILABLE, usePageSlot } from "./use-page-slot.ts";
 
 const CREATING_HEIGHT = 320;
 
@@ -29,8 +29,8 @@ const PageCard = ({ chatId, page, onOpen }: Props) => {
     },
   });
   if (state._tag === "Failed") return <p className="text-sm text-danger">{state.message}</p>;
-  if (unavailable) return <p className="text-sm text-danger">Can’t open this page</p>;
-  const initialHeight = state._tag === "Ready" ? fitPageHeight(state.height) : CREATING_HEIGHT;
+  if (unavailable) return <p className="text-sm text-danger">{PAGE_UNAVAILABLE}</p>;
+  const initialHeight = state._tag === "Ready" ? state.height : CREATING_HEIGHT;
   return (
     <section aria-label={title} aria-busy={state._tag === "Creating"} className="flex flex-col gap-2">
       <PageSlot
