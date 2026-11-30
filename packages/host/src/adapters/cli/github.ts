@@ -20,7 +20,7 @@ const GET_LOGIN = ["api", "user", "--hostname", HOST, "--include", "--jq", ".log
 const UNAUTHORIZED = /^HTTP\/\S+ 401\b/;
 const LOGIN = /^HTTP\/\S+ 200\b[^]*\n\r?\n(\S+)$/;
 
-const findExecutable = findCommand("gh", [`${HOME_BIN}/gh`]);
+export const findGitHub = findCommand("gh", [`${HOME_BIN}/gh`]);
 
 const SIGNED_OUT: CliStatus = { _tag: "SignedOut" };
 const UNREACHABLE: CliStatus = {
@@ -30,7 +30,7 @@ const UNREACHABLE: CliStatus = {
 };
 
 const status: Effect.Effect<CliStatus> = Effect.gen(function* () {
-  const executable = yield* findExecutable;
+  const executable = yield* findGitHub;
   if (Option.isNone(executable)) return { _tag: "NotInstalled" } as const;
   const response = yield* output(executable.value, GET_LOGIN);
   if (UNAUTHORIZED.test(response)) return SIGNED_OUT;
@@ -75,7 +75,7 @@ const install = Effect.gen(function* () {
 export const makeGitHub = makeCli({
   status,
   install,
-  signIn: Effect.map(requireExecutable(findExecutable), (file) => ({ file, args: SIGN_IN })),
+  signIn: Effect.map(requireExecutable(findGitHub), (file) => ({ file, args: SIGN_IN })),
   readCode: (stderr) => {
     const code = DEVICE_CODE.exec(stderr)?.[1];
     return code === undefined ? undefined : { code, url: DEVICE_URL };

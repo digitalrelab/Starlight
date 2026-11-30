@@ -30,6 +30,7 @@ import {
   type CliId,
   type DeviceCode,
   type Listing,
+  type LiveCard,
   type ModelChoice,
   type Project,
   type ProjectIcon,
@@ -437,6 +438,11 @@ const createMutations = (client: StarlightClient, queryClient: QueryClient, quer
 
   setChatNaming: () => settingMutation(queryClient, queries.chatNaming(), client.chats.setNaming),
 
+  refreshLiveCard: (chatId: string) =>
+    mutationOptions({
+      mutationFn: (cardId: string) => client.chats.refreshLiveCard(chatId, cardId),
+    }),
+
   answerApproval: (chatId: string) =>
     mutationOptions({
       mutationFn: ({ id, answer }: { readonly id: string; readonly answer: ApprovalAnswer }) =>
@@ -713,6 +719,11 @@ const withMessage = (detail: ChatDetail, message: ChatMessage): ChatDetail => ({
   },
 });
 
+const withLiveCard = (detail: ChatDetail, card: LiveCard): ChatDetail => ({
+  ...detail,
+  liveCards: [...detail.liveCards.filter(({ id }) => id !== card.id), card],
+});
+
 const createSubscriptions = (client: StarlightClient, queryClient: QueryClient, queries: Queries) => ({
   linkUpdates: client.links.watch,
   agentUsage: () =>
@@ -757,6 +768,8 @@ const createSubscriptions = (client: StarlightClient, queryClient: QueryClient, 
           return update((detail) => ({ ...detail, queue: event.queue }));
         case "ApprovalsChanged":
           return update((detail) => ({ ...detail, approvals: event.approvals }));
+        case "LiveCardChanged":
+          return update((detail) => withLiveCard(detail, event.card));
       }
     });
   },

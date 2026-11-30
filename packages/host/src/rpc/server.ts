@@ -114,6 +114,7 @@ const HandlersLive = HostRpcs.toLayer(
       WatchChatNamingFailure: () => chatTitles.failureChanges,
       AnswerApproval: ({ chatId, approvalId, answer }) => chats.answerApproval(chatId, approvalId, answer),
       ProvideSecrets: ({ chatId, approvalId, secrets }) => chats.provideSecrets(chatId, approvalId, secrets),
+      RefreshLiveCard: ({ chatId, cardId }) => chats.refreshLiveCard(chatId, cardId),
       SendMessage: ({ chatId, prompt, model, steer }) => chats.send(chatId, prompt, model, steer),
       SendQueuedMessage: ({ chatId, messageId }) => chats.sendQueued(chatId, messageId),
       RemoveQueuedMessage: ({ chatId, messageId }) => chats.removeQueued(chatId, messageId),

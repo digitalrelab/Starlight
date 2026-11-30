@@ -6,6 +6,7 @@ import type { ReactNode } from "react";
 import { renderReference } from "#renderer/features/references/reference-link.tsx";
 import { Activity } from "./activity.tsx";
 import type { RenderImage } from "./chat-image.ts";
+import { LiveCard } from "./live-cards/live-card.tsx";
 import { textOf } from "./message-text.ts";
 import { StepTimeline } from "./step-timeline.tsx";
 import { isRunning, isSetup, type Step } from "./step.ts";
@@ -44,6 +45,7 @@ const Pause = ({ last, anyRunning }: PauseProps) => {
   const quiet = useQuiet(last);
   const paused =
     last === undefined ||
+    last._tag === "LiveCard" ||
     (last._tag === "Image" && last.state._tag !== "Generating") ||
     ((last._tag === "Text" || isSetup(last)) && quiet);
   return paused && !anyRunning ? <Activity /> : null;
@@ -72,6 +74,8 @@ const ReplyPart = ({ part, streaming, renderLink, renderEmbed, renderImage }: Pa
       );
     case "Image":
       return renderImage?.(part.state);
+    case "LiveCard":
+      return <LiveCard id={part.id} />;
     case "Stopped":
       return <p className="text-sm text-subtle">Stopped</p>;
     case "Failed":

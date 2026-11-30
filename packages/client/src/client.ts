@@ -252,6 +252,8 @@ export const createClient = (ports: PortSources) => {
             secrets: secrets.map((secret) => Redacted.make(secret)),
           }),
         ),
+      refreshLiveCard: (chatId: string, cardId: string) =>
+        host((c) => c.RefreshLiveCard({ chatId: chat(chatId), cardId })),
       send: (chatId: string, prompt: ChatPrompt, model: ModelChoice, steer: boolean) =>
         host((c) => c.SendMessage({ chatId: chat(chatId), prompt, model, steer })),
       sendQueued: (chatId: string, messageId: string) =>

@@ -78,6 +78,7 @@ import { ChatTitles, firstMessageTitle } from "./chat-titles.ts";
 import { Cleanups } from "./cleanups.ts";
 import { keepRunning } from "./keep-running.ts";
 import { makeKeyedLimit } from "./keyed-limit.ts";
+import { LiveCards } from "./live-cards.ts";
 import { Projects } from "./projects.ts";
 import { type TrackStep, Worktrees } from "./worktrees.ts";
 
@@ -227,6 +228,7 @@ export class Chats extends Context.Service<
       approvalId: string,
       secrets: SecretValues,
     ) => Effect.Effect<void, never, CurrentActor>;
+    readonly refreshLiveCard: (chatId: ChatId, cardId: string) => Effect.Effect<void>;
     readonly send: (
       id: ChatId,
       prompt: ChatPrompt,
@@ -266,6 +268,7 @@ export class Chats extends Context.Service<
       const projects = yield* Projects;
       const agentTools = yield* AgentTools;
       const approvals = yield* Approvals;
+      const liveCards = yield* LiveCards;
       const workspaces = yield* AgentWorkspaces;
       const images = yield* ChatImages;
       const cleanups = yield* Cleanups;
@@ -557,6 +560,7 @@ export class Chats extends Context.Service<
             id,
             workingProjectId,
             directory: Option.map(workspace, ({ directory }) => directory),
+            showLiveCard: (cardId) => changeDraft(id, [{ _tag: "LiveCardShown", id: cardId }]),
           });
           const prompt = yield* contentOf(id, messages);
           const nextSteer = Effect.flatMap(Queue.take(steers), (message) =>
@@ -736,6 +740,7 @@ export class Chats extends Context.Service<
             draft: drafts.get(id) ?? null,
             queue: yield* queueOf(id),
             approvals: approvals.pending(id),
+            liveCards: yield* liveCards.list(id),
           };
           return detail;
         });
@@ -832,6 +837,12 @@ export class Chats extends Context.Service<
           ),
         ),
         keepRunning("Following approvals"),
+        Effect.forkScoped,
+      );
+
+      yield* liveCards.changes.pipe(
+        Stream.runForEach(({ chatId, card }) => publish(chatId, { _tag: "LiveCardChanged", card })),
+        keepRunning("Following live cards"),
         Effect.forkScoped,
       );
 
@@ -972,6 +983,7 @@ export class Chats extends Context.Service<
         }, Effect.uninterruptible),
         answerApproval: approvals.answer,
         provideSecrets: approvals.provideSecrets,
+        refreshLiveCard: liveCards.refresh,
         rename: Effect.fn("Chats.rename")((id, title) =>
           withTitleHeld(
             id,

@@ -653,4 +653,19 @@ export const migrations = Migrator.fromRecord({
     yield* sql`UPDATE queued_messages SET parts = json_array(json_object('_tag', 'Text', 'text', text))`;
     yield* sql`ALTER TABLE queued_messages DROP COLUMN text`;
   }),
+  "0044_live_cards": Effect.gen(function* () {
+    const sql = yield* SqlClient.SqlClient;
+    yield* sql`
+      CREATE TABLE live_cards (
+        id TEXT PRIMARY KEY,
+        chat_id TEXT NOT NULL REFERENCES chats (id) ON DELETE CASCADE,
+        target TEXT NOT NULL,
+        content TEXT NOT NULL,
+        problem TEXT,
+        followed INTEGER NOT NULL DEFAULT 1,
+        UNIQUE (chat_id, target)
+      )
+    `;
+    yield* sql`CREATE INDEX live_cards_by_target ON live_cards (target)`;
+  }),
 });

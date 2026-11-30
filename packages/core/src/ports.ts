@@ -21,6 +21,8 @@ import type {
   EntryId,
   EntryGroup,
   GitSetting,
+  LiveCard,
+  LiveCardContent,
   EntryKind,
   FilterScope,
   FilterSort,
@@ -71,6 +73,7 @@ import {
   type Scope,
   type Stream,
 } from "effect";
+import type { LiveCardTarget } from "./live-card-target.ts";
 
 export interface SourceEntry {
   readonly id: EntryId;
@@ -775,6 +778,44 @@ export class CleanupStore extends Context.Service<
     readonly remove: (cleanup: Cleanup) => Effect.Effect<void>;
   }
 >()("@starlight/core/CleanupStore") {}
+
+export interface ChatLiveCard {
+  readonly chatId: ChatId;
+  readonly card: LiveCard;
+}
+
+export interface NewLiveCard {
+  readonly id: string;
+  readonly chatId: ChatId;
+  readonly target: LiveCardTarget;
+  readonly content: LiveCardContent;
+}
+
+export interface LiveCardUpdate {
+  readonly content: LiveCardContent | null;
+  readonly problem: string | null;
+  readonly followed: boolean;
+}
+
+export class LiveCardStore extends Context.Service<
+  LiveCardStore,
+  {
+    readonly list: (chatId: ChatId) => Effect.Effect<ReadonlyArray<LiveCard>>;
+    readonly findTarget: (chatId: ChatId, id: string) => Effect.Effect<Option.Option<LiveCardTarget>>;
+    readonly followed: Effect.Effect<ReadonlyArray<LiveCardTarget>>;
+    readonly isFollowed: (target: LiveCardTarget) => Effect.Effect<boolean>;
+    readonly add: (card: NewLiveCard) => Effect.Effect<LiveCard>;
+    readonly update: (
+      target: LiveCardTarget,
+      change: LiveCardUpdate,
+    ) => Effect.Effect<ReadonlyArray<ChatLiveCard>>;
+  }
+>()("@starlight/core/LiveCardStore") {}
+
+export class LiveCardReader extends Context.Service<
+  LiveCardReader,
+  { readonly read: (target: LiveCardTarget) => Effect.Effect<LiveCardContent, Error> }
+>()("@starlight/core/LiveCardReader") {}
 
 export class ChatImageFailed extends Data.TaggedError("ChatImageFailed")<{ readonly cause: unknown }> {}
 

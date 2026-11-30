@@ -22,6 +22,7 @@ import { makeClaudeCodeDriver } from "./adapters/claude-code/index.ts";
 import { makeCodexDriver } from "./adapters/codex/index.ts";
 import { ClisLive } from "./adapters/cli/index.ts";
 import { CommandRunnerLive } from "./adapters/command-runner.ts";
+import { LiveCardReaderLive } from "./adapters/live-cards/index.ts";
 import { FileTokensLive } from "./adapters/file-tokens.ts";
 import { GitLive } from "./adapters/git/index.ts";
 import { makeGitRepositories } from "./adapters/git/repositories.ts";
@@ -106,6 +107,7 @@ const HostLive = CoreLive.pipe(
       ChatImageStoreLive(imagesDir),
       CommandRunnerLive,
       FileTokensLive(fileKey),
+      LiveCardReaderLive,
       PdfTextLive,
       SqliteLive(databasePath),
     ),

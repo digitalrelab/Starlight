@@ -15,6 +15,7 @@ export interface AgentChat {
   readonly id: ChatId;
   readonly workingProjectId: ProjectId;
   readonly directory: Option.Option<string>;
+  readonly showLiveCard: (cardId: string) => Effect.Effect<void>;
 }
 
 export class ToolFailed extends Data.TaggedError("ToolFailed")<{ readonly message: string }> {}

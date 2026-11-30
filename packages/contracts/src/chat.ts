@@ -3,6 +3,7 @@ import { AgentActionKind, Approval } from "./access.ts";
 import { AgentProviderId, ModelId } from "./agent.ts";
 import { SourceError, SourceUnavailable } from "./errors.ts";
 import { EntryRef, FileId, ProjectId } from "./ids.ts";
+import { LiveCard } from "./live-card.ts";
 import { withoutLinks } from "./without-links.ts";
 
 export const ChatId = Schema.String.pipe(Schema.brand("ChatId"));
@@ -139,6 +140,7 @@ export const MessagePart = Schema.Union([
     edits: Schema.optionalKey(Schema.Array(EditedFile)),
   }),
   Schema.TaggedStruct("Image", { id: Schema.String, state: ImageState }),
+  Schema.TaggedStruct("LiveCard", { id: Schema.String }),
   Schema.TaggedStruct("Stopped", {}),
   Schema.TaggedStruct("Failed", { message: Schema.String }),
 ]);
@@ -180,6 +182,7 @@ export const DraftChange = Schema.Union([
   }),
   Schema.TaggedStruct("ImageStarted", { id: Schema.String }),
   Schema.TaggedStruct("ImageFinished", { id: Schema.String, state: ImageState }),
+  Schema.TaggedStruct("LiveCardShown", { id: Schema.String }),
 ]);
 export type DraftChange = typeof DraftChange.Type;
 
@@ -222,6 +225,8 @@ const applyDraftChange = (
       return parts.map((part) =>
         part._tag === "Image" && part.id === change.id ? { ...part, state: change.state } : part,
       );
+    case "LiveCardShown":
+      return [...parts, { _tag: "LiveCard", id: change.id }];
   }
 };
 
@@ -251,6 +256,7 @@ export const ChatDetail = Schema.Struct({
   draft: Schema.NullOr(Draft),
   queue: ChatQueue,
   approvals: Schema.Array(Approval),
+  liveCards: Schema.Array(LiveCard),
 });
 export type ChatDetail = typeof ChatDetail.Type;
 
@@ -266,6 +272,7 @@ export const ChatEvent = Schema.Union([
   Schema.TaggedStruct("MessageChanged", { message: ChatMessage }),
   Schema.TaggedStruct("QueueChanged", { queue: ChatQueue }),
   Schema.TaggedStruct("ApprovalsChanged", { approvals: Schema.Array(Approval) }),
+  Schema.TaggedStruct("LiveCardChanged", { card: LiveCard }),
 ]);
 export type ChatEvent = typeof ChatEvent.Type;
 

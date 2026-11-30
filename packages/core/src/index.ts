@@ -18,6 +18,7 @@ import { FavoriteFollowerLive, Favorites } from "./favorites.ts";
 import { Files } from "./files.ts";
 import { IndexerLive } from "./indexer.ts";
 import { Links } from "./links.ts";
+import { LiveCards } from "./live-cards.ts";
 import { MediaLibrary } from "./media.ts";
 import { Projects } from "./projects.ts";
 import { References } from "./references.ts";
@@ -41,6 +42,8 @@ export * from "./entries.ts";
 export * from "./favorites.ts";
 export * from "./files.ts";
 export * from "./links.ts";
+export * from "./live-card-target.ts";
+export * from "./live-cards.ts";
 export * from "./media.ts";
 export * from "./ports.ts";
 export * from "./projects.ts";
@@ -64,7 +67,7 @@ export const CoreLive = Layer.mergeAll(
     Chats.layer.pipe(
       Layer.provide([AgentTools.layer, AgentWorkspaces.layer]),
       Layer.merge(AppBadgeUpdaterLive),
-      Layer.provide(Approvals.layer),
+      Layer.provide([Approvals.layer, LiveCards.layer]),
     ),
   ),
   Layer.provideMerge(Layer.mergeAll(ChatImages.layer, ChatTitles.layer, Cleanups.layer, Worktrees.layer)),

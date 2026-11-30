@@ -19,6 +19,7 @@ import { ChatTitle } from "./chat-title.tsx";
 import { ChatViewer } from "./chat-viewer.tsx";
 import type { ComposerHandle } from "./composer.tsx";
 import { EditsViewer } from "./edits-viewer.tsx";
+import { LiveCards } from "./live-cards/live-cards.ts";
 import { ModelComposer } from "./model-composer.tsx";
 import { PendingApprovals } from "./pending-approvals.ts";
 import { Transcript, type TranscriptHandle } from "./transcript.tsx";
@@ -55,6 +56,16 @@ export const ChatView = ({ chatId, item }: Props) => {
   const close = useCloseViewer(() => void navigate({ ...chatLink(detail.chat), replace: true }));
   const viewer = { chat: detail.chat, messages: detail.messages, onShow: show, onClose: close };
 
+  const draftMessage = (text: string, imageIds: ReadonlyArray<string>) => {
+    returnToDraft(chatDraft(chatId), text, imageIds);
+    composer.current?.focus();
+  };
+  const liveCards = {
+    chatId,
+    cards: detail.liveCards,
+    onFix: (prompt: string) => draftMessage(prompt, []),
+  };
+
   return (
     <EntryLinkContext value={linkOf}>
       <MediaPlayer.SharedPositions>
@@ -65,19 +76,18 @@ export const ChatView = ({ chatId, item }: Props) => {
         <FileDropZone className="@container/chat flex min-h-0 flex-1">
           <div className="flex min-w-0 flex-1 flex-col">
             <PendingApprovals value={detail.approvals}>
-              <Transcript
-                chat={detail.chat}
-                messages={detail.messages}
-                draft={detail.draft}
-                queue={detail.queue}
-                coveredHeight={trayHeight}
-                onOpen={(opened) => void navigate(openLink(opened))}
-                onEdit={({ text, imageIds }) => {
-                  returnToDraft(chatDraft(chatId), text, imageIds);
-                  composer.current?.focus();
-                }}
-                ref={transcript}
-              />
+              <LiveCards value={liveCards}>
+                <Transcript
+                  chat={detail.chat}
+                  messages={detail.messages}
+                  draft={detail.draft}
+                  queue={detail.queue}
+                  coveredHeight={trayHeight}
+                  onOpen={(opened) => void navigate(openLink(opened))}
+                  onEdit={({ text, imageIds }) => draftMessage(text, imageIds)}
+                  ref={transcript}
+                />
+              </LiveCards>
             </PendingApprovals>
             <div className="chat-column pb-6">
               <div className="relative">

@@ -3,6 +3,7 @@ import type { AgentToolkit, AgentToolResult } from "#ports.ts";
 import { makeCloudflareTools } from "./cloudflare-tools.ts";
 import { makeFileTools } from "./file-tools.ts";
 import { makeGitTools } from "./git-tools.ts";
+import { makeLiveCardTools } from "./live-card-tools.ts";
 import { makeSecretTools } from "./secret-tools.ts";
 import { type AgentChat, phrase, text } from "./tool.ts";
 
@@ -17,6 +18,7 @@ export class AgentTools extends Context.Service<
         ...(yield* makeGitTools),
         ...(yield* makeSecretTools),
         ...(yield* makeCloudflareTools),
+        ...(yield* makeLiveCardTools),
       ];
 
       const byName = new Map(tools.map((candidate) => [candidate.name, candidate]));
