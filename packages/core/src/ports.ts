@@ -266,24 +266,24 @@ export interface ProjectCopy extends Worktree {
   readonly projectId: ProjectId;
 }
 
-export interface MergedPullRequest extends Pick<PullRequest, "number" | "branch"> {
+export interface CopyPullRequest extends Pick<PullRequest, "number" | "branch" | "state"> {
   readonly target: string;
   readonly commits: ReadonlyArray<string>;
 }
 
-export class MergedPullRequestStore extends Context.Service<
-  MergedPullRequestStore,
+export class CopyPullRequestStore extends Context.Service<
+  CopyPullRequestStore,
   {
-    readonly list: (copy: ProjectId) => Effect.Effect<ReadonlyArray<MergedPullRequest>>;
-    readonly add: (copy: ProjectId, pullRequests: ReadonlyArray<MergedPullRequest>) => Effect.Effect<boolean>;
+    readonly list: (copy: ProjectId) => Effect.Effect<ReadonlyArray<CopyPullRequest>>;
+    readonly save: (copy: ProjectId, pullRequests: ReadonlyArray<CopyPullRequest>) => Effect.Effect<boolean>;
   }
->()("@starlight/core/MergedPullRequestStore") {}
+>()("@starlight/core/CopyPullRequestStore") {}
 
 export interface CopyHistory extends Pick<Worktree, "base" | "start"> {
-  readonly merged: ReadonlyArray<MergedPullRequest>;
+  readonly pullRequests: ReadonlyArray<CopyPullRequest>;
 }
 
-export interface FoundPullRequest extends Omit<PullRequest, "notice">, MergedPullRequest {
+export interface FoundPullRequest extends Omit<PullRequest, "notice">, CopyPullRequest {
   readonly notices: Readonly<Record<PullRequestNotice, boolean>>;
 }
 

@@ -682,4 +682,9 @@ export const migrations = Migrator.fromRecord({
       ) WITHOUT ROWID
     `;
   }),
+  "0047_worktree_pull_requests": Effect.gen(function* () {
+    const sql = yield* SqlClient.SqlClient;
+    yield* sql`ALTER TABLE merged_pull_requests RENAME TO worktree_pull_requests`;
+    yield* sql`ALTER TABLE worktree_pull_requests ADD COLUMN state TEXT NOT NULL DEFAULT 'merged'`;
+  }),
 });

@@ -7,7 +7,7 @@ import {
 } from "@starlight/contracts";
 import { Context, Duration, Effect, Layer, Option, PubSub, RcMap, Stream } from "effect";
 import { keepRunning } from "./keep-running.ts";
-import { MergedPullRequests } from "./merged-pull-requests.ts";
+import { CopyPullRequests } from "./copy-pull-requests.ts";
 import { type CopyHistory, type GitError, ProjectStore } from "./ports.ts";
 import { refreshed } from "./refreshed.ts";
 import { type ReadableRepository, Repositories } from "./repositories.ts";
@@ -50,13 +50,13 @@ export class Comparisons extends Context.Service<
     Effect.gen(function* () {
       const repositories = yield* Repositories;
       const store = yield* ProjectStore;
-      const mergedPullRequests = yield* MergedPullRequests;
+      const copyPullRequests = yield* CopyPullRequests;
 
       const historyOf = Effect.fnUntraced(function* (projectId: ProjectId) {
         const copy = yield* store.findCopy(projectId);
         if (Option.isNone(copy)) return null;
         const { base, start } = copy.value;
-        return { base, start, merged: yield* mergedPullRequests.list(projectId) };
+        return { base, start, pullRequests: yield* copyPullRequests.list(projectId) };
       });
 
       const observe = ({ projectId, directory }: Target) =>
@@ -66,7 +66,7 @@ export class Comparisons extends Context.Service<
               onNone: (): Stream.Stream<Comparison | null> => Stream.make(null),
               onSome: (repository) =>
                 refreshed(
-                  Stream.merge(repository.updates, mergedPullRequests.changes(projectId)),
+                  Stream.merge(repository.updates, copyPullRequests.changes(projectId)),
                   Effect.flatMap(historyOf(projectId), (history) => compare(repository, history)),
                   MIN_REST,
                 ),

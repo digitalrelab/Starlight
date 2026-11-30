@@ -11,7 +11,7 @@ import { SqliteFavoriteStoreLive } from "./favorite-store.ts";
 import { SqliteFactStoreLive } from "./fact-store.ts";
 import { SqliteIgnoreStoreLive } from "./ignore-store.ts";
 import { SqliteLinkUpdateStoreLive } from "./link-update-store.ts";
-import { SqliteMergedPullRequestStoreLive } from "./merged-pull-request-store.ts";
+import { SqliteCopyPullRequestStoreLive } from "./copy-pull-request-store.ts";
 import { migrations } from "./migrations.ts";
 import { SqliteProcessStoreLive } from "./process-store.ts";
 import { SqliteProjectStoreLive } from "./project-store.ts";
@@ -37,6 +37,6 @@ export const SqliteLive = (filename: string) => {
     SqliteAuditLogLive,
     SqliteUsageStoreLive,
     SqliteGitSettingStoreLive,
-    SqliteMergedPullRequestStoreLive,
+    SqliteCopyPullRequestStoreLive,
   ).pipe(Layer.provide(migrator), Layer.provide(client));
 };
