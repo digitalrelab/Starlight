@@ -1,7 +1,7 @@
-import { type ChatMessage, imagesIn } from "@starlight/contracts";
+import type { ChatMessage } from "@starlight/contracts";
 import { Effect, Iterable, RegExp as Pattern, Schema } from "effect";
-import { ChatImages } from "#chat-images.ts";
 import { collapseWhitespace } from "#collapse-whitespace.ts";
+import { makeImageViewer } from "./message-image.ts";
 import { messageText, senderOf } from "./message-text.ts";
 import { phrase, plain, Position, text, tool, ToolFailed } from "./tool.ts";
 
@@ -39,7 +39,7 @@ function* search(messages: ReadonlyArray<ChatMessage>, query: string) {
 }
 
 export const makeMessageTools = Effect.gen(function* () {
-  const images = yield* ChatImages;
+  const viewImage = yield* makeImageViewer;
 
   return [
     tool(
@@ -94,11 +94,7 @@ export const makeMessageTools = Effect.gen(function* () {
               message: "There's no message with this number. Find it with search_messages.",
             });
           if (image === undefined) return readFrom(messageText(message.parts), offset);
-          const stored = imagesIn(message.parts)[image - 1];
-          if (!stored)
-            return yield* new ToolFailed({ message: "This message has no image with this number." });
-          const content = yield* images.readForAgent(chat.id, stored.file);
-          return { content: [content], failed: content._tag !== "Image" };
+          return yield* viewImage(chat.id, message, image);
         }),
     ),
   ];

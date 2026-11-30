@@ -2,6 +2,7 @@ import { ChatId, type ChatMessage, ChatNotFound, linkTargetOf, referenceUrl } fr
 import { markdownLink } from "@starlight/markdown-syntax";
 import { Effect, Option, Schema } from "effect";
 import { ChatStore } from "#ports.ts";
+import { makeImageViewer } from "./message-image.ts";
 import { messageText } from "./message-text.ts";
 import { type AgentChat, phrase, Position, text, tool, ToolFailed } from "./tool.ts";
 
@@ -19,9 +20,9 @@ const NOT_ALLOWED =
 const urlOf = (id: ChatId) => referenceUrl({ _tag: "Chat", id });
 
 const transcriptOf = (messages: ReadonlyArray<ChatMessage>) =>
-  messages.flatMap(({ role, parts }) => {
+  messages.flatMap(({ role, parts }, index) => {
     const body = messageText(parts);
-    return body === "" ? [] : [`<message from="${role}">\n${body}\n</message>`];
+    return body === "" ? [] : [`<message number="${index + 1}" from="${role}">\n${body}\n</message>`];
   });
 
 const excerpt = (messages: ReadonlyArray<string>, before: number) => {
@@ -39,6 +40,7 @@ const excerpt = (messages: ReadonlyArray<string>, before: number) => {
 
 export const makeChatTools = Effect.gen(function* () {
   const chats = yield* ChatStore;
+  const viewImage = yield* makeImageViewer;
 
   const find = Effect.fnUntraced(function* (link: string) {
     const target = linkTargetOf(link);
@@ -67,24 +69,40 @@ export const makeChatTools = Effect.gen(function* () {
             description: "The position read_chat gave you, to read an earlier part.",
           }),
         ),
-      }),
-      (_chat, { link }) =>
-        find(link).pipe(
-          Effect.map(({ id, title }) => phrase("Read", markdownLink(title, urlOf(id)))),
-          Effect.orElseSucceed(() => phrase("Read", "a chat")),
+        image: Schema.optionalKey(
+          Schema.Struct({ message: Position, number: Position }).annotate({
+            description:
+              "An image to view instead of the messages, like message 3 and number 2 for [Image 2] in message 3.",
+          }),
         ),
-      (reader, { link, before = Infinity }) =>
+      }),
+      (_chat, { link, image }) =>
+        find(link).pipe(
+          Effect.map(({ id, title }) => markdownLink(title, urlOf(id))),
+          Effect.orElseSucceed(() => "a chat"),
+          Effect.map((chat) => phrase("Read", image ? `an image in ${chat}` : chat)),
+        ),
+      (reader, { link, before = Infinity, image }) =>
         Effect.gen(function* () {
           const { id, projectId, updatedAt } = yield* find(link);
           if (projectId !== reader.projectId && !(yield* hasUserLinked(reader, id)))
             return yield* new ToolFailed({ message: NOT_ALLOWED });
           const replyPending = reader.isReplyPending(id);
-          const messages = transcriptOf(yield* chats.messages(id));
+          const messages = yield* chats.messages(id);
+          if (image) {
+            const message = messages[image.message - 1];
+            if (!message)
+              return yield* new ToolFailed({
+                message: "There's no message with this number. Find it with read_chat.",
+              });
+            const viewed = yield* viewImage(id, message, image.number);
+            return { ...viewed, content: [...text(BACKGROUND).content, ...viewed.content] };
+          }
           return text(
             [
               `Last updated ${new Date(updatedAt).toISOString()}. ${BACKGROUND}`,
               ...(replyPending ? [REPLY_PENDING] : []),
-              excerpt(messages, before) || "No messages.",
+              excerpt(transcriptOf(messages), before) || "No messages.",
             ].join("\n\n"),
           );
         }),
