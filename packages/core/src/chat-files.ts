@@ -2,9 +2,9 @@ import {
   type ChatFileError,
   type ChatId,
   ChatNotFound,
-  type EntryRef,
   type FileId,
   type FileSource,
+  type SourceError,
 } from "@starlight/contracts";
 import { Context, Effect, Layer, Option } from "effect";
 import {
@@ -13,7 +13,6 @@ import {
   type ChatFileType,
   ChatStore,
   FileTokens,
-  type SourceDriver,
   type SourceEntry,
   type StoredChat,
   versionOf,
@@ -27,9 +26,8 @@ export interface NewChatFile {
 }
 
 interface OpenedChatFile extends Pick<StoredChat, "chat"> {
-  readonly ref: EntryRef;
-  readonly driver: SourceDriver;
   readonly entry: SourceEntry;
+  readonly read: Effect.Effect<Uint8Array, SourceError>;
 }
 
 export class ChatFiles extends Context.Service<
@@ -48,7 +46,7 @@ export class ChatFiles extends Context.Service<
       const projects = yield* Projects;
       const tokens = yield* FileTokens;
 
-      const open = Effect.fnUntraced(function* (chatId: ChatId, file: FileId) {
+      const locate = Effect.fnUntraced(function* (chatId: ChatId, file: FileId) {
         const stored = yield* chats.find(chatId);
         if (Option.isNone(stored)) return yield* new ChatNotFound({ chatId });
         const ref = yield* store.locate(chatId, file);
@@ -79,9 +77,12 @@ export class ChatFiles extends Context.Service<
           ),
         ),
         remove: Effect.fn("ChatFiles.remove")(remove),
-        open: Effect.fn("ChatFiles.open")(open),
+        open: Effect.fn("ChatFiles.open")(function* (chatId, file) {
+          const { chat, ref, driver, entry } = yield* locate(chatId, file);
+          return { chat, entry, read: driver.read(ref.id, entry.size) };
+        }),
         source: Effect.fn("ChatFiles.source")(function* (chatId, file) {
-          const { ref, driver, entry } = yield* open(chatId, file);
+          const { ref, driver, entry } = yield* locate(chatId, file);
           return {
             token: tokens.issue(ref, { ...entry, fileId: file }),
             version: versionOf(entry),

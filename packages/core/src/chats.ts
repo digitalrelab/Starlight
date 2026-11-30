@@ -608,9 +608,14 @@ export class Chats extends Context.Service<
             provider: chat.provider,
             workingProjectId,
             directory: Option.map(workspace, ({ directory }) => directory),
-            pages: yield* pages.forTurn(id, (pageId, page) =>
-              changeDraft(id, [{ _tag: "PageShown", id: pageId, page }]),
-            ),
+            pages: yield* pages.forTurn(id, {
+              parts: Effect.map(store.messages(id), (saved) =>
+                [...saved.flatMap(({ parts }) => parts), ...(drafts.get(id)?.parts ?? [])].filter(
+                  (part) => part._tag === "Page",
+                ),
+              ),
+              onShow: (pageId, page) => changeDraft(id, [{ _tag: "PageShown", id: pageId, page }]),
+            }),
           });
           const prompt = yield* contentOf(id, messages);
           const nextSteer = Effect.flatMap(Queue.take(steers), (message) =>
