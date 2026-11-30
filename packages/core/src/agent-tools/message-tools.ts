@@ -1,9 +1,9 @@
-import { type ChatMessage, imagesIn } from "@starlight/contracts";
+import type { ChatMessage } from "@starlight/contracts";
 import { Effect, Iterable, RegExp as Pattern, Schema } from "effect";
-import { ChatImages } from "#chat-images.ts";
 import { collapseWhitespace } from "#collapse-whitespace.ts";
+import { findMessage, makeImageViewer } from "./message-lookup.ts";
 import { messageText, senderOf } from "./message-text.ts";
-import { phrase, plain, Position, text, tool, ToolFailed } from "./tool.ts";
+import { phrase, plain, Position, text, tool } from "./tool.ts";
 
 const SEARCH_LIMIT = 20;
 const EXCERPT_LENGTH = 300;
@@ -39,12 +39,12 @@ function* search(messages: ReadonlyArray<ChatMessage>, query: string) {
 }
 
 export const makeMessageTools = Effect.gen(function* () {
-  const images = yield* ChatImages;
+  const viewImage = yield* makeImageViewer;
 
   return [
     tool(
       "search_messages",
-      `Find messages in this chat, newest first, ${SEARCH_LIMIT} at a time. They include your current reply and everything that's no longer in your context. You can see your commands and edits, but not command output or the contents of files you read.`,
+      `Find messages in this chat, newest first, ${SEARCH_LIMIT} at a time. They include your current reply and everything that's no longer in your context. You can see your commands, edits and subagents' reports, but not command output or the contents of files you read.`,
       Schema.Struct({
         text: Schema.optionalKey(
           Schema.String.annotate({
@@ -88,17 +88,9 @@ export const makeMessageTools = Effect.gen(function* () {
         Effect.succeed(phrase("Read", image === undefined ? "an earlier message" : "an earlier image")),
       (chat, { message: number, offset = 1, image }) =>
         Effect.gen(function* () {
-          const message = (yield* chat.messages)[number - 1];
-          if (!message)
-            return yield* new ToolFailed({
-              message: "There's no message with this number. Find it with search_messages.",
-            });
+          const message = yield* findMessage(yield* chat.messages, number);
           if (image === undefined) return readFrom(messageText(message.parts), offset);
-          const stored = imagesIn(message.parts)[image - 1];
-          if (!stored)
-            return yield* new ToolFailed({ message: "This message has no image with this number." });
-          const content = yield* images.readForAgent(chat.id, stored.file);
-          return { content: [content], failed: content._tag !== "Image" };
+          return yield* viewImage(chat.id, message, image);
         }),
     ),
   ];
