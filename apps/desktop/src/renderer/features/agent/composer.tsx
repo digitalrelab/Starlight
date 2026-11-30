@@ -61,13 +61,13 @@ export const Composer = ({
 }: Props) => {
   const text = useStore(draft.text);
   const error = useStore(draft.error);
+  const sending = useStore(draft.sending);
   const images = useDraftImages(draft);
   const adding = useIsAddingImages(draft);
   const savedDelivery = useStore(enterDelivery);
   const delivery = prefersSteer ? "steer" : savedDelivery;
   const [generation, setGeneration] = useState(0);
   const [focusRequests, setFocusRequests] = useState(0);
-  const [pending, setPending] = useState(false);
   const [viewedId, setViewedId] = useState<string | null>(null);
   const form = useRef<HTMLFormElement>(null);
   const editor = useRef<EditorHandle>(null);
@@ -81,7 +81,7 @@ export const Composer = ({
   const imageIds = images?.map(({ id }) => id) ?? [];
   const sentText = toSentText(text, imageIds);
   const blank = sentText === "" && imageIds.length === 0;
-  const ready = images !== null && !blank && !pending && !adding;
+  const ready = images !== null && !blank && !sending && !adding;
 
   const requestFocus = () => setFocusRequests((count) => count + 1);
   useEffect(() => {
@@ -102,7 +102,7 @@ export const Composer = ({
   const submit = (withCommand = false) => {
     if (!ready) return;
     const changeLater = changeDraftLater(draft);
-    setPending(true);
+    draft.sending.set(true);
     draft.error.set(null);
     draft.text.set("");
     draft.images.set([]);
@@ -119,7 +119,7 @@ export const Composer = ({
         });
         requestFocus();
       })
-      .finally(() => setPending(false));
+      .finally(() => draft.sending.set(false));
   };
 
   const addImages = (files: ReadonlyArray<File>) => {

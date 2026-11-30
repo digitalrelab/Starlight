@@ -3,13 +3,14 @@ import { createStore, type Store, useStore } from "@starlight/store";
 import { useEffect, useEffectEvent, useRef } from "react";
 import { type StartPick, toStartPick } from "#renderer/features/worktrees/start-pick.ts";
 import { defineFamily } from "#renderer/lib/define-family.ts";
-import { anyString, defineStored, defineStoredFamily, json } from "#renderer/lib/storage.ts";
+import { anyString, defineStored, json } from "#renderer/lib/storage.ts";
 import { deleteDraftImages, draftImageIds, type DraftImageList } from "./draft-images.ts";
 import { toSentText } from "./image-references.ts";
 
 export interface ChatDraft extends DraftImageList {
   readonly text: Store<string>;
   readonly error: Store<string | null>;
+  readonly sending: Store<boolean>;
   readonly onLateChange?: () => void;
 }
 
@@ -37,16 +38,13 @@ export const draftStartPick = defineFamily((draftId) =>
   createStore(draftChats.get().find(({ id }) => id === draftId)?.startPick ?? null),
 );
 
-const draftText = defineStoredFamily((chatId) => `chat-draft.${chatId}`, anyString, "");
-
-const draftError = defineFamily(() => createStore<string | null>(null));
-
-export const chatDraft = (chatId: string): ChatDraft => ({
-  id: chatId,
-  text: draftText(chatId),
-  error: draftError(chatId),
-  images: draftImageIds(chatId),
-});
+export const chatDraft = defineFamily<ChatDraft>((id) => ({
+  id,
+  text: defineStored(`chat-draft.${id}`, anyString, ""),
+  error: createStore<string | null>(null),
+  sending: createStore(false),
+  images: draftImageIds(id),
+}));
 
 const deletions = new Map<string, number>();
 

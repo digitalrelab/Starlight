@@ -16,6 +16,7 @@ const draft = {
   id: "preview",
   text: createStore(""),
   error: createStore<string | null>(null),
+  sending: createStore(false),
   images: createStore<ReadonlyArray<string>>([]),
 };
 

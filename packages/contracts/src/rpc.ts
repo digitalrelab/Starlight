@@ -58,6 +58,7 @@ import {
 import { Favorite, FavoriteError } from "./favorite.ts";
 import { FilteredPage, FilterQuery, FilterScope, ValueQuery } from "./filter.ts";
 import { GitStatus } from "./git.ts";
+import { NotesFolder } from "./notes.ts";
 import { EntryId, EntryRef, FileId, ProjectId, SourceKey } from "./ids.ts";
 import { IgnorePattern } from "./ignore.ts";
 import { FileDetails, FileSource, FileVersion, Media, MediaUpdate } from "./media.ts";
@@ -110,6 +111,16 @@ export class HostRpcs extends RpcGroup.make(
     payload: { projectId: ProjectId, root: EntryRef },
     success: Project,
     error: ProjectNotFound,
+  }),
+  Rpc.make("GetNotesFolder", {
+    payload: { projectId: ProjectId },
+    success: Schema.NullOr(NotesFolder),
+    error: ProjectNotFound,
+  }),
+  Rpc.make("SetNotesFolder", {
+    payload: { projectId: ProjectId, folder: Schema.NullOr(EntryRef) },
+    success: Schema.NullOr(NotesFolder),
+    error: DirectoryError,
   }),
   Rpc.make("ListEntries", {
     payload: DirectoryRequest,

@@ -137,7 +137,13 @@ export type FreshContextPart = typeof FreshContextPart.Type;
 
 const contextFull = Schema.optionalKey(Schema.Boolean);
 
-const subagent = { ...StartedStep.fields, id: SubagentId, title: Schema.String };
+const subagent = {
+  ...StartedStep.fields,
+  id: SubagentId,
+  title: Schema.String,
+  type: Schema.optionalKey(Schema.String),
+  startedAt: Schema.Number,
+};
 
 export const SubagentOutcome = Schema.Literals(["done", "failed", "stopped"]);
 export type SubagentOutcome = typeof SubagentOutcome.Type;
@@ -155,6 +161,8 @@ export const MessagePart = Schema.Union([
   Schema.TaggedStruct("Subagent", {
     ...subagent,
     status: Schema.Literals(["running", ...SubagentOutcome.literals]),
+    endedAt: Schema.optionalKey(Schema.Number),
+    report: Schema.optionalKey(Schema.String),
   }),
   Schema.TaggedStruct("Image", { id: Schema.String, state: ImageState }),
   PagePart,
@@ -216,7 +224,12 @@ export const DraftChange = Schema.Union([
     edits: Schema.optionalKey(Schema.Array(EditedFile)),
   }),
   Schema.TaggedStruct("SubagentStarted", subagent),
-  Schema.TaggedStruct("SubagentFinished", { id: SubagentId, outcome: SubagentOutcome }),
+  Schema.TaggedStruct("SubagentFinished", {
+    id: SubagentId,
+    status: SubagentOutcome,
+    endedAt: Schema.Number,
+    report: Schema.optionalKey(Schema.String),
+  }),
   Schema.TaggedStruct("ImageStarted", { id: Schema.String }),
   Schema.TaggedStruct("ImageFinished", { id: Schema.String, state: ImageState }),
   Schema.TaggedStruct("PageStarted", { id: Schema.String, title: Schema.String }),
@@ -272,7 +285,7 @@ const applyDraftChange = (
       return [...parts, { ...change, _tag: "Subagent", status: "running" }];
     case "SubagentFinished":
       return parts.map((part) =>
-        part._tag === "Subagent" && part.id === change.id ? { ...part, status: change.outcome } : part,
+        part._tag === "Subagent" && part.id === change.id ? { ...part, ...change, _tag: "Subagent" } : part,
       );
     case "ImageStarted":
       return [...parts, { _tag: "Image", id: change.id, state: { _tag: "Generating" } }];

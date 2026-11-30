@@ -3,6 +3,7 @@ import { groupOf, type ItemKind } from "@starlight/client";
 import { Button, Icon, IconButton, type LingeringPopup, Menu, useSteady } from "@starlight/ui";
 import { keepPreviousData, useQuery } from "@tanstack/react-query";
 import { KindIcon, kindLabelOf } from "#renderer/features/files/kind-icon.tsx";
+import { matchesText } from "#renderer/features/files/matches-text.ts";
 import { PROPERTY_GROUPS } from "#renderer/features/files/properties.ts";
 import { useStarlight } from "#renderer/lib/context.ts";
 import { type Choice, facetOf } from "./facets.tsx";
@@ -17,7 +18,7 @@ import {
   toggleKind,
 } from "./filter.ts";
 import { type Edit, useFilterSource } from "./source.ts";
-import { matchesText, useChoices } from "./use-choices.tsx";
+import { useChoices } from "./use-choices.tsx";
 import { ChoiceLabel, CustomRangeItem, iconOf, ValueMenu } from "./values.tsx";
 
 export const GROUP_LABEL = "Group";

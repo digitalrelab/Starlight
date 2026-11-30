@@ -2,6 +2,7 @@ import { type ChatMessage, imageLabel, labelImageReferences, type MessagePart } 
 import { isUpdate, processUpdateText } from "#process-updates.ts";
 
 type ToolPart = Extract<MessagePart, { readonly _tag: "Tool" }>;
+type SubagentPart = Extract<MessagePart, { readonly _tag: "Subagent" }>;
 
 export const senderOf = (message: ChatMessage) => {
   if (message.role === "user") return "User";
@@ -12,6 +13,11 @@ const titleOf = ({ title, edits = [] }: ToolPart) => {
   if (edits.length > 0) return `Edit ${edits.map(({ path }) => path).join(", ")}`;
   if (typeof title === "string") return title;
   return title._tag === "Command" ? title.command : `${title.verb} ${title.object}`;
+};
+
+const subagentText = ({ title, status, report }: SubagentPart) => {
+  const heading = `[Subagent: ${title} (${status})]`;
+  return report === undefined ? heading : `${heading}\n${report}\n[End of subagent's report]`;
 };
 
 export const messageText = (parts: ReadonlyArray<MessagePart>) => {
@@ -39,8 +45,9 @@ export const messageText = (parts: ReadonlyArray<MessagePart>) => {
           return ["[Stopped]"];
         case "Failed":
           return [`[Failed: ${part.message}]`];
-        case "Thinking":
         case "Subagent":
+          return [subagentText(part)];
+        case "Thinking":
           return [];
       }
     })
