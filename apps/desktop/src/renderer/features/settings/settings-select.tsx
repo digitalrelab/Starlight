@@ -1,11 +1,12 @@
 import { Button, cn, Select } from "@starlight/ui";
-import type { ReactNode } from "react";
+import { Fragment, type ReactNode } from "react";
 
 interface Props<Value extends string> {
   readonly id: string;
   readonly values: readonly Value[];
   readonly labels: Record<Value, string>;
   readonly swatch?: (value: Value) => ReactNode;
+  readonly danger?: Value;
   readonly value: Value;
   readonly onValueChange: (value: Value) => void;
 }
@@ -15,13 +16,14 @@ export const SettingsSelect = <Value extends string>({
   values,
   labels,
   swatch,
+  danger,
   value,
   onValueChange,
 }: Props<Value>) => {
   const renderOption = (option: Value) => (
     <>
       {swatch?.(option)}
-      {labels[option]}
+      {option === danger ? <span className="text-danger">{labels[option]}</span> : labels[option]}
     </>
   );
 
@@ -32,9 +34,10 @@ export const SettingsSelect = <Value extends string>({
       </Select.Trigger>
       <Select.Popup>
         {values.map((option) => (
-          <Select.Item key={option} value={option}>
-            {renderOption(option)}
-          </Select.Item>
+          <Fragment key={option}>
+            {option === danger ? <Select.Separator /> : null}
+            <Select.Item value={option}>{renderOption(option)}</Select.Item>
+          </Fragment>
         ))}
       </Select.Popup>
     </Select.Root>

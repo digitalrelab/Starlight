@@ -1,14 +1,11 @@
 import { useStore } from "@starlight/store";
 import { Item, Switch } from "@starlight/ui";
-import { useSuspenseQuery } from "@tanstack/react-query";
 import { createFileRoute } from "@tanstack/react-router";
-import { ACCESS_LABELS, ACCESS_LEVELS, useSetAccess } from "#renderer/features/agent/access.ts";
+import { AccessSetting } from "#renderer/features/agent/access-setting.tsx";
 import { DELIVERY_DESCRIPTIONS, enterDelivery } from "#renderer/features/agent/delivery.ts";
 import { thinking } from "#renderer/features/agent/thinking.ts";
 import { TitleSettings } from "#renderer/features/agent/title-settings.tsx";
 import { SettingsPage } from "#renderer/features/settings/settings-page.tsx";
-import { SettingsSelect } from "#renderer/features/settings/settings-select.tsx";
-import { useStarlight } from "#renderer/lib/context.ts";
 
 export const Route = createFileRoute("/settings/chat")({
   loader: ({ context: { queryClient, queries } }) =>
@@ -21,38 +18,11 @@ export const Route = createFileRoute("/settings/chat")({
 });
 
 function Chat() {
-  const { queries } = useStarlight();
-  const { data: access } = useSuspenseQuery(queries.agentAccess());
-  const setAccess = useSetAccess();
   const delivery = useStore(enterDelivery);
   return (
     <SettingsPage title="Chat">
       <Item.Group title="Agents">
         <Item.List>
-          <Item.Root>
-            <Item.Content>
-              <Item.Title htmlFor="access">Agent access</Item.Title>
-              <Item.Description>What agents can do without asking you in a project</Item.Description>
-            </Item.Content>
-            <SettingsSelect
-              id="access"
-              values={ACCESS_LEVELS}
-              labels={ACCESS_LABELS}
-              value={access}
-              onValueChange={setAccess.mutate}
-            />
-          </Item.Root>
-          <Item.Root>
-            <Item.Content>
-              <Item.Title htmlFor="steer">Steer agents with new messages</Item.Title>
-              <Item.Description>{DELIVERY_DESCRIPTIONS[delivery]}</Item.Description>
-            </Item.Content>
-            <Switch
-              id="steer"
-              checked={delivery === "steer"}
-              onCheckedChange={(checked) => enterDelivery.set(checked ? "steer" : "queue")}
-            />
-          </Item.Root>
           <Item.Root>
             <Item.Content>
               <Item.Title htmlFor="thinking">Show thinking</Item.Title>
@@ -64,6 +34,18 @@ function Chat() {
               onCheckedChange={(checked) => thinking.set(checked ? "show" : "hide")}
             />
           </Item.Root>
+          <Item.Root>
+            <Item.Content>
+              <Item.Title htmlFor="queue">Queue new messages</Item.Title>
+              <Item.Description>{DELIVERY_DESCRIPTIONS[delivery]}</Item.Description>
+            </Item.Content>
+            <Switch
+              id="queue"
+              checked={delivery === "queue"}
+              onCheckedChange={(checked) => enterDelivery.set(checked ? "queue" : "steer")}
+            />
+          </Item.Root>
+          <AccessSetting />
         </Item.List>
       </Item.Group>
       <TitleSettings />
