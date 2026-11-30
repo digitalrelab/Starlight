@@ -9,6 +9,11 @@ export interface HostedLink {
   readonly label: string;
 }
 
+export interface PlacedLink extends HostedLink {
+  readonly from: number;
+  readonly to: number;
+}
+
 interface Host<Content> {
   readonly key: string;
   readonly content: Content;

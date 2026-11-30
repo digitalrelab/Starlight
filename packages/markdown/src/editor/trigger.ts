@@ -8,11 +8,11 @@ import {
   type Transaction,
   type TransactionSpec,
 } from "@codemirror/state";
-import { EditorView, getTooltip, keymap, showTooltip, type Tooltip, tooltips } from "@codemirror/view";
+import { EditorView, keymap, type Tooltip } from "@codemirror/view";
 import type { SyntaxNode } from "@lezer/common";
 import type { ReadableStore } from "@starlight/store";
 import { useState } from "react";
-import { publishField } from "./published.ts";
+import { popupAt, type PopupHost, publishPopup } from "./popup.ts";
 
 export interface TriggerSource<Choice> {
   readonly opener: string;
@@ -32,7 +32,7 @@ export interface ActiveTrigger<Choice> {
   readonly query: string;
   readonly choices: ReadonlyArray<Choice>;
   readonly index: number;
-  readonly host: () => HTMLElement | undefined;
+  readonly host: PopupHost;
   readonly choose: (choice: Choice) => void;
   readonly highlight: (index: number) => void;
   readonly resolve: (choices: ReadonlyArray<Choice>) => void;
@@ -56,15 +56,6 @@ const inCode = (state: EditorState, pos: number) => {
     if (CODE.has(node.name)) return true;
   return false;
 };
-
-const tooltipAt = (pos: number): Tooltip => ({
-  pos,
-  create: () => {
-    const dom = document.createElement("div");
-    dom.className = "md-trigger";
-    return { dom };
-  },
-});
 
 const createTrigger = <Choice>(source: TriggerSource<Choice>) => {
   const { opener } = source;
@@ -106,7 +97,7 @@ const createTrigger = <Choice>(source: TriggerSource<Choice>) => {
       choices === trigger.choices &&
       index === trigger.index;
     if (unchanged) return trigger;
-    const tooltip = from === trigger.from ? trigger.tooltip : tooltipAt(from);
+    const tooltip = from === trigger.from ? trigger.tooltip : popupAt(from);
     return { from, query, choices, index, tooltip };
   };
 
@@ -117,11 +108,10 @@ const createTrigger = <Choice>(source: TriggerSource<Choice>) => {
       if (trigger === null) {
         const from = OPENING_EVENTS.some((event) => tr.isUserEvent(event)) ? openedAt(tr) : null;
         if (from === null) return null;
-        return { from, query: "", choices: [], index: 0, tooltip: tooltipAt(from) };
+        return { from, query: "", choices: [], index: 0, tooltip: popupAt(from) };
       }
       return tr.docChanged || tr.selection || tr.effects.length > 0 ? follow(trigger, tr) : trigger;
     },
-    provide: (self) => showTooltip.from(self, (trigger) => trigger?.tooltip ?? null),
   });
 
   const choose = (view: EditorView, choice: Choice) => {
@@ -157,23 +147,22 @@ const createTrigger = <Choice>(source: TriggerSource<Choice>) => {
     if (choice !== undefined) choose(view, choice);
   });
 
-  const activeOf = (view: EditorView, trigger: Trigger<Choice>): ActiveTrigger<Choice> => ({
+  const activeOf = (view: EditorView, trigger: Trigger<Choice>, host: PopupHost): ActiveTrigger<Choice> => ({
     query: trigger.query,
     choices: trigger.choices,
     index: trigger.index,
-    host: () => getTooltip(view, trigger.tooltip)?.dom,
+    host,
     choose: (choice) => choose(view, choice),
     highlight: (index) => highlight(view, index),
     resolve: (choices) => resolve(view, choices),
     dismiss: () => dismiss(view),
   });
 
-  const { extension, store } = publishField(field, activeOf);
+  const { extension, store } = publishPopup(field, activeOf);
 
   return {
     extension: [
-      field,
-      tooltips({ parent: document.body }),
+      extension,
       Prec.highest(
         keymap.of([
           { key: "ArrowDown", run: step(1) },
@@ -183,7 +172,6 @@ const createTrigger = <Choice>(source: TriggerSource<Choice>) => {
           { key: "Escape", stopPropagation: true, run: withChoices(dismiss) },
         ]),
       ),
-      extension,
       source.warm ? EditorView.domEventHandlers({ focus: source.warm }) : [],
     ],
     store,

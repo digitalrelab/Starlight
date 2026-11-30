@@ -1,62 +1,48 @@
 import { Prec, StateEffect, StateField } from "@codemirror/state";
-import { EditorView, getTooltip, keymap, showTooltip, type Tooltip, tooltips } from "@codemirror/view";
-import type { HostedLink } from "./hosted-links.ts";
-import { publishField } from "./published.ts";
+import { EditorView, keymap, type Tooltip } from "@codemirror/view";
+import type { HostedLink, PlacedLink } from "./hosted-links.ts";
+import { popupAt, type PopupHost, publishPopup } from "./popup.ts";
 
 const GAP = 6;
 
-export interface PlacedLink extends HostedLink {
-  readonly from: number;
-  readonly to: number;
-}
-
-interface Opened {
+interface Card {
   readonly link: PlacedLink;
   readonly tooltip: Tooltip;
 }
 
-export interface OpenMention {
+export interface ActiveMention {
   readonly link: HostedLink;
-  readonly host: () => HTMLElement | undefined;
+  readonly host: PopupHost;
   readonly remove: () => void;
   readonly dismiss: () => void;
 }
 
-const tooltipAt = (pos: number): Tooltip => ({
-  pos,
-  above: true,
-  create: () => {
-    const dom = document.createElement("div");
-    dom.className = "md-mention-card";
-    return { dom, offset: { x: 0, y: GAP } };
-  },
-});
-
 export const createMentionCard = () => {
-  const changed = StateEffect.define<PlacedLink | null>();
+  const linkChanged = StateEffect.define<PlacedLink | null>();
 
-  const field = StateField.define<Opened | null>({
+  const field = StateField.define<Card | null>({
     create: () => null,
-    update: (opened, tr) => {
-      const change = tr.effects.findLast((effect) => effect.is(changed));
-      const link = change ? change.value : opened?.link;
+    update: (card, tr) => {
+      const change = tr.effects.findLast((effect) => effect.is(linkChanged));
+      const link = change ? change.value : card?.link;
       if (!link) return null;
       const { from, to } = tr.newSelection.main;
       if (tr.docChanged || from !== link.from || to !== link.to) return null;
-      return opened?.link.from === link.from ? opened : { link, tooltip: tooltipAt(link.from) };
+      return card?.link.from === link.from
+        ? card
+        : { link, tooltip: popupAt(link.from, { above: true, gap: GAP }) };
     },
-    provide: (self) => showTooltip.from(self, (opened) => opened?.tooltip ?? null),
   });
 
   const dismiss = (view: EditorView) => {
     if (view.state.field(field) === null) return false;
-    view.dispatch({ effects: changed.of(null) });
+    view.dispatch({ effects: linkChanged.of(null) });
     return true;
   };
 
-  const { extension, store } = publishField(field, (view, { link, tooltip }): OpenMention => ({
+  const { extension, store } = publishPopup(field, (view, { link }, host): ActiveMention => ({
     link,
-    host: () => getTooltip(view, tooltip)?.dom,
+    host,
     remove: () => {
       if (!view.state.facet(EditorView.editable)) return;
       view.dispatch({ changes: { from: link.from, to: link.to }, userEvent: "delete" });
@@ -68,18 +54,16 @@ export const createMentionCard = () => {
   return {
     store,
     extension: [
-      field,
-      tooltips({ parent: document.body }),
+      extension,
       Prec.highest(keymap.of([{ key: "Escape", stopPropagation: true, run: dismiss }])),
       EditorView.focusChangeEffect.of((state, focusing) =>
-        focusing || state.field(field) === null ? null : changed.of(null),
+        focusing || state.field(field) === null ? null : linkChanged.of(null),
       ),
       EditorView.editorAttributes.of({ "data-mention-cards": "" }),
-      extension,
     ],
     open: (view: EditorView, link: PlacedLink) => {
       view.focus();
-      view.dispatch({ selection: { anchor: link.from, head: link.to }, effects: changed.of(link) });
+      view.dispatch({ selection: { anchor: link.from, head: link.to }, effects: linkChanged.of(link) });
     },
   };
 };

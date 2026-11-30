@@ -253,6 +253,6 @@
   height: var(--md-embed-reserved);
 }
 
-body .cm-tooltip:is(.md-trigger, .md-mention-card) {
+body .cm-tooltip.md-popup {
   @apply border-none bg-transparent;
 }

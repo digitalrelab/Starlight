@@ -24,10 +24,11 @@ import {
   createLinkHosts,
   type HostedLink,
   inlineLinkOf,
+  type PlacedLink,
   sameLink,
   selectedLinks,
 } from "./hosted-links.ts";
-import type { MentionCard, PlacedLink } from "./mention-card.ts";
+import type { MentionCard } from "./mention-card.ts";
 
 const CHIP = "md-mention";
 const GROUP = "md-mention-group";
