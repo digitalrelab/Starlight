@@ -104,7 +104,7 @@ const removeThread = async (connection: Connection, threadId: string) => {
   } catch (error) {
     if (!(await isThreadMissing(connection, threadId))) throw error;
   } finally {
-    if (home !== null) await removeSessionData(join(home, "generated_images"), threadId);
+    await removeSessionData(join(home, "generated_images"), threadId);
   }
 };
 
