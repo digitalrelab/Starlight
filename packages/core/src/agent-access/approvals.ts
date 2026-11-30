@@ -33,16 +33,9 @@ import {
 } from "#ports.ts";
 import { ownerOf, Projects } from "#projects.ts";
 
-const PROTECTED = new Set([".git", ".claude", ".codex", ".husky", ".idea", ".vscode"]);
+const PROTECTED = [".git", ".claude", ".codex", ".husky", ".idea", ".vscode"];
 
 const CHANGES_LIMIT = 100_000;
-
-const IGNORABLE = /\p{Default_Ignorable_Code_Point}/gu;
-
-const ALIAS_SUFFIX = /[. ]*(?::.*)?$/s;
-
-const isProtected = (name: string) =>
-  PROTECTED.has(name.replace(IGNORABLE, "").normalize("NFKC").replace(ALIAS_SUFFIX, "").toLowerCase());
 
 type UnpromptedKind = "SandboxedCommand" | "ProcessRequest";
 
@@ -135,7 +128,7 @@ export class Approvals extends Context.Service<
           const driver = yield* projects.driverFor(LocalSource);
           const id = yield* driver.destinationOf(EntryId.make(path));
           const owner = ownerOf([project], driver, { source: LocalSource, id });
-          return owner !== undefined && !driver.names(id).some(isProtected);
+          return owner !== undefined && !driver.passesThrough(id, PROTECTED);
         }).pipe(Effect.orElseSucceed(() => false));
 
       const isAutomatic = (chat: Chat, action: RequestedAction) =>

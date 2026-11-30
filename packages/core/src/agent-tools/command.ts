@@ -1,6 +1,8 @@
+import { LocalSource } from "@starlight/contracts";
 import { Effect, Option, Schema } from "effect";
 import { hideSecrets } from "#hide-secrets.ts";
 import type { CommandOutput, CommandResult } from "#ports.ts";
+import { Projects } from "#projects.ts";
 import { type AgentChat, text, ToolFailed } from "./tool.ts";
 
 export const COMMAND_TIMEOUT = "10 minutes";
@@ -8,14 +10,21 @@ export const COMMAND_TIMEOUT = "10 minutes";
 export const Directory = Schema.optionalKey(
   Schema.String.annotate({
     description: "The full path of the folder to run in. Defaults to the project's first folder.",
-  }).check(Schema.isPattern(/^\//)),
+  }),
 );
 
-export const directoryFor = (chat: AgentChat, directory: string | undefined) =>
-  Option.match(chat.directory, {
-    onNone: () => Effect.fail(new ToolFailed({ message: "You can't run commands in this chat right now." })),
-    onSome: (first) => Effect.succeed(directory ?? first),
+export const makeDirectoryFor = Effect.gen(function* () {
+  const projects = yield* Projects;
+  return Effect.fnUntraced(function* (chat: AgentChat, requested?: string) {
+    if (Option.isNone(chat.directory))
+      return yield* new ToolFailed({ message: "You can't run commands in this chat right now." });
+    if (requested === undefined) return chat.directory.value;
+    const driver = yield* projects.driverFor(LocalSource);
+    if (!driver.isFullPath(requested))
+      return yield* new ToolFailed({ message: `Not a full path: ${requested}` });
+    return requested;
   });
+});
 
 const PLAIN = /^[\w./:@,+-][\w./:@,+=-]*$/;
 

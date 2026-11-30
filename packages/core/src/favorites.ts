@@ -33,9 +33,7 @@ const DISK_TIMEOUT: Duration.Input = "1 second";
 const SETTLE: Duration.Input = "500 millis";
 
 const nameOf = ({ mounts }: Project, driver: SourceDriver, ref: EntryRef) =>
-  mounts.find(({ root }) => root.source === ref.source && root.id === ref.id)?.name ??
-  driver.names(ref.id).at(-1) ??
-  ref.id;
+  mounts.find(({ root }) => root.source === ref.source && root.id === ref.id)?.name ?? driver.nameOf(ref.id);
 
 export class Favorites extends Context.Service<
   Favorites,
