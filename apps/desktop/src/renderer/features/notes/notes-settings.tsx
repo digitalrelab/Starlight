@@ -63,7 +63,7 @@ export const NotesSettings = ({ project }: { readonly project: Project }) => {
         picked={picked}
         open={useStore(isPicking)}
         onOpenChange={isPicking.set}
-        onPick={(next) => setFolder(next)}
+        onPick={setFolder}
       />
     </Item.Group>
   );

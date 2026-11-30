@@ -7,11 +7,10 @@ import {
   type ProjectId,
   type ProjectNotFound,
 } from "@starlight/contracts";
-import { Context, type Duration, Effect, Layer, Option } from "effect";
+import { Context, Effect, Layer, Option } from "effect";
+import { DISK_TIMEOUT } from "./disk-timeout.ts";
 import { AuditLog, CurrentActor, NotesFolderStore, type SourceDriver } from "./ports.ts";
 import { followMove, type LocatedDirectory, Projects, trailAbove } from "./projects.ts";
-
-const DISK_TIMEOUT: Duration.Input = "1 second";
 
 export class NotesFolders extends Context.Service<
   NotesFolders,

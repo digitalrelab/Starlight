@@ -11,6 +11,7 @@ import {
   type SourceUnavailable,
 } from "@starlight/contracts";
 import { Array as Arr, Context, type Duration, Effect, Layer, Option, PubSub, Stream } from "effect";
+import { DISK_TIMEOUT } from "./disk-timeout.ts";
 import { EntryIndex } from "./entry-index.ts";
 import { keepRunning } from "./keep-running.ts";
 import {
@@ -26,10 +27,9 @@ import {
   type SourceIdentity,
   type StoredFavorite,
 } from "./ports.ts";
-import { followMove, locationIn, Projects, statIfExists } from "./projects.ts";
+import { contains, followMove, locationIn, Projects, statIfExists } from "./projects.ts";
 import { SourceWatch } from "./source-watch.ts";
 
-const DISK_TIMEOUT: Duration.Input = "1 second";
 const SETTLE: Duration.Input = "500 millis";
 
 const nameOf = ({ mounts }: Project, driver: SourceDriver, ref: EntryRef) =>
@@ -132,10 +132,8 @@ export class Favorites extends Context.Service<
         yield* changed;
       });
 
-      const within = (driver: SourceDriver, { source, id }: EntryRef) =>
-        Effect.map(store.entries, (entries) =>
-          entries.filter(({ ref }) => ref.source === source && driver.contains(id, ref.id)),
-        );
+      const within = (driver: SourceDriver, folder: EntryRef) =>
+        Effect.map(store.entries, (entries) => entries.filter(({ ref }) => contains(driver, folder, ref)));
 
       const isCanonical = (driver: SourceDriver, id: EntryId) =>
         driver.canonicalize(id).pipe(

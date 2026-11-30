@@ -4,13 +4,13 @@ import { useStarlight } from "#renderer/lib/context.ts";
 
 const LIMIT = 20;
 
-interface FolderSearch extends Pick<SearchQuery, "text" | "includeHidden"> {
+interface Options extends Pick<SearchQuery, "text" | "includeHidden"> {
   readonly projectId: string;
   readonly within: ReadonlyArray<EntryRef>;
   readonly enabled: boolean;
 }
 
-export const useFolderSearch = ({ projectId, within, enabled, ...search }: FolderSearch) => {
+export const useFolderSearch = ({ projectId, within, enabled, ...search }: Options) => {
   const { queries } = useStarlight();
   const [first, ...rest] = within;
   const query: SearchQuery | null =

@@ -11,6 +11,8 @@ import { KindIcon } from "./kind-icon.tsx";
 import { matchesText } from "./matches-text.ts";
 import { useFolderSearch } from "./use-folder-search.ts";
 
+const MAX_FOLDERS = 100;
+
 const FOLDER_ICON = <KindIcon kind="folder" />;
 
 interface Candidate {
@@ -65,22 +67,25 @@ const FolderSearch = ({ project, label, defaultName, picked, onPick, onCreate, o
     name: mountNameOf(project, mount),
     entries: listings[index]?.data?.entries,
   }));
-  const listed = mounts.flatMap(({ root, name, entries = [] }): ReadonlyArray<Candidate> => [
-    { entry: { ref: root, name }, folders: [] },
-    ...entries
-      .filter(({ kind, hidden }) => kind === "directory" && (includeHidden || !hidden))
-      .map((entry) => ({ entry, folders: [name] })),
-  ]);
   const current = picked && !picked.missing ? picked : null;
-  const known = current ? [current, ...listed] : listed;
+  const known: ReadonlyArray<Candidate> = [
+    ...(current ? [current] : []),
+    ...mounts.map(({ root, name }) => ({ entry: { ref: root, name }, folders: [] })),
+    ...mounts.flatMap(({ name, entries = [] }) =>
+      entries
+        .filter(({ kind, hidden }) => kind === "directory" && (includeHidden || !hidden))
+        .map((entry) => ({ entry, folders: [name] })),
+    ),
+  ];
   const isNamed = ({ entry }: Candidate) => matchesText(entry.name, text);
   const found = (search.data ?? []).filter((match) => settled || isNamed(match));
-  const candidates =
+  const matching =
     text === ""
       ? distinct(known)
       : distinct([...known.filter(isNamed), ...found]).toSorted(
           (a, b) => distanceFrom(text, a) - distanceFrom(text, b),
         );
+  const candidates = matching.slice(0, MAX_FOLDERS);
 
   const placeOf = disambiguate(candidates);
   const itemOf = (candidate: Candidate): CommandItem => {
@@ -124,7 +129,7 @@ const FolderSearch = ({ project, label, defaultName, picked, onPick, onCreate, o
         ]
       : [
           { label: "Folders", items },
-          { label: "Default", items: matchesText(defaultItem.label, text) ? [defaultItem] : [] },
+          { label: "Default", items: settled && matchesText(defaultItem.label, text) ? [defaultItem] : [] },
           { label: "New", items: creations },
         ];
 
