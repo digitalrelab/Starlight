@@ -6,6 +6,13 @@ import { trackDrag } from "./drag.ts";
 const STEP = 16;
 const COARSE_STEP = 64;
 
+export const resizeHandleStyle = cn(
+  "z-10 cursor-col-resize touch-none outline-none",
+  "after:w-px after:opacity-0 after:duration-150",
+  "focus-visible:after:bg-(--border-color-brand) focus-visible:after:opacity-100",
+  "data-dragging:after:opacity-100 data-dragging:after:transition-none",
+);
+
 export interface Resizable {
   readonly label: string;
   readonly size: number;
@@ -67,7 +74,7 @@ export const useResize = (
   } as const;
 };
 
-export interface ResizeHandleProps extends Resizable {
+interface ResizeHandleProps extends Resizable {
   readonly controls: string;
   readonly className?: string;
 }
@@ -83,12 +90,10 @@ export const ResizeHandle = ({ controls, className, ...resizable }: ResizeHandle
       {...separator}
       aria-controls={controls}
       className={cn(
-        "relative z-10 -ml-1 w-3 shrink-0 cursor-col-resize touch-none outline-none",
-        "after:absolute after:inset-y-0 after:left-1 after:-ml-px after:w-px after:bg-(--text-color-subtlest) after:mask-y-from-75%",
-        "after:opacity-0 after:transition-opacity after:duration-150",
-        "hover:after:opacity-100 hover:after:delay-150",
-        "focus-visible:after:bg-(--border-color-brand) focus-visible:after:opacity-100",
-        "data-dragging:after:opacity-100 data-dragging:after:transition-none",
+        resizeHandleStyle,
+        "relative -ml-1 w-3 shrink-0",
+        "after:absolute after:inset-y-0 after:left-1 after:-ml-px after:bg-(--text-color-subtlest) after:mask-y-from-75%",
+        "after:transition-opacity hover:after:opacity-100 hover:after:delay-150",
         className,
       )}
     />
