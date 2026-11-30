@@ -17,18 +17,19 @@ interface Props {
 export const PageViewer = ({ chat, messages, draft, item, onClose }: Props) => {
   const page = [...messages, ...(draft ? [draft] : [])]
     .flatMap(({ parts }) => parts.map(shownPageOf))
-    .find((shown) => shown?.id === item.page);
+    .find((shown) => shown?.id === item.pageId);
   const { ref, unavailable } = usePageSlot(chat.id, page, { onEscape: onClose });
+  const available = unavailable ? undefined : page;
 
   return (
     <ViewerFrame
       backTo={chat.title}
       title={page ? <span className="truncate">{page.title}</span> : null}
-      actions={page ? <ReloadPageButton pageId={page.id} /> : null}
+      actions={available ? <ReloadPageButton pageId={available.id} /> : null}
       pager={null}
       onClose={onClose}
     >
-      {page && !unavailable ? (
+      {available ? (
         <PageSlot ref={ref} className="absolute inset-4 rounded-md" />
       ) : (
         <Notice kind="other">This page isn’t available</Notice>

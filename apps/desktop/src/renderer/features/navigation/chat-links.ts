@@ -31,7 +31,7 @@ export interface ChatEditsItem {
 
 export interface ChatPageItem {
   readonly _tag: "Page";
-  readonly page: string;
+  readonly pageId: string;
 }
 
 export type ChatItem = ChatFileItem | ChatEditsItem | ChatPageItem;
@@ -64,7 +64,7 @@ export const parseChatSearch = ({
 
 export const toChatItem = ({ source, file, image, page, editedIn }: ChatSearch): ChatItem | null => {
   if (image !== undefined) return { _tag: "Image", image };
-  if (page !== undefined) return { _tag: "Page", page };
+  if (page !== undefined) return { _tag: "Page", pageId: page };
   if (source === undefined || file === undefined) return null;
   const ref = entryRef(source, file);
   return editedIn === undefined ? { _tag: "File", ref } : { _tag: "Edits", messageId: editedIn, ref };
@@ -75,7 +75,7 @@ const toChatSearch = (item: ChatItem): ChatSearch => {
     case "Image":
       return { image: item.image };
     case "Page":
-      return { page: item.page };
+      return { page: item.pageId };
     case "File":
       return { source: item.ref.source, file: item.ref.id };
     case "Edits":

@@ -2,7 +2,7 @@ import { Schema } from "effect";
 import { FileId } from "./ids.ts";
 
 const MIN_PAGE_HEIGHT = 40;
-export const MAX_PAGE_HEIGHT = 2000;
+const MAX_PAGE_HEIGHT = 2000;
 
 export const fitPageHeight = (height: number) =>
   Math.min(MAX_PAGE_HEIGHT, Math.max(MIN_PAGE_HEIGHT, Math.ceil(height)));
@@ -35,4 +35,4 @@ export const PAGE_THEME = {
   "--radius": "0.75rem",
   "--font-sans": "system-ui, sans-serif",
   "--font-mono": "ui-monospace, monospace",
-} as const;
+};

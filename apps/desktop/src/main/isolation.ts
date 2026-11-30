@@ -1,5 +1,7 @@
 import type { Session, WebContents } from "electron";
 
+export const ISOLATED_PREFERENCES = { sandbox: true, contextIsolation: true, nodeIntegration: false };
+
 const UNREACHABLE_PROXY = "http://127.0.0.1:1";
 
 export const isolateSession = (target: Session, allowsPermissions: (isMainFrame: boolean) => boolean) => {

@@ -106,7 +106,7 @@ const Row = memo(
           renderLink={renderLink}
           renderEmbed={mediaEmbeds(workingProjectId)}
           renderImage={generatedImages(chatId, projectId, openImage)}
-          renderPage={pageCards(chatId, (page) => onOpen({ _tag: "Page", page }))}
+          renderPage={pageCards(chatId, (pageId) => onOpen({ _tag: "Page", pageId }))}
           renderProcessEnded={(part) => <ProcessEnded chatId={chatId} part={part} />}
         />
         {pending ? null : <EditedFiles message={message} onOpen={onOpen} />}

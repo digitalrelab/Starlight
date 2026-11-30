@@ -1,12 +1,12 @@
 import { ArrowExpand01Icon } from "@hugeicons-pro/core-stroke-rounded";
 import { fitPageHeight, type ShownPage } from "@starlight/client";
-import { useStore } from "@starlight/store";
 import { IconButton } from "@starlight/ui";
-import type { ReactNode } from "react";
-import { pageHeight } from "./page-frames.ts";
+import { type ReactNode, useState } from "react";
 import { PageSlot } from "./page-slot.tsx";
 import { ReloadPageButton } from "./reload-page-button.tsx";
 import { usePageSlot } from "./use-page-slot.ts";
+
+const measured = new Map<string, number>();
 
 export type RenderPage = (page: ShownPage) => ReactNode;
 
@@ -17,9 +17,13 @@ interface Props {
 }
 
 const PageCard = ({ chatId, page, onOpen }: Props) => {
-  const measured = pageHeight(page.id);
-  const height = useStore(measured) ?? fitPageHeight(page.height);
-  const { ref, unavailable } = usePageSlot(chatId, page, { onHeight: measured.set });
+  const [height, setHeight] = useState(() => measured.get(page.id) ?? fitPageHeight(page.height));
+  const { ref, unavailable } = usePageSlot(chatId, page, {
+    onHeight: (next) => {
+      measured.set(page.id, next);
+      setHeight(next);
+    },
+  });
   if (unavailable) return <p className="text-sm text-danger">Can’t open this page</p>;
   return (
     <section aria-label={page.title} className="flex flex-col gap-2">

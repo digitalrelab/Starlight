@@ -1,6 +1,6 @@
 import {
-  CommandLineIcon,
   BrowserIcon,
+  CommandLineIcon,
   GitBranchIcon,
   Globe02Icon,
   PencilEdit01Icon,

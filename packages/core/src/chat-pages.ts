@@ -12,7 +12,7 @@ import { encodeText } from "./text.ts";
 
 const PREVIEW_CONCURRENCY = 2;
 
-export interface CreatedPage extends PagePreview {
+interface CreatedPage extends PagePreview {
   readonly id: FileId;
 }
 

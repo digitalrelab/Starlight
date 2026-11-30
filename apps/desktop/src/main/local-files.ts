@@ -18,9 +18,9 @@ export const serveLocalFiles = (
   scheme: string,
   key: Buffer,
   serve: (file: LocalFile, request: Request) => Promise<Response>,
-  handler: Protocol = protocol,
+  target: Protocol = protocol,
 ) =>
-  handler.handle(scheme, (request) => {
+  target.handle(scheme, (request) => {
     const claim = verifyFileToken(key, new URL(request.url).pathname.slice(1));
     if (!claim) return new Response(null, { status: 403 });
     const file = localFileOf(claim);

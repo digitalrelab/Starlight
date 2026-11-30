@@ -10,7 +10,7 @@ import {
   type StepTitle,
   type StepVerb,
 } from "@starlight/contracts";
-import { Data, Effect, Option, Schema } from "effect";
+import { Data, Effect, type Option, Schema } from "effect";
 import type { AgentStep, AgentToolResult } from "#ports.ts";
 
 export interface AgentChat {
@@ -80,6 +80,8 @@ export const tool = <A>(
   { action = "Read", startsEarly = false, page }: ToolOptions<A> = {},
 ) => {
   const decode = Schema.decodeUnknownEffect(input, STRICT);
+  const [titleOf, fallback] =
+    typeof title === "function" ? [title, unknownStep(name).title] : [() => Effect.succeed(title), title];
   return {
     name,
     description,
@@ -90,16 +92,16 @@ export const tool = <A>(
         Effect.flatMap((decoded) => use(chat, decoded, stepId)),
         Effect.catch((error) => Effect.succeed(text(error.message, true))),
       ),
-    step: Effect.fnUntraced(function* (chat: AgentChat, raw: unknown) {
-      const decoded = yield* Effect.option(decode(raw));
-      const fallback = typeof title === "function" ? unknownStep(name).title : title;
-      const step: AgentStep = { title: fallback, action };
-      if (Option.isNone(decoded)) return step;
-      return {
-        ...step,
-        ...(typeof title === "function" && { title: yield* title(chat, decoded.value) }),
-        ...(page && { page: page(decoded.value) }),
-      };
-    }),
+    step: (chat: AgentChat, raw: unknown): Effect.Effect<AgentStep> =>
+      decode(raw).pipe(
+        Effect.flatMap((decoded) =>
+          Effect.map(titleOf(chat, decoded), (shown) => ({
+            title: shown,
+            action,
+            ...(page && { page: page(decoded) }),
+          })),
+        ),
+        Effect.orElseSucceed(() => ({ title: fallback, action })),
+      ),
   };
 };

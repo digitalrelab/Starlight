@@ -59,13 +59,16 @@ const Pause = ({ last, anyRunning }: PauseProps) => {
   return paused && !anyRunning ? <Activity /> : null;
 };
 
-interface ReplyRenderers extends TextRenderers {
+interface PartRenderers extends TextRenderers {
   readonly renderImage?: RenderImage | undefined;
-  readonly renderPage?: RenderPage | undefined;
   readonly renderProcessEnded?: ((part: ProcessEndedPart) => ReactNode) | undefined;
 }
 
-interface PartProps extends Omit<ReplyRenderers, "renderPage"> {
+interface ReplyRenderers extends PartRenderers {
+  readonly renderPage?: RenderPage | undefined;
+}
+
+interface PartProps extends PartRenderers {
   readonly part: Content;
   readonly streaming: boolean;
 }
@@ -137,7 +140,7 @@ const Reply = ({ id, parts, pending, renderPage, ...renderers }: ReplyProps) => 
               />
             );
           case "Page":
-            return <Fragment key={block.start}>{renderPage?.(block.page)}</Fragment>;
+            return <Fragment key={block.page.id}>{renderPage?.(block.page)}</Fragment>;
           case "Content":
             return <ReplyPart key={block.start} part={block.part} streaming={active} {...renderers} />;
         }

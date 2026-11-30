@@ -1,18 +1,17 @@
 import { monitorForExternal } from "@atlaskit/pragmatic-drag-and-drop/adapter/monitor-for-external";
 import { containsFiles } from "@atlaskit/pragmatic-drag-and-drop/utils/contains-files";
 import { fitPageHeight, type ShownPage } from "@starlight/client";
-import { createStore, type Store } from "@starlight/store";
 import { closePopups } from "@starlight/ui";
-import { PageMessage, pageUrl } from "#shared/pages.ts";
+import { PAGE_SANDBOX, PageMessage, pageUrl } from "#shared/pages.ts";
 
 const PARKED_LIMIT = 3;
 const DRAGGING_FILES = "data-dragging-files";
 
-export interface PageSource extends Pick<ShownPage, "id" | "title"> {
+interface PageSource extends Pick<ShownPage, "id" | "title"> {
   readonly token: string;
 }
 
-export interface PageSlot {
+interface Slot {
   readonly element: HTMLElement;
   readonly onHeight: (height: number) => void;
   readonly onEscape: () => void;
@@ -20,31 +19,22 @@ export interface PageSlot {
 
 interface RunningPage {
   readonly source: PageSource;
-  readonly slots: Array<PageSlot>;
+  readonly slots: Array<Slot>;
   frame: HTMLIFrameElement;
 }
 
 const running = new Map<string, RunningPage>();
-const heights = new Map<string, Store<number | null>>();
 
 const parking = document.createElement("div");
 parking.inert = true;
-parking.className = "pointer-events-none invisible fixed top-full left-0";
-
-export const pageHeight = (id: string) => {
-  const existing = heights.get(id);
-  if (existing) return existing;
-  const height = createStore<number | null>(null);
-  heights.set(id, height);
-  return height;
-};
+parking.className = "invisible fixed top-full left-0";
 
 const createFrame = ({ title, token }: PageSource) => {
   const frame = document.createElement("iframe");
   frame.title = title;
   frame.className =
     "absolute inset-0 size-full opacity-0 transition-opacity in-data-dragging-files:pointer-events-none data-loaded:opacity-100";
-  frame.setAttribute("sandbox", "allow-scripts allow-forms");
+  frame.setAttribute("sandbox", PAGE_SANDBOX);
   frame.addEventListener("load", () => {
     frame.dataset["loaded"] = "";
   });
@@ -82,7 +72,7 @@ const place = (page: RunningPage) => {
   page.frame.style.height = "";
 };
 
-export const mountPage = (source: PageSource, slot: PageSlot) => {
+export const mountPage = (source: PageSource, slot: Slot) => {
   const page = running.get(source.id) ?? { source, slots: [], frame: createFrame(source) };
   running.set(source.id, page);
   page.slots.push(slot);

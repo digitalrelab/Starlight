@@ -2,7 +2,7 @@ import { setTimeout } from "node:timers/promises";
 import { fitPageHeight, type PagePreview } from "@starlight/contracts";
 import { BrowserWindow, session, type WebContents } from "electron";
 import { pageUrl } from "#shared/pages.ts";
-import { isolateContents, isolateSession } from "./isolation.ts";
+import { isolateContents, ISOLATED_PREFERENCES, isolateSession } from "./isolation.ts";
 import { servePages } from "./pages.ts";
 
 const PARTITION = "page-previews";
@@ -15,7 +15,7 @@ const QUALITY = 90;
 const BACKDROP = ":root { background: var(--background); }";
 const FOLLOWS_FRAME =
   "The page's height depends on the frame's height, so the frame would keep resizing. Let the content set the height, without vh units.";
-const TIMED_OUT = `The page stopped responding for ${TIME_LIMIT_MS / 1000} seconds. Check for a loop that never ends.`;
+const TIMED_OUT = `The page took longer than ${TIME_LIMIT_MS / 1000} seconds to preview. Check for a loop that never ends.`;
 
 const openSession = async (key: Buffer) => {
   const pages = session.fromPartition(PARTITION);
@@ -72,9 +72,7 @@ export const createPagePreviewer = (key: Buffer): PreviewPage => {
       height: INITIAL_HEIGHT,
       webPreferences: {
         session: pages,
-        sandbox: true,
-        contextIsolation: true,
-        nodeIntegration: false,
+        ...ISOLATED_PREFERENCES,
         backgroundThrottling: false,
       },
     });

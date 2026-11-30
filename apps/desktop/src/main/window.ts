@@ -1,7 +1,7 @@
 import { join } from "node:path";
 import { BrowserWindow, nativeTheme, shell } from "electron";
 import { Channel } from "#shared/channels.ts";
-import { isolateContents } from "./isolation.ts";
+import { isolateContents, ISOLATED_PREFERENCES } from "./isolation.ts";
 import { watchMenu } from "./menu.ts";
 import { guardUnload } from "./unload-guard.ts";
 import { followZoom, MIN_WINDOW_SIZE, TRAFFIC_LIGHT_POSITION } from "./zoom.ts";
@@ -27,9 +27,7 @@ export const createWindow = () => {
     backgroundColor: backgroundColor(),
     webPreferences: {
       preload: join(import.meta.dirname, "../preload/index.cjs"),
-      sandbox: true,
-      contextIsolation: true,
-      nodeIntegration: false,
+      ...ISOLATED_PREFERENCES,
     },
   });
 

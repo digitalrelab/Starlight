@@ -1,4 +1,4 @@
-import { FileId, MAX_PAGE_HEIGHT, PAGE_THEME } from "@starlight/contracts";
+import { FileId, PAGE_THEME } from "@starlight/contracts";
 import { Effect, Schema } from "effect";
 import { toAgentImage } from "#agent-image.ts";
 import { ChatPages } from "#chat-pages.ts";
@@ -6,22 +6,20 @@ import { phrase, plain, text, tool, ToolFailed } from "./tool.ts";
 
 const MAX_HTML_LENGTH = 512 * 1024;
 const DEFAULT_WIDTH = 760;
+const MIN_WIDTH = 320;
+const MAX_WIDTH = 1600;
 
 const Html = Schema.NonEmptyString.annotate({
   description: [
     "The page, with all its CSS and JavaScript inline. Nothing loads from the network, so draw images as inline SVG or embed them as data URLs, and don't use libraries or web fonts. Storage, alerts and links to other pages don't work.",
-    "The frame fits the page's width and height, so let the content set the height, never use vh units, and make it work from 320px wide. It sits on the chat's background with no border or padding. Give html and body a background only if the design needs one, and then add padding too.",
+    `The frame fills the chat's width and fits the page's height, so make the page work from ${MIN_WIDTH}px wide, let its content set its height, and never use vh units. It sits on the chat's background with no border or padding. Give html and body a background only if the design needs one, and then add padding too.`,
     `Pages follow Starlight's light or dark theme. Unless the design needs its own look, style it with these CSS variables: ${Object.keys(PAGE_THEME).join(", ")}.`,
   ].join("\n\n"),
 }).check(Schema.isMaxLength(MAX_HTML_LENGTH));
 
 const Width = Schema.Int.annotate({
   description: `How wide the screenshot is, in CSS pixels. Defaults to ${DEFAULT_WIDTH}, about the chat's width.`,
-}).check(Schema.isBetween({ minimum: 320, maximum: 1600 }));
-
-const Height = Schema.Int.annotate({ description: "The height create_page gave." }).check(
-  Schema.isBetween({ minimum: 1, maximum: MAX_PAGE_HEIGHT }),
-);
+}).check(Schema.isBetween({ minimum: MIN_WIDTH, maximum: MAX_WIDTH }));
 
 export const makePageTools = Effect.gen(function* () {
   const pages = yield* ChatPages;
@@ -29,7 +27,7 @@ export const makePageTools = Effect.gen(function* () {
   return [
     tool(
       "create_page",
-      "Create an interactive HTML page to show in the chat, like a mockup, diagram, chart or demo. You get its ID, its height, what it logged and a screenshot. The user can't see it until you call show_page. If anything looks wrong, create a corrected page first.",
+      "Create an interactive HTML page to show in the chat, like a mockup, diagram, chart or demo. You get its ID, height, console output and a screenshot. The user can't see it until you call show_page. If anything looks wrong, create a corrected page.",
       Schema.Struct({ html: Html, width: Schema.optionalKey(Width) }),
       phrase("Create", "a page"),
       ({ id: chatId }, { html, width = DEFAULT_WIDTH }) =>
@@ -50,11 +48,11 @@ export const makePageTools = Effect.gen(function* () {
     ),
     tool(
       "show_page",
-      "Show a page from create_page in the chat, where this call is. The user can use it right there or open it larger, so don't describe or repeat what's on it.",
+      "Show a page from create_page at this point in the chat. The user can use it right there or open it larger, so don't describe or repeat what's on it.",
       Schema.Struct({
         page: FileId.annotate({ description: "The page's ID." }),
         title: Schema.NonEmptyString.annotate({ description: "A short name, like “Pricing page”." }),
-        height: Height,
+        height: Schema.Int.annotate({ description: "The height create_page gave." }),
       }),
       (_chat, { title }) => Effect.succeed(phrase("Show", plain(title))),
       (chat, { page }) =>

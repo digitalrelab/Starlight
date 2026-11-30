@@ -1,6 +1,6 @@
 import { readFile } from "node:fs/promises";
 import type { CustomScheme, Protocol } from "electron";
-import { PAGE_SCHEME } from "#shared/pages.ts";
+import { PAGE_SANDBOX, PAGE_SCHEME } from "#shared/pages.ts";
 import { serveLocalFiles } from "./local-files.ts";
 import { locateFile } from "./locate-file.ts";
 import { PAGE_HEAD } from "./page-document.ts";
@@ -16,7 +16,7 @@ const HEADERS = {
     "font-src data:",
     "base-uri 'none'",
     "form-action 'none'",
-    "sandbox allow-scripts allow-forms",
+    `sandbox ${PAGE_SANDBOX}`,
   ].join("; "),
 };
 
