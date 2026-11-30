@@ -41,7 +41,7 @@ export const CopyPicker = ({ choice }: { readonly choice: CopyChoice }) => {
     <Menu.Root>
       <Menu.Trigger className={pickerTrigger}>
         <Icon icon={icon} size={14} />
-        <span>{label}</span>
+        <span className="truncate">{label}</span>
         <Icon icon={ArrowDown01Icon} size={14} className="text-subtlest" />
       </Menu.Trigger>
       <Menu.Popup>

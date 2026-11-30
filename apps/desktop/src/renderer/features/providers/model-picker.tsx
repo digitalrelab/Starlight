@@ -173,8 +173,8 @@ export const ModelPicker = ({ providers, choice, onChoose }: Props) => {
     >
       <PopoverTrigger className={pickerTrigger}>
         <Mark provider={provider.id} size={14} />
-        <span>{model.name}</span>
-        {effort ? <span className="text-subtlest">{effort.label}</span> : null}
+        <span className="truncate">{model.name}</span>
+        {effort ? <span className="truncate text-subtlest">{effort.label}</span> : null}
         <Icon icon={ArrowDown01Icon} size={14} className="text-subtlest" />
       </PopoverTrigger>
       <PopoverContent
