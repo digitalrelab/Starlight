@@ -1,6 +1,4 @@
-import { EASING, isStill } from "@starlight/ui";
-
-export const GLIDE_MS = 300;
+import { EASING, GLIDE_MS, isStill } from "@starlight/ui";
 
 export const glide = (element: HTMLElement, from: number, composite: CompositeOperation = "replace") => {
   if (isStill()) return;

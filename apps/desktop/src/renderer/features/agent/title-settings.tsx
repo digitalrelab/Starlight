@@ -27,7 +27,7 @@ export const TitleSettings = () => {
             onCheckedChange={(enabled) => setNaming({ ...naming, enabled })}
           />
         </Item.Root>
-        {naming.enabled && providers.length > 0 ? (
+        <Item.Reveal open={naming.enabled && providers.length > 0}>
           <Item.Root>
             <Item.Content>
               <Item.Title id="title-model">Model</Item.Title>
@@ -45,7 +45,7 @@ export const TitleSettings = () => {
               trigger={<Button intent="secondary" aria-describedby="title-model" />}
             />
           </Item.Root>
-        ) : null}
+        </Item.Reveal>
       </Item.List>
     </Item.Group>
   );
