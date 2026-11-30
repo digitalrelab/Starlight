@@ -1,19 +1,39 @@
 import { dropTargetForExternal } from "@atlaskit/pragmatic-drag-and-drop/adapter/drop-target-for-external";
 import { containsFiles } from "@atlaskit/pragmatic-drag-and-drop/utils/contains-files";
 import { getFiles } from "@atlaskit/pragmatic-drag-and-drop/utils/get-files";
-import { type RefObject, useEffect, useEffectEvent } from "react";
+import {
+  type ComponentProps,
+  createContext,
+  type RefObject,
+  use,
+  useEffect,
+  useEffectEvent,
+  useRef,
+} from "react";
 import { DROP_OVER } from "./drop-target.ts";
 
+const ZoneContext = createContext<RefObject<HTMLElement | null> | null>(null);
+
+export const FileDropZone = (props: Omit<ComponentProps<"div">, "ref">) => {
+  const zone = useRef<HTMLDivElement>(null);
+  return (
+    <ZoneContext value={zone}>
+      <div {...props} ref={zone} />
+    </ZoneContext>
+  );
+};
+
 export const useFileDrop = (
-  ref: RefObject<HTMLElement | null>,
+  outlined: RefObject<HTMLElement | null>,
   onDrop: (files: ReadonlyArray<File>) => void,
 ) => {
+  const zone = use(ZoneContext);
   const dropped = useEffectEvent(onDrop);
   useEffect(() => {
-    const element = ref.current;
+    const element = outlined.current;
     if (!element) return;
     return dropTargetForExternal({
-      element,
+      element: zone?.current ?? element,
       canDrop: containsFiles,
       onDragEnter: () => element.setAttribute(DROP_OVER, ""),
       onDragLeave: () => element.removeAttribute(DROP_OVER),
@@ -22,5 +42,5 @@ export const useFileDrop = (
         dropped(getFiles(drop));
       },
     });
-  }, [ref]);
+  }, [outlined, zone]);
 };
