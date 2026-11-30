@@ -1,5 +1,6 @@
 import { Context, Effect, Fiber, FiberSet, Layer, type Scope } from "effect";
 import type { AgentToolkit, AgentToolResult } from "#ports.ts";
+import { makeChatTools } from "./chat-tools.ts";
 import { makeCloudflareTools } from "./cloudflare-tools.ts";
 import { makeFileTools } from "./file-tools.ts";
 import { makeGitTools } from "./git-tools.ts";
@@ -22,6 +23,7 @@ export class AgentTools extends Context.Service<
       ]);
       const tools = [
         ...(yield* makeFileTools),
+        ...(yield* makeChatTools),
         ...(yield* makeGitTools),
         ...(yield* makeProcessTools),
         ...(yield* makeSecretTools),
