@@ -1,11 +1,12 @@
 import type { FileId, ImageState } from "@starlight/client";
-import { cn, Skeleton } from "@starlight/ui";
+import { cn } from "@starlight/ui";
 import { useState } from "react";
 import { embedSize } from "#renderer/features/viewer/embed-look.tsx";
 import { reveal } from "#renderer/lib/reveal.ts";
-import { BouncingDots, DOT_TILE } from "./bouncing-dots.tsx";
+import { DOT_TILE } from "./bouncing-dots.tsx";
 import { ChatImageActions } from "./chat-image-actions.tsx";
 import { IMAGE_UNAVAILABLE, type RenderImage, useChatImage } from "./chat-image.ts";
+import { LoadingPlaceholder } from "./loading-placeholder.tsx";
 
 const SQUARE = { width: 1, height: 1 };
 
@@ -28,14 +29,10 @@ const GeneratedImage = ({ chatId, projectId, state, onOpen }: Props) => {
         aria-label={state._tag === "Generating" ? "Generating image" : "Open image"}
         disabled={!url}
         onClick={() => imageId && onOpen(imageId)}
-        className="group/image relative overflow-hidden rounded-lg select-none focus-ring enabled:cursor-zoom-in"
+        className="group/loading relative overflow-hidden rounded-lg select-none focus-ring enabled:cursor-zoom-in"
         style={{ ...embedSize(dimensions ?? SQUARE), maxWidth: dimensions?.width }}
       >
-        {showsDots ? (
-          <BouncingDots className="absolute inset-0 size-full transition-opacity duration-900 group-has-data-loaded/image:opacity-0" />
-        ) : (
-          <Skeleton className="absolute inset-0 rounded-none group-has-data-loaded/image:hidden" />
-        )}
+        <LoadingPlaceholder showsDots={showsDots} />
         {url ? (
           <img
             src={url}

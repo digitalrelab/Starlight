@@ -1,15 +1,15 @@
 import { ChatId } from "@starlight/contracts";
 import { Effect, Layer } from "effect";
 import { Cleanups } from "./cleanups.ts";
-import { AgentProviderDrivers, ChatImageStore } from "./ports.ts";
+import { AgentProviderDrivers, ChatFileStore } from "./ports.ts";
 
 export const ChatCleanupsLive = Layer.effectDiscard(
   Effect.gen(function* () {
     const cleanups = yield* Cleanups;
-    const images = yield* ChatImageStore;
+    const files = yield* ChatFileStore;
     const drivers = yield* AgentProviderDrivers;
 
-    yield* cleanups.handle("chat-images", (id) => images.removeAll(ChatId.make(id)));
+    yield* cleanups.handle("chat-images", (id) => files.removeAll(ChatId.make(id)));
     yield* Effect.forEach(
       drivers,
       ([provider, { forget }]) => cleanups.handle(`${provider}-session`, forget),
