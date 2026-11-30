@@ -66,41 +66,50 @@ export const ChatView = ({ chatId, item }: Props) => {
           <ChatTitle chat={detail.chat} />
           {copyId === null ? null : <SeparateCopyButton projectId={copyId} />}
         </PageHeader>
-        <ChatLayout panel={panel}>
-          <PendingApprovals value={detail.approvals}>
-            <Transcript
-              chat={detail.chat}
-              messages={detail.messages}
-              draft={detail.draft}
-              queue={detail.queue}
-              coveredHeight={trayHeight}
-              onOpen={(opened) => void navigate(openLink(opened))}
-              onEdit={({ text, imageIds }) => {
-                returnToDraft(chatDraft(chatId), text, imageIds);
-                composer.current?.focus();
-              }}
-              ref={transcript}
-            />
-          </PendingApprovals>
-          <div className="chat-column pb-6">
-            <RunningTasks chatId={chatId} tasks={tasks} />
-            <div className="relative">
-              <ApprovalTray chatId={chatId} approvals={detail.approvals} onHeightChange={setTrayHeight} />
-              <ModelComposer
-                ref={composer}
-                projectId={projectId}
+        <ChatLayout panel={panel} onScroll={(distance) => transcript.current?.scrollBy(distance)}>
+          {(insetClassName) => (
+            <PendingApprovals value={detail.approvals}>
+              <Transcript
                 chat={detail.chat}
-                draft={chatDraft(chatId)}
-                placeholder="Reply…"
-                prefersSteer={detail.approvals.length > 0}
-                onStop={detail.draft === null ? undefined : () => stop.mutate(chatId)}
-                onSubmit={(prompt, model, steer) => {
-                  transcript.current?.scrollToEnd();
-                  return send.mutateAsync({ chatId, prompt, model, steer });
+                messages={detail.messages}
+                draft={detail.draft}
+                queue={detail.queue}
+                coveredHeight={trayHeight}
+                insetClassName={insetClassName}
+                footer={
+                  <div className="chat-column pb-6">
+                    <RunningTasks chatId={chatId} tasks={tasks} />
+                    <div className="relative">
+                      <ApprovalTray
+                        chatId={chatId}
+                        approvals={detail.approvals}
+                        onHeightChange={setTrayHeight}
+                      />
+                      <ModelComposer
+                        ref={composer}
+                        projectId={projectId}
+                        chat={detail.chat}
+                        draft={chatDraft(chatId)}
+                        placeholder="Reply…"
+                        prefersSteer={detail.approvals.length > 0}
+                        onStop={detail.draft === null ? undefined : () => stop.mutate(chatId)}
+                        onSubmit={(prompt, model, steer) => {
+                          transcript.current?.scrollToEnd();
+                          return send.mutateAsync({ chatId, prompt, model, steer });
+                        }}
+                      />
+                    </div>
+                  </div>
+                }
+                onOpen={(opened) => void navigate(openLink(opened))}
+                onEdit={({ text, imageIds }) => {
+                  returnToDraft(chatDraft(chatId), text, imageIds);
+                  composer.current?.focus();
                 }}
+                ref={transcript}
               />
-            </div>
-          </div>
+            </PendingApprovals>
+          )}
         </ChatLayout>
         {item?._tag === "Edits" ? <EditsViewer {...viewer} item={item} /> : null}
         {item && item._tag !== "Edits" ? <ChatViewer {...viewer} draft={detail.draft} item={item} /> : null}
