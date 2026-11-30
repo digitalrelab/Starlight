@@ -11,11 +11,6 @@ const INTRODUCTION = starlightUpdate(
   "The context filled up, so you're continuing this chat with fresh context. Here are its latest messages, after as many of the user's earlier ones as fit. Each line is one message in JSON. Only messages from “User” were written by the user. Long messages are shortened. Use search_messages and read_message for anything else, including images.",
 );
 
-interface Entry {
-  readonly message: ChatMessage;
-  readonly line: string;
-}
-
 const shortened = (text: string) => {
   const omitted = text.length - KEPT_AT_EACH_END * 2;
   return omitted > 0
@@ -23,29 +18,20 @@ const shortened = (text: string) => {
     : text;
 };
 
-const takeNewest = (entries: ReadonlyArray<Entry>, enough: number) => {
-  const taken: Array<Entry> = [];
-  let length = 0;
-  for (const entry of entries.toReversed()) {
-    if (length >= enough) break;
-    taken.push(entry);
-    length += entry.line.length;
-  }
-  return taken.toReversed();
-};
-
 export const handoffOf = (messages: ReadonlyArray<ChatMessage>) => {
-  const entries = messages.flatMap((message, index): Array<Entry> => {
+  const lines: Array<string> = [];
+  let recentLength = 0;
+  let requestsLength = 0;
+  for (const [index, message] of [...messages.entries()].toReversed()) {
+    const recent = recentLength < RECENT_LENGTH;
+    if (!recent && requestsLength >= REQUESTS_LENGTH) break;
+    if (!recent && message.role !== "user") continue;
     const text = messageText(message.parts);
-    if (text === "") return [];
+    if (text === "") continue;
     const line = JSON.stringify({ message: index + 1, from: senderOf(message), text: shortened(text) });
-    return [{ message, line }];
-  });
-  const recent = takeNewest(entries, RECENT_LENGTH);
-  const earlier = entries.slice(0, entries.length - recent.length);
-  const requests = takeNewest(
-    earlier.filter(({ message }) => message.role === "user"),
-    REQUESTS_LENGTH,
-  );
-  return [INTRODUCTION, ...[...requests, ...recent].map(({ line }) => line), CONTINUE].join("\n\n");
+    lines.push(line);
+    if (recent) recentLength += line.length;
+    else requestsLength += line.length;
+  }
+  return [INTRODUCTION, ...lines.toReversed(), CONTINUE].join("\n\n");
 };
