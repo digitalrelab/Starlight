@@ -1,6 +1,7 @@
 import { ArrowLeft01Icon } from "@hugeicons-pro/core-stroke-rounded";
+import { pausePlayback } from "@starlight/media-player";
 import { Button, Icon, Theater, useShortcuts } from "@starlight/ui";
-import { type ReactNode, useState } from "react";
+import { type ReactNode, useEffect, useState } from "react";
 import {
   INSPECTOR_SHORTCUT,
   InspectorToggle,
@@ -35,6 +36,7 @@ export const ViewerFrame = ({
   const { open } = usePanel(inspectorPanel);
   const [statusSlot, setStatusSlot] = useState<HTMLElement | null>(null);
   const inspected = open && inspector;
+  useEffect(pausePlayback, []);
   useShortcuts([
     { shortcut: PREVIOUS_SHORTCUT, run: pager?.onPrevious },
     { shortcut: NEXT_SHORTCUT, run: pager?.onNext },
