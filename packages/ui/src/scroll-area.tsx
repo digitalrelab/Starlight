@@ -24,10 +24,17 @@ export interface ScrollAreaProps extends Omit<ComponentProps<typeof BaseScrollAr
   readonly viewportClassName?: string;
   readonly contentClassName?: string;
   readonly contentRef?: Ref<HTMLDivElement>;
+  readonly observeContent?: boolean;
   readonly fade?: boolean;
   readonly fadeInset?: number;
   readonly footer?: ReactNode;
 }
+
+export const ScrollAreaContentObserver = () => (
+  <div className="pointer-events-none absolute inset-0">
+    <BaseScrollArea.Content className="size-full" />
+  </div>
+);
 
 export const ScrollArea = ({
   orientation = "vertical",
@@ -35,6 +42,7 @@ export const ScrollArea = ({
   viewportClassName,
   contentClassName,
   contentRef,
+  observeContent = true,
   fade = true,
   fadeInset,
   footer,
@@ -42,6 +50,7 @@ export const ScrollArea = ({
   ...props
 }: ScrollAreaProps) => {
   const axis = AXES[orientation];
+  const Content = observeContent ? BaseScrollArea.Content : "div";
   return (
     <BaseScrollArea.Root className={cn("relative flex min-h-0 flex-col", className)}>
       <BaseScrollArea.Viewport
@@ -51,9 +60,9 @@ export const ScrollArea = ({
         }
         {...props}
       >
-        <BaseScrollArea.Content ref={contentRef} className={contentClassName} style={axis.content}>
+        <Content ref={contentRef} className={contentClassName} style={axis.content}>
           {children}
-        </BaseScrollArea.Content>
+        </Content>
       </BaseScrollArea.Viewport>
       {footer}
       {axis.scrollbars.map((scrolled) => (

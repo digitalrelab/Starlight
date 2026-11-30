@@ -7,7 +7,7 @@ import {
   imagesIn,
 } from "@starlight/client";
 import type { RenderLink } from "@starlight/markdown";
-import { cn, ScrollArea } from "@starlight/ui";
+import { cn, ScrollArea, ScrollAreaContentObserver } from "@starlight/ui";
 import { elementScroll, observeElementRect, useVirtualizer, type Virtualizer } from "@tanstack/react-virtual";
 import {
   memo,
@@ -219,6 +219,7 @@ export const Transcript = ({
         className="flex-1"
         ref={viewport}
         contentClassName={insetClassName}
+        observeContent={false}
         footer={<div className={insetClassName}>{footer}</div>}
         onScroll={recordScrollTop}
       >
@@ -227,6 +228,7 @@ export const Transcript = ({
             className="relative mx-chat-gutter overflow-y-clip"
             style={{ height: virtualizer.getTotalSize() }}
           >
+            <ScrollAreaContentObserver />
             {virtualizer.getVirtualItems().map((row) => {
               const message = rows[row.index];
               if (!message) return null;
