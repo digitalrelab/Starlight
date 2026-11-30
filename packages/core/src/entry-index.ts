@@ -32,6 +32,8 @@ const unchanged = (stored: StoredEntry, entry: StoredEntry) =>
   stored.hidden === entry.hidden &&
   stored.ignored === entry.ignored;
 
+type Forget = (source: SourceId, ids: ReadonlyArray<EntryId>) => Effect.Effect<ReadonlyArray<FileId>>;
+
 export class EntryIndex extends Context.Service<
   EntryIndex,
   {
@@ -46,8 +48,9 @@ export class EntryIndex extends Context.Service<
       roots: ReadonlyArray<EntryId>,
     ) => Effect.Effect<Synced>;
     readonly findMoved: (driver: SourceDriver, from: EntryRef) => Effect.Effect<Option.Option<EntryId>>;
-    readonly whileMoving: <A, E, R>(move: Effect.Effect<A, E, R>) => Effect.Effect<A, E, R>;
-    readonly forget: (source: SourceId, ids: ReadonlyArray<EntryId>) => Effect.Effect<void>;
+    readonly exclusively: <A, E, R>(
+      change: (forget: Forget) => Effect.Effect<A, E, R>,
+    ) => Effect.Effect<A, E, R>;
     readonly roots: Effect.Effect<ReadonlyArray<EntryRef>>;
     readonly drop: (root: EntryRef, keep: ReadonlyArray<EntryId>) => Effect.Effect<void>;
     readonly changes: Stream.Stream<void>;
@@ -59,7 +62,7 @@ export class EntryIndex extends Context.Service<
       const facts = yield* FactStore;
       const rules = yield* IgnoreRules;
       const updates = yield* PubSub.sliding<void>(1);
-      const moving = yield* Semaphore.make(1);
+      const lock = yield* Semaphore.make(1);
 
       const childrenOf = (directory: EntryRef) =>
         Effect.map(
@@ -129,10 +132,11 @@ export class EntryIndex extends Context.Service<
 
       const forget = (source: SourceId, ids: ReadonlyArray<EntryId>, keep: ReadonlyArray<EntryId> = []) =>
         ids.length === 0
-          ? Effect.void
-          : store
-              .remove(source, ids, keep)
-              .pipe(Effect.flatMap(facts.remove), Effect.andThen(PubSub.publish(updates, undefined)));
+          ? Effect.succeed<ReadonlyArray<FileId>>([])
+          : store.remove(source, ids, keep).pipe(
+              Effect.tap(facts.remove),
+              Effect.tap(() => PubSub.publish(updates, undefined)),
+            );
 
       const anchor = (driver: SourceDriver, source: SourceId, trail: ReadonlyArray<SourceCrumb>) =>
         Effect.forEach(
@@ -154,7 +158,7 @@ export class EntryIndex extends Context.Service<
             rows.map((row) => row.id),
             keep,
           ),
-        );
+        ).pipe(Effect.asVoid);
 
       return EntryIndex.of({
         bind: Effect.fn("EntryIndex.bind")(function* ({ mount, driver, directory }, files) {
@@ -214,8 +218,7 @@ export class EntryIndex extends Context.Service<
           if (Option.isNone(moved) || !(yield* isStillAt(driver, moved.value))) return Option.none();
           return Option.some(moved.value.id);
         }),
-        whileMoving: (move) => moving.withPermit(move),
-        forget: (source, ids) => moving.withPermit(forget(source, ids)),
+        exclusively: (change) => lock.withPermit(change(forget)),
         roots: store.roots,
         drop,
         changes: Stream.fromPubSub(updates),

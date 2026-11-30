@@ -1,6 +1,8 @@
 import { Schema } from "effect";
 import { FileId } from "./ids.ts";
 
+export const CHAT_PAGE_WIDTH = 630;
+
 const MIN_PAGE_HEIGHT = 40;
 const MAX_PAGE_HEIGHT = 2000;
 

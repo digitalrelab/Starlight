@@ -1,5 +1,5 @@
 import { setTimeout } from "node:timers/promises";
-import { fitPageHeight, type PagePreview, PagePreviewFailed } from "@starlight/contracts";
+import { CHAT_PAGE_WIDTH, fitPageHeight, type PagePreview, PagePreviewFailed } from "@starlight/contracts";
 import { Effect, Semaphore } from "effect";
 import { BrowserWindow, type Session, session, type WebContents } from "electron";
 import { pageUrl } from "#shared/pages.ts";
@@ -16,9 +16,10 @@ const LOG_LIMIT = 20;
 const LOG_LENGTH = 500;
 const QUALITY = 90;
 const BACKDROP = ":root { background: var(--background); }";
-const FOLLOWS_FRAME =
-  "The page's height depends on the frame's height, so the frame would keep resizing. Let the content set the height, without vh units.";
 const TIMED_OUT = `The page took longer than ${TIME_LIMIT} to preview. Check for a loop that never ends.`;
+
+const followsFrame = (width: number) =>
+  `At ${width}px wide, the page's height depends on the frame's height, so the frame would keep resizing. Let the content set the height, without vh units.`;
 
 const openSession = async (key: Buffer) => {
   const pages = session.fromPartition(PARTITION);
@@ -29,10 +30,10 @@ const openSession = async (key: Buffer) => {
 
 const capture = async (contents: WebContents, token: string, width: number) => {
   const { debugger: devtools } = contents;
-  const measureAt = async (height: number): Promise<number> => {
+  const measureAt = async (frameWidth: number, frameHeight: number): Promise<number> => {
     await devtools.sendCommand("Emulation.setDeviceMetricsOverride", {
-      width,
-      height,
+      width: frameWidth,
+      height: frameHeight,
       deviceScaleFactor: 1,
       mobile: false,
     });
@@ -41,23 +42,30 @@ const capture = async (contents: WebContents, token: string, width: number) => {
     });
     return fitPageHeight(result.value);
   };
+  const fitAt = async (frameWidth: number) => {
+    const initial = await measureAt(frameWidth, INITIAL_HEIGHT);
+    const height = await measureAt(frameWidth, initial);
+    if (height !== initial) {
+      if ((await measureAt(frameWidth, INITIAL_HEIGHT)) === initial) {
+        throw new Error(followsFrame(frameWidth));
+      }
+      await measureAt(frameWidth, height);
+    }
+    return height;
+  };
   await contents.loadURL(pageUrl(token));
   await contents.insertCSS(BACKDROP, { cssOrigin: "user" });
   devtools.attach();
-  await measureAt(INITIAL_HEIGHT);
+  await measureAt(width, INITIAL_HEIGHT);
   await setTimeout(SETTLE_MS);
-  const initial = await measureAt(INITIAL_HEIGHT);
-  const height = await measureAt(initial);
-  if (height !== initial) {
-    if ((await measureAt(INITIAL_HEIGHT)) === initial) throw new Error(FOLLOWS_FRAME);
-    await measureAt(height);
-  }
+  const height = await fitAt(width);
   const { data } = await devtools.sendCommand("Page.captureScreenshot", {
     format: "webp",
     quality: QUALITY,
   });
   return {
     height,
+    chatHeight: width === CHAT_PAGE_WIDTH ? height : await fitAt(CHAT_PAGE_WIDTH),
     screenshot: { mediaType: "image/webp" as const, content: new Uint8Array(Buffer.from(data, "base64")) },
   };
 };

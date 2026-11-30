@@ -18,6 +18,7 @@ export type Rendition = typeof Rendition.Type;
 
 export const PagePreview = Schema.Struct({
   height: Schema.Number,
+  chatHeight: Schema.Number,
   logs: Schema.Array(Schema.String),
   screenshot: Schema.Struct({ mediaType: ChatImageType, content: Schema.Uint8Array }),
 });

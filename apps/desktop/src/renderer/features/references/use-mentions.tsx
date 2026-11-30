@@ -1,5 +1,5 @@
 import { BubbleChatIcon } from "@hugeicons-pro/core-stroke-rounded";
-import { type ReferenceMatch, referenceUrl } from "@starlight/client";
+import { groupMentions, type ReferenceMatch, referenceUrl } from "@starlight/client";
 import {
   type ActiveTrigger,
   insertLink,
@@ -91,7 +91,7 @@ export const useMentions = (
   }));
   const trigger = useTrigger(source);
   const links = referenceLinks(linkedProjectId);
-  const [chips] = useState(() => mentionChips(links.recognizes, grouped));
+  const [chips] = useState(() => mentionChips(links.recognizes, grouped ? groupMentions : undefined));
   const [extension] = useState(() => [trigger.extension, chips.extension]);
   return {
     extension,

@@ -4,7 +4,6 @@ import {
   autolinkUrl,
   CONTAINERS,
   decodeEntity,
-  groupLinks,
   inlineCodeOf,
   isLinkableUrl,
   linkPartsOf,
@@ -17,6 +16,7 @@ import {
 } from "@starlight/markdown-syntax";
 import { cn } from "cn";
 import { createElement, Fragment, memo, type ReactNode, useState } from "react";
+import type { GroupLinks } from "#link-groups.ts";
 import { CodeBlock } from "./code-block.tsx";
 import { ownLineImages } from "./embeds.ts";
 import { createIncrementalParser } from "./parse.ts";
@@ -30,6 +30,7 @@ export type RenderLink = (link: RenderedLink) => ReactNode | undefined;
 
 export interface LinkGroups {
   readonly recognizes: (url: string) => boolean;
+  readonly group: GroupLinks;
   readonly render: (links: ReadonlyArray<RenderedLink>) => ReactNode;
 }
 
@@ -127,7 +128,8 @@ const groupsIn = (node: SyntaxNode, source: Source, from: number, to: number) =>
       ? [{ from: child.from, to: child.to, node: child, target }]
       : [];
   });
-  return groupLinks(links, (start, end) => text.slice(start, end))
+  return linkGroups
+    .group(links, (start, end) => text.slice(start, end))
     .filter((group) => group.links.length > 1)
     .map((group) => ({
       ...group,
