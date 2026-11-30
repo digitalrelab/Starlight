@@ -12,7 +12,7 @@ export const ResultPicture = ({ picture: { ref, description } }: Props) => {
   const { data: opened, isPending } = useQuery(queries.openedFile(ref));
   if (isPending) return <div className="bg-neutral" style={embedSize(null)} />;
   if (!opened?.source) {
-    return <p className="p-4 text-base text-subtle">This picture isn’t available anymore</p>;
+    return <p className="p-4 text-subtle">This picture isn’t available anymore</p>;
   }
   const { style, content } = pictureLook(opened.entry, opened.source, description);
   return (

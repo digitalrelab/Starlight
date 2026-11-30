@@ -1,4 +1,4 @@
-import { entryName, fileKindOf, type ResultCheck, ResultIcon } from "@starlight/contracts";
+import { entryName, type EntryRef, fileKindOf, type ResultCheck, ResultIcon } from "@starlight/contracts";
 import { Effect, Schema } from "effect";
 import { Projects } from "#projects.ts";
 import type { RecordedCommand } from "#turn-record.ts";
@@ -6,11 +6,8 @@ import { phrase, refOfLink, text, tool, ToolFailed } from "./tool.ts";
 
 const OUTPUT_LIMIT = 4000;
 const MAX_OPTIONS = 3;
-const PAGE = /\.html?$/i;
-
-const VISUALS = ["page", "picture", "beforeAfter", "steps", "numbers"] as const;
-const MIN_ITEMS = 2;
 const MAX_ITEMS = 4;
+const VISUALS = ["page", "picture", "beforeAfter", "steps", "numbers"] as const;
 const CODE =
   /[`{}]|<\/?[a-z]|=>|\w\(\)|--\w|\w_\w|\w\.(?:[cm]?[jt]sx?|json|py|rb|go|rs|java|css|sh|ya?ml|sql|toml)\b/i;
 
@@ -22,8 +19,8 @@ const Words = (description: string, limit: number) =>
     ),
   ).annotate({ description });
 
-const several = (items: ReadonlyArray<unknown>) =>
-  (items.length >= MIN_ITEMS && items.length <= MAX_ITEMS) || `Include ${MIN_ITEMS} to ${MAX_ITEMS}`;
+const several = <A>(item: Schema.Codec<A, unknown>, limit: number) =>
+  Schema.Array(item).check(Schema.isMinLength(2), Schema.isMaxLength(limit));
 
 const Scene = Schema.Struct({
   icon: ResultIcon.annotate({
@@ -35,17 +32,15 @@ const Scene = Schema.Struct({
 
 const Question = Schema.Struct({
   text: Words("One short question.", 140),
-  options: Schema.Array(Words("A short answer, like “Keep them”.", 30)).check(
-    Schema.makeFilter(
-      (options) =>
-        (options.length > 1 && options.length <= MAX_OPTIONS && new Set(options).size === options.length) ||
-        `Expected 2 to ${MAX_OPTIONS} different options`,
-    ),
-  ),
+  options: several(Words("A short answer, like “Keep them”.", 30), MAX_OPTIONS).check(Schema.isUnique()),
 });
 
 const listed = (commands: ReadonlyArray<RecordedCommand>) =>
   commands.map(({ command }) => `- ${command}`).join("\n");
+
+const isPage = (ref: EntryRef) => /\.html?$/i.test(entryName(ref));
+
+const isImage = (ref: EntryRef) => fileKindOf(entryName(ref)) === "image";
 
 const tail = (output: string) => {
   const trimmed = output.trim();
@@ -85,24 +80,21 @@ export const makeResultTools = Effect.gen(function* () {
           }),
         ),
         steps: Schema.optionalKey(
-          Schema.Array(Scene).check(Schema.makeFilter(several)).annotate({
+          several(Scene, MAX_ITEMS).annotate({
             description: "What happens now, in order. Best for something new that takes a few steps.",
           }),
         ),
         numbers: Schema.optionalKey(
-          Schema.Array(
+          several(
             Schema.Struct({
               label: Words("What was measured, like “Before”.", 30),
-              value: Schema.Finite.check(
-                Schema.makeFilter((value) => value >= 0 || "Use a number that isn't negative"),
-              ),
+              value: Schema.Finite.check(Schema.isGreaterThanOrEqualTo(0)),
               unit: Words("The unit, like “seconds”. Use the same one for every number.", 20),
             }),
-          )
-            .check(Schema.makeFilter(several))
-            .annotate({
-              description: "Numbers you measured with your checks, in the same unit, with the oldest first.",
-            }),
+            MAX_ITEMS,
+          ).annotate({
+            description: "Numbers you measured with your checks, in the same unit, with the oldest first.",
+          }),
         ),
         checks: Schema.Array(
           Schema.Struct({
@@ -188,21 +180,19 @@ export const makeResultTools = Effect.gen(function* () {
               message: `These commands finished after your checks started, so they may have changed something:\n${listed(later)}\n\nRun your checks again, then share the result without running anything else.`,
             });
           }
-          const find = (link: string) =>
-            refOfLink(link, (path) => projects.resolvePath(workingProjectId, path));
-          const shownPage = page === undefined ? undefined : yield* find(page);
-          if (shownPage && !PAGE.test(shownPage.id))
-            return yield* new ToolFailed({ message: `Not an HTML file: ${page}` });
-          const shownPicture = picture && {
-            ref: yield* find(picture.link),
-            description: picture.description,
-          };
-          if (shownPicture && fileKindOf(entryName(shownPicture.ref)) !== "image")
-            return yield* new ToolFailed({ message: `Not an image: ${picture?.link}` });
+          const fileOf = (link: string, isExpected: (ref: EntryRef) => boolean, expected: string) =>
+            refOfLink(link, (path) => projects.resolvePath(workingProjectId, path)).pipe(
+              Effect.filterOrFail(isExpected, () => new ToolFailed({ message: `Not ${expected}: ${link}` })),
+            );
           record.share(stepId, {
             ...result,
-            ...(shownPage && { page: shownPage }),
-            ...(shownPicture && { picture: shownPicture }),
+            ...(page !== undefined && { page: yield* fileOf(page, isPage, "an HTML file") }),
+            ...(picture && {
+              picture: {
+                ref: yield* fileOf(picture.link, isImage, "an image"),
+                description: picture.description,
+              },
+            }),
             checks: proven,
           });
           return text("The user can see the result. End your reply here.");

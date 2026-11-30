@@ -1,4 +1,5 @@
 import type { SDKMessage } from "@anthropic-ai/claude-agent-sdk";
+import type { ToolResultBlockParam } from "@anthropic-ai/sdk/resources";
 import {
   type AgentTurnEvent,
   AgentTurnFailed,
@@ -41,13 +42,10 @@ const toStreamedEvent = (
   return undefined;
 };
 
-const outputOf = (content: unknown) => {
-  if (typeof content === "string") return content;
-  if (!Array.isArray(content)) return "";
-  return content
-    .flatMap((item: { readonly text?: unknown }) => (typeof item.text === "string" ? [item.text] : []))
-    .join("\n");
-};
+const outputOf = ({ content = "" }: ToolResultBlockParam) =>
+  typeof content === "string"
+    ? content
+    : content.flatMap((item) => (item.type === "text" ? [item.text] : [])).join("\n");
 
 const toEvents = (
   message: SessionMessage,
@@ -79,7 +77,7 @@ const toEvents = (
             if (block.type !== "tool_result") return [];
             const failed = block.is_error === true;
             const edits = failed ? [] : editsOf(message.tool_use_result);
-            const output = runsInBackground(message.tool_use_result) ? null : outputOf(block.content);
+            const output = runsInBackground(message.tool_use_result) ? null : outputOf(block);
             return [{ _tag: "ToolFinished", id: block.tool_use_id, failed, output, edits }];
           }),
     );

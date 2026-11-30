@@ -30,7 +30,7 @@ export const ResultIcon = Schema.Literals([
 export type ResultIcon = typeof ResultIcon.Type;
 
 export const ResultScene = Schema.Struct({
-  icon: Schema.optionalKey(ResultIcon),
+  icon: ResultIcon,
   title: Schema.String,
   detail: Schema.optionalKey(Schema.String),
 });

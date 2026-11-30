@@ -1,18 +1,24 @@
 import { Alert02Icon, Cancel01Icon, MinusSignIcon, Tick02Icon } from "@hugeicons-pro/core-stroke-rounded";
 import type { ChatResult, ResultCheck } from "@starlight/client";
 import { Button, cn, Collapsible, Icon } from "@starlight/ui";
-import { type ReactNode, useId } from "react";
+import { useId } from "react";
 import { formatCount } from "#renderer/lib/format.ts";
 import { ResultNumbers } from "./result-numbers.tsx";
 import { ResultPage } from "./result-page.tsx";
 import { ResultPicture } from "./result-picture.tsx";
-import { ResultScenes } from "./result-scene.tsx";
+import { ResultScenes } from "./result-scenes.tsx";
 import { useTranscriptPanel } from "./use-transcript-panel.ts";
 import { well } from "./well.ts";
 
-const Exhibit = ({ children }: { readonly children: ReactNode }) => (
-  <div className={cn(well, "mx-5 mb-4")}>{children}</div>
-);
+const visualOf = ({ page, picture, beforeAfter, steps, numbers }: ChatResult) => {
+  if (page) return <ResultPage page={page} />;
+  if (picture) return <ResultPicture picture={picture} />;
+  if (beforeAfter) {
+    return <ResultScenes scenes={[beforeAfter.before, beforeAfter.now]} labels={["Before", "Now"]} />;
+  }
+  if (steps) return <ResultScenes scenes={steps} />;
+  return numbers ? <ResultNumbers numbers={numbers} /> : null;
+};
 
 const ROW = "flex w-full items-start gap-2 px-2 py-1.5 text-left";
 const TOGGLE = cn(ROW, "rounded-md select-none focus-ring hover:bg-neutral-subtle-hovered");
@@ -109,8 +115,9 @@ interface Props {
 }
 
 export const ResultCard = ({ id, result, onAnswer }: Props) => {
-  const { title, page, picture, beforeAfter, steps, numbers, question } = result;
+  const { title, question } = result;
   const titleId = useId();
+  const visual = visualOf(result);
   return (
     <section
       aria-labelledby={titleId}
@@ -119,31 +126,7 @@ export const ResultCard = ({ id, result, onAnswer }: Props) => {
       <h2 id={titleId} className="px-5 pt-4 pb-3.5 font-medium text-balance wrap-anywhere select-text">
         {title}
       </h2>
-      {page ? (
-        <Exhibit>
-          <ResultPage page={page} />
-        </Exhibit>
-      ) : null}
-      {picture ? (
-        <Exhibit>
-          <ResultPicture picture={picture} />
-        </Exhibit>
-      ) : null}
-      {beforeAfter ? (
-        <Exhibit>
-          <ResultScenes scenes={[beforeAfter.before, beforeAfter.now]} labels={["Before", "Now"]} />
-        </Exhibit>
-      ) : null}
-      {steps?.length ? (
-        <Exhibit>
-          <ResultScenes scenes={steps} />
-        </Exhibit>
-      ) : null}
-      {numbers?.length ? (
-        <Exhibit>
-          <ResultNumbers numbers={numbers} />
-        </Exhibit>
-      ) : null}
+      {visual ? <div className={cn(well, "mx-5 mb-4")}>{visual}</div> : null}
       <Proof id={id} result={result} />
       {question ? (
         <div

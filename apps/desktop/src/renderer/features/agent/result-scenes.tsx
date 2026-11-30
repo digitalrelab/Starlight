@@ -64,24 +64,22 @@ const LOOKS: Readonly<Record<ResultIcon, Look>> = {
 
 interface SceneProps {
   readonly scene: ResultScene;
-  readonly label?: string;
+  readonly label: string | undefined;
 }
 
 const Scene = ({ scene: { icon, title, detail }, label }: SceneProps) => {
-  const look = icon && LOOKS[icon];
+  const look = LOOKS[icon];
   return (
     <div className="flex min-w-0 flex-col items-center gap-3 text-center wrap-anywhere">
       {label ? <span className="text-sm text-subtle">{label}</span> : null}
-      {look ? (
-        <span
-          className={cn(
-            "grid size-14 place-items-center rounded-xl border border-default bg-surface-raised shadow-xs",
-            look.color,
-          )}
-        >
-          <Icon icon={look.icon} size={SCENE_ICON_SIZE} />
-        </span>
-      ) : null}
+      <span
+        className={cn(
+          "grid size-14 place-items-center rounded-xl border border-default bg-surface-raised shadow-xs",
+          look.color,
+        )}
+      >
+        <Icon icon={look.icon} size={SCENE_ICON_SIZE} />
+      </span>
       <span className="flex flex-col gap-0.5">
         <span className="font-medium text-balance">{title}</span>
         {detail ? <span className="text-balance text-subtle">{detail}</span> : null}
@@ -110,7 +108,7 @@ export const ResultScenes = ({ scenes, labels }: Props) => (
             />
           ) : null}
           <div className="min-w-0 @md:flex-1 @md:basis-0">
-            <Scene scene={scene} {...(labels?.[index] && { label: labels[index] })} />
+            <Scene scene={scene} label={labels?.[index]} />
           </div>
         </li>
       ))}
