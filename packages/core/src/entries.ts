@@ -20,6 +20,7 @@ import {
   type TrashOutcome,
 } from "@starlight/contracts";
 import { Array as Arr, Context, type Duration, Effect, Layer, Stream } from "effect";
+import { addFile } from "./add-file.ts";
 import { Catalog } from "./catalog.ts";
 import { compareNames } from "./compare-names.ts";
 import { toEntry } from "./entry.ts";
@@ -74,6 +75,12 @@ export class Entries extends Context.Service<
       directory: EntryRef,
       name: string,
       kind: CreatableKind,
+    ) => Effect.Effect<EntryRef, NamingError, CurrentActor>;
+    readonly addFile: (
+      projectId: ProjectId,
+      directory: EntryRef,
+      name: string,
+      content: Uint8Array,
     ) => Effect.Effect<EntryRef, NamingError, CurrentActor>;
     readonly rename: (
       projectId: ProjectId,
@@ -183,6 +190,18 @@ export class Entries extends Context.Service<
           yield* audit.record({
             actor: yield* CurrentActor,
             action: kind === "file" ? "CreateFile" : "CreateDirectory",
+            target: JSON.stringify(ref),
+          });
+          return ref;
+        }),
+
+        addFile: Effect.fn("Entries.addFile")(function* (projectId, requested, name, content) {
+          if (!isValidName(name)) return yield* new InvalidName({ name });
+          const destination = yield* projects.locateDirectory(projectId, requested);
+          const ref = yield* addFile(destination, name, content);
+          yield* audit.record({
+            actor: yield* CurrentActor,
+            action: "AddFile",
             target: JSON.stringify(ref),
           });
           return ref;

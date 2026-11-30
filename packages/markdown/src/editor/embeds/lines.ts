@@ -2,24 +2,43 @@ import { syntaxTree } from "@codemirror/language";
 import {
   type EditorState,
   StateField,
-  type Text,
+  Text,
   type Transaction,
   type TransactionSpec,
 } from "@codemirror/state";
 import { EditorView } from "@codemirror/view";
+import type { EditorHandle, Placement } from "@starlight/editor";
 import { linkPartsOf } from "@starlight/markdown-syntax";
 import { type HostedLink, inlineLinkOf } from "#editor/hosted-links.ts";
 
 export const EMBED_OPENER = "![";
 
+const embedOf = (url: string) => `${EMBED_OPENER}](${url})`;
+
 export const insertEmbed = (from: number, to: number, url: string): TransactionSpec => {
-  const embed = `${EMBED_OPENER}](${url})`;
+  const embed = embedOf(url);
   return {
     changes: { from, to, insert: embed },
     selection: { anchor: from + embed.length },
     scrollIntoView: true,
   };
 };
+
+const belowLine: Placement = ({ doc }, at, text) => {
+  const line = doc.lineAt(at);
+  const isBlank = line.text.trim() === "";
+  const above = isBlank ? doc.line(Math.max(1, line.number - 1)) : line;
+  const breaks = Number(!isBlank) + Number(above.text.trim() !== "");
+  const from = isBlank ? line.from : line.to;
+  const insert = Text.of([...Array<string>(breaks).fill(""), ...text.split("\n")]);
+  return { from, to: line.to, insert, caret: from + insert.length };
+};
+
+export const insertEmbedsLater = (editor: EditorHandle, urls: Promise<ReadonlyArray<string>>) =>
+  editor.insertLater(
+    urls.then((ready) => ready.map(embedOf).join("\n")),
+    belowLine,
+  );
 
 interface Range {
   readonly from: number;
