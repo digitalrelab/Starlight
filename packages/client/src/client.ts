@@ -220,6 +220,10 @@ export const createClient = (ports: PortSources) => {
         host((c) => c.AllowGitSettings({ repositoryId, settings })),
       revokeSettings: (repositoryId: RepositoryId) => host((c) => c.RevokeGitSettings({ repositoryId })),
     },
+    pullRequests: {
+      list: (projectId: string) => host((c) => c.ListPullRequests({ projectId: id(projectId) })),
+      watch: (onChange: () => void) => watch("Pull requests", (c) => c.WatchPullRequests(), onChange),
+    },
     git: {
       status: () => host((c) => c.GetGitStatus()),
       install: () => host((c) => c.InstallGit()),

@@ -20,6 +20,7 @@ import { AppBadgeLive } from "./adapters/app-badge.ts";
 import { ChatImageStoreLive } from "./adapters/chat-images.ts";
 import { makeClaudeCodeDriver } from "./adapters/claude-code/index.ts";
 import { makeCodexDriver } from "./adapters/codex/index.ts";
+import { GitHubPullRequestsLive } from "./adapters/cli/github-pull-requests.ts";
 import { ClisLive } from "./adapters/cli/index.ts";
 import { CommandRunnerLive } from "./adapters/command-runner.ts";
 import { FileTokensLive } from "./adapters/file-tokens.ts";
@@ -106,6 +107,7 @@ const HostLive = CoreLive.pipe(
       ChatImageStoreLive(imagesDir),
       CommandRunnerLive,
       FileTokensLive(fileKey),
+      GitHubPullRequestsLive,
       PdfTextLive,
       SqliteLive(databasePath),
     ),
