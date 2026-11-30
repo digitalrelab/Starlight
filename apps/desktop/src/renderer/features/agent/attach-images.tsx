@@ -31,6 +31,7 @@ export const AttachImages = ({ className, onAttach }: Props) => {
         icon={ImageAdd02Icon}
         label="Add images"
         className={className}
+        onMouseDown={(event) => event.preventDefault()}
         onClick={() => input.current?.click()}
       />
     </>

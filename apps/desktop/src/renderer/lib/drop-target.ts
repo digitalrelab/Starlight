@@ -1,4 +1,4 @@
-export const OVER = "data-drop-over";
+export const DROP_OVER = "data-drop-over";
 
 export const dropTargetStyle = "data-drop-over:ring-2 data-drop-over:ring-selected data-drop-over:ring-inset";
 
