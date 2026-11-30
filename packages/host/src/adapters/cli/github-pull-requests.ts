@@ -1,4 +1,4 @@
-import { ObjectId, PullRequestsUnavailable } from "@starlight/contracts";
+import { ObjectId, type PullRequest, PullRequestsUnavailable } from "@starlight/contracts";
 import { PullRequestHost } from "@starlight/core";
 import { Array as Arr, Cache, Clock, Duration, Effect, Exit, Layer, Option, Schema } from "effect";
 import { completeOutput, output } from "#adapters/command.ts";
@@ -91,7 +91,7 @@ const requestFor = (owner: string, name: string, branches: ReadonlyArray<string>
   }).flatMap(([key, value]) => ["--raw-field", `${key}=${value}`]),
 ];
 
-const stateOf = ({ state, isDraft }: PullRequestNode) => {
+const stateOf = ({ state, isDraft }: PullRequestNode): PullRequest["state"] => {
   if (state === "MERGED") return "merged";
   if (state === "CLOSED") return "closed";
   return isDraft ? "draft" : "open";
