@@ -10,7 +10,7 @@ import {
 import { HistoryControls } from "#renderer/features/history/history-controls.tsx";
 import { PageHeaderHost } from "#renderer/features/shell/page-header.tsx";
 import { SidebarSlot } from "#renderer/features/shell/sidebar.tsx";
-import { SidebarResizer, sidebarWidthStyle } from "./sidebar-resizer.tsx";
+import { SidebarResizer } from "./sidebar-resizer.tsx";
 import { useSidebarWidth } from "./sidebar-width.ts";
 
 export const AppShell = ({ children }: { readonly children: ReactNode }) => {
@@ -19,8 +19,8 @@ export const AppShell = ({ children }: { readonly children: ReactNode }) => {
   const width = useSidebarWidth();
 
   return (
-    <div data-shell="" className="relative flex h-full" style={sidebarWidthStyle(width.size)}>
-      <aside id={sidebarId} className="flex w-(--sidebar-width) shrink-0 flex-col">
+    <div className="flex h-full">
+      <aside id={sidebarId} className="flex shrink-0 flex-col" style={{ width: width.size }}>
         <div className="flex h-titlebar shrink-0 items-center justify-end px-2 app-drag">
           <div className="flex items-center app-no-drag">
             <IconButton
@@ -42,7 +42,7 @@ export const AppShell = ({ children }: { readonly children: ReactNode }) => {
       <Card
         surface="panel"
         render={<main />}
-        className="my-2 mr-2 flex min-w-0 flex-1 flex-col overflow-hidden"
+        className="order-last my-2 mr-2 flex min-w-0 flex-1 flex-col overflow-hidden"
       >
         <PageHeaderHost leading={<HistoryControls />}>
           <SidebarSlot.Target value={sidebar}>{children}</SidebarSlot.Target>

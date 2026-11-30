@@ -1,9 +1,8 @@
 import { useStore } from "@starlight/store";
-import type { ResizeHandleProps } from "@starlight/ui";
-import { clamp } from "@starlight/ui";
+import { clamp, type Resizable } from "@starlight/ui";
 import { defineStored, json } from "#renderer/lib/storage.ts";
 
-type PaneWidth = Pick<ResizeHandleProps, "size" | "min" | "max" | "onResize" | "onReset">;
+type PaneWidth = Omit<Resizable, "label">;
 
 interface Bounds {
   readonly min: number;

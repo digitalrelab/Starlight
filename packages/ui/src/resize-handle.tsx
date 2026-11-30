@@ -67,21 +67,25 @@ export const useResize = (
   } as const;
 };
 
-export interface ResizeHandleProps extends Resizable {
+export interface ResizablePane extends Resizable {
   readonly controls: string;
 }
 
-export const ResizeHandle = ({ controls, ...resizable }: ResizeHandleProps) => {
+export const usePaneResize = ({ controls, ...resizable }: ResizablePane) => {
   const separator = useResize(resizable, (size) => {
     const pane = document.getElementById(controls);
     if (pane) pane.style.width = `${size}px`;
   });
+  return { ...separator, "aria-controls": controls };
+};
+
+export const ResizeHandle = (pane: ResizablePane) => {
+  const separator = usePaneResize(pane);
 
   return (
     <div className="relative w-2 shrink-0">
       <div
         {...separator}
-        aria-controls={controls}
         className="peer absolute inset-y-0 left-1/2 w-3 -translate-x-1/2 cursor-col-resize touch-none outline-none"
       />
       <div
