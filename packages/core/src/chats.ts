@@ -78,6 +78,7 @@ import { Cleanups } from "./cleanups.ts";
 import { keepRunning } from "./keep-running.ts";
 import { makeKeyedLimit } from "./keyed-limit.ts";
 import { Projects } from "./projects.ts";
+import { makeTurnRecord, type TurnRecord } from "./turn-record.ts";
 import { type TrackStep, Worktrees } from "./worktrees.ts";
 
 const BATCH_SIZE = 256;
@@ -132,6 +133,7 @@ const withUnsavedNotice = (reply: ChatMessage): ChatMessage => ({
 const changeOf = (
   event: Exclude<AgentTurnEvent, { readonly _tag: "SessionOpened" | "ImageGenerated" | "MessageReceived" }>,
   toolkit: AgentToolkit,
+  record: TurnRecord,
   titleOf: (action: AgentAction) => Effect.Effect<StepTitle>,
   keepEdits: (edits: ReadonlyArray<FileEdit>) => Effect.Effect<ReadonlyArray<EditedFile>>,
 ): Effect.Effect<DraftChange> => {
@@ -164,10 +166,12 @@ const changeOf = (
         title: webLookupTitle(event.lookup),
       });
     case "ToolFinished": {
-      const { edits, ...finished } = event;
+      const { edits, output: _output, ...finished } = event;
+      const result = event.failed ? undefined : record.resultOf(event.id);
+      const change = { ...finished, ...(result && { result }) };
       return edits.length === 0
-        ? Effect.succeed(finished)
-        : Effect.map(keepEdits(edits), (kept) => ({ ...finished, edits: kept }));
+        ? Effect.succeed(change)
+        : Effect.map(keepEdits(edits), (kept) => ({ ...change, edits: kept }));
     }
     case "ImageFailed":
       return Effect.succeed({
@@ -546,12 +550,14 @@ export class Chats extends Context.Service<
           }));
         });
         const received = new Set<string>();
+        const record = makeTurnRecord();
         return Effect.gen(function* () {
           const workspace = yield* workspaces.open(chat);
           const toolkit = yield* agentTools.forChat({
             id,
             workingProjectId,
             directory: Option.map(workspace, ({ directory }) => directory),
+            record,
           });
           const prompt = yield* contentOf(id, messages);
           const nextSteer = Effect.flatMap(Queue.take(steers), (message) =>
@@ -561,6 +567,7 @@ export class Chats extends Context.Service<
             Stream.tap((event) =>
               Effect.sync(() => {
                 if (event._tag === "MessageReceived") received.add(event.id);
+                record.observe(event);
               }),
             ),
             Stream.groupedWithin(BATCH_SIZE, BATCH_WINDOW),
@@ -577,7 +584,7 @@ export class Chats extends Context.Service<
                     yield* changeDraft(id, changes.splice(0));
                     yield* receive(id, event.id);
                   } else {
-                    appendChange(changes, yield* changeOf(event, toolkit, titleOf, keepEdits));
+                    appendChange(changes, yield* changeOf(event, toolkit, record, titleOf, keepEdits));
                   }
                 }
                 yield* changeDraft(id, changes);

@@ -22,6 +22,7 @@ import { Message } from "./message.tsx";
 import { QueuedMessageActions, QueuePaused, type ReturnedMessage } from "./queued-message.tsx";
 import { sentImageLinks, SentImages } from "./sent-image.tsx";
 import { SteerStatus } from "./steer-status.tsx";
+import { isResult } from "./step.ts";
 import { TranscriptToggle } from "./use-transcript-panel.ts";
 
 const ESTIMATED_MESSAGE_HEIGHT = 144;
@@ -51,6 +52,7 @@ interface RowProps {
   readonly retryable: boolean;
   readonly onOpen: (item: ChatItem) => void;
   readonly onEdit: (returned: ReturnedMessage) => void;
+  readonly onAnswer: ((answer: string) => void) | undefined;
 }
 
 const Row = memo(
@@ -66,6 +68,7 @@ const Row = memo(
     retryable,
     onOpen,
     onEdit,
+    onAnswer,
   }: RowProps) => {
     const openImage = (image: FileId) => onOpen({ _tag: "Image", image });
     const sent = {
@@ -84,6 +87,7 @@ const Row = memo(
           parts={message.parts}
           pending={pending}
           queued={queued}
+          onAnswer={onAnswer}
           actions={
             steering || steered ? (
               <SteerStatus received={steered} />
@@ -96,7 +100,7 @@ const Row = memo(
           renderEmbed={mediaEmbeds(workingProjectId)}
           renderImage={generatedImages(chatId, projectId, openImage)}
         />
-        {pending ? null : <EditedFiles message={message} onOpen={onOpen} />}
+        {pending || message.parts.some(isResult) ? null : <EditedFiles message={message} onOpen={onOpen} />}
         {retryable ? <RetrySetupButton chatId={chatId} /> : null}
       </>
     );
@@ -130,10 +134,21 @@ interface Props {
   readonly coveredHeight: number | null;
   readonly onOpen: (item: ChatItem) => void;
   readonly onEdit: (returned: ReturnedMessage) => void;
+  readonly onAnswer: ((answer: string) => void) | undefined;
   readonly ref: Ref<TranscriptHandle>;
 }
 
-export const Transcript = ({ chat, messages, draft, queue, coveredHeight, onOpen, onEdit, ref }: Props) => {
+export const Transcript = ({
+  chat,
+  messages,
+  draft,
+  queue,
+  coveredHeight,
+  onOpen,
+  onEdit,
+  onAnswer,
+  ref,
+}: Props) => {
   const viewport = useRef<HTMLDivElement>(null);
   const content = useRef<HTMLDivElement>(null);
   const scrollTop = useRef(0);
@@ -147,6 +162,7 @@ export const Transcript = ({ chat, messages, draft, queue, coveredHeight, onOpen
   const rows = [...sent, ...queue.messages];
   const steeringEnd = sent.length + queue.messages.filter(({ steering }) => steering).length;
   const lastId = sent.at(-1)?.id ?? null;
+  const answerable = draft === null && queue.messages.length === 0;
   const needsSetup = chat.workingProjectId === null && draft === null;
   const { held, hold } = useHold(lastId, draft === null);
   const [lastPlayedId, setLastPlayedId] = useState<string | null>(null);
@@ -234,6 +250,7 @@ export const Transcript = ({ chat, messages, draft, queue, coveredHeight, onOpen
                     retryable={needsSetup && message.id === lastId}
                     onOpen={onOpen}
                     onEdit={onEdit}
+                    onAnswer={answerable && message.id === lastId ? onAnswer : undefined}
                   />
                 </div>
               );

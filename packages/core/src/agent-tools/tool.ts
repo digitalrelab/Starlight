@@ -10,11 +10,13 @@ import {
 } from "@starlight/contracts";
 import { Data, Effect, type Option, Schema } from "effect";
 import type { AgentToolResult } from "#ports.ts";
+import type { TurnRecord } from "#turn-record.ts";
 
 export interface AgentChat {
   readonly id: ChatId;
   readonly workingProjectId: ProjectId;
   readonly directory: Option.Option<string>;
+  readonly record: TurnRecord;
 }
 
 export class ToolFailed extends Data.TaggedError("ToolFailed")<{ readonly message: string }> {}

@@ -41,6 +41,14 @@ const toStreamedEvent = (
   return undefined;
 };
 
+const outputOf = (content: unknown) => {
+  if (typeof content === "string") return content;
+  if (!Array.isArray(content)) return null;
+  return content
+    .flatMap((item: { readonly text?: unknown }) => (typeof item.text === "string" ? [item.text] : []))
+    .join("\n");
+};
+
 const toEvents = (
   message: SessionMessage,
   workspace: Option.Option<AgentWorkspace>,
@@ -71,7 +79,9 @@ const toEvents = (
             if (block.type !== "tool_result") return [];
             const failed = block.is_error === true;
             const edits = failed ? [] : editsOf(message.tool_use_result);
-            return [{ _tag: "ToolFinished", id: block.tool_use_id, failed, edits }];
+            return [
+              { _tag: "ToolFinished", id: block.tool_use_id, failed, output: outputOf(block.content), edits },
+            ];
           }),
     );
   }

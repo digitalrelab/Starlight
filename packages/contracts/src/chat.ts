@@ -4,6 +4,7 @@ import { AgentProviderId, ModelId } from "./agent.ts";
 import { SourceError, SourceUnavailable } from "./errors.ts";
 import { EntryRef, FileId, ProjectId } from "./ids.ts";
 import { withoutLinks } from "./without-links.ts";
+import { ChatResult } from "./result.ts";
 
 export const ChatId = Schema.String.pipe(Schema.brand("ChatId"));
 export type ChatId = typeof ChatId.Type;
@@ -120,6 +121,7 @@ export const MessagePart = Schema.Union([
     action: Schema.optionalKey(StepKind),
     status: Schema.Literals(["running", "done", "failed"]),
     edits: Schema.optionalKey(Schema.Array(EditedFile)),
+    result: Schema.optionalKey(ChatResult),
   }),
   Schema.TaggedStruct("Image", { id: Schema.String, state: ImageState }),
   Schema.TaggedStruct("Stopped", {}),
@@ -160,6 +162,7 @@ export const DraftChange = Schema.Union([
     failed: Schema.Boolean,
     title: Schema.optionalKey(StepTitle),
     edits: Schema.optionalKey(Schema.Array(EditedFile)),
+    result: Schema.optionalKey(ChatResult),
   }),
   Schema.TaggedStruct("ImageStarted", { id: Schema.String }),
   Schema.TaggedStruct("ImageFinished", { id: Schema.String, state: ImageState }),

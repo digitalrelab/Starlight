@@ -144,7 +144,7 @@ const Known = Schema.Union([
     item: Schema.Union([
       item("agentMessage", { text: Schema.String }),
       item("dynamicToolCall", { status: Schema.String, success: nullable(Schema.Boolean) }),
-      item("commandExecution", { status: Schema.String }),
+      item("commandExecution", { status: Schema.String, aggregatedOutput: nullable(Schema.String) }),
       item("fileChange", { status: Schema.String, changes: Schema.Array(FileChange) }),
       item("imageGeneration", {
         result: nullable(Schema.String),

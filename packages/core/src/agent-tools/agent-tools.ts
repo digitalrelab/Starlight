@@ -2,6 +2,7 @@ import { Context, Effect, Fiber, FiberSet, Layer, Option, type Scope } from "eff
 import type { AgentToolkit, AgentToolResult } from "#ports.ts";
 import { makeFileTools } from "./file-tools.ts";
 import { makeGitTools } from "./git-tools.ts";
+import { makeResultTools } from "./result-tools.ts";
 import { makeSecretTools } from "./secret-tools.ts";
 import { type AgentChat, phrase, text } from "./tool.ts";
 
@@ -11,7 +12,12 @@ export class AgentTools extends Context.Service<
 >()("@starlight/core/AgentTools") {
   static readonly layer = Layer.effect(AgentTools)(
     Effect.gen(function* () {
-      const tools = [...(yield* makeFileTools), ...(yield* makeGitTools), ...(yield* makeSecretTools)];
+      const tools = [
+        ...(yield* makeFileTools),
+        ...(yield* makeGitTools),
+        ...(yield* makeSecretTools),
+        ...(yield* makeResultTools),
+      ];
 
       const byName = new Map(tools.map((candidate) => [candidate.name, candidate]));
 

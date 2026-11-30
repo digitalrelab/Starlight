@@ -7,8 +7,9 @@ import { renderReference } from "#renderer/features/references/reference-link.ts
 import { Activity } from "./activity.tsx";
 import type { RenderImage } from "./chat-image.ts";
 import { textOf } from "./message-text.ts";
+import { ResultCard } from "./result-card.tsx";
 import { StepTimeline } from "./step-timeline.tsx";
-import { isRunning, isSetup, type Step } from "./step.ts";
+import { isResult, isRunning, isSetup, type ResultStep, type Step } from "./step.ts";
 import { Steps } from "./steps.tsx";
 import { TextPart, type TextRenderers } from "./text-part.tsx";
 import { thinking } from "./thinking.ts";
@@ -18,18 +19,23 @@ type Content = Exclude<MessagePart, Step>;
 
 type Block =
   | { readonly _tag: "Setup" | "Steps"; readonly start: number; readonly steps: Array<Step> }
+  | { readonly _tag: "Result"; readonly start: number; readonly step: ResultStep }
   | { readonly _tag: "Content"; readonly start: number; readonly part: Content };
 
 const blocksOf = (parts: ReadonlyArray<MessagePart>) => {
   const blocks: Array<Block> = [];
   parts.forEach((part, start) => {
+    if (isResult(part)) {
+      blocks.push({ _tag: "Result", start, step: part });
+      return;
+    }
     if (part._tag !== "Thinking" && part._tag !== "Tool") {
       blocks.push({ _tag: "Content", start, part });
       return;
     }
     const _tag = isSetup(part) ? "Setup" : "Steps";
     const last = blocks.at(-1);
-    if (last?._tag === _tag) last.steps.push(part);
+    if (last && "steps" in last && last._tag === _tag) last.steps.push(part);
     else blocks.push({ _tag, start, steps: [part] });
   });
   return blocks;
@@ -83,9 +89,10 @@ interface ReplyProps extends ReplyRenderers {
   readonly id: string;
   readonly parts: ReadonlyArray<MessagePart>;
   readonly pending: boolean;
+  readonly onAnswer: ((answer: string) => void) | undefined;
 }
 
-const Reply = ({ id, parts, pending, ...renderers }: ReplyProps) => {
+const Reply = ({ id, parts, pending, onAnswer, ...renderers }: ReplyProps) => {
   const showsThinking = useStore(thinking) === "show";
   const shown = showsThinking ? parts : parts.filter((part) => part._tag !== "Thinking");
   const blocks = blocksOf(shown);
@@ -113,6 +120,15 @@ const Reply = ({ id, parts, pending, ...renderers }: ReplyProps) => {
                 active={active}
                 anyRunning={anyRunning}
                 renderLink={renderers.renderLink}
+              />
+            );
+          case "Result":
+            return (
+              <ResultCard
+                key={block.start}
+                id={block.step.id}
+                result={block.step.result}
+                onAnswer={onAnswer}
               />
             );
           case "Content":
@@ -160,6 +176,7 @@ interface MessageProps extends Pick<ChatMessage, "id" | "role" | "parts">, Parti
   readonly queued?: boolean;
   readonly images?: ReactNode;
   readonly actions?: ReactNode;
+  readonly onAnswer?: ((answer: string) => void) | undefined;
 }
 
 export const Message = ({
@@ -170,11 +187,19 @@ export const Message = ({
   queued = false,
   images,
   actions,
+  onAnswer,
   renderLink = renderReference,
   ...renderers
 }: MessageProps) =>
   role === "user" ? (
     <Question parts={parts} queued={queued} images={images} actions={actions} renderLink={renderLink} />
   ) : (
-    <Reply id={id} parts={parts} pending={pending} renderLink={renderLink} {...renderers} />
+    <Reply
+      id={id}
+      parts={parts}
+      pending={pending}
+      onAnswer={onAnswer}
+      renderLink={renderLink}
+      {...renderers}
+    />
   );

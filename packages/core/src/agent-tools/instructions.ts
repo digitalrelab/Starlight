@@ -24,6 +24,9 @@ const GIT_COMMANDS =
 const SECRETS =
   "Never ask the user to put a password, token, key or other secret in the chat or a file. Run commands that need one with run_with_secrets. If you don't have that tool, ask the user to start a new chat.";
 
+const RESULTS =
+  "If you have share_result, use it to end your reply whenever you finish work that changed something, even if it didn't work. First run commands that show whether it works, not just ones that read files. Don't repeat the result in your reply or write anything after it. Don't use it when you only answered a question.";
+
 const SEPARATE_WORKTREE =
   "This chat has its own Git worktree and branch, separate from the user's copy of the project. Only change files and run commands in this chat's folders, never in the original repository or its other worktrees. The user's uncommitted changes and ignored files aren't here, so install any missing dependencies you need. Starlight can rename the branch early in the chat, so check its name before you use it.";
 
@@ -33,6 +36,6 @@ export const agentInstructionsFor = (workspace: Option.Option<AgentWorkspace>) =
     FILES,
     MEDIA,
     REPOSITORIES,
-    ...(Option.isSome(workspace) ? [EDITING, GIT_COMMANDS, SECRETS] : [READ_ONLY]),
+    ...(Option.isSome(workspace) ? [EDITING, RESULTS, GIT_COMMANDS, SECRETS] : [READ_ONLY]),
     ...(Option.exists(workspace, ({ separate }) => separate) ? [SEPARATE_WORKTREE] : []),
   ].join("\n\n");

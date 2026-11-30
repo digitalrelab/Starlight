@@ -625,6 +625,7 @@ export type AgentTurnEvent =
       readonly _tag: "ToolFinished";
       readonly id: string;
       readonly failed: boolean;
+      readonly output: string | null;
       readonly edits: ReadonlyArray<FileEdit>;
     }
   | { readonly _tag: "MessageReceived"; readonly id: string }

@@ -20,6 +20,11 @@ const KINDS = {
 
 export const kindOf = ({ action = "Read" }: ToolStep) => KINDS[action];
 
+export type ResultStep = ToolStep & { readonly result: NonNullable<ToolStep["result"]> };
+
+export const isResult = (part: MessagePart): part is ResultStep =>
+  part._tag === "Tool" && part.result !== undefined;
+
 export const isSetup = (part: MessagePart) => part._tag === "Tool" && part.action === "Setup";
 
 export const isRunning = (part: MessagePart): part is ToolStep & { readonly status: "running" } =>
