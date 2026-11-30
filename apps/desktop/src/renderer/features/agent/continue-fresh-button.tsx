@@ -1,28 +1,16 @@
-import { Button } from "@starlight/ui";
+import { Button, type ButtonProps } from "@starlight/ui";
 import { useMutation } from "@tanstack/react-query";
-import type { ReactNode } from "react";
 import { useStarlight } from "#renderer/lib/context.ts";
 
-interface Props {
+interface Props extends Pick<ButtonProps, "className" | "children"> {
   readonly chatId: string;
-  readonly className?: string;
-  readonly children: ReactNode;
 }
 
-export const ContinueFreshButton = ({ chatId, className = "", children }: Props) => {
+export const ContinueFreshButton = ({ chatId, ...props }: Props) => {
   const { mutations } = useStarlight();
   const { mutate: continueFresh, isPending } = useMutation({
     ...mutations.continueFresh(),
     meta: { failure: "Couldn’t continue with fresh context" },
   });
-  return (
-    <Button
-      intent="secondary"
-      disabled={isPending}
-      className={className}
-      onClick={() => continueFresh(chatId)}
-    >
-      {children}
-    </Button>
-  );
+  return <Button {...props} intent="secondary" disabled={isPending} onClick={() => continueFresh(chatId)} />;
 };

@@ -23,9 +23,15 @@ const shortened = (text: string) => {
     : text;
 };
 
-const takeNewest = (entries: ReadonlyArray<Entry>, limit: number) => {
+const takeNewest = (entries: ReadonlyArray<Entry>, enough: number) => {
+  const taken: Array<Entry> = [];
   let length = 0;
-  return entries.slice(entries.findLastIndex(({ line }) => (length += line.length) > limit) + 1);
+  for (const entry of entries.toReversed()) {
+    if (length >= enough) break;
+    taken.push(entry);
+    length += entry.line.length;
+  }
+  return taken.toReversed();
 };
 
 export const handoffOf = (messages: ReadonlyArray<ChatMessage>) => {

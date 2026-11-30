@@ -781,9 +781,11 @@ export class Chats extends Context.Service<
         const stored = yield* find(id);
         const { provider, model, effort } = stored.chat;
         if (model === null || Option.isNone(stored.session)) return;
+        const messages = yield* store.messages(id);
+        if (findContextFull(messages)) return;
         const choice: ModelChoice = { provider, model, effort };
         const driver = yield* driverFor(choice);
-        const updates = undeliveredUpdates(yield* store.messages(id));
+        const updates = undeliveredUpdates(messages);
         if (updates.length === 0 || !automaticReplies.claim(id, causes)) return;
         const actor = { _tag: "Agent", id: provider } as const;
         yield* startTurn(

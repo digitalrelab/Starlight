@@ -15,7 +15,7 @@ export const FreshContext = ({ id, status }: Props) =>
     <Activity look={LOOK} />
   ) : (
     <ContextMarker id={id} look={LOOK} title="Continued with fresh context">
-      You can still see the whole chat. The agent started again with its latest messages and your earlier ones
-      that fit. It can look up the rest. This didn’t change your files.
+      You can still see the whole chat. The agent started again with the latest messages and as many of your
+      earlier ones as fit, and can look up the rest. This didn’t change your files.
     </ContextMarker>
   );

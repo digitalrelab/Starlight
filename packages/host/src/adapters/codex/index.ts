@@ -296,8 +296,6 @@ export const makeCodexDriver = (workingDirectory: string): AgentProviderDriver =
           const fail = (message: string, contextFull = false) =>
             Queue.failCauseUnsafe(queue, Cause.fail(new AgentTurnFailed({ message, contextFull })));
 
-          const failWith = (cause: unknown) => fail(asError(cause).message);
-
           const startTurn = (input: ReadonlyArray<AgentContent>) => {
             starting = connection.server
               .request("turn/start", {
@@ -391,7 +389,7 @@ export const makeCodexDriver = (workingDirectory: string): AgentProviderDriver =
                 if (noticeOverflow(turn.error)) return compact();
                 if (turn.status === "completed" && recovery === "compacted") {
                   recovery = "done";
-                  startTurn(continuationOf(request)).catch(failWith);
+                  startTurn(continuationOf(request)).catch((cause) => fail(asError(cause).message));
                   return;
                 }
                 finished = true;
