@@ -10,7 +10,7 @@ import { fetchOk } from "#adapters/http.ts";
 import { parseVersion } from "#adapters/version.ts";
 import { makeCli } from "./make-cli.ts";
 
-const HOST = "github.com";
+export const HOST = "github.com";
 const DEVICE_URL = `https://${HOST}/login/device`;
 const RELEASES = `https://${HOST}/cli/cli/releases`;
 const DEVICE_CODE = /one-time code: (\S+)\s/;
@@ -20,7 +20,7 @@ const GET_LOGIN = ["api", "user", "--hostname", HOST, "--include", "--jq", ".log
 const UNAUTHORIZED = /^HTTP\/\S+ 401\b/;
 const LOGIN = /^HTTP\/\S+ 200\b[^]*\n\r?\n(\S+)$/;
 
-const findExecutable = findCommand("gh", [`${HOME_BIN}/gh`]);
+export const findExecutable = findCommand("gh", [`${HOME_BIN}/gh`]);
 
 const SIGNED_OUT: CliStatus = { _tag: "SignedOut" };
 const UNREACHABLE: CliStatus = {
@@ -29,6 +29,8 @@ const UNREACHABLE: CliStatus = {
   canSignIn: false,
 };
 
+export const needsSignIn = (error: object) => "code" in error && error.code === SIGN_IN_REQUIRED;
+
 const status: Effect.Effect<CliStatus> = Effect.gen(function* () {
   const executable = yield* findExecutable;
   if (Option.isNone(executable)) return { _tag: "NotInstalled" } as const;
@@ -36,11 +38,7 @@ const status: Effect.Effect<CliStatus> = Effect.gen(function* () {
   if (UNAUTHORIZED.test(response)) return SIGNED_OUT;
   const account = LOGIN.exec(response)?.[1];
   return account === undefined ? UNREACHABLE : ({ _tag: "Ready", account } as const);
-}).pipe(
-  Effect.catch((error) =>
-    Effect.succeed("code" in error && error.code === SIGN_IN_REQUIRED ? SIGNED_OUT : UNREACHABLE),
-  ),
-);
+}).pipe(Effect.catch((error) => Effect.succeed(needsSignIn(error) ? SIGNED_OUT : UNREACHABLE)));
 
 const download = <A>(task: (signal: AbortSignal) => Promise<A>) =>
   Effect.mapError(

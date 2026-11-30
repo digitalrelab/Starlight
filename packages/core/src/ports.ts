@@ -58,6 +58,9 @@ import type {
   SearchQuery,
   UsagePeak,
   ValueQuery,
+  PullRequest,
+  PullRequestNotice,
+  PullRequestsUnavailable,
 } from "@starlight/contracts";
 import { FileVersion } from "@starlight/contracts";
 import {
@@ -234,12 +237,36 @@ export interface ProjectCopy extends Worktree {
   readonly projectId: ProjectId;
 }
 
+export interface FoundPullRequest extends Omit<PullRequest, "notice"> {
+  readonly notices: ReadonlyArray<PullRequestNotice>;
+  readonly commits: ReadonlyArray<string>;
+}
+
+export class PullRequestHost extends Context.Service<
+  PullRequestHost,
+  {
+    readonly find: (
+      remoteUrl: string,
+      branches: ReadonlyArray<string>,
+    ) => Effect.Effect<ReadonlyArray<FoundPullRequest>, PullRequestsUnavailable>;
+  }
+>()("@starlight/core/PullRequestHost") {}
+
 export interface RepositoryDriver {
   readonly find: (
     directory: EntryId,
     accepts: (root: EntryId) => boolean,
   ) => Effect.Effect<Option.Option<LocatedRepository>>;
   readonly head: (repository: LocatedRepository) => Effect.Effect<RepositoryHead | null>;
+  readonly remoteUrl: (
+    repository: LocatedRepository,
+    allowed: ReadonlyArray<GitSetting>,
+  ) => Effect.Effect<string, GitError>;
+  readonly branchTips: (
+    repository: LocatedRepository,
+    allowed: ReadonlyArray<GitSetting>,
+    branches: ReadonlyArray<string>,
+  ) => Effect.Effect<ReadonlyMap<string, string>, GitError>;
   readonly changes: (
     repository: LocatedRepository,
     allowed: ReadonlyArray<GitSetting>,

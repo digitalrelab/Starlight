@@ -1,5 +1,5 @@
 import { CheckmarkCircle02Icon, Delete02Icon } from "@hugeicons-pro/core-stroke-rounded";
-import type { ChatSummary } from "@starlight/client";
+import type { ChatSummary, PullRequest } from "@starlight/client";
 import { isEditable, Menu, NavHeading } from "@starlight/ui";
 import { useRouter } from "@tanstack/react-router";
 import { type KeyboardEvent, memo, useEffect, useLayoutEffect, useState } from "react";
@@ -27,13 +27,15 @@ interface ChatRowProps extends RowSelectionOptions {
   readonly chat: ChatSummary;
   readonly age: string;
   readonly repositoryName: string | undefined;
+  readonly pullRequest: PullRequest | undefined;
 }
 
-const ChatRow = memo(({ chat, age, repositoryName, ...options }: ChatRowProps) => (
+const ChatRow = memo(({ chat, age, repositoryName, pullRequest, ...options }: ChatRowProps) => (
   <ChatItem
     chat={chat}
     age={age}
     repositoryName={repositoryName}
+    pullRequest={pullRequest}
     rowSelection={useRowSelection(chat.id, options)}
   />
 ));
@@ -46,6 +48,9 @@ interface DraftRowProps extends RowSelectionOptions {
 const DraftRow = memo(({ draft, detailed, ...options }: DraftRowProps) => (
   <DraftChatItem draft={draft} detailed={detailed} rowSelection={useRowSelection(draft.id, options)} />
 ));
+
+const pullRequestOf = ({ head }: ChatSummary, pullRequests: ReadonlyArray<PullRequest>) =>
+  head?._tag === "Branch" ? pullRequests.find(({ branch }) => branch === head.name) : undefined;
 
 const useStableActions = (actions: RowActions): RowActions => {
   const latest = useLatest(actions);
@@ -60,9 +65,10 @@ interface Props {
   readonly viewport: HTMLElement | null;
   readonly items: ReadonlyArray<ChatListItem>;
   readonly repositoryName: string | undefined;
+  readonly pullRequests: ReadonlyArray<PullRequest>;
 }
 
-export const ChatList = ({ viewport, items: latest, repositoryName }: Props) => {
+export const ChatList = ({ viewport, items: latest, repositoryName, pullRequests }: Props) => {
   const detailed = repositoryName !== undefined;
   const [selection] = useState(createSelection);
   const { items, onPointerOver } = useHeldOrder(latest, selection);
@@ -141,6 +147,7 @@ export const ChatList = ({ viewport, items: latest, repositoryName }: Props) => 
               chat={item.chat}
               age={formatAge(now - item.chat.updatedAt)}
               repositoryName={repositoryName}
+              pullRequest={pullRequestOf(item.chat, pullRequests)}
               {...options}
             />
           ) : (
