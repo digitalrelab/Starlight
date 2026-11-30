@@ -44,7 +44,7 @@ const destinationAt = (state: EditorState, pos: number, side: -1 | 1) => {
 
 const pointedDestination = (view: EditorView, { target, clientX: x, clientY: y }: MouseEvent) => {
   if (isOnEmbedControls(target)) return undefined;
-  const hosted = target instanceof Element && hostedLinkAt(view.state, target);
+  const hosted = hostedLinkAt(view.state, target);
   if (hosted) return hosted.url;
   const hit = view.posAndSideAtCoords({ x, y });
   const caret = hit && view.coordsAtPos(hit.pos, hit.assoc);
@@ -56,10 +56,8 @@ const pointedDestination = (view: EditorView, { target, clientX: x, clientY: y }
 const followed = (view: EditorView, event: MouseEvent) =>
   event.button === 0 && modified(event) ? pointedDestination(view, event) : undefined;
 
-const focusedDestination = (view: EditorView, { target }: KeyboardEvent) => {
-  const hosted = target instanceof Element && hostedLinkAt(view.state, target);
-  return (hosted || selectedLinkOf(view))?.url;
-};
+const focusedDestination = (view: EditorView, { target }: KeyboardEvent) =>
+  (hostedLinkAt(view.state, target) ?? selectedLinkOf(view))?.url;
 
 export const followingLinks = (follow: (url: string) => void) =>
   ViewPlugin.define((view) => {

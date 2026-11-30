@@ -21,11 +21,11 @@ const linkHosts = Facet.define<LinkHosts>();
 
 export const selectedLinks = Facet.define<(view: EditorView) => HostedLink | undefined>();
 
-export const hostedLinkAt = (state: EditorState, target: Element) =>
+export const hostedLinkAt = (state: EditorState, target: EventTarget | null) =>
   state
     .facet(linkHosts)
     .flatMap((hosts) => hosts.get())
-    .find(({ element }) => element.contains(target))?.link;
+    .find(({ element }) => target instanceof Node && element.contains(target))?.link;
 
 export const selectedLinkOf = (view: EditorView) =>
   view.state
