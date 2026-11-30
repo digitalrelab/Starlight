@@ -66,7 +66,7 @@ interface RowProps {
   readonly steering: boolean;
   readonly steered: boolean;
   readonly retryable: boolean;
-  readonly continuable: boolean;
+  readonly continuesFresh: boolean;
   readonly interrupted: boolean;
   readonly onOpen: (item: ChatItem) => void;
   readonly onEdit: (returned: ReturnedMessage) => void;
@@ -83,7 +83,7 @@ const Row = memo(
     steering,
     steered,
     retryable,
-    continuable,
+    continuesFresh,
     interrupted,
     onOpen,
     onEdit,
@@ -124,7 +124,7 @@ const Row = memo(
         />
         {pending ? null : <EditedFiles message={message} onOpen={onOpen} />}
         {retryable ? <RetrySetupButton chatId={chatId} /> : null}
-        {continuable ? (
+        {continuesFresh ? (
           <ContinueFreshButton chatId={chatId} className="self-start">
             Continue with fresh context
           </ContinueFreshButton>
@@ -293,7 +293,7 @@ export const Transcript = ({
                     steering={queued && row.index < steeringEnd}
                     steered={draft?.steeredIds.includes(message.id) ?? false}
                     retryable={needsSetup && message.id === lastId}
-                    continuable={!offersFresh && message.id === fullAt}
+                    continuesFresh={!offersFresh && message.id === fullAt}
                     interrupted={message.id === interruptedAt}
                     onOpen={onOpen}
                     onEdit={onEdit}

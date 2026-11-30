@@ -3,26 +3,25 @@ import { toasts } from "@starlight/ui";
 import { useMutation, useQuery } from "@tanstack/react-query";
 import { useEffect, useState } from "react";
 import { useStarlight } from "#renderer/lib/context.ts";
+import { departureProgress, WAITING_FOR_OK } from "#shared/departure-text.ts";
 
 const TOAST_ID = "departure";
 const TICK_MS = 250;
 
-const VERBS: Record<DepartureAction, string> = { restart: "Restarting", quit: "Quitting" };
-
 const secondsUntil = (time: number) => Math.max(0, Math.ceil((time - Date.now()) / 1000));
 
 interface CountdownProps {
-  readonly verb: string;
+  readonly action: DepartureAction;
   readonly leavesAt: number;
 }
 
-const Countdown = ({ verb, leavesAt }: CountdownProps) => {
+const Countdown = ({ action, leavesAt }: CountdownProps) => {
   const [seconds, setSeconds] = useState(() => secondsUntil(leavesAt));
   useEffect(() => {
     const timer = setInterval(() => setSeconds(secondsUntil(leavesAt)), TICK_MS);
     return () => clearInterval(timer);
   }, [leavesAt]);
-  return <span className="tabular-nums">{seconds > 0 ? `${verb} in ${seconds}s` : `${verb}…`}</span>;
+  return <span className="tabular-nums">{departureProgress(action, seconds)}</span>;
 };
 
 export const useDepartureToast = () => {
@@ -35,17 +34,16 @@ export const useDepartureToast = () => {
 
   useEffect(() => {
     if (!action || (action === "restart" && leavesAt === null)) return toasts.close(TOAST_ID);
-    const verb = VERBS[action];
     toasts.add({
       id: TOAST_ID,
       timeout: 0,
       title:
         leavesAt === null ? (
-          `${verb} when done`
+          departureProgress(action, null)
         ) : (
-          <Countdown key={leavesAt} verb={verb} leavesAt={leavesAt} />
+          <Countdown key={leavesAt} action={action} leavesAt={leavesAt} />
         ),
-      description: leavesAt === null && waiting ? "Waiting for your answer" : undefined,
+      description: leavesAt === null && waiting ? WAITING_FOR_OK : undefined,
       actionProps: { children: "Cancel", onClick: () => cancel() },
     });
   }, [action, leavesAt, waiting, cancel]);

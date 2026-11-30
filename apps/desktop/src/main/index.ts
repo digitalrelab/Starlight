@@ -34,7 +34,7 @@ const main = async () => {
   const host = superviseHost(
     { STARLIGHT_FILE_KEY: fileKey.toString("hex") },
     (port) => serveDesktop(port, fileKey, renditions, previewPage),
-    (activity) => departure.update(activity),
+    (activity) => departure.setActivity(activity),
     () => {
       for (const window of appWindows) window.webContents.reload();
     },

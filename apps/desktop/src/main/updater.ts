@@ -108,9 +108,7 @@ export const startUpdater = (onInstallFailed: () => void) => {
         if (current().update?.status === "downloading") fail("download", error);
       });
     },
-    install: () => {
-      if (isReady()) electronUpdater.autoUpdater.quitAndInstall();
-    },
+    install: () => electronUpdater.autoUpdater.quitAndInstall(),
     changes: (since: string) => loadChanges(installed, since),
   };
 };

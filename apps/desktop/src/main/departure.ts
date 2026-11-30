@@ -69,7 +69,7 @@ export const createDeparture = (host: Host, updater: Updater, reopen: () => void
       phase = "staying";
       return stay();
     }
-    await host.shutDown(action === "restart").catch(console.error);
+    await host.shutDown(action === "restart");
     phase = "left";
     if (action === "quit") app.quit();
     else if (updater.isReady()) updater.install();
@@ -88,7 +88,7 @@ export const createDeparture = (host: Host, updater: Updater, reopen: () => void
     const activity = await host.holdWork();
     if (current().departure?.action !== action) return;
     if (!isBusy(activity)) return leave(action);
-    update(activity);
+    setActivity(activity);
   };
 
   const leaveWhenIdle = (action: DepartureAction) => {
@@ -97,7 +97,7 @@ export const createDeparture = (host: Host, updater: Updater, reopen: () => void
     return leaveIfIdle(action);
   };
 
-  const update = (activity: Activity) => {
+  const setActivity = (activity: Activity) => {
     patch({ activity });
     const { departure } = current();
     if (!departure || phase !== "staying") return;
@@ -137,7 +137,7 @@ export const createDeparture = (host: Host, updater: Updater, reopen: () => void
 
   return {
     state: SubscriptionRef.changes(state),
-    update,
+    setActivity,
     isLeaving: () => phase !== "staying",
     restart: (wait: boolean) => {
       if (phase !== "staying" || !updater.isReady()) return;

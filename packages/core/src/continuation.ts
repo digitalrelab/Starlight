@@ -1,3 +1,4 @@
+import type { ChatMessage } from "@starlight/contracts";
 import type { AgentContent } from "./ports.ts";
 import { starlightUpdate } from "./starlight-update.ts";
 
@@ -12,6 +13,12 @@ export const CONTINUE = starlightUpdate(
 export const INTERRUPTED = starlightUpdate(
   "Starlight closed before you finished replying, and the user has asked you to continue. Anything you'd started, like a command or an edit, may have finished, partly finished or never run. Check before you repeat any of it, then continue from there.",
 );
+
+const isAnswer = ({ role, parts }: ChatMessage) =>
+  role === "assistant" && parts.some(({ _tag }) => _tag !== "ProcessEnded" && _tag !== "Interrupted");
+
+export const unansweredPrompts = (messages: ReadonlyArray<ChatMessage>) =>
+  messages.slice(messages.findLastIndex(isAnswer) + 1).filter(({ role }) => role === "user");
 
 export const continuationOf = (request: ReadonlyArray<AgentContent>): ReadonlyArray<AgentContent> => [
   { _tag: "Text", text: COMPACTED },

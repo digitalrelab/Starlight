@@ -2,7 +2,7 @@ import { isBusy } from "@starlight/client";
 import { ActionProgress, Button } from "@starlight/ui";
 import { useMutation, useQuery } from "@tanstack/react-query";
 import { useStarlight } from "#renderer/lib/context.ts";
-import { serversStop } from "#shared/departure-text.ts";
+import { departureProgress, serversStop, WAITING_FOR_OK } from "#shared/departure-text.ts";
 import { askWhenToRestart } from "./restart-dialog.tsx";
 
 export const RestartAction = () => {
@@ -17,7 +17,7 @@ export const RestartAction = () => {
     return (
       <div className="flex items-center gap-1">
         <ActionProgress>
-          {activity.waiting > 0 ? "Waiting for your answer" : "Restarting when done"}
+          {activity.waiting > 0 ? WAITING_FOR_OK : departureProgress("restart", null)}
         </ActionProgress>
         <Button onClick={() => cancel.mutate()}>Cancel</Button>
       </div>

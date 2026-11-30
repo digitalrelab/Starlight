@@ -1,6 +1,6 @@
 import type { IconSvgElement } from "@hugeicons/react";
-import { ArrowLeft01Icon } from "@hugeicons-pro/core-stroke-rounded";
 import { Dialog } from "@base-ui/react";
+import { DialogCancel } from "./dialog-cancel.tsx";
 import { dialogRow, dialogRows } from "./dialog.ts";
 import { Icon } from "./icon.tsx";
 import { Prompt, type PromptProps } from "./prompt.tsx";
@@ -29,10 +29,7 @@ export const ChoiceDialog = ({ open, onOpenChange, title, message, choices }: Ch
           {label}
         </Dialog.Close>
       ))}
-      <Dialog.Close className={dialogRow}>
-        <Icon icon={ArrowLeft01Icon} className="text-subtle" />
-        Cancel
-      </Dialog.Close>
+      <DialogCancel />
     </div>
   </Prompt>
 );

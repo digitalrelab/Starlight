@@ -195,26 +195,19 @@ export const ChatMessage = Schema.Struct({
 });
 export type ChatMessage = typeof ChatMessage.Type;
 
-const findLastReply = (messages: ReadonlyArray<ChatMessage>) => {
-  const last = messages.findLast(({ parts }) => parts.some(({ _tag }) => _tag !== "ProcessEnded"));
-  return { last, ending: last?.parts.at(-1) };
+const findLatest = (messages: ReadonlyArray<ChatMessage>) => {
+  const latest = messages.findLast(({ parts }) => parts.some(({ _tag }) => _tag !== "ProcessEnded"));
+  return { latest, ending: latest?.parts.at(-1) };
 };
 
 export const findContextFull = (messages: ReadonlyArray<ChatMessage>) => {
-  const { last, ending } = findLastReply(messages);
-  switch (ending?._tag) {
-    case "Failed":
-    case "Stopped":
-    case "Interrupted":
-      return ending.contextFull ? last : undefined;
-    default:
-      return undefined;
-  }
+  const { latest, ending } = findLatest(messages);
+  return ending && "contextFull" in ending && ending.contextFull ? latest : undefined;
 };
 
 export const findInterrupted = (messages: ReadonlyArray<ChatMessage>) => {
-  const { last, ending } = findLastReply(messages);
-  return ending?._tag === "Interrupted" && !ending.contextFull ? last : undefined;
+  const { latest, ending } = findLatest(messages);
+  return ending?._tag === "Interrupted" && !ending.contextFull ? latest : undefined;
 };
 
 export const Draft = Schema.Struct({

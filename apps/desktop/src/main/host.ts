@@ -70,14 +70,10 @@ export const superviseHost = (
   return {
     connect: (actor: Actor, port: MessagePortMain) =>
       current.child.postMessage({ _tag: "Client", actor } satisfies HostChannel, [port]),
-    holdWork: async () => {
+    holdWork: () => {
       holding = true;
       const { exited, lifecycle } = current;
-      const held = lifecycle.holdWork().catch((error) => {
-        console.error(error);
-        return NO_ACTIVITY;
-      });
-      return Promise.race([held, exited.then(() => NO_ACTIVITY)]);
+      return Promise.race([exited.then(() => NO_ACTIVITY), lifecycle.holdWork()]);
     },
     releaseWork: () => {
       holding = false;

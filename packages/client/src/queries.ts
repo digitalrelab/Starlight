@@ -109,6 +109,17 @@ const chatKey = ["chat"] as const;
 
 export const ADDING_FILES = ["addingFiles"] as const;
 
+const latestQuery = <State>(key: string, watch: () => Promise<AsyncIterable<State>>) =>
+  queryOptions({
+    queryKey: [key],
+    queryFn: streamedQuery<State, State | null>({
+      streamFn: watch,
+      reducer: (_, state) => state,
+      initialValue: null,
+    }),
+    staleTime: Infinity,
+  });
+
 const createQueries = (client: StarlightClient) => ({
   projects: () => queryOptions({ queryKey: ["projects"], queryFn: () => client.projects.list() }),
 
@@ -387,27 +398,9 @@ const createQueries = (client: StarlightClient) => ({
       refetchOnWindowFocus: true,
     }),
 
-  updater: () =>
-    queryOptions({
-      queryKey: ["updater"],
-      queryFn: streamedQuery<UpdaterState, UpdaterState | null>({
-        streamFn: () => client.updates.watch(),
-        reducer: (_, state) => state,
-        initialValue: null,
-      }),
-      staleTime: Infinity,
-    }),
+  updater: () => latestQuery<UpdaterState>("updater", client.updates.watch),
 
-  departure: () =>
-    queryOptions({
-      queryKey: ["departure"],
-      queryFn: streamedQuery<DepartureState, DepartureState | null>({
-        streamFn: () => client.departure.watch(),
-        reducer: (_, state) => state,
-        initialValue: null,
-      }),
-      staleTime: Infinity,
-    }),
+  departure: () => latestQuery<DepartureState>("departure", client.departure.watch),
 
   updateChanges: (since: string) =>
     queryOptions({

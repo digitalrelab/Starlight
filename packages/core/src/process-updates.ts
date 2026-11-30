@@ -34,14 +34,8 @@ export const isUpdate = ({ parts }: ChatMessage) =>
 const isFromAgent = ({ role, parts }: ChatMessage) =>
   role === "assistant" && parts.some(({ _tag }) => FROM_AGENT.has(_tag));
 
-const afterAgent = (messages: ReadonlyArray<ChatMessage>) =>
-  messages.slice(messages.findLastIndex(isFromAgent) + 1);
-
 export const undeliveredUpdates = (messages: ReadonlyArray<ChatMessage>) =>
-  afterAgent(messages).filter(isUpdate);
-
-export const unansweredMessages = (messages: ReadonlyArray<ChatMessage>) =>
-  afterAgent(messages).filter((message) => message.role === "user" || isUpdate(message));
+  messages.slice(messages.findLastIndex(isFromAgent) + 1).filter(isUpdate);
 
 const isCrash = ({ kind, ending }: ProcessEnded) =>
   kind === "server" && (ending._tag === "Failed" || ending._tag === "Finished");

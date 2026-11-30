@@ -1,6 +1,14 @@
 import type { Activity, DepartureAction } from "@starlight/contracts";
 
-const countOf = (count: number, noun: string) => `${count} ${count === 1 ? noun : `${noun}s`}`;
+const VERBS: Record<DepartureAction, string> = { restart: "Restarting", quit: "Quitting" };
+
+export const WAITING_FOR_OK = "Waiting for your OK";
+
+const nounFor = (count: number, noun: string) => (count === 1 ? noun : `${noun}s`);
+
+const pronounFor = (count: number) => (count === 1 ? "it" : "them");
+
+const countOf = (count: number, noun: string) => `${count} ${nounFor(count, noun)}`;
 
 export const departureTitle = ({ replies, tasks }: Activity) => {
   const agents = countOf(replies, "agent");
@@ -11,18 +19,28 @@ export const departureTitle = ({ replies, tasks }: Activity) => {
     : `${agents} and ${running} are running`;
 };
 
-export const serversStop = (servers: number) => `${countOf(servers, "server")} will stop`;
-
 export const departureDetail = ({ replies, tasks, servers }: Activity, action: DepartureAction) => {
-  const now = `If you ${action} now,`;
-  const repeat = `will stop, and you’ll need to run ${tasks === 1 ? "it" : "them"} again.`;
+  const leavingNow = `${VERBS[action]} now`;
   const sentences: Array<string> = [];
-  if (replies === 1) sentences.push(`${now} the reply will be interrupted, but you can continue it later.`);
-  if (replies > 1) sentences.push(`${now} the replies will be interrupted, but you can continue them later.`);
-  if (tasks > 0) {
-    const noun = tasks === 1 ? "task" : "tasks";
-    sentences.push(replies > 0 ? `The ${noun} ${repeat}` : `${now} the ${noun} ${repeat}`);
+  if (replies > 0) {
+    const interrupted = replies === 1 ? "the reply" : "the replies";
+    sentences.push(
+      `${leavingNow} interrupts ${interrupted}, but you can continue ${pronounFor(replies)} later.`,
+    );
   }
-  if (servers > 0) sentences.push(`Your ${servers === 1 ? "server" : "servers"} will stop either way.`);
+  if (tasks > 0) {
+    const subject = replies > 0 ? "It also" : leavingNow;
+    sentences.push(
+      `${subject} stops the ${nounFor(tasks, "task")}, and you’ll need to run ${pronounFor(tasks)} again.`,
+    );
+  }
+  if (servers > 0) sentences.push(`Your ${nounFor(servers, "server")} will stop either way.`);
   return sentences.join(" ");
 };
+
+export const departureProgress = (action: DepartureAction, secondsLeft: number | null) => {
+  if (secondsLeft === null) return `${VERBS[action]} when done`;
+  return secondsLeft > 0 ? `${VERBS[action]} in ${secondsLeft}s` : `${VERBS[action]}…`;
+};
+
+export const serversStop = (servers: number) => `${countOf(servers, "server")} will stop`;

@@ -93,17 +93,12 @@ import { ChatPages } from "./chat-pages.ts";
 import { ChatTitles, firstMessageTitle } from "./chat-titles.ts";
 import { Cleanups } from "./cleanups.ts";
 import { CopyHeads } from "./copy-heads.ts";
-import { INTERRUPTED } from "./continuation.ts";
+import { INTERRUPTED, unansweredPrompts } from "./continuation.ts";
 import { handoffOf } from "./handoff.ts";
 import { keepRunning } from "./keep-running.ts";
 import { makeKeyedLimit } from "./keyed-limit.ts";
 import { limitLength } from "./limit-length.ts";
-import {
-  makeAutomaticReplies,
-  processUpdateText,
-  undeliveredUpdates,
-  unansweredMessages,
-} from "./process-updates.ts";
+import { makeAutomaticReplies, processUpdateText, undeliveredUpdates } from "./process-updates.ts";
 import { type EndedProcess, Processes } from "./processes.ts";
 import { Projects } from "./projects.ts";
 import { type TrackStep, Worktrees } from "./worktrees.ts";
@@ -1003,18 +998,25 @@ export class Chats extends Context.Service<
         });
       });
 
+      const releaseWork = Effect.suspend(() => {
+        holding = false;
+        const replies = new Map(heldReplies);
+        heldReplies.clear();
+        return Effect.forEach(
+          new Set([...runningQueues, ...replies.keys()]),
+          (id) => advance(id, replies.get(id) ?? []),
+          { discard: true },
+        );
+      });
+
       const resumeHeldWork = Effect.gen(function* () {
         const saved = Option.getOrNull(yield* heldWork.load);
         if (!saved) return;
         yield* heldWork.save(null);
         if ((yield* Clock.currentTimeMillis) - saved.savedAt > HELD_WORK_EXPIRY_MS) return;
-        const replies = new Map(saved.replies.map(({ chatId, causes }) => [chatId, causes]));
         for (const id of saved.queues) runningQueues.add(id);
-        yield* Effect.forEach(
-          new Set([...saved.queues, ...replies.keys()]),
-          (id) => advance(id, replies.get(id) ?? []),
-          { discard: true },
-        );
+        for (const { chatId, causes } of saved.replies) heldReplies.set(chatId, causes);
+        yield* releaseWork;
       });
 
       const limitReply = (id: ChatId) =>
@@ -1055,6 +1057,7 @@ export class Chats extends Context.Service<
               Effect.fnUntraced(function* ({ chat: { id } }) {
                 drafts.delete(id);
                 unsaved.delete(id);
+                heldReplies.delete(id);
                 automaticReplies.reset(id);
                 yield* approvals.forget(id);
                 yield* audit
@@ -1268,7 +1271,11 @@ export class Chats extends Context.Service<
                   yield* audit.record({ actor: yield* CurrentActor, action: "ContinueReply", target: id });
                   yield* publish(id, { _tag: "DraftStarted", messages: [], draft });
                   return Option.isSome(stored.session)
-                    ? [...unansweredMessages(messages), { parts: [{ _tag: "Text", text: INTERRUPTED }] }]
+                    ? [
+                        ...undeliveredUpdates(messages),
+                        ...unansweredPrompts(messages),
+                        { parts: [{ _tag: "Text", text: INTERRUPTED }] },
+                      ]
                     : fromUser(messages);
                 }),
               );
@@ -1409,16 +1416,7 @@ export class Chats extends Context.Service<
           holding = true;
           return currentActivity;
         }),
-        releaseWork: Effect.suspend(() => {
-          holding = false;
-          const replies = new Map(heldReplies);
-          heldReplies.clear();
-          return Effect.forEach(
-            new Set([...runningQueues, ...replies.keys()]),
-            (id) => advance(id, replies.get(id) ?? []),
-            { discard: true },
-          );
-        }),
+        releaseWork,
         shutDown: Effect.fn("Chats.shutDown")(function* (resume) {
           holding = true;
           const replying = [...drafts.keys()];

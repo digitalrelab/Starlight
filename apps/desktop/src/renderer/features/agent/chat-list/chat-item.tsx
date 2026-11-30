@@ -43,8 +43,7 @@ export const ChatItem = ({ chat, age, idleIcon, repositoryName, pullRequest, row
   const modelName = useModelName(chat);
 
   const replying = status === "replying";
-  const notice =
-    status === "waiting" || status === "failed" || status === "interrupted" ? NOTICES[status] : undefined;
+  const notice = needsAttention(status) && status !== "unread" ? NOTICES[status] : undefined;
   const layout = {
     icon: <ChatGlyph status={status} drafted={drafted} idleIcon={idleIcon} />,
     detail:

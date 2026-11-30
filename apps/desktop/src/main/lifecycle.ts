@@ -14,7 +14,7 @@ export const connectLifecycle = (port: MessagePortMain, onActivity: (activity: A
       Layer.provide(layerMainPort(async () => port)),
     ),
   );
-  const run = async <A, E>(f: (client: LifecycleClient) => Effect.Effect<A, E>) =>
+  const run = <A, E>(f: (client: LifecycleClient) => Effect.Effect<A, E>) =>
     runtime.runPromise(Lifecycle.use(f));
 
   runtime.runFork(
