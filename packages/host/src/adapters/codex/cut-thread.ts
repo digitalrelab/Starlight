@@ -7,6 +7,8 @@ import type { Reply } from "./protocol.ts";
 
 const PAGE_SIZE = 50;
 
+const STILL_REPLYING = "Codex is still replying. Try again.";
+
 const UNREADABLE = "Starlight can’t read this chat’s history in Codex.";
 
 const findCut = async ({ server }: Connection, threadId: string, { kept, removed }: AgentTurnIds) => {
@@ -22,7 +24,8 @@ const findCut = async ({ server }: Connection, threadId: string, { kept, removed
       sortDirection: "desc",
       itemsView: "summary",
     });
-    for (const { id, items } of page.data) {
+    for (const { id, status, items } of page.data) {
+      if (status === "inProgress") throw new Error(STILL_REPLYING);
       const prompt = items.find(({ type }) => type === "userMessage");
       if (!prompt) continue;
       if (keptIds.has(prompt.clientId)) return { cutBefore, keepsTurns: true };

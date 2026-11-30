@@ -54,6 +54,7 @@ const TurnPage = Schema.Struct({
   data: Schema.Array(
     Schema.Struct({
       id: Schema.String,
+      status: Schema.String,
       items: Schema.Array(Schema.Struct({ type: Schema.String, clientId: nullable(Schema.String) })),
     }),
   ),
@@ -166,6 +167,7 @@ const Known = Schema.Union([
     ]),
   }),
   notification("error", { willRetry: Schema.Boolean, error: Failure }),
+  notification("turn/started", { turn: Identified }),
   notification("turn/completed", {
     turn: Schema.Struct({
       id: Schema.optionalKey(Schema.String),
