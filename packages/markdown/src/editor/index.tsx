@@ -12,6 +12,7 @@ export {
   embedBlocks,
   type EmbedLink,
   insertEmbed,
+  insertEmbedsLater,
   isOnEmbedControls,
 } from "./embeds/index.ts";
 export type { HostedLink, LinkHosts } from "./hosted-links.ts";

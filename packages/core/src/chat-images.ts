@@ -10,11 +10,11 @@ import {
   FileId,
   type FileSource,
   type PromptImage,
-  type SourceError,
   type StoredImage,
   UnsupportedChatImage,
 } from "@starlight/contracts";
 import { Context, Effect, Layer, Option } from "effect";
+import { addFile } from "./add-file.ts";
 import { toAgentImage } from "./agent-image.ts";
 import { chatImageTypeOf } from "./chat-image-type.ts";
 import {
@@ -28,12 +28,9 @@ import {
   type SourceEntry,
   versionOf,
 } from "./ports.ts";
-import { type LocatedDirectory, Projects } from "./projects.ts";
+import { Projects } from "./projects.ts";
 
 const UNREADABLE = "[The user added an image here, but Starlight couldn't read it.]";
-
-const nameOf = (copy: number, extension: string) =>
-  copy === 1 ? `Image${extension}` : `Image ${copy}${extension}`;
 
 const extensionOf = ({ name }: SourceEntry) => name.slice(name.lastIndexOf("."));
 
@@ -111,22 +108,6 @@ export class ChatImages extends Context.Service<
         );
       };
 
-      const addCopy = (
-        destination: LocatedDirectory,
-        extension: string,
-        content: Uint8Array,
-        copy = 1,
-      ): Effect.Effect<SourceEntry, SourceError> =>
-        destination.driver
-          .writeNew(destination.directory.id, nameOf(copy, extension), content)
-          .pipe(
-            Effect.catchTag("SourceError", (error) =>
-              error.reason === "AlreadyExists"
-                ? addCopy(destination, extension, content, copy + 1)
-                : Effect.fail(error),
-            ),
-          );
-
       return ChatImages.of({
         add: Effect.fn("ChatImages.add")((chatId, content) =>
           Effect.flatMap(toNewImage(content), (image) => Effect.as(save(chatId, [image]), image.id)),
@@ -165,8 +146,7 @@ export class ChatImages extends Context.Service<
           const { chat, ref, driver, entry } = yield* open(chatId, image);
           const destination = yield* projects.locateDirectory(chat.projectId, requested);
           const content = yield* driver.read(ref.id, entry.size);
-          const added = yield* addCopy(destination, extensionOf(entry), content);
-          const saved = { source: destination.directory.source, id: added.id };
+          const saved = yield* addFile(destination, `Image${extensionOf(entry)}`, content);
           yield* audit.record({
             actor: yield* CurrentActor,
             action: "SaveChatImage",

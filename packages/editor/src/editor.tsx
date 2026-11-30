@@ -12,11 +12,13 @@ import {
   useState,
 } from "react";
 import { changeBetween } from "./change.ts";
-import { insertLater, pendingInserts } from "./insert-later.ts";
+import { insertLater, pendingInserts, type Placement } from "./insert-later.ts";
 import { pasteFiles } from "./paste-files.ts";
 
+export type { Placement };
+
 export interface EditorHandle {
-  readonly insertLater: (text: Promise<string>) => void;
+  readonly insertLater: (text: Promise<string>, place?: Placement) => void;
 }
 
 export interface EditorProps extends Omit<
@@ -104,8 +106,8 @@ export const Editor = ({
   useImperativeHandle(
     ref,
     () => ({
-      insertLater: (text) => {
-        if (view.current) insertLater(view.current, text);
+      insertLater: (text, place) => {
+        if (view.current) insertLater(view.current, text, place);
       },
     }),
     [],
