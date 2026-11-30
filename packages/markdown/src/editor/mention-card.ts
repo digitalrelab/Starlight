@@ -86,6 +86,7 @@ export const createMentionCard = () => {
       view.dispatch({
         selection: { anchor: link.from, head: link.to },
         effects: cardChanged.of({ link, tooltip }),
+        scrollIntoView: true,
       });
     },
   };

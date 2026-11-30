@@ -70,14 +70,15 @@ export const followingLinks = (follow: (url: string) => void) => [
     const press = (event: MouseEvent) => {
       if (followed(view, event) !== undefined) event.preventDefault();
     };
-    const open = (event: Event, url: string | undefined) => {
+    const open = (event: Event, url: string | undefined, repeated = false) => {
       if (url === undefined) return;
       event.preventDefault();
-      follow(url);
+      if (!repeated) follow(url);
     };
     const click = (event: MouseEvent) => open(event, followed(view, event));
     const keydown = (event: KeyboardEvent) => {
-      if (event.key === "Enter" && modified(event)) open(event, focusedDestination(view, event));
+      if (event.key === "Enter" && modified(event))
+        open(event, focusedDestination(view, event), event.repeat);
     };
     view.contentDOM.addEventListener("mousedown", press, true);
     view.contentDOM.addEventListener("click", click, true);
