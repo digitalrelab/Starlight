@@ -6,8 +6,8 @@ import {
   type ProjectId,
 } from "@starlight/contracts";
 import { Context, Duration, Effect, Layer, Option, PubSub, RcMap, Stream } from "effect";
-import { keepRunning } from "./keep-running.ts";
 import { CopyPullRequests } from "./copy-pull-requests.ts";
+import { keepRunning } from "./keep-running.ts";
 import { type CopyHistory, type GitError, ProjectStore } from "./ports.ts";
 import { refreshed } from "./refreshed.ts";
 import { type ReadableRepository, Repositories } from "./repositories.ts";

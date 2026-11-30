@@ -34,9 +34,7 @@ export const SqliteCopyPullRequestStoreLive = Layer.effect(CopyPullRequestStore)
             Effect.forEach(
               pullRequests,
               ({ number, branch, state, target, commits }) => sql`
-                INSERT INTO worktree_pull_requests AS saved (
-                  worktree_id, number, branch, state, target, commits
-                )
+                INSERT INTO worktree_pull_requests AS saved (worktree_id, number, branch, state, target, commits)
                 SELECT
                   project_id, ${number}, ${branch}, ${state}, ${target}, ${Schema.encodeSync(Commits)(commits)}
                 FROM worktrees WHERE project_id = ${copy}

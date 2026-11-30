@@ -32,8 +32,8 @@ const findTrunk = (git: RunGit, ...filters: ReadonlyArray<string>) =>
 
 const targetRef = ({ target }: CopyPullRequest) => originRef(target);
 
-const isInto = (ref: string | null | undefined, merged: CopyPullRequest) =>
-  ref === targetRef(merged) || ref === localRef(merged.target);
+const isInto = (ref: string | null | undefined, pullRequest: CopyPullRequest) =>
+  ref === targetRef(pullRequest) || ref === localRef(pullRequest.target);
 
 const findBase = Effect.fnUntraced(function* (
   git: RunGit,
@@ -121,11 +121,11 @@ const findInCopy = Effect.fnUntraced(function* (
   git: RunGit,
   history: CopyHistory,
 ): Effect.fn.Return<ComparisonStart | undefined, RepositoryFailed> {
-  const { pullRequests } = history;
-  if (pullRequests.length === 0) return yield* findBase(git, history);
+  const { pullRequests: newestFirst } = history;
+  if (newestFirst.length === 0) return yield* findBase(git, history);
   const head = (yield* git(["rev-parse", "--revs-only", "--symbolic-full-name", "HEAD"])).trim();
-  const open = pullRequests.find((each) => isOpenPullRequest(each) && head === localRef(each.branch));
-  const merged = pullRequests.filter(({ state }) => state === "merged");
+  const open = newestFirst.find((each) => isOpenPullRequest(each) && head === localRef(each.branch));
+  const merged = newestFirst.filter(({ state }) => state === "merged");
   const inTarget = open && (yield* findInTarget(git, open, merged));
   if (inTarget) return inTarget;
   const base = yield* findBase(git, history);
