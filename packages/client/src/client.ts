@@ -6,6 +6,7 @@ import {
   type ChatEvent,
   type ChatId,
   type ChatNaming,
+  type ChatNamingFailure,
   type ChatPrompt,
   type CreatableKind,
   type EntryChange,
@@ -238,6 +239,8 @@ export const createClient = (ports: PortSources) => {
       setAccess: (access: AgentAccess) => host((c) => c.SetAgentAccess({ access })),
       naming: () => host((c) => c.GetChatNaming()),
       setNaming: (naming: ChatNaming) => host((c) => c.SetChatNaming({ naming })),
+      watchNamingFailure: (onChange: (failure: ChatNamingFailure | null) => void) =>
+        watch("Chat naming", (c) => c.WatchChatNamingFailure(), onChange),
       answerApproval: (chatId: string, approvalId: string, answer: ApprovalAnswer) =>
         host((c) => c.AnswerApproval({ chatId: chat(chatId), approvalId, answer })),
       provideSecrets: (chatId: string, approvalId: string, secrets: ReadonlyArray<string>) =>

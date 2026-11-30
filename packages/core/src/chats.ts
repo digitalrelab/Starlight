@@ -466,18 +466,18 @@ export class Chats extends Context.Service<
         text: string,
         model: ModelChoice,
       ) {
-        const { enabled, model: chosen } = yield* titles.naming;
-        if (!enabled || text.trim() === "") return;
+        const naming = yield* titles.naming;
+        if (!naming.enabled || text.trim() === "") return;
         const copy = yield* Deferred.make<ProjectId>();
         if (pendingBase !== null) unnamedCopies.set(id, copy);
-        const naming = Effect.gen(function* () {
-          const names = yield* titles.suggest(chosen, text, model);
+        const nameChat = Effect.gen(function* () {
+          const names = yield* titles.suggest(naming, text, model);
           if (Option.isSome(names)) yield* replaceTitle(id, title, names.value.title);
           if (pendingBase === null) return;
           const branch = Option.isSome(names) ? names.value.branch : title;
           yield* worktrees.nameBranch(yield* Deferred.await(copy), branch);
         });
-        yield* FiberMap.run(namings, id, Effect.ignoreCause(naming, { log: true }));
+        yield* FiberMap.run(namings, id, Effect.ignoreCause(nameChat, { log: true }));
       });
 
       const stopNaming = (id: ChatId) =>
