@@ -3,6 +3,7 @@ import { AgentActionKind, Approval } from "./access.ts";
 import { AgentProviderId, ModelId } from "./agent.ts";
 import { SourceError, SourceUnavailable } from "./errors.ts";
 import { EntryRef, FileId, ProjectId } from "./ids.ts";
+import { AgentProcess, ProcessEnded } from "./process.ts";
 import { RepositoryHead } from "./repository.ts";
 import { withoutLinks } from "./without-links.ts";
 
@@ -116,6 +117,8 @@ export const StepVerb = Schema.Literals([
   "Read",
   "Search",
   "Search for",
+  "Start",
+  "Stop",
   "Use",
 ]);
 export type StepVerb = typeof StepVerb.Type;
@@ -141,6 +144,7 @@ export const MessagePart = Schema.Union([
     edits: Schema.optionalKey(Schema.Array(EditedFile)),
   }),
   Schema.TaggedStruct("Image", { id: Schema.String, state: ImageState }),
+  ProcessEnded,
   Schema.TaggedStruct("Stopped", {}),
   Schema.TaggedStruct("Failed", { message: Schema.String }),
 ]);
@@ -182,6 +186,7 @@ export const DraftChange = Schema.Union([
   }),
   Schema.TaggedStruct("ImageStarted", { id: Schema.String }),
   Schema.TaggedStruct("ImageFinished", { id: Schema.String, state: ImageState }),
+  ProcessEnded,
 ]);
 export type DraftChange = typeof DraftChange.Type;
 
@@ -224,6 +229,8 @@ const applyDraftChange = (
       return parts.map((part) =>
         part._tag === "Image" && part.id === change.id ? { ...part, state: change.state } : part,
       );
+    case "ProcessEnded":
+      return [...parts, change];
   }
 };
 
@@ -253,6 +260,7 @@ export const ChatDetail = Schema.Struct({
   draft: Schema.NullOr(Draft),
   queue: ChatQueue,
   approvals: Schema.Array(Approval),
+  processes: Schema.Array(AgentProcess),
 });
 export type ChatDetail = typeof ChatDetail.Type;
 
@@ -268,6 +276,7 @@ export const ChatEvent = Schema.Union([
   Schema.TaggedStruct("MessageChanged", { message: ChatMessage }),
   Schema.TaggedStruct("QueueChanged", { queue: ChatQueue }),
   Schema.TaggedStruct("ApprovalsChanged", { approvals: Schema.Array(Approval) }),
+  Schema.TaggedStruct("ProcessesChanged", { processes: Schema.Array(AgentProcess) }),
 ]);
 export type ChatEvent = typeof ChatEvent.Type;
 

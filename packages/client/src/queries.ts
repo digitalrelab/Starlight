@@ -65,6 +65,8 @@ export type FilterRequest = Omit<FilterQuery, "cursor" | "limit">;
 
 const FILTERED_PAGE_SIZE = 200;
 
+const PROCESS_OUTPUT_INTERVAL_MS = 1000;
+
 const directoriesKey = ["directory"] as const;
 
 const directoryKey = (projectId: string) => [...directoriesKey, projectId] as const;
@@ -330,6 +332,23 @@ const createQueries = (client: StarlightClient) => ({
       staleTime: Infinity,
     }),
 
+  processOutput: (chatId: string, processId: string) =>
+    queryOptions({
+      queryKey: [...chatKey, chatId, "processOutput", processId],
+      queryFn: () => client.chats.processOutput(chatId, processId),
+      staleTime: 0,
+      refetchInterval: ({ state: { data } }) =>
+        data === undefined || data?.live ? PROCESS_OUTPUT_INTERVAL_MS : false,
+    }),
+
+  hasRunningProcesses: (chatIds: ReadonlyArray<string>) =>
+    queryOptions({
+      queryKey: ["hasRunningProcesses", chatIds],
+      queryFn: () => client.chats.hasRunningProcesses(chatIds),
+      staleTime: 0,
+      gcTime: 0,
+    }),
+
   diskUsage: () =>
     queryOptions({
       queryKey: ["diskUsage"],
@@ -461,6 +480,12 @@ const createMutations = (client: StarlightClient, queryClient: QueryClient, quer
         client.chats.provideSecrets(chatId, id, secrets),
       gcTime: 0,
     }),
+
+  stopProcess: (chatId: string) =>
+    mutationOptions({ mutationFn: (processId: string) => client.chats.stopProcess(chatId, processId) }),
+
+  dismissProcess: (chatId: string) =>
+    mutationOptions({ mutationFn: (processId: string) => client.chats.dismissProcess(chatId, processId) }),
 
   sendMessage: () =>
     mutationOptions({
@@ -771,6 +796,8 @@ const createSubscriptions = (client: StarlightClient, queryClient: QueryClient, 
           return update((detail) => ({ ...detail, queue: event.queue }));
         case "ApprovalsChanged":
           return update((detail) => ({ ...detail, approvals: event.approvals }));
+        case "ProcessesChanged":
+          return update((detail) => ({ ...detail, processes: event.processes }));
       }
     });
   },

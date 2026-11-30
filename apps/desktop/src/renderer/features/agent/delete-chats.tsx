@@ -10,6 +10,7 @@ import { useStarlight } from "#renderer/lib/context.ts";
 import { formatCount } from "#renderer/lib/format.ts";
 import { deleteChatDraft, discardDraftChat } from "./chat-drafts.ts";
 import { formatChats } from "./format-chats.ts";
+import { useRunningNotice } from "./processes/use-running-notice.ts";
 import { useOpenChatOrDraftId } from "./use-open-chat-or-draft-id.ts";
 
 interface Deletion {
@@ -58,6 +59,7 @@ const DeleteChatsDialog = ({ title, chatIds, draftIds, onClose }: Props) => {
     if (chatIds.length > 0) remove.mutate({ chatIds, discard });
   };
   const { notice, actions } = useCopyDeletion(chatIds, removeAll);
+  const runningNotice = useRunningNotice(chatIds);
 
   return (
     <ConfirmDialog
@@ -66,7 +68,7 @@ const DeleteChatsDialog = ({ title, chatIds, draftIds, onClose }: Props) => {
       action={actionOf(chatIds.length, draftIds.length)}
       subject={title ?? formatChats(chatIds.length, draftIds.length)}
       shortenSubject
-      message={`This can’t be undone.${notice}`}
+      message={`This can’t be undone.${runningNotice}${notice}`}
       icon={Delete02Icon}
       {...actions}
     />

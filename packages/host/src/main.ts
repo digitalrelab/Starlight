@@ -27,8 +27,10 @@ import { FileTokensLive } from "./adapters/file-tokens.ts";
 import { GitLive } from "./adapters/git/index.ts";
 import { makeGitRepositories } from "./adapters/git/repositories.ts";
 import { PdfTextLive } from "./adapters/pdf-text.ts";
+import { ProcessRunnerLive } from "./adapters/process-runner.ts";
 import { RenditionsLive } from "./adapters/renditions.ts";
 import { Desktop, DesktopLive } from "./adapters/desktop.ts";
+import { LocalServersLive } from "./adapters/local-servers.ts";
 import { makeLocalSource } from "./adapters/local-source/index.ts";
 import { SqliteLive } from "./adapters/sqlite/index.ts";
 import { HostServerLive } from "./rpc/server.ts";
@@ -108,7 +110,9 @@ const HostLive = CoreLive.pipe(
       CommandRunnerLive,
       FileTokensLive(fileKey),
       GitHubPullRequestsLive,
+      LocalServersLive,
       PdfTextLive,
+      ProcessRunnerLive,
       SqliteLive(databasePath),
     ),
   ),

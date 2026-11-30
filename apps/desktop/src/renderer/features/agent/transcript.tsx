@@ -9,16 +9,25 @@ import {
 import type { RenderLink } from "@starlight/markdown";
 import { cn, ScrollArea } from "@starlight/ui";
 import { elementScroll, observeElementRect, useVirtualizer, type Virtualizer } from "@tanstack/react-virtual";
-import { memo, type Ref, useEffect, useImperativeHandle, useLayoutEffect, useRef, useState } from "react";
+import {
+  memo,
+  type ReactNode,
+  type Ref,
+  useEffect,
+  useImperativeHandle,
+  useLayoutEffect,
+  useRef,
+  useState,
+} from "react";
 import type { ChatItem } from "#renderer/features/navigation/chat-links.ts";
 import { referenceLinks } from "#renderer/features/references/reference-link.tsx";
 import { RetrySetupButton } from "#renderer/features/worktrees/retry-setup-button.tsx";
-import { glide } from "#renderer/lib/glide.ts";
 import { keepMounted } from "#renderer/lib/keep-mounted.ts";
 import { EditedFiles } from "./edited-files.tsx";
 import { generatedImages } from "./generated-image.tsx";
 import { mediaEmbeds } from "./media-embed.tsx";
 import { Message } from "./message.tsx";
+import { ProcessEnded } from "./processes/process-ended.tsx";
 import { QueuedMessageActions, QueuePaused, type ReturnedMessage } from "./queued-message.tsx";
 import { sentImageLinks, SentImages } from "./sent-image.tsx";
 import { SteerStatus } from "./steer-status.tsx";
@@ -30,6 +39,7 @@ const AT_END_WITHIN_PX = 48;
 
 export interface TranscriptHandle {
   readonly scrollToEnd: () => void;
+  readonly scrollBy: (distance: number) => void;
 }
 
 type TranscriptMessage = Pick<ChatMessage, "id" | "role" | "parts">;
@@ -95,6 +105,7 @@ const Row = memo(
           renderLink={renderLink}
           renderEmbed={mediaEmbeds(workingProjectId)}
           renderImage={generatedImages(chatId, projectId, openImage)}
+          renderProcessEnded={(part) => <ProcessEnded chatId={chatId} part={part} />}
         />
         {pending ? null : <EditedFiles message={message} onOpen={onOpen} />}
         {retryable ? <RetrySetupButton chatId={chatId} /> : null}
@@ -127,15 +138,25 @@ interface Props {
   readonly messages: ReadonlyArray<ChatMessage>;
   readonly draft: Draft | null;
   readonly queue: ChatQueue;
-  readonly coveredHeight: number | null;
+  readonly insetClassName: string;
+  readonly footer: ReactNode;
   readonly onOpen: (item: ChatItem) => void;
   readonly onEdit: (returned: ReturnedMessage) => void;
   readonly ref: Ref<TranscriptHandle>;
 }
 
-export const Transcript = ({ chat, messages, draft, queue, coveredHeight, onOpen, onEdit, ref }: Props) => {
+export const Transcript = ({
+  chat,
+  messages,
+  draft,
+  queue,
+  insetClassName,
+  footer,
+  onOpen,
+  onEdit,
+  ref,
+}: Props) => {
   const viewport = useRef<HTMLDivElement>(null);
-  const content = useRef<HTMLDivElement>(null);
   const scrollTop = useRef(0);
   const recordScrollTop = () => {
     scrollTop.current = viewport.current?.scrollTop ?? 0;
@@ -167,14 +188,21 @@ export const Transcript = ({ chat, messages, draft, queue, coveredHeight, onOpen
     getItemKey: (index) => rows[index]?.id ?? index,
     estimateSize: () => ESTIMATED_MESSAGE_HEIGHT,
     paddingStart: EDGE_SPACE,
-    paddingEnd: EDGE_SPACE + (coveredHeight ?? 0),
+    paddingEnd: EDGE_SPACE,
     overscan: 4,
     rangeExtractor: keepMounted(rows.findIndex(({ id }) => id === lastPlayedId)),
     anchorTo: held ? "start" : "end",
     followOnAppend: true,
     scrollEndThreshold: AT_END_WITHIN_PX,
   });
-  useImperativeHandle(ref, () => ({ scrollToEnd: () => virtualizer.scrollToEnd() }), [virtualizer]);
+  useImperativeHandle(
+    ref,
+    () => ({
+      scrollToEnd: () => virtualizer.scrollToEnd(),
+      scrollBy: (distance) => viewport.current?.scrollBy({ top: distance }),
+    }),
+    [virtualizer],
+  );
   useEffect(() => virtualizer.scrollToEnd(), [virtualizer]);
 
   const followsQueue = useRef(false);
@@ -185,25 +213,20 @@ export const Transcript = ({ chat, messages, draft, queue, coveredHeight, onOpen
     followsQueue.current = queue.messages.length > 0 && virtualizer.isAtEnd();
   });
 
-  const lastCovered = useRef(coveredHeight);
-  useLayoutEffect(() => {
-    const previous = lastCovered.current;
-    lastCovered.current = coveredHeight;
-    if (coveredHeight === previous || !viewport.current || !content.current) return;
-    const scrolledFrom = scrollTop.current;
-    stayAtEnd(virtualizer, scrolledFrom, (coveredHeight ?? 0) - (previous ?? 0));
-    scrollTop.current = viewport.current.scrollTop;
-    if (previous !== null) glide(content.current, scrollTop.current - scrolledFrom, "add");
-  }, [coveredHeight, virtualizer]);
-
   return (
     <TranscriptToggle value={hold}>
-      <ScrollArea className="flex-1" ref={viewport} contentClassName="chat-column" onScroll={recordScrollTop}>
-        <div
-          className="relative mx-chat-gutter overflow-y-clip"
-          style={{ height: virtualizer.getTotalSize() }}
-        >
-          <div ref={content} className="absolute inset-0">
+      <ScrollArea
+        className="flex-1"
+        ref={viewport}
+        contentClassName={insetClassName}
+        footer={<div className={insetClassName}>{footer}</div>}
+        onScroll={recordScrollTop}
+      >
+        <div className="chat-column">
+          <div
+            className="relative mx-chat-gutter overflow-y-clip"
+            style={{ height: virtualizer.getTotalSize() }}
+          >
             {virtualizer.getVirtualItems().map((row) => {
               const message = rows[row.index];
               if (!message) return null;

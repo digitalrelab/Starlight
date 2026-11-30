@@ -53,6 +53,7 @@ import type {
   ChangeType,
   Project,
   ProjectIcon,
+  ProcessKind,
   ProjectId,
   Reference,
   SearchQuery,
@@ -744,7 +745,11 @@ export class ChatStore extends Context.Service<
       readonly title: string;
     }) => Effect.Effect<StoredChat>;
     readonly attachCopy: (id: ChatId, copy: ProjectId) => Effect.Effect<void>;
-    readonly append: (id: ChatId, message: ChatMessage, status: SettledChatStatus) => Effect.Effect<void>;
+    readonly append: (
+      id: ChatId,
+      message: ChatMessage,
+      status: SettledChatStatus | null,
+    ) => Effect.Effect<void>;
     readonly removeMessage: (messageId: string) => Effect.Effect<void>;
     readonly queue: (id: ChatId) => Effect.Effect<ReadonlyArray<StoredQueuedMessage>>;
     readonly addQueued: (id: ChatId, message: StoredQueuedMessage) => Effect.Effect<void>;
@@ -847,6 +852,46 @@ export class CommandRunner extends Context.Service<
   CommandRunner,
   { readonly run: (command: ShellCommand) => Effect.Effect<CommandResult, Error> }
 >()("@starlight/core/CommandRunner") {}
+
+export type ProcessCommand = Omit<ShellCommand, "timeout">;
+
+export interface RunningProcess {
+  readonly pid: number;
+  readonly output: () => CommandOutput;
+  readonly ended: Effect.Effect<string | null>;
+  readonly stop: () => void;
+}
+
+export class ProcessRunner extends Context.Service<
+  ProcessRunner,
+  { readonly start: (command: ProcessCommand) => Effect.Effect<RunningProcess, Error> }
+>()("@starlight/core/ProcessRunner") {}
+
+export interface StoredProcess {
+  readonly id: string;
+  readonly chatId: ChatId;
+  readonly kind: ProcessKind;
+  readonly name: string;
+}
+
+export class ProcessStore extends Context.Service<
+  ProcessStore,
+  {
+    readonly add: (process: StoredProcess) => Effect.Effect<void>;
+    readonly remove: (id: string) => Effect.Effect<void>;
+    readonly takeAll: Effect.Effect<ReadonlyArray<StoredProcess>>;
+  }
+>()("@starlight/core/ProcessStore") {}
+
+export class LocalServers extends Context.Service<
+  LocalServers,
+  {
+    readonly ports: (
+      pids: ReadonlyArray<number>,
+    ) => Effect.Effect<ReadonlyMap<number, ReadonlyArray<number>>, Error>;
+    readonly request: (pid: number, port: number, path: string) => Effect.Effect<CommandResult, Error>;
+  }
+>()("@starlight/core/LocalServers") {}
 
 export class Git extends Context.Service<
   Git,

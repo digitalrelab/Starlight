@@ -3,14 +3,10 @@ import { Effect, Schema } from "effect";
 import { commandTitle } from "#agent-access/action-title.ts";
 import { Approvals } from "#agent-access/approvals.ts";
 import { CloudflareCli } from "#ports.ts";
-import { COMMAND_TIMEOUT, Directory, directoryFor, refused, reportOf } from "./command.ts";
+import { COMMAND_TIMEOUT, Directory, directoryFor, quoted, refused, reportOf } from "./command.ts";
 import { tool, ToolFailed } from "./tool.ts";
 
 const ACCOUNT = "CLOUDFLARE_ACCOUNT_ID";
-
-const PLAIN = /^[\w./:@,+-][\w./:@,+=-]*$/;
-
-const quoted = (word: string) => (PLAIN.test(word) ? word : `'${word.replaceAll("'", "'\\''")}'`);
 
 const Input = Schema.Struct({
   args: Schema.Array(Schema.String).annotate({

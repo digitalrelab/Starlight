@@ -1,6 +1,6 @@
 import { Effect, Option, Schema } from "effect";
+import { hideSecrets } from "#hide-secrets.ts";
 import type { CommandOutput, CommandResult } from "#ports.ts";
-import { hideSecrets } from "./hide-secrets.ts";
 import { type AgentChat, text, ToolFailed } from "./tool.ts";
 
 export const COMMAND_TIMEOUT = "10 minutes";
@@ -17,9 +17,13 @@ export const directoryFor = (chat: AgentChat, directory: string | undefined) =>
     onSome: (first) => Effect.succeed(directory ?? first),
   });
 
+const PLAIN = /^[\w./:@,+-][\w./:@,+=-]*$/;
+
+export const quoted = (word: string) => (PLAIN.test(word) ? word : `'${word.replaceAll("'", "'\\''")}'`);
+
 export const refused = new ToolFailed({ message: "This wasn't allowed." });
 
-const sectionOf = (title: string, output: CommandOutput, secrets: ReadonlyArray<string>) => {
+export const sectionOf = (title: string, output: CommandOutput, secrets: ReadonlyArray<string> = []) => {
   if (output.text === "") return [];
   return [`${title}${output.startCut ? " (only the end)" : ""}:\n${hideSecrets(output, secrets)}`];
 };
