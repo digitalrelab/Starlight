@@ -1,5 +1,41 @@
 # Changelog
 
+## [0.24.0](https://github.com/digitalrelab/Starlight/compare/v0.23.0...v0.24.0) (2026-11-30)
+
+
+### Features
+
+* **agent:** ask about selected chat text in a new chat ([#420](https://github.com/digitalrelab/Starlight/issues/420)) ([54bb769](https://github.com/digitalrelab/Starlight/commit/54bb76962c6da6c8b9576c1d165ed0636ac4f725))
+* **agent:** compare a chat's changes with its open pull request's target ([#423](https://github.com/digitalrelab/Starlight/issues/423)) ([ff040ed](https://github.com/digitalrelab/Starlight/commit/ff040ed196ad994ae634935d73ca356260a359ea))
+* **agent:** continue a chat with fresh context when it's full ([#424](https://github.com/digitalrelab/Starlight/issues/424)) ([c98e2c2](https://github.com/digitalrelab/Starlight/commit/c98e2c2dd0f8e0b3db56fd47102aedd3230f8f28))
+* **agent:** control what subagents can do ([#419](https://github.com/digitalrelab/Starlight/issues/419)) ([aa64912](https://github.com/digitalrelab/Starlight/commit/aa6491248e9b6ac9123ac69bf5401d9768945b29))
+* **agent:** let agents look up a chat's messages and images ([#410](https://github.com/digitalrelab/Starlight/issues/410)) ([08b4f6e](https://github.com/digitalrelab/Starlight/commit/08b4f6e20340dbb9244fe8f8b70e902c9467d043))
+* **agent:** let agents read linked chats ([#428](https://github.com/digitalrelab/Starlight/issues/428)) ([116638e](https://github.com/digitalrelab/Starlight/commit/116638e0a30cb135e4b97eb2a57aa353f07a89f1))
+* **agent:** let agents view images in linked chats ([#434](https://github.com/digitalrelab/Starlight/issues/434)) ([6d7d18e](https://github.com/digitalrelab/Starlight/commit/6d7d18ea18576e21286b3e848787fd8633372115))
+* **agent:** record files edited by subagents ([#413](https://github.com/digitalrelab/Starlight/issues/413)) ([ad4a006](https://github.com/digitalrelab/Starlight/commit/ad4a0061a4a57c34ed9b581b69efde412096225b))
+* **agent:** recover when a chat's context overflows ([#406](https://github.com/digitalrelab/Starlight/issues/406)) ([a4bce10](https://github.com/digitalrelab/Starlight/commit/a4bce103ccbe448886cabfef2a587ed80244ae11))
+* **agent:** remember where new chats start in each project ([#411](https://github.com/digitalrelab/Starlight/issues/411)) ([1bcb88a](https://github.com/digitalrelab/Starlight/commit/1bcb88a4859a27eef52506db1c7d2ec49d73b5aa))
+* **agent:** save subagent reports, times and types ([#431](https://github.com/digitalrelab/Starlight/issues/431)) ([17dee80](https://github.com/digitalrelab/Starlight/commit/17dee8020b3ec547dde1beaa1c9d09b30adee162))
+* **agent:** track which subagent started each step ([#405](https://github.com/digitalrelab/Starlight/issues/405)) ([25ab443](https://github.com/digitalrelab/Starlight/commit/25ab443608be29884f51c5a67b1eaff88f2262ea))
+* **markdown:** show a selected mention's card with Enter ([#412](https://github.com/digitalrelab/Starlight/issues/412)) ([51cd829](https://github.com/digitalrelab/Starlight/commit/51cd829dd55eb440ee71cf873fc93f8ecd42fe1d))
+* **markdown:** show relative links in documents as mentions ([#404](https://github.com/digitalrelab/Starlight/issues/404)) ([83c9c54](https://github.com/digitalrelab/Starlight/commit/83c9c5415acfce73e7ea4bd223b832bfe9e68359))
+* **markdown:** use mention cards from the keyboard ([#426](https://github.com/digitalrelab/Starlight/issues/426)) ([43275b8](https://github.com/digitalrelab/Starlight/commit/43275b8cb2869a0f0280302a41124b97dbfaa1aa))
+* **notes:** choose where each project saves notes ([#427](https://github.com/digitalrelab/Starlight/issues/427)) ([49378c9](https://github.com/digitalrelab/Starlight/commit/49378c9bade398ce6fadad2e633e038923be7d1b))
+
+
+### Bug Fixes
+
+* **agent:** compare with an open pull request's merge base ([#429](https://github.com/digitalrelab/Starlight/issues/429)) ([fcb1868](https://github.com/digitalrelab/Starlight/commit/fcb1868dc0f341e88e6eb03718419af24d6237cf))
+* **agent:** count work merged into the default branch as landed ([#417](https://github.com/digitalrelab/Starlight/issues/417)) ([acf4706](https://github.com/digitalrelab/Starlight/commit/acf470600a4f59f3c025eec2e4ff726d675a7284))
+* **agent:** keep image references when you leave a chat ([#416](https://github.com/digitalrelab/Starlight/issues/416)) ([2e578ae](https://github.com/digitalrelab/Starlight/commit/2e578ae4a4efa4ea6992fcf8f45dbf3374575585))
+* **agent:** leave merged work out of a chat's changes ([#414](https://github.com/digitalrelab/Starlight/issues/414)) ([ee87b9b](https://github.com/digitalrelab/Starlight/commit/ee87b9b1469cadaa225778d9e423f6371ab61a70))
+* **agent:** send a draft's messages one at a time after you return to its chat ([#432](https://github.com/digitalrelab/Starlight/issues/432)) ([16a0f01](https://github.com/digitalrelab/Starlight/commit/16a0f01f3cc4927e4c6e152bf2d895015678b5dc))
+* **agent:** show errors that happen after you leave a chat ([#425](https://github.com/digitalrelab/Starlight/issues/425)) ([d8f9a0f](https://github.com/digitalrelab/Starlight/commit/d8f9a0f6385bf478a66e852163a761d88d5df831))
+* **agent:** wait for a draft's images after you return to its chat ([#421](https://github.com/digitalrelab/Starlight/issues/421)) ([7980e81](https://github.com/digitalrelab/Starlight/commit/7980e81231dc39dfeaf99b29332603f7496f2906))
+* **host:** confirm processes stop and make path checks platform-neutral ([#409](https://github.com/digitalrelab/Starlight/issues/409)) ([2e148ef](https://github.com/digitalrelab/Starlight/commit/2e148ef4a45e5fcf078dc447ea2ecd631dc40e1d))
+* **host:** confirm processes stop before moving on ([#433](https://github.com/digitalrelab/Starlight/issues/433)) ([4170f23](https://github.com/digitalrelab/Starlight/commit/4170f23b3ae30ce3fdecdfd2e8661712466f8d81))
+* **ui:** keep collapsibles smooth when their content changes size ([#415](https://github.com/digitalrelab/Starlight/issues/415)) ([5ce1c0f](https://github.com/digitalrelab/Starlight/commit/5ce1c0fb7dc1282deb6b9321c8f5f9d25239c727))
+
 ## [0.23.0](https://github.com/digitalrelab/Starlight/compare/v0.22.0...v0.23.0) (2026-11-30)
 
 
