@@ -32,7 +32,7 @@ export const copyMessage = ({ location, text }: CopiedMessage) => {
   window.addEventListener("copy", write, { capture: true });
   document.execCommand("copy");
   window.removeEventListener("copy", write, { capture: true });
-  return copied;
+  if (!copied) throw new Error("Try again.");
 };
 
 export const copiedMessageIn = (data: DataTransfer): CopiedMessage | undefined => {

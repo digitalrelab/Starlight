@@ -1,6 +1,6 @@
-import { Copy01Icon, FolderDownloadIcon } from "@hugeicons-pro/core-stroke-rounded";
+import { FolderDownloadIcon } from "@hugeicons-pro/core-stroke-rounded";
 import type { FileId } from "@starlight/client";
-import { IconButton, type IconButtonProps, toasts } from "@starlight/ui";
+import { CopyButton, IconButton, type IconButtonProps } from "@starlight/ui";
 import { useMutation, useQuery } from "@tanstack/react-query";
 import { useNewFileDirectory } from "#renderer/features/projects/project-memory.ts";
 import { useStarlight } from "#renderer/lib/context.ts";
@@ -51,12 +51,13 @@ const CopyAction = ({ size, chatId, imageId }: ActionProps) => {
     const image = await readImage(chatId, imageId);
     return image.type === PNG ? image : convertImage(image, { type: PNG });
   };
-  const copy = useMutation({
-    mutationFn: () => navigator.clipboard.write([new ClipboardItem({ [PNG]: readPng() })]),
-    onSuccess: () => toasts.add({ title: "Image copied" }),
-    meta: { failure: "Couldn’t copy the image" },
-  });
-  return <IconButton size={size} icon={Copy01Icon} label="Copy" onClick={() => copy.mutate()} />;
+  return (
+    <CopyButton
+      size={size}
+      failure="Couldn’t copy the image"
+      copy={() => navigator.clipboard.write([new ClipboardItem({ [PNG]: readPng() })])}
+    />
+  );
 };
 
 export const ChatImageActions = (props: SaveProps) => (
