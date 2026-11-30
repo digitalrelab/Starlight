@@ -17,6 +17,7 @@ import {
   type ViewUpdate,
   WidgetType,
 } from "@codemirror/view";
+import { markdownLink } from "@starlight/markdown-syntax";
 import {
   createLinkHosts,
   type HostedLink,
@@ -28,8 +29,6 @@ import {
 
 const CHIP = "md-mention";
 
-const escapeLabel = (label: string) => label.replace(/[\\[\]]/g, "\\$&");
-
 export const insertLink = (
   state: EditorState,
   from: number,
@@ -37,7 +36,7 @@ export const insertLink = (
   label: string,
   url: string,
 ): TransactionSpec => {
-  const link = `[${escapeLabel(label)}](${url})`;
+  const link = markdownLink(label, url);
   const spaced = state.sliceDoc(to, to + 1) === " ";
   return {
     changes: { from, to, insert: spaced ? link : `${link} ` },

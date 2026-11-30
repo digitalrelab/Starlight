@@ -9,6 +9,7 @@ import {
   type ProjectId,
   referenceUrl,
 } from "@starlight/contracts";
+import { markdownLink } from "@starlight/markdown-syntax";
 import { Clock, Effect, Option, Schema } from "effect";
 import { toAgentImage } from "#agent-image.ts";
 import { Entries } from "#entries.ts";
@@ -19,7 +20,7 @@ import { References } from "#references.ts";
 import { EntrySearch } from "#search.ts";
 import { decodeText } from "#text.ts";
 import { AgentFilters, conditionOf } from "./filters.ts";
-import { linkTo, markdownLink, phrase, plain, refOfLink, text, tool } from "./tool.ts";
+import { linkTo, phrase, plain, refOfLink, text, tool } from "./tool.ts";
 
 const READ_LIMIT = 4 * 1024 * 1024;
 const RENDITION_SIZES = [2048, 1024];
