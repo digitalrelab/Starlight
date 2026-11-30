@@ -15,8 +15,6 @@ import { toolNameOf } from "./tools.ts";
 
 const SUBAGENT_TASK = "local_agent";
 
-const OUTCOMES = { completed: "done", failed: "failed", stopped: "stopped" } as const;
-
 const startedBy = (id: string | undefined) => (id === undefined ? {} : { startedBy: SubagentId.make(id) });
 
 interface ToolUse {
@@ -38,9 +36,36 @@ const startedEventOf = (
   return { _tag: "ToolStarted", ...step, name: toolNameOf(name), input };
 };
 
-const toStreamedEvent = (
-  event: Extract<SDKMessage, { readonly type: "stream_event" }>["event"],
+const toSystemEvent = (
+  message: Extract<SDKMessage, { readonly type: "system" }>,
 ): AgentTurnEvent | undefined => {
+  switch (message.subtype) {
+    case "init":
+      return { _tag: "SessionOpened", session: message.session_id };
+    case "task_started":
+      if (message.task_type !== SUBAGENT_TASK || message.skip_transcript) return undefined;
+      return {
+        _tag: "SubagentStarted",
+        id: SubagentId.make(message.task_id),
+        title: message.description,
+        ...startedBy(message.parent_task_id),
+      };
+    case "task_notification":
+      return {
+        _tag: "SubagentFinished",
+        id: SubagentId.make(message.task_id),
+        outcome: message.status === "completed" ? "done" : message.status,
+      };
+    default:
+      return undefined;
+  }
+};
+
+const toStreamedEvent = ({
+  event,
+  parent_tool_use_id: parentToolUseId,
+}: Extract<SDKMessage, { readonly type: "stream_event" }>): AgentTurnEvent | undefined => {
+  if (parentToolUseId !== null) return undefined;
   if (event.type === "content_block_start" && event.content_block.type === "thinking") {
     return { _tag: "ThinkingStarted" };
   }
@@ -57,28 +82,8 @@ const toEvents = (
   if (message.type === "steer_received") {
     return Stream.succeed({ _tag: "MessageReceived", id: message.id });
   }
-  if (message.type === "system" && message.subtype === "init") {
-    return Stream.succeed({ _tag: "SessionOpened", session: message.session_id });
-  }
-  if (message.type === "system" && message.subtype === "task_started") {
-    if (message.task_type !== SUBAGENT_TASK || message.skip_transcript) return Stream.empty;
-    return Stream.succeed({
-      _tag: "SubagentStarted",
-      id: SubagentId.make(message.task_id),
-      title: message.description,
-      ...startedBy(message.parent_task_id),
-    });
-  }
-  if (message.type === "system" && message.subtype === "task_notification") {
-    return Stream.succeed({
-      _tag: "SubagentFinished",
-      id: SubagentId.make(message.task_id),
-      outcome: OUTCOMES[message.status],
-    });
-  }
-  if (message.type === "stream_event") {
-    if (message.parent_tool_use_id !== null) return Stream.empty;
-    const event = toStreamedEvent(message.event);
+  if (message.type === "system" || message.type === "stream_event") {
+    const event = message.type === "system" ? toSystemEvent(message) : toStreamedEvent(message);
     return event ? Stream.succeed(event) : Stream.empty;
   }
   if (message.type === "assistant") {
