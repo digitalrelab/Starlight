@@ -12,6 +12,7 @@ import {
   toggleMute,
   useMediaSnapshot,
 } from "./media.ts";
+import { PositionsContext } from "./positions.tsx";
 import { applySettings, type PlayerSettings, type PlayerSettingsStore, recordSettings } from "./settings.ts";
 import { isOccupied, statusOf } from "./status.ts";
 
@@ -61,6 +62,7 @@ export const usePlayerEngine = ({
   const [root, setRoot] = useState<HTMLDivElement | null>(null);
   const [media, setMedia] = useState<HTMLMediaElement | null>(null);
   const [echo] = useState(createEcho);
+  const positions = use(PositionsContext);
   const state = useMediaSnapshot(media);
   const isOnScreen = useIsOnScreen(root);
   const { setFrame, isFullscreen, toggleFullscreen } = useFullscreen();
@@ -75,6 +77,7 @@ export const usePlayerEngine = ({
     setMedia(node);
     if (!node) return;
     applySettings(node, settings.get());
+    positions?.restore(node);
     if (autoPlay) play(node);
   };
 
@@ -123,6 +126,8 @@ export const usePlayerEngine = ({
   );
 
   useEffect(() => (media ? recordSettings(media, settings) : undefined), [media, settings]);
+
+  useEffect(() => (media ? positions?.track(media) : undefined), [media, positions]);
 
   useEffect(() => (media && !state.paused ? claimPlayback(media) : undefined), [media, state.paused]);
 
