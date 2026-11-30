@@ -27,6 +27,7 @@ export interface ProcessTrees {
     invocation: Invocation,
     spawnRoot: SpawnRoot<Root>,
   ) => GuardedProcessTree<Root>;
+  readonly findMembers: (roots: ReadonlyArray<number>) => Promise<ReadonlyMap<number, number>>;
 }
 
 export const STOP_FAILED =

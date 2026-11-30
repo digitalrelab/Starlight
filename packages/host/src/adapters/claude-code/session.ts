@@ -176,7 +176,7 @@ export const openSession = async (
     }),
   });
 
-  let stopChild = async (ask: () => void) => ask();
+  let stopChild: ReturnType<typeof makeStop> | undefined;
   let kill = () => {};
   const warm = await startup({
     options: {
@@ -206,6 +206,9 @@ export const openSession = async (
       thinking: { type: "adaptive", display: "summarized" },
       ...(resume === undefined ? {} : { resume }),
     },
+  }).catch(async (error: unknown) => {
+    if (!stopChild) await commandPolicy?.close();
+    throw error;
   });
   const query = warm.query(input.messages);
   const interrupt: (options: { readonly cancelQueued: true }) => ReturnType<Query["interrupt"]> =
@@ -333,10 +336,13 @@ export const openSession = async (
         setTimeout(INTERRUPT_TIMEOUT_MS, undefined),
       ]).catch(() => undefined);
       const cancelled = unread.size === 0 || receipt?.still_queued.length === 0;
-      await stopChild(() => {
+      const ask = () => {
         close();
         if (!cancelled) kill();
-      });
+      };
+      if (stopChild) return stopChild(ask);
+      ask();
+      return true;
     },
     close,
   };

@@ -784,7 +784,7 @@ export interface AgentProviderDriver {
   readonly hasUpdate: Effect.Effect<boolean>;
   readonly update: Effect.Effect<void, Error>;
   readonly cancelSetup: Effect.Effect<void>;
-  readonly release: (session: string) => Effect.Effect<void>;
+  readonly release: (session: string) => Effect.Effect<void, Error>;
   readonly forget: (session: string) => Effect.Effect<void, Error>;
   readonly canLimitReplies: boolean;
   readonly generate: (generation: AgentGeneration) => Effect.Effect<unknown, Error>;
