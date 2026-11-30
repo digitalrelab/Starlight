@@ -3,6 +3,7 @@ import { Item, Switch } from "@starlight/ui";
 import { useSuspenseQuery } from "@tanstack/react-query";
 import { createFileRoute } from "@tanstack/react-router";
 import { ACCESS_LABELS, ACCESS_LEVELS, useSetAccess } from "#renderer/features/agent/access.ts";
+import { ChatTitlePicker } from "#renderer/features/agent/chat-title-picker.tsx";
 import { DELIVERIES, DELIVERY_LABELS, enterDelivery } from "#renderer/features/agent/delivery.ts";
 import { thinking } from "#renderer/features/agent/thinking.ts";
 import { SettingsPage } from "#renderer/features/settings/settings-page.tsx";
@@ -10,7 +11,11 @@ import { SettingsSelect } from "#renderer/features/settings/settings-select.tsx"
 import { useStarlight } from "#renderer/lib/context.ts";
 
 export const Route = createFileRoute("/settings/chat")({
-  loader: ({ context: { queryClient, queries } }) => queryClient.ensureQueryData(queries.agentAccess()),
+  loader: ({ context: { queryClient, queries } }) =>
+    Promise.all([
+      queryClient.ensureQueryData(queries.agentAccess()),
+      queryClient.ensureQueryData(queries.chatTitleSource()),
+    ]),
   component: Chat,
 });
 
@@ -33,6 +38,16 @@ function Chat() {
             value={access}
             onValueChange={setAccess.mutate}
           />
+        </Item.Root>
+        <Item.Root>
+          <Item.Content>
+            <Item.Title>Chat titles</Item.Title>
+            <Item.Description>
+              Automatic uses a lightweight model from the chat’s provider. If you choose a model, its provider
+              gets the first message of every new chat. Both also name branches for separate copies.
+            </Item.Description>
+          </Item.Content>
+          <ChatTitlePicker />
         </Item.Root>
         <Item.Root>
           <Item.Content>

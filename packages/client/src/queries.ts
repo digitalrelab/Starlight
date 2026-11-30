@@ -15,6 +15,7 @@ import {
   type AgentAccess,
   type ChatDetail,
   type ChatMessage,
+  type ChatTitleSource,
   type CreatableKind,
   type Entry,
   type EntryIdentity,
@@ -162,6 +163,9 @@ const createQueries = (client: StarlightClient) => ({
     }),
 
   agentAccess: () => queryOptions({ queryKey: ["agentAccess"], queryFn: () => client.chats.access() }),
+
+  chatTitleSource: () =>
+    queryOptions({ queryKey: ["chatTitleSource"], queryFn: () => client.chats.titleSource() }),
 
   ignorePatterns: () =>
     queryOptions({ queryKey: ["ignorePatterns"], queryFn: () => client.entries.ignorePatterns() }),
@@ -415,6 +419,17 @@ const createMutations = (client: StarlightClient, queryClient: QueryClient, quer
         queryClient.setQueryData(queryKey, access);
       },
       onError: () => queryClient.invalidateQueries(queries.agentAccess()),
+    }),
+
+  setChatTitleSource: () =>
+    mutationOptions({
+      mutationFn: (source: ChatTitleSource) => client.chats.setTitleSource(source),
+      onMutate: async (source) => {
+        const { queryKey } = queries.chatTitleSource();
+        await queryClient.cancelQueries({ queryKey });
+        queryClient.setQueryData(queryKey, source);
+      },
+      onError: () => queryClient.invalidateQueries(queries.chatTitleSource()),
     }),
 
   answerApproval: (chatId: string) =>
@@ -707,6 +722,8 @@ const createSubscriptions = (client: StarlightClient, queryClient: QueryClient, 
       switch (event._tag) {
         case "Snapshot":
           return queryClient.setQueryData(queryKey, event.detail);
+        case "TitleChanged":
+          return update((detail) => ({ ...detail, chat: { ...detail.chat, title: event.title } }));
         case "DraftStarted":
           return update((current) => {
             const detail = event.messages.reduce(withMessage, current);

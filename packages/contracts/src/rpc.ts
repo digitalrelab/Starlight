@@ -18,6 +18,7 @@ import {
   ChatImageError,
   ChatNotFound,
   ChatSummary,
+  ChatTitleSource,
   Hunk,
   ModelUnavailable,
   RemovedChats,
@@ -317,6 +318,12 @@ export class HostRpcs extends RpcGroup.make(
   }),
   Rpc.make("SetAgentAccess", {
     payload: { access: AgentAccess },
+  }),
+  Rpc.make("GetChatTitleSource", {
+    success: ChatTitleSource,
+  }),
+  Rpc.make("SetChatTitleSource", {
+    payload: { source: ChatTitleSource },
   }),
   Rpc.make("AnswerApproval", {
     payload: { chatId: ChatId, approvalId: Schema.String, answer: ApprovalAnswer },

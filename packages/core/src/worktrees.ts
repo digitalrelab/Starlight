@@ -28,12 +28,14 @@ const SLUG_LENGTH = 40;
 const SETTINGS_BLOCKED =
   "Git needs your OK to use this repository’s settings. Review them in the bottom bar in Files, then try again.";
 
-const branchFor = (title: string, id: string) => {
-  const words = title
+const PREFIX = "starlight/";
+
+const branchFor = (name: string) => {
+  const words = name
     .normalize("NFKD")
     .toLowerCase()
     .match(/[a-z0-9]+/g) ?? ["chat"];
-  return `starlight/${words.join("-").slice(0, SLUG_LENGTH)}-${id}`;
+  return `${PREFIX}${words.join("-").slice(0, SLUG_LENGTH).replace(/-$/, "")}`;
 };
 
 export type SetupStep = "Update" | "Create";
@@ -47,10 +49,11 @@ export class Worktrees extends Context.Service<
     readonly add: (options: {
       readonly projectId: ProjectId;
       readonly base: string;
-      readonly title: string;
+      readonly name: string | null;
       readonly track: TrackStep;
       readonly attach: (copy: ProjectId) => Effect.Effect<void>;
     }) => Effect.Effect<ProjectId, ProjectNotFound | RepositoryFailed, CurrentActor>;
+    readonly nameBranch: (copy: ProjectId, name: string) => Effect.Effect<void>;
     readonly find: (projectId: ProjectId) => Effect.Effect<Option.Option<ProjectCopy>>;
     readonly hasUnsavedWork: (worktree: Worktree) => Effect.Effect<boolean>;
     readonly remove: (
@@ -153,7 +156,7 @@ export class Worktrees extends Context.Service<
           );
         }),
         add: Effect.fn("Worktrees.add")(
-          function* ({ projectId, base, title, track, attach }) {
+          function* ({ projectId, base, name, track, attach }) {
             const opening = Effect.flatMap(openProject(projectId), (opened) =>
               Option.isSome(opened)
                 ? Effect.succeed(opened.value)
@@ -172,7 +175,7 @@ export class Worktrees extends Context.Service<
               allowed,
             }: Effect.Success<typeof opening>) {
               const id = (yield* ids.next).slice(0, ID_LENGTH);
-              const branch = branchFor(title, id);
+              const branch = name === null ? `${PREFIX}${id}` : `${branchFor(name)}-${id}`;
               const { folder, start } = yield* driver.addWorktree(repository, allowed, {
                 id,
                 branch,
@@ -200,6 +203,31 @@ export class Worktrees extends Context.Service<
               : track("Create", Effect.flatMap(opening, create));
           },
           Effect.catchTag("SettingsBlocked", () => new RepositoryFailed({ message: SETTINGS_BLOCKED })),
+        ),
+        nameBranch: Effect.fn("Worktrees.nameBranch")(
+          function* (copyId, name) {
+            const copy = yield* store.findCopy(copyId);
+            if (Option.isNone(copy)) return;
+            const { folder, branch } = copy.value;
+            const opened = yield* open(folder);
+            if (Option.isNone(opened)) return;
+            const { driver, repository, allowed } = opened.value;
+            const named = branchFor(name);
+            const names = [named, `${named}-${branch.slice(PREFIX.length)}`];
+            yield* exclusively(
+              repository.id,
+              driver.renameUnpublishedBranch(repository, allowed, branch, names).pipe(
+                Effect.flatMap(
+                  Option.match({
+                    onNone: () => Effect.void,
+                    onSome: (renamed) => store.setBranch(copyId, renamed),
+                  }),
+                ),
+                Effect.uninterruptible,
+              ),
+            );
+          },
+          Effect.ignoreCause({ log: true }),
         ),
         find: store.findCopy,
         hasUnsavedWork,

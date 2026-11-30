@@ -20,6 +20,13 @@ export const Chat = Schema.Struct({
 });
 export type Chat = typeof Chat.Type;
 
+export const ChatTitleSource = Schema.Union([
+  Schema.TaggedStruct("Automatic", {}),
+  Schema.TaggedStruct("Model", { provider: AgentProviderId, model: ModelId }),
+  Schema.TaggedStruct("FirstMessage", {}),
+]);
+export type ChatTitleSource = typeof ChatTitleSource.Type;
+
 export const copyIdOf = ({ projectId, workingProjectId }: Chat) =>
   workingProjectId === projectId ? null : workingProjectId;
 
@@ -201,6 +208,7 @@ export type ChatDetail = typeof ChatDetail.Type;
 
 export const ChatEvent = Schema.Union([
   Schema.TaggedStruct("Snapshot", { detail: ChatDetail }),
+  Schema.TaggedStruct("TitleChanged", { title: Schema.String }),
   Schema.TaggedStruct("DraftStarted", { messages: Schema.Array(ChatMessage), draft: Draft }),
   Schema.TaggedStruct("DraftChanged", {
     id: Schema.String,

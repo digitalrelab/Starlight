@@ -77,6 +77,8 @@ const replies = {
   "thread/backgroundTerminals/clean": Schema.Unknown,
 };
 
+export const inputOf = (text: string) => [{ type: "text", text, text_elements: [] }];
+
 export type Method = keyof typeof replies;
 export type Reply<M extends Method> = (typeof replies)[M]["Type"];
 
@@ -127,7 +129,7 @@ const WebSearchAction = Schema.Struct({
 export type WebSearchAction = typeof WebSearchAction.Type;
 
 const Known = Schema.Union([
-  notification("item/agentMessage/delta", { delta: Schema.String }),
+  notification("item/agentMessage/delta", { itemId: Schema.String, delta: Schema.String }),
   notification("item/reasoning/summaryPartAdded", {}),
   notification("item/reasoning/summaryTextDelta", { delta: Schema.String }),
   notification("item/started", {

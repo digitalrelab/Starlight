@@ -5,6 +5,7 @@ import { output } from "#adapters/command.ts";
 import { asError } from "#adapters/error.ts";
 import { findCommand } from "#adapters/executable.ts";
 import { makeSetup } from "#adapters/setup.ts";
+import { generate } from "./generate.ts";
 import { makeModels } from "./models.ts";
 import { makePool } from "./pool.ts";
 import { removeSession } from "./remove-session.ts";
@@ -12,7 +13,15 @@ import { respond } from "./respond.ts";
 import { openSession } from "./session.ts";
 import { makeUsage } from "./usage.ts";
 
+const LIGHT_MODEL = "haiku";
+
 const findExecutable = findCommand("claude", [".local/bin/claude", ".claude/local/claude"]);
+
+const requireExecutable = async () => {
+  const executable = await Effect.runPromise(findExecutable);
+  if (Option.isNone(executable)) throw new Error("Claude Code isn't installed.");
+  return executable.value;
+};
 
 const AuthStatus = Schema.fromJsonString(
   Schema.Struct({
@@ -40,11 +49,9 @@ const status = readStatus({
 });
 
 export const makeClaudeCodeDriver = (workingDirectory: string): AgentProviderDriver => {
-  const pool = makePool(async (resume, workspace) => {
-    const executable = await Effect.runPromise(findExecutable);
-    if (Option.isNone(executable)) throw new Error("Claude Code isn't installed.");
-    return openSession(executable.value, workingDirectory, resume, workspace);
-  });
+  const pool = makePool(async (resume, workspace) =>
+    openSession(await requireExecutable(), workingDirectory, resume, workspace),
+  );
   const models = makeModels(pool);
   return {
     name: "Claude Code",
@@ -73,6 +80,12 @@ export const makeClaudeCodeDriver = (workingDirectory: string): AgentProviderDri
         catch: asError,
       }),
     canLimitReplies: true,
+    isLight: ({ id }) => id.includes(LIGHT_MODEL),
+    generate: (generation) =>
+      Effect.tryPromise({
+        try: async (signal) => generate(await requireExecutable(), workingDirectory, generation, signal),
+        catch: asError,
+      }),
     respond: respond(pool),
   };
 };

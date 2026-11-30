@@ -3,6 +3,7 @@ import { Layer } from "effect";
 import { SqliteAgentAccessStoreLive } from "./agent-access-store.ts";
 import { SqliteAuditLogLive } from "./audit-log.ts";
 import { SqliteChatStoreLive } from "./chat-store.ts";
+import { SqliteChatTitleSourceStoreLive } from "./chat-title-source-store.ts";
 import { SqliteCheckpointStoreLive } from "./checkpoint-store.ts";
 import { SqliteCleanupStoreLive } from "./cleanup-store.ts";
 import { SqliteEntryStoreLive } from "./entry-store.ts";
@@ -29,6 +30,7 @@ export const SqliteLive = (filename: string) => {
     SqliteIgnoreStoreLive,
     SqliteLinkUpdateStoreLive,
     SqliteAgentAccessStoreLive,
+    SqliteChatTitleSourceStoreLive,
     SqliteAuditLogLive,
     SqliteUsageStoreLive,
     SqliteGitSettingStoreLive,

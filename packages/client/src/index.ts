@@ -11,6 +11,7 @@ export type {
   ChatQueue,
   ChatStatus,
   ChatSummary,
+  ChatTitleSource,
   Condition,
   CreatableKind,
   Crumb,

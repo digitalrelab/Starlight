@@ -16,8 +16,9 @@ import { isNewer } from "#adapters/version.ts";
 import { answerApprovals, commandAction, editAction, editsOf, webLookupOf } from "./actions.ts";
 import { baseInstructionsFor } from "./base-instructions.ts";
 import { type Connection, findExecutable, makeConnector, perConnection } from "./connection.ts";
-import { type Permissions, permissionsFor } from "./permissions.ts";
-import { type Model, type Notification, type Reply, RequestRefused, turnIdOf } from "./protocol.ts";
+import { generate } from "./generate.ts";
+import { ensureProfile, type Permissions, permissionsFor } from "./permissions.ts";
+import { inputOf, type Model, type Notification, type Reply, RequestRefused, turnIdOf } from "./protocol.ts";
 import { answerToolCalls, dynamicToolsOf } from "./tools.ts";
 import { makeUsage } from "./usage.ts";
 
@@ -25,12 +26,11 @@ const decodeChannel = Schema.decodeUnknownSync(
   Schema.fromJsonString(Schema.Struct({ tag_name: Schema.String })),
 );
 
-const FILE_ACCESS_NOT_BLOCKED =
-  "Starlight couldn't block Codex's access to your files, so it didn't send your message.";
-
 const IMAGE_LIMIT_REACHED = "You've reached your Codex image limit.";
 
 const IMAGE_FAILED = "Codex couldn't generate this image.";
+
+const LIGHT_FAMILY = "luna";
 
 const VERSIONED_SLUG = /^gpt-([\d.]+)-(.+)$/;
 
@@ -79,8 +79,6 @@ const finishedEventOf = (item: FinishedItem): AgentTurnEvent => {
   const limited = item.failure?.type === "usageLimitExceeded";
   return { _tag: "ImageFailed", id, message: limited ? IMAGE_LIMIT_REACHED : IMAGE_FAILED };
 };
-
-const inputOf = (text: string) => [{ type: "text", text, text_elements: [] }];
 
 const isThreadMissing = ({ server }: Connection, threadId: string) =>
   server.request("thread/read", { threadId, includeTurns: false }).then(
@@ -145,18 +143,16 @@ export const makeCodexDriver = (workingDirectory: string): AgentProviderDriver =
       await connection.server.request("thread/unsubscribe", { threadId: session.value });
     }
     const params = { ...thread, model: model.model, baseInstructions };
-    const { thread: opened, activePermissionProfile } = await (Option.isSome(session)
+    const opened = await (Option.isSome(session)
       ? connection.server.request("thread/resume", {
           ...params,
           threadId: session.value,
           excludeTurns: true,
         })
       : connection.server.request("thread/start", { ...params, dynamicTools: dynamicToolsOf(toolkit) }));
-    if (profile !== null && activePermissionProfile?.id !== profile) {
-      throw new Error(FILE_ACCESS_NOT_BLOCKED);
-    }
-    connection.threads.set(opened.id, setup);
-    return opened.id;
+    ensureProfile(profile, opened);
+    connection.threads.set(opened.thread.id, setup);
+    return opened.thread.id;
   };
 
   const effortOf = async (connection: Connection, model: ModelChoice) =>
@@ -233,6 +229,12 @@ export const makeCodexDriver = (workingDirectory: string): AgentProviderDriver =
         catch: asError,
       }),
     canLimitReplies: false,
+    isLight: ({ id }) => lineOf(id)?.family === LIGHT_FAMILY,
+    generate: (generation) =>
+      Effect.tryPromise({
+        try: async (signal) => generate(await connect(), workingDirectory, generation, signal),
+        catch: asError,
+      }),
     respond: ({ prompt, session, model, toolkit, workspace, steers }) =>
       Stream.callback<AgentTurnEvent, AgentTurnFailed>((queue) =>
         Effect.gen(function* () {
