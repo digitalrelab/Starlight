@@ -8,7 +8,7 @@ import { usePageSlot } from "./use-page-slot.ts";
 
 const CREATING_HEIGHT = 320;
 
-const measured = new Map<string, number>();
+const measuredHeights = new Map<string, number>();
 
 export type RenderPage = (page: PagePart) => ReactNode;
 
@@ -20,17 +20,17 @@ interface Props {
 
 const PageCard = ({ chatId, page, onOpen }: Props) => {
   const { id, title, state } = page;
-  const [resized, setResized] = useState(() => measured.get(id));
+  const [measuredHeight, setMeasuredHeight] = useState(() => measuredHeights.get(id));
   const [showsDots, setShowsDots] = useState(state._tag === "Creating");
   const { ref, unavailable } = usePageSlot(chatId, page, {
     onHeight: (height) => {
-      measured.set(id, height);
-      setResized(height);
+      measuredHeights.set(id, height);
+      setMeasuredHeight(height);
     },
   });
   if (state._tag === "Failed") return <p className="text-sm text-danger">{state.message}</p>;
   if (unavailable) return <p className="text-sm text-danger">Can’t open this page</p>;
-  const created = state._tag === "Ready" ? fitPageHeight(state.height) : CREATING_HEIGHT;
+  const initialHeight = state._tag === "Ready" ? fitPageHeight(state.height) : CREATING_HEIGHT;
   return (
     <section aria-label={title} aria-busy={state._tag === "Creating"} className="flex flex-col gap-2">
       <PageSlot
@@ -39,7 +39,7 @@ const PageCard = ({ chatId, page, onOpen }: Props) => {
           "relative rounded-lg",
           showsDots && "transition-[height] duration-300 motion-reduce:transition-none",
         )}
-        style={{ height: resized ?? created }}
+        style={{ height: measuredHeight ?? initialHeight }}
         showsDots={showsDots}
         onReveal={() => setShowsDots(false)}
       />

@@ -1,7 +1,7 @@
 import { PAGE_THEME } from "@starlight/contracts";
 import { Effect, Schema } from "effect";
 import { toAgentImage } from "#agent-image.ts";
-import { quietTool, text, ToolFailed } from "./tool.ts";
+import { defineTool, text, ToolFailed } from "./tool.ts";
 
 const MAX_HTML_LENGTH = 512 * 1024;
 const DEFAULT_WIDTH = 760;
@@ -22,7 +22,7 @@ const Width = Schema.Int.annotate({
   description: `How wide the screenshot is, in CSS pixels. Defaults to ${DEFAULT_WIDTH}, about the chat's width.`,
 }).check(Schema.isBetween({ minimum: MIN_WIDTH, maximum: MAX_WIDTH }));
 
-export const startPageTool = quietTool(
+export const startPageTool = defineTool(
   "start_page",
   "Start an interactive HTML page in the chat, like a mockup, diagram, chart or demo. The user sees its title while you create it. Call this by itself, before you plan or write the page, and wait for its ID. Never put it in a script with create_page. Then use create_page and show_page.",
   Schema.Struct({
@@ -32,11 +32,11 @@ export const startPageTool = quietTool(
     stepId === null
       ? Effect.fail(new ToolFailed({ message: "Starlight couldn't start the page." }))
       : Effect.as(pages.start(stepId), text(`The page's ID is ${stepId}.`)),
-  ({ title }) => ({ _tag: "Page", title }),
+  (_chat, { title }) => Effect.succeed({ _tag: "Page", title }),
 );
 
 export const pageTools = [
-  quietTool(
+  defineTool(
     "create_page",
     "Create a page you started. You get its height, console output and a screenshot. The user can't see it until you call show_page. If anything looks wrong, create it again with the same ID.",
     Schema.Struct({ page: PageId, html: Html, width: Schema.optionalKey(Width) }),
@@ -55,7 +55,7 @@ export const pageTools = [
         failed: false,
       })),
   ),
-  quietTool(
+  defineTool(
     "show_page",
     "Show the user a page you created, where you started it. They can use it right there or open it larger, so don't describe or repeat what's on it. To change it after this, start a new page.",
     Schema.Struct({ page: PageId }),

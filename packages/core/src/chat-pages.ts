@@ -11,7 +11,7 @@ import { ChatFiles } from "./chat-files.ts";
 import { type ChatFileFailed, PagePreviews } from "./ports.ts";
 import { encodeText } from "./text.ts";
 
-export class PageNotReady extends Data.TaggedError("PageNotReady")<{ readonly message: string }> {}
+class PageNotReady extends Data.TaggedError("PageNotReady")<{ readonly message: string }> {}
 
 const NOT_STARTED = "No page with this ID is waiting to be shown. Start one with start_page.";
 const NOT_CREATED = "This page has nothing to show yet. Create it with create_page.";
@@ -43,10 +43,9 @@ export class ChatPages extends Context.Service<
       return ChatPages.of({
         forTurn: Effect.fnUntraced(function* (chatId, onShow) {
           const pages = new Map<string, StoredPage | null>();
-          const discard = (page: StoredPage | null) =>
-            page ? files.remove(chatId, [page.file]) : Effect.void;
+          const unshown = new Set<FileId>();
 
-          yield* Effect.addFinalizer(() => Effect.forEach([...pages.values()], discard, { discard: true }));
+          yield* Effect.addFinalizer(() => files.remove(chatId, [...unshown]));
 
           const find = Effect.fnUntraced(function* (id: string) {
             const page = pages.get(id);
@@ -56,22 +55,21 @@ export class ChatPages extends Context.Service<
           return {
             start: (id) => Effect.sync(() => void pages.set(id, null)),
             create: Effect.fn("ChatPages.create")(function* (id, html, width) {
-              const previous = yield* find(id);
+              yield* find(id);
               const file = FileId.generate();
               const content = yield* encodeText(html);
-              const preview = yield* files.add(chatId, [{ id: file, type: "text/html", content }]).pipe(
-                Effect.andThen(files.source(chatId, file)),
-                Effect.flatMap(({ token }) => previews.render(token, width)),
-                Effect.onError(() => files.remove(chatId, [file])),
-              );
-              pages.set(id, { file, height: preview.height });
-              yield* discard(previous);
+              unshown.add(file);
+              yield* files.add(chatId, [{ id: file, type: "text/html", content }]);
+              const { token } = yield* files.source(chatId, file);
+              const preview = yield* previews.render(token, width);
+              if (pages.has(id)) pages.set(id, { file, height: preview.height });
               return preview;
             }),
             show: Effect.fn("ChatPages.show")(function* (id) {
               const page = yield* find(id);
               if (!page) return yield* new PageNotReady({ message: NOT_CREATED });
               pages.delete(id);
+              unshown.delete(page.file);
               yield* onShow(id, page);
             }, Effect.uninterruptible),
           };

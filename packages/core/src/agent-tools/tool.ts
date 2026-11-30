@@ -62,13 +62,13 @@ type Use<A> = (
   stepId: string | null,
 ) => Effect.Effect<AgentToolResult, { readonly message: string }>;
 
-const define = <A>(
+export const defineTool = <A>(
   name: string,
   description: string,
   input: Schema.Codec<A, unknown>,
   use: Use<A>,
-  stepOf: (chat: AgentChat, input: A) => Effect.Effect<AgentStep | null>,
-  fallback: AgentStep | null,
+  stepOf: (chat: AgentChat, input: A) => Effect.Effect<AgentStep | null> = () => Effect.succeed(null),
+  fallback: AgentStep | null = null,
 ) => {
   const decode = Schema.decodeUnknownEffect(input, STRICT);
   return {
@@ -102,7 +102,7 @@ export const tool = <A>(
   use: Use<A>,
   action: AgentActionKind = "Read",
 ) =>
-  define(
+  defineTool(
     name,
     description,
     input,
@@ -111,11 +111,3 @@ export const tool = <A>(
       Effect.map(title(chat, decoded), (shown): AgentStep => ({ _tag: "Tool", title: shown, action })),
     unnamedStep(name, action),
   );
-
-export const quietTool = <A>(
-  name: string,
-  description: string,
-  input: Schema.Codec<A, unknown>,
-  use: Use<A>,
-  stepOf: (input: A) => AgentStep | null = () => null,
-) => define(name, description, input, use, (_chat, decoded) => Effect.succeed(stepOf(decoded)), null);

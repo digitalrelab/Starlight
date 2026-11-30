@@ -1,6 +1,7 @@
-import { cn, Skeleton } from "@starlight/ui";
+import { cn } from "@starlight/ui";
 import type { CSSProperties, Ref } from "react";
-import { BouncingDots, DOT_TILE } from "#renderer/features/agent/bouncing-dots.tsx";
+import { DOT_TILE } from "#renderer/features/agent/bouncing-dots.tsx";
+import { LoadingPlaceholder } from "#renderer/features/agent/loading-placeholder.tsx";
 
 interface Props {
   readonly ref: Ref<HTMLDivElement>;
@@ -11,16 +12,12 @@ interface Props {
 }
 
 export const PageSlot = ({ ref, className, style, showsDots = false, onReveal }: Props) => (
-  <div className={cn("group/page overflow-hidden", className)} style={style}>
-    {showsDots ? (
-      <BouncingDots className="absolute inset-0 size-full transition-opacity duration-900 group-has-data-loaded/page:opacity-0" />
-    ) : (
-      <Skeleton className="absolute inset-0 rounded-none group-has-data-loaded/page:hidden" />
-    )}
+  <div className={cn("group/loading overflow-hidden", className)} style={style}>
+    <LoadingPlaceholder showsDots={showsDots} />
     <div
       ref={ref}
       onAnimationEnd={onReveal}
-      className={cn("absolute inset-0", showsDots && "group-has-data-loaded/page:dot-reveal")}
+      className={cn("absolute inset-0", showsDots && "group-has-data-loaded/loading:dot-reveal")}
       style={showsDots ? DOT_TILE : undefined}
     />
   </div>
