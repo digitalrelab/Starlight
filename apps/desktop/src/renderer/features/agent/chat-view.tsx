@@ -59,7 +59,7 @@ export const ChatView = ({ chatId, item }: Props) => {
         <ChatTitle chat={detail.chat} />
         {copyId === null ? null : <SeparateCopyButton projectId={copyId} />}
       </PageHeader>
-      <div className="flex min-h-0 flex-1">
+      <div className="@container/chat flex min-h-0 flex-1">
         <div className="flex min-w-0 flex-1 flex-col">
           <PendingApprovals value={detail.approvals}>
             <Transcript
@@ -74,10 +74,9 @@ export const ChatView = ({ chatId, item }: Props) => {
                 composer.current?.focus();
               }}
               ref={transcript}
-              className="mx-auto w-full max-w-2xl px-6"
             />
           </PendingApprovals>
-          <div className="mx-auto w-full max-w-2xl px-6 pb-6">
+          <div className="chat-column pb-6">
             <div className="relative">
               <ApprovalTray chatId={chatId} approvals={detail.approvals} onHeightChange={setTrayHeight} />
               <ModelComposer

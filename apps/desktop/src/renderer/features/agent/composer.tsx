@@ -137,7 +137,7 @@ export const Composer = ({
       <form
         ref={form}
         className={cn(
-          "relative flex flex-col gap-2 rounded-xl border bg-surface-raised p-3 shadow-xs",
+          "relative flex flex-col gap-2 rounded-xl border bg-surface-raised p-4 shadow-xs",
           dropping ? "border-selected ring-1 ring-selected" : "border-default",
         )}
         onSubmit={(event) => {
@@ -200,7 +200,7 @@ export const Composer = ({
         />
       ) : null}
       {error ? (
-        <p role="alert" className="text-sm text-danger">
+        <p role="alert" className="px-chat-gutter text-sm text-danger">
           {error}
         </p>
       ) : null}
