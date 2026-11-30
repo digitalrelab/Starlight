@@ -50,13 +50,20 @@ export const isChatImageType = Schema.is(ChatImageType);
 export const MAX_PROMPT_IMAGES = 10;
 export const MAX_AGENT_IMAGE_BYTES = 3.75 * 1024 ** 2;
 
+export const MAX_PREVIEW_BYTES = 512 * 1024;
+
+const imageBytes = (limit: number) =>
+  Schema.Uint8Array.check(Schema.makeFilter(({ length }) => length <= limit || "Must be a smaller image"));
+
+export const PromptImage = Schema.Struct({
+  content: imageBytes(MAX_AGENT_IMAGE_BYTES),
+  preview: Schema.NullOr(imageBytes(MAX_PREVIEW_BYTES)),
+});
+export type PromptImage = typeof PromptImage.Type;
+
 export const ChatPrompt = Schema.Struct({
   text: Schema.String,
-  images: Schema.Array(
-    Schema.Uint8Array.check(
-      Schema.makeFilter(({ length }) => length <= MAX_AGENT_IMAGE_BYTES || "Must be a smaller image"),
-    ),
-  ).check(Schema.isMaxLength(MAX_PROMPT_IMAGES)),
+  images: Schema.Array(PromptImage).check(Schema.isMaxLength(MAX_PROMPT_IMAGES)),
 }).check(
   Schema.makeFilter(
     ({ text, images }) => text !== "" || images.length > 0 || "Must have some text or an image",
@@ -70,9 +77,17 @@ export const promptTitle = (text: string, imageCount: number) => {
   return imageCount === 1 ? "Image" : "Images";
 };
 
+export const StoredImage = Schema.Struct({
+  file: FileId,
+  preview: Schema.optionalKey(FileId),
+});
+export type StoredImage = typeof StoredImage.Type;
+
+export const filesOf = ({ file, preview }: StoredImage) => (preview ? [file, preview] : [file]);
+
 export const ImageState = Schema.Union([
   Schema.TaggedStruct("Generating", {}),
-  Schema.TaggedStruct("Ready", { file: FileId }),
+  Schema.TaggedStruct("Ready", StoredImage.fields),
   Schema.TaggedStruct("Failed", { message: Schema.String }),
 ]);
 export type ImageState = typeof ImageState.Type;
@@ -127,8 +142,8 @@ export const MessagePart = Schema.Union([
 ]);
 export type MessagePart = typeof MessagePart.Type;
 
-export const imagesIn = (parts: ReadonlyArray<MessagePart>) =>
-  parts.flatMap((part) => (part._tag === "Image" && part.state._tag === "Ready" ? [part.state.file] : []));
+export const imagesIn = (parts: ReadonlyArray<MessagePart>): ReadonlyArray<StoredImage> =>
+  parts.flatMap((part) => (part._tag === "Image" && part.state._tag === "Ready" ? [part.state] : []));
 
 export const ChatMessage = Schema.Struct({
   id: Schema.String,

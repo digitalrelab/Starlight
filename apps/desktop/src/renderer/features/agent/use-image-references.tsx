@@ -12,11 +12,11 @@ const CHOICE_ICON_SIZE = 16;
 
 const isImageReference = (url: string) => imageReferenceKeyOf(url) !== undefined;
 
-const choiceOf = ({ id, url }: DraftImage, index: number): MentionChoice => ({
+const choiceOf = ({ id, previewUrl }: DraftImage, index: number): MentionChoice => ({
   key: id,
   url: imageReferenceUrl(id),
   group: "Images",
-  leading: <ThumbnailIcon kind="image" src={url} size={CHOICE_ICON_SIZE} />,
+  leading: <ThumbnailIcon kind="image" src={previewUrl} size={CHOICE_ICON_SIZE} />,
   label: imageLabel(index),
 });
 
@@ -27,7 +27,7 @@ export const useImageReferences = (images: ReadonlyArray<DraftImage> | null) => 
     const index = images.findIndex(({ id }) => id === imageReferenceKeyOf(url));
     const image = images[index];
     return image ? (
-      <ImageChip label={imageLabel(index)} url={image.url} />
+      <ImageChip label={imageLabel(index)} url={image.previewUrl} />
     ) : (
       <ImageChip label={REMOVED_IMAGE} unresolved={REMOVED_IMAGE} />
     );

@@ -1,4 +1,10 @@
-import { type Dimensions, type FileId, imageReferenceKeyOf, imageLabel } from "@starlight/client";
+import {
+  type Dimensions,
+  type FileId,
+  imageLabel,
+  imageReferenceKeyOf,
+  type StoredImage,
+} from "@starlight/client";
 import type { RenderLink } from "@starlight/markdown";
 import { cn, Skeleton } from "@starlight/ui";
 import type { ReactNode } from "react";
@@ -12,14 +18,16 @@ import { canCrop, fitToFrame, FRAME, GAP, mosaicOf } from "./sent-image-layout.t
 
 interface ImageProps {
   readonly chatId: string;
-  readonly imageId: FileId;
+  readonly image: StoredImage;
   readonly index: number;
   readonly cell?: Dimensions;
   readonly onOpen: (imageId: FileId) => void;
 }
 
-const SentImage = ({ chatId, imageId, index, cell, onOpen }: ImageProps) => {
-  const { url, dimensions, unavailable, onError } = useChatImage(chatId, imageId);
+const usePreview = (chatId: string, { file, preview = file }: StoredImage) => useChatImage(chatId, preview);
+
+const SentImage = ({ chatId, image, index, cell, onOpen }: ImageProps) => {
+  const { url, dimensions, unavailable, onError } = usePreview(chatId, image);
   const size = dimensions ?? FRAME;
   return (
     <button
@@ -27,7 +35,7 @@ const SentImage = ({ chatId, imageId, index, cell, onOpen }: ImageProps) => {
       aria-label={unavailable ? IMAGE_UNAVAILABLE : `Open ${imageLabel(index)}`}
       title={unavailable ? IMAGE_UNAVAILABLE : undefined}
       disabled={!url || unavailable}
-      onClick={() => onOpen(imageId)}
+      onClick={() => onOpen(image.file)}
       className="group/image relative overflow-hidden rounded-md border border-default bg-surface-sunken select-none focus-ring enabled:cursor-zoom-in"
       style={cell ?? fitToFrame(size)}
     >
@@ -58,25 +66,19 @@ const SentImage = ({ chatId, imageId, index, cell, onOpen }: ImageProps) => {
 };
 
 interface Props extends Pick<ImageProps, "chatId" | "onOpen"> {
-  readonly images: ReadonlyArray<FileId>;
+  readonly images: ReadonlyArray<StoredImage>;
 }
 
 export const SentImages = ({ images, ...props }: Props) => {
   const [first] = images;
-  if (first && images.length === 1) return <SentImage imageId={first} index={0} {...props} />;
+  if (first && images.length === 1) return <SentImage image={first} index={0} {...props} />;
   const { groups, inColumns } = mosaicOf(images);
   return (
     <div className={cn("flex", !inColumns && "flex-col")} style={{ gap: GAP }}>
       {groups.map(({ images: group, cell }) => (
-        <div key={group[0]} className={cn("flex", inColumns && "flex-col")} style={{ gap: GAP }}>
-          {group.map((imageId) => (
-            <SentImage
-              key={imageId}
-              imageId={imageId}
-              index={images.indexOf(imageId)}
-              cell={cell}
-              {...props}
-            />
+        <div key={group[0]?.file} className={cn("flex", inColumns && "flex-col")} style={{ gap: GAP }}>
+          {group.map((image) => (
+            <SentImage key={image.file} image={image} index={images.indexOf(image)} cell={cell} {...props} />
           ))}
         </div>
       ))}
@@ -84,18 +86,18 @@ export const SentImages = ({ images, ...props }: Props) => {
   );
 };
 
-interface SentChipProps extends Pick<ImageProps, "chatId" | "imageId" | "onOpen"> {
+interface SentChipProps extends Pick<ImageProps, "chatId" | "image" | "onOpen"> {
   readonly label: ReactNode;
 }
 
-const SentImageChip = ({ chatId, imageId, label, onOpen }: SentChipProps) => {
-  const { url, unavailable } = useChatImage(chatId, imageId);
-  return <ImageChip label={label} url={unavailable ? undefined : url} onClick={() => onOpen(imageId)} />;
+const SentImageChip = ({ chatId, image, label, onOpen }: SentChipProps) => {
+  const { url, unavailable } = usePreview(chatId, image);
+  return <ImageChip label={label} url={unavailable ? undefined : url} onClick={() => onOpen(image.file)} />;
 };
 
 export const sentImageLinks =
   ({ chatId, images, onOpen }: Props): RenderLink =>
   ({ url, label }) => {
-    const imageId = imageAt(images, imageReferenceKeyOf(url));
-    return imageId && <SentImageChip chatId={chatId} imageId={imageId} label={label} onOpen={onOpen} />;
+    const image = imageAt(images, imageReferenceKeyOf(url));
+    return image && <SentImageChip chatId={chatId} image={image} label={label} onOpen={onOpen} />;
   };
