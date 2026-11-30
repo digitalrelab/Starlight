@@ -6,4 +6,4 @@ declare global {
   }
 }
 
-export const pathOf = (file: File) => window.starlight.pathOf(file);
+export const { pathOf, platform } = window.starlight;

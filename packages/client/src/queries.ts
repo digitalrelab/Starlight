@@ -463,7 +463,17 @@ const createMutations = (
 ) => ({
   pickDirectory: () => mutationOptions({ mutationFn: () => client.shell.pickDirectory() }),
 
-  showInFinder: () => mutationOptions({ mutationFn: (entry: EntryRef) => client.shell.showInFinder(entry) }),
+  showInFileManager: () =>
+    mutationOptions({ mutationFn: (entry: EntryRef) => client.shell.showInFileManager(entry) }),
+
+  showCopyInFileManager: () =>
+    mutationOptions({
+      mutationFn: async (copyId: string) => {
+        const [mount] = (await queryClient.ensureQueryData(queries.project(copyId))).mounts;
+        if (!mount) throw new Error("This copy doesn’t have a folder.");
+        return client.shell.showInFileManager(mount.root);
+      },
+    }),
 
   setIgnorePatterns: () =>
     mutationOptions({

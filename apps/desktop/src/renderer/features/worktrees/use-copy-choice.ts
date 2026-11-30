@@ -1,31 +1,37 @@
-import { useStore } from "@starlight/store";
+import type { WorktreeOptions } from "@starlight/client";
+import { type Store, useStore } from "@starlight/store";
 import { useQuery } from "@tanstack/react-query";
-import { useState } from "react";
+import { type StartPlace, useStartPlace } from "#renderer/features/projects/start-place.ts";
 import { useStarlight } from "#renderer/lib/context.ts";
-import { startInCopy } from "#renderer/features/projects/start-in-copy.ts";
+import type { StartPick } from "./start-pick.ts";
 
 const NOT_READY = "Can’t make a separate copy right now. Choose Project files, or try again.";
+const BASE_MISSING = "Choose another branch to start from, then try again.";
 
-export const useCopyChoice = (projectId: string) => {
+export const useCopyChoice = (projectId: string, picked: Store<StartPick | null>) => {
   const { queries, queryClient } = useStarlight();
   const query = queries.worktreeOptions(projectId);
   const { data: options } = useQuery(query);
-  const startsSeparate = useStore(startInCopy(projectId)) === "yes";
-  const [picked, setPicked] = useState<boolean | null>(null);
-  const [pickedBase, setBase] = useState<string | null>(null);
+  const startPlace = useStartPlace(projectId);
+  const pick = useStore(picked);
+  const preferred = pick?.place ?? startPlace;
+  const placeFor = (current: WorktreeOptions | undefined) =>
+    pick === null && current?._tag === "Unavailable" ? "project" : preferred;
 
   return {
     options,
-    separate: picked ?? (startsSeparate && options?._tag !== "Unavailable"),
-    base: pickedBase ?? (options?._tag === "Ready" ? options.recommended : null),
-    setSeparate: setPicked,
-    setBase,
+    place: placeFor(options),
+    base: pick?.base ?? (options?._tag === "Ready" ? options.recommended : null),
+    setPlace: (place: StartPlace) => picked.set({ place, base: pick?.base ?? null }),
+    setBase: (base: string) => picked.set({ place: "copy", base }),
     resolveBase: async () => {
-      if (!(picked ?? startsSeparate)) return null;
-      const current = await queryClient.fetchQuery(query);
-      if (current._tag === "Ready") return pickedBase ?? current.recommended;
-      if (current._tag === "Unavailable" && picked === null) return null;
-      throw new Error(NOT_READY);
+      if (preferred === "project") return null;
+      const current = await queryClient.fetchQuery({ ...query, staleTime: 0 });
+      if (placeFor(current) === "project") return null;
+      if (current._tag !== "Ready") throw new Error(NOT_READY);
+      const base = pick?.base ?? current.recommended;
+      if (!current.bases.includes(base)) throw new Error(BASE_MISSING);
+      return base;
     },
   };
 };

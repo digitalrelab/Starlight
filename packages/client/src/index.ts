@@ -98,7 +98,6 @@ export {
   isCreatingPage,
   isIgnorePattern,
   isOpenPullRequest,
-  ChatImageType,
   ChatNotFound,
   colorNamed,
   copyIdOf,
