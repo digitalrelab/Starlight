@@ -1,5 +1,6 @@
 import { type EditorState, type Range, StateField } from "@codemirror/state";
 import { Decoration, type DecorationSet, EditorView } from "@codemirror/view";
+import { selectedLinks } from "#editor/hosted-links.ts";
 import { embedActions, embedEditing } from "./editing.ts";
 import { caretBlock, type EmbedLine, embedsField } from "./lines.ts";
 import { createEmbedHosts, EmbedWidget } from "./widget.ts";
@@ -64,5 +65,13 @@ export const embedBlocks = (recognizes: (url: string) => boolean) => {
     ],
   });
 
-  return { extension: [field, drawing, embedEditing(field), hosts.extension], hosts: hosts.store };
+  const extension = [
+    field,
+    drawing,
+    embedEditing(field),
+    hosts.extension,
+    selectedLinks.of(({ state }) => caretBlock(state, field)?.link),
+  ];
+
+  return { extension, hosts: hosts.store };
 };
