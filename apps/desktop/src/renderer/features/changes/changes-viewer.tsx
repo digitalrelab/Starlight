@@ -28,13 +28,7 @@ interface FilterProps {
 const Filter = ({ query, onChange }: FilterProps) => {
   useEscape(query === "" ? undefined : () => onChange(""));
   return (
-    <Input
-      type="search"
-      aria-label="Filter changes"
-      placeholder="Filter changes"
-      value={query}
-      onValueChange={onChange}
-    />
+    <Input aria-label="Filter changes" placeholder="Filter changes" value={query} onValueChange={onChange} />
   );
 };
 
