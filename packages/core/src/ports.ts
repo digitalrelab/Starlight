@@ -831,14 +831,18 @@ export interface RunningProcess {
 
 export class ProcessRunner extends Context.Service<
   ProcessRunner,
+  { readonly start: (command: ProcessCommand) => Effect.Effect<RunningProcess, Error> }
+>()("@starlight/core/ProcessRunner") {}
+
+export class LocalServers extends Context.Service<
+  LocalServers,
   {
-    readonly start: (command: ProcessCommand) => Effect.Effect<RunningProcess, Error>;
     readonly ports: (
       pids: ReadonlyArray<number>,
     ) => Effect.Effect<ReadonlyMap<number, ReadonlyArray<number>>, Error>;
-    readonly request: (url: string) => Effect.Effect<CommandResult, Error>;
+    readonly request: (pid: number, port: number, path: string) => Effect.Effect<CommandResult, Error>;
   }
->()("@starlight/core/ProcessRunner") {}
+>()("@starlight/core/LocalServers") {}
 
 export class Git extends Context.Service<
   Git,

@@ -1,7 +1,7 @@
 import type { AgentCommand } from "@starlight/contracts";
 import { Effect, Option, Schema } from "effect";
 import { Approvals } from "#agent-access/approvals.ts";
-import { CurrentActor, ProcessRunner } from "#ports.ts";
+import { CurrentActor } from "#ports.ts";
 import { Processes, type ProcessSnapshot, type ProcessStatus } from "#processes.ts";
 import { COMMAND_TIMEOUT, Directory, directoryFor, quoted, refused, reportOf, sectionOf } from "./command.ts";
 import { SECRET_HANDLING, SecretRequest } from "./secret-request.ts";
@@ -45,7 +45,6 @@ const processReport = (process: ProcessSnapshot) =>
 
 export const makeProcessTools = Effect.gen(function* () {
   const approvals = yield* Approvals;
-  const runner = yield* ProcessRunner;
   const processes = yield* Processes;
 
   const find = (chat: AgentChat, id: string) =>
@@ -70,15 +69,6 @@ export const makeProcessTools = Effect.gen(function* () {
     const action = { ...command, ...secretRequest, _tag: "SecretCommand" } as const;
     const granted = yield* approvals.requestSecrets(chat.id, action, stepId);
     return Option.isSome(granted) ? granted.value : yield* refused;
-  });
-
-  const findOpenPort = Effect.fnUntraced(function* (
-    chat: AgentChat,
-    id: string,
-    requested: number | undefined,
-  ) {
-    yield* processes.refreshPorts;
-    return yield* portOf(yield* find(chat, id), requested);
   });
 
   return [
@@ -143,21 +133,15 @@ export const makeProcessTools = Effect.gen(function* () {
       (chat, { id, path, ...input }, stepId) =>
         Effect.gen(function* () {
           const directory = yield* directoryFor(chat, undefined);
-          const port = yield* findOpenPort(chat, id, input.port);
-          const url = `http://localhost:${port}${path}`;
-          const action: AgentCommand = { _tag: "Command", command: `curl ${quoted(url)}`, directory };
-          if (processes.list(chat.id).some(({ holdsSecrets }) => holdsSecrets)) {
-            if (!(yield* approvals.request(chat.id, action, stepId))) return yield* refused;
-            yield* findOpenPort(chat, id, port);
-          } else if (!(yield* approvals.requestUnprompted(chat.id, action, "ProcessRequest"))) {
-            return yield* refused;
-          }
-          const { failure, stdout, stderr } = yield* runner.request(url);
-          return reportOf({
-            failure,
-            stdout: processes.hideSecrets(chat.id, stdout),
-            stderr: processes.hideSecrets(chat.id, stderr),
-          });
+          yield* processes.refreshPorts;
+          const port = yield* portOf(yield* find(chat, id), input.port);
+          const command = `curl ${quoted(`http://localhost:${port}${path}`)}`;
+          const action: AgentCommand = { _tag: "Command", command, directory };
+          const allowed = processes.list(chat.id).some(({ holdsSecrets }) => holdsSecrets)
+            ? yield* approvals.request(chat.id, action, stepId)
+            : yield* approvals.requestUnprompted(chat.id, action, "ProcessRequest");
+          if (!allowed) return yield* refused;
+          return reportOf(yield* processes.request(chat.id, id, port, path));
         }),
     ),
     tool(

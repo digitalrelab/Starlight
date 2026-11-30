@@ -1,4 +1,4 @@
-import type { CommandOutput } from "#ports.ts";
+import type { CommandOutput } from "./ports.ts";
 
 const HIDDEN = "[hidden]";
 

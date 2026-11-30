@@ -2,8 +2,6 @@ import { spawn } from "node:child_process";
 import { stripVTControlCharacters } from "node:util";
 import { ProcessRunner } from "@starlight/core";
 import { Effect, Layer } from "effect";
-import { runProcess } from "./run-process.ts";
-import { findListeningPorts } from "./listening-ports.ts";
 import { commandEnv, inShell, keepEnd, NOT_STARTED, type Program, SHELL, spawnGroup } from "./spawn-group.ts";
 import { EXIT_TIMEOUT_MS, POLL_INTERVAL_MS, signalGroup } from "./stop-process.ts";
 
@@ -19,11 +17,6 @@ kill -s KILL -- "-$1" 2> /dev/null
 `;
 
 const MERGE_OUTPUT = `exec ${SHELL} -fc "$0" 2>&1`;
-
-const REQUEST_TIMEOUT = "10 seconds";
-
-const RESPONSE_SUMMARY =
-  "\\n\\nStatus: %{http_code}\\nType: %{content_type}\\nRedirects to: %{redirect_url}\\n";
 
 const watch = (group: number) =>
   spawn("/bin/sh", ["-c", STOP_GROUP_AT_EOF, "sh", String(group)], {
@@ -77,13 +70,4 @@ export const ProcessRunnerLive = Layer.succeed(ProcessRunner)({
         catch: () => new Error(NOT_STARTED),
       }),
     ),
-  ports: findListeningPorts,
-  request: (url) =>
-    runProcess({
-      file: "/usr/bin/curl",
-      args: ["-qgsS", "--noproxy", "*", "--write-out", RESPONSE_SUMMARY, url],
-      directory: "/",
-      env: {},
-      timeout: REQUEST_TIMEOUT,
-    }),
 });

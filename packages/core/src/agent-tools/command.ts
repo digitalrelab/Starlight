@@ -1,6 +1,6 @@
 import { Effect, Option, Schema } from "effect";
+import { hideSecrets } from "#hide-secrets.ts";
 import type { CommandOutput, CommandResult } from "#ports.ts";
-import { hideSecrets } from "./hide-secrets.ts";
 import { type AgentChat, text, ToolFailed } from "./tool.ts";
 
 export const COMMAND_TIMEOUT = "10 minutes";

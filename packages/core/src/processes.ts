@@ -13,13 +13,15 @@ import {
   Semaphore,
   Stream,
 } from "effect";
-import { hideSecrets } from "./agent-tools/hide-secrets.ts";
+import { hideSecrets } from "./hide-secrets.ts";
 import { keepRunning } from "./keep-running.ts";
 import {
   AuditLog,
   type CommandOutput,
+  type CommandResult,
   CurrentActor,
   IdGenerator,
+  LocalServers,
   type ProcessCommand,
   ProcessRunner,
   type RunningProcess,
@@ -48,7 +50,7 @@ export interface ProcessSnapshot extends ProcessDetails, Pick<RunningProcess, "o
 interface TrackedProcess {
   readonly chatId: ChatId;
   readonly details: ProcessDetails;
-  readonly secrets: ReadonlyArray<Redacted.Redacted>;
+  readonly usesSecrets: boolean;
   readonly running: RunningProcess;
   readonly ready: Deferred.Deferred<void>;
   readonly settled: Deferred.Deferred<void>;
@@ -71,7 +73,12 @@ export class Processes extends Context.Service<
     readonly refreshPorts: Effect.Effect<void>;
     readonly list: (chatId: ChatId) => ReadonlyArray<ProcessSnapshot>;
     readonly find: (chatId: ChatId, id: string) => ProcessSnapshot | undefined;
-    readonly hideSecrets: (chatId: ChatId, output: CommandOutput) => CommandOutput;
+    readonly request: (
+      chatId: ChatId,
+      id: string,
+      port: number,
+      path: string,
+    ) => Effect.Effect<CommandResult, Error>;
     readonly shown: (chatId: ChatId) => ReadonlyArray<AgentProcess>;
     readonly stop: (chatId: ChatId, id: string) => Effect.Effect<void, never, CurrentActor>;
     readonly dismiss: (chatId: ChatId, id: string) => Effect.Effect<void>;
@@ -82,6 +89,7 @@ export class Processes extends Context.Service<
   static readonly layer = Layer.effect(Processes)(
     Effect.gen(function* () {
       const runner = yield* ProcessRunner;
+      const servers = yield* LocalServers;
       const audit = yield* AuditLog;
       const ids = yield* IdGenerator;
       const changes = yield* PubSub.unbounded<ChatId>();
@@ -89,6 +97,9 @@ export class Processes extends Context.Service<
       const portWatch = yield* FiberHandle.make();
       const scanning = yield* Semaphore.make(1);
       const tracked = new Map<string, TrackedProcess>();
+      const secrets = new Map<ChatId, ReadonlyArray<Redacted.Redacted>>();
+
+      const secretsIn = (chatId: ChatId) => secrets.get(chatId) ?? [];
 
       const changed = (chatId: ChatId) => Effect.asVoid(PubSub.publish(changes, chatId));
 
@@ -99,22 +110,18 @@ export class Processes extends Context.Service<
         return found?.chatId === chatId ? found : undefined;
       };
 
-      const hideSecretsIn = (
-        chatId: ChatId,
-        output: CommandOutput,
-        own: TrackedProcess["secrets"] = [],
-      ): CommandOutput => {
-        const secrets = [...own, ...inChat(chatId).flatMap((process) => process.secrets)];
-        return { ...output, text: hideSecrets(output, secrets.map(Redacted.value)) };
-      };
+      const hideSecretsIn = (chatId: ChatId, output: CommandOutput): CommandOutput => ({
+        ...output,
+        text: hideSecrets(output, secretsIn(chatId).map(Redacted.value)),
+      });
 
       const snapshotOf = (process: TrackedProcess): ProcessSnapshot => {
-        const { chatId, details, secrets, running, status } = process;
+        const { chatId, details, usesSecrets, running, status } = process;
         return {
           ...details,
           status,
-          holdsSecrets: secrets.length > 0 && !isEnded(process),
-          output: () => hideSecretsIn(chatId, running.output(), secrets),
+          holdsSecrets: usesSecrets && !isEnded(process),
+          output: () => hideSecretsIn(chatId, running.output()),
         };
       };
 
@@ -134,7 +141,7 @@ export class Processes extends Context.Service<
         Effect.gen(function* () {
           const scanned = [...tracked.values()].filter(({ status }) => status._tag === "Running");
           if (scanned.length === 0) return false;
-          const found = yield* runner.ports(scanned.map(({ running }) => running.pid));
+          const found = yield* servers.ports(scanned.map(({ running }) => running.pid));
           for (const process of scanned) {
             const { chatId, running, ready, status } = process;
             const ports = found.get(running.pid) ?? [];
@@ -157,6 +164,8 @@ export class Processes extends Context.Service<
         { name, command, directory, env }: NewProcess,
       ) {
         const running = yield* runner.start({ command, directory, env });
+        const given = Object.values(env);
+        secrets.set(chatId, [...secretsIn(chatId), ...given]);
         const process: TrackedProcess = {
           chatId,
           details: {
@@ -166,7 +175,7 @@ export class Processes extends Context.Service<
             directory,
             startedAt: yield* Clock.currentTimeMillis,
           },
-          secrets: Object.values(env),
+          usesSecrets: given.length > 0,
           running,
           ready: yield* Deferred.make<void>(),
           settled: yield* Deferred.make<void>(),
@@ -202,7 +211,17 @@ export class Processes extends Context.Service<
           const found = lookUp(chatId, id);
           return found && snapshotOf(found);
         },
-        hideSecrets: (chatId, output) => hideSecretsIn(chatId, output),
+        request: Effect.fn("Processes.request")(function* (chatId, id, port, path) {
+          const process = lookUp(chatId, id);
+          if (process?.status._tag !== "Running")
+            return yield* Effect.fail(new Error("This process isn't running."));
+          const { failure, stdout, stderr } = yield* servers.request(process.running.pid, port, path);
+          return {
+            failure,
+            stdout: hideSecretsIn(chatId, stdout),
+            stderr: hideSecretsIn(chatId, stderr),
+          };
+        }),
         shown: (chatId) =>
           inChat(chatId).flatMap(({ details, status, dismissed }) =>
             dismissed || status._tag === "Finished" || status._tag === "Stopped"
@@ -240,6 +259,7 @@ export class Processes extends Context.Service<
             }),
             { concurrency: "unbounded", discard: true },
           );
+          secrets.delete(chatId);
         }),
         changes: Stream.fromPubSub(changes),
       });
