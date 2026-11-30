@@ -12,7 +12,6 @@ export const Route = createFileRoute("/settings/chat")({
     Promise.all([
       queryClient.ensureQueryData(queries.agentAccess()),
       queryClient.ensureQueryData(queries.chatNaming()),
-      queryClient.ensureQueryData(queries.agentProviders()),
     ]),
   component: Chat,
 });

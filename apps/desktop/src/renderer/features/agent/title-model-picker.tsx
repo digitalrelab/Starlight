@@ -1,16 +1,11 @@
 import { ArrowDown01Icon } from "@hugeicons-pro/core-stroke-rounded";
 import type { AgentProvider, ChatNaming } from "@starlight/client";
-import { Button, cn, Icon, Menu } from "@starlight/ui";
-import { providerAppearance } from "#renderer/features/providers/provider-appearance.ts";
+import { Button, Icon, Menu } from "@starlight/ui";
+import { ProviderIcon } from "#renderer/features/providers/provider-icon.tsx";
 
-const AUTOMATIC = "automatic";
+const AUTOMATIC = "Automatic";
 
 type Choice = ChatNaming["model"];
-
-const ProviderIcon = ({ provider }: { readonly provider: string }) => {
-  const { icon, color } = providerAppearance(provider);
-  return <Icon icon={icon} className={cn("shrink-0", color)} />;
-};
 
 interface ProviderMenuProps {
   readonly provider: AgentProvider;
@@ -61,13 +56,13 @@ export const TitleModelPicker = ({ providers, choice, onChoose, describedBy }: P
     <Menu.Root>
       <Menu.Trigger render={<Button intent="secondary" aria-describedby={describedBy} />}>
         {choice ? <ProviderIcon provider={choice.provider} /> : null}
-        {choice ? (model?.name ?? choice.model) : "Automatic"}
+        {choice ? (model?.name ?? choice.model) : AUTOMATIC}
         <Icon icon={ArrowDown01Icon} size={14} className="text-subtlest" />
       </Menu.Trigger>
       <Menu.Popup align="end">
         <Menu.RadioGroup value={choice ? "" : AUTOMATIC} onValueChange={() => onChoose(null)}>
           <Menu.RadioItem value={AUTOMATIC} closeOnClick>
-            Automatic
+            {AUTOMATIC}
           </Menu.RadioItem>
         </Menu.RadioGroup>
         <Menu.Separator />

@@ -23,7 +23,7 @@ export const SettingsSelect = <Value extends string>({
   const renderOption = (option: Value) => (
     <>
       {swatch?.(option)}
-      {option === danger ? <span className="text-danger">{labels[option]}</span> : labels[option]}
+      <span className={cn(option === danger && "text-danger")}>{labels[option]}</span>
     </>
   );
 

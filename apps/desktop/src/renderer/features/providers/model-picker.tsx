@@ -20,7 +20,7 @@ import {
 import { type ReactNode, useRef, useState } from "react";
 import { StarButton } from "#renderer/features/favorites/star.tsx";
 import { type Favorite, sameModel, useFavoriteModels } from "./favorite-models.ts";
-import { providerAppearance } from "./provider-appearance.ts";
+import { ProviderIcon } from "./provider-icon.tsx";
 
 const FAVORITES = "favorites";
 const SHORTCUT_SLOTS = 9;
@@ -39,11 +39,6 @@ interface Entry {
   readonly model: AgentModel;
   readonly effort: AgentEffort | null;
 }
-
-const Mark = ({ provider, size = 16 }: { readonly provider: string; readonly size?: number }) => {
-  const { icon, color } = providerAppearance(provider);
-  return <Icon icon={icon} size={size} className={cn("shrink-0", color)} />;
-};
 
 const Row = ({
   selected,
@@ -172,7 +167,7 @@ export const ModelPicker = ({ providers, choice, onChoose }: Props) => {
       }}
     >
       <PopoverTrigger className={pickerTrigger}>
-        <Mark provider={provider.id} size={14} />
+        <ProviderIcon provider={provider.id} size={14} />
         <span>{model.name}</span>
         {effort ? <span className="text-subtlest">{effort.label}</span> : null}
         <Icon icon={ArrowDown01Icon} size={14} className="text-subtlest" />
@@ -203,7 +198,7 @@ export const ModelPicker = ({ providers, choice, onChoose }: Props) => {
                 setShowLegacy(false);
               }}
             >
-              <Mark provider={id} size={18} />
+              <ProviderIcon provider={id} size={18} />
             </RailButton>
           ))}
         </nav>
@@ -240,7 +235,7 @@ export const ModelPicker = ({ providers, choice, onChoose }: Props) => {
                         </>
                       }
                     >
-                      <Mark provider={entry.provider.id} />
+                      <ProviderIcon provider={entry.provider.id} />
                       <span className="truncate">{entry.model.name}</span>
                       {entry.effort ? (
                         <span className="shrink-0 text-subtlest">{entry.effort.label}</span>
@@ -266,7 +261,7 @@ export const ModelPicker = ({ providers, choice, onChoose }: Props) => {
                       trailing={star(entry)}
                       className={cn(candidate.legacy && "text-subtlest")}
                     >
-                      <Mark provider={shown.id} />
+                      <ProviderIcon provider={shown.id} />
                       <span className="truncate">{candidate.name}</span>
                     </Row>
                   );

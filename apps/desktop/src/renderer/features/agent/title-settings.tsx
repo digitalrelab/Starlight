@@ -1,16 +1,16 @@
 import { type AgentProvider, lightModelIn } from "@starlight/client";
 import { Item, Switch } from "@starlight/ui";
-import { useMutation, useSuspenseQuery } from "@tanstack/react-query";
+import { useMutation, useQuery, useSuspenseQuery } from "@tanstack/react-query";
 import { useStarlight } from "#renderer/lib/context.ts";
 import { TitleModelPicker } from "./title-model-picker.tsx";
 
-const automaticModel = ({ name, models }: AgentProvider) =>
+const describeAutomaticModel = ({ name, models }: AgentProvider) =>
   `${lightModelIn(models)?.name ?? "Chat’s model"} for ${name}`;
 
 export const TitleSettings = () => {
   const { queries, mutations } = useStarlight();
   const { data: naming } = useSuspenseQuery(queries.chatNaming());
-  const { data } = useSuspenseQuery(queries.agentProviders());
+  const { data = [] } = useQuery(queries.agentProviders());
   const { mutate: setNaming } = useMutation({
     ...mutations.setChatNaming(),
     meta: { failure: "Couldn’t change how chats are named" },
@@ -38,7 +38,7 @@ export const TitleSettings = () => {
               <Item.Description>
                 {naming.model
                   ? "Its provider gets the first message of every new chat"
-                  : providers.map(automaticModel).join(", ")}
+                  : providers.map(describeAutomaticModel).join(", ")}
               </Item.Description>
             </Item.Content>
             <TitleModelPicker
