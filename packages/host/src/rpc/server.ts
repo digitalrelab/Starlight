@@ -4,14 +4,13 @@ import {
   ChatImages,
   Chats,
   ChatTitles,
-  Cloudflare,
+  Clis,
   CurrentActor,
   Entries,
   EntrySearch,
   Favorites,
   Files,
   Git,
-  GitHub,
   IgnoreRules,
   Links,
   MediaLibrary,
@@ -42,8 +41,7 @@ const HandlersLive = HostRpcs.toLayer(
     const usage = yield* Usage;
     const repositories = yield* Repositories;
     const git = yield* Git;
-    const gitHub = yield* GitHub;
-    const cloudflare = yield* Cloudflare;
+    const clis = yield* Clis;
     const worktrees = yield* Worktrees;
     return HostRpcs.of({
       CreateProject: ({ root }) => projects.create(root),
@@ -102,14 +100,10 @@ const HandlersLive = HostRpcs.toLayer(
       RevokeGitSettings: ({ repositoryId }) => repositories.revokeSettings(repositoryId),
       GetGitStatus: () => git.status,
       InstallGit: () => git.install,
-      GetGitHubStatus: () => gitHub.status,
-      InstallGitHubCli: () => gitHub.installCli,
-      SignInGitHub: () => gitHub.signIn,
-      CancelGitHubSetup: () => gitHub.cancelSetup,
-      GetCloudflareStatus: () => cloudflare.status,
-      InstallCloudflareCli: () => cloudflare.installCli,
-      SignInCloudflare: () => cloudflare.signIn,
-      CancelCloudflareSetup: () => cloudflare.cancelSetup,
+      GetCliStatus: ({ cli }) => clis[cli].status,
+      InstallCli: ({ cli }) => clis[cli].install,
+      SignInCli: ({ cli }) => clis[cli].signIn,
+      CancelCliSetup: ({ cli }) => clis[cli].cancelSetup,
       ListChats: () => chats.list,
       GetChat: ({ chatId }) => chats.get(chatId),
       StartChat: ({ projectId, prompt, model, base }) => chats.start(projectId, prompt, model, base),

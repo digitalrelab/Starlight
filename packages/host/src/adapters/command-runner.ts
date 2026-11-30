@@ -2,8 +2,8 @@ import { spawn } from "node:child_process";
 import type { Readable } from "node:stream";
 import { setTimeout } from "node:timers/promises";
 import { CommandRunner, type ShellCommand } from "@starlight/core";
-import { Effect, Layer, Option, Record, Redacted } from "effect";
-import { loginPath } from "./executable.ts";
+import { Effect, Layer, Record, Redacted } from "effect";
+import { loginEnv } from "./executable.ts";
 import { makeStop } from "./stop-process.ts";
 
 const OUTPUT_LIMIT = 30_000;
@@ -29,12 +29,12 @@ const failureOf = (code: number | null, signal: NodeJS.Signals | null) => {
   return signal ? `The command was stopped by ${signal}.` : `The command exited with code ${code}.`;
 };
 
-const start = ({ command, directory, env }: ShellCommand, path: Option.Option<string>) => {
+const start = ({ command, directory, env }: ShellCommand, login: Readonly<Record<string, string>>) => {
   const child = spawn("/bin/zsh", ["-fc", command], {
     cwd: directory,
     env: {
       ...process.env,
-      ...(Option.isSome(path) ? { PATH: path.value } : {}),
+      ...login,
       ...Record.map(env, Redacted.value),
     },
     stdio: ["ignore", "pipe", "pipe"],
@@ -56,9 +56,9 @@ const start = ({ command, directory, env }: ShellCommand, path: Option.Option<st
 
 export const CommandRunnerLive = Layer.succeed(CommandRunner)({
   run: (command) =>
-    Effect.flatMap(loginPath, (path) =>
+    Effect.flatMap(loginEnv, (login) =>
       Effect.acquireUseRelease(
-        Effect.try({ try: () => start(command, path), catch: () => new Error(NOT_STARTED) }),
+        Effect.try({ try: () => start(command, login), catch: () => new Error(NOT_STARTED) }),
         ({ ended, output }) =>
           Effect.promise(() => ended).pipe(
             Effect.timeoutOrElse({ duration: command.timeout, orElse: () => Effect.succeed(TIMED_OUT) }),

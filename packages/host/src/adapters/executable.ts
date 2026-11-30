@@ -18,7 +18,10 @@ const readFromLoginShell = (command: string) =>
 
 export const findInLoginShell = (name: string) => readFromLoginShell(`command -v ${name}`);
 
-export const loginPath = readFromLoginShell("printenv PATH");
+export const loginEnv = Effect.map(
+  readFromLoginShell("printenv PATH"),
+  (path): Readonly<Record<string, string>> => (Option.isSome(path) ? { PATH: path.value } : {}),
+);
 
 export const requireExecutable = (findExecutable: Effect.Effect<Option.Option<string>>) =>
   Effect.flatMap(

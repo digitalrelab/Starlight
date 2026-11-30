@@ -16,6 +16,7 @@ import {
   type FileVersion,
   type FilterQuery,
   type FilterScope,
+  type CliId,
   type DeviceCode,
   type MediaUpdate,
   HostRpcs,
@@ -221,19 +222,12 @@ export const createClient = (ports: PortSources) => {
       status: () => host((c) => c.GetGitStatus()),
       install: () => host((c) => c.InstallGit()),
     },
-    gitHub: {
-      status: () => host((c) => c.GetGitHubStatus()),
-      installCli: () => host((c) => c.InstallGitHubCli()),
-      signIn: (onCode: (code: DeviceCode) => void) =>
-        host((c) => Stream.runForEach(c.SignInGitHub(), (code) => Effect.sync(() => onCode(code)))),
-      cancelSetup: () => host((c) => c.CancelGitHubSetup()),
-    },
-    cloudflare: {
-      status: () => host((c) => c.GetCloudflareStatus()),
-      installCli: () => host((c) => c.InstallCloudflareCli()),
-      signIn: (onCode: (code: DeviceCode) => void) =>
-        host((c) => Stream.runForEach(c.SignInCloudflare(), (code) => Effect.sync(() => onCode(code)))),
-      cancelSetup: () => host((c) => c.CancelCloudflareSetup()),
+    clis: {
+      status: (cli: CliId) => host((c) => c.GetCliStatus({ cli })),
+      install: (cli: CliId) => host((c) => c.InstallCli({ cli })),
+      signIn: (cli: CliId, onCode: (code: DeviceCode) => void) =>
+        host((c) => Stream.runForEach(c.SignInCli({ cli }), (code) => Effect.sync(() => onCode(code)))),
+      cancelSetup: (cli: CliId) => host((c) => c.CancelCliSetup({ cli })),
     },
     chats: {
       list: () => host((c) => c.ListChats()),

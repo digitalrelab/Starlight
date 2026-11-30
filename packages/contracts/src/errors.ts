@@ -150,3 +150,11 @@ export class InvalidMove extends Schema.TaggedError<InvalidMove>()("InvalidMove"
 
 export const MoveError = Schema.Union([...NamingError.members, InvalidMove]);
 export type MoveError = typeof MoveError.Type;
+
+export class SetupFailed extends Schema.TaggedError<SetupFailed>()("SetupFailed", {
+  reason: Schema.String,
+}) {
+  override get message() {
+    return this.reason;
+  }
+}
