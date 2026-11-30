@@ -6,16 +6,20 @@ import { ContextMenu } from "./menu.tsx";
 import { type NavMenu, NavMenuButton } from "./nav-menu.tsx";
 import { rowStyle } from "./row.ts";
 
+const TONES = {
+  neutral: "highlighted:bg-neutral-subtle-hovered group-engaged/nav:bg-neutral-subtle-hovered",
+  warning: "bg-warning highlighted:bg-warning-hovered group-engaged/nav:bg-warning-hovered",
+  danger: "bg-danger highlighted:bg-danger-hovered group-engaged/nav:bg-danger-hovered",
+} as const;
+
 export interface NavItemProps extends useRender.ComponentProps<"button"> {
   readonly icon?: Glyph | undefined;
   readonly menu?: NavMenu | undefined;
   readonly selected?: boolean | undefined;
-  readonly mark?: ReactNode;
+  readonly tone?: keyof typeof TONES | undefined;
   readonly trailing?: ReactNode;
   readonly detail?: ReactNode;
 }
-
-const UNSELECTED = "highlighted:bg-neutral-subtle-hovered group-engaged/nav:bg-neutral-subtle-hovered";
 
 const SELECTED = "bg-selected highlighted:bg-selected-hovered group-engaged/nav:bg-selected-hovered";
 
@@ -31,7 +35,7 @@ const CURRENT_UNSELECTED = cn(
 
 const NavItemControl = ({
   icon,
-  mark,
+  tone = "neutral",
   trailing,
   detail,
   selected,
@@ -49,21 +53,25 @@ const NavItemControl = ({
         className: cn(
           rowStyle(Boolean(detail)),
           "group w-full text-default focus-ring disabled:opacity-50",
-          selected ? SELECTED : UNSELECTED,
+          selected ? SELECTED : TONES[tone],
           selected === false ? CURRENT_UNSELECTED : CURRENT,
           className,
         ),
         children: (
           <>
             {icon ? (
-              <span className="flex text-subtle group-highlighted:text-inherit group-aria-[current=page]:text-inherit">
+              <span
+                className={cn(
+                  "flex text-subtle group-highlighted:text-inherit group-aria-[current=page]:text-inherit",
+                  detail && "h-9 pt-0.5",
+                )}
+              >
                 {renderGlyph(icon)}
               </span>
             ) : null}
             <span className="flex min-w-0 flex-1 flex-col">
               <span className="flex items-center gap-2">
                 <span className="min-w-0 flex-1 truncate text-left">{children}</span>
-                {mark}
                 {trailing ? (
                   <span className="min-w-6 shrink-0 text-right text-xs text-subtlest tabular-nums group-has-focus-visible/nav:opacity-0 group-hover/nav:opacity-0 group-engaged/nav:opacity-0">
                     {trailing}
