@@ -8,7 +8,6 @@ import { useFollowLink } from "#renderer/features/references/use-follow-link.ts"
 import { useMentions } from "#renderer/features/references/use-mentions.tsx";
 import { borderedDropTargetStyle } from "#renderer/lib/drop-target.ts";
 import { useFileDrop } from "#renderer/lib/file-drop.tsx";
-import { AttachImages } from "./attach-images.tsx";
 import { changeDraftLater, type ChatDraft, returnToDraft } from "./chat-drafts.ts";
 import { ComposerImages } from "./composer-images.tsx";
 import { DELIVERY_LABELS, enterDelivery } from "./delivery.ts";
@@ -180,7 +179,6 @@ export const Composer = ({
         {mentions.element}
         {references.element}
         <div className="flex items-center justify-end gap-1">
-          <AttachImages className="mr-auto -ml-1" onAttach={addImages} />
           {actions}
           {onStop ? (
             <IconButton
