@@ -111,7 +111,10 @@ export class PullRequests extends Context.Service<
         changes: Stream.merge(
           copyHeads.changes,
           Stream.map(chats.settledTurns, () => undefined),
-        ).pipe(Stream.debounce(SETTLE_DELAY)),
+        ).pipe(
+          Stream.debounce(SETTLE_DELAY),
+          Stream.merge(Stream.map(repositories.settingChanges, () => undefined)),
+        ),
       });
     }),
   );
