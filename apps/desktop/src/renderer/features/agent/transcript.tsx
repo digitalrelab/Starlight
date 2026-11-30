@@ -11,7 +11,7 @@ import { generatedImages } from "./generated-image.tsx";
 import { textOf } from "./message-text.ts";
 import { Message } from "./message.tsx";
 import { pictureEmbeds } from "./picture-embed.tsx";
-import { QueuedMessageActions, QueuePaused, Sending } from "./queued-message.tsx";
+import { QueuedMessageActions, QueuePaused, Unread } from "./queued-message.tsx";
 import { TranscriptToggle } from "./use-transcript-panel.ts";
 
 const ESTIMATED_MESSAGE_HEIGHT = 120;
@@ -33,6 +33,7 @@ interface RowProps {
   readonly pending: boolean;
   readonly queued: boolean;
   readonly steering: boolean;
+  readonly replying: boolean;
   readonly retryable: boolean;
   readonly onOpen: (item: ChatItem) => void;
   readonly onEdit: (text: string) => void;
@@ -47,6 +48,7 @@ const Row = memo(
     pending,
     queued,
     steering,
+    replying,
     retryable,
     onOpen,
     onEdit,
@@ -60,11 +62,12 @@ const Row = memo(
         queued={queued}
         actions={
           steering ? (
-            <Sending />
+            <Unread />
           ) : queued ? (
             <QueuedMessageActions
               chatId={chatId}
               messageId={message.id}
+              replying={replying}
               onEdit={() => onEdit(textOf(message.parts))}
             />
           ) : null
@@ -209,6 +212,7 @@ export const Transcript = ({
                     pending={pending}
                     queued={queued}
                     steering={queued && row.index < firstWaiting}
+                    replying={queued && draft !== null}
                     retryable={needsSetup && message.id === lastId}
                     onOpen={onOpen}
                     onEdit={onEdit}

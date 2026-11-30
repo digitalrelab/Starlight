@@ -37,7 +37,10 @@ function Chat() {
         <Item.Root>
           <Item.Content>
             <Item.Title htmlFor="enter-action">Enter while an agent is replying</Item.Title>
-            <Item.Description>Use ⌘Enter for the other option</Item.Description>
+            <Item.Description>
+              Queue sends your message after the reply. Steer adds it to the current reply. ⌘Enter does the
+              other.
+            </Item.Description>
           </Item.Content>
           <SettingsSelect
             id="enter-action"
