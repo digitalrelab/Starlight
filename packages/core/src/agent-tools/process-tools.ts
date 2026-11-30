@@ -145,7 +145,7 @@ export const makeProcessTools = Effect.gen(function* () {
       (chat, { id }) => Effect.succeed(phrase("Check", nameOf(chat, id))),
       (chat, { id, path, ...input }, stepId) =>
         Effect.gen(function* () {
-          const directory = yield* directoryFor(chat, undefined);
+          const directory = yield* directoryFor(chat);
           yield* processes.refreshPorts;
           const port = yield* portOf(yield* find(chat, id), input.port);
           const command = `curl ${quoted(`http://localhost:${port}${path}`)}`;

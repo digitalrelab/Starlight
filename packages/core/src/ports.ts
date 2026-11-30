@@ -156,7 +156,7 @@ export interface SourceDriver {
   readonly resolve: (directory: EntryId, path: string) => EntryId;
   readonly relative: (directory: EntryId, id: EntryId) => string;
   readonly isFullPath: (path: string) => boolean;
-  readonly names: (id: EntryId) => ReadonlyArray<string>;
+  readonly nameOf: (id: EntryId) => string;
   readonly passesThrough: (id: EntryId, names: ReadonlyArray<string>) => boolean;
   readonly trailNames: (root: EntryId, id: EntryId) => ReadonlyArray<string>;
   readonly trail: (root: EntryId, id: EntryId) => ReadonlyArray<SourceCrumb>;

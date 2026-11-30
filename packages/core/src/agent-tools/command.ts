@@ -15,7 +15,7 @@ export const Directory = Schema.optionalKey(
 
 export const makeDirectoryFor = Effect.gen(function* () {
   const projects = yield* Projects;
-  return Effect.fnUntraced(function* (chat: AgentChat, requested: string | undefined) {
+  return Effect.fnUntraced(function* (chat: AgentChat, requested?: string) {
     if (Option.isNone(chat.directory))
       return yield* new ToolFailed({ message: "You can't run commands in this chat right now." });
     if (requested === undefined) return chat.directory.value;

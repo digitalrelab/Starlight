@@ -38,7 +38,7 @@ export const makeGitTools = Effect.gen(function* () {
       if (target?._tag === "Path") return target.path.split("/").findLast((segment) => segment !== "");
       if (target?._tag !== "Entry") return undefined;
       const driver = yield* projects.driverFor(target.ref.source);
-      return driver.names(target.ref.id).at(-1);
+      return driver.nameOf(target.ref.id);
     },
     Effect.orElseSucceed(() => undefined),
   );

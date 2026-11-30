@@ -6,6 +6,7 @@ import { Effect } from "effect";
 import { readRange } from "#adapters/fs/read-range.ts";
 import { MAX_FILE_BYTES } from "./limits.ts";
 
+const { O_NOFOLLOW, O_NONBLOCK, O_RDONLY } = constants;
 const MAX_COUNTED_BYTES = 16 * 1024 * 1024;
 const BINARY_SAMPLE = 8000;
 const READ_CONCURRENCY = 8;
@@ -15,8 +16,6 @@ interface NewFile {
   readonly path: string;
   readonly size: number;
 }
-
-const { O_NOFOLLOW, O_NONBLOCK, O_RDONLY } = constants;
 
 const read = async (path: string) => {
   if (!O_NOFOLLOW) return null;

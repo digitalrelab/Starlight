@@ -1,8 +1,8 @@
 import type { Options } from "@anthropic-ai/claude-agent-sdk";
 import type { AgentWorkspace } from "@starlight/core";
 import { Option } from "effect";
-import { sandboxedCommandOf } from "./actions.ts";
-import { openSandbox, SANDBOX_INSTRUCTIONS } from "./sandbox.ts";
+import type { sandboxedCommandOf } from "./actions.ts";
+import { openSandbox } from "./sandbox.ts";
 
 interface CommandPolicy {
   readonly options: Pick<Options, "env" | "sandbox">;
@@ -11,17 +11,12 @@ interface CommandPolicy {
   readonly close: () => Promise<void>;
 }
 
-const unrestricted: CommandPolicy = {
+const UNRESTRICTED: CommandPolicy = {
   options: {},
   instructions: [],
   sandboxedCommandOf: () => Option.none(),
   close: () => Promise.resolve(),
 };
 
-const openSandboxed = async (workspace: AgentWorkspace): Promise<CommandPolicy> => {
-  const { options, remove } = await openSandbox(workspace);
-  return { options, instructions: [SANDBOX_INSTRUCTIONS], sandboxedCommandOf, close: remove };
-};
-
-export const openCommandPolicy = async (workspace: AgentWorkspace) =>
-  workspace.unrestricted ? unrestricted : openSandboxed(workspace);
+export const openCommandPolicy = async (workspace: AgentWorkspace): Promise<CommandPolicy> =>
+  workspace.unrestricted ? UNRESTRICTED : openSandbox(workspace);

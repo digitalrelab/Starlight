@@ -41,8 +41,10 @@ const STARTUP_VOLUME = "/private/var";
 
 const msOf = (ns: bigint) => Number(ns / NS_PER_SECOND) * 1000 + Number(ns % NS_PER_SECOND) / NS_PER_MS;
 
+const nameOf = (path: string) => basename(path) || path;
+
 const toEntry = (path: string, s: BigIntStats): SourceEntry => {
-  const name = basename(path) || path;
+  const name = nameOf(path);
   return {
     id: EntryId.make(path),
     key: sourceKeyOf(s),
@@ -59,8 +61,6 @@ const trailNames = (root: string, id: string) =>
   relative(root, id)
     .split(sep)
     .filter((name) => name !== "");
-
-const namesOf = (id: string) => trailNames(parse(id).root, id);
 
 const trail = (root: string, id: string): ReadonlyArray<SourceCrumb> => {
   let path = root;
@@ -239,8 +239,8 @@ export const makeLocalSource = (desktop: Desktop["Service"]): SourceDriver => {
     resolve: (directory, path) => EntryId.make(resolve(directory, path)),
     relative: (directory, id) => relative(directory, id).split(sep).join("/") || ".",
     isFullPath: isAbsolute,
-    names: namesOf,
-    passesThrough: (id, names) => includesAlias(namesOf(id), names),
+    nameOf,
+    passesThrough: (id, names) => includesAlias(trailNames(parse(id).root, id), names),
     trailNames,
     trail,
     stat: (id) =>
