@@ -18,7 +18,7 @@ const SCHEME = "starchive:";
 const ANY_SCHEME = /^[a-z][a-z\d+.-]*:/i;
 const UNSAFE_IN_URL = /[\t\n\r ()<>%#?\\|`]/g;
 const IMAGE_URL = `${SCHEME}image/`;
-const IMAGE_REFERENCE = /\[([^\]]*)\]\(starchive:image\/([\w-]+)\)( ?)/g;
+const IMAGE_REFERENCE = new RegExp(String.raw`\[([^[\]]*)\]\(${IMAGE_URL}([\w-]+)\)( ?)`, "g");
 const REFERENCE_URL = /^starchive:(?:entry\/([^/]+)\/(.+)|chat\/([^/]+))$/;
 const decodeReference = Schema.decodeUnknownOption(Reference);
 
@@ -72,11 +72,11 @@ export const linkTargetOf = (url: string): LinkTarget | undefined => {
 
 export const imageLabel = (index: number) => `Image ${index + 1}`;
 
-export const imageUrl = (key: string) => `${IMAGE_URL}${key}`;
+export const imageReferenceUrl = (key: string) => `${IMAGE_URL}${key}`;
 
-export const imageReference = (label: string, key: string) => `[${label}](${imageUrl(key)})`;
+export const imageReference = (label: string, key: string) => `[${label}](${imageReferenceUrl(key)})`;
 
-export const imageKeyOf = (url: string) =>
+export const imageReferenceKeyOf = (url: string) =>
   url.startsWith(IMAGE_URL) ? url.slice(IMAGE_URL.length) : undefined;
 
 export const replaceImageReferences = (

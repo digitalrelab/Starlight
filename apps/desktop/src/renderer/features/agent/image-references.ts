@@ -8,7 +8,7 @@ export const referencesTo = (added: ReadonlyArray<string>, ids: ReadonlyArray<st
     .map((id) => `${imageReference(imageLabel(ids.indexOf(id)), id)} `)
     .join("");
 
-export const withoutReferencesTo = (removed: string, text: string) =>
+export const withoutReferencesTo = (text: string, removed: string) =>
   replaceImageReferences(text, (id, label) => (id === removed ? null : imageReference(label, id)));
 
 export const toSentText = (text: string, ids: ReadonlyArray<string>) => {

@@ -181,7 +181,7 @@ const changeOf = (
   }
 };
 
-const textContent = (text: string): AgentContent => ({ _tag: "Text", text });
+const textContent = (text: string) => Effect.succeed<AgentContent>({ _tag: "Text", text });
 
 const partsOf = (text: string, images: ReadonlyArray<FileId>): ReadonlyArray<MessagePart> => [
   ...images.map((file): MessagePart => ({ _tag: "Image", id: file, state: { _tag: "Ready", file } })),
@@ -460,24 +460,19 @@ export class Chats extends Context.Service<
         return { ...stored, chat: { ...chat, workingProjectId } };
       });
 
-      const contentOf = (
-        chatId: ChatId,
-        { parts }: NewMessage,
-      ): ReadonlyArray<Effect.Effect<AgentContent>> => [
-        ...imagesIn(parts).flatMap((image, index) => [
-          Effect.succeed(textContent(`${imageLabel(index)}:`)),
-          images.readForAgent(chatId, image),
-        ]),
-        ...parts.flatMap((part) =>
-          part._tag === "Text"
-            ? [Effect.succeed(textContent(replaceImageReferences(part.text, (_, label) => label)))]
-            : [],
-        ),
-      ];
-
-      const contentFrom = (chatId: ChatId, messages: ReadonlyArray<NewMessage>) =>
+      const contentOf = (chatId: ChatId, messages: ReadonlyArray<NewMessage>) =>
         Effect.all(
-          messages.flatMap((each) => contentOf(chatId, each)),
+          messages.flatMap(({ parts }) => [
+            ...imagesIn(parts).flatMap((image, index) => [
+              textContent(`${imageLabel(index)}:`),
+              images.readForAgent(chatId, image),
+            ]),
+            ...parts.flatMap((part) =>
+              part._tag === "Text"
+                ? [textContent(replaceImageReferences(part.text, (_, label) => label))]
+                : [],
+            ),
+          ]),
           { concurrency: READ_CONCURRENCY },
         );
 
@@ -514,9 +509,9 @@ export class Chats extends Context.Service<
             workingProjectId,
             directory: Option.map(workspace, ({ directory }) => directory),
           });
-          const prompt = yield* contentFrom(id, messages);
+          const prompt = yield* contentOf(id, messages);
           const nextSteer = Effect.flatMap(Queue.take(steers), (message) =>
-            Effect.map(contentFrom(id, [message]), (content) => ({ id: message.id, content })),
+            Effect.map(contentOf(id, [message]), (content) => ({ id: message.id, content })),
           );
           yield* driver.respond({ prompt, session, model, toolkit, workspace, nextSteer }).pipe(
             Stream.tap((event) =>
@@ -658,11 +653,11 @@ export class Chats extends Context.Service<
 
       const advanceQueue = (id: ChatId) => Effect.andThen(publishQueue(id), sendNext(id));
 
-      const startSteer = (chatId: ChatId, { id, parts }: NewMessage) =>
+      const startSteer = (chatId: ChatId, message: NewMessage) =>
         Effect.suspend(() => {
-          steeringIds.set(chatId, new Set(steeringIds.get(chatId)).add(id));
+          steeringIds.set(chatId, new Set(steeringIds.get(chatId)).add(message.id));
           const inbox = inboxes.get(chatId);
-          return inbox ? Queue.offer(inbox, { id, parts }) : Effect.void;
+          return inbox ? Queue.offer(inbox, message) : Effect.void;
         });
 
       const enqueue = Effect.fnUntraced(function* (

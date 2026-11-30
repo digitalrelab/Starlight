@@ -1,4 +1,4 @@
-import { type FileId, imageKeyOf, imageLabel } from "@starlight/client";
+import { type Dimensions, type FileId, imageReferenceKeyOf, imageLabel } from "@starlight/client";
 import type { RenderLink } from "@starlight/markdown";
 import { cn, Skeleton } from "@starlight/ui";
 import type { ReactNode } from "react";
@@ -7,13 +7,13 @@ import { reveal } from "#renderer/lib/reveal.ts";
 import { IMAGE_UNAVAILABLE, useChatImage } from "./chat-image.ts";
 import { ImageChip } from "./image-chip.tsx";
 import { ImageNumber } from "./image-number.tsx";
-import { canCrop, fitToFrame, FRAME, GAP, mosaicOf, type Size } from "./sent-image-layout.ts";
+import { canCrop, fitToFrame, FRAME, GAP, mosaicOf } from "./sent-image-layout.ts";
 
 interface ImageProps {
   readonly chatId: string;
   readonly imageId: FileId;
   readonly index: number;
-  readonly cell?: Size;
+  readonly cell?: Dimensions;
   readonly onOpen: (imageId: FileId) => void;
 }
 
@@ -66,10 +66,16 @@ export const SentImages = ({ images, ...props }: Props) => {
   const { groups, inColumns } = mosaicOf(images);
   return (
     <div className={cn("flex", !inColumns && "flex-col")} style={{ gap: GAP }}>
-      {groups.map(({ start, images: group, cell }) => (
-        <div key={start} className={cn("flex", inColumns && "flex-col")} style={{ gap: GAP }}>
-          {group.map((imageId, offset) => (
-            <SentImage key={imageId} imageId={imageId} index={start + offset} cell={cell} {...props} />
+      {groups.map(({ images: group, cell }) => (
+        <div key={group[0]} className={cn("flex", inColumns && "flex-col")} style={{ gap: GAP }}>
+          {group.map((imageId) => (
+            <SentImage
+              key={imageId}
+              imageId={imageId}
+              index={images.indexOf(imageId)}
+              cell={cell}
+              {...props}
+            />
           ))}
         </div>
       ))}
@@ -83,12 +89,12 @@ interface SentChipProps extends Pick<ImageProps, "chatId" | "imageId" | "onOpen"
 
 const SentImageChip = ({ chatId, imageId, label, onOpen }: SentChipProps) => {
   const { url, unavailable } = useChatImage(chatId, imageId);
-  return <ImageChip label={label} url={unavailable ? undefined : url} onOpen={() => onOpen(imageId)} />;
+  return <ImageChip label={label} url={unavailable ? undefined : url} onClick={() => onOpen(imageId)} />;
 };
 
 export const sentImageLinks =
   ({ chatId, images, onOpen }: Props): RenderLink =>
   ({ url, label }) => {
-    const imageId = images[Number(imageKeyOf(url)) - 1];
+    const imageId = images[Number(imageReferenceKeyOf(url)) - 1];
     return imageId && <SentImageChip chatId={chatId} imageId={imageId} label={label} onOpen={onOpen} />;
   };

@@ -1,26 +1,10 @@
-import type { ReactNode } from "react";
 import { ThumbnailIcon } from "#renderer/features/files/entry-icon.tsx";
-import { chip, CHIP_ICON_SIZE } from "#renderer/features/references/chip.ts";
+import { Chip, CHIP_ICON_SIZE, type ChipProps } from "#renderer/features/references/chip.tsx";
 
-interface Props {
-  readonly label: ReactNode;
+interface Props extends Pick<ChipProps, "label" | "unresolved" | "onClick"> {
   readonly url?: string | undefined;
-  readonly removed?: boolean;
-  readonly onOpen?: () => void;
 }
 
-export const ImageChip = ({ label, url, removed = false, onOpen }: Props) => {
-  const content = (
-    <>
-      <ThumbnailIcon kind="image" src={url} size={CHIP_ICON_SIZE} />
-      {label}
-    </>
-  );
-  return onOpen ? (
-    <button type="button" className={chip(removed)} onClick={onOpen}>
-      {content}
-    </button>
-  ) : (
-    <span className={chip(removed)}>{content}</span>
-  );
-};
+export const ImageChip = ({ url, ...props }: Props) => (
+  <Chip icon={<ThumbnailIcon kind="image" src={url} size={CHIP_ICON_SIZE} />} {...props} />
+);

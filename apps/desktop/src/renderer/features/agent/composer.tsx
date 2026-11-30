@@ -1,6 +1,6 @@
 import { StopIcon } from "@hugeicons-pro/core-solid-rounded";
 import { ArrowUp02Icon } from "@hugeicons-pro/core-stroke-rounded";
-import { type ChatPrompt, imageKeyOf } from "@starlight/client";
+import { type ChatPrompt, imageReferenceKeyOf } from "@starlight/client";
 import { MarkdownEditor } from "@starlight/markdown/editor";
 import { useStore } from "@starlight/store";
 import { Icon, IconButton, ScrollArea } from "@starlight/ui";
@@ -113,7 +113,7 @@ export const Composer = ({
   };
 
   const follow = (url: string) => {
-    const imageId = imageKeyOf(url);
+    const imageId = imageReferenceKeyOf(url);
     if (imageId === undefined) followLink(url);
     else setViewedId(imageId);
   };
@@ -121,7 +121,7 @@ export const Composer = ({
   const removeImage = (removed: string) => {
     setError(null);
     draft.images.set(draft.images.get().filter((id) => id !== removed));
-    draft.text.set(withoutReferencesTo(removed, draft.text.get()));
+    draft.text.set(withoutReferencesTo(draft.text.get(), removed));
     deleteDraftImages([removed]);
   };
 

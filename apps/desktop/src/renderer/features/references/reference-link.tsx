@@ -3,38 +3,14 @@ import { type EntryRef, type LinkTarget, linkTargetOf } from "@starlight/client"
 import type { RenderLink } from "@starlight/markdown";
 import { Icon } from "@starlight/ui";
 import { useQuery } from "@tanstack/react-query";
-import { Link, type LinkOptions } from "@tanstack/react-router";
-import { type MouseEvent, type ReactNode, use } from "react";
+import { type ReactNode, use } from "react";
 import { chatLink } from "#renderer/features/navigation/chat-links.ts";
 import { EntryIcon } from "#renderer/features/files/entry-icon.tsx";
 import { itemKindOf } from "#renderer/features/files/kind-icon.tsx";
 import { useStarlight } from "#renderer/lib/context.ts";
-import { chip, CHIP_ICON_SIZE } from "./chip.ts";
+import { Chip, CHIP_ICON_SIZE } from "./chip.tsx";
 import { EntryLinkContext } from "./entry-link-context.ts";
 import { useOpenEntry } from "./use-follow-link.ts";
-
-interface ChipProps {
-  readonly icon: ReactNode;
-  readonly label: ReactNode;
-  readonly link?: LinkOptions | undefined;
-  readonly unresolved?: string | undefined;
-  readonly onClick?: (event: MouseEvent) => void;
-}
-
-const Chip = ({ icon, label, link, unresolved, onClick }: ChipProps) => {
-  const className = chip(unresolved !== undefined);
-  return link ? (
-    <Link {...link} title={unresolved} className={className} onClick={onClick}>
-      {icon}
-      {label}
-    </Link>
-  ) : (
-    <span title={unresolved} className={className}>
-      {icon}
-      {label}
-    </span>
-  );
-};
 
 const MISSING = "No longer exists";
 
@@ -43,12 +19,16 @@ const EntryChip = ({ entry, label }: { readonly entry: EntryRef; readonly label:
   const { data: located, isError } = useQuery(queries.locatedEntry(entry));
   const open = useOpenEntry();
   const linkOf = use(EntryLinkContext);
+  const link = located && linkOf(located);
   return (
     <Chip
-      onClick={(event) => {
-        event.preventDefault();
-        void open(entry);
-      }}
+      onClick={
+        link &&
+        ((event) => {
+          event.preventDefault();
+          void open(entry);
+        })
+      }
       icon={
         <EntryIcon
           kind={located ? itemKindOf(located.entry) : "other"}
@@ -57,7 +37,7 @@ const EntryChip = ({ entry, label }: { readonly entry: EntryRef; readonly label:
         />
       }
       label={label}
-      link={located && linkOf(located)}
+      link={link}
       unresolved={isError ? MISSING : located?.location === null ? "Not in a project" : undefined}
     />
   );

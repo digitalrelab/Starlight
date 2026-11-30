@@ -35,25 +35,17 @@ const nameOf = (copy: number, extension: string) =>
 
 const extensionOf = ({ name }: SourceEntry) => name.slice(name.lastIndexOf("."));
 
-interface IdentifiedImage {
+interface NewImage {
+  readonly id: FileId;
   readonly type: ChatImageType;
   readonly content: Uint8Array;
 }
 
-interface NewImage extends IdentifiedImage {
-  readonly id: FileId;
-}
-
-const identify = (content: Uint8Array): Effect.Effect<IdentifiedImage, UnsupportedChatImage> =>
-  Effect.fromNullishOr(chatImageTypeOf(content)).pipe(
-    Effect.mapBoth({
-      onFailure: () => new UnsupportedChatImage(),
-      onSuccess: (type) => ({ type, content }),
-    }),
-  );
+const typeOf = (content: Uint8Array) =>
+  Effect.mapError(Effect.fromNullishOr(chatImageTypeOf(content)), () => new UnsupportedChatImage());
 
 const toNewImage = (content: Uint8Array) =>
-  Effect.map(identify(content), (image): NewImage => ({ ...image, id: FileId.generate() }));
+  Effect.map(typeOf(content), (type): NewImage => ({ id: FileId.generate(), type, content }));
 
 export class ChatImages extends Context.Service<
   ChatImages,
@@ -142,8 +134,8 @@ export class ChatImages extends Context.Service<
         readForAgent: Effect.fn("ChatImages.readForAgent")((chatId, image) =>
           Effect.gen(function* () {
             const { ref, driver, entry } = yield* open(chatId, image);
-            const { type, content } = yield* identify(yield* driver.read(ref.id, entry.size));
-            return toAgentImage(type, content);
+            const content = yield* driver.read(ref.id, entry.size);
+            return toAgentImage(yield* typeOf(content), content);
           }).pipe(
             Effect.tapError((error) => Effect.logError("An image could not be read for the agent", error)),
             Effect.orElseSucceed((): AgentContent => ({ _tag: "Text", text: UNREADABLE })),

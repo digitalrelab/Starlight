@@ -544,18 +544,13 @@ export class PdfText extends Context.Service<
 
 export class CurrentActor extends Context.Service<CurrentActor, Actor>()("@starlight/core/CurrentActor") {}
 
-export interface AgentText {
-  readonly _tag: "Text";
-  readonly text: string;
-}
-
 export interface AgentImage {
   readonly _tag: "Image";
   readonly mediaType: ChatImageType;
   readonly data: string;
 }
 
-export type AgentContent = AgentText | AgentImage;
+export type AgentContent = { readonly _tag: "Text"; readonly text: string } | AgentImage;
 
 export interface AgentToolResult {
   readonly content: ReadonlyArray<AgentContent>;

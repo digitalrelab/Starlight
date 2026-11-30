@@ -1,7 +1,4 @@
-interface Dimensions {
-  readonly width: number;
-  readonly height: number;
-}
+import type { Dimensions } from "@starlight/client";
 
 export const fittedSize = ({ width, height }: Dimensions, maxHeight: number) => ({
   aspectRatio: `${width} / ${height}`,
