@@ -93,7 +93,8 @@ const placedIn = (view: EditorView, recognizes: (url: string) => boolean) => {
         if (name !== "Link") return;
         const link = inlineLinkOf(state, node);
         if (!link || node.from < (placed.at(-1)?.to ?? 0)) return false;
-        if (recognizes(link.url)) placed.push({ ...link, from: node.from, to: node.to });
+        const fitsLine = node.to <= state.doc.lineAt(node.from).to;
+        if (fitsLine && recognizes(link.url)) placed.push({ ...link, from: node.from, to: node.to });
         return false;
       },
     });
