@@ -446,7 +446,7 @@ const createMutations = (
     mutationOptions({
       mutationFn: async (copyId: string) => {
         const [mount] = (await queryClient.ensureQueryData(queries.project(copyId))).mounts;
-        if (!mount) throw new Error("Can’t find its folder.");
+        if (!mount) throw new Error("This copy doesn’t have a folder.");
         return client.shell.showInFileManager(mount.root);
       },
     }),

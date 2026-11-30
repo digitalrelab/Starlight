@@ -22,7 +22,7 @@ const ShellServerLive = (window: BrowserWindow, updater: Updater, renditions: Re
             ),
           ),
         ShowInFileManager: ({ entry: { id } }) =>
-          attempt(id, () => lstat(id)).pipe(Effect.andThen(Effect.sync(() => shell.showItemInFolder(id)))),
+          attempt(id, () => lstat(id).then(() => shell.showItemInFolder(id))),
         WatchUpdater: () => updater.state,
         CheckForUpdates: () => Effect.sync(updater.check),
         DownloadUpdate: () => Effect.sync(updater.download),
