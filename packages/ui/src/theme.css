@@ -189,6 +189,7 @@
   );
   --background-color-neutral: light-dark(var(--light-alpha-6), var(--dark-alpha-10));
   --background-color-neutral-hovered: light-dark(var(--light-alpha-12), var(--dark-alpha-16));
+  --background-color-code: light-dark(rgb(0 0 0 / 5%), rgb(0 0 0 / 30%));
   --background-color-discovery: color-mix(in oklab, var(--text-color-discovery) 14%, transparent);
   --background-color-discovery-hovered: color-mix(in oklab, var(--text-color-discovery) 22%, transparent);
   --background-color-attention-bold: var(--text-color-attention);
@@ -296,6 +297,13 @@
   --text-color-accent-magenta: light-dark(oklch(60.6% 0.21 325), oklch(74.7% 0.2 325));
   --text-color-accent-pink: light-dark(oklch(60.5% 0.2 355), oklch(74.5% 0.176 355));
   --text-color-accent-gray: light-dark(var(--neutral-600), oklch(70% 0.02 260));
+  --text-color-syntax-keyword: light-dark(oklch(51.5% 0.2 290), var(--text-color-accent-purple));
+  --text-color-syntax-string: light-dark(oklch(48% 0.126 152), var(--text-color-accent-green));
+  --text-color-syntax-literal: light-dark(oklch(50.5% 0.132 50), var(--text-color-accent-orange));
+  --text-color-syntax-type: light-dark(oklch(48.5% 0.085 215), var(--text-color-accent-cyan));
+  --text-color-syntax-property: light-dark(oklch(49% 0.1 248), var(--text-color-accent-blue));
+  --text-color-syntax-definition: light-dark(oklch(50.5% 0.18 270), var(--text-color-accent-indigo));
+  --text-color-syntax-invalid: light-dark(oklch(51.5% 0.2 25), var(--text-color-danger));
 
   --border-color-default: light-dark(var(--light-alpha-7), var(--dark-alpha-6));
   --border-color-input: light-dark(var(--light-alpha-12), var(--dark-alpha-10));

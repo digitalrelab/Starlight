@@ -1,22 +1,21 @@
-import type { Chat, RepositoryHead } from "@starlight/client";
+import type { PullRequest, RepositoryHead } from "@starlight/client";
 import { cn, Icon, rowStyle } from "@starlight/ui";
 import { problemWith, STATE_LOOKS } from "#renderer/features/pull-requests/pull-request-looks.ts";
 import { headLook, headName } from "#renderer/features/repositories/head.ts";
-import { useChatPullRequest } from "./use-chat-pull-request.ts";
 
 interface Props {
-  readonly chat: Chat;
   readonly head: RepositoryHead;
+  readonly pullRequest: PullRequest | undefined;
+  readonly className?: string;
 }
 
-export const ChatBranch = ({ chat, head }: Props) => {
-  const pullRequest = useChatPullRequest(chat);
+export const BranchRow = ({ head, pullRequest, className }: Props) => {
   const { icon, label } = headLook(head);
   const name = <span className="min-w-0 flex-1 truncate">{label}</span>;
 
   if (!pullRequest) {
     return (
-      <div title={headName(head)} className={rowStyle()}>
+      <div title={headName(head)} className={cn(rowStyle(), className)}>
         <Icon icon={icon} className="text-subtle" />
         {name}
       </div>
@@ -32,7 +31,11 @@ export const ChatBranch = ({ chat, head }: Props) => {
       target="_blank"
       rel="noreferrer"
       title={[headName(head), problem].filter(Boolean).join("\n")}
-      className={cn(rowStyle(), "focus-visible:ring-inset focus-ring highlighted:bg-neutral-subtle-hovered")}
+      className={cn(
+        rowStyle(),
+        "focus-visible:ring-inset focus-ring highlighted:bg-neutral-subtle-hovered",
+        className,
+      )}
     >
       <Icon icon={look.icon} className={look.color} role="img" aria-label={look.iconLabel} />
       {name}

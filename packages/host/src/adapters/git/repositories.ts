@@ -21,6 +21,7 @@ import { findExecutable } from "./executable.ts";
 import { LIST_SETTINGS, unsafeSettings } from "./settings.ts";
 
 const POINTER_LIMIT = 4096;
+const HEAD_LOG_LIMIT = 256 * 1024;
 const SHORT_COMMIT = 7;
 const EXECUTABLE_TTL = "1 minute";
 const GIT_LIMITS = { timeout: 30_000, maxBuffer: 64 * 1024 * 1024 };
@@ -34,6 +35,7 @@ const WORKTREE_LIMITS = { ...GIT_LIMITS, timeout: 600_000 };
 const GIT_DIR = /^gitdir: (.+)$/;
 const BRANCH = /^ref: refs\/heads\/(.+)$/;
 const COMMIT = /^[0-9a-f]{40,64}$/;
+const SWITCHED = /\tcheckout: moving from (\S+) to (\S+)/g;
 const REFTABLE_BRANCH = ".invalid";
 
 const SAFE = [
@@ -102,15 +104,20 @@ const orUndefined = <A>(task: Promise<A>) => task.catch(() => undefined);
 
 const removeIfEmpty = (directory: string) => Effect.promise(() => orUndefined(rmdir(directory)));
 
-const readPointer = async (path: string) => {
+const readText = async (path: string, limit: number, from: "start" | "end") => {
   const handle = await open(path, constants.O_RDONLY | constants.O_NONBLOCK);
   try {
-    if (!(await handle.stat()).isFile()) return undefined;
-    return new TextDecoder().decode(await readRange(handle, 0, POINTER_LIMIT)).trim();
+    const file = await handle.stat();
+    if (!file.isFile()) return undefined;
+    const length = Math.min(file.size, limit);
+    const offset = from === "start" ? 0 : file.size - length;
+    return new TextDecoder().decode(await readRange(handle, offset, length));
   } finally {
     await handle.close();
   }
 };
+
+const readPointer = async (path: string) => (await readText(path, POINTER_LIMIT, "start"))?.trim();
 
 const gitDirOf = async (root: string) => {
   const path = join(root, ".git");
@@ -156,6 +163,12 @@ const headOf = async ({ gitDir }: LocatedRepository): Promise<RepositoryHead | n
   const name = BRANCH.exec(head)?.[1];
   if (name !== undefined) return name === REFTABLE_BRANCH ? null : { _tag: "Branch", name };
   return COMMIT.test(head) ? { _tag: "Commit", id: head.slice(0, SHORT_COMMIT) } : null;
+};
+
+const recentBranchesOf = async ({ gitDir }: LocatedRepository) => {
+  const headLog = (await readText(join(gitDir, "logs", "HEAD"), HEAD_LOG_LIMIT, "end")) ?? "";
+  const oldestFirst = [...headLog.matchAll(SWITCHED)].flatMap((switched) => switched.slice(1));
+  return [...new Set(oldestFirst.reverse())].filter((name) => !COMMIT.test(name));
 };
 
 const entryAt = async (path: string) => {
@@ -248,6 +261,7 @@ export const makeGitRepositories = Effect.fnUntraced(function* (
         Option.fromNullishOr,
       ),
     head: (repository) => Effect.promise(() => headOf(repository).catch(() => null)),
+    recentBranches: (repository) => Effect.promise(() => recentBranchesOf(repository).catch(() => [])),
     remoteUrl: (repository, allowed) =>
       Effect.map(run(repository, allowed, ORIGIN_URL), (output) => output.trim()),
     branchTips: (repository, allowed, branches) =>

@@ -1,10 +1,14 @@
 import {
+  type ChatId,
+  type ChatPullRequest,
+  type ChatSummary,
   copyIdOf,
   entryKey,
   type EntryRef,
+  isOpenPullRequest,
+  NOTICES_BY_URGENCY,
   type ProjectId,
   type PullRequest,
-  type PullRequestNotice,
   type PullRequestsUnavailable,
 } from "@starlight/contracts";
 import { Array as Arr, Context, Duration, Effect, Layer, Option, Stream } from "effect";
@@ -16,30 +20,25 @@ import { Worktrees } from "./worktrees.ts";
 
 const SETTLE_DELAY = Duration.seconds(3);
 
-const MOST_URGENT_FIRST: ReadonlyArray<PullRequestNotice> = [
-  "conflict",
-  "checksFailed",
-  "changesRequested",
-  "ready",
-];
+const CHAT_BRANCH_LIMIT = 10;
+const CHAT_CONCURRENCY = 8;
 
-interface CopyBranch {
+interface ChatBranches {
+  readonly chatId: ChatId;
   readonly repository: EntryRef;
-  readonly branch: string;
+  readonly branches: ReadonlyArray<string>;
 }
 
-const isOpen = ({ state }: FoundPullRequest) => state === "open" || state === "draft";
-
-const currentOf = (
+const pullRequestFor = (
   newestFirst: ReadonlyArray<FoundPullRequest>,
   tip: string | undefined,
 ): ReadonlyArray<PullRequest> => {
-  const found = newestFirst.find(isOpen) ?? newestFirst[0];
+  const found = newestFirst.find(isOpenPullRequest) ?? newestFirst[0];
   if (!found) return [];
   const { commits, notices, ...pullRequest } = found;
   const includesTip = tip !== undefined && commits.includes(tip);
-  if (!isOpen(found)) return includesTip ? [{ ...pullRequest, notice: null }] : [];
-  const notice = MOST_URGENT_FIRST.find((each) => notices[each] && (each !== "ready" || includesTip));
+  if (!isOpenPullRequest(found)) return includesTip ? [{ ...pullRequest, notice: null }] : [];
+  const notice = NOTICES_BY_URGENCY.find((each) => notices[each] && (each !== "ready" || includesTip));
   return [{ ...pullRequest, notice: notice ?? null }];
 };
 
@@ -48,7 +47,7 @@ export class PullRequests extends Context.Service<
   {
     readonly list: (
       projectId: ProjectId,
-    ) => Effect.Effect<ReadonlyArray<PullRequest>, PullRequestsUnavailable>;
+    ) => Effect.Effect<ReadonlyArray<ChatPullRequest>, PullRequestsUnavailable>;
     readonly changes: Stream.Stream<void>;
   }
 >()("@starlight/core/PullRequests") {
@@ -60,36 +59,37 @@ export class PullRequests extends Context.Service<
       const repositories = yield* Repositories;
       const host = yield* PullRequestHost;
 
-      const branchesOf = Effect.fnUntraced(function* (projectId: ProjectId) {
-        const branches = yield* Effect.forEach(yield* chats.list, (chat) => {
-          const copy = copyIdOf(chat);
-          const { head } = chat;
-          if (chat.projectId !== projectId || copy === null || head?._tag !== "Branch")
-            return Effect.succeedNone;
-          return Effect.map(
-            worktrees.find(copy),
-            Option.map(({ repository }): CopyBranch => ({ repository, branch: head.name })),
-          );
-        });
-        return Arr.getSomes(branches);
+      const branchesOf = Effect.fnUntraced(function* (chat: ChatSummary) {
+        const { id: chatId, head } = chat;
+        const copyId = copyIdOf(chat);
+        const copy = copyId === null ? Option.none() : yield* worktrees.find(copyId);
+        if (Option.isNone(copy)) return [];
+        const { repository, folder } = copy.value;
+        const opened = yield* repositories.open(folder);
+        const recent = Option.isSome(opened)
+          ? yield* opened.value.driver.recentBranches(opened.value.repository)
+          : [];
+        const current = head?._tag === "Branch" ? [head.name] : [];
+        const branches = Arr.dedupe([...current, ...recent]).slice(0, CHAT_BRANCH_LIMIT);
+        return [{ chatId, repository, branches }];
       });
 
       const listIn = Effect.fnUntraced(
-        function* (copies: ReadonlyArray<CopyBranch>) {
-          const [first] = copies;
-          if (!first) return [];
+        function* (chatBranches: ReadonlyArray<ChatBranches>) {
+          const allBranches = Arr.dedupe(chatBranches.flatMap(({ branches }) => branches));
+          const [first] = chatBranches;
+          if (!first || allBranches.length === 0) return [];
           const opened = yield* repositories.open(first.repository);
           if (Option.isNone(opened)) return [];
           const { driver, repository, allowed } = opened.value;
-          const branches = copies.map(({ branch }) => branch);
-          const found = yield* host.find(yield* driver.remoteUrl(repository, allowed), branches);
+          const found = yield* host.find(yield* driver.remoteUrl(repository, allowed), allBranches);
           if (found.length === 0) return [];
-          const tips = yield* driver.branchTips(repository, allowed, branches);
-          return branches.flatMap((branch) =>
-            currentOf(
-              found.filter((pullRequest) => pullRequest.branch === branch),
-              tips.get(branch),
-            ),
+          const tips = yield* driver.branchTips(repository, allowed, allBranches);
+          const foundByBranch = Map.groupBy(found, ({ branch }) => branch);
+          return chatBranches.flatMap(({ chatId, branches }) =>
+            branches
+              .flatMap((branch) => pullRequestFor(foundByBranch.get(branch) ?? [], tips.get(branch)))
+              .map((pullRequest): ChatPullRequest => ({ ...pullRequest, chatId })),
           );
         },
         Effect.catchTags({
@@ -100,9 +100,11 @@ export class PullRequests extends Context.Service<
 
       return PullRequests.of({
         list: Effect.fn("PullRequests.list")(function* (projectId) {
-          const byRepository = Map.groupBy(yield* branchesOf(projectId), ({ repository }) =>
-            entryKey(repository),
-          );
+          const chatsInProject = (yield* chats.list).filter((chat) => chat.projectId === projectId);
+          const chatBranches = yield* Effect.forEach(chatsInProject, branchesOf, {
+            concurrency: CHAT_CONCURRENCY,
+          });
+          const byRepository = Map.groupBy(chatBranches.flat(), ({ repository }) => entryKey(repository));
           const listed = yield* Effect.forEach(byRepository.values(), listIn);
           return listed.flat();
         }),
