@@ -87,6 +87,10 @@
   @apply bg-selection;
 }
 
+.editor .cm-editor .cm-drop-line {
+  box-shadow: 0 2px var(--border-color-selected);
+}
+
 .editor .find-match {
   @apply rounded-xs bg-warning-bold/20;
   box-decoration-break: clone;

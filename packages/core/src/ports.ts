@@ -165,6 +165,7 @@ export interface SourceDriver {
     name: string,
     content: Uint8Array,
   ) => Effect.Effect<SourceEntry, SourceError>;
+  readonly copyNew: (from: EntryId, parent: EntryId, name: string) => Effect.Effect<SourceEntry, SourceError>;
   readonly move: (id: EntryId, key: SourceKey, target: EntryId) => Effect.Effect<SourceEntry, SourceError>;
   readonly trash: (id: EntryId, key: SourceKey) => Effect.Effect<void, SourceError>;
   readonly watch: (

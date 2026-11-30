@@ -85,6 +85,7 @@
     "packages/editor": {
       "name": "@starlight/editor",
       "dependencies": {
+        "@atlaskit/pragmatic-drag-and-drop": "catalog:",
         "@codemirror/commands": "catalog:",
         "@codemirror/language": "catalog:",
         "@codemirror/language-data": "catalog:",

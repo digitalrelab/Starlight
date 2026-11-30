@@ -128,6 +128,9 @@ export type FileError = typeof FileError.Type;
 export const WriteError = Schema.Union([...FileError.members, VersionConflict]);
 export type WriteError = typeof WriteError.Type;
 
+export const ImportError = Schema.Union([...DirectoryError.members, NotAFile]);
+export type ImportError = typeof ImportError.Type;
+
 export class InvalidName extends Schema.TaggedError<InvalidName>()("InvalidName", {
   name: Schema.String,
 }) {

@@ -34,6 +34,7 @@ import { LinkBase, Reference } from "./reference.ts";
 import { CreatableKind, EntryChange, EntryIdentity, Listing, MoveOutcome, TrashOutcome } from "./entry.ts";
 import {
   DirectoryError,
+  ImportError,
   FileError,
   MountError,
   MoveError,
@@ -48,7 +49,7 @@ import {
 import { Favorite, FavoriteError } from "./favorite.ts";
 import { FilteredPage, FilterQuery, FilterScope, ValueQuery } from "./filter.ts";
 import { GitStatus } from "./git.ts";
-import { EntryRef, FileId, ProjectId, SourceKey } from "./ids.ts";
+import { EntryId, EntryRef, FileId, ProjectId, SourceKey } from "./ids.ts";
 import { IgnorePattern } from "./ignore.ts";
 import { FileDetails, FileSource, FileVersion, Media, MediaUpdate } from "./media.ts";
 import { PropertyKey, PropertyValue } from "./property.ts";
@@ -120,6 +121,11 @@ export class HostRpcs extends RpcGroup.make(
     },
     success: EntryRef,
     error: NamingError,
+  }),
+  Rpc.make("ImportFile", {
+    payload: { projectId: ProjectId, directory: EntryRef, file: EntryId },
+    success: Schema.String,
+    error: ImportError,
   }),
   Rpc.make("RenameEntry", {
     payload: { projectId: ProjectId, entry: EntryRef, sourceKey: SourceKey, name: Schema.NonEmptyString },
