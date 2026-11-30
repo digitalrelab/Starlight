@@ -227,42 +227,40 @@ export const Transcript = ({
             className="relative mx-chat-gutter overflow-y-clip"
             style={{ height: virtualizer.getTotalSize() }}
           >
-            <div className="absolute inset-0">
-              {virtualizer.getVirtualItems().map((row) => {
-                const message = rows[row.index];
-                if (!message) return null;
-                const pending = message.id === draft?.id;
-                const queued = row.index >= sent.length;
-                return (
-                  <div
-                    key={row.key}
-                    ref={virtualizer.measureElement}
-                    data-index={row.index}
-                    onPlay={() => setLastPlayedId(message.id)}
-                    className={cn(
-                      "absolute inset-x-0 top-0 flex flex-col gap-chat-block",
-                      spaceAbove(message, rows[row.index - 1]),
-                    )}
-                    style={{ transform: `translateY(${row.start}px)` }}
-                  >
-                    {queue.paused && row.index === steeringEnd ? <QueuePaused chatId={chat.id} /> : null}
-                    <Row
-                      chatId={chat.id}
-                      projectId={chat.projectId}
-                      workingProjectId={chat.workingProjectId ?? chat.projectId}
-                      message={message}
-                      pending={pending}
-                      queued={queued}
-                      steering={queued && row.index < steeringEnd}
-                      steered={draft?.steeredIds.includes(message.id) ?? false}
-                      retryable={needsSetup && message.id === lastId}
-                      onOpen={onOpen}
-                      onEdit={onEdit}
-                    />
-                  </div>
-                );
-              })}
-            </div>
+            {virtualizer.getVirtualItems().map((row) => {
+              const message = rows[row.index];
+              if (!message) return null;
+              const pending = message.id === draft?.id;
+              const queued = row.index >= sent.length;
+              return (
+                <div
+                  key={row.key}
+                  ref={virtualizer.measureElement}
+                  data-index={row.index}
+                  onPlay={() => setLastPlayedId(message.id)}
+                  className={cn(
+                    "absolute inset-x-0 top-0 flex flex-col gap-chat-block",
+                    spaceAbove(message, rows[row.index - 1]),
+                  )}
+                  style={{ transform: `translateY(${row.start}px)` }}
+                >
+                  {queue.paused && row.index === steeringEnd ? <QueuePaused chatId={chat.id} /> : null}
+                  <Row
+                    chatId={chat.id}
+                    projectId={chat.projectId}
+                    workingProjectId={chat.workingProjectId ?? chat.projectId}
+                    message={message}
+                    pending={pending}
+                    queued={queued}
+                    steering={queued && row.index < steeringEnd}
+                    steered={draft?.steeredIds.includes(message.id) ?? false}
+                    retryable={needsSetup && message.id === lastId}
+                    onOpen={onOpen}
+                    onEdit={onEdit}
+                  />
+                </div>
+              );
+            })}
           </div>
         </div>
       </ScrollArea>

@@ -43,7 +43,7 @@ export const EditCard = ({ chatId, id, action: { files, changes }, automatic, ot
         title={files.length === 1 ? "Edit this file?" : `Edit these ${formatCount(files.length, "file")}?`}
         others={others}
       />
-      <SmoothHeight trigger={showsChanges} className="min-h-0">
+      <SmoothHeight trigger={showsChanges}>
         <TrayCard.Body key={String(showsChanges)}>
           {showsChanges && files.length > 1 ? null : <FileList files={files} />}
           {showsChanges ? <ChangesBlock changes={changes} /> : null}

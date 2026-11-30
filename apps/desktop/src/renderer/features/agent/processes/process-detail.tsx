@@ -7,9 +7,9 @@ const Uptime = ({ since }: { readonly since: number }) => formatSpan(useNow(MINU
 export const ProcessDetail = ({ process }: { readonly process: AgentProcess }) => {
   const { kind, status, startedAt } = process;
   if (status._tag === "Stopping") return "Stopping…";
+  if (kind === "task") return <Uptime since={startedAt} />;
   if (status._tag === "Failed") return "Crashed";
   if (status._tag !== "Running") return null;
-  if (kind === "task") return <Uptime since={startedAt} />;
   if (status.ports.length === 0) return "Running";
   return `localhost:${status.ports.join(", ")}`;
 };

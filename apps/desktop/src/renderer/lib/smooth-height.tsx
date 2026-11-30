@@ -35,5 +35,5 @@ export const SmoothHeight = ({ trigger, className, ...props }: Props) => {
     return () => observer.disconnect();
   }, []);
 
-  return <div ref={box} className={cn("flex flex-col justify-end", className)} {...props} />;
+  return <div ref={box} className={cn("flex min-h-0 flex-col justify-end", className)} {...props} />;
 };

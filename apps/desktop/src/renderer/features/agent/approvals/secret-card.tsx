@@ -69,7 +69,7 @@ export const SecretCard = ({ chatId, id, action, others }: CardProps<"SecretComm
           description={`“${reveal(reason)}”`}
           others={others}
         />
-        <SmoothHeight trigger={showsCommand} className="min-h-0">
+        <SmoothHeight trigger={showsCommand}>
           <TrayCard.Body>
             {secrets.map(({ name, label }, index) => (
               <SecretField
