@@ -647,4 +647,10 @@ export const migrations = Migrator.fromRecord({
     `;
     yield* sql`CREATE INDEX queued_messages_by_chat ON queued_messages (chat_id)`;
   }),
+  "0043_queued_message_parts": Effect.gen(function* () {
+    const sql = yield* SqlClient.SqlClient;
+    yield* sql`ALTER TABLE queued_messages ADD COLUMN parts TEXT NOT NULL DEFAULT '[]'`;
+    yield* sql`UPDATE queued_messages SET parts = json_array(json_object('_tag', 'Text', 'text', text))`;
+    yield* sql`ALTER TABLE queued_messages DROP COLUMN text`;
+  }),
 });

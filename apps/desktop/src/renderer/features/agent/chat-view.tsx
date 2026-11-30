@@ -70,8 +70,8 @@ export const ChatView = ({ chatId, item }: Props) => {
               queue={detail.queue}
               coveredHeight={trayHeight}
               onOpen={(opened) => void navigate(openLink(opened))}
-              onEdit={(text) => {
-                returnToDraft(chatDraft(chatId), text);
+              onEdit={({ text, imageIds }) => {
+                returnToDraft(chatDraft(chatId), text, imageIds);
                 composer.current?.focus();
               }}
               ref={transcript}
@@ -88,9 +88,9 @@ export const ChatView = ({ chatId, item }: Props) => {
                 draft={chatDraft(chatId)}
                 placeholder="Reply…"
                 onStop={detail.draft === null ? undefined : () => stop.mutate(chatId)}
-                onSubmit={(text, model, steer) => {
+                onSubmit={(prompt, model, steer) => {
                   transcript.current?.scrollToEnd();
-                  return send.mutateAsync({ chatId, text, model, steer });
+                  return send.mutateAsync({ chatId, prompt, model, steer });
                 }}
               />
             </div>

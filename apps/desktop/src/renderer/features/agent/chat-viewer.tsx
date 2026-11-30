@@ -10,8 +10,9 @@ import { ViewerFrame } from "#renderer/features/viewer/viewer-frame.tsx";
 import { useStarlight } from "#renderer/lib/context.ts";
 import { fileUrl } from "#shared/files.ts";
 import { type ChatPicture, useChatPictures } from "./chat-pictures.ts";
-import { GENERATED_IMAGE, GeneratedImageStage } from "./generated-image.tsx";
-import { GeneratedImageActions } from "./generated-image-actions.tsx";
+import { ChatImageActions } from "./chat-image-actions.tsx";
+import { ChatImageStage } from "./chat-image-stage.tsx";
+import { CHAT_IMAGE } from "./chat-image.ts";
 import { RevealButton } from "./reveal-button.tsx";
 
 const fileView = (linked: LinkedEntry | null | undefined) => {
@@ -89,11 +90,9 @@ export const ChatViewer = ({ chat, messages, draft, item, onShow, onClose }: Pro
   const view =
     item._tag === "Image"
       ? {
-          title: GENERATED_IMAGE,
-          actions: (
-            <GeneratedImageActions size="md" chatId={chatId} projectId={projectId} imageId={item.image} />
-          ),
-          children: <GeneratedImageStage key={item.image} chatId={chatId} imageId={item.image} />,
+          title: CHAT_IMAGE,
+          actions: <ChatImageActions size="md" chatId={chatId} projectId={projectId} imageId={item.image} />,
+          children: <ChatImageStage key={item.image} chatId={chatId} imageId={item.image} />,
         }
       : fileView(linked);
 

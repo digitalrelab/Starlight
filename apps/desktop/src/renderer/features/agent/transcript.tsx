@@ -1,4 +1,12 @@
-import type { Chat, ChatMessage, ChatQueue, Draft } from "@starlight/client";
+import {
+  type Chat,
+  type ChatMessage,
+  type ChatQueue,
+  type Draft,
+  type FileId,
+  imagesIn,
+} from "@starlight/client";
+import type { RenderLink } from "@starlight/markdown";
 import { cn, ScrollArea } from "@starlight/ui";
 import { elementScroll, observeElementRect, useVirtualizer, type Virtualizer } from "@tanstack/react-virtual";
 import { memo, type Ref, useEffect, useImperativeHandle, useLayoutEffect, useRef, useState } from "react";
@@ -8,10 +16,10 @@ import { RetrySetupButton } from "#renderer/features/worktrees/retry-setup-butto
 import { glide } from "#renderer/lib/glide.ts";
 import { EditedFiles } from "./edited-files.tsx";
 import { generatedImages } from "./generated-image.tsx";
-import { textOf } from "./message-text.ts";
 import { Message } from "./message.tsx";
 import { pictureEmbeds } from "./picture-embed.tsx";
-import { QueuedMessageActions, QueuePaused } from "./queued-message.tsx";
+import { QueuedMessageActions, QueuePaused, type ReturnedMessage } from "./queued-message.tsx";
+import { sentImageLinks, SentImages } from "./sent-image.tsx";
 import { SteerStatus } from "./steer-status.tsx";
 import { TranscriptToggle } from "./use-transcript-panel.ts";
 
@@ -41,7 +49,7 @@ interface RowProps {
   readonly steered: boolean;
   readonly retryable: boolean;
   readonly onOpen: (item: ChatItem) => void;
-  readonly onEdit: (text: string) => void;
+  readonly onEdit: (returned: ReturnedMessage) => void;
 }
 
 const Row = memo(
@@ -57,33 +65,41 @@ const Row = memo(
     retryable,
     onOpen,
     onEdit,
-  }: RowProps) => (
-    <>
-      <Message
-        id={message.id}
-        role={message.role}
-        parts={message.parts}
-        pending={pending}
-        queued={queued}
-        actions={
-          steering || steered ? (
-            <SteerStatus received={steered} />
-          ) : queued ? (
-            <QueuedMessageActions
-              chatId={chatId}
-              messageId={message.id}
-              onEdit={() => onEdit(textOf(message.parts))}
-            />
-          ) : null
-        }
-        renderLink={referenceLinks(workingProjectId).render}
-        renderEmbed={pictureEmbeds(workingProjectId)}
-        renderImage={generatedImages(chatId, projectId, (image) => onOpen({ _tag: "Image", image }))}
-      />
-      {pending ? null : <EditedFiles message={message} onOpen={onOpen} />}
-      {retryable ? <RetrySetupButton chatId={chatId} /> : null}
-    </>
-  ),
+  }: RowProps) => {
+    const openImage = (image: FileId) => onOpen({ _tag: "Image", image });
+    const sent = {
+      chatId,
+      images: message.role === "user" ? imagesIn(message.parts) : [],
+      onOpen: openImage,
+    };
+    const renderSentImage = sentImageLinks(sent);
+    const renderReference = referenceLinks(workingProjectId).render;
+    const renderLink: RenderLink = (link) => renderSentImage(link) ?? renderReference(link);
+    return (
+      <>
+        <Message
+          id={message.id}
+          role={message.role}
+          parts={message.parts}
+          pending={pending}
+          queued={queued}
+          actions={
+            steering || steered ? (
+              <SteerStatus received={steered} />
+            ) : queued ? (
+              <QueuedMessageActions chatId={chatId} message={message} onEdit={onEdit} />
+            ) : null
+          }
+          images={sent.images.length > 0 ? <SentImages {...sent} /> : null}
+          renderLink={renderLink}
+          renderEmbed={pictureEmbeds(workingProjectId)}
+          renderImage={generatedImages(chatId, projectId, openImage)}
+        />
+        {pending ? null : <EditedFiles message={message} onOpen={onOpen} />}
+        {retryable ? <RetrySetupButton chatId={chatId} /> : null}
+      </>
+    );
+  },
 );
 
 const useHold = (lastId: string | null, idle: boolean) => {
@@ -112,7 +128,7 @@ interface Props {
   readonly queue: ChatQueue;
   readonly coveredHeight: number | null;
   readonly onOpen: (item: ChatItem) => void;
-  readonly onEdit: (text: string) => void;
+  readonly onEdit: (returned: ReturnedMessage) => void;
   readonly className: string;
   readonly ref: Ref<TranscriptHandle>;
 }
@@ -221,7 +237,7 @@ export const Transcript = ({
                     pending={pending}
                     queued={queued}
                     steering={queued && row.index < steeringEnd}
-                    steered={draft?.steered.includes(message.id) ?? false}
+                    steered={draft?.steeredIds.includes(message.id) ?? false}
                     retryable={needsSetup && message.id === lastId}
                     onOpen={onOpen}
                     onEdit={onEdit}
