@@ -57,6 +57,7 @@ export type {
   ProjectRepository,
   Repository,
   RepositoryChange,
+  RepositoryStatus,
   ChangeContents,
   ChangeType,
   SearchQuery,

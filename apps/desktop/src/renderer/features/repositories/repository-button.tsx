@@ -1,6 +1,7 @@
 import { GitBranchIcon } from "@hugeicons-pro/core-stroke-rounded";
 import type { EntryRef, Repository } from "@starlight/client";
 import { Icon, Popover, PopoverContent, PopoverTrigger } from "@starlight/ui";
+import { useNavigate } from "@tanstack/react-router";
 import { useState } from "react";
 import { formatNumber } from "#renderer/lib/format.ts";
 import { headLabel } from "./head-label.ts";
@@ -21,8 +22,17 @@ const labelOf = (repository: Repository) => {
 export const RepositoryButton = ({ projectId, directory }: Props) => {
   const repository = useRepository(projectId, directory);
   const [open, setOpen] = useState(false);
+  const navigate = useNavigate({ from: "/p/$projectId" });
   if (!repository) return null;
 
+  const openChanges = () => {
+    setOpen(false);
+    void navigate({
+      to: ".",
+      search: (search) => ({ ...search, changes: { directory } }),
+      state: { closesToPrevious: true },
+    });
+  };
   const label = labelOf(repository);
   return (
     <Popover open={open} onOpenChange={setOpen}>
@@ -36,7 +46,7 @@ export const RepositoryButton = ({ projectId, directory }: Props) => {
         aria-label={label}
         className="max-h-[min(28rem,var(--available-height))] w-80 gap-3"
       >
-        <RepositoryDetails repository={repository} directory={directory} onNavigate={() => setOpen(false)} />
+        <RepositoryDetails repository={repository} onOpenChanges={openChanges} />
       </PopoverContent>
     </Popover>
   );

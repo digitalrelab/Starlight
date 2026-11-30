@@ -2,7 +2,8 @@ import type { RepositoryChange } from "@starlight/client";
 import { Input, useEscape } from "@starlight/ui";
 import { type ReactNode, useEffect, useEffectEvent, useState } from "react";
 import type { ChangesItem } from "#renderer/features/navigation/changes-search.ts";
-import { RepositoryStatus } from "#renderer/features/repositories/repository-status.tsx";
+import { StatusRow } from "#renderer/features/repositories/repository-row.tsx";
+import { ReviewSettings } from "#renderer/features/repositories/review-settings.tsx";
 import { useRepository } from "#renderer/features/repositories/use-repository.ts";
 import { ViewerFrame } from "#renderer/features/viewer/viewer-frame.tsx";
 import { formatNumber } from "#renderer/lib/format.ts";
@@ -117,7 +118,13 @@ export const ChangesViewer = ({ projectId, item, backTo, onShow, onClose }: Prop
         </div>
       ) : repository === undefined ? null : (
         <Message>
-          {repository ? <RepositoryStatus repository={repository} /> : "Can’t find this repository"}
+          {repository === null ? (
+            "Can’t find this repository"
+          ) : repository.status._tag === "Blocked" ? (
+            <ReviewSettings repository={repository} settings={repository.status.settings} />
+          ) : (
+            <StatusRow status={repository.status} />
+          )}
         </Message>
       )}
     </ViewerFrame>
