@@ -9,9 +9,8 @@ import {
 import { Deferred, Effect, Exit, Option, Stream } from "effect";
 import type { Pool } from "./pool.ts";
 import { failureOf } from "./result.ts";
-import type { SessionMessage } from "./session.ts";
+import type { Session, SessionMessage } from "./session.ts";
 import { actionOf, STEPLESS_TOOLS, webLookupOf } from "./actions.ts";
-import type { EditLog } from "./edits.ts";
 import { toolNameOf } from "./tools.ts";
 
 const SUBAGENT_TASK = "local_agent";
@@ -84,7 +83,7 @@ const toStreamedEvent = ({
 const toEvents = (
   message: SessionMessage,
   workspace: Option.Option<AgentWorkspace>,
-  takeEdits: EditLog["take"],
+  takeEdits: Session["takeEdits"],
 ): Stream.Stream<AgentTurnEvent, AgentTurnFailed> => {
   if (message.type === "steer_received") {
     return Stream.succeed({ _tag: "MessageReceived", id: message.id });

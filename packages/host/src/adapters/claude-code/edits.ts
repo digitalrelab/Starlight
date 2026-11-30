@@ -29,7 +29,7 @@ const editsOf = (result: unknown): ReadonlyArray<FileEdit> =>
     },
   });
 
-export const makeEditLog = () => {
+export const makePendingEdits = () => {
   const edits = new Map<string, ReadonlyArray<FileEdit>>();
   return {
     hook: {
@@ -51,5 +51,3 @@ export const makeEditLog = () => {
     clear: () => edits.clear(),
   };
 };
-
-export type EditLog = ReturnType<typeof makeEditLog>;
