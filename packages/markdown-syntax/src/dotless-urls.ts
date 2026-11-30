@@ -1,7 +1,10 @@
 import type { MarkdownConfig } from "@lezer/markdown";
 
-const DOTLESS_URL =
-  /(?<![a-z\d])https?:\/\/[a-z\d][\w-]*(?![\p{L}\p{M}\w-]|[^\s:/?#]*\.[\p{L}\w-]|[^\s/?#]*@)(?::\d+)?(?:[/?#][^\s<]*)?/iuy;
+const PARTIAL_ADDRESS = /[\p{L}\p{M}\w-]|[^\s:/?#]*\.[\p{L}\w-]|[^\s/?#]*@|:?[$%{]|:[<[]|:\d*[a-z]/u;
+const DOTLESS_URL = new RegExp(
+  String.raw`(?<![a-z\d])https?://[a-z\d][\w-]*(?<!-)(?!${PARTIAL_ADDRESS.source})(?::\d+)?(?:[/?#][^\s<]*)?`,
+  "iuy",
+);
 const BALANCED_BRACKETS = /^(?:[^[\]]|\[[^\]]*\])*/;
 const TRAILING_PUNCTUATION = /[?!.,:*_~'"]/;
 
