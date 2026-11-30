@@ -8,7 +8,15 @@ import { Effect, Option, Schema } from "effect";
 import { Approvals } from "#agent-access/approvals.ts";
 import { CurrentActor } from "#ports.ts";
 import { Processes, type ProcessSnapshot } from "#processes.ts";
-import { COMMAND_TIMEOUT, Directory, directoryFor, quoted, refused, reportOf, sectionOf } from "./command.ts";
+import {
+  COMMAND_TIMEOUT,
+  Directory,
+  makeDirectoryFor,
+  quoted,
+  refused,
+  reportOf,
+  sectionOf,
+} from "./command.ts";
 import { SECRET_HANDLING, SecretRequest } from "./secret-request.ts";
 import { type AgentChat, phrase, plain, text, tool, ToolFailed } from "./tool.ts";
 
@@ -51,6 +59,7 @@ const processReport = (process: ProcessSnapshot) =>
 export const makeProcessTools = Effect.gen(function* () {
   const approvals = yield* Approvals;
   const processes = yield* Processes;
+  const directoryFor = yield* makeDirectoryFor;
 
   const find = (chat: AgentChat, id: string) =>
     Effect.fromNullishOr(processes.find(chat.id, id)).pipe(
@@ -141,7 +150,7 @@ export const makeProcessTools = Effect.gen(function* () {
       (chat, { id }) => Effect.succeed(phrase("Check", nameOf(chat, id))),
       (chat, { id, path, ...input }, step) =>
         Effect.gen(function* () {
-          const directory = yield* directoryFor(chat, undefined);
+          const directory = yield* directoryFor(chat);
           yield* processes.refreshPorts;
           const port = yield* portOf(yield* find(chat, id), input.port);
           const command = `curl ${quoted(`http://localhost:${port}${path}`)}`;

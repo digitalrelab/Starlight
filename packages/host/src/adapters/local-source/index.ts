@@ -29,6 +29,7 @@ import { isWithin } from "#adapters/fs/is-within.ts";
 import { kindOf } from "#adapters/fs/kind-of.ts";
 import { readRange } from "#adapters/fs/read-range.ts";
 import { makeExtractors } from "./extractors.ts";
+import { includesAlias } from "./name-aliases.ts";
 import { sourceKeyOf } from "#source-key.ts";
 import { attempt, sourceError, toSourceError } from "./source-error.ts";
 import { stageCopy } from "./stage-copy.ts";
@@ -40,8 +41,10 @@ const STARTUP_VOLUME = "/private/var";
 
 const msOf = (ns: bigint) => Number(ns / NS_PER_SECOND) * 1000 + Number(ns % NS_PER_SECOND) / NS_PER_MS;
 
+const nameOf = (path: string) => basename(path) || path;
+
 const toEntry = (path: string, s: BigIntStats): SourceEntry => {
-  const name = basename(path) || path;
+  const name = nameOf(path);
   return {
     id: EntryId.make(path),
     key: sourceKeyOf(s),
@@ -235,7 +238,9 @@ export const makeLocalSource = (desktop: Desktop["Service"]): SourceDriver => {
     parent: (id) => EntryId.make(dirname(id)),
     resolve: (directory, path) => EntryId.make(resolve(directory, path)),
     relative: (directory, id) => relative(directory, id).split(sep).join("/") || ".",
-    names: (id) => trailNames(parse(id).root, id),
+    isFullPath: isAbsolute,
+    nameOf,
+    passesThrough: (id, names) => includesAlias(trailNames(parse(id).root, id), names),
     trailNames,
     trail,
     stat: (id) =>

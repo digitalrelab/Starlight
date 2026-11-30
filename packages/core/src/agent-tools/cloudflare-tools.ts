@@ -3,7 +3,7 @@ import { Effect, Schema } from "effect";
 import { commandTitle } from "#agent-access/action-title.ts";
 import { Approvals } from "#agent-access/approvals.ts";
 import { CloudflareCli } from "#ports.ts";
-import { COMMAND_TIMEOUT, Directory, directoryFor, quoted, refused, reportOf } from "./command.ts";
+import { COMMAND_TIMEOUT, Directory, makeDirectoryFor, quoted, refused, reportOf } from "./command.ts";
 import { tool, ToolFailed } from "./tool.ts";
 
 const ACCOUNT = "CLOUDFLARE_ACCOUNT_ID";
@@ -36,6 +36,7 @@ const unavailable = (status: CliStatus) =>
 export const makeCloudflareTools = Effect.gen(function* () {
   const approvals = yield* Approvals;
   const cloudflare = yield* CloudflareCli;
+  const directoryFor = yield* makeDirectoryFor;
 
   return [
     tool(

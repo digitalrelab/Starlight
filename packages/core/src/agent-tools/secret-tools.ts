@@ -2,13 +2,14 @@ import { Effect, Option, Redacted, Schema } from "effect";
 import { commandTitle } from "#agent-access/action-title.ts";
 import { Approvals } from "#agent-access/approvals.ts";
 import { CommandRunner } from "#ports.ts";
-import { COMMAND_TIMEOUT, Directory, directoryFor, refused, reportOf } from "./command.ts";
+import { COMMAND_TIMEOUT, Directory, makeDirectoryFor, refused, reportOf } from "./command.ts";
 import { SECRET_HANDLING, SecretRequest } from "./secret-request.ts";
 import { tool } from "./tool.ts";
 
 export const makeSecretTools = Effect.gen(function* () {
   const approvals = yield* Approvals;
   const commands = yield* CommandRunner;
+  const directoryFor = yield* makeDirectoryFor;
 
   return [
     tool(

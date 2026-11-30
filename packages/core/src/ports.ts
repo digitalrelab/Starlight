@@ -156,7 +156,9 @@ export interface SourceDriver {
   readonly parent: (id: EntryId) => EntryId;
   readonly resolve: (directory: EntryId, path: string) => EntryId;
   readonly relative: (directory: EntryId, id: EntryId) => string;
-  readonly names: (id: EntryId) => ReadonlyArray<string>;
+  readonly isFullPath: (path: string) => boolean;
+  readonly nameOf: (id: EntryId) => string;
+  readonly passesThrough: (id: EntryId, names: ReadonlyArray<string>) => boolean;
   readonly trailNames: (root: EntryId, id: EntryId) => ReadonlyArray<string>;
   readonly trail: (root: EntryId, id: EntryId) => ReadonlyArray<SourceCrumb>;
   readonly stat: (id: EntryId) => Effect.Effect<SourceEntry, SourceError>;
