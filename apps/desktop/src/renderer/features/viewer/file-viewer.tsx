@@ -1,8 +1,8 @@
 import type { Entry, EntryRef } from "@starlight/client";
 import { useEffect, useEffectEvent, useState } from "react";
 import { type Contents, type TrailOf, useLoadMore } from "#renderer/features/files/contents.ts";
-import { entryView } from "./entry-view.tsx";
 import { FolderNavigation } from "./folder-navigation.tsx";
+import { useEntryView } from "./use-entry-view.tsx";
 import { usePrefetchEntry } from "./use-prefetch-entry.ts";
 import { ViewerFrame } from "./viewer-frame.tsx";
 
@@ -34,7 +34,6 @@ export const FileViewer = ({ projectId, name, contents, file, composing, onShow,
   const index =
     listedAt >= 0 ? listedAt : files.findIndex(({ fileId }) => fileId !== null && fileId === shownFileId);
   const current = files[index];
-  const folder = current && trailOf(current).at(-1);
   if (index >= 0 && index !== shownAt) setShownAt(index);
   if (current && current.fileId !== shownFileId) setShownFileId(current.fileId);
   const previous = index > 0 ? files[index - 1] : undefined;
@@ -57,15 +56,17 @@ export const FileViewer = ({ projectId, name, contents, file, composing, onShow,
 
   const onPrevious = previous && (() => onShow(previous.ref));
   const onNext = next && (() => onShow(next.ref));
-  const view =
-    folder &&
-    entryView({
-      projectId,
-      folder,
-      entry: current,
-      token: media?.get(current.fileId)?.token ?? null,
-      composing,
-    });
+  const view = useEntryView(
+    current
+      ? {
+          projectId,
+          trail: trailOf(current),
+          entry: current,
+          token: media?.get(current.fileId)?.token ?? null,
+          composing,
+        }
+      : null,
+  );
 
   return (
     <ViewerFrame

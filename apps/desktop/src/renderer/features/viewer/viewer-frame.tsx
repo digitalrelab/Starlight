@@ -16,6 +16,7 @@ interface Props {
   readonly backTo: string;
   readonly title?: ReactNode;
   readonly actions?: ReactNode;
+  readonly menu?: ReactNode;
   readonly inspector?: ReactNode;
   readonly navigation?: ReactNode;
   readonly pager: Pick<PagerProps, "onPrevious" | "onNext"> | null;
@@ -27,6 +28,7 @@ export const ViewerFrame = ({
   backTo,
   title,
   actions,
+  menu,
   inspector,
   navigation,
   pager,
@@ -65,6 +67,7 @@ export const ViewerFrame = ({
           ) : null}
           {actions}
           {inspector ? <InspectorToggle /> : null}
+          {menu}
           <Theater.Close />
         </Theater.End>
       </Theater.Header>

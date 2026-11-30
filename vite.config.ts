@@ -75,6 +75,7 @@ const higherLayers = (...paths: string[]) => ({
 const featureLayers = [
   ["editor", "files", "history", "navigation", "shell", "updates"],
   ["favorites", "filters", "inspector", "projects", "pull-requests", "references", "repositories"],
+  ["entry-actions"],
   ["settings", "viewer", "welcome", "worktrees"],
   ["browser", "git", "providers"],
   ["agent", "usage"],

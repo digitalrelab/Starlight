@@ -1,5 +1,5 @@
 import { type Entry, type EntryRef, entryKey } from "@starlight/client";
-import type { TrailOf } from "#renderer/features/files/contents.ts";
+import type { TrailOf } from "./contents.ts";
 
 interface FolderBatch {
   readonly directory: EntryRef;

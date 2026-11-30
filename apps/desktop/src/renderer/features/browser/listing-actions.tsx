@@ -1,18 +1,16 @@
-import { Delete02Icon, PencilEdit02Icon } from "@hugeicons-pro/core-stroke-rounded";
-import { type Entry, type EntryRef, entryReference } from "@starlight/client";
-import { ContextMenu, Menu } from "@starlight/ui";
+import type { Entry, EntryRef } from "@starlight/client";
+import { ContextMenu } from "@starlight/ui";
 import { type ReactNode, useRef, useState } from "react";
-import { FavoriteMenuItem } from "#renderer/features/favorites/favorite-controls.tsx";
+import { EntryMenuItems } from "#renderer/features/entry-actions/entry-menu-items.tsx";
+import { TrashDialog } from "#renderer/features/entry-actions/trash-dialog.tsx";
 import { isDeleteKey } from "#renderer/lib/list-keys.ts";
 import type { SelectionStore } from "#renderer/lib/selection.ts";
 import type { TrailOf } from "#renderer/features/files/contents.ts";
-import { AskAgentMenuItem } from "./ask-agent.tsx";
 import { itemIndexAt, listIn } from "./layouts/events.ts";
 import { prepareBlueprints } from "./naming/blueprints.ts";
 import { NewEntryItems, useNewEntry } from "./naming/new-entry.tsx";
 import { startRenaming } from "./naming/session.ts";
 import { selectedEntries, selectionId } from "./selection.ts";
-import { TrashDialog } from "./trash-dialog.tsx";
 
 interface Props {
   readonly projectId: string;
@@ -24,8 +22,6 @@ interface Props {
   readonly background?: ReactNode;
   readonly children: ReactNode;
 }
-
-const isLinkable = ({ kind }: Entry) => kind === "file" || kind === "directory";
 
 export const ListingActions = ({
   projectId,
@@ -44,7 +40,8 @@ export const ListingActions = ({
 
   const folder = target && trailOf(target).at(-1);
 
-  const confirmTrash = () => setTrashing(selectedEntries(selection, entries));
+  const readSelected = () => selectedEntries(selection, entries);
+  const confirmTrash = () => setTrashing(readSelected());
 
   return (
     <>
@@ -75,25 +72,14 @@ export const ListingActions = ({
         </ContextMenu.Trigger>
         <ContextMenu.Popup>
           {target && folder ? (
-            <>
-              <Menu.Item icon={PencilEdit02Icon} onClick={() => startRenaming(directory, folder.ref, target)}>
-                Rename
-              </Menu.Item>
-              {isLinkable(target) ? (
-                <>
-                  <FavoriteMenuItem projectId={projectId} target={entryReference(target.ref)} />
-                  <AskAgentMenuItem
-                    projectId={projectId}
-                    trailOf={trailOf}
-                    readEntries={() => selectedEntries(selection, entries).filter(isLinkable)}
-                  />
-                </>
-              ) : null}
-              <Menu.Separator />
-              <Menu.Item icon={Delete02Icon} onClick={confirmTrash}>
-                Move to Trash
-              </Menu.Item>
-            </>
+            <EntryMenuItems
+              projectId={projectId}
+              entry={target}
+              trailOf={trailOf}
+              readEntries={readSelected}
+              onRename={() => startRenaming(directory, folder.ref, target)}
+              onTrash={confirmTrash}
+            />
           ) : (
             (background ??
             (directory ? (
