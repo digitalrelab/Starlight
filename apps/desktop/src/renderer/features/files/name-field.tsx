@@ -113,6 +113,7 @@ export const NameField = ({
         onChange={(event) => setName(event.currentTarget.value)}
         onKeyDown={(event) => {
           event.stopPropagation();
+          if (event.nativeEvent.isComposing) return;
           if (event.key === "Enter") commit();
           if (event.key === "Escape") end();
         }}
