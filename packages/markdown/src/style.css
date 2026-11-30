@@ -152,13 +152,8 @@
     @apply font-semibold;
   }
 
-  .md-link {
-    @apply text-link;
-  }
-
   .md-mark,
-  .md-meta,
-  .md-url {
+  .md-meta {
     @apply text-subtlest;
   }
 
@@ -176,8 +171,17 @@
   }
 
   .md-code,
-  .md-quote {
+  .md-quote,
+  .md-link-target {
     @apply text-subtle;
+  }
+
+  .md-link:not(.md-mark, .md-meta, .md-link-target *) {
+    @apply text-link;
+
+    [data-following-links] & {
+      text-decoration: underline;
+    }
   }
 }
 
@@ -196,9 +200,8 @@
   overflow: visible;
 }
 
-.markdown-editor .cm-editor[data-following-links] :is(.md-link, .md-url) {
+.markdown-editor .cm-editor[data-following-links] .md-link {
   cursor: pointer;
-  text-decoration: underline;
 }
 
 .markdown-editor .md-mention > * {
