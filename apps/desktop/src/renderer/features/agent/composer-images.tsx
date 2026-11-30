@@ -8,21 +8,24 @@ const REMOVE_ICON_SIZE = 12;
 
 interface Props {
   readonly images: ReadonlyArray<DraftImage>;
+  readonly onOpen: (id: string) => void;
   readonly onRemove: (id: string) => void;
 }
 
-export const ComposerImages = ({ images, onRemove }: Props) => (
+export const ComposerImages = ({ images, onOpen, onRemove }: Props) => (
   <ul aria-label="Images" className="flex flex-wrap gap-2">
     {images.map(({ id, url }, index) => (
       <li key={id} className="group/image relative size-16">
-        <img
-          src={url}
-          alt={imageLabel(index)}
-          decoding="async"
-          draggable={false}
-          className="size-full rounded-md border border-default object-cover"
-        />
-        <ImageNumber index={index} />
+        <button
+          type="button"
+          aria-label={`Open ${imageLabel(index)}`}
+          className="block size-full cursor-zoom-in overflow-hidden rounded-md border border-default focus-ring"
+          onMouseDown={(event) => event.preventDefault()}
+          onClick={() => onOpen(id)}
+        >
+          <img src={url} alt="" decoding="async" draggable={false} className="size-full object-cover" />
+          <ImageNumber index={index} />
+        </button>
         <IconButton
           type="button"
           icon={<Icon icon={Cancel01Icon} size={REMOVE_ICON_SIZE} />}

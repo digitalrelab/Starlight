@@ -1,6 +1,6 @@
 import { StopIcon } from "@hugeicons-pro/core-solid-rounded";
 import { ArrowUp02Icon } from "@hugeicons-pro/core-stroke-rounded";
-import type { ChatPrompt } from "@starlight/client";
+import { type ChatPrompt, imageKeyOf } from "@starlight/client";
 import { MarkdownEditor } from "@starlight/markdown/editor";
 import { useStore } from "@starlight/store";
 import { Icon, IconButton, ScrollArea } from "@starlight/ui";
@@ -9,6 +9,7 @@ import { useFollowLink } from "#renderer/features/references/use-follow-link.ts"
 import { useMentions } from "#renderer/features/references/use-mentions.tsx";
 import { changeDraftLater, type ChatDraft, returnToDraft } from "./chat-drafts.ts";
 import { ComposerImages } from "./composer-images.tsx";
+import { DraftImageViewer } from "./draft-image-viewer.tsx";
 import { deleteDraftImages, readDraftImages, saveDraftImages, useDraftImages } from "./draft-images.ts";
 import { referencesTo, toSentText, withoutReferencesTo } from "./image-references.ts";
 import { useImageReferences } from "./use-image-references.tsx";
@@ -52,6 +53,7 @@ export const Composer = ({
   const [generation, setGeneration] = useState(0);
   const [pending, setPending] = useState(false);
   const [adding, startAdding] = useTransition();
+  const [viewedId, setViewedId] = useState<string | null>(null);
   const lastAdded = useRef(Promise.resolve(""));
   const [error, setError] = useState<string | null>(null);
   const references = useImageReferences(images);
@@ -106,6 +108,12 @@ export const Composer = ({
     return added;
   };
 
+  const follow = (url: string) => {
+    const imageId = imageKeyOf(url);
+    if (imageId === undefined) followLink(url);
+    else setViewedId(imageId);
+  };
+
   const removeImage = (removed: string) => {
     setError(null);
     draft.images.set(draft.images.get().filter((id) => id !== removed));
@@ -122,7 +130,9 @@ export const Composer = ({
           submit();
         }}
       >
-        {images?.length ? <ComposerImages images={images} onRemove={removeImage} /> : null}
+        {images?.length ? (
+          <ComposerImages images={images} onOpen={setViewedId} onRemove={removeImage} />
+        ) : null}
         <ScrollArea className="-my-0.5 max-h-[min(16rem,35dvh)]" contentClassName="px-1 py-0.5">
           <MarkdownEditor
             key={generation}
@@ -137,7 +147,7 @@ export const Composer = ({
             onPasteFiles={addImages}
             onSubmit={submit}
             onCancel={onStop}
-            onFollowLink={followLink}
+            onFollowLink={follow}
           />
         </ScrollArea>
         {mentions.element}
@@ -164,6 +174,14 @@ export const Composer = ({
           )}
         </div>
       </form>
+      {images && viewedId !== null ? (
+        <DraftImageViewer
+          images={images}
+          imageId={viewedId}
+          onShow={setViewedId}
+          onClose={() => setViewedId(null)}
+        />
+      ) : null}
       {error ? (
         <p role="alert" className="text-sm text-danger">
           {error}
