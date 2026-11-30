@@ -28,19 +28,41 @@ const useFullscreen = () => {
   return { setFrame, isFullscreen, toggleFullscreen };
 };
 
+const useIsOnScreen = (element: Element | null) => {
+  const [isOnScreen, setIsOnScreen] = useState(false);
+  useEffect(() => {
+    if (!element) return;
+    const observer = new IntersectionObserver((entries) =>
+      setIsOnScreen(entries.at(-1)?.isIntersecting ?? false),
+    );
+    observer.observe(element);
+    return () => observer.disconnect();
+  }, [element]);
+  return isOnScreen;
+};
+
 export interface EngineOptions {
   readonly src: string;
   readonly autoPlay: boolean;
   readonly hasPageShortcuts: boolean;
+  readonly compact: boolean;
   readonly settings: PlayerSettingsStore;
   readonly onKey: () => void;
 }
 
-export const usePlayerEngine = ({ src, autoPlay, hasPageShortcuts, settings, onKey }: EngineOptions) => {
+export const usePlayerEngine = ({
+  src,
+  autoPlay,
+  hasPageShortcuts,
+  compact,
+  settings,
+  onKey,
+}: EngineOptions) => {
   const [root, setRoot] = useState<HTMLDivElement | null>(null);
   const [media, setMedia] = useState<HTMLMediaElement | null>(null);
   const [echo] = useState(createEcho);
   const state = useMediaSnapshot(media);
+  const isOnScreen = useIsOnScreen(root);
   const { setFrame, isFullscreen, toggleFullscreen } = useFullscreen();
   const status = statusOf(state);
   const isVideo = media instanceof HTMLVideoElement;
@@ -120,9 +142,11 @@ export const usePlayerEngine = ({ src, autoPlay, hasPageShortcuts, settings, onK
     echo,
     settings,
     isVideo,
+    isOnScreen,
     isFullscreen,
     toggleFullscreen,
     hasPageShortcuts,
+    compact,
   };
 };
 
