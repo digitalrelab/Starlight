@@ -4,4 +4,4 @@ import { usePullRequests } from "#renderer/features/pull-requests/use-pull-reque
 import { useChatHead } from "./use-chat-head.ts";
 
 export const useChatPullRequest = ({ id, projectId }: Chat) =>
-  pullRequestOf(useChatHead(id), usePullRequests(projectId));
+  pullRequestOf(useChatHead(id), usePullRequests(projectId, { refreshes: false }));
