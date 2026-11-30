@@ -212,10 +212,6 @@
   cursor: pointer;
 }
 
-.markdown-editor .cm-editor:focus-within .md-mention[data-selected] > * {
-  @apply ring-2 ring-selected;
-}
-
 .markdown-editor .md-embed {
   @apply font-sans text-base select-none;
   padding-block: 0.75rem;
@@ -233,7 +229,7 @@
   vertical-align: top;
 }
 
-.markdown-editor .cm-editor:focus-within .md-embed[data-selected] > * {
+.markdown-editor .cm-editor:focus-within :is(.md-mention, .md-embed)[data-selected] > * {
   @apply ring-2 ring-selected;
 }
 

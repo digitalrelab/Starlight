@@ -1,8 +1,9 @@
 import { syntaxTree } from "@codemirror/language";
 import {
-  type EditorSelection,
+  EditorSelection,
   type EditorState,
   RangeSetBuilder,
+  type SelectionRange,
   type TransactionSpec,
 } from "@codemirror/state";
 import {
@@ -16,7 +17,6 @@ import {
   type ViewUpdate,
   WidgetType,
 } from "@codemirror/view";
-import { caretOf } from "./embeds/lines.ts";
 import {
   createLinkHosts,
   type HostedLink,
@@ -148,10 +148,6 @@ export const mentionChips = (recognizes: (url: string) => boolean) => {
       this.view.contentDOM.removeEventListener("click", this.click, true);
     }
 
-    spanning(from: number, to: number) {
-      return this.placed.find((each) => each.from === from && each.to === to);
-    }
-
     pressed(event: MouseEvent) {
       const host = event.target instanceof Element && event.target.closest(`.${CHIP}`);
       if (!host || !plainPress(event) || !this.view.state.facet(EditorView.editable)) return undefined;
@@ -178,15 +174,17 @@ export const mentionChips = (recognizes: (url: string) => boolean) => {
       EditorView.atomicRanges.of((view) => view.plugin(self)?.decorations ?? Decoration.none),
   });
 
-  const enter =
-    (side: Direction): Command =>
+  const chipSpanning = (view: EditorView, { from, to }: SelectionRange) =>
+    view.plugin(plugin)?.placed.find((each) => each.from === from && each.to === to);
+
+  const selectCrossed =
+    (forwardIn: Direction): Command =>
     (view) => {
-      const anchor = caretOf(view.state);
-      if (anchor === undefined) return false;
-      const forward = view.textDirectionAt(anchor) === side;
-      const { head } = view.moveByChar(view.state.selection.main, forward);
-      if (!view.plugin(plugin)?.spanning(Math.min(anchor, head), Math.max(anchor, head))) return false;
-      view.dispatch({ selection: { anchor, head }, scrollIntoView: true, userEvent: "select" });
+      const { main } = view.state.selection;
+      const forward = view.textDirectionAt(main.head) === forwardIn;
+      const crossed = EditorSelection.range(main.head, view.moveByChar(main, forward).head);
+      if (!main.empty || !chipSpanning(view, crossed)) return false;
+      view.dispatch({ selection: crossed, scrollIntoView: true, userEvent: "select" });
       return true;
     };
 
@@ -194,15 +192,12 @@ export const mentionChips = (recognizes: (url: string) => boolean) => {
     plugin,
     hosts.extension,
     keymap.of([
-      { key: "ArrowLeft", run: enter(Direction.RTL) },
-      { key: "ArrowRight", run: enter(Direction.LTR) },
-      { mac: "Ctrl-b", run: enter(Direction.RTL) },
-      { mac: "Ctrl-f", run: enter(Direction.LTR) },
+      { key: "ArrowLeft", run: selectCrossed(Direction.RTL) },
+      { key: "ArrowRight", run: selectCrossed(Direction.LTR) },
+      { mac: "Ctrl-b", run: selectCrossed(Direction.RTL) },
+      { mac: "Ctrl-f", run: selectCrossed(Direction.LTR) },
     ]),
-    selectedLink.of((view) => {
-      const { from, to } = view.state.selection.main;
-      return view.plugin(plugin)?.spanning(from, to);
-    }),
+    selectedLink.of((view) => chipSpanning(view, view.state.selection.main)),
   ];
 
   return { extension, hosts: hosts.store };

@@ -56,7 +56,7 @@ const pointedDestination = (view: EditorView, { target, clientX: x, clientY: y }
 const followed = (view: EditorView, event: MouseEvent) =>
   event.button === 0 && modified(event) ? pointedDestination(view, event) : undefined;
 
-const followingPointer = (follow: (url: string) => void) =>
+const followOnModClick = (follow: (url: string) => void) =>
   ViewPlugin.define((view) => {
     const reveal = (event: KeyboardEvent) => view.dom.toggleAttribute(FOLLOWING, modified(event));
     const conceal = () => view.dom.removeAttribute(FOLLOWING);
@@ -85,23 +85,19 @@ const followingPointer = (follow: (url: string) => void) =>
     };
   });
 
-const followingKey = (follow: (url: string) => void) =>
+const followOnModEnter = (follow: (url: string) => void) =>
   keymap.of([
     {
       key: "Mod-Enter",
       run: (view) => {
-        for (const selected of view.state.facet(selectedLink)) {
-          const link = selected(view);
-          if (!link) continue;
-          follow(link.url);
-          return true;
-        }
-        return false;
+        const [link] = view.state.facet(selectedLink).flatMap((linkIn) => linkIn(view) ?? []);
+        if (link) follow(link.url);
+        return link !== undefined;
       },
     },
   ]);
 
 export const followingLinks = (follow: (url: string) => void) => [
-  followingPointer(follow),
-  followingKey(follow),
+  followOnModClick(follow),
+  followOnModEnter(follow),
 ];
