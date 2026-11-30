@@ -12,7 +12,7 @@ import { EditorView, keymap, type Tooltip } from "@codemirror/view";
 import type { SyntaxNode } from "@lezer/common";
 import type { ReadableStore } from "@starlight/store";
 import { useState } from "react";
-import { popupAt, type PopupHost, publishPopup } from "./popup.ts";
+import { type ActivePopup, popupAt, type PopupHost, publishPopup } from "./popup.ts";
 
 export interface TriggerSource<Choice> {
   readonly opener: string;
@@ -28,15 +28,13 @@ interface Trigger<Choice> {
   readonly tooltip: Tooltip;
 }
 
-export interface ActiveTrigger<Choice> {
+export interface ActiveTrigger<Choice> extends ActivePopup {
   readonly query: string;
   readonly choices: ReadonlyArray<Choice>;
   readonly index: number;
-  readonly host: PopupHost;
   readonly choose: (choice: Choice) => void;
   readonly highlight: (index: number) => void;
   readonly resolve: (choices: ReadonlyArray<Choice>) => void;
-  readonly dismiss: () => void;
 }
 
 export type TriggerStore<Choice> = ReadableStore<ActiveTrigger<Choice> | null>;

@@ -4,6 +4,11 @@ import { createStore, type ReadableStore } from "@starlight/store";
 
 export type PopupHost = () => HTMLElement | undefined;
 
+export interface ActivePopup {
+  readonly host: PopupHost;
+  readonly dismiss: () => void;
+}
+
 export const popupAt = (pos: number, { above = false, gap = 0 } = {}): Tooltip => ({
   pos,
   above,
@@ -14,7 +19,7 @@ export const popupAt = (pos: number, { above = false, gap = 0 } = {}): Tooltip =
   },
 });
 
-export const publishPopup = <Value extends { readonly tooltip: Tooltip }, Active>(
+export const publishPopup = <Value extends { readonly tooltip: Tooltip }, Active extends ActivePopup>(
   field: StateField<Value | null>,
   activeOf: (view: EditorView, value: Value, host: PopupHost) => Active,
 ) => {

@@ -2,9 +2,9 @@ import { BubbleChatIcon } from "@hugeicons-pro/core-stroke-rounded";
 import { type EntryRef, linkTargetOf } from "@starlight/client";
 import type { ActiveMention } from "@starlight/markdown/editor";
 import { type ReadableStore, useStore } from "@starlight/store";
-import { Button, cn, Icon, Kbd, listPopup, OpenPopup } from "@starlight/ui";
+import { Button, Icon, Kbd } from "@starlight/ui";
 import type { ReactNode } from "react";
-import { createPortal } from "react-dom";
+import { EditorPopup } from "#renderer/features/editor/editor-popup.tsx";
 import { EntryIcon } from "#renderer/features/files/entry-icon.tsx";
 import { formatCalendarDay } from "#renderer/lib/format.ts";
 import { useChatReference, useEntryReference } from "./use-reference.ts";
@@ -25,16 +25,13 @@ interface CardBodyProps extends CardProps {
 }
 
 const CardBody = ({ mention, onOpen, icon, name, detail, openLabel }: CardBodyProps) => (
-  <div
+  <EditorPopup
+    popup={mention}
     role="group"
     aria-label={name}
-    className={cn(
-      listPopup,
-      "flex w-72 flex-col gap-3 p-3 text-default select-none motion-reduce:transition-none starting:scale-95 starting:opacity-0",
-    )}
+    className="flex w-72 flex-col gap-3 p-3 text-default select-none motion-reduce:transition-none starting:scale-95 starting:opacity-0"
     onMouseDown={(event) => event.preventDefault()}
   >
-    <OpenPopup close={mention.dismiss} />
     <div className="flex items-center gap-2.5">
       <span className="flex size-9 shrink-0 items-center justify-center rounded-md bg-neutral text-subtle">
         {icon}
@@ -55,7 +52,7 @@ const CardBody = ({ mention, onOpen, icon, name, detail, openLabel }: CardBodyPr
         Remove
       </Button>
     </div>
-  </div>
+  </EditorPopup>
 );
 
 const EntryCard = ({ entry, ...props }: CardProps & { readonly entry: EntryRef }) => {
@@ -103,6 +100,5 @@ interface Props {
 
 export const MentionCard = ({ store, onOpen }: Props) => {
   const mention = useStore(store);
-  const host = mention?.host();
-  return mention && host ? createPortal(cardOf({ mention, onOpen }), host) : null;
+  return mention && cardOf({ mention, onOpen });
 };
