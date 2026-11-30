@@ -115,34 +115,30 @@ const groupsIn = (node: SyntaxNode, source: Source, from: number, to: number) =>
       ? [{ from: child.from, to: child.to, node: child, target }]
       : [];
   });
-  return groupLinks(links, (start, end) => text.slice(start, end)).flatMap((group) =>
-    group.links.length === 1
-      ? []
-      : [
-          {
-            from: group.from,
-            to: group.to,
-            content: linkGroups.render(
-              group.links.map((each) => ({
-                url: each.target.url,
-                label: labelOf(each.target, each.node, source),
-              })),
-            ),
-          },
-        ],
-  );
+  return groupLinks(links, (start, end) => text.slice(start, end))
+    .filter((group) => group.links.length > 1)
+    .map((group) => ({
+      ...group,
+      content: linkGroups.render(
+        group.links.map((each) => ({
+          url: each.target.url,
+          label: labelOf(each.target, each.node, source),
+        })),
+      ),
+    }));
 };
 
 const inline = (node: SyntaxNode, source: Source, from = node.from, to = node.to) => {
   const nodes: Array<ReactNode> = [];
-  const groups = new Map(groupsIn(node, source, from, to).map((group) => [group.from, group]));
+  const groups = groupsIn(node, source, from, to);
   let position = from;
   for (let child = node.firstChild; child; child = child.nextSibling) {
-    if (child.to <= position || child.from >= to) continue;
-    if (child.from > position) nodes.push(source.text.slice(position, child.from));
-    const group = groups.get(child.from);
-    nodes.push(group ? <Fragment key={child.from}>{group.content}</Fragment> : inlineElement(child, source));
-    position = group ? group.to : child.to;
+    const { from: start } = child;
+    if (child.to <= position || start >= to) continue;
+    if (start > position) nodes.push(source.text.slice(position, start));
+    const group = groups.find((each) => each.from === start);
+    nodes.push(group ? <Fragment key={start}>{group.content}</Fragment> : inlineElement(child, source));
+    position = (group ?? child).to;
   }
   if (to > position) nodes.push(source.text.slice(position, to));
   return nodes;

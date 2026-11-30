@@ -16,7 +16,7 @@ export {
   isOnEmbedControls,
 } from "./embeds/index.ts";
 export type { HostedLink, Hosts } from "./hosted-links.ts";
-export { insertLink, type MentionGroup, mentionChips } from "./mentions.ts";
+export { insertLink, mentionChips } from "./mentions.ts";
 export { type ActiveTrigger, type TriggerSource, type TriggerStore, useTrigger } from "./trigger.ts";
 
 export interface MarkdownEditorProps extends EditorProps {

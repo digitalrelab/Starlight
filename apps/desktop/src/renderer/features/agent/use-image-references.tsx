@@ -1,7 +1,7 @@
 import { imageReferenceKeyOf, imageLabel, imageReferenceUrl } from "@starlight/client";
 import { type HostedLink, mentionChips } from "@starlight/markdown/editor";
 import { useState } from "react";
-import { LinkPortals } from "#renderer/features/editor/link-portals.tsx";
+import { HostPortals } from "#renderer/features/editor/host-portals.tsx";
 import { ThumbnailIcon } from "#renderer/features/files/entry-icon.tsx";
 import type { MentionChoice } from "#renderer/features/references/use-mentions.tsx";
 import type { DraftImage } from "./draft-images.ts";
@@ -34,7 +34,7 @@ export const useImageReferences = (images: ReadonlyArray<DraftImage> | null) => 
   };
   return {
     extension,
-    element: <LinkPortals hosts={hosts} render={render} />,
+    element: <HostPortals hosts={hosts} render={render} />,
     choices: images?.map(choiceOf),
   };
 };

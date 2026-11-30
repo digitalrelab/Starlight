@@ -9,13 +9,13 @@ export interface HostedLink {
   readonly label: string;
 }
 
-interface Host<Link> {
+interface Host<Content> {
   readonly key: string;
-  readonly link: Link;
+  readonly content: Content;
   readonly element: HTMLElement;
 }
 
-export type Hosts<Link> = ReadableStore<ReadonlyArray<Host<Link>>>;
+export type Hosts<Content> = ReadableStore<ReadonlyArray<Host<Content>>>;
 
 const linkHosts = Facet.define<Hosts<HostedLink>>();
 
@@ -25,7 +25,7 @@ export const hostedLinkAt = (state: EditorState, target: EventTarget | null) =>
   state
     .facet(linkHosts)
     .flatMap((hosts) => hosts.get())
-    .find(({ element }) => target instanceof Node && element.contains(target))?.link;
+    .find(({ element }) => target instanceof Node && element.contains(target))?.content;
 
 export const selectedLinkOf = (view: EditorView) =>
   view.state
@@ -45,15 +45,15 @@ export const inlineLinkOf = (state: EditorState, node: SyntaxNode): HostedLink |
   };
 };
 
-export const createHosts = <Link>() => {
-  const hosts = createStore<ReadonlyArray<Host<Link>>>([]);
-  const store: Hosts<Link> = hosts;
+export const createHosts = <Content>() => {
+  const hosts = createStore<ReadonlyArray<Host<Content>>>([]);
+  const store: Hosts<Content> = hosts;
   return {
     store,
-    mount: (element: HTMLElement, link: Link) =>
-      hosts.set([...hosts.get(), { key: crypto.randomUUID(), link, element }]),
-    update: (element: HTMLElement, link: Link) =>
-      hosts.set(hosts.get().map((host) => (host.element === element ? { ...host, link } : host))),
+    mount: (element: HTMLElement, content: Content) =>
+      hosts.set([...hosts.get(), { key: crypto.randomUUID(), content, element }]),
+    update: (element: HTMLElement, content: Content) =>
+      hosts.set(hosts.get().map((host) => (host.element === element ? { ...host, content } : host))),
     unmount: (element: HTMLElement) => hosts.set(hosts.get().filter((host) => host.element !== element)),
   };
 };
@@ -62,5 +62,3 @@ export const createLinkHosts = <Link extends HostedLink>() => {
   const hosts = createHosts<Link>();
   return { ...hosts, extension: linkHosts.of(hosts.store) };
 };
-
-export type LinkHostRegistry = ReturnType<typeof createLinkHosts<HostedLink>>;

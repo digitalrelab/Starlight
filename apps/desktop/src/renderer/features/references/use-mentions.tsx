@@ -20,7 +20,7 @@ import {
   type ReferenceScope,
   useReferenceSearch,
 } from "./reference-search.tsx";
-import { LinkPortals } from "#renderer/features/editor/link-portals.tsx";
+import { HostPortals } from "#renderer/features/editor/host-portals.tsx";
 import {
   OpenTrigger,
   type Resolution,
@@ -69,11 +69,15 @@ const MentionMenu = ({ active, scope, pinned }: MentionMenuProps) => (
   <TriggerMenu active={active} resolution={useMentionChoices(active.query.trim(), scope, pinned)} />
 );
 
+interface MentionOptions {
+  readonly linkedProjectId?: string | null;
+  readonly pinned?: ReadonlyArray<MentionChoice> | undefined;
+  readonly grouped?: boolean;
+}
+
 export const useMentions = (
   scope: ReferenceScope,
-  linkedProjectId: string | null = null,
-  pinned: ReadonlyArray<MentionChoice> = NONE,
-  grouped = false,
+  { linkedProjectId = null, pinned = NONE, grouped = false }: MentionOptions = {},
 ) => {
   const queryClient = useQueryClient();
   const { queries } = useStarlight();
@@ -96,8 +100,8 @@ export const useMentions = (
         <OpenTrigger store={trigger.store}>
           {(active) => <MentionMenu active={active} scope={scope} pinned={pinned} />}
         </OpenTrigger>
-        <LinkPortals hosts={chips.hosts} render={links.render} />
-        <LinkPortals
+        <HostPortals hosts={chips.hosts} render={links.render} />
+        <HostPortals
           hosts={chips.groups}
           render={(group) => (
             <MentionGroup links={group.links} renderLink={links.render} onRemove={group.remove} />

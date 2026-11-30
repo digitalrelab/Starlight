@@ -4,7 +4,7 @@ import { EMBED_CONTROLS, embedBlocks, type EmbedLink, isOnEmbedControls } from "
 import { ActionsMenu, cn, ContextMenu, Menu } from "@starlight/ui";
 import { keepPreviousData, useQuery } from "@tanstack/react-query";
 import { type MouseEvent, useState } from "react";
-import { LinkPortals } from "#renderer/features/editor/link-portals.tsx";
+import { HostPortals } from "#renderer/features/editor/host-portals.tsx";
 import { EntryIcon } from "#renderer/features/files/entry-icon.tsx";
 import { EntryName } from "#renderer/features/files/entry-name.tsx";
 import { itemKindOf, KindIcon } from "#renderer/features/files/kind-icon.tsx";
@@ -150,7 +150,7 @@ export const useEmbeds = (base: LinkBase, editable: boolean) => {
   return {
     extension,
     element: (
-      <LinkPortals
+      <HostPortals
         hosts={hosts}
         render={(embed) => {
           const target = entryTargetOf(embed.url);

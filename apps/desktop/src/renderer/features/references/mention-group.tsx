@@ -8,12 +8,11 @@ import { CHIP_ICON_SIZE, ChipLook, chipStyle } from "./chip.tsx";
 import { referenceLinks } from "./reference-link.tsx";
 
 const ROW_HEIGHT = 32;
-const REMOVE_ICON_SIZE = 14;
 
 interface Props {
   readonly links: ReadonlyArray<RenderedLink>;
   readonly renderLink: RenderLink;
-  readonly onRemove?: ((index: number) => void) | undefined;
+  readonly onRemove?: (index: number) => void;
 }
 
 interface RowsProps extends Props {
@@ -42,14 +41,14 @@ const Rows = ({ links, renderLink, onRemove, onOpen }: RowsProps) => {
               className="absolute inset-x-0 top-0 flex items-center gap-1"
               style={{ height: ROW_HEIGHT, transform: `translateY(${start}px)` }}
             >
-              <div className="flex min-w-0 flex-1" onClick={onOpen}>
+              <div className="flex min-w-0 flex-1 self-stretch" onClick={onOpen}>
                 {renderLink(link)}
               </div>
               {onRemove ? (
                 <IconButton
                   type="button"
                   size="sm"
-                  icon={<Icon icon={Cancel01Icon} size={REMOVE_ICON_SIZE} />}
+                  icon={Cancel01Icon}
                   label="Remove"
                   tooltip={false}
                   onClick={() => onRemove(index)}
