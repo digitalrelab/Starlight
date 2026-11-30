@@ -100,7 +100,6 @@ const untilNextReset = (usage: ReadonlyArray<AgentProviderUsage> | undefined) =>
   );
   return resets.length > 0 ? Math.min(...resets) - now : false;
 };
-
 const chatKey = ["chat"] as const;
 
 export const ADDING_FILES = ["addingFiles"] as const;
@@ -523,9 +522,7 @@ const createMutations = (
     mutationOptions({ mutationFn: (messageId: string) => client.chats.sendQueued(chatId, messageId) }),
 
   removeQueuedMessage: (chatId: string) =>
-    mutationOptions({
-      mutationFn: (messageId: string) => client.chats.removeQueued(chatId, messageId),
-    }),
+    mutationOptions({ mutationFn: (messageId: string) => client.chats.removeQueued(chatId, messageId) }),
 
   editMessage: (chatId: string) =>
     mutationOptions({

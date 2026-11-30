@@ -1000,8 +1000,7 @@ export class Chats extends Context.Service<
         const found = yield* find(id);
         const unfinished = found.pendingRewind?.messageId === messageId ? found.pendingRewind : null;
         const { chat } = unfinished ? found : yield* findReady(id);
-        const turnStarts = yield* store.turns(id);
-        if (!turnStarts.some((turn) => turn.messageId === messageId)) return;
+        if (!(yield* store.turns(id)).some((turn) => turn.messageId === messageId)) return;
         const replacement = yield* composeReplacement(chat);
         yield* audit.record({
           actor: yield* CurrentActor,
