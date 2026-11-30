@@ -8,8 +8,8 @@ import {
   type DraftChange,
   type EditedFile,
   type EntryRef,
-  filesOf,
   type Hunk,
+  imageFilesIn,
   imageLabel,
   imagesIn,
   type MessagePart,
@@ -209,8 +209,8 @@ const countMarked = (hunks: ReadonlyArray<Hunk>, mark: "+" | "-") =>
   Arr.reduce(hunks, 0, (total, hunk) => total + Arr.countBy(hunk, (line) => line.startsWith(mark)));
 
 interface RewoundPeriod {
-  readonly from: number;
-  readonly to: number;
+  readonly since: number;
+  readonly until: number;
 }
 
 type PreparedChat = StoredChat & { readonly chat: ReadyChat };
@@ -309,7 +309,7 @@ export class Chats extends Context.Service<
       const processUpdates = new Map<ChatId, Map<string, ProcessEnded>>();
       const automaticReplies = makeAutomaticReplies();
       const unsaved = new Map<ChatId, ChatMessage>();
-      const rewound = new Map<ChatId, ReadonlyArray<RewoundPeriod>>();
+      const rewoundPeriods = new Map<ChatId, ReadonlyArray<RewoundPeriod>>();
       const retries = yield* FiberMap.make<ChatId>();
       const namings = yield* FiberMap.make<ChatId>();
       const unnamedCopies = new Map<ChatId, Deferred.Deferred<ProjectId>>();
@@ -661,8 +661,8 @@ export class Chats extends Context.Service<
       };
 
       const unlessRewound = <E, R>(id: ChatId, effect: Effect.Effect<void, E, R>) => {
-        const before = rewound.get(id);
-        return Effect.suspend(() => (rewound.get(id) === before ? effect : Effect.void));
+        const before = rewoundPeriods.get(id);
+        return Effect.suspend(() => (rewoundPeriods.get(id) === before ? effect : Effect.void));
       };
 
       const takeTurn = (
@@ -759,39 +759,42 @@ export class Chats extends Context.Service<
         );
       });
 
-      const replyTo: (id: ChatId, causes: ReadonlyArray<ProcessEnded>) => Effect.Effect<void, SendError> =
-        Effect.fnUntraced(function* (id, causes) {
-          if (causes.length === 0 || drafts.has(id)) return;
-          const stored = yield* findReady(id);
-          const { provider, model, effort } = stored.chat;
-          if (model === null || Option.isNone(stored.session)) return;
-          const choice: ModelChoice = { provider, model, effort };
-          const driver = yield* driverFor(choice);
-          const updates = undeliveredUpdates(yield* store.messages(id));
-          if (updates.length === 0 || !automaticReplies.claim(id, causes)) return;
-          const actor = { _tag: "Agent", id: provider } as const;
-          yield* startTurn(
-            stored,
-            driver,
-            choice,
-            null,
-            Effect.fnUntraced(function* (draft) {
-              yield* audit.record({ actor, action: "ReplyToProcesses", target: id });
-              yield* publish(id, { _tag: "DraftStarted", messages: [], draft });
-              return updates;
-            }),
-          ).pipe(Effect.provideService(CurrentActor, actor));
-        });
+      const replyTo: (
+        id: ChatId,
+        causes: ReadonlyArray<ProcessEnded>,
+      ) => Effect.Effect<void, ChatNotFound | ModelUnavailable> = Effect.fnUntraced(function* (id, causes) {
+        if (causes.length === 0 || drafts.has(id)) return;
+        const stored = yield* find(id);
+        const { provider, model, effort } = stored.chat;
+        if (model === null || Option.isNone(stored.session) || stored.pendingRewind !== null) return;
+        const choice: ModelChoice = { provider, model, effort };
+        const driver = yield* driverFor(choice);
+        const updates = undeliveredUpdates(yield* store.messages(id));
+        if (updates.length === 0 || !automaticReplies.claim(id, causes)) return;
+        const actor = { _tag: "Agent", id: provider } as const;
+        yield* startTurn(
+          stored,
+          driver,
+          choice,
+          null,
+          Effect.fnUntraced(function* (draft) {
+            yield* audit.record({ actor, action: "ReplyToProcesses", target: id });
+            yield* publish(id, { _tag: "DraftStarted", messages: [], draft });
+            return updates;
+          }),
+        ).pipe(Effect.provideService(CurrentActor, actor));
+      });
 
-      const isRewound = (chatId: ChatId, { startedAt }: ProcessEnded) =>
-        rewound.get(chatId)?.some(({ from, to }) => from <= startedAt && startedAt <= to) ?? false;
+      const startedInRewound = (chatId: ChatId, { startedAt }: ProcessEnded) =>
+        rewoundPeriods.get(chatId)?.some(({ since, until }) => since <= startedAt && startedAt <= until) ??
+        false;
 
       const reportEnding = ({ chatId, update }: EndedProcess) => {
         const reply = unlessRewound(chatId, replyTo(chatId, [update]));
         return exclusively(
           chatId,
           Effect.gen(function* () {
-            if (isRewound(chatId, update) || Option.isNone(yield* store.find(chatId))) return;
+            if (startedInRewound(chatId, update) || Option.isNone(yield* store.find(chatId))) return;
             const id = yield* ids.next;
             const inbox = inboxes.get(chatId);
             if (inbox) {
@@ -903,7 +906,7 @@ export class Chats extends Context.Service<
         const driver = drivers.get(provider);
         if (driver) return driver.cut(session.value, turns);
         const { message: reason } = new ModelUnavailable({ provider });
-        return new AgentCutFailed({ message: reason, session: "NotReached" });
+        return new AgentCutFailed({ message: reason, outcome: "NotReached" });
       };
 
       const finishRewind = (stored: StoredChat, messageId: string, resumed: boolean) => {
@@ -916,34 +919,36 @@ export class Chats extends Context.Service<
             yield* store.setPendingRewind(id, null);
             return false;
           }
-          const { from, removedIds, images: removedImages, keptUpdates, turns: turnIds } = found.value;
+          const { since, removedIds, images: removedImages, keptUpdates, turns: turnIds } = found.value;
           const cut = yield* cutSession(stored, turnIds).pipe(
             Effect.catchTag(
               "AgentCutFailed",
-              Effect.fnUntraced(function* ({ message: reason, session }) {
-                const unfinished = session === "Unknown" || (session === "NotReached" && resumed);
+              Effect.fnUntraced(function* ({ message: reason, outcome }) {
+                const unfinished = outcome === "Unknown" || (outcome === "NotReached" && resumed);
                 if (!unfinished) yield* store.setPendingRewind(id, null);
                 return yield* new RewindFailed({ reason, unfinished });
               }),
             ),
           );
           const queued = yield* store.queue(id);
-          const updates =
-            keptUpdates.length === 0 ? null : yield* message(yield* ids.next, "assistant", keptUpdates);
-          yield* store.rewind(id, { ...cut, messageId, removedIds, from, updates });
-          const to = yield* Clock.currentTimeMillis;
-          rewound.set(id, [...(rewound.get(id) ?? []), { from, to }]);
+          yield* store.rewind(id, {
+            ...cut,
+            messageId,
+            removedIds,
+            since,
+            keptUpdates:
+              keptUpdates.length === 0 ? null : yield* message(yield* ids.next, "assistant", keptUpdates),
+          });
+          const until = yield* Clock.currentTimeMillis;
+          rewoundPeriods.set(id, [...(rewoundPeriods.get(id) ?? []), { since, until }]);
           unsaved.delete(id);
           automaticReplies.reset(id);
           yield* approvals.forget(id);
           yield* cleanups.start;
           yield* publishSnapshot(id);
           yield* listChanged;
-          yield* processes.forgetSince(id, from);
-          yield* images.remove(id, [
-            ...removedImages,
-            ...queued.flatMap(({ parts }) => imagesIn(parts).flatMap(filesOf)),
-          ]);
+          yield* processes.forgetSince(id, since);
+          yield* images.remove(id, [...removedImages, ...queued.flatMap(({ parts }) => imageFilesIn(parts))]);
           return true;
         }).pipe(
           Effect.onError(() => retryUnsaved(id)),
@@ -996,7 +1001,7 @@ export class Chats extends Context.Service<
               Effect.fnUntraced(function* ({ chat: { id } }) {
                 drafts.delete(id);
                 unsaved.delete(id);
-                rewound.delete(id);
+                rewoundPeriods.delete(id);
                 automaticReplies.reset(id);
                 yield* approvals.forget(id);
                 yield* audit
@@ -1126,7 +1131,7 @@ export class Chats extends Context.Service<
           exclusively(
             id,
             Effect.gen(function* () {
-              yield* find(id);
+              yield* findReady(id);
               const queued = (yield* store.queue(id)).find((message) => message.id === messageId);
               if (!queued || isSteering(id, messageId)) return;
               if (drafts.has(id)) {
@@ -1152,7 +1157,7 @@ export class Chats extends Context.Service<
               yield* audit
                 .record({ actor: yield* CurrentActor, action: "RemoveQueuedMessage", target: id })
                 .pipe(Effect.andThen(publishQueue(id)), Effect.ignoreCause({ log: true }));
-              yield* images.remove(id, imagesIn(queued.parts).flatMap(filesOf));
+              yield* images.remove(id, imageFilesIn(queued.parts));
               return true;
             }).pipe(Effect.uninterruptible),
           ),
@@ -1161,7 +1166,7 @@ export class Chats extends Context.Service<
           exclusively(
             id,
             Effect.gen(function* () {
-              yield* find(id);
+              yield* findReady(id);
               yield* audit.record({ actor: yield* CurrentActor, action: "ResumeQueue", target: id });
               runningQueues.add(id);
               yield* Effect.onError(advanceQueue(id), () => pauseQueue(id));
@@ -1195,7 +1200,7 @@ export class Chats extends Context.Service<
               if (drafts.has(id)) return yield* new ChatBusy({ chatId: id });
               const stored = yield* findReady(id);
               const { provider, model, effort } = stored.chat;
-              if (stored.pendingBase === null) return;
+              if (stored.pendingBase === null || (yield* store.turns(id)).length === 0) return;
               if (model === null) return yield* new ModelUnavailable({ provider });
               const choice: ModelChoice = { provider, model, effort };
               yield* startTurn(

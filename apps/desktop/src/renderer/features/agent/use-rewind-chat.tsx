@@ -4,9 +4,9 @@ import {
   type ChatMessage,
   imagesIn,
   promptTitle,
-  replaceImageReferences,
+  type RemovableMessage,
 } from "@starlight/client";
-import { ConfirmDialog } from "@starlight/ui";
+import { ConfirmDialog, type ConfirmDialogProps } from "@starlight/ui";
 import { useMutation } from "@tanstack/react-query";
 import { useState } from "react";
 import { useStarlight } from "#renderer/lib/context.ts";
@@ -16,7 +16,7 @@ import { textOf } from "./message-text.ts";
 import { isLive } from "./processes/chat-processes.ts";
 import { type ReturnedMessage, useEditMessage } from "./use-edit-message.ts";
 
-export type RewindMessage = Pick<ChatMessage, "id" | "parts" | "createdAt">;
+export type RewindMessage = RemovableMessage & Pick<ChatMessage, "createdAt">;
 
 export interface RewindRequest {
   readonly action: "edit" | "delete";
@@ -32,17 +32,29 @@ const LOOKS = {
   delete: { action: "Delete message", icon: Delete02Icon, effect: "This message" },
 };
 
-const titleOf = ({ parts }: RewindMessage) =>
-  promptTitle(
-    replaceImageReferences(textOf(parts), (_, label) => label),
-    imagesIn(parts).length,
-  );
-
 const stoppingNotice = (processes: ReadonlyArray<AgentProcess>, { createdAt }: RewindMessage) => {
   const names = processes
     .filter((process) => isLive(process) && process.startedAt >= createdAt)
     .map(({ name }) => `“${reveal(name)}”`);
   return names.length === 0 ? "" : ` ${formatList(names)} will stop.`;
+};
+
+interface DialogProps extends Pick<ConfirmDialogProps, "open" | "onOpenChange" | "onConfirm"> {
+  readonly request: RewindRequest;
+  readonly processes: ReadonlyArray<AgentProcess>;
+}
+
+const RewindDialog = ({ request: { action, message }, processes, ...props }: DialogProps) => {
+  const { effect, ...look } = LOOKS[action];
+  return (
+    <ConfirmDialog
+      {...props}
+      {...look}
+      subject={promptTitle(textOf(message.parts), imagesIn(message.parts).length)}
+      shortenSubject
+      message={`${effect} and everything after it will be deleted, and the agent will forget them.${stoppingNotice(processes, message)} Files and other changes will stay as they are. This can’t be undone.`}
+    />
+  );
 };
 
 export const useRewindChat = (
@@ -67,24 +79,15 @@ export const useRewindChat = (
     setOpen(true);
   };
 
-  const dialog = () => {
-    if (!request) return null;
-    const { message } = request;
-    const { action, icon, effect } = LOOKS[request.action];
-    const { mutate } = request.action === "edit" ? edit : remove;
-    return (
-      <ConfirmDialog
-        open={open}
-        onOpenChange={setOpen}
-        action={action}
-        subject={titleOf(message)}
-        shortenSubject
-        message={`${effect} and everything after it will be deleted, and the agent will forget them.${stoppingNotice(processes, message)} Files and other changes will stay as they are. This can’t be undone.`}
-        icon={icon}
-        onConfirm={() => mutate(message)}
-      />
-    );
-  };
+  const dialog = request ? (
+    <RewindDialog
+      request={request}
+      processes={processes}
+      open={open}
+      onOpenChange={setOpen}
+      onConfirm={() => (request.action === "edit" ? edit : remove).mutate(request.message)}
+    />
+  ) : null;
 
-  return { ask, pending: remove.isPending || edit.isPending, dialog: dialog() };
+  return { ask, dialog };
 };

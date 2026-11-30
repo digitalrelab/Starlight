@@ -1,8 +1,8 @@
 import { copyIdOf } from "@starlight/client";
 import { MediaPlayer } from "@starlight/media-player";
 import { useMutation, useSuspenseQuery } from "@tanstack/react-query";
-import { useNavigate } from "@tanstack/react-router";
-import { useEffect, useEffectEvent, useRef } from "react";
+import { Navigate, useNavigate } from "@tanstack/react-router";
+import { useEffect, useRef } from "react";
 import { type ChatItem, chatItemLink, chatLink } from "#renderer/features/navigation/chat-links.ts";
 import { entryLink } from "#renderer/features/navigation/entry-links.ts";
 import { EntryLinkContext, type EntryLinkOf } from "#renderer/features/references/entry-link-context.ts";
@@ -22,10 +22,10 @@ import { isInChat } from "./is-in-chat.ts";
 import { ModelComposer } from "./model-composer.tsx";
 import { PendingApprovals } from "./pending-approvals.ts";
 import { shownServers } from "./processes/chat-processes.ts";
-import { useRewindChat } from "./rewind-chat.tsx";
 import { Transcript, type TranscriptHandle } from "./transcript.tsx";
 import { useChatPanel } from "./use-chat-panel.tsx";
 import type { ReturnedMessage } from "./use-edit-message.ts";
+import { useRewindChat } from "./use-rewind-chat.tsx";
 
 interface Props {
   readonly chatId: string;
@@ -57,11 +57,6 @@ export const ChatView = ({ chatId, item }: Props) => {
   const show = (shown: ChatItem) =>
     void navigate({ ...chatItemLink(detail.chat, shown), replace: true, state: true });
   const close = useCloseViewer(() => void navigate({ ...chatLink(detail.chat), replace: true }));
-  const leaveItem = useEffectEvent(() => void navigate({ ...chatLink(detail.chat), replace: true }));
-  const itemIsGone = item !== null && !isInChat(item, detail);
-  useEffect(() => {
-    if (itemIsGone) leaveItem();
-  }, [itemIsGone]);
   const focusComposer = () => composer.current?.focus();
   const returnMessage = ({ text, imageIds }: ReturnedMessage) => {
     returnToDraft(chatDraft(chatId), text, imageIds);
@@ -85,7 +80,6 @@ export const ChatView = ({ chatId, item }: Props) => {
                 messages={detail.messages}
                 draft={detail.draft}
                 queue={detail.queue}
-                rewinding={rewind.pending}
                 insetClassName={insetClassName}
                 footer={
                   <div className="chat-column pb-6">
@@ -114,8 +108,13 @@ export const ChatView = ({ chatId, item }: Props) => {
           )}
         </ChatLayout>
         {rewind.dialog}
-        {item?._tag === "Edits" ? <EditsViewer {...viewer} item={item} /> : null}
-        {item && item._tag !== "Edits" ? <ChatViewer {...viewer} draft={detail.draft} item={item} /> : null}
+        {item === null ? null : !isInChat(item, detail) ? (
+          <Navigate {...chatLink(detail.chat)} replace />
+        ) : item._tag === "Edits" ? (
+          <EditsViewer {...viewer} item={item} />
+        ) : (
+          <ChatViewer {...viewer} draft={detail.draft} item={item} />
+        )}
       </MediaPlayer.SharedPositions>
     </EntryLinkContext>
   );

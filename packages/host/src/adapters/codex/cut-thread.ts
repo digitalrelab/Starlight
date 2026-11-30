@@ -10,8 +10,8 @@ const PAGE_SIZE = 50;
 const UNREADABLE = "Starlight can’t read this chat’s history in Codex.";
 
 const findCut = async ({ server }: Connection, threadId: string, { kept, removed }: AgentTurnIds) => {
-  const keptIds = new Set(kept);
-  const removedIds = new Set(removed);
+  const keptIds = new Set<string | null>(kept);
+  const removedIds = new Set<string | null>(removed);
   let cutBefore: string | null = null;
   let cursor: string | null = null;
   do {
@@ -25,8 +25,8 @@ const findCut = async ({ server }: Connection, threadId: string, { kept, removed
     for (const { id, items } of page.data) {
       const prompt = items.find(({ type }) => type === "userMessage");
       if (!prompt) continue;
-      if (prompt.clientId !== null && keptIds.has(prompt.clientId)) return { cutBefore, keepsTurns: true };
-      if (prompt.clientId === null || !removedIds.has(prompt.clientId)) throw new Error(UNREADABLE);
+      if (keptIds.has(prompt.clientId)) return { cutBefore, keepsTurns: true };
+      if (!removedIds.has(prompt.clientId)) throw new Error(UNREADABLE);
       cutBefore = id;
     }
     cursor = page.nextCursor;
@@ -45,8 +45,8 @@ const revert = async (
   } catch (error) {
     const { message } = asError(error);
     const left = await findCut(connection, threadId, turns).catch(() => undefined);
-    if (!left) throw new AgentCutFailed({ message, session: "Unknown" });
-    if (left.cutBefore !== null) throw new AgentCutFailed({ message, session: "Intact" });
+    if (!left) throw new AgentCutFailed({ message, outcome: "Unknown" });
+    if (left.cutBefore !== null) throw new AgentCutFailed({ message, outcome: "Intact" });
   }
 };
 
@@ -61,19 +61,18 @@ export const cutThread = async (
   const { cutBefore, keepsTurns } = await findCut(connection, threadId, turns);
   if (cutBefore === null) return { session: Option.some(threadId), renamedTurns };
   if (!keepsTurns) return { session: Option.none(), renamedTurns };
-  if (threads.has(threadId)) {
-    await revert(connection, threadId, turns, cutBefore);
-  } else {
+  const loaded = threads.has(threadId);
+  if (!loaded) {
     await server
       .request("thread/resume", { ...lockedDown.thread, threadId, excludeTurns: true })
       .catch((error: unknown) => {
-        throw new AgentCutFailed({ message: asError(error).message, session: "Intact" });
+        throw new AgentCutFailed({ message: asError(error).message, outcome: "Intact" });
       });
-    try {
-      await revert(connection, threadId, turns, cutBefore);
-    } finally {
-      await server.request("thread/unsubscribe", { threadId }).catch(() => {});
-    }
+  }
+  try {
+    await revert(connection, threadId, turns, cutBefore);
+  } finally {
+    if (!loaded) await server.request("thread/unsubscribe", { threadId }).catch(() => {});
   }
   return { session: Option.some(threadId), renamedTurns };
 };

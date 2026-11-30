@@ -1,4 +1,4 @@
-import { imagesIn, type MessageRemoval } from "@starlight/client";
+import { imagesIn, type RemovableMessage } from "@starlight/client";
 import { type UseMutationOptions, useMutation } from "@tanstack/react-query";
 import { chatDraft } from "./chat-drafts.ts";
 import { useReadChatImage } from "./chat-image.ts";
@@ -13,13 +13,13 @@ export interface ReturnedMessage {
 
 export const useEditMessage = (
   chatId: string,
-  removal: Pick<UseMutationOptions<boolean, Error, MessageRemoval>, "mutationFn">,
+  removal: Pick<UseMutationOptions<boolean, Error, RemovableMessage>, "mutationFn">,
   onEdit: (returned: ReturnedMessage) => void,
 ) => {
   const readImage = useReadChatImage(chatId);
   return useMutation({
     ...removal,
-    onMutate: async ({ parts }: MessageRemoval) =>
+    onMutate: async ({ parts }: RemovableMessage) =>
       saveDraftImages(
         chatDraft(chatId),
         await Promise.all(imagesIn(parts).map(({ file }) => readImage(file))),

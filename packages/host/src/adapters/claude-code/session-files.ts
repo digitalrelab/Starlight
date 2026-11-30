@@ -18,13 +18,5 @@ export const listProjects = async () => {
 
 export const findSessionFile = async (session: string) => {
   const paths = (await listProjects()).map((project) => join(project, `${session}.jsonl`));
-  const found = await Promise.all(
-    paths.map((path) =>
-      access(path).then(
-        () => true,
-        () => false,
-      ),
-    ),
-  );
-  return paths.find((_, index) => found[index]);
+  return Promise.any(paths.map((path) => access(path).then(() => path))).catch(() => undefined);
 };

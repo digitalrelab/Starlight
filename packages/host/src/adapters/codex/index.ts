@@ -255,7 +255,7 @@ export const makeCodexDriver = (workingDirectory: string): AgentProviderDriver =
         catch: (cause) =>
           cause instanceof AgentCutFailed
             ? cause
-            : new AgentCutFailed({ message: asError(cause).message, session: "NotReached" }),
+            : new AgentCutFailed({ message: asError(cause).message, outcome: "NotReached" }),
       }),
     canLimitReplies: false,
     generate: makeGenerate(connect, workingDirectory),

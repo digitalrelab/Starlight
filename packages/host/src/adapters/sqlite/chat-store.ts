@@ -131,13 +131,16 @@ export const SqliteChatStoreLive = Layer.effect(ChatStore)(
       },
     });
 
+    const messageColumns = sql`
+      id, role, parts, created_at,
+      EXISTS (SELECT 1 FROM chat_turns WHERE message_id = chat_messages.id) AS starts_turn
+    `;
+
     const findMessages = SqlSchema.findAll({
       Request: ChatId,
       Result: MessageRow,
       execute: (id) => sql`
-        SELECT id, role, parts, created_at,
-          EXISTS (SELECT 1 FROM chat_turns WHERE message_id = chat_messages.id) AS starts_turn
-        FROM chat_messages
+        SELECT ${messageColumns} FROM chat_messages
         WHERE chat_id = ${id} AND unfinished = 0
         ORDER BY created_at, rowid
       `,
@@ -249,7 +252,7 @@ export const SqliteChatStoreLive = Layer.effect(ChatStore)(
         Effect.map((rows) => rows.map(({ id }) => id)),
         Effect.orDie,
       ),
-      rewind: (id, { messageId, removedIds, from, updates, renamedTurns, ...cut }) => {
+      rewind: (id, { messageId, removedIds, since, keptUpdates, renamedTurns, ...cut }) => {
         const session = Option.getOrNull(cut.session);
         return sql
           .withTransaction(
@@ -265,7 +268,7 @@ export const SqliteChatStoreLive = Layer.effect(ChatStore)(
                   AND message_id NOT IN (SELECT id FROM chat_messages WHERE chat_id = ${id})
               `;
               yield* sql`DELETE FROM queued_messages WHERE chat_id = ${id}`;
-              yield* sql`DELETE FROM running_processes WHERE chat_id = ${id} AND started_at >= ${from}`;
+              yield* sql`DELETE FROM running_processes WHERE chat_id = ${id} AND started_at >= ${since}`;
               yield* sql`
                 DELETE FROM chat_turns
                 WHERE chat_id = ${id}
@@ -285,21 +288,20 @@ export const SqliteChatStoreLive = Layer.effect(ChatStore)(
               yield* sql`
                 UPDATE chats SET session = ${session}, pending_rewind = NULL, status = 'idle' WHERE id = ${id}
               `;
-              if (updates) yield* save(id, updates, 0);
+              if (keptUpdates) yield* save(id, keptUpdates, 0);
             }),
           )
           .pipe(Effect.orDie);
       },
       saveUnfinished: (id, reply) => save(id, reply, 1).pipe(Effect.asVoid, Effect.orDie),
-      unfinished:
-        sql`SELECT id, chat_id, role, parts, created_at, 0 AS starts_turn FROM chat_messages WHERE unfinished = 1`.pipe(
-          Effect.map((rows) =>
-            rows
-              .flatMap((row) => Option.toArray(decodeUnfinished(row)))
-              .map((row) => ({ chatId: row.chat_id, reply: toMessage(row) })),
-          ),
-          Effect.orDie,
+      unfinished: sql`SELECT chat_id, ${messageColumns} FROM chat_messages WHERE unfinished = 1`.pipe(
+        Effect.map((rows) =>
+          rows
+            .flatMap((row) => Option.toArray(decodeUnfinished(row)))
+            .map((row) => ({ chatId: row.chat_id, reply: toMessage(row) })),
         ),
+        Effect.orDie,
+      ),
       addEdits: (id, messageId, edits) =>
         insertRows(
           sql,

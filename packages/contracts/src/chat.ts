@@ -88,8 +88,6 @@ export const StoredImage = Schema.Struct({
 });
 export type StoredImage = typeof StoredImage.Type;
 
-export const filesOf = ({ file, preview }: StoredImage) => (preview ? [file, preview] : [file]);
-
 export const ImageState = Schema.Union([
   Schema.TaggedStruct("Generating", {}),
   Schema.TaggedStruct("Ready", StoredImage.fields),
@@ -152,6 +150,9 @@ export type MessagePart = typeof MessagePart.Type;
 
 export const imagesIn = (parts: ReadonlyArray<MessagePart>): ReadonlyArray<StoredImage> =>
   parts.flatMap((part) => (part._tag === "Image" && part.state._tag === "Ready" ? [part.state] : []));
+
+export const imageFilesIn = (parts: ReadonlyArray<MessagePart>) =>
+  imagesIn(parts).flatMap(({ file, preview }) => (preview ? [file, preview] : [file]));
 
 export const ChatMessage = Schema.Struct({
   id: Schema.String,

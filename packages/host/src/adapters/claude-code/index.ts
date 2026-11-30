@@ -81,7 +81,7 @@ export const makeClaudeCodeDriver = (workingDirectory: string): AgentProviderDri
     cut: (session, turns) =>
       Effect.tryPromise({
         try: () => pool.release(session).then(() => cutSession(session, turns)),
-        catch: (cause) => new AgentCutFailed({ message: asError(cause).message, session: "Intact" }),
+        catch: (cause) => new AgentCutFailed({ message: asError(cause).message, outcome: "Intact" }),
       }),
     canLimitReplies: true,
     generate: makeGenerate(requireExecutable, workingDirectory),

@@ -685,7 +685,7 @@ export interface CutSession {
 
 export class AgentCutFailed extends Data.TaggedError("AgentCutFailed")<{
   readonly message: string;
-  readonly session: "Intact" | "NotReached" | "Unknown";
+  readonly outcome: "Intact" | "NotReached" | "Unknown";
 }> {}
 
 export interface AgentGeneration {
@@ -745,8 +745,8 @@ export interface StoredTurn {
 export interface Rewind extends CutSession {
   readonly messageId: string;
   readonly removedIds: ReadonlyArray<string>;
-  readonly from: number;
-  readonly updates: ChatMessage | null;
+  readonly since: number;
+  readonly keptUpdates: ChatMessage | null;
 }
 
 export interface UnfinishedReply {

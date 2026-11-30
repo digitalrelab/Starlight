@@ -249,9 +249,9 @@ export class Processes extends Context.Service<
           return Effect.as(changed(process.chatId), true);
         });
 
-      const discard = (discarded: ReadonlyArray<TrackedProcess>, by: Actor["_tag"]) =>
+      const stopAndForget = (forgotten: ReadonlyArray<TrackedProcess>, by: Actor["_tag"]) =>
         Effect.forEach(
-          discarded,
+          forgotten,
           Effect.fnUntraced(function* (process) {
             yield* requestStop(process, by);
             yield* Deferred.await(process.settled);
@@ -310,13 +310,13 @@ export class Processes extends Context.Service<
           }),
         forget: Effect.fn("Processes.forget")(function* (chatId) {
           const actor = yield* CurrentActor;
-          yield* discard(inChat(chatId), actor._tag);
+          yield* stopAndForget(inChat(chatId), actor._tag);
           secrets.delete(chatId);
         }),
         forgetSince: Effect.fn("Processes.forgetSince")(function* (chatId, since) {
-          const discarded = inChat(chatId).filter(({ details }) => details.startedAt >= since);
-          if (discarded.length === 0) return;
-          yield* discard(discarded, "User");
+          const forgotten = inChat(chatId).filter(({ details }) => details.startedAt >= since);
+          if (forgotten.length === 0) return;
+          yield* stopAndForget(forgotten, "User");
           yield* changed(chatId);
         }),
         changes: Stream.fromPubSub(changes),

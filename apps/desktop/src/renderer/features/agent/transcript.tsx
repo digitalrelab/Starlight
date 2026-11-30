@@ -31,7 +31,7 @@ import { MessageActions } from "./message-actions.tsx";
 import { Message } from "./message.tsx";
 import { ProcessEnded } from "./processes/process-ended.tsx";
 import { QueuedMessageActions, QueuePaused } from "./queued-message.tsx";
-import type { RewindMessage, RewindRequest } from "./rewind-chat.tsx";
+import type { RewindMessage, RewindRequest } from "./use-rewind-chat.tsx";
 import { sentImageLinks, SentImages } from "./sent-image.tsx";
 import { SteerStatus } from "./steer-status.tsx";
 import type { ReturnedMessage } from "./use-edit-message.ts";
@@ -59,7 +59,6 @@ interface RowProps {
   readonly workingProjectId: string;
   readonly message: TranscriptMessage;
   readonly turnStart: RewindMessage | null;
-  readonly rewinding: boolean;
   readonly pending: boolean;
   readonly queued: boolean;
   readonly steering: boolean;
@@ -77,7 +76,6 @@ const Row = memo(
     workingProjectId,
     message,
     turnStart,
-    rewinding,
     pending,
     queued,
     steering,
@@ -111,7 +109,6 @@ const Row = memo(
               <QueuedMessageActions chatId={chatId} message={message} onEdit={onEdit} />
             ) : turnStart ? (
               <MessageActions
-                disabled={rewinding}
                 onEdit={() => onRewind({ action: "edit", message: turnStart })}
                 onDelete={() => onRewind({ action: "delete", message: turnStart })}
               />
@@ -155,7 +152,6 @@ interface Props {
   readonly messages: ReadonlyArray<ChatMessage>;
   readonly draft: Draft | null;
   readonly queue: ChatQueue;
-  readonly rewinding: boolean;
   readonly insetClassName: string;
   readonly footer: ReactNode;
   readonly onOpen: (item: ChatItem) => void;
@@ -169,7 +165,6 @@ export const Transcript = ({
   messages,
   draft,
   queue,
-  rewinding,
   insetClassName,
   footer,
   onOpen,
@@ -275,7 +270,6 @@ export const Transcript = ({
                     workingProjectId={chat.workingProjectId ?? chat.projectId}
                     message={message}
                     turnStart={saved?.startsTurn ? saved : null}
-                    rewinding={rewinding}
                     pending={pending}
                     queued={queued}
                     steering={queued && row.index < steeringEnd}
