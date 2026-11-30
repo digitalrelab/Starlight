@@ -682,4 +682,14 @@ export const migrations = Migrator.fromRecord({
       ) WITHOUT ROWID
     `;
   }),
+  "0047_notes_folders": Effect.gen(function* () {
+    const sql = yield* SqlClient.SqlClient;
+    yield* sql`
+      CREATE TABLE notes_folders (
+        project_id TEXT PRIMARY KEY REFERENCES projects (id) ON DELETE CASCADE,
+        source TEXT NOT NULL,
+        entry TEXT NOT NULL
+      ) WITHOUT ROWID
+    `;
+  }),
 });

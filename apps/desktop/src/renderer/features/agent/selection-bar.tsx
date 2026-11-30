@@ -4,6 +4,7 @@ import { spacedQuote } from "@starlight/markdown/editor";
 import { FloatingBar, IconButton, OpenPopup, Separator, useShortcuts } from "@starlight/ui";
 import { useMutation } from "@tanstack/react-query";
 import type { RefObject } from "react";
+import { useToastUnsavedNote } from "#renderer/features/notes/use-toast-unsaved-note.ts";
 import { useStarlight } from "#renderer/lib/context.ts";
 import { takeMessageSelection } from "./message-selection.ts";
 import { useOpenNewChat } from "./use-open-new-chat.ts";
@@ -56,7 +57,7 @@ export const SelectionBar = ({ chat, transcript, onQuote }: Props) => {
   const { mutate: save } = useMutation({
     ...mutations.saveChatNote(chat.id),
     onSuccess: (saved) => toastSaved(saved, "Saved to Notes"),
-    meta: { failure: "Couldn’t save the note" },
+    onError: useToastUnsavedNote(chat.projectId),
   });
 
   const take = (use: (taken: { readonly title: string; readonly text: string }) => void) => {

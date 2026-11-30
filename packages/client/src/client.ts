@@ -104,6 +104,11 @@ export const createClient = (ports: PortSources) => {
       removeMount: (projectId: string, root: EntryRef) =>
         host((c) => c.RemoveMount({ projectId: id(projectId), root })),
     },
+    notes: {
+      folder: (projectId: string) => host((c) => c.GetNotesFolder({ projectId: id(projectId) })),
+      setFolder: (projectId: string, folder: EntryRef | null) =>
+        host((c) => c.SetNotesFolder({ projectId: id(projectId), folder })),
+    },
     entries: {
       list: (projectId: string, directory: EntryRef | null) =>
         host((c) => c.ListEntries({ projectId: id(projectId), directory })),
