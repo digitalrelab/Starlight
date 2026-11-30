@@ -14,11 +14,9 @@ import { makeKeyedLimit } from "./keyed-limit.ts";
 import {
   AuditLog,
   CurrentActor,
-  GitSettingStore,
   IdGenerator,
   type ProjectCopy,
   ProjectStore,
-  RepositoryDrivers,
   RepositoryFailed,
   type Worktree,
 } from "./ports.ts";
@@ -69,20 +67,9 @@ export class Worktrees extends Context.Service<
       const projects = yield* Projects;
       const repositories = yield* Repositories;
       const store = yield* ProjectStore;
-      const drivers = yield* RepositoryDrivers;
-      const settings = yield* GitSettingStore;
       const ids = yield* IdGenerator;
       const audit = yield* AuditLog;
       const exclusively = yield* makeKeyedLimit<RepositoryId>(1);
-
-      const open = Effect.fnUntraced(function* ({ source, id }: EntryRef) {
-        const driver = drivers.get(source);
-        if (!driver) return Option.none();
-        const found = yield* driver.find(id, (root) => root === id);
-        if (Option.isNone(found)) return Option.none();
-        const repository = found.value;
-        return Option.some({ driver, repository, allowed: yield* settings.allowed(repository.id) });
-      });
 
       const mayExist = (ref: EntryRef) =>
         Effect.flatMap(projects.driverFor(ref.source), (driver) => statIfExists(driver, ref)).pipe(
@@ -95,7 +82,7 @@ export class Worktrees extends Context.Service<
           const project = yield* projects.get(projectId);
           const [mount, ...others] = project.mounts;
           if (!mount || others.length > 0) return Option.none();
-          const opened = yield* open(mount.root);
+          const opened = yield* repositories.open(mount.root);
           if (Option.isNone(opened) || (yield* repositories.list(projectId)).length > 1) return Option.none();
           const { source, id } = mount.root;
           const submodules = (yield* projects.driverFor(source)).resolve(id, ".gitmodules");
@@ -108,7 +95,7 @@ export class Worktrees extends Context.Service<
       const hasUnsavedWork = Effect.fn("Worktrees.hasUnsavedWork")(
         function* ({ folder }: Worktree) {
           if (!(yield* mayExist(folder))) return false;
-          const opened = yield* open(folder);
+          const opened = yield* repositories.open(folder);
           if (Option.isNone(opened)) return true;
           const { driver, repository, allowed } = opened.value;
           return yield* driver.hasUnsavedWork(repository, allowed);
@@ -119,7 +106,7 @@ export class Worktrees extends Context.Service<
       const removeFolder = Effect.fnUntraced(
         function* (worktree: Worktree, discard: boolean) {
           if (!discard && (yield* hasUnsavedWork(worktree))) return;
-          const opened = yield* open(worktree.repository);
+          const opened = yield* repositories.open(worktree.repository);
           if (Option.isNone(opened)) return;
           const { driver, repository, allowed } = opened.value;
           yield* driver.removeWorktree(
@@ -210,7 +197,7 @@ export class Worktrees extends Context.Service<
             const copy = yield* store.findCopy(copyId);
             if (Option.isNone(copy)) return;
             const { folder, branch } = copy.value;
-            const opened = yield* open(folder);
+            const opened = yield* repositories.open(folder);
             if (Option.isNone(opened)) return;
             const { driver, repository, allowed } = opened.value;
             const named = branchFor(name);

@@ -87,6 +87,8 @@ const FETCH = [
   "--no-recurse-submodules",
   "--no-auto-maintenance",
 ];
+const ORIGIN_URL = ["ls-remote", "--get-url", "origin"];
+const BRANCHES = "refs/heads/";
 const COMMITS = ["for-each-ref", "--format=%(refname)%00%(objectname)"];
 const CHECKED_OUT = ["for-each-ref", "--format=%(HEAD)"];
 const READ_SETTING = ["config", "--get", "--default", ""];
@@ -198,14 +200,24 @@ export const makeGitRepositories = Effect.fnUntraced(function* (
     return yield* invoke(args, limits);
   });
 
-  const commitAt = (repository: LocatedRepository, allowed: ReadonlyArray<GitSetting>, ref: string) =>
-    Effect.map(run(repository, allowed, [...COMMITS, ref]), (output) =>
-      output
-        .split("\n")
-        .map((line) => line.split("\0"))
-        .find(([name]) => name === ref)
-        ?.at(1),
+  const commitsAt = (
+    repository: LocatedRepository,
+    allowed: ReadonlyArray<GitSetting>,
+    refs: ReadonlyArray<string>,
+  ) =>
+    Effect.map(
+      run(repository, allowed, [...COMMITS, ...refs]),
+      (output) =>
+        new Map(
+          output.split("\n").flatMap((line) => {
+            const [name, commit] = line.split("\0");
+            return name !== undefined && commit !== undefined ? [[name, commit] as const] : [];
+          }),
+        ),
     );
+
+  const commitAt = (repository: LocatedRepository, allowed: ReadonlyArray<GitSetting>, ref: string) =>
+    Effect.map(commitsAt(repository, allowed, [ref]), (commits) => commits.get(ref));
 
   const hasRefs = (
     repository: LocatedRepository,
@@ -236,6 +248,17 @@ export const makeGitRepositories = Effect.fnUntraced(function* (
         Option.fromNullishOr,
       ),
     head: (repository) => Effect.promise(() => headOf(repository).catch(() => null)),
+    remoteUrl: (repository, allowed) =>
+      Effect.map(run(repository, allowed, ORIGIN_URL), (output) => output.trim()),
+    branchTips: (repository, allowed, branches) =>
+      Effect.map(
+        commitsAt(
+          repository,
+          allowed,
+          branches.map((branch) => `${BRANCHES}${branch}`),
+        ),
+        (commits) => new Map([...commits].map(([ref, commit]) => [ref.slice(BRANCHES.length), commit])),
+      ),
     changes: Effect.fnUntraced(function* (repository, allowed, scope, limit) {
       const found = parseChanges(yield* run(repository, allowed, [...STATUS, ...inPath(repository, scope)]));
       const changes = yield* Effect.promise(() =>

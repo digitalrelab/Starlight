@@ -15,6 +15,7 @@ import {
   Links,
   MediaLibrary,
   Projects,
+  PullRequests,
   References,
   Repositories,
   Usage,
@@ -40,6 +41,7 @@ const HandlersLive = HostRpcs.toLayer(
     const entrySearch = yield* EntrySearch;
     const usage = yield* Usage;
     const repositories = yield* Repositories;
+    const pullRequests = yield* PullRequests;
     const git = yield* Git;
     const clis = yield* Clis;
     const worktrees = yield* Worktrees;
@@ -95,6 +97,8 @@ const HandlersLive = HostRpcs.toLayer(
       GetUsageHistory: () => usage.history,
       WatchRepository: ({ projectId, directory }) => repositories.watch(projectId, directory),
       ListRepositories: ({ projectId }) => repositories.list(projectId),
+      ListPullRequests: ({ projectId }) => pullRequests.list(projectId),
+      WatchPullRequests: () => pullRequests.changes,
       GetWorktreeOptions: ({ projectId }) => worktrees.options(projectId),
       AllowGitSettings: ({ repositoryId, settings }) => repositories.allowSettings(repositoryId, settings),
       RevokeGitSettings: ({ repositoryId }) => repositories.revokeSettings(repositoryId),

@@ -27,6 +27,7 @@ const Root = () => {
   useEffect(() => subscriptions.agentUsage(), [subscriptions]);
   useEffect(() => subscriptions.linkUpdates(toastLinkUpdate), [subscriptions]);
   useEffect(() => subscriptions.chats(), [subscriptions]);
+  useEffect(() => subscriptions.pullRequests(), [subscriptions]);
   useInterfaceZoom();
   useNativeColorScheme();
   useChatAppearance();

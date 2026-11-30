@@ -39,11 +39,11 @@ const createServer = (initial: AgentToolkit) => {
   let toolkit = initial;
   const instance = new McpServer({ name: SERVER, version: "1" }, { capabilities: { tools: {} } });
   instance.server.setRequestHandler(ListToolsRequestSchema, () => ({
-    tools: toolkit.tools.map(({ name, description, parameters }) => ({
+    tools: toolkit.tools.map(({ name, description, parameters, onDemand }) => ({
       name,
       description,
       inputSchema: { ...parameters, type: "object" as const },
-      _meta: { "anthropic/alwaysLoad": true },
+      _meta: { "anthropic/alwaysLoad": !onDemand },
     })),
   }));
   instance.server.setRequestHandler(CallToolRequestSchema, ({ params }, { signal }) =>
