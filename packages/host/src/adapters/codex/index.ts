@@ -232,7 +232,7 @@ export const makeCodexDriver = (workingDirectory: string): AgentProviderDriver =
         catch: asError,
       }),
     canLimitReplies: false,
-    respond: ({ prompt, session, model, toolkit, workspace }) =>
+    respond: ({ prompt, session, model, toolkit, workspace, nextSteer }) =>
       Stream.callback<AgentTurnEvent, AgentTurnFailed>((queue) =>
         Effect.gen(function* () {
           const connection = yield* Effect.tryPromise({
@@ -291,6 +291,9 @@ export const makeCodexDriver = (workingDirectory: string): AgentProviderDriver =
                     return offer({ _tag: "ImageStarted", id: item.id });
                   case "webSearch":
                     return offer({ _tag: "WebLookupStarted", id: item.id, lookup: webLookupOf(null) });
+                  case "userMessage":
+                    if (item.clientId !== null) offer({ _tag: "MessageReceived", id: item.clientId });
+                    return;
                   case "commandExecution":
                     return offer({
                       _tag: "ActionStarted",
@@ -333,7 +336,7 @@ export const makeCodexDriver = (workingDirectory: string): AgentProviderDriver =
                 if (!finished) trackStopping(connection, threadId, interrupt(connection, threadId, starting));
               }),
           );
-          yield* Effect.tryPromise({
+          const turnId = yield* Effect.tryPromise({
             try: () =>
               (starting = connection.server
                 .request("turn/start", {
@@ -348,6 +351,23 @@ export const makeCodexDriver = (workingDirectory: string): AgentProviderDriver =
                 .then(({ turn }) => turn.id)),
             catch: AgentTurnFailed.from,
           });
+          yield* nextSteer.pipe(
+            Effect.flatMap(({ id, content }) =>
+              Effect.ignore(
+                Effect.tryPromise(() =>
+                  connection.server.request("turn/steer", {
+                    threadId,
+                    expectedTurnId: turnId,
+                    clientUserMessageId: id,
+                    input: content.map(inputOf),
+                  }),
+                ),
+                { log: true },
+              ),
+            ),
+            Effect.forever,
+            Effect.forkScoped,
+          );
         }),
       ),
   };

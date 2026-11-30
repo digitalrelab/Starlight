@@ -588,12 +588,18 @@ export interface AgentWorkspace {
   readonly approve: (action: AgentAction, stepId: string) => Effect.Effect<boolean>;
 }
 
+export interface AgentMessage {
+  readonly id: string;
+  readonly content: ReadonlyArray<AgentContent>;
+}
+
 export interface AgentTurnInput {
   readonly prompt: ReadonlyArray<AgentContent>;
   readonly session: Option.Option<string>;
   readonly model: ModelChoice;
   readonly toolkit: AgentToolkit;
   readonly workspace: Option.Option<AgentWorkspace>;
+  readonly nextSteer: Effect.Effect<AgentMessage>;
 }
 
 export interface FileEdit {
@@ -617,6 +623,7 @@ export type AgentTurnEvent =
       readonly failed: boolean;
       readonly edits: ReadonlyArray<FileEdit>;
     }
+  | { readonly _tag: "MessageReceived"; readonly id: string }
   | { readonly _tag: "WebLookupStarted"; readonly id: string; readonly lookup: WebLookup }
   | { readonly _tag: "WebLookupFinished"; readonly id: string; readonly lookup: WebLookup }
   | { readonly _tag: "ImageStarted"; readonly id: string }

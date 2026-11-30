@@ -23,7 +23,7 @@ export interface EditorProps extends Omit<
   readonly autoFocus?: boolean;
   readonly onChange?: (read: () => string) => void;
   readonly onPasteFiles?: (files: ReadonlyArray<File>) => Promise<string>;
-  readonly onSubmit?: () => void;
+  readonly onSubmit?: (withCommand: boolean) => void;
   readonly onCancel?: (() => void) | undefined;
 }
 
@@ -43,19 +43,19 @@ const settingsOf = (
 const isLocal = (transaction: Transaction) =>
   transaction.docChanged && !transaction.annotation(Transaction.remote);
 
-const submitOnEnter = (submit: () => void) =>
-  Prec.highest(
+const submitOnEnter = (submit: (withCommand: boolean) => void) => {
+  const run = (withCommand: boolean) => (view: EditorView) => {
+    if (view.composing) return false;
+    submit(withCommand);
+    return true;
+  };
+  return Prec.highest(
     keymap.of([
-      {
-        key: "Enter",
-        run: (view) => {
-          if (view.composing) return false;
-          submit();
-          return true;
-        },
-      },
+      { key: "Enter", run: run(false) },
+      { key: "Mod-Enter", run: run(true) },
     ]),
   );
+};
 
 const cancelOnEscape = (cancel: () => boolean) =>
   Prec.highest(keymap.of([{ key: "Escape", run: (view) => !view.composing && cancel() }]));
@@ -131,7 +131,7 @@ export const Editor = ({
   const [compartment] = useState(() => new Compartment());
   const changed = useEffectEvent((read: () => string) => onChange?.(read));
   const pasted = useEffectEvent((files: ReadonlyArray<File>) => onPasteFiles?.(files));
-  const submitted = useEffectEvent(() => onSubmit?.());
+  const submitted = useEffectEvent((withCommand: boolean) => onSubmit?.(withCommand));
   const cancelled = useEffectEvent(() => {
     onCancel?.();
     return onCancel !== undefined;

@@ -244,8 +244,8 @@ export const createClient = (ports: PortSources) => {
             secrets: secrets.map((secret) => Redacted.make(secret)),
           }),
         ),
-      send: (chatId: string, prompt: ChatPrompt, model: ModelChoice) =>
-        host((c) => c.SendMessage({ chatId: chat(chatId), prompt, model })),
+      send: (chatId: string, prompt: ChatPrompt, model: ModelChoice, steer: boolean) =>
+        host((c) => c.SendMessage({ chatId: chat(chatId), prompt, model, steer })),
       sendQueued: (chatId: string, messageId: string) =>
         host((c) => c.SendQueuedMessage({ chatId: chat(chatId), messageId })),
       removeQueued: (chatId: string, messageId: string) =>

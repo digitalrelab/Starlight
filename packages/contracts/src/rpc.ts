@@ -331,6 +331,7 @@ export class HostRpcs extends RpcGroup.make(
       chatId: ChatId,
       prompt: ChatPrompt,
       model: ModelChoice,
+      steer: Schema.Boolean,
     },
     success: Chat,
     error: Schema.Union([ChatNotFound, ModelUnavailable, ChatPromptError]),

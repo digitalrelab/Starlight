@@ -128,7 +128,7 @@ interface QuestionProps extends Pick<ReplyRenderers, "renderLink"> {
 const Question = ({ parts, queued, images, actions, renderLink }: QuestionProps) => {
   const text = textOf(parts);
   return (
-    <div className="group/message flex flex-col items-end gap-1">
+    <div className="group/message relative flex flex-col items-end gap-1">
       {images ? (
         <div className={cn("max-w-[80%] transition-opacity not-last:mb-1", queued && "opacity-60")}>
           {images}

@@ -49,6 +49,7 @@ import {
   Layer,
   Option,
   PubSub,
+  Queue,
   Schedule,
   Stream,
 } from "effect";
@@ -130,7 +131,7 @@ const withUnsavedNotice = (reply: ChatMessage): ChatMessage => ({
 });
 
 const changeOf = (
-  event: Exclude<AgentTurnEvent, { readonly _tag: "SessionOpened" | "ImageGenerated" }>,
+  event: Exclude<AgentTurnEvent, { readonly _tag: "SessionOpened" | "ImageGenerated" | "MessageReceived" }>,
   toolkit: AgentToolkit,
   titleOf: (action: AgentAction) => Effect.Effect<StepTitle>,
   keepEdits: (edits: ReadonlyArray<FileEdit>) => Effect.Effect<ReadonlyArray<EditedFile>>,
@@ -226,6 +227,7 @@ export class Chats extends Context.Service<
       id: ChatId,
       prompt: ChatPrompt,
       model: ModelChoice,
+      steer: boolean,
     ) => Effect.Effect<Chat, ChatNotFound | ModelUnavailable | ChatPromptError, CurrentActor>;
     readonly sendQueued: (
       id: ChatId,
@@ -273,6 +275,8 @@ export class Chats extends Context.Service<
       const turns = yield* FiberMap.make<ChatId>();
       const advances = yield* FiberSet.make();
       const runningQueues = new Set<ChatId>();
+      const steeringIds = new Map<ChatId, Set<string>>();
+      const inboxes = new Map<ChatId, Queue.Queue<NewMessage>>();
       const drafts = new Map<ChatId, Draft>();
       const unsaved = new Map<ChatId, ChatMessage>();
       const retries = yield* FiberMap.make<ChatId>();
@@ -300,10 +304,28 @@ export class Chats extends Context.Service<
         return error instanceof Error ? error.message : String(error);
       };
 
-      const queueOf = (id: ChatId) =>
-        Effect.map(store.queue(id), (queued): ChatQueue => ({
-          messages: queued.map(({ id, parts }) => ({ id, role: "user", parts })),
-          paused: !runningQueues.has(id),
+      const isSteering = (chatId: ChatId, messageId: string) =>
+        steeringIds.get(chatId)?.has(messageId) ?? false;
+
+      const dropSteer = (chatId: ChatId, messageId: string) => {
+        const steering = steeringIds.get(chatId);
+        if (steering?.delete(messageId) && steering.size === 0) steeringIds.delete(chatId);
+      };
+
+      const queuedIn = (id: ChatId) =>
+        Effect.map(store.queue(id), (queued) =>
+          queued.toSorted((a, b) => Number(isSteering(id, b.id)) - Number(isSteering(id, a.id))),
+        );
+
+      const queueOf = (chatId: ChatId) =>
+        Effect.map(queuedIn(chatId), (queued): ChatQueue => ({
+          messages: queued.map(({ id, parts }) => ({
+            id,
+            role: "user",
+            parts,
+            steering: isSteering(chatId, id),
+          })),
+          paused: !runningQueues.has(chatId),
         }));
 
       const publishQueue = (id: ChatId) =>
@@ -314,9 +336,13 @@ export class Chats extends Context.Service<
         });
 
       const pauseQueue = (id: ChatId) =>
-        Effect.suspend(() =>
-          runningQueues.delete(id) ? Effect.ignoreCause(publishQueue(id), { log: true }) : Effect.void,
-        );
+        Effect.suspend(() => {
+          const wasRunning = runningQueues.delete(id);
+          const wasSteering = steeringIds.delete(id);
+          return wasRunning || wasSteering
+            ? Effect.ignoreCause(publishQueue(id), { log: true })
+            : Effect.void;
+        });
 
       const saveUnsaved = (chatId: ChatId) =>
         Effect.gen(function* () {
@@ -342,6 +368,7 @@ export class Chats extends Context.Service<
           const reply = yield* message(draft.id, "assistant", endParts(draft.parts, ending));
           const saved = yield* Effect.exit(store.append(chatId, reply, statusAfter(reply)));
           drafts.delete(chatId);
+          inboxes.delete(chatId);
           if (Exit.isSuccess(saved)) {
             yield* publish(chatId, { _tag: "MessageChanged", message: reply });
           } else {
@@ -373,6 +400,29 @@ export class Chats extends Context.Service<
           drafts.set(chatId, draft);
           return publish(chatId, { _tag: "DraftChanged", id: draft.id, revision: draft.revision, changes });
         });
+
+      const receive = Effect.fnUntraced(function* (chatId: ChatId, messageId: string) {
+        const received = (yield* store.queue(chatId)).find(({ id }) => id === messageId);
+        const draft = drafts.get(chatId);
+        if (!received || !draft) return;
+        const reply = yield* message(draft.id, "assistant", endParts(draft.parts, null));
+        const prompt = yield* message(messageId, "user", received.parts);
+        const splits = reply.parts.length > 0;
+        if (splits) yield* store.append(chatId, reply, "idle");
+        yield* store.append(chatId, prompt, "idle");
+        dropSteer(chatId, messageId);
+        const next: Draft = {
+          ...(splits ? { id: yield* ids.next, revision: 0, parts: [] } : draft),
+          steered: [...draft.steered, messageId],
+        };
+        drafts.set(chatId, next);
+        yield* publish(chatId, {
+          _tag: "DraftStarted",
+          messages: splits ? [reply, prompt] : [prompt],
+          draft: next,
+        });
+        yield* publishQueue(chatId);
+      }, Effect.uninterruptible);
 
       const keepImage = (chatId: ChatId, id: string, content: Uint8Array) =>
         images.add(chatId, content).pipe(
@@ -416,7 +466,7 @@ export class Chats extends Context.Service<
 
       const contentOf = (
         chatId: ChatId,
-        { parts }: ChatMessage,
+        { parts }: NewMessage,
       ): ReadonlyArray<Effect.Effect<AgentContent>> => [
         ...imagesIn(parts).flatMap((image, index) => [
           Effect.succeed(textContent(`${imageLabel(index)}:`)),
@@ -429,12 +479,18 @@ export class Chats extends Context.Service<
         ),
       ];
 
+      const contentFrom = (chatId: ChatId, messages: ReadonlyArray<NewMessage>) =>
+        Effect.all(
+          messages.flatMap((each) => contentOf(chatId, each)),
+          { concurrency: READ_CONCURRENCY },
+        );
+
       const respond = (
         { chat, session }: PreparedChat,
         driver: AgentProviderDriver,
-        replyId: string,
         messages: ReadonlyArray<ChatMessage>,
         model: ModelChoice,
+        steers: Queue.Dequeue<NewMessage>,
       ) => {
         const { id, workingProjectId } = chat;
         const paths = projects
@@ -444,7 +500,9 @@ export class Chats extends Context.Service<
           Effect.map(paths, (pathOf) => actionTitle(action, (ref) => pathOf(ref) !== null));
         const keepEdits = Effect.fnUntraced(function* (edits: ReadonlyArray<FileEdit>) {
           const pathOf = yield* paths;
-          yield* Effect.ignoreCause(store.addEdits(id, replyId, edits), { log: true });
+          const replyId = drafts.get(id)?.id;
+          if (replyId !== undefined)
+            yield* Effect.ignoreCause(store.addEdits(id, replyId, edits), { log: true });
           return edits.map(({ ref, hunks }): EditedFile => ({
             ref,
             path: pathOf(ref) ?? ref.id,
@@ -452,6 +510,7 @@ export class Chats extends Context.Service<
             removed: countMarked(hunks, "-"),
           }));
         });
+        const received = new Set<string>();
         return Effect.gen(function* () {
           const workspace = yield* workspaces.open(chat);
           const toolkit = yield* agentTools.forChat({
@@ -459,11 +518,16 @@ export class Chats extends Context.Service<
             workingProjectId,
             directory: Option.map(workspace, ({ directory }) => directory),
           });
-          const prompt = yield* Effect.all(
-            messages.flatMap((each) => contentOf(id, each)),
-            { concurrency: READ_CONCURRENCY },
+          const prompt = yield* contentFrom(id, messages);
+          const nextSteer = Effect.flatMap(Queue.take(steers), (message) =>
+            Effect.map(contentFrom(id, [message]), (content) => ({ id: message.id, content })),
           );
-          yield* driver.respond({ prompt, session, model, toolkit, workspace }).pipe(
+          yield* driver.respond({ prompt, session, model, toolkit, workspace, nextSteer }).pipe(
+            Stream.tap((event) =>
+              Effect.sync(() => {
+                if (event._tag === "MessageReceived") received.add(event.id);
+              }),
+            ),
             Stream.groupedWithin(BATCH_SIZE, BATCH_WINDOW),
             Stream.runForEach((events) =>
               Effect.gen(function* () {
@@ -474,6 +538,9 @@ export class Chats extends Context.Service<
                   } else if (event._tag === "ImageGenerated") {
                     yield* changeDraft(id, changes.splice(0));
                     yield* keepImage(id, event.id, event.content);
+                  } else if (event._tag === "MessageReceived") {
+                    yield* changeDraft(id, changes.splice(0));
+                    yield* receive(id, event.id);
                   } else {
                     appendChange(changes, yield* changeOf(event, toolkit, titleOf, keepEdits));
                   }
@@ -482,19 +549,28 @@ export class Chats extends Context.Service<
               }),
             ),
           );
-        }).pipe(Effect.scoped);
+        }).pipe(
+          Effect.scoped,
+          Effect.ensuring(
+            Effect.suspend(() =>
+              Effect.forEach(received, (messageId) =>
+                Effect.ignoreCause(receive(id, messageId), { log: true }),
+              ),
+            ),
+          ),
+        );
       };
 
       const takeTurn = (
         stored: StoredChat,
         driver: AgentProviderDriver,
-        replyId: string,
         messages: ReadonlyArray<ChatMessage>,
         model: ModelChoice,
+        steers: Queue.Dequeue<NewMessage>,
       ) => {
         const { id } = stored.chat;
         return prepare(stored).pipe(
-          Effect.flatMap((prepared) => respond(prepared, driver, replyId, messages, model)),
+          Effect.flatMap((prepared) => respond(prepared, driver, messages, model, steers)),
           Effect.raceFirst(saveWhileUnfinished(id)),
           Effect.andThen(finish(id, model.provider, null)),
           Effect.andThen(
@@ -523,7 +599,8 @@ export class Chats extends Context.Service<
         begin: (draft: Draft) => Effect.Effect<ReadonlyArray<ChatMessage>, never, CurrentActor>,
       ) {
         const chatId = stored.chat.id;
-        const draft: Draft = { id: yield* ids.next, revision: 0, parts: [] };
+        const queued = steeringIds.has(chatId) ? yield* store.queue(chatId) : [];
+        const draft: Draft = { id: yield* ids.next, revision: 0, parts: [], steered: [] };
         drafts.set(chatId, draft);
         const messages = yield* saveUnsaved(chatId).pipe(
           Effect.andThen(begin(draft)),
@@ -533,7 +610,13 @@ export class Chats extends Context.Service<
             return listChanged;
           }),
         );
-        yield* FiberMap.run(turns, chatId, takeTurn(stored, driver, draft.id, messages, model));
+        const inbox = yield* Queue.unbounded<NewMessage>();
+        yield* Queue.offerAll(
+          inbox,
+          queued.filter((each) => isSteering(chatId, each.id)),
+        );
+        inboxes.set(chatId, inbox);
+        yield* FiberMap.run(turns, chatId, takeTurn(stored, driver, messages, model, inbox));
         return { ...stored.chat, model: model.model, effort: model.effort };
       });
 
@@ -551,9 +634,9 @@ export class Chats extends Context.Service<
             const chatId = stored.chat.id;
             const prompt = yield* message(id, "user", parts);
             yield* store.append(chatId, prompt, "idle");
+            dropSteer(chatId, id);
             yield* audit.record({ actor: yield* CurrentActor, action: "SendMessage", target: chatId });
-            yield* publish(chatId, { _tag: "MessageChanged", message: prompt });
-            yield* publish(chatId, { _tag: "DraftStarted", draft });
+            yield* publish(chatId, { _tag: "DraftStarted", messages: [prompt], draft });
             return Option.isSome(stored.session) ? [prompt] : fromUser(yield* store.messages(chatId));
           }),
         );
@@ -571,19 +654,34 @@ export class Chats extends Context.Service<
 
       const sendNext = (id: ChatId): Effect.Effect<void, ChatNotFound | ModelUnavailable> =>
         Effect.gen(function* () {
-          if (drafts.has(id) || !runningQueues.has(id)) return;
-          const [next] = yield* store.queue(id);
+          if (drafts.has(id) || !(runningQueues.has(id) || steeringIds.has(id))) return;
+          const [next] = yield* queuedIn(id);
           if (next) yield* Effect.provideService(sendNow(id, next, next.model), CurrentActor, next.actor);
           yield* publishQueue(id);
         }).pipe(Effect.onError(() => pauseQueue(id)));
 
-      const enqueue = Effect.fnUntraced(function* (id: ChatId, message: NewMessage, model: ModelChoice) {
+      const advanceQueue = (id: ChatId) => Effect.andThen(publishQueue(id), sendNext(id));
+
+      const startSteer = (chatId: ChatId, { id, parts }: NewMessage) =>
+        Effect.suspend(() => {
+          steeringIds.set(chatId, new Set(steeringIds.get(chatId)).add(id));
+          const inbox = inboxes.get(chatId);
+          return inbox ? Queue.offer(inbox, { id, parts }) : Effect.void;
+        });
+
+      const enqueue = Effect.fnUntraced(function* (
+        id: ChatId,
+        message: NewMessage,
+        model: ModelChoice,
+        steer: boolean,
+      ) {
         const actor = yield* CurrentActor;
-        const isFirst = (yield* store.queue(id)).length === 0;
-        yield* audit.record({ actor, action: "QueueMessage", target: id });
+        const isFirst = (yield* store.queue(id)).every((each) => isSteering(id, each.id));
+        yield* audit.record({ actor, action: steer ? "SteerMessage" : "QueueMessage", target: id });
         yield* store.addQueued(id, { ...message, model, actor });
-        if (isFirst) runningQueues.add(id);
-        yield* publishQueue(id).pipe(Effect.andThen(sendNext(id)), Effect.ignoreCause({ log: true }));
+        if (steer) yield* startSteer(id, message);
+        else if (isFirst) runningQueues.add(id);
+        yield* Effect.ignoreCause(advanceQueue(id), { log: true });
       });
 
       const get = (id: ChatId) =>
@@ -612,14 +710,13 @@ export class Chats extends Context.Service<
         return id === null ? Effect.succeedNone : worktrees.find(id);
       };
 
-      const endTurn = Effect.fnUntraced(function* ({ id, provider }: Chat) {
+      const stopTurn = Effect.fnUntraced(function* ({ id, provider }: Chat) {
+        yield* pauseQueue(id);
         if (!(yield* FiberMap.has(turns, id))) return false;
         yield* FiberMap.remove(turns, id);
         yield* finish(id, provider, { _tag: "Stopped" });
         return true;
       });
-
-      const stopTurn = (chat: Chat) => Effect.andThen(pauseQueue(chat.id), endTurn(chat));
 
       const limitReply = (id: ChatId) =>
         exclusively(
@@ -728,14 +825,15 @@ export class Chats extends Context.Service<
             }),
           );
         }),
-        send: Effect.fn("Chats.send")((id, prompt, model) =>
+        send: Effect.fn("Chats.send")((id, prompt, model, steer) =>
           exclusively(
             id,
             Effect.gen(function* () {
               const { chat } = yield* findFor(id, model);
               const composed = yield* compose(id, prompt);
-              if (!drafts.has(id) && !runningQueues.has(id)) return yield* sendNow(id, composed, model);
-              yield* enqueue(id, composed, model);
+              if (!drafts.has(id) && !runningQueues.has(id) && !steeringIds.has(id))
+                return yield* sendNow(id, composed, model);
+              yield* enqueue(id, composed, model, steer);
               return chat;
             }),
           ),
@@ -744,21 +842,27 @@ export class Chats extends Context.Service<
           exclusively(
             id,
             Effect.gen(function* () {
-              const { chat } = yield* find(id);
+              yield* find(id);
               const queued = (yield* store.queue(id)).find((message) => message.id === messageId);
-              if (!queued) return;
-              if (yield* endTurn(chat)) {
-                yield* audit.record({ actor: yield* CurrentActor, action: "StopReply", target: id });
+              if (!queued || isSteering(id, messageId)) return;
+              if (drafts.has(id)) {
+                yield* audit.record({ actor: yield* CurrentActor, action: "SteerMessage", target: id });
+                yield* startSteer(id, queued);
+                yield* Effect.ignoreCause(advanceQueue(id), { log: true });
+              } else {
+                yield* sendNow(id, queued, queued.model).pipe(
+                  Effect.andThen(publishQueue(id)),
+                  Effect.onError(() => pauseQueue(id)),
+                );
               }
-              yield* sendNow(id, queued, queued.model);
-              yield* publishQueue(id);
-            }).pipe(Effect.onError(() => pauseQueue(id))),
+            }),
           ),
         ),
         removeQueued: Effect.fn("Chats.removeQueued")((id, messageId) =>
           exclusively(
             id,
             Effect.gen(function* () {
+              if (isSteering(id, messageId)) return false;
               const queued = (yield* store.queue(id)).find((message) => message.id === messageId);
               if (!queued || !(yield* store.removeQueued(id, messageId))) return false;
               yield* audit
@@ -776,10 +880,7 @@ export class Chats extends Context.Service<
               yield* find(id);
               yield* audit.record({ actor: yield* CurrentActor, action: "ResumeQueue", target: id });
               runningQueues.add(id);
-              yield* publishQueue(id).pipe(
-                Effect.andThen(sendNext(id)),
-                Effect.onError(() => pauseQueue(id)),
-              );
+              yield* Effect.onError(advanceQueue(id), () => pauseQueue(id));
             }),
           ),
         ),

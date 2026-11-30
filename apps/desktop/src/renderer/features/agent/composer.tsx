@@ -9,6 +9,7 @@ import { useFollowLink } from "#renderer/features/references/use-follow-link.ts"
 import { useMentions } from "#renderer/features/references/use-mentions.tsx";
 import { changeDraftLater, type ChatDraft, returnToDraft } from "./chat-drafts.ts";
 import { ComposerImages } from "./composer-images.tsx";
+import { DELIVERY_LABELS, enterDelivery } from "./delivery.ts";
 import { DraftImageViewer } from "./draft-image-viewer.tsx";
 import { deleteDraftImages, readDraftImages, saveDraftImages, useDraftImages } from "./draft-images.ts";
 import { referencesTo, toSentText, withoutReferencesTo } from "./image-references.ts";
@@ -33,7 +34,7 @@ interface Props {
   readonly onStop?: (() => void) | undefined;
   readonly autoFocus?: boolean;
   readonly actions?: ReactNode;
-  readonly onSubmit: (prompt: ChatPrompt) => Promise<unknown>;
+  readonly onSubmit: (prompt: ChatPrompt, steer: boolean) => Promise<unknown>;
   readonly ref?: Ref<ComposerHandle> | undefined;
 }
 
@@ -50,6 +51,7 @@ export const Composer = ({
 }: Props) => {
   const text = useStore(draft.text);
   const images = useDraftImages(draft);
+  const delivery = useStore(enterDelivery);
   const [generation, setGeneration] = useState(0);
   const [pending, setPending] = useState(false);
   const [adding, startAdding] = useTransition();
@@ -71,7 +73,7 @@ export const Composer = ({
   const recreateEditor = () => setGeneration((count) => count + 1);
   useImperativeHandle(ref, () => ({ focus: recreateEditor }), []);
 
-  const submit = () => {
+  const submit = (withCommand = false) => {
     if (!ready) return;
     const changeLater = changeDraftLater(draft);
     setPending(true);
@@ -80,7 +82,9 @@ export const Composer = ({
     draft.images.set([]);
     recreateEditor();
     readDraftImages(images)
-      .then((contents) => onSubmit({ text: sentText, images: contents }))
+      .then((contents) =>
+        onSubmit({ text: sentText, images: contents }, (delivery === "steer") !== withCommand),
+      )
       .then(() => deleteDraftImages(imageIds))
       .catch((cause: unknown) => {
         changeLater(imageIds, () => returnToDraft(draft, text, imageIds));
@@ -168,7 +172,7 @@ export const Composer = ({
             <IconButton
               type="submit"
               icon={ArrowUp02Icon}
-              label={onStop ? "Queue" : "Send"}
+              label={onStop ? DELIVERY_LABELS[delivery] : "Send"}
               disabled={!ready}
             />
           )}

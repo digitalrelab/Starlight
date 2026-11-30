@@ -17,11 +17,10 @@ export interface ReturnedMessage {
 interface ActionsProps {
   readonly chatId: string;
   readonly message: Pick<ChatMessage, "id" | "parts">;
-  readonly replying: boolean;
   readonly onEdit: (returned: ReturnedMessage) => void;
 }
 
-export const QueuedMessageActions = ({ chatId, message, replying, onEdit }: ActionsProps) => {
+export const QueuedMessageActions = ({ chatId, message, onEdit }: ActionsProps) => {
   const { id: messageId, parts } = message;
   const { mutations } = useStarlight();
   const readImage = useReadChatImage(chatId);
@@ -50,7 +49,7 @@ export const QueuedMessageActions = ({ chatId, message, replying, onEdit }: Acti
       <IconButton
         size="sm"
         icon={ArrowUp02Icon}
-        label={replying ? "Stop and send now" : "Send now"}
+        label="Send now"
         disabled={disabled}
         onClick={() => send.mutate(messageId)}
       />
