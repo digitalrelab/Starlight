@@ -47,7 +47,6 @@ export type ResultCheck = typeof ResultCheck.Type;
 
 export const ChatResult = Schema.Struct({
   title: Schema.String,
-  summary: Schema.optionalKey(Schema.String),
   page: Schema.optionalKey(EntryRef),
   picture: Schema.optionalKey(Schema.Struct({ ref: EntryRef, description: Schema.String })),
   beforeAfter: Schema.optionalKey(Schema.Struct({ before: ResultScene, now: ResultScene })),

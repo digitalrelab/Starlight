@@ -38,7 +38,6 @@ export const ResultNumbers = ({ numbers }: { readonly numbers: Numbers }) => {
           </div>
         ))}
       </dl>
-      <p className="text-xs text-subtlest">Numbers reported by the agent</p>
     </div>
   );
 };

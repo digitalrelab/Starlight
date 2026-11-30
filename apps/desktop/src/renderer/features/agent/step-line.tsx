@@ -53,10 +53,17 @@ interface ToggleProps {
   readonly id: string;
   readonly line: ReactNode;
   readonly showsArrowWhenOpen?: boolean;
+  readonly panelClassName?: string;
   readonly children: ReactNode;
 }
 
-export const StepToggle = ({ id, line, showsArrowWhenOpen = false, children }: ToggleProps) => {
+export const StepToggle = ({
+  id,
+  line,
+  showsArrowWhenOpen = false,
+  panelClassName,
+  children,
+}: ToggleProps) => {
   const panel = useTranscriptPanel(id);
   return (
     <Collapsible.Root {...panel}>
@@ -68,7 +75,7 @@ export const StepToggle = ({ id, line, showsArrowWhenOpen = false, children }: T
       >
         <InToggle value>{line}</InToggle>
       </Collapsible.Trigger>
-      <Collapsible.Panel>{children}</Collapsible.Panel>
+      <Collapsible.Panel {...(panelClassName && { className: panelClassName })}>{children}</Collapsible.Panel>
     </Collapsible.Root>
   );
 };

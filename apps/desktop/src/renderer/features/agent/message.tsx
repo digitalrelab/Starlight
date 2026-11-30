@@ -8,6 +8,7 @@ import { Activity } from "./activity.tsx";
 import type { RenderImage } from "./chat-image.ts";
 import { textOf } from "./message-text.ts";
 import { ResultCard } from "./result-card.tsx";
+import { StepLine, StepToggle } from "./step-line.tsx";
 import { StepTimeline } from "./step-timeline.tsx";
 import { isRejectedResult, isResult, isRunning, isSetup, type ResultStep, type Step } from "./step.ts";
 import { Steps } from "./steps.tsx";
@@ -39,6 +40,17 @@ const blocksOf = (parts: ReadonlyArray<MessagePart>) => {
     else blocks.push({ _tag, start, steps: [part] });
   });
   return blocks;
+};
+
+const isWork = (block: Block) => "steps" in block || (block._tag === "Content" && block.part._tag === "Text");
+
+const foldWork = (blocks: ReadonlyArray<Block>) => {
+  const end = blocks.findLastIndex((block) => "steps" in block);
+  const isFolded = (block: Block, index: number) => index <= end && isWork(block);
+  return {
+    folded: blocks.filter(isFolded),
+    shown: blocks.filter((block, index) => !isFolded(block, index)),
+  };
 };
 
 interface PauseProps {
@@ -99,44 +111,51 @@ const Reply = ({ id, parts, pending, onAnswer, ...renderers }: ReplyProps) => {
   );
   const blocks = blocksOf(shown);
   const anyRunning = shown.some(isRunning);
+  const showsResult = !pending && blocks.some((block) => block._tag === "Result");
+  const { folded, shown: visible } = showsResult ? foldWork(blocks) : { folded: [], shown: blocks };
+  const render = (block: Block) => {
+    const active = pending && block === blocks.at(-1);
+    switch (block._tag) {
+      case "Setup":
+        return (
+          <StepTimeline
+            key={block.start}
+            steps={block.steps}
+            active={active}
+            renderLink={renderers.renderLink}
+          />
+        );
+      case "Steps":
+        return (
+          <Steps
+            key={block.start}
+            id={`${id}-${block.start}`}
+            steps={block.steps}
+            active={active}
+            anyRunning={anyRunning}
+            renderLink={renderers.renderLink}
+          />
+        );
+      case "Result":
+        return (
+          <ResultCard key={block.start} id={block.step.id} result={block.step.result} onAnswer={onAnswer} />
+        );
+      case "Content":
+        return <ReplyPart key={block.start} part={block.part} streaming={active} {...renderers} />;
+    }
+  };
   return (
     <div className="flex flex-col gap-chat-block">
-      {blocks.map((block) => {
-        const active = pending && block === blocks.at(-1);
-        switch (block._tag) {
-          case "Setup":
-            return (
-              <StepTimeline
-                key={block.start}
-                steps={block.steps}
-                active={active}
-                renderLink={renderers.renderLink}
-              />
-            );
-          case "Steps":
-            return (
-              <Steps
-                key={block.start}
-                id={`${id}-${block.start}`}
-                steps={block.steps}
-                active={active}
-                anyRunning={anyRunning}
-                renderLink={renderers.renderLink}
-              />
-            );
-          case "Result":
-            return (
-              <ResultCard
-                key={block.start}
-                id={block.step.id}
-                result={block.step.result}
-                onAnswer={onAnswer}
-              />
-            );
-          case "Content":
-            return <ReplyPart key={block.start} part={block.part} streaming={active} {...renderers} />;
-        }
-      })}
+      {visible.map(render)}
+      {folded.length > 0 ? (
+        <StepToggle
+          id={`${id}-work`}
+          line={<StepLine>How it was done</StepLine>}
+          panelClassName="-mx-chat-gutter px-chat-gutter"
+        >
+          <div className="flex flex-col gap-chat-block pt-chat-block">{folded.map(render)}</div>
+        </StepToggle>
+      ) : null}
       {pending ? <Pause last={shown.at(-1)} anyRunning={anyRunning} /> : null}
     </div>
   );

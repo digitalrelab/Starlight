@@ -96,24 +96,24 @@ interface Props {
 }
 
 export const ResultScenes = ({ scenes, labels }: Props) => (
-  <figure className="@container p-4">
-    <ol className="flex flex-col items-stretch gap-3 @md:flex-row">
+  <div className="@container p-4">
+    <ol className="flex flex-col gap-3 @md:flex-row">
       {scenes.map((scene, index) => (
         <li key={index} className="contents">
           {index > 0 ? (
             <Icon
               icon={ArrowRight01Icon}
-              className="shrink-0 rotate-90 self-center text-subtlest @md:rotate-0"
+              className={cn(
+                "shrink-0 rotate-90 self-center text-subtlest @md:rotate-0 @md:self-start",
+                labels ? "@md:mt-12" : "@md:mt-5",
+              )}
             />
           ) : null}
-          <div className="min-w-0 flex-1 basis-0 py-1">
+          <div className="min-w-0 @md:flex-1 @md:basis-0">
             <Scene scene={scene} {...(labels?.[index] && { label: labels[index] })} />
           </div>
         </li>
       ))}
     </ol>
-    <figcaption className="mt-3 text-center text-xs text-subtlest">
-      Drawn from the agent’s description
-    </figcaption>
-  </figure>
+  </div>
 );

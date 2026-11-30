@@ -1,7 +1,6 @@
 import { entryName, fileKindOf, type ResultCheck, ResultIcon } from "@starlight/contracts";
 import { Effect, Schema } from "effect";
 import { Projects } from "#projects.ts";
-import type { RecordedCommand } from "#turn-record.ts";
 import { phrase, refOfLink, text, tool, ToolFailed } from "./tool.ts";
 
 const OUTPUT_LIMIT = 4000;
@@ -44,11 +43,6 @@ const Question = Schema.Struct({
   ),
 });
 
-const outcomeOf = ({ failed }: RecordedCommand, expectsError: boolean): ResultCheck["outcome"] => {
-  if (failed !== expectsError) return "failed";
-  return expectsError ? "expectedError" : "passed";
-};
-
 const tail = (output: string) => {
   const trimmed = output.trim();
   return trimmed.length > OUTPUT_LIMIT ? `…${trimmed.slice(1 - OUTPUT_LIMIT)}` : trimmed;
@@ -66,7 +60,6 @@ export const makeResultTools = Effect.gen(function* () {
           "What's different for the user now, as one short, complete sentence without a full stop, like “Your page is ready”. Only say what your checks support.",
           80,
         ),
-        summary: Schema.optionalKey(Words("One more short sentence, only if the title needs it.", 140)),
         page: Schema.optionalKey(
           Schema.NonEmptyString.annotate({
             description:
@@ -120,16 +113,10 @@ export const makeResultTools = Effect.gen(function* () {
             command: Schema.NonEmptyString.annotate({
               description: "The exact command you ran for this check, since your last edit.",
             }),
-            expectsError: Schema.optionalKey(
-              Schema.Boolean.annotate({
-                description:
-                  "True only if the command should end with an error, like when it must refuse bad input. The user sees that you expected it, but it doesn't count as passed. If you can, use a command that succeeds when the input is refused.",
-              }),
-            ),
           }),
         ).annotate({
           description:
-            "Checks you ran in this reply: what you changed, and that normal use still works. Starlight adds each one's real output and how it ended. Include checks that failed.",
+            "Checks you ran in this reply: what you changed, and that normal use still works. Starlight adds each one's real output and how it ended. Include checks that failed. A command that ends in an error counts as failed, so to check that something is refused, run a command that succeeds only when it's refused for the right reason.",
         }),
         notChecked: Schema.Array(
           Words(
@@ -161,7 +148,7 @@ export const makeResultTools = Effect.gen(function* () {
             return yield* new ToolFailed({ message: "Results can't be shared right now." });
           const recorded = record.commandsSinceEdit();
           const proven: Array<ResultCheck> = [];
-          for (const { summary, explanation, command, expectsError = false } of checks) {
+          for (const { summary, explanation, command } of checks) {
             const run = recorded.findLast((candidate) => candidate.command === command.trim());
             if (!run) {
               const known = recorded.map((candidate) => `- ${candidate.command}`).join("\n");
@@ -178,7 +165,7 @@ export const makeResultTools = Effect.gen(function* () {
               explanation,
               command: run.command,
               output: tail(run.output),
-              outcome: outcomeOf(run, expectsError),
+              outcome: run.failed ? "failed" : "passed",
             });
           }
           const find = (link: string) =>
