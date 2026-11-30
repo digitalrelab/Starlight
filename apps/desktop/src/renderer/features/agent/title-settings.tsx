@@ -9,6 +9,7 @@ const describeAutomaticModel = ({ name, models }: AgentProvider) =>
 
 export const TitleSettings = () => {
   const { queries, mutations } = useStarlight();
+  const { data: failure } = useQuery(queries.chatNamingFailure());
   const { data: naming } = useSuspenseQuery(queries.chatNaming());
   const { data = [] } = useQuery(queries.agentProviders());
   const { mutate: setNaming } = useMutation({
@@ -40,6 +41,11 @@ export const TitleSettings = () => {
                   ? "Its provider gets the first message of every new chat"
                   : providers.map(describeAutomaticModel).join(", ")}
               </Item.Description>
+              {failure ? (
+                <Item.Description role="status" className="text-warning">
+                  {failure.model} couldn’t name the last chat. {failure.reason}
+                </Item.Description>
+              ) : null}
             </Item.Content>
             <TitleModelPicker
               providers={providers}

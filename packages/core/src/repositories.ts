@@ -75,6 +75,7 @@ interface FoundRepository {
 }
 
 export interface ReadableRepository extends ProjectRepository {
+  readonly gitDirectory: EntryId;
   readonly contains: (ref: EntryRef) => boolean;
   readonly refOf: (path: string) => EntryRef;
   readonly head: Effect.Effect<RepositoryHead | null>;
@@ -223,13 +224,14 @@ export class Repositories extends Context.Service<
         repositories: RepositoryDriver,
         { name, checkout: { source, scope, repository } }: FoundRepository,
       ): ReadableRepository => {
-        const { id, root } = repository;
+        const { id, root, commonDir } = repository;
         const withAllowed = <A>(use: (allowed: ReadonlyArray<GitSetting>) => Effect.Effect<A, GitError>) =>
           Effect.flatMap(store.allowed(id), use);
         return {
           id,
           name,
           folder: { source, id: scope },
+          gitDirectory: commonDir,
           contains: (ref) => ref.source === source && driver.contains(scope, ref.id),
           refOf: (path) => ({ source, id: driver.resolve(root, path) }),
           head: repositories.head(repository),

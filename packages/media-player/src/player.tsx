@@ -3,6 +3,7 @@ import { type PointerEvent, type ReactNode, useEffect, useRef, useState } from "
 import { Controls } from "./controls.tsx";
 import { PlayerContext, PlayerFrame, usePlayerEngine } from "./engine.tsx";
 import { Center } from "./center.tsx";
+import { SharedPositions } from "./positions.tsx";
 import type { PlayerSettingsStore } from "./settings.ts";
 import { AudioSurface, VideoSurface } from "./surface.tsx";
 import { releaseDetached } from "./visualizer.tsx";
@@ -120,4 +121,4 @@ const Audio = ({ cover, ...props }: Omit<PlayerProps, "surface"> & { readonly co
   <Player {...props} surface={<AudioSurface cover={cover} />} />
 );
 
-export const MediaPlayer = { Video, Audio };
+export const MediaPlayer = { Video, Audio, SharedPositions };

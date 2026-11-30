@@ -6,7 +6,7 @@ import { asError } from "./error.ts";
 import { parseVersion } from "./version.ts";
 
 export const isCoding = (workspace: Option.Option<AgentWorkspace>) =>
-  Option.exists(workspace, ({ coding }) => coding);
+  Option.exists(workspace, ({ gitDirectories }) => gitDirectories.length > 0);
 
 const EFFORT_LABELS: Readonly<Record<string, string>> = { xhigh: "Extra High" };
 

@@ -2,6 +2,7 @@ import type {
   AgentAccess,
   AgentAction,
   AgentActionKind,
+  AgentCommand,
   Actor,
   AgentProviderId,
   AgentModel,
@@ -586,10 +587,11 @@ export interface AgentToolkit {
 export interface AgentWorkspace {
   readonly directory: string;
   readonly folders: ReadonlyArray<string>;
-  readonly coding: boolean;
+  readonly gitDirectories: ReadonlyArray<string>;
   readonly separate: boolean;
   readonly unrestricted: boolean;
   readonly approve: (action: AgentAction, stepId: string) => Effect.Effect<boolean>;
+  readonly approveSandboxed: (command: AgentCommand) => Effect.Effect<boolean>;
 }
 
 export interface AgentMessage {

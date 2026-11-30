@@ -1,4 +1,5 @@
 import { copyIdOf } from "@starlight/client";
+import { MediaPlayer } from "@starlight/media-player";
 import { useMutation, useSuspenseQuery } from "@tanstack/react-query";
 import { useNavigate } from "@tanstack/react-router";
 import { useEffect, useRef, useState } from "react";
@@ -59,55 +60,57 @@ export const ChatView = ({ chatId, item }: Props) => {
 
   return (
     <EntryLinkContext value={linkOf}>
-      <PageHeader>
-        <ChatTitle chat={detail.chat} />
-        {copyId === null ? null : <SeparateCopyButton projectId={copyId} />}
-      </PageHeader>
-      <FileDropZone className="@container/chat flex min-h-0 flex-1">
-        <div className="flex min-w-0 flex-1 flex-col">
-          <PendingApprovals value={detail.approvals}>
-            <Transcript
-              chat={detail.chat}
-              messages={detail.messages}
-              draft={detail.draft}
-              queue={detail.queue}
-              coveredHeight={trayHeight}
-              onOpen={(opened) => void navigate(openLink(opened))}
-              onEdit={({ text, imageIds }) => {
-                returnToDraft(chatDraft(chatId), text, imageIds);
-                composer.current?.focus();
-              }}
-              onAnswer={
-                choice && !answer.isPending
-                  ? (text) =>
-                      answer.mutate({ chatId, prompt: { text, images: [] }, model: choice, steer: false })
-                  : undefined
-              }
-              ref={transcript}
-            />
-          </PendingApprovals>
-          <div className="chat-column pb-6">
-            <div className="relative">
-              <ApprovalTray chatId={chatId} approvals={detail.approvals} onHeightChange={setTrayHeight} />
-              <ModelComposer
-                ref={composer}
-                projectId={projectId}
+      <MediaPlayer.SharedPositions>
+        <PageHeader>
+          <ChatTitle chat={detail.chat} />
+          {copyId === null ? null : <SeparateCopyButton projectId={copyId} />}
+        </PageHeader>
+        <FileDropZone className="@container/chat flex min-h-0 flex-1">
+          <div className="flex min-w-0 flex-1 flex-col">
+            <PendingApprovals value={detail.approvals}>
+              <Transcript
                 chat={detail.chat}
-                draft={chatDraft(chatId)}
-                placeholder="Reply…"
-                onStop={detail.draft === null ? undefined : () => stop.mutate(chatId)}
-                onSubmit={(prompt, model, steer) => {
-                  transcript.current?.scrollToEnd();
-                  return send.mutateAsync({ chatId, prompt, model, steer });
+                messages={detail.messages}
+                draft={detail.draft}
+                queue={detail.queue}
+                coveredHeight={trayHeight}
+                onOpen={(opened) => void navigate(openLink(opened))}
+                onEdit={({ text, imageIds }) => {
+                  returnToDraft(chatDraft(chatId), text, imageIds);
+                  composer.current?.focus();
                 }}
+                onAnswer={
+                  choice && !answer.isPending
+                    ? (text) =>
+                        answer.mutate({ chatId, prompt: { text, images: [] }, model: choice, steer: false })
+                    : undefined
+                }
+                ref={transcript}
               />
+            </PendingApprovals>
+            <div className="chat-column pb-6">
+              <div className="relative">
+                <ApprovalTray chatId={chatId} approvals={detail.approvals} onHeightChange={setTrayHeight} />
+                <ModelComposer
+                  ref={composer}
+                  projectId={projectId}
+                  chat={detail.chat}
+                  draft={chatDraft(chatId)}
+                  placeholder="Reply…"
+                  onStop={detail.draft === null ? undefined : () => stop.mutate(chatId)}
+                  onSubmit={(prompt, model, steer) => {
+                    transcript.current?.scrollToEnd();
+                    return send.mutateAsync({ chatId, prompt, model, steer });
+                  }}
+                />
+              </div>
             </div>
           </div>
-        </div>
-        {workingProjectId === null ? null : <ChatPanel projectId={workingProjectId} />}
-      </FileDropZone>
-      {item?._tag === "Edits" ? <EditsViewer {...viewer} item={item} /> : null}
-      {item && item._tag !== "Edits" ? <ChatViewer {...viewer} draft={detail.draft} item={item} /> : null}
+          {workingProjectId === null ? null : <ChatPanel projectId={workingProjectId} />}
+        </FileDropZone>
+        {item?._tag === "Edits" ? <EditsViewer {...viewer} item={item} /> : null}
+        {item && item._tag !== "Edits" ? <ChatViewer {...viewer} draft={detail.draft} item={item} /> : null}
+      </MediaPlayer.SharedPositions>
     </EntryLinkContext>
   );
 };

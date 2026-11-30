@@ -1,4 +1,4 @@
-import { type AgentAction, localRef } from "@starlight/contracts";
+import { type AgentAction, type AgentCommand, localRef } from "@starlight/contracts";
 import type { FileEdit, WebLookup } from "@starlight/core";
 import { Option, Schema } from "effect";
 import { hunksOf, marked, wholeFile } from "#adapters/hunks.ts";
@@ -7,6 +7,9 @@ export const WORKSPACE_TOOLS = ["Bash", "Read", "Edit", "Write"];
 export const WEB_SEARCH = "WebSearch";
 
 const decodeCommand = Schema.decodeUnknownOption(Schema.Struct({ command: Schema.String }));
+const staysSandboxed = Schema.is(
+  Schema.Struct({ dangerouslyDisableSandbox: Schema.optionalKey(Schema.Literal(false)) }),
+);
 const decodeSearch = Schema.decodeUnknownOption(Schema.Struct({ query: Schema.String }));
 const decodeFile = Schema.decodeUnknownOption(Schema.Struct({ file_path: Schema.String }));
 const decodeEdit = Schema.decodeUnknownOption(
@@ -82,3 +85,13 @@ export const actionOf = (
       return Option.none();
   }
 };
+
+export const sandboxedCommandOf = (
+  name: string,
+  input: unknown,
+  directory: string,
+): Option.Option<AgentCommand> =>
+  Option.filter(
+    actionOf(name, input, directory),
+    (action): action is AgentCommand => action._tag === "Command" && staysSandboxed(input),
+  );
