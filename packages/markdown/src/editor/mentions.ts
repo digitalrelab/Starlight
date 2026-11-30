@@ -213,6 +213,12 @@ export const mentionChips = (
     return link ? new Chip(single, link, selected) : new Chip(group, placed.links, selected);
   };
 
+  const showCard = (view: EditorView, link: PlacedLink | undefined) => {
+    if (!card || !link) return false;
+    card.show(view, link, findSelectedChip);
+    return true;
+  };
+
   class Chips {
     placed: ReadonlyArray<Placed>;
     decorations: DecorationSet;
@@ -259,8 +265,7 @@ export const mentionChips = (
       const placed = this.pressed(event);
       if (!placed) return;
       event.preventDefault();
-      const link = soleLink(placed);
-      if (link) card?.show(this.view, link, findSelectedChip);
+      showCard(this.view, soleLink(placed));
     };
   }
 
@@ -290,17 +295,11 @@ export const mentionChips = (
     return placed && soleLink(placed);
   };
 
-  const showCard: Command = (view) => {
-    const link = selectedLink(view);
-    if (!card || !link) return false;
-    card.show(view, link, findSelectedChip);
-    return true;
-  };
-
   const extension = [
     plugin,
     hosts.extension,
-    card ? [card.extension, Prec.highest(keymap.of([{ key: "Enter", run: showCard }]))] : [],
+    card?.extension ?? [],
+    Prec.high(keymap.of([{ key: "Enter", run: (view) => showCard(view, selectedLink(view)) }])),
     keymap.of([
       { key: "ArrowLeft", run: selectCrossed(Direction.RTL) },
       { key: "ArrowRight", run: selectCrossed(Direction.LTR) },
