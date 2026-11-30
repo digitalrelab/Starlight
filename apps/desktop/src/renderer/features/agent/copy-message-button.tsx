@@ -2,7 +2,7 @@ import { Copy01Icon } from "@hugeicons-pro/core-stroke-rounded";
 import type { ChatMessage } from "@starlight/client";
 import { IconButton, toastFailure, toasts } from "@starlight/ui";
 import { copyMessage } from "./copied-message.ts";
-import { plainTextOf } from "./message-content.ts";
+import { portableTextOf } from "./message-content.ts";
 
 interface Props {
   readonly chatId: string;
@@ -11,7 +11,7 @@ interface Props {
 
 export const CopyMessageButton = ({ chatId, message: { id, parts } }: Props) => {
   const copy = () => {
-    if (copyMessage({ location: { chatId, messageId: id }, text: plainTextOf(parts) }))
+    if (copyMessage({ location: { chatId, messageId: id }, text: portableTextOf(parts) }))
       toasts.add({ title: "Message copied" });
     else toastFailure("Couldn’t copy the message", "Try again.");
   };

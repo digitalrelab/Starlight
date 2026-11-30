@@ -1,11 +1,7 @@
 import {
-  type ChatMessage,
   ChatNotFound,
   entryReference,
   entryTargetOf,
-  type FileSource,
-  imageLabel,
-  imageReference,
   imagesIn,
   isChatImageType,
   type LinkedEntry,
@@ -14,27 +10,21 @@ import {
   referenceUrl,
 } from "@starlight/client";
 import { type FoundLink, linksIn, replaceRanges } from "@starlight/markdown";
-import { fetchFile } from "#renderer/features/files/fetch-file.ts";
+import { fetchBlob } from "#renderer/features/files/fetch-file.ts";
 import { useStarlight } from "#renderer/lib/context.ts";
 import { isWithinImageLimit } from "#renderer/lib/image-limit.ts";
 import { mapConcurrently } from "#renderer/lib/map-concurrently.ts";
 import { useReadChatImage } from "./chat-image.ts";
 import type { MessageLocation } from "./copied-message.ts";
-import { sentTextOf } from "./message-content.ts";
+import { sentImageReference } from "./image-references.ts";
+import { referencedTextOf } from "./message-content.ts";
 
 const CONCURRENCY = 3;
-
-export interface ReadMessage {
-  readonly text: string;
-  readonly images: ReadonlyArray<Blob>;
-}
 
 const imageSourceOf = ({ entry, source }: LinkedEntry) =>
   isChatImageType(mediaTypeOf(entry.name)) && isWithinImageLimit(entry) ? source : null;
 
-const readSource = async (source: FileSource) => (await fetchFile(source)).blob();
-
-const relink = ({ label, isImage }: FoundLink, { entry }: LinkedEntry) =>
+const relinked = ({ label, isImage }: FoundLink, { entry }: LinkedEntry) =>
   `${isImage ? "!" : ""}[${label}](${referenceUrl(entryReference(entry.ref))})`;
 
 export const useReadMessage = (projectId: string | null) => {
@@ -47,42 +37,38 @@ export const useReadMessage = (projectId: string | null) => {
       throw error;
     });
 
-  return async ({ chatId, messageId }: MessageLocation): Promise<ReadMessage | null> => {
+  return async ({ chatId, messageId }: MessageLocation) => {
     const detail = await findChat(chatId);
-    const message: ChatMessage | undefined = detail?.messages.find(({ id }) => id === messageId);
+    const message = detail?.messages.find(({ id }) => id === messageId);
     if (!detail || !message) return null;
     const { chat } = detail;
     const base = projectBase(chat.workingProjectId ?? chat.projectId);
-    const isElsewhere = chat.projectId !== projectId;
-    const text = sentTextOf(message);
-    const reads = imagesIn(message.parts).map(
-      ({ file }) =>
-        () =>
-          readChatImage(chatId, file),
-    );
-
+    const text = referencedTextOf(message);
     const links = linksIn(text).flatMap((link) => {
       const target = entryTargetOf(link.url);
-      if (!target) return [];
-      const isEmbed = link.isImage && message.role === "assistant";
-      const moves = isElsewhere && target._tag === "Path";
-      return isEmbed || moves ? [{ link, target, isEmbed, moves }] : [];
+      const attaches = link.isImage && message.role === "assistant";
+      const relinks = target?._tag === "Path" && chat.projectId !== projectId;
+      return target && (attaches || relinks) ? [{ link, target, attaches, relinks }] : [];
     });
-    const located = await mapConcurrently(links, CONCURRENCY, async (found) => ({
-      ...found,
-      linked: await queryClient.fetchQuery(queries.linkedEntry(base, found.target)),
-    }));
-    const replacements = located.flatMap(({ link, isEmbed, moves, linked }) => {
-      if (!linked) return [];
-      const { from, to } = link;
-      const source = isEmbed ? imageSourceOf(linked) : null;
-      if (source) {
-        const position = reads.push(() => readSource(source));
-        return [{ from, to, text: imageReference(imageLabel(position - 1), String(position)) }];
-      }
-      return moves ? [{ from, to, text: relink(link, linked) }] : [];
+    const located = await mapConcurrently(links, CONCURRENCY, async ({ target, attaches, ...rest }) => {
+      const linked = await queryClient.fetchQuery(queries.linkedEntry(base, target));
+      return { ...rest, linked, source: linked && attaches ? imageSourceOf(linked) : null };
     });
 
+    const images = imagesIn(message.parts);
+    const sources = [...new Set(located.flatMap(({ source }) => source ?? []))];
+    const replacements = located.flatMap(({ link, relinks, linked, source }) => {
+      if (source) return [{ ...link, text: sentImageReference(images.length + sources.indexOf(source)) }];
+      return linked && relinks ? [{ ...link, text: relinked(link, linked) }] : [];
+    });
+    const reads = [
+      ...images.map(
+        ({ file }) =>
+          () =>
+            readChatImage(chatId, file),
+      ),
+      ...sources.map((source) => () => fetchBlob(source)),
+    ];
     return {
       text: replaceRanges(text, replacements),
       images: await mapConcurrently(reads, CONCURRENCY, (read) => read()),

@@ -53,22 +53,6 @@ export interface TranscriptHandle {
 
 type TranscriptMessage = Pick<ChatMessage, "id" | "role" | "parts">;
 
-interface ActionsProps {
-  readonly chatId: string;
-  readonly message: TranscriptMessage;
-  readonly pending: boolean;
-  readonly steered: boolean;
-}
-
-const SentMessageActions = ({ chatId, message, pending, steered }: ActionsProps) => (
-  <>
-    {steered ? <SteerStatus received /> : null}
-    <MessageActions>
-      {pending ? null : <CopyMessageButton chatId={chatId} message={message} />}
-    </MessageActions>
-  </>
-);
-
 const spaceAbove = (message: TranscriptMessage, previous: TranscriptMessage | undefined) => {
   if (!previous) return null;
   return message.role === "user" && previous.role === "assistant" ? "pt-chat-turn" : "pt-chat-line";
@@ -123,12 +107,15 @@ const Row = memo(
           pending={pending}
           queued={queued}
           actions={
-            steering ? (
-              <SteerStatus received={false} />
-            ) : queued ? (
+            queued && !steering ? (
               <QueuedMessageActions chatId={chatId} message={message} onEdit={onEdit} />
             ) : pending || hasContent(message.parts) ? (
-              <SentMessageActions chatId={chatId} message={message} pending={pending} steered={steered} />
+              <div className="relative flex">
+                {steering || steered ? <SteerStatus received={steered} /> : null}
+                <MessageActions>
+                  {queued || pending ? null : <CopyMessageButton chatId={chatId} message={message} />}
+                </MessageActions>
+              </div>
             ) : null
           }
           images={sent.images.length > 0 ? <SentImages {...sent} /> : null}

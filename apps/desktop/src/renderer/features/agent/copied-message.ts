@@ -1,3 +1,5 @@
+import { json } from "#renderer/lib/storage.ts";
+
 const TEXT = "text/plain";
 const MESSAGE = "application/x-starlight-message";
 
@@ -11,19 +13,11 @@ export interface CopiedMessage {
   readonly text: string;
 }
 
-const toLocation = (value: unknown): MessageLocation | null => {
-  if (typeof value !== "object" || value === null) return null;
+const locationCodec = json((value): MessageLocation | undefined => {
+  if (typeof value !== "object" || value === null) return undefined;
   const { chatId, messageId } = value as Record<string, unknown>;
-  return typeof chatId === "string" && typeof messageId === "string" ? { chatId, messageId } : null;
-};
-
-const parseLocation = (json: string) => {
-  try {
-    return toLocation(JSON.parse(json));
-  } catch {
-    return null;
-  }
-};
+  return typeof chatId === "string" && typeof messageId === "string" ? { chatId, messageId } : undefined;
+});
 
 export const copyMessage = ({ location, text }: CopiedMessage) => {
   let copied = false;
@@ -32,7 +26,7 @@ export const copyMessage = ({ location, text }: CopiedMessage) => {
     event.preventDefault();
     event.stopImmediatePropagation();
     event.clipboardData.setData(TEXT, text);
-    event.clipboardData.setData(MESSAGE, JSON.stringify(location));
+    event.clipboardData.setData(MESSAGE, locationCodec.encode(location));
     copied = true;
   };
   window.addEventListener("copy", write, { capture: true });
@@ -41,7 +35,7 @@ export const copyMessage = ({ location, text }: CopiedMessage) => {
   return copied;
 };
 
-export const copiedMessageIn = (data: DataTransfer): CopiedMessage | null => {
-  const location = parseLocation(data.getData(MESSAGE));
+export const copiedMessageIn = (data: DataTransfer): CopiedMessage | undefined => {
+  const location = locationCodec.decode(data.getData(MESSAGE));
   return location && { location, text: data.getData(TEXT) };
 };

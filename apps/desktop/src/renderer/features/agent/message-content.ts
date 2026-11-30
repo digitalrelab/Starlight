@@ -2,7 +2,6 @@ import {
   type ChatMessage,
   entryName,
   imageLabel,
-  imageReference,
   labelImageReferences,
   type LinkTarget,
   linkTargetOf,
@@ -10,6 +9,7 @@ import {
   splitPath,
 } from "@starlight/client";
 import { linksIn, replaceRanges } from "@starlight/markdown";
+import { sentImageReference } from "./image-references.ts";
 import { textOf } from "./message-text.ts";
 
 const isContent = (part: MessagePart) =>
@@ -49,12 +49,8 @@ const nameLocalLinks = (text: string) =>
     }),
   );
 
-export const plainTextOf = (parts: ReadonlyArray<MessagePart>) =>
+export const portableTextOf = (parts: ReadonlyArray<MessagePart>) =>
   joinContent(parts, (text) => nameLocalLinks(labelImageReferences(text)), imageLabel);
 
-export const sentTextOf = ({ role, parts }: Pick<ChatMessage, "role" | "parts">) =>
-  role === "user"
-    ? textOf(parts)
-    : joinContent(parts, labelImageReferences, (index) =>
-        imageReference(imageLabel(index), String(index + 1)),
-      );
+export const referencedTextOf = ({ role, parts }: Pick<ChatMessage, "role" | "parts">) =>
+  role === "user" ? textOf(parts) : joinContent(parts, labelImageReferences, sentImageReference);

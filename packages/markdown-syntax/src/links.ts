@@ -50,7 +50,10 @@ export const targetOf = (node: SyntaxNode, text: string, references: References)
   return resolved === undefined ? undefined : { url: resolved, from, to };
 };
 
-export interface FoundLink extends Target {
+export interface FoundLink {
+  readonly from: number;
+  readonly to: number;
+  readonly url: string;
   readonly label: string;
   readonly isImage: boolean;
 }
