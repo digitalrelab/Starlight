@@ -1,6 +1,6 @@
 import { type EntryRef, type LinkBase, linkTargetOf } from "@starlight/client";
 import { safeUrl } from "@starlight/markdown";
-import { toastFailure } from "@starlight/ui";
+import { closePopups, toastFailure } from "@starlight/ui";
 import { useMutation } from "@tanstack/react-query";
 import { useNavigate } from "@tanstack/react-router";
 import { use } from "react";
@@ -32,6 +32,7 @@ export const useFollowLink = (base: LinkBase | null = null) => {
   const { mutate } = useMutation({
     onError,
     mutationFn: async (url: string) => {
+      closePopups();
       if (safeUrl(url)) return void window.open(url);
       const target = linkTargetOf(url);
       switch (target?._tag) {

@@ -252,6 +252,6 @@
   height: var(--md-embed-reserved);
 }
 
-body .cm-tooltip.md-trigger {
-  @apply border-none bg-transparent;
+body .cm-tooltip.md-popup {
+  @apply z-overlay border-none bg-transparent;
 }

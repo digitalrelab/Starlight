@@ -487,6 +487,7 @@ export class ShellRpcs extends RpcGroup.make(
   }),
   Rpc.make("ShowInFileManager", {
     payload: { entry: EntryRef },
+    error: SourceError,
   }),
   Rpc.make("WatchUpdater", {
     success: UpdaterState,

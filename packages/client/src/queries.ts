@@ -446,7 +446,7 @@ const createMutations = (
     mutationOptions({
       mutationFn: async (copyId: string) => {
         const [mount] = (await queryClient.ensureQueryData(queries.project(copyId))).mounts;
-        if (!mount) throw new Error("Can’t find its folder.");
+        if (!mount) throw new Error("This copy doesn’t have a folder.");
         return client.shell.showInFileManager(mount.root);
       },
     }),
@@ -580,6 +580,7 @@ const createMutations = (
   revokeGitSettings: () =>
     mutationOptions({
       mutationFn: (repositoryId: RepositoryId) => client.repositories.revokeSettings(repositoryId),
+      onSuccess: () => queryClient.invalidateQueries({ queryKey: worktreeOptionsKey }),
     }),
 
   installGit: () => mutationOptions({ mutationKey: ["installGit"], mutationFn: () => client.git.install() }),

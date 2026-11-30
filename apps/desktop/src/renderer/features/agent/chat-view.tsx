@@ -22,7 +22,6 @@ import { isInChat } from "./is-in-chat.ts";
 import { ModelComposer } from "./model-composer.tsx";
 import { PageViewer } from "./pages/page-viewer.tsx";
 import { PendingApprovals } from "./pending-approvals.ts";
-import { shownServers } from "./processes/chat-processes.ts";
 import { Transcript, type TranscriptHandle } from "./transcript.tsx";
 import { useChatPanel } from "./use-chat-panel.tsx";
 import { useDeleteFromHere } from "./use-delete-from-here.tsx";
@@ -41,7 +40,7 @@ export const ChatView = ({ chatId, item }: Props) => {
   const stop = useMutation({ ...mutations.stopReply(), meta: { failure: "Couldn’t stop the reply" } });
   const { choice } = useModelChoice(detail.chat);
   const { id, projectId } = detail.chat;
-  const panel = useChatPanel(detail.chat, shownServers(detail.processes));
+  const panel = useChatPanel(detail.chat, detail.processes);
   const transcript = useRef<TranscriptHandle>(null);
   const composer = useRef<ComposerHandle>(null);
   useMarkRead(id);

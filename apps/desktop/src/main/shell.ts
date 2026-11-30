@@ -1,4 +1,6 @@
+import { lstat } from "node:fs/promises";
 import { EntryId, LocalSource, ShellRpcs } from "@starlight/contracts";
+import { attempt } from "@starlight/host/source-error";
 import { serve } from "@starlight/host/transport";
 import { type BrowserWindow, dialog, type MessagePortMain, shell } from "electron";
 import { Effect, Layer } from "effect";
@@ -19,7 +21,8 @@ const ShellServerLive = (window: BrowserWindow, updater: Updater, renditions: Re
               canceled || path === undefined ? null : { source: LocalSource, id: EntryId.make(path) },
             ),
           ),
-        ShowInFileManager: ({ entry }) => Effect.sync(() => shell.showItemInFolder(entry.id)),
+        ShowInFileManager: ({ entry: { id } }) =>
+          attempt(id, () => lstat(id).then(() => shell.showItemInFolder(id))),
         WatchUpdater: () => updater.state,
         CheckForUpdates: () => Effect.sync(updater.check),
         DownloadUpdate: () => Effect.sync(updater.download),

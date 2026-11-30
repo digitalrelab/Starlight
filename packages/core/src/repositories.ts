@@ -126,6 +126,7 @@ export class Repositories extends Context.Service<
       settings: ReadonlyArray<GitSetting>,
     ) => Effect.Effect<void, never, CurrentActor>;
     readonly revokeSettings: (id: RepositoryId) => Effect.Effect<void, never, CurrentActor>;
+    readonly settingChanges: Stream.Stream<RepositoryId>;
   }
 >()("@starlight/core/Repositories") {
   static readonly layer = Layer.effect(Repositories)(
@@ -412,6 +413,7 @@ export class Repositories extends Context.Service<
           yield* store.revoke(id);
           yield* recordDecision("RevokeGitSettings", id, id);
         }),
+        settingChanges: Stream.fromPubSub(settingChanges),
       });
     }),
   );
