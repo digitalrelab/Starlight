@@ -5,8 +5,8 @@ import { useNavigate } from "@tanstack/react-router";
 import { useEffect, useRef, useState } from "react";
 import { type ChatItem, chatItemLink, chatLink } from "#renderer/features/navigation/chat-links.ts";
 import { entryLink } from "#renderer/features/navigation/entry-links.ts";
-import { EntryLinkContext, type EntryLinkOf } from "#renderer/features/references/entry-link-context.ts";
 import { useModelChoice } from "#renderer/features/providers/model-choice.ts";
+import { EntryLinkContext, type EntryLinkOf } from "#renderer/features/references/entry-link-context.ts";
 import { PageHeader } from "#renderer/features/shell/page-header.tsx";
 import { useCloseViewer } from "#renderer/features/viewer/use-close-viewer.ts";
 import { SeparateCopyButton } from "#renderer/features/worktrees/separate-copy-button.tsx";
@@ -35,7 +35,8 @@ export const ChatView = ({ chatId, item }: Props) => {
   const { data: detail } = useSuspenseQuery(queries.chat(chatId));
   const send = useMutation(mutations.sendMessage());
   const answer = useMutation({ ...mutations.sendMessage(), meta: { failure: "Couldn’t send your answer" } });
-  const { choice } = useModelChoice(detail.chat);
+  const models = useModelChoice(detail.chat);
+  const { choice } = models;
   const stop = useMutation({ ...mutations.stopReply(), meta: { failure: "Couldn’t stop the reply" } });
   const [trayHeight, setTrayHeight] = useState<number | null>(null);
   const { id, projectId, workingProjectId } = detail.chat;
@@ -81,8 +82,10 @@ export const ChatView = ({ chatId, item }: Props) => {
                 }}
                 onAnswer={
                   choice && !answer.isPending
-                    ? (text) =>
-                        answer.mutate({ chatId, prompt: { text, images: [] }, model: choice, steer: false })
+                    ? (text) => {
+                        transcript.current?.scrollToEnd();
+                        answer.mutate({ chatId, prompt: { text, images: [] }, model: choice, steer: false });
+                      }
                     : undefined
                 }
                 ref={transcript}
@@ -95,6 +98,7 @@ export const ChatView = ({ chatId, item }: Props) => {
                   ref={composer}
                   projectId={projectId}
                   chat={detail.chat}
+                  models={models}
                   draft={chatDraft(chatId)}
                   placeholder="Reply…"
                   onStop={detail.draft === null ? undefined : () => stop.mutate(chatId)}

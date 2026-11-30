@@ -1,6 +1,6 @@
 import type { Chat, ChatPrompt, ModelChoice } from "@starlight/client";
 import type { ReactNode, Ref } from "react";
-import { useModelChoice } from "#renderer/features/providers/model-choice.ts";
+import type { ModelChoices } from "#renderer/features/providers/model-choice.ts";
 import { ModelPicker } from "#renderer/features/providers/model-picker.tsx";
 import { NoProvider } from "#renderer/features/providers/no-provider.tsx";
 import type { ChatDraft } from "./chat-drafts.ts";
@@ -9,6 +9,7 @@ import { Composer, type ComposerHandle } from "./composer.tsx";
 interface Props {
   readonly projectId: string;
   readonly chat?: Chat;
+  readonly models: ModelChoices;
   readonly draft: ChatDraft;
   readonly placeholder: string;
   readonly actions?: ReactNode;
@@ -17,8 +18,8 @@ interface Props {
   readonly ref?: Ref<ComposerHandle>;
 }
 
-export const ModelComposer = ({ projectId, chat, actions, onSubmit, ...composer }: Props) => {
-  const { chatProvider, providers, choice, choose } = useModelChoice(chat);
+export const ModelComposer = ({ projectId, chat, models, actions, onSubmit, ...composer }: Props) => {
+  const { chatProvider, providers, choice, choose } = models;
   return choice ? (
     <Composer
       {...composer}

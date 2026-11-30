@@ -26,6 +26,8 @@ const resolve = (providers: ReadonlyArray<AgentProvider>, wanted: Wanted): Model
   return { provider: provider.id, model: model.id, effort };
 };
 
+export type ModelChoices = ReturnType<typeof useModelChoice>;
+
 export const useModelChoice = (chat?: Chat) => {
   const { queries } = useStarlight();
   const { data } = useSuspenseQuery(queries.agentProviders());

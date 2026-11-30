@@ -42,16 +42,10 @@ const blocksOf = (parts: ReadonlyArray<MessagePart>) => {
   return blocks;
 };
 
-const isWork = (block: Block) => "steps" in block || (block._tag === "Content" && block.part._tag === "Text");
-
-const foldWork = (blocks: ReadonlyArray<Block>) => {
-  const end = blocks.findLastIndex((block) => "steps" in block);
-  const isFolded = (block: Block, index: number) => index <= end && isWork(block);
-  return {
-    folded: blocks.filter(isFolded),
-    shown: blocks.filter((block, index) => !isFolded(block, index)),
-  };
-};
+const workIn = (blocks: ReadonlyArray<Block>) =>
+  blocks
+    .slice(0, blocks.findLastIndex((block) => "steps" in block) + 1)
+    .filter((block) => "steps" in block || (block._tag === "Content" && block.part._tag === "Text"));
 
 interface PauseProps {
   readonly last: MessagePart | undefined;
@@ -63,7 +57,7 @@ const Pause = ({ last, anyRunning }: PauseProps) => {
   const paused =
     last === undefined ||
     (last._tag === "Image" && last.state._tag !== "Generating") ||
-    ((last._tag === "Text" || isSetup(last)) && quiet);
+    ((last._tag === "Text" || isSetup(last) || isResult(last)) && quiet);
   return paused && !anyRunning ? <Activity /> : null;
 };
 
@@ -112,7 +106,7 @@ const Reply = ({ id, parts, pending, onAnswer, ...renderers }: ReplyProps) => {
   const blocks = blocksOf(shown);
   const anyRunning = shown.some(isRunning);
   const showsResult = !pending && blocks.some((block) => block._tag === "Result");
-  const { folded, shown: visible } = showsResult ? foldWork(blocks) : { folded: [], shown: blocks };
+  const folded = showsResult ? workIn(blocks) : [];
   const render = (block: Block) => {
     const active = pending && block === blocks.at(-1);
     switch (block._tag) {
@@ -146,7 +140,7 @@ const Reply = ({ id, parts, pending, onAnswer, ...renderers }: ReplyProps) => {
   };
   return (
     <div className="flex flex-col gap-chat-block">
-      {visible.map(render)}
+      {blocks.filter((block) => !folded.includes(block)).map(render)}
       {folded.length > 0 ? (
         <StepToggle
           id={`${id}-work`}

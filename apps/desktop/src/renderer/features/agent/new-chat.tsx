@@ -2,6 +2,7 @@ import { useMutation } from "@tanstack/react-query";
 import { useNavigate } from "@tanstack/react-router";
 import { useState } from "react";
 import { chatLink } from "#renderer/features/navigation/chat-links.ts";
+import { useModelChoice } from "#renderer/features/providers/model-choice.ts";
 import { CopyNotice } from "#renderer/features/worktrees/copy-notice.tsx";
 import { CopyPicker } from "#renderer/features/worktrees/copy-picker.tsx";
 import { useCopyChoice } from "#renderer/features/worktrees/use-copy-choice.ts";
@@ -20,12 +21,14 @@ export const NewChat = ({ projectId, draftId }: Props) => {
   const start = useMutation(mutations.startChat());
   const [id] = useState(() => draftId ?? crypto.randomUUID());
   const draft = useNewChatDraft(id, projectId);
+  const models = useModelChoice();
   const choice = useCopyChoice(projectId);
 
   return (
     <div className="flex flex-col gap-2">
       <ModelComposer
         projectId={projectId}
+        models={models}
         draft={draft}
         placeholder="Ask Starlight…"
         actions={<CopyPicker choice={choice} />}
