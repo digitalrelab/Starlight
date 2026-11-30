@@ -216,7 +216,7 @@
   @apply bg-transparent;
 }
 
-.markdown-editor .cm-editor:focus-within .md-mention[data-selected] > * {
+.markdown-editor .md-mention[data-selected] > * {
   @apply wash-selection;
 }
 
