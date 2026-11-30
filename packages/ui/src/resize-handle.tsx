@@ -45,12 +45,12 @@ export const useResize = (
     });
   };
 
-  const onKeyDown = (event: KeyboardEvent) => {
+  const onKeyDown = (event: KeyboardEvent<HTMLElement>) => {
     const step = event.shiftKey ? COARSE_STEP : STEP;
     const next = { ArrowLeft: size - step, ArrowRight: size + step, Home: min, End: max }[event.key];
     if (next === undefined) return;
     event.preventDefault();
-    onResize(fit(next));
+    if (event.currentTarget.dataset["dragging"] === undefined) onResize(fit(next));
   };
 
   return {
