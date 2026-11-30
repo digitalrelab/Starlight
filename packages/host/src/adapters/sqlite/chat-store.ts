@@ -192,7 +192,7 @@ export const SqliteChatStoreLive = Layer.effect(ChatStore)(
             Effect.gen(function* () {
               yield* save(id, message, 0);
               yield* sql`DELETE FROM queued_messages WHERE id = ${message.id}`;
-              yield* sql`UPDATE chats SET updated_at = ${message.createdAt}, status = ${status} WHERE id = ${id}`;
+              yield* sql`UPDATE chats SET updated_at = ${message.createdAt}, status = COALESCE(${status}, status) WHERE id = ${id}`;
             }),
           )
           .pipe(Effect.orDie),

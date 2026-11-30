@@ -7,6 +7,7 @@ import { renderReference } from "#renderer/features/references/reference-link.ts
 import { Activity } from "./activity.tsx";
 import type { RenderImage } from "./chat-image.ts";
 import { textOf } from "./message-text.ts";
+import { ProcessEnded } from "./processes/process-ended.tsx";
 import { StepTimeline } from "./step-timeline.tsx";
 import { isRunning, isSetup, type Step } from "./step.ts";
 import { Steps } from "./steps.tsx";
@@ -72,6 +73,8 @@ const ReplyPart = ({ part, streaming, renderLink, renderEmbed, renderImage }: Pa
       );
     case "Image":
       return renderImage?.(part.state);
+    case "ProcessEnded":
+      return <ProcessEnded part={part} />;
     case "Stopped":
       return <p className="text-sm text-subtle">Stopped</p>;
     case "Failed":

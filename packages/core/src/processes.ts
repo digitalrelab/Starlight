@@ -1,4 +1,4 @@
-import type { Actor, AgentProcess, AgentProcessStatus, ChatId } from "@starlight/contracts";
+import type { Actor, AgentProcess, AgentProcessStatus, ChatId, ProcessEnding } from "@starlight/contracts";
 import {
   Clock,
   Context,
@@ -8,6 +8,7 @@ import {
   FiberSet,
   Layer,
   PubSub,
+  Queue,
   Redacted,
   Schedule,
   Semaphore,
@@ -24,7 +25,9 @@ import {
   LocalServers,
   type ProcessCommand,
   ProcessRunner,
+  ProcessStore,
   type RunningProcess,
+  type StoredProcess,
 } from "./ports.ts";
 
 const SCAN_DELAY = Schedule.min([Schedule.exponential("500 millis"), Schedule.spaced("10 seconds")]);
@@ -47,6 +50,10 @@ export interface ProcessSnapshot extends ProcessDetails, Pick<RunningProcess, "o
   readonly holdsSecrets: boolean;
 }
 
+export interface EndedProcess extends StoredProcess {
+  readonly ending: ProcessEnding;
+}
+
 interface TrackedProcess {
   readonly chatId: ChatId;
   readonly details: ProcessDetails;
@@ -57,6 +64,7 @@ interface TrackedProcess {
   status: ProcessStatus;
   stoppedBy: Actor["_tag"] | null;
   dismissed: boolean;
+  startReported: boolean;
 }
 
 const isEnded = ({ status }: TrackedProcess) => status._tag !== "Running" && status._tag !== "Stopping";
@@ -64,6 +72,19 @@ const isEnded = ({ status }: TrackedProcess) => status._tag !== "Running" && sta
 const endOf = ({ stoppedBy }: TrackedProcess, failure: string | null): ProcessStatus => {
   if (stoppedBy !== null) return { _tag: "Stopped", by: stoppedBy };
   return failure === null ? { _tag: "Finished" } : { _tag: "Failed", message: failure };
+};
+
+const unknownEndingOf = ({ startReported, status }: TrackedProcess): ProcessEnding | null => {
+  if (!startReported) return null;
+  switch (status._tag) {
+    case "Stopped":
+      return status.by === "User" ? { _tag: "Stopped" } : null;
+    case "Finished":
+    case "Failed":
+      return status;
+    default:
+      return null;
+  }
 };
 
 export class Processes extends Context.Service<
@@ -84,15 +105,18 @@ export class Processes extends Context.Service<
     readonly dismiss: (chatId: ChatId, id: string) => Effect.Effect<void>;
     readonly forget: (chatId: ChatId) => Effect.Effect<void, never, CurrentActor>;
     readonly changes: Stream.Stream<ChatId>;
+    readonly endings: Stream.Stream<EndedProcess>;
   }
 >()("@starlight/core/Processes") {
   static readonly layer = Layer.effect(Processes)(
     Effect.gen(function* () {
       const runner = yield* ProcessRunner;
       const servers = yield* LocalServers;
+      const store = yield* ProcessStore;
       const audit = yield* AuditLog;
       const ids = yield* IdGenerator;
       const changes = yield* PubSub.unbounded<ChatId>();
+      const endings = yield* Queue.unbounded<EndedProcess>();
       const followers = yield* FiberSet.make();
       const portWatch = yield* FiberHandle.make();
       const scanning = yield* Semaphore.make(1);
@@ -128,6 +152,7 @@ export class Processes extends Context.Service<
       const follow = Effect.fnUntraced(function* (process: TrackedProcess) {
         const { chatId, details, running, ready, settled } = process;
         process.status = endOf(process, yield* running.ended);
+        const ending = unknownEndingOf(process);
         tracked.delete(details.id);
         tracked.set(details.id, process);
         for (const old of inChat(chatId).filter(isEnded).slice(0, -ENDED_KEPT))
@@ -135,6 +160,8 @@ export class Processes extends Context.Service<
         yield* Deferred.succeed(ready, undefined);
         yield* Deferred.succeed(settled, undefined);
         yield* changed(chatId);
+        if (ending) yield* Queue.offer(endings, { chatId, name: details.name, ending });
+        yield* store.remove(details.id);
       });
 
       const scanPorts = scanning.withPermit(
@@ -163,13 +190,17 @@ export class Processes extends Context.Service<
         chatId: ChatId,
         { name, command, directory, env }: NewProcess,
       ) {
-        const running = yield* runner.start({ command, directory, env });
+        const id = yield* ids.next;
+        yield* store.add(id, { chatId, name });
+        const running = yield* runner
+          .start({ command, directory, env })
+          .pipe(Effect.onError(() => store.remove(id)));
         const given = Object.values(env);
         secrets.set(chatId, [...secretsIn(chatId), ...given]);
         const process: TrackedProcess = {
           chatId,
           details: {
-            id: yield* ids.next,
+            id,
             name,
             command,
             directory,
@@ -182,6 +213,7 @@ export class Processes extends Context.Service<
           status: { _tag: "Running", ports: [] },
           stoppedBy: null,
           dismissed: false,
+          startReported: false,
         };
         tracked.set(process.details.id, process);
         yield* FiberSet.run(followers, follow(process));
@@ -189,6 +221,12 @@ export class Processes extends Context.Service<
         yield* changed(chatId);
         return process;
       }, Effect.uninterruptible);
+
+      const interrupted = yield* store.takeAll;
+      yield* Queue.offerAll(
+        endings,
+        interrupted.map((process) => ({ ...process, ending: { _tag: "Interrupted" as const } })),
+      );
 
       const requestStop = (process: TrackedProcess, by: Actor["_tag"]) =>
         Effect.suspend(() => {
@@ -202,7 +240,9 @@ export class Processes extends Context.Service<
       return Processes.of({
         start: Effect.fn("Processes.start")(function* (chatId, input) {
           const process = yield* launch(chatId, input);
-          yield* Effect.timeoutOption(Deferred.await(process.ready), READY_TIMEOUT);
+          yield* Effect.timeoutOption(Deferred.await(process.ready), READY_TIMEOUT).pipe(
+            Effect.ensuring(Effect.sync(() => (process.startReported = true))),
+          );
           return snapshotOf(process);
         }),
         refreshPorts: Effect.ignore(scanPorts, { log: true }),
@@ -262,6 +302,7 @@ export class Processes extends Context.Service<
           secrets.delete(chatId);
         }),
         changes: Stream.fromPubSub(changes),
+        endings: Stream.fromQueue(endings),
       });
     }),
   );

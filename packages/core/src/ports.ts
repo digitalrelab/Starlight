@@ -716,7 +716,11 @@ export class ChatStore extends Context.Service<
       readonly title: string;
     }) => Effect.Effect<StoredChat>;
     readonly attachCopy: (id: ChatId, copy: ProjectId) => Effect.Effect<void>;
-    readonly append: (id: ChatId, message: ChatMessage, status: SettledChatStatus) => Effect.Effect<void>;
+    readonly append: (
+      id: ChatId,
+      message: ChatMessage,
+      status: SettledChatStatus | null,
+    ) => Effect.Effect<void>;
     readonly removeMessage: (messageId: string) => Effect.Effect<void>;
     readonly queue: (id: ChatId) => Effect.Effect<ReadonlyArray<StoredQueuedMessage>>;
     readonly addQueued: (id: ChatId, message: StoredQueuedMessage) => Effect.Effect<void>;
@@ -833,6 +837,20 @@ export class ProcessRunner extends Context.Service<
   ProcessRunner,
   { readonly start: (command: ProcessCommand) => Effect.Effect<RunningProcess, Error> }
 >()("@starlight/core/ProcessRunner") {}
+
+export interface StoredProcess {
+  readonly chatId: ChatId;
+  readonly name: string;
+}
+
+export class ProcessStore extends Context.Service<
+  ProcessStore,
+  {
+    readonly add: (id: string, process: StoredProcess) => Effect.Effect<void>;
+    readonly remove: (id: string) => Effect.Effect<void>;
+    readonly takeAll: Effect.Effect<ReadonlyArray<StoredProcess>>;
+  }
+>()("@starlight/core/ProcessStore") {}
 
 export class LocalServers extends Context.Service<
   LocalServers,

@@ -653,4 +653,15 @@ export const migrations = Migrator.fromRecord({
     yield* sql`UPDATE queued_messages SET parts = json_array(json_object('_tag', 'Text', 'text', text))`;
     yield* sql`ALTER TABLE queued_messages DROP COLUMN text`;
   }),
+  "0044_running_processes": Effect.gen(function* () {
+    const sql = yield* SqlClient.SqlClient;
+    yield* sql`
+      CREATE TABLE running_processes (
+        id TEXT PRIMARY KEY,
+        chat_id TEXT NOT NULL REFERENCES chats (id) ON DELETE CASCADE,
+        name TEXT NOT NULL
+      ) WITHOUT ROWID
+    `;
+    yield* sql`CREATE INDEX running_processes_by_chat ON running_processes (chat_id)`;
+  }),
 });

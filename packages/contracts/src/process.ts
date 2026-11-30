@@ -7,6 +7,20 @@ export const AgentProcessStatus = Schema.Union([
 ]);
 export type AgentProcessStatus = typeof AgentProcessStatus.Type;
 
+export const ProcessEnding = Schema.Union([
+  Schema.TaggedStruct("Stopped", {}),
+  Schema.TaggedStruct("Finished", {}),
+  Schema.TaggedStruct("Failed", { message: Schema.String }),
+  Schema.TaggedStruct("Interrupted", {}),
+]);
+export type ProcessEnding = typeof ProcessEnding.Type;
+
+export const ProcessEnded = Schema.TaggedStruct("ProcessEnded", {
+  name: Schema.String,
+  ending: ProcessEnding,
+});
+export type ProcessEnded = typeof ProcessEnded.Type;
+
 export const AgentProcess = Schema.Struct({
   id: Schema.String,
   name: Schema.String,

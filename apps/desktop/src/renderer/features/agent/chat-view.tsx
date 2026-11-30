@@ -21,7 +21,7 @@ import type { ComposerHandle } from "./composer.tsx";
 import { EditsViewer } from "./edits-viewer.tsx";
 import { ModelComposer } from "./model-composer.tsx";
 import { PendingApprovals } from "./pending-approvals.ts";
-import { ProcessesButton } from "./processes/processes-button.tsx";
+import { ProcessStatus } from "./processes/process-status.tsx";
 import { Transcript, type TranscriptHandle } from "./transcript.tsx";
 
 interface Props {
@@ -65,7 +65,6 @@ export const ChatView = ({ chatId, item }: Props) => {
         </PageHeader>
         <FileDropZone className="@container/chat flex min-h-0 flex-1">
           <div className="flex min-w-0 flex-1 flex-col">
-            <ProcessesButton chatId={chatId} processes={detail.processes} />
             <PendingApprovals value={detail.approvals}>
               <Transcript
                 chat={detail.chat}
@@ -82,6 +81,7 @@ export const ChatView = ({ chatId, item }: Props) => {
               />
             </PendingApprovals>
             <div className="chat-column pb-6">
+              <ProcessStatus chatId={chatId} processes={detail.processes} />
               <div className="relative">
                 <ApprovalTray chatId={chatId} approvals={detail.approvals} onHeightChange={setTrayHeight} />
                 <ModelComposer
