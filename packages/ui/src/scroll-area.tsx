@@ -1,5 +1,5 @@
 import { ScrollArea as BaseScrollArea } from "@base-ui/react";
-import type { ComponentProps, CSSProperties, Ref } from "react";
+import type { ComponentProps, CSSProperties, ReactNode, Ref } from "react";
 import { cn } from "cn";
 
 const SCROLLBARS = {
@@ -26,6 +26,7 @@ export interface ScrollAreaProps extends Omit<ComponentProps<typeof BaseScrollAr
   readonly contentRef?: Ref<HTMLDivElement>;
   readonly fade?: boolean;
   readonly fadeInset?: number;
+  readonly footer?: ReactNode;
 }
 
 export const ScrollArea = ({
@@ -36,6 +37,7 @@ export const ScrollArea = ({
   contentRef,
   fade = true,
   fadeInset,
+  footer,
   children,
   ...props
 }: ScrollAreaProps) => {
@@ -53,6 +55,7 @@ export const ScrollArea = ({
           {children}
         </BaseScrollArea.Content>
       </BaseScrollArea.Viewport>
+      {footer}
       {axis.scrollbars.map((scrolled) => (
         <BaseScrollArea.Scrollbar
           key={scrolled}

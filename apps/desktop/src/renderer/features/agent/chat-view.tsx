@@ -10,10 +10,9 @@ import { PageHeader } from "#renderer/features/shell/page-header.tsx";
 import { useCloseViewer } from "#renderer/features/viewer/use-close-viewer.ts";
 import { SeparateCopyButton } from "#renderer/features/worktrees/separate-copy-button.tsx";
 import { useStarlight } from "#renderer/lib/context.ts";
-import { FileDropZone } from "#renderer/lib/file-drop.tsx";
 import { ApprovalTray } from "./approvals/approval-tray.tsx";
 import { chatDraft, returnToDraft } from "./chat-drafts.ts";
-import { ChatPanel } from "./chat-panel.tsx";
+import { ChatLayout } from "./chat-layout.tsx";
 import { useMarkRead } from "./chat-status.ts";
 import { ChatTitle } from "./chat-title.tsx";
 import { ChatViewer } from "./chat-viewer.tsx";
@@ -23,6 +22,7 @@ import { ModelComposer } from "./model-composer.tsx";
 import { PendingApprovals } from "./pending-approvals.ts";
 import { ProcessStatus } from "./processes/process-status.tsx";
 import { Transcript, type TranscriptHandle } from "./transcript.tsx";
+import { useChatPanel } from "./use-chat-panel.tsx";
 
 interface Props {
   readonly chatId: string;
@@ -36,8 +36,9 @@ export const ChatView = ({ chatId, item }: Props) => {
   const send = useMutation(mutations.sendMessage());
   const stop = useMutation({ ...mutations.stopReply(), meta: { failure: "Couldn’t stop the reply" } });
   const [trayHeight, setTrayHeight] = useState<number | null>(null);
-  const { id, projectId, workingProjectId } = detail.chat;
+  const { id, projectId } = detail.chat;
   const copyId = copyIdOf(detail.chat);
+  const panel = useChatPanel(detail.chat, detail.processes);
   const transcript = useRef<TranscriptHandle>(null);
   const composer = useRef<ComposerHandle>(null);
   useMarkRead(id);
@@ -63,8 +64,8 @@ export const ChatView = ({ chatId, item }: Props) => {
           <ChatTitle chat={detail.chat} />
           {copyId === null ? null : <SeparateCopyButton projectId={copyId} />}
         </PageHeader>
-        <FileDropZone className="@container/chat flex min-h-0 flex-1">
-          <div className="flex min-w-0 flex-1 flex-col">
+        <ChatLayout panel={panel} onScroll={(distance) => transcript.current?.scrollBy(distance)}>
+          {(className) => (
             <PendingApprovals value={detail.approvals}>
               <Transcript
                 chat={detail.chat}
@@ -72,6 +73,32 @@ export const ChatView = ({ chatId, item }: Props) => {
                 draft={detail.draft}
                 queue={detail.queue}
                 coveredHeight={trayHeight}
+                className={className}
+                footer={
+                  <div className="chat-column pb-6">
+                    <ProcessStatus chatId={chatId} processes={detail.processes} />
+                    <div className="relative">
+                      <ApprovalTray
+                        chatId={chatId}
+                        approvals={detail.approvals}
+                        onHeightChange={setTrayHeight}
+                      />
+                      <ModelComposer
+                        ref={composer}
+                        projectId={projectId}
+                        chat={detail.chat}
+                        draft={chatDraft(chatId)}
+                        placeholder="Reply…"
+                        prefersSteer={detail.approvals.length > 0}
+                        onStop={detail.draft === null ? undefined : () => stop.mutate(chatId)}
+                        onSubmit={(prompt, model, steer) => {
+                          transcript.current?.scrollToEnd();
+                          return send.mutateAsync({ chatId, prompt, model, steer });
+                        }}
+                      />
+                    </div>
+                  </div>
+                }
                 onOpen={(opened) => void navigate(openLink(opened))}
                 onEdit={({ text, imageIds }) => {
                   returnToDraft(chatDraft(chatId), text, imageIds);
@@ -80,30 +107,8 @@ export const ChatView = ({ chatId, item }: Props) => {
                 ref={transcript}
               />
             </PendingApprovals>
-            <div className="chat-column pb-6">
-              <ProcessStatus chatId={chatId} processes={detail.processes} />
-              <div className="relative">
-                <ApprovalTray chatId={chatId} approvals={detail.approvals} onHeightChange={setTrayHeight} />
-                <ModelComposer
-                  ref={composer}
-                  projectId={projectId}
-                  chat={detail.chat}
-                  draft={chatDraft(chatId)}
-                  placeholder="Reply…"
-                  prefersSteer={detail.approvals.length > 0}
-                  onStop={detail.draft === null ? undefined : () => stop.mutate(chatId)}
-                  onSubmit={(prompt, model, steer) => {
-                    transcript.current?.scrollToEnd();
-                    return send.mutateAsync({ chatId, prompt, model, steer });
-                  }}
-                />
-              </div>
-            </div>
-          </div>
-          {workingProjectId === null ? null : (
-            <ChatPanel chatId={chatId} projectId={workingProjectId} processes={detail.processes} />
           )}
-        </FileDropZone>
+        </ChatLayout>
         {item?._tag === "Edits" ? <EditsViewer {...viewer} item={item} /> : null}
         {item && item._tag !== "Edits" ? <ChatViewer {...viewer} draft={detail.draft} item={item} /> : null}
       </MediaPlayer.SharedPositions>

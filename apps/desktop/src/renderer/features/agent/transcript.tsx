@@ -9,7 +9,16 @@ import {
 import type { RenderLink } from "@starlight/markdown";
 import { cn, ScrollArea } from "@starlight/ui";
 import { elementScroll, observeElementRect, useVirtualizer, type Virtualizer } from "@tanstack/react-virtual";
-import { memo, type Ref, useEffect, useImperativeHandle, useLayoutEffect, useRef, useState } from "react";
+import {
+  memo,
+  type ReactNode,
+  type Ref,
+  useEffect,
+  useImperativeHandle,
+  useLayoutEffect,
+  useRef,
+  useState,
+} from "react";
 import type { ChatItem } from "#renderer/features/navigation/chat-links.ts";
 import { referenceLinks } from "#renderer/features/references/reference-link.tsx";
 import { RetrySetupButton } from "#renderer/features/worktrees/retry-setup-button.tsx";
@@ -30,6 +39,7 @@ const AT_END_WITHIN_PX = 48;
 
 export interface TranscriptHandle {
   readonly scrollToEnd: () => void;
+  readonly scrollBy: (distance: number) => void;
 }
 
 type TranscriptMessage = Pick<ChatMessage, "id" | "role" | "parts">;
@@ -128,12 +138,25 @@ interface Props {
   readonly draft: Draft | null;
   readonly queue: ChatQueue;
   readonly coveredHeight: number | null;
+  readonly className: string;
+  readonly footer: ReactNode;
   readonly onOpen: (item: ChatItem) => void;
   readonly onEdit: (returned: ReturnedMessage) => void;
   readonly ref: Ref<TranscriptHandle>;
 }
 
-export const Transcript = ({ chat, messages, draft, queue, coveredHeight, onOpen, onEdit, ref }: Props) => {
+export const Transcript = ({
+  chat,
+  messages,
+  draft,
+  queue,
+  coveredHeight,
+  className,
+  footer,
+  onOpen,
+  onEdit,
+  ref,
+}: Props) => {
   const viewport = useRef<HTMLDivElement>(null);
   const content = useRef<HTMLDivElement>(null);
   const scrollTop = useRef(0);
@@ -174,7 +197,14 @@ export const Transcript = ({ chat, messages, draft, queue, coveredHeight, onOpen
     followOnAppend: true,
     scrollEndThreshold: AT_END_WITHIN_PX,
   });
-  useImperativeHandle(ref, () => ({ scrollToEnd: () => virtualizer.scrollToEnd() }), [virtualizer]);
+  useImperativeHandle(
+    ref,
+    () => ({
+      scrollToEnd: () => virtualizer.scrollToEnd(),
+      scrollBy: (distance) => viewport.current?.scrollBy({ top: distance }),
+    }),
+    [virtualizer],
+  );
   useEffect(() => virtualizer.scrollToEnd(), [virtualizer]);
 
   const followsQueue = useRef(false);
@@ -198,46 +228,54 @@ export const Transcript = ({ chat, messages, draft, queue, coveredHeight, onOpen
 
   return (
     <TranscriptToggle value={hold}>
-      <ScrollArea className="flex-1" ref={viewport} contentClassName="chat-column" onScroll={recordScrollTop}>
-        <div
-          className="relative mx-chat-gutter overflow-y-clip"
-          style={{ height: virtualizer.getTotalSize() }}
-        >
-          <div ref={content} className="absolute inset-0">
-            {virtualizer.getVirtualItems().map((row) => {
-              const message = rows[row.index];
-              if (!message) return null;
-              const pending = message.id === draft?.id;
-              const queued = row.index >= sent.length;
-              return (
-                <div
-                  key={row.key}
-                  ref={virtualizer.measureElement}
-                  data-index={row.index}
-                  onPlay={() => setLastPlayedId(message.id)}
-                  className={cn(
-                    "absolute inset-x-0 top-0 flex flex-col gap-chat-block",
-                    spaceAbove(message, rows[row.index - 1]),
-                  )}
-                  style={{ transform: `translateY(${row.start}px)` }}
-                >
-                  {queue.paused && row.index === steeringEnd ? <QueuePaused chatId={chat.id} /> : null}
-                  <Row
-                    chatId={chat.id}
-                    projectId={chat.projectId}
-                    workingProjectId={chat.workingProjectId ?? chat.projectId}
-                    message={message}
-                    pending={pending}
-                    queued={queued}
-                    steering={queued && row.index < steeringEnd}
-                    steered={draft?.steeredIds.includes(message.id) ?? false}
-                    retryable={needsSetup && message.id === lastId}
-                    onOpen={onOpen}
-                    onEdit={onEdit}
-                  />
-                </div>
-              );
-            })}
+      <ScrollArea
+        className="flex-1"
+        ref={viewport}
+        contentClassName={className}
+        footer={<div className={className}>{footer}</div>}
+        onScroll={recordScrollTop}
+      >
+        <div className="chat-column">
+          <div
+            className="relative mx-chat-gutter overflow-y-clip"
+            style={{ height: virtualizer.getTotalSize() }}
+          >
+            <div ref={content} className="absolute inset-0">
+              {virtualizer.getVirtualItems().map((row) => {
+                const message = rows[row.index];
+                if (!message) return null;
+                const pending = message.id === draft?.id;
+                const queued = row.index >= sent.length;
+                return (
+                  <div
+                    key={row.key}
+                    ref={virtualizer.measureElement}
+                    data-index={row.index}
+                    onPlay={() => setLastPlayedId(message.id)}
+                    className={cn(
+                      "absolute inset-x-0 top-0 flex flex-col gap-chat-block",
+                      spaceAbove(message, rows[row.index - 1]),
+                    )}
+                    style={{ transform: `translateY(${row.start}px)` }}
+                  >
+                    {queue.paused && row.index === steeringEnd ? <QueuePaused chatId={chat.id} /> : null}
+                    <Row
+                      chatId={chat.id}
+                      projectId={chat.projectId}
+                      workingProjectId={chat.workingProjectId ?? chat.projectId}
+                      message={message}
+                      pending={pending}
+                      queued={queued}
+                      steering={queued && row.index < steeringEnd}
+                      steered={draft?.steeredIds.includes(message.id) ?? false}
+                      retryable={needsSetup && message.id === lastId}
+                      onOpen={onOpen}
+                      onEdit={onEdit}
+                    />
+                  </div>
+                );
+              })}
+            </div>
           </div>
         </div>
       </ScrollArea>
