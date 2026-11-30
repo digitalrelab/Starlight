@@ -1,20 +1,20 @@
 export const withoutLinks = (text: string) => {
-  const opening = /\[((?:\\.|[^[\]\\])*)(\]\()?/g;
-  const urlEnd = /[)\s]|$/g;
+  const labels = /\[((?:\\.|[^[\]\\])*)(\]\()?/g;
+  const urlEnds = /[)\s]/g;
   let result = "";
-  let copied = 0;
-  let end = 0;
-  for (let found = opening.exec(text); found; found = opening.exec(text)) {
-    const [, label = "", target] = found;
-    if (target === undefined) continue;
-    if (end < opening.lastIndex) {
-      urlEnd.lastIndex = opening.lastIndex;
-      end = urlEnd.exec(text)?.index ?? text.length;
+  let copiedTo = 0;
+  let urlEnd = 0;
+  for (let found = labels.exec(text); found; found = labels.exec(text)) {
+    const [, label = "", hasUrl] = found;
+    if (!hasUrl) continue;
+    if (urlEnd < labels.lastIndex) {
+      urlEnds.lastIndex = labels.lastIndex;
+      urlEnd = urlEnds.exec(text)?.index ?? text.length;
     }
-    if (text[end] !== ")") continue;
-    result += text.slice(copied, found.index) + label.replace(/\\(.)/g, "$1");
-    copied = end + 1;
-    opening.lastIndex = copied;
+    if (text[urlEnd] !== ")") continue;
+    result += text.slice(copiedTo, found.index) + label.replace(/\\(.)/g, "$1");
+    copiedTo = urlEnd + 1;
+    labels.lastIndex = copiedTo;
   }
-  return result + text.slice(copied);
+  return result + text.slice(copiedTo);
 };
