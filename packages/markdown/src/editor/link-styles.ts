@@ -28,6 +28,9 @@ const decorate = (view: EditorView) => {
       case "Image":
         styles.push(...bracketStyles(state, found));
         break;
+      case "Autolink":
+        styles.push(text.range(found.from, found.to));
+        break;
       case "LinkReference":
         styles.push(target.range(found.from, found.to));
     }
