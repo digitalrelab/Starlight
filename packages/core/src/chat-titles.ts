@@ -6,6 +6,7 @@ import {
   lightModelIn,
   type ModelChoice,
   promptTitle,
+  withCountedMentions,
   withoutLinks,
 } from "@starlight/contracts";
 import { Context, Effect, Layer, Option, Result, Schema, Stream, SubscriptionRef } from "effect";
@@ -40,6 +41,12 @@ const NAMES_SCHEMA = Schema.toJsonSchemaDocument(ChatNames, { onExcessProperty: 
 export const firstMessageTitle = ({ text, images }: ChatPrompt) =>
   shorten(promptTitle(text, images.length), TITLE_LENGTH);
 
+const namingText = (text: string) => {
+  const full = withoutLinks(text);
+  if (full.length <= PROMPT_LENGTH) return full;
+  return shorten(`${withoutLinks(withCountedMentions(text))}\n\n${full}`, PROMPT_LENGTH);
+};
+
 const generateNames = Effect.fnUntraced(function* (
   driver: AgentProviderDriver,
   { id, efforts }: AgentModel,
@@ -50,7 +57,7 @@ const generateNames = Effect.fnUntraced(function* (
       model: id,
       effort: efforts[0]?.id ?? null,
       instructions: INSTRUCTIONS,
-      prompt: `First message:\n\n${shorten(withoutLinks(text), PROMPT_LENGTH)}`,
+      prompt: `First message:\n\n${namingText(text)}`,
       schema: NAMES_SCHEMA,
     })
     .pipe(Effect.timeoutOrElse({ duration: TIMEOUT, orElse: () => Effect.fail(new Error(TOO_SLOW)) }));
