@@ -8,10 +8,12 @@ import {
   FiberSet,
   Layer,
   PubSub,
+  Redacted,
   Schedule,
   Semaphore,
   Stream,
 } from "effect";
+import { hideSecrets } from "./agent-tools/hide-secrets.ts";
 import { keepRunning } from "./keep-running.ts";
 import {
   AuditLog,
@@ -64,6 +66,17 @@ const snapshotOf = ({ details, status, running: { output } }: TrackedProcess): P
   status,
   output,
 });
+
+const withoutSecrets = (running: RunningProcess, { env }: ProcessCommand): RunningProcess => {
+  const secrets = Object.values(env);
+  return {
+    ...running,
+    output: () => {
+      const output = running.output();
+      return { ...output, text: hideSecrets(output, secrets.map(Redacted.value)) };
+    },
+  };
+};
 
 export class Processes extends Context.Service<
   Processes,
@@ -133,8 +146,9 @@ export class Processes extends Context.Service<
         keepRunning("Finding open ports"),
       );
 
-      const launch = Effect.fnUntraced(function* (chatId: ChatId, { name, command, directory }: NewProcess) {
-        const running = yield* runner.start({ command, directory });
+      const launch = Effect.fnUntraced(function* (chatId: ChatId, { name, ...input }: NewProcess) {
+        const { command, directory } = input;
+        const running = withoutSecrets(yield* runner.start(input), input);
         const process: TrackedProcess = {
           chatId,
           details: {

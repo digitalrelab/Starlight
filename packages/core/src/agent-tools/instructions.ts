@@ -22,7 +22,7 @@ const GIT_COMMANDS =
   "Before you run Git commands, get the repositories' full paths from git_status. Run each command inside its repository, and commit to each repository separately.";
 
 const SECRETS =
-  "Never ask the user to put a password, token, key or other secret in the chat or a file. Run commands that need one with run_with_secrets. If you don't have that tool, ask the user to start a new chat.";
+  "Never ask the user to put a password, token, key or other secret in the chat or a file. Run commands that need one with run_with_secrets if they finish by themselves, or with start_process and secretRequest if they keep running. If you can't do that with your tools, ask the user to start a new chat.";
 
 const PROCESSES =
   "Start servers, watchers and anything else that should keep running with start_process. Never leave them running another way, like with & or nohup: the user couldn't see or stop them. If you don't have that tool, ask the user to start a new chat.";

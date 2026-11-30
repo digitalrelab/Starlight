@@ -1,8 +1,10 @@
 import { spawn } from "node:child_process";
 import type { Readable } from "node:stream";
 import { setTimeout } from "node:timers/promises";
-import type { CommandLimits } from "@starlight/core";
+import type { CommandLimits, ShellCommand } from "@starlight/core";
+import { Effect, Record, Redacted } from "effect";
 import type { Environment } from "./command.ts";
+import { loginEnv } from "./executable.ts";
 
 const OUTPUT_LIMIT = 30_000;
 const CLOSE_TIMEOUT_MS = 2000;
@@ -11,18 +13,19 @@ export const NOT_STARTED = "The command couldn't start. Check that its folder ex
 
 export const inShell = (command: string) => ({ file: "/bin/zsh", args: ["-fc", command] });
 
-export const keepEnd = (...streams: ReadonlyArray<Readable>) => {
+export const commandEnv = (env: ShellCommand["env"]) =>
+  Effect.map(loginEnv, (login): Environment => ({ ...login, ...Record.map(env, Redacted.value) }));
+
+export const keepEnd = (stream: Readable) => {
   let text = "";
   let startCut = false;
-  for (const stream of streams) {
-    stream.setEncoding("utf8").on("data", (chunk: string) => {
-      text += chunk;
-      if (text.length <= OUTPUT_LIMIT) return;
-      text = text.slice(-OUTPUT_LIMIT);
-      startCut = true;
-    });
-  }
-  return () => ({ text, startCut, endCut: streams.some((stream) => !stream.readableEnded) });
+  stream.setEncoding("utf8").on("data", (chunk: string) => {
+    text += chunk;
+    if (text.length <= OUTPUT_LIMIT) return;
+    text = text.slice(-OUTPUT_LIMIT);
+    startCut = true;
+  });
+  return () => ({ text, startCut, endCut: !stream.readableEnded });
 };
 
 const failureOf = (code: number | null, signal: NodeJS.Signals | null) => {

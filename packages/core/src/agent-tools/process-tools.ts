@@ -1,8 +1,9 @@
 import { Effect, Schema } from "effect";
 import { Approvals } from "#agent-access/approvals.ts";
-import { CurrentActor } from "#ports.ts";
+import { CurrentActor, type ProcessCommand } from "#ports.ts";
 import { Processes, type ProcessSnapshot, type ProcessStatus } from "#processes.ts";
 import { Directory, directoryFor, refused, sectionOf } from "./command.ts";
+import { requestSecretEnv, SECRET_HANDLING, SecretRequest } from "./secret-request.ts";
 import { type AgentChat, phrase, plain, text, tool, ToolFailed } from "./tool.ts";
 
 const statusText = (status: ProcessStatus) => {
@@ -41,24 +42,39 @@ export const makeProcessTools = Effect.gen(function* () {
 
   const nameOf = (chat: AgentChat, id: string) => plain(processes.find(chat.id, id)?.name ?? "a process");
 
+  const approve = Effect.fnUntraced(function* (
+    chat: AgentChat,
+    command: Omit<ProcessCommand, "env">,
+    secretRequest: typeof SecretRequest.Type | undefined,
+    stepId: string | null,
+  ) {
+    if (secretRequest) return yield* requestSecretEnv(approvals, chat, command, secretRequest, stepId);
+    if (!(yield* approvals.request(chat.id, { _tag: "Command", ...command }, stepId))) return yield* refused;
+    return {};
+  });
+
   return [
     tool(
       "start_process",
-      "Start a command that keeps running, like a dev server or watcher. The user sees it beside the chat with its open ports and output, and can stop it there. It keeps running after your reply, until you or the user stops it, the chat is deleted or Starlight quits. Check get_processes first, so you don't start the same thing twice. If the user stopped it, only start it again if they ask. The command runs in zsh without the user's startup files or any input. Keep it in the foreground: when it exits, Starlight stops anything it left running.",
+      `Start a command that keeps running, like a dev server or watcher, even if it needs secrets. The user sees it beside the chat with its open ports and output, and can stop it there. It keeps running after your reply, until you or the user stops it, the chat is deleted or Starlight quits. Check get_processes first, so you don't start the same thing twice. If the user stopped it, only start it again if they ask. The command runs in zsh without the user's startup files or any input. Keep it in the foreground: when it exits, Starlight stops anything it left running. If it needs secrets, use secretRequest. ${SECRET_HANDLING}`,
       Schema.Struct({
         name: Schema.NonEmptyString.annotate({
           description: "A short name the user will recognize, like “Dev server”.",
         }),
-        command: Schema.NonEmptyString,
+        command: Schema.NonEmptyString.annotate({
+          description: "The command. Never put a secret here: read it from its environment variable.",
+        }),
         directory: Directory,
+        secretRequest: Schema.optionalKey(
+          SecretRequest.annotate({ description: "The secrets to ask the user for, if it needs any." }),
+        ),
       }),
       (_chat, { name }) => Effect.succeed(phrase("Start", plain(name))),
-      (chat, { name, command, ...input }, stepId) =>
+      (chat, { name, command, secretRequest, ...input }, stepId) =>
         Effect.gen(function* () {
           const directory = yield* directoryFor(chat, input.directory);
-          if (!(yield* approvals.request(chat.id, { _tag: "Command", command, directory }, stepId)))
-            return yield* refused;
-          const started = yield* processes.start(chat.id, { name, command, directory });
+          const env = yield* approve(chat, { command, directory }, secretRequest, stepId);
+          const started = yield* processes.start(chat.id, { name, command, directory, env });
           return text(reportOf(started), started.status._tag === "Failed");
         }),
       "Command",

@@ -820,7 +820,7 @@ export class CommandRunner extends Context.Service<
   { readonly run: (command: ShellCommand) => Effect.Effect<CommandResult, Error> }
 >()("@starlight/core/CommandRunner") {}
 
-export type ProcessCommand = Pick<ShellCommand, "command" | "directory">;
+export type ProcessCommand = Omit<ShellCommand, "timeout">;
 
 export interface RunningProcess {
   readonly pid: number;

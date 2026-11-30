@@ -3,9 +3,8 @@ import { stripVTControlCharacters } from "node:util";
 import { type ProcessCommand, ProcessRunner } from "@starlight/core";
 import { Effect, Layer } from "effect";
 import type { Environment } from "./command.ts";
-import { loginEnv } from "./executable.ts";
 import { findListeningPorts } from "./listening-ports.ts";
-import { inShell, keepEnd, NOT_STARTED, spawnGroup } from "./spawn-group.ts";
+import { commandEnv, inShell, keepEnd, NOT_STARTED, spawnGroup } from "./spawn-group.ts";
 import { EXIT_TIMEOUT_MS, POLL_INTERVAL_MS, signalGroup } from "./stop-process.ts";
 
 const STOP_GROUP_AT_EOF = `
@@ -19,14 +18,17 @@ done
 kill -s KILL -- "-$1" 2> /dev/null
 `;
 
+const MERGE_OUTPUT = 'exec /bin/zsh -fc "$0" 2>&1';
+
 const watch = (group: number) =>
   spawn("/bin/sh", ["-c", STOP_GROUP_AT_EOF, "sh", String(group)], {
     stdio: ["pipe", "ignore", "ignore"],
     detached: true,
   }).on("error", () => {});
 
-const start = ({ command, directory }: ProcessCommand, env: Environment) => {
-  const { child, ended } = spawnGroup({ ...inShell(command), directory, env });
+const start = ({ command, directory }: Omit<ProcessCommand, "env">, env: Environment) => {
+  const { file, args } = inShell(MERGE_OUTPUT);
+  const { child, ended } = spawnGroup({ file, args: [...args, command], directory, env });
   const { pid } = child;
   if (pid === undefined) throw new Error(NOT_STARTED);
   const watcher = watch(pid);
@@ -41,7 +43,8 @@ const start = ({ command, directory }: ProcessCommand, env: Environment) => {
       resolve();
     }),
   );
-  const readEnd = keepEnd(child.stdout, child.stderr);
+  child.stderr.resume();
+  const readEnd = keepEnd(child.stdout);
   const stop = () => void watcher.stdin.end();
   const settled = ended.then(async (failure) => {
     stop();
@@ -64,7 +67,7 @@ const start = ({ command, directory }: ProcessCommand, env: Environment) => {
 
 export const ProcessRunnerLive = Layer.succeed(ProcessRunner)({
   start: (command) =>
-    Effect.flatMap(Effect.interruptible(loginEnv), (env) =>
+    Effect.flatMap(Effect.interruptible(commandEnv(command.env)), (env) =>
       Effect.try({ try: () => start(command, env), catch: () => new Error(NOT_STARTED) }),
     ),
   ports: findListeningPorts,

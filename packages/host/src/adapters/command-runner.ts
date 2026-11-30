@@ -1,7 +1,6 @@
 import { type CommandLimits, CommandRunner } from "@starlight/core";
-import { Effect, Layer, Record, Redacted } from "effect";
-import { loginEnv } from "./executable.ts";
-import { inShell, keepEnd, NOT_STARTED, type Program, spawnGroup } from "./spawn-group.ts";
+import { Effect, Layer } from "effect";
+import { commandEnv, inShell, keepEnd, NOT_STARTED, type Program, spawnGroup } from "./spawn-group.ts";
 import { makeStop } from "./stop-process.ts";
 
 const TIMED_OUT = "The command didn't finish in time, so Starlight stopped it.";
@@ -26,12 +25,6 @@ export const runProcess = (options: Program & Pick<CommandLimits, "timeout">) =>
   );
 
 export const CommandRunnerLive = Layer.succeed(CommandRunner)({
-  run: ({ command, env, ...limits }) =>
-    Effect.flatMap(loginEnv, (login) =>
-      runProcess({
-        ...limits,
-        ...inShell(command),
-        env: { ...login, ...Record.map(env, Redacted.value) },
-      }),
-    ),
+  run: ({ command, env: secrets, ...limits }) =>
+    Effect.flatMap(commandEnv(secrets), (env) => runProcess({ ...limits, ...inShell(command), env })),
 });
