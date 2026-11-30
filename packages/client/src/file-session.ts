@@ -50,8 +50,9 @@ export const createFileSession = <T>(
   let saving = false;
   let timer: ReturnType<typeof setTimeout> | undefined;
   let saveBy: number | undefined;
+  let discarded = false;
 
-  const unsaved = () => edits !== settled;
+  const unsaved = () => !discarded && edits !== settled;
 
   const update = (next: Partial<Omit<FileSessionState<T>, "unsaved">>) => {
     state = { ...state, ...next, unsaved: unsaved() };
@@ -169,6 +170,10 @@ export const createFileSession = <T>(
       if (!target) return;
       const bytes = await load(target).catch(() => undefined);
       if (bytes && disk === target) adopt(target, bytes, true);
+    },
+    discard: () => {
+      discarded = true;
+      update({});
     },
   };
 };
