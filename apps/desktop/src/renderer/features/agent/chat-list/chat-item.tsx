@@ -12,6 +12,8 @@ import { providerAppearance } from "#renderer/features/providers/provider-appear
 import { useModelName } from "#renderer/features/providers/use-model-name.ts";
 import { windowFocus } from "#renderer/lib/window.ts";
 import { ChatGlyph } from "./chat-glyph.tsx";
+import { chatPlace } from "./chat-place.ts";
+import { RowDetail } from "./row-detail.tsx";
 import type { RowSelection } from "./row-selection.tsx";
 
 const PROVIDER_ICON_SIZE = 12;
@@ -20,11 +22,12 @@ interface Props {
   readonly chat: ChatSummary;
   readonly age?: string;
   readonly idleIcon?: IconProps["icon"];
+  readonly repositoryName?: string | undefined;
   readonly rowSelection?: RowSelection;
 }
 
-export const ChatItem = ({ chat, age, idleIcon, rowSelection }: Props) => {
-  const { id, title } = chat;
+export const ChatItem = ({ chat, age, idleIcon, repositoryName, rowSelection }: Props) => {
+  const { id, title, branch } = chat;
   const [renaming, setRenaming] = useState(false);
   const row = useRef<HTMLAnchorElement>(null);
   const open = useParams({ strict: false, select: ({ chatId }) => chatId === id });
@@ -33,11 +36,24 @@ export const ChatItem = ({ chat, age, idleIcon, rowSelection }: Props) => {
   const status = shownStatus(chat, viewed);
   const modelName = useModelName(chat);
 
-  const icon = <ChatGlyph status={status} drafted={drafted} idleIcon={idleIcon} />;
+  const glyph = <ChatGlyph status={status} drafted={drafted} idleIcon={idleIcon} />;
+  const provider = <Icon icon={providerAppearance(chat.provider).icon} size={PROVIDER_ICON_SIZE} />;
+  const detail =
+    repositoryName === undefined ? undefined : (
+      <RowDetail {...chatPlace(chat, repositoryName)}>
+        {glyph}
+        <span className="text-subtlest">{provider}</span>
+      </RowDetail>
+    );
+  const layout = {
+    icon: idleIcon ? glyph : undefined,
+    mark: idleIcon || detail ? undefined : glyph,
+    detail,
+  };
 
   if (renaming) {
     return (
-      <NavItem render={<div />} icon={icon} className="bg-neutral">
+      <NavItem render={<div />} {...layout} className="bg-neutral">
         <ChatNameField
           chat={chat}
           onEnd={() => setRenaming(false)}
@@ -56,16 +72,16 @@ export const ChatItem = ({ chat, age, idleIcon, rowSelection }: Props) => {
       menu={{ label: "Chat actions", items: rowSelection?.menuFor(items) ?? items }}
       selected={rowSelection?.selected}
       onClick={rowSelection?.onClick}
-      icon={icon}
+      {...layout}
       trailing={
         age ? (
           <span className="flex items-center gap-1">
-            <Icon icon={providerAppearance(chat.provider).icon} size={PROVIDER_ICON_SIZE} />
+            {detail ? null : provider}
             <span className="min-w-6">{age}</span>
           </span>
         ) : null
       }
-      title={modelName ? `${title}\n${modelName}` : title}
+      title={[title, branch, modelName].filter(Boolean).join("\n")}
     >
       {isUnseen(status) ? <strong className="font-semibold">{title}</strong> : title}
     </NavItem>

@@ -1,4 +1,5 @@
 import {
+  BRANCH_PREFIX,
   type EntryRef,
   isRemoteBase,
   mountNameOf,
@@ -25,7 +26,6 @@ import { Repositories } from "./repositories.ts";
 
 const ID_LENGTH = 8;
 const SLUG_LENGTH = 40;
-const BRANCH_PREFIX = "starlight/";
 const SETTINGS_BLOCKED =
   "Git needs your OK to use this repository’s settings. Review them in the bottom bar in Files, then try again.";
 

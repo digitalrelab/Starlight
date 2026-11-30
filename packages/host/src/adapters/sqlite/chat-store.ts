@@ -35,6 +35,8 @@ const ChatRow = Schema.Struct({
   updated_at: Schema.Number,
 });
 
+const ListedRow = Schema.Struct({ ...ChatRow.fields, branch: Schema.NullOr(Schema.String) });
+
 const MessageRow = Schema.Struct({
   id: Schema.String,
   role: ChatMessage.fields.role,
@@ -89,8 +91,12 @@ export const SqliteChatStoreLive = Layer.effect(ChatStore)(
 
     const list = SqlSchema.findAll({
       Request: Schema.Void,
-      Result: ChatRow,
-      execute: () => sql`SELECT * FROM chats ORDER BY created_at`,
+      Result: ListedRow,
+      execute: () => sql`
+        SELECT chats.*, worktrees.branch FROM chats
+        LEFT JOIN worktrees ON worktrees.project_id = chats.worktree_id
+        ORDER BY chats.created_at
+      `,
     });
 
     const findChat = SqlSchema.findOneOption({
@@ -158,7 +164,7 @@ export const SqliteChatStoreLive = Layer.effect(ChatStore)(
           Effect.orDie,
         ),
       list: list().pipe(
-        Effect.map((rows) => rows.map((row) => ({ ...toChat(row), status: row.status }))),
+        Effect.map((rows) => rows.map((row) => ({ ...toChat(row), status: row.status, branch: row.branch }))),
         Effect.orDie,
       ),
       find: (id) => findChat(id).pipe(Effect.map(Option.map(toStored)), Effect.orDie),
