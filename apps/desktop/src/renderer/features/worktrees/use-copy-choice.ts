@@ -1,7 +1,7 @@
 import type { WorktreeOptions } from "@starlight/client";
 import { type Store, useStore } from "@starlight/store";
 import { useQuery } from "@tanstack/react-query";
-import { type StartPlace, useStartPlace } from "#renderer/features/projects/start-place.ts";
+import { lastStartPlace, type StartPlace } from "#renderer/features/projects/start-place.ts";
 import { useStarlight } from "#renderer/lib/context.ts";
 import type { StartPick } from "./start-pick.ts";
 
@@ -12,18 +12,23 @@ export const useCopyChoice = (projectId: string, picked: Store<StartPick | null>
   const { queries, queryClient } = useStarlight();
   const query = queries.worktreeOptions(projectId);
   const { data: options } = useQuery(query);
-  const startPlace = useStartPlace(projectId);
+  const lastPlace = lastStartPlace(projectId);
+  const startPlace = useStore(lastPlace);
   const pick = useStore(picked);
   const preferred = pick?.place ?? startPlace;
   const placeFor = (current: WorktreeOptions | undefined) =>
     pick === null && current?._tag === "Unavailable" ? "project" : preferred;
+  const choose = (next: StartPick) => {
+    picked.set(next);
+    lastPlace.set(next.place);
+  };
 
   return {
     options,
     place: placeFor(options),
     base: pick?.base ?? (options?._tag === "Ready" ? options.recommended : null),
-    setPlace: (place: StartPlace) => picked.set({ place, base: pick?.base ?? null }),
-    setBase: (base: string) => picked.set({ place: "copy", base }),
+    setPlace: (place: StartPlace) => choose({ place, base: pick?.base ?? null }),
+    setBase: (base: string) => choose({ place: "copy", base }),
     resolveBase: async () => {
       if (preferred === "project") return null;
       const current = await queryClient.fetchQuery({ ...query, staleTime: 0 });
