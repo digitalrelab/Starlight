@@ -5,7 +5,6 @@ import { type CommandOutput, type CommandResult, CommandRunner } from "#ports.ts
 import { hideSecrets } from "./hide-secrets.ts";
 import { text, tool, ToolFailed } from "./tool.ts";
 
-export const RUN_WITH_SECRETS = "run_with_secrets";
 const TIMEOUT = "10 minutes";
 
 const Secret = Schema.Struct({
@@ -43,7 +42,7 @@ export const makeSecretTools = Effect.gen(function* () {
 
   return [
     tool(
-      RUN_WITH_SECRETS,
+      "run_with_secrets",
       `Run one command that needs secrets, like passwords, tokens or keys. Starlight asks the user for them, gives them only to this command as environment variables, and hides them in its output. They aren't kept, so put steps that need the same secrets in one command. Don't print, encode or save the secrets unless the user asked you to. The command runs in zsh without the user's startup files or any input, and has ${TIMEOUT} to finish. Anything it leaves running is stopped.`,
       Schema.Struct({
         command: Schema.NonEmptyString.annotate({
@@ -74,17 +73,20 @@ export const makeSecretTools = Effect.gen(function* () {
             stepId,
           );
           if (Option.isNone(granted)) return yield* new ToolFailed({ message: "This wasn't allowed." });
-          const result = yield* commands.run({
-            command,
-            directory,
-            env: Object.fromEntries(
-              Arr.zip(
-                secrets.map(({ name }) => name),
-                granted.value,
+          chat.record.noteChange();
+          const result = yield* commands
+            .run({
+              command,
+              directory,
+              env: Object.fromEntries(
+                Arr.zip(
+                  secrets.map(({ name }) => name),
+                  granted.value,
+                ),
               ),
-            ),
-            timeout: TIMEOUT,
-          });
+              timeout: TIMEOUT,
+            })
+            .pipe(Effect.ensuring(Effect.sync(chat.record.noteChange)));
           return text(reportOf(result, granted.value.map(Redacted.value)), result.failure !== null);
         }),
       "Command",

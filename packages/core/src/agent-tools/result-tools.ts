@@ -1,7 +1,7 @@
 import { entryName, type EntryRef, fileKindOf, type ResultCheck, ResultIcon } from "@starlight/contracts";
 import { Effect, Schema } from "effect";
 import { Projects } from "#projects.ts";
-import type { RecordedCommand } from "#turn-record.ts";
+import type { RecordedCommand, TurnRecord } from "#turn-record.ts";
 import { phrase, refOfLink, text, tool, ToolFailed } from "./tool.ts";
 
 const OUTPUT_LIMIT = 4000;
@@ -46,6 +46,54 @@ const tail = (output: string) => {
   const trimmed = output.trim();
   return trimmed.length > OUTPUT_LIMIT ? `…${trimmed.slice(1 - OUTPUT_LIMIT)}` : trimmed;
 };
+
+const prove = Effect.fnUntraced(function* (
+  record: TurnRecord,
+  checks: ReadonlyArray<Pick<ResultCheck, "summary" | "command"> & { readonly explanation: string }>,
+) {
+  const recorded = record.commandsSinceChange();
+  const proven: Array<ResultCheck> = [];
+  let checkedFrom = Infinity;
+  for (const { summary, explanation, command } of checks) {
+    const run = recorded.findLast((candidate) => candidate.command === command.trim());
+    if (!run) {
+      return yield* new ToolFailed({
+        message: `Starlight didn't record this command since your last change: ${command}\n\n${
+          recorded.length === 0
+            ? "Run your checks, then share the result again."
+            : `Use one of these exactly as written, or run your check again:\n${listed(recorded)}`
+        }`,
+      });
+    }
+    if (run.output === null) {
+      return yield* new ToolFailed({
+        message: `This command is running in the background, so it can't be a check. Run it normally: ${command}`,
+      });
+    }
+    if (proven.some((check) => check.command === run.command)) {
+      return yield* new ToolFailed({
+        message: `More than one check uses this command. Combine them into one check, or run a different command for each: ${command}`,
+      });
+    }
+    checkedFrom = Math.min(checkedFrom, run.started);
+    proven.push({
+      summary,
+      explanation,
+      command: run.command,
+      output: tail(run.output),
+      outcome: run.failed ? "failed" : "passed",
+    });
+  }
+  const later = record
+    .commandsFinishedAfter(checkedFrom)
+    .filter(({ command }) => !proven.some((check) => check.command === command));
+  if (later.length > 0) {
+    return yield* new ToolFailed({
+      message: `These commands finished after your checks started, so they may have changed something:\n${listed(later)}\n\nRun your checks again, then share the result without running anything else.`,
+    });
+  }
+  return proven;
+});
 
 export const makeResultTools = Effect.gen(function* () {
   const projects = yield* Projects;
@@ -108,7 +156,7 @@ export const makeResultTools = Effect.gen(function* () {
             ),
             command: Schema.NonEmptyString.annotate({
               description:
-                "The exact command you ran for this check, after your last change. Don't run it in the background.",
+                "The exact command you ran for this check, after your last change. Each check needs a different command. Don't run it in the background.",
             }),
           }),
         ).annotate({
@@ -143,47 +191,11 @@ export const makeResultTools = Effect.gen(function* () {
         Effect.gen(function* () {
           if (stepId === null)
             return yield* new ToolFailed({ message: "Results can't be shared right now." });
-          const recorded = record.commandsSinceChange();
-          const proven: Array<ResultCheck> = [];
-          let checkedFrom = Infinity;
-          for (const { summary, explanation, command } of checks) {
-            const run = recorded.findLast((candidate) => candidate.command === command.trim());
-            if (!run) {
-              return yield* new ToolFailed({
-                message: `Starlight didn't record this command since your last change: ${command}\n\n${
-                  recorded.length === 0
-                    ? "Run your checks, then share the result again."
-                    : `Use one of these exactly as written, or run your check again:\n${listed(recorded)}`
-                }`,
-              });
-            }
-            if (run.output === null) {
-              return yield* new ToolFailed({
-                message: `This command is running in the background, so it can't be a check. Run it normally: ${command}`,
-              });
-            }
-            checkedFrom = Math.min(checkedFrom, run.started);
-            proven.push({
-              summary,
-              explanation,
-              command: run.command,
-              output: tail(run.output),
-              outcome: run.failed ? "failed" : "passed",
-            });
-          }
-          const later = recorded.filter(
-            ({ command, finished }) =>
-              finished > checkedFrom && !proven.some((check) => check.command === command),
-          );
-          if (later.length > 0) {
-            return yield* new ToolFailed({
-              message: `These commands finished after your checks started, so they may have changed something:\n${listed(later)}\n\nRun your checks again, then share the result without running anything else.`,
-            });
-          }
           const fileOf = (link: string, isExpected: (ref: EntryRef) => boolean, expected: string) =>
             refOfLink(link, (path) => projects.resolvePath(workingProjectId, path)).pipe(
               Effect.filterOrFail(isExpected, () => new ToolFailed({ message: `Not ${expected}: ${link}` })),
             );
+          const proven = yield* prove(record, checks);
           record.share(stepId, {
             ...result,
             ...(page !== undefined && { page: yield* fileOf(page, isPage, "an HTML file") }),

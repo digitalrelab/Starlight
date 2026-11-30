@@ -100,13 +100,16 @@ interface ReplyProps extends ReplyRenderers {
 
 const Reply = ({ id, parts, pending, onAnswer, ...renderers }: ReplyProps) => {
   const showsThinking = useStore(thinking) === "show";
+  const result = parts.findLast(isResult);
   const shown = parts.filter(
-    (part) => (showsThinking || part._tag !== "Thinking") && !isRejectedResult(part),
+    (part) =>
+      (showsThinking || part._tag !== "Thinking") &&
+      !isRejectedResult(part) &&
+      (!isResult(part) || part === result),
   );
   const blocks = blocksOf(shown);
   const anyRunning = shown.some(isRunning);
-  const showsResult = !pending && blocks.some((block) => block._tag === "Result");
-  const folded = showsResult ? workIn(blocks) : [];
+  const folded = result && !pending ? workIn(blocks) : [];
   const render = (block: Block) => {
     const active = pending && block === blocks.at(-1);
     switch (block._tag) {
