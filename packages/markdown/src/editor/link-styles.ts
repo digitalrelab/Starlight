@@ -1,5 +1,5 @@
 import { syntaxTree } from "@codemirror/language";
-import type { Range } from "@codemirror/state";
+import type { EditorState, Range } from "@codemirror/state";
 import { Decoration, type EditorView } from "@codemirror/view";
 import type { SyntaxNodeRef } from "@lezer/common";
 import { linkPartsOf, referenceKey } from "@starlight/markdown-syntax";
@@ -10,23 +10,29 @@ const text = Decoration.mark({ class: "md-link-text" });
 const target = Decoration.mark({ class: "md-link-target" });
 const literal = Decoration.mark({ class: "md-literal" });
 
+const bracketStyles = (state: EditorState, { from, to, node }: SyntaxNodeRef) => {
+  const parts = linkPartsOf(node);
+  if (!parts) return [];
+  const { destination, reference } = parts;
+  return destination || isDefined(state, referenceKey(state.sliceDoc(reference.from, reference.to)))
+    ? [text.range(from, parts.to), target.range(parts.to, to)]
+    : [literal.range(from, parts.from), literal.range(parts.to, to)];
+};
+
 const decorate = (view: EditorView) => {
   const { state } = view;
-  const stylesOf = (found: SyntaxNodeRef): ReadonlyArray<Range<Decoration>> => {
-    const { name, from, to } = found;
-    if (name === "LinkReference") return [target.range(from, to)];
-    const parts = name === "Link" || name === "Image" ? linkPartsOf(found.node) : undefined;
-    if (!parts) return [];
-    return parts.destination ||
-      isDefined(state, referenceKey(state.sliceDoc(parts.reference.from, parts.reference.to)))
-      ? [text.range(from, parts.to), target.range(parts.to, to)]
-      : [literal.range(from, parts.from), literal.range(parts.to, to)];
-  };
-
   const styles: Array<Range<Decoration>> = [];
-  const tree = syntaxTree(state);
-  for (const { from, to } of view.visibleRanges)
-    tree.iterate({ from, to, enter: (found) => void styles.push(...stylesOf(found)) });
+  const enter = (found: SyntaxNodeRef) => {
+    switch (found.name) {
+      case "Link":
+      case "Image":
+        styles.push(...bracketStyles(state, found));
+        break;
+      case "LinkReference":
+        styles.push(target.range(found.from, found.to));
+    }
+  };
+  for (const { from, to } of view.visibleRanges) syntaxTree(state).iterate({ from, to, enter });
   return Decoration.set(styles, true);
 };
 
