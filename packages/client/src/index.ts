@@ -13,6 +13,7 @@ export type {
   ChatQueue,
   ChatStatus,
   ChatSummary,
+  CliId,
   CliStatus,
   Condition,
   CreatableKind,
@@ -74,7 +75,6 @@ export type {
 export {
   baseName,
   ClaudeCodeProvider,
-  CliId,
   CodexProvider,
   DEFAULT_IGNORE_PATTERNS,
   imageLabel,

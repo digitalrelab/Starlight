@@ -5,10 +5,10 @@ import {
   HardDriveIcon,
   PaintBoardIcon,
   Plug01Icon,
-  PlugSocketIcon,
   RefreshDotIcon,
 } from "@hugeicons-pro/core-stroke-rounded";
 import { linkOptions } from "@tanstack/react-router";
+import { CloudflareIcon, GitIcon } from "./brand-icons.ts";
 
 export const SETTINGS_SECTIONS = [
   {
@@ -29,9 +29,10 @@ export const SETTINGS_SECTIONS = [
     ],
   },
   {
-    title: "Tools",
+    title: "Development",
     pages: [
-      { label: "Connections", icon: PlugSocketIcon, link: linkOptions({ to: "/settings/connections" }) },
+      { label: "Git", icon: GitIcon, link: linkOptions({ to: "/settings/git" }) },
+      { label: "Cloudflare", icon: CloudflareIcon, link: linkOptions({ to: "/settings/cloudflare" }) },
     ],
   },
 ] as const;

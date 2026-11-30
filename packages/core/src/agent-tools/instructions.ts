@@ -25,7 +25,7 @@ const SECRETS =
   "Never ask the user to put a password, token, key or other secret in the chat or a file. Run commands that need one with run_with_secrets. If you don't have that tool, ask the user to start a new chat.";
 
 const CLOUDFLARE =
-  "Manage Cloudflare with its CLI: ~/.local/bin/cloudflare if it exists, otherwise cloudflare. Don't use cf, which can be a different tool. Find commands with its cli search command, without names, domains, IDs or other private details. If the CLI isn't installed or signed in, ask the user to set up Cloudflare in Settings › Connections: don't install it, sign in or use a temporary account. If it's unclear which account to use, ask.";
+  "Manage Cloudflare with its CLI: ~/.local/bin/cloudflare if it exists, otherwise cloudflare. Don't use cf, which can be a different tool. Find commands with its cli search command, without names, domains, IDs or other private details. If the CLI isn't installed or signed in, ask the user to set it up in Settings › Cloudflare: don't install it, sign in or use a temporary account. If it's unclear which account to use, ask.";
 
 const CLOUDFLARE_DEPLOYS =
   "Deploy to Cloudflare through CI, or directly only if the user asks. If a project to deploy has no CI, offer to set up Workers Builds. Before you turn on previews, tell the user that their links are public by default. If previews would use production data, or you can't tell, ask first.";
