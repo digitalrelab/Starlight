@@ -113,11 +113,10 @@ export const Composer = ({
       });
     lastAdded.current = added;
     startAdding(async () => void (await added));
-    return added;
+    editor.current?.insertLater(added);
   };
 
-  const insertImages = (files: ReadonlyArray<File>) => editor.current?.insertLater(addImages(files));
-  const dropping = useFileDrop(form, insertImages);
+  const draggedOver = useFileDrop(form, addImages);
 
   const follow = (url: string) => {
     const imageId = imageReferenceKeyOf(url);
@@ -138,7 +137,7 @@ export const Composer = ({
         ref={form}
         className={cn(
           "relative flex flex-col gap-2 rounded-xl border bg-surface-raised p-4 shadow-xs",
-          dropping ? "border-selected ring-1 ring-selected" : "border-default",
+          draggedOver ? "border-selected ring-1 ring-selected" : "border-default",
         )}
         onSubmit={(event) => {
           event.preventDefault();
@@ -169,7 +168,7 @@ export const Composer = ({
         {mentions.element}
         {references.element}
         <div className="flex items-center justify-end gap-1">
-          <AttachImages className="mr-auto -ml-1" onAttach={insertImages} />
+          <AttachImages className="mr-auto -ml-1" onAttach={addImages} />
           {actions}
           {onStop ? (
             <IconButton

@@ -1,7 +1,7 @@
 import { Annotation } from "@codemirror/state";
 import { type EditorView, ViewPlugin, type ViewUpdate } from "@codemirror/view";
 
-const NEEDS_SPACE_AFTER = /[^\s([{"'“‘]/;
+const OPENING = /(?:^|[\s([{“‘])["']?$/;
 
 const insertedLater = Annotation.define<boolean>();
 
@@ -18,7 +18,7 @@ class PendingInserts {
     if (!this.#pending.delete(pending) || ready === "") return;
     const { at } = pending;
     const { state } = view;
-    const lead = NEEDS_SPACE_AFTER.test(state.sliceDoc(at - 1, at)) ? " " : "";
+    const lead = OPENING.test(state.sliceDoc(state.doc.lineAt(at).from, at)) ? "" : " ";
     const spaced = state.sliceDoc(at, at + 1) === " ";
     const insert = state.toText(`${lead}${ready}${spaced ? "" : " "}`);
     view.dispatch({
