@@ -1,6 +1,6 @@
 import { Schema } from "effect";
 import { AgentActionKind, Approval } from "./access.ts";
-import { AgentProviderId, ModelId } from "./agent.ts";
+import { AgentProviderId, ModelChoice, ModelId } from "./agent.ts";
 import { SourceError, SourceUnavailable } from "./errors.ts";
 import { EntryRef, FileId, ProjectId } from "./ids.ts";
 
@@ -20,12 +20,11 @@ export const Chat = Schema.Struct({
 });
 export type Chat = typeof Chat.Type;
 
-export const ChatTitleSource = Schema.Union([
-  Schema.TaggedStruct("Automatic", {}),
-  Schema.TaggedStruct("Model", { provider: AgentProviderId, model: ModelId }),
-  Schema.TaggedStruct("FirstMessage", {}),
-]);
-export type ChatTitleSource = typeof ChatTitleSource.Type;
+export const ChatNaming = Schema.Struct({
+  enabled: Schema.Boolean,
+  model: Schema.NullOr(ModelChoice),
+});
+export type ChatNaming = typeof ChatNaming.Type;
 
 export const copyIdOf = ({ projectId, workingProjectId }: Chat) =>
   workingProjectId === projectId ? null : workingProjectId;

@@ -20,7 +20,7 @@ import {
   ChatPrompt,
   ChatPromptError,
   ChatSummary,
-  ChatTitleSource,
+  ChatNaming,
   Hunk,
   ModelUnavailable,
   RemovedChats,
@@ -321,11 +321,11 @@ export class HostRpcs extends RpcGroup.make(
   Rpc.make("SetAgentAccess", {
     payload: { access: AgentAccess },
   }),
-  Rpc.make("GetChatTitleSource", {
-    success: ChatTitleSource,
+  Rpc.make("GetChatNaming", {
+    success: ChatNaming,
   }),
-  Rpc.make("SetChatTitleSource", {
-    payload: { source: ChatTitleSource },
+  Rpc.make("SetChatNaming", {
+    payload: { naming: ChatNaming },
   }),
   Rpc.make("AnswerApproval", {
     payload: { chatId: ChatId, approvalId: Schema.String, answer: ApprovalAnswer },

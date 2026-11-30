@@ -6,7 +6,7 @@ import {
   type ChatEvent,
   type ChatId,
   type ChatPrompt,
-  type ChatTitleSource,
+  type ChatNaming,
   type CreatableKind,
   type EntryChange,
   type EntryIdentity,
@@ -235,8 +235,8 @@ export const createClient = (ports: PortSources) => {
         host((c) => c.StartChat({ projectId: id(projectId), prompt, model, base })),
       access: () => host((c) => c.GetAgentAccess()),
       setAccess: (access: AgentAccess) => host((c) => c.SetAgentAccess({ access })),
-      titleSource: () => host((c) => c.GetChatTitleSource()),
-      setTitleSource: (source: ChatTitleSource) => host((c) => c.SetChatTitleSource({ source })),
+      naming: () => host((c) => c.GetChatNaming()),
+      setNaming: (naming: ChatNaming) => host((c) => c.SetChatNaming({ naming })),
       answerApproval: (chatId: string, approvalId: string, answer: ApprovalAnswer) =>
         host((c) => c.AnswerApproval({ chatId: chat(chatId), approvalId, answer })),
       provideSecrets: (chatId: string, approvalId: string, secrets: ReadonlyArray<string>) =>

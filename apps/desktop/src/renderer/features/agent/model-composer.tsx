@@ -28,7 +28,7 @@ export const ModelComposer = ({ projectId, chat, actions, onSubmit, ...composer 
       actions={
         <>
           {actions}
-          <ModelPicker providers={providers} choice={choice} onChoose={choose} />
+          <ModelPicker providers={providers} choice={choice} onChoose={choose} favoriteShortcuts />
         </>
       }
       onSubmit={(prompt, steer) => onSubmit(prompt, choice, steer)}

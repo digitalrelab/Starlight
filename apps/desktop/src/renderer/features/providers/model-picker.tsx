@@ -3,6 +3,7 @@ import {
   ArrowDown01Icon,
   ArrowRight01Icon,
   Search01Icon,
+  SparklesIcon,
   Tick02Icon,
 } from "@hugeicons-pro/core-stroke-rounded";
 import type { AgentEffort, AgentModel, AgentProvider, ModelChoice } from "@starlight/client";
@@ -17,20 +18,25 @@ import {
   ScrollArea,
   useShortcuts,
 } from "@starlight/ui";
-import { type ReactNode, useRef, useState } from "react";
+import { type ReactElement, type ReactNode, useRef, useState } from "react";
 import { StarButton } from "#renderer/features/favorites/star.tsx";
 import { type Favorite, sameModel, useFavoriteModels } from "./favorite-models.ts";
 import { providerAppearance } from "./provider-appearance.ts";
 
+const AUTOMATIC = "Automatic";
 const FAVORITES = "favorites";
 const SHORTCUT_SLOTS = 9;
+const DEFAULT_TRIGGER = <button type="button" className={pickerTrigger} />;
 
 const slotShortcut = (slot: number) => ["Meta", String(slot)];
 
 interface Props {
   readonly providers: ReadonlyArray<AgentProvider>;
-  readonly choice: ModelChoice;
+  readonly choice: ModelChoice | null;
   readonly onChoose: (choice: ModelChoice) => void;
+  readonly onChooseAutomatic?: () => void;
+  readonly favoriteShortcuts?: boolean;
+  readonly trigger?: ReactElement;
 }
 
 interface Entry {
@@ -109,9 +115,16 @@ const entryOf = (provider: AgentProvider, model: AgentModel, effortId: string | 
   };
 };
 
-export const ModelPicker = ({ providers, choice, onChoose }: Props) => {
+export const ModelPicker = ({
+  providers,
+  choice,
+  onChoose,
+  onChooseAutomatic,
+  favoriteShortcuts = false,
+  trigger = DEFAULT_TRIGGER,
+}: Props) => {
   const { favorites, isFavorite, toggle } = useFavoriteModels();
-  const [browsing, setBrowsing] = useState<string>(choice.provider);
+  const [browsing, setBrowsing] = useState<string>(FAVORITES);
   const [search, setSearch] = useState("");
   const searchInput = useRef<HTMLInputElement>(null);
   const [showLegacy, setShowLegacy] = useState(false);
@@ -125,21 +138,24 @@ export const ModelPicker = ({ providers, choice, onChoose }: Props) => {
     });
 
   const starred = resolve(favorites);
-  const slotOf = (entry: Entry) => starred.findIndex(({ choice }) => sameModel(choice, entry.choice)) + 1;
+  const withShortcuts = favoriteShortcuts ? starred.slice(0, SHORTCUT_SLOTS) : [];
+  const slotOf = (entry: Entry) =>
+    withShortcuts.findIndex(({ choice }) => sameModel(choice, entry.choice)) + 1;
 
   useShortcuts(
-    starred.slice(0, SHORTCUT_SLOTS).map((favorite, index) => ({
+    withShortcuts.map((favorite, index) => ({
       shortcut: slotShortcut(index + 1),
       run: () => onChoose(favorite.choice),
     })),
   );
 
-  const provider = providers.find(({ id }) => id === choice.provider);
-  const model = provider?.models.find(({ id }) => id === choice.model);
-  if (!provider || !model) return null;
+  const provider = providers.find(({ id }) => id === choice?.provider);
+  const model = provider?.models.find(({ id }) => id === choice?.model);
+  const initial = provider ?? providers[0];
+  if (!initial) return null;
 
-  const effort = model.efforts.find(({ id }) => id === choice.effort) ?? null;
-  const shown = providers.find(({ id }) => id === browsing) ?? provider;
+  const effort = model?.efforts.find(({ id }) => id === choice?.effort);
+  const shown = providers.find(({ id }) => id === browsing) ?? initial;
   const query = search.trim().toLowerCase();
   const matches = ({ name }: AgentModel) => name.toLowerCase().includes(query);
   const listed = shown.models.filter(
@@ -165,15 +181,15 @@ export const ModelPicker = ({ providers, choice, onChoose }: Props) => {
     <Popover
       onOpenChange={(open) => {
         if (!open) return;
-        setBrowsing(starred.length > 0 ? FAVORITES : choice.provider);
+        setBrowsing(starred.length > 0 ? FAVORITES : initial.id);
         setKept(favorites);
         setSearch("");
         setShowLegacy(false);
       }}
     >
-      <PopoverTrigger className={pickerTrigger}>
-        <Mark provider={provider.id} size={14} />
-        <span>{model.name}</span>
+      <PopoverTrigger render={trigger}>
+        {choice ? <Mark provider={choice.provider} size={14} /> : <Icon icon={SparklesIcon} size={14} />}
+        <span>{choice ? (model?.name ?? choice.model) : AUTOMATIC}</span>
         {effort ? <span className="text-subtlest">{effort.label}</span> : null}
         <Icon icon={ArrowDown01Icon} size={14} className="text-subtlest" />
       </PopoverTrigger>
@@ -207,7 +223,7 @@ export const ModelPicker = ({ providers, choice, onChoose }: Props) => {
             </RailButton>
           ))}
         </nav>
-        <div className="flex min-w-0 flex-1 flex-col border-r border-default">
+        <div className="flex min-w-0 flex-1 flex-col">
           <label className="flex items-center gap-2 border-b border-default px-3 py-2.5 text-subtlest">
             <Icon icon={Search01Icon} size={14} />
             <input
@@ -220,6 +236,12 @@ export const ModelPicker = ({ providers, choice, onChoose }: Props) => {
             />
           </label>
           <ScrollArea className="flex-1" contentClassName="flex flex-col gap-0.5 p-1.5">
+            {onChooseAutomatic && query === "" ? (
+              <Row selected={choice === null} onClick={onChooseAutomatic}>
+                <Icon icon={SparklesIcon} size={16} className="shrink-0" />
+                <span>{AUTOMATIC}</span>
+              </Row>
+            ) : null}
             {browsing === FAVORITES ? (
               <>
                 {favoritesShown.map((entry) => {
@@ -228,7 +250,7 @@ export const ModelPicker = ({ providers, choice, onChoose }: Props) => {
                     <Row
                       key={`${entry.choice.provider}/${entry.choice.model}`}
                       selected={
-                        entry.choice.provider === choice.provider &&
+                        entry.choice.provider === choice?.provider &&
                         entry.choice.model === choice.model &&
                         entry.choice.effort === choice.effort
                       }
@@ -236,7 +258,7 @@ export const ModelPicker = ({ providers, choice, onChoose }: Props) => {
                       trailing={
                         <>
                           {star(entry)}
-                          {slot > 0 && slot <= SHORTCUT_SLOTS ? <Kbd shortcut={slotShortcut(slot)} /> : null}
+                          {slot > 0 ? <Kbd shortcut={slotShortcut(slot)} /> : null}
                         </>
                       }
                     >
@@ -257,11 +279,11 @@ export const ModelPicker = ({ providers, choice, onChoose }: Props) => {
             ) : (
               <>
                 {listed.map((candidate) => {
-                  const entry = entryOf(shown, candidate, choice.effort);
+                  const entry = entryOf(shown, candidate, choice?.effort ?? null);
                   return (
                     <Row
                       key={candidate.id}
-                      selected={shown.id === provider.id && candidate.id === model.id}
+                      selected={shown.id === provider?.id && candidate.id === model?.id}
                       onClick={() => onChoose(entry.choice)}
                       trailing={star(entry)}
                       className={cn(candidate.legacy && "text-subtlest")}
@@ -293,23 +315,25 @@ export const ModelPicker = ({ providers, choice, onChoose }: Props) => {
             )}
           </ScrollArea>
         </div>
-        <div className="flex w-44 shrink-0 flex-col">
-          <div className="flex items-baseline justify-between gap-2 border-b border-default px-3 py-2.5">
-            <span className="text-subtle">Reasoning</span>
-            <span className="truncate text-sm text-subtlest">{model.name}</span>
+        {choice && model ? (
+          <div className="flex w-44 shrink-0 flex-col border-l border-default">
+            <div className="flex items-baseline justify-between gap-2 border-b border-default px-3 py-2.5">
+              <span className="text-subtle">Reasoning</span>
+              <span className="truncate text-sm text-subtlest">{model.name}</span>
+            </div>
+            <ScrollArea className="flex-1" contentClassName="flex flex-col gap-0.5 p-1.5">
+              {[null, ...model.efforts].map((level) => (
+                <Row
+                  key={level?.id ?? ""}
+                  selected={choice.effort === (level?.id ?? null)}
+                  onClick={() => onChoose({ ...choice, effort: level?.id ?? null })}
+                >
+                  {level?.label ?? "Default"}
+                </Row>
+              ))}
+            </ScrollArea>
           </div>
-          <ScrollArea className="flex-1" contentClassName="flex flex-col gap-0.5 p-1.5">
-            {[null, ...model.efforts].map((level) => (
-              <Row
-                key={level?.id ?? ""}
-                selected={choice.effort === (level?.id ?? null)}
-                onClick={() => onChoose({ ...choice, effort: level?.id ?? null })}
-              >
-                {level?.label ?? "Default"}
-              </Row>
-            ))}
-          </ScrollArea>
-        </div>
+        ) : null}
       </PopoverContent>
     </Popover>
   );

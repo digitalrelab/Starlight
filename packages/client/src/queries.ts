@@ -165,8 +165,7 @@ const createQueries = (client: StarlightClient) => ({
 
   agentAccess: () => queryOptions({ queryKey: ["agentAccess"], queryFn: () => client.chats.access() }),
 
-  chatTitleSource: () =>
-    queryOptions({ queryKey: ["chatTitleSource"], queryFn: () => client.chats.titleSource() }),
+  chatNaming: () => queryOptions({ queryKey: ["chatNaming"], queryFn: () => client.chats.naming() }),
 
   ignorePatterns: () =>
     queryOptions({ queryKey: ["ignorePatterns"], queryFn: () => client.entries.ignorePatterns() }),
@@ -427,8 +426,7 @@ const createMutations = (client: StarlightClient, queryClient: QueryClient, quer
 
   setAgentAccess: () => settingMutation(queryClient, queries.agentAccess(), client.chats.setAccess),
 
-  setChatTitleSource: () =>
-    settingMutation(queryClient, queries.chatTitleSource(), client.chats.setTitleSource),
+  setChatNaming: () => settingMutation(queryClient, queries.chatNaming(), client.chats.setNaming),
 
   answerApproval: (chatId: string) =>
     mutationOptions({

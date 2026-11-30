@@ -9,7 +9,7 @@ import type {
   AgentUsage,
   ChatMessage,
   ChatSummary,
-  ChatTitleSource,
+  ChatNaming,
   SettledChatStatus,
   StepTitle,
   Chat,
@@ -676,10 +676,9 @@ export class AgentAccessStore extends Context.Service<AgentAccessStore, SettingS
   "@starlight/core/AgentAccessStore",
 ) {}
 
-export class ChatTitleSourceStore extends Context.Service<
-  ChatTitleSourceStore,
-  SettingStore<ChatTitleSource>
->()("@starlight/core/ChatTitleSourceStore") {}
+export class ChatNamingStore extends Context.Service<ChatNamingStore, SettingStore<ChatNaming>>()(
+  "@starlight/core/ChatNamingStore",
+) {}
 
 export type ReadyChat = Chat & { readonly workingProjectId: ProjectId };
 

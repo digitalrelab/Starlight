@@ -1,12 +1,12 @@
 import {
   type ChatPrompt,
-  type ChatTitleSource,
+  type ChatNaming,
   type ModelChoice,
   promptTitle,
   withoutLinks,
 } from "@starlight/contracts";
 import { Context, Effect, Layer, Option, Schema, SynchronizedRef } from "effect";
-import { AgentProviderDrivers, AuditLog, ChatTitleSourceStore, CurrentActor } from "./ports.ts";
+import { AgentProviderDrivers, AuditLog, ChatNamingStore, CurrentActor } from "./ports.ts";
 import { shorten } from "./shorten.ts";
 
 const TITLE_LENGTH = 80;
@@ -29,10 +29,10 @@ export const firstMessageTitle = ({ text, images }: ChatPrompt) =>
 export class ChatTitles extends Context.Service<
   ChatTitles,
   {
-    readonly source: Effect.Effect<ChatTitleSource>;
-    readonly setSource: (source: ChatTitleSource) => Effect.Effect<void, never, CurrentActor>;
+    readonly naming: Effect.Effect<ChatNaming>;
+    readonly setNaming: (naming: ChatNaming) => Effect.Effect<void, never, CurrentActor>;
     readonly suggest: (
-      source: Exclude<ChatTitleSource, { readonly _tag: "FirstMessage" }>,
+      chosen: ModelChoice | null,
       text: string,
       chatModel: ModelChoice,
     ) => Effect.Effect<Option.Option<ChatNames>>;
@@ -40,36 +40,33 @@ export class ChatTitles extends Context.Service<
 >()("@starlight/core/ChatTitles") {
   static readonly layer = Layer.effect(ChatTitles)(
     Effect.gen(function* () {
-      const store = yield* ChatTitleSourceStore;
+      const store = yield* ChatNamingStore;
       const drivers = yield* AgentProviderDrivers;
       const audit = yield* AuditLog;
       const current = yield* SynchronizedRef.make(
-        Option.getOrElse(yield* store.load, (): ChatTitleSource => ({ _tag: "Automatic" })),
+        Option.getOrElse(yield* store.load, (): ChatNaming => ({ enabled: true, model: null })),
       );
 
       return ChatTitles.of({
-        source: SynchronizedRef.get(current),
-        setSource: Effect.fn("ChatTitles.setSource")(function* (next) {
+        naming: SynchronizedRef.get(current),
+        setNaming: Effect.fn("ChatTitles.setNaming")(function* (next) {
           yield* SynchronizedRef.updateEffect(current, () => Effect.as(store.save(next), next));
           yield* audit.record({
             actor: yield* CurrentActor,
-            action: "SetChatTitleSource",
+            action: "SetChatNaming",
             target: JSON.stringify(next),
           });
         }, Effect.uninterruptible),
         suggest: Effect.fn("ChatTitles.suggest")(
-          function* (source, text, chatModel) {
-            const wanted = source._tag === "Model" ? source : chatModel;
+          function* (chosen, text, chatModel) {
+            const wanted = chosen ?? chatModel;
             const driver = yield* Effect.fromNullishOr(drivers.get(wanted.provider));
             const models = yield* driver.models;
-            const light =
-              source._tag === "Automatic"
-                ? models.find((each) => !each.legacy && driver.isLight(each))
-                : undefined;
+            const light = chosen ? undefined : models.find((each) => !each.legacy && driver.isLight(each));
             const model = yield* Effect.fromNullishOr(light ?? models.find(({ id }) => id === wanted.model));
             const generated = yield* driver.generate({
               model: model.id,
-              effort: model.efforts[0]?.id ?? null,
+              effort: chosen?.effort ?? model.efforts[0]?.id ?? null,
               instructions: INSTRUCTIONS,
               prompt: `First message:\n\n${withoutLinks(shorten(text, PROMPT_LENGTH))}`,
               schema: NAMES_SCHEMA,
