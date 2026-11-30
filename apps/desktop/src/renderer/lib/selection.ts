@@ -65,7 +65,6 @@ export const createSelection = () => {
     },
     selectAll: () => {
       const state = get();
-      if (state.ids.size === items.length) return;
       commit({ ...state, ids: new Set(items), anchor: state.anchor ?? items[0] });
     },
     clear: () => {
