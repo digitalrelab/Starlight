@@ -8,7 +8,7 @@ import { IconButton } from "./icon-button.tsx";
 import { Separator } from "./separator.tsx";
 import { ShortcutSurface } from "./shortcuts.ts";
 
-export const theaterOf = (element: Element) => element.closest<HTMLElement>('[role="dialog"]');
+export const theaterOf = (element: Element) => element.closest<HTMLElement>("[data-theater]");
 
 interface RootProps {
   readonly onClose: () => void;
@@ -33,6 +33,7 @@ const Root = ({ onClose, children }: RootProps) => {
       <Dialog.Portal>
         <Dialog.Popup
           ref={popupRef}
+          data-theater=""
           initialFocus={popupRef}
           onKeyDown={(event) => event.preventBaseUIHandler()}
           className="fixed inset-0 z-overlay flex flex-col bg-surface-sunken outline-none"

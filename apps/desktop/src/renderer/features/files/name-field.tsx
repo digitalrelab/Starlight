@@ -20,7 +20,7 @@ interface Props {
   readonly onNamed?: (ref: EntryRef) => void;
   readonly onEnd: () => void;
   readonly isCurrent?: () => boolean;
-  readonly finalFocus?: FinalFocus | undefined;
+  readonly finalFocus: FinalFocus;
 }
 
 export const NameField = ({ projectId, directory, draft, className, onNamed, ...field }: Props) => {
