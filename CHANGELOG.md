@@ -1,5 +1,32 @@
 # Changelog
 
+## [0.23.0](https://github.com/digitalrelab/Starlight/compare/v0.22.0...v0.23.0) (2026-11-30)
+
+
+### Features
+
+* **agent:** choose where new chats start and keep the choice in drafts ([#389](https://github.com/digitalrelab/Starlight/issues/389)) ([85e3668](https://github.com/digitalrelab/Starlight/commit/85e366898e7ef39f90dda30108dd698bd57c6147))
+* **agent:** group chats by what needs attention ([#390](https://github.com/digitalrelab/Starlight/issues/390)) ([583714b](https://github.com/digitalrelab/Starlight/commit/583714bc11bafaff90e3adb8bc20d1b75b9c8077))
+* **agent:** quote selected chat text or save it as a note ([#384](https://github.com/digitalrelab/Starlight/issues/384)) ([25b2e21](https://github.com/digitalrelab/Starlight/commit/25b2e2184792720e76a3de8b3718c7ab401d1fad))
+* **agent:** remove the add images button from the composer ([#394](https://github.com/digitalrelab/Starlight/issues/394)) ([1c909c7](https://github.com/digitalrelab/Starlight/commit/1c909c7decfc1307dea5ae84bd9769d787242767))
+* **agent:** review a chat's changes in a live diff viewer ([#398](https://github.com/digitalrelab/Starlight/issues/398)) ([c6b14ff](https://github.com/digitalrelab/Starlight/commit/c6b14ffa8c12b503fb41e3e8ebe448054565cecb))
+* **markdown:** open a mention with Enter while its card is showing ([#402](https://github.com/digitalrelab/Starlight/issues/402)) ([f14374a](https://github.com/digitalrelab/Starlight/commit/f14374a79d627f2e3ccc1ba1763c9f0c92e4c092))
+* **markdown:** show a card with actions when clicking a mention in documents ([#391](https://github.com/digitalrelab/Starlight/issues/391)) ([4232e5e](https://github.com/digitalrelab/Starlight/commit/4232e5ef1148d04e48d5970ff20ad5fdef4b4fe1))
+
+
+### Bug Fixes
+
+* **agent:** keep image references when text returns to the composer ([#401](https://github.com/digitalrelab/Starlight/issues/401)) ([af6c732](https://github.com/digitalrelab/Starlight/commit/af6c732f72798ea45607628fa950592b6e579c7c))
+* **agent:** keep the chat panel steady as servers start and stop ([#400](https://github.com/digitalrelab/Starlight/issues/400)) ([4f5deaa](https://github.com/digitalrelab/Starlight/commit/4f5deaa5667a18bf2221c38b08c633e6691f31b6))
+* **agent:** refresh pull requests when allowed Git settings change ([#399](https://github.com/digitalrelab/Starlight/issues/399)) ([2acf574](https://github.com/digitalrelab/Starlight/commit/2acf574fb1ca4e9d357b9e254dd4bc0ba67aa513))
+* **agent:** show an error when a separate copy's folder is missing ([#396](https://github.com/digitalrelab/Starlight/issues/396)) ([6e96f55](https://github.com/digitalrelab/Starlight/commit/6e96f55c3345f30b91c917f93e73cfc34aaaa793))
+* **agent:** update the new chat picker when Git settings are no longer allowed ([#397](https://github.com/digitalrelab/Starlight/issues/397)) ([08be43b](https://github.com/digitalrelab/Starlight/commit/08be43b4511d32946a189f174df595c4c72cb832))
+
+
+### Performance Improvements
+
+* speed up ignored-folder checks and thumbnail queueing ([#393](https://github.com/digitalrelab/Starlight/issues/393)) ([6243add](https://github.com/digitalrelab/Starlight/commit/6243addcbf95e3f8e0dd0ca5a7d71f18eecb3653))
+
 ## [0.22.0](https://github.com/digitalrelab/Starlight/compare/v0.21.0...v0.22.0) (2026-11-30)
 
 
