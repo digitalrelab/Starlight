@@ -521,6 +521,9 @@ const createMutations = (client: StarlightClient, queryClient: QueryClient, quer
         client.chats.rename(chatId, title),
       onSuccess: (chat) => {
         queryClient.setQueryData(queries.chat(chat.id).queryKey, (detail) => detail && { ...detail, chat });
+        queryClient.setQueryData(queries.chats().queryKey, (chats) =>
+          chats?.map((listed) => (listed.id === chat.id ? { ...listed, title: chat.title } : listed)),
+        );
       },
     }),
 

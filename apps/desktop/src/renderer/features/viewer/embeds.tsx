@@ -1,12 +1,7 @@
-import {
-  Delete02Icon,
-  LinkSquare02Icon,
-  MoreHorizontalIcon,
-  PencilEdit02Icon,
-} from "@hugeicons-pro/core-stroke-rounded";
+import { Delete02Icon, LinkSquare02Icon, PencilEdit02Icon } from "@hugeicons-pro/core-stroke-rounded";
 import { type EntryTarget, entryTargetOf, type LinkBase, type LinkedEntry } from "@starlight/client";
 import { EMBED_CONTROLS, embedBlocks, type EmbedLink, isOnEmbedControls } from "@starlight/markdown/editor";
-import { cn, ContextMenu, IconButton, Menu } from "@starlight/ui";
+import { ActionsMenu, cn, ContextMenu, IconButton, Menu } from "@starlight/ui";
 import { keepPreviousData, useQuery } from "@tanstack/react-query";
 import { type MouseEvent, useState } from "react";
 import { LinkPortals } from "#renderer/features/editor/link-portals.tsx";
@@ -126,10 +121,9 @@ const Block = ({ embed, editable, look: { className, style, enlarges, content },
             className="absolute top-1 right-1 z-10 flex gap-0.5 rounded-full bg-surface-overlay p-0.5 opacity-0 shadow-overlay transition-opacity group-focus-within/embed:opacity-100 group-hover/embed:opacity-100 group-engaged/embed:opacity-100 [.cm-editor:focus-within_[data-selected]_&]:opacity-100"
           >
             {onOpen ? <IconButton size="sm" icon={LinkSquare02Icon} label="Open" onClick={onOpen} /> : null}
-            <Menu.Root>
-              <Menu.Trigger render={<IconButton size="sm" icon={MoreHorizontalIcon} label="More" />} />
-              <Menu.Popup finalFocus={focusEditor}>{items}</Menu.Popup>
-            </Menu.Root>
+            <ActionsMenu size="sm" label="More" finalFocus={focusEditor}>
+              {items}
+            </ActionsMenu>
           </div>
         ) : null}
       </ContextMenu.Trigger>
