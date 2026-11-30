@@ -1,10 +1,12 @@
 import { join } from "node:path";
 import { type AgentAction, type AgentModel, type ModelChoice, ModelId } from "@starlight/contracts";
 import {
+  type AgentContent,
   type AgentProviderDriver,
   type AgentToolkit,
   type AgentTurnEvent,
   AgentTurnFailed,
+  continuationOf,
 } from "@starlight/core";
 import { Cause, Effect, Option, Queue, Schema, Stream } from "effect";
 import { capitalized, effortLabel, readStatus } from "#adapters/agent.ts";
@@ -20,7 +22,9 @@ import { inputOf } from "./content.ts";
 import { makeGenerate } from "./generate.ts";
 import { ensureProfile, type Permissions, permissionsFor } from "./permissions.ts";
 import {
+  type Failure,
   failureOf,
+  hasOverflowed,
   type Model,
   type Notification,
   type Reply,
@@ -35,6 +39,8 @@ const decodeChannel = Schema.decodeUnknownSync(
 );
 
 const IMAGE_LIMIT_REACHED = "You've reached your Codex image limit.";
+
+const NOT_COMPACTED = "Codex ran out of context and couldn't compact it.";
 
 const IMAGE_FAILED = "Codex couldn't generate this image.";
 
@@ -77,6 +83,7 @@ type FinishedItem = Exclude<
 
 const finishedEventOf = (item: FinishedItem): AgentTurnEvent => {
   const { id } = item;
+  if (item.type === "contextCompaction") return { _tag: "Compaction", status: "done" };
   if (item.type === "webSearch") {
     return { _tag: "WebLookupFinished", id, lookup: webLookupOf(item.action) };
   }
@@ -106,6 +113,17 @@ const removeThread = async (connection: Connection, threadId: string) => {
   } finally {
     await removeSessionData(join(home, "generated_images"), threadId);
   }
+};
+
+const startCompaction = ({ server }: Connection, threadId: string) => {
+  const { promise, resolve, reject } = Promise.withResolvers<string>();
+  const unsubscribe = server.listen(({ method, params }) => {
+    if (params.threadId !== undefined && params.threadId !== threadId) return;
+    if (method === "turn/started") resolve(params.turn.id);
+    if (method === "fault") reject(new Error(params.message));
+  });
+  server.request("thread/compact/start", { threadId }).catch(reject);
+  return promise.finally(unsubscribe);
 };
 
 const interrupt = async ({ server }: Connection, threadId: string, starting: Promise<string>) => {
@@ -267,12 +285,49 @@ export const makeCodexDriver = (workingDirectory: string): AgentProviderDriver =
             ),
           );
           const edits = new Map<string, AgentAction>();
+          const steers = new Map<string, ReadonlyArray<AgentContent>>();
+          const request = [...prompt];
           let starting: Promise<string> | undefined;
+          let steerable = Promise.withResolvers<string>();
+          let recovery: "none" | "needed" | "compacting" | "compacted" | "done" = "none";
           let finished = false;
 
           const offer = (event: AgentTurnEvent) => Queue.offerUnsafe(queue, event);
           const fail = (message: string) =>
             Queue.failCauseUnsafe(queue, Cause.fail(new AgentTurnFailed({ message })));
+
+          const failWith = (cause: unknown) => fail(asError(cause).message);
+
+          const startTurn = (input: ReadonlyArray<AgentContent>) => {
+            starting = connection.server
+              .request("turn/start", {
+                threadId,
+                input: input.map(inputOf),
+                model: model.model,
+                effort,
+                summary: "concise",
+                ...permissions.turn,
+                disabledPluginIds: connection.plugins,
+              })
+              .then(({ turn }) => turn.id);
+            starting.then(steerable.resolve, () => {});
+            return starting;
+          };
+
+          const noticeOverflow = (error: Failure | null) => {
+            if (recovery === "none" && hasOverflowed(error)) {
+              recovery = "needed";
+              steerable = Promise.withResolvers();
+            }
+            return recovery === "needed";
+          };
+
+          const compact = () => {
+            recovery = "compacting";
+            Effect.runFork(Effect.logWarning("Codex's context overflowed"));
+            starting = startCompaction(connection, threadId);
+            starting.catch(failWith);
+          };
 
           offer({ _tag: "SessionOpened", session: threadId });
 
@@ -301,9 +356,12 @@ export const makeCodexDriver = (workingDirectory: string): AgentProviderDriver =
                     return offer({ _tag: "ImageStarted", id: item.id });
                   case "webSearch":
                     return offer({ _tag: "WebLookupStarted", id: item.id, lookup: webLookupOf(null) });
+                  case "contextCompaction":
+                    return offer({ _tag: "Compaction", status: "running" });
                   case "userMessage":
-                    if (item.clientId !== null) offer({ _tag: "MessageReceived", id: item.clientId });
-                    return;
+                    if (item.clientId === null) return;
+                    request.push(...(steers.get(item.clientId) ?? []));
+                    return offer({ _tag: "MessageReceived", id: item.clientId });
                   case "commandExecution":
                     return offer({
                       _tag: "ActionStarted",
@@ -318,16 +376,28 @@ export const makeCodexDriver = (workingDirectory: string): AgentProviderDriver =
                 }
               }
               case "item/completed":
+                if (params.item.type === "contextCompaction" && recovery === "compacting") {
+                  recovery = "compacted";
+                }
                 if (params.item.type !== "agentMessage") offer(finishedEventOf(params.item));
                 return;
               case "error":
-                if (params.willRetry) return;
+                if (params.willRetry || noticeOverflow(params.error)) return;
                 finished = true;
                 return fail(params.error.message);
-              case "turn/completed":
+              case "turn/completed": {
+                const { turn } = params;
+                if (source !== undefined) connection.endedTurns.add(source);
+                if (noticeOverflow(turn.error)) return compact();
+                if (turn.status === "completed" && recovery === "compacted") {
+                  recovery = "done";
+                  startTurn(continuationOf(request)).catch(failWith);
+                  return;
+                }
                 finished = true;
-                if (params.turn.status === "completed") return Queue.endUnsafe(queue);
-                return fail(failureOf(params.turn));
+                if (turn.status !== "completed") return fail(failureOf(turn));
+                return recovery === "compacting" ? fail(NOT_COMPACTED) : Queue.endUnsafe(queue);
+              }
               case "fault":
                 return fail(params.message);
             }
@@ -347,32 +417,20 @@ export const makeCodexDriver = (workingDirectory: string): AgentProviderDriver =
                 if (!finished) trackStopping(connection, threadId, interrupt(connection, threadId, starting));
               }),
           );
-          const turnId = yield* Effect.tryPromise({
-            try: () =>
-              (starting = connection.server
-                .request("turn/start", {
-                  threadId,
-                  input: prompt.map(inputOf),
-                  model: model.model,
-                  effort,
-                  summary: "concise",
-                  ...permissions.turn,
-                  disabledPluginIds: connection.plugins,
-                })
-                .then(({ turn }) => turn.id)),
-            catch: AgentTurnFailed.from,
-          });
+          yield* Effect.tryPromise({ try: () => startTurn(prompt), catch: AgentTurnFailed.from });
           yield* nextSteer.pipe(
             Effect.flatMap(({ id, content }) =>
               Effect.ignore(
-                Effect.tryPromise(() =>
-                  connection.server.request("turn/steer", {
+                Effect.tryPromise(async () => {
+                  steers.set(id, content);
+                  const expectedTurnId = await steerable.promise;
+                  await connection.server.request("turn/steer", {
                     threadId,
-                    expectedTurnId: turnId,
+                    expectedTurnId,
                     clientUserMessageId: id,
                     input: content.map(inputOf),
-                  }),
-                ),
+                  });
+                }),
                 { log: true },
               ),
             ),

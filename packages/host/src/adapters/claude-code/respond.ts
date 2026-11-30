@@ -56,6 +56,11 @@ const toSystemEvent = (
         id: SubagentId.make(message.task_id),
         outcome: message.status === "completed" ? "done" : message.status,
       };
+    case "compact_boundary":
+      return { _tag: "Compaction", status: "done" };
+    case "status":
+      if (message.status === "compacting") return { _tag: "Compaction", status: "running" };
+      return message.compact_result === "failed" ? { _tag: "Compaction", status: "failed" } : undefined;
     default:
       return undefined;
   }

@@ -18,6 +18,7 @@ import type {
   Chat,
   ChatId,
   ChatImageType,
+  CompactionPart,
   CreatableKind,
   Dimensions,
   EntryId,
@@ -716,6 +717,7 @@ export type AgentTurnEvent =
   | { readonly _tag: "ImageStarted"; readonly id: string }
   | { readonly _tag: "ImageGenerated"; readonly id: string; readonly content: Uint8Array }
   | { readonly _tag: "ImageFailed"; readonly id: string; readonly message: string }
+  | CompactionPart
   | { readonly _tag: "SessionOpened"; readonly session: string };
 
 export class AgentTurnFailed extends Data.TaggedError("AgentTurnFailed")<{ readonly message: string }> {

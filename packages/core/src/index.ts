@@ -47,6 +47,7 @@ export * from "./chat-notes.ts";
 export * from "./chat-titles.ts";
 export * from "./chats.ts";
 export * from "./comparisons.ts";
+export * from "./continuation.ts";
 export * from "./entries.ts";
 export * from "./favorites.ts";
 export * from "./files.ts";

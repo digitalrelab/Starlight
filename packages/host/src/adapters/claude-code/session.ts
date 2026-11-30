@@ -8,6 +8,7 @@ import {
   type Options,
   type Query,
   type SDKMessage,
+  type SDKResultMessage,
   type SDKUserMessage,
   startup,
 } from "@anthropic-ai/claude-agent-sdk";
@@ -18,17 +19,21 @@ import {
   type AgentMessage,
   type AgentToolkit,
   type AgentWorkspace,
+  continuationOf,
 } from "@starlight/core";
 import { Effect, Option } from "effect";
 import { isCoding } from "#adapters/agent.ts";
 import { makeStop } from "#adapters/stop-process.ts";
 import { actionOf, sandboxedCommandOf, SEARCH_TOOLS, WORKSPACE_TOOLS } from "./actions.ts";
 import { isEffort } from "./models.ts";
-import { STOPPED } from "./result.ts";
+import { CAUSE_SEPARATOR, failureOf, hasOverflowed, STOPPED } from "./result.ts";
 import { openSandbox, SANDBOX_INSTRUCTIONS } from "./sandbox.ts";
 import { ALLOWED_TOOLS, isStarlightTool, makeToolServer } from "./tools.ts";
 
 const INTERRUPT_TIMEOUT_MS = 2000;
+
+const COMPACT_COMMAND =
+  "/compact Keep the user's requests, rules and decisions, and what's done so far. Leave out large file contents and command output.";
 
 const NO_BACKGROUND_TASKS = { CLAUDE_CODE_DISABLE_BACKGROUND_TASKS: "1" };
 
@@ -197,7 +202,50 @@ export const openSession = async (
   let model: string | undefined;
   let effort: EffortLevel | null | undefined;
   let steerable = false;
-  const unread = new Map<UUID, string>();
+  let held: Array<AgentMessage> | undefined;
+  const unread = new Map<UUID, AgentMessage>();
+
+  const next = async () => {
+    const { value, done } = await query.next();
+    if (done) throw new Error(STOPPED);
+    if (value.type === "system" && value.subtype === "init") id = value.session_id;
+    return value;
+  };
+
+  const sendSteer = (message: AgentMessage) => {
+    const uuid = randomUUID();
+    unread.set(uuid, message);
+    input.push(toMessageContent(message.content), { uuid, priority: "next" });
+  };
+
+  async function* compact(overflow: SDKResultMessage): AsyncGenerator<SDKMessage> {
+    input.push(COMPACT_COMMAND);
+    let compacted = false;
+    let problem: string | undefined;
+    for (;;) {
+      const message = await next();
+      if (message.type === "system") {
+        if (message.subtype === "compact_boundary") compacted = true;
+        if (message.subtype === "status") problem = message.compact_error ?? problem;
+        yield message;
+      }
+      if (message.type !== "result") continue;
+      if (compacted) return;
+      throw new Error([failureOf(overflow), problem ?? failureOf(message)].join(CAUSE_SEPARATOR));
+    }
+  }
+
+  async function* recover(
+    overflow: SDKResultMessage,
+    request: ReadonlyArray<AgentContent>,
+  ): AsyncGenerator<SDKMessage> {
+    Effect.runFork(Effect.logWarning("Claude Code's context overflowed", overflow.terminal_reason));
+    held = [];
+    yield* compact(overflow);
+    input.push(toMessageContent(continuationOf(request)));
+    held.forEach(sendSteer);
+    held = undefined;
+  }
 
   const close = () => {
     input.end();
@@ -229,31 +277,37 @@ export const openSession = async (
         effort = level;
       }
       await tools.use(query, toolkit);
+      const request = [...prompt];
+      let overflow: SDKResultMessage | undefined;
+      let recovered = false;
       input.push(toMessageContent(prompt));
       steerable = true;
       for (;;) {
-        const { value, done } = await query.next();
-        if (done) throw new Error(STOPPED);
-        if (value.type === "system" && value.subtype === "init") id = value.session_id;
+        const value = await next();
         const uuid = value.type === "user" ? value.uuid : undefined;
         const received = uuid && unread.get(uuid);
         if (received) {
           unread.delete(uuid);
-          yield { type: "steer_received", id: received };
+          request.push(...received.content);
+          yield { type: "steer_received", id: received.id };
+        } else if (value.type === "result" && !recovered && hasOverflowed(value)) {
+          overflow = value;
         } else {
           yield value;
         }
-        if (value.type === "result" && unread.size === 0) {
+        if (value.type !== "result" || unread.size > 0) continue;
+        if (!overflow || recovered) {
           steerable = false;
           return;
         }
+        recovered = true;
+        yield* recover(overflow, request);
       }
     },
-    steer: ({ id: messageId, content }: AgentMessage) => {
+    steer: (message: AgentMessage) => {
       if (!steerable) return;
-      const uuid = randomUUID();
-      unread.set(uuid, messageId);
-      input.push(toMessageContent(content), { uuid, priority: "next" });
+      if (held) held.push(message);
+      else sendSteer(message);
     },
     stop: async () => {
       steerable = false;

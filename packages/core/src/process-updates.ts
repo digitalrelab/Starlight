@@ -1,4 +1,5 @@
 import type { ChatId, ChatMessage, MessagePart, ProcessEnded } from "@starlight/contracts";
+import { starlightUpdate } from "./starlight-update.ts";
 
 const MAX_AUTOMATIC_REPLIES = 10;
 const MAX_REPLIES_TO_CRASHES = 1;
@@ -17,8 +18,7 @@ const endingText = ({ id, kind, name, ending }: ProcessEnded) => {
   }
 };
 
-export const processUpdateText = (update: ProcessEnded) =>
-  `Update from Starlight, not the user: ${endingText(update)}`;
+export const processUpdateText = (update: ProcessEnded) => starlightUpdate(endingText(update));
 
 const FROM_AGENT: ReadonlySet<MessagePart["_tag"]> = new Set([
   "Text",
