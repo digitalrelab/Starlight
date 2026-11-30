@@ -22,7 +22,6 @@ export const FolderListing = ({
   project,
   directory,
   trail,
-  name,
   file,
   initialSelection,
   layout,
@@ -47,11 +46,10 @@ export const FolderListing = ({
     [subscriptions, projectId, directory, needsMedia],
   );
   useFoldersAhead(projectId, entries, preloadFolder);
-  const folders = directory ? [{ ref: directory, name }] : [];
   const contents: Contents = {
     entries,
     media,
-    trailOf: () => folders,
+    trailOf: () => trail,
     locationOf: null,
     hasMore: false,
     loadMore: null,

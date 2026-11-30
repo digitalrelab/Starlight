@@ -68,8 +68,7 @@ export const Composer = ({
   const references = useImageReferences(images);
   const mentions = useMentions(
     { projectId, relativeTo: projectBase(projectId) },
-    workingProjectId,
-    references.choices,
+    { linkedProjectId: workingProjectId, pinned: references.choices, grouped: true },
   );
   const followLink = useFollowLink(projectBase(workingProjectId));
   const imageIds = images?.map(({ id }) => id) ?? [];

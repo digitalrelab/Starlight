@@ -6,6 +6,7 @@ import { FavoriteMenuItem } from "#renderer/features/favorites/favorite-controls
 import { isDeleteKey } from "#renderer/lib/list-keys.ts";
 import type { SelectionStore } from "#renderer/lib/selection.ts";
 import type { TrailOf } from "#renderer/features/files/contents.ts";
+import { AskAgentMenuItem } from "./ask-agent.tsx";
 import { itemIndexAt, listIn } from "./layouts/events.ts";
 import { prepareBlueprints } from "./naming/blueprints.ts";
 import { NewEntryItems, useNewEntry } from "./naming/new-entry.tsx";
@@ -23,6 +24,8 @@ interface Props {
   readonly background?: ReactNode;
   readonly children: ReactNode;
 }
+
+const isLinkable = ({ kind }: Entry) => kind === "file" || kind === "directory";
 
 export const ListingActions = ({
   projectId,
@@ -76,8 +79,15 @@ export const ListingActions = ({
               <Menu.Item icon={PencilEdit02Icon} onClick={() => startRenaming(directory, folder.ref, target)}>
                 Rename
               </Menu.Item>
-              {target.kind === "file" || target.kind === "directory" ? (
-                <FavoriteMenuItem projectId={projectId} target={entryReference(target.ref)} />
+              {isLinkable(target) ? (
+                <>
+                  <FavoriteMenuItem projectId={projectId} target={entryReference(target.ref)} />
+                  <AskAgentMenuItem
+                    projectId={projectId}
+                    trailOf={trailOf}
+                    readEntries={() => selectedEntries(selection, entries).filter(isLinkable)}
+                  />
+                </>
               ) : null}
               <Menu.Separator />
               <Menu.Item icon={Delete02Icon} onClick={confirmTrash}>

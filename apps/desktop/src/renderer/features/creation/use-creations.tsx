@@ -2,8 +2,7 @@ import { FolderAddIcon, MessageAdd01Icon } from "@hugeicons-pro/core-stroke-roun
 import type { IconProps } from "@starlight/ui";
 import { useQuery } from "@tanstack/react-query";
 import { useNavigate } from "@tanstack/react-router";
-import { chatDraft } from "#renderer/features/agent/chat-drafts.ts";
-import { newChatLink } from "#renderer/features/navigation/chat-links.ts";
+import { useOpenNewChat } from "#renderer/features/agent/use-open-new-chat.ts";
 import { folderNameOf } from "#renderer/features/navigation/folder-names.ts";
 import { directoryLink } from "#renderer/features/navigation/entry-links.ts";
 import { BLUEPRINTS } from "#renderer/features/browser/naming/blueprints.ts";
@@ -51,6 +50,7 @@ export const useCreations = (shown: boolean): ReadonlyArray<Creation> => {
   });
   const createProject = useCreateProject();
   const newEntry = useNewEntry();
+  const openNewChat = useOpenNewChat();
 
   const entryCreations: ReadonlyArray<Creation> =
     project && directory
@@ -73,11 +73,7 @@ export const useCreations = (shown: boolean): ReadonlyArray<Creation> => {
           label: "Chat",
           icon: MessageAdd01Icon,
           detail: chatProject.name,
-          create: (name) => {
-            const draft = name === "" ? undefined : crypto.randomUUID();
-            if (draft) chatDraft(draft).text.set(name);
-            void navigate(newChatLink(chatProject.id, draft));
-          },
+          create: (name) => openNewChat(chatProject.id, name),
         },
       ]
     : [];

@@ -7,7 +7,8 @@ import {
   referenceUrl,
   type StepTitle,
 } from "@starlight/contracts";
-import { markdownLink, phrase, plain } from "#agent-tools/tool.ts";
+import { markdownLink } from "@starlight/markdown-syntax";
+import { phrase, plain } from "#agent-tools/tool.ts";
 import type { WebLookup } from "#ports.ts";
 import { shorten } from "#shorten.ts";
 import type { SetupStep } from "#worktrees.ts";

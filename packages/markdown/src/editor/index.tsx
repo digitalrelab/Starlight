@@ -15,7 +15,7 @@ export {
   insertEmbedsLater,
   isOnEmbedControls,
 } from "./embeds/index.ts";
-export type { HostedLink, LinkHosts } from "./hosted-links.ts";
+export type { HostedLink, Hosts } from "./hosted-links.ts";
 export { insertLink, mentionChips } from "./mentions.ts";
 export { type ActiveTrigger, type TriggerSource, type TriggerStore, useTrigger } from "./trigger.ts";
 
