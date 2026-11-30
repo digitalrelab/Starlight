@@ -16,7 +16,7 @@ import { glide } from "#renderer/lib/glide.ts";
 const TopContext = createContext<RefObject<HTMLDivElement | null> | null>(null);
 
 interface TopProps {
-  readonly className: string;
+  readonly className?: string;
   readonly children: ReactNode;
 }
 
@@ -42,7 +42,8 @@ interface Props {
 }
 
 export const ComposerTray = ({ open, contentKey, children, onHeightChange, onClosed }: Props) => {
-  const [initialKey] = useState(contentKey);
+  const [initialKey, setInitialKey] = useState(contentKey);
+  if (initialKey !== null && contentKey !== initialKey) setInitialKey(null);
 
   const panel = useRef<HTMLDivElement>(null);
   const content = useRef<HTMLDivElement>(null);

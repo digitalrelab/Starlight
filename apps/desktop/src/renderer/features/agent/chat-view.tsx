@@ -10,18 +10,17 @@ import { PageHeader } from "#renderer/features/shell/page-header.tsx";
 import { useCloseViewer } from "#renderer/features/viewer/use-close-viewer.ts";
 import { SeparateCopyButton } from "#renderer/features/worktrees/separate-copy-button.tsx";
 import { useStarlight } from "#renderer/lib/context.ts";
-import { ApprovalTray } from "./approvals/approval-tray.tsx";
 import { chatDraft, returnToDraft } from "./chat-drafts.ts";
 import { ChatLayout } from "./chat-layout.tsx";
 import { useMarkRead } from "./chat-status.ts";
 import { ChatTitle } from "./chat-title.tsx";
+import { ChatTray } from "./chat-tray.tsx";
 import { ChatViewer } from "./chat-viewer.tsx";
 import type { ComposerHandle } from "./composer.tsx";
 import { EditsViewer } from "./edits-viewer.tsx";
 import { ModelComposer } from "./model-composer.tsx";
 import { PendingApprovals } from "./pending-approvals.ts";
-import { runningTasks, shownServers } from "./processes/chat-processes.ts";
-import { RunningTasks } from "./processes/running-tasks.tsx";
+import { shownServers } from "./processes/chat-processes.ts";
 import { Transcript, type TranscriptHandle } from "./transcript.tsx";
 import { useChatPanel } from "./use-chat-panel.tsx";
 
@@ -77,11 +76,11 @@ export const ChatView = ({ chatId, item }: Props) => {
                 insetClassName={insetClassName}
                 footer={
                   <div className="chat-column pb-6">
-                    <RunningTasks chatId={chatId} tasks={runningTasks(detail.processes)} />
                     <div className="relative">
-                      <ApprovalTray
+                      <ChatTray
                         chatId={chatId}
                         approvals={detail.approvals}
+                        processes={detail.processes}
                         onHeightChange={setTrayHeight}
                       />
                       <ModelComposer

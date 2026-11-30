@@ -11,15 +11,5 @@ export const ProcessDetail = ({ process }: { readonly process: AgentProcess }) =
   if (status._tag !== "Running") return null;
   if (kind === "task") return <Uptime since={startedAt} />;
   if (status.ports.length === 0) return "Running";
-  return status.ports.map((port) => (
-    <a
-      key={port}
-      href={`http://localhost:${port}`}
-      target="_blank"
-      rel="noreferrer"
-      className="pointer-events-auto mr-2 rounded-sm tabular-nums focus-ring hover:text-default hover:underline"
-    >
-      localhost:{port}
-    </a>
-  ));
+  return `localhost:${status.ports.join(", ")}`;
 };

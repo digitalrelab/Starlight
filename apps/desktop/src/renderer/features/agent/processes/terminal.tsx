@@ -1,17 +1,23 @@
-import { ScrollArea } from "@starlight/ui";
+import { cn, ScrollArea, type ScrollAreaProps } from "@starlight/ui";
 import { useLayoutEffect, useRef } from "react";
 import { reveal, revealLines } from "#renderer/lib/hidden-characters.ts";
 
 const AT_END_WITHIN_PX = 24;
 
-interface Props {
+interface Props extends Pick<ScrollAreaProps, "contentClassName"> {
   readonly command: string;
   readonly directory: string;
   readonly output: string;
   readonly failure: string | null;
 }
 
-export const Terminal = ({ command, directory, output, failure }: Props) => {
+export const Terminal = ({
+  command,
+  directory,
+  output,
+  failure,
+  contentClassName = "px-3 py-2.5",
+}: Props) => {
   const viewport = useRef<HTMLDivElement>(null);
   const atEnd = useRef(true);
 
@@ -23,9 +29,11 @@ export const Terminal = ({ command, directory, output, failure }: Props) => {
   return (
     <ScrollArea
       ref={viewport}
-      className="bg-surface-sunken"
       viewportClassName="overscroll-auto"
-      contentClassName="px-3 py-2.5 font-mono text-sm wrap-anywhere whitespace-pre-wrap text-subtle select-text"
+      contentClassName={cn(
+        "font-mono text-sm wrap-anywhere whitespace-pre-wrap text-subtle select-text",
+        contentClassName,
+      )}
       onScroll={({ currentTarget: { scrollHeight, clientHeight, scrollTop } }) => {
         atEnd.current = scrollHeight - clientHeight - scrollTop <= AT_END_WITHIN_PX;
       }}
