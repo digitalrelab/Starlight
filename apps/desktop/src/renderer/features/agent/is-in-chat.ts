@@ -7,6 +7,7 @@ const partsOf = ({ messages, draft, queue }: ChatDetail) =>
 export const isInChat = (item: ChatItem, detail: ChatDetail) => {
   switch (item._tag) {
     case "File":
+    case "Changes":
       return true;
     case "Edits":
       return detail.messages.some(({ id }) => id === item.messageId);

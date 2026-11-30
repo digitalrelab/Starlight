@@ -665,7 +665,11 @@ export const migrations = Migrator.fromRecord({
     `;
     yield* sql`CREATE INDEX running_processes_by_chat ON running_processes (chat_id)`;
   }),
-  "0045_rewinds": Effect.gen(function* () {
+  "0045_worktree_bases": Effect.gen(function* () {
+    const sql = yield* SqlClient.SqlClient;
+    yield* sql`ALTER TABLE worktrees ADD COLUMN base TEXT`;
+  }),
+  "0046_rewinds": Effect.gen(function* () {
     const sql = yield* SqlClient.SqlClient;
     yield* sql`ALTER TABLE chats ADD COLUMN pending_rewind TEXT`;
     yield* sql`

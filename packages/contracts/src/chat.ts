@@ -1,6 +1,7 @@
 import { Schema } from "effect";
 import { AgentActionKind, Approval } from "./access.ts";
 import { AgentProviderId, ModelId } from "./agent.ts";
+import { LineTotals } from "./diff.ts";
 import { SourceError, SourceUnavailable } from "./errors.ts";
 import { EntryRef, FileId, ProjectId } from "./ids.ts";
 import { PagePart, StoredPage } from "./page.ts";
@@ -89,14 +90,10 @@ export const ImageState = Schema.Union([
 ]);
 export type ImageState = typeof ImageState.Type;
 
-export const Hunk = Schema.Array(Schema.String);
-export type Hunk = typeof Hunk.Type;
-
 export const EditedFile = Schema.Struct({
   ref: EntryRef,
   path: Schema.String,
-  added: Schema.Number,
-  removed: Schema.Number,
+  ...LineTotals.fields,
 });
 export type EditedFile = typeof EditedFile.Type;
 

@@ -174,6 +174,7 @@ export class Worktrees extends Context.Service<
                 folder: { source: mount.root.source, id: folder },
                 branch,
                 start,
+                base,
               };
               return yield* projects.createCopy(project, mount, worktree).pipe(
                 Effect.flatMap((copy) =>
