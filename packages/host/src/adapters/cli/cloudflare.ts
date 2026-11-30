@@ -2,11 +2,11 @@ import { homedir } from "node:os";
 import { dirname, join } from "node:path";
 import type { CliStatus } from "@starlight/contracts";
 import { CloudflareCli } from "@starlight/core";
-import { Effect, Layer, Option, Schema } from "effect";
+import { Effect, Layer, Schema } from "effect";
 import { runProcess } from "#adapters/command-runner.ts";
 import { COMMAND_TIMEOUT_MS, completeOutput, type Environment, runCommand } from "#adapters/command.ts";
 import { attempt } from "#adapters/error.ts";
-import { HOME_BIN, isExecutable, loginEnv, requireExecutable } from "#adapters/executable.ts";
+import { HOME_BIN, isExecutable, loginEnv } from "#adapters/executable.ts";
 import { parseVersion } from "#adapters/version.ts";
 import { makeCli } from "./make-cli.ts";
 
@@ -63,10 +63,7 @@ const isSupported = (file: string, oldestMajor: number, env: Environment) =>
     Effect.orElseSucceed(() => false),
   );
 
-const findExecutable = Effect.fnUntraced(function* (env: Environment) {
-  const file = (yield* isExecutable(INSTALLED)) ? INSTALLED : "cloudflare";
-  return (yield* isSupported(file, OLDEST_CLI, env)) ? Option.some(file) : Option.none<string>();
-});
+const locate = Effect.map(isExecutable(INSTALLED), (installed) => (installed ? INSTALLED : "cloudflare"));
 
 const missing = (env: Environment) =>
   Effect.map(isSupported("node", OLDEST_NODE, env), (hasNode): CliStatus =>
@@ -85,22 +82,22 @@ const accountStatus = (executable: string, env: Environment) =>
     Effect.orElseSucceed(() => UNCONFIRMED),
   );
 
-const status = Effect.gen(function* () {
+const inspect = Effect.gen(function* () {
   const env = yield* environment;
-  const executable = yield* findExecutable(env);
-  return yield* Option.isSome(executable) ? accountStatus(executable.value, env) : missing(env);
+  const file = yield* locate;
+  const [supported, account] = yield* Effect.all(
+    [isSupported(file, OLDEST_CLI, env), accountStatus(file, env)],
+    { concurrency: "unbounded" },
+  );
+  return { file, env, status: supported ? account : yield* missing(env) };
 });
 
 export const CloudflareCliLive = Layer.succeed(CloudflareCli)({
-  connect: Effect.gen(function* () {
-    const env = yield* environment;
-    const executable = yield* findExecutable(env);
-    if (Option.isNone(executable)) return yield* Effect.flatMap(missing(env), Effect.fail);
-    const file = executable.value;
-    const account = yield* accountStatus(file, env);
-    if (account._tag !== "Ready") return yield* Effect.fail(account);
-    return (command) => runProcess({ ...command, file, env: { ...env, ...command.env } });
-  }),
+  connect: Effect.flatMap(inspect, ({ file, env, status }) =>
+    status._tag === "Ready"
+      ? Effect.succeed((command) => runProcess({ ...command, file, env: { ...env, ...command.env } }))
+      : Effect.fail(status),
+  ),
 });
 
 const install = Effect.gen(function* () {
@@ -110,17 +107,16 @@ const install = Effect.gen(function* () {
       () => new Error("Couldn’t install the Cloudflare CLI. Check your connection and try again."),
     ),
   );
-  if (Option.isNone(yield* findExecutable(env)))
+  if (!(yield* isSupported(yield* locate, OLDEST_CLI, env)))
     return yield* Effect.fail(new Error("The Cloudflare CLI couldn’t start. Update Node.js and try again."));
 });
 
 const signIn = Effect.gen(function* () {
-  const env = yield* environment;
-  return { file: yield* requireExecutable(findExecutable(env)), args: SIGN_IN, env };
+  return { file: yield* locate, args: SIGN_IN, env: yield* environment };
 });
 
 export const makeCloudflare = makeCli({
-  status,
+  status: Effect.map(inspect, ({ status }) => status),
   install,
   signIn,
   readCode: (stderr) => {
