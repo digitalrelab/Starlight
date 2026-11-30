@@ -1,6 +1,6 @@
 import { cn } from "cn";
 import type { ComponentProps, CSSProperties } from "react";
-import { type Resizable, useResize } from "./resize-handle.tsx";
+import { type Resizable, resizeHandleStyle, useResize } from "./resize-handle.tsx";
 import { reorderColumn, reorderStyle } from "./table-reorder.ts";
 
 export const TABLE_HEADER_HEIGHT = 32;
@@ -83,18 +83,13 @@ const Resizer = ({ column, ...resizable }: ResizerProps) => {
   return (
     <div
       {...separator}
-      className="group/resizer absolute inset-y-1 -right-1.5 z-10 flex w-3 cursor-col-resize touch-none justify-center outline-none group-data-reordering/table:invisible"
-    >
-      <div
-        className={cn(
-          "h-full w-px bg-(--border-color-default) opacity-0 transition-[opacity,width,background-color] duration-150",
-          "group-hover/header:opacity-100",
-          "group-hover/resizer:w-0.5 group-hover/resizer:bg-(--border-color-brand)",
-          "group-focus-visible/resizer:w-0.5 group-focus-visible/resizer:bg-(--border-color-brand) group-focus-visible/resizer:opacity-100",
-          "group-data-dragging/resizer:w-0.5 group-data-dragging/resizer:bg-(--border-color-brand) group-data-dragging/resizer:opacity-100",
-        )}
-      />
-    </div>
+      className={cn(
+        resizeHandleStyle,
+        "absolute inset-y-1 -right-1.5 flex w-3 justify-center group-data-reordering/table:invisible",
+        "after:bg-(--border-color-default) after:transition-[opacity,background-color] group-hover/header:after:opacity-100",
+        "hover:after:bg-(--text-color-subtlest) not-focus-visible:data-dragging:after:bg-(--text-color-subtlest)",
+      )}
+    />
   );
 };
 
