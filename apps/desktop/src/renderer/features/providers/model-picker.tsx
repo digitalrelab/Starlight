@@ -3,7 +3,6 @@ import {
   ArrowDown01Icon,
   ArrowRight01Icon,
   Search01Icon,
-  SparklesIcon,
   Tick02Icon,
 } from "@hugeicons-pro/core-stroke-rounded";
 import type { AgentEffort, AgentModel, AgentProvider, ModelChoice } from "@starlight/client";
@@ -23,18 +22,28 @@ import { StarButton } from "#renderer/features/favorites/star.tsx";
 import { type Favorite, sameModel, useFavoriteModels } from "./favorite-models.ts";
 import { providerAppearance } from "./provider-appearance.ts";
 
-const AUTOMATIC = "Automatic";
 const FAVORITES = "favorites";
 const SHORTCUT_SLOTS = 9;
 const DEFAULT_TRIGGER = <button type="button" className={pickerTrigger} />;
 
 const slotShortcut = (slot: number) => ["Meta", String(slot)];
 
+interface NamedModel {
+  readonly provider: string;
+  readonly name: string;
+}
+
+interface DefaultChoice {
+  readonly label: string;
+  readonly models: ReadonlyArray<NamedModel>;
+  readonly onChoose: () => void;
+}
+
 interface Props {
   readonly providers: ReadonlyArray<AgentProvider>;
   readonly choice: ModelChoice | null;
   readonly onChoose: (choice: ModelChoice) => void;
-  readonly onChooseAutomatic?: () => void;
+  readonly defaultChoice?: DefaultChoice;
   readonly favoriteShortcuts?: boolean;
   readonly trigger?: ReactElement;
 }
@@ -50,6 +59,17 @@ const Mark = ({ provider, size = 16 }: { readonly provider: string; readonly siz
   const { icon, color } = providerAppearance(provider);
   return <Icon icon={icon} size={size} className={cn("shrink-0", color)} />;
 };
+
+const NamedModels = ({ models }: { readonly models: ReadonlyArray<NamedModel> }) => (
+  <span className="flex items-center gap-3">
+    {models.map(({ provider, name }) => (
+      <span key={provider} className="flex items-center gap-1.5">
+        <Mark provider={provider} size={14} />
+        {name}
+      </span>
+    ))}
+  </span>
+);
 
 const Row = ({
   selected,
@@ -119,7 +139,7 @@ export const ModelPicker = ({
   providers,
   choice,
   onChoose,
-  onChooseAutomatic,
+  defaultChoice,
   favoriteShortcuts = false,
   trigger = DEFAULT_TRIGGER,
 }: Props) => {
@@ -154,6 +174,9 @@ export const ModelPicker = ({
   const initial = provider ?? providers[0];
   if (!initial) return null;
 
+  const shownModels = choice
+    ? [{ provider: choice.provider, name: model?.name ?? choice.model }]
+    : (defaultChoice?.models ?? []);
   const effort = model?.efforts.find(({ id }) => id === choice?.effort);
   const shown = providers.find(({ id }) => id === browsing) ?? initial;
   const query = search.trim().toLowerCase();
@@ -188,8 +211,7 @@ export const ModelPicker = ({
       }}
     >
       <PopoverTrigger render={trigger}>
-        {choice ? <Mark provider={choice.provider} size={14} /> : <Icon icon={SparklesIcon} size={14} />}
-        <span>{choice ? (model?.name ?? choice.model) : AUTOMATIC}</span>
+        <NamedModels models={shownModels} />
         {effort ? <span className="text-subtlest">{effort.label}</span> : null}
         <Icon icon={ArrowDown01Icon} size={14} className="text-subtlest" />
       </PopoverTrigger>
@@ -236,10 +258,12 @@ export const ModelPicker = ({
             />
           </label>
           <ScrollArea className="flex-1" contentClassName="flex flex-col gap-0.5 p-1.5">
-            {onChooseAutomatic && query === "" ? (
-              <Row selected={choice === null} onClick={onChooseAutomatic}>
-                <Icon icon={SparklesIcon} size={16} className="shrink-0" />
-                <span>{AUTOMATIC}</span>
+            {defaultChoice && query === "" ? (
+              <Row selected={choice === null} onClick={defaultChoice.onChoose}>
+                <span className="truncate">{defaultChoice.label}</span>
+                <span className="ml-auto shrink-0 text-sm text-subtlest">
+                  <NamedModels models={defaultChoice.models} />
+                </span>
               </Row>
             ) : null}
             {browsing === FAVORITES ? (

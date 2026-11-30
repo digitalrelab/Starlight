@@ -662,7 +662,6 @@ export interface AgentProviderDriver {
   readonly release: (session: string) => Effect.Effect<void>;
   readonly forget: (session: string) => Effect.Effect<void, Error>;
   readonly canLimitReplies: boolean;
-  readonly isLight: (model: AgentModel) => boolean;
   readonly generate: (generation: AgentGeneration) => Effect.Effect<unknown, Error>;
   readonly respond: (input: AgentTurnInput) => Stream.Stream<AgentTurnEvent, AgentTurnFailed>;
 }

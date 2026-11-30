@@ -223,6 +223,7 @@ export const makeCodexDriver = (workingDirectory: string): AgentProviderDriver =
             label: effortLabel(reasoningEffort),
           })),
           legacy: isLegacy(model, models),
+          light: lineOf(model.model)?.family === LIGHT_FAMILY,
         })),
       ),
       Effect.orElseSucceed((): ReadonlyArray<AgentModel> => []),
@@ -240,7 +241,6 @@ export const makeCodexDriver = (workingDirectory: string): AgentProviderDriver =
         catch: asError,
       }),
     canLimitReplies: false,
-    isLight: ({ id }) => lineOf(id)?.family === LIGHT_FAMILY,
     generate: makeGenerate(connect, workingDirectory),
     respond: ({ prompt, session, model, toolkit, workspace, nextSteer }) =>
       Stream.callback<AgentTurnEvent, AgentTurnFailed>((queue) =>

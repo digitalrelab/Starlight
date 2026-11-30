@@ -13,8 +13,6 @@ import { respond } from "./respond.ts";
 import { openSession } from "./session.ts";
 import { makeUsage } from "./usage.ts";
 
-const LIGHT_MODEL = "haiku";
-
 const findExecutable = findCommand("claude", [".local/bin/claude", ".claude/local/claude"]);
 
 const requireExecutable = async () => {
@@ -80,7 +78,6 @@ export const makeClaudeCodeDriver = (workingDirectory: string): AgentProviderDri
         catch: asError,
       }),
     canLimitReplies: true,
-    isLight: ({ id }) => id.includes(LIGHT_MODEL),
     generate: makeGenerate(requireExecutable, workingDirectory),
     respond: respond(pool),
   };

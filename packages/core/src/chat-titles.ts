@@ -1,6 +1,7 @@
 import {
   type ChatPrompt,
   type ChatNaming,
+  lightModelIn,
   type ModelChoice,
   promptTitle,
   withoutLinks,
@@ -62,7 +63,7 @@ export class ChatTitles extends Context.Service<
             const wanted = chosen ?? chatModel;
             const driver = yield* Effect.fromNullishOr(drivers.get(wanted.provider));
             const models = yield* driver.models;
-            const light = chosen ? undefined : models.find((each) => !each.legacy && driver.isLight(each));
+            const light = chosen ? undefined : lightModelIn(models);
             const model = yield* Effect.fromNullishOr(light ?? models.find(({ id }) => id === wanted.model));
             const generated = yield* driver.generate({
               model: model.id,

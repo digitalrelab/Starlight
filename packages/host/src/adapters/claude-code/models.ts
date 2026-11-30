@@ -9,6 +9,8 @@ const EFFORTS: ReadonlySet<string> = new Set<EffortLevel>(["low", "medium", "hig
 
 const DEFAULT_ALIAS = "default";
 
+const LIGHT_MODEL = "haiku";
+
 export const isEffort = (effort: string): effort is EffortLevel => EFFORTS.has(effort);
 
 const load = (pool: Pool) =>
@@ -28,6 +30,7 @@ const load = (pool: Pool) =>
             label: effortLabel(effort),
           })),
           legacy: curated && !isAlias(model),
+          light: model.value.includes(LIGHT_MODEL),
         }));
     }),
   );

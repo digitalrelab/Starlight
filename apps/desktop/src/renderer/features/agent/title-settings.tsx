@@ -1,3 +1,4 @@
+import { lightModelIn } from "@starlight/client";
 import { Button, Item, Switch } from "@starlight/ui";
 import { useMutation, useSuspenseQuery } from "@tanstack/react-query";
 import { ModelPicker } from "#renderer/features/providers/model-picker.tsx";
@@ -34,14 +35,21 @@ export const TitleSettings = () => {
               <Item.Description>
                 {naming.model
                   ? "Its provider gets the first message of every new chat"
-                  : "A lightweight model from the chat’s provider"}
+                  : "Matches the chat’s provider"}
               </Item.Description>
             </Item.Content>
             <ModelPicker
               providers={providers}
               choice={naming.model}
               onChoose={(model) => setNaming({ ...naming, model })}
-              onChooseAutomatic={() => setNaming({ ...naming, model: null })}
+              defaultChoice={{
+                label: "Match the chat’s provider",
+                models: providers.map(({ id, models }) => ({
+                  provider: id,
+                  name: lightModelIn(models)?.name ?? "Chat’s model",
+                })),
+                onChoose: () => setNaming({ ...naming, model: null }),
+              }}
               trigger={<Button intent="secondary" aria-describedby="title-model" />}
             />
           </Item.Root>

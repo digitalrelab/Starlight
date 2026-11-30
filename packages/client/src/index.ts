@@ -92,6 +92,7 @@ export {
   entryRefOf,
   fileKindOf,
   groupOf,
+  lightModelIn,
   linkTargetOf,
   MAX_AGENT_IMAGE_BYTES,
   MAX_PROMPT_IMAGES,
