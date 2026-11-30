@@ -1,8 +1,8 @@
 import { homedir } from "node:os";
 import { dirname, join } from "node:path";
 import type { CliStatus } from "@starlight/contracts";
-import { CloudflareCli } from "@starlight/core";
-import { Effect, Layer, Schema } from "effect";
+import type { CloudflareCommand } from "@starlight/core";
+import { Duration, Effect, Exit, Schema } from "effect";
 import { runProcess } from "#adapters/command-runner.ts";
 import { COMMAND_TIMEOUT_MS, completeOutput, type Environment, runCommand } from "#adapters/command.ts";
 import { attempt } from "#adapters/error.ts";
@@ -92,14 +92,6 @@ const inspect = Effect.gen(function* () {
   return { file, env, status: supported ? account : yield* missing(env) };
 });
 
-export const CloudflareCliLive = Layer.succeed(CloudflareCli)({
-  connect: Effect.flatMap(inspect, ({ file, env, status }) =>
-    status._tag === "Ready"
-      ? Effect.succeed((command) => runProcess({ ...command, file, env: { ...env, ...command.env } }))
-      : Effect.fail(status),
-  ),
-});
-
 const install = Effect.gen(function* () {
   const env = yield* environment;
   yield* attempt((signal) => runCommand({ file: "npm", args: INSTALL, env }, signal)).pipe(
@@ -115,12 +107,32 @@ const signIn = Effect.gen(function* () {
   return { file: yield* locate, args: SIGN_IN, env: yield* environment };
 });
 
-export const makeCloudflare = makeCli({
-  status: Effect.map(inspect, ({ status }) => status),
-  install,
-  signIn,
-  readCode: (stderr) => {
-    const [, url, code] = DEVICE_CODE.exec(stderr) ?? [];
-    return url === undefined || code === undefined ? undefined : { url, code };
-  },
+export const makeCloudflare = Effect.gen(function* () {
+  const [inspection, forget] = yield* Effect.cachedInvalidateWithTTL(inspect, (exit) =>
+    Exit.isSuccess(exit) && exit.value.status._tag === "Ready" ? Duration.infinity : Duration.zero,
+  );
+
+  const connect = Effect.gen(function* () {
+    const { file, env, status } = yield* inspection;
+    if (status._tag !== "Ready") return yield* Effect.fail(status);
+    return (command: CloudflareCommand) =>
+      runProcess({ ...command, file, env: { ...env, ...command.env } }).pipe(
+        Effect.onExit((exit) => (Exit.isSuccess(exit) && exit.value.failure === null ? Effect.void : forget)),
+      );
+  });
+
+  const cli = yield* makeCli({
+    status: forget.pipe(
+      Effect.andThen(inspection),
+      Effect.map(({ status }) => status),
+    ),
+    install,
+    signIn,
+    readCode: (stderr) => {
+      const [, url, code] = DEVICE_CODE.exec(stderr) ?? [];
+      return url === undefined || code === undefined ? undefined : { url, code };
+    },
+  });
+
+  return { cli, connect };
 });
