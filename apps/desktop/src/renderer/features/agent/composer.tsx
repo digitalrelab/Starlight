@@ -3,7 +3,15 @@ import { type ChatPrompt, imageReferenceKeyOf } from "@starlight/client";
 import { type EditorHandle, insertQuote, MarkdownEditor } from "@starlight/markdown/editor";
 import { useStore } from "@starlight/store";
 import { cn, IconButton, ScrollArea } from "@starlight/ui";
-import { type ReactNode, type Ref, useImperativeHandle, useRef, useState, useTransition } from "react";
+import {
+  type ReactNode,
+  type Ref,
+  useEffect,
+  useImperativeHandle,
+  useRef,
+  useState,
+  useTransition,
+} from "react";
 import { useFollowLink } from "#renderer/features/references/use-follow-link.ts";
 import { useMentions } from "#renderer/features/references/use-mentions.tsx";
 import { borderedDropTargetStyle } from "#renderer/lib/drop-target.ts";
@@ -62,6 +70,7 @@ export const Composer = ({
   const savedDelivery = useStore(enterDelivery);
   const delivery = prefersSteer ? "steer" : savedDelivery;
   const [generation, setGeneration] = useState(0);
+  const [focusRequests, setFocusRequests] = useState(0);
   const [pending, setPending] = useState(false);
   const [adding, startAdding] = useTransition();
   const [viewedId, setViewedId] = useState<string | null>(null);
@@ -80,11 +89,15 @@ export const Composer = ({
   const blank = sentText === "" && imageIds.length === 0;
   const ready = images !== null && !blank && !pending && !adding;
 
-  const recreateEditor = () => setGeneration((count) => count + 1);
+  const requestFocus = () => setFocusRequests((count) => count + 1);
+  useEffect(() => {
+    if (focusRequests > 0) editor.current?.focusEnd();
+  }, [focusRequests]);
+
   useImperativeHandle(
     ref,
     () => ({
-      focus: recreateEditor,
+      focus: requestFocus,
       quote: (markdown) => {
         if (editor.current) insertQuote(editor.current, markdown);
       },
@@ -96,7 +109,7 @@ export const Composer = ({
     const changeLater = changeDraftLater(draft);
     draft.text.set("");
     draft.images.set([]);
-    recreateEditor();
+    setGeneration((count) => count + 1);
     return {
       discard: () => deleteDraftImages(imageIds),
       restore: () => changeLater(imageIds, () => returnToDraft(draft, text, imageIds)),
@@ -115,7 +128,7 @@ export const Composer = ({
       .then(() => taken?.discard())
       .catch((cause: unknown) => {
         taken?.restore();
-        recreateEditor();
+        requestFocus();
         setError(messageOf(cause));
       })
       .finally(() => setPending(false));
