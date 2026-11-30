@@ -18,9 +18,13 @@ class PageFailed extends Data.TaggedError("PageFailed")<{ readonly message: stri
 
 const NOT_STARTED = "No page with this ID is waiting to be shown. Start one with start_page.";
 const NOT_CREATED = "This page is empty. Create it with create_page.";
-const NOT_CHECKED = "This page's latest version hasn't passed its check. Fix it with edit_page.";
+const NOT_CHECKED =
+  "This page's latest version hasn't passed its check. If the check failed, fix the page with edit_page.";
 const KEPT = "This version is kept, so fix it with edit_page.";
-const TOO_LONG = `The page is too long. Keep it under ${MAX_HTML_LENGTH} characters.`;
+const TOO_LONG = `The page is too long. It can have up to ${MAX_HTML_LENGTH} characters.`;
+
+const notShown = (id: string) =>
+  `This chat has no shown page with the ID ${id}. Call read_page without an ID to list them.`;
 
 interface StartedPage {
   readonly html: string | null;
@@ -79,10 +83,7 @@ export class ChatPages extends Context.Service<
 
           const open = Effect.fnUntraced(function* (id: string) {
             const page = (yield* shown).find((each) => each.id === id);
-            if (!page)
-              return yield* fail(
-                `This chat has no shown page with the ID ${id}. Call read_page without an ID to list them.`,
-              );
+            if (!page) return yield* fail(notShown(id));
             const { file, height } = page;
             const { read } = yield* files.open(chatId, file);
             return { html: yield* Effect.flatMap(read, decodeText), checked: { file, height } };

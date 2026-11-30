@@ -16,9 +16,10 @@ const LOG_LIMIT = 20;
 const LOG_LENGTH = 500;
 const QUALITY = 90;
 const BACKDROP = ":root { background: var(--background); }";
-const FOLLOWS_FRAME =
-  "The page's height depends on the frame's height, so the frame would keep resizing. Let the content set the height, without vh units.";
 const TIMED_OUT = `The page took longer than ${TIME_LIMIT} to preview. Check for a loop that never ends.`;
+
+const followsFrame = (width: number) =>
+  `At ${width}px wide, the page's height depends on the frame's height, so the frame would keep resizing. Let the content set the height, without vh units.`;
 
 const openSession = async (key: Buffer) => {
   const pages = session.fromPartition(PARTITION);
@@ -45,7 +46,9 @@ const capture = async (contents: WebContents, token: string, width: number) => {
     const initial = await measureAt(frameWidth, INITIAL_HEIGHT);
     const height = await measureAt(frameWidth, initial);
     if (height !== initial) {
-      if ((await measureAt(frameWidth, INITIAL_HEIGHT)) === initial) throw new Error(FOLLOWS_FRAME);
+      if ((await measureAt(frameWidth, INITIAL_HEIGHT)) === initial) {
+        throw new Error(followsFrame(frameWidth));
+      }
       await measureAt(frameWidth, height);
     }
     return height;
