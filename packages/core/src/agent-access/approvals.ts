@@ -107,7 +107,7 @@ export class Approvals extends Context.Service<
       approvalId: string,
       answer: ApprovalAnswer,
     ) => Effect.Effect<void, never, CurrentActor>;
-    readonly declineFromMainAgent: (chatId: ChatId) => Effect.Effect<boolean, never, CurrentActor>;
+    readonly declineMainAgent: (chatId: ChatId) => Effect.Effect<boolean, never, CurrentActor>;
     readonly provideSecrets: (
       chatId: ChatId,
       approvalId: string,
@@ -265,9 +265,11 @@ export class Approvals extends Context.Service<
           if (pending.approval.action._tag === "SecretCommand" && answer !== "deny") return;
           yield* respond(pending, answer);
         }),
-        declineFromMainAgent: Effect.fn("Approvals.declineFromMainAgent")(function* (chatId) {
-          const requested = inChat(chatId).filter(({ approval }) => approval.step?.startedBy === undefined);
-          const declined = yield* Effect.forEach(requested, (pending) => respond(pending, "deny"));
+        declineMainAgent: Effect.fn("Approvals.declineMainAgent")(function* (chatId) {
+          const fromMainAgent = inChat(chatId).filter(
+            ({ approval }) => approval.step?.startedBy === undefined,
+          );
+          const declined = yield* Effect.forEach(fromMainAgent, (pending) => respond(pending, "deny"));
           return declined.some(Boolean);
         }),
         provideSecrets: Effect.fn("Approvals.provideSecrets")(function* (chatId, approvalId, secrets) {

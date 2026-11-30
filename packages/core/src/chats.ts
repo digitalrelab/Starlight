@@ -821,11 +821,7 @@ export class Chats extends Context.Service<
         const queued = steeringIds.has(chatId) ? yield* store.queue(chatId) : [];
         const steer = queued.find(({ id }) => isSteering(chatId, id));
         if (!steer) return false;
-        return yield* Effect.provideService(
-          approvals.declineFromMainAgent(chatId),
-          CurrentActor,
-          steer.actor,
-        );
+        return yield* Effect.provideService(approvals.declineMainAgent(chatId), CurrentActor, steer.actor);
       });
 
       const startSteer = (chatId: ChatId, message: NewMessage) =>
