@@ -161,6 +161,7 @@ interface Props {
   readonly onOpen: (item: ChatItem) => void;
   readonly onEdit: (returned: ReturnedMessage) => void;
   readonly onQuote: ((markdown: string) => void) | undefined;
+  readonly onViewportChange: (viewport: Element | null) => void;
   readonly ref: Ref<TranscriptHandle>;
 }
 
@@ -176,6 +177,7 @@ export const Transcript = ({
   onOpen,
   onEdit,
   onQuote,
+  onViewportChange,
   ref,
 }: Props) => {
   const viewport = useRef<HTMLDivElement>(null);
@@ -231,6 +233,7 @@ export const Transcript = ({
     [virtualizer],
   );
   useEffect(() => virtualizer.scrollToEnd(), [virtualizer]);
+  useEffect(() => onViewportChange(viewport.current), [onViewportChange]);
 
   const followsQueue = useRef(false);
   useLayoutEffect(() => {

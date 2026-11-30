@@ -1,0 +1,82 @@
+import { Markdown, type RenderLink } from "@starlight/markdown";
+import { StepLine, StepToggle } from "#renderer/features/agent/step-line.tsx";
+import { StepTimeline } from "#renderer/features/agent/step-timeline.tsx";
+import { formatCount, formatSpan, MINUTE_MS } from "#renderer/lib/format.ts";
+import { reveal } from "#renderer/lib/hidden-characters.ts";
+import { useNow } from "#renderer/lib/use-now.ts";
+import { STATUS_LOOKS, useStatusOf } from "./subagent-status.ts";
+import type { Subagent } from "./subagents.ts";
+
+const RECENT_STEPS = 3;
+
+const UNFINISHED = {
+  failed: "It couldn’t finish. Any changes it made are still there.",
+  stopped: "It was stopped before it finished. Any changes it made are still there.",
+};
+
+const typeLabel = (type: string) => {
+  const words = reveal(type).replaceAll("-", " ");
+  return words.charAt(0).toUpperCase() + words.slice(1);
+};
+
+const Duration = ({ startedAt, endedAt }: Subagent) => {
+  const now = useNow(MINUTE_MS);
+  return formatSpan((endedAt ?? now) - startedAt);
+};
+
+interface Props {
+  readonly subagent: Subagent;
+  readonly renderLink: RenderLink;
+}
+
+const Result = ({ subagent: { status, report }, renderLink }: Props) => {
+  if (status === "failed" || status === "stopped") {
+    return <p className="chat-step-text text-subtle">{UNFINISHED[status]}</p>;
+  }
+  return report === undefined ? null : (
+    <Markdown
+      value={report}
+      renderLink={renderLink}
+      className="chat-step-text whitespace-pre-line select-text"
+    />
+  );
+};
+
+const StepList = ({ subagent: { id, status, steps }, renderLink }: Props) => {
+  const recentStart = status === "done" ? steps.length : Math.max(0, steps.length - RECENT_STEPS);
+  const folded = steps.slice(0, recentStart);
+  const recent = steps.slice(recentStart);
+  return (
+    <>
+      {folded.length > 0 ? (
+        <StepToggle
+          id={`${id}-steps`}
+          line={
+            <StepLine>{formatCount(folded.length, status === "done" ? "step" : "earlier step")}</StepLine>
+          }
+        >
+          <StepTimeline steps={folded} active={false} renderLink={renderLink} className="pt-2" />
+        </StepToggle>
+      ) : null}
+      {recent.length > 0 ? <StepTimeline steps={recent} active={false} renderLink={renderLink} /> : null}
+    </>
+  );
+};
+
+export const SubagentDetails = (props: Props) => {
+  const { subagent } = props;
+  const { type } = subagent;
+  const status = useStatusOf()(subagent);
+  return (
+    <div className="flex flex-col gap-2">
+      <p className="text-sm text-subtle">
+        {STATUS_LOOKS[status].label}
+        {type ? ` · ${typeLabel(type)}` : null}
+        {" · "}
+        <Duration {...subagent} />
+      </p>
+      <Result {...props} />
+      <StepList {...props} />
+    </div>
+  );
+};

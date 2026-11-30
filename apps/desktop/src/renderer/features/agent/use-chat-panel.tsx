@@ -6,15 +6,22 @@ import { definePanel, usePanel } from "#renderer/lib/panel.ts";
 import { ChatRepository } from "./chat-repository.tsx";
 import { isShownServer } from "./processes/chat-processes.ts";
 import { ProcessesCard } from "./processes/processes-card.tsx";
+import { type ShownSubagents, SubagentsCard } from "./subagents/subagents-card.tsx";
 
 const repositoryPanel = definePanel("chat.repository");
 
-export const useChatPanel = (chat: Chat, processes: ReadonlyArray<AgentProcess>) => {
+export const useChatPanel = (
+  chat: Chat,
+  processes: ReadonlyArray<AgentProcess>,
+  shownSubagents: ShownSubagents,
+) => {
   const { id, projectId, workingProjectId } = chat;
   const repositoryCard = usePanel(repositoryPanel);
   const { data: repository, isFetched } = useOnlyRepository(workingProjectId ?? projectId);
 
-  return workingProjectId !== null && isFetched && (repository || processes.some(isShownServer)) ? (
+  const hasCards = repository || processes.some(isShownServer) || shownSubagents.subagents.length > 0;
+
+  return workingProjectId !== null && isFetched && hasCards ? (
     <InspectorCards>
       {repository ? (
         <PanelCard title="Repository" {...repositoryCard}>
@@ -22,6 +29,7 @@ export const useChatPanel = (chat: Chat, processes: ReadonlyArray<AgentProcess>)
         </PanelCard>
       ) : null}
       <ProcessesCard chatId={id} processes={processes} />
+      <SubagentsCard {...shownSubagents} />
     </InspectorCards>
   ) : null;
 };
