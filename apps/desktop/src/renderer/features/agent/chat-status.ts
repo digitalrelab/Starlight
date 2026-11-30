@@ -3,7 +3,7 @@ import { useStore } from "@starlight/store";
 import { useMutation, useSuspenseQuery } from "@tanstack/react-query";
 import { useEffect } from "react";
 import { useStarlight } from "#renderer/lib/context.ts";
-import { windowFocus } from "#renderer/lib/window-focus.ts";
+import { windowFocus } from "#renderer/lib/window.ts";
 
 export type ActiveStatus = Exclude<ChatStatus, "idle">;
 

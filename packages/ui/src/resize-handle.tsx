@@ -27,6 +27,9 @@ export const useResize = (
   preview: (size: number, handle: HTMLElement) => void,
 ) => {
   const fit = (value: number) => Math.round(clamp(value, min, max));
+  const commit = (next: number) => {
+    if (next !== size) onResize(next);
+  };
 
   const onPointerDown = (event: PointerEvent<HTMLElement>) => {
     if (event.button !== 0) return;
@@ -46,8 +49,8 @@ export const useResize = (
       },
       onEnd: (committed) => {
         delete handle.dataset["dragging"];
-        if (!committed) preview(size, handle);
-        else if (next !== size) onResize(next);
+        if (committed) commit(next);
+        else preview(size, handle);
       },
     });
   };
@@ -57,7 +60,7 @@ export const useResize = (
     const next = { ArrowLeft: size - step, ArrowRight: size + step, Home: min, End: max }[event.key];
     if (next === undefined) return;
     event.preventDefault();
-    if (event.currentTarget.dataset["dragging"] === undefined) onResize(fit(next));
+    if (event.currentTarget.dataset["dragging"] === undefined) commit(fit(next));
   };
 
   return {

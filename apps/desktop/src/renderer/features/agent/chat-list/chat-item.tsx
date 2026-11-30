@@ -12,7 +12,7 @@ import { chatLink } from "#renderer/features/navigation/chat-links.ts";
 import { providerAppearance } from "#renderer/features/providers/provider-appearance.ts";
 import { useModelName } from "#renderer/features/providers/use-model-name.ts";
 import { useStarlight } from "#renderer/lib/context.ts";
-import { windowFocus } from "#renderer/lib/window-focus.ts";
+import { windowFocus } from "#renderer/lib/window.ts";
 import { ChatGlyph } from "./chat-glyph.tsx";
 import { useConfirmDeleteChats } from "./delete-chats.tsx";
 import type { RowSelection } from "./row-selection.tsx";
