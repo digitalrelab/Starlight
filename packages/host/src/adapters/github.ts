@@ -1,11 +1,11 @@
 import { mkdir, mkdtemp, rename, rm, writeFile } from "node:fs/promises";
 import { homedir } from "node:os";
 import { join } from "node:path";
-import { type GitHubDeviceCode, type GitHubStatus, GitSetupFailed } from "@starlight/contracts";
+import type { GitHubStatus } from "@starlight/contracts";
 import { GitHub } from "@starlight/core";
-import { Effect, Layer, Option, PubSub, Queue, Stream } from "effect";
-import { output, runCommand } from "./command.ts";
-import { asError } from "./error.ts";
+import { Effect, Layer, Option, Stream } from "effect";
+import { attempt, makeCancellation, setupFailed, signInWithCode } from "./cli-setup.ts";
+import { output } from "./command.ts";
 import { findCommand, requireExecutable } from "./executable.ts";
 import { fetchOk } from "./http.ts";
 import { parseVersion } from "./version.ts";
@@ -43,16 +43,11 @@ const status: Effect.Effect<GitHubStatus> = Effect.gen(function* () {
   ),
 );
 
-const attempt = <A>(task: (signal: AbortSignal) => Promise<A>) =>
-  Effect.tryPromise({ try: task, catch: asError });
-
 const download = <A>(task: (signal: AbortSignal) => Promise<A>) =>
   Effect.mapError(
     attempt(task),
     () => new Error("Couldn’t download the GitHub CLI. Check your connection and try again."),
   );
-
-const setupFailed = ({ message }: Error) => new GitSetupFailed({ reason: message });
 
 const installCli = Effect.gen(function* () {
   const bin = join(homedir(), HOME_BIN);
@@ -85,30 +80,21 @@ const installCli = Effect.gen(function* () {
   Effect.mapError(setupFailed),
 );
 
-const signIn = Stream.callback<string, GitSetupFailed>((queue) =>
-  Effect.gen(function* () {
-    const file = yield* requireExecutable(findExecutable);
-    const onStderr = (stderr: string) => {
-      const code = DEVICE_CODE.exec(stderr)?.[1];
-      if (code !== undefined) Queue.offerUnsafe(queue, code);
-    };
-    yield* attempt((signal) => runCommand({ file, args: SIGN_IN, onStderr }, signal));
-    yield* Queue.end(queue);
-  }).pipe(Effect.mapError(setupFailed)),
-).pipe(
-  Stream.changes,
-  Stream.map((code): GitHubDeviceCode => ({ code, url: DEVICE_URL })),
+const signIn = signInWithCode(
+  Effect.map(requireExecutable(findExecutable), (file) => ({ file, args: SIGN_IN })),
+  (stderr) => {
+    const code = DEVICE_CODE.exec(stderr)?.[1];
+    return code === undefined ? undefined : { code, url: DEVICE_URL };
+  },
 );
 
 export const GitHubLive = Layer.effect(GitHub)(
-  Effect.gen(function* () {
-    const cancellations = yield* PubSub.unbounded<void>();
-    const cancelled = Effect.scoped(Effect.flatMap(PubSub.subscribe(cancellations), PubSub.take));
-    return GitHub.of({
+  Effect.map(makeCancellation, ({ cancelled, cancel }) =>
+    GitHub.of({
       status,
       installCli: Effect.raceFirst(installCli, cancelled),
       signIn: Stream.interruptWhen(signIn, cancelled),
-      cancelSetup: Effect.asVoid(PubSub.publish(cancellations, undefined)),
-    });
-  }),
+      cancelSetup: cancel,
+    }),
+  ),
 );

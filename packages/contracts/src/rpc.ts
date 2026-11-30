@@ -44,7 +44,9 @@ import {
 } from "./errors.ts";
 import { Favorite, FavoriteError } from "./favorite.ts";
 import { FilteredPage, FilterQuery, FilterScope, ValueQuery } from "./filter.ts";
-import { GitHubDeviceCode, GitHubStatus, GitSetupFailed, GitStatus } from "./git.ts";
+import { CloudflareStatus } from "./cloudflare.ts";
+import { GitHubStatus, GitStatus } from "./git.ts";
+import { DeviceCode, SetupFailed } from "./setup.ts";
 import { EntryRef, FileId, ProjectId, SourceKey } from "./ids.ts";
 import { IgnorePattern } from "./ignore.ts";
 import { FileDetails, FileSource, FileVersion, Media, MediaUpdate } from "./media.ts";
@@ -283,20 +285,32 @@ export class HostRpcs extends RpcGroup.make(
     success: GitStatus,
   }),
   Rpc.make("InstallGit", {
-    error: GitSetupFailed,
+    error: SetupFailed,
   }),
   Rpc.make("GetGitHubStatus", {
     success: GitHubStatus,
   }),
   Rpc.make("InstallGitHubCli", {
-    error: GitSetupFailed,
+    error: SetupFailed,
   }),
   Rpc.make("SignInGitHub", {
-    success: GitHubDeviceCode,
-    error: GitSetupFailed,
+    success: DeviceCode,
+    error: SetupFailed,
     stream: true,
   }),
   Rpc.make("CancelGitHubSetup"),
+  Rpc.make("GetCloudflareStatus", {
+    success: CloudflareStatus,
+  }),
+  Rpc.make("InstallCloudflareCli", {
+    error: SetupFailed,
+  }),
+  Rpc.make("SignInCloudflare", {
+    success: DeviceCode,
+    error: SetupFailed,
+    stream: true,
+  }),
+  Rpc.make("CancelCloudflareSetup"),
   Rpc.make("ListChats", {
     success: Schema.Array(ChatSummary),
   }),

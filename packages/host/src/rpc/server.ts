@@ -4,6 +4,7 @@ import {
   ChatImages,
   Chats,
   ChatTitles,
+  Cloudflare,
   CurrentActor,
   Entries,
   EntrySearch,
@@ -42,6 +43,7 @@ const HandlersLive = HostRpcs.toLayer(
     const repositories = yield* Repositories;
     const git = yield* Git;
     const gitHub = yield* GitHub;
+    const cloudflare = yield* Cloudflare;
     const worktrees = yield* Worktrees;
     return HostRpcs.of({
       CreateProject: ({ root }) => projects.create(root),
@@ -104,6 +106,10 @@ const HandlersLive = HostRpcs.toLayer(
       InstallGitHubCli: () => gitHub.installCli,
       SignInGitHub: () => gitHub.signIn,
       CancelGitHubSetup: () => gitHub.cancelSetup,
+      GetCloudflareStatus: () => cloudflare.status,
+      InstallCloudflareCli: () => cloudflare.installCli,
+      SignInCloudflare: () => cloudflare.signIn,
+      CancelCloudflareSetup: () => cloudflare.cancelSetup,
       ListChats: () => chats.list,
       GetChat: ({ chatId }) => chats.get(chatId),
       StartChat: ({ projectId, prompt, model, base }) => chats.start(projectId, prompt, model, base),

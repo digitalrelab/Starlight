@@ -27,10 +27,11 @@ import type {
   ModelId,
   EntryRef,
   Hunk,
-  GitHubDeviceCode,
+  CloudflareStatus,
+  DeviceCode,
   GitHubStatus,
-  GitSetupFailed,
   GitStatus,
+  SetupFailed,
   Mount,
   SourceError,
   SourceId,
@@ -818,7 +819,7 @@ export class Git extends Context.Service<
   Git,
   {
     readonly status: Effect.Effect<GitStatus>;
-    readonly install: Effect.Effect<void, GitSetupFailed>;
+    readonly install: Effect.Effect<void, SetupFailed>;
   }
 >()("@starlight/core/Git") {}
 
@@ -826,11 +827,21 @@ export class GitHub extends Context.Service<
   GitHub,
   {
     readonly status: Effect.Effect<GitHubStatus>;
-    readonly installCli: Effect.Effect<void, GitSetupFailed>;
-    readonly signIn: Stream.Stream<GitHubDeviceCode, GitSetupFailed>;
+    readonly installCli: Effect.Effect<void, SetupFailed>;
+    readonly signIn: Stream.Stream<DeviceCode, SetupFailed>;
     readonly cancelSetup: Effect.Effect<void>;
   }
 >()("@starlight/core/GitHub") {}
+
+export class Cloudflare extends Context.Service<
+  Cloudflare,
+  {
+    readonly status: Effect.Effect<CloudflareStatus>;
+    readonly installCli: Effect.Effect<void, SetupFailed>;
+    readonly signIn: Stream.Stream<DeviceCode, SetupFailed>;
+    readonly cancelSetup: Effect.Effect<void>;
+  }
+>()("@starlight/core/Cloudflare") {}
 
 export class IdGenerator extends Context.Service<IdGenerator, { readonly next: Effect.Effect<string> }>()(
   "@starlight/core/IdGenerator",

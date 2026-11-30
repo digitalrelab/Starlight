@@ -29,7 +29,7 @@ export const SETTINGS_SECTIONS = [
     ],
   },
   {
-    title: "Git",
+    title: "Tools",
     pages: [
       { label: "Connections", icon: PlugSocketIcon, link: linkOptions({ to: "/settings/connections" }) },
     ],

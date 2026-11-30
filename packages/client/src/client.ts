@@ -16,7 +16,7 @@ import {
   type FileVersion,
   type FilterQuery,
   type FilterScope,
-  type GitHubDeviceCode,
+  type DeviceCode,
   type MediaUpdate,
   HostRpcs,
   type LinkUpdate,
@@ -224,9 +224,16 @@ export const createClient = (ports: PortSources) => {
     gitHub: {
       status: () => host((c) => c.GetGitHubStatus()),
       installCli: () => host((c) => c.InstallGitHubCli()),
-      signIn: (onCode: (code: GitHubDeviceCode) => void) =>
+      signIn: (onCode: (code: DeviceCode) => void) =>
         host((c) => Stream.runForEach(c.SignInGitHub(), (code) => Effect.sync(() => onCode(code)))),
       cancelSetup: () => host((c) => c.CancelGitHubSetup()),
+    },
+    cloudflare: {
+      status: () => host((c) => c.GetCloudflareStatus()),
+      installCli: () => host((c) => c.InstallCloudflareCli()),
+      signIn: (onCode: (code: DeviceCode) => void) =>
+        host((c) => Stream.runForEach(c.SignInCloudflare(), (code) => Effect.sync(() => onCode(code)))),
+      cancelSetup: () => host((c) => c.CancelCloudflareSetup()),
     },
     chats: {
       list: () => host((c) => c.ListChats()),

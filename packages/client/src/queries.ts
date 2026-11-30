@@ -26,7 +26,7 @@ import {
   type FilterCursor,
   type FilterQuery,
   type FilterScope,
-  type GitHubDeviceCode,
+  type DeviceCode,
   type Listing,
   type ModelChoice,
   type Project,
@@ -280,8 +280,23 @@ const createQueries = (client: StarlightClient) => ({
     }),
 
   gitHubDeviceCode: () =>
-    queryOptions<GitHubDeviceCode | null>({
+    queryOptions<DeviceCode | null>({
       queryKey: ["gitHubDeviceCode"],
+      queryFn: skipToken,
+      gcTime: Infinity,
+    }),
+
+  cloudflare: () =>
+    queryOptions({
+      queryKey: ["cloudflare"],
+      queryFn: () => client.cloudflare.status(),
+      refetchOnWindowFocus: true,
+      networkMode: "online",
+    }),
+
+  cloudflareDeviceCode: () =>
+    queryOptions<DeviceCode | null>({
+      queryKey: ["cloudflareDeviceCode"],
       queryFn: skipToken,
       gcTime: Infinity,
     }),
@@ -524,6 +539,28 @@ const createMutations = (client: StarlightClient, queryClient: QueryClient, quer
     }),
 
   cancelGitHubSetup: () => mutationOptions({ mutationFn: () => client.gitHub.cancelSetup() }),
+
+  installCloudflareCli: () =>
+    mutationOptions({
+      mutationKey: ["installCloudflareCli"],
+      mutationFn: () => client.cloudflare.installCli(),
+      onSettled: () => queryClient.invalidateQueries(queries.cloudflare()),
+    }),
+
+  signInCloudflare: () =>
+    mutationOptions({
+      mutationKey: ["signInCloudflare"],
+      mutationFn: () =>
+        client.cloudflare.signIn((code) =>
+          queryClient.setQueryData(queries.cloudflareDeviceCode().queryKey, code),
+        ),
+      onSettled: async () => {
+        await queryClient.invalidateQueries(queries.cloudflare());
+        queryClient.setQueryData(queries.cloudflareDeviceCode().queryKey, null);
+      },
+    }),
+
+  cancelCloudflareSetup: () => mutationOptions({ mutationFn: () => client.cloudflare.cancelSetup() }),
 
   renameChat: () =>
     mutationOptions({
