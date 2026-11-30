@@ -709,7 +709,8 @@ export class Chats extends Context.Service<
       const advanceQueue = (id: ChatId) => Effect.andThen(publishQueue(id), sendNext(id));
 
       const declineForSteer = Effect.fnUntraced(function* (chatId: ChatId) {
-        const steer = (yield* store.queue(chatId)).find(({ id }) => isSteering(chatId, id));
+        const queued = steeringIds.has(chatId) ? yield* store.queue(chatId) : [];
+        const steer = queued.find(({ id }) => isSteering(chatId, id));
         if (!steer) return false;
         return yield* Effect.provideService(approvals.declineAll(chatId), CurrentActor, steer.actor);
       });

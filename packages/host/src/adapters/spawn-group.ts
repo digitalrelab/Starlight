@@ -11,7 +11,12 @@ const CLOSE_TIMEOUT_MS = 2000;
 
 export const NOT_STARTED = "The command couldn't start. Check that its folder exists.";
 
-export const inShell = (command: string) => ({ file: "/bin/zsh", args: ["-fc", command] });
+export const SHELL = "/bin/zsh";
+
+export const inShell = (command: string, ...args: ReadonlyArray<string>) => ({
+  file: SHELL,
+  args: ["-fc", command, ...args],
+});
 
 export const commandEnv = (env: ShellCommand["env"]) =>
   Effect.map(loginEnv, (login): Environment => ({ ...login, ...Record.map(env, Redacted.value) }));

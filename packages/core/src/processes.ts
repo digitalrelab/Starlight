@@ -17,6 +17,7 @@ import { hideSecrets } from "./agent-tools/hide-secrets.ts";
 import { keepRunning } from "./keep-running.ts";
 import {
   AuditLog,
+  type CommandOutput,
   CurrentActor,
   IdGenerator,
   type ProcessCommand,
@@ -41,7 +42,7 @@ type ProcessDetails = Omit<AgentProcess, "status">;
 
 export interface ProcessSnapshot extends ProcessDetails, Pick<RunningProcess, "output"> {
   readonly status: ProcessStatus;
-  readonly secrets: ReadonlyArray<Redacted.Redacted>;
+  readonly holdsSecrets: boolean;
 }
 
 interface TrackedProcess {
@@ -63,16 +64,6 @@ const endOf = ({ stoppedBy }: TrackedProcess, failure: string | null): ProcessSt
   return failure === null ? { _tag: "Finished" } : { _tag: "Failed", message: failure };
 };
 
-const snapshotOf = ({ details, status, secrets, running }: TrackedProcess): ProcessSnapshot => ({
-  ...details,
-  status,
-  secrets,
-  output: () => {
-    const output = running.output();
-    return { ...output, text: hideSecrets(output, secrets.map(Redacted.value)) };
-  },
-});
-
 export class Processes extends Context.Service<
   Processes,
   {
@@ -80,6 +71,7 @@ export class Processes extends Context.Service<
     readonly refreshPorts: Effect.Effect<void>;
     readonly list: (chatId: ChatId) => ReadonlyArray<ProcessSnapshot>;
     readonly find: (chatId: ChatId, id: string) => ProcessSnapshot | undefined;
+    readonly hideSecrets: (chatId: ChatId, output: CommandOutput) => CommandOutput;
     readonly shown: (chatId: ChatId) => ReadonlyArray<AgentProcess>;
     readonly stop: (chatId: ChatId, id: string) => Effect.Effect<void, never, CurrentActor>;
     readonly dismiss: (chatId: ChatId, id: string) => Effect.Effect<void>;
@@ -105,6 +97,25 @@ export class Processes extends Context.Service<
       const lookUp = (chatId: ChatId, id: string) => {
         const found = tracked.get(id);
         return found?.chatId === chatId ? found : undefined;
+      };
+
+      const hideSecretsIn = (
+        chatId: ChatId,
+        output: CommandOutput,
+        own: TrackedProcess["secrets"] = [],
+      ): CommandOutput => {
+        const secrets = [...own, ...inChat(chatId).flatMap((process) => process.secrets)];
+        return { ...output, text: hideSecrets(output, secrets.map(Redacted.value)) };
+      };
+
+      const snapshotOf = (process: TrackedProcess): ProcessSnapshot => {
+        const { chatId, details, secrets, running, status } = process;
+        return {
+          ...details,
+          status,
+          holdsSecrets: secrets.length > 0 && !isEnded(process),
+          output: () => hideSecretsIn(chatId, running.output(), secrets),
+        };
       };
 
       const follow = Effect.fnUntraced(function* (process: TrackedProcess) {
@@ -191,6 +202,7 @@ export class Processes extends Context.Service<
           const found = lookUp(chatId, id);
           return found && snapshotOf(found);
         },
+        hideSecrets: (chatId, output) => hideSecretsIn(chatId, output),
         shown: (chatId) =>
           inChat(chatId).flatMap(({ details, status, dismissed }) =>
             dismissed || status._tag === "Finished" || status._tag === "Stopped"

@@ -836,6 +836,7 @@ export class ProcessRunner extends Context.Service<
     readonly ports: (
       pids: ReadonlyArray<number>,
     ) => Effect.Effect<ReadonlyMap<number, ReadonlyArray<number>>, Error>;
+    readonly request: (url: string) => Effect.Effect<CommandResult, Error>;
   }
 >()("@starlight/core/ProcessRunner") {}
 

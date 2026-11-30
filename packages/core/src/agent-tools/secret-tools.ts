@@ -1,9 +1,9 @@
-import { Effect, Redacted, Schema } from "effect";
+import { Effect, Option, Redacted, Schema } from "effect";
 import { commandTitle } from "#agent-access/action-title.ts";
 import { Approvals } from "#agent-access/approvals.ts";
 import { CommandRunner } from "#ports.ts";
-import { COMMAND_TIMEOUT, Directory, directoryFor, reportOf } from "./command.ts";
-import { requestSecretEnv, SECRET_HANDLING, SecretRequest } from "./secret-request.ts";
+import { COMMAND_TIMEOUT, Directory, directoryFor, refused, reportOf } from "./command.ts";
+import { SECRET_HANDLING, SecretRequest } from "./secret-request.ts";
 import { tool } from "./tool.ts";
 
 export const makeSecretTools = Effect.gen(function* () {
@@ -23,10 +23,16 @@ export const makeSecretTools = Effect.gen(function* () {
         ...SecretRequest.fields,
       }),
       (_chat, { command }) => Effect.succeed(commandTitle(command, true)),
-      (chat, { command, ...input }, stepId) =>
+      (chat, { command, reason, secrets, ...input }, stepId) =>
         Effect.gen(function* () {
           const directory = yield* directoryFor(chat, input.directory);
-          const env = yield* requestSecretEnv(approvals, chat, { command, directory }, input, stepId);
+          const granted = yield* approvals.requestSecrets(
+            chat.id,
+            { _tag: "SecretCommand", command, directory, reason, secrets },
+            stepId,
+          );
+          if (Option.isNone(granted)) return yield* refused;
+          const env = granted.value;
           const result = yield* commands.run({ command, directory, env, timeout: COMMAND_TIMEOUT });
           return reportOf(result, Object.values(env).map(Redacted.value));
         }),

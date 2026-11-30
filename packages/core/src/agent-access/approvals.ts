@@ -12,8 +12,25 @@ import {
   type SecretCommand,
   type SecretValues,
 } from "@starlight/contracts";
-import { Context, Deferred, Effect, Layer, Option, PubSub, Stream, SynchronizedRef } from "effect";
-import { AgentAccessStore, AuditLog, ChatStore, CurrentActor, IdGenerator } from "#ports.ts";
+import {
+  Array as Arr,
+  Context,
+  Deferred,
+  Effect,
+  Layer,
+  Option,
+  PubSub,
+  Stream,
+  SynchronizedRef,
+} from "effect";
+import {
+  AgentAccessStore,
+  AuditLog,
+  ChatStore,
+  CurrentActor,
+  IdGenerator,
+  type ShellCommand,
+} from "#ports.ts";
 import { ownerOf, Projects } from "#projects.ts";
 
 const PROTECTED = new Set([".git", ".claude", ".codex", ".husky", ".idea", ".vscode"]);
@@ -77,7 +94,7 @@ export class Approvals extends Context.Service<
       chatId: ChatId,
       action: SecretCommand,
       stepId: string | null,
-    ) => Effect.Effect<Option.Option<SecretValues>>;
+    ) => Effect.Effect<Option.Option<ShellCommand["env"]>>;
     readonly answer: (
       chatId: ChatId,
       approvalId: string,
@@ -228,7 +245,13 @@ export class Approvals extends Context.Service<
           yield* recordRequest(found.value.chat, command, allowed, kind);
           return allowed;
         }),
-        requestSecrets: ask,
+        requestSecrets: (chatId, action, stepId) =>
+          Effect.map(
+            ask(chatId, action, stepId),
+            Option.map((values) =>
+              Object.fromEntries(Arr.zipWith(action.secrets, values, ({ name }, value) => [name, value])),
+            ),
+          ),
         answer: Effect.fn("Approvals.answer")(function* (chatId, approvalId, answer) {
           const pending = find(chatId, approvalId);
           if (!pending) return;
