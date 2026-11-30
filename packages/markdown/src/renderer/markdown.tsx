@@ -4,7 +4,7 @@ import {
   autolinkUrl,
   CONTAINERS,
   decodeEntity,
-  isWebUrl,
+  isLinkableUrl,
   linkPartsOf,
   type References,
   referencesOf,
@@ -142,7 +142,7 @@ const inlineCode = (node: SyntaxNode, source: Source) => {
     code = code.slice(1, -1);
   }
   const content = <code key={node.from}>{code}</code>;
-  return isWebUrl(code) ? anchor(node.from, code, content, source) : content;
+  return isLinkableUrl(code) ? anchor(node.from, code, content, source) : content;
 };
 
 const autolink = (node: SyntaxNode, source: Source) => {
