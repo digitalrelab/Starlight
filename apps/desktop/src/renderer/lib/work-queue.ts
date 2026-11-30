@@ -23,11 +23,6 @@ const priorityOf = (job: Job) => {
   return highest;
 };
 
-const outranks = (a: Job, b: Job) => {
-  const difference = priorityOf(a) - priorityOf(b);
-  return difference === 0 ? a.order > b.order : difference > 0;
-};
-
 export const createWorkQueue = (concurrency: number) => {
   const jobs = new Map<string, Job>();
   let active = 0;
@@ -35,8 +30,14 @@ export const createWorkQueue = (concurrency: number) => {
 
   const next = () => {
     let best: Job | undefined;
+    let highest: number = Priority.background;
     for (const job of jobs.values()) {
-      if (!job.running && (!best || outranks(job, best))) best = job;
+      if (job.running) continue;
+      const priority = priorityOf(job);
+      if (!best || priority > highest || (priority === highest && job.order > best.order)) {
+        best = job;
+        highest = priority;
+      }
     }
     return best;
   };

@@ -229,8 +229,7 @@ export class Repositories extends Context.Service<
                 repositories.find(
                   from,
                   (root) =>
-                    accepts(root) &&
-                    (!inMount(root) || !driver.trail(mount.root.id, root).some(({ name }) => ignores(name))),
+                    accepts(root) && (!inMount(root) || !driver.names(mount.root.id, root).some(ignores)),
                 ),
                 Option.map(describe),
               )

@@ -18,7 +18,7 @@ interface Root {
 }
 
 const buried = (ignores: IgnoreMatcher, root: Root, id: EntryId) =>
-  root.driver.trail(root.ref.id, id).some(({ name }) => ignores(name));
+  root.driver.names(root.ref.id, id).some(ignores);
 
 const coverage = (ignores: IgnoreMatcher) => (outer: Root, inner: Root) =>
   outer.ref.source === inner.ref.source &&
