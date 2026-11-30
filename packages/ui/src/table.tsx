@@ -87,11 +87,11 @@ const Resizer = ({ column, ...resizable }: ResizerProps) => {
     >
       <div
         className={cn(
-          "h-full w-px bg-(--border-color-default) opacity-0 transition-[opacity,width,background-color] duration-150",
+          "h-full w-px bg-(--border-color-default) opacity-0 transition-[opacity,background-color] duration-150",
           "group-hover/header:opacity-100",
-          "group-hover/resizer:w-0.5 group-hover/resizer:bg-(--border-color-brand)",
-          "group-focus-visible/resizer:w-0.5 group-focus-visible/resizer:bg-(--border-color-brand) group-focus-visible/resizer:opacity-100",
-          "group-data-dragging/resizer:w-0.5 group-data-dragging/resizer:bg-(--border-color-brand) group-data-dragging/resizer:opacity-100",
+          "group-hover/resizer:bg-(--text-color-subtlest)",
+          "group-focus-visible/resizer:bg-(--border-color-brand) group-focus-visible/resizer:opacity-100",
+          "group-data-dragging/resizer:bg-(--text-color-subtlest) group-data-dragging/resizer:opacity-100 group-data-dragging/resizer:transition-none",
         )}
       />
     </div>
