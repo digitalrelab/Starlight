@@ -19,10 +19,10 @@ import {
   type AgentMessage,
   type AgentToolkit,
   type AgentWorkspace,
+  continuationOf,
 } from "@starlight/core";
 import { Effect, Option } from "effect";
 import { isCoding } from "#adapters/agent.ts";
-import { continuationOf } from "#adapters/continuation.ts";
 import { makeStop } from "#adapters/stop-process.ts";
 import { actionOf, sandboxedCommandOf, SEARCH_TOOLS, WORKSPACE_TOOLS } from "./actions.ts";
 import { isEffort } from "./models.ts";
@@ -97,12 +97,7 @@ interface SteerReceived {
   readonly id: string;
 }
 
-interface Overflowed {
-  readonly type: "overflowed";
-  readonly reason: SDKResultMessage["terminal_reason"];
-}
-
-export type SessionMessage = SDKMessage | SteerReceived | Overflowed;
+export type SessionMessage = SDKMessage | SteerReceived;
 
 const REFUSED = { behavior: "deny", message: "This wasn't allowed." } as const;
 
@@ -223,9 +218,9 @@ export const openSession = async (
     input.push(toMessageContent(message.content), { uuid, priority: "next" });
   };
 
-  async function* compact(overflow: SDKResultMessage): AsyncGenerator<SessionMessage> {
+  async function* compact(overflow: SDKResultMessage): AsyncGenerator<SDKMessage> {
+    Effect.runFork(Effect.logWarning("Claude Code's context overflowed", overflow.terminal_reason));
     input.push(COMPACT);
-    yield { type: "overflowed", reason: overflow.terminal_reason };
     let compacted = false;
     let problem: string | undefined;
     for (;;) {

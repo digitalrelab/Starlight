@@ -6,11 +6,11 @@ import {
   type AgentToolkit,
   type AgentTurnEvent,
   AgentTurnFailed,
+  continuationOf,
 } from "@starlight/core";
 import { Cause, Effect, Option, Queue, Schema, Stream } from "effect";
 import { capitalized, effortLabel, readStatus } from "#adapters/agent.ts";
 import { COMMAND_TIMEOUT_MS } from "#adapters/command.ts";
-import { continuationOf } from "#adapters/continuation.ts";
 import { asError } from "#adapters/error.ts";
 import { removeSessionData } from "#adapters/session-data.ts";
 import { makeSetup } from "#adapters/setup.ts";
@@ -82,7 +82,7 @@ type FinishedItem = Exclude<
 
 const finishedEventOf = (item: FinishedItem): AgentTurnEvent => {
   const { id } = item;
-  if (item.type === "contextCompaction") return { _tag: "CompactionFinished", failed: false };
+  if (item.type === "contextCompaction") return { _tag: "Compaction", status: "done" };
   if (item.type === "webSearch") {
     return { _tag: "WebLookupFinished", id, lookup: webLookupOf(item.action) };
   }
@@ -295,7 +295,9 @@ export const makeCodexDriver = (workingDirectory: string): AgentProviderDriver =
           const fail = (message: string) =>
             Queue.failCauseUnsafe(queue, Cause.fail(new AgentTurnFailed({ message })));
 
-          const start = (input: ReadonlyArray<AgentContent>) => {
+          const failWith = (cause: unknown) => fail(asError(cause).message);
+
+          const startTurn = (input: ReadonlyArray<AgentContent>) => {
             starting = connection.server
               .request("turn/start", {
                 threadId,
@@ -311,13 +313,17 @@ export const makeCodexDriver = (workingDirectory: string): AgentProviderDriver =
             return starting;
           };
 
-          const failWith = (error: unknown) => fail(AgentTurnFailed.from(error).message);
+          const noticeOverflow = (error: Parameters<typeof hasOverflowed>[0]) => {
+            if (recovery === "none" && hasOverflowed(error)) {
+              recovery = "needed";
+              steerable = Promise.withResolvers();
+            }
+            return recovery === "needed";
+          };
 
           const compact = () => {
             recovery = "compacting";
-            steerable = Promise.withResolvers();
             Effect.runFork(Effect.logWarning("Codex's context overflowed"));
-            offer({ _tag: "CompactionStarted" });
             starting = startCompaction(connection, threadId);
             starting.catch(failWith);
           };
@@ -350,7 +356,7 @@ export const makeCodexDriver = (workingDirectory: string): AgentProviderDriver =
                   case "webSearch":
                     return offer({ _tag: "WebLookupStarted", id: item.id, lookup: webLookupOf(null) });
                   case "contextCompaction":
-                    return offer({ _tag: "CompactionStarted" });
+                    return offer({ _tag: "Compaction", status: "running" });
                   case "userMessage":
                     if (item.clientId === null) return;
                     request.push(...(steers.get(item.clientId) ?? []));
@@ -375,30 +381,22 @@ export const makeCodexDriver = (workingDirectory: string): AgentProviderDriver =
                 if (params.item.type !== "agentMessage") offer(finishedEventOf(params.item));
                 return;
               case "error":
-                if (params.willRetry) return;
-                if (recovery === "none" && hasOverflowed(params.error)) {
-                  recovery = "needed";
-                  return;
-                }
+                if (params.willRetry || noticeOverflow(params.error)) return;
                 finished = true;
                 return fail(params.error.message);
-              case "turn/completed":
+              case "turn/completed": {
+                const { turn } = params;
                 if (source !== undefined) connection.endedTurns.add(source);
-                if (recovery === "none" && params.turn.error && hasOverflowed(params.turn.error)) {
-                  recovery = "needed";
-                }
-                if (recovery === "needed") return compact();
-                if (recovery === "compacted" && params.turn.status === "completed") {
+                if (noticeOverflow(turn.error)) return compact();
+                if (turn.status === "completed" && recovery === "compacted") {
                   recovery = "done";
-                  start(continuationOf(request)).catch(failWith);
+                  startTurn(continuationOf(request)).catch(failWith);
                   return;
                 }
                 finished = true;
-                if (recovery === "compacting" && params.turn.status === "completed") {
-                  return fail(NOT_COMPACTED);
-                }
-                if (params.turn.status === "completed") return Queue.endUnsafe(queue);
-                return fail(failureOf(params.turn));
+                if (turn.status !== "completed") return fail(failureOf(turn));
+                return recovery === "compacting" ? fail(NOT_COMPACTED) : Queue.endUnsafe(queue);
+              }
               case "fault":
                 return fail(params.message);
             }
@@ -418,7 +416,7 @@ export const makeCodexDriver = (workingDirectory: string): AgentProviderDriver =
                 if (!finished) trackStopping(connection, threadId, interrupt(connection, threadId, starting));
               }),
           );
-          yield* Effect.tryPromise({ try: () => start(prompt), catch: AgentTurnFailed.from });
+          yield* Effect.tryPromise({ try: () => startTurn(prompt), catch: AgentTurnFailed.from });
           yield* nextSteer.pipe(
             Effect.flatMap(({ id, content }) =>
               Effect.ignore(

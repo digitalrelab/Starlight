@@ -95,9 +95,6 @@ const Failure = Schema.Struct({
   codexErrorInfo: Schema.optionalKey(Schema.Unknown),
 });
 
-export const hasOverflowed = ({ codexErrorInfo }: typeof Failure.Type) =>
-  codexErrorInfo === "contextWindowExceeded";
-
 const decodeFailure = reader(Failure);
 
 export class RequestRefused extends Error {}
@@ -202,6 +199,9 @@ const readThread = reader(Schema.Struct({ threadId: Schema.String }));
 const readTurn = reader(
   Schema.Union([Schema.Struct({ turnId: Schema.String }), Schema.Struct({ turn: Identified })]),
 );
+
+export const hasOverflowed = (error: typeof Failure.Type | null) =>
+  error?.codexErrorInfo === "contextWindowExceeded";
 
 export const failureOf = ({ error }: { readonly error: typeof Failure.Type | null }) =>
   error?.message ?? "Codex could not reply.";

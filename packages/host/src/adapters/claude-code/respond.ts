@@ -41,17 +41,17 @@ const toStreamedEvent = (
   return undefined;
 };
 
-type SystemMessage = Extract<SDKMessage, { readonly type: "system" }>;
-
-const toSystemEvent = (message: SystemMessage): AgentTurnEvent | undefined => {
+const toSystemEvent = (
+  message: Extract<SDKMessage, { readonly type: "system" }>,
+): AgentTurnEvent | undefined => {
   switch (message.subtype) {
     case "init":
       return { _tag: "SessionOpened", session: message.session_id };
     case "compact_boundary":
-      return { _tag: "CompactionFinished", failed: false };
+      return { _tag: "Compaction", status: "done" };
     case "status":
-      if (message.status === "compacting") return { _tag: "CompactionStarted" };
-      return message.compact_result === "failed" ? { _tag: "CompactionFinished", failed: true } : undefined;
+      if (message.status === "compacting") return { _tag: "Compaction", status: "running" };
+      return message.compact_result === "failed" ? { _tag: "Compaction", status: "failed" } : undefined;
     default:
       return undefined;
   }
@@ -63,13 +63,6 @@ const toEvents = (
 ): Stream.Stream<AgentTurnEvent, AgentTurnFailed> => {
   if (message.type === "steer_received") {
     return Stream.succeed({ _tag: "MessageReceived", id: message.id });
-  }
-  if (message.type === "overflowed") {
-    return Stream.fromEffect(
-      Effect.as(Effect.logWarning("Claude Code's context overflowed", message.reason), {
-        _tag: "CompactionStarted",
-      } as const),
-    );
   }
   if (message.type === "system" || message.type === "stream_event") {
     const event = message.type === "system" ? toSystemEvent(message) : toStreamedEvent(message.event);

@@ -2,13 +2,13 @@ import type { SDKResultMessage } from "@anthropic-ai/claude-agent-sdk";
 
 export const STOPPED = "Claude Code stopped before replying.";
 
-export const failureOf = (message: SDKResultMessage) =>
-  (message.subtype === "success" ? message.result : message.errors.join("\n")) ||
-  "Claude Code could not reply.";
+export const CAUSE_SEPARATOR = " · ";
 
 const CONTEXT_FULL = "Prompt is too long";
 
-export const CAUSE_SEPARATOR = " · ";
+export const failureOf = (message: SDKResultMessage) =>
+  (message.subtype === "success" ? message.result : message.errors.join("\n")) ||
+  "Claude Code could not reply.";
 
 export const hasOverflowed = (message: SDKResultMessage) => {
   switch (message.terminal_reason) {

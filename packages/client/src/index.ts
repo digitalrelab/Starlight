@@ -13,6 +13,7 @@ export type {
   ChatPrompt,
   ChatPullRequest,
   ChatQueue,
+  CompactionPart,
   ChatStatus,
   ChatSummary,
   CliId,
