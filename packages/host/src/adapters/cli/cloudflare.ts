@@ -1,7 +1,7 @@
 import { homedir } from "node:os";
 import { join } from "node:path";
 import type { CliStatus } from "@starlight/contracts";
-import { CloudflareCli } from "@starlight/core";
+import { CloudflareCli, type CloudflareCommand } from "@starlight/core";
 import { Effect, Layer, Option, Schema } from "effect";
 import { runProcess } from "#adapters/command-runner.ts";
 import { COMMAND_TIMEOUT_MS, completeOutput, type Environment, runCommand } from "#adapters/command.ts";
@@ -53,7 +53,11 @@ const Account = Schema.fromJsonString(
   ]),
 );
 
-const Operation = Schema.fromJsonString(Schema.Struct({ httpMethod: Schema.String }));
+const Parameters = Schema.Array(Schema.Struct({ flag: Schema.optionalKey(Schema.String) }));
+
+const Lookup = Schema.fromJsonString(
+  Schema.Struct({ httpMethod: Schema.Literal("GET"), pathParams: Parameters, queryParams: Parameters }),
+);
 
 const environment = Effect.map(loginEnv, (env): Environment => ({ ...env, DO_NOT_TRACK: "1" }));
 
@@ -94,14 +98,23 @@ const status = Effect.gen(function* () {
   return yield* Option.isSome(executable) ? accountStatus(executable.value, env) : missing(env);
 });
 
-const isLookup = (executable: string, command: ReadonlyArray<string>, env: Environment) =>
-  command[0] === "schema" || LOOKUPS.has(command.join(" "))
-    ? Effect.succeed(true)
-    : read(executable, ["schema", ...command], env).pipe(
-        Effect.flatMap(Schema.decodeUnknownEffect(Operation)),
-        Effect.map(({ httpMethod }) => httpMethod === "GET"),
-        Effect.orElseSucceed(() => false),
+const lookupOptions = (executable: string, name: ReadonlyArray<string>, env: Environment) =>
+  name[0] === "schema" || LOOKUPS.has(name.join(" "))
+    ? Effect.succeed([])
+    : read(executable, ["schema", ...name], env).pipe(
+        Effect.flatMap(Schema.decodeUnknownEffect(Lookup)),
+        Effect.map(({ pathParams, queryParams }) =>
+          [...pathParams, ...queryParams].flatMap(({ flag }) => (flag === undefined ? [] : [`--${flag}`])),
+        ),
       );
+
+const isLookup = (executable: string, { name, args }: CloudflareCommand, env: Environment) =>
+  lookupOptions(executable, name, env).pipe(
+    Effect.map((options: ReadonlyArray<string>) =>
+      args.every((arg) => !arg.startsWith("-") || options.includes(arg.replace(/=.*/s, ""))),
+    ),
+    Effect.orElseSucceed(() => false),
+  );
 
 export const CloudflareCliLive = Layer.succeed(CloudflareCli)({
   prepare: Effect.fn("CloudflareCli.prepare")(function* (command) {
@@ -115,7 +128,13 @@ export const CloudflareCliLive = Layer.succeed(CloudflareCli)({
     if (account._tag !== "Ready") return yield* Effect.fail(account);
     return {
       isLookup: lookup,
-      run: (args, limits) => runProcess({ ...limits, file, args: [...command, ...args], env }),
+      run: (limits) =>
+        runProcess({
+          ...limits,
+          file,
+          args: [...command.name, ...command.args],
+          env: { ...env, ...command.env },
+        }),
     };
   }),
 });
