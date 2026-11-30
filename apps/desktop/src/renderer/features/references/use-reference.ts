@@ -15,7 +15,7 @@ export const useEntryReference = (ref: EntryRef) => {
   return {
     located,
     icon: { kind: located ? itemKindOf(located.entry) : "other", token: located?.token ?? null },
-    link: located && linkOf(located),
+    link: located && !isError ? linkOf(located) : undefined,
     unresolved: isError ? MISSING : located?.location === null ? "Not in a project" : undefined,
   };
 };
