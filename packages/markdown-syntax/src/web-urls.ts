@@ -1,10 +1,14 @@
 import type { MarkdownConfig } from "@lezer/markdown";
 
-const PARTIAL_ADDRESS =
-  /\.?[\p{sc=Latin}\p{M}\w-]|(?:\.?[\p{L}\p{M}\w*<>-])*\.[\p{L}\w-]|[^\s/?#]*@|[.:]?[$%{]|[.:][<[]|:\d*[a-z]/u;
-const WEB_URL = String.raw`https?://[a-z\d][\w-]*(?:\.[\w-]+)*(?<!-)(?!${PARTIAL_ADDRESS.source})(?::\d+)?(?:[/?#][^\s<]*)?`;
-const UNLINKED_ADDRESS = String.raw`https?://(?:[\w.:@-]*[a-z\d])?`;
-const WEB_ADDRESS = new RegExp(String.raw`(?<![a-z\d])(?:(${WEB_URL})|${UNLINKED_ADDRESS})`, "iuy");
+const START = String.raw`(?:https?://|(?=www\.[\w-]+\.[\w-]))`;
+const HOST = String.raw`[a-z\d][\w-]*(?:\.[\w-]+)*(?<!-)`;
+const UNMATCHED_AUTHORITY = String.raw`\.?[\p{sc=Latin}\p{M}\w-]|(?:\.?[\p{L}\p{M}\w*<>-])*\.[\p{L}\w-]|[^\s/?#]*@|\.?[$%{]|:\d*[a-z$%{]|[.:][<[]`;
+const PORT_AND_PATH = String.raw`(?::\d+)?(?:[/?#][^\s<]*)?`;
+const UNLINKED_AUTHORITY = String.raw`(?:[\w.:@-]*[a-z\d])?`;
+const WEB_URL = new RegExp(
+  String.raw`(?<![a-z\d])${START}(?:(${HOST}(?!${UNMATCHED_AUTHORITY})${PORT_AND_PATH})|${UNLINKED_AUTHORITY})`,
+  "iuy",
+);
 const BALANCED_BRACKETS = /^(?:[^[\]]|\[[^\]]*\])*/;
 const TRAILING_PUNCTUATION = /[?!.,:*_~'"]/;
 const ENTITY = /^&(?:#\d+|#x[a-f\d]+|\w+);$/i;
@@ -27,11 +31,11 @@ export const webUrls: MarkdownConfig = {
       name: "WebUrl",
       before: "Autolink",
       parse: (context, _next, from) => {
-        WEB_ADDRESS.lastIndex = from - context.offset;
-        const match = WEB_ADDRESS.exec(context.text);
+        WEB_URL.lastIndex = from - context.offset;
+        const match = WEB_URL.exec(context.text);
         if (!match) return -1;
-        const [address, found] = match;
-        if (found === undefined) return from + address.length;
+        const [found, linked] = match;
+        if (linked === undefined) return from + found.length;
         const url = context.hasOpenLink ? (BALANCED_BRACKETS.exec(found)?.[0] ?? found) : found;
         return context.addElement(context.elt("URL", from, from + trimmedLength(url)));
       },
