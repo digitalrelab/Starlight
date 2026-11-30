@@ -1,5 +1,6 @@
 import type { AgentProcess } from "@starlight/client";
 import { Collapsible, ScrollArea } from "@starlight/ui";
+import { useRef } from "react";
 import { useStarlight } from "#renderer/lib/context.ts";
 import { SmoothHeight } from "#renderer/lib/smooth-height.tsx";
 import { isLive } from "./chat-processes.ts";
@@ -44,11 +45,13 @@ interface Props {
 
 export const TaskList = ({ chatId, tasks, openId, onOpenChange }: Props) => {
   const { queries, queryClient } = useStarlight();
+  const requestedId = useRef<string | null>(null);
 
   const toggle = async (id: string) => {
-    if (id === openId) return onOpenChange(null);
-    await queryClient.prefetchQuery(queries.processOutput(chatId, id));
-    onOpenChange(id);
+    const nextId = id === openId ? null : id;
+    requestedId.current = nextId;
+    if (nextId !== null) await queryClient.prefetchQuery(queries.processOutput(chatId, nextId));
+    if (requestedId.current === nextId) onOpenChange(nextId);
   };
 
   return (
