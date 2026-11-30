@@ -49,12 +49,12 @@ const tail = (output: string) => {
 
 const prove = Effect.fnUntraced(function* (
   record: TurnRecord,
-  checks: ReadonlyArray<Pick<ResultCheck, "summary" | "command"> & { readonly explanation: string }>,
+  checks: ReadonlyArray<Record<"tried" | "happened" | "command", string>>,
 ) {
   const recorded = record.commandsSinceChange();
   const proven: Array<ResultCheck> = [];
   let checkedFrom = Infinity;
-  for (const { summary, explanation, command } of checks) {
+  for (const { tried, happened, command } of checks) {
     const run = recorded.findLast((candidate) => candidate.command === command.trim());
     if (!run) {
       return yield* new ToolFailed({
@@ -77,8 +77,8 @@ const prove = Effect.fnUntraced(function* (
     }
     checkedFrom = Math.min(checkedFrom, run.started);
     proven.push({
-      summary,
-      explanation,
+      summary: tried,
+      explanation: happened,
       command: run.command,
       output: tail(run.output),
       outcome: run.failed ? "failed" : "passed",
@@ -146,11 +146,11 @@ export const makeResultTools = Effect.gen(function* () {
         ),
         checks: Schema.Array(
           Schema.Struct({
-            summary: Words(
+            tried: Words(
               "What you tried, starting with a verb in the past tense, like “Saved an empty list”. Don't say how it went.",
               80,
             ),
-            explanation: Words(
+            happened: Words(
               "What happened when you tried it, like “It showed a message and didn't save a file.” Never say what the check is for, like “Checks that…”.",
               160,
             ),
@@ -165,8 +165,8 @@ export const makeResultTools = Effect.gen(function* () {
         }),
         notChecked: Schema.Array(
           Words(
-            "Something that matters but you couldn't check, as a few words that follow “Not checked:”, like “on a phone”. If you can check it, do that instead.",
-            80,
+            "Something that matters but you couldn't test, as a few words that follow “Not checked:”, like “on a phone”. If you can test it, do that instead. Don't include advice, reasons, next steps or things you already know.",
+            60,
           ),
         ),
         question: Schema.optionalKey(
@@ -207,7 +207,9 @@ export const makeResultTools = Effect.gen(function* () {
             }),
             checks: proven,
           });
-          return text("The user can see the result. End your reply here.");
+          return text(
+            "The user can see the result, so don't repeat any of it. If it leaves out something they need to know or do, write only that, in one or two sentences. Otherwise, end your reply without writing anything else.",
+          );
         }),
       "Result",
     ),
