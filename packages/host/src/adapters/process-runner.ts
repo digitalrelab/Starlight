@@ -2,7 +2,7 @@ import { spawn } from "node:child_process";
 import { stripVTControlCharacters } from "node:util";
 import { ProcessRunner } from "@starlight/core";
 import { Effect, Layer } from "effect";
-import { runProcess } from "./command-runner.ts";
+import { runProcess } from "./run-process.ts";
 import { findListeningPorts } from "./listening-ports.ts";
 import { commandEnv, inShell, keepEnd, NOT_STARTED, type Program, SHELL, spawnGroup } from "./spawn-group.ts";
 import { EXIT_TIMEOUT_MS, POLL_INTERVAL_MS, signalGroup } from "./stop-process.ts";
