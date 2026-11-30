@@ -85,13 +85,11 @@ export interface ReadableRepository extends ProjectRepository {
   readonly log: (ref: EntryRef, limit: number) => Effect.Effect<ReadonlyArray<Commit>, GitError>;
 }
 
-const affects =
-  (driver: SourceDriver, { commonDir, metadata }: LocatedRepository) =>
-  (change: SourceChange) =>
-    change._tag === "Resync" ||
-    change.directories.some(
-      (id) => !driver.contains(commonDir, id) || metadata.some((path) => driver.contains(path, id)),
-    );
+const touches = (concerns: (id: EntryId) => boolean) => (change: SourceChange) =>
+  change._tag === "Resync" || change.directories.some(concerns);
+
+const affects = (driver: SourceDriver, { commonDir, metadata }: LocatedRepository) =>
+  touches((id) => !driver.contains(commonDir, id) || metadata.some((path) => driver.contains(path, id)));
 
 const refreshed = <A, E, R, E2, R2>(triggers: Stream.Stream<unknown, E, R>, load: Effect.Effect<A, E2, R2>) =>
   triggers.pipe(
@@ -112,7 +110,7 @@ export class Repositories extends Context.Service<
   Repositories,
   {
     readonly watch: (projectId: ProjectId, directory: EntryRef) => Stream.Stream<Repository | null>;
-    readonly watchHead: (root: EntryRef) => Stream.Stream<RepositoryHead | null>;
+    readonly watchHead: (folder: EntryRef) => Stream.Stream<RepositoryHead | null>;
     readonly list: (
       projectId: ProjectId,
     ) => Effect.Effect<ReadonlyArray<ReadableRepository>, ProjectNotFound>;
@@ -195,7 +193,7 @@ export class Repositories extends Context.Service<
           const feed = yield* PubSub.unbounded<SourceChange>();
           yield* sourceWatch.changes(commonDir).pipe(
             Stream.runForEach((change) => PubSub.publish(feed, change)),
-            keepRunning(`Watching ${commonDir.id}`),
+            keepRunning(`Sharing Git changes in ${commonDir.id}`),
             Effect.forkScoped,
           );
           return feed;
@@ -349,40 +347,32 @@ export class Repositories extends Context.Service<
               );
             }),
           ).pipe(Stream.catch(() => Stream.make(null))),
-        watchHead: (root) =>
+        watchHead: (folder) =>
           Stream.unwrap(
             Effect.gen(function* () {
-              const { source, id } = root;
+              const { source, id } = folder;
               const driver = yield* projects.driverFor(source);
               const repositories = drivers.get(source);
               if (!repositories) return Stream.make(null);
 
-              const observe = (repository: LocatedRepository) =>
-                Stream.unwrap(
-                  Effect.gen(function* () {
-                    const { commonDir, gitDir } = repository;
-                    const feed = yield* RcMap.get(gitChanges, { source, id: commonDir });
-                    const subscription = yield* PubSub.subscribe(feed);
-                    const touched = Stream.fromSubscription(subscription).pipe(
-                      Stream.filter(
-                        (change) =>
-                          change._tag === "Resync" ||
-                          change.directories.some((directory) => driver.contains(gitDir, directory)),
-                      ),
-                      Stream.prepend([resync]),
-                    );
-                    return refreshed(touched, repositories.head(repository));
-                  }),
+              const observe = Effect.fnUntraced(function* (repository: LocatedRepository) {
+                const { commonDir, gitDir } = repository;
+                const feed = yield* RcMap.get(gitChanges, { source, id: commonDir });
+                const touched = Stream.fromSubscription(yield* PubSub.subscribe(feed)).pipe(
+                  Stream.filter(touches((changed) => driver.contains(gitDir, changed))),
+                  Stream.prepend([resync]),
                 );
+                return refreshed(touched, repositories.head(repository));
+              });
 
-              return sourceWatch.changes(root).pipe(
+              return sourceWatch.changes(folder).pipe(
                 Stream.filter(({ _tag }) => _tag === "Resync"),
-                Stream.mapEffect(() => repositories.find(id, (found) => found === id)),
+                Stream.mapEffect(() => repositories.find(id, (root) => root === id)),
                 Stream.changes,
                 Stream.switchMap(
                   Option.match({
                     onNone: (): Stream.Stream<RepositoryHead | null> => Stream.make(null),
-                    onSome: observe,
+                    onSome: (repository) => Stream.unwrap(observe(repository)),
                   }),
                 ),
                 Stream.changes,

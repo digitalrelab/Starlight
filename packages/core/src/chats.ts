@@ -841,7 +841,7 @@ export class Chats extends Context.Service<
 
       yield* copyHeads.changes.pipe(
         Stream.runForEach(() => listChanged),
-        keepRunning("Following separate copies"),
+        keepRunning("Following copy heads"),
         Effect.forkScoped,
       );
 
