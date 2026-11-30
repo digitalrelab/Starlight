@@ -10,7 +10,11 @@ const NONE: ReadonlyArray<PullRequest> = [];
 
 export const usePullRequests = (projectId: string, { refreshes = true } = {}) => {
   const { queries } = useStarlight();
-  const { data = NONE, isError, dataUpdatedAt } = useQuery({
+  const {
+    data = NONE,
+    isError,
+    dataUpdatedAt,
+  } = useQuery({
     ...queries.pullRequests(projectId),
     enabled: refreshes,
   });
