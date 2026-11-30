@@ -6,10 +6,12 @@ const STDERR_TAIL = 4096;
 
 export const COMMAND_TIMEOUT_MS = 10_000;
 
+export type Environment = Readonly<Record<string, string>>;
+
 export interface OutputLimits {
   readonly timeout: number;
   readonly maxBuffer?: number;
-  readonly env?: Readonly<Record<string, string>>;
+  readonly env?: Environment;
 }
 
 const execute = (
@@ -44,7 +46,7 @@ export const completeOutput = (file: string, args: ReadonlyArray<string>, limits
 export interface Command {
   readonly file: string;
   readonly args: ReadonlyArray<string>;
-  readonly env?: Readonly<Record<string, string>> | undefined;
+  readonly env?: Environment | undefined;
   readonly onStderr?: (stderr: string) => void;
 }
 

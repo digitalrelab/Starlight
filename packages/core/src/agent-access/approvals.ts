@@ -65,7 +65,7 @@ export class Approvals extends Context.Service<
   {
     readonly access: Effect.Effect<AgentAccess>;
     readonly setAccess: (access: AgentAccess) => Effect.Effect<AgentAccess>;
-    readonly request: (chatId: ChatId, action: AgentAction, stepId: string) => Effect.Effect<boolean>;
+    readonly request: (chatId: ChatId, action: AgentAction, stepId: string | null) => Effect.Effect<boolean>;
     readonly requestSandboxed: (chatId: ChatId, command: AgentCommand) => Effect.Effect<boolean>;
     readonly requestSecrets: (
       chatId: ChatId,

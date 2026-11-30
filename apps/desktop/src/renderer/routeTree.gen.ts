@@ -16,9 +16,10 @@ import { Route as SettingsRouteImport } from './routes/settings'
 import { Route as SettingsIndexRouteImport } from './routes/settings.index'
 import { Route as SettingsAppearanceRouteImport } from './routes/settings.appearance'
 import { Route as SettingsChatRouteImport } from './routes/settings.chat'
-import { Route as SettingsConnectionsRouteImport } from './routes/settings.connections'
+import { Route as SettingsCloudflareRouteImport } from './routes/settings.cloudflare'
 import { Route as SettingsDiskRouteImport } from './routes/settings.disk'
 import { Route as SettingsFilesRouteImport } from './routes/settings.files'
+import { Route as SettingsGitRouteImport } from './routes/settings.git'
 import { Route as SettingsProvidersRouteImport } from './routes/settings.providers'
 import { Route as SettingsUpdatesRouteImport } from './routes/settings.updates'
 import { Route as SettingsUsageRouteImport } from './routes/settings.usage'
@@ -62,9 +63,9 @@ const SettingsChatRoute = SettingsChatRouteImport.update({
   path: '/chat',
   getParentRoute: () => SettingsRoute,
 } as any)
-const SettingsConnectionsRoute = SettingsConnectionsRouteImport.update({
-  id: '/connections',
-  path: '/connections',
+const SettingsCloudflareRoute = SettingsCloudflareRouteImport.update({
+  id: '/cloudflare',
+  path: '/cloudflare',
   getParentRoute: () => SettingsRoute,
 } as any)
 const SettingsDiskRoute = SettingsDiskRouteImport.update({
@@ -75,6 +76,11 @@ const SettingsDiskRoute = SettingsDiskRouteImport.update({
 const SettingsFilesRoute = SettingsFilesRouteImport.update({
   id: '/files',
   path: '/files',
+  getParentRoute: () => SettingsRoute,
+} as any)
+const SettingsGitRoute = SettingsGitRouteImport.update({
+  id: '/git',
+  path: '/git',
   getParentRoute: () => SettingsRoute,
 } as any)
 const SettingsProvidersRoute = SettingsProvidersRouteImport.update({
@@ -126,9 +132,10 @@ export interface FileRoutesByFullPath {
   '/settings': typeof SettingsRouteWithChildren
   '/settings/appearance': typeof SettingsAppearanceRoute
   '/settings/chat': typeof SettingsChatRoute
-  '/settings/connections': typeof SettingsConnectionsRoute
+  '/settings/cloudflare': typeof SettingsCloudflareRoute
   '/settings/disk': typeof SettingsDiskRoute
   '/settings/files': typeof SettingsFilesRoute
+  '/settings/git': typeof SettingsGitRoute
   '/settings/providers': typeof SettingsProvidersRoute
   '/settings/updates': typeof SettingsUpdatesRoute
   '/settings/usage': typeof SettingsUsageRoute
@@ -144,9 +151,10 @@ export interface FileRoutesByTo {
   '/$': typeof SplatRoute
   '/settings/appearance': typeof SettingsAppearanceRoute
   '/settings/chat': typeof SettingsChatRoute
-  '/settings/connections': typeof SettingsConnectionsRoute
+  '/settings/cloudflare': typeof SettingsCloudflareRoute
   '/settings/disk': typeof SettingsDiskRoute
   '/settings/files': typeof SettingsFilesRoute
+  '/settings/git': typeof SettingsGitRoute
   '/settings/providers': typeof SettingsProvidersRoute
   '/settings/updates': typeof SettingsUpdatesRoute
   '/settings/usage': typeof SettingsUsageRoute
@@ -164,9 +172,10 @@ export interface FileRoutesById {
   '/settings': typeof SettingsRouteWithChildren
   '/settings/appearance': typeof SettingsAppearanceRoute
   '/settings/chat': typeof SettingsChatRoute
-  '/settings/connections': typeof SettingsConnectionsRoute
+  '/settings/cloudflare': typeof SettingsCloudflareRoute
   '/settings/disk': typeof SettingsDiskRoute
   '/settings/files': typeof SettingsFilesRoute
+  '/settings/git': typeof SettingsGitRoute
   '/settings/providers': typeof SettingsProvidersRoute
   '/settings/updates': typeof SettingsUpdatesRoute
   '/settings/usage': typeof SettingsUsageRoute
@@ -185,9 +194,10 @@ export interface FileRouteTypes {
     | '/settings'
     | '/settings/appearance'
     | '/settings/chat'
-    | '/settings/connections'
+    | '/settings/cloudflare'
     | '/settings/disk'
     | '/settings/files'
+    | '/settings/git'
     | '/settings/providers'
     | '/settings/updates'
     | '/settings/usage'
@@ -203,9 +213,10 @@ export interface FileRouteTypes {
     | '/$'
     | '/settings/appearance'
     | '/settings/chat'
-    | '/settings/connections'
+    | '/settings/cloudflare'
     | '/settings/disk'
     | '/settings/files'
+    | '/settings/git'
     | '/settings/providers'
     | '/settings/updates'
     | '/settings/usage'
@@ -222,9 +233,10 @@ export interface FileRouteTypes {
     | '/settings'
     | '/settings/appearance'
     | '/settings/chat'
-    | '/settings/connections'
+    | '/settings/cloudflare'
     | '/settings/disk'
     | '/settings/files'
+    | '/settings/git'
     | '/settings/providers'
     | '/settings/updates'
     | '/settings/usage'
@@ -294,11 +306,11 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof SettingsChatRouteImport
       parentRoute: typeof SettingsRoute
     }
-    '/settings/connections': {
-      id: '/settings/connections'
-      path: '/connections'
-      fullPath: '/settings/connections'
-      preLoaderRoute: typeof SettingsConnectionsRouteImport
+    '/settings/cloudflare': {
+      id: '/settings/cloudflare'
+      path: '/cloudflare'
+      fullPath: '/settings/cloudflare'
+      preLoaderRoute: typeof SettingsCloudflareRouteImport
       parentRoute: typeof SettingsRoute
     }
     '/settings/disk': {
@@ -313,6 +325,13 @@ declare module '@tanstack/react-router' {
       path: '/files'
       fullPath: '/settings/files'
       preLoaderRoute: typeof SettingsFilesRouteImport
+      parentRoute: typeof SettingsRoute
+    }
+    '/settings/git': {
+      id: '/settings/git'
+      path: '/git'
+      fullPath: '/settings/git'
+      preLoaderRoute: typeof SettingsGitRouteImport
       parentRoute: typeof SettingsRoute
     }
     '/settings/providers': {
@@ -403,9 +422,10 @@ const AppRouteWithChildren = AppRoute._addFileChildren(AppRouteChildren)
 interface SettingsRouteChildren {
   SettingsAppearanceRoute: typeof SettingsAppearanceRoute
   SettingsChatRoute: typeof SettingsChatRoute
-  SettingsConnectionsRoute: typeof SettingsConnectionsRoute
+  SettingsCloudflareRoute: typeof SettingsCloudflareRoute
   SettingsDiskRoute: typeof SettingsDiskRoute
   SettingsFilesRoute: typeof SettingsFilesRoute
+  SettingsGitRoute: typeof SettingsGitRoute
   SettingsProvidersRoute: typeof SettingsProvidersRoute
   SettingsUpdatesRoute: typeof SettingsUpdatesRoute
   SettingsUsageRoute: typeof SettingsUsageRoute
@@ -416,9 +436,10 @@ interface SettingsRouteChildren {
 const SettingsRouteChildren: SettingsRouteChildren = {
   SettingsAppearanceRoute: SettingsAppearanceRoute,
   SettingsChatRoute: SettingsChatRoute,
-  SettingsConnectionsRoute: SettingsConnectionsRoute,
+  SettingsCloudflareRoute: SettingsCloudflareRoute,
   SettingsDiskRoute: SettingsDiskRoute,
   SettingsFilesRoute: SettingsFilesRoute,
+  SettingsGitRoute: SettingsGitRoute,
   SettingsProvidersRoute: SettingsProvidersRoute,
   SettingsUpdatesRoute: SettingsUpdatesRoute,
   SettingsUsageRoute: SettingsUsageRoute,

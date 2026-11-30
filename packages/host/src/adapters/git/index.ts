@@ -1,4 +1,4 @@
-import { GitSetupFailed, type GitStatus } from "@starlight/contracts";
+import { type GitStatus, SetupFailed } from "@starlight/contracts";
 import { Git } from "@starlight/core";
 import { Effect, Layer, Option } from "effect";
 import { output } from "#adapters/command.ts";
@@ -29,7 +29,7 @@ export const GitLive = Layer.succeed(Git)({
     Effect.asVoid,
     Effect.mapError(
       () =>
-        new GitSetupFailed({
+        new SetupFailed({
           reason: "macOS couldn’t start the installer. Run xcode-select --install in Terminal.",
         }),
     ),

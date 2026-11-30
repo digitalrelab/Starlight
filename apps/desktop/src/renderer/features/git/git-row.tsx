@@ -1,5 +1,6 @@
 import type { GitStatus } from "@starlight/client";
 import { StatusPill } from "@starlight/ui";
+import { GitIcon } from "#renderer/features/settings/git-icon.ts";
 import {
   ConnectionErrorRow,
   ConnectionNote,
@@ -8,7 +9,6 @@ import {
   ConnectionSetupRow,
 } from "#renderer/features/settings/connection-row.tsx";
 import { useStarlight } from "#renderer/lib/context.ts";
-import { GitIcon } from "./git-icon.ts";
 
 const connection = { icon: GitIcon, tile: "bg-neutral text-default", name: "Git" };
 

@@ -28,10 +28,11 @@ import type {
   ModelId,
   EntryRef,
   Hunk,
-  GitHubDeviceCode,
-  GitHubStatus,
-  GitSetupFailed,
+  CliId,
+  CliStatus,
+  DeviceCode,
   GitStatus,
+  SetupFailed,
   Mount,
   SourceError,
   SourceId,
@@ -792,11 +793,14 @@ export class ChatImageStore extends Context.Service<
   }
 >()("@starlight/core/ChatImageStore") {}
 
-export interface ShellCommand {
-  readonly command: string;
+export interface CommandLimits {
   readonly directory: string;
-  readonly env: Readonly<Record<string, Redacted.Redacted>>;
   readonly timeout: Duration.Input;
+}
+
+export interface ShellCommand extends CommandLimits {
+  readonly command: string;
+  readonly env: Readonly<Record<string, Redacted.Redacted>>;
 }
 
 export interface CommandOutput {
@@ -820,19 +824,33 @@ export class Git extends Context.Service<
   Git,
   {
     readonly status: Effect.Effect<GitStatus>;
-    readonly install: Effect.Effect<void, GitSetupFailed>;
+    readonly install: Effect.Effect<void, SetupFailed>;
   }
 >()("@starlight/core/Git") {}
 
-export class GitHub extends Context.Service<
-  GitHub,
+export interface Cli {
+  readonly status: Effect.Effect<CliStatus>;
+  readonly install: Effect.Effect<void, SetupFailed>;
+  readonly signIn: Stream.Stream<DeviceCode, SetupFailed>;
+  readonly cancelSetup: Effect.Effect<void>;
+}
+
+export interface CloudflareCommand extends CommandLimits {
+  readonly args: ReadonlyArray<string>;
+  readonly env: Readonly<Record<string, string>>;
+}
+
+export class CloudflareCli extends Context.Service<
+  CloudflareCli,
   {
-    readonly status: Effect.Effect<GitHubStatus>;
-    readonly installCli: Effect.Effect<void, GitSetupFailed>;
-    readonly signIn: Stream.Stream<GitHubDeviceCode, GitSetupFailed>;
-    readonly cancelSetup: Effect.Effect<void>;
+    readonly connect: Effect.Effect<
+      (command: CloudflareCommand) => Effect.Effect<CommandResult, Error>,
+      CliStatus
+    >;
   }
->()("@starlight/core/GitHub") {}
+>()("@starlight/core/CloudflareCli") {}
+
+export class Clis extends Context.Service<Clis, Readonly<Record<CliId, Cli>>>()("@starlight/core/Clis") {}
 
 export class IdGenerator extends Context.Service<IdGenerator, { readonly next: Effect.Effect<string> }>()(
   "@starlight/core/IdGenerator",
