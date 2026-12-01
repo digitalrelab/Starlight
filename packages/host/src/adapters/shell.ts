@@ -8,9 +8,9 @@ import type { Invocation } from "./process-tree/process-trees.ts";
 const NAME = "zsh";
 const SHELL = `/bin/${NAME}`;
 const RUN_WITHOUT_STARTUP_FILES = "-fc";
-const AGENT_ENV_TIMEOUT = "5 seconds";
-const AGENT_ENV_TTL = "5 minutes";
 const MERGE_OUTPUT = `exec ${SHELL} ${RUN_WITHOUT_STARTUP_FILES} "$0" 2>&1`;
+const AGENT_PATH_TIMEOUT = "5 seconds";
+const AGENT_PATH_TTL = "5 minutes";
 
 const invoke = (...args: ReadonlyArray<string>): Invocation => ({
   file: SHELL,
@@ -29,20 +29,25 @@ const readFromLoginShell = (command: string) =>
 
 export const findInLoginShell = (name: string) => readFromLoginShell(`command -v ${name}`);
 
-export const loginEnv = Effect.map(readFromLoginShell("printenv PATH"), (path): Environment =>
-  Option.isSome(path) ? { PATH: `${path.value}${delimiter}${HOME_BIN}` } : {},
-);
+const loginPath = readFromLoginShell("printenv PATH");
 
-export const agentEnv = loginEnv.pipe(
-  Effect.timeoutOrElse({
-    duration: AGENT_ENV_TIMEOUT,
-    orElse: () => Effect.succeed<Environment>({}),
-  }),
-  Effect.cachedWithTTL((exit: Exit.Exit<Environment>) =>
-    Exit.isSuccess(exit) && "PATH" in exit.value ? AGENT_ENV_TTL : Duration.zero,
+const pathEnv = (path: Option.Option<string>): Environment =>
+  Option.isSome(path) ? { PATH: `${path.value}${delimiter}${HOME_BIN}` } : {};
+
+export const loginEnv = Effect.map(loginPath, pathEnv);
+
+const agentPath = loginPath.pipe(
+  Effect.timeoutOrElse({ duration: AGENT_PATH_TIMEOUT, orElse: () => Effect.succeedNone }),
+  Effect.cachedWithTTL((exit: Exit.Exit<Option.Option<string>>) =>
+    Exit.isSuccess(exit) && Option.isSome(exit.value) ? AGENT_PATH_TTL : Duration.zero,
   ),
   Effect.runSync,
 );
+
+export const agentEnv = Effect.map(agentPath, (path): NodeJS.ProcessEnv => ({
+  ...process.env,
+  ...pathEnv(path),
+}));
 
 export const commandEnv = (env: ShellCommand["env"]) =>
   Effect.map(loginEnv, (login): Environment => ({ ...login, ...Record.map(env, Redacted.value) }));
