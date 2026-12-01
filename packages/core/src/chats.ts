@@ -925,6 +925,7 @@ export class Chats extends Context.Service<
         Effect.gen(function* () {
           const canAdvance = steeringIds.has(id) || (runningQueues.has(id) && !holding);
           if (drafts.has(id) || !canAdvance) return;
+          yield* findReady(id);
           const [next] = yield* queuedIn(id);
           if (next) yield* Effect.provideService(sendNow(id, next, next.model), CurrentActor, next.actor);
           yield* publishQueue(id);
@@ -1079,8 +1080,7 @@ export class Chats extends Context.Service<
         if (!saved) return;
         yield* heldWork.save(null);
         if ((yield* Clock.currentTimeMillis) - saved.savedAt > HELD_WORK_EXPIRY_MS) return;
-        const rewinding = new Set(yield* store.pendingRewinds);
-        for (const id of saved.queues) if (!rewinding.has(id)) runningQueues.add(id);
+        for (const id of saved.queues) runningQueues.add(id);
         for (const { chatId, causes } of saved.replies) heldReplies.set(chatId, causes);
         yield* releaseWork;
       });
