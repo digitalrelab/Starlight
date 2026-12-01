@@ -1,5 +1,4 @@
 import {
-  type CandidateRepository,
   entryName,
   type EntryRef,
   type ProjectCandidate,
@@ -20,9 +19,7 @@ export class ProjectCandidates extends Context.Service<
       const repositories = yield* Repositories;
       const host = yield* PullRequestHost;
 
-      const repositoryOf = Effect.fnUntraced(function* (
-        folder: EntryRef,
-      ): Effect.fn.Return<CandidateRepository | null> {
+      const repositoryOf = Effect.fnUntraced(function* (folder: EntryRef) {
         const opened = yield* repositories.openEnclosing(folder);
         if (Option.isNone(opened)) return null;
         const { driver, repository, allowed } = opened.value;
