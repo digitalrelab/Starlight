@@ -14,15 +14,14 @@ const Summary = ({ steps }: { readonly steps: ReadonlyArray<Step> }) => {
   const [first] = tools;
   if (!first) return <StepLine look={THINKING}>Thought</StepLine>;
   const kinds = countKinds(tools);
-  const edits = tools.flatMap((tool) => tool.edits ?? []);
   return (
-    <StepLine look={kinds[0]?.kind ?? kindOf(first)}>
+    <StepLine look={kinds[0] ?? kindOf(first)}>
       <span className="truncate">
         {kinds.length > 0
-          ? kinds.map(({ kind, count }) => formatCount(count, kind.noun)).join(", ")
+          ? kinds.map(({ count, noun }) => formatCount(count, noun)).join(", ")
           : formatCount(tools.length, "step")}
       </span>
-      {edits.length > 0 ? <LineCounts {...sumLineTotals(edits)} /> : null}
+      <LineCounts {...sumLineTotals(tools.flatMap(({ edits = [] }) => edits))} />
     </StepLine>
   );
 };

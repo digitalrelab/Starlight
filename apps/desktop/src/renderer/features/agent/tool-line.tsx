@@ -50,7 +50,7 @@ const Verb = ({ verb, step: { status }, waiting }: VerbProps) => {
 
 const Outcome = ({ step: { status, edits = [], tookMs } }: { readonly step: ToolPart }) => (
   <>
-    {edits.length > 0 ? <LineCounts {...sumLineTotals(edits)} /> : null}
+    <LineCounts {...sumLineTotals(edits)} />
     {status === "failed" ? <span className="sr-only">Failed</span> : null}
     {status === "interrupted" ? <span className="shrink-0 text-sm text-subtle">Interrupted</span> : null}
     {status === "running" ? null : <StepTime ms={tookMs} />}
