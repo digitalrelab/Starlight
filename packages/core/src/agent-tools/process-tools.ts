@@ -1,13 +1,8 @@
-import {
-  type AgentCommand,
-  type AgentProcessStatus,
-  ProcessKind,
-  type StartedStep,
-} from "@starlight/contracts";
+import { type AgentCommand, ProcessKind, type StartedStep } from "@starlight/contracts";
 import { Effect, Option, Schema } from "effect";
 import { Approvals } from "#agent-access/approvals.ts";
 import { CommandShell, CurrentActor } from "#ports.ts";
-import { Processes, type ProcessSnapshot } from "#processes.ts";
+import { Processes, type ProcessSnapshot, type ProcessStatus } from "#processes.ts";
 import {
   COMMAND_TIMEOUT,
   Directory,
@@ -33,7 +28,7 @@ const portOf = ({ status }: ProcessSnapshot, requested: number | undefined) => {
   return Effect.fail(new ToolFailed({ message }));
 };
 
-const statusText = (status: AgentProcessStatus) => {
+const statusText = (status: ProcessStatus) => {
   switch (status._tag) {
     case "Running":
       return status.ports.length === 0
@@ -147,9 +142,12 @@ export const makeProcessTools = Effect.gen(function* () {
         path: Schema.String.annotate({ description: "The path to request, like /api/items?page=2." }).check(
           Schema.isPattern(/^\/[!-~]*$/),
         ),
+        forUser: Schema.Boolean.annotate({
+          description: "True if this page is meant for the user's browser, not a desktop or mobile app.",
+        }),
       }),
       (chat, { id }) => Effect.succeed(phrase("Check", nameOf(chat, id))),
-      (chat, { id, path, ...input }, step) =>
+      (chat, { id, path, forUser, ...input }, step) =>
         Effect.gen(function* () {
           const directory = yield* directoryFor(chat);
           yield* processes.refreshPorts;
@@ -160,7 +158,7 @@ export const makeProcessTools = Effect.gen(function* () {
             ? yield* approvals.request(chat.id, action, step)
             : yield* approvals.requestUnprompted(chat.id, action, "ProcessRequest");
           if (!allowed) return yield* refused;
-          return reportOf(yield* processes.request(chat.id, id, port, path));
+          return reportOf(yield* processes.request(chat.id, id, { port, path }, forUser));
         }),
     ),
     tool(
