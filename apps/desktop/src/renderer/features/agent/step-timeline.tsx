@@ -26,13 +26,14 @@ export const StepTimeline = ({
   return (
     <ol className={className}>
       {steps.map((step, index) => (
-        <li key={step._tag === "Tool" ? step.id : index} className="timeline-item chat-step-text">
+        <li key={step._tag === "Tool" ? step.id : index} className="group/step timeline-item chat-step-text">
           {step._tag === "Tool" ? (
             <ToolLine step={step} waiting={isWaiting(step)} renderLink={renderLink} />
           ) : (
             <ThoughtLine
               id={`${id}-${index}`}
               text={step.text}
+              tookMs={step.tookMs}
               streaming={index === streamingIndex}
               thinking={index === streamingIndex && !anyRunning}
               renderLink={renderLink}

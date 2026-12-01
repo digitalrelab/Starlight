@@ -47,6 +47,7 @@ interface Pending {
   readonly chatId: ChatId;
   readonly approval: Approval;
   readonly granted: Deferred.Deferred<Option.Option<SecretValues>>;
+  asked: boolean;
 }
 
 const commandKey = ({ command, directory }: AgentCommand) => JSON.stringify([directory, command]);
@@ -179,26 +180,28 @@ export class Approvals extends Context.Service<
           chatId,
           approval,
           granted: yield* Deferred.make<Option.Option<SecretValues>>(),
+          asked: false,
         };
-        let asked = false;
         const granted = yield* Effect.acquireUseRelease(
           Effect.sync(() => waiting.set(approval.id, pending)),
           () =>
             Effect.gen(function* () {
               yield* settle(pending);
-              asked = !(yield* Deferred.isDone(pending.granted));
-              if (asked) yield* PubSub.publish(changes, chatId);
+              pending.asked = !(yield* Deferred.isDone(pending.granted));
+              if (pending.asked) yield* PubSub.publish(changes, chatId);
               return yield* Deferred.await(pending.granted);
             }),
           () =>
             Effect.suspend(() => {
               waiting.delete(approval.id);
-              return asked ? PubSub.publish(changes, chatId) : Effect.void;
+              return pending.asked ? PubSub.publish(changes, chatId) : Effect.void;
             }),
         );
         yield* recordRequest(chat, action, Option.isSome(granted));
         return granted;
       });
+
+      const isAsked = ({ asked }: Pending) => asked;
 
       const inChat = (chatId: ChatId) => [...waiting.values()].filter((pending) => pending.chatId === chatId);
 
@@ -272,11 +275,14 @@ export class Approvals extends Context.Service<
             target: JSON.stringify({ chatId, ...summaryOf(action) }),
           });
         }),
-        pending: (chatId) => inChat(chatId).map(({ approval }) => approval),
+        pending: (chatId) =>
+          inChat(chatId)
+            .filter(isAsked)
+            .map(({ approval }) => approval),
         forget: (chatId) => Effect.sync(() => void repeats.delete(chatId)),
         changes: Stream.fromPubSub(changes),
         waitingChatCount: Stream.fromPubSub(changes).pipe(
-          Stream.map(() => new Set([...waiting.values()].map(({ chatId }) => chatId)).size),
+          Stream.map(() => new Set([...waiting.values()].filter(isAsked).map(({ chatId }) => chatId)).size),
           Stream.changes,
         ),
       });

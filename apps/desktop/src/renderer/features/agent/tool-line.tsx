@@ -1,4 +1,4 @@
-import { type StepTitle, type StepVerb, sumLineTotals } from "@starlight/client";
+import { type StepTitle, type StepVerb, sumLineTotals, type ToolPart } from "@starlight/client";
 import { Markdown, type RenderLink } from "@starlight/markdown";
 import { cn } from "@starlight/ui";
 import { memo } from "react";
@@ -6,7 +6,8 @@ import { LineCounts } from "#renderer/features/diffs/line-counts.tsx";
 import { revealLines } from "#renderer/lib/hidden-characters.ts";
 import { FAILED, WAITING } from "./status-looks.ts";
 import { StepLabel, StepLine, type StepLook, StepToggle } from "./step-line.tsx";
-import { kindOf, type ToolStep } from "./step.ts";
+import { StepTime } from "./step-time.tsx";
+import { kindOf } from "./step.ts";
 import { well } from "./well.ts";
 
 const TENSES = {
@@ -24,13 +25,13 @@ const TENSES = {
   Use: { running: "Using", done: "Used" },
 } satisfies Record<StepVerb | "Run", object>;
 
-const lookOf = (step: ToolStep, waiting: boolean): StepLook => {
+const lookOf = (step: ToolPart, waiting: boolean): StepLook => {
   if (waiting) return WAITING;
   return step.status === "failed" ? FAILED : kindOf(step);
 };
 
 interface StepProps {
-  readonly step: ToolStep;
+  readonly step: ToolPart;
   readonly waiting: boolean;
 }
 
@@ -47,11 +48,12 @@ const Verb = ({ verb, step: { status }, waiting }: VerbProps) => {
   );
 };
 
-const Outcome = ({ step: { status, edits = [] } }: { readonly step: ToolStep }) => (
+const Outcome = ({ step: { status, edits = [], tookMs } }: { readonly step: ToolPart }) => (
   <>
     {edits.length > 0 ? <LineCounts {...sumLineTotals(edits)} /> : null}
     {status === "failed" ? <span className="shrink-0 text-sm text-danger">Failed</span> : null}
     {status === "interrupted" ? <span className="shrink-0 text-sm text-subtle">Interrupted</span> : null}
+    {status === "running" ? null : <StepTime ms={tookMs} />}
   </>
 );
 
