@@ -1,9 +1,9 @@
-import { type ChatMessage, isUpdatePart } from "@starlight/client";
+import { type ChatMessage, isUpdate } from "@starlight/client";
 import { daysFrom } from "#renderer/lib/days.ts";
 import { HOUR_MS } from "#renderer/lib/format.ts";
 
-export const startOf = ({ role, parts, startedAt, createdAt }: ChatMessage) =>
-  startedAt ?? (role === "user" || parts.every(isUpdatePart) ? createdAt : null);
+export const startOf = (message: ChatMessage) =>
+  message.startedAt ?? (message.role === "user" || isUpdate(message) ? message.createdAt : undefined);
 
 export const isAfterBreak = (startedAt: number, previous: ChatMessage | undefined) => {
   if (!previous) return true;

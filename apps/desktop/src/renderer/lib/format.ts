@@ -88,20 +88,22 @@ const SPAN_UNITS = [
 
 const DURATION_UNITS = [...SPAN_UNITS, { suffix: "s", size: SECOND_MS, within: 60 }] as const;
 
-const formatUnits = (ms: number, units: typeof SPAN_UNITS | typeof DURATION_UNITS, precision: number) => {
-  const counts = units.map(({ suffix, size, within }) => ({
-    suffix,
-    count: Math.floor(ms / size) % within,
-  }));
-  const first = counts.findIndex(({ count }) => count > 0);
-  if (first === -1) return `<1${units.at(-1)?.suffix}`;
-  return counts
-    .slice(first, first + precision)
-    .filter(({ count }) => count > 0)
-    .map(({ suffix, count }) => `${count}${suffix}`)
-    .join(" ");
-};
+const makeSpanFormat =
+  (units: ReadonlyArray<(typeof DURATION_UNITS)[number]>, shortest: string) =>
+  (ms: number, precision = 2) => {
+    const counts = units.map(({ suffix, size, within }) => ({
+      suffix,
+      count: Math.floor(ms / size) % within,
+    }));
+    const first = counts.findIndex(({ count }) => count > 0);
+    if (first === -1) return shortest;
+    return counts
+      .slice(first, first + precision)
+      .filter(({ count }) => count > 0)
+      .map(({ suffix, count }) => `${count}${suffix}`)
+      .join(" ");
+  };
 
-export const formatSpan = (ms: number, precision = 2) => formatUnits(ms, SPAN_UNITS, precision);
+export const formatSpan = makeSpanFormat(SPAN_UNITS, "<1m");
 
-export const formatDuration = (ms: number) => formatUnits(ms, DURATION_UNITS, 2);
+export const formatDuration = makeSpanFormat(DURATION_UNITS, "<1s");

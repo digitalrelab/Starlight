@@ -35,7 +35,7 @@ import { generatedImages } from "./generated-image.tsx";
 import { mediaEmbeds } from "./media-embed.tsx";
 import { MessageActions } from "./message-actions.tsx";
 import { hasContent } from "./message-content.ts";
-import { MessageTime, WaitedForUser, WorkedFor } from "./message-times.tsx";
+import { MessageTime, TimeBreak, WaitedForUser, WorkedFor } from "./message-times.tsx";
 import { Message } from "./message.tsx";
 import { pageCards } from "./pages/page-card.tsx";
 import { ProcessEnded } from "./processes/process-ended.tsx";
@@ -43,7 +43,6 @@ import { QueuedMessageActions, QueuePaused } from "./queued-message.tsx";
 import { SelectionBar } from "./selection-bar.tsx";
 import { sentImageLinks, SentImages } from "./sent-image.tsx";
 import { SteerStatus } from "./steer-status.tsx";
-import { TimeBreak } from "./time-break.tsx";
 import { isAfterBreak, startOf } from "./time-breaks.ts";
 import type { DraftContent } from "./use-copy-to-draft.ts";
 import { DELETE_FROM_HERE } from "./use-delete-from-here.tsx";
@@ -332,9 +331,9 @@ export const Transcript = ({
               const pending = message.id === draft?.id;
               const queued = row.index >= sent.length;
               const saved = messages[row.index];
-              const startedAt = (saved ? startOf(saved) : pending ? draft?.startedAt : null) ?? null;
-              const breakAt =
-                startedAt !== null && isAfterBreak(startedAt, messages[row.index - 1]) ? startedAt : null;
+              const startedAt = saved ? startOf(saved) : pending ? draft?.startedAt : undefined;
+              const followsBreak =
+                startedAt !== undefined && isAfterBreak(startedAt, messages[row.index - 1]);
               const dimmed = editedId !== null && message.id !== editedId;
               return (
                 <div
@@ -346,11 +345,11 @@ export const Transcript = ({
                   className={cn(
                     "absolute inset-x-0 top-0 flex flex-col gap-chat-block transition-opacity",
                     dimmed && "opacity-50",
-                    spaceAbove(message, rows[row.index - 1], breakAt !== null),
+                    spaceAbove(message, rows[row.index - 1], followsBreak),
                   )}
                   style={{ transform: `translateY(${row.start}px)` }}
                 >
-                  {breakAt === null ? null : <TimeBreak at={breakAt} />}
+                  {followsBreak ? <TimeBreak at={startedAt} /> : null}
                   {queue.paused && interruptedAt === null && row.index === steeringEnd ? (
                     <QueuePaused chatId={chat.id} resumable={fullAt === null} />
                   ) : null}

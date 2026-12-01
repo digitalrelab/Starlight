@@ -226,6 +226,8 @@ export const ChatMessage = Schema.Struct({
 });
 export type ChatMessage = typeof ChatMessage.Type;
 
+export const isUpdate = ({ parts }: ChatMessage) => parts.length > 0 && parts.every(isUpdatePart);
+
 const findLatest = (messages: ReadonlyArray<ChatMessage>) => {
   const latest = messages.findLast(({ parts }) => !parts.every(isUpdatePart));
   return { latest, ending: latest?.parts.at(-1) };

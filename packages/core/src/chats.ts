@@ -450,6 +450,11 @@ export class Chats extends Context.Service<
           turnClocks.get(chatId)?.setWaiting(isWaitingForUser(parts, approvals.pending(chatId)), now);
         });
 
+      const dropDraft = (chatId: ChatId) => {
+        drafts.delete(chatId);
+        turnClocks.delete(chatId);
+      };
+
       const failureOf = (cause: Cause.Cause<unknown>): Ending => {
         const { message, contextFull } = AgentTurnFailed.from(Cause.squash(cause));
         return { _tag: "Failed", message, ...(contextFull && { contextFull }) };
@@ -538,8 +543,7 @@ export class Chats extends Context.Service<
           const reply: ChatMessage = { ...ended, turnTiming };
           const saved = yield* Effect.exit(store.append(chatId, reply, statusAfter(reply)));
           const updates = processUpdates.get(chatId) ?? new Map<string, ProcessEnded>();
-          drafts.delete(chatId);
-          turnClocks.delete(chatId);
+          dropDraft(chatId);
           inboxes.delete(chatId);
           processUpdates.delete(chatId);
           if (Exit.isSuccess(saved)) {
@@ -894,8 +898,7 @@ export class Chats extends Context.Service<
           Effect.andThen(begin(draft)),
           Effect.tap(listChanged),
           Effect.onError(() => {
-            drafts.delete(chatId);
-            turnClocks.delete(chatId);
+            dropDraft(chatId);
             return listChanged;
           }),
         );
@@ -1298,8 +1301,7 @@ export class Chats extends Context.Service<
             yield* Effect.forEach(
               found,
               Effect.fnUntraced(function* ({ chat: { id } }) {
-                drafts.delete(id);
-                turnClocks.delete(id);
+                dropDraft(id);
                 unsaved.delete(id);
                 heldReplies.delete(id);
                 rewoundPeriods.reset(id);
