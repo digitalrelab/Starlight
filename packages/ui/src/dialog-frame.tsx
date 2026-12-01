@@ -39,9 +39,9 @@ export const DialogFrame = ({ open, className, children, ...props }: DialogFrame
         <ShortcutSurface surface={viewportRef} open={open}>
           <Dialog.Popup
             className={cn(popup, className)}
+            {...props}
             onKeyDownCapture={open ? undefined : ignorePress}
             onKeyUpCapture={open ? undefined : ignorePress}
-            {...props}
           >
             <SteadyContent open={open}>{children}</SteadyContent>
           </Dialog.Popup>
