@@ -1,28 +1,21 @@
 import type { AgentWorkspace } from "@starlight/core";
 import { Option } from "effect";
+import { makeEnsureStopped } from "#adapters/agent.ts";
 import { type Session, setupKey } from "./session.ts";
 
 const IDLE_MS = 10 * 60 * 1000;
 const MAX_PARKED = 3;
-
-const STILL_RUNNING =
-  "Starlight couldn't confirm that Claude Code stopped in this chat, so this chat can't continue yet. Try again in a moment.";
 
 interface Held<A> {
   readonly value: A;
   readonly timer: ReturnType<typeof setTimeout>;
 }
 
-interface Unstopped {
-  readonly session: Session;
-  stopping: Promise<boolean> | undefined;
-}
-
 export const makePool = (
   open: (resume: string | undefined, workspace: Option.Option<AgentWorkspace>) => Promise<Session>,
 ) => {
   const parked = new Map<string, Held<Session>>();
-  const unstopped = new Map<string, Unstopped>();
+  const unstopped = new Map<string, () => Promise<void>>();
   let spare: Held<Promise<Session>> | undefined;
 
   const unpark = (id: string) => {
@@ -34,17 +27,14 @@ export const makePool = (
   };
 
   const ensureStopped = async (id: string) => {
-    const previous = unstopped.get(id);
-    if (!previous) return;
-    previous.stopping ??= previous.session.stop().finally(() => {
-      previous.stopping = undefined;
-    });
-    if (!(await previous.stopping)) throw new Error(STILL_RUNNING);
-    if (unstopped.get(id) === previous) unstopped.delete(id);
+    const ensurePreviousStopped = unstopped.get(id);
+    if (!ensurePreviousStopped) return;
+    await ensurePreviousStopped();
+    if (unstopped.get(id) === ensurePreviousStopped) unstopped.delete(id);
   };
 
   const stop = (id: string, session: Session) => {
-    unstopped.set(id, { session, stopping: undefined });
+    unstopped.set(id, makeEnsureStopped("Claude Code", session.stop));
     return ensureStopped(id);
   };
 
