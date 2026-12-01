@@ -3,7 +3,6 @@ import {
   ChatNotFound,
   type DirectoryError,
   type EntryRef,
-  type PathNotFound,
   referenceUrl,
 } from "@starlight/contracts";
 import { markdownLink } from "@starlight/markdown-syntax";
@@ -34,7 +33,7 @@ export class ChatNotes extends Context.Service<
       chatId: ChatId,
       title: string,
       text: string,
-    ) => Effect.Effect<EntryRef, ChatNotFound | PathNotFound | DirectoryError, CurrentActor>;
+    ) => Effect.Effect<EntryRef, ChatNotFound | DirectoryError, CurrentActor>;
   }
 >()("@starlight/core/ChatNotes") {
   static readonly layer = Layer.effect(ChatNotes)(

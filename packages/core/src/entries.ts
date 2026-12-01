@@ -13,7 +13,6 @@ import {
   InvalidName,
   isValidEntryName,
   type Listing,
-  type Mount,
   type MoveError,
   type MoveOutcome,
   type NamingError,
@@ -24,7 +23,7 @@ import {
   type SourceUnavailable,
   type TrashOutcome,
 } from "@starlight/contracts";
-import { Array as Arr, Context, type Duration, Effect, Layer, Queue, Stream } from "effect";
+import { Context, type Duration, Effect, Layer, Option, Queue, Stream } from "effect";
 import { addCopy, addFile } from "./add-file.ts";
 import { Catalog } from "./catalog.ts";
 import { toEntry } from "./entry.ts";
@@ -49,20 +48,14 @@ const resync: EntryChange = { _tag: "Resync" };
 const indexed: EntryChange = { _tag: "Indexed" };
 const cataloged: EntryChange = { _tag: "Cataloged" };
 
-const sameMounts = (a: ReadonlyArray<Mount>, b: ReadonlyArray<Mount>) =>
-  a.length === b.length &&
-  a.every(
-    (mount, index) => mount.root.source === b[index]?.root.source && mount.root.id === b[index]?.root.id,
-  );
-
 const toChange =
-  (mount: Mount) =>
+  ({ source }: EntryRef) =>
   (change: SourceChange): EntryChange =>
     change._tag === "Resync" || change.directories.length > MAX_CHANGED_DIRECTORIES
       ? resync
       : {
           _tag: "Changed",
-          directories: change.directories.map((id) => ({ source: mount.root.source, id })),
+          directories: change.directories.map((id) => ({ source, id })),
         };
 
 export class Entries extends Context.Service<
@@ -126,16 +119,14 @@ export class Entries extends Context.Service<
       const audit = yield* AuditLog;
       const sourceWatch = yield* SourceWatch;
 
-      const listMounts = Effect.fn("Entries.listMounts")(function* (projectId: ProjectId) {
-        const { mounts } = yield* projects.get(projectId);
-        const entries = yield* Effect.forEach(mounts, (mount) =>
-          projects.driverFor(mount.root.source).pipe(
-            Effect.flatMap((driver) => driver.stat(mount.root.id)),
-            Effect.map((entry) => toEntry(mount.root.source, { ...entry, name: mount.name }, null)),
-            Effect.option,
-          ),
+      const listProjectFolder = Effect.fn("Entries.listProjectFolder")(function* (projectId: ProjectId) {
+        const { ref, name } = (yield* projects.get(projectId)).folder;
+        const entry = yield* projects.driverFor(ref.source).pipe(
+          Effect.flatMap((driver) => driver.stat(ref.id)),
+          Effect.map((found) => toEntry(ref.source, { ...found, name }, null)),
+          Effect.option,
         );
-        return { trail: [], entries: Arr.getSomes(entries) };
+        return { trail: [], entries: Option.toArray(entry) };
       });
 
       const copyInto = Effect.fnUntraced(function* (
@@ -209,9 +200,9 @@ export class Entries extends Context.Service<
 
       return Entries.of({
         list: Effect.fn("Entries.list")(function* (projectId, requested) {
-          if (!requested) return yield* listMounts(projectId);
+          if (!requested) return yield* listProjectFolder(projectId);
           const located = yield* projects.locateDirectory(projectId, requested);
-          const { mount, driver, directory } = located;
+          const { project, driver, directory } = located;
           const children = yield* driver.list(directory.id);
           const files = yield* index.bind(
             located,
@@ -219,7 +210,7 @@ export class Entries extends Context.Service<
           );
           const fileIds = new Map(files.map((file) => [file.id, file.fileId]));
           return {
-            trail: trailTo({ ref: mount.root, name: mount.name }, driver, directory),
+            trail: trailTo(project.folder, driver, directory),
             entries: children
               .map((child) => toEntry(directory.source, child, fileIds.get(child.id) ?? null))
               .sort(byKindThenName),
@@ -319,14 +310,14 @@ export class Entries extends Context.Service<
 
         watch: (projectId) =>
           projects.watch(projectId).pipe(
-            Stream.map(({ mounts }) => mounts),
-            Stream.changesWith(sameMounts),
-            Stream.switchMap((mounts) =>
+            Stream.map(({ folder }) => folder.ref),
+            Stream.changes,
+            Stream.switchMap((folder) =>
               Stream.mergeAll(
                 [
                   index.changes.pipe(Stream.debounce(SETTLE), Stream.as(indexed)),
                   catalog.changes.pipe(Stream.debounce(SETTLE), Stream.as(cataloged)),
-                  ...mounts.map((mount) => sourceWatch.changes(mount.root).pipe(Stream.map(toChange(mount)))),
+                  sourceWatch.changes(folder).pipe(Stream.map(toChange(folder))),
                 ],
                 { concurrency: "unbounded" },
               ),

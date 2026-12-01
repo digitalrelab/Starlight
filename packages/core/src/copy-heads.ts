@@ -31,9 +31,7 @@ export class CopyHeads extends Context.Service<
         );
 
       const apply = Effect.fnUntraced(function* (copies: ReadonlyArray<Project>) {
-        const folders = new Map(
-          copies.flatMap(({ id, mounts }) => mounts.map(({ root }) => [id, root] as const)),
-        );
+        const folders = new Map(copies.map(({ id, folder }) => [id, folder.ref]));
         for (const [id] of fibers) {
           if (!folders.has(id)) yield* FiberMap.remove(fibers, id);
         }
