@@ -1,10 +1,12 @@
 import { globSync } from "node:fs";
 import { join } from "node:path";
+import { setTimeout as sleep } from "node:timers/promises";
 import { gzipSync } from "node:zlib";
 import { preview } from "astro";
 import { type Browser, chromium, type Request, type ViewportSize } from "playwright-core";
 
 const MAX_SCRIPT_BYTES = 15 * 1024;
+const FONT_DELAY_MS = 2000;
 const SETTLE_MS = 1000;
 const SCROLL_PAUSE_MS = 100;
 const HOST = "127.0.0.1";
@@ -57,6 +59,10 @@ const readLayoutShift = (settleMs: number) =>
 
 const measure = async (browser: Browser, url: string, viewport: ViewportSize) => {
   const page = await browser.newPage({ viewport });
+  await page.route("**/*.woff2", async (route) => {
+    await sleep(FONT_DELAY_MS);
+    await route.continue();
+  });
   const requests: Array<Request> = [];
   const record = (request: Request) => requests.push(request);
   page.on("request", record);

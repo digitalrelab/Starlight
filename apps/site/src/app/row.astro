@@ -1,0 +1,20 @@
+---
+import { Icon, type IconProps } from "@starlight/icons";
+
+interface Props {
+  readonly icon: IconProps["icon"];
+  readonly label: string;
+  readonly detail?: string;
+}
+
+const { icon, label, detail } = Astro.props;
+---
+
+<div class:list={["flex items-center gap-2 px-2 text-base", detail ? "h-12" : "h-8"]}>
+  <Icon {icon} className="text-subtle" />
+  <span class="flex min-w-0 flex-1 flex-col">
+    <span class="truncate">{label}</span>
+    {detail && <span class="truncate text-sm text-subtle">{detail}</span>}
+  </span>
+  <slot />
+</div>

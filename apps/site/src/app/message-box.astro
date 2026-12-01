@@ -1,0 +1,24 @@
+---
+import { ArrowUpIcon, ChevronDownIcon, Icon } from "@starlight/icons";
+import type { Agent } from "#content/demos.ts";
+
+interface Props {
+  readonly placeholder: string;
+  readonly agent: Agent;
+}
+
+const { placeholder, agent } = Astro.props;
+---
+
+<div
+  class="flex w-full flex-col gap-2 rounded-xl border border-default bg-surface-raised p-4 text-left shadow-xs"
+>
+  <p class="min-h-12 px-1 text-lg text-subtlest">{placeholder}</p>
+  <div class="flex h-control items-center justify-end gap-3 text-sm text-subtle">
+    <span class="flex items-center gap-1.5">
+      {agent}
+      <Icon icon={ChevronDownIcon} size={14} className="text-subtlest" />
+    </span>
+    <span class="grid size-control place-items-center"><Icon icon={ArrowUpIcon} /></span>
+  </div>
+</div>

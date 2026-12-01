@@ -1,0 +1,42 @@
+---
+import { ChevronLeftIcon, ChevronRightIcon, EllipsisIcon, Icon, StarIcon } from "@starlight/icons";
+import Chat from "#app/chat.astro";
+import Details from "#app/details.astro";
+import Sidebar from "#app/sidebar.astro";
+import type { Demo } from "#content/demos.ts";
+
+interface Props {
+  readonly demo: Demo;
+}
+
+const { demo } = Astro.props;
+---
+
+<div class="@container rounded-lg bg-surface-sunken shadow-float">
+  <div class="flex">
+    <Sidebar {demo} />
+    <div
+      class="m-1 flex min-w-0 flex-1 flex-col overflow-hidden rounded-lg bg-surface shadow-lifted @3xl:m-2 @3xl:ml-0"
+    >
+      <div
+        class="flex h-10 shrink-0 items-center gap-3 border-b border-default px-4 text-base font-medium"
+      >
+        <span class="flex gap-3 text-subtle" aria-hidden="true">
+          <Icon icon={ChevronLeftIcon} />
+          <Icon icon={ChevronRightIcon} />
+        </span>
+        <span class="truncate">{demo.title}</span>
+        <span class="flex gap-3 text-subtle" aria-hidden="true">
+          <Icon icon={StarIcon} size={14} />
+          <Icon icon={EllipsisIcon} size={14} />
+        </span>
+      </div>
+      <div class="flex flex-1">
+        <div class="@container flex min-w-0 flex-1 items-end">
+          <Chat {demo} />
+        </div>
+        <Details {demo} />
+      </div>
+    </div>
+  </div>
+</div>

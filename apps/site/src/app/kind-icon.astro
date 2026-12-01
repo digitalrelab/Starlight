@@ -1,0 +1,29 @@
+---
+import {
+  FolderSolidIcon,
+  Icon,
+  ImageSolidIcon,
+  MarkdownIcon,
+  PdfSolidIcon,
+  VideoSolidIcon,
+} from "@starlight/icons";
+import type { FileKind } from "#content/files.ts";
+
+interface Props {
+  readonly kind: FileKind;
+  readonly class?: string;
+}
+
+const KINDS = {
+  folder: { icon: FolderSolidIcon, color: "text-accent-blue" },
+  image: { icon: ImageSolidIcon, color: "text-accent-green" },
+  video: { icon: VideoSolidIcon, color: "text-accent-pink" },
+  pdf: { icon: PdfSolidIcon, color: "text-accent-red" },
+  markdown: { icon: MarkdownIcon, color: "text-default" },
+};
+
+const { kind, class: className = "" } = Astro.props;
+const { icon, color } = KINDS[kind];
+---
+
+<Icon {icon} size={14} className={`${color} ${className}`} />

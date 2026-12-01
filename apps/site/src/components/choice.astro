@@ -1,0 +1,28 @@
+---
+interface Props {
+  readonly name: string;
+  readonly value: string;
+  readonly checked: boolean;
+  readonly labelClass: string;
+  readonly panelClass: string;
+}
+
+const { name, value, checked, labelClass, panelClass } = Astro.props;
+const id = `${name}-${value}`;
+---
+
+<div class="contents">
+  <input type="radio" {id} {name} {value} {checked} class="peer sr-only" />
+  <label
+    for={id}
+    class:list={[
+      "cursor-pointer ring-selected peer-focus-visible:ring-2 peer-focus-visible:ring-offset-2 peer-focus-visible:ring-offset-(color:--background-color-surface-sunken)",
+      labelClass,
+    ]}
+  >
+    <slot name="label" />
+  </label>
+  <div class:list={["hidden min-w-0 peer-checked:block", panelClass]}>
+    <slot />
+  </div>
+</div>

@@ -1,0 +1,57 @@
+---
+import { CheckIcon, ExpandIcon, Icon, PencilIcon } from "@starlight/icons";
+import Card from "#app/card.astro";
+import KindIcon from "#app/kind-icon.astro";
+import LineCounts from "#app/line-counts.astro";
+import MessageBox from "#app/message-box.astro";
+import Result from "#app/result.astro";
+import StepLine from "#app/step-line.astro";
+import type { Demo } from "#content/demos.ts";
+
+interface Props {
+  readonly demo: Demo;
+}
+
+const { demo } = Astro.props;
+---
+
+<div class="mx-auto flex w-full max-w-176 flex-col gap-4 p-4 text-lg/[1.6]">
+  <div class="flex flex-col gap-4 px-1 @xl:px-5">
+    <p class="mb-2 max-w-[85%] self-end rounded-lg bg-neutral px-4 py-2.5">
+      {
+        demo.prompt.map((part) =>
+          typeof part === "string" ? (
+            part
+          ) : (
+            <span class="inline-flex items-baseline gap-1 rounded-md bg-neutral px-1.5 whitespace-nowrap">
+              <KindIcon kind={part.kind} class="self-center" />
+              {part.name}
+            </span>
+          ),
+        )
+      }
+    </p>
+    <StepLine icon={PencilIcon}>
+      <span class="truncate">{demo.steps}</span>
+      <LineCounts added={demo.added} removed={demo.removed} />
+    </StepLine>
+    <ul class="flex flex-col gap-2">
+      {
+        demo.subagents.map((title) => (
+          <li>
+            <StepLine icon={CheckIcon}>{title}</StepLine>
+          </li>
+        ))
+      }
+    </ul>
+    <p>{demo.reply}</p>
+    <div class="flex flex-col gap-2">
+      <Result {demo} />
+      <Icon icon={ExpandIcon} size={14} className="mx-1 text-subtle" />
+    </div>
+  </div>
+  <Card title={`Edited ${demo.files} files`}>
+    <LineCounts slot="aside" added={demo.added} removed={demo.removed} />
+  </Card>
+  <MessageBox placeholder="Reply…" agent={demo.agent} />
+</div>

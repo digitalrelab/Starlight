@@ -1,18 +1,29 @@
 ---
-import "#styles.css";
+import DownloadLink from "#components/download-link.astro";
+import { NAME } from "#content/site.ts";
+import Page from "#layouts/page.astro";
+import Closing from "#sections/closing.astro";
+import Control from "#sections/control.astro";
+import Files from "#sections/files.astro";
+import Hero from "#sections/hero.astro";
+import Journey from "#sections/journey.astro";
+import Team from "#sections/team.astro";
 ---
 
-<!doctype html>
-<html lang="en">
-  <head>
-    <meta charset="utf-8" />
-    <meta name="viewport" content="width=device-width" />
-    <meta name="robots" content="noindex" />
-    <title>Starlight</title>
-  </head>
-  <body class="bg-surface-sunken text-default antialiased">
-    <main class="grid min-h-dvh place-items-center">
-      <h1 class="text-2xl font-medium">Starlight</h1>
-    </main>
-  </body>
-</html>
+<Page>
+  <header class="page-width flex items-center justify-between py-4">
+    <div class="flex items-center gap-2.5 text-xl font-semibold">
+      <img src="/icon.svg" alt="" width="30" height="30" />
+      {NAME}
+    </div>
+    <DownloadLink compact />
+  </header>
+  <main>
+    <Hero />
+    <Team />
+    <Files />
+    <Journey />
+    <Control />
+    <Closing />
+  </main>
+</Page>

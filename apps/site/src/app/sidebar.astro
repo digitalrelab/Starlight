@@ -1,0 +1,101 @@
+---
+import {
+  FolderIcon,
+  GaugeIcon,
+  GearIcon,
+  GitBranchIcon,
+  Icon,
+  NavigationIcon,
+  PlusIcon,
+  SearchIcon,
+} from "@starlight/icons";
+import Row from "#app/row.astro";
+import Spinner from "#app/spinner.astro";
+import { type Demo, DEMOS } from "#content/demos.ts";
+
+interface Props {
+  readonly demo: Demo;
+}
+
+const { demo } = Astro.props;
+
+const others = DEMOS.filter((other) => other !== demo).map((other) => ({ ...other, status: "unread" }));
+const working = ["Title sequence", "Interactive press kit", "Color grade study"].map((title) => ({
+  title,
+  branch: title.toLowerCase().replaceAll(" ", "-"),
+  age: undefined,
+  status: "working",
+}));
+const groups = [
+  { title: "Needs You", count: others.length, chats: others },
+  { title: "Working", count: working.length, chats: working },
+  {
+    title: "Everything Else",
+    count: undefined,
+    chats: [
+      { ...demo, status: "open" },
+      { title: "Trailer cut list", branch: "trailer", age: "2d", status: "read" },
+      { title: "Studio portfolio", branch: "portfolio", age: "5d", status: "read" },
+    ],
+  },
+];
+---
+
+<div class="hidden w-60 shrink-0 flex-col @3xl:flex" aria-hidden="true">
+  <div class="flex h-10 items-center gap-2 pr-4 pl-3.5 text-subtle">
+    <span class="size-3 rounded-full bg-[#ff5f57]"></span>
+    <span class="size-3 rounded-full bg-[#febc2e]"></span>
+    <span class="mr-auto size-3 rounded-full bg-[#28c840]"></span>
+    <Icon icon={SearchIcon} />
+    <Icon icon={PlusIcon} className="ml-1" />
+  </div>
+  <div class="flex flex-1 flex-col px-2 text-base">
+    <Row icon={NavigationIcon} label="Agent" />
+    <Row icon={FolderIcon} label="Files" />
+    {
+      groups.map(({ title, count, chats }) => (
+        <div class="mt-2">
+          <div class="flex h-control items-center gap-1 px-2 text-xs font-medium text-subtle">
+            {title}
+            <span class="text-subtlest">{count}</span>
+          </div>
+          {chats.map((chat) => (
+            <div
+              class:list={[
+                "flex h-12 items-center gap-2 rounded-md px-2",
+                chat.status === "open" && "bg-selected text-selected",
+              ]}
+            >
+              <span class="grid h-9 w-4 shrink-0 justify-center pt-1">
+                {chat.status === "working" && <Spinner />}
+                {chat.status === "unread" && <span class="mt-0.5 size-2 rounded-full bg-selected-bold" />}
+              </span>
+              <span class="flex min-w-0 flex-1 flex-col">
+                <span class="flex items-center gap-2">
+                  <span
+                    class:list={[
+                      "min-w-0 flex-1 truncate",
+                      chat.status === "unread" && "font-semibold",
+                      chat.status === "working" && "text-subtle",
+                    ]}
+                  >
+                    {chat.title}
+                  </span>
+                  <span class="text-xs text-subtlest">{chat.age}</span>
+                </span>
+                <span class="flex items-center gap-1 text-xs text-subtle">
+                  <Icon icon={GitBranchIcon} size={12} />
+                  <span class="truncate">{chat.branch}</span>
+                </span>
+              </span>
+            </div>
+          ))}
+        </div>
+      ))
+    }
+  </div>
+  <div class="flex gap-3 p-4 text-subtle">
+    <Icon icon={GearIcon} />
+    <Icon icon={GaugeIcon} />
+  </div>
+</div>

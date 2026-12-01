@@ -1,4 +1,50 @@
 @import "tailwindcss" source("./");
 @import "@starlight/icons/style.css";
-@import "@starlight/ui/fonts/sans.css";
 @import "@starlight/ui/theme.css";
+
+@theme {
+  --font-sans: var(--font-geist);
+
+  --text-color-subtlest: var(--text-color-subtle);
+  --text-color-danger: light-dark(var(--red-600), var(--dark-red-300));
+
+  --text-display: clamp(2.625rem, 7vw, 6.5rem);
+  --text-display--line-height: 1;
+  --text-display--letter-spacing: -0.05em;
+  --text-title: clamp(2rem, 4.7vw, 4.25rem);
+  --text-title--line-height: 1.05;
+  --text-title--letter-spacing: -0.045em;
+  --text-heading: clamp(1.5rem, 3.3vw, 3rem);
+  --text-heading--line-height: 1.15;
+  --text-heading--letter-spacing: -0.035em;
+  --text-lead: clamp(1.0625rem, 1.5vw, 1.3125rem);
+  --text-lead--line-height: 1.45;
+
+  --spacing-section: clamp(4.5rem, 10vw, 10rem);
+}
+
+@layer base {
+  :is(h1, h2, h3) {
+    text-wrap: balance;
+  }
+  p {
+    text-wrap: pretty;
+  }
+}
+
+@utility page-width {
+  width: 100%;
+  max-width: 87.5rem;
+  margin-inline: auto;
+  padding-inline: clamp(1rem, 3.4vw, 3.5rem);
+}
+
+@utility dot-reveal-* {
+  mask-image: radial-gradient(
+    circle,
+    black calc(--value(integer) * 1%),
+    transparent calc(--value(integer) * 1% + 1px)
+  );
+  mask-position: center;
+  mask-size: 1rem 1rem;
+}

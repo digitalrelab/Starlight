@@ -1,0 +1,13 @@
+---
+import MessageBox from "#app/message-box.astro";
+import DownloadLink from "#components/download-link.astro";
+---
+
+<section class="page-width grid justify-items-center gap-6 pt-section pb-20 text-center lg:pb-28">
+  <img src="/icon.svg" alt="" width="112" height="112" loading="lazy" />
+  <h2 class="text-title font-semibold">What do you want to work on?</h2>
+  <div class="w-full max-w-168" aria-hidden="true">
+    <MessageBox placeholder="Ask Starlight…" agent="Claude" />
+  </div>
+  <DownloadLink />
+</section>

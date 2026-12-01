@@ -1,0 +1,14 @@
+---
+import { Icon, type IconProps } from "@starlight/icons";
+
+interface Props {
+  readonly icon: IconProps["icon"];
+}
+
+const { icon } = Astro.props;
+---
+
+<div class="flex gap-2.5 text-[0.8203125rem]/[1.3125rem] text-subtle">
+  <Icon {icon} size={14} className="mt-1 text-subtlest" />
+  <div class="flex min-w-0 grow items-baseline gap-2"><slot /></div>
+</div>
