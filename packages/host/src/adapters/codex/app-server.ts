@@ -8,7 +8,9 @@ import {
   type Method,
   type Notification,
   type Reply,
+  type RequestId,
   type ServerRequest,
+  closesRequest,
   fault,
   readFailure,
   readMessage,
@@ -23,7 +25,12 @@ const STOPPED = "Codex stopped.";
 
 const UNRESPONSIVE = "Codex stopped responding, so Starlight had to stop it. Try again.";
 
-export type Answerer = (request: ServerRequest) => Promise<unknown> | undefined;
+export type Answerer = (request: ServerRequest, signal: AbortSignal) => Promise<unknown> | undefined;
+
+interface OpenRequest {
+  readonly request: ServerRequest;
+  readonly controller: AbortController;
+}
 
 const subscribe =
   <A>(subscribers: Set<A>) =>
@@ -37,7 +44,8 @@ const subscribe =
 export const startAppServer = (executable: string, env: NodeJS.ProcessEnv) => {
   const child = spawn(executable, ["app-server"], { env, stdio: ["pipe", "pipe", "ignore"] });
   const confirmStopped = makeEnsureStopped("Codex", makeStop(child));
-  const pending = new Map<number | string, PromiseWithResolvers<unknown>>();
+  const pending = new Map<RequestId, PromiseWithResolvers<unknown>>();
+  const openRequests = new Map<RequestId, OpenRequest>();
   const listeners = new Set<(notification: Notification) => void>();
   const answerers = new Set<Answerer>();
   let next = 0;
@@ -48,6 +56,9 @@ export const startAppServer = (executable: string, env: NodeJS.ProcessEnv) => {
   const send = (message: object) => child.stdin.write(`${JSON.stringify(message)}\n`);
 
   const notify = (notification: Notification) => {
+    for (const [id, { request, controller }] of openRequests) {
+      if (closesRequest(notification, id, request)) controller.abort();
+    }
     for (const listener of listeners) listener(notification);
   };
 
@@ -64,14 +75,31 @@ export const startAppServer = (executable: string, env: NodeJS.ProcessEnv) => {
     if (retired && holds === 0 && pending.size === 0) stop(new Error(STOPPED));
   };
 
-  const answerOf = (method: string, params: unknown) => {
-    const request = readServerRequest({ method, params });
-    if (!request) return undefined;
+  const answerOf = (request: ServerRequest, signal: AbortSignal) => {
     for (const answerer of answerers) {
-      const answer = answerer(request);
+      const answer = answerer(request, signal);
       if (answer) return answer;
     }
     return undefined;
+  };
+
+  const respond = (id: RequestId, request: ServerRequest | undefined) => {
+    const controller = new AbortController();
+    const { signal } = controller;
+    const answer = request && answerOf(request, signal);
+    if (!answer) {
+      send({ id, error: { code: -32601, message: "Starlight does not handle this request." } });
+      return;
+    }
+    openRequests.set(id, { request, controller });
+    const close = (response: object) => {
+      openRequests.delete(id);
+      if (!signal.aborted) send({ id, ...response });
+    };
+    answer.then(
+      (result) => close({ result }),
+      (error: unknown) => close({ error: { code: -32603, message: String(error) } }),
+    );
   };
 
   child.on("close", () => stop(new Error(STOPPED)));
@@ -96,15 +124,7 @@ export const startAppServer = (executable: string, env: NodeJS.ProcessEnv) => {
       if (notification) notify(notification);
       return;
     }
-    const answer = answerOf(method, params);
-    if (!answer) {
-      send({ id, error: { code: -32601, message: "Starlight does not handle this request." } });
-      return;
-    }
-    answer.then(
-      (result) => send({ id, result }),
-      (error: unknown) => send({ id, error: { code: -32603, message: String(error) } }),
-    );
+    respond(id, readServerRequest({ method, params }));
   });
 
   const request = async <M extends Method>(method: M, params: unknown): Promise<Reply<M>> => {
