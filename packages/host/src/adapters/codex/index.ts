@@ -12,7 +12,7 @@ import {
 import { Cause, Effect, Option, Queue, Schema, Stream } from "effect";
 import { capitalized, effortLabel, readStatus } from "#adapters/agent.ts";
 import { COMMAND_TIMEOUT_MS } from "#adapters/command.ts";
-import { asError } from "#adapters/error.ts";
+import { asError, attempt } from "#adapters/error.ts";
 import { removeSessionData } from "#adapters/session-data.ts";
 import { makeSetup } from "#adapters/setup.ts";
 import { isNewer } from "#adapters/version.ts";
@@ -145,21 +145,9 @@ const interrupt = async ({ server }: Connection, threadId: string, turn: Followe
   }
 };
 
-const trackStopping = (
-  { server, stopping }: Connection,
-  threadId: string | undefined,
-  work: Promise<unknown>,
-) => {
-  void server.stopIfStuck(work);
-  if (threadId === undefined) return;
-  const stopped = Promise.allSettled([work]).then(() => {
-    if (stopping.get(threadId) === stopped) stopping.delete(threadId);
-  });
-  stopping.set(threadId, stopped);
-};
-
 export const makeCodexDriver = (workingDirectory: string): AgentProviderDriver => {
-  const { connect, connectAfterStopping, whenStopped, retire } = makeConnector(workingDirectory);
+  const { connect, connectTo, assign, unassign, ensureStopped, trackStopping, retire } =
+    makeConnector(workingDirectory);
 
   const openThread = async (
     connection: Connection,
@@ -185,6 +173,7 @@ export const makeCodexDriver = (workingDirectory: string): AgentProviderDriver =
         })
       : connection.server.request("thread/start", { ...params, dynamicTools: dynamicToolsOf(toolkit) }));
     ensureProfile(profile, opened);
+    assign(opened.thread.id, connection);
     connection.threads.set(opened.thread.id, setup);
     return opened.thread.id;
   };
@@ -253,15 +242,13 @@ export const makeCodexDriver = (workingDirectory: string): AgentProviderDriver =
     ),
     usage: makeUsage(connect),
     prepare: Effect.sync(() => void connect().catch(() => {})),
-    release: (session) => Effect.promise(() => whenStopped(session)),
+    release: (session) => attempt(() => ensureStopped(session)),
     forget: (session) =>
-      Effect.tryPromise({
-        try: async () => {
-          const connection = await connectAfterStopping(session);
-          connection.threads.delete(session);
-          await removeThread(connection, session);
-        },
-        catch: asError,
+      attempt(async () => {
+        const connection = await connectTo(session);
+        connection.threads.delete(session);
+        await removeThread(connection, session);
+        unassign(session);
       }),
     cut: (session, turns) =>
       Effect.tryPromise({
@@ -284,7 +271,7 @@ export const makeCodexDriver = (workingDirectory: string): AgentProviderDriver =
       Stream.callback<AgentTurnEvent, AgentTurnFailed>((queue) =>
         Effect.gen(function* () {
           const connection = yield* Effect.tryPromise({
-            try: () => (Option.isSome(session) ? connectAfterStopping(session.value) : connect()),
+            try: () => (Option.isSome(session) ? connectTo(session.value) : connect()),
             catch: AgentTurnFailed.from,
           });
           yield* Effect.acquireRelease(Effect.sync(connection.server.hold), (release) =>

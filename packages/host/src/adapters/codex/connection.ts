@@ -33,7 +33,6 @@ export interface Connection {
   readonly isolation: Record<string, unknown>;
   readonly plugins: ReadonlyArray<string>;
   readonly threads: Map<string, string>;
-  readonly stopping: Map<string, Promise<void>>;
   readonly endedTurns: Set<string>;
 }
 
@@ -69,7 +68,6 @@ const handshake = async (server: AppServer, workingDirectory: string): Promise<C
     },
     plugins: Object.keys(config.plugins ?? {}),
     threads: new Map(),
-    stopping: new Map(),
     endedTurns: new Set(),
   };
 };
@@ -89,7 +87,10 @@ const open = async (workingDirectory: string) => {
 };
 
 export const makeConnector = (workingDirectory: string) => {
+  const serverByThread = new Map<string, AppServer>();
+  const stopping = new Map<string, Promise<void>>();
   let current: Promise<Connection> | undefined;
+
   const connect = async (): Promise<Connection> => {
     current ??= open(workingDirectory);
     const pending = current;
@@ -99,17 +100,42 @@ export const makeConnector = (workingDirectory: string) => {
     });
     if (connection.server.alive) return connection;
     if (current === pending) current = undefined;
-    return (current ??= open(workingDirectory));
-  };
-  const connectAfterStopping = async (threadId: string) => {
-    const { stopping } = await connect();
-    await stopping.get(threadId);
     return connect();
   };
-  const whenStopped = async (threadId: string) => {
-    const connection = await current?.catch(() => undefined);
-    await connection?.stopping.get(threadId);
+
+  const assign = (threadId: string, { server }: Connection) => {
+    serverByThread.set(threadId, server);
   };
+
+  const unassign = (threadId: string) => {
+    serverByThread.delete(threadId);
+  };
+
+  const ensureStopped = async (threadId: string) => {
+    await stopping.get(threadId);
+    const server = serverByThread.get(threadId);
+    if (!server || server.alive) return;
+    await server.confirmStopped();
+    if (serverByThread.get(threadId) === server) serverByThread.delete(threadId);
+  };
+
+  const connectTo = async (threadId: string): Promise<Connection> => {
+    await ensureStopped(threadId);
+    const connection = await connect();
+    if (serverByThread.get(threadId)?.alive === false) return connectTo(threadId);
+    assign(threadId, connection);
+    return connection;
+  };
+
+  const trackStopping = ({ server }: Connection, threadId: string | undefined, work: Promise<unknown>) => {
+    void server.stopIfStuck(work);
+    if (threadId === undefined) return;
+    const stopped = Promise.allSettled([work]).then(() => {
+      if (stopping.get(threadId) === stopped) stopping.delete(threadId);
+    });
+    stopping.set(threadId, stopped);
+  };
+
   const retire = () => {
     const retired = current;
     current = undefined;
@@ -118,5 +144,6 @@ export const makeConnector = (workingDirectory: string) => {
       () => {},
     );
   };
-  return { connect, connectAfterStopping, whenStopped, retire };
+
+  return { connect, connectTo, assign, unassign, ensureStopped, trackStopping, retire };
 };
