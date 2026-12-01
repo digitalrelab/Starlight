@@ -26,7 +26,6 @@ import type {
   Dimensions,
   EntryId,
   EntryGroup,
-  GitSetting,
   EntryKind,
   FilterScope,
   FilterSort,
@@ -60,7 +59,6 @@ import type {
   ReadyComparison,
   RepositoryHead,
   RepositoryId,
-  RepositorySettings,
   ChangeType,
   Project,
   ProjectIcon,
@@ -247,7 +245,7 @@ export class RepositoryFailed extends Data.TaggedError("RepositoryFailed")<{ rea
 
 export class SettingsBlocked extends Data.TaggedError("SettingsBlocked") {
   override get message() {
-    return "Git might run programs with this repository’s settings. They can be allowed in Settings › Git.";
+    return "Starlight can’t do this because Git might run programs with this repository’s settings.";
   }
 }
 
@@ -317,82 +315,57 @@ export class PullRequestHost extends Context.Service<
 >()("@starlight/core/PullRequestHost") {}
 
 export interface RepositoryDriver {
-  readonly listSettings: (
-    allowed: ReadonlyMap<RepositoryId, ReadonlyArray<GitSetting>>,
-  ) => Effect.Effect<ReadonlyArray<RepositorySettings>>;
   readonly find: (
     directory: EntryId,
     accepts: (root: EntryId) => boolean,
   ) => Effect.Effect<Option.Option<LocatedRepository>>;
   readonly head: (repository: LocatedRepository) => Effect.Effect<RepositoryHead | null>;
   readonly recentBranches: (repository: LocatedRepository) => Effect.Effect<ReadonlyArray<string>>;
-  readonly remoteUrl: (
-    repository: LocatedRepository,
-    allowed: ReadonlyArray<GitSetting>,
-  ) => Effect.Effect<string, GitError>;
+  readonly remoteUrl: (repository: LocatedRepository) => Effect.Effect<string, GitError>;
   readonly branchTips: (
     repository: LocatedRepository,
-    allowed: ReadonlyArray<GitSetting>,
     branches: ReadonlyArray<string>,
   ) => Effect.Effect<ReadonlyMap<string, string>, GitError>;
   readonly changes: (
     repository: LocatedRepository,
-    allowed: ReadonlyArray<GitSetting>,
     scope: EntryId,
     limit: number,
   ) => Effect.Effect<FoundChanges, GitError>;
   readonly diff: (
     repository: LocatedRepository,
-    allowed: ReadonlyArray<GitSetting>,
     path: EntryId,
     commit: string | null,
   ) => Effect.Effect<string, GitError>;
   readonly compare: (
     repository: LocatedRepository,
-    allowed: ReadonlyArray<GitSetting>,
     scope: EntryId,
     history: CopyHistory | null,
     limit: number,
   ) => Effect.Effect<FoundComparison, GitError>;
   readonly compareFile: (
     repository: LocatedRepository,
-    allowed: ReadonlyArray<GitSetting>,
     file: EntryId,
     from: string,
   ) => Effect.Effect<FileDiff, GitError>;
   readonly log: (
     repository: LocatedRepository,
-    allowed: ReadonlyArray<GitSetting>,
     path: EntryId,
     limit: number,
   ) => Effect.Effect<ReadonlyArray<Commit>, GitError>;
-  readonly bases: (
-    repository: LocatedRepository,
-    allowed: ReadonlyArray<GitSetting>,
-  ) => Effect.Effect<Option.Option<WorktreeBases>, GitError>;
-  readonly updateBase: (
-    repository: LocatedRepository,
-    allowed: ReadonlyArray<GitSetting>,
-    base: string,
-  ) => Effect.Effect<void, GitError>;
+  readonly bases: (repository: LocatedRepository) => Effect.Effect<Option.Option<WorktreeBases>, GitError>;
+  readonly updateBase: (repository: LocatedRepository, base: string) => Effect.Effect<void, GitError>;
   readonly addWorktree: (
     repository: LocatedRepository,
-    allowed: ReadonlyArray<GitSetting>,
     worktree: { readonly id: string; readonly branch: string; readonly base: string },
   ) => Effect.Effect<{ readonly folder: EntryId; readonly start: string }, GitError>;
   readonly renameUnpublishedBranch: (
     worktree: LocatedRepository,
-    allowed: ReadonlyArray<GitSetting>,
     branch: string,
     names: ReadonlyArray<string>,
   ) => Effect.Effect<Option.Option<string>, GitError>;
-  readonly hasUnsavedWork: (
-    worktree: LocatedRepository,
-    allowed: ReadonlyArray<GitSetting>,
-  ) => Effect.Effect<boolean, GitError>;
+  readonly hasUnsavedWork: (worktree: LocatedRepository) => Effect.Effect<boolean, GitError>;
   readonly removeWorktree: (
     repository: LocatedRepository,
-    allowed: ReadonlyArray<GitSetting>,
     worktree: WorktreeBranch & { readonly folder: EntryId },
     discard: boolean,
   ) => Effect.Effect<void, GitError>;
@@ -402,16 +375,6 @@ export class RepositoryDrivers extends Context.Service<
   RepositoryDrivers,
   ReadonlyMap<SourceId, RepositoryDriver>
 >()("@starlight/core/RepositoryDrivers") {}
-
-export class GitSettingStore extends Context.Service<
-  GitSettingStore,
-  {
-    readonly list: Effect.Effect<ReadonlyMap<RepositoryId, ReadonlyArray<GitSetting>>>;
-    readonly allowed: (id: RepositoryId) => Effect.Effect<ReadonlyArray<GitSetting>>;
-    readonly allow: (id: RepositoryId, settings: ReadonlyArray<GitSetting>) => Effect.Effect<void>;
-    readonly revoke: (id: RepositoryId) => Effect.Effect<void>;
-  }
->()("@starlight/core/GitSettingStore") {}
 
 export class FileTokens extends Context.Service<
   FileTokens,

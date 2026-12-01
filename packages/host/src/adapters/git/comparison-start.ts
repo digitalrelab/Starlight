@@ -2,11 +2,9 @@ import { devNull } from "node:os";
 import { baseName, type ComparisonBase, isOpenPullRequest } from "@starlight/contracts";
 import type { CopyHistory, CopyPullRequest, RepositoryFailed } from "@starlight/core";
 import { Array as Arr, Effect } from "effect";
-import { GIT_LIMITS } from "./limits.ts";
 import { LIST_REFS, localRef, originRef, parseRefs, TRUNK_REFS, trunksIn } from "./refs.ts";
 import type { RunGit } from "./run-git.ts";
 
-const WITHOUT_FETCHING = { ...GIT_LIMITS, env: { GIT_NO_LAZY_FETCH: "1" } };
 const MERGE_BASE = /^\^([0-9a-f]+)$/m;
 
 interface ComparisonStart {
@@ -20,7 +18,7 @@ interface SharedStart extends ComparisonStart {
 
 const findShared = (git: RunGit, revision: string) =>
   Effect.map(
-    git(["rev-parse", "--revs-only", `HEAD...${revision}`], WITHOUT_FETCHING),
+    git(["rev-parse", "--revs-only", `HEAD...${revision}`]),
     (revisions) => MERGE_BASE.exec(revisions)?.[1],
   );
 

@@ -94,8 +94,8 @@ export class Worktrees extends Context.Service<
           if (!(yield* mayExist(folder))) return false;
           const opened = yield* repositories.open(folder);
           if (Option.isNone(opened)) return true;
-          const { driver, repository, allowed } = opened.value;
-          return yield* driver.hasUnsavedWork(repository, allowed);
+          const { driver, repository } = opened.value;
+          return yield* driver.hasUnsavedWork(repository);
         },
         Effect.orElseSucceed(() => true),
       );
@@ -105,13 +105,8 @@ export class Worktrees extends Context.Service<
           if (!discard && (yield* hasUnsavedWork(worktree))) return;
           const opened = yield* repositories.open(worktree.repository);
           if (Option.isNone(opened)) return;
-          const { driver, repository, allowed } = opened.value;
-          yield* driver.removeWorktree(
-            repository,
-            allowed,
-            { ...worktree, folder: worktree.folder.id },
-            discard,
-          );
+          const { driver, repository } = opened.value;
+          yield* driver.removeWorktree(repository, { ...worktree, folder: worktree.folder.id }, discard);
         },
         Effect.ignoreCause({ log: true }),
       );
@@ -120,10 +115,10 @@ export class Worktrees extends Context.Service<
         options: Effect.fn("Worktrees.options")(function* (projectId) {
           const opened = yield* openProject(projectId);
           if (Option.isNone(opened)) return { _tag: "Unavailable" } as const;
-          const { driver, repository, allowed } = opened.value;
+          const { driver, repository } = opened.value;
           return yield* Effect.gen(function* () {
             const [found, { total }] = yield* Effect.all(
-              [driver.bases(repository, allowed), driver.changes(repository, allowed, repository.root, 0)],
+              [driver.bases(repository), driver.changes(repository, repository.root, 0)],
               { concurrency: "unbounded" },
             );
             if (Option.isNone(found)) return { _tag: "Unavailable" } as const;
@@ -143,19 +138,18 @@ export class Worktrees extends Context.Service<
                 : new RepositoryFailed({ message: "This project can’t use separate copies." }),
             );
 
-            const updating = Effect.tap(opening, ({ driver, repository, allowed }) =>
-              exclusively(repository.id, driver.updateBase(repository, allowed, base)),
+            const updating = Effect.tap(opening, ({ driver, repository }) =>
+              exclusively(repository.id, driver.updateBase(repository, base)),
             );
 
             const create = Effect.fnUntraced(function* ({
               project,
               driver,
               repository,
-              allowed,
             }: Effect.Success<typeof opening>) {
               const id = (yield* ids.next).slice(0, ID_LENGTH);
               const branch = name === null ? `${BRANCH_PREFIX}${id}` : `${branchFor(name)}-${id}`;
-              const { folder, start } = yield* driver.addWorktree(repository, allowed, {
+              const { folder, start } = yield* driver.addWorktree(repository, {
                 id,
                 branch,
                 base,
@@ -191,13 +185,13 @@ export class Worktrees extends Context.Service<
             const { folder, branch } = copy.value;
             const opened = yield* repositories.open(folder);
             if (Option.isNone(opened)) return;
-            const { driver, repository, allowed } = opened.value;
+            const { driver, repository } = opened.value;
             const named = branchFor(name);
             const names = [named, `${named}-${shortBranchName(branch)}`];
             yield* exclusively(
               repository.id,
               Effect.gen(function* () {
-                const renamed = yield* driver.renameUnpublishedBranch(repository, allowed, branch, names);
+                const renamed = yield* driver.renameUnpublishedBranch(repository, branch, names);
                 if (Option.isSome(renamed)) yield* store.setBranch(copyId, renamed.value);
               }).pipe(Effect.uninterruptible),
             );
