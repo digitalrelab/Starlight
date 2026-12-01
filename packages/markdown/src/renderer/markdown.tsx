@@ -7,6 +7,7 @@ import {
   inlineCodeOf,
   isLinkableUrl,
   linkPartsOf,
+  ownLineImages,
   type References,
   referencesOf,
   safeUrl,
@@ -18,7 +19,6 @@ import { cn } from "cn";
 import { createElement, Fragment, memo, type ReactNode, useState } from "react";
 import type { GroupLinks } from "#link-groups.ts";
 import { CodeBlock } from "./code-block.tsx";
-import { ownLineImages } from "./embeds.ts";
 import { createIncrementalParser } from "./parse.ts";
 
 export interface RenderedLink {
