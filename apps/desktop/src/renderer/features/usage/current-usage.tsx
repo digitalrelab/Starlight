@@ -15,7 +15,7 @@ export const CurrentUsage = () => {
   if (isLoadingError) {
     return (
       <Item.List>
-        <UsageMessage>Couldn't load providers.</UsageMessage>
+        <UsageMessage>Couldn't load providers</UsageMessage>
       </Item.List>
     );
   }

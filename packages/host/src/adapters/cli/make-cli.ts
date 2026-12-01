@@ -1,6 +1,7 @@
 import { type CliStatus, type DeviceCode, SetupFailed } from "@starlight/contracts";
 import type { Cli } from "@starlight/core";
-import { Effect, PubSub, Queue, Stream } from "effect";
+import { Effect, Queue, Stream } from "effect";
+import { makeCancellation } from "#adapters/cancellation.ts";
 import { type Command, runCommand } from "#adapters/command.ts";
 import { attempt } from "#adapters/error.ts";
 import { StopFailed } from "#adapters/process-tree/process-trees.ts";
@@ -43,13 +44,12 @@ const runUntil = (work: (run: Run) => Effect.Effect<void, Error>, stop: Effect.E
 
 const installTimeout = Effect.andThen(
   Effect.sleep(INSTALL_TIMEOUT),
-  Effect.fail(new Error("The installation took too long.")),
+  Effect.fail(new Error("The installation took too long")),
 );
 
 export const makeCli = ({ status, install, signIn, readCode }: Definition): Effect.Effect<Cli> =>
   Effect.gen(function* () {
-    const cancellations = yield* PubSub.unbounded<void>();
-    const cancelled = Effect.scoped(Effect.flatMap(PubSub.subscribe(cancellations), PubSub.take));
+    const { cancelled, cancel } = yield* makeCancellation;
 
     const codes = Stream.callback<DeviceCode, SetupFailed>((queue) =>
       runUntil(
@@ -76,6 +76,6 @@ export const makeCli = ({ status, install, signIn, readCode }: Definition): Effe
         Effect.mapError(setupFailed),
       ),
       signIn: codes,
-      cancelSetup: Effect.asVoid(PubSub.publish(cancellations, undefined)),
+      cancelSetup: cancel,
     };
   });

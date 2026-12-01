@@ -4,7 +4,6 @@ import { useMutation, useQuery } from "@tanstack/react-query";
 import type { ReactNode } from "react";
 import {
   ConnectionErrorRow,
-  ConnectionNote,
   ConnectionRow,
   ConnectionSetupRow,
 } from "#renderer/features/settings/connection-row.tsx";
@@ -16,13 +15,13 @@ const steps = {
     mutation: "installAgentProvider",
     action: "Install",
     progress: "Installing…",
-    progressNote: "This can take a minute.",
+    progressNote: "This can take a minute",
   },
   SignedOut: {
     mutation: "signInAgentProvider",
     action: "Sign in",
     progress: "Signing in…",
-    progressNote: "Continue in your browser.",
+    progressNote: "Continue in your browser",
   },
   Ready: {
     mutation: "updateAgentProvider",
@@ -46,7 +45,7 @@ const SetupRow = ({
 }: {
   readonly provider: AgentProvider;
   readonly step: Step;
-  readonly description: ReactNode;
+  readonly description?: ReactNode;
 }) => {
   const { mutations } = useStarlight();
   const { mutation, ...labels } = steps[step];
@@ -95,21 +94,8 @@ export const ProviderRow = ({ provider }: { readonly provider: AgentProvider }) 
   const { status } = provider;
   switch (status._tag) {
     case "NotInstalled":
-      return (
-        <SetupRow
-          provider={provider}
-          step={status._tag}
-          description={<ConnectionNote>Not installed on this computer.</ConnectionNote>}
-        />
-      );
     case "SignedOut":
-      return (
-        <SetupRow
-          provider={provider}
-          step={status._tag}
-          description={<ConnectionNote>Signed out.</ConnectionNote>}
-        />
-      );
+      return <SetupRow provider={provider} step={status._tag} />;
     case "Ready":
       return <ReadyRow provider={provider} status={status} />;
     case "Failed":

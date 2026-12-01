@@ -21,6 +21,7 @@ import { Route as SettingsDiskRouteImport } from './routes/settings.disk'
 import { Route as SettingsFilesRouteImport } from './routes/settings.files'
 import { Route as SettingsGitRouteImport } from './routes/settings.git'
 import { Route as SettingsProvidersRouteImport } from './routes/settings.providers'
+import { Route as SettingsStarchiveRouteImport } from './routes/settings.starchive'
 import { Route as SettingsUpdatesRouteImport } from './routes/settings.updates'
 import { Route as SettingsUsageRouteImport } from './routes/settings.usage'
 import { Route as AppPProjectIdRouteImport } from './routes/_app.p.$projectId'
@@ -89,6 +90,11 @@ const SettingsProvidersRoute = SettingsProvidersRouteImport.update({
   path: '/providers',
   getParentRoute: () => SettingsRoute,
 } as any)
+const SettingsStarchiveRoute = SettingsStarchiveRouteImport.update({
+  id: '/starchive',
+  path: '/starchive',
+  getParentRoute: () => SettingsRoute,
+} as any)
 const SettingsUpdatesRoute = SettingsUpdatesRouteImport.update({
   id: '/updates',
   path: '/updates',
@@ -143,6 +149,7 @@ export interface FileRoutesByFullPath {
   '/settings/files': typeof SettingsFilesRoute
   '/settings/git': typeof SettingsGitRoute
   '/settings/providers': typeof SettingsProvidersRoute
+  '/settings/starchive': typeof SettingsStarchiveRoute
   '/settings/updates': typeof SettingsUpdatesRoute
   '/settings/usage': typeof SettingsUsageRoute
   '/settings/': typeof SettingsIndexRoute
@@ -163,6 +170,7 @@ export interface FileRoutesByTo {
   '/settings/files': typeof SettingsFilesRoute
   '/settings/git': typeof SettingsGitRoute
   '/settings/providers': typeof SettingsProvidersRoute
+  '/settings/starchive': typeof SettingsStarchiveRoute
   '/settings/updates': typeof SettingsUpdatesRoute
   '/settings/usage': typeof SettingsUsageRoute
   '/settings': typeof SettingsIndexRoute
@@ -185,6 +193,7 @@ export interface FileRoutesById {
   '/settings/files': typeof SettingsFilesRoute
   '/settings/git': typeof SettingsGitRoute
   '/settings/providers': typeof SettingsProvidersRoute
+  '/settings/starchive': typeof SettingsStarchiveRoute
   '/settings/updates': typeof SettingsUpdatesRoute
   '/settings/usage': typeof SettingsUsageRoute
   '/settings/': typeof SettingsIndexRoute
@@ -208,6 +217,7 @@ export interface FileRouteTypes {
     | '/settings/files'
     | '/settings/git'
     | '/settings/providers'
+    | '/settings/starchive'
     | '/settings/updates'
     | '/settings/usage'
     | '/settings/'
@@ -228,6 +238,7 @@ export interface FileRouteTypes {
     | '/settings/files'
     | '/settings/git'
     | '/settings/providers'
+    | '/settings/starchive'
     | '/settings/updates'
     | '/settings/usage'
     | '/settings'
@@ -249,6 +260,7 @@ export interface FileRouteTypes {
     | '/settings/files'
     | '/settings/git'
     | '/settings/providers'
+    | '/settings/starchive'
     | '/settings/updates'
     | '/settings/usage'
     | '/settings/'
@@ -353,6 +365,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof SettingsProvidersRouteImport
       parentRoute: typeof SettingsRoute
     }
+    '/settings/starchive': {
+      id: '/settings/starchive'
+      path: '/starchive'
+      fullPath: '/settings/starchive'
+      preLoaderRoute: typeof SettingsStarchiveRouteImport
+      parentRoute: typeof SettingsRoute
+    }
     '/settings/updates': {
       id: '/settings/updates'
       path: '/updates'
@@ -446,6 +465,7 @@ interface SettingsRouteChildren {
   SettingsFilesRoute: typeof SettingsFilesRoute
   SettingsGitRoute: typeof SettingsGitRoute
   SettingsProvidersRoute: typeof SettingsProvidersRoute
+  SettingsStarchiveRoute: typeof SettingsStarchiveRoute
   SettingsUpdatesRoute: typeof SettingsUpdatesRoute
   SettingsUsageRoute: typeof SettingsUsageRoute
   SettingsIndexRoute: typeof SettingsIndexRoute
@@ -461,6 +481,7 @@ const SettingsRouteChildren: SettingsRouteChildren = {
   SettingsFilesRoute: SettingsFilesRoute,
   SettingsGitRoute: SettingsGitRoute,
   SettingsProvidersRoute: SettingsProvidersRoute,
+  SettingsStarchiveRoute: SettingsStarchiveRoute,
   SettingsUpdatesRoute: SettingsUpdatesRoute,
   SettingsUsageRoute: SettingsUsageRoute,
   SettingsIndexRoute: SettingsIndexRoute,

@@ -1,7 +1,13 @@
 import { randomUUID } from "node:crypto";
 import { mkdirSync } from "node:fs";
 import { NodeRuntime } from "@effect/platform-node";
-import { ClaudeCodeProvider, CodexProvider, HostChannel, LocalSource } from "@starlight/contracts";
+import {
+  ClaudeCodeProvider,
+  CodexProvider,
+  HostChannel,
+  LocalSource,
+  StarchiveEnvironment,
+} from "@starlight/contracts";
 import {
   AgentProviderDrivers,
   CoreLive,
@@ -30,6 +36,7 @@ import { LocalServersLive } from "./adapters/local-servers.ts";
 import { makeLocalSource } from "./adapters/local-source/index.ts";
 import { CommandShellLive } from "./adapters/shell.ts";
 import { SqliteLive } from "./adapters/sqlite/index.ts";
+import { StarchiveLive } from "./adapters/starchive/index.ts";
 import { requireEnv } from "./require-env.ts";
 import { LifecycleServerLive } from "./rpc/lifecycle-server.ts";
 import { HostServerLive } from "./rpc/server.ts";
@@ -55,6 +62,9 @@ const agentDir = requireEnv("STARLIGHT_AGENT_PATH");
 mkdirSync(agentDir, { recursive: true });
 const chatFilesDir = requireEnv("STARLIGHT_CHAT_FILES_PATH");
 const worktreesDir = requireEnv("STARLIGHT_WORKTREES_PATH");
+const starchiveEnvironment = Schema.decodeUnknownSync(StarchiveEnvironment)(
+  requireEnv("STARLIGHT_STARCHIVE_ENVIRONMENT"),
+);
 const fileKey = Buffer.from(requireEnv("STARLIGHT_FILE_KEY"), "hex");
 delete process.env["STARLIGHT_FILE_KEY"];
 
@@ -75,12 +85,14 @@ const SourceDriversLive = Layer.effect(SourceDrivers)(
   }),
 );
 
+const DesktopClientLive = DesktopLive(() => desktopPort.promise);
+
 const DesktopPortsLive = Layer.mergeAll(
   SourceDriversLive,
   RenditionsLive,
   PagePreviewsLive,
   AppBadgeLive,
-).pipe(Layer.provide(DesktopLive(() => desktopPort.promise)));
+).pipe(Layer.provide(DesktopClientLive));
 
 const AgentProviderDriversLive = Layer.succeed(AgentProviderDrivers)(
   new Map([
@@ -119,6 +131,7 @@ const HostLive = CoreLive.pipe(
   ),
   Layer.provideMerge(ClisLive),
   Layer.merge(GitLive),
+  Layer.merge(StarchiveLive(starchiveEnvironment).pipe(Layer.provide(DesktopClientLive))),
   Layer.merge(DatabaseMeterLive),
 );
 

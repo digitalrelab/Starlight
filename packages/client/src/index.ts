@@ -79,6 +79,7 @@ export type {
   RepositoryChange,
   RepositoryHead,
   SearchQuery,
+  StarchiveStatus,
   StepTitle,
   StepVerb,
   StoredImage,

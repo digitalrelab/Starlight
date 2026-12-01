@@ -1,15 +1,14 @@
-import { createHash, randomUUID } from "node:crypto";
-import { mkdir, readFile, rename, rm, utimes, writeFile } from "node:fs/promises";
+import { createHash } from "node:crypto";
+import { mkdir, readFile, rm, utimes } from "node:fs/promises";
 import { dirname, join } from "node:path";
 import { listFiles } from "./list-files.ts";
+import { replaceFile } from "./replace-file.ts";
 
 type Bytes = Uint8Array<ArrayBuffer>;
 
 const store = async (path: string, bytes: Bytes) => {
   await mkdir(dirname(path), { recursive: true });
-  const temporary = `${path}.${randomUUID()}`;
-  await writeFile(temporary, bytes);
-  await rename(temporary, path);
+  await replaceFile(path, bytes);
 };
 
 export const createRenditionCache = (directory: string, limitBytes: number) => {

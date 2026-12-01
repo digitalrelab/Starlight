@@ -3,7 +3,6 @@ import { StatusPill } from "@starlight/ui";
 import { GitIcon } from "#renderer/features/settings/git-icon.ts";
 import {
   ConnectionErrorRow,
-  ConnectionNote,
   ConnectionRow,
   ConnectionRowSkeleton,
   ConnectionSetupRow,
@@ -23,7 +22,7 @@ export const GitRow = ({ status }: { readonly status: GitStatus | undefined }) =
           {...connection}
           setup={mutations.installGit()}
           action="Install"
-          description={<ConnectionNote>Not installed. Install opens Apple’s installer.</ConnectionNote>}
+          description="Opens Apple’s installer"
           progress="Opening…"
         />
       );
@@ -38,7 +37,7 @@ export const GitRow = ({ status }: { readonly status: GitStatus | undefined }) =
                 {status.author.name} · {status.author.email}
               </span>
             ) : (
-              <ConnectionNote>Missing a name or email for commits.</ConnectionNote>
+              "Missing a name or email for commits"
             )
           }
           action={<StatusPill tone="success">Installed</StatusPill>}

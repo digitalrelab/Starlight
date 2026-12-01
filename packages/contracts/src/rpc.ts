@@ -76,6 +76,7 @@ import {
 } from "./pull-request.ts";
 import { ProjectRepository, Repository } from "./repository.ts";
 import { EntryMatch, ReferenceMatch, SearchQuery } from "./search.ts";
+import { StarchiveStatus } from "./starchive.ts";
 import { UpdateChanges, UpdaterState } from "./update.ts";
 import { ProcessOutput } from "./process.ts";
 import { NewProject, Project, ProjectIcon } from "./project.ts";
@@ -391,6 +392,16 @@ export class HostRpcs extends RpcGroup.make(
   }),
   Rpc.make("CancelCliSetup", {
     payload: { cli: CliId },
+  }),
+  Rpc.make("GetStarchiveStatus", {
+    success: StarchiveStatus,
+  }),
+  Rpc.make("SignInToStarchive", {
+    error: SetupFailed,
+  }),
+  Rpc.make("CancelStarchiveSignIn"),
+  Rpc.make("SignOutOfStarchive", {
+    error: SetupFailed,
   }),
   Rpc.make("ListChats", {
     success: Schema.Array(ChatSummary),

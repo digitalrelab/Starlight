@@ -71,7 +71,7 @@ const Media = ({ className, ...props }: ComponentProps<"div">) => (
 );
 
 const Content = ({ className, ...props }: ComponentProps<"div">) => (
-  <div className={cn("flex min-w-0 flex-1 flex-col gap-0.5", className)} {...props} />
+  <div className={cn("flex min-w-0 flex-1 flex-col", className)} {...props} />
 );
 
 const Title = ({ htmlFor, ...props }: ComponentProps<"label">) =>

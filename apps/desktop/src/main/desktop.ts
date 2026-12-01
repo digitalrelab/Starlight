@@ -1,7 +1,7 @@
-import { DesktopRpcs, SampleFailed, TrashFailed } from "@starlight/contracts";
+import { DesktopFailed, DesktopRpcs, SampleFailed, TrashFailed } from "@starlight/contracts";
 import { serve } from "@starlight/host/transport";
 import { app, type MessagePortMain, shell } from "electron";
-import { Effect, Layer } from "effect";
+import { Effect, Layer, Redacted } from "effect";
 import { RpcServer } from "effect/rpc";
 import { samplePixels } from "./imaging.ts";
 import { verifyLocalFile } from "./local-files.ts";
@@ -10,12 +10,21 @@ import type { PreviewPage } from "./page-preview.ts";
 import { createPdfMeasurer } from "./pdf-measurer.ts";
 import type { RenditionCache } from "./rendition-cache.ts";
 import { renditionTypeOf, readRendition } from "./renditions.ts";
+import { deleteLogin, readLogin, saveLogin } from "./saved-login.ts";
 
 const measurePdf = createPdfMeasurer();
 
 const showBadge = (count: number) => Effect.sync(() => void app.setBadgeCount(count));
 
-const desktopServer = (key: Buffer, renditions: RenditionCache, previewPage: PreviewPage) =>
+const attempt = <A>(task: () => Promise<A>) =>
+  Effect.tryPromise({ try: task, catch: (cause) => new DesktopFailed({ message: messageOf(cause) }) });
+
+const desktopServer = (
+  key: Buffer,
+  renditions: RenditionCache,
+  previewPage: PreviewPage,
+  showApp: () => void,
+) =>
   RpcServer.layer(DesktopRpcs).pipe(
     Layer.provide(
       DesktopRpcs.toLayer({
@@ -36,6 +45,12 @@ const desktopServer = (key: Buffer, renditions: RenditionCache, previewPage: Pre
             catch: (cause) => new TrashFailed({ message: messageOf(cause) }),
           }),
         ShowBadge: ({ count }) => showBadge(count),
+        OpenLink: ({ url }) => attempt(() => shell.openExternal(url)),
+        ShowApp: () => Effect.sync(showApp),
+        ReadLogin: () =>
+          Effect.map(attempt(readLogin), (login) => (login === null ? null : Redacted.make(login))),
+        SaveLogin: ({ login }) => attempt(() => saveLogin(Redacted.value(login))),
+        DeleteLogin: () => attempt(deleteLogin),
       }),
     ),
   );
@@ -45,7 +60,8 @@ export const serveDesktop = (
   key: Buffer,
   renditions: RenditionCache,
   previewPage: PreviewPage,
+  showApp: () => void,
 ) =>
   Effect.runFork(
-    serve(port, desktopServer(key, renditions, previewPage)).pipe(Effect.ensuring(showBadge(0))),
+    serve(port, desktopServer(key, renditions, previewPage, showApp)).pipe(Effect.ensuring(showBadge(0))),
   );

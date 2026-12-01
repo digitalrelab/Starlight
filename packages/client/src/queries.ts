@@ -396,6 +396,13 @@ const createQueries = (client: StarlightClient, deletedProjects: ReadonlySet<str
       gcTime: Infinity,
     }),
 
+  starchive: () =>
+    queryOptions({
+      queryKey: ["starchive"],
+      queryFn: () => client.starchive.status(),
+      refetchOnWindowFocus: true,
+    }),
+
   chats: () =>
     queryOptions({
       queryKey: ["chats"],
@@ -710,6 +717,21 @@ const createMutations = (
     }),
 
   cancelCliSetup: (cli: CliId) => mutationOptions({ mutationFn: () => client.clis.cancelSetup(cli) }),
+
+  signInToStarchive: () =>
+    mutationOptions({
+      mutationKey: ["signInToStarchive"],
+      mutationFn: () => client.starchive.signIn(),
+      onSettled: () => queryClient.invalidateQueries(queries.starchive()),
+    }),
+
+  cancelStarchiveSignIn: () => mutationOptions({ mutationFn: () => client.starchive.cancelSignIn() }),
+
+  signOutOfStarchive: () =>
+    mutationOptions({
+      mutationFn: () => client.starchive.signOut(),
+      onSettled: () => queryClient.invalidateQueries(queries.starchive()),
+    }),
 
   renameChat: () =>
     mutationOptions({

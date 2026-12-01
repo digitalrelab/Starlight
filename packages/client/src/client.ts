@@ -302,6 +302,12 @@ export const createClient = (ports: PortSources) => {
         host((c) => Stream.runForEach(c.SignInCli({ cli }), (code) => Effect.sync(() => onCode(code)))),
       cancelSetup: (cli: CliId) => host((c) => c.CancelCliSetup({ cli })),
     },
+    starchive: {
+      status: () => host((c) => c.GetStarchiveStatus()),
+      signIn: () => host((c) => c.SignInToStarchive()),
+      cancelSignIn: () => host((c) => c.CancelStarchiveSignIn()),
+      signOut: () => host((c) => c.SignOutOfStarchive()),
+    },
     chats: {
       list: () => host((c) => c.ListChats()),
       get: (chatId: string) => host((c) => c.GetChat({ chatId: chat(chatId) })),
