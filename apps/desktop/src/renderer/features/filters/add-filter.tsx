@@ -3,9 +3,9 @@ import { groupOf, type ItemKind } from "@starlight/client";
 import { Button, Icon, IconButton, type LingeringPopup, Menu, useSteady } from "@starlight/ui";
 import { keepPreviousData, useQuery } from "@tanstack/react-query";
 import { KindIcon, kindLabelOf } from "#renderer/features/files/kind-icon.tsx";
-import { matchesText } from "#renderer/lib/matches-text.ts";
 import { PROPERTY_GROUPS } from "#renderer/features/files/properties.ts";
 import { useStarlight } from "#renderer/lib/context.ts";
+import { matchesText } from "#renderer/lib/matches-text.ts";
 import { type Choice, facetOf } from "./facets.tsx";
 import {
   type FacetKey,
