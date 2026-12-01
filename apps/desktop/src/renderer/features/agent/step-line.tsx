@@ -49,6 +49,15 @@ export const StepLine = ({ look, emphasized = false, children }: LineProps) => {
   );
 };
 
+interface LabelProps {
+  readonly running: boolean;
+  readonly children: ReactNode;
+}
+
+export const StepLabel = ({ running, children }: LabelProps) => (
+  <span className={cn("shrink-0", running ? "shimmer-text" : "text-subtlest")}>{children}</span>
+);
+
 interface ToggleProps {
   readonly id: string;
   readonly line: ReactNode;

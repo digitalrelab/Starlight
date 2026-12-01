@@ -5,7 +5,6 @@ import { useIsWaiting } from "./pending-approvals.ts";
 import { StepLine, StepToggle } from "./step-line.tsx";
 import { StepTimeline } from "./step-timeline.tsx";
 import { isRunning, kindOf, type Step } from "./step.ts";
-import { ToolLine } from "./tool-line.tsx";
 import { useQuiet } from "./use-quiet.ts";
 
 const Summary = ({ steps }: { readonly steps: ReadonlyArray<Step> }) => {
@@ -48,9 +47,8 @@ interface Props {
 export const Steps = ({ id, steps, active, anyRunning, renderLink }: Props) => {
   const isWaiting = useIsWaiting();
   const working = active || steps.some(isRunning);
-  const [first] = steps;
-  if (!working && steps.length === 1 && first?._tag === "Tool") {
-    return <ToolLine step={first} waiting={false} renderLink={renderLink} />;
+  if (!working && steps.length === 1) {
+    return <StepTimeline id={id} steps={steps} renderLink={renderLink} />;
   }
   return (
     <StepToggle
@@ -65,8 +63,10 @@ export const Steps = ({ id, steps, active, anyRunning, renderLink }: Props) => {
       }
     >
       <StepTimeline
+        id={id}
         steps={steps}
         active={active}
+        anyRunning={anyRunning}
         renderLink={renderLink}
         className="mt-2 ml-step-indent pr-0.5 pb-0.5"
       />

@@ -163,8 +163,8 @@ const Reply = ({ id, parts, pending, ...renderers }: ReplyProps) => {
             return (
               <StepTimeline
                 key={block.start}
+                id={`${id}-${block.start}`}
                 steps={block.steps}
-                active={active}
                 renderLink={renderers.renderLink}
               />
             );

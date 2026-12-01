@@ -50,10 +50,10 @@ const StepList = ({ subagent: { id, status, steps }, renderLink }: Props) => {
             <StepLine>{formatCount(folded.length, status === "done" ? "step" : "earlier step")}</StepLine>
           }
         >
-          <StepTimeline steps={folded} active={false} renderLink={renderLink} className="pt-2" />
+          <StepTimeline id={`${id}-folded`} steps={folded} renderLink={renderLink} className="pt-2" />
         </StepToggle>
       ) : null}
-      {recent.length > 0 ? <StepTimeline steps={recent} active={false} renderLink={renderLink} /> : null}
+      {recent.length > 0 ? <StepTimeline id={`${id}-recent`} steps={recent} renderLink={renderLink} /> : null}
     </>
   );
 };

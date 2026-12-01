@@ -1,20 +1,28 @@
 import type { RenderLink } from "@starlight/markdown";
-import { THINKING } from "./activity.tsx";
 import { useIsWaiting } from "./pending-approvals.ts";
-import { StepLine } from "./step-line.tsx";
 import type { Step } from "./step.ts";
-import { TextPart } from "./text-part.tsx";
+import { ThoughtLine } from "./thought-line.tsx";
 import { ToolLine } from "./tool-line.tsx";
 
 interface Props {
+  readonly id: string;
   readonly steps: ReadonlyArray<Step>;
-  readonly active: boolean;
+  readonly active?: boolean;
+  readonly anyRunning?: boolean;
   readonly renderLink: RenderLink;
   readonly className?: string;
 }
 
-export const StepTimeline = ({ steps, active, renderLink, className }: Props) => {
+export const StepTimeline = ({
+  id,
+  steps,
+  active = false,
+  anyRunning = false,
+  renderLink,
+  className,
+}: Props) => {
   const isWaiting = useIsWaiting();
+  const streamingIndex = active ? steps.length - 1 : -1;
   return (
     <ol className={className}>
       {steps.map((step, index) => (
@@ -22,15 +30,13 @@ export const StepTimeline = ({ steps, active, renderLink, className }: Props) =>
           {step._tag === "Tool" ? (
             <ToolLine step={step} waiting={isWaiting(step)} renderLink={renderLink} />
           ) : (
-            <StepLine look={THINKING}>
-              <div className="min-w-0 flex-1">
-                <TextPart
-                  text={step.text}
-                  streaming={active && index === steps.length - 1}
-                  renderLink={renderLink}
-                />
-              </div>
-            </StepLine>
+            <ThoughtLine
+              id={`${id}-${index}`}
+              text={step.text}
+              streaming={index === streamingIndex}
+              thinking={index === streamingIndex && !anyRunning}
+              renderLink={renderLink}
+            />
           )}
         </li>
       ))}
