@@ -11,7 +11,8 @@ export const TooltipProvider = BaseTooltip.Provider;
 const isCutOff = (element: Element) =>
   element.scrollWidth > element.clientWidth && getComputedStyle(element).textOverflow === "ellipsis";
 
-const hasCutOffText = (trigger: Element) => [trigger, ...trigger.querySelectorAll("*")].some(isCutOff);
+const hasCutOffText = (trigger: Element | undefined) =>
+  trigger !== undefined && [trigger, ...trigger.querySelectorAll("*")].some(isCutOff);
 
 interface Props {
   readonly label: ReactNode;
@@ -38,7 +39,7 @@ export const Tooltip = ({
     disabled={label === undefined}
     open={open}
     onOpenChange={(next, details) => {
-      if (next && onlyWhenCutOff && !(details.trigger && hasCutOffText(details.trigger))) details.cancel();
+      if (next && onlyWhenCutOff && !hasCutOffText(details.trigger)) details.cancel();
       else onOpenChange?.(next);
     }}
   >

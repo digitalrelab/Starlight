@@ -27,17 +27,21 @@ export const PullRequestRow = ({ chat, pullRequest, className }: Props) => {
   const look = STATE_LOOKS[state];
   const problem = problemWith(pullRequest);
   const shortBranch = shortBranchName(branch);
-  const details = [branch, problem].filter(Boolean).join("\n");
+  const shortened = shortBranch !== branch;
 
   return (
     <div className="relative">
-      <Tooltip label={details} onlyWhenCutOff={details === shortBranch} side="left">
+      <Tooltip
+        label={[branch, problem].filter(Boolean).join("\n")}
+        onlyWhenCutOff={!shortened && !problem}
+        side="left"
+      >
         <a
           ref={link}
           href={url}
           target="_blank"
           rel="noreferrer"
-          aria-description={branch}
+          aria-description={shortened ? branch : undefined}
           className={cn(
             rowStyle(),
             "focus-visible:ring-inset focus-ring highlighted:bg-neutral-subtle-hovered",
