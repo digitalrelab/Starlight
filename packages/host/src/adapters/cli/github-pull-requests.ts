@@ -239,6 +239,10 @@ export const GitHubPullRequestsLive = Layer.effect(PullRequestHost)(
     });
 
     return PullRequestHost.of({
+      repositoryName: (remoteUrl) => {
+        const repository = repositoryAt(remoteUrl);
+        return repository ? `${repository.owner}/${repository.name}` : null;
+      },
       find: Effect.fn("GitHubPullRequests.find")(
         function* (remoteUrl, branches) {
           const repository = repositoryAt(remoteUrl);

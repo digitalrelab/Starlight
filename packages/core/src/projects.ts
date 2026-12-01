@@ -9,11 +9,13 @@ import {
   type EntryRef,
   type FileError,
   FolderInUse,
+  type NewProject,
   NotADirectory,
   NotAFile,
   OutsideProject,
   PathNotFound,
   type Project,
+  type ProjectCandidate,
   type ProjectFolderError,
   type ProjectIcon,
   type ProjectId,
@@ -110,7 +112,10 @@ export interface ResolvedEntry {
 export class Projects extends Context.Service<
   Projects,
   {
-    readonly create: (folder: EntryRef) => Effect.Effect<Project, ProjectFolderError, CurrentActor>;
+    readonly inspectFolder: (
+      folder: EntryRef,
+    ) => Effect.Effect<Pick<ProjectCandidate, "folder" | "project">, ProjectFolderError>;
+    readonly create: (project: NewProject) => Effect.Effect<Project, ProjectFolderError, CurrentActor>;
     readonly createCopy: (
       project: Project,
       worktree: Worktree,
@@ -188,6 +193,13 @@ export class Projects extends Context.Service<
         if (project) return yield* new FolderInUse({ folder, projectName: project.name });
       });
 
+      const findExisting = Effect.fnUntraced(function* (folder: EntryRef) {
+        const existing = (yield* store.list).find(uses(folder));
+        if (existing) return existing;
+        yield* ensureUnused(folder);
+        return null;
+      });
+
       const movesInto = Effect.fnUntraced(function* (
         folder: EntryRef,
         driver: SourceDriver,
@@ -260,14 +272,17 @@ export class Projects extends Context.Service<
       });
 
       return Projects.of({
-        create: Effect.fn("Projects.create")(function* (requested) {
+        inspectFolder: Effect.fn("Projects.inspectFolder")(function* (requested) {
+          const { folder } = yield* resolveFolder(requested);
+          return { folder, project: yield* findExisting(folder.ref) };
+        }),
+        create: Effect.fn("Projects.create")(function* ({ folder: requested, ...details }) {
           const { folder } = yield* resolveFolder(requested);
           return yield* assigning.withPermit(
             Effect.gen(function* () {
-              const existing = (yield* store.list).find(uses(folder.ref));
+              const existing = yield* findExisting(folder.ref);
               if (existing) return existing;
-              yield* ensureUnused(folder.ref);
-              const project = yield* store.create({ name: folder.name, folder });
+              const project = yield* store.create({ ...details, folder });
               yield* recordChange(project.id, "CreateProject", { folder: folder.ref });
               return project;
             }),
