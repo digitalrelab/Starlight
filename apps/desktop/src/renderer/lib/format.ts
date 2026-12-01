@@ -1,6 +1,7 @@
 const numberFormat = new Intl.NumberFormat();
 const sizeFormat = new Intl.NumberFormat(undefined, { maximumFractionDigits: 1 });
 const dateFormat = new Intl.DateTimeFormat(undefined, { dateStyle: "medium", timeStyle: "short" });
+const timeFormat = new Intl.DateTimeFormat(undefined, { timeStyle: "short" });
 const listFormat = new Intl.ListFormat("en");
 const units = ["B", "KB", "MB", "GB", "TB"] as const;
 
@@ -27,6 +28,8 @@ export const formatSize = (bytes: number) => {
 
 export const formatDate = (epochMs: number) => dateFormat.format(epochMs);
 
+export const formatTime = (epochMs: number) => timeFormat.format(epochMs);
+
 const weekdayFormat = new Intl.DateTimeFormat(undefined, { weekday: "short" });
 const dayFormat = new Intl.DateTimeFormat(undefined, { month: "short", day: "numeric" });
 const dayTimeFormat = new Intl.DateTimeFormat(undefined, {
@@ -45,7 +48,8 @@ export const formatDay = (epochMs: number) => dayFormat.format(epochMs);
 
 export const formatDayTime = (epochMs: number) => dayTimeFormat.format(epochMs);
 
-export const MINUTE_MS = 60 * 1000;
+export const SECOND_MS = 1000;
+export const MINUTE_MS = 60 * SECOND_MS;
 export const HOUR_MS = 60 * MINUTE_MS;
 const DAY_MS = 24 * HOUR_MS;
 
@@ -82,16 +86,24 @@ const SPAN_UNITS = [
   { suffix: "m", size: MINUTE_MS, within: 60 },
 ] as const;
 
-export const formatSpan = (ms: number, precision = 2) => {
-  const counts = SPAN_UNITS.map(({ suffix, size, within }) => ({
-    suffix,
-    count: Math.floor(ms / size) % within,
-  }));
-  const first = counts.findIndex(({ count }) => count > 0);
-  if (first === -1) return "<1m";
-  return counts
-    .slice(first, first + precision)
-    .filter(({ count }) => count > 0)
-    .map(({ suffix, count }) => `${count}${suffix}`)
-    .join(" ");
-};
+const DURATION_UNITS = [...SPAN_UNITS, { suffix: "s", size: SECOND_MS, within: 60 }] as const;
+
+const makeSpanFormat =
+  (units: ReadonlyArray<(typeof DURATION_UNITS)[number]>, shortest: string) =>
+  (ms: number, precision = 2) => {
+    const counts = units.map(({ suffix, size, within }) => ({
+      suffix,
+      count: Math.floor(ms / size) % within,
+    }));
+    const first = counts.findIndex(({ count }) => count > 0);
+    if (first === -1) return shortest;
+    return counts
+      .slice(first, first + precision)
+      .filter(({ count }) => count > 0)
+      .map(({ suffix, count }) => `${count}${suffix}`)
+      .join(" ");
+  };
+
+export const formatSpan = makeSpanFormat(SPAN_UNITS, "<1m");
+
+export const formatDuration = makeSpanFormat(DURATION_UNITS, "<1s");

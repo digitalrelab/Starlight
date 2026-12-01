@@ -1,11 +1,12 @@
 import {
   type ChatMessage,
   imageLabel,
+  isUpdate,
   labelImageReferences,
   type MessagePart,
   type SubagentPart,
 } from "@starlight/contracts";
-import { isUpdate, updateText } from "#chat-updates.ts";
+import { updateText } from "#chat-updates.ts";
 
 type ToolPart = Extract<MessagePart, { readonly _tag: "Tool" }>;
 

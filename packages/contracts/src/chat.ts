@@ -212,14 +212,21 @@ export const filesIn = (parts: ReadonlyArray<MessagePart>) =>
     return "preview" in state && state.preview ? [state.file, state.preview] : [state.file];
   });
 
+export const TurnTiming = Schema.Struct({ workedMs: Schema.Number, waitedMs: Schema.Number });
+export type TurnTiming = typeof TurnTiming.Type;
+
 export const ChatMessage = Schema.Struct({
   id: Schema.String,
   role: Schema.Literals(["user", "assistant"]),
   parts: Schema.Array(MessagePart),
+  startedAt: Schema.NullOr(Schema.Number),
   createdAt: Schema.Number,
   startsTurn: Schema.Boolean,
+  turnTiming: Schema.NullOr(TurnTiming),
 });
 export type ChatMessage = typeof ChatMessage.Type;
+
+export const isUpdate = ({ parts }: ChatMessage) => parts.length > 0 && parts.every(isUpdatePart);
 
 const findLatest = (messages: ReadonlyArray<ChatMessage>) => {
   const latest = messages.findLast(({ parts }) => !parts.every(isUpdatePart));
@@ -239,6 +246,7 @@ export const findInterrupted = (messages: ReadonlyArray<ChatMessage>) => {
 export const Draft = Schema.Struct({
   id: Schema.String,
   revision: Schema.Number,
+  startedAt: Schema.Number,
   parts: Schema.Array(MessagePart),
   steeredIds: Schema.Array(Schema.String),
 });
