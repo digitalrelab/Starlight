@@ -22,7 +22,9 @@ interface Target {
 }
 
 const reasonOf = (error: GitError) =>
-  error._tag === "SettingsBlocked" ? "Git needs your OK to use this repository’s settings." : error.message;
+  error._tag === "SettingsBlocked"
+    ? "Can’t show changes because of this repository’s Git settings."
+    : error.message;
 
 const compare = (repository: ReadableRepository, history: CopyHistory | null) =>
   repository.compare(history, MAX_LISTED_FILES).pipe(

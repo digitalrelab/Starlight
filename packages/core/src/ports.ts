@@ -60,6 +60,7 @@ import type {
   ReadyComparison,
   RepositoryHead,
   RepositoryId,
+  RepositorySettings,
   ChangeType,
   Project,
   ProjectIcon,
@@ -242,11 +243,9 @@ export interface Commit {
 
 export class RepositoryFailed extends Data.TaggedError("RepositoryFailed")<{ readonly message: string }> {}
 
-export class SettingsBlocked extends Data.TaggedError("SettingsBlocked")<{
-  readonly settings: ReadonlyArray<GitSetting>;
-}> {
+export class SettingsBlocked extends Data.TaggedError("SettingsBlocked") {
   override get message() {
-    return "This repository has settings that might run code, so Git needs the user's OK first. They can review the settings in the bottom bar after opening the repository in Files.";
+    return "Git might run programs with this repository’s settings. They can be allowed in Settings › Git.";
   }
 }
 
@@ -311,6 +310,9 @@ export class PullRequestHost extends Context.Service<
 >()("@starlight/core/PullRequestHost") {}
 
 export interface RepositoryDriver {
+  readonly listSettings: (
+    allowed: ReadonlyMap<RepositoryId, ReadonlyArray<GitSetting>>,
+  ) => Effect.Effect<ReadonlyArray<RepositorySettings>>;
   readonly find: (
     directory: EntryId,
     accepts: (root: EntryId) => boolean,
@@ -397,6 +399,7 @@ export class RepositoryDrivers extends Context.Service<
 export class GitSettingStore extends Context.Service<
   GitSettingStore,
   {
+    readonly list: Effect.Effect<ReadonlyMap<RepositoryId, ReadonlyArray<GitSetting>>>;
     readonly allowed: (id: RepositoryId) => Effect.Effect<ReadonlyArray<GitSetting>>;
     readonly allow: (id: RepositoryId, settings: ReadonlyArray<GitSetting>) => Effect.Effect<void>;
     readonly revoke: (id: RepositoryId) => Effect.Effect<void>;

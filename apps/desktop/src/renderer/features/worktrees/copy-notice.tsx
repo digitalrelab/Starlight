@@ -1,6 +1,5 @@
 import { baseName } from "@starlight/client";
 import type { ReactNode } from "react";
-import { ReviewSettings } from "#renderer/features/repositories/review-settings.tsx";
 import { formatCount } from "#renderer/lib/format.ts";
 import type { CopyChoice } from "./use-copy-choice.ts";
 
@@ -12,6 +11,7 @@ export const CopyNotice = ({ choice: { options, place, base } }: { readonly choi
   if (place === "project") return null;
   switch (options?._tag) {
     case "Unavailable":
+    case "Blocked":
       return <Problem>This project can’t use separate copies. Choose Project files.</Problem>;
     case "Ready":
       if (base !== null && !options.bases.includes(base)) {
@@ -22,12 +22,6 @@ export const CopyNotice = ({ choice: { options, place, base } }: { readonly choi
           {formatCount(options.uncommitted, "uncommitted change")} won’t be in the separate copy.
         </p>
       ) : null;
-    case "Blocked":
-      return (
-        <div className="flex max-h-80 flex-col gap-3 px-chat-gutter py-4">
-          <ReviewSettings repository={options.repository} settings={options.settings} />
-        </div>
-      );
     case "Failed":
       return <Problem>{options.message}</Problem>;
     default:
