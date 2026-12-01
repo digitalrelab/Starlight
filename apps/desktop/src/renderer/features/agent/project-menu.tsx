@@ -58,7 +58,7 @@ const ProjectItems = ({ project, query, onChoose }: ProjectItemsProps & { readon
 interface Props
   extends
     ProjectItemsProps,
-    Pick<ComponentProps<typeof Menu.Root>, "open" | "onOpenChange">,
+    Pick<ComponentProps<typeof Menu.Root>, "open" | "onOpenChange" | "highlightsFirst">,
     Pick<ComponentProps<typeof Menu.Popup>, "finalFocus"> {
   readonly linkTo: (projectId: string) => LinkOptions;
   readonly children: ReactNode;
@@ -71,12 +71,7 @@ export const ProjectMenu = ({ project, linkTo, onChoose, finalFocus, children, .
   const dwell = useDwell((projectId: string) => void router.preloadRoute(linkTo(projectId)));
 
   return (
-    <Menu.Root
-      {...root}
-      search={SEARCH}
-      highlightsFirst
-      onItemHighlighted={(item) => dwell(item?.dataset["projectId"])}
-    >
+    <Menu.Root {...root} search={SEARCH} onItemHighlighted={(item) => dwell(item?.dataset["projectId"])}>
       {children}
       <Menu.Popup finalFocus={finalFocus} className="max-h-[min(28rem,var(--available-height))] w-64">
         {(query) => (
