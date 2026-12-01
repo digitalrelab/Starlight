@@ -76,7 +76,7 @@ export const SecretCard = ({ chatId, id, action, request }: CardProps<"SecretCom
               <CommandBlock
                 directory={directory}
                 command={command}
-                highlighted={secrets.map(({ name }) => name)}
+                highlightedVariables={secrets.map(({ name }) => name)}
               />
             ) : null}
           </TrayCard.Body>
