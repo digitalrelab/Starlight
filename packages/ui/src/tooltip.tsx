@@ -1,5 +1,5 @@
 import { Tooltip as BaseTooltip } from "@base-ui/react";
-import type { ReactElement } from "react";
+import type { ReactElement, ReactNode } from "react";
 import { cn } from "cn";
 import { Kbd, type Shortcut } from "./kbd.tsx";
 import { useFullscreenElement } from "./fullscreen.ts";
@@ -9,7 +9,7 @@ import { SteadyPositioner } from "./steady.tsx";
 export const TooltipProvider = BaseTooltip.Provider;
 
 interface Props {
-  readonly label: string;
+  readonly label: ReactNode;
   readonly shortcut?: Shortcut | undefined;
   readonly side?: "top" | "right" | "bottom" | "left";
   readonly open?: boolean;

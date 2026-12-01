@@ -54,7 +54,6 @@ export const CopyButton = ({ size, failure, copy }: Props) => {
           }
           label={label}
           tooltip={false}
-          data-copied={copied ? "" : undefined}
           onClick={() => void press()}
         />
       </Tooltip>
