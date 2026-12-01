@@ -13,13 +13,10 @@ interface Props {
 export const AskAgentMenuItem = ({ projectId, readMentions, disabled = false }: Props) => {
   const askAgent = use(AskAgentContext);
   if (!askAgent) throw new Error("Ask Agent needs an AskAgentContext.");
-  const ask = () =>
-    askAgent(
-      projectId,
-      readMentions()
-        .map((mention) => `${mention} `)
-        .join(""),
-    );
+  const ask = () => {
+    const mentions = readMentions().map((mention) => `${mention} `);
+    askAgent(projectId, mentions.join(""));
+  };
   return (
     <Menu.Item icon={Navigation03Icon} disabled={disabled} onClick={ask}>
       Ask Agent
