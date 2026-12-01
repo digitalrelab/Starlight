@@ -4,7 +4,7 @@ import { useMutation } from "@tanstack/react-query";
 import { useState } from "react";
 import { useStarlight } from "#renderer/lib/context.ts";
 import { formatCount } from "#renderer/lib/format.ts";
-import { reveal, revealLines } from "#renderer/lib/hidden-characters.ts";
+import { reveal } from "#renderer/lib/hidden-characters.ts";
 import { SmoothHeight } from "#renderer/lib/smooth-height.tsx";
 import type { CardProps } from "./card-props.ts";
 import { CommandBlock } from "./command-block.tsx";
@@ -13,19 +13,6 @@ import { IconText } from "./icon-text.tsx";
 import { SecretField } from "./secret-field.tsx";
 import { TrayCard } from "./tray-card.tsx";
 import { useAnswerApproval } from "./use-answer-approval.ts";
-
-const highlight = (command: string, names: ReadonlyArray<string>) =>
-  revealLines(command)
-    .split(new RegExp(`(\\$?\\b(?:${names.join("|")})\\b)`))
-    .map((part, index) =>
-      index % 2 === 0 ? (
-        part
-      ) : (
-        <span key={index} className="text-accent-yellow">
-          {part}
-        </span>
-      ),
-    );
 
 export const SecretCard = ({ chatId, id, action, request }: CardProps<"SecretCommand">) => {
   const { command, directory, reason, secrets } = action;
@@ -86,12 +73,11 @@ export const SecretCard = ({ chatId, id, action, request }: CardProps<"SecretCom
               Starlight keeps what you enter out of the chat and never saves it.
             </IconText>
             {showsCommand ? (
-              <CommandBlock directory={directory}>
-                {highlight(
-                  command,
-                  secrets.map(({ name }) => name),
-                )}
-              </CommandBlock>
+              <CommandBlock
+                directory={directory}
+                command={command}
+                highlightedVariables={secrets.map(({ name }) => name)}
+              />
             ) : null}
           </TrayCard.Body>
         </SmoothHeight>

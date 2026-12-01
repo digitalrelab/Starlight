@@ -257,7 +257,11 @@ export const createClient = (ports: PortSources) => {
         onRepository: (repository: Repository | null) => void,
       ) =>
         watch("Repository", (c) => c.WatchRepository({ projectId: id(projectId), directory }), onRepository),
-      watchCommitted: (projectId: string, directory: EntryRef, onCommitted: (committed: boolean) => void) =>
+      watchCommitted: (
+        projectId: string,
+        directory: EntryRef,
+        onCommitted: (committed: boolean | null) => void,
+      ) =>
         watch(
           "Committed state",
           (c) => c.WatchCommitted({ projectId: id(projectId), directory }),
@@ -277,6 +281,8 @@ export const createClient = (ports: PortSources) => {
     },
     pullRequests: {
       list: (projectId: string) => host((c) => c.ListPullRequests({ projectId: id(projectId) })),
+      details: (chatId: string, number: number) =>
+        host((c) => c.GetPullRequestDetails({ chatId: chat(chatId), number })),
       merge: (chatId: string, choice: MergeChoice) =>
         host((c) => c.MergePullRequest({ ...choice, chatId: chat(chatId) })),
       watch: (onChange: () => void) => watch("Pull requests", (c) => c.WatchPullRequests(), onChange),

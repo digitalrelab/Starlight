@@ -4,6 +4,7 @@ import { cn } from "@starlight/ui";
 import { memo } from "react";
 import { LineCounts } from "#renderer/features/diffs/line-counts.tsx";
 import { revealLines } from "#renderer/lib/hidden-characters.ts";
+import { CommandText } from "./command-text.tsx";
 import type { Look } from "./look-icon.tsx";
 import { FAILED_STEP, WAITING } from "./status-looks.ts";
 import { StepLabel, StepLine, StepToggle } from "./step-line.tsx";
@@ -48,31 +49,23 @@ interface CommandLineProps extends StepProps {
   readonly title: Extract<StepTitle, { readonly _tag: "Command" }>;
 }
 
-const CommandLine = ({ step, waiting, title }: CommandLineProps) => {
-  const command = revealLines(title.command);
-  return (
-    <StepToggle
-      id={step.id}
-      line={
-        <StepLine look={lookOf(step, waiting)} emphasized={waiting}>
-          <Verb verb="Run" step={step} waiting={waiting} />
-          <span className="truncate font-mono">{command}</span>
-          {title.withSecrets ? <span className="shrink-0 text-sm text-subtlest">with secrets</span> : null}
-          <Outcome step={step} />
-        </StepLine>
-      }
-    >
-      <pre
-        className={cn(
-          well,
-          "mt-2 ml-step-indent px-3 py-2.5 font-mono text-base wrap-anywhere whitespace-pre-wrap text-subtle select-text",
-        )}
-      >
-        {command}
-      </pre>
-    </StepToggle>
-  );
-};
+const CommandLine = ({ step, waiting, title }: CommandLineProps) => (
+  <StepToggle
+    id={step.id}
+    line={
+      <StepLine look={lookOf(step, waiting)} emphasized={waiting}>
+        <Verb verb="Run" step={step} waiting={waiting} />
+        <span className="truncate font-mono">{revealLines(title.command)}</span>
+        {title.withSecrets ? <span className="shrink-0 text-sm text-subtlest">with secrets</span> : null}
+        <Outcome step={step} />
+      </StepLine>
+    }
+  >
+    <div className={cn(well, "mt-2 ml-step-indent text-subtle")}>
+      <CommandText command={title.command} />
+    </div>
+  </StepToggle>
+);
 
 interface Props extends StepProps {
   readonly renderLink: RenderLink;

@@ -107,7 +107,7 @@ export class Repositories extends Context.Service<
   Repositories,
   {
     readonly watch: (projectId: ProjectId, directory: EntryRef) => Stream.Stream<Repository | null>;
-    readonly watchCommitted: (projectId: ProjectId, directory: EntryRef) => Stream.Stream<boolean>;
+    readonly watchCommitted: (projectId: ProjectId, directory: EntryRef) => Stream.Stream<boolean | null>;
     readonly find: (
       projectId: ProjectId,
       directory: EntryRef,
@@ -364,7 +364,7 @@ export class Repositories extends Context.Service<
           watchCheckout(projectId, requested).pipe(
             Stream.map((watched) => {
               const status = watched?.state.status;
-              return status?._tag === "Checked" && status.total === 0;
+              return status?._tag === "Checked" ? status.total === 0 : null;
             }),
             Stream.changes,
           ),

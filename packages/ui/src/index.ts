@@ -33,6 +33,7 @@ export * from "./input.tsx";
 export * from "./interface.tsx";
 export * from "./kbd.tsx";
 export * from "./list.tsx";
+export { ListTooltip } from "./list-tooltip.tsx";
 export * from "./item.tsx";
 export * from "./menu.tsx";
 export * from "./motion.ts";

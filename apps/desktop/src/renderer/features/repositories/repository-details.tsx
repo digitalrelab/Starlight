@@ -1,5 +1,5 @@
 import type { Repository, RepositoryChange } from "@starlight/client";
-import { cn, ScrollArea, Tooltip } from "@starlight/ui";
+import { cn, ListTooltip, ScrollArea } from "@starlight/ui";
 import { Link } from "@tanstack/react-router";
 import { locationLink } from "#renderer/features/navigation/entry-links.ts";
 import { formatNumber } from "#renderer/lib/format.ts";
@@ -25,20 +25,19 @@ const Change = ({ change: { path, type, target }, onNavigate }: ChangeProps) => 
       <span className="min-w-0 truncate">{path}</span>
     </>
   );
-  return (
-    <Tooltip label={path} onlyWhenCutOff onlyOnPause>
-      {target ? (
-        <Link
-          {...locationLink(target, target.location)}
-          onClick={onNavigate}
-          className={cn(row, "focus-ring highlighted:bg-neutral-subtle-hovered")}
-        >
-          {content}
-        </Link>
-      ) : (
-        <div className={cn(row, "text-subtle")}>{content}</div>
-      )}
-    </Tooltip>
+  return target ? (
+    <Link
+      {...locationLink(target, target.location)}
+      data-tooltip={path}
+      onClick={onNavigate}
+      className={cn(row, "focus-ring highlighted:bg-neutral-subtle-hovered")}
+    >
+      {content}
+    </Link>
+  ) : (
+    <div data-tooltip={path} className={cn(row, "text-subtle")}>
+      {content}
+    </div>
   );
 };
 
@@ -63,9 +62,11 @@ const Status = ({ repository, onNavigate }: Props) => {
       if (status.total === 0) return <p className="text-sm text-subtle">No changes.</p>;
       return (
         <ScrollArea className="-mx-2">
-          {status.changes.map((change) => (
-            <Change key={change.path} change={change} onNavigate={onNavigate} />
-          ))}
+          <ListTooltip onlyWhenCutOff>
+            {status.changes.map((change) => (
+              <Change key={change.path} change={change} onNavigate={onNavigate} />
+            ))}
+          </ListTooltip>
           {more > 0 ? <p className="px-2 py-1 text-sm text-subtle">…and {formatNumber(more)} more.</p> : null}
         </ScrollArea>
       );

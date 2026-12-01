@@ -18,6 +18,7 @@ import {
   type ChatMessage,
   type ChatNamingFailure,
   type ChatPrompt,
+  type ChatPullRequest,
   type ChatSummary,
   type ComparedFile,
   type Comparison,
@@ -298,7 +299,7 @@ const createQueries = (client: StarlightClient, deletedProjects: ReadonlySet<str
     }),
 
   committed: (projectId: string, directory: EntryRef | null) =>
-    queryOptions<boolean>({
+    queryOptions<boolean | null>({
       queryKey: ["committed", projectId, directory && entryKey(directory)],
       queryFn: skipToken,
       gcTime: 0,
@@ -333,6 +334,16 @@ const createQueries = (client: StarlightClient, deletedProjects: ReadonlySet<str
       refetchOnWindowFocus: true,
       refetchInterval: ({ state }) =>
         state.data?.some(({ checking }) => checking) ? CHECKING_INTERVAL_MS : false,
+    }),
+
+  pullRequestDetails: (
+    chatId: string,
+    { number, target, head }: Pick<ChatPullRequest, "number" | "target" | "head">,
+  ) =>
+    queryOptions({
+      queryKey: ["pullRequestDetails", chatId, number, target, head],
+      queryFn: () => client.pullRequests.details(chatId, number),
+      staleTime: Infinity,
     }),
 
   worktreeOptions: (projectId: string) =>
