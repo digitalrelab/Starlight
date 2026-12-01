@@ -3,15 +3,12 @@ import {
   type EntryId,
   type EntryRef,
   type FileDiff,
-  type GitSetting,
   type Project,
   type ProjectId,
   type ProjectNotFound,
   type ProjectRepository,
   type Repository,
   type RepositoryHead,
-  type RepositoryId,
-  type RepositorySettings,
   type RepositoryStatus,
   type SourceId,
   type SourceUnavailable,
@@ -31,15 +28,12 @@ import {
 import { IgnoreRules } from "./ignore-rules.ts";
 import { keepRunning } from "./keep-running.ts";
 import {
-  AuditLog,
   type Commit,
   type CopyHistory,
-  CurrentActor,
   type FoundChange,
   type FoundChanges,
   type FoundComparison,
   type GitError,
-  GitSettingStore,
   type LocatedRepository,
   type RepositoryDriver,
   RepositoryDrivers,
@@ -88,7 +82,6 @@ interface WatchedCheckout extends FoundRepository {
 export interface OpenedRepository {
   readonly driver: RepositoryDriver;
   readonly repository: LocatedRepository;
-  readonly allowed: ReadonlyArray<GitSetting>;
 }
 
 export interface ReadableRepository extends ProjectRepository {
@@ -129,29 +122,14 @@ export class Repositories extends Context.Service<
     readonly list: (
       projectId: ProjectId,
     ) => Effect.Effect<ReadonlyArray<ReadableRepository>, ProjectNotFound>;
-    readonly listSettings: Effect.Effect<ReadonlyArray<RepositorySettings>>;
-    readonly allowSettings: (
-      id: RepositoryId,
-      settings: ReadonlyArray<GitSetting>,
-    ) => Effect.Effect<void, never, CurrentActor>;
-    readonly revokeSettings: (id: RepositoryId) => Effect.Effect<void, never, CurrentActor>;
-    readonly settingChanges: Stream.Stream<RepositoryId>;
   }
 >()("@starlight/core/Repositories") {
   static readonly layer = Layer.effect(Repositories)(
     Effect.gen(function* () {
       const projects = yield* Projects;
       const drivers = yield* RepositoryDrivers;
-      const store = yield* GitSettingStore;
       const rules = yield* IgnoreRules;
       const sourceWatch = yield* SourceWatch;
-      const audit = yield* AuditLog;
-      const settingChanges = yield* PubSub.unbounded<RepositoryId>();
-
-      const recordDecision = Effect.fnUntraced(function* (action: string, id: RepositoryId, target: string) {
-        yield* audit.record({ actor: yield* CurrentActor, action, target });
-        yield* PubSub.publish(settingChanges, id);
-      });
 
       const driversFor = Effect.fnUntraced(function* (source: SourceId) {
         const driver = yield* projects.driverFor(source);
@@ -170,21 +148,13 @@ export class Repositories extends Context.Service<
         lookup: Effect.fnUntraced(function* (checkout: Checkout) {
           const { source, scope, repository } = checkout;
           const states = yield* PubSub.sliding<CheckoutState>({ capacity: 1, replay: 1 });
-          const decisions = yield* PubSub.subscribe(settingChanges);
           const { driver, repositories } = yield* driversFor(source);
 
-          const stateWith = (
-            check: (allowed: ReadonlyArray<GitSetting>) => Effect.Effect<CheckoutStatus>,
-          ): Effect.Effect<CheckoutState> =>
-            Effect.flatMap(store.allowed(repository.id), (allowed) =>
-              Effect.all({
-                head: repositories.head(repository),
-                status: check(allowed),
-              }),
-            );
-          const checking = stateWith(() => Effect.succeed({ _tag: "Checking" }));
-          const checked = stateWith((allowed) =>
-            repositories.changes(repository, allowed, scope, CHANGE_LIMIT).pipe(
+          const stateWith = (status: Effect.Effect<CheckoutStatus>): Effect.Effect<CheckoutState> =>
+            Effect.all({ head: repositories.head(repository), status });
+          const checking = stateWith(Effect.succeed({ _tag: "Checking" }));
+          const checked = stateWith(
+            repositories.changes(repository, scope, CHANGE_LIMIT).pipe(
               Effect.map((found): CheckoutStatus => ({ _tag: "Checked", ...found })),
               Effect.catchTags({
                 SettingsBlocked: () => Effect.succeed<CheckoutStatus>({ _tag: "Blocked" }),
@@ -194,13 +164,10 @@ export class Repositories extends Context.Service<
             ),
           );
 
-          const decided = Stream.filter(Stream.fromSubscription(decisions), (id) => id === repository.id);
-
-          yield* decided.pipe(
-            Stream.prepend([repository.id]),
-            Stream.switchMap(() =>
-              Stream.concat(Stream.fromEffect(checking), refreshed(changesIn(driver, checkout), checked)),
-            ),
+          yield* Stream.concat(
+            Stream.fromEffect(checking),
+            refreshed(changesIn(driver, checkout), checked),
+          ).pipe(
             Stream.changes,
             Stream.runForEach((state) => PubSub.publish(states, state)),
             keepRunning(`Checking ${repository.root}`),
@@ -259,8 +226,6 @@ export class Repositories extends Context.Service<
         const { source, scope, repository } = checkout;
         const { driver, repositories } = yield* driversFor(source);
         const { id, root, commonDir } = repository;
-        const withAllowed = <A>(use: (allowed: ReadonlyArray<GitSetting>) => Effect.Effect<A, GitError>) =>
-          Effect.flatMap(store.allowed(id), use);
         return {
           id,
           name,
@@ -269,19 +234,12 @@ export class Repositories extends Context.Service<
           contains: (ref) => ref.source === source && driver.contains(scope, ref.id),
           refOf: (path) => ({ source, id: driver.resolve(root, path) }),
           head: repositories.head(repository),
-          updates: Stream.merge(
-            changesIn(driver, checkout),
-            Stream.filter(Stream.fromPubSub(settingChanges), (changed) => changed === id),
-          ),
-          changes: (limit) =>
-            withAllowed((allowed) => repositories.changes(repository, allowed, scope, limit)),
-          compare: (history, limit) =>
-            withAllowed((allowed) => repositories.compare(repository, allowed, scope, history, limit)),
-          compareFile: (file, from) =>
-            withAllowed((allowed) => repositories.compareFile(repository, allowed, file.id, from)),
-          diff: (ref, commit) =>
-            withAllowed((allowed) => repositories.diff(repository, allowed, ref.id, commit)),
-          log: (ref, limit) => withAllowed((allowed) => repositories.log(repository, allowed, ref.id, limit)),
+          updates: changesIn(driver, checkout),
+          changes: (limit) => repositories.changes(repository, scope, limit),
+          compare: (history, limit) => repositories.compare(repository, scope, history, limit),
+          compareFile: (file, from) => repositories.compareFile(repository, file.id, from),
+          diff: (ref, commit) => repositories.diff(repository, ref.id, commit),
+          log: (ref, limit) => repositories.log(repository, ref.id, limit),
         };
       });
 
@@ -369,8 +327,7 @@ export class Repositories extends Context.Service<
         if (!driver) return Option.none();
         const found = yield* driver.find(id, accepts);
         if (Option.isNone(found)) return Option.none();
-        const repository = found.value;
-        return Option.some({ driver, repository, allowed: yield* store.allowed(repository.id) });
+        return Option.some({ driver, repository: found.value });
       });
 
       return Repositories.of({
@@ -460,20 +417,6 @@ export class Repositories extends Context.Service<
           const found = yield* listIn(projectId, folder.ref);
           return found.toSorted((a, b) => compareNames(a.name, b.name));
         }),
-        listSettings: Effect.gen(function* () {
-          const allowed = yield* store.list;
-          const listed = yield* Effect.forEach(drivers.values(), (driver) => driver.listSettings(allowed));
-          return listed.flat().sort((a, b) => compareNames(a.name, b.name));
-        }).pipe(Effect.withSpan("Repositories.listSettings")),
-        allowSettings: Effect.fn("Repositories.allowSettings")(function* (id, settings) {
-          yield* store.allow(id, settings);
-          yield* recordDecision("AllowGitSettings", id, JSON.stringify({ repositoryId: id, settings }));
-        }),
-        revokeSettings: Effect.fn("Repositories.revokeSettings")(function* (id) {
-          yield* store.revoke(id);
-          yield* recordDecision("RevokeGitSettings", id, id);
-        }),
-        settingChanges: Stream.fromPubSub(settingChanges),
       });
     }),
   );
