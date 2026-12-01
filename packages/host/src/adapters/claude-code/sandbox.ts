@@ -4,7 +4,6 @@ import { homedir } from "node:os";
 import { join } from "node:path";
 import type { Options } from "@anthropic-ai/claude-agent-sdk";
 import type { AgentWorkspace } from "@starlight/core";
-import { Option } from "effect";
 import { sandboxedCommandOf } from "./actions.ts";
 import { trackStagingFolders } from "./staging-folders.ts";
 
@@ -71,11 +70,8 @@ export const openSandbox = async (workspace: AgentWorkspace, env: NodeJS.Process
       },
     } satisfies Options,
     instructions: [INSTRUCTIONS],
-    sandboxedCommandOf: (...call: Parameters<typeof sandboxedCommandOf>) => {
-      const command = sandboxedCommandOf(...call);
-      if (Option.isSome(command)) stagingFolders.onCommand(command.value.directory);
-      return command;
-    },
+    sandboxedCommandOf,
+    onSandboxedCommand: stagingFolders.onCommand,
     close: () => {
       stagingFolders.remove();
       return rm(temporary, { recursive: true, force: true })
