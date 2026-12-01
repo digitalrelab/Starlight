@@ -451,7 +451,11 @@ export const ChatQueue = Schema.Struct({
 });
 export type ChatQueue = typeof ChatQueue.Type;
 
-export const ContextSize = Schema.Struct({ tokens: Schema.Number, measuredAt: Schema.Number });
+export const ContextSize = Schema.Struct({
+  tokens: Schema.Number,
+  limit: Schema.optionalKey(Schema.Number),
+  measuredAt: Schema.Number,
+});
 export type ContextSize = typeof ContextSize.Type;
 
 export const ChatDetail = Schema.Struct({

@@ -718,6 +718,7 @@ export interface AgentMessage {
 
 export interface AgentSessionInput {
   readonly session: Option.Option<string>;
+  readonly context: ContextSize | null;
   readonly model: ModelChoice;
   readonly toolkit: AgentToolkit;
   readonly workspace: Option.Option<AgentWorkspace>;
@@ -773,7 +774,7 @@ export type AgentTurnEvent =
   | { readonly _tag: "ImageFailed"; readonly id: string; readonly message: string }
   | CompactionPart
   | CompactionMeasured
-  | { readonly _tag: "ContextMeasured"; readonly tokens: number }
+  | (Omit<ContextSize, "measuredAt"> & { readonly _tag: "ContextMeasured" })
   | { readonly _tag: "SessionOpened"; readonly session: string };
 
 export class AgentTurnFailed extends Data.TaggedError("AgentTurnFailed")<{

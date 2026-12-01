@@ -4,12 +4,13 @@ import {
   AgentCutFailed,
   type AgentMessage,
   type AgentProviderDriver,
+  type AgentSessionInput,
   type AgentToolkit,
   type AgentTurnEvent,
   AgentTurnFailed,
   continuationOf,
 } from "@starlight/core";
-import { Cause, Effect, Option, Queue, Schema, Stream } from "effect";
+import { Effect, Option, Queue, Schema, Stream } from "effect";
 import { capitalized, effortLabel, readStatus } from "#adapters/agent.ts";
 import { COMMAND_TIMEOUT_MS } from "#adapters/command.ts";
 import { asError, attempt } from "#adapters/error.ts";
@@ -18,8 +19,10 @@ import { isNewer } from "#adapters/version.ts";
 import { answerApprovals } from "./actions.ts";
 import { baseInstructionsFor } from "./base-instructions.ts";
 import { detailsOf } from "./catalog.ts";
+import { makeCompact, startCompaction } from "./compact.ts";
 import { type Connection, findExecutable, makeConnector, perConnection } from "./connection.ts";
 import { inputOf } from "./content.ts";
+import { trackContext } from "./context.ts";
 import { cutThread } from "./cut-thread.ts";
 import { type FollowedTurn, followTurn, stopTurn } from "./follow-turn.ts";
 import { makeGenerate } from "./generate.ts";
@@ -36,6 +39,7 @@ import {
   turnIdOf,
 } from "./protocol.ts";
 import { removeSubagents, removeThread } from "./remove-thread.ts";
+import { reportTo } from "./report.ts";
 import { type Subagents, trackSubagents } from "./subagents.ts";
 import { answerToolCalls, dynamicToolsOf } from "./tools.ts";
 import { makeUsage } from "./usage.ts";
@@ -79,17 +83,6 @@ const listModels = perConnection(async ({ server }) => {
   } while (cursor !== null);
   return models.filter((model) => !model.hidden);
 });
-
-const startCompaction = ({ server }: Connection, threadId: string) => {
-  const { promise, resolve, reject } = Promise.withResolvers<string>();
-  const unsubscribe = server.listen(({ method, params }) => {
-    if (params.threadId !== undefined && params.threadId !== threadId) return;
-    if (method === "turn/started") resolve(params.turn.id);
-    if (method === "fault") reject(new Error(params.message));
-  });
-  server.request("thread/compact/start", { threadId }).catch(reject);
-  return promise.finally(unsubscribe);
-};
 
 const stopAll = async (
   { server }: Connection,
@@ -145,6 +138,37 @@ export const makeCodexDriver = (workingDirectory: string): AgentProviderDriver =
     model.effort ??
     (await listModels(connection)).find((candidate) => candidate.model === model.model)
       ?.defaultReasoningEffort;
+
+  const openSession = Effect.fnUntraced(function* ({
+    session,
+    model,
+    toolkit,
+    workspace,
+  }: AgentSessionInput) {
+    const connection = yield* Effect.tryPromise({
+      try: () => (Option.isSome(session) ? connectTo(session.value) : connect()),
+      catch: AgentTurnFailed.from,
+    });
+    yield* Effect.acquireRelease(Effect.sync(connection.server.hold), (release) => Effect.sync(release));
+    const details = Option.isSome(workspace) ? yield* detailsOf(connection, model.model) : Option.none();
+    const delegates = Option.exists(details, ({ canDelegate }) => canDelegate);
+    const permissions = permissionsFor(connection, workingDirectory, workspace, delegates);
+    const codingPrompt = Option.map(details, (known) => known.codingPrompt);
+    const baseInstructions = baseInstructionsFor(workspace, codingPrompt, delegates);
+    const preparing = Promise.all([
+      openThread(connection, session, model, toolkit, permissions, baseInstructions),
+      effortOf(connection, model),
+    ]);
+    const [threadId, effort] = yield* Effect.tryPromise({
+      try: () => preparing,
+      catch: AgentTurnFailed.from,
+    }).pipe(
+      Effect.onInterrupt(() =>
+        Effect.sync(() => trackStopping(connection, Option.getOrUndefined(session), preparing)),
+      ),
+    );
+    return { connection, permissions, threadId, effort };
+  });
 
   const status = readStatus({
     name: "Codex",
@@ -230,35 +254,11 @@ export const makeCodexDriver = (workingDirectory: string): AgentProviderDriver =
       }),
     canLimitReplies: false,
     generate: makeGenerate(connect, workingDirectory),
-    respond: ({ turnId: promptId, prompt, session, model, toolkit, workspace, nextSteer }) =>
+    respond: ({ turnId: promptId, prompt, nextSteer, ...input }) =>
       Stream.callback<AgentTurnEvent, AgentTurnFailed>((queue) =>
         Effect.gen(function* () {
-          const connection = yield* Effect.tryPromise({
-            try: () => (Option.isSome(session) ? connectTo(session.value) : connect()),
-            catch: AgentTurnFailed.from,
-          });
-          yield* Effect.acquireRelease(Effect.sync(connection.server.hold), (release) =>
-            Effect.sync(release),
-          );
-          const details = Option.isSome(workspace)
-            ? yield* detailsOf(connection, model.model)
-            : Option.none();
-          const delegates = Option.exists(details, ({ canDelegate }) => canDelegate);
-          const permissions = permissionsFor(connection, workingDirectory, workspace, delegates);
-          const codingPrompt = Option.map(details, (known) => known.codingPrompt);
-          const baseInstructions = baseInstructionsFor(workspace, codingPrompt, delegates);
-          const preparing = Promise.all([
-            openThread(connection, session, model, toolkit, permissions, baseInstructions),
-            effortOf(connection, model),
-          ]);
-          const [threadId, effort] = yield* Effect.tryPromise({
-            try: () => preparing,
-            catch: AgentTurnFailed.from,
-          }).pipe(
-            Effect.onInterrupt(() =>
-              Effect.sync(() => trackStopping(connection, Option.getOrUndefined(session), preparing)),
-            ),
-          );
+          const { toolkit, workspace, model } = input;
+          const { connection, permissions, threadId, effort } = yield* openSession(input);
           const edits = new Map<string, AgentAction>();
           const steers = new Map<string, ReadonlyArray<AgentContent>>();
           const request = [...prompt];
@@ -271,9 +271,7 @@ export const makeCodexDriver = (workingDirectory: string): AgentProviderDriver =
           let openingId: string | undefined;
 
           const isWaiting = () => status === "waiting";
-          const offer = (event: AgentTurnEvent) => Queue.offerUnsafe(queue, event);
-          const fail = (message: string, contextFull = false) =>
-            Queue.failCauseUnsafe(queue, Cause.fail(new AgentTurnFailed({ message, contextFull })));
+          const { offer, fail } = reportTo(queue);
 
           const startTurn = (input: ReadonlyArray<AgentContent>, messageId?: string) => {
             status = "working";
@@ -314,6 +312,8 @@ export const makeCodexDriver = (workingDirectory: string): AgentProviderDriver =
             current = followTurn(connection.server, starting);
             starting.catch((cause) => fail(asError(cause).message, cause instanceof RequestRefused));
           };
+
+          const onContext = trackContext(input.context, offer);
 
           offer({ _tag: "SessionOpened", session: threadId });
 
@@ -390,6 +390,7 @@ export const makeCodexDriver = (workingDirectory: string): AgentProviderDriver =
             }
             const source = turnIdOf(params);
             if (source !== undefined && connection.endedTurns.has(source)) return;
+            onContext(notification);
             switch (method) {
               case "item/agentMessage/delta":
                 return offer({ _tag: "TextAppended", text: params.delta });
@@ -402,7 +403,6 @@ export const makeCodexDriver = (workingDirectory: string): AgentProviderDriver =
                 const { item } = params;
                 if (item.type === "agentMessage") return offer({ _tag: "TextStarted" });
                 if (item.type === "reasoning") return offer({ _tag: "ThinkingStarted" });
-                if (item.type === "contextCompaction") offer({ _tag: "Compaction", status: "running" });
                 if (item.type !== "userMessage") return offerStep(notification);
                 const opens = item.clientId === promptId;
                 const receivedId = opens ? openingId : item.clientId;
@@ -417,7 +417,7 @@ export const makeCodexDriver = (workingDirectory: string): AgentProviderDriver =
                 if (params.item.type === "reasoning") return offer({ _tag: "ThinkingFinished" });
                 if (params.item.type !== "contextCompaction") return offerStep(notification);
                 if (recovery === "compacting") recovery = "compacted";
-                return offer({ _tag: "Compaction", status: "done" });
+                return;
               case "error":
                 if (params.willRetry || noticeOverflow(params.error)) return;
                 status = "ended";
@@ -470,5 +470,6 @@ export const makeCodexDriver = (workingDirectory: string): AgentProviderDriver =
           );
         }),
       ),
+    compact: makeCompact(openSession, trackStopping),
   };
 };
