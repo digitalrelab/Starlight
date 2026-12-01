@@ -5,6 +5,7 @@ import { output } from "#adapters/command.ts";
 import { attempt } from "#adapters/error.ts";
 import { findCommand } from "#adapters/executable.ts";
 import { makeSetup } from "#adapters/setup.ts";
+import { parseVersion, requireVersion } from "#adapters/version.ts";
 import { makeGenerate } from "./generate.ts";
 import { makeModels } from "./models.ts";
 import { makePool } from "./pool.ts";
@@ -13,12 +14,19 @@ import { respond } from "./respond.ts";
 import { openSession } from "./session.ts";
 import { makeUsage } from "./usage.ts";
 
+const OLDEST_VERSION = "2.1.329";
+
 const findExecutable = findCommand("claude", ".claude/local/claude");
 
 const requireExecutable = async () => {
   const executable = await Effect.runPromise(findExecutable);
   if (Option.isNone(executable)) throw new Error("Claude Code isn't installed.");
   return executable.value;
+};
+
+const requireSupported = async (executable: string) => {
+  const version = await Effect.runPromise(output(executable, ["--version"]));
+  requireVersion("Claude Code", parseVersion(version), OLDEST_VERSION);
 };
 
 const AuthStatus = Schema.fromJsonString(
@@ -47,9 +55,11 @@ const status = readStatus({
 });
 
 export const makeClaudeCodeDriver = (workingDirectory: string): AgentProviderDriver => {
-  const pool = makePool(async (resume, workspace) =>
-    openSession(await requireExecutable(), workingDirectory, resume, workspace),
-  );
+  const pool = makePool(async (resume, workspace) => {
+    const executable = await requireExecutable();
+    if (Option.isSome(workspace)) await requireSupported(executable);
+    return openSession(executable, workingDirectory, resume, workspace);
+  });
   const models = makeModels(pool);
   return {
     name: "Claude Code",

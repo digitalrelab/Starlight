@@ -11,7 +11,7 @@ export const CONTINUE = starlightUpdate(
 );
 
 export const INTERRUPTED = starlightUpdate(
-  "Starlight closed before you finished replying, and the user has asked you to continue. Anything you'd started, like a command or an edit, may have finished, partly finished or never run. Check before you repeat any of it, then continue from there.",
+  "Starlight closed before you finished replying, and the user has asked you to continue. Anything you'd started, like a command, an edit or a subagent's work, may have finished, partly finished or never run. Check before you repeat any of it, then continue from there.",
 );
 
 const isAnswer = ({ role, parts }: ChatMessage) =>
