@@ -2,7 +2,7 @@ import { Dialog } from "@base-ui/react";
 import { cn } from "cn";
 import type { ComponentProps } from "react";
 import { useFullscreenElement } from "./fullscreen.ts";
-import { scaleMotion } from "./popup.ts";
+import { overlaySurface } from "./popup.ts";
 import { SteadyContent } from "./steady.tsx";
 
 const timing = "duration-200 data-[ending-style]:duration-150 data-[ending-style]:ease-in";
@@ -15,11 +15,7 @@ const backdrop = cn(
 const viewport =
   "fixed inset-0 z-overlay flex flex-col items-center p-4 before:max-h-[clamp(0rem,12vh_-_1rem,7rem)] before:grow after:grow";
 
-const popup = cn(
-  "flex max-w-full flex-col overflow-hidden rounded-xl bg-surface-overlay shadow-overlay outline-none",
-  scaleMotion,
-  timing,
-);
+const popup = cn("flex max-w-full flex-col overflow-hidden rounded-xl", overlaySurface, timing);
 
 export interface DialogFrameProps extends Omit<ComponentProps<typeof Dialog.Popup>, "className"> {
   readonly open: boolean;

@@ -272,6 +272,7 @@ const createQueries = (client: StarlightClient) => ({
     queryOptions({
       queryKey: ["agentUsage"],
       queryFn: () => client.agents.usage(),
+      gcTime: Infinity,
       refetchOnWindowFocus: true,
       networkMode: "online",
       refetchInterval: ({ state }) => untilNextReset(state.data),
