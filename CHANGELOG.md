@@ -1,5 +1,36 @@
 # Changelog
 
+## [0.25.0](https://github.com/digitalrelab/Starlight/compare/v0.24.0...v0.25.0) (2026-12-01)
+
+
+### Features
+
+* **agent:** copy messages and paste them with their images ([#435](https://github.com/digitalrelab/Starlight/issues/435)) ([aa5c6a9](https://github.com/digitalrelab/Starlight/commit/aa5c6a9e121ee44525f7a30a6c9a05ec2fe882e1))
+* **agent:** edit a sent message, or delete from it ([#379](https://github.com/digitalrelab/Starlight/issues/379)) ([ec59aed](https://github.com/digitalrelab/Starlight/commit/ec59aed253b53bd3c91a68544c9b7e0875b46006))
+* **agent:** float short errors above the message box and tidy the tray ([#430](https://github.com/digitalrelab/Starlight/issues/430)) ([fe185ce](https://github.com/digitalrelab/Starlight/commit/fe185ce24d6feccad46b14fc66461cc8e0e548d1))
+* **agent:** offer to compact big Claude chats after a long break ([#445](https://github.com/digitalrelab/Starlight/issues/445)) ([d42a54e](https://github.com/digitalrelab/Starlight/commit/d42a54e6ce9acfe29434204e07d6493419c1843c))
+* **agent:** show subagents in the side panel and chat ([#437](https://github.com/digitalrelab/Starlight/issues/437)) ([b6a73b3](https://github.com/digitalrelab/Starlight/commit/b6a73b3ee9e23b203706f192faa81f06614d551f))
+* **agent:** track and stop Codex subagents ([#456](https://github.com/digitalrelab/Starlight/issues/456)) ([9079403](https://github.com/digitalrelab/Starlight/commit/907940356bdb76383224aa902e2cda82b77ebf93))
+* **agent:** turn on subagents for Claude Code ([#444](https://github.com/digitalrelab/Starlight/issues/444)) ([4178138](https://github.com/digitalrelab/Starlight/commit/4178138d117931322c1e9d8893416aaa4adfd384))
+* **app:** let agents finish before restarting or quitting ([#436](https://github.com/digitalrelab/Starlight/issues/436)) ([fa6d1a2](https://github.com/digitalrelab/Starlight/commit/fa6d1a22626db3651caa0f71a1179f1f8b87cf84))
+* **favorites:** ask the agent about favorite files and folders ([#403](https://github.com/digitalrelab/Starlight/issues/403)) ([5ae4a4d](https://github.com/digitalrelab/Starlight/commit/5ae4a4d597407cdc4b05506afc4bbbdbfb092429))
+* **viewer:** open files over the current page and return to it on close ([#446](https://github.com/digitalrelab/Starlight/issues/446)) ([2827a17](https://github.com/digitalrelab/Starlight/commit/2827a170c8e21c5b5b34992e6e6bf938c753e7c2))
+* **viewer:** open new files over the current page ([#455](https://github.com/digitalrelab/Starlight/issues/455)) ([be5eb78](https://github.com/digitalrelab/Starlight/commit/be5eb789e3d47ed71961e87ca071038f87d720f9))
+* **viewer:** paste messages with their images into documents ([#439](https://github.com/digitalrelab/Starlight/issues/439)) ([ad46580](https://github.com/digitalrelab/Starlight/commit/ad4658016136bf0b1dd63924d6632634ce49787b))
+
+
+### Bug Fixes
+
+* **agent:** give agents the user's shell PATH ([#447](https://github.com/digitalrelab/Starlight/issues/447)) ([d41604b](https://github.com/digitalrelab/Starlight/commit/d41604b8a3c89de1217cdda6a8d36540fdeeba05))
+* **agent:** keep the chat from sliding when it opens ([#451](https://github.com/digitalrelab/Starlight/issues/451)) ([b66bf7a](https://github.com/digitalrelab/Starlight/commit/b66bf7a525714ac8b8d84cd06e537a53eaa117ca))
+* **agent:** label messages cut off in linked chats ([#441](https://github.com/digitalrelab/Starlight/issues/441)) ([d90e401](https://github.com/digitalrelab/Starlight/commit/d90e401eb3415d0b69d44a3309d1c68049264449))
+* **agent:** run every agent command with the user's shell PATH ([#452](https://github.com/digitalrelab/Starlight/issues/452)) ([e0283e7](https://github.com/digitalrelab/Starlight/commit/e0283e7979b9955bed0589b554059cfa0af585bd))
+* **agent:** wait for Codex's previous server to stop before resuming chats ([#443](https://github.com/digitalrelab/Starlight/issues/443)) ([19a6363](https://github.com/digitalrelab/Starlight/commit/19a63636b0210d20dfe0e35fb69a4149814a9e65))
+* **app:** keep the page visible while the next one loads ([#450](https://github.com/digitalrelab/Starlight/issues/450)) ([75dc318](https://github.com/digitalrelab/Starlight/commit/75dc318a1349a8e0a88b6e03cc72f296f1ccc53a))
+* **app:** keep the sidebar visible while a page waits for data ([#453](https://github.com/digitalrelab/Starlight/issues/453)) ([9b11704](https://github.com/digitalrelab/Starlight/commit/9b1170499b86b920e7195e9512336f5b2aa07057))
+* **app:** prevent accidental link and image drags ([#440](https://github.com/digitalrelab/Starlight/issues/440)) ([57e9d70](https://github.com/digitalrelab/Starlight/commit/57e9d7098dce3d1d152d53f2ff4e50576eae7b81))
+* **markdown:** keep a selected mention when Enter is pressed far away from it ([#442](https://github.com/digitalrelab/Starlight/issues/442)) ([858cbb5](https://github.com/digitalrelab/Starlight/commit/858cbb586e02e10edd18fc62e8b59a3634430866))
+
 ## [0.24.0](https://github.com/digitalrelab/Starlight/compare/v0.23.0...v0.24.0) (2026-11-30)
 
 

@@ -35,7 +35,7 @@ export const viewedEntryOf = (linked: LinkedEntry | null | undefined): ViewedEnt
 
 const UNAVAILABLE = { children: <Notice kind="other">This file isn’t available</Notice> };
 
-export const useEntryView = (viewed: ViewedEntry | null | undefined, composing = false) => {
+export const useEntryView = (viewed: ViewedEntry | null | undefined) => {
   const title = useRef<FileTitleHandle>(null);
   useOtherProjectEntries(viewed?.projectId ?? null);
   const folder = viewed?.trail.at(-1);
@@ -78,14 +78,6 @@ export const useEntryView = (viewed: ViewedEntry | null | undefined, composing =
     inspector: (
       <Inspector projectId={projectId} directory={folder.ref} directoryName={folder.name} entry={entry} />
     ),
-    children: (
-      <FileStage
-        key={stableKey(entry)}
-        projectId={projectId}
-        directory={folder.ref}
-        entry={entry}
-        composing={composing}
-      />
-    ),
+    children: <FileStage key={stableKey(entry)} projectId={projectId} directory={folder.ref} entry={entry} />,
   };
 };

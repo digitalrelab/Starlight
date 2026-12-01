@@ -7,7 +7,7 @@ import { useNavigate } from "@tanstack/react-router";
 import { useEffect, useEffectEvent } from "react";
 import { Channel } from "#shared/channels.ts";
 import { chatLink, newChatLink } from "#renderer/features/navigation/chat-links.ts";
-import { FOLDER, prepareBlueprints } from "#renderer/features/browser/naming/blueprints.ts";
+import { FOLDER } from "#renderer/features/browser/naming/blueprints.ts";
 import { byRecentCreation, type Creation, useCreations } from "#renderer/features/creation/use-creations.tsx";
 import { byRecentUse, projectDestination } from "#renderer/features/projects/project-memory.ts";
 import { ProjectAvatar } from "#renderer/features/projects/project-avatar.tsx";
@@ -56,7 +56,10 @@ const activate = (item: CommandItem) => {
 const CreatePalette = ({ creations }: { readonly creations: ReadonlyArray<Creation> }) => {
   const typed = useStore(commandPalette.query);
   const name = typed.trim();
-  useEffect(prepareBlueprints, []);
+  const prepare = useEffectEvent(() => {
+    for (const creation of creations) creation.prepare?.();
+  });
+  useEffect(() => prepare(), []);
   return (
     <Command.Root
       placeholder="Type a name, then choose what to create"

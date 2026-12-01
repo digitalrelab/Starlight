@@ -45,6 +45,7 @@ export const MediaUpdate = Schema.Struct({
 export type MediaUpdate = typeof MediaUpdate.Type;
 
 export const FileSource = Schema.Struct({
+  fileId: FileId,
   token: FileToken,
   version: FileVersion,
   dimensions: Schema.NullOr(Dimensions),

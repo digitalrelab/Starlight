@@ -21,7 +21,7 @@ const MERGE_BASE_LIMITS = { timeout: Duration.toMillis("5 seconds") };
 const MERGE_BASE_CONCURRENCY = 8;
 const WITHOUT_FILES = "per_page=1&page=2";
 const CHECKS_START_MS = Duration.toMillis("1 minute");
-const MERGE_TIMEOUT_MS = Duration.toMillis("1 minute");
+const MERGE_LIMITS = { timeout: Duration.toMillis("1 minute") };
 const HEAD_CHANGED = "409";
 const CAN_MERGE: ReadonlySet<string | null> = new Set(["ADMIN", "MAINTAIN", "WRITE"]);
 
@@ -271,7 +271,7 @@ export const GitHubPullRequestsLive = Layer.effect(PullRequestHost)(
             "--raw-field",
             `merge_method=${method}`,
           ];
-          const response = yield* decodeMergeResponse(yield* output(file, args, MERGE_TIMEOUT_MS));
+          const response = yield* decodeMergeResponse(yield* output(file, args, MERGE_LIMITS));
           if ("merged" in response) return;
           const reason = response.status === HEAD_CHANGED ? COMMITS_PUSHED : response.message;
           return yield* new MergeFailed({ reason });

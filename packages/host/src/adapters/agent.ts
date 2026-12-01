@@ -1,12 +1,16 @@
-import type { AgentProviderStatus, AgentUsage } from "@starlight/contracts";
+import { type AgentProviderStatus, type AgentUsage, SubagentId } from "@starlight/contracts";
 import type { AgentWorkspace } from "@starlight/core";
 import { Effect, Option } from "effect";
 import { COMMAND_TIMEOUT_MS, output } from "./command.ts";
 import { asError } from "./error.ts";
+import { agentEnv } from "./shell.ts";
 import { parseVersion } from "./version.ts";
 
 export const isCoding = (workspace: Option.Option<AgentWorkspace>) =>
   Option.exists(workspace, ({ gitDirectories }) => gitDirectories.length > 0);
+
+export const startedBy = (id: string | undefined) =>
+  id === undefined ? {} : { startedBy: SubagentId.make(id) };
 
 const EFFORT_LABELS: Readonly<Record<string, string>> = { xhigh: "Extra High" };
 
@@ -26,6 +30,9 @@ export const makeEnsureStopped = (name: string, stop: () => Promise<boolean>) =>
     );
   };
 };
+
+export const agentOutput = (executable: string, args: ReadonlyArray<string>) =>
+  Effect.flatMap(agentEnv, (env) => output(executable, args, { env }));
 
 const failIfUnresponsive = (name: string) =>
   Effect.timeoutOrElse({
@@ -51,8 +58,9 @@ export const readStatus = ({
   Effect.gen(function* () {
     const executable = yield* findExecutable;
     if (Option.isNone(executable)) return { _tag: "NotInstalled" } as const;
+    const env = yield* agentEnv;
     const [version, signedIn] = yield* Effect.all(
-      [output(executable.value, ["--version"]), account(executable.value)],
+      [output(executable.value, ["--version"], { env }), account(executable.value)],
       { concurrency: "unbounded" },
     ).pipe(failIfUnresponsive(name));
     if (!signedIn) return { _tag: "SignedOut" } as const;

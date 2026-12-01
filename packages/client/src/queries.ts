@@ -51,11 +51,14 @@ import type { ImportRequest, StarlightClient } from "./client.ts";
 import { createEditSessions, type EditSessions } from "./edit-sessions.ts";
 import { type LinkBase, linkBaseKey } from "./refs.ts";
 
-export type NameRequest = {
+interface NewName {
   readonly projectId: string;
   readonly directory: EntryRef;
   readonly name: string;
-} & ({ readonly kind: CreatableKind } | { readonly entry: EntryRef; readonly sourceKey: SourceKey });
+}
+
+export type NameRequest = NewName &
+  ({ readonly kind: CreatableKind } | { readonly entry: EntryRef; readonly sourceKey: SourceKey });
 
 export interface EntryBatch {
   readonly directory: EntryRef;
@@ -435,6 +438,19 @@ const refreshListings = (
     queryClient.invalidateQueries({ queryKey: filtersKey(projectId) }),
   ]);
 
+const refreshNamed = (
+  queryClient: QueryClient,
+  queries: Queries,
+  error: Error | null,
+  { projectId, directory }: NewName,
+) => {
+  const refreshed = Promise.all([
+    refreshListings(queryClient, queries, projectId, [directory]),
+    queryClient.invalidateQueries({ queryKey: openedFileKey }),
+  ]);
+  return error ? undefined : refreshed;
+};
+
 const providerSetup = (
   queryClient: QueryClient,
   queries: Queries,
@@ -609,6 +625,8 @@ const createMutations = (
 
   continueFresh: () =>
     mutationOptions({ mutationFn: (chatId: string) => client.chats.continueFresh(chatId) }),
+
+  compactChat: () => mutationOptions({ mutationFn: (chatId: string) => client.chats.compact(chatId) }),
 
   clearRenditions: () =>
     mutationOptions({
@@ -807,13 +825,14 @@ const createMutations = (
         "entry" in request
           ? client.entries.rename(request.projectId, request.entry, request.sourceKey, request.name)
           : client.entries.create(request.projectId, request.directory, request.name, request.kind),
-      onSettled: (_named, error, { projectId, directory }) => {
-        const refreshed = Promise.all([
-          refreshListings(queryClient, queries, projectId, [directory]),
-          queryClient.invalidateQueries({ queryKey: openedFileKey }),
-        ]);
-        return error ? undefined : refreshed;
-      },
+      onSettled: (_named, error, request) => refreshNamed(queryClient, queries, error, request),
+    }),
+
+  addEmptyFile: () =>
+    mutationOptions({
+      mutationFn: ({ projectId, directory, name }: NewName) =>
+        client.entries.addFile(projectId, directory, name, new Uint8Array()),
+      onSettled: (_added, error, request) => refreshNamed(queryClient, queries, error, request),
     }),
 
   addFile: (projectId: string, directory: EntryRef) =>
@@ -923,6 +942,8 @@ const createSubscriptions = (client: StarlightClient, queryClient: QueryClient, 
           return queryClient.setQueryData(queryKey, event.detail);
         case "TitleChanged":
           return update((detail) => ({ ...detail, chat: { ...detail.chat, title: event.title } }));
+        case "ContextChanged":
+          return update((detail) => ({ ...detail, context: event.context }));
         case "DraftStarted":
           return update((current) => {
             const detail = event.messages.reduce(withMessage, current);

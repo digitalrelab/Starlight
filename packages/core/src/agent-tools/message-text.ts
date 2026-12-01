@@ -1,8 +1,13 @@
-import { type ChatMessage, imageLabel, labelImageReferences, type MessagePart } from "@starlight/contracts";
+import {
+  type ChatMessage,
+  imageLabel,
+  labelImageReferences,
+  type MessagePart,
+  type SubagentPart,
+} from "@starlight/contracts";
 import { isUpdate, updateText } from "#chat-updates.ts";
 
 type ToolPart = Extract<MessagePart, { readonly _tag: "Tool" }>;
-type SubagentPart = Extract<MessagePart, { readonly _tag: "Subagent" }>;
 
 export const senderOf = (message: ChatMessage, agent = "You") => {
   if (message.role === "user") return "User";

@@ -1,7 +1,6 @@
 import { AgentCutFailed, type AgentProviderDriver } from "@starlight/core";
 import { Effect, Option, Schema } from "effect";
-import { capitalized, readStatus } from "#adapters/agent.ts";
-import { output } from "#adapters/command.ts";
+import { agentOutput, capitalized, readStatus } from "#adapters/agent.ts";
 import { attempt } from "#adapters/error.ts";
 import { findCommand } from "#adapters/executable.ts";
 import { makeSetup } from "#adapters/setup.ts";
@@ -11,7 +10,7 @@ import { makeGenerate } from "./generate.ts";
 import { makeModels } from "./models.ts";
 import { makePool } from "./pool.ts";
 import { removeSession } from "./remove-session.ts";
-import { respond } from "./respond.ts";
+import { compact, respond } from "./respond.ts";
 import { openSession } from "./session.ts";
 import { makeUsage } from "./usage.ts";
 
@@ -26,7 +25,7 @@ const requireExecutable = async () => {
 };
 
 const requireSupported = async (executable: string) => {
-  const version = await Effect.runPromise(output(executable, ["--version"]));
+  const version = await Effect.runPromise(agentOutput(executable, ["--version"]));
   requireVersion("Claude Code", parseVersion(version), OLDEST_VERSION);
 };
 
@@ -42,7 +41,7 @@ const status = readStatus({
   name: "Claude Code",
   findExecutable,
   account: (executable) =>
-    output(executable, ["auth", "status", "--json"]).pipe(
+    agentOutput(executable, ["auth", "status", "--json"]).pipe(
       Effect.flatMap(Schema.decodeUnknownEffect(AuthStatus)),
       Effect.map((auth) =>
         auth.loggedIn
@@ -91,5 +90,6 @@ export const makeClaudeCodeDriver = (workingDirectory: string): AgentProviderDri
     canLimitReplies: true,
     generate: makeGenerate(requireExecutable, workingDirectory),
     respond: respond(pool),
+    compact: compact(pool),
   };
 };

@@ -475,6 +475,10 @@ export class HostRpcs extends RpcGroup.make(
     payload: { chatId: ChatId },
     error: Schema.Union([ChatSendError, ChatBusy]),
   }),
+  Rpc.make("CompactChat", {
+    payload: { chatId: ChatId },
+    error: Schema.Union([ChatSendError, ChatBusy]),
+  }),
   Rpc.make("FindUnsavedChats", {
     payload: { chatIds: Schema.Array(ChatId) },
     success: Schema.Array(ChatId),

@@ -1,5 +1,4 @@
 import type { HookCallbackMatcher } from "@anthropic-ai/claude-agent-sdk";
-import { SubagentId } from "@starlight/contracts";
 import { Schema } from "effect";
 
 const MAX_CONCURRENT = 4;
@@ -48,9 +47,6 @@ export const briefingHook = (instructions: ReadonlyArray<string>): HookCallbackM
     }),
   ],
 });
-
-export const startedBy = (id: string | undefined) =>
-  id === undefined ? {} : { startedBy: SubagentId.make(id) };
 
 export const refusalOf = (input: unknown, requesterId: string | undefined) =>
   requesterId === undefined ? RULES.find(({ allows }) => !allows(input))?.refusal : NESTED;

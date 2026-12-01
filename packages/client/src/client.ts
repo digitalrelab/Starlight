@@ -192,7 +192,11 @@ export const createClient = (ports: PortSources) => {
               entry.kind === "file" && location
                 ? yield* c.GetFileSource({ projectId: location.project, file: entry.ref })
                 : null;
-            return { ...located, source } satisfies LinkedEntry;
+            return {
+              ...located,
+              ...(source && { entry: { ...entry, fileId: source.fileId }, token: source.token }),
+              source,
+            } satisfies LinkedEntry;
           }).pipe(
             Effect.catchTags({
               NotAFile: unavailable,
@@ -326,6 +330,7 @@ export const createClient = (ports: PortSources) => {
       retrySetup: (chatId: string) => host((c) => c.RetrySetup({ chatId: chat(chatId) })),
       continueReply: (chatId: string) => host((c) => c.ContinueReply({ chatId: chat(chatId) })),
       continueFresh: (chatId: string) => host((c) => c.ContinueFresh({ chatId: chat(chatId) })),
+      compact: (chatId: string) => host((c) => c.CompactChat({ chatId: chat(chatId) })),
       findUnsaved: (chatIds: ReadonlyArray<string>) =>
         host((c) => c.FindUnsavedChats({ chatIds: chatIds.map(chat) })),
       remove: (chatIds: ReadonlyArray<string>, discard: ReadonlyArray<string>) =>

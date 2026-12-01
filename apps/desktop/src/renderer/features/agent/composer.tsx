@@ -13,7 +13,7 @@ import { borderedDropTargetStyle } from "#renderer/lib/drop-target.ts";
 import { useFileDrop } from "#renderer/lib/file-drop.tsx";
 import { changeDraftLater, type ChatDraft, joinBlocks, returnToDraft } from "./chat-drafts.ts";
 import { ComposerImages } from "./composer-images.tsx";
-import { ComposerNotice } from "./composer-notice.tsx";
+import { ComposerNotice, type NoticeSide } from "./composer-notice.tsx";
 import { DELIVERY_LABELS, enterDelivery } from "./delivery.ts";
 import { DraftImageViewer } from "./draft-image-viewer.tsx";
 import {
@@ -54,6 +54,7 @@ interface Props {
   readonly prefersSteer?: boolean;
   readonly keepsDraft?: boolean;
   readonly actions?: ReactNode;
+  readonly noticeSide?: NoticeSide;
   readonly onCancel?: (() => void) | undefined;
   readonly onSubmit: (prompt: ChatPrompt, steer: boolean) => Promise<unknown>;
   readonly ref?: Ref<ComposerHandle> | undefined;
@@ -69,6 +70,7 @@ export const Composer = ({
   prefersSteer = false,
   keepsDraft = false,
   actions,
+  noticeSide = "top",
   onCancel,
   onSubmit,
   ref,
@@ -292,6 +294,7 @@ export const Composer = ({
       ) : null}
       {error ? (
         <ComposerNotice
+          side={noticeSide}
           message={error.message}
           onRetry={canRetry ? () => send(failedSend.steer) : undefined}
           onDismiss={dismissError}
