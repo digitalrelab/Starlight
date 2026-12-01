@@ -1,4 +1,5 @@
 const numberFormat = new Intl.NumberFormat();
+const compactNumberFormat = new Intl.NumberFormat("en", { notation: "compact" });
 const sizeFormat = new Intl.NumberFormat(undefined, { maximumFractionDigits: 1 });
 const dateFormat = new Intl.DateTimeFormat(undefined, { dateStyle: "medium", timeStyle: "short" });
 const listFormat = new Intl.ListFormat("en");
@@ -7,6 +8,8 @@ const units = ["B", "KB", "MB", "GB", "TB"] as const;
 export const formatList = (items: ReadonlyArray<string>) => listFormat.format(items);
 
 export const formatNumber = (value: number) => numberFormat.format(value);
+
+export const formatCompactNumber = (value: number) => compactNumberFormat.format(value);
 
 export const formatTotal = (count: number, hasMore: boolean) => `${formatNumber(count)}${hasMore ? "+" : ""}`;
 

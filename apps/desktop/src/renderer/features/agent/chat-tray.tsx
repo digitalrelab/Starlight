@@ -1,5 +1,6 @@
 import type { AgentProcess, Approval } from "@starlight/client";
 import { useState } from "react";
+import { formatCompactNumber } from "#renderer/lib/format.ts";
 import { ApprovalCard } from "./approvals/approval-card.tsx";
 import { CompactButton } from "./compact-button.tsx";
 import { ComposerTray } from "./composer-tray.tsx";
@@ -14,20 +15,27 @@ interface Content {
   readonly approvals: ReadonlyArray<Approval>;
   readonly processes: ReadonlyArray<AgentProcess>;
   readonly offer: ChatOffer | null;
+  readonly contextTokens: number | null;
 }
 
-const EMPTY: Content = { approvals: [], processes: [], offer: null };
+const EMPTY: Content = { approvals: [], processes: [], offer: null, contextTokens: null };
 
 interface Props extends Content {
   readonly chatId: string;
   readonly onDismissOffer: () => void;
 }
 
-export const ChatTray = ({ chatId, approvals, processes, offer, onDismissOffer }: Props) => {
+export const ChatTray = ({ chatId, approvals, processes, offer, contextTokens, onDismissOffer }: Props) => {
   const open = approvals.length > 0 || offer !== null || newestTasks(processes).some(isLive);
-  const [shown, setShown] = useState<Content>({ approvals, processes, offer });
-  if (open && (approvals !== shown.approvals || processes !== shown.processes || offer !== shown.offer)) {
-    setShown({ approvals, processes, offer });
+  const [shown, setShown] = useState<Content>({ approvals, processes, offer, contextTokens });
+  if (
+    open &&
+    (approvals !== shown.approvals ||
+      processes !== shown.processes ||
+      offer !== shown.offer ||
+      contextTokens !== shown.contextTokens)
+  ) {
+    setShown({ approvals, processes, offer, contextTokens });
   }
   const [openTaskId, setOpenTaskId] = useState<string | null>(null);
   const [approval, ...others] = shown.approvals;
@@ -47,8 +55,12 @@ export const ChatTray = ({ chatId, approvals, processes, offer, onDismissOffer }
           <ContinueFreshButton chatId={chatId}>Continue</ContinueFreshButton>
         </TrayOffer>
       ) : null}
-      {shownOffer === "compact" ? (
-        <TrayOffer title="Compact to save usage?" onDismiss={onDismissOffer}>
+      {shownOffer === "compact" && shown.contextTokens !== null ? (
+        <TrayOffer
+          title="Compact to save usage?"
+          detail={`${formatCompactNumber(shown.contextTokens)} tokens in context`}
+          onDismiss={onDismissOffer}
+        >
           <CompactButton chatId={chatId} />
         </TrayOffer>
       ) : null}

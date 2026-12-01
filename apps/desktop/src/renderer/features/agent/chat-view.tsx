@@ -112,6 +112,7 @@ export const ChatView = ({ chatId }: Props) => {
                         approvals={detail.approvals}
                         processes={detail.processes}
                         offer={offer}
+                        contextTokens={detail.context?.tokens ?? null}
                         onDismissOffer={offersFresh ? () => setDismissedAt(fullAt) : compaction.dismiss}
                       />
                       {edited ? (
