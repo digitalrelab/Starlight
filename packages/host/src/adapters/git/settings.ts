@@ -81,30 +81,31 @@ const SAFE_SETTINGS = new Set([
   "vp.*",
 ]);
 
-const LFS_FILTERS = new Map([
-  ["filter.lfs.clean", ["git-lfs clean -- %f"]],
-  ["filter.lfs.smudge", ["git-lfs smudge -- %f", "git-lfs smudge --skip -- %f"]],
-  ["filter.lfs.process", ["git-lfs filter-process", "git-lfs filter-process --skip"]],
+const LFS_FILTERS = new Set([
+  "filter.lfs.clean=git-lfs clean -- %f",
+  "filter.lfs.process=git-lfs filter-process",
+  "filter.lfs.process=git-lfs filter-process --skip",
+  "filter.lfs.smudge=git-lfs smudge -- %f",
+  "filter.lfs.smudge=git-lfs smudge --skip -- %f",
 ]);
 
-export const isSafe = ({ key, value }: GitSetting) => {
+export const isUnsafe = ({ key, value }: GitSetting) => {
   const section = key.slice(0, key.indexOf("."));
   const variable = key.slice(key.lastIndexOf(".") + 1);
-  return (
+  return !(
     SAFE_SETTINGS.has(`${section}.*`) ||
     SAFE_SETTINGS.has(`${section}.${variable}`) ||
-    LFS_FILTERS.get(key)?.includes(value) === true
+    LFS_FILTERS.has(`${key}=${value}`)
   );
 };
 
+export const affectsEveryCommand = ({ key }: GitSetting) => !key.startsWith("filter.");
+
 const isSame = (a: GitSetting, b: GitSetting) => a.key === b.key && a.value === b.value;
 
-export const mergeSettings = (settings: ReadonlyArray<GitSetting>) => Arr.dedupeWith(settings, isSame);
+export const uniqueSettings = (settings: ReadonlyArray<GitSetting>) => Arr.dedupeWith(settings, isSame);
 
-export const withoutSettings = (settings: ReadonlyArray<GitSetting>, others: ReadonlyArray<GitSetting>) =>
-  settings.filter((setting) => !others.some((other) => isSame(setting, other)));
-
-export const isFilter = ({ key }: GitSetting) => key.startsWith("filter.");
+export const withoutSettings = Arr.differenceWith(isSame);
 
 const parseSetting = (entry: string): GitSetting => {
   const [key = "", ...value] = entry.split("\n");
@@ -115,5 +116,5 @@ export const unsafeSettings = (listed: string): ReadonlyArray<GitSetting> => {
   const entries = Arr.chunksOf(listed.split("\0"), 2).flatMap(([scope, entry]) =>
     entry === undefined || USER_SCOPES.has(scope) ? [] : [entry],
   );
-  return [...new Set(entries)].map(parseSetting).filter((setting) => !isSafe(setting));
+  return [...new Set(entries)].map(parseSetting).filter(isUnsafe);
 };

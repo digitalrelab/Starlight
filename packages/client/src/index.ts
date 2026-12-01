@@ -50,7 +50,6 @@ export type {
   GitStatus,
   ImageState,
   ItemKind,
-  GitSetting,
   LineTotals,
   LinkTarget,
   LinkUpdate,

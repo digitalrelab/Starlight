@@ -2,14 +2,7 @@ import { constants } from "node:fs";
 import { lstat, mkdir, open, realpath, rmdir, stat } from "node:fs/promises";
 import { homedir } from "node:os";
 import { basename, dirname, join, resolve } from "node:path";
-import {
-  baseName,
-  EntryId,
-  type GitSetting,
-  type RepositoryHead,
-  RepositoryId,
-  type RepositorySettings,
-} from "@starlight/contracts";
+import { baseName, EntryId, type GitSetting, type RepositoryHead, RepositoryId } from "@starlight/contracts";
 import {
   type LocatedRepository,
   type RepositoryDriver,
@@ -31,10 +24,10 @@ import { GIT_LIMITS } from "./limits.ts";
 import { LIST_REFS, localRef, parseRefs, trunksIn } from "./refs.ts";
 import type { RunGit } from "./run-git.ts";
 import {
-  isFilter,
-  isSafe,
+  affectsEveryCommand,
+  isUnsafe,
   LIST_SETTINGS,
-  mergeSettings,
+  uniqueSettings,
   unsafeSettings,
   withoutSettings,
 } from "./settings.ts";
@@ -51,7 +44,7 @@ const FETCH_LIMITS = {
 };
 const WORKTREE_LIMITS = { ...GIT_LIMITS, timeout: 600_000 };
 
-const REPOSITORY_ID = /^\d+:\d+:([^]+)$/;
+const ID_PREFIX = /^\d+:\d+:/;
 const GIT_DIR = /^gitdir: (.+)$/;
 const BRANCH = /^ref: refs\/heads\/(.+)$/;
 const COMMIT = /^[0-9a-f]{40,64}$/;
@@ -145,14 +138,10 @@ const inspect = async (root: string): Promise<LocatedRepository | undefined> => 
   };
 };
 
-const describeSettings = (
-  repositoryId: RepositoryId,
-  settings: ReadonlyArray<GitSetting>,
-  allowed: boolean,
-): RepositorySettings => {
-  const commonDir = REPOSITORY_ID.exec(repositoryId)?.[1] ?? repositoryId;
+const describe = (repositoryId: RepositoryId) => {
+  const commonDir = repositoryId.replace(ID_PREFIX, "");
   const folder = basename(commonDir) === ".git" ? dirname(commonDir) : commonDir;
-  return { repositoryId, name: basename(folder), folder, settings, allowed };
+  return { repositoryId, name: basename(folder), folder };
 };
 
 const locate = async (directory: string, home: string | undefined, accepts: (root: EntryId) => boolean) => {
@@ -188,8 +177,7 @@ export const makeGitRepositories = Effect.fnUntraced(function* (
 ): Effect.fn.Return<RepositoryDriver> {
   const git = yield* Effect.cachedWithTTL(findExecutable, EXECUTABLE_TTL);
   const home = yield* Effect.promise(() => orUndefined(realpath(homedir())));
-
-  const blocked = new Map<EntryId, LocatedRepository>();
+  const needingApproval = new Map<EntryId, LocatedRepository>();
 
   const inspectSettings = Effect.fnUntraced(function* ({ id, root, gitDir }: LocatedRepository) {
     const executable = yield* git;
@@ -216,33 +204,26 @@ export const makeGitRepositories = Effect.fnUntraced(function* (
   const prepare = Effect.fnUntraced(function* (
     repository: LocatedRepository,
     allowed: ReadonlyArray<GitSetting>,
-    matters: (setting: GitSetting) => boolean = () => true,
+    affectsCommand: (setting: GitSetting) => boolean = () => true,
   ) {
     const { invoke, unsafe } = yield* inspectSettings(repository);
-    if (withoutSettings(unsafe, allowed).some(matters)) {
-      blocked.set(repository.gitDir, repository);
-      return yield* new SettingsBlocked();
-    }
+    if (unsafe.length > 0) needingApproval.set(repository.gitDir, repository);
+    if (withoutSettings(unsafe, allowed).some(affectsCommand)) return yield* new SettingsBlocked();
     return invoke;
   });
 
-  const run = (
-    repository: LocatedRepository,
-    allowed: ReadonlyArray<GitSetting>,
-    args: ReadonlyArray<string>,
-    limits?: OutputLimits,
-  ) => Effect.flatMap(prepare(repository, allowed), (git) => git(args, limits));
+  const makeRun =
+    (affectsCommand?: (setting: GitSetting) => boolean) =>
+    (
+      repository: LocatedRepository,
+      allowed: ReadonlyArray<GitSetting>,
+      args: ReadonlyArray<string>,
+      limits?: OutputLimits,
+    ) =>
+      Effect.flatMap(prepare(repository, allowed, affectsCommand), (git) => git(args, limits));
 
-  const runWithoutFiles = (
-    repository: LocatedRepository,
-    allowed: ReadonlyArray<GitSetting>,
-    args: ReadonlyArray<string>,
-    limits?: OutputLimits,
-  ) =>
-    Effect.flatMap(
-      prepare(repository, allowed, (setting) => !isFilter(setting)),
-      (git) => git(args, limits),
-    );
+  const run = makeRun();
+  const runWithoutFiles = makeRun(affectsEveryCommand);
 
   const commitsAt = (
     repository: LocatedRepository,
@@ -288,7 +269,7 @@ export const makeGitRepositories = Effect.fnUntraced(function* (
   return {
     listSettings: Effect.fnUntraced(function* (allowed) {
       const found = yield* Effect.forEach(
-        blocked.values(),
+        needingApproval.values(),
         (repository) =>
           inspectSettings(repository).pipe(
             Effect.map(({ unsafe }) => withoutSettings(unsafe, allowed.get(repository.id) ?? [])),
@@ -299,16 +280,16 @@ export const makeGitRepositories = Effect.fnUntraced(function* (
       );
       const waiting = Map.groupBy(found, ({ id }) => id);
       return [
-        ...Array.from(waiting, ([id, each]) =>
-          describeSettings(id, mergeSettings(each.flatMap(({ settings }) => settings)), false),
-        ),
-        ...Array.from(allowed, ([id, settings]) =>
-          describeSettings(
-            id,
-            settings.filter((setting) => !isSafe(setting)),
-            true,
-          ),
-        ),
+        ...Array.from(waiting, ([id, each]) => ({
+          ...describe(id),
+          settings: uniqueSettings(each.flatMap(({ settings }) => settings)),
+          allowed: false,
+        })),
+        ...Array.from(allowed, ([id, settings]) => ({
+          ...describe(id),
+          settings: settings.filter(isUnsafe),
+          allowed: true,
+        })),
       ].filter(({ settings }) => settings.length > 0);
     }),
     find: (directory, accepts) =>

@@ -1,10 +1,10 @@
-import type { RepositorySettings as Settings } from "@starlight/client";
+import type { RepositorySettings } from "@starlight/client";
 import { Button, Item } from "@starlight/ui";
 import { useMutation } from "@tanstack/react-query";
 import { useStarlight } from "#renderer/lib/context.ts";
 import { reveal } from "#renderer/lib/hidden-characters.ts";
 
-const Repository = ({ repositoryId, name, folder, settings, allowed }: Settings) => {
+const RepositoryRow = ({ repositoryId, name, folder, settings, allowed }: RepositorySettings) => {
   const { mutations } = useStarlight();
   const allow = useMutation({
     ...mutations.allowGitSettings(),
@@ -19,9 +19,9 @@ const Repository = ({ repositoryId, name, folder, settings, allowed }: Settings)
   return (
     <Item.Root>
       <Item.Content>
-        <span title={reveal(folder)} className="break-all">
+        <Item.Title title={reveal(folder)} className="break-all">
           {reveal(name)}
-        </span>
+        </Item.Title>
         <dl className="flex flex-col gap-2 font-mono text-sm break-all whitespace-pre-wrap text-subtle select-text">
           {settings.map(({ key, value }) => (
             <div key={`${key}=${value}`}>
@@ -44,7 +44,11 @@ const Repository = ({ repositoryId, name, folder, settings, allowed }: Settings)
   );
 };
 
-export const RepositorySettings = ({ repositories }: { readonly repositories: ReadonlyArray<Settings> }) =>
+interface Props {
+  readonly repositories: ReadonlyArray<RepositorySettings>;
+}
+
+export const RepositorySettingsGroup = ({ repositories }: Props) =>
   repositories.length === 0 ? null : (
     <Item.Group title="Repository settings">
       <p className="px-4 text-sm text-subtle">
@@ -52,7 +56,7 @@ export const RepositorySettings = ({ repositories }: { readonly repositories: Re
       </p>
       <Item.List>
         {repositories.map((repository) => (
-          <Repository key={`${repository.allowed}:${repository.repositoryId}`} {...repository} />
+          <RepositoryRow key={`${repository.allowed}:${repository.repositoryId}`} {...repository} />
         ))}
       </Item.List>
     </Item.Group>
