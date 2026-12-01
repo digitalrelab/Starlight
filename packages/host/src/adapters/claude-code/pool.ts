@@ -15,6 +15,7 @@ export const makePool = (
   open: (resume: string | undefined, workspace: Option.Option<AgentWorkspace>) => Promise<Session>,
 ) => {
   const parked = new Map<string, Held<Session>>();
+  const abandoned = new Map<string, Promise<void>>();
   const unstopped = new Map<string, () => Promise<void>>();
   let spare: Held<Promise<Session>> | undefined;
 
@@ -41,6 +42,12 @@ export const makePool = (
   const release = (id: string) => {
     const session = unpark(id);
     return session ? stop(id, session) : ensureStopped(id);
+  };
+
+  const stopSession = (session: Session) => {
+    const { id } = session;
+    const stopped = id === undefined ? session.stop() : stop(id, session);
+    void stopped.catch(() => {});
   };
 
   const retire = (id: string) => void release(id).catch(() => {});
@@ -79,6 +86,7 @@ export const makePool = (
     prepare,
     acquire: async (resume: string | undefined, workspace: Option.Option<AgentWorkspace>) => {
       if (resume !== undefined) {
+        await abandoned.get(resume);
         await ensureStopped(resume);
         const session = unpark(resume);
         if (session?.setup === setupKey(workspace)) return session;
@@ -101,12 +109,19 @@ export const makePool = (
       const [oldest] = parked.keys();
       if (parked.size > MAX_PARKED && oldest !== undefined) retire(oldest);
     },
-    stop: (session: Session) => {
-      const { id } = session;
-      const stopped = id === undefined ? session.stop() : stop(id, session);
-      void stopped.catch(() => {});
+    stop: stopSession,
+    abandon: (id: string | undefined, acquiring: Promise<Session>) => {
+      const stopping = acquiring.then(stopSession, () => {});
+      if (id === undefined) return;
+      abandoned.set(id, stopping);
+      void stopping.then(() => {
+        if (abandoned.get(id) === stopping) abandoned.delete(id);
+      });
     },
-    release,
+    release: async (id: string) => {
+      await abandoned.get(id);
+      await release(id);
+    },
     closeIdle: () => {
       closeSpare();
       for (const id of parked.keys()) retire(id);

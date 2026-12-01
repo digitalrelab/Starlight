@@ -151,10 +151,12 @@ const converse = (
 ): Stream.Stream<AgentTurnEvent, AgentTurnFailed> =>
   Stream.unwrap(
     Effect.gen(function* () {
+      const id = Option.getOrUndefined(session);
+      const acquiring = pool.acquire(id, workspace);
       const claude = yield* Effect.tryPromise({
-        try: () => pool.acquire(Option.getOrUndefined(session), workspace),
+        try: () => acquiring,
         catch: AgentTurnFailed.from,
-      });
+      }).pipe(Effect.onInterrupt(() => Effect.sync(() => pool.abandon(id, acquiring))));
       return start(claude).pipe(
         Stream.flatMap((message) => toEvents(message, workspace, claude)),
         Stream.onExit((exit) =>
