@@ -30,7 +30,7 @@ jobs:
           grep -qiE '^[a-z]+\(site\)!?:' <<< "$subjects" || exit 0
 
           if grep -iE '^((feat|feature|fix|perf|revert)(\([^)]*\))?:|[a-z]+(\([^)]*\))?!:|BREAKING[ -]CHANGE:|Release-As:)' <<< "$subjects"$'\n'"$bodies"; then
-            echo "::error::This would trigger an app release. AGENTS.md says where to put these changes:"
+            echo "::error::This would trigger an app release. Move these changes to a separate, non-breaking build, ci, chore or refactor PR:"
             printf '%s\n' "$outside"
             exit 1
           fi
