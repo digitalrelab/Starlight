@@ -1,4 +1,4 @@
-import { CommandLineIcon, TickDouble02Icon } from "@hugeicons-pro/core-stroke-rounded";
+import { DoubleCheckIcon, TerminalIcon } from "@starlight/icons";
 import { Menu } from "@starlight/ui";
 import { AllowButtons } from "./allow-buttons.tsx";
 import type { CardProps } from "./card-props.ts";
@@ -12,14 +12,14 @@ export const CommandCard = ({ chatId, id, action, request }: CardProps<"Command"
     <TrayCard.Root
       actions={
         <AllowButtons disabled={isPending} answerOnClick={answerOnClick}>
-          <Menu.Item icon={TickDouble02Icon} onClick={() => answer("allowRepeats")}>
+          <Menu.Item icon={DoubleCheckIcon} onClick={() => answer("allowRepeats")}>
             Don’t ask again for this command
           </Menu.Item>
         </AllowButtons>
       }
     >
       <TrayCard.Header
-        icon={CommandLineIcon}
+        icon={TerminalIcon}
         tile="bg-neutral text-default"
         title="Run this command?"
         {...request}

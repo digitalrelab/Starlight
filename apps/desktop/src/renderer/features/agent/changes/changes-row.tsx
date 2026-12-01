@@ -1,6 +1,6 @@
-import { FileDiffIcon } from "@hugeicons-pro/core-stroke-rounded";
 import type { EntryRef } from "@starlight/client";
-import { cn, Icon, rowStyle, Tooltip } from "@starlight/ui";
+import { FileDiffIcon, Icon } from "@starlight/icons";
+import { cn, rowStyle, Tooltip } from "@starlight/ui";
 import { Link } from "@tanstack/react-router";
 import { openedLink } from "#renderer/features/navigation/opened-item.ts";
 import { ComparisonTotals } from "./comparison-totals.tsx";

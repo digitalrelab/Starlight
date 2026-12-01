@@ -1,4 +1,4 @@
-import { Delete02Icon } from "@hugeicons-pro/core-stroke-rounded";
+import { TrashIcon } from "@starlight/icons";
 import { Menu, NavItem } from "@starlight/ui";
 import { Link } from "@tanstack/react-router";
 import { type DraftChat, useDraftTitle } from "#renderer/features/agent/chat-drafts.ts";
@@ -27,10 +27,7 @@ export const DraftChatItem = ({ draft, detailed, rowSelection }: Props) => {
       menu={{
         label: "Draft actions",
         items: rowSelection.menuFor(
-          <Menu.Item
-            icon={Delete02Icon}
-            onClick={() => confirmDelete({ title, chatIds: [], draftIds: [id] })}
-          >
+          <Menu.Item icon={TrashIcon} onClick={() => confirmDelete({ title, chatIds: [], draftIds: [id] })}>
             Discard
           </Menu.Item>,
         ),

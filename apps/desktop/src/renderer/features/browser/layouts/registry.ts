@@ -1,5 +1,4 @@
-import { GridViewIcon, LayoutThreeColumnIcon, ListViewIcon } from "@hugeicons-pro/core-stroke-rounded";
-import type { IconProps } from "@starlight/ui";
+import { ColumnsIcon, GridViewIcon, type IconProps, ListViewIcon } from "@starlight/icons";
 import type { ComponentType } from "react";
 import { GridLayout } from "./grid.tsx";
 import { TableLayout } from "./table/table.tsx";
@@ -16,7 +15,7 @@ export interface LayoutDefinition {
 const definitions = {
   table: { label: "Table", icon: ListViewIcon, component: TableLayout, sortsByColumn: true },
   grid: { label: "Grid", icon: GridViewIcon, component: GridLayout, needsMedia: true },
-  panel: { label: "Panel", icon: LayoutThreeColumnIcon, component: null },
+  panel: { label: "Panel", icon: ColumnsIcon, component: null },
 } satisfies Record<string, LayoutDefinition>;
 
 export type LayoutId = keyof typeof definitions;

@@ -1,5 +1,5 @@
-import { UnfoldVerticalIcon } from "@hugeicons-pro/core-stroke-rounded";
 import type { FreshContextPart } from "@starlight/client";
+import { UnfoldVerticalIcon } from "@starlight/icons";
 import { Activity } from "./activity.tsx";
 import { ContextMarker } from "./context-marker.tsx";
 

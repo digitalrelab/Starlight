@@ -1,4 +1,4 @@
-import { ChartLineData01Icon, DashboardSpeed02Icon } from "@hugeicons-pro/core-stroke-rounded";
+import { GaugeIcon, LineChartIcon } from "@starlight/icons";
 import { SegmentedControl, SegmentedControlItem } from "@starlight/ui";
 import { useQuery } from "@tanstack/react-query";
 import { createFileRoute } from "@tanstack/react-router";
@@ -37,8 +37,8 @@ function Usage() {
           }
           aria-label="View"
         >
-          <SegmentedControlItem value="now" icon={DashboardSpeed02Icon} label="Now" />
-          <SegmentedControlItem value="history" icon={ChartLineData01Icon} label="History" />
+          <SegmentedControlItem value="now" icon={GaugeIcon} label="Now" />
+          <SegmentedControlItem value="history" icon={LineChartIcon} label="History" />
         </SegmentedControl>
       }
     >

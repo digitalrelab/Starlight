@@ -1,4 +1,4 @@
-import { Alert02Icon } from "@hugeicons-pro/core-stroke-rounded";
+import { AlertTriangleIcon } from "@starlight/icons";
 import { ConfirmDialog, Item } from "@starlight/ui";
 import { useSuspenseQuery } from "@tanstack/react-query";
 import { useState } from "react";
@@ -36,7 +36,7 @@ export const AccessSetting = () => {
         action="Allow full access"
         subject="All chats and projects"
         message="Agents can change any file on this computer and run any command. They’ll only ask for secrets."
-        icon={Alert02Icon}
+        icon={AlertTriangleIcon}
         onConfirm={() => setAccess("full")}
       />
     </Item.Root>

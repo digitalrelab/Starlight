@@ -1,6 +1,6 @@
-import { InformationCircleIcon } from "@hugeicons-pro/core-stroke-rounded";
 import type { AgentProvider } from "@starlight/client";
-import { Badge, Icon, Item } from "@starlight/ui";
+import { Icon, InfoIcon } from "@starlight/icons";
+import { Badge, Item } from "@starlight/ui";
 import type { ReactNode } from "react";
 import { providerAppearance } from "#renderer/features/providers/provider-appearance.ts";
 
@@ -31,7 +31,7 @@ export const ProviderSection = ({ provider, aside, children }: Props) => {
 export const UsageMessage = ({ children }: { readonly children: string }) => (
   <Item.Root>
     <Item.Description className="flex items-center gap-1.5">
-      <Icon icon={InformationCircleIcon} size={14} />
+      <Icon icon={InfoIcon} size={14} />
       {children}
     </Item.Description>
   </Item.Root>

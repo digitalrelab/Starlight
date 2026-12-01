@@ -1,4 +1,5 @@
-import { type CommandItem, Icon } from "@starlight/ui";
+import { Icon } from "@starlight/icons";
+import type { CommandItem } from "@starlight/ui";
 import type { Creation } from "#renderer/features/creation/use-creations.tsx";
 
 export const creationItem = (creation: Creation, name: string): CommandItem => ({

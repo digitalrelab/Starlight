@@ -1,17 +1,18 @@
 import {
-  CheckListIcon,
-  Heading01Icon,
-  Heading02Icon,
-  Heading03Icon,
-  Image01Icon,
-  LeftToRightListBulletIcon,
-  LeftToRightListNumberIcon,
-  Link01Icon,
-  MinusSignIcon,
-  QuoteDownIcon,
-  SourceCodeIcon,
-  Table01Icon,
-} from "@hugeicons-pro/core-stroke-rounded";
+  BulletListIcon,
+  ChecklistIcon,
+  CodeIcon,
+  DeskIcon,
+  Heading1Icon,
+  Heading2Icon,
+  Heading3Icon,
+  Icon,
+  ImageIcon,
+  LinkIcon,
+  MinusIcon,
+  NumberedListIcon,
+  QuoteIcon,
+} from "@starlight/icons";
 import {
   INSERTIONS,
   type Insertion,
@@ -21,24 +22,23 @@ import {
   type TriggerSource,
   useTrigger,
 } from "@starlight/markdown/editor";
-import { Icon } from "@starlight/ui";
 import { OpenTrigger, TriggerMenu, type TriggerOption } from "./trigger-menu.tsx";
 
 type Presentation = Pick<TriggerOption, "group" | "leading">;
 
 const PRESENTATIONS: Record<InsertionName, Presentation> = {
-  "Heading 1": { group: "Headings", leading: <Icon icon={Heading01Icon} /> },
-  "Heading 2": { group: "Headings", leading: <Icon icon={Heading02Icon} /> },
-  "Heading 3": { group: "Headings", leading: <Icon icon={Heading03Icon} /> },
-  "Bulleted list": { group: "Lists", leading: <Icon icon={LeftToRightListBulletIcon} /> },
-  "Numbered list": { group: "Lists", leading: <Icon icon={LeftToRightListNumberIcon} /> },
-  Checklist: { group: "Lists", leading: <Icon icon={CheckListIcon} /> },
-  Quote: { group: "Blocks", leading: <Icon icon={QuoteDownIcon} /> },
-  "Code block": { group: "Blocks", leading: <Icon icon={SourceCodeIcon} /> },
-  Table: { group: "Blocks", leading: <Icon icon={Table01Icon} /> },
-  Divider: { group: "Blocks", leading: <Icon icon={MinusSignIcon} /> },
-  Embed: { group: "Insert", leading: <Icon icon={Image01Icon} /> },
-  Link: { group: "Insert", leading: <Icon icon={Link01Icon} /> },
+  "Heading 1": { group: "Headings", leading: <Icon icon={Heading1Icon} /> },
+  "Heading 2": { group: "Headings", leading: <Icon icon={Heading2Icon} /> },
+  "Heading 3": { group: "Headings", leading: <Icon icon={Heading3Icon} /> },
+  "Bulleted list": { group: "Lists", leading: <Icon icon={BulletListIcon} /> },
+  "Numbered list": { group: "Lists", leading: <Icon icon={NumberedListIcon} /> },
+  Checklist: { group: "Lists", leading: <Icon icon={ChecklistIcon} /> },
+  Quote: { group: "Blocks", leading: <Icon icon={QuoteIcon} /> },
+  "Code block": { group: "Blocks", leading: <Icon icon={CodeIcon} /> },
+  Table: { group: "Blocks", leading: <Icon icon={DeskIcon} /> },
+  Divider: { group: "Blocks", leading: <Icon icon={MinusIcon} /> },
+  Embed: { group: "Insert", leading: <Icon icon={ImageIcon} /> },
+  Link: { group: "Insert", leading: <Icon icon={LinkIcon} /> },
 };
 
 interface SlashChoice extends TriggerOption {

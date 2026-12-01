@@ -1,13 +1,7 @@
-import {
-  ArrowDown01Icon,
-  ArrowUp01Icon,
-  Cancel01Icon,
-  Search01Icon,
-} from "@hugeicons-pro/core-stroke-rounded";
+import { ChevronDownIcon, ChevronUpIcon, Icon, SearchIcon, XIcon } from "@starlight/icons";
 import { type KeyboardEvent, type MouseEvent, type RefObject, useEffect, useRef } from "react";
 import { useEscape } from "./escape.ts";
 import { useFullscreenElement } from "./fullscreen.ts";
-import { Icon } from "./icon.tsx";
 import { IconButton } from "./icon-button.tsx";
 import { useShortcuts } from "./shortcuts.tsx";
 
@@ -90,7 +84,7 @@ export const FindBar = ({ finding }: FindBarProps) => {
         data-closed={open ? undefined : ""}
         className="pointer-events-auto absolute top-3 right-4 flex h-9 items-center gap-1 rounded-lg bg-surface-overlay pr-1 pl-2.5 shadow-overlay transition-transform duration-200 ease-[cubic-bezier(0.32,0.72,0,1)] data-closed:-translate-y-[calc(100%+4rem)]"
       >
-        <Icon icon={Search01Icon} className="text-subtlest" />
+        <Icon icon={SearchIcon} className="text-subtlest" />
         <input
           ref={input}
           value={finding.text}
@@ -106,7 +100,7 @@ export const FindBar = ({ finding }: FindBarProps) => {
         </span>
         <IconButton
           size="sm"
-          icon={ArrowUp01Icon}
+          icon={ChevronUpIcon}
           label="Previous result"
           shortcut={PREVIOUS_SHORTCUT}
           disabled={empty}
@@ -115,20 +109,14 @@ export const FindBar = ({ finding }: FindBarProps) => {
         />
         <IconButton
           size="sm"
-          icon={ArrowDown01Icon}
+          icon={ChevronDownIcon}
           label="Next result"
           shortcut={NEXT_SHORTCUT}
           disabled={empty}
           onMouseDown={keepFocus}
           onClick={finding.next}
         />
-        <IconButton
-          size="sm"
-          icon={Cancel01Icon}
-          label="Close"
-          shortcut={["Escape"]}
-          onClick={finding.close}
-        />
+        <IconButton size="sm" icon={XIcon} label="Close" shortcut={["Escape"]} onClick={finding.close} />
       </div>
     </div>
   );

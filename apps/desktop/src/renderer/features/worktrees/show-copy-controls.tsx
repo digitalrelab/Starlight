@@ -1,4 +1,4 @@
-import { FolderOpenIcon } from "@hugeicons-pro/core-stroke-rounded";
+import { FolderOpenIcon } from "@starlight/icons";
 import { IconButton, Menu } from "@starlight/ui";
 import { SHOW_IN_FILE_MANAGER } from "#renderer/lib/file-manager.ts";
 import { useShowCopy } from "./use-show-copy.ts";

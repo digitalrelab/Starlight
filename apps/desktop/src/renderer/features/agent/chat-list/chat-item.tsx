@@ -1,6 +1,7 @@
 import type { ChatSummary } from "@starlight/client";
+import type { IconProps } from "@starlight/icons";
 import { useStore } from "@starlight/store";
-import { type IconProps, NavItem, windowFocus } from "@starlight/ui";
+import { NavItem, windowFocus } from "@starlight/ui";
 import { Link, useParams } from "@tanstack/react-router";
 import { useRef, useState } from "react";
 import { useHasDraft } from "#renderer/features/agent/chat-drafts.ts";

@@ -1,4 +1,4 @@
-import { Delete02Icon } from "@hugeicons-pro/core-stroke-rounded";
+import { TrashIcon } from "@starlight/icons";
 import { useStore } from "@starlight/store";
 import { Menu, useSteady } from "@starlight/ui";
 import type { MouseEvent, ReactNode } from "react";
@@ -36,7 +36,7 @@ interface RowMenuProps extends Omit<RowSelectionOptions, "open"> {
 const RowMenu = ({ selection, actions, selected, children }: RowMenuProps) => {
   const count = useSteady(useSelectedCount(selection));
   return selected && count > 1 ? (
-    <Menu.Item icon={Delete02Icon} onClick={actions.deleteSelected}>
+    <Menu.Item icon={TrashIcon} onClick={actions.deleteSelected}>
       {`Delete ${formatNumber(count)} Selected`}
     </Menu.Item>
   ) : (

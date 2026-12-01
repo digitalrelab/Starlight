@@ -1,5 +1,5 @@
-import { GitBranchIcon, GitCommitIcon } from "@hugeicons-pro/core-stroke-rounded";
 import { type RepositoryHead, shortBranchName } from "@starlight/client";
+import { GitBranchIcon, GitCommitIcon } from "@starlight/icons";
 
 export const headName = (head: RepositoryHead) => (head._tag === "Branch" ? head.name : head.id);
 

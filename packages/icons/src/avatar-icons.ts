@@ -1,6 +1,6 @@
-import type { IconSvgElement } from "@hugeicons/react";
+import type { IconProps } from "./icon.tsx";
 
-type IconModule = { readonly default: IconSvgElement };
+type IconModule = { readonly default: IconProps["icon"] };
 
 export const AVATAR_ICONS: Readonly<Record<string, () => Promise<IconModule>>> = {
   folder: () => import("@hugeicons-pro/core-solid-rounded/Folder01Icon"),

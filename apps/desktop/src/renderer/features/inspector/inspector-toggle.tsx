@@ -1,4 +1,4 @@
-import { PanelRightIcon } from "@hugeicons-pro/core-stroke-rounded";
+import { PanelRightIcon } from "@starlight/icons";
 import { IconButton, useShortcuts } from "@starlight/ui";
 import { definePanel, togglePanel, usePanel } from "#renderer/lib/panel.ts";
 

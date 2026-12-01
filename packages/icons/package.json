@@ -1,0 +1,22 @@
+{
+  "name": "@starlight/icons",
+  "private": true,
+  "type": "module",
+  "exports": {
+    ".": "./src/index.ts",
+    "./avatar": "./src/avatar-icons.ts",
+    "./style.css": "./src/style.css"
+  },
+  "dependencies": {
+    "@hugeicons-pro/core-solid-rounded": "catalog:",
+    "@hugeicons-pro/core-stroke-rounded": "catalog:",
+    "@hugeicons/react": "catalog:",
+    "cn": "catalog:"
+  },
+  "devDependencies": {
+    "@types/react": "catalog:"
+  },
+  "peerDependencies": {
+    "react": "catalog:"
+  }
+}

@@ -1,7 +1,5 @@
-import { FolderIcon } from "@hugeicons-pro/core-stroke-rounded";
 import type { Entry } from "@starlight/client";
-import type { IconProps } from "@starlight/ui";
-import { MarkdownIcon } from "#renderer/features/files/markdown-icon.ts";
+import { FolderIcon, type IconProps, MarkdownIcon } from "@starlight/icons";
 import { loadDocumentEditor } from "#renderer/features/viewer/editors.ts";
 
 export const UNTITLED = "Untitled";

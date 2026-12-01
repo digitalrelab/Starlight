@@ -1,5 +1,5 @@
-import { Delete02Icon } from "@hugeicons-pro/core-stroke-rounded";
 import { type Entry, isStuck, stableKey } from "@starlight/client";
+import { TrashIcon } from "@starlight/icons";
 import { useStore } from "@starlight/store";
 import { ConfirmDialog, type ConfirmDialogProps } from "@starlight/ui";
 import { useMutation } from "@tanstack/react-query";
@@ -37,7 +37,7 @@ export const TrashDialog = ({ projectId, trailOf, entries, onClose, finalFocus }
       action="Move to Trash"
       subject={single ? only.name : formatItems(entries.length)}
       message={losesEdits ? `${recovery}, but you’ll lose edits that couldn’t be saved.` : `${recovery}.`}
-      icon={Delete02Icon}
+      icon={TrashIcon}
       onConfirm={() => {
         for (const batch of byFolder(entries, trailOf)) trash.mutate(batch);
       }}

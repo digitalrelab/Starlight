@@ -1,6 +1,6 @@
-import { Add01Icon, FilterIcon } from "@hugeicons-pro/core-stroke-rounded";
 import { groupOf, type ItemKind } from "@starlight/client";
-import { Button, Icon, IconButton, type LingeringPopup, Menu, useSteady } from "@starlight/ui";
+import { FilterIcon, Icon, PlusIcon } from "@starlight/icons";
+import { Button, IconButton, type LingeringPopup, Menu, useSteady } from "@starlight/ui";
 import { keepPreviousData, useQuery } from "@tanstack/react-query";
 import { KindIcon, kindLabelOf } from "#renderer/features/files/kind-icon.tsx";
 import { PROPERTY_GROUPS } from "#renderer/features/files/properties.ts";
@@ -186,7 +186,7 @@ export const AddFilter = <Held extends Item>({ popup, compact, items, edit, addG
         onFocus={prepare}
         render={
           compact ? (
-            <IconButton size="sm" icon={Add01Icon} label="Add filter" />
+            <IconButton size="sm" icon={PlusIcon} label="Add filter" />
           ) : (
             <Button>
               <Icon icon={FilterIcon} className="text-subtle" />

@@ -1,4 +1,5 @@
-import { cn, Icon, type IconProps, ScrollArea } from "@starlight/ui";
+import { Icon, type IconProps } from "@starlight/icons";
+import { cn, ScrollArea } from "@starlight/ui";
 import type { ReactNode } from "react";
 import { formatNumber } from "#renderer/lib/format.ts";
 import { AskedBy } from "./asked-by.tsx";

@@ -1,5 +1,5 @@
-import { DashboardSpeed02Icon } from "@hugeicons-pro/core-stroke-rounded";
 import type { AgentProviderUsage } from "@starlight/client";
+import { GaugeIcon } from "@starlight/icons";
 import { useStore } from "@starlight/store";
 import { CornerDot, IconButton } from "@starlight/ui";
 import { useQuery } from "@tanstack/react-query";
@@ -32,7 +32,7 @@ export const UsageButton = () => {
     <>
       <span className="relative inline-flex">
         <IconButton
-          icon={DashboardSpeed02Icon}
+          icon={GaugeIcon}
           label={nearLimit ? "Usage (at or near a limit)" : "Usage"}
           aria-haspopup="dialog"
           onClick={() => isOpen.set(true)}

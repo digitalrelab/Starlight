@@ -1,5 +1,5 @@
-import { SteeringIcon } from "@hugeicons-pro/core-stroke-rounded";
-import { cn, Icon } from "@starlight/ui";
+import { Icon, SteeringWheelIcon } from "@starlight/icons";
+import { cn } from "@starlight/ui";
 
 export const SteerStatus = ({ received }: { readonly received: boolean }) => (
   <p
@@ -9,7 +9,7 @@ export const SteerStatus = ({ received }: { readonly received: boolean }) => (
         "invisible absolute top-0 right-full mr-1 opacity-0 transition-[opacity,visibility] delay-3000 duration-500 motion-reduce:duration-0",
     )}
   >
-    <Icon icon={SteeringIcon} size={14} />
+    <Icon icon={SteeringWheelIcon} size={14} />
     {received ? "Steered" : "Steering…"}
   </p>
 );

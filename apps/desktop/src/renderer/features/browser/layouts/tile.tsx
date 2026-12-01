@@ -1,7 +1,7 @@
-import { Image01Icon, Tick02Icon } from "@hugeicons-pro/core-stroke-rounded";
 import type { Media } from "@starlight/client";
+import { CheckIcon, Icon, ImageIcon } from "@starlight/icons";
 import { formatDuration } from "@starlight/media-player";
-import { cn, Icon } from "@starlight/ui";
+import { cn } from "@starlight/ui";
 import { memo, type ReactNode } from "react";
 import { renditionUrl } from "#shared/renditions.ts";
 import { placeholderImage } from "#renderer/lib/placeholder.ts";
@@ -126,7 +126,7 @@ export const Tile = memo(({ media, left, width, height, visible, ...item }: Tile
           <>
             <span className="absolute inset-0 bg-selected-overlay/60" />
             <span className="absolute top-1.5 left-1.5 grid size-5 place-items-center rounded-full bg-selected-bold text-inverse shadow-sm">
-              <Icon icon={Tick02Icon} size={12} strokeWidth={2.5} />
+              <Icon icon={CheckIcon} size={12} strokeWidth={2.5} />
             </span>
           </>
         )}
@@ -161,7 +161,7 @@ const Rendition = ({ url, placeholder, transparent, visible }: RenditionProps) =
         />
       ) : (
         <Icon
-          icon={Image01Icon}
+          icon={ImageIcon}
           size={24}
           className={cn("absolute top-1/2 left-1/2 -translate-1/2 text-subtlest", underImage)}
         />

@@ -1,4 +1,4 @@
-import { FolderAddIcon } from "@hugeicons-pro/core-stroke-rounded";
+import { FolderPlusIcon } from "@starlight/icons";
 import { NavItem } from "@starlight/ui";
 import { useState } from "react";
 import { UpdateButton } from "#renderer/features/updates/update-button.tsx";
@@ -39,7 +39,7 @@ export const MainSidebar = () => {
             <FilesNavItem projectId={project.id} />
           </>
         ) : (
-          <NavItem icon={FolderAddIcon} onClick={createProject.run} disabled={createProject.pending}>
+          <NavItem icon={FolderPlusIcon} onClick={createProject.run} disabled={createProject.pending}>
             New Project…
           </NavItem>
         )}
