@@ -111,6 +111,7 @@ const HandlersLive = HostRpcs.toLayer(
       WatchAgentUsage: () => usage.reads,
       GetUsageHistory: () => usage.history,
       WatchRepository: ({ projectId, directory }) => repositories.watch(projectId, directory),
+      WatchCommitted: ({ projectId, directory }) => repositories.watchCommitted(projectId, directory),
       ListRepositories: ({ projectId }) => repositories.list(projectId),
       WatchComparison: ({ projectId, directory }) => comparisons.watch(projectId, directory),
       GetFileDiff: ({ projectId, directory, file, from }) =>

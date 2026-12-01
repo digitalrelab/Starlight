@@ -253,6 +253,12 @@ export const createClient = (ports: PortSources) => {
         onRepository: (repository: Repository | null) => void,
       ) =>
         watch("Repository", (c) => c.WatchRepository({ projectId: id(projectId), directory }), onRepository),
+      watchCommitted: (projectId: string, directory: EntryRef, onCommitted: (committed: boolean) => void) =>
+        watch(
+          "Committed state",
+          (c) => c.WatchCommitted({ projectId: id(projectId), directory }),
+          onCommitted,
+        ),
       list: (projectId: string) => host((c) => c.ListRepositories({ projectId: id(projectId) })),
       allowSettings: (repositoryId: RepositoryId, settings: ReadonlyArray<GitSetting>) =>
         host((c) => c.AllowGitSettings({ repositoryId, settings })),

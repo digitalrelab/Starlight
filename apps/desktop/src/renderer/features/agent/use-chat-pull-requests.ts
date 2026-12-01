@@ -1,6 +1,6 @@
 import { type Chat, type ChatPullRequest, isOpenPullRequest, NOTICES_BY_URGENCY } from "@starlight/client";
 import { usePullRequests } from "#renderer/features/pull-requests/use-pull-requests.ts";
-import { useIsCommitted } from "#renderer/features/repositories/use-repository.ts";
+import { useIsCommitted } from "#renderer/features/repositories/use-is-committed.ts";
 import { useChatHead } from "./use-chat-head.ts";
 import { useIsMidReply } from "./use-is-mid-reply.ts";
 
