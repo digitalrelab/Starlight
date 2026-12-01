@@ -9,17 +9,15 @@ import { useStarlight } from "#renderer/lib/context.ts";
 interface Props {
   readonly chat: Chat;
   readonly pullRequest: PullRequest;
-  readonly mergeAllowed: boolean;
   readonly className?: string;
 }
 
-export const PullRequestRow = ({ chat, pullRequest, mergeAllowed, className }: Props) => {
-  const { branch, number, state, url } = pullRequest;
+export const PullRequestRow = ({ chat, pullRequest, className }: Props) => {
+  const { branch, number, state, url, merge: route } = pullRequest;
   const { mutations } = useStarlight();
   const options = mutations.mergePullRequest(chat.projectId, chat.id, number);
   const { mutate: merge } = useMutation({ ...options, meta: { failure: `Couldn’t merge #${number}` } });
   const merging = useIsMutating({ mutationKey: options.mutationKey }) > 0;
-  const route = mergeAllowed ? pullRequest.merge : null;
   const methods = route?._tag === "Direct" ? route.methods : [];
   const { shown, popup } = useLingeringPopup(methods.length > 0 || merging);
   const queued = !shown && route?._tag === "Queue";

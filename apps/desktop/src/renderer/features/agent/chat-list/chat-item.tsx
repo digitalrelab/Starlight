@@ -1,4 +1,4 @@
-import type { ChatSummary, PullRequest } from "@starlight/client";
+import type { ChatSummary } from "@starlight/client";
 import { useStore } from "@starlight/store";
 import { type IconProps, NavItem, windowFocus } from "@starlight/ui";
 import { Link, useParams } from "@tanstack/react-router";
@@ -10,11 +10,9 @@ import { needsAttention, shownStatus } from "#renderer/features/agent/chat-statu
 import { FAILED, INTERRUPTED, STATUS_LABELS, WAITING } from "#renderer/features/agent/status-looks.ts";
 import { chatLink } from "#renderer/features/navigation/chat-links.ts";
 import { useModelName } from "#renderer/features/providers/use-model-name.ts";
-import { pullRequestDetail } from "#renderer/features/pull-requests/pull-request-detail.tsx";
 import { headName } from "#renderer/features/repositories/head.ts";
+import { ChatDetail } from "./chat-detail.tsx";
 import { ChatGlyph } from "./chat-glyph.tsx";
-import { chatPlace } from "./chat-place.ts";
-import { RowDetail } from "./row-detail.tsx";
 import type { RowSelection } from "./row-selection.tsx";
 
 const NOTICES = {
@@ -28,11 +26,10 @@ interface Props {
   readonly age?: string;
   readonly idleIcon?: IconProps["icon"];
   readonly repositoryName?: string | undefined;
-  readonly pullRequest?: PullRequest | undefined;
   readonly rowSelection?: RowSelection;
 }
 
-export const ChatItem = ({ chat, age, idleIcon, repositoryName, pullRequest, rowSelection }: Props) => {
+export const ChatItem = ({ chat, age, idleIcon, repositoryName, rowSelection }: Props) => {
   const { id, title, head } = chat;
   const [renaming, setRenaming] = useState(false);
   const row = useRef<HTMLAnchorElement>(null);
@@ -48,10 +45,7 @@ export const ChatItem = ({ chat, age, idleIcon, repositoryName, pullRequest, row
     icon: <ChatGlyph status={status} drafted={drafted} idleIcon={idleIcon} />,
     detail:
       repositoryName === undefined ? undefined : (
-        <RowDetail
-          {...(pullRequest ? pullRequestDetail(pullRequest) : chatPlace(chat, repositoryName))}
-          notice={notice}
-        />
+        <ChatDetail chat={chat} repositoryName={repositoryName} notice={notice} />
       ),
   };
 

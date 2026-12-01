@@ -8,7 +8,12 @@ const KEPT_AFTER_FAILURE_MS = 15 * MINUTE_MS;
 
 const NONE: ReadonlyArray<ChatPullRequest> = [];
 
-export const usePullRequests = (projectId: string, { refreshes = true } = {}) => {
+export const useRefreshPullRequests = (projectId: string) => {
+  const { queries } = useStarlight();
+  useQuery(queries.pullRequests(projectId));
+};
+
+export const usePullRequests = (projectId: string) => {
   const { queries } = useStarlight();
   const {
     data = NONE,
@@ -16,7 +21,7 @@ export const usePullRequests = (projectId: string, { refreshes = true } = {}) =>
     dataUpdatedAt,
   } = useQuery({
     ...queries.pullRequests(projectId),
-    enabled: refreshes,
+    enabled: false,
   });
   const now = useNow(MINUTE_MS);
   return isError && now - dataUpdatedAt > KEPT_AFTER_FAILURE_MS ? NONE : data;
