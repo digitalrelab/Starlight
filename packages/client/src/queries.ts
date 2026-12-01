@@ -574,7 +574,7 @@ const createMutations = (
           ),
         );
       },
-      onSettled: () => void queryClient.invalidateQueries({ queryKey: pullRequestsKey }),
+      onSettled: () => queryClient.invalidateQueries({ queryKey: pullRequestsKey }),
     }),
 
   stopProcess: (chatId: string) =>
