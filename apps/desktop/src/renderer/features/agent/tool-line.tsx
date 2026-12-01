@@ -5,7 +5,7 @@ import { memo } from "react";
 import { LineCounts } from "#renderer/features/diffs/line-counts.tsx";
 import { revealLines } from "#renderer/lib/hidden-characters.ts";
 import { FAILED, WAITING } from "./status-looks.ts";
-import { StepLine, type StepLook, StepToggle } from "./step-line.tsx";
+import { StepLabel, StepLine, type StepLook, StepToggle } from "./step-line.tsx";
 import { kindOf, type ToolStep } from "./step.ts";
 import { well } from "./well.ts";
 
@@ -41,9 +41,9 @@ interface VerbProps extends StepProps {
 const Verb = ({ verb, step: { status }, waiting }: VerbProps) => {
   if (waiting) return <span className="shrink-0">{verb}</span>;
   return (
-    <span className={cn("shrink-0", status === "running" ? "shimmer-text" : "text-subtlest")}>
+    <StepLabel running={status === "running"}>
       {status === "failed" || status === "interrupted" ? verb : TENSES[verb][status]}
-    </span>
+    </StepLabel>
   );
 };
 

@@ -49,7 +49,7 @@ interface Renderers {
 interface Source extends Renderers {
   readonly text: string;
   readonly references: References;
-  readonly insideLink: boolean;
+  readonly linksDisabled: boolean;
   readonly singleLine: boolean;
 }
 
@@ -105,7 +105,7 @@ const childrenOf = (node: SyntaxNode) => {
 const visibleChildrenOf = (node: SyntaxNode) => childrenOf(node).filter(({ name }) => !HIDDEN.has(name));
 
 const labelOf = (target: Target, node: SyntaxNode, source: Source) => {
-  const content = inline(node, { ...source, insideLink: true }, target.from, target.to);
+  const content = inline(node, { ...source, linksDisabled: true }, target.from, target.to);
   return content.length > 0 ? content : target.url;
 };
 
@@ -122,8 +122,8 @@ const hosted = (key: number, markdown: string, content: ReactNode) => (
 );
 
 const groupsIn = (node: SyntaxNode, source: Source, from: number, to: number) => {
-  const { text, references, linkGroups, insideLink } = source;
-  if (!linkGroups || insideLink) return [];
+  const { text, references, linkGroups, linksDisabled } = source;
+  if (!linkGroups || linksDisabled) return [];
   const links = node.getChildren("Link").flatMap((child) => {
     if (child.from < from || child.to > to) return [];
     const target = targetOf(child, text, references);
@@ -162,8 +162,8 @@ const inline = (node: SyntaxNode, source: Source, from = node.from, to = node.to
   return nodes;
 };
 
-const anchor = (key: number, url: string, children: ReactNode, { insideLink }: Source) => {
-  const href = insideLink ? undefined : safeUrl(url);
+const anchor = (key: number, url: string, children: ReactNode, { linksDisabled }: Source) => {
+  const href = linksDisabled ? undefined : safeUrl(url);
   return href ? (
     <a key={key} href={href} target="_blank" rel="noreferrer">
       {children}
@@ -189,7 +189,7 @@ const link = (node: SyntaxNode, source: Source) => {
   const target = targetOf(node, source.text, source.references);
   if (!target) return brackets(node, source);
   const label = labelOf(target, node, source);
-  const rendered = source.insideLink ? undefined : source.renderLink?.({ url: target.url, label });
+  const rendered = source.linksDisabled ? undefined : source.renderLink?.({ url: target.url, label });
   return rendered === undefined
     ? anchor(node.from, target.url, label, source)
     : hosted(node.from, linkSource(node, target, source), rendered);
@@ -440,7 +440,7 @@ const useDocument = (value: string, renderers: Renderers) => {
   const [parse] = useState(createIncrementalParser);
   const tree = parse(value);
   const references = referencesOf(tree, value);
-  return { tree, source: { text: value, references, insideLink: false, singleLine: false, ...renderers } };
+  return { tree, source: { text: value, references, linksDisabled: false, singleLine: false, ...renderers } };
 };
 
 interface BlockProps {
@@ -477,7 +477,7 @@ export const Markdown = memo(({ value, className, ...renderers }: MarkdownProps)
 
 const findLastTextBlock = (node: SyntaxNode): SyntaxNode | undefined => {
   if (TEXT_BLOCKS.has(node.name)) return node;
-  for (const child of visibleChildrenOf(node).reverse()) {
+  for (let child = node.lastChild; child; child = child.prevSibling) {
     const found = findLastTextBlock(child);
     if (found) return found;
   }
@@ -488,6 +488,6 @@ export const MarkdownPreview = memo(({ value, className }: Pick<MarkdownProps, "
   const { tree, source } = useDocument(value, {});
   const last = findLastTextBlock(tree.topNode);
   return last ? (
-    <span className={className}>{inline(last, { ...source, insideLink: true, singleLine: true })}</span>
+    <span className={className}>{inline(last, { ...source, linksDisabled: true, singleLine: true })}</span>
   ) : null;
 });
