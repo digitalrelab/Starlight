@@ -657,7 +657,7 @@ export class Chats extends Context.Service<
             ]).pipe(
               Effect.andThen(work),
               Effect.onExit((exit) =>
-                Exit.hasInterrupts(exit)
+                Exit.isFailure(exit) && Cause.hasInterruptsOnly(exit.cause)
                   ? Effect.void
                   : Effect.flatMap(Clock.currentTimeMillis, (at) =>
                       changeDraft(chatId, [
