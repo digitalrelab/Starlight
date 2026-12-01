@@ -12,15 +12,15 @@ interface Props {
 }
 
 const Windows = ({ provider: { status }, usage, failed, now }: Props) => {
-  if (status._tag === "NotInstalled") return <UsageMessage>Not installed.</UsageMessage>;
-  if (status._tag === "SignedOut") return <UsageMessage>Signed out.</UsageMessage>;
+  if (status._tag === "NotInstalled") return <UsageMessage>Not installed</UsageMessage>;
+  if (status._tag === "SignedOut") return <UsageMessage>Signed out</UsageMessage>;
   if (status._tag === "Failed") return <UsageMessage>{status.message}</UsageMessage>;
   if (usage === undefined) {
-    if (failed) return <UsageMessage>Couldn't check usage.</UsageMessage>;
+    if (failed) return <UsageMessage>Couldn't check usage</UsageMessage>;
     return Array.from({ length: SKELETON_ROWS }, (_, index) => <UsageWindowRowSkeleton key={index} />);
   }
   if (usage._tag === "Unavailable") return <UsageMessage>{usage.message}</UsageMessage>;
-  if (usage.windows.length === 0) return <UsageMessage>No usage limits reported.</UsageMessage>;
+  if (usage.windows.length === 0) return <UsageMessage>No usage limits reported</UsageMessage>;
   return usage.windows.map((window) => <UsageWindowRow key={window.label} window={window} now={now} />);
 };
 

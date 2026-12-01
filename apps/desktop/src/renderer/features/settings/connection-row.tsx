@@ -16,13 +16,13 @@ interface Connection {
 }
 
 interface RowProps extends Connection {
-  readonly description: ReactNode;
+  readonly description?: ReactNode;
   readonly action?: ReactNode;
 }
 
 interface SetupRowProps extends Connection {
   readonly setup: UseMutationOptions<void> & { readonly mutationKey: MutationKey };
-  readonly description: ReactNode;
+  readonly description?: ReactNode;
   readonly action: string;
   readonly progress: string;
   readonly progressNote?: ReactNode;
@@ -54,7 +54,9 @@ export const ConnectionRow = ({ icon, tile, name, version, description, action }
           <Item.Title>{name}</Item.Title>
           {version ? <span className="text-sm text-subtlest tabular-nums">v{version}</span> : null}
         </div>
-        <Item.Description className="flex min-h-5 items-center gap-2">{description}</Item.Description>
+        {description ? (
+          <Item.Description className="flex min-h-5 items-center gap-2">{description}</Item.Description>
+        ) : null}
       </Item.Content>
     </Item.Main>
     {action}

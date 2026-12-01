@@ -78,16 +78,16 @@ export const makeSetup = ({ findExecutable, installer, release, signIn, onSetUp 
       args: ["-c", await fetchText(installer.url, signal)],
       env: installer.env,
       timeout: INSTALL_TIMEOUT_MS,
-      timedOut: "The installer took too long.",
+      timedOut: "The installer took too long",
     })),
     update: step(async (signal) => ({
       ...(await resolveAgent(signal)),
       args: ["update"],
       timeout: INSTALL_TIMEOUT_MS,
-      timedOut: "The update took too long.",
+      timedOut: "The update took too long",
       verify: async () => {
         if (await Effect.runPromise(hasUpdate, { signal }))
-          throw new Error("The update didn't install a newer version.");
+          throw new Error("The update didn't install a newer version");
       },
     })),
     signIn: step(async (signal) => ({

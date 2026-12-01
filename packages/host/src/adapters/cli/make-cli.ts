@@ -44,7 +44,7 @@ const runUntil = (work: (run: Run) => Effect.Effect<void, Error>, stop: Effect.E
 
 const installTimeout = Effect.andThen(
   Effect.sleep(INSTALL_TIMEOUT),
-  Effect.fail(new Error("The installation took too long.")),
+  Effect.fail(new Error("The installation took too long")),
 );
 
 export const makeCli = ({ status, install, signIn, readCode }: Definition): Effect.Effect<Cli> =>

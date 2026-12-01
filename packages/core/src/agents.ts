@@ -39,7 +39,7 @@ export class AgentProviders extends Context.Service<
               return {
                 id,
                 name,
-                status: { _tag: "Failed", message: `${name} didn't list any models.` },
+                status: { _tag: "Failed", message: `${name} didn't list any models` },
                 models,
               };
             }),

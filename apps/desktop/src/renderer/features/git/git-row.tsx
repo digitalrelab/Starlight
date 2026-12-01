@@ -23,7 +23,7 @@ export const GitRow = ({ status }: { readonly status: GitStatus | undefined }) =
           {...connection}
           setup={mutations.installGit()}
           action="Install"
-          description={<ConnectionNote>Not installed. Install opens Apple’s installer.</ConnectionNote>}
+          description={<ConnectionNote>Opens Apple’s installer</ConnectionNote>}
           progress="Opening…"
         />
       );
@@ -38,7 +38,7 @@ export const GitRow = ({ status }: { readonly status: GitStatus | undefined }) =
                 {status.author.name} · {status.author.email}
               </span>
             ) : (
-              <ConnectionNote>Missing a name or email for commits.</ConnectionNote>
+              <ConnectionNote>Missing a name or email for commits</ConnectionNote>
             )
           }
           action={<StatusPill tone="success">Installed</StatusPill>}

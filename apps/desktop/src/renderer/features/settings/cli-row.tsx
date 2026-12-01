@@ -28,7 +28,7 @@ const openWithCode = ({ code, url }: DeviceCode) =>
 interface SignInRowProps {
   readonly cli: CliId;
   readonly action: string;
-  readonly message: string;
+  readonly message?: string;
   readonly onCancel: () => void;
 }
 
@@ -41,16 +41,16 @@ const SignInRow = ({ cli, action, message, onCancel }: SignInRowProps) => {
       {...connection}
       setup={mutations.signInCli(cli)}
       action={action}
-      description={<ConnectionNote>{message}</ConnectionNote>}
+      description={message ? <ConnectionNote>{message}</ConnectionNote> : null}
       progress="Signing in…"
       progressNote={
         deviceCode ? (
           <>
             Enter <span className="font-mono text-default select-text">{deviceCode.code}</span> on{" "}
-            {connection.name}.
+            {connection.name}
           </>
         ) : (
-          `Getting a code from ${connection.name}.`
+          `Getting a code from ${connection.name}`
         )
       }
       progressAction={
@@ -85,7 +85,7 @@ export const CliRow = ({ cli, status }: CliRowProps) => {
       return (
         <ConnectionRow
           {...connection}
-          description={<ConnectionNote>Needs Node.js {status.oldest} or later.</ConnectionNote>}
+          description={<ConnectionNote>Needs Node.js {status.oldest} or later</ConnectionNote>}
           action={
             <Button intent="secondary" onClick={() => window.open(NODE_URL)}>
               Get Node.js
@@ -99,14 +99,14 @@ export const CliRow = ({ cli, status }: CliRowProps) => {
           {...connection}
           setup={mutations.installCli(cli)}
           action="Install"
-          description={<ConnectionNote>Needs the latest {connection.name} CLI.</ConnectionNote>}
+          description={<ConnectionNote>Needs the latest {connection.name} CLI</ConnectionNote>}
           progress="Installing…"
-          progressNote="This can take a minute."
+          progressNote="This can take a minute"
           onCancel={cancel}
         />
       );
     case "SignedOut":
-      return <SignInRow cli={cli} action="Sign in" message="Signed out." onCancel={cancel} />;
+      return <SignInRow cli={cli} action="Sign in" onCancel={cancel} />;
     case "Ready":
       return (
         <ConnectionRow
