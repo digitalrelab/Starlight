@@ -25,6 +25,8 @@ import { useFavoriteItems } from "./favorite-items.tsx";
 import { useProjectItems } from "./project-items.tsx";
 import { ProjectPalette } from "./project-palette.tsx";
 
+const OTHER_PROJECT_ROWS = 5;
+
 const without = (items: ReadonlyArray<CommandItem>, excluded: ReadonlyArray<CommandItem>) => {
   const keys = new Set(excluded.map(({ key }) => key));
   return items.filter(({ key }) => !keys.has(key));
@@ -63,7 +65,13 @@ const SearchPalette = ({ creations }: { readonly creations: ReadonlyArray<Creati
   const heldChats = useHeldChats(useStore(commandPalette.isOpen));
   const chats = useChatItems(projects, heldChats);
   const favorites = useFavoriteItems(project ?? undefined, chats.items);
-  const projectItems = useProjectItems(projects, heldChats, project?.id, text);
+  const { alerting, others } = useProjectItems({
+    projects,
+    chats: heldChats,
+    currentId: project?.id,
+    query: text,
+  });
+  const otherProjects = text === "" ? others.slice(0, OTHER_PROJECT_ROWS) : others;
   const entries = useEntryGroups(text, project?.id ?? null);
 
   const pages: ReadonlyArray<CommandItem> = [
@@ -96,7 +104,7 @@ const SearchPalette = ({ creations }: { readonly creations: ReadonlyArray<Creati
   const groups: ReadonlyArray<CommandGroup> = [
     ...overview,
     { label: "Favorites", items: Command.rank(without(favorites.items, overviewItems), text) },
-    { label: "Projects", items: projectItems },
+    { label: "Projects", items: [...alerting, ...otherProjects] },
     { label: "Chats", items: text === "" ? [] : Command.rank(without(chats.items, favorites.items), text) },
     { label: "Pages", items: Command.rank(pages, text) },
     { label: "Actions", items: Command.rank(actions, text) },
