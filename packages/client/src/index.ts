@@ -100,6 +100,7 @@ export {
   baseName,
   ClaudeCodeProvider,
   CodexProvider,
+  compareNames,
   DEFAULT_IGNORE_PATTERNS,
   findContextFull,
   findInterrupted,

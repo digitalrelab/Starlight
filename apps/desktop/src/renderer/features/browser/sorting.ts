@@ -1,4 +1,4 @@
-import type { Entry, FilterSort } from "@starlight/client";
+import { compareNames, type Entry, type FilterSort } from "@starlight/client";
 import { defineStoredFamily, json } from "#renderer/lib/storage.ts";
 
 export type SortDirection = "asc" | "desc";
@@ -11,9 +11,7 @@ interface SortFieldDefinition {
   readonly compare: (a: Entry, b: Entry) => number;
 }
 
-const collator = new Intl.Collator(undefined, { numeric: true, sensitivity: "base" });
-
-const byName = (a: Entry, b: Entry) => collator.compare(a.name, b.name);
+const byName = (a: Entry, b: Entry) => compareNames(a.name, b.name);
 
 export const sortFields = {
   name: {

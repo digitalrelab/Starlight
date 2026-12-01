@@ -42,7 +42,7 @@ export const DeleteProjectProvider = ({ children }: { readonly children: ReactNo
   const navigate = useNavigate();
   const removeProject = async (discard: ReadonlyArray<string>) => {
     if (!deletion) return;
-    await navigate({ to: "/settings" });
+    await navigate({ to: "/settings/projects" });
     remove.mutate({ projectId: deletion.project.id, discard });
   };
   const { notice, actions } = useCopyDeletion(deletion?.chatIds ?? [], removeProject);

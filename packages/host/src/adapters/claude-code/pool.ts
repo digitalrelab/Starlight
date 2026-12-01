@@ -15,6 +15,7 @@ export const makePool = (
   open: (resume: string | undefined, workspace: Option.Option<AgentWorkspace>) => Promise<Session>,
 ) => {
   const parked = new Map<string, Held<Session>>();
+  const abandoned = new Map<string, Promise<void>>();
   const unstopped = new Map<string, () => Promise<void>>();
   let spare: Held<Promise<Session>> | undefined;
 
@@ -33,17 +34,21 @@ export const makePool = (
     if (unstopped.get(id) === ensurePreviousStopped) unstopped.delete(id);
   };
 
-  const stop = (id: string, session: Session) => {
+  const stop = async (session: Session) => {
+    const { id } = session;
+    if (id === undefined) return void (await session.stop());
     unstopped.set(id, makeEnsureStopped("Claude Code", session.stop));
     return ensureStopped(id);
   };
 
-  const release = (id: string) => {
+  const stopInBackground = (session: Session) => void stop(session).catch(() => {});
+
+  const stopParked = (id: string) => {
     const session = unpark(id);
-    return session ? stop(id, session) : ensureStopped(id);
+    return session ? stop(session) : ensureStopped(id);
   };
 
-  const retire = (id: string) => void release(id).catch(() => {});
+  const retire = (id: string) => void stopParked(id).catch(() => {});
 
   const takeSpare = () => {
     const held = spare;
@@ -75,20 +80,38 @@ export const makePool = (
     return session;
   };
 
+  const resumeSession = async (id: string, workspace: Option.Option<AgentWorkspace>, signal: AbortSignal) => {
+    await abandoned.get(id);
+    await ensureStopped(id);
+    const session = unpark(id);
+    if (session?.setup === setupKey(workspace)) return session;
+    if (session) await stop(session);
+    signal.throwIfAborted();
+    return open(id, workspace);
+  };
+
+  const startSession = (workspace: Option.Option<AgentWorkspace>) => {
+    if (Option.isSome(workspace)) return open(undefined, workspace);
+    const session = takeSpare()?.catch(() => open(undefined, workspace)) ?? open(undefined, workspace);
+    void prepare().catch(() => {});
+    return session;
+  };
+
+  const abandon = (id: string | undefined, acquiring: Promise<Session>) => {
+    const settled = acquiring.then(stopInBackground, () => {});
+    if (id === undefined) return;
+    abandoned.set(id, settled);
+    void settled.then(() => {
+      if (abandoned.get(id) === settled) abandoned.delete(id);
+    });
+  };
+
   return {
     prepare,
-    acquire: async (resume: string | undefined, workspace: Option.Option<AgentWorkspace>) => {
-      if (resume !== undefined) {
-        await ensureStopped(resume);
-        const session = unpark(resume);
-        if (session?.setup === setupKey(workspace)) return session;
-        if (session) await stop(resume, session);
-        return open(resume, workspace);
-      }
-      if (Option.isSome(workspace)) return open(undefined, workspace);
-      const session = takeSpare()?.catch(() => open(undefined, workspace)) ?? open(undefined, workspace);
-      void prepare().catch(() => {});
-      return session;
+    acquire: (id: string | undefined, workspace: Option.Option<AgentWorkspace>, signal: AbortSignal) => {
+      const acquiring = id === undefined ? startSession(workspace) : resumeSession(id, workspace, signal);
+      signal.addEventListener("abort", () => abandon(id, acquiring));
+      return acquiring;
     },
     park: (session: Session) => {
       const id = session.id;
@@ -101,12 +124,11 @@ export const makePool = (
       const [oldest] = parked.keys();
       if (parked.size > MAX_PARKED && oldest !== undefined) retire(oldest);
     },
-    stop: (session: Session) => {
-      const { id } = session;
-      const stopped = id === undefined ? session.stop() : stop(id, session);
-      void stopped.catch(() => {});
+    stop: stopInBackground,
+    release: async (id: string) => {
+      await abandoned.get(id);
+      await stopParked(id);
     },
-    release,
     closeIdle: () => {
       closeSpare();
       for (const id of parked.keys()) retire(id);

@@ -51,7 +51,8 @@ const pullRequestFor = (
   const pullRequest = { branch, target, head, number, title, url, state, checking, merge: null };
   const includesTip = tip !== undefined && commits.includes(tip);
   if (!isOpenPullRequest(found)) return includesTip ? [{ ...pullRequest, notice: null }] : [];
-  const notice = NOTICES_BY_URGENCY.find((each) => notices[each] && (each !== "ready" || includesTip));
+  const canMerge = includesTip && found.merge !== null;
+  const notice = NOTICES_BY_URGENCY.find((each) => notices[each] && (each !== "ready" || canMerge));
   return [{ ...pullRequest, notice: notice ?? null, merge: notice === "ready" ? found.merge : null }];
 };
 
@@ -136,10 +137,10 @@ export class PullRequests extends Context.Service<
             Effect.map(recordFound(each, foundByBranch), (current) => ({ ...each, current })),
           );
           const tips = yield* driver.branchTips(repository, allowed, allBranches);
-          return recorded.flatMap(({ chatId, branches, current }) =>
+          return recorded.flatMap(({ chatId, folder, branches, current }) =>
             branches
               .flatMap((branch) => pullRequestFor(current.get(branch) ?? [], tips.get(branch)))
-              .map((pullRequest): ChatPullRequest => ({ ...pullRequest, chatId })),
+              .map((pullRequest): ChatPullRequest => ({ ...pullRequest, chatId, folder })),
           );
         },
         Effect.catchTags({

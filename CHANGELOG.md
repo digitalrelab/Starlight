@@ -1,5 +1,35 @@
 # Changelog
 
+## [0.27.0](https://github.com/digitalrelab/Starlight/compare/v0.26.0...v0.27.0) (2026-12-01)
+
+
+### Features
+
+* **agent:** offer to compact big Codex chats after a long break ([#475](https://github.com/digitalrelab/Starlight/issues/475)) ([0f799d0](https://github.com/digitalrelab/Starlight/commit/0f799d0046a44e84940eb398ba5e6f57ba576474))
+* **agent:** show how long each step and thought takes ([#473](https://github.com/digitalrelab/Starlight/issues/473)) ([604b7b4](https://github.com/digitalrelab/Starlight/commit/604b7b4209a9c440fb629127252ce579ca58cb0d))
+* **agent:** show how much compacting reduced the context ([#472](https://github.com/digitalrelab/Starlight/issues/472)) ([4a22264](https://github.com/digitalrelab/Starlight/commit/4a222646c5b9b5a24bd3465b54eca44aab234795))
+* **agent:** show message times and how long each turn took ([#469](https://github.com/digitalrelab/Starlight/issues/469)) ([32e2a91](https://github.com/digitalrelab/Starlight/commit/32e2a918196b216dc124bd0a238807e39a5ba525))
+* **agent:** show the context size when offering to compact ([#471](https://github.com/digitalrelab/Starlight/issues/471)) ([7fe29b0](https://github.com/digitalrelab/Starlight/commit/7fe29b00fa4deb63c5c3033763df550f6dc653a8))
+* **app:** put projects that need you first in the picker and command palette ([#487](https://github.com/digitalrelab/Starlight/issues/487)) ([79531c7](https://github.com/digitalrelab/Starlight/commit/79531c7f6957a2273cf760881fdbd630a3674d3a))
+* **app:** show chats that need you first in the command palette ([#477](https://github.com/digitalrelab/Starlight/issues/477)) ([2cf7a47](https://github.com/digitalrelab/Starlight/commit/2cf7a471c13bccd33fd61da70e14b44dc6e19b07))
+* **settings:** manage projects on their own page ([#480](https://github.com/digitalrelab/Starlight/issues/480)) ([10ef658](https://github.com/digitalrelab/Starlight/commit/10ef6581b4c3f4540aa5d412103eb72cbcaa3f6e))
+
+
+### Bug Fixes
+
+* **agent:** close Claude Code when stopped while opening ([#483](https://github.com/digitalrelab/Starlight/issues/483)) ([8a7f7f2](https://github.com/digitalrelab/Starlight/commit/8a7f7f2943af6a60cc1670e0cef710ec8f795aa9))
+* **agent:** keep the copy menu from shifting ([#476](https://github.com/digitalrelab/Starlight/issues/476)) ([a24a362](https://github.com/digitalrelab/Starlight/commit/a24a36238d59036853266315bb26d1e845451d87))
+* **agent:** offer to compact Claude chats based on their context limit ([#481](https://github.com/digitalrelab/Starlight/issues/481)) ([1b8d691](https://github.com/digitalrelab/Starlight/commit/1b8d691f62222613243974bb7d9a55b4b2c52ca3))
+* **agent:** shimmer the merge button instead of showing a spinner ([#474](https://github.com/digitalrelab/Starlight/issues/474)) ([7467f39](https://github.com/digitalrelab/Starlight/commit/7467f391e5a9cedb49c57ac6479affb1a96cb0e1))
+* **agent:** show pull requests as ready only when they can be merged ([#484](https://github.com/digitalrelab/Starlight/issues/484)) ([8d5d924](https://github.com/digitalrelab/Starlight/commit/8d5d9249c2e54c8962cea12e7c8f25df003a0d23))
+* **ui:** keep the name field open when renaming from a context menu ([#482](https://github.com/digitalrelab/Starlight/issues/482)) ([ab4612c](https://github.com/digitalrelab/Starlight/commit/ab4612ce363dc13bf210cd36017c16c8e121d580))
+
+
+### Performance Improvements
+
+* **agent:** send only whether a chat's changes are committed ([#485](https://github.com/digitalrelab/Starlight/issues/485)) ([67aba32](https://github.com/digitalrelab/Starlight/commit/67aba329cf83ed6e5a9bcfeb812a4de4d3d40bbc))
+* **agent:** skip opening Claude Code after Stop ([#486](https://github.com/digitalrelab/Starlight/issues/486)) ([7916307](https://github.com/digitalrelab/Starlight/commit/79163077294998d7a72c5f43bb40179cde0a79dd))
+
 ## [0.26.0](https://github.com/digitalrelab/Starlight/compare/v0.25.0...v0.26.0) (2026-12-01)
 
 

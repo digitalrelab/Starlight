@@ -101,7 +101,7 @@ const Folders = ({ project }: { readonly project: Project }) => {
         {project.mounts.map((mount) => (
           <Folder key={entryKey(mount.root)} mount={mount} onRemove={() => setRemoving(mount)} />
         ))}
-        <Item.Root className="min-h-12 py-2">
+        <Item.Root compact>
           <Button onClick={add.run} disabled={add.pending} className="-mx-2.5">
             <Icon icon={FolderAddIcon} className="text-subtle" />
             Add Folder…

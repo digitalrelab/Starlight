@@ -289,6 +289,13 @@ const createQueries = (client: StarlightClient) => ({
       queryFn: skipToken,
     }),
 
+  committed: (projectId: string, directory: EntryRef | null) =>
+    queryOptions<boolean>({
+      queryKey: ["committed", projectId, directory && entryKey(directory)],
+      queryFn: skipToken,
+      gcTime: 0,
+    }),
+
   comparison: (projectId: string, directory: EntryRef | null) =>
     queryOptions<Comparison | null>({
       queryKey: ["comparison", projectId, directory && entryKey(directory)],
@@ -985,6 +992,10 @@ const createSubscriptions = (client: StarlightClient, queryClient: QueryClient, 
   repository: (projectId: string, directory: EntryRef) =>
     client.repositories.watch(projectId, directory, (repository) =>
       queryClient.setQueryData(queries.repository(projectId, directory).queryKey, repository),
+    ),
+  committed: (projectId: string, directory: EntryRef) =>
+    client.repositories.watchCommitted(projectId, directory, (committed) =>
+      queryClient.setQueryData(queries.committed(projectId, directory).queryKey, committed),
     ),
   comparison: (projectId: string, directory: EntryRef) =>
     client.comparisons.watch(projectId, directory, (comparison) =>

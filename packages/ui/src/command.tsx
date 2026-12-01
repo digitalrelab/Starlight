@@ -1,13 +1,13 @@
 import { Tick02Icon } from "@hugeicons-pro/core-stroke-rounded";
 import { Autocomplete, Dialog as BaseDialog } from "@base-ui/react";
 import { cn } from "cn";
-import { matchSorter, rankings } from "match-sorter";
 import { createContext, type ReactNode, use } from "react";
 import { dialogOption, dialogRows } from "./dialog.ts";
 import { DialogFrame } from "./dialog-frame.tsx";
 import { groupLabel } from "./group-label.ts";
 import { Icon } from "./icon.tsx";
 import { ItemHint, ItemLeading } from "./list.tsx";
+import { rankMatches } from "./rank-matches.ts";
 import { ScrollArea } from "./scroll-area.tsx";
 import { useSteady } from "./steady.tsx";
 import { useHasChanged } from "./use-has-changed.ts";
@@ -74,7 +74,7 @@ const Row = ({ item }: { readonly item: CommandItem }) => {
       <span className={cn("min-w-0 truncate", emphasized && "font-semibold")}>{label}</span>
       {hasHint ? (
         <ItemHint>
-          {notice ? <span className="mr-3">{notice}</span> : null}
+          {notice ? <span className={cn(detail && "mr-3")}>{notice}</span> : null}
           {detail}
         </ItemHint>
       ) : null}
@@ -137,13 +137,7 @@ const Root = ({ placeholder, query, onQueryChange, groups }: RootProps) => (
   </Autocomplete.Root>
 );
 
-const rank = (items: ReadonlyArray<CommandItem>, query: string): ReadonlyArray<CommandItem> =>
-  query === ""
-    ? items
-    : matchSorter(items, query, {
-        keys: ["label", "detail"],
-        threshold: rankings.WORD_STARTS_WITH,
-        baseSort: () => 0,
-      });
+const rank = (items: ReadonlyArray<CommandItem>, query: string) =>
+  rankMatches(items, query, { keys: ["label", "detail"], matchAt: "wordStart" });
 
 export const Command = { Dialog, Root, rank };

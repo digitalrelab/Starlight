@@ -6,23 +6,21 @@ import { useChatPullRequests } from "./use-chat-pull-requests.ts";
 interface Props {
   readonly chat: Chat;
   readonly head: RepositoryHead;
-  readonly mergeAllowed: boolean;
 }
 
-export const ChatBranches = ({ chat, head, mergeAllowed }: Props) => {
+export const ChatBranches = ({ chat, head }: Props) => {
   const { current, others } = useChatPullRequests(chat);
-  const shared = { chat, mergeAllowed };
   return (
     <>
       {current ? (
-        <PullRequestRow key={current.number} {...shared} pullRequest={current} />
+        <PullRequestRow key={current.number} chat={chat} pullRequest={current} />
       ) : (
         <BranchRow head={head} />
       )}
       {others.map((pullRequest) => (
         <PullRequestRow
           key={pullRequest.number}
-          {...shared}
+          chat={chat}
           pullRequest={pullRequest}
           className="text-subtle"
         />

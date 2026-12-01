@@ -49,6 +49,7 @@ export const ProjectSwitcher = ({ project }: { readonly project: Project }) => {
       project={project}
       open={useStore(isOpen)}
       onOpenChange={isOpen.set}
+      highlightsFirst
       linkTo={projectDestination}
       onChoose={(projectId) => void navigate(projectDestination(projectId))}
     >
