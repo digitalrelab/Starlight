@@ -122,6 +122,7 @@ const HandlersLive = HostRpcs.toLayer(
       MergePullRequest: pullRequests.merge,
       WatchPullRequests: () => pullRequests.changes,
       GetWorktreeOptions: ({ projectId }) => worktrees.options(projectId),
+      ListGitSettings: () => repositories.listSettings,
       AllowGitSettings: ({ repositoryId, settings }) => repositories.allowSettings(repositoryId, settings),
       RevokeGitSettings: ({ repositoryId }) => repositories.revokeSettings(repositoryId),
       GetGitStatus: () => git.status,
