@@ -12,12 +12,18 @@ export const useRefreshPullRequests = (projectId: string) => {
   useQuery({ ...queries.pullRequests(projectId), notifyOnChangeProps: [] });
 };
 
-export const usePullRequests = (projectId: string) => {
+export const usePullRequests = (projectId: string, chatId: string) => {
   const { queries } = useStarlight();
   const {
     data = NONE,
+    isError,
     dataUpdatedAt,
     errorUpdatedAt,
-  } = useQuery({ ...queries.pullRequests(projectId), enabled: false });
-  return errorUpdatedAt - dataUpdatedAt > KEPT_AFTER_FAILURE_MS ? NONE : data;
+  } = useQuery({
+    ...queries.pullRequests(projectId),
+    enabled: false,
+    select: (pullRequests) => pullRequests.filter((each) => each.chatId === chatId),
+    notifyOnChangeProps: ["data", "isError", "errorUpdatedAt"],
+  });
+  return isError && errorUpdatedAt - dataUpdatedAt > KEPT_AFTER_FAILURE_MS ? NONE : data;
 };

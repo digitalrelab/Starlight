@@ -10,7 +10,7 @@ const withoutReady = (pullRequest: ChatPullRequest): ChatPullRequest =>
 export const useChatPullRequests = ({ id, projectId, workingProjectId }: Chat) => {
   const head = useChatHead(id);
   const midReply = useIsMidReply(id);
-  const found = usePullRequests(projectId).filter(({ chatId }) => chatId === id);
+  const found = usePullRequests(projectId, id);
   const ready = found.find(({ notice }) => notice === "ready");
   const committed = useIsCommitted(workingProjectId ?? projectId, ready?.folder ?? null);
   const own = committed && !midReply ? found : found.map(withoutReady);
