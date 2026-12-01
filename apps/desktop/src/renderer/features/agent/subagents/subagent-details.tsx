@@ -1,9 +1,9 @@
 import { Markdown, type RenderLink } from "@starlight/markdown";
 import { StepLine, StepToggle } from "#renderer/features/agent/step-line.tsx";
 import { StepTimeline } from "#renderer/features/agent/step-timeline.tsx";
-import { formatCount, formatSpan, MINUTE_MS } from "#renderer/lib/format.ts";
+import { Elapsed } from "#renderer/lib/elapsed.tsx";
+import { formatCount, formatSpan } from "#renderer/lib/format.ts";
 import { reveal } from "#renderer/lib/hidden-characters.ts";
-import { useNow } from "#renderer/lib/use-now.ts";
 import { STATUS_LOOKS, useStatusOf } from "./subagent-status.ts";
 import type { Subagent } from "./subagents.ts";
 
@@ -12,16 +12,12 @@ const RECENT_STEPS = 3;
 const UNFINISHED = {
   failed: "It couldn’t finish. Any changes it made are still there.",
   stopped: "It was stopped before it finished. Any changes it made are still there.",
+  interrupted: "It was interrupted before it finished. Any changes it made are still there.",
 };
 
 const typeLabel = (type: string) => {
   const words = reveal(type).replaceAll("-", " ");
   return words.charAt(0).toUpperCase() + words.slice(1);
-};
-
-const Duration = ({ startedAt, endedAt }: Subagent) => {
-  const now = useNow(MINUTE_MS);
-  return formatSpan((endedAt ?? now) - startedAt);
 };
 
 interface Props {
@@ -30,7 +26,7 @@ interface Props {
 }
 
 const Result = ({ subagent: { status, report }, renderLink }: Props) => {
-  if (status === "failed" || status === "stopped") {
+  if (status === "failed" || status === "stopped" || status === "interrupted") {
     return <p className="chat-step-text text-subtle">{UNFINISHED[status]}</p>;
   }
   return report === undefined ? null : (
@@ -65,7 +61,7 @@ const StepList = ({ subagent: { id, status, steps }, renderLink }: Props) => {
 
 export const SubagentDetails = (props: Props) => {
   const { subagent } = props;
-  const { type } = subagent;
+  const { type, startedAt, endedAt } = subagent;
   const status = useStatusOf()(subagent);
   return (
     <div className="flex flex-col gap-2">
@@ -73,7 +69,7 @@ export const SubagentDetails = (props: Props) => {
         {STATUS_LOOKS[status].label}
         {type ? ` · ${typeLabel(type)}` : null}
         {" · "}
-        <Duration {...subagent} />
+        {endedAt === undefined ? <Elapsed since={startedAt} /> : formatSpan(endedAt - startedAt)}
       </p>
       <Result {...props} />
       <StepList {...props} />

@@ -18,7 +18,7 @@ type PositionerProps = ComponentProps<typeof BasePopover.Positioner>;
 export interface PopoverContentProps extends Omit<ComponentProps<typeof BasePopover.Popup>, "className"> {
   readonly side?: PositionerProps["side"];
   readonly align?: PositionerProps["align"];
-  readonly boundary?: Element | null | undefined;
+  readonly boundary?: Element | null;
   readonly className?: string;
 }
 

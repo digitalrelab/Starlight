@@ -7,8 +7,8 @@ import { type ChatItem, chatItemLink, chatLink } from "#renderer/features/naviga
 import { entryLink } from "#renderer/features/navigation/entry-links.ts";
 import { useModelChoice } from "#renderer/features/providers/model-choice.ts";
 import { EntryLinkContext, type EntryLinkOf } from "#renderer/features/references/entry-link-context.ts";
-import { PageHeader } from "#renderer/features/shell/page-header.tsx";
 import { referenceLinks } from "#renderer/features/references/reference-link.tsx";
+import { PageHeader } from "#renderer/features/shell/page-header.tsx";
 import { useCloseViewer } from "#renderer/features/viewer/use-close-viewer.ts";
 import { useStarlight } from "#renderer/lib/context.ts";
 import { chatDraft, returnToDraft } from "./chat-drafts.ts";

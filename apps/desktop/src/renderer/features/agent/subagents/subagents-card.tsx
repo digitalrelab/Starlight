@@ -8,7 +8,8 @@ import { definePanel, usePanel } from "#renderer/lib/panel.ts";
 import { ChatSubagents } from "./chat-subagents.ts";
 import { SubagentPopover } from "./subagent-popover.tsx";
 import { needsOk, STATUS_LOOKS, useCountOf, useStatusOf } from "./subagent-status.ts";
-import type { Subagent, SubagentId } from "./subagents.ts";
+import type { Subagent } from "./subagents.ts";
+import type { ShownSubagents } from "./use-shown-subagents.ts";
 
 const subagentsPanel = definePanel("chat.subagents");
 
@@ -64,11 +65,6 @@ const Row = ({ subagent, open, onOpenChange }: RowProps) => {
     </li>
   );
 };
-
-export interface ShownSubagents extends ListProps {
-  readonly openId: SubagentId | null;
-  readonly setOpenId: (update: (current: SubagentId | null) => SubagentId | null) => void;
-}
 
 export const SubagentsCard = ({ subagents, openId, setOpenId }: ShownSubagents) => {
   const card = usePanel(subagentsPanel);

@@ -5,9 +5,9 @@ import { isSubagent, isSubagentActivity, nestSteps, type SubagentId } from "./su
 
 export const useShownSubagents = (messages: ReadonlyArray<ChatMessage>, draft: Draft | null) => {
   const [openId, setOpenId] = useState<SubagentId | null>(null);
-  const isReplying = draft?.parts.some(isSubagentActivity) ?? false;
+  const draftHasSubagents = draft?.parts.some(({ _tag }) => _tag === "Subagent") ?? false;
   const reply =
-    isReplying || openId === null
+    draftHasSubagents || openId === null
       ? draft
       : messages.findLast(({ parts }) =>
           parts.some((part) => part._tag === "Subagent" && part.id === openId),
@@ -15,3 +15,5 @@ export const useShownSubagents = (messages: ReadonlyArray<ChatMessage>, draft: D
   const activity = useStableItems(reply?.parts.filter(isSubagentActivity) ?? []);
   return { subagents: nestSteps(activity).filter(isSubagent), openId, setOpenId };
 };
+
+export type ShownSubagents = ReturnType<typeof useShownSubagents>;

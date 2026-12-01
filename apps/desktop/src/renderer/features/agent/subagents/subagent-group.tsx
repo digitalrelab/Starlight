@@ -1,6 +1,7 @@
 import { ArrowMoveDownRightIcon } from "@hugeicons-pro/core-stroke-rounded";
 import type { RenderLink } from "@starlight/markdown";
-import { WAITING } from "#renderer/features/agent/status-looks.ts";
+import { cn } from "@starlight/ui";
+import { FAILED, WAITING } from "#renderer/features/agent/status-looks.ts";
 import { StepLine, StepToggle } from "#renderer/features/agent/step-line.tsx";
 import { formatCount, formatNumber } from "#renderer/lib/format.ts";
 import { reveal } from "#renderer/lib/hidden-characters.ts";
@@ -10,6 +11,8 @@ import type { Subagent } from "./subagents.ts";
 
 const LOOK = { icon: ArrowMoveDownRightIcon };
 
+const UNFINISHED = ["failed", "stopped", "interrupted"] as const;
+
 interface SummaryProps {
   readonly subagents: ReadonlyArray<Subagent>;
 }
@@ -18,8 +21,9 @@ const Summary = ({ subagents }: SummaryProps) => {
   const countOf = useCountOf(subagents);
   const waiting = countOf("waiting");
   const working = countOf("running");
-  const failed = countOf("failed");
-  const stopped = countOf("stopped");
+  const unfinished = UNFINISHED.map((status) => ({ status, count: countOf(status) })).filter(
+    ({ count }) => count > 0,
+  );
   if (waiting > 0) {
     return (
       <StepLine look={WAITING}>
@@ -34,8 +38,11 @@ const Summary = ({ subagents }: SummaryProps) => {
       ) : (
         <>
           <span>{formatCount(subagents.length, "subagent")}</span>
-          {failed > 0 ? <span className="text-sm text-danger">{formatNumber(failed)} failed</span> : null}
-          {stopped > 0 ? <span className="text-sm">{formatNumber(stopped)} stopped</span> : null}
+          {unfinished.map(({ status, count }) => (
+            <span key={status} className={cn("text-sm", status === "failed" && FAILED.color)}>
+              {formatNumber(count)} {status}
+            </span>
+          ))}
         </>
       )}
     </StepLine>
