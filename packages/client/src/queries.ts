@@ -69,7 +69,7 @@ export interface MoveRequest extends EntryBatch {
   readonly into: EntryRef;
 }
 
-export type MergeChoice = Omit<MergeRequest, "chatId" | "number">;
+export type MergeChoice = Omit<MergeRequest, "chatId">;
 
 export type FilterRequest = Omit<FilterQuery, "cursor" | "limit">;
 
@@ -562,11 +562,11 @@ const createMutations = (
       gcTime: 0,
     }),
 
-  mergePullRequest: (projectId: string, chatId: string, number: number) =>
+  mergePullRequest: (projectId: string, chatId: string) =>
     mutationOptions({
-      mutationKey: ["mergePullRequest", chatId, number],
-      mutationFn: (choice: MergeChoice) => client.pullRequests.merge(chatId, { ...choice, number }),
-      onSuccess: async () => {
+      mutationKey: ["mergePullRequest", chatId],
+      mutationFn: (choice: MergeChoice) => client.pullRequests.merge(chatId, choice),
+      onSuccess: async (_, { number }) => {
         const { queryKey } = queries.pullRequests(projectId);
         await queryClient.cancelQueries({ queryKey });
         queryClient.setQueryData(queryKey, (pullRequests) =>

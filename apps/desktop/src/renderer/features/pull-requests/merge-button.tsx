@@ -1,4 +1,4 @@
-import type { MergeChoice, MergeMethod, PullRequest } from "@starlight/client";
+import type { MergeChoice, MergeMethod } from "@starlight/client";
 import {
   Button,
   buttonStyle,
@@ -9,6 +9,8 @@ import {
   Select,
 } from "@starlight/ui";
 import { type RefObject, useId, useRef, useState } from "react";
+import { NOTICE_LOOKS } from "./pull-request-looks.ts";
+import type { ShownPullRequest } from "./shown-pull-request.ts";
 
 const METHODS: Readonly<Record<MergeMethod, string>> = {
   squash: "Squash",
@@ -21,7 +23,7 @@ const ROW_BUTTON = buttonStyle(
   "absolute top-1 right-1 h-control-sm w-14 justify-center rounded-sm px-0 text-sm data-[disabled]:bg-transparent data-[disabled]:opacity-100",
 );
 
-export const MergeQueueLink = ({ pullRequest }: { readonly pullRequest: PullRequest }) => (
+export const MergeQueueLink = ({ pullRequest }: { readonly pullRequest: ShownPullRequest }) => (
   <a
     href={pullRequest.url}
     target="_blank"
@@ -34,13 +36,13 @@ export const MergeQueueLink = ({ pullRequest }: { readonly pullRequest: PullRequ
 );
 
 interface Reviewed {
-  readonly pullRequest: PullRequest;
+  readonly pullRequest: ShownPullRequest;
   readonly methods: ReadonlyArray<MergeMethod>;
   readonly method: MergeMethod;
 }
 
 interface Props {
-  readonly pullRequest: PullRequest;
+  readonly pullRequest: ShownPullRequest;
   readonly methods: ReadonlyArray<MergeMethod>;
   readonly merging: boolean;
   readonly popup: LingeringPopup;
@@ -65,9 +67,9 @@ export const MergeButton = ({ pullRequest, methods, merging, popup, row, onMerge
     popup.onOpenChange(next);
   };
 
-  const confirmMerge = ({ pullRequest: { target, head }, method }: Reviewed) => {
+  const confirmMerge = ({ pullRequest: { number, target, head }, method }: Reviewed) => {
     popup.onOpenChange(false);
-    onMerge({ target, head, method });
+    onMerge({ number, target, head, method });
   };
 
   return (
@@ -77,7 +79,7 @@ export const MergeButton = ({ pullRequest, methods, merging, popup, row, onMerge
         aria-label={merging ? `Merging #${number}` : `Merge #${number}`}
         className={ROW_BUTTON}
       >
-        {merging ? <span className="shimmer-text">Merging</span> : "Merge"}
+        {merging ? <span className={NOTICE_LOOKS.merging.color}>{NOTICE_LOOKS.merging.text}</span> : "Merge"}
       </PopoverTrigger>
       <PopoverContent
         align="end"

@@ -1,7 +1,8 @@
-import { type PullRequest, shortBranchName } from "@starlight/client";
+import { shortBranchName } from "@starlight/client";
 import { NOTICE_LOOKS, STATE_LOOKS } from "./pull-request-looks.ts";
+import type { ShownPullRequest } from "./shown-pull-request.ts";
 
-export const pullRequestDetail = ({ branch, number, state, notice }: PullRequest) => ({
+export const pullRequestDetail = ({ branch, number, state, notice }: ShownPullRequest) => ({
   ...STATE_LOOKS[state],
   label: (
     <>

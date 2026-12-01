@@ -1,11 +1,13 @@
-import { type Chat, type ChatPullRequest, isOpenPullRequest, NOTICES_BY_URGENCY } from "@starlight/client";
+import { type Chat, isOpenPullRequest } from "@starlight/client";
+import {
+  SHOWN_NOTICES_BY_URGENCY,
+  type ShownPullRequest,
+} from "#renderer/features/pull-requests/shown-pull-request.ts";
+import { useMergingNumbers } from "#renderer/features/pull-requests/use-merging-numbers.ts";
 import { usePullRequests } from "#renderer/features/pull-requests/use-pull-requests.ts";
 import { useIsCommitted } from "#renderer/features/repositories/use-is-committed.ts";
 import { useChatHead } from "./use-chat-head.ts";
 import { useIsMidReply } from "./use-is-mid-reply.ts";
-
-const withoutReady = (pullRequest: ChatPullRequest): ChatPullRequest =>
-  pullRequest.notice === "ready" ? { ...pullRequest, notice: null, merge: null } : pullRequest;
 
 export const useChatPullRequests = ({ id, projectId, workingProjectId }: Chat) => {
   const head = useChatHead(id);
@@ -13,7 +15,13 @@ export const useChatPullRequests = ({ id, projectId, workingProjectId }: Chat) =
   const found = usePullRequests(projectId, id);
   const ready = found.find(({ notice }) => notice === "ready");
   const committed = useIsCommitted(workingProjectId ?? projectId, ready?.folder ?? null);
-  const own = committed && !midReply ? found : found.map(withoutReady);
+  const mergingNumbers = useMergingNumbers(projectId, id);
+  const canMerge = committed && !midReply;
+  const own = found.map((each): ShownPullRequest => {
+    if (isOpenPullRequest(each) && mergingNumbers.includes(each.number))
+      return { ...each, notice: "merging" };
+    return each.notice === "ready" && !canMerge ? { ...each, notice: null, merge: null } : each;
+  });
   const current = head?._tag === "Branch" ? own.find(({ branch }) => branch === head.name) : undefined;
   return { current, others: own.filter((each) => each !== current && isOpenPullRequest(each)) };
 };
@@ -21,6 +29,7 @@ export const useChatPullRequests = ({ id, projectId, workingProjectId }: Chat) =
 export const useMostUrgentPullRequest = (chat: Chat) => {
   const { current, others } = useChatPullRequests(chat);
   const shown = current ? [current, ...others] : others;
-  const mostUrgent = NOTICES_BY_URGENCY.find((each) => shown.some(({ notice }) => notice === each)) ?? null;
+  const mostUrgent =
+    SHOWN_NOTICES_BY_URGENCY.find((each) => shown.some(({ notice }) => notice === each)) ?? null;
   return shown.find(({ notice }) => notice === mostUrgent);
 };
