@@ -13,11 +13,21 @@ const KINDS = {
   Edit: { icon: PencilEdit01Icon, running: "Editing…", noun: "edit" },
   Command: { icon: CommandLineIcon, running: "Running a command…", noun: "command" },
   Read: { icon: Search01Icon, running: "Looking something up…", noun: "lookup" },
-  Setup: { icon: GitBranchIcon, running: "Getting ready…", noun: "step" },
+  Setup: { icon: GitBranchIcon, running: "Getting ready…" },
   Web: { icon: Globe02Icon, running: "Searching the web…", noun: "web lookup" },
 };
 
+const SUMMARY_KINDS = [KINDS.Edit, KINDS.Command, KINDS.Web, KINDS.Read];
+
 export const kindOf = ({ action = "Read" }: ToolPart) => KINDS[action];
+
+export const countKinds = (tools: ReadonlyArray<ToolPart>) => {
+  const counted = tools.filter(({ action, status }) => action !== "Edit" || status === "done").map(kindOf);
+  return SUMMARY_KINDS.map((kind) => ({
+    ...kind,
+    count: counted.filter((each) => each === kind).length,
+  })).filter(({ count }) => count > 0);
+};
 
 export const isSetup = (part: MessagePart) => part._tag === "Tool" && part.action === "Setup";
 
