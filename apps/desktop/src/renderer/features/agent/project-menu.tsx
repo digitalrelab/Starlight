@@ -2,8 +2,9 @@ import { FolderAddIcon, Settings02Icon, Tick02Icon } from "@hugeicons-pro/core-s
 import type { Project } from "@starlight/client";
 import { Icon, Menu } from "@starlight/ui";
 import { useSuspenseQuery } from "@tanstack/react-query";
-import { type LinkOptions, useNavigate, useRouter } from "@tanstack/react-router";
+import { useNavigate, useRouter } from "@tanstack/react-router";
 import type { ComponentProps, ReactNode } from "react";
+import { newChatLink } from "#renderer/features/navigation/chat-links.ts";
 import { ProjectAvatar } from "#renderer/features/projects/project-avatar.tsx";
 import { useCreateProject } from "#renderer/features/projects/use-create-project.ts";
 import { useStarlight } from "#renderer/lib/context.ts";
@@ -29,7 +30,7 @@ const ProjectItems = ({ project, query, onChoose }: ProjectItemsProps & { readon
   const { alerting, others } = findProjects({ projects, chats, currentId: project.id, query });
   if (alerting.length + others.length === 0) return null;
 
-  const itemOf = ({ project: candidate, status }: FoundProject) => (
+  const itemOf = ({ project: candidate, active }: FoundProject) => (
     <Menu.Item
       key={candidate.id}
       icon={<ProjectAvatar project={candidate} />}
@@ -39,7 +40,7 @@ const ProjectItems = ({ project, query, onChoose }: ProjectItemsProps & { readon
       <span className="min-w-0 flex-1 truncate">{candidate.name}</span>
       <span className="grid size-4 shrink-0 place-items-center">
         {candidate.id === project.id ? <Icon icon={Tick02Icon} size={14} /> : null}
-        {status ? <StatusMark status={status} /> : null}
+        {active ? <StatusMark status={active.status} /> : null}
       </span>
     </Menu.Item>
   );
@@ -55,23 +56,18 @@ const ProjectItems = ({ project, query, onChoose }: ProjectItemsProps & { readon
   );
 };
 
-interface Props
-  extends
-    ProjectItemsProps,
-    Pick<ComponentProps<typeof Menu.Root>, "open" | "onOpenChange" | "highlightsFirst">,
-    Pick<ComponentProps<typeof Menu.Popup>, "finalFocus"> {
-  readonly linkTo: (projectId: string) => LinkOptions;
+interface Props extends ProjectItemsProps, Pick<ComponentProps<typeof Menu.Popup>, "finalFocus"> {
   readonly children: ReactNode;
 }
 
-export const ProjectMenu = ({ project, linkTo, onChoose, finalFocus, children, ...root }: Props) => {
+export const ProjectMenu = ({ project, onChoose, finalFocus, children }: Props) => {
   const createProject = useCreateProject(onChoose);
   const navigate = useNavigate();
   const router = useRouter();
-  const dwell = useDwell((projectId: string) => void router.preloadRoute(linkTo(projectId)));
+  const dwell = useDwell((projectId: string) => void router.preloadRoute(newChatLink(projectId)));
 
   return (
-    <Menu.Root {...root} search={SEARCH} onItemHighlighted={(item) => dwell(item?.dataset["projectId"])}>
+    <Menu.Root search={SEARCH} onItemHighlighted={(item) => dwell(item?.dataset["projectId"])}>
       {children}
       <Menu.Popup finalFocus={finalFocus} className="max-h-[min(28rem,var(--available-height))] w-64">
         {(query) => (
@@ -84,8 +80,7 @@ export const ProjectMenu = ({ project, linkTo, onChoose, finalFocus, children, .
                   void navigate({ to: "/settings/projects/$projectId", params: { projectId: project.id } })
                 }
               >
-                <span className="shrink-0">{SETTINGS_LABEL}</span>
-                <span className="ml-auto truncate pl-4 text-subtlest">{project.name}</span>
+                {SETTINGS_LABEL}
               </Menu.Item>
             ) : null}
             {matchesText(CREATE_LABEL, query) ? (

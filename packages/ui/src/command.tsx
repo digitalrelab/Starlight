@@ -19,8 +19,10 @@ export interface CommandItem {
   readonly notice?: ReactNode;
   readonly emphasized?: boolean;
   readonly leading: ReactNode;
+  readonly trailing?: ReactNode;
   readonly selected?: boolean;
   readonly staysOpen?: boolean;
+  readonly prepare?: () => unknown;
   readonly run: () => unknown;
 }
 
@@ -58,7 +60,7 @@ const Dialog = ({ label, view, open, onOpenChange, children }: DialogProps) => (
 );
 
 const Row = ({ item }: { readonly item: CommandItem }) => {
-  const { label, detail, notice, emphasized, leading, selected, staysOpen, run } = item;
+  const { label, detail, notice, emphasized, leading, trailing, selected, staysOpen, run } = item;
   const close = use(Close);
   const hasHint = Boolean(notice || detail);
   return (
@@ -78,6 +80,11 @@ const Row = ({ item }: { readonly item: CommandItem }) => {
           {detail}
         </ItemHint>
       ) : null}
+      {trailing ? (
+        <span className={cn("grid size-4 shrink-0 place-items-center", !hasHint && "ml-auto")}>
+          {trailing}
+        </span>
+      ) : null}
       {selected ? (
         <Icon
           icon={Tick02Icon}
@@ -95,11 +102,12 @@ interface RootProps {
   readonly query: string;
   readonly onQueryChange: (query: string) => void;
   readonly groups: ReadonlyArray<CommandGroup>;
+  readonly onItemHighlighted?: (item: CommandItem | undefined) => void;
 }
 
 const labelOf = (item: CommandItem) => item.label;
 
-const Root = ({ placeholder, query, onQueryChange, groups }: RootProps) => (
+const Root = ({ placeholder, query, onQueryChange, groups, onItemHighlighted }: RootProps) => (
   <Autocomplete.Root
     inline
     open
@@ -112,6 +120,7 @@ const Root = ({ placeholder, query, onQueryChange, groups }: RootProps) => (
       if (reason !== "item-press") onQueryChange(value);
     }}
     itemToStringValue={labelOf}
+    onItemHighlighted={(item) => onItemHighlighted?.(item)}
   >
     <Autocomplete.Input
       autoFocus={use(ViewChanged)}

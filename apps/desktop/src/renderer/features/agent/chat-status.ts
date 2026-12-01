@@ -37,17 +37,24 @@ export const isAttentionStatus = (status: ActiveStatus | undefined): status is A
 export const mostUrgent = (statuses: ReadonlyArray<ActiveStatus | undefined>) =>
   MOST_URGENT_FIRST.find((status) => statuses.includes(status));
 
-export const otherProjectStatuses = (
+interface ActiveChat {
+  readonly chat: ChatSummary;
+  readonly status: ActiveStatus;
+}
+
+export const otherProjectChats = (
   chats: ReadonlyArray<ChatSummary>,
   currentProjectId: string | undefined,
 ) => {
-  const byProject: Record<string, ActiveStatus> = {};
+  const byProject: Record<string, ActiveChat> = {};
   for (const chat of chats) {
-    const { projectId, status } = chat;
-    if (projectId === currentProjectId) continue;
+    const { projectId } = chat;
+    const status = activeStatus(chat);
+    if (projectId === currentProjectId || !status) continue;
     if (status !== "replying" && !needsAttention(chat)) continue;
-    const urgent = mostUrgent([byProject[projectId], activeStatus(chat)]);
-    if (urgent) byProject[projectId] = urgent;
+    const found = byProject[projectId];
+    const order = found ? compareUrgency(status, found.status) || found.chat.updatedAt - chat.updatedAt : -1;
+    if (order < 0) byProject[projectId] = { chat, status };
   }
   return byProject;
 };
@@ -56,7 +63,7 @@ export const useOtherProjectStatuses = (currentProjectId: string) => {
   const { queries } = useStarlight();
   const { data: statuses } = useSuspenseQuery({
     ...queries.chats(),
-    select: (chats) => otherProjectStatuses(chats, currentProjectId),
+    select: (chats) => Object.values(otherProjectChats(chats, currentProjectId)).map(({ status }) => status),
   });
   return statuses;
 };

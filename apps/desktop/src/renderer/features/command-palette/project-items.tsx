@@ -19,11 +19,13 @@ export const useProjectItems = (
   const navigate = useNavigate();
   const { alerting, others } = findProjects({ projects, chats, currentId, query });
   const shown = query === "" ? others.slice(0, OTHER_PROJECT_ROWS) : others;
-  return [...alerting, ...shown].map(({ project, status }) => ({
+  return [...alerting, ...shown].map(({ project, active }) => ({
     key: project.id,
     label: project.name,
-    notice: status && <span className={STATUS_NOTICES[status]?.color}>{STATUS_LABELS[status]}</span>,
-    emphasized: isAttentionStatus(status),
+    notice: active && (
+      <span className={STATUS_NOTICES[active.status]?.color}>{STATUS_LABELS[active.status]}</span>
+    ),
+    emphasized: isAttentionStatus(active?.status),
     leading: <ProjectAvatar project={project} />,
     run: () => navigate(projectDestination(project.id)),
   }));

@@ -26,7 +26,6 @@ export const ProjectPicker = ({ project, draft }: Props) => {
     <ProjectMenu
       project={project}
       finalFocus={() => (isDraftElsewhere(draft.id, project.id) ? false : null)}
-      linkTo={newChatLink}
       onChoose={move}
     >
       <Menu.Trigger disabled={sending} className={cn(pickerTrigger, "max-w-full text-base")}>
