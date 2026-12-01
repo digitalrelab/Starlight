@@ -40,7 +40,7 @@ export const useHeldOrder = (items: ReadonlyArray<ChatListItem>, selection: Sele
     items: items
       .map((item): ChatListItem => ({ ...item, ...held?.get(item.id) }))
       .toSorted((a, b) => waitingFirst(a.status, b.status) || b.at - a.at),
-    moveRead: (ids: ReadonlyArray<string>) => {
+    holdAsRead: (ids: ReadonlyArray<string>) => {
       const read = items.filter(({ id }) => ids.includes(id)).map((item) => ({ ...item, unread: false }));
       setHeld((current) => current && new Map([...current, ...sortKeysOf(read)]));
     },
