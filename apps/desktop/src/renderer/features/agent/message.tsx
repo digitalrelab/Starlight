@@ -76,6 +76,7 @@ interface ReplyRenderers extends TextRenderers {
   readonly renderImage?: RenderImage | undefined;
   readonly renderPage?: RenderPage | undefined;
   readonly renderProcessEnded?: ((part: ProcessEndedPart) => ReactNode) | undefined;
+  readonly continueAction?: ReactNode;
 }
 
 interface PartProps extends ReplyRenderers {
@@ -93,6 +94,7 @@ const ReplyPart = ({
   renderImage,
   renderPage,
   renderProcessEnded,
+  continueAction,
 }: PartProps) => {
   switch (part._tag) {
     case "Text":
@@ -117,6 +119,13 @@ const ReplyPart = ({
       return <FreshContext id={id} status={part.status} />;
     case "Stopped":
       return <p className="text-sm text-subtle">Stopped</p>;
+    case "Interrupted":
+      return (
+        <div className="flex items-center gap-2 text-sm text-subtle">
+          Interrupted
+          {continueAction}
+        </div>
+      );
     case "Failed":
       return <p className="text-sm text-danger">{part.message}</p>;
   }

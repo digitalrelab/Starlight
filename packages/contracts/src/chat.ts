@@ -37,7 +37,7 @@ export type ChatNamingFailure = typeof ChatNamingFailure.Type;
 export const copyIdOf = ({ projectId, workingProjectId }: Chat) =>
   workingProjectId === projectId ? null : workingProjectId;
 
-export const SettledChatStatus = Schema.Literals(["idle", "unread", "failed"]);
+export const SettledChatStatus = Schema.Literals(["idle", "unread", "interrupted", "failed"]);
 export type SettledChatStatus = typeof SettledChatStatus.Type;
 
 export const ChatStatus = Schema.Literals(["waiting", "replying", ...SettledChatStatus.literals]);
@@ -155,7 +155,7 @@ export const MessagePart = Schema.Union([
     ...StartedStep.fields,
     title: Schema.Union([StepTitle, LegacyStepTitle]),
     action: Schema.optionalKey(StepKind),
-    status: Schema.Literals(["running", "done", "failed"]),
+    status: Schema.Literals(["running", "done", "failed", "interrupted"]),
     edits: Schema.optionalKey(Schema.Array(EditedFile)),
   }),
   Schema.TaggedStruct("Subagent", {
@@ -170,6 +170,7 @@ export const MessagePart = Schema.Union([
   CompactionPart,
   FreshContextPart,
   Schema.TaggedStruct("Stopped", { contextFull }),
+  Schema.TaggedStruct("Interrupted", { contextFull }),
   Schema.TaggedStruct("Failed", { message: Schema.String, contextFull }),
 ]);
 export type MessagePart = typeof MessagePart.Type;
@@ -194,10 +195,19 @@ export const ChatMessage = Schema.Struct({
 });
 export type ChatMessage = typeof ChatMessage.Type;
 
+const findLatest = (messages: ReadonlyArray<ChatMessage>) => {
+  const latest = messages.findLast(({ parts }) => parts.some(({ _tag }) => _tag !== "ProcessEnded"));
+  return { latest, ending: latest?.parts.at(-1) };
+};
+
 export const findContextFull = (messages: ReadonlyArray<ChatMessage>) => {
-  const last = messages.findLast(({ parts }) => parts.some(({ _tag }) => _tag !== "ProcessEnded"));
-  const ending = last?.parts.at(-1);
-  return (ending?._tag === "Failed" || ending?._tag === "Stopped") && ending.contextFull ? last : undefined;
+  const { latest, ending } = findLatest(messages);
+  return ending && "contextFull" in ending && ending.contextFull ? latest : undefined;
+};
+
+export const findInterrupted = (messages: ReadonlyArray<ChatMessage>) => {
+  const { latest, ending } = findLatest(messages);
+  return ending?._tag === "Interrupted" && !ending.contextFull ? latest : undefined;
 };
 
 export const Draft = Schema.Struct({
@@ -377,13 +387,13 @@ export class UnsupportedChatImage extends Schema.TaggedError<UnsupportedChatImag
   {},
 ) {
   override get message() {
-    return "Only PNG, JPEG, GIF and WebP images can be added.";
+    return "Use PNG, JPEG, GIF or WebP";
   }
 }
 
 export class ChatImagesUnsaved extends Schema.TaggedError<ChatImagesUnsaved>()("ChatImagesUnsaved", {}) {
   override get message() {
-    return "Starlight couldn’t save the images, so it didn’t send your message.";
+    return "Couldn’t save the images";
   }
 }
 
@@ -402,6 +412,6 @@ export class ModelUnavailable extends Schema.TaggedError<ModelUnavailable>()("Mo
   provider: AgentProviderId,
 }) {
   override get message() {
-    return "This model isn't available here. Check Settings › Providers, or start a new chat.";
+    return "Model unavailable";
   }
 }

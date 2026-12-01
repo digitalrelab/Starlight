@@ -103,11 +103,14 @@ export class Processes extends Context.Service<
     ) => Effect.Effect<CommandResult, Error>;
     readonly overview: (chatId: ChatId) => ReadonlyArray<AgentProcess>;
     readonly hasRunning: (chatId: ChatId) => boolean;
+    readonly countRunning: (kind: ProcessKind) => number;
     readonly stop: (chatId: ChatId, id: string) => Effect.Effect<void, never, CurrentActor>;
     readonly dismiss: (chatId: ChatId, id: string) => Effect.Effect<void>;
     readonly forget: (chatId: ChatId) => Effect.Effect<void, never, CurrentActor>;
     readonly changes: Stream.Stream<ChatId>;
     readonly endings: Stream.Stream<EndedProcess>;
+    readonly interrupted: ReadonlyArray<EndedProcess>;
+    readonly shutDown: Effect.Effect<void>;
   }
 >()("@starlight/core/Processes") {
   static readonly layer = Layer.effect(Processes)(
@@ -124,6 +127,7 @@ export class Processes extends Context.Service<
       const scanning = yield* Semaphore.make(1);
       const tracked = new Map<string, TrackedProcess>();
       const secrets = new Map<ChatId, ReadonlyArray<Redacted.Redacted>>();
+      let shuttingDown = false;
 
       const secretsIn = (chatId: ChatId) => secrets.get(chatId) ?? [];
 
@@ -170,6 +174,7 @@ export class Processes extends Context.Service<
         yield* Deferred.succeed(ready, undefined);
         yield* Deferred.succeed(settled, undefined);
         yield* changed(chatId);
+        if (shuttingDown && process.stoppedBy === null) return;
         if (ending)
           yield* Queue.offer(endings, { chatId, update: { _tag: "ProcessEnded", id, kind, name, ending } });
         yield* store.remove(id);
@@ -235,14 +240,10 @@ export class Processes extends Context.Service<
         return process;
       }, Effect.uninterruptible);
 
-      const interrupted = yield* store.takeAll;
-      yield* Queue.offerAll(
-        endings,
-        interrupted.map(({ chatId, ...process }): EndedProcess => ({
-          chatId,
-          update: { _tag: "ProcessEnded", ...process, ending: { _tag: "Interrupted" } },
-        })),
-      );
+      const interrupted = (yield* store.takeAll).map(({ chatId, ...process }): EndedProcess => ({
+        chatId,
+        update: { _tag: "ProcessEnded", ...process, ending: { _tag: "Interrupted" } },
+      }));
 
       const requestStop = (process: TrackedProcess, by: Actor["_tag"]) =>
         Effect.suspend(() => {
@@ -281,6 +282,9 @@ export class Processes extends Context.Service<
         overview: (chatId) =>
           inChat(chatId).map(({ details, status, dismissed }) => ({ ...details, status, dismissed })),
         hasRunning: (chatId) => inChat(chatId).some((process) => !isEnded(process)),
+        countRunning: (kind) =>
+          [...tracked.values()].filter((process) => process.details.kind === kind && !isEnded(process))
+            .length,
         stop: Effect.fn("Processes.stop")(function* (chatId, id) {
           const process = lookUp(chatId, id);
           if (!process) return;
@@ -316,6 +320,16 @@ export class Processes extends Context.Service<
         }),
         changes: Stream.fromPubSub(changes),
         endings: Stream.fromQueue(endings),
+        interrupted,
+        shutDown: Effect.suspend(() => {
+          shuttingDown = true;
+          const live = [...tracked.values()].filter((process) => !isEnded(process));
+          for (const { running } of live) running.stop();
+          return Effect.forEach(live, ({ settled }) => Deferred.await(settled), {
+            concurrency: "unbounded",
+            discard: true,
+          });
+        }),
       });
     }),
   );

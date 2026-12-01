@@ -1,5 +1,6 @@
 import { createStore } from "@starlight/store";
 import { Item } from "@starlight/ui";
+import type { DraftError } from "./chat-drafts.ts";
 import { Composer } from "./composer.tsx";
 import { Message } from "./message.tsx";
 
@@ -15,7 +16,7 @@ open notes.md
 const draft = {
   id: "preview",
   text: createStore(""),
-  error: createStore<string | null>(null),
+  error: createStore<DraftError | null>(null),
   sending: createStore(false),
   images: createStore<ReadonlyArray<string>>([]),
 };

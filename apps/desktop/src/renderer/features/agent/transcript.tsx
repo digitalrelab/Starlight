@@ -26,6 +26,7 @@ import { referenceLinks } from "#renderer/features/references/reference-link.tsx
 import { RetrySetupButton } from "#renderer/features/worktrees/retry-setup-button.tsx";
 import { keepMounted } from "#renderer/lib/keep-mounted.ts";
 import { ContinueFreshButton } from "./continue-fresh-button.tsx";
+import { ContinueReplyButton } from "./continue-reply-button.tsx";
 import { EditedFiles } from "./edited-files.tsx";
 import { generatedImages } from "./generated-image.tsx";
 import { mediaEmbeds } from "./media-embed.tsx";
@@ -40,7 +41,8 @@ import { useSelectedRows } from "./use-selected-rows.ts";
 import { TranscriptToggle } from "./use-transcript-panel.ts";
 
 const ESTIMATED_MESSAGE_HEIGHT = 144;
-const EDGE_SPACE = 32;
+const START_SPACE = 32;
+const END_SPACE = 64;
 const AT_END_WITHIN_PX = 48;
 
 export interface TranscriptHandle {
@@ -65,7 +67,8 @@ interface RowProps {
   readonly steering: boolean;
   readonly steered: boolean;
   readonly retryable: boolean;
-  readonly continuable: boolean;
+  readonly continuesFresh: boolean;
+  readonly interrupted: boolean;
   readonly onOpen: (item: ChatItem) => void;
   readonly onEdit: (returned: ReturnedMessage) => void;
 }
@@ -81,7 +84,8 @@ const Row = memo(
     steering,
     steered,
     retryable,
-    continuable,
+    continuesFresh,
+    interrupted,
     onOpen,
     onEdit,
   }: RowProps) => {
@@ -116,11 +120,12 @@ const Row = memo(
           renderEmbed={mediaEmbeds(workingProjectId)}
           renderImage={generatedImages(chatId, projectId, openImage)}
           renderPage={pageCards(chatId, (pageId) => onOpen({ _tag: "Page", pageId }))}
+          continueAction={interrupted ? <ContinueReplyButton chatId={chatId} /> : null}
           renderProcessEnded={(part) => <ProcessEnded chatId={chatId} part={part} />}
         />
         {pending ? null : <EditedFiles message={message} onOpen={onOpen} />}
         {retryable ? <RetrySetupButton chatId={chatId} /> : null}
-        {continuable ? (
+        {continuesFresh ? (
           <ContinueFreshButton chatId={chatId} className="self-start">
             Continue with fresh context
           </ContinueFreshButton>
@@ -156,6 +161,7 @@ interface Props {
   readonly queue: ChatQueue;
   readonly fullAt: string | null;
   readonly offersFresh: boolean;
+  readonly interruptedAt: string | null;
   readonly insetClassName: string;
   readonly footer: ReactNode;
   readonly onOpen: (item: ChatItem) => void;
@@ -172,6 +178,7 @@ export const Transcript = ({
   queue,
   fullAt,
   offersFresh,
+  interruptedAt,
   insetClassName,
   footer,
   onOpen,
@@ -213,8 +220,8 @@ export const Transcript = ({
     },
     getItemKey: (index) => rows[index]?.id ?? index,
     estimateSize: () => ESTIMATED_MESSAGE_HEIGHT,
-    paddingStart: EDGE_SPACE,
-    paddingEnd: EDGE_SPACE,
+    paddingStart: START_SPACE,
+    paddingEnd: END_SPACE,
     overscan: 4,
     rangeExtractor: keepMounted(
       rows.findIndex(({ id }) => id === lastPlayedId),
@@ -277,7 +284,7 @@ export const Transcript = ({
                   )}
                   style={{ transform: `translateY(${row.start}px)` }}
                 >
-                  {queue.paused && row.index === steeringEnd ? (
+                  {queue.paused && interruptedAt === null && row.index === steeringEnd ? (
                     <QueuePaused chatId={chat.id} resumable={fullAt === null} />
                   ) : null}
                   <Row
@@ -290,7 +297,8 @@ export const Transcript = ({
                     steering={queued && row.index < steeringEnd}
                     steered={draft?.steeredIds.includes(message.id) ?? false}
                     retryable={needsSetup && message.id === lastId}
-                    continuable={!offersFresh && message.id === fullAt}
+                    continuesFresh={!offersFresh && message.id === fullAt}
+                    interrupted={message.id === interruptedAt}
                     onOpen={onOpen}
                     onEdit={onEdit}
                   />

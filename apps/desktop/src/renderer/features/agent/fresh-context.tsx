@@ -1,9 +1,9 @@
-import { RefreshIcon } from "@hugeicons-pro/core-stroke-rounded";
+import { UnfoldVerticalIcon } from "@hugeicons-pro/core-stroke-rounded";
 import type { FreshContextPart } from "@starlight/client";
 import { Activity } from "./activity.tsx";
 import { ContextMarker } from "./context-marker.tsx";
 
-const LOOK = { icon: RefreshIcon, running: "Starting with fresh context…" };
+const LOOK = { icon: UnfoldVerticalIcon, running: "Starting with fresh context…" };
 
 interface Props {
   readonly id: string;

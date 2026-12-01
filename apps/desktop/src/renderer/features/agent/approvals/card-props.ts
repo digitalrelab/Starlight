@@ -4,7 +4,7 @@ import type { SubagentId } from "#renderer/features/agent/subagents/subagents.ts
 type Action = Approval["action"];
 
 export interface RequestProps {
-  readonly requesterId?: SubagentId | undefined;
+  readonly requesterId: SubagentId | undefined;
   readonly others: number;
 }
 
