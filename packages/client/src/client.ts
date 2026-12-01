@@ -193,7 +193,7 @@ export const createClient = (ports: PortSources) => {
                 : null;
             return {
               ...located,
-              entry: source ? { ...entry, fileId: source.fileId } : entry,
+              ...(source && { entry: { ...entry, fileId: source.fileId }, token: source.token }),
               source,
             } satisfies LinkedEntry;
           }).pipe(
