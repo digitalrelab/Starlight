@@ -21,6 +21,7 @@ import { Icon } from "./icon.tsx";
 import { IconButton } from "./icon-button.tsx";
 import { Popover, PopoverContent, PopoverTrigger } from "./popover.tsx";
 import { useHasChanged } from "./use-has-changed.ts";
+import { searchField } from "./search-field.ts";
 import { SegmentedControl, SegmentedControlItem } from "./segmented-control.tsx";
 
 export interface AvatarValue {
@@ -36,9 +37,6 @@ const cell =
   "grid aspect-square place-items-center rounded-md outline-none hover:bg-neutral-subtle-hovered focus-visible:bg-neutral-subtle-hovered data-[active]:bg-neutral-subtle-hovered";
 
 const notice = "absolute inset-0 grid place-items-center text-subtle";
-
-const searchField =
-  "min-w-0 flex-1 bg-transparent text-default outline-none placeholder:text-subtlest [&::-webkit-search-cancel-button]:appearance-none";
 
 interface HeaderProps {
   readonly kind: Kind;
