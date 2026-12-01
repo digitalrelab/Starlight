@@ -90,8 +90,8 @@ export const answerApprovals =
     const step = stepOf(request.params.threadId, request.params.itemId);
     if (!step) return undefined;
     const action = requestedAction(request, edits);
-    if (Option.isNone(workspace)) return Promise.resolve(REFUSED);
-    const { approve, block } = workspace.value;
-    const approval = action ? approve(action, step) : block(step);
-    return Effect.runPromise(approval, { signal }).then((allowed) => (allowed ? ALLOWED : REFUSED));
+    if (!action || Option.isNone(workspace)) return Promise.resolve(REFUSED);
+    return Effect.runPromise(workspace.value.approve(action, step), { signal }).then((allowed) =>
+      allowed ? ALLOWED : REFUSED,
+    );
   };

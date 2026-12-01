@@ -185,11 +185,9 @@ export const openSession = async (
     const directory = directories.get(toolUseID);
     directories.delete(toolUseID);
     const action = actionOf(name, toolInput, directory);
-    if (Option.isNone(workspace)) return REFUSED;
-    const { approve, block } = workspace.value;
+    if (Option.isNone(workspace) || Option.isNone(action)) return REFUSED;
     const step = { id: toolUseID, ...startedBy(agentID) };
-    const approval = Option.isSome(action) ? approve(action.value, step) : block(step);
-    const allowed = await isAllowed(approval, signal);
+    const allowed = await isAllowed(workspace.value.approve(action.value, step), signal);
     return allowed ? { behavior: "allow", updatedInput: toolInput } : REFUSED;
   };
 

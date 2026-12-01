@@ -82,7 +82,7 @@ export class Approvals extends Context.Service<
       action: AgentAction,
       step: StartedStep | null,
     ) => Effect.Effect<boolean>;
-    readonly allowsChanges: (chatId: ChatId, step: StartedStep | null) => Effect.Effect<boolean>;
+    readonly blockIfReadOnly: (chatId: ChatId, step: StartedStep | null) => Effect.Effect<boolean>;
     readonly requestUnprompted: (
       chatId: ChatId,
       command: AgentCommand,
@@ -208,10 +208,10 @@ export class Approvals extends Context.Service<
         return granted;
       });
 
-      const allowsChanges = Effect.fnUntraced(function* (chatId: ChatId, step: StartedStep | null) {
-        const allowed = (yield* SynchronizedRef.get(access)) !== "read";
-        if (!allowed) yield* stepEndings.record(chatId, step, "blocked");
-        return allowed;
+      const blockIfReadOnly = Effect.fnUntraced(function* (chatId: ChatId, step: StartedStep | null) {
+        const blocked = (yield* SynchronizedRef.get(access)) === "read";
+        if (blocked) yield* stepEndings.record(chatId, step, "blocked");
+        return blocked;
       });
 
       const isAsked = ({ asked }: Pending) => asked;
@@ -249,11 +249,11 @@ export class Approvals extends Context.Service<
             Effect.uninterruptible,
           ),
         request: (chatId, action, step) => Effect.map(ask(chatId, action, step), Option.isSome),
-        allowsChanges,
+        blockIfReadOnly,
         requestUnprompted: Effect.fn("Approvals.requestUnprompted")(function* (chatId, command, kind, step) {
           const found = yield* chats.find(chatId);
           if (Option.isNone(found)) return false;
-          const allowed = yield* allowsChanges(chatId, step);
+          const allowed = !(yield* blockIfReadOnly(chatId, step));
           yield* recordRequest(found.value.chat, command, allowed, kind);
           return allowed;
         }),

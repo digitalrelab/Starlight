@@ -59,7 +59,6 @@ export class AgentWorkspaces extends Context.Service<
               ),
             approveSandboxed: (command, step) =>
               untilClosed(approvals.requestUnprompted(chat.id, command, "SandboxedCommand", step)),
-            block: (step) => Effect.as(stepEndings.record(chat.id, step, "blocked"), false),
           });
         }),
       });

@@ -168,7 +168,7 @@ export const makeProcessTools = Effect.gen(function* () {
       (chat, { id }) => Effect.succeed(phrase("Stop", nameOf(chat, id))),
       (chat, { id }, step) =>
         Effect.gen(function* () {
-          if (!(yield* approvals.allowsChanges(chat.id, step))) return yield* refused;
+          if (yield* approvals.blockIfReadOnly(chat.id, step)) return yield* refused;
           yield* find(chat, id);
           yield* Effect.provideService(processes.stop(chat.id, id), CurrentActor, {
             _tag: "Agent",
