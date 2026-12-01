@@ -41,11 +41,11 @@ interface RowProps {
 
 const Row = ({ subagent, open, onOpenChange }: RowProps) => {
   const status = useStatusOf()(subagent);
-  const step = useCurrentStep(subagent.steps);
   const look = STATUS_LOOKS[status];
   const title = reveal(subagent.title);
   const live = status === "running" || status === "waiting";
   const waiting = useHeld(status === "waiting", !live);
+  const step = useHeld(useCurrentStep(subagent.steps), !live);
   const detail = waiting ? STATUS_LOOKS.waiting.label : <SubagentActivity step={step} />;
   const fade = cn(
     "transition-[opacity,display] transition-discrete duration-150 motion-reduce:transition-none",
