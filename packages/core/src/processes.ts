@@ -6,6 +6,7 @@ import type {
   ProcessEnded,
   ProcessEnding,
   ProcessKind,
+  ProcessPage,
 } from "@starlight/contracts";
 import {
   Clock,
@@ -47,7 +48,7 @@ interface NewProcess extends ProcessCommand {
   readonly name: string;
 }
 
-type ProcessDetails = Omit<AgentProcess, "status" | "dismissed">;
+type ProcessDetails = Omit<AgentProcess, "status" | "pages" | "dismissed">;
 
 export interface ProcessSnapshot extends ProcessDetails, Pick<RunningProcess, "output"> {
   readonly status: AgentProcessStatus;
@@ -67,6 +68,7 @@ interface TrackedProcess {
   readonly running: RunningProcess;
   readonly ready: Deferred.Deferred<void>;
   readonly settled: Deferred.Deferred<void>;
+  readonly pathByPort: Map<number, string>;
   status: AgentProcessStatus;
   stoppedBy: Actor["_tag"] | null;
   stopFailed: boolean;
@@ -88,6 +90,14 @@ const unreportedEndingOf = ({ startReported, status }: TrackedProcess): ProcessE
   return status._tag === "Stopped" && status.by === "User" ? { _tag: "Stopped" } : null;
 };
 
+const openPagesOf = ({ status, pathByPort }: TrackedProcess): ReadonlyArray<ProcessPage> => {
+  if (status._tag !== "Running") return [];
+  return status.ports.flatMap((port) => {
+    const path = pathByPort.get(port);
+    return path === undefined ? [] : [{ port, path }];
+  });
+};
+
 export class Processes extends Context.Service<
   Processes,
   {
@@ -98,8 +108,8 @@ export class Processes extends Context.Service<
     readonly request: (
       chatId: ChatId,
       id: string,
-      port: number,
-      path: string,
+      page: ProcessPage,
+      forUser: boolean,
     ) => Effect.Effect<CommandResult, Error>;
     readonly overview: (chatId: ChatId) => ReadonlyArray<AgentProcess>;
     readonly hasRunning: (chatId: ChatId) => boolean;
@@ -232,6 +242,7 @@ export class Processes extends Context.Service<
           running,
           ready: yield* Deferred.make<void>(),
           settled: yield* Deferred.make<void>(),
+          pathByPort: new Map(),
           status: { _tag: "Running", ports: [] },
           stoppedBy: null,
           stopFailed: false,
@@ -280,11 +291,14 @@ export class Processes extends Context.Service<
           const found = lookUp(chatId, id);
           return found && snapshotOf(found);
         },
-        request: Effect.fn("Processes.request")(function* (chatId, id, port, path) {
+        request: Effect.fn("Processes.request")(function* (chatId, id, { port, path }, forUser) {
           const process = lookUp(chatId, id);
           if (process?.status._tag !== "Running")
             return yield* Effect.fail(new Error("This process isn't running."));
           const { failure, stdout, stderr } = yield* servers.request(process.running.pid, port, path);
+          if (forUser && failure === null) process.pathByPort.set(port, path);
+          if (!forUser && process.pathByPort.get(port) === path) process.pathByPort.delete(port);
+          yield* changed(chatId);
           return {
             failure,
             stdout: hideSecretsIn(chatId, stdout),
@@ -292,7 +306,12 @@ export class Processes extends Context.Service<
           };
         }),
         overview: (chatId) =>
-          inChat(chatId).map(({ details, status, dismissed }) => ({ ...details, status, dismissed })),
+          inChat(chatId).map((process) => ({
+            ...process.details,
+            status: process.status,
+            pages: openPagesOf(process),
+            dismissed: process.dismissed,
+          })),
         hasRunning: (chatId) => inChat(chatId).some((process) => !isEnded(process)),
         countRunning: (kind) =>
           [...tracked.values()].filter((process) => process.details.kind === kind && !isEnded(process))

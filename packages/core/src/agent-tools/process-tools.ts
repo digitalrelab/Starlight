@@ -147,9 +147,12 @@ export const makeProcessTools = Effect.gen(function* () {
         path: Schema.String.annotate({ description: "The path to request, like /api/items?page=2." }).check(
           Schema.isPattern(/^\/[!-~]*$/),
         ),
+        forUser: Schema.Boolean.annotate({
+          description: "True if this page is meant for the user's browser, not a desktop or mobile app.",
+        }),
       }),
       (chat, { id }) => Effect.succeed(phrase("Check", nameOf(chat, id))),
-      (chat, { id, path, ...input }, step) =>
+      (chat, { id, path, forUser, ...input }, step) =>
         Effect.gen(function* () {
           const directory = yield* directoryFor(chat);
           yield* processes.refreshPorts;
@@ -160,7 +163,7 @@ export const makeProcessTools = Effect.gen(function* () {
             ? yield* approvals.request(chat.id, action, step)
             : yield* approvals.requestUnprompted(chat.id, action, "ProcessRequest");
           if (!allowed) return yield* refused;
-          return reportOf(yield* processes.request(chat.id, id, port, path));
+          return reportOf(yield* processes.request(chat.id, id, { port, path }, forUser));
         }),
     ),
     tool(

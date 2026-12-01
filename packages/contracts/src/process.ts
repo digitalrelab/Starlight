@@ -37,6 +37,9 @@ export const ProcessOutput = Schema.Struct({
 });
 export type ProcessOutput = typeof ProcessOutput.Type;
 
+export const ProcessPage = Schema.Struct({ port: Schema.Number, path: Schema.String });
+export type ProcessPage = typeof ProcessPage.Type;
+
 export const AgentProcess = Schema.Struct({
   id: Schema.String,
   kind: ProcessKind,
@@ -45,6 +48,7 @@ export const AgentProcess = Schema.Struct({
   directory: Schema.String,
   startedAt: Schema.Number,
   status: AgentProcessStatus,
+  pages: Schema.Array(ProcessPage),
   dismissed: Schema.Boolean,
 });
 export type AgentProcess = typeof AgentProcess.Type;
