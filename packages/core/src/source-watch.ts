@@ -14,17 +14,12 @@ import {
 } from "effect";
 import { keepRunning } from "./keep-running.ts";
 import { resync, type SourceChange, type SourceDriver } from "./ports.ts";
-import { Projects, statIfExists } from "./projects.ts";
+import { contains, Projects, statIfExists } from "./projects.ts";
 
 const PRESENCE_INTERVAL: Duration.Input = "5 seconds";
 
 const hostOf = (driver: SourceDriver, ref: EntryRef, projects: ReadonlyArray<Project>) =>
-  projects
-    .flatMap(({ mounts }) => mounts)
-    .reduce(
-      (host, { root }) => (root.source === ref.source && driver.contains(root.id, host.id) ? root : host),
-      ref,
-    );
+  projects.reduce((host, { folder }) => (contains(driver, folder.ref, host) ? folder.ref : host), ref);
 
 const within =
   (driver: SourceDriver, ref: EntryRef) =>

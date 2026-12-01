@@ -83,7 +83,7 @@ export class Links extends Context.Service<
         const driver = yield* projects.driverFor(document.source);
         const owner = ownerOf(owners, driver, document);
         if (!owner) return undefined;
-        const { entry, read } = yield* files.open(owner.project.id, document);
+        const { entry, read } = yield* files.open(owner.id, document);
         const { source } = document;
         const { key } = entry;
         const version = versionOf(entry);
@@ -107,7 +107,7 @@ export class Links extends Context.Service<
         if (replacements.length === 0) return undefined;
         const content = yield* decoded.encode(replaceDestinations(decoded.text, replacements));
         return store.startWrite({ source, key, version }).pipe(
-          Effect.andThen(files.write(owner.project.id, document, content, version)),
+          Effect.andThen(files.write(owner.id, document, content, version)),
           Effect.as(replacements.length),
           Effect.mapError((error) => ({ name: entry.name, error })),
         );

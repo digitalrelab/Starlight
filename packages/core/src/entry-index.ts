@@ -161,9 +161,9 @@ export class EntryIndex extends Context.Service<
         ).pipe(Effect.asVoid);
 
       return EntryIndex.of({
-        bind: Effect.fn("EntryIndex.bind")(function* ({ mount, driver, directory }, files) {
+        bind: Effect.fn("EntryIndex.bind")(function* ({ project, driver, directory }, files) {
           const ignores = yield* rules.matcher;
-          const trail = driver.trail(mount.root.id, directory.id);
+          const trail = driver.trail(project.folder.ref.id, directory.id);
           const ignoredAt = trail.findIndex(({ name }) => ignores(name));
           const buried = ignoredAt >= 0;
           if (buried) yield* anchor(driver, directory.source, trail.slice(ignoredAt));
