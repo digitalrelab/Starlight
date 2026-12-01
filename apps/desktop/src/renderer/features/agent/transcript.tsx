@@ -24,6 +24,7 @@ import type { OpenedItem } from "#renderer/features/navigation/opened-item.ts";
 import { referenceGroups } from "#renderer/features/references/mention-group.tsx";
 import { referenceLinks } from "#renderer/features/references/reference-link.tsx";
 import { RetrySetupButton } from "#renderer/features/worktrees/retry-setup-button.tsx";
+import { SECOND_MS } from "#renderer/lib/format.ts";
 import { keepMounted } from "#renderer/lib/keep-mounted.ts";
 import { ContinueFreshButton } from "./continue-fresh-button.tsx";
 import { ContinueReplyButton } from "./continue-reply-button.tsx";
@@ -34,6 +35,7 @@ import { generatedImages } from "./generated-image.tsx";
 import { mediaEmbeds } from "./media-embed.tsx";
 import { MessageActions } from "./message-actions.tsx";
 import { hasContent } from "./message-content.ts";
+import { MessageTime, WaitedForUser, WorkedFor } from "./message-times.tsx";
 import { Message } from "./message.tsx";
 import { pageCards } from "./pages/page-card.tsx";
 import { ProcessEnded } from "./processes/process-ended.tsx";
@@ -41,6 +43,8 @@ import { QueuedMessageActions, QueuePaused } from "./queued-message.tsx";
 import { SelectionBar } from "./selection-bar.tsx";
 import { sentImageLinks, SentImages } from "./sent-image.tsx";
 import { SteerStatus } from "./steer-status.tsx";
+import { TimeBreak } from "./time-break.tsx";
+import { isAfterBreak, startOf } from "./time-breaks.ts";
 import type { DraftContent } from "./use-copy-to-draft.ts";
 import { DELETE_FROM_HERE } from "./use-delete-from-here.tsx";
 import { useSelectedRows } from "./use-selected-rows.ts";
@@ -50,6 +54,7 @@ const ESTIMATED_MESSAGE_HEIGHT = 144;
 const START_SPACE = 32;
 const END_SPACE = 64;
 const AT_END_WITHIN_PX = 48;
+const LONG_TURN_MS = 10 * SECOND_MS;
 
 export interface TranscriptHandle {
   readonly scrollToEnd: () => void;
@@ -58,9 +63,14 @@ export interface TranscriptHandle {
 
 type TranscriptMessage = Pick<ChatMessage, "id" | "role" | "parts">;
 
-const spaceAbove = (message: TranscriptMessage, previous: TranscriptMessage | undefined) => {
+const spaceAbove = (
+  message: TranscriptMessage,
+  previous: TranscriptMessage | undefined,
+  followsBreak: boolean,
+) => {
   if (!previous) return null;
-  return message.role === "user" && previous.role === "assistant" ? "pt-chat-turn" : "pt-chat-line";
+  const startsSection = followsBreak || (message.role === "user" && previous.role === "assistant");
+  return startsSection ? "pt-chat-turn" : "pt-chat-line";
 };
 
 interface RowProps {
@@ -68,7 +78,7 @@ interface RowProps {
   readonly projectId: string;
   readonly workingProjectId: string;
   readonly message: TranscriptMessage;
-  readonly turnStart: ChatMessage | null;
+  readonly saved: ChatMessage | undefined;
   readonly actionsDisabled: boolean;
   readonly pending: boolean;
   readonly queued: boolean;
@@ -89,7 +99,7 @@ const Row = memo(
     projectId,
     workingProjectId,
     message,
-    turnStart,
+    saved,
     actionsDisabled,
     pending,
     queued,
@@ -103,10 +113,17 @@ const Row = memo(
     onStartEdit,
     onDeleteFrom,
   }: RowProps) => {
+    const turnStart = saved?.startsTurn ? saved : null;
+    const timing = saved?.turnTiming;
+    const workedFor = timing ? <WorkedFor ms={timing.workedMs} /> : null;
+    const isLongTurn = timing ? timing.workedMs >= LONG_TURN_MS : false;
+    const isFromUser = message.role === "user";
+    const copyable = hasContent(message.parts);
+    const time = saved ? <MessageTime at={saved.createdAt} /> : null;
     const openImage = (image: FileId) => onOpen({ _tag: "Image", image });
     const sent = {
       chatId,
-      images: message.role === "user" ? imagesIn(message.parts) : [],
+      images: isFromUser ? imagesIn(message.parts) : [],
       onOpen: openImage,
     };
     const renderSentImage = sentImageLinks(sent);
@@ -124,11 +141,16 @@ const Row = memo(
           actions={
             queued && !steering ? (
               <QueuedMessageActions chatId={chatId} message={message} onEdit={onEditQueued} />
-            ) : pending || hasContent(message.parts) ? (
+            ) : pending || copyable || timing ? (
               <div className="relative flex">
                 {steering || steered ? <SteerStatus received={steered} /> : null}
+                {isLongTurn ? workedFor : null}
                 <MessageActions>
-                  {queued || pending ? null : <CopyMessageButton chatId={chatId} message={message} />}
+                  {isLongTurn ? null : workedFor}
+                  {isFromUser ? time : null}
+                  {queued || pending || !copyable ? null : (
+                    <CopyMessageButton chatId={chatId} message={message} />
+                  )}
                   {turnStart ? (
                     <EditActions
                       disabled={actionsDisabled}
@@ -137,6 +159,8 @@ const Row = memo(
                       onDelete={() => onDeleteFrom(turnStart)}
                     />
                   ) : null}
+                  {timing && timing.waitedMs >= SECOND_MS ? <WaitedForUser ms={timing.waitedMs} /> : null}
+                  {isFromUser ? null : time}
                 </MessageActions>
               </div>
             ) : null
@@ -308,6 +332,9 @@ export const Transcript = ({
               const pending = message.id === draft?.id;
               const queued = row.index >= sent.length;
               const saved = messages[row.index];
+              const startedAt = (saved ? startOf(saved) : pending ? draft?.startedAt : null) ?? null;
+              const breakAt =
+                startedAt !== null && isAfterBreak(startedAt, messages[row.index - 1]) ? startedAt : null;
               const dimmed = editedId !== null && message.id !== editedId;
               return (
                 <div
@@ -319,10 +346,11 @@ export const Transcript = ({
                   className={cn(
                     "absolute inset-x-0 top-0 flex flex-col gap-chat-block transition-opacity",
                     dimmed && "opacity-50",
-                    spaceAbove(message, rows[row.index - 1]),
+                    spaceAbove(message, rows[row.index - 1], breakAt !== null),
                   )}
                   style={{ transform: `translateY(${row.start}px)` }}
                 >
+                  {breakAt === null ? null : <TimeBreak at={breakAt} />}
                   {queue.paused && interruptedAt === null && row.index === steeringEnd ? (
                     <QueuePaused chatId={chat.id} resumable={fullAt === null} />
                   ) : null}
@@ -331,7 +359,7 @@ export const Transcript = ({
                     projectId={chat.projectId}
                     workingProjectId={chat.workingProjectId ?? chat.projectId}
                     message={message}
-                    turnStart={saved?.startsTurn ? saved : null}
+                    saved={saved}
                     actionsDisabled={actionsDisabled}
                     pending={pending}
                     queued={queued}

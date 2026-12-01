@@ -14,6 +14,7 @@ import {
   ProjectId,
   type RepositoryHead,
   SettledChatStatus,
+  TurnTiming,
 } from "@starlight/contracts";
 import { ChatStore, type StoredChat, type StoredQueuedMessage } from "@starlight/core";
 import { Effect, Layer, Option, Schema } from "effect";
@@ -54,8 +55,10 @@ const MessageRow = Schema.Struct({
   id: Schema.String,
   role: ChatMessage.fields.role,
   parts: Schema.fromJsonString(Parts),
+  started_at: Schema.NullOr(Schema.Number),
   created_at: Schema.Number,
   starts_turn: Schema.BooleanFromBit,
+  turn_timing: Schema.NullOr(Schema.fromJsonString(TurnTiming)),
 });
 
 const QueuedRow = Schema.Struct({
@@ -94,8 +97,10 @@ const toMessage = (row: typeof MessageRow.Type): ChatMessage => ({
   id: row.id,
   role: row.role,
   parts: row.parts,
+  startedAt: row.started_at,
   createdAt: row.created_at,
   startsTurn: row.starts_turn,
+  turnTiming: row.turn_timing,
 });
 
 export const SqliteChatStoreLive = Layer.effect(ChatStore)(
@@ -144,7 +149,7 @@ export const SqliteChatStoreLive = Layer.effect(ChatStore)(
     });
 
     const messageColumns = sql`
-      id, role, parts, created_at,
+      id, role, parts, started_at, created_at, turn_timing,
       EXISTS (SELECT 1 FROM chat_turns WHERE message_id = chat_messages.id) AS starts_turn
     `;
 
@@ -189,12 +194,20 @@ export const SqliteChatStoreLive = Layer.effect(ChatStore)(
       `,
     });
 
-    const save = (chatId: ChatId, { id, role, parts, createdAt }: ChatMessage, unfinished: 0 | 1) =>
+    const save = (
+      chatId: ChatId,
+      { id, role, parts, startedAt, createdAt, turnTiming }: ChatMessage,
+      unfinished: 0 | 1,
+    ) =>
       sql`
-        INSERT INTO chat_messages (id, chat_id, role, parts, created_at, unfinished)
-        VALUES (${id}, ${chatId}, ${role}, ${JSON.stringify(parts)}, ${createdAt}, ${unfinished})
+        INSERT INTO chat_messages (id, chat_id, role, parts, started_at, created_at, turn_timing, unfinished)
+        VALUES (
+          ${id}, ${chatId}, ${role}, ${JSON.stringify(parts)}, ${startedAt}, ${createdAt},
+          ${turnTiming && JSON.stringify(turnTiming)}, ${unfinished}
+        )
         ON CONFLICT (id) DO UPDATE SET
-          parts = excluded.parts, created_at = excluded.created_at, unfinished = excluded.unfinished
+          parts = excluded.parts, created_at = excluded.created_at, turn_timing = excluded.turn_timing,
+          unfinished = excluded.unfinished
         WHERE chat_messages.unfinished = 1 OR excluded.unfinished = 0
       `;
 

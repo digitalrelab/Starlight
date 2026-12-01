@@ -115,6 +115,7 @@ import { planRewind } from "./plan-rewind.ts";
 import { type EndedProcess, Processes } from "./processes.ts";
 import { Projects } from "./projects.ts";
 import { makeRewoundPeriods } from "./rewound-periods.ts";
+import { isWaitingForUser, makeTurnClock, type TurnClock } from "./turn-clock.ts";
 import { type TrackStep, Worktrees } from "./worktrees.ts";
 
 const BATCH_SIZE = 256;
@@ -400,6 +401,7 @@ export class Chats extends Context.Service<
       const steeringIds = new Map<ChatId, Set<string>>();
       const inboxes = new Map<ChatId, Queue.Queue<NewMessage>>();
       const drafts = new Map<ChatId, Draft>();
+      const turnClocks = new Map<ChatId, TurnClock>();
       const processUpdates = new Map<ChatId, Map<string, ProcessEnded>>();
       const automaticReplies = makeAutomaticReplies();
       const heldReplies = new Map<ChatId, ReadonlyArray<ProcessEnded>>();
@@ -433,9 +435,20 @@ export class Chats extends Context.Service<
           id,
           role,
           parts,
+          startedAt: null,
           createdAt,
           startsTurn: false,
+          turnTiming: null,
         }));
+
+      const replyFrom = ({ id, parts, startedAt }: Draft) =>
+        Effect.map(message(id, "assistant", parts), (reply): ChatMessage => ({ ...reply, startedAt }));
+
+      const updateTurnClock = (chatId: ChatId) =>
+        Effect.map(Clock.currentTimeMillis, (now) => {
+          const parts = drafts.get(chatId)?.parts ?? [];
+          turnClocks.get(chatId)?.setWaiting(isWaitingForUser(parts, approvals.pending(chatId)), now);
+        });
 
       const failureOf = (cause: Cause.Cause<unknown>): Ending => {
         const { message, contextFull } = AgentTurnFailed.from(Cause.squash(cause));
@@ -520,10 +533,13 @@ export class Chats extends Context.Service<
         Effect.gen(function* () {
           const draft = drafts.get(chatId);
           if (!draft) return [];
-          const reply = endReply(yield* message(draft.id, "assistant", draft.parts), ending);
+          const ended = endReply(yield* replyFrom(draft), ending);
+          const turnTiming = turnClocks.get(chatId)?.stop(ended.createdAt) ?? null;
+          const reply: ChatMessage = { ...ended, turnTiming };
           const saved = yield* Effect.exit(store.append(chatId, reply, statusAfter(reply)));
           const updates = processUpdates.get(chatId) ?? new Map<string, ProcessEnded>();
           drafts.delete(chatId);
+          turnClocks.delete(chatId);
           inboxes.delete(chatId);
           processUpdates.delete(chatId);
           if (Exit.isSuccess(saved)) {
@@ -547,7 +563,7 @@ export class Chats extends Context.Service<
         const save = Effect.gen(function* () {
           const draft = drafts.get(id);
           if (!draft || draft === saved) return;
-          yield* store.saveUnfinished(id, yield* message(draft.id, "assistant", draft.parts));
+          yield* store.saveUnfinished(id, yield* replyFrom(draft));
           saved = draft;
         }).pipe(Effect.ignoreCause({ log: true }));
         return save.pipe(Effect.repeat(Schedule.spaced(SAVE_INTERVAL)), Effect.ensuring(save));
@@ -559,7 +575,10 @@ export class Chats extends Context.Service<
           if (!current || changes.length === 0) return Effect.void;
           const draft = applyDraftChanges(current, changes);
           drafts.set(chatId, draft);
-          return publish(chatId, { _tag: "DraftChanged", id: draft.id, revision: draft.revision, changes });
+          return Effect.andThen(
+            updateTurnClock(chatId),
+            publish(chatId, { _tag: "DraftChanged", id: draft.id, revision: draft.revision, changes }),
+          );
         });
 
       const startDraft = (chatId: ChatId, empty: Draft, change: DraftChange) =>
@@ -579,7 +598,7 @@ export class Chats extends Context.Service<
         const draft = drafts.get(chatId);
         if (!received || !draft) return;
         const carried = draft.parts.filter(carriesOver);
-        const reply = endReply(continueBelow(yield* message(draft.id, "assistant", draft.parts)), null);
+        const reply = endReply(continueBelow(yield* replyFrom(draft)), null);
         const prompt = yield* message(messageId, "user", received.parts);
         const splits = reply.parts.length > 0;
         const messages = splits ? [reply, prompt] : [prompt];
@@ -587,7 +606,9 @@ export class Chats extends Context.Service<
         dropSteer(chatId, messageId);
         automaticReplies.reset(chatId);
         const next: Draft = {
-          ...(splits ? { id: yield* ids.next, revision: 0, parts: carried } : draft),
+          ...(splits
+            ? { id: yield* ids.next, revision: 0, startedAt: prompt.createdAt, parts: carried }
+            : draft),
           steeredIds: [...draft.steeredIds, messageId],
         };
         drafts.set(chatId, next);
@@ -728,7 +749,7 @@ export class Chats extends Context.Service<
         const history = Effect.gen(function* () {
           const saved = yield* store.messages(id);
           const draft = drafts.get(id);
-          return draft ? [...saved, yield* message(draft.id, "assistant", draft.parts)] : saved;
+          return draft ? [...saved, yield* replyFrom(draft)] : saved;
         });
         const received = new Set<string>();
         return Effect.gen(function* () {
@@ -863,15 +884,18 @@ export class Chats extends Context.Service<
       ) {
         const chatId = stored.chat.id;
         const queued = steeringIds.has(chatId) ? yield* store.queue(chatId) : [];
-        const draft: Draft = { id: yield* ids.next, revision: 0, parts: [], steeredIds: [] };
+        const startedAt = yield* Clock.currentTimeMillis;
+        const draft: Draft = { id: yield* ids.next, revision: 0, startedAt, parts: [], steeredIds: [] };
         const turnId = yield* ids.next;
         drafts.set(chatId, draft);
+        turnClocks.set(chatId, makeTurnClock(startedAt));
         const messages = yield* saveUnsaved(chatId).pipe(
           Effect.andThen(store.startTurn(chatId, turnId, prompt)),
           Effect.andThen(begin(draft)),
           Effect.tap(listChanged),
           Effect.onError(() => {
             drafts.delete(chatId);
+            turnClocks.delete(chatId);
             return listChanged;
           }),
         );
@@ -1275,6 +1299,7 @@ export class Chats extends Context.Service<
               found,
               Effect.fnUntraced(function* ({ chat: { id } }) {
                 drafts.delete(id);
+                turnClocks.delete(id);
                 unsaved.delete(id);
                 heldReplies.delete(id);
                 rewoundPeriods.reset(id);
@@ -1315,6 +1340,7 @@ export class Chats extends Context.Service<
       yield* approvals.changes.pipe(
         Stream.runForEach(
           Effect.fnUntraced(function* (id) {
+            yield* updateTurnClock(id);
             if (yield* declineForSteer(id)) return;
             yield* publish(id, { _tag: "ApprovalsChanged", approvals: approvals.pending(id) });
             yield* listChanged;
