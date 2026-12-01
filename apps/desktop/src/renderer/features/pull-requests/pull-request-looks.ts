@@ -13,17 +13,16 @@ export const STATE_LOOKS = {
   closed: { icon: GitPullRequestClosedIcon, iconLabel: "Closed pull request", color: "text-danger" },
 };
 
-const PROBLEM_LOOKS = {
+interface NoticeLook {
+  readonly text: string;
+  readonly shortText?: string;
+  readonly color: string;
+}
+
+export const NOTICE_LOOKS: Readonly<Record<NonNullable<ShownPullRequest["notice"]>, NoticeLook>> = {
   conflict: { text: "Merge conflict", color: "text-danger" },
   checksFailed: { text: "Checks failed", color: "text-danger" },
   changesRequested: { text: "Changes requested", color: "text-danger" },
-};
-
-export const NOTICE_LOOKS = {
-  ...PROBLEM_LOOKS,
-  ready: { text: "Ready to merge", color: "text-success" },
+  ready: { text: "Ready to merge", shortText: "Ready", color: "text-success" },
   merging: { text: "Merging", color: "shimmer-text" },
 };
-
-export const problemWith = ({ notice }: ShownPullRequest) =>
-  notice && notice in PROBLEM_LOOKS ? NOTICE_LOOKS[notice].text : undefined;

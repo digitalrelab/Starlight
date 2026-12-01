@@ -1,6 +1,7 @@
 import { Schema, Struct } from "effect";
 import { ChatId } from "./chat.ts";
 import { ObjectId } from "./comparison.ts";
+import { LineTotals } from "./diff.ts";
 import { EntryRef } from "./ids.ts";
 
 export const PullRequestState = Schema.Literals(["draft", "open", "merged", "closed"]);
@@ -43,6 +44,14 @@ export const ChatPullRequest = Schema.Struct({
 });
 export type ChatPullRequest = typeof ChatPullRequest.Type;
 
+export const PullRequestDetails = Schema.Struct({
+  ...Struct.pick(PullRequest.fields, ["target", "head"]),
+  lineTotals: LineTotals,
+  commits: Schema.Array(Schema.String),
+  partial: Schema.Boolean,
+});
+export type PullRequestDetails = typeof PullRequestDetails.Type;
+
 export const MergeRequest = Schema.Struct({
   chatId: ChatId,
   ...Struct.pick(PullRequest.fields, ["number", "target", "head"]),
@@ -55,6 +64,15 @@ export class MergeFailed extends Schema.TaggedError<MergeFailed>()("MergeFailed"
 }) {
   override get message() {
     return this.reason;
+  }
+}
+
+export class PullRequestDetailsUnavailable extends Schema.TaggedError<PullRequestDetailsUnavailable>()(
+  "PullRequestDetailsUnavailable",
+  {},
+) {
+  override get message() {
+    return "Starlight couldn’t load this pull request’s commits.";
   }
 }
 

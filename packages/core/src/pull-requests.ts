@@ -12,6 +12,8 @@ import {
   NOTICES_BY_URGENCY,
   type ProjectId,
   type PullRequest,
+  type PullRequestDetails,
+  PullRequestDetailsUnavailable,
   type PullRequestsUnavailable,
 } from "@starlight/contracts";
 import { Array as Arr, Context, Duration, Effect, Layer, Option, Stream } from "effect";
@@ -64,6 +66,10 @@ export class PullRequests extends Context.Service<
     readonly list: (
       projectId: ProjectId,
     ) => Effect.Effect<ReadonlyArray<ChatPullRequest>, PullRequestsUnavailable>;
+    readonly details: (
+      chatId: ChatId,
+      number: number,
+    ) => Effect.Effect<PullRequestDetails, PullRequestDetailsUnavailable>;
     readonly merge: (request: MergeRequest) => Effect.Effect<void, MergeFailed, CurrentActor>;
     readonly changes: Stream.Stream<void>;
   }
@@ -152,6 +158,11 @@ export class PullRequests extends Context.Service<
       const findChat = (chatId: ChatId) =>
         Effect.map(chats.list, (all) => all.find(({ id }) => id === chatId));
 
+      const findOwner = Effect.fnUntraced(function* (chatId: ChatId) {
+        const chat = yield* findChat(chatId);
+        return chat ? (yield* branchesOf(chat))[0] : undefined;
+      });
+
       const openForMerge = (ref: EntryRef) =>
         Effect.flatMap(
           repositories.open(ref),
@@ -200,10 +211,19 @@ export class PullRequests extends Context.Service<
           const listed = yield* Effect.forEach(byRepository.values(), listIn);
           return listed.flat();
         }),
+        details: Effect.fn("PullRequests.details")(
+          function* (chatId, number) {
+            const owner = yield* findOwner(chatId);
+            const opened = owner ? yield* repositories.open(owner.repository) : Option.none();
+            if (Option.isNone(opened)) return yield* new PullRequestDetailsUnavailable();
+            const { driver, repository, allowed } = opened.value;
+            return yield* host.details(yield* driver.remoteUrl(repository, allowed), number);
+          },
+          Effect.mapError(() => new PullRequestDetailsUnavailable()),
+        ),
         merge: Effect.fn("PullRequests.merge")(function* (request) {
           const { chatId, number, head, method } = request;
-          const chat = yield* findChat(chatId);
-          const [owner] = chat ? yield* branchesOf(chat) : [];
+          const owner = yield* findOwner(chatId);
           if (!owner) return yield* new MergeFailed({ reason: NOT_READY });
           const find = Effect.map(listIn([owner]), (listed) => listed.find((each) => each.number === number));
           const remoteUrl = yield* checkMerge(owner, request, find);

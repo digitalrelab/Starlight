@@ -75,6 +75,8 @@ import type {
   MergeFailed,
   MergeRequest,
   PullRequest,
+  PullRequestDetails,
+  PullRequestDetailsUnavailable,
   PullRequestMerged,
   PullRequestNotice,
   PullRequestsUnavailable,
@@ -303,6 +305,10 @@ export class PullRequestHost extends Context.Service<
       remoteUrl: string,
       branches: ReadonlyArray<string>,
     ) => Effect.Effect<ReadonlyArray<FoundPullRequest>, PullRequestsUnavailable>;
+    readonly details: (
+      remoteUrl: string,
+      number: number,
+    ) => Effect.Effect<PullRequestDetails, PullRequestDetailsUnavailable>;
     readonly merge: (
       remoteUrl: string,
       request: Pick<MergeRequest, "number" | "head" | "method">,

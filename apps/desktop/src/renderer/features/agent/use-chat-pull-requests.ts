@@ -18,11 +18,15 @@ export const useChatPullRequests = ({ id, projectId, workingProjectId }: Chat) =
   const ready = found.find(({ notice }) => notice === "ready");
   const committed = useIsCommitted(workingProjectId ?? projectId, ready?.folder ?? null);
   const mergingNumbers = useMergingPullRequestNumbers(projectId, id);
-  const canMerge = committed && !midReply;
+  const uncommitted = committed === false ? "uncommitted" : null;
+  const hold = midReply ? "replying" : uncommitted;
+  const canMerge = committed === true && !midReply;
   const own = found.map((each): ShownPullRequest => {
     if (isOpenPullRequest(each) && mergingNumbers.includes(each.number))
-      return { ...each, notice: "merging" };
-    return each.notice === "ready" && !canMerge ? { ...each, notice: null, merge: null } : each;
+      return { ...each, notice: "merging", hold: null };
+    return each.notice === "ready" && !canMerge
+      ? { ...each, notice: null, merge: null, hold }
+      : { ...each, hold: null };
   });
   const current = head?._tag === "Branch" ? own.find(({ branch }) => branch === head.name) : undefined;
   return { current, others: own.filter((each) => each !== current && isOpenPullRequest(each)) };
