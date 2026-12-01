@@ -117,13 +117,13 @@ class Chip<Content> extends WidgetType {
 }
 
 const placedIn = (
-  view: EditorView,
+  state: EditorState,
+  ranges: ReadonlyArray<Pick<SelectionRange, "from" | "to">>,
   recognizes: (url: string) => boolean,
   groupLinks: GroupLinks | undefined,
 ): ReadonlyArray<Placed> => {
-  const { state } = view;
   const placed: Array<PlacedLink> = [];
-  for (const { from, to } of view.visibleRanges) {
+  for (const { from, to } of ranges) {
     syntaxTree(state).iterate({
       from: groupLinks ? state.doc.lineAt(from).from : from,
       to: groupLinks ? state.doc.lineAt(to).to : to,
@@ -224,7 +224,7 @@ export const mentionChips = (
     decorations: DecorationSet;
 
     constructor(readonly view: EditorView) {
-      this.placed = placedIn(view, recognizes, groupLinks);
+      this.placed = placedIn(view.state, view.visibleRanges, recognizes, groupLinks);
       this.decorations = decorationsOf(view.state.selection, this.placed, chipOf);
       view.contentDOM.addEventListener("mousedown", this.press, true);
       view.contentDOM.addEventListener("click", this.click, true);
@@ -235,7 +235,7 @@ export const mentionChips = (
         update.docChanged ||
         update.viewportChanged ||
         syntaxTree(update.state) !== syntaxTree(update.startState);
-      if (scan) this.placed = placedIn(update.view, recognizes, groupLinks);
+      if (scan) this.placed = placedIn(update.state, update.view.visibleRanges, recognizes, groupLinks);
       if (scan || update.selectionSet)
         this.decorations = decorationsOf(update.state.selection, this.placed, chipOf);
     }
@@ -275,8 +275,13 @@ export const mentionChips = (
       EditorView.atomicRanges.of((view) => view.plugin(self)?.decorations ?? Decoration.none),
   });
 
-  const chipSpanning = (view: EditorView, { from, to }: SelectionRange) =>
-    view.plugin(plugin)?.placed.find((each) => each.from === from && each.to === to);
+  const chipSpanning = (state: EditorState, range: SelectionRange) => {
+    const { from, to } = range;
+    if (to > state.doc.lineAt(from).to) return undefined;
+    return placedIn(state, [range], recognizes, groupLinks).find(
+      (each) => each.from === from && each.to === to,
+    );
+  };
 
   const selectCrossed =
     (forwardIn: Direction): Command =>
@@ -285,13 +290,13 @@ export const mentionChips = (
       if (!main.empty) return false;
       const forward = view.textDirectionAt(main.head) === forwardIn;
       const crossed = EditorSelection.range(main.head, view.moveByChar(main, forward).head);
-      if (!chipSpanning(view, crossed)) return false;
+      if (!chipSpanning(view.state, crossed)) return false;
       view.dispatch({ selection: crossed, scrollIntoView: true, userEvent: "select" });
       return true;
     };
 
-  const selectedLink = (view: EditorView) => {
-    const placed = chipSpanning(view, view.state.selection.main);
+  const selectedLink = ({ state }: EditorView) => {
+    const placed = chipSpanning(state, state.selection.main);
     return placed && soleLink(placed);
   };
 
