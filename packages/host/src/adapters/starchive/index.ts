@@ -1,34 +1,16 @@
 import { createHash, randomBytes } from "node:crypto";
-import { SetupFailed, type StarchiveEnvironment, type StarchiveStatus } from "@starlight/contracts";
+import { SetupFailed, type StarchiveEnvironment } from "@starlight/contracts";
 import { Starchive } from "@starlight/core";
-import { Effect, Layer, Option, PubSub, Redacted, Semaphore } from "effect";
+import { Effect, Layer, Option, Redacted, Semaphore } from "effect";
+import { makeCancellation } from "#adapters/cancellation.ts";
 import { Desktop } from "#adapters/desktop.ts";
 import { attempt } from "#adapters/error.ts";
 import { type Login, LoginEnded, makeApi } from "./api.ts";
 import { listenForCallback } from "./callback.ts";
 import { environments } from "./environments.ts";
+import { ENDED, SIGNED_OUT, UNREACHABLE, UNREADABLE } from "./statuses.ts";
 
 const SIGN_IN_TIMEOUT = "5 minutes";
-
-const SIGNED_OUT: StarchiveStatus = { _tag: "SignedOut" };
-
-const ENDED: StarchiveStatus = {
-  _tag: "Failed",
-  message: "Your Starchive session ended.",
-  canSignIn: true,
-};
-
-const UNREADABLE: StarchiveStatus = {
-  _tag: "Failed",
-  message: "Couldn’t read your saved Starchive login.",
-  canSignIn: true,
-};
-
-const UNREACHABLE: StarchiveStatus = {
-  _tag: "Failed",
-  message: "Couldn’t check your Starchive account.",
-  canSignIn: false,
-};
 
 const randomToken = () => randomBytes(32).toString("base64url");
 
@@ -41,8 +23,8 @@ export const StarchiveLive = (environment: StarchiveEnvironment) =>
       const desktop = yield* Desktop;
       const api = makeApi(environments[environment]);
       const lock = yield* Semaphore.make(1);
-      const cancellations = yield* PubSub.unbounded<void>();
-      const cancelled = Effect.scoped(Effect.flatMap(PubSub.subscribe(cancellations), PubSub.take));
+      const { cancelled, cancel } = yield* makeCancellation;
+      const exclusively = <A, E>(task: Effect.Effect<A, E>) => Effect.uninterruptible(lock.withPermit(task));
       let current: Option.Option<Login> | undefined;
 
       const load = Effect.gen(function* () {
@@ -99,38 +81,39 @@ export const StarchiveLive = (environment: StarchiveEnvironment) =>
         return { code, verifier, redirectUri };
       }).pipe(Effect.scoped);
 
-      const timedOut = Effect.andThen(
-        Effect.sleep(SIGN_IN_TIMEOUT),
-        Effect.fail(new SetupFailed({ reason: "Sign-in timed out. Try again." })),
-      );
-
       const signIn = authorize.pipe(
         Effect.flatMap((grant) =>
-          attempt(() => api.exchange(grant)).pipe(
-            Effect.flatMap(keep),
-            (saving) => lock.withPermit(saving),
-            Effect.uninterruptible,
+          exclusively(
+            Effect.flatMap(
+              attempt(() => api.exchange(grant)),
+              keep,
+            ),
           ),
         ),
         Effect.catch(failWith("Sign-in didn’t finish. Try again.")),
+        Effect.raceFirst(cancelled),
+        Effect.timeoutOrElse({
+          duration: SIGN_IN_TIMEOUT,
+          orElse: () => Effect.fail(new SetupFailed({ reason: "Sign-in timed out. Try again." })),
+        }),
       );
 
       const signOut = Effect.gen(function* () {
         const login = yield* load;
-        if (Option.isSome(login)) yield* attempt(() => api.revoke(login.value));
+        if (Option.isSome(login)) {
+          yield* attempt(() => api.revoke(login.value)).pipe(
+            Effect.catch(failWith("Check your connection and try again.")),
+          );
+        }
         yield* desktop.deleteLogin;
         current = Option.none();
-      }).pipe(
-        Effect.catch(failWith("Check your connection and try again.")),
-        (leaving) => lock.withPermit(leaving),
-        Effect.uninterruptible,
-      );
+      }).pipe(Effect.catchTag("DesktopFailed", failWith("Couldn’t access your saved login. Try again.")));
 
       return {
         status: lock.withPermit(Effect.catch(check, (status) => Effect.succeed(status))),
-        signIn: Effect.raceFirst(signIn, Effect.raceFirst(cancelled, timedOut)),
-        cancelSignIn: Effect.asVoid(PubSub.publish(cancellations, undefined)),
-        signOut,
+        signIn,
+        cancelSignIn: cancel,
+        signOut: exclusively(signOut),
       };
     }),
   );

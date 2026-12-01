@@ -1,7 +1,10 @@
 import { existsSync } from "node:fs";
-import { readFile, rename, rm, writeFile } from "node:fs/promises";
+import { readFile, rm } from "node:fs/promises";
 import { safeStorage } from "electron";
 import { appData } from "./app-data.ts";
+import { replaceFile } from "./replace-file.ts";
+
+const OWNER_ONLY = 0o600;
 
 export const readLogin = async () => {
   const { login } = appData();
@@ -13,11 +16,8 @@ export const readLogin = async () => {
 export const deleteLogin = () => rm(appData().login, { force: true });
 
 export const saveLogin = async (value: string) => {
-  const { login } = appData();
-  const temporary = `${login}.new`;
   try {
-    await writeFile(temporary, await safeStorage.encryptStringAsync(value), { mode: 0o600 });
-    await rename(temporary, login);
+    await replaceFile(appData().login, await safeStorage.encryptStringAsync(value), OWNER_ONLY);
   } catch (error) {
     await deleteLogin();
     throw error;

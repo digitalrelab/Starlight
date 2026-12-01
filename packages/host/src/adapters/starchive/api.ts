@@ -1,16 +1,11 @@
 import type { StarchiveStatus } from "@starlight/contracts";
 import { Schema } from "effect";
 import type { Endpoints } from "./environments.ts";
+import { DEACTIVATED } from "./statuses.ts";
 
 const REQUEST_TIMEOUT_MS = 10_000;
 const SCOPES = "profile email offline_access";
 const UNAUTHORIZED = 401;
-
-const DEACTIVATED: StarchiveStatus = {
-  _tag: "Failed",
-  message: "Your Starchive account is deactivated.",
-  canSignIn: true,
-};
 
 const decodeTokens = Schema.decodeUnknownPromise(
   Schema.Struct({ access_token: Schema.String, refresh_token: Schema.optionalKey(Schema.String) }),
@@ -38,6 +33,8 @@ interface Authorization {
 
 export class LoginEnded extends Error {}
 
+const readError = (response: Response): Promise<unknown> => response.json().catch(() => null);
+
 const unexpected = ({ url, status }: Response) =>
   new Error(`${new URL(url).pathname} returned HTTP ${status}`);
 
@@ -52,7 +49,7 @@ export const makeApi = ({ clerk, clientId, accounts }: Endpoints) => {
   const requestTokens = async (fields: Readonly<Record<string, string>>) => {
     const response = await post("/oauth/token", fields);
     if (response.ok) return decodeTokens(await response.json());
-    throw isInvalidGrant(await response.json()) ? new LoginEnded() : unexpected(response);
+    throw isInvalidGrant(await readError(response)) ? new LoginEnded() : unexpected(response);
   };
 
   const revokeToken = async (token: string) => {
@@ -100,7 +97,7 @@ export const makeApi = ({ clerk, clientId, accounts }: Endpoints) => {
       });
       if (response.status === UNAUTHORIZED) return null;
       if (response.ok) return { _tag: "Ready", account: (await decodeProfile(await response.json())).email };
-      if (isDeactivated(await response.json())) return DEACTIVATED;
+      if (isDeactivated(await readError(response))) return DEACTIVATED;
       throw unexpected(response);
     },
   };

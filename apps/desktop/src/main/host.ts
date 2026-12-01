@@ -11,6 +11,7 @@ import { app, MessageChannelMain, type MessagePortMain, utilityProcess } from "e
 import { appData } from "./app-data.ts";
 import { connectLifecycle } from "./lifecycle.ts";
 
+const STARCHIVE_ENVIRONMENT: StarchiveEnvironment = app.isPackaged ? "production" : "staging";
 const MIN_UPTIME_MS = 5_000;
 const SHUTDOWN_TIMEOUT_MS = 15_000;
 const EXIT_TIMEOUT_MS = 2_000;
@@ -28,9 +29,7 @@ const fork = (env: Readonly<Record<string, string>>) => {
       STARLIGHT_CHAT_FILES_PATH: chatFiles,
       STARLIGHT_LOGS_PATH: logs,
       STARLIGHT_WORKTREES_PATH: worktrees,
-      STARLIGHT_STARCHIVE_ENVIRONMENT: (app.isPackaged
-        ? "production"
-        : "staging") satisfies StarchiveEnvironment,
+      STARLIGHT_STARCHIVE_ENVIRONMENT: STARCHIVE_ENVIRONMENT,
     },
   });
 };
