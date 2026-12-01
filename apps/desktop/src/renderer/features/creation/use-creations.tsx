@@ -1,9 +1,10 @@
 import { FolderAddIcon, MessageAdd01Icon } from "@hugeicons-pro/core-stroke-rounded";
 import type { IconProps } from "@starlight/ui";
 import { useQuery } from "@tanstack/react-query";
-import { useNavigate } from "@tanstack/react-router";
+import { useNavigate, useRouter } from "@tanstack/react-router";
 import { useOpenNewChat } from "#renderer/features/agent/use-open-new-chat.ts";
 import { folderNameOf } from "#renderer/features/navigation/folder-names.ts";
+import { newChatLink } from "#renderer/features/navigation/chat-links.ts";
 import { directoryLink } from "#renderer/features/navigation/entry-links.ts";
 import { BLUEPRINTS } from "#renderer/features/browser/naming/blueprints.ts";
 import { useNewEntry } from "#renderer/features/browser/naming/new-entry.tsx";
@@ -21,6 +22,7 @@ export interface Creation {
   readonly label: string;
   readonly icon: IconProps["icon"];
   readonly detail?: string | undefined;
+  readonly prepare?: (() => unknown) | undefined;
   readonly create: (name: string) => void;
 }
 
@@ -40,6 +42,7 @@ const tracked = (creation: Creation): Creation => ({
 export const useCreations = (shown: boolean): ReadonlyArray<Creation> => {
   const { queries } = useStarlight();
   const navigate = useNavigate();
+  const router = useRouter();
   const project = useCurrentProject();
   const chatProject = useCurrentOrLatestProject();
   const directory = useNewFileDirectory(project);
@@ -59,6 +62,7 @@ export const useCreations = (shown: boolean): ReadonlyArray<Creation> => {
           label: blueprint.label,
           icon: blueprint.icon,
           detail: folder && folderNameOf(project, folder),
+          prepare: blueprint.prepare,
           create: (name) =>
             void newEntry({
               projectId: project.id,
@@ -77,6 +81,7 @@ export const useCreations = (shown: boolean): ReadonlyArray<Creation> => {
           label: "Chat",
           icon: MessageAdd01Icon,
           detail: chatProject.name,
+          prepare: () => router.preloadRoute(newChatLink(chatProject.id)),
           create: (name) => openNewChat(chatProject.id, name),
         },
       ]

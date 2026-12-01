@@ -8,11 +8,13 @@ import { useStarlight } from "#renderer/lib/context.ts";
 
 export const Route = createFileRoute("/_app/p/$projectId/agent")({
   validateSearch: parseNewChatSearch,
-  loader: ({ context: { queryClient, queries }, params }) =>
-    Promise.all([
-      queryClient.ensureQueryData(queries.project(params.projectId)),
+  loader: ({ context: { queryClient, queries }, params: { projectId } }) => {
+    void queryClient.prefetchQuery(queries.worktreeOptions(projectId));
+    return Promise.all([
+      queryClient.ensureQueryData(queries.project(projectId)),
       queryClient.ensureQueryData(queries.agentProviders()),
-    ]),
+    ]);
+  },
   component: Agent,
 });
 
