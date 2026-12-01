@@ -1,3 +1,4 @@
+import type { Project } from "@starlight/client";
 import { useMutation } from "@tanstack/react-query";
 import { useNavigate } from "@tanstack/react-router";
 import { useState } from "react";
@@ -8,13 +9,15 @@ import { useCopyChoice } from "#renderer/features/worktrees/use-copy-choice.ts";
 import { useStarlight } from "#renderer/lib/context.ts";
 import { clearSentStartPick, draftStartPick, useNewChatDraft } from "./chat-drafts.ts";
 import { ModelComposer } from "./model-composer.tsx";
+import { ProjectPicker } from "./project-picker.tsx";
 
 interface Props {
-  readonly projectId: string;
+  readonly project: Project;
   readonly draftId: string | undefined;
 }
 
-export const NewChat = ({ projectId, draftId }: Props) => {
+export const NewChat = ({ project, draftId }: Props) => {
+  const projectId = project.id;
   const navigate = useNavigate();
   const { mutations } = useStarlight();
   const start = useMutation(mutations.startChat());
@@ -23,20 +26,29 @@ export const NewChat = ({ projectId, draftId }: Props) => {
   const choice = useCopyChoice(projectId, draftStartPick(id));
 
   return (
-    <div className="relative flex flex-col gap-2">
-      <ModelComposer
-        projectId={projectId}
-        draft={draft}
-        placeholder="Ask Starlight…"
-        actions={<CopyPicker choice={choice} />}
-        onSubmit={async (prompt, model) => {
-          const base = await choice.resolveBase();
-          const chat = await start.mutateAsync({ projectId, prompt, model, base });
-          await navigate(chatLink(chat));
-          clearSentStartPick(draft);
-        }}
-      />
-      <CopyNotice choice={choice} />
+    <div className="flex flex-col gap-6">
+      <div className="flex flex-col items-center gap-1.5">
+        <ProjectPicker project={project} draft={draft} />
+        <h1 className="text-center text-2xl font-medium text-balance text-default">
+          What do you want to work on?
+        </h1>
+      </div>
+      <div className="relative flex flex-col gap-2">
+        <ModelComposer
+          projectId={projectId}
+          draft={draft}
+          placeholder="Ask Starlight…"
+          noticeSide="bottom"
+          actions={<CopyPicker choice={choice} />}
+          onSubmit={async (prompt, model) => {
+            const base = await choice.resolveBase();
+            const chat = await start.mutateAsync({ projectId, prompt, model, base });
+            await navigate(chatLink(chat));
+            clearSentStartPick(draft);
+          }}
+        />
+        <CopyNotice choice={choice} />
+      </div>
     </div>
   );
 };
