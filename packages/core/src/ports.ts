@@ -744,8 +744,10 @@ export type AgentTurnEvent =
   | { readonly _tag: "TextAppended"; readonly text: string }
   | { readonly _tag: "ThinkingStarted" }
   | { readonly _tag: "ThinkingAppended"; readonly text: string }
+  | { readonly _tag: "ThinkingFinished" }
   | (StartedStep & { readonly _tag: "ToolStarted"; readonly name: string; readonly input: unknown })
   | (StartedStep & { readonly _tag: "ActionStarted"; readonly action: AgentAction })
+  | { readonly _tag: "ToolRunning"; readonly id: string }
   | {
       readonly _tag: "ToolFinished";
       readonly id: string;

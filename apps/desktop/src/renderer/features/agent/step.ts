@@ -5,10 +5,9 @@ import {
   PencilEdit01Icon,
   Search01Icon,
 } from "@hugeicons-pro/core-stroke-rounded";
-import type { MessagePart } from "@starlight/client";
+import type { MessagePart, ToolPart } from "@starlight/client";
 
 export type Step = Extract<MessagePart, { readonly _tag: "Thinking" | "Tool" }>;
-export type ToolStep = Extract<Step, { readonly _tag: "Tool" }>;
 
 const KINDS = {
   Edit: { icon: PencilEdit01Icon, running: "Editing…", noun: "edit" },
@@ -18,9 +17,9 @@ const KINDS = {
   Web: { icon: Globe02Icon, running: "Searching the web…", noun: "web lookup" },
 };
 
-export const kindOf = ({ action = "Read" }: ToolStep) => KINDS[action];
+export const kindOf = ({ action = "Read" }: ToolPart) => KINDS[action];
 
 export const isSetup = (part: MessagePart) => part._tag === "Tool" && part.action === "Setup";
 
-export const isRunning = (part: MessagePart): part is ToolStep & { readonly status: "running" } =>
-  part._tag === "Tool" && part.status === "running";
+export const timedSince = ({ runningSince, tookMs = 0 }: ToolPart) =>
+  runningSince === undefined ? null : runningSince - tookMs;

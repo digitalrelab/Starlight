@@ -7,7 +7,7 @@ import {
   type AgentTurnInput,
   type AgentWorkspace,
 } from "@starlight/core";
-import { Deferred, Effect, Exit, Option, Stream } from "effect";
+import { Deferred, Effect, Exit, Option, Queue, Stream } from "effect";
 import { startedBy } from "#adapters/agent.ts";
 import type { Pool } from "./pool.ts";
 import { turnFailureOf } from "./result.ts";
@@ -102,6 +102,7 @@ const toEvents = (
   if (message.type === "steer_received") {
     return Stream.succeed({ _tag: "MessageReceived", id: message.id });
   }
+  if (message.type === "tool_running") return Stream.succeed({ _tag: "ToolRunning", id: message.id });
   if (message.type === "compaction_measured") {
     const { before, after } = message;
     return Stream.succeed({ _tag: "CompactionMeasured", tokens: { before, after } });
@@ -113,11 +114,14 @@ const toEvents = (
   if (message.type === "assistant") {
     return Stream.fromIterable([
       ...measuredEventsOf(message),
-      ...message.message.content.flatMap((block) =>
-        block.type === "tool_use" && !STEPLESS_TOOLS.includes(block.name)
+      ...message.message.content.flatMap((block): Array<AgentTurnEvent> => {
+        if (block.type === "thinking" && message.parent_tool_use_id === null) {
+          return [{ _tag: "ThinkingFinished" }];
+        }
+        return block.type === "tool_use" && !STEPLESS_TOOLS.includes(block.name)
           ? [startedEventOf(block, message.agent_id, workspace)]
-          : [],
-      ),
+          : [];
+      }),
     ]);
   }
   if (message.type === "user") {
@@ -162,14 +166,20 @@ export const respond = (pool: Pool) => (input: AgentTurnInput) =>
       Effect.gen(function* () {
         const { turnId, prompt, model, toolkit, workspace, nextSteer } = input;
         const replying = yield* Deferred.make<void>();
+        const running = yield* Queue.unbounded<SessionMessage>();
         yield* Deferred.await(replying).pipe(
           Effect.andThen(Effect.forever(Effect.map(nextSteer, claude.steer))),
           Effect.forkScoped,
         );
         return Stream.fromAsyncIterable(
-          claude.turn(turnId, prompt, model, toolkit, workspace),
+          claude.turn(turnId, prompt, model, toolkit, workspace, (id) =>
+            Queue.offerUnsafe(running, { type: "tool_running", id }),
+          ),
           AgentTurnFailed.from,
-        ).pipe(Stream.tap(() => Deferred.succeed(replying, undefined)));
+        ).pipe(
+          Stream.tap(() => Deferred.succeed(replying, undefined)),
+          Stream.merge(Stream.fromQueue(running), { haltStrategy: "left" }),
+        );
       }),
     ),
   );

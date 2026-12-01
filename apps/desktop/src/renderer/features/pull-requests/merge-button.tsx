@@ -7,7 +7,6 @@ import {
   PopoverContent,
   PopoverTrigger,
   Select,
-  Spinner,
 } from "@starlight/ui";
 import { type RefObject, useId, useRef, useState } from "react";
 
@@ -78,7 +77,7 @@ export const MergeButton = ({ pullRequest, methods, merging, popup, row, onMerge
         aria-label={merging ? `Merging #${number}` : `Merge #${number}`}
         className={ROW_BUTTON}
       >
-        {merging ? <Spinner size={16} /> : "Merge"}
+        {merging ? <span className="shimmer-text">Merging</span> : "Merge"}
       </PopoverTrigger>
       <PopoverContent
         align="end"

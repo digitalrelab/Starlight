@@ -32,6 +32,7 @@ import { CopyMessageButton } from "./copy-message-button.tsx";
 import { EditActions } from "./edit-actions.tsx";
 import { EditedFiles } from "./edited-files.tsx";
 import { generatedImages } from "./generated-image.tsx";
+import { isLong } from "./long-duration.ts";
 import { mediaEmbeds } from "./media-embed.tsx";
 import { MessageActions } from "./message-actions.tsx";
 import { hasContent } from "./message-content.ts";
@@ -53,7 +54,6 @@ const ESTIMATED_MESSAGE_HEIGHT = 144;
 const START_SPACE = 32;
 const END_SPACE = 64;
 const AT_END_WITHIN_PX = 48;
-const LONG_TURN_MS = 10 * SECOND_MS;
 
 export interface TranscriptHandle {
   readonly scrollToEnd: () => void;
@@ -115,7 +115,7 @@ const Row = memo(
     const turnStart = saved?.startsTurn ? saved : null;
     const timing = saved?.turnTiming;
     const workedFor = timing ? <WorkedFor ms={timing.workedMs} /> : null;
-    const isLongTurn = timing ? timing.workedMs >= LONG_TURN_MS : false;
+    const isLongTurn = timing ? isLong(timing.workedMs) : false;
     const isFromUser = message.role === "user";
     const copyable = hasContent(message.parts);
     const time = saved ? <MessageTime at={saved.createdAt} /> : null;

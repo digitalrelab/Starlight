@@ -31,6 +31,7 @@ import { PendingApprovals } from "./pending-approvals.ts";
 import { ChatSubagents } from "./subagents/chat-subagents.ts";
 import { SubagentsDot } from "./subagents/subagents-card.tsx";
 import { useShownSubagents } from "./subagents/use-shown-subagents.ts";
+import { ThinkingSince } from "./thinking-since.ts";
 import { Transcript, type TranscriptHandle } from "./transcript.tsx";
 import { useChatPanel } from "./use-chat-panel.tsx";
 import { useCompactOffer } from "./use-compact-offer.ts";
@@ -84,76 +85,78 @@ export const ChatView = ({ chatId }: Props) => {
         <ChatTitle chat={detail.chat} />
       </PageHeader>
       <PendingApprovals value={detail.approvals}>
-        <ChatSubagents value={{ subagents, renderLink, viewport }}>
-          <ChatLayout
-            panel={panel}
-            panelSettled={isFetchedAfterMount && !isRepositoryFetching}
-            panelDot={<SubagentsDot />}
-            onScroll={(distance) => transcript.current?.scrollBy(distance)}
-          >
-            {(insetClassName) => (
-              <Transcript
-                chat={detail.chat}
-                messages={detail.messages}
-                draft={detail.draft}
-                queue={detail.queue}
-                editedId={edited?.id ?? null}
-                actionsDisabled={edit.starting || edited !== undefined}
-                fullAt={fullAt}
-                offersFresh={offersFresh}
-                interruptedAt={interruptedAt}
-                insetClassName={insetClassName}
-                footer={
-                  <div className="chat-column pb-6">
-                    <div className="relative">
-                      <ChatTray
-                        chatId={chatId}
-                        approvals={detail.approvals}
-                        processes={detail.processes}
-                        offer={offer}
-                        onDismissOffer={offersFresh ? () => setDismissedAt(fullAt) : compaction.dismiss}
-                      />
-                      {edited ? (
-                        <EditComposer
-                          ref={composer}
-                          chat={detail.chat}
-                          message={edited}
+        <ThinkingSince value={detail.draft?.thinkingSince ?? null}>
+          <ChatSubagents value={{ subagents, renderLink, viewport }}>
+            <ChatLayout
+              panel={panel}
+              panelSettled={isFetchedAfterMount && !isRepositoryFetching}
+              panelDot={<SubagentsDot />}
+              onScroll={(distance) => transcript.current?.scrollBy(distance)}
+            >
+              {(insetClassName) => (
+                <Transcript
+                  chat={detail.chat}
+                  messages={detail.messages}
+                  draft={detail.draft}
+                  queue={detail.queue}
+                  editedId={edited?.id ?? null}
+                  actionsDisabled={edit.starting || edited !== undefined}
+                  fullAt={fullAt}
+                  offersFresh={offersFresh}
+                  interruptedAt={interruptedAt}
+                  insetClassName={insetClassName}
+                  footer={
+                    <div className="chat-column pb-6">
+                      <div className="relative">
+                        <ChatTray
+                          chatId={chatId}
+                          approvals={detail.approvals}
                           processes={detail.processes}
-                          onSent={() => transcript.current?.scrollToEnd()}
+                          offer={offer}
+                          onDismissOffer={offersFresh ? () => setDismissedAt(fullAt) : compaction.dismiss}
                         />
-                      ) : (
-                        <ModelComposer
-                          ref={composer}
-                          projectId={projectId}
-                          chat={detail.chat}
-                          draft={chatDraft(chatId)}
-                          placeholder="Reply…"
-                          prefersSteer={detail.approvals.length > 0}
-                          onStop={detail.draft === null ? undefined : () => stop.mutate(chatId)}
-                          onSubmit={(prompt, model, steer) => {
-                            if (offer?.kind === "compact") compaction.dismiss();
-                            transcript.current?.scrollToEnd();
-                            return send.mutateAsync({ chatId, prompt, model, steer });
-                          }}
-                        />
-                      )}
+                        {edited ? (
+                          <EditComposer
+                            ref={composer}
+                            chat={detail.chat}
+                            message={edited}
+                            processes={detail.processes}
+                            onSent={() => transcript.current?.scrollToEnd()}
+                          />
+                        ) : (
+                          <ModelComposer
+                            ref={composer}
+                            projectId={projectId}
+                            chat={detail.chat}
+                            draft={chatDraft(chatId)}
+                            placeholder="Reply…"
+                            prefersSteer={detail.approvals.length > 0}
+                            onStop={detail.draft === null ? undefined : () => stop.mutate(chatId)}
+                            onSubmit={(prompt, model, steer) => {
+                              if (offer?.kind === "compact") compaction.dismiss();
+                              transcript.current?.scrollToEnd();
+                              return send.mutateAsync({ chatId, prompt, model, steer });
+                            }}
+                          />
+                        )}
+                      </div>
                     </div>
-                  </div>
-                }
-                onOpen={open}
-                onEditQueued={({ text, imageIds }) => {
-                  returnToDraft(chatDraft(chatId), text, imageIds);
-                  focusComposer();
-                }}
-                onStartEdit={choice ? edit.start : undefined}
-                onDeleteFrom={deletion.ask}
-                onQuote={choice ? (markdown) => composer.current?.quote(markdown) : undefined}
-                onViewportChange={setViewport}
-                ref={transcript}
-              />
-            )}
-          </ChatLayout>
-        </ChatSubagents>
+                  }
+                  onOpen={open}
+                  onEditQueued={({ text, imageIds }) => {
+                    returnToDraft(chatDraft(chatId), text, imageIds);
+                    focusComposer();
+                  }}
+                  onStartEdit={choice ? edit.start : undefined}
+                  onDeleteFrom={deletion.ask}
+                  onQuote={choice ? (markdown) => composer.current?.quote(markdown) : undefined}
+                  onViewportChange={setViewport}
+                  ref={transcript}
+                />
+              )}
+            </ChatLayout>
+          </ChatSubagents>
+        </ThinkingSince>
       </PendingApprovals>
       {deletion.dialog}
       {item && !isInChat(item, detail) ? <Navigate {...chatLink(detail.chat)} replace /> : null}

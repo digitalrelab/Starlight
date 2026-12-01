@@ -1,10 +1,11 @@
+import { isToolUnfinished } from "@starlight/client";
 import type { RenderLink } from "@starlight/markdown";
 import { formatCount, formatNumber } from "#renderer/lib/format.ts";
-import { Activity } from "./activity.tsx";
+import { Activity, ThinkingActivity } from "./activity.tsx";
 import { useIsWaiting } from "./pending-approvals.ts";
 import { StepLine, StepToggle } from "./step-line.tsx";
 import { StepTimeline } from "./step-timeline.tsx";
-import { isRunning, kindOf, type Step } from "./step.ts";
+import { kindOf, type Step, timedSince } from "./step.ts";
 import { useQuiet } from "./use-quiet.ts";
 
 const Summary = ({ steps }: { readonly steps: ReadonlyArray<Step> }) => {
@@ -30,10 +31,15 @@ interface CurrentStepProps {
 const CurrentStep = ({ steps, anyRunning, waiting }: CurrentStepProps) => {
   const last = steps.at(-1);
   const quiet = useQuiet(last);
-  const running = steps.findLast(isRunning);
+  const unfinished = steps.filter(isToolUnfinished);
+  const running = unfinished.findLast(({ runningSince }) => runningSince !== undefined) ?? unfinished.at(-1);
   if (anyRunning && !running) return <Summary steps={steps} />;
   const current = running ?? (quiet ? undefined : last);
-  return <Activity waiting={waiting} look={current?._tag === "Tool" ? kindOf(current) : undefined} />;
+  return current?._tag === "Tool" ? (
+    <Activity waiting={waiting} look={kindOf(current)} since={timedSince(current)} />
+  ) : (
+    <ThinkingActivity />
+  );
 };
 
 interface Props {
@@ -46,7 +52,7 @@ interface Props {
 
 export const Steps = ({ id, steps, active, anyRunning, renderLink }: Props) => {
   const isWaiting = useIsWaiting();
-  const working = active || steps.some(isRunning);
+  const working = active || steps.some(isToolUnfinished);
   if (!working && steps.length === 1) {
     return <StepTimeline id={id} steps={steps} renderLink={renderLink} />;
   }
