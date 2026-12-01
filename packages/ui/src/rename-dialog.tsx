@@ -1,7 +1,7 @@
-import { ArrowLeft01Icon, PencilEdit02Icon } from "@hugeicons-pro/core-stroke-rounded";
-import { Dialog } from "@base-ui/react";
+import { PencilEdit02Icon } from "@hugeicons-pro/core-stroke-rounded";
 import { cn } from "cn";
 import { useState } from "react";
+import { DialogCancel } from "./dialog-cancel.tsx";
 import { dialogRow, dialogRows } from "./dialog.ts";
 import { Icon } from "./icon.tsx";
 import { Prompt, type PromptProps } from "./prompt.tsx";
@@ -41,10 +41,7 @@ const Form = ({ onOpenChange, noun, value, onRename }: Omit<RenameDialogProps, "
             {changed ? `Rename ${noun} to “${name}”` : `Rename ${noun}`}
           </span>
         </button>
-        <Dialog.Close className={dialogRow}>
-          <Icon icon={ArrowLeft01Icon} className="text-subtle" />
-          Cancel
-        </Dialog.Close>
+        <DialogCancel />
       </div>
     </form>
   );
