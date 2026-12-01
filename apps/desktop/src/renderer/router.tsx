@@ -50,6 +50,7 @@ export const router = createRouter({
   context,
   defaultPreload: "intent",
   defaultPreloadStaleTime: 0,
+  defaultStaleReloadMode: "blocking",
   defaultErrorComponent: PageError,
   defaultOnCatch: () => forgetShownLocation(),
 });
