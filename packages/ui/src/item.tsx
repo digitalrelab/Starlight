@@ -22,11 +22,22 @@ const Panel = ({ className, ...props }: ComponentProps<"div">) => (
   <div className={cn("-mx-4 p-4", className)} {...props} />
 );
 
-const Root = ({ render, className, ...props }: useRender.ComponentProps<"div">) =>
+interface RootProps extends useRender.ComponentProps<"div"> {
+  readonly compact?: boolean;
+}
+
+const Root = ({ compact = false, render, className, ...props }: RootProps) =>
   useRender({
     defaultTagName: "div",
     render,
-    props: { ...props, className: cn("flex min-h-16 items-center justify-between gap-6 py-3", className) },
+    props: {
+      ...props,
+      className: cn(
+        "flex items-center justify-between gap-6",
+        compact ? "min-h-12 py-2" : "min-h-16 py-3",
+        className,
+      ),
+    },
   });
 
 interface RevealProps {

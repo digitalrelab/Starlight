@@ -1,4 +1,5 @@
 import {
+  compareNames,
   type EntryId,
   type EntryRef,
   type FileDiff,
@@ -27,7 +28,6 @@ import {
   Result,
   Stream,
 } from "effect";
-import { compareNames } from "./compare-names.ts";
 import { IgnoreRules } from "./ignore-rules.ts";
 import { keepRunning } from "./keep-running.ts";
 import {

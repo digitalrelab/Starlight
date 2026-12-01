@@ -1,4 +1,5 @@
 import {
+  compareNames,
   type CreatableKind,
   type DirectoryError,
   type Entry,
@@ -26,7 +27,6 @@ import {
 import { Array as Arr, Context, type Duration, Effect, Layer, Queue, Stream } from "effect";
 import { addCopy, addFile } from "./add-file.ts";
 import { Catalog } from "./catalog.ts";
-import { compareNames } from "./compare-names.ts";
 import { toEntry } from "./entry.ts";
 import { EntryIndex } from "./entry-index.ts";
 import { Favorites } from "./favorites.ts";

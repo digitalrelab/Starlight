@@ -45,6 +45,7 @@ export * from "./rename-dialog.tsx";
 export { type Resizable, ResizeHandle } from "./resize-handle.tsx";
 export * from "./row.ts";
 export * from "./scroll-area.tsx";
+export * from "./search-field.ts";
 export * from "./segmented-control.tsx";
 export * from "./separator.tsx";
 export * from "./slider.tsx";
