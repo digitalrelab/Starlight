@@ -250,6 +250,9 @@ export const createClient = (ports: PortSources) => {
     },
     worktrees: {
       options: (projectId: string) => host((c) => c.GetWorktreeOptions({ projectId: id(projectId) })),
+      folders: () => host((c) => c.ListWorktreeFolders()),
+      measure: (folder: EntryRef, signal: AbortSignal) =>
+        host((c) => c.MeasureWorktreeFolder({ folder }), { signal }),
     },
     repositories: {
       watch: (

@@ -1,5 +1,5 @@
 import { constants } from "node:fs";
-import { lstat, mkdir, open, realpath, rmdir, stat } from "node:fs/promises";
+import { lstat, mkdir, open, readdir, realpath, rmdir, stat } from "node:fs/promises";
 import { homedir } from "node:os";
 import { basename, dirname, join, resolve } from "node:path";
 import { baseName, EntryId, type RepositoryHead, RepositoryId } from "@starlight/contracts";
@@ -15,6 +15,7 @@ import { completeOutput, type OutputLimits } from "#adapters/command.ts";
 import { asError } from "#adapters/error.ts";
 import { isWithin } from "#adapters/fs/is-within.ts";
 import { kindOf } from "#adapters/fs/kind-of.ts";
+import { measureFolder } from "#adapters/fs/measure-folder.ts";
 import { readRange } from "#adapters/fs/read-range.ts";
 import { inPath, PATCH } from "./arguments.ts";
 import { parseChanges } from "./changes.ts";
@@ -144,6 +145,20 @@ const locate = async (directory: string, home: string | undefined, accepts: (roo
     }
     if (dirname(root) === root) return undefined;
   }
+};
+
+const foldersIn = async (parent: string) => {
+  const entries = (await orUndefined(readdir(parent, { withFileTypes: true }))) ?? [];
+  return entries
+    .filter((entry) => entry.isDirectory())
+    .map(({ name }) => ({ id: EntryId.make(join(parent, name)), name }));
+};
+
+const worktreeFoldersIn = async (worktrees: string) => {
+  const root = await orUndefined(realpath(worktrees));
+  if (root === undefined) return [];
+  const parents = await foldersIn(root);
+  return (await Promise.all(parents.map(({ id }) => foldersIn(id)))).flat();
 };
 
 const headOf = async ({ gitDir }: LocatedRepository): Promise<RepositoryHead | null> => {
@@ -372,5 +387,7 @@ export const makeGitRepositories = Effect.fnUntraced(function* (
       yield* deleteUnusedBranch(repository, branch);
       yield* removeIfEmpty(dirname(folder));
     }),
+    worktreeFolders: Effect.promise(() => worktreeFoldersIn(worktrees)),
+    measureWorktree: measureFolder,
   };
 });

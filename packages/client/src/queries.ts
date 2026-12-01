@@ -353,6 +353,19 @@ const createQueries = (client: StarlightClient, deletedProjects: ReadonlySet<str
       refetchOnWindowFocus: "always",
     }),
 
+  worktreeFolders: () =>
+    queryOptions({
+      queryKey: ["worktreeFolders"],
+      queryFn: () => client.worktrees.folders(),
+      staleTime: 0,
+    }),
+
+  worktreeFolderSize: (folder: EntryRef) =>
+    queryOptions({
+      queryKey: ["worktreeFolderSize", folder],
+      queryFn: ({ signal }) => client.worktrees.measure(folder, signal),
+    }),
+
   unsavedChats: (chatIds: ReadonlyArray<string>) =>
     queryOptions({
       queryKey: ["unsavedChats", chatIds],
@@ -736,6 +749,7 @@ const createMutations = (
       mutationFn: ({ chatIds, discard }: ChatDeletion) => client.chats.remove(chatIds, discard),
       onSettled: (removed) => {
         for (const id of removed?.deleted ?? []) queryClient.removeQueries(queries.chat(id));
+        return queryClient.invalidateQueries(queries.worktreeFolders());
       },
     }),
 

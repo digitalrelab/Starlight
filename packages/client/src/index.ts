@@ -88,6 +88,7 @@ export type {
   ToolPart,
   UpdaterState,
   UsageHistory,
+  WorktreeFolder,
   WorktreeOptions,
   UsagePeak,
   UsagePoint,
