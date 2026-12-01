@@ -1,7 +1,7 @@
 import { Markdown, openLinkAsText, type RenderEmbed, type RenderLink } from "@starlight/markdown";
 import { cn } from "@starlight/ui";
 import { memo } from "react";
-import { renderCopyCode } from "#renderer/lib/copy-code-button.tsx";
+import { renderCopyCodeButton } from "./copy-code-button.tsx";
 import { useRevealedText } from "./use-revealed-text.ts";
 
 export interface TextRenderers {
@@ -22,7 +22,7 @@ export const TextPart = memo(({ text, streaming, className, ...renderers }: Prop
     <Markdown
       value={shown}
       {...renderers}
-      renderCodeAction={renderCopyCode}
+      renderCodeAction={renderCopyCodeButton}
       className={cn("whitespace-pre-line", className)}
     />
   );

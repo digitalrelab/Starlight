@@ -116,6 +116,9 @@
   }
 
   .markdown pre {
+    --code-padding: 0.75em;
+    --action-size: 1.5rem;
+    --action-inset: 0.6em;
     @apply relative rounded-md bg-code;
     margin-block: calc(0.8em / 0.875);
     font-size: 0.875em;
@@ -125,15 +128,14 @@
   .markdown pre code {
     @apply block overflow-x-auto bg-transparent;
     border-radius: inherit;
-    padding: 0.75em 1em;
+    padding: var(--code-padding) 1em;
     font-size: 1em;
   }
 
   .markdown [data-code-action] {
-    @apply absolute flex rounded-full bg-surface-control opacity-0 transition-opacity select-none engaged:opacity-100;
-    top: calc(0.75em + 0.5lh);
-    right: 0.6em;
-    translate: 0 -50%;
+    @apply absolute flex size-(--action-size) rounded-full bg-surface-control opacity-0 transition-opacity select-none engaged:opacity-100;
+    top: calc(var(--code-padding) + (1lh - var(--action-size)) / 2);
+    right: var(--action-inset);
   }
 
   .markdown pre:is(:hover, :has(:focus-visible)) > [data-code-action] {
@@ -141,7 +143,7 @@
   }
 
   .markdown [data-code-action] + code {
-    padding-inline-end: 3em;
+    padding-inline-end: calc(var(--action-size) + 2 * var(--action-inset));
   }
 
   .markdown hr {
