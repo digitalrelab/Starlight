@@ -4,6 +4,7 @@ import { cn } from "cn";
 import {
   type ComponentProps,
   createContext,
+  type CSSProperties,
   type KeyboardEvent,
   type ReactElement,
   type ReactNode,
@@ -26,17 +27,22 @@ interface Search {
   readonly empty: string;
 }
 
+interface Size {
+  readonly width: number;
+  readonly height: number;
+}
+
 interface FilterState {
   readonly search: Search | undefined;
   readonly query: string;
-  readonly width: number | null;
-  readonly lock: (width: number) => void;
+  readonly size: Size | null;
+  readonly lock: (size: Size) => void;
 }
 
 const FilterContext = createContext<FilterState>({
   search: undefined,
   query: "",
-  width: null,
+  size: null,
   lock: () => {},
 });
 
@@ -44,16 +50,17 @@ type Settle = (onOpenChangeComplete?: (open: boolean) => void) => (open: boolean
 
 interface FilterProps {
   readonly search?: Search | undefined;
+  readonly highlightsFirst?: boolean | undefined;
   readonly children: (settle: Settle) => ReactNode;
 }
 
-const Filter = ({ search, children }: FilterProps) => {
+const Filter = ({ search, highlightsFirst, children }: FilterProps) => {
   const [query, setQuery] = useState("");
-  const [width, setWidth] = useState<number | null>(null);
+  const [size, setSize] = useState<Size | null>(null);
   const settle: Settle = (onOpenChangeComplete) => (open) => {
     if (!open) {
       setQuery("");
-      setWidth(null);
+      setSize(null);
     }
     onOpenChangeComplete?.(open);
   };
@@ -61,17 +68,20 @@ const Filter = ({ search, children }: FilterProps) => {
     <BaseMenu.FilterProvider
       value={query}
       filter={search ? null : undefined}
-      autoHighlight
+      autoHighlight={highlightsFirst ? "always" : true}
       onValueChange={(value, { reason }) => {
         if (reason !== "popup-close") setQuery(value);
       }}
     >
-      <FilterContext value={{ search, query, width, lock: (next) => setWidth((current) => current ?? next) }}>
+      <FilterContext value={{ search, query, size, lock: (next) => setSize((current) => current ?? next) }}>
         {children(settle)}
       </FilterContext>
     </BaseMenu.FilterProvider>
   );
 };
+
+const lockedSize = ({ width, height }: Size) =>
+  ({ minWidth: width, "--locked-height": `${height}px` }) as CSSProperties;
 
 interface BodyProps {
   readonly finalFocus?: (() => HTMLElement | null | false) | undefined;
@@ -91,14 +101,17 @@ const Body = ({ finalFocus, className, children }: BodyProps) => {
       finalFocus={finalFocus && (() => (focusMoved() ? false : finalFocus()))}
       className={cn(
         popupSurface,
-        "flex max-h-(--available-height) min-w-48 flex-col overflow-hidden",
+        "group/popup flex max-h-(--available-height) min-w-48 flex-col overflow-hidden",
         className,
       )}
     >
       <BaseMenu.Input
         aria-label={filter.search?.placeholder ?? "Filter"}
         placeholder={filter.search?.placeholder ?? "Filter…"}
-        onChange={() => list.current && filter.lock(list.current.offsetWidth)}
+        onChange={() => {
+          if (list.current)
+            filter.lock({ width: list.current.offsetWidth, height: list.current.offsetHeight });
+        }}
         className={cn(
           "h-10 shrink-0 border-b border-default bg-transparent px-3.5 outline-none placeholder:text-subtlest",
           !filter.search && filter.query === "" && "sr-only",
@@ -109,9 +122,13 @@ const Body = ({ finalFocus, className, children }: BodyProps) => {
       )}
       <BaseMenu.List
         ref={list}
-        style={{ minWidth: filter.width ?? undefined }}
+        style={filter.size ? lockedSize(filter.size) : undefined}
         data-filtering={filter.query === "" ? undefined : ""}
-        className={cn("group/list overflow-y-auto", listBody)}
+        className={cn(
+          "group/list overflow-y-auto",
+          listBody,
+          filter.search && "group-data-[side=top]/popup:min-h-(--locked-height)",
+        )}
       >
         {typeof children === "function" ? children(filter.query.trim()) : children}
         {filter.search ? (
@@ -127,14 +144,13 @@ const Body = ({ finalFocus, className, children }: BodyProps) => {
   );
 };
 
-interface RootProps extends ComponentProps<typeof BaseMenu.Root> {
-  readonly search?: Search | undefined;
-}
+interface RootProps
+  extends ComponentProps<typeof BaseMenu.Root>, Pick<FilterProps, "search" | "highlightsFirst"> {}
 
-const Root = ({ search, onOpenChangeComplete, ...props }: RootProps) => (
+const Root = ({ search, highlightsFirst, onOpenChangeComplete, ...props }: RootProps) => (
   <PopupScope open={props.open}>
     {(actionsRef) => (
-      <Filter search={search}>
+      <Filter search={search} highlightsFirst={highlightsFirst}>
         {(settle) => (
           <BaseMenu.Root
             modal={false}
@@ -182,6 +198,12 @@ const Popup = ({ align, ...props }: PopupProps) => (
   <Positioned align={align}>
     <Body {...props} />
   </Positioned>
+);
+
+const Scroll = ({ children }: { readonly children: ReactNode }) => (
+  <div tabIndex={-1} className={cn("-m-1.5 min-h-0 overflow-y-auto outline-none", listBody)}>
+    {children}
+  </div>
 );
 
 const keepKeys = (event: KeyboardEvent) => {
@@ -383,6 +405,7 @@ export const Menu = {
   Root,
   Trigger: BaseMenu.Trigger,
   Popup,
+  Scroll,
   Item,
   Group: BaseMenu.Group,
   GroupLabel,

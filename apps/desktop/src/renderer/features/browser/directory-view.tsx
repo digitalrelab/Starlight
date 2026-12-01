@@ -20,7 +20,7 @@ import { useNamingSlot } from "./naming/use-naming-slot.tsx";
 import type { SortControl } from "./sorting.ts";
 import { selectionId, useFollow } from "./selection.ts";
 import { useDoubleClick } from "./use-double-click.ts";
-import { useDwell } from "./use-dwell.ts";
+import { useDwell } from "#renderer/lib/use-dwell.ts";
 
 interface Props {
   readonly projectId: string;

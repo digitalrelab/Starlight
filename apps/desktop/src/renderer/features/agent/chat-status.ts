@@ -33,19 +33,24 @@ export const isUnseen = (status: ChatStatus | undefined) =>
 export const shownStatus = ({ status }: ChatSummary, viewed: boolean): ChatStatus =>
   viewed && isUnseen(status) ? "idle" : status;
 
+export const otherProjectStatuses = (
+  chats: ReadonlyArray<ChatSummary>,
+  currentProjectId: string | undefined,
+) => {
+  const byProject: Record<string, ActiveStatus> = {};
+  for (const { projectId, status } of chats) {
+    if (projectId === currentProjectId) continue;
+    const urgent = mostUrgent([byProject[projectId], status]);
+    if (urgent) byProject[projectId] = urgent;
+  }
+  return byProject;
+};
+
 export const useOtherProjectStatuses = (currentProjectId: string) => {
   const { queries } = useStarlight();
   const { data: statuses } = useSuspenseQuery({
     ...queries.chats(),
-    select: (chats) => {
-      const byProject: Record<string, ActiveStatus> = {};
-      for (const { projectId, status } of chats) {
-        if (projectId === currentProjectId) continue;
-        const urgent = mostUrgent([byProject[projectId], status]);
-        if (urgent) byProject[projectId] = urgent;
-      }
-      return byProject;
-    },
+    select: (chats) => otherProjectStatuses(chats, currentProjectId),
   });
   return statuses;
 };

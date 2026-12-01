@@ -18,7 +18,7 @@ import { useNaming } from "#renderer/features/browser/naming/session.ts";
 import { useNamingSlot } from "#renderer/features/browser/naming/use-naming-slot.tsx";
 import { selectionId, useFollow } from "#renderer/features/browser/selection.ts";
 import { useDoubleClick } from "#renderer/features/browser/use-double-click.ts";
-import { useDwell } from "#renderer/features/browser/use-dwell.ts";
+import { useDwell } from "#renderer/lib/use-dwell.ts";
 import { useStarlight } from "#renderer/lib/context.ts";
 import { useLatest } from "#renderer/lib/use-latest.ts";
 import { createSelection, useSoleSelected } from "#renderer/lib/selection.ts";
