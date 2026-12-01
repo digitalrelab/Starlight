@@ -45,7 +45,6 @@ const MediaEmbed = ({ base, target, label, fallback }: Props) => {
     return (
       <Link
         {...link}
-        draggable={false}
         className={cn(frame, "block cursor-zoom-in no-underline focus-ring")}
         style={style}
         onClick={(event) => {

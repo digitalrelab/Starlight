@@ -38,7 +38,6 @@ const GeneratedImage = ({ chatId, projectId, state, onOpen }: Props) => {
             src={url}
             alt=""
             decoding="async"
-            draggable={false}
             onLoad={reveal}
             onError={onError}
             onAnimationEnd={() => setShowsDots(false)}
