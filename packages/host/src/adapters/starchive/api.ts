@@ -19,7 +19,7 @@ export interface Login {
   readonly accessToken?: string;
 }
 
-export interface Grant {
+interface Grant {
   readonly code: string;
   readonly verifier: string;
   readonly redirectUri: string;

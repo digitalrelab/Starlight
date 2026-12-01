@@ -36,8 +36,11 @@ export const StarchiveLive = (environment: StarchiveEnvironment) =>
 
       const keep = (login: Login) =>
         Effect.suspend(() => {
+          const previous = current && Option.getOrUndefined(current);
           current = Option.some(login);
-          return desktop.saveLogin(Redacted.make(login.refreshToken));
+          return previous?.refreshToken === login.refreshToken
+            ? Effect.void
+            : desktop.saveLogin(Redacted.make(login.refreshToken));
         }).pipe(
           Effect.catch((error) =>
             Effect.logWarning("Couldn't save the Starchive login, so it lasts until Starlight quits", error),

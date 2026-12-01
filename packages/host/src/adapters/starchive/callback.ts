@@ -30,6 +30,7 @@ const listen = async (state: string) => {
   });
   server.listen(0, HOST);
   await once(server, "listening");
+  server.on("error", () => code.resolve(null));
   const { port } = server.address() as AddressInfo;
   return { redirectUri: `http://${HOST}:${port}${PATH}`, code: code.promise, close: () => server.close() };
 };
