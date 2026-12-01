@@ -1,12 +1,9 @@
 import { Schema } from "effect";
 import { Project, ProjectFolder } from "./project.ts";
-import { RepositoryHead } from "./repository.ts";
 
 export const CandidateRepository = Schema.Struct({
   name: Schema.String,
-  onGitHub: Schema.NullOr(Schema.Boolean),
-  partial: Schema.Boolean,
-  head: Schema.NullOr(RepositoryHead),
+  onGitHub: Schema.Boolean,
 });
 export type CandidateRepository = typeof CandidateRepository.Type;
 

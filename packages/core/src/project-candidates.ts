@@ -28,13 +28,11 @@ export class ProjectCandidates extends Context.Service<
         const { driver, repository, allowed } = opened.value;
         const gitHubName = yield* driver.remoteUrl(repository, allowed).pipe(
           Effect.map(host.repositoryName),
-          Effect.orElseSucceed(() => undefined),
+          Effect.orElseSucceed(() => null),
         );
         return {
           name: gitHubName ?? entryName({ ...folder, id: repository.root }),
-          onGitHub: gitHubName === undefined ? null : gitHubName !== null,
-          partial: repository.root !== folder.id,
-          head: yield* driver.head(repository),
+          onGitHub: gitHubName !== null,
         };
       });
 

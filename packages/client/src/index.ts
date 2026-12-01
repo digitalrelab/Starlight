@@ -19,7 +19,6 @@ export type {
   ChatStatus,
   ChatSummary,
   CliId,
-  CandidateRepository,
   CliStatus,
   ComparedFile,
   CompactionPart,

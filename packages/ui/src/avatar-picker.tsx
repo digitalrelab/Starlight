@@ -215,7 +215,7 @@ export const AvatarPicker = ({ label, value, onChange, align = "end", children }
   const [open, setOpen] = useState(false);
   return (
     <Popover open={open} onOpenChange={setOpen}>
-      <PopoverTrigger aria-label={label} className="rounded-lg focus-ring hover:opacity-80">
+      <PopoverTrigger aria-label={label} className="flex rounded-lg focus-ring hover:opacity-80">
         {children}
       </PopoverTrigger>
       <PopoverContent align={align} aria-label={label} className="w-84 p-0">

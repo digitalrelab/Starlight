@@ -1,11 +1,5 @@
 import { GithubIcon } from "@hugeicons-pro/core-solid-rounded";
-import {
-  ArrowRight01Icon,
-  Folder01Icon,
-  FolderAddIcon,
-  GitBranchIcon,
-} from "@hugeicons-pro/core-stroke-rounded";
-import { type CandidateRepository, type EntryRef, splitPath } from "@starlight/client";
+import { ArrowRight01Icon, Folder01Icon, FolderAddIcon } from "@hugeicons-pro/core-stroke-rounded";
 import { useStore } from "@starlight/store";
 import {
   AvatarPicker,
@@ -15,12 +9,13 @@ import {
   Icon,
   Input,
   Item,
-  ItemHint,
   Prompt,
   Tooltip,
 } from "@starlight/ui";
 import { useMutation } from "@tanstack/react-query";
-import { type RefObject, useId, useRef } from "react";
+import { type ReactNode, type RefObject, useId, useRef } from "react";
+import { KindIcon } from "#renderer/features/files/kind-icon.tsx";
+import { Location } from "#renderer/features/files/location.tsx";
 import { ProjectAvatar } from "#renderer/features/projects/project-avatar.tsx";
 import {
   editProjectDraft,
@@ -28,43 +23,31 @@ import {
   projectSetup,
   useChooseFolder,
 } from "#renderer/features/projects/project-setup.ts";
-import { headName } from "#renderer/features/repositories/head.ts";
+import { GitIcon } from "#renderer/features/settings/git-icon.ts";
 import { useStarlight } from "#renderer/lib/context.ts";
 
-const FolderPath = ({ id }: Pick<EntryRef, "id">) => {
-  const { folder, name } = splitPath(id);
-  return (
-    <Tooltip label={id} onlyWhenCutOff>
-      <div className="flex">
-        <span className="truncate text-subtle">{folder}</span>
-        <span className="max-w-full shrink-0 truncate">{name}</span>
-      </div>
-    </Tooltip>
-  );
-};
+interface FieldProps {
+  readonly icon: ReactNode;
+  readonly label: string;
+  readonly inputId?: string;
+  readonly children: ReactNode;
+}
 
-const repositoryLabel = ({ name, onGitHub, partial }: CandidateRepository) => {
-  const label = partial ? `Part of ${name}` : onGitHub ? name : "Git";
-  return onGitHub === false ? `${label}, not on GitHub` : label;
-};
+const Field = ({ icon, label, inputId, children }: FieldProps) => (
+  <div className="grid h-9 grid-cols-[1rem_3.75rem_minmax(0,1fr)] items-center gap-3">
+    <div className="flex justify-center">{icon}</div>
+    <Item.Title htmlFor={inputId} className="text-subtle">
+      {label}
+    </Item.Title>
+    {children}
+  </div>
+);
 
-const Repository = ({ repository }: { readonly repository: CandidateRepository }) => {
-  const { onGitHub, head } = repository;
-  const label = repositoryLabel(repository);
-  const detail = head ? ` · ${headName(head)}` : "";
-  return (
-    <Tooltip label={`${label}${detail}`} onlyWhenCutOff>
-      <div className="flex items-center gap-1.5 text-sm">
-        <Icon icon={onGitHub ? GithubIcon : GitBranchIcon} size={14} className="shrink-0" />
-        {onGitHub ? <span className="sr-only">GitHub</span> : null}
-        <span className="truncate">
-          {label}
-          <span className="text-subtle">{detail}</span>
-        </span>
-      </div>
-    </Tooltip>
-  );
-};
+const Value = ({ children }: { readonly children: string }) => (
+  <Tooltip label={children} onlyWhenCutOff>
+    <div className="truncate">{children}</div>
+  </Tooltip>
+);
 
 interface FormProps extends ProjectSetup {
   readonly submitRef: RefObject<HTMLButtonElement | null>;
@@ -97,23 +80,32 @@ const Form = ({ candidate, draft, onOpen, submitRef }: FormProps) => {
         else create.mutate(named, { onSuccess: ({ id }) => open(id) });
       }}
     >
-      <div className="grid grid-cols-[auto_minmax(0,1fr)] gap-4 p-dialog pb-4">
-        <span className="text-subtle">Folder</span>
-        <div className="flex min-w-0 flex-col gap-1">
-          <FolderPath id={folder.ref.id} />
-          {repository ? <Repository repository={repository} /> : null}
-        </div>
-        <Item.Title htmlFor={project ? undefined : nameId} className="leading-7 text-subtle">
-          Name
-        </Item.Title>
-        <div className="flex min-w-0 items-center gap-2">
-          {project ? (
-            <>
-              <ProjectAvatar project={project} size="md" />
-              <span className="truncate">{project.name}</span>
-            </>
-          ) : (
-            <>
+      <div className="px-dialog pt-3 pb-2.5">
+        <Field icon={<KindIcon kind="folder" />} label="Folder">
+          <Tooltip label={folder.ref.id} onlyWhenCutOff>
+            <div className="flex items-center justify-between gap-4">
+              <span className="max-w-2/3 shrink-0 truncate">{folder.name}</span>
+              <div className="min-w-0">
+                <Location path={folder.ref.id} />
+              </div>
+            </div>
+          </Tooltip>
+        </Field>
+        {repository ? (
+          <Field
+            icon={<Icon icon={repository.onGitHub ? GithubIcon : GitIcon} />}
+            label={repository.onGitHub ? "GitHub" : "Git"}
+          >
+            <Value>{repository.name}</Value>
+          </Field>
+        ) : null}
+        {project ? (
+          <Field icon={<ProjectAvatar project={project} size="md" />} label="Project">
+            <Value>{project.name}</Value>
+          </Field>
+        ) : (
+          <Field
+            icon={
               <AvatarPicker
                 label="Change icon"
                 align="start"
@@ -122,22 +114,28 @@ const Form = ({ candidate, draft, onOpen, submitRef }: FormProps) => {
               >
                 <ProjectAvatar project={named} size="md" />
               </AvatarPicker>
+            }
+            label="Name"
+            inputId={nameId}
+          >
+            <div className="-mx-2">
               <Input
                 id={nameId}
+                look="filled"
                 value={draft.name}
                 placeholder={folder.name}
                 spellCheck={false}
                 onChange={(event) => editProjectDraft({ name: event.currentTarget.value })}
               />
-            </>
-          )}
-        </div>
+            </div>
+          </Field>
+        )}
       </div>
+      <div className="mx-dialog mb-2 border-t border-default" />
       <div className={dialogRows}>
         <button ref={submitRef} type="submit" className={dialogRow}>
           <Icon icon={project ? ArrowRight01Icon : FolderAddIcon} />
-          <span className="min-w-0 truncate">{project ? `Open “${project.name}”` : "Create project"}</span>
-          {project ? <ItemHint>Already added</ItemHint> : null}
+          {project ? "Open project" : "Create project"}
         </button>
         <button
           type="button"
