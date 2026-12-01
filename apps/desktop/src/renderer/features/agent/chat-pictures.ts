@@ -10,7 +10,7 @@ import {
 } from "@starlight/client";
 import { embedsIn } from "@starlight/markdown";
 import { useQueries } from "@tanstack/react-query";
-import type { FileItem, ChatImageItem } from "#renderer/features/navigation/opened-item.ts";
+import type { ChatImageItem, FileItem } from "#renderer/features/navigation/opened-item.ts";
 import { isPicture, mediaPresentationOf } from "#renderer/features/viewer/presentation.ts";
 import { useStarlight } from "#renderer/lib/context.ts";
 

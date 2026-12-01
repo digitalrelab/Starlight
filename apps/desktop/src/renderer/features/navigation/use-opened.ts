@@ -1,5 +1,6 @@
 import { rootRouteId, useNavigate, useRouter, useSearch } from "@tanstack/react-router";
-import { type OpenedItem, openedLink } from "./opened-item.ts";
+import { useEffect, useRef } from "react";
+import { type OpenedItem, openedLink, pageHref } from "./opened-item.ts";
 
 export const useOpenedItem = () => useSearch({ from: rootRouteId, select: ({ opened }) => opened }) ?? null;
 
@@ -21,10 +22,20 @@ export const useShowItem = () => {
 
 export const useCloseItem = () => {
   const { history } = useRouter();
-  const navigate = useNavigate();
+  const isClosing = useRef(false);
+  useEffect(
+    () =>
+      history.subscribe(() => {
+        isClosing.current = false;
+      }),
+    [history],
+  );
   return () => {
-    const { pageIndex, __TSR_index } = history.location.state;
-    if (pageIndex !== undefined) return history.go(pageIndex - __TSR_index);
-    void navigate({ to: ".", search: ({ opened: _opened, ...search }) => search, replace: true });
+    const { href, state } = history.location;
+    const page = pageHref(href);
+    if (isClosing.current || page === href) return;
+    if (state.pageIndex === undefined) return history.replace(page);
+    isClosing.current = true;
+    history.go(state.pageIndex - state.__TSR_index);
   };
 };

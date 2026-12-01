@@ -29,7 +29,7 @@ export interface ChatChangesItem {
 
 export type OpenedItem = FileItem | ChatImageItem | ChatEditsItem | ChatPageItem | ChatChangesItem;
 
-export interface OpenedSearch {
+interface OpenedSearch {
   readonly opened?: OpenedItem;
 }
 
