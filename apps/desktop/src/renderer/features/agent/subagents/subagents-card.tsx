@@ -40,7 +40,7 @@ const Progress = ({ subagents, urgent }: ProgressProps) => {
     );
   }
   if (urgent && failed > 0) return <span className={FAILED.color}>{formatNumber(failed)} failed</span>;
-  return `${formatNumber(countOf("done"))} of ${formatNumber(subagents.length)} done`;
+  return `${formatNumber(countOf("done"))} of ${formatNumber(subagents.length)} finished`;
 };
 
 interface RowProps {

@@ -37,7 +37,7 @@ export type ChatNamingFailure = typeof ChatNamingFailure.Type;
 export const copyIdOf = ({ projectId, workingProjectId }: Chat) =>
   workingProjectId === projectId ? null : workingProjectId;
 
-export const SettledChatStatus = Schema.Literals(["idle", "unread", "interrupted", "failed"]);
+export const SettledChatStatus = Schema.Literals(["idle", "interrupted", "failed", "done"]);
 export type SettledChatStatus = typeof SettledChatStatus.Type;
 
 export const ChatStatus = Schema.Literals(["waiting", "replying", ...SettledChatStatus.literals]);
@@ -48,6 +48,7 @@ export const isMidReply = (status: ChatStatus) => status === "replying" || statu
 export const ChatSummary = Schema.Struct({
   ...Chat.fields,
   status: ChatStatus,
+  unread: Schema.Boolean,
   head: Schema.NullOr(RepositoryHead),
 });
 export type ChatSummary = typeof ChatSummary.Type;
