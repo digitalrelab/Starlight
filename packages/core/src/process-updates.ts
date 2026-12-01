@@ -31,8 +31,10 @@ const FROM_AGENT: ReadonlySet<MessagePart["_tag"]> = new Set([
 export const isUpdate = ({ parts }: ChatMessage) =>
   parts.length > 0 && parts.every(({ _tag }) => _tag === "ProcessEnded");
 
-const isFromAgent = ({ role, parts }: ChatMessage) =>
-  role === "assistant" && parts.some(({ _tag }) => FROM_AGENT.has(_tag));
+const isSetup = (part: MessagePart) => part._tag === "Tool" && part.action === "Setup";
+
+export const isFromAgent = ({ role, parts }: ChatMessage) =>
+  role === "assistant" && parts.some((part) => FROM_AGENT.has(part._tag) && !isSetup(part));
 
 export const undeliveredUpdates = (messages: ReadonlyArray<ChatMessage>) =>
   messages.slice(messages.findLastIndex(isFromAgent) + 1).filter(isUpdate);

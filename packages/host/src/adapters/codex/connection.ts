@@ -3,7 +3,7 @@ import { findCommand } from "#adapters/executable.ts";
 import { requireVersion } from "#adapters/version.ts";
 import { type AppServer, startAppServer } from "./app-server.ts";
 
-const OLDEST_VERSION = "0.155.0";
+const OLDEST_VERSION = "0.172.0";
 
 const DISABLED_FEATURES = [
   "apps",

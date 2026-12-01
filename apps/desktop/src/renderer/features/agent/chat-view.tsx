@@ -1,7 +1,9 @@
 import { findContextFull, findInterrupted, projectBase } from "@starlight/client";
 import { MediaPlayer } from "@starlight/media-player";
 import { useMutation, useSuspenseQuery } from "@tanstack/react-query";
+import { Navigate } from "@tanstack/react-router";
 import { useEffect, useRef, useState } from "react";
+import { chatLink } from "#renderer/features/navigation/chat-links.ts";
 import {
   useCloseItem,
   useOpenedItem,
@@ -20,7 +22,9 @@ import { ChatTitle } from "./chat-title.tsx";
 import { ChatTray } from "./chat-tray.tsx";
 import { ChatViewer } from "./chat-viewer.tsx";
 import type { ComposerHandle } from "./composer.tsx";
+import { EditComposer } from "./edit-composer.tsx";
 import { EditsViewer } from "./edits-viewer.tsx";
+import { isInChat } from "./is-in-chat.ts";
 import { ModelComposer } from "./model-composer.tsx";
 import { PageViewer } from "./pages/page-viewer.tsx";
 import { PendingApprovals } from "./pending-approvals.ts";
@@ -29,6 +33,8 @@ import { SubagentsDot } from "./subagents/subagents-card.tsx";
 import { useShownSubagents } from "./subagents/use-shown-subagents.ts";
 import { Transcript, type TranscriptHandle } from "./transcript.tsx";
 import { useChatPanel } from "./use-chat-panel.tsx";
+import { useDeleteFromHere } from "./use-delete-from-here.tsx";
+import { useMessageEdit } from "./use-message-edit.ts";
 
 interface Props {
   readonly chatId: string;
@@ -61,6 +67,10 @@ export const ChatView = ({ chatId }: Props) => {
   const open = useOpenItem();
   const show = useShowItem();
   const close = useCloseItem();
+  const focusComposer = () => composer.current?.focus();
+  const edit = useMessageEdit(chatId, detail.messages);
+  const edited = choice ? edit.message : undefined;
+  const deletion = useDeleteFromHere(chatId, detail.processes, focusComposer);
   const viewer = { chat: detail.chat, messages: detail.messages, onShow: show, onClose: close };
 
   return (
@@ -81,41 +91,55 @@ export const ChatView = ({ chatId }: Props) => {
                 messages={detail.messages}
                 draft={detail.draft}
                 queue={detail.queue}
+                editedId={edited?.id ?? null}
+                actionsDisabled={edit.starting || edited !== undefined}
                 fullAt={fullAt}
                 offersFresh={freshOffer !== null}
                 interruptedAt={interruptedAt}
                 insetClassName={insetClassName}
                 footer={
                   <div className="chat-column pb-6">
-                    <ModelComposer
-                      ref={composer}
-                      projectId={projectId}
-                      chat={detail.chat}
-                      draft={chatDraft(chatId)}
-                      placeholder="Reply…"
-                      prefersSteer={detail.approvals.length > 0}
-                      tray={
-                        <ChatTray
-                          chatId={chatId}
-                          approvals={detail.approvals}
+                    <div className="relative">
+                      <ChatTray
+                        chatId={chatId}
+                        approvals={detail.approvals}
+                        processes={detail.processes}
+                        freshOffer={freshOffer}
+                        onDismissFresh={() => setDismissedAt(fullAt)}
+                      />
+                      {edited ? (
+                        <EditComposer
+                          ref={composer}
+                          chat={detail.chat}
+                          message={edited}
                           processes={detail.processes}
-                          freshOffer={freshOffer}
-                          onDismissFresh={() => setDismissedAt(fullAt)}
+                          onSent={() => transcript.current?.scrollToEnd()}
                         />
-                      }
-                      onStop={detail.draft === null ? undefined : () => stop.mutate(chatId)}
-                      onSubmit={(prompt, model, steer) => {
-                        transcript.current?.scrollToEnd();
-                        return send.mutateAsync({ chatId, prompt, model, steer });
-                      }}
-                    />
+                      ) : (
+                        <ModelComposer
+                          ref={composer}
+                          projectId={projectId}
+                          chat={detail.chat}
+                          draft={chatDraft(chatId)}
+                          placeholder="Reply…"
+                          prefersSteer={detail.approvals.length > 0}
+                          onStop={detail.draft === null ? undefined : () => stop.mutate(chatId)}
+                          onSubmit={(prompt, model, steer) => {
+                            transcript.current?.scrollToEnd();
+                            return send.mutateAsync({ chatId, prompt, model, steer });
+                          }}
+                        />
+                      )}
+                    </div>
                   </div>
                 }
                 onOpen={open}
-                onEdit={({ text, imageIds }) => {
+                onEditQueued={({ text, imageIds }) => {
                   returnToDraft(chatDraft(chatId), text, imageIds);
-                  composer.current?.focus();
+                  focusComposer();
                 }}
+                onStartEdit={choice ? edit.start : undefined}
+                onDeleteFrom={deletion.ask}
                 onQuote={choice ? (markdown) => composer.current?.quote(markdown) : undefined}
                 onViewportChange={setViewport}
                 ref={transcript}
@@ -124,6 +148,8 @@ export const ChatView = ({ chatId }: Props) => {
           </ChatLayout>
         </ChatSubagents>
       </PendingApprovals>
+      {deletion.dialog}
+      {item && !isInChat(item, detail) ? <Navigate {...chatLink(detail.chat)} replace /> : null}
       {item?._tag === "Edits" ? <EditsViewer {...viewer} item={item} /> : null}
       {item?._tag === "Changes" ? (
         <ChangesViewer chat={detail.chat} item={item} onShow={show} onClose={close} />
