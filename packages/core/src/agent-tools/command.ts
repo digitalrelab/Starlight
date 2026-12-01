@@ -1,8 +1,9 @@
-import { LocalSource } from "@starlight/contracts";
+import { LocalSource, type StartedStep } from "@starlight/contracts";
 import { Effect, Option, Schema } from "effect";
 import { hideSecrets } from "#hide-secrets.ts";
 import type { CommandOutput, CommandResult } from "#ports.ts";
 import { Projects } from "#projects.ts";
+import { StepEndings } from "#step-endings.ts";
 import { type AgentChat, text, ToolFailed } from "./tool.ts";
 
 export const COMMAND_TIMEOUT = "10 minutes";
@@ -15,9 +16,12 @@ export const Directory = Schema.optionalKey(
 
 export const makeDirectoryFor = Effect.gen(function* () {
   const projects = yield* Projects;
-  return Effect.fnUntraced(function* (chat: AgentChat, requested?: string) {
-    if (Option.isNone(chat.directory))
+  const stepEndings = yield* StepEndings;
+  return Effect.fnUntraced(function* (chat: AgentChat, step: StartedStep | null, requested?: string) {
+    if (Option.isNone(chat.directory)) {
+      yield* stepEndings.record(chat.id, step, "blocked");
       return yield* new ToolFailed({ message: "You can't run commands in this chat right now." });
+    }
     if (requested === undefined) return chat.directory.value;
     const driver = yield* projects.driverFor(LocalSource);
     if (!driver.isFullPath(requested))

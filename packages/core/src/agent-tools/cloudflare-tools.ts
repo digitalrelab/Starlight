@@ -47,7 +47,7 @@ export const makeCloudflareTools = Effect.gen(function* () {
       (chat, input, step) =>
         Effect.gen(function* () {
           const { args, account } = input;
-          const directory = yield* directoryFor(chat, input.directory);
+          const directory = yield* directoryFor(chat, step, input.directory);
           const run = yield* Effect.mapError(cloudflare.connect, unavailable);
           const command = commandLine(input);
           if (!(yield* approvals.request(chat.id, { _tag: "Command", command, directory }, step)))

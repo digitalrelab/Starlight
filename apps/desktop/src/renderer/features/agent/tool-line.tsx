@@ -16,6 +16,7 @@ import { well } from "./well.ts";
 
 const LABELS: Partial<Record<ToolPart["status"], string>> = {
   declined: "Declined",
+  blocked: "Blocked",
   stopped: "Stopped",
   interrupted: "Interrupted",
 };

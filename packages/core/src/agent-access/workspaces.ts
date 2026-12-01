@@ -57,8 +57,9 @@ export class AgentWorkspaces extends Context.Service<
               Effect.onInterrupt(untilClosed(approvals.request(chat.id, action, step)), () =>
                 stepEndings.record(chat.id, step, "stopped"),
               ),
-            approveSandboxed: (command) =>
-              untilClosed(approvals.requestUnprompted(chat.id, command, "SandboxedCommand")),
+            approveSandboxed: (command, step) =>
+              untilClosed(approvals.requestUnprompted(chat.id, command, "SandboxedCommand", step)),
+            block: (step) => Effect.as(stepEndings.record(chat.id, step, "blocked"), false),
           });
         }),
       });

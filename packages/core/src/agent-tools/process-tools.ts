@@ -104,7 +104,7 @@ export const makeProcessTools = Effect.gen(function* () {
       (_chat, { name }) => Effect.succeed(phrase("Start", plain(name))),
       (chat, { kind, name, command, secretRequest, ...input }, step) =>
         Effect.gen(function* () {
-          const directory = yield* directoryFor(chat, input.directory);
+          const directory = yield* directoryFor(chat, step, input.directory);
           const env = yield* approve(chat, { _tag: "Command", command, directory }, secretRequest, step);
           const started = yield* processes.start(chat.id, { kind, name, command, directory, env });
           return text(processReport(started), started.status._tag === "Failed");
@@ -149,14 +149,14 @@ export const makeProcessTools = Effect.gen(function* () {
       (chat, { id }) => Effect.succeed(phrase("Check", nameOf(chat, id))),
       (chat, { id, path, forUser, ...input }, step) =>
         Effect.gen(function* () {
-          const directory = yield* directoryFor(chat);
+          const directory = yield* directoryFor(chat, step);
           yield* processes.refreshPorts;
           const port = yield* portOf(yield* find(chat, id), input.port);
           const command = `curl ${quoted(`http://localhost:${port}${path}`)}`;
           const action: AgentCommand = { _tag: "Command", command, directory };
           const allowed = processes.list(chat.id).some(({ holdsSecrets }) => holdsSecrets)
             ? yield* approvals.request(chat.id, action, step)
-            : yield* approvals.requestUnprompted(chat.id, action, "ProcessRequest");
+            : yield* approvals.requestUnprompted(chat.id, action, "ProcessRequest", step);
           if (!allowed) return yield* refused;
           return reportOf(yield* processes.request(chat.id, id, { port, path }, forUser));
         }),
@@ -166,9 +166,9 @@ export const makeProcessTools = Effect.gen(function* () {
       "Stop one of this chat's processes and everything it started.",
       Schema.Struct({ id: ProcessId }),
       (chat, { id }) => Effect.succeed(phrase("Stop", nameOf(chat, id))),
-      (chat, { id }) =>
+      (chat, { id }, step) =>
         Effect.gen(function* () {
-          if ((yield* approvals.access) === "read") return yield* refused;
+          if (!(yield* approvals.allowsChanges(chat.id, step))) return yield* refused;
           yield* find(chat, id);
           yield* Effect.provideService(processes.stop(chat.id, id), CurrentActor, {
             _tag: "Agent",

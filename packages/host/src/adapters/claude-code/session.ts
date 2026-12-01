@@ -172,8 +172,10 @@ export const openSession = async (
     directories.set(toolUseId, cwd);
     const command = commandPolicy?.sandboxedCommandOf(name, toolInput, cwd) ?? Option.none();
     if (Option.isNone(command)) return decide("ask");
+    const step = { id: toolUseId, ...startedBy(event.agent_id) };
     const allowed =
-      Option.isSome(workspace) && (await isAllowed(workspace.value.approveSandboxed(command.value), signal));
+      Option.isSome(workspace) &&
+      (await isAllowed(workspace.value.approveSandboxed(command.value, step), signal));
     if (!allowed) return decide("deny");
     commandPolicy?.onSandboxedCommand(command.value);
     return {};
@@ -183,9 +185,11 @@ export const openSession = async (
     const directory = directories.get(toolUseID);
     directories.delete(toolUseID);
     const action = actionOf(name, toolInput, directory);
-    if (Option.isNone(workspace) || Option.isNone(action)) return REFUSED;
+    if (Option.isNone(workspace)) return REFUSED;
+    const { approve, block } = workspace.value;
     const step = { id: toolUseID, ...startedBy(agentID) };
-    const allowed = await isAllowed(workspace.value.approve(action.value, step), signal);
+    const approval = Option.isSome(action) ? approve(action.value, step) : block(step);
+    const allowed = await isAllowed(approval, signal);
     return allowed ? { behavior: "allow", updatedInput: toolInput } : REFUSED;
   };
 
