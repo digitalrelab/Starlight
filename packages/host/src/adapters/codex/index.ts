@@ -245,7 +245,8 @@ export const makeCodexDriver = (workingDirectory: string): AgentProviderDriver =
             : Option.none();
           const delegates = Option.exists(details, ({ canDelegate }) => canDelegate);
           const permissions = permissionsFor(connection, workingDirectory, workspace, delegates);
-          const baseInstructions = baseInstructionsFor(workspace, details);
+          const codingPrompt = Option.map(details, (known) => known.codingPrompt);
+          const baseInstructions = baseInstructionsFor(workspace, codingPrompt, delegates);
           const preparing = Promise.all([
             openThread(connection, session, model, toolkit, permissions, baseInstructions),
             effortOf(connection, model),

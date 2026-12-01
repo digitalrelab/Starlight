@@ -44,5 +44,3 @@ export const detailsOf = (connection: Connection, model: string) =>
     Effect.tapError((error) => Effect.logWarning(`Codex's details for ${model} could not be read`, error)),
     Effect.option,
   );
-
-export type ModelDetails = Effect.Success<ReturnType<typeof detailsOf>>;

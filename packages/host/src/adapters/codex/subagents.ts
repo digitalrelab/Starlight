@@ -9,7 +9,9 @@ const OUTCOMES: Readonly<Record<string, SubagentOutcome>> = { completed: "done",
 
 const titleOf = (path: string) => capitalized(path.slice(path.lastIndexOf("/") + 1).replaceAll("_", " "));
 
-const READS_REPORTS: ReadonlySet<string> = new Set([
+type CompletedItem = Extract<Notification, { readonly method: "item/completed" }>["params"]["item"];
+
+const READS_REPORTS: ReadonlySet<CompletedItem["type"]> = new Set([
   "collabAgentToolCall",
   "commandExecution",
   "dynamicToolCall",
@@ -17,10 +19,10 @@ const READS_REPORTS: ReadonlySet<string> = new Set([
   "reasoning",
 ]);
 
-type CompletedItem = Extract<Notification, { readonly method: "item/completed" }>["params"]["item"];
+const isFinal = (phase: string | null) => phase === null || phase === "final_answer";
 
 const readsReports = (item: CompletedItem) =>
-  item.type === "agentMessage" ? item.phase === "commentary" : READS_REPORTS.has(item.type);
+  item.type === "agentMessage" ? !isFinal(item.phase) : READS_REPORTS.has(item.type);
 
 interface Subagent {
   readonly started: Extract<AgentTurnEvent, { readonly _tag: "SubagentStarted" }>;
