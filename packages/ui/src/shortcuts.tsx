@@ -91,9 +91,9 @@ const dispatch = (event: KeyboardEvent) => {
   const { target } = event;
   if (event.defaultPrevented || event.isComposing || !(target instanceof Node)) return;
   const topSurface = [...openSurfaces].at(-1);
-  const all = [...layers].filter(({ surface }) => surface === topSurface);
-  const within = all.filter(({ element }) => element.contains(target)).sort(innermostFirst);
-  const below = all.filter(({ element, page }) => page && element !== target && target.contains(element));
+  const active = [...layers].filter(({ surface }) => surface === topSurface);
+  const within = active.filter(({ element }) => element.contains(target)).sort(innermostFirst);
+  const below = active.filter(({ element, page }) => page && element !== target && target.contains(element));
   for (const layer of [...within, ...below]) if (layer.handle(event)) return;
 };
 
