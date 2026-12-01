@@ -20,7 +20,7 @@ type Size = number | null | undefined;
 
 interface Copy {
   readonly folder: WorktreeFolder;
-  readonly chat: Chat | null;
+  readonly chat: Chat | undefined;
   readonly size: Size;
 }
 
@@ -33,12 +33,13 @@ const useCopies = (): ReadonlyArray<Copy> => {
 
   const chatsByCopy = new Map(chats.map((chat) => [copyIdOf(chat), chat]));
   return folders
-    .flatMap((folder, index): ReadonlyArray<Copy> => {
+    .map((folder, index) => {
       const result = sizes[index];
-      const size = result?.isError ? null : result?.data;
-      if (folder.copyId === null) return [{ folder, chat: null, size }];
-      const chat = chatsByCopy.get(folder.copyId);
-      return chat ? [{ folder, chat, size }] : [];
+      return {
+        folder,
+        chat: folder.copyId === null ? undefined : chatsByCopy.get(folder.copyId),
+        size: result?.isError ? null : result?.data,
+      };
     })
     .toSorted((a, b) => (b.size ?? -1) - (a.size ?? -1));
 };
@@ -48,7 +49,7 @@ const summaryOf = (copies: ReadonlyArray<Copy>) => {
   const unlinked = copies.length - linked;
   if (unlinked === 0) return `Separate copies for ${formatCount(linked, "chat")}, not counted above`;
   if (linked === 0) return `${formatNumber(unlinked)} without a chat, not counted above`;
-  return `${formatNumber(linked)} for chats, ${formatNumber(unlinked)} without a chat, not counted above`;
+  return `${formatNumber(linked)} with a chat, ${formatNumber(unlinked)} without, not counted above`;
 };
 
 const formatCopySize = (size: Size) => {
