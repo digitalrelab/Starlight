@@ -29,6 +29,7 @@ import { LocalServersLive } from "./adapters/local-servers.ts";
 import { makeLocalSource } from "./adapters/local-source/index.ts";
 import { CommandShellLive } from "./adapters/shell.ts";
 import { SqliteLive } from "./adapters/sqlite/index.ts";
+import { requireEnv } from "./require-env.ts";
 import { LifecycleServerLive } from "./rpc/lifecycle-server.ts";
 import { HostServerLive } from "./rpc/server.ts";
 import { type MainPortLike, serve } from "./rpc/transport.ts";
@@ -47,12 +48,6 @@ interface ParentPort {
 
 const parentPort = (process as unknown as { parentPort?: ParentPort }).parentPort;
 if (!parentPort) throw new Error("host must run inside an Electron utilityProcess");
-
-const requireEnv = (name: string) => {
-  const value = process.env[name];
-  if (!value) throw new Error(`${name} is not set`);
-  return value;
-};
 
 const databasePath = requireEnv("STARLIGHT_DATABASE_PATH");
 const agentDir = requireEnv("STARLIGHT_AGENT_PATH");
