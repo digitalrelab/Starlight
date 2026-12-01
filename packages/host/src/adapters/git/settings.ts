@@ -10,21 +10,22 @@ export type GitUse = "history" | "files" | "copy";
 export const LIST_KNOWN_SETTINGS = ["--git-dir=/dev/null", "help", "--config"];
 export const LIST_SETTINGS = ["config", "--list", "--null", "--show-scope"];
 
-const KNOWN_SECTION = /^([a-z][a-z0-9-]*)\./gim;
+const KNOWN_SECTION = /^[a-z0-9-]+(?=\.)/gm;
 
 const USER_SCOPES = new Set(["system", "global", "command"]);
 
-const CHECKED_SECTIONS = [
+const UNLISTED_SECTIONS = ["hook", "trailer"];
+
+const HELPER_SECTIONS = new Set([
   "annex",
   "cinnabar",
   "codecommit",
+  "filter",
   "gcrypt",
   "git-crypt",
-  "hook",
   "lfs",
-  "trailer",
   "transcrypt",
-];
+]);
 
 const CONNECTION_SETTINGS = new Set([
   "core.askpass",
@@ -151,7 +152,7 @@ const canTurnOff = ({ key }: GitSetting) => key.startsWith("alias.") && !key.inc
 
 const isBlocking = (setting: GitSetting, use: GitUse) => {
   if (isSafe(setting) || canTurnOff(setting)) return false;
-  if (sectionOf(setting) === "filter") return use !== "history";
+  if (HELPER_SECTIONS.has(sectionOf(setting))) return use !== "history";
   return use === "copy" || !isIn(CONNECTION_SETTINGS, setting);
 };
 
@@ -161,10 +162,8 @@ const parseSetting = (entry: string): GitSetting => {
 };
 
 export const parseCheckedSections = (known: string): ReadonlySet<string> | null => {
-  const sections = new Set(
-    Array.from(known.matchAll(KNOWN_SECTION), ([, section = ""]) => section.toLowerCase()),
-  );
-  return sections.has("core") ? new Set([...sections, ...CHECKED_SECTIONS]) : null;
+  const sections: ReadonlyArray<string> = known.toLowerCase().match(KNOWN_SECTION) ?? [];
+  return sections.includes("core") ? new Set([...sections, ...UNLISTED_SECTIONS, ...HELPER_SECTIONS]) : null;
 };
 
 export const checkSettings = (listed: string, checkedSections: ReadonlySet<string>, use: GitUse) => {

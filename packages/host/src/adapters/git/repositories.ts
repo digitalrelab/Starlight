@@ -10,7 +10,7 @@ import {
   SettingsBlocked,
   type WorktreeBranch,
 } from "@starlight/core";
-import { Effect, Option } from "effect";
+import { Effect, Exit, Option } from "effect";
 import { completeOutput, type OutputLimits } from "#adapters/command.ts";
 import { asError } from "#adapters/error.ts";
 import { isWithin } from "#adapters/fs/is-within.ts";
@@ -167,8 +167,7 @@ const entryAt = async (path: string) => {
 const readFailed = ({ message }: Error) =>
   new RepositoryFailed({ message: message || "Git couldn’t read this repository." });
 
-const findInstalled = Effect.gen(function* () {
-  const executable = yield* findExecutable;
+const inspectInstalled = Effect.fnUntraced(function* (executable: Option.Option<string>) {
   if (Option.isNone(executable))
     return yield* new RepositoryFailed({
       message: "Git isn’t installed. Set it up in Settings › Git.",
@@ -186,7 +185,10 @@ const findInstalled = Effect.gen(function* () {
 export const makeGitRepositories = Effect.fnUntraced(function* (
   worktrees: string,
 ): Effect.fn.Return<RepositoryDriver> {
-  const installed = yield* Effect.cachedWithTTL(findInstalled, EXECUTABLE_TTL);
+  const git = yield* Effect.cachedWithTTL(findExecutable, EXECUTABLE_TTL);
+  const installed = yield* Effect.cachedWithTTL(Effect.flatMap(git, inspectInstalled), (exit) =>
+    Exit.isSuccess(exit) ? EXECUTABLE_TTL : 0,
+  );
   const home = yield* Effect.promise(() => orUndefined(realpath(homedir())));
 
   const prepare = Effect.fnUntraced(function* ({ id, root, gitDir }: LocatedRepository, use: GitUse) {
