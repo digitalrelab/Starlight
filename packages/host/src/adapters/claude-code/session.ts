@@ -25,6 +25,7 @@ import {
 } from "@starlight/core";
 import { Effect, Option } from "effect";
 import { isCoding } from "#adapters/agent.ts";
+import { agentEnv } from "#adapters/shell.ts";
 import { makeStop } from "#adapters/stop-process.ts";
 import { actionOf, SEARCH_TOOLS, START_SUBAGENT, WORKSPACE_TOOLS } from "./actions.ts";
 import { openCommandPolicy } from "./command-policy.ts";
@@ -130,7 +131,8 @@ export const openSession = async (
   const pendingEdits = makePendingEdits();
   const tools = makeToolServer();
 
-  const commandPolicy = Option.isSome(initial) ? await openCommandPolicy(initial.value) : undefined;
+  const env = await Effect.runPromise(agentEnv);
+  const commandPolicy = Option.isSome(initial) ? await openCommandPolicy(initial.value, env) : undefined;
   const commandInstructions = commandPolicy?.instructions ?? [];
 
   const review: HookCallback = async (event) => {
@@ -186,10 +188,10 @@ export const openSession = async (
   let kill = () => {};
   const warm = await startup({
     options: {
-      spawnClaudeCodeProcess: ({ command, args, cwd, env, signal }) => {
+      spawnClaudeCodeProcess: ({ command, args, cwd, env: sessionEnv, signal }) => {
         const spawned = spawn(command, args, {
           cwd,
-          env: { ...env, ...NO_BACKGROUND_TASKS, ...SUBAGENT_LIMITS },
+          env: { ...sessionEnv, ...NO_BACKGROUND_TASKS, ...SUBAGENT_LIMITS },
           signal,
           stdio: ["pipe", "pipe", "ignore"],
         });
@@ -199,6 +201,7 @@ export const openSession = async (
         return spawned;
       },
       pathToClaudeCodeExecutable: executable,
+      env,
       ...permissions,
       systemPrompt: systemPromptFor(initial, [
         ...commandInstructions,
