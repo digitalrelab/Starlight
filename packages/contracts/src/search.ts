@@ -2,7 +2,7 @@ import { Schema } from "effect";
 import { ChatId } from "./chat.ts";
 import { Condition } from "./condition.ts";
 import { EntryLocation, LocatedEntry } from "./location.ts";
-import { Mount } from "./project.ts";
+import { ProjectFolder } from "./project.ts";
 
 export const SearchQuery = Schema.Struct({
   text: Schema.String,
@@ -23,7 +23,7 @@ const relativePath = Schema.NullOr(Schema.String);
 
 export const ReferenceMatch = Schema.Union([
   Schema.TaggedStruct("Entry", { ...EntryMatch.fields, relativePath }),
-  Schema.TaggedStruct("Mount", { mount: Mount, projectName: Schema.String, relativePath }),
+  Schema.TaggedStruct("ProjectFolder", { folder: ProjectFolder, projectName: Schema.String, relativePath }),
   Schema.TaggedStruct("Chat", { id: ChatId, title: Schema.String }),
 ]);
 export type ReferenceMatch = typeof ReferenceMatch.Type;

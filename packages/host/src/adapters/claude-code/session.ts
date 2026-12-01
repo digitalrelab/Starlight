@@ -86,8 +86,8 @@ const createInput = () => {
 
 export const setupKey = Option.match({
   onNone: () => "",
-  onSome: ({ folders, gitDirectories, unrestricted }: AgentWorkspace) =>
-    JSON.stringify([folders, gitDirectories, unrestricted]),
+  onSome: ({ directory, gitDirectories, unrestricted }: AgentWorkspace) =>
+    JSON.stringify([directory, gitDirectories, unrestricted]),
 });
 
 const systemPromptFor = (
@@ -200,7 +200,6 @@ export const openSession = async (
     }),
     onSome: (opened) => ({
       cwd: opened.directory,
-      additionalDirectories: [...opened.folders],
       tools: [...WORKSPACE_TOOLS, ...SEARCH_TOOLS],
       permissionMode: "default" as const,
       canUseTool,

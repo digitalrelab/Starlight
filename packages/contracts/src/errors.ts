@@ -105,8 +105,17 @@ export class SourceError extends Schema.TaggedError<SourceError>()("SourceError"
   }
 }
 
-export const MountError = Schema.Union([SourceUnavailable, NotADirectory, SourceError]);
-export type MountError = typeof MountError.Type;
+export class FolderInUse extends Schema.TaggedError<FolderInUse>()("FolderInUse", {
+  folder: EntryRef,
+  projectName: Schema.String,
+}) {
+  override get message() {
+    return `${quotedName(this.folder)} is already used by ${quoted(this.projectName)}.`;
+  }
+}
+
+export const ProjectFolderError = Schema.Union([SourceUnavailable, NotADirectory, SourceError, FolderInUse]);
+export type ProjectFolderError = typeof ProjectFolderError.Type;
 
 export const DirectoryError = Schema.Union([
   ProjectNotFound,

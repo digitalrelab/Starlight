@@ -738,7 +738,40 @@ export const migrations = Migrator.fromRecord({
     yield* sql`ALTER TABLE chat_messages ADD COLUMN started_at INTEGER`;
     yield* sql`ALTER TABLE chat_messages ADD COLUMN turn_timing TEXT`;
   }),
-  "0054_done_chats": Effect.gen(function* () {
+  "0054_project_folders": Effect.gen(function* () {
+    const sql = yield* SqlClient.SqlClient;
+    const conflicts = yield* sql<{ readonly name: string }>`
+      SELECT name FROM projects
+      WHERE (SELECT count(*) FROM mounts WHERE project_id = projects.id) != 1
+        OR id IN (
+          SELECT project_id FROM mounts JOIN (
+            SELECT source, root FROM mounts GROUP BY source, root HAVING count(*) > 1
+          ) USING (source, root)
+        )
+      ORDER BY name
+    `;
+    if (conflicts.length > 0) {
+      const names = conflicts.map(({ name }) => `“${name}”`).join(", ");
+      return yield* Effect.fail(
+        new Error(`Each project needs exactly one folder that no other project uses. Check ${names}.`),
+      );
+    }
+    yield* sql`
+      CREATE TABLE project_folders (
+        project_id TEXT PRIMARY KEY REFERENCES projects (id) ON DELETE CASCADE,
+        source TEXT NOT NULL,
+        entry TEXT NOT NULL,
+        name TEXT NOT NULL,
+        UNIQUE (source, entry)
+      ) WITHOUT ROWID
+    `;
+    yield* sql`
+      INSERT INTO project_folders (project_id, source, entry, name)
+      SELECT project_id, source, root, name FROM mounts
+    `;
+    yield* sql`DROP TABLE mounts`;
+  }),
+  "0055_done_chats": Effect.gen(function* () {
     const sql = yield* SqlClient.SqlClient;
     yield* sql`ALTER TABLE chats ADD COLUMN unread INTEGER NOT NULL DEFAULT 0`;
     yield* sql`

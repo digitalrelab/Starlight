@@ -56,14 +56,13 @@ const HandlersLive = HostRpcs.toLayer(
     const clis = yield* Clis;
     const worktrees = yield* Worktrees;
     return HostRpcs.of({
-      CreateProject: ({ root }) => projects.create(root),
+      CreateProject: ({ folder }) => projects.create(folder),
       ListProjects: () => projects.list,
       GetProject: ({ projectId }) => projects.get(projectId),
       RenameProject: ({ projectId, name }) => projects.rename(projectId, name),
       SetProjectIcon: ({ projectId, icon }) => projects.setIcon(projectId, icon),
       DeleteProject: ({ projectId, discard }) => chats.removeProject(projectId, discard),
-      AddMount: ({ projectId, root }) => projects.addMount(projectId, root),
-      RemoveMount: ({ projectId, root }) => projects.removeMount(projectId, root),
+      ChangeProjectFolder: ({ projectId, folder }) => projects.changeFolder(projectId, folder),
       GetNotesFolder: ({ projectId }) => notesFolders.get(projectId),
       SetNotesFolder: ({ projectId, folder }) => notesFolders.set(projectId, folder),
       ListEntries: ({ projectId, directory }) => entries.list(projectId, directory),

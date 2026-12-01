@@ -2,8 +2,9 @@ import { randomUUID } from "node:crypto";
 import {
   DEFAULT_PROJECT_ICON,
   EntryId,
-  Mount,
+  type EntryRef,
   type Project,
+  type ProjectFolder,
   ProjectIcon,
   ProjectId,
   SourceId,
@@ -19,7 +20,9 @@ const Row = Schema.Struct({
   name: Schema.String,
   icon: Schema.NullOr(IconJson),
   created_at: Schema.Number,
-  mounts: Schema.fromJsonString(Schema.Array(Mount)),
+  source: SourceId,
+  entry: EntryId,
+  folder_name: Schema.String,
 });
 
 const toProject = (row: typeof Row.Type): Project => ({
@@ -27,7 +30,7 @@ const toProject = (row: typeof Row.Type): Project => ({
   name: row.name,
   icon: row.icon ?? DEFAULT_PROJECT_ICON,
   createdAt: row.created_at,
-  mounts: row.mounts,
+  folder: { ref: { source: row.source, id: row.entry }, name: row.folder_name },
 });
 
 const CopyRow = Schema.Struct({
@@ -54,14 +57,8 @@ export const SqliteProjectStoreLive = Layer.effect(ProjectStore)(
     const sql = yield* SqlClient.SqlClient;
 
     const select = sql`
-      SELECT p.id, p.name, p.icon, p.created_at, (
-        SELECT json_group_array(
-          json_object('root', json_object('source', m.source, 'id', m.root), 'name', m.name)
-          ORDER BY m.position
-        )
-        FROM mounts m WHERE m.project_id = p.id
-      ) AS mounts
-      FROM projects p
+      SELECT p.id, p.name, p.icon, p.created_at, f.source, f.entry, f.name AS folder_name
+      FROM projects p JOIN project_folders f ON f.project_id = p.id
     `;
 
     const byId = (id: string) => sql`${select} WHERE p.id = ${id}`;
@@ -88,42 +85,32 @@ export const SqliteProjectStoreLive = Layer.effect(ProjectStore)(
       execute: (id) => sql`SELECT * FROM worktrees WHERE project_id = ${id}`,
     });
 
-    const insertProject = (id: ProjectId, name: string) =>
-      sql`INSERT INTO projects (id, name, created_at) VALUES (${id}, ${name}, ${Date.now()})`;
+    const insertProject = (id: ProjectId, name: string, folder: ProjectFolder) =>
+      Effect.andThen(
+        sql`INSERT INTO projects (id, name, created_at) VALUES (${id}, ${name}, ${Date.now()})`,
+        sql`
+          INSERT INTO project_folders (project_id, source, entry, name)
+          VALUES (${id}, ${folder.ref.source}, ${folder.ref.id}, ${folder.name})
+        `,
+      );
 
-    const insertMount = (id: ProjectId, mount: Mount) => sql`
-      INSERT INTO mounts (project_id, position, source, root, name)
-      VALUES (
-        ${id},
-        (SELECT coalesce(max(position) + 1, 0) FROM mounts WHERE project_id = ${id}),
-        ${mount.root.source},
-        ${mount.root.id},
-        ${mount.name}
-      )
-      ON CONFLICT DO NOTHING
-    `;
+    const at = (id: ProjectId, ref: EntryRef) =>
+      sql`project_id = ${id} AND source = ${ref.source} AND entry = ${ref.id}`;
 
     return ProjectStore.of({
-      create: ({ name, mounts }) => {
+      create: ({ name, folder }) => {
         const id = ProjectId.make(randomUUID());
         return sql
-          .withTransaction(
-            Effect.gen(function* () {
-              yield* insertProject(id, name);
-              for (const mount of mounts) yield* insertMount(id, mount);
-              return yield* findExisting(id);
-            }),
-          )
+          .withTransaction(Effect.andThen(insertProject(id, name, folder), findExisting(id)))
           .pipe(Effect.map(toProject), Effect.orDie);
       },
-      createCopy: ({ name, mount }, worktree) => {
+      createCopy: (project, worktree) => {
         const projectId = ProjectId.make(randomUUID());
         const { repository, folder, branch, start, base } = worktree;
         return sql
           .withTransaction(
             Effect.gen(function* () {
-              yield* insertProject(projectId, name);
-              yield* insertMount(projectId, { root: folder, name: mount });
+              yield* insertProject(projectId, project.name, { ...project.folder, ref: folder });
               yield* sql`
                 INSERT INTO worktrees (project_id, source, repository, folder, branch, start, base)
                 VALUES (
@@ -163,17 +150,21 @@ export const SqliteProjectStoreLive = Layer.effect(ProjectStore)(
             ),
           )
           .pipe(Effect.asVoid, Effect.orDie),
-      addMount: (id, mount) => insertMount(id, mount).pipe(Effect.asVoid, Effect.orDie),
-      removeMount: (id, root, uncovered) =>
+      changeFolder: (id, folder, moves) =>
         sql
           .withTransaction(
             Effect.gen(function* () {
               yield* sql`
-                DELETE FROM mounts WHERE project_id = ${id} AND source = ${root.source} AND root = ${root.id}
+                UPDATE project_folders SET source = ${folder.source}, entry = ${folder.id}
+                WHERE project_id = ${id}
               `;
-              for (const ref of uncovered) {
+              for (const { ref, to } of moves) {
                 yield* sql`
-                  DELETE FROM favorites WHERE project_id = ${id} AND source = ${ref.source} AND entry = ${ref.id}
+                  UPDATE OR REPLACE favorites SET source = ${to.source}, entry = ${to.id}
+                  WHERE ${at(id, ref)}
+                `;
+                yield* sql`
+                  UPDATE notes_folders SET source = ${to.source}, entry = ${to.id} WHERE ${at(id, ref)}
                 `;
               }
             }),

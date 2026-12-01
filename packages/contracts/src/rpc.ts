@@ -48,9 +48,9 @@ import {
   DirectoryError,
   ImportError,
   FileError,
-  MountError,
   MoveError,
   NamingError,
+  ProjectFolderError,
   WriteError,
   SourceError,
   SourceUnavailable,
@@ -78,9 +78,9 @@ const DirectoryRequest = { projectId: ProjectId, directory: Schema.NullOr(EntryR
 
 export class HostRpcs extends RpcGroup.make(
   Rpc.make("CreateProject", {
-    payload: { root: EntryRef },
+    payload: { folder: EntryRef },
     success: Project,
-    error: MountError,
+    error: ProjectFolderError,
   }),
   Rpc.make("ListProjects", {
     success: Schema.Array(Project),
@@ -105,15 +105,10 @@ export class HostRpcs extends RpcGroup.make(
     success: RemovedChats,
     error: ProjectNotFound,
   }),
-  Rpc.make("AddMount", {
-    payload: { projectId: ProjectId, root: EntryRef },
+  Rpc.make("ChangeProjectFolder", {
+    payload: { projectId: ProjectId, folder: EntryRef },
     success: Project,
-    error: Schema.Union([ProjectNotFound, MountError]),
-  }),
-  Rpc.make("RemoveMount", {
-    payload: { projectId: ProjectId, root: EntryRef },
-    success: Project,
-    error: ProjectNotFound,
+    error: Schema.Union([ProjectNotFound, ProjectFolderError]),
   }),
   Rpc.make("GetNotesFolder", {
     payload: { projectId: ProjectId },
@@ -505,7 +500,7 @@ export class HostRpcs extends RpcGroup.make(
   Rpc.make("SaveChatNote", {
     payload: { chatId: ChatId, title: Schema.String, text: Schema.NonEmptyString },
     success: EntryRef,
-    error: Schema.Union([ChatNotFound, PathNotFound, DirectoryError]),
+    error: Schema.Union([ChatNotFound, DirectoryError]),
   }),
   Rpc.make("ExportMessage", {
     payload: { chatId: ChatId, messageId: Schema.String, projectId: ProjectId, directory: EntryRef },

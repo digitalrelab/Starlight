@@ -2,7 +2,6 @@ import {
   BRANCH_PREFIX,
   type EntryRef,
   isRemoteBase,
-  mountNameOf,
   type ProjectId,
   type ProjectNotFound,
   type RepositoryId,
@@ -80,14 +79,12 @@ export class Worktrees extends Context.Service<
       const openProject = Effect.fnUntraced(
         function* (projectId: ProjectId) {
           const project = yield* projects.get(projectId);
-          const [mount, ...others] = project.mounts;
-          if (!mount || others.length > 0) return Option.none();
-          const opened = yield* repositories.open(mount.root);
+          const { source, id } = project.folder.ref;
+          const opened = yield* repositories.open(project.folder.ref);
           if (Option.isNone(opened) || (yield* repositories.list(projectId)).length > 1) return Option.none();
-          const { source, id } = mount.root;
           const submodules = (yield* projects.driverFor(source)).resolve(id, ".gitmodules");
           if (yield* mayExist({ source, id: submodules })) return Option.none();
-          return Option.some({ project, mount, ...opened.value });
+          return Option.some({ project, ...opened.value });
         },
         Effect.catchTag("SourceUnavailable", () => Effect.succeedNone),
       );
@@ -123,7 +120,7 @@ export class Worktrees extends Context.Service<
         options: Effect.fn("Worktrees.options")(function* (projectId) {
           const opened = yield* openProject(projectId);
           if (Option.isNone(opened)) return { _tag: "Unavailable" } as const;
-          const { project, mount, driver, repository, allowed } = opened.value;
+          const { project, driver, repository, allowed } = opened.value;
           return yield* Effect.gen(function* () {
             const [found, { total }] = yield* Effect.all(
               [driver.bases(repository, allowed), driver.changes(repository, allowed, repository.root, 0)],
@@ -136,7 +133,7 @@ export class Worktrees extends Context.Service<
               SettingsBlocked: (blocked) =>
                 Effect.succeed({
                   _tag: "Blocked",
-                  repository: { id: repository.id, name: mountNameOf(project, mount) },
+                  repository: { id: repository.id, name: project.name },
                   settings: blocked.settings,
                 } as const),
               RepositoryFailed: ({ message }) => Effect.succeed({ _tag: "Failed", message } as const),
@@ -157,7 +154,6 @@ export class Worktrees extends Context.Service<
 
             const create = Effect.fnUntraced(function* ({
               project,
-              mount,
               driver,
               repository,
               allowed,
@@ -170,13 +166,13 @@ export class Worktrees extends Context.Service<
                 base,
               });
               const worktree: Worktree = {
-                repository: mount.root,
-                folder: { source: mount.root.source, id: folder },
+                repository: project.folder.ref,
+                folder: { ...project.folder.ref, id: folder },
                 branch,
                 start,
                 base,
               };
-              return yield* projects.createCopy(project, mount, worktree).pipe(
+              return yield* projects.createCopy(project, worktree).pipe(
                 Effect.flatMap((copy) =>
                   attach(copy.projectId).pipe(
                     Effect.onError(() => projects.removeCopy(copy)),

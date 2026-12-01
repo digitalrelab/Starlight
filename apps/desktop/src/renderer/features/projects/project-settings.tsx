@@ -1,15 +1,5 @@
-import { FolderAddIcon, FolderRemoveIcon } from "@hugeicons-pro/core-stroke-rounded";
-import { entryKey, type Mount, type Project } from "@starlight/client";
-import {
-  ActionsMenu,
-  AvatarPicker,
-  Button,
-  ConfirmDialog,
-  Icon,
-  Item,
-  Menu,
-  RenameDialog,
-} from "@starlight/ui";
+import { entryName, type Project } from "@starlight/client";
+import { AvatarPicker, Button, Item, RenameDialog } from "@starlight/ui";
 import { useMutation } from "@tanstack/react-query";
 import { useState } from "react";
 import { KindIcon } from "#renderer/features/files/kind-icon.tsx";
@@ -63,76 +53,38 @@ const IconField = ({ project }: { readonly project: Project }) => {
   );
 };
 
-interface FolderProps {
-  readonly mount: Mount;
-  readonly onRemove: () => void;
-}
-
-const Folder = ({ mount, onRemove }: FolderProps) => (
-  <Item.Root>
-    <Item.Main>
-      <Item.Media>
-        <KindIcon kind="folder" />
-      </Item.Media>
-      <Item.Content>
-        <Item.Title>{mount.name}</Item.Title>
-        <Location path={mount.root.id} />
-      </Item.Content>
-    </Item.Main>
-    <ActionsMenu label="Folder actions">
-      <Menu.Item icon={FolderRemoveIcon} onClick={onRemove}>
-        Remove from Project…
-      </Menu.Item>
-    </ActionsMenu>
-  </Item.Root>
-);
-
-const Folders = ({ project }: { readonly project: Project }) => {
+const Folder = ({ project }: { readonly project: Project }) => {
   const { mutations } = useStarlight();
-  const add = useFolderAction("Couldn’t add the folder", mutations.addMount(project.id));
-  const remove = useMutation({
-    ...mutations.removeMount(project.id),
-    meta: { failure: "Couldn’t remove the folder" },
-  });
-  const [removing, setRemoving] = useState<Mount | null>(null);
+  const { ref } = project.folder;
+  const change = useFolderAction(
+    "Couldn’t change the folder",
+    mutations.changeProjectFolder(project.id),
+    () => forgetPlace(project.id),
+  );
   return (
-    <Item.Group title="Folders">
-      <Item.List>
-        {project.mounts.map((mount) => (
-          <Folder key={entryKey(mount.root)} mount={mount} onRemove={() => setRemoving(mount)} />
-        ))}
-        <Item.Root compact>
-          <Button onClick={add.run} disabled={add.pending} className="-mx-2.5">
-            <Icon icon={FolderAddIcon} className="text-subtle" />
-            Add Folder…
-          </Button>
-        </Item.Root>
-      </Item.List>
-      <ConfirmDialog
-        open={removing !== null}
-        onOpenChange={() => setRemoving(null)}
-        action="Remove folder"
-        subject={removing?.name ?? ""}
-        message="Its files aren’t deleted."
-        icon={FolderRemoveIcon}
-        onConfirm={() => {
-          if (!removing) return;
-          forgetPlace(project.id);
-          remove.mutate(removing.root);
-        }}
-      />
-    </Item.Group>
+    <Item.Root>
+      <Item.Main>
+        <Item.Media>
+          <KindIcon kind="folder" />
+        </Item.Media>
+        <Item.Content>
+          <Item.Title className="truncate">{entryName(ref)}</Item.Title>
+          <Location path={ref.id} />
+        </Item.Content>
+      </Item.Main>
+      <Button intent="secondary" onClick={change.run} disabled={change.pending} className="shrink-0">
+        Change Folder…
+      </Button>
+    </Item.Root>
   );
 };
 
 export const ProjectSettings = ({ project }: { readonly project: Project }) => (
-  <>
-    <Item.Group title="General">
-      <Item.List>
-        <Name project={project} />
-        <IconField project={project} />
-      </Item.List>
-    </Item.Group>
-    <Folders project={project} />
-  </>
+  <Item.Group title="General">
+    <Item.List>
+      <Name project={project} />
+      <IconField project={project} />
+      <Folder project={project} />
+    </Item.List>
+  </Item.Group>
 );

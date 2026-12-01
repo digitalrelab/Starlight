@@ -36,7 +36,7 @@ const withTarget = (path: string) =>
   );
 
 export const openSandbox = async (workspace: AgentWorkspace, env: NodeJS.ProcessEnv) => {
-  const project = [...workspace.folders, ...workspace.gitDirectories];
+  const project = [workspace.directory, ...workspace.gitDirectories];
   const stagingFolders = trackStagingFolders(workspace);
   const gitSettings = await Promise.all(GIT_SETTINGS.map((path) => withTarget(join(homedir(), path))));
   const variables = Object.entries(env).filter(([name]) => HIDEABLE_VARIABLE.test(name));
