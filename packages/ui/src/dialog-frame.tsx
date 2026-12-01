@@ -1,8 +1,9 @@
 import { Dialog } from "@base-ui/react";
 import { cn } from "cn";
-import type { ComponentProps } from "react";
+import { type ComponentProps, useRef } from "react";
 import { useFullscreenElement } from "./fullscreen.ts";
 import { overlaySurface } from "./popup.ts";
+import { ShortcutSurface } from "./shortcuts.tsx";
 import { SteadyContent } from "./steady.tsx";
 
 const timing = "duration-200 data-[ending-style]:duration-150 data-[ending-style]:ease-in";
@@ -22,13 +23,18 @@ export interface DialogFrameProps extends Omit<ComponentProps<typeof Dialog.Popu
   readonly className: string;
 }
 
-export const DialogFrame = ({ open, className, children, ...props }: DialogFrameProps) => (
-  <Dialog.Portal container={useFullscreenElement()}>
-    <Dialog.Backdrop forceRender className={backdrop} />
-    <Dialog.Viewport className={viewport}>
-      <Dialog.Popup className={cn(popup, className)} {...props}>
-        <SteadyContent open={open}>{children}</SteadyContent>
-      </Dialog.Popup>
-    </Dialog.Viewport>
-  </Dialog.Portal>
-);
+export const DialogFrame = ({ open, className, children, ...props }: DialogFrameProps) => {
+  const viewportRef = useRef<HTMLDivElement>(null);
+  return (
+    <Dialog.Portal container={useFullscreenElement()}>
+      <Dialog.Backdrop forceRender className={backdrop} />
+      <Dialog.Viewport ref={viewportRef} className={viewport}>
+        <ShortcutSurface surface={viewportRef} open={open}>
+          <Dialog.Popup className={cn(popup, className)} {...props}>
+            <SteadyContent open={open}>{children}</SteadyContent>
+          </Dialog.Popup>
+        </ShortcutSurface>
+      </Dialog.Viewport>
+    </Dialog.Portal>
+  );
+};

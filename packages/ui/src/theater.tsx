@@ -5,7 +5,7 @@ import { Card } from "./card.tsx";
 import { DialogClose } from "./dialog-close.tsx";
 import { EscapeHandlers } from "./escape.ts";
 import { Separator } from "./separator.tsx";
-import { ShortcutSurface } from "./shortcuts.ts";
+import { ShortcutSurface } from "./shortcuts.tsx";
 
 export const theaterOf = (element: Element) => element.closest<HTMLElement>("[data-theater]");
 
@@ -37,7 +37,7 @@ const Root = ({ onClose, children }: RootProps) => {
           onKeyDown={(event) => event.preventBaseUIHandler()}
           className="fixed inset-0 z-overlay flex flex-col bg-surface-sunken outline-none"
         >
-          <ShortcutSurface value={popupRef}>
+          <ShortcutSurface surface={popupRef}>
             <EscapeHandlers value={escapeHandlers}>{children}</EscapeHandlers>
           </ShortcutSurface>
         </Dialog.Popup>

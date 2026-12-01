@@ -1,15 +1,10 @@
 import { ArrowLeft01Icon } from "@hugeicons-pro/core-stroke-rounded";
 import { pausePlayback } from "@starlight/media-player";
-import { Button, Icon, Theater, useShortcuts } from "@starlight/ui";
+import { Button, Icon, Theater } from "@starlight/ui";
 import { type ReactNode, useEffect, useState } from "react";
-import {
-  INSPECTOR_SHORTCUT,
-  InspectorToggle,
-  inspectorPanel,
-  toggleInspector,
-} from "#renderer/features/inspector/inspector-toggle.tsx";
+import { InspectorToggle, inspectorPanel } from "#renderer/features/inspector/inspector-toggle.tsx";
 import { usePanel } from "#renderer/lib/panel.ts";
-import { NEXT_SHORTCUT, Pager, type PagerProps, PREVIOUS_SHORTCUT } from "./pager.tsx";
+import { Pager, type PagerActions, PagerShortcuts } from "./pager.tsx";
 import { StatusSlot } from "./status-slot.ts";
 
 interface Props {
@@ -20,7 +15,7 @@ interface Props {
   readonly inspector?: ReactNode;
   readonly navigation?: ReactNode;
   readonly aside?: ReactNode;
-  readonly pager: Pick<PagerProps, "onPrevious" | "onNext"> | null;
+  readonly pager: PagerActions | null;
   readonly onClose: () => void;
   readonly children?: ReactNode;
 }
@@ -41,14 +36,10 @@ export const ViewerFrame = ({
   const [statusSlot, setStatusSlot] = useState<HTMLElement | null>(null);
   const inspected = open && inspector;
   useEffect(pausePlayback, []);
-  useShortcuts([
-    { shortcut: PREVIOUS_SHORTCUT, run: pager?.onPrevious },
-    { shortcut: NEXT_SHORTCUT, run: pager?.onNext },
-    { shortcut: INSPECTOR_SHORTCUT, run: inspector ? toggleInspector : undefined },
-  ]);
 
   return (
     <Theater.Root onClose={onClose}>
+      <PagerShortcuts onPrevious={pager?.onPrevious} onNext={pager?.onNext} />
       <Theater.Header className="h-titlebar app-drag">
         <Theater.Start className="ml-traffic-lights app-no-drag">
           <Button onClick={onClose} className="max-w-48">
