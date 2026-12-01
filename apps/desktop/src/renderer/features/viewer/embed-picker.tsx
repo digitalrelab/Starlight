@@ -23,6 +23,7 @@ import {
 } from "#renderer/features/references/reference-search.tsx";
 import { hiddenFiles } from "#renderer/features/files/hidden-files.ts";
 import { useStarlight } from "#renderer/lib/context.ts";
+import { matchesText } from "#renderer/lib/matches-text.ts";
 import { mediaPresentationOf } from "./presentation.ts";
 
 const NEARBY_LIMIT = 12;
@@ -57,9 +58,8 @@ const useNearbyFiles = ({ projectId, directory, file }: EmbedScope) => {
 const useNearbyChoices = (query: string, scope: EmbedScope) => {
   const files = useNearbyFiles(scope);
   const media = useDirectoryMedia(scope.projectId, scope.directory);
-  const typed = query.toLowerCase();
   return files
-    .filter(({ name }) => name.toLowerCase().includes(typed))
+    .filter(({ name }) => matchesText(name, query))
     .slice(0, NEARBY_LIMIT)
     .map((entry): EmbedChoice => ({
       ...entryOption(relativeUrlOf(entry.name), entry, media?.get(entry.fileId)?.token ?? null),

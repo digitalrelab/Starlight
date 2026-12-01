@@ -11,7 +11,7 @@ export const usePromptOpen = () => useStore(openPrompts, (open) => open > 0);
 
 const ROOTS = { dialog: Dialog.Root, alertdialog: AlertDialog.Root };
 
-export interface PromptProps extends Pick<DialogFrameProps, "finalFocus"> {
+export interface PromptProps extends Pick<DialogFrameProps, "initialFocus" | "finalFocus"> {
   readonly role: keyof typeof ROOTS;
   readonly open: boolean;
   readonly onOpenChange: (open: boolean) => void;
@@ -19,7 +19,15 @@ export interface PromptProps extends Pick<DialogFrameProps, "finalFocus"> {
   readonly children: ReactNode;
 }
 
-export const Prompt = ({ role, open, onOpenChange, title, finalFocus, children }: PromptProps) => {
+export const Prompt = ({
+  role,
+  open,
+  onOpenChange,
+  title,
+  initialFocus,
+  finalFocus,
+  children,
+}: PromptProps) => {
   const Root = ROOTS[role];
 
   useLayoutEffect(() => {
@@ -30,7 +38,7 @@ export const Prompt = ({ role, open, onOpenChange, title, finalFocus, children }
 
   return (
     <Root open={open} onOpenChange={onOpenChange}>
-      <DialogFrame open={open} className="w-120" finalFocus={finalFocus}>
+      <DialogFrame open={open} className="w-120" initialFocus={initialFocus} finalFocus={finalFocus}>
         <Dialog.Title className="sr-only">{title}</Dialog.Title>
         {children}
       </DialogFrame>

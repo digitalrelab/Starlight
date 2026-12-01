@@ -78,7 +78,7 @@ export const ChatView = ({ chatId }: Props) => {
   const show = useShowItem();
   const close = useCloseItem();
   const focusComposer = () => composer.current?.focus();
-  const deletion = useDeleteFromHere(chatId, detail.processes, focusComposer);
+  const deletion = useDeleteFromHere(detail, focusComposer);
   const viewer = { chat: detail.chat, messages: detail.messages, onShow: show, onClose: close };
 
   return (

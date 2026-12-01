@@ -19,6 +19,7 @@ import {
   MediaLibrary,
   MessageExports,
   NotesFolders,
+  ProjectCandidates,
   Projects,
   PullRequests,
   References,
@@ -32,6 +33,7 @@ import { RpcServer } from "effect/rpc";
 const HandlersLive = HostRpcs.toLayer(
   Effect.gen(function* () {
     const projects = yield* Projects;
+    const projectCandidates = yield* ProjectCandidates;
     const entries = yield* Entries;
     const favorites = yield* Favorites;
     const files = yield* Files;
@@ -56,7 +58,8 @@ const HandlersLive = HostRpcs.toLayer(
     const clis = yield* Clis;
     const worktrees = yield* Worktrees;
     return HostRpcs.of({
-      CreateProject: ({ folder }) => projects.create(folder),
+      InspectFolder: ({ folder }) => projectCandidates.inspect(folder),
+      CreateProject: projects.create,
       ListProjects: () => projects.list,
       GetProject: ({ projectId }) => projects.get(projectId),
       RenameProject: ({ projectId, name }) => projects.rename(projectId, name),

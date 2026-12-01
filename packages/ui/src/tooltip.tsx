@@ -12,7 +12,7 @@ export const TooltipProvider = BaseTooltip.Provider;
 interface PopupProps {
   readonly open: boolean | undefined;
   readonly anchor?: Element | undefined;
-  readonly side?: "top" | "right" | "bottom" | "left";
+  readonly side?: "top" | "right" | "bottom" | "left" | undefined;
   readonly children: ReactNode;
 }
 
@@ -51,7 +51,7 @@ export const Tooltip = ({
   label,
   onlyWhenCutOff = false,
   shortcut,
-  side = "top",
+  side,
   open,
   onOpenChange,
   closeOnClick,

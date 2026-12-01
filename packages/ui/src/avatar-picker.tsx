@@ -20,7 +20,7 @@ import { groupLabel } from "./group-label.ts";
 import { Icon } from "./icon.tsx";
 import { IconButton } from "./icon-button.tsx";
 import { ListTooltip } from "./list-tooltip.tsx";
-import { Popover, PopoverContent, PopoverTrigger } from "./popover.tsx";
+import { Popover, PopoverContent, type PopoverContentProps, PopoverTrigger } from "./popover.tsx";
 import { useHasChanged } from "./use-has-changed.ts";
 import { searchField } from "./search-field.ts";
 import { SegmentedControl, SegmentedControlItem } from "./segmented-control.tsx";
@@ -205,21 +205,21 @@ const Panel = ({ value, onChange, onPicked }: PanelProps) => {
   );
 };
 
-export interface AvatarPickerProps {
+export interface AvatarPickerProps extends Pick<PopoverContentProps, "align"> {
   readonly label: string;
   readonly value: AvatarValue;
   readonly onChange: (value: AvatarValue) => void;
   readonly children: ReactNode;
 }
 
-export const AvatarPicker = ({ label, value, onChange, children }: AvatarPickerProps) => {
+export const AvatarPicker = ({ label, value, onChange, align = "end", children }: AvatarPickerProps) => {
   const [open, setOpen] = useState(false);
   return (
     <Popover open={open} onOpenChange={setOpen}>
-      <PopoverTrigger aria-label={label} className="rounded-lg focus-ring hover:opacity-80">
+      <PopoverTrigger aria-label={label} className="flex rounded-lg focus-ring hover:opacity-80">
         {children}
       </PopoverTrigger>
-      <PopoverContent align="end" aria-label={label} className="w-84 p-0">
+      <PopoverContent align={align} aria-label={label} className="w-84 p-0">
         <Panel value={value} onChange={onChange} onPicked={() => setOpen(false)} />
       </PopoverContent>
     </Popover>

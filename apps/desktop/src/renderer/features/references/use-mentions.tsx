@@ -13,6 +13,7 @@ import { useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
 import { hiddenFiles } from "#renderer/features/files/hidden-files.ts";
 import { useStarlight } from "#renderer/lib/context.ts";
+import { matchesText } from "#renderer/lib/matches-text.ts";
 import { MentionCard } from "./mention-card.tsx";
 import { MentionGroup } from "./mention-group.tsx";
 import { referenceLinks } from "./reference-link.tsx";
@@ -56,8 +57,7 @@ const useMentionChoices = (
   pinned: ReadonlyArray<MentionChoice>,
 ): Resolution<MentionChoice> => {
   const { matches, settled } = useReferenceSearch(query, scope);
-  const sought = query.toLowerCase();
-  const found = pinned.filter(({ label }) => label.toLowerCase().includes(sought));
+  const found = pinned.filter(({ label }) => matchesText(label, query));
   return { choices: [...found, ...choicesOf(matches)], settled };
 };
 

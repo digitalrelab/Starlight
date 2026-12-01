@@ -2,7 +2,7 @@ import type { Project } from "@starlight/client";
 import { Avatar, type AvatarProps } from "@starlight/ui";
 
 interface Props {
-  readonly project: Pick<Project, "id" | "name" | "icon">;
+  readonly project: Pick<Project, "name" | "icon"> & { readonly id: string };
   readonly size?: AvatarProps["size"];
 }
 

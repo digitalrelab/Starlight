@@ -780,4 +780,27 @@ export const migrations = Migrator.fromRecord({
         status = CASE status WHEN 'idle' THEN 'done' WHEN 'unread' THEN 'idle' ELSE status END
     `;
   }),
+  "0056_folded_words": Effect.gen(function* () {
+    const sql = yield* SqlClient.SqlClient;
+    const refold = (after: number): Effect.Effect<void, SqlError.SqlError> =>
+      Effect.flatMap(
+        sql<{ readonly row: number; readonly name: string }>`
+          SELECT rowid AS row, name FROM entries
+          WHERE rowid > ${after} AND name GLOB '*[^ -~]*'
+          ORDER BY rowid
+          LIMIT ${BATCH_SIZE}
+        `,
+        (entries) => {
+          const last = entries.at(-1);
+          if (!last) return Effect.void;
+          const named = entries.map(({ row, name }) => ({ row, words: wordsOf(name) }));
+          return sql`
+            UPDATE entries SET words = named.value ->> 'words'
+            FROM json_each(${JSON.stringify(named)}) AS named
+            WHERE entries.rowid = named.value ->> 'row'
+          `.pipe(Effect.andThen(refold(last.row)));
+        },
+      );
+    yield* refold(0);
+  }),
 });

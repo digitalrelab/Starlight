@@ -8,7 +8,7 @@ export const Location = ({ path }: { readonly path: string }) => {
   return (
     <Item.Description className="flex max-w-80">
       <span className="truncate">{parent.slice(0, cut)}</span>
-      <span className="shrink-0">{parent.slice(cut)}</span>
+      <span className="max-w-full shrink-0 truncate">{parent.slice(cut)}</span>
     </Item.Description>
   );
 };

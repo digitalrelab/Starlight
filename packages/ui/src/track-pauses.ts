@@ -7,7 +7,7 @@ export interface PausedItem {
   readonly label: string;
 }
 
-export const trackPauses = (list: Element, onChange: (paused: PausedItem | null) => void) => {
+export const trackPauses = (list: HTMLElement, onChange: (paused: PausedItem | null) => void) => {
   const tracking = new AbortController();
   const { signal } = tracking;
   let hovering = new AbortController();
@@ -63,26 +63,31 @@ export const trackPauses = (list: Element, onChange: (paused: PausedItem | null)
     );
   };
 
-  const listen = (
-    type: "pointerover" | "pointermove" | "pointerdown",
-    listener: (event: PointerEvent) => void,
-  ) => list.addEventListener(type, (event) => event instanceof PointerEvent && listener(event), { signal });
-
   list.addEventListener("pointerenter", enter, { signal });
   list.addEventListener("pointerleave", leave, { signal });
-  listen("pointerover", ({ target }) =>
-    hover(target instanceof Element ? target.closest(`[${ATTRIBUTE}]`) : null),
+  list.addEventListener(
+    "pointerover",
+    ({ target }) => hover(target instanceof Element ? target.closest(`[${ATTRIBUTE}]`) : null),
+    { signal },
   );
-  listen("pointerdown", () => {
-    reset();
-    pressed = true;
-  });
-  listen("pointermove", ({ pointerType, buttons, movementX, movementY }) => {
-    if (!hovered || paused || pressed || buttons > 0 || pointerType === "touch") return;
-    if (timer !== undefined && Math.hypot(movementX, movementY) < JITTER_PX) return;
-    clearTimeout(timer);
-    timer = setTimeout(pause, PAUSE_MS);
-  });
+  list.addEventListener(
+    "pointerdown",
+    () => {
+      reset();
+      pressed = true;
+    },
+    { signal },
+  );
+  list.addEventListener(
+    "pointermove",
+    ({ pointerType, buttons, movementX, movementY }) => {
+      if (!hovered || paused || pressed || buttons > 0 || pointerType === "touch") return;
+      if (timer !== undefined && Math.hypot(movementX, movementY) < JITTER_PX) return;
+      clearTimeout(timer);
+      timer = setTimeout(pause, PAUSE_MS);
+    },
+    { signal },
+  );
 
   return () => {
     tracking.abort();
