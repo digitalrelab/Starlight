@@ -9,7 +9,7 @@ import { useEscape } from "./escape.ts";
 import { useFullscreenElement } from "./fullscreen.ts";
 import { Icon } from "./icon.tsx";
 import { IconButton } from "./icon-button.tsx";
-import { useShortcuts } from "./shortcuts.ts";
+import { useShortcuts } from "./shortcuts.tsx";
 
 export interface Tally {
   readonly total: number;

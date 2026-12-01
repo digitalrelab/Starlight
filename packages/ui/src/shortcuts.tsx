@@ -1,4 +1,12 @@
-import { createContext, type RefObject, use, useEffect, useEffectEvent } from "react";
+import {
+  createContext,
+  type ReactNode,
+  type RefObject,
+  use,
+  useEffect,
+  useEffectEvent,
+  useLayoutEffect,
+} from "react";
 import { isEditable } from "./editable.ts";
 import type { Shortcut } from "./kbd.tsx";
 
@@ -12,7 +20,10 @@ export interface ShortcutScope {
   readonly page?: boolean;
 }
 
+type Surface = RefObject<Element | null>;
+
 interface Layer {
+  readonly surface: Surface;
   readonly element: Element;
   readonly page: boolean;
   readonly handle: (event: KeyboardEvent) => boolean;
@@ -32,9 +43,29 @@ const NAMED: Readonly<Record<string, string>> = { Space: " " };
 const MENUS =
   '[role="menu"], [role="menuitem"], [role="menuitemcheckbox"], [role="menuitemradio"], [role="option"]';
 
-export const ShortcutSurface = createContext<RefObject<Element | null>>({
-  current: document.documentElement,
-});
+const baseSurface: Surface = { current: document.documentElement };
+
+const openSurfaces = new Set([baseSurface]);
+
+const SurfaceContext = createContext(baseSurface);
+
+interface ShortcutSurfaceProps {
+  readonly surface: Surface;
+  readonly open?: boolean;
+  readonly children: ReactNode;
+}
+
+export const ShortcutSurface = ({ surface, open = true, children }: ShortcutSurfaceProps) => {
+  useLayoutEffect(() => {
+    if (!open) return;
+    openSurfaces.add(surface);
+    return () => {
+      openSurfaces.delete(surface);
+    };
+  }, [surface, open]);
+
+  return <SurfaceContext value={surface}>{children}</SurfaceContext>;
+};
 
 const layers = new Set<Layer>();
 
@@ -59,7 +90,8 @@ const innermostFirst = (a: Layer, b: Layer) =>
 const dispatch = (event: KeyboardEvent) => {
   const { target } = event;
   if (event.defaultPrevented || event.isComposing || !(target instanceof Node)) return;
-  const all = [...layers];
+  const topSurface = [...openSurfaces].at(-1);
+  const all = [...layers].filter(({ surface }) => surface === topSurface);
   const within = all.filter(({ element }) => element.contains(target)).sort(innermostFirst);
   const below = all.filter(({ element, page }) => page && element !== target && target.contains(element));
   for (const layer of [...within, ...below]) if (layer.handle(event)) return;
@@ -74,14 +106,14 @@ export const useShortcuts = (bindings: ReadonlyArray<ShortcutBinding>, scope?: S
     return true;
   });
 
-  const surface = use(ShortcutSurface);
+  const surface = use(SurfaceContext);
   const scopeElement = scope?.element;
   const page = scope ? (scope.page ?? false) : true;
 
   useEffect(() => {
     const element = scopeElement === undefined ? surface.current : scopeElement;
     if (!element) return;
-    const layer: Layer = { element, page, handle: (event) => handle(event) };
+    const layer: Layer = { surface, element, page, handle: (event) => handle(event) };
     if (layers.size === 0) window.addEventListener("keydown", dispatch);
     layers.add(layer);
     return () => {

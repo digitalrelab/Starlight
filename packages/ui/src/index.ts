@@ -53,7 +53,7 @@ export * from "./separator.tsx";
 export * from "./slider.tsx";
 export * from "./spinner.tsx";
 export * from "./select.tsx";
-export * from "./shortcuts.ts";
+export * from "./shortcuts.tsx";
 export * from "./skeleton.tsx";
 export * from "./status-pill.tsx";
 export { useSteady } from "./steady.tsx";

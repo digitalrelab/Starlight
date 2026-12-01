@@ -25,6 +25,15 @@ interface Props {
   readonly children?: ReactNode;
 }
 
+const ViewerShortcuts = ({ pager, inspector }: Pick<Props, "pager" | "inspector">) => {
+  useShortcuts([
+    { shortcut: PREVIOUS_SHORTCUT, run: pager?.onPrevious },
+    { shortcut: NEXT_SHORTCUT, run: pager?.onNext },
+    { shortcut: INSPECTOR_SHORTCUT, run: inspector ? toggleInspector : undefined },
+  ]);
+  return null;
+};
+
 export const ViewerFrame = ({
   backTo,
   title,
@@ -41,14 +50,10 @@ export const ViewerFrame = ({
   const [statusSlot, setStatusSlot] = useState<HTMLElement | null>(null);
   const inspected = open && inspector;
   useEffect(pausePlayback, []);
-  useShortcuts([
-    { shortcut: PREVIOUS_SHORTCUT, run: pager?.onPrevious },
-    { shortcut: NEXT_SHORTCUT, run: pager?.onNext },
-    { shortcut: INSPECTOR_SHORTCUT, run: inspector ? toggleInspector : undefined },
-  ]);
 
   return (
     <Theater.Root onClose={onClose}>
+      <ViewerShortcuts pager={pager} inspector={inspector} />
       <Theater.Header className="h-titlebar app-drag">
         <Theater.Start className="ml-traffic-lights app-no-drag">
           <Button onClick={onClose} className="max-w-48">
