@@ -4,7 +4,7 @@ import { Menu } from "@starlight/ui";
 import { FavoriteMenuItem } from "#renderer/features/favorites/favorite-controls.tsx";
 import { ShowCopyMenuItem } from "#renderer/features/worktrees/show-copy-controls.tsx";
 import { useConfirmDeleteChats } from "./delete-chats.tsx";
-import { MarkDoneMenuItem } from "./mark-done.tsx";
+import { MarkUnreadMenuItem } from "./mark-unread.tsx";
 import { useMostUrgentPullRequest } from "./use-chat-pull-requests.ts";
 
 interface Props {
@@ -19,7 +19,7 @@ export const ChatMenuItems = ({ chat, onRename }: Props) => {
   const confirmDelete = useConfirmDeleteChats();
   return (
     <>
-      <MarkDoneMenuItem chatId={id} />
+      <MarkUnreadMenuItem chatId={id} />
       <Menu.Item icon={PencilEdit02Icon} onClick={onRename}>
         Rename
       </Menu.Item>

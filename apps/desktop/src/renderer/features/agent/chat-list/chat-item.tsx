@@ -6,8 +6,8 @@ import { useRef, useState } from "react";
 import { useHasDraft } from "#renderer/features/agent/chat-drafts.ts";
 import { ChatMenuItems } from "#renderer/features/agent/chat-menu-items.tsx";
 import { ChatNameField } from "#renderer/features/agent/chat-name-field.tsx";
-import { activeStatus, canMarkDone, needsAttention } from "#renderer/features/agent/chat-status.ts";
-import { MarkDoneIconButton } from "#renderer/features/agent/mark-done.tsx";
+import { activeStatus, needsAttention } from "#renderer/features/agent/chat-status.ts";
+import { useIsLeftUnread } from "#renderer/features/agent/left-unread.ts";
 import { STATUS_NOTICES } from "#renderer/features/agent/status-looks.ts";
 import { chatLink } from "#renderer/features/navigation/chat-links.ts";
 import { useModelName } from "#renderer/features/providers/use-model-name.ts";
@@ -19,26 +19,25 @@ import type { RowSelection } from "./row-selection.tsx";
 interface Props {
   readonly chat: ChatSummary;
   readonly age?: string;
-  readonly dimsWhenDone?: boolean;
   readonly idleIcon?: IconProps["icon"];
   readonly repositoryName?: string | undefined;
   readonly rowSelection?: RowSelection;
 }
 
-export const ChatItem = ({ chat, age, dimsWhenDone, idleIcon, repositoryName, rowSelection }: Props) => {
+export const ChatItem = ({ chat, age, idleIcon, repositoryName, rowSelection }: Props) => {
   const { id, title, head } = chat;
   const [renaming, setRenaming] = useState(false);
   const row = useRef<HTMLAnchorElement>(null);
   const open = useParams({ strict: false, select: ({ chatId }) => chatId === id });
   const drafted = useHasDraft(id) && !open;
   const viewed = useStore(windowFocus, (focused) => focused && open);
-  const shown = { ...chat, unread: chat.unread && !viewed };
+  const isLeftUnread = useIsLeftUnread(chat);
+  const shown = { ...chat, unread: chat.unread && (!viewed || isLeftUnread) };
   const status = activeStatus(shown);
   const emphasized = needsAttention(shown);
   const modelName = useModelName(chat);
 
   const replying = status === "replying";
-  const dimmed = replying || (dimsWhenDone && chat.status === "done");
   const notice = status && STATUS_NOTICES[status];
   const layout = {
     icon: <ChatGlyph status={status} drafted={drafted} idleIcon={idleIcon} />,
@@ -66,13 +65,7 @@ export const ChatItem = ({ chat, age, dimsWhenDone, idleIcon, repositoryName, ro
   return (
     <NavItem
       render={<Link ref={row} {...chatLink(chat)} />}
-      menu={{
-        label: "Chat actions",
-        items: rowSelection?.menuFor(items) ?? items,
-        action: canMarkDone(chat.status) ? (
-          <MarkDoneIconButton chatId={id} moveFocus={() => row.current?.focus({ preventScroll: true })} />
-        ) : null,
-      }}
+      menu={{ label: "Chat actions", items: rowSelection?.menuFor(items) ?? items }}
       selected={rowSelection?.selected}
       onClick={rowSelection?.onClick}
       {...layout}
@@ -83,7 +76,7 @@ export const ChatItem = ({ chat, age, dimsWhenDone, idleIcon, repositoryName, ro
       {emphasized ? (
         <strong className="font-semibold">{title}</strong>
       ) : (
-        <span className={dimmed ? "text-subtle group-aria-[current=page]:text-inherit" : undefined}>
+        <span className={replying ? "text-subtle group-aria-[current=page]:text-inherit" : undefined}>
           {title}
         </span>
       )}

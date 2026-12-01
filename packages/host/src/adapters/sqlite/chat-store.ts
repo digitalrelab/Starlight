@@ -219,8 +219,7 @@ export const SqliteChatStoreLive = Layer.effect(ChatStore)(
     const saveProgress = (id: ChatId, { status, unread }: ChatProgress) =>
       sql`
         UPDATE chats
-        SET status = COALESCE(${status}, CASE status WHEN 'done' THEN 'idle' ELSE status END),
-          unread = ${Number(unread)}
+        SET status = COALESCE(${status}, status), unread = ${Number(unread)}
         WHERE id = ${id}
       `;
 
@@ -379,12 +378,12 @@ export const SqliteChatStoreLive = Layer.effect(ChatStore)(
           Effect.asVoid,
           Effect.orDie,
         ),
-      markRead: (id) => sql`UPDATE chats SET unread = 0 WHERE id = ${id}`.pipe(Effect.asVoid, Effect.orDie),
-      markDone: (ids) =>
+      markRead: (ids) =>
         sql`
-          UPDATE chats SET status = 'done', unread = 0
+          UPDATE chats SET unread = 0
           WHERE id IN (SELECT value FROM json_each(${JSON.stringify(ids)}))
         `.pipe(Effect.asVoid, Effect.orDie),
+      markUnread: (id) => sql`UPDATE chats SET unread = 1 WHERE id = ${id}`.pipe(Effect.asVoid, Effect.orDie),
       rename: (id, title) =>
         sql`UPDATE chats SET title = ${title} WHERE id = ${id}`.pipe(Effect.asVoid, Effect.orDie),
       replaceTitle: (id, previous, title) =>

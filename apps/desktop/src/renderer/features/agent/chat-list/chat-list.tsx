@@ -4,9 +4,9 @@ import { isEditable, Menu, NavHeading } from "@starlight/ui";
 import { useRouter } from "@tanstack/react-router";
 import { type KeyboardEvent, memo, useEffect, useLayoutEffect, useState } from "react";
 import type { DraftChat } from "#renderer/features/agent/chat-drafts.ts";
-import { canMarkDone, YOUR_TURN } from "#renderer/features/agent/chat-status.ts";
+import { NEEDS_YOU } from "#renderer/features/agent/chat-status.ts";
 import { useConfirmDeleteChats } from "#renderer/features/agent/delete-chats.tsx";
-import { MarkAllDoneMenuItem } from "#renderer/features/agent/mark-done.tsx";
+import { MarkAllReadMenuItem } from "#renderer/features/agent/mark-unread.tsx";
 import { useOpenChatOrDraftId } from "#renderer/features/agent/use-open-chat-or-draft-id.ts";
 import { formatAge, MINUTE_MS } from "#renderer/lib/format.ts";
 import { isDeleteKey } from "#renderer/lib/list-keys.ts";
@@ -19,6 +19,7 @@ import type { ChatListItem } from "./chat-items.ts";
 import { DraftChatItem } from "./draft-chat-item.tsx";
 import { type RowActions, type RowSelectionOptions, useRowSelection } from "./row-selection.tsx";
 import { useHeldOrder } from "./use-held-order.ts";
+import { useKeptUnread } from "./use-kept-unread.ts";
 import { VisibleRows } from "./visible-rows.tsx";
 
 const ROW_HEIGHT = 32;
@@ -36,7 +37,6 @@ const ChatRow = memo(({ chat, age, repositoryName, ...options }: ChatRowProps) =
   <ChatItem
     chat={chat}
     age={age}
-    dimsWhenDone
     repositoryName={repositoryName}
     rowSelection={useRowSelection(chat.id, options)}
   />
@@ -72,7 +72,7 @@ export const ChatList = ({ viewport, items: latest, repositoryName }: Props) => 
   const now = useNow(MINUTE_MS);
   const confirmDeleteChats = useConfirmDeleteChats();
   const openId = useOpenChatOrDraftId();
-  const { items, onPointerOver } = useHeldOrder(latest, selection);
+  const { items, release, onPointerOver } = useHeldOrder(useKeptUnread(latest, openId), selection);
   const groups = groupChats(items);
   const ids = groups.flatMap(({ members }) => members.map(({ id }) => id));
   useLayoutEffect(() => selection.setItems(ids), [selection, ids]);
@@ -96,12 +96,11 @@ export const ChatList = ({ viewport, items: latest, repositoryName }: Props) => 
     label: `${title} actions`,
     items: (
       <>
-        {title === YOUR_TURN ? (
+        {title === NEEDS_YOU ? (
           <>
-            <MarkAllDoneMenuItem
-              chatIds={targets.flatMap((item) =>
-                item.kind === "chat" && canMarkDone(item.chat.status) ? [item.id] : [],
-              )}
+            <MarkAllReadMenuItem
+              chatIds={targets.flatMap((item) => (item.kind === "chat" && item.chat.unread ? [item.id] : []))}
+              onMark={release}
             />
             <Menu.Separator />
           </>

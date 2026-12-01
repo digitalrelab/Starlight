@@ -739,10 +739,10 @@ const createMutations = (
       },
     }),
 
-  markChatRead: () => mutationOptions({ mutationFn: (chatId: string) => client.chats.markRead(chatId) }),
+  markChatsRead: () =>
+    mutationOptions({ mutationFn: (chatIds: ReadonlyArray<string>) => client.chats.markRead(chatIds) }),
 
-  markChatsDone: () =>
-    mutationOptions({ mutationFn: (chatIds: ReadonlyArray<string>) => client.chats.markDone(chatIds) }),
+  markChatUnread: () => mutationOptions({ mutationFn: (chatId: string) => client.chats.markUnread(chatId) }),
 
   setFavorite: () =>
     mutationOptions({

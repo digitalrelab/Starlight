@@ -1,27 +1,21 @@
-import type { ChatStatus, ChatSummary } from "@starlight/client";
-import { useStore } from "@starlight/store";
-import { windowFocus } from "@starlight/ui";
-import { useMutation, useSuspenseQuery } from "@tanstack/react-query";
-import { useEffect } from "react";
+import { type ChatStatus, type ChatSummary, isMidReply } from "@starlight/client";
+import { useSuspenseQuery } from "@tanstack/react-query";
 import { useStarlight } from "#renderer/lib/context.ts";
 
-export type ActiveStatus = Exclude<ChatStatus, "idle" | "done"> | "unread";
+export type ActiveStatus = Exclude<ChatStatus, "idle"> | "unread";
 
 export type AttentionStatus = Exclude<ActiveStatus, "replying">;
 
 type ChatState = Pick<ChatSummary, "status" | "unread">;
 
-export const YOUR_TURN = "Your Turn";
+export const NEEDS_YOU = "Needs You";
 
-export const isYourTurn = (status: ChatStatus) => status !== "replying" && status !== "done";
-
-export const canMarkDone = (status: ChatStatus) => isYourTurn(status) && status !== "waiting";
+export const canMarkUnread = ({ status, unread }: ChatState) => !isMidReply(status) && !unread;
 
 export const waitingFirst = (a: ChatStatus, b: ChatStatus) =>
   Number(b === "waiting") - Number(a === "waiting");
 
 export const activeStatus = ({ status, unread }: ChatState): ActiveStatus | undefined => {
-  if (status === "done") return undefined;
   if (status === "idle") return unread ? "unread" : undefined;
   return status;
 };
@@ -67,18 +61,4 @@ export const useOtherProjectStatuses = (currentProjectId: string) => {
     select: (chats) => otherProjectStatuses(chats, currentProjectId),
   });
   return statuses;
-};
-
-export const useMarkRead = (chatId: string) => {
-  const { queries, mutations } = useStarlight();
-  const { mutate: markRead } = useMutation(mutations.markChatRead());
-  const focused = useStore(windowFocus);
-  const { data: unreadAt } = useSuspenseQuery({
-    ...queries.chats(),
-    select: (chats) => chats.find(({ id, unread }) => id === chatId && unread)?.updatedAt ?? null,
-  });
-
-  useEffect(() => {
-    if (focused && unreadAt !== null) markRead(chatId);
-  }, [focused, unreadAt, markRead, chatId]);
 };

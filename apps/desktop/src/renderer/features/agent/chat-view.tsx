@@ -17,7 +17,6 @@ import { useStarlight } from "#renderer/lib/context.ts";
 import { chatDraft, returnToDraft } from "./chat-drafts.ts";
 import { ChangesViewer } from "./changes/changes-viewer.tsx";
 import { ChatLayout } from "./chat-layout.tsx";
-import { useMarkRead } from "./chat-status.ts";
 import { ChatTitle } from "./chat-title.tsx";
 import { type ChatOffer, ChatTray } from "./chat-tray.tsx";
 import { ChatViewer } from "./chat-viewer.tsx";
@@ -25,7 +24,7 @@ import type { ComposerHandle } from "./composer.tsx";
 import { EditComposer } from "./edit-composer.tsx";
 import { EditsViewer } from "./edits-viewer.tsx";
 import { isInChat } from "./is-in-chat.ts";
-import { MarkDoneButton } from "./mark-done.tsx";
+import { useMarkRead } from "./left-unread.ts";
 import { ModelComposer } from "./model-composer.tsx";
 import { PageViewer } from "./pages/page-viewer.tsx";
 import { PendingApprovals } from "./pending-approvals.ts";
@@ -83,7 +82,7 @@ export const ChatView = ({ chatId }: Props) => {
 
   return (
     <MediaPlayer.SharedPositions>
-      <PageHeader actions={<MarkDoneButton chatId={id} moveFocus={focusComposer} />}>
+      <PageHeader>
         <ChatTitle chat={detail.chat} />
       </PageHeader>
       <PendingApprovals value={detail.approvals}>

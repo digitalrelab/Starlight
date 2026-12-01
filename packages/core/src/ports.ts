@@ -846,7 +846,7 @@ export interface PendingRewind {
 }
 
 export interface ChatProgress {
-  readonly status: Exclude<SettledChatStatus, "done"> | null;
+  readonly status: SettledChatStatus | null;
   readonly unread: boolean;
 }
 
@@ -879,8 +879,8 @@ export class ChatStore extends Context.Service<
     readonly queue: (id: ChatId) => Effect.Effect<ReadonlyArray<StoredQueuedMessage>>;
     readonly addQueued: (id: ChatId, message: StoredQueuedMessage) => Effect.Effect<void>;
     readonly removeQueued: (id: ChatId, messageId: string) => Effect.Effect<boolean>;
-    readonly markRead: (id: ChatId) => Effect.Effect<void>;
-    readonly markDone: (ids: ReadonlyArray<ChatId>) => Effect.Effect<void>;
+    readonly markRead: (ids: ReadonlyArray<ChatId>) => Effect.Effect<void>;
+    readonly markUnread: (id: ChatId) => Effect.Effect<void>;
     readonly saveUnfinished: (id: ChatId, reply: ChatMessage) => Effect.Effect<void>;
     readonly unfinished: Effect.Effect<ReadonlyArray<UnfinishedReply>>;
     readonly addEdits: (id: ChatId, messageId: string, edits: ReadonlyArray<FileEdit>) => Effect.Effect<void>;
