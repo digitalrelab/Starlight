@@ -1,5 +1,4 @@
 import { Schema } from "effect";
-import { GitSetting, RepositoryId } from "./repository.ts";
 
 export const WorktreeBase = Schema.String.check(Schema.isPattern(/^refs\/(?:heads|remotes)\/./));
 
@@ -14,10 +13,7 @@ export const shortBranchName = (branch: string) =>
 
 export const WorktreeOptions = Schema.Union([
   Schema.TaggedStruct("Unavailable", {}),
-  Schema.TaggedStruct("Blocked", {
-    repository: Schema.Struct({ id: RepositoryId, name: Schema.String }),
-    settings: Schema.Array(GitSetting),
-  }),
+  Schema.TaggedStruct("Blocked", {}),
   Schema.TaggedStruct("Failed", { message: Schema.String }),
   Schema.TaggedStruct("Ready", {
     bases: Schema.Array(WorktreeBase),
