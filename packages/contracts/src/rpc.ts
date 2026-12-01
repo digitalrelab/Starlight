@@ -30,7 +30,7 @@ import {
 import { CliId, CliStatus, DeviceCode } from "./cli.ts";
 import { Comparison, ComparisonFailed, ObjectId } from "./comparison.ts";
 import { FileDiff, Hunk } from "./diff.ts";
-import { DiskUsage } from "./disk.ts";
+import { AppDataUsage, DatabaseUsage } from "./disk.ts";
 import { DepartureState } from "./lifecycle.ts";
 import { LinkUpdate } from "./link-update.ts";
 import { LocatedEntry } from "./location.ts";
@@ -311,6 +311,9 @@ export class HostRpcs extends RpcGroup.make(
   Rpc.make("GetUsageHistory", {
     success: UsageHistory,
   }),
+  Rpc.make("GetDatabaseUsage", {
+    success: DatabaseUsage,
+  }),
   Rpc.make("WatchRepository", {
     payload: { projectId: ProjectId, directory: EntryRef },
     success: Schema.NullOr(Repository),
@@ -564,8 +567,8 @@ export class ShellRpcs extends RpcGroup.make(
     payload: { since: Schema.String },
     success: Schema.NullOr(UpdateChanges),
   }),
-  Rpc.make("GetDiskUsage", {
-    success: DiskUsage,
+  Rpc.make("GetAppDataUsage", {
+    success: AppDataUsage,
   }),
   Rpc.make("ClearRenditions"),
 ) {}

@@ -1,5 +1,5 @@
 import { join, sep } from "node:path";
-import type { DiskUsage } from "@starlight/contracts";
+import type { AppDataUsage } from "@starlight/contracts";
 import { app } from "electron";
 import { listFiles } from "./list-files.ts";
 
@@ -16,12 +16,13 @@ export const appData = () => {
   };
 };
 
-export const measureAppData = async (): Promise<DiskUsage> => {
+export const measureAppData = async (): Promise<AppDataUsage> => {
   const { root, database, renditions, chatFiles } = appData();
-  const usage = { renditions: 0, library: 0, other: 0 };
+  const usage = { renditions: 0, chatFiles: 0, database: 0, other: 0 };
   for (const { path, size } of await listFiles(root)) {
     if (path.startsWith(renditions + sep)) usage.renditions += size;
-    else if (path.startsWith(database) || path.startsWith(chatFiles + sep)) usage.library += size;
+    else if (path.startsWith(chatFiles + sep)) usage.chatFiles += size;
+    else if (path.startsWith(database)) usage.database += size;
     else usage.other += size;
   }
   return usage;

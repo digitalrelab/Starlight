@@ -36,7 +36,7 @@ const ShellServerLive = (
         WatchDeparture: () => departure.state,
         CancelDeparture: () => Effect.sync(departure.cancel),
         GetUpdateChanges: ({ since }) => Effect.promise(() => updater.changes(since)),
-        GetDiskUsage: () => Effect.promise(measureAppData),
+        GetAppDataUsage: () => Effect.promise(measureAppData),
         ClearRenditions: () => Effect.promise(renditions.clear),
       }),
     ),

@@ -9,6 +9,7 @@ import {
   Clis,
   Comparisons,
   CurrentActor,
+  DatabaseMeter,
   Entries,
   EntrySearch,
   Favorites,
@@ -51,6 +52,7 @@ const HandlersLive = HostRpcs.toLayer(
     const references = yield* References;
     const entrySearch = yield* EntrySearch;
     const usage = yield* Usage;
+    const databaseMeter = yield* DatabaseMeter;
     const repositories = yield* Repositories;
     const comparisons = yield* Comparisons;
     const pullRequests = yield* PullRequests;
@@ -112,6 +114,7 @@ const HandlersLive = HostRpcs.toLayer(
       GetAgentUsage: () => usage.read,
       WatchAgentUsage: () => usage.reads,
       GetUsageHistory: () => usage.history,
+      GetDatabaseUsage: () => databaseMeter.measure,
       WatchRepository: ({ projectId, directory }) => repositories.watch(projectId, directory),
       WatchCommitted: ({ projectId, directory }) => repositories.watchCommitted(projectId, directory),
       ListRepositories: ({ projectId }) => repositories.list(projectId),
