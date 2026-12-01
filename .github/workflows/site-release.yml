@@ -12,7 +12,7 @@ permissions:
   pull-requests: read
 
 jobs:
-  check:
+  site-release:
     runs-on: ubuntu-latest
     steps:
       - shell: bash
