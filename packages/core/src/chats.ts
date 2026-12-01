@@ -10,6 +10,7 @@ import {
   type DraftChange,
   type EditedFile,
   type EntryRef,
+  endTool,
   filesIn,
   findContextFull,
   findInterrupted,
@@ -144,7 +145,7 @@ type Ending = Extract<MessagePart, { readonly _tag: "Stopped" | "Interrupted" | 
 
 const endPart = (part: MessagePart, ending: Ending | null, endedAt: number): MessagePart => {
   const status = ending?._tag === "Interrupted" ? "interrupted" : "stopped";
-  if (isToolUnfinished(part)) return { ...Struct.omit(part, ["runningSince", "tookMs"]), status };
+  if (isToolUnfinished(part)) return endTool(part, status);
   if (isSubagentRunning(part)) return { ...part, status, endedAt };
   if (part._tag === "Image" && part.state._tag === "Generating") {
     return { ...part, state: { _tag: "Failed", message: IMAGE_UNFINISHED } };
