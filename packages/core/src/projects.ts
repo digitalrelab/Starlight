@@ -14,7 +14,6 @@ import {
   OutsideProject,
   PathNotFound,
   type Project,
-  type ProjectFolder,
   type ProjectFolderError,
   type ProjectIcon,
   type ProjectId,
@@ -181,23 +180,28 @@ export class Projects extends Context.Service<
         const id = yield* driver.canonicalize(requested.id);
         const entry = yield* driver.stat(id);
         if (entry.kind !== "directory") return yield* new NotADirectory({ entry: requested });
-        return { driver, folder: { ref: { source, id }, name: entry.name } satisfies ProjectFolder };
+        return { driver, folder: { ref: { source, id }, name: entry.name } };
       });
 
       const ensureUnused = Effect.fnUntraced(function* (folder: EntryRef) {
-        const user = (yield* all).find(uses(folder));
-        if (user) return yield* new FolderInUse({ folder, projectName: user.name });
+        const project = (yield* all).find(uses(folder));
+        if (project) return yield* new FolderInUse({ folder, projectName: project.name });
       });
 
-      const movesTo = Effect.fnUntraced(function* (project: Project, driver: SourceDriver, folder: EntryRef) {
-        const { id, folder: previous } = project;
-        const favorited = (yield* favorites.list(id)).flatMap((favorite) =>
+      const movesInto = Effect.fnUntraced(function* (
+        folder: EntryRef,
+        driver: SourceDriver,
+        project: Project,
+      ) {
+        const { id: projectId, folder: previous } = project;
+        const moved = { ...project, folder: { ...previous, ref: folder } };
+        const follow = followMove([moved], driver, previous.ref, folder);
+        const favorited = (yield* favorites.list(projectId)).flatMap((favorite) =>
           favorite._tag === "Entry" ? [favorite.ref] : [],
         );
-        const moved = { ...project, folder: { ...previous, ref: folder } };
-        return [...favorited, ...Option.toArray(yield* notesFolders.find(id))]
+        return [...favorited, ...Option.toArray(yield* notesFolders.find(projectId))]
           .filter((ref) => !contains(driver, folder, ref))
-          .flatMap((ref) => followMove([moved], driver, previous.ref, folder)({ projectId: id, ref }));
+          .flatMap((ref) => follow({ projectId, ref }));
       });
 
       const recordChange = Effect.fn("Projects.recordChange")(function* (
@@ -305,7 +309,7 @@ export class Projects extends Context.Service<
               const project = yield* get(id);
               if (uses(folder.ref)(project)) return project;
               yield* ensureUnused(folder.ref);
-              yield* store.changeFolder(id, folder.ref, yield* movesTo(project, driver, folder.ref));
+              yield* store.changeFolder(id, folder.ref, yield* movesInto(folder.ref, driver, project));
               yield* recordChange(id, "ChangeProjectFolder", { from: project.folder.ref, to: folder.ref });
               return yield* get(id);
             }),

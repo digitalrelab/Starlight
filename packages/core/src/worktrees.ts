@@ -79,10 +79,9 @@ export class Worktrees extends Context.Service<
       const openProject = Effect.fnUntraced(
         function* (projectId: ProjectId) {
           const project = yield* projects.get(projectId);
-          const folder = project.folder.ref;
-          const opened = yield* repositories.open(folder);
+          const { source, id } = project.folder.ref;
+          const opened = yield* repositories.open(project.folder.ref);
           if (Option.isNone(opened) || (yield* repositories.list(projectId)).length > 1) return Option.none();
-          const { source, id } = folder;
           const submodules = (yield* projects.driverFor(source)).resolve(id, ".gitmodules");
           if (yield* mayExist({ source, id: submodules })) return Option.none();
           return Option.some({ project, ...opened.value });
@@ -168,7 +167,7 @@ export class Worktrees extends Context.Service<
               });
               const worktree: Worktree = {
                 repository: project.folder.ref,
-                folder: { source: project.folder.ref.source, id: folder },
+                folder: { ...project.folder.ref, id: folder },
                 branch,
                 start,
                 base,

@@ -125,7 +125,7 @@ export const makeFileTools = Effect.gen(function* () {
   return [
     tool(
       "list_folder",
-      "List the files and folders in a folder in the project.",
+      "List the files and folders in a folder.",
       Schema.Struct({
         link: Schema.optionalKey(
           Schema.String.annotate({

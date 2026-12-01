@@ -9,11 +9,7 @@ export interface PathStep extends Place {
   readonly name: string;
 }
 
-export const pathOf = (project: Project, trail: ReadonlyArray<Crumb>): ReadonlyArray<PathStep> => {
-  const folders = trail.map((crumb, depth): PathStep => ({
-    directory: crumb.ref,
-    name: crumb.name,
-    trail: trail.slice(0, depth + 1),
-  }));
-  return folders.length > 0 ? folders : [{ directory: null, name: project.name, trail: [] }];
-};
+export const pathOf = (project: Project, trail: ReadonlyArray<Crumb>): ReadonlyArray<PathStep> =>
+  trail.length === 0
+    ? [{ directory: null, name: project.name, trail }]
+    : trail.map(({ ref, name }, depth) => ({ directory: ref, name, trail: trail.slice(0, depth + 1) }));

@@ -451,10 +451,8 @@ export class Repositories extends Context.Service<
           ).pipe(Stream.catch(() => Stream.make(null))),
         list: Effect.fn("Repositories.list")(function* (projectId) {
           const { folder } = yield* projects.get(projectId);
-          return Arr.dedupeWith(
-            yield* listIn(projectId, folder.ref),
-            (a, b) => a.folder.source === b.folder.source && a.folder.id === b.folder.id,
-          ).sort((a, b) => compareNames(a.name, b.name));
+          const found = yield* listIn(projectId, folder.ref);
+          return found.toSorted((a, b) => compareNames(a.name, b.name));
         }),
         allowSettings: Effect.fn("Repositories.allowSettings")(function* (id, settings) {
           yield* store.allow(id, settings);

@@ -4,7 +4,6 @@ import type {
   LinkBase,
   LocatedEntry,
   PathNotFound,
-  Project,
   ProjectId,
   ProjectNotFound,
   ReferenceMatch,
@@ -34,12 +33,6 @@ const FOLDERS: Condition = { _tag: "Kind", kinds: ["folder"] };
 const FILES: Condition = { _tag: "Not", condition: FOLDERS };
 
 const NO_PATHS: (ref: EntryRef) => string | null = () => null;
-
-const folderOf = ({ name, folder }: Project) => ({
-  _tag: "ProjectFolder" as const,
-  folder,
-  projectName: name,
-});
 
 export class References extends Context.Service<
   References,
@@ -86,7 +79,9 @@ export class References extends Context.Service<
 
       const searchPlaces = (text: string, preferred: ProjectId | null, includeHidden: boolean) =>
         text === ""
-          ? Effect.map(projects.list, (all) => all.map(folderOf))
+          ? Effect.map(projects.list, (all) =>
+              all.map(({ name, folder }) => ({ _tag: "ProjectFolder" as const, folder, projectName: name })),
+            )
           : Effect.map(
               Effect.all([
                 entrySearch.search({ text, where: FOLDERS, includeHidden, limit: FOLDER_LIMIT }, preferred),

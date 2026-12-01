@@ -881,6 +881,7 @@ const createMutations = (
         return Promise.all([
           queryClient.invalidateQueries({ queryKey: directoryKey(projectId) }),
           queryClient.invalidateQueries({ queryKey: filtersKey(projectId) }),
+          queryClient.invalidateQueries(queries.favorites(projectId)),
           queryClient.invalidateQueries(queries.notesFolder(projectId)),
           queryClient.invalidateQueries(queries.repositories(projectId)),
           queryClient.invalidateQueries(queries.worktreeOptions(projectId)),
