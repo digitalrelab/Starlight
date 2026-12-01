@@ -80,6 +80,12 @@ interface FoundRepository {
   readonly limitedTo: string | null;
 }
 
+interface WatchedCheckout extends FoundRepository {
+  readonly project: Project;
+  readonly driver: SourceDriver;
+  readonly state: CheckoutState;
+}
+
 export interface OpenedRepository {
   readonly driver: RepositoryDriver;
   readonly repository: LocatedRepository;
@@ -290,40 +296,34 @@ export class Repositories extends Context.Service<
           Effect.orElseSucceed(Option.none<FoundRepository>),
         );
 
-      const followFrom = (project: Project, driver: SourceDriver, requested: EntryRef) => {
-        const owner = ownerOf([project], driver, requested);
-        return owner
-          ? refreshed(sourceWatch.changes(owner.mount.root), findFrom(project.id, requested)).pipe(
-              Stream.changes,
-            )
-          : Stream.make(Option.none<FoundRepository>());
-      };
-
-      const watchCheckout = <A>(
-        projectId: ProjectId,
-        requested: EntryRef,
-        describe: (state: CheckoutState, found: FoundRepository, project: Project, driver: SourceDriver) => A,
-      ): Stream.Stream<A | null> =>
+      const followFrom = (projectId: ProjectId, requested: EntryRef) =>
         Stream.unwrap(
           Effect.gen(function* () {
             const project = yield* projects.get(projectId);
             const driver = yield* projects.driverFor(requested.source);
-
-            const observe = (found: FoundRepository) =>
-              Stream.unwrap(Effect.map(RcMap.get(checkouts, found.checkout), Stream.fromPubSub)).pipe(
-                Stream.map((state) => describe(state, found, project, driver)),
-              );
-
-            return followFrom(project, driver, requested).pipe(
-              Stream.switchMap(
-                Option.match({
-                  onNone: (): Stream.Stream<A | null> => Stream.make(null),
-                  onSome: observe,
-                }),
-              ),
-            );
+            const owner = ownerOf([project], driver, requested);
+            const repositories = owner
+              ? refreshed(sourceWatch.changes(owner.mount.root), findFrom(projectId, requested)).pipe(
+                  Stream.changes,
+                )
+              : Stream.make(Option.none<FoundRepository>());
+            return Stream.map(repositories, (found) => ({ project, driver, found }));
           }),
-        ).pipe(Stream.catch(() => Stream.make(null)));
+        );
+
+      const watchCheckout = (projectId: ProjectId, requested: EntryRef) =>
+        followFrom(projectId, requested).pipe(
+          Stream.switchMap(({ project, driver, found }) =>
+            Option.match(found, {
+              onNone: (): Stream.Stream<WatchedCheckout | null> => Stream.make(null),
+              onSome: (repository) =>
+                Stream.unwrap(Effect.map(RcMap.get(checkouts, repository.checkout), Stream.fromPubSub)).pipe(
+                  Stream.map((state) => ({ ...repository, project, driver, state })),
+                ),
+            }),
+          ),
+          Stream.catch(() => Stream.make(null)),
+        );
 
       const listIn = (projectId: ProjectId, folder: EntryRef) =>
         Effect.gen(function* () {
@@ -365,43 +365,40 @@ export class Repositories extends Context.Service<
 
       return Repositories.of({
         watch: (projectId, requested) =>
-          watchCheckout(
-            projectId,
-            requested,
-            ({ status, ...state }, { checkout, name, limitedTo }, project, driver): Repository => {
-              const { source } = requested;
+          Stream.map(watchCheckout(projectId, requested), (watched): Repository | null => {
+            if (!watched) return null;
+            const { checkout, name, limitedTo, project, driver, state } = watched;
+            const { status } = state;
 
-              const targetOf = (entry: FoundChange["entry"]) => {
-                if (entry?.kind !== "file" && entry?.kind !== "directory") return null;
-                const target = { ref: { source, id: entry.id }, kind: entry.kind };
-                return { ...target, location: locationIn(project, driver, target) };
-              };
+            const targetOf = (entry: FoundChange["entry"]) => {
+              if (entry?.kind !== "file" && entry?.kind !== "directory") return null;
+              const target = { ref: { source: checkout.source, id: entry.id }, kind: entry.kind };
+              return { ...target, location: locationIn(project, driver, target) };
+            };
 
-              return {
-                id: checkout.repository.id,
-                name,
-                limitedTo,
-                ...state,
-                status:
-                  status._tag === "Checked"
-                    ? {
-                        ...status,
-                        changes: status.changes.map(({ entry, ...change }) => ({
-                          ...change,
-                          target: targetOf(entry),
-                        })),
-                      }
-                    : status,
-              };
-            },
-          ),
+            return {
+              id: checkout.repository.id,
+              name,
+              limitedTo,
+              ...state,
+              status:
+                status._tag === "Checked"
+                  ? {
+                      ...status,
+                      changes: status.changes.map(({ entry, ...change }) => ({
+                        ...change,
+                        target: targetOf(entry),
+                      })),
+                    }
+                  : status,
+            };
+          }),
         watchCommitted: (projectId, requested) =>
-          watchCheckout(
-            projectId,
-            requested,
-            ({ status }) => status._tag === "Checked" && status.total === 0,
-          ).pipe(
-            Stream.map((committed) => committed ?? false),
+          watchCheckout(projectId, requested).pipe(
+            Stream.map((watched) => {
+              const status = watched?.state.status;
+              return status?._tag === "Checked" && status.total === 0;
+            }),
             Stream.changes,
           ),
         find: (projectId, requested) =>
@@ -410,13 +407,10 @@ export class Repositories extends Context.Service<
             Effect.orElseSucceed(Option.none<ReadableRepository>),
           ),
         follow: (projectId, requested) =>
-          Stream.unwrap(
-            Effect.gen(function* () {
-              const project = yield* projects.get(projectId);
-              const driver = yield* projects.driverFor(requested.source);
-              return Stream.mapEffect(followFrom(project, driver, requested), readableIfFound);
-            }),
-          ).pipe(Stream.catch(() => Stream.make(Option.none<ReadableRepository>()))),
+          followFrom(projectId, requested).pipe(
+            Stream.mapEffect(({ found }) => readableIfFound(found)),
+            Stream.catch(() => Stream.make(Option.none<ReadableRepository>())),
+          ),
         open: Effect.fnUntraced(function* ({ source, id }) {
           const driver = drivers.get(source);
           if (!driver) return Option.none();
