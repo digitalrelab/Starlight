@@ -24,15 +24,15 @@ import {
   subagentInstructionsFor,
 } from "@starlight/core";
 import { Effect, Option } from "effect";
-import { isCoding } from "#adapters/agent.ts";
+import { isCoding, startedBy } from "#adapters/agent.ts";
 import { agentEnv } from "#adapters/shell.ts";
 import { makeStop } from "#adapters/stop-process.ts";
 import { actionOf, SEARCH_TOOLS, START_SUBAGENT, WORKSPACE_TOOLS } from "./actions.ts";
 import { openCommandPolicy } from "./command-policy.ts";
 import { makePendingEdits } from "./edits.ts";
 import { isEffort } from "./models.ts";
-import { CAUSE_SEPARATOR, failureOf, hasOverflowed, STOPPED } from "./result.ts";
-import { briefingHook, refusalOf, startedBy, SUBAGENT_INSTRUCTIONS, SUBAGENT_LIMITS } from "./subagents.ts";
+import { CAUSE_SEPARATOR, failureOf, hasOverflowed, STOPPED, turnFailed } from "./result.ts";
+import { briefingHook, refusalOf, SUBAGENT_INSTRUCTIONS, SUBAGENT_LIMITS } from "./subagents.ts";
 import { ALLOWED_TOOLS, isStarlightTool, makeToolServer } from "./tools.ts";
 
 const INTERRUPT_TIMEOUT_MS = 2000;
@@ -245,7 +245,27 @@ export const openSession = async (
     input.push(toMessageContent(message.content), { uuid, priority: "next" });
   };
 
-  async function* compact(overflow: SDKResultMessage): AsyncGenerator<SDKMessage> {
+  const prepare = async (
+    choice: ModelChoice,
+    toolkit: AgentToolkit,
+    current: Option.Option<AgentWorkspace>,
+  ) => {
+    workspace = current;
+    directories.clear();
+    pendingEdits.clear();
+    if (choice.model !== model) {
+      await query.setModel(choice.model);
+      model = choice.model;
+    }
+    const level = choice.effort !== null && isEffort(choice.effort) ? choice.effort : null;
+    if (level !== effort) {
+      await query.applyFlagSettings({ effortLevel: level });
+      effort = level;
+    }
+    await tools.use(query, toolkit);
+  };
+
+  async function* compact(): AsyncGenerator<SDKMessage, string | undefined> {
     input.push(COMPACT_COMMAND);
     let compacted = false;
     let problem: string | undefined;
@@ -256,12 +276,7 @@ export const openSession = async (
         if (message.subtype === "status") problem = message.compact_error ?? problem;
         yield message;
       }
-      if (message.type !== "result") continue;
-      if (compacted) return;
-      throw new AgentTurnFailed({
-        message: [failureOf(overflow), problem ?? failureOf(message)].join(CAUSE_SEPARATOR),
-        contextFull: true,
-      });
+      if (message.type === "result") return compacted ? undefined : (problem ?? failureOf(message));
     }
   }
 
@@ -271,7 +286,11 @@ export const openSession = async (
   ): AsyncGenerator<SDKMessage> {
     Effect.runFork(Effect.logWarning("Claude Code's context overflowed", overflow.terminal_reason));
     held = [];
-    yield* compact(overflow);
+    const problem = yield* compact();
+    if (problem !== undefined) {
+      const message = [failureOf(overflow), problem].join(CAUSE_SEPARATOR);
+      throw new AgentTurnFailed({ message, contextFull: true });
+    }
     input.push(toMessageContent(continuationOf(request)));
     held.forEach(sendSteer);
     held = undefined;
@@ -297,19 +316,7 @@ export const openSession = async (
       toolkit: AgentToolkit,
       current: Option.Option<AgentWorkspace>,
     ): AsyncGenerator<SessionMessage> {
-      workspace = current;
-      directories.clear();
-      pendingEdits.clear();
-      if (choice.model !== model) {
-        await query.setModel(choice.model);
-        model = choice.model;
-      }
-      const level = choice.effort !== null && isEffort(choice.effort) ? choice.effort : null;
-      if (level !== effort) {
-        await query.applyFlagSettings({ effortLevel: level });
-        effort = level;
-      }
-      await tools.use(query, toolkit);
+      await prepare(choice, toolkit, current);
       const request = [...prompt];
       let overflow: SDKResultMessage | undefined;
       let recovered = false;
@@ -336,6 +343,15 @@ export const openSession = async (
         recovered = true;
         yield* recover(overflow, request);
       }
+    },
+    async *compact(
+      choice: ModelChoice,
+      toolkit: AgentToolkit,
+      current: Option.Option<AgentWorkspace>,
+    ): AsyncGenerator<SessionMessage> {
+      await prepare(choice, toolkit, current);
+      const problem = yield* compact();
+      if (problem !== undefined) throw turnFailed(problem);
     },
     steer: (message: AgentMessage) => {
       if (!steerable) return;

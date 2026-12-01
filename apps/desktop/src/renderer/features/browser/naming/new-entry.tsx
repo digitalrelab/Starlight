@@ -12,6 +12,7 @@ interface NewEntry {
   readonly directory: EntryRef;
   readonly blueprint: Blueprint;
   readonly typed?: string;
+  readonly showFolder?: () => Promise<void>;
 }
 
 const showFailure = (error: Error) => {
@@ -22,13 +23,28 @@ export const useNewEntry = () => {
   const navigate = useNavigate();
   const { queries, mutations, queryClient } = useStarlight();
   const create = useMutation(mutations.nameEntry());
-  return async ({ projectId, directory, blueprint, typed = "" }: NewEntry) => {
+  return async ({ projectId, directory, blueprint, typed = "", showFolder }: NewEntry) => {
     const { kind, instant } = blueprint;
     const entries = queries.entries(projectId, directory);
-    const listing = await queryClient.ensureQueryData(entries).catch(showFailure);
+    const isUntitled = typed === "";
+    const needsNaming = isUntitled && !instant;
+    const opensFile = kind === "file" && !needsNaming;
+
+    const fail = async (error: Error, name?: string) => {
+      if (opensFile) await showFolder?.();
+      if (name === undefined || error instanceof DirectoryMissing) showFailure(error);
+      else startCreating(directory, kind, name, error.message);
+    };
+
+    if (!opensFile) await showFolder?.();
+    const listing = await (
+      opensFile && isUntitled
+        ? queryClient.fetchQuery({ ...entries, staleTime: 0 })
+        : queryClient.ensureQueryData(entries)
+    ).catch((error: Error) => fail(error));
     if (!listing) return;
     const name = nameFor(blueprint, typed, listing.entries);
-    if (typed === "" && !instant) {
+    if (needsNaming) {
       startCreating(directory, kind, name);
       await queryClient.fetchQuery({ ...entries, staleTime: Infinity }).catch(showFailure);
       return;
@@ -39,10 +55,7 @@ export const useNewEntry = () => {
         onSuccess: (created) => {
           if (kind === "file") void navigate(composeLink(created));
         },
-        onError: (error) => {
-          if (error instanceof DirectoryMissing) showFailure(error);
-          else startCreating(directory, kind, name, error.message);
-        },
+        onError: (error) => void fail(error, name),
       },
     );
   };

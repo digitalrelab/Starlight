@@ -725,4 +725,8 @@ export const migrations = Migrator.fromRecord({
     `;
     yield* sql`CREATE INDEX running_processes_by_chat ON running_processes (chat_id)`;
   }),
+  "0051_chat_context": Effect.gen(function* () {
+    const sql = yield* SqlClient.SqlClient;
+    yield* sql`ALTER TABLE chats ADD COLUMN context TEXT`;
+  }),
 });

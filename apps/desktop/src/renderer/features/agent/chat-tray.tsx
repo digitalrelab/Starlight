@@ -1,47 +1,57 @@
 import type { AgentProcess, Approval } from "@starlight/client";
 import { useState } from "react";
 import { ApprovalCard } from "./approvals/approval-card.tsx";
+import { CompactButton } from "./compact-button.tsx";
 import { ComposerTray } from "./composer-tray.tsx";
-import { FreshContextCard } from "./fresh-context-card.tsx";
+import { ContinueFreshButton } from "./continue-fresh-button.tsx";
 import { isLive, newestTasks } from "./processes/chat-processes.ts";
 import { TaskList } from "./processes/task-list.tsx";
+import { TrayOffer } from "./tray-offer.tsx";
+
+export type ChatOffer = "compact" | "fresh";
 
 interface Content {
   readonly approvals: ReadonlyArray<Approval>;
   readonly processes: ReadonlyArray<AgentProcess>;
-  readonly freshOffer: string | null;
+  readonly offer: ChatOffer | null;
 }
 
-const EMPTY: Content = { approvals: [], processes: [], freshOffer: null };
+const EMPTY: Content = { approvals: [], processes: [], offer: null };
 
 interface Props extends Content {
   readonly chatId: string;
-  readonly onDismissFresh: () => void;
+  readonly onDismissOffer: () => void;
 }
 
-export const ChatTray = ({ chatId, approvals, processes, freshOffer, onDismissFresh }: Props) => {
-  const open = approvals.length > 0 || freshOffer !== null || newestTasks(processes).some(isLive);
-  const [shown, setShown] = useState<Content>({ approvals, processes, freshOffer });
-  if (
-    open &&
-    (approvals !== shown.approvals || processes !== shown.processes || freshOffer !== shown.freshOffer)
-  ) {
-    setShown({ approvals, processes, freshOffer });
+export const ChatTray = ({ chatId, approvals, processes, offer, onDismissOffer }: Props) => {
+  const open = approvals.length > 0 || offer !== null || newestTasks(processes).some(isLive);
+  const [shown, setShown] = useState<Content>({ approvals, processes, offer });
+  if (open && (approvals !== shown.approvals || processes !== shown.processes || offer !== shown.offer)) {
+    setShown({ approvals, processes, offer });
   }
   const [openTaskId, setOpenTaskId] = useState<string | null>(null);
   const [approval, ...others] = shown.approvals;
   const tasks = newestTasks(shown.processes);
-  const showsOffer = !approval && shown.freshOffer !== null;
-  const showsTasks = !approval && !showsOffer && tasks.some(isLive);
+  const shownOffer = approval ? null : shown.offer;
+  const showsTasks = !approval && shownOffer === null && tasks.some(isLive);
 
   return (
     <ComposerTray
       open={open}
-      contentKey={approval?.id ?? shown.freshOffer ?? (showsTasks ? "tasks" : null)}
+      contentKey={approval?.id ?? shownOffer ?? (showsTasks ? "tasks" : null)}
       onClosed={() => setShown(EMPTY)}
     >
       {approval ? <ApprovalCard chatId={chatId} approval={approval} others={others.length} /> : null}
-      {showsOffer ? <FreshContextCard chatId={chatId} onDismiss={onDismissFresh} /> : null}
+      {shownOffer === "fresh" ? (
+        <TrayOffer title="Continue with fresh context?" onDismiss={onDismissOffer}>
+          <ContinueFreshButton chatId={chatId}>Continue</ContinueFreshButton>
+        </TrayOffer>
+      ) : null}
+      {shownOffer === "compact" ? (
+        <TrayOffer title="Compact to save usage?" onDismiss={onDismissOffer}>
+          <CompactButton chatId={chatId} />
+        </TrayOffer>
+      ) : null}
       {showsTasks ? (
         <TaskList chatId={chatId} tasks={tasks} openId={openTaskId} onOpenChange={setOpenTaskId} />
       ) : null}

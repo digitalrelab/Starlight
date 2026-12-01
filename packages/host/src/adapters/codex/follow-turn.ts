@@ -1,3 +1,4 @@
+import { Effect } from "effect";
 import type { AppServer } from "./app-server.ts";
 import { turnIdOf } from "./protocol.ts";
 
@@ -29,4 +30,17 @@ export const followTurn = (server: AppServer, id: Promise<string>): FollowedTurn
   });
   id.catch(end);
   return { id, started: started.promise, ended: ended.promise };
+};
+
+export const stopTurn = async (server: AppServer, threadId: string, turn: FollowedTurn) => {
+  try {
+    const turnId = await turn.id.catch(() => undefined);
+    if (turnId === undefined) return;
+    await turn.started;
+    await server.request("turn/interrupt", { threadId, turnId }).catch(() => {});
+    await turn.ended;
+    await server.request("thread/backgroundTerminals/clean", { threadId });
+  } catch (error) {
+    Effect.runFork(Effect.logWarning("Codex's running commands could not be stopped", error));
+  }
 };
