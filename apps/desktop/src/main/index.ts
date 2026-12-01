@@ -11,6 +11,7 @@ import { isolateSession } from "./isolation.ts";
 import { installMenu } from "./menu.ts";
 import { createPagePreviewer } from "./page-preview.ts";
 import { pageScheme, servePages } from "./pages.ts";
+import { STAYS_OPEN_WITHOUT_WINDOWS } from "./platform.ts";
 import { openRenditionCache, renditionScheme, serveRenditions } from "./renditions.ts";
 import { startUpdater } from "./updater.ts";
 import { appWindows, createWindow } from "./window.ts";
@@ -69,7 +70,7 @@ const main = async () => {
     app.focus({ steal: true });
   });
   app.on("window-all-closed", () => {
-    if (process.platform !== "darwin") app.quit();
+    if (!STAYS_OPEN_WITHOUT_WINDOWS) app.quit();
   });
   app.on("will-quit", host.stop);
 };
