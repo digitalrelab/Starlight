@@ -9,7 +9,7 @@ import type { Subagent } from "./subagents.ts";
 
 const RECENT_STEPS = 3;
 
-const UNFINISHED = {
+const EXPLANATIONS: Partial<Record<Subagent["status"], string>> = {
   failed: "It couldn’t finish. Any changes it made are still there.",
   stopped: "It was stopped before it finished. Any changes it made are still there.",
   interrupted: "It was interrupted before it finished. Any changes it made are still there.",
@@ -26,9 +26,8 @@ interface Props {
 }
 
 const Result = ({ subagent: { status, report }, renderLink }: Props) => {
-  if (status === "failed" || status === "stopped" || status === "interrupted") {
-    return <p className="chat-step-text text-subtle">{UNFINISHED[status]}</p>;
-  }
+  const explanation = EXPLANATIONS[status];
+  if (explanation) return <p className="chat-step-text text-subtle">{explanation}</p>;
   return report === undefined ? null : (
     <Markdown
       value={report}

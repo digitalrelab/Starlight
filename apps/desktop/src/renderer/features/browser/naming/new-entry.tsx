@@ -2,7 +2,7 @@ import { DirectoryMissing, type EntryRef } from "@starlight/client";
 import { Menu, toastFailure } from "@starlight/ui";
 import { useMutation } from "@tanstack/react-query";
 import { useNavigate } from "@tanstack/react-router";
-import { composeLink } from "#renderer/features/navigation/entry-links.ts";
+import { composeLink } from "#renderer/features/navigation/opened-item.ts";
 import { useStarlight } from "#renderer/lib/context.ts";
 import { BLUEPRINTS, type Blueprint, nameFor } from "./blueprints.ts";
 import { startCreating } from "./session.ts";
@@ -37,7 +37,7 @@ export const useNewEntry = () => {
       { projectId, directory, name, kind },
       {
         onSuccess: (created) => {
-          if (kind === "file") void navigate(composeLink(projectId, directory, created));
+          if (kind === "file") void navigate(composeLink(created));
         },
         onError: (error) => {
           if (error instanceof DirectoryMissing) showFailure(error);

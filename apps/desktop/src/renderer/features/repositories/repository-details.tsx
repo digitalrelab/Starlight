@@ -33,7 +33,6 @@ const Change = ({ change: { path, type, target }, onNavigate }: ChangeProps) => 
   return target ? (
     <Link
       {...locationLink(target, target.location)}
-      state={{ closesToPrevious: true }}
       onClick={onNavigate}
       className={cn(row, "focus-ring highlighted:bg-neutral-subtle-hovered")}
     >

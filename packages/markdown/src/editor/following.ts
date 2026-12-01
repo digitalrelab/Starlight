@@ -8,11 +8,9 @@ import { definedDestination } from "./definitions.ts";
 import { isOnEmbedControls } from "./embeds/index.ts";
 import { hostedLinkAt, linkFollowers, selectedLinkOf } from "./hosted-links.ts";
 import { isOnMentionGroup } from "./mentions.ts";
+import { holdsMod } from "./mod-key.ts";
 
 const FOLLOWING = "data-following-links";
-const MAC = navigator.platform.startsWith("Mac");
-
-const modified = (event: MouseEvent | KeyboardEvent) => (MAC ? event.metaKey : event.ctrlKey);
 
 const linkUrl = (state: EditorState, link: SyntaxNode) => {
   const parts = linkPartsOf(link);
@@ -57,7 +55,7 @@ const pointedDestination = (view: EditorView, { target, clientX: x, clientY: y }
 };
 
 const followed = (view: EditorView, event: MouseEvent) =>
-  event.button === 0 && modified(event) ? pointedDestination(view, event) : undefined;
+  event.button === 0 && holdsMod(event) ? pointedDestination(view, event) : undefined;
 
 const focusedDestination = (view: EditorView, { target }: KeyboardEvent) =>
   (hostedLinkAt(view.state, target) ?? selectedLinkOf(view))?.url;
@@ -65,7 +63,7 @@ const focusedDestination = (view: EditorView, { target }: KeyboardEvent) =>
 export const followingLinks = (follow: (url: string) => void) => [
   linkFollowers.of(follow),
   ViewPlugin.define((view) => {
-    const reveal = (event: KeyboardEvent) => view.dom.toggleAttribute(FOLLOWING, modified(event));
+    const reveal = (event: KeyboardEvent) => view.dom.toggleAttribute(FOLLOWING, holdsMod(event));
     const conceal = () => view.dom.removeAttribute(FOLLOWING);
     const press = (event: MouseEvent) => {
       if (followed(view, event) !== undefined) event.preventDefault();
@@ -77,7 +75,7 @@ export const followingLinks = (follow: (url: string) => void) => [
     };
     const click = (event: MouseEvent) => open(event, followed(view, event));
     const keydown = (event: KeyboardEvent) => {
-      if (event.key === "Enter" && modified(event))
+      if (event.key === "Enter" && holdsMod(event))
         open(event, focusedDestination(view, event), event.repeat);
     };
     view.contentDOM.addEventListener("mousedown", press, true);

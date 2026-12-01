@@ -24,6 +24,7 @@ export const ProcessEnded = Schema.TaggedStruct("ProcessEnded", {
   id: Schema.String,
   kind: ProcessKind,
   name: Schema.String,
+  startedAt: Schema.Number,
   ending: ProcessEnding,
 });
 export type ProcessEnded = typeof ProcessEnded.Type;

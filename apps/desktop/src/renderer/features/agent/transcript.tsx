@@ -20,7 +20,7 @@ import {
   useRef,
   useState,
 } from "react";
-import type { ChatItem } from "#renderer/features/navigation/chat-links.ts";
+import type { OpenedItem } from "#renderer/features/navigation/opened-item.ts";
 import { referenceGroups } from "#renderer/features/references/mention-group.tsx";
 import { referenceLinks } from "#renderer/features/references/reference-link.tsx";
 import { RetrySetupButton } from "#renderer/features/worktrees/retry-setup-button.tsx";
@@ -28,6 +28,7 @@ import { keepMounted } from "#renderer/lib/keep-mounted.ts";
 import { ContinueFreshButton } from "./continue-fresh-button.tsx";
 import { ContinueReplyButton } from "./continue-reply-button.tsx";
 import { CopyMessageButton } from "./copy-message-button.tsx";
+import { EditActions } from "./edit-actions.tsx";
 import { EditedFiles } from "./edited-files.tsx";
 import { generatedImages } from "./generated-image.tsx";
 import { mediaEmbeds } from "./media-embed.tsx";
@@ -36,10 +37,12 @@ import { hasContent } from "./message-content.ts";
 import { Message } from "./message.tsx";
 import { pageCards } from "./pages/page-card.tsx";
 import { ProcessEnded } from "./processes/process-ended.tsx";
-import { QueuedMessageActions, QueuePaused, type ReturnedMessage } from "./queued-message.tsx";
+import { QueuedMessageActions, QueuePaused } from "./queued-message.tsx";
 import { SelectionBar } from "./selection-bar.tsx";
 import { sentImageLinks, SentImages } from "./sent-image.tsx";
 import { SteerStatus } from "./steer-status.tsx";
+import type { DraftContent } from "./use-copy-to-draft.ts";
+import { DELETE_FROM_HERE } from "./use-delete-from-here.tsx";
 import { useSelectedRows } from "./use-selected-rows.ts";
 import { TranscriptToggle } from "./use-transcript-panel.ts";
 
@@ -65,6 +68,8 @@ interface RowProps {
   readonly projectId: string;
   readonly workingProjectId: string;
   readonly message: TranscriptMessage;
+  readonly turnStart: ChatMessage | null;
+  readonly actionsDisabled: boolean;
   readonly pending: boolean;
   readonly queued: boolean;
   readonly steering: boolean;
@@ -72,8 +77,10 @@ interface RowProps {
   readonly retryable: boolean;
   readonly continuesFresh: boolean;
   readonly interrupted: boolean;
-  readonly onOpen: (item: ChatItem) => void;
-  readonly onEdit: (returned: ReturnedMessage) => void;
+  readonly onOpen: (item: OpenedItem) => void;
+  readonly onEditQueued: (content: DraftContent) => void;
+  readonly onStartEdit: ((message: ChatMessage) => void) | undefined;
+  readonly onDeleteFrom: (message: ChatMessage) => void;
 }
 
 const Row = memo(
@@ -82,6 +89,8 @@ const Row = memo(
     projectId,
     workingProjectId,
     message,
+    turnStart,
+    actionsDisabled,
     pending,
     queued,
     steering,
@@ -90,7 +99,9 @@ const Row = memo(
     continuesFresh,
     interrupted,
     onOpen,
-    onEdit,
+    onEditQueued,
+    onStartEdit,
+    onDeleteFrom,
   }: RowProps) => {
     const openImage = (image: FileId) => onOpen({ _tag: "Image", image });
     const sent = {
@@ -112,12 +123,20 @@ const Row = memo(
           queued={queued}
           actions={
             queued && !steering ? (
-              <QueuedMessageActions chatId={chatId} message={message} onEdit={onEdit} />
+              <QueuedMessageActions chatId={chatId} message={message} onEdit={onEditQueued} />
             ) : pending || hasContent(message.parts) ? (
               <div className="relative flex">
                 {steering || steered ? <SteerStatus received={steered} /> : null}
                 <MessageActions>
                   {queued || pending ? null : <CopyMessageButton chatId={chatId} message={message} />}
+                  {turnStart ? (
+                    <EditActions
+                      disabled={actionsDisabled}
+                      deleteLabel={DELETE_FROM_HERE}
+                      onEdit={onStartEdit && (() => onStartEdit(turnStart))}
+                      onDelete={() => onDeleteFrom(turnStart)}
+                    />
+                  ) : null}
                 </MessageActions>
               </div>
             ) : null
@@ -167,13 +186,17 @@ interface Props {
   readonly messages: ReadonlyArray<ChatMessage>;
   readonly draft: Draft | null;
   readonly queue: ChatQueue;
+  readonly editedId: string | null;
+  readonly actionsDisabled: boolean;
   readonly fullAt: string | null;
   readonly offersFresh: boolean;
   readonly interruptedAt: string | null;
   readonly insetClassName: string;
   readonly footer: ReactNode;
-  readonly onOpen: (item: ChatItem) => void;
-  readonly onEdit: (returned: ReturnedMessage) => void;
+  readonly onOpen: (item: OpenedItem) => void;
+  readonly onEditQueued: (content: DraftContent) => void;
+  readonly onStartEdit: ((message: ChatMessage) => void) | undefined;
+  readonly onDeleteFrom: (message: ChatMessage) => void;
   readonly onQuote: ((markdown: string) => void) | undefined;
   readonly onViewportChange: (viewport: Element | null) => void;
   readonly ref: Ref<TranscriptHandle>;
@@ -184,13 +207,17 @@ export const Transcript = ({
   messages,
   draft,
   queue,
+  editedId,
+  actionsDisabled,
   fullAt,
   offersFresh,
   interruptedAt,
   insetClassName,
   footer,
   onOpen,
-  onEdit,
+  onEditQueued,
+  onStartEdit,
+  onDeleteFrom,
   onQuote,
   onViewportChange,
   ref,
@@ -280,14 +307,18 @@ export const Transcript = ({
               if (!message) return null;
               const pending = message.id === draft?.id;
               const queued = row.index >= sent.length;
+              const saved = messages[row.index];
+              const dimmed = editedId !== null && message.id !== editedId;
               return (
                 <div
                   key={row.key}
                   ref={virtualizer.measureElement}
                   data-index={row.index}
+                  inert={dimmed}
                   onPlay={() => setLastPlayedId(message.id)}
                   className={cn(
-                    "absolute inset-x-0 top-0 flex flex-col gap-chat-block",
+                    "absolute inset-x-0 top-0 flex flex-col gap-chat-block transition-opacity",
+                    dimmed && "opacity-50",
                     spaceAbove(message, rows[row.index - 1]),
                   )}
                   style={{ transform: `translateY(${row.start}px)` }}
@@ -300,6 +331,8 @@ export const Transcript = ({
                     projectId={chat.projectId}
                     workingProjectId={chat.workingProjectId ?? chat.projectId}
                     message={message}
+                    turnStart={saved?.startsTurn ? saved : null}
+                    actionsDisabled={actionsDisabled}
                     pending={pending}
                     queued={queued}
                     steering={queued && row.index < steeringEnd}
@@ -308,7 +341,9 @@ export const Transcript = ({
                     continuesFresh={!offersFresh && message.id === fullAt}
                     interrupted={message.id === interruptedAt}
                     onOpen={onOpen}
-                    onEdit={onEdit}
+                    onEditQueued={onEditQueued}
+                    onStartEdit={onStartEdit}
+                    onDeleteFrom={onDeleteFrom}
                   />
                 </div>
               );

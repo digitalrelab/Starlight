@@ -3,6 +3,7 @@ import { createFileRoute } from "@tanstack/react-router";
 import { AgentPage } from "#renderer/features/agent/agent-page.tsx";
 import { usePrepareAgentProviders } from "#renderer/features/agent/use-prepare-agent-providers.ts";
 import { parseNewChatSearch } from "#renderer/features/navigation/chat-links.ts";
+import { FileViewer } from "#renderer/features/viewer/file-viewer.tsx";
 import { useStarlight } from "#renderer/lib/context.ts";
 
 export const Route = createFileRoute("/_app/p/$projectId/agent")({
@@ -21,5 +22,10 @@ function Agent() {
   const { queries } = useStarlight();
   const { data: project } = useSuspenseQuery(queries.project(projectId));
   usePrepareAgentProviders();
-  return <AgentPage key={projectId} project={project} draftId={draft} />;
+  return (
+    <>
+      <AgentPage key={projectId} project={project} draftId={draft} />
+      <FileViewer backTo="Agent" />
+    </>
+  );
 }

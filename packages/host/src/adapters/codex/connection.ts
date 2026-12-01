@@ -1,9 +1,10 @@
 import { Effect, Option } from "effect";
 import { findCommand } from "#adapters/executable.ts";
+import { agentEnv } from "#adapters/shell.ts";
 import { requireVersion } from "#adapters/version.ts";
 import { type AppServer, startAppServer } from "./app-server.ts";
 
-const OLDEST_VERSION = "0.155.0";
+const OLDEST_VERSION = "0.172.0";
 
 const DISABLED_FEATURES = [
   "apps",
@@ -75,7 +76,7 @@ const handshake = async (server: AppServer, workingDirectory: string): Promise<C
 const open = async (workingDirectory: string) => {
   const executable = await Effect.runPromise(findExecutable);
   if (Option.isNone(executable)) throw new Error("Codex isn't installed.");
-  const server = startAppServer(executable.value);
+  const server = startAppServer(executable.value, await Effect.runPromise(agentEnv));
   try {
     const connection = handshake(server, workingDirectory);
     void server.stopIfStuck(connection);

@@ -1,6 +1,6 @@
-import { type Favorite, type Reference, referenceUrl } from "@starlight/client";
+import { entryReference, type Favorite, type Reference, referenceUrl } from "@starlight/client";
 import { useMutation, useQuery } from "@tanstack/react-query";
-import { useBrowsedReferences } from "#renderer/features/navigation/shown-references.ts";
+import { useBrowsedDirectory } from "#renderer/features/navigation/shown-references.ts";
 import { useStarlight } from "#renderer/lib/context.ts";
 
 const NONE: ReadonlyArray<Favorite> = [];
@@ -28,5 +28,7 @@ export const useFavorites = (projectId: string | null) => {
 
 export const useBrowsedFavorite = (projectId: string) => {
   const { isFavorite } = useFavorites(projectId);
-  return useBrowsedReferences()?.find(isFavorite);
+  const directory = useBrowsedDirectory();
+  const browsed = directory ? entryReference(directory) : undefined;
+  return browsed && isFavorite(browsed) ? browsed : undefined;
 };

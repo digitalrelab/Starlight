@@ -5,7 +5,7 @@ import { FAILED, INTERRUPTED, WAITING } from "#renderer/features/agent/status-lo
 import type { StepLook } from "#renderer/features/agent/step-line.tsx";
 import type { Subagent } from "./subagents.ts";
 
-export type SubagentStatus = Subagent["status"] | "waiting";
+type SubagentStatus = Subagent["status"] | "waiting";
 
 interface StatusLook extends StepLook {
   readonly label: string;

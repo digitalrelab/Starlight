@@ -1,94 +1,83 @@
-import type { Entry, EntryRef } from "@starlight/client";
-import { useEffect, useEffectEvent, useState } from "react";
+import { type Entry, type EntryRef, entryKey } from "@starlight/client";
+import { useRouterState } from "@tanstack/react-router";
+import { useEffect } from "react";
 import { type Contents, type TrailOf, useLoadMore } from "#renderer/features/files/contents.ts";
+import { useOpenedFile } from "#renderer/features/navigation/use-opened.ts";
 import { FolderNavigation } from "./folder-navigation.tsx";
+import { pagerFor } from "./pager-for.ts";
 import { useEntryView } from "./use-entry-view.tsx";
 import { usePrefetchEntry } from "./use-prefetch-entry.ts";
+import { type FileListing, useViewedFile } from "./use-viewed-file.ts";
 import { ViewerFrame } from "./viewer-frame.tsx";
 
-interface Props {
-  readonly projectId: string;
-  readonly name: string;
-  readonly contents: Contents;
-  readonly file: EntryRef;
-  readonly composing: boolean;
-  readonly onShow: (file: EntryRef) => void;
-  readonly onClose: () => void;
-}
+const UNLISTED: Contents = {
+  entries: [],
+  media: undefined,
+  trailOf: () => [],
+  locationOf: null,
+  hasMore: false,
+  loadMore: null,
+};
 
-const usePrefetch = (projectId: string, trailOf: TrailOf) => {
+const usePrefetch = (projectId: string | undefined, trailOf: TrailOf) => {
   const prefetchEntry = usePrefetchEntry();
   return (entry: Entry) => {
     const directory = trailOf(entry).at(-1)?.ref;
-    if (directory) prefetchEntry(projectId, directory, entry);
+    if (projectId && directory) prefetchEntry(projectId, directory, entry);
   };
 };
 
-export const FileViewer = ({ projectId, name, contents, file, composing, onShow, onClose }: Props) => {
+interface Props {
+  readonly backTo: string;
+  readonly listing?: FileListing;
+}
+
+interface OpenedFileViewerProps extends Props {
+  readonly file: EntryRef;
+}
+
+const OpenedFileViewer = ({ backTo, file, listing }: OpenedFileViewerProps) => {
+  const contents = listing?.contents ?? UNLISTED;
   const { entries, media, trailOf, hasMore } = contents;
-  const files = entries.filter((entry) => entry.kind === "file");
-  const sequenced = files.length > 1;
-  const listedAt = files.findIndex(({ ref }) => ref.id === file.id && ref.source === file.source);
-  const [shownAt, setShownAt] = useState(listedAt);
-  const [shownFileId, setShownFileId] = useState(files[listedAt]?.fileId ?? null);
-  const index =
-    listedAt >= 0 ? listedAt : files.findIndex(({ fileId }) => fileId !== null && fileId === shownFileId);
-  const current = files[index];
-  if (index >= 0 && index !== shownAt) setShownAt(index);
-  if (current && current.fileId !== shownFileId) setShownFileId(current.fileId);
-  const previous = index > 0 ? files[index - 1] : undefined;
-  const next = index >= 0 ? files[index + 1] : undefined;
-  const prefetch = usePrefetch(projectId, trailOf);
+  const { viewed, files, index, showFile, close } = useViewedFile(file, listing);
+  const composing = useRouterState({ select: ({ location }) => location.state.composing });
+  const view = useEntryView(viewed, composing === entryKey(file));
+
+  const prefetch = usePrefetch(listing?.projectId, trailOf);
+  const previous = files[index - 1];
+  const next = index < 0 ? undefined : files[index + 1];
   useLoadMore(entries.length - files.length + index, contents);
   useEffect(() => {
     if (next) prefetch(next);
     if (previous) prefetch(previous);
   }, [prefetch, next, previous]);
 
-  const recover = useEffectEvent((found: Entry | undefined) => {
-    const fallback = found ?? files[Math.min(shownAt, files.length - 1)];
-    if (fallback) onShow(fallback.ref);
-    else onClose();
-  });
-  useEffect(() => {
-    if (listedAt < 0) recover(current);
-  }, [listedAt, current]);
-
-  const onPrevious = previous && (() => onShow(previous.ref));
-  const onNext = next && (() => onShow(next.ref));
-  const view = useEntryView(
-    current
-      ? {
-          projectId,
-          trail: trailOf(current),
-          entry: current,
-          token: media?.get(current.fileId)?.token ?? null,
-          composing,
-        }
-      : null,
-  );
-
+  const pager = index < 0 ? null : pagerFor(files, index, ({ ref }) => showFile(ref));
   return (
     <ViewerFrame
-      backTo={name}
-      pager={sequenced ? { onPrevious, onNext } : null}
+      backTo={backTo}
+      pager={pager}
       navigation={
-        sequenced ? (
+        pager ? (
           <FolderNavigation
-            name={name}
+            name={backTo}
             files={files}
             hasMore={hasMore}
             media={media}
             index={index}
-            onPrevious={onPrevious}
-            onNext={onNext}
-            onShow={onShow}
+            {...pager}
+            onShow={showFile}
             onIntent={prefetch}
           />
         ) : null
       }
-      onClose={onClose}
+      onClose={close}
       {...view}
     />
   );
+};
+
+export const FileViewer = (props: Props) => {
+  const file = useOpenedFile();
+  return file && <OpenedFileViewer {...props} file={file} />;
 };

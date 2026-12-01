@@ -34,10 +34,10 @@ const withTarget = (path: string) =>
     () => [path],
   );
 
-export const openSandbox = async ({ folders, gitDirectories }: AgentWorkspace) => {
+export const openSandbox = async ({ folders, gitDirectories }: AgentWorkspace, env: NodeJS.ProcessEnv) => {
   const project = [...folders, ...gitDirectories];
   const gitSettings = await Promise.all(GIT_SETTINGS.map((path) => withTarget(join(homedir(), path))));
-  const variables = Object.entries(process.env).filter(([name]) => HIDEABLE_VARIABLE.test(name));
+  const variables = Object.entries(env).filter(([name]) => HIDEABLE_VARIABLE.test(name));
   const temporary = await mkdtemp(join(SHARED_TEMPORARY_FOLDER, "starlight-"));
   const removeOnExit = () => {
     try {

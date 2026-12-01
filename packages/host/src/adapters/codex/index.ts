@@ -2,6 +2,7 @@ import { join } from "node:path";
 import { type AgentAction, type AgentModel, type ModelChoice, ModelId } from "@starlight/contracts";
 import {
   type AgentContent,
+  AgentCutFailed,
   type AgentProviderDriver,
   type AgentToolkit,
   type AgentTurnEvent,
@@ -19,6 +20,8 @@ import { answerApprovals, commandAction, editAction, editsOf, webLookupOf } from
 import { baseInstructionsFor } from "./base-instructions.ts";
 import { type Connection, findExecutable, makeConnector, perConnection } from "./connection.ts";
 import { inputOf } from "./content.ts";
+import { cutThread } from "./cut-thread.ts";
+import { type FollowedTurn, followTurn } from "./follow-turn.ts";
 import { makeGenerate } from "./generate.ts";
 import { ensureProfile, type Permissions, permissionsFor } from "./permissions.ts";
 import {
@@ -126,12 +129,14 @@ const startCompaction = ({ server }: Connection, threadId: string) => {
   return promise.finally(unsubscribe);
 };
 
-const interrupt = async ({ server }: Connection, threadId: string, starting: Promise<string>) => {
+const interrupt = async ({ server }: Connection, threadId: string, turn: FollowedTurn) => {
   const release = server.hold();
   try {
-    const turnId = await starting.catch(() => undefined);
+    const turnId = await turn.id.catch(() => undefined);
     if (turnId === undefined) return;
+    await turn.started;
     await server.request("turn/interrupt", { threadId, turnId }).catch(() => {});
+    await turn.ended;
     await server.request("thread/backgroundTerminals/clean", { threadId });
   } catch (error) {
     Effect.runFork(Effect.logWarning("Codex's running commands could not be stopped", error));
@@ -245,9 +250,24 @@ export const makeCodexDriver = (workingDirectory: string): AgentProviderDriver =
         await removeThread(connection, session);
         unassign(session);
       }),
+    cut: (session, turns) =>
+      Effect.tryPromise({
+        try: async () => {
+          const connection = await connectTo(session);
+          const release = connection.server.hold();
+          const lockedDown = permissionsFor(connection, workingDirectory, Option.none());
+          const cutting = cutThread(connection, session, turns, lockedDown);
+          void connection.server.stopIfStuck(cutting);
+          return cutting.finally(release);
+        },
+        catch: (cause) =>
+          cause instanceof AgentCutFailed
+            ? cause
+            : new AgentCutFailed({ message: asError(cause).message, outcome: "NotReached" }),
+      }),
     canLimitReplies: false,
     generate: makeGenerate(connect, workingDirectory),
-    respond: ({ prompt, session, model, toolkit, workspace, nextSteer }) =>
+    respond: ({ turnId: promptId, prompt, session, model, toolkit, workspace, nextSteer }) =>
       Stream.callback<AgentTurnEvent, AgentTurnFailed>((queue) =>
         Effect.gen(function* () {
           const connection = yield* Effect.tryPromise({
@@ -274,7 +294,7 @@ export const makeCodexDriver = (workingDirectory: string): AgentProviderDriver =
           const edits = new Map<string, AgentAction>();
           const steers = new Map<string, ReadonlyArray<AgentContent>>();
           const request = [...prompt];
-          let starting: Promise<string> | undefined;
+          let current: FollowedTurn | undefined;
           let steerable = Promise.withResolvers<string>();
           let recovery: "none" | "needed" | "compacting" | "compacted" | "done" = "none";
           let finished = false;
@@ -284,9 +304,10 @@ export const makeCodexDriver = (workingDirectory: string): AgentProviderDriver =
             Queue.failCauseUnsafe(queue, Cause.fail(new AgentTurnFailed({ message, contextFull })));
 
           const startTurn = (input: ReadonlyArray<AgentContent>) => {
-            starting = connection.server
+            const starting = connection.server
               .request("turn/start", {
                 threadId,
+                clientUserMessageId: promptId,
                 input: input.map(inputOf),
                 model: model.model,
                 effort,
@@ -295,6 +316,7 @@ export const makeCodexDriver = (workingDirectory: string): AgentProviderDriver =
                 disabledPluginIds: connection.plugins,
               })
               .then(({ turn }) => turn.id);
+            current = followTurn(connection.server, starting);
             starting.then(steerable.resolve, () => {});
             return starting;
           };
@@ -310,7 +332,8 @@ export const makeCodexDriver = (workingDirectory: string): AgentProviderDriver =
           const compact = () => {
             recovery = "compacting";
             Effect.runFork(Effect.logWarning("Codex's context overflowed"));
-            starting = startCompaction(connection, threadId);
+            const starting = startCompaction(connection, threadId);
+            current = followTurn(connection.server, starting);
             starting.catch((cause) => fail(asError(cause).message, cause instanceof RequestRefused));
           };
 
@@ -344,7 +367,7 @@ export const makeCodexDriver = (workingDirectory: string): AgentProviderDriver =
                   case "contextCompaction":
                     return offer({ _tag: "Compaction", status: "running" });
                   case "userMessage":
-                    if (item.clientId === null) return;
+                    if (item.clientId === null || item.clientId === promptId) return;
                     request.push(...(steers.get(item.clientId) ?? []));
                     return offer({ _tag: "MessageReceived", id: item.clientId });
                   case "commandExecution":
@@ -397,9 +420,9 @@ export const makeCodexDriver = (workingDirectory: string): AgentProviderDriver =
             (subscriptions) =>
               Effect.sync(() => {
                 for (const unsubscribe of subscriptions) unsubscribe();
-                if (!starting) return;
-                starting.then((turnId) => connection.endedTurns.add(turnId)).catch(() => {});
-                if (!finished) trackStopping(connection, threadId, interrupt(connection, threadId, starting));
+                if (!current) return;
+                current.id.then((turnId) => connection.endedTurns.add(turnId)).catch(() => {});
+                if (!finished) trackStopping(connection, threadId, interrupt(connection, threadId, current));
               }),
           );
           yield* Effect.tryPromise({ try: () => startTurn(prompt), catch: AgentTurnFailed.from });
