@@ -293,6 +293,7 @@ const createQueries = (client: StarlightClient) => ({
     queryOptions<boolean>({
       queryKey: ["committed", projectId, directory && entryKey(directory)],
       queryFn: skipToken,
+      gcTime: 0,
     }),
 
   comparison: (projectId: string, directory: EntryRef | null) =>

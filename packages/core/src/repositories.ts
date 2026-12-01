@@ -302,12 +302,12 @@ export class Repositories extends Context.Service<
             const project = yield* projects.get(projectId);
             const driver = yield* projects.driverFor(requested.source);
             const owner = ownerOf([project], driver, requested);
-            const repositories = owner
+            const updates = owner
               ? refreshed(sourceWatch.changes(owner.mount.root), findFrom(projectId, requested)).pipe(
                   Stream.changes,
                 )
               : Stream.make(Option.none<FoundRepository>());
-            return Stream.map(repositories, (found) => ({ project, driver, found }));
+            return Stream.map(updates, (found) => ({ project, driver, found }));
           }),
         );
 
