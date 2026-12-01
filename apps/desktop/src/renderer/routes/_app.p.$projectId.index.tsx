@@ -65,8 +65,8 @@ export const Route = createFileRoute("/_app/p/$projectId/")({
   loader: async ({ context, params: { projectId }, deps }) => {
     const { queryClient, queries } = context;
     const { directory } = deps;
-    const project = await queryClient.ensureQueryData(queries.project(projectId));
-    if (!directory && hasOneFolder(project)) {
+    const project = queryClient.ensureQueryData(queries.project(projectId));
+    if (!directory && hasOneFolder(await project)) {
       const topLevel = queries.entries(projectId, null);
       const { entries } = await queryClient.fetchQuery({ ...topLevel, staleTime: 0 });
       const root = entries.find(({ kind }) => kind === "directory");
@@ -87,7 +87,7 @@ export const Route = createFileRoute("/_app/p/$projectId/")({
       ...queries.entries(projectId, directory),
       staleTime: ({ state }) => (state.status === "error" ? 0 : "static"),
     });
-    await Promise.all([listing, prepare()]);
+    await Promise.all([project, listing, prepare()]);
   },
   component: Browser,
   errorComponent: BrowserError,
