@@ -12,7 +12,6 @@ import { useRef } from "react";
 import { FavoriteButton } from "#renderer/features/favorites/favorite-controls.tsx";
 import { FileTitle, type FileTitleHandle } from "#renderer/features/files/file-title.tsx";
 import { Inspector } from "#renderer/features/inspector/inspector.tsx";
-import { useIsComposing } from "#renderer/features/navigation/use-opened.ts";
 import { useOtherProjectEntries } from "#renderer/features/projects/use-project-entries.ts";
 import { EntryMenu } from "./entry-menu.tsx";
 import { FileStage } from "./file-stage.tsx";
@@ -38,7 +37,6 @@ const UNAVAILABLE = { children: <Notice kind="other">This file isn’t available
 
 export const useEntryView = (viewed: ViewedEntry | null | undefined) => {
   const title = useRef<FileTitleHandle>(null);
-  const composing = useIsComposing();
   useOtherProjectEntries(viewed?.projectId ?? null);
   const folder = viewed?.trail.at(-1);
   if (viewed === undefined) return null;
@@ -80,14 +78,6 @@ export const useEntryView = (viewed: ViewedEntry | null | undefined) => {
     inspector: (
       <Inspector projectId={projectId} directory={folder.ref} directoryName={folder.name} entry={entry} />
     ),
-    children: (
-      <FileStage
-        key={stableKey(entry)}
-        projectId={projectId}
-        directory={folder.ref}
-        entry={entry}
-        composing={composing}
-      />
-    ),
+    children: <FileStage key={stableKey(entry)} projectId={projectId} directory={folder.ref} entry={entry} />,
   };
 };

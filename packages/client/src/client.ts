@@ -191,7 +191,11 @@ export const createClient = (ports: PortSources) => {
               entry.kind === "file" && location
                 ? yield* c.GetFileSource({ projectId: location.project, file: entry.ref })
                 : null;
-            return { ...located, source } satisfies LinkedEntry;
+            return {
+              ...located,
+              ...(source && { entry: { ...entry, fileId: source.fileId }, token: source.token }),
+              source,
+            } satisfies LinkedEntry;
           }).pipe(
             Effect.catchTags({
               NotAFile: unavailable,

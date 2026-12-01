@@ -5,6 +5,7 @@ import { ModelPicker } from "#renderer/features/providers/model-picker.tsx";
 import { NoProvider } from "#renderer/features/providers/no-provider.tsx";
 import type { ChatDraft } from "./chat-drafts.ts";
 import { Composer, type ComposerHandle } from "./composer.tsx";
+import type { NoticeSide } from "./composer-notice.tsx";
 
 interface Props {
   readonly projectId: string;
@@ -14,6 +15,7 @@ interface Props {
   readonly prefersSteer?: boolean;
   readonly keepsDraft?: boolean;
   readonly actions?: ReactNode;
+  readonly noticeSide?: NoticeSide;
   readonly onStop?: (() => void) | undefined;
   readonly onCancel?: () => void;
   readonly onSubmit: (prompt: ChatPrompt, model: ModelChoice, steer: boolean) => Promise<unknown>;

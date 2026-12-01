@@ -4,7 +4,7 @@ import { useMutation } from "@tanstack/react-query";
 import { useNavigate } from "@tanstack/react-router";
 import { composeLink } from "#renderer/features/navigation/opened-item.ts";
 import { useStarlight } from "#renderer/lib/context.ts";
-import { BLUEPRINTS, type Blueprint, nameFor } from "./blueprints.ts";
+import { BLUEPRINTS, type Blueprint, UNTITLED, untitledName, withExtension } from "./blueprints.ts";
 import { startCreating } from "./session.ts";
 
 interface NewEntry {
@@ -23,41 +23,38 @@ export const useNewEntry = () => {
   const navigate = useNavigate();
   const { queries, mutations, queryClient } = useStarlight();
   const create = useMutation(mutations.nameEntry());
+  const addEmptyFile = useMutation(mutations.addEmptyFile());
   return async ({ projectId, directory, blueprint, typed = "", showFolder }: NewEntry) => {
     const { kind, instant } = blueprint;
     const entries = queries.entries(projectId, directory);
-    const isUntitled = typed === "";
-    const needsNaming = isUntitled && !instant;
-    const opensFile = kind === "file" && !needsNaming;
-
-    const fail = async (error: Error, name?: string) => {
-      if (opensFile) await showFolder?.();
-      if (name === undefined || error instanceof DirectoryMissing) showFailure(error);
-      else startCreating(directory, kind, name, error.message);
+    const nameInFolder = async (name: string, problem?: string) => {
+      await showFolder?.();
+      startCreating(directory, kind, name, problem);
+    };
+    const failInFolder = async (error: Error) => {
+      await showFolder?.();
+      showFailure(error);
     };
 
-    if (!opensFile) await showFolder?.();
-    const listing = await (
-      opensFile && isUntitled
-        ? queryClient.fetchQuery({ ...entries, staleTime: 0 })
-        : queryClient.ensureQueryData(entries)
-    ).catch((error: Error) => fail(error));
-    if (!listing) return;
-    const name = nameFor(blueprint, typed, listing.entries);
-    if (needsNaming) {
-      startCreating(directory, kind, name);
+    if (typed === "" && !instant) {
+      const listing = await queryClient.ensureQueryData(entries).catch(failInFolder);
+      if (!listing) return;
+      await nameInFolder(untitledName(blueprint, listing.entries));
       await queryClient.fetchQuery({ ...entries, staleTime: Infinity }).catch(showFailure);
       return;
     }
-    create.mutate(
-      { projectId, directory, name, kind },
-      {
-        onSuccess: (created) => {
-          if (kind === "file") void navigate(composeLink(created));
-        },
-        onError: (error) => void fail(error, name),
-      },
-    );
+
+    const request = { projectId, directory, name: withExtension(blueprint, typed || UNTITLED) };
+    const callbacks = {
+      onSuccess: (created: EntryRef) =>
+        void (kind === "file" ? navigate(composeLink(created)) : showFolder?.()),
+      onError: (error: Error) =>
+        void (error instanceof DirectoryMissing
+          ? failInFolder(error)
+          : nameInFolder(request.name, error.message)),
+    };
+    if (typed === "") addEmptyFile.mutate(request, callbacks);
+    else create.mutate({ ...request, kind }, callbacks);
   };
 };
 

@@ -74,7 +74,7 @@ const Filter = ({ search, children }: FilterProps) => {
 };
 
 interface BodyProps {
-  readonly finalFocus?: (() => HTMLElement | null) | undefined;
+  readonly finalFocus?: (() => HTMLElement | null | false) | undefined;
   readonly className?: string | undefined;
   readonly children: ReactNode | ((query: string) => ReactNode);
 }

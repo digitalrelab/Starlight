@@ -10,6 +10,7 @@ import { UnsavedDot } from "#renderer/features/files/unsaved-dot.tsx";
 import { fileIsText } from "#renderer/features/files/file-is-text.ts";
 import { useFileSession } from "#renderer/features/files/use-file-session.ts";
 import { useFileSource } from "#renderer/features/files/use-file-source.ts";
+import { useIsComposing } from "#renderer/features/navigation/use-opened.ts";
 import { CodeEditor, DocumentEditor } from "./editors.ts";
 import { Audio, Notice, Picture, Video } from "./media.tsx";
 import { Pdf } from "./pdf.tsx";
@@ -25,7 +26,6 @@ interface FileProps {
   readonly entry: Entry;
   readonly source: FileSource;
   readonly editing: Editing;
-  readonly composing: boolean;
 }
 
 type BoundEditorProps = Pick<EditorProps, "value" | "editable" | "autoFocus" | "onChange" | "className">;
@@ -34,12 +34,13 @@ interface DocumentFileProps extends FileProps {
   readonly children: (editor: BoundEditorProps) => ReactNode;
 }
 
-interface OpenDocumentProps extends Pick<DocumentFileProps, "composing" | "children"> {
+interface OpenDocumentProps extends Pick<DocumentFileProps, "children"> {
   readonly session: Editing["session"];
   readonly document: FileDocument<string>;
 }
 
-const OpenDocument = ({ session, document, composing, children }: OpenDocumentProps) => {
+const OpenDocument = ({ session, document, children }: OpenDocumentProps) => {
+  const composing = useIsComposing();
   const [opened] = useState(() => ({ document, value: session.current() ?? document.value }));
   return children({
     value: document === opened.document ? opened.value : document.value,
@@ -50,7 +51,7 @@ const OpenDocument = ({ session, document, composing, children }: OpenDocumentPr
   });
 };
 
-const DocumentFile = ({ entry, source, editing, composing, children }: DocumentFileProps) => {
+const DocumentFile = ({ entry, source, editing, children }: DocumentFileProps) => {
   const { session, document, status } = editing;
   useEffect(() => session.receive(source), [session, source]);
   if (!document)
@@ -58,7 +59,7 @@ const DocumentFile = ({ entry, source, editing, composing, children }: DocumentF
   return (
     <ScrollArea className="h-full" contentClassName="flex min-h-full flex-col">
       <Suspense key={document.revision} fallback={null}>
-        <OpenDocument session={session} document={document} composing={composing}>
+        <OpenDocument session={session} document={document}>
           {children}
         </OpenDocument>
       </Suspense>
@@ -96,16 +97,9 @@ interface Props {
   readonly projectId: string;
   readonly directory: EntryRef;
   readonly entry: Entry;
-  readonly composing: boolean;
 }
 
-const FileContent = ({
-  projectId,
-  directory,
-  entry,
-  editing,
-  composing,
-}: Props & { readonly editing: Editing }) => {
+const FileContent = ({ projectId, directory, entry, editing }: Props & { readonly editing: Editing }) => {
   const presentation = presentationOf(entry);
   const { source, isError } = useFileSource(projectId, directory, entry, presentation !== "none");
   if (presentation === "none") return <Notice kind={itemKindOf(entry)}>No preview available</Notice>;
@@ -122,13 +116,10 @@ const FileContent = ({
         entry={entry}
         source={source}
         editing={editing}
-        composing={composing}
       />
     );
   if (presentation === "text")
-    return (
-      <TextFile projectId={projectId} entry={entry} source={source} editing={editing} composing={composing} />
-    );
+    return <TextFile projectId={projectId} entry={entry} source={source} editing={editing} />;
   return <Picture name={entry.name} source={source} url={pictureUrl(source, presentation)} />;
 };
 
