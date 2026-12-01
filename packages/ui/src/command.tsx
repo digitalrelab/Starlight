@@ -16,6 +16,8 @@ export interface CommandItem {
   readonly key: string;
   readonly label: string;
   readonly detail?: string | undefined;
+  readonly notice?: ReactNode;
+  readonly emphasized?: boolean;
   readonly leading: ReactNode;
   readonly selected?: boolean;
   readonly run: () => unknown;
@@ -82,7 +84,7 @@ const Root = ({ placeholder, query, onQueryChange, groups, onActivate }: RootPro
       className="h-14 shrink-0 bg-transparent px-dialog text-lg outline-none placeholder:text-subtlest"
     />
     <Autocomplete.Empty className="px-dialog pb-4 text-subtlest empty:hidden">No results</Autocomplete.Empty>
-    <ScrollArea className="max-h-[min(28rem,56vh)]">
+    <ScrollArea className="max-h-[min(30rem,60vh)]">
       <Autocomplete.List className={cn(dialogRows, "empty:hidden")}>
         {(group: CommandGroup) => (
           <Autocomplete.Group key={group.label} items={group.items} className="flex flex-col gap-0.5">
@@ -98,14 +100,21 @@ const Root = ({ placeholder, query, onQueryChange, groups, onActivate }: RootPro
                   className={dialogOption}
                 >
                   <ItemLeading>{item.leading}</ItemLeading>
-                  <span className="min-w-0 truncate">{item.label}</span>
-                  {item.detail ? <ItemHint>{item.detail}</ItemHint> : null}
+                  <span className={cn("min-w-0 truncate", item.emphasized && "font-semibold")}>
+                    {item.label}
+                  </span>
+                  {item.notice || item.detail ? (
+                    <ItemHint>
+                      {item.notice ? <span className="mr-3">{item.notice}</span> : null}
+                      {item.detail}
+                    </ItemHint>
+                  ) : null}
                   {item.selected ? (
                     <Icon
                       icon={Tick02Icon}
                       role="img"
                       aria-label="Selected"
-                      className={cn("text-subtle", !item.detail && "ml-auto")}
+                      className={cn("text-subtle", !item.notice && !item.detail && "ml-auto")}
                     />
                   ) : null}
                 </Autocomplete.Item>

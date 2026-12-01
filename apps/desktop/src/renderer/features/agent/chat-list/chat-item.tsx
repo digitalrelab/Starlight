@@ -7,7 +7,7 @@ import { useHasDraft } from "#renderer/features/agent/chat-drafts.ts";
 import { ChatMenuItems } from "#renderer/features/agent/chat-menu-items.tsx";
 import { ChatNameField } from "#renderer/features/agent/chat-name-field.tsx";
 import { needsAttention, shownStatus } from "#renderer/features/agent/chat-status.ts";
-import { FAILED, INTERRUPTED, STATUS_LABELS, WAITING } from "#renderer/features/agent/status-looks.ts";
+import { STATUS_NOTICES } from "#renderer/features/agent/status-looks.ts";
 import { chatLink } from "#renderer/features/navigation/chat-links.ts";
 import { useModelName } from "#renderer/features/providers/use-model-name.ts";
 import { pullRequestDetail } from "#renderer/features/pull-requests/pull-request-detail.tsx";
@@ -16,12 +16,6 @@ import { ChatGlyph } from "./chat-glyph.tsx";
 import { chatPlace } from "./chat-place.ts";
 import { RowDetail } from "./row-detail.tsx";
 import type { RowSelection } from "./row-selection.tsx";
-
-const NOTICES = {
-  waiting: { tone: "warning", color: WAITING.color, label: STATUS_LABELS.waiting },
-  failed: { tone: "danger", color: FAILED.color, label: STATUS_LABELS.failed },
-  interrupted: { tone: "warning", color: INTERRUPTED.color, label: STATUS_LABELS.interrupted },
-} as const;
 
 interface Props {
   readonly chat: ChatSummary;
@@ -43,7 +37,7 @@ export const ChatItem = ({ chat, age, idleIcon, repositoryName, pullRequest, row
   const modelName = useModelName(chat);
 
   const replying = status === "replying";
-  const notice = needsAttention(status) && status !== "unread" ? NOTICES[status] : undefined;
+  const notice = STATUS_NOTICES[status];
   const layout = {
     icon: <ChatGlyph status={status} drafted={drafted} idleIcon={idleIcon} />,
     detail:

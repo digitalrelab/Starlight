@@ -3,6 +3,7 @@ import { toastFailure } from "@starlight/ui";
 import { focusManager, MutationCache, QueryClient } from "@tanstack/react-query";
 import { createHashHistory, createRouter, type ParsedLocation } from "@tanstack/react-router";
 import { portSources } from "./lib/ports.ts";
+import { enterChat } from "./features/agent/recent-chats.ts";
 import { enterProject, forgetLocation, rememberLocation } from "./features/projects/project-memory.ts";
 import { overPage, pageHref } from "./features/navigation/opened-item.ts";
 import { PageError } from "./features/shell/page-error.tsx";
@@ -66,6 +67,9 @@ export const router = createRouter({
 const shownProject = () =>
   router.state.matches.find((match) => match.routeId === "/_app/p/$projectId")?.params.projectId;
 
+const shownChat = () =>
+  router.state.matches.find((match) => match.routeId === "/_app/p/$projectId/chats/$chatId")?.params.chatId;
+
 const loaded = ({ status }: { readonly status: string }) => status === "success";
 
 let shownLocation: ParsedLocation | undefined;
@@ -78,6 +82,8 @@ router.subscribe("onLoad", ({ toLocation }) => {
   lastLocation.set(toLocation.href);
   const projectId = shownProject();
   if (projectId !== undefined) rememberLocation(projectId, toLocation);
+  const chatId = shownChat();
+  if (chatId !== undefined) enterChat(chatId);
 });
 
 const forgetShownLocation = () => {
