@@ -1,12 +1,9 @@
 import { useNavigate } from "@tanstack/react-router";
-import { useStarlight } from "#renderer/lib/context.ts";
-import { useFolderAction } from "./use-folder-action.ts";
+import { useChooseFolder } from "./new-project.ts";
 
-export const useCreateProject = (onCreated?: (projectId: string) => void) => {
-  const { mutations } = useStarlight();
+export const useCreateProject = (onOpen?: (projectId: string) => void) => {
   const navigate = useNavigate();
-  return useFolderAction("Couldn’t create the project", mutations.createProject(), ({ id }) => {
-    if (onCreated) onCreated(id);
-    else void navigate({ to: "/p/$projectId", params: { projectId: id } });
-  });
+  return useChooseFolder(
+    onOpen ?? ((projectId) => void navigate({ to: "/p/$projectId", params: { projectId } })),
+  );
 };

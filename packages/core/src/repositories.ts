@@ -124,6 +124,7 @@ export class Repositories extends Context.Service<
       directory: EntryRef,
     ) => Stream.Stream<Option.Option<ReadableRepository>>;
     readonly open: (root: EntryRef) => Effect.Effect<Option.Option<OpenedRepository>>;
+    readonly openEnclosing: (folder: EntryRef) => Effect.Effect<Option.Option<OpenedRepository>>;
     readonly watchHead: (folder: EntryRef) => Stream.Stream<RepositoryHead | null>;
     readonly list: (
       projectId: ProjectId,
@@ -361,6 +362,18 @@ export class Repositories extends Context.Service<
           return yield* Effect.forEach(found.slice(0, REPOSITORY_LIMIT), readable);
         }).pipe(Effect.orElseSucceed((): ReadonlyArray<ReadableRepository> => []));
 
+      const openFrom = Effect.fnUntraced(function* (
+        { source, id }: EntryRef,
+        accepts: (root: EntryId) => boolean,
+      ) {
+        const driver = drivers.get(source);
+        if (!driver) return Option.none();
+        const found = yield* driver.find(id, accepts);
+        if (Option.isNone(found)) return Option.none();
+        const repository = found.value;
+        return Option.some({ driver, repository, allowed: yield* store.allowed(repository.id) });
+      });
+
       return Repositories.of({
         watch: (projectId, requested) =>
           Stream.map(watchCheckout(projectId, requested), (watched): Repository | null => {
@@ -409,14 +422,8 @@ export class Repositories extends Context.Service<
             Stream.mapEffect(({ found }) => readableIfFound(found)),
             Stream.catch(() => Stream.make(Option.none<ReadableRepository>())),
           ),
-        open: Effect.fnUntraced(function* ({ source, id }) {
-          const driver = drivers.get(source);
-          if (!driver) return Option.none();
-          const found = yield* driver.find(id, (root) => root === id);
-          if (Option.isNone(found)) return Option.none();
-          const repository = found.value;
-          return Option.some({ driver, repository, allowed: yield* store.allowed(repository.id) });
-        }),
+        open: (root) => openFrom(root, (found) => found === root.id),
+        openEnclosing: (folder) => openFrom(folder, () => true),
         watchHead: (folder) =>
           Stream.unwrap(
             Effect.gen(function* () {

@@ -46,3 +46,11 @@ export const Project = Schema.Struct({
   folder: ProjectFolder,
 });
 export type Project = typeof Project.Type;
+
+export const NewProject = Schema.Struct({
+  id: ProjectId,
+  name: Schema.NonEmptyString,
+  icon: ProjectIcon,
+  folder: EntryRef,
+});
+export type NewProject = typeof NewProject.Type;

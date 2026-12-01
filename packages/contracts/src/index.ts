@@ -29,6 +29,7 @@ export * from "./notes.ts";
 export * from "./page.ts";
 export * from "./process.ts";
 export * from "./project.ts";
+export * from "./project-candidate.ts";
 export * from "./prompt-title.ts";
 export * from "./property.ts";
 export * from "./pull-request.ts";

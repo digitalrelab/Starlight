@@ -71,14 +71,20 @@ import { GitSetting, ProjectRepository, Repository, RepositoryId } from "./repos
 import { EntryMatch, ReferenceMatch, SearchQuery } from "./search.ts";
 import { UpdateChanges, UpdaterState } from "./update.ts";
 import { ProcessOutput } from "./process.ts";
-import { Project, ProjectIcon } from "./project.ts";
+import { NewProject, Project, ProjectIcon } from "./project.ts";
+import { ProjectCandidate } from "./project-candidate.ts";
 import { WorktreeBase, WorktreeOptions } from "./worktree.ts";
 
 const DirectoryRequest = { projectId: ProjectId, directory: Schema.NullOr(EntryRef) };
 
 export class HostRpcs extends RpcGroup.make(
-  Rpc.make("CreateProject", {
+  Rpc.make("InspectFolder", {
     payload: { folder: EntryRef },
+    success: ProjectCandidate,
+    error: ProjectFolderError,
+  }),
+  Rpc.make("CreateProject", {
+    payload: NewProject,
     success: Project,
     error: ProjectFolderError,
   }),

@@ -299,6 +299,7 @@ export interface FoundPullRequest extends Omit<PullRequest, "notice">, CopyPullR
 export class PullRequestHost extends Context.Service<
   PullRequestHost,
   {
+    readonly repositoryName: (remoteUrl: string) => string | null;
     readonly find: (
       remoteUrl: string,
       branches: ReadonlyArray<string>,
@@ -545,7 +546,7 @@ export class CheckpointStore extends Context.Service<
 export class ProjectStore extends Context.Service<
   ProjectStore,
   {
-    readonly create: (input: Pick<Project, "name" | "folder">) => Effect.Effect<Project>;
+    readonly create: (project: Omit<Project, "createdAt">) => Effect.Effect<Project>;
     readonly createCopy: (project: Project, worktree: Worktree) => Effect.Effect<ProjectCopy>;
     readonly findCopy: (id: ProjectId) => Effect.Effect<Option.Option<ProjectCopy>>;
     readonly setBranch: (copy: ProjectId, branch: string) => Effect.Effect<void>;
