@@ -41,7 +41,8 @@ import { useSelectedRows } from "./use-selected-rows.ts";
 import { TranscriptToggle } from "./use-transcript-panel.ts";
 
 const ESTIMATED_MESSAGE_HEIGHT = 144;
-const EDGE_SPACE = 32;
+const START_SPACE = 32;
+const END_SPACE = 64;
 const AT_END_WITHIN_PX = 48;
 
 export interface TranscriptHandle {
@@ -217,8 +218,8 @@ export const Transcript = ({
     },
     getItemKey: (index) => rows[index]?.id ?? index,
     estimateSize: () => ESTIMATED_MESSAGE_HEIGHT,
-    paddingStart: EDGE_SPACE,
-    paddingEnd: EDGE_SPACE,
+    paddingStart: START_SPACE,
+    paddingEnd: END_SPACE,
     overscan: 4,
     rangeExtractor: keepMounted(
       rows.findIndex(({ id }) => id === lastPlayedId),
