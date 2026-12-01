@@ -1,5 +1,5 @@
 import type { RepositorySettings } from "@starlight/client";
-import { Button, Item } from "@starlight/ui";
+import { Button, Item, Tooltip } from "@starlight/ui";
 import { useMutation } from "@tanstack/react-query";
 import { useStarlight } from "#renderer/lib/context.ts";
 import { reveal } from "#renderer/lib/hidden-characters.ts";
@@ -15,13 +15,16 @@ const RepositoryRow = ({ repositoryId, name, folder, settings, allowed }: Reposi
     meta: { failure: "Couldn’t stop allowing the settings" },
   });
   const label = allowed ? "Stop allowing" : "Allow";
+  const shownFolder = reveal(folder);
 
   return (
     <Item.Root>
       <Item.Content>
-        <Item.Title title={reveal(folder)} className="break-all">
-          {reveal(name)}
-        </Item.Title>
+        <Tooltip label={shownFolder}>
+          <Item.Title aria-description={shownFolder} className="self-start break-all">
+            {reveal(name)}
+          </Item.Title>
+        </Tooltip>
         <dl className="flex flex-col gap-2 font-mono text-sm break-all whitespace-pre-wrap text-subtle select-text">
           {settings.map(({ key, value }) => (
             <div key={`${key}=${value}`}>
