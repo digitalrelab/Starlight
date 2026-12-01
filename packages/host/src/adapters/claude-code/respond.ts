@@ -1,4 +1,5 @@
 import type { SDKMessage } from "@anthropic-ai/claude-agent-sdk";
+import type { ToolResultBlockParam } from "@anthropic-ai/sdk/resources";
 import { SubagentId } from "@starlight/contracts";
 import {
   type AgentSessionInput,
@@ -8,7 +9,7 @@ import {
   type AgentWorkspace,
 } from "@starlight/core";
 import { Deferred, Effect, Exit, Option, Queue, Stream } from "effect";
-import { startedBy } from "#adapters/agent.ts";
+import { startedBy, toolErrorOf } from "#adapters/agent.ts";
 import type { Pool } from "./pool.ts";
 import { turnFailureOf } from "./result.ts";
 import type { Session, SessionMessage } from "./session.ts";
@@ -97,6 +98,16 @@ const measuredEventsOf = (
   return [{ _tag: "ContextMeasured", tokens, ...(limit === undefined ? {} : { limit }) }];
 };
 
+const TOOL_USE_ERROR = /^<tool_use_error>([\s\S]*)<\/tool_use_error>$/;
+
+const errorOf = (result: ToolResultBlockParam["content"] = []) => {
+  const texts =
+    typeof result === "string"
+      ? [result]
+      : result.flatMap((part) => (part.type === "text" ? [part.text] : []));
+  return toolErrorOf(texts).replace(TOOL_USE_ERROR, "$1");
+};
+
 const toEvents = (
   message: SessionMessage,
   workspace: Option.Option<AgentWorkspace>,
@@ -134,8 +145,9 @@ const toEvents = (
         ? []
         : content.flatMap((block): Array<AgentTurnEvent> => {
             if (block.type !== "tool_result") return [];
-            const { tool_use_id: id, is_error: failed = false } = block;
-            return [{ _tag: "ToolFinished", id, failed, edits: claude.takeEdits(id) }];
+            const { tool_use_id: id, is_error: failed = false, content: result } = block;
+            const error = failed ? errorOf(result) : null;
+            return [{ _tag: "ToolFinished", id, failed, error, edits: claude.takeEdits(id) }];
           }),
     );
   }

@@ -183,8 +183,16 @@ const Known = Schema.Union([
   notification("item/completed", {
     item: Schema.Union([
       item("agentMessage", { text: Schema.String, phase: nullable(Schema.String) }),
-      item("dynamicToolCall", { status: Schema.String, success: nullable(Schema.Boolean) }),
-      item("commandExecution", { status: Schema.String }),
+      item("dynamicToolCall", {
+        status: Schema.String,
+        success: nullable(Schema.Boolean),
+        contentItems: nullable(Schema.Array(Schema.Struct({ text: Schema.optionalKey(Schema.String) }))),
+      }),
+      item("commandExecution", {
+        status: Schema.String,
+        exitCode: nullable(Schema.Number),
+        aggregatedOutput: nullable(Schema.String),
+      }),
       item("fileChange", { status: Schema.String, changes: Schema.Array(FileChange) }),
       item("imageGeneration", {
         result: nullable(Schema.String),
