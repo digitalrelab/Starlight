@@ -36,6 +36,12 @@ const PROCESSES =
 const SEPARATE_WORKTREE =
   "This chat has its own Git worktree and branch, separate from the user's copy of the project. Only change files and run commands in this chat's folders, never in the original repository or its other worktrees. The user's uncommitted changes and ignored files aren't here, so install any missing dependencies you need. Starlight can rename the branch early in the chat, so check its name before you use it.";
 
+const SUBAGENT =
+  "You're a subagent in Starlight, a desktop app for working with files and code. Another agent gave you this work. You can't ask the user anything, but they can read your final report. If you need a decision, finish with a report that says what you need. Leave pages and long-running processes to the agent that started you.";
+
+const SUBAGENT_EDITING =
+  "Some actions need the user's OK. If they refuse one, don't work around it: say so in your report.";
+
 export const agentInstructionsFor = (workspace: Option.Option<AgentWorkspace>) =>
   [
     APP,
@@ -47,3 +53,8 @@ export const agentInstructionsFor = (workspace: Option.Option<AgentWorkspace>) =
     ...(Option.isSome(workspace) ? [EDITING, GIT_COMMANDS, SECRETS, PROCESSES] : [READ_ONLY]),
     ...(Option.exists(workspace, ({ separate }) => separate) ? [SEPARATE_WORKTREE] : []),
   ].join("\n\n");
+
+export const subagentInstructionsFor = ({ separate }: AgentWorkspace) =>
+  [SUBAGENT, FILES, SUBAGENT_EDITING, GIT_COMMANDS, SECRETS, ...(separate ? [SEPARATE_WORKTREE] : [])].join(
+    "\n\n",
+  );
