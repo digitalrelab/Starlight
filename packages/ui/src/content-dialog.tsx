@@ -1,9 +1,7 @@
 import { Dialog } from "@base-ui/react";
-import { cn } from "cn";
 import { type ReactNode, useRef } from "react";
 import { DialogClose } from "./dialog-close.tsx";
 import { DialogFrame } from "./dialog-frame.tsx";
-import { overlaySurfaces } from "./popup.ts";
 import { ScrollArea } from "./scroll-area.tsx";
 
 export interface ContentDialogProps {
@@ -18,12 +16,7 @@ export const ContentDialog = ({ open, onOpenChange, title, actions, children }: 
   const popupRef = useRef<HTMLDivElement>(null);
   return (
     <Dialog.Root open={open} onOpenChange={onOpenChange}>
-      <DialogFrame
-        ref={popupRef}
-        open={open}
-        initialFocus={popupRef}
-        className={cn("w-140", overlaySurfaces)}
-      >
+      <DialogFrame ref={popupRef} open={open} initialFocus={popupRef} className="w-140">
         <header className="flex shrink-0 items-center gap-1 pt-3 pr-3 pb-1 pl-dialog">
           <Dialog.Title className="mr-auto text-lg font-medium">{title}</Dialog.Title>
           {actions}
