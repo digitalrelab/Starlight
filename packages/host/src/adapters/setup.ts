@@ -5,6 +5,7 @@ import { requireExecutable } from "./executable.ts";
 import { fetchText } from "./http.ts";
 import { StopFailed } from "./process-tree/process-trees.ts";
 import { checkForUpdate, type Release } from "./release.ts";
+import { agentEnv } from "./shell.ts";
 
 const INSTALL_TIMEOUT_MS = 10 * 60 * 1000;
 
@@ -65,8 +66,8 @@ export const makeSetup = ({ findExecutable, installer, release, signIn, onSetUp 
       catch: asError,
     });
 
-  const resolveExecutable = (signal: AbortSignal) =>
-    Effect.runPromise(requireExecutable(findExecutable), { signal });
+  const resolveAgent = (signal: AbortSignal) =>
+    Effect.runPromise(Effect.all({ file: requireExecutable(findExecutable), env: agentEnv }), { signal });
 
   const hasUpdate = checkForUpdate(findExecutable, release);
 
@@ -80,7 +81,7 @@ export const makeSetup = ({ findExecutable, installer, release, signIn, onSetUp 
       timedOut: "The installer took too long.",
     })),
     update: step(async (signal) => ({
-      file: await resolveExecutable(signal),
+      ...(await resolveAgent(signal)),
       args: ["update"],
       timeout: INSTALL_TIMEOUT_MS,
       timedOut: "The update took too long.",
@@ -90,7 +91,7 @@ export const makeSetup = ({ findExecutable, installer, release, signIn, onSetUp 
       },
     })),
     signIn: step(async (signal) => ({
-      file: await resolveExecutable(signal),
+      ...(await resolveAgent(signal)),
       args: signIn,
       timeout: SIGN_IN_TIMEOUT_MS,
       timedOut: "Sign-in timed out. Try again.",

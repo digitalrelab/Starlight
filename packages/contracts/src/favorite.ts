@@ -11,6 +11,7 @@ export const Favorite = Schema.Union([
     name: Schema.String,
     kind: EntryKind,
     location: EntryLocation,
+    relativePath: Schema.NullOr(Schema.String),
     missing: Schema.Boolean,
   }),
   Schema.TaggedStruct("Chat", { id: ChatId }),

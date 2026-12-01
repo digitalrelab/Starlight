@@ -9,6 +9,7 @@
     "./main": "./src/main.ts",
     "./transport": "./src/rpc/transport.ts",
     "./file-token": "./src/file-token.ts",
+    "./log-file": "./src/log-file.ts",
     "./read-range": "./src/adapters/fs/read-range.ts",
     "./source-error": "./src/adapters/local-source/source-error.ts",
     "./source-key": "./src/source-key.ts"

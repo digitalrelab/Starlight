@@ -11,6 +11,7 @@ export const appData = () => {
     renditions: join(root, "previews"),
     agent: join(root, "agent"),
     chatFiles: join(root, "images"),
+    logs: app.getPath("logs"),
     worktrees: join(app.getPath("home"), ".starlight", "worktrees"),
   };
 };

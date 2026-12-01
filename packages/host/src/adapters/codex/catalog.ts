@@ -19,8 +19,9 @@ const Catalog = Schema.fromJsonString(
   }),
 );
 
-const readCatalog = perConnection(({ server }) =>
-  completeOutput(server.executable, ["debug", "models"], {
+const readCatalog = perConnection(({ server: { executable, env } }) =>
+  completeOutput(executable, ["debug", "models"], {
+    env,
     timeout: COMMAND_TIMEOUT_MS,
     maxBuffer: OUTPUT_LIMIT,
   }).pipe(

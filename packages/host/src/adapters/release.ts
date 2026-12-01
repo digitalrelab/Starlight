@@ -1,6 +1,6 @@
 import { realpath } from "node:fs/promises";
 import { Effect, Option } from "effect";
-import { output } from "./command.ts";
+import { agentOutput } from "./agent.ts";
 import { fetchText } from "./http.ts";
 import { isNewer, parseVersion } from "./version.ts";
 
@@ -20,7 +20,10 @@ export const checkForUpdate = (
     const location = yield* Effect.tryPromise(() => realpath(executable.value));
     if (!location.includes(installPath)) return false;
     const [installed, latest] = yield* Effect.all(
-      [output(executable.value, ["--version"]), Effect.tryPromise(() => fetchText(url).then(readVersion))],
+      [
+        agentOutput(executable.value, ["--version"]),
+        Effect.tryPromise(() => fetchText(url).then(readVersion)),
+      ],
       { concurrency: "unbounded" },
     );
     return isNewer(parseVersion(latest), parseVersion(installed));
