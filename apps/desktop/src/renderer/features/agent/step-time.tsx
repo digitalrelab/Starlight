@@ -1,7 +1,10 @@
 import { cn } from "@starlight/ui";
 import { formatDuration, SECOND_MS } from "#renderer/lib/format.ts";
 import { useNow } from "#renderer/lib/use-now.ts";
-import { isLong } from "./long-duration.ts";
+
+const LONG_MS = 10 * SECOND_MS;
+
+const isLong = (ms: number) => ms >= LONG_MS;
 
 interface TimeProps {
   readonly ms: number;

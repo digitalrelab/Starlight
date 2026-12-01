@@ -24,7 +24,6 @@ import type { OpenedItem } from "#renderer/features/navigation/opened-item.ts";
 import { referenceGroups } from "#renderer/features/references/mention-group.tsx";
 import { referenceLinks } from "#renderer/features/references/reference-link.tsx";
 import { RetrySetupButton } from "#renderer/features/worktrees/retry-setup-button.tsx";
-import { SECOND_MS } from "#renderer/lib/format.ts";
 import { keepMounted } from "#renderer/lib/keep-mounted.ts";
 import { ContinueFreshButton } from "./continue-fresh-button.tsx";
 import { ContinueReplyButton } from "./continue-reply-button.tsx";
@@ -32,11 +31,10 @@ import { CopyMessageButton } from "./copy-message-button.tsx";
 import { EditActions } from "./edit-actions.tsx";
 import { EditedFiles } from "./edited-files.tsx";
 import { generatedImages } from "./generated-image.tsx";
-import { isLong } from "./long-duration.ts";
 import { mediaEmbeds } from "./media-embed.tsx";
 import { MessageActions } from "./message-actions.tsx";
 import { hasContent } from "./message-content.ts";
-import { MessageTime, TimeBreak, WaitedForUser, WorkedFor } from "./message-times.tsx";
+import { MessageTime, TimeBreak } from "./message-times.tsx";
 import { Message } from "./message.tsx";
 import { pageCards } from "./pages/page-card.tsx";
 import { ProcessEnded } from "./processes/process-ended.tsx";
@@ -113,12 +111,9 @@ const Row = memo(
     onDeleteFrom,
   }: RowProps) => {
     const turnStart = saved?.startsTurn ? saved : null;
-    const timing = saved?.turnTiming;
-    const workedFor = timing ? <WorkedFor ms={timing.workedMs} /> : null;
-    const isLongTurn = timing ? isLong(timing.workedMs) : false;
     const isFromUser = message.role === "user";
     const copyable = hasContent(message.parts);
-    const time = saved ? <MessageTime at={saved.createdAt} /> : null;
+    const time = saved ? <MessageTime createdAt={saved.createdAt} turnTiming={saved.turnTiming} /> : null;
     const openImage = (image: FileId) => onOpen({ _tag: "Image", image });
     const sent = {
       chatId,
@@ -140,12 +135,10 @@ const Row = memo(
           actions={
             queued && !steering ? (
               <QueuedMessageActions chatId={chatId} message={message} onEdit={onEditQueued} />
-            ) : pending || copyable || timing ? (
+            ) : pending || copyable || saved?.turnTiming ? (
               <div className="relative flex">
                 {steering || steered ? <SteerStatus received={steered} /> : null}
-                {isLongTurn ? workedFor : null}
                 <MessageActions>
-                  {isLongTurn ? null : workedFor}
                   {isFromUser ? time : null}
                   {saved && copyable ? <CopyMessageButton chatId={chatId} message={saved} /> : null}
                   {turnStart ? (
@@ -156,7 +149,6 @@ const Row = memo(
                       onDelete={() => onDeleteFrom(turnStart)}
                     />
                   ) : null}
-                  {timing && timing.waitedMs >= SECOND_MS ? <WaitedForUser ms={timing.waitedMs} /> : null}
                   {isFromUser ? null : time}
                 </MessageActions>
               </div>
