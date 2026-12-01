@@ -1,5 +1,5 @@
-import { type Chat, copyIdOf, entryKey, shortBranchName, type WorktreeFolder } from "@starlight/client";
 import { FolderOpenIcon, TrashIcon } from "@starlight/icons";
+import { type Chat, copyIdOf, entryKey, shortBranchName, type WorktreeFolder } from "@starlight/client";
 import { Button, cn, Collapsible, IconButton, Item } from "@starlight/ui";
 import { useQueries, useQuery } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
