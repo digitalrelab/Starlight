@@ -10,7 +10,7 @@ export interface HeldChats {
   readonly held: ReadonlyArray<ChatSummary>;
 }
 
-export const useHeldChats = (open: boolean): HeldChats => {
+export const useHeldChats = (open = true): HeldChats => {
   const { queries } = useStarlight();
   const { data, isFetching } = useQuery(queries.chats());
   const [held, setHeld] = useState<ReadonlyArray<ChatSummary>>();

@@ -9,8 +9,7 @@ import { ProjectAvatar } from "#renderer/features/projects/project-avatar.tsx";
 import { useCreateProject } from "#renderer/features/projects/use-create-project.ts";
 import { useStarlight } from "#renderer/lib/context.ts";
 import { useDwell } from "#renderer/lib/use-dwell.ts";
-import { otherProjectStatuses } from "./chat-status.ts";
-import { findProjects } from "./find-projects.ts";
+import { findProjects, type FoundProject } from "./find-projects.ts";
 import { StatusMark } from "./status-mark.tsx";
 import { useHeldChats } from "./use-held-chats.ts";
 
@@ -26,33 +25,29 @@ interface ProjectItemsProps {
 const ProjectItems = ({ project, query, onChoose }: ProjectItemsProps & { readonly query: string }) => {
   const { queries } = useStarlight();
   const { data: projects } = useSuspenseQuery(queries.projects());
-  const { latest, held } = useHeldChats(true);
-  const statuses = otherProjectStatuses(latest, project.id);
-  const { needingYou, others } = findProjects({ projects, chats: held, currentId: project.id, query });
-  if (needingYou.length + others.length === 0) return null;
+  const chats = useHeldChats();
+  const { needsYou, others } = findProjects({ projects, chats, currentId: project.id, query });
+  if (needsYou.length + others.length === 0) return null;
 
-  const itemOf = (candidate: Project) => {
-    const status = statuses[candidate.id];
-    return (
-      <Menu.Item
-        key={candidate.id}
-        icon={<ProjectAvatar project={candidate} />}
-        data-project-id={candidate.id}
-        onClick={() => onChoose(candidate.id)}
-      >
-        <span className="min-w-0 flex-1 truncate">{candidate.name}</span>
-        <span className="grid size-4 shrink-0 place-items-center">
-          {candidate.id === project.id ? <Icon icon={Tick02Icon} size={14} /> : null}
-          {status ? <StatusMark status={status} /> : null}
-        </span>
-      </Menu.Item>
-    );
-  };
+  const itemOf = ({ project: candidate, status }: FoundProject) => (
+    <Menu.Item
+      key={candidate.id}
+      icon={<ProjectAvatar project={candidate} />}
+      data-project-id={candidate.id}
+      onClick={() => onChoose(candidate.id)}
+    >
+      <span className="min-w-0 flex-1 truncate">{candidate.name}</span>
+      <span className="grid size-4 shrink-0 place-items-center">
+        {candidate.id === project.id ? <Icon icon={Tick02Icon} size={14} /> : null}
+        {status ? <StatusMark status={status} /> : null}
+      </span>
+    </Menu.Item>
+  );
   return (
     <>
       <Menu.Scroll>
-        {needingYou.map(itemOf)}
-        {needingYou.length > 0 && others.length > 0 ? <Menu.Separator /> : null}
+        {needsYou.map(itemOf)}
+        {needsYou.length > 0 && others.length > 0 ? <Menu.Separator /> : null}
         {others.map(itemOf)}
       </Menu.Scroll>
       <Menu.Separator />
