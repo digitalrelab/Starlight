@@ -258,7 +258,7 @@ const GroupLabel = ({ children }: { readonly children: ReactNode }) => {
 };
 
 interface RadioGroupProps<Value extends string> {
-  readonly value: Value;
+  readonly value: Value | null;
   readonly onValueChange: (value: Value) => void;
   readonly children: ReactNode;
 }

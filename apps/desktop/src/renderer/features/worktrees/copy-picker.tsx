@@ -17,7 +17,7 @@ interface BasesProps {
 const Bases = ({ bases, base, query, onChange }: BasesProps) => {
   const found = bases.filter((each) => baseName(each).toLowerCase().includes(query.toLowerCase()));
   return (
-    <Menu.RadioGroup value={base ?? ""} onValueChange={onChange}>
+    <Menu.RadioGroup value={base} onValueChange={onChange}>
       {found.slice(0, SHOWN_BASES).map((each) => (
         <Menu.RadioItem key={each} value={each}>
           <span className="truncate">{baseName(each)}</span>
