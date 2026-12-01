@@ -5,6 +5,7 @@ import { useIsWaiting } from "./pending-approvals.ts";
 import { StepLine, StepToggle } from "./step-line.tsx";
 import { StepTimeline } from "./step-timeline.tsx";
 import { isRunning, kindOf, type Step } from "./step.ts";
+import { ThoughtLine } from "./thought-line.tsx";
 import { ToolLine } from "./tool-line.tsx";
 import { useQuiet } from "./use-quiet.ts";
 
@@ -49,8 +50,12 @@ export const Steps = ({ id, steps, active, anyRunning, renderLink }: Props) => {
   const isWaiting = useIsWaiting();
   const working = active || steps.some(isRunning);
   const [first] = steps;
-  if (!working && steps.length === 1 && first?._tag === "Tool") {
-    return <ToolLine step={first} waiting={false} renderLink={renderLink} />;
+  if (!working && steps.length === 1 && first) {
+    return first._tag === "Tool" ? (
+      <ToolLine step={first} waiting={false} renderLink={renderLink} />
+    ) : (
+      <ThoughtLine id={`${id}-0`} text={first.text} streaming={false} renderLink={renderLink} />
+    );
   }
   return (
     <StepToggle
@@ -65,6 +70,7 @@ export const Steps = ({ id, steps, active, anyRunning, renderLink }: Props) => {
       }
     >
       <StepTimeline
+        id={id}
         steps={steps}
         active={active}
         renderLink={renderLink}

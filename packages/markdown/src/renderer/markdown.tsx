@@ -50,6 +50,7 @@ interface Source extends Renderers {
   readonly text: string;
   readonly references: References;
   readonly insideLink: boolean;
+  readonly singleLine: boolean;
 }
 
 const HIDDEN = new Set([
@@ -81,6 +82,8 @@ const HEADINGS: Readonly<Record<string, `h${1 | 2 | 3 | 4 | 5 | 6}`>> = {
   SetextHeading1: "h1",
   SetextHeading2: "h2",
 };
+
+const TEXT_BLOCKS = new Set([...Object.keys(HEADINGS), "Paragraph", "Task"]);
 
 const FORMATS: Readonly<Record<string, "em" | "strong" | "del">> = {
   Emphasis: "em",
@@ -219,7 +222,7 @@ const inlineElement = (node: SyntaxNode, source: Source): ReactNode => {
     case "URL":
       return anchor(from, autolinkUrl(textOf(source, node)), textOf(source, node), source);
     case "HardBreak":
-      return <br key={from} />;
+      return source.singleLine ? " " : <br key={from} />;
     case "Escape":
       return textOf(source, node).slice(1);
     case "Entity":
@@ -437,7 +440,7 @@ const useDocument = (value: string, renderers: Renderers) => {
   const [parse] = useState(createIncrementalParser);
   const tree = parse(value);
   const references = referencesOf(tree, value);
-  return { tree, source: { text: value, references, insideLink: false, ...renderers } };
+  return { tree, source: { text: value, references, insideLink: false, singleLine: false, ...renderers } };
 };
 
 interface BlockProps {
@@ -470,4 +473,21 @@ export const Markdown = memo(({ value, className, ...renderers }: MarkdownProps)
       ))}
     </div>
   );
+});
+
+const findLastTextBlock = (node: SyntaxNode): SyntaxNode | undefined => {
+  if (TEXT_BLOCKS.has(node.name)) return node;
+  for (const child of visibleChildrenOf(node).reverse()) {
+    const found = findLastTextBlock(child);
+    if (found) return found;
+  }
+  return undefined;
+};
+
+export const MarkdownPreview = memo(({ value, className }: Pick<MarkdownProps, "value" | "className">) => {
+  const { tree, source } = useDocument(value, {});
+  const last = findLastTextBlock(tree.topNode);
+  return last ? (
+    <span className={className}>{inline(last, { ...source, insideLink: true, singleLine: true })}</span>
+  ) : null;
 });
