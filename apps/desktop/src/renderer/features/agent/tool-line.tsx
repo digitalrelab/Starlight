@@ -4,7 +4,7 @@ import { cn } from "@starlight/ui";
 import { memo } from "react";
 import { LineCounts } from "#renderer/features/diffs/line-counts.tsx";
 import { revealLines } from "#renderer/lib/hidden-characters.ts";
-import { FAILED, WAITING } from "./status-looks.ts";
+import { FAILED_STEP, WAITING } from "./status-looks.ts";
 import { StepLabel, StepLine, type StepLook, StepToggle } from "./step-line.tsx";
 import { StepTime } from "./step-time.tsx";
 import { kindOf } from "./step.ts";
@@ -27,7 +27,7 @@ const TENSES = {
 
 const lookOf = (step: ToolPart, waiting: boolean): StepLook => {
   if (waiting) return WAITING;
-  return step.status === "failed" ? FAILED : kindOf(step);
+  return step.status === "failed" ? FAILED_STEP : kindOf(step);
 };
 
 interface StepProps {
@@ -51,7 +51,7 @@ const Verb = ({ verb, step: { status }, waiting }: VerbProps) => {
 const Outcome = ({ step: { status, edits = [], tookMs } }: { readonly step: ToolPart }) => (
   <>
     {edits.length > 0 ? <LineCounts {...sumLineTotals(edits)} /> : null}
-    {status === "failed" ? <span className="shrink-0 text-sm text-danger">Failed</span> : null}
+    {status === "failed" ? <span className="sr-only">Failed</span> : null}
     {status === "interrupted" ? <span className="shrink-0 text-sm text-subtle">Interrupted</span> : null}
     {status === "running" ? null : <StepTime ms={tookMs} />}
   </>

@@ -6,7 +6,7 @@ import {
 } from "@hugeicons-pro/core-stroke-rounded";
 import { use } from "react";
 import { PendingApprovals } from "#renderer/features/agent/pending-approvals.ts";
-import { FAILED, INTERRUPTED, WAITING } from "#renderer/features/agent/status-looks.ts";
+import { FAILED_STEP, INTERRUPTED, WAITING } from "#renderer/features/agent/status-looks.ts";
 import type { StepLook } from "#renderer/features/agent/step-line.tsx";
 import type { Subagent } from "./subagents.ts";
 
@@ -20,7 +20,7 @@ export const STATUS_LOOKS: Readonly<Record<SubagentStatus, StatusLook>> = {
   running: { icon: RadioButtonIcon, label: "Working" },
   waiting: { ...WAITING, label: "Needs your OK" },
   done: { icon: Tick02Icon, label: "Finished" },
-  failed: { ...FAILED, label: "Failed" },
+  failed: { ...FAILED_STEP, label: "Failed" },
   stopped: { icon: StopCircleIcon, label: "Stopped" },
   interrupted: { icon: INTERRUPTED.icon, label: "Interrupted" },
   continued: { icon: ArrowDown01Icon, label: "Continued below" },

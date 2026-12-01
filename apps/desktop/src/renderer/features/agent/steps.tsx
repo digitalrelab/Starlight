@@ -1,23 +1,28 @@
-import { isToolUnfinished } from "@starlight/client";
+import { isToolUnfinished, sumLineTotals } from "@starlight/client";
 import type { RenderLink } from "@starlight/markdown";
-import { formatCount, formatNumber } from "#renderer/lib/format.ts";
-import { Activity, ThinkingActivity } from "./activity.tsx";
+import { LineCounts } from "#renderer/features/diffs/line-counts.tsx";
+import { formatCount } from "#renderer/lib/format.ts";
+import { Activity, THINKING, ThinkingActivity } from "./activity.tsx";
 import { useIsWaiting } from "./pending-approvals.ts";
 import { StepLine, StepToggle } from "./step-line.tsx";
 import { StepTimeline } from "./step-timeline.tsx";
-import { kindOf, type Step, timedSince } from "./step.ts";
+import { countKinds, kindOf, type Step, timedSince } from "./step.ts";
 import { useQuiet } from "./use-quiet.ts";
 
 const Summary = ({ steps }: { readonly steps: ReadonlyArray<Step> }) => {
   const tools = steps.filter((step) => step._tag === "Tool");
-  const failed = tools.filter(({ status }) => status === "failed").length;
-  const [kind, ...otherKinds] = new Set(tools.map(kindOf));
+  const [first] = tools;
+  if (!first) return <StepLine look={THINKING}>Thought</StepLine>;
+  const kinds = countKinds(tools);
+  const edits = tools.flatMap((tool) => tool.edits ?? []);
   return (
-    <StepLine>
-      <span>{kind ? formatCount(tools.length, otherKinds.length > 0 ? "step" : kind.noun) : "Thought"}</span>
-      {failed > 0 ? (
-        <span className="shrink-0 text-sm text-danger">{formatNumber(failed)} failed</span>
-      ) : null}
+    <StepLine look={kinds[0]?.kind ?? kindOf(first)}>
+      <span className="truncate">
+        {kinds.length > 0
+          ? kinds.map(({ kind, count }) => formatCount(count, kind.noun)).join(", ")
+          : formatCount(tools.length, "step")}
+      </span>
+      {edits.length > 0 ? <LineCounts {...sumLineTotals(edits)} /> : null}
     </StepLine>
   );
 };
