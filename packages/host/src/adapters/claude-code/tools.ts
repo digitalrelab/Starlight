@@ -5,8 +5,10 @@ import {
   CallToolRequestSchema,
   ListToolsRequestSchema,
 } from "@modelcontextprotocol/sdk/types.js";
+import type { StartedStep } from "@starlight/contracts";
 import type { AgentToolkit, AgentToolResult } from "@starlight/core";
 import { Effect } from "effect";
+import { startedBy } from "./subagents.ts";
 
 const SERVER = "starlight";
 
@@ -21,9 +23,11 @@ export const isStarlightTool = (qualified: string) => qualified.startsWith(PREFI
 export const toolNameOf = (qualified: string) =>
   isStarlightTool(qualified) ? qualified.slice(PREFIX.length) : qualified;
 
-const stepIdOf = (meta: Readonly<Record<string, unknown>> = {}) => {
+type Callers = ReadonlyMap<string, string>;
+
+const stepOf = (callers: Callers, meta: Readonly<Record<string, unknown>> = {}): StartedStep | null => {
   const id = meta[TOOL_USE_ID_KEY];
-  return typeof id === "string" ? id : null;
+  return typeof id === "string" ? { id, ...startedBy(callers.get(id)) } : null;
 };
 
 const toCallToolResult = ({ content, failed }: AgentToolResult): CallToolResult => ({
@@ -35,7 +39,7 @@ const toCallToolResult = ({ content, failed }: AgentToolResult): CallToolResult 
   isError: failed,
 });
 
-const createServer = (initial: AgentToolkit) => {
+const createServer = (initial: AgentToolkit, callers: Callers) => {
   let toolkit = initial;
   const instance = new McpServer({ name: SERVER, version: "1" }, { capabilities: { tools: {} } });
   instance.server.setRequestHandler(ListToolsRequestSchema, () => ({
@@ -47,7 +51,7 @@ const createServer = (initial: AgentToolkit) => {
     })),
   }));
   instance.server.setRequestHandler(CallToolRequestSchema, ({ params }, { signal }) =>
-    Effect.runPromise(toolkit.call(params.name, params.arguments ?? {}, stepIdOf(params._meta)), {
+    Effect.runPromise(toolkit.call(params.name, params.arguments ?? {}, stepOf(callers, params._meta)), {
       signal,
     }).then(toCallToolResult),
   );
@@ -60,12 +64,17 @@ const createServer = (initial: AgentToolkit) => {
 };
 
 export const makeToolServer = () => {
+  const callers = new Map<string, string>();
   let server: ReturnType<typeof createServer> | undefined;
 
   return {
+    recordCaller: (toolUseId: string, subagentId: string | undefined) => {
+      if (subagentId !== undefined) callers.set(toolUseId, subagentId);
+    },
     use: async (query: Query, toolkit: AgentToolkit) => {
+      callers.clear();
       if (server) return server.use(toolkit);
-      const created = createServer(toolkit);
+      const created = createServer(toolkit, callers);
       await query.setMcpServers({ [SERVER]: created.config });
       server = created;
     },

@@ -1,13 +1,7 @@
 import { randomUUID } from "node:crypto";
 import { mkdirSync } from "node:fs";
 import { NodeRuntime } from "@effect/platform-node";
-import {
-  type Actor,
-  ClaudeCodeProvider,
-  CodexProvider,
-  HostChannel,
-  LocalSource,
-} from "@starlight/contracts";
+import { ClaudeCodeProvider, CodexProvider, HostChannel, LocalSource } from "@starlight/contracts";
 import {
   AgentProviderDrivers,
   CoreLive,
@@ -33,12 +27,14 @@ import { RenditionsLive } from "./adapters/renditions.ts";
 import { Desktop, DesktopLive } from "./adapters/desktop.ts";
 import { LocalServersLive } from "./adapters/local-servers.ts";
 import { makeLocalSource } from "./adapters/local-source/index.ts";
+import { CommandShellLive } from "./adapters/shell.ts";
 import { SqliteLive } from "./adapters/sqlite/index.ts";
+import { LifecycleServerLive } from "./rpc/lifecycle-server.ts";
 import { HostServerLive } from "./rpc/server.ts";
 import { type MainPortLike, serve } from "./rpc/transport.ts";
 
 interface Connection {
-  readonly actor: Actor;
+  readonly channel: Exclude<HostChannel, { readonly _tag: "Desktop" }>;
   readonly port: MainPortLike;
 }
 
@@ -74,7 +70,7 @@ parentPort.on("message", ({ data, ports: [port] }) => {
   const channel = decodeChannel(data);
   if (!port || Option.isNone(channel)) return;
   if (channel.value._tag === "Desktop") desktopPort.resolve(port);
-  else Queue.offerUnsafe(connections, { actor: channel.value.actor, port });
+  else Queue.offerUnsafe(connections, { channel: channel.value, port });
 });
 
 const SourceDriversLive = Layer.effect(SourceDrivers)(
@@ -112,6 +108,7 @@ const HostLive = CoreLive.pipe(
       IdGeneratorLive,
       ChatFileStoreLive(chatFilesDir),
       CommandRunnerLive,
+      CommandShellLive,
       FileTokensLive(fileKey),
       GitHubPullRequestsLive,
       LocalServersLive,
@@ -124,8 +121,11 @@ const HostLive = CoreLive.pipe(
   Layer.merge(GitLive),
 );
 
-const accept = ({ actor, port }: Connection) =>
-  serve(port, HostServerLive(actor)).pipe(Effect.ignoreCause({ log: true }), Effect.forkChild);
+const serveChannel = ({ channel, port }: Connection) =>
+  channel._tag === "Client" ? serve(port, HostServerLive(channel.actor)) : serve(port, LifecycleServerLive);
+
+const accept = (connection: Connection) =>
+  serveChannel(connection).pipe(Effect.ignoreCause({ log: true }), Effect.forkChild);
 
 const program = Effect.gen(function* () {
   yield* Effect.logInfo("host ready");

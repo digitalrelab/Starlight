@@ -17,6 +17,7 @@ import {
   IgnoreRules,
   Links,
   MediaLibrary,
+  NotesFolders,
   Projects,
   PullRequests,
   References,
@@ -42,6 +43,7 @@ const HandlersLive = HostRpcs.toLayer(
     const chatTitles = yield* ChatTitles;
     const ignoreRules = yield* IgnoreRules;
     const links = yield* Links;
+    const notesFolders = yield* NotesFolders;
     const references = yield* References;
     const entrySearch = yield* EntrySearch;
     const usage = yield* Usage;
@@ -60,6 +62,8 @@ const HandlersLive = HostRpcs.toLayer(
       DeleteProject: ({ projectId, discard }) => chats.removeProject(projectId, discard),
       AddMount: ({ projectId, root }) => projects.addMount(projectId, root),
       RemoveMount: ({ projectId, root }) => projects.removeMount(projectId, root),
+      GetNotesFolder: ({ projectId }) => notesFolders.get(projectId),
+      SetNotesFolder: ({ projectId, folder }) => notesFolders.set(projectId, folder),
       ListEntries: ({ projectId, directory }) => entries.list(projectId, directory),
       CreateEntry: ({ projectId, directory, name, kind }) => entries.create(projectId, directory, name, kind),
       AddFile: ({ projectId, directory, name, content }) =>
@@ -143,6 +147,8 @@ const HandlersLive = HostRpcs.toLayer(
       RenameChat: ({ chatId, title }) => chats.rename(chatId, title),
       StopReply: ({ chatId }) => chats.stop(chatId),
       RetrySetup: ({ chatId }) => chats.retrySetup(chatId),
+      ContinueReply: ({ chatId }) => chats.continueReply(chatId),
+      ContinueFresh: ({ chatId }) => chats.continueFresh(chatId),
       FindUnsavedChats: ({ chatIds }) => chats.findUnsaved(chatIds),
       DeleteChats: ({ chatIds, discard }) => chats.remove(chatIds, discard),
       GetChatFile: ({ chatId, file }) => chatFiles.source(chatId, file),

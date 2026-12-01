@@ -24,6 +24,9 @@ export type Entry = typeof Entry.Type;
 export const Crumb = Schema.Struct({ ref: EntryRef, name: Schema.String });
 export type Crumb = typeof Crumb.Type;
 
+export const isValidEntryName = (name: string) =>
+  name.trim() !== "" && name !== "." && name !== ".." && !/[/\\\0]/.test(name);
+
 export const Listing = Schema.Struct({ trail: Schema.Array(Crumb), entries: Schema.Array(Entry) });
 export type Listing = typeof Listing.Type;
 

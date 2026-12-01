@@ -1,7 +1,8 @@
+import { findContextFull, findInterrupted } from "@starlight/client";
 import { MediaPlayer } from "@starlight/media-player";
 import { useMutation, useSuspenseQuery } from "@tanstack/react-query";
 import { Navigate, useNavigate } from "@tanstack/react-router";
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, useState } from "react";
 import { type ChatItem, chatItemLink, chatLink } from "#renderer/features/navigation/chat-links.ts";
 import { entryLink } from "#renderer/features/navigation/entry-links.ts";
 import { useModelChoice } from "#renderer/features/providers/model-choice.ts";
@@ -46,6 +47,12 @@ export const ChatView = ({ chatId, item }: Props) => {
   const composer = useRef<ComposerHandle>(null);
   useMarkRead(id);
 
+  const [dismissedAt, setDismissedAt] = useState<string | null>(null);
+  const fullAt = detail.draft === null ? (findContextFull(detail.messages)?.id ?? null) : null;
+  const canContinue = detail.draft === null && detail.chat.workingProjectId !== null;
+  const interruptedAt = canContinue ? (findInterrupted(detail.messages)?.id ?? null) : null;
+  const freshOffer = fullAt === dismissedAt ? null : fullAt;
+
   const navigate = useNavigate();
   const openLink = (opened: ChatItem) => ({
     ...chatItemLink(detail.chat, opened),
@@ -80,33 +87,44 @@ export const ChatView = ({ chatId, item }: Props) => {
                 queue={detail.queue}
                 editedId={edited?.id ?? null}
                 actionsDisabled={edit.starting || edited !== undefined}
+                fullAt={fullAt}
+                offersFresh={freshOffer !== null}
+                interruptedAt={interruptedAt}
                 insetClassName={insetClassName}
                 footer={
                   <div className="chat-column pb-6">
-                    <ChatTray chatId={chatId} approvals={detail.approvals} processes={detail.processes} />
-                    {edited ? (
-                      <EditComposer
-                        ref={composer}
-                        chat={detail.chat}
-                        message={edited}
+                    <div className="relative">
+                      <ChatTray
+                        chatId={chatId}
+                        approvals={detail.approvals}
                         processes={detail.processes}
-                        onSent={() => transcript.current?.scrollToEnd()}
+                        freshOffer={freshOffer}
+                        onDismissFresh={() => setDismissedAt(fullAt)}
                       />
-                    ) : (
-                      <ModelComposer
-                        ref={composer}
-                        projectId={projectId}
-                        chat={detail.chat}
-                        draft={chatDraft(chatId)}
-                        placeholder="Reply…"
-                        prefersSteer={detail.approvals.length > 0}
-                        onStop={detail.draft === null ? undefined : () => stop.mutate(chatId)}
-                        onSubmit={(prompt, model, steer) => {
-                          transcript.current?.scrollToEnd();
-                          return send.mutateAsync({ chatId, prompt, model, steer });
-                        }}
-                      />
-                    )}
+                      {edited ? (
+                        <EditComposer
+                          ref={composer}
+                          chat={detail.chat}
+                          message={edited}
+                          processes={detail.processes}
+                          onSent={() => transcript.current?.scrollToEnd()}
+                        />
+                      ) : (
+                        <ModelComposer
+                          ref={composer}
+                          projectId={projectId}
+                          chat={detail.chat}
+                          draft={chatDraft(chatId)}
+                          placeholder="Reply…"
+                          prefersSteer={detail.approvals.length > 0}
+                          onStop={detail.draft === null ? undefined : () => stop.mutate(chatId)}
+                          onSubmit={(prompt, model, steer) => {
+                            transcript.current?.scrollToEnd();
+                            return send.mutateAsync({ chatId, prompt, model, steer });
+                          }}
+                        />
+                      )}
+                    </div>
                   </div>
                 }
                 onOpen={(opened) => void navigate(openLink(opened))}

@@ -4,8 +4,9 @@ import { homedir } from "node:os";
 import { join } from "node:path";
 import type { Options } from "@anthropic-ai/claude-agent-sdk";
 import type { AgentWorkspace } from "@starlight/core";
+import { sandboxedCommandOf } from "./actions.ts";
 
-export const SANDBOX_INSTRUCTIONS =
+const INSTRUCTIONS =
   "Starlight has no /sandbox command or sandbox settings, so never suggest them to the user.";
 
 const SHARED_TEMPORARY_FOLDER = "/private/tmp";
@@ -65,7 +66,9 @@ export const openSandbox = async ({ folders, gitDirectories }: AgentWorkspace) =
         },
       },
     } satisfies Options,
-    remove: () =>
+    instructions: [INSTRUCTIONS],
+    sandboxedCommandOf,
+    close: () =>
       rm(temporary, { recursive: true, force: true })
         .catch(() => {})
         .finally(() => process.off("exit", removeOnExit)),

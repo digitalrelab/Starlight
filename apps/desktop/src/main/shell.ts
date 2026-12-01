@@ -6,10 +6,16 @@ import { type BrowserWindow, dialog, type MessagePortMain, shell } from "electro
 import { Effect, Layer } from "effect";
 import { RpcServer } from "effect/rpc";
 import { measureAppData } from "./app-data.ts";
+import type { DepartureControl } from "./departure.ts";
 import type { RenditionCache } from "./rendition-cache.ts";
 import type { Updater } from "./updater.ts";
 
-const ShellServerLive = (window: BrowserWindow, updater: Updater, renditions: RenditionCache) =>
+const ShellServerLive = (
+  window: BrowserWindow,
+  updater: Updater,
+  departure: DepartureControl,
+  renditions: RenditionCache,
+) =>
   RpcServer.layer(ShellRpcs).pipe(
     Layer.provide(
       ShellRpcs.toLayer({
@@ -26,7 +32,9 @@ const ShellServerLive = (window: BrowserWindow, updater: Updater, renditions: Re
         WatchUpdater: () => updater.state,
         CheckForUpdates: () => Effect.sync(updater.check),
         DownloadUpdate: () => Effect.sync(updater.download),
-        InstallUpdate: () => Effect.sync(updater.install),
+        RestartToUpdate: ({ wait }) => Effect.sync(() => departure.restart(wait)),
+        WatchDeparture: () => departure.state,
+        CancelDeparture: () => Effect.sync(departure.cancel),
         GetUpdateChanges: ({ since }) => Effect.promise(() => updater.changes(since)),
         GetDiskUsage: () => Effect.promise(measureAppData),
         ClearRenditions: () => Effect.promise(renditions.clear),
@@ -38,5 +46,6 @@ export const serveShell = (
   port: MessagePortMain,
   window: BrowserWindow,
   updater: Updater,
+  departure: DepartureControl,
   renditions: RenditionCache,
-) => Effect.runFork(serve(port, ShellServerLive(window, updater, renditions)));
+) => Effect.runFork(serve(port, ShellServerLive(window, updater, departure, renditions)));

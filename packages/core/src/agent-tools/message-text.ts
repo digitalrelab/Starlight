@@ -1,0 +1,57 @@
+import { type ChatMessage, imageLabel, labelImageReferences, type MessagePart } from "@starlight/contracts";
+import { isUpdate, processUpdateText } from "#process-updates.ts";
+
+type ToolPart = Extract<MessagePart, { readonly _tag: "Tool" }>;
+type SubagentPart = Extract<MessagePart, { readonly _tag: "Subagent" }>;
+
+export const senderOf = (message: ChatMessage) => {
+  if (message.role === "user") return "User";
+  return isUpdate(message) ? "Starlight" : "You";
+};
+
+const titleOf = ({ title, edits = [] }: ToolPart) => {
+  if (edits.length > 0) return `Edit ${edits.map(({ path }) => path).join(", ")}`;
+  if (typeof title === "string") return title;
+  return title._tag === "Command" ? title.command : `${title.verb} ${title.object}`;
+};
+
+const subagentText = ({ title, status, report }: SubagentPart) => {
+  const heading = `[Subagent: ${title} (${status})]`;
+  return report === undefined ? heading : `${heading}\n${report}\n[End of subagent's report]`;
+};
+
+export const messageText = (parts: ReadonlyArray<MessagePart>) => {
+  let images = 0;
+  return parts
+    .flatMap((part) => {
+      switch (part._tag) {
+        case "Text":
+          return [labelImageReferences(part.text)];
+        case "Tool":
+          return part.action === "Edit" || part.action === "Command"
+            ? [`[${titleOf(part)} (${part.status})]`]
+            : [];
+        case "Image":
+          return part.state._tag === "Ready" ? [`[${imageLabel(images++)}]`] : [];
+        case "Page":
+          return part.state._tag === "Ready" ? [`[Page: ${part.title} (ID: ${part.id})]`] : [];
+        case "ProcessEnded":
+          return [processUpdateText(part)];
+        case "Compaction":
+          return part.status === "done" ? ["[Context compacted]"] : [];
+        case "FreshContext":
+          return part.status === "done" ? ["[Continued with fresh context]"] : [];
+        case "Stopped":
+          return ["[Stopped]"];
+        case "Interrupted":
+          return ["[Interrupted when Starlight closed]"];
+        case "Failed":
+          return [`[Failed: ${part.message}]`];
+        case "Subagent":
+          return [subagentText(part)];
+        case "Thinking":
+          return [];
+      }
+    })
+    .join("\n\n");
+};

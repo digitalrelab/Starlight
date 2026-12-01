@@ -1,4 +1,4 @@
-import { type EntryTarget, entryTargetOf, type LinkBase } from "@starlight/client";
+import { type EntryTarget, entryTargetOf, type LinkBase, projectBase } from "@starlight/client";
 import type { RenderEmbed } from "@starlight/markdown";
 import { cn } from "@starlight/ui";
 import { useQuery } from "@tanstack/react-query";
@@ -72,7 +72,7 @@ const MediaEmbed = ({ base, target, label, fallback }: Props) => {
 };
 
 export const mediaEmbeds = (projectId: string): RenderEmbed => {
-  const base = { _tag: "Project", id: projectId } as const;
+  const base = projectBase(projectId);
   return ({ url, ...embed }) => {
     const target = entryTargetOf(url);
     return target && <MediaEmbed base={base} target={target} {...embed} />;

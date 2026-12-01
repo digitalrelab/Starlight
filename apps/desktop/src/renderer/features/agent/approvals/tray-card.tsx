@@ -29,7 +29,7 @@ interface HeaderProps {
 }
 
 const Header = ({ icon, tile, title, description, others }: HeaderProps) => (
-  <header className="flex shrink-0 items-center gap-3">
+  <header className={cn("flex shrink-0 gap-3", description ? "items-start" : "items-center")}>
     <span className={cn("flex size-8 shrink-0 items-center justify-center rounded-md", tile)}>
       <Icon icon={icon} size={ICON_SIZE} />
     </span>

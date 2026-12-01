@@ -1,4 +1,10 @@
-import { type ChatMessage, isCreatingPage, type MessagePart } from "@starlight/client";
+import {
+  type ChatMessage,
+  isCompacting,
+  isCreatingPage,
+  isStartingFresh,
+  type MessagePart,
+} from "@starlight/client";
 import { type LinkGroups, Markdown } from "@starlight/markdown";
 import { useStore } from "@starlight/store";
 import { cn } from "@starlight/ui";
@@ -6,6 +12,8 @@ import type { ReactNode } from "react";
 import { renderReference } from "#renderer/features/references/reference-link.tsx";
 import { Activity } from "./activity.tsx";
 import type { RenderImage } from "./chat-image.ts";
+import { Compaction } from "./compaction.tsx";
+import { FreshContext } from "./fresh-context.tsx";
 import { MESSAGE_TEXT, textOf } from "./message-text.ts";
 import type { RenderPage } from "./pages/page-card.tsx";
 import type { ProcessEndedPart } from "./processes/process-ended.tsx";
@@ -47,6 +55,8 @@ const Pause = ({ last, anyRunning }: PauseProps) => {
   const paused =
     last === undefined ||
     last._tag === "ProcessEnded" ||
+    last._tag === "Compaction" ||
+    last._tag === "FreshContext" ||
     (last._tag === "Image" && last.state._tag !== "Generating") ||
     last._tag === "Page" ||
     ((last._tag === "Text" || isSetup(last)) && quiet);
@@ -57,14 +67,17 @@ interface ReplyRenderers extends TextRenderers {
   readonly renderImage?: RenderImage | undefined;
   readonly renderPage?: RenderPage | undefined;
   readonly renderProcessEnded?: ((part: ProcessEndedPart) => ReactNode) | undefined;
+  readonly continueAction?: ReactNode;
 }
 
 interface PartProps extends ReplyRenderers {
+  readonly id: string;
   readonly part: Content;
   readonly streaming: boolean;
 }
 
 const ReplyPart = ({
+  id,
   part,
   streaming,
   renderLink,
@@ -72,6 +85,7 @@ const ReplyPart = ({
   renderImage,
   renderPage,
   renderProcessEnded,
+  continueAction,
 }: PartProps) => {
   switch (part._tag) {
     case "Text":
@@ -90,8 +104,21 @@ const ReplyPart = ({
       return renderPage?.(part);
     case "ProcessEnded":
       return renderProcessEnded?.(part);
+    case "Compaction":
+      return <Compaction id={id} status={part.status} />;
+    case "FreshContext":
+      return <FreshContext id={id} status={part.status} />;
+    case "Subagent":
+      return null;
     case "Stopped":
       return <p className="text-sm text-subtle">Stopped</p>;
+    case "Interrupted":
+      return (
+        <div className="flex items-center gap-2 text-sm text-subtle">
+          Interrupted
+          {continueAction}
+        </div>
+      );
     case "Failed":
       return <p className="text-sm text-danger">{part.message}</p>;
   }
@@ -107,7 +134,9 @@ const Reply = ({ id, parts, pending, ...renderers }: ReplyProps) => {
   const showsThinking = useStore(thinking) === "show";
   const shown = showsThinking ? parts : parts.filter((part) => part._tag !== "Thinking");
   const blocks = blocksOf(shown);
-  const anyRunning = shown.some((part) => isRunning(part) || isCreatingPage(part));
+  const anyRunning = shown.some(
+    (part) => isRunning(part) || isCreatingPage(part) || isCompacting(part) || isStartingFresh(part),
+  );
   return (
     <div className="flex flex-col gap-chat-block">
       {blocks.map((block) => {
@@ -134,7 +163,15 @@ const Reply = ({ id, parts, pending, ...renderers }: ReplyProps) => {
               />
             );
           case "Content":
-            return <ReplyPart key={block.start} part={block.part} streaming={active} {...renderers} />;
+            return (
+              <ReplyPart
+                key={block.start}
+                id={`${id}-${block.start}`}
+                part={block.part}
+                streaming={active}
+                {...renderers}
+              />
+            );
         }
       })}
       {pending ? <Pause last={shown.at(-1)} anyRunning={anyRunning} /> : null}

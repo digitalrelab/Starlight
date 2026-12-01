@@ -3,6 +3,7 @@ import { type Command, type Environment, runCommand } from "./command.ts";
 import { asError } from "./error.ts";
 import { requireExecutable } from "./executable.ts";
 import { fetchText } from "./http.ts";
+import { StopFailed } from "./process-tree/process-trees.ts";
 import { checkForUpdate, type Release } from "./release.ts";
 
 const INSTALL_TIMEOUT_MS = 10 * 60 * 1000;
@@ -38,7 +39,7 @@ export const makeSetup = ({ findExecutable, installer, release, signIn, onSetUp 
     try {
       await runCommand(command, AbortSignal.any([signal, expiry]));
     } catch (error) {
-      throw expiry.aborted ? new Error(timedOut) : error;
+      throw expiry.aborted && !(error instanceof StopFailed) ? new Error(timedOut) : error;
     }
   };
 
@@ -51,7 +52,7 @@ export const makeSetup = ({ findExecutable, installer, release, signIn, onSetUp 
       onSetUp?.();
       await prepared.verify?.();
     } catch (error) {
-      if (!signal.aborted) throw error;
+      if (!signal.aborted || error instanceof StopFailed) throw error;
     }
   };
 

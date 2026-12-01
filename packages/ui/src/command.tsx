@@ -1,3 +1,4 @@
+import { Tick02Icon } from "@hugeicons-pro/core-stroke-rounded";
 import { Autocomplete, Dialog as BaseDialog } from "@base-ui/react";
 import { cn } from "cn";
 import { matchSorter, rankings } from "match-sorter";
@@ -5,6 +6,7 @@ import { createContext, type ReactNode, use } from "react";
 import { dialogOption, dialogRows } from "./dialog.ts";
 import { DialogFrame } from "./dialog-frame.tsx";
 import { groupLabel } from "./group-label.ts";
+import { Icon } from "./icon.tsx";
 import { ItemHint, ItemLeading } from "./list.tsx";
 import { ScrollArea } from "./scroll-area.tsx";
 import { useSteady } from "./steady.tsx";
@@ -15,6 +17,7 @@ export interface CommandItem {
   readonly label: string;
   readonly detail?: string | undefined;
   readonly leading: ReactNode;
+  readonly selected?: boolean;
   readonly run: () => unknown;
 }
 
@@ -26,7 +29,7 @@ export interface CommandGroup {
 const ViewChanged = createContext(false);
 
 interface ViewProps {
-  readonly view: string;
+  readonly view?: string | undefined;
   readonly children: ReactNode;
 }
 
@@ -97,6 +100,14 @@ const Root = ({ placeholder, query, onQueryChange, groups, onActivate }: RootPro
                   <ItemLeading>{item.leading}</ItemLeading>
                   <span className="min-w-0 truncate">{item.label}</span>
                   {item.detail ? <ItemHint>{item.detail}</ItemHint> : null}
+                  {item.selected ? (
+                    <Icon
+                      icon={Tick02Icon}
+                      role="img"
+                      aria-label="Selected"
+                      className={cn("text-subtle", !item.detail && "ml-auto")}
+                    />
+                  ) : null}
                 </Autocomplete.Item>
               )}
             </Autocomplete.Collection>

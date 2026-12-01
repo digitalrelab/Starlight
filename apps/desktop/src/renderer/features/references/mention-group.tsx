@@ -1,5 +1,5 @@
 import { Cancel01Icon, Files01Icon } from "@hugeicons-pro/core-stroke-rounded";
-import { groupMentions } from "@starlight/client";
+import { groupMentions, type LinkBase } from "@starlight/client";
 import type { LinkGroups, RenderedLink, RenderLink } from "@starlight/markdown";
 import { Icon, IconButton, Popover, PopoverContent, PopoverTrigger, ScrollArea } from "@starlight/ui";
 import { useVirtualizer } from "@tanstack/react-virtual";
@@ -82,8 +82,8 @@ export const MentionGroup = (props: Props) => {
   );
 };
 
-export const referenceGroups = (projectId: string | null): LinkGroups => {
-  const { recognizes, render } = referenceLinks(projectId);
+export const referenceGroups = (base: LinkBase | null): LinkGroups => {
+  const { recognizes, render } = referenceLinks(base);
   return {
     recognizes,
     group: groupMentions,

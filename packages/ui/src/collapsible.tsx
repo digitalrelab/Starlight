@@ -24,7 +24,7 @@ interface PanelProps {
 const Panel = ({ className, children }: PanelProps) => (
   <BaseCollapsible.Panel
     className={cn(
-      "group/panel flex h-(--collapsible-panel-height) flex-col justify-end overflow-hidden transition-[height] data-[ending-style]:h-0 data-[starting-style]:h-0 motion-reduce:transition-none",
+      "group/panel flex h-[calc-size(auto,size)] flex-col justify-end overflow-hidden transition-[height] data-[ending-style]:h-0 data-[starting-style]:h-0 motion-reduce:transition-none",
       className,
     )}
     style={GLIDE}

@@ -1,5 +1,5 @@
 import { BubbleChatIcon } from "@hugeicons-pro/core-stroke-rounded";
-import { groupMentions, type ReferenceMatch, referenceUrl } from "@starlight/client";
+import { groupMentions, type LinkBase, type ReferenceMatch, referenceUrl } from "@starlight/client";
 import {
   type ActiveTrigger,
   createMentionCard,
@@ -72,7 +72,7 @@ const MentionMenu = ({ active, scope, pinned }: MentionMenuProps) => (
 );
 
 interface MentionOptions {
-  readonly linkedProjectId?: string | null;
+  readonly linkBase?: LinkBase | null;
   readonly pinned?: ReadonlyArray<MentionChoice> | undefined;
   readonly grouped?: boolean;
   readonly hasCards?: boolean;
@@ -80,7 +80,7 @@ interface MentionOptions {
 
 export const useMentions = (
   scope: ReferenceScope,
-  { linkedProjectId = null, pinned = NONE, grouped = false, hasCards = false }: MentionOptions = {},
+  { linkBase = null, pinned = NONE, grouped = false, hasCards = false }: MentionOptions = {},
 ) => {
   const queryClient = useQueryClient();
   const { queries } = useStarlight();
@@ -93,7 +93,7 @@ export const useMentions = (
       ),
   }));
   const trigger = useTrigger(source);
-  const links = referenceLinks(linkedProjectId);
+  const links = referenceLinks(linkBase);
   const [card] = useState(() => (hasCards ? createMentionCard() : undefined));
   const [chips] = useState(() =>
     mentionChips(links.recognizes, { groupLinks: grouped ? groupMentions : undefined, card }),
@@ -113,7 +113,7 @@ export const useMentions = (
             <MentionGroup links={group.links} renderLink={links.render} onRemove={group.remove} />
           )}
         />
-        {card ? <MentionCard store={card.store} /> : null}
+        {card ? <MentionCard store={card.store} base={linkBase} /> : null}
       </>
     ),
   };

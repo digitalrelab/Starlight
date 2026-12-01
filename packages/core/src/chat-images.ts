@@ -6,6 +6,7 @@ import {
   type DirectoryError,
   type EntryRef,
   FileId,
+  MAX_AGENT_IMAGE_BYTES,
   type PromptImage,
   type StoredImage,
   UnsupportedChatImage,
@@ -18,7 +19,8 @@ import { chatImageTypeOf } from "./chat-image-type.ts";
 import { type AgentContent, AuditLog, type ChatFileFailed, CurrentActor, type SourceEntry } from "./ports.ts";
 import { Projects } from "./projects.ts";
 
-const UNREADABLE = "[The user added an image here, but Starlight couldn't read it.]";
+const UNREADABLE = "[Starlight couldn't read this image.]";
+const TOO_LARGE = "[This image is too large to view.]";
 
 const extensionOf = ({ name }: SourceEntry) => name.slice(name.lastIndexOf("."));
 
@@ -76,7 +78,8 @@ export class ChatImages extends Context.Service<
         }),
         readForAgent: Effect.fn("ChatImages.readForAgent")((chatId, image) =>
           Effect.gen(function* () {
-            const { read } = yield* files.open(chatId, image);
+            const { entry, read } = yield* files.open(chatId, image);
+            if (entry.size > MAX_AGENT_IMAGE_BYTES) return { _tag: "Text", text: TOO_LARGE } as const;
             const content = yield* read;
             return toAgentImage(yield* typeOf(content), content);
           }).pipe(

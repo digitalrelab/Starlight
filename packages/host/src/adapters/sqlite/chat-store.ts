@@ -208,6 +208,17 @@ export const SqliteChatStoreLive = Layer.effect(ChatStore)(
         VALUES (${id}, ${chatId}, ${JSON.stringify(parts)}, ${JSON.stringify(model)}, ${JSON.stringify(actor)})
       `;
 
+    const replaceSession = (id: ChatId, session: string | null) =>
+      Effect.gen(function* () {
+        yield* sql`
+          INSERT INTO cleanups (kind, target)
+          SELECT provider || '-session', session FROM chats
+          WHERE id = ${id} AND session IS NOT NULL AND session IS NOT ${session}
+          ON CONFLICT DO NOTHING
+        `;
+        yield* sql`UPDATE chats SET session = ${session} WHERE id = ${id}`;
+      });
+
     return ChatStore.of({
       search: (query, limit) =>
         search({ query, limit }).pipe(
@@ -291,15 +302,8 @@ export const SqliteChatStoreLive = Layer.effect(ChatStore)(
                 ([previous, next]) => sql`UPDATE chat_turns SET id = ${next} WHERE id = ${previous}`,
                 { discard: true },
               );
-              yield* sql`
-                INSERT INTO cleanups (kind, target)
-                SELECT provider || '-session', session FROM chats
-                WHERE id = ${id} AND session IS NOT NULL AND session IS NOT ${session}
-                ON CONFLICT DO NOTHING
-              `;
-              yield* sql`
-                UPDATE chats SET session = ${session}, pending_rewind = NULL, status = 'idle' WHERE id = ${id}
-              `;
+              yield* replaceSession(id, session);
+              yield* sql`UPDATE chats SET pending_rewind = NULL, status = 'idle' WHERE id = ${id}`;
               if (keptUpdates) yield* save(id, keptUpdates, 0);
             }),
           )
@@ -346,8 +350,7 @@ export const SqliteChatStoreLive = Layer.effect(ChatStore)(
           Effect.orDie,
         ),
       remove: (id) => sql`DELETE FROM chats WHERE id = ${id}`.pipe(Effect.asVoid, Effect.orDie),
-      saveSession: (id, session) =>
-        sql`UPDATE chats SET session = ${session} WHERE id = ${id}`.pipe(Effect.asVoid, Effect.orDie),
+      saveSession: (id, session) => sql.withTransaction(replaceSession(id, session)).pipe(Effect.orDie),
     });
   }),
 );

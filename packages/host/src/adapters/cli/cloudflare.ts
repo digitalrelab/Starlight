@@ -1,24 +1,23 @@
-import { homedir } from "node:os";
 import { dirname, join } from "node:path";
 import type { CliStatus } from "@starlight/contracts";
 import type { CloudflareCommand } from "@starlight/core";
 import { Duration, Effect, Exit, Schema } from "effect";
 import { runProcess } from "#adapters/run-process.ts";
-import { COMMAND_TIMEOUT_MS, completeOutput, type Environment, runCommand } from "#adapters/command.ts";
-import { attempt } from "#adapters/error.ts";
-import { HOME_BIN, isExecutable, loginEnv } from "#adapters/executable.ts";
+import { COMMAND_TIMEOUT_MS, completeOutput, type Environment } from "#adapters/command.ts";
+import { isExecutable } from "#adapters/executable.ts";
+import { HOME_BIN } from "#adapters/home-bin.ts";
+import { loginEnv } from "#adapters/shell.ts";
 import { parseVersion } from "#adapters/version.ts";
-import { makeCli } from "./make-cli.ts";
+import { makeCli, type Run } from "./make-cli.ts";
 
-const BIN = join(homedir(), HOME_BIN);
-const INSTALLED = join(BIN, "cloudflare");
+const INSTALLED = join(HOME_BIN, "cloudflare");
 const OLDEST_NODE = 22;
 const OLDEST_CLI = 1;
 const INSTALL = [
   "install",
   "--global",
   "--prefix",
-  dirname(BIN),
+  dirname(HOME_BIN),
   "--ignore-scripts",
   "--no-audit",
   "--no-fund",
@@ -92,9 +91,9 @@ const inspect = Effect.gen(function* () {
   return { file, env, status: supported ? account : yield* missing(env) };
 });
 
-const install = Effect.gen(function* () {
+const install = Effect.fnUntraced(function* (run: Run) {
   const env = yield* environment;
-  yield* attempt((signal) => runCommand({ file: "npm", args: INSTALL, env }, signal)).pipe(
+  yield* run({ file: "npm", args: INSTALL, env }).pipe(
     Effect.mapError(
       () => new Error("Couldn’t install the Cloudflare CLI. Check your connection and try again."),
     ),

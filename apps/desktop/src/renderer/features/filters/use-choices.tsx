@@ -1,35 +1,25 @@
-import { type Condition, entryKey, entryRefOf, type SearchQuery, type ValueQuery } from "@starlight/client";
+import { entryKey, entryRefOf, type ValueQuery } from "@starlight/client";
 import { useSteady } from "@starlight/ui";
 import { keepPreviousData, useQueries, useQuery } from "@tanstack/react-query";
 import { disambiguate } from "#renderer/features/files/disambiguate.ts";
 import { KindIcon } from "#renderer/features/files/kind-icon.tsx";
+import { matchesText } from "#renderer/features/files/matches-text.ts";
+import { useFolderSearch } from "#renderer/features/files/use-folder-search.ts";
 import { useStarlight } from "#renderer/lib/context.ts";
 import { type Choice, facetOf, type Lookup } from "./facets.tsx";
 import type { FacetKey } from "./filter.ts";
 import { useFilterSource } from "./source.ts";
 
-const FOLDER_LIMIT = 20;
-
-export const matchesText = (text: string, term: string) => text.toLowerCase().includes(term.toLowerCase());
-
 const useFolderChoices = (enabled: boolean, text: string): ReadonlyArray<Choice> | undefined => {
   const { queries } = useStarlight();
   const { projectId, directory, scope } = useFilterSource();
   const project = useQuery(queries.project(projectId)).data;
-  const [first, ...rest] = directory ? [directory] : (project?.mounts ?? []).map(({ root }) => root);
-  const where: Condition | null = first
-    ? {
-        _tag: "And",
-        conditions: [
-          { _tag: "Kind", kinds: ["folder"] },
-          { _tag: "Folder", folders: [first, ...rest] },
-        ],
-      }
-    : null;
-  const query: SearchQuery = { text, where, includeHidden: scope.includeHidden, limit: FOLDER_LIMIT };
-  const { data } = useQuery({
-    ...queries.entrySearch(enabled && where ? query : null, projectId),
-    placeholderData: keepPreviousData,
+  const { data } = useFolderSearch({
+    projectId,
+    within: directory ? [directory] : (project?.mounts ?? []).map(({ root }) => root),
+    text,
+    includeHidden: scope.includeHidden,
+    enabled,
   });
   const found = useSteady(data);
   const placeOf = disambiguate(found ?? []);
