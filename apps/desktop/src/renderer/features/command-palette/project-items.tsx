@@ -1,30 +1,28 @@
-import type { Project } from "@starlight/client";
 import type { CommandItem } from "@starlight/ui";
-import { useNavigate } from "@tanstack/react-router";
 import { isAttentionStatus } from "#renderer/features/agent/chat-status.ts";
-import { findProjects } from "#renderer/features/agent/find-projects.ts";
-import { STATUS_LABELS, STATUS_NOTICES } from "#renderer/features/agent/status-looks.ts";
-import type { HeldChats } from "#renderer/features/agent/use-held-chats.ts";
+import {
+  findProjects,
+  type FoundProject,
+  type ProjectSearch,
+} from "#renderer/features/agent/find-projects.ts";
+import { StatusMark } from "#renderer/features/agent/status-mark.tsx";
+import { chatLink } from "#renderer/features/navigation/chat-links.ts";
 import { ProjectAvatar } from "#renderer/features/projects/project-avatar.tsx";
 import { projectDestination } from "#renderer/features/projects/project-memory.ts";
+import { useLinkActions } from "./use-link-actions.ts";
 
-const OTHER_PROJECT_ROWS = 5;
-
-export const useProjectItems = (
-  projects: ReadonlyArray<Project>,
-  chats: HeldChats,
-  currentId: string | undefined,
-  query: string,
-): ReadonlyArray<CommandItem> => {
-  const navigate = useNavigate();
-  const { alerting, others } = findProjects({ projects, chats, currentId, query });
-  const shown = query === "" ? others.slice(0, OTHER_PROJECT_ROWS) : others;
-  return [...alerting, ...shown].map(({ project, status }) => ({
+export const useProjectItems = (search: ProjectSearch) => {
+  const linkActions = useLinkActions();
+  const { alerting, others } = findProjects(search);
+  const itemOf = ({ project, activity }: FoundProject): CommandItem => ({
     key: project.id,
     label: project.name,
-    notice: status && <span className={STATUS_NOTICES[status]?.color}>{STATUS_LABELS[status]}</span>,
-    emphasized: isAttentionStatus(status),
+    notice: activity && <span className="text-subtle">{activity.chat.title}</span>,
+    emphasized: isAttentionStatus(activity?.status),
     leading: <ProjectAvatar project={project} />,
-    run: () => navigate(projectDestination(project.id)),
-  }));
+    trailing: activity && <StatusMark status={activity.status} />,
+    selected: project.id === search.currentId,
+    ...linkActions(activity ? chatLink(activity.chat) : projectDestination(project.id)),
+  });
+  return { alerting: alerting.map(itemOf), others: others.map(itemOf) };
 };

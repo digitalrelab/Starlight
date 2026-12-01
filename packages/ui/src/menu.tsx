@@ -50,11 +50,10 @@ type Settle = (onOpenChangeComplete?: (open: boolean) => void) => (open: boolean
 
 interface FilterProps {
   readonly search?: Search | undefined;
-  readonly highlightsFirst?: boolean | undefined;
   readonly children: (settle: Settle) => ReactNode;
 }
 
-const Filter = ({ search, highlightsFirst, children }: FilterProps) => {
+const Filter = ({ search, children }: FilterProps) => {
   const [query, setQuery] = useState("");
   const [size, setSize] = useState<Size | null>(null);
   const settle: Settle = (onOpenChangeComplete) => (open) => {
@@ -68,7 +67,7 @@ const Filter = ({ search, highlightsFirst, children }: FilterProps) => {
     <BaseMenu.FilterProvider
       value={query}
       filter={search ? null : undefined}
-      autoHighlight={highlightsFirst ? "always" : true}
+      autoHighlight
       onValueChange={(value, { reason }) => {
         if (reason !== "popup-close") setQuery(value);
       }}
@@ -144,13 +143,12 @@ const Body = ({ finalFocus, className, children }: BodyProps) => {
   );
 };
 
-interface RootProps
-  extends ComponentProps<typeof BaseMenu.Root>, Pick<FilterProps, "search" | "highlightsFirst"> {}
+interface RootProps extends ComponentProps<typeof BaseMenu.Root>, Pick<FilterProps, "search"> {}
 
-const Root = ({ search, highlightsFirst, onOpenChangeComplete, ...props }: RootProps) => (
+const Root = ({ search, onOpenChangeComplete, ...props }: RootProps) => (
   <PopupScope open={props.open}>
     {(actionsRef) => (
-      <Filter search={search} highlightsFirst={highlightsFirst}>
+      <Filter search={search}>
         {(settle) => (
           <BaseMenu.Root
             modal={false}
