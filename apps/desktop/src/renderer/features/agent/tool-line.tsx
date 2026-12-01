@@ -1,31 +1,18 @@
-import { type StepTitle, type StepVerb, sumLineTotals, type ToolPart } from "@starlight/client";
+import { type StepTitle, sumLineTotals, type ToolPart } from "@starlight/client";
 import { Markdown, type RenderLink } from "@starlight/markdown";
 import { cn } from "@starlight/ui";
 import { memo } from "react";
 import { LineCounts } from "#renderer/features/diffs/line-counts.tsx";
 import { revealLines } from "#renderer/lib/hidden-characters.ts";
+import type { Look } from "./look-icon.tsx";
 import { FAILED_STEP, WAITING } from "./status-looks.ts";
-import { StepLabel, StepLine, type StepLook, StepToggle } from "./step-line.tsx";
+import { StepLabel, StepLine, StepToggle } from "./step-line.tsx";
 import { StepTime } from "./step-time.tsx";
 import { kindOf } from "./step.ts";
+import { TENSES } from "./tenses.ts";
 import { well } from "./well.ts";
 
-const TENSES = {
-  Check: { running: "Checking", done: "Checked" },
-  Create: { running: "Creating", done: "Created" },
-  Edit: { running: "Editing", done: "Edited" },
-  Get: { running: "Getting", done: "Got" },
-  List: { running: "Listing", done: "Listed" },
-  Read: { running: "Reading", done: "Read" },
-  Run: { running: "Running", done: "Ran" },
-  Search: { running: "Searching", done: "Searched" },
-  "Search for": { running: "Searching for", done: "Searched for" },
-  Start: { running: "Starting", done: "Started" },
-  Stop: { running: "Stopping", done: "Stopped" },
-  Use: { running: "Using", done: "Used" },
-} satisfies Record<StepVerb | "Run", object>;
-
-const lookOf = (step: ToolPart, waiting: boolean): StepLook => {
+const lookOf = (step: ToolPart, waiting: boolean): Look => {
   if (waiting) return WAITING;
   return step.status === "failed" ? FAILED_STEP : kindOf(step);
 };

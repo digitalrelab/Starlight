@@ -12,7 +12,7 @@ const processesPanel = definePanel("chat.processes");
 const ServerStatus = ({ servers }: { readonly servers: ReadonlyArray<AgentProcess> }) => {
   const crashed = servers.filter(isUndismissedCrash).length;
   return (
-    <span className={cn("px-1 text-xs tabular-nums", crashed > 0 ? FAILED.color : "text-subtle")}>
+    <span className={cn("px-1 text-sm tabular-nums", crashed > 0 ? FAILED.color : "text-subtle")}>
       {crashed > 0
         ? `${formatNumber(crashed)} crashed`
         : `${formatNumber(servers.filter(isLive).length)} running`}
