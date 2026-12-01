@@ -19,6 +19,7 @@ import {
   isCompacting,
   isCreatingPage,
   isStartingFresh,
+  isSubagentRunning,
   labelImageReferences,
   type MessagePart,
   type ApprovalAnswer,
@@ -145,8 +146,7 @@ const endPart = (part: MessagePart, ending: Ending | null, endedAt: number): Mes
   const interrupted = ending?._tag === "Interrupted";
   if (part._tag === "Tool" && part.status === "running")
     return { ...part, status: interrupted ? "interrupted" : "failed" };
-  if (part._tag === "Subagent" && part.status === "running")
-    return { ...part, status: interrupted ? "interrupted" : "stopped", endedAt };
+  if (isSubagentRunning(part)) return { ...part, status: interrupted ? "interrupted" : "stopped", endedAt };
   if (part._tag === "Image" && part.state._tag === "Generating") {
     return { ...part, state: { _tag: "Failed", message: IMAGE_UNFINISHED } };
   }
@@ -171,8 +171,6 @@ const endReply = (reply: ChatMessage, cause: Ending | null): ChatMessage => {
   };
 };
 
-const isSubagentRunning = (part: MessagePart) => part._tag === "Subagent" && part.status === "running";
-
 const carriesOver = (part: MessagePart) =>
   isCreatingPage(part) ||
   isCompacting(part) ||
@@ -182,8 +180,7 @@ const carriesOver = (part: MessagePart) =>
 const continueBelow = (reply: ChatMessage): ChatMessage => ({
   ...reply,
   parts: reply.parts.flatMap((part): ReadonlyArray<MessagePart> => {
-    if (part._tag === "Subagent" && part.status === "running")
-      return [{ ...part, status: "continued", endedAt: reply.createdAt }];
+    if (isSubagentRunning(part)) return [{ ...part, status: "continued", endedAt: reply.createdAt }];
     return carriesOver(part) ? [] : [part];
   }),
 });

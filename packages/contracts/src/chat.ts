@@ -173,6 +173,7 @@ export const MessagePart = Schema.Union([
   Schema.TaggedStruct("Failed", { message: Schema.String, contextFull }),
 ]);
 export type MessagePart = typeof MessagePart.Type;
+export type SubagentPart = Extract<MessagePart, { readonly _tag: "Subagent" }>;
 
 export const imagesIn = (parts: ReadonlyArray<MessagePart>): ReadonlyArray<StoredImage> =>
   parts.flatMap((part) => (part._tag === "Image" && part.state._tag === "Ready" ? [part.state] : []));
@@ -185,6 +186,9 @@ export const isCompacting = (part: MessagePart): part is CompactionPart =>
 
 export const isStartingFresh = (part: MessagePart): part is FreshContextPart =>
   part._tag === "FreshContext" && part.status === "running";
+
+export const isSubagentRunning = (part: MessagePart): part is SubagentPart =>
+  part._tag === "Subagent" && part.status === "running";
 
 export const filesIn = (parts: ReadonlyArray<MessagePart>) =>
   parts.flatMap((part) => {

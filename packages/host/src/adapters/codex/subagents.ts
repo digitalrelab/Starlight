@@ -11,7 +11,7 @@ const titleOf = (path: string) => capitalized(path.slice(path.lastIndexOf("/") +
 
 interface Subagent {
   readonly started: Extract<AgentTurnEvent, { readonly _tag: "SubagentStarted" }>;
-  spawning?: PromiseWithResolvers<string> | undefined;
+  firstTurnId?: PromiseWithResolvers<string> | undefined;
   turn?: FollowedTurn;
   running: boolean;
   report: string;
@@ -23,13 +23,14 @@ export const trackSubagents = (
   offer: (event: AgentTurnEvent) => void,
 ) => {
   const subagents = new Map<string, Subagent>();
+  const unclaimedTurnIds = new Map<string, string>();
 
   const starterOf = (threadId: string) => startedBy(threadId === mainThreadId ? undefined : threadId);
 
   const owns = (threadId: string) => threadId === mainThreadId || subagents.has(threadId);
 
-  const begin = (subagent: Subagent, turn: FollowedTurn) => {
-    subagent.turn = turn;
+  const begin = (subagent: Subagent, turnId: Promise<string>) => {
+    subagent.turn = { ...followTurn(server, turnId), started: Promise.resolve() };
     subagent.running = true;
     subagent.report = "";
     offer(subagent.started);
@@ -53,29 +54,31 @@ export const trackSubagents = (
   const onActivity = (parentId: string, activity: SubagentActivity) => {
     if (!owns(parentId) || activity.agentThreadId === mainThreadId) return;
     const subagent = subagents.get(activity.agentThreadId) ?? register(parentId, activity);
-    if (activity.kind !== "started" || subagent.turn) return;
-    subagent.spawning = Promise.withResolvers();
-    begin(subagent, followTurn(server, subagent.spawning.promise));
+    if (subagent.turn) return;
+    const turnId = unclaimedTurnIds.get(activity.agentThreadId);
+    if (turnId !== undefined) return begin(subagent, Promise.resolve(turnId));
+    if (activity.kind !== "started") return;
+    subagent.firstTurnId = Promise.withResolvers();
+    begin(subagent, subagent.firstTurnId.promise);
   };
 
   const onTurnStarted = (subagent: Subagent, turnId: string) => {
-    if (subagent.spawning) {
-      subagent.spawning.resolve(turnId);
-      subagent.spawning = undefined;
-    } else {
-      begin(subagent, { ...followTurn(server, Promise.resolve(turnId)), started: Promise.resolve() });
-    }
+    if (!subagent.firstTurnId) return begin(subagent, Promise.resolve(turnId));
+    subagent.firstTurnId.resolve(turnId);
+    subagent.firstTurnId = undefined;
   };
 
-  const onTurnCompleted = ({ started: { id }, report }: Subagent, turnStatus: string) => {
+  const onTurnCompleted = (subagent: Subagent, turnStatus: string) => {
+    subagent.running = false;
+    const { started, report } = subagent;
     const status = OUTCOMES[turnStatus] ?? "failed";
-    offer({ _tag: "SubagentFinished", id, status, ...(status === "done" ? { report } : {}) });
+    offer({ _tag: "SubagentFinished", id: started.id, status, ...(status === "done" ? { report } : {}) });
   };
 
   const onServerStopped = (message: string) => {
     for (const subagent of subagents.values()) {
       subagent.running = false;
-      subagent.spawning?.reject(new Error(message));
+      subagent.firstTurnId?.reject(new Error(message));
     }
   };
 
@@ -88,15 +91,16 @@ export const trackSubagents = (
       return onActivity(params.threadId, params.item);
     }
     const subagent = subagents.get(params.threadId);
-    if (!subagent) return;
+    if (!subagent) {
+      if (method === "turn/started") unclaimedTurnIds.set(params.threadId, params.turn.id);
+      if (method === "turn/completed") unclaimedTurnIds.delete(params.threadId);
+      return;
+    }
     if (method === "turn/started") return onTurnStarted(subagent, params.turn.id);
     if (method === "item/completed" && params.item.type === "agentMessage") {
       subagent.report = params.item.text;
     }
-    if (method === "turn/completed") {
-      subagent.running = false;
-      onTurnCompleted(subagent, params.turn.status);
-    }
+    if (method === "turn/completed") onTurnCompleted(subagent, params.turn.status);
   });
 
   return {
