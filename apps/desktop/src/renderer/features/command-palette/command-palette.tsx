@@ -65,12 +65,7 @@ const SearchPalette = ({ creations }: { readonly creations: ReadonlyArray<Creati
   const heldChats = useHeldChats(useStore(commandPalette.isOpen));
   const chats = useChatItems(projects, heldChats);
   const favorites = useFavoriteItems(project ?? undefined, chats.items);
-  const { alerting, others } = useProjectItems({
-    projects,
-    chats: heldChats,
-    currentId: project?.id,
-    query: text,
-  });
+  const { alerting, others } = useProjectItems({ projects, chats: heldChats, query: text });
   const otherProjects = text === "" ? others.slice(0, OTHER_PROJECT_ROWS) : others;
   const entries = useEntryGroups(text, project?.id ?? null);
 
