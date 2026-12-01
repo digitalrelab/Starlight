@@ -54,7 +54,7 @@ export const agentInstructionsFor = (workspace: Option.Option<AgentWorkspace>) =
     ...(Option.exists(workspace, ({ separate }) => separate) ? [SEPARATE_WORKTREE] : []),
   ].join("\n\n");
 
+export const SUBAGENT_ROLE = [SUBAGENT, SUBAGENT_EDITING].join("\n\n");
+
 export const subagentInstructionsFor = ({ separate }: AgentWorkspace) =>
-  [SUBAGENT, FILES, SUBAGENT_EDITING, GIT_COMMANDS, SECRETS, ...(separate ? [SEPARATE_WORKTREE] : [])].join(
-    "\n\n",
-  );
+  [SUBAGENT_ROLE, FILES, GIT_COMMANDS, SECRETS, ...(separate ? [SEPARATE_WORKTREE] : [])].join("\n\n");

@@ -1,6 +1,7 @@
 import { dirname } from "node:path";
 import type { AgentWorkspace } from "@starlight/core";
 import { Option } from "effect";
+import { MAX_SUBAGENTS } from "#adapters/delegation.ts";
 import type { Connection } from "./connection.ts";
 import type { Reply } from "./protocol.ts";
 
@@ -41,7 +42,7 @@ const lockedDown = (connection: Connection, directory: string) => {
   };
 };
 
-const workingIn = (connection: Connection, workspace: AgentWorkspace) => {
+const workingIn = (connection: Connection, workspace: AgentWorkspace, delegates: boolean) => {
   const { directory, folders, unrestricted } = workspace;
   const { sandbox, sandboxPolicy } = unrestricted ? FULL_ACCESS : READ_ONLY;
   const shared = {
@@ -55,7 +56,8 @@ const workingIn = (connection: Connection, workspace: AgentWorkspace) => {
       sandbox,
       config: {
         ...configOf(connection, true),
-        "agents.enabled": false,
+        "agents.enabled": delegates,
+        "agents.max_concurrent_threads_per_session": MAX_SUBAGENTS,
         projects: Object.fromEntries(
           folders.flatMap(withParents).map((folder) => [folder, { trust_level: "untrusted" }]),
         ),
@@ -67,7 +69,7 @@ const workingIn = (connection: Connection, workspace: AgentWorkspace) => {
       environments: [{ environmentId: "local", cwd: directory, runtimeWorkspaceRoots: folders }],
     },
     profile: null,
-    setup: JSON.stringify([folders, unrestricted]),
+    setup: JSON.stringify([folders, unrestricted, delegates]),
   };
 };
 
@@ -75,10 +77,11 @@ export const permissionsFor = (
   connection: Connection,
   workingDirectory: string,
   workspace: Option.Option<AgentWorkspace>,
+  delegates = false,
 ) =>
   Option.match(workspace, {
     onNone: () => lockedDown(connection, workingDirectory),
-    onSome: (found) => workingIn(connection, found),
+    onSome: (found) => workingIn(connection, found, delegates),
   });
 
 export const ensureProfile = (profile: string | null, { activePermissionProfile }: Reply<"thread/start">) => {

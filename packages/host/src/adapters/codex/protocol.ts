@@ -50,6 +50,11 @@ const OpenedThread = Schema.Struct({
   activePermissionProfile: nullable(Identified),
 });
 
+const ThreadPage = Schema.Struct({
+  data: Schema.Array(Identified),
+  nextCursor: nullable(Schema.String),
+});
+
 const TurnPage = Schema.Struct({
   data: Schema.Array(
     Schema.Struct({
@@ -81,6 +86,7 @@ const replies = {
   "thread/resume": OpenedThread,
   "thread/unsubscribe": Schema.Unknown,
   "thread/read": Schema.Unknown,
+  "thread/list": ThreadPage,
   "thread/delete": Schema.Unknown,
   "thread/turns/list": TurnPage,
   "thread/revert": Schema.Unknown,
@@ -159,6 +165,7 @@ const Known = Schema.Union([
   notification("item/reasoning/summaryTextDelta", { delta: Schema.String }),
   notification("item/started", {
     item: Schema.Union([
+      item("agentMessage", {}),
       item("dynamicToolCall", { tool: Schema.String, arguments: Schema.Unknown }),
       item("commandExecution", { command: Schema.String, cwd: Schema.String }),
       item("fileChange", { changes: Schema.Array(FileChange) }),
@@ -171,7 +178,7 @@ const Known = Schema.Union([
   }),
   notification("item/completed", {
     item: Schema.Union([
-      item("agentMessage", { text: Schema.String }),
+      item("agentMessage", { text: Schema.String, phase: nullable(Schema.String) }),
       item("dynamicToolCall", { status: Schema.String, success: nullable(Schema.Boolean) }),
       item("commandExecution", { status: Schema.String }),
       item("fileChange", { status: Schema.String, changes: Schema.Array(FileChange) }),
@@ -181,6 +188,8 @@ const Known = Schema.Union([
       }),
       item("webSearch", { action: nullable(WebSearchAction) }),
       item("contextCompaction", {}),
+      item("reasoning", {}),
+      item("collabAgentToolCall", {}),
     ]),
   }),
   notification("error", { willRetry: Schema.Boolean, error: Failure }),
