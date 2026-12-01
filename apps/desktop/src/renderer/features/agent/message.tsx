@@ -118,7 +118,7 @@ const ReplyPart = ({
     case "PullRequestMerged":
       return <PullRequestMergedLine part={part} />;
     case "Compaction":
-      return <Compaction id={id} status={part.status} />;
+      return <Compaction id={id} part={part} />;
     case "FreshContext":
       return <FreshContext id={id} status={part.status} />;
     case "Stopped":

@@ -102,6 +102,15 @@ const toEvents = (
   if (message.type === "steer_received") {
     return Stream.succeed({ _tag: "MessageReceived", id: message.id });
   }
+  if (message.type === "compacted") {
+    const { before, after } = message;
+    const shrank = after !== undefined && after < before;
+    return Stream.succeed({
+      _tag: "Compaction",
+      status: "done",
+      ...(shrank ? { tokens: { before, after } } : {}),
+    });
+  }
   if (message.type === "system" || message.type === "stream_event") {
     const event = message.type === "system" ? toSystemEvent(message) : toStreamedEvent(message);
     return event ? Stream.succeed(event) : Stream.empty;

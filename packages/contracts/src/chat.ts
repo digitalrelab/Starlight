@@ -128,6 +128,7 @@ const LegacyStepTitle = Schema.String;
 export const CompactionPart = Schema.TaggedStruct("Compaction", {
   status: Schema.Literals(["running", "done", "failed"]),
   requested: Schema.optionalKey(Schema.Boolean),
+  tokens: Schema.optionalKey(Schema.Struct({ before: Schema.Number, after: Schema.Number })),
 });
 export type CompactionPart = typeof CompactionPart.Type;
 
