@@ -10,20 +10,17 @@ interface Props {
 export const ComposerNotice = ({ message, onRetry, onDismiss }: Props) => (
   <FloatingBar
     role="alert"
-    className={cn(
-      "inset-x-0 bottom-full z-floating mx-auto mb-3 w-fit max-w-96 gap-2 py-1 pr-1 pl-3",
-      floatingBarEntrance,
-    )}
+    className={cn("inset-x-0 bottom-full z-floating mx-auto mb-4 w-fit max-w-96 pl-3", floatingBarEntrance)}
   >
-    <Icon icon={Alert02Icon} className="text-danger" />
+    <Icon icon={Alert02Icon} className="mr-1 text-danger" />
     <Tooltip label={message}>
       <span className="min-w-0 truncate select-text">{message}</span>
     </Tooltip>
     {onRetry ? (
-      <Button intent="secondary" className="shrink-0" onClick={onRetry}>
+      <Button intent="secondary" className="ml-2 h-control-sm shrink-0 px-2" onClick={onRetry}>
         Try again
       </Button>
     ) : null}
-    <IconButton icon={Cancel01Icon} label="Dismiss" onClick={onDismiss} />
+    <IconButton size="sm" icon={Cancel01Icon} label="Dismiss" onClick={onDismiss} />
   </FloatingBar>
 );
