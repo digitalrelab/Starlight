@@ -5,12 +5,12 @@ import { usePrepareAgentProviders } from "#renderer/features/agent/use-prepare-a
 
 export const Route = createFileRoute("/_app/p/$projectId/chats/$chatId")({
   loader: ({ context: { queryClient, queries }, params }) => {
-    const loadChat = async () => {
+    const loadChatWithRepositories = async () => {
       const { chat } = await queryClient.ensureQueryData(queries.chat(params.chatId));
-      const repositories = queries.repositories(chat.workingProjectId ?? chat.projectId);
-      await queryClient.ensureQueryData(repositories).catch(() => null);
+      if (chat.workingProjectId === null) return;
+      await queryClient.ensureQueryData(queries.repositories(chat.workingProjectId)).catch(() => null);
     };
-    return Promise.all([loadChat(), queryClient.ensureQueryData(queries.agentProviders())]);
+    return Promise.all([loadChatWithRepositories(), queryClient.ensureQueryData(queries.agentProviders())]);
   },
   component: Chat,
   errorComponent: ChatError,

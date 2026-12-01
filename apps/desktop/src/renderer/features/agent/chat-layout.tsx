@@ -14,11 +14,6 @@ const canScroll = (element: Element) =>
 const isInScrollable = (element: Element | null, page: Element): boolean =>
   element !== null && element !== page && (canScroll(element) || isInScrollable(element.parentElement, page));
 
-interface Settled {
-  readonly shown: boolean;
-  readonly animates: boolean;
-}
-
 interface Props {
   readonly panel: ReactNode;
   readonly panelDot: ReactNode;
@@ -34,8 +29,10 @@ export const ChatLayout = ({ panel, panelDot, onScroll, children }: Props) => {
   const measured = width > 0;
   const fits = requiredWidth <= width;
   const shown = measured && fits && panel !== null;
-  const [settled, setSettled] = useState<Settled | null>(null);
-  if (measured && settled?.shown !== shown) setSettled({ shown, animates: settled !== null });
+  const [visibility, setVisibility] = useState<{ readonly shown: boolean; readonly changed: boolean } | null>(
+    null,
+  );
+  if (measured && visibility?.shown !== shown) setVisibility({ shown, changed: visibility !== null });
 
   const scrollChat = ({ ctrlKey, currentTarget, deltaY, target }: WheelEvent) => {
     if (ctrlKey || !(target instanceof Element) || !currentTarget.contains(target)) return;
@@ -48,7 +45,7 @@ export const ChatLayout = ({ panel, panelDot, onScroll, children }: Props) => {
         <div ref={required} className="invisible absolute w-chat-with-panel" />
         {children(
           cn(
-            settled?.animates && "transition-[padding] duration-200 ease-out motion-reduce:transition-none",
+            visibility?.changed && "transition-[padding] duration-200 ease-out motion-reduce:transition-none",
             shown && "chat-beside-panel",
           ),
         )}
