@@ -113,7 +113,7 @@ const Row = memo(
     const turnStart = saved?.startsTurn ? saved : null;
     const isFromUser = message.role === "user";
     const copyable = hasContent(message.parts);
-    const time = saved ? <MessageTime message={saved} /> : null;
+    const time = saved ? <MessageTime createdAt={saved.createdAt} turnTiming={saved.turnTiming} /> : null;
     const openImage = (image: FileId) => onOpen({ _tag: "Image", image });
     const sent = {
       chatId,

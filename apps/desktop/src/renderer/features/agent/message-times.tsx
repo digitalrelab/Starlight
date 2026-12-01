@@ -43,11 +43,7 @@ const TurnTime = ({ endedAt, timing: { workedMs, waitedMs } }: TurnTimeProps) =>
   );
 };
 
-export const MessageTime = ({
-  message: { createdAt, turnTiming },
-}: {
-  readonly message: Pick<ChatMessage, "createdAt" | "turnTiming">;
-}) =>
+export const MessageTime = ({ createdAt, turnTiming }: Pick<ChatMessage, "createdAt" | "turnTiming">) =>
   turnTiming ? (
     <TurnTime endedAt={createdAt} timing={turnTiming} />
   ) : (
