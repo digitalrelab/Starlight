@@ -1,6 +1,6 @@
 import { type LinkOptions, useNavigate, useRouter } from "@tanstack/react-router";
 
-export const useOpening = () => {
+export const useLinkActions = () => {
   const navigate = useNavigate();
   const router = useRouter();
   return (link: LinkOptions) => ({

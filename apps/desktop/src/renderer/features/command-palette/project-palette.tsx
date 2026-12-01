@@ -22,18 +22,17 @@ export const ProjectPalette = ({ creations }: { readonly creations: ReadonlyArra
   const chats = useHeldChats(useStore(commandPalette.isOpen));
   const { alerting, others } = useProjectItems({ projects, chats, currentId: current?.id, query: text });
 
-  const settings: ReadonlyArray<CommandItem> = current
-    ? [
-        {
-          key: "settings",
-          label: "Project Settings",
-          leading: <Icon icon={Settings02Icon} />,
-          run: () => navigate({ to: "/settings/projects/$projectId", params: { projectId: current.id } }),
-        },
-      ]
-    : [];
-  const actions = [
-    ...settings,
+  const actions: ReadonlyArray<CommandItem> = [
+    ...(current
+      ? [
+          {
+            key: "settings",
+            label: "Project Settings",
+            leading: <Icon icon={Settings02Icon} />,
+            run: () => navigate({ to: "/settings/projects/$projectId", params: { projectId: current.id } }),
+          },
+        ]
+      : []),
     ...creations.filter(({ key }) => key === PROJECT_CREATION).map(creationAction),
   ];
 

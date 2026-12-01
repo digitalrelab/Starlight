@@ -14,7 +14,7 @@ import { byRecentlyOpened } from "#renderer/features/agent/recent-chats.ts";
 import { STATUS_NOTICES } from "#renderer/features/agent/status-looks.ts";
 import type { HeldChats } from "#renderer/features/agent/use-held-chats.ts";
 import { chatLink } from "#renderer/features/navigation/chat-links.ts";
-import { useOpening } from "./use-opening.ts";
+import { useLinkActions } from "./use-link-actions.ts";
 
 const CHAT_ROWS = 5;
 const MIN_RECENT_ROWS = 2;
@@ -33,7 +33,7 @@ interface ChatItems {
 }
 
 export const useChatItems = (projects: ReadonlyArray<Project>, { latest, held }: HeldChats): ChatItems => {
-  const opening = useOpening();
+  const linkActions = useLinkActions();
   const { chatId: openId } = useParams({ strict: false });
   const [showsAll, setShowsAll] = useState(false);
 
@@ -52,7 +52,7 @@ export const useChatItems = (projects: ReadonlyArray<Project>, { latest, held }:
       ),
       emphasized: needsAttention(chat),
       leading: <ChatGlyph status={status} drafted={false} idleIcon={Message01Icon} />,
-      ...opening(chatLink(chat)),
+      ...linkActions(chatLink(chat)),
     };
   };
   const itemsById = new Map(latest.map((chat) => [chat.id, itemOf(chat)]));
