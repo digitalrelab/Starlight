@@ -164,45 +164,45 @@ export class Approvals extends Context.Service<
           target: JSON.stringify({ chatId: id, ...summaryOf(action) }),
         });
 
-      const ask = Effect.fn("Approvals.ask")(
-        function* (chatId: ChatId, action: RequestedAction, step: StartedStep | null) {
-          const found = yield* chats.find(chatId);
-          if (Option.isNone(found)) return Option.none();
-          const { chat } = found.value;
-          const approval: Approval = {
-            id: yield* ids.next,
-            step,
-            action: previewOf(action),
-            automatic: yield* isAutomatic(chat, action),
-          };
-          const pending: Pending = {
-            chatId,
-            approval,
-            granted: yield* Deferred.make<Option.Option<SecretValues>>(),
-            asked: false,
-          };
-          const granted = yield* Effect.acquireUseRelease(
-            Effect.sync(() => waiting.set(approval.id, pending)),
-            () =>
-              Effect.gen(function* () {
-                yield* settle(pending);
-                pending.asked = !(yield* Deferred.isDone(pending.granted));
-                if (pending.asked) yield* PubSub.publish(changes, chatId);
-                return yield* Deferred.await(pending.granted);
-              }),
-            () =>
-              Effect.suspend(() => {
-                waiting.delete(approval.id);
-                return pending.asked ? PubSub.publish(changes, chatId) : Effect.void;
-              }),
-          );
-          if (pending.asked && Option.isNone(granted)) yield* stepEndings.record(chatId, step, "declined");
-          yield* recordRequest(chat, action, Option.isSome(granted));
-          return granted;
-        },
-        (asking, chatId, _action, step) =>
-          Effect.onInterrupt(asking, () => stepEndings.record(chatId, step, "stopped")),
-      );
+      const ask = Effect.fn("Approvals.ask")(function* (
+        chatId: ChatId,
+        action: RequestedAction,
+        step: StartedStep | null,
+      ) {
+        const found = yield* chats.find(chatId);
+        if (Option.isNone(found)) return Option.none();
+        const { chat } = found.value;
+        const approval: Approval = {
+          id: yield* ids.next,
+          step,
+          action: previewOf(action),
+          automatic: yield* isAutomatic(chat, action),
+        };
+        const pending: Pending = {
+          chatId,
+          approval,
+          granted: yield* Deferred.make<Option.Option<SecretValues>>(),
+          asked: false,
+        };
+        const granted = yield* Effect.acquireUseRelease(
+          Effect.sync(() => waiting.set(approval.id, pending)),
+          () =>
+            Effect.gen(function* () {
+              yield* settle(pending);
+              pending.asked = !(yield* Deferred.isDone(pending.granted));
+              if (pending.asked) yield* PubSub.publish(changes, chatId);
+              return yield* Deferred.await(pending.granted);
+            }),
+          () =>
+            Effect.suspend(() => {
+              waiting.delete(approval.id);
+              return pending.asked ? PubSub.publish(changes, chatId) : Effect.void;
+            }),
+        );
+        if (pending.asked && Option.isNone(granted)) yield* stepEndings.record(chatId, step, "declined");
+        yield* recordRequest(chat, action, Option.isSome(granted));
+        return granted;
+      });
 
       const isAsked = ({ asked }: Pending) => asked;
 

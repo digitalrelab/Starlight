@@ -3,6 +3,7 @@ import { Context, Deferred, Effect, Layer, Option, type Scope } from "effect";
 import type { AgentWorkspace, ReadyChat } from "#ports.ts";
 import { Projects } from "#projects.ts";
 import { Repositories } from "#repositories.ts";
+import { StepEndings } from "#step-endings.ts";
 import { Approvals } from "./approvals.ts";
 
 export class AgentWorkspaces extends Context.Service<
@@ -14,6 +15,7 @@ export class AgentWorkspaces extends Context.Service<
       const approvals = yield* Approvals;
       const projects = yield* Projects;
       const repositories = yield* Repositories;
+      const stepEndings = yield* StepEndings;
 
       const directoryOf = Effect.fnUntraced(
         function* ({ workingProjectId }: ReadyChat) {
@@ -51,7 +53,10 @@ export class AgentWorkspaces extends Context.Service<
             gitDirectories,
             separate: copyIdOf(chat) !== null,
             unrestricted: access === "full",
-            approve: (action, step) => untilClosed(approvals.request(chat.id, action, step)),
+            approve: (action, step) =>
+              Effect.onInterrupt(untilClosed(approvals.request(chat.id, action, step)), () =>
+                stepEndings.record(chat.id, step, "stopped"),
+              ),
             approveSandboxed: (command) =>
               untilClosed(approvals.requestUnprompted(chat.id, command, "SandboxedCommand")),
           });
