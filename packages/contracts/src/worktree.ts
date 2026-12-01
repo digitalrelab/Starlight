@@ -1,4 +1,5 @@
 import { Schema } from "effect";
+import { EntryRef, ProjectId } from "./ids.ts";
 
 export const WorktreeBase = Schema.String.check(Schema.isPattern(/^refs\/(?:heads|remotes)\/./));
 
@@ -22,3 +23,11 @@ export const WorktreeOptions = Schema.Union([
   }),
 ]);
 export type WorktreeOptions = typeof WorktreeOptions.Type;
+
+export const WorktreeFolder = Schema.Struct({
+  ref: EntryRef,
+  name: Schema.String,
+  copyId: Schema.NullOr(ProjectId),
+  branch: Schema.NullOr(Schema.String),
+});
+export type WorktreeFolder = typeof WorktreeFolder.Type;

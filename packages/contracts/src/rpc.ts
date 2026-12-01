@@ -80,7 +80,7 @@ import { UpdateChanges, UpdaterState } from "./update.ts";
 import { ProcessOutput } from "./process.ts";
 import { NewProject, Project, ProjectIcon } from "./project.ts";
 import { ProjectCandidate } from "./project-candidate.ts";
-import { WorktreeBase, WorktreeOptions } from "./worktree.ts";
+import { WorktreeBase, WorktreeFolder, WorktreeOptions } from "./worktree.ts";
 
 const DirectoryRequest = { projectId: ProjectId, directory: Schema.NullOr(EntryRef) };
 
@@ -361,6 +361,13 @@ export class HostRpcs extends RpcGroup.make(
     payload: { projectId: ProjectId },
     success: WorktreeOptions,
     error: ProjectNotFound,
+  }),
+  Rpc.make("ListWorktreeFolders", {
+    success: Schema.Array(WorktreeFolder),
+  }),
+  Rpc.make("MeasureWorktreeFolder", {
+    payload: { folder: EntryRef },
+    success: Schema.NullOr(Schema.Number),
   }),
   Rpc.make("GetGitStatus", {
     success: GitStatus,
