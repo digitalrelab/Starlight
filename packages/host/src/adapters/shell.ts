@@ -1,6 +1,6 @@
 import { delimiter, isAbsolute } from "node:path";
 import { CommandShell, type ShellCommand } from "@starlight/core";
-import { Duration, Effect, Exit, Layer, Option, Record, Redacted } from "effect";
+import { Effect, Exit, Layer, Option, Record, Redacted } from "effect";
 import { type Environment, output } from "./command.ts";
 import { HOME_BIN } from "./home-bin.ts";
 import type { Invocation } from "./process-tree/process-trees.ts";
@@ -11,6 +11,7 @@ const RUN_WITHOUT_STARTUP_FILES = "-fc";
 const MERGE_OUTPUT = `exec ${SHELL} ${RUN_WITHOUT_STARTUP_FILES} "$0" 2>&1`;
 const AGENT_PATH_TIMEOUT = "5 seconds";
 const AGENT_PATH_TTL = "5 minutes";
+const AGENT_PATH_RETRY_DELAY = "1 minute";
 
 const invoke = (...args: ReadonlyArray<string>): Invocation => ({
   file: SHELL,
@@ -39,7 +40,7 @@ export const loginEnv = Effect.map(loginPath, pathEnv);
 const agentPath = loginPath.pipe(
   Effect.timeoutOrElse({ duration: AGENT_PATH_TIMEOUT, orElse: () => Effect.succeedNone }),
   Effect.cachedWithTTL((exit: Exit.Exit<Option.Option<string>>) =>
-    Exit.isSuccess(exit) && Option.isSome(exit.value) ? AGENT_PATH_TTL : Duration.zero,
+    Exit.isSuccess(exit) && Option.isSome(exit.value) ? AGENT_PATH_TTL : AGENT_PATH_RETRY_DELAY,
   ),
   Effect.runSync,
 );

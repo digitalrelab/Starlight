@@ -2,6 +2,7 @@ import { query } from "@anthropic-ai/claude-agent-sdk";
 import type { AgentProviderDriver } from "@starlight/core";
 import { Effect } from "effect";
 import { asError } from "#adapters/error.ts";
+import { agentEnv } from "#adapters/shell.ts";
 import { isEffort } from "./models.ts";
 import { failureOf, STOPPED } from "./result.ts";
 
@@ -11,6 +12,7 @@ export const makeGenerate =
     Effect.tryPromise({
       try: async (signal) => {
         const executable = await requireExecutable();
+        const env = await Effect.runPromise(agentEnv);
         signal.throwIfAborted();
         const abortController = new AbortController();
         signal.addEventListener("abort", () => abortController.abort());
@@ -19,6 +21,7 @@ export const makeGenerate =
           options: {
             abortController,
             pathToClaudeCodeExecutable: executable,
+            env,
             cwd: workingDirectory,
             tools: [],
             permissionMode: "dontAsk",
