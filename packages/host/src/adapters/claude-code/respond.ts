@@ -82,22 +82,26 @@ const toStreamedEvent = ({
   return undefined;
 };
 
-const measuredEventsOf = ({
-  parent_tool_use_id: parentToolUseId,
-  message: { usage },
-}: Extract<SDKMessage, { readonly type: "assistant" }>): ReadonlyArray<AgentTurnEvent> => {
+const measuredEventsOf = (
+  {
+    parent_tool_use_id: parentToolUseId,
+    message: { usage },
+  }: Extract<SDKMessage, { readonly type: "assistant" }>,
+  limit: number | undefined,
+): ReadonlyArray<AgentTurnEvent> => {
   const tokens =
     usage.input_tokens +
     (usage.cache_read_input_tokens ?? 0) +
     (usage.cache_creation_input_tokens ?? 0) +
     usage.output_tokens;
-  return parentToolUseId === null && tokens > 0 ? [{ _tag: "ContextMeasured", tokens }] : [];
+  if (parentToolUseId !== null || tokens === 0) return [];
+  return [{ _tag: "ContextMeasured", tokens, ...(limit === undefined ? {} : { limit }) }];
 };
 
 const toEvents = (
   message: SessionMessage,
   workspace: Option.Option<AgentWorkspace>,
-  takeEdits: Session["takeEdits"],
+  claude: Session,
 ): Stream.Stream<AgentTurnEvent, AgentTurnFailed> => {
   if (message.type === "steer_received") {
     return Stream.succeed({ _tag: "MessageReceived", id: message.id });
@@ -113,7 +117,7 @@ const toEvents = (
   }
   if (message.type === "assistant") {
     return Stream.fromIterable([
-      ...measuredEventsOf(message),
+      ...measuredEventsOf(message, claude.contextLimit),
       ...message.message.content.flatMap((block): Array<AgentTurnEvent> => {
         if (block.type === "thinking" && message.parent_tool_use_id === null) {
           return [{ _tag: "ThinkingFinished" }];
@@ -132,7 +136,7 @@ const toEvents = (
         : content.flatMap((block): Array<AgentTurnEvent> => {
             if (block.type !== "tool_result") return [];
             const { tool_use_id: id, is_error: failed = false } = block;
-            return [{ _tag: "ToolFinished", id, failed, edits: takeEdits(id) }];
+            return [{ _tag: "ToolFinished", id, failed, edits: claude.takeEdits(id) }];
           }),
     );
   }
@@ -152,7 +156,7 @@ const converse = (
         catch: AgentTurnFailed.from,
       });
       return start(claude).pipe(
-        Stream.flatMap((message) => toEvents(message, workspace, claude.takeEdits)),
+        Stream.flatMap((message) => toEvents(message, workspace, claude)),
         Stream.onExit((exit) =>
           Effect.sync(() => (Exit.isSuccess(exit) ? pool.park(claude) : pool.stop(claude))),
         ),

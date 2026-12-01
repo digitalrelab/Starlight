@@ -1,12 +1,11 @@
-import { Message01Icon, Navigation03Icon } from "@hugeicons-pro/core-stroke-rounded";
-import type { Project } from "@starlight/client";
+import { Navigation03Icon } from "@hugeicons-pro/core-stroke-rounded";
 import { useStore } from "@starlight/store";
 import { Command, type CommandGroup, type CommandItem, Icon } from "@starlight/ui";
 import { useQuery } from "@tanstack/react-query";
 import { useNavigate } from "@tanstack/react-router";
 import { useEffect, useEffectEvent } from "react";
 import { Channel } from "#shared/channels.ts";
-import { chatLink, newChatLink } from "#renderer/features/navigation/chat-links.ts";
+import { newChatLink } from "#renderer/features/navigation/chat-links.ts";
 import { FOLDER } from "#renderer/features/browser/naming/blueprints.ts";
 import { byRecentCreation, type Creation, useCreations } from "#renderer/features/creation/use-creations.tsx";
 import { byRecentUse, projectDestination } from "#renderer/features/projects/project-memory.ts";
@@ -20,10 +19,9 @@ import {
 } from "#renderer/features/projects/use-current-project.ts";
 import { useStarlight } from "#renderer/lib/context.ts";
 import { onMainMessage } from "#renderer/lib/main-messages.ts";
+import { useChatItems } from "./chat-items.tsx";
 import { useEntryGroups } from "./entry-groups.tsx";
 import { useFavoriteItems } from "./favorite-items.tsx";
-
-const RECENT_CHATS = 5;
 
 const creationItem = (creation: Creation, label: string, name: string): CommandItem => ({
   key: creation.key,
@@ -33,24 +31,9 @@ const creationItem = (creation: Creation, label: string, name: string): CommandI
   run: () => creation.create(name),
 });
 
-const useChatItems = (projects: ReadonlyArray<Project>): ReadonlyArray<CommandItem> => {
-  const { queries } = useStarlight();
-  const navigate = useNavigate();
-  const { data: chats = [] } = useQuery(queries.chats());
-  return chats
-    .toSorted((a, b) => b.updatedAt - a.updatedAt)
-    .map((chat) => ({
-      key: chat.id,
-      label: chat.title,
-      detail: projects.find(({ id }) => id === chat.projectId)?.name,
-      leading: <Icon icon={Message01Icon} />,
-      run: () => navigate(chatLink(chat)),
-    }));
-};
-
-const activate = (item: CommandItem) => {
-  commandPalette.isOpen.set(false);
-  item.run();
+const without = (items: ReadonlyArray<CommandItem>, excluded: ReadonlyArray<CommandItem>) => {
+  const keys = new Set(excluded.map(({ key }) => key));
+  return items.filter(({ key }) => !keys.has(key));
 };
 
 const CreatePalette = ({ creations }: { readonly creations: ReadonlyArray<Creation> }) => {
@@ -71,7 +54,6 @@ const CreatePalette = ({ creations }: { readonly creations: ReadonlyArray<Creati
           items: byRecentCreation(creations).map((creation) => creationItem(creation, creation.label, name)),
         },
       ]}
-      onActivate={activate}
     />
   );
 };
@@ -84,10 +66,8 @@ const SearchPalette = ({ creations }: { readonly creations: ReadonlyArray<Creati
   const typed = useStore(commandPalette.query);
   const text = typed.trim();
   const projects = useQuery(queries.projects()).data ?? [];
-  const allChats = useChatItems(projects);
-  const favorites = useFavoriteItems(project ?? undefined, allChats);
-  const favoriteKeys = new Set(favorites.items.map(({ key }) => key));
-  const chats = allChats.filter(({ key }) => !favoriteKeys.has(key));
+  const chats = useChatItems(projects);
+  const favorites = useFavoriteItems(project ?? undefined, chats.items);
   const entries = useEntryGroups(text, project?.id ?? null);
 
   const projectItems = byRecentUse(projects).map((candidate): CommandItem => ({
@@ -124,11 +104,14 @@ const SearchPalette = ({ creations }: { readonly creations: ReadonlyArray<Creati
     ...creations.map((creation) => creationItem(creation, `New ${creation.label}`, "")),
   ];
 
+  const overview = text === "" ? chats.overview : [];
+  const overviewItems = overview.flatMap(({ items }) => items);
+
   const groups: ReadonlyArray<CommandGroup> = [
-    { label: "Recent", items: text === "" ? chats.slice(0, RECENT_CHATS) : [] },
-    { label: "Favorites", items: Command.rank(favorites.items, text) },
+    ...overview,
+    { label: "Favorites", items: Command.rank(without(favorites.items, overviewItems), text) },
     { label: "Projects", items: Command.rank(projectItems, text) },
-    { label: "Chats", items: text === "" ? [] : Command.rank(chats, text) },
+    { label: "Chats", items: text === "" ? [] : Command.rank(without(chats.items, favorites.items), text) },
     { label: "Pages", items: Command.rank(pages, text) },
     { label: "Actions", items: Command.rank(actions, text) },
     ...entries,
@@ -140,7 +123,6 @@ const SearchPalette = ({ creations }: { readonly creations: ReadonlyArray<Creati
       query={typed}
       onQueryChange={commandPalette.query.set}
       groups={groups}
-      onActivate={activate}
     />
   );
 };
