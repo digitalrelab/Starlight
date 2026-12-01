@@ -517,6 +517,9 @@ export class HostRpcs extends RpcGroup.make(
   Rpc.make("MarkChatRead", {
     payload: { chatId: ChatId },
   }),
+  Rpc.make("MarkChatsDone", {
+    payload: { chatIds: Schema.Array(ChatId) },
+  }),
   Rpc.make("WatchChats", {
     success: Schema.Void,
     stream: true,

@@ -26,8 +26,8 @@ const ProjectItems = ({ project, query, onChoose }: ProjectItemsProps & { readon
   const { queries } = useStarlight();
   const { data: projects } = useSuspenseQuery(queries.projects());
   const chats = useHeldChats();
-  const { needsYou, others } = findProjects({ projects, chats, currentId: project.id, query });
-  if (needsYou.length + others.length === 0) return null;
+  const { alerting, others } = findProjects({ projects, chats, currentId: project.id, query });
+  if (alerting.length + others.length === 0) return null;
 
   const itemOf = ({ project: candidate, status }: FoundProject) => (
     <Menu.Item
@@ -46,8 +46,8 @@ const ProjectItems = ({ project, query, onChoose }: ProjectItemsProps & { readon
   return (
     <>
       <Menu.Scroll>
-        {needsYou.map(itemOf)}
-        {needsYou.length > 0 && others.length > 0 ? <Menu.Separator /> : null}
+        {alerting.map(itemOf)}
+        {alerting.length > 0 && others.length > 0 ? <Menu.Separator /> : null}
         {others.map(itemOf)}
       </Menu.Scroll>
       <Menu.Separator />

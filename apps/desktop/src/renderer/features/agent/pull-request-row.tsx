@@ -26,16 +26,22 @@ export const PullRequestRow = ({ chat, pullRequest, className }: Props) => {
   const link = useRef<HTMLAnchorElement>(null);
   const look = STATE_LOOKS[state];
   const problem = problemWith(pullRequest);
+  const shortBranch = shortBranchName(branch);
+  const shortened = shortBranch !== branch;
 
   return (
     <div className="relative">
-      <Tooltip label={[branch, problem].filter(Boolean).join("\n")} side="left">
+      <Tooltip
+        label={[branch, problem].filter(Boolean).join("\n")}
+        onlyWhenCutOff={!shortened && !problem}
+        side="left"
+      >
         <a
           ref={link}
           href={url}
           target="_blank"
           rel="noreferrer"
-          aria-description={branch}
+          aria-description={shortened ? branch : undefined}
           className={cn(
             rowStyle(),
             "focus-visible:ring-inset focus-ring highlighted:bg-neutral-subtle-hovered",
@@ -44,7 +50,7 @@ export const PullRequestRow = ({ chat, pullRequest, className }: Props) => {
           )}
         >
           <Icon icon={look.icon} className={look.color} role="img" aria-label={look.iconLabel} />
-          <span className="min-w-0 flex-1 truncate">{shortBranchName(branch)}</span>
+          <span className="min-w-0 flex-1 truncate">{shortBranch}</span>
           {problem ? (
             <span role="img" aria-label={problem} className="size-1.5 shrink-0 rounded-full bg-danger-bold" />
           ) : null}
