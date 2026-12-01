@@ -194,7 +194,7 @@ const createReader = (range: Range) => {
       case "p":
         return paragraph(inline(element.childNodes));
       case "pre":
-        return codeBlock(textIn(element), language);
+        return codeBlock(textIn(element.querySelector("code") ?? element), language);
       default: {
         const content = tidied(inline(element.childNodes));
         return content && `${"#".repeat(Number(localName.slice(1)))} ${content}`;

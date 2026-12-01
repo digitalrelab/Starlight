@@ -18,7 +18,7 @@ import {
 import { cn } from "cn";
 import { createElement, Fragment, memo, type ReactNode, useState } from "react";
 import type { GroupLinks } from "#link-groups.ts";
-import { CodeBlock } from "./code-block.tsx";
+import { CodeBlock, type RenderCodeAction } from "./code-block.tsx";
 import { createIncrementalParser } from "./parse.ts";
 
 export interface RenderedLink {
@@ -43,6 +43,7 @@ export type RenderEmbed = (embed: {
 interface Renderers {
   readonly renderLink?: RenderLink | undefined;
   readonly renderEmbed?: RenderEmbed | undefined;
+  readonly renderCodeAction?: RenderCodeAction | undefined;
   readonly linkGroups?: LinkGroups | undefined;
 }
 
@@ -416,9 +417,15 @@ const block = (node: SyntaxNode, source: Source): ReactNode => {
     case "OrderedList":
       return orderedList(node, source);
     case "FencedCode":
-      return <CodeBlock key={from} code={codeOf(node, source)} language={languageOf(node, source)} />;
     case "CodeBlock":
-      return <CodeBlock key={from} code={codeOf(node, source)} language={undefined} />;
+      return (
+        <CodeBlock
+          key={from}
+          code={codeOf(node, source)}
+          language={languageOf(node, source)}
+          renderAction={source.renderCodeAction}
+        />
+      );
     case "HorizontalRule":
       return <hr key={from} />;
     case "Table":
@@ -455,6 +462,7 @@ const Block = memo(
     previous.text === next.text &&
     previous.source.renderLink === next.source.renderLink &&
     previous.source.renderEmbed === next.source.renderEmbed &&
+    previous.source.renderCodeAction === next.source.renderCodeAction &&
     previous.source.linkGroups === next.source.linkGroups &&
     hasSameEntries(previous.source.references, next.source.references),
 );
