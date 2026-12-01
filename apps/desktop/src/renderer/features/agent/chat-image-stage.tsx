@@ -9,13 +9,7 @@ interface StagedImageProps {
 }
 
 export const StagedImage = ({ url, label, onError }: StagedImageProps) => (
-  <img
-    src={url}
-    alt={label}
-    draggable={false}
-    onError={onError}
-    className="absolute inset-0 size-full object-scale-down"
-  />
+  <img src={url} alt={label} onError={onError} className="absolute inset-0 size-full object-scale-down" />
 );
 
 interface Props {
