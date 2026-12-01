@@ -18,6 +18,7 @@ import { FreshContext } from "./fresh-context.tsx";
 import { MESSAGE_TEXT, textOf } from "./message-text.ts";
 import type { RenderPage } from "./pages/page-card.tsx";
 import type { ProcessEndedPart } from "./processes/process-ended.tsx";
+import { PullRequestMergedLine } from "./pull-request-merged.tsx";
 import { StepTimeline } from "./step-timeline.tsx";
 import { isRunning, isSetup, type Step } from "./step.ts";
 import { Steps } from "./steps.tsx";
@@ -114,6 +115,8 @@ const ReplyPart = ({
       return renderPage?.(part);
     case "ProcessEnded":
       return renderProcessEnded?.(part);
+    case "PullRequestMerged":
+      return <PullRequestMergedLine part={part} />;
     case "Compaction":
       return <Compaction id={id} status={part.status} />;
     case "FreshContext":

@@ -1,11 +1,11 @@
-import type { ChatMessage, ProcessEnded } from "@starlight/contracts";
+import { type ChatMessage, isUpdatePart, type UpdatePart } from "@starlight/contracts";
 import { Option } from "effect";
 import type { AgentTurnIds, StoredTurn } from "./ports.ts";
 
 interface RewindPlan {
   readonly since: number;
   readonly removed: ReadonlyArray<ChatMessage>;
-  readonly keptUpdates: ReadonlyArray<ProcessEnded>;
+  readonly keptUpdates: ReadonlyArray<UpdatePart>;
   readonly turns: AgentTurnIds;
 }
 
@@ -26,8 +26,8 @@ export const planRewind = (
     removed,
     keptUpdates: removed
       .flatMap(({ parts }) => parts)
-      .filter((part) => part._tag === "ProcessEnded")
-      .filter(({ startedAt }) => startedAt < since),
+      .filter(isUpdatePart)
+      .filter((update) => update._tag === "PullRequestMerged" || update.startedAt < since),
     turns: { kept: turnIds.slice(0, firstTurn), removed: turnIds.slice(firstTurn) },
   });
 };

@@ -1,4 +1,4 @@
-import type { ChatMessage } from "@starlight/contracts";
+import { type ChatMessage, isUpdatePart } from "@starlight/contracts";
 import type { AgentContent } from "./ports.ts";
 import { starlightUpdate } from "./starlight-update.ts";
 
@@ -15,7 +15,7 @@ export const INTERRUPTED = starlightUpdate(
 );
 
 const isAnswer = ({ role, parts }: ChatMessage) =>
-  role === "assistant" && parts.some(({ _tag }) => _tag !== "ProcessEnded" && _tag !== "Interrupted");
+  role === "assistant" && parts.some((part) => !isUpdatePart(part) && part._tag !== "Interrupted");
 
 export const unansweredPrompts = (messages: ReadonlyArray<ChatMessage>) =>
   messages.slice(messages.findLastIndex(isAnswer) + 1).filter(({ role }) => role === "user");

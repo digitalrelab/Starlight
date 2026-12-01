@@ -33,6 +33,7 @@ import {
   type CliId,
   type DeviceCode,
   type Listing,
+  type MergeRequest,
   type ModelChoice,
   type Project,
   type ProjectIcon,
@@ -67,6 +68,8 @@ export interface EntryBatch {
 export interface MoveRequest extends EntryBatch {
   readonly into: EntryRef;
 }
+
+export type MergeChoice = Omit<MergeRequest, "chatId" | "number">;
 
 export type FilterRequest = Omit<FilterQuery, "cursor" | "limit">;
 
@@ -550,6 +553,24 @@ const createMutations = (
       mutationFn: ({ id, secrets }: { readonly id: string; readonly secrets: ReadonlyArray<string> }) =>
         client.chats.provideSecrets(chatId, id, secrets),
       gcTime: 0,
+    }),
+
+  mergePullRequest: (projectId: string, chatId: string, number: number) =>
+    mutationOptions({
+      mutationKey: ["mergePullRequest", chatId, number],
+      mutationFn: (choice: MergeChoice) => client.pullRequests.merge(chatId, { ...choice, number }),
+      onSuccess: async () => {
+        const { queryKey } = queries.pullRequests(projectId);
+        await queryClient.cancelQueries({ queryKey });
+        queryClient.setQueryData(queryKey, (pullRequests) =>
+          pullRequests?.map((each) =>
+            each.chatId === chatId && each.number === number
+              ? { ...each, state: "merged" as const, notice: null, checking: false, merge: null }
+              : each,
+          ),
+        );
+      },
+      onSettled: () => void queryClient.invalidateQueries({ queryKey: pullRequestsKey }),
     }),
 
   stopProcess: (chatId: string) =>
