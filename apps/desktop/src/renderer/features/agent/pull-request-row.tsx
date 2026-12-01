@@ -1,5 +1,5 @@
 import { type Chat, shortBranchName } from "@starlight/client";
-import { cn, Icon, rowStyle, useLingeringPopup } from "@starlight/ui";
+import { cn, Icon, rowStyle, Tooltip, useLingeringPopup } from "@starlight/ui";
 import { useMutation } from "@tanstack/react-query";
 import { useRef } from "react";
 import { MergeButton, MergeQueueLink } from "#renderer/features/pull-requests/merge-button.tsx";
@@ -29,26 +29,28 @@ export const PullRequestRow = ({ chat, pullRequest, className }: Props) => {
 
   return (
     <div className="relative">
-      <a
-        ref={link}
-        href={url}
-        target="_blank"
-        rel="noreferrer"
-        title={[branch, problem].filter(Boolean).join("\n")}
-        className={cn(
-          rowStyle(),
-          "focus-visible:ring-inset focus-ring highlighted:bg-neutral-subtle-hovered",
-          (shown || queued) && "pr-17",
-          className,
-        )}
-      >
-        <Icon icon={look.icon} className={look.color} role="img" aria-label={look.iconLabel} />
-        <span className="min-w-0 flex-1 truncate">{shortBranchName(branch)}</span>
-        {problem ? (
-          <span role="img" aria-label={problem} className="size-1.5 shrink-0 rounded-full bg-danger-bold" />
-        ) : null}
-        <span className="shrink-0 text-sm text-subtle tabular-nums">#{number}</span>
-      </a>
+      <Tooltip label={[branch, problem].filter(Boolean).join("\n")} side="left">
+        <a
+          ref={link}
+          href={url}
+          target="_blank"
+          rel="noreferrer"
+          aria-description={branch}
+          className={cn(
+            rowStyle(),
+            "focus-visible:ring-inset focus-ring highlighted:bg-neutral-subtle-hovered",
+            (shown || queued) && "pr-17",
+            className,
+          )}
+        >
+          <Icon icon={look.icon} className={look.color} role="img" aria-label={look.iconLabel} />
+          <span className="min-w-0 flex-1 truncate">{shortBranchName(branch)}</span>
+          {problem ? (
+            <span role="img" aria-label={problem} className="size-1.5 shrink-0 rounded-full bg-danger-bold" />
+          ) : null}
+          <span className="shrink-0 text-sm text-subtle tabular-nums">#{number}</span>
+        </a>
+      </Tooltip>
       {shown ? (
         <MergeButton pullRequest={pullRequest} methods={methods} popup={popup} row={link} onMerge={merge} />
       ) : null}

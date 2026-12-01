@@ -7,7 +7,7 @@ import {
   type StoredImage,
 } from "@starlight/client";
 import type { RenderLink } from "@starlight/markdown";
-import { cn, Skeleton } from "@starlight/ui";
+import { cn, Skeleton, Tooltip } from "@starlight/ui";
 import type { ReactNode } from "react";
 import { KindIcon } from "#renderer/features/files/kind-icon.tsx";
 import { reveal } from "#renderer/lib/reveal.ts";
@@ -24,29 +24,39 @@ interface ImageProps {
   readonly onOpen: (imageId: FileId) => void;
 }
 
+const TILE =
+  "relative inline-block overflow-hidden rounded-md border border-default bg-surface-sunken select-none";
+
 const usePreview = (chatId: string, { file, preview = file }: StoredImage) => useChatImage(chatId, preview);
 
 const SentImage = ({ chatId, image, index, cell, onOpen }: ImageProps) => {
   const { url, dimensions, unavailable, onError } = usePreview(chatId, image);
   const size = dimensions ?? FRAME;
+  const style = cell ?? fitToFrame(size);
+  const number = cell ? <ImageNumber index={index} /> : null;
+  if (unavailable) {
+    return (
+      <Tooltip label={IMAGE_UNAVAILABLE}>
+        <span role="img" aria-label={IMAGE_UNAVAILABLE} className={TILE} style={style}>
+          <span className="absolute inset-0 grid place-items-center text-subtle">
+            <KindIcon kind="image" size={16} />
+          </span>
+          {number}
+        </span>
+      </Tooltip>
+    );
+  }
   return (
     <button
       type="button"
-      aria-label={unavailable ? IMAGE_UNAVAILABLE : `Open ${imageLabel(index)}`}
-      title={unavailable ? IMAGE_UNAVAILABLE : undefined}
-      disabled={!url || unavailable}
+      aria-label={`Open ${imageLabel(index)}`}
+      disabled={!url}
       onClick={() => onOpen(image.file)}
-      className="group/image relative overflow-hidden rounded-md border border-default bg-surface-sunken select-none focus-ring enabled:cursor-zoom-in"
-      style={cell ?? fitToFrame(size)}
+      className={cn(TILE, "group/image focus-ring enabled:cursor-zoom-in")}
+      style={style}
     >
-      {unavailable ? (
-        <span className="absolute inset-0 grid place-items-center text-subtle">
-          <KindIcon kind="image" size={16} />
-        </span>
-      ) : (
-        <Skeleton className="absolute inset-0 rounded-none group-has-data-loaded/image:hidden" />
-      )}
-      {url && !unavailable ? (
+      <Skeleton className="absolute inset-0 rounded-none group-has-data-loaded/image:hidden" />
+      {url ? (
         <img
           src={url}
           alt=""
@@ -59,7 +69,7 @@ const SentImage = ({ chatId, image, index, cell, onOpen }: ImageProps) => {
           )}
         />
       ) : null}
-      {cell ? <ImageNumber index={index} /> : null}
+      {number}
     </button>
   );
 };
