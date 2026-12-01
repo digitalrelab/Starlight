@@ -1,5 +1,5 @@
 import { ArrowUpRight01Icon } from "@hugeicons-pro/core-stroke-rounded";
-import type { MergeChoice } from "@starlight/client";
+import type { MergeChoice, MergeMethod } from "@starlight/client";
 import { Button, buttonStyle, Icon, PopoverContent, Skeleton, Tooltip } from "@starlight/ui";
 import { useQuery } from "@tanstack/react-query";
 import { useId, useRef, useState } from "react";
@@ -23,10 +23,12 @@ interface ContentProps extends Props {
 
 const Content = ({ titleId, pullRequest, onMerge }: ContentProps) => {
   const [reviewed] = useState(pullRequest);
+  const [picked, setPicked] = useState<MergeMethod | null>(null);
   const { chatId, number, title, url } = reviewed;
   const { notice, merge: route } = pullRequest;
   const { queries } = useStarlight();
   const { data: details, error, isPending, refetch } = useQuery(queries.pullRequestDetails(chatId, reviewed));
+  const { target, head } = details ?? reviewed;
   const note = mergeNote(pullRequest);
 
   return (
@@ -77,7 +79,13 @@ const Content = ({ titleId, pullRequest, onMerge }: ContentProps) => {
         </a>
       ) : null}
       {route?._tag === "Direct" && !error ? (
-        <MergeControls methods={route.methods} reviewed={reviewed} details={details} onMerge={onMerge} />
+        <MergeControls
+          methods={route.methods}
+          picked={picked}
+          onPick={setPicked}
+          target={target}
+          onMerge={details && ((method) => onMerge({ number, target, head, method }))}
+        />
       ) : null}
     </>
   );

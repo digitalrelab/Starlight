@@ -1,7 +1,5 @@
-import type { MergeChoice, MergeMethod, PullRequestDetails } from "@starlight/client";
+import type { MergeMethod } from "@starlight/client";
 import { Button, Select, Tooltip } from "@starlight/ui";
-import { useState } from "react";
-import type { ShownPullRequest } from "./shown-pull-request.ts";
 
 const METHODS: Readonly<Record<MergeMethod, string>> = {
   squash: "Squash",
@@ -11,20 +9,20 @@ const METHODS: Readonly<Record<MergeMethod, string>> = {
 
 interface Props {
   readonly methods: readonly [MergeMethod, ...ReadonlyArray<MergeMethod>];
-  readonly reviewed: ShownPullRequest;
-  readonly details: PullRequestDetails | undefined;
-  readonly onMerge: (choice: MergeChoice) => void;
+  readonly picked: MergeMethod | null;
+  readonly onPick: (method: MergeMethod) => void;
+  readonly target: string;
+  readonly onMerge: ((method: MergeMethod) => void) | undefined;
 }
 
-export const MergeControls = ({ methods, reviewed, details, onMerge }: Props) => {
-  const [picked, setPicked] = useState<MergeMethod | null>(null);
+export const MergeControls = ({ methods, picked, onPick, target, onMerge }: Props) => {
   const method = picked && methods.includes(picked) ? picked : methods[0];
-  const label = `Merge into ${details?.target ?? reviewed.target}`;
+  const label = `Merge into ${target}`;
 
   return (
     <div className="flex items-center gap-2">
       {methods.length > 1 ? (
-        <Select.Root value={method} onValueChange={setPicked}>
+        <Select.Root value={method} onValueChange={onPick}>
           <Select.Trigger
             render={<Button aria-label="Merge method" className="-ml-2.5 shrink-0 text-subtle" />}
           >
@@ -42,12 +40,9 @@ export const MergeControls = ({ methods, reviewed, details, onMerge }: Props) =>
       <Tooltip label={label} onlyWhenCutOff>
         <Button
           intent="success"
-          disabled={!details}
+          disabled={!onMerge}
           className="ml-auto min-w-0"
-          onClick={() => {
-            if (details)
-              onMerge({ number: reviewed.number, target: details.target, head: details.head, method });
-          }}
+          onClick={() => onMerge?.(method)}
         >
           <span className="truncate">{label}</span>
         </Button>
