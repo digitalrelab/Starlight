@@ -9,9 +9,10 @@ import { ProjectAvatar } from "#renderer/features/projects/project-avatar.tsx";
 import { useCreateProject } from "#renderer/features/projects/use-create-project.ts";
 import { useStarlight } from "#renderer/lib/context.ts";
 import { useDwell } from "#renderer/lib/use-dwell.ts";
-import { useOtherProjectStatuses } from "./chat-status.ts";
+import { otherProjectStatuses } from "./chat-status.ts";
 import { findProjects } from "./find-projects.ts";
 import { StatusMark } from "./status-mark.tsx";
+import { useHeldChats } from "./use-held-chats.ts";
 
 const SEARCH = { placeholder: "Find a project…", empty: "No projects" };
 const SETTINGS_LABEL = "Project Settings";
@@ -25,8 +26,9 @@ interface ProjectItemsProps {
 const ProjectItems = ({ project, query, onChoose }: ProjectItemsProps & { readonly query: string }) => {
   const { queries } = useStarlight();
   const { data: projects } = useSuspenseQuery(queries.projects());
-  const statuses = useOtherProjectStatuses(project.id);
-  const { needingYou, others } = findProjects({ projects, statuses, currentId: project.id, query });
+  const { latest, held } = useHeldChats(true);
+  const statuses = otherProjectStatuses(latest, project.id);
+  const { needingYou, others } = findProjects({ projects, chats: held, currentId: project.id, query });
   if (needingYou.length + others.length === 0) return null;
 
   const itemOf = (candidate: Project) => {

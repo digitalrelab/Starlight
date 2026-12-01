@@ -7,8 +7,8 @@ import { ChatGlyph } from "#renderer/features/agent/chat-list/chat-glyph.tsx";
 import { compareUrgency, needsAttention } from "#renderer/features/agent/chat-status.ts";
 import { byRecentlyOpened } from "#renderer/features/agent/recent-chats.ts";
 import { STATUS_NOTICES } from "#renderer/features/agent/status-looks.ts";
+import type { HeldChats } from "#renderer/features/agent/use-held-chats.ts";
 import { chatLink } from "#renderer/features/navigation/chat-links.ts";
-import { useHeldChats } from "./use-held-chats.ts";
 
 const CHAT_ROWS = 5;
 const MIN_RECENT_ROWS = 2;
@@ -26,11 +26,10 @@ interface ChatItems {
   readonly overview: ReadonlyArray<CommandGroup>;
 }
 
-export const useChatItems = (projects: ReadonlyArray<Project>): ChatItems => {
+export const useChatItems = (projects: ReadonlyArray<Project>, { latest, held }: HeldChats): ChatItems => {
   const navigate = useNavigate();
   const { chatId: openId } = useParams({ strict: false });
   const [showsAll, setShowsAll] = useState(false);
-  const { latest, held } = useHeldChats();
 
   const projectNames = new Map(projects.map(({ id, name }) => [id, name]));
   const itemOf = (chat: ChatSummary): CommandItem => {

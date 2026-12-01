@@ -1,16 +1,17 @@
-import type { Project } from "@starlight/client";
+import type { ChatSummary, Project } from "@starlight/client";
 import { rankMatches } from "@starlight/ui";
 import { byRecentUse } from "#renderer/features/projects/project-memory.ts";
-import { compareUrgency, needsAttention, type ProjectStatuses } from "./chat-status.ts";
+import { compareUrgency, needsAttention, otherProjectStatuses } from "./chat-status.ts";
 
 interface Search {
   readonly projects: ReadonlyArray<Project>;
-  readonly statuses: ProjectStatuses;
+  readonly chats: ReadonlyArray<ChatSummary>;
   readonly currentId: string | undefined;
   readonly query: string;
 }
 
-export const findProjects = ({ projects, statuses, currentId, query }: Search) => {
+export const findProjects = ({ projects, chats, currentId, query }: Search) => {
+  const statuses = otherProjectStatuses(chats, currentId);
   const statusOf = ({ id }: Project) => statuses[id] ?? "idle";
   const needsYou = (project: Project) => needsAttention(statusOf(project));
   const listed = query === "" ? projects.filter(({ id }) => id !== currentId) : projects;

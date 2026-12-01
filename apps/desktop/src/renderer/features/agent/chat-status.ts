@@ -1,7 +1,7 @@
 import type { ChatStatus, ChatSummary } from "@starlight/client";
 import { useStore } from "@starlight/store";
 import { windowFocus } from "@starlight/ui";
-import { useMutation, useQuery, useSuspenseQuery } from "@tanstack/react-query";
+import { useMutation, useSuspenseQuery } from "@tanstack/react-query";
 import { useEffect } from "react";
 import { useStarlight } from "#renderer/lib/context.ts";
 
@@ -33,23 +33,24 @@ export const isUnseen = (status: ChatStatus | undefined) =>
 export const shownStatus = ({ status }: ChatSummary, viewed: boolean): ChatStatus =>
   viewed && isUnseen(status) ? "idle" : status;
 
-export type ProjectStatuses = Readonly<Record<string, ActiveStatus>>;
+export const otherProjectStatuses = (
+  chats: ReadonlyArray<ChatSummary>,
+  currentProjectId: string | undefined,
+) => {
+  const byProject: Record<string, ActiveStatus> = {};
+  for (const { projectId, status } of chats) {
+    if (projectId === currentProjectId) continue;
+    const urgent = mostUrgent([byProject[projectId], status]);
+    if (urgent) byProject[projectId] = urgent;
+  }
+  return byProject;
+};
 
-const NO_STATUSES: ProjectStatuses = {};
-
-export const useOtherProjectStatuses = (currentProjectId: string | undefined): ProjectStatuses => {
+export const useOtherProjectStatuses = (currentProjectId: string) => {
   const { queries } = useStarlight();
-  const { data: statuses = NO_STATUSES } = useQuery({
+  const { data: statuses } = useSuspenseQuery({
     ...queries.chats(),
-    select: (chats) => {
-      const byProject: Record<string, ActiveStatus> = {};
-      for (const { projectId, status } of chats) {
-        if (projectId === currentProjectId) continue;
-        const urgent = mostUrgent([byProject[projectId], status]);
-        if (urgent) byProject[projectId] = urgent;
-      }
-      return byProject;
-    },
+    select: (chats) => otherProjectStatuses(chats, currentProjectId),
   });
   return statuses;
 };

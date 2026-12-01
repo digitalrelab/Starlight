@@ -5,6 +5,7 @@ import { useQuery } from "@tanstack/react-query";
 import { useNavigate } from "@tanstack/react-router";
 import { useEffect, useEffectEvent } from "react";
 import { Channel } from "#shared/channels.ts";
+import { useHeldChats } from "#renderer/features/agent/use-held-chats.ts";
 import { newChatLink } from "#renderer/features/navigation/chat-links.ts";
 import { FOLDER } from "#renderer/features/browser/naming/blueprints.ts";
 import { byRecentCreation, type Creation, useCreations } from "#renderer/features/creation/use-creations.tsx";
@@ -65,9 +66,10 @@ const SearchPalette = ({ creations }: { readonly creations: ReadonlyArray<Creati
   const typed = useStore(commandPalette.query);
   const text = typed.trim();
   const projects = useQuery(queries.projects()).data ?? [];
-  const chats = useChatItems(projects);
+  const heldChats = useHeldChats(useStore(commandPalette.isOpen));
+  const chats = useChatItems(projects, heldChats);
   const favorites = useFavoriteItems(project ?? undefined, chats.items);
-  const projectItems = useProjectItems(projects, project?.id, text);
+  const projectItems = useProjectItems(projects, heldChats, project?.id, text);
   const entries = useEntryGroups(text, project?.id ?? null);
 
   const pages: ReadonlyArray<CommandItem> = [

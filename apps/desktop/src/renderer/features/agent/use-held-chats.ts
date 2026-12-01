@@ -1,15 +1,17 @@
 import type { ChatSummary } from "@starlight/client";
-import { useStore } from "@starlight/store";
 import { useQuery } from "@tanstack/react-query";
 import { useState } from "react";
-import { commandPalette } from "#renderer/features/navigation/command-palette.ts";
 import { useStarlight } from "#renderer/lib/context.ts";
 
 const NONE: ReadonlyArray<ChatSummary> = [];
 
-export const useHeldChats = () => {
+export interface HeldChats {
+  readonly latest: ReadonlyArray<ChatSummary>;
+  readonly held: ReadonlyArray<ChatSummary>;
+}
+
+export const useHeldChats = (open: boolean): HeldChats => {
   const { queries } = useStarlight();
-  const open = useStore(commandPalette.isOpen);
   const { data, isFetching } = useQuery(queries.chats());
   const [held, setHeld] = useState<ReadonlyArray<ChatSummary>>();
   const settled = isFetching ? undefined : data;
