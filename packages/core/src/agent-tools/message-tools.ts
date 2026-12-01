@@ -2,7 +2,7 @@ import type { ChatMessage } from "@starlight/contracts";
 import { Effect, Iterable, RegExp as Pattern, Schema } from "effect";
 import { collapseWhitespace } from "#collapse-whitespace.ts";
 import { findMessage, makeImageViewer } from "./message-lookup.ts";
-import { messageText, senderOf } from "./message-text.ts";
+import { excerptOf, messageText, senderOf } from "./message-text.ts";
 import { phrase, plain, Position, text, tool } from "./tool.ts";
 
 const SEARCH_LIMIT = 20;
@@ -12,8 +12,7 @@ const READ_LENGTH = 20_000;
 
 const excerptAround = (body: string, match: number) => {
   const start = Math.max(0, match - LENGTH_BEFORE_MATCH);
-  const end = start + EXCERPT_LENGTH;
-  return `${start > 0 ? "…" : ""}${body.slice(start, end).toWellFormed()}${end < body.length ? "…" : ""}`;
+  return excerptOf(body, start, start + EXCERPT_LENGTH);
 };
 
 const readFrom = (body: string, offset: number) => {

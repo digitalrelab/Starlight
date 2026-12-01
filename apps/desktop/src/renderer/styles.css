@@ -124,6 +124,9 @@
     @apply bg-surface-sunken text-default text-base antialiased select-none;
     overflow: hidden;
   }
+  :is(a, img):not([draggable="true"]) {
+    -webkit-user-drag: none;
+  }
 }
 
 @utility app-drag {

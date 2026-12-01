@@ -4,9 +4,9 @@ import { isUpdate, processUpdateText } from "#process-updates.ts";
 type ToolPart = Extract<MessagePart, { readonly _tag: "Tool" }>;
 type SubagentPart = Extract<MessagePart, { readonly _tag: "Subagent" }>;
 
-export const senderOf = (message: ChatMessage) => {
+export const senderOf = (message: ChatMessage, agent = "You") => {
   if (message.role === "user") return "User";
-  return isUpdate(message) ? "Starlight" : "You";
+  return isUpdate(message) ? "Starlight" : agent;
 };
 
 const titleOf = ({ title, edits = [] }: ToolPart) => {
@@ -22,6 +22,9 @@ const subagentText = ({ title, status, report }: SubagentPart) => {
 
 const subagentTitles = (parts: ReadonlyArray<MessagePart>) =>
   new Map(parts.flatMap((part) => (part._tag === "Subagent" ? [[part.id, part.title] as const] : [])));
+
+export const excerptOf = (body: string, start: number, end: number) =>
+  `${start > 0 ? "…" : ""}${body.slice(start, end).toWellFormed()}${end < body.length ? "…" : ""}`;
 
 export const messageText = (parts: ReadonlyArray<MessagePart>) => {
   const titles = subagentTitles(parts);
