@@ -116,7 +116,7 @@ export const IndexerLive = Layer.effectDiscard(
 
     const rootsOf = Effect.fnUntraced(function* (all: ReadonlyArray<Project>, ignores: IgnoreMatcher) {
       const covers = coverage(ignores);
-      const roots = yield* resolve(all.flatMap(({ mounts }) => mounts.map(({ root }) => root)));
+      const roots = yield* resolve(all.map(({ folder }) => folder.ref));
       const candidates = [...roots.values()];
       return new Map(
         [...roots].filter(([, root]) => !candidates.some((other) => other !== root && covers(other, root))),

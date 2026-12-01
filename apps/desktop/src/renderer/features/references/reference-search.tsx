@@ -30,9 +30,9 @@ const candidatesOf = (match: ReferenceMatch): ReadonlyArray<EntryCandidate> => {
   switch (match._tag) {
     case "Entry":
       return [match];
-    case "Mount": {
-      const { mount, projectName, relativePath } = match;
-      const entry = { ref: mount.root, name: mount.name, kind: "directory" as const };
+    case "ProjectFolder": {
+      const { folder, projectName, relativePath } = match;
+      const entry = { ...folder, kind: "directory" as const };
       return [{ entry, folders: [projectName], token: null, relativePath }];
     }
     case "Chat":

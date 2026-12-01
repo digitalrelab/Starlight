@@ -125,17 +125,17 @@ export const makeFileTools = Effect.gen(function* () {
   return [
     tool(
       "list_folder",
-      "List the files and folders in one of the project's folders.",
+      "List the files and folders in a folder in the project.",
       Schema.Struct({
         link: Schema.optionalKey(
           Schema.String.annotate({
-            description: "A link to a folder. Leave it out to list the project's folders.",
+            description: "A link to a folder. Leave it out to get a link to the project's folder.",
           }),
         ),
       }),
       ({ workingProjectId }, { link }) =>
         link === undefined
-          ? Effect.succeed(phrase("List", "the project’s folders"))
+          ? Effect.succeed(phrase("Get", "the project’s folder"))
           : Effect.map(linked(workingProjectId, link, "a folder"), (folder) => phrase("List", folder)),
       ({ workingProjectId }, { link }) =>
         Effect.gen(function* () {

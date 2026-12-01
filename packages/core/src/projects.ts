@@ -5,27 +5,29 @@ import {
   type Entry,
   type EntryLocation,
   type EntryError,
+  entryKey,
   type EntryRef,
   type FileError,
-  type Mount,
-  mountNameOf,
-  type MountError,
+  FolderInUse,
   NotADirectory,
   NotAFile,
   OutsideProject,
   PathNotFound,
   type Project,
+  type ProjectFolder,
+  type ProjectFolderError,
   type ProjectIcon,
   type ProjectId,
   ProjectNotFound,
   type SourceId,
   SourceUnavailable,
 } from "@starlight/contracts";
-import { Context, Effect, Layer, Option, PubSub, Stream } from "effect";
+import { Context, Effect, Layer, Option, PubSub, Semaphore, Stream } from "effect";
 import {
   AuditLog,
   CurrentActor,
   FavoriteStore,
+  NotesFolderStore,
   type ProjectEntry,
   type ProjectEntryMove,
   ProjectStore,
@@ -39,22 +41,13 @@ import {
 export const contains = (driver: SourceDriver, outer: EntryRef, inner: EntryRef) =>
   outer.source === inner.source && driver.contains(outer.id, inner.id);
 
-const mountOf = (project: Project, driver: SourceDriver, ref: EntryRef) =>
-  project.mounts.find(({ root }) => contains(driver, root, ref));
+export const ownerOf = (projects: ReadonlyArray<Project>, driver: SourceDriver, ref: EntryRef) =>
+  projects.find(({ folder }) => contains(driver, folder.ref, ref));
 
-export const ownerOf = (projects: ReadonlyArray<Project>, driver: SourceDriver, ref: EntryRef) => {
-  for (const project of projects) {
-    const mount = mountOf(project, driver, ref);
-    if (mount) return { project, mount };
-  }
-  return undefined;
-};
-
-export const pathIn = (project: Project, driver: SourceDriver, ref: EntryRef) => {
-  const mount = mountOf(project, driver, ref);
-  if (!mount) return null;
-  const below = driver.relative(mount.root.id, ref.id);
-  return below === "." ? mount.name : `${mount.name}/${below}`;
+export const pathIn = ({ folder }: Project, driver: SourceDriver, ref: EntryRef) => {
+  if (!contains(driver, folder.ref, ref)) return null;
+  const below = driver.relative(folder.ref.id, ref.id);
+  return below === "." ? folder.name : `${folder.name}/${below}`;
 };
 
 export const followMove =
@@ -62,7 +55,7 @@ export const followMove =
   ({ projectId, ref }: ProjectEntry): ReadonlyArray<ProjectEntryMove> => {
     const moved = { source: to.source, id: driver.resolve(to.id, driver.relative(from.id, ref.id)) };
     const project = projects.find(({ id }) => id === projectId);
-    return project && mountOf(project, driver, moved) ? [{ projectId, ref, to: moved }] : [];
+    return project && contains(driver, project.folder.ref, moved) ? [{ projectId, ref, to: moved }] : [];
   };
 
 export const locationIn = (
@@ -84,16 +77,10 @@ export const trailTo = (
 ];
 
 export const trailAbove = (
-  { project, mount }: { readonly project: Project; readonly mount: Mount },
+  { name, folder: { ref } }: Project,
   driver: SourceDriver,
   { source, id }: EntryRef,
-) =>
-  id === mount.root.id
-    ? []
-    : trailTo({ ref: mount.root, name: mountNameOf(project, mount) }, driver, {
-        source,
-        id: driver.parent(id),
-      });
+) => (id === ref.id ? [] : trailTo({ ref, name }, driver, { source, id: driver.parent(id) }));
 
 export const statIfExists = (driver: SourceDriver, ref: EntryRef) =>
   driver.stat(ref.id).pipe(
@@ -103,21 +90,19 @@ export const statIfExists = (driver: SourceDriver, ref: EntryRef) =>
     ),
   );
 
-const uniqueName = (name: string, mounts: ReadonlyArray<Mount>) => {
-  const taken = new Set(mounts.map((mount) => mount.name));
-  let candidate = name;
-  for (let copy = 2; taken.has(candidate); copy += 1) candidate = `${name} ${copy}`;
-  return candidate;
-};
+const uses =
+  (folder: EntryRef) =>
+  ({ folder: { ref } }: Project) =>
+    entryKey(ref) === entryKey(folder);
 
 export interface LocatedDirectory {
-  readonly mount: Mount;
+  readonly project: Project;
   readonly driver: SourceDriver;
   readonly directory: EntryRef;
 }
 
-export interface MountedEntry {
-  readonly mount: Mount;
+export interface ResolvedEntry {
+  readonly project: Project;
   readonly driver: SourceDriver;
   readonly ref: EntryRef;
   readonly entry: SourceEntry;
@@ -126,10 +111,9 @@ export interface MountedEntry {
 export class Projects extends Context.Service<
   Projects,
   {
-    readonly create: (root: EntryRef) => Effect.Effect<Project, MountError, CurrentActor>;
+    readonly create: (folder: EntryRef) => Effect.Effect<Project, ProjectFolderError, CurrentActor>;
     readonly createCopy: (
       project: Project,
-      mount: Mount,
       worktree: Worktree,
     ) => Effect.Effect<ProjectCopy, never, CurrentActor>;
     readonly removeCopy: (copy: ProjectCopy) => Effect.Effect<void, never, CurrentActor>;
@@ -142,14 +126,10 @@ export class Projects extends Context.Service<
       icon: ProjectIcon,
     ) => Effect.Effect<Project, ProjectNotFound, CurrentActor>;
     readonly remove: (id: ProjectId) => Effect.Effect<void, ProjectNotFound, CurrentActor>;
-    readonly addMount: (
+    readonly changeFolder: (
       id: ProjectId,
-      root: EntryRef,
-    ) => Effect.Effect<Project, ProjectNotFound | MountError, CurrentActor>;
-    readonly removeMount: (
-      id: ProjectId,
-      root: EntryRef,
-    ) => Effect.Effect<Project, ProjectNotFound, CurrentActor>;
+      folder: EntryRef,
+    ) => Effect.Effect<Project, ProjectNotFound | ProjectFolderError, CurrentActor>;
     readonly get: (id: ProjectId) => Effect.Effect<Project, ProjectNotFound>;
     readonly watch: (id: ProjectId) => Stream.Stream<Project, ProjectNotFound>;
     readonly watchAll: Stream.Stream<ReadonlyArray<Project>>;
@@ -159,8 +139,8 @@ export class Projects extends Context.Service<
       id: ProjectId,
       directory: EntryRef,
     ) => Effect.Effect<LocatedDirectory, DirectoryError>;
-    readonly locateEntry: (id: ProjectId, entry: EntryRef) => Effect.Effect<MountedEntry, EntryError>;
-    readonly locateFile: (id: ProjectId, file: EntryRef) => Effect.Effect<MountedEntry, FileError>;
+    readonly locateEntry: (id: ProjectId, entry: EntryRef) => Effect.Effect<ResolvedEntry, EntryError>;
+    readonly locateFile: (id: ProjectId, file: EntryRef) => Effect.Effect<ResolvedEntry, FileError>;
     readonly resolvePath: (
       id: ProjectId,
       path: string,
@@ -173,8 +153,10 @@ export class Projects extends Context.Service<
       const drivers = yield* SourceDrivers;
       const store = yield* ProjectStore;
       const favorites = yield* FavoriteStore;
+      const notesFolders = yield* NotesFolderStore;
       const audit = yield* AuditLog;
       const changes = yield* PubSub.unbounded<ProjectId>();
+      const assigning = yield* Semaphore.make(1);
 
       const all = Effect.zipWith(store.list, store.copies, (listed, copies) => [...listed, ...copies]);
 
@@ -193,12 +175,29 @@ export class Projects extends Context.Service<
         return found ? Effect.succeed(found) : Effect.fail(new SourceUnavailable({ source }));
       };
 
-      const prepareMount = Effect.fn("Projects.prepareMount")(function* (root: EntryRef) {
-        const driver = yield* driverFor(root.source);
-        const id = yield* driver.canonicalize(root.id);
+      const resolveFolder = Effect.fn("Projects.resolveFolder")(function* (requested: EntryRef) {
+        const { source } = requested;
+        const driver = yield* driverFor(source);
+        const id = yield* driver.canonicalize(requested.id);
         const entry = yield* driver.stat(id);
-        if (entry.kind !== "directory") return yield* new NotADirectory({ entry: root });
-        return { root: { source: root.source, id }, name: entry.name } satisfies Mount;
+        if (entry.kind !== "directory") return yield* new NotADirectory({ entry: requested });
+        return { driver, folder: { ref: { source, id }, name: entry.name } satisfies ProjectFolder };
+      });
+
+      const ensureUnused = Effect.fnUntraced(function* (folder: EntryRef) {
+        const user = (yield* all).find(uses(folder));
+        if (user) return yield* new FolderInUse({ folder, projectName: user.name });
+      });
+
+      const movesTo = Effect.fnUntraced(function* (project: Project, driver: SourceDriver, folder: EntryRef) {
+        const { id, folder: previous } = project;
+        const favorited = (yield* favorites.list(id)).flatMap((favorite) =>
+          favorite._tag === "Entry" ? [favorite.ref] : [],
+        );
+        const moved = { ...project, folder: { ...previous, ref: folder } };
+        return [...favorited, ...Option.toArray(yield* notesFolders.find(id))]
+          .filter((ref) => !contains(driver, folder, ref))
+          .flatMap((ref) => followMove([moved], driver, previous.ref, folder)({ projectId: id, ref }));
       });
 
       const recordChange = Effect.fn("Projects.recordChange")(function* (
@@ -231,14 +230,14 @@ export class Projects extends Context.Service<
         );
 
       const missing = Effect.fn("Projects.missing")(function* (
-        mount: Mount,
+        { folder }: Project,
         driver: SourceDriver,
         requested: EntryRef,
       ) {
         const ancestors = [
-          mount.root,
+          folder.ref,
           ...driver
-            .trail(mount.root.id, requested.id)
+            .trail(folder.ref.id, requested.id)
             .map(({ id }) => ({ source: requested.source, id }))
             .slice(0, -1),
         ].reverse();
@@ -249,33 +248,29 @@ export class Projects extends Context.Service<
       const locateEntry = Effect.fn("Projects.locateEntry")(function* (id: ProjectId, requested: EntryRef) {
         const project = yield* get(id);
         const driver = yield* driverFor(requested.source);
-        if (!mountOf(project, driver, requested)) return yield* new OutsideProject({ entry: requested });
+        const folder = project.folder.ref;
+        if (!contains(driver, folder, requested)) return yield* new OutsideProject({ entry: requested });
         const ref = { source: requested.source, id: yield* driver.canonicalize(requested.id) };
-        const mount = mountOf(project, driver, ref);
-        if (!mount) return yield* new OutsideProject({ entry: requested });
-        return { mount, driver, ref, entry: yield* driver.stat(ref.id) };
-      });
-
-      const uncoveredWithout = Effect.fnUntraced(function* (project: Project, root: EntryRef) {
-        const mounts = project.mounts.filter(
-          (mount) => mount.root.source !== root.source || mount.root.id !== root.id,
-        );
-        return (yield* favorites.list(project.id)).flatMap((favorite) => {
-          if (favorite._tag === "Chat") return [];
-          const driver = drivers.get(favorite.ref.source);
-          return driver && mountOf({ ...project, mounts }, driver, favorite.ref) ? [] : [favorite.ref];
-        });
+        if (!contains(driver, folder, ref)) return yield* new OutsideProject({ entry: requested });
+        return { project, driver, ref, entry: yield* driver.stat(ref.id) };
       });
 
       return Projects.of({
-        create: Effect.fn("Projects.create")(function* (root) {
-          const mount = yield* prepareMount(root);
-          const project = yield* store.create({ name: mount.name, mounts: [mount] });
-          yield* recordChange(project.id, "CreateProject", { root: mount.root });
-          return project;
+        create: Effect.fn("Projects.create")(function* (requested) {
+          const { folder } = yield* resolveFolder(requested);
+          return yield* assigning.withPermit(
+            Effect.gen(function* () {
+              const existing = (yield* store.list).find(uses(folder.ref));
+              if (existing) return existing;
+              yield* ensureUnused(folder.ref);
+              const project = yield* store.create({ name: folder.name, folder });
+              yield* recordChange(project.id, "CreateProject", { folder: folder.ref });
+              return project;
+            }),
+          );
         }),
-        createCopy: Effect.fn("Projects.createCopy")(function* (project, mount, worktree) {
-          const copy = yield* store.createCopy({ name: project.name, mount: mount.name }, worktree);
+        createCopy: Effect.fn("Projects.createCopy")(function* (project, worktree) {
+          const copy = yield* store.createCopy(project, worktree);
           yield* recordChange(copy.projectId, "CreateProjectCopy", worktree);
           return copy;
         }),
@@ -303,19 +298,18 @@ export class Projects extends Context.Service<
           yield* store.remove(id);
           yield* recordChange(id, "DeleteProject").pipe(Effect.ignoreCause({ log: true }));
         }),
-        addMount: Effect.fn("Projects.addMount")(function* (id, root) {
-          const project = yield* get(id);
-          const prepared = yield* prepareMount(root);
-          const mount = { ...prepared, name: uniqueName(prepared.name, project.mounts) };
-          yield* store.addMount(id, mount);
-          yield* recordChange(id, "AddMount", { root: mount.root });
-          return yield* get(id);
-        }),
-        removeMount: Effect.fn("Projects.removeMount")(function* (id, root) {
-          const project = yield* get(id);
-          yield* store.removeMount(id, root, yield* uncoveredWithout(project, root));
-          yield* recordChange(id, "RemoveMount", { root });
-          return yield* get(id);
+        changeFolder: Effect.fn("Projects.changeFolder")(function* (id, requested) {
+          const { driver, folder } = yield* resolveFolder(requested);
+          return yield* assigning.withPermit(
+            Effect.gen(function* () {
+              const project = yield* get(id);
+              if (uses(folder.ref)(project)) return project;
+              yield* ensureUnused(folder.ref);
+              yield* store.changeFolder(id, folder.ref, yield* movesTo(project, driver, folder.ref));
+              yield* recordChange(id, "ChangeProjectFolder", { from: project.folder.ref, to: folder.ref });
+              return yield* get(id);
+            }),
+          );
         }),
         get,
         watch: (id) => observe(get(id), (changed) => changed === id),
@@ -325,15 +319,14 @@ export class Projects extends Context.Service<
         locateDirectory: Effect.fn("Projects.locateDirectory")(function* (id, requested) {
           const project = yield* get(id);
           const driver = yield* driverFor(requested.source);
-          const lexicalMount = mountOf(project, driver, requested);
-          if (!lexicalMount) return yield* new OutsideProject({ entry: requested });
+          const folder = project.folder.ref;
+          if (!contains(driver, folder, requested)) return yield* new OutsideProject({ entry: requested });
           const entry = yield* statIfExists(driver, requested);
           if (Option.isNone(entry) || entry.value.kind !== "directory")
-            return yield* missing(lexicalMount, driver, requested);
+            return yield* missing(project, driver, requested);
           const directory = { source: requested.source, id: yield* driver.canonicalize(requested.id) };
-          const mount = mountOf(project, driver, directory);
-          if (!mount) return yield* new OutsideProject({ entry: requested });
-          return { mount, driver, directory };
+          if (!contains(driver, folder, directory)) return yield* new OutsideProject({ entry: requested });
+          return { project, driver, directory };
         }),
         locateEntry,
         locateFile: Effect.fn("Projects.locateFile")(function* (id, requested) {
@@ -342,14 +335,14 @@ export class Projects extends Context.Service<
           return located;
         }),
         resolvePath: Effect.fn("Projects.resolvePath")(function* (id, path) {
-          const project = yield* get(id);
+          const { folder } = yield* get(id);
+          const { source, id: root } = folder.ref;
           const [name, ...rest] = path.split("/").filter((segment) => segment !== "" && segment !== ".");
-          const mount = project.mounts.find((candidate) => candidate.name === name);
-          if (!mount) return yield* new PathNotFound({ path });
-          const driver = yield* driverFor(mount.root.source);
-          const resolved = driver.resolve(mount.root.id, rest.join("/"));
-          if (!driver.contains(mount.root.id, resolved)) return yield* new PathNotFound({ path });
-          return { source: mount.root.source, id: resolved };
+          if (name !== folder.name) return yield* new PathNotFound({ path });
+          const driver = yield* driverFor(source);
+          const resolved = driver.resolve(root, rest.join("/"));
+          if (!driver.contains(root, resolved)) return yield* new PathNotFound({ path });
+          return { source, id: resolved };
         }),
         pathsIn: (id) =>
           Effect.map(get(id), (project) => (ref) => {

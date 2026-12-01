@@ -1,4 +1,4 @@
-import { type Crumb, type EntryRef, hasOneFolder, type Project } from "@starlight/client";
+import type { Crumb, EntryRef, Project } from "@starlight/client";
 
 export interface Place {
   readonly directory: EntryRef | null;
@@ -15,7 +15,5 @@ export const pathOf = (project: Project, trail: ReadonlyArray<Crumb>): ReadonlyA
     name: crumb.name,
     trail: trail.slice(0, depth + 1),
   }));
-  return folders.length > 0 && hasOneFolder(project)
-    ? folders
-    : [{ directory: null, name: project.name, trail: [] }, ...folders];
+  return folders.length > 0 ? folders : [{ directory: null, name: project.name, trail: [] }];
 };

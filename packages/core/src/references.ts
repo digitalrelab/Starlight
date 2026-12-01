@@ -12,7 +12,7 @@ import type {
   SourceId,
   SourceUnavailable,
 } from "@starlight/contracts";
-import { Array as Arr, Context, Effect, Equal, Layer, Option } from "effect";
+import { Context, Effect, Layer, Option } from "effect";
 import { toEntry } from "./entry.ts";
 import { EntryIndex } from "./entry-index.ts";
 import {
@@ -35,8 +35,11 @@ const FILES: Condition = { _tag: "Not", condition: FOLDERS };
 
 const NO_PATHS: (ref: EntryRef) => string | null = () => null;
 
-const mountsOf = ({ name, mounts }: Project) =>
-  mounts.map((mount) => ({ _tag: "Mount" as const, mount, projectName: name }));
+const folderOf = ({ name, folder }: Project) => ({
+  _tag: "ProjectFolder" as const,
+  folder,
+  projectName: name,
+});
 
 export class References extends Context.Service<
   References,
@@ -83,9 +86,7 @@ export class References extends Context.Service<
 
       const searchPlaces = (text: string, preferred: ProjectId | null, includeHidden: boolean) =>
         text === ""
-          ? Effect.map(projects.list, (all) =>
-              Arr.dedupeWith(all.flatMap(mountsOf), (a, b) => Equal.equals(a.mount.root, b.mount.root)),
-            )
+          ? Effect.map(projects.list, (all) => all.map(folderOf))
           : Effect.map(
               Effect.all([
                 entrySearch.search({ text, where: FOLDERS, includeHidden, limit: FOLDER_LIMIT }, preferred),
@@ -119,7 +120,9 @@ export class References extends Context.Service<
           return [
             ...places.map((place): ReferenceMatch => ({
               ...place,
-              relativePath: relativePathTo(place._tag === "Mount" ? place.mount.root : place.entry.ref),
+              relativePath: relativePathTo(
+                place._tag === "ProjectFolder" ? place.folder.ref : place.entry.ref,
+              ),
             })),
             ...found.map((chat): ReferenceMatch => ({ _tag: "Chat", id: chat.id, title: chat.title })),
           ];
@@ -134,7 +137,7 @@ export class References extends Context.Service<
           const entry = toEntry(ref.source, found, fileId);
           return {
             entry,
-            location: owner ? locationIn(owner.project, driver, entry) : null,
+            location: owner ? locationIn(owner, driver, entry) : null,
             browsable: owner !== undefined && copy === undefined,
             token: fileId ? tokens.issue(ref, { ...found, fileId }) : null,
             trail: owner ? trailAbove(owner, driver, ref) : [],

@@ -18,7 +18,7 @@ import { Catalog } from "./catalog.ts";
 import { probedFormats, processedFormats } from "./facts.ts";
 import { makeKeyedLimit } from "./keyed-limit.ts";
 import { AuditLog, CurrentActor, FileTokens, Renditions, type SourceEntry, versionOf } from "./ports.ts";
-import { type MountedEntry, Projects } from "./projects.ts";
+import { Projects, type ResolvedEntry } from "./projects.ts";
 
 interface FileIdentity {
   readonly source: SourceId;
@@ -55,12 +55,12 @@ export class Files extends Context.Service<
       const renditions = yield* Renditions;
       const exclusively = yield* makeKeyedLimit<FileIdentity>(1);
 
-      const oneAtATime = <A, E, R>({ ref, entry }: MountedEntry, use: Effect.Effect<A, E, R>) =>
+      const oneAtATime = <A, E, R>({ ref, entry }: ResolvedEntry, use: Effect.Effect<A, E, R>) =>
         exclusively({ source: ref.source, key: entry.key }, use);
 
-      const bind = Effect.fnUntraced(function* ({ mount, driver, ref: file, entry }: MountedEntry) {
+      const bind = Effect.fnUntraced(function* ({ project, driver, ref: file, entry }: ResolvedEntry) {
         const folder = { source: file.source, id: driver.parent(file.id) };
-        const [identified] = yield* index.bind({ mount, driver, directory: folder }, [entry]);
+        const [identified] = yield* index.bind({ project, driver, directory: folder }, [entry]);
         if (!identified) return yield* Effect.die(new Error(`No identity bound for ${file.id}`));
         return { driver, file, entry: identified };
       });
