@@ -84,6 +84,7 @@ export class ChatFiles extends Context.Service<
         source: Effect.fn("ChatFiles.source")(function* (chatId, file) {
           const { ref, driver, entry } = yield* locate(chatId, file);
           return {
+            fileId: file,
             token: tokens.issue(ref, { ...entry, fileId: file }),
             version: versionOf(entry),
             dimensions: Option.getOrNull(yield* driver.extractors.dimensions.extract(entry)),

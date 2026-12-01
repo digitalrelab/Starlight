@@ -76,6 +76,7 @@ export class Files extends Context.Service<
           const { driver, file, entry } = yield* identify(projectId, requested);
           const dimensions = yield* catalog.entry("dimensions", driver, entry);
           return {
+            fileId: entry.fileId,
             token: tokens.issue(file, entry),
             version: versionOf(entry),
             dimensions: Option.getOrNull(dimensions),
