@@ -5,13 +5,14 @@ import { useMutation } from "@tanstack/react-query";
 import { useStarlight } from "#renderer/lib/context.ts";
 import { chatDraft } from "./chat-drafts.ts";
 import { deleteDraftImages } from "./draft-images.ts";
+import { EditActions } from "./edit-actions.tsx";
 import { MessageActions } from "./message-actions.tsx";
-import { type CopiedMessage, useCopyToDraft } from "./use-copy-to-draft.ts";
+import { type DraftContent, useCopyToDraft } from "./use-copy-to-draft.ts";
 
 interface ActionsProps {
   readonly chatId: string;
   readonly message: Pick<ChatMessage, "id" | "parts">;
-  readonly onEdit: (copied: CopiedMessage) => void;
+  readonly onEdit: (content: DraftContent) => void;
 }
 
 export const QueuedMessageActions = ({ chatId, message, onEdit }: ActionsProps) => {
@@ -37,18 +38,19 @@ export const QueuedMessageActions = ({ chatId, message, onEdit }: ActionsProps) 
   const disabled = send.isPending || remove.isPending || edit.isPending;
 
   return (
-    <MessageActions
-      disabled={disabled}
-      deleteLabel="Delete"
-      onEdit={() => edit.mutate(messageId)}
-      onDelete={() => remove.mutate(messageId)}
-    >
+    <MessageActions>
       <IconButton
         size="sm"
         icon={ArrowUp02Icon}
         label="Send now"
         disabled={disabled}
         onClick={() => send.mutate(messageId)}
+      />
+      <EditActions
+        disabled={disabled}
+        deleteLabel="Delete"
+        onEdit={() => edit.mutate(messageId)}
+        onDelete={() => remove.mutate(messageId)}
       />
     </MessageActions>
   );

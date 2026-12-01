@@ -72,10 +72,13 @@ const restore = async () => {
 
 const restored = restore();
 
-const ensureAllowed = (files: ReadonlyArray<Blob>, count: number) => {
+const ensureRoom = ({ images }: DraftImageList, count: number) => {
+  if (images.get().length + count > MAX_PROMPT_IMAGES) throw new Error(TOO_MANY);
+};
+
+const ensureAllowed = (files: ReadonlyArray<Blob>) => {
   if (files.some(({ type }) => !isChatImageType(type))) throw new UnsupportedChatImage();
   if (!files.every(isWithinImageLimit)) throw new Error(IMAGE_TOO_LARGE);
-  if (count + files.length > MAX_PROMPT_IMAGES) throw new Error(TOO_MANY);
 };
 
 const failUnreadable = () => {
@@ -102,7 +105,8 @@ const copyOf = async (file: Blob, draftId: string): Promise<SavedImage> => {
 };
 
 export const saveDraftImages = async (draft: DraftImageList, files: ReadonlyArray<Blob>) => {
-  ensureAllowed(files, draft.images.get().length);
+  ensureAllowed(files);
+  ensureRoom(draft, files.length);
   await restored;
   const added = await mapConcurrently(files, COPY_CONCURRENCY, (file) => copyOf(file, draft.id));
   await saved.put(added);
@@ -110,9 +114,19 @@ export const saveDraftImages = async (draft: DraftImageList, files: ReadonlyArra
   return added.map(({ id }) => id);
 };
 
+export const loadDraftImages = async (
+  draft: DraftImageList,
+  loads: ReadonlyArray<() => Promise<Blob>>,
+): Promise<ReadonlyArray<string>> => {
+  if (loads.length === 0) return [];
+  ensureRoom(draft, loads.length);
+  const files = await mapConcurrently(loads, COPY_CONCURRENCY, (load) => load().catch(failUnreadable));
+  return saveDraftImages(draft, files);
+};
+
 const lastAddition = defineFamily(() => createStore<Promise<unknown> | null>(null));
 
-export const queueImageAddition = <Result>({ id }: DraftImageList, add: () => Promise<Result>) => {
+export const queueAddition = <Result>({ id }: DraftImageList, add: () => Promise<Result>) => {
   const last = lastAddition(id);
   const addition = Promise.resolve(last.get())
     .then(add, add)
@@ -123,7 +137,7 @@ export const queueImageAddition = <Result>({ id }: DraftImageList, add: () => Pr
   return addition;
 };
 
-export const useIsAddingImages = ({ id }: DraftImageList) =>
+export const useIsAdding = ({ id }: DraftImageList) =>
   useStore(lastAddition(id), (addition) => addition !== null);
 
 export const deleteDraftImages = (ids: ReadonlyArray<string>) => {

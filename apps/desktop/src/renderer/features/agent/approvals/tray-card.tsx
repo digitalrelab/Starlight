@@ -1,6 +1,8 @@
 import { cn, Icon, type IconProps, ScrollArea } from "@starlight/ui";
 import type { ReactNode } from "react";
 import { formatNumber } from "#renderer/lib/format.ts";
+import { AskedBy } from "./asked-by.tsx";
+import type { RequestProps } from "./card-props.ts";
 
 const ICON_SIZE = 18;
 
@@ -20,21 +22,21 @@ const Root = ({ aside, actions, children }: RootProps) => (
   </section>
 );
 
-interface HeaderProps {
+interface HeaderProps extends RequestProps {
   readonly icon: IconProps["icon"];
   readonly tile: string;
   readonly title: string;
   readonly description?: string;
-  readonly others: number;
 }
 
-const Header = ({ icon, tile, title, description, others }: HeaderProps) => (
-  <header className={cn("flex shrink-0 gap-3", description ? "items-start" : "items-center")}>
+const Header = ({ icon, tile, title, description, requesterId, others }: HeaderProps) => (
+  <header className="flex shrink-0 items-center gap-3 has-[p]:items-start">
     <span className={cn("flex size-8 shrink-0 items-center justify-center rounded-md", tile)}>
       <Icon icon={icon} size={ICON_SIZE} />
     </span>
     <div className="flex min-w-0 flex-1 flex-col">
       <h2>{title}</h2>
+      <AskedBy id={requesterId} />
       {description ? (
         <p className="line-clamp-3 wrap-anywhere text-subtle select-text">{description}</p>
       ) : null}

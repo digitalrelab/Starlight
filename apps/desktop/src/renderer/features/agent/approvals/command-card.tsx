@@ -7,7 +7,7 @@ import { CommandBlock } from "./command-block.tsx";
 import { TrayCard } from "./tray-card.tsx";
 import { useAnswerApproval } from "./use-answer-approval.ts";
 
-export const CommandCard = ({ chatId, id, action, others }: CardProps<"Command">) => {
+export const CommandCard = ({ chatId, id, action, request }: CardProps<"Command">) => {
   const { answer, answerOnClick, isPending } = useAnswerApproval(chatId, id);
   return (
     <TrayCard.Root
@@ -23,7 +23,7 @@ export const CommandCard = ({ chatId, id, action, others }: CardProps<"Command">
         icon={CommandLineIcon}
         tile="bg-neutral text-default"
         title="Run this command?"
-        others={others}
+        {...request}
       />
       <TrayCard.Body>
         <CommandBlock directory={action.directory}>{revealLines(action.command)}</CommandBlock>

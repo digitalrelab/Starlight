@@ -158,7 +158,7 @@ export const MessagePart = Schema.Union([
   }),
   Schema.TaggedStruct("Subagent", {
     ...subagent,
-    status: Schema.Literals(["running", ...SubagentOutcome.literals]),
+    status: Schema.Literals(["running", ...SubagentOutcome.literals, "interrupted"]),
     endedAt: Schema.optionalKey(Schema.Number),
     report: Schema.optionalKey(Schema.String),
   }),

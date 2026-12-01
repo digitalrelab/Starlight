@@ -27,7 +27,7 @@ const highlight = (command: string, names: ReadonlyArray<string>) =>
       ),
     );
 
-export const SecretCard = ({ chatId, id, action, others }: CardProps<"SecretCommand">) => {
+export const SecretCard = ({ chatId, id, action, request }: CardProps<"SecretCommand">) => {
   const { command, directory, reason, secrets } = action;
   const { mutations } = useStarlight();
   const provide = useMutation({
@@ -67,7 +67,7 @@ export const SecretCard = ({ chatId, id, action, others }: CardProps<"SecretComm
           tile="bg-(--text-color-accent-yellow)/12 text-accent-yellow"
           title={`The agent is asking for ${single ? "a secret" : formatCount(secrets.length, "secret")}`}
           description={`“${reveal(reason)}”`}
-          others={others}
+          {...request}
         />
         <SmoothHeight trigger={showsCommand}>
           <TrayCard.Body>

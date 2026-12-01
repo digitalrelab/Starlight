@@ -27,10 +27,13 @@ import { RetrySetupButton } from "#renderer/features/worktrees/retry-setup-butto
 import { keepMounted } from "#renderer/lib/keep-mounted.ts";
 import { ContinueFreshButton } from "./continue-fresh-button.tsx";
 import { ContinueReplyButton } from "./continue-reply-button.tsx";
+import { CopyMessageButton } from "./copy-message-button.tsx";
+import { EditActions } from "./edit-actions.tsx";
 import { EditedFiles } from "./edited-files.tsx";
 import { generatedImages } from "./generated-image.tsx";
 import { mediaEmbeds } from "./media-embed.tsx";
 import { MessageActions } from "./message-actions.tsx";
+import { hasContent } from "./message-content.ts";
 import { Message } from "./message.tsx";
 import { pageCards } from "./pages/page-card.tsx";
 import { ProcessEnded } from "./processes/process-ended.tsx";
@@ -38,7 +41,7 @@ import { QueuedMessageActions, QueuePaused } from "./queued-message.tsx";
 import { SelectionBar } from "./selection-bar.tsx";
 import { sentImageLinks, SentImages } from "./sent-image.tsx";
 import { SteerStatus } from "./steer-status.tsx";
-import type { CopiedMessage } from "./use-copy-to-draft.ts";
+import type { DraftContent } from "./use-copy-to-draft.ts";
 import { DELETE_FROM_HERE } from "./use-delete-from-here.tsx";
 import { useSelectedRows } from "./use-selected-rows.ts";
 import { TranscriptToggle } from "./use-transcript-panel.ts";
@@ -75,7 +78,7 @@ interface RowProps {
   readonly continuesFresh: boolean;
   readonly interrupted: boolean;
   readonly onOpen: (item: ChatItem) => void;
-  readonly onEditQueued: (copied: CopiedMessage) => void;
+  readonly onEditQueued: (content: DraftContent) => void;
   readonly onStartEdit: ((message: ChatMessage) => void) | undefined;
   readonly onDeleteFrom: (message: ChatMessage) => void;
 }
@@ -119,17 +122,23 @@ const Row = memo(
           pending={pending}
           queued={queued}
           actions={
-            steering || steered ? (
-              <SteerStatus received={steered} />
-            ) : queued ? (
+            queued && !steering ? (
               <QueuedMessageActions chatId={chatId} message={message} onEdit={onEditQueued} />
-            ) : turnStart ? (
-              <MessageActions
-                disabled={actionsDisabled}
-                deleteLabel={DELETE_FROM_HERE}
-                onEdit={onStartEdit && (() => onStartEdit(turnStart))}
-                onDelete={() => onDeleteFrom(turnStart)}
-              />
+            ) : pending || hasContent(message.parts) ? (
+              <div className="relative flex">
+                {steering || steered ? <SteerStatus received={steered} /> : null}
+                <MessageActions>
+                  {queued || pending ? null : <CopyMessageButton chatId={chatId} message={message} />}
+                  {turnStart ? (
+                    <EditActions
+                      disabled={actionsDisabled}
+                      deleteLabel={DELETE_FROM_HERE}
+                      onEdit={onStartEdit && (() => onStartEdit(turnStart))}
+                      onDelete={() => onDeleteFrom(turnStart)}
+                    />
+                  ) : null}
+                </MessageActions>
+              </div>
             ) : null
           }
           images={sent.images.length > 0 ? <SentImages {...sent} /> : null}
@@ -185,10 +194,11 @@ interface Props {
   readonly insetClassName: string;
   readonly footer: ReactNode;
   readonly onOpen: (item: ChatItem) => void;
-  readonly onEditQueued: (copied: CopiedMessage) => void;
+  readonly onEditQueued: (content: DraftContent) => void;
   readonly onStartEdit: ((message: ChatMessage) => void) | undefined;
   readonly onDeleteFrom: (message: ChatMessage) => void;
   readonly onQuote: ((markdown: string) => void) | undefined;
+  readonly onViewportChange: (viewport: Element | null) => void;
   readonly ref: Ref<TranscriptHandle>;
 }
 
@@ -209,6 +219,7 @@ export const Transcript = ({
   onStartEdit,
   onDeleteFrom,
   onQuote,
+  onViewportChange,
   ref,
 }: Props) => {
   const viewport = useRef<HTMLDivElement>(null);
@@ -264,6 +275,7 @@ export const Transcript = ({
     [virtualizer],
   );
   useEffect(() => virtualizer.scrollToEnd(), [virtualizer]);
+  useEffect(() => onViewportChange(viewport.current), [onViewportChange]);
 
   const followsQueue = useRef(false);
   useLayoutEffect(() => {
