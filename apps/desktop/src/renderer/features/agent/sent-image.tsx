@@ -33,7 +33,7 @@ const SentImage = ({ chatId, image, index, cell, onOpen }: ImageProps) => {
   const { url, dimensions, unavailable, onError } = usePreview(chatId, image);
   const size = dimensions ?? FRAME;
   const style = cell ?? fitToFrame(size);
-  const number = cell ? <ImageNumber index={index} /> : null;
+  const imageNumber = cell ? <ImageNumber index={index} /> : null;
   if (unavailable) {
     return (
       <Tooltip label={IMAGE_UNAVAILABLE}>
@@ -41,7 +41,7 @@ const SentImage = ({ chatId, image, index, cell, onOpen }: ImageProps) => {
           <span className="absolute inset-0 grid place-items-center text-subtle">
             <KindIcon kind="image" size={16} />
           </span>
-          {number}
+          {imageNumber}
         </span>
       </Tooltip>
     );
@@ -69,7 +69,7 @@ const SentImage = ({ chatId, image, index, cell, onOpen }: ImageProps) => {
           )}
         />
       ) : null}
-      {number}
+      {imageNumber}
     </button>
   );
 };
