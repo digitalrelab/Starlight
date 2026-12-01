@@ -208,11 +208,11 @@ export class Worktrees extends Context.Service<
                 start,
                 base,
               };
-              const copy = yield* projects
+              const copyId = yield* projects
                 .createCopy(project, worktree, chatId)
                 .pipe(Effect.onError(() => removeFolder(worktree, true)));
-              yield* onCreated(copy.projectId);
-              return copy.projectId;
+              yield* onCreated(copyId);
+              return copyId;
             }, Effect.uninterruptible);
 
             return yield* isRemoteBase(base)

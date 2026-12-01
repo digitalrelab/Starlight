@@ -522,7 +522,7 @@ export class ProjectStore extends Context.Service<
   ProjectStore,
   {
     readonly create: (project: Omit<Project, "createdAt">) => Effect.Effect<Project>;
-    readonly createCopy: (project: Project, worktree: Worktree, chatId: ChatId) => Effect.Effect<ProjectCopy>;
+    readonly createCopy: (project: Project, worktree: Worktree, chatId: ChatId) => Effect.Effect<ProjectId>;
     readonly findCopy: (id: ProjectId) => Effect.Effect<Option.Option<ProjectCopy>>;
     readonly setBranch: (copy: ProjectId, branch: string) => Effect.Effect<void>;
     readonly rename: (id: ProjectId, name: string) => Effect.Effect<void>;

@@ -135,7 +135,7 @@ export const SqliteProjectStoreLive = Layer.effect(ProjectStore)(
               `;
               if (linked.length === 0)
                 return yield* Effect.fail(new Error("This chat was deleted or already has a copy."));
-              return { projectId, ...worktree };
+              return projectId;
             }),
           )
           .pipe(Effect.orDie);

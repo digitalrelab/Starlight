@@ -121,7 +121,7 @@ export class Projects extends Context.Service<
       project: Project,
       worktree: Worktree,
       chatId: ChatId,
-    ) => Effect.Effect<ProjectCopy, never, CurrentActor>;
+    ) => Effect.Effect<ProjectId, never, CurrentActor>;
     readonly removeCopy: (copy: ProjectCopy) => Effect.Effect<void, never, CurrentActor>;
     readonly list: Effect.Effect<ReadonlyArray<Project>>;
     readonly copies: Effect.Effect<ReadonlyArray<Project>>;
@@ -291,11 +291,9 @@ export class Projects extends Context.Service<
           );
         }),
         createCopy: Effect.fn("Projects.createCopy")(function* (project, worktree, chatId) {
-          const copy = yield* store.createCopy(project, worktree, chatId);
-          yield* recordChange(copy.projectId, "CreateProjectCopy", worktree).pipe(
-            Effect.ignoreCause({ log: true }),
-          );
-          return copy;
+          const id = yield* store.createCopy(project, worktree, chatId);
+          yield* recordChange(id, "CreateProjectCopy", worktree).pipe(Effect.ignoreCause({ log: true }));
+          return id;
         }),
         removeCopy: Effect.fn("Projects.removeCopy")(function* ({ projectId }) {
           yield* store.remove(projectId);
