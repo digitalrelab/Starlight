@@ -1,6 +1,6 @@
 import type { Placement } from "@starlight/editor";
 
-export const belowLine: Placement = (state, at, text) => {
+export const belowLine: Placement = (state, { to: at }, text) => {
   const { doc } = state;
   const line = doc.lineAt(at);
   const isBlank = line.text.trim() === "";
