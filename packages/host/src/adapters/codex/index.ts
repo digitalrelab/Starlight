@@ -95,6 +95,12 @@ const startCompaction = ({ server }: Connection, threadId: string) => {
   return promise.finally(unsubscribe);
 };
 
+const reportTo = (queue: Queue.Queue<AgentTurnEvent, AgentTurnFailed | Cause.Done>) => ({
+  offer: (event: AgentTurnEvent) => Queue.offerUnsafe(queue, event),
+  fail: (message: string, contextFull = false) =>
+    Queue.failCauseUnsafe(queue, Cause.fail(new AgentTurnFailed({ message, contextFull }))),
+});
+
 const stopAll = async (
   { server }: Connection,
   threadId: string,
@@ -282,9 +288,7 @@ export const makeCodexDriver = (workingDirectory: string): AgentProviderDriver =
           let openingId: string | undefined;
 
           const isWaiting = () => status === "waiting";
-          const offer = (event: AgentTurnEvent) => Queue.offerUnsafe(queue, event);
-          const fail = (message: string, contextFull = false) =>
-            Queue.failCauseUnsafe(queue, Cause.fail(new AgentTurnFailed({ message, contextFull })));
+          const { offer, fail } = reportTo(queue);
 
           const startTurn = (input: ReadonlyArray<AgentContent>, messageId?: string) => {
             status = "working";
@@ -488,14 +492,10 @@ export const makeCodexDriver = (workingDirectory: string): AgentProviderDriver =
         Effect.gen(function* () {
           const { connection, threadId } = yield* openSession(input);
           const { server, endedTurns } = connection;
-          const onContext = trackContext(input.context, (event) => Queue.offerUnsafe(queue, event));
+          const { offer, fail } = reportTo(queue);
+          const onContext = trackContext(input.context, offer);
           let compacted = false;
           let ended = false;
-
-          const fail = (message: string, contextFull = false) => {
-            ended = true;
-            Queue.failCauseUnsafe(queue, Cause.fail(new AgentTurnFailed({ message, contextFull })));
-          };
 
           const onNotification = (notification: Notification) => {
             const { method, params } = notification;
@@ -509,12 +509,13 @@ export const makeCodexDriver = (workingDirectory: string): AgentProviderDriver =
                 return;
               case "error":
                 if (params.willRetry) return;
+                ended = true;
                 return fail(params.error.message, hasOverflowed(params.error));
               case "turn/completed": {
                 const { error } = params.turn;
-                if (!compacted) return fail(error?.message ?? NOT_COMPACTED, hasOverflowed(error));
                 ended = true;
-                return Queue.endUnsafe(queue);
+                if (compacted) return Queue.endUnsafe(queue);
+                return fail(error?.message ?? NOT_COMPACTED, hasOverflowed(error));
               }
               case "fault":
                 return fail(params.message);

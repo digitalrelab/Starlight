@@ -747,7 +747,7 @@ export class Chats extends Context.Service<
           );
 
       const respond = (
-        { chat, session, context: savedContext }: PreparedChat,
+        { chat, session, context }: PreparedChat,
         run: RunTurn,
         turnId: string,
         messages: ReadonlyArray<PromptMessage>,
@@ -799,16 +799,7 @@ export class Chats extends Context.Service<
           const nextSteer = Effect.flatMap(Queue.take(steers), (message) =>
             Effect.map(contentOf(id, [message]), (content) => ({ id: message.id, content })),
           );
-          yield* run({
-            turnId,
-            prompt,
-            session,
-            context: savedContext,
-            model,
-            toolkit,
-            workspace,
-            nextSteer,
-          }).pipe(
+          yield* run({ turnId, prompt, session, context, model, toolkit, workspace, nextSteer }).pipe(
             Stream.tap((event) =>
               Effect.sync(() => {
                 if (event._tag === "MessageReceived") received.add(event.id);
@@ -818,18 +809,18 @@ export class Chats extends Context.Service<
             Stream.runForEach((events) =>
               Effect.gen(function* () {
                 const changes: Array<DraftChange> = [];
-                let context: ContextSize | null | undefined;
+                let newContext: ContextSize | null | undefined;
                 for (const event of events) {
                   const now = yield* Clock.currentTimeMillis;
                   if (event._tag === "SessionOpened") {
                     yield* store.saveSession(id, event.session);
                     if (drafts.get(id)?.parts.some(isStartingFresh)) {
                       yield* changeDraft(id, [{ _tag: "FreshContext", status: "done" }]);
-                      context = null;
+                      newContext = null;
                     }
                   } else if (event._tag === "ContextMeasured") {
                     const { _tag, ...size } = event;
-                    context = { ...size, measuredAt: now };
+                    newContext = { ...size, measuredAt: now };
                   } else if (event._tag === "ToolRunning") {
                     turnClocks.get(id)?.beginTool(event.id);
                   } else if (event._tag === "ImageGenerated") {
@@ -839,13 +830,13 @@ export class Chats extends Context.Service<
                     yield* changeDraft(id, changes.splice(0));
                     yield* receive(id, event.id);
                   } else {
-                    if (event._tag === "Compaction" && event.status === "done") context = null;
+                    if (event._tag === "Compaction" && event.status === "done") newContext = null;
                     const change = yield* changeOf(event, now, toolkit, titleOf, keepEdits);
                     if (change) appendChange(changes, change);
                   }
                 }
                 yield* changeDraft(id, changes);
-                if (context !== undefined) yield* setContext(id, context);
+                if (newContext !== undefined) yield* setContext(id, newContext);
               }),
             ),
           );
