@@ -1,4 +1,4 @@
-import { type ChatStatus, type ChatSummary, isMidReply } from "@starlight/client";
+import type { ChatStatus, ChatSummary } from "@starlight/client";
 import { useSuspenseQuery } from "@tanstack/react-query";
 import { useStarlight } from "#renderer/lib/context.ts";
 
@@ -9,8 +9,6 @@ export type AttentionStatus = Exclude<ActiveStatus, "replying">;
 type ChatState = Pick<ChatSummary, "status" | "unread">;
 
 export const NEEDS_YOU = "Needs You";
-
-export const canMarkUnread = ({ status, unread }: ChatState) => !isMidReply(status) && !unread;
 
 export const waitingFirst = (a: ChatStatus, b: ChatStatus) =>
   Number(b === "waiting") - Number(a === "waiting");

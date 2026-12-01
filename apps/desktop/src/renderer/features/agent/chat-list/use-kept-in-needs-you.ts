@@ -7,7 +7,7 @@ const keptFor = (open: ChatListItem | undefined, keptId: string | undefined) => 
   return open.unread || open.id === keptId ? open.id : undefined;
 };
 
-export const useKeptUnread = (
+export const useKeptInNeedsYou = (
   items: ReadonlyArray<ChatListItem>,
   openId: string | undefined,
 ): ReadonlyArray<ChatListItem> => {

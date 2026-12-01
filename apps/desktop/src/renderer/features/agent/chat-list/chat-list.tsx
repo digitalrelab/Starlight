@@ -6,7 +6,7 @@ import { type KeyboardEvent, memo, useEffect, useLayoutEffect, useState } from "
 import type { DraftChat } from "#renderer/features/agent/chat-drafts.ts";
 import { NEEDS_YOU } from "#renderer/features/agent/chat-status.ts";
 import { useConfirmDeleteChats } from "#renderer/features/agent/delete-chats.tsx";
-import { MarkAllReadMenuItem } from "#renderer/features/agent/mark-unread.tsx";
+import { MarkAllReadMenuItem } from "#renderer/features/agent/read-menu-items.tsx";
 import { useOpenChatOrDraftId } from "#renderer/features/agent/use-open-chat-or-draft-id.ts";
 import { formatAge, MINUTE_MS } from "#renderer/lib/format.ts";
 import { isDeleteKey } from "#renderer/lib/list-keys.ts";
@@ -19,7 +19,7 @@ import type { ChatListItem } from "./chat-items.ts";
 import { DraftChatItem } from "./draft-chat-item.tsx";
 import { type RowActions, type RowSelectionOptions, useRowSelection } from "./row-selection.tsx";
 import { useHeldOrder } from "./use-held-order.ts";
-import { useKeptUnread } from "./use-kept-unread.ts";
+import { useKeptInNeedsYou } from "./use-kept-in-needs-you.ts";
 import { VisibleRows } from "./visible-rows.tsx";
 
 const ROW_HEIGHT = 32;
@@ -72,7 +72,7 @@ export const ChatList = ({ viewport, items: latest, repositoryName }: Props) => 
   const now = useNow(MINUTE_MS);
   const confirmDeleteChats = useConfirmDeleteChats();
   const openId = useOpenChatOrDraftId();
-  const { items, release, onPointerOver } = useHeldOrder(useKeptUnread(latest, openId), selection);
+  const { items, release, onPointerOver } = useHeldOrder(useKeptInNeedsYou(latest, openId), selection);
   const groups = groupChats(items);
   const ids = groups.flatMap(({ members }) => members.map(({ id }) => id));
   useLayoutEffect(() => selection.setItems(ids), [selection, ids]);

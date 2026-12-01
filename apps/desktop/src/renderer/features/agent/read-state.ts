@@ -1,4 +1,3 @@
-import type { ChatSummary } from "@starlight/client";
 import { createStore, useStore } from "@starlight/store";
 import { windowFocus } from "@starlight/ui";
 import { useMutation, useSuspenseQuery } from "@tanstack/react-query";
@@ -6,16 +5,16 @@ import { useEffect } from "react";
 import { useStarlight } from "#renderer/lib/context.ts";
 
 interface ChatUpdate {
-  readonly id: string;
-  readonly updatedAt: ChatSummary["updatedAt"] | null;
+  readonly chatId: string;
+  readonly updatedAt: number;
 }
 
-const leftUnread = createStore<ChatUpdate | null>(null);
+const keptUnread = createStore<ChatUpdate | null>(null);
 
-export const leaveUnread = (update: ChatUpdate) => leftUnread.set(update);
+export const keepUnread = (update: ChatUpdate) => keptUnread.set(update);
 
-export const useIsLeftUnread = ({ id, updatedAt }: ChatUpdate) =>
-  useStore(leftUnread, (left) => left?.id === id && left.updatedAt === updatedAt);
+export const useIsKeptUnread = (chatId: string, updatedAt: number | null) =>
+  useStore(keptUnread, (kept) => kept?.chatId === chatId && kept.updatedAt === updatedAt);
 
 export const useMarkRead = (chatId: string) => {
   const { queries, mutations } = useStarlight();
@@ -25,15 +24,15 @@ export const useMarkRead = (chatId: string) => {
     ...queries.chats(),
     select: (chats) => chats.find(({ id, unread }) => id === chatId && unread)?.updatedAt ?? null,
   });
-  const isLeftUnread = useIsLeftUnread({ id: chatId, updatedAt: unreadAt });
+  const isKeptUnread = useIsKeptUnread(chatId, unreadAt);
 
   useEffect(() => {
-    if (focused && unreadAt !== null && !isLeftUnread) markRead([chatId]);
-  }, [focused, unreadAt, isLeftUnread, markRead, chatId]);
+    if (focused && unreadAt !== null && !isKeptUnread) markRead([chatId]);
+  }, [focused, unreadAt, isKeptUnread, markRead, chatId]);
 
   useEffect(
     () => () => {
-      if (leftUnread.get()?.id === chatId) leftUnread.set(null);
+      if (keptUnread.get()?.chatId === chatId) keptUnread.set(null);
     },
     [chatId],
   );

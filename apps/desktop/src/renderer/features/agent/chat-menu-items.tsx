@@ -4,7 +4,7 @@ import { Menu } from "@starlight/ui";
 import { FavoriteMenuItem } from "#renderer/features/favorites/favorite-controls.tsx";
 import { ShowCopyMenuItem } from "#renderer/features/worktrees/show-copy-controls.tsx";
 import { useConfirmDeleteChats } from "./delete-chats.tsx";
-import { MarkUnreadMenuItem } from "./mark-unread.tsx";
+import { MarkUnreadMenuItem } from "./read-menu-items.tsx";
 import { useMostUrgentPullRequest } from "./use-chat-pull-requests.ts";
 
 interface Props {

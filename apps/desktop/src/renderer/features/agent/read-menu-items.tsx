@@ -1,10 +1,10 @@
 import { InboxUnreadIcon, TickDouble02Icon } from "@hugeicons-pro/core-stroke-rounded";
+import { isMidReply } from "@starlight/client";
 import { Menu, useSteady } from "@starlight/ui";
 import { useMutation, useSuspenseQuery } from "@tanstack/react-query";
 import { useParams } from "@tanstack/react-router";
 import { useStarlight } from "#renderer/lib/context.ts";
-import { canMarkUnread } from "./chat-status.ts";
-import { leaveUnread } from "./left-unread.ts";
+import { keepUnread } from "./read-state.ts";
 
 export const MarkUnreadMenuItem = ({ chatId }: { readonly chatId: string }) => {
   const { queries, mutations } = useStarlight();
@@ -15,15 +15,17 @@ export const MarkUnreadMenuItem = ({ chatId }: { readonly chatId: string }) => {
   const open = useParams({ strict: false, select: (params) => params.chatId === chatId });
   const { data } = useSuspenseQuery({
     ...queries.chats(),
-    select: (chats) => chats.find((chat) => chat.id === chatId && canMarkUnread(chat))?.updatedAt ?? null,
+    select: (chats) =>
+      chats.find(({ id, status, unread }) => id === chatId && !unread && !isMidReply(status))?.updatedAt ??
+      null,
   });
-  const readAt = useSteady(data);
+  const updatedAt = useSteady(data);
 
-  return readAt === null ? null : (
+  return updatedAt === null ? null : (
     <Menu.Item
       icon={InboxUnreadIcon}
       onClick={() => {
-        if (open) leaveUnread({ id: chatId, updatedAt: readAt });
+        if (open) keepUnread({ chatId, updatedAt });
         markUnread(chatId);
       }}
     >
@@ -34,7 +36,7 @@ export const MarkUnreadMenuItem = ({ chatId }: { readonly chatId: string }) => {
 
 interface AllProps {
   readonly chatIds: ReadonlyArray<string>;
-  readonly onMark: () => void;
+  readonly onMark: (chatIds: ReadonlyArray<string>) => void;
 }
 
 export const MarkAllReadMenuItem = ({ chatIds, onMark }: AllProps) => {
@@ -48,7 +50,7 @@ export const MarkAllReadMenuItem = ({ chatIds, onMark }: AllProps) => {
       icon={TickDouble02Icon}
       disabled={chatIds.length === 0}
       onClick={() => {
-        onMark();
+        onMark(chatIds);
         markRead(chatIds);
       }}
     >
