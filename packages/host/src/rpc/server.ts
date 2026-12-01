@@ -17,6 +17,7 @@ import {
   IgnoreRules,
   Links,
   MediaLibrary,
+  MessageExports,
   NotesFolders,
   Projects,
   PullRequests,
@@ -43,6 +44,7 @@ const HandlersLive = HostRpcs.toLayer(
     const chatTitles = yield* ChatTitles;
     const ignoreRules = yield* IgnoreRules;
     const links = yield* Links;
+    const messageExports = yield* MessageExports;
     const notesFolders = yield* NotesFolders;
     const references = yield* References;
     const entrySearch = yield* EntrySearch;
@@ -153,6 +155,8 @@ const HandlersLive = HostRpcs.toLayer(
       GetChatFile: ({ chatId, file }) => chatFiles.source(chatId, file),
       SaveChatImage: ({ chatId, image, directory }) => chatImages.saveTo(chatId, image, directory),
       SaveChatNote: ({ chatId, title, text }) => chatNotes.save(chatId, title, text),
+      ExportMessage: ({ chatId, messageId, projectId, directory }) =>
+        messageExports.exportTo(chatId, messageId, projectId, directory),
       GetChatEdits: ({ chatId, messageId, file }) => chats.edits(chatId, messageId, file),
       MarkChatRead: ({ chatId }) => chats.markRead(chatId),
       WatchChats: () => chats.listChanges,

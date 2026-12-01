@@ -14,6 +14,7 @@ import {
   EntryId,
   type EntryIdentity,
   type EntryRef,
+  type EntryTarget,
   type Favorite,
   type FileId,
   type FileVersion,
@@ -38,7 +39,7 @@ import {
 } from "@starlight/contracts";
 import { Context, Effect, Layer, ManagedRuntime, Stream, Redacted } from "effect";
 import { RpcClient, type RpcClientError } from "effect/rpc";
-import type { EntryTarget, LinkBase, LinkedEntry } from "./refs.ts";
+import type { LinkBase, LinkedEntry } from "./refs.ts";
 import { layerScheduler } from "./scheduler.ts";
 import { layerMessagePort } from "./transport.ts";
 
@@ -328,6 +329,10 @@ export const createClient = (ports: PortSources) => {
         host((c) => c.SaveChatImage({ chatId: chat(chatId), image, directory })),
       saveNote: (chatId: string, title: string, text: string) =>
         host((c) => c.SaveChatNote({ chatId: chat(chatId), title, text })),
+      exportMessage: (chatId: string, messageId: string, projectId: string, directory: EntryRef) =>
+        host((c) =>
+          c.ExportMessage({ chatId: chat(chatId), messageId, projectId: id(projectId), directory }),
+        ),
       edits: (chatId: string, messageId: string, file: EntryRef) =>
         host((c) => c.GetChatEdits({ chatId: chat(chatId), messageId, file })),
       markRead: (chatId: string) => host((c) => c.MarkChatRead({ chatId: chat(chatId) })),
