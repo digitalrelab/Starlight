@@ -371,10 +371,13 @@ export const createClient = (ports: PortSources) => {
       showInFileManager: (entry: EntryRef) => shell((c) => c.ShowInFileManager({ entry })),
     },
     disk: {
-      usage: async () =>
-        diskUsageOf(
-          ...(await Promise.all([shell((c) => c.GetAppDataUsage()), host((c) => c.GetDatabaseUsage())])),
-        ),
+      usage: async () => {
+        const [files, database] = await Promise.all([
+          shell((c) => c.GetAppDataUsage()),
+          host((c) => c.GetDatabaseUsage()),
+        ]);
+        return diskUsageOf(files, database);
+      },
       clearRenditions: () => shell((c) => c.ClearRenditions()),
     },
     updates: {

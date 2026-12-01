@@ -5,6 +5,7 @@ import { ClaudeCodeProvider, CodexProvider, HostChannel, LocalSource } from "@st
 import {
   AgentProviderDrivers,
   CoreLive,
+  DatabaseMeter,
   IdGenerator,
   RepositoryDrivers,
   SourceDrivers,
@@ -94,6 +95,10 @@ const RepositoryDriversLive = Layer.effect(RepositoryDrivers)(
 
 const IdGeneratorLive = Layer.succeed(IdGenerator)({ next: Effect.sync(randomUUID) });
 
+const DatabaseLive = SqliteLive(databasePath);
+
+const DatabaseMeterLive = Layer.effect(DatabaseMeter)(DatabaseMeter).pipe(Layer.provide(DatabaseLive));
+
 const HostLive = CoreLive.pipe(
   Layer.provide(
     Layer.mergeAll(
@@ -104,6 +109,7 @@ const HostLive = CoreLive.pipe(
       ChatFileStoreLive(chatFilesDir),
       CommandRunnerLive,
       CommandShellLive,
+      DatabaseLive,
       FileTokensLive(fileKey),
       GitHubPullRequestsLive,
       LocalServersLive,
@@ -111,8 +117,9 @@ const HostLive = CoreLive.pipe(
       ProcessRunnerLive,
     ),
   ),
-  Layer.provideMerge(Layer.mergeAll(ClisLive, SqliteLive(databasePath))),
+  Layer.provideMerge(ClisLive),
   Layer.merge(GitLive),
+  Layer.merge(DatabaseMeterLive),
 );
 
 const serveChannel = ({ channel, port }: Connection) =>

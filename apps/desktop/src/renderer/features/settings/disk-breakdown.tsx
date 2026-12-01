@@ -19,11 +19,11 @@ const PARTS: ReadonlyArray<Part> = [
     description: "Made from your files, safe to clear",
     fill: "bg-series-1",
   },
-  { key: "chats", label: "Chats", description: "Messages, pictures and pages", fill: "bg-series-3" },
+  { key: "chats", label: "Chats", description: "Messages, images and pages", fill: "bg-series-3" },
   {
     key: "library",
     label: "Library",
-    description: "Your file index, projects and activity",
+    description: "Your projects, settings and file index",
     fill: "bg-series-2",
   },
   { key: "other", label: "Other", description: "Caches and app data", fill: "bg-series-other" },

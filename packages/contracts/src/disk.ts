@@ -10,6 +10,6 @@ export type AppDataUsage = typeof AppDataUsage.Type;
 
 export const DatabaseUsage = Schema.Struct({
   chats: Schema.Number,
-  library: Schema.Number,
+  used: Schema.Number,
 });
 export type DatabaseUsage = typeof DatabaseUsage.Type;
