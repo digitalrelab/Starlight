@@ -268,6 +268,8 @@ export const openSession = async (
     return value;
   };
 
+  const measureContext = () => answerTo(query.getContextUsage({ detail: "summary" }));
+
   const sendSteer = (message: AgentMessage) => {
     const uuid = randomUUID();
     unread.set(uuid, message);
@@ -285,9 +287,7 @@ export const openSession = async (
     if (choice.model !== model) {
       await query.setModel(choice.model);
       model = choice.model;
-      contextLimit = undefined;
     }
-    contextLimit ??= (await answerTo(query.getContextUsage({ detail: "summary" })))?.maxTokens;
     const level = choice.effort !== null && isEffort(choice.effort) ? choice.effort : null;
     if (level !== effort) {
       await query.applyFlagSettings({ effortLevel: level });
@@ -309,7 +309,7 @@ export const openSession = async (
       }
       if (message.type !== "result") continue;
       if (before === undefined) return problem ?? failureOf(message);
-      const usage = await answerTo(query.getContextUsage({ detail: "summary" }));
+      const usage = await measureContext();
       if (usage && usage.totalTokens < before) {
         yield { type: "compaction_measured", before, after: usage.totalTokens };
       }
@@ -360,6 +360,7 @@ export const openSession = async (
     ): AsyncGenerator<SessionMessage> {
       onToolRunning = announceRunning;
       await prepare(choice, toolkit, current);
+      contextLimit = (await measureContext())?.maxTokens;
       const request = [...prompt];
       let overflow: SDKResultMessage | undefined;
       let recovered = false;
