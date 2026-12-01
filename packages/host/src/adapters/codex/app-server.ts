@@ -1,6 +1,7 @@
 import { spawn } from "node:child_process";
 import { createInterface } from "node:readline";
 import { setTimeout } from "node:timers/promises";
+import { makeEnsureStopped } from "#adapters/agent.ts";
 import { makeStop } from "#adapters/stop-process.ts";
 import { parseVersion } from "#adapters/version.ts";
 import {
@@ -36,6 +37,7 @@ const subscribe =
 export const startAppServer = (executable: string) => {
   const child = spawn(executable, ["app-server"], { stdio: ["pipe", "pipe", "ignore"] });
   const stopChild = makeStop(child);
+  const ensureStopped = makeEnsureStopped("Codex", () => stopChild());
   const pending = new Map<number | string, PromiseWithResolvers<unknown>>();
   const listeners = new Set<(notification: Notification) => void>();
   const answerers = new Set<Answerer>();
@@ -51,8 +53,9 @@ export const startAppServer = (executable: string) => {
   };
 
   const stop = (error: Error) => {
+    if (!alive) return;
     alive = false;
-    void stopChild();
+    void ensureStopped().catch(() => {});
     for (const waiter of pending.values()) waiter.reject(error);
     pending.clear();
     notify(fault(error.message));
@@ -141,8 +144,9 @@ export const startAppServer = (executable: string) => {
     stopIfStuck: async (work: Promise<unknown>) => {
       const settled = Promise.allSettled([work]).then(() => false);
       const stuck = await Promise.race([settled, setTimeout(RESPONSE_TIMEOUT_MS, true)]);
-      if (stuck && alive) stop(new Error(UNRESPONSIVE));
+      if (stuck) stop(new Error(UNRESPONSIVE));
     },
+    ensureStopped,
     get alive() {
       return alive;
     },
