@@ -164,6 +164,7 @@ export const openSession = async (
 
   const permissions = Option.match(initial, {
     onNone: () => ({
+      env,
       cwd: workingDirectory,
       tools: SEARCH_TOOLS,
       allowedTools: [...ALLOWED_TOOLS, ...SEARCH_TOOLS],
@@ -201,7 +202,6 @@ export const openSession = async (
         return spawned;
       },
       pathToClaudeCodeExecutable: executable,
-      env,
       ...permissions,
       systemPrompt: systemPromptFor(initial, [
         ...commandInstructions,

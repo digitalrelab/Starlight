@@ -11,8 +11,7 @@ interface CommandPolicy {
   readonly close: () => Promise<void>;
 }
 
-const UNRESTRICTED: CommandPolicy = {
-  options: {},
+const UNRESTRICTED: Omit<CommandPolicy, "options"> = {
   instructions: [],
   sandboxedCommandOf: () => Option.none(),
   close: () => Promise.resolve(),
@@ -21,4 +20,5 @@ const UNRESTRICTED: CommandPolicy = {
 export const openCommandPolicy = async (
   workspace: AgentWorkspace,
   env: NodeJS.ProcessEnv,
-): Promise<CommandPolicy> => (workspace.unrestricted ? UNRESTRICTED : openSandbox(workspace, env));
+): Promise<CommandPolicy> =>
+  workspace.unrestricted ? { ...UNRESTRICTED, options: { env } } : openSandbox(workspace, env);

@@ -12,7 +12,7 @@ export const makeGenerate =
     Effect.tryPromise({
       try: async (signal) => {
         const executable = await requireExecutable();
-        const env = await Effect.runPromise(agentEnv, { signal });
+        const env = await Effect.runPromise(agentEnv);
         signal.throwIfAborted();
         const abortController = new AbortController();
         signal.addEventListener("abort", () => abortController.abort());

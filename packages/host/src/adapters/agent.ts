@@ -55,8 +55,9 @@ export const readStatus = ({
   Effect.gen(function* () {
     const executable = yield* findExecutable;
     if (Option.isNone(executable)) return { _tag: "NotInstalled" } as const;
+    const env = yield* agentEnv;
     const [version, signedIn] = yield* Effect.all(
-      [agentOutput(executable.value, ["--version"]), account(executable.value)],
+      [output(executable.value, ["--version"], env), account(executable.value)],
       { concurrency: "unbounded" },
     ).pipe(failIfUnresponsive(name));
     if (!signedIn) return { _tag: "SignedOut" } as const;
