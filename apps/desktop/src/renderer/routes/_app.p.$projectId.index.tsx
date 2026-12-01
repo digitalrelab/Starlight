@@ -24,7 +24,7 @@ import {
   toDirectorySearch,
 } from "#renderer/features/navigation/directory-search.ts";
 import { directoryLink } from "#renderer/features/navigation/entry-links.ts";
-import { useOpenedItem, useOpenItem } from "#renderer/features/navigation/use-opened.ts";
+import { useOpenedFile, useOpenItem } from "#renderer/features/navigation/use-opened.ts";
 import { folderNameOf } from "#renderer/features/navigation/folder-names.ts";
 import {
   filterRequest,
@@ -98,7 +98,7 @@ export const Route = createFileRoute("/_app/p/$projectId/")({
 function Browser() {
   const { projectId } = Route.useParams();
   const { directory, filter, sort: chosen } = Route.useLoaderDeps();
-  const opened = useOpenedItem();
+  const file = useOpenedFile();
   const openItem = useOpenItem();
   const navigate = Route.useNavigate();
   const router = useRouter();
@@ -170,7 +170,7 @@ function Browser() {
     directory,
     trail,
     name,
-    file: opened?._tag === "File" ? opened.ref : null,
+    file,
     initialSelection: revealed ?? null,
     layout,
     sort,

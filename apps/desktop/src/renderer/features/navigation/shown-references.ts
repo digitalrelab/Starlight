@@ -3,7 +3,7 @@ import { useQuery } from "@tanstack/react-query";
 import { useMatch, useParams } from "@tanstack/react-router";
 import { useStarlight } from "#renderer/lib/context.ts";
 import { toDirectory } from "./directory-search.ts";
-import { useOpenedItem } from "./use-opened.ts";
+import { useOpenedFile } from "./use-opened.ts";
 
 export const useBrowsedDirectory = () =>
   useMatch({
@@ -21,8 +21,7 @@ export const useShownReference = (): ShownReference | null => {
   const { queries } = useStarlight();
   const { projectId, chatId } = useParams({ strict: false });
   const directory = useBrowsedDirectory();
-  const opened = useOpenedItem();
-  const file = opened?._tag === "File" ? opened.ref : null;
+  const file = useOpenedFile();
   const { data: linked } = useQuery(queries.openedFile(file));
   if (file) {
     return linked?.location && linked.browsable

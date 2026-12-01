@@ -10,7 +10,7 @@ import {
 } from "@starlight/client";
 import { embedsIn } from "@starlight/markdown";
 import { useQueries } from "@tanstack/react-query";
-import type { FileItem, ImageItem } from "#renderer/features/navigation/opened-item.ts";
+import type { FileItem, ChatImageItem } from "#renderer/features/navigation/opened-item.ts";
 import { isPicture, mediaPresentationOf } from "#renderer/features/viewer/presentation.ts";
 import { useStarlight } from "#renderer/lib/context.ts";
 
@@ -21,9 +21,9 @@ interface LinkedPicture extends LinkedEntry {
 const isLinkedPicture = (linked: LinkedEntry | null | undefined): linked is LinkedPicture =>
   linked != null && linked.source !== null && isPicture(mediaPresentationOf(linked.entry.name));
 
-type Found = ImageItem | { readonly _tag: "Embed"; readonly url: string; readonly target: EntryTarget };
+type Found = ChatImageItem | { readonly _tag: "Embed"; readonly url: string; readonly target: EntryTarget };
 
-export type ChatFileItem = FileItem | ImageItem;
+export type ChatFileItem = FileItem | ChatImageItem;
 
 export const chatItemKey = (item: ChatFileItem) => (item._tag === "File" ? entryKey(item.ref) : item.image);
 

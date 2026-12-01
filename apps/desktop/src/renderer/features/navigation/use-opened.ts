@@ -3,6 +3,12 @@ import { type OpenedItem, openedLink } from "./opened-item.ts";
 
 export const useOpenedItem = () => useSearch({ from: rootRouteId, select: ({ opened }) => opened }) ?? null;
 
+export const useOpenedFile = () =>
+  useSearch({
+    from: rootRouteId,
+    select: ({ opened }) => (opened?._tag === "File" ? opened.ref : null),
+  });
+
 export const useOpenItem = () => {
   const navigate = useNavigate();
   return (item: OpenedItem) => void navigate(openedLink(item));

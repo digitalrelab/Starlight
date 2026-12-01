@@ -9,7 +9,7 @@ import {
 import { cn, PanelCard, rowStyle } from "@starlight/ui";
 import { LineCounts } from "#renderer/features/diffs/line-counts.tsx";
 import { KindIcon } from "#renderer/features/files/kind-icon.tsx";
-import type { EditsItem } from "#renderer/features/navigation/opened-item.ts";
+import type { ChatEditsItem } from "#renderer/features/navigation/opened-item.ts";
 import { formatCount } from "#renderer/lib/format.ts";
 import { editedFilesIn } from "./edited-files-in.ts";
 import { useTranscriptPanel } from "./use-transcript-panel.ts";
@@ -42,7 +42,7 @@ const FileRow = ({ file, onOpen }: FileRowProps) => {
 };
 
 interface OpenProps {
-  readonly onOpen: (item: EditsItem) => void;
+  readonly onOpen: (item: ChatEditsItem) => void;
 }
 
 interface CardProps extends OpenProps {

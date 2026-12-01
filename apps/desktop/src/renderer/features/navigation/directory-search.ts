@@ -10,10 +10,7 @@ export const parseDirectorySearch = (search: {
 }): DirectorySearch => {
   const { source, entry } = search;
   if (typeof source !== "string") return {};
-  return {
-    source,
-    ...(typeof entry === "string" && { entry }),
-  };
+  return { source, ...(typeof entry === "string" && { entry }) };
 };
 
 export const directoryKey = (directory: EntryRef | null) => (directory ? entryKey(directory) : "");

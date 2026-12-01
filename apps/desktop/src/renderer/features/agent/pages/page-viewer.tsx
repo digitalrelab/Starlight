@@ -1,5 +1,5 @@
 import type { Chat, ChatMessage, Draft, PagePart } from "@starlight/client";
-import type { PageItem } from "#renderer/features/navigation/opened-item.ts";
+import type { ChatPageItem } from "#renderer/features/navigation/opened-item.ts";
 import { Notice } from "#renderer/features/viewer/media.tsx";
 import { ViewerFrame } from "#renderer/features/viewer/viewer-frame.tsx";
 import { PageSlot } from "./page-slot.tsx";
@@ -10,7 +10,7 @@ interface Props {
   readonly chat: Chat;
   readonly messages: ReadonlyArray<ChatMessage>;
   readonly draft: Draft | null;
-  readonly item: PageItem;
+  readonly item: ChatPageItem;
   readonly onClose: () => void;
 }
 

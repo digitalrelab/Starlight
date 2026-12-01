@@ -4,7 +4,7 @@ import { focusManager, MutationCache, QueryClient } from "@tanstack/react-query"
 import { createHashHistory, createRouter, type ParsedLocation } from "@tanstack/react-router";
 import { portSources } from "./lib/ports.ts";
 import { enterProject, forgetLocation, rememberLocation } from "./features/projects/project-memory.ts";
-import { pageHref } from "./features/navigation/opened-item.ts";
+import { overPage, pageHref } from "./features/navigation/opened-item.ts";
 import { PageError } from "./features/shell/page-error.tsx";
 import { anyString, defineStored } from "./lib/storage.ts";
 import { routeTree } from "./routeTree.gen.ts";
@@ -43,14 +43,13 @@ const context = { ...createQueryOptions(client, queryClient), queryClient };
 void queryClient.prefetchQuery(context.queries.agentProviders());
 
 const lastLocation = defineStored("last-location", anyString, "/");
-const restored = window.location.hash ? undefined : lastLocation.get();
-const restoredPage = restored && pageHref(restored);
-if (restoredPage) window.history.replaceState(null, "", `#${restoredPage}`);
-
 const history = createHashHistory();
-if (restored && restored !== restoredPage) {
-  history.push(restored, { pageIndex: history.location.state.__TSR_index });
+if (!window.location.hash) {
+  const restored = lastLocation.get();
+  const page = pageHref(restored);
+  history.replace(page);
   history.flush();
+  if (page !== restored) history.push(restored, overPage(history.location.state));
 }
 
 export const router = createRouter({

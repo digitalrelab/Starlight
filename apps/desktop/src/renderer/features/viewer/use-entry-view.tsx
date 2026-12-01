@@ -12,7 +12,7 @@ import { useRef } from "react";
 import { FavoriteButton } from "#renderer/features/favorites/favorite-controls.tsx";
 import { FileTitle, type FileTitleHandle } from "#renderer/features/files/file-title.tsx";
 import { Inspector } from "#renderer/features/inspector/inspector.tsx";
-import { useWatchedProject } from "#renderer/features/projects/use-project-entries.ts";
+import { useOtherProjectEntries } from "#renderer/features/projects/use-project-entries.ts";
 import { EntryMenu } from "./entry-menu.tsx";
 import { FileStage } from "./file-stage.tsx";
 import { Notice } from "./media.tsx";
@@ -27,16 +27,20 @@ export interface ViewedEntry {
   readonly revealAt: EntryLocation | null;
 }
 
-export const viewedLink = (linked: LinkedEntry | null | undefined): ViewedEntry | null =>
-  linked?.location ? { ...linked, projectId: linked.location.project, revealAt: linked.location } : null;
+export const viewedEntryOf = (linked: LinkedEntry | null | undefined): ViewedEntry | null | undefined => {
+  if (!linked) return linked;
+  const { location } = linked;
+  return location && { ...linked, projectId: location.project, revealAt: location };
+};
 
-export const UNAVAILABLE = { children: <Notice kind="other">This file isn’t available</Notice> };
+const UNAVAILABLE = { children: <Notice kind="other">This file isn’t available</Notice> };
 
-export const useEntryView = (viewed: ViewedEntry | null, composing = false) => {
+export const useEntryView = (viewed: ViewedEntry | null | undefined, composing = false) => {
   const title = useRef<FileTitleHandle>(null);
-  useWatchedProject(viewed?.projectId ?? null);
+  useOtherProjectEntries(viewed?.projectId ?? null);
   const folder = viewed?.trail.at(-1);
-  if (!viewed || !folder) return null;
+  if (viewed === undefined) return null;
+  if (!viewed || !folder) return UNAVAILABLE;
   const { projectId, trail, entry, token, browsable, revealAt } = viewed;
   const key = entryKey(entry.ref);
   return {

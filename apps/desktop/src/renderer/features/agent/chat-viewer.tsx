@@ -2,7 +2,7 @@ import { type Chat, type ChatMessage, type Draft, entryKey } from "@starlight/cl
 import { useQuery } from "@tanstack/react-query";
 import { useEffect, useEffectEvent } from "react";
 import { pagerFor } from "#renderer/features/viewer/pager-for.ts";
-import { UNAVAILABLE, useEntryView, viewedLink } from "#renderer/features/viewer/use-entry-view.tsx";
+import { useEntryView, viewedEntryOf } from "#renderer/features/viewer/use-entry-view.tsx";
 import { usePrefetchEntry } from "#renderer/features/viewer/use-prefetch-entry.ts";
 import { ViewerFrame } from "#renderer/features/viewer/viewer-frame.tsx";
 import { useStarlight } from "#renderer/lib/context.ts";
@@ -62,8 +62,7 @@ export const ChatViewer = ({ chat, messages, draft, item, onShow, onClose }: Pro
     if (previousKey) prefetchPicture(previousKey);
   }, [nextKey, previousKey]);
 
-  const entryView = useEntryView(viewedLink(linked));
-  const fileView = entryView ?? (linked === undefined ? null : UNAVAILABLE);
+  const fileView = useEntryView(viewedEntryOf(linked));
   const view =
     item._tag === "Image"
       ? {

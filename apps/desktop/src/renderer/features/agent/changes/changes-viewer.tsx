@@ -2,7 +2,7 @@ import { type Chat, type ComparedFile, type Comparison, entryKey, entryName } fr
 import { Button, FloatingBar } from "@starlight/ui";
 import { OpenFileActions } from "#renderer/features/agent/open-file-actions.tsx";
 import { LineCounts } from "#renderer/features/diffs/line-counts.tsx";
-import type { ChangesItem, OpenedItem } from "#renderer/features/navigation/opened-item.ts";
+import type { ChatChangesItem } from "#renderer/features/navigation/opened-item.ts";
 import { useOnlyRepository } from "#renderer/features/repositories/use-only-repository.ts";
 import { Notice } from "#renderer/features/viewer/media.tsx";
 import { pagerFor } from "#renderer/features/viewer/pager-for.ts";
@@ -23,8 +23,8 @@ const Empty = ({ comparison }: { readonly comparison: Comparison | null | undefi
 
 interface Props {
   readonly chat: Chat;
-  readonly item: ChangesItem;
-  readonly onShow: (item: OpenedItem) => void;
+  readonly item: ChatChangesItem;
+  readonly onShow: (item: ChatChangesItem) => void;
   readonly onClose: () => void;
 }
 

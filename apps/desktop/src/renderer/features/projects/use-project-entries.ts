@@ -10,7 +10,7 @@ export const useProjectEntries = (projectId: string | null) => {
   );
 };
 
-export const useWatchedProject = (projectId: string | null) => {
+export const useOtherProjectEntries = (projectId: string | null) => {
   const pageProject = useMatch({
     from: "/_app/p/$projectId",
     shouldThrow: false,

@@ -22,19 +22,20 @@ export const useFavoriteItems = (
   const shown = useShownReference();
   const { isFavorite, toggle } = useFavorites(shown?.projectId ?? null);
 
-  const items = favorites.flatMap((favorite): ReadonlyArray<CommandItem> => {
-    if (!project) return [];
-    if (favorite._tag === "Chat") return chats.filter(({ key }) => key === favorite.id);
-    if (favorite.missing) return [];
-    return [
-      {
-        key: referenceUrl(favorite),
-        label: folderNameOf(project, favorite),
-        leading: <KindIcon kind={itemKindOf(favorite)} />,
-        run: () => navigate(locationLink(favorite, favorite.location)),
-      },
-    ];
-  });
+  const items = project
+    ? favorites.flatMap((favorite): ReadonlyArray<CommandItem> => {
+        if (favorite._tag === "Chat") return chats.filter(({ key }) => key === favorite.id);
+        if (favorite.missing) return [];
+        return [
+          {
+            key: referenceUrl(favorite),
+            label: folderNameOf(project, favorite),
+            leading: <KindIcon kind={itemKindOf(favorite)} />,
+            run: () => navigate(locationLink(favorite, favorite.location)),
+          },
+        ];
+      })
+    : [];
   if (!shown) return { items, actions: [] };
 
   const { label, icon } = favoriteAction(isFavorite(shown.target));
