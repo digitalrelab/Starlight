@@ -52,7 +52,6 @@ export const forgetPlace = (projectId: string) => {
 };
 
 export const forgetProject = (projectId: string) => {
-  recentProjects.forget(projectId);
   lastStartPlace(projectId).set("project");
   forgetPlace(projectId);
 };
