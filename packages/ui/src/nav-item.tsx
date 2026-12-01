@@ -53,6 +53,7 @@ const NavItemControl = ({
   render,
   className,
   children,
+  "aria-description": description,
   ...props
 }: ControlProps) =>
   useRender({
@@ -60,7 +61,7 @@ const NavItemControl = ({
     defaultTagName: "button",
     props: mergeProps<"button">(
       {
-        "aria-description": selected ? "Selected" : undefined,
+        "aria-description": selected ? "Selected" : description,
         className: cn(
           rowStyle(Boolean(detail)),
           "group w-full text-default focus-ring disabled:opacity-50",

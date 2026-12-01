@@ -14,6 +14,8 @@ import { entryMention } from "#renderer/features/references/entry-mention.ts";
 import { useStarlight } from "#renderer/lib/context.ts";
 import { NavLink } from "./nav-link.tsx";
 
+const MISSING = "Can’t be found";
+
 interface EntryItemProps {
   readonly project: Project;
   readonly favorite: Extract<Favorite, { readonly _tag: "Entry" }>;
@@ -23,7 +25,12 @@ interface EntryItemProps {
 const EntryItem = ({ project, favorite, current }: EntryItemProps) => {
   const { ref, location, relativePath, missing } = favorite;
   const destination = missing
-    ? { "aria-disabled": true, title: "Can’t be found", className: "opacity-50" }
+    ? {
+        "aria-disabled": true,
+        "aria-description": MISSING,
+        "data-tooltip": MISSING,
+        className: "opacity-50",
+      }
     : { render: <NavLink {...locationLink(favorite, location)} current={current} /> };
   return (
     <NavItem
