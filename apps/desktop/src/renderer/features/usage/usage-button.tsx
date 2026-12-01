@@ -6,29 +6,24 @@ import { useQuery } from "@tanstack/react-query";
 import { useEffect } from "react";
 import { defineLauncher } from "#renderer/features/navigation/launchers.ts";
 import { useStarlight } from "#renderer/lib/context.ts";
-import { paceOf } from "./pace.ts";
+import { isNearLimit } from "./pace.ts";
 import { UsageDialog } from "./usage-dialog.tsx";
 
 const isOpen = defineLauncher();
 
-const isAlmostOut = (providers: ReadonlyArray<AgentProviderUsage>) => {
+const isAnyNearLimit = (providers: ReadonlyArray<AgentProviderUsage>) => {
   const now = Date.now();
   return providers.some(
-    ({ usage }) =>
-      usage._tag === "Metered" &&
-      usage.windows.some((window) => {
-        const { tone, resetsIn } = paceOf(window, now);
-        return tone === "danger" && resetsIn !== 0;
-      }),
+    ({ usage }) => usage._tag === "Metered" && usage.windows.some((window) => isNearLimit(window, now)),
   );
 };
 
 export const UsageButton = () => {
   const { queries } = useStarlight();
-  const { data: almostOut = false } = useQuery({
+  const { data: nearLimit = false } = useQuery({
     ...queries.agentUsage(),
     enabled: false,
-    select: isAlmostOut,
+    select: isAnyNearLimit,
   });
 
   useEffect(() => () => isOpen.set(false), []);
@@ -38,11 +33,11 @@ export const UsageButton = () => {
       <span className="relative inline-flex">
         <IconButton
           icon={DashboardSpeed02Icon}
-          label={almostOut ? "Usage (almost out)" : "Usage"}
+          label={nearLimit ? "Usage (at or near a limit)" : "Usage"}
           aria-haspopup="dialog"
           onClick={() => isOpen.set(true)}
         />
-        {almostOut ? <CornerDot className="bg-danger-bold" /> : null}
+        {nearLimit ? <CornerDot className="bg-danger-bold" /> : null}
       </span>
       <UsageDialog open={useStore(isOpen)} onOpenChange={isOpen.set} />
     </>

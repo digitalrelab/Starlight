@@ -1,9 +1,8 @@
 import { Dialog } from "@base-ui/react";
-import { Cancel01Icon } from "@hugeicons-pro/core-stroke-rounded";
 import { cn } from "cn";
 import { type ReactNode, useRef } from "react";
+import { DialogClose } from "./dialog-close.tsx";
 import { DialogFrame } from "./dialog-frame.tsx";
-import { IconButton } from "./icon-button.tsx";
 import { overlaySurfaces } from "./popup.ts";
 import { ScrollArea } from "./scroll-area.tsx";
 
@@ -28,7 +27,7 @@ export const ContentDialog = ({ open, onOpenChange, title, actions, children }: 
         <header className="flex shrink-0 items-center gap-1 pt-3 pr-3 pb-1 pl-dialog">
           <Dialog.Title className="mr-auto text-lg font-medium">{title}</Dialog.Title>
           {actions}
-          <Dialog.Close render={<IconButton label="Close" icon={Cancel01Icon} shortcut={["Escape"]} />} />
+          <DialogClose />
         </header>
         <ScrollArea contentClassName="px-dialog pt-2 pb-dialog">{children}</ScrollArea>
       </DialogFrame>

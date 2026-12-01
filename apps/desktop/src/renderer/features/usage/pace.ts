@@ -14,6 +14,9 @@ export interface Pace {
 export const FULL_PERCENT = 100;
 const DANGER_PERCENT = 90;
 
+export const isNearLimit = ({ usedPercent, resetsAt }: UsageWindow, now: number) =>
+  usedPercent >= DANGER_PERCENT && (resetsAt === null || resetsAt > now);
+
 export const paceOf = ({ usedPercent, resetsAt, durationMs }: UsageWindow, now: number): Pace => {
   const resetsIn = resetsAt === null ? null : Math.max(resetsAt - now, 0);
   const elapsedMs =

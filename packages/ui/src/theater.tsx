@@ -1,10 +1,9 @@
 import { Dialog } from "@base-ui/react";
-import { Cancel01Icon } from "@hugeicons-pro/core-stroke-rounded";
 import { cn } from "cn";
 import { type ReactNode, useRef, useState } from "react";
 import { Card } from "./card.tsx";
+import { DialogClose } from "./dialog-close.tsx";
 import { EscapeHandlers } from "./escape.ts";
-import { IconButton } from "./icon-button.tsx";
 import { Separator } from "./separator.tsx";
 import { ShortcutSurface } from "./shortcuts.ts";
 
@@ -77,10 +76,6 @@ const End = ({ className, children }: SlotProps) => (
   <div className={cn("mr-2 flex items-center gap-1 justify-self-end", className)}>{children}</div>
 );
 
-const Close = () => (
-  <Dialog.Close render={<IconButton label="Close" icon={Cancel01Icon} shortcut={["Escape"]} />} />
-);
-
 const Body = ({ aside, children }: { readonly aside?: ReactNode; readonly children: ReactNode }) => (
   <div className="flex min-h-0 flex-1">
     {children}
@@ -92,4 +87,4 @@ const Stage = ({ children }: { readonly children: ReactNode }) => (
   <Card className="relative mx-2 mb-2 min-h-0 flex-1 overflow-hidden">{children}</Card>
 );
 
-export const Theater = { Root, Header, Start, Title, End, Separator, Close, Body, Stage };
+export const Theater = { Root, Header, Start, Title, End, Separator, Close: DialogClose, Body, Stage };

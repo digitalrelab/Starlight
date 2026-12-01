@@ -12,12 +12,12 @@ import { FilesNavItem } from "./files-nav-item.tsx";
 import { FavoritesNav } from "./favorites-nav.tsx";
 import { ProjectChats } from "./project-chats.tsx";
 import { ProjectSwitcher } from "./project-switcher.tsx";
-import { useIsAgentPage } from "./use-is-agent-page.ts";
+import { useIsAgentOrChatPage } from "./use-is-agent-or-chat-page.ts";
 
 export const MainSidebar = () => {
   const project = useCurrentProject();
   const createProject = useCreateProject();
-  const isAgentPage = useIsAgentPage();
+  const isAgentOrChatPage = useIsAgentOrChatPage();
   const [viewport, setViewport] = useState<HTMLElement | null>(null);
 
   return (
@@ -27,7 +27,7 @@ export const MainSidebar = () => {
         <>
           {project ? <ProjectSwitcher project={project} /> : null}
           <SettingsButton />
-          {isAgentPage ? <UsageButton /> : null}
+          {isAgentOrChatPage ? <UsageButton /> : null}
           <UpdateButton className="ml-auto" />
         </>
       }
