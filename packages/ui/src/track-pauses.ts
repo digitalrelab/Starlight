@@ -66,7 +66,7 @@ export const trackPauses = (list: HTMLElement, onChange: (paused: PausedItem | n
     hovering = new AbortController();
     const options = { capture: true, signal: hovering.signal };
     window.addEventListener("blur", reset, { signal: hovering.signal });
-    window.addEventListener("keydown", ({ key }) => key === "Escape" && paused && dismiss(), options);
+    window.addEventListener("keydown", () => (paused ? dismiss() : reset()), options);
     window.addEventListener(
       "scroll",
       ({ target }) => target instanceof Node && target.contains(hovered) && reset(),

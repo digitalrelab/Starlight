@@ -11,10 +11,9 @@ import { AskAgentMenuItem } from "#renderer/features/entry-actions/ask-agent.tsx
 import { FavoriteMenuItem } from "#renderer/features/favorites/favorite-controls.tsx";
 import { useBrowsedFavorite, useFavorites } from "#renderer/features/favorites/favorites.ts";
 import { entryMention } from "#renderer/features/references/entry-mention.ts";
+import { MISSING } from "#renderer/features/references/use-reference.ts";
 import { useStarlight } from "#renderer/lib/context.ts";
 import { NavLink } from "./nav-link.tsx";
-
-const MISSING = "Can’t be found";
 
 interface EntryItemProps {
   readonly project: Project;
