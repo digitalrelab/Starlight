@@ -1,6 +1,7 @@
 import { Markdown, type RenderLink } from "@starlight/markdown";
 import { StepLine, StepToggle } from "#renderer/features/agent/step-line.tsx";
 import { StepTimeline } from "#renderer/features/agent/step-timeline.tsx";
+import { renderCopyCode } from "#renderer/lib/copy-code-button.tsx";
 import { Elapsed } from "#renderer/lib/elapsed.tsx";
 import { formatCount, formatDuration } from "#renderer/lib/format.ts";
 import { reveal } from "#renderer/lib/hidden-characters.ts";
@@ -32,6 +33,7 @@ const Result = ({ subagent: { status, report }, renderLink }: Props) => {
     <Markdown
       value={report}
       renderLink={renderLink}
+      renderCodeAction={renderCopyCode}
       className="chat-step-text whitespace-pre-line select-text"
     />
   );

@@ -116,17 +116,32 @@
   }
 
   .markdown pre {
-    @apply overflow-x-auto rounded-md bg-code;
+    @apply relative rounded-md bg-code;
     margin-block: calc(0.8em / 0.875);
-    padding: 0.75em 1em;
     font-size: 0.875em;
     line-height: 1.5;
   }
 
   .markdown pre code {
-    @apply bg-transparent;
-    padding: 0;
+    @apply block overflow-x-auto bg-transparent;
+    border-radius: inherit;
+    padding: 0.75em 1em;
     font-size: 1em;
+  }
+
+  .markdown [data-code-action] {
+    @apply absolute flex rounded-full bg-surface-control opacity-0 transition-opacity select-none engaged:opacity-100;
+    top: calc(0.75em + 0.5lh);
+    right: 0.6em;
+    translate: 0 -50%;
+  }
+
+  .markdown pre:is(:hover, :has(:focus-visible)) > [data-code-action] {
+    @apply opacity-100;
+  }
+
+  .markdown [data-code-action] + code {
+    padding-inline-end: 3em;
   }
 
   .markdown hr {

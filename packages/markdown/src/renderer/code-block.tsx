@@ -34,12 +34,15 @@ const spansOf = (code: string, tokens: ReadonlyArray<Token>) => {
   return spans;
 };
 
+export type RenderCodeAction = (code: string) => ReactNode;
+
 interface Props {
   readonly code: string;
   readonly language: string | undefined;
+  readonly renderAction: RenderCodeAction | undefined;
 }
 
-export const CodeBlock = memo(({ code, language }: Props) => {
+export const CodeBlock = memo(({ code, language, renderAction }: Props) => {
   const [, loaded] = useReducer((count: number) => count + 1, 0);
   const tokens = tokensOf(code, language);
   const isPending = tokens === undefined;
@@ -53,6 +56,7 @@ export const CodeBlock = memo(({ code, language }: Props) => {
 
   return (
     <pre data-language={language}>
+      {renderAction && code.trim() !== "" ? <span data-code-action="">{renderAction(code)}</span> : null}
       <code>{tokens ? spansOf(code, tokens) : code}</code>
     </pre>
   );

@@ -2,10 +2,11 @@ import type { UpdateChanges } from "@starlight/client";
 import { Markdown } from "@starlight/markdown";
 import { Collapsible } from "@starlight/ui";
 import { Link } from "@tanstack/react-router";
+import { renderCopyCode } from "#renderer/lib/copy-code-button.tsx";
 import { formatNumber } from "#renderer/lib/format.ts";
 
 const ChangeList = ({ changes }: { readonly changes: ReadonlyArray<string> }) => (
-  <Markdown value={changes.map((change) => `- ${change}`).join("\n")} />
+  <Markdown value={changes.map((change) => `- ${change}`).join("\n")} renderCodeAction={renderCopyCode} />
 );
 
 interface WhatsNewProps {

@@ -1,6 +1,7 @@
 import { Markdown, openLinkAsText, type RenderEmbed, type RenderLink } from "@starlight/markdown";
 import { cn } from "@starlight/ui";
 import { memo } from "react";
+import { renderCopyCode } from "#renderer/lib/copy-code-button.tsx";
 import { useRevealedText } from "./use-revealed-text.ts";
 
 export interface TextRenderers {
@@ -17,5 +18,12 @@ interface Props extends TextRenderers {
 export const TextPart = memo(({ text, streaming, className, ...renderers }: Props) => {
   const revealed = useRevealedText(text);
   const shown = streaming || revealed.length < text.length ? openLinkAsText(revealed) : revealed;
-  return <Markdown value={shown} {...renderers} className={cn("whitespace-pre-line", className)} />;
+  return (
+    <Markdown
+      value={shown}
+      {...renderers}
+      renderCodeAction={renderCopyCode}
+      className={cn("whitespace-pre-line", className)}
+    />
+  );
 });
