@@ -25,13 +25,13 @@ type AskAgentProps = Pick<Props, "projectId" | "trailOf" | "readEntries">;
 const AskAgentAboutEntries = ({ projectId, trailOf, readEntries }: AskAgentProps) => {
   const { queries } = useStarlight();
   const { data: project } = useQuery(queries.project(projectId));
-  const readMentions = () =>
-    project
-      ? readEntries()
-          .filter(isLinkable)
-          .map((entry) => entryMention(entry, pathIn(project, trailOf(entry), entry)))
-      : [];
-  return <AskAgentMenuItem projectId={projectId} disabled={!project} readMentions={readMentions} />;
+  const readMentions =
+    project &&
+    (() =>
+      readEntries()
+        .filter(isLinkable)
+        .map((entry) => entryMention(entry, pathIn(project, trailOf(entry), entry))));
+  return <AskAgentMenuItem projectId={projectId} readMentions={readMentions} />;
 };
 
 export const EntryMenuItems = ({ projectId, entry, trailOf, readEntries, onRename, onTrash }: Props) => (

@@ -6,19 +6,20 @@ export const AskAgentContext = createContext<((projectId: string, text: string) 
 
 interface Props {
   readonly projectId: string;
-  readonly readMentions: () => ReadonlyArray<string>;
-  readonly disabled?: boolean;
+  readonly readMentions: (() => ReadonlyArray<string>) | undefined;
 }
 
-export const AskAgentMenuItem = ({ projectId, readMentions, disabled = false }: Props) => {
+export const AskAgentMenuItem = ({ projectId, readMentions }: Props) => {
   const askAgent = use(AskAgentContext);
   if (!askAgent) throw new Error("Ask Agent needs an AskAgentContext.");
-  const ask = () => {
-    const mentions = readMentions().map((mention) => `${mention} `);
-    askAgent(projectId, mentions.join(""));
-  };
+  const ask =
+    readMentions &&
+    (() => {
+      const mentions = readMentions().map((mention) => `${mention} `);
+      askAgent(projectId, mentions.join(""));
+    });
   return (
-    <Menu.Item icon={Navigation03Icon} disabled={disabled} onClick={ask}>
+    <Menu.Item icon={Navigation03Icon} disabled={!ask} onClick={ask}>
       Ask Agent
     </Menu.Item>
   );
