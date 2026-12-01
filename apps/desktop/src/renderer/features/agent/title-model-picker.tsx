@@ -23,10 +23,7 @@ const ProviderMenu = ({ provider: { id, name, models }, choice, onChoose }: Prov
       <Menu.Popup>
         <Menu.RadioGroup
           value={selected?.id ?? null}
-          onValueChange={(next) => {
-            const model = models.find((each) => each.id === next);
-            if (model) onChoose({ provider: id, model: model.id });
-          }}
+          onValueChange={(model) => onChoose({ provider: id, model })}
         >
           {models
             .filter((model) => !model.legacy || model === selected)
