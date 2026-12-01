@@ -8,6 +8,7 @@ import { superviseHost } from "./host.ts";
 import { serveShell } from "./shell.ts";
 import { fileScheme, serveFiles } from "./files.ts";
 import { isolateSession } from "./isolation.ts";
+import { QUITS_WITH_LAST_WINDOW } from "./last-window.ts";
 import { installMenu } from "./menu.ts";
 import { createPagePreviewer } from "./page-preview.ts";
 import { pageScheme, servePages } from "./pages.ts";
@@ -69,7 +70,7 @@ const main = async () => {
     app.focus({ steal: true });
   });
   app.on("window-all-closed", () => {
-    if (process.platform !== "darwin") app.quit();
+    if (QUITS_WITH_LAST_WINDOW) app.quit();
   });
   app.on("will-quit", host.stop);
 };
