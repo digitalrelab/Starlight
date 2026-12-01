@@ -1,37 +1,16 @@
-import { type Chat, type ChatMessage, type Draft, entryKey, type LinkedEntry } from "@starlight/client";
+import { type Chat, type ChatMessage, type Draft, entryKey } from "@starlight/client";
 import { useQuery } from "@tanstack/react-query";
 import { useEffect, useEffectEvent } from "react";
-import { chatItemKey, type ChatFileItem } from "#renderer/features/navigation/chat-links.ts";
-import { useProjectEntries } from "#renderer/features/projects/use-project-entries.ts";
-import { Notice } from "#renderer/features/viewer/media.tsx";
 import { pagerFor } from "#renderer/features/viewer/pager-for.ts";
-import { useEntryView } from "#renderer/features/viewer/use-entry-view.tsx";
+import { UNAVAILABLE, useEntryView, viewedLink } from "#renderer/features/viewer/use-entry-view.tsx";
 import { usePrefetchEntry } from "#renderer/features/viewer/use-prefetch-entry.ts";
 import { ViewerFrame } from "#renderer/features/viewer/viewer-frame.tsx";
 import { useStarlight } from "#renderer/lib/context.ts";
 import { fileUrl } from "#shared/files.ts";
-import { type ChatPicture, useChatPictures } from "./chat-pictures.ts";
+import { type ChatFileItem, chatItemKey, type ChatPicture, useChatPictures } from "./chat-pictures.ts";
 import { ChatImageActions } from "./chat-image-actions.tsx";
 import { ChatImageStage } from "./chat-image-stage.tsx";
 import { CHAT_IMAGE } from "./chat-image.ts";
-import { RevealButton } from "./reveal-button.tsx";
-
-const useFileView = (linked: LinkedEntry | null | undefined) => {
-  const location = linked?.location;
-  const view = useEntryView(location ? { ...linked, projectId: location.project } : null);
-  if (linked === undefined) return undefined;
-  if (!location || !view) return { children: <Notice kind="other">This file isn’t available</Notice> };
-  if (!linked.browsable) return { ...view, actions: null, menu: null };
-  return {
-    ...view,
-    actions: (
-      <>
-        <RevealButton file={linked.entry.ref} location={location} />
-        {view.actions}
-      </>
-    ),
-  };
-};
 
 const usePrefetchPicture = (chatId: string) => {
   const { queries, queryClient } = useStarlight();
@@ -83,10 +62,8 @@ export const ChatViewer = ({ chat, messages, draft, item, onShow, onClose }: Pro
     if (previousKey) prefetchPicture(previousKey);
   }, [nextKey, previousKey]);
 
-  const viewedProject = linked?.location?.project ?? null;
-  useProjectEntries(viewedProject === projectId ? null : viewedProject);
-
-  const fileView = useFileView(linked);
+  const entryView = useEntryView(viewedLink(linked));
+  const fileView = entryView ?? (linked === undefined ? null : UNAVAILABLE);
   const view =
     item._tag === "Image"
       ? {

@@ -1,6 +1,7 @@
 import {
   type ChatMessage,
   type Draft,
+  entryKey,
   type EntryTarget,
   entryTargetOf,
   type FileSource,
@@ -9,7 +10,7 @@ import {
 } from "@starlight/client";
 import { embedsIn } from "@starlight/markdown";
 import { useQueries } from "@tanstack/react-query";
-import { chatItemKey, type ChatFileItem } from "#renderer/features/navigation/chat-links.ts";
+import type { FileItem, ImageItem } from "#renderer/features/navigation/opened-item.ts";
 import { isPicture, mediaPresentationOf } from "#renderer/features/viewer/presentation.ts";
 import { useStarlight } from "#renderer/lib/context.ts";
 
@@ -20,9 +21,11 @@ interface LinkedPicture extends LinkedEntry {
 const isLinkedPicture = (linked: LinkedEntry | null | undefined): linked is LinkedPicture =>
   linked != null && linked.source !== null && isPicture(mediaPresentationOf(linked.entry.name));
 
-type Found =
-  | Extract<ChatFileItem, { readonly _tag: "Image" }>
-  | { readonly _tag: "Embed"; readonly url: string; readonly target: EntryTarget };
+type Found = ImageItem | { readonly _tag: "Embed"; readonly url: string; readonly target: EntryTarget };
+
+export type ChatFileItem = FileItem | ImageItem;
+
+export const chatItemKey = (item: ChatFileItem) => (item._tag === "File" ? entryKey(item.ref) : item.image);
 
 const uniqueBy = <A>(items: ReadonlyArray<A>, keyOf: (item: A) => string) => [
   ...new Map(items.map((item) => [keyOf(item), item])).values(),

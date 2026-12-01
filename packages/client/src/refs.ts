@@ -16,6 +16,8 @@ import { Schema } from "effect";
 
 export const isFileId = Schema.is(FileId);
 
+export const isEntryRef = Schema.is(EntryRef);
+
 export const entryRef = (source: string, id: string): EntryRef =>
   EntryRef.make({ source: SourceId.make(source), id: EntryId.make(id) });
 

@@ -17,6 +17,9 @@ import { RestartDialog } from "#renderer/features/updates/restart-dialog.tsx";
 import { useDepartureToast } from "#renderer/features/updates/use-departure-toast.tsx";
 import { useSettingsShortcut } from "#renderer/features/settings/use-settings-shortcut.ts";
 import { useHiddenFilesToggle } from "#renderer/features/files/hidden-files.ts";
+import { useOpenNewChat } from "#renderer/features/agent/use-open-new-chat.ts";
+import { AskAgentContext } from "#renderer/features/entry-actions/ask-agent.tsx";
+import { parseOpenedSearch } from "#renderer/features/navigation/opened-item.ts";
 import { AppShell } from "#renderer/features/app/app-shell.tsx";
 import { useUnloadGuard } from "#renderer/features/files/use-unload-guard.ts";
 import { usePromptGuard } from "#renderer/features/shell/use-prompt-guard.ts";
@@ -41,14 +44,17 @@ const Root = () => {
   useUpdateMessage();
   useDepartureToast();
   useNamingFailureToast();
+  const openNewChat = useOpenNewChat();
   return (
     <Interface.Root colorScheme={useStore(colorScheme)} pointerCursors={useStore(cursor) === "pointer"}>
       {onWelcome ? (
         <Outlet />
       ) : (
-        <AppShell>
-          <Outlet />
-        </AppShell>
+        <AskAgentContext value={openNewChat}>
+          <AppShell>
+            <Outlet />
+          </AppShell>
+        </AskAgentContext>
       )}
       <CommandPalette />
       <RestartDialog />
@@ -57,5 +63,6 @@ const Root = () => {
 };
 
 export const Route = createRootRouteWithContext<RouterContext>()({
+  validateSearch: parseOpenedSearch,
   component: Root,
 });

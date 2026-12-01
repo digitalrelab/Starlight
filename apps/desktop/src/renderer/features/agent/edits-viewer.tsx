@@ -2,7 +2,7 @@ import { type Chat, type ChatMessage, entryKey, entryName, fileKindOf } from "@s
 import { useQuery } from "@tanstack/react-query";
 import { DiffView } from "#renderer/features/diffs/diff-view.tsx";
 import { LineCounts } from "#renderer/features/diffs/line-counts.tsx";
-import type { ChatEditsItem, ChatItem } from "#renderer/features/navigation/chat-links.ts";
+import type { EditsItem, OpenedItem } from "#renderer/features/navigation/opened-item.ts";
 import { Notice } from "#renderer/features/viewer/media.tsx";
 import { pagerFor } from "#renderer/features/viewer/pager-for.ts";
 import { ViewerFrame } from "#renderer/features/viewer/viewer-frame.tsx";
@@ -12,7 +12,7 @@ import { OpenFileActions } from "./open-file-actions.tsx";
 
 interface ChangesProps {
   readonly chatId: string;
-  readonly item: ChatEditsItem;
+  readonly item: EditsItem;
 }
 
 const Changes = ({ chatId, item: { messageId, ref } }: ChangesProps) => {
@@ -31,8 +31,8 @@ const Changes = ({ chatId, item: { messageId, ref } }: ChangesProps) => {
 interface Props {
   readonly chat: Chat;
   readonly messages: ReadonlyArray<ChatMessage>;
-  readonly item: ChatEditsItem;
-  readonly onShow: (item: ChatItem) => void;
+  readonly item: EditsItem;
+  readonly onShow: (item: OpenedItem) => void;
   readonly onClose: () => void;
 }
 
@@ -52,7 +52,7 @@ export const EditsViewer = ({ chat, messages, item, onShow, onClose }: Props) =>
           {file ? <LineCounts {...file} /> : null}
         </>
       }
-      actions={<OpenFileActions file={ref} onShow={onShow} />}
+      actions={<OpenFileActions file={ref} />}
       pager={pagerFor(files, index, (shown) => onShow({ ...item, ref: shown.ref }))}
       onClose={onClose}
     >
