@@ -1,25 +1,27 @@
-import { type Chat, type PullRequest, shortBranchName } from "@starlight/client";
+import { type Chat, shortBranchName } from "@starlight/client";
 import { cn, Icon, rowStyle, useLingeringPopup } from "@starlight/ui";
-import { useIsMutating, useMutation } from "@tanstack/react-query";
+import { useMutation } from "@tanstack/react-query";
 import { useRef } from "react";
 import { MergeButton, MergeQueueLink } from "#renderer/features/pull-requests/merge-button.tsx";
 import { problemWith, STATE_LOOKS } from "#renderer/features/pull-requests/pull-request-looks.ts";
+import type { ShownPullRequest } from "#renderer/features/pull-requests/shown-pull-request.ts";
 import { useStarlight } from "#renderer/lib/context.ts";
 
 interface Props {
   readonly chat: Chat;
-  readonly pullRequest: PullRequest;
+  readonly pullRequest: ShownPullRequest;
   readonly className?: string;
 }
 
 export const PullRequestRow = ({ chat, pullRequest, className }: Props) => {
-  const { branch, number, state, url, merge: route } = pullRequest;
+  const { branch, number, state, url, notice, merge: route } = pullRequest;
   const { mutations } = useStarlight();
-  const options = mutations.mergePullRequest(chat.projectId, chat.id, number);
-  const { mutate: merge } = useMutation({ ...options, meta: { failure: `Couldn’t merge #${number}` } });
-  const merging = useIsMutating({ mutationKey: options.mutationKey }) > 0;
+  const { mutate: merge } = useMutation({
+    ...mutations.mergePullRequest(chat.projectId, chat.id),
+    meta: { failure: `Couldn’t merge #${number}` },
+  });
   const methods = route?._tag === "Direct" ? route.methods : [];
-  const { shown, popup } = useLingeringPopup(methods.length > 0 || merging);
+  const { shown, popup } = useLingeringPopup(methods.length > 0 || notice === "merging");
   const queued = !shown && route?._tag === "Queue";
   const link = useRef<HTMLAnchorElement>(null);
   const look = STATE_LOOKS[state];
@@ -48,14 +50,7 @@ export const PullRequestRow = ({ chat, pullRequest, className }: Props) => {
         <span className="shrink-0 text-sm text-subtle tabular-nums">#{number}</span>
       </a>
       {shown ? (
-        <MergeButton
-          pullRequest={pullRequest}
-          methods={methods}
-          merging={merging}
-          popup={popup}
-          row={link}
-          onMerge={merge}
-        />
+        <MergeButton pullRequest={pullRequest} methods={methods} popup={popup} row={link} onMerge={merge} />
       ) : null}
       {queued ? <MergeQueueLink pullRequest={pullRequest} /> : null}
     </div>

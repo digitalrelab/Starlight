@@ -33,7 +33,6 @@ import {
   type CliId,
   type DeviceCode,
   type Listing,
-  type MergeRequest,
   type ModelChoice,
   type Project,
   type ProjectIcon,
@@ -47,7 +46,7 @@ import {
   type UpdaterState,
   type ValueQuery,
 } from "@starlight/contracts";
-import type { ImportRequest, StarlightClient } from "./client.ts";
+import type { ImportRequest, MergeChoice, StarlightClient } from "./client.ts";
 import { createEditSessions, type EditSessions } from "./edit-sessions.ts";
 import { type LinkBase, linkBaseKey } from "./refs.ts";
 
@@ -68,8 +67,6 @@ export interface EntryBatch {
 export interface MoveRequest extends EntryBatch {
   readonly into: EntryRef;
 }
-
-export type MergeChoice = Omit<MergeRequest, "chatId" | "number">;
 
 export type FilterRequest = Omit<FilterQuery, "cursor" | "limit">;
 
@@ -562,11 +559,11 @@ const createMutations = (
       gcTime: 0,
     }),
 
-  mergePullRequest: (projectId: string, chatId: string, number: number) =>
+  mergePullRequest: (projectId: string, chatId: string) =>
     mutationOptions({
-      mutationKey: ["mergePullRequest", chatId, number],
-      mutationFn: (choice: MergeChoice) => client.pullRequests.merge(chatId, { ...choice, number }),
-      onSuccess: async () => {
+      mutationKey: ["mergePullRequest", chatId],
+      mutationFn: (choice: MergeChoice) => client.pullRequests.merge(chatId, choice),
+      onSuccess: async (_, { number }) => {
         const { queryKey } = queries.pullRequests(projectId);
         await queryClient.cancelQueries({ queryKey });
         queryClient.setQueryData(queryKey, (pullRequests) =>

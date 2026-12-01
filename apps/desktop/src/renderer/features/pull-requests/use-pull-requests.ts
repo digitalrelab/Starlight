@@ -1,5 +1,5 @@
-import type { ChatPullRequest } from "@starlight/client";
-import { useQuery } from "@tanstack/react-query";
+import type { ChatPullRequest, MergeChoice } from "@starlight/client";
+import { type Mutation, useMutationState, useQuery } from "@tanstack/react-query";
 import { useStarlight } from "#renderer/lib/context.ts";
 import { MINUTE_MS } from "#renderer/lib/format.ts";
 
@@ -26,4 +26,12 @@ export const usePullRequests = (projectId: string, chatId: string) => {
     notifyOnChangeProps: ["data", "isError", "errorUpdatedAt"],
   });
   return isError && errorUpdatedAt - dataUpdatedAt > KEPT_AFTER_FAILURE_MS ? NONE : data;
+};
+
+export const useMergingPullRequestNumbers = (projectId: string, chatId: string) => {
+  const { mutations } = useStarlight();
+  return useMutationState({
+    filters: { mutationKey: mutations.mergePullRequest(projectId, chatId).mutationKey, status: "pending" },
+    select: ({ state }: Mutation<void, Error, MergeChoice>) => state.variables?.number,
+  });
 };

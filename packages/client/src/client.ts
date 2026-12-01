@@ -52,6 +52,8 @@ const unavailable = () => Effect.succeed(null);
 class Host extends Context.Service<Host, HostClient>()("@starlight/client/Host") {}
 class Shell extends Context.Service<Shell, ShellClient>()("@starlight/client/Shell") {}
 
+export type MergeChoice = Omit<MergeRequest, "chatId">;
+
 export interface ImportRequest {
   readonly path: string;
   readonly signal: AbortSignal;
@@ -276,8 +278,8 @@ export const createClient = (ports: PortSources) => {
     },
     pullRequests: {
       list: (projectId: string) => host((c) => c.ListPullRequests({ projectId: id(projectId) })),
-      merge: (chatId: string, request: Omit<MergeRequest, "chatId">) =>
-        host((c) => c.MergePullRequest({ ...request, chatId: chat(chatId) })),
+      merge: (chatId: string, choice: MergeChoice) =>
+        host((c) => c.MergePullRequest({ ...choice, chatId: chat(chatId) })),
       watch: (onChange: () => void) => watch("Pull requests", (c) => c.WatchPullRequests(), onChange),
     },
     git: {

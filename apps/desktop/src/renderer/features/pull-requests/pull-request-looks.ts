@@ -4,7 +4,7 @@ import {
   GitPullRequestDraftIcon,
   GitPullRequestIcon,
 } from "@hugeicons-pro/core-stroke-rounded";
-import type { PullRequest } from "@starlight/client";
+import type { ShownPullRequest } from "./shown-pull-request.ts";
 
 export const STATE_LOOKS = {
   draft: { icon: GitPullRequestDraftIcon, iconLabel: "Draft pull request", color: "text-subtle" },
@@ -13,12 +13,17 @@ export const STATE_LOOKS = {
   closed: { icon: GitPullRequestClosedIcon, iconLabel: "Closed pull request", color: "text-danger" },
 };
 
-export const NOTICE_LOOKS = {
+const PROBLEM_LOOKS = {
   conflict: { text: "Merge conflict", color: "text-danger" },
   checksFailed: { text: "Checks failed", color: "text-danger" },
   changesRequested: { text: "Changes requested", color: "text-danger" },
-  ready: { text: "Ready to merge", color: "text-success" },
 };
 
-export const problemWith = ({ notice }: PullRequest) =>
-  notice === null || notice === "ready" ? undefined : NOTICE_LOOKS[notice].text;
+export const NOTICE_LOOKS = {
+  ...PROBLEM_LOOKS,
+  ready: { text: "Ready to merge", color: "text-success" },
+  merging: { text: "Merging", color: "shimmer-text" },
+};
+
+export const problemWith = ({ notice }: ShownPullRequest) =>
+  notice && notice in PROBLEM_LOOKS ? NOTICE_LOOKS[notice].text : undefined;

@@ -1,4 +1,4 @@
-import type { MergeChoice, MergeMethod, PullRequest } from "@starlight/client";
+import type { MergeChoice, MergeMethod } from "@starlight/client";
 import {
   Button,
   buttonStyle,
@@ -9,6 +9,8 @@ import {
   Select,
 } from "@starlight/ui";
 import { type RefObject, useId, useRef, useState } from "react";
+import { NOTICE_LOOKS } from "./pull-request-looks.ts";
+import type { ShownPullRequest } from "./shown-pull-request.ts";
 
 const METHODS: Readonly<Record<MergeMethod, string>> = {
   squash: "Squash",
@@ -21,7 +23,7 @@ const ROW_BUTTON = buttonStyle(
   "absolute top-1 right-1 h-control-sm w-14 justify-center rounded-sm px-0 text-sm data-[disabled]:bg-transparent data-[disabled]:opacity-100",
 );
 
-export const MergeQueueLink = ({ pullRequest }: { readonly pullRequest: PullRequest }) => (
+export const MergeQueueLink = ({ pullRequest }: { readonly pullRequest: ShownPullRequest }) => (
   <a
     href={pullRequest.url}
     target="_blank"
@@ -34,22 +36,23 @@ export const MergeQueueLink = ({ pullRequest }: { readonly pullRequest: PullRequ
 );
 
 interface Reviewed {
-  readonly pullRequest: PullRequest;
+  readonly pullRequest: ShownPullRequest;
   readonly methods: ReadonlyArray<MergeMethod>;
   readonly method: MergeMethod;
 }
 
 interface Props {
-  readonly pullRequest: PullRequest;
+  readonly pullRequest: ShownPullRequest;
   readonly methods: ReadonlyArray<MergeMethod>;
-  readonly merging: boolean;
   readonly popup: LingeringPopup;
   readonly row: RefObject<HTMLElement | null>;
   readonly onMerge: (choice: MergeChoice) => void;
 }
 
-export const MergeButton = ({ pullRequest, methods, merging, popup, row, onMerge }: Props) => {
-  const { number } = pullRequest;
+export const MergeButton = ({ pullRequest, methods, popup, row, onMerge }: Props) => {
+  const { number, notice } = pullRequest;
+  const merging = notice === "merging";
+  const label = merging ? NOTICE_LOOKS.merging.text : "Merge";
   const [reviewed, setReviewed] = useState<Reviewed | null>(null);
   const confirm = useRef<HTMLButtonElement>(null);
   const dismissed = useRef(false);
@@ -67,17 +70,13 @@ export const MergeButton = ({ pullRequest, methods, merging, popup, row, onMerge
 
   const confirmMerge = ({ pullRequest: { target, head }, method }: Reviewed) => {
     popup.onOpenChange(false);
-    onMerge({ target, head, method });
+    onMerge({ number, target, head, method });
   };
 
   return (
     <Popover {...popup} onOpenChange={changeOpen}>
-      <PopoverTrigger
-        disabled={merging}
-        aria-label={merging ? `Merging #${number}` : `Merge #${number}`}
-        className={ROW_BUTTON}
-      >
-        {merging ? <span className="shimmer-text">Merging</span> : "Merge"}
+      <PopoverTrigger disabled={merging} aria-label={`${label} #${number}`} className={ROW_BUTTON}>
+        <span className={merging ? NOTICE_LOOKS.merging.color : undefined}>{label}</span>
       </PopoverTrigger>
       <PopoverContent
         align="end"
