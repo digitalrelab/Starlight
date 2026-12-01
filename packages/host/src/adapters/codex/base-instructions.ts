@@ -1,9 +1,8 @@
 import { agentInstructionsFor, type AgentWorkspace, SUBAGENT_ROLE } from "@starlight/core";
-import { Effect, Option } from "effect";
+import { Option } from "effect";
 import { isCoding } from "#adapters/agent.ts";
 import { delegationInstructions } from "#adapters/delegation.ts";
-import { codingPromptFor } from "./catalog.ts";
-import type { Connection } from "./connection.ts";
+import type { ModelDetails } from "./catalog.ts";
 
 const SANDBOX_INSTRUCTIONS =
   "If your commands run in a read-only sandbox without network access, run any command that changes files or uses the network with sandbox_permissions set to require_escalated, so Starlight asks the user to allow it. Do this the first time, without trying the sandbox. Never say the sandbox blocks something before you've asked this way.";
@@ -20,19 +19,14 @@ const DELEGATION_INSTRUCTIONS = delegationInstructions(
 
 const SUBAGENT_INSTRUCTIONS = `If your identity is /root/ followed by a name, you're a subagent, and these rules replace any above that conflict with them:\n\n${SUBAGENT_ROLE} Never start other subagents. Do the work yourself.`;
 
-export const baseInstructionsFor = Effect.fnUntraced(function* (
-  connection: Connection,
-  model: string,
-  workspace: Option.Option<AgentWorkspace>,
-  delegates: boolean,
-) {
-  const codingPrompt = isCoding(workspace) ? yield* codingPromptFor(connection, model) : Option.none();
-  return [
-    ...Option.toArray(codingPrompt),
+export const baseInstructionsFor = (workspace: Option.Option<AgentWorkspace>, details: ModelDetails) =>
+  [
+    ...(isCoding(workspace) ? Option.toArray(details).map(({ codingPrompt }) => codingPrompt) : []),
     agentInstructionsFor(workspace),
     ...(Option.isSome(workspace) ? [SANDBOX_INSTRUCTIONS] : []),
     SCRIPT_INSTRUCTIONS,
     PRECEDENCE_INSTRUCTIONS,
-    ...(delegates ? [DELEGATION_INSTRUCTIONS, SUBAGENT_INSTRUCTIONS] : []),
+    ...(Option.exists(details, ({ canDelegate }) => canDelegate)
+      ? [DELEGATION_INSTRUCTIONS, SUBAGENT_INSTRUCTIONS]
+      : []),
   ].join("\n\n");
-});

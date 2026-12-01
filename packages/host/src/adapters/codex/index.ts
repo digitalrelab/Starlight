@@ -17,7 +17,7 @@ import { makeSetup } from "#adapters/setup.ts";
 import { isNewer } from "#adapters/version.ts";
 import { answerApprovals } from "./actions.ts";
 import { baseInstructionsFor } from "./base-instructions.ts";
-import { canDelegate } from "./catalog.ts";
+import { detailsOf } from "./catalog.ts";
 import { type Connection, findExecutable, makeConnector, perConnection } from "./connection.ts";
 import { inputOf } from "./content.ts";
 import { cutThread } from "./cut-thread.ts";
@@ -240,9 +240,12 @@ export const makeCodexDriver = (workingDirectory: string): AgentProviderDriver =
           yield* Effect.acquireRelease(Effect.sync(connection.server.hold), (release) =>
             Effect.sync(release),
           );
-          const delegates = yield* canDelegate(connection, model.model, workspace);
+          const details = Option.isSome(workspace)
+            ? yield* detailsOf(connection, model.model)
+            : Option.none();
+          const delegates = Option.exists(details, ({ canDelegate }) => canDelegate);
           const permissions = permissionsFor(connection, workingDirectory, workspace, delegates);
-          const baseInstructions = yield* baseInstructionsFor(connection, model.model, workspace, delegates);
+          const baseInstructions = baseInstructionsFor(workspace, details);
           const preparing = Promise.all([
             openThread(connection, session, model, toolkit, permissions, baseInstructions),
             effortOf(connection, model),
@@ -359,7 +362,6 @@ export const makeCodexDriver = (workingDirectory: string): AgentProviderDriver =
                 throw error;
               }
             }
-            continuations = 0;
             steerable = Promise.withResolvers();
             await restart(content, id);
           };
@@ -403,6 +405,7 @@ export const makeCodexDriver = (workingDirectory: string): AgentProviderDriver =
                 if (!receivedId) return;
                 if (opens) openingId = undefined;
                 else subagents.markReportsRead();
+                continuations = 0;
                 request.push(...(steers.get(receivedId) ?? []));
                 return offer({ _tag: "MessageReceived", id: receivedId });
               }

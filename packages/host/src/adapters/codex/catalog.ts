@@ -1,5 +1,4 @@
-import type { AgentWorkspace } from "@starlight/core";
-import { Effect, Option, Schema } from "effect";
+import { Effect, Schema } from "effect";
 import { COMMAND_TIMEOUT_MS, completeOutput } from "#adapters/command.ts";
 import { type Connection, perConnection } from "./connection.ts";
 
@@ -26,32 +25,24 @@ const readCatalog = perConnection(({ server: { executable, env } }) =>
     maxBuffer: OUTPUT_LIMIT,
   }).pipe(
     Effect.flatMap(Schema.decodeUnknownEffect(Catalog)),
-    Effect.map(({ models }) => new Map(models.map((model) => [model.slug, model]))),
+    Effect.map(
+      ({ models }) =>
+        new Map(
+          models.map(({ slug, base_instructions, multi_agent_version }) => [
+            slug,
+            { codingPrompt: base_instructions, canDelegate: multi_agent_version === SUPPORTED_SUBAGENTS },
+          ]),
+        ),
+    ),
     Effect.runPromise,
   ),
 );
 
-const find = (connection: Connection, model: string) =>
+export const detailsOf = (connection: Connection, model: string) =>
   Effect.tryPromise(() => readCatalog(connection)).pipe(
     Effect.flatMap((catalog) => Effect.fromNullishOr(catalog.get(model))),
     Effect.tapError((error) => Effect.logWarning(`Codex's details for ${model} could not be read`, error)),
     Effect.option,
   );
 
-export const codingPromptFor = (connection: Connection, model: string) =>
-  Effect.map(
-    find(connection, model),
-    Option.map(({ base_instructions }) => base_instructions),
-  );
-
-export const canDelegate = (
-  connection: Connection,
-  model: string,
-  workspace: Option.Option<AgentWorkspace>,
-) =>
-  Option.isNone(workspace)
-    ? Effect.succeed(false)
-    : Effect.map(
-        find(connection, model),
-        Option.exists(({ multi_agent_version }) => multi_agent_version === SUPPORTED_SUBAGENTS),
-      );
+export type ModelDetails = Effect.Success<ReturnType<typeof detailsOf>>;
