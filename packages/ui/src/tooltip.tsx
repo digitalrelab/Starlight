@@ -8,8 +8,15 @@ import { SteadyPositioner } from "./steady.tsx";
 
 export const TooltipProvider = BaseTooltip.Provider;
 
+const isCutOff = (element: Element) =>
+  element.scrollWidth > element.clientWidth && getComputedStyle(element).textOverflow === "ellipsis";
+
+const hasCutOffText = (trigger: Element | undefined) =>
+  trigger !== undefined && [trigger, ...trigger.querySelectorAll("*")].some(isCutOff);
+
 interface Props {
   readonly label: ReactNode;
+  readonly onlyWhenCutOff?: boolean;
   readonly shortcut?: Shortcut | undefined;
   readonly side?: "top" | "right" | "bottom" | "left";
   readonly open?: boolean;
@@ -20,6 +27,7 @@ interface Props {
 
 export const Tooltip = ({
   label,
+  onlyWhenCutOff = false,
   shortcut,
   side = "top",
   open,
@@ -27,7 +35,14 @@ export const Tooltip = ({
   closeOnClick,
   children,
 }: Props) => (
-  <BaseTooltip.Root disabled={label === undefined} open={open} onOpenChange={onOpenChange}>
+  <BaseTooltip.Root
+    disabled={label === undefined}
+    open={open}
+    onOpenChange={(next, details) => {
+      if (next && onlyWhenCutOff && !hasCutOffText(details.trigger)) details.cancel();
+      else onOpenChange?.(next);
+    }}
+  >
     <BaseTooltip.Trigger closeOnClick={closeOnClick} render={children} />
     <BaseTooltip.Portal container={useFullscreenElement()}>
       <BaseTooltip.Positioner

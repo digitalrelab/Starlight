@@ -1,5 +1,5 @@
 import { entryName, type Project } from "@starlight/client";
-import { AvatarPicker, Button, Item, RenameDialog } from "@starlight/ui";
+import { AvatarPicker, Button, Item, RenameDialog, Tooltip } from "@starlight/ui";
 import { useMutation } from "@tanstack/react-query";
 import { useState } from "react";
 import { KindIcon } from "#renderer/features/files/kind-icon.tsx";
@@ -67,10 +67,12 @@ const Folder = ({ project }: { readonly project: Project }) => {
         <Item.Media>
           <KindIcon kind="folder" />
         </Item.Media>
-        <Item.Content>
-          <Item.Title className="truncate">{entryName(ref)}</Item.Title>
-          <Location path={ref.id} />
-        </Item.Content>
+        <Tooltip label={ref.id} onlyWhenCutOff>
+          <Item.Content>
+            <Item.Title className="truncate">{entryName(ref)}</Item.Title>
+            <Location path={ref.id} />
+          </Item.Content>
+        </Tooltip>
       </Item.Main>
       <Button intent="secondary" onClick={change.run} disabled={change.pending} className="shrink-0">
         Change Folder…
