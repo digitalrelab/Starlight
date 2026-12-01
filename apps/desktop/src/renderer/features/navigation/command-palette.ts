@@ -13,13 +13,11 @@ export const commandPalette = {
   isOpen: defineLauncher(),
   mode: createStore<Mode>("search"),
   query: createStore(""),
-  showsAllNeedsYou: createStore(false),
 };
 
 const open = (mode: Mode, text: string) => {
   commandPalette.mode.set(mode);
   commandPalette.query.set(text);
-  commandPalette.showsAllNeedsYou.set(false);
   commandPalette.isOpen.set(true);
 };
 
