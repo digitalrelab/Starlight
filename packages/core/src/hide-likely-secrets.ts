@@ -1,32 +1,64 @@
 import { HIDDEN } from "./hide-secrets.ts";
 
-const SPACE = String.raw`[^\S\n]{0,4}`;
+const GAP = String.raw`[^\S\n]*`;
+
+const SPACE = String.raw`[^\S\n]+`;
+
+const QUOTE = String.raw`\\?["']?`;
+
+const ASSIGN = String.raw`${QUOTE}${GAP}(?:\[[^\]\n]{0,64}\]${GAP})?(?:[:=](?![=>:])|=>(?=${GAP}\\?["']))${GAP}`;
+
+const HARMLESS = String.raw`(?:true|false|null|none|undefined|string|number|boolean)\b`;
+
+const VALUE = String.raw`(?!${HARMLESS})(?:\\"[^"\n]*"?|\\'[^'\n]*'?|"(?:[^"\\\n]|\\.)*"?|'(?:[^'\\\n]|\\.)*'?|[^\s"']+)`;
 
 const NAME = [
   String.raw`(?:passw(?:or)?d|passphrase|secret|credential)[\w-]{0,32}`,
-  String.raw`(?:access|account|api|auth|encryption|master|private|service|shared|signing)[_-]?key[\w-]{0,32}`,
-  String.raw`[\w-]token[\w-]{0,32}`,
-  String.raw`token(?=\\?["']|${SPACE}=)`,
-  String.raw`_(?:pass|pwd)(?!\w)`,
+  String.raw`(?:access|account|api|auth|encryption|master|private|secret|service|shared|signing)[ _-]?key[\w-]{0,32}`,
+  String.raw`(?:[\w-]|(?:access|api|auth|bearer|refresh|session) )token[\w-]{0,32}`,
+  String.raw`token(?=\\?["']|${GAP}=)`,
+  String.raw`[_;](?:pass|pwd)(?!\w)`,
   String.raw`_auth(?==)`,
 ].join("|");
 
-const ASSIGN = String.raw`\\?["']?${SPACE}(?:[:=](?![=>:])|=>(?=${SPACE}\\?["']))${SPACE}`;
+const VARIABLE = String.raw`\b[A-Z][A-Z\d_]{0,64}_(?:KEY|PASS|PASSWORD|PWD|SECRET|TOKEN)\b`;
 
-const VALUE = String.raw`(?!(?:true|false|null|none|undefined)\b)(?:\\"[^"\n]*"?|\\'[^'\n]*'?|"(?:[^"\\\n]|\\.)*"?|'(?:[^'\\\n]|\\.)*'?|[^\s"']+)`;
+const labeled = (label: string, value = VALUE, flags = "gi") => new RegExp(`(${label})${value}`, flags);
 
 const LABELED = [
-  /(\b[a-z][a-z\d+.-]{0,16}:\/\/[^\s/:@]{0,256}:)(?!\d{1,5}\/)[^\s"']{1,256}(?=@)/gi,
-  /(\b(?:hooks\.slack\.com\/\w{1,16}|discord(?:app)?\.com\/api\/webhooks)\/)[^\s"']+/gi,
-  /([?&][\w-]{0,32}(?:key|sig|signature)=)[^\s&"']+/gi,
-  /(\b(?:set-)?cookie["']?[^\S\n]{0,4}:[^\S\n]{0,4})[^\n]+/gi,
-  /(\bauthorization["']?[^\S\n]{0,4}[:=][^\S\n]{0,4}["']?(?:(?:basic|bearer|digest|token)[^\S\n]{1,4})?)[^\s"']+/gi,
-  /(\bbearer[^\S\n]{1,4})(?=[\w.~+/=-]{0,128}\d)[\w.~+/=-]{8,}/gi,
-  /(\bcurl\b[^\n]{0,256}?\s(?:-u|--user)[ =]["']?[^\s:"']{1,256}:)[^\s"']+/g,
-  /(<[\w-]{0,32}(?:password|secret|token)[\w-]{0,32}>)[^<\n]{1,1024}(?=<\/)/gi,
-  new RegExp(`(\\b[A-Z][A-Z\\d_]{0,64}_KEY${ASSIGN})${VALUE}`, "g"),
-  new RegExp(`((?:${NAME})${ASSIGN})${VALUE}`, "gi"),
-  new RegExp(`(--[\\w-]{0,32}(?:password|secret|token|key)[^\\S\\n]{1,4})${VALUE}`, "gi"),
+  labeled(
+    String.raw`\b[a-z][a-z\d+.-]{0,16}:\/\/[^\s/:@]{0,256}:`,
+    String.raw`(?!\d{1,5}\/)[^\s"']{1,256}(?=@)`,
+  ),
+  labeled(
+    String.raw`\b(?:hooks\.slack\.com\/\w{1,16}|discord(?:app)?\.com\/api\/webhooks)\/`,
+    String.raw`[^\s"']+`,
+  ),
+  labeled(String.raw`[?&][\w-]{0,32}(?:key|sig|signature)=`, String.raw`[^\s&"']+`),
+  labeled(String.raw`\b(?:set-)?cookie${QUOTE}${GAP}:${GAP}`, String.raw`[^\n]+`),
+  labeled(
+    String.raw`\bauthorization${ASSIGN}${QUOTE}(?:(?:basic|bearer|digest|token)${SPACE})?`,
+    String.raw`[^\s"'\\]+`,
+  ),
+  labeled(String.raw`\bbearer${SPACE}`, String.raw`(?=[\w.~+/=-]{0,128}\d)[\w.~+/=-]{8,}`),
+  labeled(
+    String.raw`\bcurl\b[^\n]{0,256}?\s(?:-u|--user)[ =]["']?[^\s:"']{1,256}:`,
+    String.raw`[^\s"']+`,
+    "g",
+  ),
+  labeled(String.raw`<[\w-]{0,32}(?:password|secret|token)[\w-]{0,32}>`, String.raw`[^<\n]{1,1024}(?=<\/)`),
+  labeled(
+    String.raw`\b(?:machine\s{1,16}\S{1,256}|default)\s{1,16}login\s{1,16}\S{1,256}\s{1,16}password${SPACE}`,
+  ),
+  labeled(String.raw`:_auth(?:token)?${SPACE}`),
+  labeled(String.raw`--[\w-]{0,32}(?:password|secret|token|key)${SPACE}`),
+  labeled(String.raw`\b(?:ENV|set -\w{1,4})${SPACE}${VARIABLE}${SPACE}`, VALUE, "g"),
+  labeled(
+    String.raw`${VARIABLE}(?:${ASSIGN}|\t+|["'],${GAP}(?=["'])|["']?${GAP}\n${GAP}value:${GAP})`,
+    VALUE,
+    "g",
+  ),
+  labeled(`(?:${NAME})${ASSIGN}`),
 ];
 
 const UNLABELED = [
