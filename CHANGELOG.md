@@ -1,5 +1,31 @@
 # Changelog
 
+## [0.26.0](https://github.com/digitalrelab/Starlight/compare/v0.25.0...v0.26.0) (2026-12-01)
+
+
+### Features
+
+* **agent:** collapse each thought to one line ([#467](https://github.com/digitalrelab/Starlight/issues/467)) ([6499ae5](https://github.com/digitalrelab/Starlight/commit/6499ae5fa821084730e6ddb6cd4fa17675d19ab5))
+* **agent:** merge ready pull requests from the chat panel ([#465](https://github.com/digitalrelab/Starlight/issues/465)) ([9cfabc8](https://github.com/digitalrelab/Starlight/commit/9cfabc893d8155ea1daeed55a0f1f2fdbcef9369))
+* **agent:** show drafts first in the sidebar ([#466](https://github.com/digitalrelab/Starlight/issues/466)) ([5992875](https://github.com/digitalrelab/Starlight/commit/59928754b0513bacbb81a0ef116e6ead83521d4d))
+* **agent:** switch projects from the new chat screen ([#454](https://github.com/digitalrelab/Starlight/issues/454)) ([f20043d](https://github.com/digitalrelab/Starlight/commit/f20043d7ad1cbe93d9942a9ad73d038f2527e1e7))
+* **agent:** turn on subagents for Codex ([#464](https://github.com/digitalrelab/Starlight/issues/464)) ([afebfd6](https://github.com/digitalrelab/Starlight/commit/afebfd6a698f7a5eaaa7e5778161fd503a47d9fa))
+* **host:** log failed PATH lookups ([#458](https://github.com/digitalrelab/Starlight/issues/458)) ([65e0366](https://github.com/digitalrelab/Starlight/commit/65e0366a663b5918335b25b260d0b9cd1150a12c))
+
+
+### Bug Fixes
+
+* **agent:** keep a reopened chat from sliding as it updates ([#463](https://github.com/digitalrelab/Starlight/issues/463)) ([e344b62](https://github.com/digitalrelab/Starlight/commit/e344b62a2661f8a337c14a62e242d7d77bb4e572))
+* **agent:** remove the empty folders Claude's sandbox leaves in projects ([#468](https://github.com/digitalrelab/Starlight/issues/468)) ([194e1c7](https://github.com/digitalrelab/Starlight/commit/194e1c72254c4244fef9f6e88ef9030379b86ddd))
+* **browser:** let core choose names for untitled files ([#462](https://github.com/digitalrelab/Starlight/issues/462)) ([ced6fb5](https://github.com/digitalrelab/Starlight/commit/ced6fb58318361ef06b57ded3706781be492f235))
+* **host:** stop waiting for tool searches after 10 seconds ([#460](https://github.com/digitalrelab/Starlight/issues/460)) ([4040657](https://github.com/digitalrelab/Starlight/commit/4040657931e9b743f1c1d3d4f8747daf4626f41c))
+* **viewer:** keep the editor from resetting when a file gets its ID ([#461](https://github.com/digitalrelab/Starlight/issues/461)) ([d6a9aae](https://github.com/digitalrelab/Starlight/commit/d6a9aaedf3924d587cbd7df1e9305ac06ef0f8cd))
+
+
+### Performance Improvements
+
+* **agent:** load the new chat page when the create palette opens ([#457](https://github.com/digitalrelab/Starlight/issues/457)) ([c784ba9](https://github.com/digitalrelab/Starlight/commit/c784ba94292dd30f0ba80e1f0f4d61974b8e7ab0))
+
 ## [0.25.0](https://github.com/digitalrelab/Starlight/compare/v0.24.0...v0.25.0) (2026-12-01)
 
 
