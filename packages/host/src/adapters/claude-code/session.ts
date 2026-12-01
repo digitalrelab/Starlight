@@ -256,7 +256,9 @@ export const openSession = async (
   let id = resume;
   let model: string | undefined;
   let effort: EffortLevel | null | undefined;
+  let contextLimit: number | undefined;
   let steerable = false;
+  let stopped = false;
   let held: Array<AgentMessage> | undefined;
   const unread = new Map<UUID, AgentMessage>();
 
@@ -267,10 +269,17 @@ export const openSession = async (
     return value;
   };
 
+  const measureContext = () => answerTo(query.getContextUsage({ detail: "summary" }));
+
+  const send: typeof input.push = (content, options) => {
+    if (stopped) throw new Error(STOPPED);
+    input.push(content, options);
+  };
+
   const sendSteer = (message: AgentMessage) => {
     const uuid = randomUUID();
     unread.set(uuid, message);
-    input.push(toMessageContent(message.content), { uuid, priority: "next" });
+    send(toMessageContent(message.content), { uuid, priority: "next" });
   };
 
   const prepare = async (
@@ -294,7 +303,7 @@ export const openSession = async (
   };
 
   async function* compact(): AsyncGenerator<SessionMessage, string | undefined> {
-    input.push(COMPACT_COMMAND);
+    send(COMPACT_COMMAND);
     let before: number | undefined;
     let problem: string | undefined;
     for (;;) {
@@ -306,7 +315,7 @@ export const openSession = async (
       }
       if (message.type !== "result") continue;
       if (before === undefined) return problem ?? failureOf(message);
-      const usage = await answerTo(query.getContextUsage({ detail: "summary" }));
+      const usage = await measureContext();
       if (usage && usage.totalTokens < before) {
         yield { type: "compaction_measured", before, after: usage.totalTokens };
       }
@@ -325,8 +334,7 @@ export const openSession = async (
       const message = [failureOf(overflow), problem].join(CAUSE_SEPARATOR);
       throw new AgentTurnFailed({ message, contextFull: true });
     }
-    if (!steerable) throw new Error(STOPPED);
-    input.push(toMessageContent(continuationOf(request)));
+    send(toMessageContent(continuationOf(request)));
     held.forEach(sendSteer);
     held = undefined;
   }
@@ -344,6 +352,9 @@ export const openSession = async (
     get id() {
       return id;
     },
+    get contextLimit() {
+      return contextLimit;
+    },
     async *turn(
       turnId: string,
       prompt: ReadonlyArray<AgentContent>,
@@ -354,10 +365,11 @@ export const openSession = async (
     ): AsyncGenerator<SessionMessage> {
       onToolRunning = announceRunning;
       await prepare(choice, toolkit, current);
+      contextLimit = (await measureContext())?.maxTokens;
       const request = [...prompt];
       let overflow: SDKResultMessage | undefined;
       let recovered = false;
-      input.push(toMessageContent(prompt), { uuid: turnId as UUID });
+      send(toMessageContent(prompt), { uuid: turnId as UUID });
       steerable = true;
       for (;;) {
         const value = await next();
@@ -397,6 +409,7 @@ export const openSession = async (
     },
     stop: async () => {
       steerable = false;
+      stopped = true;
       const receipt = await answerTo(interrupt({ cancelQueued: true }));
       const cancelled = unread.size === 0 || receipt?.still_queued.length === 0;
       const ask = () => {
