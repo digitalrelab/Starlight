@@ -24,6 +24,7 @@ import { Route as SettingsProvidersRouteImport } from './routes/settings.provide
 import { Route as SettingsUpdatesRouteImport } from './routes/settings.updates'
 import { Route as SettingsUsageRouteImport } from './routes/settings.usage'
 import { Route as AppPProjectIdRouteImport } from './routes/_app.p.$projectId'
+import { Route as SettingsProjectsIndexRouteImport } from './routes/settings.projects.index'
 import { Route as SettingsProjectsProjectIdRouteImport } from './routes/settings.projects.$projectId'
 import { Route as AppPProjectIdIndexRouteImport } from './routes/_app.p.$projectId.index'
 import { Route as AppPProjectIdAgentRouteImport } from './routes/_app.p.$projectId.agent'
@@ -103,6 +104,11 @@ const AppPProjectIdRoute = AppPProjectIdRouteImport.update({
   path: '/p/$projectId',
   getParentRoute: () => AppRoute,
 } as any)
+const SettingsProjectsIndexRoute = SettingsProjectsIndexRouteImport.update({
+  id: '/projects/',
+  path: '/projects/',
+  getParentRoute: () => SettingsRoute,
+} as any)
 const SettingsProjectsProjectIdRoute =
   SettingsProjectsProjectIdRouteImport.update({
     id: '/projects/$projectId',
@@ -142,6 +148,7 @@ export interface FileRoutesByFullPath {
   '/settings/': typeof SettingsIndexRoute
   '/p/$projectId': typeof AppPProjectIdRouteWithChildren
   '/settings/projects/$projectId': typeof SettingsProjectsProjectIdRoute
+  '/settings/projects/': typeof SettingsProjectsIndexRoute
   '/p/$projectId/agent': typeof AppPProjectIdAgentRoute
   '/p/$projectId/': typeof AppPProjectIdIndexRoute
   '/p/$projectId/chats/$chatId': typeof AppPProjectIdChatsChatIdRoute
@@ -160,6 +167,7 @@ export interface FileRoutesByTo {
   '/settings/usage': typeof SettingsUsageRoute
   '/settings': typeof SettingsIndexRoute
   '/settings/projects/$projectId': typeof SettingsProjectsProjectIdRoute
+  '/settings/projects': typeof SettingsProjectsIndexRoute
   '/p/$projectId/agent': typeof AppPProjectIdAgentRoute
   '/p/$projectId': typeof AppPProjectIdIndexRoute
   '/p/$projectId/chats/$chatId': typeof AppPProjectIdChatsChatIdRoute
@@ -182,6 +190,7 @@ export interface FileRoutesById {
   '/settings/': typeof SettingsIndexRoute
   '/_app/p/$projectId': typeof AppPProjectIdRouteWithChildren
   '/settings/projects/$projectId': typeof SettingsProjectsProjectIdRoute
+  '/settings/projects/': typeof SettingsProjectsIndexRoute
   '/_app/p/$projectId/agent': typeof AppPProjectIdAgentRoute
   '/_app/p/$projectId/': typeof AppPProjectIdIndexRoute
   '/_app/p/$projectId/chats/$chatId': typeof AppPProjectIdChatsChatIdRoute
@@ -204,6 +213,7 @@ export interface FileRouteTypes {
     | '/settings/'
     | '/p/$projectId'
     | '/settings/projects/$projectId'
+    | '/settings/projects/'
     | '/p/$projectId/agent'
     | '/p/$projectId/'
     | '/p/$projectId/chats/$chatId'
@@ -222,6 +232,7 @@ export interface FileRouteTypes {
     | '/settings/usage'
     | '/settings'
     | '/settings/projects/$projectId'
+    | '/settings/projects'
     | '/p/$projectId/agent'
     | '/p/$projectId'
     | '/p/$projectId/chats/$chatId'
@@ -243,6 +254,7 @@ export interface FileRouteTypes {
     | '/settings/'
     | '/_app/p/$projectId'
     | '/settings/projects/$projectId'
+    | '/settings/projects/'
     | '/_app/p/$projectId/agent'
     | '/_app/p/$projectId/'
     | '/_app/p/$projectId/chats/$chatId'
@@ -362,6 +374,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AppPProjectIdRouteImport
       parentRoute: typeof AppRoute
     }
+    '/settings/projects/': {
+      id: '/settings/projects/'
+      path: '/projects'
+      fullPath: '/settings/projects/'
+      preLoaderRoute: typeof SettingsProjectsIndexRouteImport
+      parentRoute: typeof SettingsRoute
+    }
     '/settings/projects/$projectId': {
       id: '/settings/projects/$projectId'
       path: '/projects/$projectId'
@@ -431,6 +450,7 @@ interface SettingsRouteChildren {
   SettingsUsageRoute: typeof SettingsUsageRoute
   SettingsIndexRoute: typeof SettingsIndexRoute
   SettingsProjectsProjectIdRoute: typeof SettingsProjectsProjectIdRoute
+  SettingsProjectsIndexRoute: typeof SettingsProjectsIndexRoute
 }
 
 const SettingsRouteChildren: SettingsRouteChildren = {
@@ -445,6 +465,7 @@ const SettingsRouteChildren: SettingsRouteChildren = {
   SettingsUsageRoute: SettingsUsageRoute,
   SettingsIndexRoute: SettingsIndexRoute,
   SettingsProjectsProjectIdRoute: SettingsProjectsProjectIdRoute,
+  SettingsProjectsIndexRoute: SettingsProjectsIndexRoute,
 }
 
 const SettingsRouteWithChildren = SettingsRoute._addFileChildren(
