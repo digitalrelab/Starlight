@@ -1,38 +1,16 @@
 ---
-import Window from "#app/window.astro";
-import Choice from "#components/choice.astro";
 import DownloadLink from "#components/download-link.astro";
-import { DEMOS } from "#content/demos.ts";
 ---
 
-<section class="page-width">
-  <div class="grid gap-6 pt-8 pb-10 lg:pt-16 lg:pb-12">
-    <h1 class="text-display font-semibold">Your imagination now has an engineering team.</h1>
-    <div class="grid items-end justify-between gap-5 lg:grid-cols-[minmax(0,44rem)_auto]">
-      <p class="text-lead text-subtle">
-        Starlight puts Claude and Codex to work on everything you make. They see your images, read your files,
-        build real software and create new artwork. You lead the whole team.
-      </p>
-      <div class="grid justify-items-start gap-2 text-subtle">
-        <DownloadLink />
-        Use your own Claude and Codex accounts
-      </div>
-    </div>
-  </div>
-  <div role="radiogroup" aria-label="Examples" class="relative flex flex-wrap gap-x-1 gap-y-3">
-    {
-      DEMOS.map((demo, index) => (
-        <Choice
-          name="example"
-          value={demo.result}
-          checked={index === 0}
-          labelClass="rounded-md px-3 py-1.5 text-subtle hover:text-default peer-checked:bg-neutral peer-checked:text-default"
-          panelClass="order-1 w-full"
-        >
-          <Fragment slot="label">{demo.label}</Fragment>
-          <Window {demo} />
-        </Choice>
-      ))
-    }
+<section class="relative flex min-h-[max(100svh,44rem)] flex-col items-center overflow-hidden">
+  <canvas
+    data-motion="dots"
+    data-scene="hero"
+    aria-hidden="true"
+    class="absolute inset-0 size-full"></canvas>
+  <div class="text-width relative flex flex-col items-center gap-7 pt-[clamp(7rem,15svh,12rem)] text-center">
+    <h1 class="max-w-[12ch] text-display font-semibold">Everything you make, alive.</h1>
+    <p class="text-lead">A home for your files. A team of AI to build with them.</p>
+    <DownloadLink />
   </div>
 </section>

@@ -1,91 +1,137 @@
 ---
-import { ChevronLeftIcon, ChevronRightIcon, Icon } from "@starlight/icons";
-import KindIcon from "#app/kind-icon.astro";
-import Choice from "#components/choice.astro";
-import SectionIntro from "#components/section-intro.astro";
-import { artworkOf, FILES, type ProjectFile } from "#content/files.ts";
+import { artwork } from "#content/artwork.ts";
 
-const SEARCHES = [
-  { value: "all", prompt: "Show me everything", matches: () => true },
-  { value: "blue", prompt: "Find everything with blue in it", matches: ({ blue }: ProjectFile) => blue },
+const COLORS = [
+  { name: "gold", swatch: "bg-[#f6c246]" },
+  { name: "coral", swatch: "bg-[#f37063]" },
+  { name: "pink", swatch: "bg-[#f35698]" },
+  { name: "purple", swatch: "bg-[#8c79ef]" },
+  { name: "blue", swatch: "bg-[#5d98f0]" },
+];
+
+const ROWS = [
+  [
+    { name: "dunes", colors: "gold coral" },
+    { name: "tide", colors: "blue" },
+    { name: "cover", colors: "purple" },
+    { name: "night-bus", colors: "purple blue" },
+    { name: "reef", colors: "coral pink" },
+  ],
+  [
+    { name: "poster-04", colors: "gold coral" },
+    { name: "still-014", colors: "purple blue" },
+    { name: "ribbons", colors: "pink purple" },
+    { name: "drift", colors: "blue" },
+  ],
+  [
+    { name: "pattern", colors: "blue" },
+    { name: "shoreline", colors: "coral pink purple" },
+    { name: "sphere", colors: "gold", transparent: true },
+    { name: "brief", colors: "coral" },
+    { name: "bloom", colors: "gold pink purple blue", transparent: true },
+  ],
+];
+
+const FEATURES = [
   {
-    value: "long",
-    prompt: "Find videos longer than a minute",
-    matches: ({ seconds = 0 }: ProjectFile) => seconds > 60,
+    title: "Open it right there",
+    description: "Look at pictures, play videos and music, read PDFs and write notes without leaving.",
   },
   {
-    value: "transparent",
-    prompt: "Find images with transparent backgrounds",
-    matches: ({ transparent }: ProjectFile) => transparent,
+    title: "Find it your way",
+    description: "Search by name, or narrow things down by type, size, date and even color.",
+  },
+  {
+    title: "Move it freely",
+    description: "Move or rename a file in Starlight, and the links to it update too.",
   },
 ];
 
-const durationOf = (seconds: number) =>
-  `${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, "0")}`;
+const unmatched = COLORS.map(
+  ({ name }) => `.wall:has([value="${name}"]:checked) [data-colors]:not([data-colors~="${name}"])`,
+).join();
 ---
 
-<section class="page-width pt-section">
-  <SectionIntro title="AI that works with everything you’ve made.">
-    Your files, notes, chats and code all live in one project, and your agents can use any of it. They look at
-    images, read PDFs, search by color and build on earlier chats. Your folders stay the source of truth.
-  </SectionIntro>
+<section class="wall pt-section">
+  <div class="text-width grid gap-6 text-center">
+    <h2 class="text-title font-semibold">A home for everything you make.</h2>
+    <p class="mx-auto max-w-[44ch] text-lead text-subtle">
+      Browse, play, read, write and organize it all in one beautiful place. They’re your own files, in your own
+      folders. No AI needed.
+    </p>
+  </div>
   <div
     role="radiogroup"
-    aria-label="Example searches"
-    class="relative grid justify-items-start gap-2 lg:grid-cols-[minmax(14rem,0.42fr)_1fr] lg:grid-rows-[repeat(4,auto)_1fr] lg:gap-x-8"
+    aria-label="Find artwork by color"
+    class="my-[clamp(2.5rem,4vw,5rem)] flex justify-center gap-3 sm:gap-4"
   >
+    <input
+      type="radio"
+      name="color"
+      value="all"
+      checked
+      aria-label="All colors"
+      class="size-10 cursor-pointer appearance-none rounded-full bg-[conic-gradient(#f6c246,#f37063,#f35698,#8c79ef,#5d98f0,#44c2e5,#f6c246)] ring-(color:--text-color-heading) ring-offset-4 ring-offset-(color:--background-color-page) outline-none transition-transform duration-300 checked:ring-2 hover:scale-115 focus-visible:scale-115 motion-reduce:transition-none sm:size-12"
+    />
     {
-      SEARCHES.map(({ value, prompt, matches }, index) => {
-        const files = FILES.filter(matches);
-        return (
-          <Choice
-            name="search"
-            {value}
-            checked={index === 0}
-            labelClass="rounded-lg bg-neutral px-4 py-2.5 text-lg hover:bg-neutral-hovered peer-checked:bg-brand-bold peer-checked:text-inverse lg:col-start-1"
-            panelClass="order-1 mt-2 w-full lg:order-none lg:col-start-2 lg:row-span-5 lg:row-start-1 lg:mt-0"
-          >
-            <Fragment slot="label">{prompt}</Fragment>
-            <div class="overflow-hidden rounded-lg bg-surface shadow-lifted">
-              <div class="flex h-10 items-center gap-3 border-b border-default px-4 font-medium">
-                <span class="flex gap-3 text-subtle" aria-hidden="true">
-                  <Icon icon={ChevronLeftIcon} />
-                  <Icon icon={ChevronRightIcon} />
-                </span>
-                Halcyon Studio
-              </div>
-              <ul class="flex flex-wrap gap-3 p-3 [--row-height:5.5rem] after:grow-[1000] sm:[--row-height:10rem]">
-                {files.map(({ name, kind, seconds, transparent }) => {
-                  const image = artworkOf(name);
-                  const aspect = image.width / image.height;
-                  return (
-                    <li class="min-w-0" style={`flex: ${aspect} 1 calc(${aspect} * var(--row-height))`}>
-                      <div
-                        class:list={[
-                          "relative overflow-hidden rounded-md bg-surface-sunken",
-                          transparent && "p-3",
-                        ]}
-                      >
-                        <img {...image} alt="" loading="lazy" class="w-full" />
-                        {seconds !== undefined && (
-                          <span class="absolute right-1.5 bottom-1.5 rounded-sm bg-black/60 px-1.5 text-xs text-white tabular-nums">
-                            {durationOf(seconds)}
-                          </span>
-                        )}
-                      </div>
-                      <div class="flex h-control items-center gap-1.5 px-1 text-sm">
-                        <KindIcon {kind} />
-                        <span class="truncate">{name}</span>
-                      </div>
-                    </li>
-                  );
-                })}
-              </ul>
-              <div class="border-t border-default px-4 py-1 text-xs text-subtle">{files.length} items</div>
-            </div>
-          </Choice>
-        );
-      })
+      COLORS.map(({ name, swatch }) => (
+        <input
+          type="radio"
+          name="color"
+          value={name}
+          aria-label={name}
+          class:list={[
+            "size-10 cursor-pointer appearance-none rounded-full ring-(color:--text-color-heading) ring-offset-4 ring-offset-(color:--background-color-page) outline-none transition-transform duration-300 checked:ring-2 hover:scale-115 focus-visible:scale-115 motion-reduce:transition-none sm:size-12",
+            swatch,
+          ]}
+        />
+      ))
     }
   </div>
+  <div class="overflow-hidden">
+    <div
+      class="relative left-1/2 flex w-[max(104%,68rem)] -translate-x-1/2 flex-col gap-edge [--row-height:clamp(10rem,16vw,34rem)]"
+    >
+      {
+        ROWS.map((files, row) => (
+          <ul
+            class="drift flex h-(--row-height) justify-center"
+            style={`animation-delay: ${row * -8}s; animation-duration: ${16 + row * 3}s`}
+          >
+            {files.map(({ name, colors, transparent = false }) => {
+              const image = artwork(name);
+              return (
+                <li
+                  data-colors={colors}
+                  class="h-full min-w-0 basis-0 overflow-hidden px-[calc(var(--spacing-edge)/2)] transition-[flex-grow,opacity] duration-700 ease-[cubic-bezier(0.3,0,0,1)] motion-reduce:transition-none"
+                  style={`flex-grow: ${image.width / image.height}`}
+                >
+                  <img
+                    {...image}
+                    alt=""
+                    loading="lazy"
+                    class:list={[
+                      "size-full rounded-lg sm:rounded-xl",
+                      transparent ? "bg-surface-sunken object-contain p-[8%]" : "object-cover",
+                    ]}
+                  />
+                </li>
+              );
+            })}
+          </ul>
+        ))
+      }
+    </div>
+  </div>
+  <ul class="text-width mt-[clamp(3rem,5vw,6rem)] grid gap-10 md:grid-cols-3 lg:gap-16">
+    {
+      FEATURES.map(({ title, description }) => (
+        <li>
+          <h3 class="mb-2 text-lead font-semibold">{title}</h3>
+          <p class="text-lead text-subtle">{description}</p>
+        </li>
+      ))
+    }
+  </ul>
 </section>
+<style is:inline set:html={`${unmatched} { flex-grow: 0.2 !important; opacity: 0.22; }`}></style>

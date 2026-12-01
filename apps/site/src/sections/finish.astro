@@ -1,0 +1,24 @@
+---
+const STEPS = ["Research it.", "Design it.", "Build it.", "Run it.", "Put it online."];
+---
+
+<section class="pt-section">
+  <h2 class="mx-edge text-center text-[clamp(3.25rem,12.5vw,30rem)]/[0.92] font-semibold tracking-[-0.065em]">
+    {STEPS.map((step) => <span class="light-up block">{step}</span>)}
+  </h2>
+  <div class="text-width mt-[clamp(3rem,5vw,6rem)] grid gap-10 md:grid-cols-2 lg:gap-16">
+    <div>
+      <h3 class="mb-2 text-lead font-semibold">From first idea to finished work</h3>
+      <p class="text-lead text-subtle">
+        Agents can search the web, write and run code, and open pull requests. Codex can create images too.
+        Connect Cloudflare, and they can put your work online.
+      </p>
+    </div>
+    <div>
+      <h3 class="mb-2 text-lead font-semibold">You’re always the director</h3>
+      <p class="text-lead text-subtle">
+        Choose how much agents can do, from only looking to working freely. You can see what they change.
+      </p>
+    </div>
+  </div>
+</section>

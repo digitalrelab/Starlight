@@ -1,19 +1,10 @@
 ---
 import { DOWNLOAD_URL } from "#content/site.ts";
-
-interface Props {
-  readonly compact?: boolean;
-}
-
-const { compact = false } = Astro.props;
 ---
 
 <a
   href={DOWNLOAD_URL}
-  class:list={[
-    "inline-flex items-center bg-brand-bold font-medium whitespace-nowrap text-inverse ring-selected ring-offset-2 ring-offset-(color:--background-color-surface-sunken) outline-none hover:bg-brand-bold-hovered focus-visible:ring-2",
-    compact ? "h-9 rounded-md px-3 text-base" : "h-11 rounded-md px-4.5 text-lg",
-  ]}
+  class="inline-flex h-14 items-center rounded-full bg-(--text-color-heading) px-7 text-xl font-medium whitespace-nowrap text-(--background-color-page) ring-selected ring-offset-4 ring-offset-(color:--background-color-page) outline-none transition-transform duration-300 hover:scale-105 focus-visible:ring-2 motion-reduce:transition-none"
 >
-  {compact ? "Download" : "Download for Mac"}
+  Download for Mac
 </a>

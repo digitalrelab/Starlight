@@ -1,13 +1,17 @@
 ---
-import MessageBox from "#app/message-box.astro";
 import DownloadLink from "#components/download-link.astro";
 ---
 
-<section class="page-width grid justify-items-center gap-6 pt-section pb-20 text-center lg:pb-28">
-  <img src="/icon.svg" alt="" width="112" height="112" loading="lazy" />
-  <h2 class="text-title font-semibold">What do you want to work on?</h2>
-  <div class="w-full max-w-168" aria-hidden="true">
-    <MessageBox placeholder="Ask Starlight…" agent="Claude" />
+<section class="relative mt-section flex min-h-[max(100svh,44rem)] flex-col items-center overflow-hidden">
+  <canvas
+    data-motion="dots"
+    data-scene="hero"
+    data-start="18"
+    aria-hidden="true"
+    class="absolute inset-0 size-full"></canvas>
+  <div class="text-width relative flex flex-col items-center gap-7 pt-[8svh] text-center">
+    <h2 class="text-display font-semibold">What will you make?</h2>
+    <DownloadLink />
+    <p class="text-xl text-subtle">Use your own Claude and Codex accounts, if you want AI.</p>
   </div>
-  <DownloadLink />
 </section>

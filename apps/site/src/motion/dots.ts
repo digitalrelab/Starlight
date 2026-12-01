@@ -1,0 +1,123 @@
+import fragmentSource from "#motion/dots.frag?raw";
+import vertexSource from "#motion/dots.vert?raw";
+import { runStage } from "#motion/stage.ts";
+
+const SCENES = { hero: 0, team: 1, poster: 2 };
+const NEVER = 100;
+
+type Scene = keyof typeof SCENES;
+
+const isScene = (name: string | undefined): name is Scene => name !== undefined && name in SCENES;
+
+const nextFrame = () => new Promise(requestAnimationFrame);
+
+const compile = async (gl: WebGL2RenderingContext) => {
+  const parallel = gl.getExtension("KHR_parallel_shader_compile");
+  const program = gl.createProgram();
+  for (const [type, source] of [
+    [gl.VERTEX_SHADER, vertexSource],
+    [gl.FRAGMENT_SHADER, fragmentSource],
+  ] as const) {
+    const shader = gl.createShader(type);
+    if (!shader) return null;
+    gl.shaderSource(shader, source);
+    gl.compileShader(shader);
+    gl.attachShader(program, shader);
+  }
+  gl.linkProgram(program);
+  if (parallel) {
+    while (!gl.getProgramParameter(program, parallel.COMPLETION_STATUS_KHR) && !gl.isContextLost()) {
+      await nextFrame();
+    }
+  }
+  if (gl.getProgramParameter(program, gl.LINK_STATUS)) return program;
+  console.error(
+    gl.getProgramInfoLog(program),
+    ...(gl.getAttachedShaders(program) ?? []).map((shader) => gl.getShaderInfoLog(shader)),
+  );
+  return null;
+};
+
+const channels = (hex: string) =>
+  [1, 3, 5].map((start) => Number.parseInt(hex.slice(start, start + 2), 16) / 255) as [
+    number,
+    number,
+    number,
+  ];
+
+const spacingFor = (scene: Scene, width: number) => {
+  if (scene === "team") return width > 700 ? 9 : 7;
+  return Math.min(Math.max(width / 120, 8), 15);
+};
+
+const readControls = (form: HTMLFormElement | null | undefined) => {
+  if (!form) return { spacing: undefined, angle: 0, light: 0, ink: "#000000" };
+  const data = new FormData(form);
+  const ink = data.get("ink");
+  return {
+    spacing: Number(data.get("dots")),
+    angle: (Number(data.get("angle")) * Math.PI) / 180,
+    light: Number(data.get("light")) / 10,
+    ink: typeof ink === "string" ? ink : "#000000",
+  };
+};
+
+export const mount = async (canvas: HTMLCanvasElement) => {
+  const { scene } = canvas.dataset;
+  const gl = canvas.getContext("webgl2", { antialias: false, powerPreference: "high-performance" });
+  if (!gl || !isScene(scene)) return;
+  const program = await compile(gl);
+  if (!program) return;
+
+  gl.useProgram(program);
+  gl.enable(gl.BLEND);
+  gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
+  const uniform = (name: string) => gl.getUniformLocation(program, name);
+  const locations = {
+    size: uniform("size"),
+    grid: uniform("grid"),
+    spacing: uniform("spacing"),
+    scale: uniform("scale"),
+    time: uniform("time"),
+    pointer: uniform("pointer"),
+    press: uniform("press"),
+    angle: uniform("angle"),
+    light: uniform("light"),
+    ink: uniform("ink"),
+  };
+  gl.uniform1i(uniform("scene"), SCENES[scene]);
+
+  const form = canvas.parentElement?.querySelector("form");
+  let controls = readControls(form);
+  const startTime = Number(canvas.dataset["start"] ?? 0);
+  const press = { x: 0, y: 0, time: -NEVER };
+
+  const redraw = runStage(canvas, {
+    draw: ({ width, height, scale, time, pointer }) => {
+      const spacing = controls.spacing
+        ? controls.spacing * Math.max(1, width / 1400)
+        : spacingFor(scene, width);
+      const diagonal = Math.hypot(width, height);
+      const columns = Math.ceil((scene === "poster" ? diagonal : width) / spacing) + 2;
+      const rows = Math.ceil((scene === "poster" ? diagonal : height) / spacing) + 2;
+      gl.viewport(0, 0, canvas.width, canvas.height);
+      gl.clear(gl.COLOR_BUFFER_BIT);
+      gl.uniform2f(locations.size, width, height);
+      gl.uniform2i(locations.grid, columns, rows);
+      gl.uniform1f(locations.spacing, spacing);
+      gl.uniform1f(locations.scale, scale);
+      gl.uniform1f(locations.time, startTime + time);
+      gl.uniform3f(locations.pointer, pointer.x, pointer.y, pointer.strength);
+      gl.uniform3f(locations.press, press.x, press.y, time - press.time);
+      gl.uniform1f(locations.angle, controls.angle);
+      gl.uniform1f(locations.light, controls.light);
+      gl.uniform3f(locations.ink, ...channels(controls.ink));
+      gl.drawArrays(gl.POINTS, 0, columns * rows);
+    },
+    onPress: (x, y, time) => Object.assign(press, { x, y, time }),
+  });
+  form?.addEventListener("input", () => {
+    controls = readControls(form);
+    redraw();
+  });
+};

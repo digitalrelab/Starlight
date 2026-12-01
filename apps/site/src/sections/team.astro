@@ -1,71 +1,15 @@
----
-import { GlobeIcon, ImageIcon, PencilIcon, SearchIcon } from "@starlight/icons";
-import Spinner from "#app/spinner.astro";
-import StepLine from "#app/step-line.astro";
-import SectionIntro from "#components/section-intro.astro";
-import { artworkOf } from "#content/files.ts";
-
-const CHATS = [
-  {
-    title: "Title sequence",
-    agent: "Claude",
-    file: "ribbons.png",
-    reveal: "dot-reveal-38",
-    icon: PencilIcon,
-    activity: "Editing…",
-  },
-  {
-    title: "Festival poster",
-    agent: "Codex",
-    file: "poster-04.png",
-    reveal: "dot-reveal-62",
-    icon: ImageIcon,
-    activity: "Generating an image…",
-  },
-  {
-    title: "Interactive press kit",
-    agent: "Claude",
-    file: "reef.png",
-    reveal: "dot-reveal-50",
-    icon: GlobeIcon,
-    activity: "Searching the web…",
-  },
-  {
-    title: "Color grade study",
-    agent: "Codex",
-    file: "still-014.png",
-    reveal: "dot-reveal-74",
-    icon: SearchIcon,
-    activity: "Looking something up…",
-  },
-];
----
-
-<section class="page-width pt-section">
-  <SectionIntro title="Put a team of AI on every idea.">
-    Run Claude and Codex on different ideas at the same time. Each chat can split big work between subagents,
-    with up to four working at once. Starlight shows you what’s moving and what needs you.
-  </SectionIntro>
-  <ul class="grid grid-cols-1 gap-2 min-[30rem]:grid-cols-2 lg:grid-cols-4">
-    {
-      CHATS.map(({ title, agent, file, reveal, icon, activity }) => (
-        <li class="flex flex-col gap-3 rounded-lg bg-surface p-3 shadow-lifted">
-          <div class="flex items-center gap-2">
-            <h3 class="min-w-0 flex-1 truncate font-medium">{title}</h3>
-            <span class="text-sm text-subtle">{agent}</span>
-            <Spinner />
-          </div>
-          <img
-            {...artworkOf(file)}
-            alt=""
-            loading="lazy"
-            class:list={["aspect-square w-full rounded-md object-cover", reveal]}
-          />
-          <StepLine {icon}>
-            <span class="truncate">{activity}</span>
-          </StepLine>
-        </li>
-      ))
-    }
-  </ul>
+<section class="pt-section">
+  <div class="text-width grid gap-6 text-center">
+    <h2 class="text-title font-semibold">Every idea gets its own team.</h2>
+    <p class="mx-auto max-w-[44ch] text-lead text-subtle">
+      Put agents on several ideas at once. Each one can share big jobs with up to four helpers.
+    </p>
+  </div>
+  <div class="relative mt-[clamp(2.5rem,4vw,5rem)] h-[clamp(26rem,100vw,44rem)] md:h-[25vw]">
+    <canvas
+      data-motion="dots"
+      data-scene="team"
+      aria-hidden="true"
+      class="absolute inset-0 size-full"></canvas>
+  </div>
 </section>
