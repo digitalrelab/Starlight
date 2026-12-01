@@ -235,13 +235,15 @@ interface SubmenuTriggerProps extends Omit<ComponentProps<typeof BaseMenu.Submen
   readonly hint?: string | undefined;
 }
 
+const ARROW = <Icon icon={ArrowRight01Icon} size={14} />;
+
 const SubmenuTrigger = ({ icon, hint, children, ...props }: SubmenuTriggerProps) => (
   <BaseMenu.SubmenuTrigger className={cn(listItem, "data-[popup-open]:bg-neutral")} {...props}>
     {renderGlyph(icon)}
     {children}
     <span className="ml-auto flex items-center gap-1 pl-4 text-subtlest">
       {hint}
-      <Icon icon={ArrowRight01Icon} size={14} />
+      {ARROW}
     </span>
   </BaseMenu.SubmenuTrigger>
 );
@@ -294,12 +296,11 @@ const RadioItem = ({ icon, besideSubmenu, children, ...props }: RadioItemProps) 
     <BaseMenu.RadioItemIndicator keepMounted className={listIndicator}>
       {TICK}
     </BaseMenu.RadioItemIndicator>
-    {besideSubmenu ? <Icon icon={ArrowRight01Icon} size={14} className="invisible" /> : null}
+    {besideSubmenu ? <span className="invisible">{ARROW}</span> : null}
   </BaseMenu.RadioItem>
 );
 
-interface RadioSubmenuTriggerProps extends Omit<ComponentProps<typeof BaseMenu.SubmenuTrigger>, "className"> {
-  readonly icon: Glyph;
+interface RadioSubmenuTriggerProps extends Omit<SubmenuTriggerProps, "hint"> {
   readonly checked: boolean;
 }
 
@@ -313,7 +314,7 @@ const RadioSubmenuTrigger = ({ icon, checked, children, ...props }: RadioSubmenu
   >
     <CheckableContent icon={icon}>{children}</CheckableContent>
     <span className={cn("text-subtle", !checked && "invisible")}>{TICK}</span>
-    <Icon icon={ArrowRight01Icon} size={14} className="text-subtlest" />
+    <span className="text-subtlest">{ARROW}</span>
   </BaseMenu.SubmenuTrigger>
 );
 
