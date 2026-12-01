@@ -25,3 +25,24 @@ jobs:
           HUGEICONS_LICENSE_KEY: ${{ secrets.HUGEICONS_LICENSE_KEY }}
 
       - run: bunx vp check
+
+  site:
+    runs-on: ubuntu-latest
+    env:
+      ASTRO_TELEMETRY_DISABLED: 1
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: ./.github/actions/setup
+        with:
+          install-args: --ignore-scripts
+        env:
+          HUGEICONS_LICENSE_KEY: ${{ secrets.HUGEICONS_LICENSE_KEY }}
+
+      - run: bun run --cwd apps/site check
+
+      - run: bun run --cwd apps/site build
+
+      - run: bun run --cwd apps/site install:browser --with-deps
+
+      - run: bun run --cwd apps/site check:performance

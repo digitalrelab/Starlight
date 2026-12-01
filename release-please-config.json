@@ -5,6 +5,7 @@
       "release-type": "node",
       "package-name": "starlight",
       "include-component-in-tag": false,
+      "exclude-paths": ["apps/site"],
       "draft": true,
       "force-tag-creation": true,
       "initial-version": "0.1.0",

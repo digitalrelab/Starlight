@@ -51,6 +51,7 @@ Body follows this structure, in lean language, nothing more:
 
 # Project
 
-- Check command: `bunx vp check`.
+- Check command: `bunx vp check`. For the site, also `bun run --cwd apps/site check`.
+- A commit counts toward an app release unless it changes only `apps/site`. Other changes for the site go in a separate non-breaking `build`, `ci`, `chore` or `refactor` PR.
 - Define each platform-specific name or behavior once, behind a platform-neutral name.
 - During a `ResizeObserver` delivery, synchronously resize only observed elements nested deeper than its shallowest target; others raise `ResizeObserver loop` errors.
