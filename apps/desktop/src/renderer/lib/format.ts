@@ -1,5 +1,5 @@
 const numberFormat = new Intl.NumberFormat();
-const compactNumberFormat = new Intl.NumberFormat("en", { notation: "compact" });
+const shortNumberFormat = new Intl.NumberFormat("en", { notation: "compact" });
 const sizeFormat = new Intl.NumberFormat(undefined, { maximumFractionDigits: 1 });
 const dateFormat = new Intl.DateTimeFormat(undefined, { dateStyle: "medium", timeStyle: "short" });
 const timeFormat = new Intl.DateTimeFormat(undefined, { timeStyle: "short" });
@@ -10,7 +10,7 @@ export const formatList = (items: ReadonlyArray<string>) => listFormat.format(it
 
 export const formatNumber = (value: number) => numberFormat.format(value);
 
-export const formatCompactNumber = (value: number) => compactNumberFormat.format(value);
+export const formatShortNumber = (value: number) => shortNumberFormat.format(value);
 
 export const formatTotal = (count: number, hasMore: boolean) => `${formatNumber(count)}${hasMore ? "+" : ""}`;
 
