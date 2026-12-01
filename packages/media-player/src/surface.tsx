@@ -13,7 +13,6 @@ export const VideoSurface = ({ poster }: { readonly poster: string | undefined }
         <img
           src={poster}
           alt=""
-          draggable={false}
           className={cn(
             fit,
             "absolute inset-0 transition-opacity duration-150",
@@ -65,16 +64,10 @@ export const AudioSurface = ({ cover }: { readonly cover: string | undefined }) 
               state.paused && "scale-94",
             )}
           >
+            <img src={cover} alt="" className="absolute inset-0 size-full scale-110 opacity-60 blur-2xl" />
             <img
               src={cover}
               alt=""
-              draggable={false}
-              className="absolute inset-0 size-full scale-110 opacity-60 blur-2xl"
-            />
-            <img
-              src={cover}
-              alt=""
-              draggable={false}
               onLoad={() => setLoaded(cover)}
               onError={() => setFailed(cover)}
               className="relative size-72 rounded-lg object-cover shadow-overlay"
