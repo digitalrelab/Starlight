@@ -4,9 +4,10 @@ import type { ReactElement, ReactNode } from "react";
 import { cn } from "cn";
 import { Icon } from "./icon.tsx";
 import { useFullscreenElement } from "./fullscreen.ts";
+import { renderGuardedPopup } from "./guarded-popup.tsx";
 import { listIndicator } from "./list.tsx";
 import { popupSurface } from "./popup.ts";
-import { PopupScope, renderGuardedPopup, renderScopedPositioner } from "./popup-scope.tsx";
+import { PopupScope, renderScopedPositioner } from "./popup-scope.tsx";
 
 interface RootProps<Value extends string> {
   readonly value: Value;

@@ -1,7 +1,6 @@
 import type { Menu } from "@base-ui/react";
 import { type ComponentProps, createContext, type ReactNode, type RefObject, use, useRef } from "react";
 import { OpenPopup } from "./open-popups.ts";
-import { closingGuard } from "./press-key.ts";
 import { SteadyPositioner, type SteadyPositionerProps } from "./steady.tsx";
 
 type ActionsRef = RefObject<Menu.Root.Actions | null>;
@@ -37,7 +36,3 @@ export const renderScopedPositioner = (
   props: ComponentProps<"div">,
   { open }: Pick<SteadyPositionerProps, "open">,
 ) => <ScopedPositioner {...props} open={open} />;
-
-export const renderGuardedPopup = (props: ComponentProps<"div">, { open }: { readonly open: boolean }) => (
-  <div {...props} {...closingGuard(open)} />
-);

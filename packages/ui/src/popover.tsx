@@ -2,8 +2,9 @@ import { Popover as BasePopover } from "@base-ui/react";
 import type { ComponentProps } from "react";
 import { cn } from "cn";
 import { useFullscreenElement } from "./fullscreen.ts";
+import { renderGuardedPopup } from "./guarded-popup.tsx";
 import { popupSurface } from "./popup.ts";
-import { PopupScope, renderGuardedPopup, renderScopedPositioner } from "./popup-scope.tsx";
+import { PopupScope, renderScopedPositioner } from "./popup-scope.tsx";
 
 export const Popover = (props: ComponentProps<typeof BasePopover.Root>) => (
   <PopupScope open={props.open}>
