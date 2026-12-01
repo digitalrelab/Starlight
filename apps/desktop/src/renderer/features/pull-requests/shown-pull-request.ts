@@ -4,5 +4,5 @@ export const SHOWN_NOTICES_BY_URGENCY = [...NOTICES_BY_URGENCY, "merging"] as co
 
 export interface ShownPullRequest extends Omit<ChatPullRequest, "notice"> {
   readonly notice: (typeof SHOWN_NOTICES_BY_URGENCY)[number] | null;
-  readonly hold: "replying" | "uncommitted" | null;
+  readonly hold?: "replying" | "uncommitted" | null;
 }

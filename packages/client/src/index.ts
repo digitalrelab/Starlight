@@ -57,7 +57,6 @@ export type {
   Listing,
   Media,
   MergeMethod,
-  MergeRoute,
   MessagePart,
   PagePart,
   ModelChoice,

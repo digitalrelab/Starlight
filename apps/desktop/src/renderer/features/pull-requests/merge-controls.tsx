@@ -1,5 +1,5 @@
-import type { MergeChoice, MergeMethod, MergeRoute, PullRequestDetails } from "@starlight/client";
-import { Button, buttonStyle, Select, Tooltip } from "@starlight/ui";
+import type { MergeChoice, MergeMethod, PullRequestDetails } from "@starlight/client";
+import { Button, Select, Tooltip } from "@starlight/ui";
 import { useState } from "react";
 import type { ShownPullRequest } from "./shown-pull-request.ts";
 
@@ -10,24 +10,14 @@ const METHODS: Readonly<Record<MergeMethod, string>> = {
 };
 
 interface Props {
-  readonly route: MergeRoute;
+  readonly methods: readonly [MergeMethod, ...ReadonlyArray<MergeMethod>];
   readonly reviewed: ShownPullRequest;
   readonly details: PullRequestDetails | undefined;
   readonly onMerge: (choice: MergeChoice) => void;
 }
 
-export const MergeControls = ({ route, reviewed, details, onMerge }: Props) => {
-  const { number, url } = reviewed;
+export const MergeControls = ({ methods, reviewed, details, onMerge }: Props) => {
   const [picked, setPicked] = useState<MergeMethod | null>(null);
-  if (route._tag === "Queue") {
-    return (
-      <a href={url} target="_blank" rel="noreferrer" className={buttonStyle("success", "self-end")}>
-        Merge on GitHub
-      </a>
-    );
-  }
-
-  const { methods } = route;
   const method = picked && methods.includes(picked) ? picked : methods[0];
   const label = `Merge into ${details?.target ?? reviewed.target}`;
 
@@ -55,7 +45,8 @@ export const MergeControls = ({ route, reviewed, details, onMerge }: Props) => {
           disabled={!details}
           className="ml-auto min-w-0"
           onClick={() => {
-            if (details) onMerge({ number, target: details.target, head: details.head, method });
+            if (details)
+              onMerge({ number: reviewed.number, target: details.target, head: details.head, method });
           }}
         >
           <span className="truncate">{label}</span>

@@ -1,8 +1,8 @@
 import { ArrowUpRight01Icon } from "@hugeicons-pro/core-stroke-rounded";
 import type { MergeChoice } from "@starlight/client";
-import { Button, Icon, PopoverContent, Skeleton, Tooltip } from "@starlight/ui";
+import { Button, buttonStyle, Icon, PopoverContent, Skeleton, Tooltip } from "@starlight/ui";
 import { useQuery } from "@tanstack/react-query";
-import { useId, useRef } from "react";
+import { useId, useRef, useState } from "react";
 import { LineCounts } from "#renderer/features/diffs/line-counts.tsx";
 import { useStarlight } from "#renderer/lib/context.ts";
 import { reveal } from "#renderer/lib/hidden-characters.ts";
@@ -14,7 +14,6 @@ import type { ShownPullRequest } from "./shown-pull-request.ts";
 
 interface Props {
   readonly pullRequest: ShownPullRequest;
-  readonly reviewed: ShownPullRequest;
   readonly onMerge: (choice: MergeChoice) => void;
 }
 
@@ -22,16 +21,12 @@ interface ContentProps extends Props {
   readonly titleId: string;
 }
 
-const Content = ({ titleId, pullRequest, reviewed, onMerge }: ContentProps) => {
+const Content = ({ titleId, pullRequest, onMerge }: ContentProps) => {
+  const [reviewed] = useState(pullRequest);
   const { chatId, number, title, url } = reviewed;
   const { notice, merge: route } = pullRequest;
   const { queries } = useStarlight();
-  const {
-    data: details,
-    isPending,
-    isError,
-    refetch,
-  } = useQuery(queries.pullRequestDetails(chatId, reviewed));
+  const { data: details, error, isPending, refetch } = useQuery(queries.pullRequestDetails(chatId, reviewed));
   const note = mergeNote(pullRequest);
 
   return (
@@ -64,9 +59,9 @@ const Content = ({ titleId, pullRequest, reviewed, onMerge }: ContentProps) => {
           <Skeleton className="h-2.5 w-56" />
         </div>
       ) : null}
-      {isError ? (
+      {error ? (
         <div role="alert" className="flex items-center justify-between gap-2">
-          <p className="text-subtle">Couldn’t load the commits.</p>
+          <p className="text-subtle">{error.message}</p>
           <Button intent="secondary" className="shrink-0" onClick={() => void refetch()}>
             Try again
           </Button>
@@ -76,8 +71,13 @@ const Content = ({ titleId, pullRequest, reviewed, onMerge }: ContentProps) => {
         <p className={NOTICE_LOOKS.merging.color}>{NOTICE_LOOKS.merging.text}</p>
       ) : null}
       {note ? <p className="wrap-anywhere text-subtle">{note}</p> : null}
-      {notice === "ready" && route && (route._tag === "Queue" || !isError) ? (
-        <MergeControls route={route} reviewed={reviewed} details={details} onMerge={onMerge} />
+      {route?._tag === "Queue" ? (
+        <a href={url} target="_blank" rel="noreferrer" className={buttonStyle("success", "self-end")}>
+          Merge on GitHub
+        </a>
+      ) : null}
+      {route?._tag === "Direct" && !error ? (
+        <MergeControls methods={route.methods} reviewed={reviewed} details={details} onMerge={onMerge} />
       ) : null}
     </>
   );

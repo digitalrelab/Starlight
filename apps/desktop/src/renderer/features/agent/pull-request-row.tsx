@@ -21,16 +21,10 @@ export const PullRequestRow = ({ chat, pullRequest, className }: Props) => {
     meta: { failure: `Couldn’t merge #${number}` },
   });
   const [open, setOpen] = useState(false);
-  const [reviewed, setReviewed] = useState(pullRequest);
   const look = STATE_LOOKS[state];
   const status = notice ? NOTICE_LOOKS[notice] : null;
   const shortBranch = shortBranchName(branch);
   const shortened = shortBranch !== branch;
-
-  const changeOpen = (next: boolean) => {
-    if (next) setReviewed(pullRequest);
-    setOpen(next);
-  };
 
   const merge = (choice: MergeChoice) => {
     setOpen(false);
@@ -38,7 +32,7 @@ export const PullRequestRow = ({ chat, pullRequest, className }: Props) => {
   };
 
   return (
-    <Popover open={open} onOpenChange={changeOpen}>
+    <Popover open={open} onOpenChange={setOpen}>
       <Tooltip label={open ? undefined : branch} onlyWhenCutOff={!shortened} side="left">
         <PopoverTrigger
           aria-description={shortened ? branch : undefined}
@@ -55,7 +49,7 @@ export const PullRequestRow = ({ chat, pullRequest, className }: Props) => {
           </span>
         </PopoverTrigger>
       </Tooltip>
-      <PullRequestPopover pullRequest={pullRequest} reviewed={reviewed} onMerge={merge} />
+      <PullRequestPopover pullRequest={pullRequest} onMerge={merge} />
     </Popover>
   );
 };

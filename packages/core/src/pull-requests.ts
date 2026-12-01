@@ -113,10 +113,14 @@ export class PullRequests extends Context.Service<
         );
       });
 
+      const findCopy = (chat: ChatSummary) => {
+        const copyId = copyIdOf(chat);
+        return copyId === null ? Effect.succeedNone : worktrees.find(copyId);
+      };
+
       const branchesOf = Effect.fnUntraced(function* (chat: ChatSummary) {
         const { id: chatId, head } = chat;
-        const copyId = copyIdOf(chat);
-        const copy = copyId === null ? Option.none() : yield* worktrees.find(copyId);
+        const copy = yield* findCopy(chat);
         if (Option.isNone(copy)) return [];
         const { projectId, repository, folder } = copy.value;
         const opened = yield* repositories.open(folder);
@@ -157,11 +161,6 @@ export class PullRequests extends Context.Service<
 
       const findChat = (chatId: ChatId) =>
         Effect.map(chats.list, (all) => all.find(({ id }) => id === chatId));
-
-      const findOwner = Effect.fnUntraced(function* (chatId: ChatId) {
-        const chat = yield* findChat(chatId);
-        return chat ? (yield* branchesOf(chat))[0] : undefined;
-      });
 
       const openForMerge = (ref: EntryRef) =>
         Effect.flatMap(
@@ -213,8 +212,11 @@ export class PullRequests extends Context.Service<
         }),
         details: Effect.fn("PullRequests.details")(
           function* (chatId, number) {
-            const owner = yield* findOwner(chatId);
-            const opened = owner ? yield* repositories.open(owner.repository) : Option.none();
+            const chat = yield* findChat(chatId);
+            const copy = chat ? yield* findCopy(chat) : Option.none();
+            const opened = Option.isSome(copy)
+              ? yield* repositories.open(copy.value.repository)
+              : Option.none();
             if (Option.isNone(opened)) return yield* new PullRequestDetailsUnavailable();
             const { driver, repository, allowed } = opened.value;
             return yield* host.details(yield* driver.remoteUrl(repository, allowed), number);
@@ -223,7 +225,8 @@ export class PullRequests extends Context.Service<
         ),
         merge: Effect.fn("PullRequests.merge")(function* (request) {
           const { chatId, number, head, method } = request;
-          const owner = yield* findOwner(chatId);
+          const chat = yield* findChat(chatId);
+          const [owner] = chat ? yield* branchesOf(chat) : [];
           if (!owner) return yield* new MergeFailed({ reason: NOT_READY });
           const find = Effect.map(listIn([owner]), (listed) => listed.find((each) => each.number === number));
           const remoteUrl = yield* checkMerge(owner, request, find);

@@ -70,7 +70,7 @@ const READ_DETAILS = `.data.repository.pullRequest | {
   head: .headRefOid,
   lineTotals: { added: .additions, removed: .deletions },
   commits: [
-    .commits.nodes[].commit | select(.parents.totalCount < 2) | .message | split("\\n")[0] // ""
+    .commits.nodes[].commit | select(.parents.totalCount < 2) | .message | split("\\r?\\n"; "")[0] // ""
   ],
   partial: .commits.pageInfo.hasPreviousPage
 }`;
@@ -152,18 +152,21 @@ const queryFor = (branches: ReadonlyArray<string>) => {
   return `query(${variables.join(", ")}) { ${repository} { ${searches.join(" ")} } settings: ${repository} { ${MERGE_SETTINGS} } } ${FOUND}`;
 };
 
-const requestFor = (owner: string, name: string, branches: ReadonlyArray<string>) => [
+const graphql = (fields: Readonly<Record<string, string>>) => [
   "api",
   "graphql",
   "--hostname",
   HOST,
-  ...Object.entries({
+  ...Object.entries(fields).flatMap(([key, value]) => ["--raw-field", `${key}=${value}`]),
+];
+
+const requestFor = (owner: string, name: string, branches: ReadonlyArray<string>) =>
+  graphql({
     query: queryFor(branches),
     owner,
     name,
     ...Object.fromEntries(branches.map((branch, index) => [aliasOf(index), branch])),
-  }).flatMap(([key, value]) => ["--raw-field", `${key}=${value}`]),
-];
+  });
 
 const stateOf = ({ state, isDraft }: PullRequestNode): PullRequest["state"] => {
   if (state === "MERGED") return "merged";
@@ -293,16 +296,7 @@ export const GitHubPullRequestsLive = Layer.effect(PullRequestHost)(
           if (!repository) return yield* new PullRequestDetailsUnavailable();
           const file = yield* requireExecutable(executable);
           const args = [
-            "api",
-            "graphql",
-            "--hostname",
-            HOST,
-            "--raw-field",
-            `query=${DETAILS}`,
-            "--raw-field",
-            `owner=${repository.owner}`,
-            "--raw-field",
-            `name=${repository.name}`,
+            ...graphql({ query: DETAILS, ...repository }),
             "--field",
             `number=${number}`,
             "--jq",
