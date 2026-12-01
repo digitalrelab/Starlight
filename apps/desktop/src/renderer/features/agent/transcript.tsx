@@ -20,7 +20,7 @@ import {
   useRef,
   useState,
 } from "react";
-import type { ChatItem } from "#renderer/features/navigation/chat-links.ts";
+import type { OpenedItem } from "#renderer/features/navigation/opened-item.ts";
 import { referenceGroups } from "#renderer/features/references/mention-group.tsx";
 import { referenceLinks } from "#renderer/features/references/reference-link.tsx";
 import { RetrySetupButton } from "#renderer/features/worktrees/retry-setup-button.tsx";
@@ -77,7 +77,7 @@ interface RowProps {
   readonly retryable: boolean;
   readonly continuesFresh: boolean;
   readonly interrupted: boolean;
-  readonly onOpen: (item: ChatItem) => void;
+  readonly onOpen: (item: OpenedItem) => void;
   readonly onEditQueued: (content: DraftContent) => void;
   readonly onStartEdit: ((message: ChatMessage) => void) | undefined;
   readonly onDeleteFrom: (message: ChatMessage) => void;
@@ -193,7 +193,7 @@ interface Props {
   readonly interruptedAt: string | null;
   readonly insetClassName: string;
   readonly footer: ReactNode;
-  readonly onOpen: (item: ChatItem) => void;
+  readonly onOpen: (item: OpenedItem) => void;
   readonly onEditQueued: (content: DraftContent) => void;
   readonly onStartEdit: ((message: ChatMessage) => void) | undefined;
   readonly onDeleteFrom: (message: ChatMessage) => void;

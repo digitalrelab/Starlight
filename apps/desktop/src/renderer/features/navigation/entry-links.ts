@@ -1,33 +1,26 @@
-import {
-  type Entry,
-  type EntryLocation,
-  type EntryRef,
-  entryKey,
-  type LocatedEntry,
-} from "@starlight/client";
+import type { Entry, EntryLocation, EntryRef, LocatedEntry } from "@starlight/client";
 import { linkOptions } from "@tanstack/react-router";
-import { type DirectorySearch, toDirectorySearch, toFileSearch } from "./directory-search.ts";
-
-const browseLink = (projectId: string, search: DirectorySearch) =>
-  linkOptions({ to: "/p/$projectId", params: { projectId }, search });
+import { toDirectorySearch } from "./directory-search.ts";
+import { openedLink } from "./opened-item.ts";
 
 export const directoryLink = (projectId: string, directory: EntryRef | null) =>
-  browseLink(projectId, toDirectorySearch(directory));
+  linkOptions({ to: "/p/$projectId", params: { projectId }, search: toDirectorySearch(directory) });
 
 export const revealLink = (file: EntryRef, { project, directory }: EntryLocation) => ({
   ...directoryLink(project, directory),
   state: { revealed: file },
 });
 
-export const composeLink = (projectId: string, directory: EntryRef, file: EntryRef) => ({
-  ...browseLink(projectId, toFileSearch(directory, file)),
-  state: { closesToPrevious: true, composing: entryKey(file) },
-});
-
-export const locationLink = (
-  { ref, kind }: Pick<Entry, "ref" | "kind">,
-  { project, directory }: EntryLocation,
-) => browseLink(project, kind === "directory" ? toDirectorySearch(ref) : toFileSearch(directory, ref));
+export const locationLink = ({ ref, kind }: Pick<Entry, "ref" | "kind">, location: EntryLocation) => {
+  switch (kind) {
+    case "file":
+      return openedLink({ _tag: "File", ref });
+    case "directory":
+      return directoryLink(location.project, ref);
+    default:
+      return revealLink(ref, location);
+  }
+};
 
 export const entryLink = ({ entry, location, browsable }: LocatedEntry) =>
-  location && browsable ? locationLink(entry, location) : undefined;
+  location && (browsable || entry.kind === "file") ? locationLink(entry, location) : undefined;

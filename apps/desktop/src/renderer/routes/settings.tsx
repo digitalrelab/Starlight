@@ -1,5 +1,6 @@
 import { createFileRoute, Outlet } from "@tanstack/react-router";
 import { DeleteProjectProvider } from "#renderer/features/agent/delete-project.tsx";
+import { FileViewer } from "#renderer/features/viewer/file-viewer.tsx";
 import { SettingsSidebar } from "#renderer/features/settings/settings-sidebar.tsx";
 
 export const Route = createFileRoute("/settings")({
@@ -8,6 +9,7 @@ export const Route = createFileRoute("/settings")({
     <DeleteProjectProvider>
       <SettingsSidebar />
       <Outlet />
+      <FileViewer backTo="Settings" />
     </DeleteProjectProvider>
   ),
 });

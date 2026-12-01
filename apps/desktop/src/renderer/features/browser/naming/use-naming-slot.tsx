@@ -1,6 +1,6 @@
 import { type Entry, type EntryRef, entryKey } from "@starlight/client";
 import { useNavigate } from "@tanstack/react-router";
-import { composeLink } from "#renderer/features/navigation/entry-links.ts";
+import { composeLink } from "#renderer/features/navigation/opened-item.ts";
 import { itemKindOf } from "#renderer/features/files/kind-icon.tsx";
 import { NameField } from "#renderer/features/files/name-field.tsx";
 import { listOf } from "#renderer/features/browser/layouts/events.ts";
@@ -28,8 +28,7 @@ export const useNamingSlot = (
         directory={directory}
         draft={naming}
         onNamed={(ref) => {
-          if (naming.target === null && naming.kind === "file")
-            void navigate(composeLink(projectId, directory, ref));
+          if (naming.target === null && naming.kind === "file") void navigate(composeLink(ref));
           else onLand(ref);
         }}
         onEnd={() => endNaming(naming)}
