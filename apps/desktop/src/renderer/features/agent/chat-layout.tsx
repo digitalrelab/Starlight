@@ -16,12 +16,13 @@ const isInScrollable = (element: Element | null, page: Element): boolean =>
 
 interface Props {
   readonly panel: ReactNode;
+  readonly panelSettled: boolean;
   readonly panelDot: ReactNode;
   readonly onScroll: (distance: number) => void;
   readonly children: (insetClassName: string) => ReactNode;
 }
 
-export const ChatLayout = ({ panel, panelDot, onScroll, children }: Props) => {
+export const ChatLayout = ({ panel, panelSettled, panelDot, onScroll, children }: Props) => {
   const page = useRef<HTMLDivElement>(null);
   const required = useRef<HTMLDivElement>(null);
   const requiredWidth = useElementWidth(required);
@@ -29,10 +30,10 @@ export const ChatLayout = ({ panel, panelDot, onScroll, children }: Props) => {
   const measured = width > 0;
   const fits = requiredWidth <= width;
   const shown = measured && fits && panel !== null;
-  const [visibility, setVisibility] = useState<{ readonly shown: boolean; readonly changed: boolean } | null>(
-    null,
-  );
-  if (measured && visibility?.shown !== shown) setVisibility({ shown, changed: visibility !== null });
+  const [initiallyShown, setInitiallyShown] = useState<boolean | null>(null);
+  const [animates, setAnimates] = useState(false);
+  if (measured && initiallyShown === null && panelSettled) setInitiallyShown(shown);
+  if (measured && initiallyShown !== null && initiallyShown !== shown && !animates) setAnimates(true);
 
   const scrollChat = ({ ctrlKey, currentTarget, deltaY, target }: WheelEvent) => {
     if (ctrlKey || !(target instanceof Element) || !currentTarget.contains(target)) return;
@@ -45,7 +46,7 @@ export const ChatLayout = ({ panel, panelDot, onScroll, children }: Props) => {
         <div ref={required} className="invisible absolute w-chat-with-panel" />
         {children(
           cn(
-            visibility?.changed && "transition-[padding] duration-200 ease-out motion-reduce:transition-none",
+            animates && "transition-[padding] duration-200 ease-out motion-reduce:transition-none",
             shown && "chat-beside-panel",
           ),
         )}
