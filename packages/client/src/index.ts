@@ -105,6 +105,7 @@ export {
   DEFAULT_IGNORE_PATTERNS,
   findContextFull,
   findInterrupted,
+  foldText,
   imageLabel,
   imageAt,
   imageReference,

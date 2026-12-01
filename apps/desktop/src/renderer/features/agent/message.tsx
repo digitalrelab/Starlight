@@ -15,6 +15,7 @@ import { renderReference } from "#renderer/features/references/reference-link.ts
 import { ThinkingActivity } from "./activity.tsx";
 import type { RenderImage } from "./chat-image.ts";
 import { Compaction } from "./compaction.tsx";
+import { renderCopyCodeButton } from "./copy-code-button.tsx";
 import { FreshContext } from "./fresh-context.tsx";
 import { MESSAGE_TEXT, textOf } from "./message-text.ts";
 import type { RenderPage } from "./pages/page-card.tsx";
@@ -107,7 +108,7 @@ const ReplyPart = ({
           streaming={streaming}
           renderLink={renderLink}
           renderEmbed={renderEmbed}
-          className={cn(MESSAGE_TEXT, "chat-text [&>pre]:-mx-chat-gutter [&>pre]:px-chat-gutter")}
+          className={cn(MESSAGE_TEXT, "chat-text [&>pre]:-mx-chat-gutter [&>pre>code]:pl-chat-gutter")}
         />
       );
     case "Image":
@@ -228,6 +229,7 @@ const Question = ({ parts, queued, images, actions, renderLink, linkGroups }: Qu
           value={text}
           renderLink={renderLink}
           linkGroups={linkGroups}
+          renderCodeAction={renderCopyCodeButton}
           className={cn(
             MESSAGE_TEXT,
             "max-w-[80%] rounded-lg px-4 py-2.5 chat-text whitespace-pre-line transition-colors",

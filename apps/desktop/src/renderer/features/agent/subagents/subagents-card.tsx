@@ -10,7 +10,7 @@ import {
   useHeld,
 } from "@starlight/ui";
 import { use, useEffect, useEffectEvent } from "react";
-import { FAILED, WAITING } from "#renderer/features/agent/status-looks.ts";
+import { WAITING } from "#renderer/features/agent/status-looks.ts";
 import { CardReveal } from "#renderer/features/inspector/cards.tsx";
 import { formatNumber } from "#renderer/lib/format.ts";
 import { reveal } from "#renderer/lib/hidden-characters.ts";
@@ -31,7 +31,6 @@ interface ProgressProps {
 const Progress = ({ subagents, urgent }: ProgressProps) => {
   const countOf = useCountOf(subagents);
   const waiting = countOf("waiting");
-  const failed = countOf("failed");
   if (urgent && waiting > 0) {
     return (
       <span className={WAITING.color}>
@@ -39,7 +38,6 @@ const Progress = ({ subagents, urgent }: ProgressProps) => {
       </span>
     );
   }
-  if (urgent && failed > 0) return <span className={FAILED.color}>{formatNumber(failed)} failed</span>;
   return `${formatNumber(countOf("done"))} of ${formatNumber(subagents.length)} finished`;
 };
 

@@ -2,6 +2,7 @@ import { ArrowDown01Icon } from "@hugeicons-pro/core-stroke-rounded";
 import { baseName } from "@starlight/client";
 import { Icon, Menu, pickerTrigger } from "@starlight/ui";
 import { START_PLACES } from "#renderer/features/projects/start-place.ts";
+import { matchesText } from "#renderer/lib/matches-text.ts";
 import { PLACES } from "./places.ts";
 import type { CopyChoice } from "./use-copy-choice.ts";
 
@@ -15,7 +16,7 @@ interface BasesProps {
 }
 
 const Bases = ({ bases, base, query, onChange }: BasesProps) => {
-  const found = bases.filter((each) => baseName(each).toLowerCase().includes(query.toLowerCase()));
+  const found = bases.filter((each) => matchesText(baseName(each), query));
   return (
     <Menu.RadioGroup value={base} onValueChange={onChange}>
       {found.slice(0, SHOWN_BASES).map((each) => (
