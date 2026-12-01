@@ -45,7 +45,8 @@ const Row = ({ subagent, open, onOpenChange }: RowProps) => {
   const look = STATUS_LOOKS[status];
   const title = reveal(subagent.title);
   const live = status === "running" || status === "waiting";
-  const detail = status === "waiting" ? look.label : <SubagentActivity step={step} />;
+  const waiting = useHeld(status === "waiting", !live);
+  const detail = waiting ? STATUS_LOOKS.waiting.label : <SubagentActivity step={step} />;
   const fade = cn(
     "transition-[opacity,display] transition-discrete duration-150 motion-reduce:transition-none",
     !live && "hidden opacity-0",
@@ -74,7 +75,7 @@ const Row = ({ subagent, open, onOpenChange }: RowProps) => {
             <LookIcon look={look} className="mt-0.5" role="img" aria-label={look.label} />
             <span className="flex min-w-0 flex-1 flex-col">
               <span className="truncate">{title}</span>
-              <span aria-hidden={status === "waiting"} className={cn("truncate text-sm text-subtle", fade)}>
+              <span aria-hidden={waiting} className={cn("truncate text-sm text-subtle", fade)}>
                 {detail}
               </span>
             </span>
