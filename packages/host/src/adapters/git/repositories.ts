@@ -164,19 +164,13 @@ const entryAt = async (path: string) => {
   return { id: EntryId.make(kind === "symlink" ? path : await realpath(path)), kind };
 };
 
-const readFailed = ({ message }: Error) =>
-  new RepositoryFailed({ message: message || "Git couldn’t read this repository." });
-
 const inspectInstalled = Effect.fnUntraced(function* (executable: Option.Option<string>) {
   if (Option.isNone(executable))
     return yield* new RepositoryFailed({
       message: "Git isn’t installed. Set it up in Settings › Git.",
     });
-  const known = yield* Effect.mapError(
-    completeOutput(executable.value, LIST_KNOWN_SETTINGS, GIT_LIMITS),
-    readFailed,
-  );
-  const checkedSections = parseCheckedSections(known);
+  const known = completeOutput(executable.value, LIST_KNOWN_SETTINGS, GIT_LIMITS);
+  const checkedSections = parseCheckedSections(yield* Effect.orElseSucceed(known, () => ""));
   if (!checkedSections)
     return yield* new RepositoryFailed({ message: "Starlight couldn’t check Git’s settings." });
   return { executable: executable.value, checkedSections };
@@ -203,7 +197,12 @@ export const makeGitRepositories = Effect.fnUntraced(function* (
           executable,
           [`--git-dir=${gitDir}`, `--work-tree=${root}`, ...SAFE, ...options, ...args],
           use === "copy" ? limits : { ...limits, env: { ...limits.env, ...OFFLINE } },
-        ).pipe(Effect.mapError(readFailed));
+        ).pipe(
+          Effect.mapError(
+            ({ message }) =>
+              new RepositoryFailed({ message: message || "Git couldn’t read this repository." }),
+          ),
+        );
     const listed = yield* makeInvoke([])(LIST_SETTINGS);
     const { blocked, turnOff } = checkSettings(listed, checkedSections, use);
     return blocked ? yield* new SettingsBlocked() : makeInvoke(turnOff);
