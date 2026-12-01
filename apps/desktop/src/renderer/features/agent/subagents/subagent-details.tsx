@@ -3,22 +3,24 @@ import { renderCopyCodeButton } from "#renderer/features/agent/copy-code-button.
 import { StepLine, StepToggle } from "#renderer/features/agent/step-line.tsx";
 import { StepTimeline } from "#renderer/features/agent/step-timeline.tsx";
 import { formatCount } from "#renderer/lib/format.ts";
-import { reveal } from "#renderer/lib/hidden-characters.ts";
-import { STATUS_LOOKS, useStatusOf } from "./subagent-status.ts";
-import { SubagentTime } from "./subagent-time.tsx";
 import type { Subagent } from "./subagents.ts";
 
 const RECENT_STEPS = 3;
 
-const EXPLANATIONS: Partial<Record<Subagent["status"], string>> = {
-  failed: "It couldn’t finish. Any changes it made are still there.",
-  stopped: "It was stopped before it finished. Any changes it made are still there.",
-  interrupted: "It was interrupted before it finished. Any changes it made are still there.",
-};
-
-const typeLabel = (type: string) => {
-  const words = reveal(type).replaceAll("-", " ");
-  return words.charAt(0).toUpperCase() + words.slice(1);
+const explanationOf = ({ status, report, steps }: Subagent) => {
+  switch (status) {
+    case "running":
+    case "continued":
+      return steps.length === 0 ? "No steps yet." : undefined;
+    case "done":
+      return report === undefined ? "It finished without a report." : undefined;
+    case "failed":
+      return "It couldn’t finish. Any changes it made are still there.";
+    case "stopped":
+      return "It was stopped before it finished. Any changes it made are still there.";
+    case "interrupted":
+      return "It was interrupted before it finished. Any changes it made are still there.";
+  }
 };
 
 interface Props {
@@ -26,8 +28,9 @@ interface Props {
   readonly renderLink: RenderLink;
 }
 
-const Result = ({ subagent: { status, report }, renderLink }: Props) => {
-  const explanation = EXPLANATIONS[status];
+const Result = ({ subagent, renderLink }: Props) => {
+  const { report } = subagent;
+  const explanation = explanationOf(subagent);
   if (explanation) return <p className="chat-step-text text-subtle">{explanation}</p>;
   return report === undefined ? null : (
     <Markdown
@@ -60,20 +63,9 @@ const StepList = ({ subagent: { id, status, steps }, renderLink }: Props) => {
   );
 };
 
-export const SubagentDetails = (props: Props) => {
-  const { subagent } = props;
-  const { type } = subagent;
-  const status = useStatusOf()(subagent);
-  return (
-    <div className="flex flex-col gap-2">
-      <p className="text-sm text-subtle tabular-nums">
-        {STATUS_LOOKS[status].label}
-        {type ? ` · ${typeLabel(type)}` : null}
-        {" · "}
-        <SubagentTime {...subagent} />
-      </p>
-      <Result {...props} />
-      <StepList {...props} />
-    </div>
-  );
-};
+export const SubagentDetails = (props: Props) => (
+  <div className="flex flex-col gap-2">
+    <Result {...props} />
+    <StepList {...props} />
+  </div>
+);

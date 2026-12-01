@@ -48,7 +48,6 @@ const toSystemEvent = (
         _tag: "SubagentStarted",
         id: SubagentId.make(message.task_id),
         title: message.description,
-        ...(message.subagent_type === undefined ? {} : { type: message.subagent_type }),
         ...startedBy(message.parent_task_id),
       };
     case "task_notification": {
