@@ -48,8 +48,8 @@ export const surroundsMessages = (element: Element) => element.querySelector(MES
 
 export const endOfSelection = ({ selection, ranges }: MessageSelection) => {
   const backward = selection.direction === "backward";
-  const range = backward ? ranges[0] : ranges.at(-1);
-  const line = range && (backward ? firstLineIn(range) : lastLineIn(range));
+  const lines = ranges.flatMap((range) => (backward ? firstLineIn(range) : lastLineIn(range)) ?? []);
+  const line = backward ? lines[0] : lines.at(-1);
   return line && { line, backward };
 };
 

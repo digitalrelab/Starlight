@@ -1,11 +1,12 @@
 import { Brain03Icon } from "@hugeicons-pro/core-stroke-rounded";
 import { use } from "react";
+import type { Look } from "./look-icon.tsx";
 import { WAITING } from "./status-looks.ts";
-import { StepLine, type StepLook } from "./step-line.tsx";
+import { StepLine } from "./step-line.tsx";
 import { LiveStepTime } from "./step-time.tsx";
 import { ThinkingSince } from "./thinking-since.ts";
 
-interface ActivityLook extends StepLook {
+interface ActivityLook extends Look {
   readonly running: string;
 }
 

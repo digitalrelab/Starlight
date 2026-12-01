@@ -1,37 +1,21 @@
-import { cn, CornerDot, Icon } from "@starlight/ui";
+import { cn, CornerDot } from "@starlight/ui";
 import type { ActiveStatus, AttentionStatus } from "./chat-status.ts";
-import { FAILED, INTERRUPTED, STATUS_LABELS, WAITING } from "./status-looks.ts";
+import { LookIcon } from "./look-icon.tsx";
+import { FAILED, INTERRUPTED, STATUS_LABELS, WAITING, WORKING } from "./status-looks.ts";
 
 const UNREAD = "bg-selected-bold";
 
-const SPINNER =
-  "size-3 animate-spin border-[1.5px] border-current/25 border-t-current text-subtle motion-reduce:animate-none";
-
-interface CircleProps {
-  readonly label: string;
-  readonly className: string;
-}
-
-const Circle = ({ label, className }: CircleProps) => (
-  <span role="img" aria-label={label} className="grid size-4 place-items-center">
-    <span className={cn("rounded-full", className)} />
-  </span>
-);
+const LOOKS = { waiting: WAITING, replying: WORKING, failed: FAILED, interrupted: INTERRUPTED };
 
 export const StatusMark = ({ status }: { readonly status: ActiveStatus }) => {
   const label = STATUS_LABELS[status];
-  switch (status) {
-    case "waiting":
-      return <Icon icon={WAITING.icon} role="img" aria-label={label} className={WAITING.color} />;
-    case "replying":
-      return <Circle label={label} className={SPINNER} />;
-    case "failed":
-      return <Icon icon={FAILED.icon} role="img" aria-label={label} className={FAILED.color} />;
-    case "interrupted":
-      return <Icon icon={INTERRUPTED.icon} role="img" aria-label={label} className={INTERRUPTED.color} />;
-    case "unread":
-      return <Circle label={label} className={cn("size-2", UNREAD)} />;
-  }
+  return status === "unread" ? (
+    <span role="img" aria-label={label} className="grid size-4 place-items-center">
+      <span className={cn("size-2 rounded-full", UNREAD)} />
+    </span>
+  ) : (
+    <LookIcon look={LOOKS[status]} role="img" aria-label={label} />
+  );
 };
 
 const ATTENTION_COLORS: Record<AttentionStatus, string> = {
