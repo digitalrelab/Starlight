@@ -45,6 +45,9 @@ export type RateLimits = typeof RateLimits.Type;
 
 const Identified = Schema.Struct({ id: Schema.String });
 
+const RequestId = Schema.Union([Schema.Number, Schema.String]);
+export type RequestId = typeof RequestId.Type;
+
 const OpenedThread = Schema.Struct({
   thread: Identified,
   activePermissionProfile: nullable(Identified),
@@ -199,6 +202,7 @@ const Known = Schema.Union([
       modelContextWindow: nullable(Schema.Number),
     }),
   }),
+  notification("serverRequest/resolved", { requestId: RequestId }),
   notification("error", { willRetry: Schema.Boolean, error: Failure }),
   notification("turn/completed", {
     turn: Schema.Struct({
@@ -283,10 +287,24 @@ export type ServerRequest = typeof ServerRequest.Type;
 
 export const readServerRequest = reader(ServerRequest);
 
+export const closesRequest = (
+  { method, params }: Notification,
+  id: RequestId,
+  request: ServerRequest,
+): boolean => {
+  if (method === "serverRequest/resolved") return params.requestId === id;
+  return (
+    method === "item/completed" &&
+    request.method === "item/tool/call" &&
+    params.threadId === request.params.threadId &&
+    params.item.id === request.params.callId
+  );
+};
+
 export const readMessage = reader(
   Schema.fromJsonString(
     Schema.Struct({
-      id: Schema.optionalKey(Schema.Union([Schema.Number, Schema.String])),
+      id: Schema.optionalKey(RequestId),
       method: Schema.optionalKey(Schema.String),
       params: Schema.optionalKey(Schema.Unknown),
       result: Schema.optionalKey(Schema.Unknown),

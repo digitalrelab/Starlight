@@ -127,11 +127,13 @@ const refuse = (permissionDecisionReason: string) => ({
   hookSpecificOutput: { ...decide("deny").hookSpecificOutput, permissionDecisionReason },
 });
 
-const isAllowed = (approval: Effect.Effect<boolean>) =>
-  approval.pipe(
-    Effect.catchCause((cause) => Effect.as(Effect.logError("An approval failed", cause), false)),
-    Effect.runPromise,
-  );
+const isAllowed = (approval: Effect.Effect<boolean>, signal: AbortSignal) =>
+  approval
+    .pipe(
+      Effect.catchCause((cause) => Effect.as(Effect.logError("An approval failed", cause), false)),
+      (logged) => Effect.runPromise(logged, { signal }),
+    )
+    .catch(() => false);
 
 export const openSession = async (
   executable: string,
@@ -160,7 +162,7 @@ export const openSession = async (
     ],
   } satisfies HookCallbackMatcher;
 
-  const review: HookCallback = async (event) => {
+  const review: HookCallback = async (event, _toolUseId, { signal }) => {
     if (event.hook_event_name !== "PreToolUse" || event.tool_name === "Read") return {};
     const { tool_name: name, tool_input: toolInput, tool_use_id: toolUseId, cwd } = event;
     if (name === START_SUBAGENT) {
@@ -173,19 +175,19 @@ export const openSession = async (
     const command = commandPolicy?.sandboxedCommandOf(name, toolInput, cwd) ?? Option.none();
     if (Option.isNone(command)) return decide("ask");
     const allowed =
-      Option.isSome(workspace) && (await isAllowed(workspace.value.approveSandboxed(command.value)));
+      Option.isSome(workspace) && (await isAllowed(workspace.value.approveSandboxed(command.value), signal));
     if (!allowed) return decide("deny");
     commandPolicy?.onSandboxedCommand(command.value);
     return {};
   };
 
-  const canUseTool: CanUseTool = async (name, toolInput, { toolUseID, agentID }) => {
+  const canUseTool: CanUseTool = async (name, toolInput, { toolUseID, agentID, signal }) => {
     const directory = directories.get(toolUseID);
     directories.delete(toolUseID);
     const action = actionOf(name, toolInput, directory);
     if (Option.isNone(workspace) || Option.isNone(action)) return REFUSED;
     const step = { id: toolUseID, ...startedBy(agentID) };
-    const allowed = await isAllowed(workspace.value.approve(action.value, step));
+    const allowed = await isAllowed(workspace.value.approve(action.value, step), signal);
     return allowed ? { behavior: "allow", updatedInput: toolInput } : REFUSED;
   };
 
