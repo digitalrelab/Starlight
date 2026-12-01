@@ -283,9 +283,9 @@ const createQueries = (client: StarlightClient) => ({
   usageHistory: () =>
     queryOptions({ queryKey: ["usageHistory"], queryFn: () => client.agents.usageHistory() }),
 
-  repository: (projectId: string, directory: EntryRef) =>
+  repository: (projectId: string, directory: EntryRef | null) =>
     queryOptions<Repository | null>({
-      queryKey: ["repository", projectId, entryKey(directory)],
+      queryKey: ["repository", projectId, directory && entryKey(directory)],
       queryFn: skipToken,
     }),
 

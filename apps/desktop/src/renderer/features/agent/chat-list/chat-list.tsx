@@ -1,12 +1,11 @@
 import { CheckmarkCircle02Icon, Delete02Icon } from "@hugeicons-pro/core-stroke-rounded";
-import type { ChatPullRequest, ChatSummary, PullRequest } from "@starlight/client";
+import type { ChatSummary } from "@starlight/client";
 import { isEditable, Menu, NavHeading } from "@starlight/ui";
 import { useRouter } from "@tanstack/react-router";
 import { type KeyboardEvent, memo, useEffect, useLayoutEffect, useState } from "react";
 import type { DraftChat } from "#renderer/features/agent/chat-drafts.ts";
 import { useConfirmDeleteChats } from "#renderer/features/agent/delete-chats.tsx";
 import { useOpenChatOrDraftId } from "#renderer/features/agent/use-open-chat-or-draft-id.ts";
-import { mostUrgentOf, pullRequestsOf } from "#renderer/features/pull-requests/chat-pull-requests.ts";
 import { formatAge, MINUTE_MS } from "#renderer/lib/format.ts";
 import { isDeleteKey } from "#renderer/lib/list-keys.ts";
 import { createSelection, onSelectionKey } from "#renderer/lib/selection.ts";
@@ -30,15 +29,13 @@ interface ChatRowProps extends RowSelectionOptions {
   readonly chat: ChatSummary;
   readonly age: string;
   readonly repositoryName: string | undefined;
-  readonly pullRequest: PullRequest | undefined;
 }
 
-const ChatRow = memo(({ chat, age, repositoryName, pullRequest, ...options }: ChatRowProps) => (
+const ChatRow = memo(({ chat, age, repositoryName, ...options }: ChatRowProps) => (
   <ChatItem
     chat={chat}
     age={age}
     repositoryName={repositoryName}
-    pullRequest={pullRequest}
     rowSelection={useRowSelection(chat.id, options)}
   />
 ));
@@ -65,10 +62,9 @@ interface Props {
   readonly viewport: HTMLElement | null;
   readonly items: ReadonlyArray<ChatListItem>;
   readonly repositoryName: string | undefined;
-  readonly pullRequests: ReadonlyArray<ChatPullRequest>;
 }
 
-export const ChatList = ({ viewport, items: latest, repositoryName, pullRequests }: Props) => {
+export const ChatList = ({ viewport, items: latest, repositoryName }: Props) => {
   const detailed = repositoryName !== undefined;
   const [selection] = useState(createSelection);
   const now = useNow(MINUTE_MS);
@@ -150,7 +146,6 @@ export const ChatList = ({ viewport, items: latest, repositoryName, pullRequests
               chat={item.chat}
               age={formatAge(now - item.chat.updatedAt)}
               repositoryName={repositoryName}
-              pullRequest={mostUrgentOf(pullRequestsOf(item.chat, pullRequests))}
               {...options}
             />
           ) : (

@@ -1,6 +1,7 @@
 import { Schema, Struct } from "effect";
 import { ChatId } from "./chat.ts";
 import { ObjectId } from "./comparison.ts";
+import { EntryRef } from "./ids.ts";
 
 export const PullRequestState = Schema.Literals(["draft", "open", "merged", "closed"]);
 
@@ -35,7 +36,11 @@ export type PullRequest = typeof PullRequest.Type;
 export const isOpenPullRequest = ({ state }: Pick<PullRequest, "state">) =>
   state === "open" || state === "draft";
 
-export const ChatPullRequest = Schema.Struct({ ...PullRequest.fields, chatId: ChatId });
+export const ChatPullRequest = Schema.Struct({
+  ...PullRequest.fields,
+  chatId: ChatId,
+  folder: EntryRef,
+});
 export type ChatPullRequest = typeof ChatPullRequest.Type;
 
 export const MergeRequest = Schema.Struct({
