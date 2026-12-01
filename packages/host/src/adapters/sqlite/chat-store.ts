@@ -7,6 +7,7 @@ import {
   type Chat,
   ChatId,
   EntryRef,
+  foldText,
   Hunk,
   MessagePart,
   ModelChoice,
@@ -26,8 +27,6 @@ import {
 import { Effect, Layer, Option, Schema } from "effect";
 import { SqlClient, SqlSchema } from "effect/sql";
 import { insertRows } from "./batched.ts";
-
-const containing = (text: string) => `%${text.replace(/[\\%_]/g, "\\$&")}%`;
 
 const Parts = Schema.Array(MessagePart);
 
@@ -114,11 +113,10 @@ export const SqliteChatStoreLive = Layer.effect(ChatStore)(
   Effect.gen(function* () {
     const sql = yield* SqlClient.SqlClient;
 
-    const search = SqlSchema.findAll({
-      Request: Schema.Struct({ query: Schema.String, limit: Schema.Number }),
-      Result: ChatRow,
-      execute: ({ query, limit }) =>
-        sql`SELECT * FROM chats WHERE title LIKE ${containing(query)} ESCAPE '\\' ORDER BY updated_at DESC LIMIT ${limit}`,
+    const listTitles = SqlSchema.findAll({
+      Request: Schema.Void,
+      Result: Schema.Struct({ id: ChatId, title: Schema.String }),
+      execute: () => sql`SELECT id, title FROM chats ORDER BY updated_at DESC`,
     });
 
     const list = SqlSchema.findAll({
@@ -252,11 +250,13 @@ export const SqliteChatStoreLive = Layer.effect(ChatStore)(
       });
 
     return ChatStore.of({
-      search: (query, limit) =>
-        search({ query, limit }).pipe(
-          Effect.map((rows) => rows.map(toChat)),
+      search: (query, limit) => {
+        const term = foldText(query);
+        return listTitles().pipe(
+          Effect.map((chats) => chats.filter(({ title }) => foldText(title).includes(term)).slice(0, limit)),
           Effect.orDie,
-        ),
+        );
+      },
       list: list().pipe(
         Effect.map((rows) =>
           rows.map((row) => ({
