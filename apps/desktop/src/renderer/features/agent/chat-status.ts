@@ -73,12 +73,12 @@ export const useMarkRead = (chatId: string) => {
   const { queries, mutations } = useStarlight();
   const { mutate: markRead } = useMutation(mutations.markChatRead());
   const focused = useStore(windowFocus);
-  const { data: unread } = useSuspenseQuery({
+  const { data: unreadAt } = useSuspenseQuery({
     ...queries.chats(),
-    select: (chats) => chats.some((chat) => chat.id === chatId && chat.unread),
+    select: (chats) => chats.find(({ id, unread }) => id === chatId && unread)?.updatedAt ?? null,
   });
 
   useEffect(() => {
-    if (focused && unread) markRead(chatId);
-  }, [focused, unread, markRead, chatId]);
+    if (focused && unreadAt !== null) markRead(chatId);
+  }, [focused, unreadAt, markRead, chatId]);
 };
