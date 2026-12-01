@@ -5,7 +5,6 @@ import { useMutation } from "@tanstack/react-query";
 import { useStarlight } from "#renderer/lib/context.ts";
 import {
   ConnectionErrorRow,
-  ConnectionNote,
   ConnectionRow,
   ConnectionRowSkeleton,
   ConnectionSetupRow,
@@ -25,7 +24,7 @@ const SignInRow = ({ action, message }: { readonly action: string; readonly mess
       {...connection}
       setup={mutations.signInToStarchive()}
       action={action}
-      description={message ? <ConnectionNote>{message}</ConnectionNote> : null}
+      description={message}
       progress="Signing in…"
       progressNote="Continue in your browser"
       onCancel={() => mutate()}

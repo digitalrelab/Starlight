@@ -5,7 +5,6 @@ import { useMutation, useQuery } from "@tanstack/react-query";
 import { useStarlight } from "#renderer/lib/context.ts";
 import {
   ConnectionErrorRow,
-  ConnectionNote,
   ConnectionRow,
   ConnectionRowSkeleton,
   ConnectionSetupRow,
@@ -41,7 +40,7 @@ const SignInRow = ({ cli, action, message, onCancel }: SignInRowProps) => {
       {...connection}
       setup={mutations.signInCli(cli)}
       action={action}
-      description={message ? <ConnectionNote>{message}</ConnectionNote> : null}
+      description={message}
       progress="Signing in…"
       progressNote={
         deviceCode ? (
@@ -85,7 +84,7 @@ export const CliRow = ({ cli, status }: CliRowProps) => {
       return (
         <ConnectionRow
           {...connection}
-          description={<ConnectionNote>Needs Node.js {status.oldest} or later</ConnectionNote>}
+          description={`Needs Node.js ${status.oldest} or later`}
           action={
             <Button intent="secondary" onClick={() => window.open(NODE_URL)}>
               Get Node.js
@@ -99,7 +98,7 @@ export const CliRow = ({ cli, status }: CliRowProps) => {
           {...connection}
           setup={mutations.installCli(cli)}
           action="Install"
-          description={<ConnectionNote>Needs the latest {connection.name} CLI</ConnectionNote>}
+          description={`Needs the latest ${connection.name} CLI`}
           progress="Installing…"
           progressNote="This can take a minute"
           onCancel={cancel}

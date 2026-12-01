@@ -1,4 +1,4 @@
-import { Icon, type IconProps, InfoIcon } from "@starlight/icons";
+import { Icon, type IconProps } from "@starlight/icons";
 import { ActionProgress, Button, cn, Item, Skeleton, StatusPill } from "@starlight/ui";
 import {
   type MutationKey,
@@ -30,19 +30,6 @@ interface SetupRowProps extends Connection {
   readonly onCancel?: () => void;
 }
 
-export const ConnectionNote = ({
-  className,
-  children,
-}: {
-  readonly className?: string;
-  readonly children: ReactNode;
-}) => (
-  <span className={cn("flex min-w-0 items-center gap-1.5", className)}>
-    <Icon icon={InfoIcon} size={14} className="shrink-0" />
-    <span className="min-w-0">{children}</span>
-  </span>
-);
-
 export const ConnectionRow = ({ icon, tile, name, version, description, action }: RowProps) => (
   <Item.Root>
     <Item.Main>
@@ -66,7 +53,7 @@ export const ConnectionRow = ({ icon, tile, name, version, description, action }
 export const ConnectionErrorRow = ({ message, ...connection }: Connection & { readonly message: string }) => (
   <ConnectionRow
     {...connection}
-    description={<ConnectionNote>{message}</ConnectionNote>}
+    description={message}
     action={<StatusPill tone="danger">Error</StatusPill>}
   />
 );
@@ -94,9 +81,9 @@ export const ConnectionSetupRow = ({
       {...connection}
       description={
         failed ? (
-          <ConnectionNote className="text-danger">{attempt.error?.message}</ConnectionNote>
+          <span className="min-w-0 text-danger">{attempt.error?.message}</span>
         ) : busy && progressNote ? (
-          <ConnectionNote>{progressNote}</ConnectionNote>
+          <span className="min-w-0">{progressNote}</span>
         ) : (
           description
         )

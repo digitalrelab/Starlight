@@ -62,7 +62,6 @@ export {
   Heading02Icon as Heading2Icon,
   Heading03Icon as Heading3Icon,
   Image01Icon as ImageIcon,
-  InformationCircleIcon as InfoIcon,
   Key01Icon as KeyIcon,
   Layers01Icon as LayersIcon,
   ChartLineData01Icon as LineChartIcon,
