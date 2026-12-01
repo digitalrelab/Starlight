@@ -21,9 +21,6 @@ const Summary = ({ subagents }: SummaryProps) => {
   const countOf = useCountOf(subagents);
   const waiting = countOf("waiting");
   const working = countOf("running");
-  const unfinished = UNFINISHED.map((status) => ({ status, count: countOf(status) })).filter(
-    ({ count }) => count > 0,
-  );
   if (waiting > 0) {
     return (
       <StepLine look={WAITING}>
@@ -38,9 +35,9 @@ const Summary = ({ subagents }: SummaryProps) => {
       ) : (
         <>
           <span>{formatCount(subagents.length, "subagent")}</span>
-          {unfinished.map(({ status, count }) => (
+          {UNFINISHED.filter((status) => countOf(status) > 0).map((status) => (
             <span key={status} className={cn("text-sm", status === "failed" && FAILED.color)}>
-              {formatNumber(count)} {status}
+              {formatNumber(countOf(status))} {status}
             </span>
           ))}
         </>

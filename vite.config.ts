@@ -11,6 +11,24 @@ const manualMemoization = {
   message: "The React Compiler memoizes.",
 };
 
+const platformRule = { message: "Check the platform only in platformFiles, behind a platform-neutral name." };
+const platformImports = ["os", "process", "node:os", "node:process"].map((name) => ({
+  name,
+  importNames: ["platform"],
+  ...platformRule,
+}));
+const platformProperties = [
+  { property: "platform", ...platformRule },
+  { property: "userAgentData", ...platformRule },
+  { object: "navigator", property: "userAgent", ...platformRule },
+];
+const platformFiles = [
+  "apps/desktop/src/main/last-window.ts",
+  "apps/desktop/src/preload/file-manager.ts",
+  "packages/host/src/adapters/process-tree/index.ts",
+  "packages/markdown/src/editor/mod-key.ts",
+];
+
 const reactRules: OxlintOverride["rules"] = {
   "react/capitalized-calls": "error",
   "react/error-boundaries": "error",
@@ -45,7 +63,7 @@ type ImportPattern = { readonly message: string } & (
 const restrict = (...patterns: ImportPattern[]): OxlintOverride["rules"] => ({
   "no-restricted-imports": [
     "error",
-    { paths: [manualMemoization], patterns: [...patterns, ...restrictedEverywhere] },
+    { paths: [manualMemoization, ...platformImports], patterns: [...patterns, ...restrictedEverywhere] },
   ],
 });
 
@@ -112,6 +130,7 @@ export default defineConfig({
     rules: {
       "typescript/no-floating-promises": "error",
       "typescript/consistent-type-imports": "error",
+      "no-restricted-properties": ["error", ...platformProperties],
       ...restrict(),
     },
     overrides: [
@@ -216,6 +235,7 @@ export default defineConfig({
         plugins: ["react"],
         rules: reactRules,
       },
+      { files: platformFiles, rules: { "no-restricted-properties": "off" } },
     ],
   },
 });
