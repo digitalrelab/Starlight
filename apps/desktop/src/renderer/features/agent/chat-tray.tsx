@@ -18,10 +18,10 @@ interface Content {
   readonly approvals: ReadonlyArray<Approval>;
   readonly processes: ReadonlyArray<AgentProcess>;
   readonly offer: ChatOffer | null;
-  readonly edited: ChatMessage | null;
+  readonly edited: ChatMessage | undefined;
 }
 
-const EMPTY: Content = { approvals: [], processes: [], offer: null, edited: null };
+const EMPTY: Content = { approvals: [], processes: [], offer: null, edited: undefined };
 
 interface Props extends Content {
   readonly chatId: string;
@@ -30,7 +30,7 @@ interface Props extends Content {
 
 export const ChatTray = ({ chatId, approvals, processes, offer, edited, onDismissOffer }: Props) => {
   const open =
-    approvals.length > 0 || offer !== null || edited !== null || newestTasks(processes).some(isLive);
+    approvals.length > 0 || offer !== null || edited !== undefined || newestTasks(processes).some(isLive);
   const [shown, setShown] = useState<Content>({ approvals, processes, offer, edited });
   if (
     open &&

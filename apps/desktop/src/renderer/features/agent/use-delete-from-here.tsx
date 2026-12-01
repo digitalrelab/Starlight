@@ -5,7 +5,7 @@ import { useMutation } from "@tanstack/react-query";
 import { useState } from "react";
 import { useStarlight } from "#renderer/lib/context.ts";
 import { textOf } from "./message-text.ts";
-import { stoppingNotice } from "./processes/stopping-notice.ts";
+import { stoppingNames } from "./processes/stopping-names.ts";
 
 export const DELETE_FROM_HERE = "Delete from here";
 
@@ -28,6 +28,7 @@ export const useDeleteFromHere = (
     setOpen(true);
   };
 
+  const stopping = message && stoppingNames(processes, message.createdAt);
   const dialog = message ? (
     <ConfirmDialog
       open={open}
@@ -35,7 +36,7 @@ export const useDeleteFromHere = (
       action={DELETE_FROM_HERE}
       subject={promptTitle(textOf(message.parts), imagesIn(message.parts).length)}
       shortenSubject
-      message={`This message and everything after it will be deleted, and the agent will forget them.${stoppingNotice(processes, message.createdAt)} Files and other changes will stay as they are. This can’t be undone.`}
+      message={`This message and everything after it will be deleted, and the agent will forget them.${stopping === null ? "" : ` ${stopping} will stop.`} Files and other changes will stay as they are. This can’t be undone.`}
       icon={Delete02Icon}
       onConfirm={() => mutate(message.id)}
     />

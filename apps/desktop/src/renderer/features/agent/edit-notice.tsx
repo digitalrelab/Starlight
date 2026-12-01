@@ -1,7 +1,7 @@
 import { Alert02Icon } from "@hugeicons-pro/core-stroke-rounded";
 import type { AgentProcess, ChatMessage } from "@starlight/client";
 import { Icon } from "@starlight/ui";
-import { stoppingNames } from "./processes/stopping-notice.ts";
+import { stoppingNames } from "./processes/stopping-names.ts";
 
 interface Props {
   readonly message: ChatMessage;

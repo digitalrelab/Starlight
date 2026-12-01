@@ -1,11 +1,11 @@
 import { cn, GLIDE_MS, useHasChanged } from "@starlight/ui";
-import { type ReactNode, useEffect, useEffectEvent } from "react";
+import { type ReactElement, type ReactNode, useEffect, useEffectEvent } from "react";
 import { SmoothHeight } from "#renderer/lib/smooth-height.tsx";
 
 interface Props {
   readonly open: boolean;
   readonly contentKey: string | null;
-  readonly notice: ReactNode;
+  readonly notice: ReactElement | null;
   readonly children: ReactNode;
   readonly onClosed: () => void;
 }
@@ -14,7 +14,12 @@ export const ComposerTray = ({ open, contentKey, notice, children, onClosed }: P
   const contentChanged = useHasChanged(contentKey);
   const hasNotice = notice !== null;
   const noticeChanged = useHasChanged(hasNotice);
-  const fade = cn("transition-opacity duration-150 motion-reduce:transition-none", !open && "opacity-0");
+  const fade = (entering: boolean) =>
+    cn(
+      "transition-opacity duration-150 motion-reduce:transition-none",
+      entering && "starting:opacity-0",
+      !open && "opacity-0",
+    );
 
   const closed = useEffectEvent(onClosed);
   useEffect(() => {
@@ -33,20 +38,12 @@ export const ComposerTray = ({ open, contentKey, notice, children, onClosed }: P
       )}
     >
       <div className="relative flex max-h-[min(30rem,50dvh)] shrink-0 flex-col">
-        <div
-          key={contentKey}
-          className={cn("flex min-h-0 flex-col", fade, contentChanged && "starting:opacity-0")}
-        >
+        <div key={contentKey} className={cn("flex min-h-0 flex-col", fade(contentChanged))}>
           {children}
         </div>
         {hasNotice ? (
           <div
-            className={cn(
-              "shrink-0",
-              contentKey !== null && "border-t border-default",
-              fade,
-              noticeChanged && "starting:opacity-0",
-            )}
+            className={cn("shrink-0", contentKey !== null && "border-t border-default", fade(noticeChanged))}
           >
             {notice}
           </div>

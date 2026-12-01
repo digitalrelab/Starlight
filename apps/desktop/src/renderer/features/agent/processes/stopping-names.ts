@@ -9,8 +9,3 @@ export const stoppingNames = (processes: ReadonlyArray<AgentProcess>, since: num
     .map(({ name }) => `“${reveal(name)}”`);
   return names.length === 0 ? null : formatList(names);
 };
-
-export const stoppingNotice = (processes: ReadonlyArray<AgentProcess>, since: number) => {
-  const names = stoppingNames(processes, since);
-  return names === null ? "" : ` ${names} will stop.`;
-};
