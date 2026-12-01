@@ -1,8 +1,8 @@
 import { Schema } from "effect";
 import { EntryRef, ProjectId } from "./ids.ts";
 
-export const Mount = Schema.Struct({ root: EntryRef, name: Schema.String });
-export type Mount = typeof Mount.Type;
+export const ProjectFolder = Schema.Struct({ ref: EntryRef, name: Schema.String });
+export type ProjectFolder = typeof ProjectFolder.Type;
 
 const ProjectColor = Schema.Literals([
   "red",
@@ -43,11 +43,6 @@ export const Project = Schema.Struct({
   name: Schema.String,
   icon: ProjectIcon,
   createdAt: Schema.Number,
-  mounts: Schema.Array(Mount),
+  folder: ProjectFolder,
 });
 export type Project = typeof Project.Type;
-
-export const hasOneFolder = ({ mounts }: Project) => mounts.length === 1;
-
-export const mountNameOf = (project: Project, mount: Mount) =>
-  hasOneFolder(project) ? project.name : mount.name;

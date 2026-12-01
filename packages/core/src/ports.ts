@@ -39,7 +39,6 @@ import type {
   DeviceCode,
   GitStatus,
   SetupFailed,
-  Mount,
   SourceError,
   SourceId,
   SourceKey,
@@ -549,24 +548,17 @@ export class CheckpointStore extends Context.Service<
 export class ProjectStore extends Context.Service<
   ProjectStore,
   {
-    readonly create: (input: {
-      readonly name: string;
-      readonly mounts: ReadonlyArray<Mount>;
-    }) => Effect.Effect<Project>;
-    readonly createCopy: (
-      input: { readonly name: string; readonly mount: string },
-      worktree: Worktree,
-    ) => Effect.Effect<ProjectCopy>;
+    readonly create: (input: Pick<Project, "name" | "folder">) => Effect.Effect<Project>;
+    readonly createCopy: (project: Project, worktree: Worktree) => Effect.Effect<ProjectCopy>;
     readonly findCopy: (id: ProjectId) => Effect.Effect<Option.Option<ProjectCopy>>;
     readonly setBranch: (copy: ProjectId, branch: string) => Effect.Effect<void>;
     readonly rename: (id: ProjectId, name: string) => Effect.Effect<void>;
     readonly setIcon: (id: ProjectId, icon: ProjectIcon) => Effect.Effect<void>;
     readonly remove: (id: ProjectId) => Effect.Effect<void>;
-    readonly addMount: (id: ProjectId, mount: Mount) => Effect.Effect<void>;
-    readonly removeMount: (
+    readonly changeFolder: (
       id: ProjectId,
-      root: EntryRef,
-      uncovered: ReadonlyArray<EntryRef>,
+      folder: EntryRef,
+      moves: ReadonlyArray<ProjectEntryMove>,
     ) => Effect.Effect<void>;
     readonly findById: (id: ProjectId) => Effect.Effect<Option.Option<Project>>;
     readonly list: Effect.Effect<ReadonlyArray<Project>>;
@@ -707,7 +699,6 @@ export interface AgentToolkit {
 
 export interface AgentWorkspace {
   readonly directory: string;
-  readonly folders: ReadonlyArray<string>;
   readonly gitDirectories: ReadonlyArray<string>;
   readonly separate: boolean;
   readonly unrestricted: boolean;

@@ -1,5 +1,5 @@
 import { Tooltip as BaseTooltip } from "@base-ui/react";
-import type { ReactElement } from "react";
+import type { ReactElement, ReactNode } from "react";
 import { cn } from "cn";
 import { Kbd, type Shortcut } from "./kbd.tsx";
 import { useFullscreenElement } from "./fullscreen.ts";
@@ -9,7 +9,7 @@ import { SteadyPositioner } from "./steady.tsx";
 export const TooltipProvider = BaseTooltip.Provider;
 
 interface Props {
-  readonly label: string;
+  readonly label: ReactNode;
   readonly shortcut?: Shortcut | undefined;
   readonly side?: "top" | "right" | "bottom" | "left";
   readonly open?: boolean;
@@ -27,7 +27,7 @@ export const Tooltip = ({
   closeOnClick,
   children,
 }: Props) => (
-  <BaseTooltip.Root open={open} onOpenChange={onOpenChange}>
+  <BaseTooltip.Root disabled={label === undefined} open={open} onOpenChange={onOpenChange}>
     <BaseTooltip.Trigger closeOnClick={closeOnClick} render={children} />
     <BaseTooltip.Portal container={useFullscreenElement()}>
       <BaseTooltip.Positioner
@@ -39,7 +39,7 @@ export const Tooltip = ({
         <BaseTooltip.Popup
           className={cn(
             scaleMotion,
-            "flex origin-(--transform-origin) items-center gap-2 rounded-md bg-surface-overlay px-2 py-1 text-sm text-default shadow-overlay data-[instant]:transition-none",
+            "flex max-w-80 origin-(--transform-origin) items-center gap-2 rounded-md bg-surface-overlay px-2 py-1 text-sm wrap-anywhere whitespace-pre-line text-default shadow-overlay data-[instant]:transition-none",
           )}
         >
           {label}

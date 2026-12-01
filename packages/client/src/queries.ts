@@ -516,9 +516,8 @@ const createMutations = (
   showCopyInFileManager: () =>
     mutationOptions({
       mutationFn: async (copyId: string) => {
-        const [mount] = (await queryClient.ensureQueryData(queries.project(copyId))).mounts;
-        if (!mount) throw new Error("This copy doesn’t have a folder.");
-        return client.shell.showInFileManager(mount.root);
+        const { folder } = await queryClient.ensureQueryData(queries.project(copyId));
+        return client.shell.showInFileManager(folder.ref);
       },
     }),
 
@@ -589,7 +588,7 @@ const createMutations = (
           ),
         );
       },
-      onSettled: () => void queryClient.invalidateQueries({ queryKey: pullRequestsKey }),
+      onSettled: () => queryClient.invalidateQueries({ queryKey: pullRequestsKey }),
     }),
 
   stopProcess: (chatId: string) =>
@@ -766,7 +765,7 @@ const createMutations = (
 
   createProject: () =>
     mutationOptions({
-      mutationFn: (root: EntryRef) => client.projects.create(root),
+      mutationFn: (folder: EntryRef) => client.projects.create(folder),
       onSuccess: (project) => cacheProject(queryClient, queries, project),
     }),
 
@@ -820,20 +819,6 @@ const createMutations = (
         queryClient.removeQueries(queries.favorites(projectId));
         queryClient.removeQueries(queries.notesFolder(projectId));
         return queryClient.invalidateQueries(queries.chats());
-      },
-    }),
-
-  addMount: (projectId: string) =>
-    mutationOptions({
-      mutationFn: (root: EntryRef) => client.projects.addMount(projectId, root),
-      onSuccess: (project) => {
-        cacheProject(queryClient, queries, project);
-        return Promise.all([
-          refreshListings(queryClient, queries, projectId, [null]),
-          queryClient.invalidateQueries(queries.notesFolder(projectId)),
-          queryClient.invalidateQueries(queries.repositories(projectId)),
-          queryClient.invalidateQueries(queries.worktreeOptions(projectId)),
-        ]);
       },
     }),
 
@@ -902,14 +887,15 @@ const createMutations = (
         ]),
     }),
 
-  removeMount: (projectId: string) =>
+  changeProjectFolder: (projectId: string) =>
     mutationOptions({
-      mutationFn: (root: EntryRef) => client.projects.removeMount(projectId, root),
+      mutationFn: (folder: EntryRef) => client.projects.changeFolder(projectId, folder),
       onSuccess: (project) => {
         cacheProject(queryClient, queries, project);
         return Promise.all([
           queryClient.invalidateQueries({ queryKey: directoryKey(projectId) }),
           queryClient.invalidateQueries({ queryKey: filtersKey(projectId) }),
+          queryClient.invalidateQueries(queries.favorites(projectId)),
           queryClient.invalidateQueries(queries.notesFolder(projectId)),
           queryClient.invalidateQueries(queries.repositories(projectId)),
           queryClient.invalidateQueries(queries.worktreeOptions(projectId)),

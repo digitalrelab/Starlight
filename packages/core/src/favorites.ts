@@ -1,6 +1,7 @@
 import {
   ChatNotFound,
   type EntryId,
+  entryKey,
   type EntryRef,
   type Favorite,
   type FavoriteError,
@@ -32,8 +33,8 @@ import { SourceWatch } from "./source-watch.ts";
 
 const SETTLE: Duration.Input = "500 millis";
 
-const nameOf = ({ mounts }: Project, driver: SourceDriver, ref: EntryRef) =>
-  mounts.find(({ root }) => root.source === ref.source && root.id === ref.id)?.name ?? driver.nameOf(ref.id);
+const nameOf = ({ folder }: Project, driver: SourceDriver, ref: EntryRef) =>
+  entryKey(folder.ref) === entryKey(ref) ? folder.name : driver.nameOf(ref.id);
 
 export class Favorites extends Context.Service<
   Favorites,
@@ -165,13 +166,10 @@ export class Favorites extends Context.Service<
 
       const sourceChanges = (projectId: ProjectId) =>
         projects.watch(projectId).pipe(
-          Stream.map(({ mounts }) => mounts),
+          Stream.map(({ folder }) => folder.ref),
           Stream.changes,
-          Stream.switchMap((mounts) =>
-            Stream.mergeAll(
-              [Stream.make(resync), ...mounts.map(({ root }) => Stream.ignore(sourceWatch.changes(root)))],
-              { concurrency: "unbounded" },
-            ),
+          Stream.switchMap((folder) =>
+            Stream.merge(Stream.make(resync), Stream.ignore(sourceWatch.changes(folder))),
           ),
         );
 

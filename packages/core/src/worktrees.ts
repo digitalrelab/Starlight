@@ -79,14 +79,12 @@ export class Worktrees extends Context.Service<
       const openProject = Effect.fnUntraced(
         function* (projectId: ProjectId) {
           const project = yield* projects.get(projectId);
-          const [mount, ...others] = project.mounts;
-          if (!mount || others.length > 0) return Option.none();
-          const opened = yield* repositories.open(mount.root);
+          const { source, id } = project.folder.ref;
+          const opened = yield* repositories.open(project.folder.ref);
           if (Option.isNone(opened) || (yield* repositories.list(projectId)).length > 1) return Option.none();
-          const { source, id } = mount.root;
           const submodules = (yield* projects.driverFor(source)).resolve(id, ".gitmodules");
           if (yield* mayExist({ source, id: submodules })) return Option.none();
-          return Option.some({ project, mount, ...opened.value });
+          return Option.some({ project, ...opened.value });
         },
         Effect.catchTag("SourceUnavailable", () => Effect.succeedNone),
       );
@@ -151,7 +149,6 @@ export class Worktrees extends Context.Service<
 
             const create = Effect.fnUntraced(function* ({
               project,
-              mount,
               driver,
               repository,
               allowed,
@@ -164,13 +161,13 @@ export class Worktrees extends Context.Service<
                 base,
               });
               const worktree: Worktree = {
-                repository: mount.root,
-                folder: { source: mount.root.source, id: folder },
+                repository: project.folder.ref,
+                folder: { ...project.folder.ref, id: folder },
                 branch,
                 start,
                 base,
               };
-              return yield* projects.createCopy(project, mount, worktree).pipe(
+              return yield* projects.createCopy(project, worktree).pipe(
                 Effect.flatMap((copy) =>
                   attach(copy.projectId).pipe(
                     Effect.onError(() => projects.removeCopy(copy)),

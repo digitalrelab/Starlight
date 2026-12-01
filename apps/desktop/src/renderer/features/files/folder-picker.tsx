@@ -1,8 +1,8 @@
 import { FolderAddIcon } from "@hugeicons-pro/core-stroke-rounded";
-import { type EntryRef, entryKey, isValidEntryName, mountNameOf, type Project } from "@starlight/client";
+import { type EntryRef, entryKey, isValidEntryName, type Project } from "@starlight/client";
 import { useStore } from "@starlight/store";
 import { Command, type CommandItem, Icon } from "@starlight/ui";
-import { useMutation, useQueries } from "@tanstack/react-query";
+import { useMutation, useQuery } from "@tanstack/react-query";
 import { useState } from "react";
 import { useStarlight } from "#renderer/lib/context.ts";
 import { disambiguate } from "./disambiguate.ts";
@@ -49,32 +49,24 @@ const FolderSearch = ({ project, label, defaultName, picked, onPick, onCreate }:
   const [typed, setTyped] = useState("");
   const text = typed.trim();
   const includeHidden = useStore(hiddenFiles) === "show";
-  const listings = useQueries({
-    queries: project.mounts.map(({ root }) => ({ ...queries.entries(project.id, root), staleTime: 0 })),
-  });
+  const root = project.folder.ref;
+  const { data: listing } = useQuery({ ...queries.entries(project.id, root), staleTime: 0 });
   const search = useFolderSearch({
     projectId: project.id,
-    within: project.mounts.map(({ root }) => root),
+    within: [root],
     text,
     includeHidden,
     enabled: text !== "",
   });
   const settled = !search.isPending && !search.isPlaceholderData;
 
-  const mounts = project.mounts.map((mount, index) => ({
-    root: mount.root,
-    name: mountNameOf(project, mount),
-    entries: listings[index]?.data?.entries,
-  }));
   const current = picked && !picked.missing ? picked : null;
   const known: ReadonlyArray<Candidate> = [
     ...(current ? [current] : []),
-    ...mounts.map(({ root, name }) => ({ entry: { ref: root, name }, folders: [] })),
-    ...mounts.flatMap(({ name, entries = [] }) =>
-      entries
-        .filter(({ kind, hidden }) => kind === "directory" && (includeHidden || !hidden))
-        .map((entry) => ({ entry, folders: [name] })),
-    ),
+    { entry: { ref: root, name: project.name }, folders: [] },
+    ...(listing?.entries ?? [])
+      .filter(({ kind, hidden }) => kind === "directory" && (includeHidden || !hidden))
+      .map((entry) => ({ entry, folders: [project.name] })),
   ];
   const isNamed = ({ entry }: Candidate) => matchesText(entry.name, text);
   const found = (search.data ?? []).filter((match) => settled || isNamed(match));
@@ -106,18 +98,14 @@ const FolderSearch = ({ project, label, defaultName, picked, onPick, onCreate }:
     selected: picked === null,
     run: () => onPick(null),
   };
-  const creations =
-    settled && isValidEntryName(text)
-      ? mounts
-          .filter(({ entries }) => entries?.every(({ name }) => name.toLowerCase() !== text.toLowerCase()))
-          .map(({ root, name }): CommandItem => ({
-            key: `new:${entryKey(root)}`,
-            label: `New folder “${text}”`,
-            detail: `In ${name}`,
-            leading: <Icon icon={FolderAddIcon} />,
-            run: () => onCreate(root, text),
-          }))
-      : [];
+  const isNew = listing?.entries.every(({ name }) => name.toLowerCase() !== text.toLowerCase());
+  const creation: CommandItem = {
+    key: "new",
+    label: `New folder “${text}”`,
+    detail: `In ${project.name}`,
+    leading: <Icon icon={FolderAddIcon} />,
+    run: () => onCreate(root, text),
+  };
 
   const groups =
     text === ""
@@ -129,7 +117,7 @@ const FolderSearch = ({ project, label, defaultName, picked, onPick, onCreate }:
       : [
           { label: "Folders", items },
           { label: "Default", items: settled && matchesText(defaultItem.label, text) ? [defaultItem] : [] },
-          { label: "New", items: creations },
+          { label: "New", items: settled && isNew && isValidEntryName(text) ? [creation] : [] },
         ];
 
   return (
