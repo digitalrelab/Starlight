@@ -16,11 +16,12 @@ const isInScrollable = (element: Element | null, page: Element): boolean =>
 
 interface Props {
   readonly panel: ReactNode;
+  readonly panelDot: ReactNode;
   readonly onScroll: (distance: number) => void;
   readonly children: (insetClassName: string) => ReactNode;
 }
 
-export const ChatLayout = ({ panel, onScroll, children }: Props) => {
+export const ChatLayout = ({ panel, panelDot, onScroll, children }: Props) => {
   const page = useRef<HTMLDivElement>(null);
   const required = useRef<HTMLDivElement>(null);
   const fits = useElementWidth(required) <= useElementWidth(page);
@@ -54,7 +55,10 @@ export const ChatLayout = ({ panel, onScroll, children }: Props) => {
         <PageHeader
           actions={
             <Popover>
-              <PopoverTrigger render={<IconButton icon={PanelRightIcon} label={LABEL} />} />
+              <span className="relative flex">
+                <PopoverTrigger render={<IconButton icon={PanelRightIcon} label={LABEL} />} />
+                {panelDot}
+              </span>
               <PopoverContent align="end" aria-label={LABEL} className="w-80">
                 {panel}
               </PopoverContent>

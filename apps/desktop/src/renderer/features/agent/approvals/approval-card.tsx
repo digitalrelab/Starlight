@@ -10,7 +10,9 @@ interface Props {
   readonly others: number;
 }
 
-export const ApprovalCard = ({ approval: { id, action, automatic }, ...props }: Props) => {
+export const ApprovalCard = ({ chatId, approval, others }: Props) => {
+  const { id, action, automatic, step } = approval;
+  const props = { chatId, request: { requesterId: step?.startedBy, others } };
   switch (action._tag) {
     case "Command":
       return <CommandCard {...props} id={id} action={action} />;

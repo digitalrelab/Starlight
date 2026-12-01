@@ -5,7 +5,7 @@ import { FileList } from "./file-list.tsx";
 import { TrayCard } from "./tray-card.tsx";
 import { useAnswerApproval } from "./use-answer-approval.ts";
 
-export const ReadCard = ({ chatId, id, action, others }: CardProps<"Read">) => {
+export const ReadCard = ({ chatId, id, action, request }: CardProps<"Read">) => {
   const { answerOnClick, isPending } = useAnswerApproval(chatId, id);
   return (
     <TrayCard.Root actions={<AllowButtons disabled={isPending} answerOnClick={answerOnClick} />}>
@@ -14,7 +14,7 @@ export const ReadCard = ({ chatId, id, action, others }: CardProps<"Read">) => {
         tile="bg-(--text-color-accent-cyan)/12 text-accent-cyan"
         title="Read this file?"
         description="It’s outside the project."
-        others={others}
+        {...request}
       />
       <TrayCard.Body>
         <FileList files={[action.file]} />

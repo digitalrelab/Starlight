@@ -18,10 +18,11 @@ type PositionerProps = ComponentProps<typeof BasePopover.Positioner>;
 export interface PopoverContentProps extends Omit<ComponentProps<typeof BasePopover.Popup>, "className"> {
   readonly side?: PositionerProps["side"];
   readonly align?: PositionerProps["align"];
+  readonly boundary?: Element | null;
   readonly className?: string;
 }
 
-export const PopoverContent = ({ side, align, className, ...props }: PopoverContentProps) => (
+export const PopoverContent = ({ side, align, boundary, className, ...props }: PopoverContentProps) => (
   <BasePopover.Portal container={useFullscreenElement()}>
     <BasePopover.Positioner
       render={renderScopedPositioner}
@@ -29,6 +30,8 @@ export const PopoverContent = ({ side, align, className, ...props }: PopoverCont
       align={align}
       sideOffset={6}
       collisionPadding={8}
+      collisionBoundary={boundary ?? undefined}
+      sticky={Boolean(boundary)}
       className="z-overlay"
     >
       <BasePopover.Popup

@@ -16,7 +16,7 @@ interface Props extends CardProps<"Edit"> {
   readonly automatic: boolean;
 }
 
-export const EditCard = ({ chatId, id, action: { files, changes }, automatic, others }: Props) => {
+export const EditCard = ({ chatId, id, action: { files, changes }, automatic, request }: Props) => {
   const { answerOnClick, isPending } = useAnswerApproval(chatId, id);
   const setAccess = useSetAccess();
   const [showsChanges, setShowsChanges] = useState(false);
@@ -41,7 +41,7 @@ export const EditCard = ({ chatId, id, action: { files, changes }, automatic, ot
         icon={PencilEdit01Icon}
         tile="bg-(--text-color-accent-blue)/12 text-accent-blue"
         title={files.length === 1 ? "Edit this file?" : `Edit these ${formatCount(files.length, "file")}?`}
-        others={others}
+        {...request}
       />
       <SmoothHeight trigger={showsChanges}>
         <TrayCard.Body key={String(showsChanges)}>
