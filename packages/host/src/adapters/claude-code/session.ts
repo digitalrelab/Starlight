@@ -149,7 +149,9 @@ export const openSession = async (
     if (Option.isNone(command)) return decide("ask");
     const allowed =
       Option.isSome(workspace) && (await isAllowed(workspace.value.approveSandboxed(command.value)));
-    return allowed ? {} : decide("deny");
+    if (!allowed) return decide("deny");
+    commandPolicy?.onSandboxedCommand(command.value);
+    return {};
   };
 
   const canUseTool: CanUseTool = async (name, toolInput, { toolUseID, agentID }) => {
