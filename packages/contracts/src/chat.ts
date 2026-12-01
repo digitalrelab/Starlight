@@ -159,7 +159,7 @@ const subagent = {
   startedAt: Schema.Number,
 };
 
-const ToolOutcome = Schema.Literals(["done", "failed", "declined", "stopped"]);
+const ToolOutcome = Schema.Literals(["done", "failed", "declined", "blocked", "stopped"]);
 
 export const SubagentOutcome = Schema.Literals(["done", "failed", "stopped"]);
 export type SubagentOutcome = typeof SubagentOutcome.Type;

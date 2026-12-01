@@ -82,10 +82,12 @@ export class Approvals extends Context.Service<
       action: AgentAction,
       step: StartedStep | null,
     ) => Effect.Effect<boolean>;
+    readonly blockIfReadOnly: (chatId: ChatId, step: StartedStep | null) => Effect.Effect<boolean>;
     readonly requestUnprompted: (
       chatId: ChatId,
       command: AgentCommand,
       kind: UnpromptedKind,
+      step: StartedStep | null,
     ) => Effect.Effect<boolean>;
     readonly requestSecrets: (
       chatId: ChatId,
@@ -199,9 +201,17 @@ export class Approvals extends Context.Service<
               return pending.asked ? PubSub.publish(changes, chatId) : Effect.void;
             }),
         );
-        if (pending.asked && Option.isNone(granted)) yield* stepEndings.record(chatId, step, "declined");
+        if (Option.isNone(granted)) {
+          yield* stepEndings.record(chatId, step, pending.asked ? "declined" : "blocked");
+        }
         yield* recordRequest(chat, action, Option.isSome(granted));
         return granted;
+      });
+
+      const blockIfReadOnly = Effect.fnUntraced(function* (chatId: ChatId, step: StartedStep | null) {
+        const blocked = (yield* SynchronizedRef.get(access)) === "read";
+        if (blocked) yield* stepEndings.record(chatId, step, "blocked");
+        return blocked;
       });
 
       const isAsked = ({ asked }: Pending) => asked;
@@ -239,10 +249,11 @@ export class Approvals extends Context.Service<
             Effect.uninterruptible,
           ),
         request: (chatId, action, step) => Effect.map(ask(chatId, action, step), Option.isSome),
-        requestUnprompted: Effect.fn("Approvals.requestUnprompted")(function* (chatId, command, kind) {
+        blockIfReadOnly,
+        requestUnprompted: Effect.fn("Approvals.requestUnprompted")(function* (chatId, command, kind, step) {
           const found = yield* chats.find(chatId);
           if (Option.isNone(found)) return false;
-          const allowed = (yield* SynchronizedRef.get(access)) !== "read";
+          const allowed = !(yield* blockIfReadOnly(chatId, step));
           yield* recordRequest(found.value.chat, command, allowed, kind);
           return allowed;
         }),

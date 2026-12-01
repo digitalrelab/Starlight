@@ -1,7 +1,7 @@
 import type { ChatId, StartedStep } from "@starlight/contracts";
 import { Context, Effect, Layer, type Scope } from "effect";
 
-export type StepEnding = "declined" | "stopped";
+export type StepEnding = "declined" | "blocked" | "stopped";
 
 export class StepEndings extends Context.Service<
   StepEndings,
