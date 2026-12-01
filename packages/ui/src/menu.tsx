@@ -285,15 +285,36 @@ const CheckableContent = ({ icon, children }: CheckableContentProps) => (
 
 interface RadioItemProps extends Omit<ComponentProps<typeof BaseMenu.RadioItem>, "className"> {
   readonly icon?: Glyph | undefined;
+  readonly besideSubmenu?: boolean | undefined;
 }
 
-const RadioItem = ({ icon, children, ...props }: RadioItemProps) => (
+const RadioItem = ({ icon, besideSubmenu, children, ...props }: RadioItemProps) => (
   <BaseMenu.RadioItem className={CHECKABLE} {...props}>
     <CheckableContent icon={icon}>{children}</CheckableContent>
     <BaseMenu.RadioItemIndicator keepMounted className={listIndicator}>
       {TICK}
     </BaseMenu.RadioItemIndicator>
+    {besideSubmenu ? <Icon icon={ArrowRight01Icon} size={14} className="invisible" /> : null}
   </BaseMenu.RadioItem>
+);
+
+interface RadioSubmenuTriggerProps extends Omit<ComponentProps<typeof BaseMenu.SubmenuTrigger>, "className"> {
+  readonly icon: Glyph;
+  readonly checked: boolean;
+}
+
+const RadioSubmenuTrigger = ({ icon, checked, children, ...props }: RadioSubmenuTriggerProps) => (
+  <BaseMenu.SubmenuTrigger
+    role="menuitemradio"
+    aria-checked={checked}
+    data-checked={checked ? "" : undefined}
+    className={cn(CHECKABLE, "data-[popup-open]:bg-neutral")}
+    {...props}
+  >
+    <CheckableContent icon={icon}>{children}</CheckableContent>
+    <span className={cn("text-subtle", !checked && "invisible")}>{TICK}</span>
+    <Icon icon={ArrowRight01Icon} size={14} className="text-subtlest" />
+  </BaseMenu.SubmenuTrigger>
 );
 
 interface CheckboxItemProps extends Omit<ComponentProps<typeof BaseMenu.CheckboxItem>, "className"> {
@@ -366,6 +387,7 @@ export const Menu = {
   GroupLabel,
   RadioGroup,
   RadioItem,
+  RadioSubmenuTrigger,
   CheckboxItem,
   PillItem,
   Pending,
