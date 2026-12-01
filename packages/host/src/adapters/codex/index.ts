@@ -253,7 +253,7 @@ export const makeCodexDriver = (workingDirectory: string): AgentProviderDriver =
     cut: (session, turns) =>
       Effect.tryPromise({
         try: async () => {
-          const connection = await connectAfterStopping(session);
+          const connection = await connectTo(session);
           const release = connection.server.hold();
           const lockedDown = permissionsFor(connection, workingDirectory, Option.none());
           const cutting = cutThread(connection, session, turns, lockedDown);
