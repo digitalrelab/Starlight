@@ -145,6 +145,13 @@ const WebSearchAction = Schema.Struct({
 });
 export type WebSearchAction = typeof WebSearchAction.Type;
 
+const SubagentActivity = item("subAgentActivity", {
+  kind: Schema.String,
+  agentThreadId: Schema.String,
+  agentPath: Schema.String,
+});
+export type SubagentActivity = typeof SubagentActivity.Type;
+
 const Known = Schema.Union([
   notification("turn/started", { turn: Identified }),
   notification("item/agentMessage/delta", { delta: Schema.String }),
@@ -159,6 +166,7 @@ const Known = Schema.Union([
       item("webSearch", {}),
       item("contextCompaction", {}),
       item("userMessage", { clientId: nullable(Schema.String) }),
+      SubagentActivity,
     ]),
   }),
   notification("item/completed", {

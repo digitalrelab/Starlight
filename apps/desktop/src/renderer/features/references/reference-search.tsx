@@ -1,10 +1,4 @@
-import {
-  type Entry,
-  type LinkBase,
-  type ReferenceMatch,
-  referenceUrl,
-  relativeUrlOf,
-} from "@starlight/client";
+import type { Entry, LinkBase, ReferenceMatch } from "@starlight/client";
 import { useStore } from "@starlight/store";
 import { keepPreviousData, useQuery } from "@tanstack/react-query";
 import type { TriggerOption } from "#renderer/features/editor/trigger-menu.tsx";
@@ -13,6 +7,7 @@ import { EntryIcon } from "#renderer/features/files/entry-icon.tsx";
 import { itemKindOf } from "#renderer/features/files/kind-icon.tsx";
 import { hiddenFiles } from "#renderer/features/files/hidden-files.ts";
 import { useStarlight } from "#renderer/lib/context.ts";
+import { entryUrl } from "./entry-mention.ts";
 
 export interface ReferenceScope {
   readonly projectId: string | null;
@@ -47,9 +42,6 @@ const candidatesOf = (match: ReferenceMatch): ReadonlyArray<EntryCandidate> => {
 
 export const entryCandidates = (matches: ReadonlyArray<ReferenceMatch>) => matches.flatMap(candidatesOf);
 
-const urlOf = ({ entry: { ref }, relativePath }: EntryCandidate) =>
-  relativePath === null ? referenceUrl({ _tag: "Entry", ref }) : relativeUrlOf(relativePath);
-
 export const entryOption = (url: string, entry: Pick<Entry, "kind" | "name">, token: string | null) => ({
   key: url,
   url,
@@ -58,7 +50,7 @@ export const entryOption = (url: string, entry: Pick<Entry, "kind" | "name">, to
 });
 
 const entryChoice = (candidate: EntryCandidate, detail: string | undefined): EntryChoice => ({
-  ...entryOption(urlOf(candidate), candidate.entry, candidate.token),
+  ...entryOption(entryUrl(candidate.entry.ref, candidate.relativePath), candidate.entry, candidate.token),
   group: candidate.entry.kind === "directory" ? "Folders" : "Files",
   detail,
 });

@@ -1,4 +1,5 @@
 import { createFileRoute, Outlet } from "@tanstack/react-router";
+import { Suspense } from "react";
 import { DeleteChatsProvider } from "#renderer/features/agent/delete-chats.tsx";
 import { MainSidebar } from "#renderer/features/app/main-sidebar.tsx";
 import { useCurrentProject } from "#renderer/features/projects/use-current-project.ts";
@@ -20,7 +21,9 @@ function AppLayout() {
   return (
     <DeleteChatsProvider>
       <MainSidebar />
-      <Outlet />
+      <Suspense fallback={null}>
+        <Outlet />
+      </Suspense>
     </DeleteChatsProvider>
   );
 }

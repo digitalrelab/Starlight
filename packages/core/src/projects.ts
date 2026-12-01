@@ -50,6 +50,13 @@ export const ownerOf = (projects: ReadonlyArray<Project>, driver: SourceDriver, 
   return undefined;
 };
 
+export const pathIn = (project: Project, driver: SourceDriver, ref: EntryRef) => {
+  const mount = mountOf(project, driver, ref);
+  if (!mount) return null;
+  const below = driver.relative(mount.root.id, ref.id);
+  return below === "." ? mount.name : `${mount.name}/${below}`;
+};
+
 export const followMove =
   (projects: ReadonlyArray<Project>, driver: SourceDriver, from: EntryRef, to: EntryRef) =>
   ({ projectId, ref }: ProjectEntry): ReadonlyArray<ProjectEntryMove> => {
@@ -347,10 +354,7 @@ export class Projects extends Context.Service<
         pathsIn: (id) =>
           Effect.map(get(id), (project) => (ref) => {
             const driver = drivers.get(ref.source);
-            const mount = driver && mountOf(project, driver, ref);
-            if (!mount) return null;
-            const below = driver.relative(mount.root.id, ref.id);
-            return below === "." ? mount.name : `${mount.name}/${below}`;
+            return driver ? pathIn(project, driver, ref) : null;
           }),
       });
     }),

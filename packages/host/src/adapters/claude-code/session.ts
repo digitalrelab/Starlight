@@ -24,14 +24,15 @@ import {
   subagentInstructionsFor,
 } from "@starlight/core";
 import { Effect, Option } from "effect";
-import { isCoding } from "#adapters/agent.ts";
+import { isCoding, startedBy } from "#adapters/agent.ts";
+import { agentEnv } from "#adapters/shell.ts";
 import { makeStop } from "#adapters/stop-process.ts";
 import { actionOf, SEARCH_TOOLS, START_SUBAGENT, WORKSPACE_TOOLS } from "./actions.ts";
 import { openCommandPolicy } from "./command-policy.ts";
 import { makePendingEdits } from "./edits.ts";
 import { isEffort } from "./models.ts";
 import { CAUSE_SEPARATOR, failureOf, hasOverflowed, STOPPED, turnFailed } from "./result.ts";
-import { briefingHook, refusalOf, startedBy, SUBAGENT_INSTRUCTIONS, SUBAGENT_LIMITS } from "./subagents.ts";
+import { briefingHook, refusalOf, SUBAGENT_INSTRUCTIONS, SUBAGENT_LIMITS } from "./subagents.ts";
 import { ALLOWED_TOOLS, isStarlightTool, makeToolServer } from "./tools.ts";
 
 const INTERRUPT_TIMEOUT_MS = 2000;
@@ -130,7 +131,8 @@ export const openSession = async (
   const pendingEdits = makePendingEdits();
   const tools = makeToolServer();
 
-  const commandPolicy = Option.isSome(initial) ? await openCommandPolicy(initial.value) : undefined;
+  const env = await Effect.runPromise(agentEnv);
+  const commandPolicy = Option.isSome(initial) ? await openCommandPolicy(initial.value, env) : undefined;
   const commandInstructions = commandPolicy?.instructions ?? [];
 
   const review: HookCallback = async (event) => {
@@ -162,6 +164,7 @@ export const openSession = async (
 
   const permissions = Option.match(initial, {
     onNone: () => ({
+      env,
       cwd: workingDirectory,
       tools: SEARCH_TOOLS,
       allowedTools: [...ALLOWED_TOOLS, ...SEARCH_TOOLS],
@@ -186,10 +189,10 @@ export const openSession = async (
   let kill = () => {};
   const warm = await startup({
     options: {
-      spawnClaudeCodeProcess: ({ command, args, cwd, env, signal }) => {
+      spawnClaudeCodeProcess: ({ command, args, cwd, env: sessionEnv, signal }) => {
         const spawned = spawn(command, args, {
           cwd,
-          env: { ...env, ...NO_BACKGROUND_TASKS, ...SUBAGENT_LIMITS },
+          env: { ...sessionEnv, ...NO_BACKGROUND_TASKS, ...SUBAGENT_LIMITS },
           signal,
           stdio: ["pipe", "pipe", "ignore"],
         });

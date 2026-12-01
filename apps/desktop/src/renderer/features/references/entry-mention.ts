@@ -1,20 +1,8 @@
-import {
-  type Crumb,
-  type Entry,
-  entryReference,
-  type Project,
-  referenceUrl,
-  relativeUrlOf,
-} from "@starlight/client";
+import { type Crumb, entryReference, type EntryRef, referenceUrl, relativeUrlOf } from "@starlight/client";
 import { markdownLink } from "@starlight/markdown";
-import { mountAt } from "#renderer/features/navigation/folder-names.ts";
 
-const urlOf = (project: Project, [root, ...folders]: ReadonlyArray<Crumb>, { ref, name }: Entry) => {
-  const mount = root && mountAt(project, root.ref);
-  return mount
-    ? relativeUrlOf([mount.name, ...folders.map((folder) => folder.name), name].join("/"))
-    : referenceUrl(entryReference(ref));
-};
+export const entryUrl = (ref: EntryRef, relativePath: string | null) =>
+  relativePath === null ? referenceUrl(entryReference(ref)) : relativeUrlOf(relativePath);
 
-export const entryMention = (project: Project, trail: ReadonlyArray<Crumb>, entry: Entry) =>
-  markdownLink(entry.name, urlOf(project, trail, entry));
+export const entryMention = ({ ref, name }: Crumb, relativePath: string | null) =>
+  markdownLink(name, entryUrl(ref, relativePath));

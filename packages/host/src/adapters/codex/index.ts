@@ -16,13 +16,14 @@ import { asError, attempt } from "#adapters/error.ts";
 import { removeSessionData } from "#adapters/session-data.ts";
 import { makeSetup } from "#adapters/setup.ts";
 import { isNewer } from "#adapters/version.ts";
-import { answerApprovals, commandAction, editAction, editsOf, webLookupOf } from "./actions.ts";
+import { answerApprovals } from "./actions.ts";
 import { baseInstructionsFor } from "./base-instructions.ts";
 import { type Connection, findExecutable, makeConnector, perConnection } from "./connection.ts";
 import { inputOf } from "./content.ts";
 import { cutThread } from "./cut-thread.ts";
-import { type FollowedTurn, followTurn } from "./follow-turn.ts";
+import { type FollowedTurn, followTurn, stopTurn } from "./follow-turn.ts";
 import { makeGenerate } from "./generate.ts";
+import { finishedEventOf, startedEventOf } from "./items.ts";
 import { ensureProfile, type Permissions, permissionsFor } from "./permissions.ts";
 import {
   type Failure,
@@ -34,6 +35,7 @@ import {
   RequestRefused,
   turnIdOf,
 } from "./protocol.ts";
+import { type Subagents, trackSubagents } from "./subagents.ts";
 import { answerToolCalls, dynamicToolsOf } from "./tools.ts";
 import { makeUsage } from "./usage.ts";
 
@@ -41,11 +43,7 @@ const decodeChannel = Schema.decodeUnknownSync(
   Schema.fromJsonString(Schema.Struct({ tag_name: Schema.String })),
 );
 
-const IMAGE_LIMIT_REACHED = "You've reached your Codex image limit.";
-
 const NOT_COMPACTED = "Codex ran out of context and couldn't compact it.";
-
-const IMAGE_FAILED = "Codex couldn't generate this image.";
 
 const LIGHT_FAMILY = "luna";
 
@@ -79,28 +77,6 @@ const listModels = perConnection(async ({ server }) => {
   return models.filter((model) => !model.hidden);
 });
 
-type FinishedItem = Exclude<
-  Extract<Notification, { readonly method: "item/completed" }>["params"]["item"],
-  { readonly type: "agentMessage" }
->;
-
-const finishedEventOf = (item: FinishedItem): AgentTurnEvent => {
-  const { id } = item;
-  if (item.type === "contextCompaction") return { _tag: "Compaction", status: "done" };
-  if (item.type === "webSearch") {
-    return { _tag: "WebLookupFinished", id, lookup: webLookupOf(item.action) };
-  }
-  if (item.type !== "imageGeneration") {
-    const refused = item.type === "dynamicToolCall" && item.success === false;
-    const failed = item.status !== "completed" || refused;
-    const edits = item.type === "fileChange" && !failed ? editsOf(item.changes) : [];
-    return { _tag: "ToolFinished", id, failed, edits };
-  }
-  if (item.result) return { _tag: "ImageGenerated", id, content: Buffer.from(item.result, "base64") };
-  const limited = item.failure?.type === "usageLimitExceeded";
-  return { _tag: "ImageFailed", id, message: limited ? IMAGE_LIMIT_REACHED : IMAGE_FAILED };
-};
-
 const isThreadMissing = ({ server }: Connection, threadId: string) =>
   server.request("thread/read", { threadId, includeTurns: false }).then(
     () => false,
@@ -129,18 +105,18 @@ const startCompaction = ({ server }: Connection, threadId: string) => {
   return promise.finally(unsubscribe);
 };
 
-const interrupt = async ({ server }: Connection, threadId: string, turn: FollowedTurn) => {
+const stopAll = async (
+  { server }: Connection,
+  threadId: string,
+  turn: FollowedTurn | undefined,
+  subagents: Subagents,
+) => {
   const release = server.hold();
   try {
-    const turnId = await turn.id.catch(() => undefined);
-    if (turnId === undefined) return;
-    await turn.started;
-    await server.request("turn/interrupt", { threadId, turnId }).catch(() => {});
-    await turn.ended;
-    await server.request("thread/backgroundTerminals/clean", { threadId });
-  } catch (error) {
-    Effect.runFork(Effect.logWarning("Codex's running commands could not be stopped", error));
+    if (turn) await stopTurn(server, threadId, turn);
+    await subagents.stop();
   } finally {
+    subagents.close();
     release();
   }
 };
@@ -339,8 +315,28 @@ export const makeCodexDriver = (workingDirectory: string): AgentProviderDriver =
 
           offer({ _tag: "SessionOpened", session: threadId });
 
-          const onNotification = ({ method, params }: Notification) => {
-            if (params.threadId !== undefined && params.threadId !== threadId) return;
+          const subagents = trackSubagents(connection.server, threadId, offer);
+
+          const offerStep = ({ method, params }: Notification) => {
+            if (method === "item/completed") {
+              const event = finishedEventOf(params.item);
+              if (event) offer(event);
+            }
+            if (method !== "item/started") return;
+            const step = subagents.stepOf(params.threadId, params.item.id);
+            const event = step && startedEventOf(params.item, step);
+            if (!event) return;
+            if (params.item.type === "fileChange" && event._tag === "ActionStarted")
+              edits.set(event.id, event.action);
+            offer(event);
+          };
+
+          const onNotification = (notification: Notification) => {
+            const { method, params } = notification;
+            if (params.threadId !== undefined && params.threadId !== threadId) {
+              if (!subagents.owns(params.threadId)) return;
+              return method === "fault" ? fail(params.message) : offerStep(notification);
+            }
             const source = turnIdOf(params);
             if (source !== undefined && connection.endedTurns.has(source)) return;
             switch (method) {
@@ -352,43 +348,16 @@ export const makeCodexDriver = (workingDirectory: string): AgentProviderDriver =
                 return offer({ _tag: "ThinkingAppended", text: params.delta });
               case "item/started": {
                 const { item } = params;
-                switch (item.type) {
-                  case "dynamicToolCall":
-                    return offer({
-                      _tag: "ToolStarted",
-                      id: item.id,
-                      name: item.tool,
-                      input: item.arguments,
-                    });
-                  case "imageGeneration":
-                    return offer({ _tag: "ImageStarted", id: item.id });
-                  case "webSearch":
-                    return offer({ _tag: "WebLookupStarted", id: item.id, lookup: webLookupOf(null) });
-                  case "contextCompaction":
-                    return offer({ _tag: "Compaction", status: "running" });
-                  case "userMessage":
-                    if (item.clientId === null || item.clientId === promptId) return;
-                    request.push(...(steers.get(item.clientId) ?? []));
-                    return offer({ _tag: "MessageReceived", id: item.clientId });
-                  case "commandExecution":
-                    return offer({
-                      _tag: "ActionStarted",
-                      id: item.id,
-                      action: commandAction(item.command, item.cwd),
-                    });
-                  case "fileChange": {
-                    const action = editAction(item.changes);
-                    edits.set(item.id, action);
-                    return offer({ _tag: "ActionStarted", id: item.id, action });
-                  }
-                }
+                if (item.type === "contextCompaction") offer({ _tag: "Compaction", status: "running" });
+                if (item.type !== "userMessage") return offerStep(notification);
+                if (item.clientId === null || item.clientId === promptId) return;
+                request.push(...(steers.get(item.clientId) ?? []));
+                return offer({ _tag: "MessageReceived", id: item.clientId });
               }
               case "item/completed":
-                if (params.item.type === "contextCompaction" && recovery === "compacting") {
-                  recovery = "compacted";
-                }
-                if (params.item.type !== "agentMessage") offer(finishedEventOf(params.item));
-                return;
+                if (params.item.type !== "contextCompaction") return offerStep(notification);
+                if (recovery === "compacting") recovery = "compacted";
+                return offer({ _tag: "Compaction", status: "done" });
               case "error":
                 if (params.willRetry || noticeOverflow(params.error)) return;
                 finished = true;
@@ -414,15 +383,16 @@ export const makeCodexDriver = (workingDirectory: string): AgentProviderDriver =
           yield* Effect.acquireRelease(
             Effect.sync(() => [
               connection.server.listen(onNotification),
-              connection.server.answer(answerToolCalls(threadId, toolkit)),
-              connection.server.answer(answerApprovals(threadId, workspace, edits)),
+              connection.server.answer(answerToolCalls(subagents.stepOf, toolkit)),
+              connection.server.answer(answerApprovals(subagents.stepOf, workspace, edits)),
             ]),
             (subscriptions) =>
               Effect.sync(() => {
                 for (const unsubscribe of subscriptions) unsubscribe();
-                if (!current) return;
-                current.id.then((turnId) => connection.endedTurns.add(turnId)).catch(() => {});
-                if (!finished) trackStopping(connection, threadId, interrupt(connection, threadId, current));
+                current?.id.then((turnId) => connection.endedTurns.add(turnId)).catch(() => {});
+                const turn = finished ? undefined : current;
+                if (!turn && !subagents.areRunning()) return subagents.close();
+                trackStopping(connection, threadId, stopAll(connection, threadId, turn, subagents));
               }),
           );
           yield* Effect.tryPromise({ try: () => startTurn(prompt), catch: AgentTurnFailed.from });

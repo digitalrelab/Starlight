@@ -27,7 +27,7 @@ import {
   type SourceIdentity,
   type StoredFavorite,
 } from "./ports.ts";
-import { contains, followMove, locationIn, Projects, statIfExists } from "./projects.ts";
+import { contains, followMove, locationIn, pathIn, Projects, statIfExists } from "./projects.ts";
 import { SourceWatch } from "./source-watch.ts";
 
 const SETTLE: Duration.Input = "500 millis";
@@ -90,6 +90,7 @@ export class Favorites extends Context.Service<
           name: nameOf(project, driver, ref),
           kind,
           location: locationIn(project, driver, { ref, kind }),
+          relativePath: pathIn(project, driver, ref),
           missing: found === null,
         };
       });

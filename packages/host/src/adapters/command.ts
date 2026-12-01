@@ -13,7 +13,7 @@ export type Environment = Readonly<Record<string, string>>;
 export interface OutputLimits {
   readonly timeout: number;
   readonly maxBuffer?: number;
-  readonly env?: Environment;
+  readonly env?: NodeJS.ProcessEnv;
 }
 
 const execute = (
@@ -38,8 +38,8 @@ const execute = (
 
 const lastLine = (text: string) => text.trim().split("\n").at(-1)?.trim() ?? "";
 
-export const output = (file: string, args: ReadonlyArray<string>) =>
-  execute(file, args, { timeout: COMMAND_TIMEOUT_MS }, (error, stdout) =>
+export const output = (file: string, args: ReadonlyArray<string>, env: NodeJS.ProcessEnv = {}) =>
+  execute(file, args, { timeout: COMMAND_TIMEOUT_MS, env }, (error, stdout) =>
     error && !stdout ? Effect.fail(error) : Effect.succeed(stdout.trim()),
   );
 
@@ -49,7 +49,7 @@ export const completeOutput = (file: string, args: ReadonlyArray<string>, limits
   );
 
 export interface Command extends Invocation {
-  readonly env?: Environment | undefined;
+  readonly env?: NodeJS.ProcessEnv | undefined;
   readonly onStderr?: (stderr: string) => void;
 }
 

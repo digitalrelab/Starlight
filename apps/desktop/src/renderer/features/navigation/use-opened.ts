@@ -1,4 +1,5 @@
-import { rootRouteId, useNavigate, useRouter, useSearch } from "@tanstack/react-router";
+import { entryKey } from "@starlight/client";
+import { rootRouteId, useNavigate, useRouter, useRouterState, useSearch } from "@tanstack/react-router";
 import { useEffect, useRef } from "react";
 import { type OpenedItem, openedLink, pageHref } from "./opened-item.ts";
 
@@ -9,6 +10,12 @@ export const useOpenedFile = () =>
     from: rootRouteId,
     select: ({ opened }) => (opened?._tag === "File" ? opened.ref : null),
   });
+
+export const useIsComposing = () => {
+  const file = useOpenedFile();
+  const composing = useRouterState({ select: ({ location }) => location.state.composing });
+  return file !== null && composing === entryKey(file);
+};
 
 export const useOpenItem = () => {
   const navigate = useNavigate();

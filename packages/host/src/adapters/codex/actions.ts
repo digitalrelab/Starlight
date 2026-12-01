@@ -4,6 +4,7 @@ import { Effect, Option } from "effect";
 import { hunksOf, wholeFile } from "#adapters/hunks.ts";
 import type { Answerer } from "./app-server.ts";
 import type { FileChange, ServerRequest, WebSearchAction } from "./protocol.ts";
+import type { Subagents } from "./subagents.ts";
 
 const SHELL = /^\/bin\/(?:zsh|bash|sh) -lc (.+)$/s;
 const QUOTED = /'([^']*)'|"((?:[^"\\$`]|\\["\\$`])*)"|([\w./:@+-]+)/gy;
@@ -80,15 +81,17 @@ const requestedAction = (
 
 export const answerApprovals =
   (
-    threadId: string,
+    stepOf: Subagents["stepOf"],
     workspace: Option.Option<AgentWorkspace>,
     edits: ReadonlyMap<string, AgentAction>,
   ): Answerer =>
   (request) => {
-    if (request.method === "item/tool/call" || request.params.threadId !== threadId) return undefined;
+    if (request.method === "item/tool/call") return undefined;
+    const step = stepOf(request.params.threadId, request.params.itemId);
+    if (!step) return undefined;
     const action = requestedAction(request, edits);
     if (!action || Option.isNone(workspace)) return Promise.resolve(REFUSED);
-    return Effect.runPromise(workspace.value.approve(action, { id: request.params.itemId })).then((allowed) =>
+    return Effect.runPromise(workspace.value.approve(action, step)).then((allowed) =>
       allowed ? ALLOWED : REFUSED,
     );
   };

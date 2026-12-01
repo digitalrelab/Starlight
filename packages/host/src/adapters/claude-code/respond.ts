@@ -8,11 +8,11 @@ import {
   type AgentWorkspace,
 } from "@starlight/core";
 import { Deferred, Effect, Exit, Option, Stream } from "effect";
+import { startedBy } from "#adapters/agent.ts";
 import type { Pool } from "./pool.ts";
 import { turnFailureOf } from "./result.ts";
 import type { Session, SessionMessage } from "./session.ts";
 import { actionOf, STEPLESS_TOOLS, webLookupOf } from "./actions.ts";
-import { startedBy } from "./subagents.ts";
 import { toolNameOf } from "./tools.ts";
 
 const SUBAGENT_TASK = "local_agent";

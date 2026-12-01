@@ -118,6 +118,7 @@ export const startAppServer = (executable: string, env: NodeJS.ProcessEnv) => {
 
   return {
     executable,
+    env,
     initialize: async () => {
       const { userAgent, codexHome } = await request("initialize", {
         clientInfo: { name: "starlight", title: "Starlight", version: "1" },

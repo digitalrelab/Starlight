@@ -3,6 +3,7 @@ import {
   isCompacting,
   isCreatingPage,
   isStartingFresh,
+  isSubagentRunning,
   type MessagePart,
 } from "@starlight/client";
 import { type LinkGroups, Markdown } from "@starlight/markdown";
@@ -21,7 +22,7 @@ import { StepTimeline } from "./step-timeline.tsx";
 import { isRunning, isSetup, type Step } from "./step.ts";
 import { Steps } from "./steps.tsx";
 import { SubagentGroup } from "./subagents/subagent-group.tsx";
-import { isWorking, type NestedPart, nestSteps, type Subagent } from "./subagents/subagents.ts";
+import { type NestedPart, nestSteps, type Subagent } from "./subagents/subagents.ts";
 import { TextPart, type TextRenderers } from "./text-part.tsx";
 import { thinking } from "./thinking.ts";
 import { useQuiet } from "./use-quiet.ts";
@@ -145,7 +146,7 @@ const Reply = ({ id, parts, pending, ...renderers }: ReplyProps) => {
   const anyRunning = shown.some(
     (part) =>
       isRunning(part) ||
-      isWorking(part) ||
+      isSubagentRunning(part) ||
       isCreatingPage(part) ||
       isCompacting(part) ||
       isStartingFresh(part),
