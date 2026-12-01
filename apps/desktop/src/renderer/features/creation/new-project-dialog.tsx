@@ -21,6 +21,7 @@ import {
   editProjectDraft,
   type ProjectSetup,
   projectSetup,
+  setUpProject,
   useChooseFolder,
 } from "#renderer/features/projects/project-setup.ts";
 import { GitIcon } from "#renderer/features/settings/git-icon.ts";
@@ -49,6 +50,8 @@ const Value = ({ children }: { readonly children: string }) => (
   </Tooltip>
 );
 
+const isOpen = () => projectSetup.get() !== null;
+
 interface FormProps extends ProjectSetup {
   readonly submitRef: RefObject<HTMLButtonElement | null>;
 }
@@ -61,11 +64,16 @@ const Form = ({ candidate, draft, onOpen, submitRef }: FormProps) => {
     ...mutations.createProject(),
     meta: { failure: "Couldn’t create the project" },
   });
-  const chooseFolder = useChooseFolder(onOpen, () => submitRef.current?.focus());
-  const canAct = () => projectSetup.get() !== null && !create.isPending && !chooseFolder.pending;
+  const chooseFolder = useChooseFolder((chosen) => {
+    if (!isOpen()) return;
+    setUpProject(chosen, onOpen);
+    submitRef.current?.focus();
+  });
+  const canAct = () => isOpen() && !create.isPending && !chooseFolder.pending;
   const named = { ...draft, name: draft.name.trim() || folder.name };
 
   const open = (projectId: string) => {
+    if (!isOpen()) return;
     projectSetup.set(null);
     onOpen(projectId);
   };

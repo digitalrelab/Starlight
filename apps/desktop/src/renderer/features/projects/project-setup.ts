@@ -16,12 +16,13 @@ export const editProjectDraft = (changes: Partial<Pick<ProjectDraft, "name" | "i
   if (setup) projectSetup.set({ ...setup, draft: { ...setup.draft, ...changes } });
 };
 
-export const useChooseFolder = (onOpen: ProjectSetup["onOpen"], onChosen?: () => void) => {
+export const setUpProject = (candidate: ProjectCandidate, onOpen: ProjectSetup["onOpen"]) => {
+  const { name, ref: folder } = candidate.folder;
+  const draft = { id: crypto.randomUUID(), name, icon: DEFAULT_PROJECT_ICON, folder };
+  projectSetup.set({ candidate, draft, onOpen });
+};
+
+export const useChooseFolder = (onChosen: (candidate: ProjectCandidate) => void) => {
   const { mutations } = useStarlight();
-  return useFolderAction("Couldn’t use the folder", mutations.inspectFolder(), (candidate) => {
-    const { name, ref: folder } = candidate.folder;
-    const draft = { id: crypto.randomUUID(), name, icon: DEFAULT_PROJECT_ICON, folder };
-    projectSetup.set({ candidate, draft, onOpen });
-    onChosen?.();
-  });
+  return useFolderAction("Couldn’t use the folder", mutations.inspectFolder(), onChosen);
 };
