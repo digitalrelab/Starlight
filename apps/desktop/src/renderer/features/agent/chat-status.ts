@@ -1,7 +1,7 @@
 import type { ChatStatus, ChatSummary } from "@starlight/client";
 import { useStore } from "@starlight/store";
 import { windowFocus } from "@starlight/ui";
-import { useMutation, useSuspenseQuery } from "@tanstack/react-query";
+import { useMutation, useQuery, useSuspenseQuery } from "@tanstack/react-query";
 import { useEffect } from "react";
 import { useStarlight } from "#renderer/lib/context.ts";
 
@@ -33,9 +33,13 @@ export const isUnseen = (status: ChatStatus | undefined) =>
 export const shownStatus = ({ status }: ChatSummary, viewed: boolean): ChatStatus =>
   viewed && isUnseen(status) ? "idle" : status;
 
-export const useOtherProjectStatuses = (currentProjectId: string) => {
+export type ProjectStatuses = Readonly<Record<string, ActiveStatus>>;
+
+const NO_STATUSES: ProjectStatuses = {};
+
+export const useOtherProjectStatuses = (currentProjectId: string | undefined): ProjectStatuses => {
   const { queries } = useStarlight();
-  const { data: statuses } = useSuspenseQuery({
+  const { data: statuses = NO_STATUSES } = useQuery({
     ...queries.chats(),
     select: (chats) => {
       const byProject: Record<string, ActiveStatus> = {};
