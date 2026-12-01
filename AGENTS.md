@@ -17,6 +17,8 @@
 
 - Commits and PR titles follow Conventional Commits: `type(scope): summary`.
 - Never add commit co-author.
+- Never amend commits.
+- Don't ask for permissions to commit, push or create PRs.
 
 ## Pull Requests
 
