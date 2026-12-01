@@ -1,4 +1,5 @@
 import type { AgentProcess, Chat, ChatMessage } from "@starlight/client";
+import { Tooltip } from "@starlight/ui";
 import { useMutation } from "@tanstack/react-query";
 import type { Ref } from "react";
 import { useStarlight } from "#renderer/lib/context.ts";
@@ -6,6 +7,8 @@ import { discardEdit, editDraft } from "./chat-drafts.ts";
 import type { ComposerHandle } from "./composer.tsx";
 import { ModelComposer } from "./model-composer.tsx";
 import { stoppingNotice } from "./processes/stopping-notice.ts";
+
+const UNCHANGED = "Files and other changes stay as they are.";
 
 interface Props {
   readonly chat: Chat;
@@ -29,12 +32,11 @@ export const EditComposer = ({ chat, message, processes, onSent, ref }: Props) =
       placeholder="Edit message…"
       keepsDraft
       actions={
-        <p
-          title={`${notice} Files and other changes stay as they are.`}
-          className="min-w-0 flex-1 truncate pl-1 text-sm text-subtle"
-        >
-          {notice}
-        </p>
+        <Tooltip label={`${notice} ${UNCHANGED}`}>
+          <p aria-description={UNCHANGED} className="min-w-0 flex-1 truncate pl-1 text-sm text-subtle">
+            {notice}
+          </p>
+        </Tooltip>
       }
       onCancel={() => discardEdit(chat.id)}
       onSubmit={(prompt, model) => edit.mutateAsync({ messageId: message.id, prompt, model })}
