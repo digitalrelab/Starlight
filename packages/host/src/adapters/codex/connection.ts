@@ -149,3 +149,5 @@ export const makeConnector = (workingDirectory: string) => {
 
   return { connect, connectTo, assign, unassign, ensureStopped, trackStopping, retire };
 };
+
+export type Connector = ReturnType<typeof makeConnector>;

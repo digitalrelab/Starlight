@@ -10,7 +10,7 @@ import {
   AgentTurnFailed,
   continuationOf,
 } from "@starlight/core";
-import { Cause, Effect, Option, Queue, Schema, Stream } from "effect";
+import { Effect, Option, Queue, Schema, Stream } from "effect";
 import { capitalized, effortLabel, readStatus } from "#adapters/agent.ts";
 import { COMMAND_TIMEOUT_MS } from "#adapters/command.ts";
 import { asError, attempt } from "#adapters/error.ts";
@@ -19,6 +19,7 @@ import { isNewer } from "#adapters/version.ts";
 import { answerApprovals } from "./actions.ts";
 import { baseInstructionsFor } from "./base-instructions.ts";
 import { detailsOf } from "./catalog.ts";
+import { makeCompact, startCompaction } from "./compact.ts";
 import { type Connection, findExecutable, makeConnector, perConnection } from "./connection.ts";
 import { inputOf } from "./content.ts";
 import { trackContext } from "./context.ts";
@@ -38,6 +39,7 @@ import {
   turnIdOf,
 } from "./protocol.ts";
 import { removeSubagents, removeThread } from "./remove-thread.ts";
+import { reportTo } from "./report.ts";
 import { type Subagents, trackSubagents } from "./subagents.ts";
 import { answerToolCalls, dynamicToolsOf } from "./tools.ts";
 import { makeUsage } from "./usage.ts";
@@ -46,9 +48,7 @@ const decodeChannel = Schema.decodeUnknownSync(
   Schema.fromJsonString(Schema.Struct({ tag_name: Schema.String })),
 );
 
-const NOT_COMPACTED = "Codex couldn't compact the context.";
-
-const NOT_RECOVERED = "Codex ran out of context and couldn't compact it.";
+const NOT_COMPACTED = "Codex ran out of context and couldn't compact it.";
 
 const MAX_CONTINUATIONS = 5;
 
@@ -84,35 +84,18 @@ const listModels = perConnection(async ({ server }) => {
   return models.filter((model) => !model.hidden);
 });
 
-const startCompaction = ({ server }: Connection, threadId: string) => {
-  const { promise, resolve, reject } = Promise.withResolvers<string>();
-  const unsubscribe = server.listen(({ method, params }) => {
-    if (params.threadId !== undefined && params.threadId !== threadId) return;
-    if (method === "turn/started") resolve(params.turn.id);
-    if (method === "fault") reject(new Error(params.message));
-  });
-  server.request("thread/compact/start", { threadId }).catch(reject);
-  return promise.finally(unsubscribe);
-};
-
-const reportTo = (queue: Queue.Queue<AgentTurnEvent, AgentTurnFailed | Cause.Done>) => ({
-  offer: (event: AgentTurnEvent) => Queue.offerUnsafe(queue, event),
-  fail: (message: string, contextFull = false) =>
-    Queue.failCauseUnsafe(queue, Cause.fail(new AgentTurnFailed({ message, contextFull }))),
-});
-
 const stopAll = async (
   { server }: Connection,
   threadId: string,
   turn: FollowedTurn | undefined,
-  subagents?: Subagents,
+  subagents: Subagents,
 ) => {
   const release = server.hold();
   try {
     if (turn) await stopTurn(server, threadId, turn);
-    await subagents?.stop();
+    await subagents.stop();
   } finally {
-    subagents?.close();
+    subagents.close();
     release();
   }
 };
@@ -450,7 +433,7 @@ export const makeCodexDriver = (workingDirectory: string): AgentProviderDriver =
                 if (turn.status === "completed" && recovery !== "compacting") return settle();
                 status = "ended";
                 return turn.status === "completed"
-                  ? fail(NOT_RECOVERED, true)
+                  ? fail(NOT_COMPACTED, true)
                   : fail(failureOf(turn), hasOverflowed(turn.error));
               }
               case "fault":
@@ -487,56 +470,6 @@ export const makeCodexDriver = (workingDirectory: string): AgentProviderDriver =
           );
         }),
       ),
-    compact: (input) =>
-      Stream.callback<AgentTurnEvent, AgentTurnFailed>((queue) =>
-        Effect.gen(function* () {
-          const { connection, threadId } = yield* openSession(input);
-          const { server, endedTurns } = connection;
-          const { offer, fail } = reportTo(queue);
-          const onContext = trackContext(input.context, offer);
-          let compacted = false;
-          let ended = false;
-
-          const onNotification = (notification: Notification) => {
-            const { method, params } = notification;
-            if (params.threadId !== undefined && params.threadId !== threadId) return;
-            const source = turnIdOf(params);
-            if (source !== undefined && endedTurns.has(source)) return;
-            onContext(notification);
-            switch (method) {
-              case "item/completed":
-                if (params.item.type === "contextCompaction") compacted = true;
-                return;
-              case "error":
-                if (params.willRetry) return;
-                ended = true;
-                return fail(params.error.message, hasOverflowed(params.error));
-              case "turn/completed": {
-                const { error } = params.turn;
-                ended = true;
-                if (compacted) return Queue.endUnsafe(queue);
-                return fail(error?.message ?? NOT_COMPACTED, hasOverflowed(error));
-              }
-              case "fault":
-                return fail(params.message);
-            }
-          };
-
-          yield* Effect.acquireRelease(
-            Effect.sync(() => {
-              const unsubscribe = server.listen(onNotification);
-              const starting = startCompaction(connection, threadId);
-              starting.catch((cause) => fail(asError(cause).message));
-              return { unsubscribe, turn: followTurn(server, starting) };
-            }),
-            ({ unsubscribe, turn }) =>
-              Effect.sync(() => {
-                unsubscribe();
-                turn.id.then((turnId) => endedTurns.add(turnId)).catch(() => {});
-                if (!ended) trackStopping(connection, threadId, stopAll(connection, threadId, turn));
-              }),
-          );
-        }),
-      ),
+    compact: makeCompact(openSession, trackStopping),
   };
 };

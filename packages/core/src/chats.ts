@@ -1578,7 +1578,7 @@ export class Chats extends Context.Service<
               const messages = yield* store.messages(id);
               if (!findContextFull(messages)) return;
               yield* continueWith(
-                { ...stored, session: Option.none() },
+                { ...stored, session: Option.none(), context: null },
                 Effect.fnUntraced(function* (draft) {
                   yield* audit.record({ actor: yield* CurrentActor, action: "ContinueFresh", target: id });
                   yield* startDraft(id, draft, { _tag: "FreshContext", status: "running" });

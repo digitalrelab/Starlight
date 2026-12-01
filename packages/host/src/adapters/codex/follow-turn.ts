@@ -33,6 +33,7 @@ export const followTurn = (server: AppServer, id: Promise<string>): FollowedTurn
 };
 
 export const stopTurn = async (server: AppServer, threadId: string, turn: FollowedTurn) => {
+  const release = server.hold();
   try {
     const turnId = await turn.id.catch(() => undefined);
     if (turnId === undefined) return;
@@ -42,5 +43,7 @@ export const stopTurn = async (server: AppServer, threadId: string, turn: Follow
     await server.request("thread/backgroundTerminals/clean", { threadId });
   } catch (error) {
     Effect.runFork(Effect.logWarning("Codex's running commands could not be stopped", error));
+  } finally {
+    release();
   }
 };
