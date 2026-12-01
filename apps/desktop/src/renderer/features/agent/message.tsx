@@ -4,12 +4,13 @@ import {
   isCreatingPage,
   isStartingFresh,
   isSubagentRunning,
+  isToolUnfinished,
   type MessagePart,
 } from "@starlight/client";
 import { type LinkGroups, Markdown } from "@starlight/markdown";
 import { useStore } from "@starlight/store";
 import { cn } from "@starlight/ui";
-import type { ReactNode } from "react";
+import { type ReactNode, use } from "react";
 import { renderReference } from "#renderer/features/references/reference-link.tsx";
 import { Activity } from "./activity.tsx";
 import type { RenderImage } from "./chat-image.ts";
@@ -20,11 +21,12 @@ import type { RenderPage } from "./pages/page-card.tsx";
 import type { ProcessEndedPart } from "./processes/process-ended.tsx";
 import { PullRequestMergedLine } from "./pull-request-merged.tsx";
 import { StepTimeline } from "./step-timeline.tsx";
-import { isRunning, isSetup, type Step } from "./step.ts";
+import { isSetup, type Step } from "./step.ts";
 import { Steps } from "./steps.tsx";
 import { SubagentGroup } from "./subagents/subagent-group.tsx";
 import { type NestedPart, nestSteps, type Subagent } from "./subagents/subagents.ts";
 import { TextPart, type TextRenderers } from "./text-part.tsx";
+import { ThinkingSince } from "./thinking-since.ts";
 import { thinking } from "./thinking.ts";
 import { useQuiet } from "./use-quiet.ts";
 
@@ -62,6 +64,7 @@ interface PauseProps {
 
 const Pause = ({ last, anyRunning }: PauseProps) => {
   const quiet = useQuiet(last);
+  const thinkingSince = use(ThinkingSince);
   const paused =
     last === undefined ||
     last._tag === "ProcessEnded" ||
@@ -71,7 +74,7 @@ const Pause = ({ last, anyRunning }: PauseProps) => {
     last._tag === "Page" ||
     last._tag === "Subagent" ||
     ((last._tag === "Text" || isSetup(last)) && quiet);
-  return paused && !anyRunning ? <Activity /> : null;
+  return paused && !anyRunning ? <Activity since={thinkingSince} /> : null;
 };
 
 interface ReplyRenderers extends TextRenderers {
@@ -148,7 +151,7 @@ const Reply = ({ id, parts, pending, ...renderers }: ReplyProps) => {
   const blocks = blocksOf(nested);
   const anyRunning = shown.some(
     (part) =>
-      isRunning(part) ||
+      isToolUnfinished(part) ||
       isSubagentRunning(part) ||
       isCreatingPage(part) ||
       isCompacting(part) ||

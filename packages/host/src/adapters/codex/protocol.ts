@@ -161,7 +161,7 @@ export type SubagentActivity = typeof SubagentActivity.Type;
 const Known = Schema.Union([
   notification("turn/started", { turn: Identified }),
   notification("item/agentMessage/delta", { delta: Schema.String }),
-  notification("item/reasoning/summaryPartAdded", {}),
+  notification("item/reasoning/summaryPartAdded", { summaryIndex: Schema.Number }),
   notification("item/reasoning/summaryTextDelta", { delta: Schema.String }),
   notification("item/started", {
     item: Schema.Union([
@@ -170,6 +170,7 @@ const Known = Schema.Union([
       item("commandExecution", { command: Schema.String, cwd: Schema.String }),
       item("fileChange", { changes: Schema.Array(FileChange) }),
       item("imageGeneration", {}),
+      item("reasoning", {}),
       item("webSearch", {}),
       item("contextCompaction", {}),
       item("userMessage", { clientId: nullable(Schema.String) }),

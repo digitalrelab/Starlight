@@ -2,7 +2,7 @@ import { Markdown, type RenderLink } from "@starlight/markdown";
 import { StepLine, StepToggle } from "#renderer/features/agent/step-line.tsx";
 import { StepTimeline } from "#renderer/features/agent/step-timeline.tsx";
 import { Elapsed } from "#renderer/lib/elapsed.tsx";
-import { formatCount, formatSpan } from "#renderer/lib/format.ts";
+import { formatCount, formatDuration } from "#renderer/lib/format.ts";
 import { reveal } from "#renderer/lib/hidden-characters.ts";
 import { STATUS_LOOKS, useStatusOf } from "./subagent-status.ts";
 import type { Subagent } from "./subagents.ts";
@@ -68,7 +68,7 @@ export const SubagentDetails = (props: Props) => {
         {STATUS_LOOKS[status].label}
         {type ? ` · ${typeLabel(type)}` : null}
         {" · "}
-        {endedAt === undefined ? <Elapsed since={startedAt} /> : formatSpan(endedAt - startedAt)}
+        {endedAt === undefined ? <Elapsed since={startedAt} /> : formatDuration(endedAt - startedAt)}
       </p>
       <Result {...props} />
       <StepList {...props} />

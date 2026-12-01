@@ -156,15 +156,19 @@ const subagent = {
 export const SubagentOutcome = Schema.Literals(["done", "failed", "stopped"]);
 export type SubagentOutcome = typeof SubagentOutcome.Type;
 
+const tookMs = Schema.optionalKey(Schema.Number);
+
 export const MessagePart = Schema.Union([
   Schema.TaggedStruct("Text", { text: Schema.String }),
-  Schema.TaggedStruct("Thinking", { text: Schema.String }),
+  Schema.TaggedStruct("Thinking", { text: Schema.String, tookMs }),
   Schema.TaggedStruct("Tool", {
     ...StartedStep.fields,
     title: Schema.Union([StepTitle, LegacyStepTitle]),
     action: Schema.optionalKey(StepKind),
     status: Schema.Literals(["running", "done", "failed", "interrupted"]),
     edits: Schema.optionalKey(Schema.Array(EditedFile)),
+    runningSince: Schema.optionalKey(Schema.Number),
+    tookMs,
   }),
   Schema.TaggedStruct("Subagent", {
     ...subagent,
@@ -184,6 +188,7 @@ export const MessagePart = Schema.Union([
 ]);
 export type MessagePart = typeof MessagePart.Type;
 export type SubagentPart = Extract<MessagePart, { readonly _tag: "Subagent" }>;
+export type ToolPart = Extract<MessagePart, { readonly _tag: "Tool" }>;
 
 export type UpdatePart = ProcessEnded | PullRequestMerged;
 
@@ -204,6 +209,9 @@ export const isStartingFresh = (part: MessagePart): part is FreshContextPart =>
 
 export const isSubagentRunning = (part: MessagePart): part is SubagentPart =>
   part._tag === "Subagent" && part.status === "running";
+
+export const isToolUnfinished = (part: MessagePart): part is ToolPart & { readonly status: "running" } =>
+  part._tag === "Tool" && part.status === "running";
 
 export const filesIn = (parts: ReadonlyArray<MessagePart>) =>
   parts.flatMap((part) => {
@@ -247,23 +255,29 @@ export const Draft = Schema.Struct({
   id: Schema.String,
   revision: Schema.Number,
   startedAt: Schema.Number,
+  thinkingSince: Schema.NullOr(Schema.Number),
   parts: Schema.Array(MessagePart),
   steeredIds: Schema.Array(Schema.String),
 });
 export type Draft = typeof Draft.Type;
 
+const toolMoment = { id: Schema.String, at: Schema.Number };
+
 export const DraftChange = Schema.Union([
   Schema.TaggedStruct("TextStarted", {}),
   Schema.TaggedStruct("TextAppended", { text: Schema.String }),
-  Schema.TaggedStruct("ThinkingStarted", {}),
+  Schema.TaggedStruct("ThinkingStarted", { at: Schema.Number }),
   Schema.TaggedStruct("ThinkingAppended", { text: Schema.String }),
+  Schema.TaggedStruct("ThinkingFinished", { at: Schema.Number }),
   Schema.TaggedStruct("ToolStarted", {
     ...StartedStep.fields,
     title: StepTitle,
     action: Schema.optionalKey(StepKind),
   }),
+  Schema.TaggedStruct("ToolRunning", toolMoment),
+  Schema.TaggedStruct("ToolPaused", toolMoment),
   Schema.TaggedStruct("ToolFinished", {
-    id: Schema.String,
+    ...toolMoment,
     failed: Schema.Boolean,
     title: Schema.optionalKey(StepTitle),
     edits: Schema.optionalKey(Schema.Array(EditedFile)),
@@ -293,7 +307,7 @@ const append = (
   if (text === "") return parts;
   const last = parts.at(-1);
   return last?._tag === tag
-    ? [...parts.slice(0, -1), { _tag: tag, text: last.text + text }]
+    ? [...parts.slice(0, -1), { ...last, text: last.text + text }]
     : [...parts, { _tag: tag, text }];
 };
 
@@ -307,9 +321,25 @@ const updateStatus = (
     : [...parts, change];
 };
 
-const applyDraftChange = (
+const updateTool = (
   parts: ReadonlyArray<MessagePart>,
-  change: DraftChange,
+  id: string,
+  update: (tool: ToolPart) => ToolPart,
+): ReadonlyArray<MessagePart> =>
+  parts.map((part) => (part._tag === "Tool" && part.id === id ? update(part) : part));
+
+const pauseTool = ({ runningSince, ...tool }: ToolPart, at: number): ToolPart =>
+  runningSince === undefined ? tool : { ...tool, tookMs: (tool.tookMs ?? 0) + at - runningSince };
+
+const addThinkingTime = (parts: ReadonlyArray<MessagePart>, ms: number): ReadonlyArray<MessagePart> => {
+  const index = parts.findLastIndex((part) => part._tag !== "Tool" || part.startedBy === undefined);
+  const last = parts[index];
+  return last?._tag === "Thinking" ? parts.with(index, { ...last, tookMs: (last.tookMs ?? 0) + ms }) : parts;
+};
+
+const changeParts = (
+  parts: ReadonlyArray<MessagePart>,
+  change: Exclude<DraftChange, { readonly _tag: "ThinkingFinished" }>,
 ): ReadonlyArray<MessagePart> => {
   switch (change._tag) {
     case "TextStarted":
@@ -322,13 +352,18 @@ const applyDraftChange = (
       return append(parts, "Thinking", change.text);
     case "ToolStarted":
       return [...parts, { ...change, _tag: "Tool", status: "running" }];
+    case "ToolRunning":
+      return updateTool(parts, change.id, (tool) => ({ ...tool, runningSince: change.at }));
+    case "ToolPaused":
+      return updateTool(parts, change.id, (tool) => pauseTool(tool, change.at));
     case "ToolFinished": {
-      const { failed, ...finished } = change;
-      return parts.map((part) =>
-        part._tag === "Tool" && part.id === change.id
-          ? { ...part, ...finished, _tag: "Tool", status: failed ? "failed" : "done" }
-          : part,
-      );
+      const { at, failed, ...finished } = change;
+      return updateTool(parts, change.id, (tool) => ({
+        ...pauseTool(tool, at),
+        ...finished,
+        _tag: "Tool",
+        status: failed ? "failed" : "done",
+      }));
     }
     case "SubagentStarted": {
       const started = { ...change, _tag: "Subagent", status: "running" } as const;
@@ -361,11 +396,27 @@ const applyDraftChange = (
   }
 };
 
-export const applyDraftChanges = (draft: Draft, changes: ReadonlyArray<DraftChange>): Draft => ({
-  ...draft,
-  revision: draft.revision + 1,
-  parts: changes.reduce(applyDraftChange, draft.parts),
-});
+const endsThinking = (change: DraftChange) =>
+  change._tag === "TextStarted" ||
+  change._tag === "TextAppended" ||
+  (change._tag === "ToolStarted" && change.startedBy === undefined);
+
+const applyDraftChange = (draft: Draft, change: DraftChange): Draft => {
+  const { parts, thinkingSince } = draft;
+  if (change._tag === "ThinkingFinished") {
+    if (thinkingSince === null) return draft;
+    return { ...draft, thinkingSince: null, parts: addThinkingTime(parts, change.at - thinkingSince) };
+  }
+  const started = change._tag === "ThinkingStarted" ? change.at : thinkingSince;
+  return {
+    ...draft,
+    thinkingSince: endsThinking(change) ? null : started,
+    parts: changeParts(parts, change),
+  };
+};
+
+export const applyDraftChanges = (draft: Draft, changes: ReadonlyArray<DraftChange>): Draft =>
+  changes.reduce(applyDraftChange, { ...draft, revision: draft.revision + 1 });
 
 export const QueuedMessage = Schema.Struct({
   id: Schema.String,

@@ -20,6 +20,7 @@ import {
   isCreatingPage,
   isStartingFresh,
   isSubagentRunning,
+  isToolUnfinished,
   isUpdatePart,
   labelImageReferences,
   type MessagePart,
@@ -143,8 +144,12 @@ type Ending = Extract<MessagePart, { readonly _tag: "Stopped" | "Interrupted" | 
 
 const endPart = (part: MessagePart, ending: Ending | null, endedAt: number): MessagePart => {
   const interrupted = ending?._tag === "Interrupted";
-  if (part._tag === "Tool" && part.status === "running")
-    return { ...part, status: interrupted ? "interrupted" : "failed" };
+  if (isToolUnfinished(part)) {
+    return {
+      ...Struct.omit(part, ["runningSince", "tookMs"]),
+      status: interrupted ? "interrupted" : "failed",
+    };
+  }
   if (isSubagentRunning(part)) return { ...part, status: interrupted ? "interrupted" : "stopped", endedAt };
   if (part._tag === "Image" && part.state._tag === "Generating") {
     return { ...part, state: { _tag: "Failed", message: IMAGE_UNFINISHED } };
@@ -174,7 +179,7 @@ const carriesOver = (part: MessagePart) =>
   isCreatingPage(part) ||
   isCompacting(part) ||
   isSubagentRunning(part) ||
-  (part._tag === "Tool" && part.status === "running" && part.startedBy !== undefined);
+  (isToolUnfinished(part) && part.startedBy !== undefined);
 
 const continueBelow = (reply: ChatMessage): ChatMessage => ({
   ...reply,
@@ -212,8 +217,16 @@ const toolStarted = (step: StartedStep, title: StepTitle, action: AgentActionKin
 const changeOf = (
   event: Exclude<
     AgentTurnEvent,
-    { readonly _tag: "SessionOpened" | "ContextMeasured" | "ImageGenerated" | "MessageReceived" }
+    {
+      readonly _tag:
+        | "SessionOpened"
+        | "ContextMeasured"
+        | "ImageGenerated"
+        | "MessageReceived"
+        | "ToolRunning";
+    }
   >,
+  now: number,
   toolkit: AgentToolkit,
   titleOf: (action: AgentAction) => Effect.Effect<StepTitle>,
   keepEdits: (edits: ReadonlyArray<FileEdit>) => Effect.Effect<ReadonlyArray<EditedFile>>,
@@ -234,24 +247,29 @@ const changeOf = (
       return Effect.succeed({
         _tag: "ToolFinished",
         id: event.id,
+        at: now,
         failed: false,
         title: webLookupTitle(event.lookup),
       });
     case "ToolFinished": {
-      const { edits, ...finished } = event;
+      const { edits, ...rest } = event;
+      const finished = { ...rest, at: now };
       return edits.length === 0
         ? Effect.succeed(finished)
         : Effect.map(keepEdits(edits), (kept) => ({ ...finished, edits: kept }));
     }
+    case "ThinkingStarted":
+    case "ThinkingFinished":
+      return Effect.succeed({ ...event, at: now });
     case "SubagentStarted":
-      return Effect.map(Clock.currentTimeMillis, (startedAt) => ({ ...event, startedAt }));
+      return Effect.succeed({ ...event, startedAt: now });
     case "SubagentFinished": {
       const { report, ...finished } = event;
-      return Effect.map(Clock.currentTimeMillis, (endedAt) => ({
+      return Effect.succeed({
         ...finished,
-        endedAt,
+        endedAt: now,
         ...(report ? { report: limitLength(report, REPORT_LIMIT) } : {}),
-      }));
+      });
     }
     case "ImageFailed":
       return Effect.succeed({
@@ -444,12 +462,6 @@ export class Chats extends Context.Service<
       const replyFrom = ({ id, parts, startedAt }: Draft) =>
         Effect.map(message(id, "assistant", parts), (reply): ChatMessage => ({ ...reply, startedAt }));
 
-      const updateTurnClock = (chatId: ChatId) =>
-        Effect.map(Clock.currentTimeMillis, (now) => {
-          const parts = drafts.get(chatId)?.parts ?? [];
-          turnClocks.get(chatId)?.update(parts, approvals.pending(chatId), now);
-        });
-
       const dropDraft = (chatId: ChatId) => {
         drafts.delete(chatId);
         turnClocks.delete(chatId);
@@ -573,17 +585,24 @@ export class Chats extends Context.Service<
         return save.pipe(Effect.repeat(Schedule.spaced(SAVE_INTERVAL)), Effect.ensuring(save));
       };
 
-      const changeDraft = (chatId: ChatId, changes: ReadonlyArray<DraftChange>) =>
+      const applyChanges = (chatId: ChatId, changes: ReadonlyArray<DraftChange>) =>
         Effect.suspend(() => {
           const current = drafts.get(chatId);
           if (!current || changes.length === 0) return Effect.void;
           const draft = applyDraftChanges(current, changes);
           drafts.set(chatId, draft);
-          return Effect.andThen(
-            updateTurnClock(chatId),
-            publish(chatId, { _tag: "DraftChanged", id: draft.id, revision: draft.revision, changes }),
-          );
+          return publish(chatId, { _tag: "DraftChanged", id: draft.id, revision: draft.revision, changes });
         });
+
+      const updateTurnClock = (chatId: ChatId) =>
+        Effect.flatMap(Clock.currentTimeMillis, (now) => {
+          const draft = drafts.get(chatId);
+          const changes = draft && turnClocks.get(chatId)?.update(draft, approvals.pending(chatId), now);
+          return applyChanges(chatId, changes ?? []);
+        });
+
+      const changeDraft = (chatId: ChatId, changes: ReadonlyArray<DraftChange>) =>
+        Effect.andThen(applyChanges(chatId, changes), updateTurnClock(chatId));
 
       const startDraft = (chatId: ChatId, empty: Draft, change: DraftChange) =>
         Effect.suspend(() => {
@@ -610,9 +629,13 @@ export class Chats extends Context.Service<
         dropSteer(chatId, messageId);
         automaticReplies.reset(chatId);
         const next: Draft = {
-          ...(splits
-            ? { id: yield* ids.next, revision: 0, startedAt: prompt.createdAt, parts: carried }
-            : draft),
+          ...draft,
+          ...(splits && {
+            id: yield* ids.next,
+            revision: 0,
+            startedAt: prompt.createdAt,
+            parts: carried,
+          }),
           steeredIds: [...draft.steeredIds, messageId],
         };
         drafts.set(chatId, next);
@@ -632,16 +655,19 @@ export class Chats extends Context.Service<
       const trackSetup =
         (chatId: ChatId, base: string): TrackStep =>
         (step, work) =>
-          Effect.flatMap(ids.next, (id) =>
-            changeDraft(chatId, [
+          Effect.flatMap(ids.next, (id) => {
+            turnClocks.get(chatId)?.beginTool(id);
+            return changeDraft(chatId, [
               { _tag: "ToolStarted", id, title: setupTitle(step, base), action: "Setup" },
             ]).pipe(
               Effect.andThen(work),
               Effect.onExit((exit) =>
-                changeDraft(chatId, [{ _tag: "ToolFinished", id, failed: Exit.isFailure(exit) }]),
+                Effect.flatMap(Clock.currentTimeMillis, (at) =>
+                  changeDraft(chatId, [{ _tag: "ToolFinished", id, at, failed: Exit.isFailure(exit) }]),
+                ),
               ),
-            ),
-          );
+            );
+          });
 
       const replaceTitle = (id: ChatId, previous: string, title: string) =>
         withTitleHeld(
@@ -789,6 +815,7 @@ export class Chats extends Context.Service<
                 const changes: Array<DraftChange> = [];
                 let context: ContextSize | null | undefined;
                 for (const event of events) {
+                  const now = yield* Clock.currentTimeMillis;
                   if (event._tag === "SessionOpened") {
                     yield* store.saveSession(id, event.session);
                     if (drafts.get(id)?.parts.some(isStartingFresh)) {
@@ -796,7 +823,9 @@ export class Chats extends Context.Service<
                       context = null;
                     }
                   } else if (event._tag === "ContextMeasured") {
-                    context = { tokens: event.tokens, measuredAt: yield* Clock.currentTimeMillis };
+                    context = { tokens: event.tokens, measuredAt: now };
+                  } else if (event._tag === "ToolRunning") {
+                    turnClocks.get(id)?.beginTool(event.id);
                   } else if (event._tag === "ImageGenerated") {
                     yield* changeDraft(id, changes.splice(0));
                     yield* keepImage(id, event.id, event.content);
@@ -805,7 +834,7 @@ export class Chats extends Context.Service<
                     yield* receive(id, event.id);
                   } else {
                     if (event._tag === "Compaction" && event.status === "done") context = null;
-                    const change = yield* changeOf(event, toolkit, titleOf, keepEdits);
+                    const change = yield* changeOf(event, now, toolkit, titleOf, keepEdits);
                     if (change) appendChange(changes, change);
                   }
                 }
@@ -889,7 +918,14 @@ export class Chats extends Context.Service<
         const chatId = stored.chat.id;
         const queued = steeringIds.has(chatId) ? yield* store.queue(chatId) : [];
         const startedAt = prompt?.createdAt ?? (yield* Clock.currentTimeMillis);
-        const draft: Draft = { id: yield* ids.next, revision: 0, startedAt, parts: [], steeredIds: [] };
+        const draft: Draft = {
+          id: yield* ids.next,
+          revision: 0,
+          startedAt,
+          thinkingSince: null,
+          parts: [],
+          steeredIds: [],
+        };
         const turnId = yield* ids.next;
         drafts.set(chatId, draft);
         turnClocks.set(chatId, makeTurnClock(startedAt));

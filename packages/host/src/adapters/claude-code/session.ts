@@ -5,6 +5,7 @@ import {
   type CanUseTool,
   type EffortLevel,
   type HookCallback,
+  type HookCallbackMatcher,
   type Options,
   type Query,
   type SDKMessage,
@@ -101,7 +102,12 @@ interface SteerReceived {
   readonly id: string;
 }
 
-export type SessionMessage = SDKMessage | SteerReceived;
+interface ToolRunning {
+  readonly type: "tool_running";
+  readonly id: string;
+}
+
+export type SessionMessage = SDKMessage | SteerReceived | ToolRunning;
 
 const REFUSED = { behavior: "deny", message: "This wasn't allowed." } as const;
 
@@ -126,6 +132,7 @@ export const openSession = async (
 ) => {
   const input = createInput();
   let workspace = Option.none<AgentWorkspace>();
+  let onToolRunning: (toolUseId: string) => void = () => {};
 
   const directories = new Map<string, string>();
   const pendingEdits = makePendingEdits();
@@ -134,6 +141,15 @@ export const openSession = async (
   const env = await Effect.runPromise(agentEnv);
   const commandPolicy = Option.isSome(initial) ? await openCommandPolicy(initial.value, env) : undefined;
   const commandInstructions = commandPolicy?.instructions ?? [];
+
+  const toolRunning = {
+    hooks: [
+      async (event) => {
+        if (event.hook_event_name === "PreToolUse") onToolRunning(event.tool_use_id);
+        return {};
+      },
+    ],
+  } satisfies HookCallbackMatcher;
 
   const review: HookCallback = async (event) => {
     if (event.hook_event_name !== "PreToolUse" || event.tool_name === "Read") return {};
@@ -171,6 +187,7 @@ export const openSession = async (
       tools: SEARCH_TOOLS,
       allowedTools: [...ALLOWED_TOOLS, ...SEARCH_TOOLS],
       permissionMode: "dontAsk" as const,
+      hooks: { PreToolUse: [toolRunning] },
     }),
     onSome: (opened) => ({
       cwd: opened.directory,
@@ -179,7 +196,7 @@ export const openSession = async (
       permissionMode: "default" as const,
       canUseTool,
       hooks: {
-        PreToolUse: [{ hooks: [review], onFailure: "block" as const }],
+        PreToolUse: [toolRunning, { hooks: [review], onFailure: "block" as const }],
         PostToolUse: [pendingEdits.hook],
         SubagentStart: [briefingHook([subagentInstructionsFor(opened), ...commandInstructions])],
       },
@@ -317,7 +334,9 @@ export const openSession = async (
       choice: ModelChoice,
       toolkit: AgentToolkit,
       current: Option.Option<AgentWorkspace>,
+      announceRunning: (toolUseId: string) => void,
     ): AsyncGenerator<SessionMessage> {
+      onToolRunning = announceRunning;
       await prepare(choice, toolkit, current);
       const request = [...prompt];
       let overflow: SDKResultMessage | undefined;

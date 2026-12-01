@@ -379,6 +379,7 @@ export const makeCodexDriver = (workingDirectory: string): AgentProviderDriver =
             if (params.item.type === "fileChange" && event._tag === "ActionStarted")
               edits.set(event.id, event.action);
             offer(event);
+            offer({ _tag: "ToolRunning", id: step.id });
           };
 
           const onNotification = (notification: Notification) => {
@@ -393,12 +394,14 @@ export const makeCodexDriver = (workingDirectory: string): AgentProviderDriver =
               case "item/agentMessage/delta":
                 return offer({ _tag: "TextAppended", text: params.delta });
               case "item/reasoning/summaryPartAdded":
-                return offer({ _tag: "ThinkingStarted" });
+                if (params.summaryIndex > 0) offer({ _tag: "ThinkingAppended", text: "\n\n" });
+                return;
               case "item/reasoning/summaryTextDelta":
                 return offer({ _tag: "ThinkingAppended", text: params.delta });
               case "item/started": {
                 const { item } = params;
                 if (item.type === "agentMessage") return offer({ _tag: "TextStarted" });
+                if (item.type === "reasoning") return offer({ _tag: "ThinkingStarted" });
                 if (item.type === "contextCompaction") offer({ _tag: "Compaction", status: "running" });
                 if (item.type !== "userMessage") return offerStep(notification);
                 const opens = item.clientId === promptId;
@@ -411,6 +414,7 @@ export const makeCodexDriver = (workingDirectory: string): AgentProviderDriver =
                 return offer({ _tag: "MessageReceived", id: receivedId });
               }
               case "item/completed":
+                if (params.item.type === "reasoning") return offer({ _tag: "ThinkingFinished" });
                 if (params.item.type !== "contextCompaction") return offerStep(notification);
                 if (recovery === "compacting") recovery = "compacted";
                 return offer({ _tag: "Compaction", status: "done" });
