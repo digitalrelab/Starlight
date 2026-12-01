@@ -116,6 +116,7 @@ const HandlersLive = HostRpcs.toLayer(
       GetFileDiff: ({ projectId, directory, file, from }) =>
         comparisons.diff(projectId, directory, file, from),
       ListPullRequests: ({ projectId }) => pullRequests.list(projectId),
+      MergePullRequest: pullRequests.merge,
       WatchPullRequests: () => pullRequests.changes,
       GetWorktreeOptions: ({ projectId }) => worktrees.options(projectId),
       AllowGitSettings: ({ repositoryId, settings }) => repositories.allowSettings(repositoryId, settings),

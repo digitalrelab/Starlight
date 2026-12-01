@@ -725,4 +725,8 @@ export const migrations = Migrator.fromRecord({
     `;
     yield* sql`CREATE INDEX running_processes_by_chat ON running_processes (chat_id)`;
   }),
+  "0051_unreported_merges": Effect.gen(function* () {
+    const sql = yield* SqlClient.SqlClient;
+    yield* sql`ALTER TABLE worktree_pull_requests ADD COLUMN unreported_merge TEXT`;
+  }),
 });

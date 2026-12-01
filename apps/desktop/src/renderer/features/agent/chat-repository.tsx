@@ -8,6 +8,7 @@ import { ShowCopyButton } from "#renderer/features/worktrees/show-copy-controls.
 import { ChangesRow } from "./changes/changes-row.tsx";
 import { ChatBranches } from "./chat-branches.tsx";
 import { useChatHead } from "./use-chat-head.ts";
+import { useIsMidReply } from "./use-is-mid-reply.ts";
 
 const problemOf = ({ status }: Repository) => {
   switch (status._tag) {
@@ -36,6 +37,8 @@ export const ChatRepository = ({ chat, workingProjectId, repository }: Props) =>
   const copyId = copyIdOf(chat);
   const detail = problem ?? (copyId === null ? null : PLACES.copy.label);
   const head = useChatHead(chat.id) ?? found?.head;
+  const committed = found?.status._tag === "Checked" && found.status.total === 0;
+  const mergeAllowed = !useIsMidReply(chat.id) && committed;
 
   return (
     <>
@@ -55,7 +58,7 @@ export const ChatRepository = ({ chat, workingProjectId, repository }: Props) =>
         />
         {copyId === null ? null : <ShowCopyButton copyId={copyId} />}
       </div>
-      {head ? <ChatBranches chat={chat} head={head} /> : null}
+      {head ? <ChatBranches chat={chat} head={head} mergeAllowed={mergeAllowed} /> : null}
       {found?.status._tag === "Checked" ? (
         <ChangesRow workingProjectId={workingProjectId} directory={folder} />
       ) : null}

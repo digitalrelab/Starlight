@@ -69,7 +69,10 @@ import type {
   SearchQuery,
   UsagePeak,
   ValueQuery,
+  MergeFailed,
+  MergeRequest,
   PullRequest,
+  PullRequestMerged,
   PullRequestNotice,
   PullRequestsUnavailable,
 } from "@starlight/contracts";
@@ -267,8 +270,7 @@ export interface ProjectCopy extends Worktree {
   readonly projectId: ProjectId;
 }
 
-export interface CopyPullRequest extends Pick<PullRequest, "number" | "branch" | "state"> {
-  readonly target: string;
+export interface CopyPullRequest extends Pick<PullRequest, "number" | "branch" | "state" | "target"> {
   readonly mergeBase: string | null;
   readonly commits: ReadonlyArray<string>;
 }
@@ -278,6 +280,9 @@ export class CopyPullRequestStore extends Context.Service<
   {
     readonly list: (copy: ProjectId) => Effect.Effect<ReadonlyArray<CopyPullRequest>>;
     readonly save: (copy: ProjectId, pullRequests: ReadonlyArray<CopyPullRequest>) => Effect.Effect<boolean>;
+    readonly saveUserMerge: (copy: ProjectId, number: number) => Effect.Effect<void>;
+    readonly unreportedMerges: (copy: ProjectId) => Effect.Effect<ReadonlyArray<PullRequestMerged>>;
+    readonly markMergeReported: (copy: ProjectId, number: number) => Effect.Effect<void>;
   }
 >()("@starlight/core/CopyPullRequestStore") {}
 
@@ -296,6 +301,10 @@ export class PullRequestHost extends Context.Service<
       remoteUrl: string,
       branches: ReadonlyArray<string>,
     ) => Effect.Effect<ReadonlyArray<FoundPullRequest>, PullRequestsUnavailable>;
+    readonly merge: (
+      remoteUrl: string,
+      request: Pick<MergeRequest, "number" | "head" | "method">,
+    ) => Effect.Effect<void, MergeFailed>;
   }
 >()("@starlight/core/PullRequestHost") {}
 

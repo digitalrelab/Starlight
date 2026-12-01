@@ -19,6 +19,7 @@ import {
   isCompacting,
   isCreatingPage,
   isStartingFresh,
+  isUpdatePart,
   labelImageReferences,
   type MessagePart,
   type ApprovalAnswer,
@@ -42,6 +43,7 @@ import {
   type ProcessOutput,
   type ProjectId,
   type ProjectNotFound,
+  type PullRequestMerged,
   type RemovedChats,
   RewindFailed,
   type SecretValues,
@@ -49,6 +51,7 @@ import {
   type StartedStep,
   type StepTitle,
   type StoredImage,
+  type UpdatePart,
 } from "@starlight/contracts";
 import {
   Array as Arr,
@@ -94,6 +97,7 @@ import { Approvals } from "./agent-access/approvals.ts";
 import { actionTitle, setupTitle, webLookupTitle } from "./agent-access/action-title.ts";
 import { AgentWorkspaces } from "./agent-access/workspaces.ts";
 import { AgentTools } from "./agent-tools/agent-tools.ts";
+import { isFromAgent, makeAutomaticReplies, undeliveredUpdates, updateText } from "./chat-updates.ts";
 import { ChatFiles } from "./chat-files.ts";
 import { ChatImages } from "./chat-images.ts";
 import { ChatPages } from "./chat-pages.ts";
@@ -106,12 +110,6 @@ import { keepRunning } from "./keep-running.ts";
 import { makeKeyedLimit } from "./keyed-limit.ts";
 import { limitLength } from "./limit-length.ts";
 import { planRewind } from "./plan-rewind.ts";
-import {
-  isFromAgent,
-  makeAutomaticReplies,
-  processUpdateText,
-  undeliveredUpdates,
-} from "./process-updates.ts";
 import { type EndedProcess, Processes } from "./processes.ts";
 import { Projects } from "./projects.ts";
 import { makeRewoundPeriods } from "./rewound-periods.ts";
@@ -341,6 +339,7 @@ export class Chats extends Context.Service<
     readonly markRead: (id: ChatId) => Effect.Effect<void>;
     readonly listChanges: Stream.Stream<void>;
     readonly watch: (id: ChatId) => Stream.Stream<ChatEvent, ChatNotFound>;
+    readonly reportMerge: (id: ChatId, merge: PullRequestMerged) => Effect.Effect<boolean>;
     readonly settledTurns: Stream.Stream<AgentProviderId>;
     readonly activity: Stream.Stream<Activity>;
     readonly holdWork: Effect.Effect<Activity>;
@@ -475,17 +474,22 @@ export class Chats extends Context.Service<
           saveUnsaved(chatId).pipe(Effect.sandbox, Effect.retry(Schedule.spaced(SAVE_INTERVAL))),
         );
 
-      const addProcessUpdate = Effect.fnUntraced(function* (
+      const addUpdate = Effect.fnUntraced(function* (
         chatId: ChatId,
         id: string,
-        update: ProcessEnded,
+        update: UpdatePart,
+        status: SettledChatStatus | null,
       ) {
         const added = yield* message(id, "assistant", [update]);
-        const { _tag } = update.ending;
-        yield* store.append(chatId, added, _tag === "Finished" || _tag === "Failed" ? "unread" : null);
+        yield* store.append(chatId, added, status);
         yield* publish(chatId, { _tag: "MessageChanged", message: added });
         yield* listChanged;
       });
+
+      const addProcessUpdate = (chatId: ChatId, id: string, update: ProcessEnded) => {
+        const { _tag } = update.ending;
+        return addUpdate(chatId, id, update, _tag === "Finished" || _tag === "Failed" ? "unread" : null);
+      };
 
       const finish = (chatId: ChatId, provider: AgentProviderId, ending: Ending | null) =>
         Effect.gen(function* () {
@@ -648,7 +652,7 @@ export class Chats extends Context.Service<
               images.readForAgent(chatId, file),
             ]),
             ...parts.flatMap((part) => {
-              if (part._tag === "ProcessEnded") return [textContent(processUpdateText(part))];
+              if (isUpdatePart(part)) return [textContent(updateText(part))];
               if (part._tag !== "Text") return [];
               return [textContent(labelImageReferences(part.text))];
             }),
@@ -1580,6 +1584,21 @@ export class Chats extends Context.Service<
               );
             }),
           ),
+        reportMerge: Effect.fn("Chats.reportMerge")((id, merge) =>
+          exclusively(
+            id,
+            Effect.gen(function* () {
+              const stored = yield* store.find(id);
+              if (Option.isNone(stored) || stored.value.pendingRewind !== null) return false;
+              if (drafts.has(id) || unsaved.has(id)) return false;
+              const reported = (yield* store.messages(id)).some(({ parts }) =>
+                parts.some((part) => part._tag === "PullRequestMerged" && part.number === merge.number),
+              );
+              if (!reported) yield* addUpdate(id, yield* ids.next, merge, null);
+              return true;
+            }),
+          ),
+        ),
         settledTurns: Stream.fromPubSub(settled),
         activity: Stream.merge(listChanges, processes.changes).pipe(
           Stream.mapEffect(() => currentActivity),
