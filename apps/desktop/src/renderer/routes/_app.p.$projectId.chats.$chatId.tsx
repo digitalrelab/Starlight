@@ -4,11 +4,17 @@ import { ChatView } from "#renderer/features/agent/chat-view.tsx";
 import { usePrepareAgentProviders } from "#renderer/features/agent/use-prepare-agent-providers.ts";
 
 export const Route = createFileRoute("/_app/p/$projectId/chats/$chatId")({
-  loader: ({ context: { queryClient, queries }, params }) =>
-    Promise.all([
-      queryClient.ensureQueryData(queries.chat(params.chatId)),
-      queryClient.ensureQueryData(queries.agentProviders()),
-    ]),
+  loader: {
+    handler: ({ context: { queryClient, queries }, params }) => {
+      const loadChatWithRepositories = async () => {
+        const { chat } = await queryClient.ensureQueryData(queries.chat(params.chatId));
+        if (chat.workingProjectId === null) return;
+        await queryClient.ensureQueryData(queries.repositories(chat.workingProjectId)).catch(() => null);
+      };
+      return Promise.all([loadChatWithRepositories(), queryClient.ensureQueryData(queries.agentProviders())]);
+    },
+    staleReloadMode: "blocking",
+  },
   component: Chat,
   errorComponent: ChatError,
 });
