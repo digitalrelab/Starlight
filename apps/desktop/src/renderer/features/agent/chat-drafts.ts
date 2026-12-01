@@ -51,10 +51,13 @@ export const draftStartPick = defineFamily((draftId) =>
   createStore(savedDraftChat(draftId)?.startPick ?? null),
 );
 
-const draftProject = defineFamily((draftId) => createStore(savedDraftChat(draftId)?.projectId ?? null));
+const movedDrafts = new Map<string, string>();
+
+const draftProjectId = (draftId: string, shownIn: string) =>
+  savedDraftChat(draftId)?.projectId ?? movedDrafts.get(draftId) ?? shownIn;
 
 export const isDraftElsewhere = (draftId: string, projectId: string) =>
-  (draftProject(draftId).get() ?? projectId) !== projectId;
+  draftProjectId(draftId, projectId) !== projectId;
 
 export const chatDraft = defineFamily<ChatDraft>((id) => ({
   id,
@@ -153,35 +156,28 @@ export const discardProjectDrafts = (projectId: string) => {
   for (const draft of draftChats.get()) if (draft.projectId === projectId) discardDraftChat(draft.id);
 };
 
-const keepDraftChat = (draft: DraftChat) => {
-  if (deletedProjects.has(draft.projectId)) return discardDraftChat(draft.id);
-  const content = chatDraft(draft.id);
+const keepDraftChat = (id: string, projectId: string) => {
+  if (deletedProjects.has(projectId)) return discardDraftChat(id);
+  const content = chatDraft(id);
   if (isDraftBlank(content)) {
     content.text.set("");
-    return unlistDraftChat(draft.id);
+    return unlistDraftChat(id);
   }
-  const current = draftChats.get();
-  const others = current.filter(({ id }) => id !== draft.id);
-  const createdAt = current.find(({ id }) => id === draft.id)?.createdAt ?? draft.createdAt;
-  draftChats.set([...others, { ...draft, createdAt }]);
+  const others = draftChats.get().filter((draft) => draft.id !== id);
+  const createdAt = savedDraftChat(id)?.createdAt ?? Date.now();
+  draftChats.set([...others, { id, projectId, createdAt, startPick: draftStartPick(id).get() }]);
 };
 
 export const moveDraftChat = (id: string, projectId: string) => {
-  draftProject(id).set(projectId);
+  movedDrafts.set(id, projectId);
   draftStartPick(id).set(null);
   chatDraft(id).error.set(null);
-  keepDraftChat({ id, projectId, createdAt: Date.now(), startPick: null });
+  keepDraftChat(id, projectId);
 };
 
 export const useNewChatDraft = (id: string, projectId: string): ChatDraft => {
   const left = useRef(false);
-  const keep = () =>
-    keepDraftChat({
-      id,
-      projectId: draftProject(id).get() ?? projectId,
-      createdAt: Date.now(),
-      startPick: draftStartPick(id).get(),
-    });
+  const keep = () => keepDraftChat(id, draftProjectId(id, projectId));
   const keepOnLeave = useEffectEvent(keep);
   useEffect(() => {
     const onLeave = () => keepOnLeave();

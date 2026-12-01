@@ -35,7 +35,7 @@ export const NewChatHeading = ({ project, disabled, onMove }: Props) => {
             className="-my-0.5 -mr-0.5 -ml-1.5 inline-flex min-w-0 items-center gap-1 rounded-md py-0.5 pr-1 pl-1.5 text-default focus-ring highlighted:bg-neutral-subtle-hovered"
           >
             <span className="truncate">{project.name}</span>
-            <Icon icon={ArrowDown01Icon} size={16} className="shrink-0 text-subtlest" />
+            <Icon icon={ArrowDown01Icon} className="text-subtlest" />
           </Menu.Trigger>
         </ProjectMenu>
         ?

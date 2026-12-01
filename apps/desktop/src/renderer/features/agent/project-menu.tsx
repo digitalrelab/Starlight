@@ -11,20 +11,44 @@ import { useStarlight } from "#renderer/lib/context.ts";
 import { useOtherProjectStatuses } from "./chat-status.ts";
 import { StatusMark } from "./status-mark.tsx";
 
+interface ProjectItemsProps {
+  readonly project: Project;
+  readonly onChoose: (projectId: string) => void;
+}
+
+const ProjectItems = ({ project, onChoose }: ProjectItemsProps) => {
+  const { queries } = useStarlight();
+  const { data: projects } = useSuspenseQuery(queries.projects());
+  const statuses = useOtherProjectStatuses(project.id);
+  return byRecentUse(projects).map((candidate) => {
+    const status = statuses[candidate.id];
+    return (
+      <Menu.Item
+        key={candidate.id}
+        icon={<ProjectAvatar project={candidate} />}
+        data-project-id={candidate.id}
+        onClick={() => onChoose(candidate.id)}
+      >
+        <span className="min-w-0 flex-1 truncate">{candidate.name}</span>
+        <span className="grid size-4 shrink-0 place-items-center">
+          {candidate.id === project.id ? <Icon icon={Tick02Icon} size={14} /> : null}
+          {status ? <StatusMark status={status} /> : null}
+        </span>
+      </Menu.Item>
+    );
+  });
+};
+
 interface Props
   extends
+    ProjectItemsProps,
     Pick<ComponentProps<typeof Menu.Root>, "open" | "onOpenChange">,
     Pick<ComponentProps<typeof Menu.Popup>, "finalFocus"> {
-  readonly project: Project;
   readonly onPreload: (projectId: string) => void;
-  readonly onChoose: (projectId: string) => void;
   readonly children: ReactNode;
 }
 
 export const ProjectMenu = ({ project, onPreload, onChoose, finalFocus, children, ...root }: Props) => {
-  const { queries } = useStarlight();
-  const { data: projects } = useSuspenseQuery(queries.projects());
-  const statuses = useOtherProjectStatuses(project.id);
   const createProject = useCreateProject(onChoose);
   const navigate = useNavigate();
 
@@ -38,23 +62,7 @@ export const ProjectMenu = ({ project, onPreload, onChoose, finalFocus, children
     >
       {children}
       <Menu.Popup finalFocus={finalFocus}>
-        {byRecentUse(projects).map((candidate) => {
-          const status = statuses[candidate.id];
-          return (
-            <Menu.Item
-              key={candidate.id}
-              icon={<ProjectAvatar project={candidate} />}
-              data-project-id={candidate.id}
-              onClick={() => onChoose(candidate.id)}
-            >
-              <span className="min-w-0 flex-1 truncate">{candidate.name}</span>
-              <span className="grid size-4 shrink-0 place-items-center">
-                {candidate.id === project.id ? <Icon icon={Tick02Icon} size={14} /> : null}
-                {status ? <StatusMark status={status} /> : null}
-              </span>
-            </Menu.Item>
-          );
-        })}
+        <ProjectItems project={project} onChoose={onChoose} />
         <Menu.Separator />
         <Menu.Item
           icon={Settings02Icon}

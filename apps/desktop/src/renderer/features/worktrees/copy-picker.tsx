@@ -31,18 +31,15 @@ export const CopyPicker = ({ choice }: { readonly choice: CopyChoice }) => {
   const { options, place, base, setPlace, setBase } = choice;
   if (!options || (options._tag === "Unavailable" && place === "project")) return null;
   const { icon, label } = PLACES[place];
-  const unusualBase =
-    place === "copy" && options._tag === "Ready" && base !== null && base !== options.recommended
-      ? base
-      : null;
+  const ready = place === "copy" && options._tag === "Ready" ? options : null;
   return (
     <Menu.Root>
       <Menu.Trigger className={pickerTrigger}>
         <Icon icon={icon} size={14} />
         <span className="truncate">{label}</span>
-        {unusualBase === null ? null : (
-          <span className="max-w-40 truncate text-subtlest">{baseName(unusualBase)}</span>
-        )}
+        {ready && base !== null && base !== ready.recommended ? (
+          <span className="max-w-40 truncate text-subtlest">{baseName(base)}</span>
+        ) : null}
         <Icon icon={ArrowDown01Icon} size={14} className="text-subtlest" />
       </Menu.Trigger>
       <Menu.Popup>
@@ -53,7 +50,7 @@ export const CopyPicker = ({ choice }: { readonly choice: CopyChoice }) => {
             </Menu.RadioItem>
           ))}
         </Menu.RadioGroup>
-        {place === "copy" && options._tag === "Ready" && base !== null ? (
+        {ready && base !== null ? (
           <>
             <Menu.Separator />
             <Menu.Submenu search={{ placeholder: "Find branches…", empty: "No branches" }}>
@@ -61,7 +58,7 @@ export const CopyPicker = ({ choice }: { readonly choice: CopyChoice }) => {
                 Start from
               </Menu.SubmenuTrigger>
               <Menu.Popup className="max-h-[min(360px,var(--available-height))] w-70">
-                {(query) => <Bases bases={options.bases} base={base} query={query} onChange={setBase} />}
+                {(query) => <Bases bases={ready.bases} base={base} query={query} onChange={setBase} />}
               </Menu.Popup>
             </Menu.Submenu>
           </>
