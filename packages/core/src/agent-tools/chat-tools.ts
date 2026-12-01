@@ -3,7 +3,7 @@ import { markdownLink } from "@starlight/markdown-syntax";
 import { Effect, Option, Schema } from "effect";
 import { ChatStore } from "#ports.ts";
 import { findMessage, makeImageViewer } from "./message-lookup.ts";
-import { messageText } from "./message-text.ts";
+import { excerptOf, messageText } from "./message-text.ts";
 import { type AgentChat, phrase, Position, text, tool, ToolFailed } from "./tool.ts";
 
 const EXCERPT_LIMIT = 40_000;
@@ -19,23 +19,41 @@ const NOT_ALLOWED =
 
 const urlOf = (id: ChatId) => referenceUrl({ _tag: "Chat", id });
 
-const transcriptOf = (messages: ReadonlyArray<ChatMessage>) =>
-  messages.flatMap(({ role, parts }, index) => {
-    const body = messageText(parts);
-    return body === "" ? [] : [`<message number="${index + 1}" from="${role}">\n${body}\n</message>`];
-  });
+interface TranscriptMessage extends Pick<ChatMessage, "role"> {
+  readonly number: number;
+  readonly body: string;
+  readonly start: number;
+  readonly end: number;
+}
 
-const excerpt = (messages: ReadonlyArray<string>, before: number) => {
-  const [first = ""] = messages;
-  const transcript = messages.join("\n\n");
-  const opening = before < transcript.length ? "" : first.slice(0, OPENING_LIMIT);
-  const start = Math.min(before, transcript.length) - EXCERPT_LIMIT;
-  if (start <= opening.length) return transcript.slice(0, before).toWellFormed();
+const transcriptOf = (messages: ReadonlyArray<ChatMessage>) => {
+  let end = 0;
+  return messages.flatMap(({ role, parts }, index): Array<TranscriptMessage> => {
+    const body = messageText(parts);
+    const start = end;
+    end += body.length;
+    return body === "" ? [] : [{ number: index + 1, role, body, start, end }];
+  });
+};
+
+const sectionOf = (transcript: ReadonlyArray<TranscriptMessage>, from: number, to: number) =>
+  transcript
+    .filter(({ start, end }) => start < to && end > from)
+    .map(({ number, role, body, start }) => {
+      const shown = excerptOf(body, Math.max(0, from - start), to - start);
+      return `<message number="${number}" from="${role}">\n${shown}\n</message>`;
+    })
+    .join("\n\n");
+
+const readBefore = (transcript: ReadonlyArray<TranscriptMessage>, before: number) => {
+  const length = transcript.at(-1)?.end ?? 0;
+  const openingEnd = before < length ? 0 : Math.min(OPENING_LIMIT, transcript[0]?.end ?? 0);
+  const start = Math.min(before, length) - EXCERPT_LIMIT;
+  if (start <= openingEnd) return sectionOf(transcript, 0, before);
   const omission = `[Text is left out here. Set before to ${start} to read what comes right before the next part.]`;
-  return [opening, omission, transcript.slice(start, before)]
+  return [sectionOf(transcript, 0, openingEnd), omission, sectionOf(transcript, start, before)]
     .filter((part) => part !== "")
-    .join("\n\n")
-    .toWellFormed();
+    .join("\n\n");
 };
 
 export const makeChatTools = Effect.gen(function* () {
@@ -98,7 +116,7 @@ export const makeChatTools = Effect.gen(function* () {
             [
               `Last updated ${new Date(updatedAt).toISOString()}. ${BACKGROUND}`,
               ...(replyPending ? [REPLY_PENDING] : []),
-              excerpt(transcriptOf(messages), before) || "No messages.",
+              readBefore(transcriptOf(messages), before) || "No messages.",
             ].join("\n\n"),
           );
         }),

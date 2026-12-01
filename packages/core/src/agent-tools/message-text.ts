@@ -20,6 +20,9 @@ const subagentText = ({ title, status, report }: SubagentPart) => {
   return report === undefined ? heading : `${heading}\n${report}\n[End of subagent's report]`;
 };
 
+export const excerptOf = (body: string, start: number, end: number) =>
+  `${start > 0 ? "…" : ""}${body.slice(start, end).toWellFormed()}${end < body.length ? "…" : ""}`;
+
 export const messageText = (parts: ReadonlyArray<MessagePart>) => {
   let images = 0;
   return parts
