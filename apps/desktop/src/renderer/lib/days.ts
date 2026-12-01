@@ -1,4 +1,4 @@
-import { MINUTE_MS } from "./format.ts";
+import { formatDate, formatTime, MINUTE_MS } from "./format.ts";
 import { useNow } from "./use-now.ts";
 
 const DAY = /^(\d{4})-(\d{2})-(\d{2})$/;
@@ -11,6 +11,12 @@ export const daysFrom = (epochMs: number, days: number) => {
 export const startOfToday = () => daysFrom(Date.now(), 0);
 
 export const useToday = () => useNow(MINUTE_MS, startOfToday);
+
+export const formatMoment = (epochMs: number, today: number) => {
+  if (epochMs >= today) return `Today, ${formatTime(epochMs)}`;
+  if (epochMs >= daysFrom(today, -1)) return `Yesterday, ${formatTime(epochMs)}`;
+  return formatDate(epochMs);
+};
 
 const twoDigits = (part: number) => String(part).padStart(2, "0");
 

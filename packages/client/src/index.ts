@@ -116,6 +116,7 @@ export {
   isOpenPullRequest,
   isStartingFresh,
   isSubagentRunning,
+  isUpdate,
   isValidEntryName,
   labelImageReferences,
   ChatNotFound,

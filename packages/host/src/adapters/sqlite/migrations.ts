@@ -733,4 +733,9 @@ export const migrations = Migrator.fromRecord({
     const sql = yield* SqlClient.SqlClient;
     yield* sql`ALTER TABLE worktree_pull_requests ADD COLUMN unreported_merge TEXT`;
   }),
+  "0053_turn_timing": Effect.gen(function* () {
+    const sql = yield* SqlClient.SqlClient;
+    yield* sql`ALTER TABLE chat_messages ADD COLUMN started_at INTEGER`;
+    yield* sql`ALTER TABLE chat_messages ADD COLUMN turn_timing TEXT`;
+  }),
 });

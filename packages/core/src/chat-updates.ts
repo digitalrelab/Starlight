@@ -1,7 +1,7 @@
 import {
   type ChatId,
   type ChatMessage,
-  isUpdatePart,
+  isUpdate,
   type MessagePart,
   type ProcessEnded,
   type PullRequestMerged,
@@ -41,8 +41,6 @@ const FROM_AGENT: ReadonlySet<MessagePart["_tag"]> = new Set([
   "Subagent",
   "Image",
 ]);
-
-export const isUpdate = ({ parts }: ChatMessage) => parts.length > 0 && parts.every(isUpdatePart);
 
 const isSetup = (part: MessagePart) => part._tag === "Tool" && part.action === "Setup";
 
