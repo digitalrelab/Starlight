@@ -1,5 +1,50 @@
 # Changelog
 
+## [0.28.0](https://github.com/digitalrelab/Starlight/compare/v0.27.0...v0.28.0) (2026-12-01)
+
+
+### Features
+
+* **agent:** copy code blocks from chat messages ([#508](https://github.com/digitalrelab/Starlight/issues/508)) ([a674ea3](https://github.com/digitalrelab/Starlight/commit/a674ea3a092b15f03e1c9b4c2b48618062c78c5b))
+* **agent:** copy commands from steps and approvals ([#519](https://github.com/digitalrelab/Starlight/issues/519)) ([408ba0b](https://github.com/digitalrelab/Starlight/commit/408ba0b2b121efda6a0da2b3d47e49c11b4fa4f1))
+* **agent:** group reply times and show them only on hover ([#493](https://github.com/digitalrelab/Starlight/issues/493)) ([d424d02](https://github.com/digitalrelab/Starlight/commit/d424d02e2b8dc2fc11c87ecb3c5771bbd02291c8))
+* **agent:** keep chats in Your Turn until you reply or mark them as done ([#500](https://github.com/digitalrelab/Starlight/issues/500)) ([73fd38a](https://github.com/digitalrelab/Starlight/commit/73fd38a68ef442a530c0617655ab1643902ba8c8))
+* **agent:** match the tooltips on message times ([#494](https://github.com/digitalrelab/Starlight/issues/494)) ([4214dba](https://github.com/digitalrelab/Starlight/commit/4214dbaf40a4a80b0ab76c9d4bda216edd6c3ac1))
+* **agent:** offer to open only pages meant for your browser ([#489](https://github.com/digitalrelab/Starlight/issues/489)) ([fc20336](https://github.com/digitalrelab/Starlight/commit/fc20336fc58d17fc2dc8ac92fc651efb7db19a0a))
+* **agent:** show failed steps more calmly and summarize completed work ([#507](https://github.com/digitalrelab/Starlight/issues/507)) ([b945af6](https://github.com/digitalrelab/Starlight/commit/b945af636fcbecdf15cd486b56a0e57e0ca001e0))
+* **agent:** show what a pull request merges before merging it ([#517](https://github.com/digitalrelab/Starlight/issues/517)) ([11242ae](https://github.com/digitalrelab/Starlight/commit/11242ae5a45f820667f6988bb0365c73412f965c))
+* **agent:** show what each subagent is doing ([#512](https://github.com/digitalrelab/Starlight/issues/512)) ([ec89ce3](https://github.com/digitalrelab/Starlight/commit/ec89ce36377b4745c51b7a51fc7eab816068f77d))
+* **agent:** shrink finished subagent rows smoothly ([#518](https://github.com/digitalrelab/Starlight/issues/518)) ([1e364b3](https://github.com/digitalrelab/Starlight/commit/1e364b3913a50f8addf4887cfa22b99fb056ffc7))
+* **app:** ignore accents when searching names ([#506](https://github.com/digitalrelab/Starlight/issues/506)) ([97153db](https://github.com/digitalrelab/Starlight/commit/97153db5f1029d5049da254b11e59be1a9cdbe7f))
+* **git:** replace the Git settings prompt with an option in Settings ([#498](https://github.com/digitalrelab/Starlight/issues/498)) ([4499afb](https://github.com/digitalrelab/Starlight/commit/4499afb415e9e7bf6a89cc41f81e0b8cc293c6e4))
+* **projects:** check a new project before creating it ([#505](https://github.com/digitalrelab/Starlight/issues/505)) ([845833f](https://github.com/digitalrelab/Starlight/commit/845833f2f4b54091fc89fc0b00e01bd22d97ecd0))
+* **projects:** use one folder per project ([#496](https://github.com/digitalrelab/Starlight/issues/496)) ([88c3640](https://github.com/digitalrelab/Starlight/commit/88c3640cd7d919a86bb3d5ca66aae41d78b82831))
+* **ui:** show calm tooltips in file lists ([#509](https://github.com/digitalrelab/Starlight/issues/509)) ([d5241b0](https://github.com/digitalrelab/Starlight/commit/d5241b018b9b4ae56a6435195fc4a18591e83473))
+* **ui:** show cut-off text in the app's tooltips ([#503](https://github.com/digitalrelab/Starlight/issues/503)) ([972ee5d](https://github.com/digitalrelab/Starlight/commit/972ee5d1d5733fd36a810a60fbe955cc42cbcfde))
+* **ui:** show more details in the app's tooltips ([#497](https://github.com/digitalrelab/Starlight/issues/497)) ([2451e76](https://github.com/digitalrelab/Starlight/commit/2451e76c7866052636b383bd6b54f6d5f43a4ea1))
+* **usage:** check usage in a dialog from agent and chat pages ([#488](https://github.com/digitalrelab/Starlight/issues/488)) ([2de2d9f](https://github.com/digitalrelab/Starlight/commit/2de2d9fc7dffaab152004c9df1873bbd40993faf))
+
+
+### Bug Fixes
+
+* **agent:** always place the selection toolbar by visible content ([#514](https://github.com/digitalrelab/Starlight/issues/514)) ([17ccb35](https://github.com/digitalrelab/Starlight/commit/17ccb3552d3135b256db7b3008e79fcd97b60a07))
+* **agent:** hide the fresh context offer while editing a message ([#504](https://github.com/digitalrelab/Starlight/issues/504)) ([8841587](https://github.com/digitalrelab/Starlight/commit/88415877744acb4f4913589a0b4fce84ebab253b))
+* **agent:** keep showing a failed merge as merging until its status refreshes ([#495](https://github.com/digitalrelab/Starlight/issues/495)) ([283f03d](https://github.com/digitalrelab/Starlight/commit/283f03dfff53efd5e4f0e78f48aed2fca59df771))
+* **agent:** make the confirmation for deleting messages clearer ([#510](https://github.com/digitalrelab/Starlight/issues/510)) ([ab43ee0](https://github.com/digitalrelab/Starlight/commit/ab43ee00b44f605b1e13fa2f0dcc8c76ca028768))
+* **agent:** place the selection toolbar by selected content ([#511](https://github.com/digitalrelab/Starlight/issues/511)) ([8ef9b14](https://github.com/digitalrelab/Starlight/commit/8ef9b14c197f78e5e0c776d3ec44f3b461d3158a))
+* **agent:** shorten the descriptions of the queue setting ([#499](https://github.com/digitalrelab/Starlight/issues/499)) ([223a92d](https://github.com/digitalrelab/Starlight/commit/223a92d61b05d8e49811304590dee356edc73d94))
+* **agent:** show the edit warning above the message box ([#502](https://github.com/digitalrelab/Starlight/issues/502)) ([d666a0d](https://github.com/digitalrelab/Starlight/commit/d666a0db44b371a839f0f842af75a6936378e440))
+* **agent:** show when a pull request is merging in the sidebar ([#490](https://github.com/digitalrelab/Starlight/issues/490)) ([a610acb](https://github.com/digitalrelab/Starlight/commit/a610acb3237f423d2119ff44b089a65a1947c283))
+* **projects:** hide a project and its chats as soon as it's deleted ([#501](https://github.com/digitalrelab/Starlight/issues/501)) ([962fd35](https://github.com/digitalrelab/Starlight/commit/962fd350a4da36c9576a5010b4b5b1194cc313f7))
+* **references:** ignore accents when searching for chats to mention ([#513](https://github.com/digitalrelab/Starlight/issues/513)) ([d8f7c1d](https://github.com/digitalrelab/Starlight/commit/d8f7c1dc8cef2348dfac967d75819c563342c060))
+* **ui:** ignore Enter and Space while dialogs close ([#515](https://github.com/digitalrelab/Starlight/issues/515)) ([25b26af](https://github.com/digitalrelab/Starlight/commit/25b26af0f1dab3623890119945bd18c59ca94804))
+* **ui:** stop shortcuts from working behind dialogs and viewers ([#492](https://github.com/digitalrelab/Starlight/issues/492)) ([f7c7055](https://github.com/digitalrelab/Starlight/commit/f7c7055c80c81723ddd6ffe3163196bde2a2a638))
+
+
+### Performance Improvements
+
+* **ui:** use one tooltip per list ([#516](https://github.com/digitalrelab/Starlight/issues/516)) ([f1ffc0b](https://github.com/digitalrelab/Starlight/commit/f1ffc0b299dabda6f85162267a932df4c32d0fa7))
+
 ## [0.27.0](https://github.com/digitalrelab/Starlight/compare/v0.26.0...v0.27.0) (2026-12-01)
 
 
