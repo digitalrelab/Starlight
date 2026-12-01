@@ -79,7 +79,7 @@ const Form = ({ candidate, draft, onOpen, submitRef }: FormProps) => {
     meta: { failure: "Couldn’t create the project" },
   });
   const chooseFolder = useChooseFolder(onOpen, () => submitRef.current?.focus());
-  const busy = create.isPending || chooseFolder.pending;
+  const canAct = () => projectSetup.get() !== null && !create.isPending && !chooseFolder.pending;
   const named = { ...draft, name: draft.name.trim() || folder.name };
 
   const open = (projectId: string) => {
@@ -92,7 +92,7 @@ const Form = ({ candidate, draft, onOpen, submitRef }: FormProps) => {
       className="flex flex-col"
       onSubmit={(event) => {
         event.preventDefault();
-        if (busy) return;
+        if (!canAct()) return;
         if (project) open(project.id);
         else create.mutate(named, { onSuccess: ({ id }) => open(id) });
       }}
@@ -142,7 +142,7 @@ const Form = ({ candidate, draft, onOpen, submitRef }: FormProps) => {
         <button
           type="button"
           onClick={() => {
-            if (!busy) chooseFolder.run();
+            if (canAct()) chooseFolder.run();
           }}
           className={dialogRow}
         >
