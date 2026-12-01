@@ -69,8 +69,8 @@ export const ChatView = ({ chatId }: Props) => {
   const offersFresh = fullAt !== null && fullAt !== dismissedAt;
   const compaction = useCompactOffer(chatId, detail.context);
   const canCompact = detail.draft === null && fullAt === null && interruptedAt === null;
-  const available: ChatOffer | null = offersFresh ? { kind: "fresh" } : canCompact ? compaction.offer : null;
-  const offer = edited ? null : available;
+  const dueOffer: ChatOffer | null = offersFresh ? { kind: "fresh" } : canCompact ? compaction.offer : null;
+  const offer = edited ? null : dueOffer;
 
   const item = useOpenedItem();
   const open = useOpenItem();
