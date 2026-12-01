@@ -1,5 +1,5 @@
 import { type Entry, type EntryRef, entryKey } from "@starlight/client";
-import { cn, PanelCard, rowStyle } from "@starlight/ui";
+import { cn, ListTooltip, PanelCard, rowStyle } from "@starlight/ui";
 import { type KeyboardEvent, useId } from "react";
 import type { MediaByFile } from "#renderer/features/files/directory-media.ts";
 import { EntryName } from "#renderer/features/files/entry-name.tsx";
@@ -67,42 +67,44 @@ export const FolderNavigation = ({
         </>
       }
     >
-      <ol
-        role="listbox"
-        tabIndex={0}
-        aria-label={name}
-        aria-activedescendant={currentId}
-        className="flex flex-col gap-0.5 rounded-md focus-visible:ring-inset focus-ring"
-        onKeyDown={onKeyDown}
-      >
-        {windowAround(files, index).map((entry) => {
-          const key = entryKey(entry.ref);
-          const selected = entry === current;
-          return (
-            <li
-              key={key}
-              id={selected ? currentId : undefined}
-              role="option"
-              aria-selected={selected}
-              title={entry.name}
-              className={cn(
-                rowStyle(),
-                selected ? "bg-selected text-selected" : "hover:bg-neutral-subtle-hovered",
-              )}
-              onPointerEnter={selected ? undefined : () => onIntent(entry)}
-              onClick={selected ? undefined : () => onShow(entry.ref)}
-            >
-              <EntryIcon
-                kind={itemKindOf(entry)}
-                token={media?.get(entry.fileId)?.token ?? null}
-                size={ICON_SIZE}
-              />
-              <EntryName entry={entry} />
-              <UnsavedMark entry={entry} />
-            </li>
-          );
-        })}
-      </ol>
+      <ListTooltip onlyWhenCutOff>
+        <ol
+          role="listbox"
+          tabIndex={0}
+          aria-label={name}
+          aria-activedescendant={currentId}
+          className="flex flex-col gap-0.5 rounded-md focus-visible:ring-inset focus-ring"
+          onKeyDown={onKeyDown}
+        >
+          {windowAround(files, index).map((entry) => {
+            const key = entryKey(entry.ref);
+            const selected = entry === current;
+            return (
+              <li
+                key={key}
+                id={selected ? currentId : undefined}
+                role="option"
+                aria-selected={selected}
+                data-tooltip={entry.name}
+                className={cn(
+                  rowStyle(),
+                  selected ? "bg-selected text-selected" : "hover:bg-neutral-subtle-hovered",
+                )}
+                onPointerEnter={selected ? undefined : () => onIntent(entry)}
+                onClick={selected ? undefined : () => onShow(entry.ref)}
+              >
+                <EntryIcon
+                  kind={itemKindOf(entry)}
+                  token={media?.get(entry.fileId)?.token ?? null}
+                  size={ICON_SIZE}
+                />
+                <EntryName entry={entry} />
+                <UnsavedMark entry={entry} />
+              </li>
+            );
+          })}
+        </ol>
+      </ListTooltip>
     </PanelCard>
   );
 };
