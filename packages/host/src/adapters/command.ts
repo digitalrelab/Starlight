@@ -38,8 +38,8 @@ const execute = (
 
 const lastLine = (text: string) => text.trim().split("\n").at(-1)?.trim() ?? "";
 
-export const output = (file: string, args: ReadonlyArray<string>, env: NodeJS.ProcessEnv = {}) =>
-  execute(file, args, { timeout: COMMAND_TIMEOUT_MS, env }, (error, stdout) =>
+export const output = (file: string, args: ReadonlyArray<string>, limits: Partial<OutputLimits> = {}) =>
+  execute(file, args, { timeout: COMMAND_TIMEOUT_MS, ...limits }, (error, stdout) =>
     error && !stdout ? Effect.fail(error) : Effect.succeed(stdout.trim()),
   );
 

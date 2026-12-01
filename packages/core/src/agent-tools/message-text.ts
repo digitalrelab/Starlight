@@ -5,7 +5,7 @@ import {
   type MessagePart,
   type SubagentPart,
 } from "@starlight/contracts";
-import { isUpdate, processUpdateText } from "#process-updates.ts";
+import { isUpdate, updateText } from "#chat-updates.ts";
 
 type ToolPart = Extract<MessagePart, { readonly _tag: "Tool" }>;
 
@@ -51,7 +51,8 @@ export const messageText = (parts: ReadonlyArray<MessagePart>) => {
         case "Page":
           return part.state._tag === "Ready" ? [`[Page: ${part.title} (ID: ${part.id})]`] : [];
         case "ProcessEnded":
-          return [processUpdateText(part)];
+        case "PullRequestMerged":
+          return [updateText(part)];
         case "Compaction":
           return part.status === "done" ? ["[Context compacted]"] : [];
         case "FreshContext":

@@ -6,6 +6,7 @@ const intents = {
   ghost: "text-default highlighted:bg-neutral-subtle-hovered",
   secondary:
     "border border-input bg-surface-control text-default shadow-xs highlighted:wash-neutral-subtle-hovered",
+  success: "bg-success-button font-medium text-success-button highlighted:bg-success-button-hovered",
 } as const;
 
 type Intent = keyof typeof intents;

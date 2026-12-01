@@ -43,6 +43,8 @@ export type SettledChatStatus = typeof SettledChatStatus.Type;
 export const ChatStatus = Schema.Literals(["waiting", "replying", ...SettledChatStatus.literals]);
 export type ChatStatus = typeof ChatStatus.Type;
 
+export const isMidReply = (status: ChatStatus) => status === "replying" || status === "waiting";
+
 export const ChatSummary = Schema.Struct({
   ...Chat.fields,
   status: ChatStatus,
@@ -134,6 +136,13 @@ export const FreshContextPart = Schema.TaggedStruct("FreshContext", {
 });
 export type FreshContextPart = typeof FreshContextPart.Type;
 
+export const PullRequestMerged = Schema.TaggedStruct("PullRequestMerged", {
+  number: Schema.Number,
+  target: Schema.String,
+  by: Schema.Literals(["User", "Unknown"]),
+});
+export type PullRequestMerged = typeof PullRequestMerged.Type;
+
 const contextFull = Schema.optionalKey(Schema.Boolean);
 
 const subagent = {
@@ -166,6 +175,7 @@ export const MessagePart = Schema.Union([
   Schema.TaggedStruct("Image", { id: Schema.String, state: ImageState }),
   PagePart,
   ProcessEnded,
+  PullRequestMerged,
   CompactionPart,
   FreshContextPart,
   Schema.TaggedStruct("Stopped", { contextFull }),
@@ -174,6 +184,11 @@ export const MessagePart = Schema.Union([
 ]);
 export type MessagePart = typeof MessagePart.Type;
 export type SubagentPart = Extract<MessagePart, { readonly _tag: "Subagent" }>;
+
+export type UpdatePart = ProcessEnded | PullRequestMerged;
+
+export const isUpdatePart = (part: MessagePart): part is UpdatePart =>
+  part._tag === "ProcessEnded" || part._tag === "PullRequestMerged";
 
 export const imagesIn = (parts: ReadonlyArray<MessagePart>): ReadonlyArray<StoredImage> =>
   parts.flatMap((part) => (part._tag === "Image" && part.state._tag === "Ready" ? [part.state] : []));
@@ -207,7 +222,7 @@ export const ChatMessage = Schema.Struct({
 export type ChatMessage = typeof ChatMessage.Type;
 
 const findLatest = (messages: ReadonlyArray<ChatMessage>) => {
-  const latest = messages.findLast(({ parts }) => parts.some(({ _tag }) => _tag !== "ProcessEnded"));
+  const latest = messages.findLast(({ parts }) => !parts.every(isUpdatePart));
   return { latest, ending: latest?.parts.at(-1) };
 };
 

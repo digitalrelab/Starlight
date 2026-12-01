@@ -1,4 +1,12 @@
-import type { ChatId, ChatMessage, MessagePart, ProcessEnded } from "@starlight/contracts";
+import {
+  type ChatId,
+  type ChatMessage,
+  isUpdatePart,
+  type MessagePart,
+  type ProcessEnded,
+  type PullRequestMerged,
+  type UpdatePart,
+} from "@starlight/contracts";
 import { starlightUpdate } from "./starlight-update.ts";
 
 const MAX_AUTOMATIC_REPLIES = 10;
@@ -18,7 +26,13 @@ const endingText = ({ id, kind, name, ending }: ProcessEnded) => {
   }
 };
 
-export const processUpdateText = (update: ProcessEnded) => starlightUpdate(endingText(update));
+const mergeText = ({ number, target, by }: PullRequestMerged) =>
+  by === "User"
+    ? `The user merged pull request #${number} into ${target}.`
+    : `Pull request #${number} was merged into ${target}.`;
+
+export const updateText = (update: UpdatePart) =>
+  starlightUpdate(update._tag === "ProcessEnded" ? endingText(update) : mergeText(update));
 
 const FROM_AGENT: ReadonlySet<MessagePart["_tag"]> = new Set([
   "Text",
@@ -28,8 +42,7 @@ const FROM_AGENT: ReadonlySet<MessagePart["_tag"]> = new Set([
   "Image",
 ]);
 
-export const isUpdate = ({ parts }: ChatMessage) =>
-  parts.length > 0 && parts.every(({ _tag }) => _tag === "ProcessEnded");
+export const isUpdate = ({ parts }: ChatMessage) => parts.length > 0 && parts.every(isUpdatePart);
 
 const isSetup = (part: MessagePart) => part._tag === "Tool" && part.action === "Setup";
 

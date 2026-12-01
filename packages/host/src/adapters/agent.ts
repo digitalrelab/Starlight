@@ -32,7 +32,7 @@ export const makeEnsureStopped = (name: string, stop: () => Promise<boolean>) =>
 };
 
 export const agentOutput = (executable: string, args: ReadonlyArray<string>) =>
-  Effect.flatMap(agentEnv, (env) => output(executable, args, env));
+  Effect.flatMap(agentEnv, (env) => output(executable, args, { env }));
 
 const failIfUnresponsive = (name: string) =>
   Effect.timeoutOrElse({
@@ -60,7 +60,7 @@ export const readStatus = ({
     if (Option.isNone(executable)) return { _tag: "NotInstalled" } as const;
     const env = yield* agentEnv;
     const [version, signedIn] = yield* Effect.all(
-      [output(executable.value, ["--version"], env), account(executable.value)],
+      [output(executable.value, ["--version"], { env }), account(executable.value)],
       { concurrency: "unbounded" },
     ).pipe(failIfUnresponsive(name));
     if (!signedIn) return { _tag: "SignedOut" } as const;

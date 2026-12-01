@@ -1,21 +1,28 @@
 import type { Chat, RepositoryHead } from "@starlight/client";
 import { BranchRow } from "./branch-row.tsx";
+import { PullRequestRow } from "./pull-request-row.tsx";
 import { useChatPullRequests } from "./use-chat-pull-requests.ts";
 
 interface Props {
   readonly chat: Chat;
   readonly head: RepositoryHead;
+  readonly mergeAllowed: boolean;
 }
 
-export const ChatBranches = ({ chat, head }: Props) => {
+export const ChatBranches = ({ chat, head, mergeAllowed }: Props) => {
   const { current, others } = useChatPullRequests(chat);
+  const shared = { chat, mergeAllowed };
   return (
     <>
-      <BranchRow head={head} pullRequest={current} />
+      {current ? (
+        <PullRequestRow key={current.number} {...shared} pullRequest={current} />
+      ) : (
+        <BranchRow head={head} />
+      )}
       {others.map((pullRequest) => (
-        <BranchRow
-          key={pullRequest.branch}
-          head={{ _tag: "Branch", name: pullRequest.branch }}
+        <PullRequestRow
+          key={pullRequest.number}
+          {...shared}
           pullRequest={pullRequest}
           className="text-subtle"
         />

@@ -25,6 +25,7 @@ import {
   type MediaUpdate,
   HostRpcs,
   type LinkUpdate,
+  type MergeRequest,
   type ModelChoice,
   ShellRpcs,
   type ProjectIcon,
@@ -269,6 +270,8 @@ export const createClient = (ports: PortSources) => {
     },
     pullRequests: {
       list: (projectId: string) => host((c) => c.ListPullRequests({ projectId: id(projectId) })),
+      merge: (chatId: string, request: Omit<MergeRequest, "chatId">) =>
+        host((c) => c.MergePullRequest({ ...request, chatId: chat(chatId) })),
       watch: (onChange: () => void) => watch("Pull requests", (c) => c.WatchPullRequests(), onChange),
     },
     git: {

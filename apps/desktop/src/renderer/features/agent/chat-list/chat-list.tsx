@@ -75,7 +75,8 @@ export const ChatList = ({ viewport, items: latest, repositoryName, pullRequests
   const confirmDeleteChats = useConfirmDeleteChats();
   const openId = useOpenChatOrDraftId();
   const { items, onPointerOver } = useHeldOrder(useKeptStatus(latest, openId), selection);
-  const ids = items.map(({ id }) => id);
+  const groups = groupChats(items);
+  const ids = groups.flatMap(({ members }) => members.map(({ id }) => id));
   useLayoutEffect(() => selection.setItems(ids), [selection, ids]);
 
   const router = useRouter();
@@ -131,7 +132,7 @@ export const ChatList = ({ viewport, items: latest, repositoryName, pullRequests
     actions.deleteSelected();
   };
 
-  const rows = groupChats(items).flatMap(({ title, members, count }, index) => [
+  const rows = groups.flatMap(({ title, members, count }, index) => [
     {
       key: title,
       height: HEADING_HEIGHT,
