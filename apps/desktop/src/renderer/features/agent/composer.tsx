@@ -12,6 +12,7 @@ import { borderedDropTargetStyle } from "#renderer/lib/drop-target.ts";
 import { useFileDrop } from "#renderer/lib/file-drop.tsx";
 import { changeDraftLater, type ChatDraft, joinBlocks, returnToDraft } from "./chat-drafts.ts";
 import { ComposerImages } from "./composer-images.tsx";
+import { ComposerNotice } from "./composer-notice.tsx";
 import { copiedMessageIn } from "./copied-message.ts";
 import { DELIVERY_LABELS, enterDelivery } from "./delivery.ts";
 import { DraftImageViewer } from "./draft-image-viewer.tsx";
@@ -50,6 +51,7 @@ interface Props {
   readonly onStop?: (() => void) | undefined;
   readonly autoFocus?: boolean;
   readonly prefersSteer?: boolean;
+  readonly tray?: ReactNode;
   readonly actions?: ReactNode;
   readonly onSubmit: (prompt: ChatPrompt, steer: boolean) => Promise<unknown>;
   readonly ref?: Ref<ComposerHandle> | undefined;
@@ -63,6 +65,7 @@ export const Composer = ({
   onStop,
   autoFocus = false,
   prefersSteer = false,
+  tray,
   actions,
   onSubmit,
   ref,
@@ -91,6 +94,8 @@ export const Composer = ({
   const sentText = toSentText(text, imageIds);
   const blank = sentText === "" && imageIds.length === 0;
   const ready = images !== null && !blank && !sending && !adding;
+  const failedSend = error?.failedSend;
+  const canRetry = failedSend?.text === text && failedSend.imageIds.join() === imageIds.join();
 
   const requestFocus = () => setFocusRequests((count) => count + 1);
   useEffect(() => {
@@ -108,7 +113,7 @@ export const Composer = ({
     [],
   );
 
-  const submit = (withCommand = false) => {
+  const send = (steer: boolean) => {
     if (!ready) return;
     const changeLater = changeDraftLater(draft);
     draft.sending.set(true);
@@ -117,18 +122,23 @@ export const Composer = ({
     draft.images.set([]);
     setGeneration((count) => count + 1);
     readDraftImages(images)
-      .then((contents) =>
-        onSubmit({ text: sentText, images: contents }, (delivery === "steer") !== withCommand),
-      )
+      .then((contents) => onSubmit({ text: sentText, images: contents }, steer))
       .then(() => deleteDraftImages(imageIds))
       .catch((cause: unknown) => {
         changeLater(imageIds, () => {
           returnToDraft(draft, text, imageIds);
-          draft.error.set(messageOf(cause));
+          draft.error.set({ message: messageOf(cause), failedSend: { text, imageIds, steer } });
         });
         requestFocus();
       })
       .finally(() => draft.sending.set(false));
+  };
+
+  const submit = (withCommand = false) => send((delivery === "steer") !== withCommand);
+
+  const dismissError = () => {
+    draft.error.set(null);
+    requestFocus();
   };
 
   const addLater = (
@@ -151,7 +161,7 @@ export const Composer = ({
           return inserted;
         })
         .catch((cause: unknown) => {
-          changeLater([], () => draft.error.set(messageOf(cause)));
+          changeLater([], () => draft.error.set({ message: messageOf(cause) }));
           return "";
         }),
     );
@@ -195,7 +205,8 @@ export const Composer = ({
   };
 
   return (
-    <div className="flex flex-col gap-2">
+    <div className="relative">
+      {tray}
       <form
         ref={form}
         className={cn(
@@ -221,7 +232,10 @@ export const Composer = ({
             placeholder={placeholder}
             autoFocus={autoFocus || generation > 0}
             extensions={[mentions.extension, references.extension]}
-            onChange={(read) => draft.text.set(read())}
+            onChange={(read) => {
+              draft.text.set(read());
+              draft.error.set(null);
+            }}
             onPasteData={pasteMessage}
             onPasteFiles={addImages}
             onSubmit={submit}
@@ -262,9 +276,11 @@ export const Composer = ({
         />
       ) : null}
       {error ? (
-        <p role="alert" className="px-chat-gutter text-sm text-danger">
-          {error}
-        </p>
+        <ComposerNotice
+          message={error.message}
+          onRetry={canRetry ? () => send(failedSend.steer) : undefined}
+          onDismiss={dismissError}
+        />
       ) : null}
     </div>
   );

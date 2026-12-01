@@ -387,13 +387,13 @@ export class UnsupportedChatImage extends Schema.TaggedError<UnsupportedChatImag
   {},
 ) {
   override get message() {
-    return "Only PNG, JPEG, GIF and WebP images can be added.";
+    return "Use PNG, JPEG, GIF or WebP";
   }
 }
 
 export class ChatImagesUnsaved extends Schema.TaggedError<ChatImagesUnsaved>()("ChatImagesUnsaved", {}) {
   override get message() {
-    return "Starlight couldn’t save the images, so it didn’t send your message.";
+    return "Couldn’t save the images";
   }
 }
 
@@ -412,6 +412,6 @@ export class ModelUnavailable extends Schema.TaggedError<ModelUnavailable>()("Mo
   provider: AgentProviderId,
 }) {
   override get message() {
-    return "This model isn't available here. Check Settings › Providers, or start a new chat.";
+    return "Model unavailable";
   }
 }

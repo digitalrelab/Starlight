@@ -7,9 +7,20 @@ import { anyString, defineStored, json } from "#renderer/lib/storage.ts";
 import { deleteDraftImages, draftImageIds, type DraftImageList } from "./draft-images.ts";
 import { toSentText } from "./image-references.ts";
 
+interface FailedSend {
+  readonly text: string;
+  readonly imageIds: ReadonlyArray<string>;
+  readonly steer: boolean;
+}
+
+export interface DraftError {
+  readonly message: string;
+  readonly failedSend?: FailedSend;
+}
+
 export interface ChatDraft extends DraftImageList {
   readonly text: Store<string>;
-  readonly error: Store<string | null>;
+  readonly error: Store<DraftError | null>;
   readonly sending: Store<boolean>;
   readonly onLateChange?: () => void;
 }
@@ -41,7 +52,7 @@ export const draftStartPick = defineFamily((draftId) =>
 export const chatDraft = defineFamily<ChatDraft>((id) => ({
   id,
   text: defineStored(`chat-draft.${id}`, anyString, ""),
-  error: createStore<string | null>(null),
+  error: createStore<DraftError | null>(null),
   sending: createStore(false),
   images: draftImageIds(id),
 }));
@@ -62,10 +73,11 @@ export const joinBlocks = (before: string, after: string) =>
   [before, after].filter((part) => part !== "").join("\n\n");
 
 export const returnToDraft = (
-  { text, images }: ChatDraft,
+  { text, error, images }: ChatDraft,
   returnedText: string,
   imageIds: ReadonlyArray<string>,
 ) => {
+  error.set(null);
   text.set(joinBlocks(returnedText, text.get()));
   images.set([...imageIds, ...images.get()]);
 };
