@@ -1,6 +1,6 @@
 import { PanelRightIcon } from "@hugeicons-pro/core-stroke-rounded";
 import { cn, IconButton, Popover, PopoverContent, PopoverTrigger } from "@starlight/ui";
-import { type ReactNode, useRef, type WheelEvent } from "react";
+import { type ReactNode, useRef, useState, type WheelEvent } from "react";
 import { PageHeader } from "#renderer/features/shell/page-header.tsx";
 import { FileDropZone } from "#renderer/lib/file-drop.tsx";
 import { useElementWidth } from "#renderer/lib/use-element-width.ts";
@@ -14,6 +14,11 @@ const canScroll = (element: Element) =>
 const isInScrollable = (element: Element | null, page: Element): boolean =>
   element !== null && element !== page && (canScroll(element) || isInScrollable(element.parentElement, page));
 
+interface Settled {
+  readonly shown: boolean;
+  readonly animates: boolean;
+}
+
 interface Props {
   readonly panel: ReactNode;
   readonly panelDot: ReactNode;
@@ -24,8 +29,13 @@ interface Props {
 export const ChatLayout = ({ panel, panelDot, onScroll, children }: Props) => {
   const page = useRef<HTMLDivElement>(null);
   const required = useRef<HTMLDivElement>(null);
-  const fits = useElementWidth(required) <= useElementWidth(page);
-  const shown = fits && panel !== null;
+  const requiredWidth = useElementWidth(required);
+  const width = useElementWidth(page);
+  const measured = width > 0;
+  const fits = requiredWidth <= width;
+  const shown = measured && fits && panel !== null;
+  const [settled, setSettled] = useState<Settled | null>(null);
+  if (measured && settled?.shown !== shown) setSettled({ shown, animates: settled !== null });
 
   const scrollChat = ({ ctrlKey, currentTarget, deltaY, target }: WheelEvent) => {
     if (ctrlKey || !(target instanceof Element) || !currentTarget.contains(target)) return;
@@ -38,7 +48,7 @@ export const ChatLayout = ({ panel, panelDot, onScroll, children }: Props) => {
         <div ref={required} className="invisible absolute w-chat-with-panel" />
         {children(
           cn(
-            "transition-[padding] duration-200 ease-out motion-reduce:transition-none",
+            settled?.animates && "transition-[padding] duration-200 ease-out motion-reduce:transition-none",
             shown && "chat-beside-panel",
           ),
         )}
