@@ -8,6 +8,7 @@ import {
   mediaTypeOf,
   projectBase,
   referenceUrl,
+  sentImageReference,
 } from "@starlight/client";
 import { type FoundLink, linksIn, replaceRanges } from "@starlight/markdown";
 import { fetchBlob } from "#renderer/features/files/fetch-file.ts";
@@ -16,7 +17,6 @@ import { useStarlight } from "#renderer/lib/context.ts";
 import { isWithinImageLimit } from "#renderer/lib/image-limit.ts";
 import { mapConcurrently } from "#renderer/lib/map-concurrently.ts";
 import { useReadChatImage } from "./chat-image.ts";
-import { sentImageReference } from "./image-references.ts";
 import { referencedTextOf } from "./message-content.ts";
 
 const CONCURRENCY = 3;

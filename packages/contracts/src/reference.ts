@@ -83,6 +83,11 @@ export const imageReferenceUrl = (key: string) => `${IMAGE_URL}${key}`;
 
 export const imageReference = (label: string, key: string) => `[${label}](${imageReferenceUrl(key)})`;
 
+export const sentImageReference = (index: number) => imageReference(imageLabel(index), String(index + 1));
+
+export const imageAt = <Image>(images: ReadonlyArray<Image>, position: string | undefined) =>
+  images[Number(position) - 1];
+
 export const imageReferenceKeyOf = (url: string) =>
   url.startsWith(IMAGE_URL) ? url.slice(IMAGE_URL.length) : undefined;
 

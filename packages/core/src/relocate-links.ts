@@ -21,13 +21,13 @@ export const findPathIn = (projects: Projects["Service"], projectId: ProjectId) 
 export const relocateLinks = <E, R>(
   text: string,
   destination: LocatedDirectory,
-  find: (target: EntryTarget, url: string) => Effect.Effect<Option.Option<EntryRef>, E, R>,
+  find: (target: EntryTarget) => Effect.Effect<Option.Option<EntryRef>, E, R>,
 ) =>
   Effect.forEach(destinationsIn(text), (link) => {
     const target = entryTargetOf(link.url);
     return target
       ? Effect.map(
-          find(target, link.url),
+          find(target),
           Option.map((ref) => ({ ...link, url: urlFrom(destination, ref) })),
         )
       : Effect.succeedNone;

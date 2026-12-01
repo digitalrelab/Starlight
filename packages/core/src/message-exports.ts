@@ -4,6 +4,8 @@ import {
   entryKey,
   type EntryRef,
   type EntryTarget,
+  entryTargetOf,
+  imageAt,
   type ImportError,
   imagesIn,
   labelImageReferences,
@@ -14,7 +16,7 @@ import {
   type SourceId,
 } from "@starlight/contracts";
 import { embedsIn, markdownEmbed, markdownLink } from "@starlight/markdown-syntax";
-import { Context, Effect, Layer, Option } from "effect";
+import { Context, Effect, Equal, Layer, Option } from "effect";
 import { ChatImages } from "./chat-images.ts";
 import { Entries } from "./entries.ts";
 import { ChatStore, type CurrentActor } from "./ports.ts";
@@ -85,12 +87,13 @@ export class MessageExports extends Context.Service<
           });
 
           const relocate = (text: string) => {
-            const embeds = new Set(role === "assistant" ? embedsIn(text) : []);
+            const embeds =
+              role === "assistant" ? embedsIn(text).flatMap((url) => entryTargetOf(url) ?? []) : [];
             return relocateLinks(
               text,
               destination,
-              Effect.fnUntraced(function* (target, url) {
-                const media = embeds.has(url)
+              Effect.fnUntraced(function* (target) {
+                const media = embeds.some((embed) => Equal.equals(embed, target))
                   ? yield* findMedia(shownIn, target, directory.source)
                   : Option.none();
                 return Option.isSome(media)
@@ -104,7 +107,7 @@ export class MessageExports extends Context.Service<
             role === "assistant"
               ? labelImageReferences(text)
               : replaceImageReferences(text, (position, label) => {
-                  const url = imageUrls[Number(position) - 1];
+                  const url = imageAt(imageUrls, position);
                   return url === undefined ? label : markdownLink(label, url);
                 });
 
