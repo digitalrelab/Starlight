@@ -93,11 +93,6 @@ const worktreeOptionsKey = ["worktreeOptions"] as const;
 const gitSettingsKey = ["gitSettings"] as const;
 const pullRequestsKey = ["pullRequests"] as const;
 
-const refreshGitSettings = (queryClient: QueryClient) =>
-  Promise.all(
-    [gitSettingsKey, worktreeOptionsKey].map((queryKey) => queryClient.invalidateQueries({ queryKey })),
-  );
-
 const CHECKING_INTERVAL_MS = 30_000;
 
 const linksKey = ["links"] as const;
@@ -358,7 +353,7 @@ const createQueries = (client: StarlightClient) => ({
       queryKey: gitSettingsKey,
       queryFn: () => client.repositories.settings(),
       staleTime: 0,
-      refetchOnWindowFocus: "always",
+      refetchOnWindowFocus: true,
     }),
 
   cli: (cli: CliId) =>
@@ -436,6 +431,11 @@ const createQueries = (client: StarlightClient) => ({
       gcTime: Infinity,
     }),
 });
+
+const refreshGitSettings = (queryClient: QueryClient) =>
+  Promise.all(
+    [gitSettingsKey, worktreeOptionsKey].map((queryKey) => queryClient.invalidateQueries({ queryKey })),
+  );
 
 const cacheProject = (queryClient: QueryClient, queries: Queries, project: Project) => {
   queryClient.setQueryData(queries.project(project.id).queryKey, project);

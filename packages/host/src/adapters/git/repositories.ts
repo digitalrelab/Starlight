@@ -355,7 +355,7 @@ export const makeGitRepositories = Effect.fnUntraced(function* (
       const [, remote, branch] = REMOTE_BRANCH.exec(base) ?? [];
       if (remote === undefined || branch === undefined) return Effect.void;
       const fetch = [...FETCH, "--", remote, `+refs/heads/${branch}:${base}`];
-      return runWithoutFiles(repository, allowed, fetch, FETCH_LIMITS).pipe(
+      return run(repository, allowed, fetch, FETCH_LIMITS).pipe(
         Effect.catchTag("RepositoryFailed", ({ message }) =>
           Effect.andThen(
             Effect.logWarning(`Fetching ${base} failed: ${message}`),
