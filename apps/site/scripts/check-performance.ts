@@ -6,6 +6,8 @@ import { type Browser, chromium, type Request, type ViewportSize } from "playwri
 
 const MAX_SCRIPT_BYTES = 15 * 1024;
 const SETTLE_MS = 1000;
+const SCROLL_PAUSE_MS = 100;
+const HOST = "127.0.0.1";
 const VIEWPORTS: ReadonlyArray<ViewportSize> = [
   { width: 390, height: 844 },
   { width: 1440, height: 900 },
@@ -18,25 +20,30 @@ interface LayoutShift extends PerformanceEntry {
 
 const root = join(import.meta.dirname, "..");
 
-const scriptBytes = async (request: Request) => {
+const compressedSize = (content: string | Buffer) => gzipSync(content).length;
+
+const externalScriptSize = async (request: Request) => {
   const response = await request.response();
-  if (!response?.headers()["content-type"]?.includes("javascript")) return 0;
-  return gzipSync(await response.body()).length;
+  return response?.headers()["content-type"]?.includes("javascript")
+    ? compressedSize(await response.body())
+    : 0;
 };
 
-const inlineScripts = (scripts: ReadonlyArray<SVGElement | HTMLElement>) =>
-  scripts
-    .filter((script) => ["", "module", "text/javascript"].includes(script.getAttribute("type") ?? ""))
-    .map((script) => script.textContent);
+const readDocument = () => ({
+  hydrates: document.querySelector("astro-island") !== null,
+  inlineScripts: Array.from(document.scripts)
+    .filter(({ src, type }) => src === "" && ["", "module", "text/javascript"].includes(type))
+    .map(({ text }) => text),
+});
 
-const scrollThrough = async () => {
+const scrollThrough = async (pauseMs: number) => {
   for (let top = 0; top < document.documentElement.scrollHeight; top += innerHeight / 2) {
     scrollTo({ top, behavior: "instant" });
-    await new Promise((resolve) => setTimeout(resolve, 100));
+    await new Promise((resolve) => setTimeout(resolve, pauseMs));
   }
 };
 
-const readLayoutShift = () =>
+const readLayoutShift = (settleMs: number) =>
   new Promise<number>((resolve) => {
     let total = 0;
     new PerformanceObserver((list) => {
@@ -44,7 +51,7 @@ const readLayoutShift = () =>
         if (!hadRecentInput) total += value;
       }
     }).observe({ type: "layout-shift", buffered: true });
-    setTimeout(() => resolve(total), 100);
+    setTimeout(() => resolve(total), settleMs);
   });
 
 const measure = async (browser: Browser, url: string, viewport: ViewportSize) => {
@@ -52,44 +59,45 @@ const measure = async (browser: Browser, url: string, viewport: ViewportSize) =>
   const requests: Array<Request> = [];
   const record = (request: Request) => requests.push(request);
   page.on("request", record);
-  const response = await page.goto(url, { waitUntil: "load" });
+  const response = await page.goto(url);
   page.off("request", record);
-  if (!response?.ok()) throw new Error(`Couldn't open ${url} (HTTP ${response?.status()}).`);
+  if (!response?.ok()) throw new Error(`Couldn't open ${url}.`);
 
-  const external = await Promise.all(requests.map(scriptBytes));
-  const inline = await page.locator("script:not([src])").evaluateAll(inlineScripts);
-  const islands = await page.locator("astro-island").count();
+  const { hydrates, inlineScripts } = await page.evaluate(readDocument);
+  const sizes = [
+    ...(await Promise.all(requests.map(externalScriptSize))),
+    ...inlineScripts.map(compressedSize),
+  ];
   await page.waitForTimeout(SETTLE_MS);
-  await page.evaluate(scrollThrough);
-  await page.waitForTimeout(SETTLE_MS);
-  const layoutShift = await page.evaluate(readLayoutShift);
+  await page.evaluate(scrollThrough, SCROLL_PAUSE_MS);
+  const layoutShift = await page.evaluate(readLayoutShift, SETTLE_MS);
   await page.close();
 
-  const bytes = [...external, ...inline.map((script) => gzipSync(script).length)];
-  return { scripts: bytes.reduce((total, size) => total + size, 0), islands, layoutShift };
+  return { hydrates, layoutShift, scriptBytes: sizes.reduce((total, size) => total + size, 0) };
 };
 
 const files = globSync("**/*.html", { cwd: join(root, "dist") });
 if (files.length === 0) throw new Error("Build the site first.");
 
-const server = await preview({ root, logLevel: "error", server: { host: "127.0.0.1", port: 0 } });
+const server = await preview({ root, logLevel: "error", server: { host: HOST, port: 0 } });
 const browser = await chromium.launch();
 
 try {
-  for (const file of files.toSorted()) {
-    const path = `/${file.replace(/(^|\/)index\.html$/, "$1")}`;
+  for (const file of files) {
     for (const viewport of VIEWPORTS) {
-      const url = `http://127.0.0.1:${server.port}${path}`;
-      const { scripts, islands, layoutShift } = await measure(browser, url, viewport);
+      const url = `http://${HOST}:${server.port}/${file}`;
+      const { hydrates, layoutShift, scriptBytes } = await measure(browser, url, viewport);
       const problems = [
-        scripts > MAX_SCRIPT_BYTES && `JavaScript is over ${MAX_SCRIPT_BYTES} bytes`,
-        islands > 0 && "React runs in the browser",
+        scriptBytes > MAX_SCRIPT_BYTES && `JavaScript is over ${MAX_SCRIPT_BYTES} bytes`,
+        hydrates && "a component hydrates in the browser",
         layoutShift > 0 && "the layout shifts",
       ].filter((problem) => problem !== false);
-      const result = `${path} at ${viewport.width}px: ${scripts} bytes of JavaScript, ${layoutShift} layout shift`;
-      if (problems.length === 0) console.log(result);
-      else {
-        console.error(`${result}. Failed: ${problems.join(", ")}.`);
+
+      console.log(
+        `${file} at ${viewport.width}px: ${scriptBytes} bytes of JavaScript, ${layoutShift} layout shift`,
+      );
+      if (problems.length > 0) {
+        console.error(`Failed: ${problems.join(", ")}`);
         process.exitCode = 1;
       }
     }

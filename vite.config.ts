@@ -220,12 +220,12 @@ export default defineConfig({
       },
       ...featureBoundaries,
       {
-        files: ["apps/site/src/**"],
-        rules: forbid("@starlight/*", "!@starlight/ui", ...nonUi),
-      },
-      {
         files: ["apps/desktop/src/renderer/lib/**"],
         rules: restrict(rendererBoundary, higherLayers(...entryPoints, "features/")),
+      },
+      {
+        files: ["apps/site/src/**"],
+        rules: forbid("@starlight/*", "!@starlight/ui", ...nonUi),
       },
       {
         files: [
