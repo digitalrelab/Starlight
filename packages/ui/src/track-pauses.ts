@@ -12,7 +12,9 @@ export const trackPauses = (list: HTMLElement, onChange: (paused: PausedItem | n
   const { signal } = tracking;
   let hovering = new AbortController();
   let hovered: Element | null = null;
-  let pressed = false;
+  let dismissed = false;
+  let startX = 0;
+  let startY = 0;
   let paused: PausedItem | null = null;
   let timer: ReturnType<typeof setTimeout> | undefined;
 
@@ -29,6 +31,11 @@ export const trackPauses = (list: HTMLElement, onChange: (paused: PausedItem | n
     onChange(null);
   };
 
+  const dismiss = () => {
+    reset();
+    dismissed = true;
+  };
+
   const pause = () => {
     timer = undefined;
     const label = hovered?.getAttribute(ATTRIBUTE);
@@ -42,7 +49,7 @@ export const trackPauses = (list: HTMLElement, onChange: (paused: PausedItem | n
     if (element === hovered) return;
     reset();
     hovered = element;
-    pressed = false;
+    dismissed = false;
   };
 
   const leave = () => {
@@ -54,8 +61,8 @@ export const trackPauses = (list: HTMLElement, onChange: (paused: PausedItem | n
     hovering.abort();
     hovering = new AbortController();
     const options = { capture: true, signal: hovering.signal };
-    window.addEventListener("blur", reset, options);
-    window.addEventListener("keydown", ({ key }) => key === "Escape" && reset(), options);
+    window.addEventListener("blur", reset, { signal: hovering.signal });
+    window.addEventListener("keydown", ({ key }) => key === "Escape" && paused && dismiss(), options);
     window.addEventListener(
       "scroll",
       ({ target }) => target instanceof Node && target.contains(hovered) && reset(),
@@ -70,19 +77,14 @@ export const trackPauses = (list: HTMLElement, onChange: (paused: PausedItem | n
     ({ target }) => hover(target instanceof Element ? target.closest(`[${ATTRIBUTE}]`) : null),
     { signal },
   );
-  list.addEventListener(
-    "pointerdown",
-    () => {
-      reset();
-      pressed = true;
-    },
-    { signal },
-  );
+  list.addEventListener("pointerdown", dismiss, { signal });
   list.addEventListener(
     "pointermove",
-    ({ pointerType, buttons, movementX, movementY }) => {
-      if (!hovered || paused || pressed || buttons > 0 || pointerType === "touch") return;
-      if (timer !== undefined && Math.hypot(movementX, movementY) < JITTER_PX) return;
+    ({ pointerType, buttons, clientX, clientY }) => {
+      if (!hovered || paused || dismissed || buttons > 0 || pointerType === "touch") return;
+      if (timer !== undefined && Math.hypot(clientX - startX, clientY - startY) < JITTER_PX) return;
+      startX = clientX;
+      startY = clientY;
       clearTimeout(timer);
       timer = setTimeout(pause, PAUSE_MS);
     },
