@@ -23,6 +23,7 @@ export type {
   Comparison,
   ComparisonBase,
   Condition,
+  ContextSize,
   CreatableKind,
   Crumb,
   Departure,

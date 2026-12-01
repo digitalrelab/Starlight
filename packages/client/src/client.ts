@@ -318,6 +318,7 @@ export const createClient = (ports: PortSources) => {
       retrySetup: (chatId: string) => host((c) => c.RetrySetup({ chatId: chat(chatId) })),
       continueReply: (chatId: string) => host((c) => c.ContinueReply({ chatId: chat(chatId) })),
       continueFresh: (chatId: string) => host((c) => c.ContinueFresh({ chatId: chat(chatId) })),
+      compact: (chatId: string) => host((c) => c.CompactChat({ chatId: chat(chatId) })),
       findUnsaved: (chatIds: ReadonlyArray<string>) =>
         host((c) => c.FindUnsavedChats({ chatIds: chatIds.map(chat) })),
       remove: (chatIds: ReadonlyArray<string>, discard: ReadonlyArray<string>) =>

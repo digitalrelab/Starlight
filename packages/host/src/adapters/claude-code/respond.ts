@@ -1,6 +1,7 @@
 import type { SDKMessage } from "@anthropic-ai/claude-agent-sdk";
 import { SubagentId } from "@starlight/contracts";
 import {
+  type AgentSessionInput,
   type AgentTurnEvent,
   AgentTurnFailed,
   type AgentTurnInput,
@@ -81,6 +82,18 @@ const toStreamedEvent = ({
   return undefined;
 };
 
+const measuredEventsOf = ({
+  parent_tool_use_id: parentToolUseId,
+  message: { usage },
+}: Extract<SDKMessage, { readonly type: "assistant" }>): ReadonlyArray<AgentTurnEvent> => {
+  const tokens =
+    usage.input_tokens +
+    (usage.cache_read_input_tokens ?? 0) +
+    (usage.cache_creation_input_tokens ?? 0) +
+    usage.output_tokens;
+  return parentToolUseId === null && tokens > 0 ? [{ _tag: "ContextMeasured", tokens }] : [];
+};
+
 const toEvents = (
   message: SessionMessage,
   workspace: Option.Option<AgentWorkspace>,
@@ -94,13 +107,14 @@ const toEvents = (
     return event ? Stream.succeed(event) : Stream.empty;
   }
   if (message.type === "assistant") {
-    return Stream.fromIterable(
-      message.message.content.flatMap((block) =>
+    return Stream.fromIterable([
+      ...measuredEventsOf(message),
+      ...message.message.content.flatMap((block) =>
         block.type === "tool_use" && !STEPLESS_TOOLS.includes(block.name)
           ? [startedEventOf(block, message.agent_id, workspace)]
           : [],
       ),
-    );
+    ]);
   }
   if (message.type === "user") {
     const { content } = message.message;
@@ -118,22 +132,31 @@ const toEvents = (
   return Stream.fail(turnFailureOf(message));
 };
 
-export const respond =
-  (pool: Pool) =>
-  ({
-    prompt,
-    session,
-    model,
-    toolkit,
-    workspace,
-    nextSteer,
-  }: AgentTurnInput): Stream.Stream<AgentTurnEvent, AgentTurnFailed> =>
+const converse = (
+  pool: Pool,
+  { session, workspace }: AgentSessionInput,
+  start: (claude: Session) => Stream.Stream<SessionMessage, AgentTurnFailed>,
+): Stream.Stream<AgentTurnEvent, AgentTurnFailed> =>
+  Stream.unwrap(
+    Effect.gen(function* () {
+      const claude = yield* Effect.tryPromise({
+        try: () => pool.acquire(Option.getOrUndefined(session), workspace),
+        catch: AgentTurnFailed.from,
+      });
+      return start(claude).pipe(
+        Stream.flatMap((message) => toEvents(message, workspace, claude.takeEdits)),
+        Stream.onExit((exit) =>
+          Effect.sync(() => (Exit.isSuccess(exit) ? pool.park(claude) : pool.stop(claude))),
+        ),
+      );
+    }),
+  );
+
+export const respond = (pool: Pool) => (input: AgentTurnInput) =>
+  converse(pool, input, (claude) =>
     Stream.unwrap(
       Effect.gen(function* () {
-        const claude = yield* Effect.tryPromise({
-          try: () => pool.acquire(Option.getOrUndefined(session), workspace),
-          catch: AgentTurnFailed.from,
-        });
+        const { prompt, model, toolkit, workspace, nextSteer } = input;
         const replying = yield* Deferred.make<void>();
         yield* Deferred.await(replying).pipe(
           Effect.andThen(Effect.forever(Effect.map(nextSteer, claude.steer))),
@@ -142,12 +165,15 @@ export const respond =
         return Stream.fromAsyncIterable(
           claude.turn(prompt, model, toolkit, workspace),
           AgentTurnFailed.from,
-        ).pipe(
-          Stream.tap(() => Deferred.succeed(replying, undefined)),
-          Stream.flatMap((message) => toEvents(message, workspace, claude.takeEdits)),
-          Stream.onExit((exit) =>
-            Effect.sync(() => (Exit.isSuccess(exit) ? pool.park(claude) : pool.stop(claude))),
-          ),
-        );
+        ).pipe(Stream.tap(() => Deferred.succeed(replying, undefined)));
       }),
-    );
+    ),
+  );
+
+export const compact = (pool: Pool) => (input: AgentSessionInput) =>
+  converse(pool, input, (claude) =>
+    Stream.fromAsyncIterable(
+      claude.compact(input.model, input.toolkit, input.workspace),
+      AgentTurnFailed.from,
+    ),
+  );

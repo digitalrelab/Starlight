@@ -701,4 +701,8 @@ export const migrations = Migrator.fromRecord({
     const sql = yield* SqlClient.SqlClient;
     yield* sql`ALTER TABLE worktree_pull_requests ADD COLUMN merge_base TEXT`;
   }),
+  "0050_chat_context": Effect.gen(function* () {
+    const sql = yield* SqlClient.SqlClient;
+    yield* sql`ALTER TABLE chats ADD COLUMN context TEXT`;
+  }),
 });

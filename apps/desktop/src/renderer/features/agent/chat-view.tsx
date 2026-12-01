@@ -15,7 +15,7 @@ import { ChangesViewer } from "./changes/changes-viewer.tsx";
 import { ChatLayout } from "./chat-layout.tsx";
 import { useMarkRead } from "./chat-status.ts";
 import { ChatTitle } from "./chat-title.tsx";
-import { ChatTray } from "./chat-tray.tsx";
+import { type ChatOffer, ChatTray } from "./chat-tray.tsx";
 import { ChatViewer } from "./chat-viewer.tsx";
 import type { ComposerHandle } from "./composer.tsx";
 import { EditsViewer } from "./edits-viewer.tsx";
@@ -24,6 +24,7 @@ import { PageViewer } from "./pages/page-viewer.tsx";
 import { PendingApprovals } from "./pending-approvals.ts";
 import { Transcript, type TranscriptHandle } from "./transcript.tsx";
 import { useChatPanel } from "./use-chat-panel.tsx";
+import { useCompactOffer } from "./use-compact-offer.ts";
 
 interface Props {
   readonly chatId: string;
@@ -47,7 +48,11 @@ export const ChatView = ({ chatId, item }: Props) => {
   const fullAt = detail.draft === null ? (findContextFull(detail.messages)?.id ?? null) : null;
   const canContinue = detail.draft === null && detail.chat.workingProjectId !== null;
   const interruptedAt = canContinue ? (findInterrupted(detail.messages)?.id ?? null) : null;
-  const freshOffer = fullAt === dismissedAt ? null : fullAt;
+  const offersFresh = fullAt !== null && fullAt !== dismissedAt;
+  const compaction = useCompactOffer(chatId, detail.context);
+  const offersCompact =
+    compaction.isDue && detail.draft === null && fullAt === null && interruptedAt === null;
+  const offer: ChatOffer | null = offersFresh ? "fresh" : offersCompact ? "compact" : null;
 
   const navigate = useNavigate();
   const openLink = (opened: ChatItem) => ({
@@ -78,7 +83,7 @@ export const ChatView = ({ chatId, item }: Props) => {
                 draft={detail.draft}
                 queue={detail.queue}
                 fullAt={fullAt}
-                offersFresh={freshOffer !== null}
+                offersFresh={offersFresh}
                 interruptedAt={interruptedAt}
                 insetClassName={insetClassName}
                 footer={
@@ -95,12 +100,13 @@ export const ChatView = ({ chatId, item }: Props) => {
                           chatId={chatId}
                           approvals={detail.approvals}
                           processes={detail.processes}
-                          freshOffer={freshOffer}
-                          onDismissFresh={() => setDismissedAt(fullAt)}
+                          offer={offer}
+                          onDismissOffer={offersFresh ? () => setDismissedAt(fullAt) : compaction.dismiss}
                         />
                       }
                       onStop={detail.draft === null ? undefined : () => stop.mutate(chatId)}
                       onSubmit={(prompt, model, steer) => {
+                        if (offersCompact) compaction.dismiss();
                         transcript.current?.scrollToEnd();
                         return send.mutateAsync({ chatId, prompt, model, steer });
                       }}

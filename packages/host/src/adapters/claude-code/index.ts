@@ -9,7 +9,7 @@ import { makeGenerate } from "./generate.ts";
 import { makeModels } from "./models.ts";
 import { makePool } from "./pool.ts";
 import { removeSession } from "./remove-session.ts";
-import { respond } from "./respond.ts";
+import { compact, respond } from "./respond.ts";
 import { openSession } from "./session.ts";
 import { makeUsage } from "./usage.ts";
 
@@ -76,5 +76,6 @@ export const makeClaudeCodeDriver = (workingDirectory: string): AgentProviderDri
     canLimitReplies: true,
     generate: makeGenerate(requireExecutable, workingDirectory),
     respond: respond(pool),
+    compact: compact(pool),
   };
 };
