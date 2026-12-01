@@ -1,3 +1,4 @@
+import { stripVTControlCharacters } from "node:util";
 import { type AgentProviderStatus, type AgentUsage, SubagentId } from "@starlight/contracts";
 import type { AgentWorkspace } from "@starlight/core";
 import { Effect, Option } from "effect";
@@ -11,6 +12,9 @@ export const isCoding = (workspace: Option.Option<AgentWorkspace>) =>
 
 export const startedBy = (id: string | undefined) =>
   id === undefined ? {} : { startedBy: SubagentId.make(id) };
+
+export const toolErrorOf = (texts: ReadonlyArray<string>) =>
+  stripVTControlCharacters(texts.join("\n")).trim();
 
 const EFFORT_LABELS: Readonly<Record<string, string>> = { xhigh: "Extra High" };
 

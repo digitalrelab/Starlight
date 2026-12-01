@@ -118,6 +118,7 @@ import { type EndedProcess, Processes } from "./processes.ts";
 import { Projects } from "./projects.ts";
 import { makeRewoundPeriods } from "./rewound-periods.ts";
 import { type StepEnding, StepEndings } from "./step-endings.ts";
+import { stepErrorOf } from "./step-error.ts";
 import { makeTurnClock, type TurnClock } from "./turn-clock.ts";
 import { type TrackStep, Worktrees } from "./worktrees.ts";
 
@@ -211,6 +212,14 @@ const toolStarted = (step: StartedStep, title: StepTitle, action: AgentActionKin
   action,
 });
 
+interface ReplyContext {
+  readonly toolkit: AgentToolkit;
+  readonly endings: ReadonlyMap<string, StepEnding>;
+  readonly titleOf: (action: AgentAction) => Effect.Effect<StepTitle>;
+  readonly keepEdits: (edits: ReadonlyArray<FileEdit>) => Effect.Effect<ReadonlyArray<EditedFile>>;
+  readonly hideSecrets: (text: string) => string;
+}
+
 const changeOf = (
   event: Exclude<
     AgentTurnEvent,
@@ -224,10 +233,7 @@ const changeOf = (
     }
   >,
   now: number,
-  toolkit: AgentToolkit,
-  endings: ReadonlyMap<string, StepEnding>,
-  titleOf: (action: AgentAction) => Effect.Effect<StepTitle>,
-  keepEdits: (edits: ReadonlyArray<FileEdit>) => Effect.Effect<ReadonlyArray<EditedFile>>,
+  { toolkit, endings, titleOf, keepEdits, hideSecrets }: ReplyContext,
 ): Effect.Effect<DraftChange | null> => {
   switch (event._tag) {
     case "ActionStarted":
@@ -250,9 +256,14 @@ const changeOf = (
         title: webLookupTitle(event.lookup),
       });
     case "ToolFinished": {
-      const { edits, failed, ...rest } = event;
+      const { edits, failed, error, ...rest } = event;
       const status = failed ? (endings.get(event.id) ?? "failed") : "done";
-      const finished = { ...rest, at: now, status } as const;
+      const finished = {
+        ...rest,
+        at: now,
+        status,
+        ...(status === "failed" && error ? { error: stepErrorOf(error, hideSecrets) } : {}),
+      } as const;
       return edits.length === 0
         ? Effect.succeed(finished)
         : Effect.map(keepEdits(edits), (kept) => ({ ...finished, edits: kept }));
@@ -801,6 +812,13 @@ export class Chats extends Context.Service<
             }),
             isReplyPending: (chatId) => drafts.has(chatId) || unsaved.has(chatId),
           });
+          const replyContext: ReplyContext = {
+            toolkit,
+            endings,
+            titleOf,
+            keepEdits,
+            hideSecrets: (text) => processes.hideSecrets(id, text),
+          };
           const prompt = yield* contentOf(id, messages);
           const nextSteer = Effect.flatMap(Queue.take(steers), (message) =>
             Effect.map(contentOf(id, [message]), (content) => ({ id: message.id, content })),
@@ -837,7 +855,7 @@ export class Chats extends Context.Service<
                     yield* receive(id, event.id);
                   } else {
                     if (event._tag === "Compaction" && event.status === "done") newContext = null;
-                    const change = yield* changeOf(event, now, toolkit, endings, titleOf, keepEdits);
+                    const change = yield* changeOf(event, now, replyContext);
                     if (change) appendChange(changes, change);
                   }
                 }

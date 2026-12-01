@@ -124,6 +124,7 @@ export class Processes extends Context.Service<
       page: ProcessPage,
       forUser: boolean,
     ) => Effect.Effect<CommandResult, Error>;
+    readonly hideSecrets: (chatId: ChatId, text: string) => string;
     readonly overview: (chatId: ChatId) => ReadonlyArray<AgentProcess>;
     readonly hasRunning: (chatId: ChatId) => boolean;
     readonly countRunning: (kind: ProcessKind) => number;
@@ -317,6 +318,7 @@ export class Processes extends Context.Service<
             stderr: hideSecretsIn(chatId, stderr),
           };
         }),
+        hideSecrets: (chatId, text) => hideSecretsIn(chatId, { text, startCut: false, endCut: false }).text,
         overview: (chatId) =>
           inChat(chatId).map((process) => ({
             ...process.details,

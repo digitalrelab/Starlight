@@ -1,6 +1,6 @@
 import type { CommandOutput } from "./ports.ts";
 
-const HIDDEN = "[hidden]";
+export const HIDDEN = "[hidden]";
 
 const wholeSpansOf = (text: string, secret: string) => {
   const spans: Array<readonly [start: number, end: number]> = [];
