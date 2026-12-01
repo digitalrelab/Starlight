@@ -2,6 +2,8 @@ import { imageLabel, imageReference, replaceImageReferences } from "@starlight/c
 
 export const REMOVED_IMAGE = "Removed image";
 
+export const sentImageReference = (index: number) => imageReference(imageLabel(index), String(index + 1));
+
 export const referencesTo = (added: ReadonlyArray<string>, ids: ReadonlyArray<string>) =>
   added
     .filter((id) => ids.includes(id))
@@ -18,7 +20,7 @@ export const toSentText = (text: string, ids: ReadonlyArray<string>) => {
   if (replaceImageReferences(text, () => null).trim() === "") return "";
   return replaceImageReferences(text, (id) => {
     const index = ids.indexOf(id);
-    return index < 0 ? REMOVED_IMAGE : imageReference(imageLabel(index), String(index + 1));
+    return index < 0 ? REMOVED_IMAGE : sentImageReference(index);
   }).trim();
 };
 

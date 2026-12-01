@@ -27,9 +27,12 @@ import { RetrySetupButton } from "#renderer/features/worktrees/retry-setup-butto
 import { keepMounted } from "#renderer/lib/keep-mounted.ts";
 import { ContinueFreshButton } from "./continue-fresh-button.tsx";
 import { ContinueReplyButton } from "./continue-reply-button.tsx";
+import { CopyMessageButton } from "./copy-message-button.tsx";
 import { EditedFiles } from "./edited-files.tsx";
 import { generatedImages } from "./generated-image.tsx";
 import { mediaEmbeds } from "./media-embed.tsx";
+import { MessageActions } from "./message-actions.tsx";
+import { hasContent } from "./message-content.ts";
 import { Message } from "./message.tsx";
 import { pageCards } from "./pages/page-card.tsx";
 import { ProcessEnded } from "./processes/process-ended.tsx";
@@ -108,10 +111,15 @@ const Row = memo(
           pending={pending}
           queued={queued}
           actions={
-            steering || steered ? (
-              <SteerStatus received={steered} />
-            ) : queued ? (
+            queued && !steering ? (
               <QueuedMessageActions chatId={chatId} message={message} onEdit={onEdit} />
+            ) : pending || hasContent(message.parts) ? (
+              <div className="relative flex">
+                {steering || steered ? <SteerStatus received={steered} /> : null}
+                <MessageActions>
+                  {queued || pending ? null : <CopyMessageButton chatId={chatId} message={message} />}
+                </MessageActions>
+              </div>
             ) : null
           }
           images={sent.images.length > 0 ? <SentImages {...sent} /> : null}

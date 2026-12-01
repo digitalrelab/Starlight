@@ -6,3 +6,5 @@ export const fetchFile = async ({ token }: FileSource, init?: RequestInit) => {
   if (!response.ok) throw new Error(response.statusText);
   return response;
 };
+
+export const fetchBlob = async (source: FileSource) => (await fetchFile(source)).blob();

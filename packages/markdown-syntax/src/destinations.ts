@@ -1,7 +1,7 @@
 import type { SyntaxNode } from "@lezer/common";
 import { parser } from "#dialect.ts";
 import { linkPartsOf } from "#links.ts";
-import { unescape } from "#text.ts";
+import { replaceRanges, unescape } from "#text.ts";
 
 const SUFFIX = /(?<=(?:^|[^\\])(?:\\\\)*)\\?[?#].*$/s;
 
@@ -40,12 +40,8 @@ export const destinationsIn = (text: string): ReadonlyArray<Destination> => {
   return destinations;
 };
 
-export const replaceDestinations = (text: string, replacements: ReadonlyArray<Destination>) => {
-  let replaced = "";
-  let end = 0;
-  for (const { from, to, url } of replacements) {
-    replaced += text.slice(end, from) + url;
-    end = to;
-  }
-  return replaced + text.slice(end);
-};
+export const replaceDestinations = (text: string, replacements: ReadonlyArray<Destination>) =>
+  replaceRanges(
+    text,
+    replacements.map(({ from, to, url }) => ({ from, to, text: url })),
+  );
