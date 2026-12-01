@@ -30,8 +30,11 @@ export const useDeleteFromHere = (detail: ChatDetail, onDelete: () => void) => {
     setOpen(true);
   };
 
-  const count = useHeld(message ? countMessagesFrom(detail, message.id) : 0, !open);
-  const stopping = useHeld(message && stoppingNames(detail.processes, message.createdAt), !open);
+  const count = useHeld(open && message ? countMessagesFrom(detail, message.id) : 0, !open);
+  const stopping = useHeld(
+    open && message ? stoppingNames(detail.processes, message.createdAt) : null,
+    !open,
+  );
   const outcome =
     stopping === null
       ? "Files and everything else stay."
