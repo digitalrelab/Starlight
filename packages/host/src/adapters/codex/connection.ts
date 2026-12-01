@@ -1,11 +1,9 @@
 import { Effect, Option } from "effect";
 import { findCommand } from "#adapters/executable.ts";
-import { isNewer } from "#adapters/version.ts";
+import { requireVersion } from "#adapters/version.ts";
 import { type AppServer, startAppServer } from "./app-server.ts";
 
 const OLDEST_VERSION = "0.155.0";
-
-const OUTDATED = "Codex is out of date. Update it, then try again.";
 
 const DISABLED_FEATURES = [
   "apps",
@@ -53,7 +51,7 @@ export const perConnection = <A>(load: (connection: Connection) => Promise<A>) =
 
 const handshake = async (server: AppServer, workingDirectory: string): Promise<Connection> => {
   const { version, home } = await server.initialize();
-  if (isNewer(OLDEST_VERSION, version)) throw new Error(OUTDATED);
+  requireVersion("Codex", version, OLDEST_VERSION);
   const { config } = await server.request("config/read", { cwd: workingDirectory });
   return {
     server,

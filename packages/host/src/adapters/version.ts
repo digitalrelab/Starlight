@@ -12,3 +12,7 @@ export const isNewer = (version: string, than: string) => {
   }
   return false;
 };
+
+export const requireVersion = (name: string, version: string, oldest: string) => {
+  if (isNewer(oldest, version)) throw new Error(`${name} is out of date. Update it, then try again.`);
+};

@@ -21,6 +21,7 @@ import {
   AgentTurnFailed,
   type AgentWorkspace,
   continuationOf,
+  subagentInstructionsFor,
 } from "@starlight/core";
 import { Effect, Option } from "effect";
 import { isCoding } from "#adapters/agent.ts";
@@ -30,7 +31,7 @@ import { openCommandPolicy } from "./command-policy.ts";
 import { makePendingEdits } from "./edits.ts";
 import { isEffort } from "./models.ts";
 import { CAUSE_SEPARATOR, failureOf, hasOverflowed, STOPPED, turnFailed } from "./result.ts";
-import { refusalOf, startedBy } from "./subagents.ts";
+import { briefingHook, refusalOf, startedBy, SUBAGENT_INSTRUCTIONS, SUBAGENT_LIMITS } from "./subagents.ts";
 import { ALLOWED_TOOLS, isStarlightTool, makeToolServer } from "./tools.ts";
 
 const INTERRUPT_TIMEOUT_MS = 2000;
@@ -86,9 +87,9 @@ export const setupKey = Option.match({
 
 const systemPromptFor = (
   workspace: Option.Option<AgentWorkspace>,
-  commandInstructions: ReadonlyArray<string>,
+  extraInstructions: ReadonlyArray<string>,
 ): NonNullable<Options["systemPrompt"]> => {
-  const instructions = [agentInstructionsFor(workspace), ...commandInstructions].join("\n\n");
+  const instructions = [agentInstructionsFor(workspace), ...extraInstructions].join("\n\n");
   return isCoding(workspace)
     ? { type: "preset", preset: "claude_code", append: instructions, snapshot: false }
     : { type: "custom", prompt: instructions, snapshot: false };
@@ -130,6 +131,7 @@ export const openSession = async (
   const tools = makeToolServer();
 
   const commandPolicy = Option.isSome(initial) ? await openCommandPolicy(initial.value) : undefined;
+  const commandInstructions = commandPolicy?.instructions ?? [];
 
   const review: HookCallback = async (event) => {
     if (event.hook_event_name !== "PreToolUse" || event.tool_name === "Read") return {};
@@ -165,13 +167,17 @@ export const openSession = async (
       allowedTools: [...ALLOWED_TOOLS, ...SEARCH_TOOLS],
       permissionMode: "dontAsk" as const,
     }),
-    onSome: ({ directory, folders }) => ({
-      cwd: directory,
-      additionalDirectories: [...folders],
+    onSome: (opened) => ({
+      cwd: opened.directory,
+      additionalDirectories: [...opened.folders],
       tools: [...WORKSPACE_TOOLS, ...SEARCH_TOOLS],
       permissionMode: "default" as const,
       canUseTool,
-      hooks: { PreToolUse: [{ hooks: [review] }], PostToolUse: [pendingEdits.hook] },
+      hooks: {
+        PreToolUse: [{ hooks: [review], onFailure: "block" as const }],
+        PostToolUse: [pendingEdits.hook],
+        SubagentStart: [briefingHook([subagentInstructionsFor(opened), ...commandInstructions])],
+      },
       ...commandPolicy?.options,
     }),
   });
@@ -183,7 +189,7 @@ export const openSession = async (
       spawnClaudeCodeProcess: ({ command, args, cwd, env, signal }) => {
         const spawned = spawn(command, args, {
           cwd,
-          env: { ...env, ...NO_BACKGROUND_TASKS },
+          env: { ...env, ...NO_BACKGROUND_TASKS, ...SUBAGENT_LIMITS },
           signal,
           stdio: ["pipe", "pipe", "ignore"],
         });
@@ -194,7 +200,10 @@ export const openSession = async (
       },
       pathToClaudeCodeExecutable: executable,
       ...permissions,
-      systemPrompt: systemPromptFor(initial, commandPolicy?.instructions ?? []),
+      systemPrompt: systemPromptFor(initial, [
+        ...commandInstructions,
+        ...(Option.isSome(initial) ? [SUBAGENT_INSTRUCTIONS] : []),
+      ]),
       settingSources: [],
       strictMcpConfig: true,
       settings: {
