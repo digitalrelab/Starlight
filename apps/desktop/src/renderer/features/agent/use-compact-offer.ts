@@ -26,11 +26,12 @@ export const useCompactOffer = (chatId: string, context: ContextSize | null) => 
   const returnedAt = useReturnedAt();
   const dismissal = lastDismissal(chatId);
   const dismissedAt = useStore(dismissal);
+  const isDue =
+    context !== null &&
+    context.tokens >= MIN_TOKENS &&
+    returnedAt - Math.max(context.measuredAt, dismissedAt) >= LONG_BREAK_MS;
   return {
-    isDue:
-      context !== null &&
-      context.tokens >= MIN_TOKENS &&
-      returnedAt - Math.max(context.measuredAt, dismissedAt) >= LONG_BREAK_MS,
+    offer: isDue ? ({ kind: "compact", contextTokens: context.tokens } as const) : null,
     dismiss: () => dismissal.set(Date.now()),
   };
 };

@@ -67,9 +67,8 @@ export const ChatView = ({ chatId }: Props) => {
   const interruptedAt = canContinue ? (findInterrupted(detail.messages)?.id ?? null) : null;
   const offersFresh = fullAt !== null && fullAt !== dismissedAt;
   const compaction = useCompactOffer(chatId, detail.context);
-  const offersCompact =
-    compaction.isDue && !edited && detail.draft === null && fullAt === null && interruptedAt === null;
-  const offer: ChatOffer | null = offersFresh ? "fresh" : offersCompact ? "compact" : null;
+  const canCompact = !edited && detail.draft === null && fullAt === null && interruptedAt === null;
+  const offer: ChatOffer | null = offersFresh ? { kind: "fresh" } : canCompact ? compaction.offer : null;
 
   const item = useOpenedItem();
   const open = useOpenItem();
@@ -132,7 +131,7 @@ export const ChatView = ({ chatId }: Props) => {
                           prefersSteer={detail.approvals.length > 0}
                           onStop={detail.draft === null ? undefined : () => stop.mutate(chatId)}
                           onSubmit={(prompt, model, steer) => {
-                            if (offersCompact) compaction.dismiss();
+                            if (offer?.kind === "compact") compaction.dismiss();
                             transcript.current?.scrollToEnd();
                             return send.mutateAsync({ chatId, prompt, model, steer });
                           }}

@@ -1,5 +1,6 @@
 import type { AgentProcess, Approval } from "@starlight/client";
 import { useState } from "react";
+import { formatShortNumber } from "#renderer/lib/format.ts";
 import { ApprovalCard } from "./approvals/approval-card.tsx";
 import { CompactButton } from "./compact-button.tsx";
 import { ComposerTray } from "./composer-tray.tsx";
@@ -8,7 +9,9 @@ import { isLive, newestTasks } from "./processes/chat-processes.ts";
 import { TaskList } from "./processes/task-list.tsx";
 import { TrayOffer } from "./tray-offer.tsx";
 
-export type ChatOffer = "compact" | "fresh";
+export type ChatOffer =
+  | { readonly kind: "compact"; readonly contextTokens: number }
+  | { readonly kind: "fresh" };
 
 interface Content {
   readonly approvals: ReadonlyArray<Approval>;
@@ -38,17 +41,21 @@ export const ChatTray = ({ chatId, approvals, processes, offer, onDismissOffer }
   return (
     <ComposerTray
       open={open}
-      contentKey={approval?.id ?? shownOffer ?? (showsTasks ? "tasks" : null)}
+      contentKey={approval?.id ?? shownOffer?.kind ?? (showsTasks ? "tasks" : null)}
       onClosed={() => setShown(EMPTY)}
     >
       {approval ? <ApprovalCard chatId={chatId} approval={approval} others={others.length} /> : null}
-      {shownOffer === "fresh" ? (
+      {shownOffer?.kind === "fresh" ? (
         <TrayOffer title="Continue with fresh context?" onDismiss={onDismissOffer}>
           <ContinueFreshButton chatId={chatId}>Continue</ContinueFreshButton>
         </TrayOffer>
       ) : null}
-      {shownOffer === "compact" ? (
-        <TrayOffer title="Compact to save usage?" onDismiss={onDismissOffer}>
+      {shownOffer?.kind === "compact" ? (
+        <TrayOffer
+          title="Compact to save usage?"
+          detail={`${formatShortNumber(shownOffer.contextTokens)} tokens in context`}
+          onDismiss={onDismissOffer}
+        >
           <CompactButton chatId={chatId} />
         </TrayOffer>
       ) : null}
