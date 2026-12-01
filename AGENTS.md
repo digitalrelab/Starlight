@@ -51,7 +51,7 @@ Body follows this structure, in lean language, nothing more:
 
 # Project
 
-- Check command: `bun run check`.
+- Check each app a change affects: `bun run check:<app>`.
 - App releases ignore commits that change only `apps/site`. Changes the site needs elsewhere go in a separate, non-breaking `build`, `ci`, `chore` or `refactor` PR.
 - Define each platform-specific name or behavior once, behind a platform-neutral name.
 - During a `ResizeObserver` delivery, synchronously resize only observed elements nested deeper than its shallowest target; others raise `ResizeObserver loop` errors.

@@ -1,12 +1,22 @@
-name: Check
+name: Check site
 
 on:
   pull_request:
+    paths: &site
+      - apps/site/**
+      - tooling/**
+      - .github/actions/setup/**
+      - .github/workflows/check-site.yml
+      - .npmrc
+      - bun.lock
+      - package.json
+      - vite.config.ts
   push:
     branches: [main]
+    paths: *site
 
 concurrency:
-  group: check-${{ github.ref }}
+  group: check-site-${{ github.ref }}
   cancel-in-progress: true
 
 permissions:
@@ -16,19 +26,6 @@ env:
   ASTRO_TELEMETRY_DISABLED: 1
 
 jobs:
-  check:
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v7
-
-      - uses: ./.github/actions/setup
-        with:
-          install-args: --ignore-scripts
-        env:
-          HUGEICONS_LICENSE_KEY: ${{ secrets.HUGEICONS_LICENSE_KEY }}
-
-      - run: bun run check
-
   site:
     runs-on: ubuntu-latest
     steps:
@@ -36,9 +33,12 @@ jobs:
 
       - uses: ./.github/actions/setup
         with:
+          app: site
           install-args: --ignore-scripts
         env:
           HUGEICONS_LICENSE_KEY: ${{ secrets.HUGEICONS_LICENSE_KEY }}
+
+      - run: bun run check:site
 
       - run: bun run --cwd apps/site build
 

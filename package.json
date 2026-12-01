@@ -78,7 +78,8 @@
     "dev": "bun run --cwd apps/desktop dev",
     "dev:stop": "bun run --cwd apps/desktop dev:stop",
     "dev:site": "bun run --cwd apps/site dev",
-    "check": "vp check && bun run --cwd apps/site check",
+    "check:desktop": "vp fmt --check '!apps/site' && vp lint --ignore-pattern 'apps/site/**'",
+    "check:site": "vp check apps/site && bun run --cwd apps/site check",
     "build": "bun run --cwd apps/desktop build",
     "package": "bun run --cwd apps/desktop package"
   },
