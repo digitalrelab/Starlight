@@ -80,21 +80,38 @@ export const makePool = (
     return session;
   };
 
+  const resumeSession = async (id: string, workspace: Option.Option<AgentWorkspace>, signal: AbortSignal) => {
+    await abandoned.get(id);
+    await ensureStopped(id);
+    const session = unpark(id);
+    if (session?.setup === setupKey(workspace)) return session;
+    if (session) await stop(session);
+    signal.throwIfAborted();
+    return open(id, workspace);
+  };
+
+  const startSession = (workspace: Option.Option<AgentWorkspace>) => {
+    if (Option.isSome(workspace)) return open(undefined, workspace);
+    const session = takeSpare()?.catch(() => open(undefined, workspace)) ?? open(undefined, workspace);
+    void prepare().catch(() => {});
+    return session;
+  };
+
+  const abandon = (id: string | undefined, acquiring: Promise<Session>) => {
+    const settled = acquiring.then(stopInBackground, () => {});
+    if (id === undefined) return;
+    abandoned.set(id, settled);
+    void settled.then(() => {
+      if (abandoned.get(id) === settled) abandoned.delete(id);
+    });
+  };
+
   return {
     prepare,
-    acquire: async (resume: string | undefined, workspace: Option.Option<AgentWorkspace>) => {
-      if (resume !== undefined) {
-        await abandoned.get(resume);
-        await ensureStopped(resume);
-        const session = unpark(resume);
-        if (session?.setup === setupKey(workspace)) return session;
-        if (session) await stop(session);
-        return open(resume, workspace);
-      }
-      if (Option.isSome(workspace)) return open(undefined, workspace);
-      const session = takeSpare()?.catch(() => open(undefined, workspace)) ?? open(undefined, workspace);
-      void prepare().catch(() => {});
-      return session;
+    acquire: (id: string | undefined, workspace: Option.Option<AgentWorkspace>, signal: AbortSignal) => {
+      const acquiring = id === undefined ? startSession(workspace) : resumeSession(id, workspace, signal);
+      signal.addEventListener("abort", () => abandon(id, acquiring));
+      return acquiring;
     },
     park: (session: Session) => {
       const id = session.id;
@@ -108,14 +125,6 @@ export const makePool = (
       if (parked.size > MAX_PARKED && oldest !== undefined) retire(oldest);
     },
     stop: stopInBackground,
-    abandon: (id: string | undefined, acquiring: Promise<Session>) => {
-      const settled = acquiring.then(stopInBackground, () => {});
-      if (id === undefined) return;
-      abandoned.set(id, settled);
-      void settled.then(() => {
-        if (abandoned.get(id) === settled) abandoned.delete(id);
-      });
-    },
     release: async (id: string) => {
       await abandoned.get(id);
       await stopParked(id);
