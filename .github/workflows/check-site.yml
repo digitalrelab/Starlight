@@ -42,6 +42,6 @@ jobs:
 
       - run: bun run --cwd apps/site build
 
-      - run: bun run --cwd apps/site install:browser --with-deps
+      - run: bun run --cwd apps/site install:browser
 
       - run: bun run --cwd apps/site check:performance
