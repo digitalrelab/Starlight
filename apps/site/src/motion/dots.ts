@@ -1,8 +1,9 @@
 import fragmentSource from "#motion/dots.frag?raw";
 import vertexSource from "#motion/dots.vert?raw";
 import { runStage } from "#motion/stage.ts";
+import { drawWords } from "#motion/words.ts";
 
-const SCENES = { hero: 0, team: 1, poster: 2 };
+const SCENES = { hero: 0, team: 1, poster: 2, words: 3 };
 const NEVER = 100;
 
 type Scene = keyof typeof SCENES;
@@ -47,6 +48,7 @@ const channels = (hex: string) =>
 
 const spacingFor = (scene: Scene, width: number) => {
   if (scene === "team") return width > 700 ? 9 : 7;
+  if (scene === "words") return Math.min(Math.max(width / 260, 2.5), 12);
   return Math.min(Math.max(width / 120, 8), 15);
 };
 
@@ -59,6 +61,26 @@ const readControls = (form: HTMLFormElement | null | undefined) => {
     angle: (Number(data.get("angle")) * Math.PI) / 180,
     light: Number(data.get("light")) / 10,
     ink: typeof ink === "string" ? ink : "#000000",
+  };
+};
+
+const createPhrases = (
+  gl: WebGL2RenderingContext,
+  canvas: HTMLCanvasElement,
+  countLocation: WebGLUniformLocation | null,
+) => {
+  const phrases = canvas.dataset["phrases"]?.split("|");
+  if (!phrases) return () => {};
+  let drawn = "";
+  gl.bindTexture(gl.TEXTURE_2D, gl.createTexture());
+  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.NEAREST);
+  gl.uniform1i(countLocation, phrases.length);
+  return (width: number, columns: number, rows: number) => {
+    const key = [width, columns, rows].join();
+    if (key === drawn) return;
+    drawn = key;
+    const image = drawWords(phrases, getComputedStyle(canvas).fontFamily, width, columns, rows);
+    gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, image);
   };
 };
 
@@ -87,6 +109,7 @@ export const mount = async (canvas: HTMLCanvasElement) => {
   };
   gl.uniform1i(uniform("scene"), SCENES[scene]);
 
+  const updatePhrases = createPhrases(gl, canvas, uniform("phraseCount"));
   const form = canvas.parentElement?.querySelector("form");
   let controls = readControls(form);
   const startTime = Number(canvas.dataset["start"] ?? 0);
@@ -100,6 +123,7 @@ export const mount = async (canvas: HTMLCanvasElement) => {
       const diagonal = Math.hypot(width, height);
       const columns = Math.ceil((scene === "poster" ? diagonal : width) / spacing) + 2;
       const rows = Math.ceil((scene === "poster" ? diagonal : height) / spacing) + 2;
+      updatePhrases(width, columns, rows);
       gl.viewport(0, 0, canvas.width, canvas.height);
       gl.clear(gl.COLOR_BUFFER_BIT);
       gl.uniform2f(locations.size, width, height);

@@ -7,6 +7,12 @@
 
   --background-color-page: light-dark(white, oklch(12% 0.025 280));
   --text-color-heading: light-dark(var(--neutral-900), white);
+  --background-image-glow: linear-gradient(
+    100deg,
+    light-dark(#5b45d6, #8c79ef),
+    light-dark(#c026a8, #f35698) 50%,
+    light-dark(#d1432f, #f59659)
+  );
 
   --text-display: clamp(3.25rem, 8.6vw, 13rem);
   --text-display--line-height: 0.92;
@@ -17,7 +23,7 @@
   --text-prompt: clamp(2rem, 4.4vw, 5.5rem);
   --text-prompt--line-height: 1.12;
   --text-prompt--letter-spacing: -0.045em;
-  --text-lead: clamp(1.125rem, 1.45vw, 1.75rem);
+  --text-lead: clamp(1.25rem, 1.75vw, 2.75rem);
   --text-lead--line-height: 1.4;
 
   --spacing-section: clamp(7rem, 15vw, 18rem);
@@ -36,7 +42,7 @@
     text-wrap: balance;
   }
   p {
-    text-wrap: pretty;
+    text-wrap: balance;
   }
   canvas[data-motion] {
     opacity: 0;
@@ -74,6 +80,52 @@
   }
   to {
     translate: 1.5% 0;
+  }
+}
+
+@utility marquee {
+  animation: marquee linear infinite;
+
+  [data-paused="true"] & {
+    animation-play-state: paused;
+  }
+  @variant motion-reduce {
+    animation: none;
+  }
+}
+
+@keyframes marquee {
+  to {
+    translate: -50% 0;
+  }
+}
+
+@utility roller {
+  animation: roller 8s cubic-bezier(0.7, 0, 0.2, 1) infinite;
+
+  [data-paused="true"] & {
+    animation-play-state: paused;
+  }
+  @variant motion-reduce {
+    animation: none;
+  }
+}
+
+@keyframes roller {
+  0%,
+  22% {
+    translate: 0 0;
+  }
+  33%,
+  55% {
+    translate: 0 -25%;
+  }
+  66%,
+  88% {
+    translate: 0 -50%;
+  }
+  100% {
+    translate: 0 -75%;
   }
 }
 

@@ -4,9 +4,12 @@ import { NAME } from "#content/site.ts";
 import Page from "#layouts/page.astro";
 import Closing from "#sections/closing.astro";
 import Create from "#sections/create.astro";
+import FavoriteAi from "#sections/favorite-ai.astro";
 import Files from "#sections/files.astro";
 import Finish from "#sections/finish.astro";
 import Hero from "#sections/hero.astro";
+import Open from "#sections/open.astro";
+import Questions from "#sections/questions.astro";
 import Team from "#sections/team.astro";
 ---
 
@@ -30,9 +33,12 @@ import Team from "#sections/team.astro";
   <main>
     <Hero />
     <Files />
+    <Questions />
     <Create />
     <Team />
+    <FavoriteAi />
     <Finish />
+    <Open />
     <Closing />
   </main>
 </Page>

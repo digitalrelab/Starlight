@@ -4,6 +4,7 @@ const float PI = 3.14159265;
 const int HERO = 0;
 const int TEAM = 1;
 const int POSTER = 2;
+const int WORDS = 3;
 
 const vec3 HUES[8] = vec3[8](
   vec3(0.965, 0.761, 0.275), vec3(0.961, 0.588, 0.349), vec3(0.953, 0.439, 0.388), vec3(0.953, 0.337, 0.596),
@@ -21,6 +22,8 @@ uniform vec3 press;
 uniform float angle;
 uniform float light;
 uniform vec3 ink;
+uniform int phraseCount;
+uniform sampler2D phrases;
 
 out vec3 color;
 
@@ -97,7 +100,7 @@ vec4 teamScene(int index, vec2 point) {
 
 vec4 hero(vec2 position, float seed) {
   bool wide = size.x > 700.0;
-  float middle = wide ? 0.46 : 0.5;
+  float middle = wide ? 0.41 : 0.48;
   float side = abs(position.x / size.x * 2.0 - 1.0);
   float ceiling = mix(middle, 0.96, wide ? smoothstep(0.34, 1.0, side) : 0.0);
   float height = 1.0 - position.y / size.y;
@@ -151,6 +154,26 @@ vec4 poster(vec2 position) {
   return vec4(ink, 1.38 * sqrt(darkness));
 }
 
+vec4 words(inout vec2 position, ivec2 cell, float seed) {
+  float cycle = time / 5.0;
+  int phrase = int(mod(floor(cycle), float(phraseCount)));
+  float progress = fract(cycle);
+  float gathered = smoothstep(-0.06, 0.16, progress - seed * 0.06);
+  gathered *= 1.0 - smoothstep(0.86, 1.06, progress + seed * 0.04);
+  float letter = texelFetch(phrases, ivec2(cell.x, cell.y + phrase * grid.y), 0).a;
+  float hue = position.x / size.x * 0.8 + 0.2 * sin(time * 0.5 + position.y / size.y * 2.0) + 0.1;
+  vec2 direction = vec2(random(position.yx) - 0.5, random(position + 3.0) - 0.5);
+  position += direction * vec2(size.x * 0.5, size.y * 1.1) * pow(1.0 - gathered, 2.0);
+  float shimmer = 0.88 + 0.12 * sin(position.x * 0.02 + position.y * 0.03 - time * 2.4);
+  return vec4(hueAt(hue), letter * shimmer * mix(0.55, 1.05, gathered));
+}
+
+vec4 draw(inout vec2 position, ivec2 cell, float seed) {
+  if (scene == HERO) return hero(position, seed);
+  if (scene == TEAM) return team(position, seed);
+  return scene == WORDS ? words(position, cell, seed) : poster(position);
+}
+
 void main() {
   vec2 index = vec2(gl_VertexID % grid.x, gl_VertexID / grid.x);
   vec2 centered = (index - vec2(grid - 1) * 0.5) * spacing;
@@ -158,7 +181,7 @@ void main() {
   vec2 position = size * 0.5 + rotation * centered;
   float seed = random(index);
 
-  vec4 result = scene == HERO ? hero(position, seed) : scene == TEAM ? team(position, seed) : poster(position);
+  vec4 result = draw(position, ivec2(index), seed);
   color = result.rgb;
 
   vec2 away = position - pointer.xy;

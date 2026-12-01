@@ -1,5 +1,6 @@
 export const NAME = "Starlight";
-export const TITLE = "Starlight: a home for your files, with AI that builds";
+export const TITLE = "Starlight: a home for your files in the century of AI";
 export const DESCRIPTION =
-  "Starlight is a Mac app for creatives. Keep everything you make in one place, then put Claude and Codex to work bringing it to life.";
-export const DOWNLOAD_URL = "https://github.com/digitalrelab/Starlight/releases/latest";
+  "You’ve always had the ideas. Starlight brings your files and your favorite AI together, so you can see your work in new ways and ship what you imagine. Free and open source for Mac.";
+export const REPOSITORY_URL = "https://github.com/digitalrelab/Starlight";
+export const DOWNLOAD_URL = `${REPOSITORY_URL}/releases/latest`;

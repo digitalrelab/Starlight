@@ -1,0 +1,72 @@
+---
+import { artwork } from "#content/artwork.ts";
+
+const ROWS = [
+  [
+    { question: "What story do these photos tell?", file: "dunes" },
+    { question: "Which idea was ahead of its time?", file: "pattern" },
+    { question: "What should I make next?", file: "cover" },
+  ],
+  [
+    { question: "What have I been trying to say?", file: "still-014" },
+    { question: "Which sketch deserves a second chance?", file: "bloom" },
+    { question: "What connects all of this?", file: "ribbons" },
+  ],
+  [
+    { question: "Where did this idea begin?", file: "tide" },
+    { question: "What color do I keep coming back to?", file: "reef" },
+    { question: "What did everyone miss?", file: "sphere" },
+  ],
+];
+---
+
+<section class="pt-section">
+  <div class="text-width grid gap-6 text-center">
+    <h2 class="text-title font-semibold">Your work knows things you don’t.</h2>
+    <p class="mx-auto max-w-[44ch] text-lead text-subtle">
+      There are stories, patterns and forgotten sparks in everything you’ve made. All you have to do is ask.
+    </p>
+  </div>
+  <div
+    class="mt-[clamp(3rem,5vw,6rem)] grid gap-[clamp(1rem,2vw,2.5rem)] overflow-hidden text-[clamp(2.25rem,6vw,9rem)]/[1.15] font-semibold tracking-[-0.05em]"
+  >
+    {
+      ROWS.map((items, row) => (
+        <div
+          class="marquee flex w-max motion-reduce:w-auto"
+          style={`animation-duration: ${70 + row * 14}s; animation-direction: ${row % 2 === 0 ? "normal" : "reverse"}`}
+        >
+          {[false, true].map((copy) => (
+            <ul
+              aria-hidden={copy}
+              class:list={[
+                "flex shrink-0 motion-reduce:w-full motion-reduce:flex-wrap motion-reduce:justify-center",
+                copy && "motion-reduce:hidden",
+              ]}
+            >
+              {items.map(({ question, file }) => (
+                <li class="flex items-center">
+                  <span
+                    class:list={[
+                      "px-[0.3em] text-center",
+                      "whitespace-nowrap motion-reduce:whitespace-normal",
+                      row === 1 ? "bg-glow bg-clip-text text-transparent" : "text-(--text-color-heading)",
+                    ]}
+                  >
+                    {question}
+                  </span>
+                  <img
+                    {...artwork(file)}
+                    alt=""
+                    loading="lazy"
+                    class="h-[0.85em] w-[1.25em] shrink-0 rounded-[0.18em] object-cover motion-reduce:hidden"
+                  />
+                </li>
+              ))}
+            </ul>
+          ))}
+        </div>
+      ))
+    }
+  </div>
+</section>

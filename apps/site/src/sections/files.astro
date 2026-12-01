@@ -32,21 +32,6 @@ const ROWS = [
   ],
 ];
 
-const FEATURES = [
-  {
-    title: "Open it right there",
-    description: "Look at pictures, play videos and music, read PDFs and write notes without leaving.",
-  },
-  {
-    title: "Find it your way",
-    description: "Search by name, or narrow things down by type, size, date and even color.",
-  },
-  {
-    title: "Move it freely",
-    description: "Move or rename a file in Starlight, and the links to it update too.",
-  },
-];
-
 const unmatched = COLORS.map(
   ({ name }) => `.wall:has([value="${name}"]:checked) [data-colors]:not([data-colors~="${name}"])`,
 ).join();
@@ -54,10 +39,9 @@ const unmatched = COLORS.map(
 
 <section class="wall pt-section">
   <div class="text-width grid gap-6 text-center">
-    <h2 class="text-title font-semibold">A home for everything you make.</h2>
+    <h2 class="text-title font-semibold">A home for your files in the century of AI.</h2>
     <p class="mx-auto max-w-[44ch] text-lead text-subtle">
-      Browse, play, read, write and organize it all in one beautiful place. They’re your own files, in your own
-      folders. No AI needed.
+      Everything you make, together in one beautiful place. Wander through it yourself, and call on AI whenever inspiration strikes.
     </p>
   </div>
   <div
@@ -123,15 +107,5 @@ const unmatched = COLORS.map(
       }
     </div>
   </div>
-  <ul class="text-width mt-[clamp(3rem,5vw,6rem)] grid gap-10 md:grid-cols-3 lg:gap-16">
-    {
-      FEATURES.map(({ title, description }) => (
-        <li>
-          <h3 class="mb-2 text-lead font-semibold">{title}</h3>
-          <p class="text-lead text-subtle">{description}</p>
-        </li>
-      ))
-    }
-  </ul>
 </section>
 <style is:inline set:html={`${unmatched} { flex-grow: 0.2 !important; opacity: 0.22; }`}></style>
