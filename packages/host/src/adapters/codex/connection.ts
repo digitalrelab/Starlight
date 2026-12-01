@@ -89,7 +89,7 @@ const open = async (workingDirectory: string) => {
 };
 
 export const makeConnector = (workingDirectory: string) => {
-  const servers = new Map<string, AppServer>();
+  const serverByThread = new Map<string, AppServer>();
   const stopping = new Map<string, Promise<void>>();
   let current: Promise<Connection> | undefined;
 
@@ -102,29 +102,29 @@ export const makeConnector = (workingDirectory: string) => {
     });
     if (connection.server.alive) return connection;
     if (current === pending) current = undefined;
-    return (current ??= open(workingDirectory));
+    return connect();
   };
 
   const assign = (threadId: string, { server }: Connection) => {
-    servers.set(threadId, server);
+    serverByThread.set(threadId, server);
   };
 
   const unassign = (threadId: string) => {
-    servers.delete(threadId);
+    serverByThread.delete(threadId);
   };
 
   const ensureStopped = async (threadId: string) => {
     await stopping.get(threadId);
-    const server = servers.get(threadId);
+    const server = serverByThread.get(threadId);
     if (!server || server.alive) return;
-    await server.ensureStopped();
-    if (servers.get(threadId) === server) servers.delete(threadId);
+    await server.confirmStopped();
+    if (serverByThread.get(threadId) === server) serverByThread.delete(threadId);
   };
 
   const connectTo = async (threadId: string): Promise<Connection> => {
     await ensureStopped(threadId);
     const connection = await connect();
-    if (servers.get(threadId)?.alive === false) return connectTo(threadId);
+    if (serverByThread.get(threadId)?.alive === false) return connectTo(threadId);
     assign(threadId, connection);
     return connection;
   };
