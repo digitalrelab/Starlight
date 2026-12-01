@@ -589,6 +589,8 @@ const createMutations = (
   continueFresh: () =>
     mutationOptions({ mutationFn: (chatId: string) => client.chats.continueFresh(chatId) }),
 
+  compactChat: () => mutationOptions({ mutationFn: (chatId: string) => client.chats.compact(chatId) }),
+
   clearRenditions: () =>
     mutationOptions({
       mutationFn: () => client.disk.clearRenditions(),
@@ -902,6 +904,8 @@ const createSubscriptions = (client: StarlightClient, queryClient: QueryClient, 
           return queryClient.setQueryData(queryKey, event.detail);
         case "TitleChanged":
           return update((detail) => ({ ...detail, chat: { ...detail.chat, title: event.title } }));
+        case "ContextChanged":
+          return update((detail) => ({ ...detail, context: event.context }));
         case "DraftStarted":
           return update((current) => {
             const detail = event.messages.reduce(withMessage, current);

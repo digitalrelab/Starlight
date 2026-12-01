@@ -24,8 +24,10 @@ export const hasOverflowed = (message: SDKResultMessage) => {
   }
 };
 
-export const turnFailureOf = (result: SDKResultMessage) => {
-  const message = failureOf(result);
-  const contextFull = hasOverflowed(result) || message.startsWith(CONTEXT_FULL);
-  return new AgentTurnFailed({ message, contextFull });
-};
+export const turnFailed = (message: string) =>
+  new AgentTurnFailed({ message, contextFull: message.startsWith(CONTEXT_FULL) });
+
+export const turnFailureOf = (result: SDKResultMessage) =>
+  hasOverflowed(result)
+    ? new AgentTurnFailed({ message: failureOf(result), contextFull: true })
+    : turnFailed(failureOf(result));
