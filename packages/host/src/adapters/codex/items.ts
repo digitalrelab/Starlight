@@ -37,6 +37,8 @@ export const finishedEventOf = (item: ItemOf<"item/completed">): AgentTurnEvent 
   switch (item.type) {
     case "agentMessage":
     case "contextCompaction":
+    case "reasoning":
+    case "collabAgentToolCall":
       return undefined;
     case "webSearch":
       return { _tag: "WebLookupFinished", id, lookup: webLookupOf(item.action) };

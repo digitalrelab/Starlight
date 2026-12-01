@@ -9,21 +9,41 @@ const OUTCOMES: Readonly<Record<string, SubagentOutcome>> = { completed: "done",
 
 const titleOf = (path: string) => capitalized(path.slice(path.lastIndexOf("/") + 1).replaceAll("_", " "));
 
+const READS_REPORTS: ReadonlySet<string> = new Set([
+  "collabAgentToolCall",
+  "commandExecution",
+  "dynamicToolCall",
+  "fileChange",
+  "reasoning",
+]);
+
+type CompletedItem = Extract<Notification, { readonly method: "item/completed" }>["params"]["item"];
+
+const readsReports = (item: CompletedItem) =>
+  item.type === "agentMessage" ? item.phase === "commentary" : READS_REPORTS.has(item.type);
+
 interface Subagent {
   readonly started: Extract<AgentTurnEvent, { readonly _tag: "SubagentStarted" }>;
   firstTurnId?: PromiseWithResolvers<string> | undefined;
   turn?: FollowedTurn;
   running: boolean;
   report: string;
+  reported: boolean;
 }
 
 export const trackSubagents = (
   server: AppServer,
   mainThreadId: string,
   offer: (event: AgentTurnEvent) => void,
+  onFinished: () => void,
 ) => {
   const subagents = new Map<string, Subagent>();
   const unclaimedTurnIds = new Map<string, string | null>();
+  let hasUnreadReports = false;
+
+  const markReportsRead = () => {
+    hasUnreadReports = false;
+  };
 
   const starterOf = (threadId: string) => startedBy(threadId === mainThreadId ? undefined : threadId);
 
@@ -33,6 +53,7 @@ export const trackSubagents = (
     subagent.turn = { ...followTurn(server, turnId), started: Promise.resolve() };
     subagent.running = true;
     subagent.report = "";
+    subagent.reported = false;
     offer(subagent.started);
   };
 
@@ -46,14 +67,23 @@ export const trackSubagents = (
       },
       running: false,
       report: "",
+      reported: false,
     };
     subagents.set(agentThreadId, subagent);
     return subagent;
   };
 
+  const onReported = (subagent: Subagent) => {
+    if (subagent.reported || subagent.started.startedBy !== undefined) return;
+    subagent.reported = true;
+    hasUnreadReports = true;
+  };
+
   const onActivity = (parentId: string, activity: SubagentActivity) => {
     if (!owns(parentId) || activity.agentThreadId === mainThreadId) return;
     const subagent = subagents.get(activity.agentThreadId) ?? register(parentId, activity);
+    if (activity.kind === "completed") return onReported(subagent);
+    if (parentId === mainThreadId) markReportsRead();
     if (subagent.turn) return;
     const turnId = unclaimedTurnIds.get(activity.agentThreadId);
     if (turnId) return begin(subagent, Promise.resolve(turnId));
@@ -72,7 +102,9 @@ export const trackSubagents = (
     subagent.running = false;
     const { started, report } = subagent;
     const status = OUTCOMES[turnStatus] ?? "failed";
+    if (status !== "stopped") onReported(subagent);
     offer({ _tag: "SubagentFinished", id: started.id, status, ...(status === "done" ? { report } : {}) });
+    onFinished();
   };
 
   const onServerStopped = (message: string) => {
@@ -89,6 +121,9 @@ export const trackSubagents = (
     }
     if (method === "item/started" && params.item.type === "subAgentActivity") {
       return onActivity(params.threadId, params.item);
+    }
+    if (params.threadId === mainThreadId && method === "item/completed" && readsReports(params.item)) {
+      markReportsRead();
     }
     const subagent = subagents.get(params.threadId);
     if (!subagent) {
@@ -107,6 +142,8 @@ export const trackSubagents = (
     owns,
     stepOf: (threadId: string, id: string): StartedStep | undefined =>
       owns(threadId) ? { id, ...starterOf(threadId) } : undefined,
+    hasUnreadReports: () => hasUnreadReports,
+    markReportsRead,
     areRunning: () => [...subagents.values()].some(({ running }) => running),
     stop: async () => {
       const stopped = new Set<FollowedTurn>();

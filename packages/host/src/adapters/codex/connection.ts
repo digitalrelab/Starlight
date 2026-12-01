@@ -14,7 +14,7 @@ const DISABLED_FEATURES = [
   "hooks",
   "image_generation_animation",
   "in_app_browser",
-  "multi_agent",
+  "multi_agent_v2",
   "realtime_conversation",
   "remote_plugin",
   "skill_search",
@@ -62,6 +62,7 @@ const handshake = async (server: AppServer, workingDirectory: string): Promise<C
       project_doc_max_bytes: 0,
       developer_instructions: "",
       ...off([
+        "agents.enabled",
         "skills.include_instructions",
         ...DISABLED_FEATURES.map((feature) => `features.${feature}`),
         ...Object.keys(config.mcp_servers ?? {}).map((name) => `mcp_servers.${name}.enabled`),

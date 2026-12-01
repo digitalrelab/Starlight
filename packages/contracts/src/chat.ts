@@ -230,6 +230,7 @@ export const Draft = Schema.Struct({
 export type Draft = typeof Draft.Type;
 
 export const DraftChange = Schema.Union([
+  Schema.TaggedStruct("TextStarted", {}),
   Schema.TaggedStruct("TextAppended", { text: Schema.String }),
   Schema.TaggedStruct("ThinkingStarted", {}),
   Schema.TaggedStruct("ThinkingAppended", { text: Schema.String }),
@@ -288,6 +289,8 @@ const applyDraftChange = (
   change: DraftChange,
 ): ReadonlyArray<MessagePart> => {
   switch (change._tag) {
+    case "TextStarted":
+      return parts.at(-1)?._tag === "Text" ? append(parts, "Text", "\n\n") : parts;
     case "TextAppended":
       return append(parts, "Text", change.text);
     case "ThinkingStarted":

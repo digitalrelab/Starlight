@@ -729,6 +729,7 @@ export type WebLookup =
   | { readonly _tag: "Page"; readonly url: string };
 
 export type AgentTurnEvent =
+  | { readonly _tag: "TextStarted" }
   | { readonly _tag: "TextAppended"; readonly text: string }
   | { readonly _tag: "ThinkingStarted" }
   | { readonly _tag: "ThinkingAppended"; readonly text: string }
