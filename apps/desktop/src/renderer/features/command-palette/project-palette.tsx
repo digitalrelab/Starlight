@@ -7,7 +7,7 @@ import { NEEDS_YOU } from "#renderer/features/agent/chat-status.ts";
 import { useHeldChats } from "#renderer/features/agent/use-held-chats.ts";
 import { type Creation, PROJECT_CREATION } from "#renderer/features/creation/use-creations.tsx";
 import { commandPalette } from "#renderer/features/navigation/command-palette.ts";
-import { useOpenProject } from "#renderer/features/projects/use-current-project.ts";
+import { usePageProject } from "#renderer/features/projects/use-current-project.ts";
 import { useStarlight } from "#renderer/lib/context.ts";
 import { creationAction } from "./creation-item.tsx";
 import { useProjectItems } from "./project-items.tsx";
@@ -15,12 +15,12 @@ import { useProjectItems } from "./project-items.tsx";
 export const ProjectPalette = ({ creations }: { readonly creations: ReadonlyArray<Creation> }) => {
   const { queries } = useStarlight();
   const navigate = useNavigate();
-  const project = useOpenProject();
+  const project = usePageProject();
   const typed = useStore(commandPalette.query);
   const text = typed.trim();
   const projects = useQuery(queries.projects()).data ?? [];
   const chats = useHeldChats(useStore(commandPalette.isOpen));
-  const { alerting, others } = useProjectItems({ projects, chats, currentId: project?.id, query: text });
+  const { alerting, others } = useProjectItems({ projects, chats, query: text });
 
   const actions: ReadonlyArray<CommandItem> = [
     ...(project

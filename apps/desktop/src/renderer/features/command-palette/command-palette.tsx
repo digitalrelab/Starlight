@@ -15,7 +15,6 @@ import { closeOverlays } from "#renderer/features/navigation/launchers.ts";
 import {
   useCurrentOrLatestProject,
   useCurrentProject,
-  useOpenProject,
 } from "#renderer/features/projects/use-current-project.ts";
 import { useStarlight } from "#renderer/lib/context.ts";
 import { onMainMessage } from "#renderer/lib/main-messages.ts";
@@ -59,7 +58,6 @@ const SearchPalette = ({ creations }: { readonly creations: ReadonlyArray<Creati
   const { queries } = useStarlight();
   const navigate = useNavigate();
   const project = useCurrentProject();
-  const openProject = useOpenProject();
   const agentProject = useCurrentOrLatestProject();
   const typed = useStore(commandPalette.query);
   const text = typed.trim();
@@ -67,12 +65,7 @@ const SearchPalette = ({ creations }: { readonly creations: ReadonlyArray<Creati
   const heldChats = useHeldChats(useStore(commandPalette.isOpen));
   const chats = useChatItems(projects, heldChats);
   const favorites = useFavoriteItems(project ?? undefined, chats.items);
-  const { alerting, others } = useProjectItems({
-    projects,
-    chats: heldChats,
-    currentId: openProject?.id,
-    query: text,
-  });
+  const { alerting, others } = useProjectItems({ projects, chats: heldChats, query: text });
   const otherProjects = text === "" ? others.slice(0, OTHER_PROJECT_ROWS) : others;
   const entries = useEntryGroups(text, project?.id ?? null);
 

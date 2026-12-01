@@ -1,6 +1,6 @@
-import { useMatch } from "@tanstack/react-router";
 import { useEffect } from "react";
 import { useStarlight } from "#renderer/lib/context.ts";
+import { usePageProjectId } from "./use-current-project.ts";
 
 export const useProjectEntries = (projectId: string | null) => {
   const { subscriptions } = useStarlight();
@@ -11,10 +11,6 @@ export const useProjectEntries = (projectId: string | null) => {
 };
 
 export const useOtherProjectEntries = (projectId: string | null) => {
-  const pageProject = useMatch({
-    from: "/_app/p/$projectId",
-    shouldThrow: false,
-    select: ({ params }) => params.projectId,
-  });
-  useProjectEntries(projectId === pageProject ? null : projectId);
+  const pageProjectId = usePageProjectId();
+  useProjectEntries(projectId === pageProjectId ? null : projectId);
 };

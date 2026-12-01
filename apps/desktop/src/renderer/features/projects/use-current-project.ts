@@ -14,8 +14,10 @@ const useProject = (projectId: string | undefined): Project | null =>
 
 export const useCurrentProject = () => useProject(useParams({ strict: false }).projectId);
 
-export const useOpenProject = () =>
-  useProject(useParams({ from: "/_app/p/$projectId", shouldThrow: false })?.projectId);
+export const usePageProjectId = () =>
+  useParams({ from: "/_app/p/$projectId", shouldThrow: false })?.projectId;
+
+export const usePageProject = () => useProject(usePageProjectId());
 
 export const useCurrentOrLatestProject = (): Project | null => {
   const current = useCurrentProject();
