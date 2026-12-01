@@ -1,7 +1,7 @@
 import type { Project } from "@starlight/client";
 import { useStore } from "@starlight/store";
 import { cn, Menu, pickerTrigger } from "@starlight/ui";
-import { useNavigate, useRouter } from "@tanstack/react-router";
+import { useNavigate } from "@tanstack/react-router";
 import { newChatLink } from "#renderer/features/navigation/chat-links.ts";
 import { ProjectAvatar } from "#renderer/features/projects/project-avatar.tsx";
 import { type ChatDraft, isDraftElsewhere, moveDraftChat } from "./chat-drafts.ts";
@@ -14,7 +14,6 @@ interface Props {
 
 export const ProjectPicker = ({ project, draft }: Props) => {
   const navigate = useNavigate();
-  const router = useRouter();
   const sending = useStore(draft.sending);
 
   const move = (projectId: string) => {
@@ -27,7 +26,7 @@ export const ProjectPicker = ({ project, draft }: Props) => {
     <ProjectMenu
       project={project}
       finalFocus={() => (isDraftElsewhere(draft.id, project.id) ? false : null)}
-      onPreload={(projectId) => void router.preloadRoute(newChatLink(projectId))}
+      linkTo={newChatLink}
       onChoose={move}
     >
       <Menu.Trigger disabled={sending} className={cn(pickerTrigger, "max-w-full text-base")}>

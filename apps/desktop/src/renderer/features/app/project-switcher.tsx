@@ -1,7 +1,7 @@
 import type { Project } from "@starlight/client";
 import { useStore } from "@starlight/store";
 import { IconButton, Menu } from "@starlight/ui";
-import { useNavigate, useRouter } from "@tanstack/react-router";
+import { useNavigate } from "@tanstack/react-router";
 import { useEffect } from "react";
 import { Channel } from "#shared/channels.ts";
 import { PROJECT_SWITCHER_KEY } from "#shared/menu-keys.ts";
@@ -35,7 +35,6 @@ export const ProjectSwitcher = ({ project }: { readonly project: Project }) => {
   const urgent = mostUrgent(Object.values(statuses));
   const attention = urgent === "replying" ? undefined : urgent;
   const navigate = useNavigate();
-  const router = useRouter();
 
   useEffect(() => {
     const stop = onMainMessage(Channel.projectSwitcher, () => isOpen.set(!isOpen.get()));
@@ -50,7 +49,7 @@ export const ProjectSwitcher = ({ project }: { readonly project: Project }) => {
       project={project}
       open={useStore(isOpen)}
       onOpenChange={isOpen.set}
-      onPreload={(projectId) => void router.preloadRoute(projectDestination(projectId))}
+      linkTo={projectDestination}
       onChoose={(projectId) => void navigate(projectDestination(projectId))}
     >
       <span className="relative inline-flex">

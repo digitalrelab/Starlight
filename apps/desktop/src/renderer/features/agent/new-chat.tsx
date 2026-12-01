@@ -26,7 +26,7 @@ export const NewChat = ({ project, draftId }: Props) => {
   const choice = useCopyChoice(projectId, draftStartPick(id));
 
   return (
-    <>
+    <div className="flex flex-col gap-6">
       <div className="flex flex-col items-center gap-1.5">
         <ProjectPicker project={project} draft={draft} />
         <h1 className="text-center text-2xl font-medium text-balance text-default">
@@ -49,6 +49,6 @@ export const NewChat = ({ project, draftId }: Props) => {
         />
         <CopyNotice choice={choice} />
       </div>
-    </>
+    </div>
   );
 };

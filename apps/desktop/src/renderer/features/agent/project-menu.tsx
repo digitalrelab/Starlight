@@ -2,7 +2,7 @@ import { FolderAddIcon, Settings02Icon, Tick02Icon } from "@hugeicons-pro/core-s
 import type { Project } from "@starlight/client";
 import { Icon, Menu } from "@starlight/ui";
 import { useSuspenseQuery } from "@tanstack/react-query";
-import { useNavigate } from "@tanstack/react-router";
+import { type LinkOptions, useNavigate, useRouter } from "@tanstack/react-router";
 import type { ComponentProps, ReactNode } from "react";
 import { ProjectAvatar } from "#renderer/features/projects/project-avatar.tsx";
 import { byRecentUse } from "#renderer/features/projects/project-memory.ts";
@@ -44,20 +44,21 @@ interface Props
     ProjectItemsProps,
     Pick<ComponentProps<typeof Menu.Root>, "open" | "onOpenChange">,
     Pick<ComponentProps<typeof Menu.Popup>, "finalFocus"> {
-  readonly onPreload: (projectId: string) => void;
+  readonly linkTo: (projectId: string) => LinkOptions;
   readonly children: ReactNode;
 }
 
-export const ProjectMenu = ({ project, onPreload, onChoose, finalFocus, children, ...root }: Props) => {
+export const ProjectMenu = ({ project, linkTo, onChoose, finalFocus, children, ...root }: Props) => {
   const createProject = useCreateProject(onChoose);
   const navigate = useNavigate();
+  const router = useRouter();
 
   return (
     <Menu.Root
       {...root}
       onItemHighlighted={(item) => {
         const projectId = item?.dataset["projectId"];
-        if (projectId) onPreload(projectId);
+        if (projectId) void router.preloadRoute(linkTo(projectId));
       }}
     >
       {children}
