@@ -1,7 +1,7 @@
 import { ArrowDown01Icon, Message01Icon } from "@hugeicons-pro/core-stroke-rounded";
 import type { ChatSummary, Project } from "@starlight/client";
 import { type CommandGroup, type CommandItem, Icon } from "@starlight/ui";
-import { useNavigate, useParams } from "@tanstack/react-router";
+import { useParams } from "@tanstack/react-router";
 import { useState } from "react";
 import { ChatGlyph } from "#renderer/features/agent/chat-list/chat-glyph.tsx";
 import {
@@ -14,6 +14,7 @@ import { byRecentlyOpened } from "#renderer/features/agent/recent-chats.ts";
 import { STATUS_NOTICES } from "#renderer/features/agent/status-looks.ts";
 import type { HeldChats } from "#renderer/features/agent/use-held-chats.ts";
 import { chatLink } from "#renderer/features/navigation/chat-links.ts";
+import { useLinkActions } from "./use-link-actions.ts";
 
 const CHAT_ROWS = 5;
 const MIN_RECENT_ROWS = 2;
@@ -32,7 +33,7 @@ interface ChatItems {
 }
 
 export const useChatItems = (projects: ReadonlyArray<Project>, { latest, held }: HeldChats): ChatItems => {
-  const navigate = useNavigate();
+  const linkActions = useLinkActions();
   const { chatId: openId } = useParams({ strict: false });
   const [showsAll, setShowsAll] = useState(false);
 
@@ -51,7 +52,7 @@ export const useChatItems = (projects: ReadonlyArray<Project>, { latest, held }:
       ),
       emphasized: needsAttention(chat),
       leading: <ChatGlyph status={status} drafted={false} idleIcon={Message01Icon} />,
-      run: () => navigate(chatLink(chat)),
+      ...linkActions(chatLink(chat)),
     };
   };
   const itemsById = new Map(latest.map((chat) => [chat.id, itemOf(chat)]));
