@@ -1,6 +1,6 @@
 import { FileDiffIcon } from "@hugeicons-pro/core-stroke-rounded";
 import type { EntryRef } from "@starlight/client";
-import { cn, Icon, rowStyle } from "@starlight/ui";
+import { cn, Icon, rowStyle, Tooltip } from "@starlight/ui";
 import { Link } from "@tanstack/react-router";
 import { openedLink } from "#renderer/features/navigation/opened-item.ts";
 import { ComparisonTotals } from "./comparison-totals.tsx";
@@ -16,10 +16,12 @@ export const ChangesRow = ({ workingProjectId, directory }: Props) => {
   if (!comparison) return null;
   if (comparison._tag === "Failed") {
     return (
-      <div title={comparison.message} className={cn(rowStyle(), "text-subtle")}>
-        <Icon icon={FileDiffIcon} />
-        <span className="truncate">Can’t check changes</span>
-      </div>
+      <Tooltip label={comparison.message} side="left">
+        <div aria-description={comparison.message} className={cn(rowStyle(), "text-subtle")}>
+          <Icon icon={FileDiffIcon} />
+          <span className="truncate">Can’t check changes</span>
+        </div>
+      </Tooltip>
     );
   }
   if (comparison.total === 0) return null;

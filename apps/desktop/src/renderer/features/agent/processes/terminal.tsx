@@ -1,4 +1,4 @@
-import { cn, ScrollArea, type ScrollAreaProps } from "@starlight/ui";
+import { cn, ScrollArea, type ScrollAreaProps, Tooltip } from "@starlight/ui";
 import { useLayoutEffect, useRef } from "react";
 import { reveal, revealLines } from "#renderer/lib/hidden-characters.ts";
 
@@ -20,6 +20,7 @@ export const Terminal = ({
 }: Props) => {
   const viewport = useRef<HTMLDivElement>(null);
   const atEnd = useRef(true);
+  const shownDirectory = reveal(directory);
 
   useLayoutEffect(() => {
     const element = viewport.current;
@@ -38,12 +39,14 @@ export const Terminal = ({
         atEnd.current = scrollHeight - clientHeight - scrollTop <= AT_END_WITHIN_PX;
       }}
     >
-      <p title={reveal(directory)} className="text-default">
-        <span aria-hidden className="text-subtle select-none">
-          ${" "}
-        </span>
-        {revealLines(command)}
-      </p>
+      <Tooltip label={shownDirectory}>
+        <p aria-description={shownDirectory} className="text-default">
+          <span aria-hidden className="text-subtle select-none">
+            ${" "}
+          </span>
+          {revealLines(command)}
+        </p>
+      </Tooltip>
       <p>{output.trimEnd()}</p>
       {failure === null ? null : <p className="text-danger">{failure}</p>}
     </ScrollArea>
