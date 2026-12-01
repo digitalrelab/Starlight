@@ -113,6 +113,7 @@ export const ChatView = ({ chatId }: Props) => {
                           approvals={detail.approvals}
                           processes={detail.processes}
                           offer={offer}
+                          edited={edited}
                           onDismissOffer={offersFresh ? () => setDismissedAt(fullAt) : compaction.dismiss}
                         />
                         {edited ? (
@@ -120,7 +121,6 @@ export const ChatView = ({ chatId }: Props) => {
                             ref={composer}
                             chat={detail.chat}
                             message={edited}
-                            processes={detail.processes}
                             onSent={() => transcript.current?.scrollToEnd()}
                           />
                         ) : (

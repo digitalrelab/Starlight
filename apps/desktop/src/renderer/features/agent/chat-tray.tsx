@@ -1,10 +1,11 @@
-import type { AgentProcess, Approval } from "@starlight/client";
+import type { AgentProcess, Approval, ChatMessage } from "@starlight/client";
 import { useState } from "react";
 import { formatShortNumber } from "#renderer/lib/format.ts";
 import { ApprovalCard } from "./approvals/approval-card.tsx";
 import { CompactButton } from "./compact-button.tsx";
 import { ComposerTray } from "./composer-tray.tsx";
 import { ContinueFreshButton } from "./continue-fresh-button.tsx";
+import { EditNotice } from "./edit-notice.tsx";
 import { isLive, newestTasks } from "./processes/chat-processes.ts";
 import { TaskList } from "./processes/task-list.tsx";
 import { TrayOffer } from "./tray-offer.tsx";
@@ -17,20 +18,28 @@ interface Content {
   readonly approvals: ReadonlyArray<Approval>;
   readonly processes: ReadonlyArray<AgentProcess>;
   readonly offer: ChatOffer | null;
+  readonly edited: ChatMessage | undefined;
 }
 
-const EMPTY: Content = { approvals: [], processes: [], offer: null };
+const EMPTY: Content = { approvals: [], processes: [], offer: null, edited: undefined };
 
 interface Props extends Content {
   readonly chatId: string;
   readonly onDismissOffer: () => void;
 }
 
-export const ChatTray = ({ chatId, approvals, processes, offer, onDismissOffer }: Props) => {
-  const open = approvals.length > 0 || offer !== null || newestTasks(processes).some(isLive);
-  const [shown, setShown] = useState<Content>({ approvals, processes, offer });
-  if (open && (approvals !== shown.approvals || processes !== shown.processes || offer !== shown.offer)) {
-    setShown({ approvals, processes, offer });
+export const ChatTray = ({ chatId, approvals, processes, offer, edited, onDismissOffer }: Props) => {
+  const open =
+    approvals.length > 0 || offer !== null || edited !== undefined || newestTasks(processes).some(isLive);
+  const [shown, setShown] = useState<Content>({ approvals, processes, offer, edited });
+  if (
+    open &&
+    (approvals !== shown.approvals ||
+      processes !== shown.processes ||
+      offer !== shown.offer ||
+      edited !== shown.edited)
+  ) {
+    setShown({ approvals, processes, offer, edited });
   }
   const [openTaskId, setOpenTaskId] = useState<string | null>(null);
   const [approval, ...others] = shown.approvals;
@@ -42,6 +51,7 @@ export const ChatTray = ({ chatId, approvals, processes, offer, onDismissOffer }
     <ComposerTray
       open={open}
       contentKey={approval?.id ?? shownOffer?.kind ?? (showsTasks ? "tasks" : null)}
+      notice={shown.edited ? <EditNotice message={shown.edited} processes={shown.processes} /> : null}
       onClosed={() => setShown(EMPTY)}
     >
       {approval ? <ApprovalCard chatId={chatId} approval={approval} others={others.length} /> : null}
