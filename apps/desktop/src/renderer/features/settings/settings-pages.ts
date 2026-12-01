@@ -4,6 +4,7 @@ import {
   DashboardSpeed02Icon,
   Folder01Icon,
   HardDriveIcon,
+  Layers01Icon,
   PaintBoardIcon,
   Plug01Icon,
   RefreshDotIcon,
@@ -16,6 +17,7 @@ export const SETTINGS_SECTIONS = [
     title: "General",
     pages: [
       { label: "Appearance", icon: PaintBoardIcon, link: linkOptions({ to: "/settings/appearance" }) },
+      { label: "Projects", icon: Layers01Icon, link: linkOptions({ to: "/settings/projects" }) },
       { label: "Files", icon: Folder01Icon, link: linkOptions({ to: "/settings/files" }) },
       { label: "Disk", icon: HardDriveIcon, link: linkOptions({ to: "/settings/disk" }) },
       { label: "Updates", icon: RefreshDotIcon, link: linkOptions({ to: "/settings/updates" }) },

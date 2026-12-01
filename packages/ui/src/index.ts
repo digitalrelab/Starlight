@@ -41,6 +41,7 @@ export * from "./popover.tsx";
 export * from "./progress-ring.tsx";
 export { closePopups, OpenPopup } from "./open-popups.ts";
 export { usePromptOpen } from "./prompt.tsx";
+export * from "./rank-matches.ts";
 export * from "./rename-dialog.tsx";
 export { type Resizable, ResizeHandle } from "./resize-handle.tsx";
 export * from "./row.ts";
