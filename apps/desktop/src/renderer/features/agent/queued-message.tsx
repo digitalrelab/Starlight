@@ -1,39 +1,24 @@
-import { ArrowUp02Icon, Delete02Icon, PencilEdit01Icon } from "@hugeicons-pro/core-stroke-rounded";
-import { type ChatMessage, imagesIn } from "@starlight/client";
+import { ArrowUp02Icon } from "@hugeicons-pro/core-stroke-rounded";
+import type { ChatMessage } from "@starlight/client";
 import { Button, IconButton } from "@starlight/ui";
 import { useMutation } from "@tanstack/react-query";
 import { useStarlight } from "#renderer/lib/context.ts";
 import { chatDraft } from "./chat-drafts.ts";
-import { useReadChatImage } from "./chat-image.ts";
-import { deleteDraftImages, loadDraftImages } from "./draft-images.ts";
-import { toDraftText } from "./image-references.ts";
+import { deleteDraftImages } from "./draft-images.ts";
+import { EditActions } from "./edit-actions.tsx";
 import { MessageActions } from "./message-actions.tsx";
-import { textOf } from "./message-text.ts";
-
-export interface ReturnedMessage {
-  readonly text: string;
-  readonly imageIds: ReadonlyArray<string>;
-}
+import { type DraftContent, useCopyToDraft } from "./use-copy-to-draft.ts";
 
 interface ActionsProps {
   readonly chatId: string;
   readonly message: Pick<ChatMessage, "id" | "parts">;
-  readonly onEdit: (returned: ReturnedMessage) => void;
+  readonly onEdit: (content: DraftContent) => void;
 }
 
 export const QueuedMessageActions = ({ chatId, message, onEdit }: ActionsProps) => {
   const { id: messageId, parts } = message;
   const { mutations } = useStarlight();
-  const readImage = useReadChatImage();
-  const copyImages = () =>
-    loadDraftImages(
-      chatDraft(chatId),
-      imagesIn(parts).map(
-        ({ file }) =>
-          () =>
-            readImage(chatId, file),
-      ),
-    );
+  const copyToDraft = useCopyToDraft(chatId);
   const send = useMutation({
     ...mutations.sendQueuedMessage(chatId),
     meta: { failure: "Couldn’t send the message" },
@@ -42,12 +27,12 @@ export const QueuedMessageActions = ({ chatId, message, onEdit }: ActionsProps) 
   const remove = useMutation({ ...removal, meta: { failure: "Couldn’t delete the message" } });
   const edit = useMutation({
     ...removal,
-    onMutate: copyImages,
-    onSuccess: (removed, _, imageIds) => {
-      if (removed) onEdit({ text: toDraftText(textOf(parts), imageIds), imageIds });
-      else deleteDraftImages(imageIds);
+    onMutate: () => copyToDraft(parts, chatDraft(chatId)),
+    onSuccess: (removed, _, copied) => {
+      if (removed) onEdit(copied);
+      else deleteDraftImages(copied.imageIds);
     },
-    onError: (_error, _id, imageIds = []) => deleteDraftImages(imageIds),
+    onError: (_error, _id, copied) => deleteDraftImages(copied?.imageIds ?? []),
     meta: { failure: "Couldn’t edit the message" },
   });
   const disabled = send.isPending || remove.isPending || edit.isPending;
@@ -61,19 +46,11 @@ export const QueuedMessageActions = ({ chatId, message, onEdit }: ActionsProps) 
         disabled={disabled}
         onClick={() => send.mutate(messageId)}
       />
-      <IconButton
-        size="sm"
-        icon={PencilEdit01Icon}
-        label="Edit"
+      <EditActions
         disabled={disabled}
-        onClick={() => edit.mutate(messageId)}
-      />
-      <IconButton
-        size="sm"
-        icon={Delete02Icon}
-        label="Delete"
-        disabled={disabled}
-        onClick={() => remove.mutate(messageId)}
+        deleteLabel="Delete"
+        onEdit={() => edit.mutate(messageId)}
+        onDelete={() => remove.mutate(messageId)}
       />
     </MessageActions>
   );

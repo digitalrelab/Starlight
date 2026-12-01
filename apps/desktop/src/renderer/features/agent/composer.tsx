@@ -1,4 +1,4 @@
-import { ArrowUp02Icon } from "@hugeicons-pro/core-stroke-rounded";
+import { ArrowUp02Icon, Cancel01Icon } from "@hugeicons-pro/core-stroke-rounded";
 import { type ChatPrompt, imageReferenceKeyOf, projectBase } from "@starlight/client";
 import { type Placement, replaceSelected } from "@starlight/editor";
 import { appendInline } from "@starlight/editor/inline";
@@ -30,7 +30,7 @@ import { STOP_GLYPH } from "./stop-glyph.tsx";
 import { useImageReferences } from "./use-image-references.tsx";
 import { useReadMessage } from "./use-read-message.ts";
 
-const STOP_SHORTCUT = ["Escape"];
+const ESCAPE = ["Escape"];
 
 const messageOf = (cause: unknown) => (cause instanceof Error ? cause.message : String(cause));
 
@@ -52,8 +52,9 @@ interface Props {
   readonly onStop?: (() => void) | undefined;
   readonly autoFocus?: boolean;
   readonly prefersSteer?: boolean;
-  readonly tray?: ReactNode;
+  readonly keepsDraft?: boolean;
   readonly actions?: ReactNode;
+  readonly onCancel?: (() => void) | undefined;
   readonly onSubmit: (prompt: ChatPrompt, steer: boolean) => Promise<unknown>;
   readonly ref?: Ref<ComposerHandle> | undefined;
 }
@@ -66,8 +67,9 @@ export const Composer = ({
   onStop,
   autoFocus = false,
   prefersSteer = false,
-  tray,
+  keepsDraft = false,
   actions,
+  onCancel,
   onSubmit,
   ref,
 }: Props) => {
@@ -117,17 +119,20 @@ export const Composer = ({
   const send = (steer: boolean) => {
     if (!ready) return;
     const changeLater = changeDraftLater(draft);
+    const takenIds = keepsDraft ? [] : imageIds;
     draft.sending.set(true);
     draft.error.set(null);
-    draft.text.set("");
-    draft.images.set([]);
-    setGeneration((count) => count + 1);
+    if (!keepsDraft) {
+      draft.text.set("");
+      draft.images.set([]);
+      setGeneration((count) => count + 1);
+    }
     readDraftImages(images)
       .then((contents) => onSubmit({ text: sentText, images: contents }, steer))
-      .then(() => deleteDraftImages(imageIds))
+      .then(() => deleteDraftImages(takenIds))
       .catch((cause: unknown) => {
-        changeLater(imageIds, () => {
-          returnToDraft(draft, text, imageIds);
+        changeLater(takenIds, () => {
+          if (!keepsDraft) returnToDraft(draft, text, imageIds);
           draft.error.set({ message: messageOf(cause), failedSend: { text, imageIds, steer } });
         });
         requestFocus();
@@ -206,10 +211,10 @@ export const Composer = ({
   };
 
   return (
-    <div className="relative">
-      {tray}
+    <>
       <form
         ref={form}
+        inert={keepsDraft && sending}
         className={cn(
           "relative flex flex-col gap-2 rounded-xl border border-default bg-surface-raised p-4 shadow-xs",
           borderedDropTargetStyle,
@@ -240,7 +245,7 @@ export const Composer = ({
             onPasteData={pasteMessage}
             onPasteFiles={addImages}
             onSubmit={submit}
-            onCancel={onStop}
+            onCancel={onCancel ?? onStop}
             onFollowLink={follow}
           />
         </ScrollArea>
@@ -248,12 +253,21 @@ export const Composer = ({
         {references.element}
         <div className="flex items-center justify-end gap-1">
           {actions}
+          {onCancel ? (
+            <IconButton
+              type="button"
+              icon={Cancel01Icon}
+              label="Cancel"
+              shortcut={ESCAPE}
+              onClick={onCancel}
+            />
+          ) : null}
           {onStop ? (
             <IconButton
               type="button"
               icon={STOP_GLYPH}
               label="Stop"
-              shortcut={STOP_SHORTCUT}
+              shortcut={ESCAPE}
               className="bg-danger text-danger highlighted:bg-danger-hovered not-aria-pressed:highlighted:text-danger"
               onClick={onStop}
             />
@@ -283,6 +297,6 @@ export const Composer = ({
           onDismiss={dismissError}
         />
       ) : null}
-    </div>
+    </>
   );
 };

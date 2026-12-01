@@ -21,9 +21,11 @@ import {
   ChatNotFound,
   ChatPrompt,
   ChatPromptError,
+  ChatSendError,
   ChatSummary,
   ModelUnavailable,
   RemovedChats,
+  RewindFailed,
 } from "./chat.ts";
 import { CliId, CliStatus, DeviceCode } from "./cli.ts";
 import { Comparison, ComparisonFailed, ObjectId } from "./comparison.ts";
@@ -426,11 +428,11 @@ export class HostRpcs extends RpcGroup.make(
       steer: Schema.Boolean,
     },
     success: Chat,
-    error: Schema.Union([ChatNotFound, ModelUnavailable, ChatPromptError]),
+    error: Schema.Union([ChatSendError, ChatPromptError]),
   }),
   Rpc.make("SendQueuedMessage", {
     payload: { chatId: ChatId, messageId: Schema.String },
-    error: Schema.Union([ChatNotFound, ModelUnavailable]),
+    error: ChatSendError,
   }),
   Rpc.make("RemoveQueuedMessage", {
     payload: { chatId: ChatId, messageId: Schema.String },
@@ -438,7 +440,15 @@ export class HostRpcs extends RpcGroup.make(
   }),
   Rpc.make("ResumeQueue", {
     payload: { chatId: ChatId },
-    error: Schema.Union([ChatNotFound, ModelUnavailable]),
+    error: ChatSendError,
+  }),
+  Rpc.make("EditMessage", {
+    payload: { chatId: ChatId, messageId: Schema.String, prompt: ChatPrompt, model: ModelChoice },
+    error: Schema.Union([ChatSendError, ChatPromptError]),
+  }),
+  Rpc.make("RewindChat", {
+    payload: { chatId: ChatId, messageId: Schema.String },
+    error: Schema.Union([ChatNotFound, RewindFailed]),
   }),
   Rpc.make("RenameChat", {
     payload: { chatId: ChatId, title: Schema.NonEmptyString },
@@ -451,15 +461,15 @@ export class HostRpcs extends RpcGroup.make(
   }),
   Rpc.make("RetrySetup", {
     payload: { chatId: ChatId },
-    error: Schema.Union([ChatNotFound, ChatBusy, ModelUnavailable]),
+    error: Schema.Union([ChatSendError, ChatBusy]),
   }),
   Rpc.make("ContinueReply", {
     payload: { chatId: ChatId },
-    error: Schema.Union([ChatNotFound, ChatBusy, ModelUnavailable]),
+    error: Schema.Union([ChatSendError, ChatBusy]),
   }),
   Rpc.make("ContinueFresh", {
     payload: { chatId: ChatId },
-    error: Schema.Union([ChatNotFound, ChatBusy, ModelUnavailable]),
+    error: Schema.Union([ChatSendError, ChatBusy]),
   }),
   Rpc.make("FindUnsavedChats", {
     payload: { chatIds: Schema.Array(ChatId) },

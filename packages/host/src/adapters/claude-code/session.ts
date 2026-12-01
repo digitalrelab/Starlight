@@ -288,6 +288,7 @@ export const openSession = async (
       return id;
     },
     async *turn(
+      turnId: string,
       prompt: ReadonlyArray<AgentContent>,
       choice: ModelChoice,
       toolkit: AgentToolkit,
@@ -309,7 +310,7 @@ export const openSession = async (
       const request = [...prompt];
       let overflow: SDKResultMessage | undefined;
       let recovered = false;
-      input.push(toMessageContent(prompt));
+      input.push(toMessageContent(prompt), { uuid: turnId as UUID });
       steerable = true;
       for (;;) {
         const value = await next();

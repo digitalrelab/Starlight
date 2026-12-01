@@ -3,7 +3,7 @@ import { createStore, type Store, useStore } from "@starlight/store";
 import { useEffect, useEffectEvent, useRef } from "react";
 import { type StartPick, toStartPick } from "#renderer/features/worktrees/start-pick.ts";
 import { defineFamily } from "#renderer/lib/define-family.ts";
-import { anyString, defineStored, json } from "#renderer/lib/storage.ts";
+import { anyString, defineStored, defineStoredFamily, json } from "#renderer/lib/storage.ts";
 import { deleteDraftImages, draftImageIds, type DraftImageList } from "./draft-images.ts";
 import { toSentText } from "./image-references.ts";
 
@@ -59,14 +59,27 @@ export const chatDraft = defineFamily<ChatDraft>((id) => ({
 
 const deletions = new Map<string, number>();
 
-export const deleteChatDraft = (chatId: string) => {
-  const { text, error, images } = chatDraft(chatId);
+const deleteDraft = ({ id, text, error, images }: ChatDraft) => {
   const imageIds = images.get();
-  deletions.set(chatId, (deletions.get(chatId) ?? 0) + 1);
+  deletions.set(id, (deletions.get(id) ?? 0) + 1);
   text.set("");
   error.set(null);
   images.set([]);
   deleteDraftImages(imageIds);
+};
+
+export const editedMessageId = defineStoredFamily((chatId) => `edited-message.${chatId}`, anyString, "");
+
+export const editDraft = (chatId: string) => chatDraft(`${chatId}.edit`);
+
+export const discardEdit = (chatId: string) => {
+  editedMessageId(chatId).set("");
+  deleteDraft(editDraft(chatId));
+};
+
+export const deleteChatDraft = (chatId: string) => {
+  deleteDraft(chatDraft(chatId));
+  discardEdit(chatId);
 };
 
 export const joinBlocks = (before: string, after: string) =>
