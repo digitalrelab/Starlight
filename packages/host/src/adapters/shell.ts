@@ -13,6 +13,7 @@ const SHELL = `/bin/${NAME}`;
 const LOGIN_SHELL = process.env["SHELL"] ?? SHELL;
 const RUN_WITHOUT_STARTUP_FILES = "-fc";
 const MERGE_OUTPUT = `exec ${SHELL} ${RUN_WITHOUT_STARTUP_FILES} "$0" 2>&1`;
+const COMMAND_PATH_TIMEOUT = "10 seconds";
 const AGENT_PATH_TIMEOUT = "5 seconds";
 const AGENT_PATH_TTL = "5 minutes";
 const AGENT_PATH_RETRY_DELAY = "1 minute";
@@ -28,8 +29,8 @@ export const inShell = (command: string) => invoke(command);
 
 export const inShellWithMergedOutput = (command: string) => invoke(MERGE_OUTPUT, command);
 
-const withoutOutput = ({ signal, code, name }: ExecFileException) =>
-  new Error(`The shell failed with ${signal ?? code ?? name}.`);
+const withoutOutput = ({ signal, code }: ExecFileException) =>
+  new Error(`The shell failed with ${signal ? `signal ${signal}` : `code ${code}`}.`);
 
 const readFromLoginShell = (command: string) =>
   output(LOGIN_SHELL, ["-ilc", command]).pipe(
@@ -40,10 +41,12 @@ const readFromLoginShell = (command: string) =>
 
 export const findInLoginShell = (name: string) => Effect.option(readFromLoginShell(`command -v ${name}`));
 
-const loginPath = readFromLoginShell("printenv PATH");
-
-const orLogFailure = (lookup: Effect.Effect<string, Error>) =>
-  lookup.pipe(
+const readLoginPath = (timeout: `${number} seconds`) =>
+  readFromLoginShell("printenv PATH").pipe(
+    Effect.timeoutOrElse({
+      duration: timeout,
+      orElse: () => Effect.fail(new Error(`The shell didn't finish within ${timeout}.`)),
+    }),
     Effect.tapError((error) =>
       Effect.sync(() => log(`Couldn't read PATH from ${basename(LOGIN_SHELL)}`, error)),
     ),
@@ -53,14 +56,9 @@ const orLogFailure = (lookup: Effect.Effect<string, Error>) =>
 const pathEnv = (path: Option.Option<string>): Environment =>
   Option.isSome(path) ? { PATH: `${path.value}${delimiter}${HOME_BIN}` } : {};
 
-export const loginEnv = Effect.map(orLogFailure(loginPath), pathEnv);
+export const loginEnv = Effect.map(readLoginPath(COMMAND_PATH_TIMEOUT), pathEnv);
 
-const agentPath = loginPath.pipe(
-  Effect.timeoutOrElse({
-    duration: AGENT_PATH_TIMEOUT,
-    orElse: () => Effect.fail(new Error(`The shell didn't finish within ${AGENT_PATH_TIMEOUT}.`)),
-  }),
-  orLogFailure,
+const agentPath = readLoginPath(AGENT_PATH_TIMEOUT).pipe(
   Effect.cachedWithTTL((exit: Exit.Exit<Option.Option<string>>) =>
     Exit.isSuccess(exit) && Option.isSome(exit.value) ? AGENT_PATH_TTL : AGENT_PATH_RETRY_DELAY,
   ),
