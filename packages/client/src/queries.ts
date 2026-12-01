@@ -791,8 +791,7 @@ const createMutations = (
   createProject: () =>
     mutationOptions({
       scope: PROJECT_FOLDERS,
-      mutationFn: ({ draft, folder }: { readonly draft: ProjectDraft; readonly folder: EntryRef }) =>
-        client.projects.create(draft, folder),
+      mutationFn: (draft: ProjectDraft) => client.projects.create(draft),
       onSuccess: (project) => {
         queryClient.setQueryData(queries.projects().queryKey, (list) =>
           list?.some(({ id }) => id === project.id) ? list : list && [...list, project],

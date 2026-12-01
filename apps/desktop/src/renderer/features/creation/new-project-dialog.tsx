@@ -14,14 +14,20 @@ import {
   dialogRows,
   Icon,
   Input,
+  Item,
   ItemHint,
   Prompt,
   Tooltip,
 } from "@starlight/ui";
 import { useMutation } from "@tanstack/react-query";
 import { type RefObject, useId, useRef } from "react";
-import { type NewProject, newProject, useChooseFolder } from "#renderer/features/projects/new-project.ts";
 import { ProjectAvatar } from "#renderer/features/projects/project-avatar.tsx";
+import {
+  editProjectDraft,
+  type ProjectSetup,
+  projectSetup,
+  useChooseFolder,
+} from "#renderer/features/projects/project-setup.ts";
 import { headName } from "#renderer/features/repositories/head.ts";
 import { useStarlight } from "#renderer/lib/context.ts";
 
@@ -60,7 +66,7 @@ const Repository = ({ repository }: { readonly repository: CandidateRepository }
   );
 };
 
-interface FormProps extends NewProject {
+interface FormProps extends ProjectSetup {
   readonly submitRef: RefObject<HTMLButtonElement | null>;
 }
 
@@ -73,12 +79,11 @@ const Form = ({ candidate, draft, onOpen, submitRef }: FormProps) => {
     meta: { failure: "Couldn’t create the project" },
   });
   const chooseFolder = useChooseFolder(onOpen, () => submitRef.current?.focus());
+  const busy = create.isPending || chooseFolder.pending;
   const named = { ...draft, name: draft.name.trim() || folder.name };
 
-  const edit = (changes: Partial<NewProject["draft"]>) =>
-    newProject.set({ candidate, draft: { ...draft, ...changes }, onOpen });
   const open = (projectId: string) => {
-    newProject.set(null);
+    projectSetup.set(null);
     onOpen(projectId);
   };
 
@@ -87,9 +92,9 @@ const Form = ({ candidate, draft, onOpen, submitRef }: FormProps) => {
       className="flex flex-col"
       onSubmit={(event) => {
         event.preventDefault();
+        if (busy) return;
         if (project) open(project.id);
-        else if (!create.isPending)
-          create.mutate({ draft: named, folder: folder.ref }, { onSuccess: ({ id }) => open(id) });
+        else create.mutate(named, { onSuccess: ({ id }) => open(id) });
       }}
     >
       <div className="grid grid-cols-[auto_minmax(0,1fr)] gap-4 p-dialog pb-4">
@@ -98,9 +103,9 @@ const Form = ({ candidate, draft, onOpen, submitRef }: FormProps) => {
           <FolderPath id={folder.ref.id} />
           {repository ? <Repository repository={repository} /> : null}
         </div>
-        <label htmlFor={project ? undefined : nameId} className="leading-7 text-subtle">
+        <Item.Title htmlFor={project ? undefined : nameId} className="leading-7 text-subtle">
           Name
-        </label>
+        </Item.Title>
         <div className="flex min-w-0 items-center gap-2">
           {project ? (
             <>
@@ -113,7 +118,7 @@ const Form = ({ candidate, draft, onOpen, submitRef }: FormProps) => {
                 label="Change icon"
                 align="start"
                 value={draft.icon}
-                onChange={(icon) => edit({ icon })}
+                onChange={(icon) => editProjectDraft({ icon })}
               >
                 <ProjectAvatar project={named} size="md" />
               </AvatarPicker>
@@ -122,7 +127,7 @@ const Form = ({ candidate, draft, onOpen, submitRef }: FormProps) => {
                 value={draft.name}
                 placeholder={folder.name}
                 spellCheck={false}
-                onChange={(event) => edit({ name: event.currentTarget.value })}
+                onChange={(event) => editProjectDraft({ name: event.currentTarget.value })}
               />
             </>
           )}
@@ -136,8 +141,9 @@ const Form = ({ candidate, draft, onOpen, submitRef }: FormProps) => {
         </button>
         <button
           type="button"
-          disabled={chooseFolder.pending || create.isPending}
-          onClick={chooseFolder.run}
+          onClick={() => {
+            if (!busy) chooseFolder.run();
+          }}
           className={dialogRow}
         >
           <Icon icon={Folder01Icon} className="text-subtle" />
@@ -150,17 +156,17 @@ const Form = ({ candidate, draft, onOpen, submitRef }: FormProps) => {
 };
 
 export const NewProjectDialog = () => {
-  const opened = useStore(newProject);
+  const setup = useStore(projectSetup);
   const submitRef = useRef<HTMLButtonElement>(null);
   return (
     <Prompt
       role="dialog"
-      open={opened !== null}
-      onOpenChange={() => newProject.set(null)}
+      open={setup !== null}
+      onOpenChange={() => projectSetup.set(null)}
       title="New project"
       initialFocus={submitRef}
     >
-      {opened ? <Form {...opened} submitRef={submitRef} /> : null}
+      {setup ? <Form {...setup} submitRef={submitRef} /> : null}
     </Prompt>
   );
 };

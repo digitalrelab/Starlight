@@ -111,8 +111,8 @@ export const SqliteProjectStoreLive = Layer.effect(ProjectStore)(
           .withTransaction(
             Effect.gen(function* () {
               yield* insertProject({
+                ...project,
                 id: projectId,
-                name: project.name,
                 icon: DEFAULT_PROJECT_ICON,
                 folder: { ...project.folder, ref: folder },
               });

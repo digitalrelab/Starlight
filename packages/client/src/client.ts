@@ -28,7 +28,7 @@ import {
   type MergeRequest,
   type ModelChoice,
   ShellRpcs,
-  type Project,
+  type NewProject,
   type ProjectIcon,
   type ProjectId,
   type Repository,
@@ -61,7 +61,7 @@ export interface ImportRequest {
   readonly onCopied: (copied: number) => void;
 }
 
-export interface ProjectDraft extends Pick<Project, "name" | "icon"> {
+export interface ProjectDraft extends Omit<NewProject, "id"> {
   readonly id: string;
 }
 
@@ -100,8 +100,7 @@ export const createClient = (ports: PortSources) => {
   return {
     projects: {
       inspectFolder: (folder: EntryRef) => host((c) => c.InspectFolder({ folder })),
-      create: (draft: ProjectDraft, folder: EntryRef) =>
-        host((c) => c.CreateProject({ ...draft, id: id(draft.id), folder })),
+      create: (draft: ProjectDraft) => host((c) => c.CreateProject({ ...draft, id: id(draft.id) })),
       list: () => host((c) => c.ListProjects()),
       get: (projectId: string) => host((c) => c.GetProject({ projectId: id(projectId) })),
       rename: (projectId: string, name: string) =>

@@ -26,19 +26,15 @@ export class ProjectCandidates extends Context.Service<
         const opened = yield* repositories.openEnclosing(folder);
         if (Option.isNone(opened)) return null;
         const { driver, repository, allowed } = opened.value;
-        const { head, remoteUrl } = yield* Effect.all(
-          {
-            head: driver.head(repository),
-            remoteUrl: Effect.option(driver.remoteUrl(repository, allowed)),
-          },
-          { concurrency: "unbounded" },
+        const gitHubName = yield* driver.remoteUrl(repository, allowed).pipe(
+          Effect.map(host.repositoryName),
+          Effect.orElseSucceed(() => undefined),
         );
-        const hostedName = Option.map(remoteUrl, host.repositoryName);
         return {
-          name: Option.getOrNull(hostedName) ?? entryName({ source: folder.source, id: repository.root }),
-          onGitHub: Option.getOrNull(Option.map(hostedName, (name) => name !== null)),
+          name: gitHubName ?? entryName({ ...folder, id: repository.root }),
+          onGitHub: gitHubName === undefined ? null : gitHubName !== null,
           partial: repository.root !== folder.id,
-          head,
+          head: yield* driver.head(repository),
         };
       });
 

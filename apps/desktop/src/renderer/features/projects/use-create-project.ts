@@ -1,5 +1,5 @@
 import { useNavigate } from "@tanstack/react-router";
-import { useChooseFolder } from "./new-project.ts";
+import { useChooseFolder } from "./project-setup.ts";
 
 export const useCreateProject = (onOpen?: (projectId: string) => void) => {
   const navigate = useNavigate();
