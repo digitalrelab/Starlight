@@ -3,11 +3,11 @@ import {
   type ChatId,
   entryKey,
   type EntryRef,
+  type EntryTarget,
   type ImportError,
   imagesIn,
   labelImageReferences,
-  type LinkTarget,
-  mediaTypeOf,
+  mediaKindOf,
   type MessagePart,
   type ProjectId,
   replaceImageReferences,
@@ -20,13 +20,9 @@ import { Entries } from "./entries.ts";
 import { ChatStore, type CurrentActor } from "./ports.ts";
 import { Projects } from "./projects.ts";
 import { References } from "./references.ts";
-import { relocateLinks, urlFrom } from "./relocate-links.ts";
-
-const MEDIA = /^(?:image|video|audio)\//;
+import { findPathIn, relocateLinks, urlFrom } from "./relocate-links.ts";
 
 const isImage = (part: MessagePart) => part._tag === "Image" && part.state._tag === "Ready";
-
-const isMedia = (name: string) => MEDIA.test(mediaTypeOf(name) ?? "");
 
 export class MessageExports extends Context.Service<
   MessageExports,
@@ -47,18 +43,14 @@ export class MessageExports extends Context.Service<
       const projects = yield* Projects;
       const references = yield* References;
 
-      const findMedia = (
-        projectId: ProjectId,
-        target: Exclude<LinkTarget, { readonly _tag: "Chat" }>,
-        source: SourceId,
-      ) =>
+      const findMedia = (projectId: ProjectId, target: EntryTarget, source: SourceId) =>
         (target._tag === "Entry"
           ? Effect.succeed(target.ref)
           : references.resolve({ _tag: "Project", id: projectId }, target.path)
         ).pipe(
           Effect.flatMap(references.locate),
           Effect.map(({ entry, location }) =>
-            location && entry.ref.source === source && entry.kind === "file" && isMedia(entry.name)
+            location && entry.ref.source === source && entry.kind === "file" && mediaKindOf(entry.name)
               ? Option.some(entry.ref)
               : Option.none(),
           ),
@@ -73,7 +65,7 @@ export class MessageExports extends Context.Service<
           const { chat } = stored.value;
           const { role, parts } = message;
           const shownIn = chat.workingProjectId ?? chat.projectId;
-          const linkedFrom = projectId === shownIn ? shownIn : chat.projectId;
+          const findLinked = findPathIn(projects, projectId === shownIn ? shownIn : chat.projectId);
           const destination = yield* projects.locateDirectory(projectId, directory);
           const saved = yield* chatImages.saveAll(
             chatId,
@@ -98,14 +90,12 @@ export class MessageExports extends Context.Service<
               text,
               destination,
               Effect.fnUntraced(function* (target, url) {
-                if (target._tag === "Chat") return Option.none();
                 const media = embeds.has(url)
                   ? yield* findMedia(shownIn, target, directory.source)
                   : Option.none();
-                if (Option.isSome(media)) return Option.some(yield* importMedia(media.value));
-                return target._tag === "Path"
-                  ? yield* Effect.option(projects.resolvePath(linkedFrom, target.path))
-                  : Option.none();
+                return Option.isSome(media)
+                  ? Option.some(yield* importMedia(media.value))
+                  : yield* findLinked(target);
               }),
             );
           };

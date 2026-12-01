@@ -12,7 +12,7 @@ import { addFile } from "./add-file.ts";
 import { NotesFolders } from "./notes-folders.ts";
 import { AuditLog, ChatStore, CurrentActor } from "./ports.ts";
 import { Projects } from "./projects.ts";
-import { relocateLinks } from "./relocate-links.ts";
+import { findPathIn, relocateLinks } from "./relocate-links.ts";
 import { encodeText } from "./text.ts";
 
 const UNTITLED = "Note";
@@ -50,11 +50,7 @@ export class ChatNotes extends Context.Service<
           if (Option.isNone(stored)) return yield* new ChatNotFound({ chatId });
           const { chat } = stored.value;
           const notes = yield* notesFolders.prepare(chat.projectId);
-          const linked = yield* relocateLinks(text, notes, (target) =>
-            target._tag === "Path"
-              ? Effect.option(projects.resolvePath(chat.projectId, target.path))
-              : Effect.succeedNone,
-          );
+          const linked = yield* relocateLinks(text, notes, findPathIn(projects, chat.projectId));
           const origin = markdownLink(chat.title, referenceUrl({ _tag: "Chat", id: chatId }));
           const content = yield* encodeText(`${linked}\n\n---\n\nFrom ${origin}\n`);
           const name = nameOf(title) || nameOf(chat.title) || UNTITLED;

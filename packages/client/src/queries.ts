@@ -25,6 +25,7 @@ import {
   type EntryIdentity,
   entryKey,
   type EntryRef,
+  type EntryTarget,
   type FileId,
   type FilterCursor,
   type FilterQuery,
@@ -47,7 +48,7 @@ import {
 } from "@starlight/contracts";
 import type { ImportRequest, StarlightClient } from "./client.ts";
 import { createEditSessions, type EditSessions } from "./edit-sessions.ts";
-import { type EntryTarget, type LinkBase, linkBaseKey } from "./refs.ts";
+import { type LinkBase, linkBaseKey } from "./refs.ts";
 
 export type NameRequest = {
   readonly projectId: string;

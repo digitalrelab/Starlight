@@ -1,5 +1,6 @@
 import type { EntryRef } from "@starlight/client";
-import { MarkdownEditor, type MarkdownEditorProps } from "@starlight/markdown/editor";
+import { type EditorHandle, MarkdownEditor, type MarkdownEditorProps } from "@starlight/markdown/editor";
+import { useRef } from "react";
 import { useFind } from "#renderer/features/editor/find.tsx";
 import { useSlashCommands } from "#renderer/features/editor/slash-commands.tsx";
 import { useFollowLink } from "#renderer/features/references/use-follow-link.ts";
@@ -28,12 +29,13 @@ interface Props extends Omit<
 }
 
 export const DocumentEditor = ({ projectId, directory, file, ...props }: Props) => {
+  const editor = useRef<EditorHandle>(null);
   const slash = useSlashCommands();
   const base = { _tag: "File", ref: file } as const;
   const mentions = useMentions({ projectId, relativeTo: base }, { linkBase: base, hasCards: true });
   const embeds = useEmbeds(base, props.editable ?? true);
   const embedPicker = useEmbedPicker({ projectId, directory, file });
-  const { editor, embed } = useEmbedFiles(projectId, directory);
+  const embed = useEmbedFiles(projectId, directory, editor);
   const pasteMessage = usePasteMessage(projectId, directory, editor);
   const find = useFind();
   const followLink = useFollowLink(base);

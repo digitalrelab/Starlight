@@ -14,6 +14,7 @@ import {
   EntryId,
   type EntryIdentity,
   type EntryRef,
+  type EntryTarget,
   type Favorite,
   type FileId,
   type FileVersion,
@@ -38,7 +39,7 @@ import {
 } from "@starlight/contracts";
 import { Context, Effect, Layer, ManagedRuntime, Stream, Redacted } from "effect";
 import { RpcClient, type RpcClientError } from "effect/rpc";
-import type { EntryTarget, LinkBase, LinkedEntry } from "./refs.ts";
+import type { LinkBase, LinkedEntry } from "./refs.ts";
 import { layerScheduler } from "./scheduler.ts";
 import { layerMessagePort } from "./transport.ts";
 

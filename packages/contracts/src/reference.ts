@@ -70,6 +70,13 @@ export const linkTargetOf = (url: string): LinkTarget | undefined => {
   return path === undefined ? undefined : { _tag: "Path", path };
 };
 
+export type EntryTarget = Exclude<LinkTarget, { readonly _tag: "Chat" }>;
+
+export const entryTargetOf = (url: string): EntryTarget | undefined => {
+  const target = linkTargetOf(url);
+  return target?._tag === "Chat" ? undefined : target;
+};
+
 export const imageLabel = (index: number) => `Image ${index + 1}`;
 
 export const imageReferenceUrl = (key: string) => `${IMAGE_URL}${key}`;
