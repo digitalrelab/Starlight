@@ -34,23 +34,21 @@ export const makePool = (
     if (unstopped.get(id) === ensurePreviousStopped) unstopped.delete(id);
   };
 
-  const stop = (id: string, session: Session) => {
+  const stop = async (session: Session) => {
+    const { id } = session;
+    if (id === undefined) return void (await session.stop());
     unstopped.set(id, makeEnsureStopped("Claude Code", session.stop));
     return ensureStopped(id);
   };
 
-  const release = (id: string) => {
+  const stopInBackground = (session: Session) => void stop(session).catch(() => {});
+
+  const stopParked = (id: string) => {
     const session = unpark(id);
-    return session ? stop(id, session) : ensureStopped(id);
+    return session ? stop(session) : ensureStopped(id);
   };
 
-  const stopSession = (session: Session) => {
-    const { id } = session;
-    const stopped = id === undefined ? session.stop() : stop(id, session);
-    void stopped.catch(() => {});
-  };
-
-  const retire = (id: string) => void release(id).catch(() => {});
+  const retire = (id: string) => void stopParked(id).catch(() => {});
 
   const takeSpare = () => {
     const held = spare;
@@ -90,7 +88,7 @@ export const makePool = (
         await ensureStopped(resume);
         const session = unpark(resume);
         if (session?.setup === setupKey(workspace)) return session;
-        if (session) await stop(resume, session);
+        if (session) await stop(session);
         return open(resume, workspace);
       }
       if (Option.isSome(workspace)) return open(undefined, workspace);
@@ -109,18 +107,18 @@ export const makePool = (
       const [oldest] = parked.keys();
       if (parked.size > MAX_PARKED && oldest !== undefined) retire(oldest);
     },
-    stop: stopSession,
+    stop: stopInBackground,
     abandon: (id: string | undefined, acquiring: Promise<Session>) => {
-      const stopping = acquiring.then(stopSession, () => {});
+      const settled = acquiring.then(stopInBackground, () => {});
       if (id === undefined) return;
-      abandoned.set(id, stopping);
-      void stopping.then(() => {
-        if (abandoned.get(id) === stopping) abandoned.delete(id);
+      abandoned.set(id, settled);
+      void settled.then(() => {
+        if (abandoned.get(id) === settled) abandoned.delete(id);
       });
     },
     release: async (id: string) => {
       await abandoned.get(id);
-      await release(id);
+      await stopParked(id);
     },
     closeIdle: () => {
       closeSpare();
