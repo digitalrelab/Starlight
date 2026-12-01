@@ -39,17 +39,15 @@ export const SUBAGENT_LIMITS = {
   CLAUDE_CODE_MAX_SUBAGENT_SPAWN_DEPTH: "1",
 };
 
-export const SUBAGENT_INSTRUCTIONS = `Only use subagents for separate pieces of work that are large enough to be worth it, or when the user asks. They use up the user's plan faster. Use ${TYPES.join(" or ")}, and run ${MAX_CONCURRENT} at most at once. Starlight sets this limit, so never suggest changing it. Don't let subagents change the same files at the same time. They can't see this chat, so tell each one everything it needs. The user sees each description as its title, so make it short and clear. Check their work before you rely on it.`;
+export const SUBAGENT_INSTRUCTIONS = `Only use subagents for separate pieces of work that are large enough to be worth it, or when the user asks. They use up the user's plan faster. Use ${TYPES.join(" or ")}, and run at most ${MAX_CONCURRENT} at once. Starlight sets this limit, so never suggest changing it. Don't let subagents change the same files at the same time. They can't see this chat, so tell each one everything it needs. The user sees each description as its title, so make it short and clear. Check their work before you rely on it.`;
 
-export const briefingHook = (instructions: ReadonlyArray<string>): HookCallbackMatcher => {
-  const output = {
-    hookSpecificOutput: {
-      hookEventName: "SubagentStart",
-      additionalContext: instructions.join("\n\n"),
-    },
-  } as const;
-  return { hooks: [() => Promise.resolve(output)] };
-};
+export const briefingHook = (instructions: ReadonlyArray<string>): HookCallbackMatcher => ({
+  hooks: [
+    async () => ({
+      hookSpecificOutput: { hookEventName: "SubagentStart", additionalContext: instructions.join("\n\n") },
+    }),
+  ],
+});
 
 export const startedBy = (id: string | undefined) =>
   id === undefined ? {} : { startedBy: SubagentId.make(id) };

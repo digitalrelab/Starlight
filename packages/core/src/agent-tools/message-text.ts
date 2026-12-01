@@ -23,16 +23,16 @@ const subagentText = ({ title, status, report }: SubagentPart) => {
 const subagentTitles = (parts: ReadonlyArray<MessagePart>) =>
   new Map(parts.flatMap((part) => (part._tag === "Subagent" ? [[part.id, part.title] as const] : [])));
 
+const stepText = (part: ToolPart, titles: ReturnType<typeof subagentTitles>) => {
+  const owner = part.startedBy && `, by subagent: ${titles.get(part.startedBy) ?? "unknown"}`;
+  return `[${titleOf(part)} (${part.status})${owner ?? ""}]`;
+};
+
 export const excerptOf = (body: string, start: number, end: number) =>
   `${start > 0 ? "…" : ""}${body.slice(start, end).toWellFormed()}${end < body.length ? "…" : ""}`;
 
 export const messageText = (parts: ReadonlyArray<MessagePart>) => {
   const titles = subagentTitles(parts);
-  const stepText = (part: ToolPart) => {
-    const step = `${titleOf(part)} (${part.status})`;
-    if (part.startedBy === undefined) return `[${step}]`;
-    return `[${step}, by subagent: ${titles.get(part.startedBy) ?? "unknown"}]`;
-  };
   let images = 0;
   return parts
     .flatMap((part) => {
@@ -40,7 +40,7 @@ export const messageText = (parts: ReadonlyArray<MessagePart>) => {
         case "Text":
           return [labelImageReferences(part.text)];
         case "Tool":
-          return part.action === "Edit" || part.action === "Command" ? [stepText(part)] : [];
+          return part.action === "Edit" || part.action === "Command" ? [stepText(part, titles)] : [];
         case "Image":
           return part.state._tag === "Ready" ? [`[${imageLabel(images++)}]`] : [];
         case "Page":

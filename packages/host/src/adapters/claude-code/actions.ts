@@ -4,10 +4,10 @@ import { Option, Schema } from "effect";
 import { marked } from "#adapters/hunks.ts";
 
 export const EDIT_TOOLS = ["Edit", "Write"];
-export const WORKSPACE_TOOLS = ["Bash", "Read", ...EDIT_TOOLS];
+export const START_SUBAGENT = "Agent";
+export const WORKSPACE_TOOLS = ["Bash", "Read", ...EDIT_TOOLS, START_SUBAGENT];
 const TOOL_SEARCH = "ToolSearch";
 const WEB_SEARCH = "WebSearch";
-export const START_SUBAGENT = "Agent";
 export const SEARCH_TOOLS = [TOOL_SEARCH, WEB_SEARCH];
 export const STEPLESS_TOOLS = [TOOL_SEARCH, START_SUBAGENT];
 

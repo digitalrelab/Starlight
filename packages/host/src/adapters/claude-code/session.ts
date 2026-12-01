@@ -170,7 +170,7 @@ export const openSession = async (
     onSome: (opened) => ({
       cwd: opened.directory,
       additionalDirectories: [...opened.folders],
-      tools: [...WORKSPACE_TOOLS, ...SEARCH_TOOLS, START_SUBAGENT],
+      tools: [...WORKSPACE_TOOLS, ...SEARCH_TOOLS],
       permissionMode: "default" as const,
       canUseTool,
       hooks: {
