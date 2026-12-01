@@ -3,12 +3,10 @@ import { waitingFirst } from "#renderer/features/agent/chat-status.ts";
 import type { SelectionStore } from "#renderer/lib/selection.ts";
 import type { ChatListItem } from "./chat-items.ts";
 
-type SortKey = Pick<ChatListItem, "status" | "at">;
+type SortKey = Pick<ChatListItem, "status" | "unread" | "at">;
 
-const isNewlyDone = (item: ChatListItem, held: SortKey) => item.status === "done" && held.status !== "done";
-
-const holdItem = (item: ChatListItem, held: SortKey | undefined): ChatListItem =>
-  held && !isNewlyDone(item, held) ? { ...item, ...held } : item;
+const sortKeysOf = (items: ReadonlyArray<ChatListItem>) =>
+  items.map(({ id, status, unread, at }): [string, SortKey] => [id, { status, unread, at }]);
 
 export const useHeldOrder = (items: ReadonlyArray<ChatListItem>, selection: SelectionStore) => {
   const [held, setHeld] = useState<ReadonlyMap<string, SortKey> | null>(null);
@@ -17,9 +15,7 @@ export const useHeldOrder = (items: ReadonlyArray<ChatListItem>, selection: Sele
 
   const update = useEffectEvent(() => {
     const holding = hovered.current || selection.selectedCount() > 0;
-    setHeld((current) =>
-      holding ? (current ?? new Map(items.map(({ id, status, at }) => [id, { status, at }]))) : null,
-    );
+    setHeld((current) => (holding ? (current ?? new Map(sortKeysOf(items))) : null));
   });
 
   useEffect(() => selection.subscribe(() => update()), [selection]);
@@ -42,8 +38,12 @@ export const useHeldOrder = (items: ReadonlyArray<ChatListItem>, selection: Sele
 
   return {
     items: items
-      .map((item) => holdItem(item, held?.get(item.id)))
+      .map((item): ChatListItem => ({ ...item, ...held?.get(item.id) }))
       .toSorted((a, b) => waitingFirst(a.status, b.status) || b.at - a.at),
+    moveMarked: (ids: ReadonlyArray<string>, unread: boolean) => {
+      const marked = items.filter(({ id }) => ids.includes(id)).map((item) => ({ ...item, unread }));
+      setHeld((current) => current && new Map([...current, ...sortKeysOf(marked)]));
+    },
     onPointerOver: ({ nativeEvent }: ReactPointerEvent) => {
       lastInside.current = nativeEvent;
     },

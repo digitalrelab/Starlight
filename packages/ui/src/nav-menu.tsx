@@ -5,7 +5,6 @@ import { ActionsMenu } from "./actions-menu.tsx";
 export interface NavMenu {
   readonly label: string;
   readonly items: ReactNode;
-  readonly action?: ReactNode;
 }
 
 interface Props {
@@ -20,7 +19,6 @@ export const NavMenuButton = ({ menu, className }: Props) => (
       className,
     )}
   >
-    {menu.action}
     <ActionsMenu label={menu.label} size="sm">
       {menu.items}
     </ActionsMenu>

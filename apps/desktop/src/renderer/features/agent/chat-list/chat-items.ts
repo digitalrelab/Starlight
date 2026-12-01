@@ -4,6 +4,7 @@ import type { DraftChat } from "#renderer/features/agent/chat-drafts.ts";
 interface ItemBase {
   readonly id: string;
   readonly status: ChatStatus;
+  readonly unread: boolean;
   readonly at: number;
 }
 
@@ -21,6 +22,7 @@ export const toChatItems = (
     kind: "chat" as const,
     id: chat.id,
     status: chat.status,
+    unread: chat.unread,
     at: chat.updatedAt,
     chat,
   })),
@@ -28,6 +30,7 @@ export const toChatItems = (
     kind: "draft" as const,
     id: draft.id,
     status: "idle" as const,
+    unread: false,
     at: draft.createdAt,
     draft,
   })),
