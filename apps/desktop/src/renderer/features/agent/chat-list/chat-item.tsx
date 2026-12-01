@@ -7,7 +7,7 @@ import { useHasDraft } from "#renderer/features/agent/chat-drafts.ts";
 import { ChatMenuItems } from "#renderer/features/agent/chat-menu-items.tsx";
 import { ChatNameField } from "#renderer/features/agent/chat-name-field.tsx";
 import { activeStatus, canMarkDone, needsAttention } from "#renderer/features/agent/chat-status.ts";
-import { MarkDoneAction, useMarkChatsDone } from "#renderer/features/agent/mark-done.tsx";
+import { MarkDoneIconButton } from "#renderer/features/agent/mark-done.tsx";
 import { STATUS_NOTICES } from "#renderer/features/agent/status-looks.ts";
 import { chatLink } from "#renderer/features/navigation/chat-links.ts";
 import { useModelName } from "#renderer/features/providers/use-model-name.ts";
@@ -25,14 +25,7 @@ interface Props {
   readonly rowSelection?: RowSelection;
 }
 
-export const ChatItem = ({
-  chat,
-  age,
-  dimsWhenDone = false,
-  idleIcon,
-  repositoryName,
-  rowSelection,
-}: Props) => {
+export const ChatItem = ({ chat, age, dimsWhenDone, idleIcon, repositoryName, rowSelection }: Props) => {
   const { id, title, head } = chat;
   const [renaming, setRenaming] = useState(false);
   const row = useRef<HTMLAnchorElement>(null);
@@ -43,7 +36,6 @@ export const ChatItem = ({
   const status = activeStatus(shown);
   const emphasized = needsAttention(shown);
   const modelName = useModelName(chat);
-  const markDone = useMarkChatsDone();
 
   const replying = status === "replying";
   const dimmed = replying || (dimsWhenDone && chat.status === "done");
@@ -74,17 +66,13 @@ export const ChatItem = ({
   return (
     <NavItem
       render={<Link ref={row} {...chatLink(chat)} />}
-      menu={{ label: "Chat actions", items: rowSelection?.menuFor(items) ?? items }}
-      action={
-        canMarkDone(chat.status) ? (
-          <MarkDoneAction
-            onClick={() => {
-              markDone([id]);
-              row.current?.focus({ preventScroll: true });
-            }}
-          />
-        ) : undefined
-      }
+      menu={{
+        label: "Chat actions",
+        items: rowSelection?.menuFor(items) ?? items,
+        action: canMarkDone(chat.status) ? (
+          <MarkDoneIconButton chatId={id} moveFocus={() => row.current?.focus({ preventScroll: true })} />
+        ) : null,
+      }}
       selected={rowSelection?.selected}
       onClick={rowSelection?.onClick}
       {...layout}

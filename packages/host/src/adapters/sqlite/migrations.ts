@@ -741,10 +741,10 @@ export const migrations = Migrator.fromRecord({
   "0054_done_chats": Effect.gen(function* () {
     const sql = yield* SqlClient.SqlClient;
     yield* sql`ALTER TABLE chats ADD COLUMN unread INTEGER NOT NULL DEFAULT 0`;
-    yield* sql`UPDATE chats SET unread = 1 WHERE status <> 'idle'`;
     yield* sql`
-      UPDATE chats SET status = CASE status WHEN 'idle' THEN 'done' ELSE 'idle' END
-      WHERE status IN ('idle', 'unread')
+      UPDATE chats
+      SET unread = status <> 'idle',
+        status = CASE status WHEN 'idle' THEN 'done' WHEN 'unread' THEN 'idle' ELSE status END
     `;
   }),
 });

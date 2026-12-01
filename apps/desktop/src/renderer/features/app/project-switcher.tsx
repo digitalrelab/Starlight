@@ -7,7 +7,7 @@ import { Channel } from "#shared/channels.ts";
 import { PROJECT_SWITCHER_KEY } from "#shared/menu-keys.ts";
 import {
   type AttentionStatus,
-  isAttention,
+  isAttentionStatus,
   mostUrgent,
   useOtherProjectStatuses,
 } from "#renderer/features/agent/chat-status.ts";
@@ -34,7 +34,7 @@ const isOpen = defineLauncher();
 export const ProjectSwitcher = ({ project }: { readonly project: Project }) => {
   const statuses = useOtherProjectStatuses(project.id);
   const urgent = mostUrgent(Object.values(statuses));
-  const attention = isAttention(urgent) ? urgent : undefined;
+  const attention = isAttentionStatus(urgent) ? urgent : undefined;
   const navigate = useNavigate();
 
   useEffect(() => {

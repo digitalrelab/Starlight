@@ -64,11 +64,11 @@ export const useChatItems = (projects: ReadonlyArray<Project>, { latest, held }:
     .filter(({ status }) => isYourTurn(status))
     .toSorted((a, b) => waitingFirst(a.status, b.status) || b.updatedAt - a.updatedAt);
   const isCollapsed = !showsAll && yourTurn.length > CHAT_ROWS + 1;
-  const shown = isCollapsed ? yourTurn.slice(0, CHAT_ROWS) : yourTurn;
-  const shownItems = itemsOf(shown);
+  const shown = new Set(isCollapsed ? yourTurn.slice(0, CHAT_ROWS) : yourTurn);
+  const shownItems = itemsOf([...shown]);
   const showMore = showMoreItem(yourTurn.length - CHAT_ROWS, () => setShowsAll(true));
   const recent = others
-    .filter((chat) => !shown.includes(chat))
+    .filter((chat) => !shown.has(chat))
     .slice(0, Math.max(MIN_RECENT_ROWS, CHAT_ROWS - yourTurn.length));
   return {
     items: itemsOf(chats),

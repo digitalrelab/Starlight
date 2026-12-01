@@ -82,7 +82,7 @@ export const ChatView = ({ chatId }: Props) => {
 
   return (
     <MediaPlayer.SharedPositions>
-      <PageHeader actions={<MarkDoneButton chatId={id} onMarked={focusComposer} />}>
+      <PageHeader actions={<MarkDoneButton chatId={id} moveFocus={focusComposer} />}>
         <ChatTitle chat={detail.chat} />
       </PageHeader>
       <PendingApprovals value={detail.approvals}>

@@ -15,7 +15,6 @@ const TONES = {
 export interface NavItemProps extends useRender.ComponentProps<"button"> {
   readonly icon?: Glyph | undefined;
   readonly menu?: NavMenu | undefined;
-  readonly action?: ReactNode;
   readonly selected?: boolean | undefined;
   readonly tone?: keyof typeof TONES | undefined;
   readonly trailing?: ReactNode;
@@ -40,9 +39,13 @@ const TRAILING_BESIDE_ACTION =
 const PADDING_BESIDE_ACTION =
   "group-has-focus-visible/nav:pr-14 group-hover/nav:pr-14 group-engaged/nav:pr-14";
 
+interface ControlProps extends Omit<NavItemProps, "menu"> {
+  readonly besideAction?: boolean;
+}
+
 const NavItemControl = ({
   icon,
-  action,
+  besideAction,
   tone = "neutral",
   trailing,
   detail,
@@ -51,7 +54,7 @@ const NavItemControl = ({
   className,
   children,
   ...props
-}: Omit<NavItemProps, "menu">) =>
+}: ControlProps) =>
   useRender({
     render,
     defaultTagName: "button",
@@ -84,7 +87,7 @@ const NavItemControl = ({
                   <span
                     className={cn(
                       "min-w-6 shrink-0 text-right text-xs text-subtlest tabular-nums group-has-focus-visible/nav:opacity-0 group-hover/nav:opacity-0 group-engaged/nav:opacity-0",
-                      action && TRAILING_BESIDE_ACTION,
+                      besideAction && TRAILING_BESIDE_ACTION,
                     )}
                   >
                     {trailing}
@@ -107,16 +110,13 @@ export const NavItem = ({ menu, className, ...props }: NavItemProps) =>
         <ContextMenu.Trigger
           render={
             <NavItemControl
-              className={cn(
-                !props.trailing && "pr-8",
-                !props.trailing && props.action && PADDING_BESIDE_ACTION,
-                className,
-              )}
+              besideAction={Boolean(menu.action)}
+              className={cn(!props.trailing && ["pr-8", menu.action && PADDING_BESIDE_ACTION], className)}
               {...props}
             />
           }
         />
-        <NavMenuButton menu={menu} action={props.action} className="absolute top-0 right-1 h-8" />
+        <NavMenuButton menu={menu} className="absolute top-0 right-1 h-8" />
       </div>
       <ContextMenu.Popup>{menu.items}</ContextMenu.Popup>
     </ContextMenu.Root>

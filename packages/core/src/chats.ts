@@ -36,7 +36,6 @@ import {
   type ChatPromptError,
   type ChatQueue,
   type ChatSendError,
-  type ChatStatus,
   type ChatSummary,
   type ContextSize,
   copyIdOf,
@@ -83,6 +82,7 @@ import {
   AgentTurnFailed,
   type AgentTurnIds,
   AuditLog,
+  caughtUp,
   type ChatProgress,
   ChatStore,
   CurrentActor,
@@ -196,7 +196,7 @@ const progressAfter = ({ parts }: ChatMessage): ChatProgress => {
     case "Interrupted":
       return { status: "interrupted", unread: true };
     case "Stopped":
-      return { status: "idle", unread: false };
+      return caughtUp;
     default:
       return { status: "idle", unread: true };
   }
@@ -623,9 +623,7 @@ export class Chats extends Context.Service<
         const prompt = yield* message(messageId, "user", received.parts);
         const splits = reply.parts.length > 0;
         const messages = splits ? [reply, prompt] : [prompt];
-        yield* Effect.forEach(messages, (each) =>
-          store.append(chatId, each, { status: "idle", unread: false }),
-        );
+        yield* Effect.forEach(messages, (each) => store.append(chatId, each, caughtUp));
         dropSteer(chatId, messageId);
         automaticReplies.reset(chatId);
         const next: Draft = {
@@ -1417,9 +1415,9 @@ export class Chats extends Context.Service<
         yield* FiberSet.run(advances, Effect.ignoreCause(exclusively(id, findReady(id)), { log: true }));
       }
 
-      const currentStatus = ({ id, status }: ChatSummary): ChatStatus => {
-        if (!drafts.has(id)) return status;
-        return approvals.pending(id).length > 0 ? "waiting" : "replying";
+      const currentState = ({ id, status, unread }: ChatSummary): Pick<ChatSummary, "status" | "unread"> => {
+        if (!drafts.has(id)) return { status, unread };
+        return { status: approvals.pending(id).length > 0 ? "waiting" : "replying", unread: false };
       };
 
       const currentHead = (chat: ChatSummary) => {
@@ -1429,12 +1427,7 @@ export class Chats extends Context.Service<
 
       return Chats.of({
         list: Effect.map(store.list, (chats) =>
-          chats.map((chat) => ({
-            ...chat,
-            status: currentStatus(chat),
-            unread: chat.unread && !drafts.has(chat.id),
-            head: currentHead(chat),
-          })),
+          chats.map((chat) => ({ ...chat, ...currentState(chat), head: currentHead(chat) })),
         ),
         get,
         start: Effect.fn("Chats.start")(function* (projectId, prompt, model, base) {
@@ -1708,10 +1701,7 @@ export class Chats extends Context.Service<
         ),
         edits: store.edits,
         markRead: (id) => Effect.andThen(store.markRead(id), listChanged),
-        markDone: (ids) =>
-          Effect.suspend(() => store.markDone(ids.filter((id) => !drafts.has(id)))).pipe(
-            Effect.andThen(listChanged),
-          ),
+        markDone: (ids) => Effect.andThen(store.markDone(ids.filter((id) => !drafts.has(id))), listChanged),
         listChanges,
         watch: (id) =>
           Stream.unwrap(

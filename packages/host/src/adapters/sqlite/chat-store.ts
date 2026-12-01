@@ -16,7 +16,13 @@ import {
   SettledChatStatus,
   TurnTiming,
 } from "@starlight/contracts";
-import { type ChatProgress, ChatStore, type StoredChat, type StoredQueuedMessage } from "@starlight/core";
+import {
+  caughtUp,
+  type ChatProgress,
+  ChatStore,
+  type StoredChat,
+  type StoredQueuedMessage,
+} from "@starlight/core";
 import { Effect, Layer, Option, Schema } from "effect";
 import { SqlClient, SqlSchema } from "effect/sql";
 import { insertRows } from "./batched.ts";
@@ -289,7 +295,7 @@ export const SqliteChatStoreLive = Layer.effect(ChatStore)(
         sql
           .withTransaction(
             Effect.gen(function* () {
-              if (prompt) yield* append(id, prompt, { status: "idle", unread: false });
+              if (prompt) yield* append(id, prompt, caughtUp);
               yield* sql`
                 INSERT INTO chat_turns (id, chat_id, message_id) VALUES (${turnId}, ${id}, ${prompt?.id ?? null})
               `;
@@ -336,7 +342,7 @@ export const SqliteChatStoreLive = Layer.effect(ChatStore)(
               );
               yield* replaceSession(id, session);
               yield* sql`UPDATE chats SET pending_rewind = NULL, context = NULL WHERE id = ${id}`;
-              yield* saveProgress(id, { status: "idle", unread: false });
+              yield* saveProgress(id, caughtUp);
               if (keptUpdates) yield* save(id, keptUpdates, 0);
             }),
           )

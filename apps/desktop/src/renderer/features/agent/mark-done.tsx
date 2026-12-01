@@ -4,18 +4,13 @@ import { useMutation, useSuspenseQuery } from "@tanstack/react-query";
 import { useStarlight } from "#renderer/lib/context.ts";
 import { canMarkDone } from "./chat-status.ts";
 
-export const MARK_DONE_ICON = CheckmarkCircle02Icon;
-
+const ICON = CheckmarkCircle02Icon;
 const LABEL = "Mark as Done";
 const SHORTCUT = ["Shift", "Meta", "D"];
 
-export const useMarkChatsDone = () => {
+const useMarkChatsDone = () => {
   const { mutations } = useStarlight();
-  const { mutate } = useMutation({
-    ...mutations.markChatsDone(),
-    meta: { failure: "Couldn’t mark as done" },
-  });
-  return (chatIds: ReadonlyArray<string>) => mutate(chatIds);
+  return useMutation({ ...mutations.markChatsDone(), meta: { failure: "Couldn’t mark as done" } }).mutate;
 };
 
 const useCanMarkDone = (chatId: string) => {
@@ -35,25 +30,45 @@ export const MarkDoneMenuItem = ({ chatId }: Props) => {
   const shown = useSteady(useCanMarkDone(chatId));
   const markDone = useMarkChatsDone();
   return shown ? (
-    <Menu.Item icon={MARK_DONE_ICON} onClick={() => markDone([chatId])}>
+    <Menu.Item icon={ICON} onClick={() => markDone([chatId])}>
       {LABEL}
     </Menu.Item>
   ) : null;
 };
 
-interface ActionProps {
-  readonly onClick: () => void;
+interface AllProps {
+  readonly chatIds: ReadonlyArray<string>;
 }
 
-export const MarkDoneAction = ({ onClick }: ActionProps) => (
-  <IconButton icon={MARK_DONE_ICON} label={LABEL} size="sm" onClick={onClick} />
-);
+export const MarkAllDoneMenuItem = ({ chatIds }: AllProps) => {
+  const markDone = useMarkChatsDone();
+  return (
+    <Menu.Item icon={ICON} disabled={chatIds.length === 0} onClick={() => markDone(chatIds)}>
+      Mark All as Done
+    </Menu.Item>
+  );
+};
 
 interface ButtonProps extends Props {
-  readonly onMarked: () => void;
+  readonly moveFocus: () => void;
 }
 
-export const MarkDoneButton = ({ chatId, onMarked }: ButtonProps) => {
+export const MarkDoneIconButton = ({ chatId, moveFocus }: ButtonProps) => {
+  const markDone = useMarkChatsDone();
+  return (
+    <IconButton
+      icon={ICON}
+      label={LABEL}
+      size="sm"
+      onClick={() => {
+        markDone([chatId]);
+        moveFocus();
+      }}
+    />
+  );
+};
+
+export const MarkDoneButton = ({ chatId, moveFocus }: ButtonProps) => {
   const allowed = useCanMarkDone(chatId);
   const markDone = useMarkChatsDone();
   const run = () => markDone([chatId]);
@@ -65,10 +80,10 @@ export const MarkDoneButton = ({ chatId, onMarked }: ButtonProps) => {
         className="order-first"
         onClick={() => {
           run();
-          onMarked();
+          moveFocus();
         }}
       >
-        <Icon icon={MARK_DONE_ICON} />
+        <Icon icon={ICON} />
         {LABEL}
       </Button>
     </Tooltip>

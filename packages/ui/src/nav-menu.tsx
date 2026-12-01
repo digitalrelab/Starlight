@@ -5,22 +5,22 @@ import { ActionsMenu } from "./actions-menu.tsx";
 export interface NavMenu {
   readonly label: string;
   readonly items: ReactNode;
+  readonly action?: ReactNode;
 }
 
 interface Props {
   readonly menu: NavMenu;
-  readonly action?: ReactNode;
   readonly className?: string;
 }
 
-export const NavMenuButton = ({ menu, action, className }: Props) => (
+export const NavMenuButton = ({ menu, className }: Props) => (
   <div
     className={cn(
       "flex items-center opacity-0 group-has-focus-visible/nav:opacity-100 group-hover/nav:opacity-100 group-engaged/nav:opacity-100",
       className,
     )}
   >
-    {action}
+    {menu.action}
     <ActionsMenu label={menu.label} size="sm">
       {menu.items}
     </ActionsMenu>

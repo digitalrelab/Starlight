@@ -1,7 +1,7 @@
 import type { Project } from "@starlight/client";
 import type { CommandItem } from "@starlight/ui";
 import { useNavigate } from "@tanstack/react-router";
-import { isAttention } from "#renderer/features/agent/chat-status.ts";
+import { isAttentionStatus } from "#renderer/features/agent/chat-status.ts";
 import { findProjects } from "#renderer/features/agent/find-projects.ts";
 import { STATUS_LABELS, STATUS_NOTICES } from "#renderer/features/agent/status-looks.ts";
 import type { HeldChats } from "#renderer/features/agent/use-held-chats.ts";
@@ -23,7 +23,7 @@ export const useProjectItems = (
     key: project.id,
     label: project.name,
     notice: status && <span className={STATUS_NOTICES[status]?.color}>{STATUS_LABELS[status]}</span>,
-    emphasized: isAttention(status),
+    emphasized: isAttentionStatus(status),
     leading: <ProjectAvatar project={project} />,
     run: () => navigate(projectDestination(project.id)),
   }));

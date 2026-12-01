@@ -887,6 +887,8 @@ export interface ChatProgress {
   readonly unread: boolean;
 }
 
+export const caughtUp: ChatProgress = { status: "idle", unread: false };
+
 export class ChatStore extends Context.Service<
   ChatStore,
   {

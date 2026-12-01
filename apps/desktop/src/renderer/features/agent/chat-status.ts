@@ -39,7 +39,7 @@ const MOST_URGENT_FIRST: ReadonlyArray<ActiveStatus> = [
 export const compareUrgency = (a: ActiveStatus, b: ActiveStatus) =>
   MOST_URGENT_FIRST.indexOf(a) - MOST_URGENT_FIRST.indexOf(b);
 
-export const isAttention = (status: ActiveStatus | undefined): status is AttentionStatus =>
+export const isAttentionStatus = (status: ActiveStatus | undefined): status is AttentionStatus =>
   status !== undefined && status !== "replying";
 
 export const mostUrgent = (statuses: ReadonlyArray<ActiveStatus | undefined>) =>
