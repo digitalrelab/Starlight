@@ -79,9 +79,7 @@ const Row = ({ subagent, open, onOpenChange }: RowProps) => {
                 {detail}
               </span>
             </span>
-            <span className={cn("shrink-0 text-sm/5 text-subtlest tabular-nums", fade)}>
-              <SubagentTime {...subagent} />
-            </span>
+            <SubagentTime subagent={subagent} className={cn("text-sm/5", fade)} />
           </PopoverTrigger>
         </Tooltip>
         <SubagentPopover subagent={subagent} side="left" />

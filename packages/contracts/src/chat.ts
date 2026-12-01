@@ -156,7 +156,6 @@ const subagent = {
   ...StartedStep.fields,
   id: SubagentId,
   title: Schema.String,
-  type: Schema.optionalKey(Schema.String),
   startedAt: Schema.Number,
 };
 
