@@ -117,6 +117,7 @@ import { planRewind } from "./plan-rewind.ts";
 import { type EndedProcess, Processes } from "./processes.ts";
 import { Projects } from "./projects.ts";
 import { makeRewoundPeriods } from "./rewound-periods.ts";
+import { type StepEnding, StepEndings } from "./step-endings.ts";
 import { makeTurnClock, type TurnClock } from "./turn-clock.ts";
 import { type TrackStep, Worktrees } from "./worktrees.ts";
 
@@ -224,7 +225,7 @@ const changeOf = (
   >,
   now: number,
   toolkit: AgentToolkit,
-  declined: ReadonlySet<string>,
+  endings: ReadonlyMap<string, StepEnding>,
   titleOf: (action: AgentAction) => Effect.Effect<StepTitle>,
   keepEdits: (edits: ReadonlyArray<FileEdit>) => Effect.Effect<ReadonlyArray<EditedFile>>,
 ): Effect.Effect<DraftChange | null> => {
@@ -250,8 +251,8 @@ const changeOf = (
       });
     case "ToolFinished": {
       const { edits, failed, ...rest } = event;
-      const failure = declined.has(event.id) ? "declined" : "failed";
-      const finished = { ...rest, at: now, status: failed ? failure : "done" } as const;
+      const status = failed ? (endings.get(event.id) ?? "failed") : "done";
+      const finished = { ...rest, at: now, status } as const;
       return edits.length === 0
         ? Effect.succeed(finished)
         : Effect.map(keepEdits(edits), (kept) => ({ ...finished, edits: kept }));
@@ -397,6 +398,7 @@ export class Chats extends Context.Service<
       const projects = yield* Projects;
       const agentTools = yield* AgentTools;
       const approvals = yield* Approvals;
+      const stepEndings = yield* StepEndings;
       const processes = yield* Processes;
       const workspaces = yield* AgentWorkspaces;
       const files = yield* ChatFiles;
@@ -783,7 +785,7 @@ export class Chats extends Context.Service<
         });
         const received = new Set<string>();
         return Effect.gen(function* () {
-          const declined = yield* approvals.trackDeclined(id);
+          const endings = yield* stepEndings.track(id);
           const workspace = yield* workspaces.open(chat);
           const toolkit = yield* agentTools.forChat({
             id,
@@ -836,7 +838,7 @@ export class Chats extends Context.Service<
                     yield* receive(id, event.id);
                   } else {
                     if (event._tag === "Compaction" && event.status === "done") newContext = null;
-                    const change = yield* changeOf(event, now, toolkit, declined, titleOf, keepEdits);
+                    const change = yield* changeOf(event, now, toolkit, endings, titleOf, keepEdits);
                     if (change) appendChange(changes, change);
                   }
                 }

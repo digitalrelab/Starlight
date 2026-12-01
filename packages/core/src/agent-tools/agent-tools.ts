@@ -1,5 +1,6 @@
 import { Context, Effect, Fiber, FiberSet, Layer, type Scope } from "effect";
 import type { AgentToolkit, AgentToolResult } from "#ports.ts";
+import { StepEndings } from "#step-endings.ts";
 import { makeChatTools } from "./chat-tools.ts";
 import { makeCloudflareTools } from "./cloudflare-tools.ts";
 import { makeFileTools } from "./file-tools.ts";
@@ -16,6 +17,7 @@ export class AgentTools extends Context.Service<
 >()("@starlight/core/AgentTools") {
   static readonly layer = Layer.effect(AgentTools)(
     Effect.gen(function* () {
+      const stepEndings = yield* StepEndings;
       const onDemandTools = new Set([
         ...(yield* makeCloudflareTools),
         ...(yield* makeMessageTools),
@@ -50,7 +52,8 @@ export class AgentTools extends Context.Service<
               if (!found) return Effect.succeed(text(`Unknown tool: ${name}`, true));
               return Effect.acquireUseRelease(
                 FiberSet.run(calls, found.call(chat, input, step)),
-                Fiber.join,
+                (running) =>
+                  Effect.onInterrupt(Fiber.join(running), () => stepEndings.record(chat.id, step, "stopped")),
                 Fiber.interrupt,
               );
             },

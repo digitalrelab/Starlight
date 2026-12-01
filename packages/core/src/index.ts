@@ -35,6 +35,7 @@ import { References } from "./references.ts";
 import { Repositories } from "./repositories.ts";
 import { EntrySearch } from "./search.ts";
 import { SourceWatch } from "./source-watch.ts";
+import { StepEndings } from "./step-endings.ts";
 import { Usage, UsageSamplerLive } from "./usage.ts";
 import { Worktrees } from "./worktrees.ts";
 
@@ -86,6 +87,7 @@ export const CoreLive = Layer.mergeAll(
       Layer.provide([AgentTools.layer, AgentWorkspaces.layer]),
       Layer.merge(AppBadgeUpdaterLive),
       Layer.provide([Approvals.layer, Processes.layer]),
+      Layer.provide(StepEndings.layer),
     ),
   ),
   Layer.provideMerge(
