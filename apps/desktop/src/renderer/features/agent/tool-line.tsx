@@ -13,6 +13,12 @@ import { kindOf } from "./step.ts";
 import { TENSES } from "./tenses.ts";
 import { well } from "./well.ts";
 
+const LABELS: Partial<Record<ToolPart["status"], string>> = {
+  declined: "Declined",
+  stopped: "Stopped",
+  interrupted: "Interrupted",
+};
+
 const lookOf = (step: ToolPart, waiting: boolean): Look => {
   if (waiting) return WAITING;
   return step.status === "failed" ? FAILED_STEP : kindOf(step);
@@ -31,7 +37,7 @@ const Verb = ({ verb, step: { status }, waiting }: VerbProps) => {
   if (waiting) return <span className="shrink-0">{verb}</span>;
   return (
     <StepLabel running={status === "running"}>
-      {status === "failed" || status === "interrupted" ? verb : TENSES[verb][status]}
+      {status === "running" || status === "done" ? TENSES[verb][status] : verb}
     </StepLabel>
   );
 };
@@ -40,7 +46,7 @@ const Outcome = ({ step: { status, edits = [], tookMs } }: { readonly step: Tool
   <>
     <LineCounts {...sumLineTotals(edits)} />
     {status === "failed" ? <span className="sr-only">Failed</span> : null}
-    {status === "interrupted" ? <span className="shrink-0 text-sm text-subtle">Interrupted</span> : null}
+    {LABELS[status] ? <span className="shrink-0 text-sm text-subtle">{LABELS[status]}</span> : null}
     {status === "running" ? null : <StepTime ms={tookMs} />}
   </>
 );

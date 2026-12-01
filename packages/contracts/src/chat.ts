@@ -160,6 +160,8 @@ const subagent = {
   startedAt: Schema.Number,
 };
 
+const ToolOutcome = Schema.Literals(["done", "failed", "declined"]);
+
 export const SubagentOutcome = Schema.Literals(["done", "failed", "stopped"]);
 export type SubagentOutcome = typeof SubagentOutcome.Type;
 
@@ -172,7 +174,7 @@ export const MessagePart = Schema.Union([
     ...StartedStep.fields,
     title: Schema.Union([StepTitle, LegacyStepTitle]),
     action: Schema.optionalKey(StepKind),
-    status: Schema.Literals(["running", "done", "failed", "interrupted"]),
+    status: Schema.Literals(["running", ...ToolOutcome.literals, "stopped", "interrupted"]),
     edits: Schema.optionalKey(Schema.Array(EditedFile)),
     runningSince: Schema.optionalKey(Schema.Number),
     tookMs,
@@ -285,7 +287,7 @@ export const DraftChange = Schema.Union([
   Schema.TaggedStruct("ToolPaused", toolMoment),
   Schema.TaggedStruct("ToolFinished", {
     ...toolMoment,
-    failed: Schema.Boolean,
+    status: ToolOutcome,
     title: Schema.optionalKey(StepTitle),
     edits: Schema.optionalKey(Schema.Array(EditedFile)),
   }),
@@ -369,13 +371,8 @@ const changeParts = (
     case "ToolPaused":
       return updateTool(parts, change.id, (tool) => pauseTool(tool, change.at));
     case "ToolFinished": {
-      const { at, failed, ...finished } = change;
-      return updateTool(parts, change.id, (tool) => ({
-        ...pauseTool(tool, at),
-        ...finished,
-        _tag: "Tool",
-        status: failed ? "failed" : "done",
-      }));
+      const { at, ...finished } = change;
+      return updateTool(parts, change.id, (tool) => ({ ...pauseTool(tool, at), ...finished, _tag: "Tool" }));
     }
     case "SubagentStarted": {
       const started = { ...change, _tag: "Subagent", status: "running" } as const;
