@@ -1,4 +1,14 @@
-import { cn, CornerDot, Icon, PanelCard, Popover, PopoverTrigger, rowStyle, useHeld } from "@starlight/ui";
+import {
+  cn,
+  CornerDot,
+  Icon,
+  PanelCard,
+  Popover,
+  PopoverTrigger,
+  rowStyle,
+  Tooltip,
+  useHeld,
+} from "@starlight/ui";
 import { use, useEffect, useEffectEvent } from "react";
 import { FAILED, WAITING } from "#renderer/features/agent/status-looks.ts";
 import { CardReveal } from "#renderer/features/inspector/cards.tsx";
@@ -30,7 +40,7 @@ const Progress = ({ subagents, urgent }: ProgressProps) => {
     );
   }
   if (urgent && failed > 0) return <span className={FAILED.color}>{formatNumber(failed)} failed</span>;
-  return `${formatNumber(countOf("done"))} of ${formatNumber(subagents.length)} done`;
+  return `${formatNumber(countOf("done"))} of ${formatNumber(subagents.length)} finished`;
 };
 
 interface RowProps {
@@ -50,17 +60,18 @@ const Row = ({ subagent, open, onOpenChange }: RowProps) => {
   return (
     <li>
       <Popover open={open} onOpenChange={onOpenChange}>
-        <PopoverTrigger
-          title={`${title}\n${label}`}
-          className={cn(
-            rowStyle(),
-            "w-full text-left focus-visible:ring-inset focus-ring highlighted:bg-neutral-subtle-hovered",
-            status === "done" && "text-subtle",
-          )}
-        >
-          <Icon icon={icon} className={color} role="img" aria-label={label} />
-          <span className="truncate">{title}</span>
-        </PopoverTrigger>
+        <Tooltip label={open ? undefined : title} onlyWhenCutOff side="left">
+          <PopoverTrigger
+            className={cn(
+              rowStyle(),
+              "w-full text-left focus-visible:ring-inset focus-ring highlighted:bg-neutral-subtle-hovered",
+              status === "done" && "text-subtle",
+            )}
+          >
+            <Icon icon={icon} className={color} role="img" aria-label={label} />
+            <span className="truncate">{title}</span>
+          </PopoverTrigger>
+        </Tooltip>
         <SubagentPopover subagent={subagent} side="left" />
       </Popover>
     </li>

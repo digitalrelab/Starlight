@@ -16,6 +16,7 @@ import {
   Input,
   ItemHint,
   Prompt,
+  Tooltip,
 } from "@starlight/ui";
 import { useMutation } from "@tanstack/react-query";
 import { type RefObject, useId, useRef } from "react";
@@ -27,10 +28,12 @@ import { useStarlight } from "#renderer/lib/context.ts";
 const FolderPath = ({ id }: Pick<EntryRef, "id">) => {
   const { folder, name } = splitPath(id);
   return (
-    <div title={id} className="flex">
-      <span className="truncate text-subtle">{folder}</span>
-      <span className="max-w-full shrink-0 truncate">{name}</span>
-    </div>
+    <Tooltip label={id} onlyWhenCutOff>
+      <div className="flex">
+        <span className="truncate text-subtle">{folder}</span>
+        <span className="max-w-full shrink-0 truncate">{name}</span>
+      </div>
+    </Tooltip>
   );
 };
 
@@ -41,15 +44,19 @@ const repositoryLabel = ({ name, onGitHub, partial }: CandidateRepository) => {
 
 const Repository = ({ repository }: { readonly repository: CandidateRepository }) => {
   const { onGitHub, head } = repository;
+  const label = repositoryLabel(repository);
+  const detail = head ? ` · ${headName(head)}` : "";
   return (
-    <div className="flex items-center gap-1.5 text-sm">
-      <Icon icon={onGitHub ? GithubIcon : GitBranchIcon} size={14} className="shrink-0" />
-      {onGitHub ? <span className="sr-only">GitHub</span> : null}
-      <span className="truncate">
-        {repositoryLabel(repository)}
-        {head ? <span className="text-subtle">{` · ${headName(head)}`}</span> : null}
-      </span>
-    </div>
+    <Tooltip label={`${label}${detail}`} onlyWhenCutOff>
+      <div className="flex items-center gap-1.5 text-sm">
+        <Icon icon={onGitHub ? GithubIcon : GitBranchIcon} size={14} className="shrink-0" />
+        {onGitHub ? <span className="sr-only">GitHub</span> : null}
+        <span className="truncate">
+          {label}
+          <span className="text-subtle">{detail}</span>
+        </span>
+      </div>
+    </Tooltip>
   );
 };
 

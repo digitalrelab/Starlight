@@ -25,6 +25,7 @@ import type { ComposerHandle } from "./composer.tsx";
 import { EditComposer } from "./edit-composer.tsx";
 import { EditsViewer } from "./edits-viewer.tsx";
 import { isInChat } from "./is-in-chat.ts";
+import { MarkDoneButton } from "./mark-done.tsx";
 import { ModelComposer } from "./model-composer.tsx";
 import { PageViewer } from "./pages/page-viewer.tsx";
 import { PendingApprovals } from "./pending-approvals.ts";
@@ -81,7 +82,7 @@ export const ChatView = ({ chatId }: Props) => {
 
   return (
     <MediaPlayer.SharedPositions>
-      <PageHeader>
+      <PageHeader actions={<MarkDoneButton chatId={id} moveFocus={focusComposer} />}>
         <ChatTitle chat={detail.chat} />
       </PageHeader>
       <PendingApprovals value={detail.approvals}>
@@ -113,6 +114,7 @@ export const ChatView = ({ chatId }: Props) => {
                           approvals={detail.approvals}
                           processes={detail.processes}
                           offer={offer}
+                          edited={edited}
                           onDismissOffer={offersFresh ? () => setDismissedAt(fullAt) : compaction.dismiss}
                         />
                         {edited ? (
@@ -120,7 +122,6 @@ export const ChatView = ({ chatId }: Props) => {
                             ref={composer}
                             chat={detail.chat}
                             message={edited}
-                            processes={detail.processes}
                             onSent={() => transcript.current?.scrollToEnd()}
                           />
                         ) : (
