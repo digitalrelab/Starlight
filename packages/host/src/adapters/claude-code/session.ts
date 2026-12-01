@@ -35,12 +35,15 @@ import { CAUSE_SEPARATOR, failureOf, hasOverflowed, STOPPED, turnFailed } from "
 import { briefingHook, refusalOf, SUBAGENT_INSTRUCTIONS, SUBAGENT_LIMITS } from "./subagents.ts";
 import { ALLOWED_TOOLS, isStarlightTool, makeToolServer } from "./tools.ts";
 
-const INTERRUPT_TIMEOUT_MS = 2000;
+const ANSWER_TIMEOUT_MS = 2000;
 
 const COMPACT_COMMAND =
   "/compact Keep the user's requests, rules and decisions, and what's done so far. Leave out large file contents and command output.";
 
 const NO_BACKGROUND_TASKS = { CLAUDE_CODE_DISABLE_BACKGROUND_TASKS: "1" };
+
+const answerTo = <Answer>(request: Promise<Answer>) =>
+  Promise.race([request, setTimeout(ANSWER_TIMEOUT_MS, undefined)]).catch(() => undefined);
 
 type MessageContent = SDKUserMessage["message"]["content"];
 
@@ -101,7 +104,13 @@ interface SteerReceived {
   readonly id: string;
 }
 
-export type SessionMessage = SDKMessage | SteerReceived;
+interface CompactionMeasured {
+  readonly type: "compaction_measured";
+  readonly before: number;
+  readonly after: number;
+}
+
+export type SessionMessage = SDKMessage | SteerReceived | CompactionMeasured;
 
 const REFUSED = { behavior: "deny", message: "This wasn't allowed." } as const;
 
@@ -267,25 +276,31 @@ export const openSession = async (
     await tools.use(query, toolkit);
   };
 
-  async function* compact(): AsyncGenerator<SDKMessage, string | undefined> {
+  async function* compact(): AsyncGenerator<SessionMessage, string | undefined> {
     input.push(COMPACT_COMMAND);
-    let compacted = false;
+    let before: number | undefined;
     let problem: string | undefined;
     for (;;) {
       const message = await next();
       if (message.type === "system") {
-        if (message.subtype === "compact_boundary") compacted = true;
         if (message.subtype === "status") problem = message.compact_error ?? problem;
+        if (message.subtype === "compact_boundary") before = message.compact_metadata.pre_tokens;
         yield message;
       }
-      if (message.type === "result") return compacted ? undefined : (problem ?? failureOf(message));
+      if (message.type !== "result") continue;
+      if (before === undefined) return problem ?? failureOf(message);
+      const usage = await answerTo(query.getContextUsage({ detail: "summary" }));
+      if (usage && usage.totalTokens < before) {
+        yield { type: "compaction_measured", before, after: usage.totalTokens };
+      }
+      return undefined;
     }
   }
 
   async function* recover(
     overflow: SDKResultMessage,
     request: ReadonlyArray<AgentContent>,
-  ): AsyncGenerator<SDKMessage> {
+  ): AsyncGenerator<SessionMessage> {
     Effect.runFork(Effect.logWarning("Claude Code's context overflowed", overflow.terminal_reason));
     held = [];
     const problem = yield* compact();
@@ -293,6 +308,7 @@ export const openSession = async (
       const message = [failureOf(overflow), problem].join(CAUSE_SEPARATOR);
       throw new AgentTurnFailed({ message, contextFull: true });
     }
+    if (!steerable) throw new Error(STOPPED);
     input.push(toMessageContent(continuationOf(request)));
     held.forEach(sendSteer);
     held = undefined;
@@ -362,10 +378,7 @@ export const openSession = async (
     },
     stop: async () => {
       steerable = false;
-      const receipt = await Promise.race([
-        interrupt({ cancelQueued: true }),
-        setTimeout(INTERRUPT_TIMEOUT_MS, undefined),
-      ]).catch(() => undefined);
+      const receipt = await answerTo(interrupt({ cancelQueued: true }));
       const cancelled = unread.size === 0 || receipt?.still_queued.length === 0;
       const ask = () => {
         close();
