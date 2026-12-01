@@ -1,7 +1,5 @@
-import type { MessagePart } from "@starlight/client";
+import type { MessagePart, SubagentPart } from "@starlight/client";
 import type { ToolStep } from "#renderer/features/agent/step.ts";
-
-type SubagentPart = Extract<MessagePart, { readonly _tag: "Subagent" }>;
 
 export interface Subagent extends SubagentPart {
   readonly steps: ReadonlyArray<ToolStep>;
@@ -12,8 +10,6 @@ export type SubagentId = Subagent["id"];
 export type NestedPart = Exclude<MessagePart, SubagentPart> | Subagent;
 
 export const isSubagent = (part: NestedPart): part is Subagent => part._tag === "Subagent";
-
-export const isWorking = (part: MessagePart) => part._tag === "Subagent" && part.status === "running";
 
 export const isSubagentActivity = (part: MessagePart) =>
   part._tag === "Subagent" || (part._tag === "Tool" && part.startedBy !== undefined);

@@ -19,6 +19,7 @@ import {
   isCompacting,
   isCreatingPage,
   isStartingFresh,
+  isSubagentRunning,
   labelImageReferences,
   type MessagePart,
   type ApprovalAnswer,
@@ -145,8 +146,7 @@ const endPart = (part: MessagePart, ending: Ending | null, endedAt: number): Mes
   const interrupted = ending?._tag === "Interrupted";
   if (part._tag === "Tool" && part.status === "running")
     return { ...part, status: interrupted ? "interrupted" : "failed" };
-  if (part._tag === "Subagent" && part.status === "running")
-    return { ...part, status: interrupted ? "interrupted" : "stopped", endedAt };
+  if (isSubagentRunning(part)) return { ...part, status: interrupted ? "interrupted" : "stopped", endedAt };
   if (part._tag === "Image" && part.state._tag === "Generating") {
     return { ...part, state: { _tag: "Failed", message: IMAGE_UNFINISHED } };
   }
@@ -171,7 +171,19 @@ const endReply = (reply: ChatMessage, cause: Ending | null): ChatMessage => {
   };
 };
 
-const carriesOver = (part: MessagePart) => isCreatingPage(part) || isCompacting(part);
+const carriesOver = (part: MessagePart) =>
+  isCreatingPage(part) ||
+  isCompacting(part) ||
+  isSubagentRunning(part) ||
+  (part._tag === "Tool" && part.status === "running" && part.startedBy !== undefined);
+
+const continueBelow = (reply: ChatMessage): ChatMessage => ({
+  ...reply,
+  parts: reply.parts.flatMap((part): ReadonlyArray<MessagePart> => {
+    if (isSubagentRunning(part)) return [{ ...part, status: "continued", endedAt: reply.createdAt }];
+    return carriesOver(part) ? [] : [part];
+  }),
+});
 
 const statusAfter = ({ parts }: ChatMessage): SettledChatStatus => {
   switch (parts.at(-1)?._tag) {
@@ -563,8 +575,7 @@ export class Chats extends Context.Service<
         const draft = drafts.get(chatId);
         if (!received || !draft) return;
         const carried = draft.parts.filter(carriesOver);
-        const ended = draft.parts.filter((part) => !carriesOver(part));
-        const reply = endReply(yield* message(draft.id, "assistant", ended), null);
+        const reply = endReply(continueBelow(yield* message(draft.id, "assistant", draft.parts)), null);
         const prompt = yield* message(messageId, "user", received.parts);
         const splits = reply.parts.length > 0;
         const messages = splits ? [reply, prompt] : [prompt];

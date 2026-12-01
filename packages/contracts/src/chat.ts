@@ -159,7 +159,7 @@ export const MessagePart = Schema.Union([
   }),
   Schema.TaggedStruct("Subagent", {
     ...subagent,
-    status: Schema.Literals(["running", ...SubagentOutcome.literals, "interrupted"]),
+    status: Schema.Literals(["running", ...SubagentOutcome.literals, "interrupted", "continued"]),
     endedAt: Schema.optionalKey(Schema.Number),
     report: Schema.optionalKey(Schema.String),
   }),
@@ -173,6 +173,7 @@ export const MessagePart = Schema.Union([
   Schema.TaggedStruct("Failed", { message: Schema.String, contextFull }),
 ]);
 export type MessagePart = typeof MessagePart.Type;
+export type SubagentPart = Extract<MessagePart, { readonly _tag: "Subagent" }>;
 
 export const imagesIn = (parts: ReadonlyArray<MessagePart>): ReadonlyArray<StoredImage> =>
   parts.flatMap((part) => (part._tag === "Image" && part.state._tag === "Ready" ? [part.state] : []));
@@ -185,6 +186,9 @@ export const isCompacting = (part: MessagePart): part is CompactionPart =>
 
 export const isStartingFresh = (part: MessagePart): part is FreshContextPart =>
   part._tag === "FreshContext" && part.status === "running";
+
+export const isSubagentRunning = (part: MessagePart): part is SubagentPart =>
+  part._tag === "Subagent" && part.status === "running";
 
 export const filesIn = (parts: ReadonlyArray<MessagePart>) =>
   parts.flatMap((part) => {
@@ -300,8 +304,11 @@ const applyDraftChange = (
           : part,
       );
     }
-    case "SubagentStarted":
-      return [...parts, { ...change, _tag: "Subagent", status: "running" }];
+    case "SubagentStarted": {
+      const started = { ...change, _tag: "Subagent", status: "running" } as const;
+      const isSame = (part: MessagePart) => part._tag === "Subagent" && part.id === change.id;
+      return parts.some(isSame) ? parts.map((part) => (isSame(part) ? started : part)) : [...parts, started];
+    }
     case "SubagentFinished":
       return parts.map((part) =>
         part._tag === "Subagent" && part.id === change.id ? { ...part, ...change, _tag: "Subagent" } : part,

@@ -1,4 +1,4 @@
-import type { AgentProviderStatus, AgentUsage } from "@starlight/contracts";
+import { type AgentProviderStatus, type AgentUsage, SubagentId } from "@starlight/contracts";
 import type { AgentWorkspace } from "@starlight/core";
 import { Effect, Option } from "effect";
 import { COMMAND_TIMEOUT_MS, output } from "./command.ts";
@@ -7,6 +7,9 @@ import { parseVersion } from "./version.ts";
 
 export const isCoding = (workspace: Option.Option<AgentWorkspace>) =>
   Option.exists(workspace, ({ gitDirectories }) => gitDirectories.length > 0);
+
+export const startedBy = (id: string | undefined) =>
+  id === undefined ? {} : { startedBy: SubagentId.make(id) };
 
 const EFFORT_LABELS: Readonly<Record<string, string>> = { xhigh: "Extra High" };
 
