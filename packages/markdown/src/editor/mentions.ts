@@ -116,30 +116,27 @@ class Chip<Content> extends WidgetType {
   }
 }
 
-const placedIn = (
-  state: EditorState,
-  ranges: ReadonlyArray<Pick<SelectionRange, "from" | "to">>,
-  recognizes: (url: string) => boolean,
-  groupLinks: GroupLinks | undefined,
-): ReadonlyArray<Placed> => {
-  const placed: Array<PlacedLink> = [];
-  for (const { from, to } of ranges) {
-    syntaxTree(state).iterate({
-      from: groupLinks ? state.doc.lineAt(from).from : from,
-      to: groupLinks ? state.doc.lineAt(to).to : to,
-      enter: ({ name, node }) => {
-        if (name !== "Link") return;
-        if (node.from < (placed.at(-1)?.to ?? 0)) return false;
-        const link = node.getChild("Image") ? undefined : inlineLinkOf(state, node);
-        if (!link) return false;
-        const fitsLine = node.to <= state.doc.lineAt(node.from).to;
-        if (fitsLine && recognizes(link.url)) placed.push({ ...link, from: node.from, to: node.to });
-        return false;
-      },
-    });
-  }
-  return groupLinks ? groupLinks(placed, (from, to) => state.sliceDoc(from, to)) : placed.map(ungrouped);
-};
+const linkPlacer =
+  (recognizes: (url: string) => boolean, groupLinks: GroupLinks | undefined) =>
+  (state: EditorState, ranges: ReadonlyArray<Pick<SelectionRange, "from" | "to">>): ReadonlyArray<Placed> => {
+    const placed: Array<PlacedLink> = [];
+    for (const { from, to } of ranges) {
+      syntaxTree(state).iterate({
+        from: groupLinks ? state.doc.lineAt(from).from : from,
+        to: groupLinks ? state.doc.lineAt(to).to : to,
+        enter: ({ name, node }) => {
+          if (name !== "Link") return;
+          if (node.from < (placed.at(-1)?.to ?? 0)) return false;
+          const link = node.getChild("Image") ? undefined : inlineLinkOf(state, node);
+          if (!link) return false;
+          const fitsLine = node.to <= state.doc.lineAt(node.from).to;
+          if (fitsLine && recognizes(link.url)) placed.push({ ...link, from: node.from, to: node.to });
+          return false;
+        },
+      });
+    }
+    return groupLinks ? groupLinks(placed, (from, to) => state.sliceDoc(from, to)) : placed.map(ungrouped);
+  };
 
 const covered = (selection: EditorSelection, { from, to }: Placed) =>
   selection.ranges.some((range) => range.from <= from && range.to >= to);
@@ -176,6 +173,7 @@ export const mentionChips = (
   recognizes: (url: string) => boolean,
   { groupLinks, card }: MentionChipsOptions = {},
 ) => {
+  const placedIn = linkPlacer(recognizes, groupLinks);
   const hosts = createLinkHosts<HostedLink>();
   const groups = createHosts<MentionGroup>();
 
@@ -224,7 +222,7 @@ export const mentionChips = (
     decorations: DecorationSet;
 
     constructor(readonly view: EditorView) {
-      this.placed = placedIn(view.state, view.visibleRanges, recognizes, groupLinks);
+      this.placed = placedIn(view.state, view.visibleRanges);
       this.decorations = decorationsOf(view.state.selection, this.placed, chipOf);
       view.contentDOM.addEventListener("mousedown", this.press, true);
       view.contentDOM.addEventListener("click", this.click, true);
@@ -235,7 +233,7 @@ export const mentionChips = (
         update.docChanged ||
         update.viewportChanged ||
         syntaxTree(update.state) !== syntaxTree(update.startState);
-      if (scan) this.placed = placedIn(update.state, update.view.visibleRanges, recognizes, groupLinks);
+      if (scan) this.placed = placedIn(update.state, update.view.visibleRanges);
       if (scan || update.selectionSet)
         this.decorations = decorationsOf(update.state.selection, this.placed, chipOf);
     }
@@ -275,13 +273,10 @@ export const mentionChips = (
       EditorView.atomicRanges.of((view) => view.plugin(self)?.decorations ?? Decoration.none),
   });
 
-  const chipSpanning = (state: EditorState, range: SelectionRange) => {
-    const { from, to } = range;
-    if (to > state.doc.lineAt(from).to) return undefined;
-    return placedIn(state, [range], recognizes, groupLinks).find(
-      (each) => each.from === from && each.to === to,
-    );
-  };
+  const chipSpanning = (state: EditorState, { from, to }: SelectionRange) =>
+    to <= state.doc.lineAt(from).to
+      ? placedIn(state, [{ from, to }]).find((each) => each.from === from && each.to === to)
+      : undefined;
 
   const selectCrossed =
     (forwardIn: Direction): Command =>
