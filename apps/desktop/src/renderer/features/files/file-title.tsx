@@ -1,5 +1,5 @@
 import type { Entry, EntryRef } from "@starlight/client";
-import { cn, type FinalFocus, TitleButton, titleField } from "@starlight/ui";
+import { cn, type FinalFocus, TitleButton, titleField, Tooltip } from "@starlight/ui";
 import { notifyManager } from "@tanstack/react-query";
 import { type Ref, useImperativeHandle, useState } from "react";
 import { EntryIcon } from "./entry-icon.tsx";
@@ -23,6 +23,7 @@ interface Props {
 
 export const FileTitle = ({ projectId, directory, entry, token, className, finalFocus, ref }: Props) => {
   const [editing, setEditing] = useState<Entry | null>(null);
+  const renameLabel = `Rename ${entry.name}`;
   useImperativeHandle(ref, () => ({ rename: () => setEditing(entry) }), [entry]);
   return (
     <span className={cn("flex min-w-0 items-center gap-0.5", className)}>
@@ -37,9 +38,11 @@ export const FileTitle = ({ projectId, directory, entry, token, className, final
           finalFocus={finalFocus}
         />
       ) : (
-        <TitleButton title={`Rename ${entry.name}`} onClick={() => setEditing(entry)}>
-          <EntryName entry={entry} />
-        </TitleButton>
+        <Tooltip label={renameLabel}>
+          <TitleButton aria-label={renameLabel} onClick={() => setEditing(entry)}>
+            <EntryName entry={entry} />
+          </TitleButton>
+        </Tooltip>
       )}
     </span>
   );

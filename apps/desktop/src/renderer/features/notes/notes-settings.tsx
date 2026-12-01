@@ -1,6 +1,6 @@
 import { DEFAULT_NOTES_FOLDER, entryName, type Project } from "@starlight/client";
 import { useStore } from "@starlight/store";
-import { Button, Item } from "@starlight/ui";
+import { Button, Item, Tooltip } from "@starlight/ui";
 import { useMutation, useSuspenseQuery } from "@tanstack/react-query";
 import { useEffect } from "react";
 import { FolderPicker, type PickedFolder } from "#renderer/features/files/folder-picker.tsx";
@@ -29,6 +29,7 @@ export const NotesSettings = ({ project }: { readonly project: Project }) => {
     missing: folder.missing,
   };
   const name = picked?.entry.name ?? DEFAULT_NOTES_FOLDER;
+  const path = picked ? [...picked.folders, name].join(" / ") : undefined;
 
   return (
     <Item.Group title="Notes">
@@ -44,16 +45,18 @@ export const NotesSettings = ({ project }: { readonly project: Project }) => {
               <Item.Description>Text you save from chats goes in this folder</Item.Description>
             )}
           </Item.Content>
-          <Button
-            intent="secondary"
-            aria-label={`Change notes folder, ${name}`}
-            title={picked ? [...picked.folders, name].join(" / ") : undefined}
-            className="max-w-1/2 min-w-0"
-            onClick={() => isPicking.set(true)}
-          >
-            <KindIcon kind="folder" />
-            <span className="truncate">{name}</span>
-          </Button>
+          <Tooltip label={path}>
+            <Button
+              intent="secondary"
+              aria-label={`Change notes folder, ${name}`}
+              aria-description={path}
+              className="max-w-1/2 min-w-0"
+              onClick={() => isPicking.set(true)}
+            >
+              <KindIcon kind="folder" />
+              <span className="truncate">{name}</span>
+            </Button>
+          </Tooltip>
         </Item.Root>
       </Item.List>
       <FolderPicker

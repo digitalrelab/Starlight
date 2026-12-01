@@ -4,7 +4,6 @@ import {
   type EntryRef,
   type FileDiff,
   type GitSetting,
-  mountNameOf,
   type Project,
   type ProjectId,
   type ProjectNotFound,
@@ -224,19 +223,19 @@ export class Repositories extends Context.Service<
       });
 
       const locate = Effect.fnUntraced(function* (projectId: ProjectId, requested: EntryRef) {
-        const project = yield* projects.get(projectId);
-        const { mount, driver, directory } = yield* projects.locateDirectory(projectId, requested);
+        const { project, driver, directory } = yield* projects.locateDirectory(projectId, requested);
+        const folder = project.folder.ref.id;
         const { source } = directory;
         const repositories = drivers.get(source);
         const ignores = yield* rules.matcher;
-        const inMount = (id: EntryId) => driver.contains(mount.root.id, id);
+        const inProject = (id: EntryId) => driver.contains(folder, id);
         const describe = (repository: LocatedRepository): FoundRepository => {
           const { root } = repository;
-          const whole = inMount(root);
+          const whole = inProject(root);
           return {
-            checkout: { source, scope: whole ? root : mount.root.id, repository },
+            checkout: { source, scope: whole ? root : folder, repository },
             name: driver.nameOf(root),
-            limitedTo: whole ? null : mountNameOf(project, mount),
+            limitedTo: whole ? null : project.name,
           };
         };
         const find = (from: EntryId, accepts: (root: EntryId) => boolean = () => true) =>
@@ -245,8 +244,7 @@ export class Repositories extends Context.Service<
                 repositories.find(
                   from,
                   (root) =>
-                    accepts(root) &&
-                    (!inMount(root) || !driver.trailNames(mount.root.id, root).some(ignores)),
+                    accepts(root) && (!inProject(root) || !driver.trailNames(folder, root).some(ignores)),
                 ),
                 Option.map(describe),
               )
@@ -303,7 +301,7 @@ export class Repositories extends Context.Service<
             const driver = yield* projects.driverFor(requested.source);
             const owner = ownerOf([project], driver, requested);
             const updates = owner
-              ? refreshed(sourceWatch.changes(owner.mount.root), findFrom(projectId, requested)).pipe(
+              ? refreshed(sourceWatch.changes(owner.folder.ref), findFrom(projectId, requested)).pipe(
                   Stream.changes,
                 )
               : Stream.make(Option.none<FoundRepository>());
@@ -452,14 +450,9 @@ export class Repositories extends Context.Service<
             }),
           ).pipe(Stream.catch(() => Stream.make(null))),
         list: Effect.fn("Repositories.list")(function* (projectId) {
-          const { mounts } = yield* projects.get(projectId);
-          const found = yield* Effect.forEach(mounts, ({ root }) => listIn(projectId, root), {
-            concurrency: FIND_CONCURRENCY,
-          });
-          return Arr.dedupeWith(
-            found.flat(),
-            (a, b) => a.folder.source === b.folder.source && a.folder.id === b.folder.id,
-          ).sort((a, b) => compareNames(a.name, b.name));
+          const { folder } = yield* projects.get(projectId);
+          const found = yield* listIn(projectId, folder.ref);
+          return found.toSorted((a, b) => compareNames(a.name, b.name));
         }),
         allowSettings: Effect.fn("Repositories.allowSettings")(function* (id, settings) {
           yield* store.allow(id, settings);

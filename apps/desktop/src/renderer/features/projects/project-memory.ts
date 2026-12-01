@@ -60,7 +60,7 @@ export const useLastDirectory = (projectId: string | null) =>
   toDirectory(useStore(projectId === null ? noDirectory : directories(projectId)));
 
 export const useNewFileDirectory = (project: Project | null | undefined) =>
-  useLastDirectory(project?.id ?? null) ?? project?.mounts[0]?.root ?? null;
+  useLastDirectory(project?.id ?? null) ?? project?.folder.ref ?? null;
 
 const directoryOf = ({ search }: ParsedLocation) => toDirectory(parseDirectorySearch(search));
 

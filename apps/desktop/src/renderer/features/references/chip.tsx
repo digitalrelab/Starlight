@@ -1,4 +1,4 @@
-import { cn } from "@starlight/ui";
+import { cn, Tooltip } from "@starlight/ui";
 import { Link, type LinkOptions } from "@tanstack/react-router";
 import { createContext, type MouseEvent, type ReactNode, use } from "react";
 
@@ -36,8 +36,9 @@ export interface ChipProps {
 export const Chip = ({ icon, label, link, unresolved, onClick }: ChipProps) => {
   const list = use(ChipListContext);
   const style = list ? LOOKS.row : LOOKS.chip;
+  const hint = unresolved === label ? undefined : unresolved;
   const props = {
-    title: unresolved,
+    "aria-description": hint,
     className: cn(style.base, unresolved ? style.unresolved : style.resolved),
     children: (
       <>
@@ -46,14 +47,16 @@ export const Chip = ({ icon, label, link, unresolved, onClick }: ChipProps) => {
       </>
     ),
   };
-  if (!link && !onClick) return <span {...props} />;
   const open = (event: MouseEvent) => {
     onClick?.(event);
     list?.onOpen();
   };
-  return link ? (
+  const chip = link ? (
     <Link {...link} {...props} onClick={open} />
-  ) : (
+  ) : onClick ? (
     <button type="button" {...props} onClick={open} />
+  ) : (
+    <span {...props} />
   );
+  return hint ? <Tooltip label={hint}>{chip}</Tooltip> : chip;
 };

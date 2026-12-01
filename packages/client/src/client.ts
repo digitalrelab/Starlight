@@ -94,7 +94,7 @@ export const createClient = (ports: PortSources) => {
 
   return {
     projects: {
-      create: (root: EntryRef) => host((c) => c.CreateProject({ root })),
+      create: (folder: EntryRef) => host((c) => c.CreateProject({ folder })),
       list: () => host((c) => c.ListProjects()),
       get: (projectId: string) => host((c) => c.GetProject({ projectId: id(projectId) })),
       rename: (projectId: string, name: string) =>
@@ -103,10 +103,8 @@ export const createClient = (ports: PortSources) => {
         host((c) => c.SetProjectIcon({ projectId: id(projectId), icon })),
       remove: (projectId: string, discard: ReadonlyArray<string>) =>
         host((c) => c.DeleteProject({ projectId: id(projectId), discard: discard.map(chat) })),
-      addMount: (projectId: string, root: EntryRef) =>
-        host((c) => c.AddMount({ projectId: id(projectId), root })),
-      removeMount: (projectId: string, root: EntryRef) =>
-        host((c) => c.RemoveMount({ projectId: id(projectId), root })),
+      changeFolder: (projectId: string, folder: EntryRef) =>
+        host((c) => c.ChangeProjectFolder({ projectId: id(projectId), folder })),
     },
     notes: {
       folder: (projectId: string) => host((c) => c.GetNotesFolder({ projectId: id(projectId) })),

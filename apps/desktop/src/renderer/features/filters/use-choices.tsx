@@ -14,9 +14,10 @@ const useFolderChoices = (enabled: boolean, text: string): ReadonlyArray<Choice>
   const { queries } = useStarlight();
   const { projectId, directory, scope } = useFilterSource();
   const project = useQuery(queries.project(projectId)).data;
+  const root = directory ?? project?.folder.ref;
   const { data } = useFolderSearch({
     projectId,
-    within: directory ? [directory] : (project?.mounts ?? []).map(({ root }) => root),
+    within: root ? [root] : [],
     text,
     includeHidden: scope.includeHidden,
     enabled,

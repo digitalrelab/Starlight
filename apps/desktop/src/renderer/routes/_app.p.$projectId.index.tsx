@@ -1,11 +1,4 @@
-import {
-  DirectoryMissing,
-  type Entry,
-  type EntryRef,
-  entryReference,
-  hasOneFolder,
-  ranksByColor,
-} from "@starlight/client";
+import { DirectoryMissing, type Entry, type EntryRef, entryReference, ranksByColor } from "@starlight/client";
 import { useStore } from "@starlight/store";
 import { useSuspenseQuery } from "@tanstack/react-query";
 import {
@@ -66,7 +59,7 @@ export const Route = createFileRoute("/_app/p/$projectId/")({
     const { queryClient, queries } = context;
     const { directory } = deps;
     const project = queryClient.ensureQueryData(queries.project(projectId));
-    if (!directory && hasOneFolder(await project)) {
+    if (!directory) {
       const topLevel = queries.entries(projectId, null);
       const { entries } = await queryClient.fetchQuery({ ...topLevel, staleTime: 0 });
       const root = entries.find(({ kind }) => kind === "directory");

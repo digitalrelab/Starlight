@@ -1,4 +1,4 @@
-import { copyIdOf, LocalSource } from "@starlight/contracts";
+import { copyIdOf, type EntryId, LocalSource } from "@starlight/contracts";
 import { Context, Deferred, Effect, Layer, Option, type Scope } from "effect";
 import type { AgentWorkspace, ReadyChat } from "#ports.ts";
 import { Projects } from "#projects.ts";
@@ -15,16 +15,13 @@ export class AgentWorkspaces extends Context.Service<
       const projects = yield* Projects;
       const repositories = yield* Repositories;
 
-      const foldersOf = Effect.fnUntraced(
+      const directoryOf = Effect.fnUntraced(
         function* ({ workingProjectId }: ReadyChat) {
-          const { mounts } = yield* projects.get(workingProjectId);
-          const located = yield* Effect.forEach(
-            mounts.filter(({ root }) => root.source === LocalSource),
-            ({ root }) => Effect.option(projects.locateDirectory(workingProjectId, root)),
-          );
-          return [...new Set(located.flatMap(Option.toArray).map(({ directory }) => directory.id))];
+          const { folder } = yield* projects.get(workingProjectId);
+          const { directory } = yield* projects.locateDirectory(workingProjectId, folder.ref);
+          return directory.source === LocalSource ? Option.some(directory.id) : Option.none();
         },
-        Effect.orElseSucceed(() => []),
+        Effect.orElseSucceed(Option.none<EntryId>),
       );
 
       const gitDirectoriesOf = ({ workingProjectId }: ReadyChat) =>
@@ -39,9 +36,8 @@ export class AgentWorkspaces extends Context.Service<
       return AgentWorkspaces.of({
         open: Effect.fn("AgentWorkspaces.open")(function* (chat) {
           const access = yield* approvals.access;
-          const folders = access === "read" ? [] : yield* foldersOf(chat);
-          const [directory] = folders;
-          if (directory === undefined) return Option.none();
+          const directory = access === "read" ? Option.none() : yield* directoryOf(chat);
+          if (Option.isNone(directory)) return Option.none();
           const gitDirectories = yield* gitDirectoriesOf(chat);
           const closed = yield* Effect.acquireRelease(Deferred.make<boolean>(), (ended) =>
             Deferred.succeed(ended, false),
@@ -51,8 +47,7 @@ export class AgentWorkspaces extends Context.Service<
               done ? Effect.succeed(false) : Effect.raceFirst(approval, Deferred.await(closed)),
             );
           return Option.some({
-            directory,
-            folders,
+            directory: directory.value,
             gitDirectories,
             separate: copyIdOf(chat) !== null,
             unrestricted: access === "full",

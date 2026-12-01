@@ -43,11 +43,11 @@ const lockedDown = (connection: Connection, directory: string) => {
 };
 
 const workingIn = (connection: Connection, workspace: AgentWorkspace, delegates: boolean) => {
-  const { directory, folders, unrestricted } = workspace;
+  const { directory, unrestricted } = workspace;
   const { sandbox, sandboxPolicy } = unrestricted ? FULL_ACCESS : READ_ONLY;
   const shared = {
     cwd: directory,
-    runtimeWorkspaceRoots: folders,
+    runtimeWorkspaceRoots: [directory],
     approvalPolicy: unrestricted ? "never" : "on-request",
   };
   return {
@@ -59,17 +59,17 @@ const workingIn = (connection: Connection, workspace: AgentWorkspace, delegates:
         "agents.enabled": delegates,
         "agents.max_concurrent_threads_per_session": MAX_SUBAGENTS,
         projects: Object.fromEntries(
-          folders.flatMap(withParents).map((folder) => [folder, { trust_level: "untrusted" }]),
+          withParents(directory).map((folder) => [folder, { trust_level: "untrusted" }]),
         ),
       },
     },
     turn: {
       ...shared,
       sandboxPolicy,
-      environments: [{ environmentId: "local", cwd: directory, runtimeWorkspaceRoots: folders }],
+      environments: [{ environmentId: "local", cwd: directory, runtimeWorkspaceRoots: [directory] }],
     },
     profile: null,
-    setup: JSON.stringify([folders, unrestricted, delegates]),
+    setup: JSON.stringify([directory, unrestricted, delegates]),
   };
 };
 

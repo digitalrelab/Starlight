@@ -68,10 +68,9 @@ export class EntrySearch extends Context.Service<
 
       const matchOf = (found: FoundEntry, driver: SourceDriver, candidates: ReadonlyArray<Project>) => {
         const entry = entryOf(found);
-        const owner = ownerOf(candidates, driver, entry.ref);
-        if (!owner) return Option.none<EntryMatch>();
-        const { project } = owner;
-        const trail = trailAbove(owner, driver, entry.ref);
+        const project = ownerOf(candidates, driver, entry.ref);
+        if (!project) return Option.none<EntryMatch>();
+        const trail = trailAbove(project, driver, entry.ref);
         return Option.some<EntryMatch>({
           entry,
           location: locationIn(project, driver, entry),
@@ -108,21 +107,21 @@ export class EntrySearch extends Context.Service<
         return store.search({ ...query, text, within, where: excluding(query.where, outside) });
       };
 
-      const rootsOf = (projectId: ProjectId) =>
-        Effect.map(projects.get(projectId), ({ mounts }) => mounts.map(({ root }) => root));
+      const projectScope = (projectId: ProjectId) =>
+        Effect.map(projects.get(projectId), ({ folder }) => [folder.ref]);
 
       const scopeOf = (projectId: ProjectId, requested: EntryRef | null) =>
         requested === null
-          ? rootsOf(projectId)
+          ? projectScope(projectId)
           : Effect.map(projects.locateDirectory(projectId, requested), ({ directory }) => [directory]);
 
       return EntrySearch.of({
         search: Effect.fn("EntrySearch.search")(function* (query, preferred) {
-          const copies = (yield* projects.copies).flatMap(({ mounts }) => mounts.map(({ root }) => root));
+          const copies = (yield* projects.copies).map(({ folder }) => folder.ref);
           return yield* matchesOf(yield* find(query, null, copies), preferred);
         }),
         searchProject: Effect.fn("EntrySearch.searchProject")(function* (projectId, query) {
-          return (yield* find(query, yield* rootsOf(projectId))).map(entryOf);
+          return (yield* find(query, yield* projectScope(projectId))).map(entryOf);
         }),
         filter: Effect.fn("EntrySearch.filter")(function* (projectId, directory, { cursor, ...query }) {
           const within = yield* scopeOf(projectId, directory);
