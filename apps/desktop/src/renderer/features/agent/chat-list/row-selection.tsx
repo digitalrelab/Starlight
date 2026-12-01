@@ -20,6 +20,7 @@ export interface RowSelection {
 export interface RowActions {
   readonly select: (id: string, modifiers: Modifiers) => void;
   readonly deleteSelected: () => void;
+  readonly moveUnread: (id: string) => void;
 }
 
 export interface RowSelectionOptions {

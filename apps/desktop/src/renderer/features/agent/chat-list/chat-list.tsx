@@ -39,6 +39,7 @@ const ChatRow = memo(({ chat, age, repositoryName, ...options }: ChatRowProps) =
     age={age}
     repositoryName={repositoryName}
     rowSelection={useRowSelection(chat.id, options)}
+    onMarkUnread={() => options.actions.moveUnread(chat.id)}
   />
 ));
 
@@ -56,6 +57,7 @@ const useStableActions = (actions: RowActions): RowActions => {
   const [stable] = useState<RowActions>(() => ({
     select: (...args) => latest().select(...args),
     deleteSelected: () => latest().deleteSelected(),
+    moveUnread: (...args) => latest().moveUnread(...args),
   }));
   return stable;
 };
@@ -72,7 +74,7 @@ export const ChatList = ({ viewport, items: latest, repositoryName }: Props) => 
   const now = useNow(MINUTE_MS);
   const confirmDeleteChats = useConfirmDeleteChats();
   const openId = useOpenChatOrDraftId();
-  const { items, release, onPointerOver } = useHeldOrder(useKeptInNeedsYou(latest, openId), selection);
+  const { items, moveMarked, onPointerOver } = useHeldOrder(useKeptInNeedsYou(latest, openId), selection);
   const groups = groupChats(items);
   const ids = groups.flatMap(({ members }) => members.map(({ id }) => id));
   useLayoutEffect(() => selection.setItems(ids), [selection, ids]);
@@ -100,7 +102,12 @@ export const ChatList = ({ viewport, items: latest, repositoryName }: Props) => 
           <>
             <MarkAllReadMenuItem
               chatIds={targets.flatMap((item) => (item.kind === "chat" && item.chat.unread ? [item.id] : []))}
-              onMark={release}
+              onMark={(chatIds) =>
+                moveMarked(
+                  chatIds.filter((id) => id !== openId),
+                  false,
+                )
+              }
             />
             <Menu.Separator />
           </>
@@ -128,6 +135,7 @@ export const ChatList = ({ viewport, items: latest, repositoryName }: Props) => 
         selection.clear();
     },
     deleteSelected: () => confirmDelete(items.filter(({ id }) => selection.has(id))),
+    moveUnread: (id) => moveMarked([id], true),
   });
 
   const onKeyDown = (event: KeyboardEvent) => {

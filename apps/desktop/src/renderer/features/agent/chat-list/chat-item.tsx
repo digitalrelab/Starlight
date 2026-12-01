@@ -22,9 +22,10 @@ interface Props {
   readonly idleIcon?: IconProps["icon"];
   readonly repositoryName?: string | undefined;
   readonly rowSelection?: RowSelection;
+  readonly onMarkUnread?: () => void;
 }
 
-export const ChatItem = ({ chat, age, idleIcon, repositoryName, rowSelection }: Props) => {
+export const ChatItem = ({ chat, age, idleIcon, repositoryName, rowSelection, onMarkUnread }: Props) => {
   const { id, title, head } = chat;
   const [renaming, setRenaming] = useState(false);
   const row = useRef<HTMLAnchorElement>(null);
@@ -60,7 +61,7 @@ export const ChatItem = ({ chat, age, idleIcon, repositoryName, rowSelection }: 
     );
   }
 
-  const items = <ChatMenuItems chat={chat} onRename={() => setRenaming(true)} />;
+  const items = <ChatMenuItems chat={chat} onRename={() => setRenaming(true)} onMarkUnread={onMarkUnread} />;
 
   return (
     <NavItem

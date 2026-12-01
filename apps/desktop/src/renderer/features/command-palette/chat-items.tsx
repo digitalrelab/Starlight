@@ -58,7 +58,7 @@ export const useChatItems = (projects: ReadonlyArray<Project>, { latest, held }:
   const itemsOf = (chats: ReadonlyArray<ChatSummary>) => chats.flatMap(({ id }) => itemsById.get(id) ?? []);
 
   const chats = byRecentlyOpened(held);
-  const others = chats.filter(({ id }) => id !== openId && itemsById.has(id));
+  const others = chats.filter(({ id }) => id !== openId);
   const needsYou = itemsOf(
     others
       .filter(needsAttention)
@@ -66,14 +66,12 @@ export const useChatItems = (projects: ReadonlyArray<Project>, { latest, held }:
   );
   const isCollapsed = !showsAll && needsYou.length > CHAT_ROWS + 1;
   const showMore = showMoreItem(needsYou.length - CHAT_ROWS, () => setShowsAll(true));
-  const recent = others
-    .filter((chat) => !needsAttention(chat))
-    .slice(0, Math.max(MIN_RECENT_ROWS, CHAT_ROWS - needsYou.length));
+  const recent = itemsOf(others.filter((chat) => !needsAttention(chat)));
   return {
     items: itemsOf(chats),
     overview: [
       { label: NEEDS_YOU, items: isCollapsed ? [...needsYou.slice(0, CHAT_ROWS), showMore] : needsYou },
-      { label: "Recent", items: itemsOf(recent) },
+      { label: "Recent", items: recent.slice(0, Math.max(MIN_RECENT_ROWS, CHAT_ROWS - needsYou.length)) },
     ],
   };
 };

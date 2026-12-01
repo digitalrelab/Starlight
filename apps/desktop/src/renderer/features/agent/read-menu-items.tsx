@@ -6,7 +6,12 @@ import { useParams } from "@tanstack/react-router";
 import { useStarlight } from "#renderer/lib/context.ts";
 import { keepUnread } from "./read-state.ts";
 
-export const MarkUnreadMenuItem = ({ chatId }: { readonly chatId: string }) => {
+interface MarkUnreadProps {
+  readonly chatId: string;
+  readonly onMark: (() => void) | undefined;
+}
+
+export const MarkUnreadMenuItem = ({ chatId, onMark }: MarkUnreadProps) => {
   const { queries, mutations } = useStarlight();
   const { mutate: markUnread } = useMutation({
     ...mutations.markChatUnread(),
@@ -26,6 +31,7 @@ export const MarkUnreadMenuItem = ({ chatId }: { readonly chatId: string }) => {
       icon={InboxUnreadIcon}
       onClick={() => {
         if (open) keepUnread({ chatId, updatedAt });
+        onMark?.();
         markUnread(chatId);
       }}
     >
@@ -34,12 +40,12 @@ export const MarkUnreadMenuItem = ({ chatId }: { readonly chatId: string }) => {
   );
 };
 
-interface AllProps {
+interface MarkAllReadProps {
   readonly chatIds: ReadonlyArray<string>;
   readonly onMark: (chatIds: ReadonlyArray<string>) => void;
 }
 
-export const MarkAllReadMenuItem = ({ chatIds, onMark }: AllProps) => {
+export const MarkAllReadMenuItem = ({ chatIds, onMark }: MarkAllReadProps) => {
   const { mutations } = useStarlight();
   const { mutate: markRead } = useMutation({
     ...mutations.markChatsRead(),

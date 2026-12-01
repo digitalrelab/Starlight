@@ -10,16 +10,17 @@ import { useMostUrgentPullRequest } from "./use-chat-pull-requests.ts";
 interface Props {
   readonly chat: Chat;
   readonly onRename: () => void;
+  readonly onMarkUnread?: (() => void) | undefined;
 }
 
-export const ChatMenuItems = ({ chat, onRename }: Props) => {
+export const ChatMenuItems = ({ chat, onRename, onMarkUnread }: Props) => {
   const { id, projectId, title } = chat;
   const pullRequest = useMostUrgentPullRequest(chat);
   const copyId = copyIdOf(chat);
   const confirmDelete = useConfirmDeleteChats();
   return (
     <>
-      <MarkUnreadMenuItem chatId={id} />
+      <MarkUnreadMenuItem chatId={id} onMark={onMarkUnread} />
       <Menu.Item icon={PencilEdit02Icon} onClick={onRename}>
         Rename
       </Menu.Item>
