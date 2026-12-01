@@ -171,7 +171,6 @@ const Rendition = ({ url, placeholder, transparent, visible }: RenditionProps) =
           src={src}
           alt=""
           decoding="async"
-          draggable={false}
           data-loaded={instant ? "" : undefined}
           onLoad={reveal}
           className={cn(

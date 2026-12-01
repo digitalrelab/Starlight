@@ -51,7 +51,6 @@ const SentImage = ({ chatId, image, index, cell, onOpen }: ImageProps) => {
           src={url}
           alt=""
           decoding="async"
-          draggable={false}
           onLoad={reveal}
           onError={onError}
           className={cn(

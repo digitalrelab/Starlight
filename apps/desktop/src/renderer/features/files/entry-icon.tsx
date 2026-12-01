@@ -23,7 +23,6 @@ export const ThumbnailIcon = ({ kind, src, size }: ThumbnailIconProps) =>
       alt=""
       src={src}
       decoding="async"
-      draggable={false}
       style={{ width: size, height: size }}
       className="shrink-0 rounded-xs object-cover"
     />
