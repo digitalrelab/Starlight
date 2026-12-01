@@ -19,6 +19,7 @@ import { resolveEmojiData } from "./emoji-data.ts";
 import { groupLabel } from "./group-label.ts";
 import { Icon } from "./icon.tsx";
 import { IconButton } from "./icon-button.tsx";
+import { ListTooltip } from "./list-tooltip.tsx";
 import { Popover, PopoverContent, PopoverTrigger } from "./popover.tsx";
 import { useHasChanged } from "./use-has-changed.ts";
 import { searchField } from "./search-field.ts";
@@ -101,20 +102,20 @@ const IconGrid = ({
       <span className={notice}>No icon found</span>
     </div>
   ) : (
-    <div className="grid h-72 auto-rows-min grid-cols-8 overflow-y-auto p-1.5 text-subtle">
+    <ListTooltip className="grid h-72 auto-rows-min grid-cols-8 overflow-y-auto p-1.5 text-subtle">
       {names.map((name) => (
         <button
           key={name}
           type="button"
           aria-label={name}
-          title={name}
+          data-tooltip={name}
           onClick={() => onPick(name)}
           className={cn(cell, "hover:text-default")}
         >
           <AvatarIcon name={name} size={18} />
         </button>
       ))}
-    </div>
+    </ListTooltip>
   );
 
 interface ColorsProps {
