@@ -35,6 +35,7 @@ import type {
   Hunk,
   CliId,
   CliStatus,
+  DatabaseUsage,
   DeviceCode,
   GitStatus,
   SetupFailed,
@@ -606,6 +607,11 @@ export class UsageStore extends Context.Service<
     readonly peaks: (filter: UsageWindowFilter) => Effect.Effect<ReadonlyArray<UsagePeak>>;
   }
 >()("@starlight/core/UsageStore") {}
+
+export class DatabaseMeter extends Context.Service<
+  DatabaseMeter,
+  { readonly measure: Effect.Effect<DatabaseUsage> }
+>()("@starlight/core/DatabaseMeter") {}
 
 export class Renditions extends Context.Service<
   Renditions,

@@ -109,10 +109,9 @@ const HostLive = CoreLive.pipe(
       LocalServersLive,
       PdfTextLive,
       ProcessRunnerLive,
-      SqliteLive(databasePath),
     ),
   ),
-  Layer.provideMerge(ClisLive),
+  Layer.provideMerge(Layer.mergeAll(ClisLive, SqliteLive(databasePath))),
   Layer.merge(GitLive),
 );
 

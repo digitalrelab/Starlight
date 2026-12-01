@@ -7,6 +7,7 @@ import { SqliteChatNamingStoreLive } from "./chat-naming-store.ts";
 import { SqliteCheckpointStoreLive } from "./checkpoint-store.ts";
 import { SqliteCleanupStoreLive } from "./cleanup-store.ts";
 import { SqliteCopyPullRequestStoreLive } from "./copy-pull-request-store.ts";
+import { SqliteDatabaseMeterLive } from "./database-meter.ts";
 import { SqliteEntryStoreLive } from "./entry-store.ts";
 import { SqliteFavoriteStoreLive } from "./favorite-store.ts";
 import { SqliteFactStoreLive } from "./fact-store.ts";
@@ -39,6 +40,7 @@ export const SqliteLive = (filename: string) => {
     SqliteAuditLogLive,
     SqliteUsageStoreLive,
     SqliteCopyPullRequestStoreLive,
+    SqliteDatabaseMeterLive,
     SqliteNotesFolderStoreLive,
   ).pipe(Layer.provide(migrator), Layer.provide(client));
 };

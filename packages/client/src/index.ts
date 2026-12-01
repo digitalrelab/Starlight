@@ -31,7 +31,6 @@ export type {
   Departure,
   DeviceCode,
   Dimensions,
-  DiskUsage,
   Draft,
   EditedFile,
   Entry,
@@ -164,6 +163,7 @@ export {
 } from "@starlight/contracts";
 export * from "./client.ts";
 export * from "./codecs.ts";
+export type { DiskUsage } from "./disk-usage.ts";
 export * from "./edit-sessions.ts";
 export * from "./file-session.ts";
 export * from "./queries.ts";

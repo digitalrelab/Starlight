@@ -39,6 +39,7 @@ import {
 } from "@starlight/contracts";
 import { Context, Effect, Layer, ManagedRuntime, Stream, Redacted } from "effect";
 import { RpcClient, type RpcClientError } from "effect/rpc";
+import { diskUsageOf } from "./disk-usage.ts";
 import type { LinkBase, LinkedEntry } from "./refs.ts";
 import { layerScheduler } from "./scheduler.ts";
 import { layerMessagePort } from "./transport.ts";
@@ -370,7 +371,10 @@ export const createClient = (ports: PortSources) => {
       showInFileManager: (entry: EntryRef) => shell((c) => c.ShowInFileManager({ entry })),
     },
     disk: {
-      usage: () => shell((c) => c.GetDiskUsage()),
+      usage: async () =>
+        diskUsageOf(
+          ...(await Promise.all([shell((c) => c.GetAppDataUsage()), host((c) => c.GetDatabaseUsage())])),
+        ),
       clearRenditions: () => shell((c) => c.ClearRenditions()),
     },
     updates: {
