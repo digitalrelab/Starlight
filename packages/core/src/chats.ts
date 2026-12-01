@@ -724,11 +724,11 @@ export class Chats extends Context.Service<
         const unnamedCopy = unnamedCopies.get(id);
         const workingProjectId = yield* worktrees.add({
           projectId,
+          chatId: id,
           base,
           name: unnamedCopy ? null : title,
           track: trackSetup(id, base),
-          attach: Effect.fnUntraced(function* (copy) {
-            yield* store.attachCopy(id, copy);
+          onCreated: Effect.fnUntraced(function* (copy) {
             unnamedCopies.delete(id);
             if (unnamedCopy) yield* Deferred.succeed(unnamedCopy, copy);
             yield* publishSnapshot(id);

@@ -1,5 +1,6 @@
 import {
   BRANCH_PREFIX,
+  type ChatId,
   entryKey,
   type EntryRef,
   isRemoteBase,
@@ -51,10 +52,11 @@ export class Worktrees extends Context.Service<
     readonly options: (projectId: ProjectId) => Effect.Effect<WorktreeOptions, ProjectNotFound>;
     readonly add: (options: {
       readonly projectId: ProjectId;
+      readonly chatId: ChatId;
       readonly base: string;
       readonly name: string | null;
       readonly track: TrackStep;
-      readonly attach: (copy: ProjectId) => Effect.Effect<void>;
+      readonly onCreated: (copy: ProjectId) => Effect.Effect<void>;
     }) => Effect.Effect<ProjectId, ProjectNotFound | RepositoryFailed, CurrentActor>;
     readonly nameBranch: (copy: ProjectId, name: string) => Effect.Effect<void>;
     readonly find: (projectId: ProjectId) => Effect.Effect<Option.Option<ProjectCopy>>;
@@ -176,7 +178,7 @@ export class Worktrees extends Context.Service<
           );
         }),
         add: Effect.fn("Worktrees.add")(
-          function* ({ projectId, base, name, track, attach }) {
+          function* ({ projectId, chatId, base, name, track, onCreated }) {
             const opening = Effect.flatMap(openProject(projectId), (opened) =>
               Option.isSome(opened)
                 ? Effect.succeed(opened.value)
@@ -206,15 +208,11 @@ export class Worktrees extends Context.Service<
                 start,
                 base,
               };
-              return yield* projects.createCopy(project, worktree).pipe(
-                Effect.flatMap((copy) =>
-                  attach(copy.projectId).pipe(
-                    Effect.onError(() => projects.removeCopy(copy)),
-                    Effect.as(copy.projectId),
-                  ),
-                ),
-                Effect.onError(() => removeFolder(worktree, true)),
-              );
+              const copyId = yield* projects
+                .createCopy(project, worktree, chatId)
+                .pipe(Effect.onError(() => removeFolder(worktree, true)));
+              yield* onCreated(copyId);
+              return copyId;
             }, Effect.uninterruptible);
 
             return yield* isRemoteBase(base)
