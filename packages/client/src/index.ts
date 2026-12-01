@@ -62,6 +62,7 @@ export type {
   ModelChoice,
   Mount,
   NumberedHunk,
+  ProcessPage,
   Project,
   Property,
   PropertyDefinition,
