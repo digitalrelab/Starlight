@@ -1,6 +1,5 @@
 import { CommandLineIcon, TickDouble02Icon } from "@hugeicons-pro/core-stroke-rounded";
 import { Menu } from "@starlight/ui";
-import { revealLines } from "#renderer/lib/hidden-characters.ts";
 import { AllowButtons } from "./allow-buttons.tsx";
 import type { CardProps } from "./card-props.ts";
 import { CommandBlock } from "./command-block.tsx";
@@ -26,7 +25,7 @@ export const CommandCard = ({ chatId, id, action, request }: CardProps<"Command"
         {...request}
       />
       <TrayCard.Body>
-        <CommandBlock directory={action.directory}>{revealLines(action.command)}</CommandBlock>
+        <CommandBlock directory={action.directory} command={action.command} />
       </TrayCard.Body>
     </TrayCard.Root>
   );
