@@ -18,6 +18,7 @@ import {
   type ChatMessage,
   type ChatNamingFailure,
   type ChatPrompt,
+  type ChatSummary,
   type ComparedFile,
   type Comparison,
   type CreatableKind,
@@ -113,6 +114,14 @@ const chatKey = ["chat"] as const;
 
 export const ADDING_FILES = ["addingFiles"] as const;
 
+const PROJECT_FOLDERS = { id: "projectFolders" };
+
+const keptProjects = (projects: ReadonlyArray<Project>, deleted: ReadonlySet<string>) =>
+  projects.filter(({ id }) => !deleted.has(id));
+
+const keptChats = (chats: ReadonlyArray<ChatSummary>, deleted: ReadonlySet<string>) =>
+  chats.filter(({ projectId }) => !deleted.has(projectId));
+
 const latestQuery = <State>(key: string, watch: () => Promise<AsyncIterable<State>>) =>
   queryOptions({
     queryKey: [key],
@@ -128,7 +137,7 @@ const createQueries = (client: StarlightClient, deletedProjects: ReadonlySet<str
   projects: () =>
     queryOptions({
       queryKey: ["projects"],
-      queryFn: async () => (await client.projects.list()).filter(({ id }) => !deletedProjects.has(id)),
+      queryFn: async () => keptProjects(await client.projects.list(), deletedProjects),
     }),
 
   project: (id: string) =>
@@ -369,8 +378,7 @@ const createQueries = (client: StarlightClient, deletedProjects: ReadonlySet<str
   chats: () =>
     queryOptions({
       queryKey: ["chats"],
-      queryFn: async () =>
-        (await client.chats.list()).filter(({ projectId }) => !deletedProjects.has(projectId)),
+      queryFn: async () => keptChats(await client.chats.list(), deletedProjects),
     }),
 
   chat: (id: string) =>
@@ -434,11 +442,9 @@ const createQueries = (client: StarlightClient, deletedProjects: ReadonlySet<str
 
 const cacheProject = (queryClient: QueryClient, queries: Queries, project: Project) => {
   queryClient.setQueryData(queries.project(project.id).queryKey, project);
-  queryClient.setQueryData(queries.projects().queryKey, (list) => {
-    if (!list) return list;
-    const index = list.findIndex(({ id }) => id === project.id);
-    return index === -1 ? [...list, project] : list.with(index, project);
-  });
+  queryClient.setQueryData(queries.projects().queryKey, (list) =>
+    list?.map((listed) => (listed.id === project.id ? project : listed)),
+  );
 };
 
 const refreshListings = (
@@ -761,8 +767,14 @@ const createMutations = (
 
   createProject: () =>
     mutationOptions({
+      scope: PROJECT_FOLDERS,
       mutationFn: (folder: EntryRef) => client.projects.create(folder),
-      onSuccess: (project) => cacheProject(queryClient, queries, project),
+      onSuccess: (project) => {
+        queryClient.setQueryData(queries.projects().queryKey, (list) =>
+          list?.some(({ id }) => id === project.id) ? list : list && [...list, project],
+        );
+        cacheProject(queryClient, queries, project);
+      },
     }),
 
   renameProject: () =>
@@ -796,6 +808,7 @@ const createMutations = (
 
   deleteProject: () =>
     mutationOptions({
+      scope: PROJECT_FOLDERS,
       mutationFn: ({
         projectId,
         discard,
@@ -805,11 +818,13 @@ const createMutations = (
       }) => client.projects.remove(projectId, discard),
       onMutate: ({ projectId }) => {
         deletedProjects.add(projectId);
-        queryClient.setQueryData(queries.projects().queryKey, (list) =>
-          list?.filter(({ id }) => id !== projectId),
+        queryClient.setQueryData(
+          queries.projects().queryKey,
+          (list) => list && keptProjects(list, deletedProjects),
         );
-        queryClient.setQueryData(queries.chats().queryKey, (list) =>
-          list?.filter((chat) => chat.projectId !== projectId),
+        queryClient.setQueryData(
+          queries.chats().queryKey,
+          (list) => list && keptChats(list, deletedProjects),
         );
       },
       onError: (_error, { projectId }) => {
@@ -898,6 +913,7 @@ const createMutations = (
 
   changeProjectFolder: (projectId: string) =>
     mutationOptions({
+      scope: PROJECT_FOLDERS,
       mutationFn: (folder: EntryRef) => client.projects.changeFolder(projectId, folder),
       onSuccess: (project) => {
         cacheProject(queryClient, queries, project);
