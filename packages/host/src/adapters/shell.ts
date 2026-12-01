@@ -1,17 +1,23 @@
-import { delimiter, isAbsolute } from "node:path";
+import type { ExecFileException } from "node:child_process";
+import { basename, delimiter, isAbsolute } from "node:path";
 import { CommandShell, type ShellCommand } from "@starlight/core";
 import { Effect, Exit, Layer, Option, Record, Redacted } from "effect";
+import { openLog } from "#log-file.ts";
+import { requireEnv } from "#require-env.ts";
 import { type Environment, output } from "./command.ts";
 import { HOME_BIN } from "./home-bin.ts";
 import type { Invocation } from "./process-tree/process-trees.ts";
 
 const NAME = "zsh";
 const SHELL = `/bin/${NAME}`;
+const LOGIN_SHELL = process.env["SHELL"] ?? SHELL;
 const RUN_WITHOUT_STARTUP_FILES = "-fc";
 const MERGE_OUTPUT = `exec ${SHELL} ${RUN_WITHOUT_STARTUP_FILES} "$0" 2>&1`;
 const AGENT_PATH_TIMEOUT = "5 seconds";
 const AGENT_PATH_TTL = "5 minutes";
 const AGENT_PATH_RETRY_DELAY = "1 minute";
+
+const log = openLog(requireEnv("STARLIGHT_LOGS_PATH"), "shell");
 
 const invoke = (...args: ReadonlyArray<string>): Invocation => ({
   file: SHELL,
@@ -22,23 +28,39 @@ export const inShell = (command: string) => invoke(command);
 
 export const inShellWithMergedOutput = (command: string) => invoke(MERGE_OUTPUT, command);
 
+const withoutOutput = ({ signal, code, name }: ExecFileException) =>
+  new Error(`The shell failed with ${signal ?? code ?? name}.`);
+
 const readFromLoginShell = (command: string) =>
-  output(process.env["SHELL"] ?? SHELL, ["-ilc", command]).pipe(
-    Effect.map((stdout) => Option.fromNullishOr(stdout.split("\n").at(-1)).pipe(Option.filter(isAbsolute))),
-    Effect.orElseSucceed(() => Option.none<string>()),
+  output(LOGIN_SHELL, ["-ilc", command]).pipe(
+    Effect.mapError(withoutOutput),
+    Effect.map((stdout) => stdout.split("\n").at(-1) ?? ""),
+    Effect.filterOrFail(isAbsolute, () => new Error("The shell's last line wasn't an absolute path.")),
   );
 
-export const findInLoginShell = (name: string) => readFromLoginShell(`command -v ${name}`);
+export const findInLoginShell = (name: string) => Effect.option(readFromLoginShell(`command -v ${name}`));
 
 const loginPath = readFromLoginShell("printenv PATH");
+
+const orLogFailure = (lookup: Effect.Effect<string, Error>) =>
+  lookup.pipe(
+    Effect.tapError((error) =>
+      Effect.sync(() => log(`Couldn't read PATH from ${basename(LOGIN_SHELL)}`, error)),
+    ),
+    Effect.option,
+  );
 
 const pathEnv = (path: Option.Option<string>): Environment =>
   Option.isSome(path) ? { PATH: `${path.value}${delimiter}${HOME_BIN}` } : {};
 
-export const loginEnv = Effect.map(loginPath, pathEnv);
+export const loginEnv = Effect.map(orLogFailure(loginPath), pathEnv);
 
 const agentPath = loginPath.pipe(
-  Effect.timeoutOrElse({ duration: AGENT_PATH_TIMEOUT, orElse: () => Effect.succeedNone }),
+  Effect.timeoutOrElse({
+    duration: AGENT_PATH_TIMEOUT,
+    orElse: () => Effect.fail(new Error(`The shell didn't finish within ${AGENT_PATH_TIMEOUT}.`)),
+  }),
+  orLogFailure,
   Effect.cachedWithTTL((exit: Exit.Exit<Option.Option<string>>) =>
     Exit.isSuccess(exit) && Option.isSome(exit.value) ? AGENT_PATH_TTL : AGENT_PATH_RETRY_DELAY,
   ),
