@@ -1,5 +1,22 @@
 # Changelog
 
+## [0.30.0](https://github.com/digitalrelab/Starlight/compare/v0.29.0...v0.30.0) (2026-12-01)
+
+
+### Features
+
+* **app:** list a project when switching from its settings ([#543](https://github.com/digitalrelab/Starlight/issues/543)) ([c6f846b](https://github.com/digitalrelab/Starlight/commit/c6f846bd37fff2b815b3e7977fe82e389459b554))
+* **app:** match projects in the command palette to the project switcher ([#540](https://github.com/digitalrelab/Starlight/issues/540)) ([4ce5134](https://github.com/digitalrelab/Starlight/commit/4ce513405e96f88abba10d117fb20e97e2137f39))
+* **settings:** show how much disk space project copies use ([#541](https://github.com/digitalrelab/Starlight/issues/541)) ([753d12a](https://github.com/digitalrelab/Starlight/commit/753d12a3da4c0e729a0e33fbea1b52b1dd74a46b))
+* **settings:** sign in to Starchive ([#545](https://github.com/digitalrelab/Starlight/issues/545)) ([ce6e43c](https://github.com/digitalrelab/Starlight/commit/ce6e43c4be0042e123ade6ed504065a106bd1d91))
+
+
+### Bug Fixes
+
+* **desktop:** keep each development build's project copies separate ([#546](https://github.com/digitalrelab/Starlight/issues/546)) ([d70d487](https://github.com/digitalrelab/Starlight/commit/d70d48780f4ea69d25e5a41800d0d168cd88c7de))
+* **markdown:** show a table instead of a desk for the Table command ([#544](https://github.com/digitalrelab/Starlight/issues/544)) ([09e5336](https://github.com/digitalrelab/Starlight/commit/09e5336dd8697ded9a94c9a34e88c5194094faa6))
+* **worktrees:** save each copy and its chat link together ([#548](https://github.com/digitalrelab/Starlight/issues/548)) ([6a1c4c8](https://github.com/digitalrelab/Starlight/commit/6a1c4c84b5fa5c620261ef8572b8f016fc9f62a3))
+
 ## [0.29.0](https://github.com/digitalrelab/Starlight/compare/v0.28.0...v0.29.0) (2026-12-01)
 
 
