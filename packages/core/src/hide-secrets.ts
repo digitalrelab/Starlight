@@ -1,22 +1,6 @@
 import type { CommandOutput } from "./ports.ts";
 
-const HIDDEN = "[hidden]";
-
-const NAME =
-  "(?:password|passwd|passphrase|secret|credential|(?:api|access|private)[_-]?key|[\\w-]token|token(?=[\"']|\\s{0,4}=))[\\w-]{0,32}";
-
-const VALUE = "(?:\"[^\"\\n]*\"?|'[^'\\n]*'?|[^\\s\"']+)";
-
-const LIKELY_SECRETS = [
-  /()-----BEGIN [A-Z ]{0,32}PRIVATE KEY(?: BLOCK)?-----[\s\S]*?(?:-----END [A-Z ]{0,32}PRIVATE KEY(?: BLOCK)?-----|$)/g,
-  /(:\/\/[^\s/:@]{0,256}:)(?!\d{1,5}\/)[^\s"']{1,256}(?=@)/g,
-  /(\b(?:set-)?cookie["']?\s{0,4}:\s{0,4})[^\n]+/gi,
-  /(\bauthorization["']?\s{0,4}[:=]\s{0,4}["']?(?:(?:basic|bearer|digest|token)\s{1,4})?)[^\s"']+/gi,
-  /(\bbearer\s{1,4})[\w.~+/=-]{8,}/gi,
-  /()\b(?:gh[opsru]_|github_pat_|glpat-|sk[-_]|rk_|xox[a-z]-|npm_|hf_|pypi-|AKIA|ASIA|AIza|ya29\.|eyJ)[\w.-]{12,}/g,
-  new RegExp(`(${NAME}["']?\\s{0,4}[:=](?![=>:])\\s{0,4})${VALUE}`, "gi"),
-  new RegExp(`(--[\\w-]{0,32}(?:password|secret|token|key)\\s{1,4})${VALUE}`, "gi"),
-];
+export const HIDDEN = "[hidden]";
 
 const wholeSpansOf = (text: string, secret: string) => {
   const spans: Array<readonly [start: number, end: number]> = [];
@@ -53,6 +37,3 @@ export const hideSecrets = (output: CommandOutput, secrets: ReadonlyArray<string
   }
   return (shown + text.slice(position)).toWellFormed();
 };
-
-export const hideLikelySecrets = (text: string) =>
-  LIKELY_SECRETS.reduce((shown, pattern) => shown.replace(pattern, `$1${HIDDEN}`), text);

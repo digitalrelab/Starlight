@@ -60,11 +60,7 @@ interface PanelProps {
 const Panel = ({ error, children }: PanelProps) => (
   <div className={cn(well, "mt-2 ml-step-indent text-subtle")}>
     {children}
-    {error === undefined ? null : (
-      <div className="not-first:border-t not-first:border-default">
-        <StepError error={error} />
-      </div>
-    )}
+    {error === undefined ? null : <StepError error={error} />}
   </div>
 );
 

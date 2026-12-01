@@ -1,4 +1,4 @@
-import { hideLikelySecrets } from "./hide-secrets.ts";
+import { hideLikelySecrets } from "./hide-likely-secrets.ts";
 
 const START_LIMIT = 500;
 const END_LIMIT = 1500;

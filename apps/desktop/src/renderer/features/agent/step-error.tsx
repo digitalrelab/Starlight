@@ -8,7 +8,7 @@ const scrollToEnd = (viewport: HTMLDivElement | null) => {
 export const StepError = ({ error }: { readonly error: string }) => (
   <ScrollArea
     ref={scrollToEnd}
-    className="max-h-60"
+    className="max-h-60 border-default not-first:border-t"
     viewportClassName="overscroll-auto"
     contentClassName="px-3 py-2.5 font-mono text-sm wrap-anywhere whitespace-pre-wrap select-text"
   >
