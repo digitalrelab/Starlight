@@ -1,9 +1,6 @@
 import { type Approval, isSubagentRunning, type MessagePart, type TurnTiming } from "@starlight/contracts";
 
-export const isWaitingForUser = (
-  parts: ReadonlyArray<MessagePart>,
-  approvals: ReadonlyArray<Approval>,
-): boolean => {
+const isWaitingForUser = (parts: ReadonlyArray<MessagePart>, approvals: ReadonlyArray<Approval>) => {
   if (approvals.length === 0) return false;
   const subagents = parts.filter(isSubagentRunning);
   const delegating = new Set(subagents.map(({ startedBy }) => startedBy));
@@ -23,7 +20,8 @@ export const makeTurnClock = (startedAt: number) => {
   };
 
   return {
-    setWaiting,
+    update: (parts: ReadonlyArray<MessagePart>, approvals: ReadonlyArray<Approval>, now: number) =>
+      setWaiting(isWaitingForUser(parts, approvals), now),
     stop: (now: number): TurnTiming => {
       setWaiting(false, now);
       return { workedMs: now - startedAt - waitedMs, waitedMs };

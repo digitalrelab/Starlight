@@ -115,7 +115,7 @@ import { planRewind } from "./plan-rewind.ts";
 import { type EndedProcess, Processes } from "./processes.ts";
 import { Projects } from "./projects.ts";
 import { makeRewoundPeriods } from "./rewound-periods.ts";
-import { isWaitingForUser, makeTurnClock, type TurnClock } from "./turn-clock.ts";
+import { makeTurnClock, type TurnClock } from "./turn-clock.ts";
 import { type TrackStep, Worktrees } from "./worktrees.ts";
 
 const BATCH_SIZE = 256;
@@ -447,7 +447,7 @@ export class Chats extends Context.Service<
       const updateTurnClock = (chatId: ChatId) =>
         Effect.map(Clock.currentTimeMillis, (now) => {
           const parts = drafts.get(chatId)?.parts ?? [];
-          turnClocks.get(chatId)?.setWaiting(isWaitingForUser(parts, approvals.pending(chatId)), now);
+          turnClocks.get(chatId)?.update(parts, approvals.pending(chatId), now);
         });
 
       const dropDraft = (chatId: ChatId) => {
@@ -888,7 +888,7 @@ export class Chats extends Context.Service<
       ) {
         const chatId = stored.chat.id;
         const queued = steeringIds.has(chatId) ? yield* store.queue(chatId) : [];
-        const startedAt = yield* Clock.currentTimeMillis;
+        const startedAt = prompt?.createdAt ?? (yield* Clock.currentTimeMillis);
         const draft: Draft = { id: yield* ids.next, revision: 0, startedAt, parts: [], steeredIds: [] };
         const turnId = yield* ids.next;
         drafts.set(chatId, draft);

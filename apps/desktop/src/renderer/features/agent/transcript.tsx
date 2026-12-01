@@ -147,9 +147,7 @@ const Row = memo(
                 <MessageActions>
                   {isLongTurn ? null : workedFor}
                   {isFromUser ? time : null}
-                  {queued || pending || !copyable ? null : (
-                    <CopyMessageButton chatId={chatId} message={message} />
-                  )}
+                  {saved && copyable ? <CopyMessageButton chatId={chatId} message={saved} /> : null}
                   {turnStart ? (
                     <EditActions
                       disabled={actionsDisabled}
