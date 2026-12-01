@@ -362,7 +362,7 @@ const createQueries = (client: StarlightClient, deletedProjects: ReadonlySet<str
 
   worktreeFolderSize: (folder: EntryRef) =>
     queryOptions({
-      queryKey: ["worktreeFolderSize", folder],
+      queryKey: ["worktreeFolderSize", entryKey(folder)],
       queryFn: ({ signal }) => client.worktrees.measure(folder, signal),
     }),
 

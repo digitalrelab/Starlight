@@ -1,5 +1,5 @@
 import { constants } from "node:fs";
-import { lstat, mkdir, open, readdir, realpath, rmdir, stat } from "node:fs/promises";
+import { lstat, mkdir, open, realpath, rmdir, stat } from "node:fs/promises";
 import { homedir } from "node:os";
 import { basename, dirname, join, resolve } from "node:path";
 import { baseName, EntryId, type RepositoryHead, RepositoryId } from "@starlight/contracts";
@@ -12,9 +12,10 @@ import {
 } from "@starlight/core";
 import { Effect, Exit, Option } from "effect";
 import { completeOutput, type OutputLimits } from "#adapters/command.ts";
-import { asError } from "#adapters/error.ts";
+import { asError, attempt } from "#adapters/error.ts";
 import { isWithin } from "#adapters/fs/is-within.ts";
 import { kindOf } from "#adapters/fs/kind-of.ts";
+import { listFolders } from "#adapters/fs/list-folders.ts";
 import { measureFolder } from "#adapters/fs/measure-folder.ts";
 import { readRange } from "#adapters/fs/read-range.ts";
 import { inPath, PATCH } from "./arguments.ts";
@@ -147,18 +148,9 @@ const locate = async (directory: string, home: string | undefined, accepts: (roo
   }
 };
 
-const foldersIn = async (parent: string) => {
-  const entries = (await orUndefined(readdir(parent, { withFileTypes: true }))) ?? [];
-  return entries
-    .filter((entry) => entry.isDirectory())
-    .map(({ name }) => ({ id: EntryId.make(join(parent, name)), name }));
-};
-
 const worktreeFoldersIn = async (worktrees: string) => {
-  const root = await orUndefined(realpath(worktrees));
-  if (root === undefined) return [];
-  const parents = await foldersIn(root);
-  return (await Promise.all(parents.map(({ id }) => foldersIn(id)))).flat();
+  const parents = await listFolders(await realpath(worktrees));
+  return (await Promise.all(parents.map(({ id }) => listFolders(id).catch(() => [])))).flat();
 };
 
 const headOf = async ({ gitDir }: LocatedRepository): Promise<RepositoryHead | null> => {
@@ -387,7 +379,11 @@ export const makeGitRepositories = Effect.fnUntraced(function* (
       yield* deleteUnusedBranch(repository, branch);
       yield* removeIfEmpty(dirname(folder));
     }),
-    worktreeFolders: Effect.promise(() => worktreeFoldersIn(worktrees)),
-    measureWorktree: measureFolder,
+    worktreeFolders: Effect.promise(() => worktreeFoldersIn(worktrees).catch(() => [])),
+    measureWorktree: Effect.fnUntraced(function* (folder) {
+      const [root, path] = yield* attempt(() => Promise.all([realpath(worktrees), realpath(folder)]));
+      if (!isWithin(root, path)) return yield* Effect.fail(new Error("This folder isn't a worktree."));
+      return yield* measureFolder(path);
+    }),
   };
 });

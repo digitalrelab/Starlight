@@ -1,5 +1,6 @@
 import {
   BRANCH_PREFIX,
+  entryKey,
   type EntryRef,
   isRemoteBase,
   type ProjectId,
@@ -132,15 +133,16 @@ export class Worktrees extends Context.Service<
             all.map(({ id, name }) => ({ ref: { source, id }, name })),
           ),
         );
-        const copies = yield* store.copies;
+        const copyIds = new Map((yield* store.copies).map(({ id, folder }) => [entryKey(folder.ref), id]));
         return yield* Effect.forEach(
           found.flat(),
-          Effect.fnUntraced(function* ({ ref, name }) {
-            const copy = copies.find(
-              ({ folder }) => folder.ref.source === ref.source && folder.ref.id === ref.id,
-            );
-            return { ref, name, copyId: copy?.id ?? null, branch: copy ? null : yield* branchOf(ref) };
-          }),
+          ({ ref, name }) =>
+            Effect.map(branchOf(ref), (branch) => ({
+              ref,
+              name,
+              copyId: copyIds.get(entryKey(ref)) ?? null,
+              branch,
+            })),
           { concurrency: OPEN_CONCURRENCY },
         );
       });
@@ -149,8 +151,7 @@ export class Worktrees extends Context.Service<
         folders,
         measure: Effect.fn("Worktrees.measure")(function* ({ source, id }) {
           const driver = drivers.get(source);
-          if (!driver || !(yield* driver.worktreeFolders).some((folder) => folder.id === id))
-            return Option.none();
+          if (!driver) return Option.none();
           return yield* measuring.withPermit(driver.measureWorktree(id)).pipe(
             Effect.tapError((error) => Effect.logWarning("A separate copy could not be measured", error)),
             Effect.option,

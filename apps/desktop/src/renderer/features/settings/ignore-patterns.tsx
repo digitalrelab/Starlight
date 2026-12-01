@@ -30,10 +30,7 @@ export const IgnorePatterns = () => {
   return (
     <Item.List>
       <Collapsible.Root className="-mx-4">
-        <Item.Root
-          render={<Collapsible.Trigger />}
-          className="w-full cursor-interactive px-4 text-left transition-colors hover:bg-neutral-subtle-hovered focus-visible:ring-inset focus-ring"
-        >
+        <Item.Trigger>
           <Item.Content>
             <Item.Title>Excluded from search</Item.Title>
             <Item.Description>Files and folders with these names</Item.Description>
@@ -42,7 +39,7 @@ export const IgnorePatterns = () => {
             {saved.length}
             <Collapsible.Indicator />
           </span>
-        </Item.Root>
+        </Item.Trigger>
         <Collapsible.Panel>
           <ScrollArea className="max-h-48 border-y border-default bg-surface-sunken">
             <textarea

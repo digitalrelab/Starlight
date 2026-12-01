@@ -40,6 +40,15 @@ const Root = ({ compact = false, render, className, ...props }: RootProps) =>
     },
   });
 
+const Trigger = ({ children, ...props }: ComponentProps<typeof Collapsible.Trigger>) => (
+  <Root
+    render={<Collapsible.Trigger {...props} />}
+    className="w-full px-4 text-left transition-colors focus-visible:ring-inset focus-ring enabled:cursor-interactive enabled:hover:bg-neutral-subtle-hovered"
+  >
+    {children}
+  </Root>
+);
+
 interface RevealProps {
   readonly open: boolean;
   readonly children: ReactNode;
@@ -72,4 +81,4 @@ const Description = ({ className, ...props }: ComponentProps<"p">) => (
   <p className={cn("text-sm text-subtle", className)} {...props} />
 );
 
-export const Item = { Group, List, Panel, Root, Reveal, Main, Media, Content, Title, Description };
+export const Item = { Group, List, Panel, Root, Reveal, Main, Media, Content, Title, Trigger, Description };

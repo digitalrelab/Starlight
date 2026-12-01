@@ -315,11 +315,6 @@ export class PullRequestHost extends Context.Service<
   }
 >()("@starlight/core/PullRequestHost") {}
 
-export interface FoundWorktree {
-  readonly id: EntryId;
-  readonly name: string;
-}
-
 export interface RepositoryDriver {
   readonly find: (
     directory: EntryId,
@@ -375,7 +370,7 @@ export interface RepositoryDriver {
     worktree: WorktreeBranch & { readonly folder: EntryId },
     discard: boolean,
   ) => Effect.Effect<void, GitError>;
-  readonly worktreeFolders: Effect.Effect<ReadonlyArray<FoundWorktree>>;
+  readonly worktreeFolders: Effect.Effect<ReadonlyArray<Pick<SourceEntry, "id" | "name">>>;
   readonly measureWorktree: (folder: EntryId) => Effect.Effect<number, Error>;
 }
 
