@@ -151,6 +151,7 @@ const HandlersLive = HostRpcs.toLayer(
       RetrySetup: ({ chatId }) => chats.retrySetup(chatId),
       ContinueReply: ({ chatId }) => chats.continueReply(chatId),
       ContinueFresh: ({ chatId }) => chats.continueFresh(chatId),
+      CompactChat: ({ chatId }) => chats.compact(chatId),
       FindUnsavedChats: ({ chatIds }) => chats.findUnsaved(chatIds),
       DeleteChats: ({ chatIds, discard }) => chats.remove(chatIds, discard),
       GetChatFile: ({ chatId, file }) => chatFiles.source(chatId, file),

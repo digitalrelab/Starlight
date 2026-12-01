@@ -20,6 +20,7 @@ import type {
   ChatId,
   ChatImageType,
   CompactionPart,
+  ContextSize,
   CreatableKind,
   Dimensions,
   EntryId,
@@ -705,13 +706,16 @@ export interface AgentMessage {
   readonly content: ReadonlyArray<AgentContent>;
 }
 
-export interface AgentTurnInput {
-  readonly turnId: string;
-  readonly prompt: ReadonlyArray<AgentContent>;
+export interface AgentSessionInput {
   readonly session: Option.Option<string>;
   readonly model: ModelChoice;
   readonly toolkit: AgentToolkit;
   readonly workspace: Option.Option<AgentWorkspace>;
+}
+
+export interface AgentTurnInput extends AgentSessionInput {
+  readonly turnId: string;
+  readonly prompt: ReadonlyArray<AgentContent>;
   readonly nextSteer: Effect.Effect<AgentMessage>;
 }
 
@@ -755,6 +759,7 @@ export type AgentTurnEvent =
   | { readonly _tag: "ImageGenerated"; readonly id: string; readonly content: Uint8Array }
   | { readonly _tag: "ImageFailed"; readonly id: string; readonly message: string }
   | CompactionPart
+  | { readonly _tag: "ContextMeasured"; readonly tokens: number }
   | { readonly _tag: "SessionOpened"; readonly session: string };
 
 export class AgentTurnFailed extends Data.TaggedError("AgentTurnFailed")<{
@@ -807,6 +812,7 @@ export interface AgentProviderDriver {
   readonly canLimitReplies: boolean;
   readonly generate: (generation: AgentGeneration) => Effect.Effect<unknown, Error>;
   readonly respond: (input: AgentTurnInput) => Stream.Stream<AgentTurnEvent, AgentTurnFailed>;
+  readonly compact?: (input: AgentSessionInput) => Stream.Stream<AgentTurnEvent, AgentTurnFailed>;
 }
 
 export class AgentProviderDrivers extends Context.Service<
@@ -829,6 +835,7 @@ export interface StoredChat {
   readonly pendingBase: string | null;
   readonly pendingRewind: PendingRewind | null;
   readonly session: Option.Option<string>;
+  readonly context: ContextSize | null;
 }
 
 export interface StoredTurn {
@@ -893,6 +900,7 @@ export class ChatStore extends Context.Service<
     readonly addEdits: (id: ChatId, messageId: string, edits: ReadonlyArray<FileEdit>) => Effect.Effect<void>;
     readonly edits: (id: ChatId, messageId: string, file: EntryRef) => Effect.Effect<ReadonlyArray<Hunk>>;
     readonly saveSession: (id: ChatId, session: string) => Effect.Effect<void>;
+    readonly saveContext: (id: ChatId, context: ContextSize | null) => Effect.Effect<void>;
     readonly saveModel: (id: ChatId, model: ModelChoice) => Effect.Effect<void>;
     readonly rename: (id: ChatId, title: string) => Effect.Effect<void>;
     readonly replaceTitle: (id: ChatId, previous: string, title: string) => Effect.Effect<boolean>;

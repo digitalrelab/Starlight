@@ -19,7 +19,7 @@ import { ChangesViewer } from "./changes/changes-viewer.tsx";
 import { ChatLayout } from "./chat-layout.tsx";
 import { useMarkRead } from "./chat-status.ts";
 import { ChatTitle } from "./chat-title.tsx";
-import { ChatTray } from "./chat-tray.tsx";
+import { type ChatOffer, ChatTray } from "./chat-tray.tsx";
 import { ChatViewer } from "./chat-viewer.tsx";
 import type { ComposerHandle } from "./composer.tsx";
 import { EditComposer } from "./edit-composer.tsx";
@@ -33,6 +33,7 @@ import { SubagentsDot } from "./subagents/subagents-card.tsx";
 import { useShownSubagents } from "./subagents/use-shown-subagents.ts";
 import { Transcript, type TranscriptHandle } from "./transcript.tsx";
 import { useChatPanel } from "./use-chat-panel.tsx";
+import { useCompactOffer } from "./use-compact-offer.ts";
 import { useDeleteFromHere } from "./use-delete-from-here.tsx";
 import { useMessageEdit } from "./use-message-edit.ts";
 
@@ -57,19 +58,24 @@ export const ChatView = ({ chatId }: Props) => {
   const composer = useRef<ComposerHandle>(null);
   useMarkRead(id);
 
+  const edit = useMessageEdit(chatId, detail.messages);
+  const edited = choice ? edit.message : undefined;
+
   const [dismissedAt, setDismissedAt] = useState<string | null>(null);
   const fullAt = detail.draft === null ? (findContextFull(detail.messages)?.id ?? null) : null;
   const canContinue = detail.draft === null && detail.chat.workingProjectId !== null;
   const interruptedAt = canContinue ? (findInterrupted(detail.messages)?.id ?? null) : null;
-  const freshOffer = fullAt === dismissedAt ? null : fullAt;
+  const offersFresh = fullAt !== null && fullAt !== dismissedAt;
+  const compaction = useCompactOffer(chatId, detail.context);
+  const offersCompact =
+    compaction.isDue && !edited && detail.draft === null && fullAt === null && interruptedAt === null;
+  const offer: ChatOffer | null = offersFresh ? "fresh" : offersCompact ? "compact" : null;
 
   const item = useOpenedItem();
   const open = useOpenItem();
   const show = useShowItem();
   const close = useCloseItem();
   const focusComposer = () => composer.current?.focus();
-  const edit = useMessageEdit(chatId, detail.messages);
-  const edited = choice ? edit.message : undefined;
   const deletion = useDeleteFromHere(chatId, detail.processes, focusComposer);
   const viewer = { chat: detail.chat, messages: detail.messages, onShow: show, onClose: close };
 
@@ -94,7 +100,7 @@ export const ChatView = ({ chatId }: Props) => {
                 editedId={edited?.id ?? null}
                 actionsDisabled={edit.starting || edited !== undefined}
                 fullAt={fullAt}
-                offersFresh={freshOffer !== null}
+                offersFresh={offersFresh}
                 interruptedAt={interruptedAt}
                 insetClassName={insetClassName}
                 footer={
@@ -104,8 +110,8 @@ export const ChatView = ({ chatId }: Props) => {
                         chatId={chatId}
                         approvals={detail.approvals}
                         processes={detail.processes}
-                        freshOffer={freshOffer}
-                        onDismissFresh={() => setDismissedAt(fullAt)}
+                        offer={offer}
+                        onDismissOffer={offersFresh ? () => setDismissedAt(fullAt) : compaction.dismiss}
                       />
                       {edited ? (
                         <EditComposer
@@ -125,6 +131,7 @@ export const ChatView = ({ chatId }: Props) => {
                           prefersSteer={detail.approvals.length > 0}
                           onStop={detail.draft === null ? undefined : () => stop.mutate(chatId)}
                           onSubmit={(prompt, model, steer) => {
+                            if (offersCompact) compaction.dismiss();
                             transcript.current?.scrollToEnd();
                             return send.mutateAsync({ chatId, prompt, model, steer });
                           }}
