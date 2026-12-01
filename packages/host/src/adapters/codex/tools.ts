@@ -37,9 +37,9 @@ export const dynamicToolsOf = ({ tools }: AgentToolkit) => {
 
 export const answerToolCalls =
   (stepOf: Subagents["stepOf"], { call }: AgentToolkit): Answerer =>
-  ({ method, params }) => {
+  ({ method, params }, signal) => {
     if (method !== "item/tool/call") return undefined;
     const step = stepOf(params.threadId, params.callId);
     if (!step) return undefined;
-    return Effect.runPromise(call(params.tool, params.arguments, step)).then(toResponse);
+    return Effect.runPromise(call(params.tool, params.arguments, step), { signal }).then(toResponse);
   };

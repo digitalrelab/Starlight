@@ -6,10 +6,9 @@ import { useState } from "react";
 import { ChatGlyph } from "#renderer/features/agent/chat-list/chat-glyph.tsx";
 import {
   activeStatus,
-  isYourTurn,
+  NEEDS_YOU,
   needsAttention,
   waitingFirst,
-  YOUR_TURN,
 } from "#renderer/features/agent/chat-status.ts";
 import { byRecentlyOpened } from "#renderer/features/agent/recent-chats.ts";
 import { STATUS_NOTICES } from "#renderer/features/agent/status-looks.ts";
@@ -59,22 +58,20 @@ export const useChatItems = (projects: ReadonlyArray<Project>, { latest, held }:
   const itemsOf = (chats: ReadonlyArray<ChatSummary>) => chats.flatMap(({ id }) => itemsById.get(id) ?? []);
 
   const chats = byRecentlyOpened(held);
-  const others = chats.filter(({ id }) => id !== openId && itemsById.has(id));
-  const yourTurn = others
-    .filter(({ status }) => isYourTurn(status))
-    .toSorted((a, b) => waitingFirst(a.status, b.status) || b.updatedAt - a.updatedAt);
-  const isCollapsed = !showsAll && yourTurn.length > CHAT_ROWS + 1;
-  const shown = new Set(isCollapsed ? yourTurn.slice(0, CHAT_ROWS) : yourTurn);
-  const shownItems = itemsOf([...shown]);
-  const showMore = showMoreItem(yourTurn.length - CHAT_ROWS, () => setShowsAll(true));
-  const recent = others
-    .filter((chat) => !shown.has(chat))
-    .slice(0, Math.max(MIN_RECENT_ROWS, CHAT_ROWS - yourTurn.length));
+  const others = chats.filter(({ id }) => id !== openId);
+  const needsYou = itemsOf(
+    others
+      .filter(needsAttention)
+      .toSorted((a, b) => waitingFirst(a.status, b.status) || b.updatedAt - a.updatedAt),
+  );
+  const isCollapsed = !showsAll && needsYou.length > CHAT_ROWS + 1;
+  const showMore = showMoreItem(needsYou.length - CHAT_ROWS, () => setShowsAll(true));
+  const recent = itemsOf(others.filter((chat) => !needsAttention(chat)));
   return {
     items: itemsOf(chats),
     overview: [
-      { label: YOUR_TURN, items: isCollapsed ? [...shownItems, showMore] : shownItems },
-      { label: "Recent", items: itemsOf(recent) },
+      { label: NEEDS_YOU, items: isCollapsed ? [...needsYou.slice(0, CHAT_ROWS), showMore] : needsYou },
+      { label: "Recent", items: recent.slice(0, Math.max(MIN_RECENT_ROWS, CHAT_ROWS - needsYou.length)) },
     ],
   };
 };

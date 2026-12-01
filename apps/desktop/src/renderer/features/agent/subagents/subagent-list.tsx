@@ -1,9 +1,9 @@
 import type { RenderLink } from "@starlight/markdown";
 import { StepLine, StepToggle } from "#renderer/features/agent/step-line.tsx";
-import { Duration } from "#renderer/features/agent/step-time.tsx";
 import { reveal } from "#renderer/lib/hidden-characters.ts";
 import { SubagentDetails } from "./subagent-details.tsx";
 import { STATUS_LOOKS, type SubagentStatus, useStatusOf } from "./subagent-status.ts";
+import { SubagentTime } from "./subagent-time.tsx";
 import type { Subagent } from "./subagents.ts";
 
 const LABELED: ReadonlySet<SubagentStatus> = new Set(["waiting", "stopped", "interrupted", "continued"]);
@@ -15,23 +15,19 @@ interface ItemProps {
 }
 
 const Item = ({ id, subagent, renderLink }: ItemProps) => {
-  const { title, startedAt, endedAt } = subagent;
   const status = useStatusOf()(subagent);
   const look = STATUS_LOOKS[status];
-  const labeled = LABELED.has(status);
   return (
     <StepToggle
       id={`${id}-${subagent.id}`}
       line={
         <StepLine look={look}>
-          <span className="truncate">{reveal(title)}</span>
-          <span className={labeled ? "shrink-0 text-sm" : "sr-only"}>{look.label}</span>
-          {labeled || endedAt === undefined ? null : (
-            <Duration
-              ms={endedAt - startedAt}
-              className="opacity-0 transition-opacity group-hover/toggle:opacity-100 group-focus-visible/toggle:opacity-100"
-            />
-          )}
+          <span className="truncate">{reveal(subagent.title)}</span>
+          <span className={LABELED.has(status) ? "shrink-0 text-sm" : "sr-only"}>{look.label}</span>
+          <SubagentTime
+            subagent={subagent}
+            className="opacity-0 transition-opacity group-hover/toggle:opacity-100 group-focus-visible/toggle:opacity-100 group-data-[panel-open]/toggle:opacity-100"
+          />
         </StepLine>
       }
     >

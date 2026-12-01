@@ -85,13 +85,13 @@ export const answerApprovals =
     workspace: Option.Option<AgentWorkspace>,
     edits: ReadonlyMap<string, AgentAction>,
   ): Answerer =>
-  (request) => {
+  (request, signal) => {
     if (request.method === "item/tool/call") return undefined;
     const step = stepOf(request.params.threadId, request.params.itemId);
     if (!step) return undefined;
     const action = requestedAction(request, edits);
     if (!action || Option.isNone(workspace)) return Promise.resolve(REFUSED);
-    return Effect.runPromise(workspace.value.approve(action, step)).then((allowed) =>
+    return Effect.runPromise(workspace.value.approve(action, step), { signal }).then((allowed) =>
       allowed ? ALLOWED : REFUSED,
     );
   };

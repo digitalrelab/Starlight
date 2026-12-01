@@ -2,8 +2,8 @@ import { Dialog } from "@base-ui/react";
 import { cn } from "cn";
 import { type ComponentProps, useRef } from "react";
 import { useFullscreenElement } from "./fullscreen.ts";
+import { renderGuardedPopup } from "./guarded-popup.tsx";
 import { overlaySurface } from "./popup.ts";
-import { closingGuard } from "./press-key.ts";
 import { ShortcutSurface } from "./shortcuts.tsx";
 import { SteadyContent } from "./steady.tsx";
 
@@ -19,7 +19,7 @@ const viewport =
 
 const popup = cn("flex max-w-full flex-col overflow-hidden rounded-xl", overlaySurface, timing);
 
-export interface DialogFrameProps extends Omit<ComponentProps<typeof Dialog.Popup>, "className"> {
+export interface DialogFrameProps extends Omit<ComponentProps<typeof Dialog.Popup>, "className" | "render"> {
   readonly open: boolean;
   readonly className: string;
 }
@@ -31,7 +31,7 @@ export const DialogFrame = ({ open, className, children, ...props }: DialogFrame
       <Dialog.Backdrop forceRender className={backdrop} />
       <Dialog.Viewport ref={viewportRef} className={viewport}>
         <ShortcutSurface surface={viewportRef} open={open}>
-          <Dialog.Popup className={cn(popup, className)} {...props} {...closingGuard(open)}>
+          <Dialog.Popup className={cn(popup, className)} {...props} render={renderGuardedPopup}>
             <SteadyContent open={open}>{children}</SteadyContent>
           </Dialog.Popup>
         </ShortcutSurface>

@@ -4,6 +4,7 @@ import type { ReactElement, ReactNode } from "react";
 import { cn } from "cn";
 import { Icon } from "./icon.tsx";
 import { useFullscreenElement } from "./fullscreen.ts";
+import { renderGuardedPopup } from "./guarded-popup.tsx";
 import { listIndicator } from "./list.tsx";
 import { popupSurface } from "./popup.ts";
 import { PopupScope, renderScopedPositioner } from "./popup-scope.tsx";
@@ -44,7 +45,7 @@ const Trigger = ({ id, render, children }: TriggerProps) => (
 const Popup = ({ children }: { readonly children: ReactNode }) => (
   <BaseSelect.Portal container={useFullscreenElement()}>
     <BaseSelect.Positioner render={renderScopedPositioner} className="z-overlay outline-none">
-      <BaseSelect.Popup className={cn(popupSurface, "min-w-(--anchor-width)")}>
+      <BaseSelect.Popup render={renderGuardedPopup} className={cn(popupSurface, "min-w-(--anchor-width)")}>
         <BaseSelect.List className="max-h-(--available-height) overflow-y-auto rounded-[inherit] p-1.5">
           {children}
         </BaseSelect.List>

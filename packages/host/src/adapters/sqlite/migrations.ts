@@ -807,4 +807,8 @@ export const migrations = Migrator.fromRecord({
     const sql = yield* SqlClient.SqlClient;
     yield* sql`DROP TABLE allowed_git_settings`;
   }),
+  "0058_remove_done_chats": Effect.gen(function* () {
+    const sql = yield* SqlClient.SqlClient;
+    yield* sql`UPDATE chats SET status = 'idle' WHERE status = 'done'`;
+  }),
 });

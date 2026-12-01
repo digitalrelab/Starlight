@@ -523,11 +523,11 @@ export class HostRpcs extends RpcGroup.make(
     payload: { chatId: ChatId, messageId: Schema.String, file: EntryRef },
     success: Schema.Array(Hunk),
   }),
-  Rpc.make("MarkChatRead", {
-    payload: { chatId: ChatId },
-  }),
-  Rpc.make("MarkChatsDone", {
+  Rpc.make("MarkChatsRead", {
     payload: { chatIds: Schema.Array(ChatId) },
+  }),
+  Rpc.make("MarkChatUnread", {
+    payload: { chatId: ChatId },
   }),
   Rpc.make("WatchChats", {
     success: Schema.Void,
