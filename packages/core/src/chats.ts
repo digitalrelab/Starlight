@@ -143,14 +143,9 @@ const appendChange = (changes: Array<DraftChange>, change: DraftChange) => {
 type Ending = Extract<MessagePart, { readonly _tag: "Stopped" | "Interrupted" | "Failed" }>;
 
 const endPart = (part: MessagePart, ending: Ending | null, endedAt: number): MessagePart => {
-  const interrupted = ending?._tag === "Interrupted";
-  if (isToolUnfinished(part)) {
-    return {
-      ...Struct.omit(part, ["runningSince", "tookMs"]),
-      status: interrupted ? "interrupted" : "failed",
-    };
-  }
-  if (isSubagentRunning(part)) return { ...part, status: interrupted ? "interrupted" : "stopped", endedAt };
+  const status = ending?._tag === "Interrupted" ? "interrupted" : "stopped";
+  if (isToolUnfinished(part)) return { ...Struct.omit(part, ["runningSince", "tookMs"]), status };
+  if (isSubagentRunning(part)) return { ...part, status, endedAt };
   if (part._tag === "Image" && part.state._tag === "Generating") {
     return { ...part, state: { _tag: "Failed", message: IMAGE_UNFINISHED } };
   }
@@ -228,6 +223,7 @@ const changeOf = (
   >,
   now: number,
   toolkit: AgentToolkit,
+  declined: ReadonlySet<string>,
   titleOf: (action: AgentAction) => Effect.Effect<StepTitle>,
   keepEdits: (edits: ReadonlyArray<FileEdit>) => Effect.Effect<ReadonlyArray<EditedFile>>,
 ): Effect.Effect<DraftChange | null> => {
@@ -248,12 +244,13 @@ const changeOf = (
         _tag: "ToolFinished",
         id: event.id,
         at: now,
-        failed: false,
+        status: "done",
         title: webLookupTitle(event.lookup),
       });
     case "ToolFinished": {
-      const { edits, ...rest } = event;
-      const finished = { ...rest, at: now };
+      const { edits, failed, ...rest } = event;
+      const failure = declined.has(event.id) ? "declined" : "failed";
+      const finished = { ...rest, at: now, status: failed ? failure : "done" } as const;
       return edits.length === 0
         ? Effect.succeed(finished)
         : Effect.map(keepEdits(edits), (kept) => ({ ...finished, edits: kept }));
@@ -660,9 +657,13 @@ export class Chats extends Context.Service<
             ]).pipe(
               Effect.andThen(work),
               Effect.onExit((exit) =>
-                Effect.flatMap(Clock.currentTimeMillis, (at) =>
-                  changeDraft(chatId, [{ _tag: "ToolFinished", id, at, failed: Exit.isFailure(exit) }]),
-                ),
+                Exit.isFailure(exit) && Cause.hasInterruptsOnly(exit.cause)
+                  ? Effect.void
+                  : Effect.flatMap(Clock.currentTimeMillis, (at) =>
+                      changeDraft(chatId, [
+                        { _tag: "ToolFinished", id, at, status: Exit.isSuccess(exit) ? "done" : "failed" },
+                      ]),
+                    ),
               ),
             );
           });
@@ -781,6 +782,7 @@ export class Chats extends Context.Service<
         });
         const received = new Set<string>();
         return Effect.gen(function* () {
+          const declined = yield* approvals.trackDeclined(id);
           const workspace = yield* workspaces.open(chat);
           const toolkit = yield* agentTools.forChat({
             id,
@@ -833,7 +835,7 @@ export class Chats extends Context.Service<
                     yield* receive(id, event.id);
                   } else {
                     if (event._tag === "Compaction" && event.status === "done") newContext = null;
-                    const change = yield* changeOf(event, now, toolkit, titleOf, keepEdits);
+                    const change = yield* changeOf(event, now, toolkit, declined, titleOf, keepEdits);
                     if (change) appendChange(changes, change);
                   }
                 }
