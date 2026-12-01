@@ -371,6 +371,8 @@ export interface RepositoryDriver {
     worktree: WorktreeBranch & { readonly folder: EntryId },
     discard: boolean,
   ) => Effect.Effect<void, GitError>;
+  readonly worktreeFolders: Effect.Effect<ReadonlyArray<Pick<SourceEntry, "id" | "name">>>;
+  readonly measureWorktree: (folder: EntryId) => Effect.Effect<number, Error>;
 }
 
 export class RepositoryDrivers extends Context.Service<

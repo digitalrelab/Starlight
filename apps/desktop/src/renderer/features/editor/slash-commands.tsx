@@ -2,7 +2,6 @@ import {
   BulletListIcon,
   ChecklistIcon,
   CodeIcon,
-  DeskIcon,
   Heading1Icon,
   Heading2Icon,
   Heading3Icon,
@@ -12,6 +11,7 @@ import {
   MinusIcon,
   NumberedListIcon,
   QuoteIcon,
+  TableIcon,
 } from "@starlight/icons";
 import {
   INSERTIONS,
@@ -35,7 +35,7 @@ const PRESENTATIONS: Record<InsertionName, Presentation> = {
   Checklist: { group: "Lists", leading: <Icon icon={ChecklistIcon} /> },
   Quote: { group: "Blocks", leading: <Icon icon={QuoteIcon} /> },
   "Code block": { group: "Blocks", leading: <Icon icon={CodeIcon} /> },
-  Table: { group: "Blocks", leading: <Icon icon={DeskIcon} /> },
+  Table: { group: "Blocks", leading: <Icon icon={TableIcon} /> },
   Divider: { group: "Blocks", leading: <Icon icon={MinusIcon} /> },
   Embed: { group: "Insert", leading: <Icon icon={ImageIcon} /> },
   Link: { group: "Insert", leading: <Icon icon={LinkIcon} /> },

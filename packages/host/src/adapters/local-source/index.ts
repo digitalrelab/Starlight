@@ -27,6 +27,7 @@ import { Effect, Schema } from "effect";
 import type { Desktop } from "#adapters/desktop.ts";
 import { isWithin } from "#adapters/fs/is-within.ts";
 import { kindOf } from "#adapters/fs/kind-of.ts";
+import { listFolders } from "#adapters/fs/list-folders.ts";
 import { readRange } from "#adapters/fs/read-range.ts";
 import { makeExtractors } from "./extractors.ts";
 import { includesAlias } from "./name-aliases.ts";
@@ -266,12 +267,7 @@ export const makeLocalSource = (desktop: Desktop["Service"]): SourceDriver => {
       }),
     listFolders: (id) =>
       Effect.tryPromise({
-        try: async () => {
-          const entries = await readdir(id, { withFileTypes: true });
-          return entries
-            .filter((entry) => entry.isDirectory())
-            .map(({ name }) => ({ id: EntryId.make(join(id, name)), name }));
-        },
+        try: () => listFolders(id),
         catch: toSourceError(id),
       }),
     read: (id, limit) => Effect.tryPromise({ try: () => readStart(id, limit), catch: toSourceError(id) }),

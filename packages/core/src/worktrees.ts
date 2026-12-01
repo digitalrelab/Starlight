@@ -1,14 +1,16 @@
 import {
   BRANCH_PREFIX,
+  entryKey,
   type EntryRef,
   isRemoteBase,
   type ProjectId,
   type ProjectNotFound,
   type RepositoryId,
   shortBranchName,
+  type WorktreeFolder,
   type WorktreeOptions,
 } from "@starlight/contracts";
-import { Context, Effect, Layer, Option } from "effect";
+import { Context, Effect, Layer, Option, Semaphore } from "effect";
 import { makeKeyedLimit } from "./keyed-limit.ts";
 import {
   AuditLog,
@@ -16,6 +18,7 @@ import {
   IdGenerator,
   type ProjectCopy,
   ProjectStore,
+  RepositoryDrivers,
   RepositoryFailed,
   type Worktree,
 } from "./ports.ts";
@@ -24,6 +27,8 @@ import { Repositories } from "./repositories.ts";
 
 const ID_LENGTH = 8;
 const SLUG_LENGTH = 40;
+const OPEN_CONCURRENCY = 8;
+const MEASURE_CONCURRENCY = 2;
 const SETTINGS_BLOCKED =
   "Can’t make a separate copy because of this repository’s Git settings. Start a new chat with Project files.";
 
@@ -53,6 +58,8 @@ export class Worktrees extends Context.Service<
     }) => Effect.Effect<ProjectId, ProjectNotFound | RepositoryFailed, CurrentActor>;
     readonly nameBranch: (copy: ProjectId, name: string) => Effect.Effect<void>;
     readonly find: (projectId: ProjectId) => Effect.Effect<Option.Option<ProjectCopy>>;
+    readonly folders: Effect.Effect<ReadonlyArray<WorktreeFolder>>;
+    readonly measure: (folder: EntryRef) => Effect.Effect<Option.Option<number>>;
     readonly hasUnsavedWork: (worktree: Worktree) => Effect.Effect<boolean>;
     readonly remove: (
       copy: ProjectCopy,
@@ -68,7 +75,9 @@ export class Worktrees extends Context.Service<
       const store = yield* ProjectStore;
       const ids = yield* IdGenerator;
       const audit = yield* AuditLog;
+      const drivers = yield* RepositoryDrivers;
       const exclusively = yield* makeKeyedLimit<RepositoryId>(1);
+      const measuring = yield* Semaphore.make(MEASURE_CONCURRENCY);
 
       const mayExist = (ref: EntryRef) =>
         Effect.flatMap(projects.driverFor(ref.source), (driver) => statIfExists(driver, ref)).pipe(
@@ -111,7 +120,43 @@ export class Worktrees extends Context.Service<
         Effect.ignoreCause({ log: true }),
       );
 
+      const branchOf = Effect.fnUntraced(function* (folder: EntryRef) {
+        const opened = yield* repositories.open(folder);
+        if (Option.isNone(opened)) return null;
+        const head = yield* opened.value.driver.head(opened.value.repository);
+        return head?._tag === "Branch" ? head.name : null;
+      });
+
+      const folders = Effect.gen(function* () {
+        const found = yield* Effect.forEach(drivers, ([source, driver]) =>
+          Effect.map(driver.worktreeFolders, (all) =>
+            all.map(({ id, name }) => ({ ref: { source, id }, name })),
+          ),
+        );
+        const copyIds = new Map((yield* store.copies).map(({ id, folder }) => [entryKey(folder.ref), id]));
+        return yield* Effect.forEach(
+          found.flat(),
+          ({ ref, name }) =>
+            Effect.map(branchOf(ref), (branch) => ({
+              ref,
+              name,
+              copyId: copyIds.get(entryKey(ref)) ?? null,
+              branch,
+            })),
+          { concurrency: OPEN_CONCURRENCY },
+        );
+      });
+
       return Worktrees.of({
+        folders,
+        measure: Effect.fn("Worktrees.measure")(function* ({ source, id }) {
+          const driver = drivers.get(source);
+          if (!driver) return Option.none();
+          return yield* measuring.withPermit(driver.measureWorktree(id)).pipe(
+            Effect.tapError((error) => Effect.logWarning("A separate copy could not be measured", error)),
+            Effect.option,
+          );
+        }),
         options: Effect.fn("Worktrees.options")(function* (projectId) {
           const opened = yield* openProject(projectId);
           if (Option.isNone(opened)) return { _tag: "Unavailable" } as const;

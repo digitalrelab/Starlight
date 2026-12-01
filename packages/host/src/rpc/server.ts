@@ -29,7 +29,7 @@ import {
   Usage,
   Worktrees,
 } from "@starlight/core";
-import { Effect, Layer } from "effect";
+import { Effect, Layer, Option } from "effect";
 import { RpcServer } from "effect/rpc";
 
 const HandlersLive = HostRpcs.toLayer(
@@ -128,6 +128,8 @@ const HandlersLive = HostRpcs.toLayer(
       MergePullRequest: pullRequests.merge,
       WatchPullRequests: () => pullRequests.changes,
       GetWorktreeOptions: ({ projectId }) => worktrees.options(projectId),
+      ListWorktreeFolders: () => worktrees.folders,
+      MeasureWorktreeFolder: ({ folder }) => Effect.map(worktrees.measure(folder), Option.getOrNull),
       GetGitStatus: () => git.status,
       InstallGit: () => git.install,
       GetCliStatus: ({ cli }) => clis[cli].status,
