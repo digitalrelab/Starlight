@@ -21,9 +21,11 @@ const SUMMARY_KINDS = [KINDS.Edit, KINDS.Command, KINDS.Web, KINDS.Read];
 
 export const kindOf = ({ action = "Read" }: ToolPart) => KINDS[action];
 
+const REFUSED: ReadonlySet<ToolPart["status"]> = new Set(["declined", "blocked"]);
+
 export const countKinds = (tools: ReadonlyArray<ToolPart>) => {
   const counted = tools
-    .filter(({ action, status }) => status === "done" || (action !== "Edit" && status !== "declined"))
+    .filter(({ action, status }) => status === "done" || (action !== "Edit" && !REFUSED.has(status)))
     .map(kindOf);
   return SUMMARY_KINDS.map((kind) => ({
     ...kind,

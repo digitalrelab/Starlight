@@ -679,7 +679,7 @@ export interface AgentWorkspace {
   readonly separate: boolean;
   readonly unrestricted: boolean;
   readonly approve: (action: AgentAction, step: StartedStep) => Effect.Effect<boolean>;
-  readonly approveSandboxed: (command: AgentCommand) => Effect.Effect<boolean>;
+  readonly approveSandboxed: (command: AgentCommand, step: StartedStep) => Effect.Effect<boolean>;
 }
 
 export interface AgentMessage {

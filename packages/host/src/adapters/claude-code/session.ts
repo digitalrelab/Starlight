@@ -172,8 +172,10 @@ export const openSession = async (
     directories.set(toolUseId, cwd);
     const command = commandPolicy?.sandboxedCommandOf(name, toolInput, cwd) ?? Option.none();
     if (Option.isNone(command)) return decide("ask");
+    const step = { id: toolUseId, ...startedBy(event.agent_id) };
     const allowed =
-      Option.isSome(workspace) && (await isAllowed(workspace.value.approveSandboxed(command.value), signal));
+      Option.isSome(workspace) &&
+      (await isAllowed(workspace.value.approveSandboxed(command.value, step), signal));
     if (!allowed) return decide("deny");
     commandPolicy?.onSandboxedCommand(command.value);
     return {};
