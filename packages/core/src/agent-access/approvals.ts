@@ -21,7 +21,6 @@ import {
   Layer,
   Option,
   PubSub,
-  type Scope,
   Stream,
   SynchronizedRef,
 } from "effect";
@@ -35,6 +34,7 @@ import {
   type ShellCommand,
 } from "#ports.ts";
 import { ownerOf, Projects } from "#projects.ts";
+import { StepEndings } from "#step-endings.ts";
 
 const PROTECTED = [".git", ".claude", ".codex", ".husky", ".idea", ".vscode"];
 
@@ -104,7 +104,6 @@ export class Approvals extends Context.Service<
       secrets: SecretValues,
     ) => Effect.Effect<void, never, CurrentActor>;
     readonly pending: (chatId: ChatId) => ReadonlyArray<Approval>;
-    readonly trackDeclined: (chatId: ChatId) => Effect.Effect<ReadonlySet<string>, never, Scope.Scope>;
     readonly forget: (chatId: ChatId) => Effect.Effect<void>;
     readonly changes: Stream.Stream<ChatId>;
     readonly waitingChatCount: Stream.Stream<number>;
@@ -117,10 +116,10 @@ export class Approvals extends Context.Service<
       const projects = yield* Projects;
       const audit = yield* AuditLog;
       const ids = yield* IdGenerator;
+      const stepEndings = yield* StepEndings;
       const changes = yield* PubSub.unbounded<ChatId>();
       const waiting = new Map<string, Pending>();
       const repeats = new Map<ChatId, ReadonlySet<string>>();
-      const declined = new Map<ChatId, Set<string>>();
       const access = yield* SynchronizedRef.make(
         Option.getOrElse(yield* store.load, (): AgentAccess => "ask"),
       );
@@ -200,7 +199,7 @@ export class Approvals extends Context.Service<
               return pending.asked ? PubSub.publish(changes, chatId) : Effect.void;
             }),
         );
-        if (step && pending.asked && Option.isNone(granted)) declined.get(chatId)?.add(step.id);
+        if (pending.asked && Option.isNone(granted)) yield* stepEndings.record(chatId, step, "declined");
         yield* recordRequest(chat, action, Option.isSome(granted));
         return granted;
       });
@@ -283,15 +282,6 @@ export class Approvals extends Context.Service<
           inChat(chatId)
             .filter(isAsked)
             .map(({ approval }) => approval),
-        trackDeclined: (chatId) =>
-          Effect.acquireRelease(
-            Effect.sync(() => {
-              const stepIds = new Set<string>();
-              declined.set(chatId, stepIds);
-              return stepIds;
-            }),
-            () => Effect.sync(() => void declined.delete(chatId)),
-          ),
         forget: (chatId) => Effect.sync(() => void repeats.delete(chatId)),
         changes: Stream.fromPubSub(changes),
         waitingChatCount: Stream.fromPubSub(changes).pipe(

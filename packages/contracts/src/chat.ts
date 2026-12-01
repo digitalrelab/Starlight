@@ -159,7 +159,7 @@ const subagent = {
   startedAt: Schema.Number,
 };
 
-const ToolOutcome = Schema.Literals(["done", "failed", "declined"]);
+const ToolOutcome = Schema.Literals(["done", "failed", "declined", "stopped"]);
 
 export const SubagentOutcome = Schema.Literals(["done", "failed", "stopped"]);
 export type SubagentOutcome = typeof SubagentOutcome.Type;
@@ -173,7 +173,7 @@ export const MessagePart = Schema.Union([
     ...StartedStep.fields,
     title: Schema.Union([StepTitle, LegacyStepTitle]),
     action: Schema.optionalKey(StepKind),
-    status: Schema.Literals(["running", ...ToolOutcome.literals, "stopped", "interrupted"]),
+    status: Schema.Literals(["running", ...ToolOutcome.literals, "interrupted"]),
     edits: Schema.optionalKey(Schema.Array(EditedFile)),
     runningSince: Schema.optionalKey(Schema.Number),
     tookMs,
