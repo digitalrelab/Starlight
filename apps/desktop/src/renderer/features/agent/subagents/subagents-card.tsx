@@ -4,7 +4,6 @@ import { LookIcon } from "#renderer/features/agent/look-icon.tsx";
 import { WAITING } from "#renderer/features/agent/status-looks.ts";
 import { useCurrentStep } from "#renderer/features/agent/use-current-step.ts";
 import { CardReveal } from "#renderer/features/inspector/cards.tsx";
-import { Elapsed } from "#renderer/lib/elapsed.tsx";
 import { formatNumber } from "#renderer/lib/format.ts";
 import { reveal } from "#renderer/lib/hidden-characters.ts";
 import { definePanel, usePanel } from "#renderer/lib/panel.ts";
@@ -12,6 +11,7 @@ import { ChatSubagents } from "./chat-subagents.ts";
 import { SubagentActivity } from "./subagent-activity.tsx";
 import { SubagentPopover } from "./subagent-popover.tsx";
 import { STATUS_LOOKS, useCountOf, useStatusOf } from "./subagent-status.ts";
+import { SubagentTime } from "./subagent-time.tsx";
 import type { Subagent } from "./subagents.ts";
 import type { ShownSubagents } from "./use-shown-subagents.ts";
 
@@ -46,6 +46,10 @@ const Row = ({ subagent, open, onOpenChange }: RowProps) => {
   const title = reveal(subagent.title);
   const live = status === "running" || status === "waiting";
   const detail = status === "waiting" ? look.label : <SubagentActivity step={step} />;
+  const fade = cn(
+    "transition-[opacity,display] transition-discrete duration-150 motion-reduce:transition-none",
+    !live && "hidden opacity-0",
+  );
   const description = (
     <span className="line-clamp-6">
       {title}
@@ -63,25 +67,20 @@ const Row = ({ subagent, open, onOpenChange }: RowProps) => {
           <PopoverTrigger
             className={cn(
               rowStyle(live),
-              "w-full text-left focus-visible:ring-inset focus-ring highlighted:bg-neutral-subtle-hovered",
-              live && "items-start py-1.5",
+              "w-full items-start overflow-hidden py-1.5 text-left transition-[height,color] duration-300 focus-visible:ring-inset focus-ring motion-reduce:transition-none highlighted:bg-neutral-subtle-hovered",
               status === "done" && "text-subtle",
             )}
           >
-            <LookIcon look={look} className={cn(live && "mt-0.5")} role="img" aria-label={look.label} />
+            <LookIcon look={look} className="mt-0.5" role="img" aria-label={look.label} />
             <span className="flex min-w-0 flex-1 flex-col">
               <span className="truncate">{title}</span>
-              {live ? (
-                <span aria-hidden={status === "waiting"} className="truncate text-sm text-subtle">
-                  {detail}
-                </span>
-              ) : null}
-            </span>
-            {live ? (
-              <span className="shrink-0 text-sm/5 text-subtlest tabular-nums">
-                <Elapsed since={subagent.startedAt} />
+              <span aria-hidden={status === "waiting"} className={cn("truncate text-sm text-subtle", fade)}>
+                {detail}
               </span>
-            ) : null}
+            </span>
+            <span className={cn("shrink-0 text-sm/5 text-subtlest tabular-nums", fade)}>
+              <SubagentTime {...subagent} />
+            </span>
           </PopoverTrigger>
         </Tooltip>
         <SubagentPopover subagent={subagent} side="left" />
