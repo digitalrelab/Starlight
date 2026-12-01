@@ -103,6 +103,10 @@ const toEvents = (
     return Stream.succeed({ _tag: "MessageReceived", id: message.id });
   }
   if (message.type === "tool_running") return Stream.succeed({ _tag: "ToolRunning", id: message.id });
+  if (message.type === "compaction_measured") {
+    const { before, after } = message;
+    return Stream.succeed({ _tag: "CompactionMeasured", tokens: { before, after } });
+  }
   if (message.type === "system" || message.type === "stream_event") {
     const event = message.type === "system" ? toSystemEvent(message) : toStreamedEvent(message);
     return event ? Stream.succeed(event) : Stream.empty;
