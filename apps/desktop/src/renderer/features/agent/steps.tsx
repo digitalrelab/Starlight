@@ -48,7 +48,7 @@ export const Steps = ({ id, steps, active, anyRunning, renderLink }: Props) => {
   const isWaiting = useIsWaiting();
   const working = active || steps.some(isRunning);
   if (!working && steps.length === 1) {
-    return <StepTimeline id={id} steps={steps} active={false} renderLink={renderLink} />;
+    return <StepTimeline id={id} steps={steps} renderLink={renderLink} />;
   }
   return (
     <StepToggle
@@ -65,7 +65,8 @@ export const Steps = ({ id, steps, active, anyRunning, renderLink }: Props) => {
       <StepTimeline
         id={id}
         steps={steps}
-        active={active && !anyRunning}
+        active={active}
+        anyRunning={anyRunning}
         renderLink={renderLink}
         className="mt-2 ml-step-indent pr-0.5 pb-0.5"
       />

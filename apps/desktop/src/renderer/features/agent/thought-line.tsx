@@ -8,18 +8,19 @@ interface Props {
   readonly id: string;
   readonly text: string;
   readonly streaming: boolean;
+  readonly thinking: boolean;
   readonly renderLink: RenderLink;
 }
 
-export const ThoughtLine = memo(({ id, text, streaming, renderLink }: Props) => (
+export const ThoughtLine = memo(({ id, text, streaming, thinking, renderLink }: Props) => (
   <StepToggle
     id={id}
     line={
       <StepLine look={THINKING}>
-        <StepLabel running={streaming}>{streaming ? "Thinking" : "Thought"}</StepLabel>
+        <StepLabel running={thinking}>{thinking ? "Thinking" : "Thought"}</StepLabel>
         <MarkdownPreview
           value={streaming ? openLinkAsText(text) : text}
-          className="truncate group-data-[panel-open]/toggle:hidden **:[font:inherit]"
+          className="truncate group-data-[panel-open]/toggle:hidden"
         />
       </StepLine>
     }

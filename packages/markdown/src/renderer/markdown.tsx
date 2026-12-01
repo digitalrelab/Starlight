@@ -50,7 +50,7 @@ interface Source extends Renderers {
   readonly text: string;
   readonly references: References;
   readonly linksDisabled: boolean;
-  readonly singleLine: boolean;
+  readonly plain: boolean;
 }
 
 const HIDDEN = new Set([
@@ -197,7 +197,7 @@ const link = (node: SyntaxNode, source: Source) => {
 
 const inlineCode = (node: SyntaxNode, source: Source) => {
   const code = inlineCodeOf(node, (from, to) => source.text.slice(from, to));
-  const content = <code key={node.from}>{code}</code>;
+  const content = source.plain ? code : <code key={node.from}>{code}</code>;
   return isLinkableUrl(code) ? anchor(node.from, code, content, source) : content;
 };
 
@@ -210,7 +210,7 @@ const inlineElement = (node: SyntaxNode, source: Source): ReactNode => {
   const { name, from } = node;
   if (HIDDEN.has(name)) return null;
   const format = FORMATS[name];
-  if (format) return createElement(format, { key: from }, inline(node, source));
+  if (format) return createElement(source.plain ? Fragment : format, { key: from }, inline(node, source));
   switch (name) {
     case "InlineCode":
       return inlineCode(node, source);
@@ -222,7 +222,7 @@ const inlineElement = (node: SyntaxNode, source: Source): ReactNode => {
     case "URL":
       return anchor(from, autolinkUrl(textOf(source, node)), textOf(source, node), source);
     case "HardBreak":
-      return source.singleLine ? " " : <br key={from} />;
+      return source.plain ? " " : <br key={from} />;
     case "Escape":
       return textOf(source, node).slice(1);
     case "Entity":
@@ -440,7 +440,7 @@ const useDocument = (value: string, renderers: Renderers) => {
   const [parse] = useState(createIncrementalParser);
   const tree = parse(value);
   const references = referencesOf(tree, value);
-  return { tree, source: { text: value, references, linksDisabled: false, singleLine: false, ...renderers } };
+  return { tree, source: { text: value, references, linksDisabled: false, plain: false, ...renderers } };
 };
 
 interface BlockProps {
@@ -488,6 +488,6 @@ export const MarkdownPreview = memo(({ value, className }: Pick<MarkdownProps, "
   const { tree, source } = useDocument(value, {});
   const last = findLastTextBlock(tree.topNode);
   return last ? (
-    <span className={className}>{inline(last, { ...source, linksDisabled: true, singleLine: true })}</span>
+    <span className={className}>{inline(last, { ...source, linksDisabled: true, plain: true })}</span>
   ) : null;
 });

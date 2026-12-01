@@ -7,13 +7,22 @@ import { ToolLine } from "./tool-line.tsx";
 interface Props {
   readonly id: string;
   readonly steps: ReadonlyArray<Step>;
-  readonly active: boolean;
+  readonly active?: boolean;
+  readonly anyRunning?: boolean;
   readonly renderLink: RenderLink;
   readonly className?: string;
 }
 
-export const StepTimeline = ({ id, steps, active, renderLink, className }: Props) => {
+export const StepTimeline = ({
+  id,
+  steps,
+  active = false,
+  anyRunning = false,
+  renderLink,
+  className,
+}: Props) => {
   const isWaiting = useIsWaiting();
+  const streamingIndex = active ? steps.length - 1 : -1;
   return (
     <ol className={className}>
       {steps.map((step, index) => (
@@ -24,7 +33,8 @@ export const StepTimeline = ({ id, steps, active, renderLink, className }: Props
             <ThoughtLine
               id={`${id}-${index}`}
               text={step.text}
-              streaming={active && index === steps.length - 1}
+              streaming={index === streamingIndex}
+              thinking={index === streamingIndex && !anyRunning}
               renderLink={renderLink}
             />
           )}
