@@ -6,7 +6,7 @@ import {
   fileKindOf,
   sumLineTotals,
 } from "@starlight/client";
-import { cn, PanelCard, rowStyle } from "@starlight/ui";
+import { cn, PanelCard, rowStyle, Tooltip } from "@starlight/ui";
 import { LineCounts } from "#renderer/features/diffs/line-counts.tsx";
 import { KindIcon } from "#renderer/features/files/kind-icon.tsx";
 import type { ChatEditsItem } from "#renderer/features/navigation/opened-item.ts";
@@ -22,22 +22,23 @@ interface FileRowProps {
 const FileRow = ({ file, onOpen }: FileRowProps) => {
   const name = entryName(file.ref);
   return (
-    <button
-      type="button"
-      title={file.path}
-      className={cn(
-        rowStyle(),
-        "w-full text-left focus-visible:ring-inset focus-ring highlighted:bg-neutral-subtle-hovered",
-      )}
-      onClick={onOpen}
-    >
-      <KindIcon kind={fileKindOf(name)} />
-      <span className="min-w-0 truncate">{name}</span>
-      <span className="mr-auto min-w-0 shrink-1000 truncate text-sm text-subtlest">
-        {file.path.slice(0, -name.length - 1)}
-      </span>
-      <LineCounts {...file} />
-    </button>
+    <Tooltip label={file.path} onlyWhenCutOff onlyOnPause>
+      <button
+        type="button"
+        className={cn(
+          rowStyle(),
+          "w-full text-left focus-visible:ring-inset focus-ring highlighted:bg-neutral-subtle-hovered",
+        )}
+        onClick={onOpen}
+      >
+        <KindIcon kind={fileKindOf(name)} />
+        <span className="min-w-0 truncate">{name}</span>
+        <span className="mr-auto min-w-0 shrink-1000 truncate text-sm text-subtlest">
+          {file.path.slice(0, -name.length - 1)}
+        </span>
+        <LineCounts {...file} />
+      </button>
+    </Tooltip>
   );
 };
 
