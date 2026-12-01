@@ -1,5 +1,5 @@
 export * from "./renderer/markdown.tsx";
-export { markdownIn, rangeWithin } from "./renderer/selected.ts";
+export { firstLineIn, lastLineIn, markdownIn, rangeWithin } from "./renderer/selected.ts";
 export {
   embedsIn,
   type FoundLink,

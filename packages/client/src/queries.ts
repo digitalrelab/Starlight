@@ -47,7 +47,7 @@ import {
   type UpdaterState,
   type ValueQuery,
 } from "@starlight/contracts";
-import type { ImportRequest, MergeChoice, StarlightClient } from "./client.ts";
+import type { ImportRequest, MergeChoice, ProjectDraft, StarlightClient } from "./client.ts";
 import { createEditSessions, type EditSessions } from "./edit-sessions.ts";
 import { type LinkBase, linkBaseKey } from "./refs.ts";
 
@@ -782,10 +782,16 @@ const createMutations = (
       onSuccess: (_, { projectId }) => queryClient.invalidateQueries(queries.favorites(projectId)),
     }),
 
+  inspectFolder: () =>
+    mutationOptions({
+      scope: PROJECT_FOLDERS,
+      mutationFn: (folder: EntryRef) => client.projects.inspectFolder(folder),
+    }),
+
   createProject: () =>
     mutationOptions({
       scope: PROJECT_FOLDERS,
-      mutationFn: (folder: EntryRef) => client.projects.create(folder),
+      mutationFn: (draft: ProjectDraft) => client.projects.create(draft),
       onSuccess: (project) => {
         queryClient.setQueryData(queries.projects().queryKey, (list) =>
           list?.some(({ id }) => id === project.id) ? list : list && [...list, project],

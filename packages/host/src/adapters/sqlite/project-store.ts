@@ -4,7 +4,6 @@ import {
   EntryId,
   type EntryRef,
   type Project,
-  type ProjectFolder,
   ProjectIcon,
   ProjectId,
   SourceId,
@@ -85,9 +84,12 @@ export const SqliteProjectStoreLive = Layer.effect(ProjectStore)(
       execute: (id) => sql`SELECT * FROM worktrees WHERE project_id = ${id}`,
     });
 
-    const insertProject = (id: ProjectId, name: string, folder: ProjectFolder) =>
+    const insertProject = ({ id, name, icon, folder }: Omit<Project, "createdAt">) =>
       Effect.andThen(
-        sql`INSERT INTO projects (id, name, created_at) VALUES (${id}, ${name}, ${Date.now()})`,
+        sql`
+          INSERT INTO projects (id, name, icon, created_at)
+          VALUES (${id}, ${name}, ${Schema.encodeSync(IconJson)(icon)}, ${Date.now()})
+        `,
         sql`
           INSERT INTO project_folders (project_id, source, entry, name)
           VALUES (${id}, ${folder.ref.source}, ${folder.ref.id}, ${folder.name})
@@ -98,19 +100,22 @@ export const SqliteProjectStoreLive = Layer.effect(ProjectStore)(
       sql`project_id = ${id} AND source = ${ref.source} AND entry = ${ref.id}`;
 
     return ProjectStore.of({
-      create: ({ name, folder }) => {
-        const id = ProjectId.make(randomUUID());
-        return sql
-          .withTransaction(Effect.andThen(insertProject(id, name, folder), findExisting(id)))
-          .pipe(Effect.map(toProject), Effect.orDie);
-      },
+      create: (project) =>
+        sql
+          .withTransaction(Effect.andThen(insertProject(project), findExisting(project.id)))
+          .pipe(Effect.map(toProject), Effect.orDie),
       createCopy: (project, worktree) => {
         const projectId = ProjectId.make(randomUUID());
         const { repository, folder, branch, start, base } = worktree;
         return sql
           .withTransaction(
             Effect.gen(function* () {
-              yield* insertProject(projectId, project.name, { ...project.folder, ref: folder });
+              yield* insertProject({
+                ...project,
+                id: projectId,
+                icon: DEFAULT_PROJECT_ICON,
+                folder: { ...project.folder, ref: folder },
+              });
               yield* sql`
                 INSERT INTO worktrees (project_id, source, repository, folder, branch, start, base)
                 VALUES (

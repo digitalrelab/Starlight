@@ -1,9 +1,10 @@
 import { autolinkUrl, blockquote, parser } from "@starlight/markdown-syntax";
 
 const LIST = "ul, ol";
+const EMBED = "[data-embed]";
 const WHOLE = `pre, ${LIST}, [data-table]`;
 const TEXT_BLOCK = `p, h1, h2, h3, h4, h5, h6, blockquote, ${WHOLE}`;
-const BLOCK = `${TEXT_BLOCK}, hr, [data-embed]`;
+const BLOCK = `${TEXT_BLOCK}, hr, ${EMBED}`;
 const SCOPE = `${TEXT_BLOCK}, .markdown, li, th, td`;
 
 const MAY_BE_SYNTAX = /[\\`*_~&[]/;
@@ -75,9 +76,9 @@ const hanging = (marker: string, content: string) =>
 
 const tableRow = (cells: ReadonlyArray<string>) => `| ${cells.join(" | ")} |`;
 
-const rangeOf = (element: Element) => {
+const rangeOf = (node: Node) => {
   const range = document.createRange();
-  range.selectNodeContents(element);
+  range.selectNodeContents(node);
   return range;
 };
 
@@ -222,14 +223,34 @@ const createReader = (range: Range) => {
   return { block, blocksIn, inline };
 };
 
-export const rangeWithin = (range: Range, element: Element) => {
-  const within = rangeOf(element);
+export const rangeWithin = (range: Range, node: Node) => {
+  const within = rangeOf(node);
   if (range.compareBoundaryPoints(Range.START_TO_START, within) > 0)
     within.setStart(range.startContainer, range.startOffset);
   if (range.compareBoundaryPoints(Range.END_TO_END, within) < 0)
     within.setEnd(range.endContainer, range.endOffset);
   return within;
 };
+
+const findLine = (range: Range, node: Node, fromEnd: boolean): DOMRect | undefined => {
+  if (!range.intersectsNode(node)) return undefined;
+  if (node instanceof Element && getComputedStyle(node).userSelect === "none") return undefined;
+  const isEmbed = node instanceof Element && node.matches(EMBED);
+  if (isEmbed || node instanceof Text) {
+    const lines = [...rangeWithin(range, node).getClientRects()].filter(({ width }) => width > 0);
+    return fromEnd && !isEmbed ? lines.at(-1) : lines[0];
+  }
+  const children = [...node.childNodes];
+  for (const child of fromEnd ? children.reverse() : children) {
+    const line = findLine(range, child, fromEnd);
+    if (line) return line;
+  }
+  return undefined;
+};
+
+export const firstLineIn = (range: Range) => findLine(range, range.commonAncestorContainer, false);
+
+export const lastLineIn = (range: Range) => findLine(range, range.commonAncestorContainer, true);
 
 export const markdownIn = (range: Range) => {
   const { commonAncestorContainer: container } = range;

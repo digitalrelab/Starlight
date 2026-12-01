@@ -77,6 +77,7 @@ const initial = (label: string) =>
 
 const sizes = {
   sm: { box: "size-4 text-xs", icon: 12, emoji: "text-xs" },
+  md: { box: "size-6 text-sm", icon: 14, emoji: "text-base" },
   lg: { box: "size-9 text-base", icon: 20, emoji: "text-xl" },
 } as const;
 
