@@ -1,18 +1,18 @@
-name: Site release
+name: Release guard
 
 on:
   pull_request:
     types: [opened, edited, reopened, synchronize]
 
 concurrency:
-  group: site-release-${{ github.event.pull_request.number }}
+  group: release-guard-${{ github.event.pull_request.number }}
   cancel-in-progress: true
 
 permissions:
   pull-requests: read
 
 jobs:
-  site-release:
+  release-guard:
     runs-on: ubuntu-latest
     steps:
       - shell: bash

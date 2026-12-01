@@ -24,7 +24,8 @@ const compressedSize = (content: string | Buffer) => gzipSync(content).length;
 
 const externalScriptSize = async (request: Request) => {
   const response = await request.response();
-  return response?.headers()["content-type"]?.includes("javascript")
+  if (!response?.ok()) throw new Error(`Couldn't load ${request.url()}.`);
+  return response.headers()["content-type"]?.includes("javascript")
     ? compressedSize(await response.body())
     : 0;
 };
@@ -59,9 +60,8 @@ const measure = async (browser: Browser, url: string, viewport: ViewportSize) =>
   const requests: Array<Request> = [];
   const record = (request: Request) => requests.push(request);
   page.on("request", record);
-  const response = await page.goto(url);
+  await page.goto(url);
   page.off("request", record);
-  if (!response?.ok()) throw new Error(`Couldn't open ${url}.`);
 
   const { hydrates, inlineScripts } = await page.evaluate(readDocument);
   const sizes = [
@@ -84,8 +84,8 @@ const browser = await chromium.launch();
 
 try {
   for (const file of files) {
+    const url = `http://${HOST}:${server.port}/${file}`;
     for (const viewport of VIEWPORTS) {
-      const url = `http://${HOST}:${server.port}/${file}`;
       const { hydrates, layoutShift, scriptBytes } = await measure(browser, url, viewport);
       const problems = [
         scriptBytes > MAX_SCRIPT_BYTES && `JavaScript is over ${MAX_SCRIPT_BYTES} bytes`,
