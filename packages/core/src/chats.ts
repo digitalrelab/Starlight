@@ -725,7 +725,7 @@ export class Chats extends Context.Service<
           );
 
       const respond = (
-        { chat, session }: PreparedChat,
+        { chat, session, context: savedContext }: PreparedChat,
         run: RunTurn,
         turnId: string,
         messages: ReadonlyArray<PromptMessage>,
@@ -777,7 +777,16 @@ export class Chats extends Context.Service<
           const nextSteer = Effect.flatMap(Queue.take(steers), (message) =>
             Effect.map(contentOf(id, [message]), (content) => ({ id: message.id, content })),
           );
-          yield* run({ turnId, prompt, session, model, toolkit, workspace, nextSteer }).pipe(
+          yield* run({
+            turnId,
+            prompt,
+            session,
+            context: savedContext,
+            model,
+            toolkit,
+            workspace,
+            nextSteer,
+          }).pipe(
             Stream.tap((event) =>
               Effect.sync(() => {
                 if (event._tag === "MessageReceived") received.add(event.id);
@@ -796,7 +805,8 @@ export class Chats extends Context.Service<
                       context = null;
                     }
                   } else if (event._tag === "ContextMeasured") {
-                    context = { tokens: event.tokens, measuredAt: yield* Clock.currentTimeMillis };
+                    const { _tag, ...size } = event;
+                    context = { ...size, measuredAt: yield* Clock.currentTimeMillis };
                   } else if (event._tag === "ImageGenerated") {
                     yield* changeDraft(id, changes.splice(0));
                     yield* keepImage(id, event.id, event.content);

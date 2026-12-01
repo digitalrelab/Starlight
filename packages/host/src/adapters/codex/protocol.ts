@@ -192,6 +192,12 @@ const Known = Schema.Union([
       item("collabAgentToolCall", {}),
     ]),
   }),
+  notification("thread/tokenUsage/updated", {
+    tokenUsage: Schema.Struct({
+      last: Schema.Struct({ totalTokens: Schema.Number }),
+      modelContextWindow: nullable(Schema.Number),
+    }),
+  }),
   notification("error", { willRetry: Schema.Boolean, error: Failure }),
   notification("turn/completed", {
     turn: Schema.Struct({
