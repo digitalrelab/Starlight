@@ -22,11 +22,8 @@ const ProviderMenu = ({ provider: { id, name, models }, choice, onChoose }: Prov
       </Menu.SubmenuTrigger>
       <Menu.Popup>
         <Menu.RadioGroup
-          value={selected?.id ?? ""}
-          onValueChange={(next) => {
-            const model = models.find((each) => each.id === next);
-            if (model) onChoose({ provider: id, model: model.id });
-          }}
+          value={selected?.id ?? null}
+          onValueChange={(model) => onChoose({ provider: id, model })}
         >
           {models
             .filter((model) => !model.legacy || model === selected)
@@ -60,7 +57,7 @@ export const TitleModelPicker = ({ providers, choice, onChoose, describedBy }: P
         <Icon icon={ArrowDown01Icon} size={14} className="text-subtlest" />
       </Menu.Trigger>
       <Menu.Popup align="end">
-        <Menu.RadioGroup value={choice ? "" : AUTOMATIC} onValueChange={() => onChoose(null)}>
+        <Menu.RadioGroup value={choice ? null : AUTOMATIC} onValueChange={() => onChoose(null)}>
           <Menu.RadioItem value={AUTOMATIC} closeOnClick>
             {AUTOMATIC}
           </Menu.RadioItem>

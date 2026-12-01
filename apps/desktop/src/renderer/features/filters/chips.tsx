@@ -72,7 +72,7 @@ const RuleValues = ({ rule, selected, onSelect, term }: RuleValuesProps) => {
           </Menu.CheckboxItem>
         ))
       ) : (
-        <Menu.RadioGroup value={current ?? ""} onValueChange={(value) => onSelect([value])}>
+        <Menu.RadioGroup value={current ?? null} onValueChange={(value) => onSelect([value])}>
           {choices.map((choice) => (
             <Menu.RadioItem key={choice.value} value={choice.value} icon={iconOf(facet, choice)} closeOnClick>
               <ChoiceLabel {...choice} />
