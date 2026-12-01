@@ -5,7 +5,7 @@ import { chatLink } from "#renderer/features/navigation/chat-links.ts";
 import { useStarlight } from "#renderer/lib/context.ts";
 import { entryLink } from "#renderer/features/navigation/entry-links.ts";
 
-const MISSING = "Can’t be found";
+export const MISSING = "Can’t be found";
 
 export const useEntryReference = (ref: EntryRef) => {
   const { queries } = useStarlight();

@@ -34,6 +34,7 @@ export const ChatItem = ({ chat, age, idleIcon, repositoryName, rowSelection }: 
   const status = activeStatus(shown);
   const emphasized = needsAttention(shown);
   const modelName = useModelName(chat);
+  const details = [head && headName(head), modelName].filter(Boolean);
 
   const replying = status === "replying";
   const notice = status && STATUS_NOTICES[status];
@@ -69,7 +70,8 @@ export const ChatItem = ({ chat, age, idleIcon, repositoryName, rowSelection }: 
       {...layout}
       tone={emphasized ? notice?.tone : undefined}
       trailing={replying ? null : age}
-      title={[title, head && headName(head), modelName].filter(Boolean).join("\n")}
+      aria-description={details.join(", ")}
+      data-tooltip={[title, ...details].join("\n")}
     >
       {emphasized ? (
         <strong className="font-semibold">{title}</strong>

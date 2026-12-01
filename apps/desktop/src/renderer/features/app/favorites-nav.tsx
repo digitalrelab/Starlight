@@ -11,6 +11,7 @@ import { AskAgentMenuItem } from "#renderer/features/entry-actions/ask-agent.tsx
 import { FavoriteMenuItem } from "#renderer/features/favorites/favorite-controls.tsx";
 import { useBrowsedFavorite, useFavorites } from "#renderer/features/favorites/favorites.ts";
 import { entryMention } from "#renderer/features/references/entry-mention.ts";
+import { MISSING } from "#renderer/features/references/use-reference.ts";
 import { useStarlight } from "#renderer/lib/context.ts";
 import { NavLink } from "./nav-link.tsx";
 
@@ -23,7 +24,12 @@ interface EntryItemProps {
 const EntryItem = ({ project, favorite, current }: EntryItemProps) => {
   const { ref, location, relativePath, missing } = favorite;
   const destination = missing
-    ? { "aria-disabled": true, title: "Can’t be found", className: "opacity-50" }
+    ? {
+        "aria-disabled": true,
+        "aria-description": MISSING,
+        "data-tooltip": MISSING,
+        className: "opacity-50",
+      }
     : { render: <NavLink {...locationLink(favorite, location)} current={current} /> };
   return (
     <NavItem

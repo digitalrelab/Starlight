@@ -2,6 +2,9 @@ const ATTRIBUTE = "data-tooltip";
 const PAUSE_MS = 1000;
 const JITTER_PX = 2;
 
+const layoutTop = (element: Element | null): number =>
+  element instanceof HTMLElement ? element.offsetTop + layoutTop(element.offsetParent) : 0;
+
 export interface PausedItem {
   readonly element: Element;
   readonly label: string;
@@ -15,19 +18,21 @@ export const trackPauses = (list: HTMLElement, onChange: (paused: PausedItem | n
   let dismissed = false;
   let startX = 0;
   let startY = 0;
+  let startTop = 0;
   let paused: PausedItem | null = null;
   let timer: ReturnType<typeof setTimeout> | undefined;
 
   const changes = new MutationObserver(() => {
-    if (!paused?.element.isConnected || paused.element.getAttribute(ATTRIBUTE) !== paused.label) reset();
+    const relabeled = paused && paused.element.getAttribute(ATTRIBUTE) !== paused.label;
+    if (relabeled || !hovered?.isConnected || layoutTop(hovered) !== startTop) reset();
   });
 
   const reset = () => {
     clearTimeout(timer);
     timer = undefined;
+    changes.disconnect();
     if (!paused) return;
     paused = null;
-    changes.disconnect();
     onChange(null);
   };
 
@@ -41,7 +46,6 @@ export const trackPauses = (list: HTMLElement, onChange: (paused: PausedItem | n
     const label = hovered?.getAttribute(ATTRIBUTE);
     if (!hovered?.matches(":hover") || !label) return;
     paused = { element: hovered, label };
-    changes.observe(list, { subtree: true, childList: true, attributeFilter: [ATTRIBUTE] });
     onChange(paused);
   };
 
@@ -62,7 +66,7 @@ export const trackPauses = (list: HTMLElement, onChange: (paused: PausedItem | n
     hovering = new AbortController();
     const options = { capture: true, signal: hovering.signal };
     window.addEventListener("blur", reset, { signal: hovering.signal });
-    window.addEventListener("keydown", ({ key }) => key === "Escape" && paused && dismiss(), options);
+    window.addEventListener("keydown", () => (paused ? dismiss() : reset()), options);
     window.addEventListener(
       "scroll",
       ({ target }) => target instanceof Node && target.contains(hovered) && reset(),
@@ -85,6 +89,8 @@ export const trackPauses = (list: HTMLElement, onChange: (paused: PausedItem | n
       if (timer !== undefined && Math.hypot(clientX - startX, clientY - startY) < JITTER_PX) return;
       startX = clientX;
       startY = clientY;
+      startTop = layoutTop(hovered);
+      changes.observe(list, { subtree: true, childList: true, attributeFilter: [ATTRIBUTE, "style"] });
       clearTimeout(timer);
       timer = setTimeout(pause, PAUSE_MS);
     },
