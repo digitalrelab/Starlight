@@ -1,6 +1,6 @@
 import type { ChatMessage } from "@starlight/client";
 import { CopyButton } from "@starlight/ui";
-import { copyMessage } from "./copied-message.ts";
+import { copyMessage } from "#renderer/features/messages/copied-message.ts";
 import { portableTextOf } from "./message-content.ts";
 
 interface Props {

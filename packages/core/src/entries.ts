@@ -89,6 +89,12 @@ export class Entries extends Context.Service<
       directory: EntryRef,
       file: EntryId,
     ) => Stream.Stream<ImportEvent, ImportError, CurrentActor>;
+    readonly importInto: (
+      projectId: ProjectId,
+      destination: LocatedDirectory,
+      file: EntryRef,
+      report: (copied: number) => void,
+    ) => Effect.Effect<EntryRef, ImportError, CurrentActor>;
     readonly rename: (
       projectId: ProjectId,
       entry: EntryRef,
@@ -147,6 +153,19 @@ export class Entries extends Context.Service<
         });
         return ref;
       });
+
+      const importInto = Effect.fn("Entries.importInto")(
+        (
+          projectId: ProjectId,
+          destination: LocatedDirectory,
+          file: EntryRef,
+          report: (copied: number) => void,
+        ) =>
+          projects.locateFile(projectId, file).pipe(
+            Effect.map(({ ref }) => ref),
+            Effect.catchTag("OutsideProject", () => copyInto(destination, file, report)),
+          ),
+      );
 
       const locateEntries = Effect.fnUntraced(function* (
         projectId: ProjectId,
@@ -228,6 +247,8 @@ export class Entries extends Context.Service<
           return ref;
         }),
 
+        importInto,
+
         importFile: (projectId, requested, id) =>
           Stream.callback<ImportEvent, ImportError, CurrentActor>((events) =>
             Effect.gen(function* () {
@@ -235,10 +256,7 @@ export class Entries extends Context.Service<
               const { driver, directory } = destination;
               const file = { source: directory.source, id: yield* driver.canonicalize(id) };
               const report = (copied: number) => Queue.offerUnsafe(events, { _tag: "Copying", copied });
-              const imported = yield* projects.locateFile(projectId, file).pipe(
-                Effect.map(({ ref }) => ref),
-                Effect.catchTag("OutsideProject", () => copyInto(destination, file, report)),
-              );
+              const imported = yield* importInto(projectId, destination, file, report);
               yield* Queue.offer(events, {
                 _tag: "Imported",
                 path: driver.relative(directory.id, imported.id),

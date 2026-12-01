@@ -2,7 +2,7 @@ import { entryName, type EntryRef, relativeUrlOf } from "@starlight/client";
 import { type EditorHandle, insertEmbedsLater } from "@starlight/markdown/editor";
 import { toastFailure } from "@starlight/ui";
 import { useMutation } from "@tanstack/react-query";
-import { useRef } from "react";
+import type { RefObject } from "react";
 import { showCopyProgress } from "#renderer/features/files/copy-progress.ts";
 import { splitName } from "#renderer/features/files/entry-name.tsx";
 import { pathOf } from "#renderer/lib/bridge.ts";
@@ -16,9 +16,12 @@ const NOT_ON_DISK = "Save it to disk first, then add it again.";
 
 const imageName = ({ name }: File) => `Image${splitName({ name, kind: "file" }).extension}`;
 
-export const useEmbedFiles = (projectId: string, directory: EntryRef) => {
+export const useEmbedFiles = (
+  projectId: string,
+  directory: EntryRef,
+  editor: RefObject<EditorHandle | null>,
+) => {
   const { mutations } = useStarlight();
-  const editor = useRef<EditorHandle>(null);
   const { mutateAsync: addFile } = useMutation(mutations.addFile(projectId, directory));
   const { mutateAsync: importFile } = useMutation(mutations.importFile(projectId, directory));
 
@@ -31,7 +34,7 @@ export const useEmbedFiles = (projectId: string, directory: EntryRef) => {
     return entryName(await addFile({ name: imageName(file), content: file }));
   };
 
-  const embed = (files: ReadonlyArray<File>) => {
+  return (files: ReadonlyArray<File>) => {
     if (!editor.current) return;
     const controller = new AbortController();
     const { signal } = controller;
@@ -53,6 +56,4 @@ export const useEmbedFiles = (projectId: string, directory: EntryRef) => {
       .finally(progress.close);
     insertEmbedsLater(editor.current, urls);
   };
-
-  return { editor, embed };
 };

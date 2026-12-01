@@ -147,3 +147,10 @@ export const extensionsOf = (kind: FileKind) => KIND_EXTENSIONS[kind];
 export const fileKindOf = (name: string): FileKind => KIND_BY_EXTENSION.get(extensionOf(name)) ?? "other";
 
 export const mediaTypeOf = (name: string): string | undefined => MEDIA_TYPES[extensionOf(name)];
+
+const MEDIA_KINDS = ["image", "video", "audio"] as const;
+
+export const mediaKindOf = (name: string) => {
+  const type = mediaTypeOf(name);
+  return MEDIA_KINDS.find((kind) => type?.startsWith(`${kind}/`));
+};

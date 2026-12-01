@@ -25,6 +25,8 @@ export const unescape = (text: string) => text.replace(ESCAPED, "$1");
 
 export const markdownLink = (label: string, url: string) => `[${label.replace(/[[\]\\]/g, "\\$&")}](${url})`;
 
+export const markdownEmbed = (url: string) => `![](${url})`;
+
 export const blockquote = (markdown: string) =>
   markdown
     .split("\n")

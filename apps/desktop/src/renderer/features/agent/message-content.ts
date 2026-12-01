@@ -6,10 +6,10 @@ import {
   type LinkTarget,
   linkTargetOf,
   type MessagePart,
+  sentImageReference,
   splitPath,
 } from "@starlight/client";
 import { linksIn, replaceRanges } from "@starlight/markdown";
-import { sentImageReference } from "./image-references.ts";
 import { textOf } from "./message-text.ts";
 
 const isContent = (part: MessagePart) =>
