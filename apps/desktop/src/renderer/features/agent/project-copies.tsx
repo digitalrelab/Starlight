@@ -1,5 +1,5 @@
-import { Delete02Icon, FolderOpenIcon } from "@hugeicons-pro/core-stroke-rounded";
 import { type Chat, copyIdOf, entryKey, shortBranchName, type WorktreeFolder } from "@starlight/client";
+import { FolderOpenIcon, TrashIcon } from "@starlight/icons";
 import { Button, cn, Collapsible, IconButton, Item } from "@starlight/ui";
 import { useQueries, useQuery } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
@@ -77,7 +77,7 @@ const CopyItem = ({ copy: { folder, chat, size } }: { readonly copy: Copy }) => 
   );
   const action = chat
     ? {
-        icon: Delete02Icon,
+        icon: TrashIcon,
         label: "Delete chat",
         onClick: () => confirmDelete({ title: chat.title, chatIds: [chat.id], draftIds: [] }),
       }
