@@ -8,6 +8,7 @@ import {
   toDirectory,
   toDirectorySearch,
 } from "#renderer/features/navigation/directory-search.ts";
+import { pageHref } from "#renderer/features/navigation/opened-item.ts";
 import { defineRecents } from "#renderer/lib/recents.ts";
 import { anyString, defineStoredFamily, json } from "#renderer/lib/storage.ts";
 import { lastStartPlace } from "./start-place.ts";
@@ -66,13 +67,13 @@ const directoryOf = ({ search }: ParsedLocation) => toDirectory(parseDirectorySe
 
 export const rememberLocation = (projectId: string, location: ParsedLocation) => {
   const directory = directoryOf(location);
-  locations(projectId).set(location.href);
+  locations(projectId).set(pageHref(location.href));
   if (directory) directories(projectId).set(toDirectorySearch(directory));
   recentProjects.touch(projectId);
 };
 
 export const forgetLocation = (projectId: string, location: ParsedLocation) => {
-  if (locations(projectId).get() === location.href) locations(projectId).set("");
+  if (locations(projectId).get() === pageHref(location.href)) locations(projectId).set("");
   const directory = directories(projectId);
   if (directoryKey(toDirectory(directory.get())) === directoryKey(directoryOf(location))) directory.set({});
 };

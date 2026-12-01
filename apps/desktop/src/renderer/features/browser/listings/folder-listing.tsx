@@ -15,7 +15,7 @@ import type { ListingProps } from "./types.ts";
 interface Props extends ListingProps {
   readonly preloadFolder: (folder: EntryRef) => Promise<unknown>;
   readonly onNavigate: (directory: EntryRef | null) => void;
-  readonly onOpenFile: (directory: EntryRef, file: EntryRef) => void;
+  readonly onOpenFile: (file: EntryRef) => void;
 }
 
 export const FolderListing = ({
@@ -82,7 +82,7 @@ export const FolderListing = ({
           onOpenFile={onOpenFile}
         />
       )}
-      {file ? renderViewer({ ...contents, entries: listed(listing, file) }, file) : null}
+      {renderViewer(contents)}
     </>
   );
 };
