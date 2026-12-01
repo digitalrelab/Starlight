@@ -1,5 +1,4 @@
-import type { Entry, FilterSort } from "@starlight/client";
-import { compareNames } from "#renderer/lib/compare-names.ts";
+import { compareNames, type Entry, type FilterSort } from "@starlight/client";
 import { defineStoredFamily, json } from "#renderer/lib/storage.ts";
 
 export type SortDirection = "asc" | "desc";

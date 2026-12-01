@@ -30,15 +30,7 @@ function Settings() {
           <Breadcrumbs.Item render={<Link to="/settings/projects" activeOptions={{ exact: true }} />}>
             Projects
           </Breadcrumbs.Item>
-          <Breadcrumbs.Item
-            render={
-              <Link
-                to="/settings/projects/$projectId"
-                params={{ projectId }}
-                activeOptions={{ exact: true }}
-              />
-            }
-          >
+          <Breadcrumbs.Item render={<Link to="/settings/projects/$projectId" params={{ projectId }} />}>
             {project.name}
           </Breadcrumbs.Item>
         </Breadcrumbs.Root>

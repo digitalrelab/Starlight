@@ -98,7 +98,6 @@ interface RootProps {
 }
 
 const labelOf = (item: CommandItem) => item.label;
-const detailOf = (item: CommandItem) => item.detail ?? "";
 
 const Root = ({ placeholder, query, onQueryChange, groups }: RootProps) => (
   <Autocomplete.Root
@@ -139,6 +138,6 @@ const Root = ({ placeholder, query, onQueryChange, groups }: RootProps) => (
 );
 
 const rank = (items: ReadonlyArray<CommandItem>, query: string) =>
-  rankMatches(items, query, [labelOf, detailOf]);
+  rankMatches(items, query, { keys: ["label", "detail"], matchAt: "wordStart" });
 
 export const Command = { Dialog, Root, rank };

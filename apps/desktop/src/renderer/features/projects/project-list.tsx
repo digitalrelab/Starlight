@@ -1,13 +1,10 @@
-import type { Project } from "@starlight/client";
+import { compareNames, type Project } from "@starlight/client";
 import { Input, Item, rankMatches } from "@starlight/ui";
 import { Link } from "@tanstack/react-router";
 import { useState } from "react";
-import { compareNames } from "#renderer/lib/compare-names.ts";
 import { ProjectAvatar } from "./project-avatar.tsx";
 
-const LABEL = "Find a project…";
-
-const nameOf = ({ name }: Project) => name;
+const SEARCH_LABEL = "Find a project…";
 
 const Row = ({ project }: { readonly project: Project }) => (
   <div>
@@ -36,12 +33,12 @@ export const ProjectList = ({ projects }: { readonly projects: ReadonlyArray<Pro
   if (projects.length === 0) return <Empty>No projects</Empty>;
 
   const sorted = projects.toSorted((a, b) => compareNames(a.name, b.name));
-  const found = rankMatches(sorted, query.trim(), [nameOf]);
+  const found = rankMatches(sorted, query.trim(), { keys: ["name"], matchAt: "anywhere" });
   return (
     <div className="flex flex-col gap-3">
       <Input
-        aria-label={LABEL}
-        placeholder={LABEL}
+        aria-label={SEARCH_LABEL}
+        placeholder={SEARCH_LABEL}
         spellCheck={false}
         value={query}
         onValueChange={setQuery}

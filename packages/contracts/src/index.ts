@@ -5,6 +5,7 @@ export * from "./chat.ts";
 export * from "./cli.ts";
 export * from "./client-protocol.ts";
 export * from "./color.ts";
+export * from "./compare-names.ts";
 export * from "./comparison.ts";
 export * from "./condition.ts";
 export * from "./connection.ts";
