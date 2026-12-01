@@ -175,6 +175,7 @@ export const MessagePart = Schema.Union([
     action: Schema.optionalKey(StepKind),
     status: Schema.Literals(["running", ...ToolOutcome.literals, "interrupted"]),
     edits: Schema.optionalKey(Schema.Array(EditedFile)),
+    error: Schema.optionalKey(Schema.String),
     runningSince: Schema.optionalKey(Schema.Number),
     tookMs,
   }),
@@ -294,6 +295,7 @@ export const DraftChange = Schema.Union([
     status: ToolOutcome,
     title: Schema.optionalKey(StepTitle),
     edits: Schema.optionalKey(Schema.Array(EditedFile)),
+    error: Schema.optionalKey(Schema.String),
   }),
   Schema.TaggedStruct("SubagentStarted", subagent),
   Schema.TaggedStruct("SubagentFinished", {

@@ -1,5 +1,6 @@
 import type { StartedStep } from "@starlight/contracts";
 import type { AgentTurnEvent } from "@starlight/core";
+import { toolErrorOf } from "#adapters/agent.ts";
 import { commandAction, editAction, editsOf, webLookupOf } from "./actions.ts";
 import type { Notification } from "./protocol.ts";
 
@@ -32,6 +33,25 @@ export const startedEventOf = (
   }
 };
 
+type StepItem = Extract<
+  ItemOf<"item/completed">,
+  { readonly type: "commandExecution" | "dynamicToolCall" | "fileChange" }
+>;
+
+const errorOf = (item: StepItem) => {
+  switch (item.type) {
+    case "commandExecution":
+      return toolErrorOf([
+        ...(item.exitCode === null ? [] : [`Exit code ${item.exitCode}`]),
+        item.aggregatedOutput ?? "",
+      ]);
+    case "dynamicToolCall":
+      return toolErrorOf((item.contentItems ?? []).map(({ text = "" }) => text));
+    case "fileChange":
+      return null;
+  }
+};
+
 export const finishedEventOf = (item: ItemOf<"item/completed">): AgentTurnEvent | undefined => {
   const { id } = item;
   switch (item.type) {
@@ -51,7 +71,7 @@ export const finishedEventOf = (item: ItemOf<"item/completed">): AgentTurnEvent 
       const refused = item.type === "dynamicToolCall" && item.success === false;
       const failed = item.status !== "completed" || refused;
       const edits = item.type === "fileChange" && !failed ? editsOf(item.changes) : [];
-      return { _tag: "ToolFinished", id, failed, edits };
+      return { _tag: "ToolFinished", id, failed, error: failed ? errorOf(item) : null, edits };
     }
   }
 };

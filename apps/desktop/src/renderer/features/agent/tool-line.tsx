@@ -1,12 +1,13 @@
 import { type StepTitle, sumLineTotals, type ToolPart } from "@starlight/client";
-import { Markdown, type RenderLink } from "@starlight/markdown";
+import { Markdown, MarkdownPreview, type RenderLink } from "@starlight/markdown";
 import { cn } from "@starlight/ui";
-import { memo } from "react";
+import { memo, type ReactNode } from "react";
 import { LineCounts } from "#renderer/features/diffs/line-counts.tsx";
 import { revealLines } from "#renderer/lib/hidden-characters.ts";
 import { CommandText } from "./command-text.tsx";
 import type { Look } from "./look-icon.tsx";
 import { FAILED_STEP, WAITING } from "./status-looks.ts";
+import { StepError } from "./step-error.tsx";
 import { StepLabel, StepLine, StepToggle } from "./step-line.tsx";
 import { StepTime } from "./step-time.tsx";
 import { kindOf } from "./step.ts";
@@ -51,6 +52,22 @@ const Outcome = ({ step: { status, edits = [], tookMs } }: { readonly step: Tool
   </>
 );
 
+interface PanelProps {
+  readonly error: string | undefined;
+  readonly children?: ReactNode;
+}
+
+const Panel = ({ error, children }: PanelProps) => (
+  <div className={cn(well, "mt-2 ml-step-indent text-subtle")}>
+    {children}
+    {error === undefined ? null : (
+      <div className="not-first:border-t not-first:border-default">
+        <StepError error={error} />
+      </div>
+    )}
+  </div>
+);
+
 interface CommandLineProps extends StepProps {
   readonly title: Extract<StepTitle, { readonly _tag: "Command" }>;
 }
@@ -67,9 +84,9 @@ const CommandLine = ({ step, waiting, title }: CommandLineProps) => (
       </StepLine>
     }
   >
-    <div className={cn(well, "mt-2 ml-step-indent text-subtle")}>
+    <Panel error={step.error}>
       <CommandText command={title.command} />
-    </div>
+    </Panel>
   </StepToggle>
 );
 
@@ -78,21 +95,31 @@ interface Props extends StepProps {
 }
 
 export const ToolLine = memo(({ step, waiting, renderLink }: Props) => {
-  const { title } = step;
+  const { title, error } = step;
   if (typeof title !== "string" && title._tag === "Command") {
     return <CommandLine step={step} waiting={waiting} title={title} />;
   }
-  return (
+  const text = typeof title === "string" ? title : title.object;
+  const line = (
     <StepLine look={lookOf(step, waiting)} emphasized={waiting}>
-      {typeof title === "string" ? (
-        <Markdown value={title} renderLink={renderLink} className="min-w-0" />
+      {typeof title === "string" ? null : <Verb verb={title.verb} step={step} waiting={waiting} />}
+      {error === undefined ? (
+        <Markdown
+          value={text}
+          renderLink={renderLink}
+          className={typeof title === "string" ? "min-w-0" : "single-line-markdown"}
+        />
       ) : (
-        <>
-          <Verb verb={title.verb} step={step} waiting={waiting} />
-          <Markdown value={title.object} renderLink={renderLink} className="single-line-markdown" />
-        </>
+        <MarkdownPreview value={text} className="truncate" />
       )}
       <Outcome step={step} />
     </StepLine>
+  );
+  return error === undefined ? (
+    line
+  ) : (
+    <StepToggle id={step.id} line={line}>
+      <Panel error={error} />
+    </StepToggle>
   );
 });
