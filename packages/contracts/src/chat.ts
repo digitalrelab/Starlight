@@ -418,6 +418,7 @@ const thinkingSinceAfter = (change: DraftChange, since: number | null) => {
     case "ThinkingFinished":
     case "TextStarted":
     case "TextAppended":
+    case "Compaction":
       return null;
     case "ToolStarted":
       return change.startedBy === undefined ? null : since;

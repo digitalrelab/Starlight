@@ -585,26 +585,20 @@ export class Chats extends Context.Service<
         return save.pipe(Effect.repeat(Schedule.spaced(SAVE_INTERVAL)), Effect.ensuring(save));
       };
 
-      const applyChanges = (chatId: ChatId, changes: ReadonlyArray<DraftChange>) => {
-        const current = drafts.get(chatId);
-        if (!current || changes.length === 0) return Effect.void;
-        const draft = applyDraftChanges(current, changes);
-        drafts.set(chatId, draft);
-        return publish(chatId, { _tag: "DraftChanged", id: draft.id, revision: draft.revision, changes });
-      };
-
-      const updateTurnClock = (chatId: ChatId) =>
+      const changeDraft = (chatId: ChatId, requested: ReadonlyArray<DraftChange>) =>
         Effect.flatMap(Clock.currentTimeMillis, (now) => {
-          const draft = drafts.get(chatId);
-          const changes = draft && turnClocks.get(chatId)?.update(draft, approvals.pending(chatId), now);
-          return applyChanges(chatId, changes ?? []);
+          const current = drafts.get(chatId);
+          if (!current) return Effect.void;
+          const changed = applyDraftChanges(current, requested);
+          const timing = turnClocks.get(chatId)?.update(changed, approvals.pending(chatId), now) ?? [];
+          const changes = [...requested, ...timing];
+          if (changes.length === 0) return Effect.void;
+          const draft = timing.length === 0 ? changed : applyDraftChanges(current, changes);
+          drafts.set(chatId, draft);
+          return publish(chatId, { _tag: "DraftChanged", id: draft.id, revision: draft.revision, changes });
         });
 
-      const changeDraft = (chatId: ChatId, changes: ReadonlyArray<DraftChange>) =>
-        Effect.andThen(
-          Effect.suspend(() => applyChanges(chatId, changes)),
-          updateTurnClock(chatId),
-        );
+      const updateTurnClock = (chatId: ChatId) => changeDraft(chatId, []);
 
       const startDraft = (chatId: ChatId, empty: Draft, change: DraftChange) =>
         Effect.suspend(() => {
