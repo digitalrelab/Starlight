@@ -1,6 +1,6 @@
 import { ArrowRight01Icon, FolderAddIcon, Search01Icon } from "@hugeicons-pro/core-stroke-rounded";
 import { compareNames, type Project } from "@starlight/client";
-import { Button, Icon, Item } from "@starlight/ui";
+import { Button, cn, Icon, Item } from "@starlight/ui";
 import { Link, useNavigate } from "@tanstack/react-router";
 import { useState } from "react";
 import { matchesText } from "#renderer/features/files/matches-text.ts";
@@ -8,6 +8,8 @@ import { ProjectAvatar } from "./project-avatar.tsx";
 import { useCreateProject } from "./use-create-project.ts";
 
 const SEARCH_LABEL = "Find a project…";
+
+const rowSize = "min-h-12 py-2";
 
 interface ToolbarProps {
   readonly query: string;
@@ -20,7 +22,7 @@ const Toolbar = ({ query, onQueryChange }: ToolbarProps) => {
     (projectId) => void navigate({ to: "/settings/projects/$projectId", params: { projectId } }),
   );
   return (
-    <Item.Root className="min-h-12 py-2">
+    <Item.Root className={rowSize}>
       <label className="flex min-w-0 flex-1 items-center gap-3 self-stretch text-subtlest">
         <Icon icon={Search01Icon} />
         <input
@@ -50,7 +52,10 @@ const Row = ({ project }: { readonly project: Project }) => (
   <div>
     <Item.Root
       render={<Link to="/settings/projects/$projectId" params={{ projectId: project.id }} />}
-      className="-mx-4 min-h-12 px-4 py-2 focus-visible:ring-inset focus-ring highlighted:bg-neutral-subtle-hovered"
+      className={cn(
+        rowSize,
+        "-mx-4 px-4 focus-visible:ring-inset focus-ring highlighted:bg-neutral-subtle-hovered",
+      )}
     >
       <Item.Main>
         <Item.Media>
@@ -59,6 +64,17 @@ const Row = ({ project }: { readonly project: Project }) => (
         <Item.Title className="truncate">{project.name}</Item.Title>
       </Item.Main>
       <Icon icon={ArrowRight01Icon} size={14} className="text-subtlest" />
+    </Item.Root>
+  </div>
+);
+
+const EmptyRow = ({ children }: { readonly children: string }) => (
+  <div role="status">
+    <Item.Root className={cn(rowSize, "text-subtle")}>
+      <Item.Main>
+        <Item.Media className="size-4" />
+        <Item.Title>{children}</Item.Title>
+      </Item.Main>
     </Item.Root>
   </div>
 );
@@ -74,9 +90,7 @@ export const ProjectList = ({ projects }: { readonly projects: ReadonlyArray<Pro
         <Row key={project.id} project={project} />
       ))}
       {found.length === 0 ? (
-        <p role="status" className="flex min-h-12 items-center text-subtle">
-          {projects.length === 0 ? "No projects" : "No matches"}
-        </p>
+        <EmptyRow>{projects.length === 0 ? "No projects" : "No matches"}</EmptyRow>
       ) : null}
     </Item.List>
   );
