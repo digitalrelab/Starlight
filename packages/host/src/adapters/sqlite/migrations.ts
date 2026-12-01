@@ -738,4 +738,13 @@ export const migrations = Migrator.fromRecord({
     yield* sql`ALTER TABLE chat_messages ADD COLUMN started_at INTEGER`;
     yield* sql`ALTER TABLE chat_messages ADD COLUMN turn_timing TEXT`;
   }),
+  "0054_done_chats": Effect.gen(function* () {
+    const sql = yield* SqlClient.SqlClient;
+    yield* sql`ALTER TABLE chats ADD COLUMN unread INTEGER NOT NULL DEFAULT 0`;
+    yield* sql`UPDATE chats SET unread = 1 WHERE status <> 'idle'`;
+    yield* sql`
+      UPDATE chats SET status = CASE status WHEN 'idle' THEN 'done' ELSE 'idle' END
+      WHERE status IN ('idle', 'unread')
+    `;
+  }),
 });

@@ -19,7 +19,7 @@ interface StatusLook extends StepLook {
 export const STATUS_LOOKS: Readonly<Record<SubagentStatus, StatusLook>> = {
   running: { icon: RadioButtonIcon, label: "Working" },
   waiting: { ...WAITING, label: "Needs your OK" },
-  done: { icon: Tick02Icon, label: "Done" },
+  done: { icon: Tick02Icon, label: "Finished" },
   failed: { ...FAILED, label: "Failed" },
   stopped: { icon: StopCircleIcon, label: "Stopped" },
   interrupted: { icon: INTERRUPTED.icon, label: "Interrupted" },

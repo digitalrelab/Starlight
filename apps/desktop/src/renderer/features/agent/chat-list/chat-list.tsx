@@ -1,10 +1,12 @@
-import { CheckmarkCircle02Icon, Delete02Icon } from "@hugeicons-pro/core-stroke-rounded";
+import { CheckmarkSquare02Icon, Delete02Icon } from "@hugeicons-pro/core-stroke-rounded";
 import type { ChatSummary } from "@starlight/client";
 import { isEditable, Menu, NavHeading } from "@starlight/ui";
 import { useRouter } from "@tanstack/react-router";
 import { type KeyboardEvent, memo, useEffect, useLayoutEffect, useState } from "react";
 import type { DraftChat } from "#renderer/features/agent/chat-drafts.ts";
+import { canMarkDone, YOUR_TURN } from "#renderer/features/agent/chat-status.ts";
 import { useConfirmDeleteChats } from "#renderer/features/agent/delete-chats.tsx";
+import { MARK_DONE_ICON, useMarkChatsDone } from "#renderer/features/agent/mark-done.tsx";
 import { useOpenChatOrDraftId } from "#renderer/features/agent/use-open-chat-or-draft-id.ts";
 import { formatAge, MINUTE_MS } from "#renderer/lib/format.ts";
 import { isDeleteKey } from "#renderer/lib/list-keys.ts";
@@ -17,7 +19,6 @@ import type { ChatListItem } from "./chat-items.ts";
 import { DraftChatItem } from "./draft-chat-item.tsx";
 import { type RowActions, type RowSelectionOptions, useRowSelection } from "./row-selection.tsx";
 import { useHeldOrder } from "./use-held-order.ts";
-import { useKeptStatus } from "./use-kept-status.ts";
 import { VisibleRows } from "./visible-rows.tsx";
 
 const ROW_HEIGHT = 32;
@@ -35,6 +36,7 @@ const ChatRow = memo(({ chat, age, repositoryName, ...options }: ChatRowProps) =
   <ChatItem
     chat={chat}
     age={age}
+    dimsWhenDone
     repositoryName={repositoryName}
     rowSelection={useRowSelection(chat.id, options)}
   />
@@ -69,8 +71,9 @@ export const ChatList = ({ viewport, items: latest, repositoryName }: Props) => 
   const [selection] = useState(createSelection);
   const now = useNow(MINUTE_MS);
   const confirmDeleteChats = useConfirmDeleteChats();
+  const markDone = useMarkChatsDone();
   const openId = useOpenChatOrDraftId();
-  const { items, onPointerOver } = useHeldOrder(useKeptStatus(latest, openId), selection);
+  const { items, onPointerOver } = useHeldOrder(latest, selection);
   const groups = groupChats(items);
   const ids = groups.flatMap(({ members }) => members.map(({ id }) => id));
   useLayoutEffect(() => selection.setItems(ids), [selection, ids]);
@@ -90,12 +93,29 @@ export const ChatList = ({ viewport, items: latest, repositoryName }: Props) => 
     confirmDeleteChats({ chatIds: idsOf("chat"), draftIds: idsOf("draft") });
   };
 
+  const markableIds = (targets: ReadonlyArray<ChatListItem>) => {
+    const targetIds = new Set(targets.map(({ id }) => id));
+    return latest.filter(({ id, status }) => targetIds.has(id) && canMarkDone(status)).map(({ id }) => id);
+  };
+
   const menuFor = (title: string, targets: ReadonlyArray<ChatListItem>) => ({
     label: `${title} actions`,
     items: (
       <>
+        {title === YOUR_TURN ? (
+          <>
+            <Menu.Item
+              icon={MARK_DONE_ICON}
+              disabled={markableIds(targets).length === 0}
+              onClick={() => markDone(markableIds(targets))}
+            >
+              Mark All as Done
+            </Menu.Item>
+            <Menu.Separator />
+          </>
+        ) : null}
         <Menu.Item
-          icon={CheckmarkCircle02Icon}
+          icon={CheckmarkSquare02Icon}
           onClick={() => selection.selectAll(targets.map(({ id }) => id))}
         >
           Select All

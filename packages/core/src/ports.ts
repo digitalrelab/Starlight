@@ -882,6 +882,11 @@ export interface PendingRewind {
   readonly replacement: StoredQueuedMessage | null;
 }
 
+export interface ChatProgress {
+  readonly status: Exclude<SettledChatStatus, "done"> | null;
+  readonly unread: boolean;
+}
+
 export class ChatStore extends Context.Service<
   ChatStore,
   {
@@ -896,11 +901,7 @@ export class ChatStore extends Context.Service<
       readonly title: string;
     }) => Effect.Effect<StoredChat>;
     readonly attachCopy: (id: ChatId, copy: ProjectId) => Effect.Effect<void>;
-    readonly append: (
-      id: ChatId,
-      message: ChatMessage,
-      status: SettledChatStatus | null,
-    ) => Effect.Effect<void>;
+    readonly append: (id: ChatId, message: ChatMessage, progress: ChatProgress | null) => Effect.Effect<void>;
     readonly removeMessage: (messageId: string) => Effect.Effect<void>;
     readonly startTurn: (id: ChatId, turnId: string, prompt: ChatMessage | null) => Effect.Effect<void>;
     readonly turns: (id: ChatId) => Effect.Effect<ReadonlyArray<StoredTurn>>;
@@ -911,6 +912,7 @@ export class ChatStore extends Context.Service<
     readonly addQueued: (id: ChatId, message: StoredQueuedMessage) => Effect.Effect<void>;
     readonly removeQueued: (id: ChatId, messageId: string) => Effect.Effect<boolean>;
     readonly markRead: (id: ChatId) => Effect.Effect<void>;
+    readonly markDone: (ids: ReadonlyArray<ChatId>) => Effect.Effect<void>;
     readonly saveUnfinished: (id: ChatId, reply: ChatMessage) => Effect.Effect<void>;
     readonly unfinished: Effect.Effect<ReadonlyArray<UnfinishedReply>>;
     readonly addEdits: (id: ChatId, messageId: string, edits: ReadonlyArray<FileEdit>) => Effect.Effect<void>;

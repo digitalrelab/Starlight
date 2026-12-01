@@ -1,7 +1,7 @@
 import type { Project } from "@starlight/client";
 import type { CommandItem } from "@starlight/ui";
 import { useNavigate } from "@tanstack/react-router";
-import { needsAttention } from "#renderer/features/agent/chat-status.ts";
+import { isAttention } from "#renderer/features/agent/chat-status.ts";
 import { findProjects } from "#renderer/features/agent/find-projects.ts";
 import { STATUS_LABELS, STATUS_NOTICES } from "#renderer/features/agent/status-looks.ts";
 import type { HeldChats } from "#renderer/features/agent/use-held-chats.ts";
@@ -17,13 +17,13 @@ export const useProjectItems = (
   query: string,
 ): ReadonlyArray<CommandItem> => {
   const navigate = useNavigate();
-  const { needsYou, others } = findProjects({ projects, chats, currentId, query });
+  const { alerting, others } = findProjects({ projects, chats, currentId, query });
   const shown = query === "" ? others.slice(0, OTHER_PROJECT_ROWS) : others;
-  return [...needsYou, ...shown].map(({ project, status }) => ({
+  return [...alerting, ...shown].map(({ project, status }) => ({
     key: project.id,
     label: project.name,
     notice: status && <span className={STATUS_NOTICES[status]?.color}>{STATUS_LABELS[status]}</span>,
-    emphasized: status !== undefined && needsAttention(status),
+    emphasized: isAttention(status),
     leading: <ProjectAvatar project={project} />,
     run: () => navigate(projectDestination(project.id)),
   }));

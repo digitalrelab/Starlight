@@ -5,9 +5,28 @@ import { useMutation, useSuspenseQuery } from "@tanstack/react-query";
 import { useEffect } from "react";
 import { useStarlight } from "#renderer/lib/context.ts";
 
-export type ActiveStatus = Exclude<ChatStatus, "idle">;
+export type ActiveStatus = Exclude<ChatStatus, "idle" | "done"> | "unread";
 
 export type AttentionStatus = Exclude<ActiveStatus, "replying">;
+
+type ChatState = Pick<ChatSummary, "status" | "unread">;
+
+export const YOUR_TURN = "Your Turn";
+
+export const isYourTurn = (status: ChatStatus) => status !== "replying" && status !== "done";
+
+export const canMarkDone = (status: ChatStatus) => isYourTurn(status) && status !== "waiting";
+
+export const waitingFirst = (a: ChatStatus, b: ChatStatus) =>
+  Number(b === "waiting") - Number(a === "waiting");
+
+export const activeStatus = ({ status, unread }: ChatState): ActiveStatus | undefined => {
+  if (status === "done") return undefined;
+  if (status === "idle") return unread ? "unread" : undefined;
+  return status;
+};
+
+export const needsAttention = ({ status, unread }: ChatState) => status === "waiting" || unread;
 
 const MOST_URGENT_FIRST: ReadonlyArray<ActiveStatus> = [
   "waiting",
@@ -17,30 +36,25 @@ const MOST_URGENT_FIRST: ReadonlyArray<ActiveStatus> = [
   "replying",
 ];
 
-const URGENCY: ReadonlyArray<ChatStatus> = [...MOST_URGENT_FIRST, "idle"];
+export const compareUrgency = (a: ActiveStatus, b: ActiveStatus) =>
+  MOST_URGENT_FIRST.indexOf(a) - MOST_URGENT_FIRST.indexOf(b);
 
-export const compareUrgency = (a: ChatStatus, b: ChatStatus) => URGENCY.indexOf(a) - URGENCY.indexOf(b);
+export const isAttention = (status: ActiveStatus | undefined): status is AttentionStatus =>
+  status !== undefined && status !== "replying";
 
-export const needsAttention = (status: ChatStatus): status is AttentionStatus =>
-  status !== "idle" && status !== "replying";
-
-export const mostUrgent = (statuses: ReadonlyArray<ChatStatus | undefined>) =>
+export const mostUrgent = (statuses: ReadonlyArray<ActiveStatus | undefined>) =>
   MOST_URGENT_FIRST.find((status) => statuses.includes(status));
-
-export const isUnseen = (status: ChatStatus | undefined) =>
-  status === "unread" || status === "interrupted" || status === "failed";
-
-export const shownStatus = ({ status }: ChatSummary, viewed: boolean): ChatStatus =>
-  viewed && isUnseen(status) ? "idle" : status;
 
 export const otherProjectStatuses = (
   chats: ReadonlyArray<ChatSummary>,
   currentProjectId: string | undefined,
 ) => {
   const byProject: Record<string, ActiveStatus> = {};
-  for (const { projectId, status } of chats) {
+  for (const chat of chats) {
+    const { projectId, status } = chat;
     if (projectId === currentProjectId) continue;
-    const urgent = mostUrgent([byProject[projectId], status]);
+    if (status !== "replying" && !needsAttention(chat)) continue;
+    const urgent = mostUrgent([byProject[projectId], activeStatus(chat)]);
     if (urgent) byProject[projectId] = urgent;
   }
   return byProject;
@@ -59,12 +73,12 @@ export const useMarkRead = (chatId: string) => {
   const { queries, mutations } = useStarlight();
   const { mutate: markRead } = useMutation(mutations.markChatRead());
   const focused = useStore(windowFocus);
-  const { data: unseen } = useSuspenseQuery({
+  const { data: unread } = useSuspenseQuery({
     ...queries.chats(),
-    select: (chats) => isUnseen(chats.find(({ id }) => id === chatId)?.status),
+    select: (chats) => chats.some((chat) => chat.id === chatId && chat.unread),
   });
 
   useEffect(() => {
-    if (focused && unseen) markRead(chatId);
-  }, [focused, unseen, markRead, chatId]);
+    if (focused && unread) markRead(chatId);
+  }, [focused, unread, markRead, chatId]);
 };

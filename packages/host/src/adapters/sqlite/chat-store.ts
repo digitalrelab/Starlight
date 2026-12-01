@@ -16,7 +16,7 @@ import {
   SettledChatStatus,
   TurnTiming,
 } from "@starlight/contracts";
-import { ChatStore, type StoredChat, type StoredQueuedMessage } from "@starlight/core";
+import { type ChatProgress, ChatStore, type StoredChat, type StoredQueuedMessage } from "@starlight/core";
 import { Effect, Layer, Option, Schema } from "effect";
 import { SqlClient, SqlSchema } from "effect/sql";
 import { insertRows } from "./batched.ts";
@@ -45,6 +45,7 @@ const ChatRow = Schema.Struct({
   session: Schema.NullOr(Schema.String),
   context: Schema.NullOr(Schema.fromJsonString(ContextSize)),
   status: SettledChatStatus,
+  unread: Schema.BooleanFromBit,
   created_at: Schema.Number,
   updated_at: Schema.Number,
 });
@@ -211,11 +212,20 @@ export const SqliteChatStoreLive = Layer.effect(ChatStore)(
         WHERE chat_messages.unfinished = 1 OR excluded.unfinished = 0
       `;
 
-    const append = (id: ChatId, message: ChatMessage, status: SettledChatStatus | null) =>
+    const saveProgress = (id: ChatId, { status, unread }: ChatProgress) =>
+      sql`
+        UPDATE chats
+        SET status = COALESCE(${status}, CASE status WHEN 'done' THEN 'idle' ELSE status END),
+          unread = ${Number(unread)}
+        WHERE id = ${id}
+      `;
+
+    const append = (id: ChatId, message: ChatMessage, progress: ChatProgress | null) =>
       Effect.gen(function* () {
         yield* save(id, message, 0);
         yield* sql`DELETE FROM queued_messages WHERE id = ${message.id}`;
-        yield* sql`UPDATE chats SET updated_at = ${message.createdAt}, status = COALESCE(${status}, status) WHERE id = ${id}`;
+        yield* sql`UPDATE chats SET updated_at = ${message.createdAt} WHERE id = ${id}`;
+        if (progress) yield* saveProgress(id, progress);
       });
 
     const addQueued = (chatId: ChatId, { id, parts, model, actor }: StoredQueuedMessage) =>
@@ -243,7 +253,12 @@ export const SqliteChatStoreLive = Layer.effect(ChatStore)(
         ),
       list: list().pipe(
         Effect.map((rows) =>
-          rows.map((row) => ({ ...toChat(row), status: row.status, head: toHead(row.branch) })),
+          rows.map((row) => ({
+            ...toChat(row),
+            status: row.status,
+            unread: row.unread,
+            head: toHead(row.branch),
+          })),
         ),
         Effect.orDie,
       ),
@@ -268,12 +283,13 @@ export const SqliteChatStoreLive = Layer.effect(ChatStore)(
           Effect.map((removed) => removed.length > 0),
           Effect.orDie,
         ),
-      append: (id, message, status) => sql.withTransaction(append(id, message, status)).pipe(Effect.orDie),
+      append: (id, message, progress) =>
+        sql.withTransaction(append(id, message, progress)).pipe(Effect.orDie),
       startTurn: (id, turnId, prompt) =>
         sql
           .withTransaction(
             Effect.gen(function* () {
-              if (prompt) yield* append(id, prompt, "idle");
+              if (prompt) yield* append(id, prompt, { status: "idle", unread: false });
               yield* sql`
                 INSERT INTO chat_turns (id, chat_id, message_id) VALUES (${turnId}, ${id}, ${prompt?.id ?? null})
               `;
@@ -319,7 +335,8 @@ export const SqliteChatStoreLive = Layer.effect(ChatStore)(
                 { discard: true },
               );
               yield* replaceSession(id, session);
-              yield* sql`UPDATE chats SET pending_rewind = NULL, context = NULL, status = 'idle' WHERE id = ${id}`;
+              yield* sql`UPDATE chats SET pending_rewind = NULL, context = NULL WHERE id = ${id}`;
+              yield* saveProgress(id, { status: "idle", unread: false });
               if (keptUpdates) yield* save(id, keptUpdates, 0);
             }),
           )
@@ -356,8 +373,12 @@ export const SqliteChatStoreLive = Layer.effect(ChatStore)(
           Effect.asVoid,
           Effect.orDie,
         ),
-      markRead: (id) =>
-        sql`UPDATE chats SET status = 'idle' WHERE id = ${id}`.pipe(Effect.asVoid, Effect.orDie),
+      markRead: (id) => sql`UPDATE chats SET unread = 0 WHERE id = ${id}`.pipe(Effect.asVoid, Effect.orDie),
+      markDone: (ids) =>
+        sql`
+          UPDATE chats SET status = 'done', unread = 0
+          WHERE id IN (SELECT value FROM json_each(${JSON.stringify(ids)}))
+        `.pipe(Effect.asVoid, Effect.orDie),
       rename: (id, title) =>
         sql`UPDATE chats SET title = ${title} WHERE id = ${id}`.pipe(Effect.asVoid, Effect.orDie),
       replaceTitle: (id, previous, title) =>

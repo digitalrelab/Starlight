@@ -50,7 +50,6 @@ import {
   type RemovedChats,
   RewindFailed,
   type SecretValues,
-  type SettledChatStatus,
   type StartedStep,
   type StepTitle,
   type StoredImage,
@@ -84,6 +83,7 @@ import {
   AgentTurnFailed,
   type AgentTurnIds,
   AuditLog,
+  type ChatProgress,
   ChatStore,
   CurrentActor,
   type CutSession,
@@ -189,16 +189,16 @@ const continueBelow = (reply: ChatMessage): ChatMessage => ({
   }),
 });
 
-const statusAfter = ({ parts }: ChatMessage): SettledChatStatus => {
+const progressAfter = ({ parts }: ChatMessage): ChatProgress => {
   switch (parts.at(-1)?._tag) {
     case "Failed":
-      return "failed";
+      return { status: "failed", unread: true };
     case "Interrupted":
-      return "interrupted";
+      return { status: "interrupted", unread: true };
     case "Stopped":
-      return "idle";
+      return { status: "idle", unread: false };
     default:
-      return "unread";
+      return { status: "idle", unread: true };
   }
 };
 
@@ -381,6 +381,7 @@ export class Chats extends Context.Service<
     ) => Effect.Effect<RemovedChats, ProjectNotFound, CurrentActor>;
     readonly edits: (id: ChatId, messageId: string, file: EntryRef) => Effect.Effect<ReadonlyArray<Hunk>>;
     readonly markRead: (id: ChatId) => Effect.Effect<void>;
+    readonly markDone: (ids: ReadonlyArray<ChatId>) => Effect.Effect<void>;
     readonly listChanges: Stream.Stream<void>;
     readonly watch: (id: ChatId) => Stream.Stream<ChatEvent, ChatNotFound>;
     readonly reportMerge: (id: ChatId, merge: PullRequestMerged) => Effect.Effect<boolean>;
@@ -516,7 +517,7 @@ export class Chats extends Context.Service<
         Effect.gen(function* () {
           const reply = unsaved.get(chatId);
           if (!reply) return;
-          yield* store.append(chatId, reply, statusAfter(reply));
+          yield* store.append(chatId, reply, progressAfter(reply));
           unsaved.delete(chatId);
           yield* publish(chatId, { _tag: "MessageChanged", message: reply });
           yield* listChanged;
@@ -533,17 +534,18 @@ export class Chats extends Context.Service<
         chatId: ChatId,
         id: string,
         update: UpdatePart,
-        status: SettledChatStatus | null,
+        progress: ChatProgress | null,
       ) {
         const added = yield* message(id, "assistant", [update]);
-        yield* store.append(chatId, added, status);
+        yield* store.append(chatId, added, progress);
         yield* publish(chatId, { _tag: "MessageChanged", message: added });
         yield* listChanged;
       });
 
       const addProcessUpdate = (chatId: ChatId, id: string, update: ProcessEnded) => {
         const { _tag } = update.ending;
-        return addUpdate(chatId, id, update, _tag === "Finished" || _tag === "Failed" ? "unread" : null);
+        const isNews = _tag === "Finished" || _tag === "Failed";
+        return addUpdate(chatId, id, update, isNews ? { status: null, unread: true } : null);
       };
 
       const finish = (chatId: ChatId, provider: AgentProviderId, ending: Ending | null) =>
@@ -553,7 +555,7 @@ export class Chats extends Context.Service<
           const ended = endReply(yield* replyFrom(draft), ending);
           const turnTiming = turnClocks.get(chatId)?.stop(ended.createdAt) ?? null;
           const reply: ChatMessage = { ...ended, turnTiming };
-          const saved = yield* Effect.exit(store.append(chatId, reply, statusAfter(reply)));
+          const saved = yield* Effect.exit(store.append(chatId, reply, progressAfter(reply)));
           const updates = processUpdates.get(chatId) ?? new Map<string, ProcessEnded>();
           dropDraft(chatId);
           inboxes.delete(chatId);
@@ -621,7 +623,9 @@ export class Chats extends Context.Service<
         const prompt = yield* message(messageId, "user", received.parts);
         const splits = reply.parts.length > 0;
         const messages = splits ? [reply, prompt] : [prompt];
-        yield* Effect.forEach(messages, (each) => store.append(chatId, each, "idle"));
+        yield* Effect.forEach(messages, (each) =>
+          store.append(chatId, each, { status: "idle", unread: false }),
+        );
         dropSteer(chatId, messageId);
         automaticReplies.reset(chatId);
         const next: Draft = {
@@ -1363,7 +1367,7 @@ export class Chats extends Context.Service<
 
       for (const { chatId, reply } of yield* store.unfinished) {
         const ended = endReply(reply, { _tag: "Interrupted" });
-        yield* store.append(chatId, ended, statusAfter(ended)).pipe(Effect.ignoreCause({ log: true }));
+        yield* store.append(chatId, ended, progressAfter(ended)).pipe(Effect.ignoreCause({ log: true }));
       }
 
       yield* Effect.forEach(
@@ -1425,7 +1429,12 @@ export class Chats extends Context.Service<
 
       return Chats.of({
         list: Effect.map(store.list, (chats) =>
-          chats.map((chat) => ({ ...chat, status: currentStatus(chat), head: currentHead(chat) })),
+          chats.map((chat) => ({
+            ...chat,
+            status: currentStatus(chat),
+            unread: chat.unread && !drafts.has(chat.id),
+            head: currentHead(chat),
+          })),
         ),
         get,
         start: Effect.fn("Chats.start")(function* (projectId, prompt, model, base) {
@@ -1699,6 +1708,10 @@ export class Chats extends Context.Service<
         ),
         edits: store.edits,
         markRead: (id) => Effect.andThen(store.markRead(id), listChanged),
+        markDone: (ids) =>
+          Effect.suspend(() => store.markDone(ids.filter((id) => !drafts.has(id)))).pipe(
+            Effect.andThen(listChanged),
+          ),
         listChanges,
         watch: (id) =>
           Stream.unwrap(
