@@ -283,9 +283,15 @@ const createQueries = (client: StarlightClient) => ({
   usageHistory: () =>
     queryOptions({ queryKey: ["usageHistory"], queryFn: () => client.agents.usageHistory() }),
 
-  repository: (projectId: string, directory: EntryRef | null) =>
+  repository: (projectId: string, directory: EntryRef) =>
     queryOptions<Repository | null>({
-      queryKey: ["repository", projectId, directory && entryKey(directory)],
+      queryKey: ["repository", projectId, entryKey(directory)],
+      queryFn: skipToken,
+    }),
+
+  committed: (projectId: string, directory: EntryRef | null) =>
+    queryOptions<boolean>({
+      queryKey: ["committed", projectId, directory && entryKey(directory)],
       queryFn: skipToken,
     }),
 
@@ -985,6 +991,10 @@ const createSubscriptions = (client: StarlightClient, queryClient: QueryClient, 
   repository: (projectId: string, directory: EntryRef) =>
     client.repositories.watch(projectId, directory, (repository) =>
       queryClient.setQueryData(queries.repository(projectId, directory).queryKey, repository),
+    ),
+  committed: (projectId: string, directory: EntryRef) =>
+    client.repositories.watchCommitted(projectId, directory, (committed) =>
+      queryClient.setQueryData(queries.committed(projectId, directory).queryKey, committed),
     ),
   comparison: (projectId: string, directory: EntryRef) =>
     client.comparisons.watch(projectId, directory, (comparison) =>
