@@ -1,6 +1,6 @@
 import type { StarchiveStatus } from "@starlight/client";
 import { LogOutIcon } from "@starlight/icons";
-import { ActionsMenu, Menu, StatusPill } from "@starlight/ui";
+import { ActionProgress, ActionsMenu, Menu, StatusPill } from "@starlight/ui";
 import { useMutation } from "@tanstack/react-query";
 import { useStarlight } from "#renderer/lib/context.ts";
 import {
@@ -43,14 +43,18 @@ const ReadyRow = ({ account }: { readonly account: string }) => {
       {...connection}
       description={<span className="truncate">{account}</span>}
       action={
-        <div className="flex shrink-0 items-center gap-2">
-          <StatusPill tone="success">Connected</StatusPill>
-          <ActionsMenu label="Starchive actions" size="sm">
-            <Menu.Item icon={LogOutIcon} disabled={isPending} onClick={() => mutate()}>
-              Sign out
-            </Menu.Item>
-          </ActionsMenu>
-        </div>
+        isPending ? (
+          <ActionProgress className="shimmer-text">Signing out…</ActionProgress>
+        ) : (
+          <div className="flex shrink-0 items-center gap-2">
+            <StatusPill tone="success">Connected</StatusPill>
+            <ActionsMenu label="Starchive actions" size="sm">
+              <Menu.Item icon={LogOutIcon} onClick={() => mutate()}>
+                Sign out
+              </Menu.Item>
+            </ActionsMenu>
+          </div>
+        )
       }
     />
   );
