@@ -1,3 +1,6 @@
+@import "./fonts/sans.css";
+@import "./fonts/mono.css";
+@import "./fonts/serif.css";
 @import "./theme.css";
 @import "./appearance.css";
 @source "./";

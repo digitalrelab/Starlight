@@ -1,1 +1,3 @@
 @import "tailwindcss" source("./");
+@import "@starlight/ui/fonts/sans.css";
+@import "@starlight/ui/theme.css";

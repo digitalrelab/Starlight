@@ -4,7 +4,9 @@
   "type": "module",
   "exports": {
     ".": "./src/index.ts",
-    "./styles.css": "./src/styles.css"
+    "./fonts/*.css": "./src/fonts/*.css",
+    "./styles.css": "./src/styles.css",
+    "./theme.css": "./src/theme.css"
   },
   "dependencies": {
     "@base-ui/react": "catalog:",
