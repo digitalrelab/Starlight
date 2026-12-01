@@ -13,7 +13,7 @@ const SHELL = `/bin/${NAME}`;
 const LOGIN_SHELL = process.env["SHELL"] ?? SHELL;
 const RUN_WITHOUT_STARTUP_FILES = "-fc";
 const MERGE_OUTPUT = `exec ${SHELL} ${RUN_WITHOUT_STARTUP_FILES} "$0" 2>&1`;
-const COMMAND_PATH_TIMEOUT = "10 seconds";
+const LOOKUP_TIMEOUT = "10 seconds";
 const AGENT_PATH_TIMEOUT = "5 seconds";
 const AGENT_PATH_TTL = "5 minutes";
 const AGENT_PATH_RETRY_DELAY = "1 minute";
@@ -32,21 +32,22 @@ export const inShellWithMergedOutput = (command: string) => invoke(MERGE_OUTPUT,
 const withoutOutput = ({ signal, code }: ExecFileException) =>
   new Error(`The shell failed with ${signal ? `signal ${signal}` : `code ${code}`}.`);
 
-const readFromLoginShell = (command: string) =>
+const readFromLoginShell = (command: string, timeout: `${number} seconds`) =>
   output(LOGIN_SHELL, ["-ilc", command]).pipe(
     Effect.mapError(withoutOutput),
     Effect.map((stdout) => stdout.split("\n").at(-1) ?? ""),
     Effect.filterOrFail(isAbsolute, () => new Error("The shell's last line wasn't an absolute path.")),
-  );
-
-export const findInLoginShell = (name: string) => Effect.option(readFromLoginShell(`command -v ${name}`));
-
-const readLoginPath = (timeout: `${number} seconds`) =>
-  readFromLoginShell("printenv PATH").pipe(
     Effect.timeoutOrElse({
       duration: timeout,
       orElse: () => Effect.fail(new Error(`The shell didn't finish within ${timeout}.`)),
     }),
+  );
+
+export const findInLoginShell = (name: string) =>
+  Effect.option(readFromLoginShell(`command -v ${name}`, LOOKUP_TIMEOUT));
+
+const readLoginPath = (timeout: `${number} seconds`) =>
+  readFromLoginShell("printenv PATH", timeout).pipe(
     Effect.tapError((error) =>
       Effect.sync(() => log(`Couldn't read PATH from ${basename(LOGIN_SHELL)}`, error)),
     ),
@@ -56,7 +57,7 @@ const readLoginPath = (timeout: `${number} seconds`) =>
 const pathEnv = (path: Option.Option<string>): Environment =>
   Option.isSome(path) ? { PATH: `${path.value}${delimiter}${HOME_BIN}` } : {};
 
-export const loginEnv = Effect.map(readLoginPath(COMMAND_PATH_TIMEOUT), pathEnv);
+export const loginEnv = Effect.map(readLoginPath(LOOKUP_TIMEOUT), pathEnv);
 
 const agentPath = readLoginPath(AGENT_PATH_TIMEOUT).pipe(
   Effect.cachedWithTTL((exit: Exit.Exit<Option.Option<string>>) =>
