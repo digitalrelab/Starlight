@@ -23,7 +23,7 @@ export const trackSubagents = (
   offer: (event: AgentTurnEvent) => void,
 ) => {
   const subagents = new Map<string, Subagent>();
-  const unclaimedTurnIds = new Map<string, string>();
+  const unclaimedTurnIds = new Map<string, string | null>();
 
   const starterOf = (threadId: string) => startedBy(threadId === mainThreadId ? undefined : threadId);
 
@@ -56,8 +56,8 @@ export const trackSubagents = (
     const subagent = subagents.get(activity.agentThreadId) ?? register(parentId, activity);
     if (subagent.turn) return;
     const turnId = unclaimedTurnIds.get(activity.agentThreadId);
-    if (turnId !== undefined) return begin(subagent, Promise.resolve(turnId));
-    if (activity.kind !== "started") return;
+    if (turnId) return begin(subagent, Promise.resolve(turnId));
+    if (turnId === null || activity.kind !== "started") return;
     subagent.firstTurnId = Promise.withResolvers();
     begin(subagent, subagent.firstTurnId.promise);
   };
@@ -93,7 +93,7 @@ export const trackSubagents = (
     const subagent = subagents.get(params.threadId);
     if (!subagent) {
       if (method === "turn/started") unclaimedTurnIds.set(params.threadId, params.turn.id);
-      if (method === "turn/completed") unclaimedTurnIds.delete(params.threadId);
+      if (method === "turn/completed") unclaimedTurnIds.set(params.threadId, null);
       return;
     }
     if (method === "turn/started") return onTurnStarted(subagent, params.turn.id);
