@@ -65,7 +65,11 @@ export const Tooltip = ({
       else onOpenChange?.(next);
     }}
   >
-    <BaseTooltip.Trigger closeOnClick={closeOnClick} render={children} />
+    <BaseTooltip.Trigger
+      data-tooltip={label === undefined ? undefined : ""}
+      closeOnClick={closeOnClick}
+      render={children}
+    />
     <TooltipPopup open={open} side={side}>
       {label}
       {shortcut ? <Kbd shortcut={shortcut} /> : null}

@@ -1,5 +1,5 @@
 import { type Entry, type EntryRef, entryKey } from "@starlight/client";
-import { cn, PanelCard, rowStyle } from "@starlight/ui";
+import { cn, ListTooltip, PanelCard, rowStyle } from "@starlight/ui";
 import { type KeyboardEvent, useId } from "react";
 import type { MediaByFile } from "#renderer/features/files/directory-media.ts";
 import { EntryName } from "#renderer/features/files/entry-name.tsx";
@@ -67,7 +67,8 @@ export const FolderNavigation = ({
         </>
       }
     >
-      <ol
+      <ListTooltip
+        onlyWhenCutOff
         role="listbox"
         tabIndex={0}
         aria-label={name}
@@ -79,12 +80,12 @@ export const FolderNavigation = ({
           const key = entryKey(entry.ref);
           const selected = entry === current;
           return (
-            <li
+            <div
               key={key}
               id={selected ? currentId : undefined}
               role="option"
               aria-selected={selected}
-              title={entry.name}
+              data-tooltip={entry.name}
               className={cn(
                 rowStyle(),
                 selected ? "bg-selected text-selected" : "hover:bg-neutral-subtle-hovered",
@@ -99,10 +100,10 @@ export const FolderNavigation = ({
               />
               <EntryName entry={entry} />
               <UnsavedMark entry={entry} />
-            </li>
+            </div>
           );
         })}
-      </ol>
+      </ListTooltip>
     </PanelCard>
   );
 };
