@@ -9,7 +9,7 @@ import { useCopyChoice } from "#renderer/features/worktrees/use-copy-choice.ts";
 import { useStarlight } from "#renderer/lib/context.ts";
 import { clearSentStartPick, draftStartPick, useNewChatDraft } from "./chat-drafts.ts";
 import { ModelComposer } from "./model-composer.tsx";
-import { NewChatHeading } from "./new-chat-heading.tsx";
+import { ProjectPicker } from "./project-picker.tsx";
 
 interface Props {
   readonly project: Project;
@@ -27,12 +27,18 @@ export const NewChat = ({ project, draftId }: Props) => {
 
   return (
     <>
-      <NewChatHeading project={project} draft={draft} />
+      <div className="flex flex-col items-center gap-1.5">
+        <ProjectPicker project={project} draft={draft} />
+        <h1 className="text-center text-2xl font-medium text-balance text-default">
+          What do you want to work on?
+        </h1>
+      </div>
       <div className="relative flex flex-col gap-2">
         <ModelComposer
           projectId={projectId}
           draft={draft}
           placeholder="Ask Starlight…"
+          noticeSide="bottom"
           actions={<CopyPicker choice={choice} />}
           onSubmit={async (prompt, model) => {
             const base = await choice.resolveBase();

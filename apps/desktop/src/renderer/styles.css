@@ -46,7 +46,7 @@
 }
 
 @utility new-chat-position {
-  --resting-height: 13rem;
+  --resting-height: 12.75rem;
   --share-above: 0.43;
   padding-top: max(4rem, calc((100cqh - var(--resting-height)) * var(--share-above)));
 }
