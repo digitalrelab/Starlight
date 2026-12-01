@@ -29,6 +29,10 @@ export const useDeleteFromHere = (
   };
 
   const stopping = message && stoppingNames(processes, message.createdAt);
+  const outcome =
+    stopping === null
+      ? "Files and everything else stay."
+      : `${stopping} will stop, but files and everything else stay.`;
   const dialog = message ? (
     <ConfirmDialog
       open={open}
@@ -36,7 +40,7 @@ export const useDeleteFromHere = (
       action={DELETE_FROM_HERE}
       subject={promptTitle(textOf(message.parts), imagesIn(message.parts).length)}
       shortenSubject
-      message={`This message and everything after it will be deleted, and the agent will forget them.${stopping === null ? "" : ` ${stopping} will stop.`} Files and other changes will stay as they are. This can’t be undone.`}
+      message={`You and the agent will lose this and later messages. ${outcome} This can’t be undone.`}
       icon={Delete02Icon}
       onConfirm={() => mutate(message.id)}
     />
