@@ -151,7 +151,7 @@ export const openSession = async (
   const commandPolicy = Option.isSome(initial) ? await openCommandPolicy(initial.value, env) : undefined;
   const commandInstructions = commandPolicy?.instructions ?? [];
 
-  const toolRunning = {
+  const runningHook = {
     hooks: [
       async (event) => {
         if (event.hook_event_name === "PreToolUse") onToolRunning(event.tool_use_id);
@@ -196,7 +196,7 @@ export const openSession = async (
       tools: SEARCH_TOOLS,
       allowedTools: [...ALLOWED_TOOLS, ...SEARCH_TOOLS],
       permissionMode: "dontAsk" as const,
-      hooks: { PreToolUse: [toolRunning] },
+      hooks: { PreToolUse: [runningHook] },
     }),
     onSome: (opened) => ({
       cwd: opened.directory,
@@ -205,7 +205,7 @@ export const openSession = async (
       permissionMode: "default" as const,
       canUseTool,
       hooks: {
-        PreToolUse: [toolRunning, { hooks: [review], onFailure: "block" as const }],
+        PreToolUse: [runningHook, { hooks: [review], onFailure: "block" as const }],
         PostToolUse: [pendingEdits.hook],
         SubagentStart: [briefingHook([subagentInstructionsFor(opened), ...commandInstructions])],
       },

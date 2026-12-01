@@ -1,21 +1,23 @@
 import { Brain03Icon } from "@hugeicons-pro/core-stroke-rounded";
+import { use } from "react";
 import { WAITING } from "./status-looks.ts";
 import { StepLine, type StepLook } from "./step-line.tsx";
 import { LiveStepTime } from "./step-time.tsx";
+import { ThinkingSince } from "./thinking-since.ts";
 
 interface ActivityLook extends StepLook {
   readonly running: string;
 }
 
-export const THINKING: ActivityLook = { icon: Brain03Icon, running: "Thinking…" };
+export const THINKING = { icon: Brain03Icon, running: "Thinking…" };
 
 interface Props {
   readonly waiting?: boolean;
-  readonly look?: ActivityLook | undefined;
+  readonly look: ActivityLook;
   readonly since?: number | null;
 }
 
-export const Activity = ({ waiting = false, look = THINKING, since = null }: Props) => (
+export const Activity = ({ waiting = false, look, since = null }: Props) => (
   <StepLine look={waiting ? WAITING : look}>
     {waiting ? (
       <span className="text-subtle">Waiting for your OK…</span>
@@ -27,3 +29,5 @@ export const Activity = ({ waiting = false, look = THINKING, since = null }: Pro
     )}
   </StepLine>
 );
+
+export const ThinkingActivity = () => <Activity look={THINKING} since={use(ThinkingSince)} />;

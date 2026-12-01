@@ -338,10 +338,14 @@ const updateTool = (
 const pauseTool = ({ runningSince, ...tool }: ToolPart, at: number): ToolPart =>
   runningSince === undefined ? tool : { ...tool, tookMs: (tool.tookMs ?? 0) + at - runningSince };
 
-const addThinkingTime = (parts: ReadonlyArray<MessagePart>, ms: number): ReadonlyArray<MessagePart> => {
-  const index = parts.findLastIndex((part) => part._tag !== "Tool" || part.startedBy === undefined);
+const isFromSubagent = (part: MessagePart) => "startedBy" in part && part.startedBy !== undefined;
+
+const finishThinking = ({ parts, thinkingSince }: Draft, at: number): ReadonlyArray<MessagePart> => {
+  const index = parts.findLastIndex((part) => !isFromSubagent(part));
   const last = parts[index];
-  return last?._tag === "Thinking" ? parts.with(index, { ...last, tookMs: (last.tookMs ?? 0) + ms }) : parts;
+  return thinkingSince !== null && last?._tag === "Thinking"
+    ? parts.with(index, { ...last, tookMs: (last.tookMs ?? 0) + at - thinkingSince })
+    : parts;
 };
 
 const changeParts = (
@@ -407,24 +411,27 @@ const changeParts = (
   }
 };
 
-const endsThinking = (change: DraftChange) =>
-  change._tag === "TextStarted" ||
-  change._tag === "TextAppended" ||
-  (change._tag === "ToolStarted" && change.startedBy === undefined);
-
-const applyDraftChange = (draft: Draft, change: DraftChange): Draft => {
-  const { parts, thinkingSince } = draft;
-  if (change._tag === "ThinkingFinished") {
-    if (thinkingSince === null) return draft;
-    return { ...draft, thinkingSince: null, parts: addThinkingTime(parts, change.at - thinkingSince) };
+const thinkingSinceAfter = (change: DraftChange, since: number | null) => {
+  switch (change._tag) {
+    case "ThinkingStarted":
+      return change.at;
+    case "ThinkingFinished":
+    case "TextStarted":
+    case "TextAppended":
+      return null;
+    case "ToolStarted":
+      return change.startedBy === undefined ? null : since;
+    default:
+      return since;
   }
-  const started = change._tag === "ThinkingStarted" ? change.at : thinkingSince;
-  return {
-    ...draft,
-    thinkingSince: endsThinking(change) ? null : started,
-    parts: changeParts(parts, change),
-  };
 };
+
+const applyDraftChange = (draft: Draft, change: DraftChange): Draft => ({
+  ...draft,
+  thinkingSince: thinkingSinceAfter(change, draft.thinkingSince),
+  parts:
+    change._tag === "ThinkingFinished" ? finishThinking(draft, change.at) : changeParts(draft.parts, change),
+});
 
 export const applyDraftChanges = (draft: Draft, changes: ReadonlyArray<DraftChange>): Draft =>
   changes.reduce(applyDraftChange, { ...draft, revision: draft.revision + 1 });

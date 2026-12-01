@@ -64,7 +64,7 @@ export const SubagentDetails = (props: Props) => {
   const status = useStatusOf()(subagent);
   return (
     <div className="flex flex-col gap-2">
-      <p className="text-sm text-subtle">
+      <p className="text-sm text-subtle tabular-nums">
         {STATUS_LOOKS[status].label}
         {type ? ` · ${typeLabel(type)}` : null}
         {" · "}
