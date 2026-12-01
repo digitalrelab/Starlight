@@ -208,8 +208,12 @@ export default defineConfig({
         rules: forbid("@starlight/*", "react", "@codemirror/*", ...nonUi),
       },
       {
-        files: ["packages/ui/**", "packages/editor/**", "packages/store/**"],
+        files: ["packages/ui/**"],
         rules: forbid("@starlight/*", "!@starlight/icons", "!@starlight/store", ...nonUi),
+      },
+      {
+        files: ["packages/editor/**", "packages/store/**"],
+        rules: forbid("@starlight/*", "!@starlight/store", ...nonUi),
       },
       {
         files: ["packages/markdown/**"],
