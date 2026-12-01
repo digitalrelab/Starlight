@@ -1,11 +1,6 @@
 import type { Project } from "@starlight/client";
 import { IconButton } from "@starlight/ui";
-import {
-  type AttentionStatus,
-  isAttentionStatus,
-  mostUrgent,
-  useOtherProjectStatuses,
-} from "#renderer/features/agent/chat-status.ts";
+import { type AttentionStatus, useOtherProjectAttention } from "#renderer/features/agent/chat-status.ts";
 import { AttentionDot } from "#renderer/features/agent/status-mark.tsx";
 import {
   openProjectSwitcher,
@@ -23,8 +18,7 @@ const ATTENTION_LABELS: Record<AttentionStatus, string> = {
 };
 
 export const ProjectSwitcher = ({ project }: { readonly project: Project }) => {
-  const urgent = mostUrgent(useOtherProjectStatuses(project.id));
-  const attention = isAttentionStatus(urgent) ? urgent : undefined;
+  const attention = useOtherProjectAttention(project.id);
 
   return (
     <span className="relative inline-flex">

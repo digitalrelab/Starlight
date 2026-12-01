@@ -3,18 +3,18 @@ import { useStore } from "@starlight/store";
 import { Command, type CommandGroup, type CommandItem, Icon } from "@starlight/ui";
 import { useQuery } from "@tanstack/react-query";
 import { type LinkOptions, useNavigate, useRouter } from "@tanstack/react-router";
-import { isAttentionStatus, NEEDS_YOU } from "#renderer/features/agent/chat-status.ts";
+import { NEEDS_YOU } from "#renderer/features/agent/chat-status.ts";
 import { findProjects, type FoundProject } from "#renderer/features/agent/find-projects.ts";
 import { StatusMark } from "#renderer/features/agent/status-mark.tsx";
 import { useHeldChats } from "#renderer/features/agent/use-held-chats.ts";
 import { type Creation, PROJECT_CREATION } from "#renderer/features/creation/use-creations.tsx";
 import { chatLink } from "#renderer/features/navigation/chat-links.ts";
 import { commandPalette } from "#renderer/features/navigation/command-palette.ts";
-import { ProjectAvatar } from "#renderer/features/projects/project-avatar.tsx";
 import { projectDestination } from "#renderer/features/projects/project-memory.ts";
 import { useCurrentProject } from "#renderer/features/projects/use-current-project.ts";
 import { useStarlight } from "#renderer/lib/context.ts";
 import { creationAction } from "./creation-item.tsx";
+import { projectItem } from "./project-items.tsx";
 
 export const ProjectPalette = ({ creations }: { readonly creations: ReadonlyArray<Creation> }) => {
   const { queries } = useStarlight();
@@ -30,11 +30,8 @@ export const ProjectPalette = ({ creations }: { readonly creations: ReadonlyArra
   const itemOf = ({ project, activity }: FoundProject): CommandItem => {
     const link: LinkOptions = activity ? chatLink(activity.chat) : projectDestination(project.id);
     return {
-      key: project.id,
-      label: project.name,
+      ...projectItem({ project, activity }),
       notice: activity && <span className="text-subtle">{activity.chat.title}</span>,
-      emphasized: isAttentionStatus(activity?.status),
-      leading: <ProjectAvatar project={project} />,
       trailing: activity && <StatusMark status={activity.status} />,
       selected: project.id === current?.id,
       prepare: () => router.preloadRoute(link),

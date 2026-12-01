@@ -81,18 +81,13 @@ const Row = ({ item }: { readonly item: CommandItem }) => {
           {detail}
         </ItemHint>
       ) : null}
-      {trailing ? (
-        <span className={cn("grid size-4 shrink-0 place-items-center", !hasHint && "ml-auto")}>
+      {trailing || selected ? (
+        <span className={cn("flex shrink-0 items-center gap-3", !hasHint && "ml-auto")}>
           {trailing}
+          {selected ? (
+            <Icon icon={Tick02Icon} role="img" aria-label="Selected" className="text-subtle" />
+          ) : null}
         </span>
-      ) : null}
-      {selected ? (
-        <Icon
-          icon={Tick02Icon}
-          role="img"
-          aria-label="Selected"
-          className={cn("text-subtle", !hasHint && "ml-auto")}
-        />
       ) : null}
     </Autocomplete.Item>
   );

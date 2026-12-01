@@ -34,9 +34,6 @@ export const compareUrgency = (a: ActiveStatus, b: ActiveStatus) =>
 export const isAttentionStatus = (status: ActiveStatus | undefined): status is AttentionStatus =>
   status !== undefined && status !== "replying";
 
-export const mostUrgent = (statuses: ReadonlyArray<ActiveStatus>) =>
-  MOST_URGENT_FIRST.find((status) => statuses.includes(status));
-
 interface Activity {
   readonly chat: ChatSummary;
   readonly status: ActiveStatus;
@@ -62,12 +59,15 @@ export const otherProjectActivity = (
   return byProject;
 };
 
-export const useOtherProjectStatuses = (currentProjectId: string) => {
+export const useOtherProjectAttention = (currentProjectId: string) => {
   const { queries } = useStarlight();
   const { data: statuses } = useSuspenseQuery({
     ...queries.chats(),
     select: (chats) =>
-      Object.values(otherProjectActivity(chats, currentProjectId)).map(({ status }) => status),
+      Object.values(otherProjectActivity(chats, currentProjectId))
+        .map(({ status }) => status)
+        .filter(isAttentionStatus)
+        .toSorted(compareUrgency),
   });
-  return statuses;
+  return statuses[0];
 };
