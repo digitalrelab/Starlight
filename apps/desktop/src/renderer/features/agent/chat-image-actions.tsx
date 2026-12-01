@@ -1,5 +1,5 @@
-import { FolderDownloadIcon } from "@hugeicons-pro/core-stroke-rounded";
 import type { FileId } from "@starlight/client";
+import { FolderDownloadIcon } from "@starlight/icons";
 import { CopyButton, IconButton, type IconButtonProps } from "@starlight/ui";
 import { useMutation, useQuery } from "@tanstack/react-query";
 import { useNewFileDirectory } from "#renderer/features/projects/project-memory.ts";

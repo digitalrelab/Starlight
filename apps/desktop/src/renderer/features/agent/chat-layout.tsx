@@ -1,4 +1,4 @@
-import { PanelRightIcon } from "@hugeicons-pro/core-stroke-rounded";
+import { PanelRightIcon } from "@starlight/icons";
 import { cn, IconButton, Popover, PopoverContent, PopoverTrigger } from "@starlight/ui";
 import { type ReactNode, useRef, useState, type WheelEvent } from "react";
 import { PageHeader } from "#renderer/features/shell/page-header.tsx";

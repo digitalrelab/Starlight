@@ -1,4 +1,4 @@
-import { Icon, type IconProps } from "@starlight/ui";
+import { Icon, type IconProps } from "@starlight/icons";
 import type { ReactNode } from "react";
 
 interface Props {

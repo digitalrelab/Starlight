@@ -1,10 +1,5 @@
-import {
-  ArrowDown01Icon,
-  ArrowDown02Icon,
-  ArrowUp02Icon,
-  SparklesIcon,
-} from "@hugeicons-pro/core-stroke-rounded";
-import { Button, cn, Icon, Menu } from "@starlight/ui";
+import { ArrowDownIcon, ArrowUpIcon, ChevronDownIcon, Icon, SparklesIcon } from "@starlight/icons";
+import { Button, cn, Menu } from "@starlight/ui";
 import {
   OPPOSITE,
   type SortControl,
@@ -15,7 +10,7 @@ import {
   sortedBy,
 } from "./sorting.ts";
 
-const DIRECTION_ICONS = { asc: ArrowUp02Icon, desc: ArrowDown02Icon } as const;
+const DIRECTION_ICONS = { asc: ArrowUpIcon, desc: ArrowDownIcon } as const;
 
 const BEST_MATCH = "bestMatch";
 
@@ -59,7 +54,7 @@ export const SortMenu = ({ sorting, ranks, sortBy }: SortControl) => (
     >
       <Icon icon={sorting ? DIRECTION_ICONS[sorting.direction] : SparklesIcon} />
       <span className="text-default">{sorting ? sortFields[sorting.field].label : BEST_MATCH_LABEL}</span>
-      <Icon icon={ArrowDown01Icon} size={14} className="text-subtlest" />
+      <Icon icon={ChevronDownIcon} size={14} className="text-subtlest" />
     </Menu.Trigger>
     <Menu.Popup>
       <Menu.Group>

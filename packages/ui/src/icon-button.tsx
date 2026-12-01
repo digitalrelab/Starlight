@@ -1,6 +1,6 @@
 import { mergeProps, useRender } from "@base-ui/react";
 import { cn } from "cn";
-import { type Glyph, renderGlyph } from "./icon.tsx";
+import { type Glyph, renderGlyph } from "./glyph.tsx";
 import type { Shortcut } from "./kbd.tsx";
 import { Tooltip } from "./tooltip.tsx";
 

@@ -1,5 +1,5 @@
-import { RefreshDotIcon } from "@hugeicons-pro/core-stroke-rounded";
-import { Button, cn, Icon, Item, StatusPill } from "@starlight/ui";
+import { Icon, RefreshDotIcon } from "@starlight/icons";
+import { Button, cn, Item, StatusPill } from "@starlight/ui";
 import { useMutation, useQuery } from "@tanstack/react-query";
 import { useStarlight } from "#renderer/lib/context.ts";
 import { useInstalledChanges } from "./installed-update.ts";

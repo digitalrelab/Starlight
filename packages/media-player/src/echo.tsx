@@ -1,6 +1,6 @@
-import { PauseIcon, PlayIcon } from "@hugeicons-pro/core-solid-rounded";
+import { Icon, PauseSolidIcon, PlaySolidIcon } from "@starlight/icons";
 import { createStore, useStore } from "@starlight/store";
-import { EASING, Icon, isStill } from "@starlight/ui";
+import { EASING, isStill } from "@starlight/ui";
 import { useEffectEvent, useLayoutEffect, useRef } from "react";
 import { formatDuration } from "./format.ts";
 import { volumeIcon } from "./volume.ts";
@@ -82,9 +82,9 @@ const Label = ({ children }: { readonly children: string }) => (
 const Readout = ({ acknowledgement }: { readonly acknowledgement: Acknowledgement }) => {
   switch (acknowledgement.kind) {
     case "play":
-      return <Icon icon={PlayIcon} size={20} className="translate-x-px" />;
+      return <Icon icon={PlaySolidIcon} size={20} className="translate-x-px" />;
     case "pause":
-      return <Icon icon={PauseIcon} size={20} />;
+      return <Icon icon={PauseSolidIcon} size={20} />;
     case "seek":
       return <Label>{formatOffset(acknowledgement.seconds)}</Label>;
     case "volume":

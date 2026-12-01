@@ -1,4 +1,4 @@
-import { Cancel01Icon } from "@hugeicons-pro/core-stroke-rounded";
+import { XIcon } from "@starlight/icons";
 import { IconButton } from "@starlight/ui";
 import type { ReactNode } from "react";
 
@@ -16,6 +16,6 @@ export const TrayOffer = ({ title, detail, onDismiss, children }: Props) => (
       {detail ? <p className="min-w-0 truncate text-subtle">{detail}</p> : null}
     </div>
     {children}
-    <IconButton icon={Cancel01Icon} label="Not now" onClick={onDismiss} />
+    <IconButton icon={XIcon} label="Not now" onClick={onDismiss} />
   </section>
 );

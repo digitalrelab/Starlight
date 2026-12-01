@@ -1,5 +1,6 @@
 import { type Chat, type MergeChoice, shortBranchName } from "@starlight/client";
-import { cn, Icon, Popover, PopoverTrigger, rowStyle, Tooltip } from "@starlight/ui";
+import { Icon } from "@starlight/icons";
+import { cn, Popover, PopoverTrigger, rowStyle, Tooltip } from "@starlight/ui";
 import { useMutation } from "@tanstack/react-query";
 import { useState } from "react";
 import { NOTICE_LOOKS, STATE_LOOKS } from "#renderer/features/pull-requests/pull-request-looks.ts";

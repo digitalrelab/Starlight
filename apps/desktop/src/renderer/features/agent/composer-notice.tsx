@@ -1,5 +1,5 @@
-import { Alert02Icon, Cancel01Icon } from "@hugeicons-pro/core-stroke-rounded";
-import { Button, cn, FloatingBar, floatingBarEntrance, Icon, IconButton, Tooltip } from "@starlight/ui";
+import { AlertTriangleIcon, Icon, XIcon } from "@starlight/icons";
+import { Button, cn, FloatingBar, floatingBarEntrance, IconButton, Tooltip } from "@starlight/ui";
 
 const SIDES = {
   top: "bottom-full mb-4",
@@ -20,7 +20,7 @@ export const ComposerNotice = ({ side, message, onRetry, onDismiss }: Props) => 
     role="alert"
     className={cn("inset-x-0 z-floating mx-auto w-fit max-w-96 pl-3", SIDES[side], floatingBarEntrance)}
   >
-    <Icon icon={Alert02Icon} className="mr-1 text-danger" />
+    <Icon icon={AlertTriangleIcon} className="mr-1 text-danger" />
     <Tooltip label={message}>
       <span className="min-w-0 truncate select-text">{message}</span>
     </Tooltip>
@@ -29,6 +29,6 @@ export const ComposerNotice = ({ side, message, onRetry, onDismiss }: Props) => 
         Try again
       </Button>
     ) : null}
-    <IconButton size="sm" icon={Cancel01Icon} label="Dismiss" onClick={onDismiss} />
+    <IconButton size="sm" icon={XIcon} label="Dismiss" onClick={onDismiss} />
   </FloatingBar>
 );

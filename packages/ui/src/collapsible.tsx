@@ -1,8 +1,7 @@
-import { ArrowRight01Icon } from "@hugeicons-pro/core-stroke-rounded";
 import { Collapsible as BaseCollapsible } from "@base-ui/react";
+import { ChevronRightIcon, Icon, type IconProps } from "@starlight/icons";
 import { cn } from "cn";
 import type { ComponentProps, ReactNode } from "react";
-import { Icon, type IconProps } from "./icon.tsx";
 import { GLIDE_MS } from "./motion.ts";
 import { rowStyle } from "./row.ts";
 
@@ -37,7 +36,7 @@ const Panel = ({ className, children }: PanelProps) => (
 
 const Indicator = ({ className }: Pick<IconProps, "className">) => (
   <Icon
-    icon={ArrowRight01Icon}
+    icon={ChevronRightIcon}
     className={cn(
       "text-subtle transition-transform duration-200 group-data-[panel-open]:rotate-90",
       className,

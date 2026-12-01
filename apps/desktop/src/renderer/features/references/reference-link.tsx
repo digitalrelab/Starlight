@@ -1,7 +1,6 @@
-import { BubbleChatIcon } from "@hugeicons-pro/core-stroke-rounded";
 import type { EntryRef, LinkBase } from "@starlight/client";
+import { ChatBubbleIcon, Icon } from "@starlight/icons";
 import type { RenderLink } from "@starlight/markdown";
-import { Icon } from "@starlight/ui";
 import type { ReactNode } from "react";
 import { EntryIcon } from "#renderer/features/files/entry-icon.tsx";
 import { Chip, CHIP_ICON_SIZE } from "./chip.tsx";
@@ -52,7 +51,7 @@ const ChatChip = ({ id, label }: { readonly id: string; readonly label: ReactNod
   const { link, unresolved } = useChatReference(id);
   return (
     <Chip
-      icon={<Icon icon={BubbleChatIcon} size={CHIP_ICON_SIZE} className="text-subtle" />}
+      icon={<Icon icon={ChatBubbleIcon} size={CHIP_ICON_SIZE} className="text-subtle" />}
       label={label}
       link={link}
       unresolved={unresolved}

@@ -1,5 +1,5 @@
-import { LockPasswordIcon } from "@hugeicons-pro/core-stroke-rounded";
-import { Button, Icon } from "@starlight/ui";
+import { Icon, LockPasswordIcon } from "@starlight/icons";
+import { Button } from "@starlight/ui";
 
 interface Props {
   readonly rejected: boolean;

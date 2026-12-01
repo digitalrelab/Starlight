@@ -7,7 +7,7 @@
     "./style.css": "./src/style.css"
   },
   "dependencies": {
-    "@hugeicons-pro/core-stroke-rounded": "catalog:",
+    "@starlight/icons": "workspace:*",
     "@starlight/ui": "workspace:*",
     "pdfjs-dist": "catalog:"
   },

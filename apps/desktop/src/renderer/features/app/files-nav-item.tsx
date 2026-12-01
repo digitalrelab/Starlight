@@ -1,4 +1,4 @@
-import { Folder01Icon } from "@hugeicons-pro/core-stroke-rounded";
+import { FolderIcon } from "@starlight/icons";
 import { NavItem } from "@starlight/ui";
 import { useBrowsedFavorite } from "#renderer/features/favorites/favorites.ts";
 import { useLastDirectory } from "#renderer/features/projects/project-memory.ts";
@@ -12,7 +12,7 @@ export const FilesNavItem = ({ projectId }: { readonly projectId: string }) => {
   const onFavorite = useBrowsedFavorite(projectId) !== undefined;
   return (
     <NavItem
-      icon={Folder01Icon}
+      icon={FolderIcon}
       render={<NavLink {...directoryLink(projectId, directory)} current={browsing && !onFavorite} />}
     >
       Files

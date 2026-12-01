@@ -1,5 +1,5 @@
-import { InformationCircleIcon } from "@hugeicons-pro/core-stroke-rounded";
-import { ActionProgress, Button, cn, Icon, type IconProps, Item, Skeleton, StatusPill } from "@starlight/ui";
+import { Icon, type IconProps, InfoIcon } from "@starlight/icons";
+import { ActionProgress, Button, cn, Item, Skeleton, StatusPill } from "@starlight/ui";
 import {
   type MutationKey,
   useMutation,
@@ -38,7 +38,7 @@ export const ConnectionNote = ({
   readonly children: ReactNode;
 }) => (
   <span className={cn("flex min-w-0 items-center gap-1.5", className)}>
-    <Icon icon={InformationCircleIcon} size={14} className="shrink-0" />
+    <Icon icon={InfoIcon} size={14} className="shrink-0" />
     <span className="min-w-0">{children}</span>
   </span>
 );

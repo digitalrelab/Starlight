@@ -1,5 +1,5 @@
-import { BubbleChatIcon } from "@hugeicons-pro/core-stroke-rounded";
 import { groupMentions, type LinkBase, type ReferenceMatch, referenceUrl } from "@starlight/client";
+import { ChatBubbleIcon, Icon } from "@starlight/icons";
 import {
   type ActiveTrigger,
   createMentionCard,
@@ -8,7 +8,6 @@ import {
   type TriggerSource,
   useTrigger,
 } from "@starlight/markdown/editor";
-import { Icon } from "@starlight/ui";
 import { useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
 import { hiddenFiles } from "#renderer/features/files/hidden-files.ts";
@@ -40,7 +39,7 @@ export interface MentionChoice extends TriggerOption {
 
 const chatChoice = ({ id, title }: Extract<ReferenceMatch, { readonly _tag: "Chat" }>): MentionChoice => {
   const url = referenceUrl({ _tag: "Chat", id });
-  return { key: url, url, group: "Chats", leading: <Icon icon={BubbleChatIcon} />, label: title };
+  return { key: url, url, group: "Chats", leading: <Icon icon={ChatBubbleIcon} />, label: title };
 };
 
 const groupRank = (choice: MentionChoice) => GROUPS.indexOf(choice.group);

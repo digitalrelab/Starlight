@@ -1,4 +1,4 @@
-import { ArrowLeft01Icon, ArrowRight01Icon } from "@hugeicons-pro/core-stroke-rounded";
+import { ChevronLeftIcon, ChevronRightIcon } from "@starlight/icons";
 import { IconButton, type IconButtonProps, useShortcuts } from "@starlight/ui";
 
 const PREVIOUS_SHORTCUT = ["ArrowLeft"];
@@ -25,7 +25,7 @@ export const Pager = ({ onPrevious, onNext, size = "md" }: PagerProps) => (
   <>
     <IconButton
       label="Previous"
-      icon={ArrowLeft01Icon}
+      icon={ChevronLeftIcon}
       shortcut={PREVIOUS_SHORTCUT}
       size={size}
       disabled={!onPrevious}
@@ -33,7 +33,7 @@ export const Pager = ({ onPrevious, onNext, size = "md" }: PagerProps) => (
     />
     <IconButton
       label="Next"
-      icon={ArrowRight01Icon}
+      icon={ChevronRightIcon}
       shortcut={NEXT_SHORTCUT}
       size={size}
       disabled={!onNext}

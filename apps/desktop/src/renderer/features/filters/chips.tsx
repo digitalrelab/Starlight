@@ -1,4 +1,4 @@
-import { FilterIcon } from "@hugeicons-pro/core-stroke-rounded";
+import { FilterIcon } from "@starlight/icons";
 import { FilterChip, Menu, Popover, PopoverContent, PopoverTrigger, Swatch } from "@starlight/ui";
 import { Fragment, type ReactNode, useState } from "react";
 import { AddFilter, GROUP_LABEL } from "./add-filter.tsx";

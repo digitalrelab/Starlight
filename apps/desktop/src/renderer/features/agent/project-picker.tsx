@@ -1,7 +1,7 @@
-import { FolderAddIcon, Settings02Icon, Tick02Icon } from "@hugeicons-pro/core-stroke-rounded";
 import type { Project } from "@starlight/client";
+import { CheckIcon, FolderPlusIcon, GearIcon, Icon } from "@starlight/icons";
 import { useStore } from "@starlight/store";
-import { cn, Icon, Menu, pickerTrigger, useDwell } from "@starlight/ui";
+import { cn, Menu, pickerTrigger, useDwell } from "@starlight/ui";
 import { useSuspenseQuery } from "@tanstack/react-query";
 import { useNavigate, useRouter } from "@tanstack/react-router";
 import { newChatLink } from "#renderer/features/navigation/chat-links.ts";
@@ -40,7 +40,7 @@ const ProjectItems = ({ project, query, onChoose }: ProjectItemsProps) => {
     >
       <span className="min-w-0 flex-1 truncate">{candidate.name}</span>
       <span className="grid size-4 shrink-0 place-items-center">
-        {candidate.id === project.id ? <Icon icon={Tick02Icon} size={14} /> : null}
+        {candidate.id === project.id ? <Icon icon={CheckIcon} size={14} /> : null}
         {activity ? <StatusMark status={activity.status} /> : null}
       </span>
     </Menu.Item>
@@ -90,7 +90,7 @@ export const ProjectPicker = ({ project, draft }: Props) => {
             <ProjectItems project={project} query={query} onChoose={move} />
             {matchesText(SETTINGS_LABEL, query) ? (
               <Menu.Item
-                icon={Settings02Icon}
+                icon={GearIcon}
                 onClick={() =>
                   void navigate({ to: "/settings/projects/$projectId", params: { projectId: project.id } })
                 }
@@ -99,7 +99,7 @@ export const ProjectPicker = ({ project, draft }: Props) => {
               </Menu.Item>
             ) : null}
             {matchesText(CREATE_LABEL, query) ? (
-              <Menu.Item icon={FolderAddIcon} onClick={createProject.run} disabled={createProject.pending}>
+              <Menu.Item icon={FolderPlusIcon} onClick={createProject.run} disabled={createProject.pending}>
                 {CREATE_LABEL}
               </Menu.Item>
             ) : null}

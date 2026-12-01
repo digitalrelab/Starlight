@@ -1,6 +1,6 @@
-import { FolderGit2Icon } from "@hugeicons-pro/core-stroke-rounded";
 import { type Chat, copyIdOf, type ProjectRepository, type Repository } from "@starlight/client";
-import { cn, Icon, rowStyle, Tooltip } from "@starlight/ui";
+import { FolderGitIcon, Icon } from "@starlight/icons";
+import { cn, rowStyle, Tooltip } from "@starlight/ui";
 import { useRepository } from "#renderer/features/repositories/use-repository.ts";
 import { PLACES } from "#renderer/features/worktrees/places.ts";
 import { ShowCopyButton } from "#renderer/features/worktrees/show-copy-controls.tsx";
@@ -39,7 +39,7 @@ export const ChatRepository = ({ chat, workingProjectId, repository }: Props) =>
   return (
     <>
       <div className={cn(rowStyle(detail !== null), "py-1.5")}>
-        <Icon icon={FolderGit2Icon} className="mt-0.5 self-start text-subtle" />
+        <Icon icon={FolderGitIcon} className="mt-0.5 self-start text-subtle" />
         <Tooltip label={[name, detail].filter(Boolean).join("\n")} onlyWhenCutOff side="left">
           <div className="flex min-w-0 flex-1 flex-col">
             <span className="truncate">{name}</span>

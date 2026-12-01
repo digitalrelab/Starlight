@@ -1,7 +1,5 @@
-import { ChatGptIcon, ClaudeIcon } from "@hugeicons-pro/core-solid-rounded";
-import { BotIcon } from "@hugeicons-pro/core-stroke-rounded";
 import { ClaudeCodeProvider, CodexProvider } from "@starlight/client";
-import type { IconProps } from "@starlight/ui";
+import { BotIcon, ChatGptIcon, ClaudeIcon, type IconProps } from "@starlight/icons";
 
 interface ProviderAppearance {
   readonly icon: IconProps["icon"];

@@ -1,10 +1,11 @@
-import { PauseIcon, PlayIcon } from "@hugeicons-pro/core-solid-rounded";
 import {
-  FullScreenIcon,
-  MinimizeScreenIcon,
+  FullscreenIcon,
+  GearIcon,
+  MinimizeIcon,
+  PauseSolidIcon,
+  PlaySolidIcon,
   RefreshCcwIcon,
-  Settings02Icon,
-} from "@hugeicons-pro/core-stroke-rounded";
+} from "@starlight/icons";
 import {
   Button,
   cn,
@@ -31,7 +32,7 @@ const timeReadout = "min-w-11 px-1 text-base tabular-nums";
 const PlayButton = () => {
   const { state, togglePlayback } = usePlayer();
   const label = state.ended ? "Replay" : state.paused ? "Play" : "Pause";
-  const icon = state.ended ? RefreshCcwIcon : state.paused ? PlayIcon : PauseIcon;
+  const icon = state.ended ? RefreshCcwIcon : state.paused ? PlaySolidIcon : PauseSolidIcon;
   return <IconButton label={label} icon={icon} shortcut={["Space"]} onClick={togglePlayback} />;
 };
 
@@ -117,7 +118,7 @@ const Settings = ({ media, onOpenChange }: SettingsProps) => {
   const { isVideo } = usePlayer();
   return (
     <Popover onOpenChange={onOpenChange}>
-      <PopoverTrigger render={<IconButton label="Playback settings" icon={Settings02Icon} />} />
+      <PopoverTrigger render={<IconButton label="Playback settings" icon={GearIcon} />} />
       <PopoverContent side="top" align="end" className="w-64 gap-1 p-1.5">
         <Setting label="Speed">
           <Speed media={media} />
@@ -137,7 +138,7 @@ const Fullscreen = () => {
   return (
     <IconButton
       label={isFullscreen ? "Exit full screen" : "Full screen"}
-      icon={isFullscreen ? MinimizeScreenIcon : FullScreenIcon}
+      icon={isFullscreen ? MinimizeIcon : FullscreenIcon}
       shortcut={["f"]}
       onClick={toggleFullscreen}
     />

@@ -1,6 +1,6 @@
-import { ArrowDown01Icon } from "@hugeicons-pro/core-stroke-rounded";
 import type { ApprovalAnswer } from "@starlight/client";
-import { Button, cn, Icon, Menu } from "@starlight/ui";
+import { ChevronDownIcon, Icon } from "@starlight/icons";
+import { Button, cn, Menu } from "@starlight/ui";
 import type { MouseEvent, ReactNode } from "react";
 
 interface Props {
@@ -30,7 +30,7 @@ export const AllowButtons = ({ disabled, answerOnClick, children }: Props) => (
             aria-label="More ways to allow"
             render={
               <Button intent="secondary" className="relative -ml-px rounded-l-none px-1.5 focus-visible:z-1">
-                <Icon icon={ArrowDown01Icon} size={14} className="text-subtle" />
+                <Icon icon={ChevronDownIcon} size={14} className="text-subtle" />
               </Button>
             }
           />

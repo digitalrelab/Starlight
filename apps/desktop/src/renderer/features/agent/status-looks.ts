@@ -1,4 +1,4 @@
-import { Alert02Icon, Cancel01Icon, HandIcon, PauseCircleIcon } from "@hugeicons-pro/core-stroke-rounded";
+import { AlertTriangleIcon, HandIcon, PauseCircleIcon, XIcon } from "@starlight/icons";
 import type { ActiveStatus } from "./chat-status.ts";
 import type { Look } from "./look-icon.tsx";
 
@@ -15,9 +15,9 @@ export const WAITING = { icon: HandIcon, color: "text-warning" };
 
 export const INTERRUPTED = { icon: PauseCircleIcon, color: "text-warning" };
 
-export const FAILED = { icon: Alert02Icon, color: "text-danger" };
+export const FAILED = { icon: AlertTriangleIcon, color: "text-danger" };
 
-export const FAILED_STEP = { ...FAILED, icon: Cancel01Icon };
+export const FAILED_STEP = { ...FAILED, icon: XIcon };
 
 export const STATUS_LABELS: Record<ActiveStatus, string> = {
   waiting: "Needs your OK",

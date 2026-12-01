@@ -1,13 +1,8 @@
-import {
-  BubbleChatIcon,
-  Delete02Icon,
-  LinkSquare02Icon,
-  PencilEdit02Icon,
-} from "@hugeicons-pro/core-stroke-rounded";
 import type { EntryRef, LinkBase } from "@starlight/client";
+import { ChatBubbleIcon, ExternalLinkIcon, Icon, PencilSquareIcon, TrashIcon } from "@starlight/icons";
 import type { ActiveMention } from "@starlight/markdown/editor";
 import { type ReadableStore, useStore } from "@starlight/store";
-import { Icon, IconButton } from "@starlight/ui";
+import { IconButton } from "@starlight/ui";
 import type { ReactNode } from "react";
 import { EditorPopup } from "#renderer/features/editor/editor-popup.tsx";
 import { EntryIcon } from "#renderer/features/files/entry-icon.tsx";
@@ -48,14 +43,14 @@ const CardBody = ({ mention, icon, name, detail, openLabel }: CardBodyProps) => 
     <div className="flex shrink-0">
       {openLabel ? (
         <IconButton
-          icon={LinkSquare02Icon}
+          icon={ExternalLinkIcon}
           label={openLabel}
           shortcut={OPEN_SHORTCUT}
           onClick={mention.open}
         />
       ) : null}
-      <IconButton icon={PencilEdit02Icon} label="Edit as text" onClick={mention.editText} />
-      <IconButton icon={Delete02Icon} label="Remove" shortcut={REMOVE_SHORTCUT} onClick={mention.remove} />
+      <IconButton icon={PencilSquareIcon} label="Edit as text" onClick={mention.editText} />
+      <IconButton icon={TrashIcon} label="Remove" shortcut={REMOVE_SHORTCUT} onClick={mention.remove} />
     </div>
   </EditorPopup>
 );
@@ -99,7 +94,7 @@ const ChatCard = ({ id, ...props }: CardProps & { readonly id: string }) => {
   return (
     <CardBody
       {...props}
-      icon={<Icon icon={BubbleChatIcon} size={ICON_SIZE} />}
+      icon={<Icon icon={ChatBubbleIcon} size={ICON_SIZE} />}
       name={chat?.title ?? props.mention.link.label}
       detail={unresolved ?? (chat && `Chat · ${formatCalendarDay(chat.updatedAt)}`)}
       openLabel={link && "Open chat"}

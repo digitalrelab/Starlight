@@ -1,4 +1,4 @@
-import { Delete02Icon, PencilEdit01Icon } from "@hugeicons-pro/core-stroke-rounded";
+import { PencilIcon, TrashIcon } from "@starlight/icons";
 import { IconButton } from "@starlight/ui";
 
 interface Props {
@@ -11,8 +11,8 @@ interface Props {
 export const EditActions = ({ disabled, deleteLabel, onEdit, onDelete }: Props) => (
   <>
     {onEdit ? (
-      <IconButton size="sm" icon={PencilEdit01Icon} label="Edit" disabled={disabled} onClick={onEdit} />
+      <IconButton size="sm" icon={PencilIcon} label="Edit" disabled={disabled} onClick={onEdit} />
     ) : null}
-    <IconButton size="sm" icon={Delete02Icon} label={deleteLabel} disabled={disabled} onClick={onDelete} />
+    <IconButton size="sm" icon={TrashIcon} label={deleteLabel} disabled={disabled} onClick={onDelete} />
   </>
 );

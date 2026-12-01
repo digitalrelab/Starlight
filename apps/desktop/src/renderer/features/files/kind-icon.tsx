@@ -1,21 +1,23 @@
-import {
-  Archive01Icon,
-  AudioWave01Icon,
-  CubeIcon,
-  File01Icon,
-  File02Icon,
-  Folder01Icon,
-  GridTableIcon,
-  Image01Icon,
-  Pdf01Icon,
-  PenTool03Icon,
-  PresentationBarChart01Icon,
-  TextFontIcon,
-  Video01Icon,
-} from "@hugeicons-pro/core-solid-rounded";
 import { type Entry, fileKindOf, type ItemKind } from "@starlight/client";
-import { cn, Icon, type IconProps } from "@starlight/ui";
-import { MarkdownIcon } from "./markdown-icon.ts";
+import {
+  ArchiveSolidIcon,
+  AudioWaveSolidIcon,
+  CubeSolidIcon,
+  DocumentSolidIcon,
+  FileSolidIcon,
+  FolderSolidIcon,
+  FontSolidIcon,
+  Icon,
+  type IconProps,
+  ImageSolidIcon,
+  MarkdownIcon,
+  PdfSolidIcon,
+  PenNibSolidIcon,
+  PresentationSolidIcon,
+  SpreadsheetSolidIcon,
+  VideoSolidIcon,
+} from "@starlight/icons";
+import { cn } from "@starlight/ui";
 
 interface KindDefinition {
   readonly label: string;
@@ -24,20 +26,20 @@ interface KindDefinition {
 }
 
 const KINDS: Readonly<Record<ItemKind, KindDefinition>> = {
-  folder: { label: "Folder", icon: Folder01Icon, className: "text-accent-blue" },
-  image: { label: "Image", icon: Image01Icon, className: "text-accent-green" },
-  video: { label: "Video", icon: Video01Icon, className: "text-accent-pink" },
-  audio: { label: "Audio", icon: AudioWave01Icon, className: "text-accent-purple" },
-  pdf: { label: "PDF", icon: Pdf01Icon, className: "text-accent-red" },
-  document: { label: "Document", icon: File02Icon, className: "text-accent-cyan" },
+  folder: { label: "Folder", icon: FolderSolidIcon, className: "text-accent-blue" },
+  image: { label: "Image", icon: ImageSolidIcon, className: "text-accent-green" },
+  video: { label: "Video", icon: VideoSolidIcon, className: "text-accent-pink" },
+  audio: { label: "Audio", icon: AudioWaveSolidIcon, className: "text-accent-purple" },
+  pdf: { label: "PDF", icon: PdfSolidIcon, className: "text-accent-red" },
+  document: { label: "Document", icon: DocumentSolidIcon, className: "text-accent-cyan" },
   markdown: { label: "Markdown", icon: MarkdownIcon, className: "text-default" },
-  spreadsheet: { label: "Spreadsheet", icon: GridTableIcon, className: "text-accent-teal" },
-  presentation: { label: "Presentation", icon: PresentationBarChart01Icon, className: "text-accent-orange" },
-  design: { label: "Design", icon: PenTool03Icon, className: "text-accent-magenta" },
-  archive: { label: "Archive", icon: Archive01Icon, className: "text-accent-yellow" },
-  font: { label: "Font", icon: TextFontIcon, className: "text-accent-indigo" },
-  "3d": { label: "3D model", icon: CubeIcon, className: "text-accent-lime" },
-  other: { label: "File", icon: File01Icon, className: "text-accent-gray" },
+  spreadsheet: { label: "Spreadsheet", icon: SpreadsheetSolidIcon, className: "text-accent-teal" },
+  presentation: { label: "Presentation", icon: PresentationSolidIcon, className: "text-accent-orange" },
+  design: { label: "Design", icon: PenNibSolidIcon, className: "text-accent-magenta" },
+  archive: { label: "Archive", icon: ArchiveSolidIcon, className: "text-accent-yellow" },
+  font: { label: "Font", icon: FontSolidIcon, className: "text-accent-indigo" },
+  "3d": { label: "3D model", icon: CubeSolidIcon, className: "text-accent-lime" },
+  other: { label: "File", icon: FileSolidIcon, className: "text-accent-gray" },
 };
 
 export const itemKinds = Object.keys(KINDS) as ReadonlyArray<ItemKind>;

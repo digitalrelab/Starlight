@@ -1,4 +1,4 @@
-import { ViewIcon } from "@hugeicons-pro/core-stroke-rounded";
+import { EyeIcon } from "@starlight/icons";
 import { AllowButtons } from "./allow-buttons.tsx";
 import type { CardProps } from "./card-props.ts";
 import { FileList } from "./file-list.tsx";
@@ -10,7 +10,7 @@ export const ReadCard = ({ chatId, id, action, request }: CardProps<"Read">) => 
   return (
     <TrayCard.Root actions={<AllowButtons disabled={isPending} answerOnClick={answerOnClick} />}>
       <TrayCard.Header
-        icon={ViewIcon}
+        icon={EyeIcon}
         tile="bg-(--text-color-accent-cyan)/12 text-accent-cyan"
         title="Read this file?"
         description="It’s outside the project."

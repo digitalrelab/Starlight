@@ -1,6 +1,6 @@
-import { Delete02Icon } from "@hugeicons-pro/core-stroke-rounded";
 import type { Project } from "@starlight/client";
-import { Button, ConfirmDialog, Icon, Item } from "@starlight/ui";
+import { Icon, TrashIcon } from "@starlight/icons";
+import { Button, ConfirmDialog, Item } from "@starlight/ui";
 import { useMutation, useSuspenseQuery } from "@tanstack/react-query";
 import { useNavigate } from "@tanstack/react-router";
 import { createContext, type ReactNode, use, useState } from "react";
@@ -57,7 +57,7 @@ export const DeleteProjectProvider = ({ children }: { readonly children: ReactNo
         action="Delete project"
         subject={deletion?.project.name ?? ""}
         message={deletion ? `${deletion.message}${runningNotice}${notice}` : ""}
-        icon={Delete02Icon}
+        icon={TrashIcon}
         {...actions}
       />
     </ConfirmDeleteProject>
@@ -88,7 +88,7 @@ export const DeleteProject = ({ project }: { readonly project: Project }) => {
             intent="secondary"
             onClick={() => confirm({ project, chatIds, message: messageOf(chatIds.length, draftCount) })}
           >
-            <Icon icon={Delete02Icon} />
+            <Icon icon={TrashIcon} />
             Delete…
           </Button>
         </Item.Root>

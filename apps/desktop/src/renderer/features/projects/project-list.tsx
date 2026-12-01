@@ -1,6 +1,6 @@
-import { ArrowRight01Icon, FolderAddIcon, Search01Icon } from "@hugeicons-pro/core-stroke-rounded";
 import { compareNames, type Project } from "@starlight/client";
-import { Button, Icon, Item, searchField } from "@starlight/ui";
+import { ChevronRightIcon, FolderPlusIcon, Icon, SearchIcon } from "@starlight/icons";
+import { Button, Item, searchField } from "@starlight/ui";
 import { Link, useNavigate } from "@tanstack/react-router";
 import { useState } from "react";
 import { matchesText } from "#renderer/lib/matches-text.ts";
@@ -22,7 +22,7 @@ const Toolbar = ({ query, onQueryChange }: ToolbarProps) => {
   return (
     <Item.Root compact>
       <label className="flex min-w-0 flex-1 items-center gap-3 self-stretch text-subtlest">
-        <Icon icon={Search01Icon} />
+        <Icon icon={SearchIcon} />
         <input
           type="search"
           value={query}
@@ -39,7 +39,7 @@ const Toolbar = ({ query, onQueryChange }: ToolbarProps) => {
         disabled={createProject.pending}
         className="shrink-0"
       >
-        <Icon icon={FolderAddIcon} />
+        <Icon icon={FolderPlusIcon} />
         New Project…
       </Button>
     </Item.Root>
@@ -59,7 +59,7 @@ const Row = ({ project }: { readonly project: Project }) => (
         </Item.Media>
         <Item.Title className="truncate">{project.name}</Item.Title>
       </Item.Main>
-      <Icon icon={ArrowRight01Icon} size={14} className="text-subtlest" />
+      <Icon icon={ChevronRightIcon} size={14} className="text-subtlest" />
     </Item.Root>
   </div>
 );

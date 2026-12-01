@@ -1,4 +1,4 @@
-import { RefreshCwIcon } from "@hugeicons-pro/core-stroke-rounded";
+import { RefreshCwIcon } from "@starlight/icons";
 import { IconButton, type IconButtonProps } from "@starlight/ui";
 import { reloadPage } from "./page-frames.ts";
 

@@ -1,6 +1,6 @@
-import { Settings02Icon } from "@hugeicons-pro/core-stroke-rounded";
+import { GearIcon, Icon } from "@starlight/icons";
 import { useStore } from "@starlight/store";
-import { Command, type CommandGroup, type CommandItem, Icon } from "@starlight/ui";
+import { Command, type CommandGroup, type CommandItem } from "@starlight/ui";
 import { useQuery } from "@tanstack/react-query";
 import { useNavigate } from "@tanstack/react-router";
 import { NEEDS_YOU } from "#renderer/features/agent/chat-status.ts";
@@ -28,7 +28,7 @@ export const ProjectPalette = ({ creations }: { readonly creations: ReadonlyArra
           {
             key: "settings",
             label: "Project Settings",
-            leading: <Icon icon={Settings02Icon} />,
+            leading: <Icon icon={GearIcon} />,
             run: () => navigate({ to: "/settings/projects/$projectId", params: { projectId: project.id } }),
           },
         ]
