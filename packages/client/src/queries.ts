@@ -124,8 +124,12 @@ const latestQuery = <State>(key: string, watch: () => Promise<AsyncIterable<Stat
     staleTime: Infinity,
   });
 
-const createQueries = (client: StarlightClient) => ({
-  projects: () => queryOptions({ queryKey: ["projects"], queryFn: () => client.projects.list() }),
+const createQueries = (client: StarlightClient, deletedProjects: ReadonlySet<string>) => ({
+  projects: () =>
+    queryOptions({
+      queryKey: ["projects"],
+      queryFn: async () => (await client.projects.list()).filter(({ id }) => !deletedProjects.has(id)),
+    }),
 
   project: (id: string) =>
     queryOptions({ queryKey: ["project", id], queryFn: () => client.projects.get(id) }),
@@ -362,7 +366,12 @@ const createQueries = (client: StarlightClient) => ({
       gcTime: Infinity,
     }),
 
-  chats: () => queryOptions({ queryKey: ["chats"], queryFn: () => client.chats.list() }),
+  chats: () =>
+    queryOptions({
+      queryKey: ["chats"],
+      queryFn: async () =>
+        (await client.chats.list()).filter(({ projectId }) => !deletedProjects.has(projectId)),
+    }),
 
   chat: (id: string) =>
     queryOptions({
@@ -493,6 +502,7 @@ const createMutations = (
   queryClient: QueryClient,
   queries: Queries,
   sessions: EditSessions,
+  deletedProjects: Set<string>,
 ) => ({
   pickDirectory: () => mutationOptions({ mutationFn: () => client.shell.pickDirectory() }),
 
@@ -794,12 +804,25 @@ const createMutations = (
         readonly projectId: string;
         readonly discard: ReadonlyArray<string>;
       }) => client.projects.remove(projectId, discard),
-      onSettled: (removed, _error, { projectId }) => {
-        if (!removed) return;
-        for (const id of removed.deleted) queryClient.removeQueries(queries.chat(id));
+      onMutate: ({ projectId }) => {
+        deletedProjects.add(projectId);
         queryClient.setQueryData(queries.projects().queryKey, (list) =>
           list?.filter(({ id }) => id !== projectId),
         );
+        queryClient.setQueryData(queries.chats().queryKey, (list) =>
+          list?.filter((chat) => chat.projectId !== projectId),
+        );
+      },
+      onError: (_error, { projectId }) => {
+        deletedProjects.delete(projectId);
+        return Promise.all([
+          queryClient.invalidateQueries(queries.projects()),
+          queryClient.invalidateQueries(queries.chats()),
+        ]);
+      },
+      onSettled: (removed, _error, { projectId }) => {
+        if (!removed) return;
+        for (const id of removed.deleted) queryClient.removeQueries(queries.chat(id));
         queryClient.removeQueries(queries.project(projectId));
         queryClient.removeQueries({ queryKey: directoryKey(projectId) });
         queryClient.removeQueries({ queryKey: filtersKey(projectId) });
@@ -1040,7 +1063,8 @@ const createSubscriptions = (client: StarlightClient, queryClient: QueryClient, 
 });
 
 export const createQueryOptions = (client: StarlightClient, queryClient: QueryClient) => {
-  const queries = createQueries(client);
+  const deletedProjects = new Set<string>();
+  const queries = createQueries(client, deletedProjects);
   const sessions = createEditSessions(client, (saved) => {
     const key = entryKey(saved);
     void queryClient.resetQueries({
@@ -1050,7 +1074,7 @@ export const createQueryOptions = (client: StarlightClient, queryClient: QueryCl
   });
   return {
     queries,
-    mutations: createMutations(client, queryClient, queries, sessions),
+    mutations: createMutations(client, queryClient, queries, sessions, deletedProjects),
     subscriptions: createSubscriptions(client, queryClient, queries),
     sessions,
   };
