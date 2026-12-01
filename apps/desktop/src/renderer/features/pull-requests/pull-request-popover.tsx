@@ -1,6 +1,6 @@
-import { ArrowUpRight01Icon } from "@hugeicons-pro/core-stroke-rounded";
 import type { MergeChoice, MergeMethod } from "@starlight/client";
-import { Button, buttonStyle, cn, Icon, PopoverContent, Skeleton, Tooltip } from "@starlight/ui";
+import { ArrowUpRightIcon, Icon } from "@starlight/icons";
+import { Button, buttonStyle, cn, PopoverContent, Skeleton, Tooltip } from "@starlight/ui";
 import { useQuery } from "@tanstack/react-query";
 import { useId, useRef, useState } from "react";
 import { LineCounts } from "#renderer/features/diffs/line-counts.tsx";
@@ -46,7 +46,7 @@ const Content = ({ titleId, pullRequest, onMerge }: ContentProps) => {
               className="-mx-1.5 -my-1 flex items-center gap-0.5 rounded-sm px-1.5 py-1 tabular-nums focus-ring highlighted:bg-neutral-subtle-hovered highlighted:text-default"
             >
               #{number}
-              <Icon icon={ArrowUpRight01Icon} size={12} />
+              <Icon icon={ArrowUpRightIcon} size={12} />
             </a>
           </Tooltip>
           {details ? <LineCounts {...details.lineTotals} /> : null}

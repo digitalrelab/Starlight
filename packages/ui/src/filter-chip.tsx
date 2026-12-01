@@ -1,8 +1,8 @@
-import { Cancel01Icon } from "@hugeicons-pro/core-stroke-rounded";
+import { Icon, XIcon } from "@starlight/icons";
 import { cn } from "cn";
 import type { ComponentProps, ReactNode } from "react";
 import { Card } from "./card.tsx";
-import { type Glyph, Icon, renderGlyph } from "./icon.tsx";
+import { type Glyph, renderGlyph } from "./glyph.tsx";
 
 const SEGMENT = "flex min-w-0 shrink-0 items-center gap-1.5 border-r border-default px-2 last:border-r-0";
 
@@ -48,7 +48,7 @@ const Remove = ({ label, onRemove }: RemoveProps) => (
     className={cn(SEGMENT, INTERACTIVE, "px-1.5 text-subtle hover:text-default")}
     onClick={onRemove}
   >
-    <Icon icon={Cancel01Icon} size={14} />
+    <Icon icon={XIcon} size={14} />
   </button>
 );
 

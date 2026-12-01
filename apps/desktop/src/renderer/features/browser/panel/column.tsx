@@ -1,6 +1,6 @@
-import { ArrowRight01Icon } from "@hugeicons-pro/core-stroke-rounded";
 import { type Entry, entryKey } from "@starlight/client";
-import { Card, cn, Icon, ScrollArea } from "@starlight/ui";
+import { ChevronRightIcon, Icon } from "@starlight/icons";
+import { Card, cn, ScrollArea } from "@starlight/ui";
 import { useVirtualizer } from "@tanstack/react-virtual";
 import { type KeyboardEvent, type MouseEvent, memo, type ReactElement, useLayoutEffect, useRef } from "react";
 import { EntryName } from "#renderer/features/files/entry-name.tsx";
@@ -238,7 +238,7 @@ const Row = memo(({ index, start, entry, token, field, isOpen, selection, scope 
         <UnsavedMark entry={entry} />
       </span>
       {entry.kind === "directory" ? (
-        <Icon icon={ArrowRight01Icon} size={14} className="shrink-0 text-subtlest" />
+        <Icon icon={ChevronRightIcon} size={14} className="shrink-0 text-subtlest" />
       ) : null}
     </div>
   );

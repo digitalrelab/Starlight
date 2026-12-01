@@ -1,4 +1,4 @@
-import { Brain03Icon } from "@hugeicons-pro/core-stroke-rounded";
+import { BrainIcon } from "@starlight/icons";
 import { use } from "react";
 import type { Look } from "./look-icon.tsx";
 import { WAITING } from "./status-looks.ts";
@@ -10,7 +10,7 @@ interface ActivityLook extends Look {
   readonly running: string;
 }
 
-export const THINKING = { icon: Brain03Icon, running: "Thinking…" };
+export const THINKING = { icon: BrainIcon, running: "Thinking…" };
 
 interface Props {
   readonly waiting?: boolean;

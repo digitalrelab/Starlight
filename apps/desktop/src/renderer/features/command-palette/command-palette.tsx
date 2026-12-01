@@ -1,6 +1,6 @@
-import { Navigation03Icon } from "@hugeicons-pro/core-stroke-rounded";
+import { Icon, NavigationIcon } from "@starlight/icons";
 import { useStore } from "@starlight/store";
-import { Command, type CommandGroup, type CommandItem, Icon } from "@starlight/ui";
+import { Command, type CommandGroup, type CommandItem } from "@starlight/ui";
 import { useQuery } from "@tanstack/react-query";
 import { useNavigate } from "@tanstack/react-router";
 import { useEffect, useEffectEvent } from "react";
@@ -65,12 +65,7 @@ const SearchPalette = ({ creations }: { readonly creations: ReadonlyArray<Creati
   const heldChats = useHeldChats(useStore(commandPalette.isOpen));
   const chats = useChatItems(projects, heldChats);
   const favorites = useFavoriteItems(project ?? undefined, chats.items);
-  const { alerting, others } = useProjectItems({
-    projects,
-    chats: heldChats,
-    currentId: project?.id,
-    query: text,
-  });
+  const { alerting, others } = useProjectItems({ projects, chats: heldChats, query: text });
   const otherProjects = text === "" ? others.slice(0, OTHER_PROJECT_ROWS) : others;
   const entries = useEntryGroups(text, project?.id ?? null);
 
@@ -80,7 +75,7 @@ const SearchPalette = ({ creations }: { readonly creations: ReadonlyArray<Creati
           {
             key: "agent",
             label: "Agent",
-            leading: <Icon icon={Navigation03Icon} />,
+            leading: <Icon icon={NavigationIcon} />,
             run: () => navigate(newChatLink(agentProject.id)),
           },
         ]

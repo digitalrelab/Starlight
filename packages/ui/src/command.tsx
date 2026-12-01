@@ -1,11 +1,10 @@
-import { Tick02Icon } from "@hugeicons-pro/core-stroke-rounded";
 import { Autocomplete, Dialog as BaseDialog } from "@base-ui/react";
+import { CheckIcon, Icon } from "@starlight/icons";
 import { cn } from "cn";
 import { createContext, type ReactNode, use } from "react";
 import { dialogOption, dialogRows } from "./dialog.ts";
 import { DialogFrame } from "./dialog-frame.tsx";
 import { groupLabel } from "./group-label.ts";
-import { Icon } from "./icon.tsx";
 import { ItemHint, ItemLeading } from "./list.tsx";
 import { rankMatches } from "./rank-matches.ts";
 import { ScrollArea } from "./scroll-area.tsx";
@@ -85,7 +84,7 @@ const Row = ({ item }: { readonly item: CommandItem }) => {
         <span className={cn("flex shrink-0 items-center gap-3", !hasHint && "ml-auto")}>
           {trailing}
           {selected ? (
-            <Icon icon={Tick02Icon} role="img" aria-label="Selected" className="text-subtle" />
+            <Icon icon={CheckIcon} role="img" aria-label="Selected" className="text-subtle" />
           ) : null}
         </span>
       ) : null}

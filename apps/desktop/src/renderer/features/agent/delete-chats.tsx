@@ -1,4 +1,4 @@
-import { Delete02Icon } from "@hugeicons-pro/core-stroke-rounded";
+import { TrashIcon } from "@starlight/icons";
 import { ConfirmDialog, toastFailure } from "@starlight/ui";
 import { useMutation } from "@tanstack/react-query";
 import { useNavigate, useParams } from "@tanstack/react-router";
@@ -69,7 +69,7 @@ const DeleteChatsDialog = ({ title, chatIds, draftIds, onClose }: Props) => {
       subject={title ?? formatChats(chatIds.length, draftIds.length)}
       shortenSubject
       message={`This can’t be undone.${runningNotice}${notice}`}
-      icon={Delete02Icon}
+      icon={TrashIcon}
       {...actions}
     />
   );

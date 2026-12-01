@@ -1,13 +1,12 @@
-import type { IconSvgElement } from "@hugeicons/react";
 import { Dialog } from "@base-ui/react";
+import { Icon, type IconProps } from "@starlight/icons";
 import { DialogCancel } from "./dialog-cancel.tsx";
 import { dialogRow, dialogRows } from "./dialog.ts";
-import { Icon } from "./icon.tsx";
 import { Prompt, type PromptProps } from "./prompt.tsx";
 
 export interface Choice {
   readonly label: string;
-  readonly icon: IconSvgElement;
+  readonly icon: IconProps["icon"];
   readonly onChoose: () => void;
 }
 

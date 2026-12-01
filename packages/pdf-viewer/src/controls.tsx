@@ -1,4 +1,4 @@
-import { Add01Icon, MinusSignIcon } from "@hugeicons-pro/core-stroke-rounded";
+import { MinusIcon, PlusIcon } from "@starlight/icons";
 import { Button, FloatingBar, IconButton, Separator, Tooltip, useShortcuts } from "@starlight/ui";
 import { useState } from "react";
 import type { PdfPosition } from "./engine.ts";
@@ -68,13 +68,13 @@ export const Controls = ({
         of {pageCount}
       </span>
       <Separator />
-      <IconButton label="Zoom out" icon={MinusSignIcon} shortcut={ZOOM_OUT_SHORTCUT} onClick={onZoomOut} />
+      <IconButton label="Zoom out" icon={MinusIcon} shortcut={ZOOM_OUT_SHORTCUT} onClick={onZoomOut} />
       <Tooltip label="Zoom to fit" shortcut={ZOOM_TO_FIT_SHORTCUT}>
         <Button onClick={onZoomToFit} className="w-14 justify-center px-0">
           {Math.round(scale * 100)}%
         </Button>
       </Tooltip>
-      <IconButton label="Zoom in" icon={Add01Icon} shortcut={ZOOM_IN_SHORTCUT} onClick={onZoomIn} />
+      <IconButton label="Zoom in" icon={PlusIcon} shortcut={ZOOM_IN_SHORTCUT} onClick={onZoomIn} />
     </FloatingBar>
   );
 };

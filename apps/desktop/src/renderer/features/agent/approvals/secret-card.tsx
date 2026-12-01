@@ -1,4 +1,4 @@
-import { Key01Icon, SquareLock02Icon } from "@hugeicons-pro/core-stroke-rounded";
+import { KeyIcon, LockIcon } from "@starlight/icons";
 import { Button } from "@starlight/ui";
 import { useMutation } from "@tanstack/react-query";
 import { useState } from "react";
@@ -50,7 +50,7 @@ export const SecretCard = ({ chatId, id, action, request }: CardProps<"SecretCom
         }
       >
         <TrayCard.Header
-          icon={Key01Icon}
+          icon={KeyIcon}
           tile="bg-(--text-color-accent-yellow)/12 text-accent-yellow"
           title={`The agent is asking for ${single ? "a secret" : formatCount(secrets.length, "secret")}`}
           description={`“${reveal(reason)}”`}
@@ -69,7 +69,7 @@ export const SecretCard = ({ chatId, id, action, request }: CardProps<"SecretCom
                 onChange={(value) => setValues((current) => current.with(index, value))}
               />
             ))}
-            <IconText icon={SquareLock02Icon}>
+            <IconText icon={LockIcon}>
               Starlight keeps what you enter out of the chat and never saves it.
             </IconText>
             {showsCommand ? (

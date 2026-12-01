@@ -1,4 +1,4 @@
-import { ArrowDown01Icon, StopCircleIcon, Tick02Icon } from "@hugeicons-pro/core-stroke-rounded";
+import { CheckIcon, ChevronDownIcon, StopCircleIcon } from "@starlight/icons";
 import { use } from "react";
 import type { Look } from "#renderer/features/agent/look-icon.tsx";
 import { PendingApprovals } from "#renderer/features/agent/pending-approvals.ts";
@@ -14,11 +14,11 @@ interface StatusLook extends Look {
 export const STATUS_LOOKS: Readonly<Record<SubagentStatus, StatusLook>> = {
   running: { ...WORKING, label: "Working" },
   waiting: { ...WAITING, label: "Needs your OK" },
-  done: { icon: Tick02Icon, label: "Finished" },
+  done: { icon: CheckIcon, label: "Finished" },
   failed: { ...FAILED_STEP, label: "Failed" },
   stopped: { icon: StopCircleIcon, label: "Stopped" },
   interrupted: { icon: INTERRUPTED.icon, label: "Interrupted" },
-  continued: { icon: ArrowDown01Icon, label: "Continued below" },
+  continued: { icon: ChevronDownIcon, label: "Continued below" },
 };
 
 export const useStatusOf = () => {

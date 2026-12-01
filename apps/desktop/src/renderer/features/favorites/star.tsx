@@ -1,6 +1,5 @@
-import { StarIcon as StarFilledIcon } from "@hugeicons-pro/core-solid-rounded";
-import { StarIcon, StarOffIcon } from "@hugeicons-pro/core-stroke-rounded";
-import { cn, Icon, IconButton, type IconButtonProps } from "@starlight/ui";
+import { Icon, StarIcon, StarOffIcon, StarSolidIcon } from "@starlight/icons";
+import { cn, IconButton, type IconButtonProps } from "@starlight/ui";
 
 const STAR_SIZE = 14;
 
@@ -19,7 +18,7 @@ export interface StarButtonProps extends Pick<IconButtonProps, "size"> {
 export const StarButton = ({ name, starred, onToggle, size = "sm", className }: StarButtonProps) => (
   <IconButton
     icon={<Icon icon={StarIcon} size={STAR_SIZE} />}
-    pressedIcon={<Icon icon={StarFilledIcon} size={STAR_SIZE} />}
+    pressedIcon={<Icon icon={StarSolidIcon} size={STAR_SIZE} />}
     label={favoriteAction(starred).label}
     aria-label={starred ? `Remove ${name} from favorites` : `Add ${name} to favorites`}
     aria-pressed={starred}

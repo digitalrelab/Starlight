@@ -1,6 +1,5 @@
-import { PlayIcon } from "@hugeicons-pro/core-solid-rounded";
-import { RefreshCcwIcon } from "@hugeicons-pro/core-stroke-rounded";
-import { cn, Icon, Spinner, useHeld } from "@starlight/ui";
+import { Icon, PlaySolidIcon, RefreshCcwIcon } from "@starlight/icons";
+import { cn, Spinner, useHeld } from "@starlight/ui";
 import { type ReactNode, useEffect, useState } from "react";
 import { EchoView } from "./echo.tsx";
 import { usePlayer } from "./engine.tsx";
@@ -13,7 +12,7 @@ type Face = "play" | "loading" | "replay";
 const FACES: Partial<Record<Status, Face>> = { idle: "play", loading: "loading", ended: "replay" };
 
 const APPEARANCES: Record<Face, { readonly label: string; readonly glyph: ReactNode }> = {
-  play: { label: "Play", glyph: <Icon icon={PlayIcon} size={28} className="translate-x-px" /> },
+  play: { label: "Play", glyph: <Icon icon={PlaySolidIcon} size={28} className="translate-x-px" /> },
   loading: { label: "Loading", glyph: <Spinner size={30} className="text-default" /> },
   replay: { label: "Replay", glyph: <Icon icon={RefreshCcwIcon} size={28} /> },
 };

@@ -1,5 +1,5 @@
-import { ArrowExpand01Icon } from "@hugeicons-pro/core-stroke-rounded";
 import type { PagePart } from "@starlight/client";
+import { ExpandIcon } from "@starlight/icons";
 import { cn, IconButton } from "@starlight/ui";
 import { type ReactNode, useState } from "react";
 import { PageSlot } from "./page-slot.tsx";
@@ -49,7 +49,7 @@ const PageCard = ({ chatId, page, onOpen }: Props) => {
         </p>
       ) : (
         <div role="group" aria-label="Page actions" className="-ml-1 flex h-control-sm gap-1">
-          <IconButton size="sm" icon={ArrowExpand01Icon} label="Expand" onClick={() => onOpen(id)} />
+          <IconButton size="sm" icon={ExpandIcon} label="Expand" onClick={() => onOpen(id)} />
           <ReloadPageButton size="sm" pageId={id} />
         </div>
       )}

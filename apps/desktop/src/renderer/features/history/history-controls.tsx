@@ -1,10 +1,10 @@
-import { ArrowLeft01Icon, ArrowRight01Icon } from "@hugeicons-pro/core-stroke-rounded";
+import { ChevronLeftIcon, ChevronRightIcon } from "@starlight/icons";
 import { IconButton } from "@starlight/ui";
 import { useRouter } from "@tanstack/react-router";
 import { HISTORY_STEPS, historyDirections } from "#shared/history.ts";
 import { useHistoryAvailability } from "./availability.ts";
 
-const ICONS = { back: ArrowLeft01Icon, forward: ArrowRight01Icon };
+const ICONS = { back: ChevronLeftIcon, forward: ChevronRightIcon };
 
 export const HistoryControls = () => {
   const availability = useHistoryAvailability();

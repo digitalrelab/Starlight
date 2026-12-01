@@ -1,8 +1,7 @@
-import type { IconSvgElement } from "@hugeicons/react";
 import { Toggle, ToggleGroup } from "@base-ui/react";
+import { Icon, type IconProps } from "@starlight/icons";
 import { cn } from "cn";
 import { type ReactNode, useLayoutEffect, useRef, useState } from "react";
-import { Icon } from "./icon.tsx";
 import { Tooltip } from "./tooltip.tsx";
 
 export interface SegmentedControlProps<Value extends string> {
@@ -70,7 +69,7 @@ export const SegmentedControl = <Value extends string>({
 
 export interface SegmentedControlItemProps<Value extends string> {
   readonly value: Value;
-  readonly icon: IconSvgElement;
+  readonly icon: IconProps["icon"];
   readonly label: string;
 }
 

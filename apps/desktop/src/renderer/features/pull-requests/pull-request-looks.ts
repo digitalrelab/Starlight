@@ -3,7 +3,7 @@ import {
   GitPullRequestClosedIcon,
   GitPullRequestDraftIcon,
   GitPullRequestIcon,
-} from "@hugeicons-pro/core-stroke-rounded";
+} from "@starlight/icons";
 import type { ShownPullRequest } from "./shown-pull-request.ts";
 
 export const STATE_LOOKS = {

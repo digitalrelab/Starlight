@@ -1,4 +1,4 @@
-import type { IconProps } from "@starlight/ui";
+import type { IconProps } from "./icon.tsx";
 
 const GLYPH =
   "M4.5 15.29L4.5 8.71L6.44 8.71L8.37 11.13L10.31 8.71L12.24 8.71L12.24 15.29L10.31 15.29L10.31 11.52L8.37 13.94L6.44 11.52L6.44 15.29ZM16.6 15.29L13.69 12.1L15.63 12.1L15.63 8.71L17.56 8.71L17.56 12.1L19.5 12.1Z";

@@ -1,4 +1,4 @@
-import { ArrowHorizontalIcon, Calendar03Icon } from "@hugeicons-pro/core-stroke-rounded";
+import { ArrowHorizontalIcon, CalendarIcon } from "@starlight/icons";
 import { ItemHint, Menu, Swatch } from "@starlight/ui";
 import type { ReactElement, ReactNode } from "react";
 import type { Choice, CustomRange, Facet } from "./facets.tsx";
@@ -17,7 +17,7 @@ export const ChoiceLabel = ({ label, detail }: Choice) => (
 );
 
 const CUSTOM_ENTRIES = {
-  days: { label: "Custom range", icon: Calendar03Icon },
+  days: { label: "Custom range", icon: CalendarIcon },
   amounts: { label: "Between", icon: ArrowHorizontalIcon },
 } satisfies Record<CustomRange["kind"], object>;
 

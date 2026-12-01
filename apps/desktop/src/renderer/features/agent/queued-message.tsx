@@ -1,5 +1,5 @@
-import { ArrowUp02Icon } from "@hugeicons-pro/core-stroke-rounded";
 import type { ChatMessage } from "@starlight/client";
+import { ArrowUpIcon } from "@starlight/icons";
 import { Button, IconButton } from "@starlight/ui";
 import { useMutation } from "@tanstack/react-query";
 import { useStarlight } from "#renderer/lib/context.ts";
@@ -41,7 +41,7 @@ export const QueuedMessageActions = ({ chatId, message, onEdit }: ActionsProps) 
     <MessageActions>
       <IconButton
         size="sm"
-        icon={ArrowUp02Icon}
+        icon={ArrowUpIcon}
         label="Send now"
         disabled={disabled}
         onClick={() => send.mutate(messageId)}

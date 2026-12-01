@@ -1,4 +1,4 @@
-import { PencilEdit01Icon } from "@hugeicons-pro/core-stroke-rounded";
+import { PencilIcon } from "@starlight/icons";
 import { Menu } from "@starlight/ui";
 import { useState } from "react";
 import { ACCESS_LABELS, useSetAccess } from "#renderer/features/agent/access.ts";
@@ -30,7 +30,7 @@ export const EditCard = ({ chatId, id, action: { files, changes }, automatic, re
       actions={
         <AllowButtons disabled={isPending || setAccess.isPending} answerOnClick={answerOnClick}>
           {automatic ? (
-            <Menu.Item icon={PencilEdit01Icon} onClick={() => setAccess.mutate("edit")}>
+            <Menu.Item icon={PencilIcon} onClick={() => setAccess.mutate("edit")}>
               {ACCESS_LABELS.edit} in all chats
             </Menu.Item>
           ) : null}
@@ -38,7 +38,7 @@ export const EditCard = ({ chatId, id, action: { files, changes }, automatic, re
       }
     >
       <TrayCard.Header
-        icon={PencilEdit01Icon}
+        icon={PencilIcon}
         tile="bg-(--text-color-accent-blue)/12 text-accent-blue"
         title={files.length === 1 ? "Edit this file?" : `Edit these ${formatCount(files.length, "file")}?`}
         {...request}

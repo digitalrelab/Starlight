@@ -1,4 +1,4 @@
-import { RefreshDotIcon } from "@hugeicons-pro/core-stroke-rounded";
+import { RefreshDotIcon } from "@starlight/icons";
 import {
   cn,
   CornerDot,

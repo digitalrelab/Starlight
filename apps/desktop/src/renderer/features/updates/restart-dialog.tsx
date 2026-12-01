@@ -1,5 +1,5 @@
-import { Clock01Icon, RefreshDotIcon } from "@hugeicons-pro/core-stroke-rounded";
 import { type Activity, NO_ACTIVITY } from "@starlight/client";
+import { ClockIcon, RefreshDotIcon } from "@starlight/icons";
 import { createStore, useStore } from "@starlight/store";
 import { ChoiceDialog } from "@starlight/ui";
 import { useMutation } from "@tanstack/react-query";
@@ -23,7 +23,7 @@ export const RestartDialog = () => {
       title={departureTitle(shown)}
       message={departureDetail(shown, "restart")}
       choices={[
-        { label: "Restart when done", icon: Clock01Icon, onChoose: () => restart({ wait: true }) },
+        { label: "Restart when done", icon: ClockIcon, onChoose: () => restart({ wait: true }) },
         { label: "Restart now", icon: RefreshDotIcon, onChoose: () => restart({ wait: false }) },
       ]}
     />

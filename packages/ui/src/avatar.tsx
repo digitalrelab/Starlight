@@ -1,9 +1,8 @@
-import type { IconSvgElement } from "@hugeicons/react";
+import { Icon, type IconProps } from "@starlight/icons";
+import { AVATAR_ICONS } from "@starlight/icons/avatar";
 import { createStore, useStore } from "@starlight/store";
 import { cn } from "cn";
 import { type ReactNode, useEffect } from "react";
-import { AVATAR_ICONS } from "./avatar-icons.ts";
-import { Icon } from "./icon.tsx";
 
 export const AVATAR_COLORS = [
   "red",
@@ -30,7 +29,7 @@ export const avatarFill = (color: AvatarColor) => `var(--avatar-${color})`;
 
 const avatarInk = (color: AvatarColor) => `var(--avatar-${color}-ink)`;
 
-const icons = createStore<ReadonlyMap<string, IconSvgElement>>(new Map());
+const icons = createStore<ReadonlyMap<string, IconProps["icon"]>>(new Map());
 const loading = new Set<string>();
 
 const load = (name: string) => {

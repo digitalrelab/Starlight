@@ -7,8 +7,7 @@
     "./style.css": "./src/style.css"
   },
   "dependencies": {
-    "@hugeicons-pro/core-solid-rounded": "catalog:",
-    "@hugeicons-pro/core-stroke-rounded": "catalog:",
+    "@starlight/icons": "workspace:*",
     "@starlight/store": "workspace:*",
     "@starlight/ui": "workspace:*",
     "cn": "catalog:"

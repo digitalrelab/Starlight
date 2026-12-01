@@ -1,5 +1,5 @@
-import { Navigation03Icon, NoteAddIcon, QuoteDownIcon } from "@hugeicons-pro/core-stroke-rounded";
 import type { Chat } from "@starlight/client";
+import { NavigationIcon, NotePlusIcon, QuoteIcon } from "@starlight/icons";
 import { spacedQuote } from "@starlight/markdown/editor";
 import {
   cn,
@@ -42,11 +42,11 @@ const Actions = ({ onQuote, onAsk, onSave, onDismiss }: ActionsProps) => {
     <>
       <OpenPopup close={onDismiss} />
       {onQuote ? (
-        <IconButton icon={QuoteDownIcon} label="Quote" shortcut={QUOTE_SHORTCUT} onClick={onQuote} />
+        <IconButton icon={QuoteIcon} label="Quote" shortcut={QUOTE_SHORTCUT} onClick={onQuote} />
       ) : null}
-      <IconButton icon={Navigation03Icon} label="Ask in New Chat" shortcut={ASK_SHORTCUT} onClick={onAsk} />
+      <IconButton icon={NavigationIcon} label="Ask in New Chat" shortcut={ASK_SHORTCUT} onClick={onAsk} />
       <Separator />
-      <IconButton icon={NoteAddIcon} label="Save to Notes" shortcut={SAVE_SHORTCUT} onClick={onSave} />
+      <IconButton icon={NotePlusIcon} label="Save to Notes" shortcut={SAVE_SHORTCUT} onClick={onSave} />
     </>
   );
 };

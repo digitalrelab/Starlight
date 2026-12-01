@@ -1,4 +1,4 @@
-import { Navigation03Icon } from "@hugeicons-pro/core-stroke-rounded";
+import { NavigationIcon } from "@starlight/icons";
 import { Menu } from "@starlight/ui";
 import { createContext, use } from "react";
 
@@ -19,7 +19,7 @@ export const AskAgentMenuItem = ({ projectId, readMentions }: Props) => {
       askAgent(projectId, mentions.join(""));
     });
   return (
-    <Menu.Item icon={Navigation03Icon} disabled={!ask} onClick={ask}>
+    <Menu.Item icon={NavigationIcon} disabled={!ask} onClick={ask}>
       Ask Agent
     </Menu.Item>
   );

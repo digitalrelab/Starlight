@@ -1,5 +1,5 @@
-import { FolderAddIcon } from "@hugeicons-pro/core-stroke-rounded";
-import { Button, Icon } from "@starlight/ui";
+import { FolderPlusIcon, Icon } from "@starlight/icons";
+import { Button } from "@starlight/ui";
 import { useCreateProject } from "#renderer/features/projects/use-create-project.ts";
 import { SettingsButton } from "#renderer/features/shell/settings-button.tsx";
 import { UpdateButton } from "#renderer/features/updates/update-button.tsx";
@@ -23,7 +23,7 @@ export const Welcome = () => {
           onClick={createProject.run}
           disabled={createProject.pending}
         >
-          <Icon icon={FolderAddIcon} />
+          <Icon icon={FolderPlusIcon} />
           New Project…
         </Button>
       </div>

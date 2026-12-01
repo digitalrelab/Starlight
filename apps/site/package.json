@@ -16,6 +16,7 @@
   "devDependencies": {
     "@astrojs/check": "catalog:",
     "@astrojs/react": "catalog:",
+    "@starlight/icons": "workspace:*",
     "@starlight/ui": "workspace:*",
     "@tailwindcss/vite": "catalog:",
     "@types/node": "catalog:",

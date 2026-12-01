@@ -1,7 +1,6 @@
-import { AlbumIcon, GridIcon } from "@hugeicons-pro/core-stroke-rounded";
 import { PROPERTIES, type Property, type PropertyGroup } from "@starlight/client";
+import { AlbumIcon, GridIcon, type IconProps } from "@starlight/icons";
 import { formatDuration } from "@starlight/media-player";
-import type { IconProps } from "@starlight/ui";
 import { formatNumber } from "#renderer/lib/format.ts";
 
 interface PropertyGroupDefinition {

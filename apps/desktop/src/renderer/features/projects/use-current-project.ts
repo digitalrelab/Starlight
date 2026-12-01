@@ -9,10 +9,15 @@ const useProjects = (): ReadonlyArray<Project> => {
   return useQuery(queries.projects()).data ?? [];
 };
 
-export const useCurrentProject = (): Project | null => {
-  const { projectId } = useParams({ strict: false });
-  return useProjects().find(({ id }) => id === projectId) ?? null;
-};
+const useProject = (projectId: string | undefined): Project | null =>
+  useProjects().find(({ id }) => id === projectId) ?? null;
+
+export const useCurrentProject = () => useProject(useParams({ strict: false }).projectId);
+
+export const usePageProjectId = () =>
+  useParams({ from: "/_app/p/$projectId", shouldThrow: false })?.projectId;
+
+export const usePageProject = () => useProject(usePageProjectId());
 
 export const useCurrentOrLatestProject = (): Project | null => {
   const current = useCurrentProject();

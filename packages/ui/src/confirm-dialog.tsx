@@ -1,10 +1,9 @@
-import type { IconSvgElement } from "@hugeicons/react";
 import { Dialog } from "@base-ui/react";
+import { Icon, type IconProps } from "@starlight/icons";
 import { cn } from "cn";
 import { DialogCancel } from "./dialog-cancel.tsx";
 import { dialogRow, dialogRows } from "./dialog.ts";
 import { HoldButton } from "./hold-button.tsx";
-import { Icon } from "./icon.tsx";
 import { Prompt, type PromptProps } from "./prompt.tsx";
 
 export interface ConfirmDialogProps extends Pick<PromptProps, "open" | "onOpenChange" | "finalFocus"> {
@@ -12,7 +11,7 @@ export interface ConfirmDialogProps extends Pick<PromptProps, "open" | "onOpenCh
   readonly subject: string;
   readonly shortenSubject?: boolean;
   readonly message: string;
-  readonly icon: IconSvgElement;
+  readonly icon: IconProps["icon"];
   readonly onConfirm: () => void;
   readonly alternative?: { readonly action: string; readonly onConfirm: () => void } | undefined;
 }

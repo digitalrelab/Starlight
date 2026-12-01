@@ -1,6 +1,6 @@
-import { ArrowLeft01Icon } from "@hugeicons-pro/core-stroke-rounded";
+import { ChevronLeftIcon, Icon } from "@starlight/icons";
 import { pausePlayback } from "@starlight/media-player";
-import { Button, Icon, Theater } from "@starlight/ui";
+import { Button, Theater } from "@starlight/ui";
 import { type ReactNode, useEffect, useState } from "react";
 import { InspectorToggle, inspectorPanel } from "#renderer/features/inspector/inspector-toggle.tsx";
 import { usePanel } from "#renderer/lib/panel.ts";
@@ -43,7 +43,7 @@ export const ViewerFrame = ({
       <Theater.Header className="h-titlebar app-drag">
         <Theater.Start className="ml-traffic-lights app-no-drag">
           <Button onClick={onClose} className="max-w-48">
-            <Icon icon={ArrowLeft01Icon} />
+            <Icon icon={ChevronLeftIcon} />
             <span className="truncate">{backTo}</span>
           </Button>
         </Theater.Start>

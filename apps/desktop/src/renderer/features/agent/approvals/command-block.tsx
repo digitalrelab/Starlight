@@ -1,4 +1,4 @@
-import { Folder01Icon } from "@hugeicons-pro/core-stroke-rounded";
+import { FolderIcon } from "@starlight/icons";
 import { CommandText, type CommandTextProps } from "#renderer/features/agent/command-text.tsx";
 import { well } from "#renderer/features/agent/well.ts";
 import { reveal } from "#renderer/lib/hidden-characters.ts";
@@ -10,7 +10,7 @@ interface Props extends CommandTextProps {
 
 export const CommandBlock = ({ directory, ...text }: Props) => (
   <div className={well}>
-    <IconText icon={Folder01Icon} className="border-b border-default px-3 py-1.5">
+    <IconText icon={FolderIcon} className="border-b border-default px-3 py-1.5">
       {reveal(directory)}
     </IconText>
     <CommandText {...text} />
