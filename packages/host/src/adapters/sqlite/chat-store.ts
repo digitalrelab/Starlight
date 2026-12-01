@@ -274,11 +274,6 @@ export const SqliteChatStoreLive = Layer.effect(ChatStore)(
           Effect.orDie,
         ),
       create: (input) => insertChat(input).pipe(Effect.map(toStored), Effect.orDie),
-      attachCopy: (id, copy) =>
-        sql`UPDATE chats SET worktree_id = ${copy}, worktree_base = NULL WHERE id = ${id}`.pipe(
-          Effect.asVoid,
-          Effect.orDie,
-        ),
       removeMessage: (messageId) =>
         sql`DELETE FROM chat_messages WHERE id = ${messageId}`.pipe(Effect.asVoid, Effect.orDie),
       queue: (id) => findQueued(id).pipe(Effect.orDie),
