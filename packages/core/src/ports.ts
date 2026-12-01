@@ -522,7 +522,7 @@ export class ProjectStore extends Context.Service<
   ProjectStore,
   {
     readonly create: (project: Omit<Project, "createdAt">) => Effect.Effect<Project>;
-    readonly createCopy: (project: Project, worktree: Worktree) => Effect.Effect<ProjectCopy>;
+    readonly createCopy: (project: Project, worktree: Worktree, chatId: ChatId) => Effect.Effect<ProjectId>;
     readonly findCopy: (id: ProjectId) => Effect.Effect<Option.Option<ProjectCopy>>;
     readonly setBranch: (copy: ProjectId, branch: string) => Effect.Effect<void>;
     readonly rename: (id: ProjectId, name: string) => Effect.Effect<void>;
@@ -877,7 +877,6 @@ export class ChatStore extends Context.Service<
       readonly model: ModelChoice;
       readonly title: string;
     }) => Effect.Effect<StoredChat>;
-    readonly attachCopy: (id: ChatId, copy: ProjectId) => Effect.Effect<void>;
     readonly append: (id: ChatId, message: ChatMessage, progress: ChatProgress | null) => Effect.Effect<void>;
     readonly removeMessage: (messageId: string) => Effect.Effect<void>;
     readonly startTurn: (id: ChatId, turnId: string, prompt: ChatMessage | null) => Effect.Effect<void>;

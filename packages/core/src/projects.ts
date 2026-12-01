@@ -1,4 +1,5 @@
 import {
+  type ChatId,
   type Crumb,
   type DirectoryError,
   DirectoryMissing,
@@ -119,7 +120,8 @@ export class Projects extends Context.Service<
     readonly createCopy: (
       project: Project,
       worktree: Worktree,
-    ) => Effect.Effect<ProjectCopy, never, CurrentActor>;
+      chatId: ChatId,
+    ) => Effect.Effect<ProjectId, never, CurrentActor>;
     readonly removeCopy: (copy: ProjectCopy) => Effect.Effect<void, never, CurrentActor>;
     readonly list: Effect.Effect<ReadonlyArray<Project>>;
     readonly copies: Effect.Effect<ReadonlyArray<Project>>;
@@ -288,10 +290,10 @@ export class Projects extends Context.Service<
             }),
           );
         }),
-        createCopy: Effect.fn("Projects.createCopy")(function* (project, worktree) {
-          const copy = yield* store.createCopy(project, worktree);
-          yield* recordChange(copy.projectId, "CreateProjectCopy", worktree);
-          return copy;
+        createCopy: Effect.fn("Projects.createCopy")(function* (project, worktree, chatId) {
+          const id = yield* store.createCopy(project, worktree, chatId);
+          yield* recordChange(id, "CreateProjectCopy", worktree).pipe(Effect.ignoreCause({ log: true }));
+          return id;
         }),
         removeCopy: Effect.fn("Projects.removeCopy")(function* ({ projectId }) {
           yield* store.remove(projectId);

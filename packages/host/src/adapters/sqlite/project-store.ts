@@ -104,7 +104,7 @@ export const SqliteProjectStoreLive = Layer.effect(ProjectStore)(
         sql
           .withTransaction(Effect.andThen(insertProject(project), findExisting(project.id)))
           .pipe(Effect.map(toProject), Effect.orDie),
-      createCopy: (project, worktree) => {
+      createCopy: (project, worktree, chatId) => {
         const projectId = ProjectId.make(randomUUID());
         const { repository, folder, branch, start, base } = worktree;
         return sql
@@ -128,7 +128,14 @@ export const SqliteProjectStoreLive = Layer.effect(ProjectStore)(
                   ${base}
                 )
               `;
-              return { projectId, ...worktree };
+              const linked = yield* sql`
+                UPDATE chats SET worktree_id = ${projectId}, worktree_base = NULL
+                WHERE id = ${chatId} AND worktree_id IS NULL
+                RETURNING id
+              `;
+              if (linked.length === 0)
+                return yield* Effect.fail(new Error("This chat was deleted or already has a copy."));
+              return projectId;
             }),
           )
           .pipe(Effect.orDie);

@@ -811,4 +811,14 @@ export const migrations = Migrator.fromRecord({
     const sql = yield* SqlClient.SqlClient;
     yield* sql`UPDATE chats SET status = 'idle' WHERE status = 'done'`;
   }),
+  "0059_remove_unlinked_copies": Effect.gen(function* () {
+    const sql = yield* SqlClient.SqlClient;
+    yield* sql`
+      DELETE FROM projects
+      WHERE id IN (SELECT project_id FROM worktrees)
+        AND NOT EXISTS (
+          SELECT 1 FROM chats WHERE chats.worktree_id = projects.id OR chats.project_id = projects.id
+        )
+    `;
+  }),
 });
