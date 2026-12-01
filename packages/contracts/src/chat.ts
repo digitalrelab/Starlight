@@ -1,4 +1,4 @@
-import { Schema } from "effect";
+import { Schema, Struct } from "effect";
 import { AgentActionKind, Approval } from "./access.ts";
 import { AgentProviderId, ModelId } from "./agent.ts";
 import { LineTotals } from "./diff.ts";
@@ -222,6 +222,11 @@ export const isSubagentRunning = (part: MessagePart): part is SubagentPart =>
 export const isToolUnfinished = (part: MessagePart): part is ToolPart & { readonly status: "running" } =>
   part._tag === "Tool" && part.status === "running";
 
+export const endTool = (tool: ToolPart, status: "stopped" | "interrupted"): ToolPart => ({
+  ...Struct.omit(tool, ["runningSince", "tookMs"]),
+  status,
+});
+
 export const filesIn = (parts: ReadonlyArray<MessagePart>) =>
   parts.flatMap((part) => {
     if ((part._tag !== "Image" && part._tag !== "Page") || part.state._tag !== "Ready") return [];
@@ -372,7 +377,11 @@ const changeParts = (
       return updateTool(parts, change.id, (tool) => pauseTool(tool, change.at));
     case "ToolFinished": {
       const { at, ...finished } = change;
-      return updateTool(parts, change.id, (tool) => ({ ...pauseTool(tool, at), ...finished, _tag: "Tool" }));
+      return updateTool(parts, change.id, (tool) =>
+        tool.status === "stopped" && change.status === "failed"
+          ? tool
+          : { ...pauseTool(tool, at), ...finished, _tag: "Tool" },
+      );
     }
     case "SubagentStarted": {
       const started = { ...change, _tag: "Subagent", status: "running" } as const;
@@ -380,9 +389,11 @@ const changeParts = (
       return parts.some(isSame) ? parts.map((part) => (isSame(part) ? started : part)) : [...parts, started];
     }
     case "SubagentFinished":
-      return parts.map((part) =>
-        part._tag === "Subagent" && part.id === change.id ? { ...part, ...change, _tag: "Subagent" } : part,
-      );
+      return parts.map((part) => {
+        if (part._tag === "Subagent" && part.id === change.id)
+          return { ...part, ...change, _tag: "Subagent" };
+        return isToolUnfinished(part) && part.startedBy === change.id ? endTool(part, "stopped") : part;
+      });
     case "ImageStarted":
       return [...parts, { _tag: "Image", id: change.id, state: { _tag: "Generating" } }];
     case "ImageFinished":
