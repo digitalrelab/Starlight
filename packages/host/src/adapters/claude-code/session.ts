@@ -256,6 +256,7 @@ export const openSession = async (
   let id = resume;
   let model: string | undefined;
   let effort: EffortLevel | null | undefined;
+  let contextLimit: number | undefined;
   let steerable = false;
   let held: Array<AgentMessage> | undefined;
   const unread = new Map<UUID, AgentMessage>();
@@ -284,7 +285,9 @@ export const openSession = async (
     if (choice.model !== model) {
       await query.setModel(choice.model);
       model = choice.model;
+      contextLimit = undefined;
     }
+    contextLimit ??= (await answerTo(query.getContextUsage({ detail: "summary" })))?.maxTokens;
     const level = choice.effort !== null && isEffort(choice.effort) ? choice.effort : null;
     if (level !== effort) {
       await query.applyFlagSettings({ effortLevel: level });
@@ -343,6 +346,9 @@ export const openSession = async (
     usage: () => query.usage_EXPERIMENTAL_MAY_CHANGE_DO_NOT_RELY_ON_THIS_API_YET({ skipBehaviors: true }),
     get id() {
       return id;
+    },
+    get contextLimit() {
+      return contextLimit;
     },
     async *turn(
       turnId: string,
