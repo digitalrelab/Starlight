@@ -648,7 +648,12 @@ export class Chats extends Context.Service<
         );
 
       const setContext = (id: ChatId, context: ContextSize | null) =>
-        Effect.andThen(store.saveContext(id, context), publish(id, { _tag: "ContextChanged", context }));
+        store
+          .saveContext(id, context)
+          .pipe(
+            Effect.andThen(publish(id, { _tag: "ContextChanged", context })),
+            Effect.ignoreCause({ log: true }),
+          );
 
       const respond = (
         { chat, session }: PreparedChat,
@@ -712,18 +717,16 @@ export class Chats extends Context.Service<
             Stream.runForEach((events) =>
               Effect.gen(function* () {
                 const changes: Array<DraftChange> = [];
+                let context: ContextSize | null | undefined;
                 for (const event of events) {
                   if (event._tag === "SessionOpened") {
                     yield* store.saveSession(id, event.session);
                     if (drafts.get(id)?.parts.some(isStartingFresh)) {
                       yield* changeDraft(id, [{ _tag: "FreshContext", status: "done" }]);
-                      yield* setContext(id, null);
+                      context = null;
                     }
                   } else if (event._tag === "ContextMeasured") {
-                    yield* setContext(id, {
-                      tokens: event.tokens,
-                      measuredAt: yield* Clock.currentTimeMillis,
-                    });
+                    context = { tokens: event.tokens, measuredAt: yield* Clock.currentTimeMillis };
                   } else if (event._tag === "ImageGenerated") {
                     yield* changeDraft(id, changes.splice(0));
                     yield* keepImage(id, event.id, event.content);
@@ -731,12 +734,13 @@ export class Chats extends Context.Service<
                     yield* changeDraft(id, changes.splice(0));
                     yield* receive(id, event.id);
                   } else {
-                    if (event._tag === "Compaction" && event.status === "done") yield* setContext(id, null);
+                    if (event._tag === "Compaction" && event.status === "done") context = null;
                     const change = yield* changeOf(event, toolkit, titleOf, keepEdits);
                     if (change) appendChange(changes, change);
                   }
                 }
                 yield* changeDraft(id, changes);
+                if (context !== undefined) yield* setContext(id, context);
               }),
             ),
           );
@@ -772,6 +776,15 @@ export class Chats extends Context.Service<
           ),
         );
       };
+
+      const whileIdle = <A, E, R>(id: ChatId, act: (stored: StoredChat) => Effect.Effect<A, E, R>) =>
+        exclusively(
+          id,
+          Effect.gen(function* () {
+            if (drafts.has(id)) return yield* new ChatBusy({ chatId: id });
+            return yield* act(yield* find(id));
+          }),
+        );
 
       const findFor = Effect.fnUntraced(function* (id: ChatId, { provider }: ModelChoice) {
         const stored = yield* find(id);
@@ -1269,11 +1282,9 @@ export class Chats extends Context.Service<
           ),
         ),
         retrySetup: Effect.fn("Chats.retrySetup")((id) =>
-          exclusively(
+          whileIdle(
             id,
-            Effect.gen(function* () {
-              if (drafts.has(id)) return yield* new ChatBusy({ chatId: id });
-              const stored = yield* find(id);
+            Effect.fnUntraced(function* (stored) {
               if (stored.pendingBase === null) return;
               const choice = yield* savedChoice(stored.chat);
               yield* startTurn(
@@ -1293,11 +1304,9 @@ export class Chats extends Context.Service<
           ),
         ),
         continueReply: Effect.fn("Chats.continueReply")((id) =>
-          exclusively(
+          whileIdle(
             id,
-            Effect.gen(function* () {
-              if (drafts.has(id)) return yield* new ChatBusy({ chatId: id });
-              const stored = yield* find(id);
+            Effect.fnUntraced(function* (stored) {
               const messages = yield* store.messages(id);
               if (!findInterrupted(messages)) return;
               yield* continueWith(
@@ -1318,11 +1327,9 @@ export class Chats extends Context.Service<
           ),
         ),
         continueFresh: Effect.fn("Chats.continueFresh")((id) =>
-          exclusively(
+          whileIdle(
             id,
-            Effect.gen(function* () {
-              if (drafts.has(id)) return yield* new ChatBusy({ chatId: id });
-              const stored = yield* find(id);
+            Effect.fnUntraced(function* (stored) {
               const messages = yield* store.messages(id);
               if (!findContextFull(messages)) return;
               yield* continueWith(
@@ -1337,11 +1344,9 @@ export class Chats extends Context.Service<
           ),
         ),
         compact: Effect.fn("Chats.compact")((id) =>
-          exclusively(
+          whileIdle(
             id,
-            Effect.gen(function* () {
-              if (drafts.has(id)) return yield* new ChatBusy({ chatId: id });
-              const stored = yield* find(id);
+            Effect.fnUntraced(function* (stored) {
               const choice = yield* savedChoice(stored.chat);
               const { compact } = yield* driverFor(choice);
               if (!compact || Option.isNone(stored.session) || stored.context === null) return;

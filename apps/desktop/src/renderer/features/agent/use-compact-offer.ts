@@ -3,9 +3,10 @@ import { createStore, useStore } from "@starlight/store";
 import { windowFocus } from "@starlight/ui";
 import { useEffect, useState } from "react";
 import { defineFamily } from "#renderer/lib/define-family.ts";
+import { HOUR_MS } from "#renderer/lib/format.ts";
 
 const MIN_TOKENS = 200_000;
-const LONG_BREAK_MS = 60 * 60 * 1000;
+const LONG_BREAK_MS = HOUR_MS;
 
 const lastDismissal = defineFamily(() => createStore(0));
 

@@ -1,8 +1,8 @@
 import type { AgentProcess, Approval } from "@starlight/client";
 import { useState } from "react";
 import { ApprovalCard } from "./approvals/approval-card.tsx";
-import { ComposerTray } from "./composer-tray.tsx";
 import { CompactButton } from "./compact-button.tsx";
+import { ComposerTray } from "./composer-tray.tsx";
 import { ContinueFreshButton } from "./continue-fresh-button.tsx";
 import { isLive, newestTasks } from "./processes/chat-processes.ts";
 import { TaskList } from "./processes/task-list.tsx";
