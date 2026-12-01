@@ -1,5 +1,4 @@
-import { type Entry, type EntryRef, entryKey } from "@starlight/client";
-import { useRouterState } from "@tanstack/react-router";
+import type { Entry, EntryRef } from "@starlight/client";
 import { useEffect } from "react";
 import { type Contents, type TrailOf, useLoadMore } from "#renderer/features/files/contents.ts";
 import { useOpenedFile } from "#renderer/features/navigation/use-opened.ts";
@@ -40,8 +39,7 @@ const OpenedFileViewer = ({ backTo, file, listing }: OpenedFileViewerProps) => {
   const contents = listing?.contents ?? UNLISTED;
   const { entries, media, trailOf, hasMore } = contents;
   const { viewed, files, index, showFile, close } = useViewedFile(file, listing);
-  const composing = useRouterState({ select: ({ location }) => location.state.composing });
-  const view = useEntryView(viewed, composing === entryKey(file));
+  const view = useEntryView(viewed);
 
   const prefetch = usePrefetch(listing?.projectId, trailOf);
   const previous = files[index - 1];

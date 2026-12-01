@@ -60,9 +60,13 @@ export const useCreations = (shown: boolean): ReadonlyArray<Creation> => {
           icon: blueprint.icon,
           detail: folder && folderNameOf(project, folder),
           create: (name) =>
-            void navigate(directoryLink(project.id, directory)).then(() =>
-              newEntry({ projectId: project.id, directory, blueprint, typed: name }),
-            ),
+            void newEntry({
+              projectId: project.id,
+              directory,
+              blueprint,
+              typed: name,
+              showFolder: () => navigate(directoryLink(project.id, directory)),
+            }),
         }))
       : [];
 
