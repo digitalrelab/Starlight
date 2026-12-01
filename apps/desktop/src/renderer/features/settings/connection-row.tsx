@@ -42,7 +42,7 @@ export const ConnectionRow = ({ icon, tile, name, version, description, action }
           {version ? <span className="text-sm text-subtlest tabular-nums">v{version}</span> : null}
         </div>
         {description ? (
-          <Item.Description className="flex min-h-5 items-center gap-2">{description}</Item.Description>
+          <Item.Description className="flex min-h-lh items-center gap-2">{description}</Item.Description>
         ) : null}
       </Item.Content>
     </Item.Main>
