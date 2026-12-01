@@ -1,7 +1,10 @@
 name: Setup
-description: Install Bun and workspace dependencies with a cached Bun store.
+description: Install Bun and one app's dependencies with a cached Bun store.
 
 inputs:
+  app:
+    description: The app to install dependencies for.
+    required: true
   install-args:
     description: Extra arguments for bun install.
     default: ""
@@ -14,8 +17,8 @@ runs:
     - uses: actions/cache@v6
       with:
         path: ~/.bun/install/cache
-        key: bun-${{ runner.os }}-${{ hashFiles('bun.lock') }}
-        restore-keys: bun-${{ runner.os }}-
+        key: bun-${{ runner.os }}-${{ inputs.app }}-${{ hashFiles('bun.lock') }}
+        restore-keys: bun-${{ runner.os }}-${{ inputs.app }}-
 
     - shell: bash
-      run: bun install --frozen-lockfile ${{ inputs.install-args }}
+      run: bun install --frozen-lockfile --filter ./ --filter @starlight/${{ inputs.app }} ${{ inputs.install-args }}

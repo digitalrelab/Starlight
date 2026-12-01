@@ -1,0 +1,36 @@
+name: Release guard
+
+on:
+  pull_request:
+    types: [opened, edited, reopened, synchronize]
+
+concurrency:
+  group: release-guard-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+permissions:
+  pull-requests: read
+
+jobs:
+  release-guard:
+    runs-on: ubuntu-latest
+    steps:
+      - shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PULL: repos/${{ github.repository }}/pulls/${{ github.event.pull_request.number }}
+          TITLE: ${{ github.event.pull_request.title }}
+        run: |
+          outside=$(gh api --paginate --slurp "$PULL/files" | jq -r 'add[] | .filename, (.previous_filename // empty) | select(startswith("apps/site/") | not)')
+          messages=$(gh api --paginate --slurp "$PULL/commits" | jq 'add | map(.commit.message | split("\n"))')
+          subjects=$(jq -r --arg title "$TITLE" '$title, (select(length == 1) | .[0][0])' <<< "$messages")
+          bodies=$(jq -r '.[][1:][]' <<< "$messages")
+
+          [ -n "$outside" ] || exit 0
+          grep -qiE '^[a-z]+\(site\)!?:' <<< "$subjects" || exit 0
+
+          if grep -iE '^((feat|feature|fix|perf|revert)(\([^)]*\))?:|[a-z]+(\([^)]*\))?!:|BREAKING[ -]CHANGE:|Release-As:)' <<< "$subjects"$'\n'"$bodies"; then
+            echo "::error::This would trigger an app release. Move these changes to a separate, non-breaking build, ci, chore or refactor PR:"
+            printf '%s\n' "$outside"
+            exit 1
+          fi

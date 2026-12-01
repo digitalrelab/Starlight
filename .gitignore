@@ -6,4 +6,5 @@ release
 .DS_Store
 target
 .tanstack
+.astro
 .data

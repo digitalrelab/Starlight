@@ -224,8 +224,13 @@ export default defineConfig({
         rules: restrict(rendererBoundary, higherLayers(...entryPoints, "features/")),
       },
       {
+        files: ["apps/site/src/**"],
+        rules: forbid("@starlight/*", "!@starlight/ui", ...nonUi),
+      },
+      {
         files: [
           "apps/desktop/src/renderer/**",
+          "apps/site/src/**",
           "packages/ui/**",
           "packages/editor/**",
           "packages/markdown/**",

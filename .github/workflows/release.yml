@@ -64,6 +64,7 @@ jobs:
 
       - uses: ./.github/actions/setup
         with:
+          app: desktop
           install-args: --cpu="*"
         env:
           HUGEICONS_LICENSE_KEY: ${{ secrets.HUGEICONS_LICENSE_KEY }}
