@@ -2,6 +2,7 @@ import { spawn } from "node:child_process";
 import { createInterface } from "node:readline";
 import { setTimeout } from "node:timers/promises";
 import { makeEnsureStopped } from "#adapters/agent.ts";
+import type { Environment } from "#adapters/command.ts";
 import { makeStop } from "#adapters/stop-process.ts";
 import { parseVersion } from "#adapters/version.ts";
 import {
@@ -34,8 +35,11 @@ const subscribe =
     };
   };
 
-export const startAppServer = (executable: string) => {
-  const child = spawn(executable, ["app-server"], { stdio: ["pipe", "pipe", "ignore"] });
+export const startAppServer = (executable: string, env: Environment) => {
+  const child = spawn(executable, ["app-server"], {
+    env: { ...process.env, ...env },
+    stdio: ["pipe", "pipe", "ignore"],
+  });
   const confirmStopped = makeEnsureStopped("Codex", makeStop(child));
   const pending = new Map<number | string, PromiseWithResolvers<unknown>>();
   const listeners = new Set<(notification: Notification) => void>();

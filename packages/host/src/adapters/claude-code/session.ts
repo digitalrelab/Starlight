@@ -25,6 +25,7 @@ import {
 } from "@starlight/core";
 import { Effect, Option } from "effect";
 import { isCoding } from "#adapters/agent.ts";
+import { agentEnv } from "#adapters/shell.ts";
 import { makeStop } from "#adapters/stop-process.ts";
 import { actionOf, SEARCH_TOOLS, START_SUBAGENT, WORKSPACE_TOOLS } from "./actions.ts";
 import { openCommandPolicy } from "./command-policy.ts";
@@ -130,6 +131,7 @@ export const openSession = async (
   const pendingEdits = makePendingEdits();
   const tools = makeToolServer();
 
+  const login = Option.isSome(initial) ? await Effect.runPromise(agentEnv) : {};
   const commandPolicy = Option.isSome(initial) ? await openCommandPolicy(initial.value) : undefined;
   const commandInstructions = commandPolicy?.instructions ?? [];
 
@@ -189,7 +191,7 @@ export const openSession = async (
       spawnClaudeCodeProcess: ({ command, args, cwd, env, signal }) => {
         const spawned = spawn(command, args, {
           cwd,
-          env: { ...env, ...NO_BACKGROUND_TASKS, ...SUBAGENT_LIMITS },
+          env: { ...env, ...login, ...NO_BACKGROUND_TASKS, ...SUBAGENT_LIMITS },
           signal,
           stdio: ["pipe", "pipe", "ignore"],
         });
