@@ -1,7 +1,6 @@
 import { FolderGit2Icon } from "@hugeicons-pro/core-stroke-rounded";
 import { type Chat, copyIdOf, type ProjectRepository, type Repository } from "@starlight/client";
 import { cn, Icon, rowStyle } from "@starlight/ui";
-import { ReviewButton } from "#renderer/features/repositories/review-button.tsx";
 import { useRepository } from "#renderer/features/repositories/use-repository.ts";
 import { PLACES } from "#renderer/features/worktrees/places.ts";
 import { ShowCopyButton } from "#renderer/features/worktrees/show-copy-controls.tsx";
@@ -12,7 +11,7 @@ import { useChatHead } from "./use-chat-head.ts";
 const problemOf = ({ status }: Repository) => {
   switch (status._tag) {
     case "Blocked":
-      return "Needs your OK";
+      return "Can’t show changes";
     case "Failed":
       return status.message;
     default:
@@ -49,10 +48,6 @@ export const ChatRepository = ({ chat, workingProjectId, repository }: Props) =>
             </span>
           ) : null}
         </div>
-        <ReviewButton
-          repository={repository}
-          settings={found?.status._tag === "Blocked" ? found.status.settings : null}
-        />
         {copyId === null ? null : <ShowCopyButton copyId={copyId} />}
       </div>
       {head ? <ChatBranches chat={chat} head={head} /> : null}

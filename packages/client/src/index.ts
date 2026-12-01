@@ -78,6 +78,7 @@ export type {
   PullRequestMerged,
   Repository,
   RepositoryChange,
+  RepositorySettings,
   RepositoryHead,
   SearchQuery,
   StepTitle,

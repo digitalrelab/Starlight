@@ -12,6 +12,7 @@ import {
   type Repository,
   type RepositoryHead,
   type RepositoryId,
+  type RepositorySettings,
   type RepositoryStatus,
   type SourceId,
   type SourceUnavailable,
@@ -64,7 +65,6 @@ type CheckoutStatus =
 
 interface CheckoutState {
   readonly head: RepositoryHead | null;
-  readonly hasAllowedSettings: boolean;
   readonly status: CheckoutStatus;
 }
 
@@ -129,6 +129,7 @@ export class Repositories extends Context.Service<
     readonly list: (
       projectId: ProjectId,
     ) => Effect.Effect<ReadonlyArray<ReadableRepository>, ProjectNotFound>;
+    readonly listSettings: Effect.Effect<ReadonlyArray<RepositorySettings>>;
     readonly allowSettings: (
       id: RepositoryId,
       settings: ReadonlyArray<GitSetting>,
@@ -178,7 +179,6 @@ export class Repositories extends Context.Service<
             Effect.flatMap(store.allowed(repository.id), (allowed) =>
               Effect.all({
                 head: repositories.head(repository),
-                hasAllowedSettings: Effect.succeed(allowed.length > 0),
                 status: check(allowed),
               }),
             );
@@ -187,8 +187,7 @@ export class Repositories extends Context.Service<
             repositories.changes(repository, allowed, scope, CHANGE_LIMIT).pipe(
               Effect.map((found): CheckoutStatus => ({ _tag: "Checked", ...found })),
               Effect.catchTags({
-                SettingsBlocked: ({ settings }) =>
-                  Effect.succeed<CheckoutStatus>({ _tag: "Blocked", settings }),
+                SettingsBlocked: () => Effect.succeed<CheckoutStatus>({ _tag: "Blocked" }),
                 RepositoryFailed: ({ message }) =>
                   Effect.succeed<CheckoutStatus>({ _tag: "Failed", message }),
               }),
@@ -461,6 +460,11 @@ export class Repositories extends Context.Service<
             (a, b) => a.folder.source === b.folder.source && a.folder.id === b.folder.id,
           ).sort((a, b) => compareNames(a.name, b.name));
         }),
+        listSettings: Effect.gen(function* () {
+          const allowed = yield* store.list;
+          const listed = yield* Effect.forEach(drivers.values(), (driver) => driver.listSettings(allowed));
+          return listed.flat().sort((a, b) => compareNames(a.name, b.name));
+        }).pipe(Effect.withSpan("Repositories.listSettings")),
         allowSettings: Effect.fn("Repositories.allowSettings")(function* (id, settings) {
           yield* store.allow(id, settings);
           yield* recordDecision("AllowGitSettings", id, JSON.stringify({ repositoryId: id, settings }));

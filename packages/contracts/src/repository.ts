@@ -25,8 +25,17 @@ export type RepositoryChange = typeof RepositoryChange.Type;
 export const GitSetting = Schema.Struct({ key: Schema.String, value: Schema.String });
 export type GitSetting = typeof GitSetting.Type;
 
+export const RepositorySettings = Schema.Struct({
+  repositoryId: RepositoryId,
+  name: Schema.String,
+  folder: Schema.String,
+  settings: Schema.Array(GitSetting),
+  allowed: Schema.Boolean,
+});
+export type RepositorySettings = typeof RepositorySettings.Type;
+
 export const RepositoryStatus = Schema.Union([
-  Schema.TaggedStruct("Blocked", { settings: Schema.Array(GitSetting) }),
+  Schema.TaggedStruct("Blocked", {}),
   Schema.TaggedStruct("Checking", {}),
   Schema.TaggedStruct("Checked", { total: Schema.Number, changes: Schema.Array(RepositoryChange) }),
   Schema.TaggedStruct("Failed", { message: Schema.String }),
@@ -45,7 +54,6 @@ export const Repository = Schema.Struct({
   name: Schema.String,
   head: Schema.NullOr(RepositoryHead),
   limitedTo: Schema.NullOr(Schema.String),
-  hasAllowedSettings: Schema.Boolean,
   status: RepositoryStatus,
 });
 export type Repository = typeof Repository.Type;

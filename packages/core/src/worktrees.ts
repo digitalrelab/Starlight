@@ -2,7 +2,6 @@ import {
   BRANCH_PREFIX,
   type EntryRef,
   isRemoteBase,
-  mountNameOf,
   type ProjectId,
   type ProjectNotFound,
   type RepositoryId,
@@ -26,7 +25,7 @@ import { Repositories } from "./repositories.ts";
 const ID_LENGTH = 8;
 const SLUG_LENGTH = 40;
 const SETTINGS_BLOCKED =
-  "Git needs your OK to use this repository’s settings. Review them in the bottom bar in Files, then try again.";
+  "Can’t make a separate copy because of this repository’s Git settings. Start a new chat with Project files.";
 
 const branchFor = (name: string) => {
   const words = name
@@ -123,7 +122,7 @@ export class Worktrees extends Context.Service<
         options: Effect.fn("Worktrees.options")(function* (projectId) {
           const opened = yield* openProject(projectId);
           if (Option.isNone(opened)) return { _tag: "Unavailable" } as const;
-          const { project, mount, driver, repository, allowed } = opened.value;
+          const { driver, repository, allowed } = opened.value;
           return yield* Effect.gen(function* () {
             const [found, { total }] = yield* Effect.all(
               [driver.bases(repository, allowed), driver.changes(repository, allowed, repository.root, 0)],
@@ -133,12 +132,7 @@ export class Worktrees extends Context.Service<
             return { _tag: "Ready", ...found.value, uncommitted: total } as const;
           }).pipe(
             Effect.catchTags({
-              SettingsBlocked: (blocked) =>
-                Effect.succeed({
-                  _tag: "Blocked",
-                  repository: { id: repository.id, name: mountNameOf(project, mount) },
-                  settings: blocked.settings,
-                } as const),
+              SettingsBlocked: () => Effect.succeed({ _tag: "Blocked" } as const),
               RepositoryFailed: ({ message }) => Effect.succeed({ _tag: "Failed", message } as const),
             }),
           );

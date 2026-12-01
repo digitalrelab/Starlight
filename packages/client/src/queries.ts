@@ -90,7 +90,13 @@ const filtersKey = (projectId: string) => ["filters", projectId] as const;
 
 const repositoriesKey = ["repositories"] as const;
 const worktreeOptionsKey = ["worktreeOptions"] as const;
+const gitSettingsKey = ["gitSettings"] as const;
 const pullRequestsKey = ["pullRequests"] as const;
+
+const refreshGitSettings = (queryClient: QueryClient) =>
+  Promise.all(
+    [gitSettingsKey, worktreeOptionsKey].map((queryKey) => queryClient.invalidateQueries({ queryKey })),
+  );
 
 const CHECKING_INTERVAL_MS = 30_000;
 
@@ -345,6 +351,14 @@ const createQueries = (client: StarlightClient) => ({
       queryKey: ["git"],
       queryFn: () => client.git.status(),
       refetchOnWindowFocus: true,
+    }),
+
+  gitSettings: () =>
+    queryOptions({
+      queryKey: gitSettingsKey,
+      queryFn: () => client.repositories.settings(),
+      staleTime: 0,
+      refetchOnWindowFocus: "always",
     }),
 
   cli: (cli: CliId) =>
@@ -662,13 +676,13 @@ const createMutations = (
         readonly repositoryId: RepositoryId;
         readonly settings: ReadonlyArray<GitSetting>;
       }) => client.repositories.allowSettings(repositoryId, settings),
-      onSuccess: () => queryClient.invalidateQueries({ queryKey: worktreeOptionsKey }),
+      onSuccess: () => refreshGitSettings(queryClient),
     }),
 
   revokeGitSettings: () =>
     mutationOptions({
       mutationFn: (repositoryId: RepositoryId) => client.repositories.revokeSettings(repositoryId),
-      onSuccess: () => queryClient.invalidateQueries({ queryKey: worktreeOptionsKey }),
+      onSuccess: () => refreshGitSettings(queryClient),
     }),
 
   installGit: () => mutationOptions({ mutationKey: ["installGit"], mutationFn: () => client.git.install() }),

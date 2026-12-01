@@ -2,7 +2,14 @@ import { constants } from "node:fs";
 import { lstat, mkdir, open, realpath, rmdir, stat } from "node:fs/promises";
 import { homedir } from "node:os";
 import { basename, dirname, join, resolve } from "node:path";
-import { baseName, EntryId, type GitSetting, type RepositoryHead, RepositoryId } from "@starlight/contracts";
+import {
+  baseName,
+  EntryId,
+  type GitSetting,
+  type RepositoryHead,
+  RepositoryId,
+  type RepositorySettings,
+} from "@starlight/contracts";
 import {
   type LocatedRepository,
   type RepositoryDriver,
@@ -23,11 +30,19 @@ import { findExecutable } from "./executable.ts";
 import { GIT_LIMITS } from "./limits.ts";
 import { LIST_REFS, localRef, parseRefs, trunksIn } from "./refs.ts";
 import type { RunGit } from "./run-git.ts";
-import { LIST_SETTINGS, unsafeSettings } from "./settings.ts";
+import {
+  isFilter,
+  isSafe,
+  LIST_SETTINGS,
+  mergeSettings,
+  unsafeSettings,
+  withoutSettings,
+} from "./settings.ts";
 
 const POINTER_LIMIT = 4096;
 const HEAD_LOG_LIMIT = 256 * 1024;
 const SHORT_COMMIT = 7;
+const SETTINGS_CONCURRENCY = 8;
 const EXECUTABLE_TTL = "1 minute";
 const FETCH_LIMITS = {
   ...GIT_LIMITS,
@@ -36,6 +51,7 @@ const FETCH_LIMITS = {
 };
 const WORKTREE_LIMITS = { ...GIT_LIMITS, timeout: 600_000 };
 
+const REPOSITORY_ID = /^\d+:\d+:([^]+)$/;
 const GIT_DIR = /^gitdir: (.+)$/;
 const BRANCH = /^ref: refs\/heads\/(.+)$/;
 const COMMIT = /^[0-9a-f]{40,64}$/;
@@ -129,6 +145,16 @@ const inspect = async (root: string): Promise<LocatedRepository | undefined> => 
   };
 };
 
+const describeSettings = (
+  repositoryId: RepositoryId,
+  settings: ReadonlyArray<GitSetting>,
+  allowed: boolean,
+): RepositorySettings => {
+  const commonDir = REPOSITORY_ID.exec(repositoryId)?.[1] ?? repositoryId;
+  const folder = basename(commonDir) === ".git" ? dirname(commonDir) : commonDir;
+  return { repositoryId, name: basename(folder), folder, settings, allowed };
+};
+
 const locate = async (directory: string, home: string | undefined, accepts: (root: EntryId) => boolean) => {
   for (let root = directory; ; root = dirname(root)) {
     if ((root !== home || root === directory) && accepts(EntryId.make(root))) {
@@ -163,10 +189,9 @@ export const makeGitRepositories = Effect.fnUntraced(function* (
   const git = yield* Effect.cachedWithTTL(findExecutable, EXECUTABLE_TTL);
   const home = yield* Effect.promise(() => orUndefined(realpath(homedir())));
 
-  const prepare = Effect.fnUntraced(function* (
-    { id, root, gitDir }: LocatedRepository,
-    allowed: ReadonlyArray<GitSetting>,
-  ) {
+  const blocked = new Map<EntryId, LocatedRepository>();
+
+  const inspectSettings = Effect.fnUntraced(function* ({ id, root, gitDir }: LocatedRepository) {
     const executable = yield* git;
     if (Option.isNone(executable))
       return yield* new RepositoryFailed({
@@ -185,10 +210,19 @@ export const makeGitRepositories = Effect.fnUntraced(function* (
           ({ message }) => new RepositoryFailed({ message: message || "Git couldn’t read this repository." }),
         ),
       );
-    const settings = unsafeSettings(yield* invoke(LIST_SETTINGS)).filter(
-      ({ key, value }) => !allowed.some((setting) => setting.key === key && setting.value === value),
-    );
-    if (settings.length > 0) return yield* new SettingsBlocked({ settings });
+    return { invoke, unsafe: unsafeSettings(yield* invoke(LIST_SETTINGS)) };
+  });
+
+  const prepare = Effect.fnUntraced(function* (
+    repository: LocatedRepository,
+    allowed: ReadonlyArray<GitSetting>,
+    matters: (setting: GitSetting) => boolean = () => true,
+  ) {
+    const { invoke, unsafe } = yield* inspectSettings(repository);
+    if (withoutSettings(unsafe, allowed).some(matters)) {
+      blocked.set(repository.gitDir, repository);
+      return yield* new SettingsBlocked();
+    }
     return invoke;
   });
 
@@ -199,13 +233,24 @@ export const makeGitRepositories = Effect.fnUntraced(function* (
     limits?: OutputLimits,
   ) => Effect.flatMap(prepare(repository, allowed), (git) => git(args, limits));
 
+  const runWithoutFiles = (
+    repository: LocatedRepository,
+    allowed: ReadonlyArray<GitSetting>,
+    args: ReadonlyArray<string>,
+    limits?: OutputLimits,
+  ) =>
+    Effect.flatMap(
+      prepare(repository, allowed, (setting) => !isFilter(setting)),
+      (git) => git(args, limits),
+    );
+
   const commitsAt = (
     repository: LocatedRepository,
     allowed: ReadonlyArray<GitSetting>,
     refs: ReadonlyArray<string>,
   ) =>
     Effect.map(
-      run(repository, allowed, [...COMMITS, ...refs]),
+      runWithoutFiles(repository, allowed, [...COMMITS, ...refs]),
       (output) =>
         new Map(
           output.split("\n").flatMap((line) => {
@@ -224,7 +269,7 @@ export const makeGitRepositories = Effect.fnUntraced(function* (
     patterns: ReadonlyArray<string>,
   ) =>
     Effect.map(
-      run(repository, allowed, ["for-each-ref", "--count=1", "--format=%(refname)", ...patterns]),
+      runWithoutFiles(repository, allowed, ["for-each-ref", "--count=1", "--format=%(refname)", ...patterns]),
       (output) => output !== "",
     );
 
@@ -235,12 +280,37 @@ export const makeGitRepositories = Effect.fnUntraced(function* (
   ) =>
     commitAt(repository, allowed, localRef(branch)).pipe(
       Effect.flatMap((tip) =>
-        tip === start ? run(repository, allowed, ["branch", "-D", "--", branch]) : Effect.void,
+        tip === start ? runWithoutFiles(repository, allowed, ["branch", "-D", "--", branch]) : Effect.void,
       ),
       Effect.ignore,
     );
 
   return {
+    listSettings: Effect.fnUntraced(function* (allowed) {
+      const found = yield* Effect.forEach(
+        blocked.values(),
+        (repository) =>
+          inspectSettings(repository).pipe(
+            Effect.map(({ unsafe }) => withoutSettings(unsafe, allowed.get(repository.id) ?? [])),
+            Effect.orElseSucceed((): ReadonlyArray<GitSetting> => []),
+            Effect.map((settings) => ({ id: repository.id, settings })),
+          ),
+        { concurrency: SETTINGS_CONCURRENCY },
+      );
+      const waiting = Map.groupBy(found, ({ id }) => id);
+      return [
+        ...Array.from(waiting, ([id, each]) =>
+          describeSettings(id, mergeSettings(each.flatMap(({ settings }) => settings)), false),
+        ),
+        ...Array.from(allowed, ([id, settings]) =>
+          describeSettings(
+            id,
+            settings.filter((setting) => !isSafe(setting)),
+            true,
+          ),
+        ),
+      ].filter(({ settings }) => settings.length > 0);
+    }),
     find: (directory, accepts) =>
       Effect.map(
         Effect.promise(() => locate(directory, home, accepts)),
@@ -249,7 +319,7 @@ export const makeGitRepositories = Effect.fnUntraced(function* (
     head: (repository) => Effect.promise(() => headOf(repository).catch(() => null)),
     recentBranches: (repository) => Effect.promise(() => recentBranchesOf(repository).catch(() => [])),
     remoteUrl: (repository, allowed) =>
-      Effect.map(run(repository, allowed, ORIGIN_URL), (output) => output.trim()),
+      Effect.map(runWithoutFiles(repository, allowed, ORIGIN_URL), (output) => output.trim()),
     branchTips: (repository, allowed, branches) =>
       Effect.map(
         commitsAt(repository, allowed, branches.map(localRef)),
@@ -279,7 +349,7 @@ export const makeGitRepositories = Effect.fnUntraced(function* (
       Effect.flatMap(prepare(repository, allowed), (git) => compareFile(git, repository, file, from)),
     log: (repository, allowed, path, limit) =>
       Effect.map(
-        run(repository, allowed, [...LOG, `--max-count=${limit}`, ...inPath(repository, path)]),
+        runWithoutFiles(repository, allowed, [...LOG, `--max-count=${limit}`, ...inPath(repository, path)]),
         (output) =>
           output
             .split("\n")
@@ -290,7 +360,7 @@ export const makeGitRepositories = Effect.fnUntraced(function* (
             }),
       ),
     bases: Effect.fnUntraced(function* (repository, allowed) {
-      const refs = parseRefs(yield* run(repository, allowed, BASES));
+      const refs = parseRefs(yield* runWithoutFiles(repository, allowed, BASES));
       const bases = refs.flatMap(({ name, target }) => (target === "" ? [name] : []));
       const head = yield* Effect.promise(() => headOf(repository).catch(() => null));
       const recommended = [
@@ -304,7 +374,7 @@ export const makeGitRepositories = Effect.fnUntraced(function* (
       const [, remote, branch] = REMOTE_BRANCH.exec(base) ?? [];
       if (remote === undefined || branch === undefined) return Effect.void;
       const fetch = [...FETCH, "--", remote, `+refs/heads/${branch}:${base}`];
-      return run(repository, allowed, fetch, FETCH_LIMITS).pipe(
+      return runWithoutFiles(repository, allowed, fetch, FETCH_LIMITS).pipe(
         Effect.catchTag("RepositoryFailed", ({ message }) =>
           Effect.andThen(
             Effect.logWarning(`Fetching ${base} failed: ${message}`),
@@ -343,14 +413,17 @@ export const makeGitRepositories = Effect.fnUntraced(function* (
       return { folder: EntryId.make(folder), start };
     }),
     renameUnpublishedBranch: Effect.fnUntraced(function* (worktree, allowed, branch, names) {
-      const checkedOut = yield* run(worktree, allowed, [...CHECKED_OUT, localRef(branch)]);
+      const checkedOut = yield* runWithoutFiles(worktree, allowed, [...CHECKED_OUT, localRef(branch)]);
       if (checkedOut.trim() !== "*") return Option.none();
-      const upstream = yield* run(worktree, allowed, [...READ_SETTING, `branch.${branch}.remote`]);
+      const upstream = yield* runWithoutFiles(worktree, allowed, [
+        ...READ_SETTING,
+        `branch.${branch}.remote`,
+      ]);
       const published = upstream.trim() !== "" || (yield* hasRefs(worktree, allowed, [remoteCopies(branch)]));
       if (published) return Option.none();
       for (const name of names) {
         if (yield* hasRefs(worktree, allowed, [localRef(name), remoteCopies(name)])) continue;
-        yield* run(worktree, allowed, ["branch", "--move", "--", branch, name]);
+        yield* runWithoutFiles(worktree, allowed, ["branch", "--move", "--", branch, name]);
         return Option.some(name);
       }
       return Option.none();
