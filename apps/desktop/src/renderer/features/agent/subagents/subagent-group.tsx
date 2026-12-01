@@ -10,7 +10,7 @@ import type { Subagent } from "./subagents.ts";
 
 const LOOK = { icon: ArrowMoveDownRightIcon };
 
-const CUT_SHORT = ["stopped", "interrupted"] as const;
+const NOTED_STATUSES = ["stopped", "interrupted", "continued"] as const;
 
 interface SummaryProps {
   readonly subagents: ReadonlyArray<Subagent>;
@@ -20,7 +20,6 @@ const Summary = ({ subagents }: SummaryProps) => {
   const countOf = useCountOf(subagents);
   const waiting = countOf("waiting");
   const working = countOf("running");
-  const total = formatCount(subagents.length, "subagent");
   if (waiting > 0) {
     return (
       <StepLine look={WAITING}>
@@ -28,6 +27,7 @@ const Summary = ({ subagents }: SummaryProps) => {
       </StepLine>
     );
   }
+  const total = formatCount(subagents.length, "subagent");
   return (
     <StepLine look={LOOK}>
       {working > 0 ? (
@@ -37,7 +37,7 @@ const Summary = ({ subagents }: SummaryProps) => {
           <span>
             {countOf("failed") > 0 ? `${formatNumber(countOf("done"))} of ${total} finished` : total}
           </span>
-          {CUT_SHORT.filter((status) => countOf(status) > 0).map((status) => (
+          {NOTED_STATUSES.filter((status) => countOf(status) > 0).map((status) => (
             <span key={status} className="text-sm">
               {formatNumber(countOf(status))} {status}
             </span>
