@@ -27,7 +27,6 @@ import { isInChat } from "./is-in-chat.ts";
 import { ModelComposer } from "./model-composer.tsx";
 import { PageViewer } from "./pages/page-viewer.tsx";
 import { PendingApprovals } from "./pending-approvals.ts";
-import { useMarkRead } from "./read-state.ts";
 import { ChatSubagents } from "./subagents/chat-subagents.ts";
 import { SubagentsDot } from "./subagents/subagents-card.tsx";
 import { useShownSubagents } from "./subagents/use-shown-subagents.ts";
@@ -36,6 +35,7 @@ import { Transcript, type TranscriptHandle } from "./transcript.tsx";
 import { useChatPanel } from "./use-chat-panel.tsx";
 import { useCompactOffer } from "./use-compact-offer.ts";
 import { useDeleteFromHere } from "./use-delete-from-here.tsx";
+import { useMarkRead } from "./use-mark-read.ts";
 import { useMessageEdit } from "./use-message-edit.ts";
 
 interface Props {

@@ -164,7 +164,6 @@ const HandlersLive = HostRpcs.toLayer(
         messageExports.exportTo(chatId, messageId, projectId, directory),
       GetChatEdits: ({ chatId, messageId, file }) => chats.edits(chatId, messageId, file),
       MarkChatsRead: ({ chatIds }) => chats.markRead(chatIds),
-      MarkChatUnread: ({ chatId }) => chats.markUnread(chatId),
       WatchChats: () => chats.listChanges,
       WatchChat: ({ chatId }) => chats.watch(chatId),
     });
