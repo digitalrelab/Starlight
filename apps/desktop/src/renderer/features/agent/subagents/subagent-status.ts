@@ -1,13 +1,13 @@
 import { ArrowDown01Icon, StopCircleIcon, Tick02Icon } from "@hugeicons-pro/core-stroke-rounded";
 import { use } from "react";
+import type { Look } from "#renderer/features/agent/look-icon.tsx";
 import { PendingApprovals } from "#renderer/features/agent/pending-approvals.ts";
 import { FAILED_STEP, INTERRUPTED, WAITING, WORKING } from "#renderer/features/agent/status-looks.ts";
-import type { StepLook } from "#renderer/features/agent/step-line.tsx";
 import type { Subagent } from "./subagents.ts";
 
 export type SubagentStatus = Subagent["status"] | "waiting";
 
-interface StatusLook extends StepLook {
+interface StatusLook extends Look {
   readonly label: string;
 }
 

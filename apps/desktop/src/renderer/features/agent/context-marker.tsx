@@ -1,11 +1,12 @@
 import { cn } from "@starlight/ui";
 import type { ReactNode } from "react";
-import { StepLine, type StepLook, StepToggle } from "./step-line.tsx";
+import type { Look } from "./look-icon.tsx";
+import { StepLine, StepToggle } from "./step-line.tsx";
 import { well } from "./well.ts";
 
 interface Props {
   readonly id: string;
-  readonly look: StepLook;
+  readonly look: Look;
   readonly title: string;
   readonly detail?: string | undefined;
   readonly children: ReactNode;

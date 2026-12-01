@@ -44,14 +44,11 @@ const Row = ({ subagent, open, onOpenChange }: RowProps) => {
   const title = reveal(subagent.title);
   const live = status === "running" || status === "waiting";
   const detail = status === "waiting" ? look.label : <SubagentActivity steps={subagent.steps} />;
-  const description = live ? (
-    <span>
+  const description = (
+    <span className="line-clamp-6">
       {title}
-      {"\n"}
-      {detail}
+      {live ? <span className="block">{detail}</span> : null}
     </span>
-  ) : (
-    title
   );
 
   const close = useEffectEvent(() => onOpenChange(false));

@@ -1,6 +1,6 @@
 import type { RenderLink } from "@starlight/markdown";
 import { StepLine, StepToggle } from "#renderer/features/agent/step-line.tsx";
-import { formatDuration } from "#renderer/lib/format.ts";
+import { Duration } from "#renderer/features/agent/step-time.tsx";
 import { reveal } from "#renderer/lib/hidden-characters.ts";
 import { SubagentDetails } from "./subagent-details.tsx";
 import { STATUS_LOOKS, type SubagentStatus, useStatusOf } from "./subagent-status.ts";
@@ -27,9 +27,10 @@ const Item = ({ id, subagent, renderLink }: ItemProps) => {
           <span className="truncate">{reveal(title)}</span>
           <span className={labeled ? "shrink-0 text-sm" : "sr-only"}>{look.label}</span>
           {labeled || endedAt === undefined ? null : (
-            <span className="shrink-0 text-sm text-subtlest tabular-nums opacity-0 transition-opacity group-hover/toggle:opacity-100 group-focus-visible/toggle:opacity-100">
-              {formatDuration(endedAt - startedAt)}
-            </span>
+            <Duration
+              ms={endedAt - startedAt}
+              className="opacity-0 transition-opacity group-hover/toggle:opacity-100 group-focus-visible/toggle:opacity-100"
+            />
           )}
         </StepLine>
       }

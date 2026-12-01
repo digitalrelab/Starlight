@@ -1,8 +1,13 @@
 import { cn, Icon, type IconProps } from "@starlight/ui";
-import type { StepLook } from "./step-line.tsx";
+
+export interface Look {
+  readonly icon: IconProps["icon"];
+  readonly color?: string;
+  readonly spins?: boolean;
+}
 
 interface Props extends Omit<IconProps, "icon" | "color"> {
-  readonly look: StepLook;
+  readonly look: Look;
 }
 
 export const LookIcon = ({ look: { icon, color = "text-subtlest", spins }, className, ...props }: Props) => (

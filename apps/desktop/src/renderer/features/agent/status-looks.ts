@@ -1,10 +1,10 @@
 import { Alert02Icon, Cancel01Icon, HandIcon, PauseCircleIcon } from "@hugeicons-pro/core-stroke-rounded";
 import type { ActiveStatus } from "./chat-status.ts";
-import type { StepLook } from "./step-line.tsx";
+import type { Look } from "./look-icon.tsx";
 
 const RING = { cx: 12, cy: 12, r: 7.875, stroke: "currentColor", strokeWidth: 2.25 };
 
-const SPINNER: StepLook["icon"] = [
+const SPINNER: Look["icon"] = [
   ["circle", { ...RING, key: "track", opacity: 0.25 }],
   ["circle", { ...RING, key: "arc", pathLength: 4, strokeDasharray: "1 3" }],
 ];

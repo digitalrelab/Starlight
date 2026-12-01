@@ -4,14 +4,15 @@ import { cn } from "@starlight/ui";
 import { memo } from "react";
 import { LineCounts } from "#renderer/features/diffs/line-counts.tsx";
 import { revealLines } from "#renderer/lib/hidden-characters.ts";
+import type { Look } from "./look-icon.tsx";
 import { FAILED_STEP, WAITING } from "./status-looks.ts";
-import { StepLabel, StepLine, type StepLook, StepToggle } from "./step-line.tsx";
+import { StepLabel, StepLine, StepToggle } from "./step-line.tsx";
 import { StepTime } from "./step-time.tsx";
 import { kindOf } from "./step.ts";
 import { TENSES } from "./tenses.ts";
 import { well } from "./well.ts";
 
-const lookOf = (step: ToolPart, waiting: boolean): StepLook => {
+const lookOf = (step: ToolPart, waiting: boolean): Look => {
   if (waiting) return WAITING;
   return step.status === "failed" ? FAILED_STEP : kindOf(step);
 };

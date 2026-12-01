@@ -1,18 +1,12 @@
-import { cn, Collapsible, type IconProps } from "@starlight/ui";
+import { cn, Collapsible } from "@starlight/ui";
 import { createContext, type ReactNode, use } from "react";
-import { LookIcon } from "./look-icon.tsx";
+import { type Look, LookIcon } from "./look-icon.tsx";
 import { useTranscriptPanel } from "./use-transcript-panel.ts";
 
 const InToggle = createContext(false);
 
-export interface StepLook {
-  readonly icon: IconProps["icon"];
-  readonly color?: string;
-  readonly spins?: boolean;
-}
-
 interface LineProps {
-  readonly look?: StepLook;
+  readonly look?: Look;
   readonly emphasized?: boolean;
   readonly children: ReactNode;
 }
