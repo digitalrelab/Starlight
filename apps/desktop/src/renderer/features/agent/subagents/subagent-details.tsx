@@ -2,10 +2,10 @@ import { Markdown, type RenderLink } from "@starlight/markdown";
 import { renderCopyCodeButton } from "#renderer/features/agent/copy-code-button.tsx";
 import { StepLine, StepToggle } from "#renderer/features/agent/step-line.tsx";
 import { StepTimeline } from "#renderer/features/agent/step-timeline.tsx";
-import { Elapsed } from "#renderer/lib/elapsed.tsx";
-import { formatCount, formatDuration } from "#renderer/lib/format.ts";
+import { formatCount } from "#renderer/lib/format.ts";
 import { reveal } from "#renderer/lib/hidden-characters.ts";
 import { STATUS_LOOKS, useStatusOf } from "./subagent-status.ts";
+import { SubagentTime } from "./subagent-time.tsx";
 import type { Subagent } from "./subagents.ts";
 
 const RECENT_STEPS = 3;
@@ -62,7 +62,7 @@ const StepList = ({ subagent: { id, status, steps }, renderLink }: Props) => {
 
 export const SubagentDetails = (props: Props) => {
   const { subagent } = props;
-  const { type, startedAt, endedAt } = subagent;
+  const { type } = subagent;
   const status = useStatusOf()(subagent);
   return (
     <div className="flex flex-col gap-2">
@@ -70,7 +70,7 @@ export const SubagentDetails = (props: Props) => {
         {STATUS_LOOKS[status].label}
         {type ? ` · ${typeLabel(type)}` : null}
         {" · "}
-        {endedAt === undefined ? <Elapsed since={startedAt} /> : formatDuration(endedAt - startedAt)}
+        <SubagentTime {...subagent} />
       </p>
       <Result {...props} />
       <StepList {...props} />
