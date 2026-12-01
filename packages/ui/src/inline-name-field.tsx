@@ -64,9 +64,9 @@ export const InlineNameField = <Saved,>({
   });
   useLayoutEffect(() => {
     const field = ref.current;
-    return () => {
-      if (field) returnFocus(field);
-    };
+    if (!field) return;
+    queueMicrotask(() => field.focus());
+    return () => returnFocus(field);
   }, []);
 
   const end = () => {
@@ -105,7 +105,6 @@ export const InlineNameField = <Saved,>({
     <Tooltip label={problem ?? ""} open={problem !== null} side="bottom">
       <input
         ref={ref}
-        autoFocus
         aria-label={label}
         aria-invalid={problem !== null}
         value={name}
