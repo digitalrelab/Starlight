@@ -887,7 +887,10 @@ export class ChatStore extends Context.Service<
   ChatStore,
   {
     readonly list: Effect.Effect<ReadonlyArray<ChatSummary>>;
-    readonly search: (query: string, limit: number) => Effect.Effect<ReadonlyArray<Chat>>;
+    readonly search: (
+      query: string,
+      limit: number,
+    ) => Effect.Effect<ReadonlyArray<Pick<Chat, "id" | "title">>>;
     readonly find: (id: ChatId) => Effect.Effect<Option.Option<StoredChat>>;
     readonly messages: (id: ChatId) => Effect.Effect<ReadonlyArray<ChatMessage>>;
     readonly create: (input: {
