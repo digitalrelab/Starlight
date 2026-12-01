@@ -156,14 +156,14 @@ export const respond = (pool: Pool) => (input: AgentTurnInput) =>
   converse(pool, input, (claude) =>
     Stream.unwrap(
       Effect.gen(function* () {
-        const { prompt, model, toolkit, workspace, nextSteer } = input;
+        const { turnId, prompt, model, toolkit, workspace, nextSteer } = input;
         const replying = yield* Deferred.make<void>();
         yield* Deferred.await(replying).pipe(
           Effect.andThen(Effect.forever(Effect.map(nextSteer, claude.steer))),
           Effect.forkScoped,
         );
         return Stream.fromAsyncIterable(
-          claude.turn(prompt, model, toolkit, workspace),
+          claude.turn(turnId, prompt, model, toolkit, workspace),
           AgentTurnFailed.from,
         ).pipe(Stream.tap(() => Deferred.succeed(replying, undefined)));
       }),

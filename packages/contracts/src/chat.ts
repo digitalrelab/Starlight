@@ -84,8 +84,6 @@ export const StoredImage = Schema.Struct({
 });
 export type StoredImage = typeof StoredImage.Type;
 
-export const filesOf = ({ file, preview }: StoredImage) => (preview ? [file, preview] : [file]);
-
 export const ImageState = Schema.Union([
   Schema.TaggedStruct("Generating", {}),
   Schema.TaggedStruct("Ready", StoredImage.fields),
@@ -188,11 +186,19 @@ export const isCompacting = (part: MessagePart): part is CompactionPart =>
 export const isStartingFresh = (part: MessagePart): part is FreshContextPart =>
   part._tag === "FreshContext" && part.status === "running";
 
+export const filesIn = (parts: ReadonlyArray<MessagePart>) =>
+  parts.flatMap((part) => {
+    if ((part._tag !== "Image" && part._tag !== "Page") || part.state._tag !== "Ready") return [];
+    const { state } = part;
+    return "preview" in state && state.preview ? [state.file, state.preview] : [state.file];
+  });
+
 export const ChatMessage = Schema.Struct({
   id: Schema.String,
   role: Schema.Literals(["user", "assistant"]),
   parts: Schema.Array(MessagePart),
   createdAt: Schema.Number,
+  startsTurn: Schema.Boolean,
 });
 export type ChatMessage = typeof ChatMessage.Type;
 
@@ -416,6 +422,15 @@ export class ChatBusy extends Schema.TaggedError<ChatBusy>()("ChatBusy", {
   }
 }
 
+export class RewindFailed extends Schema.TaggedError<RewindFailed>()("RewindFailed", {
+  reason: Schema.String,
+  unfinished: Schema.Boolean,
+}) {
+  override get message() {
+    return `${this.unfinished ? "Couldn’t finish deleting" : "Nothing was deleted"}. ${this.reason}`;
+  }
+}
+
 export class ModelUnavailable extends Schema.TaggedError<ModelUnavailable>()("ModelUnavailable", {
   provider: AgentProviderId,
 }) {
@@ -423,3 +438,6 @@ export class ModelUnavailable extends Schema.TaggedError<ModelUnavailable>()("Mo
     return "Model unavailable";
   }
 }
+
+export const ChatSendError = Schema.Union([ChatNotFound, ModelUnavailable, RewindFailed]);
+export type ChatSendError = typeof ChatSendError.Type;

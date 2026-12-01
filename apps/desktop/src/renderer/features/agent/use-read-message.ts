@@ -2,7 +2,6 @@ import {
   ChatNotFound,
   entryReference,
   entryTargetOf,
-  imagesIn,
   isChatImageType,
   type LinkedEntry,
   mediaTypeOf,
@@ -16,7 +15,7 @@ import type { MessageLocation } from "#renderer/features/messages/copied-message
 import { useStarlight } from "#renderer/lib/context.ts";
 import { isWithinImageLimit } from "#renderer/lib/image-limit.ts";
 import { mapConcurrently } from "#renderer/lib/map-concurrently.ts";
-import { useReadChatImage } from "./chat-image.ts";
+import { useChatImageLoads } from "./chat-image.ts";
 import { referencedTextOf } from "./message-content.ts";
 
 const CONCURRENCY = 3;
@@ -29,7 +28,7 @@ const relinked = ({ label, isImage }: FoundLink, { entry }: LinkedEntry) =>
 
 export const useReadMessage = (projectId: string | null) => {
   const { queries, queryClient } = useStarlight();
-  const readChatImage = useReadChatImage();
+  const loadsOf = useChatImageLoads();
 
   const findChat = (chatId: string) =>
     queryClient.fetchQuery(queries.chat(chatId)).catch((error: unknown) => {
@@ -55,22 +54,15 @@ export const useReadMessage = (projectId: string | null) => {
       return { ...rest, linked, source: linked && attaches ? imageSourceOf(linked) : null };
     });
 
-    const images = imagesIn(message.parts);
+    const imageLoads = loadsOf(chatId, message.parts);
     const sources = [...new Set(located.flatMap(({ source }) => source ?? []))];
     const replacements = located.flatMap(({ link, relinks, linked, source }) => {
-      if (source) return [{ ...link, text: sentImageReference(images.length + sources.indexOf(source)) }];
+      if (source) return [{ ...link, text: sentImageReference(imageLoads.length + sources.indexOf(source)) }];
       return linked && relinks ? [{ ...link, text: relinked(link, linked) }] : [];
     });
     return {
       text: replaceRanges(text, replacements),
-      imageLoads: [
-        ...images.map(
-          ({ file }) =>
-            () =>
-              readChatImage(chatId, file),
-        ),
-        ...sources.map((source) => () => fetchBlob(source)),
-      ],
+      imageLoads: [...imageLoads, ...sources.map((source) => () => fetchBlob(source))],
     };
   };
 };

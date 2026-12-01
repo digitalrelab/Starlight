@@ -2,8 +2,9 @@ import { contextBridge, ipcRenderer, webFrame, webUtils } from "electron";
 import type { Bridge } from "#shared/bridge.ts";
 import { Channel } from "#shared/channels.ts";
 import { PAGE_COMMANDS } from "#shared/page-commands.ts";
+import { fileManagerName } from "./file-manager.ts";
 
-const bridge: Bridge = { platform: process.platform, pathOf: (file) => webUtils.getPathForFile(file) };
+const bridge: Bridge = { fileManagerName, pathOf: (file) => webUtils.getPathForFile(file) };
 
 contextBridge.exposeInMainWorld("starlight", bridge);
 

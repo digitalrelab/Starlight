@@ -9,6 +9,7 @@ export type {
   Approval,
   ApprovalAnswer,
   Chat,
+  ChatDetail,
   ChatMessage,
   ChatNaming,
   ChatPrompt,

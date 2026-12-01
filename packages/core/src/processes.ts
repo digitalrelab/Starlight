@@ -107,6 +107,7 @@ export class Processes extends Context.Service<
     readonly stop: (chatId: ChatId, id: string) => Effect.Effect<void, never, CurrentActor>;
     readonly dismiss: (chatId: ChatId, id: string) => Effect.Effect<void>;
     readonly forget: (chatId: ChatId) => Effect.Effect<void, never, CurrentActor>;
+    readonly forgetSince: (chatId: ChatId, since: number) => Effect.Effect<void>;
     readonly changes: Stream.Stream<ChatId>;
     readonly endings: Stream.Stream<EndedProcess>;
     readonly interrupted: ReadonlyArray<EndedProcess>;
@@ -159,7 +160,7 @@ export class Processes extends Context.Service<
 
       const follow = Effect.fnUntraced(function* (process: TrackedProcess) {
         const { chatId, details, running, ready, settled } = process;
-        const { id, kind, name } = details;
+        const { id, kind, name, startedAt } = details;
         const end = yield* running.ended;
         process.status = endOf(process, end);
         if (end._tag === "StopFailed") {
@@ -176,7 +177,10 @@ export class Processes extends Context.Service<
         yield* changed(chatId);
         if (shuttingDown && process.stoppedBy === null) return;
         if (ending)
-          yield* Queue.offer(endings, { chatId, update: { _tag: "ProcessEnded", id, kind, name, ending } });
+          yield* Queue.offer(endings, {
+            chatId,
+            update: { _tag: "ProcessEnded", id, kind, name, startedAt, ending },
+          });
         yield* store.remove(id);
       });
 
@@ -207,7 +211,8 @@ export class Processes extends Context.Service<
         { kind, name, command, directory, env }: NewProcess,
       ) {
         const id = yield* ids.next;
-        yield* store.add({ id, chatId, kind, name });
+        const startedAt = yield* Clock.currentTimeMillis;
+        yield* store.add({ id, chatId, kind, name, startedAt });
         const running = yield* runner
           .start({ command, directory, env })
           .pipe(Effect.onError(() => store.remove(id)));
@@ -221,7 +226,7 @@ export class Processes extends Context.Service<
             name,
             command,
             directory,
-            startedAt: yield* Clock.currentTimeMillis,
+            startedAt,
           },
           usesSecrets: given.length > 0,
           running,
@@ -253,6 +258,13 @@ export class Processes extends Context.Service<
           process.running.stop();
           return Effect.as(changed(process.chatId), true);
         });
+
+      const stopAll = (targets: ReadonlyArray<TrackedProcess>, by: Actor["_tag"]) =>
+        Effect.forEach(
+          targets,
+          (process) => Effect.andThen(requestStop(process, by), Deferred.await(process.settled)),
+          { concurrency: "unbounded", discard: true },
+        );
 
       return Processes.of({
         start: Effect.fn("Processes.start")(function* (chatId, input) {
@@ -307,16 +319,17 @@ export class Processes extends Context.Service<
           }),
         forget: Effect.fn("Processes.forget")(function* (chatId) {
           const actor = yield* CurrentActor;
-          yield* Effect.forEach(
-            inChat(chatId),
-            Effect.fnUntraced(function* (process) {
-              yield* requestStop(process, actor._tag);
-              yield* Deferred.await(process.settled);
-              tracked.delete(process.details.id);
-            }),
-            { concurrency: "unbounded", discard: true },
-          );
+          const forgotten = inChat(chatId);
+          yield* stopAll(forgotten, actor._tag);
+          for (const { details } of forgotten) tracked.delete(details.id);
           secrets.delete(chatId);
+        }),
+        forgetSince: Effect.fn("Processes.forgetSince")(function* (chatId, since) {
+          const forgotten = inChat(chatId).filter(({ details }) => details.startedAt >= since);
+          if (forgotten.length === 0) return;
+          yield* stopAll(forgotten, "User");
+          for (const { details, stopFailed } of forgotten) if (!stopFailed) tracked.delete(details.id);
+          yield* changed(chatId);
         }),
         changes: Stream.fromPubSub(changes),
         endings: Stream.fromQueue(endings),
