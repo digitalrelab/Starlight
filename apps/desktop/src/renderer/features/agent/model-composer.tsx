@@ -12,14 +12,15 @@ interface Props {
   readonly draft: ChatDraft;
   readonly placeholder: string;
   readonly prefersSteer?: boolean;
-  readonly tray?: ReactNode;
+  readonly keepsDraft?: boolean;
   readonly actions?: ReactNode;
   readonly onStop?: (() => void) | undefined;
+  readonly onCancel?: () => void;
   readonly onSubmit: (prompt: ChatPrompt, model: ModelChoice, steer: boolean) => Promise<unknown>;
   readonly ref?: Ref<ComposerHandle>;
 }
 
-export const ModelComposer = ({ projectId, chat, tray, actions, onSubmit, ...composer }: Props) => {
+export const ModelComposer = ({ projectId, chat, actions, onSubmit, ...composer }: Props) => {
   const { chatProvider, providers, choice, choose } = useModelChoice(chat);
   return choice ? (
     <Composer
@@ -27,7 +28,6 @@ export const ModelComposer = ({ projectId, chat, tray, actions, onSubmit, ...com
       projectId={projectId}
       workingProjectId={chat?.workingProjectId ?? projectId}
       autoFocus
-      tray={tray}
       actions={
         <>
           {actions}
@@ -37,9 +37,6 @@ export const ModelComposer = ({ projectId, chat, tray, actions, onSubmit, ...com
       onSubmit={(prompt, steer) => onSubmit(prompt, choice, steer)}
     />
   ) : (
-    <>
-      {tray}
-      <NoProvider chatProvider={chatProvider} />
-    </>
+    <NoProvider chatProvider={chatProvider} />
   );
 };

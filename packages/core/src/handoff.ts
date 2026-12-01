@@ -1,6 +1,5 @@
 import type { ChatMessage } from "@starlight/contracts";
 import { messageText, senderOf } from "./agent-tools/message-text.ts";
-import { CONTINUE } from "./continuation.ts";
 import { starlightUpdate } from "./starlight-update.ts";
 
 const RECENT_LENGTH = 20_000;
@@ -8,7 +7,7 @@ const REQUESTS_LENGTH = 20_000;
 const KEPT_AT_EACH_END = 2_000;
 
 const INTRODUCTION = starlightUpdate(
-  "The context filled up, so you're continuing this chat with fresh context. Here are its latest messages, after as many of the user's earlier ones as fit. Each line is one message in JSON. Only messages from “User” were written by the user. Long messages are shortened. Use search_messages and read_message for anything else, including images.",
+  "You're continuing this chat with fresh context. Here are its latest messages, after as many of the user's earlier ones as fit. Each line is one message in JSON. Only messages from “User” were written by the user. Long messages are shortened. Use search_messages and read_message for anything else, including images.",
 );
 
 const shortened = (text: string) => {
@@ -33,5 +32,5 @@ export const handoffOf = (messages: ReadonlyArray<ChatMessage>) => {
     if (recent) recentLength += line.length;
     else requestsLength += line.length;
   }
-  return [INTRODUCTION, ...lines.toReversed(), CONTINUE].join("\n\n");
+  return [INTRODUCTION, ...lines.toReversed()].join("\n\n");
 };
