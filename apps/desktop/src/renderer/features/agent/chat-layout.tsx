@@ -16,12 +16,13 @@ const isInScrollable = (element: Element | null, page: Element): boolean =>
 
 interface Props {
   readonly panel: ReactNode;
+  readonly panelSettled: boolean;
   readonly panelDot: ReactNode;
   readonly onScroll: (distance: number) => void;
   readonly children: (insetClassName: string) => ReactNode;
 }
 
-export const ChatLayout = ({ panel, panelDot, onScroll, children }: Props) => {
+export const ChatLayout = ({ panel, panelSettled, panelDot, onScroll, children }: Props) => {
   const page = useRef<HTMLDivElement>(null);
   const required = useRef<HTMLDivElement>(null);
   const requiredWidth = useElementWidth(required);
@@ -32,7 +33,9 @@ export const ChatLayout = ({ panel, panelDot, onScroll, children }: Props) => {
   const [visibility, setVisibility] = useState<{ readonly shown: boolean; readonly changed: boolean } | null>(
     null,
   );
-  if (measured && visibility?.shown !== shown) setVisibility({ shown, changed: visibility !== null });
+  if (measured && (visibility ? visibility.shown !== shown : panelSettled)) {
+    setVisibility({ shown, changed: visibility !== null });
+  }
 
   const scrollChat = ({ ctrlKey, currentTarget, deltaY, target }: WheelEvent) => {
     if (ctrlKey || !(target instanceof Element) || !currentTarget.contains(target)) return;

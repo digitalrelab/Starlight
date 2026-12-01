@@ -18,18 +18,21 @@ export const useChatPanel = (
 ) => {
   const { id, projectId, workingProjectId } = chat;
   const repositoryCard = usePanel(repositoryPanel);
-  const { data: repository, isFetched } = useOnlyRepository(workingProjectId ?? projectId);
+  const { data: repository, isFetched, isFetching } = useOnlyRepository(workingProjectId ?? projectId);
   const hasCards = repository || processes.some(isShownServer) || shownSubagents.subagents.length > 0;
 
-  return workingProjectId !== null && isFetched && hasCards ? (
-    <InspectorCards>
-      {repository ? (
-        <PanelCard title="Repository" {...repositoryCard}>
-          <ChatRepository chat={chat} workingProjectId={workingProjectId} repository={repository} />
-        </PanelCard>
-      ) : null}
-      <ProcessesCard chatId={id} processes={processes} />
-      <SubagentsCard {...shownSubagents} />
-    </InspectorCards>
-  ) : null;
+  const panel =
+    workingProjectId !== null && isFetched && hasCards ? (
+      <InspectorCards>
+        {repository ? (
+          <PanelCard title="Repository" {...repositoryCard}>
+            <ChatRepository chat={chat} workingProjectId={workingProjectId} repository={repository} />
+          </PanelCard>
+        ) : null}
+        <ProcessesCard chatId={id} processes={processes} />
+        <SubagentsCard {...shownSubagents} />
+      </InspectorCards>
+    ) : null;
+
+  return { panel, isFetching };
 };
