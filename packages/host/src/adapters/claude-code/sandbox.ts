@@ -4,7 +4,9 @@ import { homedir } from "node:os";
 import { join } from "node:path";
 import type { Options } from "@anthropic-ai/claude-agent-sdk";
 import type { AgentWorkspace } from "@starlight/core";
+import { Option } from "effect";
 import { sandboxedCommandOf } from "./actions.ts";
+import { trackStagingFolders } from "./staging-folders.ts";
 
 const INSTRUCTIONS =
   "Starlight has no /sandbox command or sandbox settings, so never suggest them to the user.";
@@ -34,12 +36,14 @@ const withTarget = (path: string) =>
     () => [path],
   );
 
-export const openSandbox = async ({ folders, gitDirectories }: AgentWorkspace, env: NodeJS.ProcessEnv) => {
-  const project = [...folders, ...gitDirectories];
+export const openSandbox = async (workspace: AgentWorkspace, env: NodeJS.ProcessEnv) => {
+  const project = [...workspace.folders, ...workspace.gitDirectories];
+  const stagingFolders = trackStagingFolders(workspace);
   const gitSettings = await Promise.all(GIT_SETTINGS.map((path) => withTarget(join(homedir(), path))));
   const variables = Object.entries(env).filter(([name]) => HIDEABLE_VARIABLE.test(name));
   const temporary = await mkdtemp(join(SHARED_TEMPORARY_FOLDER, "starlight-"));
   const removeOnExit = () => {
+    stagingFolders.remove();
     try {
       rmSync(temporary, { recursive: true, force: true });
     } catch {}
@@ -67,10 +71,16 @@ export const openSandbox = async ({ folders, gitDirectories }: AgentWorkspace, e
       },
     } satisfies Options,
     instructions: [INSTRUCTIONS],
-    sandboxedCommandOf,
-    close: () =>
-      rm(temporary, { recursive: true, force: true })
+    sandboxedCommandOf: (...call: Parameters<typeof sandboxedCommandOf>) => {
+      const command = sandboxedCommandOf(...call);
+      if (Option.isSome(command)) stagingFolders.onCommand(command.value.directory);
+      return command;
+    },
+    close: () => {
+      stagingFolders.remove();
+      return rm(temporary, { recursive: true, force: true })
         .catch(() => {})
-        .finally(() => process.off("exit", removeOnExit)),
+        .finally(() => process.off("exit", removeOnExit));
+    },
   };
 };
