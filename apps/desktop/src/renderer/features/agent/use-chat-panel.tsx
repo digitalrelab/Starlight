@@ -34,5 +34,5 @@ export const useChatPanel = (
       </InspectorCards>
     ) : null;
 
-  return { panel, isFetching };
+  return { panel, isRepositoryFetching: isFetching };
 };

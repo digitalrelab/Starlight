@@ -53,7 +53,7 @@ export const ChatView = ({ chatId }: Props) => {
   const { subagents } = shownSubagents;
   const { render: renderLink } = referenceLinks(projectBase(workingProjectId ?? projectId));
   const [viewport, setViewport] = useState<Element | null>(null);
-  const { panel, isFetching } = useChatPanel(detail.chat, detail.processes, shownSubagents);
+  const { panel, isRepositoryFetching } = useChatPanel(detail.chat, detail.processes, shownSubagents);
   const transcript = useRef<TranscriptHandle>(null);
   const composer = useRef<ComposerHandle>(null);
   useMarkRead(id);
@@ -88,7 +88,7 @@ export const ChatView = ({ chatId }: Props) => {
         <ChatSubagents value={{ subagents, renderLink, viewport }}>
           <ChatLayout
             panel={panel}
-            panelSettled={isFetchedAfterMount && !isFetching}
+            panelSettled={isFetchedAfterMount && !isRepositoryFetching}
             panelDot={<SubagentsDot />}
             onScroll={(distance) => transcript.current?.scrollBy(distance)}
           >

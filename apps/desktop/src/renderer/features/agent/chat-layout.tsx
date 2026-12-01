@@ -30,12 +30,10 @@ export const ChatLayout = ({ panel, panelSettled, panelDot, onScroll, children }
   const measured = width > 0;
   const fits = requiredWidth <= width;
   const shown = measured && fits && panel !== null;
-  const [visibility, setVisibility] = useState<{ readonly shown: boolean; readonly changed: boolean } | null>(
-    null,
-  );
-  if (measured && (visibility ? visibility.shown !== shown : panelSettled)) {
-    setVisibility({ shown, changed: visibility !== null });
-  }
+  const [initiallyShown, setInitiallyShown] = useState<boolean | null>(null);
+  const [animates, setAnimates] = useState(false);
+  if (measured && initiallyShown === null && panelSettled) setInitiallyShown(shown);
+  if (measured && initiallyShown !== null && initiallyShown !== shown && !animates) setAnimates(true);
 
   const scrollChat = ({ ctrlKey, currentTarget, deltaY, target }: WheelEvent) => {
     if (ctrlKey || !(target instanceof Element) || !currentTarget.contains(target)) return;
@@ -48,7 +46,7 @@ export const ChatLayout = ({ panel, panelSettled, panelDot, onScroll, children }
         <div ref={required} className="invisible absolute w-chat-with-panel" />
         {children(
           cn(
-            visibility?.changed && "transition-[padding] duration-200 ease-out motion-reduce:transition-none",
+            animates && "transition-[padding] duration-200 ease-out motion-reduce:transition-none",
             shown && "chat-beside-panel",
           ),
         )}
