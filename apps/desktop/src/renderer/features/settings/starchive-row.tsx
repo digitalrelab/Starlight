@@ -1,0 +1,72 @@
+import type { StarchiveStatus } from "@starlight/client";
+import { Button, StatusPill } from "@starlight/ui";
+import { useMutation } from "@tanstack/react-query";
+import { useStarlight } from "#renderer/lib/context.ts";
+import {
+  ConnectionErrorRow,
+  ConnectionNote,
+  ConnectionRow,
+  ConnectionRowSkeleton,
+  ConnectionSetupRow,
+} from "./connection-row.tsx";
+import { StarchiveIcon } from "./starchive-icon.ts";
+
+const connection = { icon: StarchiveIcon, tile: "bg-brand-subtlest text-brand", name: "Starchive" };
+
+const SignInRow = ({ action, message }: { readonly action: string; readonly message: string }) => {
+  const { mutations } = useStarlight();
+  const { mutate } = useMutation({
+    ...mutations.cancelStarchiveSignIn(),
+    meta: { failure: "Couldn’t cancel the sign-in" },
+  });
+  return (
+    <ConnectionSetupRow
+      {...connection}
+      setup={mutations.signInToStarchive()}
+      action={action}
+      description={<ConnectionNote>{message}</ConnectionNote>}
+      progress="Signing in…"
+      progressNote="Continue in your browser."
+      onCancel={() => mutate()}
+    />
+  );
+};
+
+const ReadyRow = ({ account }: { readonly account: string }) => {
+  const { mutations } = useStarlight();
+  const { mutate, isPending } = useMutation({
+    ...mutations.signOutOfStarchive(),
+    meta: { failure: "Couldn’t sign out of Starchive" },
+  });
+  return (
+    <ConnectionRow
+      {...connection}
+      description={<span className="truncate">{account}</span>}
+      action={
+        <div className="flex shrink-0 items-center gap-2">
+          <StatusPill tone="success">Connected</StatusPill>
+          <Button disabled={isPending} onClick={() => mutate()}>
+            Sign out
+          </Button>
+        </div>
+      }
+    />
+  );
+};
+
+export const StarchiveRow = ({ status }: { readonly status: StarchiveStatus | undefined }) => {
+  switch (status?._tag) {
+    case undefined:
+      return <ConnectionRowSkeleton {...connection} />;
+    case "SignedOut":
+      return <SignInRow action="Sign in" message="Signed out." />;
+    case "Ready":
+      return <ReadyRow account={status.account} />;
+    case "Failed":
+      return status.canSignIn ? (
+        <SignInRow action="Sign in again" message={status.message} />
+      ) : (
+        <ConnectionErrorRow {...connection} message={status.message} />
+      );
+  }
+};

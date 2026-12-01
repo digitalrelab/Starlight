@@ -1,7 +1,13 @@
 import { join } from "node:path";
 import { setTimeout } from "node:timers/promises";
-import { type Activity, type Actor, type HostChannel, NO_ACTIVITY } from "@starlight/contracts";
-import { MessageChannelMain, type MessagePortMain, utilityProcess } from "electron";
+import {
+  type Activity,
+  type Actor,
+  type HostChannel,
+  NO_ACTIVITY,
+  type StarchiveEnvironment,
+} from "@starlight/contracts";
+import { app, MessageChannelMain, type MessagePortMain, utilityProcess } from "electron";
 import { appData } from "./app-data.ts";
 import { connectLifecycle } from "./lifecycle.ts";
 
@@ -22,6 +28,9 @@ const fork = (env: Readonly<Record<string, string>>) => {
       STARLIGHT_CHAT_FILES_PATH: chatFiles,
       STARLIGHT_LOGS_PATH: logs,
       STARLIGHT_WORKTREES_PATH: worktrees,
+      STARLIGHT_STARCHIVE_ENVIRONMENT: (app.isPackaged
+        ? "production"
+        : "staging") satisfies StarchiveEnvironment,
     },
   });
 };

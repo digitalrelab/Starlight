@@ -1,4 +1,5 @@
 import {
+  DesktopFailed,
   DesktopRpcs,
   type Dimensions,
   type FileToken,
@@ -9,7 +10,7 @@ import {
   SampleFailed,
   TrashFailed,
 } from "@starlight/contracts";
-import { Context, Effect, Layer, Option } from "effect";
+import { Context, Effect, Layer, Option, type Redacted } from "effect";
 import { RpcClient } from "effect/rpc";
 import { layerMainPort, type MainPortLike } from "#rpc/transport.ts";
 
@@ -22,8 +23,15 @@ export class Desktop extends Context.Service<
     readonly previewPage: (token: FileToken, width: number) => Effect.Effect<PagePreview, PagePreviewFailed>;
     readonly trash: (path: string) => Effect.Effect<void, TrashFailed>;
     readonly showBadge: (count: number) => Effect.Effect<void>;
+    readonly openLink: (url: string) => Effect.Effect<void, DesktopFailed>;
+    readonly showApp: Effect.Effect<void>;
+    readonly readLogin: Effect.Effect<Option.Option<Redacted.Redacted>, DesktopFailed>;
+    readonly saveLogin: (login: Redacted.Redacted) => Effect.Effect<void, DesktopFailed>;
+    readonly deleteLogin: Effect.Effect<void, DesktopFailed>;
   }
 >()("@starlight/host/Desktop") {}
+
+const asDesktopFailed = ({ message }: { readonly message: string }) => new DesktopFailed({ message });
 
 export const DesktopLive = (port: () => Promise<MainPortLike>) =>
   Layer.effect(Desktop)(
@@ -51,6 +59,13 @@ export const DesktopLive = (port: () => Promise<MainPortLike>) =>
         trash: (path) =>
           client.TrashItem({ path }).pipe(Effect.mapError(({ message }) => new TrashFailed({ message }))),
         showBadge: (count) => Effect.orDie(client.ShowBadge({ count })),
+        openLink: (url) => Effect.mapError(client.OpenLink({ url }), asDesktopFailed),
+        showApp: Effect.orDie(client.ShowApp()),
+        readLogin: client
+          .ReadLogin()
+          .pipe(Effect.map(Option.fromNullishOr), Effect.mapError(asDesktopFailed)),
+        saveLogin: (login) => Effect.mapError(client.SaveLogin({ login }), asDesktopFailed),
+        deleteLogin: Effect.mapError(client.DeleteLogin(), asDesktopFailed),
       }),
     ),
   ).pipe(Layer.provide(layerMainPort(port)));

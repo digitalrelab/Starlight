@@ -34,6 +34,12 @@ export class TrashFailed extends Schema.TaggedError<TrashFailed>()("TrashFailed"
   message: Schema.String,
 }) {}
 
+export class DesktopFailed extends Schema.TaggedError<DesktopFailed>()("DesktopFailed", {
+  message: Schema.String,
+}) {}
+
+const Login = Schema.Redacted(Schema.String);
+
 export class DesktopRpcs extends RpcGroup.make(
   Rpc.make("SamplePixels", {
     payload: { path: Schema.String },
@@ -59,5 +65,21 @@ export class DesktopRpcs extends RpcGroup.make(
   }),
   Rpc.make("ShowBadge", {
     payload: { count: Schema.Number },
+  }),
+  Rpc.make("OpenLink", {
+    payload: { url: Schema.String },
+    error: DesktopFailed,
+  }),
+  Rpc.make("ShowApp"),
+  Rpc.make("ReadLogin", {
+    success: Schema.NullOr(Login),
+    error: DesktopFailed,
+  }),
+  Rpc.make("SaveLogin", {
+    payload: { login: Login },
+    error: DesktopFailed,
+  }),
+  Rpc.make("DeleteLogin", {
+    error: DesktopFailed,
   }),
 ) {}

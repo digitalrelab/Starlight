@@ -11,6 +11,7 @@ import {
 } from "@hugeicons-pro/core-stroke-rounded";
 import { linkOptions } from "@tanstack/react-router";
 import { GitIcon } from "./git-icon.ts";
+import { StarchiveIcon } from "./starchive-icon.ts";
 
 export const SETTINGS_SECTIONS = [
   {
@@ -21,6 +22,7 @@ export const SETTINGS_SECTIONS = [
       { label: "Files", icon: Folder01Icon, link: linkOptions({ to: "/settings/files" }) },
       { label: "Disk", icon: HardDriveIcon, link: linkOptions({ to: "/settings/disk" }) },
       { label: "Updates", icon: RefreshDotIcon, link: linkOptions({ to: "/settings/updates" }) },
+      { label: "Starchive", icon: StarchiveIcon, link: linkOptions({ to: "/settings/starchive" }) },
     ],
   },
   {

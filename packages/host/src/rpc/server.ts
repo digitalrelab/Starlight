@@ -25,6 +25,7 @@ import {
   PullRequests,
   References,
   Repositories,
+  Starchive,
   Usage,
   Worktrees,
 } from "@starlight/core";
@@ -58,6 +59,7 @@ const HandlersLive = HostRpcs.toLayer(
     const pullRequests = yield* PullRequests;
     const git = yield* Git;
     const clis = yield* Clis;
+    const starchive = yield* Starchive;
     const worktrees = yield* Worktrees;
     return HostRpcs.of({
       InspectFolder: ({ folder }) => projectCandidates.inspect(folder),
@@ -132,6 +134,10 @@ const HandlersLive = HostRpcs.toLayer(
       InstallCli: ({ cli }) => clis[cli].install,
       SignInCli: ({ cli }) => clis[cli].signIn,
       CancelCliSetup: ({ cli }) => clis[cli].cancelSetup,
+      GetStarchiveStatus: () => starchive.status,
+      SignInToStarchive: () => starchive.signIn,
+      CancelStarchiveSignIn: () => starchive.cancelSignIn,
+      SignOutOfStarchive: () => starchive.signOut,
       ListChats: () => chats.list,
       GetChat: ({ chatId }) => chats.get(chatId),
       StartChat: ({ projectId, prompt, model, base }) => chats.start(projectId, prompt, model, base),

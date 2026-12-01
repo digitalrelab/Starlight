@@ -39,6 +39,7 @@ import type {
   DeviceCode,
   GitStatus,
   SetupFailed,
+  StarchiveStatus,
   SourceError,
   SourceId,
   SourceKey,
@@ -1088,6 +1089,16 @@ export class CloudflareCli extends Context.Service<
 >()("@starlight/core/CloudflareCli") {}
 
 export class Clis extends Context.Service<Clis, Readonly<Record<CliId, Cli>>>()("@starlight/core/Clis") {}
+
+export class Starchive extends Context.Service<
+  Starchive,
+  {
+    readonly status: Effect.Effect<StarchiveStatus>;
+    readonly signIn: Effect.Effect<void, SetupFailed>;
+    readonly cancelSignIn: Effect.Effect<void>;
+    readonly signOut: Effect.Effect<void, SetupFailed>;
+  }
+>()("@starlight/core/Starchive") {}
 
 export class IdGenerator extends Context.Service<IdGenerator, { readonly next: Effect.Effect<string> }>()(
   "@starlight/core/IdGenerator",

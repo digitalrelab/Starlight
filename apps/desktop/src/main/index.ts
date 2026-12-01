@@ -16,7 +16,10 @@ import { openRenditionCache, renditionScheme, serveRenditions } from "./renditio
 import { startUpdater } from "./updater.ts";
 import { appWindows, createWindow } from "./window.ts";
 
-if (!app.isPackaged) app.setPath("userData", join(app.getAppPath(), ".data"));
+if (!app.isPackaged) {
+  app.setName(`${app.getName()} Dev`);
+  app.setPath("userData", join(app.getAppPath(), ".data"));
+}
 protocol.registerSchemesAsPrivileged([renditionScheme, fileScheme, pageScheme]);
 
 const isThemeSource = (value: unknown): value is typeof nativeTheme.themeSource =>
@@ -32,9 +35,17 @@ const main = async () => {
   serveFiles(fileKey);
   servePages(fileKey);
   const previewPage = createPagePreviewer(fileKey);
+  const ensureWindow = () => {
+    if (appWindows.size === 0 && !departure.isLeaving()) createWindow();
+  };
+  const showApp = () => {
+    ensureWindow();
+    for (const window of appWindows) if (window.isMinimized()) window.restore();
+    app.focus({ steal: true });
+  };
   const host = superviseHost(
     { STARLIGHT_FILE_KEY: fileKey.toString("hex") },
-    (port) => serveDesktop(port, fileKey, renditions, previewPage),
+    (port) => serveDesktop(port, fileKey, renditions, previewPage, showApp),
     (activity) => departure.setActivity(activity),
     () => {
       for (const window of appWindows) window.webContents.reload();
@@ -60,15 +71,8 @@ const main = async () => {
 
   createWindow();
 
-  const ensureWindow = () => {
-    if (appWindows.size === 0 && !departure.isLeaving()) createWindow();
-  };
   app.on("activate", ensureWindow);
-  app.on("second-instance", () => {
-    ensureWindow();
-    for (const window of appWindows) if (window.isMinimized()) window.restore();
-    app.focus({ steal: true });
-  });
+  app.on("second-instance", showApp);
   app.on("window-all-closed", () => {
     if (QUITS_WITH_LAST_WINDOW) app.quit();
   });

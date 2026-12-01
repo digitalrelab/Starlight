@@ -39,6 +39,7 @@ export * from "./reference.ts";
 export * from "./repository.ts";
 export * from "./rpc.ts";
 export * from "./search.ts";
+export * from "./starchive.ts";
 export * from "./step.ts";
 export * from "./update.ts";
 export * from "./worktree.ts";
