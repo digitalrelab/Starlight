@@ -1,10 +1,9 @@
 import { cn } from "cn";
 import { type ComponentProps, useEffect, useRef } from "react";
+import { isPressKey } from "./press-key.ts";
 
 const HOLD_MS = 700;
 const REWIND_RATE = -4;
-
-const isPressKey = (key: string) => key === "Enter" || key === " ";
 
 export interface HoldButtonProps extends Omit<ComponentProps<"button">, "onClick" | "type"> {
   readonly onConfirm: () => void;
