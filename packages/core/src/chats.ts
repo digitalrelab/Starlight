@@ -379,7 +379,6 @@ export class Chats extends Context.Service<
     ) => Effect.Effect<RemovedChats, ProjectNotFound, CurrentActor>;
     readonly edits: (id: ChatId, messageId: string, file: EntryRef) => Effect.Effect<ReadonlyArray<Hunk>>;
     readonly markRead: (ids: ReadonlyArray<ChatId>) => Effect.Effect<void>;
-    readonly markUnread: (id: ChatId) => Effect.Effect<void>;
     readonly listChanges: Stream.Stream<void>;
     readonly watch: (id: ChatId) => Stream.Stream<ChatEvent, ChatNotFound>;
     readonly reportMerge: (id: ChatId, merge: PullRequestMerged) => Effect.Effect<boolean>;
@@ -1704,7 +1703,6 @@ export class Chats extends Context.Service<
         ),
         edits: store.edits,
         markRead: (ids) => Effect.andThen(store.markRead(ids), listChanged),
-        markUnread: (id) => Effect.andThen(store.markUnread(id), listChanged),
         listChanges,
         watch: (id) =>
           Stream.unwrap(

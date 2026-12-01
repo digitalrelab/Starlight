@@ -7,7 +7,6 @@ import { useHasDraft } from "#renderer/features/agent/chat-drafts.ts";
 import { ChatMenuItems } from "#renderer/features/agent/chat-menu-items.tsx";
 import { ChatNameField } from "#renderer/features/agent/chat-name-field.tsx";
 import { activeStatus, needsAttention } from "#renderer/features/agent/chat-status.ts";
-import { useIsKeptUnread } from "#renderer/features/agent/read-state.ts";
 import { STATUS_NOTICES } from "#renderer/features/agent/status-looks.ts";
 import { chatLink } from "#renderer/features/navigation/chat-links.ts";
 import { useModelName } from "#renderer/features/providers/use-model-name.ts";
@@ -22,18 +21,16 @@ interface Props {
   readonly idleIcon?: IconProps["icon"];
   readonly repositoryName?: string | undefined;
   readonly rowSelection?: RowSelection;
-  readonly onMarkUnread?: () => void;
 }
 
-export const ChatItem = ({ chat, age, idleIcon, repositoryName, rowSelection, onMarkUnread }: Props) => {
+export const ChatItem = ({ chat, age, idleIcon, repositoryName, rowSelection }: Props) => {
   const { id, title, head } = chat;
   const [renaming, setRenaming] = useState(false);
   const row = useRef<HTMLAnchorElement>(null);
   const open = useParams({ strict: false, select: ({ chatId }) => chatId === id });
   const drafted = useHasDraft(id) && !open;
   const viewed = useStore(windowFocus, (focused) => focused && open);
-  const isKeptUnread = useIsKeptUnread(id, chat.updatedAt);
-  const shown = { ...chat, unread: chat.unread && (!viewed || isKeptUnread) };
+  const shown = { ...chat, unread: chat.unread && !viewed };
   const status = activeStatus(shown);
   const emphasized = needsAttention(shown);
   const modelName = useModelName(chat);
@@ -62,7 +59,7 @@ export const ChatItem = ({ chat, age, idleIcon, repositoryName, rowSelection, on
     );
   }
 
-  const items = <ChatMenuItems chat={chat} onRename={() => setRenaming(true)} onMarkUnread={onMarkUnread} />;
+  const items = <ChatMenuItems chat={chat} onRename={() => setRenaming(true)} />;
 
   return (
     <NavItem

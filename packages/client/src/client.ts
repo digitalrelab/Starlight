@@ -361,7 +361,6 @@ export const createClient = (ports: PortSources) => {
         host((c) => c.GetChatEdits({ chatId: chat(chatId), messageId, file })),
       markRead: (chatIds: ReadonlyArray<string>) =>
         host((c) => c.MarkChatsRead({ chatIds: chatIds.map(chat) })),
-      markUnread: (chatId: string) => host((c) => c.MarkChatUnread({ chatId: chat(chatId) })),
       watchList: (onChange: () => void) => watch("Chats", (c) => c.WatchChats(), onChange),
       watch: (chatId: string, onEvent: (event: ChatEvent) => void) =>
         watch("Chat", (c) => c.WatchChat({ chatId: chat(chatId) }), onEvent),
