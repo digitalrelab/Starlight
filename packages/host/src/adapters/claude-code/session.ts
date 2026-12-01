@@ -24,14 +24,14 @@ import {
   subagentInstructionsFor,
 } from "@starlight/core";
 import { Effect, Option } from "effect";
-import { isCoding } from "#adapters/agent.ts";
+import { isCoding, startedBy } from "#adapters/agent.ts";
 import { makeStop } from "#adapters/stop-process.ts";
 import { actionOf, SEARCH_TOOLS, START_SUBAGENT, WORKSPACE_TOOLS } from "./actions.ts";
 import { openCommandPolicy } from "./command-policy.ts";
 import { makePendingEdits } from "./edits.ts";
 import { isEffort } from "./models.ts";
 import { CAUSE_SEPARATOR, failureOf, hasOverflowed, STOPPED } from "./result.ts";
-import { briefingHook, refusalOf, startedBy, SUBAGENT_INSTRUCTIONS, SUBAGENT_LIMITS } from "./subagents.ts";
+import { briefingHook, refusalOf, SUBAGENT_INSTRUCTIONS, SUBAGENT_LIMITS } from "./subagents.ts";
 import { ALLOWED_TOOLS, isStarlightTool, makeToolServer } from "./tools.ts";
 
 const INTERRUPT_TIMEOUT_MS = 2000;

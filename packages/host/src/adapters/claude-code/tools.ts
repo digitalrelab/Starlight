@@ -8,7 +8,7 @@ import {
 import type { StartedStep } from "@starlight/contracts";
 import type { AgentToolkit, AgentToolResult } from "@starlight/core";
 import { Effect } from "effect";
-import { startedBy } from "./subagents.ts";
+import { startedBy } from "#adapters/agent.ts";
 
 const SERVER = "starlight";
 

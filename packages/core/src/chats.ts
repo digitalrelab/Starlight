@@ -164,7 +164,22 @@ const endReply = (reply: ChatMessage, ending: Ending | null): ChatMessage => ({
   ],
 });
 
-const carriesOver = (part: MessagePart) => isCreatingPage(part) || isCompacting(part);
+const isSubagentRunning = (part: MessagePart) => part._tag === "Subagent" && part.status === "running";
+
+const carriesOver = (part: MessagePart) =>
+  isCreatingPage(part) ||
+  isCompacting(part) ||
+  isSubagentRunning(part) ||
+  (part._tag === "Tool" && part.status === "running" && part.startedBy !== undefined);
+
+const continueBelow = (reply: ChatMessage): ChatMessage => ({
+  ...reply,
+  parts: reply.parts.flatMap((part): ReadonlyArray<MessagePart> => {
+    if (part._tag === "Subagent" && part.status === "running")
+      return [{ ...part, status: "continued", endedAt: reply.createdAt }];
+    return carriesOver(part) ? [] : [part];
+  }),
+});
 
 const statusAfter = ({ parts }: ChatMessage): SettledChatStatus => {
   switch (parts.at(-1)?._tag) {
@@ -543,8 +558,7 @@ export class Chats extends Context.Service<
         const draft = drafts.get(chatId);
         if (!received || !draft) return;
         const carried = draft.parts.filter(carriesOver);
-        const ended = draft.parts.filter((part) => !carriesOver(part));
-        const reply = endReply(yield* message(draft.id, "assistant", ended), null);
+        const reply = endReply(continueBelow(yield* message(draft.id, "assistant", draft.parts)), null);
         const prompt = yield* message(messageId, "user", received.parts);
         const splits = reply.parts.length > 0;
         const messages = splits ? [reply, prompt] : [prompt];

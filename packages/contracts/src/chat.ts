@@ -158,7 +158,7 @@ export const MessagePart = Schema.Union([
   }),
   Schema.TaggedStruct("Subagent", {
     ...subagent,
-    status: Schema.Literals(["running", ...SubagentOutcome.literals, "interrupted"]),
+    status: Schema.Literals(["running", ...SubagentOutcome.literals, "interrupted", "continued"]),
     endedAt: Schema.optionalKey(Schema.Number),
     report: Schema.optionalKey(Schema.String),
   }),
@@ -297,8 +297,11 @@ const applyDraftChange = (
           : part,
       );
     }
-    case "SubagentStarted":
-      return [...parts, { ...change, _tag: "Subagent", status: "running" }];
+    case "SubagentStarted": {
+      const started = { ...change, _tag: "Subagent", status: "running" } as const;
+      const isSame = (part: MessagePart) => part._tag === "Subagent" && part.id === change.id;
+      return parts.some(isSame) ? parts.map((part) => (isSame(part) ? started : part)) : [...parts, started];
+    }
     case "SubagentFinished":
       return parts.map((part) =>
         part._tag === "Subagent" && part.id === change.id ? { ...part, ...change, _tag: "Subagent" } : part,

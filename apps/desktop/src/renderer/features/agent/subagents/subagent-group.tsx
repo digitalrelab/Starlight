@@ -47,15 +47,16 @@ const Summary = ({ subagents }: SummaryProps) => {
 };
 
 interface ItemProps {
+  readonly id: string;
   readonly subagent: Subagent;
   readonly renderLink: RenderLink;
 }
 
-const Item = ({ subagent, renderLink }: ItemProps) => {
+const Item = ({ id, subagent, renderLink }: ItemProps) => {
   const look = STATUS_LOOKS[useStatusOf()(subagent)];
   return (
     <StepToggle
-      id={subagent.id}
+      id={`${id}-${subagent.id}`}
       line={
         <StepLine look={look}>
           <span className="truncate">{reveal(subagent.title)}</span>
@@ -78,14 +79,14 @@ interface Props extends SummaryProps {
 export const SubagentGroup = ({ id, subagents, renderLink }: Props) => {
   const [first] = subagents;
   if (first && subagents.length === 1 && first.status !== "running") {
-    return <Item subagent={first} renderLink={renderLink} />;
+    return <Item id={id} subagent={first} renderLink={renderLink} />;
   }
   return (
     <StepToggle id={id} showsArrowWhenOpen line={<Summary subagents={subagents} />}>
       <ul className="mt-2 ml-step-indent flex flex-col gap-2">
         {subagents.map((subagent) => (
           <li key={subagent.id}>
-            <Item subagent={subagent} renderLink={renderLink} />
+            <Item id={id} subagent={subagent} renderLink={renderLink} />
           </li>
         ))}
       </ul>

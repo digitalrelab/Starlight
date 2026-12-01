@@ -2,6 +2,7 @@ import type { AgentTool, AgentToolkit, AgentToolResult } from "@starlight/core";
 import { Effect } from "effect";
 import type { Answerer } from "./app-server.ts";
 import { dataUrlOf } from "./content.ts";
+import type { Subagents } from "./subagents.ts";
 
 const toResponse = ({ content, failed }: AgentToolResult) => ({
   success: !failed,
@@ -35,8 +36,10 @@ export const dynamicToolsOf = ({ tools }: AgentToolkit) => {
 };
 
 export const answerToolCalls =
-  (threadId: string, { call }: AgentToolkit): Answerer =>
+  (stepOf: Subagents["stepOf"], { call }: AgentToolkit): Answerer =>
   ({ method, params }) => {
-    if (method !== "item/tool/call" || params.threadId !== threadId) return undefined;
-    return Effect.runPromise(call(params.tool, params.arguments, { id: params.callId })).then(toResponse);
+    if (method !== "item/tool/call") return undefined;
+    const step = stepOf(params.threadId, params.callId);
+    if (!step) return undefined;
+    return Effect.runPromise(call(params.tool, params.arguments, step)).then(toResponse);
   };
