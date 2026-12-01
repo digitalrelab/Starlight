@@ -10,7 +10,7 @@ const SHUTDOWN_TIMEOUT_MS = 15_000;
 const EXIT_TIMEOUT_MS = 2_000;
 
 const fork = (env: Readonly<Record<string, string>>) => {
-  const { database, agent, chatFiles, worktrees } = appData();
+  const { database, agent, chatFiles, logs, worktrees } = appData();
   return utilityProcess.fork(join(import.meta.dirname, "host.js"), [], {
     serviceName: "Starlight Host",
     stdio: "inherit",
@@ -20,6 +20,7 @@ const fork = (env: Readonly<Record<string, string>>) => {
       STARLIGHT_DATABASE_PATH: database,
       STARLIGHT_AGENT_PATH: agent,
       STARLIGHT_CHAT_FILES_PATH: chatFiles,
+      STARLIGHT_LOGS_PATH: logs,
       STARLIGHT_WORKTREES_PATH: worktrees,
     },
   });

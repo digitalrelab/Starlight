@@ -1,16 +1,17 @@
 import type { Update, UpdateFailure, UpdaterState } from "@starlight/contracts";
+import { openLog } from "@starlight/host/log-file";
 import { app, autoUpdater as nativeUpdater } from "electron";
 import electronUpdater, { type UpdateInfo } from "electron-updater";
 import { Effect, SubscriptionRef } from "effect";
+import { appData } from "./app-data.ts";
 import { fetchChanges, readChanges } from "./changelog.ts";
-import { openLog } from "./log.ts";
 
 const CHECK_INTERVAL_MS = 15 * 60 * 1000;
 const MIN_CHECK_GAP_MS = 5 * 60 * 1000;
 
 export const startUpdater = (onInstallFailed: () => void) => {
   const installed = app.getVersion();
-  const log = openLog("updates");
+  const log = openLog(appData().logs, "updates");
   const state = Effect.runSync(
     SubscriptionRef.make<UpdaterState>({
       version: installed,

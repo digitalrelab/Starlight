@@ -1,11 +1,9 @@
 import { appendFileSync, renameSync, statSync } from "node:fs";
 import { join } from "node:path";
-import { app } from "electron";
 
 const MAX_BYTES = 1024 * 1024;
 
-export const openLog = (name: string) => {
-  const directory = app.getPath("logs");
+export const openLog = (directory: string, name: string) => {
   const file = join(directory, `${name}.log`);
 
   return (message: string, error: unknown) => {
