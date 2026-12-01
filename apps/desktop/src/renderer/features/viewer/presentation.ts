@@ -1,4 +1,4 @@
-import { type Entry, type FileSource, MAX_TEXT_BYTES, mediaTypeOf } from "@starlight/client";
+import { type Entry, type FileSource, MAX_TEXT_BYTES, mediaKindOf, mediaTypeOf } from "@starlight/client";
 import { fileUrl } from "#shared/files.ts";
 import { renditionUrl } from "#shared/renditions.ts";
 
@@ -16,13 +16,8 @@ const RENDITION_ONLY_TYPES = new Set(["image/heic", "image/heif", "image/tiff"])
 
 const ANIMATED_OR_VECTOR_TYPES = new Set(["image/avif", "image/gif", "image/svg+xml", "image/webp"]);
 
-export const mediaPresentationOf = (name: string): MediaPresentation | undefined => {
-  const type = mediaTypeOf(name);
-  if (type?.startsWith("video/")) return "video";
-  if (type?.startsWith("audio/")) return "audio";
-  if (!type?.startsWith("image/")) return undefined;
-  return RENDITION_ONLY_TYPES.has(type) ? "rendition" : "image";
-};
+export const mediaPresentationOf = (name: string): MediaPresentation | undefined =>
+  RENDITION_ONLY_TYPES.has(mediaTypeOf(name) ?? "") ? "rendition" : mediaKindOf(name);
 
 export const isPicture = (presentation: Presentation | undefined): presentation is PicturePresentation =>
   presentation === "image" || presentation === "rendition";

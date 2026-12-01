@@ -7,17 +7,15 @@ import {
   type TransactionSpec,
 } from "@codemirror/state";
 import { EditorView } from "@codemirror/view";
-import type { EditorHandle } from "@starlight/editor";
-import { linkPartsOf } from "@starlight/markdown-syntax";
+import { type EditorHandle, type Placement, replaceSelected } from "@starlight/editor";
+import { linkPartsOf, markdownEmbed } from "@starlight/markdown-syntax";
 import { belowLine } from "#editor/below-line.ts";
 import { type HostedLink, inlineLinkOf } from "#editor/hosted-links.ts";
 
 export const EMBED_OPENER = "![";
 
-const embedOf = (url: string) => `${EMBED_OPENER}](${url})`;
-
 export const insertEmbed = (from: number, to: number, url: string): TransactionSpec => {
-  const embed = embedOf(url);
+  const embed = markdownEmbed(url);
   return {
     changes: { from, to, insert: embed },
     selection: { anchor: from + embed.length },
@@ -27,9 +25,23 @@ export const insertEmbed = (from: number, to: number, url: string): TransactionS
 
 export const insertEmbedsLater = (editor: EditorHandle, urls: Promise<ReadonlyArray<string>>) =>
   editor.insertLater(
-    urls.then((ready) => ready.map(embedOf).join("\n")),
+    urls.then((ready) => ready.map(markdownEmbed).join("\n")),
     belowLine,
   );
+
+const replaceKeepingEmbedLines: Placement = (state, selected, text) => {
+  const { doc } = state;
+  const { from, to } = selected;
+  const breakUnlessBlank = (start: number, end: number) =>
+    state.sliceDoc(start, end).trim() === "" ? "" : "\n\n";
+  const lastLine = text.slice(text.lastIndexOf("\n") + 1);
+  const before = text.startsWith(EMBED_OPENER) ? breakUnlessBlank(doc.lineAt(from).from, from) : "";
+  const after = lastLine.startsWith(EMBED_OPENER) ? breakUnlessBlank(to, doc.lineAt(to).to) : "";
+  return replaceSelected(state, selected, before + text + after);
+};
+
+export const insertMarkdownLater = (editor: EditorHandle, markdown: Promise<string>) =>
+  editor.insertLater(markdown, replaceKeepingEmbedLines);
 
 interface Range {
   readonly from: number;

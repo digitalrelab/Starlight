@@ -1,6 +1,7 @@
 import {
   type Dimensions,
   type FileId,
+  imageAt,
   imageLabel,
   imageReferenceKeyOf,
   type StoredImage,
@@ -13,7 +14,6 @@ import { reveal } from "#renderer/lib/reveal.ts";
 import { IMAGE_UNAVAILABLE, useChatImage } from "./chat-image.ts";
 import { ImageChip } from "./image-chip.tsx";
 import { ImageNumber } from "./image-number.tsx";
-import { imageAt } from "./image-references.ts";
 import { canCrop, fitToFrame, FRAME, GAP, mosaicOf } from "./sent-image-layout.ts";
 
 interface ImageProps {
