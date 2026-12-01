@@ -1,11 +1,8 @@
 import type { Repository, RepositoryChange } from "@starlight/client";
-import { Button, cn, ScrollArea, Tooltip } from "@starlight/ui";
-import { useMutation } from "@tanstack/react-query";
+import { cn, ScrollArea, Tooltip } from "@starlight/ui";
 import { Link } from "@tanstack/react-router";
 import { locationLink } from "#renderer/features/navigation/entry-links.ts";
-import { useStarlight } from "#renderer/lib/context.ts";
 import { formatNumber } from "#renderer/lib/format.ts";
-import { ReviewSettings } from "./review-settings.tsx";
 
 const TYPES = {
   added: { label: "Added", className: "text-success" },
@@ -54,7 +51,9 @@ const Status = ({ repository, onNavigate }: Props) => {
   const { status } = repository;
   switch (status._tag) {
     case "Blocked":
-      return <ReviewSettings repository={repository} settings={status.settings} />;
+      return (
+        <p className="text-sm text-subtle">Can’t show changes because of this repository’s Git settings.</p>
+      );
     case "Checking":
       return <p className="text-sm text-subtle">Checking for changes…</p>;
     case "Failed":
@@ -75,12 +74,7 @@ const Status = ({ repository, onNavigate }: Props) => {
 };
 
 export const RepositoryDetails = ({ repository, onNavigate }: Props) => {
-  const { mutations } = useStarlight();
-  const { mutate, isPending } = useMutation({
-    ...mutations.revokeGitSettings(),
-    meta: { failure: "Couldn’t stop allowing the settings" },
-  });
-  const { id, name, limitedTo, hasAllowedSettings } = repository;
+  const { name, limitedTo } = repository;
 
   return (
     <>
@@ -91,13 +85,6 @@ export const RepositoryDetails = ({ repository, onNavigate }: Props) => {
         ) : null}
       </div>
       <Status repository={repository} onNavigate={onNavigate} />
-      {hasAllowedSettings ? (
-        <div className="flex shrink-0 justify-end">
-          <Button disabled={isPending} onClick={() => mutate(id)}>
-            Stop allowing its settings
-          </Button>
-        </div>
-      ) : null}
     </>
   );
 };
