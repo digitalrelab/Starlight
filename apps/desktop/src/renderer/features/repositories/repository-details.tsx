@@ -1,5 +1,5 @@
 import type { Repository, RepositoryChange } from "@starlight/client";
-import { Button, cn, ScrollArea } from "@starlight/ui";
+import { Button, cn, ScrollArea, Tooltip } from "@starlight/ui";
 import { useMutation } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
 import { locationLink } from "#renderer/features/navigation/entry-links.ts";
@@ -25,21 +25,23 @@ const Change = ({ change: { path, type, target }, onNavigate }: ChangeProps) => 
   const content = (
     <>
       <span className={cn("w-16 shrink-0", className)}>{label}</span>
-      <span title={path} className="min-w-0 truncate">
-        {path}
-      </span>
+      <span className="min-w-0 truncate">{path}</span>
     </>
   );
-  return target ? (
-    <Link
-      {...locationLink(target, target.location)}
-      onClick={onNavigate}
-      className={cn(row, "focus-ring highlighted:bg-neutral-subtle-hovered")}
-    >
-      {content}
-    </Link>
-  ) : (
-    <div className={cn(row, "text-subtle")}>{content}</div>
+  return (
+    <Tooltip label={path} onlyWhenCutOff onlyOnPause>
+      {target ? (
+        <Link
+          {...locationLink(target, target.location)}
+          onClick={onNavigate}
+          className={cn(row, "focus-ring highlighted:bg-neutral-subtle-hovered")}
+        >
+          {content}
+        </Link>
+      ) : (
+        <div className={cn(row, "text-subtle")}>{content}</div>
+      )}
+    </Tooltip>
   );
 };
 

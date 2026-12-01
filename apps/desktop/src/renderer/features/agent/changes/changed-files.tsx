@@ -1,5 +1,5 @@
 import { type ComparedFile, entryKey, entryName, type ReadyComparison } from "@starlight/client";
-import { Card, cn, rowStyle, ScrollArea } from "@starlight/ui";
+import { Card, cn, rowStyle, ScrollArea, Tooltip } from "@starlight/ui";
 import { useVirtualizer } from "@tanstack/react-virtual";
 import { useEffect, useEffectEvent, useRef } from "react";
 import { LineCounts } from "#renderer/features/diffs/line-counts.tsx";
@@ -23,23 +23,24 @@ const FileRow = ({ file: { ref, path, type, lineTotals }, current, onOpen }: Fil
   const name = entryName(ref);
   const detail = [TYPES[type], path.slice(0, -name.length - 1)].filter(Boolean).join(" · ");
   return (
-    <button
-      type="button"
-      title={path}
-      aria-current={current}
-      className={cn(
-        rowStyle(true),
-        "w-full text-left focus-visible:ring-inset focus-ring highlighted:bg-neutral-subtle-hovered",
-        current && "bg-neutral-subtle-hovered",
-      )}
-      onClick={onOpen}
-    >
-      <span className="flex min-w-0 flex-1 flex-col">
-        <span className="truncate">{name}</span>
-        {detail ? <span className="truncate text-sm text-subtle">{detail}</span> : null}
-      </span>
-      {lineTotals ? <LineCounts {...lineTotals} /> : null}
-    </button>
+    <Tooltip label={path} onlyWhenCutOff onlyOnPause>
+      <button
+        type="button"
+        aria-current={current}
+        className={cn(
+          rowStyle(true),
+          "w-full text-left focus-visible:ring-inset focus-ring highlighted:bg-neutral-subtle-hovered",
+          current && "bg-neutral-subtle-hovered",
+        )}
+        onClick={onOpen}
+      >
+        <span className="flex min-w-0 flex-1 flex-col">
+          <span className="truncate">{name}</span>
+          {detail ? <span className="truncate text-sm text-subtle">{detail}</span> : null}
+        </span>
+        {lineTotals ? <LineCounts {...lineTotals} /> : null}
+      </button>
+    </Tooltip>
   );
 };
 
