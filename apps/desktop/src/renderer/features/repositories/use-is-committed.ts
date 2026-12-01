@@ -9,5 +9,5 @@ export const useIsCommitted = (projectId: string, directory: EntryRef | null) =>
     () => (directory ? subscriptions.committed(projectId, directory) : undefined),
     [subscriptions, projectId, directory],
   );
-  return useQuery(queries.committed(projectId, directory)).data ?? false;
+  return useQuery(queries.committed(projectId, directory)).data ?? null;
 };

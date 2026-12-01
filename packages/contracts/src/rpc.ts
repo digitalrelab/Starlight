@@ -66,7 +66,14 @@ import { EntryId, EntryRef, FileId, ProjectId, SourceKey } from "./ids.ts";
 import { IgnorePattern } from "./ignore.ts";
 import { FileDetails, FileSource, FileVersion, Media, MediaUpdate } from "./media.ts";
 import { PropertyKey, PropertyValue } from "./property.ts";
-import { ChatPullRequest, MergeFailed, MergeRequest, PullRequestsUnavailable } from "./pull-request.ts";
+import {
+  ChatPullRequest,
+  MergeFailed,
+  MergeRequest,
+  PullRequestDetails,
+  PullRequestDetailsUnavailable,
+  PullRequestsUnavailable,
+} from "./pull-request.ts";
 import { GitSetting, ProjectRepository, Repository, RepositoryId, RepositorySettings } from "./repository.ts";
 import { EntryMatch, ReferenceMatch, SearchQuery } from "./search.ts";
 import { UpdateChanges, UpdaterState } from "./update.ts";
@@ -311,7 +318,7 @@ export class HostRpcs extends RpcGroup.make(
   }),
   Rpc.make("WatchCommitted", {
     payload: { projectId: ProjectId, directory: EntryRef },
-    success: Schema.Boolean,
+    success: Schema.NullOr(Schema.Boolean),
     stream: true,
   }),
   Rpc.make("ListRepositories", {
@@ -333,6 +340,11 @@ export class HostRpcs extends RpcGroup.make(
     payload: { projectId: ProjectId },
     success: Schema.Array(ChatPullRequest),
     error: PullRequestsUnavailable,
+  }),
+  Rpc.make("GetPullRequestDetails", {
+    payload: { chatId: ChatId, number: Schema.Number },
+    success: PullRequestDetails,
+    error: PullRequestDetailsUnavailable,
   }),
   Rpc.make("MergePullRequest", {
     payload: MergeRequest,

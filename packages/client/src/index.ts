@@ -74,6 +74,7 @@ export type {
   ReferenceMatch,
   ProjectRepository,
   PromptImage,
+  PullRequestDetails,
   PullRequestMerged,
   Repository,
   RepositoryChange,

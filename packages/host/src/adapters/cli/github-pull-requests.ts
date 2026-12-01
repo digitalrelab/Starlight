@@ -4,11 +4,13 @@ import {
   type MergeRoute,
   ObjectId,
   type PullRequest,
+  PullRequestDetails,
+  PullRequestDetailsUnavailable,
   PullRequestsUnavailable,
 } from "@starlight/contracts";
 import { PullRequestHost } from "@starlight/core";
 import { Array as Arr, Cache, Clock, Duration, Effect, Exit, Layer, Option, Schema } from "effect";
-import { completeOutput, output } from "#adapters/command.ts";
+import { COMMAND_TIMEOUT_MS, completeOutput, output } from "#adapters/command.ts";
 import { requireExecutable } from "#adapters/executable.ts";
 import { findExecutable, HOST, needsSignIn } from "./github.ts";
 
@@ -21,6 +23,7 @@ const MERGE_BASE_LIMITS = { timeout: Duration.toMillis("5 seconds") };
 const MERGE_BASE_CONCURRENCY = 8;
 const WITHOUT_FILES = "per_page=1&page=2";
 const CHECKS_START_MS = Duration.toMillis("1 minute");
+const DETAILS_LIMITS = { timeout: COMMAND_TIMEOUT_MS };
 const MERGE_LIMITS = { timeout: Duration.toMillis("1 minute") };
 const HEAD_CHANGED = "409";
 const CAN_MERGE: ReadonlySet<string | null> = new Set(["ADMIN", "MAINTAIN", "WRITE"]);
@@ -47,6 +50,32 @@ const FOUND = `
     }
   }
 `;
+
+const DETAILS = `
+  query($owner: String!, $name: String!, $number: Int!) {
+    repository(owner: $owner, name: $name) {
+      pullRequest(number: $number) {
+        baseRefName headRefOid additions deletions
+        commits(last: 100) {
+          pageInfo { hasPreviousPage }
+          nodes { commit { message parents { totalCount } } }
+        }
+      }
+    }
+  }
+`;
+
+const READ_DETAILS = `.data.repository.pullRequest | {
+  target: .baseRefName,
+  head: .headRefOid,
+  lineTotals: { added: .additions, removed: .deletions },
+  commits: [
+    .commits.nodes[].commit | select(.parents.totalCount < 2) | .message | split("\\r?\\n"; "")[0] // ""
+  ],
+  partial: .commits.pageInfo.hasPreviousPage
+}`;
+
+const decodeDetails = Schema.decodeUnknownEffect(Schema.fromJsonString(PullRequestDetails));
 
 const MERGE_SETTINGS =
   "viewerPermission viewerDefaultMergeMethod squashMergeAllowed mergeCommitAllowed rebaseMergeAllowed";
@@ -123,18 +152,21 @@ const queryFor = (branches: ReadonlyArray<string>) => {
   return `query(${variables.join(", ")}) { ${repository} { ${searches.join(" ")} } settings: ${repository} { ${MERGE_SETTINGS} } } ${FOUND}`;
 };
 
-const requestFor = (owner: string, name: string, branches: ReadonlyArray<string>) => [
+const graphql = (fields: Readonly<Record<string, string>>) => [
   "api",
   "graphql",
   "--hostname",
   HOST,
-  ...Object.entries({
+  ...Object.entries(fields).flatMap(([key, value]) => ["--raw-field", `${key}=${value}`]),
+];
+
+const requestFor = (owner: string, name: string, branches: ReadonlyArray<string>) =>
+  graphql({
     query: queryFor(branches),
     owner,
     name,
     ...Object.fromEntries(branches.map((branch, index) => [aliasOf(index), branch])),
-  }).flatMap(([key, value]) => ["--raw-field", `${key}=${value}`]),
-];
+  });
 
 const stateOf = ({ state, isDraft }: PullRequestNode): PullRequest["state"] => {
   if (state === "MERGED") return "merged";
@@ -257,6 +289,22 @@ export const GitHubPullRequestsLive = Layer.effect(PullRequestHost)(
         Effect.catch((error) =>
           needsSignIn(error) ? Effect.succeed([]) : Effect.fail(new PullRequestsUnavailable()),
         ),
+      ),
+      details: Effect.fn("GitHubPullRequests.details")(
+        function* (remoteUrl, number) {
+          const repository = repositoryAt(remoteUrl);
+          if (!repository) return yield* new PullRequestDetailsUnavailable();
+          const file = yield* requireExecutable(executable);
+          const args = [
+            ...graphql({ query: DETAILS, ...repository }),
+            "--field",
+            `number=${number}`,
+            "--jq",
+            READ_DETAILS,
+          ];
+          return yield* decodeDetails(yield* completeOutput(file, args, DETAILS_LIMITS));
+        },
+        Effect.mapError(() => new PullRequestDetailsUnavailable()),
       ),
       merge: Effect.fn("GitHubPullRequests.merge")(
         function* (remoteUrl, { number, head, method }) {

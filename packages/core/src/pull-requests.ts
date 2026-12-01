@@ -12,6 +12,8 @@ import {
   NOTICES_BY_URGENCY,
   type ProjectId,
   type PullRequest,
+  type PullRequestDetails,
+  PullRequestDetailsUnavailable,
   type PullRequestsUnavailable,
 } from "@starlight/contracts";
 import { Array as Arr, Context, Duration, Effect, Layer, Option, Stream } from "effect";
@@ -64,6 +66,10 @@ export class PullRequests extends Context.Service<
     readonly list: (
       projectId: ProjectId,
     ) => Effect.Effect<ReadonlyArray<ChatPullRequest>, PullRequestsUnavailable>;
+    readonly details: (
+      chatId: ChatId,
+      number: number,
+    ) => Effect.Effect<PullRequestDetails, PullRequestDetailsUnavailable>;
     readonly merge: (request: MergeRequest) => Effect.Effect<void, MergeFailed, CurrentActor>;
     readonly changes: Stream.Stream<void>;
   }
@@ -107,10 +113,14 @@ export class PullRequests extends Context.Service<
         );
       });
 
+      const findCopy = (chat: ChatSummary) => {
+        const copyId = copyIdOf(chat);
+        return copyId === null ? Effect.succeedNone : worktrees.find(copyId);
+      };
+
       const branchesOf = Effect.fnUntraced(function* (chat: ChatSummary) {
         const { id: chatId, head } = chat;
-        const copyId = copyIdOf(chat);
-        const copy = copyId === null ? Option.none() : yield* worktrees.find(copyId);
+        const copy = yield* findCopy(chat);
         if (Option.isNone(copy)) return [];
         const { projectId, repository, folder } = copy.value;
         const opened = yield* repositories.open(folder);
@@ -200,6 +210,19 @@ export class PullRequests extends Context.Service<
           const listed = yield* Effect.forEach(byRepository.values(), listIn);
           return listed.flat();
         }),
+        details: Effect.fn("PullRequests.details")(
+          function* (chatId, number) {
+            const chat = yield* findChat(chatId);
+            const copy = chat ? yield* findCopy(chat) : Option.none();
+            const opened = Option.isSome(copy)
+              ? yield* repositories.open(copy.value.repository)
+              : Option.none();
+            if (Option.isNone(opened)) return yield* new PullRequestDetailsUnavailable();
+            const { driver, repository, allowed } = opened.value;
+            return yield* host.details(yield* driver.remoteUrl(repository, allowed), number);
+          },
+          Effect.mapError(() => new PullRequestDetailsUnavailable()),
+        ),
         merge: Effect.fn("PullRequests.merge")(function* (request) {
           const { chatId, number, head, method } = request;
           const chat = yield* findChat(chatId);
