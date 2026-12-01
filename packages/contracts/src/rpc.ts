@@ -21,6 +21,7 @@ import {
   ChatNotFound,
   ChatPrompt,
   ChatPromptError,
+  ChatSendError,
   ChatSummary,
   ModelUnavailable,
   RemovedChats,
@@ -427,11 +428,11 @@ export class HostRpcs extends RpcGroup.make(
       steer: Schema.Boolean,
     },
     success: Chat,
-    error: Schema.Union([ChatNotFound, ModelUnavailable, RewindFailed, ChatPromptError]),
+    error: Schema.Union([ChatSendError, ChatPromptError]),
   }),
   Rpc.make("SendQueuedMessage", {
     payload: { chatId: ChatId, messageId: Schema.String },
-    error: Schema.Union([ChatNotFound, ModelUnavailable, RewindFailed]),
+    error: ChatSendError,
   }),
   Rpc.make("RemoveQueuedMessage", {
     payload: { chatId: ChatId, messageId: Schema.String },
@@ -439,11 +440,11 @@ export class HostRpcs extends RpcGroup.make(
   }),
   Rpc.make("ResumeQueue", {
     payload: { chatId: ChatId },
-    error: Schema.Union([ChatNotFound, ModelUnavailable, RewindFailed]),
+    error: ChatSendError,
   }),
   Rpc.make("EditMessage", {
     payload: { chatId: ChatId, messageId: Schema.String, prompt: ChatPrompt, model: ModelChoice },
-    error: Schema.Union([ChatNotFound, ModelUnavailable, RewindFailed, ChatPromptError]),
+    error: Schema.Union([ChatSendError, ChatPromptError]),
   }),
   Rpc.make("RewindChat", {
     payload: { chatId: ChatId, messageId: Schema.String },
@@ -460,15 +461,15 @@ export class HostRpcs extends RpcGroup.make(
   }),
   Rpc.make("RetrySetup", {
     payload: { chatId: ChatId },
-    error: Schema.Union([ChatNotFound, ChatBusy, ModelUnavailable, RewindFailed]),
+    error: Schema.Union([ChatSendError, ChatBusy]),
   }),
   Rpc.make("ContinueReply", {
     payload: { chatId: ChatId },
-    error: Schema.Union([ChatNotFound, ChatBusy, ModelUnavailable, RewindFailed]),
+    error: Schema.Union([ChatSendError, ChatBusy]),
   }),
   Rpc.make("ContinueFresh", {
     payload: { chatId: ChatId },
-    error: Schema.Union([ChatNotFound, ChatBusy, ModelUnavailable, RewindFailed]),
+    error: Schema.Union([ChatSendError, ChatBusy]),
   }),
   Rpc.make("FindUnsavedChats", {
     payload: { chatIds: Schema.Array(ChatId) },

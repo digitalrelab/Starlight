@@ -32,6 +32,7 @@ import {
   type ChatPrompt,
   type ChatPromptError,
   type ChatQueue,
+  type ChatSendError,
   type ChatStatus,
   type ChatSummary,
   copyIdOf,
@@ -253,8 +254,6 @@ const partsOf = (text: string, images: ReadonlyArray<StoredImage>): ReadonlyArra
   ...(text === "" ? [] : [{ _tag: "Text" as const, text }]),
 ];
 
-const fromUser = (messages: ReadonlyArray<ChatMessage>) => messages.filter(({ role }) => role === "user");
-
 const countMarked = (hunks: ReadonlyArray<Hunk>, mark: "+" | "-") =>
   Arr.reduce(hunks, 0, (total, hunk) => total + Arr.countBy(hunk, (line) => line.startsWith(mark)));
 
@@ -267,13 +266,11 @@ const promptsForNewSession = (messages: ReadonlyArray<ChatMessage>): ReadonlyArr
   return [
     ...(answered.length > 0 ? [textPrompt(handoffOf(answered))] : []),
     ...undeliveredUpdates(messages),
-    ...fromUser(messages.slice(answered.length)),
+    ...messages.slice(answered.length).filter(({ role }) => role === "user"),
   ];
 };
 
 type PreparedChat = StoredChat & { readonly chat: ReadyChat };
-
-type SendError = ChatNotFound | ModelUnavailable | RewindFailed;
 
 interface Published {
   readonly chatId: ChatId;
@@ -312,23 +309,23 @@ export class Chats extends Context.Service<
       prompt: ChatPrompt,
       model: ModelChoice,
       steer: boolean,
-    ) => Effect.Effect<Chat, SendError | ChatPromptError, CurrentActor>;
-    readonly sendQueued: (id: ChatId, messageId: string) => Effect.Effect<void, SendError, CurrentActor>;
+    ) => Effect.Effect<Chat, ChatSendError | ChatPromptError, CurrentActor>;
+    readonly sendQueued: (id: ChatId, messageId: string) => Effect.Effect<void, ChatSendError, CurrentActor>;
     readonly removeQueued: (id: ChatId, messageId: string) => Effect.Effect<boolean, never, CurrentActor>;
-    readonly resumeQueue: (id: ChatId) => Effect.Effect<void, SendError, CurrentActor>;
+    readonly resumeQueue: (id: ChatId) => Effect.Effect<void, ChatSendError, CurrentActor>;
     readonly edit: (
       id: ChatId,
       messageId: string,
       prompt: ChatPrompt,
       model: ModelChoice,
-    ) => Effect.Effect<void, SendError | ChatPromptError, CurrentActor>;
+    ) => Effect.Effect<void, ChatSendError | ChatPromptError, CurrentActor>;
     readonly rewind: (
       id: ChatId,
       messageId: string,
     ) => Effect.Effect<void, ChatNotFound | RewindFailed, CurrentActor>;
-    readonly retrySetup: (id: ChatId) => Effect.Effect<void, SendError | ChatBusy, CurrentActor>;
-    readonly continueReply: (id: ChatId) => Effect.Effect<void, SendError | ChatBusy, CurrentActor>;
-    readonly continueFresh: (id: ChatId) => Effect.Effect<void, SendError | ChatBusy, CurrentActor>;
+    readonly retrySetup: (id: ChatId) => Effect.Effect<void, ChatSendError | ChatBusy, CurrentActor>;
+    readonly continueReply: (id: ChatId) => Effect.Effect<void, ChatSendError | ChatBusy, CurrentActor>;
+    readonly continueFresh: (id: ChatId) => Effect.Effect<void, ChatSendError | ChatBusy, CurrentActor>;
     readonly rename: (id: ChatId, title: string) => Effect.Effect<Chat, ChatNotFound, CurrentActor>;
     readonly stop: (id: ChatId) => Effect.Effect<void, ChatNotFound, CurrentActor>;
     readonly findUnsaved: (ids: ReadonlyArray<ChatId>) => Effect.Effect<ReadonlyArray<ChatId>>;
@@ -924,7 +921,7 @@ export class Chats extends Context.Service<
           Effect.onError(() => pauseQueue(id)),
         );
 
-      const sendNext = (id: ChatId): Effect.Effect<void, SendError> =>
+      const sendNext = (id: ChatId): Effect.Effect<void, ChatSendError> =>
         Effect.gen(function* () {
           const canAdvance = steeringIds.has(id) || (runningQueues.has(id) && !holding);
           if (drafts.has(id) || !canAdvance) return;
@@ -1430,7 +1427,7 @@ export class Chats extends Context.Service<
                   if (last?.role === "assistant") yield* store.removeMessage(last.id);
                   yield* audit.record({ actor: yield* CurrentActor, action: "RetrySetup", target: id });
                   yield* publishSnapshot(id);
-                  return fromUser(messages);
+                  return promptsForNewSession(messages);
                 }),
               );
             }),

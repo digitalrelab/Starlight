@@ -259,9 +259,9 @@ export class Processes extends Context.Service<
           return Effect.as(changed(process.chatId), true);
         });
 
-      const stopAll = (stopped: ReadonlyArray<TrackedProcess>, by: Actor["_tag"]) =>
+      const stopAll = (targets: ReadonlyArray<TrackedProcess>, by: Actor["_tag"]) =>
         Effect.forEach(
-          stopped,
+          targets,
           (process) => Effect.andThen(requestStop(process, by), Deferred.await(process.settled)),
           { concurrency: "unbounded", discard: true },
         );

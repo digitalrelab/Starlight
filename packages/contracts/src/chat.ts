@@ -419,9 +419,7 @@ export class RewindFailed extends Schema.TaggedError<RewindFailed>()("RewindFail
   unfinished: Schema.Boolean,
 }) {
   override get message() {
-    return this.unfinished
-      ? `Couldn’t finish deleting. Try again. ${this.reason}`
-      : `Nothing was deleted. ${this.reason}`;
+    return `${this.unfinished ? "Couldn’t finish deleting" : "Nothing was deleted"}. ${this.reason}`;
   }
 }
 
@@ -432,3 +430,6 @@ export class ModelUnavailable extends Schema.TaggedError<ModelUnavailable>()("Mo
     return "Model unavailable";
   }
 }
+
+export const ChatSendError = Schema.Union([ChatNotFound, ModelUnavailable, RewindFailed]);
+export type ChatSendError = typeof ChatSendError.Type;
