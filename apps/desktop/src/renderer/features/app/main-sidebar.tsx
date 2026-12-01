@@ -6,15 +6,18 @@ import { useCurrentProject } from "#renderer/features/projects/use-current-proje
 import { useCreateProject } from "#renderer/features/projects/use-create-project.ts";
 import { SettingsButton } from "#renderer/features/shell/settings-button.tsx";
 import { Sidebar } from "#renderer/features/shell/sidebar.tsx";
+import { UsageButton } from "#renderer/features/usage/usage-button.tsx";
 import { AgentNavItem } from "./agent-nav-item.tsx";
 import { FilesNavItem } from "./files-nav-item.tsx";
 import { FavoritesNav } from "./favorites-nav.tsx";
 import { ProjectChats } from "./project-chats.tsx";
 import { ProjectSwitcher } from "./project-switcher.tsx";
+import { useIsAgentPage } from "./use-is-agent-page.ts";
 
 export const MainSidebar = () => {
   const project = useCurrentProject();
   const createProject = useCreateProject();
+  const isAgentPage = useIsAgentPage();
   const [viewport, setViewport] = useState<HTMLElement | null>(null);
 
   return (
@@ -24,6 +27,7 @@ export const MainSidebar = () => {
         <>
           {project ? <ProjectSwitcher project={project} /> : null}
           <SettingsButton />
+          {isAgentPage ? <UsageButton /> : null}
           <UpdateButton className="ml-auto" />
         </>
       }

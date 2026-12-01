@@ -13,6 +13,7 @@ export * from "./color-scheme-swatch.tsx";
 export * from "./command.tsx";
 export * from "./choice-dialog.tsx";
 export * from "./confirm-dialog.tsx";
+export * from "./content-dialog.tsx";
 export * from "./copy-button.tsx";
 export * from "./corner-dot.tsx";
 export * from "./details.tsx";

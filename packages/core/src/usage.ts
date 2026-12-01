@@ -62,7 +62,7 @@ export class Usage extends Context.Service<
     Effect.gen(function* () {
       const drivers = yield* AgentProviderDrivers;
       const store = yield* UsageStore;
-      const reads = yield* PubSub.unbounded<ReadonlyArray<AgentProviderUsage>>();
+      const reads = yield* PubSub.unbounded<ReadonlyArray<AgentProviderUsage>>({ replay: 1 });
 
       const read = Effect.gen(function* () {
         const usage = yield* Effect.forEach(

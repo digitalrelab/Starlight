@@ -4,8 +4,8 @@ import { useQuery, useSuspenseQuery } from "@tanstack/react-query";
 import { createFileRoute } from "@tanstack/react-router";
 import { RefreshButton } from "#renderer/features/settings/refresh-button.tsx";
 import { SettingsPage } from "#renderer/features/settings/settings-page.tsx";
+import { CurrentUsage } from "#renderer/features/usage/current-usage.tsx";
 import { ProviderHistory } from "#renderer/features/usage/provider-history.tsx";
-import { ProviderUsage } from "#renderer/features/usage/provider-usage.tsx";
 import { useStarlight } from "#renderer/lib/context.ts";
 import { MINUTE_MS } from "#renderer/lib/format.ts";
 import { useNow } from "#renderer/lib/use-now.ts";
@@ -26,7 +26,7 @@ function Usage() {
   const view: View = Route.useSearch().view ?? "now";
   const navigate = Route.useNavigate();
   const { data: providers } = useSuspenseQuery(queries.agentProviders());
-  const { data: usage, refetch, isFetching, isError: usageFailed } = useQuery(queries.agentUsage());
+  const { refetch, isFetching } = useQuery(queries.agentUsage());
   const { data: history, isError: historyFailed } = useQuery({
     ...queries.usageHistory(),
     enabled: view === "history",
@@ -50,8 +50,8 @@ function Usage() {
         </SegmentedControl>
       }
     >
-      {providers.map((provider) =>
-        view === "history" ? (
+      {view === "history" ? (
+        providers.map((provider) => (
           <ProviderHistory
             key={provider.id}
             provider={provider}
@@ -59,15 +59,9 @@ function Usage() {
             failed={historyFailed}
             now={now}
           />
-        ) : (
-          <ProviderUsage
-            key={provider.id}
-            provider={provider}
-            usage={usage?.find((entry) => entry.provider === provider.id)?.usage}
-            failed={usageFailed}
-            now={now}
-          />
-        ),
+        ))
+      ) : (
+        <CurrentUsage />
       )}
     </SettingsPage>
   );

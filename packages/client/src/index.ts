@@ -5,6 +5,7 @@ export type {
   AgentModel,
   AgentProcess,
   AgentProvider,
+  AgentProviderUsage,
   AgentUsage,
   Approval,
   ApprovalAnswer,
