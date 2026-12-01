@@ -13,13 +13,17 @@ export const STATE_LOOKS = {
   closed: { icon: GitPullRequestClosedIcon, iconLabel: "Closed pull request", color: "text-danger" },
 };
 
-export const NOTICE_LOOKS = {
+const PROBLEM_LOOKS = {
   conflict: { text: "Merge conflict", color: "text-danger" },
   checksFailed: { text: "Checks failed", color: "text-danger" },
   changesRequested: { text: "Changes requested", color: "text-danger" },
+};
+
+export const NOTICE_LOOKS = {
+  ...PROBLEM_LOOKS,
   ready: { text: "Ready to merge", color: "text-success" },
   merging: { text: "Merging", color: "shimmer-text" },
 };
 
 export const problemWith = ({ notice }: ShownPullRequest) =>
-  notice === null || notice === "ready" || notice === "merging" ? undefined : NOTICE_LOOKS[notice].text;
+  notice && notice in PROBLEM_LOOKS ? NOTICE_LOOKS[notice].text : undefined;
