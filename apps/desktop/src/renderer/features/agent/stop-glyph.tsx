@@ -1,4 +1,3 @@
-import { StopIcon } from "@hugeicons-pro/core-solid-rounded";
-import { Icon } from "@starlight/ui";
+import { Icon, StopSolidIcon } from "@starlight/icons";
 
-export const STOP_GLYPH = <Icon icon={StopIcon} size={12} />;
+export const STOP_GLYPH = <Icon icon={StopSolidIcon} size={12} />;

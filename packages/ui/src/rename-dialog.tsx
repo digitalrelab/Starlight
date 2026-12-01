@@ -1,9 +1,8 @@
-import { PencilEdit02Icon } from "@hugeicons-pro/core-stroke-rounded";
+import { Icon, PencilSquareIcon } from "@starlight/icons";
 import { cn } from "cn";
 import { useState } from "react";
 import { DialogCancel } from "./dialog-cancel.tsx";
 import { dialogRow, dialogRows } from "./dialog.ts";
-import { Icon } from "./icon.tsx";
 import { Prompt, type PromptProps } from "./prompt.tsx";
 
 export interface RenameDialogProps extends Pick<PromptProps, "open" | "onOpenChange"> {
@@ -36,7 +35,7 @@ const Form = ({ onOpenChange, noun, value, onRename }: Omit<RenameDialogProps, "
       />
       <div className={dialogRows}>
         <button type="submit" disabled={!changed} className={cn(dialogRow, "disabled:text-subtlest")}>
-          <Icon icon={PencilEdit02Icon} />
+          <Icon icon={PencilSquareIcon} />
           <span className="min-w-0 truncate">
             {changed ? `Rename ${noun} to “${name}”` : `Rename ${noun}`}
           </span>

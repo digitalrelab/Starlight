@@ -1,5 +1,6 @@
 import { type Project, referenceUrl } from "@starlight/client";
-import { type CommandItem, Icon } from "@starlight/ui";
+import { Icon } from "@starlight/icons";
+import { type CommandItem } from "@starlight/ui";
 import { useNavigate } from "@tanstack/react-router";
 import { useFavorites } from "#renderer/features/favorites/favorites.ts";
 import { favoriteAction } from "#renderer/features/favorites/star.tsx";

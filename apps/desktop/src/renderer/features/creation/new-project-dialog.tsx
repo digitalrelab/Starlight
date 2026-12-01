@@ -1,12 +1,10 @@
-import { GithubIcon } from "@hugeicons-pro/core-solid-rounded";
-import { ArrowRight01Icon, Folder01Icon, FolderAddIcon } from "@hugeicons-pro/core-stroke-rounded";
+import { ChevronRightIcon, FolderIcon, FolderPlusIcon, GitHubIcon, Icon } from "@starlight/icons";
 import { useStore } from "@starlight/store";
 import {
   AvatarPicker,
   DialogCancel,
   dialogRow,
   dialogRows,
-  Icon,
   Input,
   Item,
   Prompt,
@@ -101,7 +99,7 @@ const Form = ({ candidate, draft, onOpen, submitRef }: FormProps) => {
         </Field>
         {repository ? (
           <Field
-            icon={<Icon icon={repository.onGitHub ? GithubIcon : GitIcon} />}
+            icon={<Icon icon={repository.onGitHub ? GitHubIcon : GitIcon} />}
             label={repository.onGitHub ? "GitHub" : "Git"}
           >
             <Value>{repository.name}</Value>
@@ -142,7 +140,7 @@ const Form = ({ candidate, draft, onOpen, submitRef }: FormProps) => {
       <div className="mx-dialog mb-2 border-t border-default" />
       <div className={dialogRows}>
         <button ref={submitRef} type="submit" className={dialogRow}>
-          <Icon icon={project ? ArrowRight01Icon : FolderAddIcon} />
+          <Icon icon={project ? ChevronRightIcon : FolderPlusIcon} />
           {project ? "Open project" : "Create project"}
         </button>
         <button
@@ -152,7 +150,7 @@ const Form = ({ candidate, draft, onOpen, submitRef }: FormProps) => {
           }}
           className={dialogRow}
         >
-          <Icon icon={Folder01Icon} className="text-subtle" />
+          <Icon icon={FolderIcon} className="text-subtle" />
           Choose another folder…
         </button>
         <DialogCancel />

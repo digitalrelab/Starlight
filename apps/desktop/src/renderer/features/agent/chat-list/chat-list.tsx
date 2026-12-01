@@ -1,5 +1,5 @@
-import { CheckmarkSquare02Icon, Delete02Icon, TickDouble02Icon } from "@hugeicons-pro/core-stroke-rounded";
 import type { ChatSummary } from "@starlight/client";
+import { CheckSquareIcon, DoubleCheckIcon, TrashIcon } from "@starlight/icons";
 import { isEditable, Menu, NavHeading } from "@starlight/ui";
 import { useMutation } from "@tanstack/react-query";
 import { useRouter } from "@tanstack/react-router";
@@ -113,7 +113,7 @@ export const ChatList = ({ viewport, items: latest, repositoryName }: Props) => 
         {title === NEEDS_YOU ? (
           <>
             <Menu.Item
-              icon={TickDouble02Icon}
+              icon={DoubleCheckIcon}
               disabled={!targets.some(isUnreadChat)}
               onClick={() => markAllRead(targets)}
             >
@@ -122,14 +122,11 @@ export const ChatList = ({ viewport, items: latest, repositoryName }: Props) => 
             <Menu.Separator />
           </>
         ) : null}
-        <Menu.Item
-          icon={CheckmarkSquare02Icon}
-          onClick={() => selection.selectAll(targets.map(({ id }) => id))}
-        >
+        <Menu.Item icon={CheckSquareIcon} onClick={() => selection.selectAll(targets.map(({ id }) => id))}>
           Select All
         </Menu.Item>
         <Menu.Separator />
-        <Menu.Item icon={Delete02Icon} onClick={() => confirmDelete(targets)}>
+        <Menu.Item icon={TrashIcon} onClick={() => confirmDelete(targets)}>
           Delete All
         </Menu.Item>
       </>

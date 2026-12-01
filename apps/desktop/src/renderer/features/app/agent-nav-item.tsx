@@ -1,4 +1,4 @@
-import { Navigation03Icon } from "@hugeicons-pro/core-stroke-rounded";
+import { NavigationIcon } from "@starlight/icons";
 import { NavItem } from "@starlight/ui";
 import { useMatch } from "@tanstack/react-router";
 import { useDraftChats } from "#renderer/features/agent/chat-drafts.ts";
@@ -15,7 +15,7 @@ export const AgentNavItem = ({ projectId }: { readonly projectId: string }) => {
 
   return (
     <NavItem
-      icon={Navigation03Icon}
+      icon={NavigationIcon}
       render={<NavLink {...newChatLink(projectId)} current={search !== undefined && !onDraft} />}
     >
       Agent

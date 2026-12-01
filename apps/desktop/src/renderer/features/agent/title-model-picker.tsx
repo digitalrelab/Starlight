@@ -1,6 +1,6 @@
-import { ArrowDown01Icon } from "@hugeicons-pro/core-stroke-rounded";
 import type { AgentProvider, ChatNaming } from "@starlight/client";
-import { Button, Icon, Menu } from "@starlight/ui";
+import { ChevronDownIcon, Icon } from "@starlight/icons";
+import { Button, Menu } from "@starlight/ui";
 import { ProviderIcon } from "#renderer/features/providers/provider-icon.tsx";
 
 const AUTOMATIC = "Automatic";
@@ -54,7 +54,7 @@ export const TitleModelPicker = ({ providers, choice, onChoose, describedBy }: P
       <Menu.Trigger render={<Button intent="secondary" aria-describedby={describedBy} />}>
         {choice ? <ProviderIcon provider={choice.provider} /> : null}
         {choice ? (model?.name ?? choice.model) : AUTOMATIC}
-        <Icon icon={ArrowDown01Icon} size={14} className="text-subtlest" />
+        <Icon icon={ChevronDownIcon} size={14} className="text-subtlest" />
       </Menu.Trigger>
       <Menu.Popup align="end">
         <Menu.RadioGroup value={choice ? null : AUTOMATIC} onValueChange={() => onChoose(null)}>

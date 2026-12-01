@@ -1,5 +1,5 @@
-import { Delete02Icon } from "@hugeicons-pro/core-stroke-rounded";
 import { type ChatDetail, type ChatMessage, isUpdate } from "@starlight/client";
+import { TrashIcon } from "@starlight/icons";
 import { ConfirmDialog, useHeld } from "@starlight/ui";
 import { useMutation } from "@tanstack/react-query";
 import { useState } from "react";
@@ -44,7 +44,7 @@ export const useDeleteFromHere = (detail: ChatDetail, onDelete: () => void) => {
       action={DELETE_FROM_HERE}
       subject={formatCount(count, "message")}
       message={`You and the agent will lose this and later messages. ${outcome} This can’t be undone.`}
-      icon={Delete02Icon}
+      icon={TrashIcon}
       onConfirm={() => mutate(message.id)}
     />
   ) : null;

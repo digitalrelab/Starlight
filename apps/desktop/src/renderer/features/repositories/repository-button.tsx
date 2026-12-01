@@ -1,6 +1,6 @@
-import { GitBranchIcon } from "@hugeicons-pro/core-stroke-rounded";
 import type { EntryRef, Repository } from "@starlight/client";
-import { Icon, Popover, PopoverContent, PopoverTrigger } from "@starlight/ui";
+import { GitBranchIcon, Icon } from "@starlight/icons";
+import { Popover, PopoverContent, PopoverTrigger } from "@starlight/ui";
 import { useState } from "react";
 import { formatNumber } from "#renderer/lib/format.ts";
 import { headName } from "./head.ts";

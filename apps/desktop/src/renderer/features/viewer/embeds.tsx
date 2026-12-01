@@ -1,5 +1,5 @@
-import { Delete02Icon, LinkSquare02Icon, PencilEdit02Icon } from "@hugeicons-pro/core-stroke-rounded";
 import { type EntryTarget, entryTargetOf, type LinkBase, type LinkedEntry } from "@starlight/client";
+import { ExternalLinkIcon, PencilSquareIcon, TrashIcon } from "@starlight/icons";
 import { EMBED_CONTROLS, embedBlocks, type EmbedLink, isOnEmbedControls } from "@starlight/markdown/editor";
 import { ActionsMenu, cn, ContextMenu, Menu } from "@starlight/ui";
 import { keepPreviousData, useQuery } from "@tanstack/react-query";
@@ -72,16 +72,16 @@ const Block = ({ embed, editable, look: { className, style, enlarges, content },
   const items = (
     <>
       {onOpen ? (
-        <Menu.Item icon={LinkSquare02Icon} onClick={onOpen}>
+        <Menu.Item icon={ExternalLinkIcon} onClick={onOpen}>
           Open
         </Menu.Item>
       ) : null}
       {editable ? (
         <>
-          <Menu.Item icon={PencilEdit02Icon} onClick={embed.editText}>
+          <Menu.Item icon={PencilSquareIcon} onClick={embed.editText}>
             Edit as text
           </Menu.Item>
-          <Menu.Item icon={Delete02Icon} onClick={embed.remove}>
+          <Menu.Item icon={TrashIcon} onClick={embed.remove}>
             Remove embed
           </Menu.Item>
         </>

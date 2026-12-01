@@ -1,7 +1,7 @@
-import { ArrowUp02Icon, Cancel01Icon } from "@hugeicons-pro/core-stroke-rounded";
 import { type ChatPrompt, imageReferenceKeyOf, projectBase } from "@starlight/client";
 import { type Placement, replaceSelected } from "@starlight/editor";
 import { appendInline } from "@starlight/editor/inline";
+import { ArrowUpIcon, XIcon } from "@starlight/icons";
 import { type EditorHandle, insertQuote, MarkdownEditor } from "@starlight/markdown/editor";
 import { useStore } from "@starlight/store";
 import { cn, IconButton, ScrollArea } from "@starlight/ui";
@@ -256,13 +256,7 @@ export const Composer = ({
         <div className="flex items-center justify-end gap-1">
           {actions}
           {onCancel ? (
-            <IconButton
-              type="button"
-              icon={Cancel01Icon}
-              label="Cancel"
-              shortcut={ESCAPE}
-              onClick={onCancel}
-            />
+            <IconButton type="button" icon={XIcon} label="Cancel" shortcut={ESCAPE} onClick={onCancel} />
           ) : null}
           {onStop ? (
             <IconButton
@@ -277,7 +271,7 @@ export const Composer = ({
           {onStop && blank ? null : (
             <IconButton
               type="submit"
-              icon={ArrowUp02Icon}
+              icon={ArrowUpIcon}
               label={onStop ? DELIVERY_LABELS[delivery] : "Send"}
               disabled={!ready}
             />

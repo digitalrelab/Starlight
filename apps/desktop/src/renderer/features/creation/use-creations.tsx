@@ -1,5 +1,4 @@
-import { FolderAddIcon, MessageAdd01Icon } from "@hugeicons-pro/core-stroke-rounded";
-import type { IconProps } from "@starlight/ui";
+import { FolderPlusIcon, type IconProps, MessagePlusIcon } from "@starlight/icons";
 import { useQuery } from "@tanstack/react-query";
 import { useNavigate, useRouter } from "@tanstack/react-router";
 import { useOpenNewChat } from "#renderer/features/agent/use-open-new-chat.ts";
@@ -79,7 +78,7 @@ export const useCreations = (shown: boolean): ReadonlyArray<Creation> => {
         {
           key: "chat",
           label: "Chat",
-          icon: MessageAdd01Icon,
+          icon: MessagePlusIcon,
           detail: chatProject.name,
           prepare: () => router.preloadRoute(newChatLink(chatProject.id)),
           create: (name) => openNewChat(chatProject.id, name),
@@ -90,7 +89,7 @@ export const useCreations = (shown: boolean): ReadonlyArray<Creation> => {
   const creations: ReadonlyArray<Creation> = [
     ...entryCreations,
     ...chatCreations,
-    { key: "project", label: "Project…", icon: FolderAddIcon, create: createProject.run },
+    { key: "project", label: "Project…", icon: FolderPlusIcon, create: createProject.run },
   ];
   return creations.map(tracked);
 };

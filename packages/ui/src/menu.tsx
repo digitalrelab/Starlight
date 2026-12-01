@@ -1,5 +1,5 @@
-import { ArrowRight01Icon, Tick02Icon } from "@hugeicons-pro/core-stroke-rounded";
 import { ContextMenu as BaseContextMenu, Menu as BaseMenu } from "@base-ui/react";
+import { CheckIcon, ChevronRightIcon, Icon } from "@starlight/icons";
 import { cn } from "cn";
 import {
   type ComponentProps,
@@ -14,7 +14,7 @@ import {
 } from "react";
 import { Button } from "./button.tsx";
 import { isEditable } from "./editable.ts";
-import { type Glyph, Icon, renderGlyph } from "./icon.tsx";
+import { type Glyph, renderGlyph } from "./glyph.tsx";
 import { listBody, listGroupLabel, listIndicator, listItem } from "./list.tsx";
 import { useFullscreenElement } from "./fullscreen.ts";
 import { popupSurface } from "./popup.ts";
@@ -257,7 +257,7 @@ interface SubmenuTriggerProps extends Omit<ComponentProps<typeof BaseMenu.Submen
   readonly hint?: string | undefined;
 }
 
-const ARROW = <Icon icon={ArrowRight01Icon} size={14} />;
+const ARROW = <Icon icon={ChevronRightIcon} size={14} />;
 
 const SubmenuTrigger = ({ icon, hint, children, ...props }: SubmenuTriggerProps) => (
   <BaseMenu.SubmenuTrigger className={cn(listItem, "data-[popup-open]:bg-neutral")} {...props}>
@@ -293,7 +293,7 @@ const RadioGroup = <Value extends string>({ value, onValueChange, children }: Ra
 
 const CHECKABLE = cn(listItem, "data-[checked]:text-default");
 
-const TICK = <Icon icon={Tick02Icon} />;
+const TICK = <Icon icon={CheckIcon} />;
 
 interface CheckableContentProps {
   readonly icon: Glyph | undefined;

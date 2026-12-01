@@ -1,12 +1,11 @@
-import { PencilEdit01Icon } from "@hugeicons-pro/core-stroke-rounded";
-import { Icon, type IconProps } from "@starlight/ui";
+import { Icon, type IconProps, PencilIcon } from "@starlight/icons";
 import type { ActiveStatus } from "#renderer/features/agent/chat-status.ts";
 import { StatusMark } from "#renderer/features/agent/status-mark.tsx";
 
 export const DRAFT_LABEL = "Draft";
 
 export const DraftGlyph = () => (
-  <Icon icon={PencilEdit01Icon} role="img" aria-label={DRAFT_LABEL} className="text-subtlest" />
+  <Icon icon={PencilIcon} role="img" aria-label={DRAFT_LABEL} className="text-subtlest" />
 );
 
 interface Props {

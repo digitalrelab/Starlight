@@ -1,8 +1,7 @@
-import { ArrowRight01Icon } from "@hugeicons-pro/core-stroke-rounded";
 import { mergeProps, useRender } from "@base-ui/react";
+import { ChevronRightIcon, Icon } from "@starlight/icons";
 import { cn } from "cn";
 import type { ReactNode } from "react";
-import { Icon } from "./icon.tsx";
 
 const Root = ({ children }: { readonly children: ReactNode }) => (
   <nav aria-label="Breadcrumbs" className="min-w-0">
@@ -26,7 +25,7 @@ const Item = ({ render, className, ...props }: useRender.ComponentProps<"a">) =>
   });
   return (
     <li className="group/crumb flex min-w-0 items-center gap-0.5">
-      <Icon icon={ArrowRight01Icon} size={12} aria-hidden className="text-subtle group-first/crumb:hidden" />
+      <Icon icon={ChevronRightIcon} size={12} aria-hidden className="text-subtle group-first/crumb:hidden" />
       {element}
     </li>
   );

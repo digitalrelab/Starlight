@@ -1,4 +1,4 @@
-import { LinkSquare02Icon } from "@hugeicons-pro/core-stroke-rounded";
+import { ExternalLinkIcon } from "@starlight/icons";
 import { cn, IconButton } from "@starlight/ui";
 import type { ComponentProps } from "react";
 
@@ -14,7 +14,7 @@ export const EmbedBar = ({ onOpen, className, children, ...props }: Props) => (
     )}
     {...props}
   >
-    {onOpen ? <IconButton size="sm" icon={LinkSquare02Icon} label="Open" onClick={onOpen} /> : null}
+    {onOpen ? <IconButton size="sm" icon={ExternalLinkIcon} label="Open" onClick={onOpen} /> : null}
     {children}
   </div>
 );

@@ -1,5 +1,5 @@
-import { FoldVerticalIcon } from "@hugeicons-pro/core-stroke-rounded";
 import type { CompactionPart } from "@starlight/client";
+import { FoldVerticalIcon } from "@starlight/icons";
 import { formatShortNumber } from "#renderer/lib/format.ts";
 import { Activity } from "./activity.tsx";
 import { ContextMarker } from "./context-marker.tsx";

@@ -1,4 +1,4 @@
-import { ArrowLeft01Icon, ArrowRight01Icon } from "@hugeicons-pro/core-stroke-rounded";
+import { ChevronLeftIcon, ChevronRightIcon, Icon } from "@starlight/icons";
 import { cn } from "cn";
 import { type ComponentProps, type KeyboardEvent, useState } from "react";
 import {
@@ -10,7 +10,6 @@ import {
   useDayPicker,
 } from "react-day-picker";
 import { Button } from "./button.tsx";
-import { Icon } from "./icon.tsx";
 import { Select } from "./select.tsx";
 
 const MONTHS = 2;
@@ -40,7 +39,7 @@ const monthFormat = new Intl.DateTimeFormat(undefined, { month: "long" });
 const addMonths = (date: Date, months: number) => new Date(date.getFullYear(), date.getMonth() + months, 1);
 
 const Chevron = ({ orientation }: ChevronProps) => (
-  <Icon icon={orientation === "right" ? ArrowRight01Icon : ArrowLeft01Icon} />
+  <Icon icon={orientation === "right" ? ChevronRightIcon : ChevronLeftIcon} />
 );
 
 const NavButton = ({ className, ...props }: ComponentProps<"button">) => (

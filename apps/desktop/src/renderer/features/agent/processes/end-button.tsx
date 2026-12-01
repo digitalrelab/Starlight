@@ -1,5 +1,5 @@
-import { Cancel01Icon } from "@hugeicons-pro/core-stroke-rounded";
 import type { AgentProcess } from "@starlight/client";
+import { XIcon } from "@starlight/icons";
 import { IconButton } from "@starlight/ui";
 import { useMutation } from "@tanstack/react-query";
 import { STOP_GLYPH } from "#renderer/features/agent/stop-glyph.tsx";
@@ -21,7 +21,7 @@ export const EndButton = ({ chatId, process: { id, name, status } }: Props) => {
   return (
     <IconButton
       size="sm"
-      icon={failed ? Cancel01Icon : STOP_GLYPH}
+      icon={failed ? XIcon : STOP_GLYPH}
       label={`${failed ? "Dismiss" : "Stop"} ${reveal(name)}`}
       disabled={isPending || status._tag === "Stopping"}
       onClick={() => mutate(id)}

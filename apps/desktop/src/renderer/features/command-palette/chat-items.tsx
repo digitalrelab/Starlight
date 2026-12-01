@@ -1,6 +1,6 @@
-import { ArrowDown01Icon, Message01Icon } from "@hugeicons-pro/core-stroke-rounded";
 import type { ChatSummary, Project } from "@starlight/client";
-import { type CommandGroup, type CommandItem, Icon } from "@starlight/ui";
+import { ChevronDownIcon, Icon, MessageIcon } from "@starlight/icons";
+import { type CommandGroup, type CommandItem } from "@starlight/ui";
 import { useNavigate, useParams } from "@tanstack/react-router";
 import { useState } from "react";
 import { ChatGlyph } from "#renderer/features/agent/chat-list/chat-glyph.tsx";
@@ -21,7 +21,7 @@ const MIN_RECENT_ROWS = 2;
 const showMoreItem = (count: number, run: () => void): CommandItem => ({
   key: "show-more",
   label: `Show ${count} more`,
-  leading: <Icon icon={ArrowDown01Icon} />,
+  leading: <Icon icon={ChevronDownIcon} />,
   staysOpen: true,
   run,
 });
@@ -50,7 +50,7 @@ export const useChatItems = (projects: ReadonlyArray<Project>, { latest, held }:
         </span>
       ),
       emphasized: needsAttention(chat),
-      leading: <ChatGlyph status={status} drafted={false} idleIcon={Message01Icon} />,
+      leading: <ChatGlyph status={status} drafted={false} idleIcon={MessageIcon} />,
       run: () => navigate(chatLink(chat)),
     };
   };

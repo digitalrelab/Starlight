@@ -1,7 +1,7 @@
 import { mergeProps, useRender } from "@base-ui/react";
 import { cn } from "cn";
 import type { ReactNode } from "react";
-import { type Glyph, renderGlyph } from "./icon.tsx";
+import { type Glyph, renderGlyph } from "./glyph.tsx";
 import { ContextMenu } from "./menu.tsx";
 import { type NavMenu, NavMenuButton } from "./nav-menu.tsx";
 import { rowStyle } from "./row.ts";

@@ -1,15 +1,4 @@
 import {
-  Calendar03Icon,
-  CheckmarkSquare02Icon,
-  ColorsIcon,
-  File01Icon,
-  Folder01Icon,
-  HashtagIcon,
-  PencilEdit02Icon,
-  TextFontIcon,
-  WeightScaleIcon,
-} from "@hugeicons-pro/core-stroke-rounded";
-import {
   colorNamed,
   type Condition,
   entryRefOf,
@@ -20,7 +9,19 @@ import {
   type RangeField,
 } from "@starlight/client";
 import { COLOR_FAMILIES, shadeNamed } from "@starlight/color";
-import type { Glyph, IconProps } from "@starlight/ui";
+import {
+  CalendarIcon,
+  CheckSquareIcon,
+  ColorsIcon,
+  FileIcon,
+  FolderIcon,
+  FontIcon,
+  HashtagIcon,
+  type IconProps,
+  PencilSquareIcon,
+  ScaleIcon,
+} from "@starlight/icons";
+import type { Glyph } from "@starlight/ui";
 import { isItemKind, itemKinds, KindIcon, kindLabelOf } from "#renderer/features/files/kind-icon.tsx";
 import { daysFrom } from "#renderer/lib/days.ts";
 import type { FacetKey, FileFacetKey } from "./filter.ts";
@@ -121,7 +122,7 @@ const FILE_FACETS: Readonly<Record<FileFacetKey, Facet>> = {
   kind: {
     label: "Type",
     noun: "types",
-    icon: File01Icon,
+    icon: FileIcon,
     multiple: true,
     ...oneOf(
       itemKinds.map((kind) => ({
@@ -135,7 +136,7 @@ const FILE_FACETS: Readonly<Record<FileFacetKey, Facet>> = {
   folder: {
     label: "Folder",
     noun: "folders",
-    icon: Folder01Icon,
+    icon: FolderIcon,
     multiple: true,
     ...oneOf([], () => "A folder"),
     conditionOf: (value) => {
@@ -144,12 +145,12 @@ const FILE_FACETS: Readonly<Record<FileFacetKey, Facet>> = {
     },
     lookup: { _tag: "Folders" },
   },
-  created: dateFacet("createdAt", "Created", Calendar03Icon),
-  modified: dateFacet("modifiedAt", "Modified", PencilEdit02Icon),
+  created: dateFacet("createdAt", "Created", CalendarIcon),
+  modified: dateFacet("modifiedAt", "Modified", PencilSquareIcon),
   size: {
     label: "Size",
     noun: "sizes",
-    icon: WeightScaleIcon,
+    icon: ScaleIcon,
     multiple: true,
     ...oneOf(SIZES),
     conditionOf: (value) => {
@@ -180,7 +181,7 @@ const PROPERTY_FACETS: Readonly<
   text: (key, { label }) => ({
     label,
     noun: "values",
-    icon: TextFontIcon,
+    icon: FontIcon,
     multiple: true,
     ...oneOf([]),
     conditionOf: (value) => (value === "" ? null : { _tag: "Equals", field: key, value }),
@@ -207,7 +208,7 @@ const PROPERTY_FACETS: Readonly<
     return {
       label,
       noun: "values",
-      icon: CheckmarkSquare02Icon,
+      icon: CheckSquareIcon,
       multiple: false,
       ...oneOf(PRESENCE),
       conditionOf: (value) => {

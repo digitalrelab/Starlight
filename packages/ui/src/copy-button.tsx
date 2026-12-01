@@ -1,8 +1,7 @@
-import { Copy01Icon, Tick02Icon } from "@hugeicons-pro/core-stroke-rounded";
+import { CheckIcon, CopyIcon, Icon } from "@starlight/icons";
 import { cn } from "cn";
 import { useEffect, useState } from "react";
 import { IconButton, type IconButtonProps } from "./icon-button.tsx";
-import { Icon } from "./icon.tsx";
 import { toastFailure } from "./toast.tsx";
 import { Tooltip } from "./tooltip.tsx";
 
@@ -48,8 +47,8 @@ export const CopyButton = ({ size, failure, copy }: Props) => {
           size={size}
           icon={
             <span className="grid">
-              <Icon icon={Copy01Icon} className={glyphStyle(!copied)} />
-              <Icon icon={Tick02Icon} className={cn("text-success", glyphStyle(copied))} />
+              <Icon icon={CopyIcon} className={glyphStyle(!copied)} />
+              <Icon icon={CheckIcon} className={cn("text-success", glyphStyle(copied))} />
             </span>
           }
           label={label}

@@ -1,4 +1,4 @@
-import { Add01Icon, Search01Icon } from "@hugeicons-pro/core-stroke-rounded";
+import { PlusIcon, SearchIcon } from "@starlight/icons";
 import { Card, IconButton, ResizeHandle } from "@starlight/ui";
 import { type ReactNode, useId, useState } from "react";
 import {
@@ -28,13 +28,13 @@ export const AppShell = ({ children }: { readonly children: ReactNode }) => {
           <div className="flex items-center app-no-drag">
             <IconButton
               label="Search"
-              icon={Search01Icon}
+              icon={SearchIcon}
               shortcut={COMMAND_PALETTE_SHORTCUT}
               onClick={() => openCommandPalette()}
             />
             <IconButton
               label="New"
-              icon={Add01Icon}
+              icon={PlusIcon}
               shortcut={CREATE_PALETTE_SHORTCUT}
               onClick={openCreatePalette}
             />

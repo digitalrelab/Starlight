@@ -1,20 +1,14 @@
-import {
-  CommandLineIcon,
-  GitBranchIcon,
-  Globe02Icon,
-  PencilEdit01Icon,
-  Search01Icon,
-} from "@hugeicons-pro/core-stroke-rounded";
 import type { MessagePart, ToolPart } from "@starlight/client";
+import { GitBranchIcon, GlobeIcon, PencilIcon, SearchIcon, TerminalIcon } from "@starlight/icons";
 
 export type Step = Extract<MessagePart, { readonly _tag: "Thinking" | "Tool" }>;
 
 const KINDS = {
-  Edit: { icon: PencilEdit01Icon, running: "Editing…", noun: "edit" },
-  Command: { icon: CommandLineIcon, running: "Running a command…", noun: "command" },
-  Read: { icon: Search01Icon, running: "Looking something up…", noun: "lookup" },
+  Edit: { icon: PencilIcon, running: "Editing…", noun: "edit" },
+  Command: { icon: TerminalIcon, running: "Running a command…", noun: "command" },
+  Read: { icon: SearchIcon, running: "Looking something up…", noun: "lookup" },
   Setup: { icon: GitBranchIcon, running: "Getting ready…" },
-  Web: { icon: Globe02Icon, running: "Searching the web…", noun: "web lookup" },
+  Web: { icon: GlobeIcon, running: "Searching the web…", noun: "web lookup" },
 };
 
 const SUMMARY_KINDS = [KINDS.Edit, KINDS.Command, KINDS.Web, KINDS.Read];

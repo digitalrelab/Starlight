@@ -4,6 +4,7 @@ on:
   pull_request:
     paths: &site
       - apps/site/**
+      - packages/icons/**
       - packages/ui/package.json
       - packages/ui/src/fonts/**
       - packages/ui/src/theme.css

@@ -1,6 +1,6 @@
-import { FolderAddIcon, Settings02Icon, Tick02Icon } from "@hugeicons-pro/core-stroke-rounded";
 import type { Project } from "@starlight/client";
-import { Icon, Menu } from "@starlight/ui";
+import { CheckIcon, FolderPlusIcon, GearIcon, Icon } from "@starlight/icons";
+import { Menu } from "@starlight/ui";
 import { useSuspenseQuery } from "@tanstack/react-query";
 import { type LinkOptions, useNavigate, useRouter } from "@tanstack/react-router";
 import type { ComponentProps, ReactNode } from "react";
@@ -38,7 +38,7 @@ const ProjectItems = ({ project, query, onChoose }: ProjectItemsProps & { readon
     >
       <span className="min-w-0 flex-1 truncate">{candidate.name}</span>
       <span className="grid size-4 shrink-0 place-items-center">
-        {candidate.id === project.id ? <Icon icon={Tick02Icon} size={14} /> : null}
+        {candidate.id === project.id ? <Icon icon={CheckIcon} size={14} /> : null}
         {status ? <StatusMark status={status} /> : null}
       </span>
     </Menu.Item>
@@ -79,7 +79,7 @@ export const ProjectMenu = ({ project, linkTo, onChoose, finalFocus, children, .
             <ProjectItems project={project} query={query} onChoose={onChoose} />
             {matchesText(SETTINGS_LABEL, query) ? (
               <Menu.Item
-                icon={Settings02Icon}
+                icon={GearIcon}
                 onClick={() =>
                   void navigate({ to: "/settings/projects/$projectId", params: { projectId: project.id } })
                 }
@@ -89,7 +89,7 @@ export const ProjectMenu = ({ project, linkTo, onChoose, finalFocus, children, .
               </Menu.Item>
             ) : null}
             {matchesText(CREATE_LABEL, query) ? (
-              <Menu.Item icon={FolderAddIcon} onClick={createProject.run} disabled={createProject.pending}>
+              <Menu.Item icon={FolderPlusIcon} onClick={createProject.run} disabled={createProject.pending}>
                 {CREATE_LABEL}
               </Menu.Item>
             ) : null}

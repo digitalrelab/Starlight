@@ -1,5 +1,5 @@
-import { File02Icon } from "@hugeicons-pro/core-stroke-rounded";
 import type { EntryRef } from "@starlight/client";
+import { DocumentIcon } from "@starlight/icons";
 import { IconButton } from "@starlight/ui";
 import { useQuery } from "@tanstack/react-query";
 import { useOpenItem } from "#renderer/features/navigation/use-opened.ts";
@@ -17,7 +17,7 @@ export const OpenFileActions = ({ file }: { readonly file: EntryRef }) => {
     <>
       <IconButton
         label="Open File"
-        icon={File02Icon}
+        icon={DocumentIcon}
         onClick={() => open({ _tag: "File", ref: entry.ref })}
       />
       {browsable ? <RevealButton file={entry.ref} location={location} /> : null}

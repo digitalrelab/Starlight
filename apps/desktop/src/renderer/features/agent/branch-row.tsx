@@ -1,5 +1,6 @@
 import type { RepositoryHead } from "@starlight/client";
-import { Icon, rowStyle, Tooltip } from "@starlight/ui";
+import { Icon } from "@starlight/icons";
+import { rowStyle, Tooltip } from "@starlight/ui";
 import { headLook, headName } from "#renderer/features/repositories/head.ts";
 
 export const BranchRow = ({ head }: { readonly head: RepositoryHead }) => {

@@ -1,5 +1,5 @@
-import { FilterRemoveIcon } from "@hugeicons-pro/core-stroke-rounded";
 import type { FilterRequest } from "@starlight/client";
+import { FilterXIcon } from "@starlight/icons";
 import { Button, Menu } from "@starlight/ui";
 import { DirectoryView } from "#renderer/features/browser/directory-view.tsx";
 import { useNaming } from "#renderer/features/browser/naming/session.ts";
@@ -51,7 +51,7 @@ export const FilteredListing = ({
             </div>
           }
           background={
-            <Menu.Item icon={FilterRemoveIcon} onClick={onClear}>
+            <Menu.Item icon={FilterXIcon} onClick={onClear}>
               Clear filters
             </Menu.Item>
           }

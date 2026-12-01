@@ -1,6 +1,6 @@
-import { Cancel01Icon } from "@hugeicons-pro/core-stroke-rounded";
 import { imageLabel } from "@starlight/client";
-import { Icon, IconButton } from "@starlight/ui";
+import { Icon, XIcon } from "@starlight/icons";
+import { IconButton } from "@starlight/ui";
 import type { DraftImage } from "./draft-images.ts";
 import { ImageNumber } from "./image-number.tsx";
 
@@ -31,7 +31,7 @@ export const ComposerImages = ({ images, onOpen, onRemove }: Props) => (
         </button>
         <IconButton
           type="button"
-          icon={<Icon icon={Cancel01Icon} size={REMOVE_ICON_SIZE} />}
+          icon={<Icon icon={XIcon} size={REMOVE_ICON_SIZE} />}
           label={`Remove ${imageLabel(index)}`}
           className="absolute -top-1.5 -right-1.5 size-control-xs bg-surface-overlay shadow-float highlighted:bg-surface-overlay"
           onClick={() => onRemove(id)}

@@ -1,4 +1,5 @@
-import { cn, Icon, type IconProps } from "@starlight/ui";
+import { Icon, type IconProps } from "@starlight/icons";
+import { cn } from "@starlight/ui";
 
 export interface Look {
   readonly icon: IconProps["icon"];

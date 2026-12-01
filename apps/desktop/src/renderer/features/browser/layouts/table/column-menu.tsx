@@ -1,4 +1,4 @@
-import { ColumnInsertIcon } from "@hugeicons-pro/core-stroke-rounded";
+import { ColumnInsertIcon } from "@starlight/icons";
 import { IconButton, Menu } from "@starlight/ui";
 import { columnDefinitions, optionalColumns, toggleColumn, useHiddenColumns } from "./columns.tsx";
 

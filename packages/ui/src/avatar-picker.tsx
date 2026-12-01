@@ -1,9 +1,4 @@
-import {
-  Delete02Icon,
-  GeometricShapes02Icon,
-  Search01Icon,
-  SmileIcon,
-} from "@hugeicons-pro/core-stroke-rounded";
+import { Icon, SearchIcon, ShapesIcon, SmileIcon, TrashIcon } from "@starlight/icons";
 import { cn } from "cn";
 import { EmojiPicker } from "frimousse";
 import { type ComponentProps, type ReactElement, type ReactNode, useState } from "react";
@@ -17,7 +12,6 @@ import {
 } from "./avatar.tsx";
 import { resolveEmojiData } from "./emoji-data.ts";
 import { groupLabel } from "./group-label.ts";
-import { Icon } from "./icon.tsx";
 import { IconButton } from "./icon-button.tsx";
 import { ListTooltip } from "./list-tooltip.tsx";
 import { Popover, PopoverContent, type PopoverContentProps, PopoverTrigger } from "./popover.tsx";
@@ -48,12 +42,12 @@ interface HeaderProps {
 const Header = ({ kind, onKindChange, search }: HeaderProps) => (
   <div className="flex items-center gap-2 border-b border-default py-1.5 pr-1.5 pl-3">
     <label className="flex min-w-0 flex-1 items-center gap-2 text-subtlest">
-      <Icon icon={Search01Icon} size={14} />
+      <Icon icon={SearchIcon} size={14} />
       {search}
     </label>
     <SegmentedControl value={kind} onValueChange={onKindChange} aria-label="Kind">
       <SegmentedControlItem value="emoji" icon={SmileIcon} label="Emoji" />
-      <SegmentedControlItem value="icons" icon={GeometricShapes02Icon} label="Icons" />
+      <SegmentedControlItem value="icons" icon={ShapesIcon} label="Icons" />
     </SegmentedControl>
   </div>
 );
@@ -146,7 +140,7 @@ const Colors = ({ value, onChange, onRemove }: ColorsProps) => (
       />
     ))}
     {onRemove ? (
-      <IconButton icon={Delete02Icon} label="Remove icon" size="sm" onClick={onRemove} className="ml-auto" />
+      <IconButton icon={TrashIcon} label="Remove icon" size="sm" onClick={onRemove} className="ml-auto" />
     ) : null}
   </div>
 );

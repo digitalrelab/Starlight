@@ -1,7 +1,7 @@
-import { FolderAddIcon } from "@hugeicons-pro/core-stroke-rounded";
 import { type EntryRef, entryKey, foldText, isValidEntryName, type Project } from "@starlight/client";
+import { FolderPlusIcon, Icon } from "@starlight/icons";
 import { useStore } from "@starlight/store";
-import { Command, type CommandItem, Icon } from "@starlight/ui";
+import { Command, type CommandItem } from "@starlight/ui";
 import { useMutation, useQuery } from "@tanstack/react-query";
 import { useState } from "react";
 import { useStarlight } from "#renderer/lib/context.ts";
@@ -103,7 +103,7 @@ const FolderSearch = ({ project, label, defaultName, picked, onPick, onCreate }:
     key: "new",
     label: `New folder “${text}”`,
     detail: `In ${project.name}`,
-    leading: <Icon icon={FolderAddIcon} />,
+    leading: <Icon icon={FolderPlusIcon} />,
     run: () => onCreate(root, text),
   };
 

@@ -1,14 +1,14 @@
-import { StarIcon as StarFilledIcon } from "@hugeicons-pro/core-solid-rounded";
-import {
-  ArrowDown01Icon,
-  ArrowRight01Icon,
-  Search01Icon,
-  Tick02Icon,
-} from "@hugeicons-pro/core-stroke-rounded";
 import type { AgentEffort, AgentModel, AgentProvider, ModelChoice } from "@starlight/client";
 import {
-  cn,
+  CheckIcon,
+  ChevronDownIcon,
+  ChevronRightIcon,
   Icon,
+  SearchIcon,
+  StarSolidIcon,
+} from "@starlight/icons";
+import {
+  cn,
   Kbd,
   pickerTrigger,
   Popover,
@@ -66,7 +66,7 @@ const Row = ({
       onClick={onClick}
       className="flex h-full min-w-0 flex-1 items-center gap-2 rounded-md px-2 text-left focus-ring"
     >
-      <Icon icon={Tick02Icon} size={14} className={cn("shrink-0", !selected && "invisible")} />
+      <Icon icon={CheckIcon} size={14} className={cn("shrink-0", !selected && "invisible")} />
       {children}
     </button>
     {trailing ? <span className="flex shrink-0 items-center gap-2 pr-2">{trailing}</span> : null}
@@ -171,7 +171,7 @@ export const ModelPicker = ({ providers, choice, onChoose }: Props) => {
         <ProviderIcon provider={provider.id} size={14} />
         <span className="truncate">{model.name}</span>
         {effort ? <span className="truncate text-subtlest">{effort.label}</span> : null}
-        <Icon icon={ArrowDown01Icon} size={14} className="text-subtlest" />
+        <Icon icon={ChevronDownIcon} size={14} className="text-subtlest" />
       </PopoverTrigger>
       <PopoverContent
         side="top"
@@ -186,7 +186,7 @@ export const ModelPicker = ({ providers, choice, onChoose }: Props) => {
             pressed={browsing === FAVORITES}
             onClick={() => setBrowsing(FAVORITES)}
           >
-            <Icon icon={StarFilledIcon} size={18} className="text-favorite" />
+            <Icon icon={StarSolidIcon} size={18} className="text-favorite" />
           </RailButton>
           <div className="m-1 border-t border-default" />
           {providers.map(({ id, name }) => (
@@ -205,7 +205,7 @@ export const ModelPicker = ({ providers, choice, onChoose }: Props) => {
         </nav>
         <div className="flex min-w-0 flex-1 flex-col border-r border-default">
           <label className="flex items-center gap-2 border-b border-default px-3 py-2.5 text-subtlest">
-            <Icon icon={Search01Icon} size={14} />
+            <Icon icon={SearchIcon} size={14} />
             <input
               ref={searchInput}
               value={search}
@@ -275,7 +275,7 @@ export const ModelPicker = ({ providers, choice, onChoose }: Props) => {
                     className="flex h-8 shrink-0 items-center gap-2 rounded-md px-2 text-sm text-subtlest focus-ring highlighted:bg-neutral-subtle-hovered highlighted:text-subtle"
                   >
                     <Icon
-                      icon={ArrowRight01Icon}
+                      icon={ChevronRightIcon}
                       size={14}
                       className={cn("transition-transform", showLegacy && "rotate-90")}
                     />

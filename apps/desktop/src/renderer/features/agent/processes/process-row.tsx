@@ -1,5 +1,6 @@
 import type { AgentProcess } from "@starlight/client";
-import { cn, Icon, rowStyle } from "@starlight/ui";
+import { Icon } from "@starlight/icons";
+import { cn, rowStyle } from "@starlight/ui";
 import type { ComponentProps, ReactNode } from "react";
 import { reveal } from "#renderer/lib/hidden-characters.ts";
 import { EndButton } from "./end-button.tsx";

@@ -1,7 +1,7 @@
-import { Cancel01Icon, Files01Icon } from "@hugeicons-pro/core-stroke-rounded";
 import { groupMentions, type LinkBase } from "@starlight/client";
+import { FilesIcon, Icon, XIcon } from "@starlight/icons";
 import type { LinkGroups, RenderedLink, RenderLink } from "@starlight/markdown";
-import { Icon, IconButton, Popover, PopoverContent, PopoverTrigger, ScrollArea } from "@starlight/ui";
+import { IconButton, Popover, PopoverContent, PopoverTrigger, ScrollArea } from "@starlight/ui";
 import { useVirtualizer } from "@tanstack/react-virtual";
 import { useId, useRef, useState } from "react";
 import { formatItems } from "#renderer/lib/format.ts";
@@ -49,7 +49,7 @@ const Rows = ({ links, renderLink, onRemove }: Props) => {
                   id={removeId}
                   type="button"
                   size="sm"
-                  icon={Cancel01Icon}
+                  icon={XIcon}
                   label="Remove"
                   aria-labelledby={`${removeId} ${linkId}`}
                   tooltip={false}
@@ -70,7 +70,7 @@ export const MentionGroup = (props: Props) => {
   return (
     <Popover open={open} onOpenChange={setOpen}>
       <PopoverTrigger className={chipStyle}>
-        <Icon icon={Files01Icon} size={CHIP_ICON_SIZE} className="text-subtle" />
+        <Icon icon={FilesIcon} size={CHIP_ICON_SIZE} className="text-subtle" />
         {label}
       </PopoverTrigger>
       <PopoverContent align="start" aria-label={label} className="w-80 p-1.5">

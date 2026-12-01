@@ -16,13 +16,12 @@
       },
       "devDependencies": {
         "@atlaskit/pragmatic-drag-and-drop": "catalog:",
-        "@hugeicons-pro/core-solid-rounded": "catalog:",
-        "@hugeicons-pro/core-stroke-rounded": "catalog:",
         "@starlight/client": "workspace:*",
         "@starlight/color": "workspace:*",
         "@starlight/contracts": "workspace:*",
         "@starlight/editor": "workspace:*",
         "@starlight/host": "workspace:*",
+        "@starlight/icons": "workspace:*",
         "@starlight/markdown": "workspace:*",
         "@starlight/media-player": "workspace:*",
         "@starlight/pdf-viewer": "workspace:*",
@@ -58,6 +57,7 @@
       "devDependencies": {
         "@astrojs/check": "catalog:",
         "@astrojs/react": "catalog:",
+        "@starlight/icons": "workspace:*",
         "@starlight/ui": "workspace:*",
         "@tailwindcss/vite": "catalog:",
         "@types/node": "catalog:",
@@ -143,6 +143,21 @@
         "@types/node": "catalog:",
       },
     },
+    "packages/icons": {
+      "name": "@starlight/icons",
+      "dependencies": {
+        "@hugeicons-pro/core-solid-rounded": "catalog:",
+        "@hugeicons-pro/core-stroke-rounded": "catalog:",
+        "@hugeicons/react": "catalog:",
+        "cn": "catalog:",
+      },
+      "devDependencies": {
+        "@types/react": "catalog:",
+      },
+      "peerDependencies": {
+        "react": "catalog:",
+      },
+    },
     "packages/markdown": {
       "name": "@starlight/markdown",
       "dependencies": {
@@ -176,8 +191,7 @@
     "packages/media-player": {
       "name": "@starlight/media-player",
       "dependencies": {
-        "@hugeicons-pro/core-solid-rounded": "catalog:",
-        "@hugeicons-pro/core-stroke-rounded": "catalog:",
+        "@starlight/icons": "workspace:*",
         "@starlight/store": "workspace:*",
         "@starlight/ui": "workspace:*",
         "cn": "catalog:",
@@ -192,7 +206,7 @@
     "packages/pdf-viewer": {
       "name": "@starlight/pdf-viewer",
       "dependencies": {
-        "@hugeicons-pro/core-stroke-rounded": "catalog:",
+        "@starlight/icons": "workspace:*",
         "@starlight/ui": "workspace:*",
         "pdfjs-dist": "catalog:",
       },
@@ -219,9 +233,7 @@
         "@fontsource-variable/geist": "catalog:",
         "@fontsource-variable/geist-mono": "catalog:",
         "@fontsource-variable/literata": "catalog:",
-        "@hugeicons-pro/core-solid-rounded": "catalog:",
-        "@hugeicons-pro/core-stroke-rounded": "catalog:",
-        "@hugeicons/react": "catalog:",
+        "@starlight/icons": "workspace:*",
         "@starlight/store": "workspace:*",
         "cn": "catalog:",
         "emojibase-data": "catalog:",
@@ -954,6 +966,8 @@
     "@starlight/editor": ["@starlight/editor@workspace:packages/editor"],
 
     "@starlight/host": ["@starlight/host@workspace:packages/host"],
+
+    "@starlight/icons": ["@starlight/icons@workspace:packages/icons"],
 
     "@starlight/markdown": ["@starlight/markdown@workspace:packages/markdown"],
 

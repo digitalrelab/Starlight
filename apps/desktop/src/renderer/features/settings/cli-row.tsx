@@ -1,5 +1,5 @@
-import { CloudIcon, GithubIcon } from "@hugeicons-pro/core-solid-rounded";
 import type { CliId, CliStatus, DeviceCode } from "@starlight/client";
+import { CloudSolidIcon, GitHubIcon } from "@starlight/icons";
 import { Button, StatusPill } from "@starlight/ui";
 import { useMutation, useQuery } from "@tanstack/react-query";
 import { useStarlight } from "#renderer/lib/context.ts";
@@ -14,9 +14,9 @@ import {
 const NODE_URL = "https://nodejs.org/en/download";
 
 const connections = {
-  gitHub: { icon: GithubIcon, tile: "bg-neutral text-default", name: "GitHub" },
+  gitHub: { icon: GitHubIcon, tile: "bg-neutral text-default", name: "GitHub" },
   cloudflare: {
-    icon: CloudIcon,
+    icon: CloudSolidIcon,
     tile: "bg-(--text-color-accent-orange)/12 text-accent-orange",
     name: "Cloudflare",
   },

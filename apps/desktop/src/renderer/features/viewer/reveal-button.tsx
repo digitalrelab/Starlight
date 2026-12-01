@@ -1,5 +1,5 @@
-import { FolderOpenIcon } from "@hugeicons-pro/core-stroke-rounded";
 import type { EntryLocation, EntryRef } from "@starlight/client";
+import { FolderOpenIcon } from "@starlight/icons";
 import { IconButton } from "@starlight/ui";
 import { Link } from "@tanstack/react-router";
 import { revealLink } from "#renderer/features/navigation/entry-links.ts";

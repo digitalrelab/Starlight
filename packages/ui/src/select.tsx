@@ -1,8 +1,7 @@
-import { ArrowDown01Icon, Tick02Icon } from "@hugeicons-pro/core-stroke-rounded";
 import { Select as BaseSelect } from "@base-ui/react";
+import { CheckIcon, ChevronDownIcon, Icon } from "@starlight/icons";
 import type { ReactElement, ReactNode } from "react";
 import { cn } from "cn";
-import { Icon } from "./icon.tsx";
 import { useFullscreenElement } from "./fullscreen.ts";
 import { renderGuardedPopup } from "./guarded-popup.tsx";
 import { listIndicator } from "./list.tsx";
@@ -38,7 +37,7 @@ interface TriggerProps {
 const Trigger = ({ id, render, children }: TriggerProps) => (
   <BaseSelect.Trigger id={id} render={render}>
     <BaseSelect.Value className="flex items-center">{children}</BaseSelect.Value>
-    <Icon icon={ArrowDown01Icon} size={14} className="ml-1 text-subtlest" />
+    <Icon icon={ChevronDownIcon} size={14} className="ml-1 text-subtlest" />
   </BaseSelect.Trigger>
 );
 
@@ -66,7 +65,7 @@ const Item = <Value extends string>({ value, children }: ItemProps<Value>) => (
   >
     <BaseSelect.ItemText className="flex items-center">{children}</BaseSelect.ItemText>
     <BaseSelect.ItemIndicator keepMounted className={listIndicator}>
-      <Icon icon={Tick02Icon} />
+      <Icon icon={CheckIcon} />
     </BaseSelect.ItemIndicator>
   </BaseSelect.Item>
 );

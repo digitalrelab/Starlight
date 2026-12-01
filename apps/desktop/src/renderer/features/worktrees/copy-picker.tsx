@@ -1,6 +1,6 @@
-import { ArrowDown01Icon } from "@hugeicons-pro/core-stroke-rounded";
 import { baseName } from "@starlight/client";
-import { Icon, Menu, pickerTrigger } from "@starlight/ui";
+import { ChevronDownIcon, Icon } from "@starlight/icons";
+import { Menu, pickerTrigger } from "@starlight/ui";
 import { START_PLACES } from "#renderer/features/projects/start-place.ts";
 import { matchesText } from "#renderer/lib/matches-text.ts";
 import { PLACES } from "./places.ts";
@@ -42,7 +42,7 @@ export const CopyPicker = ({ choice }: { readonly choice: CopyChoice }) => {
         {ready && copyBase !== null && copyBase !== ready.recommended ? (
           <span className="max-w-40 truncate text-subtlest">{baseName(copyBase)}</span>
         ) : null}
-        <Icon icon={ArrowDown01Icon} size={14} className="text-subtlest" />
+        <Icon icon={ChevronDownIcon} size={14} className="text-subtlest" />
       </Menu.Trigger>
       <Menu.Popup align="end">
         <Menu.RadioGroup value={place} onValueChange={setPlace}>

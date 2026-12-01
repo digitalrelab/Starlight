@@ -1,4 +1,5 @@
-import { cn, Icon, type IconProps } from "@starlight/ui";
+import { Icon, type IconProps } from "@starlight/icons";
+import { cn } from "@starlight/ui";
 import type { ReactNode } from "react";
 
 const ICON_SIZE = 14;

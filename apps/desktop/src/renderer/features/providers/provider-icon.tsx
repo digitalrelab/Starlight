@@ -1,4 +1,4 @@
-import { Icon } from "@starlight/ui";
+import { Icon } from "@starlight/icons";
 import { providerAppearance } from "./provider-appearance.ts";
 
 interface Props {

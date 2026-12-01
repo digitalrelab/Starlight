@@ -1,5 +1,5 @@
-import { Delete02Icon, PencilEdit02Icon } from "@hugeicons-pro/core-stroke-rounded";
 import { type Entry, entryReference } from "@starlight/client";
+import { PencilSquareIcon, TrashIcon } from "@starlight/icons";
 import { Menu } from "@starlight/ui";
 import { useQuery } from "@tanstack/react-query";
 import { FavoriteMenuItem } from "#renderer/features/favorites/favorite-controls.tsx";
@@ -36,7 +36,7 @@ const AskAgentAboutEntries = ({ projectId, trailOf, readEntries }: AskAgentProps
 
 export const EntryMenuItems = ({ projectId, entry, trailOf, readEntries, onRename, onTrash }: Props) => (
   <>
-    <Menu.Item icon={PencilEdit02Icon} onClick={onRename}>
+    <Menu.Item icon={PencilSquareIcon} onClick={onRename}>
       Rename
     </Menu.Item>
     {isLinkable(entry) ? (
@@ -46,7 +46,7 @@ export const EntryMenuItems = ({ projectId, entry, trailOf, readEntries, onRenam
       </>
     ) : null}
     <Menu.Separator />
-    <Menu.Item icon={Delete02Icon} onClick={onTrash}>
+    <Menu.Item icon={TrashIcon} onClick={onTrash}>
       Move to Trash
     </Menu.Item>
   </>

@@ -60,12 +60,19 @@ type ImportPattern = { readonly message: string } & (
   | { readonly regex: string }
 );
 
-const restrict = (...patterns: ImportPattern[]): OxlintOverride["rules"] => ({
+const iconLibrary = {
+  group: ["@hugeicons/**", "@hugeicons-pro/**"],
+  message: "Import from @starlight/icons.",
+};
+
+const restrictAllowingIconLibrary = (...patterns: ImportPattern[]): OxlintOverride["rules"] => ({
   "no-restricted-imports": [
     "error",
     { paths: [manualMemoization, ...platformImports], patterns: [...patterns, ...restrictedEverywhere] },
   ],
 });
+
+const restrict = (...patterns: ImportPattern[]) => restrictAllowingIconLibrary(...patterns, iconLibrary);
 
 const packageBoundary = (...group: string[]) => ({ group, message: "Crosses a package boundary." });
 
@@ -139,6 +146,10 @@ export default defineConfig({
         rules: forbid("@starlight/*", ...nonUi, "react"),
       },
       {
+        files: ["packages/icons/**"],
+        rules: restrictAllowingIconLibrary(packageBoundary("@starlight/*", ...nonUi)),
+      },
+      {
         files: ["packages/contracts/**"],
         rules: forbid(
           "@starlight/*",
@@ -156,6 +167,7 @@ export default defineConfig({
         rules: forbid(
           "@starlight/host",
           "@starlight/client",
+          "@starlight/icons",
           "@starlight/ui",
           "@effect/*",
           "node:*",
@@ -166,13 +178,21 @@ export default defineConfig({
       },
       {
         files: ["packages/host/**"],
-        rules: forbid("@starlight/client", "@starlight/ui", "electron", "react", "@tanstack/*"),
+        rules: forbid(
+          "@starlight/client",
+          "@starlight/icons",
+          "@starlight/ui",
+          "electron",
+          "react",
+          "@tanstack/*",
+        ),
       },
       {
         files: ["packages/client/**"],
         rules: forbid(
           "@starlight/core",
           "@starlight/host",
+          "@starlight/icons",
           "@starlight/ui",
           "@effect/*",
           "node:*",
@@ -182,7 +202,7 @@ export default defineConfig({
       },
       {
         files: ["packages/pdf-viewer/**"],
-        rules: forbid("@starlight/*", "!@starlight/ui", ...nonUi),
+        rules: forbid("@starlight/*", "!@starlight/icons", "!@starlight/ui", ...nonUi),
       },
       {
         files: ["packages/markdown-syntax/**"],
@@ -190,7 +210,7 @@ export default defineConfig({
       },
       {
         files: ["packages/ui/**", "packages/editor/**", "packages/store/**"],
-        rules: forbid("@starlight/*", "!@starlight/store", ...nonUi),
+        rules: forbid("@starlight/*", "!@starlight/icons", "!@starlight/store", ...nonUi),
       },
       {
         files: ["packages/markdown/**"],
@@ -208,6 +228,7 @@ export default defineConfig({
         rules: forbid(
           "@starlight/core",
           "@starlight/client",
+          "@starlight/icons",
           "@starlight/ui",
           "react",
           "react-dom",
@@ -225,12 +246,13 @@ export default defineConfig({
       },
       {
         files: ["apps/site/src/**"],
-        rules: forbid("@starlight/*", "!@starlight/ui", ...nonUi),
+        rules: forbid("@starlight/*", "!@starlight/icons", "!@starlight/ui", ...nonUi),
       },
       {
         files: [
           "apps/desktop/src/renderer/**",
           "apps/site/src/**",
+          "packages/icons/**",
           "packages/ui/**",
           "packages/editor/**",
           "packages/markdown/**",

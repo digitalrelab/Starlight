@@ -1,5 +1,5 @@
-import { Delete02Icon, GitPullRequestIcon, PencilEdit02Icon } from "@hugeicons-pro/core-stroke-rounded";
 import { type Chat, chatReference, copyIdOf } from "@starlight/client";
+import { GitPullRequestIcon, PencilSquareIcon, TrashIcon } from "@starlight/icons";
 import { Menu } from "@starlight/ui";
 import { FavoriteMenuItem } from "#renderer/features/favorites/favorite-controls.tsx";
 import { ShowCopyMenuItem } from "#renderer/features/worktrees/show-copy-controls.tsx";
@@ -18,7 +18,7 @@ export const ChatMenuItems = ({ chat, onRename }: Props) => {
   const confirmDelete = useConfirmDeleteChats();
   return (
     <>
-      <Menu.Item icon={PencilEdit02Icon} onClick={onRename}>
+      <Menu.Item icon={PencilSquareIcon} onClick={onRename}>
         Rename
       </Menu.Item>
       <FavoriteMenuItem projectId={projectId} target={chatReference(id)} />
@@ -30,7 +30,7 @@ export const ChatMenuItems = ({ chat, onRename }: Props) => {
       ) : null}
       {copyId === null ? null : <ShowCopyMenuItem copyId={copyId} />}
       <Menu.Separator />
-      <Menu.Item icon={Delete02Icon} onClick={() => confirmDelete({ title, chatIds: [id], draftIds: [] })}>
+      <Menu.Item icon={TrashIcon} onClick={() => confirmDelete({ title, chatIds: [id], draftIds: [] })}>
         Delete
       </Menu.Item>
     </>

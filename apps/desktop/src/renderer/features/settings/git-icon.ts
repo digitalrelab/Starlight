@@ -1,4 +1,4 @@
-import type { IconProps } from "@starlight/ui";
+import type { IconProps } from "@starlight/icons";
 
 const SCALE = 24 / 78;
 
