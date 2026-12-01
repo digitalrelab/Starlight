@@ -1,5 +1,5 @@
 import { labelImageReferences } from "@starlight/client";
-import { markdownIn, rangeWithin } from "@starlight/markdown";
+import { firstLineIn, lastLineIn, markdownIn, rangeWithin } from "@starlight/markdown";
 import { MESSAGE_TEXT } from "./message-text.ts";
 
 const MESSAGE_TEXTS = `.${MESSAGE_TEXT}`;
@@ -49,8 +49,7 @@ export const surroundsMessages = (element: Element) => element.querySelector(MES
 export const endOfSelection = ({ selection, ranges }: MessageSelection) => {
   const backward = selection.direction === "backward";
   const range = backward ? ranges[0] : ranges.at(-1);
-  const lines = [...(range?.getClientRects() ?? [])].filter(({ width }) => width > 0);
-  const line = backward ? lines[0] : lines.at(-1);
+  const line = range && (backward ? firstLineIn(range) : lastLineIn(range));
   return line && { line, backward };
 };
 
