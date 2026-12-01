@@ -6,7 +6,7 @@ const HOLD_NOTES = {
   uncommitted: "Commit the remaining changes to merge.",
 };
 
-const settledNote = ({ state, target, notice, hold }: ShownPullRequest) => {
+const staticText = ({ state, target, notice, hold }: ShownPullRequest) => {
   if (state === "merged") return `Merged into ${target}`;
   if (state === "closed") return "Closed without merging";
   if (notice) return NOTICE_LOOKS[notice].note;
@@ -16,7 +16,7 @@ const settledNote = ({ state, target, notice, hold }: ShownPullRequest) => {
 
 export const mergeNote = (pullRequest: ShownPullRequest) => {
   if (pullRequest.notice === "merging") return NOTICE_LOOKS.merging;
-  const text = settledNote(pullRequest);
+  const text = staticText(pullRequest);
   if (text) return { text, color: "text-subtle" };
   return pullRequest.checking
     ? { text: "GitHub is checking this pull request…", color: "shimmer-text" }
