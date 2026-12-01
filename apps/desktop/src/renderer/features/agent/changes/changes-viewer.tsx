@@ -2,7 +2,7 @@ import { type Chat, type ComparedFile, type Comparison, entryKey, entryName } fr
 import { Button, FloatingBar } from "@starlight/ui";
 import { OpenFileActions } from "#renderer/features/agent/open-file-actions.tsx";
 import { LineCounts } from "#renderer/features/diffs/line-counts.tsx";
-import type { ChatChangesItem, ChatItem } from "#renderer/features/navigation/chat-links.ts";
+import type { ChatChangesItem } from "#renderer/features/navigation/opened-item.ts";
 import { useOnlyRepository } from "#renderer/features/repositories/use-only-repository.ts";
 import { Notice } from "#renderer/features/viewer/media.tsx";
 import { pagerFor } from "#renderer/features/viewer/pager-for.ts";
@@ -24,7 +24,7 @@ const Empty = ({ comparison }: { readonly comparison: Comparison | null | undefi
 interface Props {
   readonly chat: Chat;
   readonly item: ChatChangesItem;
-  readonly onShow: (item: ChatItem) => void;
+  readonly onShow: (item: ChatChangesItem) => void;
   readonly onClose: () => void;
 }
 
@@ -65,7 +65,7 @@ export const ChangesViewer = ({ chat, item, onShow, onClose }: Props) => {
           "Changes"
         )
       }
-      actions={shown ? <OpenFileActions file={shown.file.ref} onShow={onShow} /> : null}
+      actions={shown ? <OpenFileActions file={shown.file.ref} /> : null}
       pager={pagerFor(files, index, show)}
       aside={
         ready && ready.total > 1 ? <ChangedFiles comparison={ready} index={index} onOpen={show} /> : null

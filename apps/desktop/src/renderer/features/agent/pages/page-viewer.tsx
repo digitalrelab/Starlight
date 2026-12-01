@@ -1,5 +1,5 @@
 import type { Chat, ChatMessage, Draft, PagePart } from "@starlight/client";
-import type { ChatPageItem } from "#renderer/features/navigation/chat-links.ts";
+import type { ChatPageItem } from "#renderer/features/navigation/opened-item.ts";
 import { Notice } from "#renderer/features/viewer/media.tsx";
 import { ViewerFrame } from "#renderer/features/viewer/viewer-frame.tsx";
 import { PageSlot } from "./page-slot.tsx";

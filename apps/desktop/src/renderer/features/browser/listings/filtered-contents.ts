@@ -1,13 +1,5 @@
-import {
-  type Entry,
-  type EntryMatch,
-  type EntryRef,
-  entryKey,
-  type FilterRequest,
-  stableKey,
-} from "@starlight/client";
-import { keepPreviousData, useInfiniteQuery, useQuery } from "@tanstack/react-query";
-import { useState } from "react";
+import { type Entry, type EntryMatch, type EntryRef, entryKey, type FilterRequest } from "@starlight/client";
+import { keepPreviousData, useInfiniteQuery } from "@tanstack/react-query";
 import type { Contents } from "#renderer/features/files/contents.ts";
 import { byFileId } from "#renderer/features/files/directory-media.ts";
 import { useStarlight } from "#renderer/lib/context.ts";
@@ -47,25 +39,4 @@ export const useFilteredContents = ({
     loadMore:
       hasNextPage && !isFetching && !error ? () => void fetchNextPage({ cancelRefetch: false }) : null,
   };
-};
-
-export const useWithOpened = (contents: Contents, opened: EntryRef): Contents | null => {
-  const { queries } = useStarlight();
-  const { data: located, isError } = useQuery(queries.locatedEntry(opened));
-  const { entries, trailOf } = contents;
-  const openedKey = entryKey(opened);
-  const listedAt = entries.findIndex(({ ref }) => entryKey(ref) === openedKey);
-  const [shownAt, setShownAt] = useState(0);
-  if (listedAt >= 0 && listedAt !== shownAt) setShownAt(listedAt);
-  if (listedAt >= 0 || isError) return contents;
-  if (!located) return null;
-  const { entry, trail } = located;
-  const isListed = entries.some((listed) => stableKey(listed) === stableKey(entry));
-  return isListed || trail.length === 0
-    ? contents
-    : {
-        ...contents,
-        entries: entries.toSpliced(shownAt, 0, entry),
-        trailOf: (shown) => (shown === entry ? trail : trailOf(shown)),
-      };
 };

@@ -36,7 +36,7 @@ interface Props {
   readonly shown: EntryRef | null;
   readonly initialSelection: EntryRef | null;
   readonly onNavigate: (directory: EntryRef | null) => void;
-  readonly onOpenFile: (directory: EntryRef, file: EntryRef) => void;
+  readonly onOpenFile: (file: EntryRef) => void;
 }
 
 type Landing = { readonly key: string } | "first";
@@ -167,7 +167,7 @@ export const PanelView = ({
 
   const open = (place: Place, entry: Entry) => {
     if (entry.kind === "directory") move(childOf(place, entry), "first");
-    else if (entry.kind === "file" && place.directory) onOpenFile(place.directory, entry.ref);
+    else if (entry.kind === "file") onOpenFile(entry.ref);
   };
 
   const doubleClick = useDoubleClick<Intent>(({ place, entry }) => open(place, entry));
