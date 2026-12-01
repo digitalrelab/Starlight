@@ -17,7 +17,7 @@ import { toAgentImage } from "./agent-image.ts";
 import { ChatFiles, type NewChatFile } from "./chat-files.ts";
 import { chatImageTypeOf } from "./chat-image-type.ts";
 import { type AgentContent, AuditLog, type ChatFileFailed, CurrentActor, type SourceEntry } from "./ports.ts";
-import { Projects } from "./projects.ts";
+import { type LocatedDirectory, Projects } from "./projects.ts";
 
 const UNREADABLE = "[Starlight couldn't read this image.]";
 const TOO_LARGE = "[This image is too large to view.]";
@@ -48,6 +48,11 @@ export class ChatImages extends Context.Service<
       images: ReadonlyArray<PromptImage>,
     ) => Effect.Effect<ReadonlyArray<StoredImage>, ChatPromptError>;
     readonly readForAgent: (chatId: ChatId, image: FileId) => Effect.Effect<AgentContent>;
+    readonly saveAll: (
+      chatId: ChatId,
+      images: ReadonlyArray<FileId>,
+      destination: LocatedDirectory,
+    ) => Effect.Effect<ReadonlyArray<EntryRef>, ChatFileError, CurrentActor>;
     readonly saveTo: (
       chatId: ChatId,
       image: FileId,
@@ -60,6 +65,24 @@ export class ChatImages extends Context.Service<
       const files = yield* ChatFiles;
       const projects = yield* Projects;
       const audit = yield* AuditLog;
+
+      const read = Effect.fnUntraced(function* (chatId: ChatId, image: FileId) {
+        const opened = yield* files.open(chatId, image);
+        return { chat: opened.chat, image, entry: opened.entry, content: yield* opened.read };
+      });
+
+      const save = Effect.fnUntraced(function* (
+        { chat, image, entry, content }: Effect.Success<ReturnType<typeof read>>,
+        destination: LocatedDirectory,
+      ) {
+        const saved = yield* addFile(destination, `Image${extensionOf(entry)}`, content);
+        yield* audit.record({
+          actor: yield* CurrentActor,
+          action: "SaveChatImage",
+          target: JSON.stringify({ chatId: chat.id, image, saved }),
+        });
+        return saved;
+      });
 
       return ChatImages.of({
         add: Effect.fn("ChatImages.add")((chatId, content) =>
@@ -87,17 +110,13 @@ export class ChatImages extends Context.Service<
             Effect.orElseSucceed((): AgentContent => ({ _tag: "Text", text: UNREADABLE })),
           ),
         ),
+        saveAll: Effect.fn("ChatImages.saveAll")(function* (chatId, images, destination) {
+          const opened = yield* Effect.forEach(images, (image) => read(chatId, image));
+          return yield* Effect.forEach(opened, (image) => save(image, destination));
+        }),
         saveTo: Effect.fn("ChatImages.saveTo")(function* (chatId, image, requested) {
-          const { chat, entry, read } = yield* files.open(chatId, image);
-          const destination = yield* projects.locateDirectory(chat.projectId, requested);
-          const content = yield* read;
-          const saved = yield* addFile(destination, `Image${extensionOf(entry)}`, content);
-          yield* audit.record({
-            actor: yield* CurrentActor,
-            action: "SaveChatImage",
-            target: JSON.stringify({ chatId, image, saved }),
-          });
-          return saved;
+          const opened = yield* read(chatId, image);
+          return yield* save(opened, yield* projects.locateDirectory(opened.chat.projectId, requested));
         }),
       });
     }),

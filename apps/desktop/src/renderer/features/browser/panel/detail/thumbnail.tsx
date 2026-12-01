@@ -16,7 +16,6 @@ export const Thumbnail = ({ entry, media, width, className }: Props) =>
       src={renditionUrl(media.token, width * window.devicePixelRatio)}
       alt=""
       decoding="async"
-      draggable={false}
       className={cn("size-full", className)}
     />
   ) : (

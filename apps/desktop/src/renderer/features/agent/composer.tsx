@@ -6,6 +6,7 @@ import { type EditorHandle, insertQuote, MarkdownEditor } from "@starlight/markd
 import { useStore } from "@starlight/store";
 import { cn, IconButton, ScrollArea } from "@starlight/ui";
 import { type ReactNode, type Ref, useEffect, useImperativeHandle, useRef, useState } from "react";
+import { copiedMessageIn } from "#renderer/features/messages/copied-message.ts";
 import { useFollowLink } from "#renderer/features/references/use-follow-link.ts";
 import { useMentions } from "#renderer/features/references/use-mentions.tsx";
 import { borderedDropTargetStyle } from "#renderer/lib/drop-target.ts";
@@ -13,7 +14,6 @@ import { useFileDrop } from "#renderer/lib/file-drop.tsx";
 import { changeDraftLater, type ChatDraft, joinBlocks, returnToDraft } from "./chat-drafts.ts";
 import { ComposerImages } from "./composer-images.tsx";
 import { ComposerNotice } from "./composer-notice.tsx";
-import { copiedMessageIn } from "./copied-message.ts";
 import { DELIVERY_LABELS, enterDelivery } from "./delivery.ts";
 import { DraftImageViewer } from "./draft-image-viewer.tsx";
 import {

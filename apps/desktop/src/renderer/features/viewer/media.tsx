@@ -46,14 +46,12 @@ export const Picture = ({ name, source, url }: PictureProps) => {
       <img
         src={renditionUrl(source.token, PLACEHOLDER_PIXELS)}
         alt=""
-        draggable={false}
         className={cn(fill, "group-has-data-loaded/fitted:invisible")}
       />
       <img
         src={url}
         alt={name}
         decoding="async"
-        draggable={false}
         onLoad={reveal}
         onError={() => setFailed(true)}
         className={cn(fill, "invisible data-loaded:visible")}
