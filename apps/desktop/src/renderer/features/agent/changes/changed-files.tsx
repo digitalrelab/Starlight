@@ -1,5 +1,5 @@
 import { type ComparedFile, entryKey, entryName, type ReadyComparison } from "@starlight/client";
-import { Card, cn, rowStyle, ScrollArea, Tooltip } from "@starlight/ui";
+import { Card, cn, ListTooltip, rowStyle, ScrollArea } from "@starlight/ui";
 import { useVirtualizer } from "@tanstack/react-virtual";
 import { useEffect, useEffectEvent, useRef } from "react";
 import { LineCounts } from "#renderer/features/diffs/line-counts.tsx";
@@ -23,24 +23,23 @@ const FileRow = ({ file: { ref, path, type, lineTotals }, current, onOpen }: Fil
   const name = entryName(ref);
   const detail = [TYPES[type], path.slice(0, -name.length - 1)].filter(Boolean).join(" · ");
   return (
-    <Tooltip label={path} onlyWhenCutOff onlyOnPause>
-      <button
-        type="button"
-        aria-current={current}
-        className={cn(
-          rowStyle(true),
-          "w-full text-left focus-visible:ring-inset focus-ring highlighted:bg-neutral-subtle-hovered",
-          current && "bg-neutral-subtle-hovered",
-        )}
-        onClick={onOpen}
-      >
-        <span className="flex min-w-0 flex-1 flex-col">
-          <span className="truncate">{name}</span>
-          {detail ? <span className="truncate text-sm text-subtle">{detail}</span> : null}
-        </span>
-        {lineTotals ? <LineCounts {...lineTotals} /> : null}
-      </button>
-    </Tooltip>
+    <button
+      type="button"
+      data-tooltip={path}
+      aria-current={current}
+      className={cn(
+        rowStyle(true),
+        "w-full text-left focus-visible:ring-inset focus-ring highlighted:bg-neutral-subtle-hovered",
+        current && "bg-neutral-subtle-hovered",
+      )}
+      onClick={onOpen}
+    >
+      <span className="flex min-w-0 flex-1 flex-col">
+        <span className="truncate">{name}</span>
+        {detail ? <span className="truncate text-sm text-subtle">{detail}</span> : null}
+      </span>
+      {lineTotals ? <LineCounts {...lineTotals} /> : null}
+    </button>
   );
 };
 
@@ -76,7 +75,7 @@ export const ChangedFiles = ({ comparison, index, onOpen }: Props) => {
       </div>
       <p className="shrink-0 truncate px-2 pb-2 text-sm text-subtle">{baseLabel(base)}</p>
       <ScrollArea ref={viewport}>
-        <div className="relative" style={{ height: virtualizer.getTotalSize() }}>
+        <ListTooltip onlyWhenCutOff className="relative" style={{ height: virtualizer.getTotalSize() }}>
           {virtualizer.getVirtualItems().map(({ index: position, start }) => {
             const file = files[position];
             return file ? (
@@ -89,7 +88,7 @@ export const ChangedFiles = ({ comparison, index, onOpen }: Props) => {
               </div>
             ) : null;
           })}
-        </div>
+        </ListTooltip>
       </ScrollArea>
       {more > 0 ? (
         <p className="shrink-0 px-2 py-1.5 text-sm text-subtle">…and {formatNumber(more)} more.</p>

@@ -6,7 +6,7 @@ import {
   fileKindOf,
   sumLineTotals,
 } from "@starlight/client";
-import { cn, PanelCard, rowStyle, Tooltip } from "@starlight/ui";
+import { cn, ListTooltip, PanelCard, rowStyle } from "@starlight/ui";
 import { LineCounts } from "#renderer/features/diffs/line-counts.tsx";
 import { KindIcon } from "#renderer/features/files/kind-icon.tsx";
 import type { ChatEditsItem } from "#renderer/features/navigation/opened-item.ts";
@@ -22,23 +22,22 @@ interface FileRowProps {
 const FileRow = ({ file, onOpen }: FileRowProps) => {
   const name = entryName(file.ref);
   return (
-    <Tooltip label={file.path} onlyWhenCutOff onlyOnPause>
-      <button
-        type="button"
-        className={cn(
-          rowStyle(),
-          "w-full text-left focus-visible:ring-inset focus-ring highlighted:bg-neutral-subtle-hovered",
-        )}
-        onClick={onOpen}
-      >
-        <KindIcon kind={fileKindOf(name)} />
-        <span className="min-w-0 truncate">{name}</span>
-        <span className="mr-auto min-w-0 shrink-1000 truncate text-sm text-subtlest">
-          {file.path.slice(0, -name.length - 1)}
-        </span>
-        <LineCounts {...file} />
-      </button>
-    </Tooltip>
+    <button
+      type="button"
+      data-tooltip={file.path}
+      className={cn(
+        rowStyle(),
+        "w-full text-left focus-visible:ring-inset focus-ring highlighted:bg-neutral-subtle-hovered",
+      )}
+      onClick={onOpen}
+    >
+      <KindIcon kind={fileKindOf(name)} />
+      <span className="min-w-0 truncate">{name}</span>
+      <span className="mr-auto min-w-0 shrink-1000 truncate text-sm text-subtlest">
+        {file.path.slice(0, -name.length - 1)}
+      </span>
+      <LineCounts {...file} />
+    </button>
   );
 };
 
@@ -64,13 +63,15 @@ const FilesCard = ({ messageId, files, onOpen }: CardProps) => {
       className="-mx-chat-gutter mt-chat-tight px-3"
       {...panel}
     >
-      {files.map((file) => (
-        <FileRow
-          key={entryKey(file.ref)}
-          file={file}
-          onOpen={() => onOpen({ _tag: "Edits", messageId, ref: file.ref })}
-        />
-      ))}
+      <ListTooltip onlyWhenCutOff>
+        {files.map((file) => (
+          <FileRow
+            key={entryKey(file.ref)}
+            file={file}
+            onOpen={() => onOpen({ _tag: "Edits", messageId, ref: file.ref })}
+          />
+        ))}
+      </ListTooltip>
     </PanelCard>
   );
 };
