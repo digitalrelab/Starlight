@@ -1,3 +1,3 @@
-import { fileManager } from "./bridge.ts";
+import { fileManagerName } from "./bridge.ts";
 
-export const SHOW_IN_FILE_MANAGER = `Show in ${fileManager}`;
+export const SHOW_IN_FILE_MANAGER = `Show in ${fileManagerName}`;

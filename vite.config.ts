@@ -11,21 +11,19 @@ const manualMemoization = {
   message: "The React Compiler memoizes.",
 };
 
-const PLATFORM_CHECK = "Check the platform only in platformFiles, behind a platform-neutral name.";
-const platformImports = ["node:os", "node:process"].map((name) => ({
+const platformRule = { message: "Check the platform only in platformFiles, behind a platform-neutral name." };
+const platformImports = ["os", "process", "node:os", "node:process"].map((name) => ({
   name,
   importNames: ["platform"],
-  message: PLATFORM_CHECK,
+  ...platformRule,
 }));
 const platformProperties = [
-  ["process", "platform"],
-  ["os", "platform"],
-  ["navigator", "platform"],
-  ["navigator", "userAgent"],
-  ["navigator", "userAgentData"],
-].map(([object, property]) => ({ object, property, message: PLATFORM_CHECK }));
+  { property: "platform", ...platformRule },
+  { property: "userAgentData", ...platformRule },
+  { object: "navigator", property: "userAgent", ...platformRule },
+];
 const platformFiles = [
-  "apps/desktop/src/main/platform.ts",
+  "apps/desktop/src/main/last-window.ts",
   "apps/desktop/src/preload/file-manager.ts",
   "packages/host/src/adapters/process-tree/index.ts",
   "packages/markdown/src/editor/mod-key.ts",

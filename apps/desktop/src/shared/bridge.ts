@@ -1,4 +1,4 @@
 export interface Bridge {
-  readonly fileManager: string;
+  readonly fileManagerName: string;
   readonly pathOf: (file: File) => string;
 }
