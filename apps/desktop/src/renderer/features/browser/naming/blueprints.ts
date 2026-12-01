@@ -41,12 +41,10 @@ export const prepareBlueprints = () => {
   for (const blueprint of BLUEPRINTS) blueprint.prepare?.();
 };
 
-export const nameFor = (blueprint: Blueprint, typed: string, entries: ReadonlyArray<Entry>) => {
-  if (typed === "") return freeName(blueprint, entries);
-  return typed.toLowerCase().endsWith(blueprint.extension) ? typed : `${typed}${blueprint.extension}`;
-};
+export const withExtension = ({ extension }: Blueprint, name: string) =>
+  name.toLowerCase().endsWith(extension) ? name : `${name}${extension}`;
 
-const freeName = ({ extension }: Blueprint, entries: ReadonlyArray<Entry>) => {
+export const untitledName = ({ extension }: Blueprint, entries: ReadonlyArray<Entry>) => {
   const taken = new Set(entries.map(({ name }) => name.toLowerCase()));
   for (let n = 1; ; n++) {
     const name = `${n === 1 ? STEM : `${STEM} ${n}`}${extension}`;
