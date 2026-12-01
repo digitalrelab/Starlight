@@ -1,44 +1,35 @@
-import {
-  cn,
-  CornerDot,
-  Icon,
-  PanelCard,
-  Popover,
-  PopoverTrigger,
-  rowStyle,
-  Tooltip,
-  useHeld,
-} from "@starlight/ui";
+import { cn, CornerDot, PanelCard, Popover, PopoverTrigger, rowStyle, Tooltip, useHeld } from "@starlight/ui";
 import { use, useEffect, useEffectEvent } from "react";
+import { LookIcon } from "#renderer/features/agent/look-icon.tsx";
 import { WAITING } from "#renderer/features/agent/status-looks.ts";
 import { CardReveal } from "#renderer/features/inspector/cards.tsx";
+import { Elapsed } from "#renderer/lib/elapsed.tsx";
 import { formatNumber } from "#renderer/lib/format.ts";
 import { reveal } from "#renderer/lib/hidden-characters.ts";
 import { definePanel, usePanel } from "#renderer/lib/panel.ts";
 import { ChatSubagents } from "./chat-subagents.ts";
+import { SubagentActivity } from "./subagent-activity.tsx";
 import { SubagentPopover } from "./subagent-popover.tsx";
-import { needsOk, STATUS_LOOKS, useCountOf, useStatusOf } from "./subagent-status.ts";
+import { STATUS_LOOKS, useCountOf, useStatusOf } from "./subagent-status.ts";
 import type { Subagent } from "./subagents.ts";
 import type { ShownSubagents } from "./use-shown-subagents.ts";
 
 const subagentsPanel = definePanel("chat.subagents");
 
-interface ProgressProps {
-  readonly subagents: ReadonlyArray<Subagent>;
-  readonly urgent: boolean;
-}
-
-const Progress = ({ subagents, urgent }: ProgressProps) => {
+const Progress = ({ subagents }: { readonly subagents: ReadonlyArray<Subagent> }) => {
   const countOf = useCountOf(subagents);
   const waiting = countOf("waiting");
-  if (urgent && waiting > 0) {
+  const working = countOf("running");
+  if (waiting > 0) {
     return (
       <span className={WAITING.color}>
-        {formatNumber(waiting)} {needsOk(waiting)}
+        {formatNumber(waiting)} {waiting === 1 ? "needs" : "need"} your OK
       </span>
     );
   }
-  return `${formatNumber(countOf("done"))} of ${formatNumber(subagents.length)} finished`;
+  return working > 0
+    ? `${formatNumber(working)} working`
+    : `${formatNumber(countOf("done"))} of ${formatNumber(subagents.length)} finished`;
 };
 
 interface RowProps {
@@ -49,8 +40,19 @@ interface RowProps {
 
 const Row = ({ subagent, open, onOpenChange }: RowProps) => {
   const status = useStatusOf()(subagent);
-  const { icon, label, color = "text-subtlest" } = STATUS_LOOKS[status];
+  const look = STATUS_LOOKS[status];
   const title = reveal(subagent.title);
+  const live = status === "running" || status === "waiting";
+  const detail = status === "waiting" ? look.label : <SubagentActivity steps={subagent.steps} />;
+  const description = live ? (
+    <span>
+      {title}
+      {"\n"}
+      {detail}
+    </span>
+  ) : (
+    title
+  );
 
   const close = useEffectEvent(() => onOpenChange(false));
   useEffect(() => () => close(), []);
@@ -58,16 +60,25 @@ const Row = ({ subagent, open, onOpenChange }: RowProps) => {
   return (
     <li>
       <Popover open={open} onOpenChange={onOpenChange}>
-        <Tooltip label={open ? undefined : title} onlyWhenCutOff side="left">
+        <Tooltip label={open ? undefined : description} onlyWhenCutOff side="left">
           <PopoverTrigger
             className={cn(
-              rowStyle(),
+              rowStyle(live),
               "w-full text-left focus-visible:ring-inset focus-ring highlighted:bg-neutral-subtle-hovered",
+              live && "items-start py-1.5",
               status === "done" && "text-subtle",
             )}
           >
-            <Icon icon={icon} className={color} role="img" aria-label={label} />
-            <span className="truncate">{title}</span>
+            <LookIcon look={look} className={cn(live && "mt-0.5")} role="img" aria-label={look.label} />
+            <span className="flex min-w-0 flex-1 flex-col">
+              <span className="truncate">{title}</span>
+              {live ? <span className="truncate text-sm text-subtle">{detail}</span> : null}
+            </span>
+            {live ? (
+              <span className="shrink-0 text-sm/5 text-subtlest tabular-nums">
+                <Elapsed since={subagent.startedAt} />
+              </span>
+            ) : null}
           </PopoverTrigger>
         </Tooltip>
         <SubagentPopover subagent={subagent} side="left" />
@@ -86,9 +97,11 @@ export const SubagentsCard = ({ subagents, openId, setOpenId }: ShownSubagents) 
       <PanelCard
         title="Subagents"
         aside={
-          <span className="px-1 text-xs text-subtle tabular-nums">
-            <Progress subagents={held} urgent={!card.open} />
-          </span>
+          card.open ? null : (
+            <span className="px-1 text-sm text-subtle tabular-nums">
+              <Progress subagents={held} />
+            </span>
+          )
         }
         {...card}
       >

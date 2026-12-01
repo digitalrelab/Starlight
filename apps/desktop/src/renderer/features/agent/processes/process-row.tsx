@@ -41,7 +41,7 @@ export const ProcessRow = ({ chatId, process, trigger, children }: Props) => {
         <span className="pointer-events-none flex min-w-0 flex-1 flex-col">
           <span className="truncate">{reveal(name)}</span>
           {detailed ? (
-            <span className="truncate text-xs text-subtle tabular-nums">
+            <span className="truncate text-sm text-subtle tabular-nums">
               <ProcessDetail process={process} />
             </span>
           ) : null}
@@ -50,7 +50,7 @@ export const ProcessRow = ({ chatId, process, trigger, children }: Props) => {
           {detailed ? (
             <OpenButton process={process} />
           ) : (
-            <span className="mr-1 text-xs text-subtlest tabular-nums">
+            <span className="mr-1 text-sm text-subtlest tabular-nums">
               <ProcessDetail process={process} />
             </span>
           )}

@@ -24,7 +24,7 @@ import { PullRequestMergedLine } from "./pull-request-merged.tsx";
 import { StepTimeline } from "./step-timeline.tsx";
 import { isSetup, type Step } from "./step.ts";
 import { Steps } from "./steps.tsx";
-import { SubagentGroup } from "./subagents/subagent-group.tsx";
+import { SubagentList } from "./subagents/subagent-list.tsx";
 import { type NestedPart, nestSteps, type Subagent } from "./subagents/subagents.ts";
 import { TextPart, type TextRenderers } from "./text-part.tsx";
 import { thinking } from "./thinking.ts";
@@ -183,7 +183,7 @@ const Reply = ({ id, parts, pending, ...renderers }: ReplyProps) => {
             );
           case "Subagents":
             return (
-              <SubagentGroup
+              <SubagentList
                 key={block.start}
                 id={`${id}-${block.start}`}
                 subagents={block.subagents}

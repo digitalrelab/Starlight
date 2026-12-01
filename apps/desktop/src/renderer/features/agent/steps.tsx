@@ -7,7 +7,7 @@ import { useIsWaiting } from "./pending-approvals.ts";
 import { StepLine, StepToggle } from "./step-line.tsx";
 import { StepTimeline } from "./step-timeline.tsx";
 import { countKinds, kindOf, type Step, timedSince } from "./step.ts";
-import { useQuiet } from "./use-quiet.ts";
+import { useCurrentStep } from "./use-current-step.ts";
 
 const Summary = ({ steps }: { readonly steps: ReadonlyArray<Step> }) => {
   const tools = steps.filter((step) => step._tag === "Tool");
@@ -33,12 +33,8 @@ interface CurrentStepProps {
 }
 
 const CurrentStep = ({ steps, anyRunning, waiting }: CurrentStepProps) => {
-  const last = steps.at(-1);
-  const quiet = useQuiet(last);
-  const unfinished = steps.filter(isToolUnfinished);
-  const running = unfinished.findLast(({ runningSince }) => runningSince !== undefined) ?? unfinished.at(-1);
-  if (anyRunning && !running) return <Summary steps={steps} />;
-  const current = running ?? (quiet ? undefined : last);
+  const current = useCurrentStep(steps);
+  if (anyRunning && !steps.some(isToolUnfinished)) return <Summary steps={steps} />;
   return current?._tag === "Tool" ? (
     <Activity waiting={waiting} look={kindOf(current)} since={timedSince(current)} />
   ) : (
