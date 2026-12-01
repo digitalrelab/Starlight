@@ -4,7 +4,7 @@ import { Button, Icon, Theater } from "@starlight/ui";
 import { type ReactNode, useEffect, useState } from "react";
 import { InspectorToggle, inspectorPanel } from "#renderer/features/inspector/inspector-toggle.tsx";
 import { usePanel } from "#renderer/lib/panel.ts";
-import { Pager, type PagerProps, PagerShortcuts } from "./pager.tsx";
+import { Pager, type PagerActions, PagerShortcuts } from "./pager.tsx";
 import { StatusSlot } from "./status-slot.ts";
 
 interface Props {
@@ -15,7 +15,7 @@ interface Props {
   readonly inspector?: ReactNode;
   readonly navigation?: ReactNode;
   readonly aside?: ReactNode;
-  readonly pager: Pick<PagerProps, "onPrevious" | "onNext"> | null;
+  readonly pager: PagerActions | null;
   readonly onClose: () => void;
   readonly children?: ReactNode;
 }

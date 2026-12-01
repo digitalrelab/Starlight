@@ -9,7 +9,7 @@ import { itemKindOf } from "#renderer/features/files/kind-icon.tsx";
 import { formatNumber, formatTotal } from "#renderer/lib/format.ts";
 import { listTarget, verticalStep } from "#renderer/lib/list-keys.ts";
 import { definePanel, usePanel } from "#renderer/lib/panel.ts";
-import { Pager } from "./pager.tsx";
+import { Pager, type PagerActions } from "./pager.tsx";
 
 const navigationPanel = definePanel("viewer.navigation");
 
@@ -21,14 +21,12 @@ const windowAround = (files: ReadonlyArray<Entry>, index: number) => {
   return files.slice(start, start + WINDOW);
 };
 
-interface Props {
+interface Props extends PagerActions {
   readonly name: string;
   readonly files: ReadonlyArray<Entry>;
   readonly hasMore: boolean;
   readonly media: MediaByFile | undefined;
   readonly index: number;
-  readonly onPrevious: (() => void) | undefined;
-  readonly onNext: (() => void) | undefined;
   readonly onShow: (file: EntryRef) => void;
   readonly onIntent: (file: Entry) => void;
 }

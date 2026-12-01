@@ -4,13 +4,16 @@ import { IconButton, type IconButtonProps, useShortcuts } from "@starlight/ui";
 const PREVIOUS_SHORTCUT = ["ArrowLeft"];
 const NEXT_SHORTCUT = ["ArrowRight"];
 
-export interface PagerProps {
+export interface PagerActions {
   readonly onPrevious: (() => void) | undefined;
   readonly onNext: (() => void) | undefined;
+}
+
+interface PagerProps extends PagerActions {
   readonly size?: IconButtonProps["size"];
 }
 
-export const PagerShortcuts = ({ onPrevious, onNext }: Pick<PagerProps, "onPrevious" | "onNext">) => {
+export const PagerShortcuts = ({ onPrevious, onNext }: PagerActions) => {
   useShortcuts([
     { shortcut: PREVIOUS_SHORTCUT, run: onPrevious },
     { shortcut: NEXT_SHORTCUT, run: onNext },
