@@ -1,4 +1,5 @@
 import type { Entry, EntryRef } from "@starlight/client";
+import { useDwell } from "@starlight/ui";
 import {
   type ComponentType,
   type MouseEvent,
@@ -20,7 +21,6 @@ import { useNamingSlot } from "./naming/use-naming-slot.tsx";
 import type { SortControl } from "./sorting.ts";
 import { selectionId, useFollow } from "./selection.ts";
 import { useDoubleClick } from "./use-double-click.ts";
-import { useDwell } from "#renderer/lib/use-dwell.ts";
 
 interface Props {
   readonly projectId: string;

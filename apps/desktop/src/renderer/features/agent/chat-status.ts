@@ -34,29 +34,40 @@ export const compareUrgency = (a: ActiveStatus, b: ActiveStatus) =>
 export const isAttentionStatus = (status: ActiveStatus | undefined): status is AttentionStatus =>
   status !== undefined && status !== "replying";
 
-export const mostUrgent = (statuses: ReadonlyArray<ActiveStatus | undefined>) =>
-  MOST_URGENT_FIRST.find((status) => statuses.includes(status));
+interface Activity {
+  readonly chat: ChatSummary;
+  readonly status: ActiveStatus;
+}
 
-export const otherProjectStatuses = (
+const compareActivity = (a: Activity, b: Activity) =>
+  compareUrgency(a.status, b.status) || b.chat.updatedAt - a.chat.updatedAt;
+
+export const otherProjectActivity = (
   chats: ReadonlyArray<ChatSummary>,
   currentProjectId: string | undefined,
 ) => {
-  const byProject: Record<string, ActiveStatus> = {};
+  const byProject: Record<string, Activity> = {};
   for (const chat of chats) {
-    const { projectId, status } = chat;
-    if (projectId === currentProjectId) continue;
+    const { projectId } = chat;
+    const status = activeStatus(chat);
+    if (projectId === currentProjectId || !status) continue;
     if (status !== "replying" && !needsAttention(chat)) continue;
-    const urgent = mostUrgent([byProject[projectId], activeStatus(chat)]);
-    if (urgent) byProject[projectId] = urgent;
+    const activity = { chat, status };
+    const shown = byProject[projectId];
+    if (!shown || compareActivity(activity, shown) < 0) byProject[projectId] = activity;
   }
   return byProject;
 };
 
-export const useOtherProjectStatuses = (currentProjectId: string) => {
+export const useOtherProjectAttention = (currentProjectId: string) => {
   const { queries } = useStarlight();
   const { data: statuses } = useSuspenseQuery({
     ...queries.chats(),
-    select: (chats) => otherProjectStatuses(chats, currentProjectId),
+    select: (chats) =>
+      Object.values(otherProjectActivity(chats, currentProjectId))
+        .map(({ status }) => status)
+        .filter(isAttentionStatus)
+        .toSorted(compareUrgency),
   });
-  return statuses;
+  return statuses[0];
 };
