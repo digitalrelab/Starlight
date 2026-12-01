@@ -199,10 +199,10 @@ export class Entries extends Context.Service<
         return moved;
       }, Effect.uninterruptible);
 
-      const indexMoved = (into: LocatedDirectory, moved: ReadonlyArray<SourceEntry>) =>
+      const bindFiles = (into: LocatedDirectory, placed: ReadonlyArray<SourceEntry>) =>
         index.bind(
           into,
-          moved
+          placed
             .filter(({ kind }) => kind === "file")
             .map((entry) => ({ ...entry, id: into.driver.resolve(into.directory.id, entry.name) })),
         );
@@ -228,7 +228,8 @@ export class Entries extends Context.Service<
 
         create: Effect.fn("Entries.create")(function* (projectId, requested, name, kind) {
           if (!isValidEntryName(name)) return yield* new InvalidName({ name });
-          const { driver, directory } = yield* projects.locateDirectory(projectId, requested);
+          const located = yield* projects.locateDirectory(projectId, requested);
+          const { driver, directory } = located;
           const created = yield* driver.create(directory.id, name, kind);
           const ref = { source: directory.source, id: created.id };
           yield* audit.record({
@@ -236,6 +237,7 @@ export class Entries extends Context.Service<
             action: kind === "file" ? "CreateFile" : "CreateDirectory",
             target: JSON.stringify(ref),
           });
+          yield* bindFiles(located, [created]);
           return ref;
         }),
 
@@ -275,7 +277,7 @@ export class Entries extends Context.Service<
           const target = driver.resolve(driver.parent(requested.id), name);
           const renamed = yield* index.exclusively(() =>
             relocate(driver, requested, sourceKey, target, "RenameEntry").pipe(
-              Effect.tap((entry) => indexMoved(parent, [entry])),
+              Effect.tap((entry) => bindFiles(parent, [entry])),
             ),
           );
           return { source: requested.source, id: renamed.id };
@@ -292,7 +294,7 @@ export class Entries extends Context.Service<
           const [moved, failed] = yield* index.exclusively(() =>
             Effect.partition(located, ({ name, sourceKey, ref }) =>
               relocate(driver, ref, sourceKey, driver.resolve(directory.id, name), "MoveEntry"),
-            ).pipe(Effect.tap(([relocated]) => indexMoved(destination, relocated))),
+            ).pipe(Effect.tap(([relocated]) => bindFiles(destination, relocated))),
           );
           return { moved: moved.map(({ name, key }) => ({ name, sourceKey: key })), failed };
         }, links.betweenUpdates),
