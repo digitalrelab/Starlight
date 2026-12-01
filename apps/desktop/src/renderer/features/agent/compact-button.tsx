@@ -9,7 +9,7 @@ export const CompactButton = ({ chatId }: { readonly chatId: string }) => {
     meta: { failure: "Couldn’t compact context" },
   });
   return (
-    <Tooltip label="Saves usage later, but may lose details">
+    <Tooltip label="May lose some details">
       <Button intent="secondary" disabled={isPending} onClick={() => compact(chatId)}>
         Compact
       </Button>

@@ -48,7 +48,7 @@ export const ChatTray = ({ chatId, approvals, processes, offer, onDismissOffer }
         </TrayOffer>
       ) : null}
       {shownOffer === "compact" ? (
-        <TrayOffer title="Compact context?" onDismiss={onDismissOffer}>
+        <TrayOffer title="Compact to save usage?" onDismiss={onDismissOffer}>
           <CompactButton chatId={chatId} />
         </TrayOffer>
       ) : null}
