@@ -1,5 +1,6 @@
 import type { SyntaxNode } from "@lezer/common";
-import { parser, type References, referencesOf, targetOf } from "@starlight/markdown-syntax";
+import { parser } from "#dialect.ts";
+import { type References, referencesOf, targetOf } from "#links.ts";
 
 const BLANK_BEFORE = /(?:^|[^\S\n]*\n)[^\S\n]*$/;
 const BLANK_AFTER = /^[^\S\n]*(?:\n|$)/;

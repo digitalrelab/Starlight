@@ -658,6 +658,13 @@ const createMutations = (
         client.chats.saveNote(chatId, title, text),
     }),
 
+  exportMessage: (projectId: string, directory: EntryRef) =>
+    mutationOptions({
+      mutationKey: ADDING_FILES,
+      mutationFn: ({ chatId, messageId }: { readonly chatId: string; readonly messageId: string }) =>
+        client.chats.exportMessage(chatId, messageId, projectId, directory),
+    }),
+
   deleteChats: () =>
     mutationOptions({
       mutationFn: ({ chatIds, discard }: ChatDeletion) => client.chats.remove(chatIds, discard),

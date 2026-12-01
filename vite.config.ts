@@ -73,7 +73,7 @@ const higherLayers = (...paths: string[]) => ({
 });
 
 const featureLayers = [
-  ["diffs", "editor", "files", "history", "navigation", "shell", "updates"],
+  ["diffs", "editor", "files", "history", "messages", "navigation", "shell", "updates"],
   ["favorites", "filters", "inspector", "notes", "projects", "pull-requests", "references", "repositories"],
   ["entry-actions"],
   ["settings", "viewer", "welcome", "worktrees"],

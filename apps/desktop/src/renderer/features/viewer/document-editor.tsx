@@ -7,12 +7,20 @@ import { useMentions } from "#renderer/features/references/use-mentions.tsx";
 import { useEmbedPicker } from "./embed-picker.tsx";
 import { useEmbeds } from "./embeds.tsx";
 import { useEmbedFiles } from "./use-embed-files.ts";
+import { usePasteMessage } from "./use-paste-message.ts";
 
 const PLACEHOLDER = "Start writing, or type / for commands…";
 
 interface Props extends Omit<
   MarkdownEditorProps,
-  "ref" | "extensions" | "variant" | "placeholder" | "onFollowLink" | "onPasteFiles" | "onDropFiles"
+  | "ref"
+  | "extensions"
+  | "variant"
+  | "placeholder"
+  | "onFollowLink"
+  | "onPasteData"
+  | "onPasteFiles"
+  | "onDropFiles"
 > {
   readonly projectId: string;
   readonly directory: EntryRef;
@@ -26,6 +34,7 @@ export const DocumentEditor = ({ projectId, directory, file, ...props }: Props) 
   const embeds = useEmbeds(base, props.editable ?? true);
   const embedPicker = useEmbedPicker({ projectId, directory, file });
   const { editor, embed } = useEmbedFiles(projectId, directory);
+  const pasteMessage = usePasteMessage(projectId, directory, editor);
   const find = useFind();
   const followLink = useFollowLink(base);
   return (
@@ -43,6 +52,7 @@ export const DocumentEditor = ({ projectId, directory, file, ...props }: Props) 
           find.extension,
         ]}
         onFollowLink={followLink}
+        onPasteData={pasteMessage}
         onPasteFiles={embed}
         onDropFiles={embed}
       />
