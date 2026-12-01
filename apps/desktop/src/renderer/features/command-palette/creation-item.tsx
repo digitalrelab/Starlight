@@ -1,10 +1,15 @@
 import { type CommandItem, Icon } from "@starlight/ui";
 import type { Creation } from "#renderer/features/creation/use-creations.tsx";
 
-export const creationItem = (creation: Creation, label: string, name: string): CommandItem => ({
+export const creationItem = (creation: Creation, name: string): CommandItem => ({
   key: creation.key,
-  label,
+  label: creation.label,
   detail: creation.detail,
   leading: <Icon icon={creation.icon} />,
   run: () => creation.create(name),
+});
+
+export const creationAction = (creation: Creation): CommandItem => ({
+  ...creationItem(creation, ""),
+  label: `New ${creation.label}`,
 });

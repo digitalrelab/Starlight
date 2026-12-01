@@ -7,15 +7,14 @@ import { isAttentionStatus, NEEDS_YOU } from "#renderer/features/agent/chat-stat
 import { findProjects, type FoundProject } from "#renderer/features/agent/find-projects.ts";
 import { StatusMark } from "#renderer/features/agent/status-mark.tsx";
 import { useHeldChats } from "#renderer/features/agent/use-held-chats.ts";
-import type { Creation } from "#renderer/features/creation/use-creations.tsx";
+import { type Creation, PROJECT_CREATION } from "#renderer/features/creation/use-creations.tsx";
 import { chatLink } from "#renderer/features/navigation/chat-links.ts";
 import { commandPalette } from "#renderer/features/navigation/command-palette.ts";
 import { ProjectAvatar } from "#renderer/features/projects/project-avatar.tsx";
 import { projectDestination } from "#renderer/features/projects/project-memory.ts";
 import { useCurrentProject } from "#renderer/features/projects/use-current-project.ts";
 import { useStarlight } from "#renderer/lib/context.ts";
-import { useDwell } from "#renderer/lib/use-dwell.ts";
-import { creationItem } from "./creation-item.tsx";
+import { creationAction } from "./creation-item.tsx";
 
 export const ProjectPalette = ({ creations }: { readonly creations: ReadonlyArray<Creation> }) => {
   const { queries } = useStarlight();
@@ -27,17 +26,16 @@ export const ProjectPalette = ({ creations }: { readonly creations: ReadonlyArra
   const projects = useQuery(queries.projects()).data ?? [];
   const chats = useHeldChats(useStore(commandPalette.isOpen));
   const { alerting, others } = findProjects({ projects, chats, currentId: current?.id, query: text });
-  const dwell = useDwell((item: CommandItem) => void item.prepare?.());
 
-  const itemOf = ({ project, active }: FoundProject): CommandItem => {
-    const link: LinkOptions = active ? chatLink(active.chat) : projectDestination(project.id);
+  const itemOf = ({ project, activity }: FoundProject): CommandItem => {
+    const link: LinkOptions = activity ? chatLink(activity.chat) : projectDestination(project.id);
     return {
       key: project.id,
       label: project.name,
-      notice: active && <span className="text-subtle">{active.chat.title}</span>,
-      emphasized: isAttentionStatus(active?.status),
+      notice: activity && <span className="text-subtle">{activity.chat.title}</span>,
+      emphasized: isAttentionStatus(activity?.status),
       leading: <ProjectAvatar project={project} />,
-      trailing: active && <StatusMark status={active.status} />,
+      trailing: activity && <StatusMark status={activity.status} />,
       selected: project.id === current?.id,
       prepare: () => router.preloadRoute(link),
       run: () => navigate(link),
@@ -56,9 +54,7 @@ export const ProjectPalette = ({ creations }: { readonly creations: ReadonlyArra
     : [];
   const actions = [
     ...settings,
-    ...creations
-      .filter(({ key }) => key === "project")
-      .map((creation) => creationItem(creation, `New ${creation.label}`, "")),
+    ...creations.filter(({ key }) => key === PROJECT_CREATION).map(creationAction),
   ];
 
   const groups: ReadonlyArray<CommandGroup> = [
@@ -73,7 +69,6 @@ export const ProjectPalette = ({ creations }: { readonly creations: ReadonlyArra
       query={typed}
       onQueryChange={commandPalette.query.set}
       groups={groups}
-      onItemHighlighted={dwell}
     />
   );
 };

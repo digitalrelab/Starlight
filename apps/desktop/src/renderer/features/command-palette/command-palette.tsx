@@ -19,7 +19,7 @@ import {
 import { useStarlight } from "#renderer/lib/context.ts";
 import { onMainMessage } from "#renderer/lib/main-messages.ts";
 import { useChatItems } from "./chat-items.tsx";
-import { creationItem } from "./creation-item.tsx";
+import { creationAction, creationItem } from "./creation-item.tsx";
 import { useEntryGroups } from "./entry-groups.tsx";
 import { useFavoriteItems } from "./favorite-items.tsx";
 import { useProjectItems } from "./project-items.tsx";
@@ -45,7 +45,7 @@ const CreatePalette = ({ creations }: { readonly creations: ReadonlyArray<Creati
       groups={[
         {
           label: "New",
-          items: byRecentCreation(creations).map((creation) => creationItem(creation, creation.label, name)),
+          items: byRecentCreation(creations).map((creation) => creationItem(creation, name)),
         },
       ]}
     />
@@ -88,10 +88,7 @@ const SearchPalette = ({ creations }: { readonly creations: ReadonlyArray<Creati
     ),
   ];
 
-  const actions = [
-    ...favorites.actions,
-    ...creations.map((creation) => creationItem(creation, `New ${creation.label}`, "")),
-  ];
+  const actions = [...favorites.actions, ...creations.map(creationAction)];
 
   const overview = text === "" ? chats.overview : [];
   const overviewItems = overview.flatMap(({ items }) => items);
@@ -116,12 +113,16 @@ const SearchPalette = ({ creations }: { readonly creations: ReadonlyArray<Creati
   );
 };
 
-const PALETTES = { search: SearchPalette, create: CreatePalette, projects: ProjectPalette };
+const PALETTES = {
+  search: { label: "Command palette", Palette: SearchPalette },
+  create: { label: "New", Palette: CreatePalette },
+  projects: { label: "Switch project", Palette: ProjectPalette },
+};
 
 export const CommandPalette = () => {
   const shown = useStore(commandPalette.isOpen);
   const mode = useStore(commandPalette.mode);
-  const Palette = PALETTES[mode];
+  const { label, Palette } = PALETTES[mode];
   const creations = useCreations(shown);
   const createFolder = useEffectEvent(() => {
     const folder = creations.find(({ key }) => key === FOLDER.key);
@@ -131,7 +132,7 @@ export const CommandPalette = () => {
   });
   useEffect(() => onMainMessage(Channel.newFolder, () => createFolder()), []);
   return (
-    <Command.Dialog label="Command palette" view={mode} open={shown} onOpenChange={commandPalette.isOpen.set}>
+    <Command.Dialog label={label} view={mode} open={shown} onOpenChange={commandPalette.isOpen.set}>
       <Palette creations={creations} />
     </Command.Dialog>
   );

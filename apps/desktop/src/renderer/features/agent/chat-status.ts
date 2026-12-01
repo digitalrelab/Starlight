@@ -34,27 +34,30 @@ export const compareUrgency = (a: ActiveStatus, b: ActiveStatus) =>
 export const isAttentionStatus = (status: ActiveStatus | undefined): status is AttentionStatus =>
   status !== undefined && status !== "replying";
 
-export const mostUrgent = (statuses: ReadonlyArray<ActiveStatus | undefined>) =>
+export const mostUrgent = (statuses: ReadonlyArray<ActiveStatus>) =>
   MOST_URGENT_FIRST.find((status) => statuses.includes(status));
 
-interface ActiveChat {
+interface Activity {
   readonly chat: ChatSummary;
   readonly status: ActiveStatus;
 }
 
-export const otherProjectChats = (
+const compareActivity = (a: Activity, b: Activity) =>
+  compareUrgency(a.status, b.status) || b.chat.updatedAt - a.chat.updatedAt;
+
+export const otherProjectActivity = (
   chats: ReadonlyArray<ChatSummary>,
   currentProjectId: string | undefined,
 ) => {
-  const byProject: Record<string, ActiveChat> = {};
+  const byProject: Record<string, Activity> = {};
   for (const chat of chats) {
     const { projectId } = chat;
     const status = activeStatus(chat);
     if (projectId === currentProjectId || !status) continue;
     if (status !== "replying" && !needsAttention(chat)) continue;
-    const found = byProject[projectId];
-    const order = found ? compareUrgency(status, found.status) || found.chat.updatedAt - chat.updatedAt : -1;
-    if (order < 0) byProject[projectId] = { chat, status };
+    const activity = { chat, status };
+    const shown = byProject[projectId];
+    if (!shown || compareActivity(activity, shown) < 0) byProject[projectId] = activity;
   }
   return byProject;
 };
@@ -63,7 +66,8 @@ export const useOtherProjectStatuses = (currentProjectId: string) => {
   const { queries } = useStarlight();
   const { data: statuses } = useSuspenseQuery({
     ...queries.chats(),
-    select: (chats) => Object.values(otherProjectChats(chats, currentProjectId)).map(({ status }) => status),
+    select: (chats) =>
+      Object.values(otherProjectActivity(chats, currentProjectId)).map(({ status }) => status),
   });
   return statuses;
 };

@@ -10,6 +10,7 @@ import { ItemHint, ItemLeading } from "./list.tsx";
 import { rankMatches } from "./rank-matches.ts";
 import { ScrollArea } from "./scroll-area.tsx";
 import { useSteady } from "./steady.tsx";
+import { useDwell } from "./use-dwell.ts";
 import { useHasChanged } from "./use-has-changed.ts";
 
 export interface CommandItem {
@@ -102,12 +103,13 @@ interface RootProps {
   readonly query: string;
   readonly onQueryChange: (query: string) => void;
   readonly groups: ReadonlyArray<CommandGroup>;
-  readonly onItemHighlighted?: (item: CommandItem | undefined) => void;
 }
 
 const labelOf = (item: CommandItem) => item.label;
 
-const Root = ({ placeholder, query, onQueryChange, groups, onItemHighlighted }: RootProps) => (
+const prepare = (item: CommandItem) => void item.prepare?.();
+
+const Root = ({ placeholder, query, onQueryChange, groups }: RootProps) => (
   <Autocomplete.Root
     inline
     open
@@ -120,7 +122,7 @@ const Root = ({ placeholder, query, onQueryChange, groups, onItemHighlighted }: 
       if (reason !== "item-press") onQueryChange(value);
     }}
     itemToStringValue={labelOf}
-    onItemHighlighted={(item) => onItemHighlighted?.(item)}
+    onItemHighlighted={useDwell(prepare)}
   >
     <Autocomplete.Input
       autoFocus={use(ViewChanged)}

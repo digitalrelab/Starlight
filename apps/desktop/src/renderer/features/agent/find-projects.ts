@@ -1,7 +1,7 @@
 import type { Project } from "@starlight/client";
 import { rankMatches } from "@starlight/ui";
 import { byRecentUse } from "#renderer/features/projects/project-memory.ts";
-import { compareUrgency, isAttentionStatus, otherProjectChats } from "./chat-status.ts";
+import { compareUrgency, isAttentionStatus, otherProjectActivity } from "./chat-status.ts";
 import type { HeldChats } from "./use-held-chats.ts";
 
 interface Search {
@@ -12,9 +12,9 @@ interface Search {
 }
 
 export const findProjects = ({ projects, chats, currentId, query }: Search) => {
-  const latest = otherProjectChats(chats.latest, currentId);
-  const held = otherProjectChats(chats.held, currentId);
-  const withActive = (project: Project) => ({ project, active: latest[project.id] });
+  const latest = otherProjectActivity(chats.latest, currentId);
+  const held = otherProjectActivity(chats.held, currentId);
+  const withActivity = (project: Project) => ({ project, activity: latest[project.id] });
 
   const listed = query === "" ? projects.filter(({ id }) => id !== currentId) : projects;
   const found = rankMatches(byRecentUse(listed), query, { keys: ["name"], matchAt: "anywhere" });
@@ -25,8 +25,8 @@ export const findProjects = ({ projects, chats, currentId, query }: Search) => {
   return {
     alerting: alerting
       .toSorted((a, b) => compareUrgency(a.status, b.status))
-      .map(({ project }) => withActive(project)),
-    others: found.filter(({ id }) => !isAttentionStatus(held[id]?.status)).map(withActive),
+      .map(({ project }) => withActivity(project)),
+    others: found.filter(({ id }) => !isAttentionStatus(held[id]?.status)).map(withActivity),
   };
 };
 
