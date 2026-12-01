@@ -6,7 +6,8 @@ import { pageAddress } from "./page-address.ts";
 
 const openInBrowser = (page: ProcessPage) => window.open(`http://${pageAddress(page)}`);
 
-export const OpenButton = ({ process: { name, pages } }: { readonly process: AgentProcess }) => {
+export const OpenButton = ({ process: { name, status } }: { readonly process: AgentProcess }) => {
+  const pages = status._tag === "Running" ? status.pages : [];
   const button = { size: "sm", icon: LinkSquare02Icon, label: `Open ${reveal(name)}` } as const;
   return pages.length > 1 ? (
     <Menu.Root>

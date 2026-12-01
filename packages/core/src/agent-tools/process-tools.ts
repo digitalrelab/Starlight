@@ -1,13 +1,8 @@
-import {
-  type AgentCommand,
-  type AgentProcessStatus,
-  ProcessKind,
-  type StartedStep,
-} from "@starlight/contracts";
+import { type AgentCommand, ProcessKind, type StartedStep } from "@starlight/contracts";
 import { Effect, Option, Schema } from "effect";
 import { Approvals } from "#agent-access/approvals.ts";
 import { CommandShell, CurrentActor } from "#ports.ts";
-import { Processes, type ProcessSnapshot } from "#processes.ts";
+import { Processes, type ProcessSnapshot, type ProcessStatus } from "#processes.ts";
 import {
   COMMAND_TIMEOUT,
   Directory,
@@ -33,7 +28,7 @@ const portOf = ({ status }: ProcessSnapshot, requested: number | undefined) => {
   return Effect.fail(new ToolFailed({ message }));
 };
 
-const statusText = (status: AgentProcessStatus) => {
+const statusText = (status: ProcessStatus) => {
   switch (status._tag) {
     case "Running":
       return status.ports.length === 0

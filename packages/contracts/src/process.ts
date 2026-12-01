@@ -3,8 +3,11 @@ import { Schema } from "effect";
 export const ProcessKind = Schema.Literals(["server", "task"]);
 export type ProcessKind = typeof ProcessKind.Type;
 
+export const ProcessPage = Schema.Struct({ port: Schema.Number, path: Schema.String });
+export type ProcessPage = typeof ProcessPage.Type;
+
 export const AgentProcessStatus = Schema.Union([
-  Schema.TaggedStruct("Running", { ports: Schema.Array(Schema.Number) }),
+  Schema.TaggedStruct("Running", { pages: Schema.Array(ProcessPage) }),
   Schema.TaggedStruct("Stopping", {}),
   Schema.TaggedStruct("Stopped", { by: Schema.Literals(["User", "Agent"]) }),
   Schema.TaggedStruct("Finished", {}),
@@ -37,9 +40,6 @@ export const ProcessOutput = Schema.Struct({
 });
 export type ProcessOutput = typeof ProcessOutput.Type;
 
-export const ProcessPage = Schema.Struct({ port: Schema.Number, path: Schema.String });
-export type ProcessPage = typeof ProcessPage.Type;
-
 export const AgentProcess = Schema.Struct({
   id: Schema.String,
   kind: ProcessKind,
@@ -48,7 +48,6 @@ export const AgentProcess = Schema.Struct({
   directory: Schema.String,
   startedAt: Schema.Number,
   status: AgentProcessStatus,
-  pages: Schema.Array(ProcessPage),
   dismissed: Schema.Boolean,
 });
 export type AgentProcess = typeof AgentProcess.Type;
