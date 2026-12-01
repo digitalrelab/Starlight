@@ -125,12 +125,17 @@ const StepKind = Schema.Literals([...AgentActionKind.literals, "Setup"]);
 
 const LegacyStepTitle = Schema.String;
 
+const CompactionTokens = Schema.Struct({ before: Schema.Number, after: Schema.Number });
+
 export const CompactionPart = Schema.TaggedStruct("Compaction", {
   status: Schema.Literals(["running", "done", "failed"]),
   requested: Schema.optionalKey(Schema.Boolean),
-  tokens: Schema.optionalKey(Schema.Struct({ before: Schema.Number, after: Schema.Number })),
+  tokens: Schema.optionalKey(CompactionTokens),
 });
 export type CompactionPart = typeof CompactionPart.Type;
+
+export const CompactionMeasured = Schema.TaggedStruct("CompactionMeasured", { tokens: CompactionTokens });
+export type CompactionMeasured = typeof CompactionMeasured.Type;
 
 export const FreshContextPart = Schema.TaggedStruct("FreshContext", {
   status: Schema.Literals(["running", "done"]),
@@ -281,6 +286,7 @@ export const DraftChange = Schema.Union([
   Schema.TaggedStruct("PageStarted", { id: Schema.String, title: Schema.String }),
   Schema.TaggedStruct("PageShown", { id: Schema.String, page: StoredPage }),
   CompactionPart,
+  CompactionMeasured,
   FreshContextPart,
   ProcessEnded,
 ]);
@@ -357,6 +363,10 @@ const applyDraftChange = (
     case "Compaction":
     case "FreshContext":
       return updateStatus(parts, change);
+    case "CompactionMeasured": {
+      const latest = parts.findLast((part) => part._tag === "Compaction");
+      return parts.map((part) => (part === latest ? { ...latest, tokens: change.tokens } : part));
+    }
     case "ProcessEnded":
       return [...parts, change];
   }

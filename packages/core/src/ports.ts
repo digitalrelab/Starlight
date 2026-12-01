@@ -19,6 +19,7 @@ import type {
   Chat,
   ChatId,
   ChatImageType,
+  CompactionMeasured,
   CompactionPart,
   ContextSize,
   CreatableKind,
@@ -769,6 +770,7 @@ export type AgentTurnEvent =
   | { readonly _tag: "ImageGenerated"; readonly id: string; readonly content: Uint8Array }
   | { readonly _tag: "ImageFailed"; readonly id: string; readonly message: string }
   | CompactionPart
+  | CompactionMeasured
   | { readonly _tag: "ContextMeasured"; readonly tokens: number }
   | { readonly _tag: "SessionOpened"; readonly session: string };
 

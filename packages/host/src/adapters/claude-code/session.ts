@@ -12,7 +12,7 @@ import {
   type SDKUserMessage,
   startup,
 } from "@anthropic-ai/claude-agent-sdk";
-import type { ModelChoice } from "@starlight/contracts";
+import type { CompactionMeasured, ModelChoice } from "@starlight/contracts";
 import {
   type AgentContent,
   agentInstructionsFor,
@@ -35,8 +35,10 @@ import { CAUSE_SEPARATOR, failureOf, hasOverflowed, STOPPED, turnFailed } from "
 import { briefingHook, refusalOf, SUBAGENT_INSTRUCTIONS, SUBAGENT_LIMITS } from "./subagents.ts";
 import { ALLOWED_TOOLS, isStarlightTool, makeToolServer } from "./tools.ts";
 
-const INTERRUPT_TIMEOUT_MS = 2000;
-const MEASURE_TIMEOUT_MS = 2000;
+const ANSWER_TIMEOUT_MS = 2000;
+
+const answerTo = <Answer>(request: Promise<Answer>) =>
+  Promise.race([request, setTimeout(ANSWER_TIMEOUT_MS, undefined)]).catch(() => undefined);
 
 const COMPACT_COMMAND =
   "/compact Keep the user's requests, rules and decisions, and what's done so far. Leave out large file contents and command output.";
@@ -102,13 +104,12 @@ interface SteerReceived {
   readonly id: string;
 }
 
-interface Compacted {
-  readonly type: "compacted";
-  readonly before: number;
-  readonly after: number | undefined;
+interface MeasuredCompaction {
+  readonly type: "compaction_measured";
+  readonly tokens: CompactionMeasured["tokens"];
 }
 
-export type SessionMessage = SDKMessage | SteerReceived | Compacted;
+export type SessionMessage = SDKMessage | SteerReceived | MeasuredCompaction;
 
 const REFUSED = { behavior: "deny", message: "This wasn't allowed." } as const;
 
@@ -274,14 +275,6 @@ export const openSession = async (
     await tools.use(query, toolkit);
   };
 
-  const measureContext = async () => {
-    const usage = await Promise.race([
-      query.getContextUsage({ detail: "summary" }),
-      setTimeout(MEASURE_TIMEOUT_MS, undefined),
-    ]).catch(() => undefined);
-    return usage?.totalTokens;
-  };
-
   async function* compact(): AsyncGenerator<SessionMessage, string | undefined> {
     input.push(COMPACT_COMMAND);
     let before: number | undefined;
@@ -291,11 +284,14 @@ export const openSession = async (
       if (message.type === "system") {
         if (message.subtype === "status") problem = message.compact_error ?? problem;
         if (message.subtype === "compact_boundary") before = message.compact_metadata.pre_tokens;
-        else yield message;
+        yield message;
       }
       if (message.type !== "result") continue;
       if (before === undefined) return problem ?? failureOf(message);
-      yield { type: "compacted", before, after: await measureContext() };
+      const usage = await answerTo(query.getContextUsage({ detail: "summary" }));
+      if (usage && usage.totalTokens < before) {
+        yield { type: "compaction_measured", tokens: { before, after: usage.totalTokens } };
+      }
       return undefined;
     }
   }
@@ -380,10 +376,7 @@ export const openSession = async (
     },
     stop: async () => {
       steerable = false;
-      const receipt = await Promise.race([
-        interrupt({ cancelQueued: true }),
-        setTimeout(INTERRUPT_TIMEOUT_MS, undefined),
-      ]).catch(() => undefined);
+      const receipt = await answerTo(interrupt({ cancelQueued: true }));
       const cancelled = unread.size === 0 || receipt?.still_queued.length === 0;
       const ask = () => {
         close();
