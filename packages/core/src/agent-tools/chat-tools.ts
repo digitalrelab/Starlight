@@ -3,10 +3,10 @@ import { markdownLink } from "@starlight/markdown-syntax";
 import { Effect, Option, Schema } from "effect";
 import { ChatStore } from "#ports.ts";
 import { findMessage, makeImageViewer } from "./message-lookup.ts";
-import { excerptOf, messageText } from "./message-text.ts";
+import { excerptOf, messageText, senderOf } from "./message-text.ts";
 import { type AgentChat, phrase, Position, text, tool, ToolFailed } from "./tool.ts";
 
-const EXCERPT_LIMIT = 40_000;
+const SECTION_LIMIT = 40_000;
 const OPENING_LIMIT = 4_000;
 
 const BACKGROUND =
@@ -19,8 +19,9 @@ const NOT_ALLOWED =
 
 const urlOf = (id: ChatId) => referenceUrl({ _tag: "Chat", id });
 
-interface TranscriptMessage extends Pick<ChatMessage, "role"> {
+interface TranscriptMessage {
   readonly number: number;
+  readonly sender: string;
   readonly body: string;
   readonly start: number;
   readonly end: number;
@@ -28,27 +29,27 @@ interface TranscriptMessage extends Pick<ChatMessage, "role"> {
 
 const transcriptOf = (messages: ReadonlyArray<ChatMessage>) => {
   let end = 0;
-  return messages.flatMap(({ role, parts }, index): Array<TranscriptMessage> => {
-    const body = messageText(parts);
+  return messages.flatMap((message, index): Array<TranscriptMessage> => {
+    const body = messageText(message.parts);
     const start = end;
     end += body.length;
-    return body === "" ? [] : [{ number: index + 1, role, body, start, end }];
+    return body === "" ? [] : [{ number: index + 1, sender: senderOf(message, "Agent"), body, start, end }];
   });
 };
 
 const sectionOf = (transcript: ReadonlyArray<TranscriptMessage>, from: number, to: number) =>
   transcript
     .filter(({ start, end }) => start < to && end > from)
-    .map(({ number, role, body, start }) => {
+    .map(({ number, sender, body, start }) => {
       const shown = excerptOf(body, Math.max(0, from - start), to - start);
-      return `<message number="${number}" from="${role}">\n${shown}\n</message>`;
+      return `<message number="${number}" from="${sender}">\n${shown}\n</message>`;
     })
     .join("\n\n");
 
 const readBefore = (transcript: ReadonlyArray<TranscriptMessage>, before: number) => {
   const length = transcript.at(-1)?.end ?? 0;
   const openingEnd = before < length ? 0 : Math.min(OPENING_LIMIT, transcript[0]?.end ?? 0);
-  const start = Math.min(before, length) - EXCERPT_LIMIT;
+  const start = Math.min(before, length) - SECTION_LIMIT;
   if (start <= openingEnd) return sectionOf(transcript, 0, before);
   const omission = `[Text is left out here. Set before to ${start} to read what comes right before the next part.]`;
   return [sectionOf(transcript, 0, openingEnd), omission, sectionOf(transcript, start, before)]

@@ -4,9 +4,9 @@ import { isUpdate, processUpdateText } from "#process-updates.ts";
 type ToolPart = Extract<MessagePart, { readonly _tag: "Tool" }>;
 type SubagentPart = Extract<MessagePart, { readonly _tag: "Subagent" }>;
 
-export const senderOf = (message: ChatMessage) => {
+export const senderOf = (message: ChatMessage, agent = "You") => {
   if (message.role === "user") return "User";
-  return isUpdate(message) ? "Starlight" : "You";
+  return isUpdate(message) ? "Starlight" : agent;
 };
 
 const titleOf = ({ title, edits = [] }: ToolPart) => {
