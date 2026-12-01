@@ -7,20 +7,11 @@ import type { Subagent } from "./subagents.ts";
 
 const RECENT_STEPS = 3;
 
-const explanationOf = ({ status, report, steps }: Subagent) => {
-  switch (status) {
-    case "running":
-    case "continued":
-      return steps.length === 0 ? "No steps yet." : undefined;
-    case "done":
-      return report === undefined ? "It finished without a report." : undefined;
-    case "failed":
-      return "It couldn’t finish. Any changes it made are still there.";
-    case "stopped":
-      return "It was stopped before it finished. Any changes it made are still there.";
-    case "interrupted":
-      return "It was interrupted before it finished. Any changes it made are still there.";
-  }
+const EXPLANATIONS: Partial<Record<Subagent["status"], string>> = {
+  done: "It finished without a report.",
+  failed: "It couldn’t finish. Any changes it made are still there.",
+  stopped: "It was stopped before it finished. Any changes it made are still there.",
+  interrupted: "It was interrupted before it finished. Any changes it made are still there.",
 };
 
 interface Props {
@@ -28,18 +19,19 @@ interface Props {
   readonly renderLink: RenderLink;
 }
 
-const Result = ({ subagent, renderLink }: Props) => {
-  const { report } = subagent;
-  const explanation = explanationOf(subagent);
-  if (explanation) return <p className="chat-step-text text-subtle">{explanation}</p>;
-  return report === undefined ? null : (
-    <Markdown
-      value={report}
-      renderLink={renderLink}
-      renderCodeAction={renderCopyCodeButton}
-      className="chat-step-text whitespace-pre-line select-text"
-    />
-  );
+const Result = ({ subagent: { status, report, steps }, renderLink }: Props) => {
+  if (report !== undefined) {
+    return (
+      <Markdown
+        value={report}
+        renderLink={renderLink}
+        renderCodeAction={renderCopyCodeButton}
+        className="chat-step-text whitespace-pre-line select-text"
+      />
+    );
+  }
+  const explanation = EXPLANATIONS[status] ?? (steps.length === 0 ? "No steps yet." : null);
+  return explanation ? <p className="chat-step-text text-subtle">{explanation}</p> : null;
 };
 
 const StepList = ({ subagent: { id, status, steps }, renderLink }: Props) => {
