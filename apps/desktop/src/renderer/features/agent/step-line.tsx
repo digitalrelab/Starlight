@@ -1,16 +1,12 @@
-import { cn, Collapsible, Icon, type IconProps } from "@starlight/ui";
+import { cn, Collapsible } from "@starlight/ui";
 import { createContext, type ReactNode, use } from "react";
+import { type Look, LookIcon } from "./look-icon.tsx";
 import { useTranscriptPanel } from "./use-transcript-panel.ts";
 
 const InToggle = createContext(false);
 
-export interface StepLook {
-  readonly icon: IconProps["icon"];
-  readonly color?: string;
-}
-
 interface LineProps {
-  readonly look?: StepLook;
+  readonly look?: Look;
   readonly emphasized?: boolean;
   readonly children: ReactNode;
 }
@@ -27,12 +23,9 @@ export const StepLine = ({ look, emphasized = false, children }: LineProps) => {
     >
       <span className="grid h-lh w-step-indent shrink-0 items-center *:col-start-1 *:row-start-1 *:size-step-icon">
         {look ? (
-          <Icon
-            icon={look.icon}
-            className={cn(
-              "transition-opacity group-hover/toggle:opacity-0 group-focus-visible/toggle:opacity-0 group-data-[panel-open]/open-arrow:opacity-0",
-              look.color ?? "text-subtlest",
-            )}
+          <LookIcon
+            look={look}
+            className="transition-opacity group-hover/toggle:opacity-0 group-focus-visible/toggle:opacity-0 group-data-[panel-open]/open-arrow:opacity-0"
           />
         ) : null}
         {inToggle ? (

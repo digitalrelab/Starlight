@@ -6,18 +6,18 @@ const LONG_MS = 10 * SECOND_MS;
 
 const isLong = (ms: number) => ms >= LONG_MS;
 
-interface TimeProps {
+interface DurationProps {
   readonly ms: number;
   readonly className?: string;
 }
 
-const Time = ({ ms, className }: TimeProps) => (
+export const Duration = ({ ms, className }: DurationProps) => (
   <span className={cn("shrink-0 text-sm text-subtlest tabular-nums", className)}>{formatDuration(ms)}</span>
 );
 
 export const StepTime = ({ ms = 0 }: { readonly ms: number | undefined }) =>
   ms < SECOND_MS ? null : (
-    <Time
+    <Duration
       ms={ms}
       className={cn(
         !isLong(ms) &&
@@ -28,5 +28,5 @@ export const StepTime = ({ ms = 0 }: { readonly ms: number | undefined }) =>
 
 export const LiveStepTime = ({ since }: { readonly since: number }) => {
   const ms = useNow(SECOND_MS) - since;
-  return isLong(ms) ? <Time ms={ms} /> : null;
+  return isLong(ms) ? <Duration ms={ms} /> : null;
 };
