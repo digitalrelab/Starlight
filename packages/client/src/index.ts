@@ -78,7 +78,6 @@ export type {
   Repository,
   RepositoryChange,
   RepositoryHead,
-  RepositorySettings,
   SearchQuery,
   StepTitle,
   StepVerb,

@@ -17,7 +17,6 @@ import { migrations } from "./migrations.ts";
 import { SqliteNotesFolderStoreLive } from "./notes-folder-store.ts";
 import { SqliteProcessStoreLive } from "./process-store.ts";
 import { SqliteProjectStoreLive } from "./project-store.ts";
-import { SqliteGitSettingStoreLive } from "./git-setting-store.ts";
 import { SqliteUsageStoreLive } from "./usage-store.ts";
 
 export const SqliteLive = (filename: string) => {
@@ -39,7 +38,6 @@ export const SqliteLive = (filename: string) => {
     SqliteChatNamingStoreLive,
     SqliteAuditLogLive,
     SqliteUsageStoreLive,
-    SqliteGitSettingStoreLive,
     SqliteCopyPullRequestStoreLive,
     SqliteNotesFolderStoreLive,
   ).pipe(Layer.provide(migrator), Layer.provide(client));

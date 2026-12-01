@@ -2,7 +2,7 @@ import { constants } from "node:fs";
 import { lstat, mkdir, open, realpath, rmdir, stat } from "node:fs/promises";
 import { homedir } from "node:os";
 import { basename, dirname, join, resolve } from "node:path";
-import { baseName, EntryId, type GitSetting, type RepositoryHead, RepositoryId } from "@starlight/contracts";
+import { baseName, EntryId, type RepositoryHead, RepositoryId } from "@starlight/contracts";
 import {
   type LocatedRepository,
   type RepositoryDriver,
@@ -24,18 +24,16 @@ import { GIT_LIMITS } from "./limits.ts";
 import { LIST_REFS, localRef, parseRefs, trunksIn } from "./refs.ts";
 import type { RunGit } from "./run-git.ts";
 import {
-  affectsEveryCommand,
-  isUnsafe,
+  checkSettings,
+  type GitUse,
+  LIST_KNOWN_SETTINGS,
   LIST_SETTINGS,
-  uniqueSettings,
-  unsafeSettings,
-  withoutSettings,
+  parseCheckedSections,
 } from "./settings.ts";
 
 const POINTER_LIMIT = 4096;
 const HEAD_LOG_LIMIT = 256 * 1024;
 const SHORT_COMMIT = 7;
-const SETTINGS_CONCURRENCY = 8;
 const EXECUTABLE_TTL = "1 minute";
 const FETCH_LIMITS = {
   ...GIT_LIMITS,
@@ -44,7 +42,6 @@ const FETCH_LIMITS = {
 };
 const WORKTREE_LIMITS = { ...GIT_LIMITS, timeout: 600_000 };
 
-const ID_PREFIX = /^\d+:\d+:/;
 const GIT_DIR = /^gitdir: (.+)$/;
 const BRANCH = /^ref: refs\/heads\/(.+)$/;
 const COMMIT = /^[0-9a-f]{40,64}$/;
@@ -59,6 +56,7 @@ const SAFE = [
   "-c",
   "core.hooksPath=/dev/null",
 ];
+const OFFLINE = { GIT_ALLOW_PROTOCOL: "/", GIT_NO_LAZY_FETCH: "1" };
 const STATUS = [
   "status",
   "--porcelain=v2",
@@ -138,12 +136,6 @@ const inspect = async (root: string): Promise<LocatedRepository | undefined> => 
   };
 };
 
-const describe = (repositoryId: RepositoryId) => {
-  const commonDir = repositoryId.replace(ID_PREFIX, "");
-  const folder = basename(commonDir) === ".git" ? dirname(commonDir) : commonDir;
-  return { repositoryId, name: basename(folder), folder };
-};
-
 const locate = async (directory: string, home: string | undefined, accepts: (root: EntryId) => boolean) => {
   for (let root = directory; ; root = dirname(root)) {
     if ((root !== home || root === directory) && accepts(EntryId.make(root))) {
@@ -172,66 +164,59 @@ const entryAt = async (path: string) => {
   return { id: EntryId.make(kind === "symlink" ? path : await realpath(path)), kind };
 };
 
+const readFailed = ({ message }: Error) =>
+  new RepositoryFailed({ message: message || "Git couldn’t read this repository." });
+
+const findInstalled = Effect.gen(function* () {
+  const executable = yield* findExecutable;
+  if (Option.isNone(executable))
+    return yield* new RepositoryFailed({
+      message: "Git isn’t installed. Set it up in Settings › Git.",
+    });
+  const known = yield* Effect.mapError(
+    completeOutput(executable.value, LIST_KNOWN_SETTINGS, GIT_LIMITS),
+    readFailed,
+  );
+  const checkedSections = parseCheckedSections(known);
+  if (!checkedSections)
+    return yield* new RepositoryFailed({ message: "Starlight couldn’t check Git’s settings." });
+  return { executable: executable.value, checkedSections };
+});
+
 export const makeGitRepositories = Effect.fnUntraced(function* (
   worktrees: string,
 ): Effect.fn.Return<RepositoryDriver> {
-  const git = yield* Effect.cachedWithTTL(findExecutable, EXECUTABLE_TTL);
+  const installed = yield* Effect.cachedWithTTL(findInstalled, EXECUTABLE_TTL);
   const home = yield* Effect.promise(() => orUndefined(realpath(homedir())));
-  const needingApproval = new Map<EntryId, LocatedRepository>();
 
-  const inspectSettings = Effect.fnUntraced(function* ({ id, root, gitDir }: LocatedRepository) {
-    const executable = yield* git;
-    if (Option.isNone(executable))
-      return yield* new RepositoryFailed({
-        message: "Git isn’t installed. Set it up in Settings › Git.",
-      });
+  const prepare = Effect.fnUntraced(function* ({ id, root, gitDir }: LocatedRepository, use: GitUse) {
+    const { executable, checkedSections } = yield* installed;
     const current = yield* Effect.promise(() => orUndefined(inspect(root)));
     if (current?.id !== id || current.gitDir !== gitDir)
       return yield* new RepositoryFailed({ message: "This repository was moved, replaced or deleted." });
-    const invoke: RunGit = (args, limits = GIT_LIMITS) =>
-      completeOutput(
-        executable.value,
-        [`--git-dir=${gitDir}`, `--work-tree=${root}`, ...SAFE, ...args],
-        limits,
-      ).pipe(
-        Effect.mapError(
-          ({ message }) => new RepositoryFailed({ message: message || "Git couldn’t read this repository." }),
-        ),
-      );
-    return { invoke, unsafe: unsafeSettings(yield* invoke(LIST_SETTINGS)) };
+    const makeInvoke =
+      (options: ReadonlyArray<string>): RunGit =>
+      (args, limits = GIT_LIMITS) =>
+        completeOutput(
+          executable,
+          [`--git-dir=${gitDir}`, `--work-tree=${root}`, ...SAFE, ...options, ...args],
+          use === "copy" ? limits : { ...limits, env: { ...limits.env, ...OFFLINE } },
+        ).pipe(Effect.mapError(readFailed));
+    const listed = yield* makeInvoke([])(LIST_SETTINGS);
+    const { blocked, turnOff } = checkSettings(listed, checkedSections, use);
+    return blocked ? yield* new SettingsBlocked() : makeInvoke(turnOff);
   });
 
-  const prepare = Effect.fnUntraced(function* (
+  const run = (
     repository: LocatedRepository,
-    allowed: ReadonlyArray<GitSetting>,
-    affectsCommand: (setting: GitSetting) => boolean = () => true,
-  ) {
-    const { invoke, unsafe } = yield* inspectSettings(repository);
-    if (unsafe.length > 0) needingApproval.set(repository.gitDir, repository);
-    if (withoutSettings(unsafe, allowed).some(affectsCommand)) return yield* new SettingsBlocked();
-    return invoke;
-  });
+    use: GitUse,
+    args: ReadonlyArray<string>,
+    limits?: OutputLimits,
+  ) => Effect.flatMap(prepare(repository, use), (git) => git(args, limits));
 
-  const makeRun =
-    (affectsCommand?: (setting: GitSetting) => boolean) =>
-    (
-      repository: LocatedRepository,
-      allowed: ReadonlyArray<GitSetting>,
-      args: ReadonlyArray<string>,
-      limits?: OutputLimits,
-    ) =>
-      Effect.flatMap(prepare(repository, allowed, affectsCommand), (git) => git(args, limits));
-
-  const run = makeRun();
-  const runWithoutFiles = makeRun(affectsEveryCommand);
-
-  const commitsAt = (
-    repository: LocatedRepository,
-    allowed: ReadonlyArray<GitSetting>,
-    refs: ReadonlyArray<string>,
-  ) =>
+  const commitsAt = (repository: LocatedRepository, refs: ReadonlyArray<string>) =>
     Effect.map(
-      runWithoutFiles(repository, allowed, [...COMMITS, ...refs]),
+      run(repository, "history", [...COMMITS, ...refs]),
       (output) =>
         new Map(
           output.split("\n").flatMap((line) => {
@@ -241,57 +226,24 @@ export const makeGitRepositories = Effect.fnUntraced(function* (
         ),
     );
 
-  const commitAt = (repository: LocatedRepository, allowed: ReadonlyArray<GitSetting>, ref: string) =>
-    Effect.map(commitsAt(repository, allowed, [ref]), (commits) => commits.get(ref));
+  const commitAt = (repository: LocatedRepository, ref: string) =>
+    Effect.map(commitsAt(repository, [ref]), (commits) => commits.get(ref));
 
-  const hasRefs = (
-    repository: LocatedRepository,
-    allowed: ReadonlyArray<GitSetting>,
-    patterns: ReadonlyArray<string>,
-  ) =>
+  const hasRefs = (repository: LocatedRepository, patterns: ReadonlyArray<string>) =>
     Effect.map(
-      runWithoutFiles(repository, allowed, ["for-each-ref", "--count=1", "--format=%(refname)", ...patterns]),
+      run(repository, "history", ["for-each-ref", "--count=1", "--format=%(refname)", ...patterns]),
       (output) => output !== "",
     );
 
-  const deleteUnusedBranch = (
-    repository: LocatedRepository,
-    allowed: ReadonlyArray<GitSetting>,
-    { branch, start }: WorktreeBranch,
-  ) =>
-    commitAt(repository, allowed, localRef(branch)).pipe(
+  const deleteUnusedBranch = (repository: LocatedRepository, { branch, start }: WorktreeBranch) =>
+    commitAt(repository, localRef(branch)).pipe(
       Effect.flatMap((tip) =>
-        tip === start ? runWithoutFiles(repository, allowed, ["branch", "-D", "--", branch]) : Effect.void,
+        tip === start ? run(repository, "history", ["branch", "-D", "--", branch]) : Effect.void,
       ),
       Effect.ignore,
     );
 
   return {
-    listSettings: Effect.fnUntraced(function* (allowed) {
-      const found = yield* Effect.forEach(
-        needingApproval.values(),
-        (repository) =>
-          inspectSettings(repository).pipe(
-            Effect.map(({ unsafe }) => withoutSettings(unsafe, allowed.get(repository.id) ?? [])),
-            Effect.orElseSucceed((): ReadonlyArray<GitSetting> => []),
-            Effect.map((settings) => ({ id: repository.id, settings })),
-          ),
-        { concurrency: SETTINGS_CONCURRENCY },
-      );
-      const waiting = Map.groupBy(found, ({ id }) => id);
-      return [
-        ...Array.from(waiting, ([id, each]) => ({
-          ...describe(id),
-          settings: uniqueSettings(each.flatMap(({ settings }) => settings)),
-          allowed: false,
-        })),
-        ...Array.from(allowed, ([id, settings]) => ({
-          ...describe(id),
-          settings: settings.filter(isUnsafe),
-          allowed: true,
-        })),
-      ].filter(({ settings }) => settings.length > 0);
-    }),
     find: (directory, accepts) =>
       Effect.map(
         Effect.promise(() => locate(directory, home, accepts)),
@@ -299,15 +251,14 @@ export const makeGitRepositories = Effect.fnUntraced(function* (
       ),
     head: (repository) => Effect.promise(() => headOf(repository).catch(() => null)),
     recentBranches: (repository) => Effect.promise(() => recentBranchesOf(repository).catch(() => [])),
-    remoteUrl: (repository, allowed) =>
-      Effect.map(runWithoutFiles(repository, allowed, ORIGIN_URL), (output) => output.trim()),
-    branchTips: (repository, allowed, branches) =>
+    remoteUrl: (repository) => Effect.map(run(repository, "history", ORIGIN_URL), (output) => output.trim()),
+    branchTips: (repository, branches) =>
       Effect.map(
-        commitsAt(repository, allowed, branches.map(localRef)),
+        commitsAt(repository, branches.map(localRef)),
         (commits) => new Map([...commits].map(([ref, commit]) => [baseName(ref), commit])),
       ),
-    changes: Effect.fnUntraced(function* (repository, allowed, scope, limit) {
-      const found = parseChanges(yield* run(repository, allowed, [...STATUS, ...inPath(repository, scope)]));
+    changes: Effect.fnUntraced(function* (repository, scope, limit) {
+      const found = parseChanges(yield* run(repository, "files", [...STATUS, ...inPath(repository, scope)]));
       const changes = yield* Effect.promise(() =>
         Promise.all(
           found.slice(0, limit).map(async ([path, type]) => ({
@@ -319,18 +270,18 @@ export const makeGitRepositories = Effect.fnUntraced(function* (
       );
       return { total: found.length, changes };
     }),
-    diff: (repository, allowed, path, commit) =>
-      run(repository, allowed, [
+    diff: (repository, path, commit) =>
+      run(repository, "files", [
         ...(commit === null ? DIFF : [...SHOW, `${commit}^{commit}`]),
         ...inPath(repository, path),
       ]),
-    compare: (repository, allowed, scope, history, limit) =>
-      Effect.flatMap(prepare(repository, allowed), (git) => compare(git, repository, scope, history, limit)),
-    compareFile: (repository, allowed, file, from) =>
-      Effect.flatMap(prepare(repository, allowed), (git) => compareFile(git, repository, file, from)),
-    log: (repository, allowed, path, limit) =>
+    compare: (repository, scope, history, limit) =>
+      Effect.flatMap(prepare(repository, "files"), (git) => compare(git, repository, scope, history, limit)),
+    compareFile: (repository, file, from) =>
+      Effect.flatMap(prepare(repository, "files"), (git) => compareFile(git, repository, file, from)),
+    log: (repository, path, limit) =>
       Effect.map(
-        runWithoutFiles(repository, allowed, [...LOG, `--max-count=${limit}`, ...inPath(repository, path)]),
+        run(repository, "history", [...LOG, `--max-count=${limit}`, ...inPath(repository, path)]),
         (output) =>
           output
             .split("\n")
@@ -340,8 +291,8 @@ export const makeGitRepositories = Effect.fnUntraced(function* (
               return { id, author, date, subject: subject.join(FIELD) };
             }),
       ),
-    bases: Effect.fnUntraced(function* (repository, allowed) {
-      const refs = parseRefs(yield* runWithoutFiles(repository, allowed, BASES));
+    bases: Effect.fnUntraced(function* (repository) {
+      const refs = parseRefs(yield* run(repository, "copy", BASES));
       const bases = refs.flatMap(({ name, target }) => (target === "" ? [name] : []));
       const head = yield* Effect.promise(() => headOf(repository).catch(() => null));
       const recommended = [
@@ -351,11 +302,11 @@ export const makeGitRepositories = Effect.fnUntraced(function* (
       ].find((base) => base !== undefined && bases.includes(base));
       return recommended === undefined ? Option.none() : Option.some({ bases, recommended });
     }),
-    updateBase: (repository, allowed, base) => {
+    updateBase: (repository, base) => {
       const [, remote, branch] = REMOTE_BRANCH.exec(base) ?? [];
       if (remote === undefined || branch === undefined) return Effect.void;
       const fetch = [...FETCH, "--", remote, `+refs/heads/${branch}:${base}`];
-      return run(repository, allowed, fetch, FETCH_LIMITS).pipe(
+      return run(repository, "copy", fetch, FETCH_LIMITS).pipe(
         Effect.catchTag("RepositoryFailed", ({ message }) =>
           Effect.andThen(
             Effect.logWarning(`Fetching ${base} failed: ${message}`),
@@ -366,8 +317,8 @@ export const makeGitRepositories = Effect.fnUntraced(function* (
         ),
       );
     },
-    addWorktree: Effect.fnUntraced(function* (repository, allowed, { id, branch, base }) {
-      const start = yield* commitAt(repository, allowed, base);
+    addWorktree: Effect.fnUntraced(function* (repository, { id, branch, base }) {
+      const start = yield* commitAt(repository, base);
       if (start === undefined)
         return yield* new RepositoryFailed({
           message: `Couldn’t find ${baseName(base)}. Start a new chat from another branch.`,
@@ -383,44 +334,41 @@ export const makeGitRepositories = Effect.fnUntraced(function* (
       const folder = join(parent, basename(repository.root));
       yield* run(
         repository,
-        allowed,
+        "copy",
         ["worktree", "add", "--quiet", "-b", branch, "--", folder, start],
         WORKTREE_LIMITS,
       ).pipe(
         Effect.onError(() =>
-          Effect.andThen(deleteUnusedBranch(repository, allowed, { branch, start }), removeIfEmpty(parent)),
+          Effect.andThen(deleteUnusedBranch(repository, { branch, start }), removeIfEmpty(parent)),
         ),
       );
       return { folder: EntryId.make(folder), start };
     }),
-    renameUnpublishedBranch: Effect.fnUntraced(function* (worktree, allowed, branch, names) {
-      const checkedOut = yield* runWithoutFiles(worktree, allowed, [...CHECKED_OUT, localRef(branch)]);
+    renameUnpublishedBranch: Effect.fnUntraced(function* (worktree, branch, names) {
+      const checkedOut = yield* run(worktree, "history", [...CHECKED_OUT, localRef(branch)]);
       if (checkedOut.trim() !== "*") return Option.none();
-      const upstream = yield* runWithoutFiles(worktree, allowed, [
-        ...READ_SETTING,
-        `branch.${branch}.remote`,
-      ]);
-      const published = upstream.trim() !== "" || (yield* hasRefs(worktree, allowed, [remoteCopies(branch)]));
+      const upstream = yield* run(worktree, "history", [...READ_SETTING, `branch.${branch}.remote`]);
+      const published = upstream.trim() !== "" || (yield* hasRefs(worktree, [remoteCopies(branch)]));
       if (published) return Option.none();
       for (const name of names) {
-        if (yield* hasRefs(worktree, allowed, [localRef(name), remoteCopies(name)])) continue;
-        yield* runWithoutFiles(worktree, allowed, ["branch", "--move", "--", branch, name]);
+        if (yield* hasRefs(worktree, [localRef(name), remoteCopies(name)])) continue;
+        yield* run(worktree, "history", ["branch", "--move", "--", branch, name]);
         return Option.some(name);
       }
       return Option.none();
     }),
-    hasUnsavedWork: Effect.fnUntraced(function* (worktree, allowed) {
-      if ((yield* run(worktree, allowed, STATUS)) !== "") return true;
-      return (yield* run(worktree, allowed, UNREACHABLE)) !== "";
+    hasUnsavedWork: Effect.fnUntraced(function* (worktree) {
+      if ((yield* run(worktree, "files", STATUS)) !== "") return true;
+      return (yield* run(worktree, "history", UNREACHABLE)) !== "";
     }),
-    removeWorktree: Effect.fnUntraced(function* (repository, allowed, { folder, ...branch }, discard) {
+    removeWorktree: Effect.fnUntraced(function* (repository, { folder, ...branch }, discard) {
       yield* run(
         repository,
-        allowed,
+        "files",
         ["worktree", "remove", ...(discard ? ["--force"] : []), "--", folder],
         WORKTREE_LIMITS,
       );
-      yield* deleteUnusedBranch(repository, allowed, branch);
+      yield* deleteUnusedBranch(repository, branch);
       yield* removeIfEmpty(dirname(folder));
     }),
   };

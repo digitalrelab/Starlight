@@ -67,7 +67,7 @@ import { IgnorePattern } from "./ignore.ts";
 import { FileDetails, FileSource, FileVersion, Media, MediaUpdate } from "./media.ts";
 import { PropertyKey, PropertyValue } from "./property.ts";
 import { ChatPullRequest, MergeFailed, MergeRequest, PullRequestsUnavailable } from "./pull-request.ts";
-import { GitSetting, ProjectRepository, Repository, RepositoryId, RepositorySettings } from "./repository.ts";
+import { ProjectRepository, Repository } from "./repository.ts";
 import { EntryMatch, ReferenceMatch, SearchQuery } from "./search.ts";
 import { UpdateChanges, UpdaterState } from "./update.ts";
 import { ProcessOutput } from "./process.ts";
@@ -346,15 +346,6 @@ export class HostRpcs extends RpcGroup.make(
     payload: { projectId: ProjectId },
     success: WorktreeOptions,
     error: ProjectNotFound,
-  }),
-  Rpc.make("ListGitSettings", {
-    success: Schema.Array(RepositorySettings),
-  }),
-  Rpc.make("AllowGitSettings", {
-    payload: { repositoryId: RepositoryId, settings: Schema.Array(GitSetting) },
-  }),
-  Rpc.make("RevokeGitSettings", {
-    payload: { repositoryId: RepositoryId },
   }),
   Rpc.make("GetGitStatus", {
     success: GitStatus,

@@ -32,8 +32,6 @@ import {
   type ProjectIcon,
   type ProjectId,
   type Repository,
-  type RepositoryId,
-  type GitSetting,
   type Reference,
   type SearchQuery,
   type SourceKey,
@@ -266,10 +264,6 @@ export const createClient = (ports: PortSources) => {
           onCommitted,
         ),
       list: (projectId: string) => host((c) => c.ListRepositories({ projectId: id(projectId) })),
-      settings: () => host((c) => c.ListGitSettings()),
-      allowSettings: (repositoryId: RepositoryId, settings: ReadonlyArray<GitSetting>) =>
-        host((c) => c.AllowGitSettings({ repositoryId, settings })),
-      revokeSettings: (repositoryId: RepositoryId) => host((c) => c.RevokeGitSettings({ repositoryId })),
     },
     comparisons: {
       watch: (

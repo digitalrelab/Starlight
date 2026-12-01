@@ -803,4 +803,8 @@ export const migrations = Migrator.fromRecord({
       );
     yield* refold(0);
   }),
+  "0057_remove_allowed_git_settings": Effect.gen(function* () {
+    const sql = yield* SqlClient.SqlClient;
+    yield* sql`DROP TABLE allowed_git_settings`;
+  }),
 });

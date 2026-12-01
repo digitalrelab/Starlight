@@ -129,14 +129,14 @@ export class PullRequests extends Context.Service<
           if (!first || allBranches.length === 0) return [];
           const opened = yield* repositories.open(first.repository);
           if (Option.isNone(opened)) return [];
-          const { driver, repository, allowed } = opened.value;
-          const found = yield* host.find(yield* driver.remoteUrl(repository, allowed), allBranches);
+          const { driver, repository } = opened.value;
+          const found = yield* host.find(yield* driver.remoteUrl(repository), allBranches);
           if (found.length === 0) return [];
           const foundByBranch = Map.groupBy(found, ({ branch }) => branch);
           const recorded = yield* Effect.forEach(chatBranches, (each) =>
             Effect.map(recordFound(each, foundByBranch), (current) => ({ ...each, current })),
           );
-          const tips = yield* driver.branchTips(repository, allowed, allBranches);
+          const tips = yield* driver.branchTips(repository, allBranches);
           return recorded.flatMap(({ chatId, folder, branches, current }) =>
             branches
               .flatMap((branch) => pullRequestFor(current.get(branch) ?? [], tips.get(branch)))
@@ -173,15 +173,10 @@ export class PullRequests extends Context.Service<
             return yield* new MergeFailed({ reason: CHANGED });
           if (current.merge?._tag !== "Direct" || !current.merge.methods.includes(method))
             return yield* new MergeFailed({ reason: NOT_READY });
-          const { driver, repository, allowed } = yield* openForMerge(owner.repository);
-          const remoteUrl = yield* driver.remoteUrl(repository, allowed);
+          const { driver, repository } = yield* openForMerge(owner.repository);
+          const remoteUrl = yield* driver.remoteUrl(repository);
           const copy = yield* openForMerge(owner.folder);
-          const { total } = yield* copy.driver.changes(
-            copy.repository,
-            copy.allowed,
-            copy.repository.root,
-            0,
-          );
+          const { total } = yield* copy.driver.changes(copy.repository, copy.repository.root, 0);
           const chat = yield* findChat(chatId);
           if (!chat) return yield* new MergeFailed({ reason: NOT_READY });
           if (isMidReply(chat.status)) return yield* new MergeFailed({ reason: REPLYING });
@@ -231,7 +226,6 @@ export class PullRequests extends Context.Service<
         }, Effect.uninterruptible),
         changes: Stream.merge(copyHeads.changes, chats.settledTurns).pipe(
           Stream.debounce(SETTLE_DELAY),
-          Stream.merge(repositories.settingChanges),
           Stream.map(() => undefined),
         ),
       });

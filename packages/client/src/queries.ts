@@ -38,8 +38,6 @@ import {
   type Project,
   type ProjectIcon,
   type Repository,
-  type GitSetting,
-  type RepositoryId,
   type Reference,
   type SearchQuery,
   type SourceKey,
@@ -90,8 +88,6 @@ const detailsKey = (projectId: string, directory: EntryRef, fileId: Entry["fileI
 const filtersKey = (projectId: string) => ["filters", projectId] as const;
 
 const repositoriesKey = ["repositories"] as const;
-const worktreeOptionsKey = ["worktreeOptions"] as const;
-const gitSettingsKey = ["gitSettings"] as const;
 const pullRequestsKey = ["pullRequests"] as const;
 
 const CHECKING_INTERVAL_MS = 30_000;
@@ -341,7 +337,7 @@ const createQueries = (client: StarlightClient, deletedProjects: ReadonlySet<str
 
   worktreeOptions: (projectId: string) =>
     queryOptions({
-      queryKey: [...worktreeOptionsKey, projectId],
+      queryKey: ["worktreeOptions", projectId],
       queryFn: () => client.worktrees.options(projectId),
       refetchOnWindowFocus: "always",
     }),
@@ -358,14 +354,6 @@ const createQueries = (client: StarlightClient, deletedProjects: ReadonlySet<str
     queryOptions({
       queryKey: ["git"],
       queryFn: () => client.git.status(),
-      refetchOnWindowFocus: true,
-    }),
-
-  gitSettings: () =>
-    queryOptions({
-      queryKey: gitSettingsKey,
-      queryFn: () => client.repositories.settings(),
-      staleTime: 0,
       refetchOnWindowFocus: true,
     }),
 
@@ -448,11 +436,6 @@ const createQueries = (client: StarlightClient, deletedProjects: ReadonlySet<str
       gcTime: Infinity,
     }),
 });
-
-const refreshGitSettings = (queryClient: QueryClient) =>
-  Promise.all(
-    [gitSettingsKey, worktreeOptionsKey].map((queryKey) => queryClient.invalidateQueries({ queryKey })),
-  );
 
 const cacheProject = (queryClient: QueryClient, queries: Queries, project: Project) => {
   queryClient.setQueryData(queries.project(project.id).queryKey, project);
@@ -681,24 +664,6 @@ const createMutations = (
 
   cancelAgentProviderSetup: () =>
     mutationOptions({ mutationFn: (provider: AgentProviderId) => client.agents.cancelSetup(provider) }),
-
-  allowGitSettings: () =>
-    mutationOptions({
-      mutationFn: ({
-        repositoryId,
-        settings,
-      }: {
-        readonly repositoryId: RepositoryId;
-        readonly settings: ReadonlyArray<GitSetting>;
-      }) => client.repositories.allowSettings(repositoryId, settings),
-      onSuccess: () => refreshGitSettings(queryClient),
-    }),
-
-  revokeGitSettings: () =>
-    mutationOptions({
-      mutationFn: (repositoryId: RepositoryId) => client.repositories.revokeSettings(repositoryId),
-      onSuccess: () => refreshGitSettings(queryClient),
-    }),
 
   installGit: () => mutationOptions({ mutationKey: ["installGit"], mutationFn: () => client.git.install() }),
 

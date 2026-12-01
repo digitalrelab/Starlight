@@ -22,8 +22,8 @@ export class ProjectCandidates extends Context.Service<
       const repositoryOf = Effect.fnUntraced(function* (folder: EntryRef) {
         const opened = yield* repositories.openEnclosing(folder);
         if (Option.isNone(opened)) return null;
-        const { driver, repository, allowed } = opened.value;
-        const gitHubName = yield* driver.remoteUrl(repository, allowed).pipe(
+        const { driver, repository } = opened.value;
+        const gitHubName = yield* driver.remoteUrl(repository).pipe(
           Effect.map(host.repositoryName),
           Effect.orElseSucceed(() => null),
         );
