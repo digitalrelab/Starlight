@@ -18,6 +18,7 @@ import { DELIVERY_LABELS, enterDelivery } from "./delivery.ts";
 import { DraftImageViewer } from "./draft-image-viewer.tsx";
 import {
   deleteDraftImages,
+  loadDraftImages,
   queueAddition,
   readDraftImages,
   saveDraftImages,
@@ -182,7 +183,7 @@ export const Composer = ({
     const add = async () => {
       const message = await readMessage(copied.location);
       if (!message) return { imageIds: [], toText: () => copied.text };
-      const added = await saveDraftImages(draft, message.images);
+      const added = await loadDraftImages(draft, message.imageLoads);
       return { imageIds: added, toText: () => toDraftText(message.text, added) };
     };
     addLater(add, joinBlocks, replaceSelected);

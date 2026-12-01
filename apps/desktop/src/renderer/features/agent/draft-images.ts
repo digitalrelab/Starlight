@@ -72,13 +72,16 @@ const restore = async () => {
 
 const restored = restore();
 
-const ensureAllowed = (files: ReadonlyArray<Blob>, count: number) => {
-  if (files.some(({ type }) => !isChatImageType(type))) throw new UnsupportedChatImage();
-  if (!files.every(isWithinImageLimit)) throw new Error(IMAGE_TOO_LARGE);
-  if (count + files.length > MAX_PROMPT_IMAGES) throw new Error(TOO_MANY);
+const ensureRoom = ({ images }: DraftImageList, count: number) => {
+  if (images.get().length + count > MAX_PROMPT_IMAGES) throw new Error(TOO_MANY);
 };
 
-export const failUnreadable = () => {
+const ensureAllowed = (files: ReadonlyArray<Blob>) => {
+  if (files.some(({ type }) => !isChatImageType(type))) throw new UnsupportedChatImage();
+  if (!files.every(isWithinImageLimit)) throw new Error(IMAGE_TOO_LARGE);
+};
+
+const failUnreadable = () => {
   throw new Error(UNREADABLE);
 };
 
@@ -101,17 +104,24 @@ const copyOf = async (file: Blob, draftId: string): Promise<SavedImage> => {
   return { id: crypto.randomUUID(), draftId, content, preview };
 };
 
-export const saveDraftImages = async (
-  draft: DraftImageList,
-  files: ReadonlyArray<Blob>,
-): Promise<ReadonlyArray<string>> => {
-  if (files.length === 0) return [];
-  ensureAllowed(files, draft.images.get().length);
+export const saveDraftImages = async (draft: DraftImageList, files: ReadonlyArray<Blob>) => {
+  ensureAllowed(files);
+  ensureRoom(draft, files.length);
   await restored;
   const added = await mapConcurrently(files, COPY_CONCURRENCY, (file) => copyOf(file, draft.id));
   await saved.put(added);
   open(added);
   return added.map(({ id }) => id);
+};
+
+export const loadDraftImages = async (
+  draft: DraftImageList,
+  loads: ReadonlyArray<() => Promise<Blob>>,
+): Promise<ReadonlyArray<string>> => {
+  if (loads.length === 0) return [];
+  ensureRoom(draft, loads.length);
+  const files = await mapConcurrently(loads, COPY_CONCURRENCY, (load) => load().catch(failUnreadable));
+  return saveDraftImages(draft, files);
 };
 
 const lastAddition = defineFamily(() => createStore<Promise<unknown> | null>(null));

@@ -8,7 +8,7 @@ export interface MessageLocation {
   readonly messageId: string;
 }
 
-export interface CopiedMessage {
+interface CopiedMessage {
   readonly location: MessageLocation;
   readonly text: string;
 }

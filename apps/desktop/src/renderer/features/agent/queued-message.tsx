@@ -5,7 +5,7 @@ import { useMutation } from "@tanstack/react-query";
 import { useStarlight } from "#renderer/lib/context.ts";
 import { chatDraft } from "./chat-drafts.ts";
 import { useReadChatImage } from "./chat-image.ts";
-import { deleteDraftImages, saveDraftImages } from "./draft-images.ts";
+import { deleteDraftImages, loadDraftImages } from "./draft-images.ts";
 import { toDraftText } from "./image-references.ts";
 import { MessageActions } from "./message-actions.tsx";
 import { textOf } from "./message-text.ts";
@@ -25,10 +25,14 @@ export const QueuedMessageActions = ({ chatId, message, onEdit }: ActionsProps) 
   const { id: messageId, parts } = message;
   const { mutations } = useStarlight();
   const readImage = useReadChatImage();
-  const copyImages = async () =>
-    saveDraftImages(
+  const copyImages = () =>
+    loadDraftImages(
       chatDraft(chatId),
-      await Promise.all(imagesIn(parts).map(({ file }) => readImage(chatId, file))),
+      imagesIn(parts).map(
+        ({ file }) =>
+          () =>
+            readImage(chatId, file),
+      ),
     );
   const send = useMutation({
     ...mutations.sendQueuedMessage(chatId),

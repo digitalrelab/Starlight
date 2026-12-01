@@ -5,7 +5,7 @@ const SAFE_URL = /^(?:https?|mailto):/i;
 const SCHEME = /^[a-z][a-z\d+.-]*:/i;
 const REPLACEMENT = "\uFFFD";
 
-export interface Replacement {
+interface Replacement {
   readonly from: number;
   readonly to: number;
   readonly text: string;
