@@ -1,10 +1,10 @@
 import { type ChatDetail, imagesIn } from "@starlight/client";
-import type { ChatItem } from "#renderer/features/navigation/chat-links.ts";
+import type { OpenedItem } from "#renderer/features/navigation/opened-item.ts";
 
 const partsOf = ({ messages, draft, queue }: ChatDetail) =>
   [...messages, ...queue.messages, ...(draft ? [draft] : [])].flatMap(({ parts }) => parts);
 
-export const isInChat = (item: ChatItem, detail: ChatDetail) => {
+export const isInChat = (item: OpenedItem, detail: ChatDetail) => {
   switch (item._tag) {
     case "File":
     case "Changes":

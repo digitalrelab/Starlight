@@ -125,6 +125,7 @@ const LegacyStepTitle = Schema.String;
 
 export const CompactionPart = Schema.TaggedStruct("Compaction", {
   status: Schema.Literals(["running", "done", "failed"]),
+  requested: Schema.optionalKey(Schema.Boolean),
 });
 export type CompactionPart = typeof CompactionPart.Type;
 
@@ -273,7 +274,9 @@ const updateStatus = (
   change: CompactionPart | FreshContextPart,
 ): ReadonlyArray<MessagePart> => {
   const isCurrent = (part: MessagePart) => part._tag === change._tag && part.status === "running";
-  return parts.some(isCurrent) ? parts.map((part) => (isCurrent(part) ? change : part)) : [...parts, change];
+  return parts.some(isCurrent)
+    ? parts.map((part) => (isCurrent(part) ? { ...part, ...change } : part))
+    : [...parts, change];
 };
 
 const applyDraftChange = (
@@ -345,8 +348,12 @@ export const ChatQueue = Schema.Struct({
 });
 export type ChatQueue = typeof ChatQueue.Type;
 
+export const ContextSize = Schema.Struct({ tokens: Schema.Number, measuredAt: Schema.Number });
+export type ContextSize = typeof ContextSize.Type;
+
 export const ChatDetail = Schema.Struct({
   chat: Chat,
+  context: Schema.NullOr(ContextSize),
   messages: Schema.Array(ChatMessage),
   draft: Schema.NullOr(Draft),
   queue: ChatQueue,
@@ -358,6 +365,7 @@ export type ChatDetail = typeof ChatDetail.Type;
 export const ChatEvent = Schema.Union([
   Schema.TaggedStruct("Snapshot", { detail: ChatDetail }),
   Schema.TaggedStruct("TitleChanged", { title: Schema.String }),
+  Schema.TaggedStruct("ContextChanged", { context: Schema.NullOr(ContextSize) }),
   Schema.TaggedStruct("DraftStarted", { messages: Schema.Array(ChatMessage), draft: Draft }),
   Schema.TaggedStruct("DraftChanged", {
     id: Schema.String,

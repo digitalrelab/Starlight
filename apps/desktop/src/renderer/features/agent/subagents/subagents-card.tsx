@@ -13,11 +13,12 @@ import type { ShownSubagents } from "./use-shown-subagents.ts";
 
 const subagentsPanel = definePanel("chat.subagents");
 
-interface ListProps {
+interface ProgressProps {
   readonly subagents: ReadonlyArray<Subagent>;
+  readonly urgent: boolean;
 }
 
-const Progress = ({ subagents, urgent }: ListProps & { readonly urgent: boolean }) => {
+const Progress = ({ subagents, urgent }: ProgressProps) => {
   const countOf = useCountOf(subagents);
   const waiting = countOf("waiting");
   const failed = countOf("failed");

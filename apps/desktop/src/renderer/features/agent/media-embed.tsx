@@ -3,8 +3,8 @@ import type { RenderEmbed } from "@starlight/markdown";
 import { cn } from "@starlight/ui";
 import { useQuery } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
-import { type ReactNode, use } from "react";
-import { EntryLinkContext } from "#renderer/features/references/entry-link-context.ts";
+import type { ReactNode } from "react";
+import { entryLink } from "#renderer/features/navigation/entry-links.ts";
 import { useOpenEntry } from "#renderer/features/references/use-follow-link.ts";
 import { EmbedBar } from "#renderer/features/viewer/embed-bar.tsx";
 import {
@@ -33,10 +33,9 @@ interface Props {
 const MediaEmbed = ({ base, target, label, fallback }: Props) => {
   const { queries } = useStarlight();
   const open = useOpenEntry();
-  const linkOf = use(EntryLinkContext);
   const { data: linked, isPending } = useQuery(queries.linkedEntry(base, target));
   if (isPending) return <div className="rounded-md bg-neutral" style={placeholderSize(target)} />;
-  const link = linked && linkOf(linked);
+  const link = linked && entryLink(linked);
   const presentation = linked && mediaPresentationOf(linked.entry.name);
   if (!link || !linked.source || !presentation) return fallback;
   const { entry, source } = linked;

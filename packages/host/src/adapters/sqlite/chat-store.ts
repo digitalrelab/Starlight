@@ -3,6 +3,7 @@ import {
   Actor,
   AgentProviderId,
   ChatMessage,
+  ContextSize,
   type Chat,
   ChatId,
   EntryRef,
@@ -41,6 +42,7 @@ const ChatRow = Schema.Struct({
   effort: Schema.NullOr(Schema.String),
   title: Schema.String,
   session: Schema.NullOr(Schema.String),
+  context: Schema.NullOr(Schema.fromJsonString(ContextSize)),
   status: SettledChatStatus,
   created_at: Schema.Number,
   updated_at: Schema.Number,
@@ -85,6 +87,7 @@ const toStored = (row: typeof ChatRow.Type): StoredChat => ({
   pendingBase: row.worktree_base,
   pendingRewind: row.pending_rewind,
   session: Option.fromNullishOr(row.session),
+  context: row.context,
 });
 
 const toMessage = (row: typeof MessageRow.Type): ChatMessage => ({
@@ -303,7 +306,7 @@ export const SqliteChatStoreLive = Layer.effect(ChatStore)(
                 { discard: true },
               );
               yield* replaceSession(id, session);
-              yield* sql`UPDATE chats SET pending_rewind = NULL, status = 'idle' WHERE id = ${id}`;
+              yield* sql`UPDATE chats SET pending_rewind = NULL, context = NULL, status = 'idle' WHERE id = ${id}`;
               if (keptUpdates) yield* save(id, keptUpdates, 0);
             }),
           )
@@ -350,6 +353,11 @@ export const SqliteChatStoreLive = Layer.effect(ChatStore)(
           Effect.orDie,
         ),
       remove: (id) => sql`DELETE FROM chats WHERE id = ${id}`.pipe(Effect.asVoid, Effect.orDie),
+      saveContext: (id, context) =>
+        sql`UPDATE chats SET context = ${context && JSON.stringify(context)} WHERE id = ${id}`.pipe(
+          Effect.asVoid,
+          Effect.orDie,
+        ),
       saveSession: (id, session) => sql.withTransaction(replaceSession(id, session)).pipe(Effect.orDie),
     });
   }),
