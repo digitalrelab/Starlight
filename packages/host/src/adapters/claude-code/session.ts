@@ -128,12 +128,10 @@ const refuse = (permissionDecisionReason: string) => ({
 });
 
 const isAllowed = (approval: Effect.Effect<boolean>, signal: AbortSignal) =>
-  approval
-    .pipe(
-      Effect.catchCause((cause) => Effect.as(Effect.logError("An approval failed", cause), false)),
-      (logged) => Effect.runPromise(logged, { signal }),
-    )
-    .catch(() => false);
+  Effect.runPromise(
+    Effect.catchCause(approval, (cause) => Effect.as(Effect.logError("An approval failed", cause), false)),
+    { signal },
+  ).catch(() => false);
 
 export const openSession = async (
   executable: string,
