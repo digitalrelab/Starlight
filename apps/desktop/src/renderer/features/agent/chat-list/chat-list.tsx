@@ -6,7 +6,7 @@ import { type KeyboardEvent, memo, useEffect, useLayoutEffect, useState } from "
 import type { DraftChat } from "#renderer/features/agent/chat-drafts.ts";
 import { NEEDS_YOU } from "#renderer/features/agent/chat-status.ts";
 import { useConfirmDeleteChats } from "#renderer/features/agent/delete-chats.tsx";
-import { MarkAllReadMenuItem } from "#renderer/features/agent/read-menu-items.tsx";
+import { MarkAllReadMenuItem } from "#renderer/features/agent/mark-all-read.tsx";
 import { useOpenChatOrDraftId } from "#renderer/features/agent/use-open-chat-or-draft-id.ts";
 import { formatAge, MINUTE_MS } from "#renderer/lib/format.ts";
 import { isDeleteKey } from "#renderer/lib/list-keys.ts";
@@ -39,7 +39,6 @@ const ChatRow = memo(({ chat, age, repositoryName, ...options }: ChatRowProps) =
     age={age}
     repositoryName={repositoryName}
     rowSelection={useRowSelection(chat.id, options)}
-    onMarkUnread={() => options.actions.moveUnread(chat.id)}
   />
 ));
 
@@ -57,7 +56,6 @@ const useStableActions = (actions: RowActions): RowActions => {
   const [stable] = useState<RowActions>(() => ({
     select: (...args) => latest().select(...args),
     deleteSelected: () => latest().deleteSelected(),
-    moveUnread: (...args) => latest().moveUnread(...args),
   }));
   return stable;
 };
@@ -74,7 +72,7 @@ export const ChatList = ({ viewport, items: latest, repositoryName }: Props) => 
   const now = useNow(MINUTE_MS);
   const confirmDeleteChats = useConfirmDeleteChats();
   const openId = useOpenChatOrDraftId();
-  const { items, moveMarked, onPointerOver } = useHeldOrder(useKeptInNeedsYou(latest, openId), selection);
+  const { items, moveRead, onPointerOver } = useHeldOrder(useKeptInNeedsYou(latest, openId), selection);
   const groups = groupChats(items);
   const ids = groups.flatMap(({ members }) => members.map(({ id }) => id));
   useLayoutEffect(() => selection.setItems(ids), [selection, ids]);
@@ -102,12 +100,7 @@ export const ChatList = ({ viewport, items: latest, repositoryName }: Props) => 
           <>
             <MarkAllReadMenuItem
               chatIds={targets.flatMap((item) => (item.kind === "chat" && item.chat.unread ? [item.id] : []))}
-              onMark={(chatIds) =>
-                moveMarked(
-                  chatIds.filter((id) => id !== openId),
-                  false,
-                )
-              }
+              onMark={moveRead}
             />
             <Menu.Separator />
           </>
@@ -135,7 +128,6 @@ export const ChatList = ({ viewport, items: latest, repositoryName }: Props) => 
         selection.clear();
     },
     deleteSelected: () => confirmDelete(items.filter(({ id }) => selection.has(id))),
-    moveUnread: (id) => moveMarked([id], true),
   });
 
   const onKeyDown = (event: KeyboardEvent) => {

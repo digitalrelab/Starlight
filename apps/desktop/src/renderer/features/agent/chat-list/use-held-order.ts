@@ -40,9 +40,9 @@ export const useHeldOrder = (items: ReadonlyArray<ChatListItem>, selection: Sele
     items: items
       .map((item): ChatListItem => ({ ...item, ...held?.get(item.id) }))
       .toSorted((a, b) => waitingFirst(a.status, b.status) || b.at - a.at),
-    moveMarked: (ids: ReadonlyArray<string>, unread: boolean) => {
-      const marked = items.filter(({ id }) => ids.includes(id)).map((item) => ({ ...item, unread }));
-      setHeld((current) => current && new Map([...current, ...sortKeysOf(marked)]));
+    moveRead: (ids: ReadonlyArray<string>) => {
+      const read = items.filter(({ id }) => ids.includes(id)).map((item) => ({ ...item, unread: false }));
+      setHeld((current) => current && new Map([...current, ...sortKeysOf(read)]));
     },
     onPointerOver: ({ nativeEvent }: ReactPointerEvent) => {
       lastInside.current = nativeEvent;

@@ -742,8 +742,6 @@ const createMutations = (
   markChatsRead: () =>
     mutationOptions({ mutationFn: (chatIds: ReadonlyArray<string>) => client.chats.markRead(chatIds) }),
 
-  markChatUnread: () => mutationOptions({ mutationFn: (chatId: string) => client.chats.markUnread(chatId) }),
-
   setFavorite: () =>
     mutationOptions({
       mutationFn: ({

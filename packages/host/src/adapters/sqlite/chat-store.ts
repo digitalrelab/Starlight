@@ -383,7 +383,6 @@ export const SqliteChatStoreLive = Layer.effect(ChatStore)(
           UPDATE chats SET unread = 0
           WHERE id IN (SELECT value FROM json_each(${JSON.stringify(ids)}))
         `.pipe(Effect.asVoid, Effect.orDie),
-      markUnread: (id) => sql`UPDATE chats SET unread = 1 WHERE id = ${id}`.pipe(Effect.asVoid, Effect.orDie),
       rename: (id, title) =>
         sql`UPDATE chats SET title = ${title} WHERE id = ${id}`.pipe(Effect.asVoid, Effect.orDie),
       replaceTitle: (id, previous, title) =>
