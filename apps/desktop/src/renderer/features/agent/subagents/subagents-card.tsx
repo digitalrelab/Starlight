@@ -2,6 +2,7 @@ import { cn, CornerDot, PanelCard, Popover, PopoverTrigger, rowStyle, Tooltip, u
 import { use, useEffect, useEffectEvent } from "react";
 import { LookIcon } from "#renderer/features/agent/look-icon.tsx";
 import { WAITING } from "#renderer/features/agent/status-looks.ts";
+import { useCurrentStep } from "#renderer/features/agent/use-current-step.ts";
 import { CardReveal } from "#renderer/features/inspector/cards.tsx";
 import { Elapsed } from "#renderer/lib/elapsed.tsx";
 import { formatNumber } from "#renderer/lib/format.ts";
@@ -40,10 +41,11 @@ interface RowProps {
 
 const Row = ({ subagent, open, onOpenChange }: RowProps) => {
   const status = useStatusOf()(subagent);
+  const step = useCurrentStep(subagent.steps);
   const look = STATUS_LOOKS[status];
   const title = reveal(subagent.title);
   const live = status === "running" || status === "waiting";
-  const detail = status === "waiting" ? look.label : <SubagentActivity steps={subagent.steps} />;
+  const detail = status === "waiting" ? look.label : <SubagentActivity step={step} />;
   const description = (
     <span className="line-clamp-6">
       {title}
@@ -69,7 +71,11 @@ const Row = ({ subagent, open, onOpenChange }: RowProps) => {
             <LookIcon look={look} className={cn(live && "mt-0.5")} role="img" aria-label={look.label} />
             <span className="flex min-w-0 flex-1 flex-col">
               <span className="truncate">{title}</span>
-              {live ? <span className="truncate text-sm text-subtle">{detail}</span> : null}
+              {live ? (
+                <span aria-hidden={status === "waiting"} className="truncate text-sm text-subtle">
+                  {detail}
+                </span>
+              ) : null}
             </span>
             {live ? (
               <span className="shrink-0 text-sm/5 text-subtlest tabular-nums">
