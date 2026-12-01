@@ -20,6 +20,7 @@ export interface CommandItem {
   readonly emphasized?: boolean;
   readonly leading: ReactNode;
   readonly selected?: boolean;
+  readonly staysOpen?: boolean;
   readonly run: () => unknown;
 }
 
@@ -28,6 +29,7 @@ export interface CommandGroup {
   readonly items: ReadonlyArray<CommandItem>;
 }
 
+const Close = createContext(() => {});
 const ViewChanged = createContext(false);
 
 interface ViewProps {
@@ -48,22 +50,56 @@ interface DialogProps extends ViewProps {
 const Dialog = ({ label, view, open, onOpenChange, children }: DialogProps) => (
   <BaseDialog.Root open={open} onOpenChange={onOpenChange}>
     <DialogFrame open={open} aria-label={label} className="w-160">
-      <View view={view}>{children}</View>
+      <Close value={() => onOpenChange(false)}>
+        <View view={view}>{children}</View>
+      </Close>
     </DialogFrame>
   </BaseDialog.Root>
 );
+
+const Row = ({ item }: { readonly item: CommandItem }) => {
+  const { label, detail, notice, emphasized, leading, selected, staysOpen, run } = item;
+  const close = use(Close);
+  const hasHint = Boolean(notice || detail);
+  return (
+    <Autocomplete.Item
+      value={item}
+      onClick={() => {
+        if (!staysOpen) close();
+        run();
+      }}
+      className={dialogOption}
+    >
+      <ItemLeading>{leading}</ItemLeading>
+      <span className={cn("min-w-0 truncate", emphasized && "font-semibold")}>{label}</span>
+      {hasHint ? (
+        <ItemHint>
+          {notice ? <span className="mr-3">{notice}</span> : null}
+          {detail}
+        </ItemHint>
+      ) : null}
+      {selected ? (
+        <Icon
+          icon={Tick02Icon}
+          role="img"
+          aria-label="Selected"
+          className={cn("text-subtle", !hasHint && "ml-auto")}
+        />
+      ) : null}
+    </Autocomplete.Item>
+  );
+};
 
 interface RootProps {
   readonly placeholder: string;
   readonly query: string;
   readonly onQueryChange: (query: string) => void;
   readonly groups: ReadonlyArray<CommandGroup>;
-  readonly onActivate: (item: CommandItem) => void;
 }
 
 const labelOf = (item: CommandItem) => item.label;
 
-const Root = ({ placeholder, query, onQueryChange, groups, onActivate }: RootProps) => (
+const Root = ({ placeholder, query, onQueryChange, groups }: RootProps) => (
   <Autocomplete.Root
     inline
     open
@@ -92,33 +128,7 @@ const Root = ({ placeholder, query, onQueryChange, groups, onActivate }: RootPro
               {group.label}
             </Autocomplete.GroupLabel>
             <Autocomplete.Collection>
-              {(item: CommandItem) => (
-                <Autocomplete.Item
-                  key={item.key}
-                  value={item}
-                  onClick={() => onActivate(item)}
-                  className={dialogOption}
-                >
-                  <ItemLeading>{item.leading}</ItemLeading>
-                  <span className={cn("min-w-0 truncate", item.emphasized && "font-semibold")}>
-                    {item.label}
-                  </span>
-                  {item.notice || item.detail ? (
-                    <ItemHint>
-                      {item.notice ? <span className="mr-3">{item.notice}</span> : null}
-                      {item.detail}
-                    </ItemHint>
-                  ) : null}
-                  {item.selected ? (
-                    <Icon
-                      icon={Tick02Icon}
-                      role="img"
-                      aria-label="Selected"
-                      className={cn("text-subtle", !item.notice && !item.detail && "ml-auto")}
-                    />
-                  ) : null}
-                </Autocomplete.Item>
-              )}
+              {(item: CommandItem) => <Row key={item.key} item={item} />}
             </Autocomplete.Collection>
           </Autocomplete.Group>
         )}

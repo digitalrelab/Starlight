@@ -42,10 +42,9 @@ interface SearchProps {
   readonly picked: PickedFolder | null;
   readonly onPick: (folder: EntryRef | null) => void;
   readonly onCreate: (directory: EntryRef, name: string) => void;
-  readonly onClose: () => void;
 }
 
-const FolderSearch = ({ project, label, defaultName, picked, onPick, onCreate, onClose }: SearchProps) => {
+const FolderSearch = ({ project, label, defaultName, picked, onPick, onCreate }: SearchProps) => {
   const { queries } = useStarlight();
   const [typed, setTyped] = useState("");
   const text = typed.trim();
@@ -139,10 +138,6 @@ const FolderSearch = ({ project, label, defaultName, picked, onPick, onCreate, o
       query={typed}
       onQueryChange={setTyped}
       groups={groups.filter((group) => group.items.length > 0)}
-      onActivate={(item) => {
-        onClose();
-        item.run();
-      }}
     />
   );
 };
@@ -167,7 +162,6 @@ export const FolderPicker = ({ open, onOpenChange, ...props }: Props) => {
         onCreate={(directory, name) =>
           create.mutate({ projectId: project.id, directory, name, kind: "directory" })
         }
-        onClose={() => onOpenChange(false)}
       />
     </Command.Dialog>
   );

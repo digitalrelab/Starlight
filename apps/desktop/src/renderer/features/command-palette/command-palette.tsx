@@ -1,4 +1,4 @@
-import { ArrowDown01Icon, Navigation03Icon } from "@hugeicons-pro/core-stroke-rounded";
+import { Navigation03Icon } from "@hugeicons-pro/core-stroke-rounded";
 import { useStore } from "@starlight/store";
 import { Command, type CommandGroup, type CommandItem, Icon } from "@starlight/ui";
 import { useQuery } from "@tanstack/react-query";
@@ -23,10 +23,6 @@ import { useChatItems } from "./chat-items.tsx";
 import { useEntryGroups } from "./entry-groups.tsx";
 import { useFavoriteItems } from "./favorite-items.tsx";
 
-const CHAT_ROWS = 5;
-const MIN_RECENT = 2;
-const SHOW_MORE = "show-more";
-
 const creationItem = (creation: Creation, label: string, name: string): CommandItem => ({
   key: creation.key,
   label,
@@ -35,21 +31,9 @@ const creationItem = (creation: Creation, label: string, name: string): CommandI
   run: () => creation.create(name),
 });
 
-const showMoreItem = (count: number): CommandItem => ({
-  key: SHOW_MORE,
-  label: `Show ${count} more`,
-  leading: <Icon icon={ArrowDown01Icon} />,
-  run: () => commandPalette.expanded.set(true),
-});
-
 const without = (items: ReadonlyArray<CommandItem>, excluded: ReadonlyArray<CommandItem>) => {
   const keys = new Set(excluded.map(({ key }) => key));
   return items.filter(({ key }) => !keys.has(key));
-};
-
-const activate = (item: CommandItem) => {
-  if (item.key !== SHOW_MORE) commandPalette.isOpen.set(false);
-  item.run();
 };
 
 const CreatePalette = ({ creations }: { readonly creations: ReadonlyArray<Creation> }) => {
@@ -70,7 +54,6 @@ const CreatePalette = ({ creations }: { readonly creations: ReadonlyArray<Creati
           items: byRecentCreation(creations).map((creation) => creationItem(creation, creation.label, name)),
         },
       ]}
-      onActivate={activate}
     />
   );
 };
@@ -84,8 +67,7 @@ const SearchPalette = ({ creations }: { readonly creations: ReadonlyArray<Creati
   const text = typed.trim();
   const projects = useQuery(queries.projects()).data ?? [];
   const chats = useChatItems(projects);
-  const favorites = useFavoriteItems(project ?? undefined, chats.all);
-  const expanded = useStore(commandPalette.expanded);
+  const favorites = useFavoriteItems(project ?? undefined, chats.items);
   const entries = useEntryGroups(text, project?.id ?? null);
 
   const projectItems = byRecentUse(projects).map((candidate): CommandItem => ({
@@ -122,21 +104,14 @@ const SearchPalette = ({ creations }: { readonly creations: ReadonlyArray<Creati
     ...creations.map((creation) => creationItem(creation, `New ${creation.label}`, "")),
   ];
 
-  const needsYou = text === "" ? chats.needsYou : [];
-  const shownNeedsYou = expanded ? needsYou : needsYou.slice(0, CHAT_ROWS);
-  const hiddenCount = needsYou.length - shownNeedsYou.length;
-  const recent = text === "" ? without(chats.recent, favorites.items) : [];
-  const recentCount = Math.max(MIN_RECENT, CHAT_ROWS - needsYou.length);
+  const overview = text === "" ? chats.overview : [];
+  const overviewItems = overview.flatMap(({ items }) => items);
 
   const groups: ReadonlyArray<CommandGroup> = [
-    {
-      label: "Needs You",
-      items: hiddenCount > 0 ? [...shownNeedsYou, showMoreItem(hiddenCount)] : shownNeedsYou,
-    },
-    { label: "Recent", items: recent.slice(0, recentCount) },
-    { label: "Favorites", items: Command.rank(without(favorites.items, shownNeedsYou), text) },
+    ...overview,
+    { label: "Favorites", items: Command.rank(without(favorites.items, overviewItems), text) },
     { label: "Projects", items: Command.rank(projectItems, text) },
-    { label: "Chats", items: text === "" ? [] : Command.rank(without(chats.all, favorites.items), text) },
+    { label: "Chats", items: text === "" ? [] : Command.rank(without(chats.items, favorites.items), text) },
     { label: "Pages", items: Command.rank(pages, text) },
     { label: "Actions", items: Command.rank(actions, text) },
     ...entries,
@@ -148,7 +123,6 @@ const SearchPalette = ({ creations }: { readonly creations: ReadonlyArray<Creati
       query={typed}
       onQueryChange={commandPalette.query.set}
       groups={groups}
-      onActivate={activate}
     />
   );
 };
