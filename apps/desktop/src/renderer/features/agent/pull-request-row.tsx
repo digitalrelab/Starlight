@@ -20,9 +20,8 @@ export const PullRequestRow = ({ chat, pullRequest, className }: Props) => {
     ...mutations.mergePullRequest(chat.projectId, chat.id),
     meta: { failure: `Couldn’t merge #${number}` },
   });
-  const merging = notice === "merging";
   const methods = route?._tag === "Direct" ? route.methods : [];
-  const { shown, popup } = useLingeringPopup(methods.length > 0 || merging);
+  const { shown, popup } = useLingeringPopup(methods.length > 0 || notice === "merging");
   const queued = !shown && route?._tag === "Queue";
   const link = useRef<HTMLAnchorElement>(null);
   const look = STATE_LOOKS[state];
@@ -51,14 +50,7 @@ export const PullRequestRow = ({ chat, pullRequest, className }: Props) => {
         <span className="shrink-0 text-sm text-subtle tabular-nums">#{number}</span>
       </a>
       {shown ? (
-        <MergeButton
-          pullRequest={pullRequest}
-          methods={methods}
-          merging={merging}
-          popup={popup}
-          row={link}
-          onMerge={merge}
-        />
+        <MergeButton pullRequest={pullRequest} methods={methods} popup={popup} row={link} onMerge={merge} />
       ) : null}
       {queued ? <MergeQueueLink pullRequest={pullRequest} /> : null}
     </div>

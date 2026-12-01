@@ -3,8 +3,10 @@ import {
   SHOWN_NOTICES_BY_URGENCY,
   type ShownPullRequest,
 } from "#renderer/features/pull-requests/shown-pull-request.ts";
-import { useMergingNumbers } from "#renderer/features/pull-requests/use-merging-numbers.ts";
-import { usePullRequests } from "#renderer/features/pull-requests/use-pull-requests.ts";
+import {
+  useMergingPullRequestNumbers,
+  usePullRequests,
+} from "#renderer/features/pull-requests/use-pull-requests.ts";
 import { useIsCommitted } from "#renderer/features/repositories/use-is-committed.ts";
 import { useChatHead } from "./use-chat-head.ts";
 import { useIsMidReply } from "./use-is-mid-reply.ts";
@@ -15,7 +17,7 @@ export const useChatPullRequests = ({ id, projectId, workingProjectId }: Chat) =
   const found = usePullRequests(projectId, id);
   const ready = found.find(({ notice }) => notice === "ready");
   const committed = useIsCommitted(workingProjectId ?? projectId, ready?.folder ?? null);
-  const mergingNumbers = useMergingNumbers(projectId, id);
+  const mergingNumbers = useMergingPullRequestNumbers(projectId, id);
   const canMerge = committed && !midReply;
   const own = found.map((each): ShownPullRequest => {
     if (isOpenPullRequest(each) && mergingNumbers.includes(each.number))

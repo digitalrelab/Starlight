@@ -44,14 +44,15 @@ interface Reviewed {
 interface Props {
   readonly pullRequest: ShownPullRequest;
   readonly methods: ReadonlyArray<MergeMethod>;
-  readonly merging: boolean;
   readonly popup: LingeringPopup;
   readonly row: RefObject<HTMLElement | null>;
   readonly onMerge: (choice: MergeChoice) => void;
 }
 
-export const MergeButton = ({ pullRequest, methods, merging, popup, row, onMerge }: Props) => {
-  const { number } = pullRequest;
+export const MergeButton = ({ pullRequest, methods, popup, row, onMerge }: Props) => {
+  const { number, notice } = pullRequest;
+  const merging = notice === "merging";
+  const label = merging ? NOTICE_LOOKS.merging.text : "Merge";
   const [reviewed, setReviewed] = useState<Reviewed | null>(null);
   const confirm = useRef<HTMLButtonElement>(null);
   const dismissed = useRef(false);
@@ -67,19 +68,15 @@ export const MergeButton = ({ pullRequest, methods, merging, popup, row, onMerge
     popup.onOpenChange(next);
   };
 
-  const confirmMerge = ({ pullRequest: { number, target, head }, method }: Reviewed) => {
+  const confirmMerge = ({ pullRequest: { target, head }, method }: Reviewed) => {
     popup.onOpenChange(false);
     onMerge({ number, target, head, method });
   };
 
   return (
     <Popover {...popup} onOpenChange={changeOpen}>
-      <PopoverTrigger
-        disabled={merging}
-        aria-label={merging ? `Merging #${number}` : `Merge #${number}`}
-        className={ROW_BUTTON}
-      >
-        {merging ? <span className={NOTICE_LOOKS.merging.color}>{NOTICE_LOOKS.merging.text}</span> : "Merge"}
+      <PopoverTrigger disabled={merging} aria-label={`${label} #${number}`} className={ROW_BUTTON}>
+        <span className={merging ? NOTICE_LOOKS.merging.color : undefined}>{label}</span>
       </PopoverTrigger>
       <PopoverContent
         align="end"
