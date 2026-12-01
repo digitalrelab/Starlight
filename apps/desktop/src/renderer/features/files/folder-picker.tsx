@@ -1,14 +1,14 @@
 import { FolderAddIcon } from "@hugeicons-pro/core-stroke-rounded";
-import { type EntryRef, entryKey, isValidEntryName, type Project } from "@starlight/client";
+import { type EntryRef, entryKey, foldText, isValidEntryName, type Project } from "@starlight/client";
 import { useStore } from "@starlight/store";
 import { Command, type CommandItem, Icon } from "@starlight/ui";
 import { useMutation, useQuery } from "@tanstack/react-query";
 import { useState } from "react";
 import { useStarlight } from "#renderer/lib/context.ts";
+import { matchesText } from "#renderer/lib/matches-text.ts";
 import { disambiguate } from "./disambiguate.ts";
 import { hiddenFiles } from "./hidden-files.ts";
 import { KindIcon } from "./kind-icon.tsx";
-import { matchesText } from "./matches-text.ts";
 import { useFolderSearch } from "./use-folder-search.ts";
 
 const MAX_FOLDERS = 100;
@@ -29,8 +29,8 @@ const distinct = (candidates: ReadonlyArray<Candidate>) => [
 ];
 
 const distanceFrom = (text: string, { entry }: Candidate) => {
-  const name = entry.name.toLowerCase();
-  const term = text.toLowerCase();
+  const name = foldText(entry.name);
+  const term = foldText(text);
   if (name === term) return 0;
   return name.startsWith(term) ? 1 : 2;
 };

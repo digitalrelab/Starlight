@@ -1,3 +1,4 @@
+import { foldText } from "@starlight/contracts";
 import type { SqlClient } from "effect/sql";
 
 const TRIGRAM = 3;
@@ -7,7 +8,7 @@ const phrase = (words: string) => `"${words.trim().replaceAll('"', '""')}"`;
 const successor = (text: string) =>
   text.slice(0, -1) + String.fromCharCode(text.charCodeAt(text.length - 1) + 1);
 
-export const wordsOf = (name: string) => ` ${name.toLowerCase().replace(/[-_. ]/g, " ")}`;
+export const wordsOf = (name: string) => ` ${foldText(name).replace(/[-_. ]/g, " ")}`;
 
 export const matchName = (sql: SqlClient.SqlClient, text: string) => {
   const words = wordsOf(text);

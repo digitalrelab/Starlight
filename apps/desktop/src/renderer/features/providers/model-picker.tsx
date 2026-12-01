@@ -19,6 +19,7 @@ import {
 } from "@starlight/ui";
 import { type ReactNode, useRef, useState } from "react";
 import { StarButton } from "#renderer/features/favorites/star.tsx";
+import { matchesText } from "#renderer/lib/matches-text.ts";
 import { type Favorite, sameModel, useFavoriteModels } from "./favorite-models.ts";
 import { ProviderIcon } from "./provider-icon.tsx";
 
@@ -135,8 +136,8 @@ export const ModelPicker = ({ providers, choice, onChoose }: Props) => {
 
   const effort = model.efforts.find(({ id }) => id === choice.effort) ?? null;
   const shown = providers.find(({ id }) => id === browsing) ?? provider;
-  const query = search.trim().toLowerCase();
-  const matches = ({ name }: AgentModel) => name.toLowerCase().includes(query);
+  const query = search.trim();
+  const matches = ({ name }: AgentModel) => matchesText(name, query);
   const listed = shown.models.filter(
     (candidate) => matches(candidate) && (query !== "" || showLegacy || !candidate.legacy),
   );
