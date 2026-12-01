@@ -4,7 +4,7 @@ import { Icon, Menu } from "@starlight/ui";
 import { useSuspenseQuery } from "@tanstack/react-query";
 import { type LinkOptions, useNavigate, useRouter } from "@tanstack/react-router";
 import type { ComponentProps, ReactNode } from "react";
-import { matchesText } from "#renderer/features/files/matches-text.ts";
+import { matchesText } from "#renderer/lib/matches-text.ts";
 import { ProjectAvatar } from "#renderer/features/projects/project-avatar.tsx";
 import { useCreateProject } from "#renderer/features/projects/use-create-project.ts";
 import { useStarlight } from "#renderer/lib/context.ts";

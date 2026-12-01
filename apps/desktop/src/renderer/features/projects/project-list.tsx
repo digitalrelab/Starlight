@@ -3,7 +3,7 @@ import { compareNames, type Project } from "@starlight/client";
 import { Button, Icon, Item, searchField } from "@starlight/ui";
 import { Link, useNavigate } from "@tanstack/react-router";
 import { useState } from "react";
-import { matchesText } from "#renderer/features/files/matches-text.ts";
+import { matchesText } from "#renderer/lib/matches-text.ts";
 import { ProjectAvatar } from "./project-avatar.tsx";
 import { useCreateProject } from "./use-create-project.ts";
 

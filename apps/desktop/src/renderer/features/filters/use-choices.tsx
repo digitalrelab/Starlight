@@ -3,7 +3,7 @@ import { useSteady } from "@starlight/ui";
 import { keepPreviousData, useQueries, useQuery } from "@tanstack/react-query";
 import { disambiguate } from "#renderer/features/files/disambiguate.ts";
 import { KindIcon } from "#renderer/features/files/kind-icon.tsx";
-import { matchesText } from "#renderer/features/files/matches-text.ts";
+import { matchesText } from "#renderer/lib/matches-text.ts";
 import { useFolderSearch } from "#renderer/features/files/use-folder-search.ts";
 import { useStarlight } from "#renderer/lib/context.ts";
 import { type Choice, facetOf, type Lookup } from "./facets.tsx";
