@@ -1,6 +1,6 @@
 import { ArrowUpRight01Icon } from "@hugeicons-pro/core-stroke-rounded";
 import type { MergeChoice, MergeMethod } from "@starlight/client";
-import { Button, buttonStyle, Icon, PopoverContent, Skeleton, Tooltip } from "@starlight/ui";
+import { Button, buttonStyle, cn, Icon, PopoverContent, Skeleton, Tooltip } from "@starlight/ui";
 import { useQuery } from "@tanstack/react-query";
 import { useId, useRef, useState } from "react";
 import { LineCounts } from "#renderer/features/diffs/line-counts.tsx";
@@ -9,7 +9,6 @@ import { reveal } from "#renderer/lib/hidden-characters.ts";
 import { MergeControls } from "./merge-controls.tsx";
 import { mergeNote } from "./merge-note.ts";
 import { PullRequestCommits } from "./pull-request-commits.tsx";
-import { NOTICE_LOOKS } from "./pull-request-looks.ts";
 import type { ShownPullRequest } from "./shown-pull-request.ts";
 
 interface Props {
@@ -25,7 +24,7 @@ const Content = ({ titleId, pullRequest, onMerge }: ContentProps) => {
   const [reviewed] = useState(pullRequest);
   const [picked, setPicked] = useState<MergeMethod | null>(null);
   const { chatId, number, title, url } = reviewed;
-  const { notice, merge: route } = pullRequest;
+  const { merge: route } = pullRequest;
   const { queries } = useStarlight();
   const { data: details, error, isPending, refetch } = useQuery(queries.pullRequestDetails(chatId, reviewed));
   const { target, head } = details ?? reviewed;
@@ -69,10 +68,9 @@ const Content = ({ titleId, pullRequest, onMerge }: ContentProps) => {
           </Button>
         </div>
       ) : null}
-      {notice === "merging" ? (
-        <p className={NOTICE_LOOKS.merging.color}>{NOTICE_LOOKS.merging.text}</p>
+      {note ? (
+        <p className={cn("flex min-h-control items-center wrap-anywhere", note.color)}>{note.text}</p>
       ) : null}
-      {note ? <p className="wrap-anywhere text-subtle">{note}</p> : null}
       {route?._tag === "Queue" ? (
         <a href={url} target="_blank" rel="noreferrer" className={buttonStyle("success", "self-end")}>
           Merge on GitHub
