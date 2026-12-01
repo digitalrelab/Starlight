@@ -4,14 +4,14 @@ import { byRecentUse } from "#renderer/features/projects/project-memory.ts";
 import { compareUrgency, isAttentionStatus, otherProjectActivity } from "./chat-status.ts";
 import type { HeldChats } from "./use-held-chats.ts";
 
-interface Search {
+export interface ProjectSearch {
   readonly projects: ReadonlyArray<Project>;
   readonly chats: HeldChats;
   readonly currentId: string | undefined;
   readonly query: string;
 }
 
-export const findProjects = ({ projects, chats, currentId, query }: Search) => {
+export const findProjects = ({ projects, chats, currentId, query }: ProjectSearch) => {
   const latest = otherProjectActivity(chats.latest, currentId);
   const held = otherProjectActivity(chats.held, currentId);
   const withActivity = (project: Project) => ({ project, activity: latest[project.id] });
