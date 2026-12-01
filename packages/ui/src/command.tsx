@@ -9,6 +9,7 @@ import { ItemHint, ItemLeading } from "./list.tsx";
 import { rankMatches } from "./rank-matches.ts";
 import { ScrollArea } from "./scroll-area.tsx";
 import { useSteady } from "./steady.tsx";
+import { useDwell } from "./use-dwell.ts";
 import { useHasChanged } from "./use-has-changed.ts";
 
 export interface CommandItem {
@@ -18,8 +19,10 @@ export interface CommandItem {
   readonly notice?: ReactNode;
   readonly emphasized?: boolean;
   readonly leading: ReactNode;
+  readonly trailing?: ReactNode;
   readonly selected?: boolean;
   readonly staysOpen?: boolean;
+  readonly prepare?: () => unknown;
   readonly run: () => unknown;
 }
 
@@ -57,7 +60,7 @@ const Dialog = ({ label, view, open, onOpenChange, children }: DialogProps) => (
 );
 
 const Row = ({ item }: { readonly item: CommandItem }) => {
-  const { label, detail, notice, emphasized, leading, selected, staysOpen, run } = item;
+  const { label, detail, notice, emphasized, leading, trailing, selected, staysOpen, run } = item;
   const close = use(Close);
   const hasHint = Boolean(notice || detail);
   return (
@@ -77,13 +80,13 @@ const Row = ({ item }: { readonly item: CommandItem }) => {
           {detail}
         </ItemHint>
       ) : null}
-      {selected ? (
-        <Icon
-          icon={CheckIcon}
-          role="img"
-          aria-label="Selected"
-          className={cn("text-subtle", !hasHint && "ml-auto")}
-        />
+      {trailing || selected ? (
+        <span className={cn("flex shrink-0 items-center gap-3", !hasHint && "ml-auto")}>
+          {trailing}
+          {selected ? (
+            <Icon icon={CheckIcon} role="img" aria-label="Selected" className="text-subtle" />
+          ) : null}
+        </span>
       ) : null}
     </Autocomplete.Item>
   );
@@ -98,6 +101,8 @@ interface RootProps {
 
 const labelOf = (item: CommandItem) => item.label;
 
+const prepare = (item: CommandItem) => void item.prepare?.();
+
 const Root = ({ placeholder, query, onQueryChange, groups }: RootProps) => (
   <Autocomplete.Root
     inline
@@ -111,6 +116,7 @@ const Root = ({ placeholder, query, onQueryChange, groups }: RootProps) => (
       if (reason !== "item-press") onQueryChange(value);
     }}
     itemToStringValue={labelOf}
+    onItemHighlighted={useDwell(prepare)}
   >
     <Autocomplete.Input
       autoFocus={use(ViewChanged)}

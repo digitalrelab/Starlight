@@ -1,5 +1,31 @@
 # Changelog
 
+## [0.29.0](https://github.com/digitalrelab/Starlight/compare/v0.28.0...v0.29.0) (2026-12-01)
+
+
+### Features
+
+* **agent:** label blocked steps ([#537](https://github.com/digitalrelab/Starlight/issues/537)) ([062ec5c](https://github.com/digitalrelab/Starlight/commit/062ec5c2166498bc8b759f64c92c24190af5216f))
+* **agent:** move chats out of Needs You once you've read them ([#529](https://github.com/digitalrelab/Starlight/issues/529)) ([940835e](https://github.com/digitalrelab/Starlight/commit/940835eb8c62a4def2c02c596febc87aa32f1b3f))
+* **agent:** remove Mark as Unread ([#530](https://github.com/digitalrelab/Starlight/issues/530)) ([77f1192](https://github.com/digitalrelab/Starlight/commit/77f119238b8f9e524cb08a195fb83009d6a53091))
+* **agent:** shimmer while GitHub checks a pull request ([#532](https://github.com/digitalrelab/Starlight/issues/532)) ([099d22b](https://github.com/digitalrelab/Starlight/commit/099d22b53ad950a082f9e9911fd802fadfd5e8d4))
+* **agent:** show canceled steps as stopped ([#531](https://github.com/digitalrelab/Starlight/issues/531)) ([b99f62d](https://github.com/digitalrelab/Starlight/commit/b99f62dc3249faac0e45a10d902dcdbe11a7ea6f))
+* **agent:** show declined and stopped steps ([#521](https://github.com/digitalrelab/Starlight/issues/521)) ([162bfca](https://github.com/digitalrelab/Starlight/commit/162bfca255eada9d4e07e6f0cf89fea92ce10569))
+* **agent:** show subagent results first ([#525](https://github.com/digitalrelab/Starlight/issues/525)) ([d1c32af](https://github.com/digitalrelab/Starlight/commit/d1c32afa95f96d60baf0e81cb5c4861b759f0e7c))
+* **agent:** show why a step failed ([#534](https://github.com/digitalrelab/Starlight/issues/534)) ([253168c](https://github.com/digitalrelab/Starlight/commit/253168cb23b87da9f924707dac72e404af83831b))
+* **agent:** use the list tooltip in the sidebar ([#533](https://github.com/digitalrelab/Starlight/issues/533)) ([72ce97c](https://github.com/digitalrelab/Starlight/commit/72ce97c94f3cc0628e041dc77ab4735fc3c7afec))
+* **app:** switch projects in a dialog ([#538](https://github.com/digitalrelab/Starlight/issues/538)) ([6f5dba8](https://github.com/digitalrelab/Starlight/commit/6f5dba8f774c09c2dcef514860f7e8a0574d3563))
+* **git:** remove approvals for repository settings ([#520](https://github.com/digitalrelab/Starlight/issues/520)) ([75279b7](https://github.com/digitalrelab/Starlight/commit/75279b761c9ea273f3878c80f967138998d206af))
+* **settings:** show how much disk space chats use ([#536](https://github.com/digitalrelab/Starlight/issues/536)) ([bf482a4](https://github.com/digitalrelab/Starlight/commit/bf482a4b47079cd344f89bcd6ba2e60fd4d737f6))
+* **viewer:** use the list tooltip for file names ([#524](https://github.com/digitalrelab/Starlight/issues/524)) ([cd3de14](https://github.com/digitalrelab/Starlight/commit/cd3de14f02ebc08ca2954819111a81f73d9c2d39))
+
+
+### Bug Fixes
+
+* **agent:** close canceled approval requests ([#526](https://github.com/digitalrelab/Starlight/issues/526)) ([812adaa](https://github.com/digitalrelab/Starlight/commit/812adaae89536be055337b3c8d2411da6fd71c69))
+* **agent:** stop unfinished steps when their subagent ends ([#523](https://github.com/digitalrelab/Starlight/issues/523)) ([dc8b8ac](https://github.com/digitalrelab/Starlight/commit/dc8b8ac9d0745ed107ae9be90ff6aa1c5b5d24f6))
+* **ui:** ignore Enter and Space while selects close ([#527](https://github.com/digitalrelab/Starlight/issues/527)) ([05dd988](https://github.com/digitalrelab/Starlight/commit/05dd9889aa9f6dc74712888bf4ee85032674a090))
+
 ## [0.28.0](https://github.com/digitalrelab/Starlight/compare/v0.27.0...v0.28.0) (2026-12-01)
 
 
