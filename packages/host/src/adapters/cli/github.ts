@@ -1,11 +1,11 @@
 import { mkdir, mkdtemp, rename, rm, writeFile } from "node:fs/promises";
-import { homedir } from "node:os";
 import { join } from "node:path";
 import type { CliStatus } from "@starlight/contracts";
 import { Effect, Option } from "effect";
 import { output } from "#adapters/command.ts";
 import { attempt } from "#adapters/error.ts";
-import { findCommand, HOME_BIN, requireExecutable } from "#adapters/executable.ts";
+import { findCommand, requireExecutable } from "#adapters/executable.ts";
+import { HOME_BIN } from "#adapters/home-bin.ts";
 import { fetchOk } from "#adapters/http.ts";
 import { parseVersion } from "#adapters/version.ts";
 import { makeCli } from "./make-cli.ts";
@@ -20,7 +20,7 @@ const GET_LOGIN = ["api", "user", "--hostname", HOST, "--include", "--jq", ".log
 const UNAUTHORIZED = /^HTTP\/\S+ 401\b/;
 const LOGIN = /^HTTP\/\S+ 200\b[^]*\n\r?\n(\S+)$/;
 
-export const findExecutable = findCommand("gh", [`${HOME_BIN}/gh`]);
+export const findExecutable = findCommand("gh");
 
 const SIGNED_OUT: CliStatus = { _tag: "SignedOut" };
 const UNREACHABLE: CliStatus = {
@@ -47,11 +47,10 @@ const download = <A>(task: (signal: AbortSignal) => Promise<A>) =>
   );
 
 const install = Effect.gen(function* () {
-  const bin = join(homedir(), HOME_BIN);
   const directory = yield* Effect.acquireRelease(
     attempt(async () => {
-      await mkdir(bin, { recursive: true });
-      return mkdtemp(join(bin, ".gh-"));
+      await mkdir(HOME_BIN, { recursive: true });
+      return mkdtemp(join(HOME_BIN, ".gh-"));
     }),
     (path) => Effect.ignore(attempt(() => rm(path, { recursive: true, force: true }))),
   );
@@ -67,12 +66,12 @@ const install = Effect.gen(function* () {
   );
   yield* attempt((signal) => writeFile(archive, new Uint8Array(content), { signal }));
   yield* output("/usr/bin/ditto", ["-xk", archive, directory]);
-  yield* attempt(() => rename(join(directory, name, "bin/gh"), join(bin, "gh")));
+  yield* attempt(() => rename(join(directory, name, "bin/gh"), join(HOME_BIN, "gh")));
 }).pipe(Effect.scoped);
 
 export const makeGitHub = makeCli({
   status,
-  install,
+  install: () => install,
   signIn: Effect.map(requireExecutable(findExecutable), (file) => ({ file, args: SIGN_IN })),
   readCode: (stderr) => {
     const code = DEVICE_CODE.exec(stderr)?.[1];

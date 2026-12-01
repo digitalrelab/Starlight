@@ -1,5 +1,7 @@
 import { execFile, spawn } from "node:child_process";
 import { Effect } from "effect";
+import { processTrees } from "./process-tree/index.ts";
+import { type Invocation, STOP_FAILED, StopFailed } from "./process-tree/process-trees.ts";
 import { makeStop } from "./stop-process.ts";
 
 const STDERR_TAIL = 4096;
@@ -26,7 +28,10 @@ const execute = (
       resume(settle(...result));
     });
     const stopChild = makeStop(child);
-    const stop = () => void stopChild();
+    const stop = () =>
+      void stopChild().then((stopped) => {
+        if (!stopped) resume(Effect.fail(new StopFailed()));
+      });
     const timer = setTimeout(stop, timeout);
     return Effect.sync(stop);
   });
@@ -43,33 +48,36 @@ export const completeOutput = (file: string, args: ReadonlyArray<string>, limits
     error ? Effect.fail(new Error(lastLine(stderr))) : Effect.succeed(stdout),
   );
 
-export interface Command {
-  readonly file: string;
-  readonly args: ReadonlyArray<string>;
+export interface Command extends Invocation {
   readonly env?: Environment | undefined;
   readonly onStderr?: (stderr: string) => void;
 }
 
 export const runCommand = ({ file, args, env, onStderr }: Command, signal: AbortSignal) =>
   new Promise<void>((resolve, reject) => {
-    const spawned = spawn(file, args, {
-      env: { ...process.env, ...env },
-      stdio: ["ignore", "ignore", "pipe"],
-      detached: true,
-    });
-    const stopGroup = makeStop(spawned, { group: true });
+    const { root, stop: stopTree } = processTrees.start({ file, args }, (invocation) =>
+      spawn(invocation.file, invocation.args, {
+        env: { ...process.env, ...env },
+        stdio: ["ignore", "ignore", "pipe"],
+        detached: invocation.detached,
+      }),
+    );
     let stopping: Promise<void> | undefined;
     const stop = () => {
-      stopping ??= stopGroup();
+      stopping = stopTree().then((stopped) => {
+        if (stopped) return;
+        Effect.runFork(Effect.logWarning(STOP_FAILED, file));
+        reject(new StopFailed());
+      });
     };
-    signal.addEventListener("abort", stop);
+    signal.addEventListener("abort", stop, { once: true });
     let stderr = "";
-    spawned.stderr.setEncoding("utf8").on("data", (chunk: string) => {
+    root.stderr.setEncoding("utf8").on("data", (chunk: string) => {
       stderr = (stderr + chunk).slice(-STDERR_TAIL);
       onStderr?.(stderr);
     });
-    spawned.on("error", reject);
-    spawned.on("close", async (code, killedBy) => {
+    root.on("error", reject);
+    root.on("close", async (code, killedBy) => {
       signal.removeEventListener("abort", stop);
       await stopping;
       if (code === 0) return resolve();

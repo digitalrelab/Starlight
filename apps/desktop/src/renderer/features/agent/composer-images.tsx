@@ -26,13 +26,7 @@ export const ComposerImages = ({ images, onOpen, onRemove }: Props) => (
           className="block size-full cursor-zoom-in overflow-hidden rounded-md border border-default focus-ring"
           onClick={() => onOpen(id)}
         >
-          <img
-            src={previewUrl}
-            alt=""
-            decoding="async"
-            draggable={false}
-            className="size-full object-cover"
-          />
+          <img src={previewUrl} alt="" decoding="async" className="size-full object-cover" />
           <ImageNumber index={index} />
         </button>
         <IconButton

@@ -8,8 +8,10 @@ import {
   type ModelChoice,
   promptTitle,
   withoutLinks,
+  withoutOpeningQuote,
 } from "@starlight/contracts";
 import { Context, Effect, Layer, Option, Result, Schema, Stream, SubscriptionRef } from "effect";
+import { collapseWhitespace } from "./collapse-whitespace.ts";
 import {
   type AgentProviderDriver,
   AgentProviderDrivers,
@@ -44,7 +46,8 @@ export const firstMessageTitle = ({ text, images }: ChatPrompt) =>
 const namingText = (text: string) => {
   const full = withoutLinks(text);
   if (full.length <= PROMPT_LENGTH) return full;
-  return shorten(`${condenseLinks(text)}\n\n${full}`, PROMPT_LENGTH);
+  const request = condenseLinks(withoutOpeningQuote(text));
+  return shorten(`${request}\n\n${full}`.trim(), PROMPT_LENGTH);
 };
 
 const generateNames = Effect.fnUntraced(function* (
@@ -62,7 +65,7 @@ const generateNames = Effect.fnUntraced(function* (
     })
     .pipe(Effect.timeoutOrElse({ duration: TIMEOUT, orElse: () => Effect.fail(new Error(TOO_SLOW)) }));
   const names = yield* Effect.mapError(decodeNames(generated), (cause) => new Error(UNUSABLE, { cause }));
-  const title = names.title.trim().replace(/\s+/g, " ");
+  const title = collapseWhitespace(names.title);
   if (title === "") return yield* Effect.fail(new Error(UNUSABLE));
   return { title: shorten(title, TITLE_LENGTH), branch: names.branch };
 });

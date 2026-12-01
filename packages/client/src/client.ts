@@ -14,6 +14,7 @@ import {
   EntryId,
   type EntryIdentity,
   type EntryRef,
+  type EntryTarget,
   type Favorite,
   type FileId,
   type FileVersion,
@@ -38,7 +39,7 @@ import {
 } from "@starlight/contracts";
 import { Context, Effect, Layer, ManagedRuntime, Stream, Redacted } from "effect";
 import { RpcClient, type RpcClientError } from "effect/rpc";
-import type { EntryTarget, LinkBase, LinkedEntry } from "./refs.ts";
+import type { LinkBase, LinkedEntry } from "./refs.ts";
 import { layerScheduler } from "./scheduler.ts";
 import { layerMessagePort } from "./transport.ts";
 
@@ -103,6 +104,11 @@ export const createClient = (ports: PortSources) => {
         host((c) => c.AddMount({ projectId: id(projectId), root })),
       removeMount: (projectId: string, root: EntryRef) =>
         host((c) => c.RemoveMount({ projectId: id(projectId), root })),
+    },
+    notes: {
+      folder: (projectId: string) => host((c) => c.GetNotesFolder({ projectId: id(projectId) })),
+      setFolder: (projectId: string, folder: EntryRef | null) =>
+        host((c) => c.SetNotesFolder({ projectId: id(projectId), folder })),
     },
     entries: {
       list: (projectId: string, directory: EntryRef | null) =>
@@ -307,10 +313,16 @@ export const createClient = (ports: PortSources) => {
         host((c) => c.SendQueuedMessage({ chatId: chat(chatId), messageId })),
       removeQueued: (chatId: string, messageId: string) =>
         host((c) => c.RemoveQueuedMessage({ chatId: chat(chatId), messageId })),
+      edit: (chatId: string, messageId: string, prompt: ChatPrompt, model: ModelChoice) =>
+        host((c) => c.EditMessage({ chatId: chat(chatId), messageId, prompt, model })),
+      rewind: (chatId: string, messageId: string) =>
+        host((c) => c.RewindChat({ chatId: chat(chatId), messageId })),
       resumeQueue: (chatId: string) => host((c) => c.ResumeQueue({ chatId: chat(chatId) })),
       rename: (chatId: string, title: string) => host((c) => c.RenameChat({ chatId: chat(chatId), title })),
       stop: (chatId: string) => host((c) => c.StopReply({ chatId: chat(chatId) })),
       retrySetup: (chatId: string) => host((c) => c.RetrySetup({ chatId: chat(chatId) })),
+      continueReply: (chatId: string) => host((c) => c.ContinueReply({ chatId: chat(chatId) })),
+      continueFresh: (chatId: string) => host((c) => c.ContinueFresh({ chatId: chat(chatId) })),
       findUnsaved: (chatIds: ReadonlyArray<string>) =>
         host((c) => c.FindUnsavedChats({ chatIds: chatIds.map(chat) })),
       remove: (chatIds: ReadonlyArray<string>, discard: ReadonlyArray<string>) =>
@@ -320,6 +332,10 @@ export const createClient = (ports: PortSources) => {
         host((c) => c.SaveChatImage({ chatId: chat(chatId), image, directory })),
       saveNote: (chatId: string, title: string, text: string) =>
         host((c) => c.SaveChatNote({ chatId: chat(chatId), title, text })),
+      exportMessage: (chatId: string, messageId: string, projectId: string, directory: EntryRef) =>
+        host((c) =>
+          c.ExportMessage({ chatId: chat(chatId), messageId, projectId: id(projectId), directory }),
+        ),
       edits: (chatId: string, messageId: string, file: EntryRef) =>
         host((c) => c.GetChatEdits({ chatId: chat(chatId), messageId, file })),
       markRead: (chatId: string) => host((c) => c.MarkChatRead({ chatId: chat(chatId) })),
@@ -339,8 +355,12 @@ export const createClient = (ports: PortSources) => {
       watch: () => shell((c) => Stream.toAsyncIterableEffect(c.WatchUpdater())),
       check: () => shell((c) => c.CheckForUpdates()),
       download: () => shell((c) => c.DownloadUpdate()),
-      install: () => shell((c) => c.InstallUpdate()),
+      restart: (wait: boolean) => shell((c) => c.RestartToUpdate({ wait })),
       changes: (since: string) => shell((c) => c.GetUpdateChanges({ since })),
+    },
+    departure: {
+      watch: () => shell((c) => Stream.toAsyncIterableEffect(c.WatchDeparture())),
+      cancel: () => shell((c) => c.CancelDeparture()),
     },
   };
 };

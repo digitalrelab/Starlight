@@ -1,4 +1,10 @@
-import { type ChatMessage, isCreatingPage, type MessagePart } from "@starlight/client";
+import {
+  type ChatMessage,
+  isCompacting,
+  isCreatingPage,
+  isStartingFresh,
+  type MessagePart,
+} from "@starlight/client";
 import { type LinkGroups, Markdown } from "@starlight/markdown";
 import { useStore } from "@starlight/store";
 import { cn } from "@starlight/ui";
@@ -6,31 +12,41 @@ import type { ReactNode } from "react";
 import { renderReference } from "#renderer/features/references/reference-link.tsx";
 import { Activity } from "./activity.tsx";
 import type { RenderImage } from "./chat-image.ts";
+import { Compaction } from "./compaction.tsx";
+import { FreshContext } from "./fresh-context.tsx";
 import { MESSAGE_TEXT, textOf } from "./message-text.ts";
 import type { RenderPage } from "./pages/page-card.tsx";
 import type { ProcessEndedPart } from "./processes/process-ended.tsx";
 import { StepTimeline } from "./step-timeline.tsx";
 import { isRunning, isSetup, type Step } from "./step.ts";
 import { Steps } from "./steps.tsx";
+import { SubagentGroup } from "./subagents/subagent-group.tsx";
+import { isWorking, type NestedPart, nestSteps, type Subagent } from "./subagents/subagents.ts";
 import { TextPart, type TextRenderers } from "./text-part.tsx";
 import { thinking } from "./thinking.ts";
 import { useQuiet } from "./use-quiet.ts";
 
-type Content = Exclude<MessagePart, Step>;
+type Content = Exclude<NestedPart, Step | Subagent>;
 
 type Block =
   | { readonly _tag: "Setup" | "Steps"; readonly start: number; readonly steps: Array<Step> }
+  | { readonly _tag: "Subagents"; readonly start: number; readonly subagents: Array<Subagent> }
   | { readonly _tag: "Content"; readonly start: number; readonly part: Content };
 
-const blocksOf = (parts: ReadonlyArray<MessagePart>) => {
+const blocksOf = (parts: ReadonlyArray<NestedPart>) => {
   const blocks: Array<Block> = [];
   parts.forEach((part, start) => {
+    const last = blocks.at(-1);
+    if (part._tag === "Subagent") {
+      if (last?._tag === "Subagents") last.subagents.push(part);
+      else blocks.push({ _tag: "Subagents", start, subagents: [part] });
+      return;
+    }
     if (part._tag !== "Thinking" && part._tag !== "Tool") {
       blocks.push({ _tag: "Content", start, part });
       return;
     }
     const _tag = isSetup(part) ? "Setup" : "Steps";
-    const last = blocks.at(-1);
     if (last?._tag === _tag) last.steps.push(part);
     else blocks.push({ _tag, start, steps: [part] });
   });
@@ -38,7 +54,7 @@ const blocksOf = (parts: ReadonlyArray<MessagePart>) => {
 };
 
 interface PauseProps {
-  readonly last: MessagePart | undefined;
+  readonly last: NestedPart | undefined;
   readonly anyRunning: boolean;
 }
 
@@ -47,8 +63,11 @@ const Pause = ({ last, anyRunning }: PauseProps) => {
   const paused =
     last === undefined ||
     last._tag === "ProcessEnded" ||
+    last._tag === "Compaction" ||
+    last._tag === "FreshContext" ||
     (last._tag === "Image" && last.state._tag !== "Generating") ||
     last._tag === "Page" ||
+    last._tag === "Subagent" ||
     ((last._tag === "Text" || isSetup(last)) && quiet);
   return paused && !anyRunning ? <Activity /> : null;
 };
@@ -57,14 +76,17 @@ interface ReplyRenderers extends TextRenderers {
   readonly renderImage?: RenderImage | undefined;
   readonly renderPage?: RenderPage | undefined;
   readonly renderProcessEnded?: ((part: ProcessEndedPart) => ReactNode) | undefined;
+  readonly continueAction?: ReactNode;
 }
 
 interface PartProps extends ReplyRenderers {
+  readonly id: string;
   readonly part: Content;
   readonly streaming: boolean;
 }
 
 const ReplyPart = ({
+  id,
   part,
   streaming,
   renderLink,
@@ -72,6 +94,7 @@ const ReplyPart = ({
   renderImage,
   renderPage,
   renderProcessEnded,
+  continueAction,
 }: PartProps) => {
   switch (part._tag) {
     case "Text":
@@ -90,8 +113,19 @@ const ReplyPart = ({
       return renderPage?.(part);
     case "ProcessEnded":
       return renderProcessEnded?.(part);
+    case "Compaction":
+      return <Compaction id={id} status={part.status} />;
+    case "FreshContext":
+      return <FreshContext id={id} status={part.status} />;
     case "Stopped":
       return <p className="text-sm text-subtle">Stopped</p>;
+    case "Interrupted":
+      return (
+        <div className="flex items-center gap-2 text-sm text-subtle">
+          Interrupted
+          {continueAction}
+        </div>
+      );
     case "Failed":
       return <p className="text-sm text-danger">{part.message}</p>;
   }
@@ -106,8 +140,16 @@ interface ReplyProps extends ReplyRenderers {
 const Reply = ({ id, parts, pending, ...renderers }: ReplyProps) => {
   const showsThinking = useStore(thinking) === "show";
   const shown = showsThinking ? parts : parts.filter((part) => part._tag !== "Thinking");
-  const blocks = blocksOf(shown);
-  const anyRunning = shown.some((part) => isRunning(part) || isCreatingPage(part));
+  const nested = nestSteps(shown);
+  const blocks = blocksOf(nested);
+  const anyRunning = shown.some(
+    (part) =>
+      isRunning(part) ||
+      isWorking(part) ||
+      isCreatingPage(part) ||
+      isCompacting(part) ||
+      isStartingFresh(part),
+  );
   return (
     <div className="flex flex-col gap-chat-block">
       {blocks.map((block) => {
@@ -133,11 +175,28 @@ const Reply = ({ id, parts, pending, ...renderers }: ReplyProps) => {
                 renderLink={renderers.renderLink}
               />
             );
+          case "Subagents":
+            return (
+              <SubagentGroup
+                key={block.start}
+                id={`${id}-${block.start}`}
+                subagents={block.subagents}
+                renderLink={renderers.renderLink}
+              />
+            );
           case "Content":
-            return <ReplyPart key={block.start} part={block.part} streaming={active} {...renderers} />;
+            return (
+              <ReplyPart
+                key={block.start}
+                id={`${id}-${block.start}`}
+                part={block.part}
+                streaming={active}
+                {...renderers}
+              />
+            );
         }
       })}
-      {pending ? <Pause last={shown.at(-1)} anyRunning={anyRunning} /> : null}
+      {pending ? <Pause last={nested.at(-1)} anyRunning={anyRunning} /> : null}
     </div>
   );
 };
@@ -153,7 +212,7 @@ interface QuestionProps extends Pick<ReplyRenderers, "renderLink"> {
 const Question = ({ parts, queued, images, actions, renderLink, linkGroups }: QuestionProps) => {
   const text = textOf(parts);
   return (
-    <div className="group/message relative flex flex-col items-end gap-1">
+    <div className="group/message flex flex-col items-end gap-1">
       {images ? (
         <div className={cn("max-w-[80%] transition-opacity not-last:mb-1", queued && "opacity-60")}>
           {images}
@@ -206,5 +265,8 @@ export const Message = ({
       linkGroups={linkGroups}
     />
   ) : (
-    <Reply id={id} parts={parts} pending={pending} renderLink={renderLink} {...renderers} />
+    <div className="group/message flex flex-col gap-1">
+      <Reply id={id} parts={parts} pending={pending} renderLink={renderLink} {...renderers} />
+      {actions ? <div className="-ml-1">{actions}</div> : null}
+    </div>
   );

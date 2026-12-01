@@ -17,6 +17,8 @@ import {
   IgnoreRules,
   Links,
   MediaLibrary,
+  MessageExports,
+  NotesFolders,
   Projects,
   PullRequests,
   References,
@@ -42,6 +44,8 @@ const HandlersLive = HostRpcs.toLayer(
     const chatTitles = yield* ChatTitles;
     const ignoreRules = yield* IgnoreRules;
     const links = yield* Links;
+    const messageExports = yield* MessageExports;
+    const notesFolders = yield* NotesFolders;
     const references = yield* References;
     const entrySearch = yield* EntrySearch;
     const usage = yield* Usage;
@@ -60,6 +64,8 @@ const HandlersLive = HostRpcs.toLayer(
       DeleteProject: ({ projectId, discard }) => chats.removeProject(projectId, discard),
       AddMount: ({ projectId, root }) => projects.addMount(projectId, root),
       RemoveMount: ({ projectId, root }) => projects.removeMount(projectId, root),
+      GetNotesFolder: ({ projectId }) => notesFolders.get(projectId),
+      SetNotesFolder: ({ projectId, folder }) => notesFolders.set(projectId, folder),
       ListEntries: ({ projectId, directory }) => entries.list(projectId, directory),
       CreateEntry: ({ projectId, directory, name, kind }) => entries.create(projectId, directory, name, kind),
       AddFile: ({ projectId, directory, name, content }) =>
@@ -136,16 +142,22 @@ const HandlersLive = HostRpcs.toLayer(
       HasRunningProcesses: ({ chatIds }) => chats.hasRunningProcesses(chatIds),
       SendMessage: ({ chatId, prompt, model, steer }) => chats.send(chatId, prompt, model, steer),
       SendQueuedMessage: ({ chatId, messageId }) => chats.sendQueued(chatId, messageId),
+      EditMessage: ({ chatId, messageId, prompt, model }) => chats.edit(chatId, messageId, prompt, model),
+      RewindChat: ({ chatId, messageId }) => chats.rewind(chatId, messageId),
       RemoveQueuedMessage: ({ chatId, messageId }) => chats.removeQueued(chatId, messageId),
       ResumeQueue: ({ chatId }) => chats.resumeQueue(chatId),
       RenameChat: ({ chatId, title }) => chats.rename(chatId, title),
       StopReply: ({ chatId }) => chats.stop(chatId),
       RetrySetup: ({ chatId }) => chats.retrySetup(chatId),
+      ContinueReply: ({ chatId }) => chats.continueReply(chatId),
+      ContinueFresh: ({ chatId }) => chats.continueFresh(chatId),
       FindUnsavedChats: ({ chatIds }) => chats.findUnsaved(chatIds),
       DeleteChats: ({ chatIds, discard }) => chats.remove(chatIds, discard),
       GetChatFile: ({ chatId, file }) => chatFiles.source(chatId, file),
       SaveChatImage: ({ chatId, image, directory }) => chatImages.saveTo(chatId, image, directory),
       SaveChatNote: ({ chatId, title, text }) => chatNotes.save(chatId, title, text),
+      ExportMessage: ({ chatId, messageId, projectId, directory }) =>
+        messageExports.exportTo(chatId, messageId, projectId, directory),
       GetChatEdits: ({ chatId, messageId, file }) => chats.edits(chatId, messageId, file),
       MarkChatRead: ({ chatId }) => chats.markRead(chatId),
       WatchChats: () => chats.listChanges,

@@ -8,6 +8,7 @@ import {
   type Options,
   type Query,
   type SDKMessage,
+  type SDKResultMessage,
   type SDKUserMessage,
   startup,
 } from "@anthropic-ai/claude-agent-sdk";
@@ -17,18 +18,26 @@ import {
   agentInstructionsFor,
   type AgentMessage,
   type AgentToolkit,
+  AgentTurnFailed,
   type AgentWorkspace,
+  continuationOf,
+  subagentInstructionsFor,
 } from "@starlight/core";
 import { Effect, Option } from "effect";
 import { isCoding } from "#adapters/agent.ts";
 import { makeStop } from "#adapters/stop-process.ts";
-import { actionOf, sandboxedCommandOf, SEARCH_TOOLS, WORKSPACE_TOOLS } from "./actions.ts";
+import { actionOf, SEARCH_TOOLS, START_SUBAGENT, WORKSPACE_TOOLS } from "./actions.ts";
+import { openCommandPolicy } from "./command-policy.ts";
+import { makePendingEdits } from "./edits.ts";
 import { isEffort } from "./models.ts";
-import { STOPPED } from "./result.ts";
-import { openSandbox, SANDBOX_INSTRUCTIONS } from "./sandbox.ts";
+import { CAUSE_SEPARATOR, failureOf, hasOverflowed, STOPPED } from "./result.ts";
+import { briefingHook, refusalOf, startedBy, SUBAGENT_INSTRUCTIONS, SUBAGENT_LIMITS } from "./subagents.ts";
 import { ALLOWED_TOOLS, isStarlightTool, makeToolServer } from "./tools.ts";
 
 const INTERRUPT_TIMEOUT_MS = 2000;
+
+const COMPACT_COMMAND =
+  "/compact Keep the user's requests, rules and decisions, and what's done so far. Leave out large file contents and command output.";
 
 const NO_BACKGROUND_TASKS = { CLAUDE_CODE_DISABLE_BACKGROUND_TASKS: "1" };
 
@@ -78,10 +87,9 @@ export const setupKey = Option.match({
 
 const systemPromptFor = (
   workspace: Option.Option<AgentWorkspace>,
-  sandboxed: boolean,
+  extraInstructions: ReadonlyArray<string>,
 ): NonNullable<Options["systemPrompt"]> => {
-  const shared = agentInstructionsFor(workspace);
-  const instructions = sandboxed ? `${shared}\n\n${SANDBOX_INSTRUCTIONS}` : shared;
+  const instructions = [agentInstructionsFor(workspace), ...extraInstructions].join("\n\n");
   return isCoding(workspace)
     ? { type: "preset", preset: "claude_code", append: instructions, snapshot: false }
     : { type: "custom", prompt: instructions, snapshot: false };
@@ -99,6 +107,10 @@ const REFUSED = { behavior: "deny", message: "This wasn't allowed." } as const;
 const decide = (permissionDecision: "allow" | "ask" | "deny") =>
   ({ hookSpecificOutput: { hookEventName: "PreToolUse", permissionDecision } }) as const;
 
+const refuse = (permissionDecisionReason: string) => ({
+  hookSpecificOutput: { ...decide("deny").hookSpecificOutput, permissionDecisionReason },
+});
+
 const isAllowed = (approval: Effect.Effect<boolean>) =>
   approval.pipe(
     Effect.catchCause((cause) => Effect.as(Effect.logError("An approval failed", cause), false)),
@@ -115,28 +127,36 @@ export const openSession = async (
   let workspace = Option.none<AgentWorkspace>();
 
   const directories = new Map<string, string>();
+  const pendingEdits = makePendingEdits();
+  const tools = makeToolServer();
 
-  const sandbox =
-    Option.isSome(initial) && !initial.value.unrestricted ? await openSandbox(initial.value) : undefined;
+  const commandPolicy = Option.isSome(initial) ? await openCommandPolicy(initial.value) : undefined;
+  const commandInstructions = commandPolicy?.instructions ?? [];
 
   const review: HookCallback = async (event) => {
     if (event.hook_event_name !== "PreToolUse" || event.tool_name === "Read") return {};
     const { tool_name: name, tool_input: toolInput, tool_use_id: toolUseId, cwd } = event;
+    if (name === START_SUBAGENT) {
+      const refusal = refusalOf(toolInput, event.agent_id);
+      return refusal === undefined ? decide("allow") : refuse(refusal);
+    }
+    if (isStarlightTool(name)) tools.recordCaller(toolUseId, event.agent_id);
     if (isStarlightTool(name) || SEARCH_TOOLS.includes(name)) return decide("allow");
     directories.set(toolUseId, cwd);
-    const command = sandbox ? sandboxedCommandOf(name, toolInput, cwd) : Option.none();
+    const command = commandPolicy?.sandboxedCommandOf(name, toolInput, cwd) ?? Option.none();
     if (Option.isNone(command)) return decide("ask");
     const allowed =
       Option.isSome(workspace) && (await isAllowed(workspace.value.approveSandboxed(command.value)));
     return allowed ? {} : decide("deny");
   };
 
-  const canUseTool: CanUseTool = async (name, toolInput, { toolUseID }) => {
+  const canUseTool: CanUseTool = async (name, toolInput, { toolUseID, agentID }) => {
     const directory = directories.get(toolUseID);
     directories.delete(toolUseID);
     const action = actionOf(name, toolInput, directory);
     if (Option.isNone(workspace) || Option.isNone(action)) return REFUSED;
-    const allowed = await isAllowed(workspace.value.approve(action.value, toolUseID));
+    const step = { id: toolUseID, ...startedBy(agentID) };
+    const allowed = await isAllowed(workspace.value.approve(action.value, step));
     return allowed ? { behavior: "allow", updatedInput: toolInput } : REFUSED;
   };
 
@@ -147,36 +167,43 @@ export const openSession = async (
       allowedTools: [...ALLOWED_TOOLS, ...SEARCH_TOOLS],
       permissionMode: "dontAsk" as const,
     }),
-    onSome: ({ directory, folders }) => ({
-      cwd: directory,
-      additionalDirectories: [...folders],
+    onSome: (opened) => ({
+      cwd: opened.directory,
+      additionalDirectories: [...opened.folders],
       tools: [...WORKSPACE_TOOLS, ...SEARCH_TOOLS],
       permissionMode: "default" as const,
       canUseTool,
-      hooks: { PreToolUse: [{ hooks: [review] }] },
-      ...sandbox?.options,
+      hooks: {
+        PreToolUse: [{ hooks: [review], onFailure: "block" as const }],
+        PostToolUse: [pendingEdits.hook],
+        SubagentStart: [briefingHook([subagentInstructionsFor(opened), ...commandInstructions])],
+      },
+      ...commandPolicy?.options,
     }),
   });
 
-  let stopChild = async (ask: () => void) => ask();
+  let stopChild: ReturnType<typeof makeStop> | undefined;
   let kill = () => {};
   const warm = await startup({
     options: {
       spawnClaudeCodeProcess: ({ command, args, cwd, env, signal }) => {
         const spawned = spawn(command, args, {
           cwd,
-          env: { ...env, ...NO_BACKGROUND_TASKS },
+          env: { ...env, ...NO_BACKGROUND_TASKS, ...SUBAGENT_LIMITS },
           signal,
           stdio: ["pipe", "pipe", "ignore"],
         });
         stopChild = makeStop(spawned);
         kill = () => void spawned.kill("SIGKILL");
-        spawned.once("close", () => void sandbox?.remove());
+        spawned.once("close", () => void commandPolicy?.close());
         return spawned;
       },
       pathToClaudeCodeExecutable: executable,
       ...permissions,
-      systemPrompt: systemPromptFor(initial, sandbox !== undefined),
+      systemPrompt: systemPromptFor(initial, [
+        ...commandInstructions,
+        ...(Option.isSome(initial) ? [SUBAGENT_INSTRUCTIONS] : []),
+      ]),
       settingSources: [],
       strictMcpConfig: true,
       settings: {
@@ -188,16 +215,64 @@ export const openSession = async (
       thinking: { type: "adaptive", display: "summarized" },
       ...(resume === undefined ? {} : { resume }),
     },
+  }).catch(async (error: unknown) => {
+    if (!stopChild) await commandPolicy?.close();
+    throw error;
   });
   const query = warm.query(input.messages);
   const interrupt: (options: { readonly cancelQueued: true }) => ReturnType<Query["interrupt"]> =
     query.interrupt.bind(query);
-  const tools = makeToolServer();
   let id = resume;
   let model: string | undefined;
   let effort: EffortLevel | null | undefined;
   let steerable = false;
-  const unread = new Map<UUID, string>();
+  let held: Array<AgentMessage> | undefined;
+  const unread = new Map<UUID, AgentMessage>();
+
+  const next = async () => {
+    const { value, done } = await query.next();
+    if (done) throw new Error(STOPPED);
+    if (value.type === "system" && value.subtype === "init") id = value.session_id;
+    return value;
+  };
+
+  const sendSteer = (message: AgentMessage) => {
+    const uuid = randomUUID();
+    unread.set(uuid, message);
+    input.push(toMessageContent(message.content), { uuid, priority: "next" });
+  };
+
+  async function* compact(overflow: SDKResultMessage): AsyncGenerator<SDKMessage> {
+    input.push(COMPACT_COMMAND);
+    let compacted = false;
+    let problem: string | undefined;
+    for (;;) {
+      const message = await next();
+      if (message.type === "system") {
+        if (message.subtype === "compact_boundary") compacted = true;
+        if (message.subtype === "status") problem = message.compact_error ?? problem;
+        yield message;
+      }
+      if (message.type !== "result") continue;
+      if (compacted) return;
+      throw new AgentTurnFailed({
+        message: [failureOf(overflow), problem ?? failureOf(message)].join(CAUSE_SEPARATOR),
+        contextFull: true,
+      });
+    }
+  }
+
+  async function* recover(
+    overflow: SDKResultMessage,
+    request: ReadonlyArray<AgentContent>,
+  ): AsyncGenerator<SDKMessage> {
+    Effect.runFork(Effect.logWarning("Claude Code's context overflowed", overflow.terminal_reason));
+    held = [];
+    yield* compact(overflow);
+    input.push(toMessageContent(continuationOf(request)));
+    held.forEach(sendSteer);
+    held = undefined;
+  }
 
   const close = () => {
     input.end();
@@ -206,12 +281,14 @@ export const openSession = async (
 
   return {
     setup: setupKey(initial),
+    takeEdits: pendingEdits.take,
     models: () => query.supportedModels(),
     usage: () => query.usage_EXPERIMENTAL_MAY_CHANGE_DO_NOT_RELY_ON_THIS_API_YET({ skipBehaviors: true }),
     get id() {
       return id;
     },
     async *turn(
+      turnId: string,
       prompt: ReadonlyArray<AgentContent>,
       choice: ModelChoice,
       toolkit: AgentToolkit,
@@ -219,6 +296,7 @@ export const openSession = async (
     ): AsyncGenerator<SessionMessage> {
       workspace = current;
       directories.clear();
+      pendingEdits.clear();
       if (choice.model !== model) {
         await query.setModel(choice.model);
         model = choice.model;
@@ -229,31 +307,37 @@ export const openSession = async (
         effort = level;
       }
       await tools.use(query, toolkit);
-      input.push(toMessageContent(prompt));
+      const request = [...prompt];
+      let overflow: SDKResultMessage | undefined;
+      let recovered = false;
+      input.push(toMessageContent(prompt), { uuid: turnId as UUID });
       steerable = true;
       for (;;) {
-        const { value, done } = await query.next();
-        if (done) throw new Error(STOPPED);
-        if (value.type === "system" && value.subtype === "init") id = value.session_id;
+        const value = await next();
         const uuid = value.type === "user" ? value.uuid : undefined;
         const received = uuid && unread.get(uuid);
         if (received) {
           unread.delete(uuid);
-          yield { type: "steer_received", id: received };
+          request.push(...received.content);
+          yield { type: "steer_received", id: received.id };
+        } else if (value.type === "result" && !recovered && hasOverflowed(value)) {
+          overflow = value;
         } else {
           yield value;
         }
-        if (value.type === "result" && unread.size === 0) {
+        if (value.type !== "result" || unread.size > 0) continue;
+        if (!overflow || recovered) {
           steerable = false;
           return;
         }
+        recovered = true;
+        yield* recover(overflow, request);
       }
     },
-    steer: ({ id: messageId, content }: AgentMessage) => {
+    steer: (message: AgentMessage) => {
       if (!steerable) return;
-      const uuid = randomUUID();
-      unread.set(uuid, messageId);
-      input.push(toMessageContent(content), { uuid, priority: "next" });
+      if (held) held.push(message);
+      else sendSteer(message);
     },
     stop: async () => {
       steerable = false;
@@ -262,10 +346,13 @@ export const openSession = async (
         setTimeout(INTERRUPT_TIMEOUT_MS, undefined),
       ]).catch(() => undefined);
       const cancelled = unread.size === 0 || receipt?.still_queued.length === 0;
-      await stopChild(() => {
+      const ask = () => {
         close();
         if (!cancelled) kill();
-      });
+      };
+      if (stopChild) return stopChild(ask);
+      ask();
+      return true;
     },
     close,
   };

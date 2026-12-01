@@ -10,7 +10,7 @@ import {
 } from "#renderer/features/navigation/directory-search.ts";
 import { defineRecents } from "#renderer/lib/recents.ts";
 import { anyString, defineStoredFamily, json } from "#renderer/lib/storage.ts";
-import { projectStartPlace } from "./start-place.ts";
+import { lastStartPlace } from "./start-place.ts";
 
 const locations = defineStoredFamily((projectId) => `project-location.${projectId}`, anyString, "");
 const directories = defineStoredFamily(
@@ -52,7 +52,7 @@ export const forgetPlace = (projectId: string) => {
 
 export const forgetProject = (projectId: string) => {
   recentProjects.forget(projectId);
-  projectStartPlace(projectId).set("default");
+  lastStartPlace(projectId).set("project");
   forgetPlace(projectId);
 };
 

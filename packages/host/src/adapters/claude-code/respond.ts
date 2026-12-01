@@ -1,4 +1,5 @@
 import type { SDKMessage } from "@anthropic-ai/claude-agent-sdk";
+import { SubagentId } from "@starlight/contracts";
 import {
   type AgentTurnEvent,
   AgentTurnFailed,
@@ -7,10 +8,13 @@ import {
 } from "@starlight/core";
 import { Deferred, Effect, Exit, Option, Stream } from "effect";
 import type { Pool } from "./pool.ts";
-import { failureOf } from "./result.ts";
-import type { SessionMessage } from "./session.ts";
-import { actionOf, editsOf, TOOL_SEARCH, webLookupOf } from "./actions.ts";
+import { turnFailureOf } from "./result.ts";
+import type { Session, SessionMessage } from "./session.ts";
+import { actionOf, STEPLESS_TOOLS, webLookupOf } from "./actions.ts";
+import { startedBy } from "./subagents.ts";
 import { toolNameOf } from "./tools.ts";
+
+const SUBAGENT_TASK = "local_agent";
 
 interface ToolUse {
   readonly id: string;
@@ -20,18 +24,54 @@ interface ToolUse {
 
 const startedEventOf = (
   { id, name, input }: ToolUse,
+  subagentId: string | undefined,
   workspace: Option.Option<AgentWorkspace>,
 ): AgentTurnEvent => {
+  const step = { id, ...startedBy(subagentId) };
   const lookup = webLookupOf(name, input);
-  if (Option.isSome(lookup)) return { _tag: "WebLookupStarted", id, lookup: lookup.value };
+  if (Option.isSome(lookup)) return { _tag: "WebLookupStarted", ...step, lookup: lookup.value };
   const action = Option.flatMap(workspace, ({ directory }) => actionOf(name, input, directory));
-  if (Option.isSome(action)) return { _tag: "ActionStarted", id, action: action.value };
-  return { _tag: "ToolStarted", id, name: toolNameOf(name), input };
+  if (Option.isSome(action)) return { _tag: "ActionStarted", ...step, action: action.value };
+  return { _tag: "ToolStarted", ...step, name: toolNameOf(name), input };
 };
 
-const toStreamedEvent = (
-  event: Extract<SDKMessage, { readonly type: "stream_event" }>["event"],
+const toSystemEvent = (
+  message: Extract<SDKMessage, { readonly type: "system" }>,
 ): AgentTurnEvent | undefined => {
+  switch (message.subtype) {
+    case "init":
+      return { _tag: "SessionOpened", session: message.session_id };
+    case "task_started":
+      if (message.task_type !== SUBAGENT_TASK || message.skip_transcript) return undefined;
+      return {
+        _tag: "SubagentStarted",
+        id: SubagentId.make(message.task_id),
+        title: message.description,
+        ...(message.subagent_type === undefined ? {} : { type: message.subagent_type }),
+        ...startedBy(message.parent_task_id),
+      };
+    case "task_notification": {
+      if (message.skip_transcript) return undefined;
+      const finished = { _tag: "SubagentFinished", id: SubagentId.make(message.task_id) } as const;
+      return message.status === "completed"
+        ? { ...finished, status: "done", report: message.summary.trim() }
+        : { ...finished, status: message.status };
+    }
+    case "compact_boundary":
+      return { _tag: "Compaction", status: "done" };
+    case "status":
+      if (message.status === "compacting") return { _tag: "Compaction", status: "running" };
+      return message.compact_result === "failed" ? { _tag: "Compaction", status: "failed" } : undefined;
+    default:
+      return undefined;
+  }
+};
+
+const toStreamedEvent = ({
+  event,
+  parent_tool_use_id: parentToolUseId,
+}: Extract<SDKMessage, { readonly type: "stream_event" }>): AgentTurnEvent | undefined => {
+  if (parentToolUseId !== null) return undefined;
   if (event.type === "content_block_start" && event.content_block.type === "thinking") {
     return { _tag: "ThinkingStarted" };
   }
@@ -44,21 +84,21 @@ const toStreamedEvent = (
 const toEvents = (
   message: SessionMessage,
   workspace: Option.Option<AgentWorkspace>,
+  takeEdits: Session["takeEdits"],
 ): Stream.Stream<AgentTurnEvent, AgentTurnFailed> => {
   if (message.type === "steer_received") {
     return Stream.succeed({ _tag: "MessageReceived", id: message.id });
   }
-  if (message.type === "system" && message.subtype === "init") {
-    return Stream.succeed({ _tag: "SessionOpened", session: message.session_id });
-  }
-  if (message.type === "stream_event") {
-    const event = toStreamedEvent(message.event);
+  if (message.type === "system" || message.type === "stream_event") {
+    const event = message.type === "system" ? toSystemEvent(message) : toStreamedEvent(message);
     return event ? Stream.succeed(event) : Stream.empty;
   }
   if (message.type === "assistant") {
     return Stream.fromIterable(
       message.message.content.flatMap((block) =>
-        block.type === "tool_use" && block.name !== TOOL_SEARCH ? [startedEventOf(block, workspace)] : [],
+        block.type === "tool_use" && !STEPLESS_TOOLS.includes(block.name)
+          ? [startedEventOf(block, message.agent_id, workspace)]
+          : [],
       ),
     );
   }
@@ -69,19 +109,19 @@ const toEvents = (
         ? []
         : content.flatMap((block): Array<AgentTurnEvent> => {
             if (block.type !== "tool_result") return [];
-            const failed = block.is_error === true;
-            const edits = failed ? [] : editsOf(message.tool_use_result);
-            return [{ _tag: "ToolFinished", id: block.tool_use_id, failed, edits }];
+            const { tool_use_id: id, is_error: failed = false } = block;
+            return [{ _tag: "ToolFinished", id, failed, edits: takeEdits(id) }];
           }),
     );
   }
   if (message.type !== "result" || (message.subtype === "success" && !message.is_error)) return Stream.empty;
-  return Stream.fail(new AgentTurnFailed({ message: failureOf(message) }));
+  return Stream.fail(turnFailureOf(message));
 };
 
 export const respond =
   (pool: Pool) =>
   ({
+    turnId,
     prompt,
     session,
     model,
@@ -101,11 +141,11 @@ export const respond =
           Effect.forkScoped,
         );
         return Stream.fromAsyncIterable(
-          claude.turn(prompt, model, toolkit, workspace),
+          claude.turn(turnId, prompt, model, toolkit, workspace),
           AgentTurnFailed.from,
         ).pipe(
           Stream.tap(() => Deferred.succeed(replying, undefined)),
-          Stream.flatMap((message) => toEvents(message, workspace)),
+          Stream.flatMap((message) => toEvents(message, workspace, claude.takeEdits)),
           Stream.onExit((exit) =>
             Effect.sync(() => (Exit.isSuccess(exit) ? pool.park(claude) : pool.stop(claude))),
           ),

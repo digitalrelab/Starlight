@@ -70,11 +70,23 @@ export const linkTargetOf = (url: string): LinkTarget | undefined => {
   return path === undefined ? undefined : { _tag: "Path", path };
 };
 
+export type EntryTarget = Exclude<LinkTarget, { readonly _tag: "Chat" }>;
+
+export const entryTargetOf = (url: string): EntryTarget | undefined => {
+  const target = linkTargetOf(url);
+  return target?._tag === "Chat" ? undefined : target;
+};
+
 export const imageLabel = (index: number) => `Image ${index + 1}`;
 
 export const imageReferenceUrl = (key: string) => `${IMAGE_URL}${key}`;
 
 export const imageReference = (label: string, key: string) => `[${label}](${imageReferenceUrl(key)})`;
+
+export const sentImageReference = (index: number) => imageReference(imageLabel(index), String(index + 1));
+
+export const imageAt = <Image>(images: ReadonlyArray<Image>, position: string | undefined) =>
+  images[Number(position) - 1];
 
 export const imageReferenceKeyOf = (url: string) =>
   url.startsWith(IMAGE_URL) ? url.slice(IMAGE_URL.length) : undefined;
@@ -87,3 +99,5 @@ export const replaceImageReferences = (
     const replacement = replace(key, label);
     return replacement === null ? "" : replacement + space;
   });
+
+export const labelImageReferences = (text: string) => replaceImageReferences(text, (_, label) => label);

@@ -25,6 +25,7 @@ import {
   type EntryIdentity,
   entryKey,
   type EntryRef,
+  type EntryTarget,
   type FileId,
   type FilterCursor,
   type FilterQuery,
@@ -41,12 +42,13 @@ import {
   type Reference,
   type SearchQuery,
   type SourceKey,
+  type DepartureState,
   type UpdaterState,
   type ValueQuery,
 } from "@starlight/contracts";
 import type { ImportRequest, StarlightClient } from "./client.ts";
 import { createEditSessions, type EditSessions } from "./edit-sessions.ts";
-import { type EntryTarget, type LinkBase, linkBaseKey } from "./refs.ts";
+import { type LinkBase, linkBaseKey } from "./refs.ts";
 
 export type NameRequest = {
   readonly projectId: string;
@@ -108,11 +110,30 @@ const chatKey = ["chat"] as const;
 
 export const ADDING_FILES = ["addingFiles"] as const;
 
+const latestQuery = <State>(key: string, watch: () => Promise<AsyncIterable<State>>) =>
+  queryOptions({
+    queryKey: [key],
+    queryFn: streamedQuery<State, State | null>({
+      streamFn: watch,
+      reducer: (_, state) => state,
+      initialValue: null,
+    }),
+    staleTime: Infinity,
+  });
+
 const createQueries = (client: StarlightClient) => ({
   projects: () => queryOptions({ queryKey: ["projects"], queryFn: () => client.projects.list() }),
 
   project: (id: string) =>
     queryOptions({ queryKey: ["project", id], queryFn: () => client.projects.get(id) }),
+
+  notesFolder: (projectId: string) =>
+    queryOptions({
+      queryKey: ["notesFolder", projectId],
+      queryFn: () => client.notes.folder(projectId),
+      staleTime: 0,
+      refetchOnWindowFocus: true,
+    }),
 
   entries: (projectId: string, directory: EntryRef | null) =>
     queryOptions({
@@ -378,16 +399,9 @@ const createQueries = (client: StarlightClient) => ({
       refetchOnWindowFocus: true,
     }),
 
-  updater: () =>
-    queryOptions({
-      queryKey: ["updater"],
-      queryFn: streamedQuery<UpdaterState, UpdaterState | null>({
-        streamFn: () => client.updates.watch(),
-        reducer: (_, state) => state,
-        initialValue: null,
-      }),
-      staleTime: Infinity,
-    }),
+  updater: () => latestQuery<UpdaterState>("updater", client.updates.watch),
+
+  departure: () => latestQuery<DepartureState>("departure", client.departure.watch),
 
   updateChanges: (since: string) =>
     queryOptions({
@@ -483,7 +497,12 @@ const createMutations = (
 
   downloadUpdate: () => mutationOptions({ mutationFn: () => client.updates.download() }),
 
-  installUpdate: () => mutationOptions({ mutationFn: () => client.updates.install() }),
+  restartToUpdate: () =>
+    mutationOptions({
+      mutationFn: ({ wait }: { readonly wait: boolean }) => client.updates.restart(wait),
+    }),
+
+  cancelDeparture: () => mutationOptions({ mutationFn: () => client.departure.cancel() }),
 
   startChat: () =>
     mutationOptions({
@@ -544,9 +563,31 @@ const createMutations = (
   removeQueuedMessage: (chatId: string) =>
     mutationOptions({ mutationFn: (messageId: string) => client.chats.removeQueued(chatId, messageId) }),
 
+  editMessage: (chatId: string) =>
+    mutationOptions({
+      mutationFn: ({
+        messageId,
+        prompt,
+        model,
+      }: {
+        readonly messageId: string;
+        readonly prompt: ChatPrompt;
+        readonly model: ModelChoice;
+      }) => client.chats.edit(chatId, messageId, prompt, model),
+    }),
+
+  rewindChat: (chatId: string) =>
+    mutationOptions({ mutationFn: (messageId: string) => client.chats.rewind(chatId, messageId) }),
+
   resumeQueue: () => mutationOptions({ mutationFn: (chatId: string) => client.chats.resumeQueue(chatId) }),
 
   retrySetup: () => mutationOptions({ mutationFn: (chatId: string) => client.chats.retrySetup(chatId) }),
+
+  continueReply: () =>
+    mutationOptions({ mutationFn: (chatId: string) => client.chats.continueReply(chatId) }),
+
+  continueFresh: () =>
+    mutationOptions({ mutationFn: (chatId: string) => client.chats.continueFresh(chatId) }),
 
   clearRenditions: () =>
     mutationOptions({
@@ -634,6 +675,13 @@ const createMutations = (
         client.chats.saveNote(chatId, title, text),
     }),
 
+  exportMessage: (projectId: string, directory: EntryRef) =>
+    mutationOptions({
+      mutationKey: ADDING_FILES,
+      mutationFn: ({ chatId, messageId }: { readonly chatId: string; readonly messageId: string }) =>
+        client.chats.exportMessage(chatId, messageId, projectId, directory),
+    }),
+
   deleteChats: () =>
     mutationOptions({
       mutationFn: ({ chatIds, discard }: ChatDeletion) => client.chats.remove(chatIds, discard),
@@ -686,6 +734,13 @@ const createMutations = (
       onSuccess: (project) => cacheProject(queryClient, queries, project),
     }),
 
+  setNotesFolder: (projectId: string) =>
+    mutationOptions({
+      mutationFn: (folder: EntryRef | null) => client.notes.setFolder(projectId, folder),
+      onMutate: () => queryClient.cancelQueries(queries.notesFolder(projectId)),
+      onSuccess: (folder) => queryClient.setQueryData(queries.notesFolder(projectId).queryKey, folder),
+    }),
+
   deleteProject: () =>
     mutationOptions({
       mutationFn: ({
@@ -705,6 +760,7 @@ const createMutations = (
         queryClient.removeQueries({ queryKey: directoryKey(projectId) });
         queryClient.removeQueries({ queryKey: filtersKey(projectId) });
         queryClient.removeQueries(queries.favorites(projectId));
+        queryClient.removeQueries(queries.notesFolder(projectId));
         return queryClient.invalidateQueries(queries.chats());
       },
     }),
@@ -716,6 +772,7 @@ const createMutations = (
         cacheProject(queryClient, queries, project);
         return Promise.all([
           refreshListings(queryClient, queries, projectId, [null]),
+          queryClient.invalidateQueries(queries.notesFolder(projectId)),
           queryClient.invalidateQueries(queries.repositories(projectId)),
           queryClient.invalidateQueries(queries.worktreeOptions(projectId)),
         ]);
@@ -794,6 +851,7 @@ const createMutations = (
         return Promise.all([
           queryClient.invalidateQueries({ queryKey: directoryKey(projectId) }),
           queryClient.invalidateQueries({ queryKey: filtersKey(projectId) }),
+          queryClient.invalidateQueries(queries.notesFolder(projectId)),
           queryClient.invalidateQueries(queries.repositories(projectId)),
           queryClient.invalidateQueries(queries.worktreeOptions(projectId)),
         ]);

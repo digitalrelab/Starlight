@@ -14,6 +14,19 @@ export const capitalized = (value: string) => value.charAt(0).toUpperCase() + va
 
 export const effortLabel = (effort: string) => EFFORT_LABELS[effort] ?? capitalized(effort);
 
+export const makeEnsureStopped = (name: string, stop: () => Promise<boolean>) => {
+  let stopping: Promise<boolean> | undefined;
+  return async () => {
+    stopping ??= stop().finally(() => {
+      stopping = undefined;
+    });
+    if (await stopping) return;
+    throw new Error(
+      `Starlight couldn't confirm that ${name} stopped, so this chat can't continue yet. Try again in a moment.`,
+    );
+  };
+};
+
 const failIfUnresponsive = (name: string) =>
   Effect.timeoutOrElse({
     duration: COMMAND_TIMEOUT_MS,

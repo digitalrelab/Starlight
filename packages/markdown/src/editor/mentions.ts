@@ -2,6 +2,7 @@ import { syntaxTree } from "@codemirror/language";
 import {
   EditorSelection,
   type EditorState,
+  Prec,
   RangeSetBuilder,
   type SelectionRange,
   type TransactionSpec,
@@ -115,33 +116,35 @@ class Chip<Content> extends WidgetType {
   }
 }
 
-const placedIn = (
-  view: EditorView,
-  recognizes: (url: string) => boolean,
-  groupLinks: GroupLinks | undefined,
-): ReadonlyArray<Placed> => {
-  const { state } = view;
-  const placed: Array<PlacedLink> = [];
-  for (const { from, to } of view.visibleRanges) {
-    syntaxTree(state).iterate({
-      from: groupLinks ? state.doc.lineAt(from).from : from,
-      to: groupLinks ? state.doc.lineAt(to).to : to,
-      enter: ({ name, node }) => {
-        if (name !== "Link") return;
-        if (node.from < (placed.at(-1)?.to ?? 0)) return false;
-        const link = inlineLinkOf(state, node);
-        if (!link) return false;
-        const fitsLine = node.to <= state.doc.lineAt(node.from).to;
-        if (fitsLine && recognizes(link.url)) placed.push({ ...link, from: node.from, to: node.to });
-        return false;
-      },
-    });
-  }
-  return groupLinks ? groupLinks(placed, (from, to) => state.sliceDoc(from, to)) : placed.map(ungrouped);
-};
+const linkPlacer =
+  (recognizes: (url: string) => boolean, groupLinks: GroupLinks | undefined) =>
+  (state: EditorState, ranges: ReadonlyArray<Pick<SelectionRange, "from" | "to">>): ReadonlyArray<Placed> => {
+    const placed: Array<PlacedLink> = [];
+    for (const { from, to } of ranges) {
+      syntaxTree(state).iterate({
+        from: groupLinks ? state.doc.lineAt(from).from : from,
+        to: groupLinks ? state.doc.lineAt(to).to : to,
+        enter: ({ name, node }) => {
+          if (name !== "Link") return;
+          if (node.from < (placed.at(-1)?.to ?? 0)) return false;
+          const link = node.getChild("Image") ? undefined : inlineLinkOf(state, node);
+          if (!link) return false;
+          const fitsLine = node.to <= state.doc.lineAt(node.from).to;
+          if (fitsLine && recognizes(link.url)) placed.push({ ...link, from: node.from, to: node.to });
+          return false;
+        },
+      });
+    }
+    return groupLinks ? groupLinks(placed, (from, to) => state.sliceDoc(from, to)) : placed.map(ungrouped);
+  };
 
 const covered = (selection: EditorSelection, { from, to }: Placed) =>
   selection.ranges.some((range) => range.from <= from && range.to >= to);
+
+const isEditing = (selection: EditorSelection, placed: Placed) => {
+  const isInside = (pos: number) => placed.from < pos && pos < placed.to;
+  return placed.links.length === 1 && selection.ranges.some(({ from, to }) => isInside(from) || isInside(to));
+};
 
 const decorationsOf = (
   selection: EditorSelection,
@@ -150,6 +153,7 @@ const decorationsOf = (
 ) => {
   const builder = new RangeSetBuilder<Decoration>();
   for (const each of placed) {
+    if (isEditing(selection, each)) continue;
     const widget = chipOf(each, covered(selection, each));
     builder.add(each.from, each.to, Decoration.replace({ widget }));
   }
@@ -169,6 +173,7 @@ export const mentionChips = (
   recognizes: (url: string) => boolean,
   { groupLinks, card }: MentionChipsOptions = {},
 ) => {
+  const placedIn = linkPlacer(recognizes, groupLinks);
   const hosts = createLinkHosts<HostedLink>();
   const groups = createHosts<MentionGroup>();
 
@@ -206,12 +211,18 @@ export const mentionChips = (
     return link ? new Chip(single, link, selected) : new Chip(group, placed.links, selected);
   };
 
+  const showCard = (view: EditorView, link: PlacedLink | undefined) => {
+    if (!card || !link) return false;
+    card.show(view, link, findSelectedChip);
+    return true;
+  };
+
   class Chips {
     placed: ReadonlyArray<Placed>;
     decorations: DecorationSet;
 
     constructor(readonly view: EditorView) {
-      this.placed = placedIn(view, recognizes, groupLinks);
+      this.placed = placedIn(view.state, view.visibleRanges);
       this.decorations = decorationsOf(view.state.selection, this.placed, chipOf);
       view.contentDOM.addEventListener("mousedown", this.press, true);
       view.contentDOM.addEventListener("click", this.click, true);
@@ -222,7 +233,7 @@ export const mentionChips = (
         update.docChanged ||
         update.viewportChanged ||
         syntaxTree(update.state) !== syntaxTree(update.startState);
-      if (scan) this.placed = placedIn(update.view, recognizes, groupLinks);
+      if (scan) this.placed = placedIn(update.state, update.view.visibleRanges);
       if (scan || update.selectionSet)
         this.decorations = decorationsOf(update.state.selection, this.placed, chipOf);
     }
@@ -252,8 +263,7 @@ export const mentionChips = (
       const placed = this.pressed(event);
       if (!placed) return;
       event.preventDefault();
-      const link = soleLink(placed);
-      if (link) card?.show(this.view, link, findSelectedChip);
+      showCard(this.view, soleLink(placed));
     };
   }
 
@@ -263,8 +273,10 @@ export const mentionChips = (
       EditorView.atomicRanges.of((view) => view.plugin(self)?.decorations ?? Decoration.none),
   });
 
-  const chipSpanning = (view: EditorView, { from, to }: SelectionRange) =>
-    view.plugin(plugin)?.placed.find((each) => each.from === from && each.to === to);
+  const chipSpanning = (state: EditorState, { from, to }: SelectionRange) =>
+    to <= state.doc.lineAt(from).to
+      ? placedIn(state, [{ from, to }]).find((each) => each.from === from && each.to === to)
+      : undefined;
 
   const selectCrossed =
     (forwardIn: Direction): Command =>
@@ -273,25 +285,32 @@ export const mentionChips = (
       if (!main.empty) return false;
       const forward = view.textDirectionAt(main.head) === forwardIn;
       const crossed = EditorSelection.range(main.head, view.moveByChar(main, forward).head);
-      if (!chipSpanning(view, crossed)) return false;
+      if (!chipSpanning(view.state, crossed)) return false;
       view.dispatch({ selection: crossed, scrollIntoView: true, userEvent: "select" });
       return true;
     };
 
+  const selectedLink = ({ state }: EditorView) => {
+    const placed = chipSpanning(state, state.selection.main);
+    return placed && soleLink(placed);
+  };
+
+  const ignoreHeldEnter = EditorView.domEventHandlers({
+    keydown: ({ key, repeat }, view) => key === "Enter" && repeat && selectedLink(view) !== undefined,
+  });
+
   const extension = [
     plugin,
     hosts.extension,
-    card?.extension ?? [],
+    card ? [card.extension, Prec.highest(ignoreHeldEnter)] : [],
+    Prec.high(keymap.of([{ key: "Enter", run: (view) => showCard(view, selectedLink(view)) }])),
     keymap.of([
       { key: "ArrowLeft", run: selectCrossed(Direction.RTL) },
       { key: "ArrowRight", run: selectCrossed(Direction.LTR) },
       { mac: "Ctrl-b", run: selectCrossed(Direction.RTL) },
       { mac: "Ctrl-f", run: selectCrossed(Direction.LTR) },
     ]),
-    selectedLinks.of((view) => {
-      const placed = chipSpanning(view, view.state.selection.main);
-      return placed && soleLink(placed);
-    }),
+    selectedLinks.of(selectedLink),
   ];
 
   return { extension, hosts: hosts.store, groups: groups.store };

@@ -12,10 +12,14 @@ import type {
   ChatNaming,
   ChatSummary,
   SettledChatStatus,
+  StartedStep,
   StepTitle,
+  SubagentId,
+  SubagentOutcome,
   Chat,
   ChatId,
   ChatImageType,
+  CompactionPart,
   CreatableKind,
   Dimensions,
   EntryId,
@@ -58,6 +62,7 @@ import type {
   ChangeType,
   Project,
   ProjectIcon,
+  ProcessEnded,
   ProcessKind,
   ProjectId,
   Reference,
@@ -152,6 +157,9 @@ export interface SourceDriver {
   readonly parent: (id: EntryId) => EntryId;
   readonly resolve: (directory: EntryId, path: string) => EntryId;
   readonly relative: (directory: EntryId, id: EntryId) => string;
+  readonly isFullPath: (path: string) => boolean;
+  readonly nameOf: (id: EntryId) => string;
+  readonly passesThrough: (id: EntryId, names: ReadonlyArray<string>) => boolean;
   readonly trailNames: (root: EntryId, id: EntryId) => ReadonlyArray<string>;
   readonly trail: (root: EntryId, id: EntryId) => ReadonlyArray<SourceCrumb>;
   readonly stat: (id: EntryId) => Effect.Effect<SourceEntry, SourceError>;
@@ -216,8 +224,7 @@ export interface FoundChanges {
   readonly changes: ReadonlyArray<FoundChange>;
 }
 
-export interface FoundComparison extends Omit<ReadyComparison, "_tag" | "base" | "files"> {
-  readonly base: string;
+export interface FoundComparison extends Omit<ReadyComparison, "_tag" | "files"> {
   readonly files: ReadonlyArray<Omit<ComparedFile, "ref">>;
 }
 
@@ -260,9 +267,26 @@ export interface ProjectCopy extends Worktree {
   readonly projectId: ProjectId;
 }
 
-export interface FoundPullRequest extends Omit<PullRequest, "notice"> {
-  readonly notices: Readonly<Record<PullRequestNotice, boolean>>;
+export interface CopyPullRequest extends Pick<PullRequest, "number" | "branch" | "state"> {
+  readonly target: string;
+  readonly mergeBase: string | null;
   readonly commits: ReadonlyArray<string>;
+}
+
+export class CopyPullRequestStore extends Context.Service<
+  CopyPullRequestStore,
+  {
+    readonly list: (copy: ProjectId) => Effect.Effect<ReadonlyArray<CopyPullRequest>>;
+    readonly save: (copy: ProjectId, pullRequests: ReadonlyArray<CopyPullRequest>) => Effect.Effect<boolean>;
+  }
+>()("@starlight/core/CopyPullRequestStore") {}
+
+export interface CopyHistory extends Pick<Worktree, "base" | "start"> {
+  readonly pullRequests: ReadonlyArray<CopyPullRequest>;
+}
+
+export interface FoundPullRequest extends Omit<PullRequest, "notice">, CopyPullRequest {
+  readonly notices: Readonly<Record<PullRequestNotice, boolean>>;
 }
 
 export class PullRequestHost extends Context.Service<
@@ -307,7 +331,7 @@ export interface RepositoryDriver {
     repository: LocatedRepository,
     allowed: ReadonlyArray<GitSetting>,
     scope: EntryId,
-    bases: ReadonlyArray<string>,
+    history: CopyHistory | null,
     limit: number,
   ) => Effect.Effect<FoundComparison, GitError>;
   readonly compareFile: (
@@ -539,12 +563,12 @@ export type StoredFavorite =
   | ({ readonly _tag: "Entry"; readonly ref: EntryRef } & SourceIdentity)
   | { readonly _tag: "Chat"; readonly id: ChatId };
 
-export interface FavoriteEntry {
+export interface ProjectEntry {
   readonly projectId: ProjectId;
   readonly ref: EntryRef;
 }
 
-export interface FavoriteRelocation extends FavoriteEntry {
+export interface ProjectEntryMove extends ProjectEntry {
   readonly to: EntryRef;
 }
 
@@ -552,14 +576,24 @@ export class FavoriteStore extends Context.Service<
   FavoriteStore,
   {
     readonly list: (projectId: ProjectId) => Effect.Effect<ReadonlyArray<StoredFavorite>>;
-    readonly entries: Effect.Effect<ReadonlyArray<FavoriteEntry & SourceIdentity>>;
+    readonly entries: Effect.Effect<ReadonlyArray<ProjectEntry & SourceIdentity>>;
     readonly add: (projectId: ProjectId, favorite: StoredFavorite) => Effect.Effect<void>;
     readonly remove: (projectId: ProjectId, target: Reference) => Effect.Effect<void>;
     readonly identify: (ref: EntryRef, identity: SourceIdentity) => Effect.Effect<void>;
-    readonly relocate: (relocations: ReadonlyArray<FavoriteRelocation>) => Effect.Effect<void>;
-    readonly forget: (entries: ReadonlyArray<FavoriteEntry>) => Effect.Effect<void>;
+    readonly relocate: (relocations: ReadonlyArray<ProjectEntryMove>) => Effect.Effect<void>;
+    readonly forget: (entries: ReadonlyArray<ProjectEntry>) => Effect.Effect<void>;
   }
 >()("@starlight/core/FavoriteStore") {}
+
+export class NotesFolderStore extends Context.Service<
+  NotesFolderStore,
+  {
+    readonly find: (projectId: ProjectId) => Effect.Effect<Option.Option<EntryRef>>;
+    readonly list: Effect.Effect<ReadonlyArray<ProjectEntry>>;
+    readonly save: (projectId: ProjectId, folder: EntryRef) => Effect.Effect<void>;
+    readonly remove: (projectId: ProjectId) => Effect.Effect<void>;
+  }
+>()("@starlight/core/NotesFolderStore") {}
 
 export interface AuditRecord {
   readonly actor: Actor;
@@ -652,7 +686,7 @@ export type AgentStep =
 
 export interface AgentToolkit {
   readonly tools: ReadonlyArray<AgentTool>;
-  readonly call: (name: string, input: unknown, stepId: string | null) => Effect.Effect<AgentToolResult>;
+  readonly call: (name: string, input: unknown, step: StartedStep | null) => Effect.Effect<AgentToolResult>;
   readonly step: (name: string, input: unknown) => Effect.Effect<AgentStep | null>;
 }
 
@@ -662,7 +696,7 @@ export interface AgentWorkspace {
   readonly gitDirectories: ReadonlyArray<string>;
   readonly separate: boolean;
   readonly unrestricted: boolean;
-  readonly approve: (action: AgentAction, stepId: string) => Effect.Effect<boolean>;
+  readonly approve: (action: AgentAction, step: StartedStep) => Effect.Effect<boolean>;
   readonly approveSandboxed: (command: AgentCommand) => Effect.Effect<boolean>;
 }
 
@@ -672,6 +706,7 @@ export interface AgentMessage {
 }
 
 export interface AgentTurnInput {
+  readonly turnId: string;
   readonly prompt: ReadonlyArray<AgentContent>;
   readonly session: Option.Option<string>;
   readonly model: ModelChoice;
@@ -693,8 +728,8 @@ export type AgentTurnEvent =
   | { readonly _tag: "TextAppended"; readonly text: string }
   | { readonly _tag: "ThinkingStarted" }
   | { readonly _tag: "ThinkingAppended"; readonly text: string }
-  | { readonly _tag: "ToolStarted"; readonly id: string; readonly name: string; readonly input: unknown }
-  | { readonly _tag: "ActionStarted"; readonly id: string; readonly action: AgentAction }
+  | (StartedStep & { readonly _tag: "ToolStarted"; readonly name: string; readonly input: unknown })
+  | (StartedStep & { readonly _tag: "ActionStarted"; readonly action: AgentAction })
   | {
       readonly _tag: "ToolFinished";
       readonly id: string;
@@ -702,17 +737,50 @@ export type AgentTurnEvent =
       readonly edits: ReadonlyArray<FileEdit>;
     }
   | { readonly _tag: "MessageReceived"; readonly id: string }
-  | { readonly _tag: "WebLookupStarted"; readonly id: string; readonly lookup: WebLookup }
+  | (StartedStep & { readonly _tag: "WebLookupStarted"; readonly lookup: WebLookup })
   | { readonly _tag: "WebLookupFinished"; readonly id: string; readonly lookup: WebLookup }
+  | (StartedStep & {
+      readonly _tag: "SubagentStarted";
+      readonly id: SubagentId;
+      readonly title: string;
+      readonly type?: string;
+    })
+  | {
+      readonly _tag: "SubagentFinished";
+      readonly id: SubagentId;
+      readonly status: SubagentOutcome;
+      readonly report?: string;
+    }
   | { readonly _tag: "ImageStarted"; readonly id: string }
   | { readonly _tag: "ImageGenerated"; readonly id: string; readonly content: Uint8Array }
   | { readonly _tag: "ImageFailed"; readonly id: string; readonly message: string }
+  | CompactionPart
   | { readonly _tag: "SessionOpened"; readonly session: string };
 
-export class AgentTurnFailed extends Data.TaggedError("AgentTurnFailed")<{ readonly message: string }> {
+export class AgentTurnFailed extends Data.TaggedError("AgentTurnFailed")<{
+  readonly message: string;
+  readonly contextFull?: boolean;
+}> {
   static from = (cause: unknown) =>
-    new AgentTurnFailed({ message: cause instanceof Error ? cause.message : String(cause) });
+    cause instanceof AgentTurnFailed
+      ? cause
+      : new AgentTurnFailed({ message: cause instanceof Error ? cause.message : String(cause) });
 }
+
+export interface AgentTurnIds {
+  readonly kept: ReadonlyArray<string>;
+  readonly removed: ReadonlyArray<string>;
+}
+
+export interface CutSession {
+  readonly session: Option.Option<string>;
+  readonly renamedTurns: ReadonlyMap<string, string>;
+}
+
+export class AgentCutFailed extends Data.TaggedError("AgentCutFailed")<{
+  readonly message: string;
+  readonly outcome: "Intact" | "NotReached" | "Unknown";
+}> {}
 
 export interface AgentGeneration {
   readonly model: ModelId;
@@ -733,8 +801,9 @@ export interface AgentProviderDriver {
   readonly hasUpdate: Effect.Effect<boolean>;
   readonly update: Effect.Effect<void, Error>;
   readonly cancelSetup: Effect.Effect<void>;
-  readonly release: (session: string) => Effect.Effect<void>;
+  readonly release: (session: string) => Effect.Effect<void, Error>;
   readonly forget: (session: string) => Effect.Effect<void, Error>;
+  readonly cut: (session: string, turns: AgentTurnIds) => Effect.Effect<CutSession, AgentCutFailed>;
   readonly canLimitReplies: boolean;
   readonly generate: (generation: AgentGeneration) => Effect.Effect<unknown, Error>;
   readonly respond: (input: AgentTurnInput) => Stream.Stream<AgentTurnEvent, AgentTurnFailed>;
@@ -758,7 +827,19 @@ export type ReadyChat = Chat & { readonly workingProjectId: ProjectId };
 export interface StoredChat {
   readonly chat: Chat;
   readonly pendingBase: string | null;
+  readonly pendingRewind: PendingRewind | null;
   readonly session: Option.Option<string>;
+}
+
+export interface StoredTurn {
+  readonly id: string;
+  readonly messageId: string | null;
+}
+
+export interface Rewind extends CutSession, PendingRewind {
+  readonly removedIds: ReadonlyArray<string>;
+  readonly since: number;
+  readonly keptUpdates: ChatMessage | null;
 }
 
 export interface UnfinishedReply {
@@ -771,6 +852,11 @@ export type NewMessage = Pick<ChatMessage, "id" | "parts">;
 export interface StoredQueuedMessage extends NewMessage {
   readonly model: ModelChoice;
   readonly actor: Actor;
+}
+
+export interface PendingRewind {
+  readonly messageId: string;
+  readonly replacement: StoredQueuedMessage | null;
 }
 
 export class ChatStore extends Context.Service<
@@ -793,6 +879,11 @@ export class ChatStore extends Context.Service<
       status: SettledChatStatus | null,
     ) => Effect.Effect<void>;
     readonly removeMessage: (messageId: string) => Effect.Effect<void>;
+    readonly startTurn: (id: ChatId, turnId: string, prompt: ChatMessage | null) => Effect.Effect<void>;
+    readonly turns: (id: ChatId) => Effect.Effect<ReadonlyArray<StoredTurn>>;
+    readonly setPendingRewind: (id: ChatId, rewind: PendingRewind | null) => Effect.Effect<void>;
+    readonly pendingRewinds: Effect.Effect<ReadonlyArray<ChatId>>;
+    readonly rewind: (id: ChatId, rewind: Rewind) => Effect.Effect<void>;
     readonly queue: (id: ChatId) => Effect.Effect<ReadonlyArray<StoredQueuedMessage>>;
     readonly addQueued: (id: ChatId, message: StoredQueuedMessage) => Effect.Effect<void>;
     readonly removeQueued: (id: ChatId, messageId: string) => Effect.Effect<boolean>;
@@ -884,6 +975,11 @@ export interface ShellCommand extends CommandLimits {
   readonly env: Readonly<Record<string, Redacted.Redacted>>;
 }
 
+export class CommandShell extends Context.Service<
+  CommandShell,
+  { readonly name: string; readonly readVariable: (name: string) => string }
+>()("@starlight/core/CommandShell") {}
+
 export interface CommandOutput {
   readonly text: string;
   readonly startCut: boolean;
@@ -903,10 +999,14 @@ export class CommandRunner extends Context.Service<
 
 export type ProcessCommand = Omit<ShellCommand, "timeout">;
 
+export type ProcessEnd =
+  | { readonly _tag: "Exited"; readonly failure: string | null }
+  | { readonly _tag: "StopFailed"; readonly message: string };
+
 export interface RunningProcess {
   readonly pid: number;
   readonly output: () => CommandOutput;
-  readonly ended: Effect.Effect<string | null>;
+  readonly ended: Effect.Effect<ProcessEnd>;
   readonly stop: () => void;
 }
 
@@ -920,6 +1020,7 @@ export interface StoredProcess {
   readonly chatId: ChatId;
   readonly kind: ProcessKind;
   readonly name: string;
+  readonly startedAt: number;
 }
 
 export class ProcessStore extends Context.Service<
@@ -930,6 +1031,21 @@ export class ProcessStore extends Context.Service<
     readonly takeAll: Effect.Effect<ReadonlyArray<StoredProcess>>;
   }
 >()("@starlight/core/ProcessStore") {}
+
+export interface HeldReply {
+  readonly chatId: ChatId;
+  readonly causes: ReadonlyArray<ProcessEnded>;
+}
+
+export interface HeldWork {
+  readonly savedAt: number;
+  readonly queues: ReadonlyArray<ChatId>;
+  readonly replies: ReadonlyArray<HeldReply>;
+}
+
+export class HeldWorkStore extends Context.Service<HeldWorkStore, SettingStore<HeldWork | null>>()(
+  "@starlight/core/HeldWorkStore",
+) {}
 
 export class LocalServers extends Context.Service<
   LocalServers,

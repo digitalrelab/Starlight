@@ -1,35 +1,43 @@
-import { ArrowUp02Icon } from "@hugeicons-pro/core-stroke-rounded";
-import { type ChatPrompt, imageReferenceKeyOf } from "@starlight/client";
+import { ArrowUp02Icon, Cancel01Icon } from "@hugeicons-pro/core-stroke-rounded";
+import { type ChatPrompt, imageReferenceKeyOf, projectBase } from "@starlight/client";
+import { type Placement, replaceSelected } from "@starlight/editor";
+import { appendInline } from "@starlight/editor/inline";
 import { type EditorHandle, insertQuote, MarkdownEditor } from "@starlight/markdown/editor";
 import { useStore } from "@starlight/store";
 import { cn, IconButton, ScrollArea } from "@starlight/ui";
-import {
-  type ReactNode,
-  type Ref,
-  useEffect,
-  useImperativeHandle,
-  useRef,
-  useState,
-  useTransition,
-} from "react";
+import { type ReactNode, type Ref, useEffect, useImperativeHandle, useRef, useState } from "react";
+import { copiedMessageIn } from "#renderer/features/messages/copied-message.ts";
 import { useFollowLink } from "#renderer/features/references/use-follow-link.ts";
 import { useMentions } from "#renderer/features/references/use-mentions.tsx";
 import { borderedDropTargetStyle } from "#renderer/lib/drop-target.ts";
 import { useFileDrop } from "#renderer/lib/file-drop.tsx";
-import { changeDraftLater, type ChatDraft, returnToDraft } from "./chat-drafts.ts";
+import { changeDraftLater, type ChatDraft, joinBlocks, returnToDraft } from "./chat-drafts.ts";
 import { ComposerImages } from "./composer-images.tsx";
+import { ComposerNotice } from "./composer-notice.tsx";
 import { DELIVERY_LABELS, enterDelivery } from "./delivery.ts";
 import { DraftImageViewer } from "./draft-image-viewer.tsx";
-import { deleteDraftImages, readDraftImages, saveDraftImages, useDraftImages } from "./draft-images.ts";
-import { referencesTo, toSentText, withoutReferencesTo } from "./image-references.ts";
+import {
+  deleteDraftImages,
+  loadDraftImages,
+  queueAddition,
+  readDraftImages,
+  saveDraftImages,
+  useDraftImages,
+  useIsAdding,
+} from "./draft-images.ts";
+import { referencesTo, toDraftText, toSentText, withoutReferencesTo } from "./image-references.ts";
 import { STOP_GLYPH } from "./stop-glyph.tsx";
 import { useImageReferences } from "./use-image-references.tsx";
+import { useReadMessage } from "./use-read-message.ts";
 
-const STOP_SHORTCUT = ["Escape"];
+const ESCAPE = ["Escape"];
 
 const messageOf = (cause: unknown) => (cause instanceof Error ? cause.message : String(cause));
 
-const projectBase = (id: string | null) => (id === null ? null : ({ _tag: "Project", id } as const));
+interface Addition {
+  readonly imageIds: ReadonlyArray<string>;
+  readonly toText: () => string;
+}
 
 export interface ComposerHandle {
   readonly focus: () => void;
@@ -44,7 +52,9 @@ interface Props {
   readonly onStop?: (() => void) | undefined;
   readonly autoFocus?: boolean;
   readonly prefersSteer?: boolean;
+  readonly keepsDraft?: boolean;
   readonly actions?: ReactNode;
+  readonly onCancel?: (() => void) | undefined;
   readonly onSubmit: (prompt: ChatPrompt, steer: boolean) => Promise<unknown>;
   readonly ref?: Ref<ComposerHandle> | undefined;
 }
@@ -57,33 +67,38 @@ export const Composer = ({
   onStop,
   autoFocus = false,
   prefersSteer = false,
+  keepsDraft = false,
   actions,
+  onCancel,
   onSubmit,
   ref,
 }: Props) => {
   const text = useStore(draft.text);
+  const error = useStore(draft.error);
+  const sending = useStore(draft.sending);
   const images = useDraftImages(draft);
+  const adding = useIsAdding(draft);
   const savedDelivery = useStore(enterDelivery);
   const delivery = prefersSteer ? "steer" : savedDelivery;
   const [generation, setGeneration] = useState(0);
   const [focusRequests, setFocusRequests] = useState(0);
-  const [pending, setPending] = useState(false);
-  const [adding, startAdding] = useTransition();
   const [viewedId, setViewedId] = useState<string | null>(null);
-  const lastAdded = useRef<Promise<unknown>>(Promise.resolve());
   const form = useRef<HTMLFormElement>(null);
   const editor = useRef<EditorHandle>(null);
-  const [error, setError] = useState<string | null>(null);
+  const readMessage = useReadMessage(projectId);
   const references = useImageReferences(images);
+  const linkBase = workingProjectId === null ? null : projectBase(workingProjectId);
   const mentions = useMentions(
-    { projectId, relativeTo: projectBase(projectId) },
-    { linkedProjectId: workingProjectId, pinned: references.choices, grouped: true },
+    { projectId, relativeTo: projectId === null ? null : projectBase(projectId) },
+    { linkBase, pinned: references.choices, grouped: true },
   );
-  const followLink = useFollowLink(projectBase(workingProjectId));
+  const followLink = useFollowLink(linkBase);
   const imageIds = images?.map(({ id }) => id) ?? [];
   const sentText = toSentText(text, imageIds);
   const blank = sentText === "" && imageIds.length === 0;
-  const ready = images !== null && !blank && !pending && !adding;
+  const ready = images !== null && !blank && !sending && !adding;
+  const failedSend = error?.failedSend;
+  const canRetry = failedSend?.text === text && failedSend.imageIds.join() === imageIds.join();
 
   const requestFocus = () => setFocusRequests((count) => count + 1);
   useEffect(() => {
@@ -101,43 +116,83 @@ export const Composer = ({
     [],
   );
 
-  const submit = (withCommand = false) => {
+  const send = (steer: boolean) => {
     if (!ready) return;
     const changeLater = changeDraftLater(draft);
-    setPending(true);
-    setError(null);
-    draft.text.set("");
-    draft.images.set([]);
-    setGeneration((count) => count + 1);
+    const takenIds = keepsDraft ? [] : imageIds;
+    draft.sending.set(true);
+    draft.error.set(null);
+    if (!keepsDraft) {
+      draft.text.set("");
+      draft.images.set([]);
+      setGeneration((count) => count + 1);
+    }
     readDraftImages(images)
-      .then((contents) =>
-        onSubmit({ text: sentText, images: contents }, (delivery === "steer") !== withCommand),
-      )
-      .then(() => deleteDraftImages(imageIds))
+      .then((contents) => onSubmit({ text: sentText, images: contents }, steer))
+      .then(() => deleteDraftImages(takenIds))
       .catch((cause: unknown) => {
-        changeLater(imageIds, () => returnToDraft(draft, text, imageIds));
+        changeLater(takenIds, () => {
+          if (!keepsDraft) returnToDraft(draft, text, imageIds);
+          draft.error.set({ message: messageOf(cause), failedSend: { text, imageIds, steer } });
+        });
         requestFocus();
-        setError(messageOf(cause));
       })
-      .finally(() => setPending(false));
+      .finally(() => draft.sending.set(false));
+  };
+
+  const submit = (withCommand = false) => send((delivery === "steer") !== withCommand);
+
+  const dismissError = () => {
+    draft.error.set(null);
+    requestFocus();
+  };
+
+  const addLater = (
+    add: () => Promise<Addition>,
+    appendText: (before: string, text: string) => string,
+    place?: Placement,
+  ) => {
+    const changeLater = changeDraftLater(draft);
+    draft.error.set(null);
+    const addition = queueAddition(draft, () =>
+      add()
+        .then(({ imageIds: added, toText }) => {
+          let inserted = "";
+          changeLater(added, () => {
+            draft.images.set([...draft.images.get(), ...added]);
+            const addedText = toText();
+            if (editor.current) inserted = addedText;
+            else if (addedText !== "") draft.text.set(appendText(draft.text.get(), addedText));
+          });
+          return inserted;
+        })
+        .catch((cause: unknown) => {
+          changeLater([], () => draft.error.set({ message: messageOf(cause) }));
+          return "";
+        }),
+    );
+    editor.current?.insertLater(addition, place);
   };
 
   const addImages = (files: ReadonlyArray<File>) => {
-    const changeLater = changeDraftLater(draft);
-    setError(null);
-    const added = lastAdded.current
-      .then(() => saveDraftImages(draft, files))
-      .then((ids) => {
-        changeLater(ids, () => draft.images.set([...draft.images.get(), ...ids]));
-        return referencesTo(ids, draft.images.get());
-      })
-      .catch((cause: unknown) => {
-        setError(messageOf(cause));
-        return "";
-      });
-    lastAdded.current = added;
-    startAdding(async () => void (await added));
-    editor.current?.insertLater(added);
+    const add = async () => {
+      const added = await saveDraftImages(draft, files);
+      return { imageIds: added, toText: () => referencesTo(added, draft.images.get()) };
+    };
+    addLater(add, appendInline);
+  };
+
+  const pasteMessage = (data: DataTransfer) => {
+    const copied = copiedMessageIn(data);
+    if (!copied) return false;
+    const add = async () => {
+      const message = await readMessage(copied.location);
+      if (!message) return { imageIds: [], toText: () => copied.text };
+      const added = await loadDraftImages(draft, message.imageLoads);
+      return { imageIds: added, toText: () => toDraftText(message.text, added) };
+    };
+    addLater(add, joinBlocks, replaceSelected);
+    return true;
   };
 
   useFileDrop(form, addImages);
@@ -149,16 +204,17 @@ export const Composer = ({
   };
 
   const removeImage = (removed: string) => {
-    setError(null);
+    draft.error.set(null);
     draft.images.set(draft.images.get().filter((id) => id !== removed));
     draft.text.set(withoutReferencesTo(draft.text.get(), removed));
     deleteDraftImages([removed]);
   };
 
   return (
-    <div className="flex flex-col gap-2">
+    <>
       <form
         ref={form}
+        inert={keepsDraft && sending}
         className={cn(
           "relative flex flex-col gap-2 rounded-xl border border-default bg-surface-raised p-4 shadow-xs",
           borderedDropTargetStyle,
@@ -182,10 +238,14 @@ export const Composer = ({
             placeholder={placeholder}
             autoFocus={autoFocus || generation > 0}
             extensions={[mentions.extension, references.extension]}
-            onChange={(read) => draft.text.set(read())}
+            onChange={(read) => {
+              draft.text.set(read());
+              draft.error.set(null);
+            }}
+            onPasteData={pasteMessage}
             onPasteFiles={addImages}
             onSubmit={submit}
-            onCancel={onStop}
+            onCancel={onCancel ?? onStop}
             onFollowLink={follow}
           />
         </ScrollArea>
@@ -193,12 +253,21 @@ export const Composer = ({
         {references.element}
         <div className="flex items-center justify-end gap-1">
           {actions}
+          {onCancel ? (
+            <IconButton
+              type="button"
+              icon={Cancel01Icon}
+              label="Cancel"
+              shortcut={ESCAPE}
+              onClick={onCancel}
+            />
+          ) : null}
           {onStop ? (
             <IconButton
               type="button"
               icon={STOP_GLYPH}
               label="Stop"
-              shortcut={STOP_SHORTCUT}
+              shortcut={ESCAPE}
               className="bg-danger text-danger highlighted:bg-danger-hovered not-aria-pressed:highlighted:text-danger"
               onClick={onStop}
             />
@@ -222,10 +291,12 @@ export const Composer = ({
         />
       ) : null}
       {error ? (
-        <p role="alert" className="px-chat-gutter text-sm text-danger">
-          {error}
-        </p>
+        <ComposerNotice
+          message={error.message}
+          onRetry={canRetry ? () => send(failedSend.steer) : undefined}
+          onDismiss={dismissError}
+        />
       ) : null}
-    </div>
+    </>
   );
 };

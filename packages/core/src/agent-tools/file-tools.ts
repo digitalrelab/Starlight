@@ -20,7 +20,7 @@ import { References } from "#references.ts";
 import { EntrySearch } from "#search.ts";
 import { decodeText } from "#text.ts";
 import { AgentFilters, conditionOf } from "./filters.ts";
-import { linkTo, phrase, plain, refOfLink, text, tool } from "./tool.ts";
+import { linkTo, phrase, plain, Position, refOfLink, text, tool } from "./tool.ts";
 
 const READ_LIMIT = 4 * 1024 * 1024;
 const RENDITION_SIZES = [2048, 1024];
@@ -78,8 +78,6 @@ const readText = (file: OpenedFile, offset: number, limit: number) =>
     const decoded = yield* decodeText(content);
     return excerpt(decoded, offset, limit, file.entry.size > content.length);
   });
-
-const Line = Schema.Int.check(Schema.isGreaterThanOrEqualTo(1));
 
 export const makeFileTools = Effect.gen(function* () {
   const entries = yield* Entries;
@@ -191,9 +189,11 @@ export const makeFileTools = Effect.gen(function* () {
       `Read a text file or a PDF, or view an image, in the project. Text comes back ${LINE_LIMIT} lines at a time.`,
       Schema.Struct({
         link: Schema.String.annotate({ description: "A link to a file." }),
-        offset: Schema.optionalKey(Line.annotate({ description: "The line to start at, counting from 1." })),
+        offset: Schema.optionalKey(
+          Position.annotate({ description: "The line to start at, counting from 1." }),
+        ),
         limit: Schema.optionalKey(
-          Line.annotate({ description: `How many lines to read, ${LINE_LIMIT} at most.` }),
+          Position.annotate({ description: `How many lines to read, ${LINE_LIMIT} at most.` }),
         ),
       }),
       ({ workingProjectId }, { link, offset = 1 }) =>

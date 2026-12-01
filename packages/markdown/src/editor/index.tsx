@@ -13,13 +13,14 @@ export {
   type EmbedLink,
   insertEmbed,
   insertEmbedsLater,
+  insertMarkdownLater,
   isOnEmbedControls,
 } from "./embeds/index.ts";
 export type { HostedLink, Hosts } from "./hosted-links.ts";
 export { type ActiveMention, createMentionCard } from "./mention-card.ts";
 export { insertLink, mentionChips } from "./mentions.ts";
 export type { ActivePopup } from "./popup.ts";
-export { insertQuote } from "./quotes.ts";
+export { insertQuote, spacedQuote } from "./quotes.ts";
 export { type ActiveTrigger, type TriggerSource, type TriggerStore, useTrigger } from "./trigger.ts";
 
 export interface MarkdownEditorProps extends EditorProps {

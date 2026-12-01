@@ -23,7 +23,7 @@ export const NewChat = ({ projectId, draftId }: Props) => {
   const choice = useCopyChoice(projectId, draftStartPick(id));
 
   return (
-    <div className="flex flex-col gap-2">
+    <div className="relative flex flex-col gap-2">
       <ModelComposer
         projectId={projectId}
         draft={draft}

@@ -2,25 +2,33 @@ import {
   type AgentActionKind,
   type AgentProviderId,
   type ChatId,
+  type ChatMessage,
   type EntryRef,
   linkTargetOf,
   type ProjectId,
   relativeUrlOf,
+  type StartedStep,
   type StepTitle,
   type StepVerb,
 } from "@starlight/contracts";
 import { markdownLink } from "@starlight/markdown-syntax";
 import { Data, Effect, type Option, Schema } from "effect";
 import type { TurnPages } from "#chat-pages.ts";
+import { collapseWhitespace } from "#collapse-whitespace.ts";
 import type { AgentStep, AgentToolResult } from "#ports.ts";
 
 export interface AgentChat {
   readonly id: ChatId;
   readonly provider: AgentProviderId;
+  readonly projectId: ProjectId;
   readonly workingProjectId: ProjectId;
   readonly directory: Option.Option<string>;
+  readonly messages: Effect.Effect<ReadonlyArray<ChatMessage>>;
   readonly pages: TurnPages;
+  readonly isReplyPending: (id: ChatId) => boolean;
 }
+
+export const Position = Schema.Int.check(Schema.isGreaterThanOrEqualTo(1));
 
 export class ToolFailed extends Data.TaggedError("ToolFailed")<{ readonly message: string }> {}
 
@@ -29,11 +37,7 @@ export const text = (value: string, failed = false): AgentToolResult => ({
   failed,
 });
 
-export const plain = (value: string) =>
-  value
-    .trim()
-    .replace(/\s+/g, " ")
-    .replace(/[!-/:-@[-`{-~]/g, "\\$&");
+export const plain = (value: string) => collapseWhitespace(value).replace(/[!-/:-@[-`{-~]/g, "\\$&");
 
 export const phrase = (verb: StepVerb, object: string): StepTitle => ({ _tag: "Phrase", verb, object });
 
@@ -59,7 +63,7 @@ const STRICT = { onExcessProperty: "error" } as const;
 type Use<A> = (
   chat: AgentChat,
   input: A,
-  stepId: string | null,
+  step: StartedStep | null,
 ) => Effect.Effect<AgentToolResult, { readonly message: string }>;
 
 export const defineTool = <A>(
@@ -75,9 +79,9 @@ export const defineTool = <A>(
     name,
     description,
     parameters: Schema.toJsonSchemaDocument(input, STRICT).schema,
-    call: (chat: AgentChat, raw: unknown, stepId: string | null) =>
+    call: (chat: AgentChat, raw: unknown, step: StartedStep | null) =>
       decode(raw).pipe(
-        Effect.flatMap((decoded) => use(chat, decoded, stepId)),
+        Effect.flatMap((decoded) => use(chat, decoded, step)),
         Effect.catch((error) => Effect.succeed(text(error.message, true))),
       ),
     step: (chat: AgentChat, raw: unknown) =>

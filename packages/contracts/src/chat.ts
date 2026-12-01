@@ -3,10 +3,11 @@ import { AgentActionKind, Approval } from "./access.ts";
 import { AgentProviderId, ModelId } from "./agent.ts";
 import { LineTotals } from "./diff.ts";
 import { SourceError, SourceUnavailable } from "./errors.ts";
-import { EntryRef, FileId, ProjectId } from "./ids.ts";
+import { EntryRef, FileId, ProjectId, SubagentId } from "./ids.ts";
 import { PagePart, StoredPage } from "./page.ts";
 import { AgentProcess, ProcessEnded } from "./process.ts";
 import { RepositoryHead } from "./repository.ts";
+import { StartedStep } from "./step.ts";
 
 export const ChatId = Schema.String.pipe(Schema.brand("ChatId"));
 export type ChatId = typeof ChatId.Type;
@@ -36,7 +37,7 @@ export type ChatNamingFailure = typeof ChatNamingFailure.Type;
 export const copyIdOf = ({ projectId, workingProjectId }: Chat) =>
   workingProjectId === projectId ? null : workingProjectId;
 
-export const SettledChatStatus = Schema.Literals(["idle", "unread", "failed"]);
+export const SettledChatStatus = Schema.Literals(["idle", "unread", "interrupted", "failed"]);
 export type SettledChatStatus = typeof SettledChatStatus.Type;
 
 export const ChatStatus = Schema.Literals(["waiting", "replying", ...SettledChatStatus.literals]);
@@ -83,8 +84,6 @@ export const StoredImage = Schema.Struct({
 });
 export type StoredImage = typeof StoredImage.Type;
 
-export const filesOf = ({ file, preview }: StoredImage) => (preview ? [file, preview] : [file]);
-
 export const ImageState = Schema.Union([
   Schema.TaggedStruct("Generating", {}),
   Schema.TaggedStruct("Ready", StoredImage.fields),
@@ -124,21 +123,53 @@ const StepKind = Schema.Literals([...AgentActionKind.literals, "Setup"]);
 
 const LegacyStepTitle = Schema.String;
 
+export const CompactionPart = Schema.TaggedStruct("Compaction", {
+  status: Schema.Literals(["running", "done", "failed"]),
+});
+export type CompactionPart = typeof CompactionPart.Type;
+
+export const FreshContextPart = Schema.TaggedStruct("FreshContext", {
+  status: Schema.Literals(["running", "done"]),
+});
+export type FreshContextPart = typeof FreshContextPart.Type;
+
+const contextFull = Schema.optionalKey(Schema.Boolean);
+
+const subagent = {
+  ...StartedStep.fields,
+  id: SubagentId,
+  title: Schema.String,
+  type: Schema.optionalKey(Schema.String),
+  startedAt: Schema.Number,
+};
+
+export const SubagentOutcome = Schema.Literals(["done", "failed", "stopped"]);
+export type SubagentOutcome = typeof SubagentOutcome.Type;
+
 export const MessagePart = Schema.Union([
   Schema.TaggedStruct("Text", { text: Schema.String }),
   Schema.TaggedStruct("Thinking", { text: Schema.String }),
   Schema.TaggedStruct("Tool", {
-    id: Schema.String,
+    ...StartedStep.fields,
     title: Schema.Union([StepTitle, LegacyStepTitle]),
     action: Schema.optionalKey(StepKind),
-    status: Schema.Literals(["running", "done", "failed"]),
+    status: Schema.Literals(["running", "done", "failed", "interrupted"]),
     edits: Schema.optionalKey(Schema.Array(EditedFile)),
+  }),
+  Schema.TaggedStruct("Subagent", {
+    ...subagent,
+    status: Schema.Literals(["running", ...SubagentOutcome.literals, "interrupted"]),
+    endedAt: Schema.optionalKey(Schema.Number),
+    report: Schema.optionalKey(Schema.String),
   }),
   Schema.TaggedStruct("Image", { id: Schema.String, state: ImageState }),
   PagePart,
   ProcessEnded,
-  Schema.TaggedStruct("Stopped", {}),
-  Schema.TaggedStruct("Failed", { message: Schema.String }),
+  CompactionPart,
+  FreshContextPart,
+  Schema.TaggedStruct("Stopped", { contextFull }),
+  Schema.TaggedStruct("Interrupted", { contextFull }),
+  Schema.TaggedStruct("Failed", { message: Schema.String, contextFull }),
 ]);
 export type MessagePart = typeof MessagePart.Type;
 
@@ -148,13 +179,42 @@ export const imagesIn = (parts: ReadonlyArray<MessagePart>): ReadonlyArray<Store
 export const isCreatingPage = (part: MessagePart): part is PagePart =>
   part._tag === "Page" && part.state._tag === "Creating";
 
+export const isCompacting = (part: MessagePart): part is CompactionPart =>
+  part._tag === "Compaction" && part.status === "running";
+
+export const isStartingFresh = (part: MessagePart): part is FreshContextPart =>
+  part._tag === "FreshContext" && part.status === "running";
+
+export const filesIn = (parts: ReadonlyArray<MessagePart>) =>
+  parts.flatMap((part) => {
+    if ((part._tag !== "Image" && part._tag !== "Page") || part.state._tag !== "Ready") return [];
+    const { state } = part;
+    return "preview" in state && state.preview ? [state.file, state.preview] : [state.file];
+  });
+
 export const ChatMessage = Schema.Struct({
   id: Schema.String,
   role: Schema.Literals(["user", "assistant"]),
   parts: Schema.Array(MessagePart),
   createdAt: Schema.Number,
+  startsTurn: Schema.Boolean,
 });
 export type ChatMessage = typeof ChatMessage.Type;
+
+const findLatest = (messages: ReadonlyArray<ChatMessage>) => {
+  const latest = messages.findLast(({ parts }) => parts.some(({ _tag }) => _tag !== "ProcessEnded"));
+  return { latest, ending: latest?.parts.at(-1) };
+};
+
+export const findContextFull = (messages: ReadonlyArray<ChatMessage>) => {
+  const { latest, ending } = findLatest(messages);
+  return ending && "contextFull" in ending && ending.contextFull ? latest : undefined;
+};
+
+export const findInterrupted = (messages: ReadonlyArray<ChatMessage>) => {
+  const { latest, ending } = findLatest(messages);
+  return ending?._tag === "Interrupted" && !ending.contextFull ? latest : undefined;
+};
 
 export const Draft = Schema.Struct({
   id: Schema.String,
@@ -169,7 +229,7 @@ export const DraftChange = Schema.Union([
   Schema.TaggedStruct("ThinkingStarted", {}),
   Schema.TaggedStruct("ThinkingAppended", { text: Schema.String }),
   Schema.TaggedStruct("ToolStarted", {
-    id: Schema.String,
+    ...StartedStep.fields,
     title: StepTitle,
     action: Schema.optionalKey(StepKind),
   }),
@@ -179,10 +239,19 @@ export const DraftChange = Schema.Union([
     title: Schema.optionalKey(StepTitle),
     edits: Schema.optionalKey(Schema.Array(EditedFile)),
   }),
+  Schema.TaggedStruct("SubagentStarted", subagent),
+  Schema.TaggedStruct("SubagentFinished", {
+    id: SubagentId,
+    status: SubagentOutcome,
+    endedAt: Schema.Number,
+    report: Schema.optionalKey(Schema.String),
+  }),
   Schema.TaggedStruct("ImageStarted", { id: Schema.String }),
   Schema.TaggedStruct("ImageFinished", { id: Schema.String, state: ImageState }),
   Schema.TaggedStruct("PageStarted", { id: Schema.String, title: Schema.String }),
   Schema.TaggedStruct("PageShown", { id: Schema.String, page: StoredPage }),
+  CompactionPart,
+  FreshContextPart,
   ProcessEnded,
 ]);
 export type DraftChange = typeof DraftChange.Type;
@@ -197,6 +266,14 @@ const append = (
   return last?._tag === tag
     ? [...parts.slice(0, -1), { _tag: tag, text: last.text + text }]
     : [...parts, { _tag: tag, text }];
+};
+
+const updateStatus = (
+  parts: ReadonlyArray<MessagePart>,
+  change: CompactionPart | FreshContextPart,
+): ReadonlyArray<MessagePart> => {
+  const isCurrent = (part: MessagePart) => part._tag === change._tag && part.status === "running";
+  return parts.some(isCurrent) ? parts.map((part) => (isCurrent(part) ? change : part)) : [...parts, change];
 };
 
 const applyDraftChange = (
@@ -220,6 +297,12 @@ const applyDraftChange = (
           : part,
       );
     }
+    case "SubagentStarted":
+      return [...parts, { ...change, _tag: "Subagent", status: "running" }];
+    case "SubagentFinished":
+      return parts.map((part) =>
+        part._tag === "Subagent" && part.id === change.id ? { ...part, ...change, _tag: "Subagent" } : part,
+      );
     case "ImageStarted":
       return [...parts, { _tag: "Image", id: change.id, state: { _tag: "Generating" } }];
     case "ImageFinished":
@@ -234,6 +317,9 @@ const applyDraftChange = (
           ? { ...part, state: { _tag: "Ready", ...change.page } }
           : part,
       );
+    case "Compaction":
+    case "FreshContext":
+      return updateStatus(parts, change);
     case "ProcessEnded":
       return [...parts, change];
   }
@@ -307,13 +393,13 @@ export class UnsupportedChatImage extends Schema.TaggedError<UnsupportedChatImag
   {},
 ) {
   override get message() {
-    return "Only PNG, JPEG, GIF and WebP images can be added.";
+    return "Use PNG, JPEG, GIF or WebP";
   }
 }
 
 export class ChatImagesUnsaved extends Schema.TaggedError<ChatImagesUnsaved>()("ChatImagesUnsaved", {}) {
   override get message() {
-    return "Starlight couldn’t save the images, so it didn’t send your message.";
+    return "Couldn’t save the images";
   }
 }
 
@@ -328,10 +414,22 @@ export class ChatBusy extends Schema.TaggedError<ChatBusy>()("ChatBusy", {
   }
 }
 
+export class RewindFailed extends Schema.TaggedError<RewindFailed>()("RewindFailed", {
+  reason: Schema.String,
+  unfinished: Schema.Boolean,
+}) {
+  override get message() {
+    return `${this.unfinished ? "Couldn’t finish deleting" : "Nothing was deleted"}. ${this.reason}`;
+  }
+}
+
 export class ModelUnavailable extends Schema.TaggedError<ModelUnavailable>()("ModelUnavailable", {
   provider: AgentProviderId,
 }) {
   override get message() {
-    return "This model isn't available here. Check Settings › Providers, or start a new chat.";
+    return "Model unavailable";
   }
 }
+
+export const ChatSendError = Schema.Union([ChatNotFound, ModelUnavailable, RewindFailed]);
+export type ChatSendError = typeof ChatSendError.Type;

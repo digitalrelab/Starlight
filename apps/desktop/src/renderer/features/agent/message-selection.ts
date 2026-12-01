@@ -1,4 +1,4 @@
-import { replaceImageReferences } from "@starlight/client";
+import { labelImageReferences } from "@starlight/client";
 import { markdownIn, rangeWithin } from "@starlight/markdown";
 import { MESSAGE_TEXT } from "./message-text.ts";
 
@@ -60,7 +60,7 @@ export const takeMessageSelection = (transcript: Element) => {
   const { selection, ranges } = selected;
   const [title = ""] = selection.toString().trim().split("\n", 1);
   const parts = ranges.map(markdownIn).filter((part) => part !== "");
-  const text = replaceImageReferences(parts.join("\n\n"), (_, label) => label);
+  const text = labelImageReferences(parts.join("\n\n"));
   selection.removeAllRanges();
   return text === "" ? null : { title, text };
 };

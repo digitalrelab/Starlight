@@ -7,8 +7,21 @@ import { anyString, defineStored, defineStoredFamily, json } from "#renderer/lib
 import { deleteDraftImages, draftImageIds, type DraftImageList } from "./draft-images.ts";
 import { toSentText } from "./image-references.ts";
 
+interface FailedSend {
+  readonly text: string;
+  readonly imageIds: ReadonlyArray<string>;
+  readonly steer: boolean;
+}
+
+export interface DraftError {
+  readonly message: string;
+  readonly failedSend?: FailedSend;
+}
+
 export interface ChatDraft extends DraftImageList {
   readonly text: Store<string>;
+  readonly error: Store<DraftError | null>;
+  readonly sending: Store<boolean>;
   readonly onLateChange?: () => void;
 }
 
@@ -36,31 +49,49 @@ export const draftStartPick = defineFamily((draftId) =>
   createStore(draftChats.get().find(({ id }) => id === draftId)?.startPick ?? null),
 );
 
-const draftText = defineStoredFamily((chatId) => `chat-draft.${chatId}`, anyString, "");
-
-export const chatDraft = (chatId: string): ChatDraft => ({
-  id: chatId,
-  text: draftText(chatId),
-  images: draftImageIds(chatId),
-});
+export const chatDraft = defineFamily<ChatDraft>((id) => ({
+  id,
+  text: defineStored(`chat-draft.${id}`, anyString, ""),
+  error: createStore<DraftError | null>(null),
+  sending: createStore(false),
+  images: draftImageIds(id),
+}));
 
 const deletions = new Map<string, number>();
 
-export const deleteChatDraft = (chatId: string) => {
-  const { text, images } = chatDraft(chatId);
+const deleteDraft = ({ id, text, error, images }: ChatDraft) => {
   const imageIds = images.get();
-  deletions.set(chatId, (deletions.get(chatId) ?? 0) + 1);
+  deletions.set(id, (deletions.get(id) ?? 0) + 1);
   text.set("");
+  error.set(null);
   images.set([]);
   deleteDraftImages(imageIds);
 };
 
+export const editedMessageId = defineStoredFamily((chatId) => `edited-message.${chatId}`, anyString, "");
+
+export const editDraft = (chatId: string) => chatDraft(`${chatId}.edit`);
+
+export const discardEdit = (chatId: string) => {
+  editedMessageId(chatId).set("");
+  deleteDraft(editDraft(chatId));
+};
+
+export const deleteChatDraft = (chatId: string) => {
+  deleteDraft(chatDraft(chatId));
+  discardEdit(chatId);
+};
+
+export const joinBlocks = (before: string, after: string) =>
+  [before, after].filter((part) => part !== "").join("\n\n");
+
 export const returnToDraft = (
-  { text, images }: ChatDraft,
+  { text, error, images }: ChatDraft,
   returnedText: string,
   imageIds: ReadonlyArray<string>,
 ) => {
-  text.set([returnedText, text.get()].filter((part) => part !== "").join("\n\n"));
+  error.set(null);
+  text.set(joinBlocks(returnedText, text.get()));
   images.set([...imageIds, ...images.get()]);
 };
 

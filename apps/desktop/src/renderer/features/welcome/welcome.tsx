@@ -13,7 +13,7 @@ export const Welcome = () => {
       <div className="h-titlebar shrink-0 app-drag" />
       <div className="flex min-h-0 flex-1 flex-col items-center justify-center gap-8 px-6 text-center">
         <div className="flex flex-col items-center gap-2">
-          <img src={logo} alt="" draggable={false} className="mb-2 size-28" />
+          <img src={logo} alt="" className="mb-2 size-28" />
           <h1 className="text-3xl font-medium">Welcome to Starlight</h1>
           <p className="text-subtle">Start a project from any folder.</p>
         </div>

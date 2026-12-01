@@ -50,6 +50,17 @@ const OpenedThread = Schema.Struct({
   activePermissionProfile: nullable(Identified),
 });
 
+const TurnPage = Schema.Struct({
+  data: Schema.Array(
+    Schema.Struct({
+      id: Schema.String,
+      status: Schema.String,
+      items: Schema.Array(Schema.Struct({ type: Schema.String, clientId: nullable(Schema.String) })),
+    }),
+  ),
+  nextCursor: nullable(Schema.String),
+});
+
 const replies = {
   initialize: Schema.Struct({ userAgent: Schema.String, codexHome: Schema.String }),
   "config/read": Schema.Struct({
@@ -71,9 +82,12 @@ const replies = {
   "thread/unsubscribe": Schema.Unknown,
   "thread/read": Schema.Unknown,
   "thread/delete": Schema.Unknown,
+  "thread/turns/list": TurnPage,
+  "thread/revert": Schema.Unknown,
   "turn/start": Schema.Struct({ turn: Identified }),
   "turn/steer": Schema.Unknown,
   "turn/interrupt": Schema.Unknown,
+  "thread/compact/start": Schema.Unknown,
   "thread/backgroundTerminals/clean": Schema.Unknown,
 };
 
@@ -88,7 +102,12 @@ export const readReply = <M extends Method>(method: M, result: unknown): Reply<M
 
 const INVALID_REQUEST = -32600;
 
-const Failure = Schema.Struct({ code: Schema.optionalKey(Schema.Number), message: Schema.String });
+const Failure = Schema.Struct({
+  code: Schema.optionalKey(Schema.Number),
+  message: Schema.String,
+  codexErrorInfo: Schema.optionalKey(Schema.Unknown),
+});
+export type Failure = typeof Failure.Type;
 
 const decodeFailure = reader(Failure);
 
@@ -127,6 +146,7 @@ const WebSearchAction = Schema.Struct({
 export type WebSearchAction = typeof WebSearchAction.Type;
 
 const Known = Schema.Union([
+  notification("turn/started", { turn: Identified }),
   notification("item/agentMessage/delta", { delta: Schema.String }),
   notification("item/reasoning/summaryPartAdded", {}),
   notification("item/reasoning/summaryTextDelta", { delta: Schema.String }),
@@ -137,6 +157,7 @@ const Known = Schema.Union([
       item("fileChange", { changes: Schema.Array(FileChange) }),
       item("imageGeneration", {}),
       item("webSearch", {}),
+      item("contextCompaction", {}),
       item("userMessage", { clientId: nullable(Schema.String) }),
     ]),
   }),
@@ -151,6 +172,7 @@ const Known = Schema.Union([
         failure: nullable(Schema.Struct({ type: Schema.String })),
       }),
       item("webSearch", { action: nullable(WebSearchAction) }),
+      item("contextCompaction", {}),
     ]),
   }),
   notification("error", { willRetry: Schema.Boolean, error: Failure }),
@@ -192,7 +214,9 @@ const readTurn = reader(
   Schema.Union([Schema.Struct({ turnId: Schema.String }), Schema.Struct({ turn: Identified })]),
 );
 
-export const failureOf = ({ error }: { readonly error: typeof Failure.Type | null }) =>
+export const hasOverflowed = (error: Failure | null) => error?.codexErrorInfo === "contextWindowExceeded";
+
+export const failureOf = ({ error }: { readonly error: Failure | null }) =>
   error?.message ?? "Codex could not reply.";
 
 export const turnIdOf = (params: Pick<Origin, "turnId"> & { readonly turn?: { readonly id?: string } }) =>

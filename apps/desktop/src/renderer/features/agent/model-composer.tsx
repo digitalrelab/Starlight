@@ -12,8 +12,10 @@ interface Props {
   readonly draft: ChatDraft;
   readonly placeholder: string;
   readonly prefersSteer?: boolean;
+  readonly keepsDraft?: boolean;
   readonly actions?: ReactNode;
   readonly onStop?: (() => void) | undefined;
+  readonly onCancel?: () => void;
   readonly onSubmit: (prompt: ChatPrompt, model: ModelChoice, steer: boolean) => Promise<unknown>;
   readonly ref?: Ref<ComposerHandle>;
 }

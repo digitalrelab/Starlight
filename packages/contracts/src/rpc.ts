@@ -21,14 +21,17 @@ import {
   ChatNotFound,
   ChatPrompt,
   ChatPromptError,
+  ChatSendError,
   ChatSummary,
   ModelUnavailable,
   RemovedChats,
+  RewindFailed,
 } from "./chat.ts";
 import { CliId, CliStatus, DeviceCode } from "./cli.ts";
-import { Comparison, ComparisonFailed, TreeId } from "./comparison.ts";
+import { Comparison, ComparisonFailed, ObjectId } from "./comparison.ts";
 import { FileDiff, Hunk } from "./diff.ts";
 import { DiskUsage } from "./disk.ts";
+import { DepartureState } from "./lifecycle.ts";
 import { LinkUpdate } from "./link-update.ts";
 import { LocatedEntry } from "./location.ts";
 import { LinkBase, Reference } from "./reference.ts";
@@ -58,6 +61,7 @@ import {
 import { Favorite, FavoriteError } from "./favorite.ts";
 import { FilteredPage, FilterQuery, FilterScope, ValueQuery } from "./filter.ts";
 import { GitStatus } from "./git.ts";
+import { NotesFolder } from "./notes.ts";
 import { EntryId, EntryRef, FileId, ProjectId, SourceKey } from "./ids.ts";
 import { IgnorePattern } from "./ignore.ts";
 import { FileDetails, FileSource, FileVersion, Media, MediaUpdate } from "./media.ts";
@@ -110,6 +114,16 @@ export class HostRpcs extends RpcGroup.make(
     payload: { projectId: ProjectId, root: EntryRef },
     success: Project,
     error: ProjectNotFound,
+  }),
+  Rpc.make("GetNotesFolder", {
+    payload: { projectId: ProjectId },
+    success: Schema.NullOr(NotesFolder),
+    error: ProjectNotFound,
+  }),
+  Rpc.make("SetNotesFolder", {
+    payload: { projectId: ProjectId, folder: Schema.NullOr(EntryRef) },
+    success: Schema.NullOr(NotesFolder),
+    error: DirectoryError,
   }),
   Rpc.make("ListEntries", {
     payload: DirectoryRequest,
@@ -305,7 +319,7 @@ export class HostRpcs extends RpcGroup.make(
     stream: true,
   }),
   Rpc.make("GetFileDiff", {
-    payload: { projectId: ProjectId, directory: EntryRef, file: EntryRef, from: TreeId },
+    payload: { projectId: ProjectId, directory: EntryRef, file: EntryRef, from: ObjectId },
     success: FileDiff,
     error: ComparisonFailed,
   }),
@@ -414,11 +428,11 @@ export class HostRpcs extends RpcGroup.make(
       steer: Schema.Boolean,
     },
     success: Chat,
-    error: Schema.Union([ChatNotFound, ModelUnavailable, ChatPromptError]),
+    error: Schema.Union([ChatSendError, ChatPromptError]),
   }),
   Rpc.make("SendQueuedMessage", {
     payload: { chatId: ChatId, messageId: Schema.String },
-    error: Schema.Union([ChatNotFound, ModelUnavailable]),
+    error: ChatSendError,
   }),
   Rpc.make("RemoveQueuedMessage", {
     payload: { chatId: ChatId, messageId: Schema.String },
@@ -426,7 +440,15 @@ export class HostRpcs extends RpcGroup.make(
   }),
   Rpc.make("ResumeQueue", {
     payload: { chatId: ChatId },
-    error: Schema.Union([ChatNotFound, ModelUnavailable]),
+    error: ChatSendError,
+  }),
+  Rpc.make("EditMessage", {
+    payload: { chatId: ChatId, messageId: Schema.String, prompt: ChatPrompt, model: ModelChoice },
+    error: Schema.Union([ChatSendError, ChatPromptError]),
+  }),
+  Rpc.make("RewindChat", {
+    payload: { chatId: ChatId, messageId: Schema.String },
+    error: Schema.Union([ChatNotFound, RewindFailed]),
   }),
   Rpc.make("RenameChat", {
     payload: { chatId: ChatId, title: Schema.NonEmptyString },
@@ -439,7 +461,15 @@ export class HostRpcs extends RpcGroup.make(
   }),
   Rpc.make("RetrySetup", {
     payload: { chatId: ChatId },
-    error: Schema.Union([ChatNotFound, ChatBusy, ModelUnavailable]),
+    error: Schema.Union([ChatSendError, ChatBusy]),
+  }),
+  Rpc.make("ContinueReply", {
+    payload: { chatId: ChatId },
+    error: Schema.Union([ChatSendError, ChatBusy]),
+  }),
+  Rpc.make("ContinueFresh", {
+    payload: { chatId: ChatId },
+    error: Schema.Union([ChatSendError, ChatBusy]),
   }),
   Rpc.make("FindUnsavedChats", {
     payload: { chatIds: Schema.Array(ChatId) },
@@ -463,6 +493,11 @@ export class HostRpcs extends RpcGroup.make(
     payload: { chatId: ChatId, title: Schema.String, text: Schema.NonEmptyString },
     success: EntryRef,
     error: Schema.Union([ChatNotFound, PathNotFound, DirectoryError]),
+  }),
+  Rpc.make("ExportMessage", {
+    payload: { chatId: ChatId, messageId: Schema.String, projectId: ProjectId, directory: EntryRef },
+    success: Schema.NullOr(Schema.String),
+    error: Schema.Union([ChatFileError, ImportError]),
   }),
   Rpc.make("GetChatEdits", {
     payload: { chatId: ChatId, messageId: Schema.String, file: EntryRef },
@@ -497,7 +532,14 @@ export class ShellRpcs extends RpcGroup.make(
   }),
   Rpc.make("CheckForUpdates"),
   Rpc.make("DownloadUpdate"),
-  Rpc.make("InstallUpdate"),
+  Rpc.make("RestartToUpdate", {
+    payload: { wait: Schema.Boolean },
+  }),
+  Rpc.make("WatchDeparture", {
+    success: DepartureState,
+    stream: true,
+  }),
+  Rpc.make("CancelDeparture"),
   Rpc.make("GetUpdateChanges", {
     payload: { since: Schema.String },
     success: Schema.NullOr(UpdateChanges),

@@ -1,14 +1,14 @@
 import { lstat } from "node:fs/promises";
-import { devNull } from "node:os";
 import { join, relative } from "node:path";
 import { type EntryId, sumLineTotals } from "@starlight/contracts";
-import type { FoundComparison, LocatedRepository, RepositoryFailed } from "@starlight/core";
+import type { CopyHistory, FoundComparison, LocatedRepository, RepositoryFailed } from "@starlight/core";
 import { Effect } from "effect";
-import type { OutputLimits } from "#adapters/command.ts";
 import { inPath, PATCH } from "./arguments.ts";
+import { findStart } from "./comparison-start.ts";
 import { GIT_LIMITS, MAX_FILE_BYTES } from "./limits.ts";
 import { countNewFiles, readNewFile } from "./new-files.ts";
 import { newFileDiff, parsePatch } from "./patch.ts";
+import type { RunGit } from "./run-git.ts";
 import { parseSummary } from "./summary.ts";
 
 const PATCH_LIMITS = { ...GIT_LIMITS, maxBuffer: 4 * MAX_FILE_BYTES };
@@ -25,22 +25,6 @@ const DIFF = [
 ];
 const SUMMARY = [...DIFF, "--raw", "--numstat", "-z", "--no-abbrev"];
 const HUNKS = [...DIFF, "--unified=3", "--inter-hunk-context=0"];
-const MERGE_BASE = /^\^([0-9a-f]+)$/m;
-
-export type RunGit = (
-  args: ReadonlyArray<string>,
-  limits?: OutputLimits,
-) => Effect.Effect<string, RepositoryFailed>;
-
-const findStart = Effect.fnUntraced(function* (git: RunGit, bases: ReadonlyArray<string>) {
-  for (const base of [...bases, "HEAD"]) {
-    const revisions = yield* git(["rev-parse", "--revs-only", `HEAD...${base}`]);
-    const from = MERGE_BASE.exec(revisions)?.[1];
-    if (from !== undefined) return { base, from };
-  }
-  const emptyTree = yield* git(["hash-object", "-t", "tree", devNull]);
-  return { base: "HEAD", from: emptyTree.trim() };
-});
 
 const findUntracked = (git: RunGit, repository: LocatedRepository, path: EntryId) =>
   Effect.map(
@@ -66,11 +50,11 @@ export const compare = Effect.fnUntraced(function* (
   git: RunGit,
   repository: LocatedRepository,
   scope: EntryId,
-  bases: ReadonlyArray<string>,
+  history: CopyHistory | null,
   limit: number,
 ): Effect.fn.Return<FoundComparison, RepositoryFailed> {
   const { root } = repository;
-  const { base, from } = yield* findStart(git, bases);
+  const { base, from } = yield* findStart(git, history);
   const [summary, untracked] = yield* Effect.all(
     [git([...SUMMARY, from, ...inPath(repository, scope)]), findUntracked(git, repository, scope)],
     { concurrency: "unbounded" },

@@ -669,4 +669,60 @@ export const migrations = Migrator.fromRecord({
     const sql = yield* SqlClient.SqlClient;
     yield* sql`ALTER TABLE worktrees ADD COLUMN base TEXT`;
   }),
+  "0046_merged_pull_requests": Effect.gen(function* () {
+    const sql = yield* SqlClient.SqlClient;
+    yield* sql`
+      CREATE TABLE merged_pull_requests (
+        worktree_id TEXT NOT NULL REFERENCES worktrees (project_id) ON DELETE CASCADE,
+        number INTEGER NOT NULL,
+        branch TEXT NOT NULL,
+        target TEXT NOT NULL,
+        commits TEXT NOT NULL,
+        PRIMARY KEY (worktree_id, number)
+      ) WITHOUT ROWID
+    `;
+  }),
+  "0047_worktree_pull_requests": Effect.gen(function* () {
+    const sql = yield* SqlClient.SqlClient;
+    yield* sql`ALTER TABLE merged_pull_requests RENAME TO worktree_pull_requests`;
+    yield* sql`ALTER TABLE worktree_pull_requests ADD COLUMN state TEXT NOT NULL DEFAULT 'merged'`;
+  }),
+  "0048_notes_folders": Effect.gen(function* () {
+    const sql = yield* SqlClient.SqlClient;
+    yield* sql`
+      CREATE TABLE notes_folders (
+        project_id TEXT PRIMARY KEY REFERENCES projects (id) ON DELETE CASCADE,
+        source TEXT NOT NULL,
+        entry TEXT NOT NULL
+      ) WITHOUT ROWID
+    `;
+  }),
+  "0049_pull_request_merge_bases": Effect.gen(function* () {
+    const sql = yield* SqlClient.SqlClient;
+    yield* sql`ALTER TABLE worktree_pull_requests ADD COLUMN merge_base TEXT`;
+  }),
+  "0050_rewinds": Effect.gen(function* () {
+    const sql = yield* SqlClient.SqlClient;
+    yield* sql`ALTER TABLE chats ADD COLUMN pending_rewind TEXT`;
+    yield* sql`
+      CREATE TABLE chat_turns (
+        position INTEGER PRIMARY KEY,
+        id TEXT NOT NULL UNIQUE,
+        chat_id TEXT NOT NULL REFERENCES chats (id) ON DELETE CASCADE,
+        message_id TEXT UNIQUE
+      )
+    `;
+    yield* sql`CREATE INDEX chat_turns_by_chat ON chat_turns (chat_id)`;
+    yield* sql`DROP TABLE running_processes`;
+    yield* sql`
+      CREATE TABLE running_processes (
+        id TEXT PRIMARY KEY,
+        chat_id TEXT NOT NULL REFERENCES chats (id) ON DELETE CASCADE,
+        kind TEXT NOT NULL,
+        name TEXT NOT NULL,
+        started_at INTEGER NOT NULL
+      ) WITHOUT ROWID
+    `;
+    yield* sql`CREATE INDEX running_processes_by_chat ON running_processes (chat_id)`;
+  }),
 });

@@ -13,10 +13,11 @@ import {
 } from "react";
 import { changeBetween } from "./change.ts";
 import { dropFiles } from "./drop-files.ts";
-import { insertLater, pendingInserts, type Placement } from "./insert-later.ts";
+import { insertLater, pendingInserts, type Placement, replaceSelected } from "./insert-later.ts";
+import { pasteData } from "./paste-data.ts";
 import { pasteFiles } from "./paste-files.ts";
 
-export type { Placement };
+export { type Placement, replaceSelected };
 
 export interface EditorHandle {
   readonly focusEnd: () => void;
@@ -34,6 +35,7 @@ export interface EditorProps extends Omit<
   readonly placeholder?: string;
   readonly autoFocus?: boolean;
   readonly onChange?: (read: () => string) => void;
+  readonly onPasteData?: (data: DataTransfer) => boolean;
   readonly onPasteFiles?: (files: ReadonlyArray<File>) => void;
   readonly onDropFiles?: (files: ReadonlyArray<File>) => void;
   readonly onSubmit?: (withCommand: boolean) => void;
@@ -88,6 +90,7 @@ export const Editor = ({
   autoFocus = false,
   className,
   onChange,
+  onPasteData,
   onPasteFiles,
   onDropFiles,
   onSubmit,
@@ -108,6 +111,7 @@ export const Editor = ({
   });
   const [compartment] = useState(() => new Compartment());
   const changed = useEffectEvent((read: () => string) => onChange?.(read));
+  const pastedData = useEffectEvent((data: DataTransfer) => onPasteData?.(data) ?? false);
   const pasted = useEffectEvent((files: ReadonlyArray<File>) => {
     onPasteFiles?.(files);
     return onPasteFiles !== undefined;
@@ -143,6 +147,7 @@ export const Editor = ({
           initial.submits ? submitOnEnter(submitted) : [],
           cancelOnEscape(cancelled),
           pendingInserts,
+          pasteData(pastedData),
           pasteFiles(pasted),
           initial.takesDrops ? dropFiles(dropped) : [],
           history(),
