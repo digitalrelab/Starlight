@@ -47,9 +47,9 @@ export const MessageTime = ({ createdAt, turnTiming }: Pick<ChatMessage, "create
   turnTiming ? (
     <TurnTime endedAt={createdAt} timing={turnTiming} />
   ) : (
-    <span title={formatDate(createdAt)} className={TIME}>
-      {formatTime(createdAt)}
-    </span>
+    <Tooltip closeOnClick={false} label={formatDate(createdAt)}>
+      <span className={TIME}>{formatTime(createdAt)}</span>
+    </Tooltip>
   );
 
 export const TimeBreak = ({ at }: { readonly at: number }) => (
