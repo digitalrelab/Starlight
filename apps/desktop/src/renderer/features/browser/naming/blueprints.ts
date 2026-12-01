@@ -1,20 +1,21 @@
 import { FolderIcon } from "@hugeicons-pro/core-stroke-rounded";
-import type { CreatableKind, Entry } from "@starlight/client";
+import type { Entry } from "@starlight/client";
 import type { IconProps } from "@starlight/ui";
 import { MarkdownIcon } from "#renderer/features/files/markdown-icon.ts";
 import { loadDocumentEditor } from "#renderer/features/viewer/editors.ts";
 
-const STEM = "Untitled";
+export const UNTITLED = "Untitled";
 
-export interface Blueprint {
+export type Blueprint = {
   readonly key: string;
   readonly label: string;
   readonly icon: IconProps["icon"];
-  readonly kind: CreatableKind;
   readonly extension: string;
-  readonly instant?: boolean;
   readonly prepare?: () => unknown;
-}
+} & (
+  | { readonly kind: "directory"; readonly instant?: never }
+  | { readonly kind: "file"; readonly instant?: boolean }
+);
 
 export const FOLDER: Blueprint = {
   key: "folder",
@@ -47,7 +48,7 @@ export const withExtension = ({ extension }: Blueprint, name: string) =>
 export const untitledName = ({ extension }: Blueprint, entries: ReadonlyArray<Entry>) => {
   const taken = new Set(entries.map(({ name }) => name.toLowerCase()));
   for (let n = 1; ; n++) {
-    const name = `${n === 1 ? STEM : `${STEM} ${n}`}${extension}`;
+    const name = `${n === 1 ? UNTITLED : `${UNTITLED} ${n}`}${extension}`;
     if (!taken.has(name.toLowerCase())) return name;
   }
 };
