@@ -89,7 +89,6 @@ export {
   RefreshCcwIcon,
   RefreshCwIcon,
   RefreshDotIcon,
-  WeightScaleIcon as ScaleIcon,
   Search01Icon as SearchIcon,
   ServerStack01Icon as ServerIcon,
   GeometricShapes02Icon as ShapesIcon,
@@ -105,6 +104,7 @@ export {
   VolumeHighIcon,
   VolumeLowIcon,
   VolumeMute02Icon as VolumeMutedIcon,
+  WeightScaleIcon as WeighingScaleIcon,
   Cancel01Icon as XIcon,
 } from "@hugeicons-pro/core-stroke-rounded";
 

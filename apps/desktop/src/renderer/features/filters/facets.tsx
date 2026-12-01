@@ -19,7 +19,7 @@ import {
   HashtagIcon,
   type IconProps,
   PencilSquareIcon,
-  ScaleIcon,
+  WeighingScaleIcon,
 } from "@starlight/icons";
 import type { Glyph } from "@starlight/ui";
 import { isItemKind, itemKinds, KindIcon, kindLabelOf } from "#renderer/features/files/kind-icon.tsx";
@@ -150,7 +150,7 @@ const FILE_FACETS: Readonly<Record<FileFacetKey, Facet>> = {
   size: {
     label: "Size",
     noun: "sizes",
-    icon: ScaleIcon,
+    icon: WeighingScaleIcon,
     multiple: true,
     ...oneOf(SIZES),
     conditionOf: (value) => {

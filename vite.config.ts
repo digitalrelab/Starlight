@@ -4,6 +4,10 @@ import type { OxlintOverride } from "vite-plus/lint";
 
 const baseUiSubpaths = { group: ["@base-ui/react/*"], message: "Import from @base-ui/react." };
 const parentPaths = { regex: "(^|/)\\.\\./", message: "Import through the package's # alias." };
+const iconLibrary = {
+  group: ["@hugeicons/**", "@hugeicons-pro/**"],
+  message: "Import from @starlight/icons.",
+};
 const restrictedEverywhere = [baseUiSubpaths, parentPaths];
 const manualMemoization = {
   name: "react",
@@ -59,11 +63,6 @@ type ImportPattern = { readonly message: string } & (
   | { readonly group: string[] }
   | { readonly regex: string }
 );
-
-const iconLibrary = {
-  group: ["@hugeicons/**", "@hugeicons-pro/**"],
-  message: "Import from @starlight/icons.",
-};
 
 const restrictAllowingIconLibrary = (...patterns: ImportPattern[]): OxlintOverride["rules"] => ({
   "no-restricted-imports": [
