@@ -60,7 +60,7 @@ export const LocalServersLive = Layer.succeed(LocalServers)({
       findListeners(pids),
       (listeners) => new Map(pids.map((pid) => [pid, portsOf(pid, listeners)])),
     ),
-  request: Effect.fnUntraced(function* (pid, port, path) {
+  request: Effect.fnUntraced(function* (pid, { port, path }) {
     const listener = (yield* findListeners([pid])).find((each) => each.port === port);
     if (!listener) return yield* Effect.fail(new Error("This port isn't open anymore."));
     return yield* runProcess({

@@ -66,6 +66,7 @@ import type {
   ProjectIcon,
   ProcessEnded,
   ProcessKind,
+  ProcessPage,
   ProjectId,
   Reference,
   SearchQuery,
@@ -1076,7 +1077,7 @@ export class LocalServers extends Context.Service<
     readonly ports: (
       pids: ReadonlyArray<number>,
     ) => Effect.Effect<ReadonlyMap<number, ReadonlyArray<number>>, Error>;
-    readonly request: (pid: number, port: number, path: string) => Effect.Effect<CommandResult, Error>;
+    readonly request: (pid: number, page: ProcessPage) => Effect.Effect<CommandResult, Error>;
   }
 >()("@starlight/core/LocalServers") {}
 

@@ -308,11 +308,7 @@ export class Processes extends Context.Service<
           const process = lookUp(chatId, id);
           if (process?.status._tag !== "Running")
             return yield* Effect.fail(new Error("This process isn't running."));
-          const { failure, stdout, stderr } = yield* servers.request(
-            process.running.pid,
-            page.port,
-            page.path,
-          );
+          const { failure, stdout, stderr } = yield* servers.request(process.running.pid, page);
           const canMark = !forUser || failure === null;
           if (canMark && markPage(process, page, forUser)) yield* changed(chatId);
           return {
