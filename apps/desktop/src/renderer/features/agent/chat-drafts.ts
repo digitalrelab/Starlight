@@ -45,9 +45,16 @@ const toDraftChats = (value: unknown): ReadonlyArray<DraftChat> =>
 
 const draftChats = defineStored("draft-chats", json(toDraftChats), []);
 
+const savedDraftChat = (draftId: string) => draftChats.get().find(({ id }) => id === draftId);
+
 export const draftStartPick = defineFamily((draftId) =>
-  createStore(draftChats.get().find(({ id }) => id === draftId)?.startPick ?? null),
+  createStore(savedDraftChat(draftId)?.startPick ?? null),
 );
+
+const draftProject = defineFamily((draftId) => createStore(savedDraftChat(draftId)?.projectId ?? null));
+
+export const isDraftElsewhere = (draftId: string, projectId: string) =>
+  (draftProject(draftId).get() ?? projectId) !== projectId;
 
 export const chatDraft = defineFamily<ChatDraft>((id) => ({
   id,
@@ -159,10 +166,22 @@ const keepDraftChat = (draft: DraftChat) => {
   draftChats.set([...others, { ...draft, createdAt }]);
 };
 
+export const moveDraftChat = (id: string, projectId: string) => {
+  draftProject(id).set(projectId);
+  draftStartPick(id).set(null);
+  chatDraft(id).error.set(null);
+  keepDraftChat({ id, projectId, createdAt: Date.now(), startPick: null });
+};
+
 export const useNewChatDraft = (id: string, projectId: string): ChatDraft => {
   const left = useRef(false);
   const keep = () =>
-    keepDraftChat({ id, projectId, createdAt: Date.now(), startPick: draftStartPick(id).get() });
+    keepDraftChat({
+      id,
+      projectId: draftProject(id).get() ?? projectId,
+      createdAt: Date.now(),
+      startPick: draftStartPick(id).get(),
+    });
   const keepOnLeave = useEffectEvent(keep);
   useEffect(() => {
     const onLeave = () => keepOnLeave();

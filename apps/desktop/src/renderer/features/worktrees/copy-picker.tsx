@@ -31,11 +31,18 @@ export const CopyPicker = ({ choice }: { readonly choice: CopyChoice }) => {
   const { options, place, base, setPlace, setBase } = choice;
   if (!options || (options._tag === "Unavailable" && place === "project")) return null;
   const { icon, label } = PLACES[place];
+  const unusualBase =
+    place === "copy" && options._tag === "Ready" && base !== null && base !== options.recommended
+      ? base
+      : null;
   return (
     <Menu.Root>
       <Menu.Trigger className={pickerTrigger}>
         <Icon icon={icon} size={14} />
         <span className="truncate">{label}</span>
+        {unusualBase === null ? null : (
+          <span className="max-w-40 truncate text-subtlest">{baseName(unusualBase)}</span>
+        )}
         <Icon icon={ArrowDown01Icon} size={14} className="text-subtlest" />
       </Menu.Trigger>
       <Menu.Popup>

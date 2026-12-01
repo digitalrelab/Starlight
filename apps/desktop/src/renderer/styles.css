@@ -22,6 +22,7 @@
     var(--chat-text-size) * var(--chat-measure-ems) + 2 *
       (var(--spacing-chat-gutter) + var(--spacing-chat-margin))
   );
+  --spacing-new-chat: 13rem;
   --spacing-chat-panel: 18rem;
   --spacing-chat-inset: calc(var(--spacing-chat-panel) + --spacing(2));
   --spacing-chat-with-panel: calc(var(--spacing-chat-column) + var(--spacing-chat-inset));
