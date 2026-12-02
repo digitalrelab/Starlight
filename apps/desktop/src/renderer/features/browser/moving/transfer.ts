@@ -1,5 +1,5 @@
 import { draggable, dropTargetForElements } from "@atlaskit/pragmatic-drag-and-drop/adapter/element-adapter";
-import type { DropTargetRecord } from "@atlaskit/pragmatic-drag-and-drop/types";
+import type { DropTargetRecord, Input } from "@atlaskit/pragmatic-drag-and-drop/types";
 import { disableNativeDragPreview } from "@atlaskit/pragmatic-drag-and-drop/utils/disable-native-drag-preview";
 import { type Crumb, type Entry, type EntryBatch, entryKey } from "@starlight/client";
 import { type RefObject, useEffect, useEffectEvent, useRef } from "react";
@@ -57,7 +57,15 @@ const carry = ({ trailOf, entries, selection }: ListingScope, entry: Entry): Car
   }));
 };
 
-const useDropTarget = (ref: RefObject<HTMLElement | null>, read: (() => Destination) | null) => {
+const pointerWithin =
+  (element: Element, gap: number) =>
+  ({ input }: { input: Input }) => {
+    const { left, top, right, bottom } = element.getBoundingClientRect();
+    const { clientX: x, clientY: y } = input;
+    return x >= left - gap && x <= right + gap && y >= top - gap && y <= bottom + gap;
+  };
+
+const useDropTarget = (ref: RefObject<HTMLElement | null>, read: (() => Destination) | null, gap: number) => {
   const destination = useEffectEvent(() => read?.());
   const enabled = read !== null;
   useEffect(() => {
@@ -65,6 +73,7 @@ const useDropTarget = (ref: RefObject<HTMLElement | null>, read: (() => Destinat
     if (!element || !enabled) return;
     return dropTargetForElements({
       element,
+      getIsSticky: pointerWithin(element, gap),
       canDrop: ({ source }) => {
         const carried = carriedOf(source.data);
         const into = destination();
@@ -77,15 +86,15 @@ const useDropTarget = (ref: RefObject<HTMLElement | null>, read: (() => Destinat
       },
       getData: () => ({ [DESTINATION]: destination() }),
     });
-  }, [ref, enabled]);
+  }, [ref, enabled, gap]);
 };
 
-export const useTrailTarget = (ref: RefObject<HTMLElement | null>, trail: ReadonlyArray<Crumb>) => {
+export const useTrailTarget = (ref: RefObject<HTMLElement | null>, trail: ReadonlyArray<Crumb>, gap = 0) => {
   const folder = trail.at(-1);
-  useDropTarget(ref, folder ? () => ({ folder, trail }) : null);
+  useDropTarget(ref, folder ? () => ({ folder, trail }) : null, gap);
 };
 
-export const useTransfer = (entry: Entry, scope: ReadScope, movable: boolean) => {
+export const useTransfer = (entry: Entry, scope: ReadScope, movable: boolean, gap = 0) => {
   const ref = useRef<HTMLDivElement>(null);
   const getData = useEffectEvent(() => ({ [CARRIED]: carry(scope(), entry) }));
   const canDrag = useEffectEvent(() => scope().trailOf(entry).length > 0);
@@ -108,6 +117,7 @@ export const useTransfer = (entry: Entry, scope: ReadScope, movable: boolean) =>
           onSpring: () => scope().onSpring?.(entry),
         })
       : null,
+    gap,
   );
   return ref;
 };
