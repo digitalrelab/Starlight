@@ -8,6 +8,7 @@ import {
   type ChatId,
   EntryId,
   LocalSource,
+  type ProvidedSecrets,
   type RequestedAction,
   type SecretCommand,
   type SecretValues,
@@ -21,6 +22,7 @@ import {
   Layer,
   Option,
   PubSub,
+  type Redacted,
   Stream,
   SynchronizedRef,
 } from "effect";
@@ -52,6 +54,8 @@ interface Pending {
 }
 
 const commandKey = ({ command, directory }: AgentCommand) => JSON.stringify([directory, command]);
+
+const secretKey = ({ name, label }: SecretCommand["secrets"][number]) => JSON.stringify([name, label]);
 
 const verdictOn = (
   access: AgentAccess,
@@ -103,7 +107,7 @@ export class Approvals extends Context.Service<
     readonly provideSecrets: (
       chatId: ChatId,
       approvalId: string,
-      secrets: SecretValues,
+      secrets: ProvidedSecrets,
     ) => Effect.Effect<void, never, CurrentActor>;
     readonly pending: (chatId: ChatId) => ReadonlyArray<Approval>;
     readonly forget: (chatId: ChatId) => Effect.Effect<void>;
@@ -122,6 +126,7 @@ export class Approvals extends Context.Service<
       const changes = yield* PubSub.unbounded<ChatId>();
       const waiting = new Map<string, Pending>();
       const repeats = new Map<ChatId, ReadonlySet<string>>();
+      const remembered = new Map<ChatId, Map<string, Redacted.Redacted<string>>>();
       const access = yield* SynchronizedRef.make(
         Option.getOrElse(yield* store.load, (): AgentAccess => "ask"),
       );
@@ -179,6 +184,7 @@ export class Approvals extends Context.Service<
           step,
           action: previewOf(action),
           automatic: yield* isAutomatic(chat, action),
+          rememberedSecrets: [],
         };
         const pending: Pending = {
           chatId,
@@ -215,6 +221,12 @@ export class Approvals extends Context.Service<
       });
 
       const isAsked = ({ asked }: Pending) => asked;
+
+      const rememberedIn = (chatId: ChatId, { action }: Approval) => {
+        const known = remembered.get(chatId);
+        if (!known || action._tag !== "SecretCommand") return [];
+        return action.secrets.filter((secret) => known.has(secretKey(secret))).map(({ name }) => name);
+      };
 
       const inChat = (chatId: ChatId) => [...waiting.values()].filter((pending) => pending.chatId === chatId);
 
@@ -282,7 +294,18 @@ export class Approvals extends Context.Service<
           if (!pending) return;
           const { action } = pending.approval;
           if (action._tag !== "SecretCommand" || action.secrets.length !== secrets.length) return;
-          if (!(yield* decide(pending, Option.some(secrets)))) return;
+          const known = remembered.get(chatId) ?? new Map<string, Redacted.Redacted<string>>();
+          const values = Option.all(
+            action.secrets.map((secret, index) =>
+              Option.fromNullishOr(secrets[index] ?? known.get(secretKey(secret))),
+            ),
+          );
+          if (Option.isNone(values) || !(yield* decide(pending, values))) return;
+          for (const [secret, value] of Arr.zip(action.secrets, values.value)) {
+            known.set(secretKey(secret), value);
+          }
+          remembered.set(chatId, known);
+          yield* PubSub.publish(changes, chatId);
           yield* audit.record({
             actor: yield* CurrentActor,
             action: "ProvideSecrets",
@@ -292,8 +315,12 @@ export class Approvals extends Context.Service<
         pending: (chatId) =>
           inChat(chatId)
             .filter(isAsked)
-            .map(({ approval }) => approval),
-        forget: (chatId) => Effect.sync(() => void repeats.delete(chatId)),
+            .map(({ approval }) => ({ ...approval, rememberedSecrets: rememberedIn(chatId, approval) })),
+        forget: (chatId) =>
+          Effect.sync(() => {
+            repeats.delete(chatId);
+            remembered.delete(chatId);
+          }),
         changes: Stream.fromPubSub(changes),
         waitingChatCount: Stream.fromPubSub(changes).pipe(
           Stream.map(() => new Set([...waiting.values()].filter(isAsked).map(({ chatId }) => chatId)).size),

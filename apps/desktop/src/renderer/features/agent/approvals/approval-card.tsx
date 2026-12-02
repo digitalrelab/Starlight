@@ -11,7 +11,7 @@ interface Props {
 }
 
 export const ApprovalCard = ({ chatId, approval, others }: Props) => {
-  const { id, action, automatic, step } = approval;
+  const { id, action, automatic, rememberedSecrets, step } = approval;
   const props = { chatId, request: { requesterId: step?.startedBy, others } };
   switch (action._tag) {
     case "Command":
@@ -21,6 +21,6 @@ export const ApprovalCard = ({ chatId, approval, others }: Props) => {
     case "Edit":
       return <EditCard {...props} id={id} action={action} automatic={automatic} />;
     case "SecretCommand":
-      return <SecretCard {...props} id={id} action={action} />;
+      return <SecretCard {...props} id={id} action={action} remembered={rememberedSecrets} />;
   }
 };

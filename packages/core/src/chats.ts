@@ -46,10 +46,10 @@ import {
   type ProcessOutput,
   type ProjectId,
   type ProjectNotFound,
+  type ProvidedSecrets,
   type PullRequestMerged,
   type RemovedChats,
   RewindFailed,
-  type SecretValues,
   type StartedStep,
   type StepTitle,
   type StoredImage,
@@ -349,7 +349,7 @@ export class Chats extends Context.Service<
     readonly provideSecrets: (
       chatId: ChatId,
       approvalId: string,
-      secrets: SecretValues,
+      secrets: ProvidedSecrets,
     ) => Effect.Effect<void, never, CurrentActor>;
     readonly stopProcess: (id: ChatId, processId: string) => Effect.Effect<void, never, CurrentActor>;
     readonly dismissProcess: (id: ChatId, processId: string) => Effect.Effect<void>;
