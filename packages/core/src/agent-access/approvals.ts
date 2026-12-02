@@ -46,9 +46,11 @@ type UnpromptedKind = "SandboxedCommand" | "ProcessRequest";
 
 type Verdict = "allow" | "deny" | "ask";
 
+type Asked = Omit<Approval, "rememberedSecrets">;
+
 interface Pending {
   readonly chatId: ChatId;
-  readonly approval: Approval;
+  readonly approval: Asked;
   readonly granted: Deferred.Deferred<Option.Option<SecretValues>>;
   asked: boolean;
 }
@@ -60,7 +62,7 @@ const secretKey = ({ name, label }: SecretCommand["secrets"][number]) => JSON.st
 const verdictOn = (
   access: AgentAccess,
   repeats: ReadonlySet<string> | undefined,
-  { action, automatic }: Approval,
+  { action, automatic }: Asked,
 ): Verdict => {
   if (access === "read") return "deny";
   if (action._tag === "SecretCommand") return "ask";
@@ -179,12 +181,11 @@ export class Approvals extends Context.Service<
         const found = yield* chats.find(chatId);
         if (Option.isNone(found)) return Option.none();
         const { chat } = found.value;
-        const approval: Approval = {
+        const approval: Asked = {
           id: yield* ids.next,
           step,
           action: previewOf(action),
           automatic: yield* isAutomatic(chat, action),
-          rememberedSecrets: [],
         };
         const pending: Pending = {
           chatId,
@@ -222,7 +223,7 @@ export class Approvals extends Context.Service<
 
       const isAsked = ({ asked }: Pending) => asked;
 
-      const rememberedIn = (chatId: ChatId, { action }: Approval) => {
+      const rememberedIn = (chatId: ChatId, action: RequestedAction) => {
         const known = remembered.get(chatId);
         if (!known || action._tag !== "SecretCommand") return [];
         return action.secrets.filter((secret) => known.has(secretKey(secret))).map(({ name }) => name);
@@ -315,7 +316,10 @@ export class Approvals extends Context.Service<
         pending: (chatId) =>
           inChat(chatId)
             .filter(isAsked)
-            .map(({ approval }) => ({ ...approval, rememberedSecrets: rememberedIn(chatId, approval) })),
+            .map(({ approval }) => ({
+              ...approval,
+              rememberedSecrets: rememberedIn(chatId, approval.action),
+            })),
         forget: (chatId) =>
           Effect.sync(() => {
             repeats.delete(chatId);

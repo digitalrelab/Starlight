@@ -28,14 +28,14 @@ export const SecretCard = ({ chatId, id, action, remembered, request }: Props) =
   });
   const { answerOnClick, isPending } = useAnswerApproval(chatId, id);
   const [values, setValues] = useState(() => secrets.map(() => ""));
-  const [changing, setChanging] = useState<ReadonlySet<string>>(() => new Set());
+  const [replacing, setReplacing] = useState<ReadonlySet<string>>(() => new Set());
   const [showsCommand, setShowsCommand] = useState(false);
-  const reuses = ({ name }: (typeof secrets)[number]) => remembered.includes(name) && !changing.has(name);
-  const provided = secrets.map((secret, index) => (reuses(secret) ? null : (values[index] ?? "")));
+  const reuses = (name: string) => remembered.includes(name) && !replacing.has(name);
+  const provided = secrets.map(({ name }, index) => (reuses(name) ? null : (values[index] ?? "")));
   const disabled = provide.isPending || isPending;
   const ready = !disabled && !provided.includes("");
   const single = secrets.length === 1;
-  const asked = single ? "a secret" : formatCount(secrets.length, "secret");
+  const noun = single ? "a secret" : formatCount(secrets.length, "secret");
 
   return (
     <form
@@ -62,25 +62,24 @@ export const SecretCard = ({ chatId, id, action, remembered, request }: Props) =
           icon={KeyIcon}
           tile="bg-(--text-color-accent-yellow)/12 text-accent-yellow"
           title={
-            secrets.every(reuses)
-              ? `The agent wants to use ${asked} again`
-              : `The agent is asking for ${asked}`
+            secrets.every(({ name }) => reuses(name))
+              ? `The agent wants to use ${noun} again`
+              : `The agent is asking for ${noun}`
           }
           description={`“${reveal(reason)}”`}
           {...request}
         />
         <SmoothHeight trigger={showsCommand}>
           <TrayCard.Body>
-            {secrets.map((secret, index) => {
-              const { name, label } = secret;
+            {secrets.map(({ name, label }, index) => {
               const variable = showsCommand ? name : null;
-              return reuses(secret) ? (
+              return reuses(name) ? (
                 <RememberedField
                   key={name}
                   label={reveal(label)}
                   variable={variable}
                   disabled={disabled}
-                  onChange={() => setChanging((current) => new Set(current).add(name))}
+                  onReplace={() => setReplacing((current) => new Set(current).add(name))}
                 />
               ) : (
                 <SecretField
@@ -90,7 +89,7 @@ export const SecretCard = ({ chatId, id, action, remembered, request }: Props) =
                   variable={variable}
                   value={values[index] ?? ""}
                   disabled={disabled}
-                  autoFocus={changing.has(name)}
+                  autoFocus={replacing.has(name)}
                   onChange={(value) => setValues((current) => current.with(index, value))}
                 />
               );

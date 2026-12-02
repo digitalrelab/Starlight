@@ -1,7 +1,7 @@
 import { Schema } from "effect";
 
 export const SECRET_HANDLING =
-  "Starlight asks the user for the secrets, gives them only to this command as environment variables, and hides them in its output. Starlight remembers each secret for this chat without saving it, so ask again with the same name and label to reuse one: the user only approves the command. Don't print, encode or save the secrets unless the user asked you to.";
+  "Starlight asks the user for the secrets, gives them only to this command as environment variables, and hides them in its output. It remembers each secret for this chat without saving it: ask again with the same name and label to reuse one. Don't print, encode or save the secrets unless the user asked you to.";
 
 const Secret = Schema.Struct({
   name: Schema.String.annotate({
