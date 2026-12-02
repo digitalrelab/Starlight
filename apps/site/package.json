@@ -11,7 +11,8 @@
     "build": "astro build",
     "preview": "astro preview",
     "install:browser": "playwright-core install --only-shell chromium",
-    "check:performance": "node scripts/check-performance.ts"
+    "check:performance": "node scripts/check-performance.ts",
+    "deploy": "wrangler deploy"
   },
   "devDependencies": {
     "@astrojs/check": "catalog:",
@@ -28,6 +29,7 @@
     "react-dom": "catalog:",
     "tailwindcss": "catalog:",
     "typescript": "catalog:",
-    "vite": "catalog:"
+    "vite": "catalog:",
+    "wrangler": "catalog:"
   }
 }

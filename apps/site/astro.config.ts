@@ -7,6 +7,7 @@ import { defineConfig, fontProviders } from "astro/config";
 const ui = createRequire(fileURLToPath(import.meta.resolve("@starlight/ui")));
 
 export default defineConfig({
+  site: "https://starlight.starchive.dev",
   integrations: [react()],
   vite: { plugins: [tailwindcss()] },
   fonts: [
