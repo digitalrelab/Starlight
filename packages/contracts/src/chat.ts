@@ -213,6 +213,9 @@ export const isCreatingPage = (part: MessagePart): part is PagePart =>
 export const isCompacting = (part: MessagePart): part is CompactionPart =>
   part._tag === "Compaction" && part.status === "running";
 
+export const isRequestedCompaction = (part: MessagePart): part is CompactionPart =>
+  part._tag === "Compaction" && part.requested === true;
+
 export const isStartingFresh = (part: MessagePart): part is FreshContextPart =>
   part._tag === "FreshContext" && part.status === "running";
 
@@ -274,6 +277,8 @@ export const Draft = Schema.Struct({
   steeredIds: Schema.Array(Schema.String),
 });
 export type Draft = typeof Draft.Type;
+
+export const isSteerable = (draft: Draft | null | undefined) => !draft?.parts.some(isRequestedCompaction);
 
 const toolMoment = { id: Schema.String, at: Schema.Number };
 

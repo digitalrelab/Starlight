@@ -5,6 +5,7 @@ import {
   type Draft,
   type FileId,
   imagesIn,
+  isSteerable,
   projectBase,
 } from "@starlight/client";
 import type { RenderLink } from "@starlight/markdown";
@@ -81,6 +82,7 @@ interface RowProps {
   readonly queued: boolean;
   readonly steering: boolean;
   readonly steered: boolean;
+  readonly canSteer: boolean;
   readonly retryable: boolean;
   readonly continuesFresh: boolean;
   readonly interrupted: boolean;
@@ -102,6 +104,7 @@ const Row = memo(
     queued,
     steering,
     steered,
+    canSteer,
     retryable,
     continuesFresh,
     interrupted,
@@ -134,7 +137,12 @@ const Row = memo(
           queued={queued}
           actions={
             queued && !steering ? (
-              <QueuedMessageActions chatId={chatId} message={message} onEdit={onEditQueued} />
+              <QueuedMessageActions
+                chatId={chatId}
+                message={message}
+                canSteer={canSteer}
+                onEdit={onEditQueued}
+              />
             ) : pending || copyable || saved?.turnTiming ? (
               <div className="relative flex">
                 {steering || steered ? <SteerStatus received={steered} /> : null}
@@ -246,6 +254,7 @@ export const Transcript = ({
     ...(draft ? [{ id: draft.id, role: "assistant" as const, parts: draft.parts }] : []),
   ];
   const rows = [...sent, ...queue.messages];
+  const canSteer = isSteerable(draft);
   const steeringEnd = sent.length + queue.messages.filter(({ steering }) => steering).length;
   const lastId = sent.at(-1)?.id ?? null;
   const needsSetup = chat.workingProjectId === null && draft === null;
@@ -354,6 +363,7 @@ export const Transcript = ({
                     queued={queued}
                     steering={queued && row.index < steeringEnd}
                     steered={draft?.steeredIds.includes(message.id) ?? false}
+                    canSteer={canSteer}
                     retryable={needsSetup && message.id === lastId}
                     continuesFresh={!offersFresh && message.id === fullAt}
                     interrupted={message.id === interruptedAt}

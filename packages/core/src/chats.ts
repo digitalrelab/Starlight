@@ -19,7 +19,9 @@ import {
   imagesIn,
   isCompacting,
   isCreatingPage,
+  isRequestedCompaction,
   isStartingFresh,
+  isSteerable,
   isSubagentRunning,
   isToolUnfinished,
   isUpdatePart,
@@ -156,8 +158,6 @@ const endPart = (part: MessagePart, ending: Ending | null, endedAt: number): Mes
   if (isCompacting(part)) return { ...part, status: "failed" };
   return part;
 };
-
-const isRequestedCompaction = (part: MessagePart) => part._tag === "Compaction" && part.requested === true;
 
 const endReply = (reply: ChatMessage, cause: Ending | null): ChatMessage => {
   const ending: Ending | null =
@@ -1123,9 +1123,10 @@ export class Chats extends Context.Service<
       ) {
         const actor = yield* CurrentActor;
         const isFirst = (yield* store.queue(id)).every((each) => isSteering(id, each.id));
-        yield* audit.record({ actor, action: steer ? "SteerMessage" : "QueueMessage", target: id });
+        const steers = steer && isSteerable(drafts.get(id));
+        yield* audit.record({ actor, action: steers ? "SteerMessage" : "QueueMessage", target: id });
         yield* store.addQueued(id, { ...message, model, actor });
-        if (steer) yield* startSteer(id, message);
+        if (steers) yield* startSteer(id, message);
         else if (isFirst) runningQueues.add(id);
         yield* Effect.ignoreCause(advanceQueue(id), { log: true });
       });
@@ -1501,7 +1502,7 @@ export class Chats extends Context.Service<
             Effect.gen(function* () {
               yield* findReady(id);
               const queued = (yield* store.queue(id)).find((message) => message.id === messageId);
-              if (!queued || isSteering(id, messageId)) return;
+              if (!queued || isSteering(id, messageId) || !isSteerable(drafts.get(id))) return;
               if (drafts.has(id)) {
                 yield* audit.record({ actor: yield* CurrentActor, action: "SteerMessage", target: id });
                 yield* startSteer(id, queued);

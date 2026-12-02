@@ -1,4 +1,4 @@
-import { findContextFull, findInterrupted, projectBase } from "@starlight/client";
+import { findContextFull, findInterrupted, isSteerable, projectBase } from "@starlight/client";
 import { MediaPlayer } from "@starlight/media-player";
 import { useMutation, useSuspenseQuery } from "@tanstack/react-query";
 import { Navigate } from "@tanstack/react-router";
@@ -132,6 +132,7 @@ export const ChatView = ({ chatId }: Props) => {
                             draft={chatDraft(chatId)}
                             placeholder="Reply…"
                             prefersSteer={detail.approvals.length > 0}
+                            canSteer={isSteerable(detail.draft)}
                             onStop={detail.draft === null ? undefined : () => stop.mutate(chatId)}
                             onSubmit={(prompt, model, steer) => {
                               if (offer?.kind === "compact") compaction.dismiss();

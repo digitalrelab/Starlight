@@ -121,6 +121,7 @@ export {
   isMidReply,
   isOpenPullRequest,
   isStartingFresh,
+  isSteerable,
   isSubagentRunning,
   isToolUnfinished,
   isUpdate,

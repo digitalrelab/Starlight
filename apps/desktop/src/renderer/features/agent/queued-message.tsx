@@ -12,10 +12,11 @@ import { type DraftContent, useCopyToDraft } from "./use-copy-to-draft.ts";
 interface ActionsProps {
   readonly chatId: string;
   readonly message: Pick<ChatMessage, "id" | "parts">;
+  readonly canSteer: boolean;
   readonly onEdit: (content: DraftContent) => void;
 }
 
-export const QueuedMessageActions = ({ chatId, message, onEdit }: ActionsProps) => {
+export const QueuedMessageActions = ({ chatId, message, canSteer, onEdit }: ActionsProps) => {
   const { id: messageId, parts } = message;
   const { mutations } = useStarlight();
   const copyToDraft = useCopyToDraft(chatId);
@@ -39,13 +40,15 @@ export const QueuedMessageActions = ({ chatId, message, onEdit }: ActionsProps) 
 
   return (
     <MessageActions>
-      <IconButton
-        size="sm"
-        icon={ArrowUpIcon}
-        label="Send now"
-        disabled={disabled}
-        onClick={() => send.mutate(messageId)}
-      />
+      {canSteer ? (
+        <IconButton
+          size="sm"
+          icon={ArrowUpIcon}
+          label="Send now"
+          disabled={disabled}
+          onClick={() => send.mutate(messageId)}
+        />
+      ) : null}
       <EditActions
         disabled={disabled}
         deleteLabel="Delete"
