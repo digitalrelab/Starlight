@@ -29,6 +29,10 @@ export type LinkBase =
   | { readonly _tag: "File"; readonly ref: EntryRef }
   | { readonly _tag: "Project"; readonly id: string };
 
+export type NoteOrigin =
+  | { readonly _tag: "Chat"; readonly id: string }
+  | { readonly _tag: "File"; readonly projectId: string; readonly ref: EntryRef };
+
 export const projectBase = (id: string): LinkBase => ({ _tag: "Project", id });
 
 export const linkBaseKey = (base: LinkBase) =>

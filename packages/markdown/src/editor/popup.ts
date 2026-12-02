@@ -2,7 +2,7 @@ import type { StateField } from "@codemirror/state";
 import { EditorView, getTooltip, showTooltip, type Tooltip, tooltips, ViewPlugin } from "@codemirror/view";
 import { createStore, type ReadableStore } from "@starlight/store";
 
-const OUT_OF_VIEW = new DOMRect();
+export const OUT_OF_VIEW = new DOMRect();
 
 export type PopupHost = () => HTMLElement | undefined;
 

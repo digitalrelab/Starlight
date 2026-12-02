@@ -5,6 +5,7 @@ import { useFind } from "#renderer/features/editor/find.tsx";
 import { useSlashCommands } from "#renderer/features/editor/slash-commands.tsx";
 import { useFollowLink } from "#renderer/features/references/use-follow-link.ts";
 import { useMentions } from "#renderer/features/references/use-mentions.tsx";
+import { useEditorSelectionBar } from "#renderer/features/selection/editor-selection-bar.tsx";
 import { useEmbedPicker } from "./embed-picker.tsx";
 import { useEmbeds } from "./embeds.tsx";
 import { useEmbedFiles } from "./use-embed-files.ts";
@@ -38,6 +39,7 @@ export const DocumentEditor = ({ projectId, directory, file, ...props }: Props) 
   const embed = useEmbedFiles(projectId, directory, editor);
   const pasteMessage = usePasteMessage(projectId, directory, editor);
   const find = useFind();
+  const selectionBar = useEditorSelectionBar(projectId, file);
   const followLink = useFollowLink(base);
   return (
     <>
@@ -52,6 +54,7 @@ export const DocumentEditor = ({ projectId, directory, file, ...props }: Props) 
           embeds.extension,
           embedPicker.extension,
           find.extension,
+          selectionBar.extension,
         ]}
         onFollowLink={followLink}
         onPasteData={pasteMessage}
@@ -62,6 +65,7 @@ export const DocumentEditor = ({ projectId, directory, file, ...props }: Props) 
       {mentions.element}
       {embeds.element}
       {embedPicker.element}
+      {selectionBar.element}
     </>
   );
 };

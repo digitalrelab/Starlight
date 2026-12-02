@@ -21,6 +21,7 @@ export { type ActiveMention, createMentionCard } from "./mention-card.ts";
 export { insertLink, mentionChips } from "./mentions.ts";
 export type { ActivePopup } from "./popup.ts";
 export { insertQuote, spacedQuote } from "./quotes.ts";
+export { type ActiveSelection, createSelectionBar } from "./selection-bar.ts";
 export { type ActiveTrigger, type TriggerSource, type TriggerStore, useTrigger } from "./trigger.ts";
 
 export interface MarkdownEditorProps extends EditorProps {

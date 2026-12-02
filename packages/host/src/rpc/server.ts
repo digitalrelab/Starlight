@@ -2,7 +2,6 @@ import { type Actor, HostRpcs } from "@starlight/contracts";
 import {
   AgentProviders,
   ChatFiles,
-  ChatNotes,
   Chats,
   ChatTitles,
   Clis,
@@ -18,6 +17,7 @@ import {
   Links,
   MediaLibrary,
   MessageExports,
+  Notes,
   NotesFolders,
   ProjectCandidates,
   Projects,
@@ -41,12 +41,12 @@ const HandlersLive = HostRpcs.toLayer(
     const media = yield* MediaLibrary;
     const agentProviders = yield* AgentProviders;
     const chatFiles = yield* ChatFiles;
-    const chatNotes = yield* ChatNotes;
     const chats = yield* Chats;
     const chatTitles = yield* ChatTitles;
     const ignoreRules = yield* IgnoreRules;
     const links = yield* Links;
     const messageExports = yield* MessageExports;
+    const notes = yield* Notes;
     const notesFolders = yield* NotesFolders;
     const references = yield* References;
     const entrySearch = yield* EntrySearch;
@@ -70,6 +70,7 @@ const HandlersLive = HostRpcs.toLayer(
       ChangeProjectFolder: ({ projectId, folder }) => projects.changeFolder(projectId, folder),
       GetNotesFolder: ({ projectId }) => notesFolders.get(projectId),
       SetNotesFolder: ({ projectId, folder }) => notesFolders.set(projectId, folder),
+      SaveNote: ({ origin, title, text }) => notes.save(origin, title, text),
       ListEntries: ({ projectId, directory }) => entries.list(projectId, directory),
       CreateEntry: ({ projectId, directory, name, kind }) => entries.create(projectId, directory, name, kind),
       AddFile: ({ projectId, directory, name, content }) =>
@@ -169,7 +170,6 @@ const HandlersLive = HostRpcs.toLayer(
       GetChatFile: ({ chatId, file }) => chatFiles.source(chatId, file),
       SaveChatFile: ({ chatId, file, name, directory }) =>
         chatFiles.saveTo(chatId, { file, name }, directory),
-      SaveChatNote: ({ chatId, title, text }) => chatNotes.save(chatId, title, text),
       ExportMessage: ({ chatId, messageId, projectId, directory }) =>
         messageExports.exportTo(chatId, messageId, projectId, directory),
       GetChatEdits: ({ chatId, messageId, file }) => chats.edits(chatId, messageId, file),

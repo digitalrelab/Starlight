@@ -40,7 +40,7 @@ import {
 import { Context, Effect, Layer, ManagedRuntime, Stream, Redacted } from "effect";
 import { RpcClient, type RpcClientError } from "effect/rpc";
 import { diskUsageOf } from "./disk-usage.ts";
-import type { LinkBase, LinkedEntry } from "./refs.ts";
+import type { LinkBase, LinkedEntry, NoteOrigin } from "./refs.ts";
 import { layerScheduler } from "./scheduler.ts";
 import { layerMessagePort } from "./transport.ts";
 
@@ -95,6 +95,10 @@ export const createClient = (ports: PortSources) => {
   const optionalId = (projectId: string | null) => projectId as ProjectId | null;
   const chat = (chatId: string) => chatId as ChatId;
   const linkBase = (base: LinkBase) => (base._tag === "Project" ? { ...base, id: id(base.id) } : base);
+  const noteOrigin = (origin: NoteOrigin) =>
+    origin._tag === "Chat"
+      ? { ...origin, id: chat(origin.id) }
+      : { ...origin, projectId: id(origin.projectId) };
 
   return {
     projects: {
@@ -115,6 +119,8 @@ export const createClient = (ports: PortSources) => {
       folder: (projectId: string) => host((c) => c.GetNotesFolder({ projectId: id(projectId) })),
       setFolder: (projectId: string, folder: EntryRef | null) =>
         host((c) => c.SetNotesFolder({ projectId: id(projectId), folder })),
+      save: (origin: NoteOrigin, title: string, text: string) =>
+        host((c) => c.SaveNote({ origin: noteOrigin(origin), title, text })),
     },
     entries: {
       list: (projectId: string, directory: EntryRef | null) =>
@@ -361,8 +367,6 @@ export const createClient = (ports: PortSources) => {
       file: (chatId: string, file: FileId) => host((c) => c.GetChatFile({ chatId: chat(chatId), file })),
       saveFile: (chatId: string, file: FileId, name: string, directory: EntryRef) =>
         host((c) => c.SaveChatFile({ chatId: chat(chatId), file, name, directory })),
-      saveNote: (chatId: string, title: string, text: string) =>
-        host((c) => c.SaveChatNote({ chatId: chat(chatId), title, text })),
       exportMessage: (chatId: string, messageId: string, projectId: string, directory: EntryRef) =>
         host((c) =>
           c.ExportMessage({ chatId: chat(chatId), messageId, projectId: id(projectId), directory }),
