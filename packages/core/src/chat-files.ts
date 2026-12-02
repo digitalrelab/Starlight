@@ -96,13 +96,18 @@ export class ChatFiles extends Context.Service<
           { discard: true },
         );
 
-      const read = Effect.fnUntraced(function* (chatId: ChatId, { file, name }: NamedChatFile) {
+      const open = Effect.fnUntraced(function* (chatId: ChatId, file: FileId) {
         const { chat, ref, driver, entry } = yield* locate(chatId, file);
-        return { chat, file, name, entry, content: yield* driver.read(ref.id, entry.size) };
+        return { chat, entry, read: driver.read(ref.id, entry.size) };
+      });
+
+      const load = Effect.fnUntraced(function* (chatId: ChatId, { file, name }: NamedChatFile) {
+        const { chat, entry, read } = yield* open(chatId, file);
+        return { chat, file, name, entry, content: yield* read };
       });
 
       const save = Effect.fnUntraced(function* (
-        { chat, file, name, entry, content }: Effect.Success<ReturnType<typeof read>>,
+        { chat, file, name, entry, content }: Effect.Success<ReturnType<typeof load>>,
         destination: LocatedDirectory,
       ) {
         const title = fileNameOf(name) || UNTITLED;
@@ -135,10 +140,7 @@ export class ChatFiles extends Context.Service<
           ),
         ),
         remove: Effect.fn("ChatFiles.remove")(remove),
-        open: Effect.fn("ChatFiles.open")(function* (chatId, file) {
-          const { chat, ref, driver, entry } = yield* locate(chatId, file);
-          return { chat, entry, read: driver.read(ref.id, entry.size) };
-        }),
+        open: Effect.fn("ChatFiles.open")(open),
         source: Effect.fn("ChatFiles.source")(function* (chatId, file) {
           const { ref, driver, entry } = yield* locate(chatId, file);
           return {
@@ -149,12 +151,12 @@ export class ChatFiles extends Context.Service<
           };
         }),
         saveAll: Effect.fn("ChatFiles.saveAll")(function* (chatId, files, destination) {
-          const opened = yield* Effect.forEach(files, (file) => read(chatId, file));
-          return yield* Effect.forEach(opened, (file) => save(file, destination));
+          const loaded = yield* Effect.forEach(files, (file) => load(chatId, file));
+          return yield* Effect.forEach(loaded, (file) => save(file, destination));
         }),
         saveTo: Effect.fn("ChatFiles.saveTo")(function* (chatId, file, requested) {
-          const opened = yield* read(chatId, file);
-          return yield* save(opened, yield* projects.locateDirectory(opened.chat.projectId, requested));
+          const loaded = yield* load(chatId, file);
+          return yield* save(loaded, yield* projects.locateDirectory(loaded.chat.projectId, requested));
         }),
       });
     }),
