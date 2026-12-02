@@ -1,54 +1,15 @@
 import type { Chat } from "@starlight/client";
-import { NavigationIcon, NotePlusIcon, QuoteIcon } from "@starlight/icons";
-import { spacedQuote } from "@starlight/markdown/editor";
-import {
-  cn,
-  FloatingBar,
-  floatingBarEntrance,
-  IconButton,
-  OpenPopup,
-  Separator,
-  useShortcuts,
-} from "@starlight/ui";
-import { useMutation } from "@tanstack/react-query";
+import { cn, FloatingBar, floatingBarEntrance, OpenPopup, useShortcuts } from "@starlight/ui";
 import type { RefObject } from "react";
-import { useToastUnsavedNote } from "#renderer/features/notes/use-toast-unsaved-note.ts";
-import { useStarlight } from "#renderer/lib/context.ts";
+import { SelectionActions, type Taken } from "#renderer/features/selection/selection-actions.tsx";
 import { takeMessageSelection } from "./message-selection.ts";
-import { useOpenNewChat } from "./use-open-new-chat.ts";
 import { useSelectionBar } from "./use-selection-bar.ts";
-import { useToastSaved } from "./use-toast-saved.ts";
 
-const QUOTE_SHORTCUT = ["q"];
-const ASK_SHORTCUT = ["a"];
-const SAVE_SHORTCUT = ["s"];
 const DISMISS_SHORTCUT = ["Escape"];
 
-interface ActionsProps {
-  readonly onQuote: (() => void) | undefined;
-  readonly onAsk: () => void;
-  readonly onSave: () => void;
-  readonly onDismiss: () => void;
-}
-
-const Actions = ({ onQuote, onAsk, onSave, onDismiss }: ActionsProps) => {
-  useShortcuts([
-    { shortcut: QUOTE_SHORTCUT, run: onQuote },
-    { shortcut: ASK_SHORTCUT, run: onAsk },
-    { shortcut: SAVE_SHORTCUT, run: onSave },
-    { shortcut: DISMISS_SHORTCUT, run: onDismiss },
-  ]);
-  return (
-    <>
-      <OpenPopup close={onDismiss} />
-      {onQuote ? (
-        <IconButton icon={QuoteIcon} label="Quote" shortcut={QUOTE_SHORTCUT} onClick={onQuote} />
-      ) : null}
-      <IconButton icon={NavigationIcon} label="Ask in New Chat" shortcut={ASK_SHORTCUT} onClick={onAsk} />
-      <Separator />
-      <IconButton icon={NotePlusIcon} label="Save to Notes" shortcut={SAVE_SHORTCUT} onClick={onSave} />
-    </>
-  );
+const Dismissal = ({ dismiss }: { readonly dismiss: () => void }) => {
+  useShortcuts([{ shortcut: DISMISS_SHORTCUT, run: dismiss }]);
+  return <OpenPopup close={dismiss} />;
 };
 
 interface Props {
@@ -58,17 +19,9 @@ interface Props {
 }
 
 export const SelectionBar = ({ chat, transcript, onQuote }: Props) => {
-  const { mutations } = useStarlight();
   const { bar, open, dismiss } = useSelectionBar(transcript);
-  const openNewChat = useOpenNewChat();
-  const toastSaved = useToastSaved();
-  const { mutate: save } = useMutation({
-    ...mutations.saveChatNote(chat.id),
-    onSuccess: (saved) => toastSaved(saved, "Saved to Notes"),
-    onError: useToastUnsavedNote(chat.projectId),
-  });
 
-  const take = (use: (taken: { readonly title: string; readonly text: string }) => void) => {
+  const take = (use: (taken: Taken) => void) => {
     dismiss();
     const taken = transcript.current && takeMessageSelection(transcript.current);
     if (taken) use(taken);
@@ -82,11 +35,13 @@ export const SelectionBar = ({ chat, transcript, onQuote }: Props) => {
       className={cn("bottom-auto z-floating select-none", floatingBarEntrance)}
       onMouseDown={(event) => event.preventDefault()}
     >
-      <Actions
-        onQuote={onQuote && (() => take(({ text }) => onQuote(text)))}
-        onAsk={() => take(({ text }) => openNewChat(chat.projectId, spacedQuote(text)))}
-        onSave={() => take(save)}
-        onDismiss={dismiss}
+      <Dismissal dismiss={dismiss} />
+      <SelectionActions
+        projectId={chat.projectId}
+        origin={{ _tag: "Chat", id: chat.id }}
+        shortcuts
+        take={take}
+        onQuote={onQuote}
       />
     </FloatingBar>
   ) : null;

@@ -13,6 +13,7 @@ interface Props {
   readonly draft: ChatDraft;
   readonly placeholder: string;
   readonly prefersSteer?: boolean;
+  readonly canSteer?: boolean;
   readonly keepsDraft?: boolean;
   readonly actions?: ReactNode;
   readonly noticeSide?: NoticeSide;

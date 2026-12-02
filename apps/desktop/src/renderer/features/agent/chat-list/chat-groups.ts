@@ -11,10 +11,19 @@ const titleOf = (item: ChatListItem): (typeof TITLES)[number] => {
   return item.status === "replying" ? "Working" : EVERYTHING_ELSE;
 };
 
-export const groupChats = (items: ReadonlyArray<ChatListItem>) => {
+export const groupChats = (
+  items: ReadonlyArray<ChatListItem>,
+  { belowFavorites }: { readonly belowFavorites: boolean },
+) => {
   const groups = Map.groupBy(items, titleOf);
-  return TITLES.flatMap((title) => {
-    const members = groups.get(title);
-    return members ? [{ title, members, count: title === EVERYTHING_ELSE ? undefined : members.length }] : [];
-  });
+  return {
+    /** A lone catch-all group has nothing to set it apart from. */
+    headed: belowFavorites || groups.size > 1 || !groups.has(EVERYTHING_ELSE),
+    groups: TITLES.flatMap((title) => {
+      const members = groups.get(title);
+      return members
+        ? [{ title, members, count: title === EVERYTHING_ELSE ? undefined : members.length }]
+        : [];
+    }),
+  };
 };

@@ -1,7 +1,7 @@
 import type { ChatSummary } from "@starlight/client";
 import type { IconProps } from "@starlight/icons";
 import { useStore } from "@starlight/store";
-import { NavItem, windowFocus } from "@starlight/ui";
+import { NavItem, useListTooltipCard, windowFocus } from "@starlight/ui";
 import { Link, useParams } from "@tanstack/react-router";
 import { useRef, useState } from "react";
 import { useHasDraft } from "#renderer/features/agent/chat-drafts.ts";
@@ -12,6 +12,7 @@ import { STATUS_NOTICES } from "#renderer/features/agent/status-looks.ts";
 import { chatLink } from "#renderer/features/navigation/chat-links.ts";
 import { useModelName } from "#renderer/features/providers/use-model-name.ts";
 import { headName } from "#renderer/features/repositories/head.ts";
+import { ChatCard } from "./chat-card.tsx";
 import { ChatDetail } from "./chat-detail.tsx";
 import { ChatGlyph } from "./chat-glyph.tsx";
 import type { RowSelection } from "./row-selection.tsx";
@@ -36,6 +37,7 @@ export const ChatItem = ({ chat, age, idleIcon, repositoryName, rowSelection }: 
   const emphasized = needsAttention(shown);
   const modelName = useModelName(chat);
   const details = [head && headName(head), modelName].filter(Boolean);
+  const card = useListTooltipCard(<ChatCard chat={chat} status={status} />);
 
   const replying = status === "replying";
   const notice = status && STATUS_NOTICES[status];
@@ -72,7 +74,7 @@ export const ChatItem = ({ chat, age, idleIcon, repositoryName, rowSelection }: 
       tone={emphasized ? notice?.tone : undefined}
       trailing={replying ? null : age}
       aria-description={details.join(", ")}
-      data-tooltip={[title, ...details].join("\n")}
+      {...card}
     >
       {emphasized ? (
         <strong className="font-semibold">{title}</strong>

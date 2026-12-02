@@ -49,7 +49,7 @@ import {
 } from "@starlight/contracts";
 import type { ImportRequest, MergeChoice, ProjectDraft, StarlightClient } from "./client.ts";
 import { createEditSessions, type EditSessions } from "./edit-sessions.ts";
-import { type LinkBase, linkBaseKey } from "./refs.ts";
+import { type LinkBase, linkBaseKey, type NoteOrigin } from "./refs.ts";
 
 interface NewName {
   readonly projectId: string;
@@ -401,6 +401,7 @@ const createQueries = (client: StarlightClient, deletedProjects: ReadonlySet<str
     queryOptions({
       queryKey: ["starchive"],
       queryFn: () => client.starchive.status(),
+      gcTime: Infinity,
       refetchOnWindowFocus: true,
     }),
 
@@ -759,16 +760,9 @@ const createMutations = (
 
   stopReply: () => mutationOptions({ mutationFn: (chatId: string) => client.chats.stop(chatId) }),
 
-  saveChatImage: (chatId: string, image: FileId) =>
+  saveChatFile: (chatId: string, file: FileId, name: string) =>
     mutationOptions({
-      mutationKey: ["saveChatImage", chatId, image],
-      mutationFn: (directory: EntryRef) => client.chats.saveImage(chatId, image, directory),
-    }),
-
-  saveChatNote: (chatId: string) =>
-    mutationOptions({
-      mutationFn: ({ title, text }: { readonly title: string; readonly text: string }) =>
-        client.chats.saveNote(chatId, title, text),
+      mutationFn: (directory: EntryRef) => client.chats.saveFile(chatId, file, name, directory),
     }),
 
   exportMessage: (projectId: string, directory: EntryRef) =>
@@ -842,6 +836,12 @@ const createMutations = (
         if (previous) cacheProject(queryClient, queries, previous);
       },
       onSuccess: (project) => cacheProject(queryClient, queries, project),
+    }),
+
+  saveNote: (origin: NoteOrigin) =>
+    mutationOptions({
+      mutationFn: ({ title, text }: { readonly title: string; readonly text: string }) =>
+        client.notes.save(origin, title, text),
     }),
 
   setNotesFolder: (projectId: string) =>

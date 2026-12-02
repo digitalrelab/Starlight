@@ -67,9 +67,10 @@ interface Props {
   readonly viewport: HTMLElement | null;
   readonly items: ReadonlyArray<ChatListItem>;
   readonly repositoryName: string | undefined;
+  readonly belowFavorites: boolean;
 }
 
-export const ChatList = ({ viewport, items: latest, repositoryName }: Props) => {
+export const ChatList = ({ viewport, items: latest, repositoryName, belowFavorites }: Props) => {
   const detailed = repositoryName !== undefined;
   const [selection] = useState(createSelection);
   const now = useNow(MINUTE_MS);
@@ -81,7 +82,7 @@ export const ChatList = ({ viewport, items: latest, repositoryName }: Props) => 
   });
   const openId = useOpenChatOrDraftId();
   const { items, holdAsRead, onPointerOver } = useHeldOrder(useKeptInNeedsYou(latest, openId), selection);
-  const groups = groupChats(items);
+  const { groups, headed } = groupChats(items, { belowFavorites });
   const ids = groups.flatMap(({ members }) => members.map(({ id }) => id));
   useLayoutEffect(() => selection.setItems(ids), [selection, ids]);
 
@@ -154,12 +155,16 @@ export const ChatList = ({ viewport, items: latest, repositoryName }: Props) => 
   };
 
   const rows = groups.flatMap(({ title, members, count }, index) => [
-    {
-      key: title,
-      height: HEADING_HEIGHT,
-      spaceAbove: index === 0 ? 0 : GROUP_GAP,
-      content: <NavHeading title={title} count={count} menu={menuFor(title, members)} />,
-    },
+    ...(headed
+      ? [
+          {
+            key: title,
+            height: HEADING_HEIGHT,
+            spaceAbove: index === 0 ? 0 : GROUP_GAP,
+            content: <NavHeading title={title} count={count} menu={menuFor(title, members)} />,
+          },
+        ]
+      : []),
     ...members.map((item) => {
       const options = { selection, actions, open: item.id === openId };
       return {

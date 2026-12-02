@@ -47,6 +47,16 @@ export const StarchiveLive = (environment: StarchiveEnvironment) =>
           ),
         );
 
+      const replace = (login: Login) =>
+        Effect.gen(function* () {
+          const previous = yield* Effect.orElseSucceed(load, Option.none);
+          yield* keep(login);
+          if (Option.isNone(previous)) return;
+          yield* attempt(() => api.revoke(previous.value)).pipe(
+            Effect.catch((error) => Effect.logWarning("Couldn't revoke the previous Starchive login", error)),
+          );
+        });
+
       const request = <A>(task: () => Promise<A>) =>
         attempt(task).pipe(
           Effect.catch((error) =>
@@ -89,7 +99,7 @@ export const StarchiveLive = (environment: StarchiveEnvironment) =>
           exclusively(
             Effect.flatMap(
               attempt(() => api.exchange(grant)),
-              keep,
+              replace,
             ),
           ),
         ),

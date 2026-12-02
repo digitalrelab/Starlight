@@ -1,6 +1,7 @@
 export * from "./access.ts";
 export * from "./actor.ts";
 export * from "./agent.ts";
+export * from "./avatar.ts";
 export * from "./chat.ts";
 export * from "./cli.ts";
 export * from "./client-protocol.ts";

@@ -70,7 +70,6 @@ export {
   ListViewIcon,
   SquareLock02Icon as LockIcon,
   LockPasswordIcon,
-  Logout03Icon as LogOutIcon,
   Message01Icon as MessageIcon,
   MessageAdd01Icon as MessagePlusIcon,
   MinimizeScreenIcon as MinimizeIcon,

@@ -53,6 +53,7 @@ interface Props {
   readonly onStop?: (() => void) | undefined;
   readonly autoFocus?: boolean;
   readonly prefersSteer?: boolean;
+  readonly canSteer?: boolean;
   readonly keepsDraft?: boolean;
   readonly actions?: ReactNode;
   readonly noticeSide?: NoticeSide;
@@ -69,6 +70,7 @@ export const Composer = ({
   onStop,
   autoFocus = false,
   prefersSteer = false,
+  canSteer = true,
   keepsDraft = false,
   actions,
   noticeSide = "top",
@@ -82,7 +84,7 @@ export const Composer = ({
   const images = useDraftImages(draft);
   const adding = useIsAdding(draft);
   const savedDelivery = useStore(enterDelivery);
-  const delivery = prefersSteer ? "steer" : savedDelivery;
+  const delivery = !canSteer ? "queue" : prefersSteer ? "steer" : savedDelivery;
   const [generation, setGeneration] = useState(0);
   const [focusRequests, setFocusRequests] = useState(0);
   const [viewedId, setViewedId] = useState<string | null>(null);

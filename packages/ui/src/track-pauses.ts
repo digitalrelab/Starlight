@@ -1,16 +1,22 @@
-const ATTRIBUTE = "data-tooltip";
+export const TOOLTIP_ATTRIBUTE = "data-tooltip";
 const PAUSE_MS = 1000;
+const WARM_MS = 500;
 const JITTER_PX = 2;
 
 const layoutTop = (element: Element | null): number =>
   element instanceof HTMLElement ? element.offsetTop + layoutTop(element.offsetParent) : 0;
 
-export interface PausedItem {
+export interface PausedItem<Content> {
   readonly element: Element;
-  readonly label: string;
+  readonly content: Content;
+  readonly instant: boolean;
 }
 
-export const trackPauses = (list: HTMLElement, onChange: (paused: PausedItem | null) => void) => {
+export const trackPauses = <Content>(
+  list: HTMLElement,
+  contentOf: (element: Element) => Content | null,
+  onChange: (paused: PausedItem<Content> | null) => void,
+) => {
   const tracking = new AbortController();
   const { signal } = tracking;
   let hovering = new AbortController();
@@ -19,57 +25,73 @@ export const trackPauses = (list: HTMLElement, onChange: (paused: PausedItem | n
   let startX = 0;
   let startY = 0;
   let startTop = 0;
-  let paused: PausedItem | null = null;
+  let paused: PausedItem<Content> | null = null;
   let timer: ReturnType<typeof setTimeout> | undefined;
+  let warmUntil = 0;
 
   const changes = new MutationObserver(() => {
-    const relabeled = paused && paused.element.getAttribute(ATTRIBUTE) !== paused.label;
-    if (relabeled || !hovered?.isConnected || layoutTop(hovered) !== startTop) reset();
+    const changed = paused && contentOf(paused.element) !== paused.content;
+    if (changed || !hovered?.isConnected || layoutTop(hovered) !== startTop) cool();
   });
 
-  const reset = () => {
+  const watch = () => {
+    startTop = layoutTop(hovered);
+    changes.observe(list, { subtree: true, childList: true, attributeFilter: [TOOLTIP_ATTRIBUTE, "style"] });
+  };
+
+  const hide = () => {
     clearTimeout(timer);
     timer = undefined;
     changes.disconnect();
     if (!paused) return;
     paused = null;
+    warmUntil = performance.now() + WARM_MS;
     onChange(null);
   };
 
+  const cool = () => {
+    hide();
+    warmUntil = 0;
+  };
+
   const dismiss = () => {
-    reset();
+    cool();
     dismissed = true;
   };
 
-  const pause = () => {
+  const show = (instant: boolean) => {
     timer = undefined;
-    const label = hovered?.getAttribute(ATTRIBUTE);
-    if (!hovered?.matches(":hover") || !label) return;
-    paused = { element: hovered, label };
+    if (!hovered?.matches(":hover")) return;
+    const content = contentOf(hovered);
+    if (content === null) return;
+    watch();
+    paused = { element: hovered, content, instant };
     onChange(paused);
   };
 
-  const hover = (element: Element | null) => {
+  const hover = (element: Element | null, { pointerType, buttons }: PointerEvent) => {
     if (element === hovered) return;
-    reset();
+    const warm = paused !== null || performance.now() < warmUntil;
+    hide();
     hovered = element;
     dismissed = false;
+    if (warm && buttons === 0 && pointerType !== "touch") show(true);
   };
 
-  const leave = () => {
+  const leave = (event: PointerEvent) => {
     hovering.abort();
-    hover(null);
+    hover(null, event);
   };
 
   const enter = () => {
     hovering.abort();
     hovering = new AbortController();
     const options = { capture: true, signal: hovering.signal };
-    window.addEventListener("blur", reset, { signal: hovering.signal });
-    window.addEventListener("keydown", () => (paused ? dismiss() : reset()), options);
+    window.addEventListener("blur", cool, { signal: hovering.signal });
+    window.addEventListener("keydown", () => (paused ? dismiss() : cool()), options);
     window.addEventListener(
       "scroll",
-      ({ target }) => target instanceof Node && target.contains(hovered) && reset(),
+      ({ target }) => target instanceof Node && target.contains(hovered) && cool(),
       options,
     );
   };
@@ -78,7 +100,8 @@ export const trackPauses = (list: HTMLElement, onChange: (paused: PausedItem | n
   list.addEventListener("pointerleave", leave, { signal });
   list.addEventListener(
     "pointerover",
-    ({ target }) => hover(target instanceof Element ? target.closest(`[${ATTRIBUTE}]`) : null),
+    (event) =>
+      hover(event.target instanceof Element ? event.target.closest(`[${TOOLTIP_ATTRIBUTE}]`) : null, event),
     { signal },
   );
   list.addEventListener("pointerdown", dismiss, { signal });
@@ -89,16 +112,16 @@ export const trackPauses = (list: HTMLElement, onChange: (paused: PausedItem | n
       if (timer !== undefined && Math.hypot(clientX - startX, clientY - startY) < JITTER_PX) return;
       startX = clientX;
       startY = clientY;
-      startTop = layoutTop(hovered);
-      changes.observe(list, { subtree: true, childList: true, attributeFilter: [ATTRIBUTE, "style"] });
+      watch();
       clearTimeout(timer);
-      timer = setTimeout(pause, PAUSE_MS);
+      timer = setTimeout(show, PAUSE_MS, false);
     },
     { signal },
   );
 
   return () => {
     tracking.abort();
-    leave();
+    hovering.abort();
+    cool();
   };
 };

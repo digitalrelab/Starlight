@@ -4,19 +4,36 @@ import { cn } from "cn";
 import { hasCutOffText } from "./cut-off-text.ts";
 import { Kbd, type Shortcut } from "./kbd.tsx";
 import { useFullscreenElement } from "./fullscreen.ts";
-import { scaleMotion } from "./popup.ts";
+import { popupSurface, scaleMotion } from "./popup.ts";
 import { SteadyPositioner } from "./steady.tsx";
 
 export const TooltipProvider = BaseTooltip.Provider;
+
+const LOOKS = {
+  label: cn(
+    scaleMotion,
+    "flex max-w-80 origin-(--transform-origin) items-center gap-2 rounded-md bg-surface-overlay px-2 py-1 text-sm wrap-anywhere whitespace-pre-line text-default shadow-overlay",
+  ),
+  card: cn(popupSurface, "w-72 p-3 text-default"),
+};
 
 interface PopupProps {
   readonly open: boolean | undefined;
   readonly anchor?: Element | undefined;
   readonly side?: "top" | "right" | "bottom" | "left" | undefined;
+  readonly look?: keyof typeof LOOKS;
+  readonly instant?: boolean | undefined;
   readonly children: ReactNode;
 }
 
-export const TooltipPopup = ({ open, anchor, side = "top", children }: PopupProps) => (
+export const TooltipPopup = ({
+  open,
+  anchor,
+  side = "top",
+  look = "label",
+  instant = false,
+  children,
+}: PopupProps) => (
   <BaseTooltip.Portal container={useFullscreenElement()}>
     <BaseTooltip.Positioner
       render={(props, state) => <SteadyPositioner {...props} open={open ?? state.open} />}
@@ -26,10 +43,7 @@ export const TooltipPopup = ({ open, anchor, side = "top", children }: PopupProp
       className="z-tooltip"
     >
       <BaseTooltip.Popup
-        className={cn(
-          scaleMotion,
-          "flex max-w-80 origin-(--transform-origin) items-center gap-2 rounded-md bg-surface-overlay px-2 py-1 text-sm wrap-anywhere whitespace-pre-line text-default shadow-overlay data-[instant]:transition-none",
-        )}
+        className={cn(LOOKS[look], "data-[instant]:transition-none", instant && "transition-none")}
       >
         {children}
       </BaseTooltip.Popup>

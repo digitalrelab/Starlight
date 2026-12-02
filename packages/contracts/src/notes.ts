@@ -1,5 +1,6 @@
 import { Schema } from "effect";
-import { EntryRef } from "./ids.ts";
+import { ChatId } from "./chat.ts";
+import { EntryRef, ProjectId } from "./ids.ts";
 
 export const DEFAULT_NOTES_FOLDER = "Notes";
 
@@ -9,3 +10,9 @@ export const NotesFolder = Schema.Struct({
   missing: Schema.Boolean,
 });
 export type NotesFolder = typeof NotesFolder.Type;
+
+export const NoteOrigin = Schema.Union([
+  Schema.TaggedStruct("Chat", { id: ChatId }),
+  Schema.TaggedStruct("File", { projectId: ProjectId, ref: EntryRef }),
+]);
+export type NoteOrigin = typeof NoteOrigin.Type;

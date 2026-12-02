@@ -4,14 +4,19 @@ import { createContext, use } from "react";
 
 export const AskAgentContext = createContext<((projectId: string, text: string) => void) | null>(null);
 
+export const useAskAgent = () => {
+  const askAgent = use(AskAgentContext);
+  if (!askAgent) throw new Error("Ask Agent needs an AskAgentContext.");
+  return askAgent;
+};
+
 interface Props {
   readonly projectId: string;
   readonly readMentions: (() => ReadonlyArray<string>) | undefined;
 }
 
 export const AskAgentMenuItem = ({ projectId, readMentions }: Props) => {
-  const askAgent = use(AskAgentContext);
-  if (!askAgent) throw new Error("Ask Agent needs an AskAgentContext.");
+  const askAgent = useAskAgent();
   const ask =
     readMentions &&
     (() => {
