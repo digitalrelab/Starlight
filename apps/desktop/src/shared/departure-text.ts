@@ -2,7 +2,7 @@ import type { Activity, DepartureAction } from "@starlight/contracts";
 
 const VERBS: Record<DepartureAction, string> = { restart: "Restarting", quit: "Quitting" };
 
-export const WAITING_FOR_OK = "Waiting for your OK";
+export const WAITING_FOR_YOU = "Waiting for you";
 
 const nounFor = (count: number, noun: string) => (count === 1 ? noun : `${noun}s`);
 
