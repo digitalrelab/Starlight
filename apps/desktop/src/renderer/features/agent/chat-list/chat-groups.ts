@@ -11,10 +11,14 @@ const titleOf = (item: ChatListItem): (typeof TITLES)[number] => {
   return item.status === "replying" ? "Working" : EVERYTHING_ELSE;
 };
 
-export const groupChats = (items: ReadonlyArray<ChatListItem>) => {
+/** With nothing above to set them apart from, the remaining chats need no heading. */
+export const groupChats = (items: ReadonlyArray<ChatListItem>, { alone }: { readonly alone: boolean }) => {
   const groups = Map.groupBy(items, titleOf);
+  const headed = !alone || groups.size > 1 || !groups.has(EVERYTHING_ELSE);
   return TITLES.flatMap((title) => {
     const members = groups.get(title);
-    return members ? [{ title, members, count: title === EVERYTHING_ELSE ? undefined : members.length }] : [];
+    if (!members) return [];
+    const count = title === EVERYTHING_ELSE ? undefined : members.length;
+    return [{ title, members, count, headed }];
   });
 };

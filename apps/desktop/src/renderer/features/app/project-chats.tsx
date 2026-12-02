@@ -19,7 +19,7 @@ export const ProjectChats = ({ projectId, viewport }: Props) => {
     ...queries.chats(),
     select: (all) => all.filter((chat) => chat.projectId === projectId),
   });
-  const { isFavorite } = useFavorites(projectId);
+  const { favorites, isFavorite } = useFavorites(projectId);
   const drafts = useDraftChats();
   const { data: repository, isFetched } = useOnlyRepository(projectId);
   useRefreshPullRequests(projectId);
@@ -29,6 +29,12 @@ export const ProjectChats = ({ projectId, viewport }: Props) => {
   );
 
   return isFetched ? (
-    <ChatList key={projectId} viewport={viewport} items={items} repositoryName={repository?.name} />
+    <ChatList
+      key={projectId}
+      viewport={viewport}
+      items={items}
+      repositoryName={repository?.name}
+      belowFavorites={favorites.length > 0}
+    />
   ) : null;
 };
