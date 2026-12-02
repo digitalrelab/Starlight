@@ -57,24 +57,6 @@ type AccountAvatar = Pick<StarchiveAccount, "image" | "symbol" | "color">;
 
 const NO_AVATAR: AccountAvatar = { image: null, symbol: null, color: null };
 
-// Unreadable avatars fall back to initials rather than failing the check.
-const avatarOf = (avatar: unknown, origin: string): AccountAvatar => {
-  if (!isStarchiveAvatar(avatar)) return NO_AVATAR;
-  switch (avatar._tag) {
-    case "Image":
-      return { ...NO_AVATAR, image: new URL(avatar.url, origin).href };
-    case "Emoji":
-      return { ...NO_AVATAR, symbol: { _tag: "Emoji", emoji: avatar.emoji }, color: avatar.color };
-    case "Icon":
-      return { ...NO_AVATAR, symbol: { _tag: "Icon", name: avatar.name }, color: avatar.color };
-  }
-};
-
-const accountOf = async (response: Response, origin: string): Promise<StarchiveAccount> => {
-  const { avatar, ...user } = await decodeUser(await response.json());
-  return { ...user, ...avatarOf(avatar, origin) };
-};
-
 export const makeApi = ({ clerk, clientId, accounts }: Endpoints) => {
   const post = (path: string, fields: Readonly<Record<string, string>>) =>
     fetch(`${clerk}${path}`, {
@@ -87,6 +69,38 @@ export const makeApi = ({ clerk, clientId, accounts }: Endpoints) => {
     const response = await post("/oauth/token", fields);
     if (response.ok) return decodeTokens(await response.json());
     throw isInvalidGrant(await readError(response)) ? new LoginEnded() : unexpected(response);
+  };
+
+  let cachedImage: { readonly path: string; readonly dataUrl: string } | null = null;
+
+  // The UI has no network access, so the image travels inline. Only the link's signature rotates.
+  const inlineImage = async (link: string): Promise<string | null> => {
+    const url = new URL(link, accounts);
+    if (cachedImage?.path === url.pathname) return cachedImage.dataUrl;
+    const response = await fetch(url, { signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS) });
+    const type = response.headers.get("content-type");
+    if (!response.ok || !type?.startsWith("image/")) return null;
+    const dataUrl = `data:${type};base64,${Buffer.from(await response.arrayBuffer()).toString("base64")}`;
+    cachedImage = { path: url.pathname, dataUrl };
+    return dataUrl;
+  };
+
+  // Unreadable avatars fall back to initials rather than failing the check.
+  const avatarOf = async (avatar: unknown): Promise<AccountAvatar> => {
+    if (!isStarchiveAvatar(avatar)) return NO_AVATAR;
+    switch (avatar._tag) {
+      case "Image":
+        return { ...NO_AVATAR, image: await inlineImage(avatar.url).catch(() => null) };
+      case "Emoji":
+        return { ...NO_AVATAR, symbol: { _tag: "Emoji", emoji: avatar.emoji }, color: avatar.color };
+      case "Icon":
+        return { ...NO_AVATAR, symbol: { _tag: "Icon", name: avatar.name }, color: avatar.color };
+    }
+  };
+
+  const accountOf = async (response: Response): Promise<StarchiveAccount> => {
+    const { avatar, ...user } = await decodeUser(await response.json());
+    return { ...user, ...(await avatarOf(avatar)) };
   };
 
   const revokeToken = async (token: string) => {
@@ -133,7 +147,7 @@ export const makeApi = ({ clerk, clientId, accounts }: Endpoints) => {
         signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS),
       });
       if (response.status === UNAUTHORIZED) return null;
-      if (response.ok) return { _tag: "Ready", account: await accountOf(response, accounts) };
+      if (response.ok) return { _tag: "Ready", account: await accountOf(response) };
       if (isDeactivated(await readError(response))) return DEACTIVATED;
       throw unexpected(response);
     },
