@@ -57,6 +57,12 @@ const Actions = ({ onCopy, onQuote, onAsk, onSave, onDismiss }: ActionsProps) =>
   );
 };
 
+const copy = ({ text }: { readonly text: string }) =>
+  navigator.clipboard.writeText(text).then(
+    () => addToast({ title: "Copied" }),
+    (error: Error) => toastFailure("Couldn’t copy the text", error.message),
+  );
+
 interface Props {
   readonly chat: Chat;
   readonly transcript: RefObject<HTMLElement | null>;
@@ -74,12 +80,6 @@ export const SelectionBar = ({ chat, transcript, onQuote }: Props) => {
     onError: useToastUnsavedNote(chat.projectId),
   });
 
-  const copy = (text: string) =>
-    navigator.clipboard.writeText(text).then(
-      () => addToast({ title: "Copied" }),
-      (error: Error) => toastFailure("Couldn’t copy the text", error.message),
-    );
-
   const take = (use: (taken: { readonly title: string; readonly text: string }) => void) => {
     dismiss();
     const taken = transcript.current && takeMessageSelection(transcript.current);
@@ -95,7 +95,7 @@ export const SelectionBar = ({ chat, transcript, onQuote }: Props) => {
       onMouseDown={(event) => event.preventDefault()}
     >
       <Actions
-        onCopy={() => take(({ text }) => copy(text))}
+        onCopy={() => take(copy)}
         onQuote={onQuote && (() => take(({ text }) => onQuote(text)))}
         onAsk={() => take(({ text }) => openNewChat(chat.projectId, spacedQuote(text)))}
         onSave={() => take(save)}
