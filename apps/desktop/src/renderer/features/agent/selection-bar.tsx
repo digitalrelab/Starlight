@@ -1,13 +1,15 @@
 import type { Chat } from "@starlight/client";
-import { NavigationIcon, NotePlusIcon, QuoteIcon } from "@starlight/icons";
+import { CopyIcon, NavigationIcon, NotePlusIcon, QuoteIcon } from "@starlight/icons";
 import { spacedQuote } from "@starlight/markdown/editor";
 import {
+  addToast,
   cn,
   FloatingBar,
   floatingBarEntrance,
   IconButton,
   OpenPopup,
   Separator,
+  toastFailure,
   useShortcuts,
 } from "@starlight/ui";
 import { useMutation } from "@tanstack/react-query";
@@ -19,20 +21,23 @@ import { useOpenNewChat } from "./use-open-new-chat.ts";
 import { useSelectionBar } from "./use-selection-bar.ts";
 import { useToastSaved } from "./use-toast-saved.ts";
 
+const COPY_SHORTCUT = ["c"];
 const QUOTE_SHORTCUT = ["q"];
 const ASK_SHORTCUT = ["a"];
 const SAVE_SHORTCUT = ["s"];
 const DISMISS_SHORTCUT = ["Escape"];
 
 interface ActionsProps {
+  readonly onCopy: () => void;
   readonly onQuote: (() => void) | undefined;
   readonly onAsk: () => void;
   readonly onSave: () => void;
   readonly onDismiss: () => void;
 }
 
-const Actions = ({ onQuote, onAsk, onSave, onDismiss }: ActionsProps) => {
+const Actions = ({ onCopy, onQuote, onAsk, onSave, onDismiss }: ActionsProps) => {
   useShortcuts([
+    { shortcut: COPY_SHORTCUT, run: onCopy },
     { shortcut: QUOTE_SHORTCUT, run: onQuote },
     { shortcut: ASK_SHORTCUT, run: onAsk },
     { shortcut: SAVE_SHORTCUT, run: onSave },
@@ -41,6 +46,7 @@ const Actions = ({ onQuote, onAsk, onSave, onDismiss }: ActionsProps) => {
   return (
     <>
       <OpenPopup close={onDismiss} />
+      <IconButton icon={CopyIcon} label="Copy" shortcut={COPY_SHORTCUT} onClick={onCopy} />
       {onQuote ? (
         <IconButton icon={QuoteIcon} label="Quote" shortcut={QUOTE_SHORTCUT} onClick={onQuote} />
       ) : null}
@@ -50,6 +56,12 @@ const Actions = ({ onQuote, onAsk, onSave, onDismiss }: ActionsProps) => {
     </>
   );
 };
+
+const copy = ({ text }: { readonly text: string }) =>
+  navigator.clipboard.writeText(text).then(
+    () => addToast({ title: "Copied" }),
+    (error: Error) => toastFailure("Couldn’t copy the text", error.message),
+  );
 
 interface Props {
   readonly chat: Chat;
@@ -83,6 +95,7 @@ export const SelectionBar = ({ chat, transcript, onQuote }: Props) => {
       onMouseDown={(event) => event.preventDefault()}
     >
       <Actions
+        onCopy={() => take(copy)}
         onQuote={onQuote && (() => take(({ text }) => onQuote(text)))}
         onAsk={() => take(({ text }) => openNewChat(chat.projectId, spacedQuote(text)))}
         onSave={() => take(save)}
