@@ -1,5 +1,5 @@
 import { AvatarColor, AvatarSymbol, type StarchiveAccount, type StarchiveStatus } from "@starlight/contracts";
-import { Option, Schema } from "effect";
+import { Schema } from "effect";
 import type { Endpoints } from "./environments.ts";
 import { DEACTIVATED } from "./statuses.ts";
 
@@ -13,13 +13,14 @@ const decodeTokens = Schema.decodeUnknownPromise(
 const decodeUser = Schema.decodeUnknownPromise(
   Schema.Struct({ id: Schema.String, name: Schema.String, email: Schema.String, avatar: Schema.Unknown }),
 );
-const glyph = { color: Schema.NullOr(AvatarColor) };
-const StarchiveAvatar = Schema.Union([
-  Schema.TaggedStruct("Image", { url: Schema.String }),
-  Schema.TaggedStruct("Emoji", { ...AvatarSymbol.cases.Emoji.fields, ...glyph }),
-  Schema.TaggedStruct("Icon", { ...AvatarSymbol.cases.Icon.fields, ...glyph }),
-]);
-const decodeAvatar = Schema.decodeUnknownOption(StarchiveAvatar);
+const tinted = { color: Schema.NullOr(AvatarColor) };
+const isStarchiveAvatar = Schema.is(
+  Schema.Union([
+    Schema.TaggedStruct("Image", { url: Schema.String }),
+    Schema.TaggedStruct("Emoji", { ...AvatarSymbol.cases.Emoji.fields, ...tinted }),
+    Schema.TaggedStruct("Icon", { ...AvatarSymbol.cases.Icon.fields, ...tinted }),
+  ]),
+);
 const isInvalidGrant = Schema.is(Schema.Struct({ error: Schema.Literal("invalid_grant") }));
 const isDeactivated = Schema.is(Schema.Struct({ _tag: Schema.Literal("UserDeactivated") }));
 
@@ -51,24 +52,22 @@ type AccountAvatar = Pick<StarchiveAccount, "image" | "symbol" | "color">;
 
 const NO_AVATAR: AccountAvatar = { image: null, symbol: null, color: null };
 
-const avatarOf = (avatar: typeof StarchiveAvatar.Type, origin: string): AccountAvatar => {
+// Unreadable avatars fall back to initials rather than failing the check.
+const avatarOf = (avatar: unknown, origin: string): AccountAvatar => {
+  if (!isStarchiveAvatar(avatar)) return NO_AVATAR;
   switch (avatar._tag) {
     case "Image":
       return { ...NO_AVATAR, image: new URL(avatar.url, origin).href };
     case "Emoji":
-      return { image: null, symbol: { _tag: "Emoji", emoji: avatar.emoji }, color: avatar.color };
+      return { ...NO_AVATAR, symbol: { _tag: "Emoji", emoji: avatar.emoji }, color: avatar.color };
     case "Icon":
-      return { image: null, symbol: { _tag: "Icon", name: avatar.name }, color: avatar.color };
+      return { ...NO_AVATAR, symbol: { _tag: "Icon", name: avatar.name }, color: avatar.color };
   }
 };
 
-// A malformed avatar falls back to initials instead of failing the whole check.
 const accountOf = async (response: Response, origin: string): Promise<StarchiveAccount> => {
   const { avatar, ...user } = await decodeUser(await response.json());
-  return {
-    ...user,
-    ...Option.match(decodeAvatar(avatar), { onNone: () => NO_AVATAR, onSome: (it) => avatarOf(it, origin) }),
-  };
+  return { ...user, ...avatarOf(avatar, origin) };
 };
 
 export const makeApi = ({ clerk, clientId, accounts }: Endpoints) => {
