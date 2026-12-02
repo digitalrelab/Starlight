@@ -17,7 +17,7 @@ export interface ItemProps extends ItemHandlers {
 
 export const useItem = ({ index, entry, field, selection, scope, onHover }: ItemProps, gap = 0) => {
   const selected = useIsSelected(selection, selectionId(entry));
-  const ref = useTransfer(entry, scope, !field, gap);
+  const ref = useTransfer(entry, scope, { movable: !field, gap });
   return {
     selected,
     props: {

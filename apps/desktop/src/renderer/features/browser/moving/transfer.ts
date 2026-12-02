@@ -94,7 +94,12 @@ export const useTrailTarget = (ref: RefObject<HTMLElement | null>, trail: Readon
   useDropTarget(ref, folder ? () => ({ folder, trail }) : null, gap);
 };
 
-export const useTransfer = (entry: Entry, scope: ReadScope, movable: boolean, gap = 0) => {
+interface TransferOptions {
+  readonly movable: boolean;
+  readonly gap: number;
+}
+
+export const useTransfer = (entry: Entry, scope: ReadScope, { movable, gap }: TransferOptions) => {
   const ref = useRef<HTMLDivElement>(null);
   const getData = useEffectEvent(() => ({ [CARRIED]: carry(scope(), entry) }));
   const canDrag = useEffectEvent(() => scope().trailOf(entry).length > 0);
