@@ -1,0 +1,10 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "starlight-site",
+  "account_id": "54e35401684c323213102b9c8c9a2c6b",
+  "compatibility_date": "2026-12-01",
+  "assets": { "directory": "./dist" },
+  "routes": [{ "pattern": "starlight.starchive.dev", "custom_domain": true }],
+  "workers_dev": false,
+  "preview_urls": false,
+}

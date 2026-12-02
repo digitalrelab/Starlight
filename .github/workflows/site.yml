@@ -1,4 +1,4 @@
-name: Check site
+name: Site
 
 on:
   pull_request:
@@ -10,7 +10,7 @@ on:
       - packages/ui/src/theme.css
       - tooling/**
       - .github/actions/setup/**
-      - .github/workflows/check-site.yml
+      - .github/workflows/site.yml
       - .npmrc
       - bun.lock
       - package.json
@@ -20,14 +20,15 @@ on:
     paths: *site
 
 concurrency:
-  group: check-site-${{ github.ref }}
-  cancel-in-progress: true
+  group: site-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 permissions:
   contents: read
 
 env:
   ASTRO_TELEMETRY_DISABLED: 1
+  WRANGLER_SEND_METRICS: false
 
 jobs:
   site:
@@ -49,3 +50,8 @@ jobs:
       - run: bun run --cwd apps/site install:browser
 
       - run: bun run --cwd apps/site check:performance
+
+      - if: github.event_name == 'push'
+        run: bun run --cwd apps/site deploy
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
