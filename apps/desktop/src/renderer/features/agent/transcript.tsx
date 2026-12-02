@@ -159,7 +159,7 @@ const Row = memo(
           linkGroups={referenceGroups(linkBase)}
           renderEmbed={mediaEmbeds(workingProjectId)}
           renderImage={generatedImages(chatId, projectId, openImage)}
-          renderPage={pageCards(chatId, (pageId) => onOpen({ _tag: "Page", pageId }))}
+          renderPage={pageCards(chatId, projectId, (pageId) => onOpen({ _tag: "Page", pageId }))}
           continueAction={interrupted ? <ContinueReplyButton chatId={chatId} /> : null}
           renderProcessEnded={(part) => <ProcessEnded chatId={chatId} part={part} />}
         />
