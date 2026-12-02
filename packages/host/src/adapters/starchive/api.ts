@@ -1,4 +1,4 @@
-import type { StarchiveStatus } from "@starlight/contracts";
+import { AvatarColor, AvatarSymbol, type StarchiveAccount, type StarchiveStatus } from "@starlight/contracts";
 import { Schema } from "effect";
 import type { Endpoints } from "./environments.ts";
 import { DEACTIVATED } from "./statuses.ts";
@@ -10,7 +10,22 @@ const UNAUTHORIZED = 401;
 const decodeTokens = Schema.decodeUnknownPromise(
   Schema.Struct({ access_token: Schema.String, refresh_token: Schema.optionalKey(Schema.String) }),
 );
-const decodeProfile = Schema.decodeUnknownPromise(Schema.Struct({ email: Schema.String }));
+const decodeUser = Schema.decodeUnknownPromise(
+  Schema.Struct({
+    id: Schema.String,
+    name: Schema.String,
+    email: Schema.String,
+    avatar: Schema.optionalKey(Schema.Unknown),
+  }),
+);
+const tinted = { color: Schema.NullOr(AvatarColor) };
+const isStarchiveAvatar = Schema.is(
+  Schema.Union([
+    Schema.TaggedStruct("Image", { url: Schema.String }),
+    Schema.TaggedStruct("Emoji", { ...AvatarSymbol.cases.Emoji.fields, ...tinted }),
+    Schema.TaggedStruct("Icon", { ...AvatarSymbol.cases.Icon.fields, ...tinted }),
+  ]),
+);
 const isInvalidGrant = Schema.is(Schema.Struct({ error: Schema.Literal("invalid_grant") }));
 const isDeactivated = Schema.is(Schema.Struct({ _tag: Schema.Literal("UserDeactivated") }));
 
@@ -38,6 +53,10 @@ const readError = (response: Response): Promise<unknown> => response.json().catc
 const unexpected = ({ url, status }: Response) =>
   new Error(`${new URL(url).pathname} returned HTTP ${status}`);
 
+type AccountAvatar = Pick<StarchiveAccount, "image" | "symbol" | "color">;
+
+const NO_AVATAR: AccountAvatar = { image: null, symbol: null, color: null };
+
 export const makeApi = ({ clerk, clientId, accounts }: Endpoints) => {
   const post = (path: string, fields: Readonly<Record<string, string>>) =>
     fetch(`${clerk}${path}`, {
@@ -50,6 +69,38 @@ export const makeApi = ({ clerk, clientId, accounts }: Endpoints) => {
     const response = await post("/oauth/token", fields);
     if (response.ok) return decodeTokens(await response.json());
     throw isInvalidGrant(await readError(response)) ? new LoginEnded() : unexpected(response);
+  };
+
+  let cachedImage: { readonly path: string; readonly dataUrl: string } | null = null;
+
+  // The UI has no network access, so the image travels inline. Only the link's signature rotates.
+  const inlineImage = async (link: string): Promise<string | null> => {
+    const url = new URL(link, accounts);
+    if (cachedImage?.path === url.pathname) return cachedImage.dataUrl;
+    const response = await fetch(url, { signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS) });
+    const type = response.headers.get("content-type");
+    if (!response.ok || !type?.startsWith("image/")) return null;
+    const dataUrl = `data:${type};base64,${Buffer.from(await response.arrayBuffer()).toString("base64")}`;
+    cachedImage = { path: url.pathname, dataUrl };
+    return dataUrl;
+  };
+
+  // Unreadable avatars fall back to initials rather than failing the check.
+  const avatarOf = async (avatar: unknown): Promise<AccountAvatar> => {
+    if (!isStarchiveAvatar(avatar)) return NO_AVATAR;
+    switch (avatar._tag) {
+      case "Image":
+        return { ...NO_AVATAR, image: await inlineImage(avatar.url).catch(() => null) };
+      case "Emoji":
+        return { ...NO_AVATAR, symbol: { _tag: "Emoji", emoji: avatar.emoji }, color: avatar.color };
+      case "Icon":
+        return { ...NO_AVATAR, symbol: { _tag: "Icon", name: avatar.name }, color: avatar.color };
+    }
+  };
+
+  const accountOf = async (response: Response): Promise<StarchiveAccount> => {
+    const { avatar, ...user } = await decodeUser(await response.json());
+    return { ...user, ...(await avatarOf(avatar)) };
   };
 
   const revokeToken = async (token: string) => {
@@ -91,12 +142,12 @@ export const makeApi = ({ clerk, clientId, accounts }: Endpoints) => {
     },
 
     readStatus: async (accessToken: string): Promise<StarchiveStatus | null> => {
-      const response = await fetch(`${accounts}/starlight/profile`, {
+      const response = await fetch(`${accounts}/user`, {
         headers: { authorization: `Bearer ${accessToken}` },
         signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS),
       });
       if (response.status === UNAUTHORIZED) return null;
-      if (response.ok) return { _tag: "Ready", account: (await decodeProfile(await response.json())).email };
+      if (response.ok) return { _tag: "Ready", account: await accountOf(response) };
       if (isDeactivated(await readError(response))) return DEACTIVATED;
       throw unexpected(response);
     },

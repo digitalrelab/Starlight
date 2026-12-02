@@ -2,7 +2,7 @@ import { Icon, type IconProps } from "@starlight/icons";
 import { AVATAR_ICONS } from "@starlight/icons/avatar";
 import { createStore, useStore } from "@starlight/store";
 import { cn } from "cn";
-import { type ReactNode, useEffect } from "react";
+import { type ReactNode, useEffect, useState } from "react";
 
 export const AVATAR_COLORS = [
   "red",
@@ -83,27 +83,40 @@ const sizes = {
 export interface AvatarProps {
   readonly seed: string;
   readonly label: string;
+  readonly image?: string | null;
   readonly symbol?: AvatarSymbol | null;
   readonly color?: AvatarColor | null;
   readonly size?: keyof typeof sizes | undefined;
 }
 
-export const Avatar = ({ seed, label, symbol = null, color = null, size = "sm" }: AvatarProps) => (
-  <span
-    aria-hidden
-    style={{ color: avatarInk(color ?? autoColor(seed)) }}
-    className={cn(
-      "inline-flex shrink-0 items-center justify-center squircle leading-none font-semibold select-none",
-      "bg-[color-mix(in_oklab,currentColor_14%,transparent)] shadow-[inset_0_0_0_1px_color-mix(in_oklab,currentColor_24%,transparent)]",
-      sizes[size].box,
-    )}
-  >
-    {symbol?._tag === "Emoji" ? (
-      <span className={sizes[size].emoji}>{symbol.emoji}</span>
-    ) : symbol?._tag === "Icon" ? (
-      <AvatarIcon name={symbol.name} size={sizes[size].icon} fallback={initial(label)} />
-    ) : (
-      initial(label)
-    )}
-  </span>
-);
+export const Avatar = ({
+  seed,
+  label,
+  image = null,
+  symbol = null,
+  color = null,
+  size = "sm",
+}: AvatarProps) => {
+  const [failedImage, setFailedImage] = useState<string | null>(null);
+  return (
+    <span
+      aria-hidden
+      style={{ color: avatarInk(color ?? autoColor(seed)) }}
+      className={cn(
+        "inline-flex shrink-0 items-center justify-center overflow-hidden squircle leading-none font-semibold select-none",
+        "bg-[color-mix(in_oklab,currentColor_14%,transparent)] shadow-[inset_0_0_0_1px_color-mix(in_oklab,currentColor_24%,transparent)]",
+        sizes[size].box,
+      )}
+    >
+      {image !== null && image !== failedImage ? (
+        <img src={image} alt="" className="size-full object-cover" onError={() => setFailedImage(image)} />
+      ) : symbol?._tag === "Emoji" ? (
+        <span className={sizes[size].emoji}>{symbol.emoji}</span>
+      ) : symbol?._tag === "Icon" ? (
+        <AvatarIcon name={symbol.name} size={sizes[size].icon} fallback={initial(label)} />
+      ) : (
+        initial(label)
+      )}
+    </span>
+  );
+};
