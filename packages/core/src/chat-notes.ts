@@ -8,6 +8,7 @@ import {
 import { markdownLink } from "@starlight/markdown-syntax";
 import { Context, Effect, Layer, Option } from "effect";
 import { addFile } from "./add-file.ts";
+import { fileNameOf } from "./file-name.ts";
 import { NotesFolders } from "./notes-folders.ts";
 import { AuditLog, ChatStore, CurrentActor } from "./ports.ts";
 import { Projects } from "./projects.ts";
@@ -15,16 +16,6 @@ import { findPathIn, relocateLinks } from "./relocate-links.ts";
 import { encodeText } from "./text.ts";
 
 const UNTITLED = "Note";
-const SEPARATORS = /[\s/\\:\p{Cc}]+/gu;
-const EDGES = /^[\s.]+|[\s.,;]+$/g;
-const SHORTENED = /^(?:.{1,48}(?=\s|$)|.{0,48})/u;
-
-const trimmed = (name: string) => name.replace(EDGES, "");
-
-const nameOf = (title: string) => {
-  const [shortened = ""] = SHORTENED.exec(trimmed(title.replace(SEPARATORS, " "))) ?? [];
-  return trimmed(shortened);
-};
 
 export class ChatNotes extends Context.Service<
   ChatNotes,
@@ -52,7 +43,7 @@ export class ChatNotes extends Context.Service<
           const linked = yield* relocateLinks(text, notes, findPathIn(projects, chat.projectId));
           const origin = markdownLink(chat.title, referenceUrl({ _tag: "Chat", id: chatId }));
           const content = yield* encodeText(`${linked}\n\n---\n\nFrom ${origin}\n`);
-          const name = nameOf(title) || nameOf(chat.title) || UNTITLED;
+          const name = fileNameOf(title) || fileNameOf(chat.title) || UNTITLED;
           const saved = yield* addFile(notes, `${name}.md`, content);
           yield* audit.record({
             actor: yield* CurrentActor,

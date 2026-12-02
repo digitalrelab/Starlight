@@ -22,7 +22,7 @@ interface Slot {
 interface RunningPage {
   readonly source: PageSource;
   readonly slots: Array<Slot>;
-  frame: HTMLIFrameElement;
+  readonly frame: HTMLIFrameElement;
 }
 
 const running = new Map<string, RunningPage>();
@@ -114,14 +114,6 @@ export const mountPage = (source: PageSource, slot: Slot) => {
     observer.disconnect();
     vacate?.();
   };
-};
-
-export const reloadPage = (id: string) => {
-  const page = running.get(id);
-  if (!page) return;
-  page.frame.remove();
-  page.frame = createFrame(page.source);
-  place(page);
 };
 
 window.addEventListener("message", ({ source, data }) => {

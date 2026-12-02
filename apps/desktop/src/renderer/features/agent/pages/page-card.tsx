@@ -2,8 +2,8 @@ import type { PagePart } from "@starlight/client";
 import { ExpandIcon } from "@starlight/icons";
 import { cn, IconButton } from "@starlight/ui";
 import { type ReactNode, useState } from "react";
+import { SaveToProjectButton } from "#renderer/features/agent/save-to-project-button.tsx";
 import { PageSlot } from "./page-slot.tsx";
-import { ReloadPageButton } from "./reload-page-button.tsx";
 import { PAGE_UNAVAILABLE, usePageSlot } from "./use-page-slot.ts";
 
 const CREATING_HEIGHT = 320;
@@ -14,11 +14,12 @@ export type RenderPage = (page: PagePart) => ReactNode;
 
 interface Props {
   readonly chatId: string;
+  readonly projectId: string;
   readonly page: PagePart;
   readonly onOpen: (pageId: string) => void;
 }
 
-const PageCard = ({ chatId, page, onOpen }: Props) => {
+const PageCard = ({ chatId, projectId, page, onOpen }: Props) => {
   const { id, title, state } = page;
   const [measuredHeight, setMeasuredHeight] = useState(() => measuredHeights.get(id));
   const [showsDots, setShowsDots] = useState(state._tag === "Creating");
@@ -43,20 +44,27 @@ const PageCard = ({ chatId, page, onOpen }: Props) => {
         showsDots={showsDots}
         onReveal={() => setShowsDots(false)}
       />
-      {state._tag === "Creating" ? (
+      {state._tag === "Ready" ? (
+        <div role="group" aria-label="Page actions" className="-ml-1 flex h-control-sm gap-1">
+          <IconButton size="sm" icon={ExpandIcon} label="Expand" onClick={() => onOpen(id)} />
+          <SaveToProjectButton
+            size="sm"
+            chatId={chatId}
+            projectId={projectId}
+            file={state.file}
+            kind="page"
+            name={title}
+          />
+        </div>
+      ) : (
         <p className="h-control-sm truncate chat-step-text">
           <span className="shimmer-text">Creating {title}…</span>
         </p>
-      ) : (
-        <div role="group" aria-label="Page actions" className="-ml-1 flex h-control-sm gap-1">
-          <IconButton size="sm" icon={ExpandIcon} label="Expand" onClick={() => onOpen(id)} />
-          <ReloadPageButton size="sm" pageId={id} />
-        </div>
       )}
     </section>
   );
 };
 
 export const pageCards =
-  (chatId: string, onOpen: (pageId: string) => void): RenderPage =>
-  (page) => <PageCard key={page.id} chatId={chatId} page={page} onOpen={onOpen} />;
+  (chatId: string, projectId: string, onOpen: (pageId: string) => void): RenderPage =>
+  (page) => <PageCard key={page.id} chatId={chatId} projectId={projectId} page={page} onOpen={onOpen} />;

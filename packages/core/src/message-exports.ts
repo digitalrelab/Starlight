@@ -17,7 +17,7 @@ import {
 } from "@starlight/contracts";
 import { embedsIn, markdownEmbed, markdownLink } from "@starlight/markdown-syntax";
 import { Context, Effect, Equal, Layer, Option } from "effect";
-import { ChatImages } from "./chat-images.ts";
+import { ChatFiles } from "./chat-files.ts";
 import { Entries } from "./entries.ts";
 import { ChatStore, type CurrentActor } from "./ports.ts";
 import { Projects } from "./projects.ts";
@@ -40,7 +40,7 @@ export class MessageExports extends Context.Service<
   static readonly layer = Layer.effect(MessageExports)(
     Effect.gen(function* () {
       const chats = yield* ChatStore;
-      const chatImages = yield* ChatImages;
+      const chatFiles = yield* ChatFiles;
       const entries = yield* Entries;
       const projects = yield* Projects;
       const references = yield* References;
@@ -69,9 +69,9 @@ export class MessageExports extends Context.Service<
           const shownIn = chat.workingProjectId ?? chat.projectId;
           const findLinked = findPathIn(projects, projectId === shownIn ? shownIn : chat.projectId);
           const destination = yield* projects.locateDirectory(projectId, directory);
-          const saved = yield* chatImages.saveAll(
+          const saved = yield* chatFiles.saveAll(
             chatId,
-            imagesIn(parts).map(({ file }) => file),
+            imagesIn(parts).map(({ file }) => ({ file, name: "Image" })),
             destination,
           );
           const imageUrls = saved.map((image) => urlFrom(destination, image));

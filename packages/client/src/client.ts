@@ -359,8 +359,8 @@ export const createClient = (ports: PortSources) => {
       remove: (chatIds: ReadonlyArray<string>, discard: ReadonlyArray<string>) =>
         host((c) => c.DeleteChats({ chatIds: chatIds.map(chat), discard: discard.map(chat) })),
       file: (chatId: string, file: FileId) => host((c) => c.GetChatFile({ chatId: chat(chatId), file })),
-      saveImage: (chatId: string, image: FileId, directory: EntryRef) =>
-        host((c) => c.SaveChatImage({ chatId: chat(chatId), image, directory })),
+      saveFile: (chatId: string, file: FileId, name: string, directory: EntryRef) =>
+        host((c) => c.SaveChatFile({ chatId: chat(chatId), file, name, directory })),
       saveNote: (chatId: string, title: string, text: string) =>
         host((c) => c.SaveChatNote({ chatId: chat(chatId), title, text })),
       exportMessage: (chatId: string, messageId: string, projectId: string, directory: EntryRef) =>

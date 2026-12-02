@@ -1,12 +1,8 @@
 import type { FileId } from "@starlight/client";
-import { FolderDownloadIcon } from "@starlight/icons";
-import { CopyButton, IconButton, type IconButtonProps } from "@starlight/ui";
-import { useMutation, useQuery } from "@tanstack/react-query";
-import { useNewFileDirectory } from "#renderer/features/projects/project-memory.ts";
-import { useStarlight } from "#renderer/lib/context.ts";
+import { CopyButton, type IconButtonProps } from "@starlight/ui";
 import { convertImage } from "#renderer/lib/convert-image.ts";
 import { useReadChatImage } from "./chat-image.ts";
-import { useToastSaved } from "./use-toast-saved.ts";
+import { SaveToProjectButton } from "./save-to-project-button.tsx";
 
 const PNG = "image/png";
 
@@ -16,34 +12,9 @@ interface ActionProps {
   readonly imageId: FileId;
 }
 
-interface SaveProps extends ActionProps {
+interface Props extends ActionProps {
   readonly projectId: string;
 }
-
-const SaveAction = ({ size, chatId, projectId, imageId }: SaveProps) => {
-  const { queries, mutations, queryClient } = useStarlight();
-  const toastSaved = useToastSaved();
-  const { data: project } = useQuery(queries.project(projectId));
-  const directory = useNewFileDirectory(project);
-  const saveImage = mutations.saveChatImage(chatId, imageId);
-  const save = useMutation({
-    ...saveImage,
-    onSuccess: (saved) => toastSaved(saved, "Image saved to project"),
-    meta: { failure: "Couldn’t save the image" },
-  });
-  return (
-    <IconButton
-      size={size}
-      icon={FolderDownloadIcon}
-      label="Save to Project"
-      disabled={directory === null}
-      onClick={() => {
-        const saving = queryClient.isMutating({ mutationKey: saveImage.mutationKey }) > 0;
-        if (directory && !saving) save.mutate(directory);
-      }}
-    />
-  );
-};
 
 const CopyAction = ({ size, chatId, imageId }: ActionProps) => {
   const readImage = useReadChatImage();
@@ -60,9 +31,15 @@ const CopyAction = ({ size, chatId, imageId }: ActionProps) => {
   );
 };
 
-export const ChatImageActions = (props: SaveProps) => (
+export const ChatImageActions = (props: Props) => (
   <>
-    <SaveAction {...props} />
+    <SaveToProjectButton
+      size={props.size}
+      chatId={props.chatId}
+      projectId={props.projectId}
+      file={props.imageId}
+      kind="image"
+    />
     <CopyAction {...props} />
   </>
 );

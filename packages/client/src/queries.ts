@@ -752,10 +752,10 @@ const createMutations = (
 
   stopReply: () => mutationOptions({ mutationFn: (chatId: string) => client.chats.stop(chatId) }),
 
-  saveChatImage: (chatId: string, image: FileId) =>
+  saveChatFile: (chatId: string, file: FileId, name: string) =>
     mutationOptions({
-      mutationKey: ["saveChatImage", chatId, image],
-      mutationFn: (directory: EntryRef) => client.chats.saveImage(chatId, image, directory),
+      mutationKey: ["saveChatFile", chatId, file],
+      mutationFn: (directory: EntryRef) => client.chats.saveFile(chatId, file, name, directory),
     }),
 
   saveChatNote: (chatId: string) =>

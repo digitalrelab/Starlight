@@ -45,3 +45,16 @@ export const PAGE_THEME = {
   "--font-sans": "system-ui, sans-serif",
   "--font-mono": "ui-monospace, monospace",
 };
+
+const theme = Object.entries(PAGE_THEME)
+  .map(([name, value]) => `${name}: ${value};`)
+  .join("\n");
+
+const STYLE = `
+:root { color-scheme: light dark; ${theme} }
+*, ::before, ::after { box-sizing: border-box; }
+body { margin: 0; color: var(--text); font: 14px/1.5 var(--font-sans); }
+button, input, select, textarea { font: inherit; }
+`;
+
+export const PAGE_HEAD = `<!doctype html><meta charset="utf-8"><meta name="viewport" content="width=device-width"><style>${STYLE}</style>`;
