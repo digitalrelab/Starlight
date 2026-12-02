@@ -1,5 +1,29 @@
 # Changelog
 
+## [0.31.0](https://github.com/digitalrelab/Starlight/compare/v0.30.0...v0.31.0) (2026-12-02)
+
+
+### Features
+
+* **agent:** choose the folder when saving to the project ([#557](https://github.com/digitalrelab/Starlight/issues/557)) ([5b8e442](https://github.com/digitalrelab/Starlight/commit/5b8e442704f8b74ea0d9d7419756105547a67a4d))
+* **agent:** copy selected text from the selection bar ([#562](https://github.com/digitalrelab/Starlight/issues/562)) ([c26608e](https://github.com/digitalrelab/Starlight/commit/c26608e9703c691fb21cc7709391371f524c57eb))
+* **agent:** drop the lone Everything Else heading in the chat list ([#563](https://github.com/digitalrelab/Starlight/issues/563)) ([31d2a12](https://github.com/digitalrelab/Starlight/commit/31d2a129638caf7b10c00b849862cd3756ae7de2))
+* **agent:** remember secrets for the rest of the chat ([#553](https://github.com/digitalrelab/Starlight/issues/553)) ([938084c](https://github.com/digitalrelab/Starlight/commit/938084c4cda196d6eae124056a021d83d97a7369))
+* **agent:** save pages to the project ([#556](https://github.com/digitalrelab/Starlight/issues/556)) ([9195345](https://github.com/digitalrelab/Starlight/commit/9195345316a418137d98b3251322c9bb9f29f193))
+* **agent:** show a chat card on hover in the sidebar ([#555](https://github.com/digitalrelab/Starlight/issues/555)) ([ad6cbab](https://github.com/digitalrelab/Starlight/commit/ad6cbab9fd39bd0e4c1e114bc0753f5900566ef8))
+* **settings:** show your Starchive name and avatar ([#554](https://github.com/digitalrelab/Starlight/issues/554)) ([aec2f55](https://github.com/digitalrelab/Starlight/commit/aec2f555961d7e8d81b01f726f3828e4127e854f))
+* **viewer:** show the selection bar in markdown documents ([#566](https://github.com/digitalrelab/Starlight/issues/566)) ([a121010](https://github.com/digitalrelab/Starlight/commit/a12101023a5492527956520f335833e243093397))
+
+
+### Bug Fixes
+
+* **agent:** load the project's AGENTS.md into Claude sessions ([#564](https://github.com/digitalrelab/Starlight/issues/564)) ([52aa169](https://github.com/digitalrelab/Starlight/commit/52aa169690f56f06cb01a7673a355effd6e6a2c6))
+* **agent:** queue messages sent while compacting ([#561](https://github.com/digitalrelab/Starlight/issues/561)) ([131533c](https://github.com/digitalrelab/Starlight/commit/131533c9d288926c1365061680694b4f06316123))
+* **agent:** slide the composer tray instead of growing it ([#565](https://github.com/digitalrelab/Starlight/issues/565)) ([03f0b1a](https://github.com/digitalrelab/Starlight/commit/03f0b1ab4725d7e1de3176c16e64fa17bb06df32))
+* **settings:** keep the Starchive page steady while it loads ([#560](https://github.com/digitalrelab/Starlight/issues/560)) ([3e48356](https://github.com/digitalrelab/Starlight/commit/3e4835645444be0642f48a862bf40ef4dc3f612f))
+* **starchive:** revoke the previous login when signing in again ([#559](https://github.com/digitalrelab/Starlight/issues/559)) ([b820505](https://github.com/digitalrelab/Starlight/commit/b820505b7e21ca4186ef8bc817408401a40b7937))
+* **ui:** let scroll areas pass swipes along axes they don't scroll ([#550](https://github.com/digitalrelab/Starlight/issues/550)) ([0be6433](https://github.com/digitalrelab/Starlight/commit/0be64338f3705e51d61006a4d1b9191579a1d7d9))
+
 ## [0.30.0](https://github.com/digitalrelab/Starlight/compare/v0.29.0...v0.30.0) (2026-12-01)
 
 
