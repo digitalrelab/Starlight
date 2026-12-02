@@ -8,8 +8,8 @@ import { FolderPicker } from "#renderer/features/files/folder-picker.tsx";
 import { folderNameOf } from "#renderer/features/navigation/folder-names.ts";
 import { defineLauncher } from "#renderer/features/navigation/launchers.ts";
 import { useNewFileDirectory } from "#renderer/features/projects/project-memory.ts";
+import { useToastSaved } from "#renderer/features/references/use-toast-saved.ts";
 import { useStarlight } from "#renderer/lib/context.ts";
-import { useToastSaved } from "./use-toast-saved.ts";
 
 const NOUNS = { image: "Image", page: "Page" };
 

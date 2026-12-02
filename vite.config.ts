@@ -100,6 +100,7 @@ const featureLayers = [
   ["diffs", "editor", "files", "history", "messages", "navigation", "shell", "updates"],
   ["favorites", "filters", "inspector", "notes", "projects", "pull-requests", "references", "repositories"],
   ["entry-actions"],
+  ["selection"],
   ["settings", "viewer", "welcome", "worktrees"],
   ["browser", "git", "providers"],
   ["agent", "usage"],

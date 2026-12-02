@@ -1,6 +1,6 @@
 import type { EntryRef } from "@starlight/client";
 import { addToast } from "@starlight/ui";
-import { useOpenEntry } from "#renderer/features/references/use-follow-link.ts";
+import { useOpenEntry } from "./use-follow-link.ts";
 
 export const useToastSaved = () => {
   const open = useOpenEntry();
