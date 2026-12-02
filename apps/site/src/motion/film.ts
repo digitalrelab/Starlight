@@ -1,9 +1,10 @@
 import { runStage } from "#motion/stage.ts";
-import { colorAt } from "#results/color.ts";
+import { colorAt } from "#color.ts";
 
 const MAX_PIXELS = 2_000_000;
 const STRIDE = 8;
 const STARS = 160;
+const TURN = Math.PI * 2;
 const SKY_TOP = ["#080a26", "#3a2676", "#d9587a", "#3f86d8"];
 const SKY_BOTTOM = ["#2a2766", "#ea6a7d", "#ffce86", "#d9f0ff"];
 const MOUNTAINS = [
@@ -33,11 +34,15 @@ export const mount = (canvas: HTMLCanvasElement) => {
       context.fillRect(0, 0, width, height);
 
       context.fillStyle = `rgb(255 255 255 / ${Math.max(0, 0.9 - day * 2)})`;
+      context.beginPath();
       for (let star = 0; star < STARS; star += 1) {
-        context.beginPath();
-        context.arc((star * 137.5) % width, (star * 61.8) % (height * 0.6), 0.6 + (star % 3) * 0.5, 0, 7);
-        context.fill();
+        const x = (star * 137.5) % width;
+        const y = (star * 61.8) % (height * 0.6);
+        const radius = 0.6 + (star % 3) * 0.5;
+        context.moveTo(x + radius, y);
+        context.arc(x, y, radius, 0, TURN);
       }
+      context.fill();
 
       const glow = context.createRadialGradient(sunX, sunY, 0, sunX, sunY, height * 0.8);
       glow.addColorStop(0, "rgb(255 240 200 / 0.85)");
@@ -47,7 +52,7 @@ export const mount = (canvas: HTMLCanvasElement) => {
       context.fillRect(0, 0, width, height);
       context.fillStyle = "#fff6dc";
       context.beginPath();
-      context.arc(sunX, sunY, height * 0.075, 0, 7);
+      context.arc(sunX, sunY, height * 0.075, 0, TURN);
       context.fill();
 
       for (const [layer, colors] of MOUNTAINS.entries()) {

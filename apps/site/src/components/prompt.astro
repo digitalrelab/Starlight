@@ -1,4 +1,5 @@
 ---
+import RisingWords from "#components/rising-words.astro";
 import { artwork } from "#content/artwork.ts";
 
 interface Props {
@@ -21,13 +22,5 @@ const { file, into } = Astro.props;
     class="rise mx-[0.22em] inline-block h-[0.95em] w-[1.35em] rounded-[0.18em] object-cover align-[-0.14em]"
     style="--order: 1"
   />
-  {
-    into.split(" ").map((word, index) => (
-      <Fragment>
-        <span class="rise inline-block" style={`--order: ${index + 2}`}>
-          {word}
-        </span>{" "}
-      </Fragment>
-    ))
-  }
+  <RisingWords text={into} from={2} />
 </h3>

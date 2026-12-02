@@ -1,3 +1,4 @@
+import { channels, SPECTRUM } from "#color.ts";
 import fragmentSource from "#motion/dots.frag?raw";
 import vertexSource from "#motion/dots.vert?raw";
 import { runStage } from "#motion/stage.ts";
@@ -5,8 +6,9 @@ import { drawWords } from "#motion/words.ts";
 
 const SCENES = { hero: 0, team: 1, poster: 2, words: 3 };
 const NEVER = 100;
+const WIDE = 700;
 
-type Scene = keyof typeof SCENES;
+export type Scene = keyof typeof SCENES;
 
 const isScene = (name: string | undefined): name is Scene => name !== undefined && name in SCENES;
 
@@ -39,15 +41,10 @@ const compile = async (gl: WebGL2RenderingContext) => {
   return null;
 };
 
-const channels = (hex: string) =>
-  [1, 3, 5].map((start) => Number.parseInt(hex.slice(start, start + 2), 16) / 255) as [
-    number,
-    number,
-    number,
-  ];
+const rgb = (hex: string) => channels(hex).map((channel) => channel / 255);
 
 const spacingFor = (scene: Scene, width: number) => {
-  if (scene === "team") return width > 700 ? 9 : 7;
+  if (scene === "team") return width > WIDE ? 9 : 7;
   if (scene === "words") return Math.min(Math.max(width / 260, 2.5), 12);
   return Math.min(Math.max(width / 120, 8), 15);
 };
@@ -75,19 +72,20 @@ const createPhrases = (
   gl.bindTexture(gl.TEXTURE_2D, gl.createTexture());
   gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.NEAREST);
   gl.uniform1i(countLocation, phrases.length);
-  return (width: number, columns: number, rows: number) => {
-    const key = [width, columns, rows].join();
+  return (wide: boolean, columns: number, rows: number) => {
+    const key = [wide, columns, rows].join();
     if (key === drawn) return;
     drawn = key;
-    const image = drawWords(phrases, getComputedStyle(canvas).fontFamily, width, columns, rows);
+    const image = drawWords(phrases, getComputedStyle(canvas).fontFamily, wide, columns, rows);
     gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, image);
   };
 };
 
 export const mount = async (canvas: HTMLCanvasElement) => {
   const { scene } = canvas.dataset;
+  if (!isScene(scene)) return;
   const gl = canvas.getContext("webgl2", { antialias: false, powerPreference: "high-performance" });
-  if (!gl || !isScene(scene)) return;
+  if (!gl) return;
   const program = await compile(gl);
   if (!program) return;
 
@@ -97,6 +95,7 @@ export const mount = async (canvas: HTMLCanvasElement) => {
   const uniform = (name: string) => gl.getUniformLocation(program, name);
   const locations = {
     size: uniform("size"),
+    wide: uniform("wide"),
     grid: uniform("grid"),
     spacing: uniform("spacing"),
     scale: uniform("scale"),
@@ -108,6 +107,7 @@ export const mount = async (canvas: HTMLCanvasElement) => {
     ink: uniform("ink"),
   };
   gl.uniform1i(uniform("scene"), SCENES[scene]);
+  gl.uniform3fv(uniform("hues"), SPECTRUM.flatMap(rgb));
 
   const updatePhrases = createPhrases(gl, canvas, uniform("phraseCount"));
   const form = canvas.parentElement?.querySelector("form");
@@ -120,13 +120,15 @@ export const mount = async (canvas: HTMLCanvasElement) => {
       const spacing = controls.spacing
         ? controls.spacing * Math.max(1, width / 1400)
         : spacingFor(scene, width);
+      const wide = width > WIDE;
       const diagonal = Math.hypot(width, height);
       const columns = Math.ceil((scene === "poster" ? diagonal : width) / spacing) + 2;
       const rows = Math.ceil((scene === "poster" ? diagonal : height) / spacing) + 2;
-      updatePhrases(width, columns, rows);
+      updatePhrases(wide, columns, rows);
       gl.viewport(0, 0, canvas.width, canvas.height);
       gl.clear(gl.COLOR_BUFFER_BIT);
       gl.uniform2f(locations.size, width, height);
+      gl.uniform1i(locations.wide, Number(wide));
       gl.uniform2i(locations.grid, columns, rows);
       gl.uniform1f(locations.spacing, spacing);
       gl.uniform1f(locations.scale, scale);
@@ -135,7 +137,7 @@ export const mount = async (canvas: HTMLCanvasElement) => {
       gl.uniform3f(locations.press, press.x, press.y, time - press.time);
       gl.uniform1f(locations.angle, controls.angle);
       gl.uniform1f(locations.light, controls.light);
-      gl.uniform3f(locations.ink, ...channels(controls.ink));
+      gl.uniform3fv(locations.ink, rgb(controls.ink));
       gl.drawArrays(gl.POINTS, 0, columns * rows);
     },
     onPress: (x, y, time) => Object.assign(press, { x, y, time }),

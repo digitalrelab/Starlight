@@ -1,0 +1,18 @@
+---
+interface Props {
+  readonly text: string;
+  readonly from?: number;
+}
+
+const { text, from = 0 } = Astro.props;
+---
+
+{
+  text.split(" ").map((word, index) => (
+    <Fragment>
+      <span class="rise inline-block" style={`--order: ${from + index}`}>
+        {word}
+      </span>{" "}
+    </Fragment>
+  ))
+}

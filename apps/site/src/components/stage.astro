@@ -1,15 +1,18 @@
 ---
+import type { Scene } from "#motion/dots.ts";
+import type { Motion } from "#motion/start.ts";
 import type { ResultName } from "#results/results.ts";
 
 interface Props {
-  readonly motion: "album" | "dots" | "film";
-  readonly scene?: string;
+  readonly motion: Motion;
+  readonly scene?: Scene;
   readonly result: ResultName;
   readonly alt: string;
+  readonly hint?: string;
   readonly class?: string;
 }
 
-const { motion, scene, result, alt, class: className } = Astro.props;
+const { motion, scene, result, alt, hint, class: className } = Astro.props;
 ---
 
 <div
@@ -32,5 +35,14 @@ const { motion, scene, result, alt, class: className } = Astro.props;
     loading="lazy"
     class="absolute inset-0 size-full object-cover"
   />
-  <div class="pointer-events-none absolute inset-0 z-2"><slot /></div>
+  <div class="pointer-events-none absolute inset-0 z-2">
+    <slot />
+    {
+      hint && (
+        <p class="absolute right-[4%] bottom-[5%] rounded-full bg-black/60 px-[1.1em] py-[0.45em] text-lg text-white md:text-xl">
+          {hint}
+        </p>
+      )
+    }
+  </div>
 </div>

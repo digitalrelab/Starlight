@@ -6,12 +6,9 @@ const int TEAM = 1;
 const int POSTER = 2;
 const int WORDS = 3;
 
-const vec3 HUES[8] = vec3[8](
-  vec3(0.965, 0.761, 0.275), vec3(0.961, 0.588, 0.349), vec3(0.953, 0.439, 0.388), vec3(0.953, 0.337, 0.596),
-  vec3(0.804, 0.314, 0.941), vec3(0.549, 0.475, 0.937), vec3(0.365, 0.596, 0.941), vec3(0.267, 0.761, 0.898)
-);
-
+uniform vec3 hues[8];
 uniform vec2 size;
+uniform bool wide;
 uniform ivec2 grid;
 uniform float spacing;
 uniform float scale;
@@ -34,7 +31,7 @@ float random(vec2 seed) {
 vec3 hueAt(float position) {
   float scaled = clamp(position, 0.0, 1.0) * 7.0;
   int index = min(int(scaled), 6);
-  return mix(HUES[index], HUES[index + 1], scaled - float(index));
+  return mix(hues[index], hues[index + 1], scaled - float(index));
 }
 
 vec4 star(vec2 point) {
@@ -47,7 +44,7 @@ vec4 star(vec2 point) {
   float edge = along < 0.42 ? (along - 0.06) / 0.36 : (1.0 - along) / 0.58;
   float inside = smoothstep(-0.01, 0.012, edge * 0.15 - across);
   float shimmer = 0.66 + 0.34 * sin(reach * 17.0 - time * 1.8 + petal);
-  return vec4(HUES[int(mod(petal, 8.0))], inside * shimmer);
+  return vec4(hues[int(mod(petal, 8.0))], inside * shimmer);
 }
 
 vec4 tide(vec2 point) {
@@ -61,12 +58,12 @@ vec4 sunrise(vec2 point) {
   float reach = length(point - vec2(0.12 * sin(time * 0.2), 0.66 + 0.05 * sin(time * 0.3)));
   vec4 result = reach < 0.2
     ? vec4(1.0, 0.87, 0.55, 0.95)
-    : vec4(mix(HUES[0], HUES[3], smoothstep(0.2, 1.2, reach)), 0.75 * exp(-reach * 1.9));
+    : vec4(mix(hues[0], hues[3], smoothstep(0.2, 1.2, reach)), 0.75 * exp(-reach * 1.9));
   for (int layer = 0; layer < 4; layer++) {
     float depth = float(layer);
     float x = point.x + depth * 1.7 + time * 0.012 * (depth + 1.0);
     float ridge = 0.6 - depth * 0.145 + 0.075 * sin(x * 2.3) + 0.04 * sin(x * 5.6 + depth) + 0.014 * sin(x * 13.0);
-    if (point.y < ridge) result = vec4(HUES[layer + 3], 0.5 + 0.36 * smoothstep(0.16, 0.0, ridge - point.y));
+    if (point.y < ridge) result = vec4(hues[layer + 3], 0.5 + 0.36 * smoothstep(0.16, 0.0, ridge - point.y));
   }
   return result;
 }
@@ -84,7 +81,7 @@ vec4 starlight(vec2 point) {
   float beam = pow(0.5 + 0.5 * cos(slot * 2.0 * PI), 3.0);
   float wave = 0.5 + 0.5 * sin(reach * 8.0 - time * 1.6);
   float glow = 0.95 * exp(-reach * 0.16) * (0.2 + 0.8 * beam) * (0.4 + 0.6 * wave);
-  return petals.a > glow ? petals : vec4(HUES[int(mod(floor(slot + 0.5), 8.0))], glow);
+  return petals.a > glow ? petals : vec4(hues[int(mod(floor(slot + 0.5), 8.0))], glow);
 }
 
 vec4 heroScene(int index, vec2 point, vec2 centered) {
@@ -99,7 +96,6 @@ vec4 teamScene(int index, vec2 point) {
 }
 
 vec4 hero(vec2 position, float seed) {
-  bool wide = size.x > 700.0;
   float middle = wide ? 0.41 : 0.48;
   float side = abs(position.x / size.x * 2.0 - 1.0);
   float ceiling = mix(middle, 0.96, wide ? smoothstep(0.34, 1.0, side) : 0.0);
@@ -114,14 +110,14 @@ vec4 hero(vec2 position, float seed) {
   vec4 result = heroScene(index, point, centered);
   result.a *= 1.0 - smoothstep(ceiling * 0.94, ceiling * 1.08, height);
   float twinkle = 0.13 * step(0.95, seed) * (0.6 + 0.4 * sin(time * 2.0 + seed * 300.0));
-  if (result.a < twinkle) result = vec4(HUES[int(fract(seed * 91.0) * 8.0)], twinkle);
+  if (result.a < twinkle) result = vec4(hues[int(fract(seed * 91.0) * 8.0)], twinkle);
   result.a *= abs(change * 2.0 - 1.0) * smoothstep(0.0, 1.0, (time + 0.35 - delay) / 0.9);
   return result;
 }
 
 vec4 team(inout vec2 position, float seed) {
-  float columns = size.x > 700.0 ? 4.0 : 2.0;
-  float gap = size.x > 700.0 ? 0.04 : 0.06;
+  float columns = wide ? 4.0 : 2.0;
+  float gap = wide ? 0.04 : 0.06;
   vec2 cell = vec2(size.x / columns, size.y / (4.0 / columns));
   vec2 slot = floor(position / cell);
   vec2 local = position / cell - slot;
@@ -141,7 +137,7 @@ vec4 team(inout vec2 position, float seed) {
 
 vec4 poster(vec2 position) {
   float radius = min(size.x * 0.3, size.y * 0.38);
-  vec2 point = (position - vec2(size.x * (size.x > 700.0 ? 0.42 : 0.5), size.y * 0.42)) / radius;
+  vec2 point = (position - vec2(size.x * (wide ? 0.42 : 0.5), size.y * 0.42)) / radius;
   float reach = dot(point, point);
   float darkness = 0.05 + 0.1 * position.y / size.y;
   if (reach < 1.0) {
