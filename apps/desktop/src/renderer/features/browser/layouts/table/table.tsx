@@ -119,7 +119,7 @@ interface RowProps extends ItemProps {
 
 const Row = memo(({ columns, token, start, ...item }: RowProps) => {
   const { entry, location, field } = item;
-  const { props } = useItem(item);
+  const { props } = useItem(item, ROW_GAP);
   return (
     <Table.Row
       {...props}

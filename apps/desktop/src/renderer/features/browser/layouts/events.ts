@@ -15,9 +15,9 @@ export interface ItemProps extends ItemHandlers {
   readonly field: ReactElement | undefined;
 }
 
-export const useItem = ({ index, entry, field, selection, scope, onHover }: ItemProps) => {
+export const useItem = ({ index, entry, field, selection, scope, onHover }: ItemProps, gap?: number) => {
   const selected = useIsSelected(selection, selectionId(entry));
-  const ref = useTransfer(entry, scope, !field);
+  const ref = useTransfer(entry, scope, !field, gap);
   return {
     selected,
     props: {

@@ -31,6 +31,7 @@ import { useSettled } from "./use-settled.ts";
 
 const ROW_HEIGHT = 28;
 const PADDING = 6;
+const COLUMN_GAP = 8;
 const ROW = "absolute inset-x-1.5 top-0 flex items-center gap-2 rounded-md px-2";
 
 export type ColumnRole = "ancestor" | "current" | "revealed";
@@ -76,7 +77,7 @@ export const Column = memo(
     const cardRef = useRef<HTMLDivElement>(null);
     const viewportRef = useRef<HTMLDivElement>(null);
     const { directory, trail } = place;
-    useTrailTarget(cardRef, trail);
+    useTrailTarget(cardRef, trail, COLUMN_GAP);
     const trailOf = () => trail;
     const scope = useLatest({
       trailOf,
@@ -210,7 +211,7 @@ interface RowProps {
 
 const Row = memo(({ index, start, entry, token, field, isOpen, selection, scope }: RowProps) => {
   const selected = useIsSelected(selection, selectionId(entry));
-  const ref = useTransfer(entry, scope, !field);
+  const ref = useTransfer(entry, scope, !field, ROW_GAP);
   return (
     <div
       ref={ref}

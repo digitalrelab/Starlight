@@ -30,6 +30,8 @@ interface CellProps extends ItemProps {
   readonly height: number;
 }
 
+export const CHIP_GAP = 8;
+
 const CHIP = "absolute flex items-center gap-2.5 rounded-md px-3";
 
 export const DraftChip = ({
@@ -52,7 +54,7 @@ export const DraftChip = ({
 
 export const FolderChip = memo(({ left, width, height, ...item }: CellProps) => {
   const { entry, location, field } = item;
-  const { selected, props } = useItem(item);
+  const { selected, props } = useItem(item, CHIP_GAP);
   return (
     <div
       {...props}
