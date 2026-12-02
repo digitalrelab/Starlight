@@ -190,6 +190,8 @@ export const createClient = (ports: PortSources) => {
           }),
         ),
       resolve: (base: LinkBase, path: string) => host((c) => c.ResolveLink({ base: linkBase(base), path })),
+      rebase: (text: string, base: LinkBase, projectId: string) =>
+        host((c) => c.RebaseLinks({ text, base: linkBase(base), projectId: id(projectId) })),
       load: (base: LinkBase, target: EntryTarget) =>
         host((c) =>
           Effect.gen(function* () {

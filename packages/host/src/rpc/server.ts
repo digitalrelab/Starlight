@@ -98,6 +98,7 @@ const HandlersLive = HostRpcs.toLayer(
       GetIgnorePatterns: () => ignoreRules.patterns,
       SetIgnorePatterns: ({ patterns }) => ignoreRules.replace(patterns),
       ResolveLink: ({ base, path }) => references.resolve(base, path),
+      RebaseLinks: ({ text, base, projectId }) => references.rebase(text, base, projectId),
       WatchLinkUpdates: () => links.updates,
       GetFileDetails: ({ projectId, file }) => files.details(projectId, file),
       WriteFile: ({ projectId, file, content, base }) => files.write(projectId, file, content, base),

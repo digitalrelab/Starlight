@@ -831,6 +831,12 @@ const createMutations = (
       onSuccess: (project) => cacheProject(queryClient, queries, project),
     }),
 
+  rebaseLinks: (projectId: string) =>
+    mutationOptions({
+      mutationFn: ({ text, base }: { readonly text: string; readonly base: LinkBase }) =>
+        client.references.rebase(text, base, projectId),
+    }),
+
   saveNote: (origin: NoteOrigin) =>
     mutationOptions({
       mutationFn: ({ title, text }: { readonly title: string; readonly text: string }) =>

@@ -1,5 +1,6 @@
 import type {
   Condition,
+  DirectoryError,
   EntryRef,
   LinkBase,
   LocatedEntry,
@@ -22,7 +23,8 @@ import {
   type SourceDriver,
   type SourceEntry,
 } from "./ports.ts";
-import { locationIn, ownerOf, Projects, trailAbove } from "./projects.ts";
+import { type LocatedDirectory, locationIn, ownerOf, Projects, trailAbove } from "./projects.ts";
+import { relocateLinks } from "./relocate-links.ts";
 import { EntrySearch } from "./search.ts";
 
 const FOLDER_LIMIT = 8;
@@ -48,6 +50,12 @@ export class References extends Context.Service<
       base: LinkBase,
       path: string,
     ) => Effect.Effect<EntryRef, ProjectNotFound | SourceUnavailable | SourceError | PathNotFound>;
+    readonly relocate: (text: string, base: LinkBase, destination: LocatedDirectory) => Effect.Effect<string>;
+    readonly rebase: (
+      text: string,
+      base: LinkBase,
+      projectId: ProjectId,
+    ) => Effect.Effect<string, DirectoryError>;
   }
 >()("@starlight/core/References") {
   static readonly layer = Layer.effect(References)(
@@ -101,6 +109,22 @@ export class References extends Context.Service<
         return projects.pathsIn(base.id).pipe(Effect.orElseSucceed(() => NO_PATHS));
       };
 
+      const resolve = Effect.fn("References.resolve")(function* (base: LinkBase, path: string) {
+        const resolved =
+          base._tag === "Project"
+            ? yield* projects.resolvePath(base.id, path)
+            : yield* Effect.map(projects.driverFor(base.ref.source), (driver) => ({
+                source: base.ref.source,
+                id: driver.resolve(driver.parent(base.ref.id), path),
+              }));
+        return yield* follow(yield* projects.driverFor(resolved.source), resolved);
+      });
+
+      const relocate = (text: string, base: LinkBase, destination: LocatedDirectory) =>
+        relocateLinks(text, destination, (target) =>
+          target._tag === "Path" ? Effect.option(resolve(base, target.path)) : Effect.succeedNone,
+        );
+
       return References.of({
         search: Effect.fn("References.search")(function* (query, preferred, includeHidden, relativeTo) {
           const text = query.trim();
@@ -138,15 +162,11 @@ export class References extends Context.Service<
             trail: owner ? trailAbove(owner, driver, ref) : [],
           };
         }),
-        resolve: Effect.fn("References.resolve")(function* (base, path) {
-          const resolved =
-            base._tag === "Project"
-              ? yield* projects.resolvePath(base.id, path)
-              : yield* Effect.map(projects.driverFor(base.ref.source), (driver) => ({
-                  source: base.ref.source,
-                  id: driver.resolve(driver.parent(base.ref.id), path),
-                }));
-          return yield* follow(yield* projects.driverFor(resolved.source), resolved);
+        resolve,
+        relocate,
+        rebase: Effect.fn("References.rebase")(function* (text, base, projectId) {
+          const { folder } = yield* projects.get(projectId);
+          return yield* relocate(text, base, yield* projects.locateDirectory(projectId, folder.ref));
         }),
       });
     }),

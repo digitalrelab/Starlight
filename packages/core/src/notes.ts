@@ -16,7 +16,6 @@ import { NotesFolders } from "./notes-folders.ts";
 import { AuditLog, ChatStore, CurrentActor } from "./ports.ts";
 import { Projects } from "./projects.ts";
 import { References } from "./references.ts";
-import { relocateLinks } from "./relocate-links.ts";
 import { encodeText } from "./text.ts";
 
 const UNTITLED = "Note";
@@ -58,11 +57,7 @@ export class Notes extends Context.Service<
         save: Effect.fn("Notes.save")(function* (origin, title, text) {
           const { projectId, base, reference, name, untitled } = yield* sourceOf(origin);
           const notes = yield* notesFolders.prepare(projectId);
-          const linked = yield* relocateLinks(text, notes, (target) =>
-            target._tag === "Path"
-              ? Effect.option(references.resolve(base, target.path))
-              : Effect.succeedNone,
-          );
+          const linked = yield* references.relocate(text, base, notes);
           const from = markdownLink(name, referenceUrl(reference));
           const content = yield* encodeText(`${linked}\n\n---\n\nFrom ${from}\n`);
           const fileName = fileNameOf(title) || fileNameOf(untitled) || UNTITLED;
