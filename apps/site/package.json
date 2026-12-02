@@ -7,7 +7,7 @@
   },
   "scripts": {
     "dev": "astro dev",
-    "check": "tsrs -p tsconfig.astro.json --noEmit --runExternalCode",
+    "check": "tsrs -p tsconfig.astro.json --runExternalCode",
     "build": "astro build",
     "preview": "astro preview",
     "install:browser": "playwright-core install --only-shell chromium",
