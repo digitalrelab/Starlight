@@ -36,6 +36,7 @@ export const SelectionActions = ({ projectId, origin, shortcuts, take, onQuote }
   const { mutations } = useStarlight();
   const askAgent = useAskAgent();
   const toastSaved = useToastSaved();
+  const { mutateAsync: rebase } = useMutation(mutations.rebaseLinks(projectId));
   const { mutate: save } = useMutation({
     ...mutations.saveNote(origin),
     onSuccess: (saved) => toastSaved(saved, "Saved to Notes"),
@@ -44,7 +45,12 @@ export const SelectionActions = ({ projectId, origin, shortcuts, take, onQuote }
 
   const onCopy = () => take(copy);
   const onQuoteText = onQuote && (() => take(({ text }) => onQuote(text)));
-  const onAsk = () => take(({ text }) => askAgent(projectId, spacedQuote(text)));
+  const quotable = (text: string) =>
+    origin._tag === "File"
+      ? rebase({ text, base: { _tag: "File", ref: origin.ref } }).catch(() => text)
+      : Promise.resolve(text);
+  const onAsk = () =>
+    take(({ text }) => void quotable(text).then((rebased) => askAgent(projectId, spacedQuote(rebased))));
   const onSave = () => take(save);
   const keyOf = (shortcut: Shortcut) => (shortcuts ? shortcut : undefined);
 

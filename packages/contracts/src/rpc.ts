@@ -241,6 +241,11 @@ export class HostRpcs extends RpcGroup.make(
     success: EntryRef,
     error: Schema.Union([ProjectNotFound, SourceUnavailable, SourceError, PathNotFound]),
   }),
+  Rpc.make("RebaseLinks", {
+    payload: { text: Schema.String, base: LinkBase, projectId: ProjectId },
+    success: Schema.String,
+    error: DirectoryError,
+  }),
   Rpc.make("WatchLinkUpdates", {
     success: LinkUpdate,
     stream: true,
