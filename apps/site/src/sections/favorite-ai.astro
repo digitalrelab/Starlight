@@ -1,0 +1,28 @@
+---
+const CHOICES = ["Claude.", "ChatGPT.", "what’s next."];
+const [first] = CHOICES;
+---
+
+<section class="text-width grid justify-items-center gap-8 pt-section text-center">
+  <h2 class="text-display font-semibold">
+    <span class="sr-only">Bring Claude, ChatGPT or what’s next.</span>
+    <span aria-hidden="true" class="grid justify-items-center">
+      Bring
+      <span class="block h-[1.2em] overflow-hidden leading-[1.2] motion-reduce:h-auto">
+        <span class="roller block">
+          {
+            [...CHOICES, first].map((choice) => (
+              <span class="block h-[1.2em] bg-glow bg-clip-text px-[0.08em] whitespace-nowrap text-transparent motion-reduce:last:hidden">
+                {choice}
+              </span>
+            ))
+          }
+        </span>
+      </span>
+    </span>
+  </h2>
+  <p class="max-w-[44ch] text-lead text-subtle">
+    Your favorite AI belongs here. So does the one nobody’s dreamed up yet. AI will keep changing, but your work
+    will always have a home.
+  </p>
+</section>

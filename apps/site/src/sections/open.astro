@@ -1,0 +1,37 @@
+---
+import { GitHubIcon, Icon } from "@starlight/icons";
+import { REPOSITORY_URL } from "#content/site.ts";
+
+const PHRASES = ["Free forever.", "Open source.", "All yours."];
+---
+
+<section class="grid justify-items-center gap-[clamp(2rem,3vw,4rem)] pt-section text-center">
+  <h2 class="sr-only">{PHRASES.join(" ")}</h2>
+  <div class="relative h-[clamp(17rem,24vw,60rem)] w-full" aria-hidden="true">
+    <canvas
+      data-motion="dots"
+      data-scene="words"
+      data-phrases={PHRASES.join("|")}
+      class="peer absolute inset-0 size-full motion-reduce:hidden"></canvas>
+    <p
+      class="grid size-full place-content-center text-display font-semibold text-(--text-color-heading) peer-data-ready:hidden"
+    >
+      {PHRASES.map((phrase) => <span class="block">{phrase}</span>)}
+    </p>
+  </div>
+  <p class="text-width max-w-[50ch] text-lead text-subtle">
+    Starlight is free, and always will be. Its code is out in the open, so you can look inside, make it your own
+    and help shape what comes next.
+  </p>
+  <a
+    href={REPOSITORY_URL}
+    class="group inline-flex h-[3.2em] items-center gap-[0.65em] rounded-full bg-neutral pr-[1.6em] pl-[1.3em] text-[clamp(1.0625rem,1.05vw,1.75rem)] font-medium text-(--text-color-heading) ring-selected ring-offset-4 ring-offset-(color:--background-color-page) outline-none transition-transform duration-300 hover:scale-105 focus-visible:ring-2 motion-reduce:transition-none"
+  >
+    <Icon
+      icon={GitHubIcon}
+      size="1.3em"
+      className="transition-transform duration-300 group-hover:-rotate-12 motion-reduce:transition-none"
+    />
+    Explore the code
+  </a>
+</section>

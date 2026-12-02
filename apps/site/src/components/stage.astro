@@ -1,0 +1,36 @@
+---
+import type { ResultName } from "#results/results.ts";
+
+interface Props {
+  readonly motion: "album" | "dots" | "film";
+  readonly scene?: string;
+  readonly result: ResultName;
+  readonly alt: string;
+  readonly class?: string;
+}
+
+const { motion, scene, result, alt, class: className } = Astro.props;
+---
+
+<div
+  data-reveal
+  class:list={[
+    "dot-reveal relative mx-edge h-[min(56vw,86svh)] min-h-112 overflow-hidden rounded-xl select-none sm:rounded-[2rem]",
+    className,
+  ]}
+>
+  <canvas
+    data-motion={motion}
+    data-scene={scene}
+    aria-hidden="true"
+    class="absolute inset-0 z-1 size-full touch-pan-y"></canvas>
+  <img
+    src={`/results/${result}.svg`}
+    {alt}
+    width="1260"
+    height="680"
+    loading="lazy"
+    class="absolute inset-0 size-full object-cover"
+  />
+  <div class="pointer-events-none absolute inset-0 z-2"><slot /></div>
+</div>

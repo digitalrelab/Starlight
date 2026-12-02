@@ -1,0 +1,33 @@
+---
+import { artwork } from "#content/artwork.ts";
+
+interface Props {
+  readonly file: string;
+  readonly into: string;
+}
+
+const { file, into } = Astro.props;
+---
+
+<h3
+  data-reveal
+  class="text-width mt-[clamp(5rem,9vw,11rem)] mb-[clamp(2rem,3.4vw,4.5rem)] text-prompt font-semibold first:mt-0"
+>
+  <span class="rise inline-block" style="--order: 0">Turn</span>
+  <img
+    {...artwork(file)}
+    alt={`${file}.png`}
+    loading="lazy"
+    class="rise mx-[0.22em] inline-block h-[0.95em] w-[1.35em] rounded-[0.18em] object-cover align-[-0.14em]"
+    style="--order: 1"
+  />
+  {
+    into.split(" ").map((word, index) => (
+      <Fragment>
+        <span class="rise inline-block" style={`--order: ${index + 2}`}>
+          {word}
+        </span>{" "}
+      </Fragment>
+    ))
+  }
+</h3>

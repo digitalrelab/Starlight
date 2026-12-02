@@ -1,8 +1,7 @@
 {
   "extends": "../../tooling/tsconfig/dom.json",
-  "include": ["src"],
+  "include": [".astro/types.d.ts", "src", "scripts", "astro.config.ts"],
   "compilerOptions": {
-    "types": ["astro/client"]
-  },
-  "references": [{ "path": "./tsconfig.node.json" }]
+    "types": ["astro/client", "node"]
+  }
 }

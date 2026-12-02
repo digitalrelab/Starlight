@@ -1,7 +1,0 @@
-{
-  "extends": "../../tooling/tsconfig/node.json",
-  "include": ["scripts", "astro.config.ts"],
-  "compilerOptions": {
-    "lib": ["es2024", "dom"]
-  }
-}

@@ -1,0 +1,16 @@
+---
+import DownloadLink from "#components/download-link.astro";
+---
+
+<section class="relative mt-section flex min-h-[max(100svh,44rem)] flex-col items-center overflow-hidden">
+  <canvas
+    data-motion="dots"
+    data-scene="hero"
+    data-start="18"
+    aria-hidden="true"
+    class="absolute inset-0 size-full"></canvas>
+  <div class="text-width relative flex flex-col items-center gap-7 pt-[8svh] text-center">
+    <h2 class="text-display font-semibold">What will you make?</h2>
+    <DownloadLink />
+  </div>
+</section>

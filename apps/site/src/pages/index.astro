@@ -1,18 +1,48 @@
 ---
-import "#styles.css";
+import { Icon, PauseSolidIcon, PlaySolidIcon } from "@starlight/icons";
+import { NAME } from "#content/site.ts";
+import Page from "#layouts/page.astro";
+import Closing from "#sections/closing.astro";
+import Create from "#sections/create.astro";
+import FavoriteAi from "#sections/favorite-ai.astro";
+import Files from "#sections/files.astro";
+import Finish from "#sections/finish.astro";
+import Hero from "#sections/hero.astro";
+import Open from "#sections/open.astro";
+import Questions from "#sections/questions.astro";
+import Team from "#sections/team.astro";
 ---
 
-<!doctype html>
-<html lang="en">
-  <head>
-    <meta charset="utf-8" />
-    <meta name="viewport" content="width=device-width" />
-    <meta name="robots" content="noindex" />
-    <title>Starlight</title>
-  </head>
-  <body class="bg-surface-sunken text-default antialiased">
-    <main class="grid min-h-dvh place-items-center">
-      <h1 class="text-2xl font-medium">Starlight</h1>
-    </main>
-  </body>
-</html>
+<Page>
+  <header class="absolute inset-x-0 top-0 z-10 flex items-center justify-between p-[clamp(1.25rem,2vw,2.5rem)]">
+    <div class="flex items-center gap-3 text-2xl font-semibold text-(--text-color-heading)">
+      <img src="/icon.svg" alt="" width="36" height="36" />
+      {NAME}
+    </div>
+    <button
+      type="button"
+      data-playback
+      aria-label="Pause motion"
+      aria-pressed="false"
+      class="group grid size-11 cursor-pointer place-items-center rounded-full text-subtle ring-selected outline-none hover:bg-neutral hover:text-default focus-visible:ring-2 [@media(scripting:none)]:hidden"
+    >
+      <Icon icon={PauseSolidIcon} size={20} className="group-aria-pressed:hidden" />
+      <Icon icon={PlaySolidIcon} size={20} className="hidden group-aria-pressed:block" />
+    </button>
+  </header>
+  <main>
+    <Hero />
+    <Files />
+    <Questions />
+    <Create />
+    <Team />
+    <FavoriteAi />
+    <Finish />
+    <Open />
+    <Closing />
+  </main>
+</Page>
+
+<script>
+  import "#motion/start.ts";
+</script>

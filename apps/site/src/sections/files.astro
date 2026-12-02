@@ -1,0 +1,111 @@
+---
+import { artwork } from "#content/artwork.ts";
+
+const COLORS = [
+  { name: "gold", swatch: "bg-[#f6c246]" },
+  { name: "coral", swatch: "bg-[#f37063]" },
+  { name: "pink", swatch: "bg-[#f35698]" },
+  { name: "purple", swatch: "bg-[#8c79ef]" },
+  { name: "blue", swatch: "bg-[#5d98f0]" },
+];
+
+const ROWS = [
+  [
+    { name: "dunes", colors: "gold coral" },
+    { name: "tide", colors: "blue" },
+    { name: "cover", colors: "purple" },
+    { name: "night-bus", colors: "purple blue" },
+    { name: "reef", colors: "coral pink" },
+  ],
+  [
+    { name: "poster-04", colors: "gold coral" },
+    { name: "still-014", colors: "purple blue" },
+    { name: "ribbons", colors: "pink purple" },
+    { name: "drift", colors: "blue" },
+  ],
+  [
+    { name: "pattern", colors: "blue" },
+    { name: "shoreline", colors: "coral pink purple" },
+    { name: "sphere", colors: "gold", transparent: true },
+    { name: "brief", colors: "coral" },
+    { name: "bloom", colors: "gold pink purple blue", transparent: true },
+  ],
+];
+
+const unmatched = COLORS.map(
+  ({ name }) => `.wall:has([value="${name}"]:checked) [data-colors]:not([data-colors~="${name}"])`,
+).join();
+---
+
+<section class="wall pt-section">
+  <div class="text-width grid gap-6 text-center">
+    <h2 class="text-title font-semibold">A home for your files in the century of AI.</h2>
+    <p class="mx-auto max-w-[44ch] text-lead text-subtle">
+      Everything you make, together in one beautiful place. Wander through it yourself, and call on AI whenever inspiration strikes.
+    </p>
+  </div>
+  <div
+    role="radiogroup"
+    aria-label="Find artwork by color"
+    class="my-[clamp(2.5rem,4vw,5rem)] flex justify-center gap-3 sm:gap-4"
+  >
+    <input
+      type="radio"
+      name="color"
+      value="all"
+      checked
+      aria-label="All colors"
+      class="size-10 cursor-pointer appearance-none rounded-full bg-[conic-gradient(#f6c246,#f37063,#f35698,#8c79ef,#5d98f0,#44c2e5,#f6c246)] ring-(color:--text-color-heading) ring-offset-4 ring-offset-(color:--background-color-page) outline-none transition-transform duration-300 checked:ring-2 hover:scale-115 focus-visible:scale-115 motion-reduce:transition-none sm:size-12"
+    />
+    {
+      COLORS.map(({ name, swatch }) => (
+        <input
+          type="radio"
+          name="color"
+          value={name}
+          aria-label={name}
+          class:list={[
+            "size-10 cursor-pointer appearance-none rounded-full ring-(color:--text-color-heading) ring-offset-4 ring-offset-(color:--background-color-page) outline-none transition-transform duration-300 checked:ring-2 hover:scale-115 focus-visible:scale-115 motion-reduce:transition-none sm:size-12",
+            swatch,
+          ]}
+        />
+      ))
+    }
+  </div>
+  <div class="overflow-hidden">
+    <div
+      class="relative left-1/2 flex w-[max(104%,68rem)] -translate-x-1/2 flex-col gap-edge [--row-height:clamp(10rem,16vw,34rem)]"
+    >
+      {
+        ROWS.map((files, row) => (
+          <ul
+            class="drift flex h-(--row-height) justify-center"
+            style={`animation-delay: ${row * -8}s; animation-duration: ${16 + row * 3}s`}
+          >
+            {files.map(({ name, colors, transparent = false }) => {
+              const image = artwork(name);
+              return (
+                <li
+                  data-colors={colors}
+                  class="h-full min-w-0 basis-0 overflow-hidden px-[calc(var(--spacing-edge)/2)] transition-[flex-grow,opacity] duration-700 ease-[cubic-bezier(0.3,0,0,1)] motion-reduce:transition-none"
+                  style={`flex-grow: ${image.width / image.height}`}
+                >
+                  <img
+                    {...image}
+                    alt=""
+                    loading="lazy"
+                    class:list={[
+                      "size-full rounded-lg sm:rounded-xl",
+                      transparent ? "bg-surface-sunken object-contain p-[8%]" : "object-cover",
+                    ]}
+                  />
+                </li>
+              );
+            })}
+          </ul>
+        ))
+      }
+    </div>
+  </div>
+</section>
+<style is:inline set:html={`${unmatched} { flex-grow: 0.2 !important; opacity: 0.22; }`}></style>
