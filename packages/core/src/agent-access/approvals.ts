@@ -301,12 +301,12 @@ export class Approvals extends Context.Service<
               Option.fromNullishOr(secrets[index] ?? known.get(secretKey(secret))),
             ),
           );
-          if (Option.isNone(values) || !(yield* decide(pending, values))) return;
+          if (Option.isNone(values)) return;
           for (const [secret, value] of Arr.zip(action.secrets, values.value)) {
             known.set(secretKey(secret), value);
           }
           remembered.set(chatId, known);
-          yield* PubSub.publish(changes, chatId);
+          if (!(yield* decide(pending, values))) return;
           yield* audit.record({
             actor: yield* CurrentActor,
             action: "ProvideSecrets",

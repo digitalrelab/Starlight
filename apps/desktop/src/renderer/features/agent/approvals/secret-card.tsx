@@ -30,8 +30,9 @@ export const SecretCard = ({ chatId, id, action, remembered, request }: Props) =
   const [values, setValues] = useState(() => secrets.map(() => ""));
   const [replacing, setReplacing] = useState<ReadonlySet<string>>(() => new Set());
   const [showsCommand, setShowsCommand] = useState(false);
-  const reuses = (name: string) => remembered.includes(name) && !replacing.has(name);
-  const provided = secrets.map(({ name }, index) => (reuses(name) ? null : (values[index] ?? "")));
+  const reuses = (name: string, index: number) =>
+    remembered.includes(name) && !replacing.has(name) && !values[index];
+  const provided = secrets.map(({ name }, index) => (reuses(name, index) ? null : (values[index] ?? "")));
   const disabled = provide.isPending || isPending;
   const ready = !disabled && !provided.includes("");
   const single = secrets.length === 1;
@@ -62,7 +63,7 @@ export const SecretCard = ({ chatId, id, action, remembered, request }: Props) =
           icon={KeyIcon}
           tile="bg-(--text-color-accent-yellow)/12 text-accent-yellow"
           title={
-            secrets.every(({ name }) => reuses(name))
+            secrets.every(({ name }, index) => reuses(name, index))
               ? `The agent wants to use ${noun} again`
               : `The agent is asking for ${noun}`
           }
@@ -73,7 +74,7 @@ export const SecretCard = ({ chatId, id, action, remembered, request }: Props) =
           <TrayCard.Body>
             {secrets.map(({ name, label }, index) => {
               const variable = showsCommand ? name : null;
-              return reuses(name) ? (
+              return reuses(name, index) ? (
                 <RememberedField
                   key={name}
                   label={reveal(label)}
