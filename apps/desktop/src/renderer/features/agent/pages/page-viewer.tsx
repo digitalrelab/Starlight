@@ -19,20 +19,21 @@ export const PageViewer = ({ chat, messages, draft, item, onClose }: Props) => {
     .flatMap(({ parts }) => parts)
     .find((part): part is PagePart => part._tag === "Page" && part.id === item.pageId);
   const { ref, unavailable } = usePageSlot(chat.id, page, { expanded: true, onEscape: onClose });
-  const ready = page?.state._tag === "Ready" && !unavailable ? page.state : undefined;
+  const ready =
+    page?.state._tag === "Ready" && !unavailable ? { title: page.title, file: page.state.file } : undefined;
 
   return (
     <ViewerFrame
       backTo={chat.title}
       title={page ? <span className="truncate">{page.title}</span> : null}
       actions={
-        page && ready ? (
+        ready ? (
           <SaveToProjectButton
             chatId={chat.id}
             projectId={chat.projectId}
             file={ready.file}
             kind="page"
-            name={page.title}
+            name={ready.title}
           />
         ) : null
       }

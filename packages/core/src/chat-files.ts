@@ -6,7 +6,7 @@ import {
   type EntryRef,
   type FileId,
   type FileSource,
-  PAGE_STYLE,
+  PAGE_HEAD,
   type SourceError,
 } from "@starlight/contracts";
 import { Context, Effect, Layer, Option } from "effect";
@@ -25,20 +25,17 @@ import {
   versionOf,
 } from "./ports.ts";
 import { type LocatedDirectory, Projects } from "./projects.ts";
-import { decodeText, encodeText } from "./text.ts";
+import { encodeText, joined } from "./text.ts";
 
 const UNTITLED = "Untitled";
-const PAGE = ".html";
-const PAGE_HEAD = `<!doctype html><meta charset="utf-8"><meta name="viewport" content="width=device-width"><style>${PAGE_STYLE}</style>`;
+const PAGE_EXTENSION = ".html";
 
 const extensionOf = ({ name }: SourceEntry) => name.slice(name.lastIndexOf("."));
 
 const escapeText = (text: string) => text.replaceAll("&", "&amp;").replaceAll("<", "&lt;");
 
-const standalonePage = Effect.fnUntraced(function* (title: string, content: Uint8Array) {
-  const html = yield* decodeText(content);
-  return yield* encodeText(`${PAGE_HEAD}<title>${escapeText(title)}</title>${html}`);
-});
+const standalonePage = (title: string, content: Uint8Array) =>
+  Effect.map(encodeText(`${PAGE_HEAD}<title>${escapeText(title)}</title>`), (head) => joined(head, content));
 
 export interface NewChatFile {
   readonly id: FileId;
@@ -46,7 +43,7 @@ export interface NewChatFile {
   readonly content: Uint8Array;
 }
 
-export interface SavedChatFile {
+export interface NamedChatFile {
   readonly file: FileId;
   readonly name: string;
 }
@@ -65,12 +62,12 @@ export class ChatFiles extends Context.Service<
     readonly source: (chatId: ChatId, file: FileId) => Effect.Effect<FileSource, ChatFileError>;
     readonly saveAll: (
       chatId: ChatId,
-      files: ReadonlyArray<SavedChatFile>,
+      files: ReadonlyArray<NamedChatFile>,
       destination: LocatedDirectory,
     ) => Effect.Effect<ReadonlyArray<EntryRef>, ChatFileError, CurrentActor>;
     readonly saveTo: (
       chatId: ChatId,
-      file: SavedChatFile,
+      file: NamedChatFile,
       directory: EntryRef,
     ) => Effect.Effect<EntryRef, ChatFileError | DirectoryError, CurrentActor>;
   }
@@ -99,7 +96,7 @@ export class ChatFiles extends Context.Service<
           { discard: true },
         );
 
-      const read = Effect.fnUntraced(function* (chatId: ChatId, { file, name }: SavedChatFile) {
+      const read = Effect.fnUntraced(function* (chatId: ChatId, { file, name }: NamedChatFile) {
         const { chat, ref, driver, entry } = yield* locate(chatId, file);
         return { chat, file, name, entry, content: yield* driver.read(ref.id, entry.size) };
       });
@@ -113,7 +110,7 @@ export class ChatFiles extends Context.Service<
         const saved = yield* addFile(
           destination,
           `${title}${extension}`,
-          extension === PAGE ? yield* standalonePage(name, content) : content,
+          extension === PAGE_EXTENSION ? yield* standalonePage(name, content) : content,
         );
         yield* audit.record({
           actor: yield* CurrentActor,

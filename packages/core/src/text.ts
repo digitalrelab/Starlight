@@ -5,7 +5,7 @@ const BOM = new Uint8Array([0xef, 0xbb, 0xbf]);
 const startsWith = (bytes: Uint8Array, prefix: Uint8Array) =>
   bytes.length >= prefix.length && prefix.every((byte, index) => bytes[index] === byte);
 
-const joined = (first: Uint8Array, second: Uint8Array) => {
+export const joined = (first: Uint8Array, second: Uint8Array) => {
   const bytes = new Uint8Array(first.length + second.length);
   bytes.set(first);
   bytes.set(second, first.length);

@@ -3,7 +3,7 @@ import type { CustomScheme, Protocol } from "electron";
 import { PAGE_SANDBOX, PAGE_SCHEME } from "#shared/pages.ts";
 import { serveLocalFiles } from "./local-files.ts";
 import { locateFile } from "./locate-file.ts";
-import { PAGE_HEAD } from "./page-document.ts";
+import { FRAME_HEAD } from "./page-document.ts";
 
 const HEADERS = {
   "content-type": "text/html; charset=utf-8",
@@ -31,7 +31,7 @@ export const servePages = (key: Buffer, protocol?: Protocol) =>
     key,
     async (file) => {
       const { path } = await locateFile(file);
-      return new Response(Buffer.concat([PAGE_HEAD, await readFile(path)]), { headers: HEADERS });
+      return new Response(Buffer.concat([FRAME_HEAD, await readFile(path)]), { headers: HEADERS });
     },
     protocol,
   );

@@ -33,7 +33,13 @@ const CopyAction = ({ size, chatId, imageId }: ActionProps) => {
 
 export const ChatImageActions = (props: Props) => (
   <>
-    <SaveToProjectButton {...props} file={props.imageId} kind="image" />
+    <SaveToProjectButton
+      size={props.size}
+      chatId={props.chatId}
+      projectId={props.projectId}
+      file={props.imageId}
+      kind="image"
+    />
     <CopyAction {...props} />
   </>
 );
