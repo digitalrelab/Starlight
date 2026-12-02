@@ -1,13 +1,8 @@
 import type { StarchiveAccount, StarchiveStatus } from "@starlight/client";
-import { ActionProgress, Avatar, Button, Item, StatusPill } from "@starlight/ui";
+import { ActionProgress, Avatar, Button, Item, Skeleton, StatusPill } from "@starlight/ui";
 import { useMutation } from "@tanstack/react-query";
 import { useStarlight } from "#renderer/lib/context.ts";
-import {
-  ConnectionErrorRow,
-  ConnectionRow,
-  ConnectionRowSkeleton,
-  ConnectionSetupRow,
-} from "./connection-row.tsx";
+import { ConnectionErrorRow, ConnectionRow, ConnectionSetupRow } from "./connection-row.tsx";
 import { StarchiveIcon } from "./starchive-icon.ts";
 
 const connection = { icon: StarchiveIcon, tile: "bg-brand-subtlest text-brand", name: "Starchive" };
@@ -71,7 +66,7 @@ export const StarchiveAccountCard = ({ account }: { readonly account: StarchiveA
 export const StarchiveRow = ({ status }: { readonly status: StarchiveStatus | undefined }) => {
   switch (status?._tag) {
     case undefined:
-      return <ConnectionRowSkeleton {...connection} />;
+      return <ConnectionRow {...connection} action={<Skeleton className="h-5 w-20 rounded-full" />} />;
     case "SignedOut":
       return <SignInRow action="Sign in" />;
     case "Ready":
