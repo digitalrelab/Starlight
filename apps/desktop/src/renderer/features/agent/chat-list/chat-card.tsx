@@ -1,14 +1,14 @@
 import type { ChatSummary } from "@starlight/client";
-import { Icon, type IconProps } from "@starlight/icons";
 import { StatusPill, type StatusTone } from "@starlight/ui";
 import type { ReactNode } from "react";
 import type { ActiveStatus } from "#renderer/features/agent/chat-status.ts";
-import type { ShownPullRequest } from "#renderer/features/pull-requests/shown-pull-request.ts";
+import { LookIcon } from "#renderer/features/agent/look-icon.tsx";
 import { STATUS_LABELS } from "#renderer/features/agent/status-looks.ts";
 import { useMostUrgentPullRequest } from "#renderer/features/agent/use-chat-pull-requests.ts";
 import { ProviderIcon } from "#renderer/features/providers/provider-icon.tsx";
 import { useEffortName, useModelName } from "#renderer/features/providers/use-model-name.ts";
 import { NOTICE_LOOKS, STATE_LOOKS } from "#renderer/features/pull-requests/pull-request-looks.ts";
+import type { ShownPullRequest } from "#renderer/features/pull-requests/shown-pull-request.ts";
 import { headLook, headName } from "#renderer/features/repositories/head.ts";
 import { PLACES } from "#renderer/features/worktrees/places.ts";
 import { formatAge, formatCalendarDay, MINUTE_MS } from "#renderer/lib/format.ts";
@@ -36,16 +36,11 @@ const Fact = ({ glyph, trailing, children }: FactProps) => (
   </li>
 );
 
-const FactIcon = ({ icon, color }: { readonly icon: IconProps["icon"]; readonly color?: string }) => (
-  <Icon icon={icon} size={14} className={color ?? "text-subtlest"} />
-);
-
 const PullRequestFact = ({ pullRequest }: { readonly pullRequest: ShownPullRequest }) => {
-  const { icon, color } = STATE_LOOKS[pullRequest.state];
   const notice = pullRequest.notice && NOTICE_LOOKS[pullRequest.notice];
   return (
     <Fact
-      glyph={<FactIcon icon={icon} color={color} />}
+      glyph={<LookIcon look={STATE_LOOKS[pullRequest.state]} size={14} />}
       trailing={notice ? <span className={notice.color}>{notice.shortText ?? notice.text}</span> : null}
     >
       <span className="text-subtlest tabular-nums">#{pullRequest.number}</span> {pullRequest.title}
@@ -53,7 +48,8 @@ const PullRequestFact = ({ pullRequest }: { readonly pullRequest: ShownPullReque
   );
 };
 
-const updatedLabel = (age: string) => (age === "now" ? "Updated just now" : `Updated ${age} ago`);
+const updatedLabel = (age: number) =>
+  age < MINUTE_MS ? "Updated just now" : `Updated ${formatAge(age)} ago`;
 
 interface Props {
   readonly chat: ChatSummary;
@@ -79,8 +75,8 @@ export const ChatCard = ({ chat, status }: Props) => {
         ) : null}
       </div>
       <ul className="flex flex-col gap-1.5 text-sm text-subtle">
-        <Fact glyph={<FactIcon icon={place.icon} />}>{place.label}</Fact>
-        {head ? <Fact glyph={<FactIcon icon={headLook(head).icon} />}>{headName(head)}</Fact> : null}
+        <Fact glyph={<LookIcon look={place} size={14} />}>{place.label}</Fact>
+        {head ? <Fact glyph={<LookIcon look={headLook(head)} size={14} />}>{headName(head)}</Fact> : null}
         {pullRequest ? <PullRequestFact pullRequest={pullRequest} /> : null}
         {modelName ? (
           <Fact
@@ -93,7 +89,7 @@ export const ChatCard = ({ chat, status }: Props) => {
       </ul>
       <p className="flex justify-between gap-2 border-t border-default pt-2.5 text-xs text-subtlest tabular-nums">
         <span className="truncate">Started {formatCalendarDay(createdAt)}</span>
-        <span className="shrink-0">{updatedLabel(formatAge(now - updatedAt))}</span>
+        <span className="shrink-0">{updatedLabel(now - updatedAt)}</span>
       </p>
     </div>
   );

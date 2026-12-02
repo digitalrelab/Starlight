@@ -27,7 +27,7 @@ const Cards = createContext<Map<string, Card> | null>(null);
 export const useListTooltipCard = (content: ReactNode) => {
   const cards = use(Cards);
   const id = useId();
-  const [card] = useState(() => createStore(content));
+  const [card] = useState(() => createStore<ReactNode>(null));
   useLayoutEffect(() => card.set(content));
   useLayoutEffect(() => {
     if (!cards) return;
