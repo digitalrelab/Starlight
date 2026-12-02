@@ -28,7 +28,22 @@ export const SecretCommand = Schema.TaggedStruct("SecretCommand", {
 });
 export type SecretCommand = typeof SecretCommand.Type;
 
-export const RequestedAction = Schema.Union([AgentAction, SecretCommand]);
+export const AgentQuestion = Schema.Struct({
+  question: Schema.String,
+  header: Schema.String,
+  options: Schema.Array(Schema.Struct({ label: Schema.String, description: Schema.String })),
+  multiSelect: Schema.Boolean,
+});
+export type AgentQuestion = typeof AgentQuestion.Type;
+
+export const AgentQuestions = Schema.TaggedStruct("Questions", { questions: Schema.Array(AgentQuestion) });
+export type AgentQuestions = typeof AgentQuestions.Type;
+
+/** One list of answers per question. An empty list means the user skipped that question. */
+export const QuestionAnswers = Schema.Array(Schema.Array(Schema.String));
+export type QuestionAnswers = typeof QuestionAnswers.Type;
+
+export const RequestedAction = Schema.Union([AgentAction, SecretCommand, AgentQuestions]);
 export type RequestedAction = typeof RequestedAction.Type;
 
 const SecretValue = Schema.Redacted(Schema.NonEmptyString);

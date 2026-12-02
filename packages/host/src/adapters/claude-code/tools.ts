@@ -16,8 +16,6 @@ const PREFIX = `mcp__${SERVER}__`;
 
 const TOOL_USE_ID_KEY = "claudecode/toolUseId";
 
-export const ALLOWED_TOOLS = [`mcp__${SERVER}`];
-
 export const isStarlightTool = (qualified: string) => qualified.startsWith(PREFIX);
 
 export const toolNameOf = (qualified: string) =>

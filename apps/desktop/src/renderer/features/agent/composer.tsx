@@ -12,6 +12,7 @@ import { useMentions } from "#renderer/features/references/use-mentions.tsx";
 import { borderedDropTargetStyle } from "#renderer/lib/drop-target.ts";
 import { useFileDrop } from "#renderer/lib/file-drop.tsx";
 import { changeDraftLater, type ChatDraft, joinBlocks, returnToDraft } from "./chat-drafts.ts";
+import { COMPOSER_FRAME, COMPOSER_SCROLL } from "./composer-frame.ts";
 import { ComposerImages } from "./composer-images.tsx";
 import { ComposerNotice, type NoticeSide } from "./composer-notice.tsx";
 import { DELIVERY_LABELS, enterDelivery } from "./delivery.ts";
@@ -26,7 +27,7 @@ import {
   useIsAdding,
 } from "./draft-images.ts";
 import { referencesTo, toDraftText, toSentText, withoutReferencesTo } from "./image-references.ts";
-import { STOP_GLYPH } from "./stop-glyph.tsx";
+import { StopButton } from "./stop-button.tsx";
 import { useImageReferences } from "./use-image-references.tsx";
 import { useReadMessage } from "./use-read-message.ts";
 
@@ -219,10 +220,7 @@ export const Composer = ({
       <form
         ref={form}
         inert={keepsDraft && sending}
-        className={cn(
-          "relative flex flex-col gap-2 rounded-xl border border-default bg-surface-raised p-4 shadow-xs",
-          borderedDropTargetStyle,
-        )}
+        className={cn(COMPOSER_FRAME, borderedDropTargetStyle)}
         onSubmit={(event) => {
           event.preventDefault();
           submit();
@@ -231,7 +229,7 @@ export const Composer = ({
         {images?.length ? (
           <ComposerImages images={images} onOpen={setViewedId} onRemove={removeImage} />
         ) : null}
-        <ScrollArea className="-my-0.5 max-h-[min(16rem,35dvh)]" contentClassName="px-1 py-0.5">
+        <ScrollArea {...COMPOSER_SCROLL}>
           <MarkdownEditor
             key={generation}
             ref={editor}
@@ -260,16 +258,7 @@ export const Composer = ({
           {onCancel ? (
             <IconButton type="button" icon={XIcon} label="Cancel" shortcut={ESCAPE} onClick={onCancel} />
           ) : null}
-          {onStop ? (
-            <IconButton
-              type="button"
-              icon={STOP_GLYPH}
-              label="Stop"
-              shortcut={ESCAPE}
-              className="bg-danger text-danger highlighted:bg-danger-hovered not-aria-pressed:highlighted:text-danger"
-              onClick={onStop}
-            />
-          ) : null}
+          {onStop ? <StopButton shortcut={ESCAPE} onClick={onStop} /> : null}
           {onStop && blank ? null : (
             <IconButton
               type="submit"

@@ -41,6 +41,7 @@ import {
 import { removeSubagents, removeThread } from "./remove-thread.ts";
 import { reportTo } from "./report.ts";
 import { type Subagents, trackSubagents } from "./subagents.ts";
+import { answerQuestions } from "./questions.ts";
 import { answerToolCalls, dynamicToolsOf } from "./tools.ts";
 import { makeUsage } from "./usage.ts";
 
@@ -446,6 +447,7 @@ export const makeCodexDriver = (workingDirectory: string): AgentProviderDriver =
               connection.server.listen(onNotification),
               connection.server.answer(answerToolCalls(subagents.stepOf, toolkit)),
               connection.server.answer(answerApprovals(subagents.stepOf, workspace, edits)),
+              connection.server.answer(answerQuestions(subagents.stepOf, toolkit)),
             ]),
             (subscriptions) =>
               Effect.sync(() => {

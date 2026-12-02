@@ -67,7 +67,10 @@ export const editsOf = (changes: ReadonlyArray<FileChange>): ReadonlyArray<FileE
     hunks: hunksIn(change),
   }));
 
-type ApprovalRequest = Exclude<ServerRequest, { readonly method: "item/tool/call" }>;
+type ApprovalRequest = Extract<
+  ServerRequest,
+  { readonly method: "item/commandExecution/requestApproval" | "item/fileChange/requestApproval" }
+>;
 
 const requestedAction = (
   request: ApprovalRequest,
@@ -86,7 +89,8 @@ export const answerApprovals =
     edits: ReadonlyMap<string, AgentAction>,
   ): Answerer =>
   (request, signal) => {
-    if (request.method === "item/tool/call") return undefined;
+    if (request.method === "item/tool/call" || request.method === "item/tool/requestUserInput")
+      return undefined;
     const step = stepOf(request.params.threadId, request.params.itemId);
     if (!step) return undefined;
     const action = requestedAction(request, edits);

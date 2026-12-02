@@ -2,6 +2,7 @@ import type { AgentAction, AgentCommand } from "@starlight/contracts";
 import type { WebLookup } from "@starlight/core";
 import { Option, Schema } from "effect";
 import { marked } from "#adapters/hunks.ts";
+import { ASK_USER } from "./questions.ts";
 
 export const EDIT_TOOLS = ["Edit", "Write"];
 export const START_SUBAGENT = "Agent";
@@ -9,7 +10,7 @@ export const WORKSPACE_TOOLS = ["Bash", "Read", ...EDIT_TOOLS, START_SUBAGENT];
 const TOOL_SEARCH = "ToolSearch";
 const WEB_SEARCH = "WebSearch";
 export const SEARCH_TOOLS = [TOOL_SEARCH, WEB_SEARCH];
-export const STEPLESS_TOOLS = [TOOL_SEARCH, START_SUBAGENT];
+export const STEPLESS_TOOLS = [TOOL_SEARCH, START_SUBAGENT, ASK_USER];
 
 const decodeCommand = Schema.decodeUnknownOption(Schema.Struct({ command: Schema.String }));
 const staysSandboxed = Schema.is(

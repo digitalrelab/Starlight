@@ -27,6 +27,8 @@ import { isInChat } from "./is-in-chat.ts";
 import { ModelComposer } from "./model-composer.tsx";
 import { PageViewer } from "./pages/page-viewer.tsx";
 import { PendingApprovals } from "./pending-approvals.ts";
+import { AnswerBox } from "./questions/answer-box.tsx";
+import { useAsking } from "./questions/use-asking.ts";
 import { ChatSubagents } from "./subagents/chat-subagents.ts";
 import { SubagentsDot } from "./subagents/subagents-card.tsx";
 import { useShownSubagents } from "./subagents/use-shown-subagents.ts";
@@ -61,6 +63,9 @@ export const ChatView = ({ chatId }: Props) => {
 
   const edit = useMessageEdit(chatId, detail.messages);
   const edited = choice ? edit.message : undefined;
+  const pendingQuestions = useAsking(chatId, detail.approvals);
+  const asking = edited ? undefined : pendingQuestions;
+  const stopReply = () => stop.mutate(chatId);
 
   const [dismissedAt, setDismissedAt] = useState<string | null>(null);
   const fullAt = detail.draft === null ? (findContextFull(detail.messages)?.id ?? null) : null;
@@ -112,6 +117,7 @@ export const ChatView = ({ chatId }: Props) => {
                         <ChatTray
                           chatId={chatId}
                           approvals={detail.approvals}
+                          asking={asking}
                           processes={detail.processes}
                           offer={offer}
                           edited={edited}
@@ -124,6 +130,8 @@ export const ChatView = ({ chatId }: Props) => {
                             message={edited}
                             onSent={() => transcript.current?.scrollToEnd()}
                           />
+                        ) : asking?.open ? (
+                          <AnswerBox asking={asking} onStop={stopReply} />
                         ) : (
                           <ModelComposer
                             ref={composer}
@@ -133,7 +141,7 @@ export const ChatView = ({ chatId }: Props) => {
                             placeholder="Reply…"
                             prefersSteer={detail.approvals.length > 0}
                             canSteer={isSteerable(detail.draft)}
-                            onStop={detail.draft === null ? undefined : () => stop.mutate(chatId)}
+                            onStop={detail.draft === null ? undefined : stopReply}
                             onSubmit={(prompt, model, steer) => {
                               if (offer?.kind === "compact") compaction.dismiss();
                               transcript.current?.scrollToEnd();

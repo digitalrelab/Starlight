@@ -3,11 +3,13 @@ import type {
   AgentAction,
   AgentActionKind,
   AgentCommand,
+  AgentQuestion,
   Actor,
   AgentProviderId,
   AgentModel,
   AgentProviderStatus,
   AgentUsage,
+  QuestionAnswers,
   ChatMessage,
   ChatNaming,
   ChatSummary,
@@ -670,10 +672,15 @@ export type AgentStep =
   | { readonly _tag: "Tool"; readonly title: StepTitle; readonly action: AgentActionKind }
   | { readonly _tag: "Page"; readonly title: string };
 
+export type QuestionsReply =
+  | { readonly _tag: "Answered"; readonly answers: QuestionAnswers }
+  | { readonly _tag: "Declined"; readonly reason: string };
+
 export interface AgentToolkit {
   readonly tools: ReadonlyArray<AgentTool>;
   readonly call: (name: string, input: unknown, step: StartedStep | null) => Effect.Effect<AgentToolResult>;
   readonly step: (name: string, input: unknown) => Effect.Effect<AgentStep | null>;
+  readonly ask: (questions: ReadonlyArray<AgentQuestion>, step: StartedStep) => Effect.Effect<QuestionsReply>;
 }
 
 export interface AgentWorkspace {

@@ -23,13 +23,17 @@ import {
   isStartingFresh,
   isSteerable,
   isSubagentRunning,
+  isAskingQuestions,
   isToolUnfinished,
   isUpdatePart,
   labelImageReferences,
   type MessagePart,
   type ApprovalAnswer,
+  type QuestionAnswers,
   type ImageState,
+  type Approval,
   type Chat,
+  type ChatStatus,
   ChatBusy,
   type ChatDetail,
   type ChatEvent,
@@ -100,6 +104,7 @@ import {
   type StoredQueuedMessage,
 } from "./ports.ts";
 import { Approvals } from "./agent-access/approvals.ts";
+import { askQuestions } from "./agent-access/questions.ts";
 import { actionTitle, setupTitle, webLookupTitle } from "./agent-access/action-title.ts";
 import { AgentWorkspaces } from "./agent-access/workspaces.ts";
 import { AgentTools } from "./agent-tools/agent-tools.ts";
@@ -151,6 +156,7 @@ const endPart = (part: MessagePart, ending: Ending | null, endedAt: number): Mes
   const status = ending?._tag === "Interrupted" ? "interrupted" : "stopped";
   if (isToolUnfinished(part)) return endTool(part, status);
   if (isSubagentRunning(part)) return { ...part, status, endedAt };
+  if (isAskingQuestions(part)) return { ...part, status };
   if (part._tag === "Image" && part.state._tag === "Generating") {
     return { ...part, state: { _tag: "Failed", message: IMAGE_UNFINISHED } };
   }
@@ -198,6 +204,11 @@ const progressAfter = ({ parts }: ChatMessage): ChatProgress => {
     default:
       return { status: "idle", unread: true };
   }
+};
+
+const replyStatusOf = (pending: ReadonlyArray<Approval>): ChatStatus => {
+  if (pending.length === 0) return "replying";
+  return pending.every(({ action }) => action._tag === "Questions") ? "asking" : "waiting";
 };
 
 const withUnsavedNotice = (reply: ChatMessage): ChatMessage => ({
@@ -350,6 +361,11 @@ export class Chats extends Context.Service<
       chatId: ChatId,
       approvalId: string,
       secrets: ProvidedSecrets,
+    ) => Effect.Effect<void, never, CurrentActor>;
+    readonly answerQuestions: (
+      chatId: ChatId,
+      approvalId: string,
+      answers: QuestionAnswers,
     ) => Effect.Effect<void, never, CurrentActor>;
     readonly stopProcess: (id: ChatId, processId: string) => Effect.Effect<void, never, CurrentActor>;
     readonly dismissProcess: (id: ChatId, processId: string) => Effect.Effect<void>;
@@ -797,7 +813,7 @@ export class Chats extends Context.Service<
         return Effect.gen(function* () {
           const endings = yield* stepEndings.track(id);
           const workspace = yield* workspaces.open(chat);
-          const toolkit = yield* agentTools.forChat({
+          const tools = yield* agentTools.forChat({
             id,
             provider: chat.provider,
             projectId,
@@ -812,6 +828,8 @@ export class Chats extends Context.Service<
             }),
             isReplyPending: (chatId) => drafts.has(chatId) || unsaved.has(chatId),
           });
+          const ask = askQuestions(approvals, id, (change) => changeDraft(id, [change]));
+          const toolkit: AgentToolkit = { ...tools, ask };
           const replyContext: ReplyContext = {
             toolkit,
             endings,
@@ -1440,7 +1458,7 @@ export class Chats extends Context.Service<
 
       const currentState = ({ id, status, unread }: ChatSummary): Pick<ChatSummary, "status" | "unread"> => {
         if (!drafts.has(id)) return { status, unread };
-        return { status: approvals.pending(id).length > 0 ? "waiting" : "replying", unread: false };
+        return { status: replyStatusOf(approvals.pending(id)), unread: false };
       };
 
       const currentHead = (chat: ChatSummary) => {
@@ -1648,6 +1666,7 @@ export class Chats extends Context.Service<
         }, Effect.uninterruptible),
         answerApproval: approvals.answer,
         provideSecrets: approvals.provideSecrets,
+        answerQuestions: approvals.answerQuestions,
         stopProcess: processes.stop,
         dismissProcess: processes.dismiss,
         processOutput: (id, processId) =>

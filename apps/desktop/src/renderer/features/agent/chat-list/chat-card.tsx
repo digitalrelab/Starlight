@@ -16,6 +16,7 @@ import { useNow } from "#renderer/lib/use-now.ts";
 
 const STATUS_TONES: Record<ActiveStatus, StatusTone> = {
   waiting: "warning",
+  asking: "warning",
   failed: "danger",
   interrupted: "warning",
   replying: "neutral",

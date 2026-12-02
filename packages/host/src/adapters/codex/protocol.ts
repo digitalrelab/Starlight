@@ -290,6 +290,23 @@ const ServerRequest = Schema.Union([
     method: Schema.Literal("item/fileChange/requestApproval"),
     params: Schema.Struct({ threadId: Schema.String, itemId: Schema.String }),
   }),
+  Schema.Struct({
+    method: Schema.Literal("item/tool/requestUserInput"),
+    params: Schema.Struct({
+      threadId: Schema.String,
+      itemId: Schema.String,
+      questions: Schema.Array(
+        Schema.Struct({
+          id: Schema.String,
+          header: Schema.String,
+          question: Schema.String,
+          options: nullable(
+            Schema.Array(Schema.Struct({ label: Schema.String, description: Schema.String })),
+          ),
+        }),
+      ),
+    }),
+  }),
 ]);
 export type ServerRequest = typeof ServerRequest.Type;
 
