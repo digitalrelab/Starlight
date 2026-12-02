@@ -48,7 +48,7 @@ import {
 } from "@starlight/contracts";
 import type { ImportRequest, MergeChoice, ProjectDraft, StarlightClient } from "./client.ts";
 import { createEditSessions, type EditSessions } from "./edit-sessions.ts";
-import { type LinkBase, linkBaseKey } from "./refs.ts";
+import { type LinkBase, linkBaseKey, type NoteOrigin } from "./refs.ts";
 
 interface NewName {
   readonly projectId: string;
@@ -758,12 +758,6 @@ const createMutations = (
       mutationFn: (directory: EntryRef) => client.chats.saveFile(chatId, file, name, directory),
     }),
 
-  saveChatNote: (chatId: string) =>
-    mutationOptions({
-      mutationFn: ({ title, text }: { readonly title: string; readonly text: string }) =>
-        client.chats.saveNote(chatId, title, text),
-    }),
-
   exportMessage: (projectId: string, directory: EntryRef) =>
     mutationOptions({
       mutationKey: ADDING_FILES,
@@ -835,6 +829,12 @@ const createMutations = (
         if (previous) cacheProject(queryClient, queries, previous);
       },
       onSuccess: (project) => cacheProject(queryClient, queries, project),
+    }),
+
+  saveNote: (origin: NoteOrigin) =>
+    mutationOptions({
+      mutationFn: ({ title, text }: { readonly title: string; readonly text: string }) =>
+        client.notes.save(origin, title, text),
     }),
 
   setNotesFolder: (projectId: string) =>

@@ -61,7 +61,7 @@ import {
 import { Favorite, FavoriteError } from "./favorite.ts";
 import { FilteredPage, FilterQuery, FilterScope, ValueQuery } from "./filter.ts";
 import { GitStatus } from "./git.ts";
-import { NotesFolder } from "./notes.ts";
+import { NoteOrigin, NotesFolder } from "./notes.ts";
 import { EntryId, EntryRef, FileId, ProjectId, SourceKey } from "./ids.ts";
 import { IgnorePattern } from "./ignore.ts";
 import { FileDetails, FileSource, FileVersion, Media, MediaUpdate } from "./media.ts";
@@ -530,10 +530,10 @@ export class HostRpcs extends RpcGroup.make(
     success: EntryRef,
     error: Schema.Union([ChatFileError, DirectoryError]),
   }),
-  Rpc.make("SaveChatNote", {
-    payload: { chatId: ChatId, title: Schema.String, text: Schema.NonEmptyString },
+  Rpc.make("SaveNote", {
+    payload: { origin: NoteOrigin, title: Schema.String, text: Schema.NonEmptyString },
     success: EntryRef,
-    error: Schema.Union([ChatNotFound, DirectoryError]),
+    error: Schema.Union([ChatNotFound, FileError, DirectoryError]),
   }),
   Rpc.make("ExportMessage", {
     payload: { chatId: ChatId, messageId: Schema.String, projectId: ProjectId, directory: EntryRef },
