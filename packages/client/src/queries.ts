@@ -754,7 +754,6 @@ const createMutations = (
 
   saveChatFile: (chatId: string, file: FileId, name: string) =>
     mutationOptions({
-      mutationKey: ["saveChatFile", chatId, file],
       mutationFn: (directory: EntryRef) => client.chats.saveFile(chatId, file, name, directory),
     }),
 

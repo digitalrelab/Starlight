@@ -1,4 +1,4 @@
-import { type EntryRef, entryName, type FileId } from "@starlight/client";
+import { entryName, type FileId } from "@starlight/client";
 import { FolderDownloadIcon } from "@starlight/icons";
 import { useStore } from "@starlight/store";
 import { IconButton, type IconButtonProps } from "@starlight/ui";
@@ -29,22 +29,18 @@ export const SaveToProjectButton = ({
   name = NOUNS[kind],
   ...props
 }: Props) => {
-  const { queries, mutations, queryClient } = useStarlight();
+  const { queries, mutations } = useStarlight();
   const toastSaved = useToastSaved();
   const [picking] = useState(defineLauncher);
   const open = useStore(picking);
   useEffect(() => () => picking.set(false), [picking]);
   const { data: project } = useQuery(queries.project(projectId));
   const directory = useNewFileDirectory(project);
-  const saveFile = mutations.saveChatFile(chatId, file, name);
   const save = useMutation({
-    ...saveFile,
+    ...mutations.saveChatFile(chatId, file, name),
     onSuccess: (saved) => toastSaved(saved, `${NOUNS[kind]} saved to project`),
     meta: { failure: `Couldn’t save the ${kind}` },
   });
-  const saveTo = (folder: EntryRef) => {
-    if (queryClient.isMutating({ mutationKey: saveFile.mutationKey }) === 0) save.mutate(folder);
-  };
   return (
     <>
       <IconButton
@@ -62,7 +58,7 @@ export const SaveToProjectButton = ({
           picked={null}
           open={open}
           onOpenChange={picking.set}
-          onPick={(folder) => saveTo(folder ?? directory)}
+          onPick={(folder) => save.mutate(folder ?? directory)}
         />
       ) : null}
     </>
