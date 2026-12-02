@@ -31,14 +31,20 @@ export type SecretCommand = typeof SecretCommand.Type;
 export const RequestedAction = Schema.Union([AgentAction, SecretCommand]);
 export type RequestedAction = typeof RequestedAction.Type;
 
-export const SecretValues = Schema.Array(Schema.Redacted(Schema.NonEmptyString));
+const SecretValue = Schema.Redacted(Schema.NonEmptyString);
+
+export const SecretValues = Schema.Array(SecretValue);
 export type SecretValues = typeof SecretValues.Type;
+
+export const ProvidedSecrets = Schema.Array(Schema.NullOr(SecretValue));
+export type ProvidedSecrets = typeof ProvidedSecrets.Type;
 
 export const Approval = Schema.Struct({
   id: Schema.String,
   step: Schema.NullOr(StartedStep),
   action: RequestedAction,
   automatic: Schema.Boolean,
+  rememberedSecrets: Schema.Array(Schema.String),
 });
 export type Approval = typeof Approval.Type;
 

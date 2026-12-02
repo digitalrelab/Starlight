@@ -7,10 +7,11 @@ interface Props {
   readonly variable: string | null;
   readonly value: string;
   readonly disabled: boolean;
+  readonly autoFocus: boolean;
   readonly onChange: (value: string) => void;
 }
 
-export const SecretField = ({ label, showsLabel, variable, value, disabled, onChange }: Props) => {
+export const SecretField = ({ label, showsLabel, variable, value, disabled, autoFocus, onChange }: Props) => {
   const [refused, setRefused] = useState(false);
   const refuseLines = (event: SyntheticEvent, data: DataTransfer) => {
     if (!/[\r\n]/.test(data.getData("text").trim())) return;
@@ -32,6 +33,7 @@ export const SecretField = ({ label, showsLabel, variable, value, disabled, onCh
         aria-label={label}
         placeholder={showsLabel ? undefined : label}
         disabled={disabled}
+        autoFocus={autoFocus}
         value={value}
         onValueChange={(next) => {
           onChange(next);

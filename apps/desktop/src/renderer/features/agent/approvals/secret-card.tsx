@@ -10,11 +10,16 @@ import type { CardProps } from "./card-props.ts";
 import { CommandBlock } from "./command-block.tsx";
 import { DetailsToggle } from "./details-toggle.tsx";
 import { IconText } from "./icon-text.tsx";
+import { RememberedField } from "./remembered-field.tsx";
 import { SecretField } from "./secret-field.tsx";
 import { TrayCard } from "./tray-card.tsx";
 import { useAnswerApproval } from "./use-answer-approval.ts";
 
-export const SecretCard = ({ chatId, id, action, request }: CardProps<"SecretCommand">) => {
+interface Props extends CardProps<"SecretCommand"> {
+  readonly remembered: ReadonlyArray<string>;
+}
+
+export const SecretCard = ({ chatId, id, action, remembered, request }: Props) => {
   const { command, directory, reason, secrets } = action;
   const { mutations } = useStarlight();
   const provide = useMutation({
@@ -23,17 +28,22 @@ export const SecretCard = ({ chatId, id, action, request }: CardProps<"SecretCom
   });
   const { answerOnClick, isPending } = useAnswerApproval(chatId, id);
   const [values, setValues] = useState(() => secrets.map(() => ""));
+  const [replacing, setReplacing] = useState<ReadonlySet<string>>(() => new Set());
   const [showsCommand, setShowsCommand] = useState(false);
+  const reuses = (name: string, index: number) =>
+    remembered.includes(name) && !replacing.has(name) && !values[index];
+  const provided = secrets.map(({ name }, index) => (reuses(name, index) ? null : (values[index] ?? "")));
   const disabled = provide.isPending || isPending;
-  const ready = !disabled && !values.includes("");
+  const ready = !disabled && !provided.includes("");
   const single = secrets.length === 1;
+  const noun = single ? "a secret" : formatCount(secrets.length, "secret");
 
   return (
     <form
       className="contents"
       onSubmit={(event) => {
         event.preventDefault();
-        if (ready) provide.mutate({ id, secrets: values });
+        if (ready) provide.mutate({ id, secrets: provided });
       }}
     >
       <TrayCard.Root
@@ -52,25 +62,41 @@ export const SecretCard = ({ chatId, id, action, request }: CardProps<"SecretCom
         <TrayCard.Header
           icon={KeyIcon}
           tile="bg-(--text-color-accent-yellow)/12 text-accent-yellow"
-          title={`The agent is asking for ${single ? "a secret" : formatCount(secrets.length, "secret")}`}
+          title={
+            secrets.every(({ name }, index) => reuses(name, index))
+              ? `The agent wants to use ${noun} again`
+              : `The agent is asking for ${noun}`
+          }
           description={`“${reveal(reason)}”`}
           {...request}
         />
         <SmoothHeight trigger={showsCommand}>
           <TrayCard.Body>
-            {secrets.map(({ name, label }, index) => (
-              <SecretField
-                key={name}
-                label={reveal(label)}
-                showsLabel={!single}
-                variable={showsCommand ? name : null}
-                value={values[index] ?? ""}
-                disabled={disabled}
-                onChange={(value) => setValues((current) => current.with(index, value))}
-              />
-            ))}
+            {secrets.map(({ name, label }, index) => {
+              const variable = showsCommand ? name : null;
+              return reuses(name, index) ? (
+                <RememberedField
+                  key={name}
+                  label={reveal(label)}
+                  variable={variable}
+                  disabled={disabled}
+                  onReplace={() => setReplacing((current) => new Set(current).add(name))}
+                />
+              ) : (
+                <SecretField
+                  key={name}
+                  label={reveal(label)}
+                  showsLabel={!single}
+                  variable={variable}
+                  value={values[index] ?? ""}
+                  disabled={disabled}
+                  autoFocus={replacing.has(name)}
+                  onChange={(value) => setValues((current) => current.with(index, value))}
+                />
+              );
+            })}
             <IconText icon={LockIcon}>
-              Starlight keeps what you enter out of the chat and never saves it.
+              Starlight keeps what you enter out of the chat, never saves it, and forgets it when you quit.
             </IconText>
             {showsCommand ? (
               <CommandBlock
