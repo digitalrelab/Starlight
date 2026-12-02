@@ -10,12 +10,32 @@ const SCROLLBARS = {
 type Axis = keyof typeof SCROLLBARS;
 
 const AXES = {
-  vertical: { fade: "scroll-fade-y", minWidth: 0, scrollbars: ["vertical"] },
-  horizontal: { fade: "scroll-fade-x", minWidth: "fit-content", scrollbars: ["horizontal"] },
-  both: { fade: "scroll-fade-y", minWidth: "fit-content", scrollbars: ["vertical", "horizontal"] },
+  vertical: {
+    fade: "scroll-fade-y",
+    overscroll: "overscroll-y-contain",
+    minWidth: 0,
+    scrollbars: ["vertical"],
+  },
+  horizontal: {
+    fade: "scroll-fade-x",
+    overscroll: "overscroll-x-contain",
+    minWidth: "fit-content",
+    scrollbars: ["horizontal"],
+  },
+  both: {
+    fade: "scroll-fade-y",
+    overscroll: "overscroll-contain",
+    minWidth: "fit-content",
+    scrollbars: ["vertical", "horizontal"],
+  },
 } satisfies Record<
   string,
-  { fade: string; minWidth: CSSProperties["minWidth"]; scrollbars: ReadonlyArray<Axis> }
+  {
+    fade: string;
+    overscroll: string;
+    minWidth: CSSProperties["minWidth"];
+    scrollbars: ReadonlyArray<Axis>;
+  }
 >;
 
 export interface ScrollAreaProps extends Omit<ComponentProps<typeof BaseScrollArea.Viewport>, "className"> {
@@ -52,7 +72,7 @@ export const ScrollArea = ({
   return (
     <BaseScrollArea.Root className={cn("relative flex min-h-0 flex-col", className)}>
       <BaseScrollArea.Viewport
-        className={cn("min-h-0 flex-1 overscroll-contain outline-none", fade && axis.fade, viewportClassName)}
+        className={cn("min-h-0 flex-1 outline-none", axis.overscroll, fade && axis.fade, viewportClassName)}
         style={
           fadeInset === undefined ? undefined : ({ "--scroll-fade-inset": `${fadeInset}px` } as CSSProperties)
         }
