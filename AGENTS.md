@@ -18,7 +18,7 @@
 - Commits and PR titles follow Conventional Commits: `type(scope): summary`.
 - Never add commit co-author.
 - Never amend commits.
-- When a change is done and checks pass, commit, push and open a PR without asking. If the branch already has a PR, update it.
+- Don't ask for permissions to commit, push or create PRs.
 
 ## Pull Requests
 
