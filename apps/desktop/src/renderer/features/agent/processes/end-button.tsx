@@ -2,7 +2,7 @@ import type { AgentProcess } from "@starlight/client";
 import { XIcon } from "@starlight/icons";
 import { IconButton } from "@starlight/ui";
 import { useMutation } from "@tanstack/react-query";
-import { STOP_GLYPH } from "#renderer/features/agent/stop-glyph.tsx";
+import { STOP_GLYPH } from "#renderer/features/agent/stop-button.tsx";
 import { useStarlight } from "#renderer/lib/context.ts";
 import { reveal } from "#renderer/lib/hidden-characters.ts";
 

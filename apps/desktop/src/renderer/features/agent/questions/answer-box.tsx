@@ -1,7 +1,8 @@
 import { ArrowUpIcon } from "@starlight/icons";
 import { MarkdownEditor } from "@starlight/markdown/editor";
-import { Button, IconButton, Kbd, ScrollArea } from "@starlight/ui";
-import { STOP_GLYPH } from "#renderer/features/agent/stop-glyph.tsx";
+import { Button, cn, IconButton, Kbd, ScrollArea } from "@starlight/ui";
+import { COMPOSER_FRAME, COMPOSER_SCROLL } from "#renderer/features/agent/composer-frame.ts";
+import { StopButton } from "#renderer/features/agent/stop-button.tsx";
 import { isAnswered } from "./answers.ts";
 import type { Asking } from "./use-asking.ts";
 
@@ -23,7 +24,7 @@ export const AnswerBox = ({ asking, onStop }: Props) => {
   return (
     <form
       inert={sending}
-      className="relative flex flex-col gap-2 rounded-xl border border-default bg-surface-raised p-4 shadow-xs"
+      className={COMPOSER_FRAME}
       onSubmit={(event) => {
         event.preventDefault();
         submit();
@@ -38,9 +39,8 @@ export const AnswerBox = ({ asking, onStop }: Props) => {
     >
       <div className="flex gap-1">
         {options > 0 ? <Kbd shortcut={[String(options + 1)]} className="mt-1 h-fit" /> : null}
-        <ScrollArea className="-my-0.5 max-h-[min(16rem,35dvh)] grow" contentClassName="px-1 py-0.5">
+        <ScrollArea {...COMPOSER_SCROLL} className={cn(COMPOSER_SCROLL.className, "grow")}>
           <MarkdownEditor
-            key={index}
             ref={answerRef}
             value={answer.own}
             label="Your own answer"
@@ -59,13 +59,7 @@ export const AnswerBox = ({ asking, onStop }: Props) => {
             {!answered ? "Skip" : index === questions.length - 1 ? "Done" : "Next"}
           </Button>
         )}
-        <IconButton
-          type="button"
-          icon={STOP_GLYPH}
-          label="Stop"
-          className="bg-danger text-danger highlighted:bg-danger-hovered not-aria-pressed:highlighted:text-danger"
-          onClick={onStop}
-        />
+        <StopButton onClick={onStop} />
         {typed ? <IconButton type="submit" icon={ArrowUpIcon} label="Answer" /> : null}
       </div>
     </form>

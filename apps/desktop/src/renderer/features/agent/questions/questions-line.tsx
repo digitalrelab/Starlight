@@ -32,6 +32,7 @@ export const QuestionsLine = ({ part }: { readonly part: QuestionsPart }) => {
   const title =
     questions.length === 1 && first ? first.header : `${formatNumber(questions.length)} questions`;
   const ending = ENDINGS[status];
+  const unanswered = status === "stopped" || status === "interrupted" ? "Not answered" : "Skipped";
   return (
     <StepToggle
       id={id}
@@ -58,7 +59,7 @@ export const QuestionsLine = ({ part }: { readonly part: QuestionsPart }) => {
           <div key={index}>
             <dt className="text-subtle">{question}</dt>
             <dd className={cn("wrap-anywhere", texts[index] === null && "text-subtlest")}>
-              {texts[index] ?? (ending && status !== "skipped" ? "Not answered" : "Skipped")}
+              {texts[index] ?? unanswered}
             </dd>
           </div>
         ))}

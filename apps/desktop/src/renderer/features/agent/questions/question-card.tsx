@@ -94,13 +94,7 @@ export const QuestionCard = ({ asking }: { readonly asking: Asking }) => {
       {question.multiSelect ? <p className="px-2 text-subtle">Choose any that apply</p> : null}
       <ScrollArea className="-mx-1" contentClassName="flex flex-col gap-0.5 p-1">
         {question.options.map((option, at) => (
-          <Option
-            key={option.label}
-            question={question}
-            at={at}
-            picked={answer.picked.includes(at)}
-            asking={asking}
-          />
+          <Option key={at} question={question} at={at} picked={answer.picked.includes(at)} asking={asking} />
         ))}
       </ScrollArea>
     </section>

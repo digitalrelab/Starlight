@@ -17,7 +17,7 @@ interface Progress {
 
 const progressOf = defineFamily(() => createStore<Progress>({ index: 0, answers: [], open: null }));
 
-const NONE = createStore<Progress>({ index: 0, answers: [], open: false });
+const NO_PROGRESS = createStore<Progress>({ index: 0, answers: [], open: false });
 
 export interface Asking {
   readonly questions: ReadonlyArray<AgentQuestion>;
@@ -48,7 +48,7 @@ export const useAsking = (chatId: string, approvals: ReadonlyArray<Approval>): A
   const answering = useMutation({ ...mutations.answerQuestions(chatId), ...failure });
   const skipping = useMutation({ ...mutations.answerApproval(chatId), ...failure });
   const asked = questionsIn(approvals);
-  const store = asked ? progressOf(asked.id) : NONE;
+  const store = asked ? progressOf(asked.id) : NO_PROGRESS;
   const progress = useStore(store);
   const headingRef = useRef<HTMLHeadingElement>(null);
   const optionsRef = useRef<Array<HTMLButtonElement | null>>([]);

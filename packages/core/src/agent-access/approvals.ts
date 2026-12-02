@@ -89,9 +89,7 @@ const grantOf = (allowed: boolean): Option.Option<Grant> => (allowed ? Option.so
 
 const answersFit = ({ questions }: AgentQuestions, answers: QuestionAnswers) =>
   answers.length === questions.length &&
-  Arr.zipWith(questions, answers, ({ multiSelect }, chosen) => multiSelect || chosen.length <= 1).every(
-    Boolean,
-  );
+  questions.every(({ multiSelect }, index) => multiSelect || (answers[index]?.length ?? 0) <= 1);
 
 export class Approvals extends Context.Service<
   Approvals,

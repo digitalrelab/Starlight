@@ -169,7 +169,7 @@ const tookMs = Schema.optionalKey(Schema.Number);
 
 const QuestionsOutcome = Schema.Literals(["answered", "skipped", "stopped"]);
 
-const asked = { id: Schema.String, questions: Schema.Array(AgentQuestion) };
+const askedQuestions = { id: Schema.String, questions: Schema.Array(AgentQuestion) };
 
 export const MessagePart = Schema.Union([
   Schema.TaggedStruct("Text", { text: Schema.String }),
@@ -191,7 +191,7 @@ export const MessagePart = Schema.Union([
     report: Schema.optionalKey(Schema.String),
   }),
   Schema.TaggedStruct("Questions", {
-    ...asked,
+    ...askedQuestions,
     status: Schema.Literals(["waiting", ...QuestionsOutcome.literals, "interrupted"]),
     answers: Schema.optionalKey(QuestionAnswers),
   }),
@@ -318,7 +318,7 @@ export const DraftChange = Schema.Union([
     endedAt: Schema.Number,
     report: Schema.optionalKey(Schema.String),
   }),
-  Schema.TaggedStruct("QuestionsAsked", asked),
+  Schema.TaggedStruct("QuestionsAsked", askedQuestions),
   Schema.TaggedStruct("QuestionsEnded", {
     id: Schema.String,
     status: QuestionsOutcome,
