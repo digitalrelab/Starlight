@@ -30,6 +30,7 @@ import { agentEnv } from "#adapters/shell.ts";
 import { makeStop } from "#adapters/stop-process.ts";
 import { actionOf, SEARCH_TOOLS, START_SUBAGENT, WORKSPACE_TOOLS } from "./actions.ts";
 import { openCommandPolicy } from "./command-policy.ts";
+import { projectInstructionsFor } from "./project-instructions.ts";
 import { makePendingEdits } from "./edits.ts";
 import { isEffort } from "./models.ts";
 import { CAUSE_SEPARATOR, failureOf, hasOverflowed, STOPPED, turnFailed } from "./result.ts";
@@ -150,6 +151,7 @@ export const openSession = async (
   const env = await Effect.runPromise(agentEnv);
   const commandPolicy = Option.isSome(initial) ? await openCommandPolicy(initial.value, env) : undefined;
   const commandInstructions = commandPolicy?.instructions ?? [];
+  const projectInstructions = await projectInstructionsFor(initial);
 
   const runningHook = {
     hooks: [
@@ -208,7 +210,9 @@ export const openSession = async (
       hooks: {
         PreToolUse: [runningHook, { hooks: [review], onFailure: "block" as const }],
         PostToolUse: [pendingEdits.hook],
-        SubagentStart: [briefingHook([subagentInstructionsFor(opened), ...commandInstructions])],
+        SubagentStart: [
+          briefingHook([subagentInstructionsFor(opened), ...commandInstructions, ...projectInstructions]),
+        ],
       },
       ...commandPolicy?.options,
     }),
@@ -235,6 +239,7 @@ export const openSession = async (
       systemPrompt: systemPromptFor(initial, [
         ...commandInstructions,
         ...(Option.isSome(initial) ? [SUBAGENT_INSTRUCTIONS] : []),
+        ...projectInstructions,
       ]),
       settingSources: [],
       strictMcpConfig: true,
