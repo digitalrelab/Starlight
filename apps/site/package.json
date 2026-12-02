@@ -7,7 +7,7 @@
   },
   "scripts": {
     "dev": "astro dev",
-    "check": "astro check",
+    "check": "tsrs -p tsconfig.astro.json --noEmit --runExternalCode",
     "build": "astro build",
     "preview": "astro preview",
     "install:browser": "playwright-core install --only-shell chromium",
@@ -15,8 +15,8 @@
     "deploy": "wrangler deploy"
   },
   "devDependencies": {
-    "@astrojs/check": "catalog:",
     "@astrojs/react": "catalog:",
+    "@astrojs/ts-content-mapper": "catalog:",
     "@starlight/icons": "workspace:*",
     "@starlight/ui": "workspace:*",
     "@tailwindcss/vite": "catalog:",
@@ -28,7 +28,7 @@
     "react": "catalog:",
     "react-dom": "catalog:",
     "tailwindcss": "catalog:",
-    "typescript": "catalog:",
+    "tsrs": "catalog:",
     "vite": "catalog:",
     "wrangler": "catalog:"
   }
