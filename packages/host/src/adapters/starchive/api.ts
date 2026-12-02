@@ -11,7 +11,12 @@ const decodeTokens = Schema.decodeUnknownPromise(
   Schema.Struct({ access_token: Schema.String, refresh_token: Schema.optionalKey(Schema.String) }),
 );
 const decodeUser = Schema.decodeUnknownPromise(
-  Schema.Struct({ id: Schema.String, name: Schema.String, email: Schema.String, avatar: Schema.Unknown }),
+  Schema.Struct({
+    id: Schema.String,
+    name: Schema.String,
+    email: Schema.String,
+    avatar: Schema.optionalKey(Schema.Unknown),
+  }),
 );
 const tinted = { color: Schema.NullOr(AvatarColor) };
 const isStarchiveAvatar = Schema.is(
