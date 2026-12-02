@@ -14,7 +14,6 @@ import { useConfirmDeleteChats } from "./delete-chats.tsx";
 const INITIAL_COUNT = 3;
 const MEASURING = "Measuring…";
 const UNKNOWN_SIZE = "Size unavailable";
-const NAME_STYLE = "mr-auto flex min-w-0 items-baseline gap-2";
 
 type Size = number | null | undefined;
 
@@ -64,45 +63,51 @@ const formatTotalSize = (copies: ReadonlyArray<Copy>) => {
   return known.length < copies.length ? `At least ${total}` : `About ${total}`;
 };
 
+const labelOf = ({ name, branch }: WorktreeFolder, chat: Chat | undefined) => {
+  if (chat) return { title: chat.title, detail: name };
+  if (branch === null) return { title: name, detail: "No chat" };
+  return { title: shortBranchName(branch), detail: `${name} · No chat` };
+};
+
 const CopyItem = ({ copy: { folder, chat, size } }: { readonly copy: Copy }) => {
   const confirmDelete = useConfirmDeleteChats();
   const showFolder = useShowCopyFolder();
-  const { ref, name, branch } = folder;
-
-  const renderName = (title: string, detail: string) => (
-    <>
-      <span className="truncate">{title}</span>
-      <span className="shrink-0 text-sm text-subtle">{detail}</span>
-    </>
-  );
+  const { title, detail } = labelOf(folder, chat);
   const action = chat
     ? {
         icon: TrashIcon,
         label: "Delete chat",
         onClick: () => confirmDelete({ title: chat.title, chatIds: [chat.id], draftIds: [] }),
       }
-    : { icon: FolderOpenIcon, label: SHOW_IN_FILE_MANAGER, onClick: () => showFolder(ref) };
+    : { icon: FolderOpenIcon, label: SHOW_IN_FILE_MANAGER, onClick: () => showFolder(folder.ref) };
 
   return (
-    <Item.Root compact className="group/copy gap-2 border-t border-default">
-      {chat ? (
-        <Link {...chatLink(chat)} className={cn(NAME_STYLE, "rounded-sm focus-ring hover:underline")}>
-          {renderName(chat.title, name)}
-        </Link>
-      ) : (
-        <span className={NAME_STYLE}>
-          {branch === null
-            ? renderName(name, "No chat")
-            : renderName(shortBranchName(branch), `${name} · No chat`)}
-        </span>
+    <div
+      className={cn(
+        "group/copy relative isolate px-4",
+        chat && "transition-colors hover:bg-neutral-subtle-hovered",
       )}
-      <span className="shrink-0 text-subtle tabular-nums">{formatCopySize(size)}</span>
-      <IconButton
-        size="sm"
-        className="opacity-0 transition-opacity group-hover/copy:opacity-100 group-has-focus-visible/copy:opacity-100"
-        {...action}
-      />
-    </Item.Root>
+    >
+      {chat && (
+        <Link
+          {...chatLink(chat)}
+          aria-label={`Open ${chat.title}`}
+          className="absolute inset-0 -z-10 cursor-interactive focus-visible:ring-inset focus-ring"
+        />
+      )}
+      <Item.Root compact className="pointer-events-none gap-2 border-t border-default">
+        <span className="mr-auto flex min-w-0 items-baseline gap-2">
+          <span className="truncate">{title}</span>
+          <span className="shrink-0 text-sm text-subtle">{detail}</span>
+        </span>
+        <span className="shrink-0 text-subtle tabular-nums">{formatCopySize(size)}</span>
+        <IconButton
+          size="sm"
+          className="pointer-events-auto opacity-0 transition-opacity group-hover/copy:opacity-100 group-has-focus-visible/copy:opacity-100"
+          {...action}
+        />
+      </Item.Root>
+    </div>
   );
 };
 
@@ -138,18 +143,16 @@ export const ProjectCopies = () => {
           </span>
         </Item.Trigger>
         <Collapsible.Panel>
-          <div className="px-4">
-            {shown.map((copy) => (
-              <CopyItem key={entryKey(copy.folder.ref)} copy={copy} />
-            ))}
-            {hiddenCount > 0 && (
-              <div className="border-t border-default py-2">
-                <Button className="-mx-2.5 text-subtle" onClick={() => setShowsAll(true)}>
-                  Show {formatNumber(hiddenCount)} more
-                </Button>
-              </div>
-            )}
-          </div>
+          {shown.map((copy) => (
+            <CopyItem key={entryKey(copy.folder.ref)} copy={copy} />
+          ))}
+          {hiddenCount > 0 && (
+            <div className="mx-4 border-t border-default py-2">
+              <Button className="-mx-2.5 text-subtle" onClick={() => setShowsAll(true)}>
+                Show {formatNumber(hiddenCount)} more
+              </Button>
+            </div>
+          )}
         </Collapsible.Panel>
       </Collapsible.Root>
     </Item.List>
