@@ -23,7 +23,7 @@ export const pick = ({ multiSelect }: AgentQuestion, { picked, own }: Answer, op
   return { picked: next.toSorted((a, b) => a - b), own };
 };
 
-export const answerTextsOf = (
+export const chosenAnswersOf = (
   questions: ReadonlyArray<AgentQuestion>,
   answers: ReadonlyArray<Answer>,
 ): QuestionAnswers =>

@@ -1,6 +1,6 @@
 import type { HookCallback, HookCallbackMatcher } from "@anthropic-ai/claude-agent-sdk";
 import { AgentQuestion } from "@starlight/contracts";
-import { type AgentToolkit, answerTextsOf } from "@starlight/core";
+import { type AgentToolkit, answersForAgent } from "@starlight/core";
 import { Array as Arr, Effect, Option, Schema } from "effect";
 import { startedBy } from "#adapters/agent.ts";
 import { decide, refuse } from "./hook-decisions.ts";
@@ -14,7 +14,9 @@ const decodeQuestions = Schema.decodeUnknownOption(
     questions: Schema.Array(
       Schema.Struct({
         ...AgentQuestion.fields,
-        multiSelect: Schema.optionalKey(Schema.Boolean),
+        multiSelect: AgentQuestion.fields.multiSelect.pipe(
+          Schema.withDecodingDefaultKey(Effect.succeed(false)),
+        ),
       }),
     ),
   }),
@@ -27,22 +29,18 @@ export const questionHook = (toolkit: () => AgentToolkit): HookCallbackMatcher =
     const { tool_input: input, tool_use_id: id, agent_id: agentId } = event;
     const decoded = decodeQuestions(input);
     if (Option.isNone(decoded)) return refuse(UNREADABLE);
-    const questions = decoded.value.questions.map((each) => ({
-      ...each,
-      multiSelect: each.multiSelect ?? false,
-    }));
-    const reply = await Effect.runPromise(toolkit().ask(questions, { id, ...startedBy(agentId) }), {
-      signal,
-    });
+    const { questions } = decoded.value;
+    const step = { id, ...startedBy(agentId) };
+    const reply = await Effect.runPromise(toolkit().ask(questions, step), { signal });
     if (reply._tag === "Declined") return refuse(reply.reason);
-    const answers = Arr.zipWith(questions, answerTextsOf(reply.answers), ({ question }, chosen) => [
+    const answers = Arr.zipWith(questions, answersForAgent(reply.answers), ({ question }, chosen) => [
       question,
       chosen.join(", "),
     ]);
     return {
       hookSpecificOutput: {
         ...decide("allow").hookSpecificOutput,
-        updatedInput: { ...(input as object), answers: Object.fromEntries(answers) },
+        updatedInput: { questions, answers: Object.fromEntries(answers) },
       },
     };
   };

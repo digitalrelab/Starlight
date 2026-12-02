@@ -11,7 +11,7 @@ const NO_QUESTIONS = "Ask at least one question.";
 const SKIPPED_QUESTION = "The user skipped this question. Use your best judgment, and say what you chose.";
 
 /** Each question's answers, with skipped questions saying so. */
-export const answerTextsOf = (answers: QuestionAnswers) =>
+export const answersForAgent = (answers: QuestionAnswers) =>
   answers.map((chosen) => (chosen.length === 0 ? [SKIPPED_QUESTION] : chosen));
 
 const declined = (reason: string): QuestionsReply => ({ _tag: "Declined", reason });

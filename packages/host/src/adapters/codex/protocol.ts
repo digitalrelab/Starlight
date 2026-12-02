@@ -300,7 +300,6 @@ const ServerRequest = Schema.Union([
           id: Schema.String,
           header: Schema.String,
           question: Schema.String,
-          isSecret: Schema.Boolean,
           options: nullable(
             Schema.Array(Schema.Struct({ label: Schema.String, description: Schema.String })),
           ),

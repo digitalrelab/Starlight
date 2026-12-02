@@ -6,7 +6,7 @@ import { type RefObject, useRef, useState } from "react";
 import { defineFamily } from "#renderer/lib/define-family.ts";
 import { useStarlight } from "#renderer/lib/context.ts";
 import { chatDraft } from "#renderer/features/agent/chat-drafts.ts";
-import { type Answer, answerTextsOf, isAnswered, NO_ANSWER, pick } from "./answers.ts";
+import { type Answer, chosenAnswersOf, isAnswered, NO_ANSWER, pick } from "./answers.ts";
 
 interface Progress {
   readonly index: number;
@@ -68,7 +68,7 @@ export const useAsking = (chatId: string, approvals: ReadonlyArray<Approval>): A
 
   const finish = (all: ReadonlyArray<Answer>) => {
     if (!all.some(isAnswered)) return skipping.mutate({ id, answer: "deny" });
-    answering.mutate({ id, answers: answerTextsOf(questions, all) });
+    answering.mutate({ id, answers: chosenAnswersOf(questions, all) });
   };
 
   const moveOn = (all: ReadonlyArray<Answer>) => {
