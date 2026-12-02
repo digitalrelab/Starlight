@@ -1,4 +1,5 @@
 ---
+import Intro from "#components/intro.astro";
 import Prompt from "#components/prompt.astro";
 import Stage from "#components/stage.astro";
 
@@ -21,17 +22,18 @@ const inkStyles = INKS.map(
 ---
 
 <section class="pt-section">
-  <div class="text-width mb-[clamp(5rem,9vw,11rem)] grid gap-6 text-center">
-    <h2 class="text-title font-semibold">From “what&nbsp;if” to&nbsp;“it’s&nbsp;live.”</h2>
-    <p class="mx-auto max-w-[44ch] text-lead text-subtle">
-      Pick anything you’ve made and say what it could become. Then watch it come to life.
-    </p>
-  </div>
+  <Intro title={"From “what\u00a0if” to\u00a0“it’s\u00a0live.”"} class="mb-[clamp(5rem,9vw,11rem)]">
+    Pick anything you’ve made and say what it could become. Then watch it come to life.
+  </Intro>
 
   <Prompt file="cover" into="into a world people can play." />
-  <Stage motion="album" result="album" alt="The album Tidal as colorful waves of light">
+  <Stage
+    motion="album"
+    result="album"
+    alt="The album Tidal as colorful waves of light"
+    hint="Touch the water. Sound on."
+  >
     <p class="absolute top-[5%] left-[4%] text-title font-semibold text-white">Tidal</p>
-    <p class="absolute right-[4%] bottom-[5%] rounded-full bg-black/60 px-[1.1em] py-[0.45em] text-lg text-white md:text-xl">Touch the water. Sound on.</p>
   </Stage>
 
   <Prompt file="poster-04" into="into my own poster machine." />
@@ -74,13 +76,17 @@ const inkStyles = INKS.map(
   </Stage>
 
   <Prompt file="still-014" into="into a site where people move the sun." />
-  <Stage motion="film" result="film" alt="Mountains at sunrise behind the title Halcyon">
+  <Stage
+    motion="film"
+    result="film"
+    alt="Mountains at sunrise behind the title Halcyon"
+    hint="Move to change the light."
+  >
     <p
       class="absolute inset-x-0 top-[22%] text-center text-[clamp(4rem,17vw,24rem)]/none font-semibold tracking-[-0.06em] text-white"
     >
       Halcyon
     </p>
-    <p class="absolute right-[4%] bottom-[5%] rounded-full bg-black/60 px-[1.1em] py-[0.45em] text-lg text-white md:text-xl">Move to change the light.</p>
   </Stage>
 </section>
 <style is:inline set:html={inkStyles}></style>

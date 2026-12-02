@@ -1,4 +1,5 @@
 ---
+import Intro from "#components/intro.astro";
 import { artwork } from "#content/artwork.ts";
 
 const ROWS = [
@@ -21,12 +22,9 @@ const ROWS = [
 ---
 
 <section class="pt-section">
-  <div class="text-width grid gap-6 text-center">
-    <h2 class="text-title font-semibold">Your work knows things you don’t.</h2>
-    <p class="mx-auto max-w-[44ch] text-lead text-subtle">
-      There are stories, patterns and forgotten sparks in everything you’ve made. All you have to do is ask.
-    </p>
-  </div>
+  <Intro title="Your work knows things you don’t.">
+    There are stories, patterns and forgotten sparks in everything you’ve made. All you have to do is ask.
+  </Intro>
   <div
     class="mt-[clamp(3rem,5vw,6rem)] grid gap-[clamp(1rem,2vw,2.5rem)] overflow-hidden text-[clamp(2.25rem,6vw,9rem)]/[1.15] font-semibold tracking-[-0.05em]"
   >
@@ -50,7 +48,7 @@ const ROWS = [
                     class:list={[
                       "px-[0.3em] text-center",
                       "whitespace-nowrap motion-reduce:whitespace-normal",
-                      row === 1 ? "bg-glow bg-clip-text text-transparent" : "text-(--text-color-heading)",
+                      row === 1 ? "bg-glow bg-clip-text text-transparent" : "text-heading",
                     ]}
                   >
                     {question}

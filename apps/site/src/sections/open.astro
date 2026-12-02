@@ -1,5 +1,6 @@
 ---
 import { GitHubIcon, Icon } from "@starlight/icons";
+import PillLink from "#components/pill-link.astro";
 import { REPOSITORY_URL } from "#content/site.ts";
 
 const PHRASES = ["Free forever.", "Open source.", "All yours."];
@@ -14,7 +15,7 @@ const PHRASES = ["Free forever.", "Open source.", "All yours."];
       data-phrases={PHRASES.join("|")}
       class="peer absolute inset-0 size-full motion-reduce:hidden"></canvas>
     <p
-      class="grid size-full place-content-center text-display font-semibold text-(--text-color-heading) peer-data-ready:hidden"
+      class="grid size-full place-content-center text-display font-semibold text-heading peer-data-ready:hidden"
     >
       {PHRASES.map((phrase) => <span class="block">{phrase}</span>)}
     </p>
@@ -23,15 +24,12 @@ const PHRASES = ["Free forever.", "Open source.", "All yours."];
     Starlight is free, and always will be. Its code is out in the open, so you can look inside, make it your own
     and help shape what comes next.
   </p>
-  <a
-    href={REPOSITORY_URL}
-    class="group inline-flex h-[3.2em] items-center gap-[0.65em] rounded-full bg-neutral pr-[1.6em] pl-[1.3em] text-[clamp(1.0625rem,1.05vw,1.75rem)] font-medium text-(--text-color-heading) ring-selected ring-offset-4 ring-offset-(color:--background-color-page) outline-none transition-transform duration-300 hover:scale-105 focus-visible:ring-2 motion-reduce:transition-none"
-  >
+  <PillLink href={REPOSITORY_URL} class="bg-neutral text-heading">
     <Icon
       icon={GitHubIcon}
       size="1.3em"
       className="transition-transform duration-300 group-hover:-rotate-12 motion-reduce:transition-none"
     />
     Explore the code
-  </a>
+  </PillLink>
 </section>

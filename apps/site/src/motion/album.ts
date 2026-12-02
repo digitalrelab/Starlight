@@ -1,11 +1,11 @@
 import { runStage } from "#motion/stage.ts";
-import { colorAt, HUES } from "#results/color.ts";
+import { colorAt, SPECTRUM } from "#color.ts";
 
 const LINES = 52;
 const RIPPLE_SECONDS = 4;
 const MAX_RIPPLES = 4;
 const SCALE = [0, 2, 4, 7, 9, 12, 14, 16, 19];
-const COLORS = Array.from({ length: LINES }, (_, line) => colorAt(HUES, line / (LINES - 1)));
+const COLORS = Array.from({ length: LINES }, (_, line) => colorAt(SPECTRUM, line / (LINES - 1)));
 
 let audio: AudioContext | undefined;
 

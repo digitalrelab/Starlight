@@ -44,6 +44,9 @@
   p {
     text-wrap: balance;
   }
+  [data-paused="true"] {
+    --play-state: paused;
+  }
   canvas[data-motion] {
     opacity: 0;
     transition: opacity 0.8s;
@@ -64,11 +67,8 @@
 }
 
 @utility drift {
-  animation: drift 16s ease-in-out infinite alternate;
+  animation: drift 16s ease-in-out infinite alternate var(--play-state, running);
 
-  [data-paused="true"] & {
-    animation-play-state: paused;
-  }
   @variant motion-reduce {
     animation: none;
   }
@@ -84,11 +84,8 @@
 }
 
 @utility marquee {
-  animation: marquee linear infinite;
+  animation: marquee linear infinite var(--play-state, running);
 
-  [data-paused="true"] & {
-    animation-play-state: paused;
-  }
   @variant motion-reduce {
     animation: none;
   }
@@ -101,11 +98,8 @@
 }
 
 @utility roller {
-  animation: roller 8s cubic-bezier(0.7, 0, 0.2, 1) infinite;
+  animation: roller 8s cubic-bezier(0.7, 0, 0.2, 1) infinite var(--play-state, running);
 
-  [data-paused="true"] & {
-    animation-play-state: paused;
-  }
   @variant motion-reduce {
     animation: none;
   }

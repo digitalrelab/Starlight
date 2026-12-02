@@ -1,4 +1,3 @@
-const NARROW = 700;
 const FONT_SIZE = 200;
 const LINE_HEIGHT = 0.95;
 const MAX_WIDTH = 0.94;
@@ -7,7 +6,7 @@ const MAX_HEIGHT = 0.92;
 export const drawWords = (
   phrases: ReadonlyArray<string>,
   font: string,
-  width: number,
+  wide: boolean,
   columns: number,
   rows: number,
 ) => {
@@ -21,7 +20,7 @@ export const drawWords = (
   context.textAlign = "center";
   context.textBaseline = "middle";
   for (const [index, phrase] of phrases.entries()) {
-    const lines = width < NARROW ? phrase.split(" ") : [phrase];
+    const lines = wide ? [phrase] : phrase.split(" ");
     setSize(FONT_SIZE);
     const widest = Math.max(...lines.map((line) => context.measureText(line).width));
     const size = Math.min(

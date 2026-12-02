@@ -1,12 +1,13 @@
 ---
+import { HUES, SPECTRUM } from "#color.ts";
+import Intro from "#components/intro.astro";
 import { artwork } from "#content/artwork.ts";
 
-const COLORS = [
-  { name: "gold", swatch: "bg-[#f6c246]" },
-  { name: "coral", swatch: "bg-[#f37063]" },
-  { name: "pink", swatch: "bg-[#f35698]" },
-  { name: "purple", swatch: "bg-[#8c79ef]" },
-  { name: "blue", swatch: "bg-[#5d98f0]" },
+const COLORS = ["gold", "coral", "pink", "purple", "blue"] as const;
+
+const SWATCHES = [
+  { value: "all", label: "All colors", background: `conic-gradient(${[...SPECTRUM, HUES.gold].join()})` },
+  ...COLORS.map((name) => ({ value: name, label: name, background: HUES[name] })),
 ];
 
 const ROWS = [
@@ -33,41 +34,29 @@ const ROWS = [
 ];
 
 const unmatched = COLORS.map(
-  ({ name }) => `.wall:has([value="${name}"]:checked) [data-colors]:not([data-colors~="${name}"])`,
+  (name) => `.wall:has([value="${name}"]:checked) [data-colors]:not([data-colors~="${name}"])`,
 ).join();
 ---
 
 <section class="wall pt-section">
-  <div class="text-width grid gap-6 text-center">
-    <h2 class="text-title font-semibold">A home for your files in the century of AI.</h2>
-    <p class="mx-auto max-w-[44ch] text-lead text-subtle">
-      Everything you make, together in one beautiful place. Wander through it yourself, and call on AI whenever inspiration strikes.
-    </p>
-  </div>
+  <Intro title="A home for your files in the century of AI.">
+    Everything you make, together in one beautiful place. Wander through it yourself, and call on AI whenever inspiration strikes.
+  </Intro>
   <div
     role="radiogroup"
     aria-label="Find artwork by color"
     class="my-[clamp(2.5rem,4vw,5rem)] flex justify-center gap-3 sm:gap-4"
   >
-    <input
-      type="radio"
-      name="color"
-      value="all"
-      checked
-      aria-label="All colors"
-      class="size-10 cursor-pointer appearance-none rounded-full bg-[conic-gradient(#f6c246,#f37063,#f35698,#8c79ef,#5d98f0,#44c2e5,#f6c246)] ring-(color:--text-color-heading) ring-offset-4 ring-offset-(color:--background-color-page) outline-none transition-transform duration-300 checked:ring-2 hover:scale-115 focus-visible:scale-115 motion-reduce:transition-none sm:size-12"
-    />
     {
-      COLORS.map(({ name, swatch }) => (
+      SWATCHES.map(({ value, label, background }, index) => (
         <input
           type="radio"
           name="color"
-          value={name}
-          aria-label={name}
-          class:list={[
-            "size-10 cursor-pointer appearance-none rounded-full ring-(color:--text-color-heading) ring-offset-4 ring-offset-(color:--background-color-page) outline-none transition-transform duration-300 checked:ring-2 hover:scale-115 focus-visible:scale-115 motion-reduce:transition-none sm:size-12",
-            swatch,
-          ]}
+          value={value}
+          checked={index === 0}
+          aria-label={label}
+          style={`background: ${background}`}
+          class="size-10 cursor-pointer appearance-none rounded-full ring-(color:--text-color-heading) ring-offset-4 ring-offset-(color:--background-color-page) outline-none transition-transform duration-300 checked:ring-2 hover:scale-115 focus-visible:scale-115 motion-reduce:transition-none sm:size-12"
         />
       ))
     }

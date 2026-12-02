@@ -1,0 +1,13 @@
+---
+interface Props {
+  readonly title: string;
+  readonly class?: string;
+}
+
+const { title, class: className } = Astro.props;
+---
+
+<div class:list={["text-width grid gap-6 text-center", className]}>
+  <h2 class="text-title font-semibold">{title}</h2>
+  <p class="mx-auto max-w-[44ch] text-lead text-subtle"><slot /></p>
+</div>

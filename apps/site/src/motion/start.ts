@@ -6,8 +6,9 @@ const MOTIONS = {
   film: () => import("#motion/film.ts"),
 };
 
-const isMotion = (name: string | undefined): name is keyof typeof MOTIONS =>
-  name !== undefined && name in MOTIONS;
+export type Motion = keyof typeof MOTIONS;
+
+const isMotion = (name: string | undefined): name is Motion => name !== undefined && name in MOTIONS;
 
 const load = async (canvas: HTMLCanvasElement) => {
   const { motion } = canvas.dataset;

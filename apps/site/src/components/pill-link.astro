@@ -1,0 +1,17 @@
+---
+import type { HTMLAttributes } from "astro/types";
+
+type Props = HTMLAttributes<"a">;
+
+const { class: className, ...attributes } = Astro.props;
+---
+
+<a
+  {...attributes}
+  class:list={[
+    "group inline-flex h-[3.2em] items-center gap-[0.65em] rounded-full pr-[1.6em] pl-[1.3em] text-[clamp(1.0625rem,1.05vw,1.75rem)] font-medium whitespace-nowrap ring-selected ring-offset-4 ring-offset-(color:--background-color-page) outline-none transition-transform duration-300 hover:scale-105 focus-visible:ring-2 motion-reduce:transition-none",
+    className,
+  ]}
+>
+  <slot />
+</a>

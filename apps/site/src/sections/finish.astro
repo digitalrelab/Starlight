@@ -1,4 +1,6 @@
 ---
+import RisingWords from "#components/rising-words.astro";
+
 const STEPS = ["Dream it.", "Make it.", "Break it.", "Love it.", "Ship it."];
 const PROMISE = "The distance between your imagination and the world just disappeared.";
 ---
@@ -11,16 +13,8 @@ const PROMISE = "The distance between your imagination and the world just disapp
   </h2>
   <p
     data-reveal
-    class="mx-auto mt-[clamp(5rem,10vw,12rem)] max-w-[22ch] px-6 text-center text-title font-semibold text-balance text-(--text-color-heading)"
+    class="mx-auto mt-[clamp(5rem,10vw,12rem)] max-w-[22ch] px-6 text-center text-title font-semibold text-heading"
   >
-    {
-      PROMISE.split(" ").map((word, index) => (
-        <Fragment>
-          <span class="rise inline-block" style={`--order: ${index}`}>
-            {word}
-          </span>{" "}
-        </Fragment>
-      ))
-    }
+    <RisingWords text={PROMISE} />
   </p>
 </section>

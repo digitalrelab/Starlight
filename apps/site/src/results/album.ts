@@ -1,4 +1,4 @@
-import { colorAt, HUES } from "#results/color.ts";
+import { colorAt, SPECTRUM } from "#color.ts";
 import { curve, HEIGHT, range, svg, WIDTH } from "#results/svg.ts";
 
 const LINES = 46;
@@ -19,7 +19,7 @@ const line = (index: number) => {
     const x = (step - 0.5) * STEP;
     return [x, heightAt(x / WIDTH, depth)] as const;
   });
-  return `<path d="${curve(points)}" stroke="${colorAt(HUES, depth)}"/>`;
+  return `<path d="${curve(points)}" stroke="${colorAt(SPECTRUM, depth)}"/>`;
 };
 
 export const album = () =>
