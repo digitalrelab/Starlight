@@ -1,6 +1,6 @@
-import type { StarchiveStatus } from "@starlight/client";
+import type { StarchiveAccount, StarchiveStatus } from "@starlight/client";
 import { LogOutIcon } from "@starlight/icons";
-import { ActionProgress, ActionsMenu, Menu, StatusPill } from "@starlight/ui";
+import { ActionProgress, ActionsMenu, Avatar, Menu, StatusPill } from "@starlight/ui";
 import { useMutation } from "@tanstack/react-query";
 import { useStarlight } from "#renderer/lib/context.ts";
 import {
@@ -32,7 +32,7 @@ const SignInRow = ({ action, message }: { readonly action: string; readonly mess
   );
 };
 
-const ReadyRow = ({ account }: { readonly account: string }) => {
+const ReadyRow = ({ account }: { readonly account: StarchiveAccount }) => {
   const { mutations } = useStarlight();
   const { mutate, isPending } = useMutation({
     ...mutations.signOutOfStarchive(),
@@ -41,7 +41,19 @@ const ReadyRow = ({ account }: { readonly account: string }) => {
   return (
     <ConnectionRow
       {...connection}
-      description={<span className="truncate">{account}</span>}
+      description={
+        <>
+          <Avatar
+            seed={account.id}
+            label={account.name}
+            image={account.image}
+            symbol={account.symbol}
+            color={account.color}
+          />
+          <span className="truncate">{account.name}</span>
+          <span className="truncate text-subtlest">{account.email}</span>
+        </>
+      }
       action={
         isPending ? (
           <ActionProgress className="shimmer-text">Signing out…</ActionProgress>

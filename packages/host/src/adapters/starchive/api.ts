@@ -1,5 +1,5 @@
-import type { StarchiveStatus } from "@starlight/contracts";
-import { Schema } from "effect";
+import { AvatarColor, AvatarSymbol, type StarchiveAccount, type StarchiveStatus } from "@starlight/contracts";
+import { Option, Schema } from "effect";
 import type { Endpoints } from "./environments.ts";
 import { DEACTIVATED } from "./statuses.ts";
 
@@ -10,7 +10,16 @@ const UNAUTHORIZED = 401;
 const decodeTokens = Schema.decodeUnknownPromise(
   Schema.Struct({ access_token: Schema.String, refresh_token: Schema.optionalKey(Schema.String) }),
 );
-const decodeProfile = Schema.decodeUnknownPromise(Schema.Struct({ email: Schema.String }));
+const decodeUser = Schema.decodeUnknownPromise(
+  Schema.Struct({ id: Schema.String, name: Schema.String, email: Schema.String, avatar: Schema.Unknown }),
+);
+const glyph = { color: Schema.NullOr(AvatarColor) };
+const StarchiveAvatar = Schema.Union([
+  Schema.TaggedStruct("Image", { url: Schema.String }),
+  Schema.TaggedStruct("Emoji", { ...AvatarSymbol.cases.Emoji.fields, ...glyph }),
+  Schema.TaggedStruct("Icon", { ...AvatarSymbol.cases.Icon.fields, ...glyph }),
+]);
+const decodeAvatar = Schema.decodeUnknownOption(StarchiveAvatar);
 const isInvalidGrant = Schema.is(Schema.Struct({ error: Schema.Literal("invalid_grant") }));
 const isDeactivated = Schema.is(Schema.Struct({ _tag: Schema.Literal("UserDeactivated") }));
 
@@ -37,6 +46,30 @@ const readError = (response: Response): Promise<unknown> => response.json().catc
 
 const unexpected = ({ url, status }: Response) =>
   new Error(`${new URL(url).pathname} returned HTTP ${status}`);
+
+type AccountAvatar = Pick<StarchiveAccount, "image" | "symbol" | "color">;
+
+const NO_AVATAR: AccountAvatar = { image: null, symbol: null, color: null };
+
+const avatarOf = (avatar: typeof StarchiveAvatar.Type, origin: string): AccountAvatar => {
+  switch (avatar._tag) {
+    case "Image":
+      return { ...NO_AVATAR, image: new URL(avatar.url, origin).href };
+    case "Emoji":
+      return { image: null, symbol: { _tag: "Emoji", emoji: avatar.emoji }, color: avatar.color };
+    case "Icon":
+      return { image: null, symbol: { _tag: "Icon", name: avatar.name }, color: avatar.color };
+  }
+};
+
+// A malformed avatar falls back to initials instead of failing the whole check.
+const accountOf = async (response: Response, origin: string): Promise<StarchiveAccount> => {
+  const { avatar, ...user } = await decodeUser(await response.json());
+  return {
+    ...user,
+    ...Option.match(decodeAvatar(avatar), { onNone: () => NO_AVATAR, onSome: (it) => avatarOf(it, origin) }),
+  };
+};
 
 export const makeApi = ({ clerk, clientId, accounts }: Endpoints) => {
   const post = (path: string, fields: Readonly<Record<string, string>>) =>
@@ -91,12 +124,12 @@ export const makeApi = ({ clerk, clientId, accounts }: Endpoints) => {
     },
 
     readStatus: async (accessToken: string): Promise<StarchiveStatus | null> => {
-      const response = await fetch(`${accounts}/starlight/profile`, {
+      const response = await fetch(`${accounts}/user`, {
         headers: { authorization: `Bearer ${accessToken}` },
         signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS),
       });
       if (response.status === UNAUTHORIZED) return null;
-      if (response.ok) return { _tag: "Ready", account: (await decodeProfile(await response.json())).email };
+      if (response.ok) return { _tag: "Ready", account: await accountOf(response, accounts) };
       if (isDeactivated(await readError(response))) return DEACTIVATED;
       throw unexpected(response);
     },
