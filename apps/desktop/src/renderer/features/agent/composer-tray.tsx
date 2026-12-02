@@ -1,5 +1,5 @@
-import { cn, GLIDE_MS, useHasChanged } from "@starlight/ui";
-import { type ReactElement, type ReactNode, useEffect, useEffectEvent } from "react";
+import { cn, GLIDE_MS } from "@starlight/ui";
+import { type ReactElement, type ReactNode, useEffect, useEffectEvent, useState } from "react";
 import { SmoothHeight } from "#renderer/lib/smooth-height.tsx";
 
 interface Props {
@@ -11,15 +11,12 @@ interface Props {
 }
 
 export const ComposerTray = ({ open, contentKey, notice, children, onClosed }: Props) => {
-  const contentChanged = useHasChanged(contentKey);
   const hasNotice = notice !== null;
-  const noticeChanged = useHasChanged(hasNotice);
-  const fade = (entering: boolean) =>
-    cn(
-      "transition-opacity duration-150 motion-reduce:transition-none",
-      entering && "starting:opacity-0",
-      !open && "opacity-0",
-    );
+  const [keys, setKeys] = useState<{ shown: string | null; replaced: string | null }>({
+    shown: contentKey,
+    replaced: null,
+  });
+  if (keys.shown !== contentKey) setKeys({ shown: contentKey, replaced: keys.shown });
 
   const closed = useEffectEvent(onClosed);
   useEffect(() => {
@@ -31,6 +28,7 @@ export const ComposerTray = ({ open, contentKey, notice, children, onClosed }: P
   return (
     <SmoothHeight
       trigger={open ? `${contentKey} ${hasNotice}` : null}
+      anchor="top"
       inert={!open}
       className={cn(
         "relative mx-4 overflow-clip rounded-t-xl before:absolute before:inset-x-0 before:top-0 before:-bottom-px before:rounded-t-xl before:border before:border-default before:bg-surface-raised/50",
@@ -38,15 +36,18 @@ export const ComposerTray = ({ open, contentKey, notice, children, onClosed }: P
       )}
     >
       <div className="relative flex max-h-[min(30rem,50dvh)] shrink-0 flex-col">
-        <div key={contentKey} className={cn("flex min-h-0 flex-col", fade(contentChanged))}>
+        <div
+          key={contentKey}
+          className={cn(
+            "flex min-h-0 flex-col",
+            keys.replaced !== null &&
+              "transition-opacity duration-150 motion-reduce:transition-none starting:opacity-0",
+          )}
+        >
           {children}
         </div>
         {hasNotice ? (
-          <div
-            className={cn("shrink-0", contentKey !== null && "border-t border-default", fade(noticeChanged))}
-          >
-            {notice}
-          </div>
+          <div className={cn("shrink-0", contentKey !== null && "border-t border-default")}>{notice}</div>
         ) : null}
       </div>
     </SmoothHeight>
