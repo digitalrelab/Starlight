@@ -400,6 +400,7 @@ const createQueries = (client: StarlightClient, deletedProjects: ReadonlySet<str
     queryOptions({
       queryKey: ["starchive"],
       queryFn: () => client.starchive.status(),
+      gcTime: Infinity,
       refetchOnWindowFocus: true,
     }),
 
