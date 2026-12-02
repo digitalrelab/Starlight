@@ -8,7 +8,7 @@ import { ContinueFreshButton } from "./continue-fresh-button.tsx";
 import { EditNotice } from "./edit-notice.tsx";
 import { isLive, newestTasks } from "./processes/chat-processes.ts";
 import { QuestionCard, QuestionNotice } from "./questions/question-card.tsx";
-import type { Asking } from "./questions/use-asking.ts";
+import { type Asking, useQuestionIndex } from "./questions/use-asking.ts";
 import { TaskList } from "./processes/task-list.tsx";
 import { TrayOffer } from "./tray-offer.tsx";
 
@@ -49,12 +49,13 @@ export const ChatTray = ({ chatId, approvals, asking, processes, offer, edited, 
   }
   const [openTaskId, setOpenTaskId] = useState<string | null>(null);
   const [approval, ...others] = shown.approvals.filter(isApproval);
-  const shownAsking = approval ? undefined : shown.asking;
+  const shownAsking = shown.asking;
   const asks = shownAsking !== undefined;
+  const questionIndex = useQuestionIndex(shownAsking);
   const tasks = newestTasks(shown.processes);
   const shownOffer = approval || asks ? null : shown.offer;
   const showsTasks = !approval && !asks && shownOffer === null && tasks.some(isLive);
-  const askingKey = shownAsking?.open ? `question ${shownAsking.index}` : "questions";
+  const askingKey = shownAsking?.open ? `question ${questionIndex}` : "questions";
 
   return (
     <ComposerTray

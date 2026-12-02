@@ -5,7 +5,7 @@ import { useEffect, useRef } from "react";
 import { formatNumber } from "#renderer/lib/format.ts";
 import { optionLabelOf } from "./answers.ts";
 import { useQuestionKeys } from "./question-keys.ts";
-import type { Asking } from "./use-asking.ts";
+import { type Asking, useCurrentQuestion, useQuestionIndex } from "./use-asking.ts";
 
 interface OptionProps {
   readonly question: AgentQuestion;
@@ -50,9 +50,9 @@ const Option = ({ question: { options, multiSelect }, at, picked, asking }: Opti
 };
 
 export const QuestionCard = ({ asking }: { readonly asking: Asking }) => {
-  const { questions, index, answer, headingRef, sending, back, setOpen } = asking;
+  const { questions, headingRef, sending, back, setOpen } = asking;
+  const { index, answer, question } = useCurrentQuestion(asking);
   const card = useRef<HTMLElement>(null);
-  const question = questions[index];
   useQuestionKeys(asking, card);
 
   useEffect(() => {
@@ -102,7 +102,7 @@ export const QuestionCard = ({ asking }: { readonly asking: Asking }) => {
 };
 
 export const QuestionNotice = ({ asking }: { readonly asking: Asking }) => {
-  const left = asking.questions.length - asking.index;
+  const left = asking.questions.length - useQuestionIndex(asking);
   const title = left > 1 ? `The agent has ${formatNumber(left)} questions` : "The agent has a question";
   return (
     <section aria-label={title} className="flex items-center gap-2 py-2 pr-2 pl-4">

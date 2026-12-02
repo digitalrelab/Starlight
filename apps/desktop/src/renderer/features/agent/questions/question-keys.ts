@@ -13,8 +13,8 @@ export const useQuestionKeys = (asking: Asking, card: RefObject<HTMLElement | nu
     const { target, key } = event;
     const inCard = target === document.body || (target instanceof Node && card.current?.contains(target));
     if (!inCard || !isPlainKey(event)) return;
-    const { optionsRef, answerRef, questions, index, choose, setOpen } = asking;
-    const options = optionsRef.current.slice(0, questions[index]?.options.length ?? 0);
+    const { optionsRef, answerRef, questions, progress, choose, setOpen } = asking;
+    const options = optionsRef.current.slice(0, questions[progress.get().index]?.options.length ?? 0);
     const at = options.findIndex((option) => option === target);
     const focusOption = (to: number) => {
       const option = options[to];

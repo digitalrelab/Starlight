@@ -1,11 +1,11 @@
 import type { AgentQuestion, Approval } from "@starlight/client";
 import type { EditorHandle } from "@starlight/markdown/editor";
-import { createStore, useStore } from "@starlight/store";
+import { createStore, type Store, useStore } from "@starlight/store";
 import { useMutation } from "@tanstack/react-query";
 import { type RefObject, useRef, useState } from "react";
-import { defineFamily } from "#renderer/lib/define-family.ts";
-import { useStarlight } from "#renderer/lib/context.ts";
 import { chatDraft } from "#renderer/features/agent/chat-drafts.ts";
+import { useStarlight } from "#renderer/lib/context.ts";
+import { defineFamily } from "#renderer/lib/define-family.ts";
 import { type Answer, chosenAnswersOf, isAnswered, NO_ANSWER, pick } from "./answers.ts";
 
 interface Progress {
@@ -15,14 +15,15 @@ interface Progress {
   readonly open: boolean | null;
 }
 
-const progressOf = defineFamily(() => createStore<Progress>({ index: 0, answers: [], open: null }));
+const START: Progress = { index: 0, answers: [], open: null };
 
-const NO_PROGRESS = createStore<Progress>({ index: 0, answers: [], open: false });
+const progressOf = defineFamily(() => createStore(START));
+
+const NO_PROGRESS = createStore(START);
 
 export interface Asking {
   readonly questions: ReadonlyArray<AgentQuestion>;
-  readonly index: number;
-  readonly answer: Answer;
+  readonly progress: Store<Progress>;
   readonly open: boolean;
   readonly sending: boolean;
   readonly headingRef: RefObject<HTMLHeadingElement | null>;
@@ -41,6 +42,17 @@ const questionsIn = (approvals: ReadonlyArray<Approval>) => {
   return onlyQuestions && first?.action._tag === "Questions" ? { id: first.id, ...first.action } : undefined;
 };
 
+/** The question being answered and its answer so far. */
+export const useCurrentQuestion = ({ questions, progress }: Asking) => {
+  const index = useStore(progress, (current) => current.index);
+  const answer = useStore(progress, (current) => current.answers[index] ?? NO_ANSWER);
+  return { index, answer, question: questions[index] };
+};
+
+/** The progress of whichever questions are asked, read in components that always render. */
+export const useQuestionIndex = (asking: Asking | undefined) =>
+  useStore(asking?.progress ?? NO_PROGRESS, (current) => current.index);
+
 /** The agent's questions, once no approval is waiting before them. */
 export const useAsking = (chatId: string, approvals: ReadonlyArray<Approval>): Asking | undefined => {
   const { mutations } = useStarlight();
@@ -48,8 +60,8 @@ export const useAsking = (chatId: string, approvals: ReadonlyArray<Approval>): A
   const answering = useMutation({ ...mutations.answerQuestions(chatId), ...failure });
   const skipping = useMutation({ ...mutations.answerApproval(chatId), ...failure });
   const asked = questionsIn(approvals);
-  const store = asked ? progressOf(asked.id) : NO_PROGRESS;
-  const progress = useStore(store);
+  const progress = asked ? progressOf(asked.id) : NO_PROGRESS;
+  const chosenOpen = useStore(progress, (current) => current.open);
   const headingRef = useRef<HTMLHeadingElement>(null);
   const optionsRef = useRef<Array<HTMLButtonElement | null>>([]);
   const answerRef = useRef<EditorHandle>(null);
@@ -59,42 +71,48 @@ export const useAsking = (chatId: string, approvals: ReadonlyArray<Approval>): A
   if (arrival?.id !== asked.id) setArrival({ id: asked.id, open: openOnArrival });
 
   const { id, questions } = asked;
-  const { index, answers } = progress;
-  const question = questions[index];
-  const answer = answers[index] ?? NO_ANSWER;
-  const update = (change: Partial<Progress>) => store.set({ ...store.get(), ...change });
-  const answerWith = (next: Answer) =>
-    questions.map((_, at) => (at === index ? next : (answers[at] ?? NO_ANSWER)));
-
-  const finish = (all: ReadonlyArray<Answer>) => {
-    if (!all.some(isAnswered)) return skipping.mutate({ id, answer: "deny" });
-    answering.mutate({ id, answers: chosenAnswersOf(questions, all) });
+  const update = (change: Partial<Progress>) => progress.set({ ...progress.get(), ...change });
+  const current = () => {
+    const { index, answers } = progress.get();
+    const answer = answers[index] ?? NO_ANSWER;
+    const withAnswer = (next: Answer) =>
+      questions.map((_, at) => (at === index ? next : (answers[at] ?? NO_ANSWER)));
+    return { index, answer, question: questions[index], withAnswer };
   };
 
   const moveOn = (all: ReadonlyArray<Answer>) => {
+    const { index } = progress.get();
     const last = index === questions.length - 1;
     update({ index: last ? index : index + 1, answers: all });
-    if (last) finish(all);
+    if (!last) return;
+    if (all.some(isAnswered)) answering.mutate({ id, answers: chosenAnswersOf(questions, all) });
+    else skipping.mutate({ id, answer: "deny" });
   };
 
   return {
     questions,
-    index,
-    answer,
-    open: progress.open ?? openOnArrival,
+    progress,
+    open: chosenOpen ?? openOnArrival,
     sending: answering.isPending || skipping.isPending,
     headingRef,
     optionsRef,
     answerRef,
     setOpen: (open) => update({ open }),
     choose: (option) => {
+      const { question, answer, withAnswer } = current();
       if (!question) return;
-      const chosen = pick(question, answer, option);
-      if (question.multiSelect) update({ answers: answerWith(chosen) });
-      else moveOn(answerWith(chosen));
+      const chosen = withAnswer(pick(question, answer, option));
+      if (question.multiSelect) update({ answers: chosen });
+      else moveOn(chosen);
     },
-    write: (own) => update({ answers: answerWith({ ...answer, own }) }),
-    next: () => moveOn(answerWith(answer)),
-    back: () => update({ index: Math.max(0, index - 1) }),
+    write: (own) => {
+      const { answer, withAnswer } = current();
+      update({ answers: withAnswer({ ...answer, own }) });
+    },
+    next: () => {
+      const { answer, withAnswer } = current();
+      moveOn(withAnswer(answer));
+    },
+    back: () => update({ index: Math.max(0, progress.get().index - 1) }),
   };
 };

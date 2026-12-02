@@ -4,7 +4,7 @@ import { Button, cn, IconButton, Kbd, ScrollArea } from "@starlight/ui";
 import { COMPOSER_FRAME, COMPOSER_SCROLL } from "#renderer/features/agent/composer-frame.ts";
 import { StopButton } from "#renderer/features/agent/stop-button.tsx";
 import { isAnswered } from "./answers.ts";
-import type { Asking } from "./use-asking.ts";
+import { type Asking, useCurrentQuestion } from "./use-asking.ts";
 
 interface Props {
   readonly asking: Asking;
@@ -13,8 +13,9 @@ interface Props {
 
 /** The message box, while it takes the user's own answer. */
 export const AnswerBox = ({ asking, onStop }: Props) => {
-  const { questions, index, answer, optionsRef, answerRef, sending, write, next, setOpen } = asking;
-  const options = questions[index]?.options.length ?? 0;
+  const { questions, optionsRef, answerRef, sending, write, next, setOpen } = asking;
+  const { index, answer, question } = useCurrentQuestion(asking);
+  const options = question?.options.length ?? 0;
   const typed = answer.own.trim() !== "";
   const answered = isAnswered(answer);
   const submit = () => {
