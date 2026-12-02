@@ -14,6 +14,7 @@ import {
   type AgentProviderUsage,
   applyDraftChanges,
   type ApprovalAnswer,
+  type QuestionAnswers,
   type ChatDetail,
   type ChatMessage,
   type ChatNamingFailure,
@@ -606,6 +607,12 @@ const createMutations = (
         readonly secrets: ReadonlyArray<string | null>;
       }) => client.chats.provideSecrets(chatId, id, secrets),
       gcTime: 0,
+    }),
+
+  answerQuestions: (chatId: string) =>
+    mutationOptions({
+      mutationFn: ({ id, answers }: { readonly id: string; readonly answers: QuestionAnswers }) =>
+        client.chats.answerQuestions(chatId, id, answers),
     }),
 
   mergePullRequest: (projectId: string, chatId: string) =>

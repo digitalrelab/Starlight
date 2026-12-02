@@ -10,6 +10,7 @@ export {
   LeftToRightListBulletIcon as BulletListIcon,
   Calendar03Icon as CalendarIcon,
   BubbleChatIcon as ChatBubbleIcon,
+  BubbleChatQuestionIcon as ChatQuestionIcon,
   Tick02Icon as CheckIcon,
   CheckListIcon as ChecklistIcon,
   CheckmarkSquare02Icon as CheckSquareIcon,

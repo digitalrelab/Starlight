@@ -31,10 +31,12 @@ import { makeStop } from "#adapters/stop-process.ts";
 import { actionOf, SEARCH_TOOLS, START_SUBAGENT, WORKSPACE_TOOLS } from "./actions.ts";
 import { openCommandPolicy } from "./command-policy.ts";
 import { makePendingEdits } from "./edits.ts";
+import { decide, refuse } from "./hook-decisions.ts";
 import { isEffort } from "./models.ts";
+import { ASK_USER, questionHook } from "./questions.ts";
 import { CAUSE_SEPARATOR, failureOf, hasOverflowed, STOPPED, turnFailed } from "./result.ts";
 import { briefingHook, refusalOf, SUBAGENT_INSTRUCTIONS, SUBAGENT_LIMITS } from "./subagents.ts";
-import { ALLOWED_TOOLS, isStarlightTool, makeToolServer } from "./tools.ts";
+import { isStarlightTool, makeToolServer } from "./tools.ts";
 
 const ANSWER_TIMEOUT_MS = 2000;
 
@@ -120,13 +122,6 @@ export type SessionMessage = SDKMessage | SteerReceived | ToolRunning | Compacti
 
 const REFUSED = { behavior: "deny", message: "This wasn't allowed." } as const;
 
-const decide = (permissionDecision: "allow" | "ask" | "deny") =>
-  ({ hookSpecificOutput: { hookEventName: "PreToolUse", permissionDecision } }) as const;
-
-const refuse = (permissionDecisionReason: string) => ({
-  hookSpecificOutput: { ...decide("deny").hookSpecificOutput, permissionDecisionReason },
-});
-
 const isAllowed = (approval: Effect.Effect<boolean>, signal: AbortSignal) =>
   Effect.runPromise(
     Effect.catchCause(approval, (cause) => Effect.as(Effect.logError("An approval failed", cause), false)),
@@ -141,6 +136,7 @@ export const openSession = async (
 ) => {
   const input = createInput();
   let workspace = Option.none<AgentWorkspace>();
+  let toolkit: AgentToolkit | undefined;
   let onToolRunning: (toolUseId: string) => void = () => {};
 
   const directories = new Map<string, string>();
@@ -161,7 +157,13 @@ export const openSession = async (
   } satisfies HookCallbackMatcher;
 
   const review: HookCallback = async (event, _toolUseId, { signal }) => {
-    if (event.hook_event_name !== "PreToolUse" || event.tool_name === "Read") return {};
+    if (
+      event.hook_event_name !== "PreToolUse" ||
+      event.tool_name === "Read" ||
+      event.tool_name === ASK_USER
+    ) {
+      return {};
+    }
     const { tool_name: name, tool_input: toolInput, tool_use_id: toolUseId, cwd } = event;
     if (name === START_SUBAGENT) {
       const refusal = refusalOf(toolInput, event.agent_id);
@@ -191,22 +193,25 @@ export const openSession = async (
     return allowed ? { behavior: "allow", updatedInput: toolInput } : REFUSED;
   };
 
+  const asking = questionHook(() => {
+    if (!toolkit) throw new Error("Claude asked a question before its turn started.");
+    return toolkit;
+  });
+
+  const preToolUse = [runningHook, asking, { hooks: [review], onFailure: "block" as const }];
+
   const permissions = Option.match(initial, {
     onNone: () => ({
       env,
       cwd: workingDirectory,
-      tools: SEARCH_TOOLS,
-      allowedTools: [...ALLOWED_TOOLS, ...SEARCH_TOOLS],
-      permissionMode: "dontAsk" as const,
-      hooks: { PreToolUse: [runningHook] },
+      tools: [...SEARCH_TOOLS, ASK_USER],
+      hooks: { PreToolUse: preToolUse },
     }),
     onSome: (opened) => ({
       cwd: opened.directory,
-      tools: [...WORKSPACE_TOOLS, ...SEARCH_TOOLS],
-      permissionMode: "default" as const,
-      canUseTool,
+      tools: [...WORKSPACE_TOOLS, ...SEARCH_TOOLS, ASK_USER],
       hooks: {
-        PreToolUse: [runningHook, { hooks: [review], onFailure: "block" as const }],
+        PreToolUse: preToolUse,
         PostToolUse: [pendingEdits.hook],
         SubagentStart: [briefingHook([subagentInstructionsFor(opened), ...commandInstructions])],
       },
@@ -231,6 +236,8 @@ export const openSession = async (
         return spawned;
       },
       pathToClaudeCodeExecutable: executable,
+      permissionMode: "default",
+      canUseTool,
       ...permissions,
       systemPrompt: systemPromptFor(initial, [
         ...commandInstructions,
@@ -285,10 +292,11 @@ export const openSession = async (
 
   const prepare = async (
     choice: ModelChoice,
-    toolkit: AgentToolkit,
+    turnToolkit: AgentToolkit,
     current: Option.Option<AgentWorkspace>,
   ) => {
     workspace = current;
+    toolkit = turnToolkit;
     directories.clear();
     pendingEdits.clear();
     if (choice.model !== model) {
@@ -300,7 +308,7 @@ export const openSession = async (
       await query.applyFlagSettings({ effortLevel: level });
       effort = level;
     }
-    await tools.use(query, toolkit);
+    await tools.use(query, turnToolkit);
   };
 
   async function* compact(): AsyncGenerator<SessionMessage, string | undefined> {

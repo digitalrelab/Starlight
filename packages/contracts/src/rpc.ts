@@ -1,6 +1,6 @@
 import { Schema } from "effect";
 import { Rpc, RpcGroup } from "effect/rpc";
-import { AgentAccess, ApprovalAnswer, ProvidedSecrets } from "./access.ts";
+import { AgentAccess, ApprovalAnswer, ProvidedSecrets, QuestionAnswers } from "./access.ts";
 import {
   AgentProvider,
   AgentProviderId,
@@ -442,6 +442,9 @@ export class HostRpcs extends RpcGroup.make(
   }),
   Rpc.make("ProvideSecrets", {
     payload: { chatId: ChatId, approvalId: Schema.String, secrets: ProvidedSecrets },
+  }),
+  Rpc.make("AnswerQuestions", {
+    payload: { chatId: ChatId, approvalId: Schema.String, answers: QuestionAnswers },
   }),
   Rpc.make("StopProcess", {
     payload: { chatId: ChatId, processId: Schema.String },

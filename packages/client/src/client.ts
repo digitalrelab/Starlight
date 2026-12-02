@@ -2,6 +2,7 @@ import {
   type AgentProviderId,
   type AgentProviderUsage,
   type ApprovalAnswer,
+  type QuestionAnswers,
   type AgentAccess,
   type ChatEvent,
   type ChatId,
@@ -329,6 +330,8 @@ export const createClient = (ports: PortSources) => {
             secrets: secrets.map((secret) => (secret === null ? null : Redacted.make(secret))),
           }),
         ),
+      answerQuestions: (chatId: string, approvalId: string, answers: QuestionAnswers) =>
+        host((c) => c.AnswerQuestions({ chatId: chat(chatId), approvalId, answers })),
       stopProcess: (chatId: string, processId: string) =>
         host((c) => c.StopProcess({ chatId: chat(chatId), processId })),
       dismissProcess: (chatId: string, processId: string) =>

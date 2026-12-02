@@ -10,18 +10,20 @@ type ChatState = Pick<ChatSummary, "status" | "unread">;
 
 export const NEEDS_YOU = "Needs You";
 
-export const waitingFirst = (a: ChatStatus, b: ChatStatus) =>
-  Number(b === "waiting") - Number(a === "waiting");
+const needsAnswer = (status: ChatStatus) => status === "waiting" || status === "asking";
+
+export const waitingFirst = (a: ChatStatus, b: ChatStatus) => Number(needsAnswer(b)) - Number(needsAnswer(a));
 
 export const activeStatus = ({ status, unread }: ChatState): ActiveStatus | undefined => {
   if (status === "idle") return unread ? "unread" : undefined;
   return status;
 };
 
-export const needsAttention = ({ status, unread }: ChatState) => status === "waiting" || unread;
+export const needsAttention = ({ status, unread }: ChatState) => needsAnswer(status) || unread;
 
 const MOST_URGENT_FIRST: ReadonlyArray<ActiveStatus> = [
   "waiting",
+  "asking",
   "failed",
   "interrupted",
   "unread",

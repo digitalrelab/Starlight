@@ -1,5 +1,5 @@
 import { Schema, Struct } from "effect";
-import { AgentActionKind, Approval } from "./access.ts";
+import { AgentActionKind, AgentQuestion, Approval, QuestionAnswers } from "./access.ts";
 import { AgentProviderId, ModelId } from "./agent.ts";
 import { LineTotals } from "./diff.ts";
 import { SourceError, SourceUnavailable } from "./errors.ts";
@@ -40,10 +40,11 @@ export const copyIdOf = ({ projectId, workingProjectId }: Chat) =>
 export const SettledChatStatus = Schema.Literals(["idle", "interrupted", "failed"]);
 export type SettledChatStatus = typeof SettledChatStatus.Type;
 
-export const ChatStatus = Schema.Literals(["waiting", "replying", ...SettledChatStatus.literals]);
+export const ChatStatus = Schema.Literals(["waiting", "asking", "replying", ...SettledChatStatus.literals]);
 export type ChatStatus = typeof ChatStatus.Type;
 
-export const isMidReply = (status: ChatStatus) => status === "replying" || status === "waiting";
+export const isMidReply = (status: ChatStatus) =>
+  status === "replying" || status === "waiting" || status === "asking";
 
 export const ChatSummary = Schema.Struct({
   ...Chat.fields,
@@ -166,6 +167,10 @@ export type SubagentOutcome = typeof SubagentOutcome.Type;
 
 const tookMs = Schema.optionalKey(Schema.Number);
 
+const QuestionsOutcome = Schema.Literals(["answered", "skipped", "stopped"]);
+
+const asked = { id: Schema.String, questions: Schema.Array(AgentQuestion) };
+
 export const MessagePart = Schema.Union([
   Schema.TaggedStruct("Text", { text: Schema.String }),
   Schema.TaggedStruct("Thinking", { text: Schema.String, tookMs }),
@@ -185,6 +190,11 @@ export const MessagePart = Schema.Union([
     endedAt: Schema.optionalKey(Schema.Number),
     report: Schema.optionalKey(Schema.String),
   }),
+  Schema.TaggedStruct("Questions", {
+    ...asked,
+    status: Schema.Literals(["waiting", ...QuestionsOutcome.literals, "interrupted"]),
+    answers: Schema.optionalKey(QuestionAnswers),
+  }),
   Schema.TaggedStruct("Image", { id: Schema.String, state: ImageState }),
   PagePart,
   ProcessEnded,
@@ -198,6 +208,7 @@ export const MessagePart = Schema.Union([
 export type MessagePart = typeof MessagePart.Type;
 export type SubagentPart = Extract<MessagePart, { readonly _tag: "Subagent" }>;
 export type ToolPart = Extract<MessagePart, { readonly _tag: "Tool" }>;
+export type QuestionsPart = Extract<MessagePart, { readonly _tag: "Questions" }>;
 
 export type UpdatePart = ProcessEnded | PullRequestMerged;
 
@@ -221,6 +232,9 @@ export const isSubagentRunning = (part: MessagePart): part is SubagentPart =>
 
 export const isToolUnfinished = (part: MessagePart): part is ToolPart & { readonly status: "running" } =>
   part._tag === "Tool" && part.status === "running";
+
+export const isAskingQuestions = (part: MessagePart): part is QuestionsPart =>
+  part._tag === "Questions" && part.status === "waiting";
 
 export const endTool = (tool: ToolPart, status: "stopped" | "interrupted"): ToolPart => ({
   ...Struct.omit(tool, ["runningSince", "tookMs"]),
@@ -303,6 +317,12 @@ export const DraftChange = Schema.Union([
     status: SubagentOutcome,
     endedAt: Schema.Number,
     report: Schema.optionalKey(Schema.String),
+  }),
+  Schema.TaggedStruct("QuestionsAsked", asked),
+  Schema.TaggedStruct("QuestionsEnded", {
+    id: Schema.String,
+    status: QuestionsOutcome,
+    answers: Schema.optionalKey(QuestionAnswers),
   }),
   Schema.TaggedStruct("ImageStarted", { id: Schema.String }),
   Schema.TaggedStruct("ImageFinished", { id: Schema.String, state: ImageState }),
@@ -395,6 +415,12 @@ const changeParts = (
           return { ...part, ...change, _tag: "Subagent" };
         return isToolUnfinished(part) && part.startedBy === change.id ? endTool(part, "stopped") : part;
       });
+    case "QuestionsAsked":
+      return [...parts, { ...change, _tag: "Questions", status: "waiting" }];
+    case "QuestionsEnded":
+      return parts.map((part) =>
+        part._tag === "Questions" && part.id === change.id ? { ...part, ...change, _tag: "Questions" } : part,
+      );
     case "ImageStarted":
       return [...parts, { _tag: "Image", id: change.id, state: { _tag: "Generating" } }];
     case "ImageFinished":
@@ -429,6 +455,7 @@ const thinkingSinceAfter = (change: DraftChange, since: number | null) => {
     case "TextStarted":
     case "TextAppended":
     case "Compaction":
+    case "QuestionsAsked":
       return null;
     case "ToolStarted":
       return change.startedBy === undefined ? null : since;

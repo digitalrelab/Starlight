@@ -19,6 +19,9 @@ const MESSAGES =
 const REPOSITORIES =
   "The project can have several Git repositories. Work out which ones the user means. If it's unclear, ask before you change anything.";
 
+const QUESTIONS =
+  'When a choice would change the work and you can\'t make it well yourself, ask the user with your question tool instead of guessing. Ask only what matters, and put the option you recommend first, with "(Recommended)" at the end of its label. Never ask for a password, token, key or other secret.';
+
 const READ_ONLY = "You can't change files, run commands or change anything in Git.";
 
 const EDITING =
@@ -50,6 +53,7 @@ export const agentInstructionsFor = (workspace: Option.Option<AgentWorkspace>) =
     PAGES,
     MESSAGES,
     REPOSITORIES,
+    QUESTIONS,
     ...(Option.isSome(workspace) ? [EDITING, GIT_COMMANDS, SECRETS, PROCESSES] : [READ_ONLY]),
     ...(Option.exists(workspace, ({ separate }) => separate) ? [SEPARATE_WORKTREE] : []),
   ].join("\n\n");

@@ -13,7 +13,9 @@ import { type AgentChat, text, unnamedStep } from "./tool.ts";
 
 export class AgentTools extends Context.Service<
   AgentTools,
-  { readonly forChat: (chat: AgentChat) => Effect.Effect<AgentToolkit, never, Scope.Scope> }
+  {
+    readonly forChat: (chat: AgentChat) => Effect.Effect<Omit<AgentToolkit, "ask">, never, Scope.Scope>;
+  }
 >()("@starlight/core/AgentTools") {
   static readonly layer = Layer.effect(AgentTools)(
     Effect.gen(function* () {

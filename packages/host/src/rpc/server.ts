@@ -150,6 +150,8 @@ const HandlersLive = HostRpcs.toLayer(
       WatchChatNamingFailure: () => chatTitles.failureChanges,
       AnswerApproval: ({ chatId, approvalId, answer }) => chats.answerApproval(chatId, approvalId, answer),
       ProvideSecrets: ({ chatId, approvalId, secrets }) => chats.provideSecrets(chatId, approvalId, secrets),
+      AnswerQuestions: ({ chatId, approvalId, answers }) =>
+        chats.answerQuestions(chatId, approvalId, answers),
       StopProcess: ({ chatId, processId }) => chats.stopProcess(chatId, processId),
       DismissProcess: ({ chatId, processId }) => chats.dismissProcess(chatId, processId),
       GetProcessOutput: ({ chatId, processId }) => chats.processOutput(chatId, processId),

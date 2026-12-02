@@ -61,6 +61,7 @@ const handshake = async (server: AppServer, workingDirectory: string): Promise<C
       web_search: "cached",
       project_doc_max_bytes: 0,
       developer_instructions: "",
+      "features.default_mode_request_user_input": true,
       ...off([
         "agents.enabled",
         "skills.include_instructions",

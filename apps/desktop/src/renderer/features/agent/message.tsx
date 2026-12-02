@@ -1,5 +1,6 @@
 import {
   type ChatMessage,
+  isAskingQuestions,
   isCompacting,
   isCreatingPage,
   isStartingFresh,
@@ -21,6 +22,7 @@ import { MESSAGE_TEXT, textOf } from "./message-text.ts";
 import type { RenderPage } from "./pages/page-card.tsx";
 import type { ProcessEndedPart } from "./processes/process-ended.tsx";
 import { PullRequestMergedLine } from "./pull-request-merged.tsx";
+import { QuestionsLine } from "./questions/questions-line.tsx";
 import { StepTimeline } from "./step-timeline.tsx";
 import { isSetup, type Step } from "./step.ts";
 import { Steps } from "./steps.tsx";
@@ -72,6 +74,7 @@ const Pause = ({ last, anyRunning }: PauseProps) => {
     (last._tag === "Image" && last.state._tag !== "Generating") ||
     last._tag === "Page" ||
     last._tag === "Subagent" ||
+    last._tag === "Questions" ||
     ((last._tag === "Text" || isSetup(last)) && quiet);
   return paused && !anyRunning ? <ThinkingActivity /> : null;
 };
@@ -119,6 +122,8 @@ const ReplyPart = ({
       return renderProcessEnded?.(part);
     case "PullRequestMerged":
       return <PullRequestMergedLine part={part} />;
+    case "Questions":
+      return <QuestionsLine part={part} />;
     case "Compaction":
       return <Compaction id={id} part={part} />;
     case "FreshContext":
@@ -151,6 +156,7 @@ const Reply = ({ id, parts, pending, ...renderers }: ReplyProps) => {
   const anyRunning = shown.some(
     (part) =>
       isToolUnfinished(part) ||
+      isAskingQuestions(part) ||
       isSubagentRunning(part) ||
       isCreatingPage(part) ||
       isCompacting(part) ||

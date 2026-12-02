@@ -12,6 +12,7 @@ const LABEL = "Switch Project";
 
 const ATTENTION_LABELS: Record<AttentionStatus, string> = {
   waiting: `${LABEL} (another needs your OK)`,
+  asking: `${LABEL} (another has a question)`,
   failed: `${LABEL} (another has a failed reply)`,
   interrupted: `${LABEL} (another has an interrupted reply)`,
   unread: `${LABEL} (another has an unread reply)`,
