@@ -1,4 +1,4 @@
-const TARGET = "[data-tooltip]";
+export const TOOLTIP_ATTRIBUTE = "data-tooltip";
 const PAUSE_MS = 1000;
 const WARM_MS = 500;
 const JITTER_PX = 2;
@@ -36,7 +36,7 @@ export const trackPauses = <Content>(
 
   const watch = () => {
     startTop = layoutTop(hovered);
-    changes.observe(list, { subtree: true, childList: true, attributeFilter: ["data-tooltip", "style"] });
+    changes.observe(list, { subtree: true, childList: true, attributeFilter: [TOOLTIP_ATTRIBUTE, "style"] });
   };
 
   const hide = () => {
@@ -100,7 +100,8 @@ export const trackPauses = <Content>(
   list.addEventListener("pointerleave", leave, { signal });
   list.addEventListener(
     "pointerover",
-    (event) => hover(event.target instanceof Element ? event.target.closest(TARGET) : null, event),
+    (event) =>
+      hover(event.target instanceof Element ? event.target.closest(`[${TOOLTIP_ATTRIBUTE}]`) : null, event),
     { signal },
   );
   list.addEventListener("pointerdown", dismiss, { signal });

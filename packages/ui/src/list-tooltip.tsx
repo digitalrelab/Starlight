@@ -14,7 +14,7 @@ import {
 } from "react";
 import { hasCutOffText } from "./cut-off-text.ts";
 import { TooltipPopup } from "./tooltip.tsx";
-import { type PausedItem, trackPauses } from "./track-pauses.ts";
+import { type PausedItem, TOOLTIP_ATTRIBUTE, trackPauses } from "./track-pauses.ts";
 
 const CARD_ATTRIBUTE = "data-tooltip-card";
 
@@ -34,13 +34,13 @@ export const useListTooltipCard = (content: ReactNode) => {
     cards.set(id, card);
     return () => void cards.delete(id);
   }, [cards, id, card]);
-  return cards ? { "data-tooltip": "", [CARD_ATTRIBUTE]: id } : {};
+  return cards ? { [TOOLTIP_ATTRIBUTE]: "", [CARD_ATTRIBUTE]: id } : {};
 };
 
 const CardContent = ({ card }: { readonly card: Card }) => useStore(card);
 
 const labelOf = (element: Element, onlyWhenCutOff: boolean) => {
-  const label = element.getAttribute("data-tooltip");
+  const label = element.getAttribute(TOOLTIP_ATTRIBUTE);
   return label && (!onlyWhenCutOff || hasCutOffText(element)) ? label : null;
 };
 
