@@ -3,9 +3,10 @@ import { type ComponentProps, useLayoutEffect, useRef } from "react";
 
 interface Props extends ComponentProps<"div"> {
   readonly trigger: unknown;
+  readonly anchor?: "top" | "bottom";
 }
 
-export const SmoothHeight = ({ trigger, className, ...props }: Props) => {
+export const SmoothHeight = ({ trigger, anchor = "bottom", className, ...props }: Props) => {
   const box = useRef<HTMLDivElement>(null);
   const shown = useRef(trigger);
   const height = useRef<number | null>(null);
@@ -35,5 +36,11 @@ export const SmoothHeight = ({ trigger, className, ...props }: Props) => {
     return () => observer.disconnect();
   }, []);
 
-  return <div ref={box} className={cn("flex min-h-0 flex-col justify-end", className)} {...props} />;
+  return (
+    <div
+      ref={box}
+      className={cn("flex min-h-0 flex-col", anchor === "top" ? "justify-start" : "justify-end", className)}
+      {...props}
+    />
+  );
 };
