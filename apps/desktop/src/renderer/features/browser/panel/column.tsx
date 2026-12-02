@@ -211,7 +211,7 @@ interface RowProps {
 
 const Row = memo(({ index, start, entry, token, field, isOpen, selection, scope }: RowProps) => {
   const selected = useIsSelected(selection, selectionId(entry));
-  const ref = useTransfer(entry, scope, !field, ROW_GAP);
+  const ref = useTransfer(entry, scope, { movable: !field, gap: ROW_GAP });
   return (
     <div
       ref={ref}
