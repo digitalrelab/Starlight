@@ -82,7 +82,7 @@ export const ChatList = ({ viewport, items: latest, repositoryName, belowFavorit
   });
   const openId = useOpenChatOrDraftId();
   const { items, holdAsRead, onPointerOver } = useHeldOrder(useKeptInNeedsYou(latest, openId), selection);
-  const groups = groupChats(items, { alone: !belowFavorites });
+  const { groups, headed } = groupChats(items, { belowFavorites });
   const ids = groups.flatMap(({ members }) => members.map(({ id }) => id));
   useLayoutEffect(() => selection.setItems(ids), [selection, ids]);
 
@@ -154,7 +154,7 @@ export const ChatList = ({ viewport, items: latest, repositoryName, belowFavorit
     actions.deleteSelected();
   };
 
-  const rows = groups.flatMap(({ title, members, count, headed }, index) => [
+  const rows = groups.flatMap(({ title, members, count }, index) => [
     ...(headed
       ? [
           {
