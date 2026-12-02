@@ -1,6 +1,7 @@
 import { type EntryRef, promptTitle } from "@starlight/client";
 import { type ActiveSelection, createSelectionBar } from "@starlight/markdown/editor";
 import { type ReadableStore, useStore } from "@starlight/store";
+import { cn, floatingBarEntrance } from "@starlight/ui";
 import { useState } from "react";
 import { EditorPopup } from "#renderer/features/editor/editor-popup.tsx";
 import { SelectionActions, type Taken } from "./selection-actions.tsx";
@@ -23,7 +24,7 @@ const Bar = ({ store, projectId, file }: Props) => {
       popup={selection}
       role="group"
       aria-label="Selected text"
-      className="flex min-w-0 items-center gap-1 p-1.5 select-none motion-reduce:transition-none starting:scale-95 starting:opacity-0"
+      className={cn("flex min-w-0 items-center gap-1 p-1.5 select-none", floatingBarEntrance)}
       onMouseDown={(event) => event.preventDefault()}
     >
       <SelectionActions

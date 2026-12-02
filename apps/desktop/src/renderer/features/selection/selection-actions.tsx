@@ -3,8 +3,7 @@ import { CopyIcon, NavigationIcon, NotePlusIcon, QuoteIcon } from "@starlight/ic
 import { spacedQuote } from "@starlight/markdown/editor";
 import { addToast, IconButton, Separator, type Shortcut, toastFailure, useShortcuts } from "@starlight/ui";
 import { useMutation } from "@tanstack/react-query";
-import { use } from "react";
-import { AskAgentContext } from "#renderer/features/entry-actions/ask-agent.tsx";
+import { useAskAgent } from "#renderer/features/entry-actions/ask-agent.tsx";
 import { useToastUnsavedNote } from "#renderer/features/notes/use-toast-unsaved-note.ts";
 import { useToastSaved } from "#renderer/features/references/use-toast-saved.ts";
 import { useStarlight } from "#renderer/lib/context.ts";
@@ -35,8 +34,7 @@ interface Props {
 
 export const SelectionActions = ({ projectId, origin, shortcuts, take, onQuote }: Props) => {
   const { mutations } = useStarlight();
-  const askAgent = use(AskAgentContext);
-  if (!askAgent) throw new Error("Selection actions need an AskAgentContext.");
+  const askAgent = useAskAgent();
   const toastSaved = useToastSaved();
   const { mutate: save } = useMutation({
     ...mutations.saveNote(origin),
