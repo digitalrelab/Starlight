@@ -1,8 +1,9 @@
 import { entryName, type EntryRef, isValidEntryName, type Project } from "@starlight/client";
-import { CopyIcon, ExportIcon, FileIcon, Icon, LayersIcon } from "@starlight/icons";
+import { CopyIcon, ExportIcon, FileIcon, FolderIcon, Icon, type IconProps } from "@starlight/icons";
 import { useStore } from "@starlight/store";
 import {
   addToast,
+  Button,
   cn,
   DialogCancel,
   DialogField,
@@ -10,14 +11,12 @@ import {
   dialogRows,
   Input,
   Prompt,
-  SegmentedControl,
-  SegmentedControlItem,
+  Select,
 } from "@starlight/ui";
 import { useMutation, useQuery } from "@tanstack/react-query";
 import { type RefObject, useId, useRef, useState } from "react";
 import { useReadChatFile } from "#renderer/features/files/fetch-file.ts";
 import { FolderPicker } from "#renderer/features/files/folder-picker.tsx";
-import { KindIcon } from "#renderer/features/files/kind-icon.tsx";
 import { folderNameOf } from "#renderer/features/navigation/folder-names.ts";
 import { useNewFileDirectory } from "#renderer/features/projects/project-memory.ts";
 import { useToastSaved } from "#renderer/features/references/use-toast-saved.ts";
@@ -32,6 +31,10 @@ type ChatFileFormat = Exclude<ExportFormat, { readonly _tag: "Rendered" }>;
 
 const PNG = "image/png";
 
+const PLAIN_VALUE = "-ml-2.5 max-w-[calc(100%+0.625rem)] justify-self-start";
+
+const fieldIcon = (icon: IconProps["icon"]) => <Icon icon={icon} className="text-subtle" />;
+
 interface FormProps {
   readonly request: ExportRequest;
   readonly project: Project;
@@ -41,6 +44,7 @@ interface FormProps {
 const Form = ({ request, project, submitRef }: FormProps) => {
   const { mutations } = useStarlight();
   const nameId = useId();
+  const formatId = useId();
   const toastSaved = useToastSaved();
   const readChatFile = useReadChatFile();
   const [first] = request.formats;
@@ -114,36 +118,37 @@ const Form = ({ request, project, submitRef }: FormProps) => {
         }}
       >
         <div className="flex flex-col px-dialog pt-3 pb-2.5">
-          <DialogField icon={<Icon icon={LayersIcon} />} label="Format">
-            <SegmentedControl
-              aria-label="Format"
-              className="w-full"
-              value={format.extension}
-              onValueChange={setExtension}
-            >
-              {request.formats.map(({ extension: value, label }) => (
-                <SegmentedControlItem key={value} value={value} label={label} />
-              ))}
-            </SegmentedControl>
+          <DialogField icon={fieldIcon(format.icon)} label="Format" inputId={formatId}>
+            <Select.Root value={format.extension} onValueChange={setExtension}>
+              <Select.Trigger id={formatId} render={<Button className={PLAIN_VALUE} />}>
+                {format.label}
+              </Select.Trigger>
+              <Select.Popup>
+                {request.formats.map(({ extension: value, label, icon }) => (
+                  <Select.Item key={value} value={value}>
+                    <Icon icon={icon} className="mr-2" />
+                    {label}
+                  </Select.Item>
+                ))}
+              </Select.Popup>
+            </Select.Root>
           </DialogField>
-          <DialogField icon={<Icon icon={FileIcon} />} label="Name" inputId={nameId}>
-            <Input
-              id={nameId}
-              look="filled"
-              value={name}
-              spellCheck={false}
-              onChange={(event) => setName(event.currentTarget.value)}
-              end={<span className="pr-1 text-subtle">.{format.extension}</span>}
-            />
+          <DialogField icon={fieldIcon(FileIcon)} label="Name" inputId={nameId}>
+            <div className="-mx-2">
+              <Input
+                id={nameId}
+                look="filled"
+                value={name}
+                spellCheck={false}
+                onChange={(event) => setName(event.currentTarget.value)}
+                end={<span className="pr-1 text-subtle">.{format.extension}</span>}
+              />
+            </div>
           </DialogField>
-          <DialogField icon={<KindIcon kind="folder" />} label="Folder">
-            <button
-              type="button"
-              className="flex h-control w-full min-w-0 items-center rounded-md bg-neutral px-2 text-left focus-ring highlighted:wash-neutral-subtle-hovered"
-              onClick={() => setPicking(true)}
-            >
+          <DialogField icon={fieldIcon(FolderIcon)} label="Folder">
+            <Button className={PLAIN_VALUE} onClick={() => setPicking(true)}>
               <span className="truncate">{nameOf(directory)}</span>
-            </button>
+            </Button>
           </DialogField>
         </div>
         <div className="mx-dialog mb-2 border-t border-default" />
