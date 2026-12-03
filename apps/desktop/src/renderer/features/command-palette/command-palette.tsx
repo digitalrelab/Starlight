@@ -1,4 +1,4 @@
-import { Icon, NavigationIcon } from "@starlight/icons";
+import { GearIcon, Icon, NavigationIcon } from "@starlight/icons";
 import { useStore } from "@starlight/store";
 import { Command, type CommandGroup, type CommandItem } from "@starlight/ui";
 import { useQuery } from "@tanstack/react-query";
@@ -9,6 +9,10 @@ import { useHeldChats } from "#renderer/features/agent/use-held-chats.ts";
 import { newChatLink } from "#renderer/features/navigation/chat-links.ts";
 import { FOLDER } from "#renderer/features/browser/naming/blueprints.ts";
 import { byRecentCreation, type Creation, useCreations } from "#renderer/features/creation/use-creations.tsx";
+import {
+  PROJECT_SETTINGS_LABEL,
+  projectSettingsLink,
+} from "#renderer/features/navigation/project-settings-link.ts";
 import { SETTINGS_SECTIONS } from "#renderer/features/settings/settings-pages.ts";
 import { commandPalette } from "#renderer/features/navigation/command-palette.ts";
 import { closeOverlays } from "#renderer/features/navigation/launchers.ts";
@@ -23,7 +27,6 @@ import { creationAction, creationItem } from "./creation-item.tsx";
 import { useEntryGroups } from "./entry-groups.tsx";
 import { useFavoriteItems } from "./favorite-items.tsx";
 import { useProjectItems } from "./project-items.tsx";
-import { ProjectPalette } from "./project-palette.tsx";
 
 const OTHER_PROJECT_ROWS = 5;
 
@@ -54,7 +57,12 @@ const CreatePalette = ({ creations }: { readonly creations: ReadonlyArray<Creati
   );
 };
 
-const SearchPalette = ({ creations }: { readonly creations: ReadonlyArray<Creation> }) => {
+interface SearchPaletteProps {
+  readonly creations: ReadonlyArray<Creation>;
+  readonly projectsFirst: boolean;
+}
+
+const SearchPalette = ({ creations, projectsFirst }: SearchPaletteProps) => {
   const { queries } = useStarlight();
   const navigate = useNavigate();
   const project = useCurrentProject();
@@ -66,7 +74,9 @@ const SearchPalette = ({ creations }: { readonly creations: ReadonlyArray<Creati
   const chats = useChatItems(projects, heldChats);
   const favorites = useFavoriteItems(project ?? undefined, chats.items);
   const { alerting, others } = useProjectItems({ projects, chats: heldChats, query: text });
-  const otherProjects = text === "" ? others.slice(0, OTHER_PROJECT_ROWS) : others;
+  const isBlank = text === "";
+  const browsesProjects = projectsFirst && isBlank;
+  const otherProjects = isBlank && !projectsFirst ? others.slice(0, OTHER_PROJECT_ROWS) : others;
   const entries = useEntryGroups(text, project?.id ?? null);
 
   const pages: ReadonlyArray<CommandItem> = [
@@ -77,6 +87,17 @@ const SearchPalette = ({ creations }: { readonly creations: ReadonlyArray<Creati
             label: "Agent",
             leading: <Icon icon={NavigationIcon} />,
             run: () => navigate(newChatLink(agentProject.id)),
+          },
+        ]
+      : []),
+    ...(project
+      ? [
+          {
+            key: "project-settings",
+            label: PROJECT_SETTINGS_LABEL,
+            detail: project.name,
+            leading: <Icon icon={GearIcon} />,
+            run: () => navigate(projectSettingsLink(project.id)),
           },
         ]
       : []),
@@ -93,14 +114,17 @@ const SearchPalette = ({ creations }: { readonly creations: ReadonlyArray<Creati
 
   const actions = [...favorites.actions, ...creations.map(creationAction)];
 
-  const overview = text === "" ? chats.overview : [];
+  const overview = isBlank ? chats.overview : [];
   const overviewItems = overview.flatMap(({ items }) => items);
 
+  const projectGroup = { label: "Projects", items: [...alerting, ...otherProjects] };
+
   const groups: ReadonlyArray<CommandGroup> = [
+    ...(browsesProjects ? [projectGroup] : []),
     ...overview,
     { label: "Favorites", items: Command.rank(without(favorites.items, overviewItems), text) },
-    { label: "Projects", items: [...alerting, ...otherProjects] },
-    { label: "Chats", items: text === "" ? [] : Command.rank(without(chats.items, favorites.items), text) },
+    ...(browsesProjects ? [] : [projectGroup]),
+    { label: "Chats", items: isBlank ? [] : Command.rank(without(chats.items, favorites.items), text) },
     { label: "Pages", items: Command.rank(pages, text) },
     { label: "Actions", items: Command.rank(actions, text) },
     ...entries,
@@ -116,16 +140,15 @@ const SearchPalette = ({ creations }: { readonly creations: ReadonlyArray<Creati
   );
 };
 
-const PALETTES = {
-  search: { label: "Command palette", Palette: SearchPalette },
-  create: { label: "New", Palette: CreatePalette },
-  projects: { label: "Switch project", Palette: ProjectPalette },
+const LABELS = {
+  search: "Command palette",
+  projects: "Switch project",
+  create: "New",
 };
 
 export const CommandPalette = () => {
   const shown = useStore(commandPalette.isOpen);
   const mode = useStore(commandPalette.mode);
-  const { label, Palette } = PALETTES[mode];
   const creations = useCreations(shown);
   const createFolder = useEffectEvent(() => {
     const folder = creations.find(({ key }) => key === FOLDER.key);
@@ -135,8 +158,12 @@ export const CommandPalette = () => {
   });
   useEffect(() => onMainMessage(Channel.newFolder, () => createFolder()), []);
   return (
-    <Command.Dialog label={label} view={mode} open={shown} onOpenChange={commandPalette.isOpen.set}>
-      <Palette creations={creations} />
+    <Command.Dialog label={LABELS[mode]} view={mode} open={shown} onOpenChange={commandPalette.isOpen.set}>
+      {mode === "create" ? (
+        <CreatePalette creations={creations} />
+      ) : (
+        <SearchPalette creations={creations} projectsFirst={mode === "projects"} />
+      )}
     </Command.Dialog>
   );
 };

@@ -25,8 +25,6 @@ export interface Creation {
   readonly create: (name: string) => void;
 }
 
-export const PROJECT_CREATION = "project";
-
 const recentCreations = defineRecents("recent-creations");
 
 export const byRecentCreation = (creations: ReadonlyArray<Creation>) =>
@@ -91,7 +89,7 @@ export const useCreations = (shown: boolean): ReadonlyArray<Creation> => {
   const creations: ReadonlyArray<Creation> = [
     ...entryCreations,
     ...chatCreations,
-    { key: PROJECT_CREATION, label: "Project…", icon: FolderPlusIcon, create: createProject.run },
+    { key: "project", label: "Project…", icon: FolderPlusIcon, create: createProject.run },
   ];
   return creations.map(tracked);
 };

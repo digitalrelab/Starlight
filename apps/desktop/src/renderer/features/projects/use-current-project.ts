@@ -17,8 +17,6 @@ export const useCurrentProject = () => useProject(useParams({ strict: false }).p
 export const usePageProjectId = () =>
   useParams({ from: "/_app/p/$projectId", shouldThrow: false })?.projectId;
 
-export const usePageProject = () => useProject(usePageProjectId());
-
 export const useCurrentOrLatestProject = (): Project | null => {
   const current = useCurrentProject();
   const latest = useLatestProject(useProjects());
