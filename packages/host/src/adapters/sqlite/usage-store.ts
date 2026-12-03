@@ -65,7 +65,6 @@ export const SqliteUsageStoreLive = Layer.effect(UsageStore)(
         FROM usage_samples
         WHERE resets_at <= ${now} AND duration_ms >= ${minDurationMs}
         GROUP BY provider, label, resets_at, duration_ms
-        HAVING MAX(used_percent) > 0
         ORDER BY resets_at
       `,
     });
