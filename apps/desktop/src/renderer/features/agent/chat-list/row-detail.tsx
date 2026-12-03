@@ -11,7 +11,7 @@ interface Props {
 
 export const RowDetail = ({ icon, iconLabel, color, label, notice }: Props) => (
   <>
-    {icon && !notice ? (
+    {icon ? (
       <Icon icon={icon} size={12} className={color} role={iconLabel && "img"} aria-label={iconLabel} />
     ) : null}
     <span className="min-w-0 flex-1 truncate text-left">
