@@ -1,5 +1,38 @@
 # Changelog
 
+## [0.33.0](https://github.com/digitalrelab/Starlight/compare/v0.32.0...v0.33.0) (2026-12-03)
+
+
+### Features
+
+* **agent:** discard a chat's draft from its menu ([#606](https://github.com/digitalrelab/Starlight/issues/606)) ([8e7facb](https://github.com/digitalrelab/Starlight/commit/8e7facb5d9b64bc3ca9b6a974aeaee9d827c27aa))
+* **agent:** discard drafts instead of deleting chats from the Drafts group ([#595](https://github.com/digitalrelab/Starlight/issues/595)) ([9e534b5](https://github.com/digitalrelab/Starlight/commit/9e534b52e5973e1d70ae660933dfa93dd8e20822))
+* **agent:** discard the drafts of selected chats ([#609](https://github.com/digitalrelab/Starlight/issues/609)) ([552d39c](https://github.com/digitalrelab/Starlight/commit/552d39c3b32dd404f1a9a6de3e34c0e81ca8df46))
+* **agent:** group ongoing chats with a draft under Drafts ([#591](https://github.com/digitalrelab/Starlight/issues/591)) ([6edcb9d](https://github.com/digitalrelab/Starlight/commit/6edcb9dc0da64d0bb2f7427f651855bdd86db4fe))
+* **agent:** let agents give each secret a detail like its environment ([#592](https://github.com/digitalrelab/Starlight/issues/592)) ([b0f1c7c](https://github.com/digitalrelab/Starlight/commit/b0f1c7cc6553edbba4f9355649bd7aa02b3c06fc))
+* **agent:** let agents say where to find each secret in its empty field ([#597](https://github.com/digitalrelab/Starlight/issues/597)) ([77be4c3](https://github.com/digitalrelab/Starlight/commit/77be4c3724a08cc0f6ec929038e9ce2ec801716c))
+* **agent:** make the question card easier to scan ([#611](https://github.com/digitalrelab/Starlight/issues/611)) ([5fa7313](https://github.com/digitalrelab/Starlight/commit/5fa7313b05c79d503db50adea0c40280a4c795d4))
+* **agent:** order drafts by when they were last edited ([#603](https://github.com/digitalrelab/Starlight/issues/603)) ([6b163cf](https://github.com/digitalrelab/Starlight/commit/6b163cfcae6c02234344ac57517dad1e3fe38abb))
+* **app:** name cmd+k and cmd+o as go to anything and go to project ([#589](https://github.com/digitalrelab/Starlight/issues/589)) ([aae4b12](https://github.com/digitalrelab/Starlight/commit/aae4b128c5f77132aabbe55737052a613c156bee))
+* **browser:** show real snapshots of HTML files as their thumbnails ([#590](https://github.com/digitalrelab/Starlight/issues/590)) ([2c562f6](https://github.com/digitalrelab/Starlight/commit/2c562f6021387a6c7a64d807c86ac6fc2a4110b0))
+* **entry-actions:** copy names from the Copy submenu ([#612](https://github.com/digitalrelab/Starlight/issues/612)) ([5b05c48](https://github.com/digitalrelab/Starlight/commit/5b05c48b43ae74711d245c0b1735d1653a1545b8))
+* **entry-actions:** group path copies under a Copy submenu ([#594](https://github.com/digitalrelab/Starlight/issues/594)) ([908d188](https://github.com/digitalrelab/Starlight/commit/908d188e48cd621e24c14ffcf9833b960045da35))
+* **export:** calm the export dialog with plain format and folder values ([#605](https://github.com/digitalrelab/Starlight/issues/605)) ([b034878](https://github.com/digitalrelab/Starlight/commit/b03487867be39d3f34028e93fcd628f12785e1a5))
+* **export:** embed a Markdown file's images in its exports ([#608](https://github.com/digitalrelab/Starlight/issues/608)) ([2989432](https://github.com/digitalrelab/Starlight/commit/2989432e9e7c97a4b0c77a5c57640b69f80f8566))
+* **export:** export Markdown files as paged PDFs, images or standalone HTML ([#607](https://github.com/digitalrelab/Starlight/issues/607)) ([ed726a9](https://github.com/digitalrelab/Starlight/commit/ed726a9fc5a766d77edb9a245e3a2ba9389a625a))
+* **export:** export SVG files as images or PDFs at their own size ([#587](https://github.com/digitalrelab/Starlight/issues/587)) ([ab2d92d](https://github.com/digitalrelab/Starlight/commit/ab2d92df588402278d62a31c8ece4ad1b460f0eb))
+* **export:** show HEIC and TIFF images in Markdown exports ([#610](https://github.com/digitalrelab/Starlight/issues/610)) ([d71cf69](https://github.com/digitalrelab/Starlight/commit/d71cf6987ba2832470921c3733d7e3e7f48c7cab))
+
+
+### Bug Fixes
+
+* **agent:** state secret request rules without examples ([#600](https://github.com/digitalrelab/Starlight/issues/600)) ([69877b1](https://github.com/digitalrelab/Starlight/commit/69877b1427ab498a58da7f63061d4937ba811953))
+* **agent:** state tool and chat instructions without examples ([#604](https://github.com/digitalrelab/Starlight/issues/604)) ([a587412](https://github.com/digitalrelab/Starlight/commit/a5874129ef87447a2025987a4fb6a2f906ab5610))
+* **panel:** open context menus in unfocused columns by focusing them first ([#599](https://github.com/digitalrelab/Starlight/issues/599)) ([dfbfa99](https://github.com/digitalrelab/Starlight/commit/dfbfa995b0e6b652d4cbaf196aa1d4095036a230))
+* **usage:** move windows that reset early into past windows ([#598](https://github.com/digitalrelab/Starlight/issues/598)) ([c927987](https://github.com/digitalrelab/Starlight/commit/c9279872b8d2fe78332c464475adcac33c0d1881))
+* **usage:** show one current window per limit and skip unstarted windows ([#593](https://github.com/digitalrelab/Starlight/issues/593)) ([5812bc3](https://github.com/digitalrelab/Starlight/commit/5812bc3068b2acf3e332c6f1aec7b7ce3bc4d1f8))
+* **usage:** stop recording usage windows that haven't started ([#596](https://github.com/digitalrelab/Starlight/issues/596)) ([ef865e1](https://github.com/digitalrelab/Starlight/commit/ef865e15fc22288143e5ad284a44c0d8a12cab6c))
+
 ## [0.32.0](https://github.com/digitalrelab/Starlight/compare/v0.31.0...v0.32.0) (2026-12-03)
 
 
