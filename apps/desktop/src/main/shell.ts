@@ -8,14 +8,14 @@ import { RpcServer } from "effect/rpc";
 import { measureAppData } from "./app-data.ts";
 import type { DepartureControl } from "./departure.ts";
 import type { PageExporter } from "./page-export.ts";
-import type { RenditionCache } from "./rendition-cache.ts";
+import type { Renditions } from "./renditions.ts";
 import type { Updater } from "./updater.ts";
 
 const ShellServerLive = (
   window: BrowserWindow,
   updater: Updater,
   departure: DepartureControl,
-  renditions: RenditionCache,
+  renditions: Renditions,
   pages: PageExporter,
 ) =>
   RpcServer.layer(ShellRpcs).pipe(
@@ -56,6 +56,6 @@ export const serveShell = (
   window: BrowserWindow,
   updater: Updater,
   departure: DepartureControl,
-  renditions: RenditionCache,
+  renditions: Renditions,
   pages: PageExporter,
 ) => Effect.runFork(serve(port, ShellServerLive(window, updater, departure, renditions, pages)));
