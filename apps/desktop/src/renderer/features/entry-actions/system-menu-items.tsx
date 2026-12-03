@@ -31,6 +31,7 @@ export const SystemMenuItems = ({ target, readTargets }: Props) => {
     const paths = (readTargets?.() ?? [target]).flatMap((each) => pathOf(each) ?? []);
     void copyText(paths.join("\n"), `Couldn’t copy the ${noun}`);
   };
+  const copyPath = () => copyEach("path", ({ ref }) => ref.id);
   return (
     <>
       {target.kind === "file" ? (
@@ -39,13 +40,22 @@ export const SystemMenuItems = ({ target, readTargets }: Props) => {
         </Menu.Item>
       ) : null}
       <ShowInFileManagerItem onClick={() => show(target.ref)} />
-      <Menu.Item icon={CopyIcon} onClick={() => copyEach("path", ({ ref }) => ref.id)}>
-        Copy Path
-      </Menu.Item>
-      {insideProject(target) === null ? null : (
-        <Menu.Item icon={CopyIcon} onClick={() => copyEach("relative path", insideProject)}>
-          Copy Relative Path
+      {insideProject(target) === null ? (
+        <Menu.Item icon={CopyIcon} onClick={copyPath}>
+          Copy Path
         </Menu.Item>
+      ) : (
+        <Menu.Submenu>
+          <Menu.SubmenuTrigger icon={CopyIcon}>Copy</Menu.SubmenuTrigger>
+          <Menu.Popup>
+            <Menu.Item icon={undefined} onClick={copyPath}>
+              Path
+            </Menu.Item>
+            <Menu.Item icon={undefined} onClick={() => copyEach("relative path", insideProject)}>
+              Relative Path
+            </Menu.Item>
+          </Menu.Popup>
+        </Menu.Submenu>
       )}
     </>
   );
