@@ -27,6 +27,7 @@ import { creationAction, creationItem } from "./creation-item.tsx";
 import { useEntryGroups } from "./entry-groups.tsx";
 import { useFavoriteItems } from "./favorite-items.tsx";
 import { useProjectItems } from "./project-items.tsx";
+import { useCollapsed } from "./use-collapsed.tsx";
 
 const OTHER_PROJECT_ROWS = 5;
 
@@ -76,7 +77,8 @@ const SearchPalette = ({ creations, projectsFirst }: SearchPaletteProps) => {
   const { alerting, others } = useProjectItems({ projects, chats: heldChats, query: text });
   const isBlank = text === "";
   const browsesProjects = projectsFirst && isBlank;
-  const otherProjects = isBlank && !projectsFirst ? others.slice(0, OTHER_PROJECT_ROWS) : others;
+  const collapsedProjects = useCollapsed("projects", others, OTHER_PROJECT_ROWS);
+  const otherProjects = isBlank && !projectsFirst ? collapsedProjects : others;
   const entries = useEntryGroups(text, project?.id ?? null);
 
   const pages: ReadonlyArray<CommandItem> = [
