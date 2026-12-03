@@ -1,6 +1,6 @@
 import type { AgentQuestion } from "@starlight/client";
 import { CheckIcon, ChevronDownIcon, ChevronLeftIcon, Icon } from "@starlight/icons";
-import { Button, cn, IconButton, Kbd, ScrollArea } from "@starlight/ui";
+import { Badge, Button, cn, IconButton, Kbd, ScrollArea } from "@starlight/ui";
 import { useEffect, useRef } from "react";
 import { formatNumber } from "#renderer/lib/format.ts";
 import { optionLabelOf } from "./answers.ts";
@@ -26,16 +26,18 @@ const Option = ({ question: { options, multiSelect }, at, picked, asking }: Opti
         optionsRef.current[at] = element;
       }}
       aria-pressed={picked}
-      className="flex w-full items-start gap-2.5 rounded-md px-2 py-1.5 text-left focus-ring highlighted:bg-neutral-subtle-hovered focus-visible:bg-neutral-subtle-hovered aria-pressed:bg-neutral"
+      className="flex w-full items-start gap-2.5 rounded-md p-2 text-left focus-ring highlighted:bg-neutral-subtle-hovered focus-visible:bg-neutral-subtle-hovered aria-pressed:bg-neutral"
       onClick={() => choose(at)}
     >
       <Kbd shortcut={[String(at + 1)]} className="mt-0.5" />
       <span className="min-w-0 flex-1">
-        <span className="block">
+        <span className="block font-medium">
           {text}
-          {recommended ? <small className="ml-1.5 text-sm text-subtle">Recommended</small> : null}
+          {recommended ? <Badge className="ml-1.5 bg-brand-subtlest text-brand">Recommended</Badge> : null}
         </span>
-        {option.description ? <span className="block text-subtle">{option.description}</span> : null}
+        {option.description ? (
+          <span className="mt-0.5 block max-w-[65ch] text-subtle">{option.description}</span>
+        ) : null}
       </span>
       <span
         className={cn(
@@ -70,29 +72,31 @@ export const QuestionCard = ({ asking }: { readonly asking: Asking }) => {
       inert={sending}
       className="flex min-h-0 flex-col gap-1.5 px-2.5 pt-3 pb-1.5"
     >
-      <header className="flex shrink-0 items-center gap-1 pl-2">
+      <header className="flex shrink-0 items-start gap-1 pl-2">
         <h2 ref={headingRef} tabIndex={-1} className="min-w-0 flex-1 chat-text outline-none">
           {question.question}
         </h2>
-        {questions.length > 1 ? (
-          <>
-            {index > 0 ? (
-              <IconButton icon={ChevronLeftIcon} label="Previous question" onClick={back} />
-            ) : null}
-            <span className="text-subtle tabular-nums">
-              {formatNumber(index + 1)} of {formatNumber(questions.length)}
-            </span>
-          </>
-        ) : null}
-        <IconButton
-          icon={ChevronDownIcon}
-          label="Answer later"
-          shortcut={["Escape"]}
-          onClick={() => setOpen(false)}
-        />
+        <div className="flex h-chat-line shrink-0 items-center gap-1">
+          {questions.length > 1 ? (
+            <>
+              {index > 0 ? (
+                <IconButton icon={ChevronLeftIcon} label="Previous question" onClick={back} />
+              ) : null}
+              <span className="text-subtle tabular-nums">
+                {formatNumber(index + 1)} of {formatNumber(questions.length)}
+              </span>
+            </>
+          ) : null}
+          <IconButton
+            icon={ChevronDownIcon}
+            label="Answer later"
+            shortcut={["Escape"]}
+            onClick={() => setOpen(false)}
+          />
+        </div>
       </header>
       {question.multiSelect ? <p className="px-2 text-subtle">Choose any that apply</p> : null}
-      <ScrollArea className="-mx-1" contentClassName="flex flex-col gap-0.5 p-1">
+      <ScrollArea className="-mx-1" contentClassName="flex flex-col gap-1 p-1">
         {question.options.map((option, at) => (
           <Option key={at} question={question} at={at} picked={answer.picked.includes(at)} asking={asking} />
         ))}
