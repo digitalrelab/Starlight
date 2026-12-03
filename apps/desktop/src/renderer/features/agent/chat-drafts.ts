@@ -1,6 +1,6 @@
 import { promptTitle } from "@starlight/client";
 import { createStore, type Store, useStore } from "@starlight/store";
-import { useEffect, useEffectEvent, useRef } from "react";
+import { useEffect, useEffectEvent, useRef, useSyncExternalStore } from "react";
 import { type StartPick, toStartPick } from "#renderer/features/worktrees/start-pick.ts";
 import { defineFamily } from "#renderer/lib/define-family.ts";
 import { anyString, defineStored, defineStoredFamily, json } from "#renderer/lib/storage.ts";
@@ -127,6 +127,26 @@ export const useHasDraft = (chatId: string) => {
   const hasText = useStore(text, (value) => !isBlank(value));
   const hasImages = useStore(images, (ids) => ids.length > 0);
   return hasText || hasImages;
+};
+
+const subscribeToDrafts = (key: string) => (listener: () => void) => {
+  const ids: ReadonlyArray<string> = JSON.parse(key);
+  const unsubscribes = ids.flatMap((id) => {
+    const { text, images } = chatDraft(id);
+    return [text.subscribe(listener), images.subscribe(listener)];
+  });
+  return () => {
+    for (const unsubscribe of unsubscribes) unsubscribe();
+  };
+};
+
+export const useDraftedIds = (ids: ReadonlyArray<string>): ReadonlySet<string> => {
+  const key = JSON.stringify(ids);
+  const subscribe = subscribeToDrafts(key);
+  const drafted: string = useSyncExternalStore(subscribe, () =>
+    JSON.stringify(ids.filter((id) => !isDraftBlank(chatDraft(id)))),
+  );
+  return new Set<string>(JSON.parse(drafted));
 };
 
 export const useDraftTitle = (chatId: string) => {

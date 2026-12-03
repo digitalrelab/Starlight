@@ -19,6 +19,7 @@ import { groupChats } from "./chat-groups.ts";
 import type { ChatListItem } from "./chat-items.ts";
 import { DraftChatItem } from "./draft-chat-item.tsx";
 import { type RowActions, type RowSelectionOptions, useRowSelection } from "./row-selection.tsx";
+import { useDraftedChats } from "./use-drafted-chats.ts";
 import { useHeldOrder } from "./use-held-order.ts";
 import { useKeptInNeedsYou } from "./use-kept-in-needs-you.ts";
 import { VisibleRows } from "./visible-rows.tsx";
@@ -75,7 +76,10 @@ export const ChatList = ({ viewport, items: latest, detailed, belowFavorites }: 
     meta: { failure: "Couldn’t mark as read" },
   });
   const openId = useOpenChatOrDraftId();
-  const { items, holdAsRead, onPointerOver } = useHeldOrder(useKeptInNeedsYou(latest, openId), selection);
+  const { items, holdAsRead, onPointerOver } = useHeldOrder(
+    useKeptInNeedsYou(useDraftedChats(latest, openId), openId),
+    selection,
+  );
   const { groups, headed } = groupChats(items, { belowFavorites });
   const ids = groups.flatMap(({ members }) => members.map(({ id }) => id));
   useLayoutEffect(() => selection.setItems(ids), [selection, ids]);

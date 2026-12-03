@@ -6,6 +6,7 @@ interface ItemBase {
   readonly status: ChatStatus;
   readonly unread: boolean;
   readonly at: number;
+  readonly drafted: boolean;
 }
 
 export type ChatListItem = ItemBase &
@@ -24,6 +25,7 @@ export const toChatItems = (
     status: chat.status,
     unread: chat.unread,
     at: chat.updatedAt,
+    drafted: false,
     chat,
   })),
   ...drafts.map((draft) => ({
@@ -32,6 +34,7 @@ export const toChatItems = (
     status: "idle" as const,
     unread: false,
     at: draft.createdAt,
+    drafted: true,
     draft,
   })),
 ];

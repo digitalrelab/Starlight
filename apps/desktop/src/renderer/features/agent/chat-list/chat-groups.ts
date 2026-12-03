@@ -6,9 +6,9 @@ const EVERYTHING_ELSE = "Everything Else";
 const TITLES = ["Drafts", NEEDS_YOU, "Working", EVERYTHING_ELSE] as const;
 
 const titleOf = (item: ChatListItem): (typeof TITLES)[number] => {
-  if (item.kind === "draft") return "Drafts";
   if (needsAttention(item)) return NEEDS_YOU;
-  return item.status === "replying" ? "Working" : EVERYTHING_ELSE;
+  if (item.status === "replying") return "Working";
+  return item.drafted ? "Drafts" : EVERYTHING_ELSE;
 };
 
 export const groupChats = (
