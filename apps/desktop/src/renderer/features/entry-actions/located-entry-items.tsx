@@ -8,19 +8,18 @@ interface ProjectEntryProps {
   readonly entry: Entry;
 }
 
-const ProjectEntryItems = ({ projectId, trail, entry }: ProjectEntryProps) => (
-  <SystemMenuItems
-    target={{ ref: entry.ref, kind: entry.kind, relativePath: usePathIn(projectId)?.(trail, entry) ?? null }}
-  />
-);
+const ProjectEntryItems = ({ projectId, trail, entry }: ProjectEntryProps) => {
+  const relativePath = usePathIn(projectId)?.(trail, entry) ?? null;
+  return <SystemMenuItems target={{ ...entry, relativePath }} />;
+};
 
-export const LocatedEntryItems = ({
-  located: { entry, location, trail },
-}: {
+interface Props {
   readonly located: LocatedEntry;
-}) =>
+}
+
+export const LocatedEntryItems = ({ located: { entry, location, trail } }: Props) =>
   location ? (
     <ProjectEntryItems projectId={location.project} trail={trail} entry={entry} />
   ) : (
-    <SystemMenuItems target={{ ref: entry.ref, kind: entry.kind, relativePath: null }} />
+    <SystemMenuItems target={{ ...entry, relativePath: null }} />
   );
