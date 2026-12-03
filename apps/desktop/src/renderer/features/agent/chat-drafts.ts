@@ -1,6 +1,6 @@
 import { promptTitle } from "@starlight/client";
 import { createStore, type Store, useStore } from "@starlight/store";
-import { useEffect, useEffectEvent, useRef, useSyncExternalStore } from "react";
+import { useEffect, useEffectEvent, useRef } from "react";
 import { type StartPick, toStartPick } from "#renderer/features/worktrees/start-pick.ts";
 import { defineFamily } from "#renderer/lib/define-family.ts";
 import { anyString, defineStored, defineStoredFamily, json } from "#renderer/lib/storage.ts";
@@ -59,13 +59,22 @@ const draftProjectId = (draftId: string, shownIn: string) =>
 export const isDraftElsewhere = (draftId: string, projectId: string) =>
   draftProjectId(draftId, projectId) !== projectId;
 
-export const chatDraft = defineFamily<ChatDraft>((id) => ({
-  id,
-  text: defineStored(`chat-draft.${id}`, anyString, ""),
-  error: createStore<DraftError | null>(null),
-  sending: createStore(false),
-  images: draftImageIds(id),
-}));
+const draftEdits = createStore(0);
+
+const countEdit = () => draftEdits.set(draftEdits.get() + 1);
+
+export const chatDraft = defineFamily<ChatDraft>((id) => {
+  const draft = {
+    id,
+    text: defineStored(`chat-draft.${id}`, anyString, ""),
+    error: createStore<DraftError | null>(null),
+    sending: createStore(false),
+    images: draftImageIds(id),
+  };
+  draft.text.subscribe(countEdit);
+  draft.images.subscribe(countEdit);
+  return draft;
+});
 
 const deletions = new Map<string, number>();
 
@@ -122,30 +131,12 @@ export const clearSentStartPick = (draft: ChatDraft) => {
   if (isDraftBlank(draft)) draftStartPick(draft.id).set(null);
 };
 
-export const useHasDraft = (chatId: string) => {
-  const { text, images } = chatDraft(chatId);
-  const hasText = useStore(text, (value) => !isBlank(value));
-  const hasImages = useStore(images, (ids) => ids.length > 0);
-  return hasText || hasImages;
-};
+const hasDraft = (chatId: string) => !isDraftBlank(chatDraft(chatId));
 
-const subscribeToDrafts = (key: string) => (listener: () => void) => {
-  const ids: ReadonlyArray<string> = JSON.parse(key);
-  const unsubscribes = ids.flatMap((id) => {
-    const { text, images } = chatDraft(id);
-    return [text.subscribe(listener), images.subscribe(listener)];
-  });
-  return () => {
-    for (const unsubscribe of unsubscribes) unsubscribe();
-  };
-};
+export const useHasDraft = (chatId: string) => useStore(draftEdits, () => hasDraft(chatId));
 
-export const useDraftedIds = (ids: ReadonlyArray<string>): ReadonlySet<string> => {
-  const key = JSON.stringify(ids);
-  const subscribe = subscribeToDrafts(key);
-  const drafted: string = useSyncExternalStore(subscribe, () =>
-    JSON.stringify(ids.filter((id) => !isDraftBlank(chatDraft(id)))),
-  );
+export const useDraftedIds = (chatIds: ReadonlyArray<string>): ReadonlySet<string> => {
+  const drafted = useStore(draftEdits, () => JSON.stringify(chatIds.filter(hasDraft)));
   return new Set<string>(JSON.parse(drafted));
 };
 
