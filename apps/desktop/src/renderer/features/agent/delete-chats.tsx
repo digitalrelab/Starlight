@@ -52,11 +52,8 @@ const DeleteChatsDialog = ({ title, chatIds, draftIds, onClose }: Props) => {
   });
 
   const removeAll = async (discard: ReadonlyArray<string>) => {
-    const removesOpen =
-      openId && (chatIds.includes(openId) || (draftIds.includes(openId) && isDraftChat(openId)));
-    if (projectId && removesOpen) {
-      await navigate(newChatLink(projectId));
-    }
+    const removes = (id: string) => chatIds.includes(id) || (draftIds.includes(id) && isDraftChat(id));
+    if (projectId && openId && removes(openId)) await navigate(newChatLink(projectId));
     for (const id of draftIds) discardDraft(id);
     if (chatIds.length > 0) remove.mutate({ chatIds, discard });
   };
