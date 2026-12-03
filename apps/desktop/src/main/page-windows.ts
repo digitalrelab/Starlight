@@ -1,5 +1,6 @@
 import { setTimeout } from "node:timers/promises";
 import type { Dimensions } from "@starlight/contracts";
+import { Effect } from "effect";
 import { BrowserWindow, type Session, session, type WebContents } from "electron";
 import { isolateContents, ISOLATED_PREFERENCES, isolateSession } from "./isolation.ts";
 import { servePages } from "./pages.ts";
@@ -18,7 +19,7 @@ const openSession = async (key: Buffer) => {
   return pages;
 };
 
-const openWindow = (pages: Session, width: number, height: number) => {
+const openWindow = (pages: Session, { width, height }: Dimensions) => {
   const window = new BrowserWindow({
     show: false,
     frame: false,
@@ -39,13 +40,31 @@ const openWindow = (pages: Session, width: number, height: number) => {
   return { window, logs };
 };
 
-export const createPageWindows = (key: Buffer) => {
-  let pages: ReturnType<typeof openSession> | undefined;
-  return async (width: number, height: number) =>
-    openWindow(await (pages ??= openSession(key)), width, height);
+const closeWindow = (window: BrowserWindow) => {
+  window.webContents.forcefullyCrashRenderer();
+  window.destroy();
 };
 
-export type OpenPageWindow = ReturnType<typeof createPageWindows>;
+type PageWindow = ReturnType<typeof openWindow>;
+
+export const createPageWindows = (key: Buffer) => {
+  let pages: ReturnType<typeof openSession> | undefined;
+  return <A, E>(
+    size: Dimensions,
+    use: (page: PageWindow) => Effect.Effect<A, E>,
+    fail: (cause: unknown) => E,
+  ): Effect.Effect<A, E> =>
+    Effect.acquireUseRelease(
+      Effect.tryPromise({
+        try: async () => openWindow(await (pages ??= openSession(key)), size),
+        catch: fail,
+      }),
+      use,
+      ({ window }) => Effect.sync(() => closeWindow(window)),
+    );
+};
+
+export type WithPageWindow = ReturnType<typeof createPageWindows>;
 
 export const settlePage = async (contents: WebContents, viewport: Dimensions, scale: number) => {
   contents.debugger.attach();
@@ -56,9 +75,4 @@ export const settlePage = async (contents: WebContents, viewport: Dimensions, sc
   });
   await contents.executeJavaScript("document.fonts.ready.then(() => undefined)");
   await setTimeout(SETTLE_MS);
-};
-
-export const closePageWindow = (window: BrowserWindow) => {
-  window.webContents.forcefullyCrashRenderer();
-  window.destroy();
 };

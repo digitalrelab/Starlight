@@ -14,7 +14,7 @@ import { PDF_CLIPBOARD_TYPE } from "./clipboard-formats.ts";
 import { verifyLocalFile } from "./local-files.ts";
 import { locateFile } from "./locate-file.ts";
 import { messageOf } from "./message-of.ts";
-import { closePageWindow, type OpenPageWindow, PAGE_BACKDROP, settlePage } from "./page-windows.ts";
+import { PAGE_BACKDROP, settlePage, type WithPageWindow } from "./page-windows.ts";
 
 const WIDTHS: Record<PageOrigin, number> = { chat: CHAT_PAGE_WIDTH, project: PAGE_VIEWPORT.width };
 const SIZE_EXPRESSIONS: Record<PageOrigin, string> = {
@@ -74,24 +74,22 @@ const capture = async (contents: WebContents, format: PageFormat, { width, heigh
   return Buffer.from(data, "base64");
 };
 
-const attempt = <A>(task: () => Promise<A>) =>
-  Effect.tryPromise({
-    try: task,
-    catch: (cause) => new PageExportFailed({ message: messageOf(cause) }),
-  });
+const failed = (cause: unknown) => new PageExportFailed({ message: messageOf(cause) });
+
+const attempt = <A>(task: () => Promise<A>) => Effect.tryPromise({ try: task, catch: failed });
 
 const CLIPBOARD_TYPES: Record<PageFormat, string> = { png: "image/png", pdf: PDF_CLIPBOARD_TYPE };
 
 const copy = (format: PageFormat, content: Uint8Array<ArrayBuffer>) =>
   clipboard.write([new ClipboardItem({ [CLIPBOARD_TYPES[format]]: new Blob([content]) })]);
 
-export const createPageExporter = (key: Buffer, openPageWindow: OpenPageWindow) => {
+export const createPageExporter = (key: Buffer, withPageWindow: WithPageWindow) => {
   const limit = Semaphore.makeUnsafe(1);
 
   const render = (request: PageRequest): Effect.Effect<Uint8Array<ArrayBuffer>, PageExportFailed> =>
     limit.withPermit(
-      Effect.acquireUseRelease(
-        attempt(() => openPageWindow(WIDTHS[request.origin], PAGE_VIEWPORT.height)),
+      withPageWindow(
+        { width: WIDTHS[request.origin], height: PAGE_VIEWPORT.height },
         ({ window: { webContents } }) =>
           attempt(async () => {
             const size = await load(webContents, await urlOf(key, request), request.origin);
@@ -102,7 +100,7 @@ export const createPageExporter = (key: Buffer, openPageWindow: OpenPageWindow) 
               orElse: () => Effect.fail(new PageExportFailed({ message: TIMED_OUT })),
             }),
           ),
-        ({ window }) => Effect.sync(() => closePageWindow(window)),
+        failed,
       ),
     );
 

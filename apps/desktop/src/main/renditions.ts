@@ -1,4 +1,4 @@
-import { mediaTypeOf } from "@starlight/contracts";
+import { isPageFile, mediaTypeOf } from "@starlight/contracts";
 import type { CustomScheme } from "electron";
 import { fitRenditionSize, RENDITION_SCHEME } from "#shared/renditions.ts";
 import { appData } from "./app-data.ts";
@@ -18,7 +18,10 @@ export const renditionScheme: CustomScheme = {
 
 export const renditionTypeOf = (absolute: string) => {
   const type = mediaTypeOf(absolute) ?? "";
-  return OPAQUE_TYPES.has(type) || type.startsWith("video/") || type.startsWith("audio/")
+  return OPAQUE_TYPES.has(type) ||
+    type.startsWith("video/") ||
+    type.startsWith("audio/") ||
+    isPageFile(absolute)
     ? "image/jpeg"
     : "image/png";
 };

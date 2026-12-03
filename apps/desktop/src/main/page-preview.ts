@@ -4,7 +4,7 @@ import { Effect, Semaphore } from "effect";
 import type { WebContents } from "electron";
 import { pageUrl } from "#shared/pages.ts";
 import { messageOf } from "./message-of.ts";
-import { closePageWindow, type OpenPageWindow, PAGE_BACKDROP } from "./page-windows.ts";
+import { PAGE_BACKDROP, type WithPageWindow } from "./page-windows.ts";
 
 const CONCURRENCY = 2;
 const INITIAL_HEIGHT = 600;
@@ -58,28 +58,24 @@ const capture = async (contents: WebContents, token: string, width: number) => {
   };
 };
 
-const attempt = <A>(task: () => Promise<A>) =>
-  Effect.tryPromise({
-    try: task,
-    catch: (cause) => new PagePreviewFailed({ message: messageOf(cause) }),
-  });
+const failed = (cause: unknown) => new PagePreviewFailed({ message: messageOf(cause) });
 
-export const createPagePreviewer = (openPageWindow: OpenPageWindow) => {
+export const createPagePreviewer = (withPageWindow: WithPageWindow) => {
   const limit = Semaphore.makeUnsafe(CONCURRENCY);
 
   return (token: string, width: number): Effect.Effect<PagePreview, PagePreviewFailed> =>
     limit.withPermit(
-      Effect.acquireUseRelease(
-        attempt(() => openPageWindow(width, INITIAL_HEIGHT)),
+      withPageWindow(
+        { width, height: INITIAL_HEIGHT },
         ({ window, logs }) =>
-          attempt(() => capture(window.webContents, token, width)).pipe(
+          Effect.tryPromise({ try: () => capture(window.webContents, token, width), catch: failed }).pipe(
             Effect.map((captured) => ({ ...captured, logs })),
             Effect.timeoutOrElse({
               duration: TIME_LIMIT,
               orElse: () => Effect.fail(new PagePreviewFailed({ message: TIMED_OUT })),
             }),
           ),
-        ({ window }) => Effect.sync(() => closePageWindow(window)),
+        failed,
       ),
     );
 };

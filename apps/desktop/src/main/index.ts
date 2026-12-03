@@ -36,12 +36,12 @@ const main = async () => {
   const fileKey = randomBytes(32);
   serveFiles(fileKey);
   servePages(fileKey);
-  const openPageWindow = createPageWindows(fileKey);
-  const readStill = createStillReader(createPageSnapshots(openPageWindow));
+  const withPageWindow = createPageWindows(fileKey);
+  const readStill = createStillReader(createPageSnapshots(withPageWindow));
   const renditions = openRenditions(readStill);
   serveRenditions(fileKey, renditions);
-  const previewPage = createPagePreviewer(openPageWindow);
-  const pageExporter = createPageExporter(fileKey, openPageWindow);
+  const previewPage = createPagePreviewer(withPageWindow);
+  const pageExporter = createPageExporter(fileKey, withPageWindow);
   const ensureWindow = () => {
     if (appWindows.size === 0 && !departure.isLeaving()) createWindow();
   };
