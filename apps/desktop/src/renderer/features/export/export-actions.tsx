@@ -2,20 +2,22 @@ import {
   type Entry,
   type EntryRef,
   type FileId,
+  entryTargetOf,
   type FileSource,
   fileKindOf,
   fileNameOf,
   isWebDocument,
+  mediaKindOf,
 } from "@starlight/client";
 import { ExportIcon } from "@starlight/icons";
 import { IconButton, type IconButtonProps, Menu } from "@starlight/ui";
 import { useMutation, useQuery } from "@tanstack/react-query";
 import { splitName } from "#renderer/features/files/entry-name.tsx";
-import { fetchFile } from "#renderer/features/files/fetch-file.ts";
+import { fetchBlob, fetchFile } from "#renderer/features/files/fetch-file.ts";
 import { useStarlight } from "#renderer/lib/context.ts";
 import { chatPageFormats, documentFormats, imageFormats, projectPageFormats } from "./export-formats.ts";
 import { type ExportRequest, exportRequest } from "./export-request.ts";
-import { markdownDocument } from "./markdown-document.tsx";
+import { markdownDocument, type ReadImage } from "./markdown-document.tsx";
 
 const LABEL = "Export…";
 
@@ -83,17 +85,24 @@ const isMarkdown = ({ name }: Entry) => fileKindOf(name) === "markdown";
 export const canExport = (entry: Entry) =>
   entry.kind === "file" && (isWebDocument(entry.name) || isMarkdown(entry));
 
-const formatsOf = async (entry: Entry, source: FileSource) => {
-  if (!isMarkdown(entry)) return projectPageFormats(source.token);
-  const text = await (await fetchFile(source)).text();
-  return documentFormats(source.token, await markdownDocument(text, splitName(entry).stem));
-};
-
 export const ExportEntryItem = ({ projectId, directory, entry }: EntryProps) => {
   const { queries, queryClient } = useStarlight();
+  const readImage: ReadImage = async (url) => {
+    const target = entryTargetOf(url);
+    if (!target) return null;
+    const linked = await queryClient.fetchQuery(
+      queries.linkedEntry({ _tag: "File", ref: entry.ref }, target),
+    );
+    return linked?.source && mediaKindOf(linked.entry.name) === "image" ? fetchBlob(linked.source) : null;
+  };
+  const formatsOf = async (source: FileSource) => {
+    if (!isMarkdown(entry)) return projectPageFormats(source.token);
+    const text = await (await fetchFile(source)).text();
+    return documentFormats(await markdownDocument(text, splitName(entry).stem, readImage));
+  };
   const open = useMutation({
     mutationFn: async () =>
-      formatsOf(entry, await queryClient.fetchQuery(queries.fileSource(projectId, directory, entry))),
+      formatsOf(await queryClient.fetchQuery(queries.fileSource(projectId, directory, entry))),
     onSuccess: (formats) => exportRequest.set({ projectId, name: splitName(entry).stem, directory, formats }),
     meta: { failure: "Couldn’t export the file" },
   });

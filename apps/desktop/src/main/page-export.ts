@@ -1,4 +1,3 @@
-import { dirname } from "node:path";
 import { pathToFileURL } from "node:url";
 import {
   CHAT_PAGE_WIDTH,
@@ -64,9 +63,7 @@ const open = async (key: Buffer, contents: WebContents, source: PageSource) => {
     case "ProjectPage":
       return contents.loadURL(pathToFileURL(await pathOf(key, source.token)).href);
     case "Document":
-      return contents.loadURL(`data:text/html;base64,${Buffer.from(source.html).toString("base64")}`, {
-        baseURLForDataURL: `${pathToFileURL(dirname(await pathOf(key, source.token))).href}/`,
-      });
+      return contents.loadURL(`data:text/html;base64,${Buffer.from(source.html).toString("base64")}`);
   }
 };
 
