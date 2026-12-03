@@ -27,6 +27,7 @@ const platformProperties = [
   { object: "navigator", property: "userAgent", ...platformRule },
 ];
 const platformFiles = [
+  "apps/desktop/src/main/clipboard-formats.ts",
   "apps/desktop/src/main/last-window.ts",
   "apps/desktop/src/preload/file-manager.ts",
   "packages/host/src/adapters/process-tree/index.ts",
@@ -99,6 +100,7 @@ const higherLayers = (...paths: string[]) => ({
 const featureLayers = [
   ["diffs", "editor", "files", "history", "messages", "navigation", "shell", "updates"],
   ["favorites", "filters", "inspector", "notes", "projects", "pull-requests", "references", "repositories"],
+  ["export"],
   ["entry-actions"],
   ["selection"],
   ["settings", "viewer", "welcome", "worktrees"],

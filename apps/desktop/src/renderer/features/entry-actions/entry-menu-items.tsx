@@ -1,7 +1,8 @@
-import { type Entry, entryReference } from "@starlight/client";
+import { type Entry, entryReference, isPageFile } from "@starlight/client";
 import { PencilSquareIcon, TrashIcon } from "@starlight/icons";
 import { Menu } from "@starlight/ui";
 import { useQuery } from "@tanstack/react-query";
+import { ExportEntryItem } from "#renderer/features/export/export-actions.tsx";
 import { FavoriteMenuItem } from "#renderer/features/favorites/favorite-controls.tsx";
 import type { TrailOf } from "#renderer/features/files/contents.ts";
 import { pathIn } from "#renderer/features/navigation/folder-names.ts";
@@ -35,22 +36,29 @@ const AskAgentAboutEntries = ({ projectId, trailOf, readEntries }: AskAgentProps
   return <AskAgentMenuItem projectId={projectId} readMentions={readMentions} />;
 };
 
-export const EntryMenuItems = ({ projectId, entry, trailOf, readEntries, onRename, onTrash }: Props) => (
-  <>
-    <Menu.Item icon={PencilSquareIcon} onClick={onRename}>
-      Rename
-    </Menu.Item>
-    {isLinkable(entry) ? (
-      <>
-        <FavoriteMenuItem projectId={projectId} target={entryReference(entry.ref)} />
-        <AskAgentAboutEntries projectId={projectId} trailOf={trailOf} readEntries={readEntries} />
-      </>
-    ) : null}
-    <Menu.Separator />
-    <ShowEntryInFileManagerItem entry={entry.ref} />
-    <Menu.Separator />
-    <Menu.Item icon={TrashIcon} onClick={onTrash}>
-      Move to Trash
-    </Menu.Item>
-  </>
-);
+const directoryOf = (entry: Entry, trailOf: TrailOf) =>
+  entry.kind === "file" && isPageFile(entry.name) ? trailOf(entry).at(-1)?.ref : undefined;
+
+export const EntryMenuItems = ({ projectId, entry, trailOf, readEntries, onRename, onTrash }: Props) => {
+  const directory = directoryOf(entry, trailOf);
+  return (
+    <>
+      <Menu.Item icon={PencilSquareIcon} onClick={onRename}>
+        Rename
+      </Menu.Item>
+      {isLinkable(entry) ? (
+        <>
+          <FavoriteMenuItem projectId={projectId} target={entryReference(entry.ref)} />
+          <AskAgentAboutEntries projectId={projectId} trailOf={trailOf} readEntries={readEntries} />
+        </>
+      ) : null}
+      <Menu.Separator />
+      {directory ? <ExportEntryItem projectId={projectId} directory={directory} entry={entry} /> : null}
+      <ShowEntryInFileManagerItem entry={entry.ref} />
+      <Menu.Separator />
+      <Menu.Item icon={TrashIcon} onClick={onTrash}>
+        Move to Trash
+      </Menu.Item>
+    </>
+  );
+};

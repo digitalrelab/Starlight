@@ -1,5 +1,6 @@
 import { Schema } from "effect";
 import { FileId } from "./ids.ts";
+import { FileToken } from "./media.ts";
 
 export const CHAT_PAGE_WIDTH = 630;
 
@@ -8,6 +9,19 @@ const MAX_PAGE_HEIGHT = 2000;
 
 export const fitPageHeight = (height: number) =>
   Math.min(MAX_PAGE_HEIGHT, Math.max(MIN_PAGE_HEIGHT, Math.ceil(height)));
+
+export const PageOrigin = Schema.Literals(["chat", "project"]);
+export type PageOrigin = typeof PageOrigin.Type;
+
+export const PageFormat = Schema.Literals(["png", "pdf"]);
+export type PageFormat = typeof PageFormat.Type;
+
+export const PageRequest = Schema.Struct({ token: FileToken, origin: PageOrigin, format: PageFormat });
+export type PageRequest = typeof PageRequest.Type;
+
+export class PageExportFailed extends Schema.TaggedError<PageExportFailed>()("PageExportFailed", {
+  message: Schema.String,
+}) {}
 
 export const StoredPage = Schema.Struct({ file: FileId, height: Schema.Number });
 export type StoredPage = typeof StoredPage.Type;

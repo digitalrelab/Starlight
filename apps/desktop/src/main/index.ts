@@ -10,7 +10,9 @@ import { fileScheme, serveFiles } from "./files.ts";
 import { isolateSession } from "./isolation.ts";
 import { QUITS_WITH_LAST_WINDOW } from "./last-window.ts";
 import { installMenu } from "./menu.ts";
+import { createPageExporter } from "./page-export.ts";
 import { createPagePreviewer } from "./page-preview.ts";
+import { createPageWindows } from "./page-windows.ts";
 import { pageScheme, servePages } from "./pages.ts";
 import { openRenditionCache, renditionScheme, serveRenditions } from "./renditions.ts";
 import { startUpdater } from "./updater.ts";
@@ -34,7 +36,9 @@ const main = async () => {
   serveRenditions(fileKey, renditions);
   serveFiles(fileKey);
   servePages(fileKey);
-  const previewPage = createPagePreviewer(fileKey);
+  const openPageWindow = createPageWindows(fileKey);
+  const previewPage = createPagePreviewer(openPageWindow);
+  const pageExporter = createPageExporter(fileKey, openPageWindow);
   const ensureWindow = () => {
     if (appWindows.size === 0 && !departure.isLeaving()) createWindow();
   };
@@ -65,7 +69,7 @@ const main = async () => {
     const toHost = new MessageChannelMain();
     host.connect({ _tag: "User" }, toHost.port1);
     const toShell = new MessageChannelMain();
-    serveShell(toShell.port1, window, updater, departure, renditions);
+    serveShell(toShell.port1, window, updater, departure, renditions, pageExporter);
     event.sender.postMessage(Channel.ports, null, [toHost.port2, toShell.port2]);
   });
 

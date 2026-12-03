@@ -11,24 +11,15 @@ import { useNewFileDirectory } from "#renderer/features/projects/project-memory.
 import { useToastSaved } from "#renderer/features/references/use-toast-saved.ts";
 import { useStarlight } from "#renderer/lib/context.ts";
 
-const NOUNS = { image: "Image", page: "Page" };
+const NAME = "Image";
 
 interface Props extends Pick<IconButtonProps, "size"> {
   readonly chatId: string;
   readonly projectId: string;
   readonly file: FileId;
-  readonly kind: keyof typeof NOUNS;
-  readonly name?: string;
 }
 
-export const SaveToProjectButton = ({
-  chatId,
-  projectId,
-  file,
-  kind,
-  name = NOUNS[kind],
-  ...props
-}: Props) => {
+export const SaveToProjectButton = ({ chatId, projectId, file, ...props }: Props) => {
   const { queries, mutations } = useStarlight();
   const toastSaved = useToastSaved();
   const [picking] = useState(defineLauncher);
@@ -37,9 +28,9 @@ export const SaveToProjectButton = ({
   const { data: project } = useQuery(queries.project(projectId));
   const directory = useNewFileDirectory(project);
   const save = useMutation({
-    ...mutations.saveChatFile(chatId, file, name),
-    onSuccess: (saved) => toastSaved(saved, `${NOUNS[kind]} saved to project`),
-    meta: { failure: `Couldn’t save the ${kind}` },
+    ...mutations.saveChatFile(),
+    onSuccess: (saved) => toastSaved(saved, "Image saved to project"),
+    meta: { failure: "Couldn’t save the image" },
   });
   return (
     <>
@@ -53,12 +44,12 @@ export const SaveToProjectButton = ({
       {project && directory ? (
         <FolderPicker
           project={project}
-          label={`Save ${kind} to…`}
+          label="Save image to…"
           defaultName={folderNameOf(project, { ref: directory, name: entryName(directory) })}
           picked={null}
           open={open}
           onOpenChange={picking.set}
-          onPick={(folder) => save.mutate(folder ?? directory)}
+          onPick={(folder) => save.mutate({ chatId, file, name: NAME, directory: folder ?? directory })}
         />
       ) : null}
     </>

@@ -38,7 +38,6 @@ export const ChatImageActions = (props: Props) => (
       chatId={props.chatId}
       projectId={props.projectId}
       file={props.imageId}
-      kind="image"
     />
     <CopyAction {...props} />
   </>

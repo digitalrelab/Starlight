@@ -3,15 +3,15 @@ import { useStore } from "@starlight/store";
 import {
   AvatarPicker,
   DialogCancel,
+  DialogField,
   dialogRow,
   dialogRows,
   Input,
-  Item,
   Prompt,
   Tooltip,
 } from "@starlight/ui";
 import { useMutation } from "@tanstack/react-query";
-import { type ReactNode, type RefObject, useId, useRef } from "react";
+import { type RefObject, useId, useRef } from "react";
 import { KindIcon } from "#renderer/features/files/kind-icon.tsx";
 import { Location } from "#renderer/features/files/location.tsx";
 import { ProjectAvatar } from "#renderer/features/projects/project-avatar.tsx";
@@ -24,23 +24,6 @@ import {
 } from "#renderer/features/projects/project-setup.ts";
 import { GitIcon } from "#renderer/features/settings/git-icon.ts";
 import { useStarlight } from "#renderer/lib/context.ts";
-
-interface FieldProps {
-  readonly icon: ReactNode;
-  readonly label: string;
-  readonly inputId?: string;
-  readonly children: ReactNode;
-}
-
-const Field = ({ icon, label, inputId, children }: FieldProps) => (
-  <div className="grid h-9 grid-cols-[1rem_3.75rem_minmax(0,1fr)] items-center gap-3">
-    <div className="flex justify-center">{icon}</div>
-    <Item.Title htmlFor={inputId} className="text-subtle">
-      {label}
-    </Item.Title>
-    {children}
-  </div>
-);
 
 const Value = ({ children }: { readonly children: string }) => (
   <Tooltip label={children} onlyWhenCutOff>
@@ -87,7 +70,7 @@ const Form = ({ candidate, draft, onOpen, submitRef }: FormProps) => {
       }}
     >
       <div className="px-dialog pt-3 pb-2.5">
-        <Field icon={<KindIcon kind="folder" />} label="Folder">
+        <DialogField icon={<KindIcon kind="folder" />} label="Folder">
           <Tooltip label={folder.ref.id} onlyWhenCutOff>
             <div className="flex items-center justify-between gap-4">
               <span className="max-w-2/3 shrink-0 truncate">{folder.name}</span>
@@ -96,21 +79,21 @@ const Form = ({ candidate, draft, onOpen, submitRef }: FormProps) => {
               </div>
             </div>
           </Tooltip>
-        </Field>
+        </DialogField>
         {repository ? (
-          <Field
+          <DialogField
             icon={<Icon icon={repository.onGitHub ? GitHubIcon : GitIcon} />}
             label={repository.onGitHub ? "GitHub" : "Git"}
           >
             <Value>{repository.name}</Value>
-          </Field>
+          </DialogField>
         ) : null}
         {project ? (
-          <Field icon={<ProjectAvatar project={project} size="md" />} label="Project">
+          <DialogField icon={<ProjectAvatar project={project} size="md" />} label="Project">
             <Value>{project.name}</Value>
-          </Field>
+          </DialogField>
         ) : (
-          <Field
+          <DialogField
             icon={
               <AvatarPicker
                 label="Change icon"
@@ -134,7 +117,7 @@ const Form = ({ candidate, draft, onOpen, submitRef }: FormProps) => {
                 onChange={(event) => editProjectDraft({ name: event.currentTarget.value })}
               />
             </div>
-          </Field>
+          </DialogField>
         )}
       </div>
       <div className="mx-dialog mb-2 border-t border-default" />

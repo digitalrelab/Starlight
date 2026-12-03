@@ -2,7 +2,7 @@ import type { Chat, ChatMessage, Draft, PagePart } from "@starlight/client";
 import type { ChatPageItem } from "#renderer/features/navigation/opened-item.ts";
 import { Notice } from "#renderer/features/viewer/media.tsx";
 import { ViewerFrame } from "#renderer/features/viewer/viewer-frame.tsx";
-import { SaveToProjectButton } from "#renderer/features/agent/save-to-project-button.tsx";
+import { ExportPageButton } from "#renderer/features/export/export-actions.tsx";
 import { PageSlot } from "./page-slot.tsx";
 import { PAGE_UNAVAILABLE, usePageSlot } from "./use-page-slot.ts";
 
@@ -28,12 +28,11 @@ export const PageViewer = ({ chat, messages, draft, item, onClose }: Props) => {
       title={page ? <span className="truncate">{page.title}</span> : null}
       actions={
         ready ? (
-          <SaveToProjectButton
+          <ExportPageButton
             chatId={chat.id}
             projectId={chat.projectId}
             file={ready.file}
-            kind="page"
-            name={ready.title}
+            title={ready.title}
           />
         ) : null
       }
