@@ -7,6 +7,7 @@ import {
   openCommandPalette,
   openCreatePalette,
 } from "#renderer/features/navigation/command-palette.ts";
+import { COMMAND_PALETTE, CREATE_PALETTE } from "#shared/menu-commands.ts";
 import { HistoryControls } from "#renderer/features/history/history-controls.tsx";
 import { PageHeaderHost } from "#renderer/features/shell/page-header.tsx";
 import { SidebarSlot } from "#renderer/features/shell/sidebar.tsx";
@@ -28,13 +29,13 @@ export const AppShell = ({ children }: { readonly children: ReactNode }) => {
         <div className="flex h-titlebar shrink-0 items-center justify-end px-2 app-drag">
           <div className="flex items-center app-no-drag">
             <IconButton
-              label="Go to Anything"
+              label={COMMAND_PALETTE.label}
               icon={SearchIcon}
               shortcut={COMMAND_PALETTE_SHORTCUT}
               onClick={() => openCommandPalette()}
             />
             <IconButton
-              label="New"
+              label={CREATE_PALETTE.label}
               icon={PlusIcon}
               shortcut={CREATE_PALETTE_SHORTCUT}
               onClick={openCreatePalette}

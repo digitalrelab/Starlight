@@ -6,9 +6,10 @@ import {
   openProjectSwitcher,
   PROJECT_SWITCHER_SHORTCUT,
 } from "#renderer/features/navigation/command-palette.ts";
+import { PROJECT_SWITCHER } from "#shared/menu-commands.ts";
 import { ProjectAvatar } from "#renderer/features/projects/project-avatar.tsx";
 
-const LABEL = "Go to Project";
+const LABEL = PROJECT_SWITCHER.label;
 
 const ATTENTION_LABELS: Record<AttentionStatus, string> = {
   waiting: `${LABEL} (another needs your OK)`,

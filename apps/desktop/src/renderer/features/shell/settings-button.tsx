@@ -1,10 +1,10 @@
 import { GearIcon } from "@starlight/icons";
 import { IconButton } from "@starlight/ui";
 import { Link } from "@tanstack/react-router";
-import { SETTINGS_KEY } from "#shared/menu-keys.ts";
+import { SETTINGS } from "#shared/menu-commands.ts";
 
-const SHORTCUT = ["Meta", SETTINGS_KEY];
+const SHORTCUT = ["Meta", SETTINGS.key];
 
 export const SettingsButton = () => (
-  <IconButton icon={GearIcon} label="Settings" shortcut={SHORTCUT} render={<Link to="/settings" />} />
+  <IconButton icon={GearIcon} label={SETTINGS.label} shortcut={SHORTCUT} render={<Link to="/settings" />} />
 );

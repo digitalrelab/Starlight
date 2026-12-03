@@ -5,6 +5,7 @@ import { useQuery } from "@tanstack/react-query";
 import { useNavigate } from "@tanstack/react-router";
 import { useEffect, useEffectEvent } from "react";
 import { Channel } from "#shared/channels.ts";
+import { COMMAND_PALETTE, CREATE_PALETTE, PROJECT_SWITCHER } from "#shared/menu-commands.ts";
 import { useHeldChats } from "#renderer/features/agent/use-held-chats.ts";
 import { newChatLink } from "#renderer/features/navigation/chat-links.ts";
 import { FOLDER } from "#renderer/features/browser/naming/blueprints.ts";
@@ -143,9 +144,9 @@ const SearchPalette = ({ creations, projectsFirst }: SearchPaletteProps) => {
 };
 
 const LABELS = {
-  search: "Go to anything",
-  projects: "Go to project",
-  create: "New",
+  search: COMMAND_PALETTE.label,
+  projects: PROJECT_SWITCHER.label,
+  create: CREATE_PALETTE.label,
 };
 
 export const CommandPalette = () => {
