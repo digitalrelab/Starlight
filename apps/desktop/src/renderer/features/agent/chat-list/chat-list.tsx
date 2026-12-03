@@ -90,8 +90,7 @@ export const ChatList = ({ viewport, items: latest, detailed, belowFavorites }: 
     confirmDeleteChats({ chatIds: idsOf("chat"), draftIds: idsOf("draft") });
   };
 
-  const confirmDiscard = (targets: ReadonlyArray<ChatListItem>) =>
-    confirmDeleteChats({ chatIds: [], draftIds: targets.map(({ id }) => id) });
+  const confirmDiscard = (draftIds: ReadonlyArray<string>) => confirmDeleteChats({ chatIds: [], draftIds });
 
   const markAllRead = (targets: ReadonlyArray<ChatListItem>) => {
     const unreadIds = targets.filter(isUnreadChat).map(({ id }) => id);
@@ -121,7 +120,9 @@ export const ChatList = ({ viewport, items: latest, detailed, belowFavorites }: 
         <Menu.Separator />
         <Menu.Item
           icon={TrashIcon}
-          onClick={() => (title === DRAFTS ? confirmDiscard : confirmDelete)(targets)}
+          onClick={() =>
+            title === DRAFTS ? confirmDiscard(targets.map(({ id }) => id)) : confirmDelete(targets)
+          }
         >
           {title === DRAFTS ? "Discard All" : "Delete All"}
         </Menu.Item>
@@ -138,6 +139,7 @@ export const ChatList = ({ viewport, items: latest, detailed, belowFavorites }: 
         selection.clear();
     },
     deleteSelected: () => confirmDelete(items.filter(({ id }) => selection.has(id))),
+    discardDrafts: confirmDiscard,
   });
 
   const onKeyDown = (event: KeyboardEvent) => {
