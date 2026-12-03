@@ -1,4 +1,4 @@
-import { type Entry, entryReference, isPageFile } from "@starlight/client";
+import { type Entry, entryReference, isWebDocument } from "@starlight/client";
 import { PencilSquareIcon, TrashIcon } from "@starlight/icons";
 import { Menu } from "@starlight/ui";
 import { ExportEntryItem } from "#renderer/features/export/export-actions.tsx";
@@ -20,14 +20,14 @@ interface Props {
 
 const isLinkable = ({ kind }: Entry) => kind === "file" || kind === "directory";
 
-const pageDirectoryOf = (entry: Entry, trailOf: TrailOf) =>
-  entry.kind === "file" && isPageFile(entry.name) ? trailOf(entry).at(-1)?.ref : undefined;
+const exportDirectoryOf = (entry: Entry, trailOf: TrailOf) =>
+  entry.kind === "file" && isWebDocument(entry.name) ? trailOf(entry).at(-1)?.ref : undefined;
 
 export const EntryMenuItems = ({ projectId, entry, trailOf, readEntries, onRename, onTrash }: Props) => {
   const pathInProject = usePathIn(projectId);
   const pathOf = (each: Entry) => pathInProject?.(trailOf(each), each) ?? null;
   const targetOf = (each: Entry) => ({ ...each, relativePath: pathOf(each) });
-  const pageDirectory = pageDirectoryOf(entry, trailOf);
+  const exportDirectory = exportDirectoryOf(entry, trailOf);
   const readMentions =
     pathInProject &&
     (() =>
@@ -46,8 +46,8 @@ export const EntryMenuItems = ({ projectId, entry, trailOf, readEntries, onRenam
         </>
       ) : null}
       <Menu.Separator />
-      {pageDirectory ? (
-        <ExportEntryItem projectId={projectId} directory={pageDirectory} entry={entry} />
+      {exportDirectory ? (
+        <ExportEntryItem projectId={projectId} directory={exportDirectory} entry={entry} />
       ) : null}
       <SystemMenuItems target={targetOf(entry)} readTargets={() => readEntries().map(targetOf)} />
       <Menu.Separator />
