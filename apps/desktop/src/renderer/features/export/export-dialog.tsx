@@ -30,9 +30,9 @@ type Choice = { readonly format: PageFormat } | { readonly format: "html"; reado
 
 const LABELS: Record<Format, string> = { png: "Image", pdf: "PDF", html: "HTML" };
 
-const FIRST: Choice = { format: "png" };
+const IMAGE: Choice = { format: "png" };
 
-const RENDERED: ReadonlyArray<Choice> = [FIRST, { format: "pdf" }];
+const RENDERED: ReadonlyArray<Choice> = [IMAGE, { format: "pdf" }];
 
 const choicesOf = (chatFile: ChatFile | null): ReadonlyArray<Choice> =>
   chatFile ? [...RENDERED, { format: "html", chatFile }] : RENDERED;
@@ -54,19 +54,19 @@ const Form = ({ request, project, submitRef, onClose }: FormProps) => {
   const nameId = useId();
   const toastSaved = useToastSaved();
   const choices = choicesOf(request.chatFile);
-  const [format, setFormat] = useState<Format>(FIRST.format);
+  const [format, setFormat] = useState<Format>(IMAGE.format);
   const [name, setName] = useState(request.name);
   const [picked, setPicked] = useState<EntryRef | null>(null);
   const [picking, setPicking] = useState(false);
-  const fallback = useNewFileDirectory(project);
-  const choice = choices.find((candidate) => candidate.format === format) ?? FIRST;
-  const defaultFolder = request.folder ?? fallback;
-  const folder = picked ?? defaultFolder;
+  const newFileDirectory = useNewFileDirectory(project);
+  const choice = choices.find((candidate) => candidate.format === format) ?? IMAGE;
+  const defaultDirectory = request.directory ?? newFileDirectory ?? project.folder.ref;
+  const directory = picked ?? defaultDirectory;
   const stem = name.trim();
   const fileName = `${stem}.${choice.format}`;
   const nameOf = (ref: EntryRef) => folderNameOf(project, { ref, name: entryName(ref) });
 
-  const { mutateAsync: renderPage } = useMutation(mutations.exportPage(project.id));
+  const { mutateAsync: exportPage } = useMutation(mutations.exportPage(project.id));
   const { mutateAsync: saveChatFile } = useMutation(mutations.saveChatFile());
   const { mutateAsync: copyPage } = useMutation(mutations.copyPage());
 
@@ -74,7 +74,7 @@ const Form = ({ request, project, submitRef, onClose }: FormProps) => {
     mutationFn: (directory: EntryRef) =>
       choice.format === "html"
         ? saveChatFile({ ...choice.chatFile, name: stem, directory })
-        : renderPage({ ...request.page, format: choice.format, directory, name: fileName }),
+        : exportPage({ ...request.page, format: choice.format, directory, name: fileName }),
     onSuccess: (saved) => {
       onClose();
       toastSaved(saved, "Exported");
@@ -93,7 +93,7 @@ const Form = ({ request, project, submitRef, onClose }: FormProps) => {
     meta: { failure: "Couldn’t copy" },
   });
   const busy = save.isPending || copy.isPending;
-  const named = stem !== "" && isValidEntryName(fileName);
+  const valid = stem !== "" && isValidEntryName(fileName);
 
   return (
     <>
@@ -101,7 +101,7 @@ const Form = ({ request, project, submitRef, onClose }: FormProps) => {
         className="flex flex-col"
         onSubmit={(event) => {
           event.preventDefault();
-          if (folder && named && !busy) save.mutate(folder);
+          if (valid && !busy) save.mutate(directory);
         }}
       >
         <div className="flex flex-col px-dialog pt-3 pb-2.5">
@@ -133,7 +133,7 @@ const Form = ({ request, project, submitRef, onClose }: FormProps) => {
               className="flex h-control w-full min-w-0 items-center rounded-md bg-neutral px-2 text-left focus-ring highlighted:wash-neutral-subtle-hovered"
               onClick={() => setPicking(true)}
             >
-              <span className="truncate">{folder ? nameOf(folder) : project.name}</span>
+              <span className="truncate">{nameOf(directory)}</span>
             </button>
           </DialogField>
         </div>
@@ -142,12 +142,12 @@ const Form = ({ request, project, submitRef, onClose }: FormProps) => {
           <button
             ref={submitRef}
             type="submit"
-            disabled={!named || busy}
+            disabled={!valid || busy}
             className={cn(dialogRow, "disabled:text-subtlest")}
           >
             <Icon icon={ExportIcon} />
             <span className="min-w-0 truncate">
-              {save.isPending ? "Exporting…" : named ? `Export “${fileName}”` : "Export"}
+              {save.isPending ? "Exporting…" : valid ? `Export “${fileName}”` : "Export"}
             </span>
           </button>
           <button
@@ -162,17 +162,15 @@ const Form = ({ request, project, submitRef, onClose }: FormProps) => {
           <DialogCancel />
         </div>
       </form>
-      {defaultFolder ? (
-        <FolderPicker
-          project={project}
-          label="Export to…"
-          defaultName={nameOf(defaultFolder)}
-          picked={picked && { entry: { ref: picked, name: nameOf(picked) }, folders: [], missing: false }}
-          open={picking}
-          onOpenChange={setPicking}
-          onPick={setPicked}
-        />
-      ) : null}
+      <FolderPicker
+        project={project}
+        label="Export to…"
+        defaultName={nameOf(defaultDirectory)}
+        picked={picked && { entry: { ref: picked, name: nameOf(picked) }, folders: [], missing: false }}
+        open={picking}
+        onOpenChange={setPicking}
+        onPick={setPicked}
+      />
     </>
   );
 };

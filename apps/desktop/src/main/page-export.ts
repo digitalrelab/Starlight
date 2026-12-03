@@ -16,7 +16,8 @@ import { locateFile } from "./locate-file.ts";
 import { messageOf } from "./message-of.ts";
 import { closePageWindow, type OpenPageWindow, PAGE_BACKDROP } from "./page-windows.ts";
 
-const WIDTHS: Record<PageOrigin, number> = { chat: CHAT_PAGE_WIDTH, project: 1280 };
+const PROJECT_PAGE_WIDTH = 1280;
+const WIDTHS: Record<PageOrigin, number> = { chat: CHAT_PAGE_WIDTH, project: PROJECT_PAGE_WIDTH };
 const HEIGHTS: Record<PageOrigin, string> = {
   chat: "document.documentElement.getBoundingClientRect().height",
   project: "document.documentElement.scrollHeight",

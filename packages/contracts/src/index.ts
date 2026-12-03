@@ -16,6 +16,7 @@ export * from "./disk.ts";
 export * from "./entry.ts";
 export * from "./errors.ts";
 export * from "./favorite.ts";
+export * from "./file-name.ts";
 export * from "./file-types.ts";
 export * from "./filter.ts";
 export * from "./fold-text.ts";

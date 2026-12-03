@@ -1,10 +1,10 @@
-import type { Entry, EntryRef, FileId } from "@starlight/client";
+import { type Entry, type EntryRef, type FileId, fileNameOf } from "@starlight/client";
 import { ExportIcon } from "@starlight/icons";
 import { IconButton, type IconButtonProps, Menu, toastFailure } from "@starlight/ui";
 import { useQuery } from "@tanstack/react-query";
 import { splitName } from "#renderer/features/files/entry-name.tsx";
 import { useStarlight } from "#renderer/lib/context.ts";
-import { exportRequest, safeFileName } from "./export-request.ts";
+import { exportRequest } from "./export-request.ts";
 
 const LABEL = "Export…";
 
@@ -28,8 +28,8 @@ export const ExportPageButton = ({ chatId, projectId, file, title, ...props }: P
         if (!source) return;
         exportRequest.set({
           projectId,
-          name: safeFileName(title),
-          folder: null,
+          name: fileNameOf(title),
+          directory: null,
           page: { token: source.token, origin: "chat" },
           chatFile: { chatId, file },
         });
@@ -55,7 +55,7 @@ export const ExportEntryItem = ({ projectId, directory, entry }: EntryProps) => 
             exportRequest.set({
               projectId,
               name: splitName(entry).stem,
-              folder: directory,
+              directory,
               page: { token, origin: "project" },
               chatFile: null,
             }),

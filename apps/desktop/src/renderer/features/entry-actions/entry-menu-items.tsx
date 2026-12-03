@@ -36,11 +36,11 @@ const AskAgentAboutEntries = ({ projectId, trailOf, readEntries }: AskAgentProps
   return <AskAgentMenuItem projectId={projectId} readMentions={readMentions} />;
 };
 
-const directoryOf = (entry: Entry, trailOf: TrailOf) =>
+const pageDirectoryOf = (entry: Entry, trailOf: TrailOf) =>
   entry.kind === "file" && isPageFile(entry.name) ? trailOf(entry).at(-1)?.ref : undefined;
 
 export const EntryMenuItems = ({ projectId, entry, trailOf, readEntries, onRename, onTrash }: Props) => {
-  const directory = directoryOf(entry, trailOf);
+  const pageDirectory = pageDirectoryOf(entry, trailOf);
   return (
     <>
       <Menu.Item icon={PencilSquareIcon} onClick={onRename}>
@@ -53,7 +53,9 @@ export const EntryMenuItems = ({ projectId, entry, trailOf, readEntries, onRenam
         </>
       ) : null}
       <Menu.Separator />
-      {directory ? <ExportEntryItem projectId={projectId} directory={directory} entry={entry} /> : null}
+      {pageDirectory ? (
+        <ExportEntryItem projectId={projectId} directory={pageDirectory} entry={entry} />
+      ) : null}
       <ShowEntryInFileManagerItem entry={entry.ref} />
       <Menu.Separator />
       <Menu.Item icon={TrashIcon} onClick={onTrash}>
