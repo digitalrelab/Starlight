@@ -821,4 +821,8 @@ export const migrations = Migrator.fromRecord({
         )
     `;
   }),
+  "0060_remove_unstarted_usage_windows": Effect.gen(function* () {
+    const sql = yield* SqlClient.SqlClient;
+    yield* sql`DELETE FROM usage_samples WHERE resets_at - duration_ms > at - 60000`;
+  }),
 });

@@ -14,7 +14,7 @@ const samplesOf = (at: number, usage: ReadonlyArray<AgentProviderUsage>): Array<
   usage.flatMap(({ provider, usage }) =>
     usage._tag === "Metered"
       ? usage.windows.flatMap(({ label, usedPercent, resetsAt, durationMs }) =>
-          resetsAt === null || durationMs === null
+          resetsAt === null || durationMs === null || resetsAt - durationMs > at - RESET_PRECISION_MS
             ? []
             : [
                 {
