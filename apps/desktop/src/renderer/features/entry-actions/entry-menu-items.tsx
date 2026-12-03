@@ -1,12 +1,10 @@
 import { type Entry, entryReference } from "@starlight/client";
 import { PencilSquareIcon, TrashIcon } from "@starlight/icons";
 import { Menu } from "@starlight/ui";
-import { useQuery } from "@tanstack/react-query";
 import { FavoriteMenuItem } from "#renderer/features/favorites/favorite-controls.tsx";
 import type { TrailOf } from "#renderer/features/files/contents.ts";
-import { pathIn } from "#renderer/features/navigation/folder-names.ts";
+import { usePathIn } from "#renderer/features/navigation/folder-names.ts";
 import { entryMention } from "#renderer/features/references/entry-mention.ts";
-import { useStarlight } from "#renderer/lib/context.ts";
 import { AskAgentMenuItem } from "./ask-agent.tsx";
 import { SystemMenuItems } from "./system-menu-items.tsx";
 
@@ -21,36 +19,33 @@ interface Props {
 
 const isLinkable = ({ kind }: Entry) => kind === "file" || kind === "directory";
 
-type AskAgentProps = Pick<Props, "projectId" | "trailOf" | "readEntries">;
-
-const AskAgentAboutEntries = ({ projectId, trailOf, readEntries }: AskAgentProps) => {
-  const { queries } = useStarlight();
-  const { data: project } = useQuery(queries.project(projectId));
+export const EntryMenuItems = ({ projectId, entry, trailOf, readEntries, onRename, onTrash }: Props) => {
+  const pathInProject = usePathIn(projectId);
+  const pathOf = (each: Entry) => pathInProject?.(trailOf(each), each) ?? null;
+  const targetOf = (each: Entry) => ({ ref: each.ref, kind: each.kind, relativePath: pathOf(each) });
   const readMentions =
-    project &&
+    pathInProject &&
     (() =>
       readEntries()
         .filter(isLinkable)
-        .map((entry) => entryMention(entry, pathIn(project, trailOf(entry), entry))));
-  return <AskAgentMenuItem projectId={projectId} readMentions={readMentions} />;
+        .map((each) => entryMention(each, pathOf(each))));
+  return (
+    <>
+      <Menu.Item icon={PencilSquareIcon} onClick={onRename}>
+        Rename
+      </Menu.Item>
+      {isLinkable(entry) ? (
+        <>
+          <FavoriteMenuItem projectId={projectId} target={entryReference(entry.ref)} />
+          <AskAgentMenuItem projectId={projectId} readMentions={readMentions} />
+        </>
+      ) : null}
+      <Menu.Separator />
+      <SystemMenuItems target={targetOf(entry)} readTargets={() => readEntries().map(targetOf)} />
+      <Menu.Separator />
+      <Menu.Item icon={TrashIcon} onClick={onTrash}>
+        Move to Trash
+      </Menu.Item>
+    </>
+  );
 };
-
-export const EntryMenuItems = ({ projectId, entry, trailOf, readEntries, onRename, onTrash }: Props) => (
-  <>
-    <Menu.Item icon={PencilSquareIcon} onClick={onRename}>
-      Rename
-    </Menu.Item>
-    {isLinkable(entry) ? (
-      <>
-        <FavoriteMenuItem projectId={projectId} target={entryReference(entry.ref)} />
-        <AskAgentAboutEntries projectId={projectId} trailOf={trailOf} readEntries={readEntries} />
-      </>
-    ) : null}
-    <Menu.Separator />
-    <SystemMenuItems entry={entry} readEntries={readEntries} />
-    <Menu.Separator />
-    <Menu.Item icon={TrashIcon} onClick={onTrash}>
-      Move to Trash
-    </Menu.Item>
-  </>
-);
