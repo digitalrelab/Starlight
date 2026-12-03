@@ -10,6 +10,7 @@ import {
 import { HistoryControls } from "#renderer/features/history/history-controls.tsx";
 import { PageHeaderHost } from "#renderer/features/shell/page-header.tsx";
 import { SidebarSlot } from "#renderer/features/shell/sidebar.tsx";
+import { LinkMenu } from "./link-menu.tsx";
 import { useSidebarWidth } from "./sidebar-width.ts";
 
 export const AppShell = ({ children }: { readonly children: ReactNode }) => {
@@ -48,7 +49,9 @@ export const AppShell = ({ children }: { readonly children: ReactNode }) => {
         className="order-last my-2 mr-2 flex min-w-0 flex-1 flex-col overflow-hidden"
       >
         <PageHeaderHost leading={<HistoryControls />}>
-          <SidebarSlot.Target value={sidebar}>{children}</SidebarSlot.Target>
+          <SidebarSlot.Target value={sidebar}>
+            <LinkMenu>{children}</LinkMenu>
+          </SidebarSlot.Target>
         </PageHeaderHost>
       </Card>
       <ResizeHandle

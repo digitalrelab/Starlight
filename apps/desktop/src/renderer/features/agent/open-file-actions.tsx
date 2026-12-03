@@ -1,7 +1,8 @@
 import type { EntryRef } from "@starlight/client";
 import { DocumentIcon } from "@starlight/icons";
-import { IconButton } from "@starlight/ui";
+import { ActionsMenu, IconButton } from "@starlight/ui";
 import { useQuery } from "@tanstack/react-query";
+import { LocatedEntryItems } from "#renderer/features/entry-actions/located-entry-items.tsx";
 import { useOpenItem } from "#renderer/features/navigation/use-opened.ts";
 import { RevealButton } from "#renderer/features/viewer/reveal-button.tsx";
 import { useStarlight } from "#renderer/lib/context.ts";
@@ -21,6 +22,9 @@ export const OpenFileActions = ({ file }: { readonly file: EntryRef }) => {
         onClick={() => open({ _tag: "File", ref: entry.ref })}
       />
       {browsable ? <RevealButton file={entry.ref} location={location} /> : null}
+      <ActionsMenu label="File actions">
+        <LocatedEntryItems located={opened} />
+      </ActionsMenu>
     </>
   );
 };

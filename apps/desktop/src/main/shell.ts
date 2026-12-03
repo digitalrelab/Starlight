@@ -31,6 +31,11 @@ const ShellServerLive = (
           ),
         ShowInFileManager: ({ entry: { id } }) =>
           attempt(id, () => lstat(id).then(() => shell.showItemInFolder(id))),
+        OpenInDefaultApp: ({ entry: { id } }) =>
+          attempt(id, async () => {
+            const failure = await shell.openPath(id);
+            if (failure) throw new Error(failure);
+          }),
         WatchUpdater: () => updater.state,
         CheckForUpdates: () => Effect.sync(updater.check),
         DownloadUpdate: () => Effect.sync(updater.download),

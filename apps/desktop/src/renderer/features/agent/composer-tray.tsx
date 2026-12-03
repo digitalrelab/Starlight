@@ -13,7 +13,7 @@ interface Props {
 
 export const trayFrame = (framed: boolean) =>
   cn(
-    "relative isolate before:pointer-events-none before:absolute before:-inset-2.5 before:-z-10 before:rounded-[calc(var(--radius-xl)+0.625rem)] before:border before:border-selected/70 before:bg-selected/40 before:opacity-0 before:transition-opacity before:duration-200 motion-reduce:before:transition-none",
+    "relative isolate before:pointer-events-none before:absolute before:-inset-2.5 before:-z-10 before:rounded-[calc(var(--radius-xl)+--spacing(2.5))] before:border before:border-selected/70 before:bg-selected/40 before:opacity-0 before:transition-opacity before:duration-200 motion-reduce:before:transition-none",
     framed && "before:opacity-100",
   );
 

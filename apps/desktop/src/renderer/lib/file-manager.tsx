@@ -1,4 +1,3 @@
-import type { EntryRef } from "@starlight/client";
 import { FolderOpenIcon } from "@starlight/icons";
 import { IconButton, Menu } from "@starlight/ui";
 import { useMutation } from "@tanstack/react-query";
@@ -28,8 +27,3 @@ export const ShowInFileManagerItem = ({ onClick }: ShowProps) => (
 export const ShowInFileManagerButton = (
   props: ShowProps & Pick<ComponentProps<typeof IconButton>, "size">,
 ) => <IconButton icon={FolderOpenIcon} label={SHOW_IN_FILE_MANAGER} {...props} />;
-
-export const ShowEntryInFileManagerItem = ({ entry }: { readonly entry: EntryRef }) => {
-  const show = useShowInFileManager();
-  return <ShowInFileManagerItem onClick={() => show(entry)} />;
-};

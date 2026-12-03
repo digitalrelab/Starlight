@@ -1,4 +1,4 @@
-import { Icon, KeyIcon, LockIcon, TerminalIcon } from "@starlight/icons";
+import { KeyIcon, LockIcon, TerminalIcon } from "@starlight/icons";
 import { Button } from "@starlight/ui";
 import { useMutation } from "@tanstack/react-query";
 import { useState } from "react";
@@ -8,13 +8,12 @@ import { reveal } from "#renderer/lib/hidden-characters.ts";
 import { SmoothHeight } from "#renderer/lib/smooth-height.tsx";
 import type { CardProps } from "./card-props.ts";
 import { CommandBlock } from "./command-block.tsx";
+import { DetailsToggle } from "./details-toggle.tsx";
 import { IconText } from "./icon-text.tsx";
 import { RememberedField } from "./remembered-field.tsx";
 import { SecretField } from "./secret-field.tsx";
 import { TrayCard } from "./tray-card.tsx";
 import { useAnswerApproval } from "./use-answer-approval.ts";
-
-const ICON_SIZE = 14;
 
 interface Props extends CardProps<"SecretCommand"> {
   readonly remembered: ReadonlyArray<string>;
@@ -55,10 +54,13 @@ export const SecretCard = ({ chatId, id, action, remembered, request }: Props) =
     >
       <TrayCard.Root
         aside={
-          <Button aria-expanded={showsCommand} onClick={() => setShowsCommand(!showsCommand)}>
-            <Icon icon={TerminalIcon} size={ICON_SIZE} className="text-subtle" />
-            {showsCommand ? "Hide command" : "Show command"}
-          </Button>
+          <DetailsToggle
+            noun="command"
+            icon={TerminalIcon}
+            intent="ghost"
+            shown={showsCommand}
+            onChange={setShowsCommand}
+          />
         }
         actions={
           <>

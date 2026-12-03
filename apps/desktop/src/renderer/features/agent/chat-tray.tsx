@@ -63,7 +63,7 @@ export const ChatTray = ({ chatId, approvals, asking, processes, offer, edited, 
   return (
     <ComposerTray
       open={open}
-      framed={approval?.action._tag === "SecretCommand"}
+      framed={asksForSecrets(shown.approvals)}
       contentKey={
         approval?.id ?? (asks ? askingKey : null) ?? shownOffer?.kind ?? (showsTasks ? "tasks" : null)
       }
