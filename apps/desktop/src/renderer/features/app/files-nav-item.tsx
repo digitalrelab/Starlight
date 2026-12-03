@@ -18,9 +18,7 @@ export const FilesNavItem = ({ project }: { readonly project: Project }) => {
       menu={{
         label: "Project folder actions",
         items: (
-          <SystemMenuItems
-            target={{ ref: project.folder.ref, kind: "directory", relativePath: project.folder.name }}
-          />
+          <SystemMenuItems target={{ ref: project.folder.ref, kind: "directory", relativePath: null }} />
         ),
       }}
       render={<NavLink {...directoryLink(project.id, directory)} current={browsing && !onFavorite} />}

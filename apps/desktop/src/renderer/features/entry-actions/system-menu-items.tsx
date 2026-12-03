@@ -15,6 +15,11 @@ interface Props {
   readonly readTargets?: () => ReadonlyArray<SystemTarget>;
 }
 
+const insideProject = ({ relativePath }: SystemTarget) => {
+  const [, ...below] = relativePath?.split("/") ?? [];
+  return below.length > 0 ? below.join("/") : null;
+};
+
 export const SystemMenuItems = ({ target, readTargets }: Props) => {
   const { mutations } = useStarlight();
   const { mutate: open } = useMutation({
@@ -37,11 +42,8 @@ export const SystemMenuItems = ({ target, readTargets }: Props) => {
       <Menu.Item icon={CopyIcon} onClick={() => copyEach("path", ({ ref }) => ref.id)}>
         Copy Path
       </Menu.Item>
-      {target.relativePath === null ? null : (
-        <Menu.Item
-          icon={CopyIcon}
-          onClick={() => copyEach("relative path", ({ relativePath }) => relativePath)}
-        >
+      {insideProject(target) === null ? null : (
+        <Menu.Item icon={CopyIcon} onClick={() => copyEach("relative path", insideProject)}>
           Copy Relative Path
         </Menu.Item>
       )}
