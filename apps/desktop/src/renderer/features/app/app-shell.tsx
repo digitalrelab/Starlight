@@ -1,6 +1,7 @@
 import { PlusIcon, SearchIcon } from "@starlight/icons";
 import { Card, IconButton, ResizeHandle } from "@starlight/ui";
 import { type ReactNode, useId, useState } from "react";
+import { COMMAND_PALETTE, CREATE_PALETTE } from "#shared/menu-commands.ts";
 import {
   COMMAND_PALETTE_SHORTCUT,
   CREATE_PALETTE_SHORTCUT,
@@ -28,13 +29,13 @@ export const AppShell = ({ children }: { readonly children: ReactNode }) => {
         <div className="flex h-titlebar shrink-0 items-center justify-end px-2 app-drag">
           <div className="flex items-center app-no-drag">
             <IconButton
-              label="Go to Anything"
+              label={COMMAND_PALETTE.label}
               icon={SearchIcon}
               shortcut={COMMAND_PALETTE_SHORTCUT}
               onClick={() => openCommandPalette()}
             />
             <IconButton
-              label="New"
+              label={CREATE_PALETTE.label}
               icon={PlusIcon}
               shortcut={CREATE_PALETTE_SHORTCUT}
               onClick={openCreatePalette}

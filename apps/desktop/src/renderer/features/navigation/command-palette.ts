@@ -1,12 +1,12 @@
 import { createStore } from "@starlight/store";
 import { Channel } from "#shared/channels.ts";
-import { COMMAND_PALETTE_KEY, CREATE_PALETTE_KEY, PROJECT_SWITCHER_KEY } from "#shared/menu-keys.ts";
+import { COMMAND_PALETTE, CREATE_PALETTE, PROJECT_SWITCHER } from "#shared/menu-commands.ts";
 import { onMainMessage } from "#renderer/lib/main-messages.ts";
 import { defineLauncher } from "./launchers.ts";
 
-export const COMMAND_PALETTE_SHORTCUT = ["Meta", COMMAND_PALETTE_KEY];
-export const CREATE_PALETTE_SHORTCUT = ["Meta", CREATE_PALETTE_KEY];
-export const PROJECT_SWITCHER_SHORTCUT = ["Meta", PROJECT_SWITCHER_KEY];
+export const COMMAND_PALETTE_SHORTCUT = ["Meta", COMMAND_PALETTE.key];
+export const CREATE_PALETTE_SHORTCUT = ["Meta", CREATE_PALETTE.key];
+export const PROJECT_SWITCHER_SHORTCUT = ["Meta", PROJECT_SWITCHER.key];
 
 type Mode = "search" | "create" | "projects";
 

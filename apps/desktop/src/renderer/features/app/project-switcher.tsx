@@ -1,5 +1,6 @@
 import type { Project } from "@starlight/client";
 import { IconButton } from "@starlight/ui";
+import { PROJECT_SWITCHER } from "#shared/menu-commands.ts";
 import { type AttentionStatus, useOtherProjectAttention } from "#renderer/features/agent/chat-status.ts";
 import { AttentionDot } from "#renderer/features/agent/status-mark.tsx";
 import {
@@ -8,7 +9,7 @@ import {
 } from "#renderer/features/navigation/command-palette.ts";
 import { ProjectAvatar } from "#renderer/features/projects/project-avatar.tsx";
 
-const LABEL = "Go to Project";
+const LABEL = PROJECT_SWITCHER.label;
 
 const ATTENTION_LABELS: Record<AttentionStatus, string> = {
   waiting: `${LABEL} (another needs your OK)`,

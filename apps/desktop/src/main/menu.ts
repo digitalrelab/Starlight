@@ -3,11 +3,12 @@ import { Channel } from "#shared/channels.ts";
 import { historyDirections } from "#shared/history.ts";
 import { PAGE_COMMANDS, type PageCommand } from "#shared/page-commands.ts";
 import {
-  COMMAND_PALETTE_KEY,
-  CREATE_PALETTE_KEY,
-  PROJECT_SWITCHER_KEY,
-  SETTINGS_KEY,
-} from "#shared/menu-keys.ts";
+  COMMAND_PALETTE,
+  CREATE_PALETTE,
+  type MenuCommand,
+  PROJECT_SWITCHER,
+  SETTINGS,
+} from "#shared/menu-commands.ts";
 import type { ZoomStep } from "#shared/zoom.ts";
 import { historyAvailability, historyMenu, stepHistory } from "./history.ts";
 
@@ -20,6 +21,9 @@ const pageItem = (label: string, accelerator: string, command: PageCommand): Men
   accelerator,
   click: () => sendToFocused(command),
 });
+
+const commandItem = ({ label, key }: MenuCommand, command: PageCommand) =>
+  pageItem(`${label}…`, `CommandOrControl+${key}`, command);
 
 const zoomItem = (label: string, accelerator: string, step: ZoomStep): MenuItemConstructorOptions => ({
   label,
@@ -35,7 +39,7 @@ export const installMenu = () =>
         submenu: [
           { role: "about" },
           { type: "separator" },
-          pageItem("Settings…", `CommandOrControl+${SETTINGS_KEY}`, Channel.settings),
+          commandItem(SETTINGS, Channel.settings),
           { type: "separator" },
           { role: "services" },
           { type: "separator" },
@@ -49,8 +53,8 @@ export const installMenu = () =>
       {
         label: "File",
         submenu: [
-          pageItem("New…", `CommandOrControl+${CREATE_PALETTE_KEY}`, Channel.createPalette),
-          pageItem("New Folder", `CommandOrControl+Shift+${CREATE_PALETTE_KEY}`, Channel.newFolder),
+          commandItem(CREATE_PALETTE, Channel.createPalette),
+          pageItem("New Folder", `CommandOrControl+Shift+${CREATE_PALETTE.key}`, Channel.newFolder),
           { type: "separator" },
           { role: "close" },
         ],
@@ -59,8 +63,8 @@ export const installMenu = () =>
       {
         label: "View",
         submenu: [
-          pageItem("Go to Anything…", `CommandOrControl+${COMMAND_PALETTE_KEY}`, Channel.commandPalette),
-          pageItem("Go to Project…", `CommandOrControl+${PROJECT_SWITCHER_KEY}`, Channel.projectSwitcher),
+          commandItem(COMMAND_PALETTE, Channel.commandPalette),
+          commandItem(PROJECT_SWITCHER, Channel.projectSwitcher),
           { type: "separator" },
           { role: "reload" },
           { role: "forceReload" },
