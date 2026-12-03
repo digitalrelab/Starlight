@@ -61,7 +61,9 @@ export const isDraftElsewhere = (draftId: string, projectId: string) =>
 
 const draftEdits = createStore(0);
 
-const countEdit = () => draftEdits.set(draftEdits.get() + 1);
+const toTime = (value: unknown) => (typeof value === "number" ? value : 0);
+
+const draftEditedAt = defineStoredFamily((id) => `chat-draft-edited-at.${id}`, json(toTime), 0);
 
 export const chatDraft = defineFamily<ChatDraft>((id) => {
   const draft = {
@@ -71,8 +73,12 @@ export const chatDraft = defineFamily<ChatDraft>((id) => {
     sending: createStore(false),
     images: draftImageIds(id),
   };
-  draft.text.subscribe(countEdit);
-  draft.images.subscribe(countEdit);
+  const noteEdit = () => {
+    draftEditedAt(id).set(isDraftBlank(draft) ? 0 : Date.now());
+    draftEdits.set(draftEdits.get() + 1);
+  };
+  draft.text.subscribe(noteEdit);
+  draft.images.subscribe(noteEdit);
   return draft;
 });
 
@@ -133,9 +139,11 @@ const hasDraft = (chatId: string) => !isDraftBlank(chatDraft(chatId));
 
 export const useHasDraft = (chatId: string) => useStore(draftEdits, () => hasDraft(chatId));
 
-export const useDraftedIds = (chatIds: ReadonlyArray<string>): ReadonlySet<string> => {
-  const drafted = useStore(draftEdits, () => JSON.stringify(chatIds.filter(hasDraft)));
-  return new Set<string>(JSON.parse(drafted));
+export const useDraftEditTimes = (chatIds: ReadonlyArray<string>): ReadonlyMap<string, number> => {
+  const times = useStore(draftEdits, () =>
+    JSON.stringify(chatIds.filter(hasDraft).map((id) => [id, draftEditedAt(id).get()])),
+  );
+  return new Map<string, number>(JSON.parse(times));
 };
 
 export const useDraftTitle = (chatId: string) => {

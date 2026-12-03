@@ -1,12 +1,13 @@
-import { useDraftedIds } from "#renderer/features/agent/chat-drafts.ts";
+import { useDraftEditTimes } from "#renderer/features/agent/chat-drafts.ts";
 import type { ChatListItem } from "./chat-items.ts";
 
 export const useDraftedChats = (
   items: ReadonlyArray<ChatListItem>,
   openId: string | undefined,
 ): ReadonlyArray<ChatListItem> => {
-  const drafted = useDraftedIds(
-    items.flatMap(({ kind, id }) => (kind === "chat" && id !== openId ? [id] : [])),
-  );
-  return items.map((item) => (drafted.has(item.id) ? { ...item, drafted: true } : item));
+  const editedAt = useDraftEditTimes(items.flatMap(({ id }) => (id === openId ? [] : [id])));
+  return items.map((item) => {
+    const at = editedAt.get(item.id);
+    return at === undefined ? item : { ...item, drafted: true, at: Math.max(item.at, at) };
+  });
 };
