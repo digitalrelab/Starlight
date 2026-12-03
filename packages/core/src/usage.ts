@@ -1,4 +1,4 @@
-import type { AgentProviderUsage, UsageHistory, UsageSeries } from "@starlight/contracts";
+import type { AgentProviderUsage, UsageHistory, UsagePeak, UsageSeries } from "@starlight/contracts";
 import { Clock, Context, Duration, Effect, Layer, PubSub, Stream } from "effect";
 import { Chats } from "./chats.ts";
 import { keepRunning } from "./keep-running.ts";
@@ -31,24 +31,43 @@ const samplesOf = (at: number, usage: ReadonlyArray<AgentProviderUsage>): Array<
   );
 
 const seriesOf = (samples: ReadonlyArray<UsageSample>): Array<UsageSeries> =>
-  [...Map.groupBy(samples, ({ provider, label }) => JSON.stringify([provider, label])).values()].flatMap(
-    (group) => {
-      const resetsAt = Math.max(...group.map((sample) => sample.resetsAt));
-      const window = group.filter((sample) => sample.resetsAt === resetsAt);
-      const [first] = window;
-      return first
-        ? [
-            {
-              provider: first.provider,
-              label: first.label,
-              resetsAt,
-              durationMs: first.durationMs,
-              points: window.map(({ at, usedPercent }) => ({ at, usedPercent })),
-            },
-          ]
-        : [];
-    },
-  );
+  [
+    ...Map.groupBy(samples, ({ provider, label, resetsAt }) =>
+      JSON.stringify([provider, label, resetsAt]),
+    ).values(),
+  ].flatMap((group) => {
+    const [first] = group;
+    return first
+      ? [
+          {
+            provider: first.provider,
+            label: first.label,
+            resetsAt: first.resetsAt,
+            durationMs: first.durationMs,
+            points: group.map(({ at, usedPercent }) => ({ at, usedPercent })),
+          },
+        ]
+      : [];
+  });
+
+const historyOf = (open: ReadonlyArray<UsageSample>, past: ReadonlyArray<UsagePeak>): UsageHistory => {
+  const series = seriesOf(open);
+  const ended = ({ provider, label, resetsAt }: UsageSeries) =>
+    series.some((other) => other.provider === provider && other.label === label && other.resetsAt > resetsAt);
+  return {
+    current: series.filter((window) => !ended(window)),
+    past: [
+      ...past,
+      ...series
+        .filter(ended)
+        .map(({ points, ...window }) => ({
+          ...window,
+          peakPercent: Math.max(...points.map(({ usedPercent }) => usedPercent)),
+        }))
+        .toSorted((a, b) => a.resetsAt - b.resetsAt),
+    ],
+  };
+};
 
 export class Usage extends Context.Service<
   Usage,
@@ -84,7 +103,7 @@ export class Usage extends Context.Service<
         const [open, past] = yield* Effect.all([store.open(filter), store.peaks(filter)], {
           concurrency: "unbounded",
         });
-        return { current: seriesOf(open), past };
+        return historyOf(open, past);
       });
 
       return Usage.of({ read, reads: Stream.fromPubSub(reads), history });
