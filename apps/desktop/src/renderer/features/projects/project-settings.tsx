@@ -5,6 +5,7 @@ import { useState } from "react";
 import { KindIcon } from "#renderer/features/files/kind-icon.tsx";
 import { Location } from "#renderer/features/files/location.tsx";
 import { useStarlight } from "#renderer/lib/context.ts";
+import { ShowEntryInFileManagerButton } from "#renderer/lib/file-manager.tsx";
 import { ProjectAvatar } from "./project-avatar.tsx";
 import { forgetPlace } from "./project-memory.ts";
 import { useFolderAction } from "./use-folder-action.ts";
@@ -74,6 +75,7 @@ const Folder = ({ project }: { readonly project: Project }) => {
           </Item.Content>
         </Tooltip>
       </Item.Main>
+      <ShowEntryInFileManagerButton entry={ref} />
       <Button intent="secondary" onClick={change.run} disabled={change.pending} className="shrink-0">
         Change Folder…
       </Button>

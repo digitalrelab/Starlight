@@ -36,7 +36,7 @@ export const MainSidebar = () => {
         {project ? (
           <>
             <AgentNavItem projectId={project.id} />
-            <FilesNavItem projectId={project.id} />
+            <FilesNavItem project={project} />
           </>
         ) : (
           <NavItem icon={FolderPlusIcon} onClick={createProject.run} disabled={createProject.pending}>
