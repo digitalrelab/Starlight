@@ -6,31 +6,44 @@ import { copyText } from "#renderer/lib/clipboard.ts";
 import { useStarlight } from "#renderer/lib/context.ts";
 import { ShowEntryInFileManagerItem } from "#renderer/lib/file-manager.tsx";
 
-interface Props {
-  readonly entry: Entry;
-  readonly readEntries: () => ReadonlyArray<Entry>;
+export interface SystemTarget extends Pick<Entry, "ref" | "kind"> {
+  readonly relativePath: string | null;
 }
 
-const copyPaths = (entries: ReadonlyArray<Entry>) =>
-  copyText(entries.map(({ ref }) => ref.id).join("\n"), "Couldn’t copy the path");
+interface Props {
+  readonly target: SystemTarget;
+  readonly readTargets?: () => ReadonlyArray<SystemTarget>;
+}
 
-export const SystemMenuItems = ({ entry, readEntries }: Props) => {
+export const SystemMenuItems = ({ target, readTargets }: Props) => {
   const { mutations } = useStarlight();
   const { mutate: open } = useMutation({
     ...mutations.openInDefaultApp(),
     meta: { failure: "Couldn’t open the file" },
   });
+  const copyEach = (noun: string, pathOf: (each: SystemTarget) => string | null) => {
+    const paths = (readTargets?.() ?? [target]).flatMap((each) => pathOf(each) ?? []);
+    void copyText(paths.join("\n"), `Couldn’t copy the ${noun}`);
+  };
   return (
     <>
-      {entry.kind === "file" ? (
-        <Menu.Item icon={ExternalLinkIcon} onClick={() => open(entry.ref)}>
+      {target.kind === "file" ? (
+        <Menu.Item icon={ExternalLinkIcon} onClick={() => open(target.ref)}>
           Open in Default App
         </Menu.Item>
       ) : null}
-      <ShowEntryInFileManagerItem entry={entry.ref} />
-      <Menu.Item icon={CopyIcon} onClick={() => void copyPaths(readEntries())}>
+      <ShowEntryInFileManagerItem entry={target.ref} />
+      <Menu.Item icon={CopyIcon} onClick={() => copyEach("path", ({ ref }) => ref.id)}>
         Copy Path
       </Menu.Item>
+      {target.relativePath === null ? null : (
+        <Menu.Item
+          icon={CopyIcon}
+          onClick={() => copyEach("relative path", ({ relativePath }) => relativePath)}
+        >
+          Copy Relative Path
+        </Menu.Item>
+      )}
     </>
   );
 };

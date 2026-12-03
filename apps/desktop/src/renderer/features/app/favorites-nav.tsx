@@ -8,12 +8,12 @@ import { folderNameOf } from "#renderer/features/navigation/folder-names.ts";
 import { locationLink } from "#renderer/features/navigation/entry-links.ts";
 import { itemKindOf, KindIcon } from "#renderer/features/files/kind-icon.tsx";
 import { AskAgentMenuItem } from "#renderer/features/entry-actions/ask-agent.tsx";
+import { SystemMenuItems } from "#renderer/features/entry-actions/system-menu-items.tsx";
 import { FavoriteMenuItem } from "#renderer/features/favorites/favorite-controls.tsx";
 import { useBrowsedFavorite, useFavorites } from "#renderer/features/favorites/favorites.ts";
 import { entryMention } from "#renderer/features/references/entry-mention.ts";
 import { MISSING } from "#renderer/features/references/use-reference.ts";
 import { useStarlight } from "#renderer/lib/context.ts";
-import { ShowEntryInFileManagerItem } from "#renderer/lib/file-manager.tsx";
 import { NavLink } from "./nav-link.tsx";
 
 interface EntryItemProps {
@@ -46,7 +46,7 @@ const EntryItem = ({ project, favorite, current }: EntryItemProps) => {
                   projectId={project.id}
                   readMentions={() => [entryMention(favorite, relativePath)]}
                 />
-                <ShowEntryInFileManagerItem entry={ref} />
+                <SystemMenuItems target={favorite} />
               </>
             )}
           </>

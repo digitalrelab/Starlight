@@ -21,36 +21,34 @@ interface Props {
 
 const isLinkable = ({ kind }: Entry) => kind === "file" || kind === "directory";
 
-type AskAgentProps = Pick<Props, "projectId" | "trailOf" | "readEntries">;
-
-const AskAgentAboutEntries = ({ projectId, trailOf, readEntries }: AskAgentProps) => {
+export const EntryMenuItems = ({ projectId, entry, trailOf, readEntries, onRename, onTrash }: Props) => {
   const { queries } = useStarlight();
   const { data: project } = useQuery(queries.project(projectId));
+  const pathOf = (each: Entry) => (project ? pathIn(project, trailOf(each), each) : null);
+  const targetOf = (each: Entry) => ({ ref: each.ref, kind: each.kind, relativePath: pathOf(each) });
   const readMentions =
     project &&
     (() =>
       readEntries()
         .filter(isLinkable)
-        .map((entry) => entryMention(entry, pathIn(project, trailOf(entry), entry))));
-  return <AskAgentMenuItem projectId={projectId} readMentions={readMentions} />;
+        .map((each) => entryMention(each, pathOf(each))));
+  return (
+    <>
+      <Menu.Item icon={PencilSquareIcon} onClick={onRename}>
+        Rename
+      </Menu.Item>
+      {isLinkable(entry) ? (
+        <>
+          <FavoriteMenuItem projectId={projectId} target={entryReference(entry.ref)} />
+          <AskAgentMenuItem projectId={projectId} readMentions={readMentions} />
+        </>
+      ) : null}
+      <Menu.Separator />
+      <SystemMenuItems target={targetOf(entry)} readTargets={() => readEntries().map(targetOf)} />
+      <Menu.Separator />
+      <Menu.Item icon={TrashIcon} onClick={onTrash}>
+        Move to Trash
+      </Menu.Item>
+    </>
+  );
 };
-
-export const EntryMenuItems = ({ projectId, entry, trailOf, readEntries, onRename, onTrash }: Props) => (
-  <>
-    <Menu.Item icon={PencilSquareIcon} onClick={onRename}>
-      Rename
-    </Menu.Item>
-    {isLinkable(entry) ? (
-      <>
-        <FavoriteMenuItem projectId={projectId} target={entryReference(entry.ref)} />
-        <AskAgentAboutEntries projectId={projectId} trailOf={trailOf} readEntries={readEntries} />
-      </>
-    ) : null}
-    <Menu.Separator />
-    <SystemMenuItems entry={entry} readEntries={readEntries} />
-    <Menu.Separator />
-    <Menu.Item icon={TrashIcon} onClick={onTrash}>
-      Move to Trash
-    </Menu.Item>
-  </>
-);
