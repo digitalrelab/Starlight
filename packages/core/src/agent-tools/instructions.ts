@@ -20,7 +20,7 @@ const REPOSITORIES =
   "The project can have several Git repositories. Work out which ones the user means. If it's unclear, ask before you change anything.";
 
 const QUESTIONS =
-  'When a choice would change the work and you can\'t make it well yourself, ask the user with your question tool instead of guessing. Ask only what matters, and put the option you recommend first, with "(Recommended)" at the end of its label. Never ask for a password, token, key or other secret.';
+  "When a choice would change the work and you can't make it well yourself, ask the user with your question tool instead of guessing. Ask only what matters, in one short sentence that doesn't list the options, and put the option you recommend first, with \"(Recommended)\" at the end of its label. Never ask for a password, token, key or other secret.";
 
 const READ_ONLY = "You can't change files, run commands or change anything in Git.";
 
