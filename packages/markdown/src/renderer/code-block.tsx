@@ -13,6 +13,14 @@ const loadHighlighter = () =>
     return module;
   }));
 
+export const loadHighlighting = (language: string) =>
+  loadHighlighter()
+    .then((module) => module.loadLanguage(language))
+    .then(
+      () => undefined,
+      () => undefined,
+    );
+
 const tokensOf = (code: string, language: string | undefined) => {
   if (!language) return null;
   return highlighter ? highlighter.highlight(code, language) : undefined;
@@ -49,9 +57,7 @@ export const CodeBlock = memo(({ code, language, renderAction }: Props) => {
 
   useEffect(() => {
     if (!isPending || !language) return;
-    loadHighlighter()
-      .then((module) => module.loadLanguage(language))
-      .then(loaded, () => undefined);
+    void loadHighlighting(language).then(loaded);
   }, [isPending, language]);
 
   return (

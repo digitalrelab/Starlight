@@ -18,7 +18,7 @@ import {
 import { cn } from "cn";
 import { createElement, Fragment, memo, type ReactNode, useState } from "react";
 import type { GroupLinks } from "#link-groups.ts";
-import { CodeBlock, type RenderCodeAction } from "./code-block.tsx";
+import { CodeBlock, loadHighlighting, type RenderCodeAction } from "./code-block.tsx";
 import { createIncrementalParser } from "./parse.ts";
 
 export interface RenderedLink {
@@ -246,9 +246,22 @@ const codeOf = (node: SyntaxNode, source: Source) => {
   return code.replace(/\n+$/, "");
 };
 
+const languageIn = (info: string) => info.trim().split(/\s/, 1)[0] || undefined;
+
 const languageOf = (node: SyntaxNode, source: Source) => {
   const info = node.getChild("CodeInfo");
-  return info ? textOf(source, info).trim().split(/\s/, 1)[0] || undefined : undefined;
+  return info ? languageIn(textOf(source, info)) : undefined;
+};
+
+export const prepareMarkdown = (value: string) => {
+  const languages = new Set<string>();
+  createIncrementalParser()(value).iterate({
+    enter: ({ name, from, to }) => {
+      const language = name === "CodeInfo" ? languageIn(value.slice(from, to)) : undefined;
+      if (language) languages.add(language);
+    },
+  });
+  return Promise.all([...languages].map(loadHighlighting));
 };
 
 const contentEnd = (node: SyntaxNode): number => {

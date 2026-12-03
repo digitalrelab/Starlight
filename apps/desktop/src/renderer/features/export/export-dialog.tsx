@@ -27,9 +27,11 @@ import { closeExport, type ExportRequest, exportRequest } from "./export-request
 
 type ImageFormat = Extract<ExportFormat, { readonly _tag: "Image" }>;
 
-type ChatFileFormat = Exclude<ExportFormat, { readonly _tag: "Rendered" }>;
+type LocalFormat = Exclude<ExportFormat, { readonly _tag: "Rendered" }>;
 
 const PNG = "image/png";
+
+const HTML = "text/html";
 
 const PLAIN_VALUE = "-ml-2.5 max-w-[calc(100%+0.625rem)] justify-self-start";
 
@@ -64,12 +66,16 @@ const Form = ({ request, project, submitRef }: FormProps) => {
     const image = await readChatFile(chatFile.chatId, chatFile.file);
     return image.type === type ? image : convertImage(image, { type });
   };
-  const writeClipboard = async (format: ChatFileFormat) => {
-    const { chatId, file } = format.chatFile;
-    if (format._tag === "PageSource") {
-      await navigator.clipboard.writeText(await (await readChatFile(chatId, file)).text());
-    } else {
-      await navigator.clipboard.write([new ClipboardItem({ [PNG]: readImage({ ...format, type: PNG }) })]);
+  const writeClipboard = async (format: LocalFormat) => {
+    switch (format._tag) {
+      case "ChatHtml":
+        return navigator.clipboard.writeText(
+          await (await readChatFile(format.chatFile.chatId, format.chatFile.file)).text(),
+        );
+      case "Markup":
+        return navigator.clipboard.writeText(format.html);
+      case "Image":
+        return navigator.clipboard.write([new ClipboardItem({ [PNG]: readImage({ ...format, type: PNG }) })]);
     }
   };
 
@@ -90,23 +96,30 @@ const Form = ({ request, project, submitRef }: FormProps) => {
   const { mutateAsync: addFile } = useMutation(mutations.addFile(project.id, directory));
   const exportRendered = useMutation({ ...mutations.exportPage(project.id), ...exported });
   const exportSource = useMutation({ ...mutations.saveChatFile(), ...exported });
-  const exportImage = useMutation({
-    mutationFn: async (image: ImageFormat) => addFile({ name: fileName, content: await readImage(image) }),
+  const exportContent = useMutation({
+    mutationFn: async (read: () => Promise<Blob>) => addFile({ name: fileName, content: await read() }),
     ...exported,
   });
   const copyRendered = useMutation({ ...mutations.copyPage(), ...copied });
-  const copyChatFile = useMutation({ mutationFn: writeClipboard, ...copied });
-  const exporting = exportRendered.isPending || exportSource.isPending || exportImage.isPending;
-  const copying = copyRendered.isPending || copyChatFile.isPending;
+  const copyLocal = useMutation({ mutationFn: writeClipboard, ...copied });
+  const exporting = exportRendered.isPending || exportSource.isPending || exportContent.isPending;
+  const copying = copyRendered.isPending || copyLocal.isPending;
   const valid = stem !== "" && isValidEntryName(fileName);
 
   const save = () => {
-    if (format._tag === "Rendered") exportRendered.mutate({ ...format.page, directory, name: fileName });
-    else if (format._tag === "PageSource") exportSource.mutate({ ...format.chatFile, name: stem, directory });
-    else exportImage.mutate(format);
+    switch (format._tag) {
+      case "Rendered":
+        return exportRendered.mutate({ ...format.page, directory, name: fileName });
+      case "ChatHtml":
+        return exportSource.mutate({ ...format.chatFile, name: stem, directory });
+      case "Markup":
+        return exportContent.mutate(async () => new Blob([format.html], { type: HTML }));
+      case "Image":
+        return exportContent.mutate(() => readImage(format));
+    }
   };
   const copy = () =>
-    format._tag === "Rendered" ? copyRendered.mutate(format.page) : copyChatFile.mutate(format);
+    format._tag === "Rendered" ? copyRendered.mutate(format.page) : copyLocal.mutate(format);
 
   return (
     <>
