@@ -1,4 +1,4 @@
-import type { Entry } from "@starlight/client";
+import { type Entry, entryName } from "@starlight/client";
 import { CopyIcon, ExternalLinkIcon } from "@starlight/icons";
 import { Menu } from "@starlight/ui";
 import { useMutation } from "@tanstack/react-query";
@@ -31,7 +31,6 @@ export const SystemMenuItems = ({ target, readTargets }: Props) => {
     const paths = (readTargets?.() ?? [target]).flatMap((each) => pathOf(each) ?? []);
     void copyText(paths.join("\n"), `Couldn’t copy the ${noun}`);
   };
-  const copyPath = () => copyEach("path", ({ ref }) => ref.id);
   return (
     <>
       {target.kind === "file" ? (
@@ -40,23 +39,22 @@ export const SystemMenuItems = ({ target, readTargets }: Props) => {
         </Menu.Item>
       ) : null}
       <ShowInFileManagerItem onClick={() => show(target.ref)} />
-      {insideProject(target) === null ? (
-        <Menu.Item icon={CopyIcon} onClick={copyPath}>
-          Copy Path
-        </Menu.Item>
-      ) : (
-        <Menu.Submenu>
-          <Menu.SubmenuTrigger icon={CopyIcon}>Copy</Menu.SubmenuTrigger>
-          <Menu.Popup>
-            <Menu.Item icon={undefined} onClick={copyPath}>
-              Path
-            </Menu.Item>
+      <Menu.Submenu>
+        <Menu.SubmenuTrigger icon={CopyIcon}>Copy</Menu.SubmenuTrigger>
+        <Menu.Popup>
+          <Menu.Item icon={undefined} onClick={() => copyEach("name", ({ ref }) => entryName(ref))}>
+            Name
+          </Menu.Item>
+          <Menu.Item icon={undefined} onClick={() => copyEach("path", ({ ref }) => ref.id)}>
+            Path
+          </Menu.Item>
+          {insideProject(target) === null ? null : (
             <Menu.Item icon={undefined} onClick={() => copyEach("relative path", insideProject)}>
               Relative Path
             </Menu.Item>
-          </Menu.Popup>
-        </Menu.Submenu>
-      )}
+          )}
+        </Menu.Popup>
+      </Menu.Submenu>
     </>
   );
 };
