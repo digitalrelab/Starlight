@@ -1,11 +1,12 @@
 import type { NoteOrigin } from "@starlight/client";
 import { CopyIcon, NavigationIcon, NotePlusIcon, QuoteIcon } from "@starlight/icons";
 import { spacedQuote } from "@starlight/markdown/editor";
-import { addToast, IconButton, Separator, type Shortcut, toastFailure, useShortcuts } from "@starlight/ui";
+import { IconButton, Separator, type Shortcut, useShortcuts } from "@starlight/ui";
 import { useMutation } from "@tanstack/react-query";
 import { useAskAgent } from "#renderer/features/entry-actions/ask-agent.tsx";
 import { useToastUnsavedNote } from "#renderer/features/notes/use-toast-unsaved-note.ts";
 import { useToastSaved } from "#renderer/features/references/use-toast-saved.ts";
+import { copyText } from "#renderer/lib/clipboard.ts";
 import { useStarlight } from "#renderer/lib/context.ts";
 
 const COPY_SHORTCUT = ["c"];
@@ -18,11 +19,7 @@ export interface Taken {
   readonly text: string;
 }
 
-const copy = ({ text }: Taken) =>
-  navigator.clipboard.writeText(text).then(
-    () => addToast({ title: "Copied" }),
-    (error: Error) => toastFailure("Couldn’t copy the text", error.message),
-  );
+const copy = ({ text }: Taken) => copyText(text, "Couldn’t copy the text");
 
 interface Props {
   readonly projectId: string;
