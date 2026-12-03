@@ -46,9 +46,9 @@ const previewReport = ({ height, logs, screenshot }: PagePreview, width: number)
 
 export const startPageTool = defineTool(
   "start_page",
-  "Start an interactive HTML page in the chat, like a mockup, diagram, chart or demo. The user sees its title while you work on it. Call this by itself, before you plan or write the page, and wait for its ID. Never put it in a script with create_page or edit_page. Then use create_page, or edit_page if you set from, and finish with show_page.",
+  "Start a mockup, diagram, chart or interactive demo in the chat, as an HTML page. The user sees its title while you work on it. Call this by itself, before you plan or write the page, and wait for its ID. Never put it in a script with create_page or edit_page. Then use create_page, or edit_page if you set from, and finish with show_page.",
   Schema.Struct({
-    title: Schema.NonEmptyString.annotate({ description: "A short name, like “Pricing page”." }),
+    title: Schema.NonEmptyString.annotate({ description: "A short name." }),
     from: Schema.optionalKey(
       Schema.String.annotate({
         description:

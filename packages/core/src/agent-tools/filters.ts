@@ -56,8 +56,7 @@ export const AgentFilters = Schema.Struct({
       description: "A common color name or hex code.",
     }).check(
       Schema.makeFilter(
-        (color) =>
-          colorNamed(color) !== null || "Expected a common color name, like red or navy, or a hex code",
+        (color) => colorNamed(color) !== null || "Expected a common color name or a hex code",
       ),
     ),
   ),

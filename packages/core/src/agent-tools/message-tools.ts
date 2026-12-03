@@ -79,9 +79,7 @@ export const makeMessageTools = Effect.gen(function* () {
         offset: Schema.optionalKey(
           Position.annotate({ description: "The character to start at, counting from 1." }),
         ),
-        image: Schema.optionalKey(
-          Position.annotate({ description: "The number of an image to view, like 2 for [Image 2]." }),
-        ),
+        image: Schema.optionalKey(Position.annotate({ description: "The N of an [Image N] to view." })),
       }),
       (_chat, { image }) =>
         Effect.succeed(phrase("Read", image === undefined ? "an earlier message" : "an earlier image")),

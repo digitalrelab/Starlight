@@ -91,7 +91,7 @@ export const makeChatTools = Effect.gen(function* () {
         image: Schema.optionalKey(
           Schema.Struct({ message: Position, number: Position }).annotate({
             description:
-              "An image to view instead of the messages, like message 3 and number 2 for [Image 2] in message 3.",
+              "An image to view instead of the messages: the message it's in, and the N of its [Image N].",
           }),
         ),
       }),
