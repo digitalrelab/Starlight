@@ -3,6 +3,7 @@ import { ChevronRightIcon, FolderPlusIcon, Icon, SearchIcon } from "@starlight/i
 import { Button, Item, searchField } from "@starlight/ui";
 import { Link, useNavigate } from "@tanstack/react-router";
 import { useState } from "react";
+import { projectSettingsLink } from "#renderer/features/navigation/project-settings-link.ts";
 import { matchesText } from "#renderer/lib/matches-text.ts";
 import { ProjectAvatar } from "./project-avatar.tsx";
 import { useCreateProject } from "./use-create-project.ts";
@@ -16,9 +17,7 @@ interface ToolbarProps {
 
 const Toolbar = ({ query, onQueryChange }: ToolbarProps) => {
   const navigate = useNavigate();
-  const createProject = useCreateProject(
-    (projectId) => void navigate({ to: "/settings/projects/$projectId", params: { projectId } }),
-  );
+  const createProject = useCreateProject((projectId) => void navigate(projectSettingsLink(projectId)));
   return (
     <Item.Root compact>
       <label className="flex min-w-0 flex-1 items-center gap-3 self-stretch text-subtlest">
@@ -50,7 +49,7 @@ const Row = ({ project }: { readonly project: Project }) => (
   <div>
     <Item.Root
       compact
-      render={<Link to="/settings/projects/$projectId" params={{ projectId: project.id }} />}
+      render={<Link {...projectSettingsLink(project.id)} />}
       className="-mx-4 px-4 focus-visible:ring-inset focus-ring highlighted:bg-neutral-subtle-hovered"
     >
       <Item.Main>

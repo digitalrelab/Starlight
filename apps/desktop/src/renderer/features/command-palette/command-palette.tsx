@@ -9,6 +9,10 @@ import { useHeldChats } from "#renderer/features/agent/use-held-chats.ts";
 import { newChatLink } from "#renderer/features/navigation/chat-links.ts";
 import { FOLDER } from "#renderer/features/browser/naming/blueprints.ts";
 import { byRecentCreation, type Creation, useCreations } from "#renderer/features/creation/use-creations.tsx";
+import {
+  PROJECT_SETTINGS_LABEL,
+  projectSettingsLink,
+} from "#renderer/features/navigation/project-settings-link.ts";
 import { SETTINGS_SECTIONS } from "#renderer/features/settings/settings-pages.ts";
 import { commandPalette } from "#renderer/features/navigation/command-palette.ts";
 import { closeOverlays } from "#renderer/features/navigation/launchers.ts";
@@ -70,8 +74,9 @@ const SearchPalette = ({ creations, projectsFirst }: SearchPaletteProps) => {
   const chats = useChatItems(projects, heldChats);
   const favorites = useFavoriteItems(project ?? undefined, chats.items);
   const { alerting, others } = useProjectItems({ projects, chats: heldChats, query: text });
-  const browsesProjects = projectsFirst && text === "";
-  const otherProjects = text === "" && !projectsFirst ? others.slice(0, OTHER_PROJECT_ROWS) : others;
+  const isBlank = text === "";
+  const browsesProjects = projectsFirst && isBlank;
+  const otherProjects = isBlank && !projectsFirst ? others.slice(0, OTHER_PROJECT_ROWS) : others;
   const entries = useEntryGroups(text, project?.id ?? null);
 
   const pages: ReadonlyArray<CommandItem> = [
@@ -89,10 +94,10 @@ const SearchPalette = ({ creations, projectsFirst }: SearchPaletteProps) => {
       ? [
           {
             key: "project-settings",
-            label: "Project Settings",
+            label: PROJECT_SETTINGS_LABEL,
             detail: project.name,
             leading: <Icon icon={GearIcon} />,
-            run: () => navigate({ to: "/settings/projects/$projectId", params: { projectId: project.id } }),
+            run: () => navigate(projectSettingsLink(project.id)),
           },
         ]
       : []),
@@ -109,7 +114,7 @@ const SearchPalette = ({ creations, projectsFirst }: SearchPaletteProps) => {
 
   const actions = [...favorites.actions, ...creations.map(creationAction)];
 
-  const overview = text === "" ? chats.overview : [];
+  const overview = isBlank ? chats.overview : [];
   const overviewItems = overview.flatMap(({ items }) => items);
 
   const projectGroup = { label: "Projects", items: [...alerting, ...otherProjects] };
@@ -119,7 +124,7 @@ const SearchPalette = ({ creations, projectsFirst }: SearchPaletteProps) => {
     ...overview,
     { label: "Favorites", items: Command.rank(without(favorites.items, overviewItems), text) },
     ...(browsesProjects ? [] : [projectGroup]),
-    { label: "Chats", items: text === "" ? [] : Command.rank(without(chats.items, favorites.items), text) },
+    { label: "Chats", items: isBlank ? [] : Command.rank(without(chats.items, favorites.items), text) },
     { label: "Pages", items: Command.rank(pages, text) },
     { label: "Actions", items: Command.rank(actions, text) },
     ...entries,

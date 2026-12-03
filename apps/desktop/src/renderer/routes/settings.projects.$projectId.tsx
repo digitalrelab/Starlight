@@ -6,6 +6,7 @@ import { DeleteProject } from "#renderer/features/agent/delete-project.tsx";
 import { NotesSettings } from "#renderer/features/notes/notes-settings.tsx";
 import { ProjectSettings } from "#renderer/features/projects/project-settings.tsx";
 import { SettingsContent } from "#renderer/features/settings/settings-page.tsx";
+import { projectSettingsLink } from "#renderer/features/navigation/project-settings-link.ts";
 import { PageHeader } from "#renderer/features/shell/page-header.tsx";
 import { useStarlight } from "#renderer/lib/context.ts";
 
@@ -30,7 +31,7 @@ function Settings() {
           <Breadcrumbs.Item render={<Link to="/settings/projects" activeOptions={{ exact: true }} />}>
             Projects
           </Breadcrumbs.Item>
-          <Breadcrumbs.Item render={<Link to="/settings/projects/$projectId" params={{ projectId }} />}>
+          <Breadcrumbs.Item render={<Link {...projectSettingsLink(projectId)} />}>
             {project.name}
           </Breadcrumbs.Item>
         </Breadcrumbs.Root>

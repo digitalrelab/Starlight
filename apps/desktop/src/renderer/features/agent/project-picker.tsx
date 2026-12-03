@@ -7,6 +7,10 @@ import { useNavigate, useRouter } from "@tanstack/react-router";
 import { newChatLink } from "#renderer/features/navigation/chat-links.ts";
 import { ProjectAvatar } from "#renderer/features/projects/project-avatar.tsx";
 import { useCreateProject } from "#renderer/features/projects/use-create-project.ts";
+import {
+  PROJECT_SETTINGS_LABEL,
+  projectSettingsLink,
+} from "#renderer/features/navigation/project-settings-link.ts";
 import { useStarlight } from "#renderer/lib/context.ts";
 import { matchesText } from "#renderer/lib/matches-text.ts";
 import { type ChatDraft, isDraftElsewhere, moveDraftChat } from "./chat-drafts.ts";
@@ -15,7 +19,6 @@ import { StatusMark } from "./status-mark.tsx";
 import { useHeldChats } from "./use-held-chats.ts";
 
 const SEARCH = { placeholder: "Find a project…", empty: "No projects" };
-const SETTINGS_LABEL = "Project Settings";
 const CREATE_LABEL = "New Project…";
 
 interface ProjectItemsProps {
@@ -88,14 +91,9 @@ export const ProjectPicker = ({ project, draft }: Props) => {
         {(query) => (
           <>
             <ProjectItems project={project} query={query} onChoose={move} />
-            {matchesText(SETTINGS_LABEL, query) ? (
-              <Menu.Item
-                icon={GearIcon}
-                onClick={() =>
-                  void navigate({ to: "/settings/projects/$projectId", params: { projectId: project.id } })
-                }
-              >
-                {SETTINGS_LABEL}
+            {matchesText(PROJECT_SETTINGS_LABEL, query) ? (
+              <Menu.Item icon={GearIcon} onClick={() => void navigate(projectSettingsLink(project.id))}>
+                {PROJECT_SETTINGS_LABEL}
               </Menu.Item>
             ) : null}
             {matchesText(CREATE_LABEL, query) ? (
