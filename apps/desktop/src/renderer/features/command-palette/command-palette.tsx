@@ -141,8 +141,8 @@ const SearchPalette = ({ creations, projectsFirst }: SearchPaletteProps) => {
 };
 
 const LABELS = {
-  search: "Command palette",
-  projects: "Switch project",
+  search: "Go to anything",
+  projects: "Go to project",
   create: "New",
 };
 

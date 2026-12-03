@@ -28,7 +28,7 @@ export const AppShell = ({ children }: { readonly children: ReactNode }) => {
         <div className="flex h-titlebar shrink-0 items-center justify-end px-2 app-drag">
           <div className="flex items-center app-no-drag">
             <IconButton
-              label="Search"
+              label="Go to Anything"
               icon={SearchIcon}
               shortcut={COMMAND_PALETTE_SHORTCUT}
               onClick={() => openCommandPalette()}

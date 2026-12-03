@@ -59,8 +59,8 @@ export const installMenu = () =>
       {
         label: "View",
         submenu: [
-          pageItem("Command Palette…", `CommandOrControl+${COMMAND_PALETTE_KEY}`, Channel.commandPalette),
-          pageItem("Switch Project…", `CommandOrControl+${PROJECT_SWITCHER_KEY}`, Channel.projectSwitcher),
+          pageItem("Go to Anything…", `CommandOrControl+${COMMAND_PALETTE_KEY}`, Channel.commandPalette),
+          pageItem("Go to Project…", `CommandOrControl+${PROJECT_SWITCHER_KEY}`, Channel.projectSwitcher),
           { type: "separator" },
           { role: "reload" },
           { role: "forceReload" },
