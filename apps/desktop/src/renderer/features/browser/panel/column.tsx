@@ -60,7 +60,7 @@ interface Props {
   readonly selection: SelectionStore;
   readonly naming: NamingSlot | null;
   readonly defers: boolean;
-  readonly controls: PanelControls;
+  readonly controls: () => PanelControls;
 }
 
 const Notice = ({ children }: { readonly children: string }) => (
@@ -85,7 +85,7 @@ export const Column = memo(
       entries: entries ?? [],
       selection,
       onSpring: (folder: Entry) => {
-        if (entryKey(folder.ref) !== openKey) controls.spring(place, folder);
+        if (entryKey(folder.ref) !== openKey) controls().spring(place, folder);
       },
     });
     const virtualizer = useVirtualizer({
@@ -127,11 +127,11 @@ export const Column = memo(
           className="flex-1"
           onKeyDown={(event) => {
             if (!isCurrent || !entries) return;
-            if (controls.keyDown(event)) event.preventDefault();
+            if (controls().keyDown(event)) event.preventDefault();
             else
               onListKey(
                 event,
-                { entries, selection, onOpen: (entry) => controls.open(place, entry) },
+                { entries, selection, onOpen: (entry) => controls().open(place, entry) },
                 verticalStep,
               );
           }}
@@ -140,10 +140,10 @@ export const Column = memo(
           }}
           onClick={(event) => {
             const hit = itemAt(event.target, entries);
-            if (hit) controls.pick(column, hit.index, hit.item, modifiersOf(event));
+            if (hit) controls().pick(column, hit.index, hit.item, modifiersOf(event));
           }}
-          onPointerOver={(event) => controls.hover(place, itemAt(event.target, entries)?.item)}
-          onPointerLeave={() => controls.hover(place, undefined)}
+          onPointerOver={(event) => controls().hover(place, itemAt(event.target, entries)?.item)}
+          onPointerLeave={() => controls().hover(place, undefined)}
         >
           <div className="relative w-full" style={{ height: virtualizer.getTotalSize() }}>
             {draft ? (
@@ -183,7 +183,7 @@ export const Column = memo(
         trailOf={trailOf}
         entries={entries ?? []}
         selection={selection}
-        onTarget={(entry) => controls.claim(column, entry)}
+        onTarget={(entry) => controls().claim(column, entry)}
       >
         {card}
       </ListingActions>

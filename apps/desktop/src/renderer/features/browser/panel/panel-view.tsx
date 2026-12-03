@@ -61,19 +61,6 @@ const columnsOf = (
   });
 };
 
-const useStableControls = (controls: PanelControls): PanelControls => {
-  const latest = useLatest(controls);
-  const [stable] = useState<PanelControls>(() => ({
-    pick: (...args) => latest().pick(...args),
-    claim: (...args) => latest().claim(...args),
-    open: (...args) => latest().open(...args),
-    spring: (...args) => latest().spring(...args),
-    hover: (...args) => latest().hover(...args),
-    keyDown: (...args) => latest().keyDown(...args),
-  }));
-  return stable;
-};
-
 export const PanelView = ({
   project,
   directory,
@@ -178,7 +165,7 @@ export const PanelView = ({
     move(column.place, key ? { key } : undefined);
   };
 
-  const controls = useStableControls({
+  const controls = useLatest<PanelControls>({
     pick: (column, index, entry, modifiers) => {
       doubleClick.remember({ place: column.place, entry });
       setRepeating(false);
