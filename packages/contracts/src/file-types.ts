@@ -137,7 +137,7 @@ const MEDIA_TYPES: Readonly<Record<string, string>> = {
   webm: "video/webm",
 };
 
-const PAGE_EXTENSIONS = new Set(["html", "htm"]);
+const WEB_DOCUMENT_EXTENSIONS = new Set(["html", "htm", "svg"]);
 
 const extensionOf = (name: string) => {
   const dot = name.lastIndexOf(".");
@@ -157,4 +157,4 @@ export const mediaKindOf = (name: string) => {
   return MEDIA_KINDS.find((kind) => type?.startsWith(`${kind}/`));
 };
 
-export const isPageFile = (name: string) => PAGE_EXTENSIONS.has(extensionOf(name));
+export const isWebDocument = (name: string) => WEB_DOCUMENT_EXTENSIONS.has(extensionOf(name));

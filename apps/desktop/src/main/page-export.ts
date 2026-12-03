@@ -18,12 +18,15 @@ import { closePageWindow, type OpenPageWindow, PAGE_BACKDROP } from "./page-wind
 
 const PROJECT_PAGE_WIDTH = 1280;
 const WIDTHS: Record<PageOrigin, number> = { chat: CHAT_PAGE_WIDTH, project: PROJECT_PAGE_WIDTH };
-const HEIGHTS: Record<PageOrigin, string> = {
-  chat: "document.documentElement.getBoundingClientRect().height",
-  project: "document.documentElement.scrollHeight",
+const SIZES: Record<PageOrigin, string> = {
+  chat: "[innerWidth, document.documentElement.getBoundingClientRect().height]",
+  project: `(({ documentElement: root }) => {
+    const { width, height } = root.getBoundingClientRect();
+    return root instanceof SVGSVGElement ? [width, height] : [innerWidth, root.scrollHeight];
+  })(document)`,
 };
 const VIEWPORT_HEIGHT = 800;
-const MAX_HEIGHT = 8000;
+const MAX_EDGE = 8000;
 const SCALE = 2;
 const SETTLE_MS = 300;
 const CSS_PIXELS_PER_INCH = 96;
@@ -43,22 +46,27 @@ const urlOf = async (key: Buffer, { token, origin }: PageRequest) => {
   return pathToFileURL((await locateFile(file)).path).href;
 };
 
+const fit = (length: number) => Math.min(MAX_EDGE, Math.max(1, Math.ceil(length)));
+
 const load = async (contents: WebContents, url: string, origin: PageOrigin): Promise<Size> => {
-  const width = WIDTHS[origin];
   const { debugger: devtools } = contents;
   await contents.loadURL(url);
   if (origin === "chat") await contents.insertCSS(PAGE_BACKDROP, { cssOrigin: "user" });
   devtools.attach();
   await devtools.sendCommand("Emulation.setDeviceMetricsOverride", {
-    width,
+    width: WIDTHS[origin],
     height: VIEWPORT_HEIGHT,
     deviceScaleFactor: SCALE,
     mobile: false,
   });
   await contents.executeJavaScript("document.fonts.ready.then(() => undefined)");
   await setTimeout(SETTLE_MS);
-  const { result } = await devtools.sendCommand("Runtime.evaluate", { expression: HEIGHTS[origin] });
-  return { width, height: Math.min(MAX_HEIGHT, Math.max(1, Math.ceil(result.value))) };
+  const { result } = await devtools.sendCommand("Runtime.evaluate", {
+    expression: SIZES[origin],
+    returnByValue: true,
+  });
+  const [width, height]: [number, number] = result.value;
+  return { width: fit(width), height: fit(height) };
 };
 
 const capture = async (contents: WebContents, format: PageFormat, { width, height }: Size) => {
