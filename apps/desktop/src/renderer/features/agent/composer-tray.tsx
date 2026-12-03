@@ -38,9 +38,8 @@ export const ComposerTray = ({ open, framed, contentKey, notice, children, onClo
       anchor="top"
       inert={!open}
       className={cn(
-        "relative overflow-clip rounded-t-xl",
-        !framed &&
-          "mx-4 before:absolute before:inset-x-0 before:top-0 before:-bottom-px before:rounded-t-xl before:border before:border-default before:bg-surface-raised/50",
+        "relative mx-4 overflow-clip rounded-t-xl before:absolute before:inset-x-0 before:top-0 before:-bottom-px before:rounded-t-xl before:border before:border-default before:bg-surface-raised/50",
+        framed && "before:hidden",
         !open && "h-0",
       )}
     >
