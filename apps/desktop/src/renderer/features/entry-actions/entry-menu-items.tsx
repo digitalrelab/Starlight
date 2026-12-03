@@ -7,8 +7,8 @@ import type { TrailOf } from "#renderer/features/files/contents.ts";
 import { pathIn } from "#renderer/features/navigation/folder-names.ts";
 import { entryMention } from "#renderer/features/references/entry-mention.ts";
 import { useStarlight } from "#renderer/lib/context.ts";
+import { ShowEntryInFileManagerItem } from "#renderer/lib/file-manager.tsx";
 import { AskAgentMenuItem } from "./ask-agent.tsx";
-import { ShowEntryInFileManagerItem } from "./show-in-file-manager.tsx";
 
 interface Props {
   readonly projectId: string;

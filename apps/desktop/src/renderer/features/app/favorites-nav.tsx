@@ -13,6 +13,7 @@ import { useBrowsedFavorite, useFavorites } from "#renderer/features/favorites/f
 import { entryMention } from "#renderer/features/references/entry-mention.ts";
 import { MISSING } from "#renderer/features/references/use-reference.ts";
 import { useStarlight } from "#renderer/lib/context.ts";
+import { ShowEntryInFileManagerItem } from "#renderer/lib/file-manager.tsx";
 import { NavLink } from "./nav-link.tsx";
 
 interface EntryItemProps {
@@ -40,10 +41,13 @@ const EntryItem = ({ project, favorite, current }: EntryItemProps) => {
           <>
             <FavoriteMenuItem projectId={project.id} target={entryReference(ref)} />
             {missing ? null : (
-              <AskAgentMenuItem
-                projectId={project.id}
-                readMentions={() => [entryMention(favorite, relativePath)]}
-              />
+              <>
+                <AskAgentMenuItem
+                  projectId={project.id}
+                  readMentions={() => [entryMention(favorite, relativePath)]}
+                />
+                <ShowEntryInFileManagerItem entry={ref} />
+              </>
             )}
           </>
         ),

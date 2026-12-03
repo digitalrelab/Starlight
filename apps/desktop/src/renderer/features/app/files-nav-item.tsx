@@ -1,19 +1,25 @@
+import type { Project } from "@starlight/client";
 import { FolderIcon } from "@starlight/icons";
 import { NavItem } from "@starlight/ui";
 import { useBrowsedFavorite } from "#renderer/features/favorites/favorites.ts";
 import { useLastDirectory } from "#renderer/features/projects/project-memory.ts";
 import { useBrowsedDirectory } from "#renderer/features/navigation/shown-references.ts";
 import { directoryLink } from "#renderer/features/navigation/entry-links.ts";
+import { ShowEntryInFileManagerItem } from "#renderer/lib/file-manager.tsx";
 import { NavLink } from "./nav-link.tsx";
 
-export const FilesNavItem = ({ projectId }: { readonly projectId: string }) => {
-  const directory = useLastDirectory(projectId);
+export const FilesNavItem = ({ project }: { readonly project: Project }) => {
+  const directory = useLastDirectory(project.id);
   const browsing = useBrowsedDirectory() !== undefined;
-  const onFavorite = useBrowsedFavorite(projectId) !== undefined;
+  const onFavorite = useBrowsedFavorite(project.id) !== undefined;
   return (
     <NavItem
       icon={FolderIcon}
-      render={<NavLink {...directoryLink(projectId, directory)} current={browsing && !onFavorite} />}
+      menu={{
+        label: "Project folder actions",
+        items: <ShowEntryInFileManagerItem entry={project.folder.ref} />,
+      }}
+      render={<NavLink {...directoryLink(project.id, directory)} current={browsing && !onFavorite} />}
     >
       Files
     </NavItem>
