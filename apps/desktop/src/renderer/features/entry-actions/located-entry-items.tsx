@@ -1,5 +1,7 @@
-import type { Crumb, Entry, LocatedEntry } from "@starlight/client";
+import type { Crumb, Entry, EntryRef, LocatedEntry } from "@starlight/client";
+import { useQuery } from "@tanstack/react-query";
 import { usePathIn } from "#renderer/features/navigation/folder-names.ts";
+import { useStarlight } from "#renderer/lib/context.ts";
 import { SystemMenuItems } from "./system-menu-items.tsx";
 
 interface ProjectEntryProps {
@@ -23,3 +25,9 @@ export const LocatedEntryItems = ({ located: { entry, location, trail } }: Props
   ) : (
     <SystemMenuItems target={{ ...entry, relativePath: null }} />
   );
+
+export const LinkedEntryItems = ({ entry }: { readonly entry: EntryRef }) => {
+  const { queries } = useStarlight();
+  const { data: located } = useQuery(queries.locatedEntry(entry));
+  return located ? <LocatedEntryItems located={located} /> : null;
+};

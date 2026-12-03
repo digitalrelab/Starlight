@@ -7,10 +7,10 @@ import {
   openCommandPalette,
   openCreatePalette,
 } from "#renderer/features/navigation/command-palette.ts";
-import { LinkMenu } from "#renderer/features/entry-actions/link-menu.tsx";
 import { HistoryControls } from "#renderer/features/history/history-controls.tsx";
 import { PageHeaderHost } from "#renderer/features/shell/page-header.tsx";
 import { SidebarSlot } from "#renderer/features/shell/sidebar.tsx";
+import { LinkMenu } from "./link-menu.tsx";
 import { useSidebarWidth } from "./sidebar-width.ts";
 
 export const AppShell = ({ children }: { readonly children: ReactNode }) => {
