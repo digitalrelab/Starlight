@@ -2,13 +2,14 @@ import { TrashIcon } from "@starlight/icons";
 import { useStore } from "@starlight/store";
 import { Menu, useSteady } from "@starlight/ui";
 import type { MouseEvent, ReactNode } from "react";
-import { formatNumber } from "#renderer/lib/format.ts";
+import { useDraftedIds } from "#renderer/features/agent/chat-drafts.ts";
+import { formatCount, formatNumber } from "#renderer/lib/format.ts";
 import {
   isPlain,
   type Modifiers,
   modifiersOf,
   type SelectionStore,
-  useSelectedCount,
+  useSelectedIds,
 } from "#renderer/lib/selection.ts";
 
 export interface RowSelection {
@@ -20,6 +21,7 @@ export interface RowSelection {
 export interface RowActions {
   readonly select: (id: string, modifiers: Modifiers) => void;
   readonly deleteSelected: () => void;
+  readonly discardDrafts: (ids: ReadonlyArray<string>) => void;
 }
 
 export interface RowSelectionOptions {
@@ -34,11 +36,20 @@ interface RowMenuProps extends Omit<RowSelectionOptions, "open"> {
 }
 
 const RowMenu = ({ selection, actions, selected, children }: RowMenuProps) => {
-  const count = useSteady(useSelectedCount(selection));
+  const selectedIds = useSelectedIds(selection);
+  const count = useSteady(selectedIds.size);
+  const draftedIds = useSteady(useDraftedIds([...selectedIds]));
   return selected && count > 1 ? (
-    <Menu.Item icon={TrashIcon} onClick={() => actions().deleteSelected()}>
-      {`Delete ${formatNumber(count)} Selected`}
-    </Menu.Item>
+    <>
+      {draftedIds.length > 0 ? (
+        <Menu.Item icon={TrashIcon} onClick={() => actions().discardDrafts(draftedIds)}>
+          {`Discard ${formatCount(draftedIds.length, "Draft")}`}
+        </Menu.Item>
+      ) : null}
+      <Menu.Item icon={TrashIcon} onClick={() => actions().deleteSelected()}>
+        {`Delete ${formatNumber(count)} Selected`}
+      </Menu.Item>
+    </>
   ) : (
     children
   );

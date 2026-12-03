@@ -148,6 +148,8 @@ export const useDraftEditTimes = (chatIds: ReadonlyArray<string>): ReadonlyMap<s
   return new Map<string, number>(JSON.parse(times));
 };
 
+export const useDraftedIds = (chatIds: ReadonlyArray<string>) => [...useDraftEditTimes(chatIds).keys()];
+
 export const useDraftTitle = (chatId: string) => {
   const { text, images } = chatDraft(chatId);
   const ids = useStore(images);
