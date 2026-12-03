@@ -24,11 +24,11 @@ const dataUrlOf = (blob: Blob) =>
 const embedFont = async (rule: CSSFontFaceRule, base: string) => {
   const urls = [...rule.cssText.matchAll(CSS_URL)];
   const embedded = await Promise.all(
-    urls.map(([, , url = ""]) =>
-      fetch(new URL(url, base))
-        .then((response) => response.blob())
-        .then(dataUrlOf),
-    ),
+    urls.map(async ([, , url = ""]) => {
+      const response = await fetch(new URL(url, base));
+      if (!response.ok) throw new Error(response.statusText);
+      return dataUrlOf(await response.blob());
+    }),
   );
   return urls.reduce(
     (text, [match], index) => text.replace(match, `url("${embedded[index]}")`),
