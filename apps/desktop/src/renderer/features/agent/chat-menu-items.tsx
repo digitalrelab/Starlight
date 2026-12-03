@@ -13,7 +13,7 @@ interface Props {
   readonly onRename?: (() => void) | undefined;
 }
 
-const copyLink = (title: string, id: string) =>
+const copyLink = ({ id, title }: Chat) =>
   void copyText(markdownLink(title, referenceUrl(chatReference(id))), "Couldn’t copy the link");
 
 export const ChatMenuItems = ({ chat, onRename }: Props) => {
@@ -29,7 +29,7 @@ export const ChatMenuItems = ({ chat, onRename }: Props) => {
         </Menu.Item>
       ) : null}
       <FavoriteMenuItem projectId={projectId} target={chatReference(id)} />
-      <Menu.Item icon={LinkIcon} onClick={() => copyLink(title, id)}>
+      <Menu.Item icon={LinkIcon} onClick={() => copyLink(chat)}>
         Copy Link
       </Menu.Item>
       {pullRequest || copyId !== null ? <Menu.Separator /> : null}
