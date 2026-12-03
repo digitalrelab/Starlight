@@ -123,9 +123,7 @@ export const changeDraftLater = (draft: ChatDraft) => {
   };
 };
 
-const isBlank = (text: string) => text.trim() === "";
-
-const isDraftBlank = ({ text, images }: ChatDraft) => isBlank(text.get()) && images.get().length === 0;
+const isDraftBlank = ({ text, images }: ChatDraft) => text.get().trim() === "" && images.get().length === 0;
 
 export const clearSentStartPick = (draft: ChatDraft) => {
   if (isDraftBlank(draft)) draftStartPick(draft.id).set(null);
