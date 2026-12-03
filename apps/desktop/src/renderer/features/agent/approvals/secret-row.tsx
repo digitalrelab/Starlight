@@ -1,4 +1,6 @@
-const LOOK = "flex items-baseline gap-2 wrap-anywhere";
+import type { ReactNode } from "react";
+
+const LABEL = "flex items-baseline gap-2 wrap-anywhere";
 
 const QUALIFIED = /^(.+?)\s*\(([^()]+)\)$/;
 
@@ -6,9 +8,10 @@ interface Props {
   readonly label: string;
   readonly variable: string | null;
   readonly htmlFor?: string;
+  readonly children: ReactNode;
 }
 
-export const SecretLabel = ({ label, variable, htmlFor }: Props) => {
+export const SecretRow = ({ label, variable, htmlFor, children }: Props) => {
   const [, name = label, detail] = QUALIFIED.exec(label.trim()) ?? [];
   const content = (
     <>
@@ -17,11 +20,16 @@ export const SecretLabel = ({ label, variable, htmlFor }: Props) => {
       {variable ? <span className="ml-auto font-mono text-accent-yellow">{variable}</span> : null}
     </>
   );
-  return htmlFor ? (
-    <label htmlFor={htmlFor} className={LOOK}>
-      {content}
-    </label>
-  ) : (
-    <div className={LOOK}>{content}</div>
+  return (
+    <div className="flex flex-col gap-1.5">
+      {htmlFor ? (
+        <label htmlFor={htmlFor} className={LABEL}>
+          {content}
+        </label>
+      ) : (
+        <div className={LABEL}>{content}</div>
+      )}
+      {children}
+    </div>
   );
 };
