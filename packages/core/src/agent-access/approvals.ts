@@ -66,7 +66,8 @@ interface Pending {
 
 const commandKey = ({ command, directory }: AgentCommand) => JSON.stringify([directory, command]);
 
-const secretKey = ({ name, label }: SecretCommand["secrets"][number]) => JSON.stringify([name, label]);
+const secretKey = ({ name, label, detail }: SecretCommand["secrets"][number]) =>
+  JSON.stringify([name, label, detail ?? null]);
 
 const verdictOn = (
   access: AgentAccess,
