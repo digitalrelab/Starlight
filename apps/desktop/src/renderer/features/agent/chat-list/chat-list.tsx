@@ -15,7 +15,7 @@ import { createSelection, onSelectionKey } from "#renderer/lib/selection.ts";
 import { useLatest } from "#renderer/lib/use-latest.ts";
 import { useNow } from "#renderer/lib/use-now.ts";
 import { ChatItem } from "./chat-item.tsx";
-import { groupChats } from "./chat-groups.ts";
+import { DRAFTS, groupChats } from "./chat-groups.ts";
 import type { ChatListItem } from "./chat-items.ts";
 import { DraftChatItem } from "./draft-chat-item.tsx";
 import { type RowActions, type RowSelectionOptions, useRowSelection } from "./row-selection.tsx";
@@ -99,6 +99,9 @@ export const ChatList = ({ viewport, items: latest, detailed, belowFavorites }: 
     confirmDeleteChats({ chatIds: idsOf("chat"), draftIds: idsOf("draft") });
   };
 
+  const confirmDiscard = (targets: ReadonlyArray<ChatListItem>) =>
+    confirmDeleteChats({ chatIds: [], draftIds: targets.map(({ id }) => id) });
+
   const markAllRead = (targets: ReadonlyArray<ChatListItem>) => {
     const unreadIds = targets.filter(isUnreadChat).map(({ id }) => id);
     holdAsRead(unreadIds);
@@ -125,9 +128,15 @@ export const ChatList = ({ viewport, items: latest, detailed, belowFavorites }: 
           Select All
         </Menu.Item>
         <Menu.Separator />
-        <Menu.Item icon={TrashIcon} onClick={() => confirmDelete(targets)}>
-          Delete All
-        </Menu.Item>
+        {title === DRAFTS ? (
+          <Menu.Item icon={TrashIcon} onClick={() => confirmDiscard(targets)}>
+            Discard All
+          </Menu.Item>
+        ) : (
+          <Menu.Item icon={TrashIcon} onClick={() => confirmDelete(targets)}>
+            Delete All
+          </Menu.Item>
+        )}
       </>
     ),
   });
