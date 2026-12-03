@@ -45,7 +45,7 @@ export const SecretField = ({ label, variable, value, disabled, autoFocus, onCha
           <IconButton
             type="button"
             icon={EyeIcon}
-            label={revealed ? "Hide" : "Show"}
+            label={revealed ? "Hide secret" : "Show secret"}
             aria-pressed={revealed}
             disabled={disabled}
             onClick={() => setRevealed(!revealed)}
