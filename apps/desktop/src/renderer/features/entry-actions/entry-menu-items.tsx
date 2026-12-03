@@ -8,7 +8,7 @@ import { pathIn } from "#renderer/features/navigation/folder-names.ts";
 import { entryMention } from "#renderer/features/references/entry-mention.ts";
 import { useStarlight } from "#renderer/lib/context.ts";
 import { AskAgentMenuItem } from "./ask-agent.tsx";
-import { ShowInFileManagerMenuItem } from "./show-in-file-manager.tsx";
+import { ShowEntryInFileManagerItem } from "./show-in-file-manager.tsx";
 
 interface Props {
   readonly projectId: string;
@@ -47,7 +47,7 @@ export const EntryMenuItems = ({ projectId, entry, trailOf, readEntries, onRenam
       </>
     ) : null}
     <Menu.Separator />
-    <ShowInFileManagerMenuItem entry={entry.ref} />
+    <ShowEntryInFileManagerItem entry={entry.ref} />
     <Menu.Separator />
     <Menu.Item icon={TrashIcon} onClick={onTrash}>
       Move to Trash

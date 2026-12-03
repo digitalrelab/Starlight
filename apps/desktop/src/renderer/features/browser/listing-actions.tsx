@@ -2,7 +2,7 @@ import type { Entry, EntryRef } from "@starlight/client";
 import { ContextMenu, Menu } from "@starlight/ui";
 import { type ReactNode, useRef, useState } from "react";
 import { EntryMenuItems } from "#renderer/features/entry-actions/entry-menu-items.tsx";
-import { ShowInFileManagerMenuItem } from "#renderer/features/entry-actions/show-in-file-manager.tsx";
+import { ShowEntryInFileManagerItem } from "#renderer/features/entry-actions/show-in-file-manager.tsx";
 import { TrashDialog } from "#renderer/features/entry-actions/trash-dialog.tsx";
 import { isDeleteKey } from "#renderer/lib/list-keys.ts";
 import type { SelectionStore } from "#renderer/lib/selection.ts";
@@ -90,7 +90,7 @@ export const ListingActions = ({
               {directory ? (
                 <>
                   <Menu.Separator />
-                  <ShowInFileManagerMenuItem entry={directory} />
+                  <ShowEntryInFileManagerItem entry={directory} />
                 </>
               ) : null}
             </>
