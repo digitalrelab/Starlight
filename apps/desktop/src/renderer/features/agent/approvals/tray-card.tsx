@@ -46,8 +46,13 @@ const Header = ({ icon, tile, title, description, requesterId, others }: HeaderP
   </header>
 );
 
-const Body = ({ children }: { readonly children: ReactNode }) => (
-  <ScrollArea className="-m-1" contentClassName="flex flex-col gap-3 p-1 select-text">
+interface BodyProps {
+  readonly className?: string;
+  readonly children: ReactNode;
+}
+
+const Body = ({ className, children }: BodyProps) => (
+  <ScrollArea className="-m-1" contentClassName={cn("flex flex-col gap-3 p-1 select-text", className)}>
     {children}
   </ScrollArea>
 );

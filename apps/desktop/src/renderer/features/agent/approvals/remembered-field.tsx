@@ -1,4 +1,8 @@
+import { CheckIcon, Icon } from "@starlight/icons";
 import { Button } from "@starlight/ui";
+import { SecretLabel } from "./secret-label.tsx";
+
+const ICON_SIZE = 14;
 
 interface Props {
   readonly label: string;
@@ -8,14 +12,19 @@ interface Props {
 }
 
 export const RememberedField = ({ label, variable, disabled, onReplace }: Props) => (
-  <div className="flex items-center justify-between gap-4 rounded-md bg-neutral pl-2.5">
-    <span className="flex min-w-0 flex-wrap items-baseline gap-x-2 wrap-anywhere">
-      {label}
-      <span className="text-subtle">Entered earlier</span>
-      {variable ? <span className="font-mono text-accent-yellow">{variable}</span> : null}
-    </span>
-    <Button disabled={disabled} onClick={onReplace}>
-      Replace
-    </Button>
+  <div className="flex flex-col gap-1.5">
+    <SecretLabel label={label} variable={variable} />
+    <div className="flex h-control-lg items-center gap-3 rounded-md bg-neutral pr-1 pl-3">
+      <span aria-hidden className="min-w-0 flex-1 truncate tracking-widest text-subtlest select-none">
+        ••••••••••••
+      </span>
+      <span className="flex shrink-0 items-center gap-1.5 text-subtle">
+        <Icon icon={CheckIcon} size={ICON_SIZE} className="text-success" />
+        Entered earlier
+      </span>
+      <Button intent="secondary" disabled={disabled} onClick={onReplace}>
+        Replace
+      </Button>
+    </div>
   </div>
 );

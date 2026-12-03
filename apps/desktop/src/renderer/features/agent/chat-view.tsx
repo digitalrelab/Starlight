@@ -18,7 +18,8 @@ import { chatDraft, returnToDraft } from "./chat-drafts.ts";
 import { ChangesViewer } from "./changes/changes-viewer.tsx";
 import { ChatLayout } from "./chat-layout.tsx";
 import { ChatTitle } from "./chat-title.tsx";
-import { type ChatOffer, ChatTray } from "./chat-tray.tsx";
+import { asksForSecrets, type ChatOffer, ChatTray } from "./chat-tray.tsx";
+import { trayFrame } from "./composer-tray.tsx";
 import { ChatViewer } from "./chat-viewer.tsx";
 import type { ComposerHandle } from "./composer.tsx";
 import { EditComposer } from "./edit-composer.tsx";
@@ -113,7 +114,7 @@ export const ChatView = ({ chatId }: Props) => {
                   insetClassName={insetClassName}
                   footer={
                     <div className="chat-column pb-6">
-                      <div className="relative">
+                      <div className={trayFrame(asksForSecrets(detail.approvals))}>
                         <ChatTray
                           chatId={chatId}
                           approvals={detail.approvals}

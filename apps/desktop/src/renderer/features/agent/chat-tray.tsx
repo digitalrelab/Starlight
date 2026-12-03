@@ -28,6 +28,9 @@ const EMPTY: Content = { approvals: [], asking: undefined, processes: [], offer:
 
 const isApproval = ({ action }: Approval) => action._tag !== "Questions";
 
+export const asksForSecrets = (approvals: ReadonlyArray<Approval>) =>
+  approvals.find(isApproval)?.action._tag === "SecretCommand";
+
 interface Props extends Content {
   readonly chatId: string;
   readonly onDismissOffer: () => void;
@@ -60,6 +63,7 @@ export const ChatTray = ({ chatId, approvals, asking, processes, offer, edited, 
   return (
     <ComposerTray
       open={open}
+      framed={approval?.action._tag === "SecretCommand"}
       contentKey={
         approval?.id ?? (asks ? askingKey : null) ?? shownOffer?.kind ?? (showsTasks ? "tasks" : null)
       }
