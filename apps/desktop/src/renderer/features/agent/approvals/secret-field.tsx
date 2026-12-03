@@ -1,9 +1,10 @@
-import { Input } from "@starlight/ui";
-import { type SyntheticEvent, useState } from "react";
+import { EyeIcon } from "@starlight/icons";
+import { IconButton, Input } from "@starlight/ui";
+import { type SyntheticEvent, useId, useState } from "react";
+import { SecretLabel } from "./secret-label.tsx";
 
 interface Props {
   readonly label: string;
-  readonly showsLabel: boolean;
   readonly variable: string | null;
   readonly value: string;
   readonly disabled: boolean;
@@ -11,8 +12,10 @@ interface Props {
   readonly onChange: (value: string) => void;
 }
 
-export const SecretField = ({ label, showsLabel, variable, value, disabled, autoFocus, onChange }: Props) => {
+export const SecretField = ({ label, variable, value, disabled, autoFocus, onChange }: Props) => {
+  const id = useId();
   const [refused, setRefused] = useState(false);
+  const [revealed, setRevealed] = useState(false);
   const refuseLines = (event: SyntheticEvent, data: DataTransfer) => {
     if (!/[\r\n]/.test(data.getData("text").trim())) return;
     event.preventDefault();
@@ -20,18 +23,15 @@ export const SecretField = ({ label, showsLabel, variable, value, disabled, auto
   };
 
   return (
-    <label className="flex flex-col gap-1">
-      {showsLabel ? (
-        <span className="flex items-baseline justify-between gap-4 wrap-anywhere text-subtle">
-          {label}
-          {variable ? <span className="font-mono text-accent-yellow">{variable}</span> : null}
-        </span>
-      ) : null}
+    <div className="flex flex-col gap-1.5">
+      <SecretLabel htmlFor={id} label={label} variable={variable} />
       <Input
-        type="password"
+        id={id}
+        size="lg"
+        type={revealed ? "text" : "password"}
         autoComplete="off"
-        aria-label={label}
-        placeholder={showsLabel ? undefined : label}
+        spellCheck={false}
+        placeholder="Paste it here"
         disabled={disabled}
         autoFocus={autoFocus}
         value={value}
@@ -41,8 +41,18 @@ export const SecretField = ({ label, showsLabel, variable, value, disabled, auto
         }}
         onPaste={(event) => refuseLines(event, event.clipboardData)}
         onDrop={(event) => refuseLines(event, event.dataTransfer)}
+        end={
+          <IconButton
+            type="button"
+            icon={EyeIcon}
+            label={revealed ? "Hide" : "Show"}
+            aria-pressed={revealed}
+            disabled={disabled}
+            onClick={() => setRevealed(!revealed)}
+          />
+        }
       />
       {refused ? <span className="text-danger">Secrets can’t have more than one line.</span> : null}
-    </label>
+    </div>
   );
 };

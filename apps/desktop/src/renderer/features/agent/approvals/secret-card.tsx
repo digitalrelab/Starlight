@@ -1,4 +1,4 @@
-import { KeyIcon, LockIcon } from "@starlight/icons";
+import { Icon, KeyIcon, LockIcon, TerminalIcon } from "@starlight/icons";
 import { Button } from "@starlight/ui";
 import { useMutation } from "@tanstack/react-query";
 import { useState } from "react";
@@ -8,12 +8,13 @@ import { reveal } from "#renderer/lib/hidden-characters.ts";
 import { SmoothHeight } from "#renderer/lib/smooth-height.tsx";
 import type { CardProps } from "./card-props.ts";
 import { CommandBlock } from "./command-block.tsx";
-import { DetailsToggle } from "./details-toggle.tsx";
 import { IconText } from "./icon-text.tsx";
 import { RememberedField } from "./remembered-field.tsx";
 import { SecretField } from "./secret-field.tsx";
 import { TrayCard } from "./tray-card.tsx";
 import { useAnswerApproval } from "./use-answer-approval.ts";
+
+const ICON_SIZE = 14;
 
 interface Props extends CardProps<"SecretCommand"> {
   readonly remembered: ReadonlyArray<string>;
@@ -35,8 +36,14 @@ export const SecretCard = ({ chatId, id, action, remembered, request }: Props) =
   const provided = secrets.map(({ name }, index) => (reuses(name, index) ? null : (values[index] ?? "")));
   const disabled = provide.isPending || isPending;
   const ready = !disabled && !provided.includes("");
-  const single = secrets.length === 1;
-  const noun = single ? "a secret" : formatCount(secrets.length, "secret");
+  const fresh = secrets.filter(({ name }, index) => !reuses(name, index)).length;
+  const noun = secrets.length === 1 ? "a secret" : formatCount(secrets.length, "secret");
+  const title =
+    fresh === 0
+      ? `Use ${noun} again?`
+      : fresh === secrets.length
+        ? `The agent needs ${noun}`
+        : `The agent needs ${formatCount(fresh, "new secret")}`;
 
   return (
     <form
@@ -47,13 +54,18 @@ export const SecretCard = ({ chatId, id, action, remembered, request }: Props) =
       }}
     >
       <TrayCard.Root
-        aside={<DetailsToggle noun="command" shown={showsCommand} onChange={setShowsCommand} />}
+        aside={
+          <Button aria-expanded={showsCommand} onClick={() => setShowsCommand(!showsCommand)}>
+            <Icon icon={TerminalIcon} size={ICON_SIZE} className="text-subtle" />
+            {showsCommand ? "Hide command" : "Show command"}
+          </Button>
+        }
         actions={
           <>
             <Button disabled={disabled} onClick={answerOnClick("deny")}>
               Decline
             </Button>
-            <Button type="submit" intent="secondary" disabled={!ready}>
+            <Button type="submit" intent="primary" disabled={!ready}>
               Run command
             </Button>
           </>
@@ -61,17 +73,13 @@ export const SecretCard = ({ chatId, id, action, remembered, request }: Props) =
       >
         <TrayCard.Header
           icon={KeyIcon}
-          tile="bg-(--text-color-accent-yellow)/12 text-accent-yellow"
-          title={
-            secrets.every(({ name }, index) => reuses(name, index))
-              ? `The agent wants to use ${noun} again`
-              : `The agent is asking for ${noun}`
-          }
+          tile="bg-selected text-selected"
+          title={title}
           description={`“${reveal(reason)}”`}
           {...request}
         />
         <SmoothHeight trigger={showsCommand}>
-          <TrayCard.Body>
+          <TrayCard.Body className="gap-4">
             {secrets.map(({ name, label }, index) => {
               const variable = showsCommand ? name : null;
               return reuses(name, index) ? (
@@ -86,7 +94,6 @@ export const SecretCard = ({ chatId, id, action, remembered, request }: Props) =
                 <SecretField
                   key={name}
                   label={reveal(label)}
-                  showsLabel={!single}
                   variable={variable}
                   value={values[index] ?? ""}
                   disabled={disabled}

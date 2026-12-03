@@ -4,13 +4,20 @@ import { SmoothHeight } from "#renderer/lib/smooth-height.tsx";
 
 interface Props {
   readonly open: boolean;
+  readonly framed: boolean;
   readonly contentKey: string | null;
   readonly notice: ReactElement | null;
   readonly children: ReactNode;
   readonly onClosed: () => void;
 }
 
-export const ComposerTray = ({ open, contentKey, notice, children, onClosed }: Props) => {
+export const trayFrame = (framed: boolean) =>
+  cn(
+    "relative isolate before:pointer-events-none before:absolute before:-inset-2.5 before:-z-10 before:rounded-[calc(var(--radius-xl)+0.625rem)] before:border before:border-selected/70 before:bg-selected/40 before:opacity-0 before:transition-opacity before:duration-200 motion-reduce:before:transition-none",
+    framed && "before:opacity-100",
+  );
+
+export const ComposerTray = ({ open, framed, contentKey, notice, children, onClosed }: Props) => {
   const hasNotice = notice !== null;
   const [keys, setKeys] = useState<{ shown: string | null; replaced: string | null }>({
     shown: contentKey,
@@ -31,7 +38,9 @@ export const ComposerTray = ({ open, contentKey, notice, children, onClosed }: P
       anchor="top"
       inert={!open}
       className={cn(
-        "relative mx-4 overflow-clip rounded-t-xl before:absolute before:inset-x-0 before:top-0 before:-bottom-px before:rounded-t-xl before:border before:border-default before:bg-surface-raised/50",
+        "relative overflow-clip rounded-t-xl",
+        !framed &&
+          "mx-4 before:absolute before:inset-x-0 before:top-0 before:-bottom-px before:rounded-t-xl before:border before:border-default before:bg-surface-raised/50",
         !open && "h-0",
       )}
     >
