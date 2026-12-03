@@ -1,11 +1,21 @@
-import { type Entry, type EntryRef, type FileId, fileNameOf } from "@starlight/client";
+import {
+  type Entry,
+  type EntryRef,
+  type FileId,
+  type FileSource,
+  fileKindOf,
+  fileNameOf,
+  isWebDocument,
+} from "@starlight/client";
 import { ExportIcon } from "@starlight/icons";
 import { IconButton, type IconButtonProps, Menu } from "@starlight/ui";
 import { useMutation, useQuery } from "@tanstack/react-query";
 import { splitName } from "#renderer/features/files/entry-name.tsx";
+import { fetchFile } from "#renderer/features/files/fetch-file.ts";
 import { useStarlight } from "#renderer/lib/context.ts";
-import { imageFormats, pageFormats } from "./export-formats.ts";
+import { chatPageFormats, documentFormats, imageFormats, projectPageFormats } from "./export-formats.ts";
 import { type ExportRequest, exportRequest } from "./export-request.ts";
+import { markdownDocument } from "./markdown-document.tsx";
 
 const LABEL = "Export…";
 
@@ -47,7 +57,7 @@ export const ExportPageButton = ({ chatId, projectId, file, title, ...props }: P
               projectId,
               name: fileNameOf(title),
               directory: null,
-              formats: pageFormats({ token: source.token, origin: "chat" }, { chatId, file }),
+              formats: chatPageFormats(source.token, { chatId, file }),
             }
           : null
       }
@@ -68,17 +78,23 @@ interface EntryProps {
   readonly entry: Entry;
 }
 
+const isMarkdown = ({ name }: Entry) => fileKindOf(name) === "markdown";
+
+export const canExport = (entry: Entry) =>
+  entry.kind === "file" && (isWebDocument(entry.name) || isMarkdown(entry));
+
+const formatsOf = async (entry: Entry, source: FileSource) => {
+  if (!isMarkdown(entry)) return projectPageFormats(source.token);
+  const text = await (await fetchFile(source)).text();
+  return documentFormats(source.token, await markdownDocument(text, splitName(entry).stem));
+};
+
 export const ExportEntryItem = ({ projectId, directory, entry }: EntryProps) => {
   const { queries, queryClient } = useStarlight();
   const open = useMutation({
-    mutationFn: () => queryClient.fetchQuery(queries.fileSource(projectId, directory, entry)),
-    onSuccess: ({ token }) =>
-      exportRequest.set({
-        projectId,
-        name: splitName(entry).stem,
-        directory,
-        formats: pageFormats({ token, origin: "project" }, null),
-      }),
+    mutationFn: async () =>
+      formatsOf(entry, await queryClient.fetchQuery(queries.fileSource(projectId, directory, entry))),
+    onSuccess: (formats) => exportRequest.set({ projectId, name: splitName(entry).stem, directory, formats }),
     meta: { failure: "Couldn’t export the file" },
   });
   return (

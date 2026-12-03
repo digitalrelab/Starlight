@@ -12,13 +12,17 @@ const MAX_PAGE_HEIGHT = 2000;
 export const fitPageHeight = (height: number) =>
   Math.min(MAX_PAGE_HEIGHT, Math.max(MIN_PAGE_HEIGHT, Math.ceil(height)));
 
-export const PageOrigin = Schema.Literals(["chat", "project"]);
-export type PageOrigin = typeof PageOrigin.Type;
+export const PageSource = Schema.Union([
+  Schema.TaggedStruct("ChatPage", { token: FileToken }),
+  Schema.TaggedStruct("ProjectPage", { token: FileToken }),
+  Schema.TaggedStruct("Document", { token: FileToken, html: Schema.String }),
+]);
+export type PageSource = typeof PageSource.Type;
 
 export const PageFormat = Schema.Literals(["png", "pdf"]);
 export type PageFormat = typeof PageFormat.Type;
 
-export const PageRequest = Schema.Struct({ token: FileToken, origin: PageOrigin, format: PageFormat });
+export const PageRequest = Schema.Struct({ source: PageSource, format: PageFormat });
 export type PageRequest = typeof PageRequest.Type;
 
 export class PageExportFailed extends Schema.TaggedError<PageExportFailed>()("PageExportFailed", {

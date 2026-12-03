@@ -1,7 +1,7 @@
-import { type Entry, entryReference, isWebDocument } from "@starlight/client";
+import { type Entry, entryReference } from "@starlight/client";
 import { PencilSquareIcon, TrashIcon } from "@starlight/icons";
 import { Menu } from "@starlight/ui";
-import { ExportEntryItem } from "#renderer/features/export/export-actions.tsx";
+import { canExport, ExportEntryItem } from "#renderer/features/export/export-actions.tsx";
 import { FavoriteMenuItem } from "#renderer/features/favorites/favorite-controls.tsx";
 import type { TrailOf } from "#renderer/features/files/contents.ts";
 import { usePathIn } from "#renderer/features/navigation/folder-names.ts";
@@ -21,7 +21,7 @@ interface Props {
 const isLinkable = ({ kind }: Entry) => kind === "file" || kind === "directory";
 
 const exportDirectoryOf = (entry: Entry, trailOf: TrailOf) =>
-  entry.kind === "file" && isWebDocument(entry.name) ? trailOf(entry).at(-1)?.ref : undefined;
+  canExport(entry) ? trailOf(entry).at(-1)?.ref : undefined;
 
 export const EntryMenuItems = ({ projectId, entry, trailOf, readEntries, onRename, onTrash }: Props) => {
   const pathInProject = usePathIn(projectId);
