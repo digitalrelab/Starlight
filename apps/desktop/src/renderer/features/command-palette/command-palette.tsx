@@ -23,11 +23,11 @@ import {
 import { useStarlight } from "#renderer/lib/context.ts";
 import { onMainMessage } from "#renderer/lib/main-messages.ts";
 import { useChatItems } from "./chat-items.tsx";
-import { useCollapsed } from "./use-collapsed.tsx";
 import { creationAction, creationItem } from "./creation-item.tsx";
 import { useEntryGroups } from "./entry-groups.tsx";
 import { useFavoriteItems } from "./favorite-items.tsx";
 import { useProjectItems } from "./project-items.tsx";
+import { useCollapsed } from "./use-collapsed.tsx";
 
 const OTHER_PROJECT_ROWS = 5;
 
