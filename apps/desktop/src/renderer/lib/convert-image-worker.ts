@@ -9,11 +9,11 @@ export interface ConversionRequest extends Conversion {
   readonly port: MessagePort;
 }
 
+export type ConversionReply = { readonly converted: Blob | null } | { readonly error: unknown };
+
 const OPAQUE_TYPES = new Set(["image/jpeg"]);
 
 const BACKDROP = "white";
-
-export type ConversionReply = { readonly converted: Blob | null } | { readonly error: unknown };
 
 const convert = async ({ image, options, maxEdge, onlyIfLarger }: Conversion) => {
   const bitmap = await createImageBitmap(image);

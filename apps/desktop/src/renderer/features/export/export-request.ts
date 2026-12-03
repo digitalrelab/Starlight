@@ -6,17 +6,17 @@ export interface ChatFile {
   readonly file: FileId;
 }
 
-export type ImageType = "image/png" | "image/jpeg";
+type ImageType = "image/png" | "image/jpeg";
 
-interface Format {
+interface Labeled {
   readonly label: string;
   readonly extension: string;
 }
 
 export type ExportFormat =
-  | (Format & { readonly _tag: "Rendered"; readonly page: PageRequest })
-  | (Format & { readonly _tag: "PageSource"; readonly chatFile: ChatFile })
-  | (Format & { readonly _tag: "Image"; readonly chatFile: ChatFile; readonly type: ImageType });
+  | (Labeled & { readonly _tag: "Rendered"; readonly page: PageRequest })
+  | (Labeled & { readonly _tag: "PageSource"; readonly chatFile: ChatFile })
+  | (Labeled & { readonly _tag: "Image"; readonly chatFile: ChatFile; readonly type: ImageType });
 
 export interface ExportRequest {
   readonly projectId: string;

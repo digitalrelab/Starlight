@@ -27,7 +27,7 @@ import { closeExport, type ExportFormat, type ExportRequest, exportRequest } fro
 
 type ImageFormat = Extract<ExportFormat, { readonly _tag: "Image" }>;
 
-type LocalFormat = Exclude<ExportFormat, { readonly _tag: "Rendered" }>;
+type ChatFileFormat = Exclude<ExportFormat, { readonly _tag: "Rendered" }>;
 
 const PNG = "image/png";
 
@@ -59,12 +59,12 @@ const Form = ({ request, project, submitRef }: FormProps) => {
     const image = await readChatFile(chatFile.chatId, chatFile.file);
     return image.type === type ? image : convertImage(image, { type });
   };
-  const copyLocal = async (local: LocalFormat) => {
-    const { chatId, file } = local.chatFile;
-    if (local._tag === "PageSource") {
+  const writeClipboard = async (format: ChatFileFormat) => {
+    const { chatId, file } = format.chatFile;
+    if (format._tag === "PageSource") {
       await navigator.clipboard.writeText(await (await readChatFile(chatId, file)).text());
     } else {
-      await navigator.clipboard.write([new ClipboardItem({ [PNG]: readImage({ ...local, type: PNG }) })]);
+      await navigator.clipboard.write([new ClipboardItem({ [PNG]: readImage({ ...format, type: PNG }) })]);
     }
   };
 
@@ -90,9 +90,9 @@ const Form = ({ request, project, submitRef }: FormProps) => {
     ...exported,
   });
   const copyRendered = useMutation({ ...mutations.copyPage(), ...copied });
-  const copyFile = useMutation({ mutationFn: copyLocal, ...copied });
+  const copyChatFile = useMutation({ mutationFn: writeClipboard, ...copied });
   const exporting = exportRendered.isPending || exportSource.isPending || exportImage.isPending;
-  const copying = copyRendered.isPending || copyFile.isPending;
+  const copying = copyRendered.isPending || copyChatFile.isPending;
   const valid = stem !== "" && isValidEntryName(fileName);
 
   const save = () => {
@@ -101,7 +101,7 @@ const Form = ({ request, project, submitRef }: FormProps) => {
     else exportImage.mutate(format);
   };
   const copy = () =>
-    format._tag === "Rendered" ? copyRendered.mutate(format.page) : copyFile.mutate(format);
+    format._tag === "Rendered" ? copyRendered.mutate(format.page) : copyChatFile.mutate(format);
 
   return (
     <>
