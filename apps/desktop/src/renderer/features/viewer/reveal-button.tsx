@@ -1,5 +1,5 @@
 import type { EntryLocation, EntryRef } from "@starlight/client";
-import { FolderOpenIcon } from "@starlight/icons";
+import { FolderIcon } from "@starlight/icons";
 import { IconButton } from "@starlight/ui";
 import { Link } from "@tanstack/react-router";
 import { revealLink } from "#renderer/features/navigation/entry-links.ts";
@@ -10,5 +10,5 @@ interface Props {
 }
 
 export const RevealButton = ({ file, location }: Props) => (
-  <IconButton label="Go to Folder" icon={FolderOpenIcon} render={<Link {...revealLink(file, location)} />} />
+  <IconButton label="Go to Folder" icon={FolderIcon} render={<Link {...revealLink(file, location)} />} />
 );
