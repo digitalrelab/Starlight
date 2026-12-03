@@ -2,7 +2,7 @@ import { TrashIcon } from "@starlight/icons";
 import { useStore } from "@starlight/store";
 import { Menu, useSteady } from "@starlight/ui";
 import type { MouseEvent, ReactNode } from "react";
-import { useDraftEditTimes } from "#renderer/features/agent/chat-drafts.ts";
+import { useDraftedIds } from "#renderer/features/agent/chat-drafts.ts";
 import { formatCount, formatNumber } from "#renderer/lib/format.ts";
 import {
   isPlain,
@@ -38,7 +38,7 @@ interface RowMenuProps extends Omit<RowSelectionOptions, "open"> {
 const RowMenu = ({ selection, actions, selected, children }: RowMenuProps) => {
   const selectedIds = useSelectedIds(selection);
   const count = useSteady(selectedIds.size);
-  const draftedIds = useSteady([...useDraftEditTimes([...selectedIds]).keys()]);
+  const draftedIds = useSteady(useDraftedIds([...selectedIds]));
   return selected && count > 1 ? (
     <>
       {draftedIds.length > 0 ? (
