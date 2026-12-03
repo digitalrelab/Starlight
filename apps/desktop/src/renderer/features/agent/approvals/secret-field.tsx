@@ -1,7 +1,7 @@
 import { EyeIcon } from "@starlight/icons";
 import { IconButton, Input } from "@starlight/ui";
 import { type SyntheticEvent, useId, useState } from "react";
-import { SecretLabel } from "./secret-label.tsx";
+import { SecretRow } from "./secret-row.tsx";
 
 interface Props {
   readonly label: string;
@@ -23,8 +23,7 @@ export const SecretField = ({ label, variable, value, disabled, autoFocus, onCha
   };
 
   return (
-    <div className="flex flex-col gap-1.5">
-      <SecretLabel htmlFor={id} label={label} variable={variable} />
+    <SecretRow htmlFor={id} label={label} variable={variable}>
       <Input
         id={id}
         size="lg"
@@ -53,6 +52,6 @@ export const SecretField = ({ label, variable, value, disabled, autoFocus, onCha
         }
       />
       {refused ? <span className="text-danger">Secrets can’t have more than one line.</span> : null}
-    </div>
+    </SecretRow>
   );
 };
