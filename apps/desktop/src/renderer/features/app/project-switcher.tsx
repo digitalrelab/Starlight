@@ -8,7 +8,7 @@ import {
 } from "#renderer/features/navigation/command-palette.ts";
 import { ProjectAvatar } from "#renderer/features/projects/project-avatar.tsx";
 
-const LABEL = "Switch Project";
+const LABEL = "Go to Project";
 
 const ATTENTION_LABELS: Record<AttentionStatus, string> = {
   waiting: `${LABEL} (another needs your OK)`,
