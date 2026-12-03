@@ -1,14 +1,16 @@
 import { NEEDS_YOU, needsAttention } from "#renderer/features/agent/chat-status.ts";
 import type { ChatListItem } from "./chat-items.ts";
 
+export const DRAFTS = "Drafts";
+
 const EVERYTHING_ELSE = "Everything Else";
 
-const TITLES = ["Drafts", NEEDS_YOU, "Working", EVERYTHING_ELSE] as const;
+const TITLES = [DRAFTS, NEEDS_YOU, "Working", EVERYTHING_ELSE] as const;
 
 const titleOf = (item: ChatListItem): (typeof TITLES)[number] => {
   if (needsAttention(item)) return NEEDS_YOU;
   if (item.status === "replying") return "Working";
-  return item.drafted ? "Drafts" : EVERYTHING_ELSE;
+  return item.drafted ? DRAFTS : EVERYTHING_ELSE;
 };
 
 export const groupChats = (
