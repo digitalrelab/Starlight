@@ -1,6 +1,6 @@
 import type { EntryRef } from "@starlight/client";
 import { toasts } from "@starlight/ui";
-import { SHOW_IN_FILE_MANAGER } from "#renderer/lib/file-manager.ts";
+import { SHOW_IN_FILE_MANAGER } from "#renderer/lib/file-manager.tsx";
 import { useShowCopyFolder } from "./use-show-copy.ts";
 
 export const useToastKeptCopies = () => {

@@ -7,7 +7,7 @@ import { useState } from "react";
 import { chatLink } from "#renderer/features/navigation/chat-links.ts";
 import { useShowCopyFolder } from "#renderer/features/worktrees/use-show-copy.ts";
 import { useStarlight } from "#renderer/lib/context.ts";
-import { SHOW_IN_FILE_MANAGER } from "#renderer/lib/file-manager.ts";
+import { SHOW_IN_FILE_MANAGER } from "#renderer/lib/file-manager.tsx";
 import { formatCount, formatNumber, formatSize } from "#renderer/lib/format.ts";
 import { useConfirmDeleteChats } from "./delete-chats.tsx";
 

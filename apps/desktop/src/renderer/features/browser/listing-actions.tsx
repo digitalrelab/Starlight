@@ -1,7 +1,8 @@
 import type { Entry, EntryRef } from "@starlight/client";
-import { ContextMenu } from "@starlight/ui";
+import { ContextMenu, Menu } from "@starlight/ui";
 import { type ReactNode, useRef, useState } from "react";
 import { EntryMenuItems } from "#renderer/features/entry-actions/entry-menu-items.tsx";
+import { ShowEntryInFileManagerItem } from "#renderer/features/entry-actions/show-in-file-manager.tsx";
 import { TrashDialog } from "#renderer/features/entry-actions/trash-dialog.tsx";
 import { isDeleteKey } from "#renderer/lib/list-keys.ts";
 import type { SelectionStore } from "#renderer/lib/selection.ts";
@@ -81,10 +82,18 @@ export const ListingActions = ({
               onTrash={confirmTrash}
             />
           ) : (
-            (background ??
-            (directory ? (
-              <NewEntryItems pick={(blueprint) => void create({ projectId, directory, blueprint })} />
-            ) : null))
+            <>
+              {background ??
+                (directory ? (
+                  <NewEntryItems pick={(blueprint) => void create({ projectId, directory, blueprint })} />
+                ) : null)}
+              {directory ? (
+                <>
+                  <Menu.Separator />
+                  <ShowEntryInFileManagerItem entry={directory} />
+                </>
+              ) : null}
+            </>
           )}
         </ContextMenu.Popup>
       </ContextMenu.Root>

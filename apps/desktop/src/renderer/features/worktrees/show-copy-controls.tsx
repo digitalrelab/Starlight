@@ -1,6 +1,6 @@
 import { FolderOpenIcon } from "@starlight/icons";
-import { IconButton, Menu } from "@starlight/ui";
-import { SHOW_IN_FILE_MANAGER } from "#renderer/lib/file-manager.ts";
+import { IconButton } from "@starlight/ui";
+import { SHOW_IN_FILE_MANAGER, ShowInFileManagerItem } from "#renderer/lib/file-manager.tsx";
 import { useShowCopy } from "./use-show-copy.ts";
 
 interface Props {
@@ -16,9 +16,5 @@ export const ShowCopyButton = ({ copyId }: Props) => {
 
 export const ShowCopyMenuItem = ({ copyId }: Props) => {
   const show = useShowCopy();
-  return (
-    <Menu.Item icon={FolderOpenIcon} onClick={() => show(copyId)}>
-      {SHOW_IN_FILE_MANAGER}
-    </Menu.Item>
-  );
+  return <ShowInFileManagerItem onClick={() => show(copyId)} />;
 };
