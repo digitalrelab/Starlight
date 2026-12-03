@@ -15,10 +15,10 @@ export const makeSecretTools = Effect.gen(function* () {
   return [
     tool(
       "run_with_secrets",
-      `Run one command that needs secrets, like passwords, tokens or keys, and finishes by itself. For servers, watchers, long builds and anything else that keeps running, use start_process with secretRequest instead. ${SECRET_HANDLING} Put steps that need the same secrets in one command. The command runs in ${shell.name} without the user's startup files or any input, and has ${COMMAND_TIMEOUT} to finish. Anything it leaves running is stopped.`,
+      `Run one command that needs secrets and finishes by itself. For servers, watchers, long builds and anything else that keeps running, use start_process with secretRequest instead. ${SECRET_HANDLING} Put steps that need the same secrets in one command. The command runs in ${shell.name} without the user's startup files or any input, and has ${COMMAND_TIMEOUT} to finish. Anything it leaves running is stopped.`,
       Schema.Struct({
         command: Schema.NonEmptyString.annotate({
-          description: `The command, which reads each secret from its environment variable, like ${shell.readVariable("STRIPE_KEY")}. Never put a secret itself here.`,
+          description: `The command, which reads each secret from its environment variable as ${shell.readVariable("NAME")}. Never put a secret itself here.`,
         }),
         directory: Directory,
         ...SecretRequest.fields,

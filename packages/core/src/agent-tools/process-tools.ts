@@ -87,11 +87,10 @@ export const makeProcessTools = Effect.gen(function* () {
       `Start a server, or a task that could take over ${COMMAND_TIMEOUT}. The user can see its output and stop it. It can keep running after your reply, but stops if the chat is deleted or Starlight quits. Don't wait for a task: end your reply, and Starlight tells you when it ends. Check get_processes first to avoid duplicates. If the user stopped it, only restart it if they ask. Runs in ${shell.name} without the user's startup files or any input. Keep it in the foreground: when it exits, Starlight stops anything it left running. For secrets, use secretRequest. ${SECRET_HANDLING}`,
       Schema.Struct({
         kind: ProcessKind.annotate({
-          description:
-            "“server” if it runs until it's stopped, like a dev server, database or file watcher. “task” if it ends by itself, like a build or test run.",
+          description: "“server” if it runs until it's stopped. “task” if it ends by itself.",
         }),
         name: Schema.NonEmptyString.annotate({
-          description: "A short name the user will recognize, like “Dev server”.",
+          description: "A short name the user will recognize.",
         }),
         command: Schema.NonEmptyString.annotate({
           description: "The command. Never put a secret here: read it from its environment variable.",
@@ -139,7 +138,7 @@ export const makeProcessTools = Effect.gen(function* () {
             description: "One of its open ports. Leave it out if it has only one.",
           }),
         ),
-        path: Schema.String.annotate({ description: "The path to request, like /api/items?page=2." }).check(
+        path: Schema.String.annotate({ description: "The path to request, with any query string." }).check(
           Schema.isPattern(/^\/[!-~]*$/),
         ),
         forUser: Schema.Boolean.annotate({
