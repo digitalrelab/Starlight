@@ -65,6 +65,7 @@ import { NoteOrigin, NotesFolder } from "./notes.ts";
 import { EntryId, EntryRef, FileId, ProjectId, SourceKey } from "./ids.ts";
 import { IgnorePattern } from "./ignore.ts";
 import { FileDetails, FileSource, FileVersion, Media, MediaUpdate } from "./media.ts";
+import { PageExportFailed, PageRequest } from "./page.ts";
 import { PropertyKey, PropertyValue } from "./property.ts";
 import {
   ChatPullRequest,
@@ -601,4 +602,13 @@ export class ShellRpcs extends RpcGroup.make(
     success: AppDataUsage,
   }),
   Rpc.make("ClearRenditions"),
+  Rpc.make("RenderPage", {
+    payload: PageRequest,
+    success: Schema.Uint8Array,
+    error: PageExportFailed,
+  }),
+  Rpc.make("CopyPage", {
+    payload: PageRequest,
+    error: PageExportFailed,
+  }),
 ) {}

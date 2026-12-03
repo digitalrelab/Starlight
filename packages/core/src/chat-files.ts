@@ -6,12 +6,12 @@ import {
   type EntryRef,
   type FileId,
   type FileSource,
+  fileNameOf,
   PAGE_HEAD,
   type SourceError,
 } from "@starlight/contracts";
 import { Context, Effect, Layer, Option } from "effect";
 import { addFile } from "./add-file.ts";
-import { fileNameOf } from "./file-name.ts";
 import {
   AuditLog,
   type ChatFileFailed,

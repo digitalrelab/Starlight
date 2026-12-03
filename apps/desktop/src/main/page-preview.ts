@@ -1,32 +1,20 @@
 import { setTimeout } from "node:timers/promises";
 import { CHAT_PAGE_WIDTH, fitPageHeight, type PagePreview, PagePreviewFailed } from "@starlight/contracts";
 import { Effect, Semaphore } from "effect";
-import { BrowserWindow, type Session, session, type WebContents } from "electron";
+import type { WebContents } from "electron";
 import { pageUrl } from "#shared/pages.ts";
-import { isolateContents, ISOLATED_PREFERENCES, isolateSession } from "./isolation.ts";
 import { messageOf } from "./message-of.ts";
-import { servePages } from "./pages.ts";
+import { closePageWindow, type OpenPageWindow, PAGE_BACKDROP } from "./page-windows.ts";
 
-const PARTITION = "page-previews";
 const CONCURRENCY = 2;
 const INITIAL_HEIGHT = 600;
 const SETTLE_MS = 300;
 const TIME_LIMIT = "8 seconds";
-const LOG_LIMIT = 20;
-const LOG_LENGTH = 500;
 const QUALITY = 90;
-const BACKDROP = ":root { background: var(--background); }";
 const TIMED_OUT = `The page took longer than ${TIME_LIMIT} to preview. Check for a loop that never ends.`;
 
 const followsFrame = (width: number) =>
   `At ${width}px wide, the page's height depends on the frame's height, so the frame would keep resizing. Let the content set the height, without vh units.`;
-
-const openSession = async (key: Buffer) => {
-  const pages = session.fromPartition(PARTITION);
-  await isolateSession(pages, () => false);
-  servePages(key, pages.protocol);
-  return pages;
-};
 
 const capture = async (contents: WebContents, token: string, width: number) => {
   const { debugger: devtools } = contents;
@@ -54,7 +42,7 @@ const capture = async (contents: WebContents, token: string, width: number) => {
     return height;
   };
   await contents.loadURL(pageUrl(token));
-  await contents.insertCSS(BACKDROP, { cssOrigin: "user" });
+  await contents.insertCSS(PAGE_BACKDROP, { cssOrigin: "user" });
   devtools.attach();
   await measureAt(width, INITIAL_HEIGHT);
   await setTimeout(SETTLE_MS);
@@ -70,41 +58,19 @@ const capture = async (contents: WebContents, token: string, width: number) => {
   };
 };
 
-const openWindow = (pages: Session, width: number) => {
-  const window = new BrowserWindow({
-    show: false,
-    frame: false,
-    useContentSize: true,
-    width,
-    height: INITIAL_HEIGHT,
-    webPreferences: { ...ISOLATED_PREFERENCES, session: pages, backgroundThrottling: false },
-  });
-  const { webContents } = window;
-  const logs: Array<string> = [];
-  isolateContents(webContents);
-  webContents.setAudioMuted(true);
-  webContents.setWindowOpenHandler(() => ({ action: "deny" }));
-  webContents.on("will-frame-navigate", (event) => event.preventDefault());
-  webContents.on("console-message", ({ level, message }) => {
-    if (logs.length < LOG_LIMIT) logs.push(`${level}: ${message.slice(0, LOG_LENGTH)}`);
-  });
-  return { window, logs };
-};
-
 const attempt = <A>(task: () => Promise<A>) =>
   Effect.tryPromise({
     try: task,
     catch: (cause) => new PagePreviewFailed({ message: messageOf(cause) }),
   });
 
-export const createPagePreviewer = (key: Buffer) => {
+export const createPagePreviewer = (openPageWindow: OpenPageWindow) => {
   const limit = Semaphore.makeUnsafe(CONCURRENCY);
-  let pages: ReturnType<typeof openSession> | undefined;
 
   return (token: string, width: number): Effect.Effect<PagePreview, PagePreviewFailed> =>
     limit.withPermit(
       Effect.acquireUseRelease(
-        attempt(async () => openWindow(await (pages ??= openSession(key)), width)),
+        attempt(() => openPageWindow(width, INITIAL_HEIGHT)),
         ({ window, logs }) =>
           attempt(() => capture(window.webContents, token, width)).pipe(
             Effect.map((captured) => ({ ...captured, logs })),
@@ -113,11 +79,7 @@ export const createPagePreviewer = (key: Buffer) => {
               orElse: () => Effect.fail(new PagePreviewFailed({ message: TIMED_OUT })),
             }),
           ),
-        ({ window }) =>
-          Effect.sync(() => {
-            window.webContents.forcefullyCrashRenderer();
-            window.destroy();
-          }),
+        ({ window }) => Effect.sync(() => closePageWindow(window)),
       ),
     );
 };

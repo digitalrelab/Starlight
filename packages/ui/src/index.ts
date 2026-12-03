@@ -19,6 +19,7 @@ export * from "./corner-dot.tsx";
 export * from "./details.tsx";
 export { dialogRow, dialogRows } from "./dialog.ts";
 export * from "./dialog-cancel.tsx";
+export * from "./dialog-field.tsx";
 export * from "./edge-scroll.ts";
 export { isEditable } from "./editable.ts";
 export * from "./filter-chip.tsx";

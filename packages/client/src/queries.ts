@@ -37,6 +37,7 @@ import {
   type DeviceCode,
   type Listing,
   type ModelChoice,
+  type PageRequest,
   type Project,
   type ProjectIcon,
   type Repository,
@@ -70,6 +71,18 @@ export interface MoveRequest extends EntryBatch {
 }
 
 export type FilterRequest = Omit<FilterQuery, "cursor" | "limit">;
+
+export interface ChatFileSave {
+  readonly chatId: string;
+  readonly file: FileId;
+  readonly name: string;
+  readonly directory: EntryRef;
+}
+
+export interface PageExport extends PageRequest {
+  readonly directory: EntryRef;
+  readonly name: string;
+}
 
 const FILTERED_PAGE_SIZE = 200;
 
@@ -763,10 +776,20 @@ const createMutations = (
 
   stopReply: () => mutationOptions({ mutationFn: (chatId: string) => client.chats.stop(chatId) }),
 
-  saveChatFile: (chatId: string, file: FileId, name: string) =>
+  saveChatFile: () =>
     mutationOptions({
-      mutationFn: (directory: EntryRef) => client.chats.saveFile(chatId, file, name, directory),
+      mutationFn: ({ chatId, file, name, directory }: ChatFileSave) =>
+        client.chats.saveFile(chatId, file, name, directory),
     }),
+
+  exportPage: (projectId: string) =>
+    mutationOptions({
+      mutationKey: ADDING_FILES,
+      mutationFn: async ({ directory, name, ...request }: PageExport) =>
+        client.entries.addFile(projectId, directory, name, await client.shell.renderPage(request)),
+    }),
+
+  copyPage: () => mutationOptions({ mutationFn: (request: PageRequest) => client.shell.copyPage(request) }),
 
   exportMessage: (projectId: string, directory: EntryRef) =>
     mutationOptions({

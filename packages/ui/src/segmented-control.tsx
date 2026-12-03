@@ -69,7 +69,7 @@ export const SegmentedControl = <Value extends string>({
 
 export interface SegmentedControlItemProps<Value extends string> {
   readonly value: Value;
-  readonly icon: IconProps["icon"];
+  readonly icon?: IconProps["icon"];
   readonly label: string;
 }
 
@@ -77,17 +77,19 @@ export const SegmentedControlItem = <Value extends string>({
   value,
   icon,
   label,
-}: SegmentedControlItemProps<Value>) => (
-  <Tooltip label={label}>
+}: SegmentedControlItemProps<Value>) => {
+  const toggle = (
     <Toggle<Value>
       value={value}
-      aria-label={label}
+      aria-label={icon ? label : undefined}
       className={cn(
-        "relative flex h-control-sm min-w-control-sm items-center justify-center rounded-sm px-1 text-subtle focus-ring",
+        "relative flex h-control-sm items-center justify-center rounded-sm text-subtle focus-ring",
         "transition-colors hover:text-default data-[pressed]:text-default",
+        icon ? "min-w-control-sm px-1" : "flex-1 px-3",
       )}
     >
-      <Icon icon={icon} size={14} />
+      {icon ? <Icon icon={icon} size={14} /> : label}
     </Toggle>
-  </Tooltip>
-);
+  );
+  return icon ? <Tooltip label={label}>{toggle}</Tooltip> : toggle;
+};

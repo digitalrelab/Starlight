@@ -30,6 +30,7 @@ export {
   TickDouble02Icon as DoubleCheckIcon,
   MoreHorizontalIcon as EllipsisIcon,
   ArrowExpand01Icon as ExpandIcon,
+  Upload01Icon as ExportIcon,
   LinkSquare02Icon as ExternalLinkIcon,
   ViewIcon as EyeIcon,
   FileDiffIcon,

@@ -3,6 +3,7 @@ import {
   type DirectoryError,
   type EntryRef,
   type FileError,
+  fileNameOf,
   type LinkBase,
   type NoteOrigin,
   type Reference,
@@ -11,7 +12,6 @@ import {
 import { markdownLink } from "@starlight/markdown-syntax";
 import { Context, Effect, Layer, Option } from "effect";
 import { addFile } from "./add-file.ts";
-import { fileNameOf } from "./file-name.ts";
 import { NotesFolders } from "./notes-folders.ts";
 import { AuditLog, ChatStore, CurrentActor } from "./ports.ts";
 import { Projects } from "./projects.ts";

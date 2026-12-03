@@ -2,7 +2,7 @@ import type { PagePart } from "@starlight/client";
 import { ExpandIcon } from "@starlight/icons";
 import { cn, IconButton } from "@starlight/ui";
 import { type ReactNode, useState } from "react";
-import { SaveToProjectButton } from "#renderer/features/agent/save-to-project-button.tsx";
+import { ExportPageButton } from "#renderer/features/export/export-actions.tsx";
 import { PageSlot } from "./page-slot.tsx";
 import { PAGE_UNAVAILABLE, usePageSlot } from "./use-page-slot.ts";
 
@@ -47,14 +47,7 @@ const PageCard = ({ chatId, projectId, page, onOpen }: Props) => {
       {state._tag === "Ready" ? (
         <div role="group" aria-label="Page actions" className="-ml-1 flex h-control-sm gap-1">
           <IconButton size="sm" icon={ExpandIcon} label="Expand" onClick={() => onOpen(id)} />
-          <SaveToProjectButton
-            size="sm"
-            chatId={chatId}
-            projectId={projectId}
-            file={state.file}
-            kind="page"
-            name={title}
-          />
+          <ExportPageButton size="sm" chatId={chatId} projectId={projectId} file={state.file} title={title} />
         </div>
       ) : (
         <p className="h-control-sm truncate chat-step-text">
