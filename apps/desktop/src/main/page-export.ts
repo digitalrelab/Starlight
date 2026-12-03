@@ -123,10 +123,12 @@ const CLIPBOARD_TYPES: Record<PageFormat, ReadonlyArray<string>> = {
   pdf: PDF_CLIPBOARD_TYPES,
 };
 
-const copy = (format: PageFormat, content: Uint8Array<ArrayBuffer>) =>
-  clipboard.write([
-    new ClipboardItem(Object.fromEntries(CLIPBOARD_TYPES[format].map((type) => [type, new Blob([content])]))),
+const copy = (format: PageFormat, content: Uint8Array<ArrayBuffer>) => {
+  const blob = new Blob([content]);
+  return clipboard.write([
+    new ClipboardItem(Object.fromEntries(CLIPBOARD_TYPES[format].map((type) => [type, blob]))),
   ]);
+};
 
 export const createPageExporter = (key: Buffer, withPageWindow: WithPageWindow) => {
   const limit = Semaphore.makeUnsafe(1);
