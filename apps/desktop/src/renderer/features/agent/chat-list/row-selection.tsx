@@ -24,7 +24,7 @@ export interface RowActions {
 
 export interface RowSelectionOptions {
   readonly selection: SelectionStore;
-  readonly actions: RowActions;
+  readonly actions: () => RowActions;
   readonly open: boolean;
 }
 
@@ -36,7 +36,7 @@ interface RowMenuProps extends Omit<RowSelectionOptions, "open"> {
 const RowMenu = ({ selection, actions, selected, children }: RowMenuProps) => {
   const count = useSteady(useSelectedCount(selection));
   return selected && count > 1 ? (
-    <Menu.Item icon={TrashIcon} onClick={actions.deleteSelected}>
+    <Menu.Item icon={TrashIcon} onClick={() => actions().deleteSelected()}>
       {`Delete ${formatNumber(count)} Selected`}
     </Menu.Item>
   ) : (
@@ -57,7 +57,7 @@ export const useRowSelection = (
     onClick: (event) => {
       if (isPlain(event)) return selection.clear();
       event.preventDefault();
-      actions.select(id, modifiersOf(event));
+      actions().select(id, modifiersOf(event));
     },
     menuFor: (items) => (
       <RowMenu selection={selection} actions={actions} selected={selected}>

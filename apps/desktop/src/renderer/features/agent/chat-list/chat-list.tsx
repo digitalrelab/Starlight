@@ -50,15 +50,6 @@ const DraftRow = memo(({ draft, detailed, ...options }: DraftRowProps) => (
 
 const isUnreadChat = (item: ChatListItem) => item.kind === "chat" && item.chat.unread;
 
-const useStableActions = (actions: RowActions): RowActions => {
-  const latest = useLatest(actions);
-  const [stable] = useState<RowActions>(() => ({
-    select: (...args) => latest().select(...args),
-    deleteSelected: () => latest().deleteSelected(),
-  }));
-  return stable;
-};
-
 interface Props {
   readonly viewport: HTMLElement | null;
   readonly items: ReadonlyArray<ChatListItem>;
@@ -138,7 +129,7 @@ export const ChatList = ({ viewport, items: latest, detailed, belowFavorites }: 
     ),
   });
 
-  const actions = useStableActions({
+  const actions = useLatest<RowActions>({
     select: (id, modifiers) => {
       const joining = openId === id ? undefined : openId;
       if (joining !== undefined && selection.selectedCount() === 0) selection.follow(joining);
@@ -155,7 +146,7 @@ export const ChatList = ({ viewport, items: latest, detailed, belowFavorites }: 
     if (onSelectionKey(event, selection)) return;
     if (!isDeleteKey(event) || selection.selectedCount() === 0) return;
     event.preventDefault();
-    actions.deleteSelected();
+    actions().deleteSelected();
   };
 
   const rows = groups.flatMap(({ title, members, count }, index) => [
