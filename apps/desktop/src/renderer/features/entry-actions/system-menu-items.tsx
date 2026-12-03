@@ -4,7 +4,7 @@ import { Menu } from "@starlight/ui";
 import { useMutation } from "@tanstack/react-query";
 import { copyText } from "#renderer/lib/clipboard.ts";
 import { useStarlight } from "#renderer/lib/context.ts";
-import { ShowEntryInFileManagerItem } from "#renderer/lib/file-manager.tsx";
+import { ShowInFileManagerItem, useShowInFileManager } from "#renderer/lib/file-manager.tsx";
 
 export interface SystemTarget extends Pick<Entry, "ref" | "kind"> {
   readonly relativePath: string | null;
@@ -21,6 +21,7 @@ export const SystemMenuItems = ({ target, readTargets }: Props) => {
     ...mutations.openInDefaultApp(),
     meta: { failure: "Couldn’t open the file" },
   });
+  const show = useShowInFileManager();
   const copyEach = (noun: string, pathOf: (each: SystemTarget) => string | null) => {
     const paths = (readTargets?.() ?? [target]).flatMap((each) => pathOf(each) ?? []);
     void copyText(paths.join("\n"), `Couldn’t copy the ${noun}`);
@@ -32,7 +33,7 @@ export const SystemMenuItems = ({ target, readTargets }: Props) => {
           Open in Default App
         </Menu.Item>
       ) : null}
-      <ShowEntryInFileManagerItem entry={target.ref} />
+      <ShowInFileManagerItem onClick={() => show(target.ref)} />
       <Menu.Item icon={CopyIcon} onClick={() => copyEach("path", ({ ref }) => ref.id)}>
         Copy Path
       </Menu.Item>
