@@ -38,8 +38,8 @@ export const chatPageFormats = (token: Token, chatFile: ChatFile): ExportFormats
 
 export const projectPageFormats = (token: Token) => renderedFormats({ _tag: "ProjectPage", token });
 
-export const documentFormats = (token: Token, html: string): ExportFormats => [
-  ...renderedFormats({ _tag: "Document", token, html }),
+export const documentFormats = (html: string): ExportFormats => [
+  ...renderedFormats({ _tag: "Document", html }),
   { _tag: "Markup", ...HTML, html },
 ];
 

@@ -15,7 +15,7 @@ export const fitPageHeight = (height: number) =>
 export const PageSource = Schema.Union([
   Schema.TaggedStruct("ChatPage", { token: FileToken }),
   Schema.TaggedStruct("ProjectPage", { token: FileToken }),
-  Schema.TaggedStruct("Document", { token: FileToken, html: Schema.String }),
+  Schema.TaggedStruct("Document", { html: Schema.String }),
 ]);
 export type PageSource = typeof PageSource.Type;
 
