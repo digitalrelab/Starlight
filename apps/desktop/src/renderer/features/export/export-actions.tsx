@@ -4,7 +4,8 @@ import { IconButton, type IconButtonProps, Menu } from "@starlight/ui";
 import { useMutation, useQuery } from "@tanstack/react-query";
 import { splitName } from "#renderer/features/files/entry-name.tsx";
 import { useStarlight } from "#renderer/lib/context.ts";
-import { type ExportRequest, exportRequest, imageFormats, pageFormats } from "./export-request.ts";
+import { imageFormats, pageFormats } from "./export-formats.ts";
+import { type ExportRequest, exportRequest } from "./export-request.ts";
 
 const LABEL = "Export…";
 

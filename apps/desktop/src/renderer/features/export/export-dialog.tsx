@@ -23,7 +23,8 @@ import { useNewFileDirectory } from "#renderer/features/projects/project-memory.
 import { useToastSaved } from "#renderer/features/references/use-toast-saved.ts";
 import { useStarlight } from "#renderer/lib/context.ts";
 import { convertImage } from "#renderer/lib/convert-image.ts";
-import { closeExport, type ExportFormat, type ExportRequest, exportRequest } from "./export-request.ts";
+import type { ExportFormat } from "./export-formats.ts";
+import { closeExport, type ExportRequest, exportRequest } from "./export-request.ts";
 
 type ImageFormat = Extract<ExportFormat, { readonly _tag: "Image" }>;
 
