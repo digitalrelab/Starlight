@@ -1,4 +1,4 @@
-import type { EntryRef, LinkBase } from "@starlight/client";
+import { chatReference, entryReference, type EntryRef, type LinkBase } from "@starlight/client";
 import { ChatBubbleIcon, Icon } from "@starlight/icons";
 import type { RenderLink } from "@starlight/markdown";
 import type { ReactNode } from "react";
@@ -24,7 +24,7 @@ const EntryChip = ({ entry, label }: { readonly entry: EntryRef; readonly label:
       label={label}
       link={link}
       unresolved={unresolved}
-      entry={located && entry}
+      reference={located && entryReference(entry)}
     />
   );
 };
@@ -49,13 +49,14 @@ const PathChip = ({ base, path, label }: PathChipProps) => {
 };
 
 const ChatChip = ({ id, label }: { readonly id: string; readonly label: ReactNode }) => {
-  const { link, unresolved } = useChatReference(id);
+  const { chat, link, unresolved } = useChatReference(id);
   return (
     <Chip
       icon={<Icon icon={ChatBubbleIcon} size={CHIP_ICON_SIZE} className="text-subtle" />}
       label={label}
       link={link}
       unresolved={unresolved}
+      reference={chat && chatReference(id)}
     />
   );
 };

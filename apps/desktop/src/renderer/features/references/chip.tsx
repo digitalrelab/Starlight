@@ -1,8 +1,8 @@
-import type { EntryRef } from "@starlight/client";
+import type { Reference } from "@starlight/client";
 import { cn, Tooltip } from "@starlight/ui";
 import { Link, type LinkOptions } from "@tanstack/react-router";
 import { createContext, type MouseEvent, type ReactNode, use } from "react";
-import { linkedEntryProps } from "./linked-entries.ts";
+import { linkedReferenceProps } from "./linked-references.ts";
 
 export const CHIP_ICON_SIZE = 14;
 
@@ -32,16 +32,16 @@ export interface ChipProps {
   readonly label: ReactNode;
   readonly link?: LinkOptions | undefined;
   readonly unresolved?: string | undefined;
-  readonly entry?: EntryRef | undefined;
+  readonly reference?: Reference | undefined;
   readonly onClick?: ((event: MouseEvent) => void) | undefined;
 }
 
-export const Chip = ({ icon, label, link, unresolved, entry, onClick }: ChipProps) => {
+export const Chip = ({ icon, label, link, unresolved, reference, onClick }: ChipProps) => {
   const list = use(ChipListContext);
   const style = list ? LOOKS.row : LOOKS.chip;
   const hint = unresolved === label ? undefined : unresolved;
   const props = {
-    ...(entry && linkedEntryProps(entry)),
+    ...(reference && linkedReferenceProps(reference)),
     "aria-description": hint,
     className: cn(style.base, unresolved ? style.unresolved : style.resolved),
     children: (
