@@ -25,7 +25,12 @@ export const SecretCommand = Schema.TaggedStruct("SecretCommand", {
   directory: Schema.String,
   reason: Schema.String,
   secrets: Schema.Array(
-    Schema.Struct({ name: Schema.String, label: Schema.String, detail: Schema.optionalKey(Schema.String) }),
+    Schema.Struct({
+      name: Schema.String,
+      label: Schema.String,
+      detail: Schema.optionalKey(Schema.String),
+      placeholder: Schema.optionalKey(Schema.String),
+    }),
   ),
 });
 export type SecretCommand = typeof SecretCommand.Type;

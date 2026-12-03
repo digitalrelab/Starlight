@@ -6,6 +6,7 @@ import { SecretRow } from "./secret-row.tsx";
 interface Props {
   readonly label: string;
   readonly detail: string | null;
+  readonly placeholder: string | null;
   readonly variable: string | null;
   readonly value: string;
   readonly disabled: boolean;
@@ -13,7 +14,16 @@ interface Props {
   readonly onChange: (value: string) => void;
 }
 
-export const SecretField = ({ label, detail, variable, value, disabled, autoFocus, onChange }: Props) => {
+export const SecretField = ({
+  label,
+  detail,
+  placeholder,
+  variable,
+  value,
+  disabled,
+  autoFocus,
+  onChange,
+}: Props) => {
   const id = useId();
   const [refused, setRefused] = useState(false);
   const [revealed, setRevealed] = useState(false);
@@ -31,7 +41,7 @@ export const SecretField = ({ label, detail, variable, value, disabled, autoFocu
         type={revealed ? "text" : "password"}
         autoComplete="off"
         spellCheck={false}
-        placeholder="Paste it here"
+        placeholder={placeholder ?? "Paste it here"}
         disabled={disabled}
         autoFocus={autoFocus}
         value={value}

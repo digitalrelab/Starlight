@@ -82,7 +82,7 @@ export const SecretCard = ({ chatId, id, action, remembered, request }: Props) =
         />
         <SmoothHeight trigger={showsCommand}>
           <TrayCard.Body className="gap-4">
-            {secrets.map(({ name, label, detail }, index) => {
+            {secrets.map(({ name, label, detail, placeholder }, index) => {
               const variable = showsCommand ? name : null;
               const shownDetail = detail ? reveal(detail) : null;
               return reuses(name, index) ? (
@@ -99,6 +99,7 @@ export const SecretCard = ({ chatId, id, action, remembered, request }: Props) =
                   key={name}
                   label={reveal(label)}
                   detail={shownDetail}
+                  placeholder={placeholder ? reveal(placeholder) : null}
                   variable={variable}
                   value={values[index] ?? ""}
                   disabled={disabled}
