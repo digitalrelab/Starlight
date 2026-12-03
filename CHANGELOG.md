@@ -1,5 +1,32 @@
 # Changelog
 
+## [0.32.0](https://github.com/digitalrelab/Starlight/compare/v0.31.0...v0.32.0) (2026-12-03)
+
+
+### Features
+
+* **agent:** answer the agents' own questions in the message box ([#572](https://github.com/digitalrelab/Starlight/issues/572)) ([b154f8e](https://github.com/digitalrelab/Starlight/commit/b154f8ed613f8ad564acda916ff096e10642122e))
+* **agent:** give secret requests their own framed tray with larger fields ([#576](https://github.com/digitalrelab/Starlight/issues/576)) ([63f7c55](https://github.com/digitalrelab/Starlight/commit/63f7c55cb2882a9af03a12f12de7a738c3985377))
+* **agent:** open a file actions menu from file links in chats ([#580](https://github.com/digitalrelab/Starlight/issues/580)) ([8c57f58](https://github.com/digitalrelab/Starlight/commit/8c57f581a3dfde79dfc9d256ecfa594b6490d13b))
+* **agent:** show pull request numbers up front and keep chat row icons for pull requests ([#575](https://github.com/digitalrelab/Starlight/issues/575)) ([fc992d8](https://github.com/digitalrelab/Starlight/commit/fc992d8535b8f9f966e144e3c4f0b7b6ee23f14d))
+* **app:** open chat actions from chat links and copy chat links ([#582](https://github.com/digitalrelab/Starlight/issues/582)) ([269d899](https://github.com/digitalrelab/Starlight/commit/269d8991b6ffba45262cc2bc8190d44715a0d990))
+* **app:** open the file actions menu from file links anywhere ([#581](https://github.com/digitalrelab/Starlight/issues/581)) ([f622fc5](https://github.com/digitalrelab/Starlight/commit/f622fc5eba8bdb7b1a5c5b8eb36ca9d1a2c141a3))
+* **browser:** offer the same file actions everywhere and copy relative paths ([#579](https://github.com/digitalrelab/Starlight/issues/579)) ([dad7ff6](https://github.com/digitalrelab/Starlight/commit/dad7ff643e73cfb83863ed5c6ce9615fe5188969))
+* **browser:** open files in their default app, copy paths and show chat files in the file manager ([#577](https://github.com/digitalrelab/Starlight/issues/577)) ([471f66a](https://github.com/digitalrelab/Starlight/commit/471f66a04a66a9f44f713e5dd6a3b6261488ff37))
+* **browser:** show files and folders in the file manager from their menus ([#573](https://github.com/digitalrelab/Starlight/issues/573)) ([897b587](https://github.com/digitalrelab/Starlight/commit/897b587ace540672d98fc20e73658e8e64ec9d7c))
+* **command-palette:** open one palette from cmd+k and cmd+o with different starting order ([#585](https://github.com/digitalrelab/Starlight/issues/585)) ([e0cf341](https://github.com/digitalrelab/Starlight/commit/e0cf34117a25cd90e34fdf2546134ade8140794b))
+* **export:** export chat images through the export dialog as PNG or JPEG ([#586](https://github.com/digitalrelab/Starlight/issues/586)) ([c2472ae](https://github.com/digitalrelab/Starlight/commit/c2472ae378b9b59330bd5333ca2de3383bdd6850))
+* **export:** export chat pages and HTML files as images, PDFs or HTML ([#584](https://github.com/digitalrelab/Starlight/issues/584)) ([db9b7ca](https://github.com/digitalrelab/Starlight/commit/db9b7ca7847110873a91283d96969124bb89930e))
+* **projects:** show the project folder and favorites in the file manager ([#574](https://github.com/digitalrelab/Starlight/issues/574)) ([81796a7](https://github.com/digitalrelab/Starlight/commit/81796a72bd75b03f1b1aebcf544d42d4c195f5fb))
+* **selection:** rebase a document's relative links when asking in a new chat ([#571](https://github.com/digitalrelab/Starlight/issues/571)) ([0df4e9a](https://github.com/digitalrelab/Starlight/commit/0df4e9ab8353b3f14e5f6305aff646499542806f))
+
+
+### Bug Fixes
+
+* **browser:** keep folder drop targets active across the gaps between them ([#567](https://github.com/digitalrelab/Starlight/issues/567)) ([2b6622f](https://github.com/digitalrelab/Starlight/commit/2b6622f0c7a703f85a1b273667e496f79b47de14))
+* **entry-actions:** copy relative paths from inside the project folder ([#583](https://github.com/digitalrelab/Starlight/issues/583)) ([ea5f68d](https://github.com/digitalrelab/Starlight/commit/ea5f68d83077cfada87b559b8bf1157a1efb04a6))
+* **settings:** make project copy rows fully clickable ([#570](https://github.com/digitalrelab/Starlight/issues/570)) ([1cd9c16](https://github.com/digitalrelab/Starlight/commit/1cd9c16b5b45de523796522555c877285a5a35fe))
+
 ## [0.31.0](https://github.com/digitalrelab/Starlight/compare/v0.30.0...v0.31.0) (2026-12-02)
 
 
