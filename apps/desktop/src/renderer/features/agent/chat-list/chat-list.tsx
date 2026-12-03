@@ -128,15 +128,12 @@ export const ChatList = ({ viewport, items: latest, detailed, belowFavorites }: 
           Select All
         </Menu.Item>
         <Menu.Separator />
-        {title === DRAFTS ? (
-          <Menu.Item icon={TrashIcon} onClick={() => confirmDiscard(targets)}>
-            Discard All
-          </Menu.Item>
-        ) : (
-          <Menu.Item icon={TrashIcon} onClick={() => confirmDelete(targets)}>
-            Delete All
-          </Menu.Item>
-        )}
+        <Menu.Item
+          icon={TrashIcon}
+          onClick={() => (title === DRAFTS ? confirmDiscard : confirmDelete)(targets)}
+        >
+          {title === DRAFTS ? "Discard All" : "Delete All"}
+        </Menu.Item>
       </>
     ),
   });
