@@ -37,7 +37,7 @@ const RENDERED: ReadonlyArray<Choice> = [IMAGE, { format: "pdf" }];
 const choicesOf = (chatFile: ChatFile | null): ReadonlyArray<Choice> =>
   chatFile ? [...RENDERED, { format: "html", chatFile }] : RENDERED;
 
-const copyText = async (token: string) => {
+const copySource = async (token: string) => {
   const response = await fetch(fileUrl(token));
   if (!response.ok) throw new Error("The page can’t be read.");
   await navigator.clipboard.writeText(await response.text());
@@ -76,14 +76,14 @@ const Form = ({ request, project, submitRef }: FormProps) => {
   const copied = {
     onSuccess: () => {
       closeExport(request);
-      addToast({ title: `${LABELS[choice.format]} copied` });
+      addToast({ title: "Copied" });
     },
     meta: { failure: "Couldn’t copy" },
   };
   const exportRendered = useMutation({ ...mutations.exportPage(project.id), ...exported });
   const exportHtml = useMutation({ ...mutations.saveChatFile(), ...exported });
   const copyRendered = useMutation({ ...mutations.copyPage(), ...copied });
-  const copyHtml = useMutation({ mutationFn: copyText, ...copied });
+  const copyHtml = useMutation({ mutationFn: copySource, ...copied });
   const exporting = exportRendered.isPending || exportHtml.isPending;
   const copying = copyRendered.isPending || copyHtml.isPending;
   const valid = stem !== "" && isValidEntryName(fileName);
