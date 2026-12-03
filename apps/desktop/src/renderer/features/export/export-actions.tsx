@@ -13,7 +13,7 @@ import { ExportIcon } from "@starlight/icons";
 import { IconButton, type IconButtonProps, Menu } from "@starlight/ui";
 import { useMutation, useQuery } from "@tanstack/react-query";
 import { splitName } from "#renderer/features/files/entry-name.tsx";
-import { fetchBlob, fetchFile } from "#renderer/features/files/fetch-file.ts";
+import { fetchFile, fetchPicture } from "#renderer/features/files/fetch-file.ts";
 import { useStarlight } from "#renderer/lib/context.ts";
 import { chatPageFormats, documentFormats, imageFormats, projectPageFormats } from "./export-formats.ts";
 import { type ExportRequest, exportRequest } from "./export-request.ts";
@@ -93,7 +93,9 @@ export const ExportEntryItem = ({ projectId, directory, entry }: EntryProps) => 
     const linked = await queryClient.fetchQuery(
       queries.linkedEntry({ _tag: "File", ref: entry.ref }, target),
     );
-    return linked?.source && mediaKindOf(linked.entry.name) === "image" ? fetchBlob(linked.source) : null;
+    return linked?.source && mediaKindOf(linked.entry.name) === "image"
+      ? fetchPicture(linked.source, linked.entry.name)
+      : null;
   };
   const formatsOf = async (source: FileSource) => {
     if (!isMarkdown(entry)) return projectPageFormats(source.token);

@@ -1,6 +1,6 @@
 import { type Entry, type FileSource, MAX_TEXT_BYTES, mediaKindOf, mediaTypeOf } from "@starlight/client";
 import { fileUrl } from "#shared/files.ts";
-import { renditionUrl } from "#shared/renditions.ts";
+import { needsRendition, renditionUrl } from "#shared/renditions.ts";
 
 type PicturePresentation = "image" | "rendition";
 
@@ -12,12 +12,10 @@ type Presentation = MediaPresentation | "pdf" | "markdown" | "text" | "none";
 
 const COVER_PIXELS = 1024;
 
-const RENDITION_ONLY_TYPES = new Set(["image/heic", "image/heif", "image/tiff"]);
-
 const ANIMATED_OR_VECTOR_TYPES = new Set(["image/avif", "image/gif", "image/svg+xml", "image/webp"]);
 
 export const mediaPresentationOf = (name: string): MediaPresentation | undefined =>
-  RENDITION_ONLY_TYPES.has(mediaTypeOf(name) ?? "") ? "rendition" : mediaKindOf(name);
+  needsRendition(name) ? "rendition" : mediaKindOf(name);
 
 export const isPicture = (presentation: Presentation | undefined): presentation is PicturePresentation =>
   presentation === "image" || presentation === "rendition";
