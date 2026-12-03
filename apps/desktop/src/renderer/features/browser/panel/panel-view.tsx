@@ -173,6 +173,7 @@ export const PanelView = ({
   const doubleClick = useDoubleClick<Intent>(({ place, entry }) => open(place, entry));
 
   const claim = (column: PanelColumn, entry: Entry | undefined) => {
+    if (column.role === "current") return;
     const key = entry ? entryKey(entry.ref) : column.openKey;
     move(column.place, key ? { key } : undefined);
   };

@@ -20,6 +20,7 @@ interface Props {
   readonly entries: ReadonlyArray<Entry>;
   readonly selection: SelectionStore;
   readonly background?: ReactNode;
+  readonly onTarget?: (entry: Entry | undefined) => void;
   readonly children: ReactNode;
 }
 
@@ -30,6 +31,7 @@ export const ListingActions = ({
   entries,
   selection,
   background,
+  onTarget,
   children,
 }: Props) => {
   const create = useNewEntry();
@@ -54,6 +56,7 @@ export const ListingActions = ({
           render={<div className="contents" />}
           onContextMenu={(event) => {
             const hit = itemAt(event.target, entries);
+            onTarget?.(hit?.item);
             if (hit && !selection.has(selectionId(hit.item)))
               selection.select(hit.index, { toggle: false, extend: false });
             setTarget(hit?.item ?? null);
