@@ -9,7 +9,7 @@ import { useOpenEntry } from "./use-follow-link.ts";
 import { useChatReference, useEntryReference, usePathReference } from "./use-reference.ts";
 
 const EntryChip = ({ entry, label }: { readonly entry: EntryRef; readonly label: ReactNode }) => {
-  const { icon, link, unresolved } = useEntryReference(entry);
+  const { located, icon, link, unresolved } = useEntryReference(entry);
   const open = useOpenEntry();
   return (
     <Chip
@@ -24,6 +24,7 @@ const EntryChip = ({ entry, label }: { readonly entry: EntryRef; readonly label:
       label={label}
       link={link}
       unresolved={unresolved}
+      entry={located && entry}
     />
   );
 };
