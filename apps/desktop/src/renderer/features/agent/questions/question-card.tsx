@@ -33,11 +33,7 @@ const Option = ({ question: { options, multiSelect }, at, picked, asking }: Opti
       <span className="min-w-0 flex-1">
         <span className="block font-medium">
           {text}
-          {recommended ? (
-            <Badge className="ml-1.5 rounded-full bg-brand-subtlest px-2 font-medium text-brand">
-              Recommended
-            </Badge>
-          ) : null}
+          {recommended ? <Badge className="ml-1.5 bg-brand-subtlest text-brand">Recommended</Badge> : null}
         </span>
         {option.description ? (
           <span className="mt-0.5 block max-w-[65ch] text-subtle">{option.description}</span>
