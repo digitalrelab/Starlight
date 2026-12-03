@@ -18,11 +18,11 @@ import { closePageWindow, type OpenPageWindow, PAGE_BACKDROP } from "./page-wind
 
 const PROJECT_PAGE_WIDTH = 1280;
 const WIDTHS: Record<PageOrigin, number> = { chat: CHAT_PAGE_WIDTH, project: PROJECT_PAGE_WIDTH };
-const SIZES: Record<PageOrigin, string> = {
-  chat: "[innerWidth, document.documentElement.getBoundingClientRect().height]",
+const SIZE_EXPRESSIONS: Record<PageOrigin, string> = {
+  chat: "({ width: innerWidth, height: document.documentElement.getBoundingClientRect().height })",
   project: `(({ documentElement: root }) => {
     const { width, height } = root.getBoundingClientRect();
-    return root instanceof SVGSVGElement ? [width, height] : [innerWidth, root.scrollHeight];
+    return root instanceof SVGSVGElement ? { width, height } : { width: innerWidth, height: root.scrollHeight };
   })(document)`,
 };
 const VIEWPORT_HEIGHT = 800;
@@ -62,10 +62,10 @@ const load = async (contents: WebContents, url: string, origin: PageOrigin): Pro
   await contents.executeJavaScript("document.fonts.ready.then(() => undefined)");
   await setTimeout(SETTLE_MS);
   const { result } = await devtools.sendCommand("Runtime.evaluate", {
-    expression: SIZES[origin],
+    expression: SIZE_EXPRESSIONS[origin],
     returnByValue: true,
   });
-  const [width, height]: [number, number] = result.value;
+  const { width, height }: Size = result.value;
   return { width: fit(width), height: fit(height) };
 };
 
