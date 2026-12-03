@@ -22,7 +22,7 @@ import { useNewFileDirectory } from "#renderer/features/projects/project-memory.
 import { useToastSaved } from "#renderer/features/references/use-toast-saved.ts";
 import { useStarlight } from "#renderer/lib/context.ts";
 import { fileUrl } from "#shared/files.ts";
-import { type ChatFile, type ExportRequest, exportRequest } from "./export-request.ts";
+import { type ChatFile, closeExport, type ExportRequest, exportRequest } from "./export-request.ts";
 
 type Format = PageFormat | "html";
 
@@ -39,6 +39,7 @@ const choicesOf = (chatFile: ChatFile | null): ReadonlyArray<Choice> =>
 
 const copyText = async (token: string) => {
   const response = await fetch(fileUrl(token));
+  if (!response.ok) throw new Error("The page can’t be read.");
   await navigator.clipboard.writeText(await response.text());
 };
 
@@ -46,10 +47,9 @@ interface FormProps {
   readonly request: ExportRequest;
   readonly project: Project;
   readonly submitRef: RefObject<HTMLButtonElement | null>;
-  readonly onClose: () => void;
 }
 
-const Form = ({ request, project, submitRef, onClose }: FormProps) => {
+const Form = ({ request, project, submitRef }: FormProps) => {
   const { mutations } = useStarlight();
   const nameId = useId();
   const toastSaved = useToastSaved();
@@ -66,34 +66,36 @@ const Form = ({ request, project, submitRef, onClose }: FormProps) => {
   const fileName = `${stem}.${choice.format}`;
   const nameOf = (ref: EntryRef) => folderNameOf(project, { ref, name: entryName(ref) });
 
-  const { mutateAsync: exportPage } = useMutation(mutations.exportPage(project.id));
-  const { mutateAsync: saveChatFile } = useMutation(mutations.saveChatFile());
-  const { mutateAsync: copyPage } = useMutation(mutations.copyPage());
-
-  const save = useMutation({
-    mutationFn: (directory: EntryRef) =>
-      choice.format === "html"
-        ? saveChatFile({ ...choice.chatFile, name: stem, directory })
-        : exportPage({ ...request.page, format: choice.format, directory, name: fileName }),
-    onSuccess: (saved) => {
-      onClose();
+  const exported = {
+    onSuccess: (saved: EntryRef) => {
+      closeExport(request);
       toastSaved(saved, "Exported");
     },
     meta: { failure: "Couldn’t export" },
-  });
-  const copy = useMutation({
-    mutationFn: () =>
-      choice.format === "html"
-        ? copyText(request.page.token)
-        : copyPage({ ...request.page, format: choice.format }),
+  };
+  const copied = {
     onSuccess: () => {
-      onClose();
+      closeExport(request);
       addToast({ title: `${LABELS[choice.format]} copied` });
     },
     meta: { failure: "Couldn’t copy" },
-  });
-  const busy = save.isPending || copy.isPending;
+  };
+  const exportRendered = useMutation({ ...mutations.exportPage(project.id), ...exported });
+  const exportHtml = useMutation({ ...mutations.saveChatFile(), ...exported });
+  const copyRendered = useMutation({ ...mutations.copyPage(), ...copied });
+  const copyHtml = useMutation({ mutationFn: copyText, ...copied });
+  const exporting = exportRendered.isPending || exportHtml.isPending;
+  const copying = copyRendered.isPending || copyHtml.isPending;
   const valid = stem !== "" && isValidEntryName(fileName);
+
+  const save = () =>
+    choice.format === "html"
+      ? exportHtml.mutate({ ...choice.chatFile, name: stem, directory })
+      : exportRendered.mutate({ ...request.page, format: choice.format, directory, name: fileName });
+  const copy = () =>
+    choice.format === "html"
+      ? copyHtml.mutate(request.page.token)
+      : copyRendered.mutate({ ...request.page, format: choice.format });
 
   return (
     <>
@@ -101,7 +103,7 @@ const Form = ({ request, project, submitRef, onClose }: FormProps) => {
         className="flex flex-col"
         onSubmit={(event) => {
           event.preventDefault();
-          if (valid && !busy) save.mutate(directory);
+          if (valid && !exporting && !copying) save();
         }}
       >
         <div className="flex flex-col px-dialog pt-3 pb-2.5">
@@ -142,22 +144,22 @@ const Form = ({ request, project, submitRef, onClose }: FormProps) => {
           <button
             ref={submitRef}
             type="submit"
-            disabled={!valid || busy}
+            disabled={!valid || exporting || copying}
             className={cn(dialogRow, "disabled:text-subtlest")}
           >
             <Icon icon={ExportIcon} />
             <span className="min-w-0 truncate">
-              {save.isPending ? "Exporting…" : valid ? `Export “${fileName}”` : "Export"}
+              {exporting ? "Exporting…" : valid ? `Export “${fileName}”` : "Export"}
             </span>
           </button>
           <button
             type="button"
-            disabled={busy}
+            disabled={exporting || copying}
             className={cn(dialogRow, "disabled:text-subtlest")}
-            onClick={() => copy.mutate()}
+            onClick={copy}
           >
             <Icon icon={CopyIcon} className="text-subtle" />
-            {copy.isPending ? "Copying…" : "Copy"}
+            {copying ? "Copying…" : "Copy"}
           </button>
           <DialogCancel />
         </div>
@@ -180,18 +182,15 @@ export const ExportDialog = () => {
   const request = useStore(exportRequest);
   const submitRef = useRef<HTMLButtonElement>(null);
   const { data: project } = useQuery({ ...queries.project(request?.projectId ?? ""), enabled: !!request });
-  const close = () => exportRequest.set(null);
   return (
     <Prompt
       role="dialog"
       open={request !== null && project !== undefined}
-      onOpenChange={close}
+      onOpenChange={() => exportRequest.set(null)}
       title="Export"
       initialFocus={submitRef}
     >
-      {request && project ? (
-        <Form request={request} project={project} submitRef={submitRef} onClose={close} />
-      ) : null}
+      {request && project ? <Form request={request} project={project} submitRef={submitRef} /> : null}
     </Prompt>
   );
 };

@@ -1,7 +1,7 @@
 import { type Entry, type EntryRef, type FileId, fileNameOf } from "@starlight/client";
 import { ExportIcon } from "@starlight/icons";
-import { IconButton, type IconButtonProps, Menu, toastFailure } from "@starlight/ui";
-import { useQuery } from "@tanstack/react-query";
+import { IconButton, type IconButtonProps, Menu } from "@starlight/ui";
+import { useMutation, useQuery } from "@tanstack/react-query";
 import { splitName } from "#renderer/features/files/entry-name.tsx";
 import { useStarlight } from "#renderer/lib/context.ts";
 import { exportRequest } from "./export-request.ts";
@@ -46,23 +46,20 @@ interface EntryProps {
 
 export const ExportEntryItem = ({ projectId, directory, entry }: EntryProps) => {
   const { queries, queryClient } = useStarlight();
+  const open = useMutation({
+    mutationFn: () => queryClient.fetchQuery(queries.fileSource(projectId, directory, entry)),
+    onSuccess: ({ token }) =>
+      exportRequest.set({
+        projectId,
+        name: splitName(entry).stem,
+        directory,
+        page: { token, origin: "project" },
+        chatFile: null,
+      }),
+    meta: { failure: "Couldn’t export the file" },
+  });
   return (
-    <Menu.Item
-      icon={ExportIcon}
-      onClick={() =>
-        queryClient.fetchQuery(queries.fileSource(projectId, directory, entry)).then(
-          ({ token }) =>
-            exportRequest.set({
-              projectId,
-              name: splitName(entry).stem,
-              directory,
-              page: { token, origin: "project" },
-              chatFile: null,
-            }),
-          (error: Error) => toastFailure("Couldn’t export the file", error.message),
-        )
-      }
-    >
+    <Menu.Item icon={ExportIcon} onClick={() => open.mutate()}>
       {LABEL}
     </Menu.Item>
   );

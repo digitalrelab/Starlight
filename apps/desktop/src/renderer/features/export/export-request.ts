@@ -15,3 +15,7 @@ export interface ExportRequest {
 }
 
 export const exportRequest = createStore<ExportRequest | null>(null);
+
+export const closeExport = (request: ExportRequest) => {
+  if (exportRequest.get() === request) exportRequest.set(null);
+};
