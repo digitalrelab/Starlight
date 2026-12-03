@@ -5,10 +5,10 @@ import { pagerFor } from "#renderer/features/viewer/pager-for.ts";
 import { useEntryView, viewedEntryOf } from "#renderer/features/viewer/use-entry-view.tsx";
 import { usePrefetchEntry } from "#renderer/features/viewer/use-prefetch-entry.ts";
 import { ViewerFrame } from "#renderer/features/viewer/viewer-frame.tsx";
+import { ExportImageButton } from "#renderer/features/export/export-actions.tsx";
 import { useStarlight } from "#renderer/lib/context.ts";
 import { fileUrl } from "#shared/files.ts";
 import { type ChatFileItem, chatItemKey, type ChatPicture, useChatPictures } from "./chat-pictures.ts";
-import { ChatImageActions } from "./chat-image-actions.tsx";
 import { ChatImageStage } from "./chat-image-stage.tsx";
 import { CHAT_IMAGE } from "./chat-image.ts";
 
@@ -67,7 +67,7 @@ export const ChatViewer = ({ chat, messages, draft, item, onShow, onClose }: Pro
     item._tag === "Image"
       ? {
           title: CHAT_IMAGE,
-          actions: <ChatImageActions size="md" chatId={chatId} projectId={projectId} imageId={item.image} />,
+          actions: <ExportImageButton size="md" chatId={chatId} projectId={projectId} file={item.image} />,
           children: <ChatImageStage key={item.image} chatId={chatId} imageId={item.image} />,
         }
       : fileView;

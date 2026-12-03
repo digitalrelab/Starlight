@@ -1,4 +1,4 @@
-import { entryName, type EntryRef, isValidEntryName, type PageFormat, type Project } from "@starlight/client";
+import { entryName, type EntryRef, isValidEntryName, type Project } from "@starlight/client";
 import { CopyIcon, ExportIcon, FileIcon, Icon, LayersIcon } from "@starlight/icons";
 import { useStore } from "@starlight/store";
 import {
@@ -15,33 +15,22 @@ import {
 } from "@starlight/ui";
 import { useMutation, useQuery } from "@tanstack/react-query";
 import { type RefObject, useId, useRef, useState } from "react";
+import { useReadChatFile } from "#renderer/features/files/fetch-file.ts";
 import { FolderPicker } from "#renderer/features/files/folder-picker.tsx";
 import { KindIcon } from "#renderer/features/files/kind-icon.tsx";
 import { folderNameOf } from "#renderer/features/navigation/folder-names.ts";
 import { useNewFileDirectory } from "#renderer/features/projects/project-memory.ts";
 import { useToastSaved } from "#renderer/features/references/use-toast-saved.ts";
 import { useStarlight } from "#renderer/lib/context.ts";
-import { fileUrl } from "#shared/files.ts";
-import { type ChatFile, closeExport, type ExportRequest, exportRequest } from "./export-request.ts";
+import { convertImage } from "#renderer/lib/convert-image.ts";
+import type { ExportFormat } from "./export-formats.ts";
+import { closeExport, type ExportRequest, exportRequest } from "./export-request.ts";
 
-type Format = PageFormat | "html";
+type ImageFormat = Extract<ExportFormat, { readonly _tag: "Image" }>;
 
-type Choice = { readonly format: PageFormat } | { readonly format: "html"; readonly chatFile: ChatFile };
+type ChatFileFormat = Exclude<ExportFormat, { readonly _tag: "Rendered" }>;
 
-const LABELS: Record<Format, string> = { png: "Image", pdf: "PDF", html: "HTML" };
-
-const IMAGE: Choice = { format: "png" };
-
-const RENDERED: ReadonlyArray<Choice> = [IMAGE, { format: "pdf" }];
-
-const choicesOf = (chatFile: ChatFile | null): ReadonlyArray<Choice> =>
-  chatFile ? [...RENDERED, { format: "html", chatFile }] : RENDERED;
-
-const copySource = async (token: string) => {
-  const response = await fetch(fileUrl(token));
-  if (!response.ok) throw new Error("The page can’t be read.");
-  await navigator.clipboard.writeText(await response.text());
-};
+const PNG = "image/png";
 
 interface FormProps {
   readonly request: ExportRequest;
@@ -53,18 +42,32 @@ const Form = ({ request, project, submitRef }: FormProps) => {
   const { mutations } = useStarlight();
   const nameId = useId();
   const toastSaved = useToastSaved();
-  const choices = choicesOf(request.chatFile);
-  const [format, setFormat] = useState<Format>(IMAGE.format);
+  const readChatFile = useReadChatFile();
+  const [first] = request.formats;
+  const [extension, setExtension] = useState(first.extension);
   const [name, setName] = useState(request.name);
   const [picked, setPicked] = useState<EntryRef | null>(null);
   const [picking, setPicking] = useState(false);
   const newFileDirectory = useNewFileDirectory(project);
-  const choice = choices.find((candidate) => candidate.format === format) ?? IMAGE;
+  const format = request.formats.find((candidate) => candidate.extension === extension) ?? first;
   const defaultDirectory = request.directory ?? newFileDirectory ?? project.folder.ref;
   const directory = picked ?? defaultDirectory;
   const stem = name.trim();
-  const fileName = `${stem}.${choice.format}`;
+  const fileName = `${stem}.${format.extension}`;
   const nameOf = (ref: EntryRef) => folderNameOf(project, { ref, name: entryName(ref) });
+
+  const readImage = async ({ chatFile, type }: Pick<ImageFormat, "chatFile" | "type">) => {
+    const image = await readChatFile(chatFile.chatId, chatFile.file);
+    return image.type === type ? image : convertImage(image, { type });
+  };
+  const writeClipboard = async (format: ChatFileFormat) => {
+    const { chatId, file } = format.chatFile;
+    if (format._tag === "PageSource") {
+      await navigator.clipboard.writeText(await (await readChatFile(chatId, file)).text());
+    } else {
+      await navigator.clipboard.write([new ClipboardItem({ [PNG]: readImage({ ...format, type: PNG }) })]);
+    }
+  };
 
   const exported = {
     onSuccess: (saved: EntryRef) => {
@@ -80,22 +83,26 @@ const Form = ({ request, project, submitRef }: FormProps) => {
     },
     meta: { failure: "Couldn’t copy" },
   };
+  const { mutateAsync: addFile } = useMutation(mutations.addFile(project.id, directory));
   const exportRendered = useMutation({ ...mutations.exportPage(project.id), ...exported });
-  const exportHtml = useMutation({ ...mutations.saveChatFile(), ...exported });
+  const exportSource = useMutation({ ...mutations.saveChatFile(), ...exported });
+  const exportImage = useMutation({
+    mutationFn: async (image: ImageFormat) => addFile({ name: fileName, content: await readImage(image) }),
+    ...exported,
+  });
   const copyRendered = useMutation({ ...mutations.copyPage(), ...copied });
-  const copyHtml = useMutation({ mutationFn: copySource, ...copied });
-  const exporting = exportRendered.isPending || exportHtml.isPending;
-  const copying = copyRendered.isPending || copyHtml.isPending;
+  const copyChatFile = useMutation({ mutationFn: writeClipboard, ...copied });
+  const exporting = exportRendered.isPending || exportSource.isPending || exportImage.isPending;
+  const copying = copyRendered.isPending || copyChatFile.isPending;
   const valid = stem !== "" && isValidEntryName(fileName);
 
-  const save = () =>
-    choice.format === "html"
-      ? exportHtml.mutate({ ...choice.chatFile, name: stem, directory })
-      : exportRendered.mutate({ ...request.page, format: choice.format, directory, name: fileName });
+  const save = () => {
+    if (format._tag === "Rendered") exportRendered.mutate({ ...format.page, directory, name: fileName });
+    else if (format._tag === "PageSource") exportSource.mutate({ ...format.chatFile, name: stem, directory });
+    else exportImage.mutate(format);
+  };
   const copy = () =>
-    choice.format === "html"
-      ? copyHtml.mutate(request.page.token)
-      : copyRendered.mutate({ ...request.page, format: choice.format });
+    format._tag === "Rendered" ? copyRendered.mutate(format.page) : copyChatFile.mutate(format);
 
   return (
     <>
@@ -108,14 +115,14 @@ const Form = ({ request, project, submitRef }: FormProps) => {
       >
         <div className="flex flex-col px-dialog pt-3 pb-2.5">
           <DialogField icon={<Icon icon={LayersIcon} />} label="Format">
-            <SegmentedControl<Format>
+            <SegmentedControl
               aria-label="Format"
               className="w-full"
-              value={choice.format}
-              onValueChange={setFormat}
+              value={format.extension}
+              onValueChange={setExtension}
             >
-              {choices.map(({ format: value }) => (
-                <SegmentedControlItem key={value} value={value} label={LABELS[value]} />
+              {request.formats.map(({ extension: value, label }) => (
+                <SegmentedControlItem key={value} value={value} label={label} />
               ))}
             </SegmentedControl>
           </DialogField>
@@ -126,7 +133,7 @@ const Form = ({ request, project, submitRef }: FormProps) => {
               value={name}
               spellCheck={false}
               onChange={(event) => setName(event.currentTarget.value)}
-              end={<span className="pr-1 text-subtle">.{choice.format}</span>}
+              end={<span className="pr-1 text-subtle">.{format.extension}</span>}
             />
           </DialogField>
           <DialogField icon={<KindIcon kind="folder" />} label="Folder">

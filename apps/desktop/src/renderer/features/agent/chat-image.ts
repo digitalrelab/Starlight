@@ -1,7 +1,7 @@
 import { type FileId, imagesIn, type ImageState, type MessagePart } from "@starlight/client";
 import { useQuery } from "@tanstack/react-query";
 import { type ReactNode, useState } from "react";
-import { fetchBlob } from "#renderer/features/files/fetch-file.ts";
+import { useReadChatFile } from "#renderer/features/files/fetch-file.ts";
 import { useStarlight } from "#renderer/lib/context.ts";
 import { fileUrl } from "#shared/files.ts";
 
@@ -22,14 +22,8 @@ export const useChatImage = (chatId: string, imageId: FileId | null) => {
   };
 };
 
-export const useReadChatImage = () => {
-  const { queries, queryClient } = useStarlight();
-  return async (chatId: string, imageId: FileId) =>
-    fetchBlob(await queryClient.fetchQuery(queries.chatFile(chatId, imageId)));
-};
-
 export const useChatImageLoads = () => {
-  const readImage = useReadChatImage();
+  const readImage = useReadChatFile();
   return (chatId: string, parts: ReadonlyArray<MessagePart>) =>
     imagesIn(parts).map(
       ({ file }) =>

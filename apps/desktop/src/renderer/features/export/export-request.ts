@@ -1,17 +1,12 @@
-import type { EntryRef, FileId, PageRequest } from "@starlight/client";
+import type { EntryRef } from "@starlight/client";
 import { createStore } from "@starlight/store";
-
-export interface ChatFile {
-  readonly chatId: string;
-  readonly file: FileId;
-}
+import type { ExportFormats } from "./export-formats.ts";
 
 export interface ExportRequest {
   readonly projectId: string;
   readonly name: string;
   readonly directory: EntryRef | null;
-  readonly page: Omit<PageRequest, "format">;
-  readonly chatFile: ChatFile | null;
+  readonly formats: ExportFormats;
 }
 
 export const exportRequest = createStore<ExportRequest | null>(null);

@@ -2,9 +2,9 @@ import type { FileId, ImageState } from "@starlight/client";
 import { cn } from "@starlight/ui";
 import { useState } from "react";
 import { embedSize } from "#renderer/features/viewer/embed-look.tsx";
+import { ExportImageButton } from "#renderer/features/export/export-actions.tsx";
 import { reveal } from "#renderer/lib/reveal.ts";
 import { DOT_TILE } from "./bouncing-dots.tsx";
-import { ChatImageActions } from "./chat-image-actions.tsx";
 import { IMAGE_UNAVAILABLE, type RenderImage, useChatImage } from "./chat-image.ts";
 import { LoadingPlaceholder } from "./loading-placeholder.tsx";
 
@@ -51,7 +51,7 @@ const GeneratedImage = ({ chatId, projectId, state, onOpen }: Props) => {
       </button>
       <div role="group" aria-label="Image actions" className="-ml-1 flex h-control-sm gap-1">
         {state._tag === "Ready" ? (
-          <ChatImageActions size="sm" chatId={chatId} projectId={projectId} imageId={state.file} />
+          <ExportImageButton size="sm" chatId={chatId} projectId={projectId} file={state.file} />
         ) : null}
       </div>
     </div>

@@ -11,6 +11,10 @@ export interface ConversionRequest extends Conversion {
 
 export type ConversionReply = { readonly converted: Blob | null } | { readonly error: unknown };
 
+const OPAQUE_TYPES = new Set(["image/jpeg"]);
+
+const BACKDROP = "white";
+
 const convert = async ({ image, options, maxEdge, onlyIfLarger }: Conversion) => {
   const bitmap = await createImageBitmap(image);
   try {
@@ -23,6 +27,10 @@ const convert = async ({ image, options, maxEdge, onlyIfLarger }: Conversion) =>
     const context = canvas.getContext("2d", { willReadFrequently: true });
     if (!context) throw new Error("Can’t convert this image.");
     context.imageSmoothingQuality = "high";
+    if (OPAQUE_TYPES.has(options.type ?? "")) {
+      context.fillStyle = BACKDROP;
+      context.fillRect(0, 0, canvas.width, canvas.height);
+    }
     context.drawImage(bitmap, 0, 0, canvas.width, canvas.height);
     return await canvas.convertToBlob(options);
   } finally {
