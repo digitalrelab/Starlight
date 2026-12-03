@@ -8,7 +8,7 @@ import { useCopyDeletion } from "#renderer/features/worktrees/use-copy-deletion.
 import { useToastKeptCopies } from "#renderer/features/worktrees/use-toast-kept-copies.ts";
 import { useStarlight } from "#renderer/lib/context.ts";
 import { formatCount } from "#renderer/lib/format.ts";
-import { deleteChatDraft, discardDraft } from "./chat-drafts.ts";
+import { deleteChatDraft, discardDraft, isDraftChat } from "./chat-drafts.ts";
 import { formatChats } from "./format-chats.ts";
 import { useRunningNotice } from "./processes/use-running-notice.ts";
 import { useOpenChatOrDraftId } from "./use-open-chat-or-draft-id.ts";
@@ -52,7 +52,9 @@ const DeleteChatsDialog = ({ title, chatIds, draftIds, onClose }: Props) => {
   });
 
   const removeAll = async (discard: ReadonlyArray<string>) => {
-    if (projectId && openId && (chatIds.includes(openId) || draftIds.includes(openId))) {
+    const removesOpen =
+      openId && (chatIds.includes(openId) || (draftIds.includes(openId) && isDraftChat(openId)));
+    if (projectId && removesOpen) {
       await navigate(newChatLink(projectId));
     }
     for (const id of draftIds) discardDraft(id);

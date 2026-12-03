@@ -5,6 +5,7 @@ import { Menu } from "@starlight/ui";
 import { FavoriteMenuItem } from "#renderer/features/favorites/favorite-controls.tsx";
 import { ShowCopyMenuItem } from "#renderer/features/worktrees/show-copy-controls.tsx";
 import { copyText } from "#renderer/lib/clipboard.ts";
+import { useHasDraft } from "./chat-drafts.ts";
 import { useConfirmDeleteChats } from "./delete-chats.tsx";
 import { useMostUrgentPullRequest } from "./use-chat-pull-requests.ts";
 
@@ -21,6 +22,7 @@ export const ChatMenuItems = ({ chat, onRename }: Props) => {
   const pullRequest = useMostUrgentPullRequest(chat);
   const copyId = copyIdOf(chat);
   const confirmDelete = useConfirmDeleteChats();
+  const hasDraft = useHasDraft(id);
   return (
     <>
       {onRename ? (
@@ -40,6 +42,11 @@ export const ChatMenuItems = ({ chat, onRename }: Props) => {
       ) : null}
       {copyId === null ? null : <ShowCopyMenuItem copyId={copyId} />}
       <Menu.Separator />
+      {hasDraft ? (
+        <Menu.Item icon={TrashIcon} onClick={() => confirmDelete({ title, chatIds: [], draftIds: [id] })}>
+          Discard Draft
+        </Menu.Item>
+      ) : null}
       <Menu.Item icon={TrashIcon} onClick={() => confirmDelete({ title, chatIds: [id], draftIds: [] })}>
         Delete
       </Menu.Item>
