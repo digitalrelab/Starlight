@@ -13,7 +13,7 @@ const OPAQUE_TYPES = new Set(["image/jpeg", "image/heic", "image/heif", "applica
 
 export const renditionScheme: CustomScheme = {
   scheme: RENDITION_SCHEME,
-  privileges: { standard: true, secure: true },
+  privileges: { standard: true, secure: true, supportFetchAPI: true, corsEnabled: true },
 };
 
 export const renditionTypeOf = (absolute: string) => {
@@ -56,6 +56,7 @@ export const serveRenditions = (key: Buffer, renditions: Renditions) =>
     if (!bytes) return new Response(null, { status: 404 });
     return new Response(bytes, {
       headers: {
+        "access-control-allow-origin": "*",
         "content-type": renditionTypeOf(file.path),
         "cache-control": "max-age=31536000, immutable",
       },
