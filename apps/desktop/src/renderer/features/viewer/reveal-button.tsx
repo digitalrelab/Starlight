@@ -10,9 +10,5 @@ interface Props {
 }
 
 export const RevealButton = ({ file, location }: Props) => (
-  <IconButton
-    label="Show in Folder"
-    icon={FolderOpenIcon}
-    render={<Link {...revealLink(file, location)} />}
-  />
+  <IconButton label="Go to Folder" icon={FolderOpenIcon} render={<Link {...revealLink(file, location)} />} />
 );

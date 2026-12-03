@@ -387,6 +387,7 @@ export const createClient = (ports: PortSources) => {
     shell: {
       pickDirectory: () => shell((c) => c.PickDirectory()),
       showInFileManager: (entry: EntryRef) => shell((c) => c.ShowInFileManager({ entry })),
+      openInDefaultApp: (entry: EntryRef) => shell((c) => c.OpenInDefaultApp({ entry })),
     },
     disk: {
       usage: async () => {
