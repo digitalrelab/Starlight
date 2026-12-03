@@ -47,6 +47,8 @@ const draftChats = defineStored("draft-chats", json(toDraftChats), []);
 
 const savedDraftChat = (draftId: string) => draftChats.get().find(({ id }) => id === draftId);
 
+export const isDraftChat = (id: string) => savedDraftChat(id) !== undefined;
+
 export const draftStartPick = defineFamily((draftId) =>
   createStore(savedDraftChat(draftId)?.startPick ?? null),
 );
