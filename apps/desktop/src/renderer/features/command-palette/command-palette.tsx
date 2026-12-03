@@ -15,7 +15,6 @@ import { closeOverlays } from "#renderer/features/navigation/launchers.ts";
 import {
   useCurrentOrLatestProject,
   useCurrentProject,
-  usePageProject,
 } from "#renderer/features/projects/use-current-project.ts";
 import { useStarlight } from "#renderer/lib/context.ts";
 import { onMainMessage } from "#renderer/lib/main-messages.ts";
@@ -63,7 +62,6 @@ const SearchPalette = ({ creations, projectsFirst }: SearchPaletteProps) => {
   const { queries } = useStarlight();
   const navigate = useNavigate();
   const project = useCurrentProject();
-  const pageProject = usePageProject();
   const agentProject = useCurrentOrLatestProject();
   const typed = useStore(commandPalette.query);
   const text = typed.trim();
@@ -73,7 +71,7 @@ const SearchPalette = ({ creations, projectsFirst }: SearchPaletteProps) => {
   const favorites = useFavoriteItems(project ?? undefined, chats.items);
   const { alerting, others } = useProjectItems({ projects, chats: heldChats, query: text });
   const browsesProjects = projectsFirst && text === "";
-  const otherProjects = text === "" && !browsesProjects ? others.slice(0, OTHER_PROJECT_ROWS) : others;
+  const otherProjects = text === "" && !projectsFirst ? others.slice(0, OTHER_PROJECT_ROWS) : others;
   const entries = useEntryGroups(text, project?.id ?? null);
 
   const pages: ReadonlyArray<CommandItem> = [
@@ -87,15 +85,14 @@ const SearchPalette = ({ creations, projectsFirst }: SearchPaletteProps) => {
           },
         ]
       : []),
-    ...(pageProject
+    ...(project
       ? [
           {
             key: "project-settings",
             label: "Project Settings",
-            detail: pageProject.name,
+            detail: project.name,
             leading: <Icon icon={GearIcon} />,
-            run: () =>
-              navigate({ to: "/settings/projects/$projectId", params: { projectId: pageProject.id } }),
+            run: () => navigate({ to: "/settings/projects/$projectId", params: { projectId: project.id } }),
           },
         ]
       : []),
