@@ -19,7 +19,6 @@ interface Props {
   readonly trailOf: TrailOf;
   readonly entries: ReadonlyArray<Entry>;
   readonly selection: SelectionStore;
-  readonly disabled?: boolean;
   readonly background?: ReactNode;
   readonly children: ReactNode;
 }
@@ -30,7 +29,6 @@ export const ListingActions = ({
   trailOf,
   entries,
   selection,
-  disabled,
   background,
   children,
 }: Props) => {
@@ -47,7 +45,6 @@ export const ListingActions = ({
   return (
     <>
       <ContextMenu.Root
-        disabled={disabled}
         onOpenChange={(open) => {
           if (open) prepareBlueprints();
         }}
@@ -56,7 +53,6 @@ export const ListingActions = ({
           ref={listing}
           render={<div className="contents" />}
           onContextMenu={(event) => {
-            if (disabled) return;
             const index = itemIndexAt(event.target);
             const entry = index === null ? undefined : entries[index];
             if (index !== null && entry && !selection.has(selectionId(entry)))
@@ -64,7 +60,7 @@ export const ListingActions = ({
             setTarget(entry ?? null);
           }}
           onKeyDown={(event) => {
-            if (disabled || !isDeleteKey(event)) return;
+            if (!isDeleteKey(event)) return;
             event.preventDefault();
             confirmTrash();
           }}
