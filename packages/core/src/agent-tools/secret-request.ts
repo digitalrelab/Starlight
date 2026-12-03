@@ -8,7 +8,7 @@ const Secret = Schema.Struct({
     description: "Its environment variable, like STRIPE_KEY.",
   }).check(Schema.isPattern(/^[A-Za-z_][A-Za-z0-9_]*$/)),
   label: Schema.NonEmptyString.annotate({
-    description: "What to ask the user for, like “Stripe key”.",
+    description: "What to ask the user for, like “Stripe key”, without its detail.",
   }),
   detail: Schema.optionalKey(
     Schema.NonEmptyString.annotate({
@@ -18,8 +18,7 @@ const Secret = Schema.Struct({
   ),
   placeholder: Schema.optionalKey(
     Schema.NonEmptyString.annotate({
-      description:
-        "Where to find it, shown in the empty field, like “Paste the key from the Stripe dashboard”.",
+      description: "Hint in its empty field, like “Paste the key from the Stripe dashboard”.",
     }),
   ),
 });
