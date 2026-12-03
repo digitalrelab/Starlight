@@ -1,11 +1,11 @@
 import type { Project } from "@starlight/client";
 import { FolderIcon } from "@starlight/icons";
 import { NavItem } from "@starlight/ui";
-import { ShowEntryInFileManagerItem } from "#renderer/lib/file-manager.tsx";
 import { useBrowsedFavorite } from "#renderer/features/favorites/favorites.ts";
 import { useLastDirectory } from "#renderer/features/projects/project-memory.ts";
 import { useBrowsedDirectory } from "#renderer/features/navigation/shown-references.ts";
 import { directoryLink } from "#renderer/features/navigation/entry-links.ts";
+import { ShowEntryInFileManagerItem } from "#renderer/lib/file-manager.tsx";
 import { NavLink } from "./nav-link.tsx";
 
 export const FilesNavItem = ({ project }: { readonly project: Project }) => {

@@ -5,7 +5,7 @@ import { useState } from "react";
 import { KindIcon } from "#renderer/features/files/kind-icon.tsx";
 import { Location } from "#renderer/features/files/location.tsx";
 import { useStarlight } from "#renderer/lib/context.ts";
-import { ShowEntryInFileManagerButton } from "#renderer/lib/file-manager.tsx";
+import { ShowInFileManagerButton, useShowInFileManager } from "#renderer/lib/file-manager.tsx";
 import { ProjectAvatar } from "./project-avatar.tsx";
 import { forgetPlace } from "./project-memory.ts";
 import { useFolderAction } from "./use-folder-action.ts";
@@ -57,6 +57,7 @@ const IconField = ({ project }: { readonly project: Project }) => {
 const Folder = ({ project }: { readonly project: Project }) => {
   const { mutations } = useStarlight();
   const { ref } = project.folder;
+  const show = useShowInFileManager();
   const change = useFolderAction(
     "Couldn’t change the folder",
     mutations.changeProjectFolder(project.id),
@@ -75,7 +76,7 @@ const Folder = ({ project }: { readonly project: Project }) => {
           </Item.Content>
         </Tooltip>
       </Item.Main>
-      <ShowEntryInFileManagerButton entry={ref} />
+      <ShowInFileManagerButton onClick={() => show(ref)} />
       <Button intent="secondary" onClick={change.run} disabled={change.pending} className="shrink-0">
         Change Folder…
       </Button>
