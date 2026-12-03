@@ -1,5 +1,5 @@
 import { entryName, type EntryRef, isValidEntryName, type Project } from "@starlight/client";
-import { CopyIcon, ExportIcon, FileIcon, FolderIcon, Icon } from "@starlight/icons";
+import { CopyIcon, ExportIcon, FileIcon, FolderIcon, Icon, type IconProps } from "@starlight/icons";
 import { useStore } from "@starlight/store";
 import {
   addToast,
@@ -31,7 +31,9 @@ type ChatFileFormat = Exclude<ExportFormat, { readonly _tag: "Rendered" }>;
 
 const PNG = "image/png";
 
-const VALUE = "-ml-2.5 max-w-[calc(100%+0.625rem)] justify-self-start";
+const PLAIN_VALUE = "-ml-2.5 max-w-[calc(100%+0.625rem)] justify-self-start";
+
+const fieldIcon = (icon: IconProps["icon"]) => <Icon icon={icon} className="text-subtle" />;
 
 interface FormProps {
   readonly request: ExportRequest;
@@ -116,13 +118,9 @@ const Form = ({ request, project, submitRef }: FormProps) => {
         }}
       >
         <div className="flex flex-col px-dialog pt-3 pb-2.5">
-          <DialogField
-            icon={<Icon icon={format.icon} className="text-subtle" />}
-            label="Format"
-            inputId={formatId}
-          >
+          <DialogField icon={fieldIcon(format.icon)} label="Format" inputId={formatId}>
             <Select.Root value={format.extension} onValueChange={setExtension}>
-              <Select.Trigger id={formatId} render={<Button className={VALUE} />}>
+              <Select.Trigger id={formatId} render={<Button className={PLAIN_VALUE} />}>
                 {format.label}
               </Select.Trigger>
               <Select.Popup>
@@ -135,7 +133,7 @@ const Form = ({ request, project, submitRef }: FormProps) => {
               </Select.Popup>
             </Select.Root>
           </DialogField>
-          <DialogField icon={<Icon icon={FileIcon} className="text-subtle" />} label="Name" inputId={nameId}>
+          <DialogField icon={fieldIcon(FileIcon)} label="Name" inputId={nameId}>
             <div className="-mx-2">
               <Input
                 id={nameId}
@@ -147,8 +145,8 @@ const Form = ({ request, project, submitRef }: FormProps) => {
               />
             </div>
           </DialogField>
-          <DialogField icon={<Icon icon={FolderIcon} className="text-subtle" />} label="Folder">
-            <Button className={VALUE} onClick={() => setPicking(true)}>
+          <DialogField icon={fieldIcon(FolderIcon)} label="Folder">
+            <Button className={PLAIN_VALUE} onClick={() => setPicking(true)}>
               <span className="truncate">{nameOf(directory)}</span>
             </Button>
           </DialogField>
