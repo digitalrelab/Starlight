@@ -6,13 +6,14 @@ const ICON_SIZE = 14;
 
 interface Props {
   readonly label: string;
+  readonly detail: string | null;
   readonly variable: string | null;
   readonly disabled: boolean;
   readonly onReplace: () => void;
 }
 
-export const RememberedField = ({ label, variable, disabled, onReplace }: Props) => (
-  <SecretRow label={label} variable={variable}>
+export const RememberedField = ({ label, detail, variable, disabled, onReplace }: Props) => (
+  <SecretRow label={label} detail={detail} variable={variable}>
     <div className="flex h-control-lg items-center gap-3 rounded-md bg-neutral pr-1 pl-3">
       <span aria-hidden className="min-w-0 flex-1 truncate tracking-widest text-subtlest select-none">
         ••••••••••••
