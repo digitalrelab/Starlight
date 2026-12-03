@@ -10,7 +10,7 @@ const ACCOUNT = "CLOUDFLARE_ACCOUNT_ID";
 
 const Input = Schema.Struct({
   args: Schema.Array(Schema.String).annotate({
-    description: "The command and its options, one word per item.",
+    description: "The command and its options, one argument per item.",
   }),
   account: Schema.optionalKey(
     Schema.String.annotate({
