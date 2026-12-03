@@ -65,6 +65,7 @@ const useStableControls = (controls: PanelControls): PanelControls => {
   const latest = useLatest(controls);
   const [stable] = useState<PanelControls>(() => ({
     pick: (...args) => latest().pick(...args),
+    claim: (...args) => latest().claim(...args),
     open: (...args) => latest().open(...args),
     spring: (...args) => latest().spring(...args),
     hover: (...args) => latest().hover(...args),
@@ -171,13 +172,19 @@ export const PanelView = ({
 
   const doubleClick = useDoubleClick<Intent>(({ place, entry }) => open(place, entry));
 
+  const claim = (column: PanelColumn, entry: Entry | undefined) => {
+    const key = entry ? entryKey(entry.ref) : column.openKey;
+    move(column.place, key ? { key } : undefined);
+  };
+
   const controls = useStableControls({
     pick: (column, index, entry, modifiers) => {
       doubleClick.remember({ place: column.place, entry });
       setRepeating(false);
       if (column.role === "current") selection.select(index, modifiers);
-      else move(column.place, { key: entryKey(entry.ref) });
+      else claim(column, entry);
     },
+    claim,
     open,
     spring: (place, entry) => move(childOf(place, entry)),
     hover: (place, entry) => dwell(entry && { place, entry }),
