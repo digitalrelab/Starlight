@@ -1,8 +1,7 @@
 import type { ChatSummary, Project } from "@starlight/client";
-import { ChevronDownIcon, Icon, MessageIcon } from "@starlight/icons";
+import { MessageIcon } from "@starlight/icons";
 import type { CommandGroup, CommandItem } from "@starlight/ui";
 import { useParams } from "@tanstack/react-router";
-import { useState } from "react";
 import { ChatGlyph } from "#renderer/features/agent/chat-list/chat-glyph.tsx";
 import {
   activeStatus,
@@ -14,18 +13,11 @@ import { byRecentlyOpened } from "#renderer/features/agent/recent-chats.ts";
 import { STATUS_NOTICES } from "#renderer/features/agent/status-looks.ts";
 import type { HeldChats } from "#renderer/features/agent/use-held-chats.ts";
 import { chatLink } from "#renderer/features/navigation/chat-links.ts";
+import { useCollapsed } from "./use-collapsed.tsx";
 import { useLinkActions } from "./use-link-actions.ts";
 
 const CHAT_ROWS = 5;
 const MIN_RECENT_ROWS = 2;
-
-const showMoreItem = (count: number, run: () => void): CommandItem => ({
-  key: "show-more",
-  label: `Show ${count} more`,
-  leading: <Icon icon={ChevronDownIcon} />,
-  staysOpen: true,
-  run,
-});
 
 interface ChatItems {
   readonly items: ReadonlyArray<CommandItem>;
@@ -35,7 +27,6 @@ interface ChatItems {
 export const useChatItems = (projects: ReadonlyArray<Project>, { latest, held }: HeldChats): ChatItems => {
   const linkActions = useLinkActions();
   const { chatId: openId } = useParams({ strict: false });
-  const [showsAll, setShowsAll] = useState(false);
 
   const projectNames = new Map(projects.map(({ id, name }) => [id, name]));
   const itemOf = (chat: ChatSummary): CommandItem => {
@@ -65,13 +56,12 @@ export const useChatItems = (projects: ReadonlyArray<Project>, { latest, held }:
       .filter(needsAttention)
       .toSorted((a, b) => waitingFirst(a.status, b.status) || b.updatedAt - a.updatedAt),
   );
-  const isCollapsed = !showsAll && needsYou.length > CHAT_ROWS + 1;
-  const showMore = showMoreItem(needsYou.length - CHAT_ROWS, () => setShowsAll(true));
+  const collapsedNeedsYou = useCollapsed("needs-you", needsYou, CHAT_ROWS);
   const recent = itemsOf(others.filter((chat) => !needsAttention(chat)));
   return {
     items: itemsOf(chats),
     overview: [
-      { label: NEEDS_YOU, items: isCollapsed ? [...needsYou.slice(0, CHAT_ROWS), showMore] : needsYou },
+      { label: NEEDS_YOU, items: collapsedNeedsYou },
       { label: "Recent", items: recent.slice(0, Math.max(MIN_RECENT_ROWS, CHAT_ROWS - needsYou.length)) },
     ],
   };
