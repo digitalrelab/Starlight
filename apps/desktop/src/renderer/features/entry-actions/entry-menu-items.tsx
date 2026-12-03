@@ -22,7 +22,7 @@ const isLinkable = ({ kind }: Entry) => kind === "file" || kind === "directory";
 export const EntryMenuItems = ({ projectId, entry, trailOf, readEntries, onRename, onTrash }: Props) => {
   const pathInProject = usePathIn(projectId);
   const pathOf = (each: Entry) => pathInProject?.(trailOf(each), each) ?? null;
-  const targetOf = (each: Entry) => ({ ref: each.ref, kind: each.kind, relativePath: pathOf(each) });
+  const targetOf = (each: Entry) => ({ ...each, relativePath: pathOf(each) });
   const readMentions =
     pathInProject &&
     (() =>
