@@ -115,9 +115,6 @@ export const Column = memo(
         id={elementId}
         style={{ width }}
         className={cn(borderedDropTargetStyle, "flex h-full shrink-0 flex-col overflow-hidden")}
-        onContextMenu={(event) => {
-          if (!isCurrent) controls.claim(column, itemAt(event.target, entries)?.item);
-        }}
       >
         {isError ? <Notice>Couldn’t load this folder</Notice> : null}
         {entries?.length === 0 && !draft ? <Notice>Empty folder</Notice> : null}
@@ -186,6 +183,7 @@ export const Column = memo(
         trailOf={trailOf}
         entries={entries ?? []}
         selection={selection}
+        onTarget={(entry) => controls.claim(column, entry)}
       >
         {card}
       </ListingActions>
