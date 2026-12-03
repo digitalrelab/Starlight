@@ -30,9 +30,20 @@ const samplesOf = (at: number, usage: ReadonlyArray<AgentProviderUsage>): Array<
       : [],
   );
 
+const latestWindows = (samples: ReadonlyArray<UsageSample>) => {
+  const latest = new Map<string, number>();
+  for (const { provider, label, resetsAt } of samples) {
+    const key = JSON.stringify([provider, label]);
+    latest.set(key, Math.max(latest.get(key) ?? resetsAt, resetsAt));
+  }
+  return samples.filter(
+    ({ provider, label, resetsAt }) => latest.get(JSON.stringify([provider, label])) === resetsAt,
+  );
+};
+
 const seriesOf = (samples: ReadonlyArray<UsageSample>): Array<UsageSeries> =>
   [
-    ...Map.groupBy(samples, (sample) =>
+    ...Map.groupBy(latestWindows(samples), (sample) =>
       JSON.stringify([sample.provider, sample.label, sample.resetsAt]),
     ).values(),
   ].flatMap((group) => {
