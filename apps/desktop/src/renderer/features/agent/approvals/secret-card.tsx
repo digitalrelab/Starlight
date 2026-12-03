@@ -99,7 +99,7 @@ export const SecretCard = ({ chatId, id, action, remembered, request }: Props) =
                   key={name}
                   label={reveal(label)}
                   detail={shownDetail}
-                  placeholder={placeholder ? reveal(placeholder) : "Paste it here"}
+                  placeholder={placeholder ? reveal(placeholder) : null}
                   variable={variable}
                   value={values[index] ?? ""}
                   disabled={disabled}

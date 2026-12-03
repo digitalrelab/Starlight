@@ -6,7 +6,7 @@ import { SecretRow } from "./secret-row.tsx";
 interface Props {
   readonly label: string;
   readonly detail: string | null;
-  readonly placeholder: string;
+  readonly placeholder: string | null;
   readonly variable: string | null;
   readonly value: string;
   readonly disabled: boolean;
@@ -41,7 +41,7 @@ export const SecretField = ({
         type={revealed ? "text" : "password"}
         autoComplete="off"
         spellCheck={false}
-        placeholder={placeholder}
+        placeholder={placeholder ?? "Paste it here"}
         disabled={disabled}
         autoFocus={autoFocus}
         value={value}
