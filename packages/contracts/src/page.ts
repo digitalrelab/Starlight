@@ -1,8 +1,10 @@
 import { Schema } from "effect";
 import { FileId } from "./ids.ts";
-import { FileToken } from "./media.ts";
+import { type Dimensions, FileToken } from "./media.ts";
 
 export const CHAT_PAGE_WIDTH = 630;
+
+export const PAGE_VIEWPORT: Dimensions = { width: 1280, height: 800 };
 
 const MIN_PAGE_HEIGHT = 40;
 const MAX_PAGE_HEIGHT = 2000;

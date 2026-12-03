@@ -1,10 +1,13 @@
-import { BrowserWindow, type Session, session } from "electron";
+import { setTimeout } from "node:timers/promises";
+import type { Dimensions } from "@starlight/contracts";
+import { BrowserWindow, type Session, session, type WebContents } from "electron";
 import { isolateContents, ISOLATED_PREFERENCES, isolateSession } from "./isolation.ts";
 import { servePages } from "./pages.ts";
 
 const PARTITION = "page-previews";
 const LOG_LIMIT = 20;
 const LOG_LENGTH = 500;
+const SETTLE_MS = 300;
 
 export const PAGE_BACKDROP = ":root { background: var(--background); }";
 
@@ -43,6 +46,17 @@ export const createPageWindows = (key: Buffer) => {
 };
 
 export type OpenPageWindow = ReturnType<typeof createPageWindows>;
+
+export const settlePage = async (contents: WebContents, viewport: Dimensions, scale: number) => {
+  contents.debugger.attach();
+  await contents.debugger.sendCommand("Emulation.setDeviceMetricsOverride", {
+    ...viewport,
+    deviceScaleFactor: scale,
+    mobile: false,
+  });
+  await contents.executeJavaScript("document.fonts.ready.then(() => undefined)");
+  await setTimeout(SETTLE_MS);
+};
 
 export const closePageWindow = (window: BrowserWindow) => {
   window.webContents.forcefullyCrashRenderer();

@@ -1,6 +1,7 @@
-import { mediaTypeOf } from "@starlight/contracts";
-import { nativeImage, screen } from "electron";
+import { isPageFile, mediaTypeOf } from "@starlight/contracts";
+import { type NativeImage, nativeImage, screen } from "electron";
 import { parseFile, selectCover } from "music-metadata";
+import type { SnapshotPage } from "./page-snapshots.ts";
 
 const pictureOf = async (path: string) => {
   try {
@@ -26,9 +27,17 @@ const readThumbnail = (path: string, pixels: number) => {
   return nativeImage.createThumbnailFromPath(path, { width: points, height: points });
 };
 
-export const readStill = async (path: string, pixels: number) => {
-  const image = await (mediaTypeOf(path)?.startsWith("audio/")
-    ? readCover(path, pixels)
-    : readThumbnail(path, pixels));
-  return image && !image.isEmpty() ? image : null;
+type ReadImage = (path: string, pixels: number) => Promise<NativeImage | null>;
+
+export const createStillReader = (snapshotPage: SnapshotPage) => {
+  const readerOf = (path: string): ReadImage => {
+    if (isPageFile(path)) return snapshotPage;
+    return mediaTypeOf(path)?.startsWith("audio/") ? readCover : readThumbnail;
+  };
+  return async (path: string, pixels: number) => {
+    const image = await readerOf(path)(path, pixels);
+    return image && !image.isEmpty() ? image : null;
+  };
 };
+
+export type ReadStill = ReturnType<typeof createStillReader>;

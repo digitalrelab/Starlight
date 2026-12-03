@@ -1,6 +1,6 @@
 import type { PixelSample } from "@starlight/contracts";
 import { nativeImage } from "electron";
-import { readStill } from "./stills.ts";
+import type { ReadStill } from "./stills.ts";
 
 const SAMPLE_EDGE = 100;
 const OPAQUE = 255;
@@ -18,7 +18,7 @@ const toRgba = (bgra: Buffer) => {
   return rgba;
 };
 
-export const samplePixels = async (path: string): Promise<PixelSample | null> => {
+export const samplePixels = async (readStill: ReadStill, path: string): Promise<PixelSample | null> => {
   const still = await readStill(path, SAMPLE_EDGE);
   if (!still) return null;
   const pixels = nativeImage.createFromBuffer(still.toPNG());

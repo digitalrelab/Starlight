@@ -1,5 +1,5 @@
 import { extname } from "node:path";
-import type { Dimensions } from "@starlight/contracts";
+import { type Dimensions, PAGE_EXTENSIONS, PAGE_VIEWPORT } from "@starlight/contracts";
 import type { Extractor, Extractors, FileSnapshot } from "@starlight/core";
 import { Effect, Option } from "effect";
 import type { Desktop } from "#adapters/desktop.ts";
@@ -8,6 +8,8 @@ import { IMAGE_EXTENSIONS, readImageDimensions } from "./images/index.ts";
 import { readVideoHeader, VIDEO_EXTENSIONS } from "./videos/index.ts";
 
 const PDF_EXTENSIONS = new Set([".pdf"]);
+
+const PAGE_FILE_EXTENSIONS = new Set(PAGE_EXTENSIONS.map((extension) => `.${extension}`));
 
 type Read<A> = (file: FileSnapshot) => Effect.Effect<Option.Option<A>>;
 
@@ -43,6 +45,7 @@ const FORMATS: ReadonlyArray<Format> = [
     thumbnail: reader(({ id }) => readAudioCover(id)),
     duration: reader(({ id }) => readAudioDuration(id)),
   },
+  { extensions: PAGE_FILE_EXTENSIONS, thumbnail: () => Effect.succeed(Option.some(PAGE_VIEWPORT)) },
 ];
 
 export const makeExtractors = ({ measurePdf }: Desktop["Service"]): Extractors => {

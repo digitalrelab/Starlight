@@ -8,9 +8,9 @@ import { verifyLocalFile } from "./local-files.ts";
 import { messageOf } from "./message-of.ts";
 import type { PreviewPage } from "./page-preview.ts";
 import { createPdfMeasurer } from "./pdf-measurer.ts";
-import type { RenditionCache } from "./rendition-cache.ts";
-import { renditionTypeOf, readRendition } from "./renditions.ts";
+import { type Renditions, renditionTypeOf } from "./renditions.ts";
 import { deleteLogin, readLogin, saveLogin } from "./saved-login.ts";
+import type { ReadStill } from "./stills.ts";
 
 const measurePdf = createPdfMeasurer();
 
@@ -21,7 +21,8 @@ const attempt = <A>(task: () => Promise<A>) =>
 
 const desktopServer = (
   key: Buffer,
-  renditions: RenditionCache,
+  renditions: Renditions,
+  readStill: ReadStill,
   previewPage: PreviewPage,
   showApp: () => void,
 ) =>
@@ -29,13 +30,13 @@ const desktopServer = (
     Layer.provide(
       DesktopRpcs.toLayer({
         SamplePixels: ({ path }) =>
-          Effect.tryPromise({ try: () => samplePixels(path), catch: () => new SampleFailed() }),
+          Effect.tryPromise({ try: () => samplePixels(readStill, path), catch: () => new SampleFailed() }),
         MeasurePdf: ({ path }) =>
           Effect.tryPromise(() => measurePdf(path)).pipe(Effect.orElseSucceed(() => null)),
         ReadRendition: ({ token, size }) =>
           Effect.tryPromise(async () => {
             const file = verifyLocalFile(key, token);
-            const content = file && (await readRendition(renditions, file, size));
+            const content = file && (await renditions.read(file, size));
             return file && content ? { mediaType: renditionTypeOf(file.path), content } : null;
           }).pipe(Effect.orElseSucceed(() => null)),
         PreviewPage: ({ token, width }) => previewPage(token, width),
@@ -58,10 +59,13 @@ const desktopServer = (
 export const serveDesktop = (
   port: MessagePortMain,
   key: Buffer,
-  renditions: RenditionCache,
+  renditions: Renditions,
+  readStill: ReadStill,
   previewPage: PreviewPage,
   showApp: () => void,
 ) =>
   Effect.runFork(
-    serve(port, desktopServer(key, renditions, previewPage, showApp)).pipe(Effect.ensuring(showBadge(0))),
+    serve(port, desktopServer(key, renditions, readStill, previewPage, showApp)).pipe(
+      Effect.ensuring(showBadge(0)),
+    ),
   );

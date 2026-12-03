@@ -12,9 +12,11 @@ import { QUITS_WITH_LAST_WINDOW } from "./last-window.ts";
 import { installMenu } from "./menu.ts";
 import { createPageExporter } from "./page-export.ts";
 import { createPagePreviewer } from "./page-preview.ts";
+import { createPageSnapshots } from "./page-snapshots.ts";
 import { createPageWindows } from "./page-windows.ts";
 import { pageScheme, servePages } from "./pages.ts";
-import { openRenditionCache, renditionScheme, serveRenditions } from "./renditions.ts";
+import { openRenditions, renditionScheme, serveRenditions } from "./renditions.ts";
+import { createStillReader } from "./stills.ts";
 import { startUpdater } from "./updater.ts";
 import { appWindows, createWindow } from "./window.ts";
 
@@ -32,11 +34,12 @@ const main = async () => {
   installMenu();
   await isolateSession(session.defaultSession, (isMainFrame) => isMainFrame);
   const fileKey = randomBytes(32);
-  const renditions = openRenditionCache();
-  serveRenditions(fileKey, renditions);
   serveFiles(fileKey);
   servePages(fileKey);
   const openPageWindow = createPageWindows(fileKey);
+  const readStill = createStillReader(createPageSnapshots(openPageWindow));
+  const renditions = openRenditions(readStill);
+  serveRenditions(fileKey, renditions);
   const previewPage = createPagePreviewer(openPageWindow);
   const pageExporter = createPageExporter(fileKey, openPageWindow);
   const ensureWindow = () => {
@@ -49,7 +52,7 @@ const main = async () => {
   };
   const host = superviseHost(
     { STARLIGHT_FILE_KEY: fileKey.toString("hex") },
-    (port) => serveDesktop(port, fileKey, renditions, previewPage, showApp),
+    (port) => serveDesktop(port, fileKey, renditions, readStill, previewPage, showApp),
     (activity) => departure.setActivity(activity),
     () => {
       for (const window of appWindows) window.webContents.reload();
