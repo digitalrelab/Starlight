@@ -21,11 +21,11 @@ interface Props {
   readonly chat: ChatSummary;
   readonly age?: string;
   readonly idleIcon?: IconProps["icon"];
-  readonly repositoryName?: string | undefined;
+  readonly detailed?: boolean;
   readonly rowSelection?: RowSelection;
 }
 
-export const ChatItem = ({ chat, age, idleIcon, repositoryName, rowSelection }: Props) => {
+export const ChatItem = ({ chat, age, idleIcon, detailed = false, rowSelection }: Props) => {
   const { id, title, head } = chat;
   const [renaming, setRenaming] = useState(false);
   const row = useRef<HTMLAnchorElement>(null);
@@ -43,10 +43,7 @@ export const ChatItem = ({ chat, age, idleIcon, repositoryName, rowSelection }: 
   const notice = status && STATUS_NOTICES[status];
   const layout = {
     icon: <ChatGlyph status={status} drafted={drafted} idleIcon={idleIcon} />,
-    detail:
-      repositoryName === undefined ? undefined : (
-        <ChatDetail chat={chat} repositoryName={repositoryName} notice={notice} />
-      ),
+    detail: detailed ? <ChatDetail chat={chat} notice={notice} /> : undefined,
   };
 
   if (renaming) {

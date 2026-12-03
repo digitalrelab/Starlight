@@ -31,16 +31,11 @@ const GROUP_GAP = 8;
 interface ChatRowProps extends RowSelectionOptions {
   readonly chat: ChatSummary;
   readonly age: string;
-  readonly repositoryName: string | undefined;
+  readonly detailed: boolean;
 }
 
-const ChatRow = memo(({ chat, age, repositoryName, ...options }: ChatRowProps) => (
-  <ChatItem
-    chat={chat}
-    age={age}
-    repositoryName={repositoryName}
-    rowSelection={useRowSelection(chat.id, options)}
-  />
+const ChatRow = memo(({ chat, age, detailed, ...options }: ChatRowProps) => (
+  <ChatItem chat={chat} age={age} detailed={detailed} rowSelection={useRowSelection(chat.id, options)} />
 ));
 
 interface DraftRowProps extends RowSelectionOptions {
@@ -66,12 +61,11 @@ const useStableActions = (actions: RowActions): RowActions => {
 interface Props {
   readonly viewport: HTMLElement | null;
   readonly items: ReadonlyArray<ChatListItem>;
-  readonly repositoryName: string | undefined;
+  readonly detailed: boolean;
   readonly belowFavorites: boolean;
 }
 
-export const ChatList = ({ viewport, items: latest, repositoryName, belowFavorites }: Props) => {
-  const detailed = repositoryName !== undefined;
+export const ChatList = ({ viewport, items: latest, detailed, belowFavorites }: Props) => {
   const [selection] = useState(createSelection);
   const now = useNow(MINUTE_MS);
   const confirmDeleteChats = useConfirmDeleteChats();
@@ -175,7 +169,7 @@ export const ChatList = ({ viewport, items: latest, repositoryName, belowFavorit
             <ChatRow
               chat={item.chat}
               age={formatAge(now - item.chat.updatedAt)}
-              repositoryName={repositoryName}
+              detailed={detailed}
               {...options}
             />
           ) : (

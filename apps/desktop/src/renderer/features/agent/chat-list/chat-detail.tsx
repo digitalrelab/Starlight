@@ -7,15 +7,9 @@ import { RowDetail } from "./row-detail.tsx";
 
 interface Props extends Pick<ComponentProps<typeof RowDetail>, "notice"> {
   readonly chat: ChatSummary;
-  readonly repositoryName: string;
 }
 
-export const ChatDetail = ({ chat, repositoryName, notice }: Props) => {
+export const ChatDetail = ({ chat, notice }: Props) => {
   const pullRequest = useMostUrgentPullRequest(chat);
-  return (
-    <RowDetail
-      {...(pullRequest ? pullRequestDetail(pullRequest) : chatPlace(chat, repositoryName))}
-      notice={notice}
-    />
-  );
+  return <RowDetail {...(pullRequest ? pullRequestDetail(pullRequest) : chatPlace(chat))} notice={notice} />;
 };

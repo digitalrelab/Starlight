@@ -44,10 +44,13 @@ export const PullRequestRow = ({ chat, pullRequest, className }: Props) => {
           )}
         >
           <Icon icon={look.icon} className={look.color} role="img" aria-label={look.iconLabel} />
-          <span className="min-w-0 flex-1 truncate">{shortBranch}</span>
-          <span className={cn("shrink-0 text-sm tabular-nums", status?.color ?? "text-subtle")}>
-            {status ? (status.shortText ?? status.text) : `#${number}`}
+          <span className="min-w-0 flex-1 truncate">
+            <span className="me-1.5 text-subtlest tabular-nums">#{number}</span>
+            {shortBranch}
           </span>
+          {status ? (
+            <span className={cn("shrink-0 text-sm", status.color)}>{status.shortText ?? status.text}</span>
+          ) : null}
         </PopoverTrigger>
       </Tooltip>
       <PullRequestPopover pullRequest={pullRequest} onMerge={merge} />

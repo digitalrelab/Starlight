@@ -33,7 +33,7 @@ export const ProjectChats = ({ projectId, viewport }: Props) => {
       key={projectId}
       viewport={viewport}
       items={items}
-      repositoryName={repository?.name}
+      detailed={Boolean(repository)}
       belowFavorites={favorites.length > 0}
     />
   ) : null;
