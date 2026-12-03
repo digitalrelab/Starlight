@@ -2,13 +2,13 @@ import { type Entry, entryKey } from "@starlight/client";
 import { ChevronRightIcon, Icon } from "@starlight/icons";
 import { Card, cn, ScrollArea } from "@starlight/ui";
 import { useVirtualizer } from "@tanstack/react-virtual";
-import { type KeyboardEvent, type MouseEvent, memo, type ReactElement, useLayoutEffect, useRef } from "react";
+import { type KeyboardEvent, memo, type ReactElement, useLayoutEffect, useRef } from "react";
 import { EntryName } from "#renderer/features/files/entry-name.tsx";
 import { UnsavedMark } from "#renderer/features/files/unsaved-mark.tsx";
 import { EntryIcon } from "#renderer/features/files/entry-icon.tsx";
 import { KindIcon, itemKindOf } from "#renderer/features/files/kind-icon.tsx";
 import { useDirectoryMedia } from "#renderer/features/files/directory-media.ts";
-import { itemIndexAt, onListKey } from "#renderer/features/browser/layouts/events.ts";
+import { itemAt, onListKey } from "#renderer/features/browser/layouts/events.ts";
 import { verticalStep } from "#renderer/lib/list-keys.ts";
 import { draftOf, fieldFor, type NamingSlot } from "#renderer/features/browser/layouts/naming-slot.ts";
 import { ROW_GAP } from "#renderer/features/browser/layouts/list-row.ts";
@@ -109,12 +109,6 @@ export const Column = memo(
       if (role === "ancestor" && openIndex >= 0) virtualizer.scrollToIndex(openIndex);
     }, [virtualizer, role, openIndex]);
 
-    const hitOf = (event: MouseEvent) => {
-      const index = itemIndexAt(event.target);
-      const entry = index === null ? undefined : entries?.[index];
-      return index !== null && entry ? { index, entry } : undefined;
-    };
-
     const card = (
       <Card
         ref={cardRef}
@@ -122,7 +116,7 @@ export const Column = memo(
         style={{ width }}
         className={cn(borderedDropTargetStyle, "flex h-full shrink-0 flex-col overflow-hidden")}
         onContextMenu={(event) => {
-          if (!isCurrent) controls.claim(column, hitOf(event)?.entry);
+          if (!isCurrent) controls.claim(column, itemAt(event.target, entries)?.item);
         }}
       >
         {isError ? <Notice>Couldn’t load this folder</Notice> : null}
@@ -145,13 +139,13 @@ export const Column = memo(
               );
           }}
           onMouseDown={(event) => {
-            if (!isCurrent && !hitOf(event)) event.preventDefault();
+            if (!isCurrent && !itemAt(event.target, entries)) event.preventDefault();
           }}
           onClick={(event) => {
-            const hit = hitOf(event);
-            if (hit) controls.pick(column, hit.index, hit.entry, modifiersOf(event));
+            const hit = itemAt(event.target, entries);
+            if (hit) controls.pick(column, hit.index, hit.item, modifiersOf(event));
           }}
-          onPointerOver={(event) => controls.hover(place, hitOf(event)?.entry)}
+          onPointerOver={(event) => controls.hover(place, itemAt(event.target, entries)?.item)}
           onPointerLeave={() => controls.hover(place, undefined)}
         >
           <div className="relative w-full" style={{ height: virtualizer.getTotalSize() }}>

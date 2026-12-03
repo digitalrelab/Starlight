@@ -7,7 +7,7 @@ import { TrashDialog } from "#renderer/features/entry-actions/trash-dialog.tsx";
 import { isDeleteKey } from "#renderer/lib/list-keys.ts";
 import type { SelectionStore } from "#renderer/lib/selection.ts";
 import type { TrailOf } from "#renderer/features/files/contents.ts";
-import { itemIndexAt, listIn } from "./layouts/events.ts";
+import { itemAt, listIn } from "./layouts/events.ts";
 import { prepareBlueprints } from "./naming/blueprints.ts";
 import { NewEntryItems, useNewEntry } from "./naming/new-entry.tsx";
 import { startRenaming } from "./naming/session.ts";
@@ -53,11 +53,10 @@ export const ListingActions = ({
           ref={listing}
           render={<div className="contents" />}
           onContextMenu={(event) => {
-            const index = itemIndexAt(event.target);
-            const entry = index === null ? undefined : entries[index];
-            if (index !== null && entry && !selection.has(selectionId(entry)))
-              selection.select(index, { toggle: false, extend: false });
-            setTarget(entry ?? null);
+            const hit = itemAt(event.target, entries);
+            if (hit && !selection.has(selectionId(hit.item)))
+              selection.select(hit.index, { toggle: false, extend: false });
+            setTarget(hit?.item ?? null);
           }}
           onKeyDown={(event) => {
             if (!isDeleteKey(event)) return;

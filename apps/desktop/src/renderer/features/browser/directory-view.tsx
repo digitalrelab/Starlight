@@ -12,7 +12,7 @@ import {
 import { createSelection } from "#renderer/lib/selection.ts";
 import type { Contents } from "#renderer/features/files/contents.ts";
 import { DirectoryFooter } from "./directory-footer.tsx";
-import { itemIndexAt } from "./layouts/events.ts";
+import { itemAt } from "./layouts/events.ts";
 import type { LayoutProps } from "./layouts/types.ts";
 import { ListingActions } from "./listing-actions.tsx";
 import { useLatest } from "#renderer/lib/use-latest.ts";
@@ -69,9 +69,8 @@ export const DirectoryView = ({
 
   const doubleClick = useDoubleClick(onOpen);
   const onClick = (event: MouseEvent) => {
-    const index = itemIndexAt(event.target);
-    const entry = index === null ? undefined : entries[index];
-    if (entry) doubleClick.remember(entry);
+    const hit = itemAt(event.target, entries);
+    if (hit) doubleClick.remember(hit.item);
   };
 
   const listing = (

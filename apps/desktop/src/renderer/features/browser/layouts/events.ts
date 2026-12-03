@@ -58,9 +58,15 @@ export const onListKey = (event: KeyboardEvent, list: ListHandlers, step: Step) 
   event.preventDefault();
 };
 
-export const itemIndexAt = (target: EventTarget) => {
+const itemIndexAt = (target: EventTarget) => {
   const item = target instanceof Element ? target.closest<HTMLElement>("[data-index]") : null;
   return item ? Number(item.dataset["index"]) : null;
+};
+
+export const itemAt = <T>(target: EventTarget, items: ReadonlyArray<T> | undefined) => {
+  const index = itemIndexAt(target);
+  const item = index === null ? undefined : items?.[index];
+  return index !== null && item !== undefined ? { index, item } : undefined;
 };
 
 const LIST = "[role=listbox]";
