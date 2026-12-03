@@ -16,6 +16,12 @@ const Secret = Schema.Struct({
         "Which account, environment or access it's for, like “test mode, read only”. Leave it out if the label says enough.",
     }),
   ),
+  placeholder: Schema.optionalKey(
+    Schema.NonEmptyString.annotate({
+      description:
+        "Where to find it, shown in the empty field, like “Paste the key from the Stripe dashboard”.",
+    }),
+  ),
 });
 
 const Secrets = Schema.Array(Secret).check(
