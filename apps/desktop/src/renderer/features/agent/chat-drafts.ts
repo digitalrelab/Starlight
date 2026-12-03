@@ -59,13 +59,22 @@ const draftProjectId = (draftId: string, shownIn: string) =>
 export const isDraftElsewhere = (draftId: string, projectId: string) =>
   draftProjectId(draftId, projectId) !== projectId;
 
-export const chatDraft = defineFamily<ChatDraft>((id) => ({
-  id,
-  text: defineStored(`chat-draft.${id}`, anyString, ""),
-  error: createStore<DraftError | null>(null),
-  sending: createStore(false),
-  images: draftImageIds(id),
-}));
+const draftEdits = createStore(0);
+
+const countEdit = () => draftEdits.set(draftEdits.get() + 1);
+
+export const chatDraft = defineFamily<ChatDraft>((id) => {
+  const draft = {
+    id,
+    text: defineStored(`chat-draft.${id}`, anyString, ""),
+    error: createStore<DraftError | null>(null),
+    sending: createStore(false),
+    images: draftImageIds(id),
+  };
+  draft.text.subscribe(countEdit);
+  draft.images.subscribe(countEdit);
+  return draft;
+});
 
 const deletions = new Map<string, number>();
 
@@ -114,19 +123,19 @@ export const changeDraftLater = (draft: ChatDraft) => {
   };
 };
 
-const isBlank = (text: string) => text.trim() === "";
-
-const isDraftBlank = ({ text, images }: ChatDraft) => isBlank(text.get()) && images.get().length === 0;
+const isDraftBlank = ({ text, images }: ChatDraft) => text.get().trim() === "" && images.get().length === 0;
 
 export const clearSentStartPick = (draft: ChatDraft) => {
   if (isDraftBlank(draft)) draftStartPick(draft.id).set(null);
 };
 
-export const useHasDraft = (chatId: string) => {
-  const { text, images } = chatDraft(chatId);
-  const hasText = useStore(text, (value) => !isBlank(value));
-  const hasImages = useStore(images, (ids) => ids.length > 0);
-  return hasText || hasImages;
+const hasDraft = (chatId: string) => !isDraftBlank(chatDraft(chatId));
+
+export const useHasDraft = (chatId: string) => useStore(draftEdits, () => hasDraft(chatId));
+
+export const useDraftedIds = (chatIds: ReadonlyArray<string>): ReadonlySet<string> => {
+  const drafted = useStore(draftEdits, () => JSON.stringify(chatIds.filter(hasDraft)));
+  return new Set<string>(JSON.parse(drafted));
 };
 
 export const useDraftTitle = (chatId: string) => {

@@ -3,10 +3,13 @@ import { waitingFirst } from "#renderer/features/agent/chat-status.ts";
 import type { SelectionStore } from "#renderer/lib/selection.ts";
 import type { ChatListItem } from "./chat-items.ts";
 
-type SortKey = Pick<ChatListItem, "status" | "unread" | "at">;
+type SortKey = Pick<ChatListItem, "status" | "unread" | "at" | "drafted">;
 
 const sortKeysOf = (items: ReadonlyArray<ChatListItem>) =>
-  items.map(({ id, status, unread, at }): [string, SortKey] => [id, { status, unread, at }]);
+  items.map(({ id, status, unread, at, drafted }): [string, SortKey] => [
+    id,
+    { status, unread, at, drafted },
+  ]);
 
 export const useHeldOrder = (items: ReadonlyArray<ChatListItem>, selection: SelectionStore) => {
   const [held, setHeld] = useState<ReadonlyMap<string, SortKey> | null>(null);
