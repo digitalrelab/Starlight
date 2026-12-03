@@ -1,10 +1,4 @@
-import {
-  entryName,
-  type EntryRef,
-  isValidEntryName,
-  type PageRequest,
-  type Project,
-} from "@starlight/client";
+import { entryName, type EntryRef, isValidEntryName, type Project } from "@starlight/client";
 import { CopyIcon, ExportIcon, FileIcon, FolderIcon, Icon, type IconProps } from "@starlight/icons";
 import { useStore } from "@starlight/store";
 import {
@@ -33,11 +27,7 @@ import { closeExport, type ExportRequest, exportRequest } from "./export-request
 
 type ImageFormat = Extract<ExportFormat, { readonly _tag: "Image" }>;
 
-type RenderedFormat = Extract<ExportFormat, { readonly _tag: "Rendered" }>;
-
-type LocalFormat = Exclude<ExportFormat, RenderedFormat>;
-
-const requestOf = ({ source, format }: RenderedFormat): PageRequest => ({ source, format });
+type LocalFormat = Exclude<ExportFormat, { readonly _tag: "Rendered" }>;
 
 const PNG = "image/png";
 
@@ -119,7 +109,7 @@ const Form = ({ request, project, submitRef }: FormProps) => {
   const save = () => {
     switch (format._tag) {
       case "Rendered":
-        return exportRendered.mutate({ ...requestOf(format), directory, name: fileName });
+        return exportRendered.mutate({ ...format.page, directory, name: fileName });
       case "ChatHtml":
         return exportSource.mutate({ ...format.chatFile, name: stem, directory });
       case "Markup":
@@ -129,7 +119,7 @@ const Form = ({ request, project, submitRef }: FormProps) => {
     }
   };
   const copy = () =>
-    format._tag === "Rendered" ? copyRendered.mutate(requestOf(format)) : copyLocal.mutate(format);
+    format._tag === "Rendered" ? copyRendered.mutate(format.page) : copyLocal.mutate(format);
 
   return (
     <>

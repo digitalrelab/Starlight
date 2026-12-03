@@ -47,7 +47,13 @@ const textOf = (sheet: CSSStyleSheet) => {
 let styles: Promise<string> | undefined;
 
 const documentStyles = () =>
-  (styles ??= Promise.all([...document.styleSheets].flatMap(textOf)).then((parts) => parts.join("\n")));
+  (styles ??= Promise.all([...document.styleSheets].flatMap(textOf)).then(
+    (parts) => parts.join("\n"),
+    (error: unknown) => {
+      styles = undefined;
+      throw error;
+    },
+  ));
 
 const escapeText = (text: string) => text.replaceAll("&", "&amp;").replaceAll("<", "&lt;");
 
