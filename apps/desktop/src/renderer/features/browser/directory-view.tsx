@@ -11,7 +11,7 @@ import {
 } from "react";
 import { createSelection } from "#renderer/lib/selection.ts";
 import type { Contents } from "#renderer/features/files/contents.ts";
-import { usePrefetchListed } from "#renderer/features/viewer/use-prefetch-entry.ts";
+import { usePrefetchListedFile } from "#renderer/features/viewer/use-prefetch-entry.ts";
 import { DirectoryFooter } from "./directory-footer.tsx";
 import { itemAt } from "./layouts/events.ts";
 import type { LayoutProps } from "./layouts/types.ts";
@@ -63,7 +63,7 @@ export const DirectoryView = ({
   const slot = useNamingSlot(projectId, directory, naming, entries, setFollowed);
 
   const scope = useLatest({ trailOf, entries, selection });
-  const prefetchFile = usePrefetchListed(projectId, trailOf);
+  const prefetchFile = usePrefetchListedFile(projectId, trailOf);
   const dwell = useDwell((entry: Entry) => {
     if (entry.kind === "directory") void preloadFolder(entry.ref);
     else prefetchFile(entry);

@@ -36,7 +36,7 @@ export const usePrefetchEntry = () => {
   };
 };
 
-export const usePrefetchListed = (projectId: string | undefined, trailOf: TrailOf) => {
+export const usePrefetchListedFile = (projectId: string | undefined, trailOf: TrailOf) => {
   const prefetchEntry = usePrefetchEntry();
   return (entry: Entry) => {
     const directory = trailOf(entry).at(-1)?.ref;

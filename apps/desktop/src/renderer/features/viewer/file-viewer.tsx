@@ -5,7 +5,7 @@ import { useOpenedFile } from "#renderer/features/navigation/use-opened.ts";
 import { FolderNavigation } from "./folder-navigation.tsx";
 import { pagerFor } from "./pager-for.ts";
 import { useEntryView } from "./use-entry-view.tsx";
-import { usePrefetchListed } from "./use-prefetch-entry.ts";
+import { usePrefetchListedFile } from "./use-prefetch-entry.ts";
 import { type FileListing, useViewedFile } from "./use-viewed-file.ts";
 import { ViewerFrame } from "./viewer-frame.tsx";
 
@@ -33,7 +33,7 @@ const OpenedFileViewer = ({ backTo, file, listing }: OpenedFileViewerProps) => {
   const { viewed, files, index, showFile, close } = useViewedFile(file, listing);
   const view = useEntryView(viewed);
 
-  const prefetch = usePrefetchListed(listing?.projectId, trailOf);
+  const prefetch = usePrefetchListedFile(listing?.projectId, trailOf);
   const previous = files[index - 1];
   const next = index < 0 ? undefined : files[index + 1];
   useLoadMore(entries.length - files.length + index, contents);
