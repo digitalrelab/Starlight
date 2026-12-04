@@ -1,4 +1,5 @@
 import type { Entry, EntryRef } from "@starlight/client";
+import type { TrailOf } from "#renderer/features/files/contents.ts";
 import { fileBytes } from "#renderer/features/files/file-bytes.ts";
 import { fileIsText } from "#renderer/features/files/file-is-text.ts";
 import { inspectorPanel } from "#renderer/features/inspector/inspector-toggle.tsx";
@@ -32,5 +33,13 @@ export const usePrefetchEntry = () => {
       },
       () => undefined,
     );
+  };
+};
+
+export const usePrefetchListed = (projectId: string | undefined, trailOf: TrailOf) => {
+  const prefetchEntry = usePrefetchEntry();
+  return (entry: Entry) => {
+    const directory = trailOf(entry).at(-1)?.ref;
+    if (entry.kind === "file" && projectId && directory) prefetchEntry(projectId, directory, entry);
   };
 };
