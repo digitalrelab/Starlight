@@ -3,12 +3,11 @@ import { Array as Arr, type Duration, Effect, Equal, FiberMap, Layer, Option, Re
 import { EntryIndex } from "./entry-index.ts";
 import { type IgnoreMatcher, IgnoreRules } from "./ignore-rules.ts";
 import { keepRunning } from "./keep-running.ts";
-import { type Checkpoint, CheckpointStore, resync, type SourceChange, type SourceDriver } from "./ports.ts";
+import { type Checkpoint, CheckpointStore, resync, type SourceDriver } from "./ports.ts";
 import { Projects } from "./projects.ts";
-import { SourceWatch } from "./source-watch.ts";
+import { coalesceChanges, SourceWatch } from "./source-watch.ts";
 
 const SYNC_CONCURRENCY = 8;
-const CHANGE_BATCH = 256;
 const CHANGE_WINDOW: Duration.Input = "250 millis";
 const CHECKPOINT_INTERVAL: Duration.Input = "5 minutes";
 
@@ -25,10 +24,8 @@ const coverage = (ignores: IgnoreMatcher) => (outer: Root, inner: Root) =>
   outer.driver.contains(outer.ref.id, inner.ref.id) &&
   !buried(ignores, outer, inner.ref.id);
 
-const changedDirectories = (root: Root, ignores: IgnoreMatcher, changes: ReadonlyArray<SourceChange>) =>
-  [...new Set(changes.flatMap((change) => (change._tag === "Changed" ? change.directories : [])))].filter(
-    (id) => !buried(ignores, root, id),
-  );
+const unburied = (root: Root, ignores: IgnoreMatcher, directories: ReadonlyArray<EntryId>) =>
+  directories.filter((id) => !buried(ignores, root, id));
 
 export const IndexerLive = Layer.effectDiscard(
   Effect.gen(function* () {
@@ -65,8 +62,8 @@ export const IndexerLive = Layer.effectDiscard(
       if (Option.isSome(checkpoint)) yield* checkpoints.save(root.ref, checkpoint.value);
     });
 
-    const reconcileChanges = Effect.fnUntraced(function* (root: Root, changes: ReadonlyArray<SourceChange>) {
-      const directories = changedDirectories(root, yield* rules.matcher, changes);
+    const reconcileChanges = Effect.fnUntraced(function* (root: Root, changed: ReadonlyArray<EntryId>) {
+      const directories = unburied(root, yield* rules.matcher, changed);
       if (directories.length === 0) return;
       yield* reconcile(root, directories, false, yield* checkpoints.get(root.ref));
     });
@@ -84,7 +81,7 @@ export const IndexerLive = Layer.effectDiscard(
         ? yield* root.driver.changesSince(root.ref.id, saved.value.token)
         : resync;
       const deep = missed._tag === "Resync";
-      const directories = deep ? [root.ref.id] : changedDirectories(root, yield* rules.matcher, [missed]);
+      const directories = deep ? [root.ref.id] : unburied(root, yield* rules.matcher, missed.directories);
       yield* reconcile(root, directories, deep, next);
     });
 
@@ -97,11 +94,9 @@ export const IndexerLive = Layer.effectDiscard(
 
     const follow = (root: Root) =>
       Stream.merge(sourceWatch.changes(root.ref), checkpointDue(root)).pipe(
-        Stream.groupedWithin(CHANGE_BATCH, CHANGE_WINDOW),
-        Stream.runForEach((changes) =>
-          changes.some((change) => change._tag === "Resync")
-            ? catchUp(root)
-            : reconcileChanges(root, changes),
+        coalesceChanges(CHANGE_WINDOW),
+        Stream.runForEach((change) =>
+          change._tag === "Resync" ? catchUp(root) : reconcileChanges(root, change.directories),
         ),
         keepRunning(`Indexing ${root.ref.id}`),
       );
