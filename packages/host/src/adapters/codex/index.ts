@@ -102,8 +102,8 @@ const stopAll = async (
 };
 
 export const makeCodexDriver = (workingDirectory: string): AgentProviderDriver => {
-  const { connect, connectTo, assign, unassign, ensureStopped, trackStopping, retire } =
-    makeConnector(workingDirectory);
+  const connector = makeConnector(workingDirectory);
+  const { connect, connectTo, assign, unassign, ensureStopped, trackStopping, retire } = connector;
 
   const openThread = async (
     connection: Connection,
@@ -228,7 +228,7 @@ export const makeCodexDriver = (workingDirectory: string): AgentProviderDriver =
       ),
       Effect.orElseSucceed((): ReadonlyArray<AgentModel> => []),
     ),
-    usage: makeUsage(connect),
+    ...makeUsage(connector),
     prepare: Effect.sync(() => void connect().catch(() => {})),
     release: (session) => attempt(() => ensureStopped(session)),
     forget: (session) =>

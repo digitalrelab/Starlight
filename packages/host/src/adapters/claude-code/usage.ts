@@ -1,7 +1,7 @@
 import type { SDKControlGetUsageResponse } from "@anthropic-ai/claude-agent-sdk";
 import type { AgentUsage, UsageWindow } from "@starlight/contracts";
-import { Duration, type Effect } from "effect";
-import { readUsage, unavailable } from "#adapters/agent.ts";
+import { Duration } from "effect";
+import { makeUsageReaders, unavailable } from "#adapters/agent.ts";
 import type { Pool } from "./pool.ts";
 
 const FIVE_HOURS_MS = Duration.toMillis(Duration.hours(5));
@@ -49,5 +49,10 @@ const toUsage = ({ subscription_type, rate_limits }: SDKControlGetUsageResponse)
   };
 };
 
-export const makeUsage = (pool: Pool): Effect.Effect<AgentUsage> =>
-  readUsage("Claude Code", () => pool.prepare().then((session) => session.usage()), toUsage);
+export const makeUsage = (pool: Pool) =>
+  makeUsageReaders(
+    "Claude Code",
+    { open: pool.prepare, running: pool.running },
+    (session) => session.usage(),
+    toUsage,
+  );

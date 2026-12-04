@@ -151,7 +151,12 @@ export const makeConnector = (workingDirectory: string) => {
     );
   };
 
-  return { connect, connectTo, assign, unassign, ensureStopped, trackStopping, retire };
+  const running = async () => {
+    const connection = await current?.catch(() => undefined);
+    return connection?.server.alive ? connection : undefined;
+  };
+
+  return { connect, connectTo, running, assign, unassign, ensureStopped, trackStopping, retire };
 };
 
 export type Connector = ReturnType<typeof makeConnector>;

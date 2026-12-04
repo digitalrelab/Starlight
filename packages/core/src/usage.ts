@@ -1,5 +1,11 @@
-import type { AgentProviderUsage, UsageHistory, UsagePeak, UsageSeries } from "@starlight/contracts";
-import { Clock, Context, Duration, Effect, Layer, PubSub, Stream } from "effect";
+import type {
+  AgentProviderId,
+  AgentProviderUsage,
+  UsageHistory,
+  UsagePeak,
+  UsageSeries,
+} from "@starlight/contracts";
+import { Clock, Context, Duration, Effect, Layer, Option, PubSub, Ref, Stream } from "effect";
 import { Chats } from "./chats.ts";
 import { keepRunning } from "./keep-running.ts";
 import { AgentProviderDrivers, type UsageSample, UsageStore } from "./ports.ts";
@@ -73,6 +79,7 @@ export class Usage extends Context.Service<
   Usage,
   {
     readonly read: Effect.Effect<ReadonlyArray<AgentProviderUsage>>;
+    readonly sample: (started: ReadonlyArray<AgentProviderId>) => Effect.Effect<void>;
     readonly reads: Stream.Stream<ReadonlyArray<AgentProviderUsage>>;
     readonly history: Effect.Effect<UsageHistory>;
   }
@@ -83,20 +90,36 @@ export class Usage extends Context.Service<
       const store = yield* UsageStore;
       const reads = yield* PubSub.sliding<ReadonlyArray<AgentProviderUsage>>({ capacity: 1, replay: 1 });
 
-      const read = Effect.gen(function* () {
-        const usage = yield* Effect.forEach(
-          drivers,
-          ([provider, driver]) => Effect.map(driver.usage, (usage) => ({ provider, usage })),
-          { concurrency: "unbounded" },
-        );
-        const at = yield* Clock.currentTimeMillis;
-        yield* store.record(samplesOf(at, usage)).pipe(
-          Effect.andThen(store.forget(at - RETENTION_MS)),
-          Effect.catchDefect((defect) => Effect.logWarning("Usage could not be recorded", defect)),
-        );
-        yield* PubSub.publish(reads, usage);
-        return usage;
-      });
+      const latest = yield* Ref.make<ReadonlyArray<AgentProviderUsage>>([]);
+
+      const refresh = (starts: (provider: AgentProviderId) => boolean) =>
+        Effect.gen(function* () {
+          const fresh = (yield* Effect.forEach(
+            drivers,
+            ([provider, driver]) =>
+              Effect.map(starts(provider) ? Effect.asSome(driver.usage) : driver.usageIfRunning, (usage) =>
+                Option.map(usage, (usage) => ({ provider, usage })),
+              ),
+            { concurrency: "unbounded" },
+          )).flatMap(Option.toArray);
+          if (fresh.length === 0) return yield* Ref.get(latest);
+          const at = yield* Clock.currentTimeMillis;
+          yield* store.record(samplesOf(at, fresh)).pipe(
+            Effect.andThen(store.forget(at - RETENTION_MS)),
+            Effect.catchDefect((defect) => Effect.logWarning("Usage could not be recorded", defect)),
+          );
+          const merged = new Map(
+            [...(yield* Ref.get(latest)), ...fresh].map((entry) => [entry.provider, entry]),
+          );
+          const usage = Array.from(drivers.keys()).flatMap((provider) => merged.get(provider) ?? []);
+          yield* Ref.set(latest, usage);
+          yield* PubSub.publish(reads, usage);
+          return usage;
+        });
+
+      const read = refresh(() => true);
+      const sample = (started: ReadonlyArray<AgentProviderId>) =>
+        Effect.asVoid(refresh((provider) => started.includes(provider)));
 
       const history = Effect.gen(function* () {
         const filter = { now: yield* Clock.currentTimeMillis, minDurationMs: HISTORY_MIN_DURATION_MS };
@@ -106,7 +129,7 @@ export class Usage extends Context.Service<
         return historyOf(open, past);
       });
 
-      return Usage.of({ read, reads: Stream.fromPubSub(reads), history });
+      return Usage.of({ read, sample, reads: Stream.fromPubSub(reads), history });
     }),
   );
 }
@@ -115,9 +138,15 @@ export const UsageSamplerLive = Layer.effectDiscard(
   Effect.gen(function* () {
     const usage = yield* Usage;
     const chats = yield* Chats;
-    yield* Stream.tick(SAMPLE_INTERVAL).pipe(
-      Stream.merge(chats.settledTurns.pipe(Stream.debounce(SETTLE_DELAY))),
-      Stream.runForEach(() => usage.read),
+    yield* usage.read.pipe(
+      Effect.andThen(
+        Stream.tick(SAMPLE_INTERVAL).pipe(
+          Stream.drop(1),
+          Stream.as([]),
+          Stream.merge(chats.settledTurns.pipe(Stream.groupedWithin(Infinity, SETTLE_DELAY))),
+          Stream.runForEach(usage.sample),
+        ),
+      ),
       keepRunning("Sampling usage"),
       Effect.forkScoped,
     );
