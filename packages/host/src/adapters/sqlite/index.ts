@@ -1,5 +1,6 @@
 import { SqliteClient, SqliteMigrator } from "@effect/sql-sqlite-node";
-import { Layer } from "effect";
+import { Effect, Layer } from "effect";
+import { SqlClient } from "effect/sql";
 import { SqliteAgentAccessStoreLive } from "./agent-access-store.ts";
 import { SqliteAuditLogLive } from "./audit-log.ts";
 import { SqliteChatStoreLive } from "./chat-store.ts";
@@ -19,6 +20,17 @@ import { SqliteNotesFolderStoreLive } from "./notes-folder-store.ts";
 import { SqliteProcessStoreLive } from "./process-store.ts";
 import { SqliteProjectStoreLive } from "./project-store.ts";
 import { SqliteUsageStoreLive } from "./usage-store.ts";
+
+const CACHE_KIB = 16 * 1024;
+
+const PRAGMAS = ["synchronous = NORMAL", "temp_store = MEMORY", `cache_size = -${CACHE_KIB}`];
+
+const SqliteTuningLive = Layer.effectDiscard(
+  Effect.gen(function* () {
+    const sql = yield* SqlClient.SqlClient;
+    yield* Effect.forEach(PRAGMAS, (pragma) => sql.unsafe(`PRAGMA ${pragma}`), { discard: true });
+  }),
+);
 
 export const SqliteLive = (filename: string) => {
   const client = SqliteClient.layer({ filename });
@@ -42,5 +54,5 @@ export const SqliteLive = (filename: string) => {
     SqliteCopyPullRequestStoreLive,
     SqliteDatabaseMeterLive,
     SqliteNotesFolderStoreLive,
-  ).pipe(Layer.provide(migrator), Layer.provide(client));
+  ).pipe(Layer.provide(Layer.merge(SqliteTuningLive, migrator)), Layer.provide(client));
 };
