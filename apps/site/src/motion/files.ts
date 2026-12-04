@@ -1,6 +1,23 @@
 import { isPlaying, onPlaybackChange } from "#motion/playback.ts";
 
-const PLACEHOLDER = "Ask anything about your files";
+const BEAT_MS = {
+  prompt: 250,
+  send: 250,
+  select: 700,
+  fly: 800,
+  open: 350,
+  admire: 1300,
+  land: 650,
+  spotlight: 2200,
+};
+const KEYSTROKE_MS = { min: 18, jitter: 20 };
+const FLY_DELAY_MS = { first: 30, stagger: 50 };
+const TICK_MS = 50;
+const START_RATIO = 0.35;
+const FRAME_SHARE = { narrow: 0.9, wide: 0.62 };
+const NARROW_WIDTH = 640;
+const FRAME_MARGIN = 48;
+const MIN_VISIBLE_HEIGHT = 200;
 
 interface Box {
   left: number;
@@ -32,6 +49,8 @@ const place = (element: HTMLElement, box: Box) => {
   element.style.width = `${box.width}px`;
   element.style.height = `${box.height}px`;
 };
+
+const radius = (element: Element) => getComputedStyle(element).borderRadius;
 
 const mount = (section: HTMLElement) => {
   const wall = find<HTMLElement>(section, "[data-wall]");
@@ -65,17 +84,7 @@ const mount = (section: HTMLElement) => {
     const box = wall.getBoundingClientRect();
     const top = Math.max(0, -box.top);
     const bottom = Math.min(box.height, innerHeight - box.top);
-    return bottom - top > 200 ? { top, height: bottom - top } : { top: 0, height: box.height };
-  };
-
-  const reset = () => {
-    stage.replaceChildren();
-    section.removeAttribute("data-busy");
-    section.removeAttribute("data-spotlight");
-    bar.removeAttribute("data-ready");
-    for (const tile of wall.querySelectorAll<HTMLElement>(".files-tile")) {
-      for (const name of ["data-pick", "data-gone", "data-on", "data-landed"]) tile.removeAttribute(name);
-    }
+    return bottom - top > MIN_VISIBLE_HEIGHT ? { top, height: bottom - top } : { top: 0, height: box.height };
   };
 
   const select = (index: number) => {
@@ -83,9 +92,21 @@ const mount = (section: HTMLElement) => {
     for (const [position, { chip }] of stories.entries()) {
       chip.setAttribute("aria-pressed", String(position === index));
     }
-    reset();
+    stage.replaceChildren();
+    section.removeAttribute("data-busy");
+    section.removeAttribute("data-spotlight");
+    bar.removeAttribute("data-ready");
+    for (const tile of wall.querySelectorAll<HTMLElement>(".files-tile")) {
+      for (const name of ["data-pick", "data-gone", "data-on", "data-landed"]) tile.removeAttribute(name);
+    }
     typed.classList.remove("text-subtle");
     typed.textContent = "";
+  };
+
+  const land = (story: Story) => {
+    section.toggleAttribute("data-spotlight", true);
+    story.tile.toggleAttribute("data-on", true);
+    story.tile.toggleAttribute("data-landed", true);
   };
 
   const show = (index: number) => {
@@ -94,9 +115,7 @@ const mount = (section: HTMLElement) => {
     if (!story) return;
     select(index);
     typed.textContent = story.prompt;
-    section.toggleAttribute("data-spotlight", true);
-    story.tile.toggleAttribute("data-on", true);
-    story.tile.toggleAttribute("data-landed", true);
+    land(story);
   };
 
   const measureTarget = (tile: HTMLElement) => {
@@ -109,26 +128,11 @@ const mount = (section: HTMLElement) => {
     return target;
   };
 
-  const tell = async (story: Story, wait: (ms: number) => Promise<void>) => {
-    await wait(250);
-    for (const character of story.prompt) {
-      typed.textContent += character;
-      await wait(18 + Math.random() * 20);
-    }
-    bar.toggleAttribute("data-ready", true);
-    await wait(250);
-
-    section.toggleAttribute("data-busy", true);
-    for (const pick of story.picks) pick.toggleAttribute("data-pick", true);
-    await wait(700);
-
-    const target = measureTarget(story.tile);
+  const openFrame = (story: Story, target: Box) => {
     const ratio = target.width / target.height;
     const area = visibleArea();
-    const width = Math.min(
-      wall.clientWidth * (wall.clientWidth < 640 ? 0.9 : 0.62),
-      (area.height - 48) * ratio,
-    );
+    const share = wall.clientWidth < NARROW_WIDTH ? FRAME_SHARE.narrow : FRAME_SHARE.wide;
+    const width = Math.min(wall.clientWidth * share, (area.height - FRAME_MARGIN) * ratio);
     const height = width / ratio;
     const frame = find<HTMLElement>(story.tile, ".files-out").cloneNode(true) as HTMLElement;
     place(frame, {
@@ -138,52 +142,74 @@ const mount = (section: HTMLElement) => {
       height,
     });
     stage.append(frame);
-    void frame.offsetWidth;
+    return frame;
+  };
 
-    const slotElements = [...frame.querySelectorAll(".files-slot")];
-    const slots = slotElements.map(relative);
-    const radii = slotElements.map((slot) => getComputedStyle(slot).borderRadius);
-    const clones = story.picks.map((pick, index) => {
+  const fly = (story: Story, frame: HTMLElement) => {
+    const slots = [...frame.querySelectorAll(".files-slot")].map((slot) => ({
+      box: relative(slot),
+      radius: radius(slot),
+    }));
+    return story.picks.map((pick, index) => {
       const image = find<HTMLImageElement>(pick, "img");
       const clone = image.cloneNode() as HTMLImageElement;
       clone.loading = "eager";
       clone.classList.add("files-clone");
       place(clone, relative(image));
-      clone.style.borderRadius = getComputedStyle(image).borderRadius;
+      clone.style.borderRadius = radius(image);
       stage.append(clone);
       pick.toggleAttribute("data-gone", true);
       const slot = slots[index];
       if (slot) {
         setTimeout(
           () => {
-            place(clone, slot);
-            clone.style.borderRadius = radii[index] ?? "";
+            place(clone, slot.box);
+            clone.style.borderRadius = slot.radius;
           },
-          30 + index * 50,
+          FLY_DELAY_MS.first + index * FLY_DELAY_MS.stagger,
         );
       }
       return clone;
     });
-    await wait(800);
+  };
+
+  const tell = async (story: Story, wait: (ms: number) => Promise<void>) => {
+    await wait(BEAT_MS.prompt);
+    for (const character of story.prompt) {
+      typed.textContent += character;
+      await wait(KEYSTROKE_MS.min + Math.random() * KEYSTROKE_MS.jitter);
+    }
+    bar.toggleAttribute("data-ready", true);
+    await wait(BEAT_MS.send);
+
+    section.toggleAttribute("data-busy", true);
+    for (const pick of story.picks) pick.toggleAttribute("data-pick", true);
+    await wait(BEAT_MS.select);
+
+    const target = measureTarget(story.tile);
+    const frame = openFrame(story, target);
+    const clones = fly(story, frame);
+    await wait(BEAT_MS.fly);
 
     frame.toggleAttribute("data-open", true);
-    await wait(350);
+    await wait(BEAT_MS.open);
     frame.toggleAttribute("data-placed", true);
     for (const clone of clones) clone.remove();
-    await wait(1300);
+    await wait(BEAT_MS.admire);
 
     story.tile.toggleAttribute("data-on", true);
-    frame.style.borderRadius = getComputedStyle(find(story.tile, ".files-art")).borderRadius;
+    frame.style.borderRadius = radius(find(story.tile, ".files-art"));
     place(frame, target);
-    await wait(650);
+    await wait(BEAT_MS.land);
     frame.remove();
 
-    for (const pick of story.picks) pick.removeAttribute("data-gone");
-    for (const pick of story.picks) pick.removeAttribute("data-pick");
+    for (const pick of story.picks) {
+      pick.removeAttribute("data-gone");
+      pick.removeAttribute("data-pick");
+    }
     section.removeAttribute("data-busy");
-    section.toggleAttribute("data-spotlight", true);
-    story.tile.toggleAttribute("data-landed", true);
-    await wait(2200);
+    land(story);
+    await wait(BEAT_MS.spotlight);
   };
 
   const play = async (start: number) => {
@@ -192,7 +218,7 @@ const mount = (section: HTMLElement) => {
     looping = mine;
     const wait = async (ms: number) => {
       for (let left = ms; left > 0;) {
-        const step = Math.min(50, left);
+        const step = Math.min(TICK_MS, left);
         await sleep(step);
         if (mine !== token) throw new Cancelled();
         if (!held()) left -= step;
@@ -227,12 +253,10 @@ const mount = (section: HTMLElement) => {
     ([entry]) => {
       const ratio = entry?.intersectionRatio ?? 0;
       visible = ratio > 0;
-      if (ratio >= 0.35 && !started) begin(0);
+      if (ratio >= START_RATIO && !started) begin(0);
     },
-    { threshold: [0, 0.35] },
+    { threshold: [0, START_RATIO] },
   ).observe(wall);
-
-  typed.textContent = PLACEHOLDER;
 };
 
 for (const section of document.querySelectorAll<HTMLElement>("[data-files]")) mount(section);
