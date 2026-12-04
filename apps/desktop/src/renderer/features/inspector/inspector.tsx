@@ -19,7 +19,7 @@ import { dayValueOf, propertyValueOf, sizeValueOf } from "#renderer/features/fil
 import { type FilterLink, type FilterLinker, useFilterLink } from "#renderer/features/filters/filter-link.ts";
 import { revealLink } from "#renderer/features/navigation/entry-links.ts";
 import { useStarlight } from "#renderer/lib/context.ts";
-import { formatDate, formatNumber, formatSize } from "#renderer/lib/format.ts";
+import { formatDate, formatSize } from "#renderer/lib/format.ts";
 import { definePanel, type Panel, usePanel } from "#renderer/lib/panel.ts";
 import { DetailsCard, InspectorCards } from "./cards.tsx";
 
@@ -124,11 +124,6 @@ const FileDetailsCard = ({
     <Details.Row label="Size">
       <Value link={linkTo("size", sizeValueOf(entry.size))}>{formatSize(entry.size)}</Value>
     </Details.Row>
-    {details.dimensions ? (
-      <Details.Row label="Dimensions">
-        {formatNumber(details.dimensions.width)} × {formatNumber(details.dimensions.height)}
-      </Details.Row>
-    ) : null}
     {details.properties.map((property) =>
       groupOf(property.key) === DETAILS_GROUP ? (
         <Details.Row key={property.key} label={PROPERTIES[property.key].label}>
