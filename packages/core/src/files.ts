@@ -92,9 +92,9 @@ export class Files extends Context.Service<
           ]);
           return {
             fileId: entry.fileId,
-            dimensions: Option.getOrNull(dimensions),
             palette: palette.get(entry.id) ?? [],
             properties: [
+              ...Option.toArray(dimensions).flatMap(probedFormats.dimensions.propertiesOf),
               ...Option.toArray(duration).flatMap(probedFormats.duration.propertiesOf),
               ...processedFormats.traits.propertiesOf(traits.get(entry.id) ?? []),
             ],
