@@ -1,4 +1,4 @@
-import { facetKeys, facetOf } from "./facets.tsx";
+import { accepts, facetKeys, facetOf } from "./facets.tsx";
 import type { Filter, Item, Rule } from "./filter.ts";
 
 const parseJoin = (join: unknown) => (join === "or" ? "or" : "and");
@@ -8,16 +8,15 @@ const parseRule = (raw: unknown): ReadonlyArray<Rule> => {
   const { facet: name, values, negated, join } = raw as Record<string, unknown>;
   const key = facetKeys.find((candidate) => candidate === name);
   if (!key || !Array.isArray(values)) return [];
-  const { multiple, conditionOf } = facetOf(key);
   const accepted = [...new Set<unknown>(values)].filter(
-    (value) => typeof value === "string" && conditionOf(value, 0) !== null,
+    (value) => typeof value === "string" && accepts(key, value),
   ) as ReadonlyArray<string>;
   return accepted.length === 0
     ? []
     : [
         {
           facet: key,
-          values: multiple ? accepted : accepted.slice(0, 1),
+          values: facetOf(key).multiple ? accepted : accepted.slice(0, 1),
           negated: negated === true,
           join: parseJoin(join),
         },
