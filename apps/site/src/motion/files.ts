@@ -1,18 +1,10 @@
 import { isPlaying, onPlaybackChange } from "#motion/playback.ts";
 
-const BEAT_MS = {
-  prompt: 250,
-  send: 250,
-  select: 700,
-  fly: 800,
-  open: 350,
-  admire: 1300,
-  land: 650,
-  spotlight: 2200,
-};
+const BEAT_MS = { prompt: 250, send: 250, select: 700, open: 350, admire: 1300, spotlight: 2200 };
 const KEYSTROKE_MS = { min: 18, jitter: 20 };
-const FLY_DELAY_MS = { first: 30, stagger: 50 };
-const TICK_MS = 50;
+const FLY = { duration: 700, delay: 30, stagger: 50 };
+const LAND_MS = 650;
+const EASING = "cubic-bezier(0.65, 0, 0.2, 1)";
 const START_RATIO = 0.35;
 const FRAME_SHARE = { narrow: 0.9, wide: 0.62 };
 const NARROW_WIDTH = 640;
@@ -24,6 +16,11 @@ interface Box {
   top: number;
   width: number;
   height: number;
+}
+
+interface Shape {
+  readonly box: Box;
+  readonly radius: string;
 }
 
 interface Story {
@@ -43,14 +40,16 @@ const find = <T extends Element>(root: ParentNode, selector: string) => {
   return element;
 };
 
-const place = (element: HTMLElement, box: Box) => {
-  element.style.left = `${box.left}px`;
-  element.style.top = `${box.top}px`;
-  element.style.width = `${box.width}px`;
-  element.style.height = `${box.height}px`;
-};
+const keyframe = ({ box, radius }: Shape): Keyframe => ({
+  left: `${box.left}px`,
+  top: `${box.top}px`,
+  width: `${box.width}px`,
+  height: `${box.height}px`,
+  borderRadius: radius,
+});
 
-const radius = (element: Element) => getComputedStyle(element).borderRadius;
+const morph = (element: HTMLElement, from: Shape, to: Shape, options: KeyframeAnimationOptions) =>
+  element.animate([keyframe(from), keyframe(to)], { easing: EASING, fill: "both", ...options });
 
 const mount = (section: HTMLElement) => {
   const wall = find<HTMLElement>(section, "[data-wall]");
@@ -71,13 +70,23 @@ const mount = (section: HTMLElement) => {
   let current = 0;
   let started = false;
   let visible = false;
+  const waiters = new Set<() => void>();
 
   const held = () => !visible || !isPlaying() || document.hidden;
 
-  const relative = (element: Element): Box => {
+  const wake = () => {
+    if (held()) return;
+    for (const resolve of waiters) resolve();
+    waiters.clear();
+  };
+
+  const shape = (element: Element): Shape => {
     const box = element.getBoundingClientRect();
     const origin = wall.getBoundingClientRect();
-    return { left: box.left - origin.left, top: box.top - origin.top, width: box.width, height: box.height };
+    return {
+      box: { left: box.left - origin.left, top: box.top - origin.top, width: box.width, height: box.height },
+      radius: getComputedStyle(element).borderRadius,
+    };
   };
 
   const visibleArea = () => {
@@ -121,54 +130,44 @@ const mount = (section: HTMLElement) => {
   const measureTarget = (tile: HTMLElement) => {
     wall.toggleAttribute("data-measure", true);
     tile.toggleAttribute("data-on", true);
-    const target = relative(find(tile, ".files-out"));
+    const target = shape(find(tile, ".files-art"));
     tile.removeAttribute("data-on");
     void wall.offsetWidth;
     wall.removeAttribute("data-measure");
     return target;
   };
 
-  const openFrame = (story: Story, target: Box) => {
-    const ratio = target.width / target.height;
+  const openFrame = (story: Story, target: Shape) => {
+    const ratio = target.box.width / target.box.height;
     const area = visibleArea();
     const share = wall.clientWidth < NARROW_WIDTH ? FRAME_SHARE.narrow : FRAME_SHARE.wide;
     const width = Math.min(wall.clientWidth * share, (area.height - FRAME_MARGIN) * ratio);
     const height = width / ratio;
     const frame = find<HTMLElement>(story.tile, ".files-out").cloneNode(true) as HTMLElement;
-    place(frame, {
-      left: (wall.clientWidth - width) / 2,
-      top: area.top + (area.height - height) / 2,
-      width,
-      height,
+    Object.assign(frame.style, {
+      left: `${(wall.clientWidth - width) / 2}px`,
+      top: `${area.top + (area.height - height) / 2}px`,
+      width: `${width}px`,
+      height: `${height}px`,
     });
     stage.append(frame);
     return frame;
   };
 
   const fly = (story: Story, frame: HTMLElement) => {
-    const slots = [...frame.querySelectorAll(".files-slot")].map((slot) => ({
-      box: relative(slot),
-      radius: radius(slot),
-    }));
+    const slots = [...frame.querySelectorAll(".files-slot")].map(shape);
     return story.picks.map((pick, index) => {
       const image = find<HTMLImageElement>(pick, "img");
       const clone = image.cloneNode() as HTMLImageElement;
       clone.loading = "eager";
       clone.classList.add("files-clone");
-      place(clone, relative(image));
-      clone.style.borderRadius = radius(image);
+      const from = shape(image);
       stage.append(clone);
       pick.toggleAttribute("data-gone", true);
-      const slot = slots[index];
-      if (slot) {
-        setTimeout(
-          () => {
-            place(clone, slot.box);
-            clone.style.borderRadius = slot.radius;
-          },
-          FLY_DELAY_MS.first + index * FLY_DELAY_MS.stagger,
-        );
-      }
+      morph(clone, from, slots[index] ?? from, {
+        duration: FLY.duration,
+        delay: FLY.delay + index * FLY.stagger,
+      });
       return clone;
     });
   };
@@ -189,7 +188,7 @@ const mount = (section: HTMLElement) => {
     const target = measureTarget(story.tile);
     const frame = openFrame(story, target);
     const clones = fly(story, frame);
-    await wait(BEAT_MS.fly);
+    await wait(FLY.delay + (story.picks.length - 1) * FLY.stagger + FLY.duration);
 
     frame.toggleAttribute("data-open", true);
     await wait(BEAT_MS.open);
@@ -198,9 +197,8 @@ const mount = (section: HTMLElement) => {
     await wait(BEAT_MS.admire);
 
     story.tile.toggleAttribute("data-on", true);
-    frame.style.borderRadius = radius(find(story.tile, ".files-art"));
-    place(frame, target);
-    await wait(BEAT_MS.land);
+    morph(frame, shape(frame), target, { duration: LAND_MS });
+    await wait(LAND_MS);
     frame.remove();
 
     for (const pick of story.picks) {
@@ -217,12 +215,9 @@ const mount = (section: HTMLElement) => {
     const mine = token;
     looping = mine;
     const wait = async (ms: number) => {
-      for (let left = ms; left > 0;) {
-        const step = Math.min(TICK_MS, left);
-        await sleep(step);
-        if (mine !== token) throw new Cancelled();
-        if (!held()) left -= step;
-      }
+      if (held()) await new Promise<void>((resolve) => waiters.add(resolve));
+      await sleep(ms);
+      if (mine !== token) throw new Cancelled();
     };
     try {
       for (let index = start; ; index = (index + 1) % stories.length) {
@@ -245,8 +240,10 @@ const mount = (section: HTMLElement) => {
   for (const [index, { chip }] of stories.entries()) {
     chip.addEventListener("click", () => begin(index));
   }
+  document.addEventListener("visibilitychange", wake);
   onPlaybackChange(() => {
     if (started && isPlaying() && looping !== token) void play(current);
+    wake();
   });
 
   new IntersectionObserver(
@@ -254,6 +251,7 @@ const mount = (section: HTMLElement) => {
       const ratio = entry?.intersectionRatio ?? 0;
       visible = ratio > 0;
       if (ratio >= START_RATIO && !started) begin(0);
+      wake();
     },
     { threshold: [0, START_RATIO] },
   ).observe(wall);

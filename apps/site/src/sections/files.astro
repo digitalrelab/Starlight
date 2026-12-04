@@ -215,7 +215,6 @@ const SLOTS: Record<Output["id"], readonly string[]> = {
 <style is:global>
   [data-files] {
     --files-ease: cubic-bezier(0.3, 0, 0, 1);
-    --files-fly: cubic-bezier(0.65, 0, 0.2, 1);
   }
   [data-files][data-busy] {
     --play-state: paused;
@@ -392,12 +391,6 @@ const SLOTS: Record<Output["id"], readonly string[]> = {
     position: absolute;
     padding: 0 !important;
     box-shadow: 0 24px 50px -10px rgb(0 0 0 / 0.6);
-    transition:
-      left 0.7s var(--files-fly),
-      top 0.7s var(--files-fly),
-      width 0.7s var(--files-fly),
-      height 0.7s var(--files-fly),
-      border-radius 0.7s var(--files-fly);
   }
   .files-out {
     position: absolute;
@@ -413,16 +406,11 @@ const SLOTS: Record<Output["id"], readonly string[]> = {
     clip-path: inset(6% 4% round 0.75rem);
     transition:
       clip-path 0.45s var(--files-ease),
-      opacity 0.25s,
-      left 0.65s var(--files-fly),
-      top 0.65s var(--files-fly),
-      width 0.65s var(--files-fly),
-      height 0.65s var(--files-fly),
-      border-radius 0.65s var(--files-fly);
+      opacity 0.25s;
   }
   [data-stage] .files-out[data-open] {
     opacity: 1;
-    clip-path: inset(0 round 1.25rem);
+    clip-path: inset(0);
   }
   [data-stage] .files-out:not([data-placed]) .files-slot {
     visibility: hidden;
