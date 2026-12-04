@@ -67,7 +67,7 @@ const SLOTS: Record<Output["id"], readonly string[]> = {
   <div class="my-[clamp(2.5rem,4vw,5rem)] grid justify-items-center gap-4 px-5">
     <div
       aria-hidden="true"
-      class="files-bar flex h-[3.5em] w-full max-w-[34em] items-center gap-[0.75em] rounded-full bg-surface-raised pr-[0.5em] pl-[1.25em] text-[clamp(1rem,1.2vw,1.5rem)] shadow-[0_0_0_1px_rgb(128_128_160/0.18),0_12px_40px_-12px_rgb(109_92_255/0.35)]"
+      class="files-bar flex h-[3.5em] w-full max-w-[34em] items-center gap-[0.75em] rounded-full pr-[0.5em] pl-[1.25em] text-[clamp(1rem,1.2vw,1.5rem)]"
     >
       <svg viewBox="0 0 24 24" class="size-[1.2em] shrink-0">
         <defs>
@@ -243,6 +243,35 @@ const SLOTS: Record<Output["id"], readonly string[]> = {
   [data-ready] .files-send {
     opacity: 1;
     scale: 1.08;
+  }
+  .files-bar {
+    position: relative;
+    isolation: isolate;
+  }
+  .files-bar::before,
+  .files-bar::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    border-radius: inherit;
+    pointer-events: none;
+  }
+  .files-bar::before {
+    z-index: -2;
+    background: var(--background-image-glow);
+    filter: blur(1.75rem);
+    opacity: 0.18;
+    transition: opacity 0.6s var(--files-ease);
+  }
+  .files-bar::after {
+    z-index: -1;
+    border: 1px solid transparent;
+    background:
+      linear-gradient(var(--background-color-surface-raised) 0 0) padding-box,
+      var(--background-image-glow) border-box;
+  }
+  .files-bar[data-ready]::before {
+    opacity: 0.45;
   }
   .files-chip[aria-pressed="true"] {
     background: var(--text-color-heading);
