@@ -111,7 +111,7 @@ const SLOTS: Record<Output["id"], readonly string[]> = {
       }
     </div>
   </div>
-  <div data-wall class="relative overflow-hidden">
+  <div data-wall class="relative overflow-x-clip">
     <div
       class="relative left-1/2 flex w-[max(104%,68rem)] -translate-x-1/2 flex-col gap-edge [--row-height:clamp(8rem,12vw,26rem)]"
     >
@@ -285,16 +285,65 @@ const SLOTS: Record<Output["id"], readonly string[]> = {
     opacity: 1;
     padding-inline: calc(var(--spacing-edge) / 2);
   }
-  .files-new[data-landed] .files-art {
-    box-shadow:
-      0 0 0 2px var(--text-color-heading),
-      0 0 36px rgb(255 179 107 / 0.5);
+  @property --files-angle {
+    syntax: "<angle>";
+    inherits: false;
+    initial-value: 0deg;
+  }
+  .files-new[data-landed] {
+    z-index: 1;
+  }
+  .files-new::before,
+  .files-new::after {
+    content: "";
+    position: absolute;
+    inset: 0 calc(var(--spacing-edge) / 2);
+    border-radius: 0.5rem;
+    background: conic-gradient(from var(--files-angle), #8c79ef, #f35698, #f59659, #f35698, #8c79ef);
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 0.6s var(--files-ease);
+    animation: files-spin 5s linear infinite var(--play-state, running);
+  }
+  .files-new::before {
+    z-index: -1;
+    filter: blur(1.25rem);
+  }
+  .files-new::after {
+    z-index: 2;
+    padding: 2px;
+    mask:
+      linear-gradient(#000 0 0) content-box exclude,
+      linear-gradient(#000 0 0);
+  }
+  .files-new[data-landed]::before {
+    opacity: 0.75;
+  }
+  .files-new[data-landed]::after {
+    opacity: 1;
+  }
+  @media (width >= 40rem) {
+    .files-new::before,
+    .files-new::after {
+      border-radius: 0.75rem;
+    }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .files-new::before,
+    .files-new::after {
+      animation: none;
+    }
+  }
+  @keyframes files-spin {
+    to {
+      --files-angle: 360deg;
+    }
   }
   .files-name {
     position: absolute;
     left: 50%;
-    bottom: 0.6rem;
-    z-index: 2;
+    bottom: -0.85em;
+    z-index: 3;
     max-width: calc(100% - 2rem);
     overflow: hidden;
     padding: 0.35em 0.55em;
