@@ -796,6 +796,7 @@ export interface AgentProviderDriver {
   readonly status: Effect.Effect<AgentProviderStatus>;
   readonly models: Effect.Effect<ReadonlyArray<AgentModel>>;
   readonly usage: Effect.Effect<AgentUsage>;
+  readonly usageIfRunning: Effect.Effect<Option.Option<AgentUsage>>;
   readonly prepare: Effect.Effect<void>;
   readonly install: Effect.Effect<void, Error>;
   readonly signIn: Effect.Effect<void, Error>;

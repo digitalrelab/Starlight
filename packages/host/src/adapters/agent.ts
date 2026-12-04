@@ -75,7 +75,12 @@ export const readStatus = ({
 
 export const unavailable = (message: string): AgentUsage => ({ _tag: "Unavailable", message });
 
-export const readUsage = <A>(
+interface UsageSource<S> {
+  readonly open: () => Promise<S>;
+  readonly running: () => Promise<S | undefined>;
+}
+
+const readUsage = <A>(
   name: string,
   read: () => Promise<A>,
   toUsage: (response: A) => AgentUsage,
@@ -90,3 +95,20 @@ export const readUsage = <A>(
     failIfUnresponsive(name),
     Effect.catch((error) => Effect.succeed(unavailable(error.message))),
   );
+
+export const makeUsageReaders = <S, A>(
+  name: string,
+  { open, running }: UsageSource<S>,
+  request: (source: S) => Promise<A>,
+  toUsage: (response: A) => AgentUsage,
+) => ({
+  usage: readUsage(name, () => open().then(request), toUsage),
+  usageIfRunning: Effect.flatMap(Effect.promise(running), (source) =>
+    source === undefined
+      ? Effect.succeedNone
+      : Effect.map(
+          readUsage(name, () => request(source), toUsage),
+          Option.some,
+        ),
+  ),
+});

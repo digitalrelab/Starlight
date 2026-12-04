@@ -107,6 +107,7 @@ export const makePool = (
 
   return {
     prepare,
+    running: async () => spare?.value.catch(() => undefined),
     acquire: (id: string | undefined, workspace: Option.Option<AgentWorkspace>, signal: AbortSignal) => {
       const acquiring = id === undefined ? startSession(workspace) : resumeSession(id, workspace, signal);
       signal.addEventListener("abort", () => abandon(id, acquiring));

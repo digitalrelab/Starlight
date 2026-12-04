@@ -1,7 +1,7 @@
 import type { AgentUsage, UsageWindow } from "@starlight/contracts";
-import { Duration, type Effect } from "effect";
-import { readUsage } from "#adapters/agent.ts";
-import type { Connection } from "./connection.ts";
+import { Duration } from "effect";
+import { makeUsageReaders } from "#adapters/agent.ts";
+import type { Connector } from "./connection.ts";
 import type { RateLimit, RateLimits } from "./protocol.ts";
 
 const HOUR_MINS = 60;
@@ -48,9 +48,10 @@ const toUsage = ({ rateLimits, rateLimitsByLimitId, rateLimitResetCredits }: Rat
   };
 };
 
-export const makeUsage = (connect: () => Promise<Connection>): Effect.Effect<AgentUsage> =>
-  readUsage(
+export const makeUsage = ({ connect, running }: Connector) =>
+  makeUsageReaders(
     "Codex",
-    () => connect().then(({ server }) => server.request("account/rateLimits/read", {})),
+    { open: connect, running },
+    ({ server }) => server.request("account/rateLimits/read", {}),
     toUsage,
   );

@@ -65,7 +65,7 @@ export const makeClaudeCodeDriver = (workingDirectory: string): AgentProviderDri
     name: "Claude Code",
     status,
     models: models.list,
-    usage: makeUsage(pool),
+    ...makeUsage(pool),
     prepare: Effect.sync(() => void pool.prepare().catch(() => {})),
     ...makeSetup({
       findExecutable,
