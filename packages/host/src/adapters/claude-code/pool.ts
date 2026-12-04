@@ -1,9 +1,8 @@
 import type { AgentWorkspace } from "@starlight/core";
 import { Option } from "effect";
-import { makeEnsureStopped } from "#adapters/agent.ts";
+import { AGENT_IDLE_MS, makeEnsureStopped } from "#adapters/agent.ts";
 import { type Session, setupKey } from "./session.ts";
 
-const IDLE_MS = 10 * 60 * 1000;
 const MAX_PARKED = 3;
 
 interface Held<A> {
@@ -71,7 +70,7 @@ export const makePool = (
       value: session,
       timer: setTimeout(() => {
         if (spare === held) closeSpare();
-      }, IDLE_MS),
+      }, AGENT_IDLE_MS),
     };
     spare = held;
     void session.catch(() => {
@@ -119,7 +118,7 @@ export const makePool = (
       retire(id);
       parked.set(id, {
         value: session,
-        timer: setTimeout(() => retire(id), IDLE_MS),
+        timer: setTimeout(() => retire(id), AGENT_IDLE_MS),
       });
       const [oldest] = parked.keys();
       if (parked.size > MAX_PARKED && oldest !== undefined) retire(oldest);

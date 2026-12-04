@@ -101,7 +101,10 @@ export const makeConnector = (workingDirectory: string) => {
       if (current === pending) current = undefined;
       throw error;
     });
-    if (connection.server.alive) return connection;
+    if (connection.server.alive) {
+      connection.server.touch();
+      return connection;
+    }
     if (current === pending) current = undefined;
     return connect();
   };
