@@ -11,6 +11,9 @@ const READY_TIMEOUT_MS = 5000;
 
 export const appWindows = new Set<BrowserWindow>();
 
+const firstShow = Promise.withResolvers<void>();
+export const firstWindowShown = firstShow.promise;
+
 const backgroundColor = () => (nativeTheme.shouldUseDarkColors ? "#12131c" : "#f0f1f5");
 
 export const createWindow = () => {
@@ -38,6 +41,7 @@ export const createWindow = () => {
     clearTimeout(fallback);
     window.webContents.ipc.removeAllListeners(Channel.ready);
     window.show();
+    firstShow.resolve();
   };
   const fallback = setTimeout(show, READY_TIMEOUT_MS);
   const followTheme = () => window.setBackgroundColor(backgroundColor());

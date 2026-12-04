@@ -91,15 +91,20 @@ export const startUpdater = (onInstallFailed: () => void) => {
       fail("install", error);
       onInstallFailed();
     });
+  }
+
+  const startChecking = () => {
+    if (!app.isPackaged) return;
     check(false);
     setInterval(() => check(false), CHECK_INTERVAL_MS);
     app.on("browser-window-focus", () => check(false));
-  }
+  };
 
   const isReady = () => current().update?.status === "ready";
 
   return {
     state: SubscriptionRef.changes(state),
+    startChecking,
     isReady,
     check: () => check(true),
     download: () => {
