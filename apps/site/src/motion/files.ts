@@ -1,6 +1,5 @@
 import { isPlaying, onPlaybackChange } from "#motion/playback.ts";
 
-const STORY_MS = 6500;
 const PLACEHOLDER = "Ask anything about your files";
 
 interface Box {
@@ -56,7 +55,6 @@ const mount = (section: HTMLElement) => {
   let visible = false;
 
   const held = () => hovering || !visible || !isPlaying() || document.hidden;
-  const syncHeld = () => section.toggleAttribute("data-held", held());
 
   const relative = (element: Element): Box => {
     const box = element.getBoundingClientRect();
@@ -83,12 +81,7 @@ const mount = (section: HTMLElement) => {
   const select = (index: number) => {
     current = index;
     for (const [position, { chip }] of stories.entries()) {
-      chip.setAttribute("aria-pressed", "false");
-      chip.style.setProperty("--duration", `${STORY_MS}ms`);
-      if (position === index) {
-        void chip.offsetWidth;
-        chip.setAttribute("aria-pressed", "true");
-      }
+      chip.setAttribute("aria-pressed", String(position === index));
     }
     reset();
     typed.classList.remove("text-subtle");
@@ -143,13 +136,16 @@ const mount = (section: HTMLElement) => {
     stage.append(frame);
     void frame.offsetWidth;
 
-    const slots = [...frame.querySelectorAll(".files-slot")].map(relative);
+    const slotElements = [...frame.querySelectorAll(".files-slot")];
+    const slots = slotElements.map(relative);
+    const radii = slotElements.map((slot) => getComputedStyle(slot).borderRadius);
     const clones = story.picks.map((pick, index) => {
       const image = find<HTMLImageElement>(pick, "img");
       const clone = image.cloneNode() as HTMLImageElement;
       clone.loading = "eager";
       clone.classList.add("files-clone");
       place(clone, relative(image));
+      clone.style.borderRadius = getComputedStyle(image).borderRadius;
       stage.append(clone);
       pick.toggleAttribute("data-gone", true);
       const slot = slots[index];
@@ -157,7 +153,7 @@ const mount = (section: HTMLElement) => {
         setTimeout(
           () => {
             place(clone, slot);
-            clone.style.borderRadius = "0.5rem";
+            clone.style.borderRadius = radii[index] ?? "";
           },
           30 + index * 50,
         );
@@ -173,7 +169,7 @@ const mount = (section: HTMLElement) => {
     await wait(1300);
 
     story.tile.toggleAttribute("data-on", true);
-    frame.style.borderRadius = "0.75rem";
+    frame.style.borderRadius = getComputedStyle(find(story.tile, ".files-art")).borderRadius;
     place(frame, target);
     await wait(650);
     frame.remove();
@@ -220,15 +216,11 @@ const mount = (section: HTMLElement) => {
   }
   wall.addEventListener("pointerenter", () => {
     hovering = true;
-    syncHeld();
   });
   wall.addEventListener("pointerleave", () => {
     hovering = false;
-    syncHeld();
   });
-  document.addEventListener("visibilitychange", syncHeld);
   onPlaybackChange(() => {
-    syncHeld();
     if (started && isPlaying() && looping !== token) void play(current);
   });
 
@@ -236,14 +228,12 @@ const mount = (section: HTMLElement) => {
     ([entry]) => {
       const ratio = entry?.intersectionRatio ?? 0;
       visible = ratio >= 0.35;
-      syncHeld();
       if (ratio >= 0.6 && !started) begin(0);
     },
     { threshold: [0, 0.35, 0.6] },
   ).observe(wall);
 
   typed.textContent = PLACEHOLDER;
-  syncHeld();
 };
 
 for (const section of document.querySelectorAll<HTMLElement>("[data-files]")) mount(section);

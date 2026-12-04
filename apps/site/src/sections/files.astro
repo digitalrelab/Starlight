@@ -51,21 +51,19 @@ const SLOTS: Record<Output["id"], readonly string[]> = {
     ),
   ],
   poster: [
-    "left:7cqw;top:7cqw;width:86cqw;height:58cqh",
-    "left:7cqw;top:calc(7cqw + 58cqh + 3cqw);width:41.5cqw;height:18cqh",
-    "left:51.5cqw;top:calc(7cqw + 58cqh + 3cqw);width:41.5cqw;height:18cqh",
+    "left:7cqw;top:38cqw;width:86cqw;height:52cqw",
+    "left:7cqw;top:93cqw;width:41.5cqw;height:28cqw",
+    "left:51.5cqw;top:93cqw;width:41.5cqw;height:28cqw",
   ],
   trailer: [
-    "left:0;top:0;width:100cqw;height:72cqh",
-    ...[3, 35, 67].map(
-      (left) => `left:${left}cqw;top:calc(72cqh + 6cqw);width:30cqw;height:calc(28cqh - 9cqw)`,
-    ),
+    "left:3cqw;top:3cqw;width:94cqw;height:36cqw",
+    ...[3, 35, 67].map((left) => `left:${left}cqw;top:45.5cqw;width:30cqw;height:14cqw`),
   ],
 };
 ---
 
 <section data-files class="pt-section">
-  <Intro title="Your files are the studio.">No uploads. Everything new lands right beside them.</Intro>
+  <Intro title="Your files are the studio.">Say what you want, and Starlight makes it from your files.</Intro>
   <div class="my-[clamp(2.5rem,4vw,5rem)] grid justify-items-center gap-4 px-5">
     <div
       aria-hidden="true"
@@ -192,6 +190,7 @@ const SLOTS: Record<Output["id"], readonly string[]> = {
                           )}
                           {output.id === "trailer" && (
                             <>
+                              <span class="files-text files-scrim" />
                               <span class="files-text files-play" />
                               <p class="files-text files-trailer-title">Night Lines</p>
                               <span class="files-text files-progress" />
@@ -249,23 +248,6 @@ const SLOTS: Record<Output["id"], readonly string[]> = {
     background: var(--text-color-heading);
     color: var(--background-color-page);
   }
-  .files-chip[aria-pressed="true"]::after {
-    content: "";
-    position: absolute;
-    inset: auto 0 0;
-    height: 3px;
-    background: color-mix(in srgb, var(--background-color-page) 30%, transparent);
-    transform-origin: 0 0;
-    animation: files-progress var(--duration) linear forwards;
-  }
-  [data-held] .files-chip::after {
-    animation-play-state: paused;
-  }
-  @keyframes files-progress {
-    from {
-      scale: 0 1;
-    }
-  }
   .files-tile {
     transition:
       flex-grow 0.7s var(--files-ease),
@@ -290,12 +272,16 @@ const SLOTS: Record<Output["id"], readonly string[]> = {
     transition-duration: 0.1s;
   }
   .files-new {
-    flex-grow: 0;
+    flex: 0 0 0;
     opacity: 0;
     padding-inline: 0;
+    transition:
+      flex-basis 0.7s var(--files-ease),
+      opacity 0.45s var(--files-ease),
+      padding 0.7s var(--files-ease);
   }
   .files-new[data-on] {
-    flex-grow: var(--grow);
+    flex-basis: calc(var(--row-height) * var(--grow) + var(--spacing-edge));
     opacity: 1;
     padding-inline: calc(var(--spacing-edge) / 2);
   }
@@ -452,17 +438,17 @@ const SLOTS: Record<Output["id"], readonly string[]> = {
     background: #fff3e4;
   }
   .files-poster-title {
-    top: calc(7cqw + 58cqh - 36cqw);
-    left: 11cqw;
+    top: 7cqw;
+    left: 7cqw;
     color: #1d1846;
-    font-size: 17cqw;
+    font-size: 15cqw;
     font-weight: 750;
     line-height: 0.9;
     letter-spacing: -0.06em;
   }
   .files-poster-footer {
+    top: 124.5cqw;
     right: 7cqw;
-    bottom: 4cqw;
     left: 7cqw;
     display: flex;
     justify-content: space-between;
@@ -473,34 +459,42 @@ const SLOTS: Record<Output["id"], readonly string[]> = {
   .files-trailer {
     background: #0b0b14;
   }
+  .files-scrim {
+    top: 3cqw;
+    left: 3cqw;
+    width: 94cqw;
+    height: 36cqw;
+    border-radius: 1.4cqw;
+    background: linear-gradient(transparent 40%, rgb(0 0 0 / 0.7));
+  }
   .files-play {
-    top: 36cqh;
-    left: 50%;
-    width: 12cqw;
-    height: 12cqw;
-    margin: -6cqw 0 0 -6cqw;
+    top: 16.5cqw;
+    left: 45.5cqw;
+    width: 9cqw;
+    height: 9cqw;
     border-radius: 50%;
     background: rgb(255 255 255 / 0.94);
   }
   .files-play::after {
     content: "";
     position: absolute;
-    top: 30%;
-    left: 42%;
+    top: 2.7cqw;
+    left: 3.5cqw;
     border-style: solid;
-    border-width: 2.4cqw 0 2.4cqw 3.8cqw;
+    border-width: 1.8cqw 0 1.8cqw 2.8cqw;
     border-color: transparent transparent transparent #0b0b14;
   }
   .files-trailer-title {
-    top: calc(72cqh - 13cqw);
-    left: 5cqw;
+    top: 30cqw;
+    left: 6.5cqw;
     color: white;
-    font-size: 7cqw;
+    font-size: 5.5cqw;
     font-weight: 750;
-    letter-spacing: -0.05em;
+    line-height: 1;
+    letter-spacing: -0.04em;
   }
   .files-progress {
-    top: calc(72cqh + 2.2cqw);
+    top: 41.8cqw;
     right: 3cqw;
     left: 3cqw;
     height: 0.8cqw;
