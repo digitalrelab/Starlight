@@ -25,6 +25,7 @@ const CHIP_MIN_WIDTH = 200;
 const MIN_ASPECT = 0.5;
 const MAX_ASPECT = 3;
 const ICON_TILE_ASPECT = 1;
+const AHEAD_ROWS = 10;
 
 const leadingFolders = (entries: ReadonlyArray<Entry>) => {
   let count = 0;
@@ -60,7 +61,7 @@ const useGridLayout = (
     chrome: TILE_CHROME,
   });
   const paddingStart = shelf.rows.length > 0 ? GUTTER : GUTTER - TILE_INSET;
-  const layout = {
+  return {
     ...stack(shelf, GUTTER, tiles, GUTTER - TILE_INSET, SECTION_GAP - TILE_INSET),
     folderCount,
     draftSlot:
@@ -70,15 +71,6 @@ const useGridLayout = (
     paddingStart,
     paddingEnd: tiles.rows.length > 0 ? GUTTER - TILE_INSET : GUTTER,
   };
-  useRenditionsAhead(
-    layout.rows.flatMap((row) =>
-      entries.slice(row.start, row.end).flatMap((entry, offset) => {
-        const found = media.get(entry.fileId);
-        return found ? [tileRenditionUrl(found, layout.width[row.start + offset] ?? 0, row.height)] : [];
-      }),
-    ),
-  );
-  return layout;
 };
 
 interface GridProps extends LayoutProps {
@@ -108,7 +100,19 @@ const Grid = ({ contents, media, selection, naming, scope, onHover, onOpen }: Gr
     virtualizer.measure();
   }, [virtualizer, layout]);
 
-  useLoadMore(layout.rows[virtualizer.range?.endIndex ?? 0]?.end ?? 0, contents);
+  const range = virtualizer.range;
+  useLoadMore(layout.rows[range?.endIndex ?? 0]?.end ?? 0, contents);
+
+  useRenditionsAhead(
+    layout.rows
+      .slice(Math.max(0, (range?.startIndex ?? 0) - AHEAD_ROWS), (range?.endIndex ?? 0) + AHEAD_ROWS + 1)
+      .flatMap((row) =>
+        entries.slice(row.start, row.end).flatMap((entry, offset) => {
+          const found = media.get(entry.fileId);
+          return found ? [tileRenditionUrl(found, layout.width[row.start + offset] ?? 0, row.height)] : [];
+        }),
+      ),
+  );
 
   useRevealFocus(
     selection,
@@ -141,42 +145,32 @@ const Grid = ({ contents, media, selection, naming, scope, onHover, onOpen }: Gr
             {draft.field}
           </DraftChip>
         ) : null}
-        {virtualizer.getVirtualItems().map((item) => {
+        {virtualizer.getVirtualItems().flatMap((item) => {
           const row = layout.rows[item.index];
-          if (!row) return null;
-          const visible =
-            !!virtualizer.range &&
-            item.index >= virtualizer.range.startIndex &&
-            item.index <= virtualizer.range.endIndex;
-          return (
-            <div
-              key={item.index}
-              className="absolute inset-x-0 top-0"
-              style={{ height: row.height, transform: `translateY(${item.start}px)` }}
-            >
-              {entries.slice(row.start, row.end).map((entry, offset) => {
-                const index = row.start + offset;
-                const key = entryKey(entry.ref);
-                const cell = {
-                  index,
-                  entry,
-                  left: layout.left[index] ?? 0,
-                  width: layout.width[index] ?? 0,
-                  height: row.height,
-                  location: locationOf?.(entry),
-                  field: fieldFor(naming, key),
-                  selection,
-                  scope,
-                  onHover,
-                };
-                return index < layout.folderCount ? (
-                  <FolderChip key={key} {...cell} />
-                ) : (
-                  <Tile key={key} {...cell} media={media.get(entry.fileId)} visible={visible} />
-                );
-              })}
-            </div>
-          );
+          if (!row) return [];
+          const visible = !!range && item.index >= range.startIndex && item.index <= range.endIndex;
+          return entries.slice(row.start, row.end).map((entry, offset) => {
+            const index = row.start + offset;
+            const key = entryKey(entry.ref);
+            const cell = {
+              index,
+              entry,
+              top: item.start,
+              left: layout.left[index] ?? 0,
+              width: layout.width[index] ?? 0,
+              height: row.height,
+              location: locationOf?.(entry),
+              field: fieldFor(naming, key),
+              selection,
+              scope,
+              onHover,
+            };
+            return index < layout.folderCount ? (
+              <FolderChip key={key} {...cell} />
+            ) : (
+              <Tile key={key} {...cell} media={media.get(entry.fileId)} visible={visible} />
+            );
+          });
         })}
       </div>
     </ScrollArea>
