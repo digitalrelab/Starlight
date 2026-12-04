@@ -35,6 +35,7 @@ import {
   type FilterScope,
   type CliId,
   type DeviceCode,
+  type Crumb,
   type Listing,
   type ModelChoice,
   type PageRequest,
@@ -50,7 +51,7 @@ import {
 } from "@starlight/contracts";
 import type { ImportRequest, MergeChoice, ProjectDraft, StarlightClient } from "./client.ts";
 import { createEditSessions, type EditSessions } from "./edit-sessions.ts";
-import { type LinkBase, linkBaseKey, type NoteOrigin } from "./refs.ts";
+import { type LinkBase, linkBaseKey, type LinkedEntry, type NoteOrigin } from "./refs.ts";
 
 interface NewName {
   readonly projectId: string;
@@ -1122,18 +1123,25 @@ const createSubscriptions = (client: StarlightClient, queryClient: QueryClient, 
         if (change._tag === "Indexed") void queryClient.invalidateQueries({ queryKey: linksKey });
         return;
       }
-      void queryClient.invalidateQueries({ queryKey: linkedEntryKey });
       if (change._tag === "Resync") {
+        void queryClient.invalidateQueries({ queryKey: linkedEntryKey });
         void queryClient.invalidateQueries({ queryKey: directoryKey(projectId) });
         return;
       }
       const stale = new Set(change.directories.map(entryKey));
+      const isStaleCrumb = ({ ref }: Crumb) => stale.has(entryKey(ref));
       const isStale = (directory: string) =>
         stale.has(directory) ||
         (queryClient
           .getQueryData<Listing>(listingKey(projectId, directory, "entries"))
-          ?.trail.some((crumb) => stale.has(entryKey(crumb.ref))) ??
+          ?.trail.some(isStaleCrumb) ??
           false);
+      const isStaleLink = (linked: LinkedEntry | undefined) =>
+        !linked?.location || stale.has(entryKey(linked.entry.ref)) || linked.trail.some(isStaleCrumb);
+      void queryClient.invalidateQueries({
+        queryKey: linkedEntryKey,
+        predicate: ({ queryKey }) => isStaleLink(queryClient.getQueryData<LinkedEntry>(queryKey)),
+      });
       void queryClient.invalidateQueries({
         queryKey: directoryKey(projectId),
         predicate: ({ queryKey: [, , directory] }) => typeof directory === "string" && isStale(directory),

@@ -33,9 +33,10 @@ import { Links } from "./links.ts";
 import { NotesFolders } from "./notes-folders.ts";
 import { AuditLog, CurrentActor, type SourceChange, type SourceDriver, type SourceEntry } from "./ports.ts";
 import { type LocatedDirectory, Projects, trailTo } from "./projects.ts";
-import { SourceWatch } from "./source-watch.ts";
+import { coalesceChanges, SourceWatch } from "./source-watch.ts";
 
 const MAX_CHANGED_DIRECTORIES = 1024;
+const CHANGE_WINDOW: Duration.Input = "150 millis";
 const SETTLE: Duration.Input = "500 millis";
 
 const byKindThenName = (a: Entry, b: Entry) => {
@@ -317,7 +318,9 @@ export class Entries extends Context.Service<
                 [
                   index.changes.pipe(Stream.debounce(SETTLE), Stream.as(indexed)),
                   catalog.changes.pipe(Stream.debounce(SETTLE), Stream.as(cataloged)),
-                  sourceWatch.changes(folder).pipe(Stream.map(toChange(folder))),
+                  sourceWatch
+                    .changes(folder)
+                    .pipe(coalesceChanges(CHANGE_WINDOW), Stream.map(toChange(folder))),
                 ],
                 { concurrency: "unbounded" },
               ),

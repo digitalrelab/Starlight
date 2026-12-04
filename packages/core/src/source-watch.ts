@@ -17,6 +17,7 @@ import { resync, type SourceChange, type SourceDriver } from "./ports.ts";
 import { contains, Projects, statIfExists } from "./projects.ts";
 
 const PRESENCE_INTERVAL: Duration.Input = "5 seconds";
+const CHANGE_BATCH = 256;
 
 const hostOf = (driver: SourceDriver, ref: EntryRef, projects: ReadonlyArray<Project>) =>
   projects.reduce((host, { folder }) => (contains(driver, folder.ref, host) ? folder.ref : host), ref);
@@ -28,6 +29,21 @@ const within =
     const directories = change.directories.filter((id) => driver.contains(ref.id, id));
     return directories.length === 0 ? Result.failVoid : Result.succeed({ _tag: "Changed", directories });
   };
+
+const merged = (changes: ReadonlyArray<SourceChange>): SourceChange =>
+  changes.some((change) => change._tag === "Resync")
+    ? resync
+    : {
+        _tag: "Changed",
+        directories: [
+          ...new Set(changes.flatMap((change) => (change._tag === "Changed" ? change.directories : []))),
+        ],
+      };
+
+export const coalesceChanges =
+  (window: Duration.Input) =>
+  <E, R>(changes: Stream.Stream<SourceChange, E, R>): Stream.Stream<SourceChange, E, R> =>
+    changes.pipe(Stream.groupedWithin(CHANGE_BATCH, window), Stream.map(merged));
 
 export class SourceWatch extends Context.Service<
   SourceWatch,
