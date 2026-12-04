@@ -1,69 +1,119 @@
 ---
-import { HUES, SPECTRUM } from "#color.ts";
 import Intro from "#components/intro.astro";
 import { artwork } from "#content/artwork.ts";
 
-const COLORS = ["gold", "coral", "pink", "purple", "blue"] as const;
-
-const SWATCHES = [
-  { value: "all", label: "All colors", background: `conic-gradient(${[...SPECTRUM, HUES.gold].join()})` },
-  ...COLORS.map((name) => ({ value: name, label: name, background: HUES[name] })),
-];
+const TRANSPARENT = new Set(["sphere", "bloom"]);
 
 const ROWS = [
-  [
-    { name: "dunes", colors: "gold coral" },
-    { name: "tide", colors: "blue" },
-    { name: "cover", colors: "purple" },
-    { name: "night-bus", colors: "purple blue" },
-    { name: "reef", colors: "coral pink" },
-  ],
-  [
-    { name: "poster-04", colors: "gold coral" },
-    { name: "still-014", colors: "purple blue" },
-    { name: "ribbons", colors: "pink purple" },
-    { name: "drift", colors: "blue" },
-  ],
-  [
-    { name: "pattern", colors: "blue" },
-    { name: "shoreline", colors: "coral pink purple" },
-    { name: "sphere", colors: "gold", transparent: true },
-    { name: "brief", colors: "coral" },
-    { name: "bloom", colors: "gold pink purple blue", transparent: true },
-  ],
+  ["sphere", "tide", "dunes", "night-bus", "reef"],
+  ["pattern", "shoreline", "cover", "brief", "poster-04"],
+  ["ribbons", "drift", "still-014", "bloom"],
 ];
 
-const unmatched = COLORS.map(
-  (name) => `.wall:has([value="${name}"]:checked) [data-colors]:not([data-colors~="${name}"])`,
-).join();
+const OUTPUTS = [
+  {
+    id: "site",
+    label: "Website",
+    prompt: "Turn my ocean shots into a site",
+    file: "ocean.html",
+    after: "shoreline",
+    ratio: 1.6,
+    picks: ["shoreline", "tide", "reef", "drift"],
+  },
+  {
+    id: "poster",
+    label: "Poster",
+    prompt: "Make my sketches a poster",
+    file: "poster.png",
+    after: "dunes",
+    ratio: 0.75,
+    picks: ["dunes", "poster-04", "brief"],
+  },
+  {
+    id: "trailer",
+    label: "Trailer",
+    prompt: "Cut my clips into a trailer",
+    file: "trailer.mp4",
+    after: "still-014",
+    ratio: 1.6,
+    picks: ["night-bus", "still-014", "cover", "ribbons"],
+  },
+] as const;
+
+type Output = (typeof OUTPUTS)[number];
+
+const SLOTS: Record<Output["id"], readonly string[]> = {
+  site: [
+    "left:3cqw;top:var(--top);width:94cqw;height:calc(var(--avail)*.62)",
+    ...[3, 35, 67].map(
+      (left) =>
+        `left:${left}cqw;top:calc(var(--top) + var(--avail)*.62 + 2cqw);width:30cqw;height:calc(var(--avail)*.38 - 2cqw)`,
+    ),
+  ],
+  poster: [
+    "left:7cqw;top:38cqw;width:86cqw;height:52cqw",
+    "left:7cqw;top:93cqw;width:41.5cqw;height:28cqw",
+    "left:51.5cqw;top:93cqw;width:41.5cqw;height:28cqw",
+  ],
+  trailer: [
+    "left:3cqw;top:3cqw;width:94cqw;height:36cqw",
+    ...[3, 35, 67].map((left) => `left:${left}cqw;top:45.5cqw;width:30cqw;height:14cqw`),
+  ],
+};
 ---
 
-<section class="wall pt-section">
-  <Intro title="A home for your files in the century of AI.">
-    Everything you make, together in one beautiful place. Wander through it yourself, and call on AI whenever inspiration strikes.
-  </Intro>
-  <div
-    role="radiogroup"
-    aria-label="Find artwork by color"
-    class="my-[clamp(2.5rem,4vw,5rem)] flex justify-center gap-3 sm:gap-4"
-  >
-    {
-      SWATCHES.map(({ value, label, background }, index) => (
-        <input
-          type="radio"
-          name="color"
-          value={value}
-          checked={index === 0}
-          aria-label={label}
-          style={`background: ${background}`}
-          class="size-10 cursor-pointer appearance-none rounded-full ring-(color:--text-color-heading) ring-offset-4 ring-offset-(color:--background-color-page) outline-none transition-transform duration-300 checked:ring-2 hover:scale-115 focus-visible:scale-115 motion-reduce:transition-none sm:size-12"
-        />
-      ))
-    }
-  </div>
-  <div class="overflow-hidden">
+<section data-files class="pt-section">
+  <Intro title="Your files are the studio.">Say what you want, and Starlight makes it from your files.</Intro>
+  <div class="my-[clamp(2.5rem,4vw,5rem)] grid justify-items-center gap-4 px-5">
     <div
-      class="relative left-1/2 flex w-[max(104%,68rem)] -translate-x-1/2 flex-col gap-edge [--row-height:clamp(10rem,16vw,34rem)]"
+      aria-hidden="true"
+      class="files-bar flex h-[3.5em] w-full max-w-[34em] items-center gap-[0.75em] rounded-full pr-[0.5em] pl-[1.25em] text-[clamp(1rem,1.2vw,1.5rem)]"
+    >
+      <svg viewBox="0 0 24 24" class="size-[1.2em] shrink-0">
+        <defs>
+          <linearGradient id="files-spark" x1="4" y1="3" x2="21" y2="21">
+            <stop stop-color="#ffd36e"></stop>
+            <stop offset=".5" stop-color="#ff6fa8"></stop>
+            <stop offset="1" stop-color="#7b7bff"></stop>
+          </linearGradient>
+        </defs>
+        <path
+          d="M12 2.5c.6 4.6 2.9 6.9 7.5 7.5-4.6.6-6.9 2.9-7.5 7.5-.6-4.6-2.9-6.9-7.5-7.5 4.6-.6 6.9-2.9 7.5-7.5Z"
+          fill="url(#files-spark)"></path>
+        <path
+          d="M19 15.5c.25 1.9 1.1 2.75 3 3-1.9.25-2.75 1.1-3 3-.25-1.9-1.1-2.75-3-3 1.9-.25 2.75-1.1 3-3Z"
+          fill="url(#files-spark)"></path>
+      </svg>
+      <p class="min-w-0 flex-1 truncate text-heading">
+        <span data-typed class="text-subtle">Ask anything about your files</span><span class="files-caret"></span>
+      </p>
+      <span
+        class="files-send grid size-[2.5em] shrink-0 place-items-center rounded-full bg-(--text-color-heading) text-(--background-color-page)"
+      >
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" class="size-[1.1em]">
+          <path d="M12 19V5M6 11l6-6 6 6"></path>
+        </svg>
+      </span>
+    </div>
+    <div role="group" aria-label="What to make" class="flex flex-wrap justify-center gap-2">
+      {
+        OUTPUTS.map(({ id, label, prompt, picks }) => (
+          <button
+            type="button"
+            data-story={id}
+            data-prompt={prompt}
+            data-picks={picks.join(" ")}
+            class="files-chip cursor-pointer rounded-full bg-neutral px-[1.1em] py-[0.6em] text-[clamp(0.95rem,1vw,1.4rem)] font-medium text-subtle ring-selected outline-none transition-colors hover:text-heading focus-visible:ring-2"
+          >
+            {label}
+          </button>
+        ))
+      }
+    </div>
+  </div>
+  <div data-wall class="relative overflow-x-clip">
+    <div
+      class="relative left-1/2 flex w-full -translate-x-1/2 flex-col gap-edge [--row-height:5.75rem] sm:w-[max(104%,68rem)] sm:[--row-height:clamp(8rem,12vw,26rem)]"
     >
       {
         ROWS.map((files, row) => (
@@ -71,30 +121,443 @@ const unmatched = COLORS.map(
             class="drift flex h-(--row-height) justify-center"
             style={`animation-delay: ${row * -8}s; animation-duration: ${16 + row * 3}s`}
           >
-            {files.map(({ name, colors, transparent = false }) => {
+            {files.map((name) => {
               const image = artwork(name);
+              const output = OUTPUTS.find((candidate) => candidate.after === name);
               return (
-                <li
-                  data-colors={colors}
-                  class="h-full min-w-0 basis-0 overflow-hidden px-[calc(var(--spacing-edge)/2)] transition-[flex-grow,opacity] duration-700 ease-[cubic-bezier(0.3,0,0,1)] motion-reduce:transition-none"
-                  style={`flex-grow: ${image.width / image.height}`}
-                >
-                  <img
-                    {...image}
-                    alt=""
-                    loading="lazy"
-                    class:list={[
-                      "size-full rounded-lg sm:rounded-xl",
-                      transparent ? "bg-surface-sunken object-contain p-[8%]" : "object-cover",
-                    ]}
-                  />
-                </li>
+                <>
+                  <li
+                    data-file={name}
+                    class="files-tile h-full min-w-0 basis-0 px-[calc(var(--spacing-edge)/2)]"
+                    style={`flex-grow: ${image.width / image.height}`}
+                  >
+                    <img
+                      {...image}
+                      alt=""
+                      loading="lazy"
+                      class:list={[
+                        "size-full rounded-lg sm:rounded-xl",
+                        TRANSPARENT.has(name) ? "bg-surface-sunken object-contain p-[8%]" : "object-cover",
+                      ]}
+                    />
+                  </li>
+                  {output && (
+                    <li
+                      data-output={output.id}
+                      class="files-tile files-new relative h-full"
+                      style={`--grow: ${output.ratio}`}
+                    >
+                      <div class="files-art relative size-full overflow-hidden rounded-lg sm:rounded-xl">
+                        <div class:list={["files-out", `files-${output.id}`]}>
+                          {output.picks.map((pick, index) => (
+                            <img
+                              {...artwork(pick)}
+                              alt=""
+                              loading="lazy"
+                              class="files-slot"
+                              style={SLOTS[output.id][index]}
+                            />
+                          ))}
+                          {output.id === "site" && (
+                            <>
+                              <div class="files-chrome">
+                                <i />
+                                <i />
+                                <i />
+                                <span>{output.file}</span>
+                              </div>
+                              <p class="files-text files-site-nav">
+                                Tides<span>Map</span>
+                                <span>Notes</span>
+                              </p>
+                              <p class="files-text files-site-title">
+                                <b>Low tide.</b>
+                                <small>Notes from the coast</small>
+                              </p>
+                            </>
+                          )}
+                          {output.id === "poster" && (
+                            <>
+                              <p class="files-text files-poster-title">
+                                Golden
+                                <br />
+                                hour
+                              </p>
+                              <p class="files-text files-poster-footer">
+                                Summer series<span>2026</span>
+                              </p>
+                            </>
+                          )}
+                          {output.id === "trailer" && (
+                            <>
+                              <span class="files-text files-scrim" />
+                              <span class="files-text files-play" />
+                              <p class="files-text files-trailer-title">Night Lines</p>
+                              <span class="files-text files-progress" />
+                            </>
+                          )}
+                        </div>
+                      </div>
+                      <span class="files-name">{output.file}</span>
+                    </li>
+                  )}
+                </>
               );
             })}
           </ul>
         ))
       }
     </div>
+    <div data-stage class="pointer-events-none absolute inset-0 z-5"></div>
   </div>
 </section>
-<style is:inline set:html={`${unmatched} { flex-grow: 0.2 !important; opacity: 0.22; }`}></style>
+
+<style is:global>
+  [data-files] {
+    --files-ease: cubic-bezier(0.3, 0, 0, 1);
+  }
+  [data-files][data-busy] {
+    --play-state: paused;
+  }
+  .files-caret {
+    display: inline-block;
+    width: 2px;
+    height: 1.1em;
+    margin-left: 2px;
+    vertical-align: -0.18em;
+    background: currentColor;
+    animation: files-blink 1s steps(1) infinite var(--play-state, running);
+  }
+  @keyframes files-blink {
+    50% {
+      opacity: 0;
+    }
+  }
+  .files-send {
+    opacity: 0.3;
+    transition:
+      opacity 0.25s,
+      scale 0.25s;
+  }
+  [data-ready] .files-send {
+    opacity: 1;
+    scale: 1.08;
+  }
+  .files-bar {
+    position: relative;
+    isolation: isolate;
+  }
+  .files-bar::before,
+  .files-bar::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    border-radius: inherit;
+    pointer-events: none;
+  }
+  .files-bar::before {
+    z-index: -2;
+    background: var(--background-image-glow);
+    filter: blur(1.75rem);
+    opacity: 0.18;
+    transition: opacity 0.6s var(--files-ease);
+  }
+  .files-bar::after {
+    z-index: -1;
+    border: 1px solid transparent;
+    background:
+      linear-gradient(var(--background-color-surface-raised) 0 0) padding-box,
+      var(--background-image-glow) border-box;
+  }
+  .files-bar[data-ready]::before {
+    opacity: 0.45;
+  }
+  .files-chip[aria-pressed="true"] {
+    background: var(--text-color-heading);
+    color: var(--background-color-page);
+  }
+  .files-tile {
+    transition:
+      opacity 0.45s var(--files-ease),
+      filter 0.45s var(--files-ease);
+  }
+  [data-busy] .files-tile:not([data-pick], .files-new) {
+    opacity: 0.12;
+    filter: saturate(0.3);
+  }
+  [data-spotlight] .files-tile:not(.files-new) {
+    opacity: 0.32;
+    filter: saturate(0.5);
+  }
+  .files-tile[data-pick] img {
+    outline: 2px solid var(--text-color-heading);
+    outline-offset: -2px;
+  }
+  .files-tile[data-gone] {
+    opacity: 0 !important;
+    transition-duration: 0.1s;
+  }
+  .files-new {
+    flex: 0 0 0;
+    opacity: 0;
+    padding-inline: 0;
+    transition:
+      flex-basis 0.7s var(--files-ease),
+      opacity 0.45s var(--files-ease),
+      padding 0.7s var(--files-ease);
+  }
+  .files-new[data-on] {
+    flex-basis: calc(var(--row-height) * var(--grow) + var(--spacing-edge));
+    opacity: 1;
+    padding-inline: calc(var(--spacing-edge) / 2);
+  }
+  @property --files-angle {
+    syntax: "<angle>";
+    inherits: false;
+    initial-value: 0deg;
+  }
+  .files-new[data-landed] {
+    z-index: 1;
+  }
+  .files-new::before,
+  .files-new::after {
+    content: "";
+    position: absolute;
+    inset: 0 calc(var(--spacing-edge) / 2);
+    border-radius: 0.5rem;
+    background: conic-gradient(from var(--files-angle), #8c79ef, #f35698, #f59659, #f35698, #8c79ef);
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 0.6s var(--files-ease);
+    animation: files-spin 5s linear infinite var(--play-state, running);
+  }
+  .files-new::before {
+    z-index: -1;
+    filter: blur(1.25rem);
+  }
+  .files-new::after {
+    z-index: 2;
+    padding: 2px;
+    mask:
+      linear-gradient(#000 0 0) content-box exclude,
+      linear-gradient(#000 0 0);
+  }
+  .files-new[data-landed]::before {
+    opacity: 0.75;
+  }
+  .files-new[data-landed]::after {
+    opacity: 1;
+  }
+  @media (width >= 40rem) {
+    .files-new::before,
+    .files-new::after {
+      border-radius: 0.75rem;
+    }
+  }
+  @keyframes files-spin {
+    to {
+      --files-angle: 360deg;
+    }
+  }
+  .files-name {
+    position: absolute;
+    left: 50%;
+    bottom: -0.85em;
+    z-index: 3;
+    max-width: calc(100% - 2rem);
+    overflow: hidden;
+    padding: 0.35em 0.55em;
+    border-radius: 0.4rem;
+    background: rgb(0 0 0 / 0.72);
+    color: white;
+    font: 500 clamp(0.7rem, 0.75vw, 1rem) / 1 var(--font-mono, ui-monospace, monospace);
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    opacity: 0;
+    translate: -50% 4px;
+    transition:
+      opacity 0.35s var(--files-ease),
+      translate 0.35s var(--files-ease);
+  }
+  .files-new[data-landed] .files-name {
+    opacity: 1;
+    translate: -50% 0;
+  }
+  [data-measure],
+  [data-measure] * {
+    transition: none !important;
+  }
+  .files-clone {
+    position: absolute;
+    padding: 0 !important;
+    box-shadow: 0 24px 50px -10px rgb(0 0 0 / 0.6);
+  }
+  .files-out {
+    position: absolute;
+    inset: 0;
+    container-type: size;
+    overflow: hidden;
+  }
+  [data-stage] .files-out {
+    inset: auto;
+    border-radius: 1.25rem;
+    box-shadow: 0 40px 90px -20px rgb(0 0 0 / 0.7);
+    opacity: 0;
+    clip-path: inset(6% 4% round 0.75rem);
+    transition:
+      clip-path 0.45s var(--files-ease),
+      opacity 0.25s;
+  }
+  [data-stage] .files-out[data-open] {
+    opacity: 1;
+    clip-path: inset(0);
+  }
+  [data-stage] .files-out:not([data-placed]) .files-slot {
+    visibility: hidden;
+  }
+  [data-stage] .files-out .files-text {
+    opacity: 0;
+    translate: 0 2cqw;
+    transition:
+      opacity 0.5s var(--files-ease),
+      translate 0.5s var(--files-ease);
+  }
+  [data-stage] .files-out[data-placed] .files-text {
+    opacity: 1;
+    translate: 0 0;
+  }
+  .files-slot {
+    position: absolute;
+    border-radius: 1.4cqw;
+    object-fit: cover;
+  }
+  .files-text {
+    position: absolute;
+  }
+  .files-site {
+    --top: 9cqw;
+    --avail: calc(100cqh - 12cqw);
+    background: #fbf6ef;
+  }
+  .files-chrome {
+    position: absolute;
+    inset: 0 0 auto;
+    display: flex;
+    align-items: center;
+    gap: 0.9cqw;
+    height: 6cqw;
+    padding: 0 2.2cqw;
+    background: #efe7dc;
+  }
+  .files-chrome i {
+    width: 1.2cqw;
+    height: 1.2cqw;
+    border-radius: 50%;
+    background: #d6c9b9;
+  }
+  .files-chrome span {
+    margin: 0 auto;
+    padding: 0.7cqw 2cqw;
+    border-radius: 99px;
+    background: #fffaf4;
+    color: #8a7d70;
+    font: 500 1.7cqw / 1 var(--font-mono, ui-monospace, monospace);
+  }
+  .files-site-nav {
+    top: 12cqw;
+    right: 6cqw;
+    display: flex;
+    gap: 2.4cqw;
+    color: white;
+    font-size: 1.8cqw;
+    font-weight: 600;
+  }
+  .files-site-title {
+    top: calc(var(--top) + var(--avail) * 0.62 - 13cqw);
+    left: 6.5cqw;
+    color: white;
+    text-shadow: 0 0.4cqw 2cqw rgb(0 0 0 / 0.4);
+  }
+  .files-site-title b {
+    display: block;
+    font-size: 7cqw;
+    line-height: 1;
+    letter-spacing: -0.05em;
+  }
+  .files-site-title small {
+    display: block;
+    margin-top: 1cqw;
+    font-size: 2.2cqw;
+  }
+  .files-poster {
+    background: #fff3e4;
+  }
+  .files-poster-title {
+    top: 7cqw;
+    left: 7cqw;
+    color: #1d1846;
+    font-size: 15cqw;
+    font-weight: 750;
+    line-height: 0.9;
+    letter-spacing: -0.06em;
+  }
+  .files-poster-footer {
+    top: 124.5cqw;
+    right: 7cqw;
+    left: 7cqw;
+    display: flex;
+    justify-content: space-between;
+    color: #f37063;
+    font-size: 3.6cqw;
+    font-weight: 650;
+  }
+  .files-trailer {
+    background: #0b0b14;
+  }
+  .files-scrim {
+    top: 3cqw;
+    left: 3cqw;
+    width: 94cqw;
+    height: 36cqw;
+    border-radius: 1.4cqw;
+    background: linear-gradient(transparent 40%, rgb(0 0 0 / 0.7));
+  }
+  .files-play {
+    top: 16.5cqw;
+    left: 45.5cqw;
+    width: 9cqw;
+    height: 9cqw;
+    border-radius: 50%;
+    background: rgb(255 255 255 / 0.94);
+  }
+  .files-play::after {
+    content: "";
+    position: absolute;
+    top: 2.7cqw;
+    left: 3.5cqw;
+    border-style: solid;
+    border-width: 1.8cqw 0 1.8cqw 2.8cqw;
+    border-color: transparent transparent transparent #0b0b14;
+  }
+  .files-trailer-title {
+    top: 30cqw;
+    left: 6.5cqw;
+    color: white;
+    font-size: 5.5cqw;
+    font-weight: 750;
+    line-height: 1;
+    letter-spacing: -0.04em;
+  }
+  .files-progress {
+    top: 41.8cqw;
+    right: 3cqw;
+    left: 3cqw;
+    height: 0.8cqw;
+    border-radius: 9px;
+    background: linear-gradient(90deg, #ff6fa8 0 38%, rgb(255 255 255 / 0.16) 38%);
+  }
+</style>
+
+<script>
+  import "#motion/files.ts";
+</script>
