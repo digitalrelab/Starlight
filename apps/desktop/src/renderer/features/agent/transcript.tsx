@@ -4,6 +4,7 @@ import {
   type ChatQueue,
   type Draft,
   type FileId,
+  type StoredImage,
   imagesIn,
   isSteerable,
   projectBase,
@@ -52,6 +53,7 @@ import { TranscriptToggle } from "./use-transcript-panel.ts";
 const ESTIMATED_MESSAGE_HEIGHT = 144;
 const START_SPACE = 32;
 const END_SPACE = 64;
+const NO_IMAGES: ReadonlyArray<StoredImage> = [];
 const AT_END_WITHIN_PX = 48;
 
 export interface TranscriptHandle {
@@ -120,7 +122,7 @@ const Row = memo(
     const openImage = (image: FileId) => onOpen({ _tag: "Image", image });
     const sent = {
       chatId,
-      images: isFromUser ? imagesIn(message.parts) : [],
+      images: isFromUser ? imagesIn(message.parts) : NO_IMAGES,
       onOpen: openImage,
     };
     const renderSentImage = sentImageLinks(sent);
