@@ -36,6 +36,8 @@ import { type LocatedDirectory, Projects, trailTo } from "./projects.ts";
 import { SourceWatch } from "./source-watch.ts";
 
 const MAX_CHANGED_DIRECTORIES = 1024;
+const CHANGE_BATCH = 256;
+const CHANGE_WINDOW: Duration.Input = "150 millis";
 const SETTLE: Duration.Input = "500 millis";
 
 const byKindThenName = (a: Entry, b: Entry) => {
@@ -50,13 +52,15 @@ const cataloged: EntryChange = { _tag: "Cataloged" };
 
 const toChange =
   ({ source }: EntryRef) =>
-  (change: SourceChange): EntryChange =>
-    change._tag === "Resync" || change.directories.length > MAX_CHANGED_DIRECTORIES
+  (changes: ReadonlyArray<SourceChange>): EntryChange => {
+    if (changes.some((change) => change._tag === "Resync")) return resync;
+    const directories = new Set(
+      changes.flatMap((change) => (change._tag === "Changed" ? change.directories : [])),
+    );
+    return directories.size > MAX_CHANGED_DIRECTORIES
       ? resync
-      : {
-          _tag: "Changed",
-          directories: change.directories.map((id) => ({ source, id })),
-        };
+      : { _tag: "Changed", directories: Array.from(directories, (id) => ({ source, id })) };
+  };
 
 export class Entries extends Context.Service<
   Entries,
@@ -317,7 +321,9 @@ export class Entries extends Context.Service<
                 [
                   index.changes.pipe(Stream.debounce(SETTLE), Stream.as(indexed)),
                   catalog.changes.pipe(Stream.debounce(SETTLE), Stream.as(cataloged)),
-                  sourceWatch.changes(folder).pipe(Stream.map(toChange(folder))),
+                  sourceWatch
+                    .changes(folder)
+                    .pipe(Stream.groupedWithin(CHANGE_BATCH, CHANGE_WINDOW), Stream.map(toChange(folder))),
                 ],
                 { concurrency: "unbounded" },
               ),
