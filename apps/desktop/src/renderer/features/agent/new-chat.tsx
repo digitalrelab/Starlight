@@ -37,7 +37,7 @@ export const NewChat = ({ project, draftId }: Props) => {
         <ModelComposer
           projectId={projectId}
           draft={draft}
-          placeholder="Ask Starlight…"
+          placeholder="Ask Starlight, or type @ to mention a file…"
           noticeSide="bottom"
           actions={<CopyPicker choice={choice} />}
           onSubmit={async (prompt, model) => {
