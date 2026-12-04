@@ -11,6 +11,11 @@ import { releaseDetached } from "./visualizer.tsx";
 
 const IDLE_DELAY_MS = 2000;
 
+const releaseMedia = (media: HTMLMediaElement) => {
+  releaseDetached(media);
+  unloadDetached(media);
+};
+
 const useActivity = () => {
   const [active, setActive] = useState(false);
   const held = useRef(false);
@@ -72,16 +77,7 @@ const Player = ({
   const { media, state, isVideo } = engine;
   const isPlaying = !state.paused && !state.buffering;
 
-  useEffect(
-    () =>
-      media
-        ? () => {
-            releaseDetached(media);
-            unloadDetached(media);
-          }
-        : undefined,
-    [media],
-  );
+  useEffect(() => (media ? () => releaseMedia(media) : undefined), [media]);
 
   useEffect(() => {
     if (isPlaying) wake();

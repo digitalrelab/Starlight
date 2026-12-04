@@ -20,6 +20,10 @@ const taps = new WeakMap<HTMLMediaElement, Tap>();
 let tapped = 0;
 let resuming = 0;
 
+const suspendIfUnused = () => {
+  if (tapped === 0 && resuming === 0) void context?.suspend();
+};
+
 const analyserOf = async (media: HTMLMediaElement) => {
   const existing = taps.get(media);
   if (existing) return existing.analyser;
@@ -30,7 +34,10 @@ const analyserOf = async (media: HTMLMediaElement) => {
   } finally {
     resuming--;
   }
-  if (context.state !== "running" || !media.isConnected) return undefined;
+  if (context.state !== "running" || !media.isConnected) {
+    suspendIfUnused();
+    return undefined;
+  }
   const raced = taps.get(media);
   if (raced) return raced.analyser;
   const tap = { source: context.createMediaElementSource(media), analyser: context.createAnalyser() };
@@ -49,7 +56,7 @@ export const releaseDetached = (media: HTMLMediaElement) => {
   tap.analyser.disconnect();
   taps.delete(media);
   tapped--;
-  if (tapped === 0 && resuming === 0) void context?.suspend();
+  suspendIfUnused();
 };
 
 const bandsOf = (analyser: AnalyserNode, bars: number) => {
