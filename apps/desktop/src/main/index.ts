@@ -18,7 +18,7 @@ import { pageScheme, servePages } from "./pages.ts";
 import { openRenditions, renditionScheme, serveRenditions } from "./renditions.ts";
 import { createStillReader } from "./stills.ts";
 import { startUpdater } from "./updater.ts";
-import { appWindows, createWindow } from "./window.ts";
+import { appWindows, createWindow, firstWindowShown } from "./window.ts";
 
 if (!app.isPackaged) {
   app.setName(`${app.getName()} Dev`);
@@ -77,6 +77,10 @@ const main = async () => {
   });
 
   createWindow();
+  void firstWindowShown.then(() => {
+    updater.startChecking();
+    void renditions.prune();
+  });
 
   app.on("activate", ensureWindow);
   app.on("second-instance", showApp);

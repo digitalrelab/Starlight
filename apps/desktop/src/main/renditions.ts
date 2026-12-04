@@ -36,7 +36,6 @@ const render = async (readStill: ReadStill, absolute: string, pixels: number) =>
 
 export const openRenditions = (readStill: ReadStill) => {
   const cache = createRenditionCache(appData().renditions, CACHE_LIMIT_BYTES);
-  void cache.prune();
   return {
     read: (file: LocalFile, pixels: number) => {
       const size = fitRenditionSize(pixels);
@@ -44,6 +43,7 @@ export const openRenditions = (readStill: ReadStill) => {
         render(readStill, (await locateFile(file)).path, size),
       );
     },
+    prune: cache.prune,
     clear: cache.clear,
   };
 };
