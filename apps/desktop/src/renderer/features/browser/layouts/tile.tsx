@@ -25,6 +25,7 @@ export const tileRenditionUrl = (media: Media, width: number, height: number) =>
   );
 
 interface CellProps extends ItemProps {
+  readonly top: number;
   readonly left: number;
   readonly width: number;
   readonly height: number;
@@ -52,7 +53,7 @@ export const DraftChip = ({
   </div>
 );
 
-export const FolderChip = memo(({ left, width, height, ...item }: CellProps) => {
+export const FolderChip = memo(({ top, left, width, height, ...item }: CellProps) => {
   const { entry, location, field } = item;
   const { selected, props } = useItem(item, CHIP_GAP);
   return (
@@ -63,13 +64,13 @@ export const FolderChip = memo(({ left, width, height, ...item }: CellProps) => 
         CHIP,
         draggedStyle,
         dropTargetStyle,
-        "top-0 cursor-interactive",
+        "cursor-interactive",
         selected
           ? "bg-selected text-selected hover:bg-selected-hovered"
           : "bg-surface-sunken hover:bg-neutral-subtle-hovered",
         entry.hidden && "opacity-50",
       )}
-      style={{ left, width, height }}
+      style={{ top, left, width, height }}
     >
       <KindIcon kind="folder" />
       {field ?? <PlacedName entry={entry} location={location} />}
@@ -82,7 +83,7 @@ interface TileProps extends CellProps {
   readonly visible: boolean;
 }
 
-export const Tile = memo(({ media, left, width, height, visible, ...item }: TileProps) => {
+export const Tile = memo(({ media, top, left, width, height, visible, ...item }: TileProps) => {
   const { entry, location, field } = item;
   const kind = itemKindOf(entry);
   const { selected, props } = useItem(item);
@@ -92,10 +93,10 @@ export const Tile = memo(({ media, left, width, height, visible, ...item }: Tile
       title={entry.name}
       className={cn(
         draggedStyle,
-        "group absolute top-0 flex cursor-interactive flex-col",
+        "group absolute flex cursor-interactive flex-col",
         entry.hidden && "opacity-50",
       )}
-      style={{ left, width, height, padding: TILE_INSET }}
+      style={{ top, left, width, height, padding: TILE_INSET }}
     >
       <div
         className={cn(
