@@ -106,9 +106,6 @@ export const makeUsageReaders = <S, A>(
   usageIfRunning: Effect.flatMap(Effect.promise(running), (source) =>
     source === undefined
       ? Effect.succeedNone
-      : Effect.map(
-          readUsage(name, () => request(source), toUsage),
-          Option.some,
-        ),
+      : Effect.asSome(readUsage(name, () => request(source), toUsage)),
   ),
 });
