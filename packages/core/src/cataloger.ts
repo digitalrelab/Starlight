@@ -1,4 +1,4 @@
-import type { SourceId } from "@starlight/contracts";
+import { isPageFile, type SourceId } from "@starlight/contracts";
 import { Array as Arr, type Duration, Effect, Layer, Option, Stream } from "effect";
 import { Catalog } from "./catalog.ts";
 import { EntryIndex } from "./entry-index.ts";
@@ -36,10 +36,10 @@ export const CatalogerLive = Layer.effectDiscard(
       if (candidates.length > 0) {
         if (Option.isNone(yield* Effect.option(driver.stat(directory.id)))) return;
         const thumbnails = yield* catalog.directory("thumbnail", driver, directory, candidates);
-        const media = candidates.filter((entry) => thumbnails.has(entry.id));
+        const sampled = candidates.filter((entry) => thumbnails.has(entry.id) && !isPageFile(entry.name));
         yield* catalog.directory("dimensions", driver, directory, candidates);
         yield* catalog.directory("duration", driver, directory, candidates);
-        yield* Stream.runDrain(catalog.process(driver, media, SAMPLE_CONCURRENCY));
+        yield* Stream.runDrain(catalog.process(driver, sampled, SAMPLE_CONCURRENCY));
       }
       yield* store.markCataloged(source, entries, version);
     });
