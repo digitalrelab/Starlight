@@ -2,20 +2,22 @@ import { colorNamed, type EntryMatch } from "@starlight/client";
 import { useStore } from "@starlight/store";
 import type { CommandGroup, CommandItem } from "@starlight/ui";
 import { keepPreviousData, useQuery } from "@tanstack/react-query";
-import { useNavigate } from "@tanstack/react-router";
 import { entryLink } from "#renderer/features/navigation/entry-links.ts";
 import { disambiguate } from "#renderer/features/files/disambiguate.ts";
 import { EntryIcon } from "#renderer/features/files/entry-icon.tsx";
 import { itemKindOf } from "#renderer/features/files/kind-icon.tsx";
 import { hiddenFiles } from "#renderer/features/files/hidden-files.ts";
+import { usePrefetchEntry } from "#renderer/features/viewer/use-prefetch-entry.ts";
 import { useStarlight } from "#renderer/lib/context.ts";
+import { useLinkActions } from "./use-link-actions.ts";
 
 const MIN_QUERY = 2;
 const COLOR_LIMIT = 24;
 
 export const useEntryGroups = (text: string, projectId: string | null): ReadonlyArray<CommandGroup> => {
   const { queries } = useStarlight();
-  const navigate = useNavigate();
+  const linkActions = useLinkActions();
+  const prefetchEntry = usePrefetchEntry();
   const includeHidden = useStore(hiddenFiles) === "show";
   const searching = text.length >= MIN_QUERY;
   const color = colorNamed(text);
@@ -38,16 +40,22 @@ export const useEntryGroups = (text: string, projectId: string | null): Readonly
   );
   if (!searching) return [];
   const detailOf = disambiguate([...data, ...colored]);
-  const itemOf = (match: EntryMatch): CommandItem => ({
-    key: JSON.stringify(match.entry.ref),
-    label: match.entry.name,
-    detail: detailOf(match),
-    leading: <EntryIcon kind={itemKindOf(match.entry)} token={match.token} />,
-    run: () => {
-      const link = entryLink(match);
-      if (link) void navigate(link);
-    },
-  });
+  const itemOf = (match: EntryMatch): CommandItem => {
+    const { entry, location } = match;
+    const link = entryLink(match);
+    const actions = link && linkActions(link);
+    return {
+      key: JSON.stringify(entry.ref),
+      label: entry.name,
+      detail: detailOf(match),
+      leading: <EntryIcon kind={itemKindOf(entry)} token={match.token} />,
+      prepare: () =>
+        entry.kind === "file"
+          ? prefetchEntry(location.project, location.directory, entry)
+          : actions?.prepare(),
+      run: () => actions?.run(),
+    };
+  };
   const folders = data.filter(({ entry }) => entry.kind === "directory");
   const files = data.filter(({ entry }) => entry.kind !== "directory");
   return [
