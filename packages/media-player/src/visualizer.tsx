@@ -17,13 +17,27 @@ interface Tap {
 
 let context: AudioContext | undefined;
 const taps = new WeakMap<HTMLMediaElement, Tap>();
+let tapped = 0;
+let resuming = 0;
+
+const suspendIfUnused = () => {
+  if (tapped === 0 && resuming === 0) void context?.suspend();
+};
 
 const analyserOf = async (media: HTMLMediaElement) => {
   const existing = taps.get(media);
   if (existing) return existing.analyser;
   context ??= new AudioContext();
-  await context.resume();
-  if (context.state !== "running" || !media.isConnected) return undefined;
+  resuming++;
+  try {
+    await context.resume();
+  } finally {
+    resuming--;
+  }
+  if (context.state !== "running" || !media.isConnected) {
+    suspendIfUnused();
+    return undefined;
+  }
   const raced = taps.get(media);
   if (raced) return raced.analyser;
   const tap = { source: context.createMediaElementSource(media), analyser: context.createAnalyser() };
@@ -31,6 +45,7 @@ const analyserOf = async (media: HTMLMediaElement) => {
   tap.source.connect(tap.analyser);
   tap.analyser.connect(context.destination);
   taps.set(media, tap);
+  tapped++;
   return tap.analyser;
 };
 
@@ -40,6 +55,8 @@ export const releaseDetached = (media: HTMLMediaElement) => {
   tap.source.disconnect();
   tap.analyser.disconnect();
   taps.delete(media);
+  tapped--;
+  suspendIfUnused();
 };
 
 const bandsOf = (analyser: AnalyserNode, bars: number) => {

@@ -6,9 +6,15 @@ import { Center } from "./center.tsx";
 import { SharedPositions } from "./positions.tsx";
 import type { PlayerSettingsStore } from "./settings.ts";
 import { AudioSurface, VideoSurface } from "./surface.tsx";
+import { unloadDetached } from "./media.ts";
 import { releaseDetached } from "./visualizer.tsx";
 
 const IDLE_DELAY_MS = 2000;
+
+const releaseMedia = (media: HTMLMediaElement) => {
+  releaseDetached(media);
+  unloadDetached(media);
+};
 
 const useActivity = () => {
   const [active, setActive] = useState(false);
@@ -71,7 +77,7 @@ const Player = ({
   const { media, state, isVideo } = engine;
   const isPlaying = !state.paused && !state.buffering;
 
-  useEffect(() => (media ? () => releaseDetached(media) : undefined), [media]);
+  useEffect(() => (media ? () => releaseMedia(media) : undefined), [media]);
 
   useEffect(() => {
     if (isPlaying) wake();
