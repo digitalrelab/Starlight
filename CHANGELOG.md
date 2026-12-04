@@ -1,5 +1,35 @@
 # Changelog
 
+## [0.34.0](https://github.com/digitalrelab/Starlight/compare/v0.33.0...v0.34.0) (2026-12-04)
+
+
+### Features
+
+* **agent:** hint at @ mentions in the new chat placeholder ([#627](https://github.com/digitalrelab/Starlight/issues/627)) ([1dce86e](https://github.com/digitalrelab/Starlight/commit/1dce86e9f7947b4ca60777ffdd13f4108092738d))
+* **command-palette:** show more projects from cmd+k ([#614](https://github.com/digitalrelab/Starlight/issues/614)) ([77f2460](https://github.com/digitalrelab/Starlight/commit/77f24602f12eccf8ddefec080104c5659b74d7aa))
+
+
+### Bug Fixes
+
+* **agent:** keep the tray's width when a secret request comes or goes ([#613](https://github.com/digitalrelab/Starlight/issues/613)) ([a404d9c](https://github.com/digitalrelab/Starlight/commit/a404d9ce4c50c5824161ac17f09148b13864d3f1))
+* **export:** copy PDFs under each platform's native clipboard formats ([#615](https://github.com/digitalrelab/Starlight/issues/615)) ([76a4013](https://github.com/digitalrelab/Starlight/commit/76a401390feff146e202429cdb510f3098cf3e32))
+
+
+### Performance Improvements
+
+* **agent:** keep a streaming reply's finished blocks from re-rendering on each chunk ([#620](https://github.com/digitalrelab/Starlight/issues/620)) ([69d1605](https://github.com/digitalrelab/Starlight/commit/69d16052b4d8c8b8e53bd903681d52486a91f07e))
+* **browser:** prefetch files on hover and keyboard focus in listings ([#618](https://github.com/digitalrelab/Starlight/issues/618)) ([59c73a0](https://github.com/digitalrelab/Starlight/commit/59c73a01ba2ce2c7f959379c5b3c6800dc7176be))
+* **cataloger:** leave web pages to on-demand sampling ([#623](https://github.com/digitalrelab/Starlight/issues/623)) ([6ac27f7](https://github.com/digitalrelab/Starlight/commit/6ac27f7446da02f076e03f7001fe26fe0a74777a))
+* **codex:** retire the app server after ten idle minutes ([#622](https://github.com/digitalrelab/Starlight/issues/622)) ([d7cf57d](https://github.com/digitalrelab/Starlight/commit/d7cf57d39c4dcb5ad66840e70f6f1d33a0ae0573))
+* **command-palette:** prefetch the highlighted file or folder ([#619](https://github.com/digitalrelab/Starlight/issues/619)) ([a0431c3](https://github.com/digitalrelab/Starlight/commit/a0431c368adfca0be472f962d8463a7f578bd940))
+* **desktop:** check for updates and prune the thumbnail cache once the window shows ([#628](https://github.com/digitalrelab/Starlight/issues/628)) ([18568c2](https://github.com/digitalrelab/Starlight/commit/18568c2c68b15f27281641184ddb7fe1c2b6a2d2))
+* **entries:** batch file changes and refetch only the links they touch ([#621](https://github.com/digitalrelab/Starlight/issues/621)) ([d9840b1](https://github.com/digitalrelab/Starlight/commit/d9840b14f730359117481c98bbf70cce2f5d1983))
+* **grid:** preload thumbnails near the viewport and keep tiles mounted across reflows ([#626](https://github.com/digitalrelab/Starlight/issues/626)) ([b295993](https://github.com/digitalrelab/Starlight/commit/b2959935975cb834d141e8729786fb9ecc28dd53))
+* **renderer:** follow stored values through one shared storage listener ([#631](https://github.com/digitalrelab/Starlight/issues/631)) ([4b5f6ef](https://github.com/digitalrelab/Starlight/commit/4b5f6efc04ef1ce1098eb2ee68de602ce502007a))
+* **renderer:** release closed media players and long-parked pages ([#630](https://github.com/digitalrelab/Starlight/issues/630)) ([3bc7a32](https://github.com/digitalrelab/Starlight/commit/3bc7a322d05b310ca40809276092f66bfab923bd))
+* **sqlite:** sync WAL commits normally, keep temp data in memory and enlarge the page cache ([#624](https://github.com/digitalrelab/Starlight/issues/624)) ([1194522](https://github.com/digitalrelab/Starlight/commit/11945228560526cd368b1421d7b64922255369ea))
+* **usage:** sample usage without starting idle agent providers ([#625](https://github.com/digitalrelab/Starlight/issues/625)) ([a8c3202](https://github.com/digitalrelab/Starlight/commit/a8c32021725ee18a49880ec8087976ae019c3b37))
+
 ## [0.33.0](https://github.com/digitalrelab/Starlight/compare/v0.32.0...v0.33.0) (2026-12-03)
 
 
