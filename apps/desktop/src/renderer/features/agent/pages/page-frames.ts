@@ -5,6 +5,7 @@ import { closePopups } from "@starlight/ui";
 import { PAGE_SANDBOX, PageMessage, pageUrl } from "#shared/pages.ts";
 
 const PARKED_LIMIT = 3;
+const PARKED_MS = 10 * 60 * 1000;
 const NEARBY = "100%";
 const DRAGGING_FILES = "data-dragging-files";
 
@@ -23,6 +24,7 @@ interface RunningPage {
   readonly source: PageSource;
   readonly slots: Array<Slot>;
   readonly frame: HTMLIFrameElement;
+  expiry?: ReturnType<typeof setTimeout>;
 }
 
 const running = new Map<string, RunningPage>();
@@ -50,12 +52,15 @@ const move = (frame: HTMLIFrameElement, parent: HTMLElement) => {
   else parent.append(frame);
 };
 
+const discard = ({ source, frame, expiry }: RunningPage) => {
+  clearTimeout(expiry);
+  running.delete(source.id);
+  frame.remove();
+};
+
 const trimParked = () => {
   const parked = [...running.values()].filter(({ slots }) => slots.length === 0);
-  for (const { source, frame } of parked.slice(0, -PARKED_LIMIT)) {
-    running.delete(source.id);
-    frame.remove();
-  }
+  for (const page of parked.slice(0, -PARKED_LIMIT)) discard(page);
 };
 
 const park = (page: RunningPage) => {
@@ -67,6 +72,10 @@ const park = (page: RunningPage) => {
   move(frame, parking);
   running.delete(source.id);
   running.set(source.id, page);
+  clearTimeout(page.expiry);
+  page.expiry = setTimeout(() => {
+    if (page.slots.length === 0 && running.get(source.id) === page) discard(page);
+  }, PARKED_MS);
   setTimeout(trimParked);
 };
 
@@ -75,6 +84,7 @@ const slotOf = ({ slots }: RunningPage) => slots.findLast(({ expanded }) => expa
 const place = (page: RunningPage) => {
   const slot = slotOf(page);
   if (!slot) return park(page);
+  clearTimeout(page.expiry);
   move(page.frame, slot.element);
   page.frame.style.width = "";
   page.frame.style.height = "";

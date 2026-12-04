@@ -95,6 +95,12 @@ const snapshotOf = (media: HTMLMediaElement) => {
   return next;
 };
 
+export const unloadDetached = (media: HTMLMediaElement) => {
+  if (media.isConnected) return;
+  media.removeAttribute("src");
+  media.load();
+};
+
 export const listen = (media: HTMLMediaElement, events: ReadonlyArray<string>, listener: () => void) => {
   for (const event of events) media.addEventListener(event, listener);
   return () => {
