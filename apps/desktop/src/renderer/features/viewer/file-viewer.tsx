@@ -1,11 +1,11 @@
-import type { Entry, EntryRef } from "@starlight/client";
+import type { EntryRef } from "@starlight/client";
 import { useEffect } from "react";
-import { type Contents, type TrailOf, useLoadMore } from "#renderer/features/files/contents.ts";
+import { type Contents, useLoadMore } from "#renderer/features/files/contents.ts";
 import { useOpenedFile } from "#renderer/features/navigation/use-opened.ts";
 import { FolderNavigation } from "./folder-navigation.tsx";
 import { pagerFor } from "./pager-for.ts";
 import { useEntryView } from "./use-entry-view.tsx";
-import { usePrefetchEntry } from "./use-prefetch-entry.ts";
+import { usePrefetchListedFile } from "./use-prefetch-entry.ts";
 import { type FileListing, useViewedFile } from "./use-viewed-file.ts";
 import { ViewerFrame } from "./viewer-frame.tsx";
 
@@ -16,14 +16,6 @@ const UNLISTED: Contents = {
   locationOf: null,
   hasMore: false,
   loadMore: null,
-};
-
-const usePrefetch = (projectId: string | undefined, trailOf: TrailOf) => {
-  const prefetchEntry = usePrefetchEntry();
-  return (entry: Entry) => {
-    const directory = trailOf(entry).at(-1)?.ref;
-    if (projectId && directory) prefetchEntry(projectId, directory, entry);
-  };
 };
 
 interface Props {
@@ -41,7 +33,7 @@ const OpenedFileViewer = ({ backTo, file, listing }: OpenedFileViewerProps) => {
   const { viewed, files, index, showFile, close } = useViewedFile(file, listing);
   const view = useEntryView(viewed);
 
-  const prefetch = usePrefetch(listing?.projectId, trailOf);
+  const prefetch = usePrefetchListedFile(listing?.projectId, trailOf);
   const previous = files[index - 1];
   const next = index < 0 ? undefined : files[index + 1];
   useLoadMore(entries.length - files.length + index, contents);

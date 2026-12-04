@@ -13,7 +13,6 @@ import { useStarlight } from "#renderer/lib/context.ts";
 import type { ListingProps } from "./types.ts";
 
 interface Props extends ListingProps {
-  readonly preloadFolder: (folder: EntryRef) => Promise<unknown>;
   readonly onNavigate: (directory: EntryRef | null) => void;
   readonly onOpenFile: (file: EntryRef) => void;
 }
@@ -28,7 +27,6 @@ export const FolderListing = ({
   sort,
   preloadFolder,
   onOpen,
-  onIntent,
   onNavigate,
   onOpenFile,
   renderViewer,
@@ -69,7 +67,7 @@ export const FolderListing = ({
           initialSelection={initialSelection}
           empty="Empty folder"
           onOpen={onOpen}
-          onIntent={onIntent}
+          preloadFolder={preloadFolder}
         />
       ) : (
         <PanelView

@@ -166,9 +166,7 @@ function Browser() {
     layout,
     sort,
     onOpen,
-    onIntent: (entry) => {
-      if (entry.kind === "directory") void preloadFolder(entry.ref);
-    },
+    preloadFolder,
     renderViewer: (contents) => <FileViewer backTo={name} listing={{ projectId, contents }} />,
   };
 
@@ -192,12 +190,7 @@ function Browser() {
       {request ? (
         <FilteredListing {...listingProps} request={request} onClear={() => commit([])} />
       ) : (
-        <FolderListing
-          {...listingProps}
-          preloadFolder={preloadFolder}
-          onNavigate={openFolder}
-          onOpenFile={openFile}
-        />
+        <FolderListing {...listingProps} onNavigate={openFolder} onOpenFile={openFile} />
       )}
       <DragLayer projectId={projectId} trail={trail} onLeave={leaveTo} />
     </FilterSourceContext>
