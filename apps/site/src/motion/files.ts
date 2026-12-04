@@ -51,10 +51,9 @@ const mount = (section: HTMLElement) => {
   let looping = 0;
   let current = 0;
   let started = false;
-  let hovering = false;
   let visible = false;
 
-  const held = () => hovering || !visible || !isPlaying() || document.hidden;
+  const held = () => !visible || !isPlaying() || document.hidden;
 
   const relative = (element: Element): Box => {
     const box = element.getBoundingClientRect();
@@ -72,6 +71,7 @@ const mount = (section: HTMLElement) => {
   const reset = () => {
     stage.replaceChildren();
     section.removeAttribute("data-busy");
+    section.removeAttribute("data-spotlight");
     bar.removeAttribute("data-ready");
     for (const tile of wall.querySelectorAll<HTMLElement>(".files-tile")) {
       for (const name of ["data-pick", "data-gone", "data-on", "data-landed"]) tile.removeAttribute(name);
@@ -94,6 +94,7 @@ const mount = (section: HTMLElement) => {
     if (!story) return;
     select(index);
     typed.textContent = story.prompt;
+    section.toggleAttribute("data-spotlight", true);
     story.tile.toggleAttribute("data-on", true);
     story.tile.toggleAttribute("data-landed", true);
   };
@@ -124,7 +125,10 @@ const mount = (section: HTMLElement) => {
     const target = measureTarget(story.tile);
     const ratio = target.width / target.height;
     const area = visibleArea();
-    const width = Math.min(wall.clientWidth * 0.62, (area.height - 48) * ratio);
+    const width = Math.min(
+      wall.clientWidth * (wall.clientWidth < 640 ? 0.9 : 0.62),
+      (area.height - 48) * ratio,
+    );
     const height = width / ratio;
     const frame = find<HTMLElement>(story.tile, ".files-out").cloneNode(true) as HTMLElement;
     place(frame, {
@@ -177,8 +181,9 @@ const mount = (section: HTMLElement) => {
     for (const pick of story.picks) pick.removeAttribute("data-gone");
     for (const pick of story.picks) pick.removeAttribute("data-pick");
     section.removeAttribute("data-busy");
+    section.toggleAttribute("data-spotlight", true);
     story.tile.toggleAttribute("data-landed", true);
-    await wait(1500);
+    await wait(2200);
   };
 
   const play = async (start: number) => {
@@ -214,12 +219,6 @@ const mount = (section: HTMLElement) => {
   for (const [index, { chip }] of stories.entries()) {
     chip.addEventListener("click", () => begin(index));
   }
-  wall.addEventListener("pointerenter", () => {
-    hovering = true;
-  });
-  wall.addEventListener("pointerleave", () => {
-    hovering = false;
-  });
   onPlaybackChange(() => {
     if (started && isPlaying() && looping !== token) void play(current);
   });
@@ -227,10 +226,10 @@ const mount = (section: HTMLElement) => {
   new IntersectionObserver(
     ([entry]) => {
       const ratio = entry?.intersectionRatio ?? 0;
-      visible = ratio >= 0.35;
-      if (ratio >= 0.6 && !started) begin(0);
+      visible = ratio > 0;
+      if (ratio >= 0.35 && !started) begin(0);
     },
-    { threshold: [0, 0.35, 0.6] },
+    { threshold: [0, 0.35] },
   ).observe(wall);
 
   typed.textContent = PLACEHOLDER;

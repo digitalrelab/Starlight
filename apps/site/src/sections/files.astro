@@ -113,7 +113,7 @@ const SLOTS: Record<Output["id"], readonly string[]> = {
   </div>
   <div data-wall class="relative overflow-x-clip">
     <div
-      class="relative left-1/2 flex w-[max(104%,68rem)] -translate-x-1/2 flex-col gap-edge [--row-height:clamp(8rem,12vw,26rem)]"
+      class="relative left-1/2 flex w-full -translate-x-1/2 flex-col gap-edge [--row-height:5.75rem] sm:w-[max(104%,68rem)] sm:[--row-height:clamp(8rem,12vw,26rem)]"
     >
       {
         ROWS.map((files, row) => (
@@ -290,6 +290,10 @@ const SLOTS: Record<Output["id"], readonly string[]> = {
   [data-busy] .files-tile:not([data-pick], .files-new) {
     opacity: 0.12;
     filter: saturate(0.3);
+  }
+  [data-spotlight] .files-tile:not(.files-new) {
+    opacity: 0.32;
+    filter: saturate(0.5);
   }
   .files-tile[data-pick] img {
     box-shadow: inset 0 0 0 2px var(--text-color-heading);
