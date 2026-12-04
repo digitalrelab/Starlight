@@ -36,6 +36,19 @@ const read = (key: string) => {
   }
 };
 
+const followers = new Map<string, Set<(raw: string | null) => void>>();
+
+window.addEventListener("storage", ({ key, newValue }) => {
+  if (key === null) return;
+  for (const onChange of followers.get(key) ?? []) onChange(newValue);
+});
+
+const follow = (key: string, onChange: (raw: string | null) => void) => {
+  const keyed = followers.get(key) ?? new Set();
+  keyed.add(onChange);
+  followers.set(key, keyed);
+};
+
 const write = (key: string, value: string | undefined) => {
   try {
     if (value === undefined) localStorage.removeItem(key);
@@ -49,9 +62,7 @@ export const defineStored = <Value>(name: string, codec: Codec<Value>, fallback:
   const unset = codec.encode(fallback);
   const store = createStore(parse(read(key)));
 
-  window.addEventListener("storage", (event) => {
-    if (event.key === key) store.set(parse(event.newValue));
-  });
+  follow(key, (raw) => store.set(parse(raw)));
 
   return {
     ...store,
