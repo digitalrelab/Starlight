@@ -3,6 +3,7 @@ import {
   type Condition,
   entryRefOf,
   PROPERTIES,
+  type Property,
   type PropertyDefinition,
   PropertyKey,
   type PropertyValue,
@@ -23,7 +24,7 @@ import {
 } from "@starlight/icons";
 import type { Glyph } from "@starlight/ui";
 import { isItemKind, itemKinds, KindIcon, kindLabelOf } from "#renderer/features/files/kind-icon.tsx";
-import { daysFrom } from "#renderer/lib/days.ts";
+import { dayOf, daysFrom } from "#renderer/lib/days.ts";
 import type { FacetKey, FileFacetKey } from "./filter.ts";
 import { DAYS, DURATIONS, exactly, NUMBERS, type Ranges, rangesOf } from "./ranges.ts";
 
@@ -75,6 +76,11 @@ const SIZES = [
   { value: "large", label: "100 MB – 1 GB", min: 100 * MB, max: 1000 * MB - 1 },
   { value: "huge", label: "Over 1 GB", min: 1000 * MB, max: null },
 ];
+
+export const sizeValueOf = (bytes: number) =>
+  SIZES.find(({ min, max }) => (min === null || bytes >= min) && (max === null || bytes <= max))?.value;
+
+export const dayValueOf = (epochMs: number) => exactly(dayOf(new Date(epochMs)));
 
 const PERIODS = [
   { value: "1d", label: "Today", days: 1 },
@@ -175,6 +181,14 @@ const FILE_FACETS: Readonly<Record<FileFacetKey, Facet>> = {
   },
 };
 
+const ENCODINGS: Readonly<Record<PropertyDefinition["type"], (value: PropertyValue) => string>> = {
+  text: String,
+  number: (value) => exactly(String(value)),
+  checkbox: String,
+};
+
+export const propertyValueOf = ({ key, value }: Property) => ENCODINGS[PROPERTIES[key].type](value);
+
 const PROPERTY_FACETS: Readonly<
   Record<PropertyDefinition["type"], (key: PropertyKey, definition: PropertyDefinition) => Facet>
 > = {
@@ -185,7 +199,7 @@ const PROPERTY_FACETS: Readonly<
     multiple: true,
     ...oneOf([]),
     conditionOf: (value) => (value === "" ? null : { _tag: "Equals", field: key, value }),
-    lookup: { _tag: "Values", key, encode: String },
+    lookup: { _tag: "Values", key, encode: ENCODINGS.text },
   }),
   number: (key, { label, unit }) => {
     const ranges = rangesOf(unit === "seconds" ? DURATIONS : NUMBERS);
@@ -196,9 +210,7 @@ const PROPERTY_FACETS: Readonly<
       multiple: true,
       ...oneOf([], ranges.labelOf),
       conditionOf: rangeCondition(key, ranges),
-      ...(unit === "seconds"
-        ? {}
-        : { lookup: { _tag: "Values", key, encode: (value) => exactly(String(value)) } }),
+      ...(unit === "seconds" ? {} : { lookup: { _tag: "Values", key, encode: ENCODINGS.number } }),
       suggest: ranges.suggest,
       custom: { kind: "amounts", ranges },
     };
@@ -231,3 +243,5 @@ const FACETS: Readonly<Record<FacetKey, Facet>> = { ...FILE_FACETS, ...propertyF
 export const facetKeys = Object.keys(FACETS) as ReadonlyArray<FacetKey>;
 
 export const facetOf = (key: FacetKey) => FACETS[key];
+
+export const accepts = (key: FacetKey, value: string) => facetOf(key).conditionOf(value, 0) !== null;

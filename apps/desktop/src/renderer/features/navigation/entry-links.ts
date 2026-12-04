@@ -6,7 +6,12 @@ import { openedLink } from "./opened-item.ts";
 export const directoryLink = (projectId: string, directory: EntryRef | null) =>
   linkOptions({ to: "/p/$projectId", params: { projectId }, search: toDirectorySearch(directory) });
 
-export const revealLink = (file: EntryRef, { project, directory }: EntryLocation) => ({
+interface Place {
+  readonly project: string;
+  readonly directory: EntryRef;
+}
+
+export const revealLink = (file: EntryRef, { project, directory }: Place) => ({
   ...directoryLink(project, directory),
   state: { revealed: file },
 });
