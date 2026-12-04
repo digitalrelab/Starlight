@@ -22,7 +22,7 @@ export const FilteredListing = ({
   sort,
   request,
   onOpen,
-  onIntent,
+  preloadFolder,
   onClear,
   renderViewer,
 }: Props) => {
@@ -56,7 +56,7 @@ export const FilteredListing = ({
             </Menu.Item>
           }
           onOpen={onOpen}
-          onIntent={onIntent}
+          preloadFolder={preloadFolder}
         />
       ) : null}
       {renderViewer(contents)}

@@ -35,7 +35,7 @@ interface Props {
   readonly empty: ReactNode;
   readonly background?: ReactNode;
   readonly onOpen: (entry: Entry) => void;
-  readonly onIntent: (entry: Entry) => void;
+  readonly preloadFolder: (folder: EntryRef) => Promise<unknown>;
 }
 
 export const DirectoryView = ({
@@ -50,7 +50,7 @@ export const DirectoryView = ({
   empty,
   background,
   onOpen,
-  onIntent,
+  preloadFolder,
 }: Props) => {
   const { entries, trailOf, hasMore } = contents;
   const [selection] = useState(createSelection);
@@ -65,8 +65,8 @@ export const DirectoryView = ({
   const scope = useLatest({ trailOf, entries, selection });
   const prefetchFile = usePrefetchListed(projectId, trailOf);
   const dwell = useDwell((entry: Entry) => {
-    onIntent(entry);
-    prefetchFile(entry);
+    if (entry.kind === "directory") void preloadFolder(entry.ref);
+    else prefetchFile(entry);
   });
   const intend = useEffectEvent((index: number) => dwell(entries[index]));
   useEffect(() => selection.subscribeFocus((index) => intend(index)), [selection]);

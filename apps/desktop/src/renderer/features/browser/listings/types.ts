@@ -14,6 +14,6 @@ export interface ListingProps {
   readonly layout: LayoutDefinition;
   readonly sort: SortControl;
   readonly onOpen: (entry: Entry) => void;
-  readonly onIntent: (entry: Entry) => void;
+  readonly preloadFolder: (folder: EntryRef) => Promise<unknown>;
   readonly renderViewer: (contents: Contents) => ReactNode;
 }
