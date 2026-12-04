@@ -1,7 +1,7 @@
 import { spawn } from "node:child_process";
 import { createInterface } from "node:readline";
-import { setTimeout } from "node:timers/promises";
-import { makeEnsureStopped } from "#adapters/agent.ts";
+import { setTimeout as sleep } from "node:timers/promises";
+import { AGENT_IDLE_MS, makeEnsureStopped } from "#adapters/agent.ts";
 import { makeStop } from "#adapters/stop-process.ts";
 import { parseVersion } from "#adapters/version.ts";
 import {
@@ -52,6 +52,7 @@ export const startAppServer = (executable: string, env: NodeJS.ProcessEnv) => {
   let alive = true;
   let holds = 0;
   let retired = false;
+  let idle: ReturnType<typeof setTimeout> | undefined;
 
   const send = (message: object) => child.stdin.write(`${JSON.stringify(message)}\n`);
 
@@ -65,14 +66,23 @@ export const startAppServer = (executable: string, env: NodeJS.ProcessEnv) => {
   const stop = (error: Error) => {
     if (!alive) return;
     alive = false;
+    clearTimeout(idle);
     void confirmStopped().catch(() => {});
     for (const waiter of pending.values()) waiter.reject(error);
     pending.clear();
     notify(fault(error.message));
   };
 
-  const stopIfUnused = () => {
-    if (retired && holds === 0 && pending.size === 0) stop(new Error(STOPPED));
+  const retire = () => {
+    retired = true;
+    settle();
+  };
+
+  const settle = () => {
+    clearTimeout(idle);
+    if (!alive || holds > 0 || pending.size > 0) return;
+    if (retired) stop(new Error(STOPPED));
+    else idle = setTimeout(retire, AGENT_IDLE_MS);
   };
 
   const answerOf = (request: ServerRequest, signal: AbortSignal) => {
@@ -116,7 +126,7 @@ export const startAppServer = (executable: string, env: NodeJS.ProcessEnv) => {
       pending.delete(id);
       if (error) waiter.reject(readFailure(error));
       else waiter.resolve(result);
-      stopIfUnused();
+      settle();
       return;
     }
     if (id === undefined) {
@@ -132,6 +142,7 @@ export const startAppServer = (executable: string, env: NodeJS.ProcessEnv) => {
     const id = next++;
     const waiter = Promise.withResolvers<unknown>();
     pending.set(id, waiter);
+    settle();
     send({ id, method, params });
     return readReply(method, await waiter.promise);
   };
@@ -152,18 +163,17 @@ export const startAppServer = (executable: string, env: NodeJS.ProcessEnv) => {
     answer: subscribe(answerers),
     hold: () => {
       holds++;
+      settle();
       return () => {
         holds--;
-        stopIfUnused();
+        settle();
       };
     },
-    retire: () => {
-      retired = true;
-      stopIfUnused();
-    },
+    touch: settle,
+    retire,
     stopIfStuck: async (work: Promise<unknown>) => {
       const settled = Promise.allSettled([work]).then(() => false);
-      const stuck = await Promise.race([settled, setTimeout(RESPONSE_TIMEOUT_MS, true)]);
+      const stuck = await Promise.race([settled, sleep(RESPONSE_TIMEOUT_MS, true)]);
       if (stuck) stop(new Error(UNRESPONSIVE));
     },
     confirmStopped,

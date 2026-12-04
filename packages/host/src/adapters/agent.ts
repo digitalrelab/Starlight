@@ -7,6 +7,8 @@ import { asError } from "./error.ts";
 import { agentEnv } from "./shell.ts";
 import { parseVersion } from "./version.ts";
 
+export const AGENT_IDLE_MS = 10 * 60 * 1000;
+
 export const isCoding = (workspace: Option.Option<AgentWorkspace>) =>
   Option.exists(workspace, ({ gitDirectories }) => gitDirectories.length > 0);
 
