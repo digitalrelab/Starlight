@@ -1,5 +1,14 @@
 # Changelog
 
+## [0.36.0](https://github.com/digitalrelab/Starlight/compare/v0.35.0...v0.36.0) (2026-12-05)
+
+
+### Features
+
+* **desktop:** option-click an inspector value to exclude it from the filter ([#639](https://github.com/digitalrelab/Starlight/issues/639)) ([8b55c9f](https://github.com/digitalrelab/Starlight/commit/8b55c9f48b5376856786f4f227668c0bc29bd36b))
+* **desktop:** press up in an empty composer to edit the last queued message ([#641](https://github.com/digitalrelab/Starlight/issues/641)) ([125dcc6](https://github.com/digitalrelab/Starlight/commit/125dcc61b74ce3c6bbbea25badfae5c90626c4a1))
+* **updates:** name the release in update notes and split fixes from performance ([#638](https://github.com/digitalrelab/Starlight/issues/638)) ([682abd0](https://github.com/digitalrelab/Starlight/commit/682abd0624fc554d5cc72666d5c7c8cd404ce009))
+
 ## [0.35.0](https://github.com/digitalrelab/Starlight/compare/v0.34.0...v0.35.0) (2026-12-05)
 
 
