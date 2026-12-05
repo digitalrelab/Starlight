@@ -14,8 +14,8 @@ export const formatShortNumber = (value: number) => shortNumberFormat.format(val
 
 export const formatTotal = (count: number, hasMore: boolean) => `${formatNumber(count)}${hasMore ? "+" : ""}`;
 
-export const formatCount = (count: number, noun: string) =>
-  `${formatNumber(count)} ${count === 1 ? noun : `${noun}s`}`;
+export const formatCount = (count: number, noun: string, plural = `${noun}s`) =>
+  `${formatNumber(count)} ${count === 1 ? noun : plural}`;
 
 export const formatItems = (count: number) => formatCount(count, "item");
 

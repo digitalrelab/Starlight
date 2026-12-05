@@ -1,25 +1,24 @@
 import type { UpdateChanges } from "@starlight/client";
 import { Markdown } from "@starlight/markdown";
 import { Collapsible, StatusPill } from "@starlight/ui";
-import { formatList, formatNumber, formatVersion } from "#renderer/lib/format.ts";
+import { formatCount, formatList, formatVersion } from "#renderer/lib/format.ts";
 
 const SUMMARY_LIMIT = 3;
 
 interface Group {
   readonly changes: ReadonlyArray<string>;
-  readonly one: string;
-  readonly other: string;
+  readonly noun: string;
+  readonly plural: string;
 }
 
 const groupsOf = ({ features, fixes, improvements }: UpdateChanges): ReadonlyArray<Group> =>
   [
-    { changes: features, one: "feature", other: "features" },
-    { changes: fixes, one: "fix", other: "fixes" },
-    { changes: improvements, one: "performance improvement", other: "performance improvements" },
+    { changes: features, noun: "feature", plural: "features" },
+    { changes: fixes, noun: "fix", plural: "fixes" },
+    { changes: improvements, noun: "performance improvement", plural: "performance improvements" },
   ].filter(({ changes }) => changes.length > 0);
 
-const countOf = ({ changes, one, other }: Group) =>
-  `${formatNumber(changes.length)} ${changes.length === 1 ? one : other}`;
+const countOf = ({ changes, noun, plural }: Group) => formatCount(changes.length, noun, plural);
 
 const ChangeList = ({ changes }: { readonly changes: ReadonlyArray<string> }) => (
   <Markdown value={changes.map((change) => `- ${change}`).join("\n")} />
@@ -59,7 +58,7 @@ export const WhatsNew = (props: WhatsNewProps) => {
       {rest.length > 0 ? (
         <div className="flex flex-col gap-1">
           {rest.map((group) => (
-            <Collapsible.Root key={group.one}>
+            <Collapsible.Root key={group.noun}>
               <Collapsible.Summary className="-ml-2">{countOf(group)}</Collapsible.Summary>
               <Collapsible.Panel>
                 <div className="pt-1.5">
@@ -79,7 +78,7 @@ export const WhatsNewSummary = (props: WhatsNewProps) => {
   const overflow = first ? first.changes.slice(SUMMARY_LIMIT) : [];
   const remaining =
     first && overflow.length > 0
-      ? [{ changes: overflow, one: `more ${first.one}`, other: `more ${first.other}` }, ...rest]
+      ? [{ changes: overflow, noun: `more ${first.noun}`, plural: `more ${first.plural}` }, ...rest]
       : rest;
   return (
     <section className="flex flex-col gap-3">
