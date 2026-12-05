@@ -1,7 +1,7 @@
 import { type Entry, entryKey, type Media } from "@starlight/client";
 import { clamp, ScrollArea } from "@starlight/ui";
 import { useVirtualizer } from "@tanstack/react-virtual";
-import { useLayoutEffect, useRef } from "react";
+import { type RefObject, useLayoutEffect, useRef } from "react";
 import { useLoadMore } from "#renderer/features/files/contents.ts";
 import { useElementWidth } from "#renderer/lib/use-element-width.ts";
 import { useRevealFocus } from "#renderer/lib/selection.ts";
@@ -37,11 +37,12 @@ const aspectOf = (media: Media | undefined) =>
   media ? clamp(media.thumbnail.width / media.thumbnail.height, MIN_ASPECT, MAX_ASPECT) : ICON_TILE_ASPECT;
 
 const useGridLayout = (
+  scrollRef: RefObject<HTMLElement | null>,
   entries: ReadonlyArray<Entry>,
   media: MediaByFile,
-  width: number,
   drafting: boolean,
 ) => {
+  const width = useElementWidth(scrollRef);
   const folderCount = leadingFolders(entries);
   const aspects = Float64Array.from(entries, (entry) => aspectOf(media.get(entry.fileId)));
   const inner = Math.max(0, width - GUTTER * 2);
@@ -70,8 +71,25 @@ const useGridLayout = (
         : null,
     paddingStart,
     paddingEnd: tiles.rows.length > 0 ? GUTTER - TILE_INSET : GUTTER,
+    measured: width > 0,
   };
 };
+
+const useTilesAhead = (
+  layout: ReturnType<typeof useGridLayout>,
+  entries: ReadonlyArray<Entry>,
+  media: MediaByFile,
+  firstRow: number,
+  lastRow: number,
+) =>
+  useRenditionsAhead(
+    layout.rows.slice(Math.max(0, firstRow - AHEAD_ROWS), lastRow + AHEAD_ROWS + 1).flatMap((row) =>
+      entries.slice(row.start, row.end).flatMap((entry, offset) => {
+        const found = media.get(entry.fileId);
+        return found ? [tileRenditionUrl(found, layout.width[row.start + offset] ?? 0, row.height)] : [];
+      }),
+    ),
+  );
 
 interface GridProps extends LayoutProps {
   readonly media: MediaByFile;
@@ -81,8 +99,7 @@ const Grid = ({ contents, media, selection, naming, scope, onHover, onOpen }: Gr
   const { entries, locationOf } = contents;
   const draft = draftOf(naming);
   const scrollRef = useRef<HTMLDivElement>(null);
-  const width = useElementWidth(scrollRef);
-  const layout = useGridLayout(entries, media, width, draft !== null);
+  const layout = useGridLayout(scrollRef, entries, media, draft !== null);
 
   const virtualizer = useVirtualizer({
     count: layout.rows.length,
@@ -103,16 +120,7 @@ const Grid = ({ contents, media, selection, naming, scope, onHover, onOpen }: Gr
   const range = virtualizer.range;
   useLoadMore(layout.rows[range?.endIndex ?? 0]?.end ?? 0, contents);
 
-  useRenditionsAhead(
-    layout.rows
-      .slice(Math.max(0, (range?.startIndex ?? 0) - AHEAD_ROWS), (range?.endIndex ?? 0) + AHEAD_ROWS + 1)
-      .flatMap((row) =>
-        entries.slice(row.start, row.end).flatMap((entry, offset) => {
-          const found = media.get(entry.fileId);
-          return found ? [tileRenditionUrl(found, layout.width[row.start + offset] ?? 0, row.height)] : [];
-        }),
-      ),
-  );
+  useTilesAhead(layout, entries, media, range?.startIndex ?? 0, range?.endIndex ?? 0);
 
   useRevealFocus(
     selection,
@@ -120,7 +128,7 @@ const Grid = ({ contents, media, selection, naming, scope, onHover, onOpen }: Gr
       const row = layout.rowOf[index];
       if (row !== undefined) virtualizer.scrollToIndex(row);
     },
-    width > 0,
+    layout.measured,
   );
 
   const vertical = (from: number, direction: 1 | -1) => {
