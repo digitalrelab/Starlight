@@ -82,6 +82,7 @@ import { UpdateChanges, UpdaterState } from "./update.ts";
 import { ProcessOutput } from "./process.ts";
 import { NewProject, Project, ProjectIcon } from "./project.ts";
 import { ProjectCandidate } from "./project-candidate.ts";
+import { SuggestedFolder } from "./suggested-folder.ts";
 import { WorktreeBase, WorktreeFolder, WorktreeOptions } from "./worktree.ts";
 
 const DirectoryRequest = { projectId: ProjectId, directory: Schema.NullOr(EntryRef) };
@@ -571,6 +572,9 @@ export class HostRpcs extends RpcGroup.make(
 export class ShellRpcs extends RpcGroup.make(
   Rpc.make("PickDirectory", {
     success: Schema.NullOr(EntryRef),
+  }),
+  Rpc.make("SuggestFolders", {
+    success: Schema.Array(SuggestedFolder),
   }),
   Rpc.make("ShowInFileManager", {
     payload: { entry: EntryRef },

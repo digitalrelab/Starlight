@@ -43,5 +43,6 @@ export * from "./rpc.ts";
 export * from "./search.ts";
 export * from "./starchive.ts";
 export * from "./step.ts";
+export * from "./suggested-folder.ts";
 export * from "./update.ts";
 export * from "./worktree.ts";

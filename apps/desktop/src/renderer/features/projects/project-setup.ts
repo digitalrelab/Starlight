@@ -1,4 +1,4 @@
-import { DEFAULT_PROJECT_ICON, type ProjectCandidate, type ProjectDraft } from "@starlight/client";
+import { type ProjectCandidate, type ProjectDraft, projectDraftOf } from "@starlight/client";
 import { createStore } from "@starlight/store";
 import { useStarlight } from "#renderer/lib/context.ts";
 import { useFolderAction } from "./use-folder-action.ts";
@@ -16,11 +16,8 @@ export const editProjectDraft = (changes: Partial<Pick<ProjectDraft, "name" | "i
   if (setup) projectSetup.set({ ...setup, draft: { ...setup.draft, ...changes } });
 };
 
-export const setUpProject = (candidate: ProjectCandidate, onOpen: ProjectSetup["onOpen"]) => {
-  const { name, ref: folder } = candidate.folder;
-  const draft = { id: crypto.randomUUID(), name, icon: DEFAULT_PROJECT_ICON, folder };
-  projectSetup.set({ candidate, draft, onOpen });
-};
+export const setUpProject = (candidate: ProjectCandidate, onOpen: ProjectSetup["onOpen"]) =>
+  projectSetup.set({ candidate, draft: projectDraftOf(candidate.folder), onOpen });
 
 export const useChooseFolder = (onChosen: (candidate: ProjectCandidate) => void) => {
   const { mutations } = useStarlight();

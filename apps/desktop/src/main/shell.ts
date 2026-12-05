@@ -9,6 +9,7 @@ import { measureAppData } from "./app-data.ts";
 import type { DepartureControl } from "./departure.ts";
 import type { PageExporter } from "./page-export.ts";
 import type { Renditions } from "./renditions.ts";
+import { suggestFolders } from "./suggested-folders.ts";
 import type { Updater } from "./updater.ts";
 
 const ShellServerLive = (
@@ -29,6 +30,7 @@ const ShellServerLive = (
               canceled || path === undefined ? null : { source: LocalSource, id: EntryId.make(path) },
             ),
           ),
+        SuggestFolders: () => Effect.promise(suggestFolders),
         ShowInFileManager: ({ entry: { id } }) =>
           attempt(id, () => lstat(id).then(() => shell.showItemInFolder(id))),
         OpenInDefaultApp: ({ entry: { id } }) =>
