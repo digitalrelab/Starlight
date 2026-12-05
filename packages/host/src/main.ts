@@ -79,13 +79,13 @@ parentPort.on("message", ({ data, ports: [port] }) => {
   else Queue.offerUnsafe(connections, { channel: channel.value, port });
 });
 
+const DesktopClientLive = DesktopLive(() => desktopPort.promise);
+
 const SourceDriversLive = Layer.effect(SourceDrivers)(
   Effect.gen(function* () {
     return new Map([[LocalSource, makeLocalSource(yield* Desktop)]]);
   }),
-);
-
-const DesktopClientLive = DesktopLive(() => desktopPort.promise);
+).pipe(Layer.provide(DesktopClientLive));
 
 const DesktopPortsLive = Layer.mergeAll(
   SourceDriversLive,
@@ -107,7 +107,7 @@ const RepositoryDriversLive = Layer.effect(RepositoryDrivers)(
 
 const IdGeneratorLive = Layer.succeed(IdGenerator)({ next: Effect.sync(randomUUID) });
 
-const DatabaseLive = SqliteLive(databasePath);
+const DatabaseLive = SqliteLive(databasePath).pipe(Layer.provide(SourceDriversLive));
 
 const DatabaseMeterLive = Layer.effect(DatabaseMeter)(DatabaseMeter).pipe(Layer.provide(DatabaseLive));
 

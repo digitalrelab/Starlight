@@ -160,10 +160,16 @@ export interface Processor<A> {
   readonly process: (sample: PixelSample) => A;
 }
 
+export interface IdRange {
+  readonly from: EntryId;
+  readonly to: EntryId;
+}
+
 export interface SourceDriver {
   readonly canonicalize: (id: EntryId) => Effect.Effect<EntryId, SourceError>;
   readonly destinationOf: (id: EntryId) => Effect.Effect<EntryId, SourceError>;
   readonly contains: (root: EntryId, id: EntryId) => boolean;
+  readonly descendants: (root: EntryId) => IdRange;
   readonly parent: (id: EntryId) => EntryId;
   readonly resolve: (directory: EntryId, path: string) => EntryId;
   readonly relative: (directory: EntryId, id: EntryId) => string;
