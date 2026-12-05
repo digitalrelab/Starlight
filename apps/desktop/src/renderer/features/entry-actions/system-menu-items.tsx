@@ -27,9 +27,9 @@ export const SystemMenuItems = ({ target, readTargets }: Props) => {
     meta: { failure: "Couldn’t open the file" },
   });
   const show = useShowInFileManager();
-  const copyEach = (noun: string, pathOf: (each: SystemTarget) => string | null) => {
-    const paths = (readTargets?.() ?? [target]).flatMap((each) => pathOf(each) ?? []);
-    void copyText(paths.join("\n"), `Couldn’t copy the ${noun}`);
+  const copyEach = (noun: string, textOf: (each: SystemTarget) => string | null) => {
+    const texts = (readTargets?.() ?? [target]).flatMap((each) => textOf(each) ?? []);
+    void copyText(texts.join("\n"), `Couldn’t copy the ${noun}`);
   };
   return (
     <>
