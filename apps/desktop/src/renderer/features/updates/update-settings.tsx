@@ -2,6 +2,7 @@ import { Icon, RefreshDotIcon } from "@starlight/icons";
 import { Button, cn, Item, StatusPill } from "@starlight/ui";
 import { useMutation, useQuery } from "@tanstack/react-query";
 import { useStarlight } from "#renderer/lib/context.ts";
+import { formatVersion } from "#renderer/lib/format.ts";
 import { useInstalledChanges } from "./installed-update.ts";
 import { UpdateAction } from "./update-action.tsx";
 import { updateStatus } from "./update-status.ts";
@@ -23,7 +24,7 @@ export const UpdateSettings = () => {
           <Item.Content className="gap-1.5">
             <Item.Title className="text-lg font-medium">Starlight</Item.Title>
             <div className="flex items-center gap-2">
-              <span className="text-sm text-subtle tabular-nums">{updater.version}</span>
+              <span className="text-sm text-subtle tabular-nums">{formatVersion(updater.version)}</span>
               <StatusPill tone={tone} pulse={updater.checking}>
                 {label}
               </StatusPill>

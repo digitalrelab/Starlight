@@ -4,6 +4,7 @@ import { session } from "electron";
 const PARTITION = "release-notes";
 const REQUEST_TIMEOUT_MS = 10_000;
 
+const VERSION = /^## \[([^\]]+)\]/;
 const SECTION = /^### (.+)$/;
 const ENTRY = /^\* (?:\*\*[^*]+:\*\* )?(.+)$/;
 const REFERENCES = /(?:,? (?:closes )?\(?\[(?:[^\]]*#\d+|[0-9a-f]{7,})\]\([^)]*\)\)?)+$/;
@@ -19,16 +20,21 @@ const toChange = (entry: string) => {
 export const readChanges = (changelog: string, from: string): UpdateChanges | null => {
   const end = changelog.indexOf(`\n## [${from}]`);
   const since = end === -1 ? null : from;
+  const versions: Array<string> = [];
   const breaking: Array<string> = [];
   const features: Array<string> = [];
   const fixes: Array<string> = [];
+  const improvements: Array<string> = [];
   const sections = new Map([
     ["⚠ BREAKING CHANGES", breaking],
     ["Features", features],
+    ["Performance Improvements", improvements],
   ]);
   let section = fixes;
 
   for (const line of (since ? changelog.slice(0, end) : changelog).split("\n")) {
+    const version = VERSION.exec(line)?.[1];
+    if (version) versions.push(version);
     const title = SECTION.exec(line)?.[1];
     if (title) section = sections.get(title) ?? fixes;
     const entry = ENTRY.exec(line)?.[1];
@@ -37,8 +43,8 @@ export const readChanges = (changelog: string, from: string): UpdateChanges | nu
     if (!breaking.includes(change)) section.push(change);
   }
 
-  return breaking.length + features.length + fixes.length > 0
-    ? { since, features: [...breaking, ...features], fixes }
+  return breaking.length + features.length + fixes.length + improvements.length > 0
+    ? { since, versions, features: [...breaking, ...features], fixes, improvements }
     : null;
 };
 

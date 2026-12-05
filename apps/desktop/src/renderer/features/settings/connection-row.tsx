@@ -7,6 +7,7 @@ import {
   useMutationState,
 } from "@tanstack/react-query";
 import type { ReactNode } from "react";
+import { formatVersion } from "#renderer/lib/format.ts";
 
 interface Connection {
   readonly icon: IconProps["icon"];
@@ -39,7 +40,9 @@ export const ConnectionRow = ({ icon, tile, name, version, description, action }
       <Item.Content>
         <div className="flex items-baseline gap-2">
           <Item.Title>{name}</Item.Title>
-          {version ? <span className="text-sm text-subtlest tabular-nums">v{version}</span> : null}
+          {version ? (
+            <span className="text-sm text-subtlest tabular-nums">{formatVersion(version)}</span>
+          ) : null}
         </div>
         {description ? (
           <Item.Description className="flex min-h-lh items-center gap-2">{description}</Item.Description>

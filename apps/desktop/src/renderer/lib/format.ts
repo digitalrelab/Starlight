@@ -19,6 +19,8 @@ export const formatCount = (count: number, noun: string) =>
 
 export const formatItems = (count: number) => formatCount(count, "item");
 
+export const formatVersion = (version: string) => `v${version}`;
+
 export const formatSize = (bytes: number) => {
   let value = bytes;
   let unit = 0;

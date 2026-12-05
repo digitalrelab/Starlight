@@ -9,13 +9,13 @@ import {
   ProgressRing,
   ScrollArea,
 } from "@starlight/ui";
+import { Link } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
 import { useStarlight } from "#renderer/lib/context.ts";
+import { formatVersion } from "#renderer/lib/format.ts";
 import { UpdateAction } from "./update-action.tsx";
 import { updateStatus } from "./update-status.ts";
-import { WhatsNew } from "./whats-new.tsx";
-
-const FEATURE_LIMIT = 5;
+import { WhatsNewSummary } from "./whats-new.tsx";
 
 export const UpdateButton = ({ className }: { readonly className?: string }) => {
   const { queries } = useStarlight();
@@ -48,16 +48,22 @@ export const UpdateButton = ({ className }: { readonly className?: string }) => 
       <PopoverContent
         side="top"
         align="end"
-        aria-label={`Starlight ${update.version}`}
+        aria-label={`Starlight ${formatVersion(update.version)}`}
         className="max-h-[min(28rem,var(--available-height))] w-80 gap-3"
       >
         {update.changes ? (
           <ScrollArea className="-mx-3" contentClassName="px-3">
-            <WhatsNew version={update.version} changes={update.changes} featureLimit={FEATURE_LIMIT} />
+            <WhatsNewSummary version={update.version} changes={update.changes} />
           </ScrollArea>
         ) : null}
         <div className="flex items-center justify-end gap-3">
-          {update.failure ? <p className="mr-auto text-sm text-danger">{label}</p> : null}
+          {update.failure ? (
+            <p className="mr-auto text-sm text-danger">{label}</p>
+          ) : update.changes ? (
+            <Link to="/settings/updates" className="mr-auto link hover:underline">
+              What's new
+            </Link>
+          ) : null}
           <UpdateAction update={update} />
         </div>
       </PopoverContent>

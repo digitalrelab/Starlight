@@ -4,6 +4,7 @@ import { useQuery } from "@tanstack/react-query";
 import { useRouter } from "@tanstack/react-router";
 import { useEffect } from "react";
 import { useStarlight } from "#renderer/lib/context.ts";
+import { formatVersion } from "#renderer/lib/format.ts";
 import { anyString, defineStored } from "#renderer/lib/storage.ts";
 
 const currentVersion = defineStored("updates.current-version", anyString, "");
@@ -40,7 +41,7 @@ export const useUpdateMessage = () => {
     if (!unannounced || !changes) return;
     announcedVersion.set(unannounced);
     addToast({
-      title: `Updated to ${unannounced}`,
+      title: `Updated to ${formatVersion(unannounced)}`,
       action: { label: "See what's new", run: () => router.navigate({ to: "/settings/updates" }) },
     });
   }, [unannounced, changes, router]);
