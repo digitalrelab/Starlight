@@ -387,6 +387,7 @@ export const createClient = (ports: PortSources) => {
     },
     shell: {
       pickDirectory: () => shell((c) => c.PickDirectory()),
+      suggestFolders: () => shell((c) => c.SuggestFolders()),
       showInFileManager: (entry: EntryRef) => shell((c) => c.ShowInFileManager({ entry })),
       openInDefaultApp: (entry: EntryRef) => shell((c) => c.OpenInDefaultApp({ entry })),
       renderPage: (request: PageRequest) => shell((c) => c.RenderPage(request)),

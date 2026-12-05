@@ -24,6 +24,7 @@ import {
   type ComparedFile,
   type Comparison,
   type CreatableKind,
+  DEFAULT_PROJECT_ICON,
   type Entry,
   type EntryIdentity,
   entryKey,
@@ -155,6 +156,9 @@ const createQueries = (client: StarlightClient, deletedProjects: ReadonlySet<str
 
   project: (id: string) =>
     queryOptions({ queryKey: ["project", id], queryFn: () => client.projects.get(id) }),
+
+  suggestedFolders: () =>
+    queryOptions({ queryKey: ["suggestedFolders"], queryFn: () => client.shell.suggestFolders() }),
 
   notesFolder: (projectId: string) =>
     queryOptions({
@@ -489,6 +493,13 @@ const cacheProject = (queryClient: QueryClient, queries: Queries, project: Proje
   queryClient.setQueryData(queries.projects().queryKey, (list) =>
     list?.map((listed) => (listed.id === project.id ? project : listed)),
   );
+};
+
+const listProject = (queryClient: QueryClient, queries: Queries, project: Project) => {
+  queryClient.setQueryData(queries.projects().queryKey, (list) =>
+    list?.some(({ id }) => id === project.id) ? list : list && [...list, project],
+  );
+  cacheProject(queryClient, queries, project);
 };
 
 const refreshListings = (
@@ -835,12 +846,25 @@ const createMutations = (
     mutationOptions({
       scope: PROJECT_FOLDERS,
       mutationFn: (draft: ProjectDraft) => client.projects.create(draft),
-      onSuccess: (project) => {
-        queryClient.setQueryData(queries.projects().queryKey, (list) =>
-          list?.some(({ id }) => id === project.id) ? list : list && [...list, project],
+      onSuccess: (project) => listProject(queryClient, queries, project),
+    }),
+
+  openFolder: () =>
+    mutationOptions({
+      scope: PROJECT_FOLDERS,
+      mutationFn: async (requested: EntryRef) => {
+        const { folder, project } = await client.projects.inspectFolder(requested);
+        return (
+          project ??
+          client.projects.create({
+            id: crypto.randomUUID(),
+            name: folder.name,
+            icon: DEFAULT_PROJECT_ICON,
+            folder: folder.ref,
+          })
         );
-        cacheProject(queryClient, queries, project);
       },
+      onSuccess: (project) => listProject(queryClient, queries, project),
     }),
 
   renameProject: () =>

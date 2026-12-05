@@ -25,6 +25,7 @@ export {
   ColorsIcon,
   ColumnInsertIcon,
   LayoutThreeColumnIcon as ColumnsIcon,
+  ComputerIcon,
   Copy01Icon as CopyIcon,
   File02Icon as DocumentIcon,
   TickDouble02Icon as DoubleCheckIcon,
