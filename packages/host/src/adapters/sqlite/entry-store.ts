@@ -2,6 +2,7 @@ import { EntryId, FileId, SourceId } from "@starlight/contracts";
 import {
   EntryStore,
   sameIdentity,
+  SourceDrivers,
   type SourceIdentity,
   type StoredEntry,
   type UncatalogedEntry,
@@ -25,6 +26,7 @@ const Removed = Schema.Struct({ file_id: Schema.NullOr(FileId) });
 export const SqliteEntryStoreLive = Layer.effect(EntryStore)(
   Effect.gen(function* () {
     const sql = yield* SqlClient.SqlClient;
+    const drivers = yield* SourceDrivers;
     const inBatches = batched(sql);
 
     const roots = SqlSchema.findAll({
@@ -228,10 +230,10 @@ export const SqliteEntryStoreLive = Layer.effect(EntryStore)(
             }
           }),
         ),
-      search: (query) => Effect.orDie(searchEntries(sql, query)),
-      list: (query) => Effect.orDie(listEntries(sql, query)),
-      presentProperties: (filter) => Effect.orDie(presentProperties(sql, filter)),
-      propertyValues: (query) => Effect.orDie(propertyValues(sql, query)),
+      search: (query) => Effect.orDie(searchEntries(sql, drivers, query)),
+      list: (query) => Effect.orDie(listEntries(sql, drivers, query)),
+      presentProperties: (filter) => Effect.orDie(presentProperties(sql, drivers, filter)),
+      propertyValues: (query) => Effect.orDie(propertyValues(sql, drivers, query)),
       remove: (source, ids, keep) =>
         sql
           .withTransaction(

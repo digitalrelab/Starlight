@@ -825,4 +825,9 @@ export const migrations = Migrator.fromRecord({
     const sql = yield* SqlClient.SqlClient;
     yield* sql`DELETE FROM usage_samples WHERE resets_at - duration_ms > at - 60000`;
   }),
+  "0061_folders_by_id": Effect.gen(function* () {
+    const sql = yield* SqlClient.SqlClient;
+    yield* sql`DROP INDEX folders_by_parent`;
+    yield* sql`CREATE INDEX folders_by_id ON entries (source, id) WHERE kind = 'directory'`;
+  }),
 });

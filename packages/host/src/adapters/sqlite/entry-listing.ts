@@ -5,7 +5,7 @@ import type { SqlClient, Statement } from "effect/sql";
 import { matches, splitRanking, visible } from "./conditions.ts";
 import { ENTRY_COLUMNS, FoundRow, toFound } from "./entry-rows.ts";
 import { containing } from "./properties.ts";
-import { inside, type Use } from "./scope.ts";
+import { type Drivers, inside, type Use } from "./scope.ts";
 import { joinColors } from "./swatches.ts";
 
 const MAX_CANDIDATES = 20_000;
@@ -36,17 +36,18 @@ type Conditions = (use: Use) => ReadonlyArray<Statement.Fragment>;
 
 const candidatesOf = Effect.fnUntraced(function* (
   sql: SqlClient.SqlClient,
+  drivers: Drivers,
   within: EntryFilter["within"],
   conditions: Conditions,
 ) {
   const [beyond] = yield* sql`
-    SELECT 1 FROM entries INDEXED BY entries_by_parent WHERE ${inside(sql, within, "find")}
+    SELECT 1 FROM entries WHERE ${inside(sql, drivers, within, "find")}
     LIMIT 1 OFFSET ${MAX_CANDIDATES}
   `;
   const small = beyond === undefined;
   const rows = yield* sql<{ readonly row: number }>`
-    SELECT rowid AS row FROM entries ${small ? sql`INDEXED BY entries_by_parent` : sql.literal("")}
-    WHERE ${sql.and([inside(sql, within, small ? "find" : "check"), ...conditions(small ? "check" : "find")])}
+    SELECT rowid AS row FROM entries
+    WHERE ${sql.and([inside(sql, drivers, within, small ? "find" : "check"), ...conditions(small ? "check" : "find")])}
     LIMIT ${MAX_CANDIDATES + 1}
   `;
   return rows.length > MAX_CANDIDATES
@@ -56,20 +57,21 @@ const candidatesOf = Effect.fnUntraced(function* (
 
 export const listEntries = Effect.fnUntraced(function* (
   sql: SqlClient.SqlClient,
+  drivers: Drivers,
   { group, within, where, includeHidden, sort, after, limit }: EntryPageQuery,
 ) {
   const { colors, others } = splitRanking(where, group === "files" && sort === null);
   const conditions: Conditions = (use) => [
     group === "folders" ? sql`kind = 'directory'` : sql`kind != 'directory'`,
     visible(sql, includeHidden),
-    ...others.map((each) => matches(sql, each, use)),
+    ...others.map((each) => matches(sql, drivers, each, use)),
   ];
   const { by, direction } = sort === null || (group === "folders" && sort.by === "size") ? BY_NAME : sort;
   const { order, beyond } = DIRECTIONS[direction];
   const value = sql(colors ? "relevance" : SORTS[by].value);
-  const index = sql(group === "folders" ? "folders_by_parent" : SORTS[by].index);
-  const scope = inside(sql, within, group === "folders" ? "find" : "check");
-  const candidates = group === "folders" ? null : yield* candidatesOf(sql, within, conditions);
+  const index = sql(group === "folders" ? "folders_by_id" : SORTS[by].index);
+  const scope = inside(sql, drivers, within, group === "folders" ? "find" : "check");
+  const candidates = group === "folders" ? null : yield* candidatesOf(sql, drivers, within, conditions);
   const ordered = candidates ? sql.literal("") : sql`INDEXED BY ${index}`;
   const rows = yield* sql`
     SELECT source, ${sql.literal(ENTRY_COLUMNS)}, ${value} AS sort_value, entries.rowid AS row
@@ -91,14 +93,22 @@ export const listEntries = Effect.fnUntraced(function* (
   };
 });
 
-const matchingFiles = (sql: SqlClient.SqlClient, { within, where, includeHidden }: EntryFilter) =>
-  candidatesOf(sql, within, (use) => [
+const matchingFiles = (
+  sql: SqlClient.SqlClient,
+  drivers: Drivers,
+  { within, where, includeHidden }: EntryFilter,
+) =>
+  candidatesOf(sql, drivers, within, (use) => [
     visible(sql, includeHidden),
-    ...(where ? [matches(sql, where, use)] : []),
+    ...(where ? [matches(sql, drivers, where, use)] : []),
   ]);
 
-export const presentProperties = Effect.fnUntraced(function* (sql: SqlClient.SqlClient, filter: EntryFilter) {
-  const candidates = yield* matchingFiles(sql, filter);
+export const presentProperties = Effect.fnUntraced(function* (
+  sql: SqlClient.SqlClient,
+  drivers: Drivers,
+  filter: EntryFilter,
+) {
+  const candidates = yield* matchingFiles(sql, drivers, filter);
   const found = yield* candidates
     ? sql<{ readonly key: string }>`
         SELECT DISTINCT key FROM properties
@@ -118,9 +128,10 @@ const decodeValues = Schema.decodeUnknownEffect(Schema.Array(ValueRow));
 
 export const propertyValues = Effect.fnUntraced(function* (
   sql: SqlClient.SqlClient,
+  drivers: Drivers,
   { key, text, ...filter }: EntryValueQuery,
 ) {
-  const candidates = yield* matchingFiles(sql, filter);
+  const candidates = yield* matchingFiles(sql, drivers, filter);
   const rows = yield* sql`
     SELECT value FROM properties
     WHERE ${sql.and([

@@ -9,7 +9,7 @@ import {
 import { Array as Arr } from "effect";
 import type { SqlClient, Statement } from "effect/sql";
 import { containing, storable, withProperty } from "./properties.ts";
-import { inside, type Use } from "./scope.ts";
+import { type Drivers, inside, type Use } from "./scope.ts";
 import { withColor } from "./swatches.ts";
 
 export const visible = (sql: SqlClient.SqlClient, includeHidden: boolean) =>
@@ -53,7 +53,12 @@ const inRange = (sql: SqlClient.SqlClient, { field, min, max }: RangeCondition, 
   }
 };
 
-export const matches = (sql: SqlClient.SqlClient, condition: Condition, use: Use): Statement.Fragment => {
+export const matches = (
+  sql: SqlClient.SqlClient,
+  drivers: Drivers,
+  condition: Condition,
+  use: Use,
+): Statement.Fragment => {
   switch (condition._tag) {
     case "Kind":
       return ofKind(sql, condition.kinds);
@@ -66,13 +71,13 @@ export const matches = (sql: SqlClient.SqlClient, condition: Condition, use: Use
     case "Color":
       return withColor(sql, condition.color, use);
     case "Folder":
-      return inside(sql, condition.folders, use);
+      return inside(sql, drivers, condition.folders, use);
     case "And":
-      return sql.and(condition.conditions.map((each) => matches(sql, each, use)));
+      return sql.and(condition.conditions.map((each) => matches(sql, drivers, each, use)));
     case "Or":
-      return sql.or(condition.conditions.map((each) => matches(sql, each, use)));
+      return sql.or(condition.conditions.map((each) => matches(sql, drivers, each, use)));
     case "Not":
-      return sql`(${matches(sql, condition.condition, "check")}) IS NOT TRUE`;
+      return sql`(${matches(sql, drivers, condition.condition, "check")}) IS NOT TRUE`;
   }
 };
 
