@@ -1,6 +1,7 @@
 import type { EntryRef } from "@starlight/contracts";
 import type { SourceDrivers } from "@starlight/core";
 import type { SqlClient } from "effect/sql";
+import { startsWith } from "./prefix.ts";
 
 export type Use = "find" | "check";
 
@@ -12,15 +13,12 @@ export const inside = (
   roots: ReadonlyArray<EntryRef>,
   use: Use,
 ) => {
-  const ranges = roots.flatMap(({ source, id }) => {
-    const driver = drivers.get(source);
+  const [source, id] = use === "find" ? ["source", "id"] : ["+source", "+id"];
+  const ranges = roots.flatMap((root) => {
+    const driver = drivers.get(root.source);
     if (!driver) return [];
-    const { from, to } = driver.descendants(id);
-    return [
-      use === "find"
-        ? sql`(source = ${source} AND id >= ${from} AND id < ${to})`
-        : sql`(+source = ${source} AND +id >= ${from} AND +id < ${to})`,
-    ];
+    const below = startsWith(sql, sql.literal(id), driver.prefixBelow(root.id));
+    return [sql`(${sql.literal(source)} = ${root.source} AND ${below})`];
   });
-  return ranges.length > 0 ? sql`(${sql.or(ranges)})` : sql`0`;
+  return ranges.length > 0 ? sql.or(ranges) : sql`0`;
 };

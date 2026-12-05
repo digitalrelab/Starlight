@@ -25,7 +25,7 @@ import {
 } from "@starlight/core";
 import { Effect, Schema } from "effect";
 import type { Desktop } from "#adapters/desktop.ts";
-import { isWithin, pathsBelow } from "#adapters/fs/is-within.ts";
+import { isWithin, prefixBelow } from "#adapters/fs/is-within.ts";
 import { kindOf } from "#adapters/fs/kind-of.ts";
 import { listFolders } from "#adapters/fs/list-folders.ts";
 import { readRange } from "#adapters/fs/read-range.ts";
@@ -236,10 +236,7 @@ export const makeLocalSource = (desktop: Desktop["Service"]): SourceDriver => {
         (path) => EntryId.make(path),
       ),
     contains: isWithin,
-    descendants: (root) => {
-      const { from, to } = pathsBelow(root);
-      return { from: EntryId.make(from), to: EntryId.make(to) };
-    },
+    prefixBelow,
     parent: (id) => EntryId.make(dirname(id)),
     resolve: (directory, path) => EntryId.make(resolve(directory, path)),
     relative: (directory, id) => relative(directory, id).split(sep).join("/") || ".",
