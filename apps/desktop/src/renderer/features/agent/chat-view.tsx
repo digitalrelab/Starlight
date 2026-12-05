@@ -14,7 +14,7 @@ import { useModelChoice } from "#renderer/features/providers/model-choice.ts";
 import { referenceLinks } from "#renderer/features/references/reference-link.tsx";
 import { PageHeader } from "#renderer/features/shell/page-header.tsx";
 import { useStarlight } from "#renderer/lib/context.ts";
-import { chatDraft, returnToDraft } from "./chat-drafts.ts";
+import { chatDraft } from "./chat-drafts.ts";
 import { ChangesViewer } from "./changes/changes-viewer.tsx";
 import { ChatLayout } from "./chat-layout.tsx";
 import { ChatTitle } from "./chat-title.tsx";
@@ -40,6 +40,7 @@ import { useCompactOffer } from "./use-compact-offer.ts";
 import { useDeleteFromHere } from "./use-delete-from-here.tsx";
 import { useMarkRead } from "./use-mark-read.ts";
 import { useMessageEdit } from "./use-message-edit.ts";
+import { useQueuedEdit } from "./use-queued-edit.ts";
 
 interface Props {
   readonly chatId: string;
@@ -84,6 +85,7 @@ export const ChatView = ({ chatId }: Props) => {
   const close = useCloseItem();
   const focusComposer = () => composer.current?.focus();
   const deletion = useDeleteFromHere(detail, focusComposer);
+  const queuedEdit = useQueuedEdit(chatId, detail.queue.messages, focusComposer);
   const viewer = { chat: detail.chat, messages: detail.messages, onShow: show, onClose: close };
 
   return (
@@ -143,6 +145,7 @@ export const ChatView = ({ chatId }: Props) => {
                             prefersSteer={detail.approvals.length > 0}
                             canSteer={isSteerable(detail.draft)}
                             onStop={detail.draft === null ? undefined : stopReply}
+                            onEditPrevious={queuedEdit.editLast}
                             onSubmit={(prompt, model, steer) => {
                               if (offer?.kind === "compact") compaction.dismiss();
                               transcript.current?.scrollToEnd();
@@ -154,10 +157,7 @@ export const ChatView = ({ chatId }: Props) => {
                     </div>
                   }
                   onOpen={open}
-                  onEditQueued={({ text, imageIds }) => {
-                    returnToDraft(chatDraft(chatId), text, imageIds);
-                    focusComposer();
-                  }}
+                  onEditQueued={queuedEdit.edit}
                   onStartEdit={choice ? edit.start : undefined}
                   onDeleteFrom={deletion.ask}
                   onQuote={choice ? (markdown) => composer.current?.quote(markdown) : undefined}

@@ -19,6 +19,7 @@ interface Props {
   readonly noticeSide?: NoticeSide;
   readonly onStop?: (() => void) | undefined;
   readonly onCancel?: () => void;
+  readonly onEditPrevious?: (() => void) | undefined;
   readonly onSubmit: (prompt: ChatPrompt, model: ModelChoice, steer: boolean) => Promise<unknown>;
   readonly ref?: Ref<ComposerHandle>;
 }

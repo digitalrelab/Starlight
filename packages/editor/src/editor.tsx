@@ -40,6 +40,7 @@ export interface EditorProps extends Omit<
   readonly onDropFiles?: (files: ReadonlyArray<File>) => void;
   readonly onSubmit?: (withCommand: boolean) => void;
   readonly onCancel?: (() => void) | undefined;
+  readonly onUpWhenEmpty?: (() => void) | undefined;
   readonly ref?: Ref<EditorHandle>;
 }
 
@@ -76,6 +77,9 @@ const submitOnEnter = (submit: (withCommand: boolean) => void) => {
 const cancelOnEscape = (cancel: () => boolean) =>
   Prec.highest(keymap.of([{ key: "Escape", run: (view) => !view.composing && cancel() }]));
 
+const upWhenEmpty = (up: () => boolean) =>
+  keymap.of([{ key: "ArrowUp", run: (view) => view.state.doc.length === 0 && up() }]);
+
 const focusEnd = (view: EditorView) => {
   view.focus();
   view.dispatch({ selection: { anchor: view.state.doc.length }, scrollIntoView: true });
@@ -95,6 +99,7 @@ export const Editor = ({
   onDropFiles,
   onSubmit,
   onCancel,
+  onUpWhenEmpty,
   ref,
   ...props
 }: EditorProps) => {
@@ -122,6 +127,10 @@ export const Editor = ({
     onCancel?.();
     return onCancel !== undefined;
   });
+  const upped = useEffectEvent(() => {
+    onUpWhenEmpty?.();
+    return onUpWhenEmpty !== undefined;
+  });
 
   useImperativeHandle(
     ref,
@@ -146,6 +155,7 @@ export const Editor = ({
           compartment.of(initial.settings),
           initial.submits ? submitOnEnter(submitted) : [],
           cancelOnEscape(cancelled),
+          upWhenEmpty(upped),
           pendingInserts,
           pasteData(pastedData),
           pasteFiles(pasted),
