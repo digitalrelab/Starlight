@@ -8,12 +8,13 @@ import {
   type UncatalogedEntry,
 } from "@starlight/core";
 import { Array as Arr, Effect, Layer, Option, Schema } from "effect";
-import { SqlClient, SqlSchema, type Statement } from "effect/sql";
+import { SqlClient, SqlSchema } from "effect/sql";
 import { BATCH_SIZE, batched } from "./batched.ts";
 import { visible } from "./conditions.ts";
 import { listEntries, presentProperties, propertyValues } from "./entry-listing.ts";
 import { ENTRY_COLUMNS, EntryRow, toEntry } from "./entry-rows.ts";
 import { searchEntries } from "./entry-search.ts";
+import { inside } from "./scope.ts";
 import { wordsOf } from "./entry-words.ts";
 import { sortNameOf } from "./sort-name.ts";
 
@@ -100,16 +101,6 @@ export const SqliteEntryStoreLive = Layer.effect(EntryStore)(
       `,
     });
 
-    const subtrees = (source: string, ids: ReadonlyArray<string>, matching: Statement.Fragment) => sql`
-      WITH RECURSIVE subtrees (id) AS (
-        SELECT id FROM entries WHERE source = ${source} AND id IN ${sql.in(ids)}
-        UNION
-        SELECT entries.id FROM subtrees CROSS JOIN entries ON entries.parent = subtrees.id
-        WHERE entries.source = ${source} AND ${matching}
-      )
-      SELECT id FROM subtrees
-    `;
-
     const remove = SqlSchema.findAll({
       Request: Schema.Struct({
         source: Schema.String,
@@ -118,8 +109,14 @@ export const SqliteEntryStoreLive = Layer.effect(EntryStore)(
       }),
       Result: Removed,
       execute: ({ source, ids, keep }) => sql`
+        WITH RECURSIVE subtrees (id) AS (
+          SELECT id FROM entries WHERE source = ${source} AND id IN ${sql.in(ids)}
+          UNION
+          SELECT entries.id FROM subtrees CROSS JOIN entries ON entries.parent = subtrees.id
+          WHERE entries.source = ${source} AND parent NOT IN ${sql.in(keep)}
+        )
         DELETE FROM entries
-        WHERE source = ${source} AND id IN (${subtrees(source, ids, sql`parent NOT IN ${sql.in(keep)}`)})
+        WHERE source = ${source} AND id IN (SELECT id FROM subtrees)
         RETURNING file_id
       `,
     });
@@ -221,11 +218,11 @@ export const SqliteEntryStoreLive = Layer.effect(EntryStore)(
             `;
             const concealing = batch
               .filter((entry) => entry.kind === "directory" && concealed(entry))
-              .map((entry) => entry.id);
+              .map((entry) => ({ source, id: entry.id }));
             if (concealing.length > 0) {
               yield* sql`
                 UPDATE entries SET concealed = 1
-                WHERE source = ${source} AND id IN (${subtrees(source, concealing, sql`concealed = 0`)})
+                WHERE concealed = 0 AND ${inside(sql, drivers, concealing, "find")}
               `;
             }
           }),
