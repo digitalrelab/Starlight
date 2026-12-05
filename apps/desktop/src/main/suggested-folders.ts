@@ -1,10 +1,10 @@
-import type { Stats } from "node:fs";
 import { readdir, stat } from "node:fs/promises";
 import { basename, join } from "node:path";
 import { type FolderPlace, localRef, type SuggestedFolder } from "@starlight/contracts";
 import { app } from "electron";
 
 const PLACES = ["desktop", "documents", "downloads"] as const;
+type Place = (typeof PLACES)[number];
 const CODE_PARENTS = [
   "Developer",
   "Projects",
@@ -22,15 +22,13 @@ const CODE_LIMIT = 3;
 
 const statOf = (path: string) => stat(path).catch(() => null);
 
-const identityOf = ({ dev, ino }: Stats) => `${dev}:${ino}`;
-
 const suggestion = (path: string, place: FolderPlace): SuggestedFolder => ({
   ref: localRef(path),
   name: basename(path),
   place,
 });
 
-const pathOf = (place: (typeof PLACES)[number]) => {
+const pathOf = (place: Place) => {
   try {
     return app.getPath(place);
   } catch {
@@ -38,7 +36,7 @@ const pathOf = (place: (typeof PLACES)[number]) => {
   }
 };
 
-const placeAt = async (place: (typeof PLACES)[number]) => {
+const placeAt = async (place: Place) => {
   const path = pathOf(place);
   if (!path) return null;
   const stats = await statOf(path);
@@ -64,7 +62,7 @@ const recentRepositories = async (home: string) => {
     CODE_PARENTS.map(async (name) => {
       const path = join(home, name);
       const stats = await statOf(path);
-      return stats?.isDirectory() ? { path, identity: identityOf(stats) } : null;
+      return stats?.isDirectory() ? { path, identity: `${stats.dev}:${stats.ino}` } : null;
     }),
   );
   const seen = new Set<string>();

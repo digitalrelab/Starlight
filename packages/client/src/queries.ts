@@ -24,7 +24,6 @@ import {
   type ComparedFile,
   type Comparison,
   type CreatableKind,
-  DEFAULT_PROJECT_ICON,
   type Entry,
   type EntryIdentity,
   entryKey,
@@ -50,7 +49,13 @@ import {
   type UpdaterState,
   type ValueQuery,
 } from "@starlight/contracts";
-import type { ImportRequest, MergeChoice, ProjectDraft, StarlightClient } from "./client.ts";
+import {
+  type ImportRequest,
+  type MergeChoice,
+  type ProjectDraft,
+  projectDraftOf,
+  type StarlightClient,
+} from "./client.ts";
 import { createEditSessions, type EditSessions } from "./edit-sessions.ts";
 import { type LinkBase, linkBaseKey, type LinkedEntry, type NoteOrigin } from "./refs.ts";
 
@@ -854,15 +859,7 @@ const createMutations = (
       scope: PROJECT_FOLDERS,
       mutationFn: async (requested: EntryRef) => {
         const { folder, project } = await client.projects.inspectFolder(requested);
-        return (
-          project ??
-          client.projects.create({
-            id: crypto.randomUUID(),
-            name: folder.name,
-            icon: DEFAULT_PROJECT_ICON,
-            folder: folder.ref,
-          })
-        );
+        return project ?? client.projects.create(projectDraftOf(folder));
       },
       onSuccess: (project) => listProject(queryClient, queries, project),
     }),

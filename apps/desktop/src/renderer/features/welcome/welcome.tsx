@@ -1,4 +1,4 @@
-import { type FolderPlace, localRef, type SuggestedFolder } from "@starlight/client";
+import { type FolderPlace, localRef } from "@starlight/client";
 import {
   ComputerIcon,
   DocumentIcon,
@@ -45,29 +45,15 @@ const Row = ({ icon, disabled, onClick, children }: RowProps) => (
   </button>
 );
 
-const FolderRow = ({
-  folder,
-  ...props
-}: Omit<RowProps, "icon" | "children"> & { readonly folder: SuggestedFolder }) => (
-  <Row icon={PLACE_ICONS[folder.place]} {...props}>
-    <span className="shrink-0 truncate">{folder.name}</span>
-    {folder.place === "code" ? (
-      <div className="ml-auto min-w-0 pl-4">
-        <Location path={folder.ref.id} />
-      </div>
-    ) : null}
-  </Row>
-);
-
 export const Welcome = () => {
   const { queries } = useStarlight();
   const { data: folders } = useSuspenseQuery(queries.suggestedFolders());
-  const folder = useOpenFolder();
+  const { open, choose, pending } = useOpenFolder();
   const main = useRef<HTMLElement>(null);
 
   useFileDrop(main, ([file]) => {
     const path = file ? pathOf(file) : "";
-    if (path) folder.open(localRef(path));
+    if (path) open(localRef(path));
   });
 
   return (
@@ -80,16 +66,18 @@ export const Welcome = () => {
           <p className="text-subtle">Pick a folder to start.</p>
         </div>
         <Card className="flex w-full max-w-sm flex-col p-1">
-          {folders.map((each) => (
-            <FolderRow
-              key={each.ref.id}
-              folder={each}
-              disabled={folder.pending}
-              onClick={() => folder.open(each.ref)}
-            />
+          {folders.map(({ ref, name, place }) => (
+            <Row key={ref.id} icon={PLACE_ICONS[place]} disabled={pending} onClick={() => open(ref)}>
+              <span className="shrink-0 truncate">{name}</span>
+              {place === "code" ? (
+                <span className="ml-auto min-w-0 pl-4">
+                  <Location path={ref.id} />
+                </span>
+              ) : null}
+            </Row>
           ))}
           {folders.length > 0 ? <div className="mx-2.5 my-1 border-t border-default" /> : null}
-          <Row icon={EllipsisIcon} disabled={folder.pending} onClick={folder.choose}>
+          <Row icon={EllipsisIcon} disabled={pending} onClick={choose}>
             <span className="text-subtle">Choose another folder…</span>
           </Row>
         </Card>
