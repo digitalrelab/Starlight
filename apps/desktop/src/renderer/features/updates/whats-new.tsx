@@ -15,7 +15,7 @@ const groupsOf = ({ features, fixes, improvements }: UpdateChanges): ReadonlyArr
   [
     { changes: features, noun: "feature", plural: "features" },
     { changes: fixes, noun: "fix", plural: "fixes" },
-    { changes: improvements, noun: "performance improvement", plural: "performance improvements" },
+    { changes: improvements, noun: "improvement", plural: "improvements" },
   ].filter(({ changes }) => changes.length > 0);
 
 const countOf = ({ changes, noun, plural }: Group) => formatCount(changes.length, noun, plural);
