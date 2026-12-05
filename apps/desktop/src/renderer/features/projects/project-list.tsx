@@ -6,7 +6,7 @@ import { useState } from "react";
 import { projectSettingsLink } from "#renderer/features/navigation/project-settings-link.ts";
 import { matchesText } from "#renderer/lib/matches-text.ts";
 import { ProjectAvatar } from "./project-avatar.tsx";
-import { useCreateProject } from "./use-create-project.ts";
+import { useOpenFolder } from "./use-open-folder.ts";
 
 const SEARCH_LABEL = "Find a project…";
 
@@ -17,7 +17,7 @@ interface ToolbarProps {
 
 const Toolbar = ({ query, onQueryChange }: ToolbarProps) => {
   const navigate = useNavigate();
-  const createProject = useCreateProject((projectId) => void navigate(projectSettingsLink(projectId)));
+  const openFolder = useOpenFolder((projectId) => void navigate(projectSettingsLink(projectId)));
   return (
     <Item.Root compact>
       <label className="flex min-w-0 flex-1 items-center gap-3 self-stretch text-subtlest">
@@ -34,8 +34,8 @@ const Toolbar = ({ query, onQueryChange }: ToolbarProps) => {
       </label>
       <Button
         intent="secondary"
-        onClick={createProject.run}
-        disabled={createProject.pending}
+        onClick={openFolder.choose}
+        disabled={openFolder.pending}
         className="shrink-0"
       >
         <Icon icon={FolderPlusIcon} />

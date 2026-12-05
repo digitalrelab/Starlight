@@ -11,7 +11,6 @@ import {
   type ChatPrompt,
   type Comparison,
   type CreatableKind,
-  DEFAULT_PROJECT_ICON,
   type EntryChange,
   EntryId,
   type EntryIdentity,
@@ -32,7 +31,6 @@ import {
   ShellRpcs,
   type NewProject,
   type PageRequest,
-  type ProjectFolder,
   type ProjectIcon,
   type ProjectId,
   type Repository,
@@ -67,13 +65,6 @@ export interface ImportRequest {
 export interface ProjectDraft extends Omit<NewProject, "id"> {
   readonly id: string;
 }
-
-export const projectDraftOf = ({ name, ref }: ProjectFolder): ProjectDraft => ({
-  id: crypto.randomUUID(),
-  name,
-  icon: DEFAULT_PROJECT_ICON,
-  folder: ref,
-});
 
 export interface PortSources {
   readonly host: () => Promise<MessagePort>;

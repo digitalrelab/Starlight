@@ -1,15 +1,16 @@
 import type { EntryRef, Project } from "@starlight/client";
 import { useMutation } from "@tanstack/react-query";
+import { useNavigate } from "@tanstack/react-router";
 import { useStarlight } from "#renderer/lib/context.ts";
-import { useEnterProject } from "./use-create-project.ts";
 import { useFolderAction } from "./use-folder-action.ts";
 
 const FAILURE = "Couldn’t open the folder";
 
-export const useOpenFolder = () => {
+export const useOpenFolder = (onOpen?: (projectId: string) => void) => {
   const { mutations } = useStarlight();
-  const enterProject = useEnterProject();
-  const enter = ({ id }: Project) => enterProject(id);
+  const navigate = useNavigate();
+  const enter = ({ id }: Project) =>
+    onOpen ? onOpen(id) : void navigate({ to: "/p/$projectId", params: { projectId: id } });
   const opening = useMutation({ ...mutations.openFolder(), meta: { failure: FAILURE } });
   const choosing = useFolderAction(FAILURE, mutations.openFolder(), enter);
   const pending = opening.isPending || choosing.pending;

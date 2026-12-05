@@ -28,7 +28,6 @@ import { MessageExports } from "./message-exports.ts";
 import { Notes } from "./notes.ts";
 import { NotesFolders } from "./notes-folders.ts";
 import { Processes } from "./processes.ts";
-import { ProjectCandidates } from "./project-candidates.ts";
 import { Projects } from "./projects.ts";
 import { PullRequests } from "./pull-requests.ts";
 import { References } from "./references.ts";
@@ -62,7 +61,6 @@ export * from "./message-exports.ts";
 export * from "./notes.ts";
 export * from "./notes-folders.ts";
 export * from "./ports.ts";
-export * from "./project-candidates.ts";
 export * from "./projects.ts";
 export * from "./pull-requests.ts";
 export * from "./references.ts";
@@ -80,9 +78,7 @@ export const CoreLive = Layer.mergeAll(
   ChatCleanupsLive,
   FavoriteFollowerLive,
 ).pipe(
-  Layer.provideMerge(
-    Layer.mergeAll(MessageExports.layer, ProjectCandidates.layer, PullRequests.layer, Usage.layer),
-  ),
+  Layer.provideMerge(Layer.mergeAll(MessageExports.layer, PullRequests.layer, Usage.layer)),
   Layer.provideMerge(
     Chats.layer.pipe(
       Layer.provide([AgentTools.layer, AgentWorkspaces.layer]),
