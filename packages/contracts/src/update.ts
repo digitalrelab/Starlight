@@ -8,8 +8,10 @@ export type UpdateFailure = typeof UpdateFailure.Type;
 
 export const UpdateChanges = Schema.Struct({
   since: Schema.NullOr(Schema.String),
+  versions: Schema.Array(Schema.String),
   features: Schema.Array(Schema.String),
   fixes: Schema.Array(Schema.String),
+  improvements: Schema.Array(Schema.String),
 });
 export type UpdateChanges = typeof UpdateChanges.Type;
 
