@@ -4,19 +4,20 @@ import { type MouseEvent, use } from "react";
 import { toDirectorySearch } from "#renderer/features/navigation/directory-search.ts";
 import { useStarlight } from "#renderer/lib/context.ts";
 import { accepts } from "./facets.tsx";
-import { type FacetKey, type Filter, isGroup, newRule, type Rule } from "./filter.ts";
+import { type FacetKey, type Filter, isGroup, type Item, newRule, type Rule } from "./filter.ts";
 import { FilterSourceContext } from "./source.ts";
 
-const holds = (filter: Filter, { facet, values, negated }: Rule) =>
-  filter.some(
-    (item) =>
-      !isGroup(item) &&
-      item.facet === facet &&
-      item.negated === negated &&
-      values.every((value) => item.values.includes(value)),
-  );
-
-const adding = (filter: Filter, rule: Rule) => (holds(filter, rule) ? filter : [...filter, rule]);
+const withValue = (filter: Filter, facet: FacetKey, value: string, negated: boolean): Filter => {
+  const holds = (item: Item): item is Rule =>
+    !isGroup(item) && item.facet === facet && item.values.includes(value);
+  if (filter.some((item) => holds(item) && item.negated === negated)) return filter;
+  const kept = filter.flatMap((item): ReadonlyArray<Item> => {
+    if (!holds(item)) return [item];
+    const values = item.values.filter((held) => held !== value);
+    return values.length === 0 ? [] : [{ ...item, values }];
+  });
+  return [...kept, { ...newRule(facet, value), negated }];
+};
 
 export const useFilterLink = (projectId: string) => {
   const { queries } = useStarlight();
@@ -26,21 +27,20 @@ export const useFilterLink = (projectId: string) => {
   const browsed = source?.projectId === projectId ? source : null;
   const directory = browsed ? browsed.directory : root;
   const filter = browsed?.filter ?? [];
-  const linkWith = (rule: Rule) =>
+  const linkWith = (facet: FacetKey, value: string, negated: boolean) =>
     linkOptions({
       to: "/p/$projectId",
       params: { projectId },
-      search: { ...toDirectorySearch(directory), filter: adding(filter, rule) },
+      search: { ...toDirectorySearch(directory), filter: withValue(filter, facet, value, negated) },
     });
   return (facet: FacetKey, value: string | undefined) => {
     if (value === undefined || !accepts(facet, value)) return undefined;
-    const rule = newRule(facet, value);
     return {
-      ...linkWith(rule),
+      ...linkWith(facet, value, false),
       onClick: (event: MouseEvent) => {
         if (!event.altKey) return;
         event.preventDefault();
-        void navigate(linkWith({ ...rule, negated: true }));
+        void navigate(linkWith(facet, value, true));
       },
     };
   };
