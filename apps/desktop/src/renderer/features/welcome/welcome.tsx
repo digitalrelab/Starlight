@@ -19,7 +19,7 @@ import { useStarlight } from "#renderer/lib/context.ts";
 import { dropTargetStyle } from "#renderer/lib/drop-target.ts";
 import { useFileDrop } from "#renderer/lib/file-drop.tsx";
 import logo from "#build/icon.svg?url";
-import { useOpenFolder } from "./use-open-folder.ts";
+import { useOpenFolder } from "#renderer/features/projects/use-open-folder.ts";
 
 const PLACE_ICONS: Record<FolderPlace, IconProps["icon"]> = {
   desktop: ComputerIcon,
