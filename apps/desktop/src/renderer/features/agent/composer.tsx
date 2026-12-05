@@ -58,6 +58,7 @@ interface Props {
   readonly actions?: ReactNode;
   readonly noticeSide?: NoticeSide;
   readonly onCancel?: (() => void) | undefined;
+  readonly onEditPrevious?: (() => void) | undefined;
   readonly onSubmit: (prompt: ChatPrompt, steer: boolean) => Promise<unknown>;
   readonly ref?: Ref<ComposerHandle> | undefined;
 }
@@ -75,6 +76,7 @@ export const Composer = ({
   actions,
   noticeSide = "top",
   onCancel,
+  onEditPrevious,
   onSubmit,
   ref,
 }: Props) => {
@@ -248,6 +250,7 @@ export const Composer = ({
             onPasteFiles={addImages}
             onSubmit={submit}
             onCancel={onCancel ?? onStop}
+            onUpWhenEmpty={imageIds.length === 0 ? onEditPrevious : undefined}
             onFollowLink={follow}
           />
         </ScrollArea>

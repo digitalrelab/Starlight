@@ -45,7 +45,6 @@ import { SelectionBar } from "./selection-bar.tsx";
 import { sentImageLinks, SentImages } from "./sent-image.tsx";
 import { SteerStatus } from "./steer-status.tsx";
 import { isAfterBreak, startOf } from "./time-breaks.ts";
-import type { DraftContent } from "./use-copy-to-draft.ts";
 import { DELETE_FROM_HERE } from "./use-delete-from-here.tsx";
 import { useSelectedRows } from "./use-selected-rows.ts";
 import { TranscriptToggle } from "./use-transcript-panel.ts";
@@ -89,7 +88,7 @@ interface RowProps {
   readonly continuesFresh: boolean;
   readonly interrupted: boolean;
   readonly onOpen: (item: OpenedItem) => void;
-  readonly onEditQueued: (content: DraftContent) => void;
+  readonly onEditQueued: (messageId: string) => void;
   readonly onStartEdit: ((message: ChatMessage) => void) | undefined;
   readonly onDeleteFrom: (message: ChatMessage) => void;
 }
@@ -141,9 +140,9 @@ const Row = memo(
             queued && !steering ? (
               <QueuedMessageActions
                 chatId={chatId}
-                message={message}
+                messageId={message.id}
                 canSteer={canSteer}
-                onEdit={onEditQueued}
+                onEdit={() => onEditQueued(message.id)}
               />
             ) : pending || copyable || saved?.turnTiming ? (
               <div className="relative flex">
@@ -217,7 +216,7 @@ interface Props {
   readonly insetClassName: string;
   readonly footer: ReactNode;
   readonly onOpen: (item: OpenedItem) => void;
-  readonly onEditQueued: (content: DraftContent) => void;
+  readonly onEditQueued: (messageId: string) => void;
   readonly onStartEdit: ((message: ChatMessage) => void) | undefined;
   readonly onDeleteFrom: (message: ChatMessage) => void;
   readonly onQuote: ((markdown: string) => void) | undefined;
