@@ -1,5 +1,22 @@
 # Changelog
 
+## [0.35.0](https://github.com/digitalrelab/Starlight/compare/v0.34.0...v0.35.0) (2026-12-05)
+
+
+### Features
+
+* **desktop:** add inspector values to the file filter ([#632](https://github.com/digitalrelab/Starlight/issues/632)) ([10e774b](https://github.com/digitalrelab/Starlight/commit/10e774be76ba6927bab00013466a01c15d7af28d))
+
+
+### Bug Fixes
+
+* **grid:** keep the grid layout memoized so measuring rows can't loop ([#636](https://github.com/digitalrelab/Starlight/issues/636)) ([92476e9](https://github.com/digitalrelab/Starlight/commit/92476e91c7302ffb4b4678e94be03677c5a8dd9d))
+
+
+### Performance Improvements
+
+* **host:** scope entry search by id range instead of walking folders ([#635](https://github.com/digitalrelab/Starlight/issues/635)) ([1e7c3d9](https://github.com/digitalrelab/Starlight/commit/1e7c3d9c41f63d49aaf41f02f93c31b824b40eb6))
+
 ## [0.34.0](https://github.com/digitalrelab/Starlight/compare/v0.33.0...v0.34.0) (2026-12-04)
 
 
