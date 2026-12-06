@@ -3,7 +3,7 @@ import { NavItem } from "@starlight/ui";
 import { useState } from "react";
 import { UpdateButton } from "#renderer/features/updates/update-button.tsx";
 import { useCurrentProject } from "#renderer/features/projects/use-current-project.ts";
-import { useCreateProject } from "#renderer/features/projects/use-create-project.ts";
+import { useOpenFolder } from "#renderer/features/projects/use-open-folder.ts";
 import { SettingsButton } from "#renderer/features/shell/settings-button.tsx";
 import { Sidebar } from "#renderer/features/shell/sidebar.tsx";
 import { UsageButton } from "#renderer/features/usage/usage-button.tsx";
@@ -16,7 +16,7 @@ import { useIsAgentOrChatPage } from "./use-is-agent-or-chat-page.ts";
 
 export const MainSidebar = () => {
   const project = useCurrentProject();
-  const createProject = useCreateProject();
+  const openFolder = useOpenFolder();
   const isAgentOrChatPage = useIsAgentOrChatPage();
   const [viewport, setViewport] = useState<HTMLElement | null>(null);
 
@@ -39,7 +39,7 @@ export const MainSidebar = () => {
             <FilesNavItem project={project} />
           </>
         ) : (
-          <NavItem icon={FolderPlusIcon} onClick={createProject.run} disabled={createProject.pending}>
+          <NavItem icon={FolderPlusIcon} onClick={openFolder.choose} disabled={openFolder.pending}>
             New Project…
           </NavItem>
         )}

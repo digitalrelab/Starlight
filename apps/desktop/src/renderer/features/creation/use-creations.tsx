@@ -8,7 +8,7 @@ import { directoryLink } from "#renderer/features/navigation/entry-links.ts";
 import { BLUEPRINTS } from "#renderer/features/browser/naming/blueprints.ts";
 import { useNewEntry } from "#renderer/features/browser/naming/new-entry.tsx";
 import { useNewFileDirectory } from "#renderer/features/projects/project-memory.ts";
-import { useCreateProject } from "#renderer/features/projects/use-create-project.ts";
+import { useOpenFolder } from "#renderer/features/projects/use-open-folder.ts";
 import {
   useCurrentOrLatestProject,
   useCurrentProject,
@@ -50,7 +50,7 @@ export const useCreations = (shown: boolean): ReadonlyArray<Creation> => {
     enabled: shown && project !== null && directory !== null,
     select: ({ trail }) => trail.at(-1),
   });
-  const createProject = useCreateProject();
+  const openFolder = useOpenFolder();
   const newEntry = useNewEntry();
   const openNewChat = useOpenNewChat();
 
@@ -89,7 +89,7 @@ export const useCreations = (shown: boolean): ReadonlyArray<Creation> => {
   const creations: ReadonlyArray<Creation> = [
     ...entryCreations,
     ...chatCreations,
-    { key: "project", label: "Project…", icon: FolderPlusIcon, create: createProject.run },
+    { key: "project", label: "Project…", icon: FolderPlusIcon, create: openFolder.choose },
   ];
   return creations.map(tracked);
 };

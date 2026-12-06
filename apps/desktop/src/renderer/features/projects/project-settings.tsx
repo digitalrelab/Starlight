@@ -77,7 +77,7 @@ const Folder = ({ project }: { readonly project: Project }) => {
         </Tooltip>
       </Item.Main>
       <ShowInFileManagerButton onClick={() => show(ref)} />
-      <Button intent="secondary" onClick={change.run} disabled={change.pending} className="shrink-0">
+      <Button intent="secondary" onClick={change.choose} disabled={change.pending} className="shrink-0">
         Change Folder…
       </Button>
     </Item.Root>

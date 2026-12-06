@@ -48,7 +48,7 @@ const Row = ({ icon, disabled, onClick, children }: RowProps) => (
 export const Welcome = () => {
   const { queries } = useStarlight();
   const { data: folders } = useSuspenseQuery(queries.suggestedFolders());
-  const { open, choose, pending } = useOpenFolder();
+  const { apply: open, choose, pending } = useOpenFolder();
   const main = useRef<HTMLElement>(null);
 
   useFileDrop(main, ([file]) => {

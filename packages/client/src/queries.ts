@@ -24,6 +24,7 @@ import {
   type ComparedFile,
   type Comparison,
   type CreatableKind,
+  DEFAULT_PROJECT_ICON,
   type Entry,
   type EntryIdentity,
   entryKey,
@@ -49,13 +50,7 @@ import {
   type UpdaterState,
   type ValueQuery,
 } from "@starlight/contracts";
-import {
-  type ImportRequest,
-  type MergeChoice,
-  type ProjectDraft,
-  projectDraftOf,
-  type StarlightClient,
-} from "./client.ts";
+import type { ImportRequest, MergeChoice, StarlightClient } from "./client.ts";
 import { createEditSessions, type EditSessions } from "./edit-sessions.ts";
 import { type LinkBase, linkBaseKey, type LinkedEntry, type NoteOrigin } from "./refs.ts";
 
@@ -500,13 +495,6 @@ const cacheProject = (queryClient: QueryClient, queries: Queries, project: Proje
   );
 };
 
-const listProject = (queryClient: QueryClient, queries: Queries, project: Project) => {
-  queryClient.setQueryData(queries.projects().queryKey, (list) =>
-    list?.some(({ id }) => id === project.id) ? list : list && [...list, project],
-  );
-  cacheProject(queryClient, queries, project);
-};
-
 const refreshListings = (
   queryClient: QueryClient,
   queries: Queries,
@@ -847,27 +835,27 @@ const createMutations = (
       onSuccess: (_, { projectId }) => queryClient.invalidateQueries(queries.favorites(projectId)),
     }),
 
-  inspectFolder: () =>
-    mutationOptions({
-      scope: PROJECT_FOLDERS,
-      mutationFn: (folder: EntryRef) => client.projects.inspectFolder(folder),
-    }),
-
-  createProject: () =>
-    mutationOptions({
-      scope: PROJECT_FOLDERS,
-      mutationFn: (draft: ProjectDraft) => client.projects.create(draft),
-      onSuccess: (project) => listProject(queryClient, queries, project),
-    }),
-
   openFolder: () =>
     mutationOptions({
       scope: PROJECT_FOLDERS,
       mutationFn: async (requested: EntryRef) => {
         const { folder, project } = await client.projects.inspectFolder(requested);
-        return project ?? client.projects.create(projectDraftOf(folder));
+        return (
+          project ??
+          client.projects.create({
+            id: crypto.randomUUID(),
+            name: folder.name,
+            icon: DEFAULT_PROJECT_ICON,
+            folder: folder.ref,
+          })
+        );
       },
-      onSuccess: (project) => listProject(queryClient, queries, project),
+      onSuccess: (project) => {
+        queryClient.setQueryData(queries.projects().queryKey, (list) =>
+          list?.some(({ id }) => id === project.id) ? list : list && [...list, project],
+        );
+        cacheProject(queryClient, queries, project);
+      },
     }),
 
   renameProject: () =>

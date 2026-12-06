@@ -6,7 +6,7 @@ import { useSuspenseQuery } from "@tanstack/react-query";
 import { useNavigate, useRouter } from "@tanstack/react-router";
 import { newChatLink } from "#renderer/features/navigation/chat-links.ts";
 import { ProjectAvatar } from "#renderer/features/projects/project-avatar.tsx";
-import { useCreateProject } from "#renderer/features/projects/use-create-project.ts";
+import { useOpenFolder } from "#renderer/features/projects/use-open-folder.ts";
 import {
   PROJECT_SETTINGS_LABEL,
   projectSettingsLink,
@@ -76,7 +76,7 @@ export const ProjectPicker = ({ project, draft }: Props) => {
     moveDraftChat(draft.id, projectId);
     void navigate({ ...newChatLink(projectId, draft.id), replace: true });
   };
-  const createProject = useCreateProject(move);
+  const openFolder = useOpenFolder(move);
 
   return (
     <Menu.Root search={SEARCH} onItemHighlighted={(item) => dwell(item?.dataset["projectId"])}>
@@ -97,7 +97,7 @@ export const ProjectPicker = ({ project, draft }: Props) => {
               </Menu.Item>
             ) : null}
             {matchesText(CREATE_LABEL, query) ? (
-              <Menu.Item icon={FolderPlusIcon} onClick={createProject.run} disabled={createProject.pending}>
+              <Menu.Item icon={FolderPlusIcon} onClick={openFolder.choose} disabled={openFolder.pending}>
                 {CREATE_LABEL}
               </Menu.Item>
             ) : null}
