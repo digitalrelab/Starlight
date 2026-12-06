@@ -50,6 +50,10 @@ const toSystemEvent = (
         title: message.description,
         ...startedBy(message.parent_task_id),
       };
+    case "task_updated":
+      return message.patch.is_backgrounded
+        ? { _tag: "SubagentBackgrounded", id: SubagentId.make(message.task_id) }
+        : undefined;
     case "task_notification": {
       if (message.skip_transcript) return undefined;
       const finished = { _tag: "SubagentFinished", id: SubagentId.make(message.task_id) } as const;

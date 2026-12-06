@@ -6,7 +6,13 @@ import { STATUS_LOOKS, type SubagentStatus, useStatusOf } from "./subagent-statu
 import { SubagentTime } from "./subagent-time.tsx";
 import type { Subagent } from "./subagents.ts";
 
-const LABELED: ReadonlySet<SubagentStatus> = new Set(["waiting", "stopped", "interrupted", "continued"]);
+const LABELED: ReadonlySet<SubagentStatus> = new Set([
+  "waiting",
+  "background",
+  "stopped",
+  "interrupted",
+  "continued",
+]);
 
 interface ItemProps {
   readonly id: string;

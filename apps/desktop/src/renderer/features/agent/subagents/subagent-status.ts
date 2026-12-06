@@ -5,7 +5,7 @@ import { PendingApprovals } from "#renderer/features/agent/pending-approvals.ts"
 import { FAILED_STEP, INTERRUPTED, WAITING, WORKING } from "#renderer/features/agent/status-looks.ts";
 import type { Subagent } from "./subagents.ts";
 
-export type SubagentStatus = Subagent["status"] | "waiting";
+export type SubagentStatus = Subagent["status"] | "waiting" | "background";
 
 interface StatusLook extends Look {
   readonly label: string;
@@ -14,6 +14,7 @@ interface StatusLook extends Look {
 export const STATUS_LOOKS: Readonly<Record<SubagentStatus, StatusLook>> = {
   running: { ...WORKING, label: "Working" },
   waiting: { ...WAITING, label: "Needs your OK" },
+  background: { ...WORKING, label: "In background" },
   done: { icon: CheckIcon, label: "Finished" },
   failed: { ...FAILED_STEP, label: "Failed" },
   stopped: { icon: StopCircleIcon, label: "Stopped" },
@@ -23,8 +24,11 @@ export const STATUS_LOOKS: Readonly<Record<SubagentStatus, StatusLook>> = {
 
 export const useStatusOf = () => {
   const approvals = use(PendingApprovals);
-  return ({ id, status }: Subagent): SubagentStatus =>
-    status === "running" && approvals.some(({ step }) => step?.startedBy === id) ? "waiting" : status;
+  return ({ id, status, inBackground }: Subagent): SubagentStatus => {
+    if (status !== "running") return status;
+    if (approvals.some(({ step }) => step?.startedBy === id)) return "waiting";
+    return inBackground ? "background" : status;
+  };
 };
 
 export const useCountOf = (subagents: ReadonlyArray<Subagent>) => {

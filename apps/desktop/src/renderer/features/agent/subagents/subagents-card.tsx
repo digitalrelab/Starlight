@@ -20,7 +20,7 @@ const subagentsPanel = definePanel("chat.subagents");
 const Progress = ({ subagents }: { readonly subagents: ReadonlyArray<Subagent> }) => {
   const countOf = useCountOf(subagents);
   const waiting = countOf("waiting");
-  const working = countOf("running");
+  const working = countOf("running") + countOf("background");
   if (waiting > 0) {
     return (
       <span className={WAITING.color}>
@@ -43,7 +43,7 @@ const Row = ({ subagent, open, onOpenChange }: RowProps) => {
   const status = useStatusOf()(subagent);
   const look = STATUS_LOOKS[status];
   const title = reveal(subagent.title);
-  const live = status === "running" || status === "waiting";
+  const live = status === "running" || status === "waiting" || status === "background";
   const waiting = useHeld(status === "waiting", !live);
   const step = useHeld(useCurrentStep(subagent.steps), !live);
   const detail = waiting ? STATUS_LOOKS.waiting.label : <SubagentActivity step={step} />;
