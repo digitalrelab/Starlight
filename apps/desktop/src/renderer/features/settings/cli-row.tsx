@@ -64,22 +64,19 @@ const SignInRow = ({ cli, action, message, onCancel }: SignInRowProps) => {
   );
 };
 
-interface DisconnectProps {
+interface DisconnectButtonProps {
   readonly name: string;
   readonly signOut: UseMutationOptions<void>;
 }
 
-const Disconnect = ({ name, signOut }: DisconnectProps) => {
+const DisconnectButton = ({ name, signOut }: DisconnectButtonProps) => {
   const { mutate, isPending } = useMutation({ ...signOut, meta: { failure: `Couldn’t disconnect ${name}` } });
   return isPending ? (
     <ActionProgress className="shimmer-text">Disconnecting…</ActionProgress>
   ) : (
-    <div className="flex shrink-0 items-center gap-2">
-      <StatusPill tone="success">Connected</StatusPill>
-      <Button intent="secondary" onClick={() => mutate()}>
-        Disconnect
-      </Button>
-    </div>
+    <Button intent="secondary" onClick={() => mutate()}>
+      Disconnect
+    </Button>
   );
 };
 
@@ -132,11 +129,10 @@ export const CliRow = ({ cli, status, signOut }: CliRowProps) => {
           {...connection}
           description={<span className="truncate">{status.account}</span>}
           action={
-            signOut ? (
-              <Disconnect name={connection.name} signOut={signOut} />
-            ) : (
+            <div className="flex shrink-0 items-center gap-2">
               <StatusPill tone="success">Connected</StatusPill>
-            )
+              {signOut ? <DisconnectButton name={connection.name} signOut={signOut} /> : null}
+            </div>
           }
         />
       );

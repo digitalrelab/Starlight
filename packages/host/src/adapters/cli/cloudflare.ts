@@ -138,7 +138,7 @@ export const makeCloudflare = Effect.gen(function* () {
     yield* read(yield* locate, SIGN_OUT, yield* environment);
   }).pipe(
     Effect.ensuring(forget),
-    Effect.mapError(() => new SetupFailed({ reason: "Couldn’t sign out of Cloudflare. Try again." })),
+    Effect.mapError(() => new SetupFailed({ reason: "Check your connection and try again." })),
   );
 
   return { cli, connect, signOut };
