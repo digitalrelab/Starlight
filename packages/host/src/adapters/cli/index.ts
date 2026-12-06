@@ -6,7 +6,9 @@ import { makeGitHub } from "./github.ts";
 export const ClisLive = Layer.effectContext(
   Effect.gen(function* () {
     const gitHub = yield* makeGitHub;
-    const { cli, connect } = yield* makeCloudflare;
-    return Context.make(Clis, { gitHub, cloudflare: cli }).pipe(Context.add(CloudflareCli, { connect }));
+    const { cli, connect, signOut } = yield* makeCloudflare;
+    return Context.make(Clis, { gitHub, cloudflare: cli }).pipe(
+      Context.add(CloudflareCli, { connect, signOut }),
+    );
   }),
 );

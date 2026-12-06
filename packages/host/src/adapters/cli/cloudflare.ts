@@ -1,5 +1,5 @@
 import { dirname, join } from "node:path";
-import type { CliStatus } from "@starlight/contracts";
+import { type CliStatus, SetupFailed } from "@starlight/contracts";
 import type { CloudflareCommand } from "@starlight/core";
 import { Duration, Effect, Exit, Schema } from "effect";
 import { runProcess } from "#adapters/run-process.ts";
@@ -24,6 +24,7 @@ const INSTALL = [
   "cf@latest",
 ];
 const SIGN_IN = ["auth", "login", "--force", "--no-browser"];
+const SIGN_OUT = ["auth", "logout"];
 const GET_ACCOUNT = ["auth", "whoami", "--json"];
 const DEVICE_CODE = /please visit:\s+(https:\/\/dash\.cloudflare\.com\/\S+)\s+and enter the code:\s+(\S+)\s/;
 
@@ -133,5 +134,12 @@ export const makeCloudflare = Effect.gen(function* () {
     },
   });
 
-  return { cli, connect };
+  const signOut = Effect.gen(function* () {
+    yield* read(yield* locate, SIGN_OUT, yield* environment);
+  }).pipe(
+    Effect.ensuring(forget),
+    Effect.mapError(() => new SetupFailed({ reason: "Couldn’t sign out of Cloudflare. Try again." })),
+  );
+
+  return { cli, connect, signOut };
 });
